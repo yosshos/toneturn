@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, levelKeys, specDrills } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, coldOkOf, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
-import { applyTake, COLD_GAP_MS, itemPass, newItem } from '../src/engine/drills/ladder';
+import { applyTake, COLD_GAP_MS, coldTake, itemPass, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { distinctKeys, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
@@ -500,13 +500,50 @@ describe('cold check: a learner practising daily, the same start key, clean ever
       else process.env.TZ = was;
     }
   };
-  for (const tz of ['UTC', 'Asia/Jerusalem', 'Pacific/Kiritimati'])
+  // coordinator 2026-12-07 (PI §6.2 / SPIRAL §2.5): a warm-up never lands on an item due for its cold check (cold at the
+  // session's start, ladder coldTake) — in the practice set; with nothing else to warm up on it is the main item slow and
+  // legato (loose), which leaves the item cold — its cold check comes next.
+  it('a warm-up never lands on an item due for its cold check; nothing else → the loose warm-up, then the cold check', () => {
+    let looseSeen = 0;
+    for (const p of ['mid', 'advanced'] as const)
+      for (const minutes of [12, 24]) {
+        const items = withC(profile(p));
+        const f = { ...fam('scales'), levels: [fam('scales').levels[2]] } as FamilyDef;
+        for (let n = 0; n < 4; n++) {
+          const t0 = T0 + n * 86_400_000;
+          const before: Record<string, ItemState> = JSON.parse(JSON.stringify(items));
+          const rows = session(f, items, () => 'clean', 30, { ...NOGATE, minutes }, t0);
+          const at = new Date(t0).toISOString();
+          const due = (id: string) => !!before[id] && coldTake(before[id], at);
+          for (const [i, r] of rows.entries()) {
+            const warmish = r.t.kind === 'warmup' || r.t.warm;
+            if (!warmish) continue;
+            if (r.t.loose) {
+              looseSeen++;
+              expect(r.t.bpm, `${p}/${minutes} day ${n}: the loose warm-up is slow`).toBeLessThan(rows.find((x, k) => k > i && x.t.drill.itemId === r.t.drill.itemId)?.t.bpm ?? Infinity);
+              const next = rows.find((x, k) => k > i && x.t.drill.itemId === r.t.drill.itemId && x.t.kind === 'main' && x.t.stage === null);
+              if (next) expect(next.t.coldCheck, `${p}/${minutes} day ${n}: no cold check after the loose warm-up`).toBe(true);
+              continue;
+            }
+            // (a key outside the practice set may be the warm-up: rule 1, it is not visited this session)
+            if (!r.c.spiral?.set.includes(String(r.t.drill.spec.key))) continue;
+            expect(due(r.t.drill.itemId), `${p}/${minutes} day ${n}: the warm-up landed on ${r.t.drill.itemId}, due for its cold check`).toBe(false);
+          }
+        }
+      }
+    // the loose take is saved as no measured cell: it never warms the item
+    const it0 = { ...newItem(specDrills(fam('scales').levels[2], 0, order)[0]), cleanBpm: 70, takes: 4, last: '2026-12-04T10:00:00Z' } as ItemState;
+    const lz = applyTake(it0, { verdict: 'clean' } as TakeMetrics, 40, '2026-12-05T08:00:00Z', DEFAULT_DRILL_SETTINGS, { kind: 'loosen', activeMs: 20_000 }).state;
+    expect(lz.warmAt).toBeUndefined();
+    expect(lz.history).toEqual(it0.history);
+    expect(lz.activeMs).toBe((it0.activeMs ?? 0) + 20_000);
+    expect(coldTake(lz, '2026-12-05T08:01:00Z')).toBe(true);
+    expect(looseSeen, 'the loose warm-up came in these runs').toBeGreaterThan(0);
+  }, 240_000);
+  // America/Los_Angeles (2026-12-07): the draw lands A♭ on its target on day 0 and day 0 ends on C, so day 1 starts on C
+  // with every played key in the set — the warm-up used to land on A♭, due for its cold check. Never on a due item now.
+  for (const tz of ['UTC', 'Asia/Jerusalem', 'Pacific/Kiritimati', 'America/Los_Angeles'])
     it(`topic run: the same in ${tz}`, () => inZone(tz, () => coldRun(Date.parse('2026-12-05T08:00:00'))), 120_000);
-  // KNOWN (2026-12-07, reported): in Los Angeles the challenge draw lands A♭ on its target on day 0, day 0 ends on C, so
-  // day 1 starts on C and the warm-up (every played key is in the set) is A♭ — met later that day, after its warm-up, so
-  // no cold check. Not a day-boundary bug (localDayOf is right); the in-set warm-up rule (armWarmElsewhere) needs a
-  // decision. it.fails flips red once that is fixed.
-  it.fails('topic run: the same in America/Los_Angeles (known: in-set warm-up costs the cold check)', () => inZone('America/Los_Angeles', () => coldRun(Date.parse('2026-12-05T08:00:00'))), 120_000);
 
   it('key session: the first rung warms up; the first take of the day of every other item is cold and recorded', () => {
     const items = profile('advanced');
@@ -574,43 +611,55 @@ describe('the warm-up first, the cold check after it', () => {
       }
   }, 180_000);
 
-  it('By topic: the warm-up is on another key; the start key\'s first take at tempo is its cold check', () => {
+  it('By topic: every played key due for its cold check: the loose warm-up on the start key, then its cold check', () => {
     const items = withC(profile('mid'));
     const f = { ...fam('scales'), levels: [fam('scales').levels[2]] } as FamilyDef;
     const rows = session(f, items, () => 'clean', 20, { ...NOGATE, minutes: 24 });
     expect(rows[0].t.kind).toBe('warmup');
     const main = rows.find((r) => r.t.kind === 'main' && r.t.stage === null)!;
-    expect(rows[0].t.drill.itemId).not.toBe(main.t.drill.itemId);
+    // coordinator 2026-12-07: every played key is in the set and due for its cold check (C included), so the warm-up is
+    // the main item slow and legato (loose, no measured cell) - never a due item at tempo
+    expect(rows[0].t.drill.itemId).toBe(main.t.drill.itemId);
+    expect(rows[0].t.loose).toBe(true);
+    expect(rows[0].t.bpm).toBeLessThan(main.t.bpm);
     expect(main.t.coldCheck).toBe(true);
   });
 
-  it('nothing played elsewhere (other keys, or a list run\'s other exercises never played): the warm take is on the main item', () => {
-    // By topic: only A♭ was ever played — no other key is a warm-up
+  it('nothing else to warm up on (no other key; a list run\'s other exercises never played or due): the loose warm-up on the main item', () => {
+    // By topic: only A-flat was ever played - no other key is a warm-up; it is due, so it is played slow and legato
     const f = { ...fam('scales'), levels: [fam('scales').levels[2]] } as FamilyDef;
     const t = session(f, profile('mid'), () => 'clean', 1, { ...NOGATE, minutes: 24 })[0].t;
-    expect(t.kind).toBe('main');
-    expect(t.warm).toBe(true);
+    expect(t.kind).toBe('warmup');
+    expect(t.loose).toBe(true);
+    expect(takeKindOf(t)).toEqual({ kind: 'loosen' });
     // a list run whose other exercises were never played
     const L = listFam();
     const mine = specDrills(L.levels[0], 0, order).find((d) => d.spec.key === AB)!;
     const r = session(L, { [mine.itemId]: profile('mid')[mine.itemId] }, () => 'clean', 1, LIST)[0].t;
     expect(r.drill.itemId).toBe(mine.itemId);
-    expect(r.warm).toBe(true);
-    // its next exercise played before: that is the warm-up
+    expect(r.loose).toBe(true);
+    // its next exercise played before but due for its cold check too: still the loose warm-up, never the due exercise
     const r2 = session(L, profile('mid'), () => 'clean', 1, LIST)[0].t;
-    expect(r2.kind).toBe('warmup');
-    expect(r2.drill.itemId).not.toBe(mine.itemId);
+    expect(r2.loose).toBe(true);
+    expect(r2.drill.itemId).toBe(mine.itemId);
+    // ...played a moment ago (not cold, not due): that exercise is the warm-up
+    const warmItems = profile('mid');
+    for (const x of Object.values(warmItems)) if (x.itemId !== mine.itemId) x.lastQual = new Date(T0 - 10 * 60_000).toISOString();
+    const r3 = session(L, warmItems, () => 'clean', 1, LIST)[0].t;
+    expect(r3.kind).toBe('warmup');
+    expect(r3.loose).toBeFalsy();
+    expect(r3.drill.itemId).not.toBe(mine.itemId);
   });
 
-  it('one item in one key: the warm-up wins, that day has no cold check for it, and the pass just waits', () => {
+  it('one item in one key: the loose warm-up (no measured cell), then its cold check', () => {
+    // coordinator 2026-12-07 (supersedes "the warm-up wins" for a run of one item): the warm-up never takes the cold check
     const one = { ...fam('scales'), levels: [{ ...fam('scales').levels[2], keys: [AB], specs: fam('scales').levels[2].specs.slice(0, 1) }] } as FamilyDef;
     const items = profile('mid');
     const rows = session(one, items, () => 'clean', 12, { skilled: true, noProbe: true, minutes: 16 });
     const id = rows[0].t.drill.itemId;
-    expect(rows[0].t.warm, 'the run of one item opens with its warm take').toBe(true);
-    expect(rows.some((r) => r.t.coldCheck), 'a cold check after the warm-up on the same item').toBe(false);
-    expect(items[id].cold ?? [], 'a cold take recorded on a warmed-up day').toHaveLength(0);
-    const T = itemTargetBpm(rows[0].t.drill);
-    expect(itemPass(items[id], T, T).target, 'passed in one warmed-up day').toBe(false);
+    expect(rows[0].t.loose, 'the run of one item opens with the loose warm-up').toBe(true);
+    expect(rows[1].t.drill.itemId).toBe(id);
+    expect(rows[1].t.coldCheck, 'its first take at tempo is the cold check').toBe(true);
+    expect((items[id].cold ?? []).length, 'the cold take recorded').toBeGreaterThan(0);
   });
 });

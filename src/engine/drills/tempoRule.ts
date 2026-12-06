@@ -451,11 +451,9 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   // near the best the step is halved, but a step from under the item's OWN best clean still wins it back: a tempo this
   // item already played clean (a return a notch under, a drop) is not the edge — halved short of it, a spiral visit
   // stalled on the same three takes (2026-12-07). Another item's best (a key session's rung best) is still the edge.
-  if (near(o.best)) {
-    const full = at * (1 + p);
-    p *= NEAR_DAMP;
-    if (o.own && at < o.own && full >= o.own) p = Math.max(p, o.own / at - 1);
-  }
+  if (near(o.best)) p *= NEAR_DAMP;
+  // (the undamped step decides: a target or ceiling right above the best must not halve the way back either)
+  if (o.own && at < o.own && raw >= o.own) p = Math.max(p, o.own / at - 1);
   if (o.reliable && at <= CATCH_UP * o.reliable + 1e-9) p = Math.max(p, Math.min(2 * p0, o.reliable / at - 1));
   const want = at * (1 + p);
   return o.target && want >= o.target - 1e-9 ? o.target : want;
