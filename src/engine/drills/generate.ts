@@ -49,6 +49,7 @@ import { hearAndContinue } from '../repMelody';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
 import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, parseName, partnerOf, run, sameSet, spellUp, stayLine, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
+import { familyOnNeck, isKitFamily } from '../registry/owner';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -5835,8 +5836,8 @@ function bothHandsOf(r: Drill, s: DrillSpec): Drill {
 }
 
 function generateRaw(spec: DrillSpec): Drill {
-  if (spec.family.startsWith('d-')) return generateDrums(spec);
-  if (spec.family.startsWith('g-') || spec.family.startsWith('b-')) return generateGuitar(spec);
+  if (isKitFamily(spec.family)) return generateDrums(spec); // the d- families
+  if (familyOnNeck(spec.family)) return generateGuitar(spec); // the g- and b- families ('g-bass' too)
   const s: DrillSpec = { ...spec, key: mod(spec.key, 12) };
   // SPEC-SCALE-SWITCHING P1: the switch rungs by kind (the `k-switch` family's registries come in P2), so a take's drawn
   // line (`vary`) and the diagnosis siblings (`sib`) regenerate through generate() / gen()

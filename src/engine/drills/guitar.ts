@@ -45,6 +45,7 @@ import { gateFamilies } from '../verifiedContent';
 import { genLatinGuitar, guitarBrazilFamily, guitarGuajeoFamily } from './latinStyles'; // SPEC-JAZZ-NEIGHBOURS §2, §3
 import { genSoulGuitarDrill, guitarSoulFamily } from './soulStyles'; // SPEC-JAZZ-NEIGHBOURS §4
 import { realStrum } from './realChartDrills';
+import { familyPrefixIs, familyStoredAs } from '../registry/owner';
 
 export type GuitarStyle = NonNullable<DrillSettings['guitarStyle']>;
 export type GuitarTechnique = NonNullable<ExpNote['technique']>;
@@ -153,7 +154,7 @@ export interface Ev {
   notes: GN[];
 }
 
-const isBassFamily = (f: string): boolean => f === 'g-bass' || f.startsWith('b-');
+const isBassFamily = (f: string): boolean => familyStoredAs(f, 'bass'); // the b- families and 'g-bass'
 const tuningOf = (s: DrillSpec): Tuning => tuningById(s.tuning ?? (isBassFamily(s.family) || s.instrument === 'bass' ? 'bass' : 'standard'));
 /** Fret (0–11) of pitch class pc on a string. */
 export const lowFret = (tu: Tuning, pc: number, str: number): number => mod(pc - tu.open[str - 1], 12);
@@ -412,7 +413,7 @@ export function guitarItemId(s: DrillSpec): string {
     ['pb', s.perBeat],
     ['sw', s.swing],
     // Bass course families: the tuning only moves notes between strings, so 4- and 5-string progress is one item.
-    ['tu', s.family.startsWith('b-') ? undefined : s.tuning],
+    ['tu', familyPrefixIs(s.family, 'bass') ? undefined : s.tuning],
     ['st', s.stretch],
     ['in', s.instrument],
   ];
@@ -2526,7 +2527,7 @@ export function generateGuitar(spec: DrillSpec): Drill {
     case 'g-bass':
       return genBass(s, tu);
     default:
-      if (s.family.startsWith('b-')) return generateBass(s, tu);
+      if (familyPrefixIs(s.family, 'bass')) return generateBass(s, tu);
       throw new Error(`Not a guitar family: ${s.family}`);
   }
 }

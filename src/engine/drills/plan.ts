@@ -14,6 +14,7 @@ import type { DrumFamilyDef } from './drums';
 import { kitLevels } from '../drumAcoustic';
 import { lickSpecDrill } from './lickRungs';
 import { focusRank, keyMastery, type SkillKeys } from '../analysis/keyMastery';
+import { familyPrefixIs } from '../registry/owner';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
 const CAT = catalog();
@@ -596,7 +597,7 @@ export function keyHeat(family: FamilyId, items: Record<string, ItemState>): num
  */
 export function withBassTuning(drills: Drill[], tuning: string | undefined): Drill[] {
   if (!tuning || tuning === 'bass' || !tuningById(tuning) || tuningById(tuning).instrument !== 'bass' || tuningById(tuning).id !== tuning) return drills;
-  return drills.map((d) => (d.spec.family.startsWith('b-') && !d.spec.tuning ? gen({ ...d.spec, tuning }) : d));
+  return drills.map((d) => (familyPrefixIs(d.spec.family, 'bass') && !d.spec.tuning ? gen({ ...d.spec, tuning }) : d));
 }
 /**
  * A skill in one key (the key map's tap): the current level's drills in that key; when that level has no such key
