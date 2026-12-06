@@ -61,11 +61,11 @@ describe('diag-reopen', () => {
     const q = gateProp(g, b, () => {});
     expect(q.open).toBe(false);
     expect(q.noAuto).toBeUndefined();
-    // a return that changes the motion opens (owner 2026-12-06) and waits for Ready; a reopen keeps it so
+    // a return that changes the motion opens (owner 2026-12-06); Q41: it counts in by itself (no noAuto); a reopen keeps it open
     const other = taskBriefOf(generate(S({ octaves: 2, motion: 'contrary' })), {});
     let h = gateSeen(gateSeen(gateStart(null), b.kind), other.kind);
     expect(gateProp(h, b, () => {}).open).toBe(true);
-    expect(gateProp(h, b, () => {}).noAuto).toBe(true);
+    expect(gateProp(h, b, () => {}).noAuto).toBeUndefined();
     h = gateReopen(h, b.kind);
     expect(gateProp(h, b, () => {}).open).toBe(true);
   });

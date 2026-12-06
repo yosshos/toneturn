@@ -9,7 +9,7 @@ const SHOT = process.env.SHOT_DIR ?? 'test-results/playback-visual';
 
 test.describe.configure({ timeout: 240_000 });
 
-type Sample = { perf: number; sounding: string | null; beat: number | null; left: number | null; lit: number; progress: number | null; sh: number };
+type Sample = { perf: number; sounding: string | null; beat: number | null; left: number | null; lit: number; progress: number | null; sh: number; pm: string | null; pmOn: number; ov: number };
 type Sync = { grand: boolean; ctxT0: number; notes: { midi: number; start: number; duration: number }[]; frames: { perf: number; heard: number; pos: number; beat: number; sounding: string }[] };
 
 async function listen(page: Page, shot: string): Promise<{ samples: Sample[]; sync: Sync; sh0: number; sh1: number }> {
@@ -34,6 +34,10 @@ async function listen(page: Page, shot: string): Promise<{ samples: Sample[]; sy
         lit: st?.querySelectorAll('.pv-lit').length ?? 0,
         progress: pr ? Number(pr.getAttribute('data-play-progress')) : null,
         sh: document.scrollingElement!.scrollHeight,
+        pm: (() => { const m = document.querySelector('.drill-take > .drill-beat.pocket'); return m ? getComputedStyle(m).visibility : null; })(),
+        pmOn: document.querySelectorAll('.drill-take > .drill-beat.pocket .pm-beats i.on').length,
+        // the take's bottom panel over the score: px of overlap (0 = none)
+        ov: (() => { const a = st?.getBoundingClientRect(); const b = document.querySelector('.coach-run > .drill-take')?.getBoundingClientRect(); return a && b ? Math.max(0, Math.round(a.bottom - b.top)) : 0; })(),
       });
       requestAnimationFrame(loop);
     };
@@ -113,6 +117,13 @@ function check(samples: Sample[], sync: Sync, keys: boolean) {
   console.log('playhead judged', pj, 'off', pb);
   expect(pj).toBeGreaterThan(40);
   expect(pb / pj).toBeLessThan(0.05);
+  // 3. the take's pocket meter (the player's timing: R/L window bars, beat cells) is hidden while the preview sounds —
+  // it never shows static squares beside a passage it does not follow
+  const during = samples.filter((x) => { const p = posAt(sync, x.perf); return p !== null && p >= 0.05 && p < sync.notes[sync.notes.length - 1].start; });
+  const shown = during.filter((x) => x.pm !== null && x.pm !== 'hidden').length;
+  console.log('pocket meter shown in', shown, 'of', during.length, 'preview frames; lit cells', [...new Set(during.map((x) => x.pmOn))]);
+  expect(during.length).toBeGreaterThan(40);
+  expect(shown, 'no pocket meter squares during a preview').toBe(0);
   // 4. the progress line ends with the sound
   const pr = samples.filter((s) => s.progress !== null).map((s) => s.progress as number);
   expect(pr.length).toBeGreaterThan(20);
@@ -129,14 +140,18 @@ for (const vp of [
     await openKeySession(page, 11);
     const { samples, sync, sh0, sh1 } = await listen(page, `${SHOT}/listen-${vp.name}.png`);
     check(samples, sync, vp.name === 'desktop');
+    expect(Math.max(...samples.map((x) => x.ov)), 'the take panel never covers the score').toBeLessThanOrEqual(1);
     // one screen: the preview's visual adds no height (nothing scrolls that did not before)
     expect(Math.max(...samples.map((s) => s.sh)) - Math.max(sh0, sh1), 'the preview adds no scroll').toBeLessThanOrEqual(1);
   });
 
-test('the preview adds no scroll at 320 px', async ({ page }) => {
+test('the preview adds no scroll and nothing covers the score at 320×640', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await midiSession(page, 'return undefined;');
   await openKeySession(page, 11);
   const { samples, sh0, sh1 } = await listen(page, `${SHOT}/listen-320.png`);
+  // owner 2026-12-06: at 320×640 the brief line and the take's bottom panel sat over the bass staff
+  console.log('320 overlap px', Math.max(...samples.map((x) => x.ov)));
+  expect(Math.max(...samples.map((x) => x.ov)), 'the take panel never covers the score').toBeLessThanOrEqual(1);
   expect(Math.max(...samples.map((s) => s.sh)) - Math.max(sh0, sh1), 'the preview adds no scroll').toBeLessThanOrEqual(1);
 });

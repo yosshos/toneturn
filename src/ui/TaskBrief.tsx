@@ -3,7 +3,7 @@
 // MIDI, armed late enough for a slow reader). During the take the same instruction stays as one compact line — it never
 // lives only in a typed narrator line that vanishes.
 import { useState, type ReactNode } from 'react';
-import { briefStateOf, recalledBriefs, shapeChanged, rememberBrief, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
+import { briefStateOf, recalledBriefs, rememberBrief, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
 
 type Lang = 'en' | 'he';
 
@@ -76,7 +76,7 @@ export function VariantGlyph({ g, size = 24 }: { g: BriefGlyph; size?: number })
 export const BRIEF_ARM_MS = 2500;
 
 /** The open brief: two short lines and when the count-in starts. */
-export function BriefCard({ brief, lang, free = false, auto, waitNote = false, children }: { brief: TaskBrief; lang: Lang; free?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number; /** §5.3: reopened after a void — it waits for Ready. */ waitNote?: boolean; /** AUDIT-THEORY-HELP: the "About: <concept>" link (TheoryHelp.tsx), under the two lines. */ children?: ReactNode }) {
+export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote = false, children }: { brief: TaskBrief; lang: Lang; free?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number; /** Q41 (2026-12-06): stops that countdown (then Ready or a note). */ onPause?: () => void; /** §5.3: reopened after a void — it waits for Ready. */ waitNote?: boolean; /** AUDIT-THEORY-HELP: the "About: <concept>" link (TheoryHelp.tsx), under the two lines. */ children?: ReactNode }) {
   return (
     <div className="task-brief" data-task-brief={brief.mode} role="note">
       {/* the full line is the tooltip: on a short phone the line is clamped to two lines (studio-screens.css) */}
@@ -105,6 +105,11 @@ export function BriefCard({ brief, lang, free = false, auto, waitNote = false, c
             ? 'הספירה מתחילה רק אחרי "מוכנים" — או צליל / מקש'
             : 'The count-in starts only on Ready — or a note / key'}
       </p>
+      {auto && onPause ? (
+        <button type="button" className="link tb-pause" onClick={onPause} data-brief-pause="1">
+          {lang === 'he' ? 'השהיה' : 'Pause'}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -168,7 +173,7 @@ export function gateClear(s: GateState): GateState {
 }
 export function gateProp(s: GateState, b: TaskBrief, onReady: () => void): BriefProp {
   const state = s.forceOpen === b.kind ? 'open' : briefStateOf(s.last, b.kind, s.seen);
-  // owner 2026-12-06: a change of hands, motion or octaves is read, never counted in by a timer (Ready, or a note)
-  const noAuto = s.noAuto === b.kind || (state === 'open' && shapeChanged(s.last, b.kind));
-  return { brief: b, open: state === 'open', ...(state === 'compact' ? { compact: true } : {}), ...(noAuto ? { noAuto: true } : {}), onReady };
+  // (owner 2026-12-06: a change of hands, motion or octaves always opens the brief — briefStateOf; Q41: its count-in then
+  // starts by itself after the reading pause, with a Pause on the card, like every flowing brief)
+  return { brief: b, open: state === 'open', ...(state === 'compact' ? { compact: true } : {}), ...(s.noAuto === b.kind ? { noAuto: true } : {}), onReady };
 }

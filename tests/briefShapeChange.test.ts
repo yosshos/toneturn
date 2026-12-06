@@ -1,7 +1,8 @@
 // Owner 2026-12-06 (B major key session): the quick check was both hands, the next take the right hand alone — "Toni never
 // said it was right hand only, one octave". Principle, swept over every piano exercise kind in the catalogue: any change
 // of what the hands do (another hand, both hands, the motion, the octaves) opens the brief — also on a return to a
-// variant briefed earlier in the run — and its count-in never starts by itself (noAuto: Ready, or a note once armed).
+// variant briefed earlier in the run. Owner Q41 (2026-12-06): its count-in then starts by itself after the reading pause
+// (no noAuto), with a Pause on the card; the countdown waits while Toni speaks (hold).
 // A repeat of the same task stays silent, and the coach's demo is labelled with the item's own brief line.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -42,7 +43,7 @@ describe('a change of hands, motion or octaves is always briefed, and read befor
           const p = gateProp(g, b, () => {});
           if (shapeChanged(a.kind, b.kind)) {
             expect(p.open, `${a.kind} → ${b.kind}`).toBe(true);
-            expect(p.noAuto, `${a.kind} → ${b.kind}`).toBe(true);
+            expect(p.noAuto, `${a.kind} → ${b.kind}`).toBeUndefined();
           }
           // the same task again: silent
           expect(briefStateOf(b.kind, b.kind, new Set([b.kind]))).toBe('none');
@@ -54,14 +55,17 @@ describe('a change of hands, motion or octaves is always briefed, and read befor
     const rh = taskBriefOf(generate({ family: 'scales', kind: 'scale', key: 11, hands: 'R', octaves: 1 } as DrillSpec), {});
     const p = gateProp(gateSeen(gateSeen(gateStart(null), rh.kind), both), rh, () => {});
     expect(p.open).toBe(true);
-    expect(p.noAuto).toBe(true);
+    expect(p.noAuto).toBeUndefined();
     expect(rh.how.en).toMatch(/right hand/);
     expect(rh.what.en + rh.how.en).toMatch(/1 octave|one octave/i);
   });
-  it('the coach\'s demo is keyed by its item and shows the item\'s brief line; the take honours noAuto', () => {
+  it('the coach\'s demo is keyed by its item and shows the item\'s brief line; the take counts in by itself after the spoken brief, with a Pause', () => {
     const s = readFileSync('src/ui/Drills.tsx', 'utf8');
     expect(s).toMatch(/<CoachDemo key=\{`\$\{drill\.itemId\}:demo:\$\{take\}`\} drill=\{takeDrill\} brief=\{briefFor\(\)\.brief\}/);
     expect(s).toMatch(/\{brief && <BriefLine brief=\{brief\} lang=\{lang\} \/>\}/);
-    expect(readFileSync('src/ui/DrillTake.tsx', 'utf8')).toMatch(/!brief\?\.noAuto/);
+    const t = readFileSync('src/ui/DrillTake.tsx', 'utf8');
+    expect(t).toMatch(/const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief\?\.noAuto && !hold && !autoPaused/);
+    expect(t).toMatch(/onPause=\{autoLeft > 0 \? pauseAuto : undefined\}/);
+    expect(readFileSync('src/ui/TaskBrief.tsx', 'utf8')).toMatch(/data-brief-pause="1"/);
   });
 });

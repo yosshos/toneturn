@@ -441,6 +441,11 @@
   stroke: none;
   font: 700 10px/1 var(--font);
 }
+/* SPEC-PLAYBACK-VISUAL §2.5: while a preview plays, the take's pocket meter (the player's timing: R/L window bars, the
+   beat cells, the tempo) is hidden — its place kept, so nothing moves */
+:root:root .drill-take[data-previewing] > .drill-beat.pocket {
+  visibility: hidden;
+}
 /* SPEC-PLAYBACK-VISUAL §2.4: the progress line atop the score card — sticky, of no height (never a scroll) */
 :root:root .drill-staff > .pv-progress {
   position: sticky;

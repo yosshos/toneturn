@@ -1092,31 +1092,48 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   const startRef = useRef<(() => Promise<void>) | null>(null);
   // An open brief (a new task kind) never auto-starts: the count-in waits for Ready (owner 2026-11-24).
   const briefOpen = !!brief?.open && !drill.untimed;
+  // SPEC-PLAYBACK-VISUAL §2.5 (owner 2026-12-06, "basic squares while a passage plays, not in step with its length"): the
+  // pocket meter measures the player's own timing — while a preview of this item plays it is hidden (its place kept),
+  // the staff's playhead, lit heads and progress line carry the preview
+  const previewing = useDemoProgress(drill.itemId) !== null;
   const autoGo = autoStart && !briefOpen && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
   // Owner 2026-11-26: in a flowing run (the coach) a new task's brief is read, then the count-in starts by itself.
-  const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief?.noAuto && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
+  // Owner 2026-12-06 (Q41): about 4 s after the brief is spoken AND shown — the countdown waits for Toni's line (hold) —
+  // with a Pause on the card; never a wait for Ready. Pause (or the "About" sheet) stops it: then Ready or a note.
+  const [autoPaused, setAutoPaused] = useState(false);
+  const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief?.noAuto && !hold && !autoPaused && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
   const [autoLeft, setAutoLeft] = useState(briefAuto ? Math.ceil((briefAutoMs ?? 0) / 1000) : 0);
   const autoTimer = useRef<number | null>(null);
+  const briefAutoFired = useRef(false);
   useEffect(() => {
-    if (!briefAuto) return;
+    if (!briefAuto || briefAutoFired.current) return;
     prep.skip();
     let n = Math.ceil((briefAutoMs ?? 0) / 1000);
+    setAutoLeft(n);
     autoTimer.current = window.setInterval(() => {
       n -= 1;
       setAutoLeft(Math.max(0, n));
       if (n <= 0) {
         if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
         autoTimer.current = null;
+        briefAutoFired.current = true;
         void startRef.current?.();
       }
     }, 1000);
     return () => {
       if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
       autoTimer.current = null;
+      setAutoLeft(0);
     };
-    // once, on mount
+    // (again when the hold lifts; once it fired, never again on this mount)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [briefAuto]);
+  const pauseAuto = () => {
+    if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
+    autoTimer.current = null;
+    setAutoLeft(0);
+    setAutoPaused(true);
+  };
   // AUDIT-THEORY-HELP-2026-12-01: the concept's "About" link, icon and sheet. Opening it cancels an auto count-in and stops a
   // running take (not graded, as Stop); while it (or its lesson) is open the take never starts on a note — Ready only after.
   const helpTarget = useMemo(() => (help === undefined ? theoryForDrill(drill) : help), [drill, help]);
@@ -1124,6 +1141,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
     autoTimer.current = null;
     setAutoLeft(0);
+    setAutoPaused(true);
     if (busy) ac.current?.abort();
   });
   // A note on the keyboard (or any computer key) = Play: the count-in starts (owner 2026-11-21, hands stay on the keys);
@@ -1602,11 +1620,11 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   };
   startRef.current = start;
   return (
-    <div className="drill-take">
+    <div className="drill-take" data-previewing={previewing ? 1 : undefined}>
       {/* 0.91 (one screen): when the take is blocked without MIDI, the warning below says it — no second MIDI line. */}
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
       {brief && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
+      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{theory.link}</BriefCard>}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (
         <p className="kit-warn" data-drum-needs-kit="1">
