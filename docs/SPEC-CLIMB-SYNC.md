@@ -270,7 +270,10 @@ The fixed phrase "A new exercise, so it starts from its own tempo…" is said on
 | Thirds, right hand, one octave (B-1) | ♩48 quarters | ♩88 quarters ("Your left hand's last clean on it: ♩96 quarters — a notch under.") |
 | Left hand, one octave (B-2) | ♩88 quarters | ♩96 quarters (one mark above the right hand's clean take) |
 | Right hand, two octaves (B-3) | ♩56 quarters | ♩100 quarters |
-| Speed stage (B-6), three returns | ♩40 → 44, ♩40 → 44, ♩40 → 44 | ♩63 → 69, ♩66 → 72, ♩69 → 76 |
+| Speed stage (B-6), visit then return | ♩40 → 44, back at ♩40 → 44, again ♩40 → 44 | ♩60 → 66, back at ♩63 (one mark under) and climbing |
+| Left hand an octave high (B-2) | "You played an octave higher … If your keyboard is shifted …", ♩88 → ♩72 | "Right notes, one octave too high. Start from B2. Again.", tempo held |
+| Two wrong notes | ♩72 → ♩60 | "Not yet. Again.", tempo held |
+| A full miss | ♩60 → limit for today | one mark: ♩96 → ♩92 |
 
 ### 9.2 The step after a miss (tempoRule.ts, keyCoach `missDrop`)
 
