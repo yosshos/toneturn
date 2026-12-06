@@ -172,7 +172,13 @@ export const familyPrefixStored = (f: string): HubInst | null => {
 export const familyPrefixIs = (f: string, c: CourseId): boolean => familyPrefixCourse(f) === c;
 /** The family's true owner plays this stored instrument ('g-bass' → bass). */
 export const familyStoredAs = (f: string, stored: HubInst): boolean => familyStored(f) === stored;
-const kindOfStored =(v: string | null | undefined): InstrumentDef['kind'] | null => {
+/** channelPlan.ts courseOfInstrument (legacy view): the course whose main instrument is stored as v (piano → keys, guitar,
+ *  bass, drums); anything else (voice, undefined, a value with no row such as 'sax') → the legacy catch-all, keys. */
+export function storedCourse(v: string | undefined): CourseId {
+  for (const c of COURSE_IDS) if (v !== undefined && mainStored(c) === v) return c;
+  return LEGACY_CATCH_ALL;
+}
+const kindOfStored = (v: string | null | undefined): InstrumentDef['kind'] | null => {
   const i = storedRow(v ?? undefined);
   return i ? INSTRUMENT_DEFS[i].kind : null;
 };

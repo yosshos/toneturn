@@ -41,21 +41,15 @@
   "shortPrefix": {
    "engine/analysis/groove.ts": 1,
    "engine/badgeCatalog.ts": 1,
-   "engine/channelPlan.ts": 1,
-   "engine/drills/bandTimeline.ts": 1,
    "engine/drills/custom.ts": 3,
-   "engine/drills/drums.ts": 2,
    "engine/drills/guitar.ts": 1,
    "engine/drills/keyIndex.ts": 1,
-   "engine/drills/roadmap.ts": 1,
    "engine/drills/standardRef.ts": 1,
    "engine/drills/switchLines.ts": 2,
-   "engine/fingering/drums.ts": 1,
    "engine/pathMastery.ts": 2,
    "engine/vocab.ts": 2
   },
   "regexPrefix": {
-   "engine/drills/analyze.ts": 1,
    "engine/drills/keyIndex.ts": 2
   },
   "nullishDefault": {
@@ -225,10 +219,9 @@
   },
   "instCompare": {
    "engine/badgeCatalog.ts": 2,
-   "engine/channelPlan.ts": 5,
+   "engine/channelPlan.ts": 1,
    "engine/diagnose/notes.ts": 1,
-   "engine/drills/analyze.ts": 3,
-   "engine/drills/bandTimeline.ts": 1,
+   "engine/drills/analyze.ts": 1,
    "engine/drills/bassNiche.ts": 1,
    "engine/drills/coach.ts": 1,
    "engine/drills/custom.ts": 7,
@@ -243,7 +236,6 @@
    "engine/drills/offerLevel.ts": 4,
    "engine/drills/phraseDrills.ts": 4,
    "engine/drills/plan.ts": 12,
-   "engine/drills/roadmap.ts": 1,
    "engine/drills/soloDrills.ts": 1,
    "engine/drills/songDrills.ts": 2,
    "engine/drills/stages.ts": 4,
@@ -260,7 +252,6 @@
    "engine/encore/phrase.ts": 20,
    "engine/encore/shells.ts": 1,
    "engine/fingering/cell.ts": 1,
-   "engine/fingering/drums.ts": 1,
    "engine/gameKeys.ts": 4,
    "engine/heads.ts": 1,
    "engine/instGames.ts": 4,
