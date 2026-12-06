@@ -263,6 +263,13 @@ export function idsIn<F extends Flag>(flag: F): IdsIn<F>[] {
 /** The Drill hubs (HubInst), in registry order: the main instruments stored under their own id (piano, guitar, bass, drums). */
 export const HUB_INSTRUMENTS: readonly HubInst[] = INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i].variantOf === null && INSTRUMENT_DEFS[i].storedAs === i) as HubInst[];
 export const courseEntry = (c: CourseId): CourseEntry => COURSE_DEFS[mustCourse(c)];
+/** A per-course table mapped value by value, in the table's own key order (step 6: no cast to a course record at
+ *  the call site; tsc sees a full table in and a full table out). */
+export function mapCourses<T, U>(t: { readonly [C in CourseId]: T }, f: (v: T, c: CourseId) => U): { [C in CourseId]: U } {
+  const out: Partial<{ [C in CourseId]: U }> = {};
+  for (const c of Object.keys(t) as CourseId[]) out[c] = f(t[c], c);
+  return out as { [C in CourseId]: U };
+}
 
 // ── step 4 (c): the ternary chains that classify (§2.3), each today's answer, from the registry ──
 type LickInst = IdsIn<'inLickInstrument'>;

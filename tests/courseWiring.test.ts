@@ -425,7 +425,7 @@ const PARTIAL_TABLES: PartialTable[] = [
   { file: 'ui/dailyPlan.ts', name: 'CHAIN_INSTS', keys: staticKeys('ui/dailyPlan.ts', 'CHAIN_INSTS'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource, no ladder chain'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
   { file: 'ui/dailyPlan.ts', name: 'WARM_ROTATION', keys: staticKeys('ui/dailyPlan.ts', 'WARM_ROTATION'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource warms up itself'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
 ];
-/** The inline `({ keys: …, guitar: … } as Partial<Record<CourseId, number>>)[co]!` badge supplies: a missing course is NaN. */
+/** The inline `({ ear: null, keys: …, … } satisfies Record<CourseId, number | null>)[co] ?? NaN` badge supplies: a null course is NaN (step 6). */
 const BADGE_SUPPLY_ABSENT: Record<CourseId, Presence>[] = [
   { ear: na('no licks'), voice: na('vocal programs'), keys: ALL, guitar: ALL, bass: ALL, drums: na('no licks') },
   { ear: na('no technique items'), voice: na('vocal programs'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL },
@@ -436,8 +436,8 @@ const BADGE_SUPPLY_ABSENT: Record<CourseId, Presence>[] = [
 const badgeSupplyKeys = (): string[][] =>
   read('engine/badgeCatalog.ts')
     .split('\n')
-    .filter((l) => /as Partial<Record<CourseId, number>>\)\[co\]/.test(l))
-    .map((l) => [...(/\(\{([^}]*)\}\s*as Partial/.exec(l)?.[1] ?? '').matchAll(/(\w+)\s*:/g)].map((m) => m[1]));
+    .filter((l) => /satisfies Record<CourseId, number \| null>\)\[co\]/.test(l))
+    .map((l) => [...(/\(\{([^}]*)\}\s*satisfies Record<CourseId, number \| null>/.exec(l)?.[1] ?? '').matchAll(/(\w+):\s*(?!\s|null\b)/g)].map((m) => m[1]));
 
 // ───────────────────────────── local instrument unions: one decision per course (compile-time) ─────────────────────────────
 

@@ -84,7 +84,7 @@ const TX = {
     reviewDone: 'Review done', reviewNext: 'Next', keysOnScreen: 'No MIDI keyboard: play here', of: 'of', voice: 'Sing it: pitch and time are measured.',
     byEar: 'By ear', earAsk: 'Notes hidden: hear it, then play it back. They show once you play it right.', slower: 'Slower', reveal: 'Show the notes (less credit)', earLess: 'notes shown: less credit',
     fromPage: 'From the page', improvise: 'Use it in improvisation', inLang: 'In my language', used: (n: number, k: number) => `used ${n} ${n === 1 ? 'time' : 'times'} in ${k} ${k === 1 ? 'key' : 'keys'}`, notUsed: 'Not used in improvisation yet', fits: 'Where it fits in the repertoire', bars: 'bars',
-    insts: { piano: 'Piano', guitar: 'Guitar', bass: 'Bass', voice: 'Voice' } as Record<LickInstrument, string>,
+    insts: { piano: 'Piano', guitar: 'Guitar', bass: 'Bass', voice: 'Voice' } satisfies Record<LickInstrument, string>,
   },
   he: {
     title: 'ליקים', all: 'הכול', review: 'חזרה', mine: 'הליקים שלי', earTab: 'אתגרי שמיעה', sentence: 'המשפט המשולב', transpose: 'העברת סולם בשמיעה', heardIn: 'נשמע ב־', playIn: 'נגנו ב־', none: 'אין מה לחזור היום — הליקים שלך טריים.', noneMine: 'ליקים שאתם יודעים (3 כוכבים) ומשפטים שתמללתם בעצמכם מגיעים לכאן.',
@@ -95,7 +95,7 @@ const TX = {
     reviewDone: 'החזרה הושלמה', reviewNext: 'הבא', keysOnScreen: 'אין מקלדת MIDI: נגנו כאן', of: 'מתוך', voice: 'שירו אותו: הגובה והזמן נמדדים.',
     byEar: 'בשמיעה', earAsk: 'התווים מוסתרים: שמעו, ואז נגנו בחזרה. הם מופיעים כשמנגנים נכון.', slower: 'לאט יותר', reveal: 'להציג את התווים (פחות ניקוד)', earLess: 'התווים הוצגו: פחות ניקוד',
     fromPage: 'מהדף', improvise: 'להשתמש באלתור', inLang: 'בשפה שלי', used: (n: number, k: number) => `שימוש ${n} ${n === 1 ? 'פעם' : 'פעמים'} ב־${k} ${k === 1 ? 'סולם' : 'סולמות'}`, notUsed: 'עוד לא שימש באלתור', fits: 'איפה הוא מתאים ברפרטואר', bars: 'תיבות',
-    insts: { piano: 'פסנתר', guitar: 'גיטרה', bass: 'בס', voice: 'קול' } as Record<LickInstrument, string>,
+    insts: { piano: 'פסנתר', guitar: 'גיטרה', bass: 'בס', voice: 'קול' } satisfies Record<LickInstrument, string>,
   },
 };
 

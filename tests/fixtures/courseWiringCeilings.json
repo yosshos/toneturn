@@ -102,10 +102,9 @@
   },
   "partialRecord": {
    "content/openers.ts": 4,
-   "engine/badgeCatalog.ts": 7,
+   "engine/badgeCatalog.ts": 2,
    "engine/badgeCtx.ts": 5,
    "engine/badgeTypes.ts": 1,
-   "engine/channelPlan.ts": 2,
    "engine/courses.ts": 5,
    "engine/courseSections.ts": 1,
    "engine/courseSocial.ts": 4,
@@ -124,12 +123,7 @@
    "ui/recKeep.ts": 1,
    "ui/StyleTaster.tsx": 1
   },
-  "asRecord": {
-   "engine/badgeCatalog.ts": 8,
-   "engine/channelPlan.ts": 2,
-   "ui/courseRows.ts": 1,
-   "ui/LickTrainer.tsx": 2
-  },
+  "asRecord": {},
   "courseCompare": {
    "audio/piano.ts": 1,
    "content/openers.ts": 4,

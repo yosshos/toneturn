@@ -547,11 +547,11 @@ const SPECS: Spec[] = [
   // ---------------------------------------------------------------- D · Depth (8)
   S({ id: 'D01', slug: 'around-the-keys', family: 'D', courses: ['keys', 'guitar', 'bass'], hidden: false, tiers: [3, 10, 30, 60], type: 'count', feed: 'never', source: 'item', unit: 'exercises', name: { en: 'Around the Keys', he: 'סביב הסולמות' }, fact: { en: '{n} exercises in 12 keys · {date}', he: '{n} תרגילים ב־12 סולמות · {date}' },
     instances: perCourse(['keys', 'guitar', 'bass']),
-    supply: (_c, co) => ({ keys: 733, guitar: 367, bass: 414 } as Partial<Record<CourseId, number>>)[co]! + LICKS.length,
+    supply: (_c, co) => (({ ear: null, voice: null, keys: 733, guitar: 367, bass: 414, drums: null } satisfies Record<CourseId, number | null>)[co] ?? NaN) + LICKS.length,
     measure: (c, inst) => units([...doneLevels(c, inst as CourseId, true, closedOf), ...licksIn12(c, inst as CourseId, closedOf)]) }),
   S({ id: 'D02', slug: 'in-the-fingers', family: 'D', courses: INSTRUMENT_COURSES, hidden: false, tiers: [1, 5, 20, 50], type: 'count', feed: 'never', source: 'item', unit: 'levels', name: { en: 'In the Fingers', he: 'באצבעות' }, fact: { en: '{level} · from memory · {date}', he: '{level} · מהזיכרון · {date}' },
     instances: perCourse(INSTRUMENT_COURSES),
-    supply: (_c, co) => ({ keys: 787, guitar: 436, bass: 483, drums: 226 } as Partial<Record<CourseId, number>>)[co]!,
+    supply: (_c, co) => (({ ear: null, voice: null, keys: 787, guitar: 436, bass: 483, drums: 226 } satisfies Record<CourseId, number | null>)[co] ?? NaN),
     measure: (c, inst) => units([...doneLevels(c, inst as CourseId, false, fingersOf), ...licksIn12(c, inst as CourseId, fingersOf)]) }),
   S({ id: 'D03', slug: 'in-my-language', family: 'D', courses: ['keys', 'guitar', 'bass'], global: true, hidden: false, tiers: [1, 5, 12, 20], type: 'count', feed: 'never', source: 'licks', unit: 'licks', name: { en: 'In My Language', he: 'בשפה שלי' }, fact: { en: '{lick} · {date}', he: '{lick} · {date}' },
     supply: () => LICKS.length,
@@ -628,7 +628,7 @@ const SPECS: Spec[] = [
   // ---------------------------------------------------------------- C · Path (3)
   S({ id: 'C01', slug: 'concepts-learned', family: 'C', courses: ALL, hidden: false, tiers: { ear: [20, 60, 120, 250], keys: [10, 20, 30], guitar: [8, 15, 22], bass: [8, 12, 19], voice: [5, 10, 18], drums: [3, 7] }, type: 'count', feed: 'never', source: 'path', unit: 'concepts', name: { en: 'Concepts Learned', he: 'מושגים במסלול' }, fact: { en: '{n} concepts · {date}', he: '{n} מושגים · {date}' },
     instances: () => BADGE_COURSES,
-    supply: (_c, co) => ({ ear: 466, keys: 51, guitar: 37, bass: 33, voice: 30, drums: 12 } as Record<CourseId, number>)[co],
+    supply: (_c, co) => ({ ear: 466, keys: 51, guitar: 37, bass: 33, voice: 30, drums: 12 } satisfies Record<CourseId, number>)[co],
     measure: (c, inst) => {
       const f = c.pathFacts[inst as CourseId];
       const tests = new Set(Object.keys(f?.tests ?? {}));
@@ -636,7 +636,7 @@ const SPECS: Spec[] = [
     } }),
   S({ id: 'C02', slug: 'units-sealed', family: 'C', courses: ALL, hidden: false, tiers: { ear: [3, 10, 25], keys: [3, 10, 25], guitar: [3, 8, 15], bass: [3, 8, 15], voice: [3, 6, 10], drums: [3, 8, 12] }, type: 'count', feed: 'never', source: 'path', unit: 'units', name: { en: 'Units Sealed', he: 'יחידות חתומות' }, fact: { en: '{unit} · {date}', he: '{unit} · {date}' },
     instances: () => BADGE_COURSES,
-    supply: (_c, co) => ({ ear: 47, keys: 45, guitar: 26, bass: 30, voice: 19, drums: 22 } as Record<CourseId, number>)[co],
+    supply: (_c, co) => ({ ear: 47, keys: 45, guitar: 26, bass: 30, voice: 19, drums: 22 } satisfies Record<CourseId, number>)[co],
     measure: (c, inst) => units(Object.entries(c.pathFacts[inst as CourseId]?.sealed ?? {}).map(([u, at]) => ({ at, ev: `set:pathFacts.sealed@${at}`, fact: { unit: u } }))) }),
   S({ id: 'C03', slug: 'topics-secured', family: 'C', courses: ['ear', 'voice'], hidden: false, tiers: { ear: [5, 20, 60, 150], voice: [3, 6, 12] }, type: 'count', feed: 'never', source: 'path', unit: 'topics', name: { en: 'Topics Secured', he: 'נושאים מבוססים' }, fact: { en: '{topic} · {date}', he: '{topic} · {date}' },
     instances: perCourse(['ear', 'voice']),
@@ -646,13 +646,13 @@ const SPECS: Spec[] = [
   // ---------------------------------------------------------------- B · Breadth (1)
   S({ id: 'B01', slug: 'full-week', family: 'B', courses: ['keys', 'guitar', 'bass', 'drums', 'ear'], hidden: false, tiers: { keys: [1, 8, 26], guitar: [1, 4, 8], bass: [1, 8, 20], drums: [1, 8, 15], ear: [1, 8, 26, 52] }, type: 'count', feed: 'never', source: 'time', unit: 'weeks', name: { en: 'Full Week', he: 'שבוע מלא' }, fact: { en: 'Week of {date}', he: 'שבוע {date}' },
     instances: perCourse(['keys', 'guitar', 'bass', 'drums', 'ear']),
-    supply: (_c, co) => (co === 'ear' ? 'unbounded' : ({ keys: 51, guitar: 17, bass: 42, drums: 29 } as Partial<Record<CourseId, number>>)[co]!),
+    supply: (_c, co) => (co === 'ear' ? 'unbounded' : (({ ear: null, voice: null, keys: 51, guitar: 17, bass: 42, drums: 29 } satisfies Record<CourseId, number | null>)[co] ?? NaN)),
     measure: (c, inst) => units(fullWeeks(c, inst as CourseId)) }),
 
   // ---------------------------------------------------------------- R · Pieces & songs (4)
   S({ id: 'R01', slug: 'standards', family: 'R', courses: ALL, hidden: false, tiers: { keys: [3, 6, 12], guitar: [3, 5, 8], bass: [3, 6, 9], drums: [2, 4], voice: [2, 4], ear: [2, 4] }, type: 'count', feed: 'never', source: 'repertoire', unit: 'standards', name: { en: 'Standards', he: 'סטנדרטים' }, fact: { en: '{tune} · {date}', he: '{tune} · {date}' },
     instances: () => BADGE_COURSES,
-    supply: (_c, co) => ({ keys: 22, guitar: 14, bass: 16, drums: 8, voice: 7, ear: 7 } as Record<CourseId, number>)[co],
+    supply: (_c, co) => ({ keys: 22, guitar: 14, bass: 16, drums: 8, voice: 7, ear: 7 } satisfies Record<CourseId, number>)[co],
     measure: (c, inst) => units(learned(c, inst as CourseId, (it) => !!it.standard)) }),
   S({ id: 'R02', slug: 'advanced-piece', family: 'R', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'repertoire', name: { en: 'Advanced Piece', he: 'יצירה מתקדמת' }, fact: { en: '{piece} · {date}', he: '{piece} · {date}' },
     instances: () => BADGE_COURSES,
@@ -673,14 +673,14 @@ const SPECS: Spec[] = [
   // ---------------------------------------------------------------- E · Hearing & reading (6)
   S({ id: 'E01', slug: 'fresh-ears', family: 'E', courses: ['keys', 'guitar', 'bass', 'drums', 'ear'], hidden: false, tiers: { keys: [5, 15, 30], guitar: [5, 15, 30], bass: [5, 15, 35], drums: [5, 10, 17], ear: [100, 500, 1500, 4000] }, type: 'count', feed: 'never', source: 'channels', unit: 'fresh', name: { en: 'Fresh Ears', he: 'אוזן רעננה' }, fact: { en: '{n} fresh · {date}', he: '{n} חדשים · {date}' },
     instances: perCourse(['keys', 'guitar', 'bass', 'drums', 'ear']),
-    supply: (_c, co) => (co === 'ear' ? 'unbounded' : ({ keys: 51, guitar: 54, bass: 59, drums: 29 } as Partial<Record<CourseId, number>>)[co]!),
+    supply: (_c, co) => (co === 'ear' ? 'unbounded' : (({ ear: null, voice: null, keys: 51, guitar: 54, bass: 59, drums: 29 } satisfies Record<CourseId, number | null>)[co] ?? NaN)),
     measure: (c, inst) => {
       if (inst === 'ear') return units(c.earTrials.filter((t) => t.cold && !t.aided && !t.roundAnswer && t.s >= 1).map((t) => ({ at: new Date(t.ts).toISOString() })));
       return units(itemsOf(c, inst).filter((i) => (i.st.channels?.['ear-fresh']?.clean ?? 0) >= 1).map((i) => dateUnit(i, i.st.channels?.['ear-fresh']?.at)));
     } }),
   S({ id: 'E02', slug: 'read-at-sight', family: 'E', courses: INSTRUMENT_COURSES, hidden: false, tiers: { keys: [25, 100, 250], guitar: [3, 6, 10], bass: [5, 12, 25], drums: [5, 12, 25] }, type: 'count', feed: 'never', source: 'channels', unit: 'sight', name: { en: 'Read at Sight', he: 'קוראים ממבט ראשון' }, fact: { en: '{n} at sight · {date}', he: '{n} ממבט ראשון · {date}' },
     instances: perCourse(INSTRUMENT_COURSES),
-    supply: (_c, co) => (co === 'keys' ? 'unbounded' : ({ guitar: 17, bass: 42, drums: 42 } as Partial<Record<CourseId, number>>)[co]!),
+    supply: (_c, co) => (co === 'keys' ? 'unbounded' : (({ ear: null, voice: null, keys: null, guitar: 17, bass: 42, drums: 42 } satisfies Record<CourseId, number | null>)[co] ?? NaN)),
     measure: (c, inst) => units(itemsOf(c, inst).filter((i) => (i.st.channels?.['page-sight']?.clean ?? 0) >= 1).map((i) => dateUnit(i, i.st.channels?.['page-sight']?.at))) }),
   S({ id: 'E03', slug: 'transcription', family: 'E', courses: ['keys', 'guitar', 'bass', 'ear'], global: true, hidden: false, tiers: [2, 4, 6, 8], type: 'ordinal', feed: 'never', source: 'transcribe', name: { en: 'Transcription', he: 'תמלול' }, fact: { en: 'L{n} · {date}', he: 'L{n} · {date}' },
     supply: () => TX_LEVELS.length,
