@@ -88,6 +88,8 @@ export function BriefCard({ brief, lang, free = false, auto, waitNote = false, c
         <bdi>{brief.how[lang]}</bdi>
         {children}
       </div>
+      {/* owner 2026-12-06: why it starts at this tempo, from the player's own data (the line after the take has no room) */}
+      {brief.why && <p className="tb-why" data-tb-why>{brief.why[lang]}</p>}
       <p className="tb-when">
         {waitNote
           ? lang === 'he'

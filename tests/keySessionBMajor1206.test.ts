@@ -13,8 +13,8 @@ import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { analyzeTake, bandOfBpm, expTimeMs, setGradeTier, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type PlayedNote, type TakeMetrics } from '../src/engine/drills/types';
-import { keySessionLadder, MAELZEL, subDrill } from '../src/engine/drills/stages';
-import { missDrop } from '../src/engine/drills/keyCoach';
+import { keySessionLadder, MAELZEL, subDrill, type StartWhy } from '../src/engine/drills/stages';
+import { missDrop, startLine } from '../src/engine/drills/keyCoach';
 import { afterMiss, missShare, MISS_MAX, noTempoPenalty } from '../src/engine/drills/tempoRule';
 import type { FamilyDef } from '../src/engine/drills/generate';
 
@@ -50,7 +50,7 @@ function played(d: Drill, bpm: number, shift: (n: Drill['notes'][number], i: num
 /** The drill the screen grades: the stage item at the take's note value (Drills.tsx takeDrill), at the click ♩. */
 const graded = (t: CoachTake): { d: Drill; bpm: number } => ({ d: t.play ? subDrill(t.drill, t.play.per) : t.drill, bpm: t.play?.bpm ?? t.bpm });
 
-type Row = { code: string; hands: string; item: string; bpm: number | null; per: number | null; nps: number; line: string; say: string[]; v: string };
+type Row = { code: string; hands: string; item: string; bpm: number | null; per: number | null; nps: number; line: string; say: string[]; v: string; startWhy?: StartWhy | null };
 /** The B major session take by take; `player(n, take)` returns the take's metrics (default: clean). */
 function session(player: (n: number, t: CoachTake) => TakeMetrics = (_, t) => cleanM(t), max = 24, tier = 3) {
   const items = OWNER();
@@ -67,7 +67,7 @@ function session(player: (n: number, t: CoachTake) => TakeMetrics = (_, t) => cl
     now += 25_000;
     const nx = coachAfter(fam, c, t, m, items, 'fifths-up', now, () => true);
     for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages } as ItemState;
-    rows.push({ code: t.stageInfo!.code, hands: d.spec.hands, item: d.itemId, bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), per: t.stage === 'free' ? null : (t.play?.per ?? null), nps: t.nps ?? 0, line: nx.line.en, say: nx.line.say ?? [], v: m.octave?.only ? 'octave' : m.slip ? 'slip' : m.verdict });
+    rows.push({ code: t.stageInfo!.code, hands: d.spec.hands, item: d.itemId, bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), per: t.stage === 'free' ? null : (t.play?.per ?? null), nps: t.nps ?? 0, line: nx.line.en, say: nx.line.say ?? [], v: m.octave?.only ? 'octave' : m.slip ? 'slip' : m.verdict, startWhy: nx.state.ks?.startWhy });
     c = nx.state;
     if (nx.end) break;
   }
@@ -89,9 +89,11 @@ describe('A — the start of a new exercise and of each hand comes from the play
     // after: the left hand's ♩49 eighths (1.63 nps) on the same exercise, a notch under: ♩88 quarters
     expect(rh.per).toBe(1);
     expect(rh.bpm).toBe(88);
-    // the line leading into it says why, in one short line, with the data (and before the tempo)
+    // the reason, with the data, is on the new exercise's brief (L-127: the line after a take stays one short line,
+    // ending on the tempo)
     const lead = rows[i - 1].line;
-    expect(lead).toMatch(/Your left hand's last clean on it: ♩96 quarters — a notch under\. ♩88 quarters\.$/);
+    expect(lead).toMatch(/♩88 quarters\.$/);
+    expect(startLine(rows[i - 1].startWhy, 1)?.en).toBe("Your left hand's last clean on it: ♩96 quarters — a notch under.");
   });
   it('the left hand (B-2) starts within one step of the right hand, never 40 clicks apart', () => {
     const rows = session();
@@ -147,8 +149,8 @@ describe('B — right notes an octave off: one line, not clean, no tempo penalty
     expect(mm.octave).toMatchObject({ shift: 12, only: true, hand: null, scope: 'all' });
     expect(mm.missing).toBe(0);
     expect(mm.wrong).toBe(0);
-    expect(mm.why.en).toMatch(/^Right notes, one octave too high\. Start from B\d\.$/);
-    expect(mm.why.he).toMatch(/^הצלילים נכונים, אוקטבה אחת גבוה מדי\. התחילו מ-B\d\.$/);
+    expect(mm.why.en).toMatch(/^An octave too high: start on B\d$/);
+    expect(mm.why.he).toMatch(/^אוקטבה גבוה מדי: להתחיל מ-B\d$/);
     expect(noTempoPenalty(mm)).toBe(true);
   });
   it('the coach holds ♩96 after it (before: ♩88 → ♩72) and says the one line, then "Again."', () => {
@@ -164,7 +166,7 @@ describe('B — right notes an octave off: one line, not clean, no tempo penalty
     expect(take.v).toBe('octave');
     expect(next.item).toBe(take.item);
     expect(next.bpm).toBe(take.bpm);
-    expect(take.line).toMatch(/^Not yet\. Right notes, one octave too high\. Start from B\d\. Again\.$/);
+    expect(take.line).toMatch(/^An octave too high: start on B\d\. Again\.$/);
   });
   it('hands together: the left hand right but an octave high, the right hand right — the left hand is named, no penalty', () => {
     let m: TakeMetrics | null = null;
@@ -176,7 +178,7 @@ describe('B — right notes an octave off: one line, not clean, no tempo penalty
     });
     const mm = m as unknown as TakeMetrics;
     expect(mm.octave).toMatchObject({ shift: 12, only: true, hand: 'L', scope: 'hand' });
-    expect(mm.why.en).toMatch(/^Right notes, left hand one octave too high\. Start it from B\d\.$/);
+    expect(mm.why.en).toMatch(/^Left hand an octave high: start on B\d$/);
     expect(mm.missing + mm.wrong).toBe(0);
   });
   it('an octave-off take that is ALSO wrong elsewhere is a real miss (the notes moved back still fail)', () => {

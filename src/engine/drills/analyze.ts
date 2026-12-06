@@ -18,7 +18,7 @@ import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
 import { MT } from '../../i18n/measureText';
 import { measureSwitches, switchFactors, switchWhy } from './switchMeasure';
-import { octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
+import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
@@ -579,6 +579,35 @@ export function gradedInput(drill: Drill, bpm: number, played0: readonly PlayedN
   return absorbGraces(drill, 60000 / bpm, played1, (b) => expTimeMs(drill, b, bpm));
 }
 
+/**
+ * Owner 2026-12-06 (L-143): did the take run away from the click — steadily earlier (rushing) or later (dragging)? The
+ * onsets (a chord once, at its mean) in written order: the last quarter's mean offset against the first quarter's moves by
+ * at least twice the take's SD limit (and 60 ms), along a steady line (R² ≥ 0.5) — a drift, not scatter. Null otherwise.
+ */
+export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: readonly (number | null)[], sdLim: number, beatMs: number): { ms: number; dir: 'rush' | 'drag' } | null {
+  const by = new Map<number, { t: number; d: number[] }>();
+  exp.forEach((n, i) => {
+    if (dev[i] === null) return;
+    const k = Math.round(n.beat * 1e4);
+    const e = by.get(k) ?? { t: T[i], d: [] };
+    e.d.push(dev[i]!);
+    by.set(k, e);
+  });
+  const pts = [...by.values()].map((e) => ({ t: e.t, d: mean(e.d) })).sort((a, b) => a.t - b.t);
+  if (pts.length < 6 || pts[pts.length - 1].t - pts[0].t < Math.max(1500, 3 * beatMs)) return null;
+  const q = Math.max(2, Math.floor(pts.length / 4));
+  const move = mean(pts.slice(-q).map((p) => p.d)) - mean(pts.slice(0, q).map((p) => p.d));
+  if (Math.abs(move) < Math.max(60, 2 * sdLim)) return null;
+  const mt = mean(pts.map((p) => p.t));
+  const md = mean(pts.map((p) => p.d));
+  const sxx = pts.reduce((a, p) => a + (p.t - mt) ** 2, 0);
+  const sxy = pts.reduce((a, p) => a + (p.t - mt) * (p.d - md), 0);
+  const syy = pts.reduce((a, p) => a + (p.d - md) ** 2, 0);
+  const r2 = sxx > 0 && syy > 0 ? (sxy * sxy) / (sxx * syy) : 0;
+  if (r2 < 0.5 || Math.sign(sxy) !== Math.sign(move)) return null;
+  return { ms: move, dir: move < 0 ? 'rush' : 'drag' };
+}
+
 export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean } = {}): TakeMetrics {
   // Voice leading (k-vl / g-vl): the voicing chosen at each chord, graded by type + smallest motion (voiceLeadAnalyze.ts).
   // By microphone the piano can't tell which voicing was played: the take is not measured (below, like loudness goals).
@@ -950,6 +979,8 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     };
     F.push(noteF);
   }
+  // the timing factors (IOI evenness, onset SD, one onset far off, hands together): F[timing0, timing1)
+  const timing0 = F.length;
   if (goal.evenness) {
     const fretted = isFretted(drill);
     if (cv.R !== null)
@@ -992,6 +1023,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       he: `הידיים לא יחד (${Math.round(handsAbs)} ms, ${leadHe} מקדימה)`,
     });
   }
+  const timing1 = F.length;
   // B4: chord spread is graded in touch.ts (the median and the share rolled, each rolled chord marked); by microphone
   // (no touch) the old limit on the widest chord stays.
   if (chordSpread !== null && !pianoTouch(drill, opts.mic))
@@ -1037,13 +1069,14 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       voicing
         ? {
             sev,
-            en: `Top voice not singing (+${Math.round(accentGap)})`,
-            he: `הקול העליון לא בולט (+${Math.round(accentGap)})`,
+            // L-128: plain words, never a raw "(+0)" velocity gap
+            en: 'Top voice not singing — bring it out',
+            he: 'הקול העליון לא בולט — להבליט אותו',
           }
         : {
             sev,
-            en: `Accents too weak (+${Math.round(accentGap)})`,
-            he: `ההטעמות חלשות מדי (+${Math.round(accentGap)})`,
+            en: 'Accents too weak — play them louder',
+            he: 'ההטעמות חלשות מדי — לחזק אותן',
           },
     );
   }
@@ -1261,6 +1294,8 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       he: `צריך מקלדת MIDI: המיקרופון לא מודד ${unmeasured.map((x) => ({ dynamics: 'עוצמה', articulation: 'שחרור קלידים', pedal: 'פדל', voicing: 'איזה קול בחרתם' })[x]).join(' או ')}`,
     });
 
+  const timingF = F.slice(timing0, timing1);
+  const timingFail = timingF.some((f) => f.sev > 1);
   // Barry Harris lines are judged by the goal (chord tones on the beats), so small line changes are allowed.
   const harris = (drill.spec.family === 'harris' || drill.spec.family === 'k-bebop') && goal.chordTonesOnBeats && chordToneOnBeats === 1;
   const accClean = harris ? accuracy >= 0.9 && wrong <= Math.ceil(0.1 * nExp) : accuracy >= 1 - EPS && wrong === 0;
@@ -1292,6 +1327,12 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       he: `${wrong} שגויים, ${missing} חסרים`,
     };
   else why = { en: 'Almost — one more', he: 'כמעט — עוד אחד' };
+  // Owner 2026-12-06 (L-143: "a little slower" after a take that rushed): a take that ran steadily ahead of the click (or
+  // fell behind it) is named so — and when that was its only fault (every note right, nothing else missed), the coaches
+  // hold the tempo (tempoRule noTempoPenalty): slowing down is not the cure for rushing.
+  const drift = verdict !== 'clean' && timingFail && !opts.rubato && !opts.voice && !goal.improv ? onsetDrift(exp, T, dev, th.sd, beatMs) : null;
+  const driftOnly = !!drift && accClean && hesitations === 0 && graceMiss === 0 && others.every((f) => timingF.includes(f) || f.sev <= 1 || /^(Rushed|Dragged|Speeding|Slowing)/.test(f.en));
+  if (drift) why = drift.dir === 'rush' ? { en: 'You ran ahead of the click — stay with it', he: 'רצת לפני הקליק — להישאר איתו' } : { en: 'You fell behind the click — stay with it', he: 'נשארת מאחורי הקליק — להישאר איתו' };
   // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
   if (swm && verdict !== 'clean') {
     const sl = switchWhy(drill, swm);
@@ -1316,13 +1357,8 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     const offIn = (h: 'R' | 'L') => exp.filter((e, i) => e.hand === h && !ok[i] && played.some((p) => Math.abs(p.on - T[i]) <= Math.max(120, beatMs * 0.45) && p.pitch - e.pitch === best[0])).length;
     return hands.every((h) => offIn(h) >= 0.5 * exp.filter((e) => e.hand === h).length) ? best[0] : undefined;
   })();
-  if (octaveShift !== undefined) {
-    const n = Math.abs(octaveShift) / 12;
-    why =
-      octaveShift < 0
-        ? { en: `You played ${n === 1 ? "an octave" : n + " octaves"} lower than written — play it ${n === 1 ? "an octave" : n + " octaves"} higher. If your keyboard is shifted, fix it below or in Settings → MIDI.`, he: `ניגנתם ${n === 1 ? "אוקטבה" : n + " אוקטבות"} נמוך מהכתוב — נגנו ${n === 1 ? "אוקטבה" : n + " אוקטבות"} גבוה יותר. אם המקלדת מוזזת, אפשר לתקן כאן למטה או בהגדרות ← MIDI.` }
-        : { en: `You played ${n === 1 ? "an octave" : n + " octaves"} higher than written — play it ${n === 1 ? "an octave" : n + " octaves"} lower. If your keyboard is shifted, fix it below or in Settings → MIDI.`, he: `ניגנתם ${n === 1 ? "אוקטבה" : n + " אוקטבות"} גבוה מהכתוב — נגנו ${n === 1 ? "אוקטבה" : n + " אוקטבות"} נמוך יותר. אם המקלדת מוזזת, אפשר לתקן כאן למטה או בהגדרות ← MIDI.` };
-  }
+  // L-127: one short line; the one-tap keyboard fix is the button under the staff (Drills OctaveFix)
+  if (octaveShift !== undefined) why = octaveLine({ shift: octaveShift, scope: 'all', hand: null, bar: 1 });
   // FIXES-FROM-PRACTICE 13 (owner 2026-12-02): the right notes in another octave — one hand, a stretch, or a whole take
   // that is not a keyboard shift (accuracy above half) — get a line naming it instead of "n wrong". MIDI only: the piano
   // microphone's pitch tracker makes octave errors of its own. The verdict is unchanged.
@@ -1334,13 +1370,23 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // Right there (clean or almost): one line naming it and where to start; the take stays not clean, the counts are the
   // moved-back grade's (never "34 missing"), and the coaches hold the tempo (tempoRule noTempoPenalty). MIDI only.
   const whole = verdict !== 'clean' && !opts.octaveRegrade && !opts.mic && !opts.voice && !drill.goal.improv ? wholeOctave(exp, ok, T, played, usedOk, beatMs) : null;
+  // L-151 (owner 2026-12-06): a whole keyboard an octave off (both hands; with hands written an octave apart the matcher
+  // pairs one hand's notes with the other's, so wholeOctave cannot see it) — graded again with every note moved back:
+  // right there, the same "right notes, wrong octave" (not clean, no tempo penalty)
+  const shiftBack = octaveShift !== undefined && verdict !== 'clean' && !opts.octaveRegrade && !opts.mic && !opts.voice && !drill.goal.improv
+    ? analyzeTake(drill, bpm, played0.map((p) => ({ ...p, pitch: p.pitch - octaveShift })), cal, { ...opts, octaveRegrade: true })
+    : null;
+  const keyShift = shiftBack && (shiftBack.verdict === 'clean' || shiftBack.verdict === 'almost') ? shiftBack : null;
   const regrade = (() => {
+    if (keyShift) return keyShift;
     if (!whole) return null;
     const moved = new Set(whole.moved.map((j) => played[j]));
     const m2 = analyzeTake(drill, bpm, played0.map((p) => (moved.has(p) ? { ...p, pitch: p.pitch - whole.shift } : p)), cal, { ...opts, octaveRegrade: true });
     return m2.verdict === 'clean' || m2.verdict === 'almost' ? m2 : null;
   })();
-  const octOnly = whole && regrade ? { shift: whole.shift, scope: whole.hand ? ('hand' as const) : ('all' as const), hand: whole.hand, bar: 1, line: octaveOnlyLine(whole.shift, whole.hand, startName(drill, exp[whole.first].pitch)), only: true as const } : null;
+  const octOnly = keyShift && octaveShift !== undefined
+    ? { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: octaveOnlyLine(octaveShift, null, startName(drill, exp[0].pitch)), only: true as const }
+    : whole && regrade ? { shift: whole.shift, scope: whole.hand ? ('hand' as const) : ('all' as const), hand: whole.hand, bar: 1, line: octaveOnlyLine(whole.shift, whole.hand, startName(drill, exp[whole.first].pitch)), only: true as const } : null;
   if (octOnly) why = octOnly.line;
   // Owner 2026-12-06: not clean only on 1–2 wrong or missing notes, the rest of the take within "almost": no tempo penalty
   // (a wrong key is one wrong played note and one missing written note: the larger count is the number of slips)
@@ -1387,6 +1433,9 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(ga.graces.total ? { graces: ga.graces } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
     ...(slip ? { slip: true as const } : {}),
+    sdLim: th.sd,
+    ...(timingFail ? { timingFail: true as const } : {}),
+    ...(drift ? { drift: { ms: Math.round(drift.ms), dir: drift.dir, only: driftOnly } } : {}),
     ...(octOnly ? { octave: octOnly } : octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
     ...(unmeasured.length ? { unmeasured } : {}),
     ...(sections ? { sections } : {}),

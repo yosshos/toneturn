@@ -127,9 +127,11 @@ export interface PieceSummaryProps {
   onDone: () => void;
   /** The last session shown on opening: Done carries on practising. */
   stale?: boolean;
+  /** S-146: what the session books — XP and the day streak with today counted (absent: no line). */
+  reward?: { xp: number; streak: number };
 }
 
-export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bars, onPractise, onDone, stale }: PieceSummaryProps) {
+export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bars, onPractise, onDone, stale, reward }: PieceSummaryProps) {
   const tempoTile = s.tempo ? (
       <Tile k="tempo" big={`♩ ${s.tempo.b}`} label={<Iso text={ltrRuns(bars(s.tempo.from, s.tempo.to))} />} sub={
           <>
@@ -198,6 +200,14 @@ export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bar
       {s.spark && <TakeLine spark={s.spark} lang={lang} />}
       <p className="pc-sum-small" dir="auto" data-sum-small="1">
         {words.small}
+        {/* S-146: the XP and the streak on the same small line (never "+0 XP": no line without XP) */}
+        {reward && reward.xp > 0 && (
+          <span className="pc-sum-reward" data-sum-reward="1">
+            {' · '}
+            <bdi dir="ltr">+{reward.xp} XP</bdi>
+            {reward.streak > 0 && (lang === 'he' ? ` · רצף ${reward.streak} ימים` : ` · ${reward.streak === 1 ? 'day 1 of a streak' : `${reward.streak}-day streak`}`)}
+          </span>
+        )}
       </p>
       {words.weak.length > 0 && (
         <div className="pc-sum-weak" data-sum-weak={words.weak.length}>

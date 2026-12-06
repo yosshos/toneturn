@@ -1,6 +1,7 @@
 // The result marks drawn over a VexFlow staff / tab (COURSE-FEEDBACK-UI §4.1): two signals per note, always in the same
-// places. The head carries pitch — teal with an ink outline (right), pink with an ink ✕ and a ghost head at the note
-// really played (wrong), a dashed hollow outline (missed). A tick beside it carries timing — tangerine on the left
+// places. The head carries pitch — teal with an ink outline (right); a wrong note (L-085, owner 2026-12-06, as in Piano
+// Marvel): the written head a hollow target ring and the note really played a red head at its own pitch beside it; a
+// dashed hollow outline (missed). A tick beside it carries timing — tangerine on the left
 // (early), purple on the right (late), longer the further off. Drawn as plain SVG over the engraved music (no redraw).
 
 import { softTick, tickLen, type NoteMark } from '../engine/noteMarks';
@@ -27,8 +28,10 @@ export interface MarkSpot {
   /** ms off the click (− early, + late) and the timing window, for the tick's length. */
   dev?: number | null;
   win?: number;
-  /** Staff: the y of the note really played (wrong pitch) — a ghost head there. */
+  /** Staff: the y of the note really played (wrong pitch) — a red head there. */
   ghostY?: number;
+  /** Staff: the played note's accidental (♯ ♭ ♮), drawn before its head when it sits on the written note's own line. */
+  ghostAcc?: string;
   /** Tab: the digit to redraw on its chip. */
   text?: string;
 }
@@ -61,8 +64,19 @@ export function drawMarks(svg: SVGSVGElement | null, spots: MarkSpot[], kind: 's
     const rx = s.hw;
     const ry = kind === 'staff' ? s.hw * 0.74 : 6.2;
     if (kind === 'staff') {
-      if (s.mark === 'wrong' && s.ghostY !== undefined && Math.abs(s.ghostY - s.y) > 1) one.appendChild(el('ellipse', { cx: s.x + rx * 2.1, cy: s.ghostY, rx: rx * 0.85, ry: ry * 0.85, transform: `rotate(-20 ${s.x + rx * 2.1} ${s.ghostY})` }, 'mk-ghost'));
       one.appendChild(el('ellipse', { cx: s.x, cy: s.y, rx, ry, transform: `rotate(-20 ${s.x} ${s.y})` }, 'mk-head'));
+      // the note played instead: a red head at its own pitch, just after the written one (on the same line — an
+      // enharmonic neighbour such as F♯ for F — with its accidental in front, a little further on)
+      if (s.mark === 'wrong' && s.ghostY !== undefined) {
+        const same = Math.abs(s.ghostY - s.y) <= 1;
+        const gx = s.x + rx * (same ? 3.2 : 2.3);
+        if (same && s.ghostAcc) {
+          const t = el('text', { x: gx - rx * 1.6, y: s.ghostY + ry * 0.9, 'text-anchor': 'middle' }, 'mk-ghost-acc');
+          t.textContent = s.ghostAcc;
+          one.appendChild(t);
+        }
+        one.appendChild(el('ellipse', { cx: gx, cy: s.ghostY, rx: rx * 0.92, ry: ry * 0.92, transform: `rotate(-20 ${gx} ${s.ghostY})`, 'data-played': 1 }, 'mk-ghost mk-played'));
+      }
     } else {
       const w = Math.max(rx * 2, 13);
       one.appendChild(el('rect', { x: s.x - w / 2, y: s.y - ry, width: w, height: ry * 2, rx: 3.5 }, 'mk-head'));
@@ -72,7 +86,8 @@ export function drawMarks(svg: SVGSVGElement | null, spots: MarkSpot[], kind: 's
         one.appendChild(t);
       }
     }
-    if (s.mark === 'wrong') {
+    // tab: no pitch to place a head at — the ✕ beside the digit says "wrong"
+    if (s.mark === 'wrong' && kind === 'tab') {
       const d = Math.min(rx, ry) * 0.9;
       const cx = kind === 'tab' ? s.x + Math.max(rx, 6.5) + 3 : s.x;
       const cy = kind === 'tab' ? s.y - ry : s.y;

@@ -539,6 +539,12 @@ export function NoteStaff({ chords, heads, spells, touch, notes, chord, keyPc, l
           } catch {
             /* not formatted */
           }
+          // the played note's accidental as it is spelled here (shown only when it shares the written note's line)
+          const accOf = (g: number | null | undefined): string | undefined => {
+            if (g === null || g === undefined) return undefined;
+            const a = vfKey(g, keyPc, sharps).split('/')[0].slice(1);
+            return a === '#' ? '♯' : a === 'b' ? '♭' : a === '##' ? '𝄪' : a === 'bb' ? '𝄫' : '♮';
+          };
           const ghostAt = (g: number | null | undefined): number | undefined => {
             if (g === null || g === undefined) return undefined;
             try {
@@ -553,13 +559,13 @@ export function NoteStaff({ chords, heads, spells, touch, notes, chord, keyPc, l
           const hs = heads?.[i];
           const ys = x.getYs();
           if (hs && hs.length === ys.length) {
-            hs.forEach((h, k) => h.mark && spots.push({ mark: h.mark, x: cx, y: ys[k], hw, dev: h.dev, win, ghostY: h.mark === 'wrong' ? ghostAt(h.ghost) : undefined }));
+            hs.forEach((h, k) => h.mark && spots.push({ mark: h.mark, x: cx, y: ys[k], hw, dev: h.dev, win, ghostY: h.mark === 'wrong' ? ghostAt(h.ghost) : undefined, ghostAcc: h.mark === 'wrong' ? accOf(h.ghost) : undefined }));
             return;
           }
           const y = ys[0];
           const g = ghosts?.[i];
           const ghostY = mk === 'wrong' ? ghostAt(g) : undefined;
-          spots.push({ mark: mk, x: cx, y, hw, dev: devs?.[i] ?? null, win, ghostY });
+          spots.push({ mark: mk, x: cx, y, hw, dev: devs?.[i] ?? null, win, ghostY, ghostAcc: mk === 'wrong' ? accOf(g) : undefined });
         });
         drawMarks(el.querySelector('svg'), spots, 'staff');
       }

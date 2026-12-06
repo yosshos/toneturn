@@ -1096,6 +1096,14 @@ export interface TakeMetrics {
   octave?: { shift: number; scope: 'all' | 'hand' | 'run'; hand: 'R' | 'L' | null; bar: number; line: { en: string; he: string }; /** Owner 2026-12-06: right except for this whole-take displacement (graded again moved back: clean or almost) — not clean, no tempo penalty (tempoRule noTempoPenalty); wrong / missing / accuracy are the moved-back grade's. */ only?: true };
   /** Owner 2026-12-06: not clean only on 1–2 wrong or missing notes (the rest of the take within "almost") — no tempo penalty. */
   slip?: true;
+  /** The onset SD limit (ms) this take was graded against (tier / band / slow-tempo rules): the marks' window reads it
+   *  (noteMarks markWin), so the staff and the verdict judge the time by the same number. */
+  sdLim?: number;
+  /** A timing factor (onset SD, one onset far off, IOI evenness, hands together) missed its limit (severity > 1). */
+  timingFail?: true;
+  /** Owner 2026-12-06 (L-143): the take ran steadily ahead of the click (− ms over the take) or fell behind it (+ ms);
+   *  `only`: every note right and no other fault — it is said as rushing / dragging and the tempo holds (noTempoPenalty). */
+  drift?: { ms: number; dir: 'rush' | 'drag'; only: boolean };
   /** Display only (takeSpots.ts, owner 2026-12-05): the take's first fault named — "Bar 2, E♭: you played G♭ instead of G". Set by the screen after grading; never read by the grade. */
   mistake?: { en: string; he: string };
   /** Pedalling drills (MIDI CC64): changes done right / total; per change (MEASUREMENT-AUDIT B5) for the marks. */

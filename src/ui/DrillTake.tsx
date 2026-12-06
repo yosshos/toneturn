@@ -7,12 +7,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { drawnBarColumns, inferVoices, lineItems as staffLineItems, longerThan8Bars } from '../engine/staffItems';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
-import { analyzeTake, improvNotes, micUnmeasurable, tempoBand, thresholds } from '../engine/drills/analyze';
+import { analyzeTake, improvNotes, micUnmeasurable } from '../engine/drills/analyze';
 import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
 import { chartChords, lineChordSpots } from '../engine/chordSpots';
-import { extraIndex, markOf, worstMark } from '../engine/noteMarks';
+import { extraIndex, markOf, markWin, worstMark } from '../engine/noteMarks';
 import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
 import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '../engine/midiGuitar';
@@ -88,7 +88,7 @@ function priorFor(prior: TakeMetrics | null | undefined) {
   if (!prior) return null;
   const by = new Map<string, NoteResult>();
   for (const r of prior.perNote) by.set(noteKey(r.exp), r);
-  const win = thresholds(tempoBand(prior.nps)).sd * 2;
+  const win = markWin(prior);
   const at = (group: ExpNote[]): { mk: NoteMark; dev: number | null } => {
     const ms = group.map((x) => markOf(by.get(noteKey(x)), win));
     const mk = worstMark(ms);
@@ -107,7 +107,6 @@ const keyName = (sig: string) => (sig === 'C' ? null : { letter: sig[0] as 'C', 
 
 /** Staff(s) for a drill: treble for RH, bass for LH (both when hands together). Long drills show the first 2 bars per line. */
 const noteKey = (n: ExpNote) => `${n.hand}:${n.beat}:${n.pitch}`;
-const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 const TECH_SYM: Partial<Record<NonNullable<ExpNote['technique']>, string>> = { hammer: 'h', pull: 'p', slide: '/', bend: 'b', prebend: 'pb', release: 'r', vibrato: '~', tap: 'T', harmonic: 'harm', mute: 'PM', dead: 'X', 'strum-down': '↓', 'strum-up': '↑', 'rest-stroke': 'apoy.', rasgueado: 'rasg.' };
 const STROKE_SYM: Record<string, string> = { D: '⊓', U: 'V', p: 'p', i: 'i', m: 'm', a: 'a', c: 'c' };
@@ -207,7 +206,7 @@ export function DrillTab({ drill, fingering = false, picking = false, result, be
   const ns = upTo === undefined ? drill.notes : drill.notes.filter((n) => n.beat < upTo - 1e-6);
   const byKey = new Map<string, NoteResult>();
   for (const r of result?.perNote ?? []) byKey.set(noteKey(r.exp), r);
-  const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
+  const timingMs = result ? markWin(result) : 0;
   const lv = result ? null : liveIndex(live);
   const pf = result ? priorFor(prior) : null;
   const cols: { pos: { str: number; fret: number | 'x' }[]; dur: number; at: number; top?: string; bottom?: string; mark?: NoteMark; dev?: number | null; lmark?: NoteMark; ldev?: number | null; pmark?: NoteMark; pdev?: number | null }[] = [];
@@ -475,7 +474,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   for (const r of result?.perNote ?? []) byKey.set(noteKey(r.exp), r);
   // (by the written note itself too: a unison's two notes share a key)
   const byExp = new Map((result?.perNote ?? []).map((r) => [r.exp, r] as const));
-  const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
+  const timingMs = result ? markWin(result) : 0;
   /** A chord shows its worst note's mark. */
   const markFor = (n: ExpNote, ns: ExpNote[]): NoteMark => {
     if (!result) return undefined;
@@ -543,9 +542,14 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const r = byKey.get(noteKey(n));
     if (!r) return '';
     // The ✕ and the ghost head are drawn on the staff; the label names the note really played.
-    if (r.played && r.played.pitch !== n.pitch) return `${NAMES[((r.played.pitch % 12) + 12) % 12]}${Math.floor(r.played.pitch / 12) - 1}`;
+    // (spelled in the key, as the coach's line names it: "G♭ instead of D" under a G♭, never an F♯ label)
+    if (r.played && r.played.pitch !== n.pitch) {
+      const sp = spellIn(r.played.pitch, k, drill.sharps);
+      return `${sp.letter}${sp.acc === 1 ? '♯' : sp.acc === -1 ? '♭' : ''}${Math.floor(r.played.pitch / 12) - 1}`;
+    }
     if (!r.played) return '';
-    if (r.dev !== null && Math.abs(r.dev) > timingMs) return `${r.dev > 0 ? '+' : '−'}${Math.round(Math.abs(r.dev))}`;
+    // L-128 (owner 2026-12-06): plain words under the head, never a raw "+62" (the tick beside it shows how far)
+    if (r.dev !== null && Math.abs(r.dev) > timingMs) return r.dev > 0 ? (lang === 'he' ? 'מאוחר' : 'late') : lang === 'he' ? 'מוקדם' : 'early';
     return '';
   };
   // Lines by bars (0.52): two bars a line, bar lines and the time signature — never a lone note on its own line.
@@ -849,10 +853,11 @@ export function OrnamentLegend({ drill, lang }: { drill: Drill; lang: Lang }) {
 function MarkIcon({ k }: { k: 'ok' | 'early' | 'late' | 'wrong' | 'missed' }) {
   return (
     <svg className={`mk-icon mk ${k}`} viewBox="0 0 30 14" aria-hidden="true" style={{ direction: 'ltr' }}>
-      <ellipse cx={15} cy={7} rx={5.4} ry={4} transform="rotate(-20 15 7)" className="mk-head" />
+      <ellipse cx={k === 'wrong' ? 11 : 15} cy={7} rx={5.4} ry={4} transform={`rotate(-20 ${k === 'wrong' ? 11 : 15} 7)`} className="mk-head" />
       {k === 'early' && <rect x={2} y={5.3} width={6} height={3.4} rx={1.1} className="mk-tick early" />}
       {k === 'late' && <rect x={22} y={5.3} width={6} height={3.4} rx={1.1} className="mk-tick late" />}
-      {k === 'wrong' && <path d="M11.5 3.5l7 7M18.5 3.5l-7 7" className="mk-x" />}
+      {/* a wrong note: the written head a hollow target, the note played in red beside it (as the staff draws it) */}
+      {k === 'wrong' && <ellipse cx={22} cy={5} rx={5} ry={3.7} transform="rotate(-20 22 5)" className="mk-ghost" />}
     </svg>
   );
 }

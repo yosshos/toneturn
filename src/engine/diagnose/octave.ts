@@ -38,31 +38,17 @@ const OCT_HE = (n: number) => (n === 1 ? 'אוקטבה' : `${n} אוקטבות`)
 const HAND_EN: Record<'R' | 'L', string> = { R: 'right hand', L: 'left hand' };
 const HAND_HE: Record<'R' | 'L', string> = { R: 'יד ימין', L: 'יד שמאל' };
 
-/** The one line (EN / HE) of a finding: what was played, and what to do. */
+/** The one line (EN / HE) of a finding: what was played against what was written, short (L-127: one line on a phone) —
+ *  "From bar 3, left hand an octave too low" / "Left hand an octave too low" / "You played an octave too high". */
 export function octaveLine(f: Pick<OctaveFinding, 'shift' | 'scope' | 'hand' | 'bar'>): T2 {
   const n = Math.abs(f.shift) / 12;
-  const low = f.shift < 0;
-  const dirEn = low ? 'lower' : 'higher';
-  const fixEn = low ? 'higher' : 'lower';
-  const dirHe = low ? 'נמוך' : 'גבוה';
-  const fixHe = low ? 'גבוה' : 'נמוך';
-  if (f.scope === 'run' && f.hand) {
-    return {
-      en: `From bar ${f.bar} the ${HAND_EN[f.hand]} went ${OCT_EN(n)} ${dirEn} than written — play it ${OCT_EN(n)} ${fixEn}.`,
-      he: `מתיבה ${f.bar} ${HAND_HE[f.hand]} ניגנה ${OCT_HE(n)} ${dirHe} מהכתוב — נגנו ${OCT_HE(n)} ${fixHe} יותר.`,
-    };
-  }
-  if (f.scope === 'hand' && f.hand) {
-    return {
-      en: `The ${HAND_EN[f.hand]} played ${OCT_EN(n)} ${dirEn} than written — play it ${OCT_EN(n)} ${fixEn}.`,
-      he: `${HAND_HE[f.hand]} ניגנה ${OCT_HE(n)} ${dirHe} מהכתוב — נגנו ${OCT_HE(n)} ${fixHe} יותר.`,
-    };
-  }
-  return {
-    en: `You played ${OCT_EN(n)} ${dirEn} than written — play it ${OCT_EN(n)} ${fixEn}.`,
-    he: `ניגנתם ${OCT_HE(n)} ${dirHe} מהכתוב — נגנו ${OCT_HE(n)} ${fixHe} יותר.`,
-  };
+  const en = `${OCT_EN(n)} too ${f.shift < 0 ? 'low' : 'high'}`;
+  const he = `${OCT_HE(n)} ${f.shift < 0 ? 'נמוך' : 'גבוה'} מדי`;
+  if (f.scope === 'run' && f.hand) return { en: `From bar ${f.bar}, ${HAND_EN[f.hand]} ${en}`, he: `מתיבה ${f.bar}, ${HAND_HE[f.hand]} ${he}` };
+  if (f.scope === 'hand' && f.hand) return { en: `${cap(HAND_EN[f.hand])} ${en}`, he: `${HAND_HE[f.hand]} ${he}` };
+  return { en: `You played ${en}`, he: `ניגנתם ${he}` };
 }
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Each written note's octave partner: the shift (±12 / ±24) and the played note's index, or null (see octaveOff). */
 function octaveHits(exp: readonly ExpLike[], ok: readonly boolean[], T: readonly number[], played: readonly { pitch: number; on: number }[], used: ReadonlySet<number>, beatMs: number): ({ d: number; j: number } | null)[] {
@@ -124,16 +110,16 @@ export function wholeOctave(exp: readonly ExpLike[], ok: readonly boolean[], T: 
 
 /**
  * The one line of an octave-only take (owner 2026-12-06): what was played against what was written, and where to start —
- * "Right notes, one octave too high. Start from B2." / "Right notes, left hand one octave too high. Start it from B2."
+ * "An octave too high: start on B2" / "Left hand an octave high: start on B2" (L-127: one short line).
  * `start`: the written first note's name (with its octave).
  */
 export function octaveOnlyLine(shift: number, hand: 'R' | 'L' | null, start: string): T2 {
   const n = Math.abs(shift) / 12;
-  const en = `${n === 1 ? 'one octave' : `${n} octaves`} too ${shift < 0 ? 'low' : 'high'}`;
-  const he = `${n === 1 ? 'אוקטבה אחת' : `${n} אוקטבות`} ${shift < 0 ? 'נמוך' : 'גבוה'} מדי`;
+  const dir = shift < 0 ? 'low' : 'high';
+  const dirHe = shift < 0 ? 'נמוך' : 'גבוה';
   return hand
-    ? { en: `Right notes, ${HAND_EN[hand]} ${en}. Start it from ${start}.`, he: `הצלילים נכונים, ${HAND_HE[hand]} ${he}. התחילו אותה מ-${start}.` }
-    : { en: `Right notes, ${en}. Start from ${start}.`, he: `הצלילים נכונים, ${he}. התחילו מ-${start}.` };
+    ? { en: `${cap(HAND_EN[hand])} ${OCT_EN(n)} ${dir}: start on ${start}`, he: `${HAND_HE[hand]} ${OCT_HE(n)} ${dirHe}: להתחיל מ-${start}` }
+    : { en: `${cap(OCT_EN(n))} too ${dir}: start on ${start}`, he: `${OCT_HE(n)} ${dirHe} מדי: להתחיל מ-${start}` };
 }
 
 /**

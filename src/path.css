@@ -2732,6 +2732,11 @@ button.chip.on {
 .hear-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 @media (max-width: 520px) { .hear-btn { padding-inline: 12px; } }
 @media (max-width: 420px) { .coach-bar .coach-meta { display: none; } }
+/* L-127 (owner 2026-12-06): the line after a take is one line on a phone — its own full row, first, a touch smaller */
+@media (max-width: 420px) {
+  .coach-bar { row-gap: 6px; padding-inline: 10px; }
+  .coach-bar .coach-line { flex-basis: 100%; order: -1; font-size: 13.5px; letter-spacing: -0.1px; }
+}
 /* "Play a note to continue" (anyNote.tsx): a quiet line under the button that waits. */
 .any-note-hint { margin: 6px 0 0; font-size: 13px; color: var(--ink-dim); text-align: center; }
 .coach-end .coach-debrief { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--purple) 10%, transparent); font-size: 14px; line-height: 1.5; }

@@ -11,7 +11,7 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import { keySessionLadder } from '../src/engine/drills/stages';
-import { PHRASES } from '../src/engine/drills/coachPhrases';
+import { PHRASES, RESULT_CHARS } from '../src/engine/drills/coachPhrases';
 import { SLOWER_SAY } from '../src/engine/drills/keyCoach';
 import type { FamilyDef } from '../src/engine/drills/generate';
 
@@ -73,11 +73,13 @@ describe('owner 2026-12-05: a new exercise that starts slower says so', () => {
       // the line that leads into the thirds names the drop before the tempo, in both languages, and speaks it — owner
       // 2026-12-06: with the player's own data ("Your left hand's last clean on it: ♩112 quarters — a notch under."), the
       // fixed phrase only without any (SPEC-CLIMB-SYNC §9)
+      // L-127 (owner 2026-12-06): the shown line stays one short line — the reason is on the new exercise's brief
+      // (TaskBrief `why`, both languages) and still said, before the tempo
       const why = /Your (left hand's |right hand's )?last clean on it: ♩\d+ \w+ — a notch under\./;
-      expect(from.line).toMatch(why);
-      expect(from.he).toMatch(/הנקי האחרון .*בתרגיל: .*— מעט מתחת\./);
-      expect(from.say.some((x) => why.test(x))).toBe(true);
-      expect(from.line.search(why)).toBeLessThan(from.line.lastIndexOf('♩'));
+      expect(from.line.length).toBeLessThanOrEqual(RESULT_CHARS);
+      const k = from.say.findIndex((x) => why.test(x));
+      expect(k).toBeGreaterThanOrEqual(0);
+      expect(k).toBeLessThan(from.say.length - 1);
       // owner 2026-12-06: the right hand's thirds start from the left hand's data in A♭ (♩56 eighths), not from its own slow
       // first take (♩30 eighths: ♩54 quarters before)
       expect(to.nps).toBeGreaterThan(1.5);

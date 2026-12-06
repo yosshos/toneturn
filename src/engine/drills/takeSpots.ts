@@ -13,7 +13,8 @@
 
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
-import { beatAtMs, expTimeMs, gradedInput, isImprovised, tempoBand, thresholds } from './analyze';
+import { beatAtMs, expTimeMs, gradedInput, isImprovised } from './analyze';
+import { markWin } from '../noteMarks';
 import type { Drill, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics } from './types';
 
 export type SpotKind = 'wrong' | 'missing' | 'extra' | 'early' | 'late' | 'hand';
@@ -43,6 +44,8 @@ export interface TakeSpots {
 }
 
 const pcOf = (m: number): number => ((m % 12) + 12) % 12;
+/** A played note this close to a written note left unplayed at its time is that note played wrong (semitones). */
+const WRONG_SPAN = 12;
 const EPS = 1e-6;
 
 /** The drill's key for spelling (as DrillStaff spells its heads). */
@@ -73,7 +76,7 @@ export const spotsApply = (drill: Drill): boolean => !isImprovised(drill) && !dr
  * Read the take again for display. `bpm` = the click tempo of `drill` (the graded drill: the key session's takeDrill);
  * `played0` = the take's notes (latency already taken off); the ones the grade drops are dropped here too (gradedInput).
  */
-export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras'>, played0: readonly PlayedNote[], bpm: number): TakeSpots {
+export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'>, played0: readonly PlayedNote[], bpm: number): TakeSpots {
   const exp = drill.notes;
   const out: TakeSpots = { spots: [], perNote: [], extras: [] };
   if (!spotsApply(drill) || !exp.length || bpm <= 0) return out;
@@ -106,7 +109,7 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     if (best >= 0 && bd <= beatMs * 1.5) at[best].push(j);
     else strays.push(j);
   });
-  const win = Math.max(40, thresholds(tempoBand(m.nps || 1)).sd * 2);
+  const win = markWin(m);
   const meter = drill.meter || 4;
   const sets = new Map((drill.goal.chordSets ?? []).map((s) => [s.chordId, s]));
   const res: (NoteResult | null)[] = exp.map(() => null);
@@ -138,11 +141,24 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
       const s = cid !== undefined ? sets.get(cid) : undefined;
       if (s && s.allowed.includes(pcOf(played[j].pitch)) && s.required.includes(pcOf(played[j].pitch))) free.delete(j);
     }
-    // 3. a written note left with a played note near it (a step or two, the same hand's side) = played instead
+    // 3. a written note left with a played note in its place (within an octave, the nearest first) = played instead
+    // (L-085, owner 2026-12-06: a wrong key is the written head as a hollow target and the played note in red at its own
+    // pitch — never only an ✕ over the staff, however far the slip went)
     const left = c.notes.filter((i) => !res[i]).sort((a, b) => exp[a].pitch - exp[b].pitch);
     for (const i of left) {
-      const j = [...free].filter((x) => Math.abs(played[x].pitch - exp[i].pitch) <= 2).sort((a, b) => Math.abs(played[a].pitch - exp[i].pitch) - Math.abs(played[b].pitch - exp[i].pitch))[0];
+      const j = [...free].filter((x) => Math.abs(played[x].pitch - exp[i].pitch) <= WRONG_SPAN).sort((a, b) => Math.abs(played[a].pitch - exp[i].pitch) - Math.abs(played[b].pitch - exp[i].pitch))[0];
       if (j === undefined) continue;
+      free.delete(j);
+      res[i] = { exp: exp[i], played: played[j], dev: played[j].on - c.t, ok: false };
+      out.spots.push({ kind: 'wrong', beat: c.beat, bar, col, exp: exp[i], played: played[j].pitch });
+    }
+    // ...and the one written note of the column still open with the one played note still free (a wide slip, up to two
+    // octaves): that note was played instead, too
+    const open = c.notes.filter((i) => !res[i]);
+    const freeLeft = [...free].filter((x) => open.length === 1 && Math.abs(played[x].pitch - exp[open[0]].pitch) <= 24 && played[x].pitch !== exp[open[0]].pitch);
+    if (open.length === 1 && free.size === 1 && freeLeft.length === 1) {
+      const i = open[0];
+      const j = freeLeft[0];
       free.delete(j);
       res[i] = { exp: exp[i], played: played[j], dev: played[j].on - c.t, ok: false };
       out.spots.push({ kind: 'wrong', beat: c.beat, bar, col, exp: exp[i], played: played[j].pitch });
@@ -198,23 +214,37 @@ function sortSpots(spots: Spot[]): void {
 }
 
 /** A single line: the grade's per-note results as spots (the marks the staff already draws from them). */
-function gradeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras'>): TakeSpots {
+function gradeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'>): TakeSpots {
   const meter = drill.meter || 4;
-  const win = Math.max(40, thresholds(tempoBand(m.nps || 1)).sd * 2);
+  const win = markWin(m);
   const onsets = [...new Set(drill.notes.map((n) => Math.round(n.beat * 1e4)))].sort((a, b) => a - b);
   const colOf = (beat: number) => onsets.indexOf(Math.round(beat * 1e4)) + 1;
   const barOf = (beat: number) => Math.floor(beat / meter + EPS) + 1;
   const spots: Spot[] = [];
   // the grade reads a wrong pitch as the written note missing plus an extra played beside it: a missing note with an
-  // extra a step or two away at its time is that one fault — the written head pink, the note played as its ghost
+  // extra within an octave at its time is that one fault — the written head a hollow target, the note played in red at
+  // its own pitch (L-085). Paired nearest pitch first over the whole take, so two slips at one time never cross.
   const extras = [...(m.extras ?? [])];
-  const perNote = (m.perNote ?? []).map((r) => {
-    if (r.played) return r;
-    const k = extras.findIndex((e) => Math.abs(e.beat - r.exp.beat) <= 0.3 && Math.abs(e.pitch - r.exp.pitch) <= 2 && e.pitch !== r.exp.pitch);
-    if (k < 0) return r;
-    const e = extras.splice(k, 1)[0];
+  const src = m.perNote ?? [];
+  const pairs: { i: number; k: number; d: number }[] = [];
+  src.forEach((r, i) => {
+    if (r.played) return;
+    extras.forEach((e, k) => {
+      const d = Math.abs(e.pitch - r.exp.pitch);
+      if (Math.abs(e.beat - r.exp.beat) <= 0.3 && d <= WRONG_SPAN && e.pitch !== r.exp.pitch) pairs.push({ i, k, d });
+    });
+  });
+  pairs.sort((a, b) => a.d - b.d || a.i - b.i);
+  const usedI = new Map<number, number>();
+  const usedK = new Set<number>();
+  for (const p of pairs) if (!usedI.has(p.i) && !usedK.has(p.k)) (usedI.set(p.i, p.k), usedK.add(p.k));
+  const perNote = src.map((r, i) => {
+    const k = usedI.get(i);
+    if (k === undefined) return r;
+    const e = extras[k];
     return { ...r, played: { pitch: e.pitch, on: e.on, off: null, vel: 0 }, ok: false };
   });
+  for (const k of [...usedK].sort((a, b) => b - a)) extras.splice(k, 1);
   for (const r of perNote) {
     const b = r.exp.beat;
     const base = { beat: b, bar: barOf(b), col: colOf(b) };
@@ -274,8 +304,8 @@ const DEGREE: Record<number, { en: string; he: string }> = {
 };
 
 /**
- * One line naming the first fault (in time; a whole hand first): "Bar 2, E♭: you played G♭ instead of G", "Bar 3: the 3rd
- * (D♭) is missing", "Chord 4 came a beat late", "Left hand missing". Null when nothing is found (the caller keeps its
+ * One line naming the first fault (in time; a whole hand first): "Bar 2, E♭: G♭ instead of G", "Bar 3: the 3rd
+ * (D♭) is missing", "Bar 2, beat 3 came a beat late", "Left hand missing". Null when nothing is found (the caller keeps its
  * own line). No full stop (callers add "— again." / ". Slower.").
  */
 export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { en: string; he: string } | null {
@@ -284,14 +314,13 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
   const meter = drill.meter || 4;
   const name = (m: number) => noteName(drill, m);
   const sym = chordAt(drill, s.beat);
-  const beatIn = Math.round(((s.beat % meter) + 1) * 100) / 100;
-  // where: the bar and its chord (a chart), else the bar and the beat when it is not the bar's first. Each fragment is
-  // an en/he pair of its own, so the catalogs carry it ("Bar {0}, {1}") for the screen-side translation of the line.
-  const where = sym ? { en: `Bar ${s.bar}, ${sym}`, he: `תיבה ${s.bar}, ${sym}` } : beatIn > 1 ? { en: `Bar ${s.bar}, beat ${beatIn}`, he: `תיבה ${s.bar}, פעמה ${beatIn}` } : { en: `Bar ${s.bar}`, he: `תיבה ${s.bar}` };
-  // a hand left out: its own missing notes are that one fault
-  const more = spots.slice(1).filter((x) => !(s.kind === 'hand' && x.kind === 'missing' && x.exp?.hand === s.hand)).length;
-  const tail = more > 0 ? { en: ` (+${more} more)`, he: ` (ועוד ${more})` } : { en: '', he: '' };
-  const chordy = drill.notes.some((n) => n.chordId !== undefined);
+  // where, in plain musical words (L-128, owner 2026-12-06: never "beat 1.99"): the bar and its chord (a chart), else the
+  // bar and the whole beat the note falls in when it is not the bar's first (a note played a hair before a beat is that
+  // beat). Each fragment is an en/he pair of its own, so the catalogs carry it ("Bar {0}, {1}") for the screen side.
+  const { bar, beat: beatIn } = plainWhere(s.bar, s.beat, meter);
+  const where = sym ? { en: `Bar ${bar}, ${sym}`, he: `תיבה ${bar}, ${sym}` } : beatIn > 1 ? { en: `Bar ${bar}, beat ${beatIn}`, he: `תיבה ${bar}, פעמה ${beatIn}` } : { en: `Bar ${bar}`, he: `תיבה ${bar}` };
+  // L-127 / L-128 (owner 2026-12-06): one fault named, the rest stays on the staff — never a raw "(+7 more)"
+  const tail = { en: '', he: '' };
   if (s.kind === 'hand') return s.hand === 'L' ? { en: `Left hand missing${tail.en}`, he: `יד שמאל חסרה${tail.he}` } : { en: `Right hand missing${tail.en}`, he: `יד ימין חסרה${tail.he}` };
   if (s.kind === 'wrong' && s.exp && s.played !== undefined) {
     const a = name(s.exp.pitch);
@@ -301,14 +330,14 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
       return s.played > s.exp.pitch
         ? { en: `${where.en}: ${a} an octave too high${tail.en}`, he: `${where.he}: ${a} אוקטבה גבוה מדי${tail.he}` }
         : { en: `${where.en}: ${a} an octave too low${tail.en}`, he: `${where.he}: ${a} אוקטבה נמוך מדי${tail.he}` };
-    return { en: `${where.en}: you played ${b} instead of ${a}${tail.en}`, he: `${where.he}: ניגנת ${b} במקום ${a}${tail.he}` };
+    return { en: `${where.en}: ${b} instead of ${a}${tail.en}`, he: `${where.he}: ${b} במקום ${a}${tail.he}` };
   }
   if (s.kind === 'missing' && s.exp) {
     const a = name(s.exp.pitch);
     const r = sym ? rootOf(sym) : null;
     if (r !== null) {
       const dg = DEGREE[pcOf(s.exp.pitch - r)];
-      return { en: `Bar ${s.bar}: ${dg.en} (${a}) is missing${tail.en}`, he: `תיבה ${s.bar}: חסר ${dg.he} (${a})${tail.he}` };
+      return { en: `Bar ${bar}: ${dg.en} (${a}) is missing${tail.en}`, he: `תיבה ${bar}: חסר ${dg.he} (${a})${tail.he}` };
     }
     return { en: `${where.en}: ${a} is missing${tail.en}`, he: `${where.he}: חסר ${a}${tail.he}` };
   }
@@ -319,11 +348,18 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
   if ((s.kind === 'late' || s.kind === 'early') && s.dev !== undefined) {
     const beatMs = 60000 / Math.max(1, bpm);
     const big = Math.abs(s.dev) >= beatMs * 0.75;
-    const who = chordy ? { en: `Chord ${s.col}`, he: `אקורד ${s.col}` } : where;
+    const who = where;
     if (s.kind === 'late') return big ? { en: `${who.en} came a beat late${tail.en}`, he: `${who.he}: פעמה שלמה מאוחר מדי${tail.he}` } : { en: `${who.en} came late${tail.en}`, he: `${who.he}: מאוחר מדי${tail.he}` };
     return big ? { en: `${who.en} came a beat early${tail.en}`, he: `${who.he}: פעמה שלמה מוקדם מדי${tail.he}` } : { en: `${who.en} came early${tail.en}`, he: `${who.he}: מוקדם מדי${tail.he}` };
   }
   return null;
+}
+
+/** A spot's bar and whole beat (1-based) in plain words: the beat a note falls in, a note a hair (≤ a fifth of a beat)
+ *  before a beat counted as that beat — the bar's last beat rolls over to the next bar's first. */
+export function plainWhere(bar: number, beat: number, meter: number): { bar: number; beat: number } {
+  const b = Math.floor((((beat % meter) + meter) % meter) + 1 + 0.2);
+  return b > meter ? { bar: bar + 1, beat: 1 } : { bar, beat: b };
 }
 
 /** The result view's copy of a take: its marks from the spots (the grade itself untouched). */

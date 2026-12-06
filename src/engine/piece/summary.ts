@@ -31,6 +31,10 @@ export interface SummaryTake {
   issue?: 'stopped' | 'notes' | 'hands' | 'steady' | 'far' | null;
 }
 
+/** L-144 (owner 2026-12-06: "4 clean" when one take had a wrong note): a take counts clean only with no wrong or missed
+ *  note on the staff — a pass the coach accepts with one pink note is a pass, not a clean take. */
+export const cleanTake = (t: Pick<SummaryTake, 'clean' | 'wrongBars'>): boolean => t.clean && !Object.values(t.wrongBars ?? {}).some((n) => n > 0);
+
 /** The coach's state when the session began (the "before" of every arrow). */
 export interface SessionStart {
   mastery: number[];
@@ -214,7 +218,7 @@ export interface SummaryInput {
   history?: readonly SessionStat[];
 }
 
-const core = (t: SummaryTake): CoreTake => ({ at: t.at, durMs: t.durMs, src: t.src, unit: `${t.from}-${t.to}`, tempo: t.tempo, clean: t.clean, acc: t.src === 'mic' ? null : t.acc });
+const core = (t: SummaryTake): CoreTake => ({ at: t.at, durMs: t.durMs, src: t.src, unit: `${t.from}-${t.to}`, tempo: t.tempo, clean: cleanTake(t), acc: t.src === 'mic' ? null : t.acc });
 
 /** §2: the summary from the session's start, its end state and its takes. */
 export function pieceSummary(x: SummaryInput): PieceSummaryData {
@@ -239,7 +243,7 @@ export function pieceSummary(x: SummaryInput): PieceSummaryData {
   const rise = accuracyRise(cores);
   const accuracy = rise ? { from: rise.from, to: rise.to, rose: rise.to - rise.from >= 0.02 } : null;
   const cleanPre: { from: number; to: number }[] = [];
-  for (const t of takes) if (t.kind === 'pre' && t.clean && !cleanPre.some((p) => p.from === t.from && p.to === t.to)) cleanPre.push({ from: t.from, to: t.to });
+  for (const t of takes) if (t.kind === 'pre' && cleanTake(t) && !cleanPre.some((p) => p.from === t.from && p.to === t.to)) cleanPre.push({ from: t.from, to: t.to });
   const passages = new Set(takes.map((t) => `${t.from}-${t.to}`));
   const minutes = activeMinutes(x.activeMs, takes.length);
   // pace: new bars a minute against the median of earlier sessions on this piece (≥ 3 on ≥ 2 days); slow is never shown
@@ -253,7 +257,7 @@ export function pieceSummary(x: SummaryInput): PieceSummaryData {
   return {
     done: end.done,
     takes: takes.length,
-    clean: takes.filter((t) => t.clean).length,
+    clean: takes.filter(cleanTake).length,
     minutes,
     closest: closest(cores),
     tempo,
@@ -270,7 +274,8 @@ export function pieceSummary(x: SummaryInput): PieceSummaryData {
   };
 }
 
-/** §2.4: up to three places to work on — bars by wrong notes + 2 × stops (≥ 2), then passages that failed on time. */
+/** §2.4: up to three places to work on — bars by wrong notes + 2 × stops (≥ 2; ≥ 1 when none is), then passages that
+ *  failed on time. */
 export function weakSpots(takes: readonly SummaryTake[], end: PlanState): WeakSpot[] {
   const again = new Set(troubleBars(end));
   const wrong = new Map<number, number>();
@@ -279,9 +284,11 @@ export function weakSpots(takes: readonly SummaryTake[], end: PlanState): WeakSp
     if (t.src === 'midi') for (const [b, n] of Object.entries(t.wrongBars ?? {})) wrong.set(Number(b), (wrong.get(Number(b)) ?? 0) + n);
     for (const b of t.stopBars ?? []) stops.set(b, (stops.get(b) ?? 0) + 1);
   }
-  const bars = [...new Set([...wrong.keys(), ...stops.keys()])]
-    .map((b) => ({ b, w: wrong.get(b) ?? 0, s: stops.get(b) ?? 0 }))
-    .filter((x) => x.w + 2 * x.s >= 2)
+  const all = [...new Set([...wrong.keys(), ...stops.keys()])].map((b) => ({ b, w: wrong.get(b) ?? 0, s: stops.get(b) ?? 0 }));
+  // S-142 (owner 2026-12-06): a session with a single wrong note still names its bar (and offers "Practise these") when
+  // no bar reached the bar of two
+  const strong = all.filter((x) => x.w + 2 * x.s >= 2);
+  const bars = (strong.length ? strong : all.filter((x) => x.w + 2 * x.s >= 1))
     .sort((a, b) => b.w + 2 * b.s - (a.w + 2 * a.s) || a.b - b.b)
     .map((x): WeakSpot => ({ from: x.b, to: x.b, kind: 'bar', wrong: x.w, stops: x.s, again: again.has(x.b) }));
   const out = bars.slice(0, 3);

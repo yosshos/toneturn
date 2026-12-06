@@ -65,7 +65,8 @@ export function useHandsFree(lang: Lang) {
     speech.current = sp;
     const t0 = performance.now();
     void tts
-      .speak(line[lang], lang, sp.signal)
+      // Q47 (owner 2026-12-06): one spoken line, in English whatever the screen's language
+      .speakOne([line.en], sp.signal)
       .catch(() => {})
       .then(() => {
         if (sp.signal.aborted) return;

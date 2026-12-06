@@ -37,7 +37,8 @@ export const warmBpm = (work: number, floor = 30): number => Math.max(Math.min(f
 
 /**
  * Owner 2026-12-06 (SPEC-CLIMB-SYNC §9): a take that is not clean but earns no tempo penalty — the right notes in the wrong
- * octave as a whole (`octave.only`, analyze.ts), or only 1–2 wrong / missing notes with the rest within "almost" (`slip`).
+ * octave as a whole (`octave.only`, analyze.ts), or only 1–2 wrong / missing notes with the rest within "almost" (`slip`),
+ * or every note right but the take ran away from the click (`drift.only`, L-143: rushing is named, never cured by "slower").
  * It counts as not clean; the coaches hold the tempo as after "almost" ("X wrong, again").
  */
-export const noTempoPenalty = (m: Pick<TakeMetrics, 'verdict' | 'octave' | 'slip'>): boolean => m.verdict !== 'clean' && (!!m.octave?.only || !!m.slip);
+export const noTempoPenalty = (m: Pick<TakeMetrics, 'verdict' | 'octave' | 'slip' | 'drift'>): boolean => m.verdict !== 'clean' && (!!m.octave?.only || !!m.slip || !!m.drift?.only);

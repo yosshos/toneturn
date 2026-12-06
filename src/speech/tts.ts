@@ -181,15 +181,44 @@ export class BrowserPromptPlayer implements PromptPlayer {
     return this.decisions.get(shownText);
   }
 
-  async speak(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string): Promise<void> {
+  /**
+   * Owner 2026-12-06 (Q47): after a take, and in a brief, Toni says ONE line — in English, never silent — not "feedback,
+   * pause, more feedback, pause, instructions". `parts` (the line's fixed phrases, each with its own recording) are played
+   * back to back inside this one utterance, the next one fetched while the one before plays; the line as a whole is the
+   * one entry the speech log sees. Without parts the line is spoken whole.
+   */
+  speakOne(parts: readonly string[], signal: AbortSignal): Promise<void> {
+    const xs = parts.map((x) => x.trim()).filter(Boolean);
+    if (!xs.length) return Promise.resolve();
+    return this.speak(xs.join(' '), 'en', signal, undefined, xs.length > 1 ? xs : undefined);
+  }
+
+  async speak(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, parts?: readonly string[]): Promise<void> {
     // SPEC-PRACTICE-CAPTURE §3: Toni's line as a blanking window (start and end, performance.now() ms)
     const log = speechLog;
-    if (!log) return this.speakLine(raw, lang, signal, variant);
+    const run = () => (parts?.length ? this.speakParts(raw, parts, lang, signal) : this.speakLine(raw, lang, signal, variant));
+    if (!log) return run();
     const from = performance.now();
     try {
-      return await this.speakLine(raw, lang, signal, variant);
+      return await run();
     } finally {
       if (this.wanted(lang)) log(from, performance.now());
+    }
+  }
+
+  /** One line made of parts: a voice that can say the whole line (on-device) says it whole; else each part in turn, from
+   *  its recording (prefetched), with no reading pause in between; reading mode reads the whole line once. */
+  private async speakParts(raw: string, parts: readonly string[], lang: 'he' | 'en', signal: AbortSignal): Promise<void> {
+    if (signal.aborted) throw new Cancelled();
+    if (!this.wanted(lang)) return readPause(raw, signal);
+    const rec = this.recordings;
+    if (rec && !rec.loaded) await Promise.race([rec.load(), new Promise((r) => setTimeout(r, MANIFEST_WAIT_MS))]);
+    const allRec = !this.localeRec() && !!rec && parts.every((p) => rec.has(p));
+    if (!allRec && this.narrator?.isReady && !this.narrator.slow) return this.speakLine(raw, lang, signal);
+    this.prefetch([...parts], lang);
+    for (const p of parts) {
+      if (signal.aborted) throw new Cancelled();
+      await this.speakLine(p, lang, signal);
     }
   }
 

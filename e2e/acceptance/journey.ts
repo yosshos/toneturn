@@ -91,9 +91,11 @@ export async function flowTake(page: Page, n: number, after: number, label: stri
     await page.waitForTimeout(100);
   }
   await page.waitForTimeout(400);
-  const marks = await marksNow(page);
-  const shotPath = o.shotName ? await shot(page, o.shotName) : undefined;
+  // the result line as it stands now (a short line is spoken quickly and the next take may clear it while the staff is
+  // paged for the marks below)
   const afterTx = await textOf(page, '[data-coach-line]');
+  const shotPath = o.shotName ? await shot(page, o.shotName) : undefined;
+  const marks = await marksNow(page);
   const clock = await textOf(page, '[data-coach-clock]');
   await page.waitForTimeout(2500);
   const linesAfter = (await tap<Line>(page, 'Lines')).slice(linesBefore);

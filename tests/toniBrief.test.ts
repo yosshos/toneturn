@@ -61,7 +61,8 @@ describe('the coach speaks the session’s brief on Start (source guard, item 9)
   const src = readFileSync('src/ui/Drills.tsx', 'utf8');
   it('Start speaks the first take’s announce line before the first take; the intro warms the voice', () => {
     const start = src.slice(src.indexOf('data-coach-intro="1"'), src.indexOf('data-coach-start="1"'));
-    expect(start).toMatch(/startBrief\(announce\(cTake, lang\)\)[\s\S]*tts\.speak\(x, lang, sp\.signal\)[\s\S]*go1\(\)/);
+    // Q47 (owner 2026-12-06): one English utterance (tts.speakOne), then the first take
+    expect(start).toMatch(/tts[\s\S]{0,20}\.speakOne\(startBrief\(announce\(cTake, 'en'\)\), sp\.signal\)[\s\S]*go1\(\)/);
     expect(src).toMatch(/useEffect\(\(\) => void \(coach && tts\.warm\(lang\)\), \[coach, lang\]\)/);
   });
 });
