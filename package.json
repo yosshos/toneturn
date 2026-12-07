@@ -1,7 +1,7 @@
 {
   "name": "toneturn",
   "private": true,
-  "version": "0.191.1",
+  "version": "0.191.2",
   "type": "module",
   "description": "The 7th Sense — ear training, theory and instrument practice with a jazz lean",
   "scripts": {

@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.191.2',
+    date: '2026-12-07',
+    en: ['The warm-up never lands on an exercise that is due for its first measured take of the day; when nothing else fits it is a slow, soft take that is not measured'],
+    he: ['החימום לא נופל על תרגיל שמחכה לטייק המדוד הראשון שלו היום; כשאין אחר, זה טייק איטי ורך שלא נמדד'],
+  },
+  {
     version: '0.191.1',
     date: '2026-12-07',
     en: ['A climb from under your own best on an item reaches that best again instead of stopping just short of it every visit'],
