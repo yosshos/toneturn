@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, levelKeys, specDrills } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, coldOkOf, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
+import { coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, COLD_GAP_MS, coldTake, itemPass, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
@@ -41,7 +41,8 @@ function profile(p: 'fresh' | 'mid' | 'advanced'): Record<string, ItemState> {
       for (const d of specDrills(l, k, order)) {
         if (d.spec.key !== AB) continue;
         const bpm = Math.round(itemTargetBpm(d) * share);
-        items[d.itemId] = { ...newItem(d), takes: 12, cleanBpm: bpm, rubato: { free: 2, quarters: 2 }, last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm, cv: 0 }] };
+        // (owner Q44/Q46: the measuring take is due on a later LOCAL day — 00:00 UTC is 12-04 in every zone the tests use)
+        items[d.itemId] = { ...newItem(d), takes: 12, cleanBpm: bpm, rubato: { free: 2, quarters: 2 }, last: '2026-12-04T00:00:00Z', history: [{ at: '2026-12-04T00:00:00Z', bpm, cv: 0 }] };
       }
     });
   return items;
@@ -65,8 +66,9 @@ function session(f: FamilyDef, items: Record<string, ItemState>, player: (i: num
     const m = metrics(t, v);
     const d = t.drill;
     const s0 = items[d.itemId] ?? newItem(d);
-    // as the screen saves it (Drills.tsx): the take's kind, and whether it qualifies for the cold measurement
-    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
+    // as the screen saves it (Drills.tsx): the take's kind, the measuring take (owner Q44/Q46), and whether it qualifies
+    // for the cold measurement
+    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
     rows.push({ t, v, c, nps: t.stage === 'free' ? 0 : (t.nps ?? (t.bpm * notesPerBeat(d)) / 60) });
     now += 45_000;
     const nx = coachAfter(f, c, t, m, items, order, now);
@@ -307,9 +309,11 @@ describe('cold takes and the pass rule', () => {
     let w = take(s, at(1), { warm: true });
     w = take(w, at(1, 2));
     expect(itemPass(w, X.startBpm, T).target, 'day 2 warmed up').toBe(false);
-    // day 2 cold: passed
+    // day 2 cold: under the measuring rule since 0.192 (owner Q44/Q46, warmUp.ts) a cold take that is not a measuring take
+    // no longer passes it: the item kept a finishing tempo on day 1 (endFrom) — 2 clean measuring takes on 2 days do
+    // (tests/warmUpMeasure.test.ts)
     s = take(s, at(1));
-    expect(itemPass(s, X.startBpm, T).target, 'day 2 cold').toBe(true);
+    expect(itemPass(s, X.startBpm, T).target, 'day 2 cold, no measuring take').toBe(false);
     // a missed cold take is recorded, and counts toward nothing
     const m = take(newItem(X), at(0), { v: 'not' });
     expect(m.cold).toEqual([expect.objectContaining({ clean: false })]);
@@ -451,7 +455,7 @@ function withC(items: Record<string, ItemState>): Record<string, ItemState> {
 }
 describe('cold check: a learner practising daily, the same start key, clean every day', () => {
   const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
-  /** The topic-run cold check over 4 days from `t0` (08:00 local, as the learner's morning). */
+  /** The topic-run measuring take over up to 8 days from `t0` (08:00 local, as the learner's morning). */
   function coldRun(t0: number): void {
     // one level (nothing to be promoted to): the learner meets the same A♭ item first every day; C played before (the warm-up)
     const items = withC(profile('mid'));
@@ -460,7 +464,7 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     let item = '';
     let passedOn = -1;
     const starts: string[] = [];
-    for (let n = 0; n < 4 && passedOn < 0; n++) {
+    for (let n = 0; n < 8 && passedOn < 0; n++) {
       const rows = session(f, items, () => 'clean', 48, { ...NOGATE, minutes: 24 }, day(n));
       const first = rows.find((r) => r.t.kind === 'main' && r.t.stage === null)!;
       starts.push(`${first.t.level.id}:${first.t.drill.spec.key}`);
@@ -478,18 +482,21 @@ describe('cold check: a learner practising daily, the same start key, clean ever
       const st = items[item];
       if (st && itemPass(st, st.targetBpm ?? 0, st.targetBpm ?? 0).target) passedOn = n;
     }
-    expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(1);
-    // SPEC-CLIMB-SYNC §9.2b: the climb is halved within 10 % of the target (near the edge) — one day later than before
-    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(3);
+    // owner Q44/Q46 (2026-12-06): passed = 2 clean measuring takes on 2 days at ≥ 95 % of the target, each at the tempo the
+    // item finished at the time before — never before day 2; the start key rotates, so the item is not measured every day
+    // (was: by day 3 under the 3-on-2-days + one cold take rule)
+    expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(2);
+    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(6);
   }
-  it('topic run: the start key opens with the cold check each day, records a cold take, and the item passes by day 2–3', () => {
+  it('topic run: the start key opens with the measuring take each day, records a cold take, and the item passes by day 2–6', () => {
     coldRun(T0);
   }, 120_000);
   // CI runs in UTC (2026-12-07: red only there): the day logic and the climb must not depend on the zone. The zone moves
   // every local day boundary and the session's start (the challenge draw's seed: keyCoach chalDraw); the scenario runs
   // in-process under each zone (Node applies a TZ set at run time; Git Bash drops a TZ with a '/' from the command line).
   const inZone = (tz: string, f: () => void) => {
-    const was = process.env.TZ;
+    // (restored by name: deleting TZ does not reset Node's zone — the next tests ran in the last zone set)
+    const was = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     try {
       process.env.TZ = tz;
       const t0 = Date.parse('2026-12-05T08:00:00');
@@ -643,9 +650,9 @@ describe('the warm-up first, the cold check after it', () => {
     const r2 = session(L, profile('mid'), () => 'clean', 1, LIST)[0].t;
     expect(r2.loose).toBe(true);
     expect(r2.drill.itemId).toBe(mine.itemId);
-    // ...played a moment ago (not cold, not due): that exercise is the warm-up
+    // ...played earlier today (owner Q44/Q46: finished today, so not due): that exercise is the warm-up
     const warmItems = profile('mid');
-    for (const x of Object.values(warmItems)) if (x.itemId !== mine.itemId) x.lastQual = new Date(T0 - 10 * 60_000).toISOString();
+    for (const x of Object.values(warmItems)) if (x.itemId !== mine.itemId) x.endBpm = { day: localDayOf(T0), bpm: x.cleanBpm };
     const r3 = session(L, warmItems, () => 'clean', 1, LIST)[0].t;
     expect(r3.kind).toBe('warmup');
     expect(r3.loose).toBeFalsy();

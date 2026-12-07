@@ -5,6 +5,7 @@ import type { CustomDrill, Drill, DrillSettings, FamilyId, ItemState } from './t
 import { catalog, generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
 import { customIncluded, customKeys, customToDrill } from './custom';
 import { drillKeyOf, itemPass, PASS_DAYS, PASS_TAKES, todaysItems, type TodayItem } from './ladder';
+import { MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
 import { micUnmeasurable } from './analyze';
 import { targetBpmOf } from './targetTempo';
 import { FRETLESS_LEVELS } from './bassNiche2';
@@ -417,7 +418,8 @@ export const LEVEL_DONE_STARS = 3;
 const passLogOf = (st: ItemState | undefined) => (st ? (st.passLog ?? st.history ?? []) : []);
 const couldPass = (st: ItemState | undefined): boolean => {
   const all = passLogOf(st);
-  return all.length >= PASS_TAKES && new Set(all.map((x) => localDayOf(x.at))).size >= PASS_DAYS;
+  // (owner Q44/Q46: a measured item passes on MEASURE_TAKES entries — fewer than the legacy PASS_TAKES)
+  return all.length >= Math.min(PASS_TAKES, MEASURE_TAKES) && new Set(all.map((x) => localDayOf(x.at))).size >= Math.min(PASS_DAYS, MEASURE_DAYS);
 };
 /**
  * The item kinds ("family:kind" and its longer colon prefixes, as itemKinds) with an item that could have passed at a target: at

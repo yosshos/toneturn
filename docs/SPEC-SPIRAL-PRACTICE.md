@@ -151,6 +151,13 @@ and the log in §11 maps each one to its fix.
 
 ## 4. Cold takes and the level (D3)
 
+> **Owner Q42/Q44/Q46 (2026-12-06) — overrides every cold-before-warm-up rule in §4 and §2.5/§3 below** (code: `src/engine/drills/warmUp.ts`).
+> - **Session start on an item:** a *declared* warm-up at 80 % of the tempo reached ("Warm-up at 80 %."), then one take at the tempo the learner finished at last time (`ItemState.endBpm`, the item's last clean working take and its day; older items fall back to the tempo reached) ("Now at last time's tempo."), then on as usual.
+> - **The measuring take** = the first take at last time's finishing tempo on a later local day, right after the declared warm-up. A warm-up on the item no longer spoils it (the 1-hour gap and "no warm-up that day" no longer decide anything; `cold` is still recorded as data).
+> - **Passed** (`itemPass`) = **2 clean measuring takes on 2 different local days** at ≥ 95 % of the target. Warm-up, loosening (0.191.2 `loosen`) and ordinary working takes never count; a take not at the measuring tempo (±2 %, at least ±1 ♩) is not a measuring take. Items never measured keep the legacy rule (3 on 2 days, plus the §4.2 cold take); an item that had passed by it before its first measuring take stays passed.
+> - **A missed warm-up** (lead 2026-12-06) counts toward nothing, drops by the one tempo rule (`missGrade` / `missBpm`) and is played once more; then the measuring take comes at last time's finishing tempo whatever the warm-up did.
+> - The warm-up still prefers another item over one due for its measuring take (0.191.2, `armWarmElsewhere`); the key session's first rung warms up on itself (one take), later rungs go straight to the measuring take.
+
 ### 4.1 Recording
 - **A cold take** is the first **qualifying** take of an item when `now − lastQual ≥ 1 h` (owner 2026-11-27) and no cold take has been recorded since then.
   - **New fields on ItemState:**

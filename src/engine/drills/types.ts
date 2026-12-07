@@ -1230,7 +1230,17 @@ export interface ItemState {
   /** The level's target tempo for this item (♩); the ladder's goal stops here ("level tempo reached"). */
   targetBpm?: number;
   /** Clean takes that count toward the level (at or above the goal, never after "Slower"): time and tempo, newest last. */
-  passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true }[];
+  passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true }[];
+  // ---- Owner Q42/Q44/Q46 (2026-12-06) the measuring take (warmUp.ts; absent on items not played since 0.192) ----
+  /** Last time's finishing tempo: the tempo (♩) of the item's last clean working take, and its local day. */
+  endBpm?: { day: string; bpm: number };
+  /** The last measuring take (whatever its verdict): one per item and local day. */
+  measAt?: string;
+  /** The first measuring take: from it on the item passes by measuring takes (ladder.ts itemPass). */
+  measSince?: string;
+  /** The first time a finishing tempo was kept (endBpm): from then on the item is under the measuring rule — takes from
+   *  that time never pass it by the older rule (they had passed it the day after it reached its target, unmeasured). */
+  endFrom?: string;
   // ---- SPEC-SPIRAL-PRACTICE §4 cold takes (absent on items never played since 0.174) ----
   /** The last qualifying take (pulsed, full click, not a challenge, probe, coordination-stage, warm-up or "Slower" take). */
   lastQual?: string;
