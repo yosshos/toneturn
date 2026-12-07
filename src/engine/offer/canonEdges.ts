@@ -36,5 +36,58 @@ export function canonEdges(): PrereqEdge[] {
     edge('k-cadlib-14', [{ node: tech('k-sharm-18'), pick: '^hl-d3#o7$' }], 'drop 3 up the harmonic minor first', minor),
     // options 0–1 only: option 2 (the ii–V chain) stays in Drills and does not wait
     edge('k-vl-5', [{ node: tech('k-sharm-13'), pick: '^hl-7b#o0$' }], 'block 7th chords up the scale first', { appliesTo: { options: [0, 1] } }),
+    ...wave2(),
   ];
+}
+
+// The piano canon, wave 2 (canon-gap §2 D, owner decisions 2026-12-07): the new harmLadder steps (k-sharm-49 … -64) wait
+// for the step the audit names before them, scale by scale — each option (an H_SCALES index) for the same option of its
+// source, so the Lydian 7th inversions wait for the Lydian block 7ths, never the major ones. Every source is a rung open
+// for good on the same row (topLadder.ts), so no target waits on a closed-out rung.
+//  - D5: 7th chords in all inversions, block (k-sharm-49 / -50) after block 7ths (k-sharm-13 / -14) and the triad
+//    inversions (k-sharm-43 / -44; the Harris options: their block chords only); broken (-51 / -52) after block;
+//  - D3: open triads (-53 / -54) after the triad inversions (k-sharm-43 / -44; the Harris options after their block
+//    skip-rule triads, k-sharm-10);
+//  - D12: drop 2&4 on the key's scale (-55 / -56) after drop 3 (k-sharm-17 / -18);
+//  - D7: shells (-57 / -58) after the 7th chords arpeggiated up the scale (k-sharm-11 / -12);
+//  - D16: quartal, 4 notes (-60) after 3 notes (-59);
+//  - D14b: the two-hand voicings (-61) after the shells (-57);
+//  - D9b: rootless A / B (-62) after the shells (-57) and block 7ths (-13);
+//  - D6: block 9ths (-63 / -64) after the 9th arpeggios (k-sharm-47 / -48).
+const M7 = [0, 1, 2, 3, 4, 5, 6];
+const MIN = [7, 8];
+const HARRIS = [9, 10, 11, 12];
+function wave2(): PrereqEdge[] {
+  const out: PrereqEdge[] = [];
+  const per = (to: number, opts: number[], src: number, kind: string, reason: string) => {
+    for (const o of opts) out.push(edge(`k-sharm-${to}`, [{ node: tech(`k-sharm-${src}`), pick: `^hl-${kind}#o${o}$` }], reason, { appliesTo: { options: [o] } }));
+  };
+  per(49, M7, 13, '7b', 'block 7th chords up the scale first');
+  per(49, M7, 43, 'ti', 'the triad inversions first');
+  per(50, [...MIN, ...HARRIS], 14, '7b', 'block 7th chords up the scale first');
+  per(50, MIN, 44, 'ti', 'the triad inversions first');
+  per(51, M7, 49, '7i', 'the 7th-chord inversions in block first');
+  per(52, [...MIN, ...HARRIS], 50, '7i', 'the 7th-chord inversions in block first');
+  per(53, M7, 43, 'ti', 'the close triad inversions first');
+  per(54, MIN, 44, 'ti', 'the close triad inversions first');
+  per(54, HARRIS, 10, 'tb', 'the block triads (play, skip, play, skip, play) first');
+  per(55, M7, 17, 'd3', 'drop 3 up the scale first');
+  per(56, MIN, 18, 'd3', 'drop 3 up the scale first');
+  per(57, M7, 11, '7a', 'the 7th chords up the scale first');
+  per(58, MIN, 12, '7a', 'the 7th chords up the scale first');
+  per(60, M7, 59, 'q3', 'the 3-note quartal chords first');
+  per(61, M7, 57, 'sh', 'the shells first');
+  per(62, M7, 57, 'sh', 'the shells first');
+  per(62, M7, 13, '7b', 'block 7th chords up the scale first');
+  per(63, M7, 47, '9a', 'the 9th chords arpeggiated first');
+  per(64, MIN, 48, '9a', 'the 9th chords arpeggiated first');
+  // oblique motion on the minor rows (coordinator 2026-12-07): the minor 6th-diminished borrowing options wait for that
+  // scale's chords in moving inversions (k-sharm-14 option 10, the Harris block rung, open for good on the minor row);
+  // oblique motion over a held bass (k-sixdim-3) after the first borrowing (k-sharm-19) or the scale of chords (k-sixdim-1)
+  for (const [n, os] of [[20, [10, 13]], [21, [10, 11, 12]], [22, [10]], [23, [10]], [24, [10]], [25, [10]], [38, [10]]] as const)
+    out.push(edge(`k-sharm-${n}`, [{ node: tech('k-sharm-14'), pick: '^hl-7b#o10$' }], 'the minor 6th-diminished scale of chords first', { appliesTo: { options: [...os] } }));
+  out.push(edge('k-sixdim-3', [{ node: tech('k-sharm-19') }, { node: tech('k-sixdim-1') }], 'borrowing one voice, or the scale of chords, first'));
+  // guitar: drop 2&4 on the seven-note scales (g-harm-17) after drop 3 on the same scale (g-harm-9, both string sets)
+  for (const o of [...M7, ...MIN]) out.push(edge('g-harm-17', [{ node: tech('g-harm-9'), pick: `^hl-d3#o${o}$` }], 'drop 3 up the scale first', { appliesTo: { options: [o] } }));
+  return out;
 }

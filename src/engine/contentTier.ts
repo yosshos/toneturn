@@ -119,6 +119,8 @@ export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
   'k-cadlib-14': 'Appendix B r8 (a proposal); the canon audit (D11) places drop 3 over the ii–V with drop 3 up the scale (T6): rung T6.',
   'k-keys-7': 'Appendix B r7 (a proposal); the approved plan puts the key change through the diminished in block K at T6–7: rung T6.',
   'k-keys-8': 'Appendix B r8 (a proposal); the approved plan puts the key change through the diminished in block K at T6–7: rung T7.',
+  // canon wave 2 (coordinator 2026-12-07): oblique motion beside the first borrowing rungs (k-sharm-19 / -20, T6)
+  'k-sixdim-3': 'Appendix B r7 (a proposal); oblique motion over a held bass sits with the first borrowing rungs (k-sharm-19 / -20) at T6: rung T6.',
 };
 
 // ------------------------------------------------------------------------------------------------ 3. Appendix B

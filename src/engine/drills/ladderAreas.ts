@@ -9,7 +9,7 @@
 export type LadderArea = 'scales' | 'arpeggios' | 'arp-nomax' | 'harmony' | 'independence' | 'line-jazz' | 'walking' | 'coverage' | 'rhythm';
 
 const W = (s: string) => s.split(/\s+/).filter(Boolean);
-const HSTEP = W('hl-3b hl-3t hl-ta hl-tb hl-7a hl-7b hl-d2 hl-d3 hl-d24 hl-ti hl-c4 hl-9a');
+const HSTEP = W('hl-3b hl-3t hl-ta hl-tb hl-7a hl-7b hl-d2 hl-d3 hl-d24 hl-ti hl-c4 hl-9a hl-7i hl-7ia hl-ot hl-sh hl-q3 hl-q4 hl-w2 hl-rl hl-9b');
 const BW = W('bw-chord bw-chord-d2 bw-chord-d3 bw-iivi bw-iivi-d2 bw-iivi-d3 bw-one bw-one-d2 bw-one-d3 bw-out bw-root bw-scale bw-scale-d2 bw-scale-d3 bw-std bw-std-d3 bw-three bw-two bw-two-d2 bw-two-d3 bw-walk bw-walk-d2 bw-walk-d3');
 const SH_HARM = [...HSTEP, ...BW, ...W('cm-expand v7-d2 vl-ladder sf-voice sf-comp sf-borrow sixth5 mv-first mv-next mv-mmm shell4 tm-res sub-tune')];
 const HL = W('hl-3b9 hl-abc hl-chrom hl-chrom2 hl-eight hl-imp-arps hl-imp-scale hl-misc hl-outline hl-rules hl-sevendown hl-triplet');
@@ -44,6 +44,8 @@ const TABLE: Record<string, Row> = {
   'k-bebop': { ...m('line-jazz', W('bb-251 bb-alt bb-blues bb-form bb-hands bb-matrix bb-minor bb-rhythm bb-standard bb-compsolo')), 'bb-trade': 'coverage' },
   'g-fusion': { ...m('line-jazz', W('fu-slip fu-pair fu-vamp g-prog>fusion')), 'fu-4nps': 'independence' },
   'g-jazz': { ...m('harmony', W('chord-melody comp comp-chart comp-std drop2 drop3 harmonized iivi-drop2 octaves rhythm-changes shells solo-texture vl-ear')), 'guide-tones': 'line-jazz', walking: 'coverage' },
+  // canon wave 2: Barry Harris harmony (k-sixdim-3, oblique motion over a held bass, in the key session) — all harmony
+  'k-sixdim': m('harmony', W('sd-inversions sd-borrow sd-oblique sd-spread sd-passing sd-dom sd-iivi sd-form sd-forms sd-aux sd-move sd-m6keys')),
   'k-dimcol': { ...m('harmony', W('dc-lower dc-raise dc-whole dc-two')), 'dc-run': 'line-jazz' },
   // 6 harmony / voicing (other families)
   'k-reharm': m('harmony', W('rh-altered rh-approach rh-ballad rh-borrowed rh-chains rh-dev rh-maj7s5 rh-mi rh-minor rh-modal rh-modern rh-pedal rh-pedalpt rh-planemel rh-planing rh-reharm rh-slip rh-solo rh-sus')),

@@ -732,7 +732,7 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 464
+   "total": 480
   },
   "units": [
    "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
@@ -745,7 +745,7 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 860
+   "total": 876
   },
   "units": [
    "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
@@ -758,7 +758,7 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 464
+   "total": 480
   },
   "units": [
    "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
@@ -771,7 +771,7 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 860
+   "total": 876
   },
   "units": [
    "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
@@ -784,7 +784,7 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 266
+   "total": 267
   },
   "units": [
    "u1[current]: tech:g-first-2=current tech:g-chords-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:strumchange=open check:u1=open",
@@ -797,7 +797,7 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 464
+   "total": 465
   },
   "units": [
    "u1[current]: tech:g-first-2=current tech:g-chords-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:strumchange=open check:u1=open",
@@ -810,7 +810,7 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 266
+   "total": 267
   },
   "units": [
    "u1[current]: tech:g-first-2=current tech:g-chords-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:strumchange=open check:u1=open",
@@ -823,7 +823,7 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 464
+   "total": 465
   },
   "units": [
    "u1[current]: tech:g-first-2=current tech:g-chords-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:strumchange=open check:u1=open",

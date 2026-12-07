@@ -172,13 +172,14 @@ describe('hand independence (k-indep)', () => {
 describe('the harmonization ladder (k-sharm, g-harm)', () => {
   const kf = CAT.find((f) => f.id === 'k-sharm')!;
   const gf = GCAT.find((f) => f.id === 'g-harm')!;
-  it('48 piano levels and 16 guitar levels, every item in every key, a perfect take clean (piano)', () => {
+  it('64 piano levels and 17 guitar levels, every item in every key, a perfect take clean (piano)', () => {
     // 42 built; k-sharm-41 (Echols's voicing ladder) shows its shells (owner 2026-11-15); thirds, triads and octave
     // chords stay hidden (src/engine/verifiedContent.ts)
     // 43–48 (SPEC-KEY-SESSION B2, B4, B5, 2026-11-23): triad inversions, 1-2-3-5 cells, 9th arpeggios; g-harm 14–16 likewise
-    expect(kf.levels).toHaveLength(48);
+    // 49–64 (canon wave 2, 2026-12-07): 7th inversions, open triads, drop 2&4, shells, quartal, two-hand, rootless, block 9ths; g-harm 17 drop 2&4
+    expect(kf.levels).toHaveLength(64);
     expect(kf.levels.find((l) => l.id === 'k-sharm-41')!.specs.map((s) => s.option)).toEqual([2, 8, 6, 9]);
-    expect(gf.levels).toHaveLength(16);
+    expect(gf.levels).toHaveLength(17);
     for (const l of kf.levels)
       for (const sp of l.specs)
         for (const key of [0, 1, 6, 11]) {

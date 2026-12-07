@@ -60,6 +60,8 @@ const tpairOver = (ids: string[]) => (sp: Spec): boolean => ids.includes(tpDec(o
 /** The borrowing items' context forms (ii–V–I and turnaround: `bw-iivi*`, `bw-std*`) — the Harris order's step 6 (T8). */
 const ctx = kindIs(/^bw-(iivi|std)/);
 const notCtx = (sp: Spec) => !ctx(sp);
+/** The borrowing items on the minor 6th-diminished scale (option = scale × 10 + voice; scale 1), not the context forms. */
+const mBorrow = (sp: Spec) => notCtx(sp) && Math.floor(opt(sp) / 10) === 1;
 
 const famOf = (id: string) => id.replace(/-\d+$/, '');
 /** g-harm-1 (H_SCALES options): the tier each scale's option opens at (§4.2); options 9–12 never. */
@@ -150,6 +152,7 @@ const pianoHarmony = (): TopRung[] => {
     6: T('3rds (skip one step of the scale) together', 'טרצות (מדלגים על צעד אחד בסולם) יחד'),
     8: T('triads (play, skip, play, skip, play), arpeggiated', 'משולשים (לנגן, לדלג, לנגן, לדלג, לנגן), בארפג׳יו'),
     10: T('triads (play, skip, play, skip, play), block', 'משולשים (לנגן, לדלג, לנגן, לדלג, לנגן), בבלוק'),
+    50: T('the chord and the diminished in all four inversions, block', 'האקורד והמוקטן בארבעת ההיפוכים, בבלוק'),
   };
   const harris = (n: number): E => ['b', `k-sharm-${n}`, 6, { pick: optIs(9, 10, 11, 12), tag: 'harris', jazz: true, ...(H_TITLE[n] ? { title: H_TITLE[n] } : {}) }];
   return sec('harmony', [
@@ -173,6 +176,9 @@ const pianoHarmony = (): TopRung[] => {
     ['M', 'k-cadlib-1', 3], ['M', 'k-cadlib-2', 3], ['M', 'k-cadlib-3', 3],
     // canon wave 1 (canon-gap §1 finding 2): the minor charts of the shells / guide-tone levels on the minor rows
     ['m', 'k-cadlib-1', 3], ['m', 'k-cadlib-2', 3],
+    // canon wave 2 (canon-gap D7, owner Q7): shells 1-3-7 / 1-7-3 on every degree of the key's scale (offer/canonEdges.ts:
+    // after the 7th chords arpeggiated up the scale)
+    s(57, 3, 0), s(58, 3, 7),
     // T4
     s(13, 4, 0), ['M', 'k-sharm-13', 4, aeol({ pick: optIs(5) })], s(14, 4, 7), s(43, 4, 0), s(44, 4, 7),
     ['M', 'k-sharm-11', 4, view('dorian', { pick: optIs(1), block: 'S' })], ['M', 'k-sharm-11', 4, view('mixolydian', { pick: optIs(4), block: 'S' })], ['M', 'k-sharm-11', 4, view('lydian', { pick: optIs(3), block: 'S' })],
@@ -187,17 +193,26 @@ const pianoHarmony = (): TopRung[] => {
     // canon wave 1: ii6, the circle and V/V (B3 / B14); the diatonic cycle in 7th chords, close position (B13: the
     // cycle from root position and from the 2nd inversion; the ii–V chain option stays in Drills)
     ['M', 'cadences-4', 4], ['M', 'k-vl-5', 4, { pick: optIs(0, 1), title: T('The diatonic cycle in 7th chords: I–IV–vii–iii–vi–ii–V–I', 'המעגל הדיאטוני בספטאקורדים: I–IV–vii–iii–vi–ii–V–I') }],
+    // canon wave 2 (D3, owner Q4): open triads, all three inversions on every degree, after the close inversions
+    s(53, 4, 0), s(54, 4, 7),
     // T5
     s(15, 5, 0), ['M', 'k-sharm-15', 5, aeol({ pick: optIs(5) })], s(16, 5, 7), ['m', 'k-sharm-14', 5, mel({ pick: optIs(8) })], s(47, 5, 0), s(48, 5, 7),
     // canon wave 1 (§3 item 6, finding 3): the walking left hand after rootless; drop 2 on the ii–V family after drop 2
     // up the scale (offer/canonEdges.ts holds both edges)
     ['M', 'k-cadlib-7', 5], ['m', 'k-cadlib-7', 5], ['M', 'k-cadlib-10', 5], ['m', 'k-cadlib-10', 5],
     ['M', 'k-dimcol-1', 5, { jazz: true }], ['b', 'k-harrisline-8', 5, { jazz: true }],
+    // canon wave 2: 7th chords in all four inversions, block then broken (D5), after block 7ths and the triad inversions;
+    // rootless A / B in the LH on every degree (D9b, owner Q8) after the shells and block 7ths; quartal 3-note (D16)
+    s(49, 5, 0), s(50, 5, 7), s(51, 5, 0), s(52, 5, 7), s(62, 5, 0), s(59, 5, 0),
     // T6: the 6th-dim harmonisation (arpeggiated → block → drop 2 → drop 3), moving inversions, then first borrowing
     // canon wave 1 (owner 2026-12-07, BARRY-HARRIS-THEORY §12): the Harris 3rds (skip one step of the 8-note scale) and
     // triads (play-skip-play-skip-play) before the 4-note forms
     harris(4), harris(6), harris(8), harris(10),
     harris(12), harris(14), harris(16), harris(18),
+    // canon wave 2: the chord and the diminished in all four inversions (the Harris options of the 7th-inversion step),
+    // after the moving-inversion block chords; drop 2&4 on the key's own scale (D12) after drop 3; quartal 4-note (D16);
+    // the owner's two-hand A / B on every degree (D14b) after the shells; block 9ths (D6) after the 9th arpeggios
+    harris(50), s(55, 6, 0), s(56, 6, 7), s(60, 6, 0), s(61, 6, 0), s(63, 6, 0), s(64, 6, 7),
     ['m', 'k-sharm-16', 6, mel({ pick: optIs(8) })], s(17, 6, 0), s(18, 6, 7), ['b', 'k-sharm-35', 6, { jazz: true }],
     // canon wave 1: drop 3 on the ii–V family after drop 3 up the scale; quartal voicings up the key's dorian (from its
     // 2nd degree: the key's own notes, diatonic 4ths with the tritone in place, D16); the Neapolitan 6th (B11)
@@ -205,10 +220,15 @@ const pianoHarmony = (): TopRung[] => {
     ['M', 'voicings-8', 6, { off: 2, title: T('Quartal voicings up the dorian from the 2nd degree', 'קולות קוורטליים במעלה הדורי מהדרגה השנייה') }],
     ['m', 'cadences-5', 6, { pick: kindIs(/^cadence-n6$/), title: T('The Neapolitan 6th: i–N6–V7–i', 'השישית הנפוליטנית: i–N6–V7–i') }],
     ['M', 'k-sharm-19', 6], ['M', 'k-sharm-20', 6],
+    // canon wave 2 (coordinator 2026-12-07): oblique motion on the minor rows — the minor 6th-diminished options of the
+    // borrowing levels (option = scale × 10 + voice, scale 1 = minor 6th-dim; k-sharm-19 has none); oblique motion over a
+    // held bass (k-sixdim-3, major only: the level has no minor spec) after the first borrowing
+    ['m', 'k-sharm-20', 6, { pick: mBorrow }], ['M', 'k-sixdim-3', 6],
     ['M', 'k-cadlib-23', 6, { pick: kindIs(/cad:ii-v-i~/) }], ['M', 'k-cadlib-24', 6, { pick: kindIs(/cad:ii-v-i~/) }], ['M', 'k-cadlib-26', 6, { pick: kindIs(/cad:ii-v-i~/) }],
     ['b', 'k-harrisline-9', 6, { jazz: true }],
     // T7: borrowing completed, the elevator, the moves
     ['M', 'k-sharm-21', 7], ['M', 'k-sharm-23', 7, { pick: notCtx }], ['b', 'k-tpair-3', 7, { jazz: true }], ['M', 'k-sharm-22', 7], ['M', 'k-sharm-24', 7, { pick: notCtx }], ['M', 'k-sharm-25', 7, { pick: notCtx }], ['M', 'k-sharm-38', 7],
+    ['m', 'k-sharm-21', 7, { pick: mBorrow }], ['m', 'k-sharm-22', 7, { pick: mBorrow }], ['m', 'k-sharm-23', 7, { pick: mBorrow }], ['m', 'k-sharm-24', 7, { pick: mBorrow }], ['m', 'k-sharm-25', 7, { pick: mBorrow }], ['m', 'k-sharm-38', 7, { pick: mBorrow }],
     ['M', 'k-sharm-33', 7], ['m', 'k-sharm-40', 7], ['M', 'k-sharm-34', 7], ['M', 'k-sharm-37', 7], ['M', 'k-sharm-36', 7], ['b', 'k-sharm-41', 7],
     ['M', 'k-cadlib-17', 7], ['M', 'k-cadlib-18', 7], ['M', 'k-cadlib-20', 7], ['M', 'k-cadlib-21', 7],
     // canon wave 1: four-way close and two hands on the minor charts; the German augmented 6th (B12a)
@@ -217,6 +237,8 @@ const pianoHarmony = (): TopRung[] => {
     // T8: the 8 expressions, then in context
     ['M', 'k-sharm-26', 8], ['M', 'k-sharm-39', 8], ['M', 'k-sharm-30', 8], ['M', 'k-sharm-31', 8],
     ['M', 'k-sharm-23', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-24', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-25', 8, { pick: ctx, tag: 'ctx' }],
+    // canon wave 2: the minor ii–V–i borrowing (k-sharm-23 bw-iivi option 1; -24 / -25 have no minor context form)
+    ['m', 'k-sharm-23', 8, { pick: (sp) => kindOf(sp) === 'bw-iivi' && opt(sp) === 1, tag: 'ctx' }],
     ['m', 'k-sharm-32', 8, { pick: optIs(0) }], ['M', 'k-sharm-42', 8],
     ['M', 'k-cadlib-22', 8], ['M', 'k-reharm-8', 8], ['M', 'k-reharm-4', 8],
   ]);
@@ -348,6 +370,8 @@ const guitarHarmony = (): TopRung[] => {
     ['M', 'g-harm-6', 7, view('locrian', { pick: optIs(6), block: 'S' })],
     ['b', 'g-cadlib-6', 7], ['b', 'g-cadlib-7', 7], ['b', 'g-cadlib-8', 7], cad(9, 7, false),
     h(8, 7, 0), ['b', 'g-harm-9', 7, { pick: (sp) => (kindOf(sp) === 'hl-d3' && opt(sp) === 0) || kindOf(sp) === 'hl-d24' }],
+    // canon wave 2 (canon-gap §3 item 3): drop 2&4 on the key's major scale (g-harm-17), after drop 3 (offer/canonEdges.ts)
+    h(17, 7, 0),
     ['b', 'g-harm-10', 7], ['b', 'g-harm-11', 7], ['b', 'g-harm-13', 7, { pick: notCtx }], ['b', 'g-harm-12', 7, { pick: notCtx }],
     ['b', 'g-harris-13', 7, { pick: kindIs(/^bw-(three|root)$/), jazz: true }], ['b', 'g-harris-7', 7, { jazz: true }],
     // T8: the 8 expressions / moves, then in context
