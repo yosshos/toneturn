@@ -2,7 +2,7 @@
 // was played, then what this task is; en ≤ 12 words; no emoji; Latin runs isolated (FSI … PDI) in Hebrew. Pure.
 // Phase 1a shows none of these lines: they go on `m.diag` and into the calibration label question only.
 
-import { isoLatin } from '../drills/generate';
+import { isoLatin } from '../drills/isoLatin';
 import type { CaseId } from './cases';
 
 export interface Line {
