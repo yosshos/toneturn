@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.193.0',
+    date: '2026-12-07',
+    en: ['Key practice now includes the classical cadences, in major and minor keys', 'Minor keys get shells, guide tones, block chords and two-hand voicings', 'Walking bass, drop 2 and drop 3 on the ii-V; quartal chords; the diatonic cycle in 7ths', 'Key change through the shared diminished chord, and turnarounds as steps of their own', 'Barry Harris thirds and triads on the 6th-diminished scales', 'Barry Harris lesson corrected: borrowing from the neighbours moves a half step or a whole step'],
+    he: ['אימון הסולם כולל עכשיו את הקדנצות הקלאסיות, במז׳ור ובמינור', 'במינור: שלדים, צלילי מפתח, אקורדים צמודים וווייסינגים לשתי ידיים', 'בס מהלך, דרופ 2 ודרופ 3 על ii–V; אקורדים קוורטליים; המעגל הדיאטוני בספטאקורדים', 'מעבר סולם דרך המוקטן המשותף, וטרנאראונדים כשלב בפני עצמו', 'טרצות ומשולשים של בארי האריס על סולמות השישית־מוקטן', 'תיקון בשיעור על בארי האריס: השאלה מהשכנים נעה בחצי טון או בטון שלם'],
+  },
+  {
     version: '0.192.1',
     date: '2026-12-07',
     en: ['Pieces: when the mistakes sit in a few bars, the coach works those bars (loop, then the chunk, then the seam) and goes back to the whole, instead of slowing the whole piece', 'Pieces: repeat signs and a warning a bar before the jump back, at every level', 'Pieces: getting back on the beat after a slip is noticed and earns a little credit on full run-throughs', 'Your practice reaches your other devices within seconds: Progress on the phone shows what you played on the computer, pieces included'],
