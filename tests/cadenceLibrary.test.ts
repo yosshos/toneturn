@@ -76,7 +76,8 @@ describe('the cadence chart library (JAZZ-CADENCE-INVENTORY gap list 1–7)', ()
     expect([...seen].sort()).toEqual(CADENCES.filter((c) => !c.slash).map((c) => c.id).sort());
     const kinds = specsOf('k-cadlib').map((x) => x.s.kind.split('~')[2]);
     for (const v of ['shell', 'guide', 'rootless', 'drop2', 'drop3', 'close4', 'two-hand', 'stride-tenth', 'walk-lh', 'sowhat1', 'sowhat2', 'barron']) expect(kinds, v).toContain(v);
-    expect(fam('k-cadlib').levels).toHaveLength(29);
+    // 29 + canon wave 4 (k-cadlib-30 … 41: V7 / ii–V / tritone ii–V / backdoor to every degree × shell, rootless, two-hand)
+    expect(fam('k-cadlib').levels).toHaveLength(41);
   });
 
   it('guitar: shells, drop 2, drop 3, rootless over every cadence, in all 12 keys', () => {

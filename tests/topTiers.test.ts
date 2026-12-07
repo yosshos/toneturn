@@ -278,7 +278,12 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
     // broken both rows, rootless A / B, quartal 3 (T5), the Harris 7th inversions, drop 2&4 both rows, quartal 4, two-hand A / B,
     // block 9ths both rows (T6); the minor borrowing rows k-sharm-20 + k-sixdim-3 (T6), k-sharm-21 / -22 / -23 / -24 / -25 / -38
     // minor (T7), the minor ii–V–i borrowing (T8); guitar harmony + g-harm-17 drop 2&4 on the major scale (T7)
-    'piano/scales': [0, 1, 5, 6, 8, 7, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 8, 8, 7, 5, 4], 'piano/harmony': [6, 5, 5, 19, 20, 20, 32, 27, 13], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 13, 12, 26],
+    // canon wave 3 (2026-12-07): harmony + the minor perfect cadence (T0), the half cadence both rows (T2), the RCM L8
+    // progression both rows (T4), the inverted V7 both rows, the Phrygian half cadence, the RCM L9–10 progression both rows
+    // (T5), the major Neapolitan, the rule of the octave (T6), the major German 6th (T7). Canon wave 4: the approaches to
+    // every degree, both rows — V7 shells / rootless and ii–V shells (T5), ii–V rootless, tritone ii–V and backdoor shells /
+    // rootless (T6), the four in two hands (T7)
+    'piano/scales': [0, 1, 5, 6, 8, 7, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 8, 8, 7, 5, 4], 'piano/harmony': [7, 5, 7, 19, 22, 31, 44, 36, 13], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 13, 12, 26],
     'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 5, 5, 11, 9, 19, 14, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
     'bass/scales': [5, 4, 8, 9, 5, 13, 10, 11, 13], 'bass/arpeggios': [4, 3, 5, 6, 5, 8, 5, 4, 8], 'bass/walking': [3, 3, 4, 3, 4, 4, 5, 5, 3],
   };

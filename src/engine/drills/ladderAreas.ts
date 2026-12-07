@@ -49,7 +49,7 @@ const TABLE: Record<string, Row> = {
   'k-dimcol': { ...m('harmony', W('dc-lower dc-raise dc-whole dc-two')), 'dc-run': 'line-jazz' },
   // 6 harmony / voicing (other families)
   'k-reharm': m('harmony', W('rh-altered rh-approach rh-ballad rh-borrowed rh-chains rh-dev rh-maj7s5 rh-mi rh-minor rh-modal rh-modern rh-pedal rh-pedalpt rh-planemel rh-planing rh-reharm rh-slip rh-solo rh-sus')),
-  cadences: m('harmony', W('cadence-1 cadence-64 cadence-aug6 cadence-circle cadence-deceptive cadence-ii6 cadence-n6 cadence-picardy cadence-plagal cadence-vofv')),
+  cadences: m('harmony', W('cadence-1 cadence-64 cadence-aug6 cadence-circle cadence-deceptive cadence-ii6 cadence-n6 cadence-picardy cadence-plagal cadence-vofv cadence-half cadence-phc cadence-inv cadence-rcm8 cadence-rcm9 cadence-octave')),
   'g-vl': m('harmony', W('gvl-drop2 gvl-drop3 gvl-triads')),
   // canon wave 1: the diatonic cycle (k-vl-5), quartal up the dorian (voicings-8), the key change through the diminished (k-keys-7 / -8)
   'k-vl': m('harmony', W('vl-triads vl-bass vl-guide vl-close7 vl-cycle vl-drop2 vl-spread vl-melody')),

@@ -984,11 +984,20 @@ function genChart(s: DrillSpec): Drill {
 
 // ───────────────────────────── C: cadences ─────────────────────────────
 
-function cadenceProg(kind: string, minor: boolean): { rh: number[]; bass: number }[] {
+/**
+ * One chord of a cadence: the right hand's pitch classes and the bass (offsets from the tonic). Canon wave 3 (2026-12-07,
+ * .claude/docs-src/pedagogy/canon-waves-3-4-sources.md): `dbl` the only offsets the 4-voice texture may double (a
+ * root-position V of a half cadence doubles its bass, the Phrygian iv6 its ♭6 or its root — W-phc, SFCM-12); `dur` the
+ * chord's beats (default 2); `spell` a written name for one offset (the German 6th in major spells its ♯2, MT21c).
+ */
+type CadStep = { rh: number[]; bass: number; dbl?: number[]; dur?: number; spell?: [number, number, number] };
+function cadenceProg(kind: string, minor: boolean): CadStep[] {
   const I = minor ? [0, 3, 7] : [0, 4, 7];
   const IV = minor ? [5, 8, 0] : [5, 9, 0];
   const V = [7, 11, 2];
   const V7 = [11, 5, 7];
+  // the complete dominant 7th (an inverted V7 sounds all four tones: canon wave 3)
+  const V7f = [7, 11, 2, 5];
   const ii = minor ? [2, 5, 8] : [2, 5, 9];
   const vi = minor ? [8, 0, 3] : [9, 0, 4];
   switch (kind) {
@@ -1032,7 +1041,8 @@ function cadenceProg(kind: string, minor: boolean): { rh: number[]; bass: number
     case 'cadence-aug6':
       return [
         { rh: I, bass: 0 },
-        { rh: [0, 3, 6], bass: 8 },
+        // in major the German 6th before I6/4 spells its ♭3 as ♯2 (rising to the 3rd: MT21c, OMT1-alt; owner 2026-12-07)
+        { rh: [0, 3, 6], bass: 8, ...(minor ? {} : { spell: [3, 1, 1] as [number, number, number] }) },
         { rh: I, bass: 7 },
         { rh: V7, bass: 7 },
         { rh: I, bass: 0 },
@@ -1055,6 +1065,83 @@ function cadenceProg(kind: string, minor: boolean): { rh: number[]; bass: number
         { rh: V7, bass: 7 },
         { rh: I, bass: 0 },
       ];
+    // ── canon wave 3 (canon-waves-3-4-sources.md §3.1–3.7)
+    case 'cadence-half':
+      // §3.1: the half cadence ends the phrase on a root-position V triad (OMT1-cad), the bass doubled; I–V, then IV–V (IV
+      // doubles its bass, OMT2-4.03), then ii6–V (minor: ii°6, the ii in first inversion) — IV before ii, never after
+      return [
+        { rh: I, bass: 0 },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: I, bass: 0 },
+        { rh: IV, bass: 5, dbl: [5] },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: I, bass: 0 },
+        { rh: ii, bass: 5 },
+        { rh: V, bass: 7, dbl: [7], dur: 4 },
+      ];
+    case 'cadence-phc':
+      // §3.2 (verified parts only): minor, iv6–V, the bass ♭6 → 5 by a half step (W-phc; OMT2-4.11); iv6 doubles its 3rd
+      // (the bass ♭6) or its root (SFCM-12); the V a root-position triad, not a 7th, and the phrase stops on it. The level
+      // starts with the 3rd on top: iv6 then doubles its root and every voice moves by step or a 3rd, no augmented 2nd
+      return [
+        { rh: I, bass: 0 },
+        { rh: IV, bass: 8, dbl: [8, 5] },
+        { rh: V, bass: 7, dbl: [7], dur: 4 },
+      ];
+    case 'cadence-inv':
+      // §3.3 / §3.4: the dominant 7th inverted, to the tonic — V4/3–I6 (bass 2–3), V4/2–I6 (the 7th in the bass falls to
+      // 3), V6/5–I (bass 7–1): each V7 inversion holds its four tones (no doubling); the tonic doubles any tone (never the leading tone)
+      return [
+        { rh: I, bass: 0 },
+        { rh: V7f, bass: 2 },
+        { rh: I, bass: minor ? 3 : 4 },
+        { rh: V7f, bass: 5 },
+        { rh: I, bass: minor ? 3 : 4 },
+        { rh: V7f, bass: 11 },
+        { rh: I, bass: 0, dbl: [0], dur: 4 },
+      ];
+    case 'cadence-rcm8':
+      // §3.6, RCM 2022 Level 8 as printed: I–IV–V6/4–5/3–I (the cadential 6/4 resolving to the V triad)
+      return [
+        { rh: I, bass: 0, dbl: [0] },
+        { rh: IV, bass: 5, dbl: [5] },
+        { rh: I, bass: 7, dbl: [7] },
+        { rh: V, bass: 7, dbl: [7] },
+        { rh: I, bass: 0, dbl: [0], dur: 4 },
+      ];
+    case 'cadence-rcm9':
+      // §3.6, RCM 2022 Levels 9–10 as printed: I–VI–IV–V6/4–V8–7–I (minor i–VI–iv–V6/4–V7–i): the 6/4 doubles its bass
+      // (SFCM-12), and the octave above the bass falls to the 7th
+      return [
+        { rh: I, bass: 0, dbl: [0] },
+        { rh: vi, bass: minor ? 8 : 9, dbl: [minor ? 8 : 9] },
+        { rh: IV, bass: 5, dbl: [5] },
+        { rh: I, bass: 7, dbl: [7] },
+        { rh: V7f, bass: 7 },
+        { rh: I, bass: 0, dbl: [0], dur: 4 },
+      ];
+    case 'cadence-octave': {
+      // §3.7, the rule of the octave after Fenaroli (1775), major, up and down: a chord on each bass degree (GETT; DEM-M;
+      // W-ro); any chord tone but the leading tone may be doubled (the sources name no doubling) — up: I, V4/3, I6, ii6/5, V, IV6, V6/5, I; down: I, V6, V4/3 of V, V, V4/2, I6, V4/3, I
+      const V43 = { rh: V7f, bass: 2 };
+      return [
+        { rh: I, bass: 0 },
+        V43,
+        { rh: I, bass: 4 },
+        { rh: [5, 9, 0, 2], bass: 5 },
+        { rh: V, bass: 7 },
+        { rh: IV, bass: 9 },
+        { rh: V7f, bass: 11 },
+        { rh: I, bass: 0 },
+        { rh: V, bass: 11 },
+        { rh: [2, 6, 9, 0], bass: 9 },
+        { rh: V, bass: 7 },
+        { rh: V7f, bass: 5 },
+        { rh: I, bass: 4 },
+        V43,
+        { rh: I, bass: 0, dur: 4 },
+      ];
+    }
     case 'cadence-picardy':
       // Minor key, ending on the major tonic (tierce de Picardie).
       return [
@@ -1083,6 +1170,12 @@ const CAD_T: Record<string, T2> = {
   'cadence-plagal': t('I–V7–I–IV–I (plagal "Amen")', 'I–V7–I–IV–I (פלגאלית "אמן")'),
   'cadence-deceptive': t('I–IV–V7–vi (deceptive)–ii–V7–I', 'I–IV–V7–vi (מטעה)–ii–V7–I'),
   'cadence-picardy': t('i–iv–V7–I (Picardy 3rd)', 'i–iv–V7–I (טרצה פיקרדית)'),
+  // canon wave 3: named after their chords (the terms "evaded" / "IAC" are disputed: canon-waves-3-4-sources.md §3.3–3.4)
+  'cadence-half': t('Half cadences: I–V, I–IV–V, I–ii6–V', 'קדנצות חצויות: I–V, I–IV–V, I–ii6–V'),
+  'cadence-inv': t('Inverted V7 to the tonic: V4/3–I6, V4/2–I6, V6/5–I', 'V7 בהיפוך אל הטוניקה: V4/3–I6, V4/2–I6, V6/5–I'),
+  'cadence-rcm8': t('I–IV–V6/4–5/3–I', 'I–IV–V6/4–5/3–I'),
+  'cadence-rcm9': t('I–vi–IV–V6/4–V7–I (the octave falls to the 7th)', 'I–vi–IV–V6/4–V7–I (האוקטבה יורדת לספטימה)'),
+  'cadence-octave': t('The rule of the octave (Fenaroli), up and down', 'כלל האוקטבה (פנרולי), עולה ויורד'),
 };
 /**
  * The same cadences in a minor key, numbered as cadenceProg writes them (JAZZ-CADENCE-INVENTORY §3.4 item 2): the tonic
@@ -1098,6 +1191,12 @@ const CAD_T_MINOR: Record<string, T2> = {
   'cadence-plagal': t('i–V7–i–iv–i (plagal "Amen")', 'i–V7–i–iv–i (פלגאלית "אמן")'),
   'cadence-deceptive': t('i–iv–V7–VI (deceptive)–ii°6–V7–i', 'i–iv–V7–VI (מטעה)–ii°6–V7–i'),
   'cadence-picardy': t('i–iv–V7–I (Picardy 3rd)', 'i–iv–V7–I (טרצה פיקרדית)'),
+  'cadence-1': t('i–iv–V–i', 'i–iv–V–i'),
+  'cadence-half': t('Half cadences: i–V, i–iv–V, i–ii°6–V', 'קדנצות חצויות: i–V, i–iv–V, i–ii°6–V'),
+  'cadence-phc': t('Phrygian half cadence: i–iv6–V', 'קדנצה חצויה פריגית: i–iv6–V'),
+  'cadence-inv': t('Inverted V7 to the tonic: V4/3–i6, V4/2–i6, V6/5–i', 'V7 בהיפוך אל הטוניקה: V4/3–i6, V4/2–i6, V6/5–i'),
+  'cadence-rcm8': t('i–iv–V6/4–5/3–i', 'i–iv–V6/4–5/3–i'),
+  'cadence-rcm9': t('i–VI–iv–V6/4–V7–i (the octave falls to the 7th)', 'i–VI–iv–V6/4–V7–i (האוקטבה יורדת לספטימה)'),
 };
 const TOP_T = [t('root on top', 'שורש למעלה'), t('3rd on top', 'טרצה למעלה'), t('5th on top', 'קווינטה למעלה')];
 
@@ -1120,7 +1219,7 @@ export function parallelsBetween(a: number[], b: number[]): number {
  * as possible and never in parallel 5ths / octaves with the bass or between the voices. Before this, the nearest
  * close position moved I–IV–V in parallel with the bass (F A C → G B D over F → G).
  */
-function cadenceVoicing(pcs: number[], bass: number, prev: number[], prevBass: number, lo: number, hi: number, lead: number): number[] {
+function cadenceVoicing(pcs: number[], bass: number, prev: number[], prevBass: number, lo: number, hi: number, lead: number, dbl?: number[]): number[] {
   const want = new Set(pcs.map((p) => mod(p, 12)));
   const keys: number[] = [];
   for (let p = lo; p <= hi; p++) if (want.has(mod(p, 12))) keys.push(p);
@@ -1138,7 +1237,10 @@ function cadenceVoicing(pcs: number[], bass: number, prev: number[], prevBass: n
         const par = parallelsBetween([prevBass, ...prev], [bass, ...v]);
         // A doubled leading tone (the key's 7th degree) is avoided; a doubled note is a little worse than three.
         const lt = v.filter((p) => mod(p, 12) === mod(lead, 12)).length > 1 ? 1 : 0;
-        const cost = move + par * 100 + lt * 50 + (distinct < 3 ? 3 : 0);
+        // canon wave 3: a chord that names its doublings doubles only those (the RH with the bass)
+        const all4 = [...v, bass].map((p) => mod(p, 12));
+        const bad = dbl ? all4.filter((p, i) => all4.indexOf(p) !== i && !dbl.some((d) => mod(d, 12) === p)).length : 0;
+        const cost = move + par * 100 + lt * 50 + (distinct < 3 ? 3 : 0) + bad * 200;
         if (cost < bestCost) {
           bestCost = cost;
           best = v;
@@ -1147,26 +1249,122 @@ function cadenceVoicing(pcs: number[], bass: number, prev: number[], prevBass: n
   return best;
 }
 
+/**
+ * The bass line of a planned cadence: the first note from C2 up, each next one the nearest note of its pitch class (a step
+ * stays a step: ♭6 → 5 a half step down, the rule of the octave a scale up and down), kept within an octave above the
+ * first note and a 5th below it.
+ */
+function cadenceBass(prog: CadStep[], key: number): number[] {
+  const out: number[] = [];
+  for (const c of prog) {
+    if (!out.length) {
+      out.push(pitchIn(c.bass + key, 36));
+      continue;
+    }
+    const p = out[out.length - 1];
+    const up = p + mod(c.bass + key - p, 12);
+    const near = up - p <= 6 ? up : up - 12;
+    // inside an octave above the first note (and a 5th below it): the line does not drift up phrase after phrase
+    out.push(near > out[0] + 12 ? near - 12 : near < out[0] - 7 ? near + 12 : near);
+  }
+  return out;
+}
+/** The canon wave 3 cadence kinds: planned over the whole progression (planCadence), not chord by chord. */
+const CAD_PLANNED = new Set(['cadence-half', 'cadence-phc', 'cadence-inv', 'cadence-rcm8', 'cadence-rcm9', 'cadence-octave']);
+/**
+ * The right hand of a whole cadence at once (canon wave 3; owner 2026-12-07, minimal motion): every 3-note placement of
+ * each chord (inside an octave, the chord's tones with the bass, only the doublings the step names, never the leading
+ * tone twice), the path with the least motion, no parallel 5ths / octaves (with the bass or between the voices) and no
+ * voice leaping a 4th or more. The first chord puts the `pos` tone on top near C5.
+ */
+function planCadence(prog: CadStep[], key: number, pos: number): number[][] {
+  const line = cadenceBass(prog, key);
+  const lead = mod(key + 11, 12);
+  const cands = prog.map((c, i) => {
+    const want = new Set(c.rh.map((p) => mod(p + key, 12)));
+    const bass = line[i];
+    const lo = i === 0 ? 55 : Math.max(53, bass + 3);
+    const keys: number[] = [];
+    for (let p = lo; p <= 81; p++) if (want.has(mod(p, 12))) keys.push(p);
+    const out: number[][] = [];
+    for (let a = 0; a < keys.length; a++)
+      for (let b = a + 1; b < keys.length; b++)
+        for (let d = b + 1; d < keys.length; d++) {
+          const v = [keys[a], keys[b], keys[d]];
+          if (v[2] - v[0] > 12) continue;
+          const all = [...v, bass].map((p) => mod(p, 12));
+          if ([...want].some((p) => !all.includes(p))) continue;
+          if ([...v, bass].filter((p) => mod(p, 12) === lead).length > 1) continue;
+          const dbl = (c.dbl ?? c.rh).map((x) => mod(x + key, 12));
+          if (all.some((p, k) => all.indexOf(p) !== k && !dbl.includes(p))) continue;
+          if (i === 0 && mod(v[2], 12) !== mod(prog[0].rh[pos] + key, 12)) continue;
+          out.push(v);
+        }
+    return out;
+  });
+  const step = (i: number, a: number[], b: number[]): number => {
+    const par = parallelsBetween([line[i - 1], ...a], [line[i], ...b]);
+    return a.reduce((x, p, k) => {
+      const m = Math.abs(p - b[k]);
+      return x + m + (m >= 5 ? 300 : 0);
+    }, 0) + par * 1000;
+  };
+  let cost = cands[0].map((v) => Math.abs(v[2] - 72));
+  const back: number[][] = [];
+  for (let i = 1; i < prog.length; i++) {
+    const nx = cands[i].map((v) => {
+      let best = Infinity;
+      let j0 = 0;
+      cands[i - 1].forEach((u, j) => {
+        const c = cost[j] + step(i, u, v);
+        if (c < best) {
+          best = c;
+          j0 = j;
+        }
+      });
+      return { c: best, j: j0 };
+    });
+    back.push(nx.map((x) => x.j));
+    cost = nx.map((x) => x.c);
+  }
+  let k = cost.indexOf(Math.min(...cost));
+  const out: number[][] = [];
+  for (let i = prog.length - 1; i >= 0; i--) {
+    out.unshift(cands[i][k]);
+    if (i > 0) k = back[i - 1][k];
+  }
+  return out;
+}
+
 function genCadence(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const prog = cadenceProg(s.kind, !!s.minor);
   const pos = Math.min(2, Math.max(0, s.option ?? 0));
+  const plan = CAD_PLANNED.has(s.kind) ? planCadence(prog, key, pos) : null;
+  const line = plan ? cadenceBass(prog, key) : null;
   let prev: number[] | null = null;
   let prevBass = 0;
+  let at = 0;
+  const spells: { beat: number; pc: number; name: string }[] = [];
   const evs: ChordEv[] = prog.map((c, i) => {
     const pcs = c.rh.map((p) => p + key);
-    const bassP = pitchIn(c.bass + key, 41);
+    const bassP = line ? line[i] : pitchIn(c.bass + key, 41);
     // Later chords may go down to F3 so a step up in the bass can always be met by contrary motion.
-    const v = prev ? cadenceVoicing(pcs, bassP, prev, prevBass, Math.max(53, bassP + 3), 81, key + 11) : voiceNear(pcs, null, 57, 81, prog[0].rh[pos] + key, 72);
+    const v = plan ? plan[i] : prev ? cadenceVoicing(pcs, bassP, prev, prevBass, Math.max(53, bassP + 3), 81, key + 11, c.dbl?.map((d) => d + key)) : voiceNear(pcs, null, 57, 81, prog[0].rh[pos] + key, 72);
     prev = v;
     prevBass = bassP;
     const notes: SN[] = [];
     if (s.hands !== 'R') notes.push({ pitch: bassP, hand: 'L' });
     if (s.hands !== 'L') for (const p of v) notes.push({ pitch: p, hand: 'R' });
     const all = [...pcs, c.bass + key];
+    const beat = at;
+    const dur = c.dur ?? 2;
+    at += dur;
+    // a written name (offset, semitones and letters above the tonic: the German 6th's ♯2 in major)
+    if (c.spell) spells.push({ beat, pc: mod(key + c.spell[0], 12), name: spellUp(keyName(key), c.spell[0], c.spell[2]) });
     return {
-      beat: i * 2,
-      dur: 2,
+      beat,
+      dur,
       notes,
       required: s.hands === 'L' ? [c.bass + key] : all,
       allowed: all,
@@ -1180,7 +1378,9 @@ function genCadence(s: DrillSpec): Drill {
     ],
     s,
   );
-  return chordDrill(s, evs, ttl, 60);
+  const d = chordDrill(s, evs, ttl, 60);
+  for (const x of spells) for (const n of d.notes) if (Math.abs(n.beat - x.beat) < 1e-6 && mod(n.pitch, 12) === x.pc) n.spell = x.name;
+  return d;
 }
 
 // ───────────────────────────── F: fingers ─────────────────────────────
@@ -5954,6 +6154,12 @@ function generateRaw(spec: DrillSpec): Drill {
     case 'cadence-vofv':
     case 'cadence-n6':
     case 'cadence-aug6':
+    case 'cadence-half':
+    case 'cadence-phc':
+    case 'cadence-inv':
+    case 'cadence-rcm8':
+    case 'cadence-rcm9':
+    case 'cadence-octave':
       return genCadence(s);
     case 'five':
       return genFive(s);
@@ -6523,6 +6729,19 @@ export function buildCatalog(): FamilyDef[] {
           [c('cadence-deceptive', { minor: true }), c('cadence-plagal', { minor: true }), c('cadence-picardy', { minor: true }), c('cadence-ii6', { minor: true }), c('cadence-circle', { minor: true })],
           'minor',
         ),
+        // canon wave 3 (2026-12-07, .claude/docs-src/pedagogy/canon-waves-3-4-sources.md): the classical vocabulary in the
+        // key session, major and minor rows; appended, so the ids above stay
+        L('cadences', 8, 'Half cadences: I–V, I–IV–V, I–ii6–V', 'קדנצות חצויות: I–V, I–IV–V, I–ii6–V', [c('cadence-half'), c('cadence-half', { minor: true })]),
+        L('cadences', 9, 'Phrygian half cadence: i–iv6–V', 'קדנצה חצויה פריגית: i–iv6–V', [c('cadence-phc', { minor: true, option: 1 })], 'minor'),
+        L('cadences', 10, 'Inverted V7 to the tonic: V4/3–I6, V4/2–I6, V6/5–I', 'V7 בהיפוך אל הטוניקה: V4/3–I6, V4/2–I6, V6/5–I', [c('cadence-inv'), c('cadence-inv', { minor: true })]),
+        L('cadences', 11, 'The perfect cadence in minor: i–iv–V–i', 'הקדנצה המושלמת במינור: i–iv–V–i', [0, 1, 2].map((o) => c('cadence-1', { minor: true, option: o })), 'minor'),
+        L('cadences', 12, 'The Neapolitan 6th in major: I–N6–V7–I', 'השישית הנפוליטנית במז׳ור: I–N6–V7–I', [c('cadence-n6')]),
+        L('cadences', 13, 'The German augmented 6th in major (♯2): I–Ger+6–I6/4–V7–I', 'השישית הגרמנית המוגדלת במז׳ור (♯2): I–Ger+6–I6/4–V7–I', [c('cadence-aug6')]),
+        L('cadences', 14, 'The progression I–IV–V6/4–5/3–I', 'המהלך I–IV–V6/4–5/3–I', [c('cadence-rcm8'), c('cadence-rcm8', { minor: true })]),
+        L('cadences', 15, 'The progression I–vi–IV–V6/4–V7–I', 'המהלך I–vi–IV–V6/4–V7–I', [c('cadence-rcm9'), c('cadence-rcm9', { minor: true })]),
+        // the rule of the octave with the 5th on top: the root / 3rd-on-top starts find no path in strict four voices (no
+        // unison, no doubled leading tone, no parallels) without a voice leaping a 4th (the I–V6 at the top): left out
+        L('cadences', 16, 'The rule of the octave (Fenaroli), up and down', 'כלל האוקטבה (פנרולי), עולה ויורד', [c('cadence-octave', { option: 2 })]),
       ],
     },
     {

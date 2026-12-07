@@ -37,6 +37,61 @@ export function canonEdges(): PrereqEdge[] {
     // options 0–1 only: option 2 (the ii–V chain) stays in Drills and does not wait
     edge('k-vl-5', [{ node: tech('k-sharm-13'), pick: '^hl-7b#o0$' }], 'block 7th chords up the scale first', { appliesTo: { options: [0, 1] } }),
     ...wave2(),
+    ...wave3(),
+    ...wave4(),
+  ];
+}
+
+// The piano canon, wave 4 (harmony in the key, owner 2026-12-07; k-cadlib-30 … 41, chartDrills.ts wave4Sets): each
+// approach waits for the same voicing one step back, on its row —
+//  - V7 to every degree (30 shells / 31 rootless / 32 two hands) after that voicing on the ii–V–I (k-cadlib-1 / -6 / -20);
+//  - the ii–V to every degree (33 / 34 / 35) after the V7 to every degree in the same voicing (OMT2-4.14: V/x, then its ii);
+//  - the tritone ii–V and the backdoor to every degree (36–38, 39–41) after the ii–V to every degree, same voicing.
+// The sources are open for good on both rows from the target's tier on (k-cadlib-1 / -6 T3–T4, -20 T7).
+function wave4(): PrereqEdge[] {
+  const out: PrereqEdge[] = [];
+  const row = (n: number, src: string, srcM: string, srcm: string, reason: string) => {
+    out.push(edge(`k-cadlib-${n}`, [{ node: tech(src), pick: srcM }], reason, major));
+    out.push(edge(`k-cadlib-${n}`, [{ node: tech(src), pick: srcm }], reason, minor));
+  };
+  const VO = ['shells', 'rootless A / B', 'the two-hand A / B'];
+  [1, 6, 20].forEach((src, i) => row(30 + i, `k-cadlib-${src}`, 'cad:ii-v-i~', 'cad:m-ii-v-i~', `${VO[i]} on the ii–V–I first`));
+  for (let i = 0; i < 3; i++) {
+    row(33 + i, `k-cadlib-${30 + i}`, 'set:w4-v-', 'set:w4m-v-', `the V7 to every degree in ${VO[i]} first`);
+    row(36 + i, `k-cadlib-${33 + i}`, 'set:w4-iiv-', 'set:w4m-iiv-', `the ii–V to every degree in ${VO[i]} first`);
+    row(39 + i, `k-cadlib-${33 + i}`, 'set:w4-iiv-', 'set:w4m-iiv-', `the ii–V to every degree in ${VO[i]} first`);
+  }
+  return out;
+}
+
+// The piano canon, wave 3 (classical vocabulary, .claude/docs-src/pedagogy/canon-waves-3-4-sources.md; canon-gap B):
+//  - B6: the half cadence (cadences-8) after the perfect cadence (cadences-1 / the minor cadential 6/4 of cadences-3) or
+//    the plain ii–V–I in triads (k-cadlib-27), as plagal / deceptive wait;
+//  - B7: the Phrygian half cadence (cadences-9, minor) after the half cadence (cadences-8, open for good);
+//  - B4 / B5: the inverted V7 to the tonic (cadences-10) after the 7th chords in all inversions (k-sharm-49 / -50);
+//  - B3: the RCM Level 8 progression (cadences-14) after the cadential 6/4 (cadences-2 / -3) or the ii–V–I in inversions
+//    (k-cadlib-29: cadences-2 / -3 close after T4); Levels 9–10 (cadences-15) after Level 8;
+//  - B11: the Neapolitan in major (cadences-12) after ii6, the circle and V/V (cadences-4) or the ii–V–I in inversions;
+//  - B12a: the German 6th in major (cadences-13) after the Neapolitan in major (the chromatic predominant first);
+//  - B16: the rule of the octave (cadences-16) after the inverted V7 (B4) and the RCM progression (its cadential 6/4, B2).
+// Every source is a rung open for good on the same row from the target's tier on (or an open alternative beside it).
+function wave3(): PrereqEdge[] {
+  const iiviInv = { node: tech('k-cadlib-29'), pick: 'set:iivi-(triads|sevenths)~' };
+  const iiviInvM = { node: tech('k-cadlib-29'), pick: 'set:iivi-m-' };
+  return [
+    edge('cadences-8', [{ node: tech('cadences-1') }, { node: tech('k-cadlib-27'), pick: 'set:iivi-triads~' }], 'I–IV–V–I or the plain ii–V–I first', major),
+    edge('cadences-8', [{ node: tech('cadences-3'), pick: '^cadence-64#m$' }, { node: tech('k-cadlib-27'), pick: 'set:iivi-m-triads~' }], 'the minor cadence or the plain minor ii–V–i first', minor),
+    edge('cadences-9', [{ node: tech('cadences-8'), pick: '^cadence-half#m$' }], 'the half cadence in minor first', minor),
+    edge('cadences-10', [{ node: tech('k-sharm-49'), pick: '^hl-7i#o0$' }], 'the 7th chords in all inversions first', major),
+    edge('cadences-10', [{ node: tech('k-sharm-50'), pick: '^hl-7i#o7$' }], 'the 7th chords in all inversions first', minor),
+    edge('cadences-14', [{ node: tech('cadences-2') }, iiviInv], 'the cadential 6/4 or the ii–V–I in inversions first', major),
+    edge('cadences-14', [{ node: tech('cadences-3'), pick: '^cadence-64#m$' }, iiviInvM], 'the minor cadential 6/4 or the minor ii–V–i in inversions first', minor),
+    edge('cadences-15', [{ node: tech('cadences-14'), pick: '^cadence-rcm8#M$' }], 'I–IV–V6/4–5/3–I first', major),
+    edge('cadences-15', [{ node: tech('cadences-14'), pick: '^cadence-rcm8#m$' }], 'i–iv–V6/4–5/3–i first', minor),
+    edge('cadences-12', [{ node: tech('cadences-4') }, iiviInv], 'ii6, the circle and V/V, or the ii–V–I in inversions, first'),
+    edge('cadences-13', [{ node: tech('cadences-12') }], 'the Neapolitan in major first'),
+    edge('cadences-16', [{ node: tech('cadences-10'), pick: '^cadence-inv#M$' }], 'the inverted V7 to the tonic first'),
+    edge('cadences-16', [{ node: tech('cadences-14'), pick: '^cadence-rcm8#M$' }], 'the cadential 6/4 progression first'),
   ];
 }
 
