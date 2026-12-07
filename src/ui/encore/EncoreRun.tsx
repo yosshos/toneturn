@@ -16,6 +16,7 @@ import { loopBpm, sliceDrill } from '../../engine/drills/slice';
 import { notesPerBeat } from '../../engine/drills/analyze';
 import { slowerBpm } from '../../engine/drills/tempoRule';
 import { RUN_LINES } from '../../engine/drills/coachPhrases';
+import { bestBpmOf, reachedAt } from '../../engine/drills/itemStatus';
 import type { RatingEvent } from '../../engine/rating';
 import type { Lick, LickBook, LickInstrument } from '../../engine/licks';
 import type { Settings } from '../../storage/progress';
@@ -187,8 +188,7 @@ export function EncoreRun({
   const strip = (
     <ol className="enc-ladder" dir="ltr" aria-label={he ? 'שלבי טמפו' : 'tempo steps'} data-ladder-rungs={rungs.length}>
       {rungs.map((r) => {
-        const best = Math.max(stateOf().cleanBpm ?? 0, ...(stateOf().passLog ?? []).map((x) => x.bpm));
-        const done = best >= r * 0.95;
+        const done = reachedAt(bestBpmOf(stateOf()), r);
         const cur = !stage && !done && r <= bpm + 1 && rungs.filter((x) => x <= bpm + 1).pop() === r;
         return (
           <li key={r} className={`${done ? 'done' : ''} ${cur ? 'cur' : ''}`}>

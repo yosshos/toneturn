@@ -141,6 +141,9 @@ export function measure(drills: Drill[], items: Record<string, ItemState>, now: 
   return { total: drills.length, clean, tried, mastery, status, bestBpm: best, accuracy: accN ? acc / accN : null, evenness: cvN ? cv / cvN : null, takes, cleanTakes, activeMs, almost };
 }
 
+/** The status a key card shows: a key with takes is never "untried" (owner rule 2026-11-29: never an empty state). */
+export const shownStatus = (m: Pick<Measure, 'status' | 'takes'>): KeyStatus => (m.status === 'untried' && m.takes > 0 ? 'weak' : m.status);
+
 /** An item's clean takes: summed over its channels (every measured take since the channels), else its pass log. */
 export function itemCleanTakes(st: ItemState): number {
   const ch = Object.values(st.channels ?? {}).reduce((a, c) => a + (c?.clean ?? 0), 0);

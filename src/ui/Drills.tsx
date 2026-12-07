@@ -202,7 +202,7 @@ import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } 
 import { startBpm } from '../engine/drills/achievement';
 import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, type MissGrade, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
-import { coolingDown, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
+import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
 import { stampKeyRotLast } from '../storage/keyRotLast';
 import { drillInst } from '../engine/drills/tierBounds';
@@ -1508,7 +1508,7 @@ function LevelGrid({ lang, ds, level, items, onRun }: { lang: Lang; ds: DrillSet
         <div className="heat drum-variants">
           {row.map((d, i) => {
             const st = items[d.itemId];
-            const lvl = !st || st.cleanBpm <= 0 ? 0 : st.cleanBpm >= st.goalBpm * 0.95 ? 3 : st.cleanBpm >= st.goalBpm * 0.8 ? 2 : 1;
+            const lvl = heatLevel(st);
             return (
               <button key={d.itemId} className={`heat-cell l${lvl}`} onClick={() => onRun(row, i)} title={d.title[lang]} aria-label={`${d.title[lang]} ${st?.cleanBpm ? `♩${st.cleanBpm}` : ''}`} data-variant={i + 1}>
                 {i + 1}
@@ -1536,7 +1536,7 @@ function LevelGrid({ lang, ds, level, items, onRun }: { lang: Lang; ds: DrillSet
               <span title={row[0]?.title[lang]}>{piano ? HANDS_TX[lang][s.hands] : si + 1}</span>
               {row.map((d, i) => {
                 const st = items[d.itemId];
-                const lvl = !st || st.cleanBpm <= 0 ? 0 : st.cleanBpm >= st.goalBpm * 0.95 ? 3 : st.cleanBpm >= st.goalBpm * 0.8 ? 2 : 1;
+                const lvl = heatLevel(st);
                 return (
                   <button key={d.itemId} className={`heat-cell l${lvl}`} onClick={() => onRun(row, i)} aria-label={`${d.title[lang]} ${st?.cleanBpm ? `♩${st.cleanBpm}` : ''}`}>
                     {keyName(drillKeyOf(d), drillMinorOf(d) || facetGroup(d) === 'minor').replace('b', '♭').replace('#', '♯')}

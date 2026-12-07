@@ -14,6 +14,7 @@
 import type { Piece } from './score';
 import { afterMiss, CATCH_UP, HOLDS_BACK, missBpm, stepCtx, tempoStep } from '../drills/tempoRule';
 import { ALMOST_SEV, VERDICT_PROFILES, verdictOf } from '../drills/analyze';
+import { tempoShare } from '../drills/itemStatus';
 import type { Verdict } from '../drills/types';
 
 export interface CoachOpts {
@@ -815,7 +816,8 @@ function grow(s: PlanState, c: Chunk, ev: CoachEvent[]) {
 /** Per bar: the best tempo any chunk covering it reached, as a share of the target (0..1) — the heat-map. */
 export function barMastery(s: PlanState, bars: number): number[] {
   const out = new Array<number>(bars).fill(0);
-  for (const c of s.chunks) for (let b = c.from; b <= c.to && b < bars; b++) out[b] = Math.max(out[b], Math.min(1, (c.status === 'done' ? s.target : c.best) / s.target));
+  // the one record model's share toward the target (itemStatus tempoShare)
+  for (const c of s.chunks) for (let b = c.from; b <= c.to && b < bars; b++) out[b] = Math.max(out[b], tempoShare(c.status === 'done' ? s.target : c.best, s.target));
   return out;
 }
 
