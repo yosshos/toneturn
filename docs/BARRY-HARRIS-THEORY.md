@@ -248,8 +248,15 @@ The owner's rule: anything not 100% certain is not shown. One registry, `src/eng
 **Left out (owner, 2026-11-23)**
 - The family movement inside one V (§9): not known to the owner, too dense in one bar.
 
+**Decided (owner, 2026-12-07): thirds and triads on the 8-note scales**
+- A Harris "third" skips one step of the 8-note scale. On C6dim (C D E F G G♯ A B) the thirds are C–E, D–F, E–G, F–G♯, G–A, G♯–B, A–C, B–D.
+- A Harris "triad" is play, skip, play, skip, play: three notes of the 8-note scale with one step left out between each. G–A–C is a triad in C6dim.
+- So on the 6th-dim scales a "third" can sound as a major 2nd (G–A) or an augmented 2nd (F–G♯): the count is in scale steps, not in intervals.
+- Applied: the harmonised-scale steps (broken and solid 3rds, arpeggiated and block triads) on the four Harris scales (`k-sharm-4/6/8/10` options 9–12), in the key session at T6 beside the 4-note forms. Tested on C6dim (`tests/canonWave1.test.ts`).
+
 **Still open**
-- Echols's octave chord, and the ladder's "thirds" and "triads".
+- Echols's octave chord.
+- The voicing ladder's "thirds" and "triads" (`vl-ladder` 0, 1, 4, 5): whether Echols's ladder means the same thing as the definition above is not checked yet; they stay hidden.
 
 **Omitted for lack of verified knowledge**
 - The elevator under a melody, and borrowing through the elevator.

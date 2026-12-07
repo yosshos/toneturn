@@ -18,7 +18,8 @@ const pianoLearner = (drillStart: Record<string, number> = {}) =>
 describe('no row-13 edges in the drill selectors', () => {
   it('the graph holds the cadence, Harris and HS edges and the owner-named drill edges (2026-12-01), no row-13 edge', () => {
     // + the switching ladder's catalogue prerequisites (SPEC-SCALE-SWITCHING §2.1, source 'sw', P2)
-    expect(new Set(PREREQ_EDGES.map((e) => e.source))).toEqual(new Set(['cad', 'harris', 'hs', 'sw', 'owner']));
+    // + the piano canon's wave-1 edges (canonEdges.ts, source 'canon', owner-approved plan 2026-12-07)
+    expect(new Set(PREREQ_EDGES.map((e) => e.source))).toEqual(new Set(['cad', 'harris', 'hs', 'sw', 'owner', 'canon']));
     for (const n of ['tech:d-rock-1', 'tech:voicings-2', 'tech:control-11', 'tech:jazz-1', 'tech:g-reading-1']) expect(edgesInto(n), n).toEqual([]);
   });
   it('a jazz-emphasis pianist can reach voicings-2 (no wait for arpeggios-7)', () => {

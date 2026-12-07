@@ -13,7 +13,7 @@ import { itemMastery, MIN_TAKES, STRONG_FROM, WEAK_BELOW, type KeyStatus } from 
 import type { Lick } from '../licks';
 import { lickGroup, lickRungLevel } from './lickRungs';
 import { canOffer, offerSpecs, stamping, type OfferLearner } from '../offer/gate';
-import { closedIndexOf, hasEdgesInto } from '../offer/graph';
+import { closedIndexOf, hasEdgesInto, pickMatches } from '../offer/graph';
 import { styleOfLevel, type StyleId } from '../styles';
 import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
@@ -520,7 +520,7 @@ const ONE_KEY_TITLE: Record<string, { en: string; he: string }> = {
 };
 /** Level-id content (not a course classifier): the levels of the k-sharm family, and its Harris-scale rows. */
 const SHARM_FAMILY = 'k-sharm';
-const H_SHARM_ROWS = new Set(['k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']);
+const H_SHARM_ROWS = new Set(['k-sharm-4', 'k-sharm-6', 'k-sharm-8', 'k-sharm-10', 'k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']);
 const oneKeyTitle = (l: LevelDef): { en: string; he: string } => {
   const o = ONE_KEY_TITLE[l.id];
   if (o) return o;
@@ -804,9 +804,8 @@ function srcIdsByKey(l: LevelDef, pick?: string): Map<number, string[]> {
   let m = SRC_IDS.get(ck);
   if (!m) {
     m = new Map();
-    const re = pick ? new RegExp(pick) : null;
     l.specs.forEach((sp, k) => {
-      if (re && !re.test(String((sp as { kind?: string }).kind))) return;
+      if (pick && !pickMatches(pick, sp as { kind?: string; option?: number })) return;
       for (const d of specDrills(l, k, 'fifths-up')) {
         const key = ((d.spec.key % 12) + 12) % 12;
         m!.set(key, [...(m!.get(key) ?? []), d.itemId]);
@@ -842,7 +841,7 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
         const ids = srcIdsByKey(l, src.pick).get(((k % 12) + 12) % 12);
         if (ids && ids.some((id) => !((items[id]?.cleanBpm ?? 0) > 0))) return false;
       }
-      return established(fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: Object.assign((sp: LevelDef['specs'][number]) => new RegExp(src.pick!).test(String((sp as { kind: string }).kind)), { src: src.pick }) } : {}) }, items, m);
+      return established(fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: Object.assign((sp: LevelDef['specs'][number]) => pickMatches(src.pick!, sp as { kind?: string; option?: number }), { src: src.pick }) } : {}) }, items, m);
     },
     touched: (fam) => ix.cleanFams.has(fam),
     levelDone: (node) => {
