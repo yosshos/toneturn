@@ -102,6 +102,8 @@ test('start tempo carries over: RH reached ♩100 yesterday → key session, top
   await page.locator('[data-coach-stop]').click({ timeout: 20_000 });
   // By topic: Scales, the coach
   const topic = await firstTakeOf(page, async () => {
+    await page.evaluate(() => localStorage.removeItem('toneturn.drillsOpen.v1')); // ACC-HARNESS: no reopen of the stopped run
+    await page.goto('about:blank'); // ACC-HARNESS: a real reload (same-hash goto keeps the run view)
     await page.goto('/#/drills');
     await instrument(page);
     step('topic: drills hub');
@@ -149,6 +151,8 @@ test('a new technique item starts in free time, then quarters, then tempo (topic
   const free = await page.locator('[data-rubato-stage="free"]').isVisible({ timeout: 10_000 }).catch(() => false);
   const sh = await shot(page, 'tempo-new-item-free-390');
   step(`free: topic level free=${free}`);
+  await page.evaluate(() => localStorage.removeItem('toneturn.drillsOpen.v1')); // ACC-HARNESS: no reopen of the topic run
+  await page.goto('about:blank'); // ACC-HARNESS: a real reload
   await openKeySession(page, 7);
   step('free: G key session intro');
   const intro = await textOf(page, '[data-coach-intro]');
@@ -164,7 +168,7 @@ test('a new technique item starts in free time, then quarters, then tempo (topic
 test('settings: no learning-rate / pace control; fingering stop; no slow-mastery block (what the learner can reach)', async ({ page }) => {
   await boot(page);
   await seed(page);
-  await page.goto('/#/settings');
+  await page.goto('/#/settings/learning'); // ACC-HARNESS: settings is a hub now
   await page.locator('[data-group="learning"]').first().waitFor({ timeout: 20_000 });
   const g = page.locator('details[data-group="learning"]');
   if ((await g.count()) && !(await g.first().evaluate((d) => (d as HTMLDetailsElement).open))) await g.first().locator('summary').click();
