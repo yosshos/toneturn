@@ -122,9 +122,10 @@ const pianoLink = (): TopRung[] =>
     { block: 'K' },
   ).concat(
     // canon wave 1 (canon-gap §6.3 (b)): the key left through the diminished it shares with the new key — one diminished,
-    // four keys (T6), then from a ii–V–I (T7). Harmony content in block K. The principle is verified Harris
-    // (BARRY-HARRIS-THEORY §1); the exact forms are the app's, so the titles do not name Harris.
-    sec('harmony', [['M', 'k-keys-7', 6], ['M', 'k-keys-8', 7]], { block: 'K' }),
+    // four keys (T6), then from a ii–V–I (T7). Harmony content, so the harmony block (E), not K: K stays out of the key
+    // matrix and the daily workout (keyMatrix), and these belong in both (code review 2026-12-07). The principle is
+    // verified Harris (BARRY-HARRIS-THEORY §1); the exact forms are the app's, so the titles do not name Harris.
+    sec('harmony', [['M', 'k-keys-7', 6], ['M', 'k-keys-8', 7]]),
   );
 
 const pianoArps = (): TopRung[] =>

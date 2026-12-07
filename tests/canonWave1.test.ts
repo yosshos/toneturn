@@ -6,7 +6,10 @@
 
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { families, specDrills } from '../src/engine/drills/plan';
+import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
+import { newItem } from '../src/engine/drills/ladder';
+import { keyMatrix } from '../src/engine/drills/keyMatrix';
+import type { ItemState } from '../src/engine/drills/types';
 import { H_SCALES, ladderEvents } from '../src/engine/drills/harmLadder';
 import { keyLadderPicks, openKeyRungs, rungIdOf } from '../src/engine/drills/keyIndex';
 import { topRungs, openUntil } from '../src/engine/drills/topLadder';
@@ -117,11 +120,13 @@ describe('every wired rung: at its tier, on its rows, closed where it ends', () 
   it('quartal voicings run up the key’s own dorian (from its 2nd degree)', () => {
     for (let r = 0; r < 12; r++) expect(at(r, 'major', 6, 'voicings-8')[0].lvl.keys).toEqual([(r + 2) % 12]);
   });
-  it('the key change through the diminished sits in block K and names no Harris', () => {
+  it('the key change through the diminished sits in the harmony block (E), reaches the key matrix, and names no Harris', () => {
+    const cells = keyMatrix(fams, 8, {}, { jazz: true, day: '2026-12-07' });
     for (const id of ['k-keys-7', 'k-keys-8']) {
       const b = at(0, 'major', 8, id)[0];
-      expect(b.rung.block).toBe('K');
+      expect(b.rung.block).toBe('E');
       expect(`${b.lvl.title.en} ${b.lvl.title.he}`).not.toMatch(/Harris|האריס/);
+      expect(cells.some((c) => c.rung === id && c.group === 'major'), id).toBe(true);
     }
   });
   it('every content tier agrees with the rung (contentTier: the rung home tier or a justified override)', () => {
@@ -167,9 +172,9 @@ describe('the edges (canonEdges.ts) and the option pick', () => {
   });
   it('each wired rung that the audit gives a prerequisite has it, per row', () => {
     const src = (n: string, g?: Row) => edgesInto(`tech:${n}`, g ? { group: g } : {}).filter((e) => e.source === 'canon').flatMap((e) => e.from.map((f) => `${f.node.replace('tech:', '')}${f.pick ? `~${f.pick}` : ''}`));
-    expect(src('cadences-4')).toEqual(['cadences-2']);
+    expect(src('cadences-4')).toEqual(['cadences-2', 'k-cadlib-29~set:iivi-(triads|sevenths)~']);
     expect(src('cadences-6')).toEqual(['cadences-1', 'k-cadlib-27~set:iivi-triads~']);
-    expect(src('cadences-5')).toEqual(['cadences-7']);
+    expect(src('cadences-5')).toEqual(['cadences-7', 'k-cadlib-29~set:iivi-m-']);
     expect(src('k-cadlib-7', 'major')).toEqual(['k-cadlib-6~cad:ii-v-i~']);
     expect(src('k-cadlib-7', 'minor')).toEqual(['k-cadlib-6~cad:m-ii-v-i~']);
     expect(src('k-cadlib-10', 'major')).toEqual(['k-sharm-15~^hl-d2#o0$']);
@@ -187,6 +192,57 @@ describe('the edges (canonEdges.ts) and the option pick', () => {
     const ids = p.all.map((x) => rungIdOf(x.rung));
     for (const id of ['k-cadlib-7', 'k-cadlib-10', 'k-cadlib-14', 'k-vl-5', 'cadences-4']) expect(ids, id).not.toContain(id);
     expect(p.chosenR.length).toBeGreaterThan(3);
+  });
+});
+
+describe('code review 2026-12-07', () => {
+  const lvl = (fam: string, id: string) => fams.find((f) => f.id === fam)!.levels.find((l) => l.id === id)!;
+  const close = (l: LevelDef, items: Record<string, ItemState>, pick: (sp: LevelDef['specs'][number]) => boolean) =>
+    l.specs.forEach((sp, k) => {
+      if (!pick(sp)) return;
+      for (const d of specDrills(l, k, 'fifths-up')) items[d.itemId] = { ...newItem(d), takes: 6, cleanBpm: itemTargetBpm(d), last: '2026-11-20', passLog: ['2026-11-19', '2026-11-20', '2026-11-20'].map((at) => ({ at, bpm: itemTargetBpm(d) })) };
+    });
+  const offered = (g: Row, t: number, items: Record<string, ItemState>) => keyLadderPicks(fams, 0, g, t, items, { now: '2026-12-07T10:00:00Z' })!.all.map((x) => rungIdOf(x.rung));
+  it('every canon source is open at least as long as its target (or the edge has a source that is)', () => {
+    const rungs = topRungs('piano');
+    const openAt = (id: string, t: number) => rungs.some((r) => r.id === id && r.min <= t && (openUntil(r) ?? 99) >= t);
+    for (const t of [4, 5, 6, 7, 8])
+      for (const r of rungs.filter((x) => x.min <= t && (openUntil(x) ?? 99) >= t))
+        for (const g of ['major', 'minor'] as Row[])
+          for (const e of edgesInto(`tech:${r.id}`, { group: g }).filter((x) => x.source === 'canon'))
+            expect(e.from.some((f) => openAt(f.node.replace('tech:', ''), t)), `T${t} ${g} ${r.id}`).toBe(true);
+  });
+  it('a learner placed at T6 / T7 with nothing closed gets cadences-4 / -5 once the ii–V–I in inversions is closed', () => {
+    for (const t of [6, 7]) {
+      expect(offered('major', t, {})).not.toContain('cadences-4');
+      expect(offered('minor', t, {})).not.toContain('cadences-5');
+      const items: Record<string, ItemState> = {};
+      close(lvl('k-cadlib', 'k-cadlib-29'), items, (sp) => /set:iivi-/.test(String((sp as { kind?: string }).kind)));
+      expect(offered('major', t, items), `T${t}`).toContain('cadences-4');
+      expect(offered('minor', t, items), `T${t}`).toContain('cadences-5');
+    }
+  });
+  it('the k-vl-5 edge holds options 0–1 only (option 2, the ii–V chain, stays in Drills)', () => {
+    const c = (o: number) => edgesInto('tech:k-vl-5', { option: o }).filter((e) => e.source === 'canon').length;
+    expect([c(0), c(1), c(2)]).toEqual([1, 1, 0]);
+  });
+  it('a whole-level item (no row) takes the major or the minor prerequisite of k-cadlib-7 / -10 / -14, not both', () => {
+    for (const n of [7, 10, 14]) {
+      const es = edgesInto(`tech:k-cadlib-${n}`, {}).filter((e) => e.source === 'canon');
+      expect(es.length, `k-cadlib-${n}`).toBe(1);
+      expect(es[0].from.length).toBe(2);
+      for (const g of ['major', 'minor'] as Row[]) expect(edgesInto(`tech:k-cadlib-${n}`, { group: g }).filter((e) => e.source === 'canon').map((e) => e.from.length)).toEqual([1]);
+    }
+  });
+  it('cadences-7 waits for the minor cadential 6/4 of cadences-3 only (pick `^cadence-64#m$`)', () => {
+    const l3 = lvl('cadences', 'cadences-3');
+    const e = edgesInto('tech:cadences-7', { group: 'minor' }).find((x) => x.source === 'cad')!;
+    const pick = e.from.find((f) => f.node === 'tech:cadences-3')!.pick!;
+    expect(l3.specs.filter((s) => pickMatches(pick, s as never)).map((s) => !!(s as { minor?: boolean }).minor)).toEqual([true]);
+    // closing only the minor 6/4 opens cadences-7 on the minor row
+    const items: Record<string, ItemState> = {};
+    close(l3, items, (sp) => !!(sp as { minor?: boolean }).minor);
+    expect(offered('minor', 3, items)).toContain('cadences-7');
   });
 });
 
