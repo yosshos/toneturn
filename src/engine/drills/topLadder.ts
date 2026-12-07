@@ -154,6 +154,8 @@ const pianoHarmony = (): TopRung[] => {
     10: T('triads (play, skip, play, skip, play), block', 'משולשים (לנגן, לדלג, לנגן, לדלג, לנגן), בבלוק'),
     50: T('the chord and the diminished in all four inversions, block', 'האקורד והמוקטן בארבעת ההיפוכים, בבלוק'),
   };
+  // canon wave 4 (owner 2026-12-07): one k-cadlib level, its major charts on the major rows and its minor chart on the minor
+  const w4 = (n: number, min: number): E[] => [['M', `k-cadlib-${n}`, min, { pick: notMinor }], ['m', `k-cadlib-${n}`, min, { pick: isMinorSp }]];
   const harris = (n: number): E => ['b', `k-sharm-${n}`, 6, { pick: optIs(9, 10, 11, 12), tag: 'harris', jazz: true, ...(H_TITLE[n] ? { title: H_TITLE[n] } : {}) }];
   return sec('harmony', [
     // the spine (S, every session) and the first cadences
@@ -170,6 +172,11 @@ const pianoHarmony = (): TopRung[] => {
     // T2–4 (B8–B10); ii6, the circle and V/V from T4 (B3 / B14); the Neapolitan T6 (B11) and the augmented 6th T7 (B12a)
     ['M', 'cadences-1', 0, { until: 3 }], ['M', 'cadences-2', 2, { until: 4 }], ['M', 'cadences-6', 2, { until: 4 }],
     ['m', 'cadences-3', 0, { until: 4, pick: isMinorSp }], ['m', 'cadences-7', 2, { until: 4, pick: isMinorSp }],
+    // canon wave 3 (2026-12-07, docs-src/pedagogy/canon-waves-3-4-sources.md; canon-gap B1, B6): the perfect cadence on
+    // the minor rows beside the major one (T0); the half cadence I–V / IV–V / ii6–V on both rows (T2, open for good: the
+    // Phrygian half cadence waits for it)
+    ['m', 'cadences-11', 0, { until: 3 }],
+    ['M', 'cadences-8', 2, { pick: notMinor }], ['m', 'cadences-8', 2, { pick: isMinorSp }],
     // T3 (moved from B, §1.5: degree sequences) and the gap fill
     s(5, 3, 0), ['M', 'k-sharm-5', 3, aeol({ pick: optIs(5) })], s(6, 3, 7), s(45, 3, 0), s(46, 3, 7),
     s(9, 3, 0), ['M', 'k-sharm-9', 3, aeol({ pick: optIs(5) })], s(10, 3, 7),
@@ -192,6 +199,8 @@ const pianoHarmony = (): TopRung[] => {
     ['m', 'k-cadlib-6', 4, { pick: kindIs(/cad:m-turnaround~/), tag: 'turn', title: T('Rootless A / B · the minor turnaround', 'בלי שורש A / B · הטרנאראונד המינורי') }],
     // canon wave 1: ii6, the circle and V/V (B3 / B14); the diatonic cycle in 7th chords, close position (B13: the
     // cycle from root position and from the 2nd inversion; the ii–V chain option stays in Drills)
+    // canon wave 3 (B3): the RCM Level 8 progression I–IV–V6/4–5/3–I on both rows
+    ['M', 'cadences-14', 4, { pick: notMinor }], ['m', 'cadences-14', 4, { pick: isMinorSp }],
     ['M', 'cadences-4', 4], ['M', 'k-vl-5', 4, { pick: optIs(0, 1), title: T('The diatonic cycle in 7th chords: I–IV–vii–iii–vi–ii–V–I', 'המעגל הדיאטוני בספטאקורדים: I–IV–vii–iii–vi–ii–V–I') }],
     // canon wave 2 (D3, owner Q4): open triads, all three inversions on every degree, after the close inversions
     s(53, 4, 0), s(54, 4, 7),
@@ -204,6 +213,14 @@ const pianoHarmony = (): TopRung[] => {
     // canon wave 2: 7th chords in all four inversions, block then broken (D5), after block 7ths and the triad inversions;
     // rootless A / B in the LH on every degree (D9b, owner Q8) after the shells and block 7ths; quartal 3-note (D16)
     s(49, 5, 0), s(50, 5, 7), s(51, 5, 0), s(52, 5, 7), s(62, 5, 0), s(59, 5, 0),
+    // canon wave 3 (B4 / B5, B7, B3): the inverted V7 to the tonic (V4/3–I6, V4/2–I6, V6/5–I) after the 7th-chord
+    // inversions; the Phrygian half cadence (minor); the RCM Levels 9–10 progression I–vi–IV–V6/4–V7–I
+    ['M', 'cadences-10', 5, { pick: notMinor }], ['m', 'cadences-10', 5, { pick: isMinorSp }],
+    ['m', 'cadences-9', 5],
+    // canon wave 4 (canon-gap B14; owner 2026-12-07): the secondary dominant V7 to every degree in shells and rootless, its
+    // ii–V in shells (k-cadlib-30 / 31 / 33)
+    ...w4(30, 5), ...w4(31, 5), ...w4(33, 5),
+    ['M', 'cadences-15', 5, { pick: notMinor }], ['m', 'cadences-15', 5, { pick: isMinorSp }],
     // T6: the 6th-dim harmonisation (arpeggiated → block → drop 2 → drop 3), moving inversions, then first borrowing
     // canon wave 1 (owner 2026-12-07, BARRY-HARRIS-THEORY §12): the Harris 3rds (skip one step of the 8-note scale) and
     // triads (play-skip-play-skip-play) before the 4-note forms
@@ -219,6 +236,11 @@ const pianoHarmony = (): TopRung[] => {
     ['M', 'k-cadlib-14', 6], ['m', 'k-cadlib-14', 6],
     ['M', 'voicings-8', 6, { off: 2, title: T('Quartal voicings up the dorian from the 2nd degree', 'קולות קוורטליים במעלה הדורי מהדרגה השנייה') }],
     ['m', 'cadences-5', 6, { pick: kindIs(/^cadence-n6$/), title: T('The Neapolitan 6th: i–N6–V7–i', 'השישית הנפוליטנית: i–N6–V7–i') }],
+    // canon wave 3 (B11, B16): the Neapolitan on the major rows; the rule of the octave (Fenaroli), major
+    ['M', 'cadences-12', 6], ['M', 'cadences-16', 6],
+    // canon wave 4: the ii–V to every degree rootless; the tritone ii–V and the backdoor to every degree in shells and
+    // rootless (k-cadlib-34 / 36 / 37 / 39 / 40)
+    ...w4(34, 6), ...w4(36, 6), ...w4(37, 6), ...w4(39, 6), ...w4(40, 6),
     ['M', 'k-sharm-19', 6], ['M', 'k-sharm-20', 6],
     // canon wave 2 (coordinator 2026-12-07): oblique motion on the minor rows — the minor 6th-diminished options of the
     // borrowing levels (option = scale × 10 + voice, scale 1 = minor 6th-dim; k-sharm-19 has none); oblique motion over a
@@ -234,6 +256,11 @@ const pianoHarmony = (): TopRung[] => {
     // canon wave 1: four-way close and two hands on the minor charts; the German augmented 6th (B12a)
     ['m', 'k-cadlib-17', 7], ['m', 'k-cadlib-20', 7],
     ['m', 'cadences-5', 7, { pick: kindIs(/^cadence-aug6$/), tag: 'aug6', title: T('The German augmented 6th: i–Ger+6–i6/4–V7–i', 'השישית הגרמנית המוגדלת: i–Ger+6–i6/4–V7–i') }],
+    // canon wave 3 (B12a): the German 6th on the major rows, spelled with the ♯2 before I6/4
+    ['M', 'cadences-13', 7],
+    // canon wave 4: the four approaches to every degree in the owner's two hands (k-cadlib-32 / 35 / 38 / 41), with the
+    // two-hand ii–V family (k-cadlib-20)
+    ...w4(32, 7), ...w4(35, 7), ...w4(38, 7), ...w4(41, 7),
     // T8: the 8 expressions, then in context
     ['M', 'k-sharm-26', 8], ['M', 'k-sharm-39', 8], ['M', 'k-sharm-30', 8], ['M', 'k-sharm-31', 8],
     ['M', 'k-sharm-23', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-24', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-25', 8, { pick: ctx, tag: 'ctx' }],

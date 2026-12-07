@@ -139,6 +139,7 @@ export const SUB_SPEC_ROWS: readonly SubSpecRow[] = [
   ["b-walk-18", "standard", 31, 'M', "backdoor chromatic-dominant", 'chart'],
   ["b-walk-18", "standard", 32, 'M', "chromatic-dominant", 'chart'],
   ["cadences-5", "cadence-aug6", null, 'm', "chromatic-dominant", 'notes'],
+  ["cadences-13", "cadence-aug6", null, 'M', "chromatic-dominant", 'notes'],
   ["g-bebop-8", "v-line", 7, 'M', "chromatic-dominant tritone-resolution", 'chart'],
   ["g-brazil-5", "gb-clave", 11, 'M', "chromatic-dominant tritone-resolution", 'chart'],
   ["g-brazil-6", "gb-ant", 1, 'M', "chromatic-dominant tritone-resolution", 'chart'],

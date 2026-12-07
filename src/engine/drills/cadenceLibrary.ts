@@ -14,7 +14,7 @@
 
 import type { Drill, DrillSpec, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
-import { CHART_SETS, chartKind, fourTones, roles, type ChartVoicing, type CompRhythm } from './chartDrills';
+import { CHART_SETS, chartKind, fourTones, roles, WAVE4_DEGREES, WAVE4_KINDS, type ChartVoicing, type CompRhythm, type Wave4Kind } from './chartDrills';
 import { finish, mod, SIG, type Ev, type GN, type GuitarFamilyDef, type GuitarLevelDef } from './guitar';
 import { alt, drillOf, refWalk, rootOf, lowest, rulesFromText, type BN } from './bass';
 import { ruleSafe } from './bassRuleSafe';
@@ -118,6 +118,21 @@ export function pianoCadenceFamily(): FamilyDef {
   add('ii–V–I with triads, root position', 'ii–V–I במשולשים, מצב יסודי', [S('iivi-triads', 'root'), S('iivi-m-triads', 'root', true)], [60, 100]);
   add('ii7–V7–Imaj7, root position', 'ii7–V7–IΔ7, מצב יסודי', [S('iivi-sevenths', 'root'), S('iivi-m-sevenths', 'root', true)], [60, 100]);
   add('ii–V–I in inversions, smooth voice leading: triads, then 7th chords', 'ii–V–I בהיפוכים, הובלת קולות חלקה: משולשים, ואז ספטאקורדים', [S('iivi-triads', 'inv'), S('iivi-sevenths', 'inv'), S('iivi-m-triads', 'inv', true), S('iivi-m-sevenths', 'inv', true)], [60, 100]);
+  // Canon wave 4 (owner 2026-12-07; chartDrills.ts wave4Sets): harmony in the key, each approach to every diatonic degree
+  // (I, ii, iii, IV, V, vi) on the major rows and to i on the minor rows, in shells, rootless A / B and the owner's two
+  // hands — planned over the whole chart (voiceAll; A / B alternate on 4th motion). Appended (k-cadlib-30 … 41).
+  const W4: Record<Wave4Kind, T2> = {
+    v: t('Secondary dominants V7–x to every degree', 'דומיננטות משניות V7 אל כל דרגה'),
+    iiv: t('ii–V to every degree (iiø7 into minor, iim7 into major)', 'ii–V אל כל דרגה (ii חצי־מוקטן אל מינור, ii מינורי אל מז׳ור)'),
+    tt: t('The tritone ii–V (♭vi–♭II7) to every degree', 'ה־ii–V של תחליף הטריטון (♭vi–♭II7) אל כל דרגה'),
+    bd: t('The backdoor iv7–♭VII7 to every degree', 'הדלת האחורית iv7–♭VII7 אל כל דרגה'),
+  };
+  for (const w of WAVE4_KINDS)
+    for (const v of ['shell', 'rootless', 'two'] as const) {
+      const [cv, r, nm] = V[v];
+      const specs = [...WAVE4_DEGREES.map((d) => S(`w4-${w}-${d}`, cv)), S(`w4m-${w}-i`, cv, true)].map((x) => ({ ...x, kind: chartKind(x.kind.split('~')[1], cv, r), swing: true }));
+      add(`${W4[w].en} · ${nm.en}`, `${W4[w].he} · ${nm.he}`, specs, [60, 110]);
+    }
   return { id: fam, title: t('Cadence charts', 'דפי קדנצות'), style: 'jazz', levels };
 }
 

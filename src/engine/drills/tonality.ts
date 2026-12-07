@@ -182,6 +182,9 @@ function classifyRaw(fam: string, sp: SpecLike, useDecided: boolean): { cls: Ton
   const dk = `${base}:${o}`;
   if (useDecided && TONALITY_DECIDED[dk]) return { cls: TONALITY_DECIDED[dk][0], title };
   if (useDecided && TONALITY_DECIDED[base] && sp.option === undefined) return { cls: TONALITY_DECIDED[base][0], title };
+  // declared: the canon wave 4 charts (chartDrills.ts wave4Sets) are written in C major (home { key: 0 }); a Cm7 / Cm7♭5
+  // inside an approach (the backdoor's iv of V, the tritone ii of iii) is not the key (their minor forms are `w4m-`)
+  if (/^chart~set:w4-/.test(kind)) return { cls: 'major', title };
   const tc = tonicChords(d.chart ?? [], title, tonic);
   const mi = tc.get('minor') ?? 0, ma = tc.get('major') ?? 0, ne = tc.get('neutral') ?? 0;
   if (mi && !ma) return { cls: 'minor', title };

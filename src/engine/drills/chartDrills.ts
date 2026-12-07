@@ -101,7 +101,52 @@ export const CHART_SETS: Record<string, ChartRef> = {
   // Levine; [V] PianoGroove, STYLE-SOUL §1.2).
   'nola-p1': { text: 'C | A7 | D7 | G7 | C | A7 | D7 | G7', title: { en: 'I–VI7–II7–V7', he: 'I–VI7–II7–V7' }, bpm: 100, home: { key: 0 } },
   'nola-p2': { text: 'C | C7 | F | F#dim7 | C/G | G7 | C | C', title: { en: 'I–I7–IV–♯iv°7–I/5–V7–I', he: 'I–I7–IV–♯iv°7–I/5–V7–I' }, bpm: 100, home: { key: 0 } },
+  ...wave4Sets(),
 };
+
+/**
+ * Canon wave 4 (owner decisions 2026-12-07, memory canon-piano-decisions; .claude/docs-src/pedagogy/canon-waves-3-4-sources.md
+ * §4.1–4.2): harmony in the key — each approach to EVERY diatonic degree (vii° has none: no diminished key), each chart
+ * I | approach | target | I in the key (C, moved by the drill's key):
+ *  - `w4-v-<deg>`: the secondary dominant V7/x → x (V7 → I the plain case);
+ *  - `w4-iiv-<deg>`: its ii–V, the ii a m7 into a major target and a m7♭5 into a minor one (W-iiVI; OMT2-4.14);
+ *  - `w4-tt-<deg>`: the ii–V of the tritone substitute (♭vi–♭II7 of the target; into a minor target the ii is m7♭5);
+ *  - `w4-bd-<deg>`: the backdoor iv7–♭VII7 of the target.
+ * The dominant's default colour (owner, after Naus / Berklee): V7/ii 9 ♭13; V7/iii and V7/vi ♭9 ♭13; V7/IV, V7/V and V7 →
+ * I 9 13; V7 → i ♭9 ♭13; ♭II7 ♯11; the backdoor ♭VII7 plain. Never a natural 11 on a dominant. The minor rows (`w4m-*`,
+ * C minor) take the approaches to i only: the secondary dominants' tensions in a minor key are not verified.
+ */
+function wave4Sets(): Record<string, ChartRef> {
+  // [id, numeral, target, V7 of it, its ii, the tritone ii–V, the backdoor]
+  const DEG: [string, string, string, string, string, [string, string], [string, string]][] = [
+    ['I', 'I', 'Cmaj7', 'G13', 'Dm7', ['Abm7', 'Db7#11'], ['Fm7', 'Bb7']],
+    ['ii', 'ii', 'Dm7', 'A9b13', 'Em7b5', ['Bbm7b5', 'Eb7#11'], ['Gm7', 'C7']],
+    ['iii', 'iii', 'Em7', 'B7b9b13', 'F#m7b5', ['Cm7b5', 'F7#11'], ['Am7', 'D7']],
+    ['IV', 'IV', 'Fmaj7', 'C13', 'Gm7', ['Dbm7', 'Gb7#11'], ['Bbm7', 'Eb7']],
+    ['V', 'V', 'G13', 'D13', 'Am7', ['Ebm7', 'Ab7#11'], ['Cm7', 'F7']],
+    ['vi', 'vi', 'Am7', 'E7b9b13', 'Bm7b5', ['Fm7b5', 'Bb7#11'], ['Dm7', 'G7']],
+  ];
+  const out: Record<string, ChartRef> = {};
+  const add = (id: string, tonic: string, appr: string, target: string, en: string, he: string, minor = false) => {
+    out[id] = { text: `${tonic} | ${appr} | ${target} | ${tonic}`, title: { en, he }, bpm: 80, home: { key: 0, ...(minor ? { minor: true } : {}) } };
+  };
+  for (const [id, rn, x, v7, ii, [tii, tv], [biv, bvii]] of DEG) {
+    const V = id === 'I' ? 'V7' : `V7/${rn}`;
+    add(`w4-v-${id}`, 'Cmaj7', v7, x, `${V}–${rn}`, `${V}–${rn}`);
+    add(`w4-iiv-${id}`, 'Cmaj7', `${ii} ${v7}`, x, `ii–${V}–${rn}`, `ii–${V}–${rn}`);
+    add(`w4-tt-${id}`, 'Cmaj7', `${tii} ${tv}`, x, `The tritone ii–V into ${rn} (♭vi–♭II7 of ${rn})`, `ה־ii–V של תחליף הטריטון אל ${rn} (♭vi–♭II7 של ${rn})`);
+    add(`w4-bd-${id}`, 'Cmaj7', `${biv} ${bvii}`, x, `The backdoor into ${rn} (iv7–♭VII7 of ${rn})`, `הדלת האחורית אל ${rn} (iv7–♭VII7 של ${rn})`);
+  }
+  add('w4m-v-i', 'Cm6', 'G7b9b13', 'Cm6', 'V7–i', 'V7–i', true);
+  add('w4m-iiv-i', 'Cm6', 'Dm7b5 G7b9b13', 'Cm6', 'iiø7–V7–i', 'iiø7–V7–i', true);
+  add('w4m-tt-i', 'Cm6', 'Abm7b5 Db7#11', 'Cm6', 'The tritone ii–V into i (♭viø7–♭II7)', 'ה־ii–V של תחליף הטריטון אל i (♭viø7–♭II7)', true);
+  add('w4m-bd-i', 'Cm6', 'Fm7 Bb7', 'Cm6', 'The backdoor into i (iv7–♭VII7)', 'הדלת האחורית אל i (iv7–♭VII7)', true);
+  return out;
+}
+/** The canon wave 4 approaches, in teaching order, and their chart-set ids per row. */
+export const WAVE4_DEGREES = ['I', 'ii', 'iii', 'IV', 'V', 'vi'] as const;
+export const WAVE4_KINDS = ['v', 'iiv', 'tt', 'bd'] as const;
+export type Wave4Kind = (typeof WAVE4_KINDS)[number];
 
 /** Resolve a chart reference. */
 export function chartRef(ref: string): ChartRef | null {

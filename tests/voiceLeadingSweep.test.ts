@@ -160,6 +160,7 @@ const TAGS: Record<string, Tag> = {
   'k-gospel:gs-minor': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
   'k-gospel:gs-68': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T6+)' },
   'k-gospel:gs-band': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T7)' },
+  'k-gospel:gs-dim': { doubles: "op 1 is the octave-approach left hand (Pianote): the bass in octaves by definition; the RH never repeats the bass from T3 (the slash-triad test in 'the measure' checks both options)" },
   'k-sixdim:sd-move': { leap: 'positions drill (Harris "chords move to chords"): each of the four positions of the 6th chord steps to the diminished above and below and back; the next bar starts the next position' },
   'k-sixdim:sd-spread': { doubles: 'op 1 doubles the melody an octave down in the RH by design (octave melody with the inner voice between, Harris spreads)' },
   'g-harm:hl-ti': { leap: INV },
@@ -411,8 +412,6 @@ const PENDING_DOUBLE: Record<string, string> = {
   'k-gig:gg-brh': 'gigDrills.ts — 24 takes; e.g. k-gig-4#0 key 0: 22:[39,66,69,72,75]',
   'k-gig:gg-intro': 'gigDrills.ts — 12 takes; e.g. k-gig-7#1 key 0: 0:[38,53,65,69,72,76]',
   'k-gig:gg-tune': 'gigDrills.ts — 72 takes; e.g. k-gig-9#1 key 0: 0:[48,52,58,76]',
-  'k-gospel:gs-dim': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-9#0 key 0: 8:[43,55,60,64] — I/5 doubles its bass G in the RH: owner decision (slash triad); the °7 over its root no longer doubles',
-  'k-gospel:gs-walk': "soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-5#0 key 0: 2:[38,58,62,65] — the walk-up's slash triads (B♭/D, C/E, D/F♯) double their bass in the RH: owner decision (the rule covers the root only)",
   'k-harm:hm-borrow': 'headDrills.ts genHarm — 60 takes; e.g. k-harm-11#0 key 0: 0:[48,67,69,72,76]',
   'k-harm:hm-close': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-3#0 key 0: 0:[48,67,71,72,76]',
   'k-harm:hm-drop2': 'headDrills.ts genHarm — 252 takes; e.g. k-harm-4#0 key 0: 0:[48,60,67,71,76]',
@@ -586,6 +585,27 @@ describe('the measure', () => {
     const d = generate({ ...gospel.levels[4].specs[0], key: 0 } as DrillSpec);
     const last = Math.max(...d.notes.map((n) => n.beat));
     expect(d.notes.filter((n) => n.beat === last && n.hand === 'R').map((n) => n.pitch % 12).sort((a, b) => a - b)).toEqual([2, 4, 7]);
+  });
+  it('the same tier rule for slash triads (owner 2026-12-07): from T3 the RH never repeats the slash bass — the 3rd becomes the 9, the 5th the 6', () => {
+    const gospel = catalog().find((f) => f.id === 'k-gospel')!;
+    for (const id of ['k-gospel-5', 'k-gospel-9']) {
+      const l = gospel.levels.find((x) => x.id === id)!;
+      expect(contentTier(id)!, id).toBeGreaterThan(2);
+      for (const sp of l.specs)
+        for (let key = 0; key < 12; key++) {
+          const d = generate({ ...sp, key } as DrillSpec);
+          for (const e of onsets(d.notes.filter((n) => n.hand === 'L'))) {
+            const rh = d.notes.filter((n) => n.hand === 'R' && Math.abs(n.beat - e.beat) < 1e-6).map((n) => mod(n.pitch));
+            expect(rh, `${id} ${sp.kind} key ${key} beat ${e.beat}`).not.toContain(mod(e.ps[0]));
+          }
+        }
+    }
+    // C: the walk-up's B♭/D is B♭–C–F, C/E is C–D–G; the I/5 after ♯iv°7 is C6/G (A–C–E over G)
+    const at = (d: Drill, beat: number) => d.notes.filter((n) => n.hand === 'R' && n.beat === beat).map((n) => mod(n.pitch)).sort((a, b) => a - b);
+    const walk = generate({ ...gospel.levels.find((x) => x.id === 'k-gospel-5')!.specs[0], key: 0 } as DrillSpec);
+    expect([at(walk, 2), at(walk, 3)]).toEqual([[0, 5, 10], [0, 2, 7]]);
+    const dim = generate({ ...gospel.levels.find((x) => x.id === 'k-gospel-9')!.specs[0], key: 0 } as DrillSpec);
+    expect(at(dim, 8)).toEqual([0, 4, 9]);
   });
 });
 
