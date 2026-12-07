@@ -678,8 +678,6 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 };
 /** Reviewed raises above the base ceilings (empty: none). */
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'nullishDefault', file: 'engine/activity.ts', to: 2, why: "2026-12-07 practice record: a session id's course part when none is known ('ear' for course-less screens, 'keys' for the piano piece coach), the same defaults as the rows the ids pair with" },
-  { ratchet: 'caseLabel', file: 'engine/activity.ts', to: 1, why: "2026-12-07 practice record: `case 'ear'` is the practice KIND (an ear session), not a course check" },
 ];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
