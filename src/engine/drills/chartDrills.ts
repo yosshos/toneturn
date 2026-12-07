@@ -15,6 +15,7 @@ import { STANDARD_CHANGES } from '../standards';
 import { autoScale } from '../improvRules';
 import { MODE_STEPS } from '../modes';
 import type { Hand } from './types';
+import { motion as planMotion, planAll } from './voicePlan';
 import { moved, nameInKey, refHome, transposeSymIn, type Home } from '../stdKey';
 import { cadenceById, cadencePlayText, cadenceTitle } from '../cadences';
 
@@ -339,12 +340,9 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
     case 'rootless': {
       // A = 3-5-7-9, B = 7-9-3-5 (the colour tone in the 5th's slot); 'rootless-a' / '-b' start on that form, then
       // alternate on 4th / 5th root motion like 'rootless' (pickForm)
-      const shape = { A: place(r, [T, X, S, N], 50), B: place(r, [S, N, T + 12, X + 12], 50) };
-      // every octave placement with the bottom at A2 or above and the top at C5 or below (two for every form: room to lead;
-      // the V's B keeps the ii's A bottom note, so its wider top needs C5);
       // the first chord's top nearest F♯4, high in the range: the voices drift down through a cycle of 4ths
-      const fits = (x: number[]) => [-24, -12, 0, 12, 24].map((d) => x.map((m) => m + d)).filter((y) => y[0] >= 45 && y[y.length - 1] <= 72);
-      const at = (f: 'A' | 'B') => abPlace(fits(shape[f]), prev?.lh.length ? prev.lh : null, 66);
+      const all = rootlessCands(c);
+      const at = (f: 'A' | 'B') => abPlace(all.filter((x) => x.form === f).map((x) => x.lh), prev?.lh.length ? prev.lh : null, 66);
       const cost = (f: 'A' | 'B') => (prev?.lh.length ? moveCost(at(f), prev.lh) + 2 * Math.abs(Math.max(...at(f)) - Math.max(...prev.lh)) : 0);
       const form = pickForm(prev, r, v === 'rootless-a' ? 'A' : v === 'rootless-b' ? 'B' : null, cost);
       return { lh: at(form), rh: [], form, root: r };
@@ -392,24 +390,12 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
       // dominant whose symbol names its colour - ♭13, ♯11, alt - takes it in the 5th's place: A = RH 9-♭13-1, B = RH 9-♭13).
       // m7 / m7♭5: A = LH 3-7-9 / RH 5-1, B = LH 7-3-5 / RH 1-11 (a ♭9 or a ø7's 9th: the 11; a ø7's 5 is its ♭5).
       // Any tone the symbol defines that a form leaves out goes on top of the right hand. A and B alternate on 4th motion.
-      const minor = T === 3 && S === 10;
-      const named = R.dom && X !== 9;
-      const forms: Record<'A' | 'B', [number[], number[]]> = minor
-        ? { A: [[T, S, N === 13 || N === 12 ? 17 : N], [F, 12]], B: [[S, T, F], [0, 17]] }
-        : {
-            A: [[T, S], named ? [N, X, 12] : [N, R.dom ? F : X, 12]],
-            B: [[S, T], named ? [N, X] : [R.dom ? X : X !== F ? X : 9, N, F]],
-          };
+      const cs = twoHandCands(c);
       const build = (f: 'A' | 'B'): Voiced => {
-        const [lo, hiRaw] = forms[f];
-        const hi = [...hiRaw];
-        for (const g of definingTones(c)) if (!g.some((d) => [...lo, ...hi].some((x) => mod(x) === d))) hi.push(g[0]);
-        // no pitch class twice (owner 2026-12-07): a right-hand tone the left hand already holds is left out
-        const hiPcs = hi.filter((x, i) => hi.findIndex((y) => mod(y) === mod(x)) === i && !lo.some((y) => mod(y) === mod(x)));
-        // the LH's octave placements (bottom >= E2, LH top <= A4), the RH stacked right above; the whole voicing led smoothly
-        const cands = [41, 47, 53].map((from) => stackUp(r, lo, from)).filter((x) => x[0] >= 40 && x[x.length - 1] <= 69).map((lh) => [...lh, ...stackUp(r, hiPcs, lh[lh.length - 1] + 1)]);
-        const pick = abPlace(cands.length ? cands : [[...stackUp(r, lo, 47), ...stackUp(r, hiPcs, stackUp(r, lo, 47)[lo.length - 1] + 1)]], pv, 74);
-        return { lh: pick.slice(0, lo.length), rh: pick.slice(lo.length) };
+        const mine = cs.filter((x) => x.form === f);
+        const pick = abPlace(mine.map((x) => [...x.lh, ...x.rh]), pv, 74);
+        const nL = mine[0].lh.length;
+        return { lh: pick.slice(0, nL), rh: pick.slice(nL) };
       };
       const pv = prev && prev.lh.length + prev.rh.length ? [...prev.lh, ...prev.rh] : null;
       const all = (x: Voiced) => [...x.lh, ...x.rh];
@@ -421,15 +407,9 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
       // LH guide tones; RH a triad that colours the chord: II (9, ♯11, 13) on dominants, ♭VI (♭13, 1, ♯9) on altered,
       // II on maj7 (lydian), IV on m7 (dorian 11-13-1), ♭III on m7♭5; VI (13, ♭9, 3) on a 13♭9, ♭V (♯11, ♭7, ♭9) on a
       // 7♭9, the diminished triad on the ♭3 of a dim7. A chord whose tones these leave out is voiced two-handed.
-      const lh = nearest([place(r, [T, S], 50), place(r, [S, T + 12], 50)], prev?.lh ?? null);
-      const has = (x: number) => c.iv.includes(x);
-      const tri =
-        R.dom && has(13) && has(21) ? [9, 13, 16]
-        : R.dom && has(13) && !has(15) && !has(20) ? [6, 10, 13]
-        : R.alt ? [8, 12, 15] : R.dom ? [2, 6, 9] : T === 4 ? [2, 6, 9] : F === 6 && S === 9 ? [3, 6, 9] : F === 6 ? [3, 6, 10] : [5, 9, 12];
-      if (!keepsDefining(c, [T, S, ...tri])) return voice(c, 'two-hand', prev);
-      const rh = nearest(octaves(place(r, tri, 62), 60, 82), prev?.rh ?? null);
-      return { lh, rh };
+      const u = upperParts(c);
+      if (!u) return voice(c, 'two-hand', prev);
+      return { lh: nearest(u.lh, prev?.lh ?? null), rh: nearest(u.rh, prev?.rh ?? null) };
     }
     case 'sowhat1':
     case 'sowhat2':
@@ -488,12 +468,105 @@ function shellStep(prev: Voiced | null, x: Voiced): number {
   }, 0);
   return up + Math.abs(x.lh[0] - prev.lh[0]) * 0.3 + pull + same;
 }
+/** Rootless A (3-5-7-9) and B (7-9-3-5): every octave placement with the bottom at A2 or above and the top at C5 or
+ * below (two for every form: room to lead; the V's B keeps the ii's A bottom note, so its wider top needs C5). */
+function rootlessCands(c: ChartChordEv): Voiced[] {
+  const { third: T, seventh: S, ninth: N, color: X } = roles(c);
+  const r = c.root;
+  const shape = { A: place(r, [T, X, S, N], 50), B: place(r, [S, N, T + 12, X + 12], 50) };
+  const fits = (x: number[]) => [-24, -12, 0, 12, 24].map((d) => x.map((m) => m + d)).filter((y) => y[0] >= 45 && y[y.length - 1] <= 72);
+  return (['A', 'B'] as const).flatMap((form) => fits(shape[form]).map((lh) => ({ lh, rh: [], form, root: r })));
+}
+/** The two-handed pair's placements (see voice 'two-hand'): the LH bottom >= E2, LH top <= A4, the RH stacked above. */
+function twoHandCands(c: ChartChordEv): Voiced[] {
+  const R = roles(c);
+  const r = c.root;
+  const { third: T, seventh: S, ninth: N, color: X, fifth: F } = R;
+  const minor = T === 3 && S === 10;
+  const named = R.dom && X !== 9;
+  const forms: Record<'A' | 'B', [number[], number[]]> = minor
+    ? { A: [[T, S, N === 13 || N === 12 ? 17 : N], [F, 12]], B: [[S, T, F], [0, 17]] }
+    : {
+        A: [[T, S], named ? [N, X, 12] : [N, R.dom ? F : X, 12]],
+        B: [[S, T], named ? [N, X] : [R.dom ? X : X !== F ? X : 9, N, F]],
+      };
+  return (['A', 'B'] as const).flatMap((form) => {
+    const [lo, hiRaw] = forms[form];
+    const hi = [...hiRaw];
+    for (const g of definingTones(c)) if (!g.some((d) => [...lo, ...hi].some((x) => mod(x) === d))) hi.push(g[0]);
+    // no pitch class twice (owner 2026-12-07): a right-hand tone the left hand already holds is left out
+    const hiPcs = hi.filter((x, i) => hi.findIndex((y) => mod(y) === mod(x)) === i && !lo.some((y) => mod(y) === mod(x)));
+    const lhs = [41, 47, 53].map((from) => stackUp(r, lo, from)).filter((x) => x[0] >= 40 && x[x.length - 1] <= 69);
+    return (lhs.length ? lhs : [stackUp(r, lo, 47)]).map((lh) => ({ lh, rh: stackUp(r, hiPcs, lh[lh.length - 1] + 1), form, root: r }));
+  });
+}
+/** Upper-structure placements (see voice 'upper'), null when the triad leaves out a tone the symbol defines. The ♭V
+ * triad of a 7♭9 holds the ♭7, so its LH plays the 3rd alone (no pitch class twice, owner 2026-12-07). */
+function upperParts(c: ChartChordEv): { lh: number[][]; rh: number[][] } | null {
+  const R = roles(c);
+  const r = c.root;
+  const { third: T, seventh: S, fifth: F } = R;
+  const has = (x: number) => c.iv.includes(x);
+  const tri =
+    R.dom && has(13) && has(21) ? [9, 13, 16]
+    : R.dom && has(13) && !has(15) && !has(20) ? [6, 10, 13]
+    : R.alt ? [8, 12, 15] : R.dom ? [2, 6, 9] : T === 4 ? [2, 6, 9] : F === 6 && S === 9 ? [3, 6, 9] : F === 6 ? [3, 6, 10] : [5, 9, 12];
+  if (!keepsDefining(c, [T, S, ...tri])) return null;
+  const triHolds = (x: number) => tri.some((y) => mod(y) === mod(x));
+  // the guide tones in every octave from about C3 to G4 (room to lead without a jump)
+  const lh = (triHolds(S) ? [place(r, [T], 50)] : [place(r, [T, S], 50), place(r, [S, T + 12], 50)]).flatMap((x) => [-12, 0, 12].map((d) => x.map((m) => m + d))).filter((x) => x[0] >= 46 && x[x.length - 1] <= 67);
+  // the triad in any inversion (Levine, The Jazz Piano Book: upper structures are voiced in whichever inversion leads
+  // best), every octave from about C4 to B♭5
+  const invs = [0, 1, 2].map((k) => place(r, [...tri.slice(k), ...tri.slice(0, k).map((x) => x + 12)], 60));
+  const rh = invs.flatMap((x) => [-12, 0, 12].map((d) => x.map((m) => m + d))).filter((x) => x[0] >= 60 && x[2] <= 82);
+  return { lh, rh };
+}
+/** Every placement a voicing offers for a chord, for planning a progression at once; null = voiced chord by chord. */
+function voiceCands(c: ChartChordEv, v: ChartVoicing): Voiced[] | null {
+  if (v === 'rootless' || v === 'rootless-a' || v === 'rootless-b') return rootlessCands(c);
+  if (v === 'two-hand') return twoHandCands(c);
+  if (v === 'upper') {
+    const u = upperParts(c);
+    if (!u) return twoHandCands(c);
+    return u.lh.flatMap((lh) => u.rh.filter((rh) => rh[0] > lh[lh.length - 1]).map((rh) => ({ lh, rh })));
+  }
+  if (v === 'open') {
+    const { third: T, seventh: S, ninth: N, color: X } = roles(c);
+    const r = c.root;
+    // the root from E2 to G3 (a root moving by a 4th, not a 5th down), the RH above the LH
+    const lhs = [place(r, [0, S], 40), place(r, [0, S], 40).map((m) => m + 12)].filter((x) => x[0] <= 55);
+    const rhs = octaves(place(r, [T, X > 12 ? X - 12 : X, N], 60), 58, 79);
+    return lhs.flatMap((lh) => rhs.filter((rh) => rh[0] > lh[lh.length - 1]).map((rh) => ({ lh, rh })));
+  }
+  return null;
+}
+/** One planned step: each hand's motion (a voice leaping a 4th or more priced heavily), the top voice twice, and the A / B
+ * forms never the same twice on 4th / 5th root motion. */
+function plannedStep(a: Voiced, b: Voiced): number {
+  if (a.form && b.form && a.root !== undefined && b.root !== undefined && [5, 7].includes(mod(b.root - a.root)) && a.form === b.form) return 1e6;
+  const hand = (x: number[], y: number[]) => (x.length && y.length ? planMotion(x, y) : 0);
+  const top = (x: Voiced) => Math.max(...x.lh, ...x.rh);
+  return hand(a.lh, b.lh) + hand(a.rh, b.rh) + 2 * Math.abs(top(a) - top(b));
+}
 /**
- * A whole progression voiced at once: shells planned over the progression (the smoothest path through every
- * placement, so no chord boxes the next one in at the bottom of the range); every other voicing chord by chord, each
- * led from the one before.
+ * A whole progression voiced at once: shells, rootless, two-handed, open and upper-structure voicings planned over the
+ * progression (the smoothest path through every placement and form, so no chord boxes the next one in at the edge of
+ * the range); every other voicing chord by chord, each led from the one before.
  */
 export function voiceAll(chords: ChartChordEv[], v: ChartVoicing, prev0: Voiced | null = null): Voiced[] {
+  const planned = chords.map((c) => voiceCands(c, v));
+  if (v !== 'shell' && chords.length && planned.every((x) => !!x && x.length > 0)) {
+    const p0 = prev0 && prev0.lh.length + prev0.rh.length ? prev0 : null;
+    const startForm = v === 'rootless-a' ? 'A' : v === 'rootless-b' ? 'B' : null;
+    const ref = v === 'two-hand' ? 74 : 66;
+    const first = (planned as Voiced[][])[0][0];
+    return planAll(planned as Voiced[][], plannedStep, (x) => {
+      if (p0) return plannedStep(p0, x);
+      if (startForm && x.form !== startForm) return 1e6;
+      const top = Math.max(...x.lh, ...x.rh);
+      return x.form ? Math.abs(top - ref) : Math.abs(top - Math.max(...first.lh, ...first.rh));
+    });
+  }
   if (v !== 'shell' || !chords.length) {
     let prev = prev0;
     return chords.map((c) => (prev = voice(c, v, prev)));

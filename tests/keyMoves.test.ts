@@ -104,16 +104,18 @@ describe('key moves: the music', () => {
 });
 
 describe('key moves: voice leading at the piano', () => {
-  it('C6 → B°7 → E7 → A6 voice-led: the °7 → E7 change is one half step, and any note of the °7 may be in the bass', () => {
+  it('C6 → B°7 → E7 → A6 voice-led in drop 2 over the hands: the °7 → E7 change is one half step, no doubled note', () => {
     const { goal, path } = kmPlan({ family: 'k-keys', kind: 'km-dim', key: 0, hands: 'RL', option: 2 });
     expect(goal.chords.map((c) => c.name)).toEqual(['C6', 'B°7', 'E7', 'A6']);
+    expect(goal.type).toBe('drop2');
+    expect(goal.bass).toBeFalsy();
     expect(path.length).toBe(4);
     expect(motion(path[1], path[2]).total).toBe(1);
-    const steps = gradeVoicings(path.map((v, i) => [36 + mod12(goal.chords[i].root), ...v]), goal);
+    const steps = gradeVoicings(path, goal);
     expect(steps.every((s) => s.verdict === 'clean')).toBe(true);
-    // D under B°7 is fine; D under E7 is not
-    expect(classify([38, ...path[1]], goal.chords[1], goal).ok).toBe(true);
-    expect(classify([38, ...path[2]], goal.chords[2], goal).kind).toBe('bass');
+    for (const v of path) expect(new Set(v.map(mod12)).size).toBe(v.length);
+    // a close-position E7 is not drop 2
+    expect(classify([64, 68, 71, 74], goal.chords[2], goal).ok).toBe(false);
   });
 });
 
@@ -152,7 +154,8 @@ describe('key moves: the families', () => {
 
   it('piano chords are voice-led and graded by the voice-leading grader; the line is plain notes', () => {
     const d = generate({ family: 'k-keys', kind: 'km-iiv', key: 2, hands: 'RL', option: 1 });
-    expect(d.goal.vl?.type).toBe('close');
+    expect(d.goal.vl?.type).toBe('drop2');
+    expect(d.notes.filter((n) => n.chordId === 1 && n.hand === 'L').length).toBe(1);
     expect(d.title.en).toContain('D → F');
     const line = generate({ family: 'k-keys', kind: 'km-line', key: 0, hands: 'R', option: 0 });
     expect(line.goal.vl).toBeUndefined();

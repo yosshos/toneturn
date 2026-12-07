@@ -19,6 +19,8 @@
 //    contrary motion need one; a 4th or more never is.
 //  - Melody-led drills (a harmonised tune, chord melody, block-chord melody) leave the right hand's top note free: the
 //    melody leads, the voicing follows it. Drills that leap on purpose are tagged in TAGS, each with its reason.
+//  - Forms / positions drills (tag `forms`: A then B, every inversion, 1-3-7 then 1-7-3) change shape on purpose; there
+//    every voice counts and only a register jump leaps — the same shape an octave up / down would move a 3rd less.
 //  - Doubling: no onset (both hands together) sounds one pitch class twice, unless the drill is tagged (classical
 //    4-part / triad textures double the root by rule — but never the leading tone, checked; stride / octave bass,
 //    octave melody / locked hands, explicit octave drills).
@@ -32,6 +34,8 @@ import { guitarCatalog } from '../src/engine/drills/guitar';
 import { parseChart } from '../src/engine/charts';
 import { roles } from '../src/engine/drills/chartDrills';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
+import { contentTier } from '../src/engine/contentTier';
+import { GOSPEL_DOUBLED_ROOT_KINDS } from '../src/engine/drills/soulStyles';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const cdist = (a: number, b: number) => Math.min(mod(a - b), mod(b - a));
@@ -59,9 +63,18 @@ export function optimum(a: number[], b: number[]): number {
   for (const p of perms(b)) best = Math.min(best, Math.max(...a.map((x, i) => cdist(x, p[i]))));
   return best;
 }
+/** The smallest largest-move reaching chord b as voiced, moved whole by octaves (the register a forms drill could pick). */
+export function octaveOptimum(a: number[], b: number[]): number {
+  let best = 99;
+  for (const sh of [-24, -12, 0, 12, 24]) best = Math.min(best, Math.max(...a.map((x, i) => Math.abs(x - (b[i] + sh)))));
+  return best;
+}
 export interface Leap { hand: string; from: Ev; to: Ev; move: number; opt: number }
-/** The leaps of one drill (see the header). */
-export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o: { allVoices: boolean; melodyTop: boolean }): Leap[] {
+/**
+ * The leaps of one drill (see the header). `forms`: a forms / positions drill (the shape changes on purpose): a change
+ * leaps only when the same shape an octave up or down would have moved a 3rd or more less (a register jump), see Tag.
+ */
+export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o: { allVoices: boolean; melodyTop: boolean; forms?: boolean }): Leap[] {
   const out: Leap[] = [];
   for (const hand of ['L', 'R']) {
     const evs = onsets(notes.filter((n) => (n.hand ?? 'R') === hand || (hand === 'R' && n.hand !== 'L' && n.hand !== 'R'))).filter((e) => pcCount(e.ps) >= 2);
@@ -79,8 +92,9 @@ export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o
       if (!a.length || a.length !== b.length) continue;
       const move = Math.max(...a.map((x, j) => Math.abs(x - b[j])));
       if (move < 5) continue;
-      const opt = optimum(a, b);
-      if (move > opt) out.push({ hand, from: evs[i - 1], to: evs[i], move, opt });
+      const opt = o.forms ? octaveOptimum(a, b) : optimum(a, b);
+      // forms: the shape change itself may cost a few semitones; a register jump would have saved a 3rd or more
+      if (o.forms ? move - opt >= 3 : move > opt) out.push({ hand, from: evs[i - 1], to: evs[i], move, opt });
     }
   }
   return out;
@@ -94,7 +108,12 @@ export const ltDoublings = (notes: { pitch: number; beat: number }[], tonic: num
 // ───────────────────────── tags (one place, each with its reason) ─────────────────────────
 /** Voicings with no root at the bottom: every voice is measured. */
 const ROOTLESS = /rootless|guide|drop|quartal|upper|two-hand|close|sowhat|barron/;
-type Tag = { leap?: string; melody?: string; doubles?: string };
+/**
+ * `forms`: a forms / positions drill (every position of a chord, A then B, 1-3-7 then 1-7-3): the shape changes are the
+ * content, so a voice may move a 4th between two shapes, but the register must stay continuous — each shape sits in
+ * the octave nearest the one before (a whole-shape octave jump is still a leap).
+ */
+type Tag = { leap?: string; melody?: string; doubles?: string; forms?: string };
 /** Keys: a family, `family:kind`, or `chart:<voicing>` / `cad:<voicing>` (every chart / guitar-cadence drill in it). */
 const STRIDE = 'stride / walking left hand: the bass leaps by design and the off-beat chord follows the bass (owner 2026-12-07 exception)';
 const STRIDE_DBL = 'stride / octave bass: the bass note is doubled at the octave, or sounds again in the chord, by definition';
@@ -129,8 +148,20 @@ const TAGS: Record<string, Tag> = {
   'k-reharm:rh-planing': { leap: 'planing: the same shape moved in parallel is the device taught' },
   'k-reharm:rh-planemel': { leap: 'planing under the melody: the same shape follows the melody in parallel (the device taught)' },
   // inversions, positions, octaves
-  'k-sharm:hl-ti': { leap: INV },
+  'k-sharm:hl-ti': { forms: INV },
   'k-sharm:hl-7i': { leap: INV },
+  'k-sharm:hl-ot': { forms: 'open triads in all three inversions on every degree (the drop 2 of each close inversion): every position on purpose' },
+  'k-sharm:hl-sh': { forms: 'shells 1-3-7 then 1-7-3 on every degree: both shell positions on purpose' },
+  'k-sharm:hl-w2': { forms: "the owner's two-hand A then B on every degree: both forms of each chord in turn (A on the 3rd, B on the 7th)" },
+  'k-sharm:hl-rl': { forms: 'rootless A then B on every degree: both forms of each chord in turn (A from the 3rd, B from the 7th)' },
+  'k-sharm:cm-expand': { leap: "Echols's elevator: nine fixed floors (unison, 3rds … drop 2&4, double octave) climbed and come down, the voices expand and contract by definition", doubles: 'the elevator starts on a unison and passes the octave / double-octave floors: the doubling is the floor (Echols)' },
+  'k-gospel:gs-plagal': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
+  'k-gospel:gs-rock': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
+  'k-gospel:gs-minor': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
+  'k-gospel:gs-68': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T6+)' },
+  'k-gospel:gs-band': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T7)' },
+  'k-sixdim:sd-move': { leap: 'positions drill (Harris "chords move to chords"): each of the four positions of the 6th chord steps to the diminished above and below and back; the next bar starts the next position' },
+  'k-sixdim:sd-spread': { doubles: 'op 1 doubles the melody an octave down in the RH by design (octave melody with the inner voice between, Harris spreads)' },
   'g-harm:hl-ti': { leap: INV },
   'g-chords:triad-inv': { leap: INV, doubles: OPEN_GTR },
   'g-chords:caged-chords': { leap: OPEN_GTR, doubles: OPEN_GTR },
@@ -280,8 +311,6 @@ const PENDING_LEAP: Record<string, string> = {
   'k-brazil:sb-ant': 'latinStyles.ts genLatinPiano — 7 takes; e.g. k-brazil-12#0 key 0: R 7.25:[53,57,59,62] -> 7.75:[59,62,64,67] (moves 6, could 2)',
   'k-brazil:sb-band': 'latinStyles.ts genLatinPiano — 7 takes; e.g. k-brazil-14#0 key 0: R 7.25:[53,57,59,62] -> 7.75:[59,62,64,67] (moves 6, could 2)',
   'k-brazil:sb-f1': 'latinStyles.ts genLatinPiano — 7 takes; e.g. k-brazil-11#0 key 0: R 7.25:[53,57,59,62] -> 8:[59,62,64,67] (moves 6, could 2)',
-  'k-cadlib:chart~rootless': 'chartDrills.ts voice() — 23 takes; e.g. k-cadlib-6#9 key 4: L 10:[45,49,51,56] -> 12:[56,59,63,66] (moves 12, could 2)',
-  'k-cadlib:chart~two-hand': 'chartDrills.ts voice() — 16 takes; e.g. k-cadlib-21#9 key 6: R 17.5:[73,78,83] -> 20:[68,73,78] (moves 5, could 3)',
   'k-comp:cp-beat3': 'generate.ts k-comp — 7 takes; e.g. k-comp-1#0 key 1: L 19.5:[49,53,54,58] -> 22:[54,58,60,65] (moves 7, could 4)',
   'k-comp:cp-free': 'generate.ts k-comp — 7 takes; e.g. k-comp-7#0 key 1: L 18.5:[49,53,54,58] -> 21.5:[54,58,60,65] (moves 7, could 4)',
   'k-comp:cp-leadin': 'generate.ts k-comp — 10 takes; e.g. k-comp-2#0 key 1: L 16:[49,53,54,58] -> 18.5:[54,58,60,65] (moves 7, could 4)',
@@ -301,9 +330,7 @@ const PENDING_LEAP: Record<string, string> = {
   'k-gig:gg-intro': 'gigDrills.ts — 9 takes; e.g. k-gig-1#2 key 8: L 10:[45,50,51,55] -> 12:[56,60,61,65] (moves 10, could 2)',
   'k-gig:gg-tune': 'gigDrills.ts — 41 takes; e.g. k-gig-9#0 key 8: L 10:[45,50,51,55] -> 12:[56,60,61,65] (moves 10, could 2)',
   'k-gospel:gs-1625': 'soulStyles.ts genSoulPiano — 8 takes; e.g. k-gospel-8#1 key 3: R 4:[54,57,60,64] -> 6:[64,67,70,73] (moves 10, could 2)',
-  'k-gospel:gs-chrom': 'soulStyles.ts genSoulPiano — 1 takes; e.g. k-gospel-7#0 key 3: R 4:[64,68,70,73] -> 6:[59,62,65,69] (moves 6, could 2)',
   'k-gospel:gs-rock': 'soulStyles.ts genSoulPiano — 36 takes; e.g. k-gospel-2#0 key 0: R 14:[72,77,81] -> 16:[67,72,76] (moves 5, could 2)',
-  'k-gospel:gs-sus': 'soulStyles.ts genSoulPiano — 3 takes; e.g. k-gospel-6#1 key 2: R 2:[55,59,61] -> 4:[57,62,66] (moves 5, could 2)',
   'k-gospel:gs-trit': 'soulStyles.ts genSoulPiano — 3 takes; e.g. k-gospel-10#0 key 3: R 4:[53,55,58,62] -> 6:[63,66,69,73] (moves 11, could 2)',
   'k-harm:hm-shared': 'headDrills.ts genHarm — 26 takes; e.g. k-harm-8#0 key 0: L 10:[38,48] -> 12:[43,57] (moves 9, could 3)',
   'k-harrisline:hl-upbeat': 'harrisLineDrills.ts — 24 takes; e.g. k-harrisline-8#0 key 0: L 3.5:[50,60] -> 5.5:[43,53] (moves 7, could 5)',
@@ -326,17 +353,9 @@ const PENDING_LEAP: Record<string, string> = {
   'k-reharm:rh-reharm': 'generate.ts genReharm / colorDrills.ts — 40 takes; e.g. k-reharm-4#0 key 8: L 0:[44,55] -> 4:[36,46] (moves 9, could 3)',
   'k-reharm:rh-slip': 'generate.ts genReharm / colorDrills.ts — 1 takes; e.g. k-reharm-21#0 key 11: R 5.5:[66,71,76,80] -> 8:[55,60,65,69] (moves 11, could 2)',
   'k-reharm:rh-solo': 'generate.ts genReharm / colorDrills.ts — 16 takes; e.g. k-reharm-7#0 key 3: R 5.5:[58,64] -> 8:[63,68] (moves 5, could 2)',
-  'k-sharm:cm-expand': 'harmLadder.ts genHarmPiano / Harris — 19 takes; e.g. k-sharm-33#0 key 1: R 5:[60,63,69] -> 6:[61,68,70] (moves 5, could 2)',
-  'k-sharm:hl-ot': 'harmLadder.ts genHarmPiano / Harris — 108 takes; e.g. k-sharm-53#0 key 0: R 0:[48,55] -> 1:[52,60] (moves 5, could 3)',
-  'k-sharm:hl-rl': 'harmLadder.ts genHarmPiano / Harris — 84 takes; e.g. k-sharm-62#0 key 0: L 0:[52,55,59,62] -> 1:[59,62,64,67] (moves 7, could 3)',
-  'k-sharm:hl-sh': 'harmLadder.ts genHarmPiano / Harris — 108 takes; e.g. k-sharm-57#0 key 0: L 10:[57,60,67] -> 12:[47,50,57] (moves 10, could 2)',
-  'k-sharm:hl-w2': 'harmLadder.ts genHarmPiano / Harris — 84 takes; e.g. k-sharm-61#0 key 0: L 2:[53,60,64] -> 3:[48,53,57] (moves 7, could 3)',
-  'k-sharm:mv-first': 'harmLadder.ts genHarmPiano / Harris — 11 takes; e.g. k-sharm-37#0 key 0: R 6:[64,67,69,72] -> 8:[69,71,74,77] (moves 5, could 2)',
-  'k-sharm:shell4': 'harmLadder.ts genHarmPiano / Harris — 2 takes; e.g. k-sharm-39#0 key 0: L 12:[43,53] -> 14:[36,45] (moves 8, could 4)',
-  'k-sharm:v7-d2': 'harmLadder.ts genHarmPiano / Harris — 2 takes; e.g. k-sharm-34#2 key 8: L 16:[39,46] -> 17:[44,53] (moves 7, could 5)',
-  'k-sixdim:sd-form': 'generate.ts genSixDim — 9 takes; e.g. k-sixdim-9#0 key 0: R 19:[71,74,77,81] -> 20:[66,68,71,74] (moves 7, could 2)',
-  'k-sixdim:sd-forms': 'generate.ts genSixDim — 24 takes; e.g. k-sixdim-10#0 key 0: R 23:[72,75,77,80] -> 24:[67,69,72,75] (moves 6, could 2)',
-  'k-sixdim:sd-move': 'generate.ts genSixDim — 24 takes; e.g. k-sixdim-12#0 key 0: R 3:[62,65,68,71] -> 4:[55,57,60,64] (moves 8, could 2)',
+  'k-sharm:hl-rl': "harmLadder.ts 'rl' — 71 takes; planned over the walk now, the rest range-forced: A / B on every degree inside the LH range A2–G4 (canonWave2) needs one register turn; e.g. k-sharm-62#0 key 1: L 1:[48,51,53,56] -> 2:[54,58,61,65] (moves 9, an octave lower 6 but below A2)",
+  'k-sixdim:sd-form': 'generate.ts genSixDim — 4 takes; e.g. k-sixdim-9#0 key 1: L 4:[44,58] -> 20:[41,51] (moves 7, could 5) — the only two bars whose LH keeps the root under the drop, 16 beats apart',
+  'k-sixdim:sd-forms': 'generate.ts genSixDim — 1 take; e.g. k-sixdim-10#2 key 2: L 30:[45,55] -> 38:[36,62] (moves 7, could 5) — root-under-drop bars 8 beats apart',
   'k-solo:sl-duo': 'generate.ts genKeysSolo — 24 takes; e.g. k-solo-11#0 key 0: L 44:[38,41,48] -> 46:[43,47,53] (moves 6, could 2)',
   'k-tex:tx-juggle': 'soloPianoDrills.ts — 36 takes; e.g. k-tex-20#0 key 0: L 36:[41,45,52] -> 38:[46,50,56] (moves 5, could 2)',
   'k-tex:tx-repq': 'soloPianoDrills.ts — 24 takes; e.g. k-tex-16#0 key 0: L 2:[45,48,55] -> 4:[50,53,60] (moves 5, could 2)',
@@ -354,16 +373,14 @@ const PENDING_LEAP: Record<string, string> = {
   'k-tune:tn-melcomp': 'headDrills.ts genTunePiano — 35 takes; e.g. k-tune-6#0 key 1: L 50:[46,50,56] -> 52:[51,54,61] (moves 5, could 2)',
   'k-tune:tn-rh1': 'headDrills.ts genTunePiano — 41 takes; e.g. k-tune-7#0 key 0: L 32:[47,50,52,55] -> 36:[49,53,55,60] (moves 5, could 2)',
   'k-tune:tn-rh2': 'headDrills.ts genTunePiano — 24 takes; e.g. k-tune-8#0 key 9: L 120:[61,64,68,71] -> 124:[57,61,62,66] (moves 6, could 2)',
-  'k-tune:tn-rh4': 'headDrills.ts genTunePiano — 29 takes; e.g. k-tune-10#0 key 0: L 64:[45,48,52,55] -> 68:[51,55,56,60] (moves 7, could 3)',
   'k-tune:tn-rhmel': 'headDrills.ts genTunePiano — 36 takes; e.g. k-tune-9#4 key 1: L 50:[46,50,56] -> 52:[51,54,61] (moves 5, could 2)',
   'k-tune:tn-rootless': 'headDrills.ts genTunePiano — 47 takes; e.g. k-tune-4#0 key 0: L 64:[45,48,52,55] -> 68:[51,55,56,60] (moves 7, could 2)',
   'k-tune:tn-shell': 'headDrills.ts genTunePiano — 32 takes; e.g. k-tune-3#0 key 1: L 50:[46,50,56] -> 52:[51,54,61] (moves 5, could 2)',
   'k-vl:vl-spread': 'voiceLeadDrills.ts — 34 takes; e.g. k-vl-7#0 key 0: R 0:[64,65,69] -> 4:[59,64,69] (moves 5, could 4)',
   'k-vocab:v-time': 'generate.ts genKeysVocab — 36 takes; e.g. k-vocab-10#3 key 0: L 1.5:[50,60,65] -> 4:[43,53,59] (moves 7, could 2)',
   'voicings:chart~open': 'generate.ts voicings / chartDrills.ts — 24 takes; e.g. voicings-16#0 key 0: L 0:[50,60] -> 4:[43,53] (moves 7, could 5)',
-  'voicings:chart~rootless': 'generate.ts voicings / chartDrills.ts — 18 takes; e.g. voicings-13#4 key 0: L 24:[45,48,52,55] -> 28:[50,54,56,61] (moves 6, could 2)',
   'voicings:chart~shell': 'generate.ts voicings / chartDrills.ts — 1 takes; e.g. voicings-17#4 key 3: L 23.5:[43,46,52] -> 25.5:[41,51,56] (moves 5, could 2)',
-  'voicings:chart~upper': 'generate.ts voicings / chartDrills.ts — 12 takes; e.g. voicings-16#3 key 0: R 0:[72,76,79] -> 4:[77,81,84] (moves 5, could 2)',
+  'voicings:chart~upper': 'generate.ts voicings / chartDrills.ts — 5 takes; e.g. voicings-16#3 key 6: L 16:[46,53] -> 24:[54,59] (moves 8, could 2) — across the 7♭9 whose ♭V triad leaves the LH its 3rd alone',
   'voicings:one-minute': 'generate.ts voicings / chartDrills.ts — 12 takes; e.g. voicings-5#2 key 0: L 2:[49,54,55,59] -> 4:[53,57,60,64] (moves 5, could 2)',
   'voicings:v-sevenths': 'generate.ts voicings / chartDrills.ts — 12 takes; e.g. voicings-2#0 key 0: L 0:[50,53,57,60] -> 2:[43,47,50,53] (moves 7, could 2)',
 };
@@ -394,18 +411,8 @@ const PENDING_DOUBLE: Record<string, string> = {
   'k-gig:gg-brh': 'gigDrills.ts — 24 takes; e.g. k-gig-4#0 key 0: 22:[39,66,69,72,75]',
   'k-gig:gg-intro': 'gigDrills.ts — 12 takes; e.g. k-gig-7#1 key 0: 0:[38,53,65,69,72,76]',
   'k-gig:gg-tune': 'gigDrills.ts — 72 takes; e.g. k-gig-9#1 key 0: 0:[48,52,58,76]',
-  'k-gospel:gs-1625': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-8#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-68': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-13#0 key 0: 0:[36,48,55,60,64]',
-  'k-gospel:gs-band': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-14#0 key 0: 0:[36,48,55,60,64]',
-  'k-gospel:gs-chrom': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-7#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-dim': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-9#0 key 0: 0:[41,57,60,65]',
-  'k-gospel:gs-grace': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-11#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-minor': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-4#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-plagal': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-1#0 key 0: 0:[36,64,67,72]',
-  'k-gospel:gs-rock': 'soulStyles.ts genSoulPiano — 36 takes; e.g. k-gospel-2#0 key 0: 0:[36,60,64,67]',
-  'k-gospel:gs-sus': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-6#0 key 0: 4:[36,55,60,64]',
-  'k-gospel:gs-trit': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-10#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-walk': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-5#0 key 0: 0:[36,55,60,64]',
+  'k-gospel:gs-dim': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-9#0 key 0: 8:[43,55,60,64] — I/5 doubles its bass G in the RH: owner decision (slash triad); the °7 over its root no longer doubles',
+  'k-gospel:gs-walk': "soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-5#0 key 0: 2:[38,58,62,65] — the walk-up's slash triads (B♭/D, C/E, D/F♯) double their bass in the RH: owner decision (the rule covers the root only)",
   'k-harm:hm-borrow': 'headDrills.ts genHarm — 60 takes; e.g. k-harm-11#0 key 0: 0:[48,67,69,72,76]',
   'k-harm:hm-close': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-3#0 key 0: 0:[48,67,71,72,76]',
   'k-harm:hm-drop2': 'headDrills.ts genHarm — 252 takes; e.g. k-harm-4#0 key 0: 0:[48,60,67,71,76]',
@@ -416,16 +423,6 @@ const PENDING_DOUBLE: Record<string, string> = {
   'k-harm:hm-sixdrop2': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-10#0 key 0: 0:[48,60,67,69,76]',
   'k-harm:hm-triad': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-13#0 key 0: 0:[48,67,72,76]',
   'k-indep:ind-dyn': 'indepDrills.ts — 48 takes; e.g. k-indep-7#0 key 0: 0:[36,40,43,60]',
-  'k-keys:km-bridge': 'keyMoveDrills.ts — 12 takes; e.g. k-keys-3#1 key 0: 0:[40,62,64,68,71]',
-  'k-keys:km-dim': 'keyMoveDrills.ts — 36 takes; e.g. k-keys-7#0 key 0: 0:[48,60,64,67,69]',
-  'k-keys:km-dim251': 'keyMoveDrills.ts — 36 takes; e.g. k-keys-8#0 key 0: 0:[50,60,62,65,69]',
-  'k-keys:km-dimall': 'keyMoveDrills.ts — 96 takes; e.g. k-keys-9#0 key 0: 0:[48,60,64,67,69]',
-  'k-keys:km-dimb9': 'keyMoveDrills.ts — 60 takes; e.g. k-keys-10#0 key 0: 0:[48,60,64,67,69]',
-  'k-keys:km-direct': 'keyMoveDrills.ts — 48 takes; e.g. k-keys-4#0 key 0: 0:[48,60,64,67,71]',
-  'k-keys:km-iiv': 'keyMoveDrills.ts — 72 takes; e.g. k-keys-5#0 key 0: 0:[48,60,64,67,71]',
-  'k-keys:km-pivot': 'keyMoveDrills.ts — 48 takes; e.g. k-keys-6#0 key 0: 0:[48,60,64,67,71]',
-  'k-keys:km-tritone': 'keyMoveDrills.ts — 48 takes; e.g. k-keys-11#0 key 0: 0:[48,60,64,67,71]',
-  'k-keys:km-turn': 'keyMoveDrills.ts — 48 takes; e.g. k-keys-1#0 key 0: 0:[48,60,64,67,71]',
   'k-mediant:md-coltrane': 'colorDrills.ts genColor — 12 takes; e.g. k-mediant-6#0 key 0: 8:[40,66,68,71,75,76]',
   'k-mediant:md-sev': 'colorDrills.ts genColor — 12 takes; e.g. k-mediant-5#0 key 0: 0:[48,55,60,64,71]',
   'k-organ:org-hold': 'colorDrills.ts genColor — 12 takes; e.g. k-organ-10#0 key 0: 0:[36,64,70,72]',
@@ -444,28 +441,9 @@ const PENDING_DOUBLE: Record<string, string> = {
   'k-reharm:rh-pedalpt': 'generate.ts genReharm / colorDrills.ts — 12 takes; e.g. k-reharm-12#1 key 0: 0:[48,64,67,72]',
   'k-reharm:rh-planing': 'generate.ts genReharm / colorDrills.ts — 12 takes; e.g. k-reharm-10#0 key 0: 0:[38,50,55,60,65,69]',
   'k-reharm:rh-reharm': 'generate.ts genReharm / colorDrills.ts — 48 takes; e.g. k-reharm-4#0 key 0: 0:[36,47,62,64,67,71]',
-  'k-sharm:cm-expand': 'harmLadder.ts genHarmPiano / Harris — 24 takes; e.g. k-sharm-33#0 key 0: 4:[55,60,64,67]',
-  'k-sharm:hl-7b': 'harmLadder.ts genHarmPiano / Harris — 156 takes; e.g. k-sharm-13#0 key 0: 0:[38,50,53,57,60]',
-  'k-sharm:hl-tb': 'harmLadder.ts genHarmPiano / Harris — 24 takes; e.g. k-sharm-10#6 key 0: 0:[41,53,57,60]',
-  'k-sharm:mv-first': 'harmLadder.ts genHarmPiano / Harris — 12 takes; e.g. k-sharm-37#0 key 0: 0:[38,65,69,71,74]',
-  'k-sharm:mv-mmm': 'harmLadder.ts genHarmPiano / Harris — 12 takes; e.g. k-sharm-37#2 key 0: 0:[36,64,67,69,72]',
-  'k-sharm:sf-comp': 'harmLadder.ts genHarmPiano / Harris — 24 takes; e.g. k-sharm-30#0 key 0: 0:[36,64,67,69,72]',
-  'k-sharm:sf-minor': 'harmLadder.ts genHarmPiano / Harris — 12 takes; e.g. k-sharm-32#0 key 0: 0:[38,65,68,72,74]',
-  'k-sharm:sf-voice': 'harmLadder.ts genHarmPiano / Harris — 36 takes; e.g. k-sharm-26#0 key 0: 0:[43,65,67,71,74]',
-  'k-sharm:shell4': 'harmLadder.ts genHarmPiano / Harris — 12 takes; e.g. k-sharm-39#0 key 0: 0:[43,53,62,65,67,71]',
-  'k-sharm:sixth5': 'harmLadder.ts genHarmPiano / Harris — 24 takes; e.g. k-sharm-36#0 key 0: 1:[36,60,63,66,69]',
-  'k-sharm:sub-tune': 'harmLadder.ts genHarmPiano / Harris — 24 takes; e.g. k-sharm-42#0 key 0: 0:[36,64,67,69,72]',
-  'k-sharm:tm-res': 'harmLadder.ts genHarmPiano / Harris — 12 takes; e.g. k-sharm-39#1 key 0: 1:[43,61,64,67,70]',
-  'k-sharm:v7-d2': 'harmLadder.ts genHarmPiano / Harris — 48 takes; e.g. k-sharm-34#0 key 0: 0:[43,53,59,62,67]',
   'k-sixdim:sd-aux': 'generate.ts genSixDim — 24 takes; e.g. k-sixdim-11#0 key 0: 0:[36,60,64,67,69]',
-  'k-sixdim:sd-form': 'generate.ts genSixDim — 24 takes; e.g. k-sixdim-9#0 key 0: 0:[38,62,65,69,72]',
-  'k-sixdim:sd-forms': 'generate.ts genSixDim — 36 takes; e.g. k-sixdim-10#0 key 0: 0:[36,63,67,69,72]',
-  'k-sixdim:sd-iivi': 'generate.ts genSixDim — 24 takes; e.g. k-sixdim-8#0 key 0: 0:[38,60,62,65,69]',
   'k-sixdim:sd-m6keys': 'generate.ts genSixDim — 24 takes; e.g. k-sixdim-13#0 key 0: 0:[36,63,67,69,72]',
-  'k-sixdim:sd-move': 'generate.ts genSixDim — 24 takes; e.g. k-sixdim-12#0 key 0: 0:[52,64,67,69,72]',
   'k-sixdim:sd-oblique': 'generate.ts genSixDim — 24 takes; e.g. k-sixdim-3#0 key 0: 0:[36,55,57,60]',
-  'k-sixdim:sd-passing': 'generate.ts genSixDim — 24 takes; e.g. k-sixdim-5#0 key 0: 0:[48,64,67,69,72]',
-  'k-sixdim:sd-spread': 'generate.ts genSixDim — 12 takes; e.g. k-sixdim-4#1 key 0: 0:[52,57,60,67,72]',
   'k-tex:tx-closed': 'soloPianoDrills.ts — 24 takes; e.g. k-tex-10#0 key 0: 0:[64,67,71,72,76]',
   'k-tex:tx-juggle': 'soloPianoDrills.ts — 36 takes; e.g. k-tex-20#0 key 0: 32:[36,47,52,76]',
   'k-tex:tx-repq': 'soloPianoDrills.ts — 15 takes; e.g. k-tex-16#0 key 0: 2:[45,48,55,84]',
@@ -483,7 +461,6 @@ const PENDING_DOUBLE: Record<string, string> = {
   'k-tune:tn-rhmel': 'headDrills.ts genTunePiano — 84 takes; e.g. k-tune-9#4 key 0: 0:[48,52,59,76]',
   'k-vl:vl-bass': 'voiceLeadDrills.ts — 60 takes; e.g. k-vl-2#0 key 0: 0:[48,60,64,67]',
   'k-vl:vl-melody': 'voiceLeadDrills.ts — 48 takes; e.g. k-vl-8#0 key 0: 0:[50,69,72,74,77]',
-  'voicings:chart~upper': 'generate.ts voicings / chartDrills.ts — 12 takes; e.g. voicings-16#3 key 0: 20:[55,61,75,79,82]',
 };
 
 // ───────────────────────── the sweep ─────────────────────────
@@ -536,7 +513,7 @@ function sweep(): Found {
       const d = key === 0 ? d0 : gen(it.spec, key);
       if (!d) continue;
       if (!tag.leap) {
-        const ls = leaps(d.notes, { allVoices: ROOTLESS.test(it.spec.kind), melodyTop: !!tag.melody });
+        const ls = leaps(d.notes, { allVoices: ROOTLESS.test(it.spec.kind) || !!tag.forms, melodyTop: !!tag.melody, forms: !!tag.forms });
         if (ls.length) add(leap, it.key, `${it.id} key ${key}: ${ls[0].hand} ${fmt(ls[0].from)} -> ${fmt(ls[0].to)} (moves ${ls[0].move}, could ${Math.max(2, ls[0].opt)}) ×${ls.length}`);
       }
       if (!tag.doubles) {
@@ -597,6 +574,18 @@ describe('the measure', () => {
   it('doubling and the leading tone', () => {
     expect(doublings([{ pitch: 52, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 64, beat: 0 }, { pitch: 67, beat: 0 }])).toHaveLength(1);
     expect(ltDoublings([{ pitch: 43, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 62, beat: 0 }, { pitch: 71, beat: 0 }], 0)).toHaveLength(1);
+  });
+  it('the pop / gospel tier rule: a triad doubles its LH root only at T0–T2 (contentTier); from T3 the 9 replaces it', () => {
+    const gospel = catalog().find((f) => f.id === 'k-gospel')!;
+    for (const l of gospel.levels) {
+      const doubled = l.specs.some((sp) => GOSPEL_DOUBLED_ROOT_KINDS.has(sp.kind));
+      const tier = contentTier(l.id)!;
+      expect(doubled ? tier <= 2 : tier > 2, `${l.id} tier ${tier}`).toBe(true);
+    }
+    // k-gospel-5 (T3) in C: the closing C over C plays D–E–G / E–G–D, never a C in the right hand
+    const d = generate({ ...gospel.levels[4].specs[0], key: 0 } as DrillSpec);
+    const last = Math.max(...d.notes.map((n) => n.beat));
+    expect(d.notes.filter((n) => n.beat === last && n.hand === 'R').map((n) => n.pitch % 12).sort((a, b) => a - b)).toEqual([2, 4, 7]);
   });
 });
 

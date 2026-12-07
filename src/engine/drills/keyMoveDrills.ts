@@ -141,19 +141,24 @@ export function kmPlan(s: DrillSpec, strings?: number[], tuning?: string): { it:
   const it = kmItem(s.kind, s.option ?? 0, A);
   const chords = vlChords(it.chords);
   const guitar = !!strings;
-  const type: VLType = it.triad ? 'triad' : guitar ? 'drop2' : s.kind === 'km-bridge' && (s.option ?? 0) === 0 ? 'guide' : 'close';
+  // Piano 7th / 6th chords: drop 2 spread over the hands (LH the dropped voice, RH the top three), no LH root under a
+  // chord that holds it (owner 2026-12-07: no doubled notes in jazz voicings). The guide tones keep their LH root. The
+  // pop-lift triads over the LH root: k-keys sits at T6+, above the beginner tiers, so the 9 replaces the root in the
+  // RH (3–5–9, the pop/gospel tier rule: the doubled root only at T0–T2). Guitar keeps its plain triads (no LH root).
+  const type: VLType = it.triad ? (guitar ? 'triad' : 'add9') : guitar ? 'drop2' : s.kind === 'km-bridge' && (s.option ?? 0) === 0 ? 'guide' : 'drop2';
+  const pianoDrop = !guitar && type === 'drop2';
   const base: VLGoal = {
     chords,
     at: chordBeats(it.chords),
     type,
-    tol: type === 'triad' ? 1 : 2,
-    lo: guitar ? 40 : type === 'guide' ? 52 : 53,
+    tol: type === 'triad' || type === 'add9' ? 1 : 2,
+    lo: guitar ? 40 : type === 'guide' ? 52 : pianoDrop ? 46 : 53,
     hi: guitar ? 88 : type === 'guide' ? 76 : 79,
     flats: flatsFor(A),
-    ...(guitar ? { strings: [strings!], tuning: tuning ?? 'standard' } : { bass: true }),
-    ...(type !== 'triad' ? { sevenToThree: true } : {}),
+    ...(guitar ? { strings: [strings!], tuning: tuning ?? 'standard' } : pianoDrop ? {} : { bass: true }),
+    ...(type !== 'triad' && type !== 'add9' ? { sevenToThree: true } : {}),
   };
-  const goal: VLGoal = { ...base, first: firstOf(chords[0], base, type === 'triad' ? 66 : type === 'guide' ? 62 : 65) };
+  const goal: VLGoal = { ...base, first: firstOf(chords[0], base, type === 'add9' ? 61 : type === 'triad' ? 66 : type === 'guide' ? 62 : pianoDrop ? 62 : 65) };
   return { it, goal, path: ledPath(goal) };
 }
 
@@ -181,7 +186,10 @@ export function ledPath(g: VLGoal): number[][] {
       let arg = -1;
       cands[k - 1].forEach((u, j) => {
         if (!Number.isFinite(cost[j])) return;
-        const d = cost[j] + motion(measuredOf(u, g.type), measuredOf(v, g.type)).total;
+        const mu = measuredOf(u, g.type);
+        const mv = measuredOf(v, g.type);
+        // piano: a voice leaping (5+ semitones) costs extra, so the hand steps where all voices could step
+        const d = cost[j] + motion(mu, mv).total + (g.strings || mu.length !== mv.length ? 0 : 12 * mu.filter((p, i) => Math.abs(mv[i] - p) >= 5).length);
         if (d < best && clean(u, v, k)) {
           best = d;
           arg = j;
@@ -217,6 +225,11 @@ export function genKeyMovePiano(s: DrillSpec): Drill {
     const dur = it.chords[k].beats;
     const id = k + 1;
     const sorted = full.slice().sort((a, b) => a - b);
+    if (!goal.bass) {
+      // drop 2 over the hands: the LH the dropped (lowest) voice, the RH the top three
+      sorted.forEach((p, j) => notes.push({ pitch: p, beat, dur, hand: j === 0 ? 'L' : 'R', chordId: id }));
+      return;
+    }
     sorted.forEach((p) => notes.push({ pitch: p, beat, dur, hand: 'R', chordId: id }));
     const r = goal.chords[k].root;
     const opts = [36, 48].map((o) => o + mod12(r - o)).filter((p) => p >= 38 && p <= 55 && p < sorted[0]);
@@ -226,7 +239,7 @@ export function genKeyMovePiano(s: DrillSpec): Drill {
   });
   notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
   const chordSets: NonNullable<DrillGoal['chordSets']> = goal.chords.map((c, k) => {
-    const req = [...new Set([...typePcs(c, goal.type), c.root])].sort((a, b) => a - b);
+    const req = [...new Set([...typePcs(c, goal.type), ...(goal.bass ? [c.root] : [])])].sort((a, b) => a - b);
     return { chordId: k + 1, required: req, allowed: req };
   });
   return {
