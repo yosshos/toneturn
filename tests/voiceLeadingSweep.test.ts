@@ -34,6 +34,8 @@ import { guitarCatalog } from '../src/engine/drills/guitar';
 import { parseChart } from '../src/engine/charts';
 import { roles } from '../src/engine/drills/chartDrills';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
+import { contentTier } from '../src/engine/contentTier';
+import { GOSPEL_DOUBLED_ROOT_KINDS } from '../src/engine/drills/soulStyles';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const cdist = (a: number, b: number) => Math.min(mod(a - b), mod(b - a));
@@ -153,6 +155,11 @@ const TAGS: Record<string, Tag> = {
   'k-sharm:hl-w2': { forms: "the owner's two-hand A then B on every degree: both forms of each chord in turn (A on the 3rd, B on the 7th)" },
   'k-sharm:hl-rl': { forms: 'rootless A then B on every degree: both forms of each chord in turn (A from the 3rd, B from the 7th)' },
   'k-sharm:cm-expand': { leap: "Echols's elevator: nine fixed floors (unison, 3rds … drop 2&4, double octave) climbed and come down, the voices expand and contract by definition", doubles: 'the elevator starts on a unison and passes the octave / double-octave floors: the doubling is the floor (Echols)' },
+  'k-gospel:gs-plagal': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
+  'k-gospel:gs-rock': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
+  'k-gospel:gs-minor': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
+  'k-gospel:gs-68': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T6+)' },
+  'k-gospel:gs-band': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T7)' },
   'k-sixdim:sd-move': { leap: 'positions drill (Harris "chords move to chords"): each of the four positions of the 6th chord steps to the diminished above and below and back; the next bar starts the next position' },
   'k-sixdim:sd-spread': { doubles: 'op 1 doubles the melody an octave down in the RH by design (octave melody with the inner voice between, Harris spreads)' },
   'g-harm:hl-ti': { leap: INV },
@@ -323,9 +330,7 @@ const PENDING_LEAP: Record<string, string> = {
   'k-gig:gg-intro': 'gigDrills.ts — 9 takes; e.g. k-gig-1#2 key 8: L 10:[45,50,51,55] -> 12:[56,60,61,65] (moves 10, could 2)',
   'k-gig:gg-tune': 'gigDrills.ts — 41 takes; e.g. k-gig-9#0 key 8: L 10:[45,50,51,55] -> 12:[56,60,61,65] (moves 10, could 2)',
   'k-gospel:gs-1625': 'soulStyles.ts genSoulPiano — 8 takes; e.g. k-gospel-8#1 key 3: R 4:[54,57,60,64] -> 6:[64,67,70,73] (moves 10, could 2)',
-  'k-gospel:gs-chrom': 'soulStyles.ts genSoulPiano — 1 takes; e.g. k-gospel-7#0 key 3: R 4:[64,68,70,73] -> 6:[59,62,65,69] (moves 6, could 2)',
   'k-gospel:gs-rock': 'soulStyles.ts genSoulPiano — 36 takes; e.g. k-gospel-2#0 key 0: R 14:[72,77,81] -> 16:[67,72,76] (moves 5, could 2)',
-  'k-gospel:gs-sus': 'soulStyles.ts genSoulPiano — 3 takes; e.g. k-gospel-6#1 key 2: R 2:[55,59,61] -> 4:[57,62,66] (moves 5, could 2)',
   'k-gospel:gs-trit': 'soulStyles.ts genSoulPiano — 3 takes; e.g. k-gospel-10#0 key 3: R 4:[53,55,58,62] -> 6:[63,66,69,73] (moves 11, could 2)',
   'k-harm:hm-shared': 'headDrills.ts genHarm — 26 takes; e.g. k-harm-8#0 key 0: L 10:[38,48] -> 12:[43,57] (moves 9, could 3)',
   'k-harrisline:hl-upbeat': 'harrisLineDrills.ts — 24 takes; e.g. k-harrisline-8#0 key 0: L 3.5:[50,60] -> 5.5:[43,53] (moves 7, could 5)',
@@ -406,18 +411,8 @@ const PENDING_DOUBLE: Record<string, string> = {
   'k-gig:gg-brh': 'gigDrills.ts — 24 takes; e.g. k-gig-4#0 key 0: 22:[39,66,69,72,75]',
   'k-gig:gg-intro': 'gigDrills.ts — 12 takes; e.g. k-gig-7#1 key 0: 0:[38,53,65,69,72,76]',
   'k-gig:gg-tune': 'gigDrills.ts — 72 takes; e.g. k-gig-9#1 key 0: 0:[48,52,58,76]',
-  'k-gospel:gs-1625': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-8#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-68': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-13#0 key 0: 0:[36,48,55,60,64]',
-  'k-gospel:gs-band': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-14#0 key 0: 0:[36,48,55,60,64]',
-  'k-gospel:gs-chrom': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-7#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-dim': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-9#0 key 0: 0:[41,57,60,65]',
-  'k-gospel:gs-grace': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-11#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-minor': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-4#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-plagal': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-1#0 key 0: 0:[36,64,67,72]',
-  'k-gospel:gs-rock': 'soulStyles.ts genSoulPiano — 36 takes; e.g. k-gospel-2#0 key 0: 0:[36,60,64,67]',
-  'k-gospel:gs-sus': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-6#0 key 0: 4:[36,55,60,64]',
-  'k-gospel:gs-trit': 'soulStyles.ts genSoulPiano — 12 takes; e.g. k-gospel-10#0 key 0: 0:[36,55,60,64]',
-  'k-gospel:gs-walk': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-5#0 key 0: 0:[36,55,60,64]',
+  'k-gospel:gs-dim': 'soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-9#0 key 0: 8:[43,55,60,64] — I/5 doubles its bass G in the RH: owner decision (slash triad); the °7 over its root no longer doubles',
+  'k-gospel:gs-walk': "soulStyles.ts genSoulPiano — 24 takes; e.g. k-gospel-5#0 key 0: 2:[38,58,62,65] — the walk-up's slash triads (B♭/D, C/E, D/F♯) double their bass in the RH: owner decision (the rule covers the root only)",
   'k-harm:hm-borrow': 'headDrills.ts genHarm — 60 takes; e.g. k-harm-11#0 key 0: 0:[48,67,69,72,76]',
   'k-harm:hm-close': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-3#0 key 0: 0:[48,67,71,72,76]',
   'k-harm:hm-drop2': 'headDrills.ts genHarm — 252 takes; e.g. k-harm-4#0 key 0: 0:[48,60,67,71,76]',
@@ -579,6 +574,18 @@ describe('the measure', () => {
   it('doubling and the leading tone', () => {
     expect(doublings([{ pitch: 52, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 64, beat: 0 }, { pitch: 67, beat: 0 }])).toHaveLength(1);
     expect(ltDoublings([{ pitch: 43, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 62, beat: 0 }, { pitch: 71, beat: 0 }], 0)).toHaveLength(1);
+  });
+  it('the pop / gospel tier rule: a triad doubles its LH root only at T0–T2 (contentTier); from T3 the 9 replaces it', () => {
+    const gospel = catalog().find((f) => f.id === 'k-gospel')!;
+    for (const l of gospel.levels) {
+      const doubled = l.specs.some((sp) => GOSPEL_DOUBLED_ROOT_KINDS.has(sp.kind));
+      const tier = contentTier(l.id)!;
+      expect(doubled ? tier <= 2 : tier > 2, `${l.id} tier ${tier}`).toBe(true);
+    }
+    // k-gospel-5 (T3) in C: the closing C over C plays D–E–G / E–G–D, never a C in the right hand
+    const d = generate({ ...gospel.levels[4].specs[0], key: 0 } as DrillSpec);
+    const last = Math.max(...d.notes.map((n) => n.beat));
+    expect(d.notes.filter((n) => n.beat === last && n.hand === 'R').map((n) => n.pitch % 12).sort((a, b) => a - b)).toEqual([2, 4, 7]);
   });
 });
 

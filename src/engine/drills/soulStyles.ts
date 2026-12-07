@@ -30,6 +30,7 @@ import { all12 } from './keys12';
 import { closeVoicings, rootless, voiceLead } from '../band';
 import { parseChart, type ChartChordEv } from '../charts';
 import { chartKind } from './chartDrills';
+import { motion as planMotion } from './voicePlan';
 import { noteNameIn, transposeTextIn } from '../stdKey';
 import type { StyleId } from '../styles';
 import type { Tuning } from '../fretboard';
@@ -91,14 +92,26 @@ function triads(pcs: number[], lo: number, hi: number): number[][] {
   }
   return out;
 }
-/** The right hand's voicing of a chord: a close triad (3 notes) or, on a 7th chord, the rootless form; voice-led. */
-function rhOf(key: number, c: Ch, prev: number[] | null, kind: 'triad' | 'rootless' = c.iv.length > 3 ? 'rootless' : 'triad'): number[] {
+/** voiceLead with a price on a voice leaping a 4th or more (voice-leading sweep, owner 2026-12-07: minimal motion). */
+function leadNear(cands: number[][], prev: number[] | null): number[] {
+  if (!prev || !cands.length) return voiceLead(cands, prev);
+  const b = [...prev].sort((x, y) => x - y);
+  const cost = (v: number[]) => {
+    const a = [...v].sort((x, y) => x - y);
+    return planMotion(a, b) + 0.5 * Math.abs(a[a.length - 1] - b[b.length - 1]);
+  };
+  return cands.slice().sort((x, y) => cost(x) - cost(y))[0];
+}
+/** The right hand's voicing of a chord: a close triad (3 notes) or, on a 7th chord, the rootless form; voice-led.
+ * `nine`: the triad's root replaced by the 9 (3-5-9 close, over the root in the LH: the pop / gospel tier rule). */
+function rhOf(key: number, c: Ch, prev: number[] | null, kind: 'triad' | 'rootless' = c.iv.length > 3 ? 'rootless' : 'triad', nine = false): number[] {
   const e = evOf(key, c);
   if (kind === 'rootless') {
-    const v = voiceLead(rootless(e), prev);
-    return v.map((m) => (Math.min(...v) < 53 ? m + 12 : m));
+    // every placement with the bottom at F3 or above (voice-led among them, not raised an octave after the choice)
+    const cs = rootless(e).flatMap((v) => [v, v.map((m) => m + 12)]).filter((v) => Math.min(...v) >= 53 && Math.max(...v) <= 79);
+    return leadNear(cs, prev);
   }
-  return voiceLead(triads(c.iv.slice(0, 3).map((x) => e.root + x), 55, 67), prev);
+  return leadNear(nine ? triads([2, ...c.iv.slice(1, 3)].map((x) => e.root + x), 52, 67) : triads(c.iv.slice(0, 3).map((x) => e.root + x), prev ? 52 : 55, 67), prev);
 }
 /** A left-hand note in C2–B2. */
 const lhNote = (pc: number): number => 36 + mod(pc - 36);
@@ -177,16 +190,29 @@ function position(rootPc: number, iv: number[], k: number): number[] {
 /** The slash name of a triad voicing (its lowest note as the bass). */
 const slashName = (key: number, c: Ch, v: number[]): Ch => ({ ...c, bass: mod(Math.min(...v) - key) });
 
+/**
+ * The pop / gospel tier rule (owner 2026-12-07): a triad in the RH over its root in the LH may double the root only at
+ * the beginner tiers, T0–T2 — the k-gospel kinds of levels 1–4 (contentTier 2; tests/voiceLeadingSweep.test.ts checks
+ * the cutoff against contentTier). From T3 on, the RH's root becomes the 9 (an add9: G–D–E over C, D–E–G over C).
+ */
+export const GOSPEL_DOUBLED_ROOT_KINDS = new Set(['gs-plagal', 'gs-rock', 'gs-minor']);
 function genGospel(s: DrillSpec): Drill {
   const key = mod(s.key);
   const op = s.option ?? 0;
   const n = new Notes();
   let prev: number[] | null = null;
+  const addNine = !GOSPEL_DOUBLED_ROOT_KINDS.has(s.kind);
+  /** Above T2: a triad's root in the RH, over that root in the LH, moves up to the 9. */
+  const nine = (v: number[], c: Ch, bassPc: number): number[] =>
+    addNine && v.length === 3 && c.iv.length === 3 && mod(key + c.root) === bassPc ? v.map((m) => (mod(m) === bassPc ? m + 2 : m)).sort((a, b) => a - b) : v;
+  /** The RH of a chord over `bassPc`, voice-led among the add9 shapes when the rule applies. */
+  const rhFor = (c: Ch, bassPc: number): number[] => rhOf(key, c, prev, undefined, addNine && c.iv.length === 3 && mod(key + c.root) === bassPc);
   /** Lay the steps out: the right hand voiced (or given), the left hand on the bass. */
   const lay = (steps: Step[], o: { rh?: (c: Ch, i: number) => number[] | null; lh?: 'root' | 'pedal' | 'octave'; graces?: boolean } = {}) => {
     let at = 0;
     steps.forEach(([c, b], i) => {
-      const v = o.rh?.(c, i) ?? rhOf(key, c, prev);
+      const bassPc = o.lh === 'pedal' ? key : mod(key + (c.bass ?? c.root));
+      const v = nine(o.rh?.(c, i) ?? rhFor(c, bassPc), c, bassPc);
       prev = v;
       if (o.graces) {
         // a grace a half step below the chord's 3rd (Pianote: "slide from a black key to the white target")
@@ -194,14 +220,13 @@ function genGospel(s: DrillSpec): Drill {
         n.add(at, b, v.filter((m) => mod(m) !== third), 'R');
         for (const m of v.filter((x) => mod(x) === third)) n.add(at, b, [m], 'R', { graces: [{ pitch: m - 1, slash: true }] });
       } else n.add(at, b, v, 'R');
-      const bassPc = o.lh === 'pedal' ? key : mod(key + (c.bass ?? c.root));
       n.add(at, b, o.lh === 'octave' ? [lhLow(bassPc), lhLow(bassPc) + 12] : [lhNote(bassPc)], 'L');
       at += b;
     });
     return at;
   };
   const end = (at: number, c: Ch = I) => {
-    const v = rhOf(key, c, prev);
+    const v = rhFor(c, mod(key + c.root));
     n.add(at, 4, v, 'R');
     n.add(at, 4, [lhNote(mod(key + c.root))], 'L');
   };
@@ -261,7 +286,7 @@ function genGospel(s: DrillSpec): Drill {
       const steps: Step[] = op
         ? fill([[ii, 2], [ch(0, MAJ, '', 4), 1], [ch(2, MAJ, '', 6), 1], [V, 4]], 8)
         : fill([[I, 2], [ch(10, MAJ, '', 2), 1], [ch(0, MAJ, '', 4), 1], [ch(5, [0, 4, 7, 11], 'maj7'), 4]], 8);
-      const at = lay(steps, { rh: (c) => (c.suf === 'maj7' ? voiceLead(triads([key + 9, key + 12, key + 16], 55, 67), prev) : null), lh: 'root' });
+      const at = lay(steps, { rh: (c) => (c.suf === 'maj7' ? voiceLead(triads([key + 9, key + 12, key + 16], 52, 67), prev) : null), lh: 'root' });
       end(at);
       return pianoDone(s, n, titleOf(op ? 'The 2–5 walk-up: the bass 2–3–♯4–5' : 'The 1–4 walk-up: the bass 1–2–3–4', op ? 'העלייה מ־2 ל־5: הבס 2–3–♯4–5' : 'העלייה מ־1 ל־4: הבס 1–2–3–4', key), {}, { chart: [...chartOf(key, steps), nameIn(key, key)] });
     }
@@ -298,7 +323,9 @@ function genGospel(s: DrillSpec): Drill {
       const steps = fill([[IV, 4], [ch(6, [0, 3, 6, 9], '°7'), 4], [ch(0, MAJ, '', 7), 2], [ch(7, DOM, '7'), 2], [I, 4]], 8);
       let at = 0;
       steps.forEach(([c, b], i) => {
-        const v = c.suf === '°7' ? voiceLead(closeVoicings(evOf(key, c)), prev) : rhOf(key, c, prev);
+        // the °7 over its own root: the RH leaves the bass's pitch out (no pitch class twice, owner 2026-12-07)
+        const bpc = mod(key + (c.bass ?? c.root));
+        const v = c.suf === '°7' ? voiceLead(closeVoicings(evOf(key, c)), prev).filter((m) => mod(m) !== bpc) : rhFor(c, bpc);
         prev = v;
         n.add(at, b, v, 'R');
         const lhOf = op ? lhLow : lhNote;
@@ -359,7 +386,7 @@ function genGospel(s: DrillSpec): Drill {
       const steps = fill([[I, 4], [IV, 4]], 8);
       let at = 0;
       for (const [c] of steps) {
-        const v = rhOf(key, c, prev);
+        const v = rhFor(c, mod(key + c.root));
         prev = v;
         for (let k = 0; k < 12; k++) n.add(at + k / 3, 1 / 3, v, 'R', k % 3 === 0 ? { accent: true } : {});
         const r = lhLow(mod(key + c.root));
