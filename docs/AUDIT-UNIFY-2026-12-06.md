@@ -131,3 +131,38 @@ Each step adds a sweep test that forbids a copy outside the canonical module.
 **Some splits were owner decisions:** Ear's promotion round, and instrument rank from passed cells (SPEC-HOLISTIC-2). Aligning them is a product question, not a cleanup.
 
 **Decided 2026-12-06 (owner):** one level structure in every course: evidence, then "Level N ready", then a ~2-minute promotion round (Ear: questions; instruments and voice: played takes). The automatic rank rise and the side ranks are folded in.
+
+## Step 3 built (2026-12-07): the one selection function
+
+`src/engine/drills/select.ts` (`pickSet`, `needOf`, `sessionSlots`) chooses what a session offers on both axes of the spiral:
+- **By key** (`keyCoach.ts` `keySelect`): the key's exercises.
+- **By topic** (`coach.ts` `armSpiral`): the keys of one exercise.
+
+Owner requests it implements (2026-12-06/07):
+- **Least practised first.** Need = 0.45 × mastery gap + 0.35 × days since played (7 = full) + 0.20 × short of this week's 2 visits.
+  - Played today or yesterday: −0.30.
+  - Due for its measuring take near its target: +0.35, so finishing what is almost passed beats starting anew.
+- **Hierarchy as a gate.** A partial pass is enough to start the next element (coordination stages passed, or half the target tempo clean).
+  - 7th chords wait for the triads.
+  - A lick waits for the shape it goes into, and for the lick before it.
+  - The harmonised rungs keep S10's wait for the scale's A-3 (they still count as candidates and join once it passes).
+- **Session length.** Under 20 min: 2 slots; under 40: 3; otherwise 4; a beginner gets 2. The total of distinct elements in a session is capped at the slots (+1 from 30 min), and a finished element is not replaced past the cap.
+- **At most one brand-new element** a session. Free slots go to review first.
+- **The scale opens every key session.**
+  - While its coordination stages are open, it is a must.
+  - Otherwise it is a candidate like the rest. When it is not chosen, it is a two-take warm-up and leaves the rotation.
+- **By topic: the set keeps the caller's order** (the key in progress first, so a run starts where it left off). At most one key never played.
+- A warm-up never lands on a due key, even outside the set, because the set refills by need.
+
+Proof: `tests/selectWeek.test.ts`, a real week of A♭ key sessions (15/30 min):
+- day 1: scale + ostinato;
+- days 2–3: 3rds + lick 1;
+- day 4: triads;
+- day 5: 7th chords;
+- day 6: lick into 3rds.
+
+Also `tests/spiralSweep.test.ts` (time zones) and `tests/keySession*.test.ts`.
+
+Not yet:
+- the daily workout's own walk (DA segments run linearly; see the daily-workout revision);
+- the variation layer (`variation.ts`, a parallel branch).

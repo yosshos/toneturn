@@ -22,6 +22,7 @@ import { achieved, climbCap, keysInProgress, reachedBpm, startBpm } from './achi
 import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, expectedStep, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, takeQuality, stepCtx, tempoStep, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
+import { pickSet, sessionSlots, type SelectCand } from './select';
 import { distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 type T2 = { en: string; he: string };
@@ -427,8 +428,10 @@ function armWarmElsewhere(fam0: FamilyDef, c: CoachState, items: Record<string, 
   const at = new Date(c.startedAt).toISOString();
   const due = (d: Drill) => !!items[d.itemId] && coldTake(items[d.itemId], at);
   const others = c.keys.filter((k) => k !== here && played(drillOf(level, c.spec, k, order)));
-  // 1. a key outside the spiral's set (not visited this session); 2. one in the set that is not due
-  const key = others.find((k) => !c.spiral?.set.includes(String(k))) ?? others.find((k) => !due(drillOf(level, c.spec, k, order)));
+  // 1. a key outside the spiral's set that is not due (owner 2026-12-07: a key outside the set may still join it later in
+  // the session — select.ts refills by need — so a due one is never warmed); 2. any key that is not due
+  const notDue = (k: number) => !due(drillOf(level, c.spec, k, order));
+  const key = others.find((k) => !c.spiral?.set.includes(String(k)) && notDue(k)) ?? others.find(notDue);
   if (key !== undefined) {
     c.side = { kind: 'warmup', step: c.step, key, spec: c.spec };
     return;
@@ -462,10 +465,26 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     c.spiral = undefined;
     return;
   }
-  c.keys = keys;
+  // the one selection function (select.ts, owner 2026-12-07): the keys least practised / least mastered first, the
+  // session's minutes set how many rotate; the set plays in the caller's order (the key in progress first: a run starts
+  // where it left off), at most one key never played, the rest join by need
+  const now = c.startedAt ?? Date.now();
+  const dt = new Date(now);
+  const today = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  const cands: SelectCand[] = keys.map((k, i) => {
+    const sts = level.specs.map((_, sp) => drillOf(level, sp, k, order)).map((d) => ({ d, st: items[d.itemId] }));
+    const share = Math.min(...sts.map(({ d, st }) => (st?.cleanBpm ?? 0) / Math.max(1, itemTargetBpm(d))));
+    const played = sts.filter((x) => !!x.st && x.st.takes > 0).map((x) => x.st!);
+    const last = played.map((x) => (x.last ?? '').slice(0, 10)).sort().pop() ?? '';
+    const week = new Set(played.flatMap((x) => (x.history ?? []).filter((h) => Date.parse(h.at) >= now - 7 * 86_400_000).map((h) => h.at.slice(0, 10)))).size;
+    const due = played.length > 0 && share >= PASS_SHARE - 1e-9 && sts.some(({ st }) => !!st && coldTake(st, new Date(now).toISOString()));
+    return { id: String(k), order: i, gap: Math.max(0, 1 - Math.min(1, share)), last, week, ready: true, ...(due ? { due: true } : {}) };
+  });
+  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), today);
+  c.keys = sel.order.map(Number);
   c.keyIdx = 0;
   const known = (id: string) => reachedBpm(achieved(items, drillOf(level, 0, Number(id), order))) > 0;
-  c.spiral = spiralStart('topic', keys.map(String), known, setSizeOf(c.minutes ?? SESSION_MIN, !c.skilled));
+  c.spiral = spiralStart('topic', sel.order, known, sel.set.length);
 }
 
 /**

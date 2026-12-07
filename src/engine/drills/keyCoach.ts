@@ -24,7 +24,8 @@ import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
 import { missBars, missGrade, missGradeLine, missShare, nextMissRun, noTempoPenalty, stepCtx, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
-import { setSizeOf, spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
+import { pickSet, sessionSlots, type SelectCand } from './select';
+import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
 /**
  * The pulse (notes per second) after a miss at `nps`, played at note value `per`: the one tempo rule's measured drop
@@ -130,6 +131,11 @@ export interface KsState {
    *  (scale, harmonised rung, rotating block …). Coordination stages are the blocked first exposure (their minute budget
    *  as before, SPEC-SPIRAL-PRACTICE §3); from the speed stage on, visits of 3 takes rotate over the set. */
   spiral?: Spiral;
+  /** select.ts (owner 2026-12-07): the most distinct elements this session plays (its slots, + 1 from 30 minutes); the
+   *  warm-up scale and the closing do not count. A finished element is not replaced past it. */
+  cap?: number;
+  /** The visit that only warms up (the known scale, not among the most needed). */
+  warmV?: number;
   /** Where each visit left off (its stage, item and pulse): a return re-enters a notch under it, without a warm-up. */
   left?: Record<string, { step: number; spec: number; nps: number; per: number }>;
   /** A warm-up / review: takes left, then the next open stage of the visit (or leave). */
@@ -512,6 +518,8 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   ks.coldCheck = null;
   ks.probe = false;
   ks.probeRH = false;
+  // the scale as a warm-up only (keySelect: known, not among the session's most needed) — two takes, then on
+  const warmOnly = !ks.visited.includes(v) && !!ks.spiral?.slots.find((x) => x.id === String(v))?.done && inf(fam.levels[idx[0]]).rung === 'scale';
   if (!ks.visited.includes(v)) ks.visited.push(v);
   const s0 = inf(fam.levels[idx[0]]);
   ks.visitBudget = budgetOf(fam, c, v, now);
@@ -570,7 +578,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   const played = rungKinds(fam, s0.rung).some((k) => kindPlayed(items, k));
   c.demo = !played;
   const sp = idx.find((i) => inf(fam.levels[i]).kind === 'speed');
-  if (!open.length || (sp !== undefined && open[0] > sp)) {
+  if (warmOnly || !open.length || (sp !== undefined && open[0] > sp)) {
     // U1: the rung is known up to its speed stage — two takes there at 0.9 × the best, then the next open stage (or on)
     const at = sp ?? idx[idx.length - 1];
     const d = stageDrill(fam.levels[at], 0);
@@ -588,7 +596,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     ks.free = false;
     ks.warmLeft = WARM_TAKES;
     ks.coldCheck = cold ? { nps: best * 0.9 } : null;
-    ks.warmNext = open.length ? open[0] : -1;
+    ks.warmNext = open.length && !warmOnly ? open[0] : -1;
     ks.review = !!g;
     ks.reviewHere = !!g;
     return;
@@ -622,6 +630,8 @@ function slotOk(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>)
   return (id) => {
     const v = Number(id);
     if (v === closingV || ks.finished.includes(v) || (gated && isHarm(fam, v))) return false;
+    // the session's element cap: a new element only while fewer than the cap were played
+    if (ks.cap !== undefined && !ks.visited.includes(v) && ks.visited.filter((x) => x !== closingV && x !== ks.warmV).length >= ks.cap) return false;
     const idx = visitSteps(fam, v);
     if (!idx.length) return false;
     return inf(fam.levels[idx[0]]).code === 'run' || idx.some((i) => playable(fam, c, fam.levels[i], items));
@@ -637,7 +647,115 @@ function keySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const idx = visitSteps(fam, Number(id));
     return rungKinds(fam, inf(fam.levels[idx[0]]).rung).some((k) => kindPlayed(items, k));
   };
-  return spiralStart('key', ids, known, setSizeOf(minutesOf(c), !c.skilled));
+  const sel = keySelect(fam, c, items, ids);
+  const sp = spiralStart('key', [...sel.order, ...ids.filter((id) => !sel.order.includes(id))], known, sel.set.length);
+  sp.set = sel.set.filter((id) => id !== sel.warm);
+  c.ks!.cap = sp.set.length + (minutesOf(c) >= 30 ? 1 : 0);
+  if (sel.warm !== null) c.ks!.warmV = Number(sel.warm);
+  // the scale only warms up (known, not among the most needed): one visit, then it leaves the rotation
+  if (sel.warm !== null) {
+    sp.cur = sel.warm;
+    const x = sp.slots.find((y) => y.id === sel.warm);
+    if (x) x.done = true;
+  } else sp.cur = sp.set[0] ?? sp.cur;
+  return sp;
+}
+
+/** A rung's shape for the hierarchy (SPEC-KEY-SESSION §B/§C): scale degrees, 3rds, triads, 7th chords; licks into them. */
+type Shape = '1' | '3' | 't' | '7';
+const shapeOfTitle = (en: string): Shape | null => (/7th chord/i.test(en) ? '7' : /triad/i.test(en) ? 't' : /\b3rds\b/i.test(en) ? '3' : /scale degree/i.test(en) ? '1' : null);
+/** A lick rung's lick (1–3) and the shape it goes into, read from its items' kind (`kl-<lick>-<shape>-<dir>`, keyLicks.ts);
+ *  null when the rung is not one lick into one shape (hands-together rows mix shapes). */
+const lickOf = (l: LevelDef): { lick: number; shape: Shape } | null => {
+  const ks = l.specs.map((sp) => /^kl-(\d)[a-z]*-([13t7])-/.exec(String((sp as { kind?: string }).kind ?? '')));
+  if (!ks.length || ks.some((m) => !m)) return null;
+  const [lick, shape] = [ks[0]![1], ks[0]![2]];
+  return ks.every((m) => m![1] === lick && m![2] === shape) ? { lick: Number(lick), shape: shape as Shape } : null;
+};
+const localDayOf = (now: number) => {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * The key axis's set by the one selection function (select.ts, owner 2026-12-07): every visit but the closing is a
+ * candidate; the hierarchy gates it (7th chords wait for the triads, a lick for the shape it goes into and for the lick
+ * before it; the harmonised rungs keep slotOk's wait for the scale's A-3); need = mastery gap + time since played + this
+ * week's days; the session's minutes set the slots. The scale is the first visit: a must while its coordination stages are
+ * open, else a candidate like the rest — not chosen, it is a short warm-up (`warm`) and leaves.
+ */
+function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, ids: string[]): { set: string[]; order: string[]; warm: string | null } {
+  const today = localDayOf(c.startedAt);
+  const weekAgo = c.startedAt - 7 * 86_400_000;
+  const drillsOf = (v: number) => visitSteps(fam, v).flatMap((i) => fam.levels[i].specs.map((_, k) => stageDrill(fam.levels[i], k)));
+  const speedOf = (v: number) => {
+    const idx = visitSteps(fam, v);
+    return idx.find((i) => inf(fam.levels[i]).kind === 'speed') ?? idx[idx.length - 1];
+  };
+  const gapOf = (v: number): number => {
+    const l = fam.levels[speedOf(v)];
+    if (passedNow(c, l, items)) return 0;
+    const shares = l.specs.map((_, k) => {
+      const d = stageDrill(l, k);
+      return (items[d.itemId]?.cleanBpm ?? 0) / Math.max(1, itemTargetBpm(d));
+    });
+    return Math.max(0, 1 - Math.min(1, ...shares));
+  };
+  // a partial pass is enough to start the next element: the coordination stages passed, or half the target tempo clean
+  const partial = (v: number): boolean => {
+    const idx = visitSteps(fam, v);
+    const sp = speedOf(v);
+    const coordDone = idx.filter((i) => i < sp).every((i) => passedNow(c, fam.levels[i], items));
+    return (idx.length > 1 && coordDone) || gapOf(v) <= 0.5;
+  };
+  const info = ids.map((id) => {
+    const v = Number(id);
+    const l0 = fam.levels[visitSteps(fam, v)[0]];
+    const sts = drillsOf(v).map((d) => items[d.itemId]).filter((x): x is ItemState => !!x && x.takes > 0);
+    const last = sts.map((x) => (x.last ?? '').slice(0, 10)).sort().pop() ?? '';
+    const days = new Set(sts.flatMap((x) => (x.history ?? []).filter((h) => Date.parse(h.at) >= weekAgo).map((h) => h.at.slice(0, 10))));
+    return { id, v, lk: lickOf(l0), title: l0.title.en, last, week: days.size, scale: inf(l0).rung === 'scale' };
+  });
+  const byShape = (sh: Shape) => info.find((x) => !x.lk && !x.scale && shapeOfTitle(x.title) === sh);
+  const byLick = (lick: number, sh: Shape) => info.find((x) => x.lk?.lick === lick && x.lk?.shape === sh);
+  const scale = info.find((x) => x.scale);
+  const ready = (x: (typeof info)[number]): boolean => {
+    const lk = x.lk;
+    if (lk) {
+      const base = lk.shape === '1' ? scale : byShape(lk.shape);
+      const prev = lk.lick > 1 ? byLick(lk.lick - 1, lk.shape) : undefined;
+      return (!base || partial(base.v)) && (!prev || partial(prev.v));
+    }
+    if (shapeOfTitle(x.title) === '7') {
+      const tri = byShape('t');
+      return !tri || partial(tri.v);
+    }
+    return true;
+  };
+  const scaleMust = !!scale && !partial(scale.v);
+  // due for its measuring take near its target (an earlier day's play, cold now): finishing it beats starting anew
+  const dueOf = (v: number): boolean => {
+    const l = fam.levels[speedOf(v)];
+    return l.specs.some((_, k) => {
+      const d = stageDrill(l, k);
+      const st = items[d.itemId];
+      return !!st && st.takes > 0 && (st.cleanBpm ?? 0) >= PASS_SHARE * itemTargetBpm(d) - 1e-9 && coldTake(st, new Date(c.startedAt).toISOString());
+    });
+  };
+  // a rung with no open stage or finished today is not offered (slotOk); one waiting for the scale's A-3 is (S10: it joins
+  // once A-3 passes — slotOk keeps it out until then)
+  const ok = (id: string): boolean => {
+    const v = Number(id);
+    const idx = visitSteps(fam, v);
+    if (!idx.length || c.ks!.finished.includes(v)) return false;
+    return inf(fam.levels[idx[0]]).code === 'run' || idx.some((i) => playable(fam, c, fam.levels[i], items));
+  };
+  const cands: SelectCand[] = info.map((x) => ({ id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}) }));
+  const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today);
+  const warm = scale && !r.set.includes(scale.id) ? scale.id : null;
+  // the scale always opens the session: chosen, it leads the set; else it warms up first
+  const set = scale && r.set.includes(scale.id) ? [scale.id, ...r.set.filter((id) => id !== scale.id)] : warm ? [warm, ...r.set] : r.set;
+  return { set, order: [...set, ...r.order.filter((id) => !set.includes(id))], warm };
 }
 
 /** The visit's minute budget (coordination stages only: SPEC-SPIRAL-PRACTICE §3; speed visits end by the spiral's takes). */
@@ -779,7 +897,7 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
     },
   };
   c.ks!.spiral = keySpiral(fam, c, items);
-  openVisit(fam, c, 0, items, now);
+  openVisit(fam, c, Number(c.ks!.spiral.cur) || 0, items, now);
   return c;
 }
 
