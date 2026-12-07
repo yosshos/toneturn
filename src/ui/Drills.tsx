@@ -72,7 +72,7 @@ import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacemen
 import type { PlacedRec } from '../engine/placedRec';
 import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
-import { SESSION_MIN, announce, coachable, coachAfter, coachFamOf, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
+import { SESSION_MIN, announce, coachable, coachAfter, coachFamOf, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /**
  * SPEC-COACH-2 §7 (AI decisions 2026-11-14: Haiku cards): after a coach session, one or two sentences from the
@@ -2371,7 +2371,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // SPEC-FINGERING §9.2.3 (0.182): under the run's fingering stop, "slower" is read against min(goal, the stop's T_S)
     const slowerTake = bpm < fgGoal(drill.itemId, st0.goalBpm ?? 0) * 0.99;
     const coldOk = coach ? coldOkOf(cTake, !!coachRef.current?.probe) : (!drill.click || drill.click === 'all') && !slowerTake && drill.spec.family !== 'licks';
-    const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}) });
+    const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}) });
     notePresented(drill, m.verdict === 'clean');
     // Studio look: a ladder step cleared above the previous best tempo is the moment (one tap continues).
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');

@@ -10,6 +10,7 @@ import { hasDrawTable } from './switchLines';
 import { localDayOf } from '../localDay';
 import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
 import { reachedOf } from './reached';
+import { isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -40,18 +41,24 @@ export interface TakeOpts {
   /** SPEC-SPIRAL-PRACTICE §4.1: the take qualifies for the cold measurement — pulsed, full click, not a challenge, probe,
    *  coordination-stage or "Slower" take, a technique drill (the coach and list runs pass it). */
   coldOk?: boolean;
+  /** Owner Q44/Q46 (2026-12-06): the coach offers this take as the item's measuring take (warmUp.ts). It is one only when
+   *  the item is due and the take is at last time's finishing tempo (isMeasuringTake); never with `kind`. */
+  measure?: boolean;
 }
 
 /**
  * The pass log trimmed to its newest `cap` entries (in time order) — §4.2: the trim never drops the newest cold entry; it
  * stays in its place in time, in place of the oldest kept one. Used by the ladder and the sync merge alike.
  */
-export function trimPassLog<T extends { at: string; cold?: true }>(log: T[], cap: number): T[] {
+export function trimPassLog<T extends { at: string; cold?: true; meas?: true }>(log: T[], cap: number): T[] {
   if (log.length <= cap) return log;
-  const keep = [...log].reverse().find((x) => x.cold);
+  // the newest cold entry and (owner Q44/Q46) the newest MEASURE_TAKES measuring ones stay, in their places in time
+  const rev = [...log].reverse();
+  const keep = [rev.find((x) => x.cold), ...rev.filter((x) => x.meas).slice(0, MEASURE_TAKES)].filter((x): x is T => !!x);
   const out = log.slice(log.length - cap);
-  if (!keep || out.includes(keep)) return out;
-  return [keep, ...out.slice(1)];
+  const add = [...new Set(keep)].filter((x) => !out.includes(x));
+  if (!add.length) return out;
+  return [...add.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)), ...out.slice(add.length)];
 }
 
 /** SPEC-SPIRAL-PRACTICE §4.1 (owner 2026-11-27): a qualifying take this long after the item's last one is cold. */
@@ -79,32 +86,47 @@ export function withStageVary(st: ItemState, spec: Drill['spec']): ItemState {
   return hasDrawTable(spec) ? { ...st, vyN: (st.vyN ?? 0) + 1 } : st;
 }
 
-/** Level pass (A4): 3 clean takes at ≥ 95 % of the target tempo, on at least 2 different days. */
+/** Level pass (A4), legacy: 3 clean takes at ≥ 95 % of the target tempo, on at least 2 different days — items never
+ *  measured (no measSince). Owner Q44/Q46 (2026-12-06): a measured item passes by 2 clean measuring takes on 2 days. */
 export const PASS_TAKES = 3;
 export const PASS_DAYS = 2;
 export const PASS_SHARE = 0.95;
 
 /**
  * Where an item stands for its level (A4): clean at the start tempo (a take counted at ≥ 95 % of it), and passed at
- * the target (3 counted clean takes at ≥ 95 % of the target on ≥ 2 days). Only takes in `passLog` count — clean, at
- * or above the ladder's goal, never after "Slower" — plus, for items older than the log, one take per day of the
- * clean-tempo history.
+ * the target. Owner Q44/Q46 (2026-12-06): passed = MEASURE_TAKES (2) clean measuring takes (warmUp.ts: the first take at
+ * last time's finishing tempo on a later day, right after the declared warm-up) at ≥ 95 % of the target on MEASURE_DAYS
+ * (2) different local days; a warm-up, loosening or working take never counts. Items with no measuring take yet
+ * (no measSince: never played in a coach since 0.192, licks, phrases …) keep the legacy rule — 3 counted clean takes at
+ * ≥ 95 % of the target on ≥ 2 days, plus the cold take of SPEC-SPIRAL-PRACTICE §4.2 for items measured cold — and a
+ * measured item that had passed by it on its entries before measSince stays passed. Only takes in `passLog` count —
+ * clean, at or above the ladder's goal, never after "Slower" — plus, for items older than the log, one take per day of
+ * the clean-tempo history. `takes` / `days`: the counted takes (measuring ones on a measured item) and their days.
  */
 export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm: number): { start: boolean; target: boolean; takes: number; days: number } {
   if (!st) return { start: false, target: false, takes: 0, days: 0 };
-  const all: { at: string; bpm: number; cold?: true }[] = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
+  const all: { at: string; bpm: number; cold?: true; meas?: true }[] = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
   const atT = all.filter((x) => x.bpm >= PASS_SHARE * targetBpm - 1e-9);
-  const days = new Set(atT.map((x) => localDayOf(x.at))).size;
-  let target = atT.length >= PASS_TAKES && days >= PASS_DAYS;
-  // SPEC-SPIRAL-PRACTICE §4.2 (D6): a technique item measured cold (coldSince: its takes since 0.174 carry the cold mark)
-  // also needs one of those clean takes cold and on a later day than the target was first reached — one session can't
-  // pass an item by itself. Entries before coldSince are cold-eligible (the legacy rule); items never measured keep it.
-  if (target && st.coldSince) {
-    const first = [st.firstTargetDay, ...atT.map((x) => localDayOf(x.at))].filter((x): x is string => !!x).sort()[0];
-    target = atT.some((x) => (x.cold || x.at < st.coldSince!) && localDayOf(x.at) > first);
-  }
+  const legacy = (xs: typeof atT): boolean => {
+    let ok = xs.length >= PASS_TAKES && new Set(xs.map((x) => localDayOf(x.at))).size >= PASS_DAYS;
+    // SPEC-SPIRAL-PRACTICE §4.2 (D6): a technique item measured cold (coldSince: its takes since 0.174 carry the cold
+    // mark) also needs one of those clean takes cold and on a later day than the target was first reached. Entries before
+    // coldSince are cold-eligible (the legacy rule); items never measured keep it.
+    if (ok && st.coldSince) {
+      const first = [st.firstTargetDay, ...xs.map((x) => localDayOf(x.at))].filter((x): x is string => !!x).sort()[0];
+      ok = xs.some((x) => (x.cold || x.at < st.coldSince!) && localDayOf(x.at) > first);
+    }
+    return ok;
+  };
+  let target: boolean;
+  let counted = atT;
+  if (st.measSince) {
+    counted = atT.filter((x) => x.meas);
+    target = (counted.length >= MEASURE_TAKES && new Set(counted.map((x) => localDayOf(x.at))).size >= MEASURE_DAYS) || legacy(atT.filter((x) => x.at < st.measSince!));
+  } else target = legacy(atT);
+  const days = new Set(counted.map((x) => localDayOf(x.at))).size;
   const start = target || all.some((x) => x.bpm >= PASS_SHARE * startBpm - 1e-9);
-  return { start, target, takes: atT.length, days };
+  return { start, target, takes: counted.length, days };
 }
 
 const ALPHA = 0.3;
@@ -250,6 +272,14 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   const goal0 = s.goalBpm;
   const clean = metrics.verdict === 'clean';
   const atGoal = bpm >= goal0 - 0.5;
+  // Owner Q44/Q46 (2026-12-06): the coach's measuring take — due (a finishing tempo from an earlier day, none measured
+  // today) and at that tempo (warmUp.ts isMeasuringTake): recorded whatever its verdict (one per day); clean, it is the
+  // pass log's measuring entry. A take the coach offered at another tempo is a working take only.
+  const meas = !!opts.measure && !metrics.nc && isMeasuringTake(state, B, at);
+  if (meas) {
+    s.measAt = at;
+    if (!s.measSince) s.measSince = at;
+  }
   // SPEC-SPIRAL-PRACTICE §4.1: a qualifying take records the cold measurement (whatever its verdict) and moves lastQual
   const cold = !!opts.coldOk && coldTake(s, at);
   if (opts.coldOk) {
@@ -275,9 +305,13 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // the stored goal and "Slower" say: SPEC-HOLISTIC-2 §1.6 V1 counts every clean take there), count.
     // SPEC-INPUT-SOURCE R5: a microphone take where MIDI is expected is not comparable — never a counting take.
     if (((atGoal && !opts.slower) || (target && bpm >= PASS_SHARE * target - 1e-9)) && !metrics.nc) {
-      s.passLog!.push({ at, bpm: B, ...(cold ? { cold: true as const } : {}) });
+      s.passLog!.push({ at, bpm: B, ...(cold ? { cold: true as const } : {}), ...(meas ? { meas: true as const } : {}) });
       s.passLog = trimPassLog(s.passLog!, 60);
     }
+    // Owner Q42 (2026-12-06): last time's finishing tempo — the item's last clean working take (qualifying: pulsed, full
+    // click, not a challenge / probe / coordination-stage take — a list run's never after "Slower"; or the measuring
+    // take) and its day
+    if ((opts.coldOk || meas) && !metrics.nc) s.endBpm = { day: localDayOf(at), bpm: B };
   }
 
   let action: LadderAction = 'again';

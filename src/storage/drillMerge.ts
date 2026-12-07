@@ -110,14 +110,17 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   // SPEC-SPIRAL-PRACTICE §4.1 cold takes: the union of the measurements, the later marks, the earlier set-once ones
   const cold = unionLog(a.cold, b.cold, PASS_CAP);
   if (cold) out.cold = cold;
-  for (const k of ['lastQual', 'coldAt', 'warmAt'] as const) {
+  for (const k of ['lastQual', 'coldAt', 'warmAt', 'measAt'] as const) {
     const v = later(a[k], b[k]);
     if (v) out[k] = v;
   }
-  for (const k of ['coldSince', 'firstTargetDay'] as const) {
+  for (const k of ['coldSince', 'firstTargetDay', 'measSince'] as const) {
     const v = earliestDate(a[k], b[k]);
     if (v) out[k] = v;
   }
+  // owner Q42 (2026-12-06): last time's finishing tempo — the later day's (a tie keeps this device's)
+  const endBpm = !a.endBpm ? b.endBpm : !b.endBpm ? a.endBpm : b.endBpm.day > a.endBpm.day ? b.endBpm : a.endBpm;
+  if (endBpm) out.endBpm = endBpm;
   // a ceiling the merged clean tempo already reached goes first (2 % for the item tempo's rounding), then the lower of the rest
   const live = (c: ItemState['ceil']) => {
     if (!c) return undefined;

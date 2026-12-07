@@ -6,7 +6,7 @@
 import type { ItemState } from './drills/types';
 import { itemStatus, type ItemStatus } from './drills/itemStatus';
 import { channelProfile } from './drills/channel';
-import { PASS_DAYS, PASS_SHARE, PASS_TAKES } from './drills/ladder';
+import { itemPass, PASS_SHARE } from './drills/ladder';
 import { courseFamilies, sectionOfFamily } from './courseSections';
 import type { CourseId } from './courses';
 import { familyOwner } from './registry/owner';
@@ -367,16 +367,13 @@ const stuckField = (items: Record<string, ItemState>): { stuck?: StuckItem[] } =
   return stuck.length ? { stuck } : {};
 };
 
-/** The day an item closed (the qualifying take that made 3 at ≥ 95 % of target on 2 days), or null. */
+/** The day an item closed (the take after which itemPass first holds at its target: 2 measuring takes on 2 days, or the
+ *  legacy 3 on 2 days), or null. */
 export function closedOn(st: ItemState): string | null {
   const target = st.targetBpm ?? 0;
   if (!target) return null;
   const log = (st.passLog ?? (st.history ?? []).map((h) => ({ at: h.at, bpm: h.bpm }))).filter((x) => x.bpm >= PASS_SHARE * target - 1e-9).sort((a, b) => a.at.localeCompare(b.at));
-  const days = new Set<string>();
-  for (let i = 0; i < log.length; i++) {
-    days.add(localDayOf(log[i].at));
-    if (i + 1 >= PASS_TAKES && days.size >= PASS_DAYS) return localDayOf(log[i].at);
-  }
+  for (let i = 0; i < log.length; i++) if (itemPass({ ...st, passLog: log.slice(0, i + 1) }, 0, target).target) return localDayOf(log[i].at);
   return null;
 }
 

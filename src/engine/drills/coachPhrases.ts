@@ -77,6 +77,10 @@ export const PHRASES = {
   pickUp: { en: 'Next time:', he: 'בפעם הבאה:' },
   listen: { en: 'Listen first.', he: 'קודם מקשיבים.' },
   warm: { en: 'Warm-up.', he: 'חימום.' },
+  // owner Q42 (2026-12-06, warmUp.ts): the declared warm-up, its one repeat after a miss, then the measuring take
+  warmUp80: { en: 'Warm-up at 80 %.', he: 'חימום ב־80 אחוז.' },
+  warmAgain: { en: 'The warm-up again, a little slower.', he: 'שוב החימום, קצת לאט יותר.' },
+  lastTempo: { en: "Now at last time's tempo.", he: 'עכשיו בטמפו של הפעם הקודמת.' },
   done: { en: "That's the session.", he: 'זה הסשן.' },
   position: { en: 'One position.', he: 'מצב אחד.' },
   positions: { en: 'Two positions joined.', he: 'שני מצבים מחוברים.' },

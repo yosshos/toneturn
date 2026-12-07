@@ -14,7 +14,8 @@ import type { FamilyDef, LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
-import { coldTake, newItem, PASS_SHARE, wholeBpm } from './ladder';
+import { newItem, wholeBpm } from './ladder';
+import { endTempo, measureBpm, measureDue, warmRedoBpm, warmUpBpm } from './warmUp';
 import { itemTargetBpm } from './plan';
 import { bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
@@ -136,7 +137,11 @@ export interface KsState {
   warmLeft: number;
   /** SPEC-SPIRAL-PRACTICE §3 (review B1): the known rung's first take is the cold check (the item is cold), in the
    *  warm-up's place — clean: the warm-up ends and the visit goes on; missed: the warm-up from its own pulse (this one). */
-  coldCheck?: { nps: number; per?: number } | null;
+  coldCheck?: { /** missed: back to this pulse (0: the one tempo rule's drop from the take) */ nps: number; per?: number; /** Owner Q42: the take at last time's tempo when the item is not due — a working
+   *  take, not a measuring one. */ plain?: boolean; /** Missed: this many review takes from `nps` (else warmLeft's). */ after?: number; /** An open stage: the take is judged as the stage's own (climb / the one tempo rule's drop). */ stay?: boolean } | null;
+  /** Owner Q42 (warmUp.ts): the declared warm-up is running (80 % of the tempo reached); after it (its one repeat after a
+   *  miss, `redo`) the take at last time's finishing tempo `bpm` (the item's ♩) — the measuring take when `meas`. */
+  warmTo?: { bpm: number; meas: boolean; redo?: boolean; /** an open stage: after the take at last time's tempo the stage goes on as usual */ stay?: boolean } | null;
   warmNext: number;
   /** The closing visit has begun; it is a review (at the target, or at the tempo of today's limit). */
   closing: boolean;
@@ -499,6 +504,18 @@ function takeMs(fam: FamilyDef, c: CoachState): number {
   return (((p.beats + 4) * 60) / Math.max(20, ks.bpm) + 8) * 1000;
 }
 
+/** Owner Q44/Q46 (warmUp.ts): the pulse of the take at last time's finishing tempo — exactly the item's ♩ `bpm` in the
+ *  stage's note value (off the metronome marks if need be: a measuring take must be at that tempo, never a mark under it). */
+function measurePulse(fam: FamilyDef, c: CoachState, bpm: number): void {
+  const ks = c.ks!;
+  const npb = notesPerBeat(stageDrill(lv(fam, c), c.spec));
+  const nps = npsOf(bpm, npb);
+  setPulse(fam, c, nps, undefined, true);
+  ks.bpm = Math.max(MIN_BPM, Math.round((nps * 60) / ks.per));
+  ks.nps = npsOf(ks.bpm, ks.per);
+  ks.stepTakes = 0;
+}
+
 /** Open a visit: the probe on a fresh rung, else its first playable stage; a known rung warms up first (U1); the closing (U1, #4). */
 function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<string, ItemState>, now: number): void {
   const ks = c.ks!;
@@ -510,6 +527,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   ks.warmLeft = 0;
   ks.warmNext = -1;
   ks.coldCheck = null;
+  ks.warmTo = null;
   ks.probe = false;
   ks.probeRH = false;
   if (!ks.visited.includes(v)) ks.visited.push(v);
@@ -578,16 +596,31 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const best = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
     const g = ks.lastGood[d.itemId];
     c.demo = false;
-    // §3 the cold check (review B1): the item cold (§4.1) and its best at 0.95 × its target — the first take is the cold
-    // measurement at max(0.9 × best, 0.95 × the item's target), not a warm-up (that would warm the item for the day)
-    const tN = npsOf(itemTargetBpm(d), notesPerBeat(d));
-    // (owner 2026-12-05: the session's first rung keeps its warm-up — never straight at a high tempo; the cold checks are
-    // on the known rungs after it)
-    const cold = c.takes > 0 && !g && !!st && best >= PASS_SHARE * tN - 1e-9 && coldTake(st, new Date(now).toISOString());
-    enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : cold ? { nps: Math.max(best * 0.9, PASS_SHARE * tN) } : best ? { nps: best * 0.9 } : undefined);
+    // Owner Q42/Q44/Q46 (2026-12-06, warmUp.ts): the session's first rung — the declared warm-up on it at 80 % of the tempo
+    // reached, then the take at last time's finishing tempo (the measuring take when due). A later rung (the hands warmed
+    // on the rungs before it, 0.191.2): due → its first take is the measuring take at last time's finishing tempo; else
+    // the review as before (two takes at 0.9 × the best).
+    const npbD = notesPerBeat(d);
+    const due = !g && !!st && measureDue(st, now);
+    const endB = !g && st ? (due ? measureBpm(st, now) : endTempo(st, now)?.bpm ?? 0) : 0;
+    if (!g && best && c.takes === 0) {
+      enter(fam, c, at, items, 0, { nps: npsOf(warmUpBpm(reachedOf(st, now)), npbD) });
+      ks.free = false;
+      ks.warmLeft = 1;
+      ks.warmTo = endB ? { bpm: endB, meas: due } : null;
+      ks.warmNext = open.length ? open[0] : -1;
+      ks.review = false;
+      ks.reviewHere = false;
+      return;
+    }
+    enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : best ? { nps: best * 0.9 } : undefined);
     ks.free = false;
     ks.warmLeft = WARM_TAKES;
-    ks.coldCheck = cold ? { nps: best * 0.9 } : null;
+    ks.coldCheck = null;
+    if (due && endB) {
+      ks.coldCheck = { nps: best * 0.9 };
+      measurePulse(fam, c, endB);
+    }
     ks.warmNext = open.length ? open[0] : -1;
     ks.review = !!g;
     ks.reviewHere = !!g;
@@ -609,6 +642,20 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   const g = inf(fam.levels[open[0]]).kind === 'speed' ? ks.lastGood[stageDrill(fam.levels[open[0]], 0).itemId] : undefined;
   enter(fam, c, open[0], items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : undefined);
   if (g) ks.free = false;
+  // owner Q42 (warmUp.ts): the session's first take on a speed stage already played — the declared warm-up on it at 80 %
+  // of the tempo reached, then the take at last time's finishing tempo (the measuring take when due), then the stage as usual
+  if (!g && c.takes === 0 && inf(fam.levels[open[0]]).kind === 'speed') {
+    const d0 = stageDrill(fam.levels[open[0]], 0);
+    const st0 = items[d0.itemId];
+    const r0 = reachedOf(st0, now);
+    const e0 = endTempo(st0, now);
+    if (r0 > 0 && e0) {
+      setPulse(fam, c, npsOf(warmUpBpm(r0), notesPerBeat(d0)));
+      ks.free = false;
+      ks.warmLeft = 1;
+      ks.warmTo = { bpm: e0.bpm, meas: measureDue(st0, now), stay: true };
+    }
+  }
 }
 
 /**
@@ -664,6 +711,7 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
   ks.visitPassed = [];
   ks.visitBests = {};
   ks.warmLeft = 0;
+  ks.warmTo = null;
   ks.warmNext = -1;
   ks.coldCheck = null;
   ks.probe = false;
@@ -795,7 +843,7 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const drill = k ? withThin(drill0, k) : drill0;
   // review round 2 S-a: a known rung's warm-up and a review (warmLeft, under the best) are saved as warm takes (takeKindOf):
   // no evidence of the tempo reached, never in the pass log
-  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? { coldCheck: true } : ks.warmLeft > 0 ? { warm: true } : {}) };
+  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? (ks.coldCheck.plain ? {} : { coldCheck: true }) : ks.warmLeft > 0 ? { warm: true, ...(ks.warmTo ? { declared: true } : {}) } : {}) };
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
@@ -1018,7 +1066,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         reliable: gRel,
         run: c0.miss?.id === gid ? c0.miss : null,
         bars: gBars,
-        warm: c0.ks!.warmLeft > 0 || !!c0.ks!.coldCheck || !!take.warm,
+        warm: c0.ks!.warmLeft > 0 || (!!c0.ks!.coldCheck && !c0.ks!.coldCheck.stay) || !!take.warm,
         start: c0.ks!.dayStartBy?.[gid],
       })
     : null;
@@ -1402,10 +1450,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       ks.sessionBest = Math.max(ks.sessionBest, at);
       ks.lastGood[d.itemId] = here;
     }
+    // owner Q42: the take at last time's tempo on an open stage is judged as the stage's own take
+    if (ks.coldCheck?.stay) ks.coldCheck = null;
     if (c.thin?.hold && c.thin.id === d.itemId && s.kind === 'speed' && ks.warmLeft === 0 && !ks.closing) {
       // owner 2026-11-29: the item holds its target, the click thins
       thinTake(at, here);
-    } else if (ks.coldCheck) {
+    } else if (ks.coldCheck && !ks.coldCheck.stay) {
       // §3 the cold check: clean — no warm-up needed, the visit goes on from it; missed — counted toward nothing, the
       // warm-up follows from its own pulse
       const back = ks.coldCheck;
@@ -1416,9 +1466,31 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         if (ks.warmNext >= 0) enterAnnounce(ks.warmNext);
         else leave = 'done';
       } else {
-        setPulse(fam, c, back.nps, back.per);
+        if (back.after !== undefined) ks.warmLeft = back.after;
+        setPulse(fam, c, back.nps || npsOf(warmRedoBpm(m, take.bpm, notesPerBeat(d)), notesPerBeat(d)), back.per);
         tempo = true;
         dir = ['noRush'];
+      }
+    } else if (ks.warmLeft > 0 && ks.warmTo) {
+      // owner Q42 (warmUp.ts): the declared warm-up — counted toward nothing; missed, once more a notch lower (the one
+      // tempo rule's drop); then the take at last time's finishing tempo whatever it did (the measurement never moves
+      // with the warm-up), the measuring take when due
+      const w = ks.warmTo;
+      const npbW = notesPerBeat(d);
+      if (verdict === 'miss' && !w.redo) {
+        ks.warmTo = { ...w, redo: true };
+        setPulse(fam, c, npsOf(warmRedoBpm(m, take.bpm, npbW), npbW), per);
+        tempo = true;
+        dir = ['warmAgain'];
+      } else {
+        if (clean) ks.best = Math.max(ks.best, at);
+        ks.warmTo = null;
+        ks.warmLeft = 0;
+        // (missed: one review take a notch under it — nps 0: the one tempo rule's drop from that take — then on)
+        ks.coldCheck = { nps: 0, ...(w.stay ? { stay: true } : { after: 1 }), ...(w.meas ? {} : { plain: true }) };
+        measurePulse(fam, c, w.bpm);
+        tempo = true;
+        dir = ['lastTempo'];
       }
     } else if (ks.warmLeft > 0) {
       // a known rung's warm-up, a review: two takes, then the next open stage (or on)
@@ -1703,7 +1775,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const why = slower && t.play ? startLine(ks.startWhy, t.play.per) : null;
     // L-127: one short line — the verdict, what comes next and its tempo always; the rest (the check, the review, the
     // stage's own phrases, why it starts slower, the limit, the visit's sum-up) while the line has room
-    const extraIntro = ks.review && !ks.coldCheck ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 && !ks.coldCheck ? 'warm' : null;
+    const extraIntro = ks.review && !ks.coldCheck ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 && !ks.coldCheck ? (ks.warmTo ? 'warmUp80' : 'warm') : ks.coldCheck && !ks.coldCheck.plain ? 'lastTempo' : null;
     const out = fitLine([
       vPart,
       { l: lim, must: true },
