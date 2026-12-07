@@ -1108,7 +1108,14 @@ export const startRun = (day: string, blocks: Block[], meta?: { id?: string; cou
 export const blockLeftMs = (r: WorkoutRun, i = r.at) => (r.blocks[i] ? Math.max(0, r.blocks[i].minutes * 60000 - (r.used[r.blocks[i].id] ?? 0)) : 0);
 export const runLeftMs = (r: WorkoutRun) => r.blocks.slice(r.at).reduce((a, _b, k) => a + blockLeftMs(r, r.at + k), 0);
 /** Count a session's active time (capped at 60 s per item: pauses and wandering off don't count). */
-export function addSession(r: WorkoutRun, ms: number, items: number, right: number, stepId?: string): WorkoutRun {
+export function addSession(r: WorkoutRun, ms: number, items: number, right: number, stepId?: string, blockId?: string): WorkoutRun {
+  // a live block's session (its minutes were booked by the live clock, ms 0): the items go to that block, even when
+  // the run has already moved past it (its time ran out while the session went on)
+  const own = blockId ? r.blocks.find((x) => x.id === blockId) : undefined;
+  if (own && own.id !== r.blocks[r.at]?.id) {
+    const cur = r.items[own.id] ?? [0, 0];
+    return { ...r, used: ms > 0 ? { ...r.used, [own.id]: (r.used[own.id] ?? 0) + ms } : r.used, items: { ...r.items, [own.id]: [cur[0] + items, cur[1] + right] }, steps: stepId ? [...r.steps, stepId] : r.steps };
+  }
   const b = r.blocks[r.at];
   if (!b) return r;
   const active = Math.min(ms, Math.max(1, items) * 60000);
@@ -1125,6 +1132,15 @@ export function creditBlock(r: WorkoutRun, blockId: string, ms: number): Workout
   if (i < 0 || r.finished || ms <= 0) return r;
   const next: WorkoutRun = { ...r, used: { ...r.used, [blockId]: (r.used[blockId] ?? 0) + ms } };
   return i === r.at && blockLeftMs(next) <= 0 ? { ...nextBlock(next), between: blockId } : next;
+}
+/**
+ * W3 for a live block (a lesson, a game, Improvise …): the block's active total since it opened (activeSince), booked
+ * as the part not credited yet. Every few seconds and on the way out; a lesson that runs past the block's minutes keeps
+ * booking them on its own block (active minutes count fully, 2026-12-08 owner: 4.5 min answered, 16 s credited).
+ */
+export function creditLive(r: WorkoutRun, blockId: string, activeTotal: number, credited: number): { run: WorkoutRun; credited: number } {
+  const ms = activeTotal - credited;
+  return { run: ms > 0 ? creditBlock(r, blockId, ms) : r, credited: Math.max(credited, activeTotal) };
 }
 /** The technique block today's matrix cells count toward: the first one not run out (from the block in progress on). */
 export function techBlockOf(r: { blocks: Block[]; at: number; used: Record<string, number> }): Block | null {

@@ -65,7 +65,7 @@ import { takeLastCoachLine } from '../storage/lastCoachLine';
 import { currentLibraryPiece, loadPieces as loadStoredPieces, piecesDue } from '../storage/pieceStore';
 import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
 import { emptyTally, tallyTake, takeChannel, type ChannelTally } from '../engine/assignChannel';
-import { activeSince, holdPracticeScreen, installActivity, lastInputAt, takeBusy } from './activity';
+import { activeSince, holdPracticeScreen, installActivity, lastInputAt, noteActivity, takeBusy } from './activity';
 import { DigestScreen } from './TeacherLoop';
 import { IMPROV_LEVELS } from '../engine/charts';
 // load speed 2: the piece coach (and the classical library's catalogue) load on demand; the due count reads them once
@@ -194,7 +194,7 @@ import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
-import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, creditLive, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -361,7 +361,7 @@ import { drumStyleBlock, DRUM_GROOVE_MINUTES } from '../engine/drills/drumStyleB
 import { STYLE_SHARE, weekKeyForLevel } from '../engine/drills/todayPlan';
 import { families } from '../engine/drills/plan';
 import { snapshotExtra } from './snapshotInputs';
-import { addJournalNote, loadLedger, installPracticeClock, onMeasuredDay, recordPlateauTry, recoveredRunMs, setPracticeContext, subscribePractice } from '../storage/practice';
+import { addJournalNote, loadLedger, installPracticeClock, notePracticeInput, onMeasuredDay, recordPlateauTry, recoveredRunMs, setPracticeContext, subscribePractice } from '../storage/practice';
 import { clearOpenRun, findOrphanRun, noteOpenRun, orphanRow, remainingTally, settleOrphanRun } from '../storage/openRun';
 import { activityStore } from '../storage/activity';
 import { installActivitySync } from '../cloud/activitySync';
@@ -3832,12 +3832,11 @@ export function App() {
     const lb = liveBlock.current;
     const r = wrunRef.current;
     if (!lb || !r || r.day !== today || r.finished) return;
-    const total = activeSince(lb.t0);
-    const ms = total - lb.credited;
-    lb.credited = total;
     const i = r.blocks.findIndex((b) => b.id === lb.id);
     if (i < 0) return (liveBlock.current = null), undefined;
-    if (ms > 0) saveRun(creditBlock(r, lb.id, ms));
+    const c = creditLive(r, lb.id, activeSince(lb.t0), lb.credited);
+    lb.credited = c.credited;
+    if (c.run !== r) saveRun(c.run);
     if (blockLeftMs(wrunRef.current!, i) <= 0) {
       // §5: the block's time is up — the between-blocks screen shows at the end of the take (below), not only on Back.
       // Fix list 2026-12-02 item 7: never under a coach run — the coach ends the block at its own natural point (it
@@ -3853,10 +3852,15 @@ export function App() {
     flushLive();
     liveBlock.current = { id, t0: Date.now(), credited: 0, ...(routes ? { routes } : {}), ...(coach ? { coach: true } : {}) };
   };
+  // one steady 5-second tick (2026-12-08): the interval used to be re-made on every render, so a screen that renders
+  // more often than every 5 s (a lesson's answers, a take's playhead) never let it fire — the block booked nothing
+  // until the way out
+  const flushLiveRef = useRef(flushLive);
+  flushLiveRef.current = flushLive;
   useEffect(() => {
-    const id = window.setInterval(flushLive, 5000);
+    const id = window.setInterval(() => flushLiveRef.current(), 5000);
     return () => window.clearInterval(id);
-  });
+  }, []);
   useEffect(() => {
     if (liveTimeUp.current && !liveTimeUp.current.includes(route)) liveTimeUp.current = null;
     if (!liveTimeUp.current) return;
@@ -4222,11 +4226,14 @@ export function App() {
     });
   };
   const closeLessonGate = () => {
+    flushLive();
+    liveBlock.current = null;
     workoutPending.current = null;
     setLessonGate(null);
   };
   const skipBlock = (r: WorkoutRun, why: string) => {
     workoutPending.current = null;
+    liveBlock.current = null;
     const b = r.blocks[r.at];
     const name = b ? blockLabel(t, b.target, s.uiLang) : '';
     setRunNote(s.uiLang === 'he' ? `${name}: ${why} — ממשיכים לבלוק הבא` : `${name}: ${why} — on to the next block`);
@@ -4307,7 +4314,12 @@ export function App() {
     // W16: remember what this block serves (later Area / Topic blocks skip it)
     const served = nx.skill ?? (tg.kind === 'topic' ? `topic:${tg.topic}` : null);
     if (served) saveRun(markServed(r, served));
-    workoutPending.current = { t0: Date.now() };
+    // W3 (2026-12-08 owner: 4.5 min of answering credited 16 s): a lesson block is a live block — its active time is
+    // booked while it is answered (every few seconds, and on the way out), never only from one clock read at the
+    // result; a lesson that runs past the block's minutes is never cut (coach-like) and keeps booking on its block.
+    // The result then adds its items only (live: ms 0).
+    startLive(r.blocks[r.at].id, undefined, true);
+    workoutPending.current = { t0: Date.now(), live: true };
     openFrom.current.path = false;
     let opened: void | boolean = false;
     try {
@@ -4595,7 +4607,7 @@ export function App() {
       const fits = !!b && !!step && (b.target.kind === 'path' || (b.target.kind === 'area' && b.target.area === step.domain));
       if (!fits) return;
     }
-    saveRun(addSession(r, ms, lastR.total, lastR.firstTry, stepId ?? undefined));
+    saveRun(addSession(r, ms, lastR.total, lastR.firstTry, stepId ?? undefined, fromWorkout?.live ? liveBlock.current?.id : undefined));
   };
 
   // Instrument sound (spec Q): load the chosen sample set (falls back to the classic piano on failure).
@@ -5207,6 +5219,9 @@ export function App() {
           adapt={generated?.adapt}
           resume={slot?.resume}
           onStep={(st) => {
+            // every graded answer is an input for the workout's and the practice clock's active time, whatever answered it
+            noteActivity();
+            notePracticeInput();
             if (slot) saveSession(slot.key, slot.title, st, slot.seed, slot.sessionId);
             // Five answers in, today is a practice day (the streak), even if the session is left unfinished.
             if (st.records.filter((r) => r.attempts.length).length === 5) void store.markPracticeDay().then(setProgress);
