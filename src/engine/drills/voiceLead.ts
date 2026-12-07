@@ -19,7 +19,9 @@ export type VLQuality = 'M' | 'm' | 'dim' | 'maj7' | '7' | 'm7' | 'm7b5' | 'dim7
  * 1–7, RH 3–5–9), or a shared-hands voicing under a melody (Siskind, soloPiano.ts: the root (+ 5th) in the bass, three
  * or four shared notes with the 3rd and 7th, graded by his four rules — 3 and 7, no doubling, even spacing, no ♭9).
  */
-export type VLType = 'triad' | 'close' | 'drop2' | 'drop3' | 'guide' | 'spread' | 'shared';
+// 'add9': a close triad with the 9 in place of the root (3–5–9), over a LH root — a pop / gospel triad above the
+// beginner tiers (owner 2026-12-07: the root doubled in the RH only at T0–T2; above, the 9 replaces it).
+export type VLType = 'triad' | 'add9' | 'close' | 'drop2' | 'drop3' | 'guide' | 'spread' | 'shared';
 
 export interface VLChord {
   /** Root pitch class. */
@@ -109,6 +111,7 @@ export function typePcs(c: VLChord, type: VLType): number[] {
   if (type === 'shared') return [mod12(c.root), mod12(c.root + Q.third), mod12(c.root + (Q.seventh ?? 7))];
   if (type === 'guide') return [mod12(c.root + Q.third), mod12(c.root + (Q.seventh ?? 7))];
   if (type === 'triad') return Q.ints.slice(0, 3).map((i) => mod12(c.root + i));
+  if (type === 'add9') return [2, ...Q.ints.slice(1, 3)].map((i) => mod12(c.root + i));
   return Q.ints.map((i) => mod12(c.root + i));
 }
 
@@ -175,7 +178,7 @@ export function candidates(c: VLChord, g: Pick<VLGoal, 'type' | 'lo' | 'hi' | 's
   if (hit) return hit;
   const Q = QUAL[c.q];
   let out: number[][] = [];
-  if (g.type === 'triad' || g.type === 'close') out = closeShapes(typePcs(c, g.type), g.lo, g.hi);
+  if (g.type === 'triad' || g.type === 'add9' || g.type === 'close') out = closeShapes(typePcs(c, g.type), g.lo, g.hi);
   else if (g.type === 'drop2' || g.type === 'drop3') {
     const k = g.type === 'drop2' ? 2 : 1; // index (low → high) of the voice dropped an octave
     for (const v of closeShapes(typePcs(c, 'close'), g.lo, g.hi + 12)) {
@@ -284,7 +287,7 @@ export function classify(played: number[], c: VLChord, g: Pick<VLGoal, 'type' | 
   } else {
     const missing = required.filter((p) => !pcs.includes(p));
     if (missing.length) return res('missing', rest, bass, [], missing);
-    const size = g.type === 'guide' ? 2 : g.type === 'triad' ? 3 : 4;
+    const size = g.type === 'guide' ? 2 : g.type === 'triad' || g.type === 'add9' ? 3 : 4;
     const shapeOk =
       rest.length === size &&
       (g.type === 'drop2' ? isDrop2(rest) : g.type === 'drop3' ? isDrop3(rest) : isClose(rest));
@@ -471,6 +474,7 @@ const VOICE_EN: Record<number, string[]> = { 2: ['top', 'lower'], 3: ['top', 'mi
 const VOICE_HE: Record<number, string[]> = { 2: ['העליון', 'התחתון'], 3: ['העליון', 'האמצעי', 'התחתון'], 4: ['העליון', 'השני', 'השלישי', 'התחתון'] };
 const TYPE_NAME: Record<VLType, { en: string; he: string }> = {
   triad: { en: 'a close triad', he: 'משולש צמוד' },
+  add9: { en: '3–5–9 over the root', he: '3–5–9 מעל השורש' },
   close: { en: 'close position', he: 'מצב צמוד' },
   drop2: { en: 'drop 2', he: 'דרופ 2' },
   drop3: { en: 'drop 3', he: 'דרופ 3' },
