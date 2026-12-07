@@ -221,8 +221,17 @@ function place(root: number, offs: number[], lo: number): number[] {
   const shift = Math.ceil((lo - low) / 12) * 12;
   return base.map((m) => m + shift).sort((a, b) => a - b);
 }
-/** How far a voicing moves from the previous one: each note's nearest move, plus half the bass's move. */
-const moveCost = (v: number[], prev: number[]): number => v.reduce((a, m) => a + Math.min(...prev.map((p) => Math.abs(p - m))), 0) + Math.abs(v[0] - prev[0]) * 0.5;
+/**
+ * How far a voicing moves from the previous one, plus half the bass's move. Same number of notes: voice by voice in
+ * pitch order (the real voice leading: two voices cannot both settle on one held note — owner 2026-12-07, minimal
+ * motion); otherwise each note's nearest move.
+ */
+const moveCost = (v: number[], prev: number[]): number => {
+  const a = v.slice().sort((x, y) => x - y);
+  const b = prev.slice().sort((x, y) => x - y);
+  const voices = a.length === b.length ? a.reduce((s, m, i) => s + Math.abs(m - b[i]), 0) : v.reduce((s, m) => s + Math.min(...prev.map((p) => Math.abs(p - m))), 0);
+  return voices + Math.abs(a[0] - b[0]) * 0.5;
+};
 /** Of several candidate voicings, the one closest to the previous (sum of nearest-note moves); first when none. */
 function nearest(cands: number[][], prev: number[] | null): number[] {
   if (!cands.length) return [];
@@ -317,8 +326,12 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
   const { third: T, seventh: S, ninth: N, color: X, fifth: F } = R;
   const lhOnly = (cands: number[][]): Voiced => ({ lh: nearest(cands.flatMap((x) => octaves(x, 48, 67)), prev?.lh ?? null), rh: [] });
   switch (v) {
-    case 'shell':
-      return lhOnly([place(r, [0, T, S], 40), place(r, [0, S, T + 12], 40)]);
+    case 'shell': {
+      // 1-3-7 (A) / 1-7-3 (B), led from the previous chord (owner 2026-12-07, minimal motion); a whole progression is
+      // planned at once by voiceAll (the 7th falls to the next 3rd, the 3rd holds as the next 7th through a ii–V–I)
+      const pv = prev?.lh.length ? prev : null;
+      return shellCands(c).sort((x, y) => shellStep(pv, x) - shellStep(pv, y))[0];
+    }
     case 'guide':
       return lhOnly([place(r, [T, S], 52), place(r, [S, T + 12], 52)]);
     case 'rootless-a':
@@ -391,7 +404,8 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
         const [lo, hiRaw] = forms[f];
         const hi = [...hiRaw];
         for (const g of definingTones(c)) if (!g.some((d) => [...lo, ...hi].some((x) => mod(x) === d))) hi.push(g[0]);
-        const hiPcs = hi.filter((x, i) => hi.findIndex((y) => mod(y) === mod(x)) === i);
+        // no pitch class twice (owner 2026-12-07): a right-hand tone the left hand already holds is left out
+        const hiPcs = hi.filter((x, i) => hi.findIndex((y) => mod(y) === mod(x)) === i && !lo.some((y) => mod(y) === mod(x)));
         // the LH's octave placements (bottom >= E2, LH top <= A4), the RH stacked right above; the whole voicing led smoothly
         const cands = [41, 47, 53].map((from) => stackUp(r, lo, from)).filter((x) => x[0] >= 40 && x[x.length - 1] <= 69).map((lh) => [...lh, ...stackUp(r, hiPcs, lh[lh.length - 1] + 1)]);
         const pick = abPlace(cands.length ? cands : [[...stackUp(r, lo, 47), ...stackUp(r, hiPcs, stackUp(r, lo, 47)[lo.length - 1] + 1)]], pv, 74);
@@ -450,6 +464,59 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
     default:
       return lhOnly([place(r, [0, T, S], 40)]);
   }
+}
+
+/**
+ * Shell voicings (owner 2026-12-07, minimal motion): every placement of 1-3-7 (A) and 1-7-3 (B), the root from A1 to
+ * E3 (a 1-7-3 on a low root, A1-G2-C♯3, is the classic Bud Powell left hand), the top at F♯4 or below.
+ */
+function shellCands(c: ChartChordEv): Voiced[] {
+  const R = roles(c);
+  const forms: ['A' | 'B', number[]][] = [['A', [0, R.third, R.seventh]], ['B', [0, R.seventh, R.third + 12]]];
+  return forms.flatMap(([form, offs]) => [21, 33, 45].map((lo) => place(c.root, offs, lo)).filter((x) => x[0] >= 33 && x[0] <= 52 && x[x.length - 1] <= 66).map((lh) => ({ lh, rh: [], form, root: c.root })));
+}
+/** The cost of one shell step: the upper voices' motion, the root kept near B2 (both forms stay in reach), the forms
+ * alternating on 4th / 5th root motion. */
+function shellStep(prev: Voiced | null, x: Voiced): number {
+  const pull = Math.abs(x.lh[0] - 47) * 0.1;
+  if (!prev?.lh.length) return pull;
+  const same = prev.form && prev.root !== undefined && [5, 7].includes(mod((x.root ?? 0) - prev.root)) && x.form === prev.form ? 3 : 0;
+  // the upper voices by step (a leap of a 4th or more costs extra); the root moves freely (a little: a 4th rather than a 5th)
+  const up = x.lh.slice(1).reduce((a, m, i) => {
+    const d = Math.abs(m - prev.lh[i + 1]);
+    return a + d + (d >= 5 ? 40 : 0);
+  }, 0);
+  return up + Math.abs(x.lh[0] - prev.lh[0]) * 0.3 + pull + same;
+}
+/**
+ * A whole progression voiced at once: shells planned over the progression (the smoothest path through every
+ * placement, so no chord boxes the next one in at the bottom of the range); every other voicing chord by chord, each
+ * led from the one before.
+ */
+export function voiceAll(chords: ChartChordEv[], v: ChartVoicing, prev0: Voiced | null = null): Voiced[] {
+  if (v !== 'shell' || !chords.length) {
+    let prev = prev0;
+    return chords.map((c) => (prev = voice(c, v, prev)));
+  }
+  const cands = chords.map(shellCands);
+  let cost = cands[0].map((x) => shellStep(prev0?.lh.length ? prev0 : null, x));
+  const back: number[][] = [];
+  for (let i = 1; i < chords.length; i++) {
+    const step = cands[i].map((x) => {
+      const via = cands[i - 1].map((p, j) => cost[j] + shellStep(p, x));
+      const j = via.indexOf(Math.min(...via));
+      return { c: via[j], j };
+    });
+    back.push(step.map((x) => x.j));
+    cost = step.map((x) => x.c);
+  }
+  let k = cost.indexOf(Math.min(...cost));
+  const out: Voiced[] = [];
+  for (let i = chords.length - 1; i >= 0; i--) {
+    out.unshift(cands[i][k]);
+    if (i > 0) k = back[i - 1][k];
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the drill events
@@ -570,11 +637,7 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
   } else {
     // Comping: hits per bar in the rhythm; every chord gets at least one hit; an anticipation sounds the next chord.
     const voiced = new Map<ChartChordEv, Voiced>();
-    for (const c of chords) {
-      const v = voice(c, k.voicing, prev);
-      voiced.set(c, v);
-      prev = v;
-    }
+    voiceAll(chords, k.voicing, prev).forEach((v, i) => voiced.set(chords[i], v));
     const hits: { beat: number; c: ChartChordEv }[] = [];
     for (let bar = 0; bar < bars; bar++) {
       const inBar = chords.filter((c) => c.bar === bar);
