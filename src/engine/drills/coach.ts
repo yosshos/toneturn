@@ -7,11 +7,11 @@
 import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { firstSpecDrill, firstSpecDrillWarm, itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
-import { coldTake, ladderStep, newItem, PASS_SHARE, wholeBpm } from './ladder';
+import { coldTake, itemPass, ladderStep, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
-import { isStaged, type StageInfo } from './stages';
-import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, pulseBpm, stepQuality, type KsState } from './keyCoach';
+import { isStaged, snapDown, type StageInfo } from './stages';
+import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, PHRASES, tempoText, type CoachLine } from './coachPhrases';
 import { lensesFor, nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
@@ -491,10 +491,14 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const played = sts.filter((x) => !!x.st && x.st.takes > 0).map((x) => x.st!);
     const last = played.map((x) => (x.last ?? '').slice(0, 10)).sort().pop() ?? '';
     const week = new Set(played.flatMap((x) => (x.history ?? []).filter((h) => Date.parse(h.at) >= now - 7 * 86_400_000).map((h) => h.at.slice(0, 10)))).size;
-    const due = played.length > 0 && share >= PASS_SHARE - 1e-9 && sts.some(({ st }) => !!st && coldTake(st, new Date(now).toISOString()));
+    const due = played.length > 0 && share >= PASS_SHARE - 1e-9 && sts.some(({ d, st }) => !!st && coldTake(st, new Date(now).toISOString()) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target);
     return { id: String(k), order: i, gap: Math.max(0, 1 - Math.min(1, share)), last, week, ready: true, ...(due ? { due: true } : {}) };
   });
-  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), today);
+  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), today, undefined, true);
+  // a key in the set due for its measuring take is not passed yet (clean at its tempo is not the pass rule): the rotation
+  // must visit it, never skip it as done (it was left unmeasured for days)
+  const dueSet = new Set(cands.filter((x) => x.due && sel.set.includes(x.id)).map((x) => Number(x.id)));
+  if (dueSet.size) c.passed = c.passed.filter((k) => !dueSet.has(k));
   c.keys = sel.order.map(Number);
   c.keyIdx = 0;
   const known = (id: string) => reachedBpm(achieved(items, drillOf(level, 0, Number(id), order))) > 0;
@@ -1616,7 +1620,8 @@ export function coachVoid(fam: FamilyDef, c0: CoachState, line: CoachLine, now =
 function varyTempo(vd: Drill, nps0: number, per?: number): { bpm: number; nps: number; play?: { per: number; bpm: number } } {
   const npb = Math.max(0.25, notesPerBeat(vd));
   if (per) {
-    const pb = pulseBpm(nps0, per, 0, true);
+    // never above the share (the key session's metronome floor aside): the metronome mark at or below it, not the nearest
+    const pb = Math.max(40, snapDown((nps0 * 60) / per + 1e-9));
     const nps = (pb * per) / 60;
     return { bpm: Math.max(20, wholeBpm((nps * 60) / npb, itemTargetBpm(vd))), nps, play: { per, bpm: pb } };
   }

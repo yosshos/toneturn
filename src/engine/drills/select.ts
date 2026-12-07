@@ -5,7 +5,11 @@
 //     chords, 7th chords before the licks into them); a partial pass is enough to start the next element;
 //   - need = low mastery + time since last played + short of this week's visits; played in the last session = less need;
 //   - the session's length sets how many slots it holds (a quarter of an hour never offers every element);
-//   - at most one brand-new element a session (cognitive load), so a short session still reviews.
+//   - at most one brand-new element a session (cognitive load), so a short session still reviews;
+//   - `dueFirst` (the topic axis): a key due for its measuring take (at its target, not yet passed) comes before the rest —
+//     a pass needs a measuring take on a later day, and rotating it out for a new key left it unpassed for days. The key
+//     axis does not need it: the session's first rung (the scale) is always played, warm-up then its measuring take, and
+//     the other rungs keep the +0.35 boost (a due scale taking a slot pushed the next element out).
 // The chosen slots are returned in teaching order (easier first); the rest follow by need (they join when a slot leaves).
 
 export interface SelectCand {
@@ -72,9 +76,10 @@ export interface SelectResult {
 }
 
 /** Pick a session's set from its candidates (see the file head). Ties: earlier in teaching order first. */
-export function pickSet(cands: SelectCand[], slots: number, today: string, newMax = SELECT_NEW_MAX): SelectResult {
+export function pickSet(cands: SelectCand[], slots: number, today: string, newMax = SELECT_NEW_MAX, dueFirst = false): SelectResult {
   const ready = cands.filter((c) => c.ready || c.must);
-  const ranked = ready.map((c) => ({ c, n: c.must ? 9 : needOf(c, today) })).sort((a, b) => b.n - a.n || a.c.order - b.c.order);
+  const tier = (c: SelectCand): number => (c.must ? 2 : dueFirst && c.due ? 1 : 0);
+  const ranked = ready.map((c) => ({ c, n: needOf(c, today) })).sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order);
   const set: SelectCand[] = [];
   let fresh = 0;
   for (const { c } of ranked) {

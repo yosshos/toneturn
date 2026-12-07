@@ -14,7 +14,7 @@ import type { FamilyDef, LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
-import { coldTake, newItem, PASS_SHARE, wholeBpm } from './ladder';
+import { coldTake, itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { itemTargetBpm } from './plan';
 import { bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
@@ -739,7 +739,7 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     return l.specs.some((_, k) => {
       const d = stageDrill(l, k);
       const st = items[d.itemId];
-      return !!st && st.takes > 0 && (st.cleanBpm ?? 0) >= PASS_SHARE * itemTargetBpm(d) - 1e-9 && coldTake(st, new Date(c.startedAt).toISOString());
+      return !!st && st.takes > 0 && (st.cleanBpm ?? 0) >= PASS_SHARE * itemTargetBpm(d) - 1e-9 && coldTake(st, new Date(c.startedAt).toISOString()) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target;
     });
   };
   // a rung with no open stage or finished today is not offered (slotOk); one waiting for the scale's A-3 is (S10: it joins
