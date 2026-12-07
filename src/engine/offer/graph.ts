@@ -12,10 +12,13 @@ export type NodeId = string;
  * Does a source's pick admit a spec: the pick (a regex) on the spec's kind, or on `<kind>#o<option>` — so a pick can
  * name one option of a level (`^hl-d2#o0$`, canonEdges.ts). Every closedIn implementation reads picks through this.
  */
+const PICK_RE = new Map<string, RegExp>();
 export const pickMatches = (pick: string, sp: { kind?: unknown; option?: number }): boolean => {
-  const re = new RegExp(pick);
+  let re = PICK_RE.get(pick);
+  if (!re) { re = new RegExp(pick); PICK_RE.set(pick, re); }
   const kind = String(sp.kind ?? '');
-  return re.test(kind) || re.test(`${kind}#o${sp.option ?? 0}`);
+  if (re.test(kind)) return true;
+  return pick.includes('#o') && re.test(`${kind}#o${sp.option ?? 0}`);
 };
 /** A source of an edge: its node and, for keyed sources, the options that count (a regex source on the spec kind). */
 export interface EdgeFrom {
