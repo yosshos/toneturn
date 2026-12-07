@@ -81,7 +81,8 @@ function session(f: FamilyDef, items: Record<string, ItemState>, player: (i: num
 const NOGATE: CoachBackground = { skilled: true, noProbe: true, spiral: true, minutes: 16 };
 const PROFILES = ['fresh', 'mid', 'advanced'] as const;
 const missy = (i: number): V => (i % 3 === 2 ? 'not' : i % 5 === 4 ? 'almost' : 'clean');
-const mains = (rows: Row[]) => rows.filter((r) => r.t.kind === 'main' && !r.t.probe);
+// (a variation take, variation.ts, is on its own item and outside the straight rotation: tests/variationSweep.test.ts)
+const mains = (rows: Row[]) => rows.filter((r) => r.t.kind === 'main' && !r.t.probe && !r.t.variation);
 
 describe('the spiral, topic axis (By topic hub)', () => {
   for (const p of PROFILES)

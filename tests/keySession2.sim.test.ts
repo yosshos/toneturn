@@ -87,7 +87,9 @@ function run(opts: { tier: number; player: Player; minutes?: number; items?: Rec
     }
     if (nx.ceiling && items[nx.ceiling.itemId]) items[nx.ceiling.itemId] = withCeiling(items[nx.ceiling.itemId], nx.ceiling.bpm, '2026-11-25');
     const sp = d.spec as { hands: string; octaves?: number; motion?: string };
-    rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' '), click: t.thin ?? 'all' });
+    // the straight ladder only: a variation take (variation.ts: a dynamics lens, an approach lick) is on its own item and
+    // never part of the climb these invariants read (tests/variationSweep.test.ts checks it)
+    if (!t.variation) rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' '), click: t.thin ?? 'all' });
     c = nx.state;
     if (nx.end) {
       ended = true;

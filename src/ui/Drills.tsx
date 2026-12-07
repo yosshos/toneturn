@@ -726,7 +726,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           resumeKey={view.coach ? view.rk : undefined}
           queueKey={!view.coach && runQueue.length > 1 ? (queueKeyIn && view.queue === queue ? queueKeyIn : queueRunKey(inst, runQueue.map((d) => d.itemId))) : undefined}
@@ -3431,6 +3431,9 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus }: { lang: 
       {toggle('inWorkout', tx.inWorkout)}
       <label className="row" data-focus-weak-keys="1">
         <input type="checkbox" checked={ds.focusWeakKeys !== false} onChange={(e) => onChange({ focusWeakKeys: e.target.checked })} /> {lang === 'he' ? 'דגש על סולמות חלשים' : 'Focus on weak keys'}
+      </label>
+      <label className="row" data-variations="1">
+        <input type="checkbox" checked={ds.variations !== false} onChange={(e) => onChange({ variations: e.target.checked })} /> {lang === 'he' ? 'וריאציות (דינמיקה, ליקים)' : 'Variations (dynamics, licks)'}
       </label>
       <button className="btn ghost" onClick={onCalib}>
         {tx.calib}

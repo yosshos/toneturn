@@ -53,7 +53,8 @@ function run(tier: number) {
     now += 25_000;
     const nx = coachAfter(fam, c, t, m, items, 'fifths-up', now, () => true);
     for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages } as ItemState;
-    rows.push({ rung: t.stageInfo!.rung, code: t.stageInfo!.code, per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), line: nx.line.en, he: nx.line.he, say: nx.line.say ?? [], sayHe: nx.line.sayHe ?? [] });
+    // (a variation take, variation.ts, is on its own item: not part of the straight climb read here)
+    if (!t.variation) rows.push({ rung: t.stageInfo!.rung, code: t.stageInfo!.code, per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), line: nx.line.en, he: nx.line.he, say: nx.line.say ?? [], sayHe: nx.line.sayHe ?? [] });
     c = nx.state;
     if (nx.end) break;
   }

@@ -1,0 +1,187 @@
+// Owner 2026-12-06 (the variation layer, variation.ts): the rules of pickVariation, the shape → lick table, the lenses a
+// drill takes, the first tempo of a variation (through tempoRule), and the demo playing the dynamics it asks for.
+import { describe, expect, it } from 'vitest';
+import '../src/engine/topics';
+import { generate } from '../src/engine/drills/generate';
+import { newItem } from '../src/engine/drills/ladder';
+import { notesPerBeat } from '../src/engine/drills/analyze';
+import { withLens } from '../src/engine/drills/keyIndex';
+import { VARY_SHARE, varyNps } from '../src/engine/drills/tempoRule';
+import { demoTimeline, DEMO_LEGATO, DEMO_STACCATO } from '../src/engine/demoTimeline';
+import { lensesFor, lickDrill, lickStepsFor, LICK_STEPS, nextLickStep, pickVariation, VARY_GAP, varyAcquired, varyFirst, varyHash, varyMark, varyNote, type VaryCtx } from '../src/engine/drills/variation';
+import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';
+
+const gen = (s: Partial<DrillSpec>): Drill => generate({ key: 8, tempo: 60, ...s } as DrillSpec);
+const thirds = gen({ family: 'k-sharm', kind: 'hl-3b', hands: 'R', option: 0 } as Partial<DrillSpec>);
+const triads = gen({ family: 'k-sharm', kind: 'hl-ta', hands: 'R', option: 0 } as Partial<DrillSpec>);
+const sevenths = gen({ family: 'k-sharm', kind: 'hl-7a', hands: 'R', option: 7, minor: true } as Partial<DrillSpec>);
+const scale = gen({ family: 'scales', kind: 'scale', hands: 'RL', octaves: 2 } as Partial<DrillSpec>);
+const blockTriads = gen({ family: 'k-sharm', kind: 'hl-tb', hands: 'R', option: 0 } as Partial<DrillSpec>);
+
+const take = { kind: 'main' as const, stage: null, stageInfo: { kind: 'speed' as const } };
+const base: VaryCtx = { itemId: thirds.itemId, hist: ['straight'], had: { lens: 0, lick: 0 }, seed: 1, lenses: ['cresc', 'even-p', 'staccato'], lick: LICK_STEPS['3'].main![0], take, acquired: true };
+
+describe('the shape → lick table', () => {
+  it('3rds, triads, 7ths (major / harmonic minor): lick 1, 2, 3 into that shape', () => {
+    expect(lickStepsFor(thirds).map((s) => [s.level, s.n])).toEqual([['k-keylick-2', 1], ['k-keylick-6', 2], ['k-keylick-10', 3]]);
+    expect(lickStepsFor(triads).map((s) => s.level)).toEqual(['k-keylick-3', 'k-keylick-7', 'k-keylick-11']);
+    expect(lickStepsFor(sevenths).map((s) => s.level)).toEqual(['k-keylick-4', 'k-keylick-8', 'k-keylick-12']);
+  });
+  it('the Aeolian, the modes, melodic minor have their own rows; the Harris scales, block shapes and other hands none', () => {
+    expect(lickStepsFor(gen({ family: 'k-sharm', kind: 'hl-ta', hands: 'R', option: 5 } as Partial<DrillSpec>)).map((s) => s.level)).toEqual(['k-keylick-16', 'k-keylick-17', 'k-keylick-18']);
+    expect(lickStepsFor(gen({ family: 'k-sharm', kind: 'hl-7a', hands: 'R', option: 1 } as Partial<DrillSpec>)).map((s) => s.level)).toEqual(['k-keylick-19']);
+    expect(lickStepsFor(gen({ family: 'k-sharm', kind: 'hl-3b', hands: 'R', option: 1 } as Partial<DrillSpec>))).toEqual([]);
+    expect(lickStepsFor(gen({ family: 'k-sharm', kind: 'hl-ta', hands: 'R', option: 8 } as Partial<DrillSpec>)).map((s) => s.n)).toEqual([1, 2]);
+    expect(lickStepsFor(gen({ family: 'k-sharm', kind: 'hl-7a', hands: 'R', option: 9 } as Partial<DrillSpec>))).toEqual([]);
+    expect(lickStepsFor(blockTriads)).toEqual([]);
+    expect(lickStepsFor(scale)).toEqual([]);
+  });
+  it('every step of the table builds a real k-keylick item in the same key and scale, both directions', () => {
+    for (const d of [thirds, triads, sevenths])
+      for (const st of lickStepsFor(d))
+        for (const dir of ['up', 'down'] as const) {
+          const x = lickDrill(d, st, dir);
+          expect(x, `${d.itemId} ${st.level} ${dir}`).toBeDefined();
+          expect(x!.drill.spec.family).toBe('k-keylick');
+          expect(x!.drill.spec.key).toBe(8);
+          expect((x!.drill.spec.option ?? 0) % 100).toBe((d.spec.option ?? 0) % 100);
+          expect(x!.drill.spec.kind.endsWith(`-${dir}`)).toBe(true);
+          expect(x!.level.id).toBe(st.level);
+        }
+  });
+  it('A♭ major triads, lick 1 up: a half step below each root, then the triad (the owner\'s rule)', () => {
+    const x = lickDrill(triads, LICK_STEPS.t.main![0], 'up')!;
+    const ps = x.drill.notes.slice(0, 8).map((n) => n.pitch);
+    // G - A♭ C E♭, A - B♭ D♭ F (B♭ minor)
+    expect(ps.map((p, i) => (i % 4 === 0 ? ps[i + 1] - p : 0)).filter((_, i) => i % 4 === 0)).toEqual([1, 1]);
+    expect([ps[2] - ps[1], ps[3] - ps[2]]).toEqual([4, 3]);
+    expect([ps[6] - ps[5], ps[7] - ps[6]]).toEqual([3, 4]);
+  });
+  it('lick 1 first, then 2, then 3 as each is played clean', () => {
+    const items: Record<string, ItemState> = {};
+    expect(nextLickStep(thirds, items)!.n).toBe(1);
+    const l1 = lickDrill(thirds, LICK_STEPS['3'].main![0], 'down')!.drill;
+    items[l1.itemId] = { ...newItem(l1), cleanBpm: 60 };
+    expect(nextLickStep(thirds, items)!.n).toBe(2);
+    const l2 = lickDrill(thirds, LICK_STEPS['3'].main![1], 'up', 1)!.drill;
+    items[l2.itemId] = { ...newItem(l2), cleanBpm: 60 };
+    expect(nextLickStep(thirds, items)!.n).toBe(3);
+  });
+});
+
+describe('the lenses a drill takes', () => {
+  it('single-line material only: the scale, broken 3rds and arpeggiated triads; never block chords', () => {
+    expect(lensesFor(scale).length).toBeGreaterThanOrEqual(4);
+    expect(lensesFor(thirds)).toContain('cresc');
+    expect(lensesFor(triads)).toContain('even-p');
+    // an accent every 4th on a figure grouped in 3s is a cross-accent, not a lens
+    expect(lensesFor(triads)).not.toContain('accent4');
+    expect(lensesFor(blockTriads)).toEqual([]);
+  });
+  it('a lens is its own item, with its dynamics goal', () => {
+    const d = withLens(thirds, 'cresc');
+    expect(d.itemId).toBe(`${thirds.itemId}:lens-cresc`);
+    expect(d.goal.dynamics).toBe('cresc');
+  });
+});
+
+describe('pickVariation', () => {
+  it('never after an ineligible take: coordination stage, free time, warm-up, cold check, challenge, probe, closing, off, not acquired', () => {
+    expect(pickVariation(base)).not.toBeNull();
+    const bad: Partial<VaryCtx>[] = [
+      { take: { ...take, stageInfo: { kind: 'coord' } } },
+      { take: { ...take, stage: 'free' } },
+      { take: { ...take, warm: true } },
+      { take: { ...take, loose: true } },
+      { take: { ...take, coldCheck: true } },
+      { take: { ...take, challenge: true } },
+      { take: { ...take, probe: true } },
+      { take: { ...take, kind: 'warmup' } },
+      { take: { ...take, kind: 'lead' } },
+      { take: { ...take, stageInfo: { kind: 'speed', closing: true } } },
+      { take: { ...take, variation: true } },
+      { off: true },
+      { acquired: false },
+    ];
+    for (const b of bad) expect(pickVariation({ ...base, ...b }), JSON.stringify(b)).toBeNull();
+  });
+  it("an item's first visit is straight; two varied visits in a row → straight; at least VARY_GAP plain takes between variations", () => {
+    expect(pickVariation({ ...base, hist: [] })).toBeNull();
+    expect(pickVariation({ ...base, hist: ['straight', 'lens:cresc', 'lick:k-keylick-2:1'] })).toBeNull();
+    expect(pickVariation({ ...base, since: VARY_GAP - 1 })).toBeNull();
+    expect(pickVariation({ ...base, since: VARY_GAP })).not.toBeNull();
+  });
+  it('the session meets the lick first, then dynamics; never the same variation twice in a row', () => {
+    expect(pickVariation(base)).toMatchObject({ kind: 'lick' });
+    expect(pickVariation({ ...base, had: { lens: 0, lick: 1 } })).toMatchObject({ kind: 'lens' });
+    expect(pickVariation({ ...base, lick: null })).toMatchObject({ kind: 'lens' });
+    // the lick just played: the next visit is a lens (dynamics not had yet)
+    expect(pickVariation({ ...base, hist: ['straight', 'lick:k-keylick-2:1'] })).toMatchObject({ kind: 'lens' });
+    for (let seed = 0; seed < 40; seed++) {
+      const v = pickVariation({ ...base, seed, hist: ['straight', 'lens:cresc'], had: { lens: 1, lick: 1 } });
+      expect(varyMark(v)).not.toBe('lens:cresc');
+    }
+  });
+  it('after the first of each: a draw from straight, a lens and the lick — deterministic, all three reached', () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 60; seed++) {
+      const ctx = { ...base, seed, hist: ['straight', 'straight'], had: { lens: 1, lick: 1 } };
+      const v = pickVariation(ctx);
+      expect(varyMark(pickVariation(ctx))).toBe(varyMark(v));
+      seen.add(v ? v.kind : 'straight');
+    }
+    expect([...seen].sort()).toEqual(['lens', 'lick', 'straight']);
+    expect(varyHash('a')).toBe(varyHash('a'));
+  });
+  it('no lens and no lick for the item: always straight', () => {
+    expect(pickVariation({ ...base, lenses: [], lick: null })).toBeNull();
+  });
+});
+
+describe('the memory and the first tempo', () => {
+  it('a take of another item opens a new visit (straight until decided); clean pulsed takes count', () => {
+    let m = varyNote(undefined, 'a', true);
+    m = varyNote(m, 'a', true);
+    m = varyNote(m, 'b', false);
+    m = varyNote(m, 'a', true);
+    expect(m.items.a.hist).toEqual(['straight', 'straight']);
+    expect(m.items.a.clean).toBe(3);
+    expect(m.items.b.hist).toEqual(['straight']);
+  });
+  it('acquired: a clean day before today, or 2 clean pulsed takes this session', () => {
+    const now = Date.parse('2026-12-07T08:00:00');
+    expect(varyAcquired(undefined, 1, now)).toBe(false);
+    expect(varyAcquired(undefined, 2, now)).toBe(true);
+    expect(varyAcquired({ ...newItem(thirds), history: [{ at: '2026-12-06T10:00:00Z', bpm: 80, cv: 0 }] }, 0, now)).toBe(true);
+    expect(varyAcquired({ ...newItem(thirds), history: [{ at: '2026-12-06T10:00:00Z', bpm: 80, cv: 0, kind: 'warm' }] }, 0, now)).toBe(false);
+  });
+  it('the first take: min(0.85 × the straight speed, the re-entry speed) — a fresh lens at 0.85, a fresh lick at its own start', () => {
+    expect(VARY_SHARE).toBe(0.85);
+    expect(varyNps(4, 3)).toBe(3);
+    expect(varyNps(4)).toBeCloseTo(3.4, 9);
+    const lens = withLens(thirds, 'cresc');
+    expect(varyFirst(lens, { kind: 'lens', lens: 'cresc' }, 4, {})).toBeCloseTo(3.4, 9);
+    const st = LICK_STEPS['3'].main![0];
+    const lick = lickDrill(thirds, st, 'up')!.drill;
+    expect(varyFirst(lick, { kind: 'lick', step: st }, 6, {})).toBeCloseTo((lick.startBpm * notesPerBeat(lick)) / 60, 9);
+    // played before: its own re-entry when that is lower
+    const items = { [lens.itemId]: { ...newItem(lens), takes: 3, cleanBpm: 60, last: '2026-12-06T10:00:00Z', history: [{ at: '2026-12-06T10:00:00Z', bpm: 60, cv: 0 }] } };
+    expect(varyFirst(lens, { kind: 'lens', lens: 'cresc' }, 4, items)).toBeLessThan(3.4);
+  });
+});
+
+describe('the demo plays the dynamics', () => {
+  it('a crescendo rises to the top note and falls back; even piano is soft, even forte loud; staccato short', () => {
+    const plain = demoTimeline(scale, 80);
+    expect(new Set(plain.notes.map((n) => n.velocity))).toEqual(new Set([0.6]));
+    const cr = demoTimeline(withLens(scale, 'cresc'), 80).notes;
+    const top = cr.reduce((k, n, i) => (n.midi > cr[k].midi ? i : k), 0);
+    expect(cr[top].velocity).toBeGreaterThan(cr[0].velocity + 0.3);
+    expect(cr[top].velocity).toBeGreaterThan(cr[cr.length - 1].velocity + 0.3);
+    expect(Math.max(...demoTimeline(withLens(scale, 'even-p'), 80).notes.map((n) => n.velocity))).toBeLessThan(0.5);
+    expect(Math.min(...demoTimeline(withLens(scale, 'even-f'), 80).notes.map((n) => n.velocity))).toBeGreaterThan(0.75);
+    const st = demoTimeline(withLens(thirds, 'staccato'), 80).notes;
+    const lg = demoTimeline(thirds, 80).notes;
+    expect(st[0].duration).toBeCloseTo((lg[0].duration / DEMO_LEGATO) * DEMO_STACCATO, 6);
+  });
+});
