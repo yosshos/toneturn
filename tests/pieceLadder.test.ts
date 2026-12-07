@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { initPlan, nextTask, recordRep, TAKE_CAP, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
 import { judgeTake, takeLine, timeTolerance, TOL_FLOOR_MS } from '../src/engine/piece/judge';
 import { continuePieces } from '../src/engine/piece/continue';
+import { recoveredWell, recoveryLine, recoveryOf, RECOVERY_CREDIT } from '../src/engine/piece/recovery';
+import { takeFeedbackParts } from '../src/engine/piece/feedback';
 import { chunkDrill } from '../src/engine/piece/toDrill';
 import { pdPiece, pdToPiece } from '../src/content/classicalPD';
 import { MT } from '../src/i18n/measureText';
@@ -192,5 +194,99 @@ describe('Continue: started pieces first, with their progress', () => {
     expect(rows[0].bars).toBeGreaterThan(0);
     expect(rows[0].pct).toBeGreaterThan(0);
     expect(rows[0].stage).toBe('ladder');
+  });
+});
+
+// Owner 2026-12-07: getting back on track after a slip without stopping (classical teaching) — measured from the take's
+// own notes (MIDI), said in one line when it went well, and a small credit inside a clean performance run's margin.
+describe('recovery after a slip', () => {
+  /** One note a beat (right hand), 16 beats; `slip` beats wrong (missing), per-beat dev / IOI ratio overrides. */
+  const take = (o: { slips?: number[]; dev?: Record<number, number>; ioi?: Record<number, number>; extras?: number[] } = {}): TakeMetrics => {
+    const slips = new Set(o.slips ?? []);
+    const perNote = Array.from({ length: 16 }, (_, b) => ({
+      exp: { beat: b, pitch: 60 + (b % 5), hand: 'R' },
+      played: slips.has(b) ? null : { pitch: 60 + (b % 5), on: 0, off: null, vel: 64 },
+      dev: slips.has(b) ? null : (o.dev?.[b] ?? 0),
+      ok: !slips.has(b),
+      ...(o.ioi?.[b] !== undefined ? { ioiRatio: o.ioi[b] } : {}),
+    }));
+    return { perNote, accuracy: (16 - slips.size) / 16, hesitations: 0, extras: (o.extras ?? []).map((beat) => ({ pitch: 70, on: 0, beat })) } as unknown as TakeMetrics;
+  };
+  const tol = timeTolerance(100, 112);
+
+  it('kept going: back on the beat at the next notes', () => {
+    const r = recoveryOf(take({ slips: [4] }), tol);
+    expect(r.slips).toBe(1);
+    expect(r.episodes[0]).toEqual({ at: 4, beats: 1, keptGoing: true });
+    expect(r.quick).toBe(1);
+    expect(r.meanBeats).toBe(1);
+    expect(recoveryLine(r)).toEqual({ en: 'One slip, straight back on the beat.', he: 'מעידה אחת, וחזרתם מיד לפעמה.' });
+  });
+
+  it('stopped: a stretch after the slip is no recovery at once, and no line', () => {
+    const r = recoveryOf(take({ slips: [4], ioi: { 5: 2.2 }, dev: { 5: 400 } }), tol);
+    expect(r.slips).toBe(1);
+    expect(r.episodes[0].keptGoing).toBe(false);
+    expect(r.episodes[0].beats).toBeGreaterThan(1);
+    expect(r.quick).toBe(0);
+    expect(recoveryLine(r)).toBeNull();
+  });
+
+  it('drifting: right notes but off the beat after the slip is not back on track', () => {
+    const r = recoveryOf(take({ slips: [4], dev: { 5: 220, 6: 230, 7: 210 } }), tol);
+    expect(r.episodes[0].keptGoing).toBe(false);
+    expect(r.episodes[0].beats).toBe(4);
+    expect(recoveredWell(r)).toBe(false);
+  });
+
+  it('two slips, an extra note among them, both recovered: one line in each language; none without slips', () => {
+    const r = recoveryOf(take({ slips: [3], extras: [10.5] }), tol);
+    expect(r.slips).toBe(2);
+    expect(recoveryLine(r)!.en).toBe('Two slips, back on the beat both times.');
+    expect(recoveryLine(r)!.he).toBe('שתי מעידות, וחזרתם לפעמה בשתיהן.');
+    expect(recoveryLine(recoveryOf(take(), tol))).toBeNull();
+    // a run of misses is one slip (one episode)
+    expect(recoveryOf(take({ slips: [6, 7] }), tol).slips).toBe(1);
+  });
+
+  it('the line stands in for the wrong-note count; otherwise the count stays', () => {
+    expect(takeFeedbackParts({ wrong: 2, clean: true, issue: null, result: 'Clean — up to ♩ = 70.', same: false, recovery: 'Two slips, back on the beat both times.' }, 'en')).toEqual(['Two slips, back on the beat both times.', 'Clean — up to ♩ = 70.']);
+    expect(takeFeedbackParts({ wrong: 2, clean: true, issue: null, result: null, same: true, recovery: null }, 'en')).toEqual(['2 wrong notes — again.']);
+  });
+
+  it('the credit: only a clean performance run (join / review), MIDI, never with the errors piled in one bar', () => {
+    const p = piece();
+    const d = chunkDrill(p, 'test', 0, 3, 60);
+    const one = d.notes.findIndex((n) => n.beat >= 4);
+    const m = metrics(p, 0, 3, { miss: [one] });
+    const run = judgeTake(p, 0, m, 70, 112, { run: true });
+    const drill = judgeTake(p, 0, m, 70, 112);
+    expect(run.issue).toBeNull();
+    expect(recoveredWell(run.recovery)).toBe(true);
+    expect(run.margin).toBeCloseTo(drill.margin + RECOVERY_CREDIT, 5);
+    expect(judgeTake(p, 0, m, 70, 112, { run: true, mic: true }).margin).toBe(drill.margin);
+    expect(judgeTake(p, 0, m, 70, 112, { mic: true }).recovery).toBeNull();
+    // the credit never makes a take clean: a not-clean take keeps margin 0
+    const rough = metrics(p, 0, 3, { miss: [one, one + 2, one + 4] });
+    expect(judgeTake(p, 0, rough, 70, 112, { run: true }).margin).toBe(0);
+    // piled in one bar (bars 1–16, five misses all in one bar, clean by the share): no credit
+    const big = chunkDrill(p, 'test', 0, 15, 60);
+    const inBar = big.notes.map((n, i) => ({ n, i })).filter((x) => x.n.beat >= 12 && x.n.beat < 15).map((x) => x.i).slice(0, 4);
+    const piled = metrics(p, 0, 15, { miss: inBar });
+    const pj = judgeTake(p, 0, piled, 70, 112, { run: true });
+    expect(pj.issue).toBeNull();
+    expect(pj.margin).toBe(judgeTake(p, 0, piled, 70, 112).margin);
+  });
+
+  it('per-bar errors: the judge returns every bar’s errors and notes, not only the worst bar', () => {
+    const p = piece();
+    const d = chunkDrill(p, 'test', 0, 3, 60);
+    const a = d.notes.findIndex((n) => n.beat >= 0 && n.beat < 3);
+    const b = d.notes.findIndex((n) => n.beat >= 6 && n.beat < 9);
+    const j = judgeTake(p, 0, metrics(p, 0, 3, { miss: [a, b, b + 1] }), 70, 112);
+    expect(j.barErrors).toEqual({ 0: 1, 2: 2 });
+    expect(Object.keys(j.barNotes!).map(Number)).toEqual([0, 1, 2, 3]);
+    expect(Object.values(j.barNotes!).reduce((x, y) => x + y, 0)).toBe(d.notes.length);
+    expect(j.errorBar).toBe(2);
   });
 });

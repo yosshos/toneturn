@@ -73,6 +73,29 @@ Practice-coach voice ("bars 5–8 clean three times — up to 76"), auto rhythm 
 seam detector from full runs, accompaniment that follows the player once at tempo, performance-cue layer with random
 entry points (Chaffin) for memory security.
 
+### Amendment 2026-12-07: where the errors sit (multi-chunk tasks), recovery, repeats
+
+Owner's Minuet (MIDI): the errors piled in bars 23–24, and twice the coach sent him back to the whole joined block a
+mark slower, because "nearly" and "clean" were shares of the whole passage (on a 40-bar block 90 % allows ~37 wrong notes).
+One rule now holds for every task that spans more than one base chunk (a join, the whole run, a block's warm-up;
+`coach.ts` CONC_* / WEAK_PART_ACC / FOCUS_TAKES):
+
+- The judge returns errors and written notes per bar (`barErrors`, `barNotes`), and the coach sees accuracy per chunk.
+- **Concentrated** = at least 3 errors, and 60 % of them in one bar, two neighbouring bars or one chunk, in a chunk under
+  95 %. Then that chunk is worked: one bar → the bar loop first (§2.5); then the chunk alone one mark below the take's
+  tempo; then its seam (§2.6); then the block again, a mark slower (§9 of SPEC-CLIMB-SYNC: never more than one mark).
+  At most 3 takes per stage, then on.
+- **Nearly** is the worst chunk's accuracy, not the passage's: spread errors keep the one-mark ease.
+- A **clean** block with one chunk under 90 % records those bars as trouble and queues the same focus (it still steps up;
+  it does not count as a full run).
+- Warm-ups feed the same rule; done joins and seams drop out of the warm-up list.
+- **Recovery after a slip** (`recovery.ts`, MIDI only): per slip, the beats until 3 onsets in a row are right, in time and
+  unhesitating. All slips back at once → one line ("Two slips, back on the beat both times.") in place of the wrong-note
+  count, and +0.1 inside the margin of a clean join / review run (never in a loop or spot drill, never with the errors
+  piled in one bar, never turning a take clean).
+- **Repeats** (owner: no sign, no warning): the written repeat barlines and voltas are drawn at every level; from a bar
+  before the jump the marker speaks in words ("↩ back to bar 1, 2nd time") and the bar played next is outlined.
+
 ## 6. Phases
 
 - **A** — engine: score model (from MusicXML / MIDI), segmentation, the ladder state machine, rep scoring (MIDI), plan per

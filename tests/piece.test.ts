@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseMidi, parseMusicXml, performanceOrder, notesIn, type Piece } from '../src/engine/piece/score';
 import { checkPiece } from '../src/engine/library/validate';
 import { chunkDrill } from '../src/engine/piece/toDrill';
-import { barMastery, initPlan, nextTask, planProgress, recordRep, segment, startDay, type PlanState } from '../src/engine/piece/coach';
+import { barMastery, FOCUS_TAKES, initPlan, nextTask, partsOf, planProgress, recordRep, segment, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { readFileSync } from 'node:fs';
 import { missBpm } from '../src/engine/drills/tempoRule';
 
 const note = (step: string, oct: number, dur: number, extra = '') => `<note><pitch><step>${step}</step><octave>${oct}</octave></pitch><duration>${dur}</duration>${extra}</note>`;
@@ -222,5 +223,165 @@ describe('trouble bars (0.49)', () => {
     s = recordRep(s, tt, { acc: 1, timingOk: true }, new Date()).state;
     s = recordRep(s, nextTask(s)!, { acc: 1, timingOk: true }, new Date()).state;
     expect(nextTask(s)!.kind).not.toBe('trouble');
+  });
+});
+
+// 2026-12-07 (the Minuet in G over MIDI: mistakes piled in bars 23–24, and twice the coach sent him back to the whole
+// joined block a mark slower). One rule for every multi-chunk task: where the errors sat decides the work.
+describe('the concentration rule: a multi-chunk take works the chunk the errors sat in', () => {
+  const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
+  const day = new Date('2026-12-07T07:00:00Z');
+  /** Chunks c0–c5 (bars 1–24 by index 0–23) learned, their seams passed, the joined block 0–23 open at ♩ 80. */
+  const blockPlan = (): PlanState => {
+    const s = initPlan(minuet, { target: 112 }, 'd1');
+    for (const c of s.chunks) if (c.to <= 23) Object.assign(c, { status: 'open', tempo: 80, best: 80, cleans: 3 });
+    for (let k = 1; k <= 5; k++) s.chunks.push({ id: `sc${k - 1}-c${k}`, kind: 'seam', from: 4 * k - 1, to: 4 * k, tempo: 80, status: 'done', recent: [], fails: 0, downs: 0, best: 80 });
+    s.chunks.push({ id: 'j0-23', kind: 'join', from: 0, to: 23, tempo: 80, status: 'open', recent: [], fails: 0, downs: 0, best: 76 });
+    s.cursor = 'j0-23';
+    return s;
+  };
+  const notesIn = (from: number, to: number) => {
+    const n: Record<number, number> = {};
+    for (let b = from; b <= to; b++) n[b] = minuet.notes.filter((x) => x.bar === b).length;
+    return n;
+  };
+  /** A take of bars from…to with these errors per bar (accuracy from them). */
+  const take = (from: number, to: number, errs: Record<number, number>, o: Partial<RepResult> = {}): RepResult => {
+    const barNotes = notesIn(from, to);
+    const total = Object.values(barNotes).reduce((a, b) => a + b, 0);
+    const bad = Object.values(errs).reduce((a, b) => a + b, 0);
+    const worst = Object.entries(errs).sort((a, b) => b[1] - a[1])[0];
+    return { acc: (total - bad) / total, timingOk: true, barNotes, barErrors: errs, errorBar: worst ? Number(worst[0]) : null, ...o };
+  };
+
+  it('a 93 % take of bars 1–24 with the errors in bars 23–24 → bar 23 alone or bars 21–24, never an ease of the block', () => {
+    const s = blockPlan();
+    const t = nextTask(s)!;
+    expect(t).toMatchObject({ chunk: 'j0-23', kind: 'join', from: 0, to: 23 });
+    // printed bars 23–24 = indexes 22–23
+    const r = recordRep(s, t, take(0, 23, { 22: 6, 23: 4 }), day);
+    expect(r.state.log.at(-1)!.acc).toBeCloseTo(0.933, 2);
+    expect(r.events.some((e) => e.k === 'ease' && e.chunk === 'j0-23')).toBe(false);
+    expect(r.events).toContainEqual(expect.objectContaining({ k: 'focus', chunk: 'c5', block: 'j0-23', from: 20, to: 23 }));
+    const n = nextTask(r.state)!;
+    const loopOrFocus = (n.kind === 'loop' && n.to === 22) || (n.chunk === 'c5' && n.from === 20 && n.to === 23);
+    expect(loopOrFocus, JSON.stringify(n)).toBe(true);
+    // SPEC-CLIMB-SYNC §9: the block itself never more than one mark slower
+    expect(r.state.chunks.find((c) => c.id === 'j0-23')!.tempo).toBe(Math.max(30, Math.min(79, missBpm(80, r.state.npb ?? 2, { grade: 'one' }))));
+  });
+
+  it('the same accuracy spread over the block keeps the one-mark ease', () => {
+    const s = blockPlan();
+    const r = recordRep(s, nextTask(s)!, take(0, 23, { 1: 1, 3: 1, 5: 1, 7: 1, 9: 1, 11: 1, 13: 1, 15: 1, 17: 1, 19: 1 }), day);
+    expect(r.state.log.at(-1)!.acc).toBeCloseTo(0.933, 2);
+    expect(r.events[0]).toMatchObject({ k: 'ease', chunk: 'j0-23' });
+    expect(r.state.focus ?? null).toBeNull();
+    expect(nextTask(r.state)!.chunk).toBe('j0-23');
+  });
+
+  it('"nearly" is the worst chunk’s accuracy: a 93 % block with one chunk at 70 % is no near miss', () => {
+    const s = blockPlan();
+    // spread so that no one bar / pair holds 60 %, but chunk c5 does
+    const r = recordRep(s, nextTask(s)!, take(0, 23, { 20: 3, 21: 2, 22: 2, 23: 1, 2: 1, 9: 1 }), day);
+    expect(r.events.some((e) => e.k === 'ease')).toBe(false);
+    expect(r.events).toContainEqual(expect.objectContaining({ k: 'focus', chunk: 'c5' }));
+  });
+
+  it('a clean 96 % block with every error in bar 23: the bar is trouble and its focus is queued (not only a step up)', () => {
+    const s = blockPlan();
+    const r = recordRep(s, nextTask(s)!, take(0, 23, { 22: 6 }), day);
+    expect(r.state.log.at(-1)!.clean).toBe(true);
+    expect(r.events.some((e) => e.k === 'stepUp')).toBe(true);
+    expect(r.state.trouble?.[22]?.fails).toBe(1);
+    expect(r.state.trouble?.[22]?.days).toEqual(['d1']);
+    expect(r.events).toContainEqual(expect.objectContaining({ k: 'focus', chunk: 'c5', clean: true }));
+    expect(nextTask(r.state)!).toMatchObject({ kind: 'loop', to: 22 });
+  });
+
+  it('a failed warm-up of the block with the errors in one chunk queues that chunk’s focus', () => {
+    const s = { ...blockPlan(), warm: ['j0-23', 'c0'] };
+    const w = nextTask(s)!;
+    expect(w).toMatchObject({ kind: 'warm', chunk: 'j0-23' });
+    const r = recordRep(s, w, take(0, 23, { 21: 4, 22: 4, 23: 2 }), day);
+    expect(r.state.focus).toMatchObject({ block: 'j0-23', chunk: 'c5', stage: 'chunk' });
+    // the other warm-up first, then the focus
+    expect(nextTask(r.state)!).toMatchObject({ kind: 'warm', chunk: 'c0' });
+    const r2 = recordRep(r.state, nextTask(r.state)!, { acc: 1, timingOk: true }, day);
+    expect(nextTask(r2.state)!).toMatchObject({ chunk: 'c5', from: 20, to: 23 });
+  });
+
+  it('after the focus is clean: its seam, then the block again at the lower tempo (work the section, then reconnect)', () => {
+    let s = blockPlan();
+    // bars 22–23 (index 21–22) hold the errors: a pair, not one bar
+    let r = recordRep(s, nextTask(s)!, take(0, 23, { 21: 4, 22: 4, 23: 2 }), day);
+    s = r.state;
+    const f = nextTask(s)!;
+    expect(f).toMatchObject({ chunk: 'c5', kind: 'chunk', from: 20, to: 23 });
+    expect(f.tempo).toBeLessThan(80);
+    r = recordRep(s, f, { acc: 1, timingOk: true }, day);
+    expect(r.events).toContainEqual({ k: 'seam', chunk: 'sc4-c5' });
+    s = r.state;
+    const seam = nextTask(s)!;
+    expect(seam).toMatchObject({ chunk: 'sc4-c5', kind: 'seam', from: 19, to: 20 });
+    r = recordRep(s, seam, { acc: 1, timingOk: true }, day);
+    expect(r.events).toContainEqual(expect.objectContaining({ k: 'reconnect', chunk: 'j0-23' }));
+    const back = nextTask(r.state)!;
+    expect(back).toMatchObject({ chunk: 'j0-23', kind: 'join', from: 0, to: 23 });
+    expect(back.tempo).toBeLessThan(80);
+    expect(r.state.focus).toBeNull();
+  });
+
+  it('a focus never grinds: FOCUS_TAKES misses on a stage move on, each a mark slower', () => {
+    let s = blockPlan();
+    s = recordRep(s, nextTask(s)!, take(0, 23, { 21: 4, 22: 4, 23: 2 }), day).state;
+    let prev = Infinity;
+    for (let i = 0; i < FOCUS_TAKES; i++) {
+      const t = nextTask(s)!;
+      if (t.kind === 'loop') {
+        s = recordRep(s, t, { acc: 1, timingOk: true }, day).state;
+        continue;
+      }
+      expect(t.chunk).toBe('c5');
+      expect(t.tempo).toBeLessThan(prev);
+      prev = t.tempo;
+      s = recordRep(s, t, { acc: 0.93, timingOk: true, errorBar: 22 }, day).state;
+    }
+    expect(s.focus?.stage).toBe('seam');
+  });
+
+  it('sweep: every multi-chunk task kind (join, whole run, warm-up of a block) uses the rule; one-chunk drills never do', () => {
+    const s = blockPlan();
+    const conc = take(0, 23, { 22: 6, 23: 4 });
+    const multi: Task[] = [
+      { chunk: 'j0-23', kind: 'join', from: 0, to: 23, tempo: 80 },
+      { chunk: 'j0-23', kind: 'warm', from: 0, to: 23, tempo: 76 },
+    ];
+    for (const t of multi) {
+      expect(partsOf(s, t, conc), t.kind).not.toBeNull();
+      const r = recordRep(t.kind === 'warm' ? { ...s, warm: ['j0-23'] } : s, t, conc, day);
+      expect(r.events.some((e) => e.k === 'focus'), t.kind).toBe(true);
+      expect(r.events.some((e) => e.k === 'ease'), t.kind).toBe(false);
+    }
+    // the whole piece run (a join over every bar) too
+    const whole = blockPlan();
+    for (const c of whole.chunks) if (c.kind === 'chunk') Object.assign(c, { status: 'open', tempo: 80, best: 80 });
+    whole.chunks.push({ id: 'j0-63', kind: 'join', from: 0, to: 63, tempo: 80, status: 'open', recent: [], fails: 0, downs: 0, best: 76 });
+    whole.cursor = 'j0-63';
+    const wt = nextTask(whole)!;
+    const wr = recordRep(whole, wt, take(0, 63, { 38: 5, 39: 3 }), day);
+    expect(wr.events).toContainEqual(expect.objectContaining({ k: 'focus', chunk: 'c9', block: 'j0-63' }));
+    // one-chunk tasks: a chunk, a spot, a seam, a loop, a trouble bar, a burst — the rule does not apply
+    for (const kind of ['chunk', 'spot', 'seam', 'loop', 'trouble', 'burst', 'review'] as const) {
+      const t: Task = { chunk: 'c5', kind, from: kind === 'seam' ? 19 : 20, to: kind === 'seam' ? 20 : 23, tempo: 80 };
+      expect(partsOf(s, t, take(t.from, t.to, { 22: 3 })), kind).toBeNull();
+    }
+  });
+
+  it('warm-ups: a joined block already done drops out of the list', () => {
+    const s = blockPlan();
+    s.chunks.push({ id: 'j0-11', kind: 'join', from: 0, to: 11, tempo: 80, status: 'done', recent: [], fails: 0, downs: 0, best: 80 });
+    const d2 = startDay(s, 'd2');
+    expect(d2.warm).not.toContain('j0-11');
+    expect(d2.warm).toContain('j0-23');
   });
 });
