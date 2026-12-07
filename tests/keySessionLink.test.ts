@@ -64,10 +64,10 @@ describe('block K in the ladder (§6.1)', () => {
   it("'K' is in ROTATION; the K rows carry block 'K', in the scales area, major rows only", () => {
     expect(ROTATION).toContain('K');
     const k = topRungs('piano').filter((r) => r.block === 'K');
-    // + canon wave 1 (2026-12-07): the key change through the diminished (k-keys-7 / -8), harmony content in block K
-    expect(k.map((r) => r.id)).toEqual(['k-switch-1', 'k-switch-2', 'k-switch-3', 'k-switch-5', 'k-keys-7', 'k-keys-8']);
+    // canon wave 1's key change through the diminished (k-keys-7 / -8) sits in the harmony block E, not K (review 2026-12-07)
+    expect(k.map((r) => r.id)).toEqual(['k-switch-1', 'k-switch-2', 'k-switch-3', 'k-switch-5']);
     for (const r of k) {
-      expect(r.area).toBe(r.fam === 'k-keys' ? 'harmony' : 'scales');
+      expect(r.area).toBe('scales');
       expect(r.rows).toBe('M');
     }
   });

@@ -10,15 +10,17 @@ import { canonEdges } from './canonEdges';
 export type NodeId = string;
 /**
  * Does a source's pick admit a spec: the pick (a regex) on the spec's kind, or on `<kind>#o<option>` — so a pick can
- * name one option of a level (`^hl-d2#o0$`, canonEdges.ts). Every closedIn implementation reads picks through this.
+ * name one option of a level (`^hl-d2#o0$`, canonEdges.ts), or on `<kind>#m` / `<kind>#M` — so a pick can name the
+ * minor (or major) spec of a kind two rows share (`^cadence-64#m$`). Every closedIn implementation reads picks through this.
  */
 const PICK_RE = new Map<string, RegExp>();
-export const pickMatches = (pick: string, sp: { kind?: unknown; option?: number }): boolean => {
+export const pickMatches = (pick: string, sp: { kind?: unknown; option?: number; minor?: boolean }): boolean => {
   let re = PICK_RE.get(pick);
   if (!re) { re = new RegExp(pick); PICK_RE.set(pick, re); }
   const kind = String(sp.kind ?? '');
   if (re.test(kind)) return true;
-  return pick.includes('#o') && re.test(`${kind}#o${sp.option ?? 0}`);
+  if (pick.includes('#o') && re.test(`${kind}#o${sp.option ?? 0}`)) return true;
+  return /#[mM]/.test(pick) && re.test(`${kind}#${sp.minor ? 'm' : 'M'}`);
 };
 /** A source of an edge: its node and, for keyed sources, the options that count (a regex source on the spec kind). */
 export interface EdgeFrom {
@@ -55,6 +57,12 @@ export interface PrereqEdge {
   when?: 'area-level-null-or-0';
   /** The edge holds only on this row (the cadence picks differ by row). */
   group?: 'major' | 'minor';
+  /**
+   * The row edges of one target are alternatives for an item with no row (a whole-level item: Drills, the daily plan's
+   * level offers): its rowAlt edges merge into one edge whose sources are all theirs (OR), so a major-only learner is
+   * never held by the minor prerequisite. On a row only that row's edge holds.
+   */
+  rowAlt?: true;
   /** The edge holds only for these options / kinds of the target (the Harris / HS per-option edges). */
   appliesTo?: { options?: number[]; kind?: string; notKind?: string; tag?: string };
   source: EdgeSource;
@@ -96,7 +104,9 @@ function harmonyFlow(): PrereqEdge[] {
   // the plain ii–V–I as the cadence library's substitution levels do — subSpecs.ts subEdges (from the content scan).
   // PM §15.3.2 row 1, minor 7 (C20): cadences-7 (minor deceptive / plagal / Picardy) after a plain minor cadence — the
   // minor mirror of cadences-2's edge (cadences-7 sits on the minor rows only)
-  out.push({ to: tech('cadences-7'), from: [{ node: tech('cadences-3') }, { node: tech('k-cadlib-27'), pick: 'set:iivi-m-triads~' }], kind: 'explicit', class: 'musical', keys: 'same-or-transfer', source: 'cad', reason: 'a plain minor cadence first' });
+  // cadences-3 holds a major and a minor cadential 6/4 (same kind): only the minor spec counts here (code review
+  // 2026-12-07), so a minor learner never waits on the major one
+  out.push({ to: tech('cadences-7'), from: [{ node: tech('cadences-3'), pick: '^cadence-64#m$' }, { node: tech('k-cadlib-27'), pick: 'set:iivi-m-triads~' }], kind: 'explicit', class: 'musical', keys: 'same-or-transfer', source: 'cad', reason: 'a plain minor cadence first' });
   return out;
 }
 
@@ -164,7 +174,12 @@ export const hasEdgesInto = (n: NodeId): boolean => EXACT.has(n) || (WILD.has(fa
 /** The edges into a node (explicit data; a path step also gets its STEP_PREREQ list, one edge per listed id). */
 export function edgesInto(n: NodeId, ctx: { group?: 'major' | 'minor'; option?: number; kind?: string; tag?: string; steps?: Readonly<Record<string, readonly string[]>> } = {}): PrereqEdge[] {
   const cand = [...(EXACT.get(n) ?? []), ...(WILD.get(famOf(n)) ?? [])];
-  const out = cand.filter((e) => matches(e, n) && (!e.group || !ctx.group || e.group === ctx.group) && applies(e, ctx));
+  let out = cand.filter((e) => matches(e, n) && (!e.group || !ctx.group || e.group === ctx.group) && applies(e, ctx));
+  if (!ctx.group && out.some((e) => e.rowAlt)) {
+    const alt = out.filter((e) => e.rowAlt);
+    const { group: _g, ...base } = alt[0];
+    out = [...out.filter((e) => !e.rowAlt), { ...base, from: alt.flatMap((e) => e.from), reason: alt.map((e) => e.reason).join(' / ') }];
+  }
   // C2: the path's step prerequisites, classed by their source kind (§15.3.1)
   for (const pid of ctx.steps?.[n] ?? []) out.push({ to: n, from: [{ node: pid }], kind: 'explicit', class: classOfSource(pid), source: 'flow', reason: 'taught first' });
   return out;
