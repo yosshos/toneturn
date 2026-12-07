@@ -31,13 +31,13 @@ export const VOICING_NAME: Record<ChartVoicing, Bi> = {
   shell: { en: 'Shells (1-3-7 / 1-7-3)', he: 'שלדים (1-3-7 / 1-7-3)' },
   guide: { en: 'Guide tones (3 & 7)', he: 'צלילים מנחים (3 ו־7)' },
   rootless: { en: 'Rootless A/B (smoothest)', he: 'בלי שורש A/B (הכי חלק)' },
-  'rootless-a': { en: 'Rootless A (3-5-7-9)', he: 'בלי שורש A (3-5-7-9)' },
-  'rootless-b': { en: 'Rootless B (7-9-3-5)', he: 'בלי שורש B (7-9-3-5)' },
+  'rootless-a': { en: 'Rootless, starting on A', he: 'בלי שורש, מתחילים ב־A' },
+  'rootless-b': { en: 'Rootless, starting on B', he: 'בלי שורש, מתחילים ב־B' },
   close4: { en: 'Four-note close', he: 'ארבעה צלילים צמודים' },
   drop2: { en: 'Drop 2', he: 'דרופ 2' },
   drop3: { en: 'Drop 3', he: 'דרופ 3' },
   open: { en: 'Open / spread (LH 1-7, RH 3-5-9)', he: 'פתוח (יד שמאל 1-7, ימין 3-5-9)' },
-  'two-hand': { en: 'Two-handed (LH 3-7, RH 9-5-3)', he: 'שתי ידיים (שמאל 3-7, ימין 9-5-3)' },
+  'two-hand': { en: 'Two-handed A / B', he: 'שתי ידיים A / B' },
   quartal: { en: 'Quartal (fourths)', he: 'קוורטלי (קוורטות)' },
   upper: { en: 'Upper-structure triads', he: 'משולשי Upper structure' },
   block: { en: 'Block chords (locked hands)', he: 'אקורדי בלוק (ידיים נעולות)' },
@@ -221,12 +221,45 @@ function place(root: number, offs: number[], lo: number): number[] {
   const shift = Math.ceil((lo - low) / 12) * 12;
   return base.map((m) => m + shift).sort((a, b) => a - b);
 }
+/** How far a voicing moves from the previous one: each note's nearest move, plus half the bass's move. */
+const moveCost = (v: number[], prev: number[]): number => v.reduce((a, m) => a + Math.min(...prev.map((p) => Math.abs(p - m))), 0) + Math.abs(v[0] - prev[0]) * 0.5;
 /** Of several candidate voicings, the one closest to the previous (sum of nearest-note moves); first when none. */
 function nearest(cands: number[][], prev: number[] | null): number[] {
   if (!cands.length) return [];
   if (!prev?.length) return cands[0];
-  const cost = (v: number[]) => v.reduce((a, m) => a + Math.min(...prev.map((p) => Math.abs(p - m))), 0) + Math.abs(v[0] - prev[0]) * 0.5;
-  return cands.slice().sort((a, b) => cost(a) - cost(b))[0];
+  return cands.slice().sort((a, b) => moveCost(a, prev) - moveCost(b, prev))[0];
+}
+/**
+ * The A / B voicings' register: of a form's placements, the one leading best from the previous chord (each note's move
+ * plus twice the top voice's, so the melody on top moves by step); with nothing before, the one whose top is nearest
+ * `topRef` (a central register, not the lowest that fits).
+ */
+function abPlace(cands: number[][], prev: number[] | null, topRef: number): number[] {
+  const hi = (v: number[]) => Math.max(...v);
+  const cost = (v: number[]) => (prev?.length ? moveCost(v, prev) + 2 * Math.abs(hi(v) - hi(prev)) : Math.abs(hi(v) - topRef));
+  return cands.slice().sort((a, b) => cost(a) - cost(b))[0] ?? [];
+}
+/** Pitch classes `root + offs` stacked upward in the given order: the first at or above `from`, each next above the last. */
+function stackUp(root: number, offs: number[], from: number): number[] {
+  const out: number[] = [];
+  let at = from;
+  for (const o of offs) {
+    const p = at + mod(root + o - at);
+    out.push(p);
+    at = p + 1;
+  }
+  return out;
+}
+/**
+ * Which of a voicing's two forms (A / B) a chord takes (owner 2026-12-07): where the root moves by a 4th or a 5th (ii–V–I,
+ * turnarounds, cycles) the forms ALTERNATE (ii = A, V = B, I = A, or the other way round), never the same form twice;
+ * otherwise the smoother of the two. The first chord takes the start form when the voicing names one (rootless starting
+ * on A / B), else the smoother (A when there is nothing to lead from).
+ */
+function pickForm(prev: Voiced | null, root: number, start: 'A' | 'B' | null, cost: (f: 'A' | 'B') => number): 'A' | 'B' {
+  if (prev?.form && prev.root !== undefined && [5, 7].includes(mod(root - prev.root))) return prev.form === 'A' ? 'B' : 'A';
+  if (!prev?.form && start) return start;
+  return cost('A') <= cost('B') ? 'A' : 'B';
 }
 /** The same offsets one octave down / up as extra candidates (keeps a voicing in range while it moves smoothly). */
 const octaves = (v: number[], lo: number, hi: number) => {
@@ -237,6 +270,9 @@ const octaves = (v: number[], lo: number, hi: number) => {
 export interface Voiced {
   lh: number[];
   rh: number[];
+  /** A / B voicings (rootless, two-handed): the form this chord took, and its root, so the next chord can alternate. */
+  form?: 'A' | 'B';
+  root?: number;
 }
 
 const isQ = (c: { iv: number[] }, q: number[]) => c.iv.length === q.length && q.every((x, i) => c.iv[i] === x);
@@ -286,11 +322,20 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
     case 'guide':
       return lhOnly([place(r, [T, S], 52), place(r, [S, T + 12], 52)]);
     case 'rootless-a':
-      return lhOnly([place(r, [T, X, S, N], 50)]);
     case 'rootless-b':
-      return lhOnly([place(r, [S, N, T + 12, X + 12], 50)]);
-    case 'rootless':
-      return lhOnly([place(r, [T, X, S, N], 50), place(r, [S, N, T + 12, X + 12], 50)]);
+    case 'rootless': {
+      // A = 3-5-7-9, B = 7-9-3-5 (the colour tone in the 5th's slot); 'rootless-a' / '-b' start on that form, then
+      // alternate on 4th / 5th root motion like 'rootless' (pickForm)
+      const shape = { A: place(r, [T, X, S, N], 50), B: place(r, [S, N, T + 12, X + 12], 50) };
+      // every octave placement with the bottom at A2 or above and the top at C5 or below (two for every form: room to lead;
+      // the V's B keeps the ii's A bottom note, so its wider top needs C5);
+      // the first chord's top nearest F♯4, high in the range: the voices drift down through a cycle of 4ths
+      const fits = (x: number[]) => [-24, -12, 0, 12, 24].map((d) => x.map((m) => m + d)).filter((y) => y[0] >= 45 && y[y.length - 1] <= 72);
+      const at = (f: 'A' | 'B') => abPlace(fits(shape[f]), prev?.lh.length ? prev.lh : null, 66);
+      const cost = (f: 'A' | 'B') => (prev?.lh.length ? moveCost(at(f), prev.lh) + 2 * Math.abs(Math.max(...at(f)) - Math.max(...prev.lh)) : 0);
+      const form = pickForm(prev, r, v === 'rootless-a' ? 'A' : v === 'rootless-b' ? 'B' : null, cost);
+      return { lh: at(form), rh: [], form, root: r };
+    }
     case 'quartal': {
       // stacked fourths inside the chord-scale, from the first of 9, 3, 5, 1 (then the scale's other tones) that gives
       // perfect fourths holding every tone the symbol defines (a m7♭5's ♭5, a 7♭9's ♭9); else rootless A
@@ -330,12 +375,33 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
       return { lh, rh };
     }
     case 'two-hand': {
-      const lh = nearest([place(r, [T, S], 50), place(r, [S, T + 12], 50)], prev?.lh ?? null);
-      // The hands never share a key (in some keys the LH's 3rd lands on the RH's): such a placement is left out.
-      const cands = octaves(place(r, [N, X + 12, T + 12], 60), 60, 82);
-      const apart = cands.filter((v) => !v.some((m) => lh.includes(m)));
-      const rh = nearest(apart.length ? apart : cands.map((v) => v.map((m) => (lh.includes(m) ? m + 12 : m)).sort((a, b) => a - b)), prev?.rh ?? null);
-      return { lh, rh };
+      // The owner's two-handed pair (2026-12-07). maj7 / dominant: A = LH 3-7 / RH 9-5-1, B = LH 7-3 / RH 13-9-5 (a
+      // dominant whose symbol names its colour - ♭13, ♯11, alt - takes it in the 5th's place: A = RH 9-♭13-1, B = RH 9-♭13).
+      // m7 / m7♭5: A = LH 3-7-9 / RH 5-1, B = LH 7-3-5 / RH 1-11 (a ♭9 or a ø7's 9th: the 11; a ø7's 5 is its ♭5).
+      // Any tone the symbol defines that a form leaves out goes on top of the right hand. A and B alternate on 4th motion.
+      const minor = T === 3 && S === 10;
+      const named = R.dom && X !== 9;
+      const forms: Record<'A' | 'B', [number[], number[]]> = minor
+        ? { A: [[T, S, N === 13 || N === 12 ? 17 : N], [F, 12]], B: [[S, T, F], [0, 17]] }
+        : {
+            A: [[T, S], named ? [N, X, 12] : [N, R.dom ? F : X, 12]],
+            B: [[S, T], named ? [N, X] : [R.dom ? X : X !== F ? X : 9, N, F]],
+          };
+      const build = (f: 'A' | 'B'): Voiced => {
+        const [lo, hiRaw] = forms[f];
+        const hi = [...hiRaw];
+        for (const g of definingTones(c)) if (!g.some((d) => [...lo, ...hi].some((x) => mod(x) === d))) hi.push(g[0]);
+        const hiPcs = hi.filter((x, i) => hi.findIndex((y) => mod(y) === mod(x)) === i);
+        // the LH's octave placements (bottom >= E2, LH top <= A4), the RH stacked right above; the whole voicing led smoothly
+        const cands = [41, 47, 53].map((from) => stackUp(r, lo, from)).filter((x) => x[0] >= 40 && x[x.length - 1] <= 69).map((lh) => [...lh, ...stackUp(r, hiPcs, lh[lh.length - 1] + 1)]);
+        const pick = abPlace(cands.length ? cands : [[...stackUp(r, lo, 47), ...stackUp(r, hiPcs, stackUp(r, lo, 47)[lo.length - 1] + 1)]], pv, 74);
+        return { lh: pick.slice(0, lo.length), rh: pick.slice(lo.length) };
+      };
+      const pv = prev && prev.lh.length + prev.rh.length ? [...prev.lh, ...prev.rh] : null;
+      const all = (x: Voiced) => [...x.lh, ...x.rh];
+      const cost = (f: 'A' | 'B') => (pv ? moveCost(all(build(f)), pv) + 2 * Math.abs(Math.max(...all(build(f))) - Math.max(...pv)) : 0);
+      const form = pickForm(prev, r, null, cost);
+      return { ...build(form), form, root: r };
     }
     case 'upper': {
       // LH guide tones; RH a triad that colours the chord: II (9, ♯11, 13) on dominants, ♭VI (♭13, 1, ♯9) on altered,

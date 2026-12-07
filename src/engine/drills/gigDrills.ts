@@ -269,11 +269,16 @@ export function pianoHits(it: GigItem): PHit[] {
   let beat = 0;
   let prevL: number[] | null = null;
   let prevR: number[] | null = null;
+  // the last rootless chord's form and root (A / B alternate on 4th motion: chartDrills pickForm)
+  let ab: { form?: 'A' | 'B'; root?: number } = {};
   for (const c of it.chords) {
     let lh: number[];
     let rh: number[] = [];
-    if (it.what === 'comp') lh = voice(evOf(c), 'rootless', prevL ? { lh: prevL, rh: [] } : null).lh;
-    else {
+    if (it.what === 'comp') {
+      const vv = voice(evOf(c), 'rootless', prevL ? { lh: prevL, rh: [], ...ab } : null);
+      ab = { form: vv.form, root: vv.root };
+      lh = vv.lh;
+    } else {
       const ten = tenthOf(c);
       lh = it.what === 'rh' ? [ten[0]] : ten;
       if (it.what !== 'tenths') rh = rhFour(c, prevR, Math.max(...lh));

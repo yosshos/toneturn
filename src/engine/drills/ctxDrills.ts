@@ -22,7 +22,7 @@ import type { Tuning } from '../fretboard';
 import type { GuitarFamilyDef, GuitarLevelDef, GuitarStyle, Ev, GN } from './guitar';
 import { drop2Voicings, finish as gFinish, nearestVoicing, place } from './guitar';
 import { drillOf, alt, type BN } from './bass';
-import { voice } from './chartDrills';
+import { voice, type Voiced } from './chartDrills';
 import type { ChartChordEv } from '../charts';
 import { VQ_DEF, chartOf, nearestPc, mod12, type VChord, type VQ, type VN } from '../bebopVocab';
 
@@ -427,18 +427,29 @@ function pianoComp(it: Item): PEv[] {
   const out: PEv[] = [];
   let beat = 0;
   let prev: { lh: number[]; rh: number[] } | null = null;
+  // the last rootless chord's form and root: A / B start on the named form, then alternate on 4th motion (chartDrills pickForm)
+  let ab: Pick<Voiced, 'form' | 'root'> = {};
   for (const c of it.chords) {
     let lh: number[];
     let rh: number[] = [];
-    if (it.what === 'dim' && c.q === '7b9') lh = dimVoicing(c.r, prev?.lh ?? null);
+    if (it.what === 'dim' && c.q === '7b9') {
+      lh = dimVoicing(c.r, prev?.lh ?? null);
+      ab = {};
+    }
     else if (it.what === 'ballad' || it.what === 'ballad2') {
       const root = 36 + mod12(c.r - 36);
       const third = VQ_DEF[c.q].ct[1];
       lh = it.what === 'ballad' ? [root, root + 12 + third] : [root, root + VQ_DEF[c.q].ct[3]];
-      const v = voice(evOf(c), it.what === 'ballad' ? 'rootless-a' : 'rootless-b', prev ? { lh: prev.rh.map((m) => m - 12), rh: [] } : null).lh;
+      const vv = voice(evOf(c), it.what === 'ballad' ? 'rootless-a' : 'rootless-b', prev ? { lh: prev.rh.map((m) => m - 12), rh: [], ...ab } : null);
+      ab = { form: vv.form, root: vv.root };
+      const v = vv.lh;
       rh = v.map((m) => m + 12 * Math.max(0, Math.ceil((60 - v[0]) / 12)));
       if (rh[0] <= lh[lh.length - 1]) rh = rh.map((m) => m + 12);
-    } else lh = voice(evOf(c), 'rootless', prev ? { lh: prev.lh, rh: [] } : null).lh;
+    } else {
+      const vv = voice(evOf(c), 'rootless', prev ? { lh: prev.lh, rh: [], ...ab } : null);
+      ab = { form: vv.form, root: vv.root };
+      lh = vv.lh;
+    }
     out.push({ beat, dur: c.beats, lh, rh, c });
     prev = { lh, rh };
     beat += c.beats;

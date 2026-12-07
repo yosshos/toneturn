@@ -69,7 +69,7 @@ export function pianoCadenceFamily(): FamilyDef {
     drop2: ['drop2', 'whole', t('Drop 2', 'דרופ 2')],
     drop3: ['drop3', 'whole', t('Drop 3', 'דרופ 3')],
     close4: ['close4', 'whole', t('Four-way close', 'ארבעה קולות צמודים')],
-    two: ['two-hand', 'charleston', t('Two hands: LH 3-7, RH 9-5-3', 'שתי ידיים: שמאל 3-7, ימין 9-5-3')],
+    two: ['two-hand', 'charleston', t('Two hands A / B', 'שתי ידיים A / B')],
     stride: ['stride-tenth', 'whole', t('Stride with tenths', 'סטרייד בדצימות')],
     walk: ['walk-lh', 'four', t('Walking bass in the left hand', 'בס מהלך ביד שמאל')],
   };

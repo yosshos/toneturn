@@ -2509,12 +2509,14 @@ function genVoicings(s: DrillSpec): Drill {
       break;
     }
     case 'two-hand': {
-      // LH guide tones (3 & 7), RH the colour tones (9, 13 / 5): Dm9 – G13 – Cmaj9.
+      // The owner's two-handed A / B (2026-12-07), alternating on the 4ths: Dm7 A = LH 3-7-9 / RH 5-1 (F C E / A D),
+      // G7 B = LH 7-3 / RH 13-9-5 (F B / E A D), Cmaj7 A = LH 3-7 / RH 9-5-1 (E B / D G C) - chartDrills 'two-hand'.
+      const LH = [3, 2, 2];
       chords = tp(
         [
           [53, 60, 64, 69, 74],
           [53, 59, 64, 69, 74],
-          [52, 59, 62, 67, 69],
+          [52, 59, 62, 67, 72],
         ],
         [
           [5, 0, 4],
@@ -2523,8 +2525,8 @@ function genVoicings(s: DrillSpec): Drill {
         ],
         [DM.allow, G7.allow, CM.allow],
         55,
-      ).map((c) => ({ ...c, lh: 2 }));
-      name = t(`Two-handed voicings ii–V–I in ${kn} (LH 3 & 7, RH 9-13)`, `קולות בשתי ידיים ii–V–I ב-${kn} (שמאל 3 ו-7, ימין 9-13)`);
+      ).map((c, i) => ({ ...c, lh: LH[i] }));
+      name = t(`Two-handed A / B voicings, ii–V–I in ${kn}`, `קולות A / B בשתי ידיים, ii–V–I ב-${kn}`);
       break;
     }
     case 'tritone-sub': {

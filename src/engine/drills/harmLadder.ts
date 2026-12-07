@@ -126,7 +126,8 @@ const isHarris = (sc: HScale): boolean => !!sc.chord;
 //   'sh'  shells on every degree: 1-3-7 in the LH, then 1-7-3 (LH root, RH 7-3); viiø = 1-♭3-♭7 (owner Q7).
 //   'q3' / 'q4'  diatonic quartal chords on every degree (stacked scale 4ths: every third step), 3 notes (RH) and 4 notes
 //         (LH the bottom note); the augmented 4th stays where the scale has it (owner Q6).
-//   'w2'  the owner's two-hand voicings on every degree: A = LH 3-7 / RH 9-5-1, B = LH 7-3 / RH 13-9-5.
+//   'w2'  the owner's two-hand voicings on every degree: maj7 / dominant A = LH 3-7 / RH 9-5-1, B = LH 7-3 / RH 13-9-5;
+//         m7 / ø7 their own (no 13): A = LH 3-7-9 / RH 5-1, B = LH 7-3-5 / RH 1-11 (owner 2026-12-07).
 //   'rl'  rootless A / B in the LH on every degree: A = 3-5-7-9, B = 7-9-3-5; the dominant 3-13-7-9 / 7-9-3-13.
 //         In 'w2' and 'rl' a degree whose diatonic 9th is a ♭9 (iii and vii of the major scale) takes the 11 in its place
 //         (owner Q5 / Q8: Em7 rootless in C uses A, not F♯); each form starts on its named bottom note (A on the 3rd, B on
@@ -160,6 +161,14 @@ const STEP_T: Record<HStep, T2> = {
   rl: t('rootless A and B in the left hand on every degree', 'A ו־B בלי שורש ביד שמאל על כל דרגה'),
   '9b': t('9th chords on every degree, block', 'אקורדי נונה על כל דרגה, בבלוק'),
 };
+/**
+ * A ladder step drill (`hl-<step>`: the shared harmony ladder, piano k-sharm / guitar g-harm): every chord it sounds is
+ * built from the one scale it runs on (inversions, shells, quartal stacks, the Harris scale of chords), so it holds no
+ * substitution material, whatever chord a root-in-the-bass reading of its notes would name (offer/subScan.ts).
+ */
+export function isLadderStepKind(kind: string): boolean {
+  return kind.startsWith('hl-') && Object.prototype.hasOwnProperty.call(STEP_T, kind.slice(3));
+}
 /** The Harris scales' titles of the wave-2 steps they run (the chord and the diminished; the skip-rule triads). */
 const STEP_TH: Partial<Record<HStep, T2>> = {
   '7i': t('the chord and the diminished of every degree in all four inversions, block', 'האקורד והמוקטן של כל דרגה בארבעת ההיפוכים, בבלוק'),
@@ -322,6 +331,17 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
           return [{ ps: a, lh: 3 }, { ps: b, lh: 1 }];
         }
         if (step === 'w2') {
+          // minor 7th and half-diminished degrees (minor 3rd, minor 7th) have their own forms, no 13 (owner 2026-12-07,
+          // C minor: A = LH E♭-B♭-D / RH G-C, B = LH B♭-E♭-G / RH C-F; ø7: the ♭5 as the 5)
+          if (mod(third - r, 12) === 3 && mod(sev - r, 12) === 10) {
+            const eleven = pc(k + 3);
+            const a = stack([third, sev, nine], 43);
+            const ar = stack([fifth, r], a[2] + 1);
+            const b = stack([sev, third, fifth], 43);
+            const br = stack([r, eleven], b[2] + 1);
+            return [{ ps: [...a, ...ar], lh: 3 }, { ps: [...b, ...br], lh: 3 }];
+          }
+          // maj7 and dominant: A = LH 3-7 / RH 9-5-1, B = LH 7-3 / RH 13-9-5
           const a = stack([third, sev], 43);
           const ar = stack([nine, fifth, r], a[1] + 1);
           const b = stack([sev, third], 43);
@@ -332,13 +352,31 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         const dom = mod(third - r, 12) === 4 && mod(sev - r, 12) === 10;
         const five = dom ? thirteen : fifth;
         const closeAbove = (bottom: number, rest: number[]) => [bottom, ...rest].map((x) => mod(x - bottom, 12)).sort((p, q) => p - q).map((x) => mod(x + bottom, 12));
-        const a = stack(closeAbove(third, [five, sev, nine]), 50);
-        const b = stack(closeAbove(sev, [nine, third, five]), 50);
-        return [{ ps: a, lh: 4 }, { ps: b, lh: 4 }];
+        // pitch classes only here: the register is chosen in sequence below (RL_LO … RL_HI, smooth voice leading)
+        return [{ ps: closeAbove(third, [five, sev, nine]), lh: 4 }, { ps: closeAbove(sev, [nine, third, five]), lh: 4 }];
       };
-      const at = (f: { ps: number[]; lh: number }) => push(f.ps, 1, { pcs: pcsOf(f.ps), lh: f.lh });
-      for (let k = 0; k <= n; k++) forms(k).forEach(at);
-      for (let k = n - 1; k >= 0; k--) forms(k).reverse().forEach(at);
+      const seq: { ps: number[]; lh: number }[] = [];
+      for (let k = 0; k <= n; k++) seq.push(...forms(k));
+      for (let k = n - 1; k >= 0; k--) seq.push(...forms(k).reverse());
+      if (step === 'rl') {
+        // rootless: every form inside one fixed LH range (top <= G4, bottom >= C3, down to A2 at most where that keeps the
+        // hand from leaping), so A and B never jump an octave; of the placements that fit, the one nearest the chord
+        // before (voice by voice; each semitone under C3 counts as 6), the first nearest A3
+        let prev: number[] | null = null;
+        for (const f of seq) {
+          const span = mod(f.ps[f.ps.length - 1] - f.ps[0], 12);
+          let best: number[] = [];
+          let cost = Infinity;
+          for (let lo = pitchIn(f.ps[0], RL_FLOOR); lo + span <= RL_HI; lo += 12) {
+            const ps = stack(f.ps, lo);
+            const c: number = (prev ? ps.reduce((acc, p, i) => acc + Math.abs(p - prev![i]), 0) : Math.abs(ps.reduce((a, p) => a + p, 0) / ps.length - 57)) + Math.max(0, RL_LO - lo) * 6;
+            if (c < cost) [best, cost] = [ps, c];
+          }
+          f.ps = best;
+          prev = best;
+        }
+      }
+      for (const f of seq) push(f.ps, 1, { pcs: pcsOf(f.ps), lh: f.lh });
       break;
     }
     case 'q3':
@@ -372,8 +410,25 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
     }
   }
   if (out.length) out[out.length - 1].dur = Math.max(out[out.length - 1].dur, 1);
+  // wave 2: the last chord is held to the barline (the drill ends on a full bar)
+  if (out.length && WAVE2_STEPS.has(step)) {
+    const last = out[out.length - 1];
+    const m = hMeter(step, sc);
+    const end = r6(last.beat + last.dur);
+    last.dur = r6(last.dur + mod(m - mod(end, m), m));
+  }
   return out;
 }
+
+/** The meter of a ladder drill: 3/4 for the triad inversions (a degree a bar), else 4/4. */
+export function hMeter(step: HStep, sc: HScale): number {
+  return step === 'ti' || (step === 'ot' && !isHarris(sc)) ? 3 : 4;
+}
+
+/** Rootless A / B (k-sharm-62): the left hand's fixed range, top <= G4, bottom >= C3 (down to A2 to avoid a leap). */
+const RL_LO = 48;
+const RL_FLOOR = 45;
+const RL_HI = 67;
 
 /** The chord root under degree k's block chord (piano hands together: the LH root). */
 function rootPc(key: number, sc: HScale, step: HStep, k: number): number {
@@ -607,7 +662,7 @@ export function genHarmPiano(s: DrillSpec): Drill {
     if (e.pcs) {
       let id: number;
       if (e.lh !== undefined) id = n.addSplit(e.beat, e.dur, e.ps.map((p, j) => ({ hand: j < e.lh! ? ('L' as const) : ('R' as const), p, extra: spellOf(p) })));
-      else if (drop) id =n.addSplit(e.beat, e.dur, e.ps.map((p, j) => ({ hand: j === 0 || (step === 'd24' && j === 1) ? 'L' : 'R', p })));
+      else if (drop) id = n.addSplit(e.beat, e.dur, e.ps.map((p, j) => ({ hand: j === 0 || (step === 'd24' && j === 1) ? 'L' : 'R', p })));
       else if (names) id = n.addSplit(e.beat, e.dur, e.ps.map((p) => ({ hand: 'R' as const, p, extra: spellOf(p) })));
       else if (s.hands === 'RL') id = n.addSplit(e.beat, e.dur, [{ hand: 'L', p: pitchIn(rootPc(key, sc, step, ks[i]), 33) }, ...e.ps.map((p) => ({ hand: 'R' as const, p }))]);
       else id = n.add(e.beat, e.dur, 'R', e.ps)!;
@@ -629,8 +684,7 @@ export function genHarmPiano(s: DrillSpec): Drill {
   const st = (isHarris(sc) && STEP_TH[step]) || STEP_T[step];
   const title = t(`${kName(key, sc)} ${sc.name.en}: ${st.en}${hn.en}`, `${kName(key, sc)} ${sc.name.he}: ${st.he}${hn.he}`);
   const bpm = { line: 72, '3b': 66, '3t': 60, ta: 50, tb: 50, '7a': 60, '7b': 50, d2: 46, d3: 46, d24: 46, ti: 50, c4: 66, '9a': 60, '7i': 50, '7ia': 44, ot: 50, sh: 50, q3: 50, q4: 46, w2: 46, rl: 50, '9b': 46 }[step];
-  const meter = step === 'ti' || (step === 'ot' && !isHarris(sc)) ? 3 : 4;
-  return pDrill(s, n, title, bpm, goal, hSig(key, sc), meter);
+  return pDrill(s, n, title, bpm, goal, hSig(key, sc), hMeter(step, sc));
 }
 
 function genBorrowPiano(s: DrillSpec, key: number): Drill {
