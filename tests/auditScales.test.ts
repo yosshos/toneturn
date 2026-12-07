@@ -327,7 +327,12 @@ describe('eight expressions of one dominant (BARRY-HARRIS-THEORY.md §4)', () =>
     expect(req[4]).toEqual([3, 5, 7, 8, 11]);
     expect(req[6]).toEqual([2, 4, 6, 8, 11]);
     const bass = (id: number) => Math.min(...d.notes.filter((n) => n.chordId === d.goal.chordSets![id].chordId).map((n) => n.pitch)) % 12;
-    expect([0, 2, 4, 6, 1].map(bass)).toEqual([7, 7, 7, 4, 0]);
+    // the expressions over their bass; I6 holds its own root, so it is spread as drop 2 over the hands with no LH root
+    // under it (owner 2026-12-07): the root sounds once, in the right hand
+    expect([0, 2, 4, 6].map(bass)).toEqual([7, 7, 7, 4]);
+    const i6 = d.notes.filter((n) => n.chordId === d.goal.chordSets![1].chordId);
+    expect(i6.filter((n) => n.pitch % 12 === 0)).toHaveLength(1);
+    expect(i6.filter((n) => n.hand === 'L')).toHaveLength(1);
     expect(generate({ family: 'k-sharm', kind: 'sf-voice', key: 0, hands: 'RL', option: 2 }).goal.chordSets).toHaveLength(16);
   });
   it('lines: each expression’s chord tones on the beats, every key; the minor ii–V–i voicings', () => {
@@ -417,7 +422,8 @@ describe("Harris's moves, contrary motion, the true sixth on the fifth (BARRY-HA
   });
   it('D12 the four related dominants over the V shell, then I6; the ear topic of the moves', () => {
     const e = partDEvents(0, 'shell4', 0).evs;
-    expect(e.slice(0, 4).map((x) => pcs(x.ps.slice(2)))).toEqual([[2, 5, 7, 11], [2, 5, 8, 10], [1, 5, 8, 11], [2, 4, 8, 11]]);
+    // the RH leaves out what the G–F shell already sounds (no doubled note, owner 2026-12-07)
+    expect(e.slice(0, 4).map((x) => pcs(x.ps.slice(2)))).toEqual([[2, 11], [2, 8, 10], [1, 8, 11], [2, 4, 8, 11]]);
     expect(e[0].ps.slice(0, 2).map((p) => p % 12)).toEqual([7, 5]);
     for (const level of [1, 2, 3])
       for (let s = 1; s <= 10; s++) {

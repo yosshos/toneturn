@@ -1113,6 +1113,28 @@ function closeNear(pcs: number[], aim: number, lo = 67, hi = 79): number[] {
   return v.sort((a, b) => a - b);
 }
 const drop2Of = (v: number[]) => [v[2] - 12, v[0], v[1], v[3]].sort((a, b) => a - b);
+/**
+ * The hands of a run of chords over a bass (Harris 6th / diminished drills; owner 2026-12-07): no LH root under a chord
+ * that holds it — when any chord of the run holds its own bass, the whole run is spread as drop 2 over the hands (each
+ * close chord's second voice from the top an octave down, in the LH), so the moving inversions keep their voice
+ * leading voice by voice; the LH adds the bass only under a chord that does not hold it (Dm6 over G). A chord already
+ * spread (a 10th or wider) stays as it is; the LH takes its lowest voice. A run where no chord holds its bass keeps the LH bass under the RH chord.
+ */
+export function dropHands(evs: { ps: number[]; bass?: number; lh?: number }[]): { L: number[]; R: number[] }[] {
+  const holds = (e: { ps: number[]; bass?: number }) => e.bass !== undefined && e.ps.some((p) => mod(p - e.bass!, 12) === 0);
+  const fixed = (e: { ps: number[]; bass?: number; lh?: number }) => {
+    if (e.lh !== undefined) return { L: e.ps.slice(0, e.lh), R: e.ps.slice(e.lh) };
+    const bass = e.bass !== undefined && !e.ps.includes(e.bass) ? [e.bass] : [];
+    return { L: [...bass, ...e.ps.filter((p) => p < 55)], R: e.ps.filter((p) => p >= 55) };
+  };
+  if (!evs.some(holds)) return evs.map(fixed);
+  return evs.map((e) => {
+    // one drop for the whole run (a drop 3 here and a drop 2 there would make the voices leap between the hands)
+    const v = e.ps.length === 4 && e.ps[3] - e.ps[0] < 12 ? drop2Of(e.ps) : e.ps.slice();
+    const bass = e.bass !== undefined && !holds(e) ? [e.bass] : [];
+    return { L: [...bass, v[0]], R: v.slice(1) };
+  });
+}
 
 /** A chord and its diminished as an 8th-note line over `bars`, the chord's tones on the beats, turning at the edges. */
 function sixLine(bars: { home: number[]; dim: number[] }[], start = 72): SfEv[] {
@@ -1293,13 +1315,14 @@ export function genSixFivePiano(s: DrillSpec): Drill {
   const r = sfEvents(key, s.kind, o);
   const n = new Notes();
   const sets: NonNullable<DrillGoal['chordSets']> = [];
-  for (const e of r.evs) {
+  const hands = r.line ? [] : dropHands(r.evs);
+  r.evs.forEach((e, i) => {
     if (r.line) n.add(e.beat, e.dur, 'R', e.ps, e.ct !== undefined ? { chordTone: e.ct } : {});
     else {
-      const id = n.addSplit(e.beat, e.dur, [...(e.bass !== undefined ? [{ hand: 'L' as const, p: e.bass }] : []), ...e.ps.map((p) => ({ hand: (p < 55 ? 'L' : 'R') as 'L' | 'R', p }))]);
+      const id = n.addSplit(e.beat, e.dur, [...hands[i].L.map((p) => ({ hand: 'L' as const, p })), ...hands[i].R.map((p) => ({ hand: 'R' as const, p }))]);
       sets.push({ chordId: id, required: e.pcs!, allowed: e.pcs! });
     }
-  }
+  });
   const sp: DrillSpec = { ...s, hands: r.line ? 'R' : 'RL' };
   return pDrill(sp, n, r.title, r.line ? 70 : 56, r.line ? { chordTonesOnBeats: true } : { evenness: false, chordSets: sets }, SIG[r.minor ? mod(key + 3, 12) : key]);
 }
@@ -1444,6 +1467,8 @@ export interface DEv {
   ps: number[];
   bass?: number;
   pcs?: number[];
+  /** How many of the lowest notes the LH plays (else: the bass and the notes below G3). */
+  lh?: number;
 }
 /** The Part D drills' music (key = the key of I, or the scale's tonic). */
 export function partDEvents(key: number, kind: string, option: number): { evs: DEv[]; title: T2; sig: number } {
@@ -1501,11 +1526,14 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     // Dm6 → B°7 → G7 → C6: from the m6 one voice falls a half step to the dim, the same voice falls again to the dominant
     const out: DEv[] = [];
     let b = 0;
-    for (const aim of [74, 79]) {
+    // twice: the second time from the m6 nearest the 6 chord it ends on (no register jump between the two)
+    let aim = 74;
+    for (let pass = 0; pass < 2; pass++) {
       const m6 = closeNear(pcsOfInts([0, 3, 7, 9], k + 2), aim);
       const dim = m6.map((p) => (mod(p, 12) === mod(k + 9, 12) ? p - 1 : p));
       const dom = dim.map((p) => (mod(p, 12) === mod(k + 8, 12) ? p - 1 : p));
       const six = closeNear(pcsOfInts([0, 4, 7, 9], k), dom[3]);
+      aim = six[3];
       const chs: [number[], number][] = [[m6, k + 2], [dim, k + 11], [dom, V], [six, k]];
       for (const [v, bass] of chs) {
         out.push({ beat: b, dur: 2, ps: v, bass: bassOf(bass), pcs: [...new Set([...v.map((p) => mod(p, 12)), mod(bass, 12)])].sort((x, y) => x - y) });
@@ -1611,8 +1639,10 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     return { evs, title: t(`${kName(k, sc)}${sc.chordSym}: borrowing through the elevator — the soprano holds, the other voices take the next floor and return`, `${kName(k, sc)}${sc.chordSym}: השאלה דרך המעלית — הסופרן נשאר, שאר הקולות לוקחים את הקומה הבאה וחוזרים`), sig: sc.sig };
   }
   if (kind === 'shell4') {
-    // the V's shell (root, ♭7) held in the LH; the RH plays the four related dominants floating up by minor 3rds and back, then I6
+    // the V's shell (root, ♭7) held in the LH; the RH plays the four related dominants floating up by minor 3rds and back,
+    // then I6 — the RH leaves out the tones the shell already sounds (no doubled note, owner 2026-12-07)
     const shell = [pitchIn(V, 36), pitchIn(V, 36) + 10];
+    const free = (v: number[], sh: number[]) => v.filter((p) => !sh.some((q) => mod(q - p, 12) === 0));
     const order = [0, 3, 6, 9, 6, 3, 0];
     let aim = 70;
     let b = 0;
@@ -1620,13 +1650,21 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
       const pcs = pcsOfInts([0, 4, 7, 10], V + x);
       const v = closeNear(pcs, aim + (x === 0 ? 0 : 1), 67, 82);
       aim = v[3];
-      const e: DEv = { beat: b, dur: 2, ps: [...shell, ...v], pcs: [...new Set([...pcs, V, mod(V + 10, 12)])].sort((p, q) => p - q) };
+      const e: DEv = { beat: b, dur: 2, lh: 2, ps: [...shell, ...free(v, shell)], pcs: [...new Set([...pcs, V, mod(V + 10, 12)])].sort((p, q) => p - q) };
       b += 2;
       return e;
     });
     const I6 = pcsOfInts([0, 4, 7, 9], k);
-    const v = closeNear(I6, aim);
-    evs.push({ beat: b, dur: 2, ps: [pitchIn(k, 36), pitchIn(k, 36) + 9, ...v], pcs: I6.slice().sort((p, q) => p - q) });
+    // I6's shell (root, 6) where the V's 7th steps to the 6; the RH's other two tones of I6 each nearest the chord before
+    const six = pitchIn(mod(k + 9, 12), shell[1] - 4);
+    const sh6 = [six - 9, six];
+    const before = evs[evs.length - 1].ps.slice(2);
+    const mid = before.reduce((a, p) => a + p, 0) / before.length;
+    const rh = I6.filter((x) => !sh6.some((q) => mod(q - x, 12) === 0)).map((x) => {
+      const lo = pitchIn(x, Math.ceil(mid) - 6);
+      return Math.abs(lo - mid) <= Math.abs(lo + 12 - mid) ? lo : lo + 12;
+    });
+    evs.push({ beat: b, dur: 2, lh: 2, ps: [...sh6, ...rh.sort((p, q) => p - q)], pcs: I6.slice().sort((p, q) => p - q) });
     return { evs, title: t(`The four related dominants over the ${MAJ_N[V]}7 shell, floating up the diminished, to ${MAJ_N[k]}6`, `ארבע הדומיננטות הקרובות מעל שלד ${MAJ_N[V]}7, עולות לאורך המוקטן, אל ${MAJ_N[k]}6`), sig: 0 };
   }
   // tm-res: the tritone's minor (the m6 a half step above the V) through its scale of chords over the V's bass, to I6
@@ -1648,16 +1686,19 @@ export function genPartDPiano(s: DrillSpec): Drill {
   const n = new Notes();
   const sets: NonNullable<DrillGoal['chordSets']> = [];
   const top0 = r.evs[0].ps[0];
-  for (const e of r.evs) {
-    // the bass never doubles a voice on the same key: an octave lower then
-    const bass = e.bass !== undefined && e.ps.includes(e.bass) ? undefined : e.bass;
-    const parts = [...(bass !== undefined ? [{ hand: 'L' as const, p: bass }] : []), ...e.ps.map((p) => ({ hand: (s.kind.startsWith('cm-') ? (p < top0 && e.ps.length > 1 && p < 60 ? 'L' : 'R') : p < 55 ? 'L' : 'R') as 'L' | 'R', p }))];
+  const spread = s.kind.startsWith('cm-') ? null : dropHands(r.evs);
+  r.evs.forEach((e, i) => {
+    // cm-: the elevator's own split (below the opening unison: LH); else the bass and the voices below G3 in the LH, a
+    // run with a chord holding its own bass spread as drop 2 over the hands (dropHands)
+    const parts = spread
+      ? [...spread[i].L.map((p) => ({ hand: 'L' as const, p })), ...spread[i].R.map((p) => ({ hand: 'R' as const, p }))]
+      : e.ps.map((p) => ({ hand: (p < top0 && e.ps.length > 1 && p < 60 ? 'L' : 'R') as 'L' | 'R', p }));
     if (parts.length === 1) n.add(e.beat, e.dur, parts[0].hand, [parts[0].p]);
     else {
       const id = n.addSplit(e.beat, e.dur, parts);
       if (e.pcs && parts.length >= 3) sets.push({ chordId: id, required: e.pcs, allowed: e.pcs });
     }
-  }
+  });
   const hands = new Set(n.list.map((x) => x.hand));
   const sp: DrillSpec = { ...s, hands: hands.size > 1 ? 'RL' : 'R' };
   return pDrill(sp, n, r.title, 50, { evenness: false, chordSets: sets }, SIG[mod(key + r.sig, 12)]);
