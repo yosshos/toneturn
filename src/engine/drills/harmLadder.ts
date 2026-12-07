@@ -673,6 +673,9 @@ export function genHarmPiano(s: DrillSpec): Drill {
   // the degree under each block chord, for the LH root (melody on top, k up then down)
   const N = sc.ints.length * octs;
   const ks = [...Array.from({ length: N + 1 }, (_, i) => i), ...Array.from({ length: N }, (_, i) => N - 1 - i)];
+  // Harris RL: drop 2 for the whole run, or drop 3 when drop 2 would put the LH above G5 (the 2-octave runs)
+  const hDrop = (ps: number[]) => ps.slice().sort((a, c) => a - c);
+  const hdv = evs.some((e) => e.pcs && e.ps.length >= 3 && hDrop(e.ps)[e.ps.length - 2] - 12 > 79) ? 3 : 2;
   evs.forEach((e, i) => {
     if (e.pcs) {
       let id: number;
@@ -682,8 +685,8 @@ export function genHarmPiano(s: DrillSpec): Drill {
       else if (s.hands === 'RL' && isHarris(sc)) {
         // the Harris scales (owner 2026-12-07): no LH root under a 6th / diminished chord that holds it — the moving
         // inversions stay as they are, spread over the hands as drop 2 (the second voice from the top an octave down)
-        const ps = e.ps.slice().sort((a, c) => a - c);
-        const dv = ps.length - 2;
+        const ps = hDrop(e.ps);
+        const dv = Math.max(0, ps.length - hdv);
         id = n.addSplit(e.beat, e.dur, ps.map((p, j) => (j === dv ? { hand: 'L' as const, p: p - 12 } : { hand: 'R' as const, p })));
       } else if (s.hands === 'RL') {
         // LH root, RH the rest of the chord (no doubled root, owner 2026-12-07: no doubled notes in a voicing); the root
@@ -705,7 +708,7 @@ export function genHarmPiano(s: DrillSpec): Drill {
   });
   const harris = isHarris(sc) && (step === 'line' || step === '3b' || step === '7a');
   const goal: Partial<DrillGoal> = chordStep ? { evenness: false, chordSets: sets } : harris && step === 'line' ? { chordTonesOnBeats: true } : {};
-  const hn = s.hands === 'RL' && !drop && !w2 ? (isHarris(sc) ? t(' · drop 2', ' · דרופ 2') : t(' · LH root', ' · שורש ביד שמאל')) : t('', '');
+  const hn = s.hands === 'RL' && !drop && !w2 ? (isHarris(sc) ? (hdv === 3 ? t(' · drop 3', ' · דרופ 3') : t(' · drop 2', ' · דרופ 2')) : t(' · LH root', ' · שורש ביד שמאל')) : t('', '');
   const st = (isHarris(sc) && STEP_TH[step]) || STEP_T[step];
   const title = t(`${kName(key, sc)} ${sc.name.en}: ${st.en}${hn.en}`, `${kName(key, sc)} ${sc.name.he}: ${st.he}${hn.he}`);
   const bpm = { line: 72, '3b': 66, '3t': 60, ta: 50, tb: 50, '7a': 60, '7b': 50, d2: 46, d3: 46, d24: 46, ti: 50, c4: 66, '9a': 60, '7i': 50, '7ia': 44, ot: 50, sh: 50, q3: 50, q4: 46, w2: 46, rl: 50, '9b': 46 }[step];

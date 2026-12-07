@@ -4404,7 +4404,7 @@ function genSixDim(s: DrillSpec): Drill {
         op === 1
           ? t(`Passing diminished chords, the bass down: ${keyName(key)}6/5 – ${keyName(key + 6)}°7 – ${keyName(key + 5)}6 – ${keyName(key)}6/3 – ${keyName(key + 3)}°7 – ii7 – V7 – I6`, `אקורדים מוקטנים עוברים, הבס יורד: ${keyName(key)}6/5 – ${keyName(key + 6)}°7 – ${keyName(key + 5)}6 – ${keyName(key)}6/3 – ${keyName(key + 3)}°7 – ii7 – V7 – I6`)
           : t(`Passing diminished chords, the bass up: I6 – ♯I°7 – ii7 – ♯ii°7 – I6/3 – IV6 – ♯IV°7 – I6/5 – VI7 – ii7 – V7 – I6 in ${keyName(key)}`, `אקורדים מוקטנים עוברים, הבס עולה: I6 – ♯I°7 – ii7 – ♯ii°7 – I6/3 – IV6 – ♯IV°7 – I6/5 – VI7 – ii7 – V7 – I6 ב-${keyName(key)}`);
-      return chordDrill(sp, evs, title([ttl], sp), 60, {}, SIG[key]);
+      return chordDrill(sp, dropSpread(evs), title([ttl], sp), 60, {}, SIG[key]);
     }
     case 'sd-dom': {
       // Borrowing from the next diminished: raise one note of the diminished a whole step and it is a dominant 7♭9 with
@@ -4473,7 +4473,7 @@ function genSixDim(s: DrillSpec): Drill {
       const ttl = mi
         ? t(`ii–V–i in ${keyName(key, true)} minor the 6th-diminished way: ${keyName(key + 5)}m6 over ${keyName(key + 2)}, ${keyName(key + 7)}7 / ${keyName(key + 8)}°7, ${keyName(key, true)}m6`, `ii–V–i ב-${keyName(key, true)} מינור בדרך השישית-מוקטן: ${keyName(key + 5)}m6 מעל ${keyName(key + 2)}, ${keyName(key + 7)}7 / ${keyName(key + 8)}°7, ${keyName(key, true)}m6`)
         : t(`ii–V–I in ${keyName(key)} the 6th-diminished way: ${keyName(key + 5)}6 over ${keyName(key + 2)}, ${keyName(key + 2)}m6 over ${keyName(key + 7)}, ${keyName(key)}6`, `ii–V–I ב-${keyName(key)} בדרך השישית-מוקטן: ${keyName(key + 5)}6 מעל ${keyName(key + 2)}, ${keyName(key + 2)}m6 מעל ${keyName(key + 7)}, ${keyName(key)}6`);
-      const d = chordDrill(sp, evs, title([ttl], sp), 60, {}, SIG[mi ? mod(key + 3, 12) : key]);
+      const d = chordDrill(sp, dropSpread(evs), title([ttl], sp), 60, {}, SIG[mi ? mod(key + 3, 12) : key]);
       return holdLH(d);
     }
     case 'sd-form': {
@@ -4482,7 +4482,7 @@ function genSixDim(s: DrillSpec): Drill {
       const form = JAZZ_FORMS[op === 1 ? 2 : 3];
       const evs = sixFormEvs(form.bars, key, sixPair);
       const sp = { ...s, hands: 'RL' as const };
-      const d = chordDrill(sp, evs, title([t(`${form.name.en} in ${keyName(key)}: every chord as its 6th chord and diminished`, `${form.name.he} ב-${keyName(key)}: כל אקורד כאקורד השישית שלו והמוקטן`)], sp), 60, {}, SIG[key]);
+      const d = chordDrill(sp, dropSpread(evs), title([t(`${form.name.en} in ${keyName(key)}: every chord as its 6th chord and diminished`, `${form.name.he} ב-${keyName(key)}: כל אקורד כאקורד השישית שלו והמוקטן`)], sp), 60, {}, SIG[key]);
       return { ...holdLH(d), chart: formChart(form, key) };
     }
     case 'sd-forms': {
@@ -4492,7 +4492,7 @@ function genSixDim(s: DrillSpec): Drill {
       const evs = sixFormEvs(formBars(f), key, sixPairForm);
       const sp = { ...s, hands: 'RL' as const };
       const kn = keyName(key, !!f.minor);
-      const d = chordDrill(sp, evs, title([t(`${f.name.en} in ${kn}: every chord as its 6th chord and diminished`, `${f.name.he} ב-${kn}: כל אקורד כאקורד השישית שלו והמוקטן`)], sp), 60, {}, SIG[f.minor ? mod(key + 3, 12) : key]);
+      const d = chordDrill(sp, dropSpread(evs), title([t(`${f.name.en} in ${kn}: every chord as its 6th chord and diminished`, `${f.name.he} ב-${kn}: כל אקורד כאקורד השישית שלו והמוקטן`)], sp), 60, {}, SIG[f.minor ? mod(key + 3, 12) : key]);
       return withPianoForm(holdLH(d), f, key);
     }
     // ── HARRIS_2 (AUDIT-CONTENT-THEORY §ז.2 BH-C, BH-D, BH-E) ──
@@ -4546,8 +4546,8 @@ function genSixDim(s: DrillSpec): Drill {
     }
     case 'sd-move': {
       // "Chords move to chords": from each position of the 6th chord, all four voices step up to the scale's diminished
-      // and back, then down to it and back (parallel motion inside the 6th-diminished scale). The LH doubles the lowest
-      // voice an octave down, so the bass moves too.
+      // and back, then down to it and back (parallel motion inside the 6th-diminished scale). Spread as drop 2 over
+      // the hands (no doubled note, owner 2026-12-07), so the bass moves too.
       const evs: ChordEv[] = [];
       const nb = (p: number, dir: 1 | -1) => {
         let q = p + dir;
@@ -4567,7 +4567,7 @@ function genSixDim(s: DrillSpec): Drill {
       const last = blockUnder(degPitch(baseFor(0, 64), six, 8), home);
       evs.push(evOf(beat, 2, last, [last[0] - 12]));
       const sp = { ...s, hands: 'RL' as const };
-      return chordDrill(sp, evs, title([N('chords move to chords — each position steps to the diminished above and below, the bass too', 'אקורדים זזים לאקורדים — כל מצב צועד אל המוקטן שמעל ושמתחת, גם הבס')], sp), 60, {}, sig);
+      return chordDrill(sp, dropSpread(evs), title([N('chords move to chords — each position steps to the diminished above and below, the bass too', 'אקורדים זזים לאקורדים — כל מצב צועד אל המוקטן שמעל ושמתחת, גם הבס')], sp), 60, {}, sig);
     }
     case 'sd-m6keys': {
       // One minor 6th, three basses: Xm6 over X, then over the 6th (= m7♭5 a minor 3rd below) and the 4th (= the 9 chord
@@ -4594,6 +4594,9 @@ function genSixDim(s: DrillSpec): Drill {
 function sixFormEvs(bars: [number, string][][], key: number, pair: (r: number, q: string) => { home: number[]; dim: number[] }): ChordEv[] {
   const evs: ChordEv[] = [];
   let mel = 72;
+  // the melody steps up through each chord's pair and turns down at the top of its range (and up again at the bottom),
+  // so it never drops back an octave (voice-leading sweep, 2026-12-07)
+  let dir = 1;
   bars.forEach((bar, bi) => {
     const L = 4 / bar.length;
     bar.forEach(([d, q], ci) => {
@@ -4602,11 +4605,13 @@ function sixFormEvs(bars: [number, string][][], key: number, pair: (r: number, q
       const b0 = bi * 4 + ci * L;
       const slots: [number, number, number[]][] = L === 4 ? [[0, 2, pr.home], [2, 1, pr.dim], [3, 1, pr.home]] : [[0, 1, pr.home], [1, 1, pr.dim]];
       const scale = [...new Set([...pr.home, ...pr.dim])];
-      mel = nearestIn(pr.home, mel - 1, 66, 77);
+      if (mel >= 75) dir = -1;
+      else if (mel <= 68) dir = 1;
+      mel = nearestIn(pr.home, mel - dir, 64, 79);
       const lh = [pitchIn(r, 36)];
       slots.forEach(([o, dur, pcs], i) => {
         if (i > 0) {
-          do mel++;
+          do mel += dir;
           while (!scale.includes(mod(mel, 12)) || !pcs.includes(mod(mel, 12)));
         }
         const rh = blockUnder(mel, pcs);
@@ -4629,6 +4634,40 @@ function holdNotes(d: Drill, holds: { pitch: number; beat: number; dur: number }
     const h = holds.find((x) => x.pitch === n.pitch && Math.abs(x.beat - n.beat) < 1e-6);
     return h ? { ...n, dur: h.dur } : n;
   }) };
+}
+
+/**
+ * Harris drills (owner 2026-12-07): no LH root under a RH 6th chord that holds it. When any chord of the run doubles a
+ * LH note in the RH, the whole run is spread as drop 2 over the hands — each close 4-note RH chord's second voice from
+ * the top an octave down, in the LH (one drop for every chord, so the moving inversions keep their voice leading) —
+ * and the LH keeps only the notes the chord does not hold (a root under its converted 6th chord: D under F6).
+ */
+function dropSpread(evs: ChordEv[]): ChordEv[] {
+  const pcsOf2 = (ns: SN[]) => new Set(ns.map((n) => mod(n.pitch, 12)));
+  const doubles = (e: ChordEv) => {
+    const r = pcsOf2(e.notes.filter((n) => n.hand === 'R'));
+    return e.notes.some((n) => n.hand === 'L' && r.has(mod(n.pitch, 12)));
+  };
+  if (!evs.some(doubles)) return evs;
+  let prevDrop: number | null = null;
+  return evs.map((e) => {
+    const rh = e.notes.filter((n) => n.hand === 'R').map((n) => n.pitch).sort((a, b) => a - b);
+    const r = new Set(rh.map((p) => mod(p, 12)));
+    const lhKeep = e.notes.filter((n) => n.hand === 'L' && !r.has(mod(n.pitch, 12))).map((n) => n.pitch);
+    const close = rh.length === 4 && rh[3] - rh[0] < 12;
+    // the dropped voice goes to the octave nearest the last dropped voice (above the kept bass), so the LH walks
+    let drop = rh[2] - 12;
+    if (close && prevDrop !== null) {
+      const floor = Math.max(...lhKeep, 0);
+      const opts = [drop - 12, drop].filter((q) => q > floor);
+      if (opts.length) drop = opts.reduce((a, b) => (Math.abs(b - prevDrop!) < Math.abs(a - prevDrop!) ? b : a));
+    }
+    if (close) prevDrop = drop;
+    const lh = close ? [...lhKeep, drop] : lhKeep;
+    const up = close ? [rh[0], rh[1], rh[3]] : rh;
+    const ev = evOf(e.beat, e.dur, up, lh.sort((a, b) => a - b));
+    return { ...ev, allowed: [...new Set([...ev.allowed, ...e.allowed])] };
+  });
 }
 
 /** The LH of a chord drill holds its notes until its next note (a root a bar, a pedal). */

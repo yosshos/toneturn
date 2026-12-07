@@ -248,7 +248,8 @@ describe('drills (k-sixdim 11–13, k-reharm 9–10, g-harris 7)', () => {
       for (let key = 0; key < 12; key += 5) {
         const d = generate({ ...sp, key });
         const ids = [...new Set(d.notes.filter((n) => n.chordId !== undefined).map((n) => n.chordId!))];
-        const rh = ids.map((id) => d.notes.filter((n) => n.chordId === id && n.hand === 'R').map((n) => n.pitch).sort((a, b) => a - b));
+        // both hands: the chord is spread as drop 2 over the hands (owner 2026-12-07, no doubled note)
+        const rh = ids.map((id) => d.notes.filter((n) => n.chordId === id).map((n) => n.pitch).sort((a, b) => a - b));
         // inside each position's group (6, °7 above, 6, °7 below) — between groups the hand moves to the next position
         for (let i = 1; i < 16; i++) if (i % 4 !== 0) rh[i].forEach((p, j) => expect(Math.abs(p - rh[i - 1][j]), `${d.itemId} ${i}`).toBeLessThanOrEqual(2));
         rh.forEach((c, i) => {
