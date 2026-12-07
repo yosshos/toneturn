@@ -53,6 +53,7 @@ import { coolDown, loadPricing, myPlan, type MyPlan, type Pricing } from '../clo
 import { GrooveTrainerScreen } from './lazyScreens';
 import { MixerScreen } from './lazyScreens';
 import type { Drill, FamilyId, ItemState } from '../engine/drills/types';
+import { verdictOfStars } from '../engine/drills/analyze';
 import { catalog, generate, type FamilyDef } from '../engine/drills/generate';
 import { drumMicOf, VOICE_PERC } from '../engine/drumKit';
 import { guitarCatalog } from '../engine/drills/guitar';
@@ -5768,7 +5769,7 @@ export function App() {
           items={progress.drillItems ?? {}}
           onSettings={updateSettings}
           onTake={(st, evs, xp, m) => take(st, evs, xp, m)}
-          onPhrase={(st, evs, xp, stars) => void take(st, evs, xp, { verdict: stars === 3 ? 'clean' : 'not', hands: 'R', cv: null })}
+          onPhrase={(st, evs, xp, stars) => void take(st, evs, xp, { verdict: verdictOfStars(stars), hands: 'R', cv: null })}
           pathLevel={measuredStep.current?.level}
           onPathDone={(stars) => leaveMeasured('transcribe', stars)}
           onBack={() => {

@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { drawnBarColumns, inferVoices, lineItems as staffLineItems, longerThan8Bars } from '../engine/staffItems';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
-import { analyzeTake, improvNotes, micUnmeasurable } from '../engine/drills/analyze';
+import { analyzeTake, improvNotes, micUnmeasurable, verdictOf } from '../engine/drills/analyze';
 import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
@@ -2147,7 +2147,8 @@ function UntimedTake({ drill, lang, cal, onDone }: { drill: Drill; lang: Lang; c
       const right = r.filter((x) => x.ok).length;
       const slow = r.filter((x) => x.ok && (x.ms ?? Infinity) > maxMs).length;
       const acc = right / notes.length;
-      const verdict = acc >= 0.95 && slow === 0 ? 'clean' : acc >= 0.8 ? 'almost' : 'not';
+      // the one verdict (analyze verdictOf), untimed: a note found too slowly keeps the take from clean
+      const verdict = verdictOf({ right: acc, faults: slow, profile: 'untimed' });
       const rts = r.filter((x) => x.ms !== null).map((x) => x.ms!);
       const mean = rts.length ? rts.reduce((a, b) => a + b, 0) / rts.length : null;
       const perNote = notes.map((n, j) => ({ exp: n, played: r[j]?.played ?? null, dev: r[j]?.ms ?? null, ok: !!r[j]?.ok && (r[j].ms ?? Infinity) <= maxMs }));

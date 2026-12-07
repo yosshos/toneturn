@@ -53,13 +53,13 @@ describe('the ladder: rise on every clean take (owner rule), bigger steps with r
     expect(recordRep(s0, t, clean(1), now).events).toContainEqual(expect.objectContaining({ k: 'stepUp', big: true }));
   });
 
-  it('weak takes hold the line: a near miss eases, a second miss loops the bar or slows the passage — never the same tempo', () => {
+  it('weak takes: "almost" holds (the one verdict), a miss loops the bar or slows the passage', () => {
     const s0 = initPlan(piece(), { target: 112 }, 'd1');
     const t = nextTask(s0)!;
     const a = recordRep(s0, t, { acc: 0.92, timingOk: true, errorBar: 1 }, now);
-    expect(a.events[0].k).toBe('ease');
+    expect(a.events[0].k).toBe('hold');
     const t2 = nextTask(a.state)!;
-    expect(t2.tempo).toBeLessThan(t.tempo);
+    expect(t2.tempo).toBe(t.tempo);
     // a time-only miss (no error bar) slows the whole passage instead of looping one bar
     const b = recordRep(a.state, t2, { acc: 1, timingOk: false, errorBar: null }, now);
     expect(b.events).toContainEqual(expect.objectContaining({ k: 'slower' }));

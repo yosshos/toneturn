@@ -134,7 +134,7 @@ describe('piece coach (SPEC-PIECE §2)', () => {
     expect(covered).toEqual(Array.from({ length: 16 }, (_, k) => k));
   });
 
-  it('starts slow, rises on every clean take, eases after a near miss, loops the error bar after a second miss', () => {
+  it('starts slow, rises on every clean take, holds after "almost" (the one verdict), loops the error bar after a miss', () => {
     let s = initPlan(demoPiece(), { target: 100 }, '2026-11-08');
     let t = nextTask(s)!;
     expect([t.from, t.to, t.tempo]).toEqual([0, 3, 55]);
@@ -145,13 +145,14 @@ describe('piece coach (SPEC-PIECE §2)', () => {
     t = nextTask(s)!;
     expect(t.tempo).toBeGreaterThanOrEqual(58); // one clean take is enough to rise (FIXES 2026-12-02 item 1); a perfect one at least the old step
     const up = t.tempo;
+    // AUDIT-UNIFY §2 (2026-12-07): 90 % right is "almost" — the one tempo rule holds it (was a one-mark ease)
     const near = recordRep(s, t, { acc: 0.9, timingOk: true, errorBar: 2 }, new Date());
-    const eased = down(up, 'one');
-    expect(near.events).toContainEqual({ k: 'ease', chunk: 'c0', tempo: eased });
+    expect(near.events).toContainEqual({ k: 'hold', chunk: 'c0', tempo: up });
     s = near.state;
     t = nextTask(s)!;
-    expect(t.tempo).toBe(eased); // never the same take twice at one tempo
-    const r = recordRep(s, t, { acc: 0.9, timingOk: true, errorBar: 2 }, new Date());
+    expect(t.tempo).toBe(up);
+    const eased = up;
+    const r = recordRep(s, t, { acc: 0.8, timingOk: true, errorBar: 2 }, new Date());
     expect(r.events).toContainEqual({ k: 'stepBack', chunk: 'c0', bar: 2, tempo: down(eased, 'two') });
     const loop = nextTask(r.state)!;
     expect([loop.kind, loop.from, loop.to, loop.tempo]).toEqual(['loop', 1, 2, down(eased, 'two')]);
@@ -270,11 +271,11 @@ describe('the concentration rule: a multi-chunk take works the chunk the errors 
     expect(r.state.chunks.find((c) => c.id === 'j0-23')!.tempo).toBe(Math.max(30, Math.min(79, missBpm(80, r.state.npb ?? 2, { grade: 'one' }))));
   });
 
-  it('the same accuracy spread over the block keeps the one-mark ease', () => {
+  it('the same accuracy spread over the block is "almost": the tempo holds (the one verdict)', () => {
     const s = blockPlan();
     const r = recordRep(s, nextTask(s)!, take(0, 23, { 1: 1, 3: 1, 5: 1, 7: 1, 9: 1, 11: 1, 13: 1, 15: 1, 17: 1, 19: 1 }), day);
     expect(r.state.log.at(-1)!.acc).toBeCloseTo(0.933, 2);
-    expect(r.events[0]).toMatchObject({ k: 'ease', chunk: 'j0-23' });
+    expect(r.events[0]).toMatchObject({ k: 'hold', chunk: 'j0-23' });
     expect(r.state.focus ?? null).toBeNull();
     expect(nextTask(r.state)!.chunk).toBe('j0-23');
   });
@@ -344,7 +345,8 @@ describe('the concentration rule: a multi-chunk take works the chunk the errors 
       expect(t.chunk).toBe('c5');
       expect(t.tempo).toBeLessThan(prev);
       prev = t.tempo;
-      s = recordRep(s, t, { acc: 0.93, timingOk: true, errorBar: 22 }, day).state;
+      // (a miss: under the piece's "almost"; an "almost" holds the focus tempo, tested below)
+      s = recordRep(s, t, { acc: 0.85, timingOk: true, errorBar: null }, day).state;
     }
     expect(s.focus?.stage).toBe('seam');
   });

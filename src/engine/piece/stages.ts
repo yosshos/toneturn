@@ -17,7 +17,7 @@
 //   9 review           — coach.ts maintenance (built)
 // Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
 
-import { CLEAN_ACC, nextTask, recordRep, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { nextTask, recordRep, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 import { missBpm, typicalUpNps } from '../drills/tempoRule';
 import type { Piece } from './score';
 
@@ -262,7 +262,7 @@ export const meet = (f: FlowState): FlowState => ({ ...f, met: true });
 export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean }, o: { bar?: number } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
   const s = { ...cf(flow, chunkId) };
   const ev: FlowEvent[] = [];
-  const clean = r.acc >= CLEAN_ACC && !r.stopped;
+  const clean = repClean({ acc: r.acc, timingOk: true, stopped: r.stopped });
   // a chosen bar's untimed passes (flow.slow): counted on the bar, the chunk's own stages untouched
   const left = o.bar !== undefined ? flow.slow?.[o.bar] ?? 0 : 0;
   if (o.bar !== undefined && left > 0) {
@@ -311,7 +311,7 @@ export function recordFlowRep(plan: PlanState, flow: FlowState, task: Task, res:
   const r = recordRep(plan, task, res, now, { fullRun: ready });
   const ev: (CoachEvent | FlowEvent)[] = [...r.events];
   let f = flow;
-  const clean = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
+  const clean = repClean(res);
   const counted = task.kind === 'chunk' || task.kind === 'spot' || task.kind === 'join';
   if (counted && task.tempo >= MUSIC_FROM * plan.target) {
     for (const c of baseIn(plan, task.from, task.to)) {

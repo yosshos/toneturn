@@ -7,7 +7,7 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import { unzipMxl } from '../engine/leadsheet';
 import { parseMidi, parseMusicXml, type Piece } from '../engine/piece/score';
-import { barMastery, CLEAN_ACC, initPlan, maintOf, planProgress, reviewDue, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { barLabel, chunkDrill, withCountIn } from '../engine/piece/toDrill';
 import { hasJump, passOf, repeatStyleFor } from '../engine/piece/repeats';
 import { continuePieces as continueRows, type ContinueRow } from '../engine/piece/continue';
@@ -236,7 +236,7 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
-const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'focus', 'reconnect', 'slower', 'ease', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
+const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'focus', 'reconnect', 'slower', 'ease', 'hold', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
 /** The coach's events, most important first (coachLine says the first). */
 const coachPick = (evs: CoachEvent[]): CoachEvent[] => COACH_PICK.map((k) => evs.find((x) => x.k === k)).filter((e): e is CoachEvent => !!e);
 /**
@@ -283,6 +283,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'reconnect': return he ? `עכשיו שוב כל הקטע, ♩ = ${e.tempo}.` : `Now the whole passage again, ♩ = ${e.tempo}.`;
       case 'slower': return he ? `קצת יותר לאט, ♩ = ${e.tempo}, כדי שיישאר נקי.` : `A little slower, ♩ = ${e.tempo}, so it stays clean.`;
       case 'ease': return he ? `כמעט. קצת יותר לאט: ♩ = ${e.tempo}.` : `Nearly. A touch slower: ♩ = ${e.tempo}.`;
+      case 'hold': return he ? `כמעט. שוב באותו טמפו: ♩ = ${e.tempo}.` : `Nearly. Again at the same tempo: ♩ = ${e.tempo}.`;
       case 'loopDone': return he ? 'מתוקן. חוזרים לקטע המלא.' : 'Fixed. Back to the whole passage.';
       // review 4 S1: a take that counts with a pink note is "passed", never "clean"
       case 'stepUp': if (wrong > 0) return he ? `עבר — עולים ל־♩ = ${e.tempo}.` : `Passed — up to ♩ = ${e.tempo}.`;
@@ -1016,7 +1017,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const onPre = (acc: number, stopped: boolean, miss?: WaitMiss, log?: WaitLog) => {
     if (!task || !ft.pre) return;
     const r = recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped }, task.kind === 'trouble' ? { bar: task.to } : {});
-    const ok = acc >= CLEAN_ACC && !stopped;
+    const ok = repClean({ acc, timingOk: true, stopped });
     // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
     const issue = ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps));
     // ...and the pass reaches the server (wait mode sent nothing: "what happened in bars 9–12?" had no answer)

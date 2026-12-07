@@ -12,7 +12,9 @@
 // one chunk works that chunk, its seam, then the block (the concentration rule, below) — never the whole block slower.
 
 import type { Piece } from './score';
-import { afterMiss, CATCH_UP, missBpm, stepCtx, tempoStep } from '../drills/tempoRule';
+import { afterMiss, CATCH_UP, HOLDS_BACK, missBpm, stepCtx, tempoStep } from '../drills/tempoRule';
+import { ALMOST_SEV, VERDICT_PROFILES, verdictOf } from '../drills/analyze';
+import type { Verdict } from '../drills/types';
 
 export interface CoachOpts {
   /** Target tempo (quarter bpm). */
@@ -44,6 +46,8 @@ export interface Chunk {
   best: number;
   /** Clean takes of this chunk (any tempo). */
   cleans?: number;
+  /** "Almost" takes in a row at its tempo (the one rule: held; the HOLDS_BACK-th steps back one mark). */
+  holds?: number;
 }
 
 export interface RepResult {
@@ -57,6 +61,8 @@ export interface RepResult {
   errorBar?: number | null;
   /** How far inside the clean bar the take was (0 = just clean … 1 = near perfect; judge.ts). Absent: from `acc`. */
   margin?: number;
+  /** The worst timing measure ÷ its tolerance (judge.ts; ≤ 1 = fine). Absent: from `timingOk` (fine, or past it). */
+  timeSev?: number;
   /** Per bar (piece index): notes not right, and written notes, in the take (judge.ts barCounts) — the concentration
    *  rule of a multi-chunk task (2026-12-07). Absent: the take is judged as a whole, as before. */
   barErrors?: Record<number, number>;
@@ -126,6 +132,8 @@ export type CoachEvent =
   | { k: 'stepUp'; chunk: string; tempo: number; big?: boolean }
   /** A near miss: a touch slower for the next take (never the same take twice at one tempo). */
   | { k: 'ease'; chunk: string; tempo: number }
+  /** "Almost" (the one verdict): the same tempo again (AUDIT-UNIFY §2, tempoRule: "almost" holds). */
+  | { k: 'hold'; chunk: string; tempo: number }
   | { k: 'stepBack'; chunk: string; bar: number; tempo: number }
   | { k: 'loopDone'; chunk: string }
   | { k: 'slower'; chunk: string; tempo: number }
@@ -155,9 +163,17 @@ export interface Task {
 
 // ---------------------------------------------------------------- tuning (⚙ research defaults, SPEC-PIECE §2)
 
-export const CLEAN_ACC = 0.95;
-/** At or above this a miss is a near miss (one slip): ease the tempo, stay on the passage. */
-const NEAR_ACC = 0.9;
+/** The notes a clean piece take needs: the one verdict's piece profile (analyze VERDICT_PROFILES). */
+export const CLEAN_ACC = VERDICT_PROFILES.piece.clean;
+/**
+ * AUDIT-UNIFY §2: a piece rep on THE verdict (analyze verdictOf, the piece profile: clean at CLEAN_ACC, "almost" from 90 %
+ * of the notes right with the time within the almost edge; stopping is a miss). Every piece screen and module reads this.
+ */
+export function repVerdict(res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' | 'timeSev'>): Verdict {
+  // (no measured severity: time in tolerance is 0, out of it a miss — past the almost edge)
+  return verdictOf({ right: res.acc, worst: res.timeSev ?? (res.timingOk ? 0 : ALMOST_SEV + 1), stopped: !!res.stopped, profile: 'piece' });
+}
+export const repClean = (res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' | 'timeSev'>): boolean => repVerdict(res) === 'clean';
 const UNLOCK_AT = 0.7;
 /** Takes in a row on one passage before the coach moves to another (fatigue, interleaving). */
 export const TAKE_CAP = 4;
@@ -518,7 +534,8 @@ function startFocus(s: PlanState, block: Chunk, k: Concentration, played: number
 export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, gate?: { fullRun?: boolean }): { state: PlanState; events: CoachEvent[] } {
   const s = clone(st);
   const ev: CoachEvent[] = [];
-  const clean = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
+  const v = repVerdict(res);
+  const clean = v === 'clean';
   s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null }].slice(-2000);
   const c = byId(s, task.chunk);
   // 2026-12-07, one rule for every multi-chunk task: where did the errors sit? A miss concentrated in one chunk (or bar)
@@ -558,8 +575,8 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
 
   if (task.kind === 'warm') {
     s.warm.shift();
-    if (!clean) {
-      // §9.2b: the one rule's single drop (tempoRule afterMiss), whole ♩, at least 1 ♩
+    if (v === 'not') {
+      // §9.2b: the one rule's single drop (tempoRule afterMiss), whole ♩, at least 1 ♩ ("almost" holds)
       c.tempo = Math.max(30, Math.min(c.tempo - 1, afterMiss(c.tempo, s.npb ?? NPB_DEFAULT)));
       ev.push({ k: 'slower', chunk: c.id, tempo: c.tempo });
     }
@@ -579,7 +596,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
       s.loop = null;
       ev.push({ k: 'loopDone', chunk: c.id });
       rotateIfDue(s, c, ev);
-    } else s.loop.tempo = downBpm(s, s.loop.tempo, 'one');
+    } else if (v === 'not') s.loop.tempo = downBpm(s, s.loop.tempo, 'one');
     return { state: s, events: ev };
   }
   if (s.focus && (task.kind === 'chunk' || task.kind === 'spot' || task.kind === 'seam') && task.chunk === (s.focus.stage === 'chunk' ? s.focus.chunk : s.focus.seam)) {
@@ -605,9 +622,12 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
         }
         ev.push({ k: 'reconnect', chunk: f.block, tempo: blk?.tempo ?? task.tempo });
       }
+    } else if (v === 'almost') {
+      // the one rule: "almost" holds the tempo
+      ev.push({ k: 'hold', chunk: c.id, tempo: f.tempo });
     } else {
       f.tempo = downBpm(s, f.tempo, 'one');
-      if (f.stage === 'chunk' && res.acc < NEAR_ACC && res.errorBar !== null && res.errorBar !== undefined && res.errorBar >= c.from && res.errorBar <= c.to) {
+      if (f.stage === 'chunk' && res.errorBar !== null && res.errorBar !== undefined && res.errorBar >= c.from && res.errorBar <= c.to) {
         s.loop = { chunk: c.id, bar: res.errorBar, tempo: downBpm(s, task.tempo, 'two'), clean: 0, takes: 0 };
         ev.push({ k: 'stepBack', chunk: c.id, bar: res.errorBar, tempo: s.loop.tempo });
       } else ev.push({ k: 'ease', chunk: c.id, tempo: f.tempo });
@@ -621,6 +641,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     // every clean take rises (or, at the target, finishes the passage)
     c.fails = 0;
     c.downs = 0;
+    c.holds = 0;
     c.cleans = (c.cleans ?? 0) + 1;
     c.best = Math.max(c.best, c.tempo);
     const isWhole = c.kind === 'join' && c.from === 0 && c.to === lastBar(s);
@@ -650,27 +671,30 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     c.downs++;
     c.tempo = downBpm(s, c.tempo, 'one');
     startFocus(s, c, conc, task.tempo, ev, false);
-  } else {
-    c.fails++;
-    // "nearly" at the scale of the worst chunk, not the whole passage (a 40-bar block's 90 % hides a broken bar)
-    const near = worstAcc >= NEAR_ACC && res.acc >= NEAR_ACC && !res.stopped;
-    if (near && c.fails === 1) {
-      // one slip: a touch slower next time, same passage (the one rule's single drop)
+  } else if (v === 'almost' && verdictOf({ right: worstAcc, profile: 'piece' }) !== 'not') {
+    // "almost" (the one verdict) at the scale of the worst chunk too, not only the whole passage (a 40-bar block's 90 %
+    // hides a broken bar): the one rule holds the tempo; the HOLDS_BACK-th "almost" in a row steps back one mark (never
+    // the same take twice at one tempo indefinitely)
+    c.holds = (c.holds ?? 0) + 1;
+    if (c.holds >= HOLDS_BACK) {
+      c.holds = 0;
       c.tempo = downBpm(s, c.tempo, 'one');
       ev.push({ k: 'ease', chunk: c.id, tempo: c.tempo });
+    } else ev.push({ k: 'hold', chunk: c.id, tempo: c.tempo });
+  } else {
+    // a miss (the one verdict's "not")
+    c.fails = 0;
+    c.holds = 0;
+    c.downs++;
+    if (res.errorBar !== null && res.errorBar !== undefined) {
+      // a note problem: the bar with the error, slower, once clean
+      s.loop = { chunk: c.id, bar: Math.max(c.from, Math.min(c.to, res.errorBar)), tempo: downBpm(s, c.tempo, 'two'), clean: 0, takes: 0 };
+      ev.push({ k: 'stepBack', chunk: c.id, bar: s.loop.bar, tempo: s.loop.tempo });
+      c.tempo = downBpm(s, c.tempo, 'one');
     } else {
-      c.fails = 0;
-      c.downs++;
-      if (res.errorBar !== null && res.errorBar !== undefined) {
-        // a note problem: the bar with the error, slower, once clean
-        s.loop = { chunk: c.id, bar: Math.max(c.from, Math.min(c.to, res.errorBar)), tempo: downBpm(s, c.tempo, 'two'), clean: 0, takes: 0 };
-        ev.push({ k: 'stepBack', chunk: c.id, bar: s.loop.bar, tempo: s.loop.tempo });
-        c.tempo = downBpm(s, c.tempo, 'one');
-      } else {
-        // a time problem across the passage: the whole passage slower
-        c.tempo = downBpm(s, c.tempo, 'two');
-        ev.push({ k: 'slower', chunk: c.id, tempo: c.tempo });
-      }
+      // a time problem across the passage: the whole passage slower
+      c.tempo = downBpm(s, c.tempo, 'two');
+      ev.push({ k: 'slower', chunk: c.id, tempo: c.tempo });
     }
   }
 

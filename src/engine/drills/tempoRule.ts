@@ -239,6 +239,16 @@ export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
   return out;
 }
 
+/**
+ * The take's verdict as the tempo reads it (AUDIT-UNIFY §2): clean climbs, "almost" — and a miss graded hold (a slip, the
+ * octave, one hand alone, a spot fix, a break) — holds, a counted miss drops. Every coach reads this, never a remap of its own.
+ */
+export function stepVerdict(m: Pick<TakeMetrics, 'verdict'> & Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'oneHand'>>, g: Pick<MissGrade, 'grade'> | null | undefined): 'clean' | 'almost' | 'miss' {
+  if (m.verdict === 'clean') return 'clean';
+  if (m.verdict === 'almost') return 'almost';
+  return (g ? g.grade === 'hold' : noTempoPenalty(m)) ? 'almost' : 'miss';
+}
+
 /** The visit's memory after a take of `itemId` graded `g` (missGrade; null for a clean / "almost" take). Pure. */
 export function nextMissRun(prev: MissRun | null | undefined, itemId: string, verdict: TakeMetrics['verdict'], g: MissGrade | null, bars: number[] | null = null, nps?: number): MissRun {
   const r: MissRun = prev && prev.id === itemId ? { ...prev, rights: [...prev.rights] } : { id: itemId, run: 0, rights: [], bars: null, cleans: 0 };
