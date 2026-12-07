@@ -208,7 +208,7 @@ import { stampKeyRotLast } from '../storage/keyRotLast';
 import { drillInst } from '../engine/drills/tierBounds';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, stageView, startLine } from '../engine/drills/keyCoach';
-import { UNIT } from '../engine/drills/coachPhrases';
+import { nextTail, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
 import { buildKeyIndex, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, withLens, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
@@ -2409,7 +2409,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (fgStop && !hfOn) setFgOfferStop(fgTd ? fgStop : null);
     if (hfOn) {
       const nextD = queue[i + 1];
-      const nextTx = nextD ? (lang === 'he' ? ` עכשיו: ${nextD.title.he}.` : ` Now: ${nextD.title.en}.`) : lang === 'he' ? ' זה הכול לרשימה.' : ' That is the list.';
+      const nextTx = nextTail(nextD?.title, true);
       // SPEC-FINGERING (0.182): it caught at a crossing — one line, then the train run counts in by itself (no click)
       if (fgStop && fgTd) {
         hfMiss.current = 0;
@@ -2428,8 +2428,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         }
         // practice flows by default (owner 2026-11-25: no "continuous" switch): the ladder's raise climbs at once
         if (lad.next.action === 'raise')
-          return hfSchedule({ he: `נקי. מהר יותר: ♩${lad.next.bpm}.`, en: `Clean. Faster: ♩${lad.next.bpm}.` }, true, () => (setRes(null), setBpm(lad.next.bpm), setAgain(true), setTake((t) => t + 1)));
-        return hfSchedule({ he: `נקי.${nextTx}`, en: `Clean.${nextTx}` }, true, () => go(i + 1, true));
+          return hfSchedule(RUN_LINES.faster(lad.next.bpm), true, () => (setRes(null), setBpm(lad.next.bpm), setAgain(true), setTake((t) => t + 1)));
+        return hfSchedule(RUN_LINES.clean(nextTx), true, () => go(i + 1, true));
       }
       // the one retry rule (tempoRule retryStep, as in Licks and Encore): a counted miss drops by its grade, a hold plays
       // again and the third hold at one tempo steps back one mark, the third not-clean take in a row moves on; a spot fix
@@ -2446,8 +2446,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const gl = rg ? missGradeLine(rg) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
       if (rg?.rest) setHfPaused(true);
-      if (!rr || rr.step !== 'next') return hfSchedule(rr?.step === 'back' ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : almost ? { he: `כמעט. ${ml.he} — שוב.`, en: `Almost. ${ml.en} — again.` } : gl ? { he: `${ml.he}. ${gl.he}.`, en: `${ml.en}. ${gl.en}.` } : hold ? { he: `${ml.he} — שוב.`, en: `${ml.en} — again.` } : rg?.grade === 'one' ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), !!dLine);
-      return hfSchedule({ he: `נחזור לזה אחר כך.${nextTx}`, en: `We'll come back to this.${nextTx}` }, false, () => go(i + 1, true));
+      if (!rr || rr.step !== 'next') return hfSchedule(rr?.step === 'back' ? RUN_LINES.littleSlower(ml) : almost ? RUN_LINES.almostAgain(ml) : gl ? RUN_LINES.graded(ml, gl) : hold ? RUN_LINES.again(ml) : rg?.grade === 'one' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), !!dLine);
+      return hfSchedule(RUN_LINES.comeBack(nextTx), false, () => go(i + 1, true));
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
     setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : rNext(b)));
@@ -2665,13 +2665,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       if (m.verdict === 'clean') {
         hfMiss.current = 0;
         const ns = rubatoStage(next, drill);
-        const line = ns === null ? { he: `נקי. עכשיו בטמפו: ♩${next.goalBpm}.`, en: `Clean. Now at tempo: ♩${next.goalBpm}.` } : ns === 'quarters' ? { he: 'נקי. עכשיו בזמן: ברבעים, ♩60.', en: 'Clean. Now in time: quarters at ♩60.' } : { he: 'נקי. עוד פעם אחת בלי קצב.', en: 'Clean. Once more in free time.' };
+        const line = ns === null ? RUN_LINES.nowAtTempo(next.goalBpm) : ns === 'quarters' ? RUN_LINES.nowQuarters() : RUN_LINES.onceMoreFree();
         return hfSchedule(line, true, redo);
       }
       const n = ++hfMiss.current;
       const ml = missLine(smLine);
-      if (n < 3) return hfSchedule({ he: `${ml.he}. שוב, בלי למהר.`, en: `${ml.en}. Again, no rush.` }, false, redo);
-      return hfSchedule({ he: 'נחזור לזה אחר כך.', en: "We'll come back to this." }, false, () => go(i + 1, true));
+      if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo);
+      return hfSchedule(RUN_LINES.comeBack(), false, () => go(i + 1, true));
     }
   };
   // Piano fingering on the score: the review's "Other fingering?" and (the switch on) the next-key finger.
@@ -2988,22 +2988,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   }
   if (stageRes) {
     const nextStage = rubatoStage(stateOf(drill), drill);
-    const line =
-      stageRes.m.verdict !== 'clean'
-        ? he
-          ? 'בלי למהר — שוב.'
-          : 'No rush — again.'
-        : nextStage === null
-          ? he
-            ? `מוכנים לטמפו: ♩${stateOf(drill).goalBpm}.`
-            : `Ready for tempo: ♩${stateOf(drill).goalBpm}.`
-          : nextStage === 'quarters'
-            ? he
-              ? 'עכשיו בזמן: ברבעים, ♩60.'
-              : 'Now in time: quarters at ♩60.'
-            : he
-              ? 'עוד פעם אחת נקייה בלי קצב.'
-              : 'One more clean take in free time.';
+    // the one phrase source (coachPhrases RUN_LINES), as in Encore
+    const line = (stageRes.m.verdict !== 'clean' ? RUN_LINES.noRushAgain() : nextStage === null ? RUN_LINES.readyForTempo(stateOf(drill).goalBpm) : nextStage === 'quarters' ? RUN_LINES.quartersNext() : RUN_LINES.oneMoreFree())[lang];
     return (
       <div className="drill-run" data-drill={drill.itemId} data-rubato-result={stageRes.stage} onClickCapture={hfTakeOver}>
         {hfBar}

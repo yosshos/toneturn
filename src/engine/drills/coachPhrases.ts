@@ -265,3 +265,75 @@ export function line(...parts: LinePart[]): CoachLine {
   }
   return { en: en.join(' '), he: he.join(' '), say, sayHe };
 }
+
+// ── AUDIT-UNIFY step 4 (owner 2026-12-06): ONE phrase source for the list runs and the ladder ──────────────────────────
+// The hands-free line after a take in Drills, Licks and Encore (handsFree hfStep, the technique run), the free-time /
+// quarters stage lines, and the tempo ladder's message (ladder.ts applyTake). The words were copied in four places; they
+// live here now, word for word as they were (the canonical lines), and every caller builds its line from them.
+
+const T = (en: string, he: string): T2 => ({ en, he });
+/** " Now: <next>." after a line (the next item of the list), " That is the list." at its end, nothing when unknown. */
+export const nextTail = (next: T2 | null | undefined, end = false): T2 => (next ? T(` Now: ${next.en}.`, ` עכשיו: ${next.he}.`) : end ? T(' That is the list.', ' זה הכול לרשימה.') : T('', ''));
+/** A miss line without its full stop (missLine, a diagnosis line). */
+const bare = (ml: T2): T2 => T(ml.en.replace(/[.]$/, ''), ml.he.replace(/[.]$/, ''));
+
+export const RUN_LINES = {
+  /** Clean, and the ladder climbs at once. */
+  faster: (bpm: number) => T(`Clean. Faster: ♩${bpm}.`, `נקי. מהר יותר: ♩${bpm}.`),
+  /** Clean, the item stays (a lick's own run). */
+  onceMore: () => T('Clean. Once more.', 'נקי. עוד פעם.'),
+  /** Clean, then what follows (nextTail). */
+  clean: (tail: T2 = T('', '')) => T(`Clean.${tail.en}`, `נקי.${tail.he}`),
+  /** The MOVE_ON-th not-clean take in a row: on to the next item. */
+  comeBack: (tail: T2 = T('', '')) => T(`We'll come back to this.${tail.en}`, `נחזור לזה אחר כך.${tail.he}`),
+  /** A hold (slips within the free ones, the octave, one hand alone…): the same tempo again. */
+  again: (ml: T2) => T(`${bare(ml).en} — again.`, `${bare(ml).he} — שוב.`),
+  /** "Almost": the same tempo again. */
+  almostAgain: (ml: T2) => T(`Almost. ${bare(ml).en} — again.`, `כמעט. ${bare(ml).he} — שוב.`),
+  /** A "one" miss, or the HOLDS_BACK-th hold stepping back one mark. */
+  littleSlower: (ml: T2) => T(`${bare(ml).en}. A little slower.`, `${bare(ml).he}. קצת לאט יותר.`),
+  /** The ALMOSTS_TO_EASE-th "almost" in a row (the drill coach): one step easier. */
+  almostSlower: () => T('Almost. A little slower.', 'כמעט. קצת לאט יותר.'),
+  /** A "two" / "reset" miss. */
+  slower: (ml: T2) => T(`${bare(ml).en}. Slower.`, `${bare(ml).he}. לאט יותר.`),
+  /** A miss whose grade has a line of its own (a spot fix, a break, a reset: tempoRule missGradeLine). */
+  graded: (ml: T2, gl: T2) => T(`${bare(ml).en}. ${gl.en}.`, `${bare(ml).he}. ${gl.he}.`),
+  /** Free time / quarters, not clean: again, no rush. */
+  noRush: (ml?: T2) => (ml ? T(`${bare(ml).en}. Again, no rush.`, `${bare(ml).he}. שוב, בלי למהר.`) : T('Again, no rush.', 'שוב, בלי למהר.')),
+  /** Encore's stage line, not clean. */
+  noRushAgain: () => T('No rush — again.', 'בלי למהר — שוב.'),
+  /** The untimed stages, clean: at tempo / in quarters / once more untimed. */
+  nowAtTempo: (bpm: number) => T(`Clean. Now at tempo: ♩${bpm}.`, `נקי. עכשיו בטמפו: ♩${bpm}.`),
+  nowQuarters: () => T('Clean. Now in time: quarters at ♩60.', 'נקי. עכשיו בזמן: ברבעים, ♩60.'),
+  onceMoreFree: () => T('Clean. Once more in free time.', 'נקי. עוד פעם אחת בלי קצב.'),
+  /** Encore's stage lines (no "Clean." before them). */
+  quartersNext: () => T('Now in time: quarters at ♩60.', 'עכשיו בזמן: ברבעים, ♩60.'),
+  readyForTempo: (bpm: number) => T(`Ready for tempo: ♩${bpm}.`, `מוכנים לטמפו: ♩${bpm}.`),
+  oneMoreFree: () => T('One more clean take in free time.', 'עוד פעם אחת נקייה בלי קצב.'),
+};
+
+/** The tempo ladder's message after a take (ladder.ts applyTake). */
+export const LADDER_LINES = {
+  levelTempo: (goal: number) => T(`Level tempo reached: ♩ ${goal}`, `הגעתם לטמפו של השלב: ♩ ${goal}`),
+  raised: (at: number, goal: number) => T(`3 clean at ♩ ${at} → ♩ ${goal}`, `3 נקיים ב-♩ ${at} → ♩ ${goal}`),
+  cleanCount: (k: number, at: number) => T(`Clean ${k}/3 at ♩ ${at}`, `נקי ${k}/3 ב-♩ ${at}`),
+  cleanUnder: (at: number, goal: number) => T(`Clean at ♩ ${at} — today's goal ♩ ${goal}`, `נקי ב-♩ ${at} — היעד היום ♩ ${goal}`),
+  backToClean: (goal: number) => T(`Back to ♩ ${goal}, your clean tempo — then climb again`, `חוזרים ל-♩ ${goal}, הטמפו הנקי — ומטפסים שוב`),
+  twoMisses: (goal: number) => T(`Two misses — down to ♩ ${goal}, then climb again`, `שתי החמצות — יורדים ל-♩ ${goal} ומטפסים שוב`),
+  manyMissed: (goal: number) => T(`Many notes missed — down to ♩ ${goal}, then climb again`, `הרבה צלילים החטאו — יורדים ל-♩ ${goal} ומטפסים שוב`),
+  notYet: (goal: number) => T(`Not yet — again at ♩ ${goal}`, `עוד לא — שוב ב-♩ ${goal}`),
+  almost: (goal: number) => T(`Almost — again at ♩ ${goal}`, `כמעט — שוב ב-♩ ${goal}`),
+};
+
+// ── the piece coach's line after a take (piece/feedback.ts) ────────────────────────────────────────────────────────────
+
+/** "3 wrong notes — again." / "3 צלילים שגויים — שוב." (one: "1 wrong note"). */
+export function countLine(wrong: number, lang: 'en' | 'he', again = true): string {
+  const he = lang === 'he';
+  const n = Math.max(1, Math.round(wrong));
+  const what = he ? (n === 1 ? 'צליל שגוי אחד' : `${n} צלילים שגויים`) : n === 1 ? '1 wrong note' : `${n} wrong notes`;
+  return again ? (he ? `${what} — שוב.` : `${what} — again.`) : `${what}.`;
+}
+/** A take with nothing else to say (owner 2026-12-05: "X wrong notes, again" or "passed" — never silence). */
+export const PASSED = { en: 'Passed.', he: 'עבר.' } as const;
+export const NOT_CLEAN = { en: 'Not clean yet — again.', he: 'עוד לא נקי — שוב.' } as const;

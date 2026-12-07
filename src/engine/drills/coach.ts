@@ -14,7 +14,7 @@ import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rub
 import { isStaged, snapDown, type StageInfo } from './stages';
 import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
-import { line, PHRASES, tempoText, type CoachLine } from './coachPhrases';
+import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
 import { lensesFor, nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatus } from './itemStatus';
 import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
@@ -1251,7 +1251,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     }
     L.at = m.verdict === 'almost' || (mg ? mg.grade === 'hold' : noTempoPenalty(m)) ? Math.min(L.at ?? take.bpm, take.bpm) : mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill));
     c.lead = L;
-    return next(m.verdict === 'almost' ? { he: `כמעט. ${missLine(m).he} — שוב.`, en: `Almost. ${missLine(m).en} — again.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` });
+    return next(m.verdict === 'almost' ? RUN_LINES.almostAgain(missLine(m)) : RUN_LINES.slower(ml));
   }
 
   // A warm-up: owner Q42 (warmUp.ts) — missed, once more a notch lower (the one tempo rule's drop); then, whatever happened,
@@ -1545,13 +1545,13 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.run = 0;
     c.almost++;
     const al = missLine(m);
-    if (c.almost < ALMOSTS_TO_EASE) return next({ he: `כמעט. ${al.he} — שוב.`, en: `Almost. ${al.en} — again.` });
+    if (c.almost < ALMOSTS_TO_EASE) return next(RUN_LINES.almostAgain(al));
     c.almost = 0;
     if (c.up > 0) c.up--;
     else c.slower++;
     // one step easier: tempoStep's one-step drop (§9.2b, tempoRule missBpm "one")
     if (c.at) c.at = missBpm(take.bpm, notesPerBeat(take.drill), { grade: 'one' });
-    return next({ he: 'כמעט. קצת לאט יותר.', en: 'Almost. A little slower.' });
+    return next(RUN_LINES.almostSlower());
   }
 
   // Owner 2026-12-06 (SPEC-CLIMB-SYNC §9): the right notes in the wrong octave, or only 1–2 wrong notes — not clean, but no
@@ -1561,7 +1561,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.run = 0;
     const nl = missLine(m);
     const why = mg ? missGradeLine(mg) : null;
-    return graded(next(why ? { he: `${nl.he}. ${why.he}.`, en: `${nl.en}. ${why.en}.` } : { he: `${nl.he} — שוב.`, en: `${nl.en} — again.` }));
+    return graded(next(why ? RUN_LINES.graded(nl, why) : RUN_LINES.again(nl)));
   }
 
   // A miss.
@@ -1575,10 +1575,10 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.up = 0;
     c.slower = 0;
     if (mg?.grade === 'reset') return graded(next({ he: `${ml.he}. חוזרים לטמפו הנקי האחרון.`, en: `${ml.en}. Back to your last clean tempo.` }));
-    return graded(next(c.misses === 1 && mg?.grade !== 'two' ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }));
+    return graded(next(c.misses === 1 && mg?.grade !== 'two' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml)));
   }
-  if (c.misses === 1) return next({ he: `${ml.he} — שוב.`, en: `${ml.en} — again.` });
-  if (c.misses < MISSES_TO_PARK) return next({ he: `${ml.he}. שוב, בלי למהר.`, en: `${ml.en}. Again, no rush.` });
+  if (c.misses === 1) return next(RUN_LINES.again(ml));
+  if (c.misses < MISSES_TO_PARK) return next(RUN_LINES.noRush(ml));
   // Parked: a weak spot to revisit; on to the next key.
   const key = c.keys[c.keyIdx];
   // fix list 2026-12-02 item 7: "we'll come back to this" moves on — a step with one key (today's cells: one key each)
@@ -1603,10 +1603,10 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   if (nk === c.keyIdx) {
     const nl = toStep(fam, c, c.step + 1, items, order);
     c.demo = true;
-    return next({ he: `נחזור לזה אחר כך. עכשיו: ${nl.title.he}.`, en: `We'll come back to this. Now: ${nl.title.en}.` });
+    return next(RUN_LINES.comeBack(nextTail(nl.title)));
   }
   c.keyIdx = nk;
-  return next({ he: 'נחזור לזה אחר כך.', en: "We'll come back to this." });
+  return next(RUN_LINES.comeBack());
 }
 
 /** "Now: G major · hands together · ♩80" (free time: "in free time"). */
