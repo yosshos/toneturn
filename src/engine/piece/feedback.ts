@@ -5,15 +5,12 @@
 // second phrase after a pause. The long debrief (what improved, which bars to work on) comes once, at the end of the
 // session. A rest recommendation is a question that stops everything until it is answered (Continue / Stop here).
 
+import { countLine, NOT_CLEAN, PASSED } from '../drills/coachPhrases';
+
 type Lang = 'en' | 'he';
 
-/** "3 wrong notes — again." / "3 צלילים שגויים — שוב." (one: "1 wrong note"). */
-export function countLine(wrong: number, lang: Lang, again = true): string {
-  const he = lang === 'he';
-  const n = Math.max(1, Math.round(wrong));
-  const what = he ? (n === 1 ? 'צליל שגוי אחד' : `${n} צלילים שגויים`) : n === 1 ? '1 wrong note' : `${n} wrong notes`;
-  return again ? (he ? `${what} — שוב.` : `${what} — again.`) : `${what}.`;
-}
+// the words live in the one phrase source (coachPhrases.ts, AUDIT-UNIFY step 4); re-exported for the piece screens
+export { countLine, NOT_CLEAN, PASSED };
 
 export interface TakeWords {
   /** Wrong + missed notes the staff marks in pink. */
@@ -32,9 +29,6 @@ export interface TakeWords {
   next?: string | null;
 }
 
-/** A take with nothing else to say (owner 2026-12-05: "X wrong notes, again" or "passed" — never silence). */
-export const PASSED = { en: 'Passed.', he: 'עבר.' } as const;
-export const NOT_CLEAN = { en: 'Not clean yet — again.', he: 'עוד לא נקי — שוב.' } as const;
 
 /**
  * The one line after a take, as its parts (each part is its own utterance, so a fixed part such as "2 wrong notes."

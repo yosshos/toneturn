@@ -61,8 +61,9 @@ export const warmBpm = (work: number, floor = 30): number => Math.max(Math.min(f
  * octave as a whole (`octave.only`, analyze.ts), or only 1–2 wrong / missing notes with the rest within "almost" (`slip`),
  * or every note right but the take ran away from the click (`drift.only`, L-143: rushing is named, never cured by "slower").
  * It counts as not clean; the coaches hold the tempo as after "almost" ("X wrong, again").
+ * L-134 (owner 2026-12-07): one hand played cleanly where both were asked (`oneHand`) is another exercise, not a miss: held.
  */
-export const noTempoPenalty = (m: Pick<TakeMetrics, 'verdict' | 'octave' | 'slip' | 'drift'>): boolean => m.verdict !== 'clean' && (!!m.octave?.only || !!m.slip || !!m.drift?.only);
+export const noTempoPenalty = (m: Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'oneHand'>> & Pick<TakeMetrics, 'verdict'>): boolean => m.verdict !== 'clean' && (!!m.octave?.only || !!m.slip || !!m.drift?.only || !!m.oneHand);
 
 // ── SPEC-CLIMB-SYNC §9.2a (owner 2026-12-06): the size of the drop follows the size of the miss ───────────────────────────
 // "2 right notes out of 17 is not the same miss as 16 out of 17", and a fast tempo deserves more forgiveness. One pure
@@ -143,7 +144,7 @@ export interface MissGrade {
   /** The grade from the take alone (its notes right, its other factors). */
   base: MissGradeName;
   /** Why the grade is what it is. */
-  why: 'clean' | 'almost' | 'warm' | 'octave' | 'drift' | 'free' | 'size' | 'repeat' | 'mastered' | 'spot' | 'rest';
+  why: 'clean' | 'almost' | 'warm' | 'octave' | 'drift' | 'hand' | 'free' | 'size' | 'repeat' | 'mastered' | 'spot' | 'rest';
   /** The share of written notes played right. */
   right: number;
   /** The free slips this take was allowed. */
@@ -174,7 +175,7 @@ export function missBars(m: Partial<Pick<TakeMetrics, 'perNote'>>, barOf: (beat:
   return [...out].sort((a, b) => a - b);
 }
 
-export type GradeMetrics = Pick<TakeMetrics, 'verdict' | 'accuracy' | 'wrong' | 'missing'> & Partial<Pick<TakeMetrics, 'hesitations' | 'nps' | 'octave' | 'slip' | 'drift' | 'worst' | 'timingFail' | 'perNote'>>;
+export type GradeMetrics = Pick<TakeMetrics, 'verdict' | 'accuracy' | 'wrong' | 'missing'> & Partial<Pick<TakeMetrics, 'hesitations' | 'nps' | 'octave' | 'slip' | 'drift' | 'oneHand' | 'worst' | 'timingFail' | 'perNote'>>;
 
 /**
  * SPEC-CLIMB-SYNC §9.2a: the grade of a take that was not clean. Pure.
@@ -195,6 +196,7 @@ export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
   if (ctx.warm) return held('warm');
   if (m.octave?.only) return held('octave');
   if (m.drift?.only) return held('drift');
+  if (m.oneHand) return held('hand');
   const slips = Math.max(m.wrong ?? 0, m.missing ?? 0);
   // analyze.ts `worst`; absent on older / synthetic metrics, a "not" take is read as past "almost" unless analyze called it
   // a slip (the rule before §9.2a)
@@ -235,6 +237,16 @@ export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
     } else if (ctx.start && ctx.start > 0 && ctx.start < nps - 1e-6) out.to = ctx.start;
   }
   return out;
+}
+
+/**
+ * The take's verdict as the tempo reads it (AUDIT-UNIFY §2): clean climbs, "almost" — and a miss graded hold (a slip, the
+ * octave, one hand alone, a spot fix, a break) — holds, a counted miss drops. Every coach reads this, never a remap of its own.
+ */
+export function stepVerdict(m: Pick<TakeMetrics, 'verdict'> & Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'oneHand'>>, g: Pick<MissGrade, 'grade'> | null | undefined): 'clean' | 'almost' | 'miss' {
+  if (m.verdict === 'clean') return 'clean';
+  if (m.verdict === 'almost') return 'almost';
+  return (g ? g.grade === 'hold' : noTempoPenalty(m)) ? 'almost' : 'miss';
 }
 
 /** The visit's memory after a take of `itemId` graded `g` (missGrade; null for a clean / "almost" take). Pure. */
@@ -464,6 +476,10 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   const want = at * (1 + p);
   return o.target && want >= o.target - 1e-9 ? o.target : want;
 }
+
+/** The climb of a typical clean take (quality 0.5: one expected step) with no context — a start set from a read-through,
+ *  the wave just above a limit. Callers snap it to their grid. */
+export const typicalUpNps = (at: number): number => upNps(at, 0.5);
 
 export interface StepCtx extends MissCtx, UpCtx {
   /** The quality, when the caller measured it another way (else takeQuality(m, drill, margin)). */

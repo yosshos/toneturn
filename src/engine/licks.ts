@@ -8,6 +8,7 @@
 
 import type { Drill, DrillGoal, DrillSpec, ExpNote, ItemState, TakeMetrics } from './drills/types';
 import { itemPass } from './drills/ladder';
+import { bestBpmOf, rungOf } from './drills/itemStatus';
 import { catalog, generate, keyName, type LevelDef } from './drills/generate';
 import { targetBpmOf } from './drills/targetTempo';
 import { parseChart } from './charts';
@@ -605,9 +606,8 @@ export function lickGrid(l: Lick, inst: LickInstrument, items: Record<string, It
   const t = lickTempos(l);
   return LICK_KEYS.map((key) => {
     const st = items[lickItemId(l, inst, key)];
-    const best = st ? Math.max(st.cleanBpm ?? 0, ...(st.passLog ?? []).map((x) => x.bpm)) : 0;
-    let rung = 0;
-    for (let i = 0; i < 4; i++) if (best >= t[i] * 0.95 - 1e-9) rung = i + 1;
+    // the one record model (itemStatus): the best clean tempo, a rung reached at the pass share of it
+    const rung = rungOf(bestBpmOf(st), t.slice(0, 4));
     return { key, rung, passed: itemPass(st, t[0], t[3]).target };
   });
 }

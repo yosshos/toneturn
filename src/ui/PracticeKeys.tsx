@@ -15,7 +15,7 @@ import { itemStatus, STATUS_WORD } from '../engine/drills/itemStatus';
 import type { FamilyDef } from '../engine/drills/generate';
 import type { MatrixCell, MatrixSummary, MatrixView } from '../engine/drills/keyMatrix';
 import { whyCounts, type PlanCell } from '../engine/drills/todayPlan';
-import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, keyLine, ladderFocus, keySession, LENS_NAME, LENS_SHORT, LENSES, measure, ROLE_ORDER, withLens, type KeyEntry, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, keyLine, ladderFocus, keySession, LENS_NAME, LENS_SHORT, LENSES, measure, ROLE_ORDER, shownStatus, withLens, type KeyEntry, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
 import { keyName, keysInOrder } from '../engine/drills/generate';
 import { Icon } from './icons';
 import { keyFacts, keyQuiz, minorModesOn } from '../engine/keyTheory';
@@ -224,7 +224,7 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
           const m = measure(dedupe(drills), items);
           // owner rule 2026-11-29: a practised key shows its work (clean takes, minutes, best tempo), never "0 clean"
           const line = keyLine(m, lang);
-          const st = m.status === 'untried' && m.takes > 0 ? 'weak' : m.status;
+          const st = shownStatus(m);
           // a key with cells in today's plan carries a small mark (BUILD-PLAN phase 2)
           const nToday = today?.byKey?.get(`${g}-${root}`) ?? 0;
           const todayTx = nToday ? (he ? `, ${nToday} באימון של היום` : `, ${nToday} in today's workout`) : '';

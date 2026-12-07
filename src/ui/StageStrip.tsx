@@ -5,6 +5,7 @@
 import { useRef } from 'react';
 import type { StageView } from '../engine/drills/keyCoach';
 import { UNIT } from '../engine/drills/coachPhrases';
+import { tempoShare } from '../engine/drills/itemStatus';
 
 type Lang = 'en' | 'he';
 
@@ -22,7 +23,8 @@ export function StageStrip({ view, lang }: { view: StageView; lang: Lang }) {
   prevDone.current = done.length;
   // the bar from the stage's start to its target
   const lo = t ? Math.min(t.startNps, t.nowNps) : 0;
-  const pct = (x: number) => (t && t.targetNps > lo ? Math.max(0, Math.min(100, ((x - lo) / (t.targetNps - lo)) * 100)) : 100);
+  // the one record model's share toward the target (itemStatus tempoShare: full only at the target)
+  const pct = (x: number) => (t ? tempoShare(x, t.targetNps, lo) * 100 : 100);
   const unit = t ? UNIT[t.per]?.[lang] : '';
   // the target in the note value it will be played at (eighths above ♩120 quarters, #9)
   const tUnit = t ? UNIT[t.targetPer]?.[lang] : '';

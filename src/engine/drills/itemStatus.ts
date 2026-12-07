@@ -35,6 +35,28 @@ export const STATUS_WORD: Record<ItemStatus, { en: string; he: string }> = {
   closed: { en: 'Closed', he: 'סגור' },
 };
 
+// ── AUDIT-UNIFY step 5 (owner 2026-12-06): ONE record model for every progress display ─────────────────────────────────
+// The level bars and heat cells of Drills, the lick and Encore key grids and tempo rungs, the stage strip's bar, the key
+// cards and the piece's bar mastery all read an item's record the same way: its best clean tempo (the clean record or a
+// logged pass), a tempo counts as reached at PASS_SHARE (95 %) of it — the pass rule's share — and a share toward a
+// target never reads "full" before the target itself (promotion, not full bars).
+
+/** The best clean tempo on record: the clean record or any logged pass (♩; 0 = never clean). */
+export const bestBpmOf = (st: Pick<ItemState, 'cleanBpm' | 'passLog'> | null | undefined): number => (st ? Math.max(st.cleanBpm ?? 0, ...(st.passLog ?? []).map((x) => x.bpm)) : 0);
+/** A tempo is reached when the best clean tempo is at PASS_SHARE of it (the pass rule's share). */
+export const reachedAt = (best: number, tempo: number): boolean => best > 0 && best >= PASS_SHARE * tempo - 1e-9;
+/** The rungs (tempi, ascending) reached by `best`: 0 = none. */
+export const rungOf = (best: number, tempi: readonly number[]): number => tempi.reduce((n, t, i) => (reachedAt(best, t) ? i + 1 : n), 0);
+/** The share of the way to the target: 0..1, at 1 only at the target (a part of the way, never "full" below it). */
+export const tempoShare = (now: number, target: number, from = 0): number => (target > from ? Math.max(0, Math.min(1, (now - from) / (target - from))) : 1);
+/** "Part of the way": at least this share of the goal tempo is the heat map's middle step. */
+export const HEAT_PART = 0.8;
+/** A heat cell (Drills' level grid): 0 never clean, 1 clean, 2 at HEAT_PART of the goal, 3 the goal reached. */
+export function heatLevel(st: Pick<ItemState, 'cleanBpm' | 'goalBpm'> | null | undefined): 0 | 1 | 2 | 3 {
+  if (!st || !(st.cleanBpm > 0)) return 0;
+  return reachedAt(st.cleanBpm, st.goalBpm) ? 3 : st.cleanBpm >= st.goalBpm * HEAT_PART ? 2 : 1;
+}
+
 /** Days a cell left at the player's limit rests before the matrix serves it again (BUILD-PLAN §0.2: the plateau). */
 export const COOLDOWN_DAYS = 3;
 

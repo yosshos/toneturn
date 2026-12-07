@@ -5,6 +5,7 @@
 
 import type { Drill, DrillGoal, ExpNote, ItemState } from '../drills/types';
 import { itemPass, ladderStep } from '../drills/ladder';
+import { bestBpmOf, reachedAt } from '../drills/itemStatus';
 import { withBarPlan } from '../drills/timeline';
 import { hasQuarters, quartersDrill } from '../drills/rubato';
 import { notesPerBeat } from '../drills/analyze';
@@ -493,7 +494,7 @@ export function mapRows(l: Lick): MapRow[] {
   return [{ id: 'free', label: 'free' }, { id: 'quarters', label: '60' }, ...r.map((b) => ({ id: b, label: String(b) }))];
 }
 
-const bestOf = (st: ItemState | undefined) => (st ? Math.max(st.cleanBpm ?? 0, ...(st.passLog ?? []).map((x) => x.bpm)) : 0);
+const bestOf = bestBpmOf;
 /** The item of a key (and hand). */
 export const itemOf = (l: Lick, items: Record<string, ItemState>, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, hand: Hand = finalHand(l)) => items[phraseItemId(l, inst, key, hand)];
 /** A key passed at the target by the level rule (3 clean takes on 2 days at ≥ 95 %). */
@@ -518,8 +519,8 @@ export function phraseMap(l: Lick, items: Record<string, ItemState>, inst: LickI
     return rows.map((r, j): CellState => {
       if (r.id === 'free') return free ? 'clean' : 'empty';
       if (r.id === 'quarters') return quarters ? 'clean' : 'empty';
-      if (j === rows.length - 1) return passed ? 'passed' : best >= r.id * 0.95 - 1e-9 ? 'clean' : 'empty';
-      return best >= (r.id as number) * 0.95 - 1e-9 ? 'clean' : 'empty';
+      if (j === rows.length - 1) return passed ? 'passed' : reachedAt(best, r.id as number) ? 'clean' : 'empty';
+      return reachedAt(best, r.id as number) ? 'clean' : 'empty';
     });
   });
   const ki = keys.findIndex((_, i) => cells[i][rows.length - 1] !== 'passed');

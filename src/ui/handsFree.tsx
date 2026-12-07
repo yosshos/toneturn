@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TakeMetrics } from '../engine/drills/types';
 import { missLine } from '../engine/drills/coach';
+import { nextTail, RUN_LINES } from '../engine/drills/coachPhrases';
 import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
 import { tts } from './services';
 import { Icon } from './icons';
@@ -36,7 +37,7 @@ export const hfFresh = (): HfMemory => ({ retry: null, miss: null });
  * tempo; `itemId` the item.
  */
 export function hfStep(m: TakeMetrics, o: { raise: number | null; mem: { current: HfMemory }; itemId: string; next?: T2 | null; stay?: boolean; bpm?: number; start?: number }): { line: T2; clean: boolean; step: HfStep; bpm?: number } {
-  const nextTx: T2 = o.next ? { he: ` עכשיו: ${o.next.he}.`, en: ` Now: ${o.next.en}.` } : { he: '', en: '' };
+  const nextTx = nextTail(o.next);
   const bpm0 = o.bpm ?? m.bpm;
   const npb = m.nps > 0 && m.bpm > 0 ? (m.nps * 60) / m.bpm : 2;
   const nps = (bpm0 * npb) / 60;
@@ -45,15 +46,15 @@ export function hfStep(m: TakeMetrics, o: { raise: number | null; mem: { current
   const r = retryStep(mem.retry, o.itemId, bpm0, m.verdict, g, { npb, start: o.start, stay: o.stay });
   o.mem.current = { retry: r.run, miss: r.step === 'next' ? null : nextMissRun(mem.miss, o.itemId, m.verdict, g, null, nps) };
   if (r.step === 'clean') {
-    if (o.raise !== null) return { line: { he: `נקי. מהר יותר: ♩${o.raise}.`, en: `Clean. Faster: ♩${o.raise}.` }, clean: true, step: 'raise' };
-    if (o.stay) return { line: { he: 'נקי. עוד פעם.', en: 'Clean. Once more.' }, clean: true, step: 'again' };
-    return { line: { he: `נקי.${nextTx.he}`, en: `Clean.${nextTx.en}` }, clean: true, step: 'next' };
+    if (o.raise !== null) return { line: RUN_LINES.faster(o.raise), clean: true, step: 'raise' };
+    if (o.stay) return { line: RUN_LINES.onceMore(), clean: true, step: 'again' };
+    return { line: RUN_LINES.clean(nextTx), clean: true, step: 'next' };
   }
   const ml = missLine(m);
-  if (r.step === 'next') return { line: { he: `נחזור לזה אחר כך.${nextTx.he}`, en: `We'll come back to this.${nextTx.en}` }, clean: false, step: 'next' };
-  if (r.step === 'again') return { line: { he: `${ml.he} — שוב.`, en: `${ml.en} — again.` }, clean: false, step: 'again' };
-  if (r.step === 'back') return { line: { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` }, clean: false, step: 'slower', bpm: r.bpm };
-  return { line: { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, clean: false, step: 'slower', bpm: r.bpm };
+  if (r.step === 'next') return { line: RUN_LINES.comeBack(nextTx), clean: false, step: 'next' };
+  if (r.step === 'again') return { line: RUN_LINES.again(ml), clean: false, step: 'again' };
+  if (r.step === 'back') return { line: RUN_LINES.littleSlower(ml), clean: false, step: 'slower', bpm: r.bpm };
+  return { line: RUN_LINES.slower(ml), clean: false, step: 'slower', bpm: r.bpm };
 }
 
 /** The hands-free bar and its timer: schedule a line and what follows it; Pause holds it; any other review button takes over. */

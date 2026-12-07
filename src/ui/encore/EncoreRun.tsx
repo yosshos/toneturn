@@ -15,6 +15,8 @@ import { passCents } from '../../engine/vocal';
 import { loopBpm, sliceDrill } from '../../engine/drills/slice';
 import { notesPerBeat } from '../../engine/drills/analyze';
 import { slowerBpm } from '../../engine/drills/tempoRule';
+import { RUN_LINES } from '../../engine/drills/coachPhrases';
+import { bestBpmOf, reachedAt } from '../../engine/drills/itemStatus';
 import type { RatingEvent } from '../../engine/rating';
 import type { Lick, LickBook, LickInstrument } from '../../engine/licks';
 import type { Settings } from '../../storage/progress';
@@ -129,24 +131,12 @@ export function EncoreRun({
     book.current = out.book;
     onTake(next, out.events, out.xp, { verdict: m.verdict, hands: hand, cv: null });
     onBook(out.book);
+    // the one phrase source (coachPhrases RUN_LINES)
+    const ks = st === 'tempo' || m.verdict !== 'clean' ? undefined : keyStage(l, after, keyPc, inst, hand, phraseHasQuarters(drill));
     const line =
       st === 'tempo'
         ? lad!.message[lang]
-        : m.verdict !== 'clean'
-          ? he
-            ? 'בלי למהר — שוב.'
-            : 'No rush — again.'
-          : keyStage(l, after, keyPc, inst, hand, phraseHasQuarters(drill)) === 'quarters'
-            ? he
-              ? 'עכשיו בזמן: ברבעים, ♩60.'
-              : 'Now in time: quarters at ♩60.'
-            : keyStage(l, after, keyPc, inst, hand, phraseHasQuarters(drill)) === null
-              ? he
-                ? `מוכנים לטמפו: ♩${next.goalBpm || drill.startBpm}.`
-                : `Ready for tempo: ♩${next.goalBpm || drill.startBpm}.`
-              : he
-                ? 'עוד פעם אחת נקייה בלי קצב.'
-                : 'One more clean take in free time.';
+        : (m.verdict !== 'clean' ? RUN_LINES.noRushAgain() : ks === 'quarters' ? RUN_LINES.quartersNext() : ks === null ? RUN_LINES.readyForTempo(next.goalBpm || drill.startBpm) : RUN_LINES.oneMoreFree())[lang];
     setRes({ m: withDiag(m, dg), lad, out, stage: st, line: out.bonus || out.completion ? `${line} +${out.bonus + out.completion} XP` : line, bpm: usedBpm });
     if (lad) setBpm(Math.max(drill.startBpm, Math.min(plan.goalBpm, lad.next.bpm)));
     if (hfOn && !out.yours) {
@@ -154,7 +144,7 @@ export function EncoreRun({
       const redo = (slower = false, to?: number) => (setRes(null), setAgain(true), slower && to !== undefined && setBpm(to), setTake((t) => t + 1));
       if (st !== 'tempo') {
         // free time / quarters: the next take follows (the stage moves on by itself once it is clean)
-        hfx.schedule({ en: m.verdict === 'clean' ? 'Clean.' : 'Again, no rush.', he: m.verdict === 'clean' ? 'נקי.' : 'שוב, בלי למהר.' }, m.verdict === 'clean', () => redo());
+        hfx.schedule(m.verdict === 'clean' ? RUN_LINES.clean() : RUN_LINES.noRush(), m.verdict === 'clean', () => redo());
       } else {
         // the tempo ladder: faster when it climbs, the next key once this key reached the goal, else again / slower
         const atGoal = m.verdict === 'clean' && usedBpm >= plan.goalBpm - 0.5 && (next.passLog?.length ?? 0) >= 3;
@@ -198,8 +188,7 @@ export function EncoreRun({
   const strip = (
     <ol className="enc-ladder" dir="ltr" aria-label={he ? 'שלבי טמפו' : 'tempo steps'} data-ladder-rungs={rungs.length}>
       {rungs.map((r) => {
-        const best = Math.max(stateOf().cleanBpm ?? 0, ...(stateOf().passLog ?? []).map((x) => x.bpm));
-        const done = best >= r * 0.95;
+        const done = reachedAt(bestBpmOf(stateOf()), r);
         const cur = !stage && !done && r <= bpm + 1 && rungs.filter((x) => x <= bpm + 1).pop() === r;
         return (
           <li key={r} className={`${done ? 'done' : ''} ${cur ? 'cur' : ''}`}>

@@ -72,6 +72,61 @@ function notesPerBeatOf(drill: Drill): number {
 export function npsOf(drill: Drill, bpm: number): number {
   return (bpm / 60) * notesPerBeat(drill);
 }
+// ── AUDIT-UNIFY step 2 (owner 2026-12-06): ONE verdict — clean / almost / not — from a take's continuous measures ────────
+// The share of written notes right and the worst other factor as a multiple of its limit (1 = at the limit, ALMOST_SEV =
+// the edge of "almost"). The profile is the only thing a context chooses: a timed take, an untimed take (notes only:
+// the free stage, the untimed drill take), a Barry Harris line (judged by its goal) and a piece passage. A clean take's
+// quality (tempoRule takeQuality) and a miss's severity (tempoRule missGrade) are read from the same measures.
+
+/** Past the limit but within this multiple of it: "almost" (never clean). */
+export const ALMOST_SEV = 1.5;
+export interface VerdictProfile {
+  /** The share right a clean take needs, and an "almost". */
+  clean: number;
+  almost: number;
+  /** The wrong (extra) notes a clean / "almost" take may have, from the written notes' count. */
+  cleanWrong: (n: number) => number;
+  almostWrong: (n: number) => number;
+}
+const shareOf = (k: number) => (n: number) => Math.max(1, Math.round(k * n));
+export const VERDICT_PROFILES = {
+  timed: { clean: 1, almost: 0.95, cleanWrong: () => 0, almostWrong: shareOf(0.05) },
+  untimed: { clean: 0.95, almost: 0.8, cleanWrong: shareOf(0.05), almostWrong: () => Infinity },
+  harris: { clean: 0.9, almost: 0.85, cleanWrong: (n: number) => Math.ceil(0.1 * n), almostWrong: shareOf(0.15) },
+  piece: { clean: 0.95, almost: 0.9, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+} satisfies Record<string, VerdictProfile>;
+export type VerdictProfileName = keyof typeof VERDICT_PROFILES;
+
+export interface VerdictIn {
+  /** The share of written notes right, 0..1. */
+  right: number;
+  /** The worst other factor as a multiple of its limit (0 = none measured). */
+  worst?: number;
+  /** Faults that keep a take from clean but not from "almost" (a hesitation, a strict grace left out, a slow find). */
+  faults?: number;
+  /** Faults that make it a miss whatever else (the player stopped). */
+  stopped?: boolean;
+  /** Wrong (extra) notes and the written notes' count, for the profile's wrong-note allowance (absent: not counted). */
+  wrong?: number;
+  n?: number;
+  profile?: VerdictProfileName;
+}
+
+/** THE verdict: clean / almost / not (AUDIT-UNIFY §2). Pure. */
+export function verdictOf(v: VerdictIn): Verdict {
+  const p: VerdictProfile = VERDICT_PROFILES[v.profile ?? 'timed'];
+  const right = Number.isFinite(v.right) ? v.right : 0;
+  const worst = v.worst ?? 0;
+  const wrongOk = (lim: (n: number) => number) => v.wrong === undefined || v.wrong <= lim(v.n ?? 0);
+  if (v.stopped) return 'not';
+  if (right >= p.clean - EPS && wrongOk(p.cleanWrong) && worst <= 1 + EPS && !(v.faults ?? 0)) return 'clean';
+  if (right >= p.almost - EPS && wrongOk(p.almostWrong) && worst <= ALMOST_SEV + EPS) return 'almost';
+  return 'not';
+}
+
+/** A star score (0–3: the phrase and transcribe takes) on the one verdict: 3 clean, 2 almost, else not. */
+export const verdictOfStars = (stars: number): Verdict => (stars >= 3 ? 'clean' : stars >= 2 ? 'almost' : 'not');
+
 /** Tempo band T1–T7 (spec §4): 2.7 / 3.5 / 4.5 / 5.5 / 6.5 / 8 notes/s borders. */
 export function tempoBand(nps: number): number {
   const borders = [2.7, 3.5, 4.5, 5.5, 6.5, 8];
@@ -1298,14 +1353,12 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   const timingFail = timingF.some((f) => f.sev > 1);
   // Barry Harris lines are judged by the goal (chord tones on the beats), so small line changes are allowed.
   const harris = (drill.spec.family === 'harris' || drill.spec.family === 'k-bebop') && goal.chordTonesOnBeats && chordToneOnBeats === 1;
-  const accClean = harris ? accuracy >= 0.9 && wrong <= Math.ceil(0.1 * nExp) : accuracy >= 1 - EPS && wrong === 0;
-  const accAlmost = accuracy >= (harris ? 0.85 : 0.95) && wrong <= Math.max(1, Math.round((harris ? 0.15 : 0.05) * nExp));
+  // the notes alone clean (the one verdict on the notes: no other factor)
+  const accClean = verdictOf({ right: accuracy, wrong, n: nExp, profile: harris ? 'harris' : 'timed' }) === 'clean';
   const others = F.filter((f) => !(harris && f.en.includes('wrong,')));
   const worst = others.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
-  let verdict: Verdict;
-  if (accClean && others.every((f) => f.sev <= 1) && hesitations === 0) verdict = 'clean';
-  else if (accAlmost && others.every((f) => f.sev <= 1.5)) verdict = 'almost';
-  else verdict = 'not';
+  // the one verdict (verdictOf): the notes right, the wrong notes, the worst other factor, a hesitation keeps it from clean
+  let verdict: Verdict = verdictOf({ right: accuracy, wrong, n: nExp, worst: others.reduce((a, f) => Math.max(a, f.sev), 0), faults: hesitations, profile: harris ? 'harris' : 'timed' });
   // A grace left out: soft (reported only), or — an item about graces — it keeps the take from clean.
   const graceMiss = ga.graces.total - ga.graces.ok;
   if (graceMiss > 0 && goal.graces === 'strict' && verdict === 'clean') verdict = 'almost';
@@ -1392,6 +1445,21 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // (a wrong key is one wrong played note and one missing written note: the larger count is the number of slips)
   const slips = Math.max(wrong, missing);
   const slip = verdict === 'not' && !octOnly && slips >= 1 && slips <= 2 && hesitations <= 1 && others.every((f) => f === noteF || f.sev <= 1.5);
+  // L-134 (owner 2026-12-07): both hands asked, one hand left out (≤ ¼ of its notes played) and the other hand right on its
+  // own (graded again on its notes alone: clean or almost) — another exercise played, not a miss: no tempo penalty
+  const oneHand = verdict !== 'clean' && !octOnly && !opts.octaveRegrade && !opts.voice && !goal.improv ? (() => {
+    for (const h of ['L', 'R'] as const) {
+      const mine = exp.map((n, i) => (n.hand === h ? i : -1)).filter((i) => i >= 0);
+      const rest = exp.filter((n) => n.hand !== h);
+      if (mine.length < 2 || rest.length < 2) continue;
+      if (mine.filter((i) => match[i] !== null).length > Math.floor(mine.length / 4)) continue;
+      const other = h === 'L' ? 'R' : 'L';
+      if (!rest.every((n) => n.hand === other)) continue;
+      const m2 = analyzeTake({ ...drill, notes: rest, spec: { ...drill.spec, hands: other } }, bpm, played0, cal, { ...opts, octaveRegrade: true });
+      if (m2.verdict === 'clean' || m2.verdict === 'almost') return { hand: h, played: m2.verdict };
+    }
+    return null;
+  })() : null;
 
   // Pedalling drills: the changes (B5: kept per change for the marks); a clean take names the pedal.
   const pc = goal.pedal ? touch.report.pedal : undefined;
@@ -1433,6 +1501,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(ga.graces.total ? { graces: ga.graces } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
     ...(slip ? { slip: true as const } : {}),
+    ...(oneHand ? { oneHand } : {}),
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
     worst: Math.round(others.filter((f) => f !== noteF).reduce((a, f) => Math.max(a, f.sev), 0) * 100) / 100,
     sdLim: th.sd,

@@ -8,6 +8,7 @@ export { tempoBand, npsOf, bandOfBpm } from './analyze';
 import { tallyChannel, type Channel } from './channel';
 import { hasDrawTable } from './switchLines';
 import { localDayOf } from '../localDay';
+import { LADDER_LINES } from './coachPhrases';
 import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
 import { reachedOf } from './reached';
 import { isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
@@ -348,28 +349,16 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
       if (s.streak >= CLEAN_IN_A_ROW && target && goal0 >= target) {
         // The level's tempo: stay here (3 clean on 2 days pass the item).
         s.streak = 0;
-        message = {
-          en: `Level tempo reached: ♩ ${goal0}`,
-          he: `הגעתם לטמפו של השלב: ♩ ${goal0}`,
-        };
+        message = LADDER_LINES.levelTempo(goal0);
       } else if (s.streak >= CLEAN_IN_A_ROW) {
         s.goalBpm = capped(ladderUp(Math.max(goal0, B), metrics, bpm, target || undefined, state, at));
         s.streak = 0;
         action = 'raise';
-        message = {
-          en: `3 clean at ♩ ${B} → ♩ ${s.goalBpm}`,
-          he: `3 נקיים ב-♩ ${B} → ♩ ${s.goalBpm}`,
-        };
+        message = LADDER_LINES.raised(B, s.goalBpm);
       } else
-        message = {
-          en: `Clean ${s.streak}/3 at ♩ ${B}`,
-          he: `נקי ${s.streak}/3 ב-♩ ${B}`,
-        };
+        message = LADDER_LINES.cleanCount(s.streak, B);
     } else
-      message = {
-        en: `Clean at ♩ ${B} — today's goal ♩ ${goal0}`,
-        he: `נקי ב-♩ ${B} — היעד היום ♩ ${goal0}`,
-      };
+      message = LADDER_LINES.cleanUnder(B, goal0);
     // owner 2026-12-06 (SPEC-CLIMB-SYNC §9.2a, tempoRule missGrade): the size of the miss sets the count toward lowering
     // the goal — a "hold" (right notes in the wrong octave, slips within the free ones, a run-away from the click with every
     // note right) never counts; "one" counts one miss, "two" two; a "reset" goes back to today's clean tempo at once
@@ -384,30 +373,17 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
       s.fails = 0;
       action = 'lower';
       message =
-        grade.grade === 'reset'
-          ? { en: `Back to ♩ ${s.goalBpm}, your clean tempo — then climb again`, he: `חוזרים ל-♩ ${s.goalBpm}, הטמפו הנקי — ומטפסים שוב` }
-          : grade.base === 'one'
-            ? { en: `Two misses — down to ♩ ${s.goalBpm}, then climb again`, he: `שתי החמצות — יורדים ל-♩ ${s.goalBpm} ומטפסים שוב` }
-            : { en: `Many notes missed — down to ♩ ${s.goalBpm}, then climb again`, he: `הרבה צלילים החטאו — יורדים ל-♩ ${s.goalBpm} ומטפסים שוב` };
+        grade.grade === 'reset' ? LADDER_LINES.backToClean(s.goalBpm) : grade.base === 'one' ? LADDER_LINES.twoMisses(s.goalBpm) : LADDER_LINES.manyMissed(s.goalBpm);
     } else
-      message = {
-        en: `Not yet — again at ♩ ${goal0}`,
-        he: `עוד לא — שוב ב-♩ ${goal0}`,
-      };
+      message = LADDER_LINES.notYet(goal0);
   } else if (metrics.verdict === 'not') {
     s.streak = 0;
-    message = {
-      en: `Not yet — again at ♩ ${goal0}`,
-      he: `עוד לא — שוב ב-♩ ${goal0}`,
-    };
+    message = LADDER_LINES.notYet(goal0);
   } else {
     s.streak = 0;
     // an "almost" clears the misses in a row (tempoRule nextMissRun)
     s.fails = 0;
-    message = {
-      en: `Almost — again at ♩ ${goal0}`,
-      he: `כמעט — שוב ב-♩ ${goal0}`,
-    };
+    message = LADDER_LINES.almost(goal0);
   }
 
   const dated = opts.test ? s : withItemDates(s, at, clean ? B : 0);

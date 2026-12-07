@@ -6,7 +6,7 @@
 // row). A new rule in the coach reaches piano and guitar alike because both call this.
 
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../drills/types';
-import { CLEAN_ACC, type CoachEvent, type PlanState, type RepResult } from './coach';
+import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } from './coach';
 import { barCounts, judgeTake, takeLine, worstBar } from './judge';
 import { recoveryLine } from './recovery';
 import { flexJudge, type FlexResult } from './rubato';
@@ -88,7 +88,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   if (ft.pre) {
     const stopped = m.hesitations > 1;
     const r = recordPre(plan, flow, task.chunk, ft.pre, { acc: m.accuracy, stopped });
-    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: r.events, res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: m.accuracy >= CLEAN_ACC && !stopped, why: null, whyEn: m.why?.en ?? null };
+    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: r.events, res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }), why: null, whyEn: m.why?.en ?? null };
   }
   // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
   // a performance-style take (a joined block, a review run): a slip recovered at once is credited (judge.ts)
@@ -109,14 +109,14 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     const { barNotes, barErrors } = barCounts(p, task.from, drill.notes.map((n, i) => ({ beat: n.beat, ok: fx.match[i] !== null })));
     const hesBar = fx.hesitations.length ? barOf(fx.hesitations[0] + t0b) : -1;
     const errorBar = worstBar(barErrors) ?? (hesBar >= 0 ? hesBar : null);
-    const ok = fx.acc >= CLEAN_ACC && fx.ok;
+    const ok = repClean({ acc: fx.acc, timingOk: fx.ok });
     recovery = null; // the player's own tempo: no click to get back to (rubato.ts)
     res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0 };
     why = ok ? null : flexWhy(fx, errorBar, p, lang);
     whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
     issue = ok ? null : fx.acc < CLEAN_ACC ? 'notes' : 'steady';
   }
-  const ok = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
+  const ok = repClean(res);
   if (ft.memory) {
     const r = recordMemory(flow, ft.memory, ok, x.day);
     return { ...base, kind: 'memory', plan, flow: r.flow, events: r.events, res, clean: ok, why, whyEn, issue, recovery };

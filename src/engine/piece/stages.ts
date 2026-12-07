@@ -17,8 +17,8 @@
 //   9 review           — coach.ts maintenance (built)
 // Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
 
-import { CLEAN_ACC, nextTask, recordRep, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
-import { expectedStep, missBpm } from '../drills/tempoRule';
+import { nextTask, recordRep, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { missBpm, typicalUpNps } from '../drills/tempoRule';
 import type { Piece } from './score';
 
 export type StageId = 'meet' | 'probe' | 'hands' | 'rubato' | 'ladder' | 'joins' | 'music' | 'runs' | 'memory' | 'review';
@@ -262,7 +262,7 @@ export const meet = (f: FlowState): FlowState => ({ ...f, met: true });
 export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean }, o: { bar?: number } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
   const s = { ...cf(flow, chunkId) };
   const ev: FlowEvent[] = [];
-  const clean = r.acc >= CLEAN_ACC && !r.stopped;
+  const clean = repClean({ acc: r.acc, timingOk: true, stopped: r.stopped });
   // a chosen bar's untimed passes (flow.slow): counted on the bar, the chunk's own stages untouched
   const left = o.bar !== undefined ? flow.slow?.[o.bar] ?? 0 : 0;
   if (o.bar !== undefined && left > 0) {
@@ -284,7 +284,8 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
       // (§9.2b: a rough pass two of the one rule's drops lower, a fluent one an expected step higher — tempoRule)
       const k = r.acc < HANDS_BELOW ? -1 : r.acc >= 0.98 && !r.stopped ? 1 : 0;
       const npb = plan.npb ?? 2;
-      const moved = k < 0 ? missBpm(c.tempo, npb, { grade: 'two' }) : Math.round(c.tempo * (1 + expectedStep((c.tempo * npb) / 60)));
+      // (the fluent one: the one tempo step of a typical clean take, quality 0.5 = an expected step, on the whole-♩ grid)
+      const moved = k < 0 ? missBpm(c.tempo, npb, { grade: 'two' }) : Math.round((typicalUpNps((c.tempo * npb) / 60) * 60) / npb);
       const tempo = Math.max(30, Math.min(Math.round(plan.target * 0.65), moved));
       pl = { ...plan, chunks: plan.chunks.map((x) => (x.id === chunkId ? { ...x, tempo: k === 0 ? x.tempo : tempo } : x)) };
       ev.push({ k: 'probe', chunk: chunkId, acc: s.probe, hands: !!s.hands, tempo: pl.chunks.find((x) => x.id === chunkId)!.tempo });
@@ -310,7 +311,7 @@ export function recordFlowRep(plan: PlanState, flow: FlowState, task: Task, res:
   const r = recordRep(plan, task, res, now, { fullRun: ready });
   const ev: (CoachEvent | FlowEvent)[] = [...r.events];
   let f = flow;
-  const clean = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
+  const clean = repClean(res);
   const counted = task.kind === 'chunk' || task.kind === 'spot' || task.kind === 'join';
   if (counted && task.tempo >= MUSIC_FROM * plan.target) {
     for (const c of baseIn(plan, task.from, task.to)) {

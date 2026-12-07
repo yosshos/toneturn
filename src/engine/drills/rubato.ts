@@ -3,7 +3,7 @@
 // slow click (about one note a second); only then the item's own tempo and the tempo ladder. Free-time and quarter takes
 // are measured but never count toward stars or the level (only measured tempo does). Pure.
 
-import { notesPerBeat } from './analyze';
+import { notesPerBeat, verdictOf } from './analyze';
 import { isDrumDrill } from './events';
 import type { Drill, ItemState, NoteResult, PlayedNote, TakeMetrics } from './types';
 import { freeGraces } from './grace';
@@ -173,8 +173,8 @@ export function analyzeFree(drill: Drill, played: PlayedNote[]): TakeMetrics {
   const wrong = played.length - usedPlayed.size - fg.taken.size;
   const graceMiss = fg.graces.total - fg.graces.ok;
   const missing = total - okN;
-  const clean = accuracy >= 0.95 && wrong <= Math.max(1, Math.round(total * 0.05)) && !(graceMiss > 0 && drill.goal.graces === 'strict');
-  let verdict: TakeMetrics['verdict'] = clean ? 'clean' : accuracy >= 0.8 ? 'almost' : 'not';
+  // the one verdict (analyze verdictOf), untimed: the notes only; a strict grace left out keeps it from clean
+  let verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, wrong, n: total, faults: graceMiss > 0 && drill.goal.graces === 'strict' ? 1 : 0, profile: 'untimed' });
   // SPEC-SCALE-SWITCHING §5.5: the free stage's switch accuracy gates "clean" (read from the order alignment); pauses at
   // the bar line are information only
   const swm = drill.switches?.length ? measureSwitches(drill, freeReader(drill, played, perNote, usedPlayed)) : null;

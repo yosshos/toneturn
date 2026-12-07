@@ -23,7 +23,7 @@ import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinCli
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
-import { missBars, missGrade, missGradeLine, missShare, nextMissRun, noTempoPenalty, stepCtx, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
+import { missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
@@ -1188,9 +1188,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         start: c0.ks!.dayStartBy?.[gid],
       })
     : null;
-  const noPen = m.verdict !== 'clean' && m.verdict !== 'almost' && (mg ? mg.grade === 'hold' : noTempoPenalty(m));
-  const octOnly = noPen && !!m.octave?.only;
-  const verdict = m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' || noPen ? 'almost' : 'miss';
+  // the one verdict as the tempo reads it (tempoRule stepVerdict): a miss graded hold is held like "almost"
+  const verdict = stepVerdict(m, mg);
+  const noPen = m.verdict === 'not' && verdict === 'almost';
+  // an octave-only take and one hand alone where both were asked (L-134) are no evidence about the tempo
+  const octOnly = noPen && (!!m.octave?.only || !!m.oneHand);
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
   const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
@@ -1630,7 +1632,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       if (octOnly) ks.stepTakes = Math.max(0, ks.stepTakes - 1);
       const gl = mg ? missGradeLine(mg) : null;
       if (ks.stepTakes >= STEP_TAKES) limit(s.kind === 'coord' ? here.bpm : (ks.good?.bpm ?? take.bpm));
-      else dir = gl ? [gl] : ['again'];
+      else dir = gl ? [gl] : m.oneHand ? ['both', 'again'] : ['again'];
     } else if (s.kind === 'coord') {
       // §3.6: coordination and range at the comfort tempo — two clean takes, or one easy one; no climbing. "Almost" holds
       // (three in a row: one mark back); two misses: 10 % slower; failing again after a step back = today's limit (#3)

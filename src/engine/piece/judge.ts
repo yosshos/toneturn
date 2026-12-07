@@ -12,7 +12,7 @@
 
 import type { TakeMetrics } from '../drills/types';
 import type { RepResult } from './coach';
-import { CLEAN_ACC } from './coach';
+import { CLEAN_ACC, repVerdict } from './coach';
 import { barLabel } from './toDrill';
 import type { Piece } from './score';
 import { recoveredWell, recoveryOf, RECOVERY_CREDIT, RECOVERY_CREDIT_MAX_SLIPS, type Recovery } from './recovery';
@@ -94,7 +94,8 @@ export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number,
   const stopped = m.hesitations > 1;
   const notesOk = m.accuracy >= CLEAN_ACC;
   const timingOk = timeSev <= 1 && m.hesitations <= 1;
-  const clean = notesOk && timingOk && !stopped;
+  // the one verdict (coach repVerdict → analyze verdictOf, the piece profile)
+  const clean = repVerdict({ acc: m.accuracy, timingOk, stopped, timeSev }) === 'clean';
   const issue: PieceJudgement['issue'] = clean ? null : stopped ? 'stopped' : !notesOk ? 'notes' : m.hesitations > 0 ? 'stopped' : sevs[1] >= sevs[0] && sevs[1] >= sevs[2] ? 'hands' : sevs[2] > sevs[0] ? 'far' : 'steady';
   // the margin: the notes' share above the bar and the time's room inside its tolerance, the smaller counts
   const accRoom = Math.max(0, Math.min(1, (m.accuracy - CLEAN_ACC) / (1 - CLEAN_ACC)));
