@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, specDrills } from '../src/engine/drills/plan';
 import { guitarCatalog } from '../src/engine/drills/guitar';
-import { H_SCALES, ladderEvents, genHarmPiano, type HEv, type HStep } from '../src/engine/drills/harmLadder';
+import { H_SCALES, ladderEvents, genHarmPiano, hMeter, isLadderStepKind, WAVE2_STEPS, type HEv, type HStep } from '../src/engine/drills/harmLadder';
+import { SUB_SPEC_ROWS } from '../src/engine/offer/subSpecs';
 import { keyLadderPicks, openKeyRungs, rungIdOf } from '../src/engine/drills/keyIndex';
 import { topRungs, openUntil } from '../src/engine/drills/topLadder';
 import { edgesInto } from '../src/engine/offer/graph';
@@ -125,14 +126,34 @@ describe('the owner’s two-hand voicings A / B (D14b, approved item 4)', () => 
   });
   it('iii and vii take the 11, never the ♭9 (Em7: A; Bø: E)', () => {
     const e = evs('w2', 0);
-    expect(handsOf(e[4])).toEqual({ L: 'G D', R: 'A B E' });
-    expect(handsOf(e[12])).toEqual({ L: 'D A', R: 'E F B' });
+    expect(handsOf(e[4])).toEqual({ L: 'G D A', R: 'B E' });
+    expect(handsOf(e[12])).toEqual({ L: 'D A E', R: 'F B' });
     // no F over E, no C over B in any A / B form of those degrees
     for (const i of [4, 5]) expect(e[i].ps.map(nm)).not.toContain('F');
     for (const i of [12, 13]) expect(e[i].ps.map(nm)).not.toContain('C');
   });
   it('F major (vi = Dm7 takes its diatonic 9th E)', () => {
-    expect(handsOf(evs('w2', 5)[10])).toEqual({ L: 'F C', R: 'E A D' });
+    expect(handsOf(evs('w2', 5)[10])).toEqual({ L: 'F C E', R: 'A D' });
+  });
+  it('minor 7th and half-diminished degrees: their own A (LH 3-7-9 / RH 5-1) and B (LH 7-3-5 / RH 1-11), no 13 (owner 2026-12-07)', () => {
+    const e = evs('w2', 0);
+    // C major: Dm7, Em7 (the 11 for the ♭9), Am7, Bø7 (♭5 for the 5, the 11 for the ♭9)
+    expect([2, 3, 4, 5, 10, 11, 12, 13].map((i) => handsOf(e[i]))).toEqual([
+      { L: 'F C E', R: 'A D' }, { L: 'C F A', R: 'D G' },
+      { L: 'G D A', R: 'B E' }, { L: 'D G B', R: 'E A' },
+      { L: 'C G B', R: 'E A' }, { L: 'G C E', R: 'A D' },
+      { L: 'D A E', R: 'F B' }, { L: 'A D F', R: 'B E' },
+    ]);
+    // B♭ major ii = Cm7, the owner's example: A = LH E♭-B♭-D / RH G-C, B = LH B♭-E♭-G / RH C-F
+    const f = evs('w2', 10);
+    expect([f[2], f[3]].map(handsOf)).toEqual([{ L: 'E♭ B♭ D', R: 'G C' }, { L: 'B♭ E♭ G', R: 'C F' }]);
+    // the right hand sits above the left; the maj7 / dominant degrees keep LH 2 / RH 3, the m7 / ø7 ones LH 3 / RH 2
+    for (let k = 0; k < 12; k++)
+      for (const x of evs('w2', k)) {
+        expect(x.ps[x.lh!]).toBeGreaterThan(x.ps[x.lh! - 1]);
+        expect(x.ps.length).toBe(5);
+      }
+    expect(e.map((x) => x.lh).slice(0, 14)).toEqual([2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 3]);
   });
 });
 
@@ -151,10 +172,30 @@ describe('rootless A / B in the LH (D9b, owner Q8)', () => {
   it('B♭ major: the V (F7) as 3-13-7-9 = A D E♭ G', () => {
     expect(names(evs('rl', 10)[8].ps)).toBe('A D E♭ G');
   });
-  it('the left hand stays within an octave in a playable register', () => {
-    for (let k = 0; k < 12; k++) for (const x of evs('rl', k)) {
-      expect(x.ps[x.ps.length - 1] - x.ps[0]).toBeLessThanOrEqual(12);
-      expect(x.ps[0]).toBeGreaterThanOrEqual(50);
+  it('every form inside one fixed LH range (top <= G4, bottom >= C3, A2 at the lowest), whatever tonic register, in all 12 keys and every mode', () => {
+    let low = 0;
+    let all = 0;
+    for (let k = 0; k < 12; k++)
+      for (const sc of H_SCALES.slice(0, 7))
+        for (const tonic of [36 + k, 48 + k, 60 + k]) for (const x of ladderEvents(k, sc, 'rl', tonic, 1)) {
+          const span = x.ps[x.ps.length - 1] - x.ps[0];
+          expect(span).toBeLessThanOrEqual(12);
+          expect(x.ps[0], `${k}`).toBeGreaterThanOrEqual(45);
+          expect(x.ps[x.ps.length - 1], `${k}`).toBeLessThanOrEqual(67);
+          all++;
+          if (x.ps[0] < 48) low++;
+        }
+    expect(low / all).toBeLessThan(0.2);
+  });
+  it('A and B of a degree, and one degree to the next, never jump an octave (the voices move by at most a 6th)', () => {
+    // Cmaj7: A = E3 G3 B3 D4, B = B3 D4 E4 G4 (B and D held, E and G up); every move keeps the range above
+    expect(evs('rl', 0).slice(0, 2).map((x) => x.ps)).toEqual([[52, 55, 59, 62], [59, 62, 64, 67]]);
+    for (let k = 0; k < 12; k++) {
+      const e = evs('rl', k);
+      for (let i = 1; i < e.length; i++) {
+        const mid = (ps: number[]) => ps.reduce((a, p) => a + p, 0) / ps.length;
+        expect(Math.abs(mid(e[i].ps) - mid(e[i - 1].ps)), `key ${k} #${i}`).toBeLessThanOrEqual(9);
+      }
     }
   });
 });
@@ -193,10 +234,12 @@ describe('every new level: 12 keys, playable, spelled, titled', () => {
           expect(d.notes.length).toBeGreaterThan(0);
           expect(d.title.en.length > 0 && /[֐-׿]/.test(d.title.he), d.itemId).toBe(true);
           for (const n of d.notes) expect(n.pitch >= 28 && n.pitch <= 96, `${d.itemId} ${n.pitch}`).toBe(true);
-          // per onset and hand: one hand never spans more than a 10th (16 semitones; most forms ≤ an octave)
+          // per onset and hand: one hand within an octave; the owner's two-hand m7 A on iii / vii (LH 3-7-11, Em7 = G-D-A)
+          // is a 9th (14 semitones), so the two-hand step allows that
           const by = new Map<string, number[]>();
           for (const n of d.notes) by.set(`${n.beat}|${n.hand}`, [...(by.get(`${n.beat}|${n.hand}`) ?? []), n.pitch]);
-          for (const [k2, ps] of by) expect(Math.max(...ps) - Math.min(...ps), `${d.itemId} ${k2}`).toBeLessThanOrEqual(12);
+          const lim = d.spec.kind === 'hl-w2' ? 14 : 12;
+          for (const [k2, ps] of by) expect(Math.max(...ps) - Math.min(...ps), `${d.itemId} ${k2}`).toBeLessThanOrEqual(lim);
           if (d.goal.chordSets) expect(d.goal.chordSets.length).toBeGreaterThan(0);
         }
       });
@@ -358,5 +401,47 @@ describe('the session does not bloat', () => {
         for (const b of ['E', 'K', 'A']) expect(by[b] ?? 0, `${g} T${t} ${b}`).toBeLessThanOrEqual(1);
         expect(p.chosenR.length, `${g} T${t}`).toBeLessThanOrEqual(25);
       }
+  });
+});
+
+describe('review fixes (2026-12-07): full bars, the two-hand B colour, the sub-spec scan', () => {
+  it('every new step ends on a barline (the last chord held), in all 12 keys, every scale it runs on, both forms', () => {
+    for (const step of WAVE2_STEPS)
+      for (const sc of H_SCALES)
+        for (let k = 0; k < 12; k++)
+          for (const octs of [1, 2]) {
+            const e = ladderEvents(k, sc, step, 48 + k, octs, octs === 1);
+            const last = e[e.length - 1];
+            const end = Math.round((last.beat + last.dur) * 1e6) / 1e6;
+            expect(end % hMeter(step, sc), `${step} ${sc.name.en} ${k} ${octs}`).toBe(0);
+            expect(last.dur).toBeGreaterThanOrEqual(1);
+          }
+    // the drills the catalogue builds: the same, by their own meter
+    for (const l of sharm.levels.filter((x) => Number(x.id.slice(8)) >= 49))
+      for (let i = 0; i < l.specs.length; i++) {
+        // d24 (k-sharm-55 / 56) is the older drop step shared with d2 / d3: its bars are those steps' own (not wave 2's)
+        if (!WAVE2_STEPS.has(String((l.specs[i] as { kind: string }).kind).slice(3) as HStep)) continue;
+        for (const d of specDrills(l, i, 'fifths-up').slice(0, 3)) {
+          const end = Math.max(...d.notes.map((x) => x.beat + x.dur));
+          expect(Math.round(end * 1e6) % Math.round(d.meter * 1e6), `${l.id} ${d.title.en}`).toBe(0);
+        }
+      }
+  });
+  it('two-hand B: a 13 only on the maj7 / dominant degrees (I, IV, V), always the natural 13 (no ♭13 anywhere), 12 keys', () => {
+    const ints = [0, 2, 4, 5, 7, 9, 11];
+    for (let k = 0; k < 12; k++) {
+      const e = evs('w2', k);
+      for (let j = 0; j < 7; j++) {
+        const b = e[2 * j + 1];
+        const rh = b.ps.slice(b.lh);
+        if ([0, 3, 4].includes(j)) expect((rh[0] - (k + ints[j]) + 120) % 12, `${k} ${j}`).toBe(9);
+        else expect(rh.map((p) => (p - (k + ints[j]) + 120) % 12), `${k} ${j}`).toEqual([0, 5]);
+      }
+    }
+  });
+  it('the diatonic ladder steps are no substitution material (no k-sharm / g-harm hl- step row in the sub-spec data)', () => {
+    for (const k of WAVE2_STEPS) expect(isLadderStepKind(`hl-${k}`)).toBe(true);
+    expect(isLadderStepKind('hl-outline')).toBe(false);
+    expect(SUB_SPEC_ROWS.filter(([, kind]) => isLadderStepKind(kind))).toEqual([]);
   });
 });

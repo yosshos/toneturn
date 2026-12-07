@@ -11,7 +11,7 @@ import { lickGroup, lickSpecDrill } from '../drills/lickRungs';
 import { IMPROV_LEVELS } from '../charts';
 import { LICKS } from '../licks';
 import type { Drill, DrillSpec } from '../drills/types';
-import { EXPRESSIONS, PART_D_KINDS, partDEvents, sfEvents } from '../drills/harmLadder';
+import { EXPRESSIONS, isLadderStepKind, PART_D_KINDS, partDEvents, sfEvents } from '../drills/harmLadder';
 import { chordsOfChart, chordsOfLick, chordsOfNotes, chordsOfText, overBassFindings, subFindings, type SubRule, type SubVerdict } from './subMaterial';
 import { idsIn } from '../registry/owner';
 import type { IdsIn } from '../registry';
@@ -73,6 +73,8 @@ export function drillVerdict(d: Drill): SubVerdict & { via: 'chart' | 'notes' | 
     const seq = [...H16_ROOTS[o].map((r) => ({ pc: (k + r) % 12, q: 'dom' as const })), { pc: k, q: 'maj' as const }];
     return { ...subFindings(seq, { tonic: { pc: k, minor: false } }), via: 'table' };
   }
+  // the diatonic harmony ladder (one scale's own chords, harmLadder.ts isLadderStepKind): no substitution by construction
+  if (isLadderStepKind(d.spec.kind)) return { findings: [], tonic: null, row: 'major', via: 'notes' };
   if (d.spec.kind === 'sf-line') {
     const rules = new Set<SubRule>();
     for (const i of SF_LINE_EXPR(d.spec.option ?? 0)) {
