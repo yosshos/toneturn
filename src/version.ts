@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.192.0',
+    date: '2026-12-07',
+    en: ['Each session picks what you need most: least practised and least mastered first, by the length of the session, at most one new element - no more scale and thirds every day', 'A key or exercise almost passed comes back for its measuring take before anything new', 'Dynamics and approach licks join By key and By topic by themselves now and then', 'A declared warm-up at 80 percent, then a take at the tempo you finished at last time; passing = two clean measuring takes on two days'],
+    he: ['כל סשן בוחר את מה שהכי צריך: הכי פחות מתורגל והכי פחות שולט קודם, לפי אורך הסשן, לכל היותר דבר חדש אחד - לא עוד סולם וטרצות כל יום', 'סולם או תרגיל שכמעט עבר חוזר לנגינת המדידה לפני כל דבר חדש', 'דינמיקה וליקי גישה נכנסים מעצמם מדי פעם לתרגול לפי סולם ולפי נושא', 'חימום מוצהר ב-80 אחוז, ואחריו נגינה בטמפו שבו סיימתם בפעם הקודמת; מעבר = שתי נגינות מדידה נקיות בשני ימים'],
+  },
+  {
     version: '0.191.2',
     date: '2026-12-07',
     en: ['The warm-up never lands on an exercise that is due for its first measured take of the day; when nothing else fits it is a slow, soft take that is not measured'],
