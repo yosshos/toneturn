@@ -50,7 +50,7 @@ import {
 import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept } from './todayTech';
 import { homeAxisOf } from '../engine/daHome';
-import { closedIndexOf } from '../engine/offer/graph';
+import { closedIndexOf, pickMatches } from '../engine/offer/graph';
 import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
 import type { Progress } from '../storage/progress';
 import { VOICE_FAMILIES, vocalLevelByRef, voiceLevelUnlocked, voicePractised } from '../engine/voiceFamilies';
@@ -209,7 +209,7 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts
       const fam = id.replace(/-\d+$/, '');
       return byFamId.has(`${fam}|${id}`) && levelTier(fam, id) <= opts.tier;
     },
-    closedIn: (k, src) => prereqEstablished(opts.fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: (sp) => new RegExp(src.pick!).test(String((sp as { kind?: string }).kind ?? '')) } : {}) }, c.items),
+    closedIn: (k, src) => prereqEstablished(opts.fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: (sp) => pickMatches(src.pick!, sp as { kind?: string; option?: number }) } : {}) }, c.items),
     // the per-snapshot closed index (C13): no gate check scans the items list
     touched: (fam) => closedIndexOf(c.items).cleanFams.has(fam),
   };

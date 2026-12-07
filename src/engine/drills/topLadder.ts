@@ -98,6 +98,9 @@ const pianoScales = (): TopRung[] =>
     ['m', 'scales-36', 6, { max: 8 }],
     ['M', 'scales-32', 6, { max: 8 }],
     ['M', 'scales-14', 6, { max: 8 }],
+    // canon wave 1 (canon-gap A5, A6, E6a): chromatic, similar and contrary (T2); the major pentatonic (T2) and the blues
+    // scale (T3) on the key's tonic; the major formula pattern (T5)
+    ['M', 'scales-7', 2], ['M', 'scales-28', 2], ['M', 'scales-29', 3], ['M', 'scales-9', 5],
   ]);
 
 /**
@@ -117,6 +120,11 @@ const pianoLink = (): TopRung[] =>
       ['M', 'k-switch-5', 4, { pick: kindIs(/^sw-pair$/), title: T('Distant pairs: a step, a minor 3rd, a tritone above, hands together', 'זוגות רחוקים: טון, טרצה קטנה, טריטון מעל, ידיים יחד') }],
     ],
     { block: 'K' },
+  ).concat(
+    // canon wave 1 (canon-gap §6.3 (b)): the key left through the diminished it shares with the new key — one diminished,
+    // four keys (T6), then from a ii–V–I (T7). Harmony content in block K. The principle is verified Harris
+    // (BARRY-HARRIS-THEORY §1); the exact forms are the app's, so the titles do not name Harris.
+    sec('harmony', [['M', 'k-keys-7', 6], ['M', 'k-keys-8', 7]], { block: 'K' }),
   );
 
 const pianoArps = (): TopRung[] =>
@@ -135,35 +143,66 @@ const pianoArps = (): TopRung[] =>
 
 const pianoHarmony = (): TopRung[] => {
   const s = (n: number, min: number, o: number, x: X = {}): E => [o === 7 ? 'm' : 'M', `k-sharm-${n}`, min, { pick: optIs(o), ...x }];
-  const harris = (n: number): E => ['b', `k-sharm-${n}`, 6, { pick: optIs(9, 10, 11, 12), tag: 'harris', jazz: true }];
+  // the Harris 3rds and triads (owner 2026-12-07): a 3rd skips one step of the 8-note scale, a triad is play-skip-play-skip-play
+  const H_TITLE: Record<number, { en: string; he: string }> = {
+    4: T('3rds (skip one step of the scale), broken', 'טרצות (מדלגים על צעד אחד בסולם), שבורות'),
+    6: T('3rds (skip one step of the scale) together', 'טרצות (מדלגים על צעד אחד בסולם) יחד'),
+    8: T('triads (play, skip, play, skip, play), arpeggiated', 'משולשים (לנגן, לדלג, לנגן, לדלג, לנגן), בארפג׳יו'),
+    10: T('triads (play, skip, play, skip, play), block', 'משולשים (לנגן, לדלג, לנגן, לדלג, לנגן), בבלוק'),
+  };
+  const harris = (n: number): E => ['b', `k-sharm-${n}`, 6, { pick: optIs(9, 10, 11, 12), tag: 'harris', jazz: true, ...(H_TITLE[n] ? { title: H_TITLE[n] } : {}) }];
   return sec('harmony', [
     // the spine (S, every session) and the first cadences
     s(3, 0, 0, { block: 'S' }), s(7, 0, 0, { block: 'S' }), s(11, 1, 0, { block: 'S' }),
     s(4, 0, 7, { block: 'S' }), s(8, 0, 7, { block: 'S' }), s(12, 1, 7, { block: 'S' }),
     ['M', 'k-sharm-3', 1, aeol({ pick: optIs(5), block: 'S' })], ['M', 'k-sharm-7', 1, aeol({ pick: optIs(5), block: 'S' })], ['M', 'k-sharm-11', 1, aeol({ pick: optIs(5), block: 'S' })],
-    ['M', 'cadences-1', 0, { until: 1 }], ['M', 'cadences-2', 2, { until: 3 }],
-    ['m', 'cadences-3', 0, { until: 1, pick: isMinorSp }], ['m', 'cadences-7', 2, { until: 3, pick: isMinorSp }],
     // AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I flow (root-position triads → root-position 7ths → inversions), the key
     // session's way into the cadence voicings below (keyIndex cadPrereqOf gates each step on the one before)
     ['M', 'k-cadlib-27', 2, { pick: kindIs(/set:iivi-triads~/) }], ['m', 'k-cadlib-27', 2, { pick: kindIs(/set:iivi-m-triads~/) }],
     ['M', 'k-cadlib-28', 3, { pick: kindIs(/set:iivi-sevenths~/) }], ['m', 'k-cadlib-28', 3, { pick: kindIs(/set:iivi-m-sevenths~/) }],
     ['M', 'k-cadlib-29', 3, { pick: kindIs(/set:iivi-(triads|sevenths)~/) }], ['m', 'k-cadlib-29', 3, { pick: kindIs(/set:iivi-m-/) }],
+    // the classical cadences, after the plain ii–V–I in teaching order (canon wave 1, docs-src/canon-gap.md B1–B12, owner-approved 2026-12-07): the perfect cadence
+    // T0–3 (B1), the cadential 6/4 T2–4 (B2), plagal and deceptive T2–4 (B8 / B9), minor deceptive / plagal / Picardy
+    // T2–4 (B8–B10); ii6, the circle and V/V from T4 (B3 / B14); the Neapolitan T6 (B11) and the augmented 6th T7 (B12a)
+    ['M', 'cadences-1', 0, { until: 3 }], ['M', 'cadences-2', 2, { until: 4 }], ['M', 'cadences-6', 2, { until: 4 }],
+    ['m', 'cadences-3', 0, { until: 4, pick: isMinorSp }], ['m', 'cadences-7', 2, { until: 4, pick: isMinorSp }],
     // T3 (moved from B, §1.5: degree sequences) and the gap fill
     s(5, 3, 0), ['M', 'k-sharm-5', 3, aeol({ pick: optIs(5) })], s(6, 3, 7), s(45, 3, 0), s(46, 3, 7),
     s(9, 3, 0), ['M', 'k-sharm-9', 3, aeol({ pick: optIs(5) })], s(10, 3, 7),
     ['M', 'k-cadlib-1', 3], ['M', 'k-cadlib-2', 3], ['M', 'k-cadlib-3', 3],
+    // canon wave 1 (canon-gap §1 finding 2): the minor charts of the shells / guide-tone levels on the minor rows
+    ['m', 'k-cadlib-1', 3], ['m', 'k-cadlib-2', 3],
     // T4
     s(13, 4, 0), ['M', 'k-sharm-13', 4, aeol({ pick: optIs(5) })], s(14, 4, 7), s(43, 4, 0), s(44, 4, 7),
     ['M', 'k-sharm-11', 4, view('dorian', { pick: optIs(1), block: 'S' })], ['M', 'k-sharm-11', 4, view('mixolydian', { pick: optIs(4), block: 'S' })], ['M', 'k-sharm-11', 4, view('lydian', { pick: optIs(3), block: 'S' })],
     ['M', 'k-sharm-11', 5, view('phrygian', { pick: optIs(2), block: 'S' })], ['M', 'k-sharm-11', 5, view('locrian', { pick: optIs(6), block: 'S' })],
     ['m', 'k-sharm-4', 4, mel({ pick: optIs(8), block: 'S' })], ['m', 'k-sharm-8', 4, mel({ pick: optIs(8), block: 'S' })], ['m', 'k-sharm-12', 4, mel({ pick: optIs(8), block: 'S' })],
     ['M', 'k-cadlib-6', 4, { pick: kindIs(/cad:ii-v-i~/) }], ['m', 'k-cadlib-6', 4, { pick: kindIs(/cad:m-ii-v-i~/) }],
+    // canon wave 1 (canon-gap §3 item 5): the turnarounds as their own rungs, rootless — one chart each, picked from the
+    // rootless level (no new generator): I–vi–ii–V, iii–VI–ii–V, the minor turnaround
+    ['M', 'k-cadlib-6', 4, { pick: kindIs(/cad:turnaround~/), tag: 'turn', title: T('Rootless A / B · the turnaround I–vi–ii–V', 'בלי שורש A / B · הטרנאראונד I–vi–ii–V') }],
+    ['M', 'k-cadlib-6', 4, { pick: kindIs(/cad:long-turnaround~/), tag: 'turn-iii', title: T('Rootless A / B · the long turnaround iii–VI–ii–V', 'בלי שורש A / B · הטרנאראונד הארוך iii–VI–ii–V') }],
+    ['m', 'k-cadlib-6', 4, { pick: kindIs(/cad:m-turnaround~/), tag: 'turn', title: T('Rootless A / B · the minor turnaround', 'בלי שורש A / B · הטרנאראונד המינורי') }],
+    // canon wave 1: ii6, the circle and V/V (B3 / B14); the diatonic cycle in 7th chords, close position (B13: the
+    // cycle from root position and from the 2nd inversion; the ii–V chain option stays in Drills)
+    ['M', 'cadences-4', 4], ['M', 'k-vl-5', 4, { pick: optIs(0, 1), title: T('The diatonic cycle in 7th chords: I–IV–vii–iii–vi–ii–V–I', 'המעגל הדיאטוני בספטאקורדים: I–IV–vii–iii–vi–ii–V–I') }],
     // T5
     s(15, 5, 0), ['M', 'k-sharm-15', 5, aeol({ pick: optIs(5) })], s(16, 5, 7), ['m', 'k-sharm-14', 5, mel({ pick: optIs(8) })], s(47, 5, 0), s(48, 5, 7),
+    // canon wave 1 (§3 item 6, finding 3): the walking left hand after rootless; drop 2 on the ii–V family after drop 2
+    // up the scale (offer/canonEdges.ts holds both edges)
+    ['M', 'k-cadlib-7', 5], ['m', 'k-cadlib-7', 5], ['M', 'k-cadlib-10', 5], ['m', 'k-cadlib-10', 5],
     ['M', 'k-dimcol-1', 5, { jazz: true }], ['b', 'k-harrisline-8', 5, { jazz: true }],
     // T6: the 6th-dim harmonisation (arpeggiated → block → drop 2 → drop 3), moving inversions, then first borrowing
+    // canon wave 1 (owner 2026-12-07, BARRY-HARRIS-THEORY §12): the Harris 3rds (skip one step of the 8-note scale) and
+    // triads (play-skip-play-skip-play) before the 4-note forms
+    harris(4), harris(6), harris(8), harris(10),
     harris(12), harris(14), harris(16), harris(18),
     ['m', 'k-sharm-16', 6, mel({ pick: optIs(8) })], s(17, 6, 0), s(18, 6, 7), ['b', 'k-sharm-35', 6, { jazz: true }],
+    // canon wave 1: drop 3 on the ii–V family after drop 3 up the scale; quartal voicings up the key's dorian (from its
+    // 2nd degree: the key's own notes, diatonic 4ths with the tritone in place, D16); the Neapolitan 6th (B11)
+    ['M', 'k-cadlib-14', 6], ['m', 'k-cadlib-14', 6],
+    ['M', 'voicings-8', 6, { off: 2, title: T('Quartal voicings up the dorian from the 2nd degree', 'קולות קוורטליים במעלה הדורי מהדרגה השנייה') }],
+    ['m', 'cadences-5', 6, { pick: kindIs(/^cadence-n6$/), title: T('The Neapolitan 6th: i–N6–V7–i', 'השישית הנפוליטנית: i–N6–V7–i') }],
     ['M', 'k-sharm-19', 6], ['M', 'k-sharm-20', 6],
     ['M', 'k-cadlib-23', 6, { pick: kindIs(/cad:ii-v-i~/) }], ['M', 'k-cadlib-24', 6, { pick: kindIs(/cad:ii-v-i~/) }], ['M', 'k-cadlib-26', 6, { pick: kindIs(/cad:ii-v-i~/) }],
     ['b', 'k-harrisline-9', 6, { jazz: true }],
@@ -171,6 +210,9 @@ const pianoHarmony = (): TopRung[] => {
     ['M', 'k-sharm-21', 7], ['M', 'k-sharm-23', 7, { pick: notCtx }], ['b', 'k-tpair-3', 7, { jazz: true }], ['M', 'k-sharm-22', 7], ['M', 'k-sharm-24', 7, { pick: notCtx }], ['M', 'k-sharm-25', 7, { pick: notCtx }], ['M', 'k-sharm-38', 7],
     ['M', 'k-sharm-33', 7], ['m', 'k-sharm-40', 7], ['M', 'k-sharm-34', 7], ['M', 'k-sharm-37', 7], ['M', 'k-sharm-36', 7], ['b', 'k-sharm-41', 7],
     ['M', 'k-cadlib-17', 7], ['M', 'k-cadlib-18', 7], ['M', 'k-cadlib-20', 7], ['M', 'k-cadlib-21', 7],
+    // canon wave 1: four-way close and two hands on the minor charts; the German augmented 6th (B12a)
+    ['m', 'k-cadlib-17', 7], ['m', 'k-cadlib-20', 7],
+    ['m', 'cadences-5', 7, { pick: kindIs(/^cadence-aug6$/), tag: 'aug6', title: T('The German augmented 6th: i–Ger+6–i6/4–V7–i', 'השישית הגרמנית המוגדלת: i–Ger+6–i6/4–V7–i') }],
     // T8: the 8 expressions, then in context
     ['M', 'k-sharm-26', 8], ['M', 'k-sharm-39', 8], ['M', 'k-sharm-30', 8], ['M', 'k-sharm-31', 8],
     ['M', 'k-sharm-23', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-24', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-25', 8, { pick: ctx, tag: 'ctx' }],

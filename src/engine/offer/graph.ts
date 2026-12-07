@@ -5,8 +5,21 @@
 
 import { ownerEdges } from './ownerEdges';
 import { subEdges } from './subSpecs';
+import { canonEdges } from './canonEdges';
 
 export type NodeId = string;
+/**
+ * Does a source's pick admit a spec: the pick (a regex) on the spec's kind, or on `<kind>#o<option>` — so a pick can
+ * name one option of a level (`^hl-d2#o0$`, canonEdges.ts). Every closedIn implementation reads picks through this.
+ */
+const PICK_RE = new Map<string, RegExp>();
+export const pickMatches = (pick: string, sp: { kind?: unknown; option?: number }): boolean => {
+  let re = PICK_RE.get(pick);
+  if (!re) { re = new RegExp(pick); PICK_RE.set(pick, re); }
+  const kind = String(sp.kind ?? '');
+  if (re.test(kind)) return true;
+  return pick.includes('#o') && re.test(`${kind}#o${sp.option ?? 0}`);
+};
 /** A source of an edge: its node and, for keyed sources, the options that count (a regex source on the spec kind). */
 export interface EdgeFrom {
   node: NodeId;
@@ -14,7 +27,7 @@ export interface EdgeFrom {
   /** A keyed source in another key: the source's key = the target's key + off (a mode's parent major scale). */
   off?: number;
 }
-export type EdgeSource = 'cad' | 'harris' | 'hs' | 'sw' | 'flow' | 'default-chain' | 'ladder-wait' | 'game' | 'rep' | 'lesson' | 'beginner' | 'sub' | 'variant' | 'owner';
+export type EdgeSource = 'cad' | 'harris' | 'hs' | 'sw' | 'flow' | 'default-chain' | 'ladder-wait' | 'game' | 'rep' | 'lesson' | 'beginner' | 'sub' | 'variant' | 'owner' | 'canon';
 /** §15.3.1 classes: rows 1–3 (cadence, Harris, HS) and every edge whose source is a measured playing node are musical
  *  (own evidence only); concept-sourced edges are flow (level-covered too). */
 export type EdgeClass = 'musical' | 'flow';
@@ -22,7 +35,8 @@ export type EdgeClass = 'musical' | 'flow';
 // + the owner-named drill edges (scale → arpeggio, parent scale → mode, natural → harmonic / melodic minor, blues scale →
 // blues licks and improvisation; owner answers 2026-12-01, ownerEdges.ts): enforced in every selector as rows 1–3 are
 // + the scale-switching ladder's catalogue prerequisites (SPEC-SCALE-SWITCHING §2.1, 'sw'), as the HS rungs' are
-export const ROWS_1_3: ReadonlySet<EdgeSource> = new Set<EdgeSource>(['cad', 'harris', 'hs', 'sw', 'owner']);
+export const ROWS_1_3: ReadonlySet<EdgeSource> = new Set<EdgeSource>(['cad', 'harris', 'hs', 'sw', 'owner', 'canon']);
+// + the piano canon's wave-1 edges (canonEdges.ts, 'canon', owner-approved plan 2026-12-07)
 export const isRows13 = (e: Pick<PrereqEdge, 'source'>): boolean => ROWS_1_3.has(e.source);
 /** §15.3.1 "by source kind": a measured playing source (`tech:`, `vocal:`, `licks:`, `transcribe:`) is musical, a concept flow. */
 export const classOfSource = (n: NodeId): EdgeClass => (/^(tech|vocal|licks|transcribe):/.test(n) ? 'musical' : 'flow');
@@ -92,7 +106,7 @@ function harris(): PrereqEdge[] {
   const H_SCALE_OF: Record<number, string> = { 9: 'harris-1', 10: 'scales-31', 11: 'harris-26', 12: 'harris-26' };
   for (const [o, src] of Object.entries(H_SCALE_OF)) {
     const from = [{ node: tech(src) }];
-    for (const id of ['k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']) out.push({ to: tech(id), from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', appliesTo: { options: [Number(o)], tag: 'harris' }, source: 'harris', reason: 'its 6th-diminished scale first' });
+    for (const id of ['k-sharm-4', 'k-sharm-6', 'k-sharm-8', 'k-sharm-10', 'k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']) out.push({ to: tech(id), from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', appliesTo: { options: [Number(o)], tag: 'harris' }, source: 'harris', reason: 'its 6th-diminished scale first' });
     out.push({ to: tech('k-sharm-35'), from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', appliesTo: { options: [Number(o)] }, source: 'harris', reason: 'its 6th-diminished scale first' });
   }
   const g1 = [{ node: tech('g-harris-1') }];
@@ -124,7 +138,7 @@ function switching(): PrereqEdge[] {
   ];
 }
 
-export const PREREQ_EDGES: readonly PrereqEdge[] = [...harmonyFlow(), ...harris(), ...switching(), ...ownerEdges(), ...subEdges()];
+export const PREREQ_EDGES: readonly PrereqEdge[] = [...harmonyFlow(), ...harris(), ...switching(), ...ownerEdges(), ...subEdges(), ...canonEdges()];
 
 /**
  * §15.3.1: the families whose level order is not a plain difficulty chain, or that carry explicit edges: no default

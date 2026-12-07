@@ -111,6 +111,14 @@ export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
   'voicings-14': 'Appendix B lists r8 (a proposal); SM §4.2 sets T4 (rootless T4 + rhythm set T3). §4.2 wins.',
   'd-chapin-2': 'Appendix B lists r8 (a proposal) but notes "RESEARCH-TOP-TIERS §6.3: 2–3 → T7"; SM §4.2 sets T7. §4.2 wins.',
   'd-chapin-3': 'as d-chapin-2: §4.2 T7 over the r8 proposal.',
+  // the piano canon, wave 1 (.claude/docs-src/canon-gap.md, owner-approved plan 2026-12-07): the key-ladder rung places
+  // the level by the audited canon; Appendix B's value is a path-rating proposal (r). The rung wins (§4.1 step 2).
+  'cadences-4': 'Appendix B r2 (a proposal); the canon audit places ii6, the circle and V/V after the cadential 6/4 (B2 T3–4) and before the secondary dominants (B14 T5–6): rung T4.',
+  'k-cadlib-7': 'Appendix B r7 (a proposal); the canon audit (§3 item 6, F1) places the walking left hand at T4–5, after rootless (T4): rung T5.',
+  'k-cadlib-10': 'Appendix B r8 (a proposal); the canon audit (D10) places drop 2 over the ii–V with drop 2 up the scale (T5): rung T5.',
+  'k-cadlib-14': 'Appendix B r8 (a proposal); the canon audit (D11) places drop 3 over the ii–V with drop 3 up the scale (T6): rung T6.',
+  'k-keys-7': 'Appendix B r7 (a proposal); the approved plan puts the key change through the diminished in block K at T6–7: rung T6.',
+  'k-keys-8': 'Appendix B r8 (a proposal); the approved plan puts the key change through the diminished in block K at T6–7: rung T7.',
 };
 
 // ------------------------------------------------------------------------------------------------ 3. Appendix B

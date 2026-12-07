@@ -49,6 +49,11 @@ const TABLE: Record<string, Row> = {
   'k-reharm': m('harmony', W('rh-altered rh-approach rh-ballad rh-borrowed rh-chains rh-dev rh-maj7s5 rh-mi rh-minor rh-modal rh-modern rh-pedal rh-pedalpt rh-planemel rh-planing rh-reharm rh-slip rh-solo rh-sus')),
   cadences: m('harmony', W('cadence-1 cadence-64 cadence-aug6 cadence-circle cadence-deceptive cadence-ii6 cadence-n6 cadence-picardy cadence-plagal cadence-vofv')),
   'g-vl': m('harmony', W('gvl-drop2 gvl-drop3 gvl-triads')),
+  // canon wave 1: the diatonic cycle (k-vl-5), quartal up the dorian (voicings-8), the key change through the diminished (k-keys-7 / -8)
+  'k-vl': m('harmony', W('vl-triads vl-bass vl-guide vl-close7 vl-cycle vl-drop2 vl-spread vl-melody')),
+  // (voicings: its chart kinds in CHART below)
+  voicings: m('harmony', W('v-triads v-sevenths shells rootless one-minute blues-shells so-what quartal two-hand drop2 tritone-sub comp coltrane-v')),
+  'k-keys': { ...m('harmony', W('km-turn km-bridge km-direct km-iiv km-pivot km-dim km-dim251 km-dimall km-dimb9 km-tritone')), 'km-line': 'line-jazz' },
   'g-solojazz': { ...m('harmony', W('g-jazz>solo-texture sj-blues sj-rhythm')), 'sj-head': 'coverage' },
   'g-jblues': { ...m('harmony', W('blues-comp blues-guide blues-shells')), 'blues-head': 'coverage' },
   // 7 arpeggios
@@ -78,10 +83,12 @@ const TABLE: Record<string, Row> = {
 // the piano `scales` family: `scale` (6th-dim and bebop scales are line-jazz) and `jscale`
 TABLE.scales = { scale: 'SCALE', jscale: 'scales' };
 
-const CHART: Record<string, [RegExp, LadderArea]> = {
-  'k-cadlib': [/^chart~[^~]+~(barron|close4|drop2|drop3|guide|inv|root|rootless|shell|sowhat1|sowhat2|stride-tenth|two-hand|walk-lh)~(whole|charleston|four)~comp$/, 'harmony'],
-  'g-cadlib': [/^cad~[^~]+~(drop2|drop2-inv|drop3|grip|rootless|shell|triad|triad-inv)$/, 'harmony'],
-  'b-cadlib': [/^cad~[^~]+~(approach|walk|pedal)$/, 'walking'],
+const CHART: Record<string, [RegExp, LadderArea][]> = {
+  'k-cadlib': [[/^chart~[^~]+~(barron|close4|drop2|drop3|guide|inv|root|rootless|shell|sowhat1|sowhat2|stride-tenth|two-hand|walk-lh)~(whole|charleston|four)~comp$/, 'harmony']],
+  'g-cadlib': [[/^cad~[^~]+~(drop2|drop2-inv|drop3|grip|rootless|shell|triad|triad-inv)$/, 'harmony']],
+  'b-cadlib': [[/^cad~[^~]+~(approach|walk|pedal)$/, 'walking']],
+  // the voicings family's chart kinds (its other kinds in TABLE): comping a chart is harmony, comping while soloing a line
+  voicings: [[/^chart~[^~]+~[^~]+~[^~]+~comp$/, 'harmony'], [/^chart~[^~]+~[^~]+~[^~]+~improv$/, 'line-jazz']],
 };
 
 /** The families the table knows (a rung of any other family is outside the area ladders: licks, by-ear rows). */
@@ -89,8 +96,9 @@ export const AREA_FAMILIES = new Set([...Object.keys(TABLE), ...Object.keys(CHAR
 
 /** The area of one spec (family + kind + option + scale id); null = not in the closed table. */
 export function areaOf(fam: string, kind: string, opt = 0, scale?: string): LadderArea | null {
-  const c = CHART[fam];
-  if (c) return c[0].test(kind) ? c[1] : null;
+  const c = CHART[fam]?.find(([re]) => re.test(kind));
+  if (c) return c[1];
+  if (CHART[fam] && !TABLE[fam]) return null;
   const a = TABLE[fam]?.[kind];
   if (!a) return null;
   if (a === 'OPT') return opt === 1 ? 'line-jazz' : 'harmony';
