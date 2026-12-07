@@ -22,7 +22,7 @@ import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, reachedBpm, startBpm, touched } from './achievement';
 import { reachedOf } from './reached';
-import { afterMiss, CATCH_UP, dropNps, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, takeQuality, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
+import { afterMiss, CATCH_UP, dropNps, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
@@ -1052,9 +1052,10 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
  * (stepCap: up to +20 % at 2 notes a second, less when faster), and always at least 2 ♩ — never the same tempo again.
  */
 export function climbFrom(bpm: number, m: TakeMetrics, drill: Drill, cap: number, o: UpCtx = {}): number {
-  // SPEC-CLIMB-SYNC §9.2b: the step is tempoRule's (tempoStep); here only the grid — whole ♩, at least 2 ♩ up
+  // SPEC-CLIMB-SYNC §9.2b: the step is tempoRule's (tempoStep, its own quality — no floor of the coach's own: the same take
+  // climbs the same in every context, AUDIT-UNIFY); here only the grid — whole ♩, at least 2 ♩ up
   const npb = Math.max(0.25, notesPerBeat(drill));
-  const st = tempoStep({ ...m, verdict: 'clean' }, { drill, nps: (bpm * npb) / 60, q: Math.max(0.25, takeQuality({ ...m, verdict: 'clean' }, drill)), ...o });
+  const st = tempoStep({ ...m, verdict: 'clean' }, { drill, nps: (bpm * npb) / 60, ...o });
   return Math.min(cap, Math.max(bpm + 2, Math.round((st.nps * 60) / npb)));
 }
 
