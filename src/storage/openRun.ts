@@ -19,6 +19,9 @@ export interface OpenRun {
   v: 1;
   /** The run's id (its start time). */
   id: string;
+  /** Owner 2026-12-07: the session id of the run's activity record (storage/activity.ts) — its row takes it, so the
+   *  recovered row and the record already on the server are one session. Absent on runs noted before. */
+  sid?: string;
   /** The row's lesson id (the run's label, e.g. `technique`, `technique-assign`, `licks`). */
   label: string;
   course: string | null;
@@ -116,10 +119,12 @@ export function remainingTally(id: string | null | undefined, t: Tally, s: Store
  *  duration, its XP already counted take by take (`xpCounted`: the row takes it out of `openTakeXp`, never twice). */
 export function orphanRow(o: OpenRun, durationMs: number, tally: Tally = o): LessonResult {
   const course = normCourse(o.course);
+  // the record's id when this row is the whole run; a rest after an earlier recovery gets its own (never a duplicate)
+  const whole = tally.takes >= o.takes;
   return {
     lessonId: o.label || 'technique',
     lessonVersion: 1,
-    sessionId: techSessionId(course, o.lastAt),
+    sessionId: o.sid && whole ? o.sid : techSessionId(course, o.lastAt),
     completedAt: new Date(o.lastAt).toISOString(),
     firstTry: tally.clean,
     total: tally.takes,

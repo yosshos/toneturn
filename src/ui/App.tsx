@@ -359,6 +359,11 @@ import { families } from '../engine/drills/plan';
 import { snapshotExtra } from './snapshotInputs';
 import { addJournalNote, loadLedger, installPracticeClock, onMeasuredDay, recordPlateauTry, recoveredRunMs, setPracticeContext, subscribePractice } from '../storage/practice';
 import { clearOpenRun, findOrphanRun, noteOpenRun, orphanRow, remainingTally, settleOrphanRun } from '../storage/openRun';
+import { activityStore } from '../storage/activity';
+import { installActivitySync } from '../cloud/activitySync';
+import { installPieceSync } from '../cloud/pieceSync';
+import { pieceSessionId } from '../engine/activity';
+import { WithActivity } from './WithActivity';
 import { otherKey, stepBack, type PlateauFinding } from '../engine/plateau';
 import { Icon } from './icons';
 import { registerLangSetter } from './langSwitch';
@@ -681,7 +686,11 @@ export function App() {
   const gems = useMemo(() => gemsOf(progress, settings?.purchases ?? [], new Date(), streakInputsOf(settings)), [progress, settings?.purchases, settings?.streakWeekly, settings?.streakWeeklyLog, settings?.weekStart, settings?.weekStartLog]);
   // AUDIT-5 #1: the practice clock (active, idle-trimmed time on practice screens), and #4: a day with 5 measured
   // minutes is a practice day even without a recorded take.
-  useEffect(() => installPracticeClock(), []);
+  useEffect(() => {
+    // owner 2026-12-07: every session keeps a practice-activity record from its first take (storage/activity.ts)
+    activityStore.live = true;
+    return installPracticeClock();
+  }, []);
   useEffect(() => onMeasuredDay(() => void store.markPracticeDay().then(setProgress)), []);
   const buyCosmetic = (item: string) => {
     const purchases = settings?.purchases ?? [];
@@ -928,6 +937,33 @@ export function App() {
       if (t !== null) window.clearTimeout(t);
     };
   }, [user?.id]);
+  // Owner 2026-12-07 ("practised on the computer, the phone's Progress showed nothing of today"): the practice-activity
+  // records go up a few seconds after each take and when the page hides; coming back to the app (and opening Progress)
+  // pulls the other devices' records, then the rows and the drill items — no time-away gate (a short throttle only).
+  const actSync = useRef<ReturnType<typeof installActivitySync> | null>(null);
+  const lastPullSync = useRef(0);
+  useEffect(() => {
+    const uid = user?.id;
+    if (!uid || !cloudConfigured || SIMULATED) return;
+    const a = installActivitySync(uid, {
+      onPulled: (_n, why) => {
+        if (why === 'start' || Date.now() - lastPullSync.current < 15_000) return;
+        lastPullSync.current = Date.now();
+        void runSync();
+      },
+    });
+    actSync.current = a;
+    // the piece coach's plan, flow, days and sessions too (the phone shows the piece, its streak, the open session)
+    const ps = installPieceSync(uid);
+    return () => {
+      a.stop();
+      ps.stop();
+      actSync.current = null;
+    };
+  }, [user?.id, runSync]);
+  useEffect(() => {
+    if (route === 'skills' || route === 'diary') void actSync.current?.pullNow('foreground');
+  }, [route]);
   // Calibration accounts send the take traces kept on this device that the server doesn't have yet (owner 2026-11-27)
   useEffect(() => {
     resetCalibUpload();
@@ -1518,6 +1554,9 @@ export function App() {
   type AppRun = Omit<ActiveRun<Drill[], { id: string; level: number }, { x: UnitStep; channel?: StepChannel }>, 'drillFrom'> & { drillFrom: DrillFrom | null; /** Opened by the workout's runCurrent: its end clears `workoutPending`. */ fromWorkout?: boolean };
   type PendingT = PendingResult<PStep, CheckTechT, RepOpenT>;
   const runRef = useRef<AppRun | null>(null);
+  /** The technique run's activity record (owner 2026-12-07): its id is the row's session id, fixed at the run's (or the
+   *  relabelled run's) first take, so the record and the row the run ends with are one session. */
+  const techSeg = useRef<{ run: string; label: string; id: string } | null>(null);
   const pendingRef = useRef<PendingT>({ pendingStep: null, checkTech: null, repOpen: null });
   /** The route the run rule last saw (go, onHashRoute and the route effect keep it in step). */
   const routeRef = useRef<Route | null>(null);
@@ -1576,6 +1615,11 @@ export function App() {
     if (!row) return (clearOpenRun(String(run.startedAt)), null);
     if (row.kind === 'rep') {
       const upTo = Date.now();
+      // a repertoire run's row has its own id: its activity record stays the run's session, unbound from now on
+      if (techSeg.current?.run === String(run.startedAt)) {
+        techSeg.current = null;
+        activityStore.bind(null);
+      }
       const rp = row.rep as { course: RepCourse; id: string; at?: number };
       noteRepStyle(rp);
       // the open run leaves the device's store only once its row is written (a failed write is recovered at next start)
@@ -2841,8 +2885,15 @@ export function App() {
     if (!run) return;
     const next = { ...run, tally: { takes: run.tally.takes + 1, clean: run.tally.clean + (verdict === 'clean' ? 1 : 0), xp: run.tally.xp + xp } };
     runRef.current = next;
+    // owner 2026-12-07: the run's activity record grows with every take and reaches the other devices within seconds
+    const rid = String(next.startedAt);
+    const seg = techSeg.current;
+    const sid = seg && seg.run === rid && seg.label === next.label ? seg.id : techSessionId(settings?.activeCourse, Date.now());
+    if (sid !== seg?.id) techSeg.current = { run: rid, label: next.label, id: sid };
+    activityStore.bind({ id: sid, lessonId: next.label, course: settings?.activeCourse ?? null });
+    activityStore.noteTake(verdict === 'clean');
     // never lose progress (storage/openRun.ts): the tally survives a closed app; the next start writes its row
-    noteOpenRun({ id: String(next.startedAt), label: next.label, course: settings?.activeCourse ?? null, ...next.tally, lastAt: Date.now() });
+    noteOpenRun({ id: rid, sid, label: next.label, course: settings?.activeCourse ?? null, ...next.tally, lastAt: Date.now() });
   };
   /** Every technique session — path, workout, free practice, songs, the playing test — is one result: the streak, the
    * teacher's view and the server's weekly XP see it (its XP was already counted take by take on this device). */
@@ -2859,7 +2910,15 @@ export function App() {
     if (!t0) return (clearOpenRun(id, upTo), null);
     const course = settings?.activeCourse;
     const at = new Date().toISOString();
-    const sessionId = techSessionId(course);
+    // the run's activity record and its row are one session (same id) — unless a recovery already wrote part of it
+    const seg = techSeg.current;
+    const whole = left.takes >= Math.max(takes ?? 0, run?.tally.takes ?? 0);
+    const sessionId = seg && id !== null && seg.run === id && whole ? seg.id : techSessionId(course);
+    if (seg && seg.run === id) {
+      techSeg.current = null;
+      // the clock's technique time no longer belongs to this run (the next take binds the next one)
+      activityStore.bind(null);
+    }
     // the open run leaves the device's store only once its row is written (a failed write is recovered at next start)
     return drillWrites.current.then(() => store.recordCompletion({ lessonId, lessonVersion: 1, sessionId, completedAt: at, firstTry: c0, total: t0, xp, xpCounted: true, missed: [], items: [], ...(course ? { course } : {}) })).then((p) => (clearOpenRun(id, upTo), p));
   };
@@ -4645,7 +4704,7 @@ export function App() {
   /** The Progress page's links, one per registry entry (navRegistry.ts PROGRESS_LINKS: the side menu lists the same),
    *  opened by the side menu's own opener (the recordings card is a plain link to the same route). */
   const progressLink: Record<ProgressLinkId, ReactNode> = {
-    diary: <DiaryEntryCard lang={s.uiLang} onOpen={() => sideNav('diary')} history={progress.history} />,
+    diary: <WithActivity progress={progress}>{(vp) => <DiaryEntryCard lang={s.uiLang} onOpen={() => sideNav('diary')} history={vp.history} />}</WithActivity>,
     insights: (
       <button className="set-card in-entry" onClick={() => sideNav('insights')} data-open-insights="1">
         <span className="in-entry-n" dir="ltr">
@@ -5167,10 +5226,11 @@ export function App() {
       {route === 'diagnostics' && <Diagnostics t={t} settings={s} onBack={() => go('home')} />}
       {route === 'friends' && <AgeGate active={!!user} lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><FriendsScreen profileErr={profileErr} settings={s} t={t} user={user} sync={sync} progress={progress} streak={gems.streak.count} onBack={() => go('home')} onBestTier={(b) => b > (s.bestLeague ?? 0) && updateSettings({ bestLeague: b })} onLeagueSeen={(leagueSeen) => updateSettings({ leagueSeen })} classes={<ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('friends')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} embedded />} /></AgeGate>}
       {route === 'skills' && (
+        <WithActivity progress={progress}>{(vp) => (
         <ProgressTabs
           t={t}
           lang={s.uiLang}
-          progress={progress}
+          progress={vp}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).
             // 2026-12-04: the rows and their order are the registry's (the side menu's Progress lists the same).
@@ -5186,6 +5246,7 @@ export function App() {
           map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
+        )}</WithActivity>
       )}
       <SoundBlocked lang={s.uiLang} />
       <CaptureIndicator lang={s.uiLang} />
@@ -5526,13 +5587,16 @@ export function App() {
           }}
           // Phase 3 fix: Back returns to where it was opened from (the piece page, Mine, the songbook).
           onBack={() => backToRep(() => (workoutPending.current ? go('workoutrun') : openRep({ tab: 'mine', mine: 'scores' })))}
-          onMinutes={(min, cleanReps, at) => {
+          onMinutes={(min, cleanReps, at, sessionStart) => {
             // the day the minutes were practised (a session summed up on a later opening keeps its own day)
             const when = at ?? new Date();
             noteChannel('page-known', Math.max(1, cleanReps));
             const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
             const r = makeLogResult('piece', min, 0, when, id);
-            void store.recordCompletion({ ...r, sessionId: `piece-${id}`, xp: xpOfChannel(Math.min(30, cleanReps * 2), 'page-known', cleanReps > 0) }, when).then(setProgress);
+            // owner 2026-12-07: the session's own id (its activity record's): booked once, whichever device or opening
+            // closes it (a stale session summed up on another device, Back and a later opening)
+            const sessionId = sessionStart ? pieceSessionId(s.activeCourse, sessionStart) : `piece-${id}`;
+            void store.recordCompletion({ ...r, sessionId, xp: xpOfChannel(Math.min(30, cleanReps * 2), 'page-known', cleanReps > 0) }, when).then(setProgress);
           }}
           // S-146: what the session books when it is closed (the same XP as above; the day streak with today practised)
           reward={(_min, cleanReps) => {
@@ -5569,9 +5633,10 @@ export function App() {
       {route === 'teach' && <TeachScreen lang={s.uiLang} settings={s} items={progress.drillItems ?? {}} onBack={() => (history.length > 1 ? history.back() : go('home'))} />}
       {route === 'recordings' && <RecordingsScreen lang={s.uiLang} onBack={() => go(recFrom.current === 'recordings' ? 'home' : recFrom.current)} />}
       {route === 'diary' && (
+        <WithActivity progress={progress}>{(vp) => (
         <PracticeDiaryScreen
           lang={s.uiLang}
-          progress={progress}
+          progress={vp}
           skillNames={t.skillNames}
           label={ledgerLabel}
           course={(s.activeCourse ?? 'ear') as CourseId}
@@ -5580,6 +5645,7 @@ export function App() {
           onBack={() => go('skills')}
           onPlateau={(f) => actOnPlateau(f, 'diary')}
         />
+        )}</WithActivity>
       )}
       {route === 'insights' && <InsightsScreen coach={<CoachTilt starts={startsNow()} settings={s} lang={s.uiLang} course={(s.activeCourse ?? 'ear') as CourseId} today={localDay(new Date())} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />} onPlateau={(f) => actOnPlateau(f, 'keys')} plateauLabel={ledgerLabel} lang={s.uiLang} progress={progress} nearMastery={masteryLine(mview, mctx, unitName, (st) => nodeTitle(st, s, 'en')) || undefined} onBack={() => go('skills')} onTopic={(id, lv) => openTopic(id, lv)} onDrills={() => go('drills')} onDrillKey={(family, key) => {
             const f = familyById(family);

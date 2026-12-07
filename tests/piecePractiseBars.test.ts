@@ -72,11 +72,13 @@ describe('Practise these bars', () => {
 describe('review S1: minutes land on the day they were played', () => {
   it('the stale summary and leave pass the last take time; App books the log result on that date', () => {
     const pieces = readFileSync('src/ui/Pieces.tsx', 'utf8');
-    expect(pieces).toMatch(/onMinutes\(sum\.data\.minutes, sum\.data\.clean, at\)/);
-    expect(pieces).toMatch(/onMinutes\(min, cleanN, lastAt\)/);
+    // owner 2026-12-07: and the session's first take, its id (the activity record's and the row's: booked once)
+    expect(pieces).toMatch(/onMinutes\(sum\.data\.minutes, sum\.data\.clean, at, s\.startedAt\)/);
+    expect(pieces).toMatch(/onMinutes\(min, cleanN, lastAt, s\?\.startedAt\)/);
     const app = readFileSync('src/ui/App.tsx', 'utf8');
     expect(app).toMatch(/makeLogResult\('piece', min, 0, when, id\)/);
-    expect(app).toMatch(/recordCompletion\(\{ \.\.\.r, sessionId: `piece-\$\{id\}`[^\n]*\}, when\)/);
+    expect(app).toMatch(/const sessionId = sessionStart \? pieceSessionId\(s\.activeCourse, sessionStart\) : `piece-\$\{id\}`;/);
+    expect(app).toMatch(/recordCompletion\(\{ \.\.\.r, sessionId, [^\n]*\}, when\)/);
   });
 });
 

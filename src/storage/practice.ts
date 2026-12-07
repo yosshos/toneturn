@@ -37,6 +37,7 @@ import {
   type Quality,
 } from '../engine/practiceTime';
 import { isLog, logMinutes } from '../engine/practiceLog';
+import { activityStore } from './activity';
 import type { ItemState } from '../engine/drills/types';
 
 const KEY = 'toneturn.practice.v1';
@@ -131,7 +132,30 @@ export function onMeasuredDay(cb: (day: string) => void): () => void {
   return () => void dayListeners.delete(cb);
 }
 
-/** Pending time (not yet booked) → storage, so a reload books it. */
+/**
+ * The practice-activity record (storage/activity.ts, owner 2026-12-07): every measured second also grows the session
+ * record of its screen's kind and course, handed over every few seconds (and on a screen change, a hide) so it reaches
+ * the account's other devices while the session is still going. Independent of the ledger's bookings (no double count:
+ * the ledger stays this device's detail, the record is the session).
+ */
+let act = { ms: 0, kind: null as PracticeKind | null, course: '' as CourseId | '' };
+function noteActive(delta: number) {
+  if (!(delta > 0) || !clock.kind) return;
+  if (act.kind !== clock.kind || act.course !== course) flushActivity();
+  act = { ms: act.ms + delta, kind: clock.kind, course };
+}
+function flushActivity(now = Date.now()) {
+  if (act.ms > 0 && act.kind) activityStore.noteClock(act.kind, act.course || null, Math.round(act.ms), now);
+  act = { ms: 0, kind: act.kind, course: act.course };
+}
+/** One clock tick, its measured time handed to the activity record. */
+function tick(now: number, visible: boolean) {
+  const before = clock.pending;
+  clock = clockTick(clock, now, visible);
+  noteActive(clock.pending - before);
+}
+
+/** Pending time (not yet booked) → storage, so a reload books it. */
 function persistPending() {
   const ms = clock.pending + (tail?.ms ?? 0);
   const kind = clock.kind ?? tail?.kind ?? null;
@@ -164,6 +188,7 @@ let kindOverride: PracticeKind | null = null;
 export function setPracticeContext(nextRoute: string, nextCourse: CourseId | undefined | null, over: PracticeKind | null = null) {
   const kind = kindOfRoute(nextRoute) === null ? null : (over ?? kindOfRoute(nextRoute));
   if (nextRoute === route && (nextCourse ?? '') === course && over === kindOverride) return;
+  flushActivity();
   // the same screen changing into or out of a level test: the time so far goes to the old kind
   if (nextRoute === route && over !== kindOverride && clock.kind && clock.pending > 0) {
     const [c, ms] = clockLap(clock);
@@ -221,12 +246,16 @@ export function installPracticeClock(): () => void {
   const offInput = onInput(() => poke());
   let n = 0;
   const id = window.setInterval(() => {
-    clock = clockTick(clock, Date.now(), typeof document === 'undefined' || document.visibilityState === 'visible');
-    if (++n % 5 === 0) persistPending();
+    tick(Date.now(), typeof document === 'undefined' || document.visibilityState === 'visible');
+    if (++n % 5 === 0) {
+      persistPending();
+      flushActivity();
+    }
   }, 1000);
   const hide = () => {
-    clock = clockTick(clock, Date.now(), true);
+    tick(Date.now(), true);
     persistPending();
+    flushActivity();
   };
   const vis = () => {
     if (document.visibilityState === 'hidden') hide();
@@ -249,6 +278,7 @@ export function installPracticeClock(): () => void {
 
 const today = () => localDay(new Date());
 function book(parts: Omit<BucketParts, 'course' | 'kind'> & { kind?: PracticeKind }, item?: { id: string; c: number; of?: number; n?: number; bpm?: number }): number {
+  flushActivity();
   const lap = lapPractice();
   const kind = parts.kind ?? lap.kind ?? 'game';
   let l = loadLedger();
@@ -372,8 +402,12 @@ export function _resetPractice(l?: PracticeLedger) {
   run = { ms: 0, last: 0 };
   runLoaded = false;
   saveRunMs();
+  act = { ms: 0, kind: null, course: '' };
 }
 /** Tests: add measured time to the clock as if the player had been active. */
 export function _addPending(ms: number, kind: PracticeKind = 'technique') {
   clock = { ...clock, kind, pending: clock.pending + ms };
+  noteActive(ms);
 }
+/** Tests: hand the measured time to the activity record now (the app does it every few seconds). */
+export const _flushActivity = (now?: number) => flushActivity(now);

@@ -1,0 +1,69 @@
+// The piece coach's lasting state across devices (owner 2026-12-07): two copies of one stored piece joined — commutative,
+// idempotent, never losing a day, a session or a step of the plan, so the phone shows the piece practised on the
+// computer and a session carries on on another device. Pure.
+
+import type { StoredPiece } from '../../storage/pieceStore';
+import type { PlanState } from './coach';
+import type { PieceSession, SessionStat } from './summary';
+import { SESSIONS_KEPT } from './summary';
+import { stableJson } from '../../storage/axisRows';
+
+/** A stored piece's id across devices: a library piece by its library id (the same on every device), an own score by
+ *  its id. */
+export const pieceSyncKey = (sp: Pick<StoredPiece, 'id' | 'libId'>): string => (sp.libId ? `lib:${sp.libId}` : `own:${sp.id}`);
+
+/** What goes to the server: everything but the score (sent once, apart). */
+export type PieceState = Omit<StoredPiece, 'piece'>;
+export const pieceState = (sp: StoredPiece): PieceState => {
+  const { piece: _piece, ...rest } = sp;
+  return rest;
+};
+
+/** How far a plan went: its last rep, its steps up, its reps. Later is more. */
+const planStamp = (p: PlanState | undefined): [string, number, number] => [p?.log?.[p.log.length - 1]?.at ?? '', p?.totalUps ?? 0, p?.log?.length ?? 0];
+const cmpStamp = (a: [string, number, number], b: [string, number, number]) => (a[0] !== b[0] ? (a[0] < b[0] ? -1 : 1) : a[1] - b[1] || a[2] - b[2]);
+
+const lastTake = (s: PieceSession | undefined) => s?.takes?.[s.takes.length - 1]?.at ?? '';
+
+function maxPerDay<T>(a: Record<string, T> | undefined, b: Record<string, T> | undefined, join: (x: T, y: T) => T): Record<string, T> | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const out: Record<string, T> = { ...a };
+  for (const [k, v] of Object.entries(b)) out[k] = k in out ? join(out[k], v) : v;
+  return out;
+}
+
+const statKey = (s: SessionStat) => s.sid ?? stableJson(s);
+
+/** Two copies of one piece joined. The plan and its staged flow travel together (the copy whose plan went further). */
+export function mergeStoredPiece<P extends StoredPiece | PieceState>(a: P, b: P): P {
+  const c = cmpStamp(planStamp(a.plan), planStamp(b.plan));
+  const win = c > 0 || (c === 0 && stableJson([a.plan, a.flow ?? null]) >= stableJson([b.plan, b.flow ?? null])) ? a : b;
+  const closed = [...new Set([...(a.closed ?? []), ...(b.closed ?? [])])].sort().slice(-40);
+  // the open session: the one whose last take is later (a longer copy of the same session on a tie); none once closed
+  const sa = a.session && !closed.includes(a.session.id) ? a.session : undefined;
+  const sb = b.session && !closed.includes(b.session.id) ? b.session : undefined;
+  const session = !sa ? sb : !sb ? sa : lastTake(sa) !== lastTake(sb) ? (lastTake(sa) > lastTake(sb) ? sa : sb) : (sa.takes.length >= sb.takes.length ? sa : sb);
+  const stats = new Map<string, SessionStat>();
+  for (const s of [...(a.sessions ?? []), ...(b.sessions ?? [])]) if (!stats.has(statKey(s))) stats.set(statKey(s), s);
+  const sessions = [...stats.values()].sort((x, y) => x.day.localeCompare(y.day) || statKey(x).localeCompare(statKey(y))).slice(-SESSIONS_KEPT);
+  const out = {
+    ...b,
+    ...a,
+    plan: win.plan,
+    flow: win.flow,
+    addedAt: a.addedAt && b.addedAt ? (a.addedAt <= b.addedAt ? a.addedAt : b.addedAt) : a.addedAt || b.addedAt,
+    minutes: maxPerDay(a.minutes, b.minutes, (x, y) => Math.max(x, y)) ?? {},
+    days: maxPerDay(a.days, b.days, (x, y) => ({ ms: Math.max(x.ms, y.ms), clean: Math.max(x.clean, y.clean) })),
+    bestRun: Math.max(a.bestRun ?? 0, b.bestRun ?? 0) || undefined,
+    nudgedOn: [a.nudgedOn, b.nudgedOn].filter(Boolean).sort().at(-1),
+  } as P;
+  if (sessions.length) out.sessions = sessions;
+  else delete out.sessions;
+  if (closed.length) out.closed = closed;
+  else delete out.closed;
+  if (session) out.session = session;
+  else delete out.session;
+  for (const k of ['days', 'bestRun', 'nudgedOn', 'flow'] as const) if (out[k] === undefined) delete out[k];
+  return out;
+}

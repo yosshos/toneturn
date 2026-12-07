@@ -31,6 +31,9 @@ export interface StoredPiece {
   bestRun?: number;
   /** The week (Monday) the coach last said "Tomorrow, even 10 minutes" on this piece. */
   nudgedOn?: string;
+  /** Owner 2026-12-07: ids of sessions already closed (Back, or summed up on opening) on any device — a synced copy never
+   *  reopens one. The last 40. */
+  closed?: string[];
 }
 
 const kv: KV = (() => {
@@ -43,7 +46,24 @@ const kv: KV = (() => {
 export const loadPieces = async () => (await kv.get<StoredPiece[]>('all')) ?? [];
 /** Learned pieces whose spaced review run is due on `day` (SPEC-PIECE §2.10; the workout adds a piece-review block). */
 export const piecesDue = (ps: StoredPiece[], day: string) => ps.filter((sp) => reviewDue(sp.plan, day));
-export const savePieces = (ps: StoredPiece[]) => kv.set('all', ps);
+export const savePieces = async (ps: StoredPiece[]) => {
+  // a piece is never removed by a save (there is no delete): a screen holding the list it loaded never drops a piece the
+  // sync brought in meanwhile (owner 2026-12-07)
+  const have = (await kv.get<StoredPiece[]>('all')) ?? [];
+  const ids = new Set(ps.map((x) => x.id));
+  const kept = have.filter((x) => !ids.has(x.id));
+  await kv.set('all', kept.length ? [...ps, ...kept] : ps);
+  savedListeners.forEach((l) => l());
+};
+/** Owner 2026-12-07: the pieces sync across devices (cloud/pieceSync.ts): it hears every save. */
+const savedListeners = new Set<() => void>();
+export function onPiecesSaved(cb: () => void): () => void {
+  savedListeners.add(cb);
+  return () => void savedListeners.delete(cb);
+}
+/** The sync's bookkeeping beside the pieces (the server copy last seen per piece, its version, the score sent). */
+export const loadPieceSyncState = async <T,>() => kv.get<T>('sync');
+export const savePieceSyncState = <T,>(v: T) => kv.set('sync', v);
 
 /** The learner's current library piece: the one practised most recently and not yet learned. */
 export function currentLibraryPiece(ps: StoredPiece[]): StoredPiece | null {
