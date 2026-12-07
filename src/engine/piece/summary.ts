@@ -60,6 +60,8 @@ export interface SessionStat {
   clean: number;
   newBars: number;
   playable: number;
+  /** The session's id (owner 2026-12-07: the same session summed up on two devices is kept once). */
+  sid?: string;
 }
 
 /** One local day on a piece (§9): active ms and clean takes. */

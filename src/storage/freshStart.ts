@@ -6,6 +6,7 @@
 // the kept keys — so an old device or an old cloud copy cannot restore the old progress.
 import { clearBadgeDeviceState } from './badgeEvidence';
 import { clearFactsQueue } from './factsOutbox';
+import { activityStore } from './activity';
 import { DEFAULT_SETTINGS, DEVICE_SETTINGS, emptyProgress, migrateSettings, streakDays, PROGRESS_CUTOFF, PROGRESS_EPOCH, withoutDeviceSettings, type LessonResult, type Progress, type Settings } from './progress';
 
 export { PROGRESS_EPOCH };
@@ -42,6 +43,8 @@ const PROGRESS_KEYS = [
   'toneturn.coachRun.v1', 'toneturn.queueRun.v1', 'toneturn.drillsOpen.v1',
   // the drill sync's bookkeeping (SPEC-CLIMB-SYNC §3.2)
   'toneturn.drillDirty.v1', 'toneturn.drillPulled.v1',
+  // the practice-activity records and their outbox (storage/activity.ts; records before the cutoff never come back)
+  'toneturn.activity.v1',
 ];
 
 export function keepOnly(s: Partial<Settings> | null | undefined): Partial<Settings> {
@@ -113,6 +116,7 @@ export async function freshStartIfNeeded(store: FreshStore): Promise<boolean> {
     // SPEC-BADGES §2.3: the client fresh start empties the facts cache (keepStreak starts empty), the put queue, the
     // install id (a new `chal:` key at 0), the session's evidence and the per-account refused / friends caches
     clearBadgeDeviceState();
+    activityStore.reset();
     clearFactsQueue();
     try {
       for (let i = l.length - 1; i >= 0; i--) {

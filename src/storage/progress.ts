@@ -55,6 +55,8 @@ type CourseId = import('../engine/courses').CourseId;
 import { axisRowsChanged, isAxisRowId, mergeAxisRows, normalizeAxisRows } from './axisRows';
 import { stepRowFields } from './stepRows';
 import { srcOfResult } from '../engine/eventSource';
+import { activityDays } from '../engine/activity';
+import { activityRecords, activityStore } from './activity';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
 export const BONUS_RESULT_ID = 'momentum-bonus';
@@ -1987,19 +1989,25 @@ export class ProgressStore {
   async recordCompletion(r: LessonResult, now = new Date()): Promise<Progress> {
     const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
     let wrote = false;
+    let booked: LessonResult = r1;
     const next = await this.updateBadged({ device: installId(), now }, (p) => {
       if (p.applied.includes(`complete:${r.sessionId}`)) return p;
       // AUDIT-5 #1: the session's measured time rides on the result (durationMs); logs book their minutes off-app.
       // XP-only results (Momentum's bonuses, the sharer's bonus) are not practice: they never take the clock's time
       // (a bonus paid between two takes took the lap and the session lost it) and carry no duration (2026-11-29).
-      const n = applyResult(p, xpOnly(r.lessonId) ? r1 : safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
+      booked = xpOnly(r.lessonId) ? r1 : safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1);
+      const n = applyResult(p, booked, now);
       // BADGES D18: a finished level test pays its fixed XP as its own reward row, in the same write
       const award = n !== p ? testXpRow(p, r1) : null;
       const n2 = award ? applyResult(n, award, now) : n;
       wrote = n2 !== p;
       return n2;
     });
-    if (wrote) markResultSaved();
+    if (wrote) {
+      markResultSaved();
+      // the session's activity record (storage/activity.ts): finalised, or the row listed on its session — counted once
+      safe(() => activityStore.linkRow(booked), undefined);
+    }
     return next;
   }
 }
@@ -2247,6 +2255,11 @@ export function streakDays(p: Progress): Set<string> {
   }
   for (const d of Object.keys(p.daily ?? {})) out.add(d);
   for (const e of p.ratingEvents ?? []) if (e.id.startsWith('g:')) out.add(localDay(new Date(e.at)));
+  // the practice-activity records (owner 2026-12-07): a session still going on another device, or one whose row has
+  // not arrived yet, keeps its day too
+  const act = activityDays(activityRecords(), (iso) => localDay(new Date(iso)));
+  for (const d of act.measured) out.add(d);
+  for (const d of act.self) self.add(d);
   for (const d of capSelfDays(out, self)) out.add(d);
   return out;
 }

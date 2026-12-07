@@ -82,6 +82,9 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_streak_days', cols: ['user_id'] },
   { table: 'toneturn_streak_cover', cols: ['user_id'] },
   { table: 'toneturn_drill_items', cols: ['user_id'] },
+  // one practice-activity record per session, and the piece coach's state per piece (20270111000000)
+  { table: 'toneturn_practice_activity', cols: ['user_id'] },
+  { table: 'toneturn_piece_state', cols: ['user_id'] },
   // SPEC-BADGES §2.3 (20270104000000): the measured badge facts
   { table: 'toneturn_badge_facts', cols: ['user_id'] },
   { table: 'toneturn_progress_snapshots', cols: ['user_id'] },

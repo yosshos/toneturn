@@ -17,6 +17,9 @@ import { emitDetail, pieceDetailOf, waitDetailOf, type PieceCtx, type WaitLog } 
 import { defaultChannel } from '../engine/drills/channel';
 import { tts } from './services';
 import { loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
+import { activityStore } from '../storage/activity';
+import { pieceSessionId } from '../engine/activity';
+import { normCourse } from '../engine/courses';
 import { localDay, type Settings } from '../storage/progress';
 import { DrillTake } from './DrillTake';
 import { TouchLines } from './TouchLines';
@@ -49,6 +52,8 @@ import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
 
 export { currentLibraryPiece, loadPieces, piecesDue, type StoredPiece } from '../storage/pieceStore';
+/** A session closed (owner 2026-12-07): remembered, so a copy synced from another device never reopens it. */
+const closeSession = (xs: readonly string[] | undefined, id: string): string[] => [...(xs ?? []).filter((x) => x !== id), id].slice(-40);
 
 /** A library piece on this device: the stored one, or a new plan (target = the record's tempo) with its staged flow. */
 export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Promise<string> {
@@ -290,7 +295,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
   return null;
 }
 
-export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onByHeart, onPieceRun }: { settings: Settings; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
+export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onByHeart, onPieceRun }: { settings: Settings; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   // the course's instrument: new pieces get its adapter; its library is listed (piece/instrument.ts)
@@ -554,7 +559,7 @@ function StageStrip({ now, reached, memory, lang, inst }: { now: StageId; reache
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -588,7 +593,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // are saved with every take. A session whose last take is under 30 minutes old carries on; an older one is summed up
   // once on opening ("Your last session"), its minutes booked then.
   const [stale] = useState<PieceSession | null>(() => (sp.session?.takes.length && !resumable(sp.session, new Date()) ? sp.session : null));
-  const extra = useRef<Pick<StoredPiece, 'session' | 'sessions' | 'days' | 'bestRun' | 'nudgedOn'>>({ session: sp.session && !stale ? sp.session : undefined, sessions: sp.sessions, days: sp.days, bestRun: sp.bestRun, nudgedOn: sp.nudgedOn });
+  const extra = useRef<Pick<StoredPiece, 'session' | 'sessions' | 'days' | 'bestRun' | 'nudgedOn' | 'closed'>>({ session: sp.session && !stale ? sp.session : undefined, sessions: sp.sessions, days: sp.days, bestRun: sp.bestRun, nudgedOn: sp.nudgedOn, closed: sp.closed });
   /** The coach's state when this screen opened: a new session's "before". */
   const opened = useRef(plan);
   /** Paused time since the last take (left out of the active minutes). */
@@ -742,6 +747,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       if (st.run >= 3) onPieceRun?.(sp.libId ?? sp.id, st.run, take.at, lib ? { en: lib.title.en, he: lib.title.he } : { en: p.title, he: p.title });
     }
     extra.current = { ...x, session, days, bestRun };
+    // owner 2026-12-07: the session's activity record grows with every take (no Back needed, nothing waits for the
+    // next opening on this device): the phone's Progress shows it within seconds
+    activityStore.noteSession({ id: pieceSessionId(settings.activeCourse, session.startedAt), lessonId: 'log:piece', course: normCourse(settings.activeCourse), startedAt: session.startedAt, lastAt: take.at, durationMs: session.activeMs, takes: session.takes.length, clean: session.takes.filter(cleanTake).length });
   };
   /** How long a timed take lasted: the passage's beats at its tempo. */
   const takeMs = (from: number, to: number, tempo: number) => (p.bars.slice(from, to + 1).reduce((a, b) => a + b.beats, 0) * 60000) / Math.max(20, tempo);
@@ -771,10 +779,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const sum = summarise(sp.plan, sp.flow ?? flow, s, true);
     const at = new Date(s.takes[s.takes.length - 1].at);
     const day = localDay(at);
-    extra.current = { ...extra.current, session: undefined, sessions: pushStat(extra.current.sessions, statOf(sum.data, day)) };
+    extra.current = { ...extra.current, session: undefined, sessions: pushStat(extra.current.sessions, { ...statOf(sum.data, day), sid: s.id }), closed: closeSession(extra.current.closed, s.id) };
     onSave({ ...sp, plan, flow, ...extra.current, minutes: { ...sp.minutes, [day]: (sp.minutes[day] ?? 0) + sum.data.minutes } });
     // booked on the day it was practised: opening a piece never keeps today's streak alive (review S1)
-    if (sum.data.minutes >= 1) onMinutes(sum.data.minutes, sum.data.clean, at);
+    if (sum.data.minutes >= 1) onMinutes(sum.data.minutes, sum.data.clean, at, s.startedAt);
     setSummary(sum);
     void say([sum.words.title, sum.words.lines[0]?.text ?? null]);
   };
@@ -815,11 +823,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const cleanN = s ? s.takes.filter(cleanTake).length : 0;
     if (s?.takes.length) {
       const data = pieceSummary({ bars: p.bars.length, start: s.start, end: cur.pl, takes: s.takes, activeMs: s.activeMs });
-      extra.current = { ...extra.current, sessions: pushStat(extra.current.sessions, statOf(data, day)) };
+      extra.current = { ...extra.current, sessions: pushStat(extra.current.sessions, { ...statOf(data, day), sid: s.id }), closed: closeSession(extra.current.closed, s.id) };
     }
     extra.current = { ...extra.current, session: undefined };
     onSave({ ...sp, plan: cur.pl, flow: cur.fl, ...extra.current, minutes: { ...sp.minutes, [day]: (sp.minutes[day] ?? 0) + min } });
-    if (min >= 1) onMinutes(min, cleanN, lastAt);
+    if (min >= 1) onMinutes(min, cleanN, lastAt, s?.startedAt);
     onBack();
   };
   /** "Practise these bars": the weak bars go to the coach's trouble queue and practice carries on at once (§2.4, Q5). */
