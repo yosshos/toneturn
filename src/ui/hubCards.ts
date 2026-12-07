@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import type { Starts } from '../storage/testRows';
-import { currentLevel, levelDone, levelMaybeDone, levelWarm, levelWarmSteps, passableKinds } from '../engine/drills/plan';
+import { currentLevel, levelDone, levelMaybeDone, levelWarm, levelWarmSteps, passableKinds, withItemsSnapshot } from '../engine/drills/plan';
 import { familyLevel } from '../engine/drills/ladder';
 import { hubFamilyLevel, specRowOf, type HubInst } from '../engine/drills/offerLevel';
 import { matrixInst } from './todayTech';
@@ -70,6 +70,9 @@ type LevelPart = Pick<HubCard, 'cur' | 'done' | 'direct'>;
  * fails to generate) is logged and shows its current level without pips — never '…' for ever.
  */
 function levelPart(f: FamilyDef, c: Ctx, cur?: LevelDef | null): LevelPart {
+  return withItemsSnapshot(c.items, () => levelPartOf(f, c, cur));
+}
+function levelPartOf(f: FamilyDef, c: Ctx, cur?: LevelDef | null): LevelPart {
   try {
     return {
       cur: cur ?? hubFamilyLevel(f, c.items, c.order, c.starts[f.id], c.inst),
@@ -144,7 +147,7 @@ export function useHubCards(fams: FamilyDef[], shown: FamilyDef[], items: Record
         for (const sp of (first as LevelDef | null)?.specs ?? []) yield () => void specRowOf(f.id, sp);
         // the hub's level (the offer gate may read other families' levels) apart from the pips
         let cur: LevelDef | null = null;
-        yield () => void (cur = hubFamilyLevel(f, base.ctx.items, base.ctx.order, base.ctx.starts[f.id], base.ctx.inst));
+        yield () => void (cur = withItemsSnapshot(base.ctx.items, () => hubFamilyLevel(f, base.ctx.items, base.ctx.order, base.ctx.starts[f.id], base.ctx.inst)));
         yield () => {
           if (!base.done.has(f.id)) base.done.set(f.id, levelPart(f, base.ctx, cur));
           bump();
