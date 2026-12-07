@@ -467,6 +467,10 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   return o.target && want >= o.target - 1e-9 ? o.target : want;
 }
 
+/** The climb of a typical clean take (quality 0.5: one expected step) with no context — a start set from a read-through,
+ *  the wave just above a limit. Callers snap it to their grid. */
+export const typicalUpNps = (at: number): number => upNps(at, 0.5);
+
 export interface StepCtx extends MissCtx, UpCtx {
   /** The quality, when the caller measured it another way (else takeQuality(m, drill, margin)). */
   q?: number;

@@ -438,6 +438,9 @@ describe('one tempo step for every coach (§9.2b)', () => {
     const banned = [
       // the step formulas the three old versions had: × (1 + stepCap …), the piece's 5 / 3 / 2 % curve, its margin factors
       /\(\s*1\s*\+\s*stepCap\(/,
+      /\(\s*1\s*\+\s*expectedStep\(/,
+      // the fixed redo shares (LickTrainer / EncoreRun "× 0.9", the bar loop) and fixed climbs (× 1.03 / × 1.04)
+      /(?:bpm|Bpm|tempo)\s*\*\s*1\.0[1-9]\b/,
       /\bstepPct\b/,
       /\bstepAfter\b/,
       /stepCap\([^)]*\)\s*\*\s*q\b/,

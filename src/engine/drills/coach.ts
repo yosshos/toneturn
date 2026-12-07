@@ -22,7 +22,7 @@ import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, reachedBpm, startBpm, touched } from './achievement';
 import { reachedOf } from './reached';
-import { afterMiss, CATCH_UP, dropNps, expectedStep, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, takeQuality, stepCtx, tempoStep, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
+import { afterMiss, CATCH_UP, dropNps, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, takeQuality, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
@@ -1439,8 +1439,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       // after a limit, the next wave goes to just above it (a few ♩ at a time there), not past it in one jump
       // (challenge-rises-without-rank: past the target the ceiling is the stretch over the best, not a fixed 1.6 × target)
       const roof = Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target));
-      // (just above the limit: one expected step over it, tempoRule expectedStep — §9.2b, no share of its own)
-      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round(c.limit * (1 + expectedStep((c.limit * npbT) / 60))), take.bpm + 2) : roof) : target;
+      // (just above the limit: one expected step over it, tempoRule typicalUpNps — §9.2b, no share of its own)
+      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round((typicalUpNps((c.limit * npbT) / 60) * 60) / npbT), take.bpm + 2) : roof) : target;
       c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof), c.over ? upCtx : stepCtx(itNow, { npb: npbT, now, targetBpm: target, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps }));
       if (c.limit && take.bpm > c.limit) c.limit = take.bpm;
       const nb = coachTake(fam0, c, items, order, freeOk).bpm;
