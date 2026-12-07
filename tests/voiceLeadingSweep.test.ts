@@ -19,6 +19,8 @@
 //    contrary motion need one; a 4th or more never is.
 //  - Melody-led drills (a harmonised tune, chord melody, block-chord melody) leave the right hand's top note free: the
 //    melody leads, the voicing follows it. Drills that leap on purpose are tagged in TAGS, each with its reason.
+//  - Forms / positions drills (tag `forms`: A then B, every inversion, 1-3-7 then 1-7-3) change shape on purpose; there
+//    every voice counts and only a register jump leaps — the same shape an octave up / down would move a 3rd less.
 //  - Doubling: no onset (both hands together) sounds one pitch class twice, unless the drill is tagged (classical
 //    4-part / triad textures double the root by rule — but never the leading tone, checked; stride / octave bass,
 //    octave melody / locked hands, explicit octave drills).
@@ -59,9 +61,18 @@ export function optimum(a: number[], b: number[]): number {
   for (const p of perms(b)) best = Math.min(best, Math.max(...a.map((x, i) => cdist(x, p[i]))));
   return best;
 }
+/** The smallest largest-move reaching chord b as voiced, moved whole by octaves (the register a forms drill could pick). */
+export function octaveOptimum(a: number[], b: number[]): number {
+  let best = 99;
+  for (const sh of [-24, -12, 0, 12, 24]) best = Math.min(best, Math.max(...a.map((x, i) => Math.abs(x - (b[i] + sh)))));
+  return best;
+}
 export interface Leap { hand: string; from: Ev; to: Ev; move: number; opt: number }
-/** The leaps of one drill (see the header). */
-export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o: { allVoices: boolean; melodyTop: boolean }): Leap[] {
+/**
+ * The leaps of one drill (see the header). `forms`: a forms / positions drill (the shape changes on purpose): a change
+ * leaps only when the same shape an octave up or down would have moved a 3rd or more less (a register jump), see Tag.
+ */
+export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o: { allVoices: boolean; melodyTop: boolean; forms?: boolean }): Leap[] {
   const out: Leap[] = [];
   for (const hand of ['L', 'R']) {
     const evs = onsets(notes.filter((n) => (n.hand ?? 'R') === hand || (hand === 'R' && n.hand !== 'L' && n.hand !== 'R'))).filter((e) => pcCount(e.ps) >= 2);
@@ -79,8 +90,9 @@ export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o
       if (!a.length || a.length !== b.length) continue;
       const move = Math.max(...a.map((x, j) => Math.abs(x - b[j])));
       if (move < 5) continue;
-      const opt = optimum(a, b);
-      if (move > opt) out.push({ hand, from: evs[i - 1], to: evs[i], move, opt });
+      const opt = o.forms ? octaveOptimum(a, b) : optimum(a, b);
+      // forms: the shape change itself may cost a few semitones; a register jump would have saved a 3rd or more
+      if (o.forms ? move - opt >= 3 : move > opt) out.push({ hand, from: evs[i - 1], to: evs[i], move, opt });
     }
   }
   return out;
@@ -94,7 +106,12 @@ export const ltDoublings = (notes: { pitch: number; beat: number }[], tonic: num
 // ───────────────────────── tags (one place, each with its reason) ─────────────────────────
 /** Voicings with no root at the bottom: every voice is measured. */
 const ROOTLESS = /rootless|guide|drop|quartal|upper|two-hand|close|sowhat|barron/;
-type Tag = { leap?: string; melody?: string; doubles?: string };
+/**
+ * `forms`: a forms / positions drill (every position of a chord, A then B, 1-3-7 then 1-7-3): the shape changes are the
+ * content, so a voice may move a 4th between two shapes, but the register must stay continuous — each shape sits in
+ * the octave nearest the one before (a whole-shape octave jump is still a leap).
+ */
+type Tag = { leap?: string; melody?: string; doubles?: string; forms?: string };
 /** Keys: a family, `family:kind`, or `chart:<voicing>` / `cad:<voicing>` (every chart / guitar-cadence drill in it). */
 const STRIDE = 'stride / walking left hand: the bass leaps by design and the off-beat chord follows the bass (owner 2026-12-07 exception)';
 const STRIDE_DBL = 'stride / octave bass: the bass note is doubled at the octave, or sounds again in the chord, by definition';
@@ -129,8 +146,12 @@ const TAGS: Record<string, Tag> = {
   'k-reharm:rh-planing': { leap: 'planing: the same shape moved in parallel is the device taught' },
   'k-reharm:rh-planemel': { leap: 'planing under the melody: the same shape follows the melody in parallel (the device taught)' },
   // inversions, positions, octaves
-  'k-sharm:hl-ti': { leap: INV },
+  'k-sharm:hl-ti': { forms: INV },
   'k-sharm:hl-7i': { leap: INV },
+  'k-sharm:hl-ot': { forms: 'open triads in all three inversions on every degree (the drop 2 of each close inversion): every position on purpose' },
+  'k-sharm:hl-sh': { forms: 'shells 1-3-7 then 1-7-3 on every degree: both shell positions on purpose' },
+  'k-sharm:hl-w2': { forms: "the owner's two-hand A then B on every degree: both forms of each chord in turn (A on the 3rd, B on the 7th)" },
+  'k-sharm:hl-rl': { forms: 'rootless A then B on every degree: both forms of each chord in turn (A from the 3rd, B from the 7th)' },
   'g-harm:hl-ti': { leap: INV },
   'g-chords:triad-inv': { leap: INV, doubles: OPEN_GTR },
   'g-chords:caged-chords': { leap: OPEN_GTR, doubles: OPEN_GTR },
@@ -327,10 +348,7 @@ const PENDING_LEAP: Record<string, string> = {
   'k-reharm:rh-slip': 'generate.ts genReharm / colorDrills.ts — 1 takes; e.g. k-reharm-21#0 key 11: R 5.5:[66,71,76,80] -> 8:[55,60,65,69] (moves 11, could 2)',
   'k-reharm:rh-solo': 'generate.ts genReharm / colorDrills.ts — 16 takes; e.g. k-reharm-7#0 key 3: R 5.5:[58,64] -> 8:[63,68] (moves 5, could 2)',
   'k-sharm:cm-expand': 'harmLadder.ts genHarmPiano / Harris — 19 takes; e.g. k-sharm-33#0 key 1: R 5:[60,63,69] -> 6:[61,68,70] (moves 5, could 2)',
-  'k-sharm:hl-ot': 'harmLadder.ts genHarmPiano / Harris — 108 takes; e.g. k-sharm-53#0 key 0: R 0:[48,55] -> 1:[52,60] (moves 5, could 3)',
-  'k-sharm:hl-rl': 'harmLadder.ts genHarmPiano / Harris — 84 takes; e.g. k-sharm-62#0 key 0: L 0:[52,55,59,62] -> 1:[59,62,64,67] (moves 7, could 3)',
-  'k-sharm:hl-sh': 'harmLadder.ts genHarmPiano / Harris — 108 takes; e.g. k-sharm-57#0 key 0: L 10:[57,60,67] -> 12:[47,50,57] (moves 10, could 2)',
-  'k-sharm:hl-w2': 'harmLadder.ts genHarmPiano / Harris — 84 takes; e.g. k-sharm-61#0 key 0: L 2:[53,60,64] -> 3:[48,53,57] (moves 7, could 3)',
+  'k-sharm:hl-rl': "harmLadder.ts 'rl' — 71 takes; planned over the walk now, the rest range-forced: A / B on every degree inside the LH range A2–G4 (canonWave2) needs one register turn; e.g. k-sharm-62#0 key 1: L 1:[48,51,53,56] -> 2:[54,58,61,65] (moves 9, an octave lower 6 but below A2)",
   'k-sharm:mv-first': 'harmLadder.ts genHarmPiano / Harris — 11 takes; e.g. k-sharm-37#0 key 0: R 6:[64,67,69,72] -> 8:[69,71,74,77] (moves 5, could 2)',
   'k-sharm:shell4': 'harmLadder.ts genHarmPiano / Harris — 2 takes; e.g. k-sharm-39#0 key 0: L 12:[43,53] -> 14:[36,45] (moves 8, could 4)',
   'k-sharm:v7-d2': 'harmLadder.ts genHarmPiano / Harris — 2 takes; e.g. k-sharm-34#2 key 8: L 16:[39,46] -> 17:[44,53] (moves 7, could 5)',
@@ -445,8 +463,6 @@ const PENDING_DOUBLE: Record<string, string> = {
   'k-reharm:rh-planing': 'generate.ts genReharm / colorDrills.ts — 12 takes; e.g. k-reharm-10#0 key 0: 0:[38,50,55,60,65,69]',
   'k-reharm:rh-reharm': 'generate.ts genReharm / colorDrills.ts — 48 takes; e.g. k-reharm-4#0 key 0: 0:[36,47,62,64,67,71]',
   'k-sharm:cm-expand': 'harmLadder.ts genHarmPiano / Harris — 24 takes; e.g. k-sharm-33#0 key 0: 4:[55,60,64,67]',
-  'k-sharm:hl-7b': 'harmLadder.ts genHarmPiano / Harris — 156 takes; e.g. k-sharm-13#0 key 0: 0:[38,50,53,57,60]',
-  'k-sharm:hl-tb': 'harmLadder.ts genHarmPiano / Harris — 24 takes; e.g. k-sharm-10#6 key 0: 0:[41,53,57,60]',
   'k-sharm:mv-first': 'harmLadder.ts genHarmPiano / Harris — 12 takes; e.g. k-sharm-37#0 key 0: 0:[38,65,69,71,74]',
   'k-sharm:mv-mmm': 'harmLadder.ts genHarmPiano / Harris — 12 takes; e.g. k-sharm-37#2 key 0: 0:[36,64,67,69,72]',
   'k-sharm:sf-comp': 'harmLadder.ts genHarmPiano / Harris — 24 takes; e.g. k-sharm-30#0 key 0: 0:[36,64,67,69,72]',
@@ -536,7 +552,7 @@ function sweep(): Found {
       const d = key === 0 ? d0 : gen(it.spec, key);
       if (!d) continue;
       if (!tag.leap) {
-        const ls = leaps(d.notes, { allVoices: ROOTLESS.test(it.spec.kind), melodyTop: !!tag.melody });
+        const ls = leaps(d.notes, { allVoices: ROOTLESS.test(it.spec.kind) || !!tag.forms, melodyTop: !!tag.melody, forms: !!tag.forms });
         if (ls.length) add(leap, it.key, `${it.id} key ${key}: ${ls[0].hand} ${fmt(ls[0].from)} -> ${fmt(ls[0].to)} (moves ${ls[0].move}, could ${Math.max(2, ls[0].opt)}) ×${ls.length}`);
       }
       if (!tag.doubles) {

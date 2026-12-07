@@ -23,6 +23,7 @@ import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { autoFingering, itemIdOf, rhBase, sixLinePair } from './generate';
 import { noteAt, type Tuning } from '../fretboard';
+import { formsMotion, planAll } from './voicePlan';
 import { finish as gFinish, guitarItemId, MAX_FRET, type Ev, type GN, type GuitarLevelDef } from './guitar';
 
 type T2 = { en: string; he: string };
@@ -319,13 +320,16 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         }
         return out;
       };
+      // shells: the root walks the scale as it is (an octave of roots, up and back) from F2 … E3, so the top of the walk
+      // continues upward instead of dropping back into the window (voice-leading sweep, 2026-12-07)
+      const shBase = place(pc(0), 41);
       const forms = (k: number): { ps: number[]; lh: number }[] => {
         const r = pc(k), third = pc(k + 2), fifth = pc(k + 4), sev = pc(k + 6);
         // the diatonic 9th is a ♭9 (iii, vii of the major scale): the 11 in its place (owner Q5 / Q8)
         const nine = mod(pc(k + 1) - r, 12) === 1 ? pc(k + 3) : pc(k + 1);
         const thirteen = pc(k + 5);
         if (step === 'sh') {
-          const root = place(r, 46);
+          const root = shBase + d(k) - d(0);
           const a = stack([r, third, sev], root);
           const b = stack([r, sev, third], root);
           return [{ ps: a, lh: 3 }, { ps: b, lh: 1 }];
@@ -360,21 +364,32 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
       for (let k = n - 1; k >= 0; k--) seq.push(...forms(k).reverse());
       if (step === 'rl') {
         // rootless: every form inside one fixed LH range (top <= G4, bottom >= C3, down to A2 at most where that keeps the
-        // hand from leaping), so A and B never jump an octave; of the placements that fit, the one nearest the chord
-        // before (voice by voice; each semitone under C3 counts as 6), the first nearest A3
-        let prev: number[] | null = null;
-        for (const f of seq) {
+        // hand from leaping), so A and B never jump an octave. The placements are planned over the whole walk at once
+        // (voicePlan.planAll: voice-by-voice motion, a 4th or more priced heavily; each semitone under C3 counts as 6),
+        // the first nearest A3 — so the top of the walk turns without an octave drop (voice-leading sweep, 2026-12-07)
+        const cands = seq.map((f) => {
           const span = mod(f.ps[f.ps.length - 1] - f.ps[0], 12);
-          let best: number[] = [];
-          let cost = Infinity;
-          for (let lo = pitchIn(f.ps[0], RL_FLOOR); lo + span <= RL_HI; lo += 12) {
-            const ps = stack(f.ps, lo);
-            const c: number = (prev ? ps.reduce((acc, p, i) => acc + Math.abs(p - prev![i]), 0) : Math.abs(ps.reduce((a, p) => a + p, 0) / ps.length - 57)) + Math.max(0, RL_LO - lo) * 6;
-            if (c < cost) [best, cost] = [ps, c];
-          }
-          f.ps = best;
-          prev = best;
-        }
+          const out: number[][] = [];
+          for (let lo = pitchIn(f.ps[0], RL_FLOOR); lo + span <= RL_HI; lo += 12) out.push(stack(f.ps, lo));
+          return out;
+        });
+        const low = (ps: number[]) => Math.max(0, RL_LO - ps[0]) * 6;
+        const plan = planAll(cands, (a, b) => formsMotion(a, b) + low(b), (ps) => Math.abs(ps.reduce((a, p) => a + p, 0) / ps.length - 57) + low(ps));
+        seq.forEach((f, i) => (f.ps = plan[i]));
+      }
+      if (step === 'w2') {
+        // two-hand A / B: each form moved whole by octaves (LH bottom E2 … A3), the register planned over the walk so
+        // neither hand jumps an octave where the shape change alone would do (voice-leading sweep, 2026-12-07)
+        type W = { ps: number[]; lh: number };
+        const cands: W[][] = seq.map((f) => [-12, 0, 12].map((sh) => ({ ps: f.ps.map((p) => p + sh), lh: f.lh })).filter((x) => x.ps[0] >= 40 && x.ps[0] <= 59));
+        const hands = (x: W) => [x.ps.slice(0, x.lh), x.ps.slice(x.lh)];
+        const reg = (x: W) => 0.3 * Math.abs(x.ps[0] - 47);
+        const plan = planAll(cands, (a, b) => {
+          const [al, ar] = hands(a);
+          const [bl, br] = hands(b);
+          return formsMotion(al, bl) + formsMotion(ar, br) + reg(b);
+        }, reg);
+        seq.forEach((f, i) => (f.ps = plan[i].ps));
       }
       for (const f of seq) push(f.ps, 1, { pcs: pcsOf(f.ps), lh: f.lh });
       break;
@@ -664,9 +679,19 @@ export function genHarmPiano(s: DrillSpec): Drill {
       if (e.lh !== undefined) id = n.addSplit(e.beat, e.dur, e.ps.map((p, j) => ({ hand: j < e.lh! ? ('L' as const) : ('R' as const), p, extra: spellOf(p) })));
       else if (drop) id = n.addSplit(e.beat, e.dur, e.ps.map((p, j) => ({ hand: j === 0 || (step === 'd24' && j === 1) ? 'L' : 'R', p })));
       else if (names) id = n.addSplit(e.beat, e.dur, e.ps.map((p) => ({ hand: 'R' as const, p, extra: spellOf(p) })));
-      else if (s.hands === 'RL') id = n.addSplit(e.beat, e.dur, [{ hand: 'L', p: pitchIn(rootPc(key, sc, step, ks[i]), 33) }, ...e.ps.map((p) => ({ hand: 'R' as const, p }))]);
-      else id = n.add(e.beat, e.dur, 'R', e.ps)!;
-      const pcs = s.hands === 'RL' && !drop && !w2 ? [...new Set([...e.pcs, rootPc(key, sc, step, ks[i])])].sort((a, b) => a - b) : e.pcs;
+      else if (s.hands === 'RL' && isHarris(sc)) {
+        // the Harris scales (owner 2026-12-07): no LH root under a 6th / diminished chord that holds it — the moving
+        // inversions stay as they are, spread over the hands as drop 2 (the second voice from the top an octave down)
+        const ps = e.ps.slice().sort((a, c) => a - c);
+        const dv = ps.length - 2;
+        id = n.addSplit(e.beat, e.dur, ps.map((p, j) => (j === dv ? { hand: 'L' as const, p: p - 12 } : { hand: 'R' as const, p })));
+      } else if (s.hands === 'RL') {
+        // LH root, RH the rest of the chord (no doubled root, owner 2026-12-07: no doubled notes in a voicing); the root
+        // is the block chord's bottom note, so the melody on top is untouched
+        const rp = rootPc(key, sc, step, ks[i]);
+        id = n.addSplit(e.beat, e.dur, [{ hand: 'L', p: pitchIn(rp, 33) }, ...e.ps.filter((p) => mod(p, 12) !== rp).map((p) => ({ hand: 'R' as const, p }))]);
+      } else id = n.add(e.beat, e.dur, 'R', e.ps)!;
+      const pcs = s.hands === 'RL' && !drop && !w2 && !isHarris(sc) ? [...new Set([...e.pcs, rootPc(key, sc, step, ks[i])])].sort((a, b) => a - b) : e.pcs;
       sets.push({ chordId: id, required: pcs, allowed: pcs });
     } else {
       const extra: Partial<ExpNote> = e.ps.length === 1 ? spellOf(e.ps[0]) : {};
@@ -680,7 +705,7 @@ export function genHarmPiano(s: DrillSpec): Drill {
   });
   const harris = isHarris(sc) && (step === 'line' || step === '3b' || step === '7a');
   const goal: Partial<DrillGoal> = chordStep ? { evenness: false, chordSets: sets } : harris && step === 'line' ? { chordTonesOnBeats: true } : {};
-  const hn = s.hands === 'RL' && !drop && !w2 ? t(' · LH root', ' · שורש ביד שמאל') : t('', '');
+  const hn = s.hands === 'RL' && !drop && !w2 ? (isHarris(sc) ? t(' · drop 2', ' · דרופ 2') : t(' · LH root', ' · שורש ביד שמאל')) : t('', '');
   const st = (isHarris(sc) && STEP_TH[step]) || STEP_T[step];
   const title = t(`${kName(key, sc)} ${sc.name.en}: ${st.en}${hn.en}`, `${kName(key, sc)} ${sc.name.he}: ${st.he}${hn.he}`);
   const bpm = { line: 72, '3b': 66, '3t': 60, ta: 50, tb: 50, '7a': 60, '7b': 50, d2: 46, d3: 46, d24: 46, ti: 50, c4: 66, '9a': 60, '7i': 50, '7ia': 44, ot: 50, sh: 50, q3: 50, q4: 46, w2: 46, rl: 50, '9b': 46 }[step];
