@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release ToneTurn — merge a reviewed branch into redesign-v2, bump version + CHANGELOG, run checks, commit with a private index, push to main, verify CI and the live bundle. Use for every deploy.
+description: Release ToneTurn — merge a reviewed branch into redesign-v2, bump version + CHANGELOG, run checks (also in UTC), commit with a private index, push to the release branch, CI promotes main only on green, verify the live bundle. Use for every deploy.
 ---
 
 # ToneTurn release
@@ -26,7 +26,8 @@ python -I .claude/tools/bump.py <X.Y.Z> $S/notes.json
 ## 3. Checks, in this order
 - `npx tsc -b` must pass.
 - `npm run -s test:gate > $S/gate.log 2>&1`. The only failures allowed are in `specsIndex`, and only those caused by untracked or WIP spec drafts.
-- Full suite in the background: `npx vitest run > $S/full.log 2>&1`. Never run two full suites at the same time.
+- Full suite in the background, **in UTC** (CI's zone; 0.192.0 went red only there): `TZ=UTC npx vitest run > $S/full.log 2>&1`. Never run two full suites at the same time.
+- Coach phrases changed? Re-record the voice lines first (`npm run -s voice:lines` then `node scripts/voice/render.mjs --src coach`) and commit `public/voice/en`; `voiceFiles` fails otherwise.
   - If something fails, rerun only the failing files on their own.
   - Perf budgets and timeouts (badgesGuard, keyMatrixPerf, placementSim, switchGen, tendency, drills, bassContent, pieceInstrument) are known to be load-sensitive. They count as passing if the change does not touch their code.
 
@@ -56,17 +57,22 @@ cd $S/wtrel && npx vitest run tests/specsIndex.test.ts
 ```
 It must pass. Afterwards remove the worktree: `git worktree remove -f -f $S/wtrel`.
 
-## 6. Push
+## 6. Push to `release` (owner 2026-12-07: nothing goes live on red)
 ```bash
-git push -q origin redesign-v2:main && git branch -f main redesign-v2
+git push -q origin redesign-v2:release
 ```
+Never push to `main` directly. The workflow (`.github/workflows/pages.yml`) runs the typecheck and the full suite on
+`release`; only on green does it fast-forward `main` to the tested commit (Netlify builds `main`) and deploy Pages.
+Perf budgets run in a separate non-blocking job.
 
 ## 7. Verify (run in the background)
 ```bash
-id=$(gh run list -b main -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $id --exit-status >/dev/null 2>&1; gh run view $id --json conclusion -q .conclusion
+id=$(gh run list -b release -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $id --exit-status >/dev/null 2>&1; gh run view $id --json conclusion,jobs -q '.conclusion'
+git fetch -q origin main && git branch -f main origin/main
 js=$(curl -s https://7sense.netlify.app/ | grep -o 'assets/index-[^"]*\.js' | head -1); curl -s https://7sense.netlify.app/$js | grep -o 'X\.Y\.Z' | head -1
 ```
-If `gh run watch` drops because of the network, run it again.
+Red: nothing went live. Read `gh run view $id --log-failed`, fix, and release again (a patch version). The site
+can take a few minutes after `main` moves. If `gh run watch` drops because of the network, run it again.
 
 ## 8. Clean up
 Delete merged agent worktrees without asking:
