@@ -1096,6 +1096,10 @@ export interface TakeMetrics {
   octave?: { shift: number; scope: 'all' | 'hand' | 'run'; hand: 'R' | 'L' | null; bar: number; line: { en: string; he: string }; /** Owner 2026-12-06: right except for this whole-take displacement (graded again moved back: clean or almost) — not clean, no tempo penalty (tempoRule noTempoPenalty); wrong / missing / accuracy are the moved-back grade's. */ only?: true };
   /** Owner 2026-12-06: not clean only on 1–2 wrong or missing notes (the rest of the take within "almost") — no tempo penalty. */
   slip?: true;
+  /** L-134 (owner 2026-12-07): both hands were asked and one hand was left out (at most a quarter of its notes), while the
+   *  other hand's own notes were clean or almost (graded again on that hand alone). Another exercise played, not a miss:
+   *  not clean, no tempo penalty, no stage change (tempoRule noTempoPenalty). `hand`: the hand left out. */
+  oneHand?: { hand: 'R' | 'L'; played: 'clean' | 'almost' };
   /** SPEC-CLIMB-SYNC §9.2a: the worst factor other than the notes (hands, evenness, timing SD, touch …) as a multiple of
    *  its band threshold (1 = at the limit, 1.5 = the edge of "almost"); 0 = none. Read by tempoRule missGrade. */
   worst?: number;

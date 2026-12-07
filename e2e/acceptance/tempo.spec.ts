@@ -22,8 +22,12 @@ const item = (id: string, hands: 'R' | 'L' | 'RL', bpm: number, daysAgo: number)
   history: [{ at: day(daysAgo), bpm, cv: 0.04 }],
   rubato: { free: 2, quarters: 1 },
 });
-const precise = (i: number) => [2, -1, 3, -2, 1, -3, 2, 0][i % 8];
-const sloppy = (i: number) => [22, -20, 18, -24, 15, -19, 23, -17][i % 8];
+// The scatter is per beat (both hands together at a beat): indexed per note, the two hands of a hands-together scale sat
+// ~40 ms apart, past the T1 hands limit (30 ms), and every "sloppy-clean" take was graded "almost" (held) ג€” L-150 then
+// measured holds, not the climb (2026-12-07). The looser scatter stays inside the clean limits with a lower quality.
+const perBeat = (xs: number[]) => (_i: number, n: { beat: number }) => xs[Math.round(n.beat * 4) % xs.length];
+const precise = perBeat([2, -1, 3, -2, 1, -3, 2, 0]);
+const sloppy = perBeat([9, -7, 11, -10, 6, -9, 10, -8]);
 const nps = (t: TakeInfo) => {
   const beats = [...new Set(t.notes.map((n) => n.beat))];
   const span = Math.max(...beats) - Math.min(...beats);
@@ -53,7 +57,8 @@ test('climb: sixteen clean takes in one key session (step size, ceiling, challen
   // steps on the same item after a clean take, by precision of the take before
   const steps: { prec: boolean; pct: number }[] = [];
   for (let i = 1; i < recs.length; i++)
-    if (recs[i].take.itemId === recs[i - 1].take.itemId && /^(Clean|Nice|Great|Faster|Good|That was easy)/i.test(recs[i - 1].after)) steps.push({ prec: recs[i - 1].label === 'precise', pct: (nps(recs[i].take) / nps(recs[i - 1].take) - 1) * 100 });
+    // (a declared hold ג€” the target reached, the click thinning at the same tempo ג€” is not a step)
+    if (recs[i].take.itemId === recs[i - 1].take.itemId && /^(Clean|Nice|Great|Faster|Good|That was easy)/i.test(recs[i - 1].after) && !/Same tempo|Target reached/i.test(recs[i - 1].after)) steps.push({ prec: recs[i - 1].label === 'precise', pct: (nps(recs[i].take) / nps(recs[i - 1].take) - 1) * 100 });
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
   const pStep = avg(steps.filter((s) => s.prec).map((s) => s.pct));
   const sStep = avg(steps.filter((s) => !s.prec).map((s) => s.pct));

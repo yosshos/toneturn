@@ -1189,7 +1189,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       })
     : null;
   const noPen = m.verdict !== 'clean' && m.verdict !== 'almost' && (mg ? mg.grade === 'hold' : noTempoPenalty(m));
-  const octOnly = noPen && !!m.octave?.only;
+  // an octave-only take and one hand alone where both were asked (L-134) are no evidence about the tempo
+  const octOnly = noPen && (!!m.octave?.only || !!m.oneHand);
   const verdict = m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' || noPen ? 'almost' : 'miss';
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
@@ -1630,7 +1631,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       if (octOnly) ks.stepTakes = Math.max(0, ks.stepTakes - 1);
       const gl = mg ? missGradeLine(mg) : null;
       if (ks.stepTakes >= STEP_TAKES) limit(s.kind === 'coord' ? here.bpm : (ks.good?.bpm ?? take.bpm));
-      else dir = gl ? [gl] : ['again'];
+      else dir = gl ? [gl] : m.oneHand ? ['both', 'again'] : ['again'];
     } else if (s.kind === 'coord') {
       // §3.6: coordination and range at the comfort tempo — two clean takes, or one easy one; no climbing. "Almost" holds
       // (three in a row: one mark back); two misses: 10 % slower; failing again after a step back = today's limit (#3)

@@ -1392,6 +1392,21 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // (a wrong key is one wrong played note and one missing written note: the larger count is the number of slips)
   const slips = Math.max(wrong, missing);
   const slip = verdict === 'not' && !octOnly && slips >= 1 && slips <= 2 && hesitations <= 1 && others.every((f) => f === noteF || f.sev <= 1.5);
+  // L-134 (owner 2026-12-07): both hands asked, one hand left out (≤ ¼ of its notes played) and the other hand right on its
+  // own (graded again on its notes alone: clean or almost) — another exercise played, not a miss: no tempo penalty
+  const oneHand = verdict !== 'clean' && !octOnly && !opts.octaveRegrade && !opts.voice && !goal.improv ? (() => {
+    for (const h of ['L', 'R'] as const) {
+      const mine = exp.map((n, i) => (n.hand === h ? i : -1)).filter((i) => i >= 0);
+      const rest = exp.filter((n) => n.hand !== h);
+      if (mine.length < 2 || rest.length < 2) continue;
+      if (mine.filter((i) => match[i] !== null).length > Math.floor(mine.length / 4)) continue;
+      const other = h === 'L' ? 'R' : 'L';
+      if (!rest.every((n) => n.hand === other)) continue;
+      const m2 = analyzeTake({ ...drill, notes: rest, spec: { ...drill.spec, hands: other } }, bpm, played0, cal, { ...opts, octaveRegrade: true });
+      if (m2.verdict === 'clean' || m2.verdict === 'almost') return { hand: h, played: m2.verdict };
+    }
+    return null;
+  })() : null;
 
   // Pedalling drills: the changes (B5: kept per change for the marks); a clean take names the pedal.
   const pc = goal.pedal ? touch.report.pedal : undefined;
@@ -1433,6 +1448,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(ga.graces.total ? { graces: ga.graces } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
     ...(slip ? { slip: true as const } : {}),
+    ...(oneHand ? { oneHand } : {}),
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
     worst: Math.round(others.filter((f) => f !== noteF).reduce((a, f) => Math.max(a, f.sev), 0) * 100) / 100,
     sdLim: th.sd,
