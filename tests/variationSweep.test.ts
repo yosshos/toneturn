@@ -57,8 +57,8 @@ interface Row {
 const mostly = (i: number, t: CoachTake): V => (t.variation ? 'clean' : i % 7 === 6 ? 'not' : 'clean');
 const plainSnap = (st: ItemState | undefined) => JSON.stringify(st ? { passLog: st.passLog, ceil: st.ceil, cold: st.cold, coldAt: st.coldAt, cleanBpm: st.cleanBpm, takes: st.takes, stages: st.stages } : null);
 
-function session(f: FamilyDef, items: Record<string, ItemState>, bg: CoachBackground, player = mostly, n = 400): { rows: Row[]; items: Record<string, ItemState>; ended: boolean } {
-  let now = T0;
+function session(f: FamilyDef, items: Record<string, ItemState>, bg: CoachBackground, player = mostly, n = 400, t0 = T0): { rows: Row[]; items: Record<string, ItemState>; ended: boolean } {
+  let now = t0;
   let c = coachStart(f, items, order, now, bg);
   const rows: Row[] = [];
   let ended = false;
@@ -143,11 +143,25 @@ const KEY_LEVELS = [
 describe('the variation layer in a 30-minute key session (tier 4)', () => {
   for (const [name, key] of [['A♭ major', 8], ['C major', 0]] as const)
     it(`${name}: dynamics and an approach lick appear by themselves; never in a coordination stage / cold check / warm-up`, () => {
+      // a lick or a lens is a draw (about 1 visit in 3): over four days of 30 minutes each appears at least once (the selection rotates the rungs: the shapes a lick leads into are not in every day's set) — one session
+      // alone depends on the zone (the day boundary moves the measuring takes and so the visits; CI runs in UTC)
       const items = seed(KEY_LEVELS, key);
-      const f = keySessionLadder(P, key, 'major', 4, items, { instrument: 'piano', now: T0 }) as FamilyDef;
-      const { rows, ended } = session(f, items, { noProbe: true, minutes: 30 });
-      const trace = traceOf(rows);
-      expect(ended, trace).toBe(true);
+      const all: Row[] = [];
+      let trace = '';
+      for (const day of [0, 1, 2, 3]) {
+        const t0 = T0 + day * 86_400_000;
+        const f = keySessionLadder(P, key, 'major', 4, items, { instrument: 'piano', now: t0 }) as FamilyDef;
+        const { rows, ended } = session(f, items, { noProbe: true, minutes: 30 }, mostly, 400, t0);
+        const tr = traceOf(rows);
+        expect(ended, tr).toBe(true);
+        // a variation varies the practice, never takes it over
+        expect(rows.filter((r) => r.t.variation).length, tr).toBeLessThanOrEqual(Math.ceil(rows.length / 5));
+        invariants(rows, tr);
+        all.push(...rows);
+        trace += `${tr}
+`;
+      }
+      const rows = all;
       const vars = rows.filter((r) => r.t.variation);
       expect(vars.filter((r) => r.t.variation!.kind === 'lens').length, trace).toBeGreaterThanOrEqual(1);
       expect(vars.filter((r) => r.t.variation!.kind === 'lick').length, trace).toBeGreaterThanOrEqual(1);
@@ -157,9 +171,6 @@ describe('the variation layer in a 30-minute key session (tier 4)', () => {
         expect(r.t.drill.spec.key).toBe(key);
       }
       expect(vars.find((x) => x.t.variation!.kind === 'lick')!.t.drill.spec.kind).toMatch(/^kl-1-/);
-      // a variation varies the practice, never takes it over
-      expect(vars.length, trace).toBeLessThanOrEqual(Math.ceil(rows.length / 5));
-      invariants(rows, trace);
     });
 
   it('the exact flag (a teacher assignment) and the settings toggle switch the layer off', () => {

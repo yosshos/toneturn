@@ -42,6 +42,9 @@ export function warmRedoBpm(m: TakeMetrics, bpm: number, npb: number): number {
  */
 export function endTempo(st: ItemState | undefined, now: number = Date.now()): { day: string; bpm: number } | null {
   if (!st) return null;
+  // a dynamics variation's own item (variation.ts, ':lens-' ids) is never measured: it never passes, it only varies the
+  // practice (the old-item fallback below had made it due every day)
+  if (st.itemId?.includes(':lens-')) return null;
   if (st.endBpm && st.endBpm.bpm > 0) return st.endBpm;
   const r = reachedOf(st, now);
   if (!(r > 0) || !st.last) return null;
