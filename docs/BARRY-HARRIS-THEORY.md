@@ -177,7 +177,8 @@ Every step runs rubato first, then the tempo ladder, on piano and guitar (and ba
 - **Next move:** raise two consecutive dim notes, return, then lower them (E♭6 → C°7 → A♭6).
 - **Major – minor – minor/6:** C6 – B°7 – C6/A – A♭°7 – C6/G – Am6/F♯. It leads to the half-diminished a tritone away.
 - **6th – 6th – 6th:** think F6 – Dm6 – C6 for ii–V–I, or use a single C6-dim scale over all of it.
-- **Dominants from a dim:** Harris's moves are all half steps. Put a bass a half step below any note of the diminished chord. A whole-step raise gives the same 7♭9 arithmetically, but it is not how Harris teaches it.
+- **Dominants from a dim:** lower one note a half step (or put a bass a half step below any note of the diminished chord); the lowered note is the dominant's root.
+- **Borrowing from the neighbours moves to the next scale note, a half step OR a whole step** (owner, 2026-12-07; this corrects an earlier line here saying all Harris moves are half steps). In C6-dim (C D E F G G♯ A B) the dim notes borrow up B→C and A♭→A (half steps) but D→E and F→G (whole steps). Example: F°7 = F A♭ B D; D borrows E → F A♭ B E, a diminished-major-7 colour; over a G bass it is G13♭9 (7, ♭9, 3, 13). So the whole-step raise of a dim note is Harris borrowing, not only arithmetic.
 - **The tools:**
   - invert (drop 2);
   - slide along the scale;

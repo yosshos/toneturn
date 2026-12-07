@@ -5,7 +5,7 @@
 //
 // Attribution (docs/BARRY-HARRIS-THEORY.md §1, §3, §10): only the half-step moves are Harris's — lower one note → a
 // dominant 7th (the four brothers); raise one note → a minor 6th (the brother's 9th chord without its root). The
-// whole-step and two-note moves are voicing arithmetic and are titled "colours", never Harris.
+// whole-step moves are Harris borrowing from the neighbours (owner 2026-12-07: in C6-dim D→E and F→G are whole steps).
 //
 // Levels: 1 lower ½ (Harris) · 2 raise ½ (Harris) · 3 raise a whole step (7♭9) · 4–5 the two-note colours (the tritone
 // pair's 7♭5 / 7♯5 / 13, then 13♭9 / 7sus4 / 7♯9; split so no piano family is under 7 levels) · 6 every move in drop 2 ·

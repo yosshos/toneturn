@@ -44,7 +44,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([60, 64, 67, 69], 0.8), chord([60, 64, 68, 69], 0.8), chord([60, 64, 67, 69])],
       },
       {
-        say: { en: 'Lower one note of a diminished chord a half step and you get a dominant 7th. Keep the diminished and put a bass a half step below any of its notes: a dominant with a flat 9. Barry’s moves are all half steps.', he: 'מורידים צליל אחד של אקורד מוקטן בחצי טון ומקבלים ספטאקורד דומיננטי. משאירים את המוקטן ושמים בס חצי טון מתחת לאחד הצלילים שלו: דומיננט עם ♭9. כל התנועות של בארי הן בחצאי טונים.' },
+        say: { en: 'Lower one note of a diminished chord a half step and you get a dominant 7th. Keep the diminished and put a bass a half step below any of its notes: a dominant with a flat 9. Borrowing from the neighbours moves a note to the next note of the scale: a half step or a whole step.', he: 'מורידים צליל אחד של אקורד מוקטן בחצי טון ומקבלים ספטאקורד דומיננטי. משאירים את המוקטן ושמים בס חצי טון מתחת לאחד הצלילים שלו: דומיננט עם ♭9. בהשאלה מהשכנים צליל עובר לצליל הבא בסולם: חצי טון או טון שלם.' },
         play: [chord([59, 62, 65, 68], 0.8), chord([59, 62, 65, 67], 0.8), chord([43, 59, 62, 65, 68], 0.9), chord([60, 64, 67, 69])],
       },
       {
