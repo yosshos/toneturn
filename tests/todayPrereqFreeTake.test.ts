@@ -97,7 +97,9 @@ describe('Today run (skilled, the matrix ladder): a new item starts rubato, then
     const c = coachStart(fam, items, order, Date.parse(`${DAY}T10:00:00`), bg);
     const d = coachTake(fam, c, items, order).drill;
     const target = itemTargetBpm(d);
-    items[d.itemId] = { ...newItem(d), takes: 3, cleanBpm: Math.round(target * 0.8), rubato: { free: 2, quarters: 2 }, last: '2026-11-29' };
+    // (measured today already — owner Q42, warmUp.ts: an item due for its measuring take opens at last time's finishing
+    // tempo instead, tests/warmUpMeasure.test.ts; this case is the carry)
+    items[d.itemId] = { ...newItem(d), takes: 3, cleanBpm: Math.round(target * 0.8), rubato: { free: 2, quarters: 2 }, last: `${DAY}T09:00:00`, endBpm: { day: DAY, bpm: Math.round(target * 0.8) }, measAt: `${DAY}T09:00:00` };
     c.carry = 1;
     // a run already under way (the carry was earned by takes before): past the session's warm-up take (tempoRule.ts)
     c.takes = 1;
