@@ -447,8 +447,23 @@ function placeNames(q: Extract<Question, { kind: 'place' }>, key: string, nm: Na
     const m = Number(x.split(':')[0]);
     if (!Number.isFinite(m)) return x;
     const s = spellMidi(q.match === 'pc' ? 60 + m : m, keyPc);
-    return displayNote({ letter: s.letter as PitchClass['letter'], acc: s.acc }, nm, l);
+    const name = displayNote({ letter: s.letter as PitchClass['letter'], acc: s.acc }, nm, l);
+    // the exact octave counts (reading on the staff, finding the key): say which one — middle C is C4
+    return q.match === 'pc' ? name : `${name}${Math.floor(m / 12) - 1}`;
   });
+}
+
+/**
+ * The answer as the feedback line shows it ("It was: …", "Correct …"), never a raw MIDI number (2026-12-08 owner: the
+ * reading exercise said "It was: 77"). tests/feedbackNoMidi.test.ts sweeps every topic for it.
+ */
+export function feedbackAnswerText(q: Question, a: Answer, l: Lang, nm: Naming = 'letter'): string {
+  if (q.kind === 'degree-seq') return String(a).split('-').join(' ');
+  if (q.kind === 'place') return placeNames(q, String(a), nm, l).join(' ');
+  if (q.kind === 'sing' || q.kind === 'sing-seq' || q.kind === 'sing-run') return '';
+  if (typeof a === 'number') return String(a);
+  const c = choiceLabel(q, a, l, nm);
+  return c.small || c.big;
 }
 
 /** An answer (right or given) in a few words, for summaries. */
@@ -473,6 +488,8 @@ export function answerShort(q: Question, a: Answer, l: Lang, nm: Naming = 'lette
 }
 
 export function answerWord(_q: Question, a: Answer, l: Lang, nm: Naming = 'letter'): string {
+  // entered notes are notes, never degrees or MIDI numbers
+  if (_q.kind === 'place') return placeNames(_q, String(a), nm, l).join(' ');
   if (typeof a === 'number') return deg(a, l);
   if (_q.kind === 'mode-id' && typeof a === 'string' && a in MODE_STEPS) return MODE_NAMES[a as ModeId][l];
   if (_q.kind === 'choice' && typeof a === 'string') return _q.names[a]?.[l] ?? a;
