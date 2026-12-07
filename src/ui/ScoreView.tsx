@@ -14,7 +14,7 @@ import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
 import { ARROW_MIN_SEC, BLIND_REF, diatonicPos, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
 import { cursorPos, scoreFitWidth, type ScoreGeometry } from '../engine/piece/scoreCursor';
-import { jumpAfter, ordEn, passOf, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
+import { ordEn, passOf, repeatBarlines, repeatCueAt, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
 
 export { cursorPos, type ScoreGeometry };
 
@@ -149,7 +149,7 @@ export function ScoreView({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats === 'signs' ? from : null);
+        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats ? from : null);
         // a later run that draws clears the text fallback of an earlier failed one
         setFailed(false);
         setDrawn({ geo, piece });
@@ -351,11 +351,19 @@ function RepeatMarks({ geo, piece, from, count, perLine, activeBar, style, lang 
         </span>,
       );
   }
+  // owner 2026-12-07 ("prepare me that a repeat is coming"): a bar ahead of the jump the marker speaks in words and the
+  // bar played next is lit (where the cursor goes after the jump)
+  const cue = repeatCueAt(piece, activeBar);
+  const tg = cue ? at(cue.target) : null;
+  if (cue && tg)
+    out.push(
+      <span key="jt" className="score-jump-next" style={{ left: `${tg.x0 * 100}%`, width: `${(tg.x1 - tg.x0) * 100}%`, top: `${(tg.y0 / geo.height) * 100}%`, height: `${((tg.y1 - tg.y0) / geo.height) * 100}%` }} data-score-jump-next={cue.target} aria-hidden="true" />,
+    );
   for (const j of jumps) {
     const g = at(j.at);
     if (!g) continue;
-    const soon = activeBar !== null && (activeBar === j.at || activeBar === j.at - 1);
-    const text = style === 'words' ? (j.back ? (he ? `↩ חזרה לתיבה ${j.toNumber}` : `↩ back to bar ${j.toNumber}`) : he ? `הלאה לתיבה ${j.toNumber}` : `→ on to bar ${j.toNumber}`) : `${j.back ? '↩' : '→'} ${j.toNumber}`;
+    const soon = cue?.jump.at === j.at;
+    const text = soon ? cue!.words[he ? 'he' : 'en'] : style === 'words' ? (j.back ? (he ? `↩ חזרה לתיבה ${j.toNumber}` : `↩ back to bar ${j.toNumber}`) : he ? `הלאה לתיבה ${j.toNumber}` : `→ on to bar ${j.toNumber}`) : `${j.back ? '↩' : '→'} ${j.toNumber}`;
     out.push(
       <span key={`j${j.at}`} className={`score-rep${soon ? ' soon' : ''}`} style={{ left: `${g.x1 * 100}%`, top: `${(g.y0 / geo.height) * 100}%` }} data-score-repeat={j.back ? 'back' : 'on'} data-soon={soon ? '1' : undefined}>
         {text}
@@ -619,6 +627,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   renderer.resize(W, H);
   const ctx = renderer.getContext();
   const geo: ScoreGeometry = { bars: [], width: W, height: H };
+  // owner 2026-12-07: the written repeat signs at every level (old stored pieces: from the jumps)
+  const signs = signsFrom !== null ? repeatBarlines(piece) : [];
   const vfKey = (m: number) => {
     const s = spellIn(m, keyPc, piece.sharps);
     return `${s.letter.toLowerCase()}${s.acc === -1 ? 'b' : s.acc === 1 ? '#' : ''}/${s.octave}`;
@@ -656,18 +666,17 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           bot?.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
         }
       }
-      // owner 2026-12-05 (levels 3+): the written repeat signs on the played-out score: the start and end signs on the
-      // first time through, the volta numbers on every ending bar
+      // owner 2026-12-05 / 2026-12-07 (every level): the written repeat signs on the played-out score: the start and end
+      // signs on the first time through, the volta numbers on every ending bar
       if (signsFrom !== null) {
         const pi = signsFrom + li * perLine + k;
         const pb = piece.bars[pi];
-        const first = passOf(piece, pi) === 1;
         for (const st of [top, bot]) {
           if (!st) continue;
-          if (pb?.rep?.start && first) st.setBegBarType(VF.Barline.type.REPEAT_BEGIN);
-          if (first && jumpAfter(piece, pi)?.back) st.setEndBarType(VF.Barline.type.REPEAT_END);
+          if (signs[pi]?.begin) st.setBegBarType(VF.Barline.type.REPEAT_BEGIN);
+          if (signs[pi]?.end) st.setEndBarType(VF.Barline.type.REPEAT_END);
         }
-        const end = pb?.rep?.ending;
+        const end = signs[pi]?.ending;
         if (end) {
           // the bracket runs over neighbouring bars of the same ending (consecutive in written order too)
           const same = (q: number) => piece.bars[q]?.rep?.ending?.join() === end.join() && Math.abs((piece.bars[q]?.w ?? -99) - (pb.w ?? -999)) === Math.abs(q - pi);

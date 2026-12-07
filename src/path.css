@@ -2307,6 +2307,7 @@ button.chip.on {
 .score-num { position: absolute; transform: translateY(-2px); font-size: 11px; line-height: 1; color: #555; pointer-events: none; }
 .score-rep { position: absolute; transform: translate(-100%, -2px); padding: 2px 6px; border-radius: 6px; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: #5b1a8f; background: #f1e8fb; border: 1.5px solid #5b1a8f; pointer-events: none; }
 .score-rep.soon { color: #fff; background: #5b1a8f; animation: score-rep-pulse 0.9s ease-in-out infinite alternate; }
+.score-jump-next { position: absolute; box-sizing: border-box; border-radius: 6px; pointer-events: none; outline: 2px dashed #5b1a8f; background: rgba(91, 26, 143, 0.08); }
 .score-pass { position: absolute; transform: translateY(-2px); padding: 1px 5px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #5b1a8f; background: #f1e8fb; pointer-events: none; }
 @keyframes score-rep-pulse { from { box-shadow: 0 0 0 0 rgba(91, 26, 143, 0.5); } to { box-shadow: 0 0 0 5px rgba(91, 26, 143, 0); } }
 @media (prefers-reduced-motion: reduce) { .score-rep.soon { animation: none; } }

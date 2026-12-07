@@ -73,9 +73,55 @@ export function segmentsOf(p: Piece, from: number, to: number): { from: number; 
 /** The jump right after bar k (the cue sits on bar k; it lights up a bar early). */
 export const jumpAfter = (p: Piece, k: number): RepeatJump | null => info(p).jumps.find((j) => j.at === k) ?? null;
 
-/** How the score shows repeats: plain words at levels 0–2, the written signs (and volta numbers) above. */
+/**
+ * Owner 2026-12-07 (the Minuet at level 1: "no repeat sign, nothing prepared me"): the written signs on the played-out
+ * score at EVERY level — per bar index, a repeat-start barline, a repeat-end barline (on the first time through) and the
+ * volta numbers. Pieces stored before 0.165 (no written signs) get them from the jumps: the end sign on the bar before a
+ * jump back, the start sign on the first time through of the bar it jumps to.
+ */
+export interface RepeatBarline {
+  begin?: true;
+  end?: true;
+  ending?: number[];
+}
+export function repeatBarlines(p: Piece): RepeatBarline[] {
+  const out: RepeatBarline[] = p.bars.map(() => ({}));
+  const written = p.bars.some((b) => b.rep);
+  p.bars.forEach((b, k) => {
+    const first = passOf(p, k) === 1;
+    if (written && b.rep?.start && first) out[k].begin = true;
+    if (first && jumpAfter(p, k)?.back) out[k].end = true;
+    if (b.rep?.ending) out[k].ending = b.rep.ending;
+  });
+  if (!written)
+    for (const j of repeatJumps(p)) {
+      if (!j.back) continue;
+      const target = p.bars.findIndex((b, k) => k <= j.at && b.number === j.toNumber && passOf(p, k) === 1);
+      if (target >= 0) out[target].begin = true;
+    }
+  return out;
+}
+
+/**
+ * The cue before a jump (owner 2026-12-07: "prepare me that a repeat is coming"): while the cursor is in the bar before
+ * the jump's bar or in it, the jump, the bar played next (lit on the score) and the words to show. Null elsewhere.
+ */
+export function repeatCueAt(p: Piece, activeBar: number | null): { jump: RepeatJump; target: number; words: { en: string; he: string } } | null {
+  if (activeBar === null || activeBar < 0) return null;
+  const jump = info(p).jumps.find((j) => activeBar === j.at || activeBar === j.at - 1);
+  if (!jump) return null;
+  const n = passOf(p, jump.at + 1);
+  const words = jump.back
+    ? { en: `↩ back to bar ${jump.toNumber}${n > 1 ? `, ${ordEn(n)} time` : ''}`, he: `↩ חזרה לתיבה ${jump.toNumber}${n > 1 ? (n === 2 ? ', פעם שנייה' : `, פעם ${n}`) : ''}` }
+    : { en: `→ on to bar ${jump.toNumber}`, he: `→ הלאה לתיבה ${jump.toNumber}` };
+  return { jump, target: jump.at + 1, words };
+}
+
+/** The jump marker's resting text: plain words at levels 0–2, the short sign ("↩ 1") above. Since 2026-12-07 the written
+ *  barlines and volta numbers are drawn at every level (repeatBarlines), and the lit cue always speaks in words. */
 export type RepeatStyle = 'words' | 'signs';
-/** The policy (docs: repeats memo 2026-12-05): unrolled at every level, words for beginners, signs from level 3. */
+/** The policy (repeats memo 2026-12-05, amended 2026-12-07): unrolled at every level with the written signs; the marker
+ *  in words for beginners, the short sign from level 3. */
 export const repeatStyleFor = (level: number | undefined): RepeatStyle => (level !== undefined && level <= 2 ? 'words' : 'signs');
 
 const ORD_EN = ['', '1st', '2nd', '3rd'];

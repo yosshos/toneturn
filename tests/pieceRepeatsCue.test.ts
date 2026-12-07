@@ -8,6 +8,8 @@ import { barLabel, chunkDrill, withCountIn } from '../src/engine/piece/toDrill';
 import { clickPlan } from '../src/engine/drills/timeline';
 import { countInCell } from '../src/ui/PocketMeter';
 import { ordEn } from '../src/engine/piece/repeats';
+import { repeatBarlines, repeatCueAt } from '../src/engine/piece/repeats';
+import { barAt as cursorBar } from '../src/engine/piece/scoreCursor';
 
 const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
 /** A stored piece from before 0.165: no written index, no signs (only the printed numbers). */
@@ -106,5 +108,43 @@ describe('the count-in: one bar, two below ♩ = 60', () => {
     // the clicks after the count-in are the same as a one-bar take's
     const one = clickPlan(d, 50);
     expect(slow.clicks.slice(6).map((c) => c.silent)).toEqual(one.clicks.slice(3).map((c) => c.silent));
+  });
+});
+
+// Owner 2026-12-07 (the Minuet at level 1, take 07:17: stopped at bar 1 the second time): no repeat sign was drawn
+// (signs were for levels 3+ only) and nothing lit before the jump but a small tag. Now: the written signs at every
+// level, and a bar ahead of the jump the cue speaks in words and the bar played next is lit.
+describe('the repeat is drawn and cued at every level', () => {
+  it('the written barlines: start and end of each half on the first time through (old stored pieces: from the jumps)', () => {
+    for (const p of [minuet, old]) {
+      const s = repeatBarlines(p);
+      expect(s.map((x, k) => (x.begin ? k : -1)).filter((k) => k >= 0)).toEqual([0, 32]);
+      expect(s.map((x, k) => (x.end ? k : -1)).filter((k) => k >= 0)).toEqual([15, 47]);
+    }
+  });
+  it('the score draws the signs whatever the level (the style only words the marker)', () => {
+    const src = readFileSync('src/ui/ScoreView.tsx', 'utf8');
+    expect(src).not.toMatch(/repeats === 'signs' \? from/);
+    expect(src).toMatch(/repeats \? from : null/);
+    expect(src).toMatch(/repeatCueAt\(piece, activeBar\)/);
+  });
+  it('a bar ahead of the jump: the cue in words and the bar played next — the take timeline goes there after bar 16', () => {
+    expect(repeatCueAt(minuet, 13)).toBeNull();
+    for (const at of [14, 15]) {
+      const c = repeatCueAt(minuet, at)!;
+      expect(c.target).toBe(16);
+      expect(c.words.en).toBe('↩ back to bar 1, 2nd time');
+      expect(c.words.he).toBe('↩ חזרה לתיבה 1, פעם שנייה');
+    }
+    expect(repeatCueAt(minuet, 16)).toBeNull();
+    expect(repeatCueAt(minuet, 46)!.target).toBe(48);
+    expect(repeatCueAt(minuet, 46)!.words.en).toBe('↩ back to bar 17, 2nd time');
+    // the take's timeline and the cursor follow the playing order: the beat after bar 16 is in the cued bar (printed 1)
+    const d = chunkDrill(minuet, 'lib:minuet-g-anh114', 12, 20, 80);
+    const beat = minuet.bars[16].start - minuet.bars[12].start + 0.5;
+    const bar = cursorBar(minuet.bars, beat + minuet.bars[12].start);
+    expect(bar).toBe(repeatCueAt(minuet, 15)!.target);
+    expect(minuet.bars[bar].number).toBe('1');
+    expect(d.notes.some((n) => Math.abs(n.beat - (minuet.bars[16].start - minuet.bars[12].start)) < 1e-6)).toBe(true);
   });
 });
