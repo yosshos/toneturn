@@ -59,7 +59,7 @@ const TABLE: Record<string, Row> = {
   'g-solojazz': { ...m('harmony', W('g-jazz>solo-texture sj-blues sj-rhythm')), 'sj-head': 'coverage' },
   'g-jblues': { ...m('harmony', W('blues-comp blues-guide blues-shells')), 'blues-head': 'coverage' },
   // 7 arpeggios
-  arpeggios: { ...m('arpeggios', W('arp-dim7 arp-dom7 arp-hd7 arp-m7 arp-maj7 arp-triad broken broken-alt')), blocked: 'harmony' },
+  arpeggios: { ...m('arpeggios', W('arp-dim7 arp-dom7 arp-hd7 arp-m7 arp-maj7 arp-triad arp-hoh broken broken-alt')), blocked: 'harmony' },
   'g-arps': m('arpeggios', W('triad caged-arp caged7 inversions seventh ext-arp ust iivi-arp')),
   'g-speed': { ...m('arpeggios', W('g-picking>sweep3 g-picking>sweep5 g-legato>tap')), ...m('scales', W('g-picking>3nps g-picking>3nps-economy')), ...m('independence', W('g-legato>3nps-legato g-picking>skip g-picking>tremolo')) },
   // 9 scales

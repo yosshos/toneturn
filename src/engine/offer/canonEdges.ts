@@ -39,6 +39,32 @@ export function canonEdges(): PrereqEdge[] {
     ...wave2(),
     ...wave3(),
     ...wave4(),
+    ...techGaps(),
+  ];
+}
+
+// The piano technique gaps (acceptance run 2026-12-07; topLadder.ts pianoArps / pianoLines), each after the step before it
+// on its row:
+//  - the inversions hands together, 2 octaves (arpeggios-18), after the one-hand inversions of the same triad
+//    (arpeggios-2 major, arpeggios-9 minor); 4 octaves (arpeggios-19) after 2 octaves;
+//  - hand-over-hand (arpeggios-20) after the triad hands together in root position (arpeggios-3, or the 3 octaves of
+//    arpeggios-12: arpeggios-3 closes after T5);
+//  - the skip arpeggio on the triad (arpeggios-21) after the broken chords (arpeggios-8) or the triad hands together
+//    over 3 octaves (arpeggios-12: arpeggios-8 closes after T5);
+//  - the minor 6 from the 5th of the V (k-sharm-28 option 4) after the 6th-diminished scale (harris-1).
+// Every source is open on the target's row at every tier the target is open (tests/techniqueGaps1207.test.ts).
+function techGaps(): PrereqEdge[] {
+  const tri = (m: 'M' | 'm') => `^arp-triad#${m}$`;
+  return [
+    edge('arpeggios-18', [{ node: tech('arpeggios-2') }], 'the inversions in each hand first', major),
+    edge('arpeggios-18', [{ node: tech('arpeggios-9') }], 'the minor inversions in each hand first', minor),
+    edge('arpeggios-19', [{ node: tech('arpeggios-18'), pick: tri('M') }], 'the inversions hands together over 2 octaves first', major),
+    edge('arpeggios-19', [{ node: tech('arpeggios-18'), pick: tri('m') }], 'the inversions hands together over 2 octaves first', minor),
+    edge('arpeggios-20', [{ node: tech('arpeggios-3'), pick: tri('M') }, { node: tech('arpeggios-12'), pick: tri('M') }], 'the arpeggio hands together first', major),
+    edge('arpeggios-20', [{ node: tech('arpeggios-3'), pick: tri('m') }, { node: tech('arpeggios-12'), pick: tri('m') }], 'the minor arpeggio hands together first', minor),
+    edge('arpeggios-21', [{ node: tech('arpeggios-8') }, { node: tech('arpeggios-12'), pick: tri('M') }], 'the broken chords or the arpeggio hands together first', major),
+    edge('arpeggios-21', [{ node: tech('arpeggios-8') }, { node: tech('arpeggios-12'), pick: tri('m') }], 'the broken chords or the minor arpeggio hands together first', minor),
+    edge('k-sharm-28', [{ node: tech('harris-1') }], 'the 6th-diminished scale first', { appliesTo: { options: [4] } }),
   ];
 }
 

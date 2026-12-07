@@ -142,6 +142,16 @@ const pianoArps = (): TopRung[] =>
     ['b', 'arpeggios-6', 4, { max: 7 }],
     // N3: broken alternate-note four-note chords on I, V7, vii°7 (RCM L9–10)
     ['b', 'arpeggios-17', 6, { max: 8 }],
+    // technique gaps 2026-12-07 (acceptance run; canon-gap A16, RESEARCH-KEY-EXERCISES A9 / #16; offer/canonEdges.ts
+    // techGaps): the one-hand inversions (T4, after the hands-together root position at T3; open for good), then the inversions hands together (2 octaves T6, 4 octaves
+    // T7); hand-over-hand after the hands-together root position (T4, capped at T6: flow, not speed); the skip arpeggio
+    // 1-5-3-8 on the triad after the broken chords (T4). Each row its own spec (major rows the major triad).
+    ['M', 'arpeggios-2', 4, { max: 6, until: 8 }],
+    ['m', 'arpeggios-9', 4, { max: 6, until: 8 }],
+    ['M', 'arpeggios-18', 6, { max: 8, pick: notMinor }], ['m', 'arpeggios-18', 6, { max: 8, pick: isMinorSp }],
+    ['M', 'arpeggios-19', 7, { max: 8, pick: notMinor }], ['m', 'arpeggios-19', 7, { max: 8, pick: isMinorSp }],
+    ['M', 'arpeggios-20', 4, { max: 6, pick: notMinor }], ['m', 'arpeggios-20', 4, { max: 6, pick: isMinorSp }],
+    ['M', 'arpeggios-21', 4, { max: 6, pick: notMinor }], ['m', 'arpeggios-21', 4, { max: 6, pick: isMinorSp }],
   ]);
 
 const pianoHarmony = (): TopRung[] => {
@@ -300,6 +310,10 @@ const pianoLines = (): TopRung[] =>
       ['b', 'harris-6', 5], ['b', 'k-bebop-1', 5], ['m', 'k-bebop-2', 5], ['b', 'k-bebop-3', 5],
       // T6
       ['b', 'k-tpair-2', 6, { pick: tpairOver(['ionian']) }], ['m', 'scales-31', 6, mel({ tag: 'm6dim', title: scaleT.it })], ['b', 'harris-26', 6],
+      // technique gaps 2026-12-07: the minor 6 from the 5th of the V (Harris's important minor, BARRY-HARRIS-THEORY §3–4:
+      // over G7 in C, Dm6 and its minor 6th-diminished scale D E F G A B♭ B C♯) — k-sharm-28 option 4, until now only in
+      // the T8 cell of the four minor 6ths; here on its own from T6, after the 6th-diminished scale (canonEdges techGaps)
+      ['M', 'k-sharm-28', 6, { pick: optIs(4), tag: 'm6on5', title: T('The minor 6 from the 5th of the V: its minor 6th-diminished scale over V–I', 'המינור 6 מהקווינטה של ה־V: סולם המינור שישית־מוקטן שלו על V–I') }],
       ['b', 'k-harrisline-11', 6], ['m', 'k-harrisline-15', 6], ['b', 'k-harrisline-13', 6], ['b', 'k-harrisline-33', 6], ['b', 'k-harrisline-12', 6], ['m', 'k-harrisline-16', 6],
       ['b', 'k-harrisline-10', 6], ['b', 'k-harrisline-14', 6], ['b', 'k-bebop-4', 6], ['b', 'k-bebop-5', 6],
       // T7
@@ -307,7 +321,7 @@ const pianoLines = (): TopRung[] =>
       ['b', 'harris-15', 7], ['b', 'harris-19', 7], ['b', 'harris-20', 7], ['b', 'k-tpair-4', 7], ['b', 'k-tpair-5', 7], ['b', 'k-bebop-6', 7], ['b', 'k-bebop-7', 7],
       // T8: lines at tempo, the expressions' scales, the pivot continued, the outlines, whole forms, comping while soloing
       ['b', 'k-hlfast-1', 8], ['b', 'k-hlfast-2', 8], ['b', 'k-hlfast-3', 8], ['b', 'k-hlfast-4', 8],
-      ['b', 'k-sharm-27', 8], ['b', 'k-sharm-28', 8], ['b', 'k-sharm-29', 8], ['m', 'k-sharm-32', 8, { pick: optIs(1), tag: 'lines' }],
+      ['b', 'k-sharm-27', 8], ['b', 'k-sharm-28', 8, { pick: optIs(5, 6, 7) }],['b', 'k-sharm-29', 8], ['m', 'k-sharm-32', 8, { pick: optIs(1), tag: 'lines' }],
       ['b', 'harris-21', 8], ['b', 'harris-22', 8], ['b', 'harris-23', 8], ['b', 'harris-24', 8], ['b', 'harris-17', 8], ['b', 'harris-18', 8], ['b', 'harris-16', 8],
       // SPEC-SCALE-SWITCHING §2.1 (P4): HS1, HS2, HS3 beside harris-16 / -18 (v6 V2: T8)
       ['b', 'harris-27', 8], ['b', 'harris-28', 8], ['b', 'harris-29', 8],

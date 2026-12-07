@@ -687,7 +687,10 @@ const KEYS_JAZZ_LATER: Record<string, number> = { 'k-sixdim': 9, 'k-bebop': 6, '
  */
 export const TOP_TIER_DIFF: Record<string, number> = {
   ...K_HLFAST_DIFF, ...B_HLFAST_DIFF,
-  'arpeggios-17': 1400, 'advanced-10': 1450, 'advanced-11': 1560, 'k-indep-13': 1560, 'k-bebop-11': 1760, 'b-walk-22': 1760, 'b-walk-23': 1820,
+  'arpeggios-17': 1400, 'advanced-10': 1450,
+  // technique gaps 2026-12-07 (topLadder pianoArps): hand-over-hand and the skip arpeggio (T4), the inversions hands
+  // together over 2 octaves (T6) and 4 octaves (T7)
+  'arpeggios-20': 1180, 'arpeggios-21': 1200, 'arpeggios-18': 1380, 'arpeggios-19': 1440, 'advanced-11': 1560, 'k-indep-13': 1560, 'k-bebop-11': 1760, 'b-walk-22': 1760, 'b-walk-23': 1820,
 };
 const spreadCount = (levels: { id: string }[]): number => levels.filter((l) => !(l.id in TOP_TIER_DIFF)).length;
 export const KEYS_LEVEL_DIFF: Record<string, number> = {

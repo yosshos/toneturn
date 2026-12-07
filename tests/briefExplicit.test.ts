@@ -118,7 +118,8 @@ describe('taskKindOf: every variant axis is part of the task kind', () => {
 
 describe('titles: hands-together scales and arpeggios always name their motion', () => {
   const specs = families('piano').flatMap((f) => f.levels.flatMap((l) => l.specs)) as DrillSpec[];
-  const ht = specs.filter((s) => s.hands === 'RL' && /^(scale|arpeggio|arp-|mode$)/.test(s.kind) && (s.motion ?? 'parallel') === 'parallel');
+  // (hand-over-hand, arp-hoh: the hands take turns, never together — no motion to name)
+  const ht = specs.filter((s) => s.hands === 'RL' && /^(scale|arpeggio|arp-|mode$)/.test(s.kind) && s.kind !== 'arp-hoh' && (s.motion ?? 'parallel') === 'parallel');
   it('there are such items', () => expect(ht.length).toBeGreaterThan(10));
   it('every one says "parallel" (en) and "תנועה מקבילה" (he)', () => {
     for (const s of ht) {
