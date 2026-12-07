@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.192.1',
+    date: '2026-12-07',
+    en: ['Pieces: when the mistakes sit in a few bars, the coach works those bars (loop, then the chunk, then the seam) and goes back to the whole, instead of slowing the whole piece', 'Pieces: repeat signs and a warning a bar before the jump back, at every level', 'Pieces: getting back on the beat after a slip is noticed and earns a little credit on full run-throughs', 'Your practice reaches your other devices within seconds: Progress on the phone shows what you played on the computer, pieces included'],
+    he: ['יצירות: כשהטעויות מרוכזות בכמה תיבות, המאמן עובד על התיבות האלה (לולאה, אחר כך הקטע, אחר כך החיבור) וחוזר לשלם, במקום להאט את כל היצירה', 'יצירות: סימני חזרה ואזהרה תיבה לפני הקפיצה אחורה, בכל רמה', 'יצירות: חזרה לפעמה אחרי מעידה מקבלת ציון לטובה בניגונים מלאים', 'התרגול מגיע למכשירים האחרים תוך שניות: ההתקדמות בטלפון מראה גם את מה שניגנתם במחשב, כולל יצירות'],
+  },
+  {
     version: '0.192.0',
     date: '2026-12-07',
     en: ['Each session picks what you need most: least practised and least mastered first, by the length of the session, at most one new element - no more scale and thirds every day', 'A key or exercise almost passed comes back for its measuring take before anything new', 'Dynamics and approach licks join By key and By topic by themselves now and then', 'A declared warm-up at 80 percent, then a take at the tempo you finished at last time; passing = two clean measuring takes on two days'],
