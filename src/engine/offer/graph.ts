@@ -116,7 +116,7 @@ function harris(): PrereqEdge[] {
   const H_SCALE_OF: Record<number, string> = { 9: 'harris-1', 10: 'scales-31', 11: 'harris-26', 12: 'harris-26' };
   for (const [o, src] of Object.entries(H_SCALE_OF)) {
     const from = [{ node: tech(src) }];
-    for (const id of ['k-sharm-4', 'k-sharm-6', 'k-sharm-8', 'k-sharm-10', 'k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']) out.push({ to: tech(id), from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', appliesTo: { options: [Number(o)], tag: 'harris' }, source: 'harris', reason: 'its 6th-diminished scale first' });
+    for (const id of ['k-sharm-4', 'k-sharm-6', 'k-sharm-8', 'k-sharm-10', 'k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18', 'k-sharm-50']) out.push({ to: tech(id), from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', appliesTo: { options: [Number(o)], tag: 'harris' }, source: 'harris', reason: 'its 6th-diminished scale first' });
     out.push({ to: tech('k-sharm-35'), from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', appliesTo: { options: [Number(o)] }, source: 'harris', reason: 'its 6th-diminished scale first' });
   }
   const g1 = [{ node: tech('g-harris-1') }];

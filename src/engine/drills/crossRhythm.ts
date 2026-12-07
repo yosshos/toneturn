@@ -13,7 +13,7 @@ import type { Drill } from './types';
 export const CROSS_RHYTHM_FROM_TIER = 7;
 
 /** The harmonised ladder's figures (harmLadder HStep): notes per group as played one at a time; chords count as 1. */
-const HSTEP_CELL: Record<string, number> = { line: 1, '3b': 2, '3t': 1, ta: 3, tb: 1, '7a': 4, '7b': 1, d2: 1, d3: 1, d24: 1, ti: 1, c4: 4, '9a': 5 };
+const HSTEP_CELL: Record<string, number> = { line: 1, '3b': 2, '3t': 1, ta: 3, tb: 1, '7a': 4, '7b': 1, d2: 1, d3: 1, d24: 1, ti: 1, c4: 4, '9a': 5, '7i': 1, '7ia': 4, ot: 1, sh: 1, q3: 1, q4: 1, w2: 1, rl: 1, '9b': 1 };
 
 const ARP_CELL: Record<string, number> = { 'arp-triad': 3, 'arp-maj7': 4, 'arp-m7': 4, 'arp-dom7': 4, 'arp-hd7': 4, 'arp-dim7': 4, broken: 4, 'broken-alt': 4 };
 

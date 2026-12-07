@@ -274,8 +274,12 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
     // k-cadlib-1 / -2 (T3), the three turnaround rungs, cadences-4, k-vl-5 (T4), k-cadlib-7 / -10 both rows (T5), the Harris
     // 3rds / triads ×4, k-cadlib-14 both rows, voicings-8, the Neapolitan, k-keys-7 (T6), the minor k-cadlib-17 / -20,
     // the augmented 6th, k-keys-8 (T7)
-    'piano/scales': [0, 1, 5, 6, 8, 7, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 8, 8, 7, 5, 4], 'piano/harmony': [6, 5, 5, 17, 18, 14, 23, 21, 12], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 13, 12, 26],
-    'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 5, 5, 11, 9, 19, 13, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
+    // canon wave 2 (2026-12-07): harmony + the shells both rows (T3), open triads both rows (T4), the 7th-chord inversions block /
+    // broken both rows, rootless A / B, quartal 3 (T5), the Harris 7th inversions, drop 2&4 both rows, quartal 4, two-hand A / B,
+    // block 9ths both rows (T6); the minor borrowing rows k-sharm-20 + k-sixdim-3 (T6), k-sharm-21 / -22 / -23 / -24 / -25 / -38
+    // minor (T7), the minor ii–V–i borrowing (T8); guitar harmony + g-harm-17 drop 2&4 on the major scale (T7)
+    'piano/scales': [0, 1, 5, 6, 8, 7, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 8, 8, 7, 5, 4], 'piano/harmony': [6, 5, 5, 19, 20, 20, 32, 27, 13], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 13, 12, 26],
+    'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 5, 5, 11, 9, 19, 14, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
     'bass/scales': [5, 4, 8, 9, 5, 13, 10, 11, 13], 'bass/arpeggios': [4, 3, 5, 6, 5, 8, 5, 4, 8], 'bass/walking': [3, 3, 4, 3, 4, 4, 5, 5, 3],
   };
   const cats = INSTS.flatMap((i) => realCatalogues(i));

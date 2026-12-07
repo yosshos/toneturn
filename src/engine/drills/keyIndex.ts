@@ -520,7 +520,7 @@ const ONE_KEY_TITLE: Record<string, { en: string; he: string }> = {
 };
 /** Level-id content (not a course classifier): the levels of the k-sharm family, and its Harris-scale rows. */
 const SHARM_FAMILY = 'k-sharm';
-const H_SHARM_ROWS = new Set(['k-sharm-4', 'k-sharm-6', 'k-sharm-8', 'k-sharm-10', 'k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']);
+const H_SHARM_ROWS = new Set(['k-sharm-4', 'k-sharm-6', 'k-sharm-8', 'k-sharm-10', 'k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18', 'k-sharm-50']);
 const oneKeyTitle = (l: LevelDef): { en: string; he: string } => {
   const o = ONE_KEY_TITLE[l.id];
   if (o) return o;
