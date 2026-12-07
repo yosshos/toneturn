@@ -3,7 +3,7 @@
 // note sounds from `start` for `duration` seconds after the preview's time 0, and a visual lights it for exactly that span.
 // The visual's clock is the audio clock (PianoEngine.heardNow: the output timestamp), never a timer or a guess.
 
-import type { Drill } from './drills/types';
+import type { Drill, DynamicsGoal, ExpNote } from './drills/types';
 import type { NoteEvent } from './lesson';
 import { expTimeMs } from './drills/analyze';
 import { cursorBeatAt } from './playhead';
@@ -35,15 +35,48 @@ export const DEMO_MIN_BPM = 30;
 /** Share of a note's written length it is held (a hair of air between repeated keys). */
 export const DEMO_LEGATO = 0.95;
 
+/** Share of a staccato note's written length it is held. */
+export const DEMO_STACCATO = 0.45;
+const EVEN_VEL: Partial<Record<DynamicsGoal, number>> = { 'even-pp': 0.3, 'even-p': 0.4, 'even-mf': 0.6, 'even-f': 0.82, 'even-ff': 0.92 };
+
+/**
+ * Owner 2026-12-06 (the variation layer): the demo plays the dynamics the take asks for — an even level, or the crescendo
+ * out to the top note and the diminuendo back (the turning point as analyze.ts grades it: the highest onset), or the
+ * reverse; accents stand out over the level. Without a dynamics goal: 0.6, accents 0.78 (as before).
+ */
+export function demoVelocity(d: Pick<Drill, 'notes' | 'goal' | 'spec'>): (n: ExpNote) => number {
+  const g = d.goal.dynamics ?? d.spec.dynamics;
+  const accent = (v: number) => (n: ExpNote) => (n.accent ? Math.min(1, Math.max(0.78, v + 0.18)) : v);
+  const even = g ? EVEN_VEL[g] : undefined;
+  if (even !== undefined) return accent(even);
+  if (g === 'cresc' || g === 'dim-cresc') {
+    const top = new Map<number, number>();
+    for (const n of d.notes) top.set(n.beat, Math.max(top.get(n.beat) ?? -1, n.pitch));
+    const onsets = [...top.keys()].sort((a, b) => a - b);
+    let peak = 0;
+    onsets.forEach((b, k) => top.get(b)! > top.get(onsets[peak])! && (peak = k));
+    const last = onsets.length - 1;
+    const share = (k: number) => (k <= peak ? (peak > 0 ? k / peak : 1) : last > peak ? (last - k) / (last - peak) : 0);
+    const idx = new Map(onsets.map((b, k) => [b, k]));
+    return (n) => {
+      const s = share(idx.get(n.beat) ?? 0);
+      return accent(g === 'cresc' ? 0.38 + 0.47 * s : 0.85 - 0.47 * s)(n);
+    };
+  }
+  return (n) => (n.accent ? 0.78 : 0.6);
+}
+
 /** The preview of `d` at `bpm`: every written note at the time a take expects it (expTimeMs: swing, the tempo map). */
 export function demoTimeline(d: Drill, bpm: number): DemoTimeline {
   const b = Math.max(DEMO_MIN_BPM, bpm);
   const at = (beat: number) => expTimeMs(d, beat, b) / 1000;
+  const vel = demoVelocity(d);
+  const hold = (d.goal.articulation ?? d.spec.articulation) === 'staccato' ? DEMO_STACCATO : DEMO_LEGATO;
   const notes: DemoNote[] = d.notes.map((n) => ({
     midi: n.pitch,
     start: at(n.beat),
-    duration: Math.max(0.08, (at(n.beat + n.dur) - at(n.beat)) * DEMO_LEGATO),
-    velocity: n.accent ? 0.78 : 0.6,
+    duration: Math.max(0.08, (at(n.beat + n.dur) - at(n.beat)) * hold),
+    velocity: vel(n),
     beat: n.beat,
     dur: n.dur,
     hand: n.hand,

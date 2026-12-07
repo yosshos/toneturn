@@ -1,0 +1,262 @@
+// The variation layer (owner 2026-12-06; SPEC-SPIRAL-PRACTICE §16, SPEC-KEY-SESSION §C): dynamics and the approach licks
+// enter practice by themselves, as variation and challenge, on both axes (By key, By topic) — never only through a manual
+// chip or a separate rung. ONE engine for both coaches (coach.ts calls it for the key session and the rotation alike):
+//  - pickVariation decides, per visit of an item, whether the visit gets a variation take and which one;
+//  - variationDrill builds it: the item through a dynamics lens (keyIndex withLens, its own item id `:lens-<lens>`) or the
+//    matching approach lick into the same shape in the same key (k-keylick, its own items);
+//  - varyFirst gives its first take's speed (tempoRule varyNps: min(0.85 × the straight speed, its re-entry speed)).
+// A variation take is played on its own item: it never passes, cold-checks or lowers the ceiling of the plain item, and
+// the straight ladder's bookkeeping (plateau, limit, pass log) never sees it. Pure.
+
+import type { Drill, DrillSpec, ItemState } from './types';
+import type { LevelDef } from './generate';
+import { generate } from './generate';
+import { keyLickFamily, type Lick, type Shape } from './keyLicks';
+import { LENS_NAME, LENS_SHORT, LENSES, withLens, type Lens } from './keyIndex';
+import { achieved, reachedBpm, startBpm, touched } from './achievement';
+import { itemTargetBpm } from './plan';
+import { notesPerBeat } from './analyze';
+import { varyNps } from './tempoRule';
+import { localDayOf } from '../localDay';
+import type { T2 } from './coachPhrases';
+
+/** One approach-lick step for a shape: the k-keylick level and the lick kinds of that step (lick 2 has two orders). */
+export interface LickStep {
+  level: string;
+  n: 1 | 2 | 3;
+  licks: Lick[];
+}
+const L = (level: number, n: 1 | 2 | 3): LickStep => ({ level: `k-keylick-${level}`, n, licks: n === 1 ? ['1'] : n === 2 ? ['2ba', '2ab'] : ['3'] });
+
+/** The k-sharm arpeggiated shapes a lick can lead into: broken 3rds, triads, 7th chords (keyLicks Shape). */
+const SHAPE_OF_KIND: Record<string, Exclude<Shape, '1'>> = { 'hl-3b': '3', 'hl-ta': 't', 'hl-7a': '7' };
+type ScaleRow = 'main' | 'aeol' | 'mode' | 'mel';
+/** The k-sharm scale table's option → the lick catalogue's row: 0 major / 7 harmonic minor (k-keylick 1–12), 5 the Aeolian
+ *  (16–18), 1–4 and 6 the modes from the root (19), 8 melodic minor (20); the Harris scales have no licks. */
+const ROW_OF_OPTION: Record<number, ScaleRow> = { 0: 'main', 7: 'main', 5: 'aeol', 1: 'mode', 2: 'mode', 3: 'mode', 4: 'mode', 6: 'mode', 8: 'mel' };
+/**
+ * THE table: shape × scale row → the lick steps, lick 1 first, then 2, then 3 (keyLicks keyLickFamily's levels: 1–4 lick 1
+ * into the degrees / 3rds / triads / 7ths, 5–8 lick 2, 9–12 lick 3; 16–18 Aeolian; 19 the modes, lick 1 into the 7ths;
+ * 20 melodic minor, licks 1 and 2 into triads and 7ths).
+ */
+export const LICK_STEPS: Record<Exclude<Shape, '1'>, Partial<Record<ScaleRow, LickStep[]>>> = {
+  '3': { main: [L(2, 1), L(6, 2), L(10, 3)], aeol: [L(16, 1)] },
+  t: { main: [L(3, 1), L(7, 2), L(11, 3)], aeol: [L(16, 1), L(17, 2), L(18, 3)], mel: [L(20, 1), L(20, 2)] },
+  '7': { main: [L(4, 1), L(8, 2), L(12, 3)], aeol: [L(16, 1), L(17, 2), L(18, 3)], mode: [L(19, 1)], mel: [L(20, 1), L(20, 2)] },
+};
+
+let LICK_FAM: ReturnType<typeof keyLickFamily> | null = null;
+const lickLevel = (id: string): LevelDef | undefined => (LICK_FAM ??= keyLickFamily()).levels.find((l) => l.id === id);
+
+/** The lick steps that fit a plain drill (a k-sharm arpeggiated 3rds / triads / 7ths item in one hand), else []. */
+export function lickStepsFor(d: Pick<Drill, 'spec'>): LickStep[] {
+  if (d.spec.family !== 'k-sharm' || d.spec.hands !== 'R') return [];
+  const shape = SHAPE_OF_KIND[d.spec.kind];
+  const row = ROW_OF_OPTION[(d.spec.option ?? 0) % 100];
+  return (shape && row && LICK_STEPS[shape][row]) || [];
+}
+
+/** The lick drill of a step for the plain drill (same key, same scale, the right hand; `dir` up or down, `order` which
+ *  of lick 2's orders), with its level; undefined when the catalogue has no such item. */
+export function lickDrill(d: Pick<Drill, 'spec'>, step: LickStep, dir: 'up' | 'down', order = 0): { drill: Drill; level: LevelDef; spec: number } | undefined {
+  const shape = SHAPE_OF_KIND[d.spec.kind];
+  const level = lickLevel(step.level);
+  if (!shape || !level) return undefined;
+  const opt = (d.spec.option ?? 0) % 100;
+  const lick = step.licks[order % step.licks.length];
+  const k = level.specs.findIndex((sp) => sp.kind === `kl-${lick}-${shape}-${dir}` && ((sp.option ?? 0) % 100) === opt && sp.hands === 'R');
+  if (k < 0) return undefined;
+  return { drill: generate({ ...(level.specs[k] as DrillSpec), key: d.spec.key }), level, spec: k };
+}
+
+/** The next lick step to learn on this drill: the first whose items (either direction) were never played clean; all
+ *  clean → they rotate by the visit. */
+export function nextLickStep(d: Pick<Drill, 'spec'>, items: Record<string, ItemState>, visit = 0): LickStep | null {
+  const steps = lickStepsFor(d);
+  if (!steps.length) return null;
+  const clean = (st: LickStep) => st.licks.some((_, o) => (['up', 'down'] as const).some((dir) => (items[lickDrill(d, st, dir, o)?.drill.itemId ?? '']?.cleanBpm ?? 0) > 0));
+  return steps.find((st) => !clean(st)) ?? steps[visit % steps.length];
+}
+
+/** The dynamics lenses a drill takes (withLens refuses chords, items with their own dynamics, cross-accents). */
+export const lensesFor = (d: Drill): Lens[] => LENSES.filter((l) => l !== 'none' && withLens(d, l) !== d);
+
+export type Variation = { kind: 'lens'; lens: Lens } | { kind: 'lick'; step: LickStep };
+/** A visit's mark in the item's memory: 'straight', 'lens:<lens>', 'lick:<level>:<n>'. */
+export const varyMark = (v: Variation | null): string => (!v ? 'straight' : v.kind === 'lens' ? `lens:${v.lens}` : `lick:${v.step.level}:${v.step.n}`);
+
+/** The take a variation may follow (pickVariation's eligibility): the plain item's own main pulsed take. */
+export interface VaryTakeInfo {
+  kind: 'warmup' | 'review' | 'main' | 'lead';
+  stage: unknown;
+  warm?: boolean;
+  loose?: boolean;
+  coldCheck?: boolean;
+  challenge?: boolean;
+  probe?: boolean;
+  variation?: unknown;
+  stageInfo?: { kind: 'coord' | 'speed'; closing?: boolean };
+}
+
+export interface VaryCtx {
+  itemId: string;
+  /** The item's visits this session before this one (varyMark of each). */
+  hist: string[];
+  /** Variations had this session (every item). */
+  had: { lens: number; lick: number };
+  /** The session's seed (its start time). */
+  seed: number;
+  /** The lenses the item takes (lensesFor) and the next lick step that fits it (nextLickStep), if any. */
+  lenses: Lens[];
+  lick: LickStep | null;
+  /** The take just played (its kind, stage, flags). */
+  take: VaryTakeInfo;
+  /** The item is acquired: played clean on an earlier day, or 2 clean pulsed takes this session. */
+  acquired: boolean;
+  /** The layer off: the settings toggle, a teacher's "!" (exact), the closing visit, hands apart, the placement probe. */
+  off?: boolean;
+  /** Plain takes since the last variation take of the session (undefined: none yet). */
+  since?: number;
+}
+
+/** Plain takes between two variation takes (a variation varies the practice, it never takes it over). */
+export const VARY_GAP = 4;
+
+/** A small stable hash (FNV-1a) of a string: the deterministic draw. */
+export function varyHash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** May a variation follow this take at all (SPEC-SPIRAL-PRACTICE §16.1)? A main pulsed take of an acquired item on its speed
+ *  stage — never a coordination stage, free time, a probe, a cold check, a warm-up, a challenge, a lead-in, the closing. */
+export function varyEligible(ctx: Pick<VaryCtx, 'take' | 'acquired' | 'off'>): boolean {
+  const t = ctx.take;
+  return !ctx.off && ctx.acquired && t.kind === 'main' && t.stage === null && !t.warm && !t.loose && !t.coldCheck && !t.challenge && !t.probe && !t.variation && t.stageInfo?.kind !== 'coord' && !t.stageInfo?.closing;
+}
+
+/**
+ * The variation of this visit of an item, or null (straight). Rules (SPEC-SPIRAL-PRACTICE §16.3, owner 2026-12-06):
+ * - only after an eligible take (varyEligible); the item's first visit of the session is straight; at least VARY_GAP
+ *   plain takes between two variation takes;
+ * - straight at least every 3rd visit (two varied visits in a row → straight), never the same variation twice in a row;
+ * - the session meets the lick (where one fits) and dynamics at least once: the first chance goes to whichever it has
+ *   not had yet (the lick first: it is the rarer fit);
+ * - after that a draw from (straight, a lens, the lick), seeded by the item, the visit and the session.
+ */
+export function pickVariation(ctx: VaryCtx): Variation | null {
+  if (!varyEligible(ctx)) return null;
+  const n = ctx.hist.length;
+  if (n === 0 || (ctx.since !== undefined && ctx.since < VARY_GAP)) return null;
+  const prev = ctx.hist[n - 1];
+  if (n >= 2 && prev !== 'straight' && ctx.hist[n - 2] !== 'straight') return null;
+  const lenses = ctx.lenses.filter((l) => `lens:${l}` !== prev);
+  const lick: Variation | null = ctx.lick && !prev.startsWith(`lick:${ctx.lick.level}:${ctx.lick.n}`) ? { kind: 'lick', step: ctx.lick } : null;
+  const h = varyHash(`${ctx.itemId}|${n}|${ctx.seed}`);
+  const lens = (): Variation | null => (lenses.length ? { kind: 'lens', lens: lenses[h % lenses.length] } : null);
+  if (lick && ctx.had.lick === 0) return lick;
+  if (lenses.length && ctx.had.lens === 0) return lens();
+  const pool: (Variation | null)[] = [null, lens(), lick].filter((v, i) => i === 0 || v);
+  if (pool.length === 1) return null;
+  return pool[(h >>> 8) % pool.length];
+}
+
+/** The variation's drill (its own item id), its level and spec index; null when it cannot be built here. */
+export function variationDrill(plain: Drill, v: Variation, level: LevelDef, spec: number, visit: number): { drill: Drill; level: LevelDef; spec: number } | null {
+  if (v.kind === 'lens') {
+    const d = withLens(plain, v.lens);
+    return d === plain ? null : { drill: d, level, spec };
+  }
+  return lickDrill(plain, v.step, visit % 2 ? 'down' : 'up', Math.floor(visit / 2)) ?? null;
+}
+
+/** The variation's first speed (nps): min(VARY_SHARE × the straight take's, its re-entry speed — the item's own start rule
+ *  once it was played anywhere; a lick never played starts from its own start, a lens never played from the straight). */
+export function varyFirst(vd: Drill, v: Variation, straightNps: number, items: Record<string, ItemState>): number {
+  const a = achieved(items, vd);
+  const npb = Math.max(0.25, notesPerBeat(vd));
+  const played = reachedBpm(a) > 0 || a.otherLast > 0 || touched(items[vd.itemId]);
+  const re = v.kind === 'lick' || played ? (startBpm(items, vd, itemTargetBpm(vd)) * npb) / 60 : undefined;
+  return varyNps(straightNps, re);
+}
+
+/** The variation's chip on the stage strip and its coach phrase. */
+export function varyName(v: Variation): T2 {
+  if (v.kind === 'lens') return LENS_SHORT[v.lens];
+  return { en: `Lick ${v.step.n}`, he: `ליק ${v.step.n}` };
+}
+export const varyLong = (v: Variation): T2 => (v.kind === 'lens' ? LENS_NAME[v.lens] : { en: `approach lick ${v.step.n}`, he: `ליק גישה ${v.step.n}` });
+
+/** The coach phrase id that announces a variation (coachPhrases PHRASES). */
+export function varyPhrase(v: Variation): 'varyCresc' | 'varyAccent' | 'varyP' | 'varyF' | 'varyStacc' | 'varyLick1' | 'varyLick2' | 'varyLick3' {
+  if (v.kind === 'lick') return v.step.n === 1 ? 'varyLick1' : v.step.n === 2 ? 'varyLick2' : 'varyLick3';
+  return ({ cresc: 'varyCresc', accent4: 'varyAccent', 'even-p': 'varyP', 'even-f': 'varyF', staccato: 'varyStacc', none: 'varyCresc' } as const)[v.lens];
+}
+
+// ───────────────────────────── the session's memory (saved with the run) ─────────────────────────────
+
+/** The variation layer's memory on the coach state (CoachState.vary), shared by both coaches. */
+export interface VaryMemory {
+  /** The layer is off for this run (the settings toggle, a teacher's "!"). */
+  off?: boolean;
+  /** The plain item of the last take (a take of another item opens a new visit). */
+  last?: string;
+  /** Per plain item: its visits' marks this session (the current one last), whether this visit was decided, its clean
+   *  pulsed takes this session. */
+  items: Record<string, { hist: string[]; dec: boolean; clean: number }>;
+  had: { lens: number; lick: number };
+  /** The variation take to play next (built when armed; JSON). */
+  pending?: VaryPending | null;
+  /** Variation takes played (a trace for the tests and the summary); plain takes since the last one. */
+  takes?: number;
+  since?: number;
+}
+
+export interface VaryPending {
+  /** The plain item it varies, and the variation (its mark). */
+  item: string;
+  mark: string;
+  kind: 'lens' | 'lick';
+  name: T2;
+  drill: Drill;
+  level: LevelDef;
+  spec: number;
+  /** The item's own ♩ (what its ladder records), and (key session) how it is played: note value and ♩ on the marks. */
+  bpm: number;
+  play?: { per: number; bpm: number };
+  nps: number;
+  demo: boolean;
+  stageInfo?: unknown;
+  /** Takes of it played (a miss gets one retry, a notch slower). */
+  tries: number;
+}
+
+export const varyMemory = (m: VaryMemory | undefined): VaryMemory => ({ ...(m ?? {}), items: { ...(m?.items ?? {}) }, had: { ...(m?.had ?? { lens: 0, lick: 0 }) } });
+
+/**
+ * Note a take of a plain item in the memory: a new visit when the item differs from the last take's (its mark starts as
+ * straight), and its clean pulsed takes. Returns the new memory and the item's entry.
+ */
+export function varyNote(m0: VaryMemory | undefined, itemId: string, cleanPulsed: boolean): VaryMemory {
+  const m = varyMemory(m0);
+  const e0 = m.items[itemId];
+  const fresh = m.last !== itemId || !e0;
+  const e = e0 ? { ...e0, hist: [...e0.hist] } : { hist: [], dec: false, clean: 0 };
+  if (fresh) {
+    e.hist.push('straight');
+    e.dec = false;
+  }
+  if (cleanPulsed) e.clean++;
+  if (m.since !== undefined) m.since++;
+  m.items[itemId] = e;
+  m.last = itemId;
+  return m;
+}
+
+/** Acquired (§16.1, SPIRAL D1): a clean take on an earlier day, or 2 clean pulsed takes this session. */
+export function varyAcquired(st: ItemState | undefined, sessionClean: number, now: number): boolean {
+  if (sessionClean >= 2) return true;
+  const today = localDayOf(now);
+  return !!st?.history?.some((h) => !h.kind && localDayOf(h.at) < today);
+}

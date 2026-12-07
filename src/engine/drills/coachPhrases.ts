@@ -101,6 +101,16 @@ export const PHRASES = {
   click24: { en: 'The click only on 2 and 4.', he: 'הקליק רק על 2 ו־4.' },
   clickOne: { en: 'The click only on 1.', he: 'הקליק רק על 1.' },
   clickGap: { en: 'A bar with the click, a bar without.', he: 'תיבה עם קליק ותיבה בלי.' },
+  // owner 2026-12-06 (the variation layer, variation.ts): a dynamics lens or an approach lick on an acquired item
+  varyCresc: { en: 'Now with a crescendo.', he: 'עכשיו עם קרשנדו.' },
+  varyAccent: { en: 'Now accent every fourth note.', he: 'עכשיו הטעמה כל צליל רביעי.' },
+  varyP: { en: 'Now even and soft.', he: 'עכשיו אחיד ושקט.' },
+  varyF: { en: 'Now even and strong.', he: 'עכשיו אחיד וחזק.' },
+  varyStacc: { en: 'Now staccato.', he: 'עכשיו סטקטו.' },
+  varyLick1: { en: 'Now lick 1 before each shape.', he: 'עכשיו ליק 1 לפני כל צורה.' },
+  varyLick2: { en: 'Now lick 2, the enclosure.', he: 'עכשיו ליק 2, הכיתור.' },
+  varyLick3: { en: 'Now lick 3, the long enclosure.', he: 'עכשיו ליק 3, הכיתור הארוך.' },
+  backStraight: { en: 'Back to the plain version.', he: 'חוזרים לגרסה הרגילה.' },
 } as const satisfies Record<string, T2>;
 
 export type PhraseId = keyof typeof PHRASES;

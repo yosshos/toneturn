@@ -1879,10 +1879,13 @@ export function stageView(fam: FamilyDef, c: CoachState, items: Record<string, I
   const stages = idx.map((i) => {
     const x = fam.levels[i];
     const now = baseId(x) === baseId(l);
-    return { code: x.stage!.code, name: x.stage!.name, state: (now ? 'now' : passedNow(c, x, items) ? 'done' : 'todo') as 'done' | 'now' | 'todo' };
+    // a variation take (variation.ts) shows on the stage it varies: "Speed · Cresc.", "Speed · Lick 1"
+    const vn = now && take?.variation ? take.variation.name : null;
+    return { code: x.stage!.code, name: vn ? { en: `${x.stage!.name.en} · ${vn.en}`, he: `${x.stage!.name.he} · ${vn.he}` } : x.stage!.name, state: (now ? 'now' : passedNow(c, x, items) ? 'done' : 'todo') as 'done' | 'now' | 'todo' };
   });
   let tempo: StageView['tempo'] = null;
-  if (s.kind === 'speed' && take?.play && take.nps) {
+  // (a variation take is on its own item: the plain stage's tempo bar is not its own)
+  if (s.kind === 'speed' && take?.play && take.nps && !take.variation) {
     const per = take.play.per;
     const d = stageDrill(l, c.spec);
     const tn = c.ks.target || targetNps(l, d);

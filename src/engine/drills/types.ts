@@ -1359,6 +1359,8 @@ export interface DrillSettings {
   inWorkout: boolean;
   /** Key mastery (owner 2026-11-14): Today / the workout lean on weak and untried keys (absent = on). */
   focusWeakKeys?: boolean;
+  /** Owner 2026-12-06 (variation.ts): the coach varies acquired items with dynamics and approach licks (absent = on). */
+  variations?: boolean;
   /** Instrument of the Drills hub (default piano). */
   instrument?: 'piano' | 'guitar' | 'bass' | 'drums';
   /** Drums: notation (percussion staff) or lanes (default notation). */

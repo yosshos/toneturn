@@ -45,6 +45,12 @@ export function afterMiss(bpm: number, npb: number, floor = 30): number {
 /** The tempo after an "almost": held (never up, never down). */
 export const afterAlmost = (bpm: number): number => bpm;
 
+/** SPEC-SPIRAL-PRACTICE §16.4 (owner 2026-12-06, the variation layer): a variation's first take (a dynamics lens, an
+ *  approach lick) is played this far under the straight tempo, or at its own re-entry tempo when that is lower. */
+export const VARY_SHARE = 0.85;
+/** The speed (nps) of a variation's first take: min(VARY_SHARE x the straight take's speed, the re-entry speed). */
+export const varyNps = (straight: number, reentry?: number): number => Math.min(straight * VARY_SHARE, reentry && reentry > 0 ? reentry : Infinity);
+
 /** The warm-up's share of the working tempo: the session's first take is played this far under it (PI §6.2א: slow). */
 export const WARM_SHARE = 0.8;
 /** The warm-up tempo under a working tempo, never below `floor`. */

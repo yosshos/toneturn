@@ -248,6 +248,10 @@ export const LENS_SHORT: Record<Lens, { en: string; he: string }> = {
   staccato: { en: 'Staccato', he: 'סטקטו' },
 };
 const LENS_ROLES = new Set(['scale', 'arpeggio', 'pattern']);
+/** Owner 2026-12-06 (the variation layer): the harmonised scale's single-line kinds take a lens too — note by note, broken
+ *  3rds, triads and 7th chords arpeggiated (k-sharm hl-line / hl-3b / hl-ta / hl-7a); its block and drop forms never. */
+const LENS_HARM_KINDS = new Set(['hl-line', 'hl-3b', 'hl-ta', 'hl-7a']);
+const lensRole = (d: Drill, role: string): boolean => LENS_ROLES.has(role) || (d.spec.family === 'k-sharm' && LENS_HARM_KINDS.has(d.spec.kind));
 
 /**
  * A drill through a lens; unchanged for 'none', for chords and for items with their own dynamics already. `keepId`: the
@@ -256,7 +260,7 @@ const LENS_ROLES = new Set(['scale', 'arpeggio', 'pattern']);
 export function withLens(d: Drill, lens: Lens, keepId = false): Drill {
   if (lens === 'none') return d;
   const fc = keyFacet(d);
-  if (!fc || !LENS_ROLES.has(fc.role) || d.spec.dynamics || d.goal.dynamics) return d;
+  if (!fc || !lensRole(d, fc.role) || d.spec.dynamics || d.goal.dynamics) return d;
   // one note at a time only (a lens on block chords would grade the wrong thing)
   const beats = new Map<number, number>();
   for (const n of d.notes) beats.set(n.beat, (beats.get(n.beat) ?? 0) + 1);
