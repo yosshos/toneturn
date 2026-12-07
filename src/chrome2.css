@@ -135,5 +135,32 @@
 /* one primary button per screen: everything after the plan's Start is secondary */
 :root:root .c2-today :is(.taster-card, .st-news, .today-cards, .st-more, .assigned-card) .btn:is(.primary, .mega) { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
 :root:root .c2-today .find-level-btn { color: var(--c2-acc); }
-:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg { color: var(--c2-acc-ink); fill: currentColor; stroke: currentColor; }
+:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg { color: var(--c2-acc-ink); }
+:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg path { fill: currentColor !important; stroke: none !important; }
+:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg .pe { display: none; }
 :root:root:root:root .c2-today .wk-card.wk-hero { box-shadow: none; border: 1px solid var(--line); }
+
+.c2-gate-acts { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 8px; }
+.c2-gate-acts .c2-btn { margin-top: 0; }
+/* The workout's run screen (between exercises, part of Today): one accent, no per-block hues. */
+:root:root .wk-run { --hue: var(--c2-acc); }
+:root:root .wk-run .wk-seg, :root:root .c2-today .wk-seg { --hue: var(--c2-acc); background: var(--c2-soft); }
+:root:root .wk-run .wk-seg i, :root:root .c2-today .wk-seg i { background: var(--c2-acc); }
+:root:root .wk-run .wk-timer { color: var(--ink); font-weight: 500; }
+:root:root .wk-run .wk-why { background: var(--c2-soft); color: var(--c2-acc); border-color: transparent; }
+:root:root .wk-run .wk-run-actions .btn.small.ghost { background: none; color: var(--c2-acc); box-shadow: none; }
+/* Today's workout card in progress: quiet rows (no chips), the current step in the one accent; paper play icons flat. */
+:root:root .c2-today .st-steps .wk-why { display: none; }
+:root:root .c2-today .st-steps li.cur .st-sn { background: var(--c2-acc); color: var(--c2-acc-ink); border-color: transparent; }
+:root:root .c2-today .st-steps li .st-sn { background: var(--c2-soft); color: var(--c2-acc); border-color: transparent; }
+:root:root .c2-today .st-steps li.done .st-sn { background: var(--c2-soft); color: var(--c2-acc); }
+:root:root .c2-today .st-bar i { background: var(--c2-acc); }
+:root:root .c2-today .st-plan-h .st-chip { background: none; color: var(--ink-dim); border-color: transparent; }
+:root:root:root .c2-today svg.ico-play path { fill: currentColor !important; stroke: none !important; }
+:root:root:root .c2-today svg.ico-play .pe { display: none; }
+/* Tablet and computer: the side menu is the nav (desktop.css hides the tab bar there; the c2 nav keeps that). */
+@media (min-width: 700px) {
+  :root:root .app.with-side .tabbar.c2-nav { display: none; }
+  :root:root:root .side-nav .sn-sec.on > .sn-row > .sn-item svg { color: var(--c2-acc); }
+  :root:root:root .side-nav .sn-item.current, :root:root:root .side-nav .sn-sec.on:not(.open) > .sn-row > .sn-item { background: var(--c2-soft); }
+}

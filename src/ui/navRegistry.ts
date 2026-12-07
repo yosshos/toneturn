@@ -114,8 +114,22 @@ const placeEntry = (row: string, course: CourseId): NavEntry | null => {
 export function practicePlaces(ctx: NavCtx): NavEntry[] {
   const rows = courseRows(ctx.course, !!ctx.examPrep, ctx.jazz ?? 'off');
   const keys = [...rows.filter((r) => r !== 'games'), ...COURSE_NAV[ctx.course].extras, ...(rows.includes('games') ? ['games'] : [])];
-  return keys.map((r) => placeEntry(r, ctx.course)).filter((e): e is NavEntry => !!e);
+  // IA 2026-12-07: the Practice page shows its places in three quiet groups (Play / Train / Study); the side menu keeps
+  // the same order (a stable sort by group, the rows' own order inside a group). Exam prep keeps Exams first: Study leads.
+  const groupOrder: string[] = ctx.examPrep ? ['study', 'play', 'train'] : ['play', 'train', 'study'];
+  const order = (r: string) => groupOrder.indexOf(practiceGroupOf(r));
+  const grouped = keys.map((r, i) => ({ r, i })).sort((a, b) => order(a.r) - order(b.r) || a.i - b.i).map((x) => x.r);
+  return grouped.map((r) => placeEntry(r, ctx.course)).filter((e): e is NavEntry => !!e);
 }
+
+/** The Practice page's groups (IA 2026-12-07, owner): quiet labels over the place tiles. A row in no list is a Train place. */
+export const PRACTICE_GROUPS: { id: 'play' | 'train' | 'study'; name: { en: string; he: string }; items: string[] }[] = [
+  // Phase 3 (SPEC-PRACTICE-IA-3 §2): the four places; Charts, My pieces, My song and the standards live in Repertoire.
+  { id: 'play', name: { en: 'Play', he: 'לנגן' }, items: ['repertoire', 'improv', 'classical'] },
+  { id: 'train', name: { en: 'Train', he: 'להתאמן' }, items: ['drills', 'licks', 'games'] },
+  { id: 'study', name: { en: 'Study', he: 'ללמוד' }, items: ['lessons', 'exams', 'puzzle'] },
+];
+export const practiceGroupOf = (row: string): 'play' | 'train' | 'study' => PRACTICE_GROUPS.find((g) => g.items.includes(row))?.id ?? 'train';
 
 // ───────────────────────────── Tools ─────────────────────────────
 

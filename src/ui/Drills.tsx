@@ -1265,7 +1265,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       ))}
       {/* IA 2026-12-07 (owner): licks fold into Drills — the Licks topic (the library, the ear steps) and My phrases (what
           was captured in Encore), each opening its own section of the licks route. Navigation only. */}
-      {topic === 'all' && !drums && courseHasLicks((settings.activeCourse ?? 'ear') as CourseId) && (
+      {topic === 'all' && !drums && !!settings.activeCourse && courseHasLicks(settings.activeCourse) && (
         <section className="drill-topic drill-licks" data-drill-topic="licks">
           <h2>{lang === 'he' ? 'ליקים' : 'Licks'}</h2>
           <div className="drill-families">

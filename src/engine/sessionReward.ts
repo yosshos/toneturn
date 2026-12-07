@@ -196,7 +196,8 @@ export function sessionReward(x: RewardInput): SessionReward {
   const lastMs = wks[wks.length - 2]?.inApp ?? 0;
   const nowMin = Math.round(nowMs / 60000);
   const lastWeekMin = Math.round(lastMs / 60000);
-  const minutes = Math.round(x.rec.activeMs / 60000);
+  // owner 2026-11-29 (no discouraging zeros): real practice under half a minute still shows 1 min, never 0
+  const minutes = x.rec.activeMs > 0 ? Math.max(1, Math.round(x.rec.activeMs / 60000)) : 0;
   return {
     minutes,
     parts: x.parts ?? [],

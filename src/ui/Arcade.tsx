@@ -9,7 +9,7 @@ import { useCourse } from './courseContext';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { COURSE_GAMES, COURSE_ROWS, courseGames, courseRows } from './courseRows';
 import { lastPlace, lastPlaceTitle } from './continuePlace';
-import { navCtxOf, practicePlaces, practiceTools, type NavId } from './navRegistry';
+import { navCtxOf, practiceGroupOf, practicePlaces, practiceTools, PRACTICE_GROUPS, type NavId } from './navRegistry';
 import '../practice3.css';
 export { COURSE_GAMES, COURSE_ROWS, courseRows };
 import type { CourseId } from '../engine/courses';
@@ -284,12 +284,7 @@ const HUB_TX = {
 };
 
 /** The Practice page (SPEC-IA-2, owner 2026-11-09): four groups by what you do — play, train, study — and the tools. */
-export const PRACTICE_GROUPS: { id: 'play' | 'train' | 'study'; name: { en: string; he: string }; items: string[] }[] = [
-  // Phase 3 (SPEC-PRACTICE-IA-3 §2): the four places; Charts, My pieces, My song and the standards live in Repertoire.
-  { id: 'play', name: { en: 'Play', he: 'לנגן' }, items: ['repertoire', 'improv'] },
-  { id: 'train', name: { en: 'Train', he: 'להתאמן' }, items: ['drills', 'licks', 'games'] },
-  { id: 'study', name: { en: 'Study', he: 'ללמוד' }, items: ['lessons', 'exams', 'puzzle'] },
-];
+export { PRACTICE_GROUPS } from './navRegistry';
 /** An instrument course's own words on shared game cards (the shared text is the piano's: Hanon, Barry Harris, MIDI). */
 const COURSE_BLURB: Record<CourseId, Record<string, { en: string; he: string }> | null> = {
   guitar: { drills: { en: 'Scales, chords, picking and legato — measured on your guitar.', he: 'סולמות, אקורדים, פריטה ולגאטו — נמדדים בגיטרה שלכם.' } },
@@ -452,8 +447,9 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
             </button>
           )}
           <div className="c2-places pt-places">
-          {PRACTICE_GROUPS.map((g) => {
-            const inGroup = places.filter((p) => g.items.includes(p.hub === 'classical' ? 'repertoire' : p.hub!));
+          {/* the groups in the order the places come (practicePlaces sorts them; exam prep leads with Study) */}
+          {[...new Set(places.map((p) => practiceGroupOf(p.hub!)))].map((id) => PRACTICE_GROUPS.find((g) => g.id === id)!).map((g) => {
+            const inGroup = places.filter((p) => practiceGroupOf(p.hub!) === g.id);
             if (!inGroup.length) return null;
             return (
               <div key={g.id} className="c2-group" data-hub-group={g.id}>

@@ -221,7 +221,8 @@ describe('course separation — Today cards tied to an instrument or a place', (
       }
       // the desktop side panel: Ear's daily challenge / puzzle / exams never in an instrument course
       const a = asideOf(course);
-      if (course !== 'ear') expect([a.daily, a.puzzle, a.exams]).toEqual([false, false, false]);
+      // IA 2026-12-07 (owner): the progression of the day is a Study place of the piano too (one progression, every key)
+      if (course !== 'ear') expect([a.daily, a.puzzle && course !== 'keys', a.exams]).toEqual([false, false, false]);
       if (course === 'ear') expect(a.improv).toBe(false);
     });
   }

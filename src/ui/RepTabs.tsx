@@ -2,11 +2,11 @@
 // focus (a classical main style puts Classical first). Jazz is the repertoire list (standards, songs, my charts); Classical
 // is the classical library. A tab replaces the address, so Back leaves Repertoire instead of walking the tabs.
 import type { CourseId } from '../engine/courses';
+import { COURSE_NAV } from './courseRows';
 
 export type RepTab = 'jazz' | 'classical';
-/** The courses whose Repertoire has a Classical tab (the classical library exists for their instrument). */
-export const REP_CLASSICAL: readonly CourseId[] = ['keys', 'guitar'];
-export const repHasClassical = (c: CourseId | undefined | null): boolean => !!c && REP_CLASSICAL.includes(c);
+/** Does the course's Repertoire have a Classical tab (COURSE_NAV.classicalTab: the classical library exists for its instrument)? */
+export const repHasClassical = (c: CourseId | undefined | null): boolean => !!c && !!COURSE_NAV[c]?.classicalTab;
 
 const NAME: Record<RepTab, { en: string; he: string }> = { jazz: { en: 'Jazz', he: 'ג׳אז' }, classical: { en: 'Classical', he: 'קלאסי' } };
 

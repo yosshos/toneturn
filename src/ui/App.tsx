@@ -86,6 +86,7 @@ import { MiniGateContext, MiniLessonPlayer, RefresherContext } from './MiniLesso
 import { CourseLearnCard, lessonSeenPatch, TheoryHelpContext, TheorySheet, theoryForTerm, type TheoryHelpApi, type TheoryTarget } from './TheoryHelp';
 import { LearnedScreen } from './Learned';
 import { MeScreen } from './MeScreen';
+import { LessonGate, type LessonGateSpec } from './LessonGate';
 import { WhatsNext } from './WhatsNext';
 import { RepTabs, repHasClassical, type RepTab } from './RepTabs';
 // load speed 2: the mini-lessons arrive in their own chunk (miniStore.ts); App re-renders when they are in
@@ -406,6 +407,11 @@ const routeFromHash = (): Route => {
   // whose "What's next" carries the path's order. Rewritten in place, so Back never returns to it.
   if (/^#\/?path(\/|\?|$)/.test(location.hash)) {
     history.replaceState(history.state, '', '#/skills');
+    try {
+      sessionStorage.setItem('toneturn.progressTab', 'overview');
+    } catch {
+      /* private mode */
+    }
     return 'skills';
   }
   const h = location.hash.replace(/^#\/?/, '').replace(/^licks\/.*$/, 'licks').replace(/^online\/.*$/, 'online').replace(/^settings\/.*$/, 'settings').replace(/^recordings\/.*$/, 'recordings').replace(/^encore[/?].*$/, 'encore').replace(/^teach\/.*$/, 'teach').replace(/^challenges[/?].*$/, 'challenges').replace(/^friends\/class\/.*$/, 'friends').replace(/^classes\/.*$/, 'classes');
@@ -1709,6 +1715,13 @@ export function App() {
   const go = (r0: Route) => {
     // IA 2026-12-07: every way back to the path (a step's end, "where it sits") lands on Progress › What's next.
     const r: Route = r0 === 'path' ? 'skills' : r0;
+    if (r0 === 'path') {
+      try {
+        sessionStorage.setItem('toneturn.progressTab', 'overview');
+      } catch {
+        /* private mode */
+      }
+    }
     // the style taster's lick start is for the next Licks screen only
     if (r !== 'licks') lickStart.current = null;
     // The Licks tile (owner 2026-11-22): Encore's home is its "Mine" section, the challenges gallery its "Challenges".
@@ -4176,6 +4189,41 @@ export function App() {
     const id = window.setTimeout(() => setRunNote(null), 4000);
     return () => window.clearTimeout(id);
   }, [runNote]);
+  /** The lesson rule in Today (IA 2026-12-07): the sheet in front of a concept's lesson opened from the workout. */
+  const [lessonGate, setLessonGate] = useState<LessonGateSpec | null>(null);
+  /**
+   * A concept (lesson) step from the workout: new → its short lesson first, with "Skip, I know this"; known from playing
+   * (pathLadder 'known') → straight to practice, with "Open the lesson anyway". Practice = the concept's topic when it has
+   * one, else the next block. Other step kinds open as before.
+   */
+  const openConcept = (x: UnitStep, unit: PathUnit, r: WorkoutRun) => {
+    if (x.step.kind !== 'lesson' || !x.step.lesson) return openPathStep(x, unit, 'step');
+    const mx = mview.units.flatMap((u) => u.steps).find((y) => y.step.id === x.step.id);
+    const known = (mx?.status ?? x.status) === 'known';
+    setLessonGate({
+      title: nodeTitle(x.step, s, s.uiLang),
+      known,
+      lesson: () => {
+        setLessonGate(null);
+        openPathStep(x, unit, 'step');
+      },
+      practice: () => {
+        setLessonGate(null);
+        const tp = x.step.topic;
+        if (tp && TOPIC_GEN[tp]) return openTopic(tp, x.step.level ?? 1);
+        // this session does not offer the skipped lesson again (its id joins the run's served steps)
+        workoutPending.current = null;
+        const nr = nextBlock({ ...r, steps: [...r.steps, x.step.id] });
+        saveRun(nr);
+        if (!nr.finished) runCurrent(nr);
+        else go('workoutrun');
+      },
+    });
+  };
+  const closeLessonGate = () => {
+    workoutPending.current = null;
+    setLessonGate(null);
+  };
   const skipBlock = (r: WorkoutRun, why: string) => {
     workoutPending.current = null;
     const b = r.blocks[r.at];
@@ -4216,7 +4264,7 @@ export function App() {
     const nx = nextForBlock(b, pathView, new Set(r.steps));
     if (nx && 'step' in nx) {
       const unit = pathView.units.find((u) => u.id === nx.unitId);
-      if (unit && stepOpens(nx.step.step)) return { title: nodeTitle(nx.step.step, s, s.uiLang), open: () => openPathStep(nx.step, unit, 'step') };
+      if (unit && stepOpens(nx.step.step)) return { title: nodeTitle(nx.step.step, s, s.uiLang), open: () => openConcept(nx.step, unit, r) };
     }
     // the new daily workout's concept line: no concept the gate allows (any more) — on to the next block, never another step
     if (tg.kind === 'path' && tg.gated)
@@ -4241,7 +4289,7 @@ export function App() {
     const cur = pathView.current;
     const unit = pathView.units.find((u) => u.status === 'current');
     // fix list 2026-12-02 item 17: never the lesson this session already served (a practice copy of it included)
-    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, r.steps)) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openPathStep(cur, unit, 'step') };
+    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, r.steps)) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openConcept(cur, unit, r) };
     return skillOpen(weakestSkill(ratings));
   };
   const runCurrent = (r: WorkoutRun) => {
@@ -4739,7 +4787,7 @@ export function App() {
     return b ? 'me' : 'home';
   };
   /** Repertoire's Jazz / Classical tabs (IA 2026-12-07): in the courses with a classical library, ordered by the style focus. */
-  const repClassicalFirst = () => repHasClassical(s.activeCourse) && focusOf(s, (s.activeCourse ?? 'ear') as CourseId).main === 'classical';
+  const repClassicalFirst = () => !!s.activeCourse && repHasClassical(s.activeCourse) && focusOf(s, s.activeCourse).main === 'classical';
   const repTabs = (on: RepTab) =>
     repHasClassical(s.activeCourse) ? <RepTabs lang={s.uiLang} on={on} classicalFirst={repClassicalFirst()} onPick={(t) => location.replace(t === 'classical' ? '#/classical' : `#${repHash({})}`)} /> : undefined;
   const sideNav = (id: NavId) => {
@@ -6441,6 +6489,7 @@ export function App() {
       {reportTab && <ReportTab lang={s.uiLang} />}
       <ReportHost lang={s.uiLang} />
     </div>
+    {lessonGate && <LessonGate lang={s.uiLang} spec={lessonGate} onClose={closeLessonGate} />}
     {runNote && (
       <p className="tier-toast" role="status" data-run-note="1" dir="auto">
         {runNote}

@@ -64,14 +64,16 @@ export interface CourseNav {
   tools: ToolId[];
   extras: 'classical'[];
   drills: 'drills' | 'vocal';
+  /** Repertoire has a Classical tab (the classical library exists for the instrument; RepTabs.tsx). */
+  classicalTab: boolean;
 }
 export const COURSE_NAV: Record<CourseId, CourseNav> = {
-  ear: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills' },
-  voice: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'vocal' },
-  keys: { tools: ['tuner', 'chordbuilder', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills' },
-  guitar: { tools: ['tuner', 'chordfinder', 'chordbuilder', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills' },
-  bass: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills' },
-  drums: { tools: ['metronome', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills' },
+  ear: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: false },
+  voice: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'vocal', classicalTab: false },
+  keys: { tools: ['tuner', 'chordbuilder', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: true },
+  guitar: { tools: ['tuner', 'chordfinder', 'chordbuilder', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: true },
+  bass: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: false },
+  drums: { tools: ['metronome', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: false },
 };
 /** The four places a course's Practice page shows as its main cards (the rows without Games). */
 export const PLACE_ROWS = ['drills', 'licks', 'repertoire', 'improv', 'lessons', 'puzzle', 'exams'];
