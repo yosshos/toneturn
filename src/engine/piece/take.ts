@@ -7,7 +7,8 @@
 
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../drills/types';
 import { CLEAN_ACC, type CoachEvent, type PlanState, type RepResult } from './coach';
-import { judgeTake, takeLine } from './judge';
+import { barCounts, judgeTake, takeLine, worstBar } from './judge';
+import { recoveryLine } from './recovery';
 import { flexJudge, type FlexResult } from './rubato';
 import { recordFlowRep, recordMemory, recordPre, type FlowEvent, type FlowState, type FlowTask } from './stages';
 import { barLabel } from './toDrill';
@@ -71,6 +72,8 @@ export interface PieceTakeOut {
   src: TakeSrc;
   /** What kept a timed take from clean (judge.ts; the end-of-session summary's time spots), or null. */
   issue?: 'stopped' | 'notes' | 'hands' | 'steady' | 'far' | null;
+  /** Owner 2026-12-07: slips recovered at once ("Two slips, back on the beat both times."), MIDI timed takes; or null. */
+  recovery?: { en: string; he: string } | null;
 }
 
 /** One take: graded by the instrument, judged and recorded by the one coach. */
@@ -88,7 +91,10 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: r.events, res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: m.accuracy >= CLEAN_ACC && !stopped, why: null, whyEn: m.why?.en ?? null };
   }
   // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
-  const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: src === 'mic' });
+  // a performance-style take (a joined block, a review run): a slip recovered at once is credited (judge.ts)
+  const run = task.kind === 'join' || task.kind === 'review';
+  const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: src === 'mic', run });
+  let recovery = recoveryLine(j.recovery);
   let res: RepResult = j;
   let issue: PieceTakeOut['issue'] = j.issue;
   let why = takeLine(p, task.from, m, j, lang, inst.parts);
@@ -98,17 +104,14 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     const t0b = p.bars[task.from]?.start ?? 0;
     const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((v) => v >= 0);
     const fx = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats });
-    const miss = drill.notes.map((n, i) => (fx.match[i] === null ? n.beat + t0b : -1)).filter((v) => v >= 0);
     const barOf = (at: number) => p.bars.findIndex((b) => at >= b.start - 1e-6 && at < b.start + b.beats - 1e-6);
-    const bad = new Map<number, number>();
-    for (const at of miss) {
-      const bar = barOf(at);
-      if (bar >= 0) bad.set(bar, (bad.get(bar) ?? 0) + 1);
-    }
+    // per bar, the written notes and the ones not found (the coach's concentration rule, coach.ts)
+    const { barNotes, barErrors } = barCounts(p, task.from, drill.notes.map((n, i) => ({ beat: n.beat, ok: fx.match[i] !== null })));
     const hesBar = fx.hesitations.length ? barOf(fx.hesitations[0] + t0b) : -1;
-    const errorBar = bad.size ? [...bad.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : hesBar >= 0 ? hesBar : null;
+    const errorBar = worstBar(barErrors) ?? (hesBar >= 0 ? hesBar : null);
     const ok = fx.acc >= CLEAN_ACC && fx.ok;
-    res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0 };
+    recovery = null; // the player's own tempo: no click to get back to (rubato.ts)
+    res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0 };
     why = ok ? null : flexWhy(fx, errorBar, p, lang);
     whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
     issue = ok ? null : fx.acc < CLEAN_ACC ? 'notes' : 'steady';
@@ -116,7 +119,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const ok = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
   if (ft.memory) {
     const r = recordMemory(flow, ft.memory, ok, x.day);
-    return { ...base, kind: 'memory', plan, flow: r.flow, events: r.events, res, clean: ok, why, whyEn, issue };
+    return { ...base, kind: 'memory', plan, flow: r.flow, events: r.events, res, clean: ok, why, whyEn, issue, recovery };
   }
   // the music layer is graded where the instrument's input can measure it (MIDI keyboard); elsewhere it never blocks
   const lines = m.touch?.lines ?? [];
@@ -124,5 +127,5 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const touch = inst.musicGraded(src) ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
   const r = recordFlowRep(plan, flow, task, res, x.now, touch);
   const logged = r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : ok;
-  return { ...base, kind: 'rep', plan: r.plan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn, issue };
+  return { ...base, kind: 'rep', plan: r.plan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn, issue, recovery };
 }

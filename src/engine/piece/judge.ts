@@ -15,6 +15,7 @@ import type { RepResult } from './coach';
 import { CLEAN_ACC } from './coach';
 import { barLabel } from './toDrill';
 import type { Piece } from './score';
+import { recoveredWell, recoveryOf, RECOVERY_CREDIT, RECOVERY_CREDIT_MAX_SLIPS, type Recovery } from './recovery';
 
 /** The timing tolerance (ms) of a take at `tempo` toward `target`. */
 export interface TimeTol {
@@ -46,21 +47,42 @@ export interface PieceJudgement extends RepResult {
   timeSev: number;
   /** What kept the take from clean (null = clean). */
   issue: 'stopped' | 'notes' | 'hands' | 'steady' | 'far' | null;
+  /** Recovery after slips (recovery.ts; MIDI takes only, null on the microphone). */
+  recovery: Recovery | null;
 }
+
+/** Per bar of a take (piece bar indexes): written notes and notes not right (RepResult.barNotes / barErrors). */
+export function barCounts(p: Piece, from: number, notes: readonly { beat: number; ok: boolean }[]): { barNotes: Record<number, number>; barErrors: Record<number, number> } {
+  const t0 = p.bars[from]?.start ?? 0;
+  const barNotes: Record<number, number> = {};
+  const barErrors: Record<number, number> = {};
+  for (const n of notes) {
+    const bar = barAt(p, n.beat + t0);
+    if (bar < 0) continue;
+    barNotes[bar] = (barNotes[bar] ?? 0) + 1;
+    if (!n.ok) barErrors[bar] = (barErrors[bar] ?? 0) + 1;
+  }
+  return { barNotes, barErrors };
+}
+/** The bar with the most errors (the lowest on a tie), or null. */
+export const worstBar = (barErrors: Record<number, number>): number | null => {
+  const es = Object.entries(barErrors).filter(([, e]) => e > 0);
+  return es.length ? Number(es.sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))[0][0]) : null;
+};
+/** Errors this concentrated in one bar (share of the take's, with at least 3) are not a performance slip to credit. */
+const CREDIT_NO_CONC = 0.6;
 
 /** The bar (piece index) holding an absolute beat. */
 const barAt = (p: Piece, abs: number) => p.bars.findIndex((b) => abs >= b.start - 1e-6 && abs < b.start + b.beats - 1e-6);
 
-/** Judge a timed take of bars from…: notes, then time with the fair tolerance. `mic`: the microphone's onsets are looser. */
-export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number, target: number, o: { mic?: boolean } = {}): PieceJudgement {
-  const bad = new Map<number, number>();
-  const t0 = p.bars[from]?.start ?? 0;
-  for (const r of m.perNote)
-    if (!r.ok) {
-      const bar = barAt(p, r.exp.beat + t0);
-      if (bar >= 0) bad.set(bar, (bad.get(bar) ?? 0) + 1);
-    }
-  const errorBar = bad.size ? [...bad.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : null;
+/**
+ * Judge a timed take of bars from…: notes, then time with the fair tolerance. `mic`: the microphone's onsets are looser.
+ * `run`: a performance-style take (a joined block, a full run): a slip recovered at once earns a small credit inside the
+ * clean take's margin (never in a loop or spot drill, where stopping to fix is right; never on the microphone).
+ */
+export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number, target: number, o: { mic?: boolean; run?: boolean } = {}): PieceJudgement {
+  const { barNotes, barErrors } = barCounts(p, from, m.perNote.map((r) => ({ beat: r.exp.beat, ok: r.ok })));
+  const errorBar = worstBar(barErrors);
   const tol = timeTolerance(tempo, target);
   if (o.mic) {
     tol.sd = Math.max(tol.sd, 40);
@@ -77,8 +99,14 @@ export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number,
   // the margin: the notes' share above the bar and the time's room inside its tolerance, the smaller counts
   const accRoom = Math.max(0, Math.min(1, (m.accuracy - CLEAN_ACC) / (1 - CLEAN_ACC)));
   const timeRoom = Math.max(0, Math.min(1, 1 - timeSev)) * (m.hesitations ? 0.5 : 1);
-  const margin = clean ? Math.round(Math.min(accRoom, Math.min(1, timeRoom * 1.6)) * 100) / 100 : 0;
-  return { acc: m.accuracy, timingOk, stopped, errorBar, margin, timeSev: Math.round(timeSev * 100) / 100, issue };
+  const recovery = o.mic || !m.perNote.length ? null : recoveryOf(m, tol);
+  // owner 2026-12-07: a clean run that got back on the beat after every slip at once — a little more room (the step up
+  // is a touch bigger); never with the errors piled in one bar, never more than a few slips
+  const errs = Object.values(barErrors).reduce((a, b) => a + b, 0);
+  const piled = errs >= 3 && errorBar !== null && barErrors[errorBar] / errs >= CREDIT_NO_CONC;
+  const credit = clean && o.run && recoveredWell(recovery) && recovery!.slips <= RECOVERY_CREDIT_MAX_SLIPS && !piled ? RECOVERY_CREDIT : 0;
+  const margin = clean ? Math.round(Math.min(1, Math.min(accRoom, Math.min(1, timeRoom * 1.6)) + credit) * 100) / 100 : 0;
+  return { acc: m.accuracy, timingOk, stopped, errorBar, barErrors, barNotes, margin, timeSev: Math.round(timeSev * 100) / 100, issue, recovery };
 }
 
 /** The onset farthest from the take's own mean (ms), from the per-note deviations (0 when too few). */

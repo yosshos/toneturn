@@ -231,7 +231,7 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
-const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'slower', 'ease', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
+const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'focus', 'reconnect', 'slower', 'ease', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
 /** The coach's events, most important first (coachLine says the first). */
 const coachPick = (evs: CoachEvent[]): CoachEvent[] => COACH_PICK.map((k) => evs.find((x) => x.k === k)).filter((e): e is CoachEvent => !!e);
 /**
@@ -242,6 +242,7 @@ export function coachBars(evs: CoachEvent[], plan: PlanState): { from: number; t
   const e = coachPick(evs)[0];
   if (!e) return null;
   if (e.k === 'stepBack') return { from: e.bar, to: e.bar };
+  if (e.k === 'focus') return { from: e.from, to: e.to };
   if (e.k === 'join' || e.k === 'newChunk' || e.k === 'chunkDone' || e.k === 'rotate') {
     const c = plan.chunks.find((x) => x.id === e.chunk);
     return c ? { from: c.from, to: c.to } : null;
@@ -267,6 +268,14 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'newChunk': return he ? `מוסיפים קטע חדש: ${range(e.chunk)}.` : `Adding the next part: ${range(e.chunk)}.`;
       case 'chunkDone': return he ? `${range(e.chunk)} — בטמפו היעד ✓` : `${range(e.chunk)} — at target tempo ✓`;
       case 'stepBack': return he ? `${barLabel(p, e.bar, e.bar, lang)} לבד, לאט יותר (♩ = ${e.tempo}) — פעם אחת נקי וחוזרים לקטע.` : `${cap(barLabel(p, e.bar, e.bar, lang))} on its own, slower (♩ = ${e.tempo}) — once clean, back to the passage.`;
+      // 2026-12-07: the block's errors sat in one chunk — that chunk alone, then back into the whole
+      case 'focus': {
+        const bars = barLabel(p, e.from, e.to, lang);
+        return e.clean
+          ? he ? `עבר, אבל ${bars} לא יציבות: אותן לבד, ♩ = ${e.tempo}, ואז חזרה לרצף.` : `Passed, but ${bars} were shaky: those alone, ♩ = ${e.tempo}, then back into the whole.`
+          : he ? `הטעויות היו ב${bars}: אותן לבד, ♩ = ${e.tempo}, ואז חזרה לרצף.` : `The mistakes were in ${bars}: those alone, ♩ = ${e.tempo}, then back into the whole.`;
+      }
+      case 'reconnect': return he ? `עכשיו שוב כל הקטע, ♩ = ${e.tempo}.` : `Now the whole passage again, ♩ = ${e.tempo}.`;
       case 'slower': return he ? `קצת יותר לאט, ♩ = ${e.tempo}, כדי שיישאר נקי.` : `A little slower, ♩ = ${e.tempo}, so it stays clean.`;
       case 'ease': return he ? `כמעט. קצת יותר לאט: ♩ = ${e.tempo}.` : `Nearly. A touch slower: ♩ = ${e.tempo}.`;
       case 'loopDone': return he ? 'מתוקן. חוזרים לקטע המלא.' : 'Fixed. Back to the whole passage.';
@@ -890,7 +899,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   /** Same kind of task (the short "Next:" line names the new passage; a new kind says its brief). */
   const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
   const changed = (a: FlowTask, b: FlowTask) => !b.task || !a.task || !sameKind(a, b) || a.task.chunk !== b.task.chunk || a.task.from !== b.task.from || a.task.to !== b.task.to;
-  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null } = {}) => {
+  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; recovery?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null } = {}) => {
     // owner 2026-12-04 (round-1 N5): a repeat going to the ladder starts at the tempo its learned copy reached
     const pl = seedRepeatTempo(pl0, p);
     // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
@@ -911,7 +920,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const result = o.rest || next || twice ? null : ln0;
     // owner 2026-12-05: never silent after a take — "X wrong notes — again." or "Passed." at the least; each part its
     // own utterance (a fixed part plays from its recording even when the rest of the line is new)
-    const parts = o.take ? takeFeedbackParts({ wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, result, same: !o.rest && !changed(ft, nft), next }, lang) : ln0 ? [ln0] : [];
+    const parts = o.take ? takeFeedbackParts({ wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, result, same: !o.rest && !changed(ft, nft), next }, lang) : ln0 ? [ln0] : [];
     const ln = parts.join(' ') || null;
     setLine(ln);
     setIssue(o.take ? null : (o.issue ?? null));
@@ -1072,7 +1081,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       // SPEC-BADGES B7 (R03): the whole piece clean from memory, score hidden, at or above the target tempo
       const byHeart = byHeartRun(ft, task, out.clean, plan.target);
       if (byHeart) onByHeart?.(sp.libId ?? sp.id, byHeart.bars, byHeart.bpm);
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), { ...said, issue: out.why });
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null });
     }
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis and a DiagTrace
     shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
@@ -1082,7 +1091,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
     const fl0 = flowLine(flowEvs, lang, inst, w.wrong);
-    after(out.plan, out.flow, fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan) });
+    after(out.plan, out.flow, fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan) });
   };
   const kindLabel = (t: Task) => (t.kind === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;

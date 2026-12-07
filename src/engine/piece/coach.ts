@@ -8,6 +8,8 @@
 // Fatigue and interleaving: at most TAKE_CAP takes in a row on one passage, then another passage (the weakest open
 // one, or the next new one) and back later — Carter & Grahn 2016 (interleaved beats blocked in advanced players),
 // Duke, Simmons & Cash 2009 (the best pianists fixed errors at once and moved on once a passage was right).
+// Multi-chunk tasks (joins, whole runs, a block's warm-up; 2026-12-07): judged per chunk, so a miss whose errors sit in
+// one chunk works that chunk, its seam, then the block (the concentration rule, below) — never the whole block slower.
 
 import type { Piece } from './score';
 import { afterMiss, CATCH_UP, missBpm, stepCtx, tempoStep } from '../drills/tempoRule';
@@ -55,6 +57,10 @@ export interface RepResult {
   errorBar?: number | null;
   /** How far inside the clean bar the take was (0 = just clean … 1 = near perfect; judge.ts). Absent: from `acc`. */
   margin?: number;
+  /** Per bar (piece index): notes not right, and written notes, in the take (judge.ts barCounts) — the concentration
+   *  rule of a multi-chunk task (2026-12-07). Absent: the take is judged as a whole, as before. */
+  barErrors?: Record<number, number>;
+  barNotes?: Record<number, number>;
 }
 
 export interface RepLog {
@@ -86,6 +92,12 @@ export interface PlanState {
   upsInRow: number;
   repsOnCursor: number;
   totalUps: number;
+  /**
+   * 2026-12-07 (SPEC-PIECE §2.5 / §2.6 amendment): the errors of a multi-chunk take (a join, a whole run, a block's
+   * warm-up) sat in one chunk — that chunk at `tempo` (stage 'chunk'), then its seam into the neighbour ('seam'), then
+   * back to the block (`block`) at the tempo it was left at. `takes`: takes on the current stage (at most FOCUS_TAKES).
+   */
+  focus?: { block: string; chunk: string; seam: string; stage: 'chunk' | 'seam'; tempo: number; takes: number } | null;
   /** Fix-the-bar loop after a step back. */
   loop: { chunk: string; bar: number; tempo: number; clean: number; takes?: number } | null;
   /** One short burst at target tempo is due (every 5th step up). */
@@ -127,7 +139,11 @@ export type CoachEvent =
   | { k: 'fullRun' }
   | { k: 'pieceDone' }
   /** A maintenance run: clean → the next review in `days`; not clean → tomorrow. */
-  | { k: 'reviewRun'; clean: boolean; days: number };
+  | { k: 'reviewRun'; clean: boolean; days: number }
+  /** 2026-12-07: the block's errors sat in one chunk — that chunk alone at `tempo`, then its seam, then the block. */
+  | { k: 'focus'; chunk: string; block: string; from: number; to: number; tempo: number; clean: boolean }
+  /** The focused chunk and its seam are done: back to the whole block at `tempo`. */
+  | { k: 'reconnect'; chunk: string; tempo: number };
 
 export interface Task {
   chunk: string;
@@ -149,6 +165,20 @@ export const TAKE_CAP = 4;
 const BURST_EVERY = 8;
 /** Clean takes a new chunk / a seam needs before it is joined to what came before. */
 const JOIN_AFTER = 2;
+// 2026-12-07 — the concentration rule of every multi-chunk task (a join, a whole run, a block's warm-up): a share of the
+// whole passage hides a broken bar (on a 40-bar block "90 % right" allows ~37 wrong notes, all in one place).
+/** Errors this concentrated (share of the take's) in one chunk, one bar or two neighbouring bars → focus there. */
+export const CONC_SHARE = 0.6;
+/** … and only when that chunk is under this accuracy. */
+export const CONC_PART_ACC = 0.95;
+/** Fewer errors than this in the whole take are a slip, never a concentration. */
+export const CONC_MIN_ERRORS = 3;
+/** A clean multi-chunk take with one chunk under this accuracy: its bars are trouble, and the chunk gets its focus. */
+export const WEAK_PART_ACC = 0.9;
+/** Takes at most on each focus stage (the chunk, then its seam), then back to the block whatever happened. */
+export const FOCUS_TAKES = 3;
+/** Task kinds the concentration rule never applies to: one-chunk drills and the review (its own spaced rule). */
+const SINGLE_KINDS: ReadonlySet<Task['kind']> = new Set(['seam', 'loop', 'trouble', 'burst', 'review']);
 const r = (x: number) => Math.round(x);
 /** SPEC-CLIMB-SYNC §9.2b: notes a beat when the plan does not know the piece's (PlanState.npb). */
 const NPB_DEFAULT = 2;
@@ -260,7 +290,7 @@ export function initPlan(p: Piece, o: CoachOpts, day: string): PlanState {
 }
 
 const byId = (s: PlanState, id: string) => s.chunks.find((c) => c.id === id)!;
-const clone = (s: PlanState): PlanState => ({ ...s, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })), order: [...s.order], warm: [...s.warm], fullRuns: [...s.fullRuns], log: [...s.log], trouble: Object.fromEntries(Object.entries(s.trouble ?? {}).map(([k, v]) => [k, { ...v, days: [...v.days] }])), troubleQueue: [...(s.troubleQueue ?? [])] });
+const clone = (s: PlanState): PlanState => ({ ...s, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })), order: [...s.order], warm: [...s.warm], fullRuns: [...s.fullRuns], log: [...s.log], trouble: Object.fromEntries(Object.entries(s.trouble ?? {}).map(([k, v]) => [k, { ...v, days: [...v.days] }])), troubleQueue: [...(s.troubleQueue ?? [])], focus: s.focus ? { ...s.focus } : s.focus });
 
 /** Bars that failed on at least two different days and are not yet clean three times since — worst first. */
 export function troubleBars(s: PlanState): number[] {
@@ -311,8 +341,10 @@ export function startDay(st: PlanState, day: string): PlanState {
   }
   const s = clone(st);
   s.day = day;
-  s.warm = s.chunks.filter((c) => c.status !== 'locked' && c.best > 0).sort((a, b) => a.from - b.from).map((c) => c.id).slice(0, 3);
+  // 2026-12-07: a block already done (a join replaced by a bigger one, a seam joined) is no warm-up any more
+  s.warm = s.chunks.filter((c) => c.status !== 'locked' && c.best > 0 && !(c.status === 'done' && (c.kind === 'join' || c.kind === 'seam'))).sort((a, b) => a.from - b.from).map((c) => c.id).slice(0, 3);
   s.loop = null;
+  s.focus = null;
   s.burst = null;
   s.upsInRow = 0;
   s.troubleQueue = troubleBars(s).slice(0, 2);
@@ -356,6 +388,11 @@ export function nextTask(s: PlanState): Task | null {
     const c = byId(s, s.burst.chunk);
     return { chunk: c.id, kind: 'burst', from: c.from, to: c.from, tempo: s.target };
   }
+  if (s.focus) {
+    // the focused chunk at its focus tempo, then its seam — the passage task kinds, so every screen already knows them
+    const c = byId(s, s.focus.stage === 'chunk' ? s.focus.chunk : s.focus.seam);
+    return { chunk: c.id, kind: s.focus.stage === 'chunk' ? (c.kind === 'spot' ? 'spot' : 'chunk') : 'seam', from: c.from, to: c.to, tempo: s.focus.tempo };
+  }
   const c = byId(s, s.cursor);
   return { chunk: c.id, kind: c.kind, from: c.from, to: c.to, tempo: c.tempo };
 }
@@ -365,6 +402,113 @@ function weakest(s: PlanState, not?: string): Chunk | null {
   const open = s.chunks.filter((c) => c.status === 'open' && c.id !== not);
   if (!open.length) return null;
   return open.sort((a, b) => share(s, a) - share(s, b) || a.from - b.from)[0];
+}
+
+// ---------------------------------------------------------------- the concentration rule (2026-12-07)
+
+/** A base chunk of a multi-chunk take, clipped to the take: its written notes, the notes not right, its accuracy. */
+export interface Part {
+  c: Chunk;
+  from: number;
+  to: number;
+  notes: number;
+  errors: number;
+  acc: number;
+}
+/** The base chunks a multi-chunk take spans (a join, a whole run, a block's warm-up), or null for a one-chunk task. */
+export function partsOf(s: PlanState, task: Pick<Task, 'kind' | 'from' | 'to'>, res: RepResult): Part[] | null {
+  if (!res.barErrors || !res.barNotes || SINGLE_KINDS.has(task.kind)) return null;
+  const base = s.order.map((id) => byId(s, id)).filter((b) => b.to >= task.from && b.from <= task.to).sort((a, b) => a.from - b.from);
+  if (base.length < 2) return null;
+  return base.map((c) => {
+    const from = Math.max(c.from, task.from);
+    const to = Math.min(c.to, task.to);
+    let notes = 0;
+    let errors = 0;
+    for (let b = from; b <= to; b++) {
+      notes += res.barNotes![b] ?? 0;
+      errors += res.barErrors![b] ?? 0;
+    }
+    return { c, from, to, notes, errors, acc: notes ? 1 - errors / notes : 1 };
+  });
+}
+export interface Concentration {
+  /** The chunk to work (the one holding the heaviest bar of the concentration). */
+  part: Part;
+  /** The bars the errors sit in. */
+  bars: number[];
+  /** One bar: the bar loop first. */
+  single: boolean;
+  /** The neighbour the seam leads into (the other chunk of a pair across a boundary, else the one with more errors). */
+  neighbour: Part | null;
+}
+function focusOn(parts: Part[], bars: number[], e: (b: number) => number, needWeak: boolean): Concentration | null {
+  if (!bars.length) return null;
+  const heavy = bars.reduce((a, b) => (e(b) > e(a) ? b : a), bars[0]);
+  const touched = parts.filter((x) => bars.some((b) => b >= x.from && b <= x.to));
+  if (needWeak && !touched.some((x) => x.acc < CONC_PART_ACC)) return null;
+  const part = parts.find((x) => heavy >= x.from && heavy <= x.to) ?? touched[0];
+  const i = parts.indexOf(part);
+  const prev = parts[i - 1];
+  const next = parts[i + 1];
+  const neighbour = touched.find((x) => x !== part) ?? (prev && next ? (prev.errors > next.errors ? prev : next) : (prev ?? next ?? null));
+  return { part, bars, single: bars.length === 1, neighbour };
+}
+/**
+ * Where a multi-chunk take's errors sit: one bar, two neighbouring bars, or one chunk holding CONC_SHARE of them (at
+ * least CONC_MIN_ERRORS), in a chunk under CONC_PART_ACC. Null when they are spread (the one-mark ease stays right).
+ */
+export function concentration(parts: Part[], res: RepResult): Concentration | null {
+  const errs = res.barErrors ?? {};
+  const total = parts.reduce((a, x) => a + x.errors, 0);
+  if (total < CONC_MIN_ERRORS) return null;
+  const lo = parts[0].from;
+  const hi = parts[parts.length - 1].to;
+  const e = (b: number) => (b >= lo && b <= hi ? (errs[b] ?? 0) : 0);
+  let b1 = lo;
+  for (let b = lo; b <= hi; b++) if (e(b) > e(b1)) b1 = b;
+  if (e(b1) / total >= CONC_SHARE) return focusOn(parts, [b1], e, true);
+  let b2 = lo;
+  for (let b = lo; b < hi; b++) if (e(b) + e(b + 1) > e(b2) + e(b2 + 1)) b2 = b;
+  if (b2 < hi && (e(b2) + e(b2 + 1)) / total >= CONC_SHARE) return focusOn(parts, [b2, b2 + 1].filter((b) => e(b) > 0), e, true);
+  const wp = [...parts].sort((a, b) => b.errors - a.errors || a.from - b.from)[0];
+  if (wp.errors / total < CONC_SHARE) return null;
+  const bars: number[] = [];
+  for (let b = wp.from; b <= wp.to; b++) if (e(b) > 0) bars.push(b);
+  return focusOn(parts, bars, e, true);
+}
+/** A clean multi-chunk take's weak chunk (under WEAK_PART_ACC): where to focus (the concentration, else that chunk). */
+function weakFocus(parts: Part[], res: RepResult): Concentration | null {
+  const worst = parts.reduce((a, x) => (x.acc < a.acc ? x : a));
+  if (worst.acc >= WEAK_PART_ACC) return null;
+  const errs = res.barErrors ?? {};
+  const e = (b: number) => errs[b] ?? 0;
+  const conc = concentration(parts, res);
+  if (conc) return conc;
+  const bars: number[] = [];
+  for (let b = worst.from; b <= worst.to; b++) if (e(b) > 0) bars.push(b);
+  return focusOn(parts, bars, e, false);
+}
+/** Work the chunk the errors sat in (its bar loop first when it is one bar), then its seam, then the block again. */
+function startFocus(s: PlanState, block: Chunk, k: Concentration, played: number, ev: CoachEvent[], clean: boolean) {
+  const X = k.part.c;
+  const N = k.neighbour?.c ?? null;
+  let seam = X.id;
+  if (N && N.id !== X.id) {
+    const [a, b] = N.from < X.from ? [N, X] : [X, N];
+    seam = `s${a.id}-${b.id}`;
+    // the seam of two learned chunks exists already (grow); a block from an older plan may lack it: a container only
+    // ('locked': no rotation picks it, no warm-up, no mastery from it)
+    if (!s.chunks.some((x) => x.id === seam)) s.chunks.push({ id: seam, kind: 'seam', from: a.to, to: b.from, tempo: Math.min(a.tempo, b.tempo), status: 'locked', recent: [], fails: 0, downs: 0, best: 0 });
+  }
+  // SPEC-CLIMB-SYNC §9: the work costs one mark below the take's tempo (the bar loop: the loop's own two, as ever)
+  const tempo = downBpm(s, played, 'one');
+  s.focus = { block: block.id, chunk: X.id, seam, stage: 'chunk', tempo, takes: 0 };
+  if (k.single) {
+    s.loop = { chunk: X.id, bar: k.bars[0], tempo: downBpm(s, played, 'two'), clean: 0, takes: 0 };
+    ev.push({ k: 'stepBack', chunk: X.id, bar: k.bars[0], tempo: s.loop.tempo });
+  }
+  ev.push({ k: 'focus', chunk: X.id, block: block.id, from: X.from, to: X.to, tempo, clean });
 }
 
 /**
@@ -377,14 +521,24 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const clean = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
   s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null }].slice(-2000);
   const c = byId(s, task.chunk);
+  // 2026-12-07, one rule for every multi-chunk task: where did the errors sit? A miss concentrated in one chunk (or bar)
+  // works that chunk, not the whole block; a clean take with one chunk under WEAK_PART_ACC is not only a step up
+  const parts = partsOf(s, task, res);
+  const worstAcc = parts ? Math.min(...parts.map((x) => x.acc)) : res.acc;
+  const conc = !parts ? null : clean ? weakFocus(parts, res) : concentration(parts, res);
+  const weakClean = clean && !!conc;
   // trouble memory: a failing bar is remembered with the day; clean passes over it count down
   s.trouble ??= {};
-  if (!clean && res.errorBar !== null && res.errorBar !== undefined) {
-    const t = (s.trouble[res.errorBar] ??= { fails: 0, clean: 0, days: [] });
+  const failBars = new Set<number>();
+  if (!clean && res.errorBar !== null && res.errorBar !== undefined) failBars.add(res.errorBar);
+  for (const b of conc?.bars ?? []) failBars.add(b);
+  for (const b of failBars) {
+    const t = (s.trouble[b] ??= { fails: 0, clean: 0, days: [] });
     t.fails++;
     t.clean = 0;
     if (!t.days.includes(s.day)) t.days = [...t.days, s.day].slice(-10);
-  } else if (clean) for (let b = task.from; b <= task.to; b++) if (s.trouble[b]) s.trouble[b].clean++;
+  }
+  if (clean) for (let b = task.from; b <= task.to; b++) if (s.trouble[b] && !failBars.has(b)) s.trouble[b].clean++;
   if (task.kind === 'review') {
     const m = maintOf(s) ?? { step: 0, due: s.day, runs: 0 };
     const step = clean ? Math.min(MAINT_DAYS.length - 1, m.step + 1) : Math.max(0, m.step - 1);
@@ -409,6 +563,8 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
       c.tempo = Math.max(30, Math.min(c.tempo - 1, afterMiss(c.tempo, s.npb ?? NPB_DEFAULT)));
       ev.push({ k: 'slower', chunk: c.id, tempo: c.tempo });
     }
+    // a block's warm-up feeds the same rule: its weak chunk is worked once the warm-ups are through
+    if (conc) startFocus(s, c, conc, task.tempo, ev, clean);
     return { state: s, events: ev };
   }
   if (task.kind === 'burst') {
@@ -424,6 +580,38 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
       ev.push({ k: 'loopDone', chunk: c.id });
       rotateIfDue(s, c, ev);
     } else s.loop.tempo = downBpm(s, s.loop.tempo, 'one');
+    return { state: s, events: ev };
+  }
+  if (s.focus && (task.kind === 'chunk' || task.kind === 'spot' || task.kind === 'seam') && task.chunk === (s.focus.stage === 'chunk' ? s.focus.chunk : s.focus.seam)) {
+    // the focus: the chunk clean (or FOCUS_TAKES takes), then its seam the same, then back to the block — work the
+    // section, then reconnect (SPEC-PIECE §2.5 / §2.6); a miss eases a mark, a rough one loops its bar
+    const f = s.focus;
+    f.takes++;
+    if (clean) {
+      c.best = Math.max(c.best, task.tempo);
+      c.cleans = (c.cleans ?? 0) + 1;
+    }
+    if (clean || f.takes >= FOCUS_TAKES) {
+      if (f.stage === 'chunk' && f.seam !== f.chunk) {
+        s.focus = { ...f, stage: 'seam', takes: 0 };
+        ev.push({ k: 'seam', chunk: f.seam });
+      } else {
+        const blk = s.chunks.find((x) => x.id === f.block);
+        s.focus = null;
+        if (blk && blk.status === 'open') {
+          s.cursor = blk.id;
+          s.repsOnCursor = 0;
+          s.upsInRow = 0;
+        }
+        ev.push({ k: 'reconnect', chunk: f.block, tempo: blk?.tempo ?? task.tempo });
+      }
+    } else {
+      f.tempo = downBpm(s, f.tempo, 'one');
+      if (f.stage === 'chunk' && res.acc < NEAR_ACC && res.errorBar !== null && res.errorBar !== undefined && res.errorBar >= c.from && res.errorBar <= c.to) {
+        s.loop = { chunk: c.id, bar: res.errorBar, tempo: downBpm(s, task.tempo, 'two'), clean: 0, takes: 0 };
+        ev.push({ k: 'stepBack', chunk: c.id, bar: res.errorBar, tempo: s.loop.tempo });
+      } else ev.push({ k: 'ease', chunk: c.id, tempo: f.tempo });
+    }
     return { state: s, events: ev };
   }
 
@@ -455,9 +643,17 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
       }
     }
     grow(s, c, ev);
+    if (conc) startFocus(s, c, conc, task.tempo, ev, true);
+  } else if (conc) {
+    // the errors sat in one chunk: the block a mark slower (§9: never more), and that chunk is worked first
+    c.fails = 0;
+    c.downs++;
+    c.tempo = downBpm(s, c.tempo, 'one');
+    startFocus(s, c, conc, task.tempo, ev, false);
   } else {
     c.fails++;
-    const near = res.acc >= NEAR_ACC && !res.stopped;
+    // "nearly" at the scale of the worst chunk, not the whole passage (a 40-bar block's 90 % hides a broken bar)
+    const near = worstAcc >= NEAR_ACC && res.acc >= NEAR_ACC && !res.stopped;
     if (near && c.fails === 1) {
       // one slip: a touch slower next time, same passage (the one rule's single drop)
       c.tempo = downBpm(s, c.tempo, 'one');
@@ -482,7 +678,8 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const whole = s.chunks.find((x) => x.kind === 'join' && x.from === 0 && x.to === lastBar(s));
   // (played at the target: the take's own tempo, not the tempo the clean take just stepped up to — §9.2b's step lands
   // exactly on the target, so a clean run under it would otherwise count as a full run at it)
-  if (whole && whole.id === c.id && clean && task.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
+  // (a run with one chunk under WEAK_PART_ACC is clean by the share, but not a performance run)
+  if (whole && whole.id === c.id && clean && !weakClean && task.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
     s.fullRuns = [...s.fullRuns, s.day];
     ev.push({ k: 'fullRun' });
     if (s.fullRuns.length >= 2) {
@@ -512,7 +709,7 @@ const lastBar = (s: PlanState) => Math.max(...s.chunks.filter((c) => c.kind === 
  */
 function rotateIfDue(s: PlanState, c: Chunk, ev: CoachEvent[]) {
   const due = s.repsOnCursor >= TAKE_CAP;
-  if (!(due || c.status === 'done') || s.loop || s.cursor !== c.id) return;
+  if (!(due || c.status === 'done') || s.loop || s.focus || s.cursor !== c.id) return;
   const w = weakest(s, c.id) ?? openNext(s, c);
   if (w) {
     s.cursor = w.id;

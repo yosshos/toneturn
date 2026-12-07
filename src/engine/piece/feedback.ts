@@ -25,6 +25,9 @@ export interface TakeWords {
   result: string | null;
   /** The next take is the same passage again (so "again" is true). */
   same: boolean;
+  /** Owner 2026-12-07: every slip recovered at once, kept going ("Two slips, back on the beat both times."; recovery.ts),
+   *  said in place of the wrong-note count; null / absent otherwise. */
+  recovery?: string | null;
   /** The same kind of take moves to a new passage: "Next: bars 5–8, ♩ = 60." — replaces the result (review 2 S3). */
   next?: string | null;
 }
@@ -43,11 +46,11 @@ export const NOT_CLEAN = { en: 'Not clean yet — again.', he: 'עוד לא נק
 export function takeFeedbackParts(t: TakeWords, lang: Lang): string[] {
   // a new passage of the same kind: the count (or the one issue) and where it goes next — never the coach's line too
   if (t.next) {
-    const head = t.wrong > 0 ? countLine(t.wrong, lang, false) : !t.clean && t.issue ? t.issue : t.clean ? PASSED[lang] : null;
+    const head = t.wrong > 0 ? (t.recovery ?? countLine(t.wrong, lang, false)) : !t.clean && t.issue ? t.issue : t.clean ? PASSED[lang] : null;
     return head ? [head, t.next] : [t.next];
   }
   // the count, and the coach's step with it when there is one ("2 wrong notes. A touch slower: ♩ = 58.") — one line
-  if (t.wrong > 0) return t.result ? [countLine(t.wrong, lang, false), t.result] : [countLine(t.wrong, lang, t.same)];
+  if (t.wrong > 0) return t.result ? [t.recovery ?? countLine(t.wrong, lang, false), t.result] : [t.recovery ?? countLine(t.wrong, lang, t.same)];
   if (!t.clean && t.issue) return [t.issue];
   if (t.result) return [t.result];
   return [t.clean ? PASSED[lang] : NOT_CLEAN[lang]];
