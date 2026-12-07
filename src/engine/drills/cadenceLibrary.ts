@@ -214,6 +214,54 @@ export function lead(tu: Tuning, cands: P[][], prev: P[] | null): P[] | null {
   return cands.reduce((a, b) => (cost(b) < cost(a) ? b : a));
 }
 
+/**
+ * A whole cadence voice-led at once (owner 2026-12-07, minimal motion): the smoothest path through every chord's grips
+ * — the voices matched in pitch order, a voice leaping a 4th or more costs extra, the bass (lowest string) moves freely,
+ * the hand stays near its position. The first chord near fret 5, as lead().
+ */
+export function leadAll(tu: Tuning, cands: P[][][]): P[][] {
+  // each grip's pitches (rising) and lowest fret, worked out once
+  const info = cands.map((cs) => cs.map((v) => ({ ps: v.map((p) => noteAt(tu, p.s, p.f)).sort((a, b) => a - b), low: Math.min(...v.map((p) => p.f)) })));
+  const step = (x: { ps: number[]; low: number }, y: { ps: number[]; low: number }) => {
+    let t = 0.5 * Math.abs(x.low - y.low);
+    if (x.ps.length !== y.ps.length) {
+      for (const m of y.ps) t += Math.min(...x.ps.map((q) => Math.abs(q - m)));
+      return t;
+    }
+    for (let i = 0; i < y.ps.length; i++) {
+      const d = Math.abs(y.ps[i] - x.ps[i]);
+      t += i === 0 ? 0.3 * d : d + (d >= 5 ? 40 : 0);
+    }
+    return t;
+  };
+  let cost = info[0].map((v) => Math.abs(v.low - 5));
+  const back: number[][] = [];
+  for (let i = 1; i < cands.length; i++) {
+    const prev = info[i - 1];
+    const row = info[i].map((v) => {
+      let j = 0;
+      let c = Infinity;
+      for (let q = 0; q < prev.length; q++) {
+        const x = cost[q] + step(prev[q], v);
+        if (x < c) {
+          c = x;
+          j = q;
+        }
+      }
+      return { c, j };
+    });
+    back.push(row.map((r) => r.j));
+    cost = row.map((r) => r.c);
+  }
+  let k = cost.indexOf(Math.min(...cost));
+  const out: P[][] = [];
+  for (let i = cands.length - 1; i >= 0; i--) {
+    out.unshift(cands[i][k]);
+    if (i > 0) k = back[i - 1][k];
+  }
+  return out;
+}
+
 /** "cad~set:<id>~<voicing>" (the guitar's plain ii–V–I, AUDIT-KEY-SESSION-FLOW #5): a practice chart of CHART_SETS, moved to the key. */
 function guitarSetChart(kind: string, key: number): { ch: ReturnType<typeof chartIn>; title: T2; bpm: number; v: string } | null {
   const [, id, v] = kind.split('~');
@@ -232,11 +280,15 @@ export function generateGuitarCadence(s: DrillSpec, tu: Tuning): Drill {
   const { c, v } = parseKind(s.kind);
   const ch = chartIn(c, key);
   const evs: Ev[] = [];
-  let prev: P[] | null = null;
-  for (const x of ch.chords) {
-    const voiced: P[] | null = lead(tu, guitarCands(tu, x, v), prev) ?? lead(tu, guitarCands(tu, x, 'shell'), prev);
-    if (!voiced) throw new Error(`No ${v} voicing for ${x.sym}`);
-    prev = voiced;
+  const cands = ch.chords.map((x) => {
+    const cs = guitarCands(tu, x, v);
+    const out = cs.length ? cs : guitarCands(tu, x, 'shell');
+    if (!out.length) throw new Error(`No ${v} voicing for ${x.sym}`);
+    return out;
+  });
+  const path = leadAll(tu, cands);
+  for (const [i, x] of ch.chords.entries()) {
+    const voiced = path[i];
     evs.push({ beat: x.bar * 4 + x.at, dur: x.beats, notes: voiced.map((p): GN => ({ ...p, tech: 'strum-down', stroke: 'D' })) });
   }
   const nm = nameInKey(cadenceTitle(c), ch.tonic);

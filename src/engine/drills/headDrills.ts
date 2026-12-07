@@ -26,7 +26,7 @@ import { ruleSafe } from './bassRuleSafe';
 import type { Tuning } from '../fretboard';
 import { noteAt } from '../fretboard';
 import { candidates, fitOnSet, gradeVoicings, measuredOf, motion, optimalPath, typePcs, type VLChord, type VLGoal } from './voiceLead';
-import { voice, type Voiced } from './chartDrills';
+import { voiceAll, type Voiced } from './chartDrills';
 import { parseChart, type ChartChordEv } from '../charts';
 import { keyLabel, sharpKey, type Home } from '../stdKey';
 import { HEADS, servedHeads, type Head } from '../../content/heads';
@@ -467,19 +467,19 @@ function genTunePiano(s: DrillSpec): Drill {
   const chords = parseChart(text).chords;
   const mode = pianoCompOf(s.kind);
   const evs: CEv[] = [];
-  let prev: Voiced | null = null;
-  for (const c of chords) {
+  // the whole progression voiced at once (shells planned over it: minimal motion, owner 2026-12-07)
+  const planned = mode === 'root' ? [] : voiceAll(chords, mode === 'melody' ? 'shell' : mode);
+  for (const [ci, c] of chords.entries()) {
     const beat = c.bar * 4 + c.at;
     let v: Voiced;
     if (mode === 'root') v = { lh: [40 + pc(c.root - 40)], rh: [] };
-    else v = voice(c, mode === 'melody' ? 'shell' : mode, prev);
+    else v = planned[ci];
     if (mode === 'melody') {
       // The left hand stays below the melody sounding over its chord (an octave down where they would meet).
       const over = hi.notes.filter((n) => n.beat < beat + c.beats - 1e-6 && n.beat + n.dur > beat + 1e-6).map((n) => n.pitch);
       const floor = over.length ? Math.min(...over) : 128;
       while (Math.max(...v.lh) >= floor && Math.min(...v.lh) - 12 >= 33) v = { lh: v.lh.map((p) => p - 12), rh: v.rh };
     }
-    prev = v;
     evs.push({ beat, dur: c.beats, notes: [...v.lh.map((p) => ({ pitch: p, hand: 'L' as Hand })), ...v.rh.map((p) => ({ pitch: p, hand: 'R' as Hand }))], chordPcs: chordPcsOf(c) });
   }
   if (mode === 'melody') for (const n of hi.notes) evs.push({ beat: n.beat, dur: n.dur, notes: [{ pitch: n.pitch, hand: 'R' }], chordPcs: chordPcsOf(chordAt(chords, n.beat)) });
