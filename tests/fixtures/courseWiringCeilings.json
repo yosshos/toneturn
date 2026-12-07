@@ -41,6 +41,7 @@
   "shortPrefix": {},
   "regexPrefix": {},
   "nullishDefault": {
+   "engine/activity.ts": 2,
    "cloud/challenges.ts": 1,
    "cloud/gifts.ts": 1,
    "content/openers.ts": 1,
@@ -279,6 +280,7 @@
    "ui/Vocal.tsx": 1
   },
   "caseLabel": {
+   "engine/activity.ts": 1,
    "engine/courses.ts": 6,
    "engine/courseStart.ts": 6,
    "engine/dailyAllocation.ts": 4,

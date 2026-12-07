@@ -99,6 +99,8 @@ const ROWS: (Row & { n?: number; elseToday?: boolean })[] = [
   { where: 'toneturn_teacher_starts.course', kind: 'in', text: /^in \(/, expect: 'COURSE_IDS' },
   { where: 'toneturn_item_days.course', kind: 'in', text: /^in \(/, expect: 'COURSE_IDS+lick' },
   { where: 'toneturn_shared_phrases.instrument', kind: 'in', text: /^in \(/, expect: 'LickInstrument' },
+  // practice_activity (2026-12-07): a record's course must be a course id (the put skips anything else)
+  { where: 'toneturn_activity_put', kind: 'in', text: /^in \('keys'/, expect: 'COURSE_IDS' },
   { where: 'toneturn_take_notes.instrument', kind: 'in', text: /^in \(/, expect: 'storedAs+voice' },
 ];
 
