@@ -1043,9 +1043,10 @@ describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness i
     const counts = Object.fromEntries((['piano', 'guitar', 'bass'] as const).flatMap((i) => realCatalogues(i)).map((c) => [c.name, perTierCounts(c).join(' ')]));
     expect(counts).toEqual({
       // SPEC-SCALE-SWITCHING §6.1 (P2): + block K's rows in the scales area (SW0 T2, SW1 / SW2 T3, SW4's pairs T4)
-      'piano/scales': '0 1 3 5 8 6 7 7 7',
+      // canon wave 1 (2026-12-07): + scales-7/28 T2, scales-29 T3, scales-9 T5; harmony + cadences, cad-lib 7/10/14, turnarounds, k-vl-5, voicings-8, k-keys-7/8, Harris 3rds/triads
+      'piano/scales': '0 1 5 6 8 7 7 7 7',
       'piano/arpeggios': '0 0 0 4 8 8 7 5 4',
-      'piano/harmony': '6 5 4 15 13 10 14 17 12',
+      'piano/harmony': '6 5 5 17 18 14 23 21 12',
       'piano/independence': '0 2 4 9 4 3 4 6 3',
       'piano/line-jazz': '0 0 0 0 0 12 13 12 26',
       'guitar/scales': '0 2 4 6 8 12 16 17 15',
