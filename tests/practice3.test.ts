@@ -19,8 +19,10 @@ describe('the places per course (owner 2026-11-22)', () => {
   const places = (c: CourseId, jazz: 'off' | 'on' = 'off') => courseRows(c, false, jazz).filter((r) => r !== 'games');
   it('keys, guitar and bass: Technique, Licks, Repertoire, Improvise — with or without the jazz pack', () => {
     for (const c of ['keys', 'guitar', 'bass'] as const) {
-      expect(places(c)).toEqual(['drills', 'licks', 'repertoire', 'improv']);
-      expect(places(c, 'on')).toEqual(['drills', 'licks', 'repertoire', 'improv']);
+      // IA 2026-12-07 (owner): the piano's Practice adds a Study group (lessons, the progression of the day)
+      const study = c === 'keys' ? ['lessons', 'puzzle'] : [];
+      expect(places(c)).toEqual(['drills', 'licks', 'repertoire', 'improv', ...study]);
+      expect(places(c, 'on')).toEqual(['drills', 'licks', 'repertoire', 'improv', ...study]);
       expect(courseRows(c)).toContain('games');
     }
   });

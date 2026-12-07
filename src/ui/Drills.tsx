@@ -189,6 +189,8 @@ import { lickPool } from '../engine/vocab';
 import { lineLicksSteps } from '../engine/licks';
 import { PlaceSpark } from './PlaceSpark';
 import type { CourseId } from '../engine/courses';
+import { courseHasLicks } from './courseRows';
+import { licksHash } from './licksHub';
 import { itemTier } from '../engine/drills/tiers';
 import { bandLine, type TakeBand } from '../engine/stretch';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
@@ -1261,6 +1263,23 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           {k === 'technique' && onEtude && (ds.instrument ?? 'piano') === 'piano' && <EtudesCard lang={lang === 'he' ? 'he' : 'en'} familyName={(id) => fams.find((f) => f.id === id)?.title[lang === 'he' ? 'he' : 'en'] ?? id} onOpen={onEtude} />}
         </section>
       ))}
+      {/* IA 2026-12-07 (owner): licks fold into Drills — the Licks topic (the library, the ear steps) and My phrases (what
+          was captured in Encore), each opening its own section of the licks route. Navigation only. */}
+      {topic === 'all' && !drums && !!settings.activeCourse && courseHasLicks(settings.activeCourse) && (
+        <section className="drill-topic drill-licks" data-drill-topic="licks">
+          <h2>{lang === 'he' ? 'ליקים' : 'Licks'}</h2>
+          <div className="drill-families">
+            <button className="drill-family drill-songs-link" onClick={() => (location.hash = licksHash('library'))} data-topic-link="licks">
+              <b>{lang === 'he' ? 'ליקים' : 'Licks'}</b>
+              <small>{lang === 'he' ? 'ליקי גישה, כיתורים, ליקים על ii–V' : 'Approach licks, enclosures, licks over ii–V'}</small>
+            </button>
+            <button className="drill-family drill-songs-link" onClick={() => (location.hash = licksHash('mine'))} data-topic-link="phrases">
+              <b>{lang === 'he' ? 'הפראזות שלי' : 'My phrases'}</b>
+              <small>{lang === 'he' ? 'מה שתפסת בהדרן' : 'What you captured in Encore'}</small>
+            </button>
+          </div>
+        </section>
+      )}
       {/* Songs (owner 2026-11-07): public-domain songs to play — the melody, the chords, or both hands. */}
       {topic === 'all' && !drums && (
         <button className="drill-family drill-songs-link" onClick={() => setTopic('songs')} data-topic-link="songs">

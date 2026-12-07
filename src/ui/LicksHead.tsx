@@ -12,7 +12,7 @@ import { Icon } from './icons';
 
 const NAME: Record<LicksSection, { en: string; he: string }> = {
   library: { en: 'Library', he: 'הספרייה' },
-  mine: { en: 'Mine', he: 'שלי' },
+  mine: { en: 'My phrases', he: 'הפראזות שלי' },
   challenges: { en: 'Challenges', he: 'אתגרים' },
   // the graded transcription coach became the steps for the ear (BUILD-PLAN §0.2, owner 2026-11-22)
   transcribe: { en: 'Ear steps', he: 'צעדים לאוזן' },
@@ -24,6 +24,14 @@ export function licksDue(book: LickBook | undefined, now: Date = new Date()): Re
   return { library: Math.max(0, dueLicks(book?.review, now).length - mine), mine, challenges: 0, transcribe: 0 };
 }
 
+/**
+ * IA 2026-12-07 (owner): licks fold into Drills and the Licks tile became Encore. The same route keeps its sections, in two
+ * places: Encore (#/licks/mine, #/licks/challenges) — my phrases and the challenges — and Drills › Licks (#/licks,
+ * #/licks/transcribe) — the library and the ear steps. Each shows its own name and only its own tabs.
+ */
+export const ENCORE_SECTIONS: LicksSection[] = ['mine', 'challenges'];
+export const isEncoreSection = (s: LicksSection): boolean => ENCORE_SECTIONS.includes(s);
+
 export function LicksHead({ lang, section, onBack, book, extra, spark }: { lang: 'he' | 'en'; section: LicksSection; onBack: () => void; book?: LickBook; extra?: ReactNode; /** The place's sparkline beside the title. */ spark?: ReactNode }) {
   const he = lang === 'he';
   const due = licksDue(book);
@@ -33,12 +41,12 @@ export function LicksHead({ lang, section, onBack, book, extra, spark }: { lang:
         <button className="icon-btn" onClick={onBack} aria-label={he ? 'חזרה' : 'Back'}>
           <Icon k="back" />
         </button>
-        <h1>{he ? 'ליקים' : 'Licks'}</h1>
+        <h1>{isEncoreSection(section) ? (he ? 'הדרן' : 'Encore') : he ? 'ליקים' : 'Licks'}</h1>
         {spark}
         {extra}
       </header>
-      <div className="lk-seg" role="tablist" aria-label={he ? 'ליקים' : 'Licks'} data-licks-tabs={section}>
-        {LICKS_SECTIONS.map((s) => (
+      <div className="lk-seg" role="tablist" aria-label={isEncoreSection(section) ? (he ? 'הדרן' : 'Encore') : he ? 'ליקים' : 'Licks'} data-licks-tabs={section}>
+        {LICKS_SECTIONS.filter((s) => isEncoreSection(s) === isEncoreSection(section)).map((s) => (
           <button
             key={s}
             type="button"

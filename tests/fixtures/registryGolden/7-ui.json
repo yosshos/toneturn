@@ -128,42 +128,54 @@
   "licks",
   "repertoire",
   "improv",
-  "games"
+  "games",
+  "lessons",
+  "puzzle"
  ],
  "courseRows|keys|false|on": [
   "drills",
   "licks",
   "repertoire",
   "improv",
-  "games"
+  "games",
+  "lessons",
+  "puzzle"
  ],
  "courseRows|keys|false|focus": [
   "drills",
   "licks",
   "repertoire",
   "improv",
-  "games"
+  "games",
+  "lessons",
+  "puzzle"
  ],
  "courseRows|keys|true|off": [
   "drills",
   "licks",
   "repertoire",
   "improv",
-  "games"
+  "games",
+  "lessons",
+  "puzzle"
  ],
  "courseRows|keys|true|on": [
   "drills",
   "licks",
   "repertoire",
   "improv",
-  "games"
+  "games",
+  "lessons",
+  "puzzle"
  ],
  "courseRows|keys|true|focus": [
   "drills",
   "licks",
   "repertoire",
   "improv",
-  "games"
+  "games",
+  "lessons",
+  "puzzle"
  ],
  "COURSE_GAMES|keys": [
   "rush-note",

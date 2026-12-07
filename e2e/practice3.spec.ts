@@ -42,8 +42,9 @@ test.describe('phone', () => {
       await open(page, lang, '/arcade');
       const hub = page.locator('[data-practice-hub]');
       await expect(hub).toBeVisible();
-      await expect(hub.locator('.pt-places [data-hub]')).toHaveCount(6);
-      for (const k of ['drills', 'licks', 'repertoire', 'improv', 'classical', 'games']) await expect(hub.locator(`.pt-places [data-hub="${k}"]`)).toBeVisible();
+      // IA 2026-12-07: Play / Train / Study; the classical library is Repertoire's Classical tab
+      await expect(hub.locator('.pt-places [data-hub]')).toHaveCount(7);
+      for (const k of ['repertoire', 'improv', 'drills', 'licks', 'games', 'lessons', 'puzzle']) await expect(hub.locator(`.pt-places [data-hub="${k}"]`)).toBeVisible();
       await expect(hub.locator('[data-hub="games"]')).toBeVisible();
       for (const k of ['charts', 'pieces', 'mysong', 'transcribe', 'standards', 'log']) await expect(page.locator(`[data-hub="${k}"]`)).toHaveCount(0);
       await expect(page.locator('details.pt-more')).toHaveCount(0);
@@ -129,7 +130,8 @@ test.describe('phone', () => {
     await piece.locator('[data-rep-full]').click();
     await expect(piece.locator('[data-rep-action="band"]')).toBeVisible();
     await piece.locator('[data-rep-back]').click();
-    await expect.poll(() => page.url()).toContain('#/path');
+    // IA 2026-12-07: the path screen is gone; its way back lands on Progress (What's next)
+    await expect.poll(() => page.url()).toContain('#/skills');
   });
 
   test('every old route lands in its new place', async ({ page }) => {

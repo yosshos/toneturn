@@ -1,0 +1,166 @@
+/* The app chrome (IA 2026-12-07, owner-approved preview .claude/docs-src/ia-preview.html): Today, Practice, Progress,
+   Me and the bottom nav. One purple accent; thin line icons in a soft square; each tile a name and one hint line, no
+   chips but a single "new" tag; quiet group labels; one primary button per screen. Exercise screens never use these
+   classes (they keep their own language). Tokens come from the studio layer (studio.css), so every theme works. */
+
+:root:root {
+  --c2-acc: var(--st-tonal-ink, #6d28d9);
+  --c2-acc-ink: #ffffff;
+  --c2-soft: var(--st-tonal, #efe7ff);
+  --c2-new: #0b7a6d;
+}
+:root:root[data-theme='dark'] {
+  --c2-acc-ink: #1e1033;
+  --c2-new: #5eead4;
+}
+:root:root[data-theme='contrast'] {
+  --c2-acc-ink: #000000;
+  --c2-new: #ffe600;
+}
+
+/* ───────── screen frame ───────── */
+.c2-screen { display: flex; flex-direction: column; gap: 0; padding-bottom: 12px; }
+.c2-title { font: 500 1.5rem/1.15 var(--display); margin: 4px 4px 10px; color: var(--ink); }
+.c2-sub { color: var(--ink-dim); font-size: 0.875rem; margin: -6px 4px 10px; }
+
+/* quiet group label */
+.c2-gt { font-size: 0.8125rem; font-weight: 500; color: var(--ink-dim); margin: 18px 4px 8px; letter-spacing: 0; text-transform: none; }
+.c2-gt:first-child { margin-top: 2px; }
+
+/* ───────── tile: soft-square icon, name, one hint line, chevron ───────── */
+.c2-tile {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: start;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 12px; margin: 0 0 8px; cursor: pointer; color: var(--ink); font: inherit;
+  box-shadow: none; min-height: 68px;
+}
+.c2-tile:hover { border-color: var(--c2-acc); }
+.c2-tile:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }
+.c2-tile .c2-g { width: 44px; height: 44px; }
+.c2-tile .c2-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.c2-tile b { font-weight: 500; font-size: 1rem; line-height: 1.3; }
+.c2-tile small { color: var(--ink-dim); font-size: 0.8125rem; line-height: 1.35; }
+.c2-chev { margin-inline-start: auto; color: var(--ink-dim); flex: none; }
+[dir='ltr'] .c2-chev, :root[dir='ltr'] .c2-chev { transform: scaleX(-1); }
+.c2-g { border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--c2-soft); color: var(--c2-acc); }
+
+.c2-badge { font-size: 0.6875rem; font-weight: 700; color: var(--c2-new); border: 1px solid currentColor; border-radius: 99px; padding: 0 7px; margin-inline-start: 6px; vertical-align: 2px; white-space: nowrap; }
+
+/* ───────── list rows (inside a card) ───────── */
+.c2-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 0 0 10px; box-shadow: none; }
+.c2-card > h2, .c2-card > h3 { font: 500 1rem/1.3 var(--font); margin: 0 0 6px; }
+.c2-rows { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 2px 12px; margin: 0 0 10px; }
+.c2-row { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; width: 100%; text-align: start; color: var(--ink); font: inherit; cursor: pointer; min-height: 48px; }
+.c2-row:last-child { border-bottom: 0; }
+.c2-row .c2-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.c2-row small { color: var(--ink-dim); font-size: 0.8125rem; }
+.c2-row .c2-g { width: 36px; height: 36px; border-radius: 10px; }
+.c2-row:disabled { cursor: default; }
+.c2-pill { font-size: 0.75rem; color: var(--ink-dim); background: var(--c2-soft); border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+
+/* ───────── buttons: one primary per screen ───────── */
+.c2-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 0; border-radius: 14px; background: var(--c2-acc); color: var(--c2-acc-ink); font: 500 1.0625rem var(--font); padding: 14px; cursor: pointer; margin-top: 12px; min-height: 50px; box-shadow: none; }
+.c2-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.c2-btn.alt { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.c2-link { background: none; border: 0; color: var(--c2-acc); font: 500 0.9375rem var(--font); padding: 10px 4px; cursor: pointer; min-height: 44px; }
+
+/* ───────── segmented tabs ───────── */
+.c2-tabs { display: flex; background: var(--c2-soft); border-radius: 12px; padding: 4px; gap: 4px; margin: 0 0 12px; }
+.c2-tabs button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 9px; font: 500 0.9375rem var(--font); color: var(--ink-dim); cursor: pointer; min-height: 40px; }
+.c2-tabs button.on, .c2-tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+
+/* ───────── tools strip: small, quiet ───────── */
+.c2-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.c2-tools button { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 4px; min-height: 64px; display: grid; justify-items: center; align-content: center; gap: 4px; font: 0.75rem var(--font); color: var(--ink-soft, var(--ink)); cursor: pointer; }
+.c2-tools button svg { color: var(--c2-acc); }
+.c2-tools button:hover { border-color: var(--c2-acc); }
+
+/* ───────── bottom nav ───────── */
+:root:root .tabbar.c2-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line); background: var(--card); box-shadow: none; padding: 0 0 env(safe-area-inset-bottom); gap: 0; }
+:root:root .tabbar.c2-nav .tab { background: none; border: 0; color: var(--ink-dim); font: 0.75rem var(--font); padding: 8px 0 10px; display: grid; justify-items: center; gap: 2px; min-height: 56px; border-radius: 0; box-shadow: none; }
+:root:root .tabbar.c2-nav .tab .tab-icon { background: none; width: auto; height: auto; box-shadow: none; transform: none; position: relative; }
+:root:root .tabbar.c2-nav .tab.on { color: var(--c2-acc); font-weight: 700; background: none; }
+:root:root .tabbar.c2-nav .tab.on .tab-icon { background: none; transform: none; }
+:root:root .tabbar.c2-nav .tab-label { font-size: 0.75rem; }
+
+/* ───────── progress pieces ───────── */
+.c2-level { display: flex; align-items: baseline; gap: 8px; }
+.c2-level b { font: 500 1.75rem/1 var(--display); color: var(--ink); }
+.c2-bar { height: 6px; border-radius: 99px; background: var(--c2-soft); overflow: hidden; margin-top: 8px; }
+.c2-bar > i { display: block; height: 100%; background: var(--c2-acc); border-radius: inherit; }
+.c2-step { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; }
+.c2-step > i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; font-size: 0.8125rem; font-weight: 700; flex: none; }
+.c2-note { font-size: 0.8125rem; color: var(--ink-dim); margin: 6px 2px 0; }
+
+/* ───────── the lesson rule's gate (Today, a new or known concept) ───────── */
+.c2-gate { position: fixed; inset: 0; z-index: 60; display: grid; place-items: end center; background: rgba(10, 4, 20, 0.45); }
+.c2-gate > .c2-sheet { width: min(520px, 100%); background: var(--bg); border-radius: 20px 20px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2); }
+@media (min-width: 700px) { .c2-gate { place-items: center; } .c2-gate > .c2-sheet { border-radius: 20px; } }
+.c2-sheet h2 { font: 500 1.25rem/1.25 var(--display); margin: 2px 0 6px; }
+.c2-sheet p { color: var(--ink-soft, var(--ink)); margin: 0 0 4px; }
+.c2-eyebrow { font-size: 0.8125rem; color: var(--c2-acc); font-weight: 500; }
+
+/* ───────── Progress (IA 2026-12-07): the level card in the one light language, no dark banner ───────── */
+:root:root .c2-progress .cl-hero { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: none; border-radius: 16px; }
+:root:root .c2-progress .cl-hero .clh-kicker,
+:root:root .c2-progress .cl-hero .clh-why,
+:root:root .c2-progress .cl-hero .clh-title .level-hint { color: var(--ink-dim); }
+:root:root .c2-progress .cl-hero .clh-title .level-name { color: var(--ink); }
+:root:root .c2-progress .ov-card { border: 1px solid var(--line); box-shadow: none; }
+:root:root .c2-progress .ov-bars i { background: var(--c2-acc); }
+:root:root .c2-progress > .c2-gt:first-child { margin-top: 4px; }
+.c2-num { font-size: 0.8125rem; font-weight: 700; }
+.c2-next .c2-row .c2-txt > span { font-weight: 500; }
+:root:root .progress-tabs .ps-seg { background: var(--c2-soft); border: 0; box-shadow: none; }
+:root:root .progress-tabs .ps-seg button.on,
+:root:root .progress-tabs .ps-seg button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+:root:root:root:root .pv-links .course-learn { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: none; }
+
+/* ───────── Today (IA 2026-12-07): flat cards, one purple Start, the plan's split in purple shades ───────── */
+:root:root .c2-today :is(.wk-card, .tc-card, .taster-card, .today-quests, .wk-week, .st-more > *) { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
+:root:root .c2-today .st-eyebrow { color: var(--c2-acc); font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root:root:root:root .c2-today .wk-hero.st-plan .wk-start,
+:root:root:root:root .c2-today .st-cta {
+  /* !important: the base sheets pin .btn.mega's ink colour with !important (the lemon exercise button) */
+  background: var(--c2-acc); color: var(--c2-acc-ink) !important; border: 0; box-shadow: none; border-radius: 14px; font: 500 1.0625rem/1.2 var(--font); min-height: 50px;
+}
+:root:root .c2-today .st-cta:active { transform: none; box-shadow: none; opacity: 0.9; }
+/* the plan's parts: shades of the one accent, not a colour per skill */
+:root:root .c2-today .wk-plan2 .wk-split-seg { background: var(--c2-acc); opacity: 0.85; }
+:root:root .c2-today .wk-plan2 .wk-split-seg:nth-child(2n) { opacity: 0.55; }
+:root:root .c2-today .wk-plan2 .wk-split-seg:nth-child(3n) { opacity: 0.35; }
+:root:root .c2-today .wk-plan2 .wk-split-seg.on { opacity: 1; }
+:root:root .c2-today .wk-plan2 .wk-split-item i { background: var(--c2-acc); }
+:root:root .c2-today :is(.st-bar, .tc-goal .st-bar) > * { background: var(--c2-acc); }
+/* one primary button per screen: everything after the plan's Start is secondary */
+:root:root .c2-today :is(.taster-card, .st-news, .today-cards, .st-more, .assigned-card) .btn:is(.primary, .mega) { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
+:root:root .c2-today .find-level-btn { color: var(--c2-acc); }
+:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg { color: var(--c2-acc-ink); }
+:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg path { fill: currentColor !important; stroke: none !important; }
+:root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg .pe { display: none; }
+:root:root:root:root .c2-today .wk-card.wk-hero { box-shadow: none; border: 1px solid var(--line); }
+
+.c2-gate-acts { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 8px; }
+.c2-gate-acts .c2-btn { margin-top: 0; }
+/* The workout's run screen (between exercises, part of Today): one accent, no per-block hues. */
+:root:root .wk-run { --hue: var(--c2-acc); }
+:root:root .wk-run .wk-seg, :root:root .c2-today .wk-seg { --hue: var(--c2-acc); background: var(--c2-soft); }
+:root:root .wk-run .wk-seg i, :root:root .c2-today .wk-seg i { background: var(--c2-acc); }
+:root:root .wk-run .wk-timer { color: var(--ink); font-weight: 500; }
+:root:root .wk-run .wk-why { background: var(--c2-soft); color: var(--c2-acc); border-color: transparent; }
+:root:root .wk-run .wk-run-actions .btn.small.ghost { background: none; color: var(--c2-acc); box-shadow: none; }
+/* Today's workout card in progress: quiet rows (no chips), the current step in the one accent; paper play icons flat. */
+:root:root .c2-today .st-steps .wk-why { display: none; }
+:root:root .c2-today .st-steps li.cur .st-sn { background: var(--c2-acc); color: var(--c2-acc-ink); border-color: transparent; }
+:root:root .c2-today .st-steps li .st-sn { background: var(--c2-soft); color: var(--c2-acc); border-color: transparent; }
+:root:root .c2-today .st-steps li.done .st-sn { background: var(--c2-soft); color: var(--c2-acc); }
+:root:root .c2-today .st-bar i { background: var(--c2-acc); }
+:root:root .c2-today .st-plan-h .st-chip { background: none; color: var(--ink-dim); border-color: transparent; }
+:root:root:root .c2-today svg.ico-play path { fill: currentColor !important; stroke: none !important; }
+:root:root:root .c2-today svg.ico-play .pe { display: none; }
+/* Tablet and computer: the side menu is the nav (desktop.css hides the tab bar there; the c2 nav keeps that). */
+@media (min-width: 700px) {
+  :root:root .app.with-side .tabbar.c2-nav { display: none; }
+  :root:root:root .side-nav .sn-sec.on > .sn-row > .sn-item svg { color: var(--c2-acc); }
+  :root:root:root .side-nav .sn-item.current, :root:root:root .side-nav .sn-sec.on:not(.open) > .sn-row > .sn-item { background: var(--c2-soft); }
+}

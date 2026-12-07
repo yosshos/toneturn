@@ -122,7 +122,7 @@ const sideHeads = (m: (typeof MODES)[number]) => find(sidebar(m, 'home'), (e) =>
 const sideHeadNames = (m: (typeof MODES)[number], lang: 'en' | 'he') => find(sidebar(m, 'home', lang), (e) => isButton(e) && hasClass(e, 'sn-item') && !isAction(e)).map((e) => [keyOf(e, 'data-nav'), textOf(e).trim()] as const);
 const sideActions = (m: (typeof MODES)[number]) => find(sidebar(m, 'home'), isAction).map((e) => e.attrs['data-action']);
 /** The Practice page's place cards and tools strip (data-hub keys; a place's key is its Practice row). */
-const ROW_TO_ID: Record<string, string> = { lessons: 'learned', games: 'gamelist' };
+const ROW_TO_ID: Record<string, string> = { lessons: 'learned', games: 'gamelist', licks: 'encore' };
 /** Two learners: a fresh one, and one who has practised (a card shown only after practice must be in the side menu too). */
 const practised = (): Progress => {
   const p = emptyProgress();
@@ -147,13 +147,13 @@ const practice = (m: (typeof MODES)[number], lang: 'en' | 'he' = 'en', progress:
   const grid = one(dom, (e) => hasClass(e, 'pt-places'), 'the places grid');
   const strip = one(dom, (e) => e.attrs['data-hub-group'] === 'tools', 'the tools strip');
   // every clickable thing and every tile in the card and tool areas, with or without data-hub
-  const inGrid = find(grid, (e) => isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool'));
-  const inStrip = find(strip, (e) => isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool'));
+  const inGrid = find(grid, (e) => isButton(e) || hasClass(e, 'c2-place') || hasClass(e, 'c2-tool'));
+  const inStrip = find(strip, (e) => isButton(e) || hasClass(e, 'c2-place') || hasClass(e, 'c2-tool'));
   // and nothing card-like anywhere else on the WHOLE page (title row included): outside the grid and the strip only the
   // games' kind chips, the continue button, the exam-prep switch and the recordings link (a Progress link, checked
   // in the first test) may be clickable
   const allowed = (e: El) => 'data-hub-cat' in e.attrs || 'data-continue-go' in e.attrs || 'data-exam-prep' in e.attrs || 'data-open-recordings' in e.attrs;
-  const elsewhere = find(dom, (e) => (isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool') || 'data-hub' in e.attrs) && !inGrid.includes(e) && !inStrip.includes(e) && !allowed(e));
+  const elsewhere = find(dom, (e) => (isButton(e) || hasClass(e, 'c2-place') || hasClass(e, 'c2-tool') || 'data-hub' in e.attrs) && !inGrid.includes(e) && !inStrip.includes(e) && !allowed(e));
   return {
     html,
     hosts,
@@ -203,11 +203,11 @@ describe('side menu ⇄ in-screen menus (navRegistry.ts)', { timeout: 120_000 },
     for (const m of MODES) {
       for (const [who, progress] of LEARNERS) {
         const p = practice(m, 'en', progress());
-        const tiles = p.hosts.filter((h) => h.cls.includes('pt-tile') || h.cls.includes('pt-tool') || 'data-hub' in h.props);
+        const tiles = p.hosts.filter((h) => h.cls.includes('c2-place') || h.cls.includes('c2-tool') || 'data-hub' in h.props);
         expect(tiles.length, `${name(m)} ${who}`).toBe(p.places.length + p.tools.length);
         for (const h of tiles) {
           const key = String(h.props['data-hub']);
-          const id = h.cls.includes('pt-tile') ? (ROW_TO_ID[key] ?? key) : key;
+          const id = h.cls.includes('c2-place') ? (ROW_TO_ID[key] ?? key) : key;
           // the games card opens the games list on the page itself
           expect(opened(h), `${name(m)} ${who}: the "${key}" card`).toEqual(id === 'gamelist' ? [] : [id]);
         }
@@ -296,12 +296,15 @@ describe('side menu ⇄ in-screen menus (navRegistry.ts)', { timeout: 120_000 },
     expect(rec).toContain(`href="#/${navRoute('recordings', COURSE_IDS[0])}" data-open-recordings="progress"`);
   });
   it('the owner\'s case: the classical library is on the side menu exactly where Practice shows it', () => {
+    // IA 2026-12-07: the classical library is Repertoire's Classical tab (RepTabs.tsx), no longer a place of its own —
+    // neither the page nor the side menu lists it, and the courses with the tab keep it in COURSE_NAV
     for (const m of MODES) {
       const onPage = practice(m).places.includes('classical');
       expect(sideChildren(m, 'arcade').includes('classical'), name(m)).toBe(onPage);
       expect(onPage, name(m)).toBe(COURSE_NAV[m.course].extras.includes('classical'));
+      if (COURSE_NAV[m.course].classicalTab) expect(practice(m).places, name(m)).toContain('repertoire');
     }
-    expect(COURSE_IDS.filter((c) => COURSE_NAV[c].extras.includes('classical')).length).toBeGreaterThan(0);
+    expect(COURSE_IDS.filter((c) => COURSE_NAV[c].classicalTab).length).toBeGreaterThan(0);
   });
   it('the kit hides the tuner and the drone everywhere it hides them on Practice', () => {
     for (const m of MODES) {
@@ -352,8 +355,8 @@ describe('side menu ⇄ in-screen menus (navRegistry.ts)', { timeout: 120_000 },
     // one card, one tool and one menu row in the source, each drawn from the registry (review round 2: a second,
     // hard-coded one shown only in some state would slip past the rendered checks)
     const count = (text: string, re: RegExp) => [...text.matchAll(re)].length;
-    expect(count(src('Arcade.tsx'), /\bpt-tile\b(?!-)/g), 'pt-tile in Arcade.tsx').toBe(1);
-    expect(count(src('Arcade.tsx'), /\bpt-tool\b(?!-)/g), 'pt-tool in Arcade.tsx').toBe(1);
+    expect(count(src('Arcade.tsx'), /\bc2-place\b(?!-)/g), 'c2-place in Arcade.tsx').toBe(1);
+    expect(count(src('Arcade.tsx'), /\bc2-tool\b(?!-)/g), 'c2-tool in Arcade.tsx').toBe(1);
     expect(count(src('Menu.tsx'), /data-menu=/g), 'data-menu= in Menu.tsx').toBe(1);
     // plus one per action row (data-action: Report a problem), which opens a sheet and is checked against the side menu above
     expect(count(src('Menu.tsx'), /\bmenu-link\b(?!-)/g), 'menu-link in Menu.tsx').toBe(1 + count(src('Menu.tsx'), /data-action=/g));

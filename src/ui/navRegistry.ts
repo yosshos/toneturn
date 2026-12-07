@@ -13,7 +13,7 @@ import { DRILLS_BLURB } from './drillAreas';
 export type { ToolId };
 export type NavId =
   | TabId
-  | 'songs' | 'repertoire' | 'drills' | 'learned' | 'classical' | 'improv' | 'licks' | 'puzzle' | 'exams' | 'gamelist'
+  | 'songs' | 'repertoire' | 'drills' | 'learned' | 'classical' | 'improv' | 'licks' | 'encore' | 'puzzle' | 'exams' | 'gamelist'
   | 'insights' | 'badges' | 'diary' | 'recordings' | 'log'
   | ToolId
   | 'placement' | 'diagnostics' | 'settings';
@@ -49,34 +49,36 @@ export interface NavEntry {
 
 /** A place's card words (name, line); the course's own words below win. */
 const PLACE_TX: Record<string, Tx2> = {
-  repertoire: { en: ['Repertoire', 'Every piece: tunes, standards, my charts, scores and recordings'], he: ['רפרטואר', 'כל היצירות: מנגינות, סטנדרטים, המהלכים, התווים וההקלטות שלי'] },
-  drills: { en: ['Drills', 'Your instrument and your voice, stage by stage'], he: ['תרגילים', 'הכלי שלכם והקול שלכם, שלב אחר שלב'] },
-  improv: { en: ['Improvise', 'Rules, phrasing, trading fours — over any chart'], he: ['אלתור', 'כללים, פרייזינג, חילופי ארבע — על כל מהלך'] },
-  licks: { en: ['Licks', 'The library, mine, challenges, transcribe — 12 keys'], he: ['ליקים', 'הספרייה, שלי, אתגרים, תמלול — ב־12 סולמות'] },
-  games: { en: ['Games', 'Ear, rhythm and memory games'], he: ['משחקים', 'משחקי שמיעה, קצב וזיכרון'] },
-  lessons: { en: ['Lessons', 'Short theory lessons by topic'], he: ['שיעורים', 'שיעורי תיאוריה קצרים לפי נושא'] },
+  repertoire: { en: ['Repertoire', 'Jazz and classical: standards, pieces and études'], he: ['רפרטואר', 'ג׳אז וקלאסי: סטנדרטים, יצירות ואטיודים'] },
+  drills: { en: ['Drills', 'By exercise or by key · licks included'], he: ['תרגילים', 'לפי תרגיל או לפי סולם · כולל ליקים'] },
+  improv: { en: ['Improvise', 'Over a progression, over a chart, call and response'], he: ['אלתור', 'על מהלך, על צ׳ארט, שאלה ותשובה'] },
+  // IA 2026-12-07 (owner): licks fold into Drills (a Licks topic and My phrases); the Licks row's card is Encore.
+  licks: { en: ['Encore', 'Capture a phrase and practise it in every key'], he: ['הדרן', 'לתפוס פראזה ולתרגל אותה בכל הסולמות'] },
+  games: { en: ['Games', 'Ear, reading, rhythm'], he: ['משחקים', 'אוזן, קריאה, קצב'] },
+  lessons: { en: ['Lessons', 'A short explanation, then you play'], he: ['שיעורים', 'הסבר קצר, ואז מנגנים'] },
   exams: { en: ['Programs & exams', 'Bagrut and conservatory entrance, section by section'], he: ['תכניות לימוד ומבחנים', 'בגרות ומבחני כניסה לקונסרבטוריון, חלק אחר חלק'] },
-  puzzle: { en: ['Progression of the day', 'One daily puzzle to solve and share'], he: ['מהלך היום', 'חידה יומית לפתור ולשתף'] },
+  puzzle: { en: ['Progression of the day', 'One progression, in every key'], he: ['מהלך היום', 'מהלך אחד, בכל הסולמות'] },
   // Owner 2026-12-01: the classical library is a card in the same grid (keys; the guitar's in Beta).
   classical: { en: ['Classical library', 'Pieces and études by difficulty'], he: ['ספרייה קלאסית', 'יצירות ואטיודים לפי קושי'] },
 };
 /** Drills in an instrument course without its own row words (the guitar): the instrument only. */
-const INSTR_DRILLS_TX: Tx2 = { en: ['Drills', DRILLS_BLURB.guitar.en], he: ['תרגילים', DRILLS_BLURB.guitar.he] };
+const INSTR_DRILLS_TX: Tx2 = PLACE_TX.drills;
 /** Each course's own words on its places (PIANO_AUDIT I7, DRUMS_AUDIT I10, the final bass check, SPEC-PRACTICE-IA-3 §8). */
 export const COURSE_PLACE_TX: Record<CourseId, Record<string, Tx2>> = {
   // The Ear course's Repertoire is played by ear.
   ear: { repertoire: { en: ['Repertoire', 'By ear: tunes, standards, my recordings'], he: ['רפרטואר', 'בשמיעה: מנגינות, סטנדרטים, ההקלטות שלי'] } },
   voice: {
     drills: { en: ['Voice drills', DRILLS_BLURB.voice.en], he: ['תרגילי קול', DRILLS_BLURB.voice.he] },
-    licks: { en: ['Licks', 'Sung lines in 12 keys'], he: ['ליקים', 'קווים מושרים ב־12 סולמות'] },
+    licks: { en: ['Encore', 'Capture a sung phrase, practise it in every key'], he: ['הדרן', 'לתפוס פראזה מושרת ולתרגל בכל הסולמות'] },
     improv: { en: ['Improvise', 'Scat over a progression'], he: ['אלתור', 'סקאט על מהלך'] },
   },
-  keys: { drills: { en: ['Drills', DRILLS_BLURB.keys.en], he: ['תרגילים', DRILLS_BLURB.keys.he] } },
+  // IA 2026-12-07: the instruments' Drills hold the licks too (one hint line: by exercise or by key, licks included)
+  keys: { drills: PLACE_TX.drills },
   guitar: {
     drills: INSTR_DRILLS_TX,
     classical: { en: ['Classical guitar', 'Pieces by difficulty · Beta'], he: ['גיטרה קלאסית', 'יצירות לפי קושי · בטא'] },
   },
-  bass: { drills: { en: ['Drills', DRILLS_BLURB.bass.en], he: ['תרגילים', DRILLS_BLURB.bass.he] } },
+  bass: { drills: PLACE_TX.drills },
   drums: {
     drills: { en: ['Drills', DRILLS_BLURB.drums.en], he: ['תרגילים', DRILLS_BLURB.drums.he] },
     repertoire: { en: ['Repertoire', 'Grooves and songs'], he: ['רפרטואר', 'גרובים ושירים'] },
@@ -85,10 +87,10 @@ export const COURSE_PLACE_TX: Record<CourseId, Record<string, Tx2>> = {
   },
 };
 /** A Practice row → the screen id the menus open. */
-const PLACE_ID: Record<string, NavId> = { drills: 'drills', licks: 'licks', repertoire: 'repertoire', improv: 'improv', lessons: 'learned', puzzle: 'puzzle', exams: 'exams', games: 'gamelist', classical: 'classical' };
+const PLACE_ID: Record<string, NavId> = { drills: 'drills', licks: 'encore', repertoire: 'repertoire', improv: 'improv', lessons: 'learned', puzzle: 'puzzle', exams: 'exams', games: 'gamelist', classical: 'classical' };
 /** The palette's wider lines (what lives inside a place). */
 const PLACE_SEARCH: Partial<Record<NavId, Tx>> = {
-  licks: { en: 'Licks · transcribe', he: 'ליקים · תמלול' },
+  encore: { en: 'Encore · my phrases · licks', he: 'הדרן · הפראזות שלי · ליקים' },
   repertoire: { en: 'Repertoire · charts, lead sheets, my pieces, my song', he: 'רפרטואר · מהלכים, דפי אקורדים, היצירות שלי, השיר שלי' },
   exams: { en: 'Exams: Bagrut & conservatory', he: 'מבחנים: בגרות וקונסרבטוריון' },
   classical: { en: 'Classical library · pieces and études', he: 'ספרייה קלאסית · יצירות ואטיודים' },
@@ -101,7 +103,7 @@ const placeEntry = (row: string, course: CourseId): NavEntry | null => {
   // A course's own name for a place still answers to the shared name in search (review 2026-12-04: the voice's
   // "תרגילי קול" must be found by "תרגילים").
   const base = PLACE_TX[row];
-  const aliases = base ? [base.en[0], base.he[0]].filter((w) => w !== tx.en[0] && w !== tx.he[0]) : [];
+  const aliases = [...(base ? [base.en[0], base.he[0]].filter((w) => w !== tx.en[0] && w !== tx.he[0]) : []), ...(row === 'licks' ? ['Licks', 'ליקים', 'My phrases', 'הפראזות שלי'] : [])];
   return { id, hub: row, label: { en: tx.en[0], he: tx.he[0] }, blurb: { en: tx.en[1], he: tx.he[1] }, ...(PLACE_SEARCH[id] ? { search: PLACE_SEARCH[id] } : {}), ...(aliases.length ? { aliases } : {}) };
 };
 
@@ -112,8 +114,22 @@ const placeEntry = (row: string, course: CourseId): NavEntry | null => {
 export function practicePlaces(ctx: NavCtx): NavEntry[] {
   const rows = courseRows(ctx.course, !!ctx.examPrep, ctx.jazz ?? 'off');
   const keys = [...rows.filter((r) => r !== 'games'), ...COURSE_NAV[ctx.course].extras, ...(rows.includes('games') ? ['games'] : [])];
-  return keys.map((r) => placeEntry(r, ctx.course)).filter((e): e is NavEntry => !!e);
+  // IA 2026-12-07: the Practice page shows its places in three quiet groups (Play / Train / Study); the side menu keeps
+  // the same order (a stable sort by group, the rows' own order inside a group). Exam prep keeps Exams first: Study leads.
+  const groupOrder: string[] = ctx.examPrep ? ['study', 'play', 'train'] : ['play', 'train', 'study'];
+  const order = (r: string) => groupOrder.indexOf(practiceGroupOf(r));
+  const grouped = keys.map((r, i) => ({ r, i })).sort((a, b) => order(a.r) - order(b.r) || a.i - b.i).map((x) => x.r);
+  return grouped.map((r) => placeEntry(r, ctx.course)).filter((e): e is NavEntry => !!e);
 }
+
+/** The Practice page's groups (IA 2026-12-07, owner): quiet labels over the place tiles. A row in no list is a Train place. */
+export const PRACTICE_GROUPS: { id: 'play' | 'train' | 'study'; name: { en: string; he: string }; items: string[] }[] = [
+  // Phase 3 (SPEC-PRACTICE-IA-3 §2): the four places; Charts, My pieces, My song and the standards live in Repertoire.
+  { id: 'play', name: { en: 'Play', he: 'לנגן' }, items: ['repertoire', 'improv', 'classical'] },
+  { id: 'train', name: { en: 'Train', he: 'להתאמן' }, items: ['drills', 'licks', 'games'] },
+  { id: 'study', name: { en: 'Study', he: 'ללמוד' }, items: ['lessons', 'exams', 'puzzle'] },
+];
+export const practiceGroupOf = (row: string): 'play' | 'train' | 'study' => PRACTICE_GROUPS.find((g) => g.items.includes(row))?.id ?? 'train';
 
 // ───────────────────────────── Tools ─────────────────────────────
 
@@ -153,9 +169,9 @@ export const CHECK_LINKS: NavEntry[] = [
 const ENTRY = {
   home: { id: 'home', label: { en: 'Today', he: 'היום' } },
   arcade: { id: 'arcade', label: { en: 'Practice', he: 'תרגול' } },
-  path: { id: 'path', label: { en: 'Path', he: 'מסלול' } },
   skills: { id: 'skills', label: { en: 'Progress', he: 'התקדמות' } },
   friends: { id: 'friends', label: { en: 'Community & league', he: 'קהילה וליגה' } },
+  me: { id: 'me', label: { en: 'Me', he: 'אני' } },
   badges: { id: 'badges', label: { en: 'Badges', he: 'תגים' } },
   settings: { id: 'settings', label: { en: 'Settings', he: 'הגדרות' } },
 } satisfies Record<string, NavEntry>;
@@ -166,7 +182,7 @@ export const PALETTE_ONLY: NavEntry[] = [{ id: 'songs', label: { en: 'Songbook',
 
 // ───────────────────────────── the side menu's tree ─────────────────────────────
 
-export type SectionKey = 'home' | 'arcade' | 'path' | 'skills' | 'friends' | 'badges' | 'tools' | 'check' | 'settings';
+export type SectionKey = 'home' | 'arcade' | 'skills' | 'friends' | 'me' | 'badges' | 'tools' | 'check' | 'settings';
 export interface NavSection {
   key: SectionKey;
   head: NavEntry;
@@ -176,15 +192,16 @@ export interface NavSection {
   group?: { rail: NavId };
   children?: NavEntry[];
 }
-/** The side menu (SPEC-DESKTOP §3.1, SPEC-PATH-TODAY-PRACTICE §1): Today · Practice · Path · Progress, then the shared
- *  screens, the tools, check yourself and settings — every child list is the one its screen shows. */
+/** The side menu (SPEC-DESKTOP §3.1; IA 2026-12-07): Today · Practice · Progress, then Community and Me, the tools,
+ *  check yourself and settings — every child list is the one its screen shows. The path screen is gone (its order
+ *  feeds Today and Progress's "What's next"). */
 export function navTree(ctx: NavCtx): NavSection[] {
   return [
     { key: 'home', head: ENTRY.home, zone: 'course' },
     { key: 'arcade', head: ENTRY.arcade, zone: 'course', children: practicePlaces(ctx) },
-    { key: 'path', head: ENTRY.path, zone: 'course' },
     { key: 'skills', head: ENTRY.skills, zone: 'course', children: PROGRESS_LINKS },
     { key: 'friends', head: ENTRY.friends, zone: 'shared' },
+    { key: 'me', head: ENTRY.me, zone: 'shared' },
     { key: 'badges', head: ENTRY.badges, zone: 'shared' },
     // The rail has no room for nested items: Tools opens the Practice page, whose strip holds them.
     { key: 'tools', head: { id: 'tuner', label: { en: 'Tools', he: 'כלים' } }, zone: 'tools', group: { rail: 'arcade' }, children: practiceTools(ctx) },
@@ -219,5 +236,6 @@ export function sectionOf(route: string): SectionKey | null {
   if ((ALL_TOOLS as string[]).includes(route)) return 'tools';
   if (CHECK_LINKS.some((c) => c.id === route)) return 'check';
   if (PROGRESS_LINKS.some((c) => c.id === route)) return 'skills';
-  return (['home', 'arcade', 'path', 'skills', 'friends', 'badges', 'settings'] as string[]).includes(route) ? (route as SectionKey) : null;
+  if (route === 'path') return 'skills';
+  return (['home', 'arcade', 'skills', 'friends', 'me', 'badges', 'settings'] as string[]).includes(route) ? (route as SectionKey) : null;
 }

@@ -3,7 +3,7 @@
 // how far the learner has come (the stage reached in the staged flow, piece/stages.ts) and the essential pieces are
 // marked. A piece opens in the piece coach, staged. Phone first; two columns on a wide screen. No emoji.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { libraryFor } from '../content/classicalLibrary';
 import { pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { browseLibrary, facetsOf, nearestLevel, type LibFilter } from '../engine/library/browse';
@@ -24,7 +24,7 @@ const PERIOD: Record<Period, { en: string; he: string }> = {
   modern: { en: 'Early modern', he: 'מודרני מוקדם' },
 };
 
-export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrument = BOUNDARY_DEFAULTS.instrumentDefault }: { lang: Lang; onBack: () => void; /** A library piece is ready on this device: open it in the piece coach. */ onOpen: (storedId: string) => void; initial?: LibFilter; /** The piano library, or the guitar library (Beta; the same coach, piece/instrument.ts). */ instrument?: PieceInstrumentId }) {
+export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrument = BOUNDARY_DEFAULTS.instrumentDefault, tabs }: { /** IA 2026-12-07: Repertoire's Jazz / Classical tabs under the head (RepTabs). */ tabs?: ReactNode; lang: Lang; onBack: () => void; /** A library piece is ready on this device: open it in the piece coach. */ onOpen: (storedId: string) => void; initial?: LibFilter; /** The piano library, or the guitar library (Beta; the same coach, piece/instrument.ts). */ instrument?: PieceInstrumentId }) {
   const he = lang === 'he';
   const inst = pieceInstrument(instrument);
   const guitar = instrument === 'guitar';
@@ -74,10 +74,11 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         <button className="icon-btn" onClick={onBack} aria-label={he ? 'חזרה' : 'Back'}>
           <Icon k="back" />
         </button>
-        <h1>{guitar ? (he ? 'ספרייה קלאסית לגיטרה' : 'Classical guitar library') : he ? 'ספרייה קלאסית' : 'Classical library'}</h1>
+        <h1>{tabs ? (he ? 'רפרטואר' : 'Repertoire') : guitar ? (he ? 'ספרייה קלאסית לגיטרה' : 'Classical guitar library') : he ? 'ספרייה קלאסית' : 'Classical library'}</h1>
         {inst.beta && <small className="cl-beta" data-library-beta="1">Beta</small>}
         <ReportButton />
       </header>
+      {tabs}
       {/* FIXES 2026-12-02 item 14: the pieces under way first, each with its progress */}
       <ContinueList rows={continuePieces(stored, lang)} lang={lang} onOpen={onOpen} />
       {guitar ? (

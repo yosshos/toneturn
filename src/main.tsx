@@ -61,6 +61,8 @@ import './studio-games.css';
 import './studio-elements.css';
 // The remaining screens and the sweep of the base sheets; last, so its by-hand rules win.
 import './studio-rest.css';
+// The app chrome of IA 2026-12-07 (Today, Practice, Progress, Me, the nav): after the studio sweep, so it wins there.
+import './chrome2.css';
 
 // Load speed 2: the mini-lessons chunk (Today shows no lesson; src/content/miniStore.ts). Startup 2026-12-06: it starts
 // once the first screen is in the DOM, so its 2.4 MB no longer competes with the first render; a lesson opened

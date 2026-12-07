@@ -159,15 +159,13 @@ for (const lang of ['en', 'he'] as const)
     // a real tap on a tab: the new tab's icon plays
     await tabs.locator('[data-tab="arcade"]').click();
     await expect(tabs.locator('[data-tab="arcade"] svg.pp')).toHaveClass(/pp-play/);
-    // Practice tiles
-    const tile = page.locator('.pt-tile').first();
+    // Practice tiles (IA 2026-12-07: thin-line icons in a soft square, no motion): a press never moves the icon
+    const tile = page.locator('.c2-place').first();
     await expect(tile).toBeVisible();
     const tileIcon = tile.locator('svg').first();
     const tb = await box(tileIcon);
     await tile.dispatchEvent('pointerdown');
-    await expect(tileIcon).toHaveClass(/pp-play/);
     expect(await box(tileIcon)).toEqual(tb);
-    await expect(tileIcon).not.toHaveClass(/pp-play/, { timeout: 3000 });
     // no ambient outside the two places
     await expect(page.locator('[data-amb]')).toHaveCount(0);
 

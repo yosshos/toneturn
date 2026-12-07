@@ -27,7 +27,7 @@ test.describe('exam prep mode', () => {
     // On: the mock exams lead the course's tiles.
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('.pt-grid .pt-tile').first()).toHaveAttribute('data-hub', 'exams');
+    await expect(page.locator('.pt-places .c2-place').first()).toHaveAttribute('data-hub', 'exams');
     const box = await page.locator('[data-exam-prep]').boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
@@ -88,7 +88,7 @@ test.describe('exam prep mode', () => {
     // Practice: exam prep is on, the mock exams lead; the path keeps the finished step.
     await page.goto('/#/arcade');
     await expect(page.locator('[data-exam-prep]')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('.pt-grid .pt-tile').first()).toHaveAttribute('data-hub', 'exams');
+    await expect(page.locator('.pt-places .c2-place').first()).toHaveAttribute('data-hub', 'exams');
     await page.goto('/#/path');
     await expect(page.locator('.path-head [data-exam-prep]')).toHaveAttribute('aria-checked', 'true');
   });
