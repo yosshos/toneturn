@@ -8,7 +8,7 @@
 // On a wide screen the list and the piece sit side by side. One phone screen each, no emoji.
 
 import { repGoalFor } from '../engine/repStyleGoal';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { REP_TIERS, repItem, repLeadsFrom, repResults, tierName, wayLabel, type RepCourse } from '../engine/repertoire';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
 import type { ItemState } from '../engine/drills/types';
@@ -73,6 +73,8 @@ export interface RepertoireProps {
   onSongbook?: () => void;
   /** The classical library (keys course): pieces and études by level, in the staged piece coach. */
   onClassical?: () => void;
+  /** IA 2026-12-07: the Jazz / Classical tabs above the list (RepTabs), where the course has a classical library. */
+  tabs?: ReactNode;
   /** SPEC-LICKS-IN-IMPROV §5.3: the licks of mine that fit a chart (its text) — shown with "Improvise on it". */
   licksFit?: (text: string) => { id: string; name: Bi; bars: number[]; key: string }[];
   /** SPEC-EAR-AND-READING §3.3: the player's strong channel — its way to learn a melody comes first. */
@@ -219,6 +221,7 @@ export function RepertoireScreen(p: RepertoireProps) {
         </button>
         <ReportButton />
       </header>
+      {p.tabs}
       <label className="rep-search">
         <Icon k="search" size={16} />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={he ? 'חיפוש יצירה' : 'Search a piece'} aria-label={he ? 'חיפוש יצירה' : 'Search a piece'} data-rep-search="1" />
@@ -324,7 +327,7 @@ export function RepertoireScreen(p: RepertoireProps) {
             {he ? 'כל שירי נחלת הכלל' : 'All public-domain songs'}
           </button>
         )}
-        {p.onClassical && (
+        {p.onClassical && !p.tabs && (
           <button className="link" onClick={p.onClassical} data-rep-classical="1">
             {he ? 'הספרייה הקלאסית' : 'The classical library'}
           </button>

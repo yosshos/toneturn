@@ -84,7 +84,10 @@ import { intakeDraftProgress } from './intakeDraft';
 import { clearSlot, latestAnything, latestSession, setResumeCourse, clearPlacement, clearSession, loadPlacement, loadSession, PLACEMENT_KEY, placementProgressOf, saveSession, sessionProgressOf, type SavedSession } from '../storage/resume';
 import { MiniGateContext, MiniLessonPlayer, RefresherContext } from './MiniLesson';
 import { CourseLearnCard, lessonSeenPatch, TheoryHelpContext, TheorySheet, theoryForTerm, type TheoryHelpApi, type TheoryTarget } from './TheoryHelp';
-import { LearnedScreen, learnedCount } from './Learned';
+import { LearnedScreen } from './Learned';
+import { MeScreen } from './MeScreen';
+import { WhatsNext } from './WhatsNext';
+import { RepTabs, repHasClassical, type RepTab } from './RepTabs';
 // load speed 2: the mini-lessons arrive in their own chunk (miniStore.ts); App re-renders when they are in
 import { ladderLessonKey, lessonForUnit, loadMini, miniLoaded, MINI_LESSONS, useMiniLoaded, vocalUnit } from '../content/miniStore';
 import { guitarVoiceOf } from '../engine/drills/guitarMeta';
@@ -110,7 +113,6 @@ import { SkillMap } from './SkillMap';
 import { courseLevelsOf, courseLevelsPayloadOf } from './courseProgress';
 import { NickPrompt } from './Profile';
 import { shortName } from '../engine/pathNames';
-import { PathExtras } from './lazyScreens';
 import { MicIcon } from './bits';
 import { STRINGS } from '../i18n/strings';
 import { baseOf, isTranslated, localeInfo, LOCALES } from '../i18n/locales';
@@ -278,11 +280,11 @@ import { clearPendingChallenge, openChallenge, pendingChallenge, postMilestones,
 import { challengeFromHash, learnedStandards, type MilestoneEvents } from '../engine/socialRound';
 import { effectivePrivacy } from '../engine/privacy';
 import { loadSlot, parsePathStepKey, pathStepKey, saveSlot } from '../storage/resume';
-import { drillStartOf, hasStarts, legacyStarts, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
+import { drillStartOf, legacyStarts, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
 import { voiceAxisPractiseRef } from '../engine/voiceTier';
 import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
-import { newlyTicked, nodeTitle, PathView2, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
+import { newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
 import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
@@ -305,7 +307,7 @@ import { RealMusicCard, xpGoalOfMinutes } from './CourseStart';
 import { Opener, type OpenerSpec } from './Opener';
 import { stepGlyphOf } from './Path';
 import { courseOpenerSeen, markCourseOpener, markUnitOpener, topUnitOf, unitOpenerDue, unitThemeOf } from '../content/openers';
-import { CourseGoalLine, CourseSetup, CourseStartHero, CourseWelcome, FirstWeekCard, FirstWin, LevelOfferCard } from './CourseStart';
+import { CourseSetup, CourseStartHero, CourseWelcome, FirstWeekCard, FirstWin, LevelOfferCard } from './CourseStart';
 import { isCapped } from '../engine/privacy';
 import { AgeGate } from './AgeGate';
 import { useServerAge } from './useServerAge';
@@ -377,7 +379,7 @@ setPieceTitles(pieceTitle);
 const REP_REVIEW_ROUTES = ['repertoire', 'drills', 'charts', 'vocal', 'pieces', 'mysong', 'transcribe', 'transcribe-coach', 'improv', 'licks', 'singalong', 'perform', 'lesson', 'game', 'slowdown', 'mixer'] as const;
 const BAND_ROUTES = new Set<string>(['charts', 'improv', 'groove', 'metronome', 'mixer', 'slowdown', 'perform', 'highway', 'drills', 'workoutrun', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off']);
 
-type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround';
+type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround' | 'me';
 /** Invite links: #/online/CODE */
 const onlineCodeFromHash = () => (/^#\/?online\/(\w+)/.exec(location.hash)?.[1] ?? '');
 const PLAY_HASH = 'play';
@@ -400,8 +402,14 @@ const routeFromHash = (): Route => {
   if (legacyP) history.replaceState(history.state, '', `#${legacyP}`);
   const pr = practiceRouteOf(location.hash);
   if (pr) return pr;
+  // IA 2026-12-07 (owner): the path screen is gone; its old address (bookmarks, tests, deep links) lands on Progress,
+  // whose "What's next" carries the path's order. Rewritten in place, so Back never returns to it.
+  if (/^#\/?path(\/|\?|$)/.test(location.hash)) {
+    history.replaceState(history.state, '', '#/skills');
+    return 'skills';
+  }
   const h = location.hash.replace(/^#\/?/, '').replace(/^licks\/.*$/, 'licks').replace(/^online\/.*$/, 'online').replace(/^settings\/.*$/, 'settings').replace(/^recordings\/.*$/, 'recordings').replace(/^encore[/?].*$/, 'encore').replace(/^teach\/.*$/, 'teach').replace(/^challenges[/?].*$/, 'challenges').replace(/^friends\/class\/.*$/, 'friends').replace(/^classes\/.*$/, 'classes');
-  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
+  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround', 'me'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
 };
 
 /** The level a generated modes lesson was made at (from its first question's pool size). */
@@ -706,7 +714,7 @@ export function App() {
     updateSettings({ ...switchCourse(settings, c), ...(inst ? { drills: { ...drillSettingsOf(settings), instrument: inst } } : {}) });
     // 0.64 (owner): stay where you are — the same screen of the other course (only a screen that belongs to one
     // exercise falls back to Today).
-    if (!['home', 'path', 'arcade', 'skills', 'friends', 'insights'].includes(route)) go('home');
+    if (!['home', 'arcade', 'skills', 'friends', 'me', 'insights'].includes(route)) go('home');
     // SPEC-COURSE-START: a course never started (and never played) opens with its own welcome card.
     if (c !== (settings.activeCourse ?? 'ear') && !settings.courseStart?.[c] && !courseHasProgress(c, courseFactsOf(settings, progress))) go('coursestart');
   };
@@ -1698,7 +1706,9 @@ export function App() {
   const lickOpen = useRef<{ id: string; wayIn: WayIn } | null>(null);
   /** "Where it sits" for an item page: its path node, by step id. */
   const whereOfStep = (id: string) => whereInPath(pathView, id);
-  const go = (r: Route) => {
+  const go = (r0: Route) => {
+    // IA 2026-12-07: every way back to the path (a step's end, "where it sits") lands on Progress › What's next.
+    const r: Route = r0 === 'path' ? 'skills' : r0;
     // the style taster's lick start is for the next Licks screen only
     if (r !== 'licks') lickStart.current = null;
     // The Licks tile (owner 2026-11-22): Encore's home is its "Mine" section, the challenges gallery its "Challenges".
@@ -1717,6 +1727,8 @@ export function App() {
   };
   /** The id the next engine screen shows (go() puts it in the address). */
   const engineArgNext = useRef<string | null>(null);
+  /** Settings and the voice check opened from Me return there (else Today, as before). */
+  const fromMe = useRef(false);
   /** Repertoire at a view (a tab, Mine, a piece page and how it was reached). */
   const openRep = (v: RepView) => {
     location.hash = repHash(v);
@@ -2629,24 +2641,6 @@ export function App() {
     pendingStep.current = null;
     practiceSkill(step.skill);
   };
-  /** SPEC-PATH-ROLE §8: the what's-missing sheet's Practice on a technique step — exactly its missing keys (all keys
-   *  for a refresh), weak keys first; the takes raise the step's stars like any take of the level. */
-  const practiceMissing = (x: UnitStep, unit: PathUnit, keys: number[]) => {
-    const lv = x.step.ladder ? techLevel(x.step.ladder.ref) : undefined;
-    if (!lv || !settings || !progress) return openFromPath(x, unit, 'practice');
-    const order = drillSettingsOf(settings).keyOrder;
-    const rank = (k: number) => keys.indexOf(((k % 12) + 12) % 12);
-    const q = levelDrills(lv, order)
-      .filter((d) => rank(d.spec.key) >= 0)
-      .sort((a, b) => rank(a.spec.key) - rank(b.spec.key));
-    if (!q.length) return openFromPath(x, unit, 'practice');
-    openFrom.current.path = true;
-    workoutPending.current = null;
-    beginRun({ origin: 'drills', label: x.step.id, drillFrom: 'path', chartQueue: q.slice(0, 8), stepId: x.step.id });
-    pendingStep.current = { id: x.step.id, kind: 'tech', after: lastSession() };
-    lastStepId.current = x.step.id;
-    go('drills');
-  };
   const openTestOut = (unit: PathUnit) => {
     const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
     const { def, steps } = testOutSession(unit, seed);
@@ -2689,7 +2683,8 @@ export function App() {
       if (credited && to === 'path') pathSheetFor.current = ms.id;
       return go(to);
     }
-    go(workoutPending.current ? 'workoutrun' : 'arcade');
+    // IA 2026-12-07: the licks library and the ear steps live in Drills › Licks, so their Back returns to Drills.
+    go(workoutPending.current ? 'workoutrun' : 'drills');
   };
   /** SPEC-LICKS-IN-IMPROV (phase 4): the lick pool, today's lick and the usage log for Improvise; a take's uses are booked
    *  (the log; a passed review for a lick closed in a key) and their XP is one result (XP, league, course share). */
@@ -4738,11 +4733,21 @@ export function App() {
   };
   /** The one opener every menu uses (navRegistry.ts, owner 2026-12-04): the side menu, the Practice cards and tools, the
    *  Progress links, the menu sheet and the palette open a screen the same way. */
+  const meBack = (): Route => {
+    const b = fromMe.current;
+    fromMe.current = false;
+    return b ? 'me' : 'home';
+  };
+  /** Repertoire's Jazz / Classical tabs (IA 2026-12-07): in the courses with a classical library, ordered by the style focus. */
+  const repClassicalFirst = () => repHasClassical(s.activeCourse) && focusOf(s, (s.activeCourse ?? 'ear') as CourseId).main === 'classical';
+  const repTabs = (on: RepTab) =>
+    repHasClassical(s.activeCourse) ? <RepTabs lang={s.uiLang} on={on} classicalFirst={repClassicalFirst()} onPick={(t) => location.replace(t === 'classical' ? '#/classical' : `#${repHash({})}`)} /> : undefined;
   const sideNav = (id: NavId) => {
     // Per course (owner 2026-11-13): an instrument course's level test is played, not a multiple-choice ear quiz.
     if (id === 'placement') return findLevel();
     // Phase 3: one Repertoire for every piece (charts, scores, recordings, Ear's jazz standards inside it).
-    if (id === 'repertoire') return openRep({});
+    // IA 2026-12-07: one Repertoire tile; a classical main style opens its Classical tab first.
+    if (id === 'repertoire') return repClassicalFirst() ? openClassical() : openRep({});
     // The classical library (keys; the guitar library, Beta): Back returns where it was opened.
     if (id === 'classical') return openClassical();
     // Owner 2026-11-22: one Licks tile; GUITAR_DEEPENING §6.3: the chord finder and builder open by their quick lesson
@@ -5070,44 +5075,7 @@ export function App() {
           }}
         />
       )}
-      {route === 'path' && <PathView2 t={t} settings={s} progress={progress} view={pathView} onStep={openFromPath} onFullPractice={stepHome} sheetFor={pathSheetFor} onCourseIntro={() => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } })} onAboutUnit={(u) => setOpener({ spec: unitOpenerSpec(u, true) })} onPracticeMissing={practiceMissing} onTestOut={openTestOut} onPlacement={() => (instrumentCourse ? openTechTest() : s.activeCourse === 'voice' ? openVoiceTest() : openPlacement())} onTechTest={instrumentCourse && cStart?.legacy && !hasStarts(progress, s) && !Object.keys(progress.drillItems ?? {}).length ? openTechTest : undefined} onSettings={updateSettings} top={
-        cStage !== 'done' ? (
-          <CourseStartHero course={activeC} lang={s.uiLang} stage={cStage} cs={cStart} jazz={tasteJazz(activeC)} beyond={tasteIsBeyond()} onStart={continueCourseStart} onFindLevel={findLevel} compact />
-        ) : (
-          <>
-            {csOffer && <LevelOfferCard lang={s.uiLang} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
-            {retestCard}
-            <CourseGoalLine course={activeC} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />
-          </>
-        )
-      } onLesson={(id) => {
-        openFrom.current.path = true;
-        workoutPending.current = null;
-        return s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id);
-      }}
-          extras={
-            <PathExtras
-              t={t}
-              progress={progress}
-              view={pathView}
-              lang={s.uiLang}
-              onTopic={openTopic}
-              onModes={openModes}
-              onWrongNotes={openWrongNotes}
-              onAbsolute={openAbsolute}
-              onReview={() => openReview()}
-              onRuns={openRuns}
-              onDrone={() => go('drone')}
-              onLearned={() => go('learned')}
-              learnedCount={learnedCount(s)}
-              onDrills={() => go('drills')}
-              onVocal={(warm) => {
-                setVocalWarmup(warm);
-                go('vocal');
-              }}
-            />
-          }
-        />}
+      {/* IA 2026-12-07 (owner): the path screen is gone — #/path lands on Progress, whose "What's next" shows its order. */}
       {route === 'arcade' && (
         <PlayScreen
           key={arcadeKey}
@@ -5220,26 +5188,44 @@ export function App() {
         />
       )}
       {route === 'settings' && (
-        <SettingsScreen t={t} settings={s} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go('home')} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />
+        <SettingsScreen t={t} settings={s} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go(meBack())} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />
       )}
       {route === 'depth' && <DepthScreen lang={s.uiLang} onBack={() => go(ACTIVE_PARTNER ? 'home' : 'settings')} onOpen={openDepthLink} />}
-      {route === 'diagnostics' && <Diagnostics t={t} settings={s} onBack={() => go('home')} />}
+      {route === 'diagnostics' && <Diagnostics t={t} settings={s} onBack={() => go(meBack())} />}
       {route === 'friends' && <AgeGate active={!!user} lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><FriendsScreen profileErr={profileErr} settings={s} t={t} user={user} sync={sync} progress={progress} streak={gems.streak.count} onBack={() => go('home')} onBestTier={(b) => b > (s.bestLeague ?? 0) && updateSettings({ bestLeague: b })} onLeagueSeen={(leagueSeen) => updateSettings({ leagueSeen })} classes={<ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('friends')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} embedded />} /></AgeGate>}
+      {route === 'me' && (
+        <MeScreen
+          lang={s.uiLang}
+          settings={s}
+          onChange={updateSettings}
+          courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)}
+          onBadges={() => openProgressTab('badges')}
+          onFindLevel={() => sideNav('placement')}
+          onCheck={() => ((fromMe.current = true), go('diagnostics'))}
+          onSettings={() => ((fromMe.current = true), go('settings'))}
+        />
+      )}
       {route === 'skills' && (
         <WithActivity progress={progress}>{(vp) => (
         <ProgressTabs
           t={t}
           lang={s.uiLang}
           progress={vp}
+          // IA 2026-12-07: the Ear course's "Level N ready" check sits under its areas (instrument areas say it in their rows)
+          promotion={s.activeCourse === 'ear' ? <EarRoundEntry progress={progress} lang={s.uiLang} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} /> : undefined}
+          next={cStage === 'done' ? <WhatsNext lang={s.uiLang} units={mview.units} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} /> : undefined}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).
             // 2026-12-04: the rows and their order are the registry's (the side menu's Progress lists the same).
-            <>{PROGRESS_LINKS.map((e) => <Fragment key={e.id}>{progressLink[e.id]}</Fragment>)}</>
+            // IA 2026-12-07: the course's theory lessons sit in the same one list (no card of its own look).
+            <>
+              {PROGRESS_LINKS.map((e) => <Fragment key={e.id}>{progressLink[e.id]}</Fragment>)}
+              {COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}
+            </>
           }
           overview={
             <>
               {/* PM §6.1: the Ear chord card and the rating-domain tiles are gone; the level card and the areas lead */}
-              {COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}
               {challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard month={localDay(new Date()).slice(0, 7)} value={challengeValue(progress, localDay(new Date()).slice(0, 7))} lang={s.uiLang} onOpen={() => go('challenges')} />}
             </>
           }
@@ -5607,6 +5593,7 @@ export function App() {
       )}
       {route === 'classical' && (
         <ClassicalLibraryScreen
+          tabs={repTabs('classical')}
           lang={s.uiLang}
           instrument={s.activeCourse === 'guitar' ? 'guitar' : 'piano'}
           onBack={() => {
@@ -6033,6 +6020,7 @@ export function App() {
       )}
       {route === 'repertoire' && (
         <RepertoireScreen
+          tabs={repTabs('jazz')}
           lang={s.uiLang}
           course={(s.activeCourse ?? 'ear') as CourseId}
           jazz={jazzFocusOn(s, (s.activeCourse ?? 'ear') as CourseId) ? 'focus' : jazzOpenIn(s, (s.activeCourse ?? 'ear') as CourseId) ? 'on' : 'off'}

@@ -14,6 +14,7 @@ import '../practice3.css';
 export { COURSE_GAMES, COURSE_ROWS, courseRows };
 import type { CourseId } from '../engine/courses';
 import { Icon } from './icons';
+import { LineIcon } from './LineIcon';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DomainId } from '../engine/rating';
 import type { Strings } from '../i18n/strings';
@@ -51,60 +52,27 @@ export function buzz(kind: 'good' | 'bad') {
 
 // ---------------------------------------------------------------------------------------------- tab bar
 
-export type TabId = 'home' | 'path' | 'skills' | 'arcade' | 'friends';
-// Phase 3 (SPEC-PATH-TODAY-PRACTICE §1, owner): Today · Practice · Path · Progress.
-export const TAB_ROUTES: TabId[] = ['home', 'arcade', 'path', 'skills', 'friends']
-
-export const TAB_ICONS: Record<TabId, React.ReactNode> = {
-  // Today (SPEC-TODAY): a calendar page showing today's date.
-  home: (
-    <>
-      <rect x="3.5" y="4.5" width="17" height="16" rx="3" />
-      <path d="M3.5 9h17M8 3v3M16 3v3" />
-      <text x="12" y="18.2" textAnchor="middle" fontSize="8.4" fontWeight="800" fill="currentColor" stroke="none" fontFamily="Rubik, system-ui, sans-serif">
-        {new Date().getDate()}
-      </text>
-    </>
-  ),
-  // 0.61: the path is a melody on a staff; Practice is two beamed notes.
-  path: (
-    <>
-      <path d="M2 8h20M2 12h20M2 16h20" opacity=".45" />
-      <ellipse cx="7" cy="16" rx="2.4" ry="1.8" fill="currentColor" stroke="none" />
-      <ellipse cx="13" cy="12" rx="2.4" ry="1.8" fill="currentColor" stroke="none" />
-      <ellipse cx="19" cy="8" rx="2.4" ry="1.8" fill="currentColor" stroke="none" />
-    </>
-  ),
-  skills: <path d="M5 21V12M12 21V4M19 21v-7" />,
-  arcade: (
-    <>
-      <path d="M9 18V6l10-2v12" />
-      <circle cx="6.5" cy="18" r="2.5" fill="currentColor" />
-      <circle cx="16.5" cy="16" r="2.5" fill="currentColor" />
-    </>
-  ),
-  friends: (
-    <>
-      <circle cx="9" cy="9" r="3.6" />
-      <path d="M2.5 20c0-3.3 2.9-5.4 6.5-5.4s6.5 2.1 6.5 5.4M16.5 5.6a3.3 3.3 0 0 1 0 6.6M17.5 14.8c2.4.4 4 2.2 4 5.2" />
-    </>
-  ),
-};
+export type TabId = 'home' | 'arcade' | 'skills' | 'friends' | 'me';
+// IA 2026-12-07 (owner): Today · Practice · Progress · Community · Me. The path screen is gone; its concept order feeds
+// Today and Progress's "What's next" (#/path lands on Progress).
+export const TAB_ROUTES: TabId[] = ['home', 'arcade', 'skills', 'friends', 'me'];
+/** Each tab's thin line icon (LineIcon.tsx), the one chrome icon style. */
+export const TAB_LINE: Record<TabId, string> = { home: 'today', arcade: 'practice', skills: 'progress', friends: 'community', me: 'me' };
 
 /** A nav icon in the Paper language (src/ui/paper), simplified cut: tab bar, sidebar. */
-export function NavIcon({ id, size = 24 }: { id: TabId | 'tools' | 'badges'; size?: number }) {
+export function NavIcon({ id, size = 24 }: { id: TabId | 'path' | 'tools' | 'badges'; size?: number }) {
   const a = navArt(id);
   return a ? <PaperSvg art={a} cut="small" width={size} className="nav-pp" /> : null;
 }
 
 export function TabBar({ t, route, onGo, dot }: { t: Strings; route: TabId; onGo: (r: TabId) => void; /** Tabs that have something new. */ dot?: Partial<Record<TabId, boolean>> }) {
-  const label: Record<TabId, string> = { home: t.tabHome, path: t.tabPath, skills: t.tabProgress, arcade: t.tabPlay, friends: t.tabFriends };
+  const label: Record<TabId, string> = { home: t.tabHome, skills: t.tabProgress, arcade: t.tabPlay, friends: t.tabFriends, me: t.tabMe };
   return (
-    <nav className="tabbar" aria-label={t.tabsLabel}>
+    <nav className="tabbar c2-nav" aria-label={t.tabsLabel}>
       {TAB_ROUTES.map((r) => (
         <button key={r} className={`tab ${route === r ? 'on' : ''}`} aria-current={route === r ? 'page' : undefined} onClick={() => onGo(r)} data-tab={r}>
           <span className="tab-icon" aria-hidden="true">
-            <NavIcon id={r} size={26} />
+            <LineIcon k={TAB_LINE[r]} size={22} />
             {dot?.[r] && <span className="tab-dot" />}
           </span>
           <span className="tab-label">{label[r]}</span>
@@ -307,19 +275,9 @@ export const GAMES2: { id: 'drills' | 'highway' | 'flight' | 'melodypuzzle' | 'n
   { id: 'tonnetz', hue: 'var(--hue-pitch)', cat: 'ear', en: ['Tonnetz', 'Walk the triad grid with P, L, R to the target in the fewest moves.'], he: ['טונץ', 'הולכים ברשת המשולשים, צליל אחד זז בכל מהלך, אל היעד בכמה שפחות מהלכים.'] },
 ];
 
-/** Practice-page cards and tools in the Paper language: each hub row → its glyph (a chrome note when a glyph is missing). */
-const HUB_ART: Record<string, string> = {
-  repertoire: 'repstep', standards: 'repstep', songs: 'songstrum', drills: 'scales', lessons: 'book', tuner: 'tune', metronome: 'tempo', drone: 'drone',
-  slowdown: 'slow', licks: 'lick', transcribe: 'transcribe', improv: 'improv', puzzle: 'puzzle', exams: 'features', groove: 'groove', charts: 'roadmap',
-  log: 'log', pieces: 'kclassic', chordfinder: 'chordbox', chordbuilder: 'keychord', mixer: 'mixer', mysong: 'record', games: 'games',
-};
-const HubIcon = ({ k, size = 22 }: { k: string; size?: number }) =>
-  PAPER[HUB_ART[k]] ? (
-    <PaperSvg art={PAPER[HUB_ART[k]]} cut={size <= 24 ? 'small' : 'full'} width={size} className="hub-pp" />
-  ) : (
-    <Icon k="quaver" size={size} />
-  );
 /** The games list's head and the tools strip's name (the places' and tools' words live in navRegistry.ts). */
+/** Each place's thin line icon (IA 2026-12-07; the Licks row is Encore's card). */
+const PLACE_LINE: Record<string, string> = { repertoire: 'rep', improv: 'improv', drills: 'drills', licks: 'encore', games: 'games', lessons: 'lessons', exams: 'exams', puzzle: 'prog', classical: 'classical' };
 const HUB_TX = {
   tools: { en: 'Tools', he: 'כלים' },
   games: { en: ['Games', 'By type, topic and difficulty'], he: ['משחקים', 'לפי סוג, נושא וקושי'] },
@@ -353,14 +311,8 @@ const BASS_BLURB: Record<string, { en: string; he: string }> = {
   'rush-note': { en: 'Read bass-clef notes as fast as you can.', he: 'קראו תווים במפתח פה הכי מהר שאפשר.' },
   tuneup: { en: 'Tune the four bass strings by ear.', he: 'מכוונים את ארבעת מיתרי הבס בשמיעה.' },
 };
-/** The instrument tile's symbol per course. */
-const INSTRUMENT_TILE: Record<CourseId, GlyphKind | null> = { drums: 'drums', bass: 'bass', guitar: 'guitar', ear: null, voice: null, keys: null };
 /** The weekly puzzle and the live quiz rooms are ear & theory things. */
 const COURSE_SOCIAL: CourseId[] = ['ear'];
-/** Practice tiles (0.63): a colour per row, and the game kinds each course shows as their own tiles. */
-const TILE_COLOR: Record<string, string> = { games: '#3AB8FF', repertoire: '#12C9B4', standards: '#6D28D9', lessons: '#FF8A3D', puzzle: '#A78BFA', drills: '#FFD43B', songs: '#12C9B4', pieces: '#FF5FA2', charts: '#A78BFA', improv: '#6D28D9', exams: '#FF8A3D', licks: '#6D28D9', transcribe: '#3AB8FF', mysong: '#FF8A3D' };
-const COURSE_TILE_CATS: Record<CourseId, GameCat[]> = { ear: ['ear', 'rhythm', 'memory', 'read'], voice: ['voice'], keys: ['instrument'], guitar: ['instrument'], bass: ['instrument'], drums: ['instrument', 'rhythm'] };
-const CAT_GLYPH: Record<GameCat, GlyphKind> = { ear: 'intervals', rhythm: 'rhythm', memory: 'memory', read: 'sight', voice: 'sing', instrument: 'keys', social: 'duel' };
 /** The games list opens on the course's own category. */
 export const COURSE_GAME_CAT: Record<CourseId, GameCat> = { ear: 'ear', voice: 'voice', keys: 'instrument', guitar: 'instrument', bass: 'instrument', drums: 'instrument' };
 /** Each game's note-head symbol and its category colour (0.61, SPEC-REDESIGN: no emoji). */
@@ -378,14 +330,13 @@ export const GAME_GLYPH: Record<string, GlyphKind> = {
 };
 const CAT_COLOR: Record<string, string> = { ear: DOMAIN_COLOR.ear, rhythm: DOMAIN_COLOR.rhythm, memory: DOMAIN_COLOR.harmony, read: DOMAIN_COLOR.theory, voice: DOMAIN_COLOR.voice, instrument: DOMAIN_COLOR.play, social: '#EDE6F7' };
 
-export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline, onGhost, onDaily, onPuzzle, onGame2, onBoard, lang = 'en', hub, status }: { onBoard?: () => void; status?: Partial<Record<string, string>>; t: Strings; progress: Progress; onGame: (k: GameKind) => void; onTrueFalse: () => void; onDuel: () => void; onOnline: () => void; onGhost: () => void; onDaily: () => void; onPuzzle: () => void; onGame2?: (id: (typeof GAMES2)[number]['id']) => void; lang?: 'he' | 'en'; /** The Practice hub (owner 2026-11-08): opens a place or a tool by its registry id (App's navOpen, the side menu's opener too); without it the page is the games list only. */ hub?: (id: NavId) => void }) {
+export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline, onGhost, onDaily, onPuzzle, onGame2, onBoard, lang = 'en', hub }: { onBoard?: () => void; status?: Partial<Record<string, string>>; t: Strings; progress: Progress; onGame: (k: GameKind) => void; onTrueFalse: () => void; onDuel: () => void; onOnline: () => void; onGhost: () => void; onDaily: () => void; onPuzzle: () => void; onGame2?: (id: (typeof GAMES2)[number]['id']) => void; lang?: 'he' | 'en'; /** The Practice hub (owner 2026-11-08): opens a place or a tool by its registry id (App's navOpen, the side menu's opener too); without it the page is the games list only. */ hub?: (id: NavId) => void }) {
   const courseNow = useCourse();
   const { active: course, examPrep, setExamPrep, jazzOn } = courseNow;
   // 2026-12-04: the places and tools come from the navigation registry, the side menu's own lists.
   const navCtx = useMemo(() => navCtxOf(courseNow), [courseNow.active, courseNow.examPrep, courseNow.jazzOn, courseNow.jazzFocus]); // eslint-disable-line react-hooks/exhaustive-deps
   const places = useMemo(() => practicePlaces(navCtx), [navCtx]);
   const tools = useMemo(() => practiceTools(navCtx), [navCtx]);
-  const hasGames = places.some((p) => p.id === 'gamelist');
   // SPEC-JAZZ-FOLD: the jazz games only while the jazz pack is open in the course.
   const gamesHere = courseGames(course, jazzOn);
   // Status of the weekly puzzle and the daily challenge (moved here from the old Home tools, 0.41).
@@ -484,72 +435,61 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
         </>
       )}
       {hub && !games && (
-        <section className="practice-hub v3-places" data-practice-hub="1">
-          {/* Phase 3 (SPEC-PRACTICE-IA-3 §2, §8): "continue where I stopped", the course's places as the main cards, the
-              games below, the tools as a strip of small icons. */}
+        <section className="practice-hub c2-hub" data-practice-hub="1">
+          {/* IA 2026-12-07 (owner, ia-preview.html): quiet groups — Play, Train, Study — each place a tile with a thin
+              line icon in a soft square, its name and one hint line; the tools a small strip. The order and the entries
+              are the registry's (the side menu's Practice lists the same). */}
           {last && (
-            <div className="pt-continue" data-continue-place={last.place}>
-              <span className="pt-continue-text">
-                <small>{lang === 'he' ? 'להמשיך מאיפה שעצרתי' : 'Continue where I stopped'}</small>
-                <b dir="auto">{lastPlaceTitle(last, lang)}</b>
+            <button type="button" className="c2-tile c2-continue" onClick={() => (location.hash = last.hash.replace(/^#/, ''))} data-continue-place={last.place} data-continue-go="1">
+              <span className="c2-g">
+                <LineIcon k="next" />
               </span>
-              <button className="btn primary small" onClick={() => (location.hash = last.hash.replace(/^#/, ''))} data-continue-go="1">
-                {lang === 'he' ? 'להמשיך' : 'Continue'}
-              </button>
-            </div>
+              <span className="c2-txt">
+                <b dir="auto">{lastPlaceTitle(last, lang)}</b>
+                <small>{lang === 'he' ? 'להמשיך מאיפה שעצרתי' : 'Continue where I stopped'}</small>
+              </span>
+              <LineIcon k="chev" size={16} className="c2-chev" />
+            </button>
           )}
-          <div className="pt-grid pt-places">
-            {/* The course's places, then the classical library (owner 2026-12-01: keys six cards) and the games, in the
-                registry's order — the side menu's Practice lists the same. */}
-            {places.map((p) => {
-              const k = p.hub!;
-              const art = k === 'classical' ? 'pieces' : k;
-              return (
-                <button
-                  key={k}
-                  className="pt-tile"
-                  style={{ ['--tile' as string]: TILE_COLOR[art] ?? '#A78BFA' }}
-                  onClick={p.id === 'gamelist' ? () => showGames(true) : () => hub(p.id)}
-                  data-hub={k}
-                  {...(k === 'classical' ? { 'data-hub-classical': '1' } : {})}
-                >
-                  <span className="pt-icon">
-                    <HubIcon k={art} size={34} />
-                  </span>
-                  <b>{p.label[lang]}</b>
-                  <small>{status?.[k] ?? p.blurb?.[lang]}</small>
-                </button>
-              );
-            })}
-          </div>
-          {hasGames && (
-            <div className="pt-games" data-hub-group="games">
-              {/* A course with several kinds of games (Ear): one small chip per kind, opening the list on it. */}
-              {(COURSE_TILE_CATS[course] ?? []).length > 1 && (
-                <div className="chips pt-game-cats">
-                  {(COURSE_TILE_CATS[course] ?? []).map((c) => (
+          <div className="c2-places pt-places">
+          {PRACTICE_GROUPS.map((g) => {
+            const inGroup = places.filter((p) => g.items.includes(p.hub === 'classical' ? 'repertoire' : p.hub!));
+            if (!inGroup.length) return null;
+            return (
+              <div key={g.id} className="c2-group" data-hub-group={g.id}>
+                <div className="c2-gt">{g.name[lang]}</div>
+                {inGroup.map((p) => {
+                  const k = p.hub!;
+                  return (
                     <button
-                      key={c}
-                      className="chip"
-                      onClick={() => {
-                        pickCat(c);
-                        showGames(true);
-                      }}
-                      data-hub-cat={c}
+                      key={k}
+                      type="button"
+                      className="c2-tile c2-place"
+                      onClick={p.id === 'gamelist' ? () => showGames(true) : () => hub(p.id)}
+                      data-hub={k}
+                      {...(k === 'classical' ? { 'data-hub-classical': '1' } : {})}
                     >
-                      <Glyph kind={c === 'instrument' && INSTRUMENT_TILE[course] ? INSTRUMENT_TILE[course]! : CAT_GLYPH[c]} color={CAT_COLOR[c]} size={20} />
-                      {GAME_CATS.find((x) => x.id === c)![lang]}
+                      <span className="c2-g">
+                        <LineIcon k={PLACE_LINE[k] ?? 'practice'} />
+                      </span>
+                      <span className="c2-txt">
+                        <span className="c2-name"><b>{p.label[lang]}</b>{k === 'licks' && <span className="c2-badge">{lang === 'he' ? 'חדש' : 'new'}</span>}</span>
+                        <small>{p.blurb?.[lang]}</small>
+                      </span>
+                      <LineIcon k="chev" size={16} className="c2-chev" />
                     </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          <section className="pt-tools pt-strip" aria-label={HUB_TX.tools[lang]} data-hub-group="tools">
-            <div className="pt-tool-row">
+                  );
+                })}
+              </div>
+            );
+          })}
+          </div>
+          <section className="pt-tools" aria-label={HUB_TX.tools[lang]} data-hub-group="tools">
+            <div className="c2-gt">{HUB_TX.tools[lang]}</div>
+            <div className="c2-tools">
               {tools.map((e) => (
-                <button key={e.id} className="pt-tool" onClick={() => hub(e.id)} data-hub={e.id} aria-label={(e.short ?? e.label)[lang]} title={(e.short ?? e.label)[lang]}>
-                  <HubIcon k={e.id} size={22} />
+                <button key={e.id} type="button" className="c2-tool" onClick={() => hub(e.id)} data-hub={e.id} aria-label={(e.short ?? e.label)[lang]} title={(e.short ?? e.label)[lang]}>
+                  <LineIcon k={e.id} size={22} />
                   <small>{(e.short ?? e.label)[lang]}</small>
                 </button>
               ))}

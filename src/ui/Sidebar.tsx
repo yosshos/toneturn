@@ -5,7 +5,7 @@
 import { CourseChip } from './CourseSwitcher';
 import { useCourse } from './courseContext';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { NavIcon } from './Arcade';
+import { LineIcon } from './LineIcon';
 import { Logo } from './brand/Logo';
 import { Icon } from './icons';
 import { openReportSheet, REPORT_TX } from './ReportProblem';
@@ -16,17 +16,17 @@ import { isHere, navCtxOf, navTree, sectionOf, type NavId, type NavSection, type
 export type { NavId };
 export { sectionOf };
 
-/** Each section's symbol (the Paper nav set; check yourself and settings use the chrome cut). */
+/** Each section's symbol: the chrome's one thin-line set (IA 2026-12-07, LineIcon.tsx), the same as the bottom nav. */
 const SECTION_ICON: Record<SectionKey, ReactNode> = {
-  home: <NavIcon id="home" size={22} />,
-  arcade: <NavIcon id="arcade" size={22} />,
-  path: <NavIcon id="path" size={22} />,
-  skills: <NavIcon id="skills" size={22} />,
-  friends: <NavIcon id="friends" size={22} />,
-  badges: <NavIcon id="badges" size={22} />,
-  tools: <NavIcon id="tools" size={22} />,
-  check: <Icon k="mic" size={20} />,
-  settings: <Icon k="settings" size={20} />,
+  home: <LineIcon k="today" size={22} />,
+  arcade: <LineIcon k="practice" size={22} />,
+  skills: <LineIcon k="progress" size={22} />,
+  friends: <LineIcon k="community" size={22} />,
+  me: <LineIcon k="me" size={22} />,
+  badges: <LineIcon k="badge" size={22} />,
+  tools: <LineIcon k="tools" size={22} />,
+  check: <LineIcon k="check" size={22} />,
+  settings: <LineIcon k="settings" size={22} />,
 };
 
 const COLLAPSE_KEY = 'tt.side.collapsed';

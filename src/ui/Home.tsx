@@ -118,7 +118,7 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
   const he = lang === 'he';
 
   return (
-    <main className="home today-screen">
+    <main className="home today-screen c2-today">
       <TopBar t={t} lang={lang} streak={streak} onStreak={onStreak} whatsNew={whatsNew} headerExtra={headerExtra} onMenu={onMenu} home keysSound={keysSound} bell={bell} />
 
       {/* The workout is the one hero; resume / catch-up / offers move under it as a quiet list. */}

@@ -220,6 +220,10 @@ export interface ProgressTabsProps {
   links?: ReactNode;
   /** SPEC-BADGES §5: the badge shelf, mounted by the app. */
   badges?: ReactNode;
+  /** IA 2026-12-07: "Level N ready" and its promotion round's entry, where the course has one (under the areas). */
+  promotion?: ReactNode;
+  /** IA 2026-12-07: What's next — the path's order, now on Progress (WhatsNext.tsx). */
+  next?: ReactNode;
   children?: ReactNode;
   /** Overall levels of the league group / friends this week (percentile, S13; hidden under 5). */
   leagueLevels?: number[];
@@ -313,7 +317,7 @@ export function TotalsTiles({ tot, lang }: { tot: FrameTotals; lang: Lang }) {
 
 /** Overview (2026-11-29 redesign, owner: "ugly and unprofessional"; "show progress per area"): the course level and the
  *  week's measured time on top, then progress by area (rank + the way to the next), then the week's minutes per day. */
-function OverviewV2({ lang, progress }: { lang: 'he' | 'en'; progress: Progress }) {
+function OverviewV2({ lang, progress, promotion, next, rest }: { lang: 'he' | 'en'; progress: Progress; promotion?: ReactNode; next?: ReactNode; rest?: ReactNode }) {
   const he = lang === 'he';
   // 0.64 (owner): Progress is the active course's — its level, its radar.
   const { active: course } = useCourse();
@@ -321,8 +325,11 @@ function OverviewV2({ lang, progress }: { lang: 'he' | 'en'; progress: Progress 
   const ledger = useLedger();
   const wk = useWeekMinutes(ledger, progress.history ?? [], dayOfIso, lang);
   const maxMs = Math.max(1, ...wk.days.map((d) => d.ms));
+  // IA 2026-12-07 (owner): Progress = the level per area (with "Level N ready" and its promotion round), what's next
+  // (the path's order), then the week, the diary and the stats — quiet group labels between them (chrome2.css).
   return (
     <>
+      <div className="c2-gt">{he ? 'הרמה' : 'Level'}</div>
       <CourseLevelCard
         view={view}
         lang={lang}
@@ -335,6 +342,9 @@ function OverviewV2({ lang, progress }: { lang: 'he' | 'en'; progress: Progress 
         }
       />
       <AreaProgressCard view={view} lang={lang} />
+      {promotion}
+      {next}
+      <div className="c2-gt">{he ? 'יומן וסטטיסטיקה' : 'Diary and stats'}</div>
       {/* the week's measured minutes per day (not XP: one bonus-heavy day drew one huge bar); an empty week is one line */}
       <section className={`ov-card ov-week ${wk.total >= 60_000 ? '' : 'empty'}`} aria-label={he ? 'השבוע' : 'This week'} data-week-days={wk.active}>
         <div className="ov-head">
@@ -360,6 +370,7 @@ function OverviewV2({ lang, progress }: { lang: 'he' | 'en'; progress: Progress 
         )}
         {wk.total >= 60_000 && <p className="ov-unit">{he ? 'דקות אימון בכל יום' : 'Minutes of practice each day'}</p>}
       </section>
+      {rest}
     </>
   );
 }
@@ -370,10 +381,19 @@ export function OverviewView(props: ProgressTabsProps) {
   // PM §6.1: the course level, the areas, effort. The Ear rating card and the personal-records card are gone (§6.1,
   // §6.20: the only records surface is the Badges tab's strip).
   return (
-    <div className="ps-view">
-      <OverviewV2 lang={lang} progress={progress} />
-      {props.overview}
-      {props.links && <nav className="pv-links" aria-label={lang === 'he' ? 'עוד' : 'More'}>{props.links}</nav>}
+    <div className="ps-view c2-progress">
+      <OverviewV2
+        lang={lang}
+        progress={progress}
+        promotion={props.promotion}
+        next={props.next}
+        rest={
+          <>
+            {props.links && <nav className="pv-links" aria-label={lang === 'he' ? 'עוד' : 'More'}>{props.links}</nav>}
+            {props.overview}
+          </>
+        }
+      />
     </div>
   );
 }
