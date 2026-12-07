@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.194.0',
+    date: '2026-12-07',
+    en: ['New in key practice: 7th chords in every inversion, open triads, drop 2&4 on every scale', 'Shells and quartal chords on every degree', 'Two-hand voicings and rootless A/B voicings on every degree, with the 11 on iii and vii and their own shapes for minor 7th chords', 'Block 9th chords', 'On progressions, A and B voicings now alternate for smooth voice leading', 'Barry Harris borrowing in minor keys, and oblique motion over a held bass'],
+    he: ['חדש באימון הסולם: ספטאקורדים בכל ההיפוכים, משולשים פתוחים, דרופ 2&4 על כל סולם', 'שלדים ואקורדים קוורטליים על כל דרגה', 'ווייסינגים לשתי ידיים ו־A/B בלי שורש על כל דרגה, עם ה־11 על iii ו־vii וצורות משלהם לאקורדי מינור 7', 'תשיעיות בבת אחת', 'במהלכים, ווייסינג A ו־B מתחלפים עכשיו להובלת קולות חלקה', 'ההשאלה של בארי האריס גם במינור, ותנועה אלכסונית מעל בס מוחזק'],
+  },
+  {
     version: '0.193.0',
     date: '2026-12-07',
     en: ['Key practice now includes the classical cadences, in major and minor keys', 'Minor keys get shells, guide tones, block chords and two-hand voicings', 'Walking bass, drop 2 and drop 3 on the ii-V; quartal chords; the diatonic cycle in 7ths', 'Key change through the shared diminished chord, and turnarounds as steps of their own', 'Barry Harris thirds and triads on the 6th-diminished scales', 'Barry Harris lesson corrected: borrowing from the neighbours moves a half step or a whole step'],
