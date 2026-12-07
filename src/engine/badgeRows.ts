@@ -6,7 +6,7 @@ import { normCourse, type CourseId } from './courses';
 import { domainOf, type DomainId } from './rating';
 import { countedItem } from './stats';
 import type { ResultKind } from './resultKind';
-import { rowCourse } from './sessionIds';
+import { rowCourse, stepOf } from './sessionIds';
 import type { FinePitchLevel, LessonResult, Progress, ResultDay } from '../storage/progress';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -16,6 +16,28 @@ const dayOf = (iso: string): string => {
 };
 const monthOf = (iso: string): string => dayOf(iso).slice(0, 7);
 
+/**
+ * An instrument course's own topics (TOPIC_GEN `forPlays` naming exactly one course; tests/badgeRowCourse.test.ts keeps
+ * this table equal to the generators). A row of one of them is that course's practice — the keys session's reading
+ * lesson earned "First Session · Ear" (2026-12-08). Topics shared by several instruments stay under Ear (a synced row
+ * cannot tell which one played it).
+ */
+export const INSTRUMENT_TOPIC_COURSE: Readonly<Record<string, CourseId>> = {
+  'drum-style': 'drums', 'drum-read': 'drums', 'drum-values': 'drums',
+  'fret-notes': 'guitar', 'fret-intervals': 'guitar', 'fret-chords': 'guitar', 'fret-scales': 'guitar',
+  'bass-notes': 'bass', 'bass-shapes': 'bass', 'bass-intervals': 'bass', 'bass-scales': 'bass',
+  'key-notes': 'keys', 'key-read': 'keys', 'key-shapes': 'keys', 'key-scales': 'keys', 'key-sixdim': 'keys', 'key-jazz': 'keys',
+};
+/** A topic row's topic id, from synced fields only: its path step (`step-…-topic.<id>.<level>-…`) or its items' tags. */
+function topicOfRow(r: Pick<LessonResult, 'sessionId' | 'lessonId'> & { items?: readonly { tag?: string }[] }): string | null {
+  const st = stepOf(r.sessionId)?.stepId;
+  const m = st ? /^topic:([a-z0-9-]+):/.exec(st) : null;
+  if (m) return m[1];
+  if (r.lessonId !== 'topic') return null;
+  const t = r.items?.map((it) => /^topic:([a-z0-9-]+):/.exec(it.tag ?? '')?.[1]).find(Boolean);
+  return t ?? null;
+}
+
 /** Voice path lessons (the voice course's own lesson steps); the rest of the path catalogue books under Ear. */
 const VOICE_LESSON = /^(sing-|basics-voice$)/;
 
@@ -24,14 +46,18 @@ const VOICE_LESSON = /^(sing-|basics-voice$)/;
  * `vocal*` → voice, technique / comp / improv / rep rows by `rowCourse`, path lesson and topic rows → Ear (voice's sung
  * lessons → voice). Null: counts for no course-scoped badge (legacy `tech-<ts>` rows among them).
  */
-export function badgeRowCourse(r: Pick<LessonResult, 'sessionId' | 'lessonId'>, kind: ResultKind): CourseId | null {
+export function badgeRowCourse(r: Pick<LessonResult, 'sessionId' | 'lessonId'> & { items?: readonly { tag?: string }[] }, kind: ResultKind): CourseId | null {
   const song = /^my-song-([a-z]+)$/.exec(r.lessonId);
   if (song) return normCourse(song[1]) ?? null;
   if (r.lessonId.startsWith('vocal')) return 'voice';
   const c = rowCourse(r);
   if (c) return c;
   if (r.lessonId === 'placement') return 'ear';
-  if (kind === 'ear') return VOICE_LESSON.test(r.lessonId) ? 'voice' : 'ear';
+  if (kind === 'ear') {
+    const topic = topicOfRow(r);
+    if (topic && INSTRUMENT_TOPIC_COURSE[topic]) return INSTRUMENT_TOPIC_COURSE[topic];
+    return VOICE_LESSON.test(r.lessonId) ? 'voice' : 'ear';
+  }
   return null;
 }
 
