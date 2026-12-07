@@ -194,6 +194,9 @@ const slashName = (key: number, c: Ch, v: number[]): Ch => ({ ...c, bass: mod(Ma
  * The pop / gospel tier rule (owner 2026-12-07): a triad in the RH over its root in the LH may double the root only at
  * the beginner tiers, T0–T2 — the k-gospel kinds of levels 1–4 (contentTier 2; tests/voiceLeadingSweep.test.ts checks
  * the cutoff against contentTier). From T3 on, the RH's root becomes the 9 (an add9: G–D–E over C, D–E–G over C).
+ * Slash triads follow the same rule (owner 2026-12-07): a RH triad that repeats its slash bass (the walk-up's B♭/D, C/E,
+ * D/F♯; I/5 after ♯iv°7) keeps the doubled bass only at T0–T2; from T3 the doubled 3rd becomes the 9 (C/E: C–D–G) and
+ * the doubled 5th the 6 (C/G: C–E–A), a step from the note it replaces.
  */
 export const GOSPEL_DOUBLED_ROOT_KINDS = new Set(['gs-plagal', 'gs-rock', 'gs-minor']);
 function genGospel(s: DrillSpec): Drill {
@@ -202,11 +205,27 @@ function genGospel(s: DrillSpec): Drill {
   const n = new Notes();
   let prev: number[] | null = null;
   const addNine = !GOSPEL_DOUBLED_ROOT_KINDS.has(s.kind);
-  /** Above T2: a triad's root in the RH, over that root in the LH, moves up to the 9. */
-  const nine = (v: number[], c: Ch, bassPc: number): number[] =>
-    addNine && v.length === 3 && c.iv.length === 3 && mod(key + c.root) === bassPc ? v.map((m) => (mod(m) === bassPc ? m + 2 : m)).sort((a, b) => a - b) : v;
+  /** Above T2: a triad's root in the RH, over that root in the LH, moves up to the 9; over a slash bass (its 3rd / 5th),
+   * the RH's copy of the bass becomes the 9 (from the 3rd) or the 6 (from the 5th), the nearest such pitch. */
+  const nine = (v: number[], c: Ch, bassPc: number): number[] => {
+    if (!addNine || v.length !== 3 || c.iv.length !== 3 || !v.some((m) => mod(m) === bassPc)) return v;
+    const rootPc = mod(key + c.root);
+    if (rootPc === bassPc) return v.map((m) => (mod(m) === bassPc ? m + 2 : m)).sort((a, b) => a - b);
+    const toPc = mod(bassPc - rootPc) === c.iv[2] ? mod(rootPc + 9) : mod(rootPc + 2);
+    return v.map((m) => (mod(m) === bassPc ? [m - 2, m - 1, m + 1, m + 2].find((x) => mod(x) === toPc) ?? m : m)).sort((a, b) => a - b);
+  };
   /** The RH of a chord over `bassPc`, voice-led among the add9 shapes when the rule applies. */
-  const rhFor = (c: Ch, bassPc: number): number[] => rhOf(key, c, prev, undefined, addNine && c.iv.length === 3 && mod(key + c.root) === bassPc);
+  const rhFor = (c: Ch, bassPc: number): number[] => {
+    const bassIv = mod(bassPc - key - c.root);
+    // a slash triad above T2: voice-led among the shapes with the 9 (bass = its 3rd) or the 6 (bass = its 5th) in place
+    if (addNine && c.iv.length === 3 && bassIv !== 0 && c.iv.includes(bassIv)) {
+      const r = mod(key + c.root);
+      return leadNear(triads(c.iv.map((x) => (x === bassIv ? (x === c.iv[2] ? 9 : 2) : x)).map((x) => r + x), 50, 67), prev);
+    }
+    // the add9 after a slash triad: down to D3, so the voices keep stepping (D/F♯ E–A–D → G D–A–B, not A–B–D)
+    if (addNine && c.iv.length === 3 && bassIv === 0 && prev && prev.length === 3 && Math.min(...prev) < 55) return leadNear(triads([2, ...c.iv.slice(1, 3)].map((x) => key + c.root + x), 50, 67), prev);
+    return rhOf(key, c, prev, undefined, addNine && c.iv.length === 3 && mod(key + c.root) === bassPc);
+  };
   /** Lay the steps out: the right hand voiced (or given), the left hand on the bass. */
   const lay = (steps: Step[], o: { rh?: (c: Ch, i: number) => number[] | null; lh?: 'root' | 'pedal' | 'octave'; graces?: boolean } = {}) => {
     let at = 0;
@@ -325,7 +344,7 @@ function genGospel(s: DrillSpec): Drill {
       steps.forEach(([c, b], i) => {
         // the °7 over its own root: the RH leaves the bass's pitch out (no pitch class twice, owner 2026-12-07)
         const bpc = mod(key + (c.bass ?? c.root));
-        const v = c.suf === '°7' ? voiceLead(closeVoicings(evOf(key, c)), prev).filter((m) => mod(m) !== bpc) : rhFor(c, bpc);
+        const v = c.suf === '°7' ? voiceLead(closeVoicings(evOf(key, c)), prev).filter((m) => mod(m) !== bpc) : nine(rhFor(c, bpc), c, bpc);
         prev = v;
         n.add(at, b, v, 'R');
         const lhOf = op ? lhLow : lhNote;
