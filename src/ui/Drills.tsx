@@ -1409,12 +1409,20 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
   const [open, setOpen] = useState<string>(cur.id);
   // SPEC-PRACTICE-KEYS §3: the family split by scale family (major · minor · melodic/harmonic modes · symmetric) where
   // it has more than one; a level shows under every group one of its items is in.
-  const levelGroups = useMemo(() => new Map(f.levels.map((l) => [l.id, new Set(l.specs.flatMap((_, k) => specDrills(l, k, ds.keyOrder).slice(0, 1).map((d) => facetGroup(d))))])), [f, ds.keyOrder]);
-  const famGroups = (['major', 'minor', 'mmhm', 'symmetric'] as FacetGroup[]).filter((g) => f.levels.some((l) => levelGroups.get(l.id)?.has(g)));
+  // Technique gaps 2026-12-07: the scales list's scale-type tabs (major / minor / symmetric) — its Symmetric tab also
+  // lists the symmetric scales of the modes family (whole-tone, diminished), so the tab holds every symmetric scale.
+  const symExtra = useMemo(() => {
+    if (f.id !== 'scales') return [] as LevelDef[];
+    const mm = familiesOf(ds.instrument ?? 'piano').find((x) => x.id === 'k-mmhm');
+    return (mm?.levels ?? []).filter((l) => l.specs.some((_, k) => specDrills(l, k, ds.keyOrder).slice(0, 1).some((d) => facetGroup(d) === 'symmetric')));
+  }, [f.id, ds.instrument, ds.keyOrder]);
+  const pool = useMemo(() => [...f.levels, ...symExtra], [f, symExtra]);
+  const levelGroups = useMemo(() => new Map(pool.map((l) => [l.id, new Set(symExtra.includes(l) ? ['symmetric' as FacetGroup] : l.specs.flatMap((_, k) => specDrills(l, k, ds.keyOrder).slice(0, 1).map((d) => facetGroup(d))))])), [pool, symExtra, ds.keyOrder]);
+  const famGroups = (['major', 'minor', 'mmhm', 'symmetric'] as FacetGroup[]).filter((g) => pool.some((l) => levelGroups.get(l.id)?.has(g)));
   const [grp, setGrp] = useState<FacetGroup | 'all'>('all');
-  const levels = grp === 'all' ? f.levels : f.levels.filter((l) => levelGroups.get(l.id)?.has(grp));
+  const levels = grp === 'all' ? f.levels : pool.filter((l) => levelGroups.get(l.id)?.has(grp));
   // drills perf: each level's "done" and status ladder, read once per item snapshot (not on every open / close of a row)
-  const status = useMemo(() => new Map(f.levels.map((l) => [l.id, { done: levelDone(l, items, ds.keyOrder), ladder: levelLadder(l, items, ds.keyOrder) }])), [f, items, ds.keyOrder]);
+  const status = useMemo(() => new Map(pool.map((l) => [l.id, { done: levelDone(l, items, ds.keyOrder), ladder: levelLadder(l, items, ds.keyOrder) }])), [pool, items, ds.keyOrder]);
   return (
     <div className="drill-levels">
       {ds.instrument !== 'drums' && <SkillKeyMap lang={lang} ds={ds} f={f} items={items} start={start} onRun={onRun} />}

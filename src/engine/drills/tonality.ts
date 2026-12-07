@@ -20,7 +20,7 @@ const NEUTRAL_FAM = new Set(['fingers', 'advanced', 'g-fretting', 'g-picking', '
 const NEUTRAL_KIND: Record<string, string[]> = {
   'b-chord': ['r5', 'r58', 'triad', 'inv', 'sev', 'arp2', 'arp7x2', 'arp9', 'arpalt', 'hichords'],
   'g-arps': ['triad', 'caged-arp', 'caged7', 'inversions', 'seventh', 'ext-arp', 'ust'],
-  arpeggios: ['arp-dim7', 'arp-dom7', 'arp-hd7', 'arp-m7', 'arp-maj7', 'arp-triad', 'broken', 'blocked', 'broken-alt'],
+  arpeggios: ['arp-dim7', 'arp-dom7', 'arp-hd7', 'arp-m7', 'arp-maj7', 'arp-triad', 'arp-hoh', 'broken', 'blocked', 'broken-alt'],
   harris: ['h19-pivot', 'h20-pivotrot'],
   'g-harris': ['pivot-arp', 'brothers'],
   'b-barry': ['pivot-arp'],

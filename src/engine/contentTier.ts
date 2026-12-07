@@ -119,6 +119,9 @@ export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
   'k-cadlib-14': 'Appendix B r8 (a proposal); the canon audit (D11) places drop 3 over the ii–V with drop 3 up the scale (T6): rung T6.',
   'k-keys-7': 'Appendix B r7 (a proposal); the approved plan puts the key change through the diminished in block K at T6–7: rung T6.',
   'k-keys-8': 'Appendix B r8 (a proposal); the approved plan puts the key change through the diminished in block K at T6–7: rung T7.',
+  // the technique gaps (acceptance run 2026-12-07): the one-hand inversions wired as key-ladder rungs
+  'arpeggios-2': 'Appendix B r1 (a proposal); canon-gap A16 puts the inversions at T6–7 hands together (ABRSM Gr 7–8, RCM L8–10), so each hand comes one step before, after the hands-together root position (arpeggios-3, T3): rung T4.',
+  'arpeggios-9': 'Appendix B r2 (a proposal); as arpeggios-2, the minor inversions in each hand before the hands-together inversions (T6): rung T4.',
   // canon wave 2 (coordinator 2026-12-07): oblique motion beside the first borrowing rungs (k-sharm-19 / -20, T6)
   'k-sixdim-3': 'Appendix B r7 (a proposal); oblique motion over a held bass sits with the first borrowing rungs (k-sharm-19 / -20) at T6: rung T6.',
 };

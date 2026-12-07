@@ -766,6 +766,49 @@ function arpChord(s: DrillSpec): { root: number; tones: number[]; name: T2 } {
 }
 const INV_T = [null, t('1st inversion', 'היפוך 1'), t('2nd inversion', 'היפוך 2'), t('3rd inversion', 'היפוך 3')];
 
+/**
+ * The standard fingering of a triad arpeggio (technique gaps 2026-12-07), for chord-tone index k of a path whose lowest
+ * index is `loK` and highest `hiK` (k counted from the root; 3 tones an octave). The usual rules of the arpeggio
+ * fingering books, in every key and inversion:
+ *  - the thumb only on a white key: the RH thumb starts each 3-note group (1-2-3, or 1-2-4 when the group spans more
+ *    than a 5th), the LH thumb ends it (3-2-1, or 4-2-1); the thumb's tone is the lowest note when it is white, else
+ *    the first white chord tone above it (D♭ major: RH 2-1-2-4, LH 2-1-4-2; C 1st inversion: RH 1-2-4, LH 5-4-2-1);
+ *  - the notes before the first thumb: one note takes 2, two take the end of a group; the RH's top thumb note takes 5,
+ *    the LH's white bottom note 5;
+ *  - an all-black triad (F♯ major, E♭ minor) has no thumb rule here: no finger is written (no suggestion is better
+ *    than a doubtful one).
+ * The same finger on a note going up and coming down.
+ */
+export function triadArpFinger(root: number, tones: number[], h: Hand, k: number, loK: number, hiK: number): number | undefined {
+  const white = (j: number) => WHITE_PCS.includes(mod(root + tones[mod(j, 3)], 12));
+  const span = (a: number) => degPitch(0, tones, a + 2) - degPitch(0, tones, a);
+  let T = -Infinity;
+  for (let j = loK; j < loK + 3; j++)
+    if (white(j)) {
+      T = j;
+      break;
+    }
+  if (T === -Infinity) return undefined;
+  const pre = T - loK;
+  if (h === 'R') {
+    if (k < T) {
+      if (pre === 1) return 2;
+      return k === T - 2 ? 2 : span(T - 3) <= 7 ? 3 : 4;
+    }
+    const pos = mod(k - T, 3);
+    const f = pos === 0 ? 1 : pos === 1 ? 2 : span(k - 2) <= 7 ? 3 : 4;
+    return k === hiK && f === 1 ? 5 : f;
+  }
+  if (k === loK && pre === 0) return 5;
+  if (k < T) {
+    if (pre === 1) return 2;
+    return k === T - 2 ? (span(T - 2) <= 7 ? 3 : 4) : 2;
+  }
+  if (k === T) return 1;
+  const pos = mod(k - T - 1, 3);
+  return pos === 0 ? (span(k) <= 7 ? 3 : 4) : pos === 1 ? 2 : 1;
+}
+
 function genArp(s: DrillSpec): Drill {
   const { root, tones, name } = arpChord(s);
   const len = tones.length;
@@ -776,6 +819,8 @@ function genArp(s: DrillSpec): Drill {
   let rootR = rhBase(root);
   while (degPitch(rootR, tones, inv) > 67) rootR -= 12;
   if (oct >= 3 && motion === 'parallel') rootR = pitchIn(root, oct >= 4 ? 43 : 48);
+  // an inversion over 3–4 octaves (technique gaps 2026-12-07): its top stays on the keyboard's usual top (≤ E7)
+  if (inv > 0 && oct >= 3 && motion === 'parallel') while (degPitch(rootR, tones, inv + N) > 100) rootR -= 12;
   const rootL = motion === 'contrary' ? rootR : s.hands === 'L' && oct === 2 ? rootR - 24 : rootR - 12;
   const path: [number, number][] = [];
   for (let k = inv; k <= inv + N; k++) path.push([k, motion === 'contrary' ? 2 * inv - k : k]);
@@ -792,6 +837,8 @@ function genArp(s: DrillSpec): Drill {
     L: Math.max(...path.map((p) => p[1])),
   };
   const finger = (h: Hand, k: number): number | undefined => {
+    // triads (every key, every inversion): the rule-based standard fingering (thumb on a white key, 3 or 4 by the span)
+    if (len === 3) return triadArpFinger(root, tones, h, k, h === 'R' ? lo.R : lo.L, h === 'R' ? hi.R : hi.L);
     if (!fingered) return undefined;
     const d = mod(k, len);
     if (h === 'R') return k === hi.R ? 5 : d + 1;
@@ -873,24 +920,64 @@ function genBroken(s: DrillSpec): Drill {
  */
 function genBrokenAlt(s: DrillSpec): Drill {
   const op = Math.min(2, Math.max(0, s.option ?? 0));
-  const set = [[0, 4, 7], [0, 4, 7, 10], [0, 3, 6, 9]][op];
+  // the minor key (technique gaps 2026-12-07): the tonic triad is minor; V7 and vii°7 are the same chords (harmonic minor)
+  const minor = !!s.minor;
+  const set = [minor ? [0, 3, 7] : [0, 4, 7], [0, 4, 7, 10], [0, 3, 6, 9]][op];
   const root = mod(s.key + [0, 7, 11][op], 12);
   const base = rhBase(root);
   const handsUsed: Hand[] = s.hands === 'RL' ? ['R', 'L'] : [s.hands];
   const per = set.length;
   const pat = [0, 2, 1, 3];
+  // the skip arpeggio on the triad (1-5-3-8, 3-8-5-10, 5-10-8-12): each position fingered as its blocked chord with the
+  // octave — RH 1-2-3-5 / 1-2-4-5 / 1-2-4-5, LH 5-3-2-1 / 5-4-2-1 / 5-3-2-1 (root / 1st / 2nd inversion); the
+  // four-note chords (V7, vii°7) keep no written fingering
+  const FR = [[1, 2, 3, 5], [1, 2, 4, 5], [1, 2, 4, 5]];
+  const FL = [[5, 3, 2, 1], [5, 4, 2, 1], [5, 3, 2, 1]];
+  const fingerOf = (h: Hand, j: number, q: number): number | undefined => (per === 3 ? (h === 'R' ? FR : FL)[mod(j, 3)][q] : undefined);
   // two octaves: every position up to the one an octave above the root (its top note two octaves up)
   const tops = Array.from({ length: per + 1 }, (_, j) => j);
   const order = [...tops, ...tops.slice(0, -1).reverse()];
   const steps: Step[] = [];
-  for (const j of order) for (const q of pat) steps.push(handsUsed.map((h) => ({ pitch: degPitch(h === 'R' ? base : base - 12, set, j + q), hand: h })));
-  steps.push(handsUsed.map((h) => ({ pitch: h === 'R' ? base : base - 12, hand: h })));
+  for (const j of order) for (const q of pat) steps.push(handsUsed.map((h) => ({ pitch: degPitch(h === 'R' ? base : base - 12, set, j + q), hand: h, ...(fingerOf(h, j, q) ? { finger: fingerOf(h, j, q) } : {}) })));
+  steps.push(handsUsed.map((h) => ({ pitch: h === 'R' ? base : base - 12, hand: h, ...(per === 3 ? { finger: h === 'R' ? 1 : 5 } : {}) })));
   const perBeat = s.perBeat ?? 4;
   const buf = new Buf();
   buf.steps(steps, 1 / perBeat, s.variant, s.dynamics);
   const nm = [t('I', 'I'), t('V7', 'V7'), t('vii°7', 'vii°7')][op];
-  const ttl = title([t(`${keyLabel(s)} major: broken ${nm.en} in the alternate-note pattern 1-3-2-4`, `${keyLabel(s)} מז׳ור: ${nm.he} שבור בתבנית הצלילים המתחלפים 1-3-2-4`)], s);
+  const mode = minor ? t('minor', 'מינור') : t('major', 'מז׳ור');
+  const ttl =
+    op === 0
+      ? title([t(`${keyLabel(s)} ${mode.en}: skip arpeggio 1-5-3-8 through the inversions (alternate notes 1-3-2-4)`, `${keyLabel(s)} ${mode.he}: ארפג׳יו בדילוג 1-5-3-8 דרך ההיפוכים (צלילים מתחלפים 1-3-2-4)`)], s)
+      : title([t(`${keyLabel(s)} ${mode.en}: broken ${nm.en} in the alternate-note pattern 1-3-2-4`, `${keyLabel(s)} ${mode.he}: ${nm.he} שבור בתבנית הצלילים המתחלפים 1-3-2-4`)], s);
   return finish(s, buf, ttl, goalOf(s, true), bpmFor(4.0, perBeat));
+}
+
+/**
+ * Hand-over-hand arpeggios (technique gaps 2026-12-07; RESEARCH-KEY-EXERCISES A9 / #16): the tonic triad (major, or
+ * minor with `minor`) as 1-3-5 groups that climb an octave each, the hands taking turns — LH, RH, the LH crossing over
+ * the RH, … — then the top root, and back down the same way. Each group fingered as its blocked position (RH 1-3-5,
+ * LH 5-3-1), so it is the same in every key; the top root starts the next group (RH 1, LH 5). 3 or 4 octaves. The hands
+ * never sound together (the goal is not a hands-together one); 8ths, a flowing tempo (the research caps it).
+ */
+function genHandOverHand(s: DrillSpec): Drill {
+  const tones = s.minor ? CHORD.min : CHORD.maj;
+  const oct = Math.max(3, Math.min(4, s.octaves ?? 3));
+  const root = mod(s.key, 12);
+  const start = pitchIn(root, oct >= 4 ? 33 : 43);
+  const up: SN[] = [];
+  for (let g = 0; g < oct; g++) {
+    const hand: Hand = g % 2 === 0 ? 'L' : 'R';
+    tones.forEach((x, i) => up.push({ pitch: start + 12 * g + x, hand, finger: hand === 'R' ? [1, 3, 5][i] : [5, 3, 1][i] }));
+  }
+  const topHand: Hand = oct % 2 === 0 ? 'L' : 'R';
+  const top: SN = { pitch: start + 12 * oct, hand: topHand, finger: topHand === 'R' ? 1 : 5 };
+  const steps: Step[] = [...up, top, ...up.slice().reverse()].map((n) => [n]);
+  const perBeat = s.perBeat ?? 2;
+  const buf = new Buf();
+  buf.steps(steps, 1 / perBeat, s.variant, s.dynamics);
+  const mode = s.minor ? t('minor', 'מינור') : t('major', 'מז׳ור');
+  const ttl = title([t(`${keyLabel(s)} ${mode.en} hand-over-hand arpeggio: LH, RH, then each hand crossing over`, `ארפג׳יו יד־מעל־יד ${keyLabel(s)} ${mode.he}: יד שמאל, יד ימין, ואז כל יד חוצה מעל השנייה`), t(`${oct} oct`, `${oct} אוק׳`)], s);
+  return finish(s, buf, ttl, goalOf(s, true, { hands: false }), bpmFor(2.0, perBeat));
 }
 
 // ───────────────────────────── chord voicing helpers ─────────────────────────────
@@ -6147,6 +6234,8 @@ function generateRaw(spec: DrillSpec): Drill {
       return genBroken(s);
     case 'broken-alt':
       return genBrokenAlt(s);
+    case 'arp-hoh':
+      return genHandOverHand(s);
     case 'cadence-1':
     case 'cadence-64':
     case 'cadence-ii6':
@@ -6687,6 +6776,30 @@ export function buildCatalog(): FamilyDef[] {
         // N3 (RESEARCH-TOP-TIERS §4.1; RCM Levels 9–10, 16ths ♩80 / ♩96): broken four-note chords on I, V7 and vii°7 in the
         // alternate-note pattern, hands together — the arpeggio targets T6–T8 (4.13 → 5.46 n/s, factor 0.78).
         L('arpeggios', 17, 'Broken four-note chords, alternate notes: I, V7, vii°7', 'אקורדים שבורים בני ארבעה צלילים, צלילים מתחלפים: I, V7, vii°7', [0, 1, 2].map((o) => ar({ kind: 'broken-alt', option: o, hands: 'RL', perBeat: 4 })), 'major', [4.13, 5.46]),
+        // Technique gaps 2026-12-07 (acceptance run; canon-gap A16, RESEARCH-KEY-EXERCISES A9 / #16, RCM broken patterns):
+        // the triad arpeggios hands together in the inversions (2 octaves, then 4), hand-over-hand, and the skip arpeggio
+        // 1-5-3-8 on the triad — major and minor, every key, standard fingering (triadArpFinger, genBrokenAlt).
+        L('arpeggios', 18, 'Inversions hands together, 2 octaves (major and minor)', 'היפוכים בידיים יחד, 2 אוקטבות (מז׳ור ומינור)', [
+          ar({ hands: 'RL', octaves: 2, option: 1 }),
+          ar({ hands: 'RL', octaves: 2, option: 2 }),
+          ar({ hands: 'RL', octaves: 2, option: 1, minor: true }),
+          ar({ hands: 'RL', octaves: 2, option: 2, minor: true }),
+        ], 'major', [AN[5], AN[7]]),
+        L('arpeggios', 19, 'Inversions hands together, 4 octaves (major and minor)', 'היפוכים בידיים יחד, 4 אוקטבות (מז׳ור ומינור)', [
+          ar({ hands: 'RL', octaves: 4, option: 1, perBeat: 4 }),
+          ar({ hands: 'RL', octaves: 4, option: 2, perBeat: 4 }),
+          ar({ hands: 'RL', octaves: 4, option: 1, perBeat: 4, minor: true }),
+          ar({ hands: 'RL', octaves: 4, option: 2, perBeat: 4, minor: true }),
+        ], 'major', [AN[6], AN[7]]),
+        L('arpeggios', 20, 'Hand-over-hand arpeggios, 3 and 4 octaves (major and minor)', 'ארפג׳יו יד־מעל־יד, 3 ו־4 אוקטבות (מז׳ור ומינור)', [
+          ar({ kind: 'arp-hoh', hands: 'RL', octaves: 3 }),
+          ar({ kind: 'arp-hoh', hands: 'RL', octaves: 3, minor: true }),
+          ar({ kind: 'arp-hoh', hands: 'RL', octaves: 4 }),
+          ar({ kind: 'arp-hoh', hands: 'RL', octaves: 4, minor: true }),
+        ], 'major', [AN[3], AN[5]]),
+        L('arpeggios', 21, 'Skip arpeggios 1-5-3-8 through the inversions: each hand, then hands together (major and minor)', 'ארפג׳יו בדילוג 1-5-3-8 דרך ההיפוכים: כל יד, ואז ידיים יחד (מז׳ור ומינור)', [
+          ...[false, true].flatMap((minor) => (['R', 'L', 'RL'] as const).map((hands) => ar({ kind: 'broken-alt', option: 0, hands, perBeat: 2, ...(minor ? { minor } : {}) }))),
+        ], 'major', [AN[3], AN[5]]),
       ],
     },
     {

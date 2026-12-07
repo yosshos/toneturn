@@ -52,6 +52,10 @@ test('practice by topic: a family splits by scale family (major, minor, modes, s
   const minor = await page.locator('[data-level]').count();
   expect(minor).toBeGreaterThan(0);
   expect(minor).toBeLessThan(all);
+  // the scale-type tabs (major / minor / symmetric): the Symmetric tab also lists the modes family's whole-tone and
+  // diminished levels (technique gaps 2026-12-07)
+  await page.locator('[data-family-group="symmetric"]').click();
+  await expect(page.locator('[data-level^="k-mmhm-"]').first()).toBeVisible();
   await expect(page.locator('[data-coach-open="scales"]')).toBeVisible();
 });
 
