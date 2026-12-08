@@ -47,6 +47,7 @@ import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } 
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
 import { flowFor, flowTask, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { ComposerPortrait } from './ComposerPortrait';
 import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import type { LibraryItem } from '../engine/library/schema';
@@ -1208,6 +1209,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       <button className="icon-btn" onClick={back} aria-label={tx.back}>
         <Icon k="back" />
       </button>
+      {lib && <ComposerPortrait k={lib.composerKey} size={32} />}
       <h1 dir="auto">{p.title}</h1>
       {inst.beta && <small className="cl-beta" data-piece-beta="1">Beta</small>}
       <ReportButton />

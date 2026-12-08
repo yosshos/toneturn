@@ -138,10 +138,10 @@ test.describe('phone', () => {
     test.setTimeout(400_000);
     await seed(page, 'en');
     const cases: [string, string, string][] = [
-      ['/charts', '[data-rep-tier="mine"][aria-selected="true"]', '#/repertoire/mine/charts'],
-      ['/pieces', '[data-rep-mine="scores"][aria-checked="true"]', '#/repertoire/mine/scores'],
-      ['/mysong', '[data-rep-mine="recordings"][aria-checked="true"]', '#/repertoire/mine/recordings'],
-      ['/songs', '[data-rep-tier="1"][aria-selected="true"]', '#/repertoire/t/1'],
+      ['/charts', '[data-rep-tier="mine"][aria-expanded="true"]', '#/repertoire/mine/charts'],
+      ['/pieces', '[data-rep-mine="scores"] [aria-pressed="true"]', '#/repertoire/mine/scores'],
+      ['/mysong', '[data-rep-mine="recordings"] [aria-pressed="true"]', '#/repertoire/mine/recordings'],
+      ['/songs', '[data-rep-tier="1"][aria-expanded="true"]', '#/repertoire/t/1'],
       ['/transcribe-coach', '[data-licks-tab="transcribe"][aria-selected="true"]', '#/licks/transcribe'],
     ];
     for (const [from, sel, to] of cases) {

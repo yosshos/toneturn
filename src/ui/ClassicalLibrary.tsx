@@ -1,29 +1,32 @@
-// The classical library (RESEARCH-CLASSICAL-PIECES-2026-12-01; screen redesigned 2026-12-08, .claude/docs-src/specs/
-// library-ui.md): piano pieces and études in the public domain, in our own engraving. One search field and two ways to
-// browse — by level (a section per level, folded to its first rows) and by composer (tiles by period → a composer's page
-// with the pieces grouped by collection or work). Filters (type, status, essential, period, technique) sit behind one
-// Filter button. Each row shows how far the learner has come (piece/stages.ts). A piece opens in the piece coach.
-// App-chrome look (studio-chrome.css, `.c2-lib`). No emoji.
+// The classical library (RESEARCH-CLASSICAL-PIECES-2026-12-01; design pass 2026-12-08, docs/SPEC-DESIGN-PASS.md §8):
+// piano pieces and études in the public domain, in our own engraving. One search field, one filter bar (Level · Composer
+// · Filters, each a sheet), the composer strip (portraits), Continue, and folding level sections — the learner's level
+// open, the rest folded, remembered on the device. A composer filter shows that composer's pieces grouped by collection.
+// Each row: portrait, title (2 lines), "Composer · catalogue", the stage it reached. A piece opens in the piece coach.
+// Wide: a filter column (search, Level, composers) beside the sections, rows in two columns. No emoji.
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { libraryFor } from '../content/classicalLibrary';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { libraryFor, libraryItem } from '../content/classicalLibrary';
 import { pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { browseLibrary, facetsOf, type LibFilter } from '../engine/library/browse';
 import { collectionOf, composerIndex, groupByCollection, type ComposerEntry } from '../engine/library/collections';
-import { TECHNIQUE_NAME, type LibraryItem, type Period, type TechniqueTag } from '../engine/library/schema';
-import { STAGES, stageIndex } from '../engine/piece/stages';
+import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type Period, type TechniqueTag } from '../engine/library/schema';
 import { gradeHint } from '../engine/progressModel';
-import { ContinueList, continuePieces, libraryProgress, loadPieces, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
+import { continuePieces, libraryProgress, loadPieces, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
+import { Button, Card, Chip, GroupLabel, IconButton, Pill, Row, Rows, Sheet } from './kit';
+import { ComposerPortrait } from './ComposerPortrait';
+import { courseLevelsOf } from './courseProgress';
+import { store } from './services';
 import '../classical.css';
 import { ReportButton } from './ReportProblem';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 
 type Lang = 'en' | 'he';
-type Mode = 'level' | 'composer';
 type Status = 'new' | 'started' | 'learned';
 type Prog = ReturnType<typeof libraryProgress>;
+type SheetId = 'level' | 'composer' | 'filters' | 'info' | null;
 
 const PERIOD: Record<Period, { en: string; he: string }> = {
   renaissance: { en: 'Renaissance', he: 'רנסנס' },
@@ -33,33 +36,45 @@ const PERIOD: Record<Period, { en: string; he: string }> = {
   impressionist: { en: 'Impressionist', he: 'אימפרסיוניסטי' },
   modern: { en: 'Early modern', he: 'מודרני מוקדם' },
 };
+const TYPE: Record<LibraryType, { en: string; he: string }> = { piece: { en: 'Pieces', he: 'יצירות' }, etude: { en: 'Études', he: 'אטיודים' } };
+const STATUS: Record<Status, { en: string; he: string }> = { new: { en: 'New', he: 'חדשות' }, started: { en: 'Learning', he: 'בלמידה' }, learned: { en: 'Learned', he: 'נלמדו' } };
 
-/** The view survives opening a piece and coming back (never lose progress): mode, composer, search, filters. */
+/** The view survives opening a piece and coming back (never lose progress): composer, search, filters. */
 const VIEW_KEY = 'toneturn.library.view';
-/** The levels the learner unfolded ("Show all"), per device. */
-const OPEN_KEY = 'toneturn.library.open';
+/** §8.2.6: which level sections are open, per device and instrument; absent = the learner's level only. */
+const OPEN_KEY = 'toneturn.libLevelsOpen';
+/** An open section shows its first rows, then "Show all N". */
+const FIRST = 8;
+
 interface View {
-  mode: Mode;
   composer: string | null;
   f: LibFilter;
   status: Status | null;
 }
 function readView(instrument: string, initial?: LibFilter): View {
-  const base: View = { mode: 'level', composer: null, f: initial ?? {}, status: null };
+  const base: View = { composer: null, f: initial ?? {}, status: null };
   if (initial) return base;
   try {
-    const v = JSON.parse(sessionStorage.getItem(`${VIEW_KEY}.${instrument}`) ?? 'null') as View | null;
-    return v && (v.mode === 'level' || v.mode === 'composer') ? { ...base, ...v, f: v.f ?? {} } : base;
+    const v = JSON.parse(sessionStorage.getItem(`${VIEW_KEY}.${instrument}`) ?? 'null') as Partial<View> | null;
+    return v && typeof v === 'object' ? { composer: typeof v.composer === 'string' ? v.composer : null, f: v.f ?? {}, status: v.status ?? null } : base;
   } catch {
     return base;
   }
 }
-function readOpen(): number[] {
+function readOpen(instrument: string): number[] | null {
   try {
-    const v = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((x) => typeof x === 'number') : [];
+    const v = (JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, unknown>)[instrument];
+    return Array.isArray(v) ? v.filter((x): x is number => typeof x === 'number') : null;
   } catch {
-    return [];
+    return null;
+  }
+}
+function writeOpen(instrument: string, levels: number[]): void {
+  try {
+    const all = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, unknown>;
+    localStorage.setItem(OPEN_KEY, JSON.stringify({ ...(all && typeof all === 'object' ? all : {}), [instrument]: levels }));
+  } catch {
+    /* private mode: the sections simply start from the default */
   }
 }
 
@@ -68,19 +83,42 @@ const statusOf = (prog: Prog, id: string): Status => {
   return !p?.stage ? 'new' : p.done ? 'learned' : 'started';
 };
 
+/** "Anonymous (Notebook for Anna Magdalena Bach)" → "Anonymous"; the page keeps the full name. */
+function shortName(name: string): string {
+  return name.replace(/\s*\(.*\)\s*$/, '');
+}
+/** The surname for rows, the strip and chips: "Johann Sebastian Bach" → "Bach", "יוהאן סבסטיאן באך" → "באך". */
+const surname = (name: string): string => shortName(name).split(/\s+/).pop() ?? name;
+
+function useWide(): boolean {
+  const q = '(min-width: 1100px)';
+  const [w, setW] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const mq = matchMedia(q);
+    const on = () => setW(mq.matches);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  return w;
+}
+
 export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrument = BOUNDARY_DEFAULTS.instrumentDefault, tabs }: { /** IA 2026-12-07: Repertoire's Jazz / Classical tabs under the head (RepTabs). */ tabs?: ReactNode; lang: Lang; onBack: () => void; /** A library piece is ready on this device: open it in the piece coach. */ onOpen: (storedId: string) => void; initial?: LibFilter; /** The piano library, or the guitar library (Beta; the same coach, piece/instrument.ts). */ instrument?: PieceInstrumentId }) {
   const he = lang === 'he';
   const inst = pieceInstrument(instrument);
   const guitar = instrument === 'guitar';
   const LIBRARY = useMemo(() => libraryFor(instrument), [instrument]);
   const [view, setView] = useState<View>(() => readView(instrument, initial));
-  const { mode, composer, f, status } = view;
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [openLv, setOpenLv] = useState<number[]>(readOpen);
+  const { composer, f, status } = view;
+  const [sheet, setSheet] = useState<SheetId>(null);
+  const [openSaved, setOpenSaved] = useState<number[] | null>(() => readOpen(instrument));
+  const [showAll, setShowAll] = useState<number[]>([]);
   const [prog, setProg] = useState<Prog>(new Map());
   const [stored, setStored] = useState<StoredPiece[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [wide, setWide] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches);
+  const [myLevel, setMyLevel] = useState<number | null>(null);
+  const [cq, setCq] = useState('');
+  const wide = useWide();
   useEffect(() => {
     let alive = true;
     void loadPieces()
@@ -90,17 +128,16 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         setStored(ps.filter((x) => !!x.libId && (x.instrument ?? 'piano') === instrument));
       })
       .catch(() => undefined);
+    // §8.2: "Your level" = the course's shown level (the same source as Progress), on this device's synced progress
+    const course = guitar ? 'guitar' : 'keys';
+    void store
+      .loadProgress()
+      .then((p) => alive && setMyLevel(courseLevelsOf([course], p)[course] ?? null))
+      .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [instrument]);
-  useEffect(() => {
-    if (typeof matchMedia !== 'function') return;
-    const mq = matchMedia('(min-width: 900px)');
-    const on = () => setWide(mq.matches);
-    mq.addEventListener?.('change', on);
-    return () => mq.removeEventListener?.('change', on);
-  }, []);
+  }, [instrument, guitar]);
   useEffect(() => {
     try {
       sessionStorage.setItem(`${VIEW_KEY}.${instrument}`, JSON.stringify(view));
@@ -110,35 +147,61 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   }, [view, instrument]);
   const patch = (p: Partial<View>) => setView((v) => ({ ...v, ...p }));
   const setF = (p: Partial<LibFilter>) => setView((v) => ({ ...v, f: { ...v.f, ...p } }));
-  const toggleLevel = (lv: number) =>
-    setOpenLv((xs) => {
-      const next = xs.includes(lv) ? xs.filter((x) => x !== lv) : [...xs, lv];
-      try {
-        localStorage.setItem(OPEN_KEY, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
 
   const facets = useMemo(() => facetsOf(LIBRARY), [LIBRARY]);
   const composers = useMemo(() => composerIndex(LIBRARY), [LIBRARY]);
   const q = (f.q ?? '').trim();
-  // the filters (not the search, not the composer): what the browse views and the results show
-  const filtered = useMemo(() => {
-    const xs = browseLibrary(LIBRARY, { ...f, q: undefined, composer: undefined, level: f.level }, lang);
+  // the filters without level and composer (the Level sheet counts, the strip); then with them (what the page shows)
+  const base = useMemo(() => {
+    const xs = browseLibrary(LIBRARY, { ...f, q: undefined, composer: undefined, level: undefined }, lang);
     return status ? xs.filter((x) => statusOf(prog, x.id) === status) : xs;
   }, [LIBRARY, f, lang, status, prog]);
-  const results = useMemo(() => (q ? browseLibrary(filtered, { q }, lang) : []), [filtered, q, lang]);
+  const shown = useMemo(() => base.filter((x) => (f.level === undefined || x.level === f.level) && (!composer || x.composerKey === composer)), [base, f.level, composer]);
+  const results = useMemo(() => (q ? browseLibrary(shown, { q }, lang) : []), [shown, q, lang]);
   const nameHits = useMemo(() => {
     if (!q) return [];
-    const keys = new Set(browseLibrary(LIBRARY, { q }, lang).map((x) => x.composerKey));
     const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
     const words = norm(q).split(/\s+/).filter(Boolean);
-    return composers.filter((c) => keys.has(c.key) && words.every((w) => norm(`${c.name.en} ${c.name.he} ${c.key}`).includes(w)));
-  }, [q, LIBRARY, composers, lang]);
+    return composers.filter((c) => base.some((x) => x.composerKey === c.key) && words.every((w) => norm(`${c.name.en} ${c.name.he} ${c.key}`).includes(w)));
+  }, [q, composers, base]);
+  const levelCounts = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const x of base) if (!composer || x.composerKey === composer) m.set(x.level, (m.get(x.level) ?? 0) + 1);
+    return m;
+  }, [base, composer]);
+  const allCount = [...levelCounts.values()].reduce((a, b) => a + b, 0);
+
+  // the learner's level among the library's levels (the nearest one that has pieces); before any level: the level of
+  // the piece under way, else the first level
+  const levels = facets.levels;
+  const nearest = (lv: number) => [...levels].sort((a, b) => Math.abs(a - lv) - Math.abs(b - lv) || a - b)[0];
+  const continuing = useMemo(() => continuePieces(stored, lang), [stored, lang]);
+  const contLevel = continuing.length ? libraryItem(stored.find((s) => s.id === continuing[0].id)?.libId ?? '')?.level : undefined;
+  const yourLevel = myLevel !== null && levels.length ? nearest(myLevel) : null;
+  const defaultOpen = yourLevel ?? (contLevel !== undefined ? contLevel : levels[0] ?? 0);
+  const openLevels = openSaved ?? [defaultOpen];
+  const toggleLevel = (lv: number) => {
+    const next = openLevels.includes(lv) ? openLevels.filter((x) => x !== lv) : [...openLevels, lv];
+    setOpenSaved(next);
+    writeOpen(instrument, next);
+  };
+
+  // the composer strip: most pieces at this level first (the Level filter, else the learner's level), then overall
+  const refLevel = f.level ?? defaultOpen;
+  const strip = useMemo(() => {
+    const at = new Map<string, number>();
+    const all = new Map<string, number>();
+    for (const x of base) {
+      all.set(x.composerKey, (all.get(x.composerKey) ?? 0) + 1);
+      if (x.level === refLevel) at.set(x.composerKey, (at.get(x.composerKey) ?? 0) + 1);
+    }
+    return composers.filter((c) => all.get(c.key)).sort((a, b) => (at.get(b.key) ?? 0) - (at.get(a.key) ?? 0) || (all.get(b.key) ?? 0) - (all.get(a.key) ?? 0) || a.key.localeCompare(b.key));
+  }, [base, composers, refLevel]);
+  const countOf = (key: string) => base.filter((x) => x.composerKey === key).length;
+
   const filterCount = (f.type ? 1 : 0) + (f.essential ? 1 : 0) + (f.period ? 1 : 0) + (f.technique ? 1 : 0) + (status ? 1 : 0);
-  const clearFilters = () => patch({ f: { q: f.q }, status: null });
+  const activeCount = filterCount + (f.level !== undefined ? 1 : 0) + (composer ? 1 : 0);
+  const clearAll = () => patch({ f: { q: f.q }, status: null, composer: null });
 
   const open = (it: LibraryItem) => {
     if (busy) return;
@@ -147,96 +210,67 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       .then(onOpen)
       .finally(() => setBusy(null));
   };
-  const back = () => (composer && !q ? patch({ composer: null }) : onBack());
 
-  const row = (it: LibraryItem, ctx: 'level' | 'composer' | 'search') => {
+  const T = {
+    level: (n: number) => (he ? `רמה ${n}` : `Level ${n}`),
+    pieces: (n: number) => (he ? (n === 1 ? 'יצירה אחת' : `${n} יצירות`) : `${n} ${n === 1 ? 'piece' : 'pieces'}`),
+    your: he ? 'הרמה שלך' : 'Your level',
+  };
+  // "≈ ABRSM 2–3" is an LTR island inside Hebrew (the ≈ stays before the board)
+  const hintOf = (lv: number): ReactNode => {
+    if (lv === 0) return he ? 'צעדים ראשונים' : 'First steps';
+    const h = gradeHint(guitar ? 'guitar' : 'keys', lv);
+    return h ? <bdi dir="ltr">{`≈ ${h.board} ${h.grade}`}</bdi> : null;
+  };
+  const dotJoin = (parts: ReactNode[]): ReactNode => parts.filter(Boolean).map((x, i) => <Fragment key={i}>{i ? ' · ' : ''}{x}</Fragment>);
+  const composerName = (key: string) => {
+    const c = composers.find((x) => x.key === key);
+    return c ? surname(c.name[lang]) : key;
+  };
+  const stagePill = (it: LibraryItem): ReactNode => {
     const pr = prog.get(it.id);
+    if (!pr?.stage) return null;
+    return <Pill data-stage={pr.done ? 'done' : pr.stage}>{pr.done ? (pr.memory ? (he ? 'נלמדה, מהזיכרון' : 'By heart') : he ? 'נלמדה' : 'Learned') : stageName(pr.stage, lang, inst)}</Pill>;
+  };
+
+  // ── one piece row (§8.2.7): portrait 40, title with the essential dot (2 lines), "Composer · catalogue", the stage
+  const pieceRow = (it: LibraryItem, ctx: 'level' | 'composer' | 'search', groupedWork = false) => {
     const c = ctx === 'composer' ? collectionOf(it) : null;
-    const title = c?.short && groupedByWork(it) ? c.short[lang] : it.title[lang];
-    const meta: ReactNode[] = [];
-    if (ctx !== 'composer') meta.push(<span key="c">{shortName(it.composer[lang])}</span>);
-    if (ctx !== 'level') meta.push(<span key="l">{he ? `רמה ${it.level}` : `Level ${it.level}`}</span>);
-    meta.push(<bdi key="k">{it.catalogue}</bdi>);
-    if (it.type === 'etude') meta.push(<span key="e">{he ? 'אטיוד' : 'Étude'}</span>);
-    const pct = pr?.stage ? Math.max(0.08, (stageIndex(pr.stage) + 1) / STAGES.length) : 0;
+    const title = c?.short && groupedWork ? c.short[lang] : it.title[lang];
     return (
-      <li key={it.id}>
-        <button className="c2-row cl2-row" onClick={() => open(it)} disabled={busy === it.id} data-library-item={it.id} data-library-stage={pr?.stage ?? ''} aria-busy={busy === it.id || undefined}>
-          <span className="c2-txt">
-            <b dir="auto">{title}</b>
-            <small dir="auto">{meta.flatMap((m, i) => (i ? [<span key={`s${i}`} aria-hidden="true"> · </span>, m] : [m]))}</small>
-          </span>
-          {pr?.stage &&
-            (pr.done ? (
-              <span className="cl2-st learned" data-stage="done">
-                <LineIcon k="tick" size={16} />
-                <small>{pr.memory ? (he ? 'נלמדה, מהזיכרון' : 'Learned, by heart') : he ? 'נלמדה' : 'Learned'}</small>
-              </span>
-            ) : (
-              <span className="cl2-st" data-stage={pr.stage}>
-                <small>
-                  {pr.excerpt ? (he ? 'הפתיחה: ' : 'Opening: ') : ''}
-                  {stageName(pr.stage, lang, inst)}
-                </small>
-                <span className="c2-bar" aria-hidden="true">
-                  <i style={{ width: `${Math.round(pct * 100)}%` }} />
-                </span>
-              </span>
-            ))}
-        </button>
-      </li>
+      <Row
+        key={it.id}
+        className="lb-row"
+        icon={<ComposerPortrait k={it.composerKey} size={40} />}
+        name={
+          <>
+            {it.essential && <i className="lb-ess" title={he ? 'חיונית' : 'Essential'} aria-label={he ? 'חיונית' : 'Essential'} role="img" />}
+            <span dir="auto">{title}</span>
+          </>
+        }
+        hint={
+          <>
+            {ctx === 'composer' ? <span>{T.level(it.level)}</span> : <bdi>{surname(it.composer[lang])}</bdi>}
+            {' · '}
+            <bdi dir="ltr">{it.catalogue}</bdi>
+            {ctx === 'search' && <span> · {T.level(it.level)}</span>}
+          </>
+        }
+        end={stagePill(it)}
+        chevron={false}
+        onClick={() => open(it)}
+        data-library-item={it.id}
+        data-library-stage={prog.get(it.id)?.stage ?? ''}
+        data-busy={busy === it.id ? 1 : undefined}
+      />
     );
   };
-  // a row inside a work's group drops the repeated work name, only when its group really is that work
-  const groupedByWork = (it: LibraryItem) => (composerGroups.find((g) => g.items.includes(it))?.collection?.key ?? '') === collectionOf(it).key;
 
-  const composerEntry = composer ? composers.find((c) => c.key === composer) ?? null : null;
-  const composerGroups = useMemo(() => (composerEntry ? groupByCollection(filtered.filter((x) => x.composerKey === composerEntry.key), lang) : []), [composerEntry, filtered, lang]);
-
-  const byLevel = useMemo(() => {
-    const m = new Map<number, LibraryItem[]>();
-    for (const x of filtered) m.set(x.level, [...(m.get(x.level) ?? []), x]);
-    return [...m.entries()].sort((a, b) => a[0] - b[0]);
-  }, [filtered]);
-  const fold = wide ? 6 : 5;
-
-  const counts = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const x of filtered) m.set(x.composerKey, (m.get(x.composerKey) ?? 0) + 1);
-    return m;
-  }, [filtered]);
-  const byPeriod = useMemo(() => {
-    const m = new Map<Period, ComposerEntry[]>();
-    for (const c of composers) if (counts.get(c.key)) m.set(c.period, [...(m.get(c.period) ?? []), c]);
-    return [...m.entries()];
-  }, [composers, counts]);
-
-  // the monogram in the UI's script: two Latin initials ("JB"), or the Hebrew surname's first letter ("ב")
-  const mono = (c: ComposerEntry) => (he ? (shortName(c.name.he).split(/\s+/).pop() ?? '').charAt(0) || c.initials : c.initials);
-  const years = (c: ComposerEntry) => (c.born ? `${c.born}–${c.died}` : '');
-  const tile = (c: ComposerEntry, n: number) => (
-    <li key={c.key}>
-      <button className="c2-tile cl2-composer" onClick={() => patch({ composer: c.key, f: { ...f, q: '' } })} data-library-composer-open={c.key}>
-        <span className="cl2-mono" aria-hidden="true" data-period={c.period}>
-          {mono(c)}
-        </span>
-        <span className="c2-txt">
-          <b dir="auto">{shortName(c.name[lang])}</b>
-          <small>
-            {years(c) && <bdi dir="ltr">{years(c)}</bdi>}
-            {years(c) && ' · '}
-            {he ? (n === 1 ? 'יצירה אחת' : `${n} יצירות`) : `${n} ${n === 1 ? 'piece' : 'pieces'}`}
-          </small>
-        </span>
-        <LineIcon k="chev" size={16} className="c2-chev" />
-      </button>
-    </li>
-  );
-
-  const empty = !LIBRARY.length;
+  // ── the head, search, filter bar, active chips (a chip in the bar opens its sheet and lights up when set; the value
+  // itself shows once, as a removable chip under the bar)
   const head = (
-    <header className="screen-head">
-      <button className="icon-btn" onClick={back} aria-label={he ? 'חזרה' : 'Back'}>
+    <header className="screen-head lb-head">
+      <button className="icon-btn" onClick={onBack} aria-label={he ? 'חזרה' : 'Back'}>
         <Icon k="back" />
       </button>
       <h1>{tabs ? (he ? 'רפרטואר' : 'Repertoire') : guitar ? (he ? 'ספרייה קלאסית לגיטרה' : 'Classical guitar library') : he ? 'ספרייה קלאסית' : 'Classical library'}</h1>
@@ -245,87 +279,136 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
           Beta
         </small>
       )}
+      <IconButton icon={<LineIcon k="about" size={18} />} label={he ? 'על הספרייה' : 'About the library'} onClick={() => setSheet('info')} data-library-info="1" />
       <ReportButton />
     </header>
   );
+  const search = (
+    <label className="lb-search">
+      <LineIcon k="search" size={18} />
+      <input type="search" value={f.q ?? ''} onChange={(e) => setF({ q: e.target.value })} placeholder={he ? 'חיפוש יצירה או מלחין' : 'Search a piece or composer'} aria-label={he ? 'חיפוש בספרייה' : 'Search the library'} data-library-search="1" enterKeyHint="search" />
+      {q && <IconButton icon={<LineIcon k="x" size={16} />} label={he ? 'ניקוי החיפוש' : 'Clear the search'} onClick={() => setF({ q: '' })} data-library-search-clear="1" />}
+    </label>
+  );
+  const dd = <LineIcon k="chev" size={14} className="lb-dd" />;
+  const filterBar = (
+    <div className="lb-fbar" data-library-bar="1">
+      {!wide && (
+        <Chip on={f.level !== undefined} onClick={() => setSheet('level')} data-library-level-chip="1">
+          {f.level !== undefined ? (he ? 'רמה' : 'Level') : he ? 'רמה: הכול' : 'Level: all'}
+          {dd}
+        </Chip>
+      )}
+      {!wide && (
+        <Chip on={!!composer} onClick={() => setSheet('composer')} data-library-composer-chip="1">
+          {he ? 'מלחין' : 'Composer'}
+          {dd}
+        </Chip>
+      )}
+      <Chip on={filterCount > 0} onClick={() => setSheet('filters')} data-library-filter="1">
+        {he ? 'מסננים' : 'Filters'}
+        {filterCount > 0 && <span className="lb-fcount"> · {filterCount}</span>}
+        {dd}
+      </Chip>
+    </div>
+  );
+  const active: { id: string; label: ReactNode; off: () => void }[] = [
+    ...(f.level !== undefined ? [{ id: 'level', label: T.level(f.level), off: () => setF({ level: undefined }) }] : []),
+    ...(composer ? [{ id: 'composer', label: <bdi>{composerName(composer)}</bdi>, off: () => patch({ composer: null }) }] : []),
+    ...(f.type ? [{ id: 'type', label: TYPE[f.type][lang], off: () => setF({ type: undefined }) }] : []),
+    ...(f.essential ? [{ id: 'essential', label: he ? 'חיוניות' : 'Essential', off: () => setF({ essential: undefined }) }] : []),
+    ...(status ? [{ id: 'status', label: STATUS[status][lang], off: () => patch({ status: null }) }] : []),
+    ...(f.period ? [{ id: 'period', label: PERIOD[f.period][lang], off: () => setF({ period: undefined }) }] : []),
+    ...(f.technique ? [{ id: 'technique', label: TECHNIQUE_NAME[f.technique][lang], off: () => setF({ technique: undefined }) }] : []),
+  ];
+  const activeRow = active.length > 0 && (
+    <div className="lb-active" data-library-active={active.length}>
+      {active.map((a) => (
+        <Chip key={a.id} on onRemove={a.off} lang={lang} data-library-active-chip={a.id}>
+          {a.label}
+        </Chip>
+      ))}
+      {activeCount >= 2 && (
+        <Button size="sm" variant="ghost" onClick={clearAll} data-library-clear-all="1">
+          {he ? 'ניקוי הכול' : 'Clear all'}
+        </Button>
+      )}
+    </div>
+  );
 
-  const filterPanel = filterOpen && (
-    <div className="c2-card cl2-filters" data-library-filters="1">
-      <div className="cl2-frow">
-        <span className="cl2-flabel">{he ? 'סוג' : 'Type'}</span>
-        <div className="cl2-seg" role="radiogroup" aria-label={he ? 'סוג' : 'Type'}>
-          {([[undefined, he ? 'הכול' : 'All'], ['piece', he ? 'יצירות' : 'Pieces'], ['etude', he ? 'אטיודים' : 'Études']] as const).map(([v, label]) => (
-            <button key={v ?? 'all'} role="radio" aria-checked={f.type === v} className={f.type === v ? 'on' : ''} onClick={() => setF({ type: v })} data-library-type={v ?? 'all'}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="cl2-frow">
-        <span className="cl2-flabel">{he ? 'מצב' : 'Status'}</span>
-        <div className="cl2-seg" role="radiogroup" aria-label={he ? 'מצב' : 'Status'}>
-          {([[null, he ? 'הכול' : 'All'], ['new', he ? 'חדשות' : 'New'], ['started', he ? 'בלמידה' : 'Learning'], ['learned', he ? 'נלמדו' : 'Learned']] as const).map(([v, label]) => (
-            <button key={v ?? 'all'} role="radio" aria-checked={status === v} className={status === v ? 'on' : ''} onClick={() => patch({ status: v })} data-library-status={v ?? 'all'}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="cl2-frow cl2-selects">
-        <label>
-          <span className="cl2-flabel">{he ? 'תקופה' : 'Period'}</span>
-          <select value={f.period ?? ''} onChange={(e) => setF({ period: (e.target.value || undefined) as Period | undefined })} data-library-period-select="1">
-            <option value="">{he ? 'כל התקופות' : 'All periods'}</option>
-            {facets.periods.map((p) => (
-              <option key={p} value={p}>
-                {PERIOD[p][lang]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="cl2-flabel">{he ? 'טכניקה' : 'Technique'}</span>
-          <select value={f.technique ?? ''} onChange={(e) => setF({ technique: (e.target.value || undefined) as TechniqueTag | undefined })} data-library-technique-select="1">
-            <option value="">{he ? 'כל הטכניקות' : 'All techniques'}</option>
-            {[...facets.techniques]
-              .sort((a, b) => TECHNIQUE_NAME[a][lang].localeCompare(TECHNIQUE_NAME[b][lang], lang))
-              .map((t) => (
-                <option key={t} value={t}>
-                  {TECHNIQUE_NAME[t][lang]}
-                </option>
-              ))}
-          </select>
-        </label>
-      </div>
-      <div className="cl2-frow cl2-fend">
-        <label className="cl2-check">
-          <input type="checkbox" checked={!!f.essential} onChange={(e) => setF({ essential: e.target.checked || undefined })} data-library-essential="1" />
-          <span>{he ? 'רק היצירות החיוניות של כל רמה' : 'Only the essential pieces of each level'}</span>
-        </label>
-        {filterCount > 0 && (
-          <button className="c2-link" onClick={clearFilters} data-library-clear-filters="1">
-            {he ? 'ניקוי' : 'Clear'}
+  // ── level radios (the sheet on a phone, the side column on wide) and the composer grid
+  const levelRadios = (after?: () => void) => (
+    <div className="lb-radios" role="radiogroup" aria-label={he ? 'רמה' : 'Level'}>
+      {[undefined, ...levels].map((lv) => {
+        const on = f.level === lv;
+        const n = lv === undefined ? allCount : levelCounts.get(lv) ?? 0;
+        return (
+          <button
+            key={lv ?? 'all'}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            className={`lb-radio${on ? ' on' : ''}`}
+            onClick={() => {
+              setF({ level: lv });
+              after?.();
+            }}
+            data-library-level-pick={lv ?? 'all'}
+          >
+            <i aria-hidden="true" />
+            <span className="lb-radio-tx">
+              <span>{lv === undefined ? (he ? 'כל הרמות' : 'All levels') : dotJoin([T.level(lv), hintOf(lv)])}</span>
+              {lv !== undefined && lv === yourLevel && <Pill>{T.your}</Pill>}
+            </span>
+            <small className="k-num">{n}</small>
           </button>
-        )}
-      </div>
+        );
+      })}
+    </div>
+  );
+  const composerGrid = (list: ComposerEntry[], after?: () => void) => (
+    <div className="lb-cgrid" role="list">
+      {list.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          role="listitem"
+          className={`lb-cpick${composer === c.key ? ' on' : ''}`}
+          aria-pressed={composer === c.key}
+          onClick={() => {
+            patch({ composer: composer === c.key ? null : c.key, f: { ...f, q: '' } });
+            after?.();
+          }}
+          data-library-composer-open={c.key}
+        >
+          <ComposerPortrait k={c.key} size={52} />
+          <bdi className="lb-cname">{surname(c.name[lang])}</bdi>
+          <small className="k-num">{countOf(c.key)}</small>
+        </button>
+      ))}
     </div>
   );
 
+  // ── the body
+  const empty = !LIBRARY.length;
   const noResults = (
-    <div className="cl2-empty" data-library-empty="1">
+    <div className="lb-empty" data-library-empty="1">
       <p>{empty ? (he ? 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.' : 'The pieces arrive once their scores are checked and imported.') : he ? 'לא נמצאה יצירה.' : 'No piece found.'}</p>
-      {!empty && (
-        <p className="c2-note">
-          {he ? 'נסו שם של מלחין, מספר קטלוגי (BWV 846, Op. 100) או פחות מסננים.' : 'Try a composer, a catalogue number (BWV 846, Op. 100) or fewer filters.'}
-        </p>
-      )}
-      {!empty && (q || filterCount > 0) && (
-        <button className="c2-link" onClick={() => patch({ f: {}, status: null })} data-library-reset="1">
+      {!empty && <p className="k-note">{he ? 'נסו שם של מלחין, מספר קטלוגי (BWV 846, Op. 100) או פחות מסננים.' : 'Try a composer, a catalogue number (BWV 846, Op. 100) or fewer filters.'}</p>}
+      {!empty && (q || activeCount > 0) && (
+        <Button size="sm" variant="tonal" onClick={() => patch({ f: {}, status: null, composer: null })} data-library-reset="1">
           {he ? 'לנקות חיפוש ומסננים' : 'Clear search and filters'}
-        </button>
+        </Button>
       )}
     </div>
   );
+  const composerEntry = composer ? composers.find((c) => c.key === composer) ?? null : null;
+  const groups = useMemo(() => (composerEntry ? groupByCollection(shown, lang) : []), [composerEntry, shown, lang]);
+  const byLevel = useMemo(() => {
+    const m = new Map<number, LibraryItem[]>();
+    for (const x of shown) m.set(x.level, [...(m.get(x.level) ?? []), x]);
+    return [...m.entries()].sort((a, b) => a[0] - b[0]);
+  }, [shown]);
 
   let body: ReactNode;
   if (empty) body = noResults;
@@ -334,149 +417,267 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       <section data-library-results={results.length}>
         {nameHits.length > 0 && (
           <>
-            <h2 className="c2-gt">{he ? 'מלחינים' : 'Composers'}</h2>
-            <ul className="cl2-composers">{nameHits.map((c) => tile(c, counts.get(c.key) ?? 0))}</ul>
+            <GroupLabel>{he ? 'מלחינים' : 'Composers'}</GroupLabel>
+            {composerGrid(nameHits)}
           </>
         )}
         {results.length ? (
           <>
-            <h2 className="c2-gt">
-              {he ? 'יצירות' : 'Pieces'} <span className="cl2-count">{results.length}</span>
-            </h2>
-            <ul className="c2-rows cl2-list">{results.map((it) => row(it, 'search'))}</ul>
+            <GroupLabel>
+              {he ? 'יצירות' : 'Pieces'} <span className="k-num lb-count">{results.length}</span>
+            </GroupLabel>
+            <Rows className="lb-rows">{results.map((it) => pieceRow(it, 'search'))}</Rows>
           </>
         ) : (
           !nameHits.length && noResults
         )}
       </section>
     );
-  } else if (mode === 'composer' && composerEntry) {
+  } else if (composerEntry) {
     const c = composerEntry;
-    const other = he ? c.name.en : null;
+    const years = c.born ? `${c.born}–${c.died}` : '';
     body = (
-      <section className="cl2-cpage" data-library-composer={c.key}>
-        <div className="cl2-chead">
-          <span className="cl2-mono lg" aria-hidden="true" data-period={c.period}>
-            {mono(c)}
-          </span>
-          <span className="c2-txt">
+      <section className="lb-cpage" data-library-composer={c.key}>
+        <div className="lb-chead">
+          <ComposerPortrait k={c.key} size={52} />
+          <span className="lb-chead-tx">
             <b dir="auto">{c.name[lang]}</b>
-            {other && (
-              <small dir="ltr" className="cl2-orig">
-                {other}
+            {he && (
+              <small dir="ltr" className="lb-orig">
+                {c.name.en}
               </small>
             )}
             <small>
-              {years(c) && <bdi dir="ltr">{years(c)}</bdi>}
-              {years(c) && ' · '}
-              {PERIOD[c.period][lang]}
-              {' · '}
-              {c.levels[0] === c.levels[1] ? (he ? 'רמה ' : 'Level ') : he ? 'רמות ' : 'Levels '}
-              <bdi dir="ltr">{c.levels[0] === c.levels[1] ? c.levels[0] : `${c.levels[0]}–${c.levels[1]}`}</bdi>
+              {years && <bdi dir="ltr">{years}</bdi>}
+              {years && ' · '}
+              {PERIOD[c.period][lang]} · {T.pieces(shown.length)}
             </small>
           </span>
         </div>
-        {composerGroups.length ? (
-          composerGroups.map((g) => (
-            <div key={g.collection?.key ?? 'other'} data-library-collection={g.collection?.key ?? 'other'}>
-              <h2 className="c2-gt cl2-ghead">
-                <span dir="auto">{g.collection ? g.collection.name[lang] : composerGroups.length === 1 ? (he ? 'יצירות' : 'Pieces') : he ? 'יצירות נוספות' : 'Other pieces'}</span>
-                {g.collection?.stem && <bdi className="cl2-stem">{g.collection.stem}</bdi>}
-                <span className="cl2-count">{g.items.length}</span>
-              </h2>
-              <ul className="c2-rows cl2-list">{g.items.map((it) => row(it, 'composer'))}</ul>
-            </div>
-          ))
-        ) : (
-          noResults
-        )}
+        {groups.length
+          ? groups.map((g) => (
+              <Card
+                key={g.collection?.key ?? 'other'}
+                flush
+                title={
+                  <>
+                    <span dir="auto">{g.collection ? g.collection.name[lang] : groups.length === 1 ? (he ? 'יצירות' : 'Pieces') : he ? 'יצירות נוספות' : 'Other pieces'}</span>
+                    {g.collection?.stem && <bdi className="lb-stem"> {g.collection.stem}</bdi>}
+                  </>
+                }
+                caption={<span className="k-num">{g.items.length}</span>}
+                data-library-collection={g.collection?.key ?? 'other'}
+              >
+                <Rows className="lb-rows">{g.items.map((it) => pieceRow(it, 'composer', !!g.collection && collectionOf(it).key === g.collection.key))}</Rows>
+              </Card>
+            ))
+          : noResults}
       </section>
     );
-  } else if (mode === 'composer') {
-    body = byPeriod.length ? (
-      byPeriod.map(([p, cs]) => (
-        <section key={p} data-library-period-group={p}>
-          <h2 className="c2-gt">{PERIOD[p][lang]}</h2>
-          <ul className="cl2-composers">{cs.map((c) => tile(c, counts.get(c.key) ?? 0))}</ul>
-        </section>
-      ))
-    ) : (
-      noResults
-    );
   } else {
-    body = byLevel.length ? (
-      byLevel.map(([level, xs]) => {
-        const all = openLv.includes(level) || xs.length <= fold + 1;
-        const hint = level === 0 ? (he ? 'צעדים ראשונים' : 'First steps') : gradeHint(guitar ? 'guitar' : 'keys', level);
-        return (
-          <section key={level} className="cl2-level" data-library-level-group={level}>
-            <h2 className="cl2-lhead">
-              <span>
-                {he ? 'רמה' : 'Level'} {level} <span className="cl2-count">· {xs.length}</span>
-              </span>
-              {hint && <small dir={typeof hint === 'string' ? undefined : 'ltr'}>{typeof hint === 'string' ? hint : `≈ ${hint.board} ${hint.grade}`}</small>}
-            </h2>
-            <ul className="c2-rows cl2-list">{(all ? xs : xs.slice(0, fold)).map((it) => row(it, 'level'))}</ul>
-            {xs.length > fold + 1 && (
-              <button className="c2-link cl2-more" onClick={() => toggleLevel(level)} aria-expanded={all} data-library-more={level}>
-                {all ? (he ? 'פחות' : 'Show less') : he ? `הצגת כל ${xs.length}` : `Show all ${xs.length}`}
+    body = byLevel.length
+      ? byLevel.map(([lv, xs]) => {
+          const isOpen = f.level !== undefined || openLevels.includes(lv);
+          const all = showAll.includes(lv) || xs.length <= FIRST + 1;
+          const learning = xs.filter((x) => statusOf(prog, x.id) === 'started').length;
+          const hint = dotJoin([hintOf(lv), T.pieces(xs.length), learning ? (he ? `${learning} בלמידה` : `${learning} learning`) : null]);
+          return (
+            <section key={lv} className={`k-card k-flush lb-lv${isOpen ? ' open' : ''}`} data-library-level-group={lv}>
+              <button type="button" className="lb-lv-h" aria-expanded={isOpen} onClick={() => (f.level !== undefined ? setF({ level: undefined }) : toggleLevel(lv))} data-library-lv-toggle={lv}>
+                <span className="lb-lv-tx">
+                  <b>
+                    {T.level(lv)}
+                    {lv === yourLevel && <Pill>{T.your}</Pill>}
+                  </b>
+                  <small>{hint}</small>
+                </span>
+                <LineIcon k="chev" size={16} className="lb-lv-chev" />
               </button>
-            )}
-          </section>
-        );
-      })
-    ) : (
-      noResults
-    );
+              {isOpen && <Rows className="lb-rows">{(all ? xs : xs.slice(0, FIRST)).map((it) => pieceRow(it, 'level'))}</Rows>}
+              {isOpen && xs.length > FIRST + 1 && (
+                <Button size="sm" variant="ghost" block className="lb-more" onClick={() => setShowAll((s) => (s.includes(lv) ? s.filter((x) => x !== lv) : [...s, lv]))} aria-expanded={all} data-library-more={lv}>
+                  {all ? (he ? 'פחות' : 'Show fewer') : he ? `הצגת כל ה־${xs.length}` : `Show all ${xs.length}`}
+                </Button>
+              )}
+            </section>
+          );
+        })
+      : noResults;
   }
 
+  // Continue (§8.2.5): the pieces under way, one row each with its stage
+  const continueCard = !q && !composerEntry && continuing.length > 0 && (
+    <Card flush title={he ? 'ממשיכים' : 'Continue'} className="lb-continue" data-piece-continue={continuing.length}>
+      <Rows className="lb-rows">
+        {continuing.map((r) => {
+          const it = libraryItem(stored.find((s) => s.id === r.id)?.libId ?? '');
+          return (
+            <Row
+              key={r.id}
+              className="lb-row"
+              icon={<ComposerPortrait k={it?.composerKey ?? ''} size={40} />}
+              name={<span dir="auto">{r.title}</span>}
+              hint={
+                it ? (
+                  <>
+                    <bdi>{surname(it.composer[lang])}</bdi> · <bdi dir="ltr">{it.catalogue}</bdi>
+                  </>
+                ) : undefined
+              }
+              end={r.stage ? <Pill>{stageName(r.stage, lang, inst)}</Pill> : undefined}
+              chevron={false}
+              onClick={() => onOpen(r.id)}
+              data-piece-continue-row={r.id}
+            />
+          );
+        })}
+      </Rows>
+    </Card>
+  );
+
+  const stripEl = !q && !composerEntry && !wide && strip.length > 1 && (
+    <div className="lb-strip" role="list" aria-label={he ? 'מלחינים' : 'Composers'} data-library-strip="1">
+      {strip.map((c) => (
+        <button key={c.key} type="button" role="listitem" className="lb-sc" onClick={() => patch({ composer: c.key, f: { ...f, q: '' } })} data-library-composer-open={c.key}>
+          <ComposerPortrait k={c.key} size={52} />
+          <bdi>{surname(c.name[lang])}</bdi>
+        </button>
+      ))}
+    </div>
+  );
+
+  const foot = guitar
+    ? he
+      ? 'גיטרה קלאסית, בנחלת הכלל. בטא: המיקרופון מקשיב לצלילים ולזמן; הדינמיקה עוד לא נמדדת.'
+      : 'Classical guitar, public domain. Beta: the microphone listens for the notes and their time; dynamics are not measured yet.'
+    : he
+      ? 'כל היצירות בנחלת הכלל, בתווים שכתבנו בעצמנו ונבדקו תיבה אחר תיבה.'
+      : 'Every piece is in the public domain, in our own engraving, checked bar by bar.';
+  const essentialNote = (
+    <p className="k-note lb-legend">
+      <i className="lb-ess" aria-hidden="true" />
+      {he ? 'חיונית: היצירות שכל רמה נשענת עליהן.' : 'Essential: the pieces each level builds on.'}
+    </p>
+  );
+  const chipGroup = <V extends string>(label: string, values: readonly V[], name: (v: V) => string, on: (v: V) => boolean, pick: (v: V) => void, attr: `data-${string}`) => (
+    <>
+      <GroupLabel>{label}</GroupLabel>
+      <div className="lb-chipwrap" role="group" aria-label={label}>
+        {values.map((v) => (
+          <Chip key={v} on={on(v)} onClick={() => pick(v)} {...({ [attr]: v } as Record<`data-${string}`, string>)}>
+            {name(v)}
+          </Chip>
+        ))}
+      </div>
+    </>
+  );
+
+  const sheets = (
+    <>
+      {sheet === 'level' && (
+        <Sheet title={he ? 'רמה' : 'Level'} onClose={() => setSheet(null)} lang={lang} data-library-level-sheet="1">
+          {levelRadios(() => setSheet(null))}
+          <p className="k-note">{he ? 'לבחור רמה אחת, או את כולן. הרמה שלך מסומנת.' : 'Pick one level or all. Your level is marked.'}</p>
+        </Sheet>
+      )}
+      {sheet === 'composer' && (
+        <Sheet title={he ? 'מלחין' : 'Composer'} onClose={() => setSheet(null)} lang={lang} data-library-composer-sheet="1">
+          <label className="lb-search">
+            <LineIcon k="search" size={18} />
+            <input type="search" value={cq} onChange={(e) => setCq(e.target.value)} placeholder={he ? 'חיפוש מלחין' : 'Search a composer'} aria-label={he ? 'חיפוש מלחין' : 'Search a composer'} data-library-composer-search="1" />
+          </label>
+          {composerGrid(
+            strip.filter((c) => {
+              const n = cq.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+              return !n || `${c.name.en} ${c.name.he} ${c.key}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(n);
+            }),
+            () => setSheet(null),
+          )}
+        </Sheet>
+      )}
+      {sheet === 'filters' && (
+        <Sheet
+          title={he ? 'מסננים' : 'Filters'}
+          onClose={() => setSheet(null)}
+          lang={lang}
+          data-library-filters="1"
+          actions={
+            <>
+              <Button size="lg" variant="primary" block onClick={() => setSheet(null)} data-library-filters-done="1">
+                {he ? `הצגת ${T.pieces(shown.length)}` : `Show ${T.pieces(shown.length)}`}
+              </Button>
+              {filterCount > 0 && (
+                <Button size="md" variant="ghost" block onClick={() => patch({ f: { q: f.q, level: f.level }, status: null })} data-library-clear-filters="1">
+                  {he ? 'ניקוי המסננים' : 'Clear filters'}
+                </Button>
+              )}
+            </>
+          }
+        >
+          <GroupLabel>{he ? 'סוג' : 'Type'}</GroupLabel>
+          <div className="lb-chipwrap" role="group" aria-label={he ? 'סוג' : 'Type'}>
+            {(['piece', 'etude'] as const).map((t) => (
+              <Chip key={t} on={f.type === t} onClick={() => setF({ type: f.type === t ? undefined : t })} data-library-type={t}>
+                {TYPE[t][lang]}
+              </Chip>
+            ))}
+            <Chip on={!!f.essential} onClick={() => setF({ essential: f.essential ? undefined : true })} data-library-essential="1">
+              {he ? 'חיוניות' : 'Essential'}
+            </Chip>
+          </div>
+          {essentialNote}
+          {chipGroup(he ? 'התקדמות' : 'Progress', ['new', 'started', 'learned'] as const, (v) => STATUS[v][lang], (v) => status === v, (v) => patch({ status: status === v ? null : v }), 'data-library-status')}
+          {facets.periods.length > 1 && chipGroup(he ? 'תקופה' : 'Period', facets.periods, (v) => PERIOD[v][lang], (v) => f.period === v, (v) => setF({ period: f.period === v ? undefined : v }), 'data-library-period')}
+          {chipGroup(
+            he ? 'טכניקה' : 'Technique',
+            [...facets.techniques].sort((a, b) => TECHNIQUE_NAME[a][lang].localeCompare(TECHNIQUE_NAME[b][lang], lang)) as TechniqueTag[],
+            (v) => TECHNIQUE_NAME[v][lang],
+            (v) => f.technique === v,
+            (v) => setF({ technique: f.technique === v ? undefined : v }),
+            'data-library-technique',
+          )}
+        </Sheet>
+      )}
+      {sheet === 'info' && (
+        <Sheet title={he ? 'על הספרייה' : 'About the library'} onClose={() => setSheet(null)} lang={lang} data-library-info-sheet="1">
+          <p className="lb-info">{foot}</p>
+          {essentialNote}
+        </Sheet>
+      )}
+    </>
+  );
+
+  const main = (
+    <>
+      {filterBar}
+      {activeRow}
+      {stripEl}
+      {continueCard}
+      {body}
+    </>
+  );
   return (
-    <main className="panel-screen cl-lib c2-lib" data-classical-library="1" data-library-instrument={instrument} data-library-view={q ? 'search' : composerEntry ? 'composer-page' : mode}>
+    <main className="panel-screen lb" data-classical-library="1" data-library-instrument={instrument} data-library-view={q ? 'search' : composerEntry ? 'composer-page' : 'level'}>
       {head}
       {tabs}
-      {!q && !composerEntry && <ContinueList rows={continuePieces(stored, lang)} lang={lang} onOpen={onOpen} />}
-      <div className="cl2-bar">
-        <label className="cl2-search">
-          <LineIcon k="search" size={18} />
-          <input type="search" value={f.q ?? ''} onChange={(e) => setF({ q: e.target.value })} placeholder={he ? 'יצירה, מלחין או מספר קטלוגי' : 'Title, composer, Op. or BWV'} aria-label={he ? 'חיפוש בספרייה' : 'Search the library'} data-library-search="1" enterKeyHint="search" />
-          {q && (
-            <button className="cl2-clear" onClick={() => setF({ q: '' })} aria-label={he ? 'ניקוי החיפוש' : 'Clear the search'} data-library-search-clear="1">
-              <LineIcon k="x" size={16} />
-            </button>
-          )}
-        </label>
-        <div className="cl2-tools">
-          <div className="cl2-seg cl2-mode" role="tablist" aria-label={he ? 'עיון' : 'Browse'}>
-            <button role="tab" aria-selected={mode === 'level'} className={mode === 'level' ? 'on' : ''} onClick={() => patch({ mode: 'level', composer: null, f: { ...f, q: '' } })} data-library-mode="level">
-              {he ? 'לפי רמה' : 'By level'}
-            </button>
-            <button role="tab" aria-selected={mode === 'composer'} className={mode === 'composer' ? 'on' : ''} onClick={() => patch({ mode: 'composer', composer: null, f: { ...f, q: '' } })} data-library-mode="composer">
-              {he ? 'לפי מלחין' : 'By composer'}
-            </button>
-          </div>
-          <button className={`cl2-fbtn ${filterOpen || filterCount ? 'on' : ''}`} onClick={() => setFilterOpen((x) => !x)} aria-expanded={filterOpen} data-library-filter="1">
-            <LineIcon k="tools" size={18} />
-            <span>{he ? 'סינון' : 'Filter'}</span>
-            {filterCount > 0 && <span className="cl2-fcount">{filterCount}</span>}
-          </button>
+      {wide ? (
+        <div className="lb-wide">
+          <aside className="lb-side" aria-label={he ? 'סינון' : 'Filter'}>
+            {search}
+            <GroupLabel>{he ? 'רמה' : 'Level'}</GroupLabel>
+            {levelRadios()}
+            <GroupLabel>{he ? 'מלחין' : 'Composer'}</GroupLabel>
+            {composerGrid(strip)}
+          </aside>
+          <div className="lb-main">{main}</div>
         </div>
-      </div>
-      {filterPanel}
-      {body}
-      <p className="c2-note cl2-foot">
-        {guitar
-          ? he
-            ? 'גיטרה קלאסית, בנחלת הכלל. בטא: המיקרופון מקשיב לצלילים ולזמן; הדינמיקה עוד לא נמדדת.'
-            : 'Classical guitar, public domain. Beta: the microphone listens for the notes and their time; dynamics are not measured yet.'
-          : he
-            ? 'כל היצירות בנחלת הכלל, בתווים שכתבנו בעצמנו ונבדקו תיבה אחר תיבה.'
-            : 'Every piece is in the public domain, in our own engraving, checked bar by bar.'}
-      </p>
+      ) : (
+        <>
+          {search}
+          {main}
+        </>
+      )}
+      {sheets}
     </main>
   );
-}
-
-/** "Anonymous (Notebook for Anna Magdalena Bach)" → "Anonymous" in rows and tiles; the page keeps the full name. */
-function shortName(name: string): string {
-  return name.replace(/\s*\(.*\)\s*$/, '');
 }
