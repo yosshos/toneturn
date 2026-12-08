@@ -279,7 +279,11 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
     // one hand's full chord (the RH's root two octaves above the written bass) is one hand played (L-134), not the item.
     const hiL = Math.max(...c.idx.filter((i) => exp[i].hand === 'L').map((i) => exp[i].pitch));
     const loR = Math.min(...c.idx.filter((i) => exp[i].hand === 'R').map((i) => exp[i].pitch));
-    const split = Number.isFinite(hiL) && Number.isFinite(loR) && hiL < loR ? (hiL + loR) / 2 : null;
+    // the gap moves with the register the take was played in (a chord answered an octave up, any octave, still counts:
+    // pianoEar), by whole octaves between the medians of what was played and what was written
+    const med = (xs: number[]) => { const v = [...xs].sort((x, y) => x - y); return v.length ? v[(v.length - 1) >> 1] : NaN; };
+    const shift = Math.round((med(members.map((m) => played[m].pitch)) - med(c.idx.map((i) => exp[i].pitch))) / 12) * 12;
+    const split = Number.isFinite(hiL) && Number.isFinite(loR) && hiL < loR ? (hiL + loR) / 2 + (Number.isFinite(shift) ? shift : 0) : null;
     const onSide = (m: number, e: (typeof exp)[number]) => split === null || (e.hand === 'L' ? played[m].pitch <= split : e.hand === 'R' ? played[m].pitch >= split : true);
     for (const i of c.idx) {
       const e = exp[i];
