@@ -1056,6 +1056,18 @@ export function coverage(bs: Block[], view: PathView): { unitN: number | null; c
 // ---------------------------------------------------------------- the run (§5)
 
 /**
+ * The steps a session treats as served: the run's own, plus the concepts skipped with "Skip, I know this" (IA
+ * 2026-12-07) — their lesson never comes back in a workout (concept line, path block, the unit's checkpoint waits
+ * no more for them).
+ */
+export function skippedSteps(done: Iterable<string>, skips: Readonly<Record<string, string>> | undefined): Set<string> {
+  return new Set([...done, ...Object.keys(skips ?? {})]);
+}
+/** A concept skipped from its lesson sheet: the skip mark, kept once (its first date). */
+export function withConceptSkip(skips: Readonly<Record<string, string>> | undefined, stepId: string, at: string): Record<string, string> {
+  return skips?.[stepId] ? { ...skips } : { ...(skips ?? {}), [stepId]: at };
+}
+/**
  * DA §3.6 / PM §15 (selector `da.concept`): the concept line's step — the first open concept step (a lesson, a topic
  * level, or the checkpoint once the unit's other steps are closed) of the CURRENT unit, never a technique / game /
  * vocal / review step, never a locked or next-unit step, and only when the one offer gate allows it (every step

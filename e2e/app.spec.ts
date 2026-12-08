@@ -188,10 +188,10 @@ test.describe('settings', () => {
 });
 
 test.describe('more lessons', () => {
-  test('completing lesson 1 unlocks lesson 2 on the path', async ({ page }) => {
-    // The path is its own tab (0.37); 0.38: an adaptive spiral — the first step is current, the rest locked or open.
+  test('completing lesson 1 moves the path on', async ({ page }) => {
+    // IA 2026-12-07: the path screen is gone; its old address lands on Progress › Overview ("What's next").
     await page.goto('/#/path');
-    await expect(page.locator('.road .node.current')).toHaveCount(1);
+    await expect(page).toHaveURL(/#\/skills/);
     await page.goto('/');
     await page.reload();
     await page.getByRole('radio', { name: 'Buttons' }).click();
@@ -209,9 +209,9 @@ test.describe('more lessons', () => {
     await page.getByRole('button', { name: 'Home' }).click();
     // Today's workout leads with the next path step (no longer the finished lesson).
     await expect(page.locator('.wk-title')).not.toContainText('two homes');
-    await page.locator('.tab[data-tab="path"]').click();
-    // The finished lesson counts on the path wherever it was played (spec AF): one step done.
-    await expect(page.locator('.path-head .count-chip')).toHaveText(/^1 of \d+ steps$/);
+    // The finished lesson counts on the path wherever it was played (spec AF): it is no longer a step ahead in What's next.
+    await page.locator('.tab[data-tab="skills"]').click();
+    await expect(page.locator('[data-next-step="lesson:bflat-two-homes"]')).toHaveCount(0);
   });
 
   test('Major or minor (simulator, hands-free)', async ({ page }) => {

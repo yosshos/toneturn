@@ -11,6 +11,8 @@ export interface LessonGateSpec {
   known: boolean;
   lesson: () => void;
   practice: () => void;
+  /** "Skip, I know this" on a new concept: saves the skip mark (the lesson never comes back), then practice. */
+  skip?: () => void;
 }
 
 const TX = {
@@ -55,7 +57,7 @@ export function LessonGate({ lang, spec, onClose }: { lang: Lang; spec: LessonGa
           <button type="button" className="c2-btn" onClick={spec.known ? spec.practice : spec.lesson} data-gate-primary>
             {spec.known ? t.practise : t.start}
           </button>
-          <button type="button" className="c2-link" onClick={spec.known ? spec.lesson : spec.practice} data-gate-alt>
+          <button type="button" className="c2-link" onClick={spec.known ? spec.lesson : (spec.skip ?? spec.practice)} data-gate-alt>
             {spec.known ? t.anyway : t.skip}
           </button>
         </div>

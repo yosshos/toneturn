@@ -1912,7 +1912,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
           {midiMissing ? (
             <MidiGuardLine lang={lang === 'he' ? 'he' : 'en'} expected={inputState().expected} lost={lostMidi} onMic={() => (setLostMidi(false), setMicPick((x) => x + 1))} />
           ) : (
-            !guitarItem && !drum && !drill.sung && !useMidi && <InputSourceChip d={input} lang={lang === 'he' ? 'he' : 'en'} />
+            // owner 2026-12-08: the take screen names the input in use — the MIDI keyboard too ("MIDI: <device>")
+            !guitarItem && !drum && !drill.sung && <InputSourceChip d={input} lang={lang === 'he' ? 'he' : 'en'} />
           )}
           {calNeeded && !midiMissing && !drumBlocked && !pianoBlocked ? (
             // ZOOMOUT-B: once per device route, before the first timed take; saving never starts the take (Ready does)

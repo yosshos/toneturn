@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LessonGate } from '../src/ui/LessonGate';
+import { conceptStepOf, skippedSteps, withConceptSkip } from '../src/engine/workout2';
+import { DEVICE_SETTINGS } from '../src/storage/progress';
+import type { PathView } from '../src/engine/path';
 
 // IA 2026-12-07 (owner): the lesson rule in Today, the same in every course — a new concept: the short lesson first with
 // "Skip, I know this"; a concept known from playing: straight to practice with "Open the lesson anyway".
@@ -42,5 +45,32 @@ describe('the lesson rule (LessonGate)', () => {
     expect(wn.match(/openConcept\(/g)?.length).toBe(2);
     // known = the path ladder's "Known from your playing" status (pathLadder.pathStepStatus)
     expect(app).toMatch(/const known = \(mx\?\.status \?\? x\.status\) === 'known';/);
+  });
+});
+
+// "Skip, I know this" (owner, decided 2026-12-07): the skip is saved per concept (synced settings) and the lesson never
+// comes back in a workout; the next concept is offered instead, and the unit's checkpoint no longer waits for it.
+describe('a skipped concept stays skipped', () => {
+  const step = (id: string, kind = 'lesson') => ({ step: { id, kind, lesson: id, title: { en: id, he: id } }, state: 'open', status: 'open' });
+  const view = { history: [], units: [{ id: 'u1', n: 1, status: 'current', steps: [step('lesson:a'), step('lesson:b'), step('check:u1', 'check')] }] } as unknown as PathView;
+  it('the concept line offers the next concept, not the skipped one', () => {
+    expect(conceptStepOf(view)?.step.step.id).toBe('lesson:a');
+    const skips = withConceptSkip(undefined, 'lesson:a', '2026-12-08T07:00:00Z');
+    expect(conceptStepOf(view, skippedSteps([], skips))?.step.step.id).toBe('lesson:b');
+  });
+  it('with every concept skipped or done, the checkpoint is offered', () => {
+    const skips = withConceptSkip(withConceptSkip(undefined, 'lesson:a', 'x'), 'lesson:b', 'y');
+    expect(conceptStepOf(view, skippedSteps([], skips))?.step.step.id).toBe('check:u1');
+  });
+  it('the mark keeps its first date and lives in the synced settings (not a device setting)', () => {
+    const s1 = withConceptSkip(undefined, 'lesson:a', '2026-12-08');
+    expect(withConceptSkip(s1, 'lesson:a', '2026-12-09')).toEqual({ 'lesson:a': '2026-12-08' });
+    expect(DEVICE_SETTINGS).not.toContain('conceptSkips');
+  });
+  it('the gate’s Skip saves the mark before practice; Known from your playing keeps its own buttons', () => {
+    const app = readFileSync(join(__dirname, '..', 'src', 'ui', 'App.tsx'), 'utf8');
+    expect(app).toMatch(/skip: \(\) => \{\s*updateSettings\(\{ conceptSkips: withConceptSkip\(/);
+    const gate = readFileSync(join(__dirname, '..', 'src', 'ui', 'LessonGate.tsx'), 'utf8');
+    expect(gate).toContain('spec.known ? spec.lesson : (spec.skip ?? spec.practice)');
   });
 });

@@ -84,7 +84,7 @@ import { intakeDraftProgress } from './intakeDraft';
 import { clearSlot, latestAnything, latestSession, setResumeCourse, clearPlacement, clearSession, loadPlacement, loadSession, PLACEMENT_KEY, placementProgressOf, saveSession, sessionProgressOf, type SavedSession } from '../storage/resume';
 import { MiniGateContext, MiniLessonPlayer, RefresherContext } from './MiniLesson';
 import { CourseLearnCard, lessonSeenPatch, TheoryHelpContext, TheorySheet, theoryForTerm, type TheoryHelpApi, type TheoryTarget } from './TheoryHelp';
-import { LearnedScreen } from './Learned';
+import { LearnedScreen, learnedCount } from './Learned';
 import { MeScreen } from './MeScreen';
 import { LessonGate, type LessonGateSpec } from './LessonGate';
 import { WhatsNext } from './WhatsNext';
@@ -133,7 +133,7 @@ import { normCourse, stepSessionId, techSessionId } from '../engine/sessionIds';
 import { setDated, streakInputsOf, unionSettingsLogs } from '../engine/datedLog';
 import { drillSync } from '../cloud/drillSync';
 import { onDrillDirty } from '../storage/drillDirty';
-import { AccountCard } from './lazyScreens'; import type { SyncState } from './Account';
+import { AccountCard, PathExtras } from './lazyScreens'; import type { SyncState } from './Account';
 import { Home, lessonStates, TopBar } from './Home';
 import { COMEBACK_LINE, comebackBlocks, comebackOf, lastPracticeBefore } from '../engine/comeback';
 import { KeysSoundAsk, useMidiDevices, type KeysSoundProp } from './KeysSound';
@@ -193,7 +193,7 @@ import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
-import { addSession, creditLive, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, creditLive, skippedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -285,7 +285,7 @@ import { drillStartOf, legacyStarts, voiceDone, voiceKeptOpen, voiceStickyRefs }
 import { voiceAxisPractiseRef } from '../engine/voiceTier';
 import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
-import { newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
+import { AllLessons, newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
 import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
@@ -3616,6 +3616,9 @@ export function App() {
   // Learned pieces due for a review run (SPEC-PIECE §2.10): the pieces live in IndexedDB, so the count loads once a day
   // and again after the pieces screen closes.
   const [piecesDueN, setPiecesDueN] = useState(0);
+  /** Counts arrivals at Today (sessionNeed's key). */
+  const homeEpoch = useRef(0);
+  const wasHome = useRef(false);
   // the current classical-library piece (the workout's Repertoire block may offer it)
   const [curPiece, setCurPiece] = useState<string | null>(null);
   useEffect(() => {
@@ -3634,6 +3637,10 @@ export function App() {
    * (the practice-time ledger), how close technique and improvisation are to their targets, and the closed items that
    * slipped this week. Read again on Today and when the day or the course changes.
    */
+  // L-024 (Drills took 9.9 s to open): read again on each ARRIVAL at Today, never on leaving it — leaving used to flip
+  // the memo's key, which re-planned the whole daily workout (daPlan) on the way into Drills.
+  if (route === 'home' && !wasHome.current) homeEpoch.current++;
+  wasHome.current = route === 'home';
   const sessionNeed = useMemo(() => {
     if (!settings) return undefined;
     const cid = (settings.activeCourse ?? 'ear') as CourseId;
@@ -3645,7 +3652,7 @@ export function App() {
     } catch {
       return undefined;
     }
-  }, [today, route === 'home', settings?.activeCourse]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [today, homeEpoch.current, settings?.activeCourse]); // eslint-disable-line react-hooks/exhaustive-deps
   const suggestion = useMemo(() => {
     const tmpl = tmplRaw ? validateTemplate(tmplRaw, { topics: new Set(Object.keys(TOPIC_GEN)), hidden: [], games: new Set(GAMES2.map((g) => g.id)) }) : null;
     // 0.61 (SPEC-COURSES): the workout belongs to the active course — its own areas, its goal, its warm-ups only.
@@ -4212,18 +4219,24 @@ export function App() {
         setLessonGate(null);
         openPathStep(x, unit, 'step');
       },
-      practice: () => {
-        setLessonGate(null);
-        const tp = x.step.topic;
-        if (tp && TOPIC_GEN[tp]) return openTopic(tp, x.step.level ?? 1);
-        // this session does not offer the skipped lesson again (its id joins the run's served steps)
-        workoutPending.current = null;
-        const nr = nextBlock({ ...r, steps: [...r.steps, x.step.id] });
-        saveRun(nr);
-        if (!nr.finished) runCurrent(nr);
-        else go('workoutrun');
+      // "Skip, I know this" (owner, decided): the concept's skip mark is kept (synced settings) — its lesson never returns
+      skip: () => {
+        updateSettings({ conceptSkips: withConceptSkip(s.conceptSkips, x.step.id, new Date().toISOString()) });
+        practice();
       },
+      practice: () => practice(),
     });
+    function practice() {
+      setLessonGate(null);
+      const tp = x.step.topic;
+      if (tp && TOPIC_GEN[tp]) return openTopic(tp, x.step.level ?? 1);
+      // this session does not offer the skipped lesson again (its id joins the run's served steps)
+      workoutPending.current = null;
+      const nr = nextBlock({ ...r, steps: [...r.steps, x.step.id] });
+      saveRun(nr);
+      if (!nr.finished) runCurrent(nr);
+      else go('workoutrun');
+    }
   };
   const closeLessonGate = () => {
     flushLive();
@@ -4269,7 +4282,7 @@ export function App() {
       if (st && stepOpens(st.x.step)) return { title: nodeTitle(st.x.step, s, s.uiLang), open: () => openPathStep(st.x, st.unit, 'practice') };
       return skillOpen(weakestSkill(ratings));
     }
-    const nx = nextForBlock(b, pathView, new Set(r.steps));
+    const nx = nextForBlock(b, pathView, skippedSteps(r.steps, s.conceptSkips));
     if (nx && 'step' in nx) {
       const unit = pathView.units.find((u) => u.id === nx.unitId);
       if (unit && stepOpens(nx.step.step)) return { title: nodeTitle(nx.step.step, s, s.uiLang), open: () => openConcept(nx.step, unit, r) };
@@ -4297,7 +4310,7 @@ export function App() {
     const cur = pathView.current;
     const unit = pathView.units.find((u) => u.status === 'current');
     // fix list 2026-12-02 item 17: never the lesson this session already served (a practice copy of it included)
-    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, r.steps)) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openConcept(cur, unit, r) };
+    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, [...skippedSteps(r.steps, s.conceptSkips)])) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openConcept(cur, unit, r) };
     return skillOpen(weakestSkill(ratings));
   };
   const runCurrent = (r: WorkoutRun) => {
@@ -5258,7 +5271,7 @@ export function App() {
           progress={vp}
           // IA 2026-12-07: the Ear course's "Level N ready" check sits under its areas (instrument areas say it in their rows)
           promotion={s.activeCourse === 'ear' ? <EarRoundEntry progress={progress} lang={s.uiLang} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} /> : undefined}
-          next={cStage === 'done' ? <WhatsNext lang={s.uiLang} units={mview.units} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} /> : undefined}
+          next={<><WhatsNext lang={s.uiLang} units={cStage === 'done' ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).
             // 2026-12-04: the rows and their order are the registry's (the side menu's Progress lists the same).

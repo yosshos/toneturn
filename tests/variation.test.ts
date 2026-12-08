@@ -170,10 +170,30 @@ describe('the memory and the first tempo', () => {
   });
 });
 
+describe('the demo plays written levels and the top voice', () => {
+  it('a terraced zone plays its mark; voicing lets the top note sing', async () => {
+    const { demoVelocity } = await import('../src/engine/demoTimeline');
+    const n = (beat: number, pitch: number, extra = {}) => ({ beat, dur: 1, pitch, hand: 'R' as const, ...extra });
+    const terr = demoVelocity({ notes: [n(0, 60, { dynMark: 'p' }), n(1, 72, { dynMark: 'f' })], goal: { dynamics: 'terraced' }, spec: {} } as never);
+    expect(terr(n(0, 60, { dynMark: 'p' }) as never)).toBeLessThan(0.45);
+    expect(terr(n(1, 72, { dynMark: 'f' }) as never)).toBeGreaterThan(0.8);
+    const chord = [n(0, 60), n(0, 64), n(0, 67)];
+    const voi = demoVelocity({ notes: chord, goal: { dynamics: 'voicing' }, spec: {} } as never);
+    expect(voi(chord[2] as never)).toBeGreaterThan(voi(chord[0] as never) + 0.2);
+  });
+});
+
 describe('the demo plays the dynamics', () => {
   it('a crescendo rises to the top note and falls back; even piano is soft, even forte loud; staccato short', () => {
-    const plain = demoTimeline(scale, 80);
-    expect(new Set(plain.notes.map((n) => n.velocity))).toEqual(new Set([0.6]));
+    // owner 2026-12-08: no goal is no longer one flat 0.60 — a musical default (rises to the top note, settles after it,
+    // the downbeat leans), inside 0.46–0.74
+    const plain = demoTimeline(scale, 80).notes;
+    const vs = plain.map((n) => n.velocity);
+    expect(new Set(vs).size).toBeGreaterThan(2);
+    expect(Math.min(...vs)).toBeGreaterThanOrEqual(0.46);
+    expect(Math.max(...vs)).toBeLessThanOrEqual(0.74);
+    const ptop = plain.reduce((k, n, i) => (n.midi > plain[k].midi ? i : k), 0);
+    expect(plain[ptop].velocity).toBeGreaterThan(plain[plain.length - 1].velocity);
     const cr = demoTimeline(withLens(scale, 'cresc'), 80).notes;
     const top = cr.reduce((k, n, i) => (n.midi > cr[k].midi ? i : k), 0);
     expect(cr[top].velocity).toBeGreaterThan(cr[0].velocity + 0.3);

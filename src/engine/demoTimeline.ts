@@ -42,7 +42,8 @@ const EVEN_VEL: Partial<Record<DynamicsGoal, number>> = { 'even-pp': 0.3, 'even-
 /**
  * Owner 2026-12-06 (the variation layer): the demo plays the dynamics the take asks for — an even level, or the crescendo
  * out to the top note and the diminuendo back (the turning point as analyze.ts grades it: the highest onset), or the
- * reverse; accents stand out over the level. Without a dynamics goal: 0.6, accents 0.78 (as before).
+ * reverse; accents stand out over the level. Written zone levels (dynMark, terraced), the top voice (voicing), and
+ * without a goal a musical default shape (defaultShape).
  */
 export function demoVelocity(d: Pick<Drill, 'notes' | 'goal' | 'spec'>): (n: ExpNote) => number {
   const g = d.goal.dynamics ?? d.spec.dynamics;
@@ -63,7 +64,36 @@ export function demoVelocity(d: Pick<Drill, 'notes' | 'goal' | 'spec'>): (n: Exp
       return accent(g === 'cresc' ? 0.38 + 0.47 * s : 0.85 - 0.47 * s)(n);
     };
   }
-  return (n) => (n.accent ? 0.78 : 0.6);
+  // Owner 2026-12-08 (every demo note was 0.60): the written level of a terraced zone, the singing top voice, and
+  // without a goal a musical default — the phrase rising to its highest note and settling after it, the bar's downbeat
+  // leaning a little, the left hand under the right.
+  const marked = d.notes.some((n) => n.dynMark);
+  if (marked) return (n) => accent(n.dynMark ? MARK_VEL[n.dynMark] : 0.6)(n);
+  const tops = new Map<number, number>();
+  for (const n of d.notes) tops.set(n.beat, Math.max(tops.get(n.beat) ?? -1, n.pitch));
+  if (g === 'voicing') return (n) => accent(n.pitch === tops.get(n.beat) ? 0.74 : 0.46)(n);
+  return defaultShape(d.notes, tops, accent);
+}
+
+const MARK_VEL: Record<NonNullable<ExpNote['dynMark']>, number> = { pp: 0.3, p: 0.4, mp: 0.5, mf: 0.6, f: 0.82, ff: 0.92 };
+/** The no-goal shape: an arc of ±0.06 around mf to the phrase's highest onset, +0.05 on a bar's downbeat, +0.02 on a beat,
+ *  −0.06 for the left hand when both hands play; accents stand out as before. Stays inside 0.46–0.74. */
+const DEFAULT_METER = 4;
+function defaultShape(notes: readonly ExpNote[], tops: Map<number, number>, accent: (v: number) => (n: ExpNote) => number): (n: ExpNote) => number {
+  const onsets = [...tops.keys()].sort((a, b) => a - b);
+  let peak = 0;
+  onsets.forEach((b, k) => tops.get(b)! > tops.get(onsets[peak])! && (peak = k));
+  const last = onsets.length - 1;
+  const idx = new Map(onsets.map((b, k) => [b, k]));
+  const arc = (k: number) => (k <= peak ? (peak > 0 ? k / peak : 1) : last > peak ? 1 - (k - peak) / (last - peak) : 1);
+  const both = notes.some((n) => n.hand === 'L') && notes.some((n) => n.hand === 'R');
+  const t0 = onsets[0] ?? 0;
+  return (n) => {
+    const b = n.beat - t0;
+    const metric = Math.abs(b / DEFAULT_METER - Math.round(b / DEFAULT_METER)) < 1e-6 ? 0.05 : Math.abs(b - Math.round(b)) < 1e-6 ? 0.02 : 0;
+    const v = 0.54 + 0.12 * arc(idx.get(n.beat) ?? 0) + metric - (both && n.hand === 'L' ? 0.06 : 0);
+    return accent(Math.round(Math.min(0.74, Math.max(0.46, v)) * 100) / 100)(n);
+  };
 }
 
 /** The preview of `d` at `bpm`: every written note at the time a take expects it (expTimeMs: swing, the tempo map). */

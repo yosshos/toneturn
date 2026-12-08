@@ -163,7 +163,9 @@ export function RepertoireScreen(p: RepertoireProps) {
   // "here" = the tier the page opens on, so the first view is never an empty list (Foundations has no jazz pieces).
   const styleHas = (st: StyleId) => lib.some((e) => (tab === 'mine' || e.tab === tab) && entryStyle(e) === st);
   const startStyle = (p.styles ?? []).find(styleHas) ?? null;
-  const [styleF, setStyleF] = useState<StyleId | 'all'>(startStyle ?? 'all');
+  // IA 2026-12-07 (owner, decided): under the Jazz / Classical tabs the old style chips are gone — the list shows every
+  // style of the tab (the tabs are the style choice)
+  const [styleF, setStyleF] = useState<StyleId | 'all'>(p.tabs ? 'all' : (startStyle ?? 'all'));
   const byStyle = (e: LibEntry) => styleF === 'all' || entryStyle(e) === styleF;
   const mineF: MineFilter = view.mine ?? 'all';
   const setView = (v: RepView, push = false) => {
@@ -269,7 +271,7 @@ export function RepertoireScreen(p: RepertoireProps) {
           ))}
         </div>
       )}
-      {!q.trim() && tab !== 'mine' && (p.styles ?? []).some(styleHas) && (
+      {!q.trim() && tab !== 'mine' && !p.tabs && (p.styles ?? []).some(styleHas) && (
         <div className="chips rep-style-f" role="radiogroup" aria-label={he ? 'סגנון' : 'Style'} data-rep-style={styleF}>
           {(p.styles ?? []).filter(styleHas).map((st) => (
             <button key={st} role="radio" aria-checked={styleF === st} className={`chip ${styleF === st ? 'on' : ''}`} onClick={() => setStyleF(st)} data-rep-style-pick={st}>

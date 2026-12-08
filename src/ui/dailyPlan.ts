@@ -18,7 +18,7 @@ import { lickPool } from '../engine/vocab';
 import { focusOf, improvStyleFor } from '../engine/styleFocus';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
 import { canOffer, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
-import { conceptStepOf, warmMinutes } from '../engine/workout2';
+import { conceptStepOf, skippedSteps, warmMinutes } from '../engine/workout2';
 import type { PathView } from '../engine/path';
 import {
   allocate,
@@ -532,7 +532,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const quota = doseQuota(c.course, group, pace.sessions, pace.minutes, weekIndexOf(c.day, ws));
   const owed = dosesOwed(log, c.course, c.day, quota, ws);
   const { time: timeLv, touch: touchLv } = src.doses(owed);
-  const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view) : null;
+  const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
   const alloc = allocate({
     T,
     axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), lag: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, daysSince: wc.since[a.id] ?? 14 })),

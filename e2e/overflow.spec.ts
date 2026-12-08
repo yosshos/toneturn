@@ -126,7 +126,9 @@ for (const lang of ['en', 'he', 'es'] as const) {
     test.setTimeout(1_800_000); // ~150 topics (0.89)
     await setup(page);
     const { bad, check } = recorder(page);
-    await page.goto(base + '#/path'); // 0.41: topics live on the Path tab (All topics)
+    // 0.41: topics live with the path (All topics); IA 2026-12-07: What's next › Practice rooms and topics on Progress.
+    await page.goto(base + '#/path');
+    await page.locator('[data-next-rooms]').click();
     await page.locator('.path-extras').waitFor();
     await openAll(page);
     // 0.38: ~100 topics — one level of each (the first); every topic's screen is checked.
@@ -148,7 +150,7 @@ for (const lang of ['en', 'he', 'es'] as const) {
     test.setTimeout(900_000);
     await setup(page);
     const { bad, check } = recorder(page);
-    // The path has its own tab (0.37).
+    // The path's old address lands on Progress › Overview, where ?unlock=all lists every hand-made lesson (IA 2026-12-07).
     await page.goto(`${base}#/path`);
     // 0.38: the hand-made lessons from the unlocked QA list (path nodes may be locked or ✓).
     const nodes = page.locator('.all-lessons button');

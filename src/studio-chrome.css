@@ -91,6 +91,7 @@
 .c2-step { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; }
 .c2-step > i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; font-size: 0.8125rem; font-weight: 700; flex: none; }
 .c2-note { font-size: 0.8125rem; color: var(--ink-dim); margin: 6px 2px 0; }
+.c2-next-about { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 2px 0 0; }
 
 /* ───────── the lesson rule's gate (Today, a new or known concept) ───────── */
 .c2-gate { position: fixed; inset: 0; z-index: 60; display: grid; place-items: end center; background: rgba(10, 4, 20, 0.45); }
@@ -111,6 +112,11 @@
 :root:root .c2-progress > .c2-gt:first-child { margin-top: 4px; }
 .c2-num { font-size: 0.8125rem; font-weight: 700; }
 .c2-next .c2-row .c2-txt > span { font-weight: 500; }
+/* What's next: the path's practice rooms and topics, opened under their row (IA 2026-12-07) */
+.c2-chev.is-open { transform: rotate(-90deg); }
+[dir='ltr'] .c2-chev.is-open, :root[dir='ltr'] .c2-chev.is-open { transform: scaleX(-1) rotate(-90deg); }
+.c2-rooms { padding: 4px 0 10px; border-top: 1px solid var(--line); }
+
 :root:root .progress-tabs .ps-seg { background: var(--c2-soft); border: 0; box-shadow: none; }
 :root:root .progress-tabs .ps-seg button.on,
 :root:root .progress-tabs .ps-seg button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }

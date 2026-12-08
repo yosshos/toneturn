@@ -292,6 +292,25 @@ export function stepTitle(step: PathStep, s: Settings, lang: Lang): string {
   return `${T.title[lang]} · ${lv ? lv[lang] : step.level}`;
 }
 
+/** QA / tests (?unlock=all): every hand-made lesson, numbered in the original path order (shown in What's next). */
+export function AllLessons({ lang, naming, onLesson }: { lang: Lang; naming: Settings['naming']; onLesson: (id: LessonId) => void }) {
+  if (!UNLOCK_ALL) return null;
+  const name = (id: LessonId) => withNoteText(LESSON_META[id].title[lang], displayNote(pc('Bb'), namingFor(naming, lang), lang));
+  return (
+    <section className="all-lessons" aria-label="All lessons">
+      <ol>
+        {LESSON_ORDER.map((id, i) => (
+          <li key={id}>
+            <button className="chip" onClick={() => onLesson(id)} aria-label={`${i + 1}. ${name(id)}`}>
+              {i + 1}. {name(id)}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /** The short road name under a node: "Intervals 3", "Rhythm 2" (the full title is on the sheet and the first slide). */
 export function nodeTitle(step: PathStep, s: Settings, lang: Lang): string {
   const tx = TX[lang];
@@ -843,20 +862,7 @@ export function PathView2({
 
       {extras}
 
-      {UNLOCK_ALL && onLesson && (
-        // QA / tests (?unlock=all): every hand-made lesson, numbered in the original path order.
-        <section className="all-lessons" aria-label="All lessons">
-          <ol>
-            {LESSON_ORDER.map((id, i) => (
-              <li key={id}>
-                <button className="chip" onClick={() => onLesson(id)} aria-label={`${i + 1}. ${withNoteText(LESSON_META[id].title[lang], displayNote(pc('Bb'), namingFor(settings.naming, lang), lang))}`}>
-                  {i + 1}. {withNoteText(LESSON_META[id].title[lang], displayNote(pc('Bb'), namingFor(settings.naming, lang), lang))}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+      {onLesson && <AllLessons lang={lang} naming={settings.naming} onLesson={onLesson} />}
       <p className="path-foot">
         <button className="btn ghost small" onClick={onPlacement}>
           {tx.findLevel}

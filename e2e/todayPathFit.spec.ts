@@ -19,7 +19,7 @@ async function seed(page: Page, lang: 'en' | 'he', facts?: unknown) {
       const settings = {
         version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, seenVersion: '9.9.9', miniLessons: false,
         intake: { v: 1, at: iso, music: 1, singing: 1, theory: 1, reading: 1, plays: ['piano'], priorities: null, motivation: 'learn', minutes: 30, goal: 'general', leaveOut: [], packs: [], noSing: false, noMic: false },
-        courses: ['ear', 'keys'], activeCourse: 'keys', drillStart: { scales: 1 },
+        courses: ['ear', 'keys'], activeCourse: 'keys', drillStart: { scales: 1 }, courseStart: { keys: { legacy: true } },
         ...(facts ? { pathFacts: facts } : {}),
       };
       await new Promise((res, rej) => {
@@ -73,52 +73,33 @@ async function cutOrBroken(page: Page, sel: string): Promise<string[]> {
 }
 
 const TODAY_SEL = ['[data-plan-card] h2', '[data-plan-card] .wk-pill', '[data-plan-card] .wk-split-cap', '[data-plan-card] .wk-split-item', '[data-plan-card] .wk-ctx .chip', '[data-plan-card] .wk-len-step b', '.wk-waiting p', '.wk-waiting button', '.st-stats .st-stat small', '.st-stats .st-stat b', '.v2-topbar .cc-name'].join(', ');
-const PATH_SEL = ['.road .node-text b', '.road .node-tag', '.road .node-go', '.road .unit-banner b', '.path-head .count-chip'].join(', ');
+// IA 2026-12-07: the path screen is gone; its order lives in Progress › Overview "What's next" (old #/path lands there).
+const NEXT_SEL = ['[data-whats-next] .c2-txt > span', '[data-whats-next] .c2-txt small', '[data-whats-next] .c2-gt', '[data-whats-next] .c2-link', '[data-next-unit]', '[data-next-rooms-list] .row-title, [data-next-rooms-list] b'].join(', ');
 
 for (const lang of ['en', 'he'] as const)
   for (const w of WIDTHS)
-    test(`Today plan card and Path: nothing cut or broken mid-word at ${w} px (${lang})`, async ({ page }) => {
+    test(`Today plan card and What's next: nothing cut or broken mid-word at ${w} px (${lang})`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 760 });
       await seed(page, lang);
-      // Path first (it freezes unit 1), then two of its steps opened, so the road shows statuses and a practice step
+      // What's next first (it freezes unit 1), then two of its steps opened, so the order moves on to a practice step
       await page.goto('/?unlock#/path');
-      await expect(page.locator('.road [data-step]').first()).toBeVisible({ timeout: 45_000 });
+      await expect(page.locator('[data-next-step]').first()).toBeVisible({ timeout: 45_000 });
       await page.waitForTimeout(400);
-      const ids = await page.locator('.road [data-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-step')!));
-      const cut = ids.findIndex((id) => id.startsWith('check:u1'));
-      const u1 = ids.slice(0, cut + 1);
+      const u1 = await page.locator('[data-next-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-next-step')!));
       const at = new Date(Date.now() - 86400000).toISOString();
-      await seed(page, lang, { units: [{ id: 'u1', n: 1, steps: u1, checked: [], at }], steps: { [u1[0]]: { stars: 1, at, times: 1, firstAt: at }, [u1[2]]: { stars: 1, at, times: 1, firstAt: at } } });
+      await seed(page, lang, { units: [{ id: 'u1', n: 1, steps: u1, checked: [], at }], steps: { [u1[0]]: { stars: 1, at, times: 1, firstAt: at }, ...(u1[2] ? { [u1[2]]: { stars: 1, at, times: 1, firstAt: at } } : {}) } });
       await page.goto('/?unlock#/path');
-      await expect(page.locator('.road [data-step]').first()).toBeVisible({ timeout: 45_000 });
+      await expect(page.locator('[data-whats-next]')).toBeVisible({ timeout: 45_000 });
       await page.waitForTimeout(600);
-      expect(await cutOrBroken(page, PATH_SEL), 'path').toEqual([]);
-      // one status per node: a node showing its status word carries no ✓ medal beside it
-      expect(await page.locator('.road .node:has(.node-ladder) .check-medal').count()).toBe(0);
-      // no two nodes of a unit read the same
-      const titles = await page.locator('.road .sys .node-text > b').evaluateAll((els) => els.slice(0, 5).map((e) => e.textContent));
+      expect(await cutOrBroken(page, NEXT_SEL), "what's next").toEqual([]);
+      // no two rows read the same
+      const titles = await page.locator('[data-next-step] .c2-txt > span').evaluateAll((els) => els.map((e) => e.textContent));
       expect(new Set(titles).size).toBe(titles.length);
-      // Start is never covered: the topmost element at the pill's centre is the pill itself
-      const go = page.locator('.road .node-go').first();
-      if (await go.count()) {
-        await go.scrollIntoViewIfNeeded();
-        const top = await go.evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          return !!hit && (hit === el || el.contains(hit));
-        });
-        expect(top, 'Start pill on top').toBe(true);
-      }
-      // the sticky header never covers a unit card (its letter badge was half hidden), and its count says what it counts
-      const overlap = await page.evaluate(() => {
-        const head = document.querySelector('.path-head')!.getBoundingClientRect();
-        return Array.from(document.querySelectorAll('.road .unit-banner .unit-letter'))
-          .map((el) => el.getBoundingClientRect())
-          .filter((r) => r.bottom > 0 && r.top < innerHeight && r.top < head.bottom - 1 && r.bottom > head.top).length;
-      });
-      expect(overlap, 'unit badge under the header').toBe(0);
-      await expect(page.locator('.path-head .count-chip')).toHaveText(lang === 'he' ? /^\d+ מתוך \d+ צעדים$/ : /^\d+ of \d+ steps$/);
-      await expect(page.locator('.road .unit-banner small').first()).not.toContainText(/around|בסביבות/);
+      // the practice rooms and topics open in place and are not cut either
+      await page.locator('[data-next-rooms]').click();
+      await expect(page.locator('[data-next-rooms-list]')).toBeVisible();
+      expect(await cutOrBroken(page, NEXT_SEL), "what's next, rooms open").toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 
       await page.goto('/?unlock#/');
       const card = page.locator('[data-plan-card]');

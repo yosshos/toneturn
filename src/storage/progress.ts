@@ -527,6 +527,10 @@ export interface Settings {
   /** SPEC-PATH-ROLE §6 Q3: "guide me" (default) — the workout has a New block from the path; "I choose" — no New
    *  block (strengthen + review), the path fills in from what the player does. */
   pathMode?: import('../engine/workout2').PathMode;
+  /** IA 2026-12-07 (owner): concepts skipped with "Skip, I know this" in front of their lesson (step id → when). The
+  *  workout never offers that lesson again (workout2.skippedSteps); no ✓ — the concept's practice still counts. Synced
+  *  with the settings (every device keeps the same skips). */
+  conceptSkips?: Record<string, string>;
   // ---- stats (spec AG) ----
   /** Share my stats with friends (S9). */
   shareStats?: import('../engine/stats').ShareStats;

@@ -165,12 +165,14 @@ for (const [vw, vh, tag] of [[390, 844, 'phone-he'], [1280, 800, 'wide-he']] as 
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await seedPath(page, 'he', 'ear', []);
+      // IA 2026-12-07: the path screen is gone; its order (and "About this unit" / "About this course") lives in
+      // Progress › Overview "What's next", where the old #/path address lands.
       await page.goto('/?openers=1#/path');
       await expect(page.locator('[data-course-intro]')).toBeVisible();
       if (process.env.SHOTS) await page.screenshot({ path: `docs/openers-shots/about-course-${tag}.png` });
-      const first = page.locator('.unit-banner.current').first();
+      const first = page.locator('[data-next-step]').first();
       await expect(first).toBeVisible();
-      await page.locator('li.node.current .node-btn').first().click();
+      await first.click();
       const op = page.locator('[data-opener="unit"]');
       await expect(op).toBeVisible();
       await walkScenes(page, 'unit', tag);
@@ -180,9 +182,9 @@ for (const [vw, vh, tag] of [[390, 844, 'phone-he'], [1280, 800, 'wide-he']] as 
       await expect(op).toHaveCount(0);
       // Start replaced the first screen: the step opens (the lesson, or its mini-lesson), not the path again.
       await expect(page.locator('main.lesson, .mini-lesson, [data-mini]').first()).toBeVisible({ timeout: 15_000 });
-      // Back on the path: the unit opener does not play again on its own, but "About this unit" replays it.
+      // Back on What's next: the unit opener does not play again on its own, but "About this unit" replays it.
       await page.goto('/?openers=1#/path');
-      await page.locator('li.node.current .node-btn').first().click();
+      await page.locator('[data-next-step]').first().click();
       await expect(op).toHaveCount(0);
       await page.goto('/?openers=1#/path');
       await page.locator('[data-unit-about]').first().click();

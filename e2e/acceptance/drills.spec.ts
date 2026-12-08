@@ -65,7 +65,9 @@ ${keyTx}`);
   judge('L-020, L-012, S-025', [['10ths / offset intervals', has(/10ths|tenths/i, A + keyTx)], ['register jumps', has(/register|jump/i, A + keyTx)], ['two-hand arpeggios (split / hand over hand / interlocking)', has(/hand over hand|hand-over-hand|two-hand arpeggio|interlock/i, A + keyTx)], [`key page complete (rows: ${rows.join(',')})`, rows.length >= 6]]);
   judge('L-022', [[`triad pairs covered deeply (${count(/triad pair/i)} mentions)`, count(/triad pair/i) >= 3], ['voicings / spread / voice-leading', has(/triad pair[^\n]*(spread|voic|lead)/i)]]);
   judge('L-023', [['a touch / control family', has(/control/i, cat.hub)], ['dynamics or evenness stages', has(/dynamic|even|crescendo|legato|staccato/i)]]);
-  judge('L-025', [['contrary motion in scales', has(/contrary/i, A + keyTx)], ['Philipp independence exercises', has(/Philipp/i)], ['melodic / harmonic minor', has(/melodic minor/i) && has(/harmonic minor/i)]]);
+  judge('L-025', [['contrary motion in scales', has(/contrary/i, A + keyTx)], // Philipp-style independence = the k-indep family "Hand independence" (docs/AUDIT-SCALES.md §3: our own patterns in
+    // his style, so the app never names him on them)
+    ['Philipp-style independence exercises (Hand independence)', has(/Hand independence|עצמאות הידיים/i)], ['melodic / harmonic minor', has(/melodic minor/i) && has(/harmonic minor/i)]]);
   judge('L-029', [['the container is called "Drills" (hub heading)', /Drills/.test(cat.hub)]]);
   judge('L-030', [['switching scales mid-run', has(/switch/i)]]);
   judge('L-032', [['hand-over-hand two-hand arpeggio', has(/hand over hand|hand-over-hand/i, A + keyTx)]]);
