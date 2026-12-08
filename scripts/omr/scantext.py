@@ -9,12 +9,12 @@ The text format (one line per bar and voice; '#' starts a comment):
   @ clef1=G clef2=F                 the clef of the upper / lower staff (G or F) from the next bar on (display only)
   @ short=1                         the next bar only is shorter than the time signature (in quarters), as printed
                                     before a repeat sign that completes the pickup
-  12 1: c5:4 e5 g5:8. a5:16 [c5,e5]:2   bar 12, voice 1 (voices 1-2 upper staff, 3-4 lower staff)
+  12 1: c5:4 e5 g5:8. a5:16 [c5,e5]:2   bar 12, voice 1 (voices 1-2 upper staff, 3-5 lower staff)
 Comments: a line starting with # or " # " to the end of a line.
 Tokens: a pitch is a letter, accidentals (# / b, or n for a printed natural), octave (c4 = middle C), all as printed
 (the key signature is NOT applied: write the sounding spelling). ':' + 1/2/4/8/16/32 + dots sets the written value,
 which carries over to the next tokens until changed. 'r' is a rest, [a,b,c] a chord, a trailing '~' ties into the
-next note of the voice with the same pitch, a leading 'g' marks a grace note (but gb5 is G flat, not a grace B; no length; the value is the printed
+next note of the voice with the same pitch (inside a chord, [d5,f#5~] ties the F sharp only), a leading 'g' marks a grace note (but gb5 is G flat, not a grace B; no length; the value is the printed
 one), 't3' before a group of values in brackets {..} is a triplet: t3{c5:8 d5 e5}.
 Each voice must fill its bar exactly (a voice may be left out of a bar). Bars are numbered from 1 (the pickup bar 0)."""
 import re
@@ -79,7 +79,7 @@ def parse(text):
         if m:
             marks.append((int(m.group(1)), 'forward' if line.startswith('|:') else 'backward'))
             continue
-        m = re.match(r'(\d+)\s+([1-4]):\s*(.*)$', line)
+        m = re.match(r'(\d+)\s+([1-5]):\s*(.*)$', line)
         if not m:
             raise ScanTextError(f'line {ln}: expected "<bar> <voice>: tokens"')
         bar, voice, body = int(m.group(1)), int(m.group(2)), m.group(3)
@@ -154,7 +154,12 @@ def events(body, where):
         else:
             names = what[1:-1].split(',') if what.startswith('[') else [what]
             ev['rest'] = False
-            ev['pitches'] = [pitch(x.strip(), where) for x in names]
+            ev['pitches'] = []
+            for x in names:  # a '~' on one pitch inside a chord ties that pitch only: [d5,f#5~]
+                x = x.strip()
+                pp = pitch(x.rstrip('~'), where)
+                pp['tie'] = x.endswith('~')
+                ev['pitches'].append(pp)
         out.append(ev)
     return out
 
@@ -172,13 +177,13 @@ def notes_of(bars):
                     raise ScanTextError(f'bar {b} voice {v}: more than the bar holds')
                 for p in ev['pitches']:
                     n = dict(p, bar=b, at=pos, dur=ev['dur'], voice=v, grace=ev['grace'], val=ev['val'], dots=ev['dots'],
-                             tuplet=ev['tuplet'], tie_start=ev['tie'], tie_stop=False)
+                             tuplet=ev['tuplet'], tie_start=ev['tie'] or p['tie'], tie_stop=False)
                     prev = open_ties.pop((v, p['midi']), None)
                     if prev is not None and not ev['grace']:
                         n['tie_stop'] = True
                     elif prev is not None:
                         open_ties[(v, p['midi'])] = prev
-                    if ev['tie']:
+                    if n['tie_start']:
                         open_ties[(v, p['midi'])] = n
                     out.append(n)
                 pos += ev['dur']
@@ -363,7 +368,7 @@ def name(p):
 def tokens(evs):
     out, cur = [], None
     for ev in evs:
-        what = 'r' if ev['rest'] else name(ev['pitches'][0]) if len(ev['pitches']) == 1 else '[' + ','.join(name(p) for p in ev['pitches']) + ']'
+        what = 'r' if ev['rest'] else name(ev['pitches'][0]) if len(ev['pitches']) == 1 else '[' + ','.join(name(p) + ('~' if p.get('tie') and not ev['tie'] else '') for p in ev['pitches']) + ']'
         v = (ev['val'], ev['dots'])
         out.append(('g' if ev['grace'] else '') + what + (f':{v[0]}' + '.' * v[1] if v != cur or ev['grace'] else '') + ('~' if ev['tie'] else ''))
         if not ev['grace']:
