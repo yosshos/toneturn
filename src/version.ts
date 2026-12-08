@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.9',
+    date: '2026-12-08',
+    en: ['Skill map is never empty: started areas show what you passed and what waits for a second day', 'Learning pace now also adapts drills and ear training, rising only on clear evidence', 'Smoother voice leading in piano progressions, heads and ballad shells', 'Two more Bach pieces in the library (BWV 928, 925)', 'End screen never shows zero minutes after real practice'],
+    he: ['מפת הכישורים אף פעם לא ריקה: תחומים שהתחלתם מראים מה עבר ומה מחכה ליום נוסף', 'קצב הלמידה מתאים עכשיו גם את התרגילים ואת אימון השמיעה, ועולה רק על סמך ראיות ברורות', 'הובלת קולות חלקה יותר בהרמוניות בפסנתר, בנושאים ובבלדות', 'עוד שתי יצירות של באך בספרייה (BWV 928, 925)', 'מסך הסיום לא מראה אפס דקות אחרי תרגול אמיתי'],
+  },
+  {
     version: '0.195.8',
     date: '2026-12-08',
     en: ['Daily workout now picks every exercise with the same engine as By key and By topic, so tempo and progress carry over between them', 'End screen: your session always counts in the week, month and year, never 0 min', 'Bach Little Preludes BWV 924 and 939 added from the original edition; BWV 926 and 999 corrected against it'],
