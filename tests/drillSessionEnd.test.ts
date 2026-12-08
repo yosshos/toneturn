@@ -60,6 +60,6 @@ describe('the drills end-of-session summary', () => {
     expect(s.fresh).toEqual([]);
     expect(s.takes).toBe(2);
     expect(drillSummaryWords(drillSummary([]), 'en').small).toBe('');
-    expect(shortTitle('C major · RH · 2 octaves · eighths')).toBe('C major · RH');
+    expect(shortTitle('C major · 1 oct · RH · eighths')).toBe('C major · 1 oct · RH');
   });
 });

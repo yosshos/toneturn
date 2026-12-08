@@ -40,8 +40,9 @@ export interface DrillSummary {
   spark: { kind: 'acc' | 'tempo'; pts: SparkPoint[] } | null;
 }
 
-/** An item's title, short enough for one line of the summary: its first two parts ("C major · RH"). */
-export const shortTitle = (t: string): string => t.split(' · ').slice(0, 2).join(' · ');
+/** An item's title, short enough for one line of the summary: its first three parts ("C major · 1 oct · RH"), so two
+ *  hands of one scale stay apart. */
+export const shortTitle = (t: string): string => t.split(' · ').slice(0, 3).join(' · ');
 
 const unitKey = (t: DrillSumTake) => `${t.unit}|${t.per?.en ?? ''}`;
 
