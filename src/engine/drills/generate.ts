@@ -1156,13 +1156,15 @@ function cadenceProg(kind: string, minor: boolean): CadStep[] {
         { rh: I, bass: 0 },
       ];
     case 'cadence-deceptive':
+      // voice-leading ledger part 2 (2026-12-08): the complete V7 over its root (B D F above G) — its tones fall by step into
+      // vi with the 3rd doubled (the textbook resolution); the 3-note V7 (B F G) could only reach vi by a leap or parallel 8ves
       return [
         { rh: I, bass: 0 },
         { rh: IV, bass: 5 },
-        { rh: V7, bass: 7 },
+        { rh: V7f, bass: 7 },
         { rh: vi, bass: minor ? 8 : 9 },
         { rh: ii, bass: 5 },
-        { rh: V7, bass: 7 },
+        { rh: V7f, bass: 7 },
         { rh: I, bass: 0 },
       ];
     // ── canon wave 3 (canon-waves-3-4-sources.md §3.1–3.7)
@@ -1370,7 +1372,8 @@ function cadenceBass(prog: CadStep[], key: number): number[] {
   return out;
 }
 /** The canon wave 3 cadence kinds: planned over the whole progression (planCadence), not chord by chord. */
-const CAD_PLANNED = new Set(['cadence-half', 'cadence-phc', 'cadence-inv', 'cadence-rcm8', 'cadence-rcm9', 'cadence-octave']);
+// (voice-leading ledger part 2, 2026-12-08: the deceptive cadence too - chord by chord its RH leapt a 4th into vi)
+const CAD_PLANNED = new Set(['cadence-half', 'cadence-phc', 'cadence-inv', 'cadence-rcm8', 'cadence-rcm9', 'cadence-octave', 'cadence-deceptive']);
 /**
  * The right hand of a whole cadence at once (canon wave 3; owner 2026-12-07, minimal motion): every 3-note placement of
  * each chord (inside an octave, the chord's tones with the bass, only the doublings the step names, never the leading
