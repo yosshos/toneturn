@@ -10,7 +10,7 @@ import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } 
 import { barCounts, judgeTake, takeLine, worstBar } from './judge';
 import { recoveryLine } from './recovery';
 import { flexJudge, type FlexResult } from './rubato';
-import { recordFlowRep, recordMemory, recordPre, type FlowEvent, type FlowState, type FlowTask } from './stages';
+import { recordFlowRep, recordMemory, recordPre, recordSpotPre, type FlowEvent, type FlowState, type FlowTask } from './stages';
 import { barLabel } from './toDrill';
 import type { Piece } from './score';
 import type { PieceInstrument, TakeSrc } from './instrument';
@@ -55,8 +55,21 @@ export interface PieceTakeIn {
   day: string;
 }
 
+/**
+ * 2026-12-08 (two takes logged at ♩140 with 0 % right, a warm-up at 12 %): a take the player hardly played — under
+ * NOT_PLAYED of the written notes even tried, the rest missing — is a stray start (a take that began by itself while he
+ * was still reading the last line), not a performance: it is not graded, recorded or logged, and the next take waits for
+ * him (no count-in by itself). A real attempt, however rough, plays more than a quarter of the notes.
+ */
+export const NOT_PLAYED = 0.25;
+export const notPlayed = (m: Pick<TakeMetrics, 'missing' | 'perNote'>): boolean => {
+  const n = m.perNote?.length ?? 0;
+  return n >= 4 && (n - (m.missing ?? 0)) / n < NOT_PLAYED;
+};
+
 export interface PieceTakeOut {
-  kind: 'pre' | 'memory' | 'rep';
+  /** 'void': not played (notPlayed) — nothing recorded. */
+  kind: 'pre' | 'memory' | 'rep' | 'void';
   plan: PlanState;
   flow: FlowState;
   events: (CoachEvent | FlowEvent)[];
@@ -85,6 +98,13 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const m = g.m;
   const played = g.played;
   const base = { m, played, src };
+  if (!ft.pre && notPlayed(m)) return { ...base, kind: 'void', plan, flow, events: [], res: { acc: m.accuracy, timingOk: false, errorBar: null }, clean: false, why: null, whyEn: null };
+  if (ft.pre && task.spot === 'free') {
+    // the trouble spot's untimed pass (coach.ts): practice, never toward the tempo
+    const stopped = m.hesitations > 1;
+    const r = recordSpotPre(plan, flow, { acc: m.accuracy, stopped });
+    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: r.events, res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }), why: null, whyEn: m.why?.en ?? null };
+  }
   if (ft.pre) {
     const stopped = m.hesitations > 1;
     const r = recordPre(plan, flow, task.chunk, ft.pre, { acc: m.accuracy, stopped });

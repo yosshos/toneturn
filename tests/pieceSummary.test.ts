@@ -166,7 +166,9 @@ describe('wiring', () => {
   const p = readFileSync('src/ui/Pieces.tsx', 'utf8');
   it('every take goes into the stored session; minutes are the active minutes, booked once in leave()', () => {
     expect(p.match(/\brecord\(\{/g)?.length).toBe(2);
-    expect(p).toMatch(/onSave\(\{ \.\.\.sp, plan: pl, flow: fl, \.\.\.extra\.current \}\)/);
+    // 2026-12-08: every save carries the minutes per day from the credited days (never a stored 0, right after each take)
+    expect(p).toMatch(/onSave\(\{ \.\.\.sp, plan: pl, flow: fl, \.\.\.extra\.current, minutes: dayMinutes\(sp\.minutes, extra\.current\.days\) \}\)/);
+    expect(p).not.toMatch(/\[day\]: \(sp\.minutes\[day\] \?\? 0\) \+/);
     expect(p).toMatch(/const min = s \? activeMinutes\(s\.activeMs, s\.takes\.length\) : 0;/);
     expect(p).not.toMatch(/Date\.now\(\) - t0\.current/);
     expect(p.match(/onMinutes\(/g)?.length).toBe(2); // leave, and the last session once on opening

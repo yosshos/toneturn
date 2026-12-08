@@ -7,7 +7,8 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import { unzipMxl } from '../engine/leadsheet';
 import { parseMidi, parseMusicXml, type Piece } from '../engine/piece/score';
-import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { SPOT_LINES } from '../engine/drills/coachPhrases';
 import { barLabel, chunkDrill, withCountIn } from '../engine/piece/toDrill';
 import { hasJump, passOf, repeatStyleFor } from '../engine/piece/repeats';
 import { continuePieces as continueRows, type ContinueRow } from '../engine/piece/continue';
@@ -30,7 +31,7 @@ import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTak
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
-import { activeMinutes, addTake, cleanTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
+import { activeMinutes, addTake, dayMinutes, cleanTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
 import { PieceSummary } from './PieceSummary';
 import { BetweenTakes } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
@@ -42,7 +43,7 @@ import { pieceTake } from '../engine/piece/take';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
-import { flowFor, flowTask, initFlow, meet, memoryOpen, practiseFirst, recordPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { flowFor, flowTask, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
 import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import type { LibraryItem } from '../engine/library/schema';
@@ -189,6 +190,9 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
     case 'hands-L': return he ? `${partAlone(inst, 'L', lang)}, ${bars}, בלי טמפו.` : `${partAlone(inst, 'L', lang)}, ${bars}, no tempo.`;
     case 'rubato': return he ? `${together(inst, lang)}, לאט ובלי טמפו: ${bars}.` : `${together(inst, lang)}, slowly, no tempo: ${bars}.`;
   }
+  // 2026-12-08: the trouble spot's loop and its join-back steps (its untimed pass has the rubato brief above)
+  if (t.spot === 'loop') return he ? `התיבות הקשות: ${bars}, ${at}. ${SPOT_EXIT} פעמים נקי ברצף בטמפו של היצירה.` : `The hard bars: ${bars}, ${at}. ${SPOT_EXIT} clean in a row at the piece's tempo.`;
+  if (t.spot === 'join') return he ? `מחברים אחורה: ${bars} ברצף, ${at}.` : `Joining back: ${bars} in one go, ${at}.`;
   if (ft.stage === 'music') return inst.id === 'piano' ? (he ? `${bars} ${at}. עכשיו גם המוזיקה: הדינמיקה, המגע והפדל הכתובים.` : `${cap(bars)} ${at}. Now the music too: the written dynamics, touch and pedal.`) : he ? `${bars} ${at}. עכשיו גם המוזיקה: ${inst.musicWords.he}.` : `${cap(bars)} ${at}. Now the music too: ${inst.musicWords.en}.`;
   switch (t.kind) {
     case 'loop': return he ? `${bars} לבד, ${at}.` : `${cap(bars)} on its own, ${at}.`;
@@ -236,7 +240,9 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
-const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'focus', 'reconnect', 'slower', 'ease', 'hold', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
+const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'spotDone', 'spot', 'spotBack', 'spotAway', 'spotReturn', 'spotJoin', 'spotFree', 'spotTimed', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'focus', 'reconnect', 'spotStreak', 'spotUp', 'slower', 'ease', 'hold', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
+/** Trouble-spot moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
+const SPOT_OWN = new Set<CoachEvent['k']>(['spot', 'spotFree', 'spotJoin', 'spotBack', 'spotAway', 'spotReturn', 'spotDone']);
 /** The coach's events, most important first (coachLine says the first). */
 const coachPick = (evs: CoachEvent[]): CoachEvent[] => COACH_PICK.map((k) => evs.find((x) => x.k === k)).filter((e): e is CoachEvent => !!e);
 /**
@@ -247,13 +253,20 @@ export function coachBars(evs: CoachEvent[], plan: PlanState): { from: number; t
   const e = coachPick(evs)[0];
   if (!e) return null;
   if (e.k === 'stepBack') return { from: e.bar, to: e.bar };
-  if (e.k === 'focus') return { from: e.from, to: e.to };
+  if (e.k === 'focus' || e.k === 'spot' || e.k === 'spotFree' || e.k === 'spotJoin' || e.k === 'spotBack' || e.k === 'spotReturn') return { from: e.from, to: e.to };
+  if (e.k === 'spotAway') return { from: Math.min(e.from, e.spotFrom), to: Math.max(e.to, e.spotTo) };
+  if (e.k === 'spotDone') {
+    const c = plan.chunks.find((x) => x.id === e.chunk);
+    return c ? { from: c.from, to: c.to } : null;
+  }
   if (e.k === 'join' || e.k === 'newChunk' || e.k === 'chunkDone' || e.k === 'rotate') {
     const c = plan.chunks.find((x) => x.id === e.chunk);
     return c ? { from: c.from, to: c.to } : null;
   }
   return null;
 }
+/** The tempo a trouble-spot task climbs to (the spot's own target), shown in place of the piece's final goal; null off the spot. */
+export const spotGoal = (plan: PlanState, task: Task): number | null => (task.spot && task.spot !== 'away' && plan.spot ? plan.spot.goal : null);
 /** The coach's words for what just happened (one line, the most important event). */
 export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: PlanState, wrong = 0): string | null {
   const he = lang === 'he';
@@ -261,6 +274,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
     const c = plan.chunks.find((x) => x.id === id);
     return c ? barLabel(p, c.from, c.to, lang) : '';
   };
+  const lbl = (a: number, b: number) => ({ en: barLabel(p, a, b, 'en'), he: barLabel(p, a, b, 'he') });
   for (const e of coachPick(evs)) {
     switch (e.k) {
       case 'reviewRun':
@@ -289,6 +303,23 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'stepUp': if (wrong > 0) return he ? `עבר — עולים ל־♩ = ${e.tempo}.` : `Passed — up to ♩ = ${e.tempo}.`;
         return e.big ? (he ? `נקי ובביטחון — צעד גדול יותר: ♩ = ${e.tempo}.` : `Clean, with room to spare — a bigger step: ♩ = ${e.tempo}.`) : he ? `נקי — עולים ל־♩ = ${e.tempo}.` : `Clean — up to ♩ = ${e.tempo}.`;
       case 'burst': return he ? 'עכשיו פרץ קצר אחד בטמפו המלא — רק התיבה הראשונה.' : 'Now one short burst at full tempo — just the first bar.';
+      // 2026-12-08: the trouble spot (coach.ts Spot) — one short line per move, from coachPhrases SPOT_LINES
+      case 'spot': return SPOT_LINES.enter(lbl(e.lo, e.hi), lbl(e.from, e.to), e.errors, e.free, e.tempo)[lang];
+      case 'spotFree': return SPOT_LINES.free(lbl(e.from, e.to), Math.round(e.acc * 100))[lang];
+      case 'spotTimed': return SPOT_LINES.timed(e.tempo)[lang];
+      case 'spotUp': return SPOT_LINES.up(e.tempo, e.goal)[lang];
+      case 'spotStreak': return SPOT_LINES.streak(e.tempo, e.n, e.of)[lang];
+      case 'spotJoin': return SPOT_LINES.join(lbl(e.from, e.to), e.tempo)[lang];
+      case 'spotBack': {
+        const sp = plan.spot;
+        return SPOT_LINES.back(sp ? lbl(sp.lo, sp.hi) : lbl(e.from, e.to), lbl(e.from, e.to), e.tempo)[lang];
+      }
+      case 'spotAway': return SPOT_LINES.away(lbl(e.spotFrom, e.spotTo), lbl(e.from, e.to))[lang];
+      case 'spotReturn': return SPOT_LINES.ret(lbl(e.from, e.to), e.tempo)[lang];
+      case 'spotDone': {
+        const c = plan.chunks.find((x) => x.id === e.chunk);
+        return SPOT_LINES.done(lbl(e.from, e.to), c ? lbl(c.from, c.to) : lbl(e.from, e.to), e.tempo)[lang];
+      }
       case 'rest': return he ? 'הדיוק יורד — זה זמן טוב להפסקה קצרה.' : 'Accuracy is slipping — a good moment for a short break.';
       case 'rotate': return he ? `לרענן את האוזן: עכשיו ${range(e.chunk)}, ונחזור לכאן אחר כך.` : `Fresh ears: ${range(e.chunk)} now — we'll come back to this one.`;
     }
@@ -602,6 +633,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const pausedAt = useRef<number | null>(null);
   /** The last session is summed up (and its minutes booked) once, whatever re-runs the opening effect. */
   const staleShown = useRef(false);
+  /** A take was recorded on this screen and its session is not closed yet (closed on the way out, whatever the way). */
+  const tookHere = useRef(false);
+  const closeRef = useRef<() => void>(() => {});
   // score cursor: beat steps from the take, glided between beats at the take's tempo
   const [cursor, setCursor] = useState<number | null>(null);
   const [marks, setMarks] = useState<Map<number, NoteMark> | undefined>(undefined);
@@ -700,6 +734,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       between.current?.stop();
       speech.current?.abort();
       if (timer.current) window.clearTimeout(timer.current);
+      // left without Back (the menu, another route): the session is closed and its minutes booked now
+      if (tookHere.current && extra.current.session?.takes.length) closeRef.current();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // owner 2026-12-05: every take counts in — one bar, two below ♩ = 60 (a slow bar is long to find the tempo in)
@@ -710,7 +746,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
   /** Every save carries the session, the days and the run record (never lost on a reload). */
-  const save = (pl: PlanState, fl: FlowState) => onSave({ ...sp, plan: pl, flow: fl, ...extra.current });
+  // (and the minutes per day, from the credited days: right after every take — 2026-12-08)
+  const save = (pl: PlanState, fl: FlowState) => onSave({ ...sp, plan: pl, flow: fl, ...extra.current, minutes: dayMinutes(sp.minutes, extra.current.days) });
   /** The rest prompt (a question that holds everything) and the end-of-session summary. */
   const [rest, setRest] = useState<RestState>('closed');
   const [summary, setSummary] = useState<{ data: PieceSummaryData; words: SummaryWords; next: string | null; nudge: string | null; stale?: boolean } | null>(null);
@@ -748,6 +785,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       if (st.run >= 3) onPieceRun?.(sp.libId ?? sp.id, st.run, take.at, lib ? { en: lib.title.en, he: lib.title.he } : { en: p.title, he: p.title });
     }
     extra.current = { ...x, session, days, bestRun };
+    tookHere.current = true;
     // owner 2026-12-07: the session's activity record grows with every take (no Back needed, nothing waits for the
     // next opening on this device): the phone's Progress shows it within seconds
     activityStore.noteSession({ id: pieceSessionId(settings.activeCourse, session.startedAt), lessonId: 'log:piece', course: normCourse(settings.activeCourse), startedAt: session.startedAt, lastAt: take.at, durationMs: session.activeMs, takes: session.takes.length, clean: session.takes.filter(cleanTake).length });
@@ -781,7 +819,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const at = new Date(s.takes[s.takes.length - 1].at);
     const day = localDay(at);
     extra.current = { ...extra.current, session: undefined, sessions: pushStat(extra.current.sessions, { ...statOf(sum.data, day), sid: s.id }), closed: closeSession(extra.current.closed, s.id) };
-    onSave({ ...sp, plan, flow, ...extra.current, minutes: { ...sp.minutes, [day]: (sp.minutes[day] ?? 0) + sum.data.minutes } });
+    onSave({ ...sp, plan, flow, ...extra.current, minutes: dayMinutes(sp.minutes, extra.current.days) });
     // booked on the day it was practised: opening a piece never keeps today's streak alive (review S1)
     if (sum.data.minutes >= 1) onMinutes(sum.data.minutes, sum.data.clean, at, s.startedAt);
     setSummary(sum);
@@ -814,6 +852,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const back = () => (summary || !hasTakes() ? leave() : endSession());
   /** Leave: the session's active minutes are booked once (the same number the summary showed) and it is closed. */
   const leave = () => {
+    closeOut();
+    onBack();
+  };
+  /** The session closed and its minutes booked once — on Back / Done, and when the screen goes away another way (the
+   *  menu, another route: 2026-12-08, 17 minutes left unbooked until the piece was opened again). */
+  const closeOut = () => {
     between.current?.stop();
     const cur = pending.current ?? { pl: plan, fl: flow };
     speech.current?.abort();
@@ -827,10 +871,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       extra.current = { ...extra.current, sessions: pushStat(extra.current.sessions, { ...statOf(data, day), sid: s.id }), closed: closeSession(extra.current.closed, s.id) };
     }
     extra.current = { ...extra.current, session: undefined };
-    onSave({ ...sp, plan: cur.pl, flow: cur.fl, ...extra.current, minutes: { ...sp.minutes, [day]: (sp.minutes[day] ?? 0) + min } });
+    tookHere.current = false;
+    onSave({ ...sp, plan: cur.pl, flow: cur.fl, ...extra.current, minutes: dayMinutes(sp.minutes, extra.current.days) });
     if (min >= 1) onMinutes(min, cleanN, lastAt, s?.startedAt);
-    onBack();
   };
+  closeRef.current = closeOut;
   /** "Practise these bars": the weak bars go to the coach's trouble queue and practice carries on at once (§2.4, Q5). */
   const practise = () => {
     if (!summary) return;
@@ -842,6 +887,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     save(pl, fl);
     apply(pl, fl, true);
     void say([briefOf(flowTask(pl, fl, p), p, lang, inst)]);
+  };
+  /** The trouble spot's untimed offer skipped (one tap): the loop in time, its brief said. */
+  const skipFree = () => {
+    const r = skipSpotFree(plan);
+    between.current?.stop();
+    after(r.state, flow, null);
   };
   /** Done on the last session shown at opening: practice goes on (the session is already booked). */
   const carryOn = () => {
@@ -908,13 +959,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   /** Same kind of task (the short "Next:" line names the new passage; a new kind says its brief). */
   const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
   const changed = (a: FlowTask, b: FlowTask) => !b.task || !a.task || !sameKind(a, b) || a.task.chunk !== b.task.chunk || a.task.from !== b.task.from || a.task.to !== b.task.to;
-  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; recovery?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null } = {}) => {
+  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; recovery?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null; /** The coach line names the next task's bars and tempo itself (a trouble-spot move): no brief beside it. */ own?: boolean } = {}) => {
     // owner 2026-12-04 (round-1 N5): a repeat going to the ladder starts at the tempo its learned copy reached
     const pl = seedRepeatTempo(pl0, p);
     // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
     // issue, or the coach's result — then straight on; no second phrase after a pause, no review after every take.
     const nft = flowTask(pl, fl, p);
-    const brief = changed(ft, nft) ? briefOf(nft, p, lang, inst) : null;
+    const brief = changed(ft, nft) && !(o.own && ln0) ? briefOf(nft, p, lang, inst) : null;
     const flowOn = sameKind(ft, nft);
     const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
     // review 2 S3: the same kind moving to a new passage says only the count and "Next: bars 5–8, ♩ = 60." — the
@@ -1016,7 +1067,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   /** Stages 1–3: one untimed pass. */
   const onPre = (acc: number, stopped: boolean, miss?: WaitMiss, log?: WaitLog) => {
     if (!task || !ft.pre) return;
-    const r = recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped }, task.kind === 'trouble' ? { bar: task.to } : {});
+    // 2026-12-08: the trouble spot's untimed pass goes to the coach's spot (practice, never toward the tempo)
+    const sr = task.spot === 'free' ? recordSpotPre(plan, flow, { acc, stopped }) : null;
+    const r = sr ?? recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped }, task.kind === 'trouble' ? { bar: task.to } : {});
     const ok = repClean({ acc, timingOk: true, stopped });
     // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
     const issue = ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps));
@@ -1040,7 +1093,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     }
     record({ durMs: log?.durMs ?? takeMs(task.from, task.to, slow), kind: 'pre', chunk: task.chunk, from: task.from, to: task.to, tempo: 0, clean: ok, acc, wrongBars, ...(log?.stopBars?.length ? { stopBars: log.stopBars } : {}) }, 'midi');
     // a missed untimed pass has no step to name ("not clean yet — again" only repeats the count's "again")
-    after(r.plan, r.flow, ok ? flowLine(r.events, lang, inst, wrong) : null, { take: true, issue, wrong, clean: ok });
+    if (sr) return after(sr.plan, sr.flow, coachLine(sr.events, lang, p, sr.plan, wrong), { take: true, issue, wrong, clean: ok });
+    after(r.plan, r.flow, ok ? flowLine(r.events as FlowEvent[], lang, inst, wrong) : null, { take: true, issue, wrong, clean: ok });
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
@@ -1073,6 +1127,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (!task || !drill) return;
     // ONE take path for every instrument (piece/take.ts): the adapter grades, the shared judge and coach decide
     const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()) });
+    if (out.kind === 'void') {
+      // 2026-12-08: a take hardly played (a stray start) is not a take: nothing recorded, and the next one waits for the
+      // player (a note or Play starts it; no count-in by itself)
+      setLine(he ? 'לא נוגן — מתחילים כשתנגנו.' : 'Not played — it starts when you play.');
+      setIssue(null);
+      setAuto(false);
+      setGen((g) => g + 1);
+      return;
+    }
     const m = out.m;
     const played = out.played;
     setLast(m);
@@ -1100,7 +1163,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
     const fl0 = flowLine(flowEvs, lang, inst, w.wrong);
-    after(out.plan, out.flow, fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan) });
+    after(out.plan, out.flow, fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)) });
   };
   const kindLabel = (t: Task) => (t.kind === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
@@ -1240,8 +1303,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 {barLabel(p, task.from, task.to, lang)}
               </span>{' '}
               · {tx.tempo} {untimed && wait ? task.tempo : bpm}
-              <small> / {plan.target}</small>
+              {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
+                  piece's working tempo), not the piece's final goal */}
+              <small data-piece-goal={spotGoal(plan, task) ? 'spot' : 'piece'}> / {spotGoal(plan, task) ?? plan.target}</small>
             </span>
+            {/* 2026-12-08: the trouble spot's untimed pass is an offer — one tap goes straight to the loop in time; playing
+                starts the untimed pass (hands-free) */}
+            {task.spot === 'free' && !paused && (
+              <button className="btn ghost small pc-spot-skip" onClick={skipFree} data-spot-skip="1">
+                {he ? 'לנגן בקצב' : 'Play in time'}
+              </button>
+            )}
           </div>
           {line && (
             <p className="pc-coach" aria-live="polite">
