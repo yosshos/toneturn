@@ -110,6 +110,21 @@ export function creditDay(days: Record<string, DayCredit> | undefined, day: stri
   return next;
 }
 
+/**
+ * 2026-12-08 (the piece's minutes said 0 for a day of 17 active minutes): the piece's minutes per day follow its credited
+ * days — the same active time every take adds (creditDay), in the shared session-minutes rule (activeMinutes) — so they
+ * are right after every take, not only once the session is closed with Back, and never a stored 0. Pure.
+ */
+export function dayMinutes(prev: Record<string, number> | undefined, days: Record<string, DayCredit> | undefined): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [d, m] of Object.entries(prev ?? {})) if (m > 0) out[d] = m;
+  for (const [d, c] of Object.entries(days ?? {})) {
+    const m = activeMinutes(c.ms, c.ms > 0 ? 1 : 0);
+    if (m > (out[d] ?? 0)) out[d] = m;
+  }
+  return out;
+}
+
 const addDays = (day: string, n: number): string => {
   const [y, m, d] = day.split('-').map(Number);
   const t = new Date(Date.UTC(y, m - 1, d + n));

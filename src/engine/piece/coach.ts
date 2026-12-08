@@ -10,6 +10,11 @@
 // Duke, Simmons & Cash 2009 (the best pianists fixed errors at once and moved on once a passage was right).
 // Multi-chunk tasks (joins, whole runs, a block's warm-up; 2026-12-07): judged per chunk, so a miss whose errors sit in
 // one chunk works that chunk, its seam, then the block (the concentration rule, below) — never the whole block slower.
+// The trouble spot (owner 2026-12-08, the Minuet bars 46–47 — 9 fails over two days, the whole piece rerun at 75, 71,
+// 67): a bar that failed in SPOT_FAILS takes is a known spot. A multi-chunk miss there goes straight to the spot — the
+// bars plus one entry bar — and never lowers the whole run's tempo; an untimed pass first when the spot is far under
+// "almost" or keeps failing; a local loop up to the tempo the rest of the piece is played at, SPOT_EXIT clean in a row
+// there; then joined backwards in widening steps at that tempo; the whole piece once, as the final check (section below).
 
 import type { Piece } from './score';
 import { afterMiss, CATCH_UP, HOLDS_BACK, missBpm, stepCtx, tempoStep } from '../drills/tempoRule';
@@ -120,6 +125,10 @@ export interface PlanState {
   fullRuns: string[];
   done: boolean;
   log: RepLog[];
+  /** 2026-12-08: the trouble spot being worked (null / absent: none). */
+  spot?: Spot | null;
+  /** Section starts (piece bar indexes: the score's section boundaries) — the spot's widest join-back step. */
+  sections?: number[];
   /**
    * Maintenance after the piece is done (SPEC-PIECE §2.10): the next spaced review run. `step` indexes MAINT_DAYS; a
    * clean run moves it on, a run that breaks down brings the piece back tomorrow one step lower. Absent on a plan
@@ -152,7 +161,31 @@ export type CoachEvent =
   /** 2026-12-07: the block's errors sat in one chunk — that chunk alone at `tempo`, then its seam, then the block. */
   | { k: 'focus'; chunk: string; block: string; from: number; to: number; tempo: number; clean: boolean }
   /** The focused chunk and its seam are done: back to the whole block at `tempo`. */
-  | { k: 'reconnect'; chunk: string; tempo: number };
+  | { k: 'reconnect'; chunk: string; tempo: number }
+  /** 2026-12-08: a miss in a known trouble spot — bars `lo`–`hi` (`errors` notes not right there) — the loop `from`–`to`
+   *  alone; `free`: an untimed pass first (else timed at `tempo`). */
+  | { k: 'spot'; from: number; to: number; lo: number; hi: number; errors: number; tempo: number; free: boolean }
+  /** The spot again untimed: a timed take there under SPOT_FREE_BELOW (`acc`). */
+  | { k: 'spotFree'; from: number; to: number; acc: number }
+  /** The untimed passes are through: the loop in time at `tempo`. */
+  | { k: 'spotTimed'; tempo: number }
+  /** A clean loop take under the exit tempo: up to `tempo`, on the way to `goal`. */
+  | { k: 'spotUp'; tempo: number; goal: number }
+  /** A clean loop take at the exit tempo: `n` of `of` in a row. */
+  | { k: 'spotStreak'; n: number; of: number; tempo: number }
+  /** The loop held at the exit tempo: joined backwards, bars `from`–`to` at `tempo`. */
+  | { k: 'spotJoin'; from: number; to: number; tempo: number }
+  /** The spot broke again inside a join step: back to the loop at `tempo`. */
+  | { k: 'spotBack'; from: number; to: number; tempo: number }
+  /** The loop stalled: another section (`from`–`to`) for a moment, then back to the spot. */
+  | { k: 'spotAway'; from: number; to: number; spotFrom: number; spotTo: number }
+  /** Back from the break to the spot at `tempo`. */
+  | { k: 'spotReturn'; from: number; to: number; tempo: number }
+  /** The spot is fixed: the whole block (`chunk`) once at `tempo`, the final check. */
+  | { k: 'spotDone'; chunk: string; tempo: number; from: number; to: number };
+
+/** The stages of the trouble spot (2026-12-08): untimed, the timed loop, the joins back, a break elsewhere. */
+export type SpotStage = 'free' | 'loop' | 'join' | 'away';
 
 export interface Task {
   chunk: string;
@@ -160,6 +193,45 @@ export interface Task {
   from: number;
   to: number;
   tempo: number;
+  /** 2026-12-08: a task of the trouble spot (PlanState.spot), and which stage. */
+  spot?: SpotStage;
+}
+
+/** The trouble spot being worked (2026-12-08). Bars are piece indexes. */
+export interface Spot {
+  /** The trouble bars. */
+  lo: number;
+  hi: number;
+  /** The loop: one bar before the trouble bars (the entry) to the last of them. */
+  from: number;
+  to: number;
+  /** The base chunk holding the last trouble bar (the loop task's chunk id). */
+  chunk: string;
+  /** The block the miss came from (a join, the whole run; else the base chunk): the final check and where play returns. */
+  block: string;
+  /** The exit tempo: the tempo the rest of the piece is played at (the block's working tempo when the spot opened). */
+  goal: number;
+  stage: SpotStage;
+  /** The timed loop's working tempo. */
+  tempo: number;
+  /** Untimed: clean passes, and takes. */
+  free: number;
+  freeTakes: number;
+  /** Untimed rounds offered (the first included). */
+  rounds: number;
+  /** Clean takes in a row at the exit tempo (the loop) / on the current join step. */
+  streak: number;
+  /** Misses in a row (the loop: a stall; a join step: misses elsewhere). */
+  misses: number;
+  /** "Almost" takes in a row at one tempo. */
+  holds: number;
+  /** The loop's best and last clean tempo this time. */
+  best: number;
+  lastClean: number;
+  /** Join steps still to play ([from, to]); the first is the current one in the join stage. */
+  joins: [number, number][];
+  /** A break elsewhere (the stall rule): the chunk and the takes left there. */
+  away?: { chunk: string; left: number } | null;
 }
 
 // ---------------------------------------------------------------- tuning (⚙ research defaults, SPEC-PIECE §2)
@@ -180,6 +252,13 @@ const UNLOCK_AT = 0.7;
 export const TAKE_CAP = 4;
 /** A burst at full tempo after this many step-ups. */
 const BURST_EVERY = 8;
+/**
+ * …and only from this share of the target (2026-12-08: the Minuet at ♩79 got a burst at ♩140 — 1.8× his tempo, started
+ * by itself after a 100-second run; one note was played and logged as a miss at ♩140). A burst far above the reliable
+ * tempo is exploration, not practice (SPEC-CLIMB-SYNC §9.2a: above one's best a miss is exploration); Gebrian's bursts
+ * are a short taste of the target once it is in reach.
+ */
+export const BURST_FROM = 0.8;
 /** Clean takes a new chunk / a seam needs before it is joined to what came before. */
 const JOIN_AFTER = 2;
 // 2026-12-07 — the concentration rule of every multi-chunk task (a join, a whole run, a block's warm-up): a share of the
@@ -303,11 +382,16 @@ export function initPlan(p: Piece, o: CoachOpts, day: string): PlanState {
   const beats = p.bars.reduce((a, b) => a + b.beats, 0);
   const onsets = new Set(p.notes.map((n) => `${n.bar}:${Math.round(n.start * 48)}`)).size;
   const npb = beats > 0 && onsets > 0 ? Math.round((onsets / beats) * 100) / 100 : undefined;
-  return { target: o.target, backward: !!o.backward, chunks, order, cursor: order[0], upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day, fullRuns: [], done: false, log: [], ...(npb ? { npb } : {}) };
+  const sections = sectionStarts(p);
+  return { target: o.target, backward: !!o.backward, chunks, order, cursor: order[0], upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day, fullRuns: [], done: false, log: [], ...(npb ? { npb } : {}), ...(sections.length > 1 ? { sections } : {}) };
 }
 
+/** The score's section starts (bar indexes, the first bar included): the boundaries the chunks are cut at. */
+export const sectionStarts = (p: Piece): number[] => p.bars.flatMap((b, i) => (i === 0 || b.boundary ? [i] : []));
+
 const byId = (s: PlanState, id: string) => s.chunks.find((c) => c.id === id)!;
-const clone = (s: PlanState): PlanState => ({ ...s, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })), order: [...s.order], warm: [...s.warm], fullRuns: [...s.fullRuns], log: [...s.log], trouble: Object.fromEntries(Object.entries(s.trouble ?? {}).map(([k, v]) => [k, { ...v, days: [...v.days] }])), troubleQueue: [...(s.troubleQueue ?? [])], focus: s.focus ? { ...s.focus } : s.focus });
+const cloneSpot = (x: Spot | null | undefined): Spot | null | undefined => (x ? { ...x, joins: x.joins.map((j) => [j[0], j[1]] as [number, number]), away: x.away ? { ...x.away } : x.away } : x);
+const clone = (s: PlanState): PlanState => ({ ...s, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })), order: [...s.order], warm: [...s.warm], fullRuns: [...s.fullRuns], log: [...s.log], trouble: Object.fromEntries(Object.entries(s.trouble ?? {}).map(([k, v]) => [k, { ...v, days: [...v.days] }])), troubleQueue: [...(s.troubleQueue ?? [])], focus: s.focus ? { ...s.focus } : s.focus, ...(s.spot ? { spot: cloneSpot(s.spot) } : {}) });
 
 /** Bars that failed on at least two different days and are not yet clean three times since — worst first. */
 export function troubleBars(s: PlanState): number[] {
@@ -364,7 +448,20 @@ export function startDay(st: PlanState, day: string): PlanState {
   s.focus = null;
   s.burst = null;
   s.upsInRow = 0;
-  s.troubleQueue = troubleBars(s).slice(0, 2);
+  // 2026-12-08 (rule 5): the trouble memory carries across days — the session opens on the hardest spot, after the short
+  // warm-ups (a block holding the spot is no warm-up: it is the spot's final check)
+  const sp = spotFromMemory(s);
+  if (sp) {
+    s.spot = sp;
+    s.warm = s.warm.filter((id) => {
+      const c = byId(s, id);
+      return !(c.kind === 'join' && c.from <= sp.lo && c.to >= sp.hi);
+    });
+    s.troubleQueue = [];
+  } else {
+    delete s.spot;
+    s.troubleQueue = troubleBars(s).slice(0, 2);
+  }
   return s;
 }
 
@@ -391,6 +488,7 @@ export function nextTask(s: PlanState): Task | null {
     const c = byId(s, s.warm[0]);
     return { chunk: c.id, kind: 'warm', from: c.from, to: c.to, tempo: Math.max(30, afterMiss(c.tempo, s.npb ?? NPB_DEFAULT)) };
   }
+  if (s.spot) return spotTask(s, s.spot);
   if (s.troubleQueue?.length) {
     const bar = s.troubleQueue[0];
     const c = s.chunks.find((x) => x.kind !== 'join' && bar >= x.from && bar <= x.to) ?? s.chunks[0];
@@ -528,6 +626,354 @@ function startFocus(s: PlanState, block: Chunk, k: Concentration, played: number
   ev.push({ k: 'focus', chunk: X.id, block: block.id, from: X.from, to: X.to, tempo, clean });
 }
 
+// ---------------------------------------------------------------- the trouble spot (owner 2026-12-08)
+//
+// The Minuet, bars 46–47: 9 fails and 2 clean over two days. After a miss there on the whole-piece run the coach dropped
+// the whole run's tempo (83 → 79) and looped bars 39–40 at 75, 71, 67; it released the spot after 1–2 clean takes at
+// 67–72 while the rest was at 88, and it never offered a pass without the click (he paused the session for 6 minutes to
+// practise the bars alone, then played the whole piece clean). There is no gain in replaying bars he already knows: the
+// precision belongs on the spot, and a player should never have to pause the trainer to practise.
+
+/** A bar is a known trouble spot once it failed in this many takes (or on two days)… */
+export const SPOT_FAILS = 2;
+/** …until this many clean passes over it since its last fail (the trouble memory's own count). */
+export const SPOT_RETIRE = 3;
+/** Untimed first when the spot's own accuracy is under this — "well under almost" (the piece profile's "almost" is 90 %;
+ *  70 % is past the one rule's "two" line, SPEC-CLIMB-SYNC §9.2a) … */
+export const SPOT_FREE_BELOW = 0.7;
+/** … or when the same bars have failed this many times (they keep failing: the click is not what helps now). */
+export const SPOT_FREE_FAILS = 3;
+/** Clean untimed passes before the timed loop (stages.ts RUBATO_PASSES, the rubato-then-tempo rule), and untimed takes at
+ *  most (no grinding: the loop starts after them whatever happened). */
+export const SPOT_FREE_PASSES = 2;
+export const SPOT_FREE_TAKES = 4;
+/** Untimed rounds at most per spot (the first offer and one return after a very rough timed take). */
+const SPOT_FREE_ROUNDS = 2;
+/**
+ * Clean takes in a row at the exit tempo before the loop is left: 3. SPEC-PIECE §1 (Klickstein's mastery criterion:
+ * 3 clean runs in a row, 5 for complex passages; Duke, Simmons & Cash 2009: the best pianists repeated a fixed passage
+ * until it was correct several times in a row, at a tempo they could play). A spot that failed in several takes on two
+ * days is the complex end of that range, so never 2 — and never the first clean take (the owner's 12-07/12-08 releases
+ * after 1–2 clean takes broke again at once).
+ */
+export const SPOT_EXIT = 3;
+/** Misses in a row in the loop with no clean take between: a stall → SPOT_AWAY takes on another section, then back. */
+export const SPOT_STALL = 3;
+export const SPOT_AWAY = 2;
+/** Trouble bars in one spot at most (plus the entry bar before them). */
+const SPOT_BARS = 3;
+/** Misses on one join-back step with the spot itself clean (the errors elsewhere): the spot hands back to the block. */
+const JOIN_STEP_MISSES = 3;
+/** A multi-chunk miss: a bar this far wrong (and at least 2 notes) is remembered as failed too, not only the worst bar
+ *  (SPEC-PIECE §2.5's "< 80 %" line). */
+const BAR_FAIL_ACC = 0.8;
+
+/** A known trouble spot: failed in SPOT_FAILS takes (or on two days), not yet clean SPOT_RETIRE times since. */
+export const isTroubleBar = (s: PlanState, b: number): boolean => {
+  const t = s.trouble?.[b];
+  return !!t && (t.fails >= SPOT_FAILS || t.days.length >= 2) && t.clean < SPOT_RETIRE;
+};
+const basesOf = (s: PlanState) => s.order.map((id) => byId(s, id)).sort((a, b) => a.from - b.from);
+const baseAt = (s: PlanState, b: number): Chunk | null => basesOf(s).find((c) => b >= c.from && b <= c.to) ?? null;
+/** The neighbouring bars around `w` that pass `ok`, SPOT_BARS at most, inside from…to. */
+function clusterAt(w: number, ok: (b: number) => boolean, from: number, to: number): [number, number] {
+  let lo = w;
+  let hi = w;
+  while (hi - lo + 1 < SPOT_BARS && hi + 1 <= to && ok(hi + 1)) hi++;
+  while (hi - lo + 1 < SPOT_BARS && lo - 1 >= from && ok(lo - 1)) lo--;
+  return [lo, hi];
+}
+/** A multi-chunk take's failed trouble bars: the cluster around the worst of them, and the notes not right there. */
+export function spotOfTake(s: PlanState, task: Pick<Task, 'from' | 'to'>, res: RepResult): { lo: number; hi: number; errors: number } | null {
+  const errs = res.barErrors;
+  if (!errs) return null;
+  const notes = res.barNotes ?? {};
+  const failed = (b: number) => (errs[b] ?? 0) > 0 && isTroubleBar(s, b) && (!notes[b] || 1 - errs[b] / notes[b] < CLEAN_ACC);
+  let w = -1;
+  for (let b = task.from; b <= task.to; b++) if (failed(b) && (w < 0 || errs[b] >= errs[w])) w = b;
+  if (w < 0) return null;
+  const [lo, hi] = clusterAt(w, failed, task.from, task.to);
+  let errors = 0;
+  for (let b = lo; b <= hi; b++) errors += errs[b] ?? 0;
+  return { lo, hi, errors };
+}
+/** The block a spot of bars lo–hi returns to (no block given): the widest open join over them, else their base chunk. */
+function containerOf(s: PlanState, lo: number, hi: number): Chunk | null {
+  const joins = s.chunks.filter((c) => c.kind === 'join' && c.status === 'open' && c.from <= lo && c.to >= hi).sort((a, b) => b.to - b.from - (a.to - a.from));
+  return joins[0] ?? baseAt(s, hi);
+}
+function openSpot(s: PlanState, lo: number, hi: number, block: Chunk, goal: number, free: boolean): Spot {
+  const g = Math.max(30, Math.min(s.target, r(goal)));
+  return {
+    lo,
+    hi,
+    // the trouble bars plus one bar before them (the entry), never before the block
+    from: Math.max(block.from, lo - 1),
+    to: hi,
+    chunk: (baseAt(s, hi) ?? block).id,
+    block: block.id,
+    goal: g,
+    stage: free ? 'free' : 'loop',
+    // the loop starts at the catch-up share of the exit tempo (tempoRule CATCH_UP) and climbs by the one tempo step
+    tempo: Math.min(g, underBpm(g)),
+    free: 0,
+    freeTakes: 0,
+    rounds: free ? 1 : 0,
+    streak: 0,
+    misses: 0,
+    holds: 0,
+    best: 0,
+    lastClean: 0,
+    joins: [],
+    away: null,
+  };
+}
+/** The most failures of the spot's bars (the trouble memory). */
+const spotFails = (s: PlanState, lo: number, hi: number) => Math.max(0, ...Array.from({ length: hi - lo + 1 }, (_, k) => s.trouble?.[lo + k]?.fails ?? 0));
+/** Rule 5: a new day opens on the hardest known spot of the trouble memory (isTroubleBar; most fails over cleans first). */
+function spotFromMemory(s: PlanState): Spot | null {
+  const bars = Object.entries(s.trouble ?? {})
+    .map(([k, t]) => ({ b: Number(k), w: t.fails - t.clean }))
+    .filter((x) => isTroubleBar(s, x.b) && x.b <= lastBar(s))
+    .sort((a, z) => z.w - a.w || a.b - z.b)
+    .map((x) => x.b);
+  if (!bars.length) return null;
+  const [lo, hi] = clusterAt(bars[0], (b) => isTroubleBar(s, b), 0, lastBar(s));
+  const block = containerOf(s, lo, hi);
+  if (!block || block.status === 'locked' || block.best <= 0) return null;
+  // no accuracy known yet today: untimed first when the bars keep failing
+  return openSpot(s, lo, hi, block, block.tempo, spotFails(s, lo, hi) >= SPOT_FREE_FAILS);
+}
+/** Rule 1: a multi-chunk take that failed in a known spot — the spot, at once; the block's tempo is left as it is. */
+function enterSpot(s: PlanState, block: Chunk, k: { lo: number; hi: number; errors: number }, res: RepResult, goal: number, ev: CoachEvent[]) {
+  const from = Math.max(block.from, k.lo - 1);
+  let notes = 0;
+  let errs = 0;
+  for (let b = from; b <= k.hi; b++) {
+    notes += res.barNotes?.[b] ?? 0;
+    errs += res.barErrors?.[b] ?? 0;
+  }
+  const acc = notes ? 1 - errs / notes : res.acc;
+  const free = acc < SPOT_FREE_BELOW || spotFails(s, k.lo, k.hi) >= SPOT_FREE_FAILS;
+  const sp = openSpot(s, k.lo, k.hi, block, goal, free);
+  s.spot = sp;
+  s.loop = null;
+  s.focus = null;
+  s.burst = null;
+  // straight to the spot (the warm-ups left are no help now)
+  s.warm = [];
+  ev.push({ k: 'spot', from: sp.from, to: sp.to, lo: sp.lo, hi: sp.hi, errors: k.errors, tempo: sp.tempo, free });
+}
+/**
+ * Rule 4: the join-back steps after the loop, narrowest first, each ending on the spot — from the chunk before it (and its
+ * entry bar), then from the start of the section (the score's boundary; the block's half when the plan does not know the
+ * sections). A step as wide as the block is left out: the block itself is the final check.
+ */
+export function joinSteps(s: PlanState, sp: Pick<Spot, 'from' | 'to' | 'lo' | 'block'>): [number, number][] {
+  const block = s.chunks.find((c) => c.id === sp.block);
+  if (!block) return [];
+  const base = basesOf(s);
+  const i = base.findIndex((c) => sp.from >= c.from && sp.from <= c.to);
+  const starts: number[] = [];
+  if (i > 0) starts.push(Math.max(block.from, base[i - 1].from - 1));
+  const secs = s.sections ?? [];
+  const sec = secs.length > 1 ? secs.filter((x) => x <= sp.lo).pop() : undefined;
+  starts.push(sec ?? block.from + Math.floor((block.to - block.from + 1) / 2));
+  return [...new Set(starts)]
+    .filter((x) => x < sp.from && x > block.from && x >= 0)
+    .sort((a, b) => b - a)
+    .map((x) => [x, sp.to] as [number, number]);
+}
+/** The task of the spot's stage. */
+function spotTask(s: PlanState, sp: Spot): Task {
+  if (sp.stage === 'away' && sp.away) {
+    const c = byId(s, sp.away.chunk);
+    return { chunk: c.id, kind: c.kind === 'spot' ? 'spot' : 'chunk', from: c.from, to: c.to, tempo: c.tempo, spot: 'away' };
+  }
+  if (sp.stage === 'join' && sp.joins.length) return { chunk: sp.block, kind: 'join', from: sp.joins[0][0], to: sp.joins[0][1], tempo: sp.goal, spot: 'join' };
+  return { chunk: sp.chunk, kind: 'trouble', from: sp.from, to: sp.to, tempo: sp.tempo, spot: sp.stage === 'free' ? 'free' : 'loop' };
+}
+/** The spot is fixed (or hands back): the block once, the final check, at its own tempo (never lowered by the spot). */
+function finishSpot(s: PlanState, ev: CoachEvent[]) {
+  const sp = s.spot!;
+  const blk = s.chunks.find((c) => c.id === sp.block);
+  s.spot = null;
+  s.loop = null;
+  s.focus = null;
+  if (blk) {
+    blk.tempo = Math.max(blk.tempo, Math.min(s.target, sp.goal));
+    if (blk.status === 'open') {
+      s.cursor = blk.id;
+      s.repsOnCursor = 0;
+      s.upsInRow = 0;
+    }
+  }
+  ev.push({ k: 'spotDone', chunk: sp.block, tempo: blk?.tempo ?? sp.goal, from: sp.from, to: sp.to });
+}
+/** A miss in the loop: the one rule's severity-graded drop (tempoRule tempoStep: hold / one / two / back to the last clean). */
+function spotDrop(s: PlanState, tempo: number, acc: number, lastClean: number): number {
+  const st = tempoStep({ verdict: 'not', accuracy: acc, wrong: 0, missing: 0 }, { nps: npsAt(s, tempo), ...(lastClean > 0 ? { lastClean: npsAt(s, lastClean) } : {}) });
+  return Math.max(30, Math.min(tempo - 1, r(bpmAt(s, st.nps))));
+}
+/** Rule 6: a learned section elsewhere for the stall's break — the weakest one, not touching the spot. */
+function awayChunk(s: PlanState, sp: Spot): Chunk | null {
+  const xs = basesOf(s).filter((c) => c.status !== 'locked' && c.best > 0 && (c.to < sp.from - 1 || c.from > sp.to + 1));
+  return xs.sort((a, b) => share(s, a) - share(s, b) || Math.abs(a.from - sp.from) - Math.abs(b.from - sp.from))[0] ?? null;
+}
+/** The errors of a take sat in the spot's own bars (the spot not clean there). */
+function spotBroke(sp: Spot, res: RepResult): boolean {
+  if (!res.barErrors) return res.errorBar !== null && res.errorBar !== undefined && res.errorBar >= sp.lo && res.errorBar <= sp.hi;
+  let notes = 0;
+  let errs = 0;
+  for (let b = sp.lo; b <= sp.hi; b++) {
+    notes += res.barNotes?.[b] ?? 0;
+    errs += res.barErrors[b] ?? 0;
+  }
+  return errs > 0 && (!notes || 1 - errs / notes < CLEAN_ACC);
+}
+/** One untimed pass of the spot (stages.ts recordPre routes it here): practice, never toward the tempo. Pure. */
+export function recordSpotFree(st: PlanState, r0: { acc: number; stopped?: boolean }): { state: PlanState; events: CoachEvent[] } {
+  if (!st.spot || st.spot.stage !== 'free') return { state: st, events: [] };
+  const s = clone(st);
+  const sp = s.spot!;
+  const ev: CoachEvent[] = [];
+  sp.freeTakes++;
+  if (repClean({ acc: r0.acc, timingOk: true, stopped: r0.stopped })) sp.free++;
+  if (sp.free >= SPOT_FREE_PASSES || sp.freeTakes >= SPOT_FREE_TAKES) {
+    sp.stage = 'loop';
+    ev.push({ k: 'spotTimed', tempo: sp.tempo });
+  }
+  return { state: s, events: ev };
+}
+/** The untimed offer skipped (one tap): the timed loop at once. Pure. */
+export function skipSpotFree(st: PlanState): { state: PlanState; events: CoachEvent[] } {
+  if (!st.spot || st.spot.stage !== 'free') return { state: st, events: [] };
+  const s = clone(st);
+  s.spot!.stage = 'loop';
+  return { state: s, events: [{ k: 'spotTimed', tempo: s.spot!.tempo }] };
+}
+/** A timed take of the spot (the loop, a join-back step, the break elsewhere). Mutates `s` (a clone). */
+function spotRep(s: PlanState, task: Task, res: RepResult, v: Verdict, ev: CoachEvent[]) {
+  const sp = s.spot!;
+  const clean = v === 'clean';
+  if (task.spot === 'free') {
+    const r1 = recordSpotFree(s, res);
+    s.spot = r1.state.spot;
+    ev.push(...r1.events);
+    return;
+  }
+  if (task.spot === 'away') {
+    const c = byId(s, task.chunk);
+    if (clean) {
+      c.best = Math.max(c.best, task.tempo);
+      c.cleans = (c.cleans ?? 0) + 1;
+      if (c.tempo < s.target) c.tempo = stepUpBpm(s, c.tempo, marginOf(res), c.best);
+    } else if (v === 'not') c.tempo = downBpm(s, c.tempo, 'one');
+    const left = (sp.away?.left ?? 1) - 1;
+    if (left > 0) sp.away = { chunk: c.id, left };
+    else {
+      sp.away = null;
+      sp.stage = 'loop';
+      if (sp.lastClean > 0) sp.tempo = Math.min(sp.tempo, sp.lastClean);
+      ev.push({ k: 'spotReturn', from: sp.from, to: sp.to, tempo: sp.tempo });
+    }
+    return;
+  }
+  if (task.spot === 'join') {
+    if (spotBroke(sp, res) && !clean) {
+      // the spot itself broke again in the join: back to the loop a mark under the exit tempo (§9: one mark)
+      sp.stage = 'loop';
+      sp.streak = 0;
+      sp.misses = 0;
+      sp.joins = [];
+      sp.tempo = downBpm(s, sp.goal, 'one');
+      ev.push({ k: 'spotBack', from: sp.from, to: sp.to, tempo: sp.tempo });
+      return;
+    }
+    if (clean) {
+      sp.misses = 0;
+      sp.streak++;
+      if (sp.streak < JOIN_AFTER) {
+        ev.push({ k: 'spotStreak', n: sp.streak, of: JOIN_AFTER, tempo: sp.goal });
+        return;
+      }
+      sp.streak = 0;
+      sp.joins.shift();
+      if (sp.joins.length) ev.push({ k: 'spotJoin', from: sp.joins[0][0], to: sp.joins[0][1], tempo: sp.goal });
+      else finishSpot(s, ev);
+      return;
+    }
+    // the errors sat elsewhere: the step again at the same tempo (the rest of the piece is played there); after
+    // JOIN_STEP_MISSES the block takes over (its own rules see those bars)
+    sp.streak = 0;
+    sp.misses++;
+    if (sp.misses >= JOIN_STEP_MISSES) finishSpot(s, ev);
+    else ev.push({ k: 'hold', chunk: task.chunk, tempo: sp.goal });
+    return;
+  }
+  // the loop: climb by the one tempo step up to the exit tempo; SPOT_EXIT clean in a row there
+  if (clean) {
+    sp.misses = 0;
+    sp.holds = 0;
+    sp.best = Math.max(sp.best, task.tempo);
+    sp.lastClean = task.tempo;
+    if (task.tempo >= sp.goal) {
+      sp.streak++;
+      if (sp.streak < SPOT_EXIT) {
+        ev.push({ k: 'spotStreak', n: sp.streak, of: SPOT_EXIT, tempo: sp.goal });
+        return;
+      }
+      sp.streak = 0;
+      sp.joins = joinSteps(s, sp);
+      if (sp.joins.length) {
+        sp.stage = 'join';
+        ev.push({ k: 'spotJoin', from: sp.joins[0][0], to: sp.joins[0][1], tempo: sp.goal });
+      } else finishSpot(s, ev);
+      return;
+    }
+    sp.streak = 0;
+    sp.tempo = Math.min(sp.goal, stepUpBpm(s, task.tempo, marginOf(res), sp.best));
+    ev.push({ k: 'spotUp', tempo: sp.tempo, goal: sp.goal });
+    return;
+  }
+  sp.streak = 0;
+  if (v === 'almost') {
+    // the one rule: "almost" holds; the HOLDS_BACK-th in a row steps back one mark
+    sp.holds++;
+    if (sp.holds >= HOLDS_BACK) {
+      sp.holds = 0;
+      sp.tempo = downBpm(s, task.tempo, 'one');
+      ev.push({ k: 'ease', chunk: task.chunk, tempo: sp.tempo });
+    } else ev.push({ k: 'hold', chunk: task.chunk, tempo: sp.tempo });
+    return;
+  }
+  sp.holds = 0;
+  sp.misses++;
+  if (res.acc < SPOT_FREE_BELOW && sp.rounds < SPOT_FREE_ROUNDS) {
+    // rule 2 again: far under "almost" in time — untimed once more, then the loop from where it was
+    sp.stage = 'free';
+    sp.free = 0;
+    sp.freeTakes = 0;
+    sp.rounds++;
+    sp.misses = 0;
+    ev.push({ k: 'spotFree', from: sp.from, to: sp.to, acc: Math.round(res.acc * 100) / 100 });
+    return;
+  }
+  sp.tempo = spotDrop(s, task.tempo, res.acc, sp.lastClean);
+  if (sp.misses >= SPOT_STALL) {
+    // rule 6: stalled — another section for a moment, then back
+    const other = awayChunk(s, sp);
+    sp.misses = 0;
+    if (other) {
+      sp.stage = 'away';
+      sp.away = { chunk: other.id, left: SPOT_AWAY };
+      ev.push({ k: 'spotAway', from: other.from, to: other.to, spotFrom: sp.from, spotTo: sp.to });
+      return;
+    }
+  }
+  ev.push({ k: 'slower', chunk: task.chunk, tempo: sp.tempo });
+}
+
 /**
  * Record one rep of the current task. `gate.fullRun === false` (the staged flow, piece/stages.ts: the music layer is not
  * passed yet) keeps a clean run of the whole piece at target from counting as one of the two full runs.
@@ -548,15 +994,37 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   // trouble memory: a failing bar is remembered with the day; clean passes over it count down
   s.trouble ??= {};
   const failBars = new Set<number>();
-  if (!clean && res.errorBar !== null && res.errorBar !== undefined) failBars.add(res.errorBar);
+  // (a burst at the target is a taste of it, never evidence about a bar — 2026-12-08: a one-note burst at ♩140 put bar 1
+  // into the trouble memory)
+  const evidence = task.kind !== 'burst';
+  if (evidence && !clean && res.errorBar !== null && res.errorBar !== undefined) failBars.add(res.errorBar);
   for (const b of conc?.bars ?? []) failBars.add(b);
+  // 2026-12-08: a multi-chunk miss remembers every bar that broke in it (BAR_FAIL_ACC), not only the worst one — the
+  // known spots are what rule 1 goes to
+  if (parts && !clean && res.barErrors) for (let b = task.from; b <= task.to; b++) {
+    const e = res.barErrors[b] ?? 0;
+    const n = res.barNotes?.[b] ?? 0;
+    if (e >= 2 && n > 0 && 1 - e / n < BAR_FAIL_ACC) failBars.add(b);
+  }
   for (const b of failBars) {
     const t = (s.trouble[b] ??= { fails: 0, clean: 0, days: [] });
     t.fails++;
     t.clean = 0;
     if (!t.days.includes(s.day)) t.days = [...t.days, s.day].slice(-10);
   }
-  if (clean) for (let b = task.from; b <= task.to; b++) if (s.trouble[b] && !failBars.has(b)) s.trouble[b].clean++;
+  if (evidence && clean) for (let b = task.from; b <= task.to; b++) if (s.trouble[b] && !failBars.has(b)) s.trouble[b].clean++;
+  // 2026-12-08: a take of the trouble spot goes to its own rules
+  if (task.spot && s.spot) {
+    spotRep(s, task, res, v, ev);
+    return { state: s, events: ev };
+  }
+  // rule 1: a multi-chunk take that failed in a known spot goes straight to the spot; the block keeps its tempo
+  const known = parts && !clean && task.kind !== 'review' ? spotOfTake(s, task, res) : null;
+  if (known) {
+    if (task.kind === 'warm') s.warm.shift();
+    enterSpot(s, c, known, res, task.kind === 'warm' ? c.tempo : Math.max(c.tempo, task.tempo), ev);
+    return { state: s, events: ev };
+  }
   if (task.kind === 'review') {
     const m = maintOf(s) ?? { step: 0, due: s.day, runs: 0 };
     const step = clean ? Math.min(MAINT_DAYS.length - 1, m.step + 1) : Math.max(0, m.step - 1);
@@ -573,6 +1041,12 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     if (clean && lastTwo.length === 2 && lastTwo.every((x) => x.clean)) s.troubleQueue = (s.troubleQueue ?? []).filter((x) => x !== bar);
     return { state: s, events: ev };
   }
+  /** A weak part of a clean multi-chunk take: a known spot there goes to the spot (rule 1), else the focus. */
+  const focusOrSpot = (k: Concentration, cl: boolean) => {
+    const sp = cl ? spotOfTake(s, task, res) : null;
+    if (sp) enterSpot(s, c, sp, res, task.tempo, ev);
+    else startFocus(s, c, k, task.tempo, ev, cl);
+  };
 
   if (task.kind === 'warm') {
     s.warm.shift();
@@ -582,7 +1056,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
       ev.push({ k: 'slower', chunk: c.id, tempo: c.tempo });
     }
     // a block's warm-up feeds the same rule: its weak chunk is worked once the warm-ups are through
-    if (conc) startFocus(s, c, conc, task.tempo, ev, clean);
+    if (conc) focusOrSpot(conc, clean);
     return { state: s, events: ev };
   }
   if (task.kind === 'burst') {
@@ -659,13 +1133,13 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
       s.upsInRow++;
       s.totalUps++;
       ev.push({ k: 'stepUp', chunk: c.id, tempo: c.tempo, ...(m >= 0.85 && c.tempo - from >= 3 ? { big: true } : {}) });
-      if (s.totalUps % BURST_EVERY === 0 && c.kind !== 'seam' && c.tempo < s.target) {
+      if (s.totalUps % BURST_EVERY === 0 && c.kind !== 'seam' && c.tempo < s.target && c.tempo >= BURST_FROM * s.target) {
         s.burst = { chunk: c.id };
         ev.push({ k: 'burst', chunk: c.id });
       }
     }
     grow(s, c, ev);
-    if (conc) startFocus(s, c, conc, task.tempo, ev, true);
+    if (conc) focusOrSpot(conc, true);
   } else if (conc) {
     // the errors sat in one chunk: the block a mark slower (§9: never more), and that chunk is worked first
     c.fails = 0;

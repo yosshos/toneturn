@@ -325,6 +325,37 @@ export const LADDER_LINES = {
   almost: (goal: number) => T(`Almost — again at ♩ ${goal}`, `כמעט — שוב ב-♩ ${goal}`),
 };
 
+// ── the piece coach's trouble spot (owner 2026-12-08, piece/coach.ts Spot) ─────────────────────────────────────────────
+// One short line per move, naming what happened in the bars (the notes not right there, the share right) and what comes
+// next. Bar ranges come in as labels in both languages (piece/toDrill barLabel), e.g. { en: 'bars 46–48', he: 'תיבות 46–48' }.
+
+const capT = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+export const SPOT_LINES = {
+  /** A miss in a known spot: the notes wrong there, then the loop alone (untimed first, or at ♩`bpm`). */
+  enter: (hard: T2, loop: T2, errors: number, free: boolean, bpm: number) =>
+    free
+      ? T(`${capT(hard.en)}: ${errors} wrong. ${capT(loop.en)} alone, no click first.`, `${hard.he}: ${errors} שגויים. ${loop.he} לבד, קודם בלי קליק.`)
+      : T(`${capT(hard.en)}: ${errors} wrong. ${capT(loop.en)} alone, ♩ = ${bpm}.`, `${hard.he}: ${errors} שגויים. ${loop.he} לבד, ♩ = ${bpm}.`),
+  /** A timed take far under "almost": untimed once more. */
+  free: (loop: T2, pct: number) => T(`${capT(loop.en)}: ${pct}% right. Once more, no click.`, `${loop.he}: ${pct}% נכון. עוד פעם, בלי קליק.`),
+  /** The untimed passes are through (or skipped): the loop in time. */
+  timed: (bpm: number) => T(`In time now: ♩ = ${bpm}.`, `עכשיו בקצב: ♩ = ${bpm}.`),
+  /** A clean loop take under the exit tempo. */
+  up: (bpm: number, goal: number) => T(`Clean — ♩ = ${bpm}, on the way to ${goal}.`, `נקי — ♩ = ${bpm}, בדרך ל־${goal}.`),
+  /** A clean take at the exit tempo (or on a join step): n of `of` in a row. */
+  streak: (bpm: number, n: number, of: number) => T(`Clean at ♩ = ${bpm}: ${n} of ${of} in a row.`, `נקי ב־♩ = ${bpm}: ${n} מתוך ${of} ברצף.`),
+  /** The loop held: the next join-back step. */
+  join: (range: T2, bpm: number) => T(`Held at ♩ = ${bpm}. Now ${range.en} in one go.`, `מחזיק ב־♩ = ${bpm}. עכשיו ${range.he} ברצף.`),
+  /** The spot broke inside a join step: back to the loop. */
+  back: (hard: T2, loop: T2, bpm: number) => T(`${capT(hard.en)} slipped again: back to ${loop.en}, ♩ = ${bpm}.`, `${hard.he} שוב נפלו: חזרה ל${loop.he}, ♩ = ${bpm}.`),
+  /** A stall: another section for a moment. */
+  away: (loop: T2, other: T2) => T(`${capT(loop.en)} are stuck: ${other.en} for a moment, then back.`, `${loop.he} תקועות: רגע ${other.he}, ואז חוזרים.`),
+  /** Back from the break. */
+  ret: (loop: T2, bpm: number) => T(`Back to ${loop.en}, ♩ = ${bpm}.`, `חוזרים ל${loop.he}, ♩ = ${bpm}.`),
+  /** The spot holds: the block once, the final check. */
+  done: (loop: T2, range: T2, bpm: number) => T(`${capT(loop.en)} hold at ♩ = ${bpm}. Now ${range.en}, once.`, `${loop.he} מחזיקות ב־♩ = ${bpm}. עכשיו ${range.he}, פעם אחת.`),
+};
+
 // ── the piece coach's line after a take (piece/feedback.ts) ────────────────────────────────────────────────────────────
 
 /** "3 wrong notes — again." / "3 צלילים שגויים — שוב." (one: "1 wrong note"). */

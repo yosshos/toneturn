@@ -1,0 +1,1112 @@
+{
+ "note": "The owner's Minuet in G (Anh. 114, piece lib:minuet-g-anh114) on 2026-12-07/08: the plan as the 12-08 session opened (reconstructed from the stored plan: best per chunk from the session's own start snapshot, the whole run's tempo 87, the trouble memory without 12-08), the 12-07 plan log, and the 12-08 session's takes with their wrong notes per bar (piece bar indexes). No user data.",
+ "target": 140,
+ "order": [
+  "c0",
+  "c1",
+  "c2",
+  "c3",
+  "c4",
+  "c5",
+  "c6",
+  "c7",
+  "c8",
+  "c9",
+  "c10",
+  "c11",
+  "c12",
+  "c13",
+  "c14",
+  "c15"
+ ],
+ "chunks": [
+  {
+   "id": "c0",
+   "to": 3,
+   "best": 98,
+   "from": 0,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 103,
+   "cleans": 2,
+   "recent": [
+    true,
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c1",
+   "to": 7,
+   "best": 96,
+   "from": 4,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 100,
+   "cleans": 1,
+   "recent": [
+    true,
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c2",
+   "to": 11,
+   "best": 94,
+   "from": 8,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 102,
+   "cleans": 2,
+   "recent": [
+    true,
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c3",
+   "to": 15,
+   "best": 96,
+   "from": 12,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 105,
+   "cleans": 3,
+   "recent": [
+    false,
+    true,
+    true,
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c4",
+   "to": 19,
+   "best": 91,
+   "from": 16,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 99,
+   "cleans": 1,
+   "recent": [
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c5",
+   "to": 23,
+   "best": 96,
+   "from": 20,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 105,
+   "cleans": 1,
+   "recent": [
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c6",
+   "to": 27,
+   "best": 95,
+   "from": 24,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 104,
+   "cleans": 1,
+   "recent": [
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c7",
+   "to": 31,
+   "best": 96,
+   "from": 28,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 100,
+   "cleans": 1,
+   "recent": [
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c8",
+   "to": 35,
+   "best": 93,
+   "from": 32,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 101,
+   "cleans": 3,
+   "recent": [
+    true,
+    false,
+    true,
+    false,
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c9",
+   "to": 39,
+   "best": 92,
+   "from": 36,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 103,
+   "cleans": 3,
+   "recent": [
+    true,
+    true,
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c10",
+   "to": 43,
+   "best": 95,
+   "from": 40,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 106,
+   "cleans": 2,
+   "recent": [
+    true,
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c11",
+   "to": 47,
+   "best": 84,
+   "from": 44,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 86,
+   "cleans": 6,
+   "recent": [
+    false,
+    true,
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "c12",
+   "to": 51,
+   "best": 0,
+   "from": 48,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 77,
+   "recent": [],
+   "status": "locked"
+  },
+  {
+   "id": "c13",
+   "to": 55,
+   "best": 0,
+   "from": 52,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 77,
+   "recent": [],
+   "status": "locked"
+  },
+  {
+   "id": "c14",
+   "to": 59,
+   "best": 0,
+   "from": 56,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 77,
+   "recent": [],
+   "status": "locked"
+  },
+  {
+   "id": "c15",
+   "to": 63,
+   "best": 0,
+   "from": 60,
+   "kind": "chunk",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 77,
+   "recent": [],
+   "status": "locked"
+  },
+  {
+   "id": "sc0-c1",
+   "to": 4,
+   "best": 83,
+   "from": 3,
+   "kind": "seam",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 79,
+   "recent": [],
+   "status": "done"
+  },
+  {
+   "id": "j0-7",
+   "to": 7,
+   "best": 96,
+   "from": 0,
+   "kind": "join",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 102,
+   "cleans": 3,
+   "recent": [
+    false,
+    true,
+    true,
+    true
+   ],
+   "status": "done"
+  },
+  {
+   "id": "sc2-c3",
+   "to": 12,
+   "best": 106,
+   "from": 11,
+   "kind": "seam",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 112,
+   "cleans": 4,
+   "recent": [
+    true,
+    false,
+    true,
+    true,
+    true
+   ],
+   "status": "open"
+  },
+  {
+   "id": "sc7-c8",
+   "to": 32,
+   "best": 101,
+   "from": 31,
+   "kind": "seam",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 106,
+   "cleans": 2,
+   "recent": [
+    false,
+    true,
+    true
+   ],
+   "status": "done"
+  },
+  {
+   "id": "j0-35",
+   "to": 35,
+   "best": 103,
+   "from": 0,
+   "kind": "join",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 102,
+   "cleans": 3,
+   "recent": [
+    false,
+    true,
+    true,
+    true
+   ],
+   "status": "done"
+  },
+  {
+   "id": "sc8-c9",
+   "to": 36,
+   "best": 97,
+   "from": 35,
+   "kind": "seam",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 106,
+   "cleans": 2,
+   "recent": [
+    false,
+    true,
+    true
+   ],
+   "status": "done"
+  },
+  {
+   "id": "j0-39",
+   "to": 39,
+   "best": 94,
+   "from": 0,
+   "kind": "join",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 95,
+   "cleans": 3,
+   "recent": [
+    true,
+    true,
+    false,
+    true
+   ],
+   "status": "done"
+  },
+  {
+   "id": "sc10-c11",
+   "to": 44,
+   "best": 92,
+   "from": 43,
+   "kind": "seam",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 103,
+   "cleans": 6,
+   "recent": [
+    true,
+    false,
+    true
+   ],
+   "status": "done"
+  },
+  {
+   "id": "j0-47",
+   "to": 47,
+   "best": 86,
+   "from": 0,
+   "kind": "join",
+   "downs": 0,
+   "fails": 0,
+   "tempo": 87,
+   "cleans": 5,
+   "recent": [
+    false,
+    true,
+    true,
+    true,
+    true
+   ],
+   "status": "open"
+  }
+ ],
+ "trouble": {
+  "0": {
+   "fails": 5,
+   "clean": 7,
+   "days": [
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03"
+   ]
+  },
+  "2": {
+   "fails": 2,
+   "clean": 26,
+   "days": [
+    "2026-12-02"
+   ]
+  },
+  "3": {
+   "fails": 2,
+   "clean": 34,
+   "days": [
+    "2026-12-01",
+    "2026-12-02"
+   ]
+  },
+  "4": {
+   "fails": 2,
+   "clean": 22,
+   "days": [
+    "2026-12-01",
+    "2026-12-03"
+   ]
+  },
+  "6": {
+   "fails": 5,
+   "clean": 6,
+   "days": [
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03"
+   ]
+  },
+  "11": {
+   "fails": 1,
+   "clean": 16,
+   "days": [
+    "2026-12-04"
+   ]
+  },
+  "12": {
+   "fails": 7,
+   "clean": 12,
+   "days": [
+    "2026-12-04",
+    "2026-12-05"
+   ]
+  },
+  "14": {
+   "fails": 1,
+   "clean": 16,
+   "days": [
+    "2026-12-04"
+   ]
+  },
+  "16": {
+   "fails": 1,
+   "clean": 6,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "31": {
+   "fails": 2,
+   "clean": 15,
+   "days": [
+    "2026-12-05"
+   ]
+  },
+  "34": {
+   "fails": 3,
+   "clean": 11,
+   "days": [
+    "2026-12-05"
+   ]
+  },
+  "35": {
+   "fails": 5,
+   "clean": 11,
+   "days": [
+    "2026-12-05",
+    "2026-12-06"
+   ]
+  },
+  "36": {
+   "fails": 1,
+   "clean": 5,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "38": {
+   "fails": 1,
+   "clean": 7,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "43": {
+   "fails": 1,
+   "clean": 8,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "44": {
+   "fails": 4,
+   "clean": 4,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "46": {
+   "fails": 9,
+   "clean": 1,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "47": {
+   "fails": 5,
+   "clean": 4,
+   "days": [
+    "2026-12-07"
+   ]
+  }
+ },
+ "warm08": [
+  "c0",
+  "j0-47",
+  "c1"
+ ],
+ "log07": [
+  {
+   "at": "2026-12-07T07:15:50.434Z",
+   "acc": 1,
+   "bar": null,
+   "chunk": "c0",
+   "clean": true,
+   "tempo": 98
+  },
+  {
+   "at": "2026-12-07T07:16:13.323Z",
+   "acc": 1,
+   "bar": null,
+   "chunk": "j0-7",
+   "clean": true,
+   "tempo": 97
+  },
+  {
+   "at": "2026-12-07T07:17:26.331Z",
+   "acc": 0.978,
+   "bar": 16,
+   "chunk": "j0-35",
+   "clean": false,
+   "tempo": 102
+  },
+  {
+   "at": "2026-12-07T07:18:59.037Z",
+   "acc": 0.932,
+   "bar": 38,
+   "chunk": "j0-39",
+   "clean": false,
+   "tempo": 96
+  },
+  {
+   "at": "2026-12-07T12:11:48.256Z",
+   "acc": 0.984,
+   "bar": 15,
+   "chunk": "j0-39",
+   "clean": true,
+   "tempo": 91
+  },
+  {
+   "at": "2026-12-07T12:23:39.938Z",
+   "acc": 1,
+   "bar": null,
+   "chunk": "c9",
+   "clean": true,
+   "tempo": 92
+  },
+  {
+   "at": "2026-12-07T12:23:54.211Z",
+   "acc": 0,
+   "bar": 36,
+   "chunk": "c9",
+   "clean": false,
+   "tempo": 140
+  },
+  {
+   "at": "2026-12-07T12:26:21.365Z",
+   "acc": 1,
+   "bar": null,
+   "chunk": "c10",
+   "clean": true,
+   "tempo": 84
+  },
+  {
+   "at": "2026-12-07T12:26:34.975Z",
+   "acc": 1,
+   "bar": null,
+   "chunk": "c10",
+   "clean": true,
+   "tempo": 95
+  },
+  {
+   "at": "2026-12-07T12:37:46.145Z",
+   "acc": 0.889,
+   "bar": 47,
+   "chunk": "c11",
+   "clean": false,
+   "tempo": 86
+  },
+  {
+   "at": "2026-12-07T12:38:03.589Z",
+   "acc": 0.615,
+   "bar": 47,
+   "chunk": "c11",
+   "clean": false,
+   "tempo": 78
+  },
+  {
+   "at": "2026-12-07T12:38:15.657Z",
+   "acc": 0.846,
+   "bar": 47,
+   "chunk": "c11",
+   "clean": false,
+   "tempo": 74
+  },
+  {
+   "at": "2026-12-07T12:38:26.534Z",
+   "acc": 0.923,
+   "bar": 46,
+   "chunk": "c11",
+   "clean": false,
+   "tempo": 70
+  },
+  {
+   "at": "2026-12-07T12:38:56.029Z",
+   "acc": 0.963,
+   "bar": 46,
+   "chunk": "c11",
+   "clean": true,
+   "tempo": 82
+  },
+  {
+   "at": "2026-12-07T12:39:15.045Z",
+   "acc": 0.963,
+   "bar": 46,
+   "chunk": "c11",
+   "clean": true,
+   "tempo": 84
+  },
+  {
+   "at": "2026-12-07T12:39:39.777Z",
+   "acc": 1,
+   "bar": null,
+   "chunk": "sc10-c11",
+   "clean": true,
+   "tempo": 86
+  },
+  {
+   "at": "2026-12-07T12:39:50.596Z",
+   "acc": 0.929,
+   "bar": 44,
+   "chunk": "sc10-c11",
+   "clean": false,
+   "tempo": 97
+  },
+  {
+   "at": "2026-12-07T12:40:04.290Z",
+   "acc": 1,
+   "bar": null,
+   "chunk": "sc10-c11",
+   "clean": true,
+   "tempo": 92
+  },
+  {
+   "at": "2026-12-07T12:41:59.518Z",
+   "acc": 0.954,
+   "bar": 46,
+   "chunk": "j0-47",
+   "clean": true,
+   "tempo": 86
+  },
+  {
+   "at": "2026-12-07T12:42:23.549Z",
+   "acc": 0.556,
+   "bar": 46,
+   "chunk": "c11",
+   "clean": false,
+   "tempo": 82
+  },
+  {
+   "at": "2026-12-07T12:42:40.410Z",
+   "acc": 0.538,
+   "bar": 46,
+   "chunk": "c11",
+   "clean": false,
+   "tempo": 74
+  },
+  {
+   "at": "2026-12-07T12:42:52.105Z",
+   "acc": 0.538,
+   "bar": 46,
+   "chunk": "c11",
+   "clean": false,
+   "tempo": 70
+  },
+  {
+   "at": "2026-12-07T12:43:03.376Z",
+   "acc": 0.923,
+   "bar": 46,
+   "chunk": "c11",
+   "clean": false,
+   "tempo": 67
+  },
+  {
+   "at": "2026-12-07T12:43:31.198Z",
+   "acc": 0.926,
+   "bar": 46,
+   "chunk": "c11",
+   "clean": false,
+   "tempo": 78
+  },
+  {
+   "at": "2026-12-07T12:43:51.942Z",
+   "acc": 1,
+   "bar": null,
+   "chunk": "c11",
+   "clean": true,
+   "tempo": 74
+  },
+  {
+   "at": "2026-12-07T12:44:13.711Z",
+   "acc": 0.929,
+   "bar": 43,
+   "chunk": "sc10-c11",
+   "clean": false,
+   "tempo": 74
+  },
+  {
+   "at": "2026-12-07T12:44:30.706Z",
+   "acc": 1,
+   "bar": null,
+   "chunk": "sc10-c11",
+   "clean": true,
+   "tempo": 70
+  }
+ ],
+ "takes08": [
+  {
+   "at": "2026-12-08T04:57:29.380Z",
+   "chunk": "c0",
+   "from": 0,
+   "to": 3,
+   "tempo": 98,
+   "acc": 1,
+   "clean": true,
+   "wrongBars": {},
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T04:59:27.419Z",
+   "chunk": "j0-47",
+   "from": 0,
+   "to": 47,
+   "tempo": 83,
+   "acc": 0.9243421052631579,
+   "clean": false,
+   "wrongBars": {
+    "15": 1,
+    "31": 1,
+    "36": 1,
+    "37": 1,
+    "40": 2,
+    "41": 2,
+    "42": 2,
+    "43": 1,
+    "44": 2,
+    "45": 3,
+    "46": 3,
+    "47": 4
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T04:59:45.604Z",
+   "chunk": "c1",
+   "from": 4,
+   "to": 7,
+   "tempo": 100,
+   "acc": 0.11538461538461539,
+   "clean": false,
+   "wrongBars": {
+    "4": 4,
+    "5": 6,
+    "6": 8,
+    "7": 6
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T05:01:51.193Z",
+   "chunk": "j0-47",
+   "from": 0,
+   "to": 47,
+   "tempo": 83,
+   "acc": 0.9177631578947368,
+   "clean": false,
+   "wrongBars": {
+    "15": 1,
+    "31": 1,
+    "34": 1,
+    "38": 2,
+    "39": 3,
+    "40": 6,
+    "41": 3,
+    "45": 1,
+    "46": 5,
+    "47": 4
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T05:02:09.855Z",
+   "chunk": "j0-47",
+   "from": 39,
+   "to": 40,
+   "tempo": 75,
+   "acc": 0.45454545454545453,
+   "clean": false,
+   "wrongBars": {
+    "39": 3,
+    "40": 3
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T05:02:19.502Z",
+   "chunk": "j0-47",
+   "from": 39,
+   "to": 40,
+   "tempo": 71,
+   "acc": 0.6363636363636364,
+   "clean": false,
+   "wrongBars": {
+    "39": 2,
+    "40": 3
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T05:02:51.704Z",
+   "chunk": "j0-47",
+   "from": 39,
+   "to": 40,
+   "tempo": 67,
+   "acc": 0.9090909090909091,
+   "clean": false,
+   "wrongBars": {
+    "40": 2
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T05:09:02.220Z",
+   "chunk": "j0-47",
+   "from": 0,
+   "to": 47,
+   "tempo": 79,
+   "acc": 0.9703947368421053,
+   "clean": true,
+   "wrongBars": {
+    "15": 1,
+    "31": 1,
+    "38": 2,
+    "40": 1,
+    "42": 1,
+    "44": 1,
+    "47": 2
+   },
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:09:34.070Z",
+   "chunk": "j0-47",
+   "from": 0,
+   "to": 0,
+   "tempo": 140,
+   "acc": 0,
+   "clean": false,
+   "wrongBars": {
+    "0": 9
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T05:09:57.989Z",
+   "chunk": "c11",
+   "from": 44,
+   "to": 47,
+   "tempo": 75,
+   "acc": 0.7777777777777778,
+   "clean": false,
+   "wrongBars": {
+    "46": 2,
+    "47": 4
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T05:11:59.095Z",
+   "chunk": "c11",
+   "from": 46,
+   "to": 47,
+   "tempo": 67,
+   "acc": 1,
+   "clean": true,
+   "wrongBars": {},
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:12:25.043Z",
+   "chunk": "c11",
+   "from": 44,
+   "to": 47,
+   "tempo": 71,
+   "acc": 1,
+   "clean": true,
+   "wrongBars": {},
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:12:45.801Z",
+   "chunk": "sc10-c11",
+   "from": 43,
+   "to": 44,
+   "tempo": 71,
+   "acc": 1,
+   "clean": true,
+   "wrongBars": {},
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:14:48.552Z",
+   "chunk": "j0-47",
+   "from": 0,
+   "to": 47,
+   "tempo": 82,
+   "acc": 0.9868421052631579,
+   "clean": true,
+   "wrongBars": {
+    "15": 1,
+    "31": 1,
+    "34": 1,
+    "44": 1
+   },
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:16:37.521Z",
+   "chunk": "j0-47",
+   "from": 0,
+   "to": 47,
+   "tempo": 86,
+   "acc": 0.9572368421052632,
+   "clean": true,
+   "wrongBars": {
+    "15": 1,
+    "27": 4,
+    "31": 1,
+    "40": 2,
+    "44": 2,
+    "45": 1,
+    "46": 3
+   },
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:16:56.932Z",
+   "chunk": "c11",
+   "from": 44,
+   "to": 47,
+   "tempo": 82,
+   "acc": 1,
+   "clean": true,
+   "wrongBars": {},
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:17:16.502Z",
+   "chunk": "sc10-c11",
+   "from": 43,
+   "to": 44,
+   "tempo": 82,
+   "acc": 1,
+   "clean": true,
+   "wrongBars": {},
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:19:11.969Z",
+   "chunk": "j0-47",
+   "from": 0,
+   "to": 47,
+   "tempo": 88,
+   "acc": 0.9638157894736842,
+   "clean": true,
+   "wrongBars": {
+    "15": 1,
+    "31": 1,
+    "38": 1,
+    "42": 1,
+    "45": 3,
+    "46": 4
+   },
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:19:34.082Z",
+   "chunk": "c11",
+   "from": 44,
+   "to": 47,
+   "tempo": 84,
+   "acc": 0.8888888888888888,
+   "clean": false,
+   "wrongBars": {
+    "46": 1,
+    "47": 2
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T05:19:50.909Z",
+   "chunk": "c11",
+   "from": 46,
+   "to": 47,
+   "tempo": 76,
+   "acc": 0.8461538461538461,
+   "clean": false,
+   "wrongBars": {
+    "46": 1,
+    "47": 2
+   },
+   "issue": "notes"
+  },
+  {
+   "at": "2026-12-08T05:20:01.986Z",
+   "chunk": "c11",
+   "from": 46,
+   "to": 47,
+   "tempo": 72,
+   "acc": 1,
+   "clean": true,
+   "wrongBars": {},
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:20:25.597Z",
+   "chunk": "c11",
+   "from": 44,
+   "to": 47,
+   "tempo": 80,
+   "acc": 1,
+   "clean": true,
+   "wrongBars": {},
+   "issue": null
+  },
+  {
+   "at": "2026-12-08T05:20:44.781Z",
+   "chunk": "sc10-c11",
+   "from": 43,
+   "to": 44,
+   "tempo": 80,
+   "acc": 1,
+   "clean": true,
+   "wrongBars": {},
+   "issue": null
+  }
+ ]
+}

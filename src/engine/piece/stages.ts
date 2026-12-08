@@ -17,7 +17,7 @@
 //   9 review           — coach.ts maintenance (built)
 // Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
 
-import { nextTask, recordRep, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 import { missBpm, typicalUpNps } from '../drills/tempoRule';
 import type { Piece } from './score';
 
@@ -239,6 +239,9 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
   if (ms) return memoryTask(plan, flow, p);
   const t = nextTask(plan);
   if (!t) return { stage: plan.done ? 'review' : 'runs', task: null };
+  // 2026-12-08: the trouble spot's untimed pass (rubato then tempo, on just those bars — even mid-piece)
+  if (t.spot === 'free') return { stage: 'rubato', task: t, pre: 'rubato' };
+  if (t.spot === 'loop') return { stage: 'ladder', task: t };
   // a bar chosen from the summary that stopped (or was never clean slowly): untimed first, then its ladder (review S3)
   if (t.kind === 'trouble' && (flow.slow?.[t.to] ?? 0) > 0) return { stage: 'rubato', task: t, pre: 'rubato' };
   if (t.kind === 'review' || (plan.done && t.kind === 'trouble')) return { stage: 'review', task: t };
@@ -248,7 +251,7 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
   }
   const whole = t.kind === 'join' && t.from === 0 && t.to === lastBarOf(plan);
   if (whole && t.tempo >= plan.target) return { stage: musicOn(plan, flow, t) ? 'music' : 'runs', task: t };
-  if (musicOn(plan, flow, t) && t.kind !== 'warm' && t.kind !== 'burst') return { stage: 'music', task: t };
+  if (musicOn(plan, flow, t) && t.kind !== 'warm' && t.kind !== 'burst' && !t.spot) return { stage: 'music', task: t };
   if (t.kind === 'seam' || t.kind === 'join') return { stage: 'joins', task: t };
   return { stage: 'ladder', task: t };
 }
@@ -300,6 +303,12 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
     else ev.push({ k: 'prePass', chunk: chunkId, stage: pre, n: s[key]!, of });
   } else ev.push({ k: 'preMiss', chunk: chunkId, stage: pre });
   return { plan: pl, flow: withChunk(flow, chunkId, s), events: ev };
+}
+
+/** One untimed pass of the trouble spot (coach.ts recordSpotFree): practice, never toward the tempo; the flow is untouched. */
+export function recordSpotPre(plan: PlanState, flow: FlowState, r: { acc: number; stopped?: boolean }): { plan: PlanState; flow: FlowState; events: CoachEvent[] } {
+  const out = recordSpotFree(plan, r);
+  return { plan: out.state, flow, events: out.events };
 }
 
 /**
@@ -367,7 +376,8 @@ export function startMemory(p: Piece, plan: PlanState, flow: FlowState, now: Dat
 export function practiseFirst(plan: PlanState, flow: FlowState, bars: number[], slowFirst: number[]): { plan: PlanState; flow: FlowState } {
   const slow: Record<string, number> = {};
   for (const b of slowFirst) if (bars.includes(b)) slow[b] = RUBATO_PASSES;
-  return { plan: { ...plan, warm: [], troubleQueue: bars }, flow: { ...stopMemory(flow), slow } };
+  // (the player's own choice comes before the coach's trouble spot)
+  return { plan: { ...plan, warm: [], troubleQueue: bars, spot: null }, flow: { ...stopMemory(flow), slow } };
 }
 export const stopMemory = (flow: FlowState): FlowState => ({ ...flow, memory: { ...(flow.memory.earned ? { earned: flow.memory.earned } : {}) } });
 
