@@ -30,6 +30,8 @@ scripts/.measure-v19.mjs
 scripts/.measure-v19.log
 scripts/.measure-v20.mjs
 scripts/.measure-v20.log
+scripts/.measure-piece-balance.mjs
+scripts/.measure-piece-balance.log
 scripts/.library-check.mjs
 scripts/.library-check.log
 scripts/voice/.inventory.mjs
