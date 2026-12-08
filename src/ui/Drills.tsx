@@ -2791,7 +2791,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const onShow = res && (resLine || showOffer) && !noHear && hearable(takeDrill)
     ? async (signal: AbortSignal, onPart: (p: 'a' | 'b' | null) => void) => {
         lookNow(drill);
-        // the coach waits while it plays (resume continues)
+        // the coach waits while it plays; S-110 (owner 2026-12-08): then it returns to the take by itself — the next take
+        // counts in as planned (after a reset: the same item at the last clean tempo), its demo not played again
+        const wasPaused = cPaused;
         if (coach) {
           setCPaused(true);
           if (cTimer.current) window.clearTimeout(cTimer.current);
@@ -2799,6 +2801,16 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           cSpeech.current?.abort();
         }
         await showMe({ played: resMidi ? (res.played ?? null) : null, drill: takeDrill, bpm: playBpm, signal, onBeat: setBeat, onPart: (p) => (setShowing(p === 'b'), onPart(p)) });
+        rememberDemo(drill.itemId);
+        if (coach && !wasPaused && !cEnded.current && !cStopped.current) {
+          setCPaused(false);
+          coachGo();
+        } else if (!coach && !hf && !signal.aborted) {
+          // a list run: back to the same take (as Again)
+          setRes(null);
+          setAgain(true);
+          setTake((t) => t + 1);
+        }
       }
     : undefined;
   // while the hands-free bar shows the line, the review keeps only its Show me (the line once on screen)
@@ -3241,7 +3253,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="result">
           {bar}
           {strip}
-          {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided ? null : markRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
+          {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
+          {/* S-110: while Show me plays the passage, the keys follow it too (as in the demo) */}
+          {showing && fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} preview />}
           {bestPop}
           {resHelp.sheet}
         </div>

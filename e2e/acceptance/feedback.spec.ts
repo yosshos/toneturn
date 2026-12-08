@@ -26,7 +26,6 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
     last = r.take.id;
   }
   const lines = await tap<Line>(page, 'Lines');
-  const showMe = (await page.getByRole('button', { name: /Show me/i }).count()) > 0;
   const help = (await page.locator('[data-theory-link], [data-help], [aria-label*="About"]').count()) > 0 || (await page.getByRole('button', { name: /About|Why\?/ }).count()) > 0;
   const hdr = await page.locator('header, .screen-head').first().innerHTML().catch(() => '');
   test.info().annotations.push({ type: 'trace', description: recs.map((r) => `#${r.n} ${r.label}: ${r.take.itemId} ♩${r.take.bpm} → "${r.after.slice(0, 90)}"`).join(' || ') });
@@ -35,7 +34,6 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
   judge('L-133 (one hand), S-106, S-107', [[`playing one hand where both were asked is named ("${one.after.slice(0, 90)}")`, /one hand|both hands|left hand|right hand only|LH|RH/i.test(one.after)], [`the diagnosis is one short line (${one.after.split(/\s+/).length} words)`, one.after.split(/\s+/).length <= 16]]);
   judge('L-134, S-109, S-111', [[`a clean other exercise (one hand) is neither pass nor fail: no tempo drop and no stage change (♩${one.take.bpm} → ♩${nextAfterOne.take.bpm}, ${one.take.itemId} → ${nextAfterOne.take.itemId})`, nextAfterOne.take.itemId === one.take.itemId && nextAfterOne.take.bpm === one.take.bpm]]);
   judge('S-108, S-112', [[`an imperfect diagnosis line is shown (matcher path) — the one-hand take's line names the misunderstanding`, /hand/i.test(one.after)]]);
-  judge('S-110', [[`a "Show me" button replays the intended version after a diagnosis (${showMe})`, showMe]]);
   const w1 = recs[2].after;
   const w2 = recs[3].after;
   judge('L-146', [[`the same error twice gets different wording ("${w1.slice(0, 50)}" / "${w2.slice(0, 50)}")`, w1 !== w2]]);
@@ -49,6 +47,33 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
   judge('L-138, S-099', [[`fingering lines are suggestions, never facts (${fing.map((l) => l.raw).join(' / ') || 'no fingering lines in this run'})`, fing.every((l) => /try|suggest|maybe|could|might/i.test(l.raw) && !/your thumb/i.test(l.raw))]]);
   judge('L-142', [[`the take screen offers help on the concept (About / theory link)`, help]]);
   judge('L-147', [[`a reading-mode (voice off) switch at the top`, /voice|narrat|read|talk/i.test(hdr)]]);
+  // S-110 (owner 2026-12-06/08): a take under half right OFFERS "Show me" (never played by itself); one tap plays the
+  // passage with the cursor, then the session returns to the take by itself (the same item, after the reset)
+  const bad = await playTake(page, last, { wrong: Object.fromEntries(Array.from({ length: 96 }, (_, i) => [i, 61]).filter(([i]) => i % 5 !== 0)) }, 90_000);
+  const showBtn = page.locator('[data-coach-bar] [data-diag-show]');
+  const offered = await showBtn.first().waitFor({ timeout: 15_000 }).then(() => true).catch(() => false);
+  const idle = offered && /Show me|Listen first/.test(await showBtn.first().innerText());
+  const badShot = await shot(page, 'fb-showme-offer-390');
+  let playing = false;
+  let cursor = false;
+  let back: Awaited<ReturnType<typeof playTake>> | null = null;
+  if (offered) {
+    await showBtn.first().click();
+    playing = await page.locator('[data-diag-show]').filter({ hasText: /This one|What you played/ }).first().isVisible({ timeout: 6000 }).catch(() => false);
+    // the moving cursor on the staff while the intended version plays
+    const t0 = Date.now();
+    while (Date.now() - t0 < 12_000 && !cursor) {
+      cursor = await page.locator('.staff-now').first().isVisible().catch(() => false);
+      if (!cursor) await page.waitForTimeout(200);
+    }
+    back = await playTake(page, bad.id, {}, 90_000).catch(() => null);
+    last = back?.id ?? last;
+  }
+  judge('S-110', [
+    [`a take under half right offers "Show me", not played by itself (offered ${offered}, idle ${idle})`, offered && idle],
+    [`one tap plays the passage with the moving cursor (playing ${playing}; cursor seen ${cursor})`, playing && cursor],
+    [`then the session returns to the take by itself (${bad.itemId} ♩${bad.bpm} → ${back ? `${back.itemId} ♩${back.bpm}` : 'no take'})`, !!back && back.itemId === bad.itemId],
+  ], badShot);
   await page.locator('[data-coach-stop]').click();
   await page.locator('[data-coach-end]').waitFor({ timeout: 15_000 });
   const end = await textOf(page, '[data-coach-end]');
