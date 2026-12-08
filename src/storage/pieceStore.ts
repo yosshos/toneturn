@@ -34,6 +34,9 @@ export interface StoredPiece {
   /** Owner 2026-12-07: ids of sessions already closed (Back, or summed up on opening) on any device — a synced copy never
    *  reopens one. The last 40. */
   closed?: string[];
+  /** Owner 2026-12-07: a section of a teacher's score, assigned (ui/teacherPieces.ts): the assignment, the score and the
+   *  section's written bar indices in it. */
+  assigned?: { id: string; scoreId: string; from: number; to: number; className?: string };
 }
 
 const kv: KV = (() => {

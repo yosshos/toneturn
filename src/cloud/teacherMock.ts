@@ -10,6 +10,7 @@ interface Db {
   submissions: Row[];
   opts?: Record<string, Row>;
   students?: Record<string, Row>;
+  scores?: Record<string, Row>;
 }
 // "me" is this device as a student, so an assignment for one student can be tried locally
 const MOCK_STUDENTS: [string, string][] = [
@@ -123,6 +124,17 @@ export async function mockTeacherRpc(fn: string, a: Record<string, unknown>): Pr
       save(d);
       return null;
     }
+    // owner 2026-12-07: the teacher's converted score (migration 20270112000000); this device is teacher and student
+    case 'toneturn_teacher_score_put': {
+      const sid = `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`;
+      const sc = a.p_score as { bars?: unknown[] };
+      if (!Array.isArray(sc?.bars) || !sc.bars.length) throw new Error('not a score');
+      d.scores = { ...(d.scores ?? {}), [sid]: { id: sid, title: a.p_title, instrument: a.p_instrument, bars: sc.bars.length, score: a.p_score } };
+      save(d);
+      return sid;
+    }
+    case 'toneturn_teacher_score_get':
+      return d.scores?.[String(a.p_id)] ?? null;
     case 'toneturn_class_new_code':
       return 'NEW' + Math.random().toString(36).slice(2, 5).toUpperCase();
     case 'toneturn_class_comment': {
