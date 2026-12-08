@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.12',
+    date: '2026-12-08',
+    en: ['Brief cards count in by themselves after 4 seconds', 'Rhythm demos play drums again', 'One short line after each take', 'A key you come back to starts one metronome mark lower', 'After a reload mid-workout, Continue comes first', 'About link on the desktop take screen'],
+    he: ['כרטיסי ההסבר סופרים לבד אחרי 4 שניות', 'הדגמות קצב מנגנות שוב תופים', 'שורה קצרה אחת אחרי כל ניגון', 'סולם שחוזרים אליו מתחיל שנתה אחת נמוך יותר במטרונום', 'אחרי טעינה מחדש באמצע האימון, המשך מופיע ראשון', 'קישור הסבר במסך הניגון גם במחשב'],
+  },
+  {
     version: '0.195.11',
     date: '2026-12-08',
     en: ['By key opens at once (no more freeze)', 'Reading-mode switch inside practice runs', 'Try at a slower tempo is offered only when it is really slower', 'The jump-ahead offer never interrupts a running workout', 'Shorter piece-coach line after a miss'],
