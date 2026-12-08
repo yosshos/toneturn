@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.1',
+    date: '2026-12-08',
+    en: ['Pieces: a mistake in a hard spot now goes straight to that spot, and the rest of the piece keeps its tempo', 'Pieces: when a spot is far off, the coach offers a pass without the click first', 'Pieces: the spot loop climbs to the tempo of the rest of the piece and needs three clean takes in a row, then joins backwards; the whole piece comes once at the end', 'Pieces: the next day starts on your hard bars; practice minutes are saved even if you leave without Done'],
+    he: ['יצירות: טעות במקום קשה הולכת ישר למקום הזה, ושאר היצירה שומרת על הטמפו', 'יצירות: כשמקום רחוק מלהיות נקי, הקואץ׳ מציע קודם מעבר בלי מטרונום', 'יצירות: הלולאה על המקום עולה עד הטמפו של שאר היצירה ודורשת שלוש הקלטות נקיות ברצף, ואז מצרפת אחורה; כל היצירה רק פעם אחת בסוף', 'יצירות: למחרת מתחילים מהתיבות הקשות; דקות התרגול נשמרות גם אם יוצאים בלי סיום'],
+  },
+  {
     version: '0.195.0',
     date: '2026-12-08',
     en: ['New layout: Today, Practice, Progress, Community, Me. The path now lives in Progress under What’s next', 'Lessons: a new idea opens with a short lesson you can skip; something you already play goes straight to practice', 'The tempo step is now one rule everywhere: it rises by how clean the take was and falls by how big the mistake was. Playing one hand when both were asked no longer lowers the tempo', 'Classical cadences in every key session (half, Phrygian, cadential 6/4, Neapolitan, German sixth, rule of the octave)', 'Secondary dominants: V-I, ii-V-I, tritone and backdoor to every degree, in shells, rootless and two-hand voicings', 'Smoother voice leading in harmony drills: common tones held, no doubled notes in jazz voicings', 'New arpeggios: hands together inversions, hand over hand, skip arpeggios; minor 6th from the fifth', 'Fixes: practice minutes in the daily workout, note names in feedback, a faster Drills screen'],
