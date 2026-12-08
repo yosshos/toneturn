@@ -3549,7 +3549,16 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus, notation }
         <span>{tx.order}</span>
         {seg('keyOrder', tx.orders)}
       </div>
-      {/* owner 2026-11-25: practice flows on its own everywhere — no "continuous practice" switch here any more */}
+      {/* owner 2026-11-25: practice flows on its own everywhere — no "continuous practice" switch here any more (L-001
+          wins over L-067's button); the settings page still says what it does, so the learner knows where it went */}
+      <div className="row row-col" data-drills-continuous="1">
+        <span>{lang === 'he' ? 'תרגול רציף: תמיד פועל' : 'Continuous practice: always on'}</span>
+        <small className="muted">
+          {lang === 'he'
+            ? 'אחרי ביצועים נקיים הטמפו עולה; ביעד עוברים לתרגיל או לסולם הבא, בסדר הסולמות שכאן.'
+            : 'Clean takes raise the tempo; at the target it moves on to the next exercise or key, in the key order above.'}
+        </small>
+      </div>
       {/* SPEC-STYLE-FOCUS §3, §6: one setting — the course's styles (replaces the piano emphasis, the bass track and
           the guitar add-ons / style, which no longer hide anything: every family is open). */}
       {styleFocus && <div className="row row-col">{styleFocus}</div>}

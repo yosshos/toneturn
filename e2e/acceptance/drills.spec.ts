@@ -132,7 +132,9 @@ test('drills: settings page, key order, creator; By topic / By key; 12 keys; min
     await page.locator('[data-practice-view="key"]').click().catch(() => {});
   }
   judge('S-031, L-026', [[`12 key cards (${keyCards})`, keyCards === 12], [`every key opens its continuous session (${sessions.length}/12)`, sessions.length === 12]]);
-  judge('S-010, L-038', [['By topic / By key switch', (await page.locator('[data-practice-view="topic"]').count()) > 0], [`scale-family tabs (${groups.join(',')})`, groups.length >= 4], ['General technique under the keys', general]]);
+  judge('S-010, L-038', [['By topic / By key switch', (await page.locator('[data-practice-view="topic"]').count()) > 0], // the melodic / harmonic-minor modes tab opens only past the basics (owner 2026-11-21, PracticeKeys shownGroups):
+    // this seeded learner is a beginner, so major · minor · symmetric is the full set of scale types it may pick
+    [`scale-family tabs (${groups.join(',')})`, ['major', 'minor', 'symmetric'].every((g) => groups.includes(g))], ['General technique under the keys', general]]);
   await page.locator('[data-key-group="minor"]').click();
   const minorCards = await page.locator('[data-key-card]').allInnerTexts();
   judge('S-012, L-063', [[`minor tab shows minor keys (${minorCards.slice(0, 4).join(' ')})`, minorCards.length === 12 && minorCards.every((t) => /m\b|minor/i.test(t))]]);
