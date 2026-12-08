@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.8',
+    date: '2026-12-08',
+    en: ['Daily workout now picks every exercise with the same engine as By key and By topic, so tempo and progress carry over between them', 'End screen: your session always counts in the week, month and year, never 0 min', 'Bach Little Preludes BWV 924 and 939 added from the original edition; BWV 926 and 999 corrected against it'],
+    he: ['האימון היומי בוחר כל תרגיל עם אותו מנוע של לפי סולם ולפי נושא, כך שהטמפו וההתקדמות עוברים ביניהם', 'מסך הסיום: האימון שלך תמיד נספר בשבוע, בחודש ובשנה, אף פעם לא 0 דקות', 'פרלודים קטנים של באך BWV 924 ו-939 נוספו מהמהדורה המקורית; BWV 926 ו-999 תוקנו מולה'],
+  },
+  {
     version: '0.195.7',
     date: '2026-12-08',
     en: ['Upload your own score: the same upload screen for teachers and learners', 'Piece library sorted by level and composer, with search', 'Harris sixth chord: drop 2, drop 3 and drop 2 and 4 voicings from level 3', 'Hand split: the same voicing with a different left and right hand split', 'Pacing learns from how fast you learned earlier pieces, on every device', 'F sharp and E flat minor scale fingering corrected', 'New steps: diminished sixth and voicing pairs', 'Bach Inventions, Little Preludes and Mozart K.545 checked against early editions'],
