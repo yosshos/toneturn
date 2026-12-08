@@ -45,9 +45,9 @@ export function submissionMeta(s: { score: number | null; minutes?: number; crea
 import { lickById } from '../engine/licks';
 import { isTeacherScoreRef, parseTeacherScoreRef, sectionLabel, sectionLine, teacherScoreRef } from '../engine/piece/teacherScore';
 import { pieceInstrument } from '../engine/piece/instrument';
-import type { ScorePick } from './TeacherScoreForm';
+import type { ScorePick } from './ScoreUpload';
 // the score preview draws with the notation engine: loaded only when a teacher picks "Piece"
-const TeacherScoreForm = lazy(() => import('./TeacherScoreForm').then((m) => ({ default: m.TeacherScoreForm })));
+const ScoreUpload = lazy(() => import('./ScoreUpload').then((m) => ({ default: m.ScoreUpload })));
 import { parsePieceKey } from '../engine/repLibrary';
 import { repItem } from '../engine/repertoire';
 import { intlTag } from '../i18n/translate';
@@ -181,8 +181,11 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
         // stored converted (the notation engine's Piece, prepared for the instrument), then assigned by section
         const prepared = pieceInstrument(score.instrument).prepare(score.piece);
         const sid = await putTeacherScore(classId, score.piece.title, score.instrument, prepared);
-        r = teacherScoreRef({ id: sid, from: score.from, to: score.to, instrument: score.instrument, title: score.piece.title, label: sectionLabel(score.piece, score.from, score.to) });
-        target ??= Math.round(score.piece.tempo ?? 100);
+        // the shared upload's range (ui/ScoreUpload.tsx): the whole piece = all its bars
+        const from = score.whole ? 0 : score.from;
+        const to = score.whole ? score.piece.bars.length - 1 : score.to;
+        r = teacherScoreRef({ id: sid, from, to, instrument: score.instrument, title: score.piece.title, label: sectionLabel(score.piece, from, to) });
+        target = score.target;
       }
       const id = await assignItem({ classId, kind, lessonId: kind === 'lesson' ? lesson : null, ref: r, dueOn: due || null, strictness: strict, targetBpm: target, note, studentId: to || null });
       if (byScore) setScore(null);
@@ -368,15 +371,8 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
       )}
       {byScore && (
         <Suspense fallback={null}>
-          <TeacherScoreForm
-            lang={lang}
-            value={score}
-            onChange={(v) => {
-              setScore(v);
-              // the score's own tempo as the target until the teacher sets one
-              if (v && !bpm && v.piece.tempo) setBpm(String(Math.round(v.piece.tempo)));
-            }}
-          />
+          {/* the same upload the learner has in My pieces; the target tempo is its own field */}
+          <ScoreUpload lang={lang} value={score} onChange={setScore} instrument="piano" />
         </Suspense>
       )}
       {kind === 'piece' && !preset && !byScore && <input value={piece} maxLength={200} onChange={(e) => setPiece(e.target.value)} placeholder={tx.pieceText} aria-label={tx.pieceText} />}
@@ -404,10 +400,12 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
             <option value="strict">{tx.strictS}</option>
           </select>
         </label>
-        <label className="af-row">
-          <span>{tx.bpm}</span>
-          <input type="number" min={20} max={400} inputMode="numeric" value={bpm} onChange={(e) => setBpm(e.target.value)} dir="ltr" />
-        </label>
+        {!byScore && (
+          <label className="af-row">
+            <span>{tx.bpm}</span>
+            <input type="number" min={20} max={400} inputMode="numeric" value={bpm} onChange={(e) => setBpm(e.target.value)} dir="ltr" />
+          </label>
+        )}
         <label className="af-row">
           <span>{tx.due}</span>
           <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />

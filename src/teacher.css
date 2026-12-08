@@ -449,10 +449,20 @@ button.mc-card:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .tv-zooms.z-week .tv-z2, .tv-zooms.z-calendar .tv-z1 { display: grid; }
   .tv-sheet { position: static; max-height: 40vh; border: 1px solid var(--line); border-radius: 12px; box-shadow: none; }
 }
-/* Owner 2026-12-07: the teacher's score upload (converted, previewed in our engraving, a section picked) and each student's section progress */
-.tsf { display: grid; gap: 6px; }
-.tsf-up { justify-self: start; cursor: pointer; }
-.tsf-title { display: flex; flex-direction: column; gap: 2px; margin: 0; }
-.tsf-title small { color: var(--ink-dim); font-size: 0.8rem; }
-.tsf-preview { border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: 10px; background: var(--card); max-height: 260px; overflow: auto; }
+/* Owner 2026-12-08: the one score upload (ui/ScoreUpload.tsx) — My pieces and the teacher's assign form — and each student's section progress */
+.su { display: grid; gap: 10px; }
+.su-pick { display: grid; gap: 4px; }
+.su-up { justify-self: start; cursor: pointer; }
+.su-title { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.su-title small { color: var(--ink-dim); font-size: 0.8rem; }
+.su-preview { border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: 10px; background: var(--card); max-height: 200px; overflow: auto; }
+.su-scope { justify-self: start; }
+.su-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.su-row { display: grid; gap: 4px; font-size: 0.85rem; color: var(--ink-dim); }
+.su-row select { width: 100%; }
+.su-step input { width: 3.6em; text-align: center; font-weight: 700; font-size: 1rem; padding: 6px 4px; appearance: textfield; -moz-appearance: textfield; }
+.su-step input::-webkit-inner-spin-button,
+.su-step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.su .pc-field { margin: 0; }
+.su > .btn.primary { justify-self: stretch; }
 .ta-section { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 0.8rem; color: var(--ink-dim); }

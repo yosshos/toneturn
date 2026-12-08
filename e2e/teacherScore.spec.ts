@@ -34,15 +34,21 @@ for (const lang of ['en', 'he'] as const) {
     // nothing to assign before a score is loaded
     await expect(form.locator('[data-assign-go]')).toBeDisabled();
     // a PDF is refused in plain words (no OMR yet)
-    await form.locator('[data-teacher-score-file]').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n') });
-    await expect(form.locator('[data-teacher-score-err]')).toBeVisible();
-    await form.locator('[data-teacher-score-file]').setInputFiles({ name: 'study.musicxml', mimeType: 'application/xml', buffer: Buffer.from(xml()) });
-    await expect(form.locator('[data-teacher-score-err]')).toHaveCount(0);
-    await expect(form.locator('[data-teacher-score-preview] svg').first()).toBeVisible({ timeout: 15_000 });
-    await form.locator('[data-teacher-score-from]').selectOption({ value: '4' });
-    await form.locator('[data-teacher-score-to]').selectOption({ value: '7' });
-    await expect(form.locator('[data-teacher-score-section="4-7"]')).toBeVisible();
-    await form.locator('.af-row input[type="number"][min="20"]').fill('72');
+    // owner 2026-12-08: the same upload the learner has in My pieces (ui/ScoreUpload.tsx)
+    await form.locator('[data-score-file]').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n') });
+    await expect(form.locator('[data-score-err]')).toBeVisible();
+    await form.locator('[data-score-file]').setInputFiles({ name: 'study.musicxml', mimeType: 'application/xml', buffer: Buffer.from(xml()) });
+    await expect(form.locator('[data-score-err]')).toHaveCount(0);
+    await expect(form.locator('[data-score-preview] svg').first()).toBeVisible({ timeout: 15_000 });
+    // the whole piece first; the teacher narrows it to bars 5–8
+    await expect(form.locator('[data-score-scope="whole"]')).toBeVisible();
+    await form.locator('[data-score-scope-pick="bars"]').click();
+    await form.locator('[data-score-from]').selectOption({ value: '4' });
+    await form.locator('[data-score-to]').selectOption({ value: '7' });
+    await expect(form.locator('[data-score-section="4-7"]')).toBeVisible();
+    // the target tempo is the upload's own field (the generic one is hidden for a score)
+    await expect(form.locator('.af-row input[type="number"][min="20"]')).toHaveCount(0);
+    await form.locator('[data-score-target]').fill('72');
     await form.locator('[data-assign-to]').selectOption('me');
     await form.locator('[data-assign-go]').click();
     await expect(card.locator('[data-teacher-assignment]').first()).toBeVisible();

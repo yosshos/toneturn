@@ -6,7 +6,7 @@ import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
-import { readScoreFile, SCORE_ACCEPT } from '../engine/piece/importFile';
+import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { adoptBalanced, balancedDefer, balancedView, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
 import { paceFor, storeRateEvents } from '../engine/mastery/learnerRate';
@@ -148,7 +148,7 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
 
 const TX = {
   en: {
-    title: 'My pieces', add: 'Add a piece', formats: 'MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid). From MuseScore: File → Export → MusicXML.', none: 'No pieces yet.', bad: 'This file could not be read:',
+    title: 'My pieces', add: 'Add a piece', none: 'No pieces yet.',
     setup: 'Set up', target: 'Target tempo', chunk: 'Bars per chunk', backward: 'Start from the end', start: 'Start practicing', back: 'Back', del: 'Delete', progress: 'learned',
     bars: 'bars', tempo: '♩ =', loop: 'Fix this bar', seam: 'The join', join: 'Put it together', warm: 'Warm-up', burst: 'One burst at full tempo', spot: 'The hard spot', chunk1: 'Next part', trouble: 'The bar that keeps tripping you',
     done: 'You can play the whole piece at the target tempo.', again: 'Again', minutes: 'min today',
@@ -157,7 +157,7 @@ const TX = {
     guitarLibrary: 'Classical guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
   },
   he: {
-    title: 'היצירות שלי', add: 'להוסיף יצירה', formats: 'MusicXML (‏.musicxml, ‏.xml, ‏.mxl) או MIDI (‏.mid). ממיוזסקור: קובץ ← ייצוא ← MusicXML.', none: 'עדיין אין יצירות.', bad: 'לא ניתן לקרוא את הקובץ:',
+    title: 'היצירות שלי', add: 'להוסיף יצירה', none: 'עדיין אין יצירות.',
     setup: 'הגדרה', target: 'טמפו יעד', chunk: 'תיבות בכל קטע', backward: 'להתחיל מהסוף', start: 'להתחיל להתאמן', back: 'חזרה', del: 'מחיקה', progress: 'נלמד',
     bars: 'תיבות', tempo: '♩ =', loop: 'לתקן את התיבה הזו', seam: 'החיבור', join: 'לחבר הכול', warm: 'חימום', burst: 'פרץ אחד בטמפו המלא', spot: 'המקום הקשה', chunk1: 'החלק הבא', trouble: 'התיבה שחוזרת להכשיל',
     done: 'אתם מנגנים את כל היצירה בטמפו היעד.', again: 'שוב', minutes: 'דק׳ היום',
@@ -367,9 +367,10 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
   const inst = pieceInstrument(instId);
   const lib = useMemo(() => libraryFor(instId), [instId]);
   const [pieces, setPieces] = useState<StoredPiece[] | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [setup, setSetup] = useState<{ piece: Piece; target: number; size: number; backward: boolean } | null>(null);
-  const [open, setOpen] = useState<string | null>(openId ?? null);
+  // owner 2026-12-08: the upload page is the shared ScoreUpload (the teacher's too); 'new' opens it straight away
+  const fresh = openId === 'new';
+  const [setup, setSetup] = useState<{ pick: ScorePick | null; size: number; backward: boolean } | null>(fresh ? { pick: null, size: 4, backward: false } : null);
+  const [open, setOpen] = useState<string | null>(fresh ? null : (openId ?? null));
   useEffect(() => {
     void loadPieces().then(setPieces);
   }, []);
@@ -380,21 +381,15 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
       void savePieces(next);
       return next;
     });
-  const importFile = async (f: File) => {
-    setErr(null);
-    try {
-      const piece = await readScoreFile(f.name, new Uint8Array(await f.arrayBuffer()), inst.prepare);
-      setSetup({ piece, target: Math.round(piece.tempo ?? 100), size: 4, backward: false });
-    } catch (e) {
-      setErr(`${tx.bad} ${f.name} — ${(e as Error).message}`);
-    }
-  };
   const begin = () => {
-    if (!setup) return;
+    const pick = setup?.pick;
+    if (!setup || !pick) return;
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`;
-    const plan = initPlan(setup.piece, { target: setup.target, chunkBars: setup.size, backward: setup.backward }, localDay(new Date()));
+    // a bar range becomes the piece's practice range: the section is the piece (its bars keep their printed numbers)
+    const piece = pickedPiece(pick);
+    const plan = initPlan(piece, { target: pick.target, chunkBars: setup.size, backward: setup.backward }, localDay(new Date()));
     // the set-up page was the piece's first meeting (title, bars, target): the staged flow starts at the read-through
-    const sp: StoredPiece = { id, piece: setup.piece, plan, flow: initFlow(setup.piece, plan, 'strict', true), addedAt: new Date().toISOString(), minutes: {}, ...(instId !== 'piano' ? { instrument: instId } : {}) };
+    const sp: StoredPiece = { id, piece, plan, flow: initFlow(piece, plan, 'strict', true), addedAt: new Date().toISOString(), minutes: {}, ...(pick.instrument !== PIANO.id ? { instrument: pick.instrument } : {}) };
     const next = [sp, ...(pieces ?? [])];
     setPieces(next);
     void savePieces(next);
@@ -408,47 +403,33 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     return (
       <main className="panel-screen pieces" data-piece-setup="1">
         <header className="screen-head">
-          <button className="icon-btn" onClick={() => setSetup(null)} aria-label={tx.back}>
+          <button className="icon-btn" onClick={() => (fresh ? onBack() : setSetup(null))} aria-label={tx.back}>
             <Icon k="back" />
           </button>
-          <h1>{tx.setup}</h1>
+          <h1>{tx.add}</h1>
           <ReportButton />
         </header>
         <section className="set-card">
-          <h2 dir="auto">{setup.piece.title}</h2>
-          <p className="field-hint">
-            {setup.piece.composer ? `${setup.piece.composer} · ` : ''}
-            {setup.piece.bars.length} {tx.bars}
-          </p>
-          <label className="pc-field">
-            <span>{tx.target}</span>
-            <span className="ch-step" dir="ltr">
-              <button className="icon-btn" onClick={() => setSetup({ ...setup, target: Math.max(30, setup.target - 4) })} aria-label="−">
-                <Icon k="minus" />
-              </button>
-              <b>{setup.target}</b>
-              <button className="icon-btn" onClick={() => setSetup({ ...setup, target: Math.min(240, setup.target + 4) })} aria-label="+">
-                <Icon k="plus" />
-              </button>
-            </span>
-          </label>
-          <div className="pc-field">
-            <span>{tx.chunk}</span>
-            <span className="chips">
-              {[2, 4, 8].map((n) => (
-                <button key={n} className={`chip ${setup.size === n ? 'on' : ''}`} onClick={() => setSetup({ ...setup, size: n })}>
-                  {n}
-                </button>
-              ))}
-            </span>
-          </div>
-          <label className="pc-field">
-            <span>{tx.backward}</span>
-            <input type="checkbox" checked={setup.backward} onChange={(e) => setSetup({ ...setup, backward: e.target.checked })} />
-          </label>
-          <button className="btn mega" onClick={begin} data-piece-start="1">
-            {tx.start}
-          </button>
+          {/* the same upload the teacher has (ui/ScoreUpload.tsx); chunk size and direction are the learner's own */}
+          <ScoreUpload lang={lang} value={setup.pick} onChange={(pick) => setSetup({ ...setup, pick })} instrument={instId}>
+            <div className="pc-field">
+              <span>{tx.chunk}</span>
+              <span className="chips">
+                {[2, 4, 8].map((n) => (
+                  <button key={n} className={`chip ${setup.size === n ? 'on' : ''}`} onClick={() => setSetup({ ...setup, size: n })}>
+                    {n}
+                  </button>
+                ))}
+              </span>
+            </div>
+            <label className="pc-field">
+              <span>{tx.backward}</span>
+              <input type="checkbox" checked={setup.backward} onChange={(e) => setSetup({ ...setup, backward: e.target.checked })} />
+            </label>
+            <button className="btn primary" onClick={begin} data-piece-start="1">
+              {tx.start}
+            </button>
+          </ScoreUpload>
         </section>
       </main>
     );
@@ -463,12 +444,9 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         <ReportButton />
       </header>
       <ContinueList rows={continuePieces((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
-      <label className="btn pc-add">
+      <button className="btn small pc-add" onClick={() => setSetup({ pick: null, size: 4, backward: false })} data-piece-add="1">
         + {tx.add}
-        <input type="file" accept={SCORE_ACCEPT} hidden onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])} data-piece-file="1" />
-      </label>
-      <p className="field-hint">{tx.formats}</p>
-      {err && <p className="field-hint ch-err">{err}</p>}
+      </button>
       {pieces && !pieces.length && <p className="field-hint">{tx.none}</p>}
       <ul className="ch-list pc-list">
         {(pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId).map((sp) => {
