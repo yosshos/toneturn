@@ -62,6 +62,15 @@ ROWS = [
          catalogue='BWV 772', level=5, levelBasis='common teaching order (hint)',
          technique=['counterpoint', 'independence', 'scales'], essential=True,
          sourceEdition=bga3_edition('printed p. 1, PDF page 17', 'the notes agree in every bar.')),
+    dict(id='bach-invention-12', **BACH, **BGA3,
+         title=dict(en='Invention No. 12 in A', he='אינוונציה מס׳ 12 בלה מז׳ור'),
+         catalogue='BWV 783', level=6, levelBasis='common teaching order (hint)',
+         technique=['counterpoint', 'independence', 'trills'], essential=True,
+         sourceEdition=bga3_edition('printed pp. 14-15',
+                                    'the notes agree in every bar but one: in bar 16 the BGA prints a sharp before '
+                                    'the right hand\'s G4 near the end of the bar (G sharp), where Peters prints no '
+                                    'sign, so its earlier natural in the bar would make it G natural; the BGA reading '
+                                    'is kept.')),
     dict(id='mozart-545-i', **MOZART, **AMA545,
          title=dict(en='Sonata in C, K. 545: I. Allegro', he='סונטה בדו מז׳ור, ק. 545: פרק ראשון, אלגרו'),
          catalogue='K. 545', level=5, levelBasis='≈ ABRSM grade 5–6 (from memory, unverified)',
