@@ -2362,6 +2362,8 @@ export function App() {
   const coachQuiet = useCoachQuiet();
   const [badgeEval, setBadgeEval] = useState<BadgeEval | null>(null);
   const [badgeCard, setBadgeCard] = useState<{ badge: EarnedBadge; also: EarnedBadge[] } | null>(null);
+  /** Today's workout is under way (set where the run is read, below): Today shows Continue first (owner default Q9). */
+  const midWorkoutRef = useRef(false);
   // §6.1: the session end screen hosts the session's badge moment (shared with the level-up card there)
   const [sessionBadges, setSessionBadges] = useState<SessionBadges | null>(null);
   // §6.1 "after a lesson's result": the lesson whose result screen is up (LessonScreen onDone)
@@ -2449,6 +2451,8 @@ export function App() {
     if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval) return;
     const host = badgeHostAt(route, { sessionEnd: sessionEnded, lessonResult });
     if (!host) return;
+    // (a workout under way: the card waits — it is kept for the end screen or a later calm screen)
+    if (host !== 'session' && midWorkoutRef.current) return;
     const cands = badgeCards();
     if (!cands.length) return;
     const budget = `${progress.sessionEnd?.id ?? localDay(new Date())}`;
@@ -3626,6 +3630,13 @@ export function App() {
   const wCourse = courseOf(s.activeCourse).id;
   const loadRun = (day: string): WorkoutRun | null => pickRun(loadSlot<WorkoutRun>(runSlotKey(day, wCourse))?.data, loadSlot<WorkoutRun>(legacyRunSlotKey(day))?.data, wCourse);
   const today = now0.getHours() < 4 && loadRun(yday)?.finished === false ? yday : localDay(now0);
+  // owner default 2026-12-08 (acceptance WK, Q9): today's workout begun and not done — after a reload Today leads with
+  // Continue: no jump-ahead offer and no badge card over it until the workout is done or ended
+  const midWorkout = (() => {
+    const r = loadRun(today);
+    return !!r && !r.finished && (r.at > 0 || Object.values(r.used ?? {}).some((v) => v > 0));
+  })();
+  midWorkoutRef.current = midWorkout;
   const nudge = s.workoutNudge && s.workoutNudge.until >= today ? s.workoutNudge.delta : 0;
   // BUILD-PLAN phase 2: a window up to 180 minutes (SPEC-DAILY-WORKOUT §4).
   // SPEC-PRACTICE-SESSION §7: the daily practice setting (30 by default) replaced the intake's 5 / 10 / 20.
@@ -5545,7 +5556,7 @@ export function App() {
       )}
       {/* acceptance 2026-12-08: the jump-ahead offer waits for a calm screen (Today, the path, the skill map); it popped over
           the daily workout's next block and stopped a hands-free run (no clicks between takes) */}
-      {recalOffer && RECAL_CALM.has(route) && !badgeCard && (
+      {recalOffer && RECAL_CALM.has(route) && !badgeCard && !midWorkout && (
         <div className="sheet-backdrop" onClick={() => snoozeRecal()}>
           <div className="sheet recal-sheet" role="dialog" aria-modal="true" aria-labelledby="recal-title" onClick={(e) => e.stopPropagation()} data-recal={recalOffer.kind}>
             <h2 id="recal-title">{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'You seem above this unit' : 'נראה שאתם מעל היחידה הזאת') : s.uiLang === 'en' ? `Your answers moved a lot: ${domainTopic(recalOffer.area!, 'en')}` : `התשובות שלכם זזו הרבה: ${domainTopic(recalOffer.area!, 'he')}`}</h2>
