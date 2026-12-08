@@ -1,0 +1,12 @@
+{
+ "id": "bach-chorale-179",
+ "checkedAgainst": "Bach-Gesellschaft edition vol. 28 (1881), Cantata BWV 140, no. 7 Choral, printed page 284 (PDF page index 319 of archive.org bach-gesellschaft-ausgabe 'BGA Band 28.pdf', PD mark 1.0)",
+ "method": "Audiveris 5.11 OMR of the page (Soprano, Alto, Tenore, Basso staves), each voice aligned with the library's DCML voice; every difference looked at in the scan picture",
+ "result": "disagreement: stays unverified-edition",
+ "notes": [
+  "BGA prints the chorale in half-note beats (C), the library (DCML, after the four-part Breitkopf collection) in quarter-note beats: one library bar = two BGA bars, with a rest after each fermata in BGA. Not a note difference.",
+  "Bass, library bar 7 beats 3-4 and bar 8: the library has A-flat 2, B-flat 2, C3 | F2, B-flat 2 | E-flat 2; BGA prints A-flat 3, B-flat 3, C4 | F3, B-flat 2 | E-flat 3 in both the Basso and the Continuo staves (an octave higher). The same cadence at the end (library bar 18: F2 against BGA F3).",
+  "The other OMR differences were fermata notes and notes the reader missed; they were not all read by hand, because the octave disagreement above already decides the result.",
+  "No note was changed: the library follows its source (DCML). Which octave the 1875 four-part edition prints needs that scan (not available without the IMSLP click-through when this was done)."
+ ]
+}

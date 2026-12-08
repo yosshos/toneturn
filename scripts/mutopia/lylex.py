@@ -31,6 +31,8 @@ def _skip_scheme(s, i):
         if s[i - 1] in "'`" :
             while i < n and s[i] in ' \t':
                 i += 1
+    while i < n and s[i] in ' \t':  # '# 0': the Scheme reader skips the blank after '#' (Mutopia BWV 791, 796, 799, 800)
+        i += 1
     if i >= n:
         return i
     c = s[i]
