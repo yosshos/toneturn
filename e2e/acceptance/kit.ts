@@ -249,6 +249,8 @@ export interface TakeInfo {
   notes: TakeNote[];
   zero: number | null;
   ended: boolean;
+  /** the click as played ('all' or a thinner level): a thinner click at one tempo is another take (owner Q4 default) */
+  click?: string;
 }
 export const takeNow = (page: Page) => page.evaluate(() => ((window as unknown as { __ttTake?: unknown }).__ttTake ?? null) as unknown) as Promise<TakeInfo | null>;
 
