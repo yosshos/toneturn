@@ -433,6 +433,7 @@ export const SUB_SPEC_ROWS: readonly SubSpecRow[] = [
   ["k-sharm-42", "sub-tune", 1, 'M', "chromatic-dominant tritone-over-bass tritone-resolution", 'table'],
   ["k-sixdim-10", "sd-forms", 0, 'm', "chromatic-dominant tritone-resolution", 'chart'],
   ["k-sixdim-10", "sd-forms", 2, 'M', "chromatic-dominant", 'chart'],
+  ["k-sixdim-14", "sd-m6fifth", null, 'M', "backdoor chromatic-dominant tritone-resolution", 'notes'],
   ["k-souljazz-5", "chart~set:sj-minor~guide~charleston~comp", 0, 'm', "chromatic-dominant tritone-resolution", 'chart'],
   ["k-souljazz-6", "chart~set:sj-minor~walk-lh~whole~comp", 0, 'm', "chromatic-dominant tritone-resolution", 'chart'],
   ["k-souljazz-7", "sj-band", 1, 'm', "chromatic-dominant tritone-resolution", 'chart'],
