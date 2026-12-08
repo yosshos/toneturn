@@ -67,20 +67,22 @@ describe('triad arpeggio fingering (the standard books’ rules)', () => {
       for (const n of d.notes) expect(n.finger, `${k} ${hands}`).toBeDefined();
     }
   });
-  it('every triad arpeggio of the new and wired levels, all 12 keys: the thumb never on a black key, the same finger up and down; only the all-black triads (F♯ major, E♭ minor) stay unfingered', () => {
+  it('every triad arpeggio of the new and wired levels, all 12 keys: the thumb never on a black key (but the all-black root positions), the same finger up and down; the all-black inversions stay unfingered', () => {
     for (const id of ['arpeggios-2', 'arpeggios-9', 'arpeggios-18', 'arpeggios-19'])
       for (const sp of lvl(id).specs)
         for (let k = 0; k < 12; k++) {
           const d = generate({ ...sp, key: k } as DrillSpec);
           const allBlack = (sp as { minor?: boolean }).minor ? k === 3 : k === 6;
+          const inv = ((sp as { option?: number }).option ?? 0) > 0 && !/broken|alt|skip/.test(String(sp.kind));
           for (const n of d.notes) {
-            if (allBlack) {
+            if (allBlack && inv) {
               expect(n.finger, `${id} ${k}`).toBeUndefined();
               continue;
             }
+            if (allBlack && n.finger === undefined) continue;
             expect(n.finger, `${d.itemId} ${n.pitch}`).toBeGreaterThanOrEqual(1);
             expect(n.finger!, `${d.itemId}`).toBeLessThanOrEqual(5);
-            if (n.finger === 1) expect(BLACK.includes(mod(n.pitch)), `${d.itemId} thumb on ${n.pitch}`).toBe(false);
+            if (n.finger === 1 && !allBlack) expect(BLACK.includes(mod(n.pitch)), `${d.itemId} thumb on ${n.pitch}`).toBe(false);
           }
           for (const h of ['R', 'L'] as const) {
             const by = new Map<number, Set<number | undefined>>();
@@ -89,9 +91,27 @@ describe('triad arpeggio fingering (the standard books’ rules)', () => {
           }
         }
   });
-  it('the helper: no finger when no chord tone is white', () => {
-    expect(triadArpFinger(6, [0, 4, 7], 'R', 0, 0, 6)).toBeUndefined();
+  it('the helper: the all-black triads in root position (owner 2026-12-08, ABRSM-style default; Kelley chart): thumbs on the root', () => {
+    const fs = (root: number, tones: number[], h: 'R' | 'L') => [0, 1, 2, 3, 4, 5, 6].map((k) => triadArpFinger(root, tones, h, k, 0, 6));
+    // F♯ major, two octaves up: RH 1 2 3 1 2 3 5, LH 5 3 2 1 3 2 1
+    expect(fs(6, [0, 4, 7], 'R')).toEqual([1, 2, 3, 1, 2, 3, 5]);
+    expect(fs(6, [0, 4, 7], 'L')).toEqual([5, 3, 2, 1, 3, 2, 1]);
+    // E♭ minor: RH 1 2 3 1 2 3 5, LH 5 4 2 1 4 2 1
+    expect(fs(3, [0, 3, 7], 'R')).toEqual([1, 2, 3, 1, 2, 3, 5]);
+    expect(fs(3, [0, 3, 7], 'L')).toEqual([5, 4, 2, 1, 4, 2, 1]);
+    // their inversions: no verified source, no finger
+    expect(triadArpFinger(6, [0, 4, 7], 'R', 1, 1, 7)).toBeUndefined();
     expect(triadArpFinger(0, [0, 4, 7], 'R', 6, 0, 6)).toBe(5);
+  });
+  it('the generated F♯ major and E♭ minor arpeggios carry those fingers in both hands', () => {
+    for (const [key, minor, lh] of [[6, false, 3], [3, true, 4]] as const) {
+      const d = arp(key, minor ? { minor } : {});
+      for (const n of d.notes) expect(n.finger, `${key} ${n.hand} ${n.pitch}`).toBeDefined();
+      const L = line(d, 'L').map((n) => n.finger);
+      const R = line(d, 'R').map((n) => n.finger);
+      expect(R.slice(0, 7)).toEqual([1, 2, 3, 1, 2, 3, 5]);
+      expect(L.slice(0, 7)).toEqual([5, lh, 2, 1, lh, 2, 1]);
+    }
   });
 });
 

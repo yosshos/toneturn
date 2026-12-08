@@ -12,13 +12,14 @@ import type { Drill, ItemState } from './types';
 import { generate } from './generate';
 import { chartKind, colourSet, parseChartKind, type DomColour } from './chartDrills';
 import type { T2 } from './coachPhrases';
+import { drillInst } from './tierBounds';
 
 export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory';
 export type AxisId =
   // parameter
   | 'dynamics' | 'touch' | 'feel' | 'register'
   // organisation
-  | 'order' | 'rhythm' | 'hands' | 'inversion' | 'hand-interval' | 'texture' | 'comp-rhythm' | 'canon' | 'polyrhythm'
+  | 'order' | 'rhythm' | 'hands' | 'hand-split' | 'inversion' | 'hand-interval' | 'texture' | 'comp-rhythm' | 'canon' | 'polyrhythm'
   // added material
   | 'approach' | 'ornaments' | 'passing-chords' | 'licks'
   // progression
@@ -49,6 +50,8 @@ export const VARIATION_AXES: Axis[] = [
   A('order', 'organisation', 'Order (down first)', 'סדר (קודם למטה)', false, { held: NO_TRANSFORM }),
   A('rhythm', 'organisation', 'Rhythm (dotted, reverse dotted)', 'ריתמוס (מנוקד, מנוקד הפוך)', true),
   A('hands', 'organisation', 'Hands (the other hand)', 'ידיים (היד השנייה)', false, { held: 'hands apart is the floor help of the ladder, not a variation' }),
+  // owner 2026-12-08 (memory hand-split-axis): the same voicing with another LH / RH split, for hand independence
+  A('hand-split', 'organisation', 'Hand split (1+3, 2+2, 3+1)', 'חלוקת הידיים (1+3, 2+2, 3+1)', true),
   A('inversion', 'organisation', 'Inversion (start from another position)', 'היפוך (התחלה ממצב אחר)', false, { held: NO_TRANSFORM }),
   A('hand-interval', 'organisation', 'The hands a 3rd / 6th / 10th apart', 'הידיים בטרצה / סקסטה / דצימה', false, { held: 'its own core items (scales-8 / 13 / 35 / 39), not a variation' }),
   A('texture', 'organisation', 'Block, broken, Alberti', 'בבת אחת, מפורק, אלברטי', false, { held: NO_TRANSFORM }),
@@ -77,10 +80,10 @@ export const BUILT_AXES = VARIATION_AXES.filter((a) => a.built).map((a) => a.id)
 // ───────────────────────────── the transforms of the built axes (lens and lick live in keyIndex / variation) ─────────────────────────────
 
 /** An axis variation beyond the lenses and licks: its own item id (suffix), so the plain item's ladder never sees it. */
-export type AxisVar = { kind: 'feel' } | { kind: 'reg'; dir: 'up' | 'down' } | { kind: 'rhy'; variant: 'dotted' | 'rev-dotted' } | { kind: 'colour'; colour: DomColour };
-export const axisOfVar = (v: AxisVar): AxisId => (v.kind === 'feel' ? 'feel' : v.kind === 'reg' ? 'register' : v.kind === 'rhy' ? 'rhythm' : 'colour');
-export const axisVarMark = (v: AxisVar): string => (v.kind === 'feel' ? 'feel:swing' : v.kind === 'reg' ? `reg:${v.dir}` : v.kind === 'rhy' ? `rhy:${v.variant}` : `col:${v.colour}`);
-export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'feel' ? ':feel-swing' : v.kind === 'reg' ? `:reg-${v.dir}` : v.kind === 'rhy' ? `:rhy-${v.variant}` : `:col-${v.colour}`);
+export type AxisVar = { kind: 'feel' } | { kind: 'reg'; dir: 'up' | 'down' } | { kind: 'rhy'; variant: 'dotted' | 'rev-dotted' } | { kind: 'colour'; colour: DomColour } | { kind: 'split'; lh: number; rh?: number };
+export const axisOfVar = (v: AxisVar): AxisId => (v.kind === 'feel' ? 'feel' : v.kind === 'reg' ? 'register' : v.kind === 'rhy' ? 'rhythm' : v.kind === 'split' ? 'hand-split' : 'colour');
+export const axisVarMark = (v: AxisVar): string => (v.kind === 'feel' ? 'feel:swing' : v.kind === 'reg' ? `reg:${v.dir}` : v.kind === 'rhy' ? `rhy:${v.variant}` : v.kind === 'split' ? `split:${v.lh}` : `col:${v.colour}`);
+export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'feel' ? ':feel-swing' : v.kind === 'reg' ? `:reg-${v.dir}` : v.kind === 'rhy' ? `:rhy-${v.variant}` : v.kind === 'split' ? `:split-${v.lh}` : `:col-${v.colour}`);
 
 const onsetSizes = (d: Drill): number[] => {
   const m = new Map<number, number>();
@@ -109,9 +112,80 @@ function regDir(d: Drill): 'up' | 'down' | null {
 const LICK_FAMILY = 'k-keylick';
 const COLOUR_REF = /^set:w4-(v|iiv)-(iii|vi)$/;
 
-/** The axis variations a plain drill takes (beyond the lenses and licks), in table order. */
-export function axesFor(d: Drill): AxisVar[] {
+// ── the hand split (owner 2026-12-08, memory hand-split-axis) ──
+// THE SAME voicing with another fingering: the written notes stay exactly as in the item; only which hand takes which
+// note changes — the chord's lowest `lh` notes in the left hand (the bass staff), the rest in the right (the treble).
+// The staff shows the split and the brief names it. The notes are graded as usual: a MIDI keyboard cannot tell which
+// hand played a key, so the split itself is never graded (and nothing claims it is). Offered where every chord fits
+// each hand's reach in the asked split; T0–T2 keep the natural split only.
+
+/** The tier from which the hand split rotates (below it the natural split only). */
+export const SPLIT_FROM_TIER = 3;
+/** One hand's part of a chord spans at most an octave. */
+const SPLIT_REACH = 12;
+
+interface SplitChord {
+  /** The chord's note indexes, low to high. */
+  idx: number[];
+  /** The natural split: its notes written in the left hand. */
+  nat: number;
+}
+/** The drill's chords for a hand split, or null when it is not a chord item that takes one (every note in a chord set,
+ *  each chord at least 3 different notes struck together, on piano). */
+export function splitChords(d: Drill): SplitChord[] | null {
+  // (an improvised part or a free window, a voicing checked by shape or by its held tone: not a plain block voicing)
+  const g = d.goal;
+  // (voice-leading choice items and free comping are graded by their own engines, not the chord sets)
+  // (playing back what was heard — k-ear — any voicing answers: a written split would grade the ear on a shape)
+  if (drillInst(d) !== 'piano' || d.spec.family === 'k-ear' || d.spec.ear || d.freeAbove !== undefined || d.phrase || g.improv || g.free || g.pairVoicing || g.ct || g.vl || g.freeComp) return null;
+  const sets = new Set((d.goal.chordSets ?? []).map((c) => c.chordId));
+  if (!sets.size) return null;
+  const by = new Map<number, number[]>();
+  for (let i = 0; i < d.notes.length; i++) {
+    const n = d.notes[i];
+    if (n.chordId === undefined || !sets.has(n.chordId) || n.hold) return null;
+    by.set(n.chordId, [...(by.get(n.chordId) ?? []), i]);
+  }
+  const out: SplitChord[] = [];
+  for (const idx of by.values()) {
+    const ps = idx.map((i) => d.notes[i].pitch);
+    if (idx.length < 3 || new Set(ps).size !== ps.length || idx.some((i) => Math.abs(d.notes[i].beat - d.notes[idx[0]].beat) > 1e-6)) return null;
+    idx.sort((a, b) => d.notes[a].pitch - d.notes[b].pitch);
+    out.push({ idx, nat: idx.filter((i) => d.notes[i].hand === 'L').length });
+  }
+  return out.length ? out : null;
+}
+const spanOf = (ps: number[]) => (ps.length ? Math.max(...ps) - Math.min(...ps) : 0);
+
+/** The hands of a split (note index → hand; the pitches never change), or null when it does not fit the hands here. */
+export function splitPlan(d: Drill, lh: number): Map<number, 'L' | 'R'> | null {
+  const cs = splitChords(d);
+  if (!cs || lh < 1) return null;
+  const P = (i: number) => d.notes[i].pitch;
+  for (const c of cs) {
+    if (lh > c.idx.length - 1 || lh === c.nat) return null;
+    if (spanOf(c.idx.slice(0, lh).map(P)) > SPLIT_REACH || spanOf(c.idx.slice(lh).map(P)) > SPLIT_REACH) return null;
+  }
+  const out = new Map<number, 'L' | 'R'>();
+  for (const c of cs) c.idx.forEach((i, j) => out.set(i, j < lh ? 'L' : 'R'));
+  return out;
+}
+/** The hand splits an item takes (beyond its natural one), fewest LH notes first. */
+export function splitsFor(d: Drill): AxisVar[] {
+  const cs = splitChords(d);
+  if (!cs) return [];
+  const max = Math.max(...cs.map((c) => c.idx.length));
+  const sizes = new Set(cs.map((c) => c.idx.length));
   const out: AxisVar[] = [];
+  for (let lh = 1; lh < max; lh++) if (splitPlan(d, lh)) out.push(sizes.size === 1 ? { kind: 'split', lh, rh: max - lh } : { kind: 'split', lh });
+  return out;
+}
+
+/** The axis variations a plain drill takes (beyond the lenses and licks), in table order. `tier`: the item's content
+ *  tier — the hand split rotates from SPLIT_FROM_TIER (unknown: the natural split only). */
+export function axesFor(d: Drill, tier?: number): AxisVar[] {
+  const out: AxisVar[] = [];
+  if (tier !== undefined && tier >= SPLIT_FROM_TIER) out.push(...splitsFor(d));
   if (feelOk(d)) out.push({ kind: 'feel' });
   const r = regDir(d);
   if (r) out.push({ kind: 'reg', dir: r });
@@ -126,12 +200,24 @@ const NAME: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
   reg: (v) => ((v as { dir: string }).dir === 'up' ? { en: '8va', he: 'אוקטבה למעלה' } : { en: '8vb', he: 'אוקטבה למטה' }),
   rhy: (v) => ((v as { variant: string }).variant === 'dotted' ? { en: 'Dotted', he: 'מנוקד' } : { en: 'Reverse dotted', he: 'מנוקד הפוך' }),
   colour: () => ({ en: '♯9', he: '♯9' }),
+  split: (v) => {
+    const s = v as { lh: number; rh?: number };
+    const x = s.rh ? `${s.lh}+${s.rh}` : `${s.lh}+`;
+    return { en: `Split ${x}`, he: `חלוקה ${x}` };
+  },
 };
 const LONG: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
   feel: () => ({ en: 'swung 8ths', he: 'שמיניות בסווינג' }),
   reg: (v) => ((v as { dir: string }).dir === 'up' ? { en: 'an octave higher', he: 'אוקטבה גבוה יותר' } : { en: 'an octave lower', he: 'אוקטבה נמוך יותר' }),
   rhy: () => ({ en: 'in dotted rhythm', he: 'בריתמוס מנוקד' }),
   colour: () => ({ en: 'the dominant with its ♯9', he: 'הדומיננט עם ה־♯9' }),
+  // the brief's one line naming the split (owner 2026-12-08)
+  split: (v) => {
+    const s = v as { lh: number; rh?: number };
+    return s.rh
+      ? { en: `split: left hand ${s.lh}, right hand ${s.rh}`, he: `חלוקה: יד שמאל ${s.lh}, יד ימין ${s.rh}` }
+      : { en: `split: left hand ${s.lh}, right hand the rest`, he: `חלוקה: יד שמאל ${s.lh}, יד ימין השאר` };
+  },
 };
 export const axisVarName = (v: AxisVar): T2 => NAME[v.kind](v);
 export const axisVarLong = (v: AxisVar): T2 => LONG[v.kind](v);
@@ -155,6 +241,18 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
       } catch {
         return null;
       }
+    }
+    case 'split': {
+      const plan = splitPlan(d, v.lh);
+      if (!plan) return null;
+      // the same notes; each on its hand's staff (the written fingers belonged to the old split)
+      const notes = d.notes.map((n, i) => {
+        const hand = plan.get(i);
+        if (!hand) return n;
+        const { finger: _f, ...rest } = n;
+        return { ...rest, hand };
+      });
+      return titled({ ...d, notes, spec: { ...d.spec, hands: 'RL' } });
     }
     case 'colour': {
       const ck = parseChartKind(d.spec.kind);
@@ -184,6 +282,7 @@ export function axisUse(items: Record<string, ItemState>): Partial<Record<AxisId
     if (id.includes(':reg-')) add('register', n);
     if (id.includes(':rhy-')) add('rhythm', n);
     if (id.includes(':col-')) add('colour', n);
+    if (id.includes(':split-')) add('hand-split', n);
     if (id.split(':')[0] === LICK_FAMILY) add('licks', n);
   }
   return out;

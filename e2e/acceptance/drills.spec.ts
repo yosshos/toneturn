@@ -6,10 +6,21 @@ import { boot, gate, instrument, judge, manual, seed, shot } from './kit';
 // major key page (By key), the settings and creator — the catalogue rows are judged on the names the learner reads.
 test.describe.configure({ timeout: 300_000 });
 
+/** The hub's folded groups opened the way a learner does: tap each "Show all (N)" (an opened group stays open). */
+async function openGroups(page: Page) {
+  for (let guard = 0; guard < 20; guard++) {
+    const more = page.locator('[data-topic-more]:visible').first();
+    if (!(await more.count())) return;
+    await more.click();
+  }
+}
+
 async function catalogue(page: Page) {
   await page.goto('/#/drills');
   await page.locator('[data-practice-view="topic"]').click();
   await page.locator('[data-topic="all"]').click().catch(() => {});
+  await page.locator('[data-family-levels]').first().waitFor();
+  await openGroups(page);
   const fams = await page.locator('[data-family-levels]').evaluateAll((els) => els.map((e) => e.getAttribute('data-family-levels')!));
   const hub = await page.locator('body').innerText();
   const per: Record<string, string> = {};
@@ -19,6 +30,7 @@ async function catalogue(page: Page) {
     per[f] = await page.locator('[data-drills="family"]').innerText().catch(() => '');
     await page.locator('.screen-head .icon-btn').first().click();
     await page.locator('[data-topic="all"]').click().catch(() => {});
+    await openGroups(page);
   }
   return { fams, hub, per, all: `${hub}\n${Object.values(per).join('\n')}` };
 }
@@ -132,7 +144,9 @@ test('drills: settings page, key order, creator; By topic / By key; 12 keys; min
     await page.locator('[data-practice-view="key"]').click().catch(() => {});
   }
   judge('S-031, L-026', [[`12 key cards (${keyCards})`, keyCards === 12], [`every key opens its continuous session (${sessions.length}/12)`, sessions.length === 12]]);
-  judge('S-010, L-038', [['By topic / By key switch', (await page.locator('[data-practice-view="topic"]').count()) > 0], [`scale-family tabs (${groups.join(',')})`, groups.length >= 4], ['General technique under the keys', general]]);
+  judge('S-010, L-038', [['By topic / By key switch', (await page.locator('[data-practice-view="topic"]').count()) > 0], // the melodic / harmonic-minor modes tab opens only past the basics (owner 2026-11-21, PracticeKeys shownGroups):
+    // this seeded learner is a beginner, so major · minor · symmetric is the full set of scale types it may pick
+    [`scale-family tabs (${groups.join(',')})`, ['major', 'minor', 'symmetric'].every((g) => groups.includes(g))], ['General technique under the keys', general]]);
   await page.locator('[data-key-group="minor"]').click();
   const minorCards = await page.locator('[data-key-card]').allInnerTexts();
   judge('S-012, L-063', [[`minor tab shows minor keys (${minorCards.slice(0, 4).join(' ')})`, minorCards.length === 12 && minorCards.every((t) => /m\b|minor/i.test(t))]]);

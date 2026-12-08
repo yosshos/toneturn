@@ -789,8 +789,13 @@ const INV_T = [null, t('1st inversion', 'היפוך 1'), t('2nd inversion', 'ה�
  *    the first white chord tone above it (D♭ major: RH 2-1-2-4, LH 2-1-4-2; C 1st inversion: RH 1-2-4, LH 5-4-2-1);
  *  - the notes before the first thumb: one note takes 2, two take the end of a group; the RH's top thumb note takes 5,
  *    the LH's white bottom note 5;
- *  - an all-black triad (F♯ major, E♭ minor) has no thumb rule here: no finger is written (no suggestion is better
- *    than a doubtful one).
+ *  - an all-black triad (F♯ / G♭ major, E♭ / D♯ minor) in root position (owner 2026-12-08: the ABRSM-style default):
+ *    the thumbs go on the root as if it were white — RH 1-2-3 each octave, 5 on the top note; LH 5 on the bottom
+ *    note, then 3-2-1 (F♯ major) or 4-2-1 (E♭ minor) each octave. Sources: Robert T. Kelley, "Arpeggio Fingering
+ *    Chart" (robertkelleyphd.com/home/arpfing.htm: F♯/G♭ major RH 1231, LH 1321; D♯/E♭ minor RH 1231, LH 1421); the
+ *    "black keys treated as white" rule of Piano Science, "Major and minor arpeggios in all inversions" (2020, group
+ *    1c, RH 1235). Checked against those two; the ABRSM book itself was not at hand. Their inversions: no verified
+ *    source yet, so no finger is written (no suggestion is better than a doubtful one).
  * The same finger on a note going up and coming down.
  */
 export function triadArpFinger(root: number, tones: number[], h: Hand, k: number, loK: number, hiK: number): number | undefined {
@@ -802,7 +807,13 @@ export function triadArpFinger(root: number, tones: number[], h: Hand, k: number
       T = j;
       break;
     }
-  if (T === -Infinity) return undefined;
+  if (T === -Infinity) {
+    if (mod(loK, 3) !== 0) return undefined;
+    const pos = mod(k - loK, 3);
+    if (h === 'R') return k === hiK && pos === 0 && k !== loK ? 5 : pos + 1;
+    if (k === loK) return 5;
+    return pos === 1 ? (tones[1] === 4 ? 3 : 4) : pos === 2 ? 2 : 1;
+  }
   const pre = T - loK;
   if (h === 'R') {
     if (k < T) {
@@ -4793,25 +4804,52 @@ function genSixDim(s: DrillSpec): Drill {
       // The auxiliary (common-tone) diminished: X6 – X°7 – X6 over the root. The root and the 6th are common tones,
       // written held through the bar (struck again they count as wrong notes); the 3rd and the 5th dip a half step.
       // Op 0: on I from each close position; op 1: on I and IV, then ii7 – V7 – I6.
+      // Owner 2026-12-08 (voice-leading-default): from T3 the 6th chord over its root spreads over the hands with no
+      // doubled root — drop 2, drop 3 or drop 2&4 of each close position, rotated over the keys (one drop through the
+      // item, so each voice still moves by a step or a 3rd from position to position: four keys each, all twelve keys).
       const six = [0, 4, 7, 9];
       const evs: ChordEv[] = [];
       const holds: { pitch: number; beat: number; dur: number }[] = [];
       let beat = 0;
       let prev: number[] | null = null;
-      const aux = (root: number, rh: number[]) => {
-        const lp = pitchIn(root, 36);
-        const held = rh.filter((p) => [0, 9].includes(mod(p - root, 12)));
-        const moving = rh.filter((p) => !held.includes(p));
-        evs.push(evOf(beat, 2, rh, [lp]));
-        evs.push(evOf(beat + 2, 1, moving.map((p) => p - 1)));
-        evs.push(evOf(beat + 3, 1, moving));
-        for (const p of [...held, lp]) holds.push({ pitch: p, beat, dur: 4 });
+      const drop = SIX_DROPS[mod(key, 3)];
+      const nextDrop = () => drop;
+      // the dropped voices go to the octave nearest the last LH (below the RH, inside the keyboard), so the LH walks
+      let prevLh: number[] | null = null;
+      const placeLh = (lh0: number[], rh: number[]) => {
+        const opts = [-12, 0, 12].map((o) => lh0.map((p) => p + o)).filter((l) => Math.max(...l) < Math.min(...rh) && Math.min(...l) >= 36);
+        const pick = !prevLh || !opts.length ? lh0 : opts.reduce((a, b) => (Math.abs(b[0] - prevLh![0]) < Math.abs(a[0] - prevLh![0]) ? b : a));
+        prevLh = pick;
+        return pick;
+      };
+      const dropAt = (close: number[]) => {
+        const { lh, rh } = sixDrop(close, nextDrop());
+        return { lh: placeLh(lh, rh), rh };
+      };
+      const aux = (root: number, close: number[]) => {
+        const { lh, rh } = dropAt(close);
+        const held = [...lh, ...rh].filter((p) => [0, 9].includes(mod(p - root, 12)));
+        const movR = rh.filter((p) => !held.includes(p));
+        const movL = lh.filter((p) => !held.includes(p));
+        evs.push(evOf(beat, 2, rh, lh));
+        evs.push(evOf(beat + 2, 1, movR.map((p) => p - 1), movL.map((p) => p - 1)));
+        evs.push(evOf(beat + 3, 1, movR, movL));
+        for (const p of held) holds.push({ pitch: p, beat, dur: 4 });
         beat += 4;
-        prev = rh;
+        prev = close;
+      };
+      /** A closing chord over its root: dropped when close (no doubled root), else the RH alone over no doubled bass. */
+      const closing = (b: number, dur: number, v: number[], root: number) => {
+        if (v.length === 4 && v[3] - v[0] < 12) {
+          const { lh, rh } = dropAt(v);
+          evs.push(evOf(b, dur, rh, lh));
+        } else evs.push(evOf(b, dur, v, v.some((p) => mod(p - root, 12) === 0) ? [] : [pitchIn(root, 36)]));
       };
       if (op !== 1) {
+        // the positions climb from the root (each a step or a 3rd above the last: the dropped voices walk with them)
+        const base = pitchIn(key, 53);
         for (let o = 0; o < 4; o++) {
-          const start = pitchIn(key + six[o], 60);
+          const start = base + six[o];
           const order = [...six.slice(o), ...six.slice(0, o)];
           const rh: number[] = [start];
           for (const x of order.slice(1)) {
@@ -4821,15 +4859,15 @@ function genSixDim(s: DrillSpec): Drill {
           }
           aux(key, rh);
         }
-        evs.push(evOf(beat, 4, voiceNear(pcsOf(six, key), prev, 57, 79), [pitchIn(key, 36)]));
+        closing(beat, 4, closeUp(pcsOf(six, key), voiceNear(pcsOf(six, key), prev, 57, 79)[0]), key);
       } else {
-        aux(key, voiceNear(pcsOf(six, key), null, 60, 76, undefined, 70));
-        aux(mod(key + 5, 12), voiceNear(pcsOf(six, key + 5), prev, 57, 79));
-        const ii = voiceNear(pcsOf([0, 3, 7, 10], key + 2), prev, 57, 79);
-        evs.push(evOf(beat, 2, ii, [pitchIn(key + 2, 36)]));
-        const v = voiceNear(pcsOf([0, 4, 7, 10], key + 7), ii, 57, 79);
-        evs.push(evOf(beat + 2, 2, v, [pitchIn(key + 7, 36)]));
-        evs.push(evOf(beat + 4, 4, voiceNear(pcsOf(six, key), v, 57, 79), [pitchIn(key, 36)]));
+        aux(key, closeUp(pcsOf(six, key), voiceNear(pcsOf(six, key), null, 60, 76, undefined, 70)[0]));
+        aux(mod(key + 5, 12), closeUp(pcsOf(six, key + 5), voiceNear(pcsOf(six, key + 5), prev, 57, 79)[0]));
+        const ii = closeUp(pcsOf([0, 3, 7, 10], key + 2), voiceNear(pcsOf([0, 3, 7, 10], key + 2), prev, 57, 79)[0]);
+        closing(beat, 2, ii, mod(key + 2, 12));
+        const v = closeUp(pcsOf([0, 4, 7, 10], key + 7), voiceNear(pcsOf([0, 4, 7, 10], key + 7), ii, 57, 79)[0]);
+        closing(beat + 2, 2, v, mod(key + 7, 12));
+        closing(beat + 4, 4, closeUp(pcsOf(six, key), voiceNear(pcsOf(six, key), v, 57, 79)[0]), key);
       }
       const sp = { ...s, hands: 'RL' as const };
       const ttl = op === 1
@@ -4867,10 +4905,13 @@ function genSixDim(s: DrillSpec): Drill {
       // without its root a 5th below), resolving to the 6th chord a 4th above that 9 chord. Op 1: from the ♭3 up.
       const m6 = pcsOf([0, 3, 7, 9], key);
       const rh = op === 1 ? voiceNear(m6, null, 60, 75, undefined, 66) : voiceNear(m6, null, 62, 77, undefined, 70);
+      // Owner 2026-12-08 (voice-leading-default, from T3): no doubled root — over a bass the shape already holds (its
+      // root, its 6th) the RH leaves that note to the bass; the moving bass is the point, so it stays.
       const basses = [0, 9, 5];
-      const evs: ChordEv[] = basses.map((b, i) => evOf(i * 2, 2, rh, [pitchIn(key + b, 36)]));
+      const noBass = (v: number[], bassPc: number) => v.filter((p) => mod(p - bassPc, 12) !== 0);
+      const evs: ChordEv[] = basses.map((b, i) => evOf(i * 2, 2, noBass(rh, key + b), [pitchIn(key + b, 36)]));
       const res = voiceNear(pcsOf([0, 4, 7, 9], key + 10), rh, 57, 79);
-      evs.push(evOf(6, 4, res, [pitchIn(key + 10, 36)]));
+      evs.push(evOf(6, 4, noBass(res, key + 10), [pitchIn(key + 10, 36)]));
       const sp = { ...s, hands: 'RL' as const };
       const k = keyName(key);
       const ttl = t(`One shape, three basses: ${k}m6 = ${keyName(key + 9)}m7♭5 = ${keyName(key + 5)}9 without its root, then ${keyName(key + 10)}6`, `צורה אחת, שלושה בסים: ${k}m6 = ${keyName(key + 9)}m7♭5 = ${keyName(key + 5)}9 בלי השורש, ואז ${keyName(key + 10)}6`);
@@ -4935,6 +4976,33 @@ function holdNotes(d: Drill, holds: { pitch: number; beat: number; dur: number }
  * the top an octave down, in the LH (one drop for every chord, so the moving inversions keep their voice leading) —
  * and the LH keeps only the notes the chord does not hold (a root under its converted 6th chord: D under F6).
  */
+/**
+ * Harris's 6th chord over a LH root, from T3 (owner 2026-12-08, memory voice-leading-default; docs/BARRY-HARRIS-THEORY.md
+ * §6.3 "then drop 2, drop 3 and drop 2&4"): spread over the hands with no doubled root. From a close position (four
+ * voices, low to high): drop 2 takes the 2nd voice from the top down an octave into the LH (C6: LH G / RH C E A), drop 3
+ * the 3rd from the top (LH E / RH C G A), drop 2&4 the 2nd and the 4th (LH C G / RH E A). At T0–T2 the doubled root
+ * stays allowed (no k-sixdim item sits there: contentTier k-sixdim is T6 and up).
+ */
+export const SIX_DROPS = ['d2', 'd3', 'd24'] as const;
+export type SixDrop = (typeof SIX_DROPS)[number];
+export function sixDrop(close: number[], kind: SixDrop): { lh: number[]; rh: number[] } {
+  const [a, b, c, d] = [...close].sort((x, y) => x - y);
+  if (kind === 'd2') return { lh: [c - 12], rh: [a, b, d] };
+  if (kind === 'd3') return { lh: [b - 12], rh: [a, c, d] };
+  return { lh: [a - 12, c - 12], rh: [b, d] };
+}
+/** The close position of `pcs` (one of each, within an octave) on `low` and up. */
+export function closeUp(pcs: number[], low: number): number[] {
+  const out = [low];
+  const order = [...new Set(pcs.map((p) => mod(p, 12)))].sort((x, y) => mod(x - low, 12) - mod(y - low, 12)).filter((p) => p !== mod(low, 12));
+  for (const pc of order) {
+    let p = out[out.length - 1] + 1;
+    while (mod(p - pc, 12) !== 0) p++;
+    out.push(p);
+  }
+  return out;
+}
+
 function dropSpread(evs: ChordEv[]): ChordEv[] {
   const pcsOf2 = (ns: SN[]) => new Set(ns.map((n) => mod(n.pitch, 12)));
   const doubles = (e: ChordEv) => {

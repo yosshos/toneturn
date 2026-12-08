@@ -6,7 +6,7 @@ import { TOPIC_GEN, asChoice, genTopic } from '../src/engine/topicKit';
 import { BH, dimClass, dimPcs, isDim, M6_BASS, PASSING, partnerClass, ROLE, SCALES_6DIM, sixPcs, touches } from '../src/engine/topicsHarris2';
 import { FUNCTIONS, MODE_IV, VAMPS, VAMPS7, mirror, negTriad, walkLine, DICT, NEG_CADENCES } from '../src/engine/topicsHarmony3';
 import { floridErrors } from '../src/engine/topicsWritten';
-import { catalog, generate } from '../src/engine/drills/generate';
+import { catalog, closeUp, generate, sixDrop, SIX_DROPS } from '../src/engine/drills/generate';
 import { generateGuitar, guitarCatalog } from '../src/engine/drills/guitar';
 import { courseInput } from '../src/engine/courses';
 import { eligible, stepCatalogue, type PathInput } from '../src/engine/path';
@@ -231,7 +231,8 @@ describe('drills (k-sixdim 11–13, k-reharm 9–10, g-harris 7)', () => {
       for (let key = 0; key < 12; key++) {
         const d = generate({ ...sp, key });
         const end = Math.max(...d.notes.map((n) => n.beat));
-        const held = d.notes.filter((n) => n.dur === 4 && n.hand === 'R' && n.beat < end - 4);
+        // (owner 2026-12-08: spread over the hands as a drop, no LH root — the held notes sit in either hand)
+        const held = d.notes.filter((n) => n.dur === 4 && n.beat < end - 4);
         expect(held.length).toBeGreaterThanOrEqual(4);
         for (const h of held) {
           expect([0, 9]).toContain(pc(h.pitch - (sp.option === 1 && h.beat === 4 ? key + 5 : key)));
@@ -242,6 +243,27 @@ describe('drills (k-sixdim 11–13, k-reharm 9–10, g-harris 7)', () => {
         // the moving pair: never allowed to re-strike the held pitch classes
         expect(sets.some((c) => c.required.length === 2)).toBe(true);
       }
+  });
+  it('the 6th chord over its root from T3 (owner 2026-12-08): drop 2 / drop 3 / drop 2&4, no doubled root, all 12 keys, rotated', () => {
+    const C6 = [60, 64, 67, 69];
+    expect(sixDrop(C6, 'd2')).toEqual({ lh: [55], rh: [60, 64, 69] });
+    expect(sixDrop(C6, 'd3')).toEqual({ lh: [52], rh: [60, 67, 69] });
+    expect(sixDrop(C6, 'd24')).toEqual({ lh: [48, 55], rh: [64, 69] });
+    expect(closeUp([0, 4, 7, 9], 64)).toEqual([64, 67, 69, 72]);
+    const seen = new Set<string>();
+    for (const sp of lv('k-sixdim-11').specs)
+      for (let key = 0; key < 12; key++) {
+        const d = generate({ ...sp, key });
+        const by = new Map<number, number[]>();
+        for (const n of d.notes) by.set(n.beat, [...(by.get(n.beat) ?? []), n.pitch]);
+        // no pitch class twice in a struck chord (held notes count where they are struck)
+        for (const [b, ps] of by) expect(new Set(ps.map(pc)).size, `${d.itemId} key ${key} beat ${b}`).toBe(ps.length);
+        const lh0 = d.notes.filter((n) => n.hand === 'L' && n.beat === 0).length;
+        seen.add(`${lh0}`);
+      }
+    // every drop appears over the keys (one LH note: drop 2 / drop 3; two: drop 2&4)
+    expect(seen).toEqual(new Set(['1', '2']));
+    expect(SIX_DROPS).toEqual(['d2', 'd3', 'd24']);
   });
   it('chords move to chords: every voice moves at most a whole step; the 6th chords alternate with the scale diminished', () => {
     for (const sp of lv('k-sixdim-12').specs)
@@ -263,6 +285,8 @@ describe('drills (k-sixdim 11–13, k-reharm 9–10, g-harris 7)', () => {
       const d = generate({ ...lv('k-sixdim-13').specs[0], key });
       const lh = d.notes.filter((n) => n.hand === 'L').map((n) => pc(n.pitch));
       expect(lh).toEqual([key, key + 9, key + 5, key + 10].map(pc));
+      // owner 2026-12-08: no doubled root — the RH never repeats the bass it stands on
+      for (const b of d.notes.filter((n) => n.hand === 'L')) expect(d.notes.filter((n) => n.hand === 'R' && n.beat === b.beat && pc(n.pitch) === pc(b.pitch))).toEqual([]);
     }
   });
   it('borrowed comping and planing generate in every key; planing keeps one exact shape', () => {

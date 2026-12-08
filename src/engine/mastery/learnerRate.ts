@@ -187,52 +187,83 @@ export function rateLine(est: RateEstimate, he: boolean): string | null {
   return he ? 'נותנים לכל קטע עוד קצת זמן להתייצב.' : 'Each passage gets a little more time to settle.';
 }
 
-// ---------------------------------------------------------------- the device store (one record per area)
+// ---------------------------------------------------------------- the synced book (one record per area)
+// Owner rule never-lose-progress: the rate records live in the learner's synced settings (Settings.learnerRates — the
+// cloud copy of the settings, like the other per-learner derived state there), not on one device. Two devices' books
+// join (mergeRateBooks): the events are the union, the applied pace the later move. The old device store
+// (localStorage 'tt.learnerRate.v1') is read once into the book (takeDeviceRates) and then removed.
 
-const KEY = 'tt.learnerRate.v1';
-const ls = (): Storage | null => {
+export type RateBook = Record<string, RateRecord>;
+
+const evKey = (e: RateEvent) => `${e.item}|${e.day}|${e.z}`;
+/** One area's two copies joined: every event of both (once, by day), the applied pace of the copy moved last (a tie:
+ *  the slower — slowing down is the safe side). */
+export function mergeRateRecords(a: RateRecord | undefined, b: RateRecord | undefined): RateRecord | undefined {
+  if (!a || !b) return a ?? b;
+  const seen = new Set<string>();
+  const events = [...a.events, ...b.events]
+    .filter((e) => (seen.has(evKey(e)) ? false : (seen.add(evKey(e)), true)))
+    .sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : 0))
+    .slice(-RATE_EVENTS_MAX);
+  const later = a.appliedDay === b.appliedDay ? ((a.applied || 1) <= (b.applied || 1) ? a : b) : a.appliedDay > b.appliedDay ? a : b;
+  return { area: a.area, events, applied: later.applied, appliedDay: later.appliedDay };
+}
+/** Two books joined area by area (undefined when both are absent). */
+export function mergeRateBooks(a: RateBook | undefined, b: RateBook | undefined): RateBook | undefined {
+  if (!a || !b) return a ?? b;
+  const out: RateBook = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = mergeRateRecords(a[k], b[k])!;
+  return out;
+}
+export const rateOf = (book: RateBook | undefined, area: string): RateRecord => book?.[area] ?? emptyRate(area);
+/** The learner's global factor: the mean estimate over every area that has evidence (a weak prior for each). */
+export function globalRateOf(book: RateBook | undefined, today: string): number {
+  const xs = Object.values(book ?? {}).map((r) => rateEstimate(r, today)).filter((e) => e.n > 0);
+  return xs.length ? xs.reduce((a, e) => a + e.z, 0) / xs.length : 0;
+}
+/** The book with an area's new events (the same book when there are none). */
+export function bookWithEvents(book: RateBook | undefined, area: string, evs: readonly RateEvent[]): RateBook | undefined {
+  if (!evs.length) return book;
+  let r = rateOf(book, area);
+  for (const e of evs) r = addRateEvent(r, e);
+  return { ...(book ?? {}), [area]: r };
+}
+/** Today's pace for an area (moved toward its estimate under the asymmetric rule), 1 before enough evidence, and the
+ *  book to keep (the same object when nothing moved). */
+export function paceOf(book: RateBook | undefined, area: string, today: string): { pace: number; book: RateBook | undefined } {
+  const before = rateOf(book, area);
+  const r = stepPace(before, today, globalRateOf(book, today));
+  return { pace: r.applied || 1, book: r === before ? book : { ...(book ?? {}), [area]: r } };
+}
+
+/** The old device store (before 2026-12-08): its records, null when there is none (or it was migrated already). */
+export const DEVICE_RATES_KEY = 'tt.learnerRate.v1';
+const lsOf = (): Storage | null => {
   try {
     return typeof localStorage !== 'undefined' ? localStorage : null;
   } catch {
     return null;
   }
 };
-export function loadRates(): Record<string, RateRecord> {
+export function deviceRates(): RateBook | null {
   try {
-    const raw = ls()?.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Record<string, RateRecord>) : {};
+    const raw = lsOf()?.getItem(DEVICE_RATES_KEY);
+    const book = raw ? (JSON.parse(raw) as RateBook) : null;
+    return book && typeof book === 'object' && Object.keys(book).length ? book : null;
   } catch {
-    return {};
+    return null;
   }
 }
-export function loadRate(area: string): RateRecord {
-  return loadRates()[area] ?? emptyRate(area);
-}
-export function saveRate(rec: RateRecord): void {
+/** After the device records joined the synced book: the old store goes (the migration runs once). */
+export function clearDeviceRates(): void {
   try {
-    const all = loadRates();
-    all[rec.area] = rec;
-    ls()?.setItem(KEY, JSON.stringify(all));
+    lsOf()?.removeItem(DEVICE_RATES_KEY);
   } catch {
-    /* storage full or blocked: pacing stays at today's */
+    /* blocked storage: nothing to clear */
   }
 }
-/** The learner's global factor: the mean estimate over every area that has evidence (a weak prior for each). */
-export function globalRate(today: string): number {
-  const xs = Object.values(loadRates()).map((r) => rateEstimate(r, today)).filter((e) => e.n > 0);
-  return xs.length ? xs.reduce((a, e) => a + e.z, 0) / xs.length : 0;
+/** The one-time migration: the synced book with the device's old records joined in (null: nothing to migrate). */
+export function migrateDeviceRates(book: RateBook | undefined, dev: RateBook | null = deviceRates()): RateBook | null {
+  return dev ? (mergeRateBooks(book, dev) ?? null) : null;
 }
-/** Events into an area's stored record. */
-export function storeRateEvents(area: string, evs: readonly RateEvent[]): void {
-  if (!evs.length) return;
-  let r = loadRate(area);
-  for (const e of evs) r = addRateEvent(r, e);
-  saveRate(r);
-}
-/** Today's pace for an area (moved toward its estimate under the asymmetric rule, stored), 1 before enough evidence. */
-export function paceFor(area: string, today: string): number {
-  const before = loadRate(area);
-  const r = stepPace(before, today, globalRate(today));
-  if (r !== before) saveRate(r);
-  return r.applied || 1;
-}
+

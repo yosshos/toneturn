@@ -168,6 +168,7 @@
    "ui/levelTestWrite.ts": 4,
    "ui/LevelUp.tsx": 1,
    "ui/MySong.tsx": 5,
+   "ui/notationPrefs.ts": 1,
    "ui/noteViewPref.ts": 3,
    "ui/Onboarding.tsx": 5,
    "ui/Opener.tsx": 1,
@@ -183,8 +184,7 @@
    "ui/TodayCards.tsx": 1,
    "ui/todayTech.ts": 3,
    "ui/TuneUp.tsx": 1,
-   "ui/Workout.tsx": 5,
-   "ui/notationPrefs.ts": 1
+   "ui/Workout.tsx": 5
   },
   "instCompare": {
    "engine/badgeCatalog.ts": 2,
@@ -213,6 +213,7 @@
    "engine/drills/tierBounds.ts": 1,
    "engine/drills/topLadder.ts": 2,
    "engine/drills/touch.ts": 2,
+   "engine/drills/variationAxes.ts": 1,
    "engine/encore/assign.ts": 2,
    "engine/encore/connect.ts": 1,
    "engine/encore/difficulty.ts": 7,

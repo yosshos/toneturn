@@ -140,7 +140,6 @@ const CLASSICAL_DBL = 'classical 4-part / triad texture: the root is doubled by 
 const PIECE = 'a repertoire piece as written';
 const BLOCK_OUTER = 'the 4-way block under the melody (close / drop 2 / drop 3 / 6th-dim, or the triad) is the voicing type graded (voiceLead.classify: four different notes, the melody on top) and the LH plays the root under it: the root, or the melody, sounds once more by definition';
 const SHELL_OUTER = 'the shell under the melody keeps both guide tones (graded as the shell type); a melody on the 3rd or 7th sounds that tone once more';
-const SIXDIM_OUTER = "Harris's 6th chord is four notes in the right hand (C–E–G–A, its 6th-diminished scale's chord) over the root in the left: the root sounds twice, as he voices it";
 const TAGS: Record<string, Tag> = {
   // the chart engine's own voicings (every chart drill in that voicing, piano courses)
   'chart:stride-single': { leap: STRIDE, doubles: STRIDE_DBL },
@@ -178,11 +177,9 @@ const TAGS: Record<string, Tag> = {
   'k-gospel:gs-68': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T6+)' },
   'k-gospel:gs-band': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T7)' },
   'k-gospel:gs-dim': { doubles: "op 1 is the octave-approach left hand (Pianote): the bass in octaves by definition; the RH never repeats the bass from T3 (the slash-triad test in 'the measure' checks both options)" },
-  // owner question (default applied 2026-12-08): Harris plays the whole 6th chord (C–E–G–A) in the right hand over the root
-  // in the left, so the root sounds twice. Default: keep it as Harris voices it (an outer-voice doubling only).
-  'k-sixdim:sd-aux': { outer: SIXDIM_OUTER },
-  'k-sixdim:sd-m6keys': { outer: SIXDIM_OUTER },
-  'k-sixdim:sd-oblique': { doubles: SIXDIM_OUTER + ' (op 1 holds the root and the 5th in the LH under it: both sound twice)' },
+  // owner 2026-12-08: from T3 the 6th chord over its root spreads (drop 2 / drop 3 / drop 2&4, no doubled root) — sd-aux
+  // and sd-m6keys left this ledger. The oblique drill stays: a pedal held under the moving chords (a pedal point).
+  'k-sixdim:sd-oblique': { doubles: 'a pedal point (oblique motion over a held bass, Harris): the LH root (op 1 root and 5th) holds through the bar while the RH scale of chords passes over it, so a passing chord may hold the pedal note too' },
   'k-sixdim:sd-move': { leap: 'positions drill (Harris "chords move to chords"): each of the four positions of the 6th chord steps to the diminished above and below and back; the next bar starts the next position' },
   'k-sixdim:sd-spread': { doubles: 'op 1 doubles the melody an octave down in the RH by design (octave melody with the inner voice between, Harris spreads)' },
   'g-harm:hl-ti': { leap: INV },

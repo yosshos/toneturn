@@ -17,6 +17,7 @@ import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
 import { axesFor, axisUse } from './variationAxes';
 import { itemTier } from './tiers';
+import { contentTier } from '../contentTier';
 import { lensesFor, nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatus } from './itemStatus';
 import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
@@ -1707,7 +1708,9 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   const pd: Drill = take.thin ? (({ click: _c, gap: _g, ...rest }) => rest as Drill)(take.drill) : take.drill;
   const visit = e.hist.length;
   // canon wave 5: every built axis of the table (variationAxes.ts), the least used by this learner first, stacked from tier 4
-  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: c0.startedAt, since: mem.since, lenses: lensesFor(pd), lick: nextLickStep(pd, items, visit), axes: axesFor(pd), use: axisUse(items), tier: itemTier(pd), take: info, acquired, off });
+  // the hand split rotates from content tier 3 (owner 2026-12-08: T0–T2 the natural split only)
+  const ctier = contentTier(take.level.id, take.spec) ?? itemTier(pd);
+  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: c0.startedAt, since: mem.since, lenses: lensesFor(pd), lick: nextLickStep(pd, items, visit), axes: axesFor(pd, ctier), use: axisUse(items), tier: itemTier(pd), take: info, acquired, off });
   const built = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built) return done;
   const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;
