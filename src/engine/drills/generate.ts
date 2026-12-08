@@ -789,8 +789,13 @@ const INV_T = [null, t('1st inversion', 'היפוך 1'), t('2nd inversion', 'ה�
  *    the first white chord tone above it (D♭ major: RH 2-1-2-4, LH 2-1-4-2; C 1st inversion: RH 1-2-4, LH 5-4-2-1);
  *  - the notes before the first thumb: one note takes 2, two take the end of a group; the RH's top thumb note takes 5,
  *    the LH's white bottom note 5;
- *  - an all-black triad (F♯ major, E♭ minor) has no thumb rule here: no finger is written (no suggestion is better
- *    than a doubtful one).
+ *  - an all-black triad (F♯ / G♭ major, E♭ / D♯ minor) in root position (owner 2026-12-08: the ABRSM-style default):
+ *    the thumbs go on the root as if it were white — RH 1-2-3 each octave, 5 on the top note; LH 5 on the bottom
+ *    note, then 3-2-1 (F♯ major) or 4-2-1 (E♭ minor) each octave. Sources: Robert T. Kelley, "Arpeggio Fingering
+ *    Chart" (robertkelleyphd.com/home/arpfing.htm: F♯/G♭ major RH 1231, LH 1321; D♯/E♭ minor RH 1231, LH 1421); the
+ *    "black keys treated as white" rule of Piano Science, "Major and minor arpeggios in all inversions" (2020, group
+ *    1c, RH 1235). Checked against those two; the ABRSM book itself was not at hand. Their inversions: no verified
+ *    source yet, so no finger is written (no suggestion is better than a doubtful one).
  * The same finger on a note going up and coming down.
  */
 export function triadArpFinger(root: number, tones: number[], h: Hand, k: number, loK: number, hiK: number): number | undefined {
@@ -802,7 +807,13 @@ export function triadArpFinger(root: number, tones: number[], h: Hand, k: number
       T = j;
       break;
     }
-  if (T === -Infinity) return undefined;
+  if (T === -Infinity) {
+    if (mod(loK, 3) !== 0) return undefined;
+    const pos = mod(k - loK, 3);
+    if (h === 'R') return k === hiK && pos === 0 && k !== loK ? 5 : pos + 1;
+    if (k === loK) return 5;
+    return pos === 1 ? (tones[1] === 4 ? 3 : 4) : pos === 2 ? 2 : 1;
+  }
   const pre = T - loK;
   if (h === 'R') {
     if (k < T) {
