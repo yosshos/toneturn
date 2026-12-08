@@ -160,22 +160,23 @@ describe('the game-block rule (DA §4.2 rule 8)', () => {
   });
 });
 
-describe('coverage-first picks (only cells the offer gate allowed)', () => {
+describe('the block picks are the one engine picks (select.ts pickBudget; only cells the offer gate allowed)', () => {
   const cell = (o: Partial<CandCell>): CandCell => ({ key: `${o.group ?? 'major'}:${o.root ?? 0}:${o.rung}`, axis: 'harmony', rung: 'r', root: 0, group: 'major', i: 0, offered: true, s: 0, share: 0, last: '', minutes: 2, ...o });
-  it('never a cell the gate refused; the exercise played in the fewest keys first; the week key first', () => {
+  it('never a cell the gate refused; a new exercise first (need), its week-key cell first; one new cell while others are left', () => {
     const cs = [
-      cell({ rung: 'a', root: 0, s: 1, share: 0.5, i: 0 }),
-      cell({ rung: 'a', root: 7, s: 1, share: 0.4, i: 0 }),
+      cell({ rung: 'a', root: 0, s: 1, share: 0.5, i: 0, last: '2026-11-20T10:00:00Z' }),
+      cell({ rung: 'a', root: 7, s: 1, share: 0.4, i: 0, last: '2026-11-20T10:00:00Z' }),
       cell({ rung: 'b', root: 0, s: 0, i: 1 }),
       cell({ rung: 'b', root: 5, s: 0, i: 1 }),
       cell({ rung: 'x', root: 0, s: 0, i: 2, offered: false }),
       cell({ rung: 't', root: 0, axis: 'technique' }),
     ];
-    const ks = pickCells(cs, 'harmony', 6, { weekRoot: 5, weekGroup: 'major' });
+    const ks = pickCells(cs, 'harmony', 6, { weekRoot: 5, weekGroup: 'major', day: '2026-11-30' });
     expect(ks).not.toContain('major:0:x');
     expect(ks).not.toContain('major:0:t');
-    expect(ks[0]).toBe('major:5:b'); // b was played in no key; its week-key cell first
-    expect(ks[1]).toBe('major:7:a'); // then a, its weakest key (no week-key cell)
+    expect(ks[0]).toBe('major:5:b'); // b was played in no key (the most need); its week-key cell first
+    expect(ks[1]).toBe('major:7:a'); // then a, its weakest key (one cell per exercise a round)
+    expect(ks).toEqual(['major:5:b', 'major:7:a', 'major:0:a']); // b's second new key waits: one new cell while others are left
   });
   it('closed cells only when due today', () => {
     const cs = [cell({ rung: 'c', s: 2, due: '2026-12-05T00:00:00Z' }), cell({ rung: 'd', s: 2, due: '2026-11-29T00:00:00Z' })];

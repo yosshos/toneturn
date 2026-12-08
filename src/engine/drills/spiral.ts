@@ -19,9 +19,8 @@ export const ACQUIRE_CLEAN = 2;
 export const VISIT_TAKES = 3;
 /** A visit may run this many takes longer to end on a clean take. */
 export const VISIT_EXTRA = 2;
-/** The rotation's set: 3–4 slots (fewer for a short session or a beginner). */
+/** The rotation's set when the caller gives none (its size comes from the one selection engine: select.ts sessionSlots). */
 export const SET_MAX = 4;
-export const SET_MIN = 2;
 
 export interface SpiralSlot {
   /** The slot: a key ('8') on the topic axis, an exercise (a level id) on the key axis. */
@@ -52,9 +51,6 @@ export interface Spiral {
   visitTakes: number;
   visitClean: number;
 }
-
-/** The set's size from the session's minutes (SPIRAL §2.3: min(4, max(2, ⌊min / 4⌋))); beginners at most 2. */
-export const setSizeOf = (minutes: number, beginner = false): number => Math.min(beginner ? SET_MIN : SET_MAX, Math.max(SET_MIN, Math.floor(minutes / 4)));
 
 /** Open a spiral over slots in the order given (the planner's: in progress first). `known`: acquired on an earlier day. */
 export function spiralStart(axis: Axis, ids: string[], known: (id: string) => boolean, size = SET_MAX): Spiral {

@@ -6,6 +6,7 @@
 
 import type { CourseId } from './courses';
 import { reviewMinutes, warmMinutes } from './workout2';
+import { pickBudget, type BudgetCand } from './drills/select';
 
 // ---------------------------------------------------------------- courses and style groups (DA §3.3)
 
@@ -260,44 +261,41 @@ export interface CandCell {
   due?: string;
   /** Below the family's placed / tested start level (drillStart): counted as covered, so it is not picked first. */
   placed?: boolean;
+  /** Days this week it was played (the engine's week coverage); absent = 0. */
+  week?: number;
 }
+/** The key of the week (a product rule, SPEC-DAILY-WORKOUT): its cell gets this much extra need in the one engine. */
+export const WEEK_KEY_BONUS = 0.25;
+
 /**
- * Coverage first, inside the ceiling: the area's cells the offer gate allowed (`offered`), exercise by
- * exercise — the exercise played in the fewest keys first (a new one first), then teaching order — each exercise in
- * the key of the week when it is open there, else its weakest key; round-robin over the exercises until `minutes`.
- * Closed cells come only when they are due for review today. Returns the cell keys in play order.
+ * Which cells an area's block holds today: the one selection engine's answer (select.ts pickBudget, owner 2026-12-08:
+ * the workout composes blocks and asks the engine). Eligibility stays here (the product rules): the area's cells the offer
+ * gate allowed (`offered`), not resting (`cool`), a closed cell only when its review is due today. The rest is the
+ * engine's need: mastery gap (closed, or placed below the tested start, = known), days since played, the week's visits;
+ * one cell per exercise a round; at most one never-played cell while others are left; the key of the week a bonus.
+ * Returns the cell keys in pick order.
  */
 export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string } = {}): string[] {
   const end = o.day ? `${o.day}T23:59:59.999Z` : '';
   const ok = cands.filter((c) => c.axis === axis && c.offered && !c.cool && (c.s < 2 || (!!end && (c.due ?? '') <= end)));
   if (!ok.length) return [];
-  const byRung = new Map<string, CandCell[]>();
-  for (const c of ok) (byRung.get(c.rung) ?? byRung.set(c.rung, []).get(c.rung)!).push(c);
-  const played = (r: string) => cands.filter((c) => c.rung === r && (c.s > 0 || c.placed)).length;
-  const rungs = [...byRung.keys()].sort((a, b) => played(a) - played(b) || Math.min(...byRung.get(a)!.map((c) => c.i)) - Math.min(...byRung.get(b)!.map((c) => c.i)) || a.localeCompare(b));
-  // each exercise's cells in play order: the week key first, then open before review, the weakest, the longest unplayed
-  const queues = rungs.map((r) =>
-    [...byRung.get(r)!].sort(
-      (a, b) =>
-        // SPEC-VOICE-2 §4.4: a cell with no key (root < 0, a vocal level) has no week-key preference
-        Number(b.root >= 0 && b.root === o.weekRoot && b.group === (o.weekGroup ?? 'major')) - Number(a.root >= 0 && a.root === o.weekRoot && a.group === (o.weekGroup ?? 'major')) ||
-        Number(a.s === 2) - Number(b.s === 2) ||
-        a.share - b.share ||
-        a.last.localeCompare(b.last) ||
-        a.root - b.root,
-    ),
-  );
-  const out: string[] = [];
-  let used = 0;
-  for (let round = 0; used < minutes && queues.some((q) => q.length > round); round++)
-    for (const q of queues) {
-      const c = q[round];
-      if (!c) continue;
-      if (out.length && used >= minutes) break;
-      out.push(c.key);
-      used += Math.max(0.5, c.minutes);
-    }
-  return out;
+  // below the placed / tested start: only when nothing else of the area is left (the start is where practice begins)
+  const pool = ok.some((c) => !c.placed) ? ok.filter((c) => !c.placed) : ok;
+  const today = o.day ?? new Date().toISOString().slice(0, 10);
+  // SPEC-VOICE-2 §4.4: a cell with no key (root < 0, a vocal level) has no week-key preference
+  const isWeek = (c: CandCell) => c.root >= 0 && o.weekRoot !== null && o.weekRoot !== undefined && c.root === o.weekRoot && c.group === (o.weekGroup ?? 'major');
+  const bc: BudgetCand[] = pool.map((c) => ({
+    id: c.key,
+    group: c.rung,
+    order: c.i,
+    gap: c.s === 2 || c.placed ? 0 : Math.max(0, Math.min(1, 1 - c.share)),
+    last: c.last ? c.last.slice(0, 10) : c.placed ? today : '',
+    week: c.week ?? 0,
+    ready: true,
+    minutes: c.minutes,
+    ...(isWeek(c) ? { bonus: WEEK_KEY_BONUS } : {}),
+  }));
+  return pickBudget(bc, minutes, today);
 }
 
 // ---------------------------------------------------------------- the split of today's minutes (DA §3.1–§3.5)

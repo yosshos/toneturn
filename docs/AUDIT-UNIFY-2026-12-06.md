@@ -164,5 +164,32 @@ Proof: `tests/selectWeek.test.ts`, a real week of A♭ key sessions (15/30 min):
 Also `tests/spiralSweep.test.ts` (time zones) and `tests/keySession*.test.ts`.
 
 Not yet:
-- the daily workout's own walk (DA segments run linearly; see the daily-workout revision);
 - the variation layer (`variation.ts`, a parallel branch).
+
+## The daily workout on the one engine (2026-12-08)
+
+The workout keeps its time budget and block structure as product rules (`dailyAllocation.allocate`, `sessionOrder`: the
+warm-up, the review, the doses, the concept line, the areas' segments, the minutes). Every "which item next" now comes
+from `select.ts`:
+- **A block's cells** (`pickCells`, now eligibility only): `pickBudget`. It uses the same need and tiers as `pickSet`, but fills
+  the block's minutes. It takes one cell per exercise a round and at most one never-played cell while others are left.
+  The key of the week gets a bonus of +0.25. Cells below the tested start are used only when nothing else is left. Was:
+  coverage-first round-robin (the exercise in the fewest keys first, the week key first).
+- **The warm-up's exercise** is now reserved before the segments when its area has two or more families. A budget filled
+  over every exercise could leave none for it. The goldens gain a warm-up in 37 cases and lose no block.
+- **The run of a block** (`coach.ts` `armKeySpiral`, the key axis on a list run): `pickSet` by `sessionSlots`, as on By key
+  and By topic; the run moves to the set's first slot. Was: the list's order from step 0 and a second set-size rule
+  (`spiral.ts` `setSizeOf`, deleted). The slot candidate (`slotCand`) is shared with By topic. Teacher list runs use
+  the same call (an exact assignment has no spiral).
+- **A voice block's next level** (`vocalBlockRef`): `nextVisit`. Was: the fewest takes today.
+- **The learner's rate** stays piece-only. No drill rate events exist yet (only pieces write them), and no drill harness
+  measures the pace.
+
+Proof: `tests/workoutEngineSweep.test.ts`. The plan's blocks equal the engine's picks, source guards check it, and a replay
+of four owner-like mornings passes these checks:
+- a warm-up before the measured tempo;
+- the memory carries over;
+- never the same clean take twice at one tempo;
+- the challenge rises.
+
+The DA goldens (`tests/fixtures/daGolden.json`) were re-recorded for this deliberate change.

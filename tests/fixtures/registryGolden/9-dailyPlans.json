@@ -413,7 +413,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 3
@@ -430,12 +430,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 6
@@ -541,7 +541,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 3
@@ -558,12 +558,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 6
@@ -669,7 +669,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 6
@@ -686,14 +686,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3",
-      "major:0:b-chord-4",
-      "major:0:b-chord-1"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 14
@@ -707,8 +705,8 @@
      "axis": "groove",
      "cells": [
       "major:0:b-swing-2",
-      "major:1:b-swing-2",
-      "major:2:b-swing-2"
+      "major:10:b-swing-2",
+      "major:11:b-swing-2"
      ]
     },
     "minutes": 11
@@ -737,7 +735,7 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:1:b-phrase-1"
+      "major:10:b-phrase-1"
      ]
     },
     "minutes": 6
@@ -803,7 +801,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 6
@@ -820,14 +818,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3",
-      "major:0:b-chord-4",
-      "major:0:b-chord-1"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 14
@@ -841,8 +837,8 @@
      "axis": "groove",
      "cells": [
       "major:0:b-swing-2",
-      "major:1:b-swing-2",
-      "major:2:b-swing-2"
+      "major:10:b-swing-2",
+      "major:11:b-swing-2"
      ]
     },
     "minutes": 11
@@ -871,7 +867,7 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:1:b-phrase-1"
+      "major:10:b-phrase-1"
      ]
     },
     "minutes": 6
@@ -1085,7 +1081,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 3
@@ -1102,12 +1098,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 6
@@ -1213,7 +1209,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 3
@@ -1230,12 +1226,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 6
@@ -1341,7 +1337,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 6
@@ -1358,14 +1354,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3",
-      "major:0:b-chord-4",
-      "major:0:b-chord-1"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 14
@@ -1379,8 +1373,8 @@
      "axis": "groove",
      "cells": [
       "major:0:b-swing-2",
-      "major:1:b-swing-2",
-      "major:2:b-swing-2"
+      "major:10:b-swing-2",
+      "major:11:b-swing-2"
      ]
     },
     "minutes": 11
@@ -1409,7 +1403,7 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:1:b-phrase-1"
+      "major:10:b-phrase-1"
      ]
     },
     "minutes": 6
@@ -1475,7 +1469,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 6
@@ -1492,14 +1486,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3",
-      "major:0:b-chord-4",
-      "major:0:b-chord-1"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 14
@@ -1513,8 +1505,8 @@
      "axis": "groove",
      "cells": [
       "major:0:b-swing-2",
-      "major:1:b-swing-2",
-      "major:2:b-swing-2"
+      "major:10:b-swing-2",
+      "major:11:b-swing-2"
      ]
     },
     "minutes": 11
@@ -1543,7 +1535,7 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:1:b-phrase-1"
+      "major:10:b-phrase-1"
      ]
     },
     "minutes": 6
@@ -1757,7 +1749,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 3
@@ -1774,12 +1766,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 6
@@ -1885,7 +1877,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 3
@@ -1902,12 +1894,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 6
@@ -2013,7 +2005,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 6
@@ -2030,14 +2022,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3",
-      "major:0:b-chord-4",
-      "major:0:b-chord-1"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 14
@@ -2051,8 +2041,8 @@
      "axis": "groove",
      "cells": [
       "major:0:b-swing-2",
-      "major:1:b-swing-2",
-      "major:2:b-swing-2"
+      "major:10:b-swing-2",
+      "major:11:b-swing-2"
      ]
     },
     "minutes": 11
@@ -2081,7 +2071,7 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:1:b-phrase-1"
+      "major:10:b-phrase-1"
      ]
     },
     "minutes": 6
@@ -2147,7 +2137,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 6
@@ -2164,14 +2154,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3",
-      "major:0:b-chord-4",
-      "major:0:b-chord-1"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 14
@@ -2185,8 +2173,8 @@
      "axis": "groove",
      "cells": [
       "major:0:b-swing-2",
-      "major:1:b-swing-2",
-      "major:2:b-swing-2"
+      "major:10:b-swing-2",
+      "major:11:b-swing-2"
      ]
     },
     "minutes": 11
@@ -2215,7 +2203,7 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:1:b-phrase-1"
+      "major:10:b-phrase-1"
      ]
     },
     "minutes": 6
@@ -2429,7 +2417,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 3
@@ -2446,12 +2434,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 6
@@ -2557,7 +2545,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 3
@@ -2574,12 +2562,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 6
@@ -2685,7 +2673,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 6
@@ -2702,14 +2690,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3",
-      "major:0:b-chord-4",
-      "major:0:b-chord-1"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 14
@@ -2723,8 +2709,8 @@
      "axis": "groove",
      "cells": [
       "major:0:b-swing-2",
-      "major:1:b-swing-2",
-      "major:2:b-swing-2"
+      "major:10:b-swing-2",
+      "major:11:b-swing-2"
      ]
     },
     "minutes": 11
@@ -2753,7 +2739,7 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:1:b-phrase-1"
+      "major:10:b-phrase-1"
      ]
     },
     "minutes": 6
@@ -2819,7 +2805,7 @@
     "target": {
      "kind": "rubato",
      "cells": [
-      "major:0:b-walk-1"
+      "major:0:b-chord-2"
      ]
     },
     "minutes": 6
@@ -2836,14 +2822,12 @@
     "id": "da-lines",
     "target": {
      "kind": "rung",
-     "rung": "b-chord-2",
+     "rung": "b-walk-1",
      "group": "major",
      "axis": "lines",
      "cells": [
-      "major:0:b-chord-2",
-      "major:0:b-chord-3",
-      "major:0:b-chord-4",
-      "major:0:b-chord-1"
+      "major:0:b-walk-1",
+      "major:0:b-walk-2"
      ]
     },
     "minutes": 14
@@ -2857,8 +2841,8 @@
      "axis": "groove",
      "cells": [
       "major:0:b-swing-2",
-      "major:1:b-swing-2",
-      "major:2:b-swing-2"
+      "major:10:b-swing-2",
+      "major:11:b-swing-2"
      ]
     },
     "minutes": 11
@@ -2887,7 +2871,7 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:1:b-phrase-1"
+      "major:10:b-phrase-1"
      ]
     },
     "minutes": 6

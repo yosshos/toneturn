@@ -263,8 +263,8 @@ describe('the block opener: a voice block brings its next level each time (was r
     expect(vocalBlockRef(refs, { takes: [take(101, noon(day))], passed: [] }, day)).toBe(102);
     expect(vocalBlockRef(refs, { takes: [take(101, noon(day)), take(102, noon(day))], passed: [] }, day)).toBe(103);
     expect(vocalBlockRef(refs, { takes: [take(101, noon(day)), take(102, noon(day)), take(103, noon(day))], passed: [] }, day)).toBe(101);
-    // yesterday's takes do not count
-    expect(vocalBlockRef(refs, { takes: [take(101, noon('2026-12-04'))], passed: [] }, day)).toBe(101);
+    // the one engine's need (owner 2026-12-08): a level played yesterday (the last session) yields to one never played
+    expect(vocalBlockRef(refs, { takes: [take(101, noon('2026-12-04'))], passed: [] }, day)).toBe(102);
   });
   it('a level passed (in the block or before) is skipped; all passed: rotate over all; none: null', () => {
     expect(vocalBlockRef([101, 102], { takes: [], passed: [101] }, day)).toBe(102);

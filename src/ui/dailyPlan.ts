@@ -61,6 +61,7 @@ import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { axisOf as voiceAxisDef } from '../engine/axes';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { localDayOf } from '../engine/localDay';
+import { nextVisit, type VisitCand } from '../engine/drills/select';
 
 const COVER_KEY = 'toneturn.daCover';
 export function loadCover(): CoverLog {
@@ -388,26 +389,35 @@ const refOfKey = (k: string): number => Number(k.replace(/^vocal:/, ''));
 
 /**
  * SPEC-VOICE-2 §4.4: the level a daily-plan voice block opens. A block holds every picked level of its axis (no level is
- * in two blocks of a day), so each opening of the block brings the next one: among the levels not passed (all of them
- * when every one is passed), the one with the fewest takes today, ties in the block's order. The first opening is the
- * first level; coming back to the block after a level's takes opens the next level, and a block whose levels all have
- * takes keeps rotating. Was: always `refs[0]`, so the block's other levels were never reached from the plan.
+ * in two blocks of a day), so each opening of the block brings the next one — the one selection engine's within-session
+ * re-pick (select.ts nextVisit, owner 2026-12-08): among the levels not passed (all of them when every one is passed), the
+ * most need (a passed level is known; days since played; this week's visits) plus the spacing credit of the takes since
+ * its last take today; ties in the block's order. The first opening is the first level; coming back after a level's takes
+ * opens another, and a block whose levels all have takes keeps rotating. Was: always `refs[0]`.
  */
 export function vocalBlockRef(refs: readonly number[] | undefined, vocal: Pick<NonNullable<Progress['vocal']>, 'takes' | 'passed'> | undefined, day: string): number | null {
   if (!refs?.length) return null;
   const passed = new Set(vocal?.passed ?? []);
   const open = refs.filter((r) => !passed.has(r));
   const pool = open.length ? open : refs;
-  const today = new Map<number, number>();
-  for (const t of vocal?.takes ?? []) {
-    const d = new Date(t.at);
-    if (Number.isNaN(d.getTime())) continue;
-    const ld = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    if (ld === day) today.set(t.level, (today.get(t.level) ?? 0) + 1);
-  }
-  let best = pool[0];
-  for (const r of pool) if ((today.get(r) ?? 0) < (today.get(best) ?? 0)) best = r;
-  return best;
+  const weekFrom = Date.parse(`${day}T12:00:00Z`) - 7 * DAY_MS;
+  const takes = [...(vocal?.takes ?? [])].filter((t) => !Number.isNaN(Date.parse(t.at))).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const todays = takes.filter((t) => localDayOf(t.at) === day);
+  const cands: VisitCand[] = pool.map((r, i) => {
+    const mine = takes.filter((t) => t.level === r);
+    const lastToday = todays.map((t) => t.level).lastIndexOf(r);
+    return {
+      id: String(r),
+      order: i,
+      gap: passed.has(r) ? 0 : 1,
+      last: mine.length ? localDayOf(mine[mine.length - 1].at) : '',
+      week: new Set(mine.filter((t) => Date.parse(t.at) >= weekFrom).map((t) => localDayOf(t.at))).size,
+      ready: true,
+      ...(lastToday >= 0 ? { today: true, since: todays.length - 1 - lastToday } : {}),
+    };
+  });
+  const id = nextVisit(cands, '', day);
+  return id === null ? pool[0] : Number(id);
 }
 
 /**
@@ -567,6 +577,17 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   let carry = 0;
   let warmLine: { axis: string; minutes: number } | null = null;
   let gameDone = false;
+  // the warm-up's exercise first when its area has two or more families to give (the engine's neediest; the segments fill a
+  // budget over every exercise and left none for it): the warm-up stays, and its area's segment keeps the rest
+  let warmKs: string[] | null = null;
+  if (!src.vocalWarm && order.some((l) => l.kind === 'warm'))
+    for (const axis of src.warmAxis) {
+      const all = pick(axis, Infinity);
+      if (new Set(all.map((k) => famOf(k))).size < 2) continue;
+      warmKs = all.slice(0, 1);
+      claim(warmKs);
+      break;
+    }
   for (const line of order) {
     if (line.kind === 'warm') {
       warmLine = { axis: line.axis!, minutes: line.minutes };
@@ -603,11 +624,12 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   // go back to the segment it was carved from (voice: the warm-up stays, on SOVT exercises, DA rule 1)
   let warmBlock: Planned | null = null;
   if (warmLine) {
-    const ks = src.warmAxis
-      .map((axis) => pick(axis, 1).slice(0, 1))
-      .find((x) => x.length);
+    const ks = warmKs ??
+      src.warmAxis
+        .map((axis) => pick(axis, 1).slice(0, 1))
+        .find((x) => x.length);
     if (ks?.length) {
-      claim(ks);
+      if (!warmKs) claim(ks);
       warmBlock = { id: 'da-warm', target: src.warmTarget(ks), minutes: warmLine.minutes };
     } else if (src.vocalWarm) warmBlock = { id: 'da-warm', target: src.warmTarget([]), minutes: warmLine.minutes };
     else carry += warmLine.minutes;
