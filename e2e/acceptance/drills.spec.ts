@@ -6,10 +6,21 @@ import { boot, gate, instrument, judge, manual, seed, shot } from './kit';
 // major key page (By key), the settings and creator — the catalogue rows are judged on the names the learner reads.
 test.describe.configure({ timeout: 300_000 });
 
+/** The hub's folded groups opened the way a learner does: tap each "Show all (N)" (an opened group stays open). */
+async function openGroups(page: Page) {
+  for (let guard = 0; guard < 20; guard++) {
+    const more = page.locator('[data-topic-more]:visible').first();
+    if (!(await more.count())) return;
+    await more.click();
+  }
+}
+
 async function catalogue(page: Page) {
   await page.goto('/#/drills');
   await page.locator('[data-practice-view="topic"]').click();
   await page.locator('[data-topic="all"]').click().catch(() => {});
+  await page.locator('[data-family-levels]').first().waitFor();
+  await openGroups(page);
   const fams = await page.locator('[data-family-levels]').evaluateAll((els) => els.map((e) => e.getAttribute('data-family-levels')!));
   const hub = await page.locator('body').innerText();
   const per: Record<string, string> = {};
@@ -19,6 +30,7 @@ async function catalogue(page: Page) {
     per[f] = await page.locator('[data-drills="family"]').innerText().catch(() => '');
     await page.locator('.screen-head .icon-btn').first().click();
     await page.locator('[data-topic="all"]').click().catch(() => {});
+    await openGroups(page);
   }
   return { fams, hub, per, all: `${hub}\n${Object.values(per).join('\n')}` };
 }
