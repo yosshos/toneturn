@@ -127,3 +127,99 @@
 .k-dot.ok > i { background: var(--c2-acc); }
 .k-num { font-variant-numeric: tabular-nums; }
 .k-note { font-size: 0.75rem; color: var(--ink-dim); margin: 6px 0 0; }
+
+/* ───────── 5.8 Progress → Skills: the radar, the area rows, My styles ───────── */
+.k-radar { width: 100%; display: block; margin: 0 auto; overflow: visible; }
+.k-radar .ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.k-radar .ring.alt { fill: color-mix(in srgb, var(--c2-acc) 3%, transparent); }
+.k-radar .rim { fill: none; stroke: var(--line-strong, var(--line)); stroke-width: 1; }
+.k-radar .spoke { stroke: var(--line); stroke-width: 1; }
+:root:root .k-radar .course-ring { fill: none; stroke: var(--ink-soft, var(--ink)); stroke-width: 1; stroke-dasharray: 3 3; }
+.k-radar .shape { fill: color-mix(in srgb, var(--c2-acc) 16%, transparent); stroke: var(--c2-acc); stroke-width: 1.8; stroke-linejoin: round; }
+.k-radar .pt { fill: var(--c2-acc); stroke: var(--card); stroke-width: 1.2; }
+.k-radar .pt.hollow { fill: var(--card); stroke: var(--c2-acc); stroke-width: 1.6; }
+.k-radar text { font-size: 14px; font-weight: 500; fill: var(--ink); font-family: var(--font, inherit); }
+.k-radar text.off { fill: var(--ink-dim); }
+.k-radar text.sel { fill: var(--c2-acc); }
+.k-radar text .lvl { font-size: 12.5px; font-weight: 400; fill: var(--ink-dim); }
+.k-radar.mini { max-width: 120px; }
+.sm-radar-card .k-radar { max-width: 452px; }
+.sm-radar-note { text-align: center; }
+.k-skills .sm-next { font-size: 0.8125rem; color: var(--ink-dim); margin: 4px 4px 0; }
+.k-skills .sm-areas { padding: 0 14px; }
+:root:root .k-skills .sm-area { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 0; margin: 0; box-shadow: none; }
+:root:root .k-skills .sm-area:last-child { border-bottom: 0; }
+:root:root .k-skills .sm-area > summary { list-style: none; background: none; border: 0; margin: 0; cursor: pointer; padding: 12px 0; display: block; }
+.sm-area > summary::-webkit-details-marker { display: none; }
+.sm-area > summary:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; border-radius: 8px; }
+.sm-line { display: grid; gap: 6px; min-width: 0; }
+.sm-line-hd { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sm-line-hd b { flex: 1; min-width: 0; font-weight: 500; font-size: 0.9375rem; overflow-wrap: anywhere; color: var(--ink); }
+.sm-line .sm-state, .sm-line .sm-hint { font-size: 0.8125rem; color: var(--ink-dim); line-height: 1.35; }
+.sm-more { padding: 0 0 12px; display: grid; gap: 8px; justify-items: start; }
+.sm-more .sm-def { margin: 0; font-size: 0.8125rem; color: var(--ink-soft, var(--ink)); line-height: 1.45; }
+.sm-more .field-hint { margin: 0; font-size: 0.8125rem; }
+.k-skills .sm-fams { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 0; }
+.k-skills .sm-fams li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 0.8125rem; }
+.k-skills .sm-fams li > span { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+.k-skills .sm-fams li > small { color: var(--ink-dim); text-align: end; }
+.k-skills .sm-fams li > .k-bar { grid-column: 1 / -1; height: 4px; }
+.my-styles .ms-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.my-styles .ms-list li { display: grid; gap: 4px; }
+.my-styles .ms-hd { display: flex; align-items: center; gap: 8px; }
+.my-styles .ms-hd b { font-weight: 500; font-size: 0.9375rem; }
+.my-styles small { font-size: 0.8125rem; color: var(--ink-dim); }
+
+/* ───────── 5.1 Progress: the tabs, Overview, Time ───────── */
+.k-progress > .k-seg[data-ps-tabs] { max-width: 520px; }
+.k-progress .ps-view { min-width: 0; }
+.pk-skills > .k-seg { max-width: 240px; }
+.pv-hero-top { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.pv-big-wrap { display: flex; flex-direction: column; align-items: center; min-width: 56px; }
+.pv-big-wrap small { font-size: 0.75rem; color: var(--ink-dim); }
+.pv-big { font: 500 2.75rem/1 var(--font, inherit); color: var(--c2-acc); font-variant-numeric: tabular-nums; }
+.pv-hero-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pv-hero-tx b { font-weight: 500; font-size: 1rem; color: var(--ink); }
+.pv-hero-tx small { font-size: 0.8125rem; color: var(--ink-dim); line-height: 1.4; display: flex; flex-wrap: wrap; gap: 0 6px; }
+.pv-ladder { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 14px 0 0; }
+.pv-ladder span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pv-ladder i { display: block; width: 100%; height: 6px; border-radius: 99px; background: var(--bg-2, var(--c2-soft)); }
+.pv-ladder .done i { background: color-mix(in srgb, var(--c2-acc) 45%, var(--card)); }
+.pv-ladder .now i { background: var(--c2-acc); }
+.pv-ladder small { font-size: 0.6875rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.pv-ladder .now small { color: var(--c2-acc); font-weight: 600; }
+.pv-why { margin: 10px 0 0; font-size: 0.8125rem; color: var(--ink-soft, var(--ink)); }
+.pv-ready { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pv-ready > * { margin: 0; }
+:root:root .pv-radar { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; text-align: start; cursor: pointer; font: inherit; }
+:root:root .pv-radar:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }
+.pv-radar:not(:has(svg)) { grid-template-columns: minmax(0, 1fr); }
+.pv-radar-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pv-radar-tx b { font-weight: 500; font-size: 0.9375rem; }
+.pv-radar-tx small { font-size: 0.8125rem; color: var(--ink-dim); line-height: 1.4; overflow-wrap: anywhere; }
+.pv-radar-tx em { font-style: normal; font-size: 0.8125rem; color: var(--c2-acc); font-weight: 500; display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; }
+.pv-week.empty { padding: 18px 14px; }
+.pv-empty { margin: 0; color: var(--ink-dim); font-size: 0.875rem; text-align: center; }
+.pv-links { margin-top: 18px; }
+@media (min-width: 900px) {
+  .pv-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
+  .pv-col > .k-gt:first-child { margin-top: 0; }
+}
+.pt-plan { margin-top: 6px; }
+.pt-chg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
+.pt-chg b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.pt-up { color: var(--c2-acc); font-weight: 500; font-size: 0.8125rem; white-space: nowrap; }
+.pt-sum { margin-top: 10px; }
+.pt-mline { margin: 0; font-size: 0.875rem; color: var(--ink-soft, var(--ink)); }
+.pt-mline b { font-weight: 500; color: var(--ink); }
+.pt-fold > summary { cursor: pointer; font-weight: 500; font-size: 1rem; list-style: none; display: flex; align-items: center; min-height: 28px; }
+.pt-fold > summary::-webkit-details-marker { display: none; }
+.pt-fold > summary::after { content: '›'; margin-inline-start: auto; color: var(--ink-dim); transition: transform 0.15s; }
+.pt-fold[open] > summary::after { transform: rotate(90deg); }
+.pt-fold[open] > summary { margin-bottom: 8px; }
+.k-card.ps-cal h2 { font: 500 1rem/1.3 var(--font, inherit); margin: 0 0 6px; }
+:root:root .k-card.ps-cal .cal-0 { fill: color-mix(in srgb, var(--ink) 8%, var(--card)); background: color-mix(in srgb, var(--ink) 8%, var(--card)); }
+:root:root .k-card.ps-cal .cal-1 { fill: color-mix(in srgb, var(--c2-acc) 25%, var(--card)); background: color-mix(in srgb, var(--c2-acc) 25%, var(--card)); }
+:root:root .k-card.ps-cal .cal-2 { fill: color-mix(in srgb, var(--c2-acc) 50%, var(--card)); background: color-mix(in srgb, var(--c2-acc) 50%, var(--card)); }
+:root:root .k-card.ps-cal .cal-3 { fill: color-mix(in srgb, var(--c2-acc) 75%, var(--card)); background: color-mix(in srgb, var(--c2-acc) 75%, var(--card)); }
+:root:root .k-card.ps-cal .cal-4 { fill: var(--c2-acc); background: var(--c2-acc); }

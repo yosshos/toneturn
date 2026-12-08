@@ -207,3 +207,26 @@ export function plannedSplit(course: CourseId, main: StyleGroup, also: StyleGrou
   if (guided) out.lessons = 0.1;
   return out;
 }
+
+/** One "What changed" row (§5.7): an area's level gain inside the range — gains only, never a drop. */
+export interface LevelChange {
+  course: CourseId;
+  area: string;
+  from: number;
+  to: number;
+}
+/**
+ * What changed in the range (§5.7): per area the level before its first rise in the range and the highest level reached,
+ * gains only (an area that did not rise has no row; drops never show). The course rise ('*') is the hero's, not a row.
+ */
+export function levelChanges(ups: readonly { course: CourseId; area: string; from: number; to: number; day: string }[], from: string, to: string): LevelChange[] {
+  const by = new Map<string, LevelChange>();
+  for (const u of [...ups].sort((a, b) => a.day.localeCompare(b.day))) {
+    if (u.area === '*' || u.day < from || u.day > to) continue;
+    const k = `${u.course}:${u.area}`;
+    const cur = by.get(k);
+    if (!cur) by.set(k, { course: u.course, area: u.area, from: u.from, to: u.to });
+    else cur.to = Math.max(cur.to, u.to);
+  }
+  return [...by.values()].filter((c) => c.to > c.from && c.to >= 0).sort((a, b) => b.to - a.to || b.to - b.from - (a.to - a.from));
+}

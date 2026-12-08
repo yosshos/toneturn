@@ -17,6 +17,8 @@ import { AreaProgressCard, CourseLevelCard, WeekLevelLine } from '../src/ui/Area
 import { CourseLevelsRow } from '../src/ui/CourseLevels';
 import { LevelUpLines, LevelUpMoment } from '../src/ui/LevelUp';
 import { SkillMap, radarValue } from '../src/ui/SkillMap';
+import { ProgressOverview } from '../src/ui/ProgressOverview';
+import { ProgressTime } from '../src/ui/ProgressTime';
 import { CourseContext, type CourseCtx } from '../src/ui/courseContext';
 import { STRINGS } from '../src/i18n/strings';
 import type { Progress } from '../src/storage/progress';
@@ -27,6 +29,8 @@ export const PM_SCREENS = [
   'src/ui/AreaProgress.tsx',
   'src/ui/CourseLevels.tsx',
   'src/ui/SkillMap.tsx',
+  'src/ui/ProgressOverview.tsx',
+  'src/ui/ProgressTime.tsx',
   'src/ui/LevelUp.tsx',
   'src/ui/SessionEnd.tsx',
   'src/ui/Path.tsx',
@@ -171,6 +175,11 @@ function renderSet(lang: 'en' | 'he'): Record<string, string> {
     'skill map (piano)': map('keys', PIANO_ITEMS),
     'skill map (ear, no level source)': map('ear', {}),
     'skill map (voice)': map('voice', {}),
+    // SPEC-DESIGN-PASS §5: the new Overview (hero, compact radar, This week) and Time tabs
+    'overview (piano)': renderToStaticMarkup(inCourse('keys', h(ProgressOverview, { lang, progress: prog(PIANO_ITEMS), onTab: noop }))),
+    'overview (practised, nothing passed)': renderToStaticMarkup(inCourse('keys', h(ProgressOverview, { lang, progress: prog(PLAYED_ITEMS), onTab: noop }))),
+    'overview (ear)': renderToStaticMarkup(inCourse('ear', h(ProgressOverview, { lang, progress: prog({}), onTab: noop }))),
+    'time (piano)': renderToStaticMarkup(inCourse('keys', h(ProgressTime, { t: STRINGS[lang], lang, progress: prog(PIANO_ITEMS) }))),
   };
 }
 

@@ -79,7 +79,7 @@ export function Bullets({ rows }: { rows: { id: string; name: ReactNode; color: 
             <u style={{ left: `${Math.round((r.plan / max) * 100)}%` }} />
           </span>
           <span className="kc-bullet-v">
-            <bdi dir="ltr">{Math.round(r.actual * 100)}%</bdi>
+            {r.actual >= 0.005 ? <bdi dir="ltr">{Math.round(r.actual * 100)}%</bdi> : '–'}
           </span>
         </div>
       ))}

@@ -27,7 +27,7 @@ export const KIND_NAME: Record<KindRow, { en: string; he: string }> = {
   ear: { en: 'Ear & theory', he: 'שמיעה ותיאוריה' },
   lessons: { en: 'Lessons', he: 'שיעורים' },
   games: { en: 'Games', he: 'משחקים' },
-  away: { en: 'Logged away', he: 'נרשם מחוץ לאפליקציה' },
+  away: { en: 'Away from the app', he: 'מחוץ לאפליקציה' },
   other: { en: 'Other', he: 'אחר' },
 };
 

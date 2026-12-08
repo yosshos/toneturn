@@ -82,7 +82,8 @@ const practised = (k: number) => (k % 7 === 6 ? { status: { 'keys:technique': { 
 test('Progress › Over time: measured time and the projection, the share of the week (he)', async ({ page }) => {
   await seed(page, 'he', { snaps: practised });
   await page.goto('/?unlock=all&lang=he#/skills');
-  await page.locator('#ps-tab-time').click();
+  await page.locator('#ps-tab-skills').click();
+  await page.locator('[data-seg="charts"]').click();
   const card = page.locator('[data-projection]');
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).not.toHaveAttribute('data-projection', 'none');

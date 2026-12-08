@@ -18,7 +18,7 @@ const MEGA = /\bbtn\b[^"'`\n]*\bmega\b|\bmega\b[^"'`\n]*\bbtn\b/g;
 /** Files whose screens are exercises or games (their own big-button language, §0.1). */
 const EXERCISE = /(Game|Games|Rush|Lesson|Exercise|Drill|Take|Quiz|Puzzle|Echo|Flight|Highway|Runner|Catch|Sprint|Race|Duel|Ghost|Vocal|Sing|Perform|Improv|Brief|Round|Test|Placement|Intake|Onboard|Welcome|Splash|Tuner|Metronome|Coach|Studio|Arcade|Peak|Hold|Lock|Mirror|Elevator|Jump|Rebound|Border|Brother|Caller|Crossword|Enclosure|Guide|Call|Tonnetz|Euclid|Reharm|Transcribe|Slowdown|Groove|Mixer|Drone)/;
 /** Files the design pass moved to the kit: zero retired classes, no mega buttons. */
-const MIGRATED = ['src/ui/kit/index.tsx', 'src/ui/kit/charts/Columns.tsx', 'src/ui/kit/charts/Line.tsx'];
+const MIGRATED = ['src/ui/kit/index.tsx', 'src/ui/kit/charts/Columns.tsx', 'src/ui/kit/charts/Line.tsx', 'src/ui/ProgressOverview.tsx', 'src/ui/ProgressTime.tsx', 'src/ui/SkillMap.tsx'];
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : []));

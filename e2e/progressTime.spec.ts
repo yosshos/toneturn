@@ -31,11 +31,11 @@ for (const [w, h, name] of [[390, 844, 'phone'], [1280, 900, 'wide']] as const)
     await page.setViewportSize({ width: w, height: h });
     await seed(page);
     await page.goto('/?unlock=all&lang=he#/skills');
-    await page.locator('#ps-tab-time').click();
+    await page.locator('#ps-tab-skills').click();
+    await page.locator('[data-seg="charts"]').click();
     await expect(page.locator('[data-progress-time="30d"]')).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator('[data-tile="minutes"]')).toBeVisible();
     await expect(page.locator('.pt-multiple').first()).toBeVisible();
     await page.screenshot({ path: `test-results/progress-time-${name}.png`, fullPage: true });
     await page.locator('[data-table-toggle]').first().click();
-    await expect(page.locator('.pt-table').first()).toBeVisible();
+    await expect(page.locator('.kc-table').first()).toBeVisible();
   });

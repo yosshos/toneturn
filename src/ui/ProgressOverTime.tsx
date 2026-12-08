@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Line } from './kit/charts/Line';
+import { ChartFrame } from './kit/charts/Frame';
 import type { Snapshot } from '../engine/snapshot';
 import { areaColor } from '../engine/areaColors';
 import { keyCell, movedUpTile, areasOf, channelSeries, defaultFrame, framesFor, improvSeries, inFrame, insights, keysByWeek, LADDER_STEPS, ladderByWeek, languageSeries, minutesByWeek, minutesSplit, modeFunctionGrid, PLANNED_SPLIT, tempoSeries, tenureDays, weekMix, weekTiles, type Frame, type LadderStep, type Point } from '../engine/progressSeries';
@@ -130,34 +131,11 @@ export function StackCols({ cols, keys, colorOf, labelOf, lang, marks }: { cols:
 }
 
 export function Card({ title, sub, children, table, lang }: { title: string; sub?: string; children: React.ReactNode; table?: [string, string][]; lang: Lang }) {
-  const tableWord = lang === 'he' ? { table: 'טבלה', chart: 'גרף' } : { table: 'Table', chart: 'Chart' };
-  const [asTable, setAsTable] = useState(false);
+  // SPEC-DESIGN-PASS §4.8: every over-time chart sits in the one chart frame (title, caption, the table view)
   return (
-    <section className="pt-card" aria-label={title}>
-      <div className="pt-card-head">
-        <h3>{title}</h3>
-        {table && (
-          <button type="button" className="pt-tablebtn" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)} data-table-toggle>
-            {asTable ? tableWord.chart : tableWord.table}
-          </button>
-        )}
-      </div>
-      {sub && <p className="pt-sub">{sub}</p>}
-      {asTable && table ? (
-        <table className="pt-table">
-          <tbody>
-            {table.map(([a, b], i) => (
-              <tr key={i}>
-                <td>{a}</td>
-                <td dir="ltr">{b}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        children
-      )}
-    </section>
+    <ChartFrame lang={lang} title={title} caption={sub} table={table}>
+      {children}
+    </ChartFrame>
   );
 }
 
@@ -203,7 +181,7 @@ export const ownArea = (course: string | undefined) => (a: string): boolean => {
 const FN_NAME: Record<string, string> = { I: 'I', IV: 'IV', ii: 'ii', iii: 'iii', vi: 'vi', i: 'i', 'iiø': 'iiø', 'V-maj': 'V', 'V-min': 'V (min)', 'V-free': 'V7', dim: '°7', sus: 'sus' };
 const modeName = (m: string) => m.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-export function ProgressOverTime({ lang, areaName, today = localDay(new Date()), snapshots, course, median, readOnly = false, resultMinutes }: { /** Minutes per day and kind from the synced results (engine/resultMinutes): practice measured on another device. */ resultMinutes?: Record<string, Record<string, number>>; lang: Lang; areaName: (area: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** An instrument course shows only its own areas (and the lick book); the Ear course its own areas. */ course?: string; /** SPEC-PROGRESS-CHARTS §8.1: the class median (the teacher turned it on, the summaries sync) — grey lines on the tempo and minutes charts. */ median?: { day: string; tempo: number; minutes: number }[] | null; /** §4.1: the teacher reads a student's charts (no share card, no "since the last lesson" here: the page has its own). */ readOnly?: boolean }) {
+export function ProgressOverTime({ lang, areaName, today = localDay(new Date()), snapshots, course, median, readOnly = false, resultMinutes, skillsOnly = false }: { /** Progress → Skills → Charts: the skill charts only (the minutes live on Time, one number per fact). */ skillsOnly?: boolean; /** Minutes per day and kind from the synced results (engine/resultMinutes): practice measured on another device. */ resultMinutes?: Record<string, Record<string, number>>; lang: Lang; areaName: (area: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** An instrument course shows only its own areas (and the lick book); the Ear course its own areas. */ course?: string; /** SPEC-PROGRESS-CHARTS §8.1: the class median (the teacher turned it on, the summaries sync) — grey lines on the tempo and minutes charts. */ median?: { day: string; tempo: number; minutes: number }[] | null; /** §4.1: the teacher reads a student's charts (no share card, no "since the last lesson" here: the page has its own). */ readOnly?: boolean }) {
   const he = lang === 'he';
   const dark = useDark();
   const mode = dark ? 'dark' : 'light';
@@ -312,7 +290,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
       )}
       <div className="pgt-tiles">
         {/* PM §8.13 / G3-z: a count tile with nothing in either week is left out (never a 0, never an empty dash) */}
-        {tiles.filter((t) => !(t.now === 0 && t.prev === 0 && t.id !== 'minutes')).map((t) => {
+        {tiles.filter((t) => !(t.now === 0 && t.prev === 0 && t.id !== 'minutes') && !(skillsOnly && t.id === 'minutes')).map((t) => {
           const d = t.now - t.prev;
           return (
             <div key={t.id} className="pgt-tile" data-tile={t.id}>
@@ -415,6 +393,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
         </Card>
       )}
 
+      {!skillsOnly && (
       <Card lang={lang} title={he ? 'לאן הולכות הדקות' : 'Where the minutes go'} sub={medNote ?? undefined} table={mins.map((m) => [fmtDay(m.week, lang), Object.entries(m.by).map(([k, v]) => `${k === 'other' ? (he ? 'אחר' : 'Other') : areaName(k)} ${v}`).join(' · ') + (medWeeks?.[m.week] !== undefined ? ` · ${he ? 'חציון' : 'median'} ${Math.round(medWeeks[m.week])}` : '')])}>
         <StackCols cols={mins} keys={minKeys} colorOf={(k) => (k === 'other' ? neutral : areaColor(k, mode))} labelOf={(k) => (k === 'other' ? (he ? 'אחר' : 'Other') : areaName(k))} lang={lang} marks={medWeeks} />
         {!isEar && split.total > 0 && (
@@ -430,6 +409,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
           </div>
         )}
       </Card>
+      )}
 
       {!isEar && lang8.learned.length > 1 && (lang8.learned.some((p) => p.v > 0) || lang8.language.some((p) => p.v > 0)) && (
         <Card lang={lang} title={he ? 'שפה' : 'Language'} sub={he ? 'ליקים שנלמדו, ומהם — בשפה שלי' : 'Licks learned, and of them in my language'} table={[[he ? 'נלמדו' : 'Learned', String(lang8.learned.at(-1)!.v)], [he ? 'בשפה שלי' : 'In my language', String(lang8.language.at(-1)!.v)]]}>
