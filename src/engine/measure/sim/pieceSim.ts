@@ -9,6 +9,8 @@ import { initPlan, nextTask, recordRep, startDay, repClean, sectionStarts, type 
 import type { Piece } from '../../piece/score';
 import { mulberry32, normal, type Rng } from './prng';
 import { Bps, type BpsConfig, type BpsTake } from './pieceBps';
+import { addRateEvent, stepPace, type RateRecord } from '../../mastery/learnerRate';
+import { dayString } from '../../mastery/tempoEstimate';
 
 const sig = (x: number) => 1 / (1 + Math.exp(-x));
 export const MASTERY = Math.log(0.9);
@@ -293,6 +295,11 @@ export interface RunOpts {
   takesPerDay?: number[];
   bps?: Partial<BpsConfig>;
   stopAtMastery?: boolean;
+  /** B / C with the learner-rate estimator: this record is carried in (an earlier piece's), fed with the run's cold-pair
+   *  events and its pace applied at every session start; the final record comes back in RunResult.rate. */
+  rate?: RateRecord;
+  /** Day index of day 0 on the rate record's calendar (a second piece starts after the first one's days). */
+  rateDay0?: number;
 }
 export interface RunResult {
   recs: TakeRec[];
@@ -302,6 +309,7 @@ export interface RunResult {
   opened: number;
   bps?: Bps;
   plan?: PlanState;
+  rate?: RateRecord;
 }
 const dayStr = (d: number) => new Date(Date.UTC(2026, 11, 1 + d)).toISOString().slice(0, 10);
 const lastBarOf = (s: PlanState) => Math.max(...s.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').map((c) => c.to));
@@ -312,6 +320,8 @@ export function runPolicy(policy: Policy, shape: PieceShape, learner: PieceLearn
   let minutes = 0;
   let plan = policy === 'A' ? initPlan(shape.piece, { target: shape.target }, dayStr(0)) : undefined;
   const bps = policy === 'A' ? undefined : new Bps(shape.units, shape.sections, shape.target, { ...o.bps, ...(policy === 'C' ? { zoom: false } : {}) });
+  let rate: RateRecord | undefined = o.rate ? { ...o.rate, events: [...o.rate.events] } : undefined;
+  if (bps && rate) bps.st.rateItem = `sim${o.rateDay0 ?? 0}`;
   for (let d = 0; d < o.days && !(reached && o.stopAtMastery); d++) {
     learner.startDay(d);
     const budget = o.sessionSec ?? Infinity;
@@ -319,6 +329,10 @@ export function runPolicy(policy: Policy, shape: PieceShape, learner: PieceLearn
     if (takes <= 0) continue;
     if (plan) plan = startDay(plan, dayStr(d));
     bps?.startSession(d, Number.isFinite(budget) ? budget : takes * 25);
+    if (bps && rate) {
+      rate = stepPace(rate, dayString(20_000 + (o.rateDay0 ?? 0) + d));
+      bps.st.pace = rate.applied;
+    }
     let el = 0;
     let n = 0;
     while (el < budget && n < takes) {
@@ -355,9 +369,13 @@ export function runPolicy(policy: Policy, shape: PieceShape, learner: PieceLearn
       }
     }
     bps?.endSession();
+    if (bps && rate) {
+      for (const ev of bps.st.rateEvents) rate = addRateEvent(rate, { ...ev, day: dayString(20_000 + (o.rateDay0 ?? 0) + d) });
+      bps.st.rateEvents = [];
+    }
   }
   const opened = plan ? Math.max(-1, ...plan.chunks.filter((c) => (c.kind === 'chunk' || c.kind === 'spot') && c.status !== 'locked').map((c) => c.to)) + 1 : bps!.openEnd + 1;
-  return { recs, reached, learner, opened, bps, plan };
+  return { recs, reached, learner, opened, bps, plan, ...(rate ? { rate } : {}) };
 }
 
 // ------------------------------------------------------------------ metrics (§4.3)

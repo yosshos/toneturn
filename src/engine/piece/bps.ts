@@ -1,0 +1,848 @@
+// The Balanced Piece Spiral (BPS) — the piece coach's scheduler (.claude/docs-src/pedagogy/balanced-piece-practice.md §2
+// with the tuned changes of §6.5–6.6 that win over §2; owner 2026-12-08: even mastery across the whole piece, the hardest
+// bars included, without grinding). The piece is the third axis of the one spiral (select.ts): the segments of a piece.
+//
+//   - Per-bar mastery: the shared tempo estimator (mastery/tempoEstimate.ts) of each bar's IN-CONTEXT clean tempo; loop /
+//     unit takes count ×ρ (0.92: the parts run faster than the whole), runs and joins count as played. A segment is as good
+//     as its weakest bar, so one run updates every segment at once and a miss in bar 46 lowers only bar 46.
+//   - Segments: units (the base chunks, cut at phrase / section ends) and the joins between them.
+//   - Selection: the one engine's need (select.ts needOf) through nextVisit, on the segment's lower bound; a visit is at most
+//     k takes or 2 minutes (+1 when the next clean take would finish the streak), exits on 3 clean in a row at its goal (the
+//     tempo the rest of its section is played at), climbs aiming at a 70 % chance of a clean take.
+//   - Zoom-outs after every 2nd visit on a short segment (≤ 4 bars), after a stall, and after 8 takes without a run: the
+//     surrounding section (wider than the visit, ≥ 5 bars), every 3rd time the whole learned part, played one step below
+//     what that block reliably plays (its lower-quartile bar at a 90 % chance) — a likely success that gives in-context
+//     evidence to every bar in it.
+//   - Balance before advance: the next unit opens when every open segment is within δ of the learned part's level and the
+//     level is ≥ 62 % in context; or when a lone stuck segment would be all that is left (the open-next override); at most
+//     2 new units a session. Until every unit is open the goal is capped at 80 % of the target, then all climb together.
+//     Unbalanced for 2 sessions and 25 minutes: the next unit opens anyway and the laggard is carried (+need) until it
+//     catches up.
+//   - Frustration ladder: 2 misses → narrow to the failing bar and its entry; far under "almost" → untimed first; 3 misses
+//     → zoom out now; the 2nd stall today → half the bars; the 3rd (or 3 visits today) → parked, tomorrow's first visit.
+//   - The day opens on the highest-need segment (its first take is the cold take), then one short safe run — no fixed
+//     warm-up list. A session ends on a likely success.
+//   - The learner's rate (mastery/learnerRate.ts) moves only the structure (visit length, how soon new units open, the climb
+//     within its bounds, how often the zoom-out is the whole learned part); `pace` 1 = the defaults exactly. Cold values of
+//     each unit (its first take of a day) give the cold-pair events the rate is estimated from.
+// Pure: the whole state is one plain serializable record (BpsState, stored in the plan); the Bps class only wraps it.
+
+import { nextVisit, type VisitCand } from '../drills/select';
+import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
+import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
+
+export interface BpsConfig {
+  /** Logistic width (log units). */
+  w: number;
+  /** Lower-confidence multiplier. */
+  z: number;
+  /** Prior of ρ (in-context ÷ isolated clean tempo). */
+  rho0: number;
+  /** Forgetting depth and variance growth a day. */
+  D: number;
+  q: number;
+  /** Process noise a covered take (variance). */
+  qTake: number;
+  /** Balance tolerance (log units). */
+  delta: number;
+  /** Open the next unit when the learned part's level reaches this (log units). */
+  eOpen: number;
+  /** The level cap while units are locked: eOpen + capAbove (Infinity = no cap). */
+  capAbove: number;
+  /** Predicted success of a climb take / a zoom-out. */
+  pClimb: number;
+  pZoom: number;
+  /** In-session spacing credit per take since the segment's last visit. */
+  lambda: number;
+  /** Visit cap: takes and seconds. */
+  k: number;
+  tVisit: number;
+  /** Visits per segment per session, then parked. */
+  rMax: number;
+  /** Share of the session one segment may take, then parked. */
+  spotShare: number;
+  /** New units per session; Infinity = whenever balanced. */
+  newMax: number;
+  /** Balancing cap: sessions unbalanced in a row and seconds since the last opening, then open anyway (carried). */
+  balSessions: number;
+  balSec: number;
+  /** Zoom-outs on (false = the simulation's ablation C). */
+  zoom: boolean;
+  /** A zoom-out after every n-th visit on a short segment. */
+  zoomEveryVisits: number;
+  /** Every n-th zoom-out plays the learned prefix. */
+  prefixEvery: number;
+  /** A zoom-out when this many takes passed without a run. */
+  zEvery: number;
+  /** Joins count as in-context evidence. */
+  joinCtx: boolean;
+  /** Clean takes in a row at the visit goal that end a visit (SPOT_EXIT). */
+  spotExit: number;
+  /** Tempo floor (log units) for the gap. */
+  uFloor: number;
+  /** Entry tempo of a newly opened unit (share of target). */
+  entry: number;
+  /** The new-material override: open the next unit when fewer than two segments are left to rotate between. */
+  openWhenAlone: boolean;
+  /** The zoom-out tempo's reference: this quantile of the block's bars (0 = its weakest). */
+  zoomQ: number;
+  /** Learn ρ from recent in-context ÷ isolated clean tempo (off by default: the safe zoom-outs bias it low). */
+  rhoLearn: boolean;
+  /** A new unit's prior: never more than this below the learned part's level (Infinity = the fixed entry prior). */
+  entryBelowLevel: number;
+  /** A short safe run after the day's first visit (replaces the fixed warm-up; owner default 2026-12-08). */
+  dayRun: boolean;
+}
+
+/** §2.8 exactly as written (the simulation's B-doc). */
+export const BPS_DOC: BpsConfig = {
+  w: 0.04,
+  z: 1,
+  rho0: 0.92,
+  D: 0.08,
+  q: 0.002,
+  qTake: 0.02 ** 2,
+  delta: 0.04,
+  eOpen: Math.log(0.7),
+  capAbove: 0.1,
+  pClimb: 0.8,
+  pZoom: 0.9,
+  lambda: 0.02,
+  k: 5,
+  tVisit: 120,
+  rMax: 3,
+  spotShare: 0.35,
+  newMax: 1,
+  balSessions: 2,
+  balSec: 25 * 60,
+  zoom: true,
+  zoomEveryVisits: 1,
+  prefixEvery: 3,
+  zEvery: 8,
+  joinCtx: true,
+  spotExit: 3,
+  uFloor: Math.log(0.4),
+  entry: 0.55,
+  openWhenAlone: false,
+  zoomQ: 0,
+  rhoLearn: true,
+  entryBelowLevel: Infinity,
+  dayRun: false,
+};
+
+/** The tuned defaults (§6.5) + the owner's defaults of 2026-12-08 (§5: the cap at ~80 % of the target until every phrase
+ *  is open; the day opens on the highest-need segment and one short safe run). What the app runs. */
+export const BPS_TUNED: BpsConfig = {
+  ...BPS_DOC,
+  openWhenAlone: true,
+  pClimb: 0.7,
+  zoomQ: 0.25,
+  qTake: 0.03 ** 2,
+  rhoLearn: false,
+  w: 0.08,
+  entryBelowLevel: 0.1,
+  delta: 0.08,
+  eOpen: Math.log(0.62),
+  zoomEveryVisits: 2,
+  newMax: 2,
+  capAbove: Math.log(0.8 / 0.62),
+  dayRun: true,
+};
+
+/** Why this take (the one reason line on the piece screen). */
+export type BpsWhy = 'weakest' | 'new' | 'carried' | 'tomorrow' | 'cold' | 'untimed' | 'zoom' | 'safeRun' | 'end' | 'deferred' | 'stall' | 'narrow';
+/** What the scheduler asks the learner to play. `bpm` null: an untimed pass. */
+export interface BpsTake {
+  from: number;
+  to: number;
+  bpm: number | null;
+  /** Counted as in-context evidence by the estimator. */
+  ctx: boolean;
+  zoom: boolean;
+  seg: string;
+  why?: BpsWhy;
+  /** A zoom-out: the segment it widens from. */
+  around?: [number, number];
+}
+/** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
+export interface BpsOutcome {
+  barErrors: Record<number, number>;
+  barNotes: Record<number, number>;
+  acc: number;
+  clean: boolean;
+  dur: number;
+  timingOk?: boolean;
+}
+
+export interface BarEst extends TempoEst {
+  /** Best clean isolated / in-context tempo (log units) and the day, for a learned ρ. */
+  iso: number;
+  isoDay: number;
+  ctxBest: number;
+  ctxDay: number;
+}
+interface Seg {
+  id: string;
+  from: number;
+  to: number;
+  kind: 'unit' | 'join';
+  /** The highest unit index it needs opened. */
+  needs: number;
+}
+export interface BpsVisit {
+  seg: string;
+  from: number;
+  to: number;
+  takes: number;
+  secs: number;
+  streak: number;
+  misses: number;
+  narrowed: boolean;
+  free: number;
+  freeTakes: number;
+  freeLeft: boolean;
+  why: BpsWhy;
+}
+interface BpsSession {
+  budget: number;
+  elapsed: number;
+  lastVisitTake: Record<string, number>;
+  visitsToday: Record<string, number>;
+  secsToday: Record<string, number>;
+  stallsToday: Record<string, number>;
+  parked: string[];
+  narrowNext: string[];
+  visit: BpsVisit | null;
+  prevSeg: string;
+  queue: BpsTake[];
+  shortVisits: number;
+  zooms: number;
+  sinceRun: number;
+  sinceZoom: number;
+  openedThisSession: number;
+  recent: boolean[];
+  slump: boolean;
+  firstVisitDone: boolean;
+  lastSpotClean: boolean | null;
+  afterZoomSeg: string;
+}
+export interface BpsStats {
+  zooms: number;
+  visits: number;
+  untimed: number;
+  parks: number;
+  forcedOpens: number;
+  opens: number;
+  refreshBefore: boolean[];
+  refreshAfter: boolean[];
+}
+export interface BpsState {
+  v: 1;
+  units: { from: number; to: number }[];
+  sections: number[];
+  target: number;
+  nBars: number;
+  opened: number;
+  est: BarEst[];
+  rho: number;
+  segLastDay: Record<string, number>;
+  segDays: Record<string, number[]>;
+  carried: string[];
+  parkedTomorrow: string[];
+  unbalancedSessions: number;
+  secsSinceOpen: number;
+  day: number;
+  takeNo: number;
+  sess: BpsSession;
+  stats: BpsStats;
+  /** The learner's applied pace (learnerRate stepPace; 1 = the defaults). */
+  pace: number;
+  /** Per unit: its last cold value (mean μ of its bars after its first take of a day), the day, its active seconds then. */
+  cold: Record<number, { u: number; day: number; secs: number }>;
+  /** Per unit: active seconds so far, and the day its cold value was last taken. */
+  unitSecs: number[];
+  coldDay: Record<number, number>;
+  /** Cold-pair events for the learner-rate store, not yet taken by the caller (drained). */
+  rateEvents: RateEvent[];
+  /** The element id prefix of those events (e.g. `piece:<id>`). */
+  rateItem: string;
+}
+
+const median = (xs: number[]) => {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+const freshSession = (budget: number): BpsSession => ({
+  budget,
+  elapsed: 0,
+  lastVisitTake: {},
+  visitsToday: {},
+  secsToday: {},
+  stallsToday: {},
+  parked: [],
+  narrowNext: [],
+  visit: null,
+  prevSeg: '',
+  queue: [],
+  shortVisits: 0,
+  zooms: 0,
+  sinceRun: 0,
+  sinceZoom: 0,
+  openedThisSession: 0,
+  recent: [],
+  slump: false,
+  firstVisitDone: false,
+  lastSpotClean: null,
+  afterZoomSeg: '',
+});
+
+/** A new scheduler state: the first unit open. */
+export function newBpsState(units: { from: number; to: number }[], sections: number[], target: number, cfg: BpsConfig = BPS_TUNED, rateItem = 'piece'): BpsState {
+  const nBars = Math.max(...units.map((u) => u.to)) + 1;
+  const entry = Math.log(cfg.entry);
+  return {
+    v: 1,
+    units: units.map((u) => ({ from: u.from, to: u.to })),
+    sections: sections.length ? [...sections] : [0],
+    target,
+    nBars,
+    opened: 1,
+    est: Array.from({ length: nBars }, () => ({ ...newEst(entry, EST_V0), iso: -Infinity, isoDay: -99, ctxBest: -Infinity, ctxDay: -99 })),
+    rho: cfg.rho0,
+    segLastDay: {},
+    segDays: {},
+    carried: [],
+    parkedTomorrow: [],
+    unbalancedSessions: 0,
+    secsSinceOpen: 0,
+    day: 0,
+    takeNo: 0,
+    sess: freshSession(25 * 60),
+    stats: { zooms: 0, visits: 0, untimed: 0, parks: 0, forcedOpens: 0, opens: 0, refreshBefore: [], refreshAfter: [] },
+    pace: 1,
+    cold: {},
+    unitSecs: units.map(() => 0),
+    coldDay: {},
+    rateEvents: [],
+    rateItem,
+  };
+}
+
+/** A deep copy (the plan stays immutable: the coach clones before it records). -Infinity survives (JSON would not). */
+export function cloneBps(s: BpsState): BpsState {
+  return {
+    ...s,
+    units: s.units.map((u) => ({ ...u })),
+    sections: [...s.sections],
+    est: s.est.map((e) => ({ ...e })),
+    segLastDay: { ...s.segLastDay },
+    segDays: Object.fromEntries(Object.entries(s.segDays).map(([k, v]) => [k, [...v]])),
+    carried: [...s.carried],
+    parkedTomorrow: [...s.parkedTomorrow],
+    sess: {
+      ...s.sess,
+      lastVisitTake: { ...s.sess.lastVisitTake },
+      visitsToday: { ...s.sess.visitsToday },
+      secsToday: { ...s.sess.secsToday },
+      stallsToday: { ...s.sess.stallsToday },
+      parked: [...s.sess.parked],
+      narrowNext: [...s.sess.narrowNext],
+      visit: s.sess.visit ? { ...s.sess.visit } : null,
+      queue: s.sess.queue.map((t) => ({ ...t, ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}) })),
+      recent: [...s.sess.recent],
+    },
+    stats: { ...s.stats, refreshBefore: [...s.stats.refreshBefore], refreshAfter: [...s.stats.refreshAfter] },
+    cold: Object.fromEntries(Object.entries(s.cold).map(([k, v]) => [k, { ...v }])),
+    unitSecs: [...s.unitSecs],
+    coldDay: { ...s.coldDay },
+    rateEvents: [...s.rateEvents],
+  };
+}
+
+/** Stored state back from JSON (−Infinity became null). */
+export function reviveBps(s: BpsState): BpsState {
+  for (const e of s.est) {
+    if (typeof e.iso !== 'number') e.iso = -Infinity;
+    if (typeof e.ctxBest !== 'number') e.ctxBest = -Infinity;
+  }
+  return s;
+}
+
+export class Bps {
+  readonly cfg: BpsConfig;
+  readonly st: BpsState;
+  readonly segs: Seg[];
+
+  constructor(units: { from: number; to: number }[], sections: number[], target: number, cfg: Partial<BpsConfig> = {}, state?: BpsState) {
+    this.cfg = { ...BPS_DOC, ...cfg };
+    this.st = state ?? newBpsState(units, sections, target, this.cfg);
+    const us = this.st.units;
+    const segs: Seg[] = us.map((u, i) => ({ id: `U${i}`, from: u.from, to: u.to, kind: 'unit', needs: i }));
+    for (let i = 0; i + 1 < us.length; i++) segs.push({ id: `J${i}`, from: us[i].to, to: us[i + 1].from, kind: 'join', needs: i + 1 });
+    this.segs = segs;
+  }
+  /** The engine over a stored state (not copied: clone first to keep the stored one). */
+  static of(state: BpsState, cfg: Partial<BpsConfig> = BPS_TUNED): Bps {
+    return new Bps(state.units, state.sections, state.target, cfg, state);
+  }
+
+  // views of the state (the simulation reads and sets these)
+  get opened(): number {
+    return this.st.opened;
+  }
+  set opened(n: number) {
+    this.st.opened = n;
+  }
+  get est(): BarEst[] {
+    return this.st.est;
+  }
+  get rho(): number {
+    return this.st.rho;
+  }
+  get stats(): BpsStats {
+    return this.st.stats;
+  }
+  get units(): { from: number; to: number }[] {
+    return this.st.units;
+  }
+  get target(): number {
+    return this.st.target;
+  }
+  private get s(): BpsSession {
+    return this.st.sess;
+  }
+  private get estCfg(): EstConfig {
+    return { w: this.cfg.w, z: this.cfg.z, D: this.cfg.D, q: this.cfg.q, qTake: this.cfg.qTake };
+  }
+  /** The knobs the learner's pace moves (pace 1 = the config exactly). */
+  private get knobs() {
+    return paceKnobs(this.st.pace, { visitTakes: this.cfg.k, newMax: this.cfg.newMax, pClimb: this.cfg.pClimb, prefixEvery: this.cfg.prefixEvery });
+  }
+
+  // ------------------------------------------------------------ the estimate (§2.2)
+  L(b: number): number {
+    const e = this.st.est[b];
+    return e.mu - this.cfg.z * Math.sqrt(e.v);
+  }
+  M(from: number, to: number): number {
+    let m = Infinity;
+    for (let b = from; b <= to; b++) m = Math.min(m, this.L(b));
+    return m;
+  }
+  private muMin(from: number, to: number): number {
+    let m = Infinity;
+    for (let b = from; b <= to; b++) m = Math.min(m, this.st.est[b].mu);
+    return m;
+  }
+  get openEnd(): number {
+    return this.st.units[this.st.opened - 1].to;
+  }
+  openSegs(): Seg[] {
+    return this.segs.filter((s) => s.needs < this.st.opened);
+  }
+  /** The learned part's level ℓ: the median M of the open units. */
+  level(): number {
+    return median(this.st.units.slice(0, this.st.opened).map((u) => this.M(u.from, u.to)));
+  }
+  balanced(): boolean {
+    const l = this.level();
+    return this.openSegs().every((s) => this.M(s.from, s.to) >= l - this.cfg.delta);
+  }
+  /** The goal of the gap and of the visits: the level cap while units are locked, else the target. */
+  goal(): number {
+    return this.st.opened < this.st.units.length ? Math.min(0, this.cfg.eOpen + this.cfg.capAbove) : 0;
+  }
+  private isCtx(from: number, to: number, seg?: Seg): boolean {
+    if (seg?.kind === 'join') return this.cfg.joinCtx;
+    return to - from + 1 > 4;
+  }
+
+  /** One take's evidence: the logistic update per covered bar; the cold take's stability; ρ; the units' cold values. */
+  observe(t: Pick<BpsTake, 'from' | 'to' | 'bpm' | 'ctx'>, o: Pick<BpsOutcome, 'barErrors' | 'barNotes'> & { timingOk?: boolean }): void {
+    if (t.bpm === null) return;
+    const st = this.st;
+    const u = Math.log(t.bpm / st.target);
+    const ueff = t.ctx ? u : u + Math.log(st.rho);
+    for (let b = t.from; b <= t.to; b++) {
+      const e = st.est[b];
+      if (!e) continue;
+      const n = o.barNotes[b] ?? 0;
+      const acc = n ? 1 - (o.barErrors[b] ?? 0) / n : 1;
+      const y = gradeOf(acc, o.timingOk ?? true);
+      observeEst(e, ueff, y, st.day, this.estCfg);
+      if (y >= 1) {
+        if (t.ctx && u > e.ctxBest - (st.day - e.ctxDay > 3 ? 9 : 0)) {
+          e.ctxBest = u;
+          e.ctxDay = st.day;
+        } else if (!t.ctx && u > e.iso - (st.day - e.isoDay > 3 ? 9 : 0)) {
+          e.iso = u;
+          e.isoDay = st.day;
+        }
+      }
+    }
+    if (this.cfg.rhoLearn) {
+      const rs: number[] = [];
+      for (const e of st.est) if (st.day - e.ctxDay <= 3 && st.day - e.isoDay <= 3 && e.iso > -9 && e.ctxBest > -9) rs.push(Math.exp(e.ctxBest - e.iso));
+      if (rs.length) {
+        const k = Math.min(1, rs.length / 8);
+        st.rho = Math.max(0.75, Math.min(1, (1 - k) * this.cfg.rho0 + k * Math.min(1, median(rs))));
+      }
+    }
+    // the cold value of each unit the take covered whole (its first take of the day): the learner-rate's cold pairs
+    for (let i = 0; i < Math.min(st.opened, st.units.length); i++) {
+      const un = st.units[i];
+      if (un.from < t.from || un.to > t.to || st.coldDay[i] === st.day) continue;
+      st.coldDay[i] = st.day;
+      let sum = 0;
+      for (let b = un.from; b <= un.to; b++) sum += st.est[b].mu;
+      const cu = sum / (un.to - un.from + 1);
+      const prev = st.cold[i];
+      if (prev && prev.day < st.day) {
+        const ev = coldGainEvent(`${st.rateItem}:U${i}`, { u: prev.u, day: dayString(prev.day) }, { u: cu, day: dayString(st.day) }, (st.unitSecs[i] - prev.secs) / 60);
+        if (ev) st.rateEvents = [...st.rateEvents, ev].slice(-50);
+      }
+      st.cold[i] = { u: cu, day: st.day, secs: st.unitSecs[i] };
+    }
+  }
+
+  // ------------------------------------------------------------ sessions
+  startSession(day: number, budgetSec: number): void {
+    const st = this.st;
+    if (day !== st.day || st.takeNo === 0) for (const e of st.est) decayEst(e, day, this.estCfg);
+    st.day = day;
+    st.sess = freshSession(budgetSec);
+    // the balancing cap (§2.5): unbalanced for balSessions sessions and balSec of practice since the last opening
+    if (st.opened < st.units.length && st.unbalancedSessions >= this.cfg.balSessions && st.secsSinceOpen >= this.cfg.balSec) {
+      const l = this.level();
+      for (const s of this.openSegs()) if (this.M(s.from, s.to) < l - this.cfg.delta && !st.carried.includes(s.id)) st.carried.push(s.id);
+      this.openUnit();
+      st.stats.forcedOpens++;
+    }
+  }
+  endSession(): void {
+    const st = this.st;
+    st.unbalancedSessions = this.balanced() ? 0 : st.unbalancedSessions + 1;
+    for (const id of st.sess.parked) if (!st.parkedTomorrow.includes(id)) st.parkedTomorrow.push(id);
+  }
+  private openUnit(): void {
+    const st = this.st;
+    if (st.opened >= st.units.length) return;
+    const u = st.units[st.opened];
+    const lvl = this.level();
+    st.opened++;
+    st.sess.openedThisSession++;
+    st.secsSinceOpen = 0;
+    st.stats.opens++;
+    const entry = Math.min(Math.max(Math.log(this.cfg.entry), lvl - this.cfg.entryBelowLevel), lvl);
+    for (let b = u.from; b <= u.to; b++) if (st.est[b].t < 0) st.est[b].mu = Math.max(st.est[b].mu, entry);
+  }
+  private maybeOpen(): void {
+    const st = this.st;
+    const kn = this.knobs;
+    if (st.opened >= st.units.length || st.sess.openedThisSession >= kn.newMax) return;
+    if (this.balanced() && this.level() >= this.cfg.eOpen + kn.openShift) this.openUnit();
+    else if (this.cfg.openWhenAlone && this.openSegs().filter((s) => !st.sess.parked.includes(s.id)).length < 2) this.openUnit();
+  }
+
+  private gapOf(s: Seg): number {
+    const g = this.goal();
+    return Math.max(0, Math.min(1, (g - this.M(s.from, s.to)) / (g - this.cfg.uFloor)));
+  }
+  /** The candidates of the one engine's re-pick (select.ts nextVisit). */
+  private cands(): VisitCand[] {
+    const st = this.st;
+    const opening = !st.sess.firstVisitDone;
+    return this.openSegs().map((s) => {
+      const days = st.segDays[s.id] ?? [];
+      const last = st.segLastDay[s.id];
+      const gap = this.gapOf(s);
+      const carried = st.carried.includes(s.id);
+      const tomorrow = st.parkedTomorrow.includes(s.id);
+      return {
+        id: s.id,
+        order: s.from,
+        gap,
+        last: last === undefined ? '' : dayString(last),
+        week: days.filter((d) => st.day - d < 7).length,
+        ready: true,
+        since: st.takeNo - (st.sess.lastVisitTake[s.id] ?? st.takeNo - 15),
+        today: last === st.day,
+        parked: st.sess.parked.includes(s.id),
+        // the day opens on a spot parked yesterday (the frustration ladder's last rung: "tomorrow first")
+        must: opening && tomorrow,
+        bonus: (carried || tomorrow ? 1 : 0) + (gap <= 0 && !carried ? -1 : 0),
+      };
+    });
+  }
+  private pick(): Seg | null {
+    const id = nextVisit(this.cands(), this.st.sess.prevSeg, dayString(this.st.day), this.cfg.lambda);
+    return id ? (this.segs.find((s) => s.id === id) ?? null) : null;
+  }
+
+  /** The zoom-out block (§2.4). */
+  private zoomBlock(from: number, to: number): [number, number] | null {
+    const end = this.openEnd;
+    this.s.zooms++;
+    if (end + 1 <= Math.max(4, to - from + 1)) return null;
+    if (this.s.zooms % this.knobs.prefixEvery === 0) return [0, end];
+    const secs = this.st.sections.filter((x) => x <= end);
+    const startsBefore = secs.filter((x) => x <= from);
+    const secStart = startsBefore[startsBefore.length - 1] ?? 0;
+    const nextSec = secs.find((x) => x > to);
+    let hi = Math.min(end, (nextSec ?? end + 1) - 1);
+    const lo0 = Math.min(secStart, secs.filter((x) => x <= to).pop() ?? secStart);
+    const prevStart = startsBefore.length >= 2 ? startsBefore[startsBefore.length - 2] : lo0;
+    const lo = this.s.zooms % 2 === 0 ? prevStart : lo0;
+    if (hi - lo + 1 < 8) hi = Math.min(end, Math.max(hi, lo + 7));
+    if (hi - lo + 1 <= to - from + 1 || hi - lo + 1 < 5) return end + 1 > Math.max(4, to - from + 1) ? [0, end] : null;
+    return [lo, hi];
+  }
+  private zoomTake(from: number, to: number, seg: string, why: BpsWhy): BpsTake | null {
+    const blk = this.zoomBlock(from, to);
+    if (!blk) return null;
+    const p = this.s.slump ? Math.min(0.97, this.cfg.pZoom + 0.05) : this.cfg.pZoom;
+    const mus: number[] = [];
+    for (let b = blk[0]; b <= blk[1]; b++) mus.push(this.st.est[b].mu);
+    mus.sort((a, z) => a - z);
+    const ref = mus[Math.floor(this.cfg.zoomQ * (mus.length - 1))];
+    const u = Math.min(this.goal() + 0.02, ref - this.cfg.w * logit(p));
+    return { from: blk[0], to: blk[1], bpm: this.bpm(u), ctx: true, zoom: true, seg, why, around: [from, to] };
+  }
+  private bpm(u: number): number {
+    return Math.max(30, Math.min(this.st.target, Math.round(this.st.target * Math.exp(Math.max(this.cfg.uFloor, u)))));
+  }
+
+  /** The visit's goal: the level of the rest of its section, capped by goal() (isolated terms for a unit / spot loop). */
+  private visitGoal(v: Pick<BpsVisit, 'from' | 'to'>, ctx: boolean): number {
+    const secs = this.st.sections;
+    const lo = secs.filter((x) => x <= v.from).pop() ?? 0;
+    const hi = Math.min(this.openEnd, (secs.find((x) => x > v.to) ?? this.openEnd + 1) - 1);
+    const others: number[] = [];
+    for (let b = lo; b <= hi; b++) if (b < v.from || b > v.to) others.push(this.st.est[b].mu);
+    const nb = others.length ? median(others) : this.goal();
+    const g = Math.min(this.goal(), Math.max(nb, this.muMin(v.from, v.to) + 0.04));
+    return ctx ? g : g - Math.log(this.st.rho);
+  }
+
+  private startVisit(s: Seg): BpsVisit {
+    const st = this.st;
+    let from = s.from;
+    let to = s.to;
+    let why: BpsWhy = 'weakest';
+    if (st.carried.includes(s.id)) why = 'carried';
+    if (st.parkedTomorrow.includes(s.id)) why = 'tomorrow';
+    else if (!this.s.firstVisitDone) why = 'cold';
+    if (st.segLastDay[s.id] === undefined && s.kind === 'unit' && s.needs > 0) why = 'new';
+    if (this.s.narrowNext.includes(s.id) && to > from) {
+      // the 2nd stall today: doable-ize further — the weaker half of the bars
+      const mid = (from + to) >> 1;
+      if (this.M(from, mid) <= this.M(mid + 1, to)) to = mid;
+      else from = mid + 1;
+      this.s.narrowNext = this.s.narrowNext.filter((x) => x !== s.id);
+      why = 'narrow';
+    }
+    st.stats.visits++;
+    this.s.visitsToday[s.id] = (this.s.visitsToday[s.id] ?? 0) + 1;
+    st.segLastDay[s.id] = st.day;
+    const days = st.segDays[s.id] ?? [];
+    if (!days.includes(st.day)) st.segDays[s.id] = [...days, st.day].slice(-30);
+    st.parkedTomorrow = st.parkedTomorrow.filter((x) => x !== s.id);
+    return { seg: s.id, from, to, takes: 0, secs: 0, streak: 0, misses: 0, narrowed: false, free: 0, freeTakes: 0, freeLeft: false, why };
+  }
+
+  /** The next take (mutates the state: a visit may start, a unit may open). `remaining`: seconds left in the session. */
+  next(remaining: number): BpsTake {
+    const s = this.s;
+    if (s.queue.length) return s.queue[0];
+    // every session ends on a likely success: a zoom-out when time is short and none was played lately
+    if (this.cfg.zoom && remaining < 60 && s.sinceZoom >= 5 && !s.visit) {
+      const seg = s.prevSeg ? this.segs.find((x) => x.id === s.prevSeg)! : this.segs[0];
+      const z = this.zoomTake(seg.from, seg.to, seg.id, 'end');
+      if (z) {
+        s.queue.push(z);
+        return z;
+      }
+    }
+    if (!s.visit) {
+      this.maybeOpen();
+      let seg = this.pick();
+      if (!seg) {
+        s.prevSeg = '';
+        seg = this.pick();
+      }
+      if (!seg) {
+        s.parked = [];
+        seg = this.pick();
+      }
+      s.visit = this.startVisit(seg ?? this.segs[0]);
+    }
+    const v = s.visit;
+    const segOf = this.segs.find((x) => x.id === v.seg);
+    if (v.freeLeft) return { from: v.from, to: v.to, bpm: null, ctx: false, zoom: false, seg: v.seg, why: 'untimed' };
+    const ctx = this.isCtx(v.from, v.to, segOf);
+    const pc = this.knobs.pClimb;
+    const pAim = s.slump ? Math.min(0.95, pc + 0.05) : pc;
+    let u = this.muMin(v.from, v.to) - this.cfg.w * logit(pAim);
+    if (!ctx) u -= Math.log(this.st.rho);
+    u = Math.min(u, this.visitGoal(v, ctx));
+    return { from: v.from, to: v.to, bpm: this.bpm(u), ctx, zoom: false, seg: v.seg, why: v.why };
+  }
+
+  /** "After one run" (owner default: one small choice): a run around the coming visit first, then the visit. */
+  defer(): boolean {
+    const s = this.s;
+    const v = s.visit;
+    if (!this.cfg.zoom || !v || v.takes > 0 || s.queue.length) return false;
+    const z = this.zoomTake(v.from, v.to, v.seg, 'deferred');
+    if (!z) return false;
+    s.queue.push(z);
+    return true;
+  }
+  /** Skip the untimed offer (one tap): the timed visit at once. */
+  skipFree(): void {
+    if (this.s.visit) this.s.visit.freeLeft = false;
+  }
+
+  /** Record the outcome of the take `next` returned. */
+  record(t: BpsTake, o: BpsOutcome): void {
+    const st = this.st;
+    const s = this.s;
+    st.takeNo++;
+    s.elapsed += o.dur;
+    st.secsSinceOpen += o.dur;
+    // active seconds per unit (the rate's minutes between cold values)
+    const span = t.to - t.from + 1;
+    for (let i = 0; i < st.units.length; i++) {
+      const ov = Math.min(t.to, st.units[i].to) - Math.max(t.from, st.units[i].from) + 1;
+      if (ov > 0) st.unitSecs[i] = (st.unitSecs[i] ?? 0) + (o.dur * ov) / span;
+    }
+    this.observe(t, o);
+    if (t.bpm !== null) {
+      s.recent = [...s.recent, o.clean].slice(-10);
+      const rate = s.recent.filter(Boolean).length / s.recent.length;
+      if (s.recent.length >= 10 && rate < 0.6) s.slump = true;
+      else if (s.slump && rate >= 0.75) s.slump = false;
+    }
+    const isRun = t.to - t.from + 1 >= 16 || (t.from === 0 && t.to === this.openEnd && t.to - t.from >= 7);
+    s.sinceRun = isRun ? 0 : s.sinceRun + 1;
+    if (s.queue.length && s.queue[0].zoom && s.queue[0].from === t.from && s.queue[0].to === t.to) {
+      // a zoom-out
+      s.queue.shift();
+      st.stats.zooms++;
+      s.sinceZoom = 0;
+      if (s.lastSpotClean !== null) s.afterZoomSeg = t.seg;
+      this.maybeOpen();
+      return;
+    }
+    s.sinceZoom++;
+    const v = s.visit;
+    if (!v) return;
+    v.takes++;
+    v.secs += o.dur;
+    s.secsToday[v.seg] = (s.secsToday[v.seg] ?? 0) + o.dur;
+    s.lastVisitTake[v.seg] = st.takeNo;
+    if (t.bpm === null) {
+      // an untimed pass (rule 2): 2 clean or 4 takes, then the timed loop
+      v.freeTakes++;
+      st.stats.untimed++;
+      if (o.acc >= 0.95) v.free++;
+      if (v.free >= 2 || v.freeTakes >= 4) v.freeLeft = false;
+      return;
+    }
+    const short = v.to - v.from + 1 <= 4;
+    if (short && s.afterZoomSeg === v.seg && s.lastSpotClean !== null) {
+      st.stats.refreshBefore.push(s.lastSpotClean);
+      st.stats.refreshAfter.push(o.clean);
+      s.afterZoomSeg = '';
+    }
+    if (short) s.lastSpotClean = o.clean;
+    let spotAcc = o.acc;
+    if (short) {
+      let n = 0;
+      let e = 0;
+      for (let b = t.from; b <= t.to; b++) {
+        n += o.barNotes[b] ?? 0;
+        e += o.barErrors[b] ?? 0;
+      }
+      spotAcc = n ? 1 - e / n : o.acc;
+    }
+    const goal = this.visitGoal(v, t.ctx);
+    const atGoal = Math.log((t.bpm ?? 0) / st.target) >= goal - 0.005;
+    let end = false;
+    let zoomNow = false;
+    if (o.clean) {
+      v.misses = 0;
+      v.streak = atGoal ? v.streak + 1 : 0;
+      if (v.streak >= this.cfg.spotExit) end = true;
+    } else {
+      v.streak = 0;
+      v.misses++;
+      // far under "almost" → an untimed pass first (once per visit)
+      if (short && spotAcc < 0.7 && v.freeTakes === 0) {
+        v.freeLeft = true;
+        v.free = 0;
+      }
+      // 2 misses in a row → narrow to the failing bar and its entry bar (once per visit)
+      if (v.misses === 2 && !v.narrowed && v.to > v.from) {
+        let wb = v.from;
+        for (let b = v.from; b <= v.to; b++) if ((o.barErrors[b] ?? 0) > (o.barErrors[wb] ?? 0)) wb = b;
+        v.from = Math.max(v.from, wb - 1);
+        v.to = Math.max(v.from, wb);
+        v.narrowed = true;
+      }
+      // 3 misses in a row → zoom out now; the 2nd stall today narrows, the 3rd parks the segment (tomorrow first)
+      if (v.misses >= 3) {
+        const n = (s.stallsToday[v.seg] ?? 0) + 1;
+        s.stallsToday[v.seg] = n;
+        if (n >= 3) {
+          if (!s.parked.includes(v.seg)) s.parked.push(v.seg);
+          st.stats.parks++;
+        } else if (n === 2 && !s.narrowNext.includes(v.seg)) s.narrowNext.push(v.seg);
+        end = true;
+        zoomNow = true;
+      }
+    }
+    // the visit cap: k takes or T_visit seconds; +1 when the next clean take would finish the streak
+    const finishing = v.streak === this.cfg.spotExit - 1;
+    if (v.takes >= this.knobs.visitTakes + (finishing ? 1 : 0) || v.secs >= this.cfg.tVisit) end = true;
+    if (!end) return;
+    // the visit is over
+    s.visit = null;
+    s.prevSeg = v.seg;
+    const seg = this.segs.find((x) => x.id === v.seg)!;
+    if ((s.visitsToday[v.seg] ?? 0) >= this.cfg.rMax || (s.secsToday[v.seg] ?? 0) > this.cfg.spotShare * s.budget) {
+      if (!s.parked.includes(v.seg)) {
+        st.stats.parks++;
+        s.parked.push(v.seg);
+      }
+    }
+    if (st.carried.includes(v.seg) && this.M(seg.from, seg.to) >= this.level() - this.cfg.delta) st.carried = st.carried.filter((x) => x !== v.seg);
+    const first = !s.firstVisitDone;
+    s.firstVisitDone = true;
+    if (this.cfg.zoom) {
+      const narrow = seg.to - seg.from + 1 <= 4;
+      if (narrow) s.shortVisits++;
+      const dayRun = first && this.cfg.dayRun;
+      if (zoomNow || dayRun || (narrow && s.shortVisits % this.cfg.zoomEveryVisits === 0) || s.sinceRun >= this.cfg.zEvery) {
+        const z = this.zoomTake(v.from, v.to, v.seg, zoomNow ? 'stall' : dayRun ? 'safeRun' : 'zoom');
+        if (z) s.queue.push(z);
+      }
+    }
+    this.maybeOpen();
+  }
+
+  // ------------------------------------------------------------ views
+  /** Per bar: the lower bound's share of the target (0..1) and whether it is open — the heat strip. */
+  heat(): { share: number; open: boolean }[] {
+    const end = this.openEnd;
+    return this.st.est.map((_, b) => ({ share: Math.max(0, Math.min(1, Math.exp(this.L(b)))), open: b <= end }));
+  }
+  /** The open segment with the lowest lower bound. */
+  weakest(): { from: number; to: number } | null {
+    let best: Seg | null = null;
+    for (const s of this.openSegs()) if (!best || this.M(s.from, s.to) < this.M(best.from, best.to)) best = s;
+    return best ? { from: best.from, to: best.to } : null;
+  }
+}

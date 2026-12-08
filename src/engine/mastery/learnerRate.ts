@@ -4,16 +4,18 @@
 //
 // The signal: cold-to-cold gain against the expected curve. For one element (a piece's unit, a drill item) two cold
 // values on different days (≥ 8 h apart, so a new day), u in log units of the target, and the active minutes spent on it
-// between them: observed Δ = u₂ − u₁, expected Δ = (0 − u₁)(1 − e^(−β·minutes)) (the exponential law, distance to the
-// target as the asymptote — a raw slope would make anyone near the target look slow). One event z = ln((obs + c)/(exp + c)).
+// between them: observed Δ = u₂ − u₁, expected Δ = d(1 − e^(−G·minutes/d)) with d = 0 − u₁ (the exponential law: the
+// population's gain G a minute at first, the distance to the target as the asymptote — a raw slope would make anyone near
+// the target look slow). G is the simulation's typical learner (balanced-piece-practice.md §4: the gain per active minute
+// of a unit stayed near 0.016–0.019 log units at every distance). One event z = ln((obs + c)/(exp + c)).
 //
 // The estimate: Bayesian shrinkage to the prior (a weak global factor, τ ≈ 0.25 between learners: ±30 %), one value per
 // (element, day), weights halving every 6 weeks. It acts only on enough evidence (≥ 6 cold pairs on ≥ 3 days across ≥ 2
 // elements); then the pace m = exp(clamp(ẑ, −0.4, +0.25)) ∈ 0.67–1.28. Slow down at once; speed up by at most +0.05 a week.
 //
 // The rate changes PACING, never standards: what counts as clean, passed, a level or a unit mastered is untouched. It
-// drives structural knobs (paceKnobs): visit length, how soon new material opens, the climb within 0.85–1.15 of a step,
-// and how often a zoom-out is the whole learned part. Students only ever see self-comparison (rateLine).
+// drives structural knobs (paceKnobs): visit length, how soon new material opens, the climb (within ~0.7 of a step), and
+// how often a zoom-out is the whole learned part — upward only (below 1 the defaults stay; see paceKnobs). Students only ever see self-comparison (rateLine).
 
 export interface RateEvent {
   /** The element (e.g. `piece:<id>:U3`). */
@@ -44,8 +46,8 @@ export const PACE_UP_WEEK = 0.05;
 /** Between-learner spread (log) and event noise: k = σ²/τ² ≈ 8 events to half-trust the learner. */
 export const RATE_TAU = 0.25;
 export const RATE_SIGMA = 0.7;
-/** Population learning constant (per active minute on an element) of the expected curve. */
-export const RATE_BETA = 0.02;
+/** The population's gain a minute on an element at first (log units) — the expected curve's slope. */
+export const RATE_GAIN = 0.016;
 /** Offset of the log ratio (log units: half a tempo step) and its clamp. */
 const C = 0.02;
 const Z_MAX = 1.5;
@@ -65,11 +67,12 @@ export function emptyRate(area: string): RateRecord {
  * One cold pair's event (null when it says nothing: the same day, no minutes between, or already at the target). `prev`
  * and `now`: the element's cold value (log units) and the day; `minutes`: active minutes on the element between them.
  */
-export function coldGainEvent(item: string, prev: { u: number; day: string }, now: { u: number; day: string }, minutes: number, beta = RATE_BETA): RateEvent | null {
+export function coldGainEvent(item: string, prev: { u: number; day: string }, now: { u: number; day: string }, minutes: number, gain = RATE_GAIN): RateEvent | null {
   const a = dayNum(prev.day);
   const b = dayNum(now.day);
   if (!(b > a) || minutes <= 0.5 || prev.u >= -0.01) return null;
-  const expected = -prev.u * (1 - Math.exp(-beta * minutes));
+  const d = -prev.u;
+  const expected = d * (1 - Math.exp((-gain * minutes) / d));
   const observed = now.u - prev.u;
   const z = Math.max(-Z_MAX, Math.min(Z_MAX, Math.log(Math.max(1e-3, observed + C) / (expected + C))));
   return { item, day: now.day.slice(0, 10), z };
@@ -145,30 +148,34 @@ export function stepPace(rec: RateRecord, today: string, globalZ = 0): RateRecor
   return next === cur ? rec : { ...rec, applied: next, appliedDay: today };
 }
 
-/** The structural knobs a pace drives (every one bounded; m = 1 gives today's defaults exactly). */
+/** The structural knobs a pace drives (every one bounded; m ≤ 1 gives the defaults exactly). */
 export interface PaceKnobs {
-  /** Takes per visit (5 at m = 1; 4 fast, up to 7 slow). */
+  /** Takes per visit (5 at m ≤ 1; 4, then 3 as the pace rises). */
   visitTakes: number;
-  /** New units a session (2 at m = 1; 3 fast, 1 slow). */
+  /** New units a session (2 at m ≤ 1; 3 from m 1.05). */
   newMax: number;
   /** Shift of the in-context level at which the next unit opens (log units; lower = sooner). */
   openShift: number;
-  /** Success the climb aims at (0.70 at m = 1): the climb's size within 0.85–1.15 of its step. */
+  /** Success the climb aims at (0.70 at m ≤ 1, down to 0.62): a bigger climb, within ~0.7 of a tempo step. */
   pClimb: number;
-  /** Every n-th zoom-out plays the whole learned part (3 at m = 1; 2 fast). */
+  /** Every n-th zoom-out plays the whole learned part (3 at m ≤ 1; 2 from m 1.05). */
   prefixEvery: number;
 }
 export function paceKnobs(m: number, base: { visitTakes: number; newMax: number; pClimb: number; prefixEvery: number } = { visitTakes: 5, newMax: 2, pClimb: 0.7, prefixEvery: 3 }): PaceKnobs {
   const x = Math.max(PACE_MIN, Math.min(PACE_MAX, m || 1));
-  if (Math.abs(x - 1) < 1e-9) return { ...base, openShift: 0 };
+  // Below 1 the defaults stay: in the simulation every slower knob (longer visits, fewer new units, a later opening, a
+  // safer climb) only cost mastery time, and the frustration guards (the slump rule, the ladder) already ease a struggling
+  // learner. So a falling rate takes the speed-up away at once — "slow down at once" — and never goes under today's pace.
+  if (x <= 1 + 1e-9) return { ...base, openShift: 0 };
   const lm = Math.log(x);
+  const quick = x >= 1.05;
   return {
-    visitTakes: Math.max(3, Math.min(7, Math.round(base.visitTakes / x))),
-    newMax: x >= 1.15 ? base.newMax + 1 : x <= 0.85 ? Math.max(1, base.newMax - 1) : base.newMax,
-    openShift: -0.3 * lm,
-    // the step multiplier m^0.5 ∈ 0.82–1.13, applied to the climb's aim (a lower p = a bigger step over the estimate)
-    pClimb: Math.max(0.62, Math.min(0.78, base.pClimb - 0.25 * lm)),
-    prefixEvery: x >= 1.15 ? Math.max(2, base.prefixEvery - 1) : base.prefixEvery,
+    visitTakes: Math.max(3, Math.min(base.visitTakes, Math.round(base.visitTakes / x ** 2))),
+    newMax: quick ? base.newMax + 1 : base.newMax,
+    openShift: -0.5 * lm,
+    // the climb's aim (a lower p = a bigger step over the estimate): 0.70 → 0.62 at most, within ~0.7 of a tempo step
+    pClimb: Math.max(0.62, base.pClimb - 0.5 * lm),
+    prefixEvery: quick ? Math.max(2, base.prefixEvery - 1) : base.prefixEvery,
   };
 }
 

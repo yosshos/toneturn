@@ -110,5 +110,7 @@ export const uForP = (mu: number, p: number, w = EST_DEFAULT.w): number => mu - 
 /** Days since 1970 of a local 'YYYY-MM-DD' day (NaN when it is not a calendar day). */
 export function dayNumber(day: string): number {
   const t = Date.parse(`${day.slice(0, 10)}T12:00:00Z`);
-  return Number.isFinite(t) ? Math.round(t / 86_400_000) : NaN;
+  return Number.isFinite(t) ? Math.floor(t / 86_400_000) : NaN;
 }
+/** The local day of a day number (dayNumber's inverse). */
+export const dayString = (n: number): string => new Date(n * 86_400_000).toISOString().slice(0, 10);
