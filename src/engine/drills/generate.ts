@@ -1,6 +1,7 @@
 // Technique drills (spec AI §4–§5): DrillSpec → Drill (the notes to play and how they are judged).
 // Pure and deterministic. Fingerings: research §1.1 (help only, never graded; omitted where unsure).
 
+import { leadNotes } from './voicePlan';
 import { generateGuitar } from './guitar';
 import { generateDrums } from './drums';
 import { chartKind, type ChartMode, type ChartVoicing, type CompRhythm } from './chartDrills';
@@ -5891,6 +5892,25 @@ function genTheoryPlay(s: DrillSpec): Drill {
  * grade long notes held and releases at rests (MIDI; touch.ts).
  */
 const LENGTH_KINDS = new Set(['reading', 'alberti', 'melody-alberti', 'pop-lh']);
+
+/**
+ * The style generators whose comping is re-placed by the shared voice-leading pass (voicePlan.leadNotes): each chord
+ * keeps its notes, the voices move to the nearest octave. Leap drills (stride, walking left hands, positions / forms
+ * drills, block-chord melody) are not in the list; voicings whose shape is the content (drop 2 / 3, quartal, upper
+ * structures, two-hand) move only as a whole; the melody on top never moves.
+ */
+const LEAD_FAMILIES = new Set(['k-tune', 'k-gig', 'k-reharm', 'k-tex', 'k-brazil', 'k-comp', 'k-ctx', 'k-bebop', 'k-vocab', 'k-impro', 'k-theory', 'k-indep', 'k-lh']);
+/** Kinds left as written: the gig's head is k-tune's head note for note (gigDrills.test), planing keeps one shape.
+ * (k-solo is out: its comping hand plays under the free improvising range, graded by pitch zone.) */
+const LEAD_SKIP = new Set(['k-gig:gg-tune', 'k-reharm:rh-planing']);
+/** Families whose right hand only comps (no melody on top): its top voice may move too. */
+const RH_FREE = new Set(['k-brazil', 'k-indep']);
+const LEAD_WHOLE = /drop|quartal|sowhat|upper|two-hand|ust|barron/;
+function leadOf(s: DrillSpec): import('./voicePlan').LeadOpts | null {
+  // Siskind's shared voicings are graded by their own spacing rules (voiceLead.classify 'shared'): left as built
+  if (!LEAD_FAMILIES.has(s.family) || LEAD_SKIP.has(`${s.family}:${s.kind}`) || /shared/.test(s.kind)) return null;
+  return { keepTop: !RH_FREE.has(s.family), whole: LEAD_WHOLE.test(s.kind) };
+}
 // ───────────────────────────── SPEC-SCALE-SWITCHING: the switch rungs SW0–SW4 (P0) ─────────────────────────────
 
 const SW_DEG_EN = ['the root', 'the 2nd', 'the 3rd', 'the 4th', 'the 5th', 'the 6th', 'the 7th'];
@@ -6135,6 +6155,10 @@ export function generate(spec: DrillSpec): Drill {
   const kh = spec.family === 'k-sharm' && /^hl-/.test(spec.kind);
   const raised = spec.scale === 'harmonic' || (kh && spec.option === 7) ? [11] : spec.scale === 'melodic' || (kh && spec.option === 8) ? [9, 11] : [];
   if (raised.length && !d.sharps && (spec.instrument ?? 'piano') === 'piano') d.sharps = raised.map((x) => mod(spec.key + x, 12));
+  // voice-leading sweep part 3 (owner 2026-12-07): the style generators' progressions move minimally (the shared pass)
+  const lead = leadOf(spec);
+  // (not in improv mode: the free right hand above `freeAbove` is not graded, the comping below it is)
+  if (lead && d.freeAbove === undefined) leadNotes(d.notes, lead);
   if ((spec.family === 'k-read' || spec.family === 'k-classic' || LENGTH_KINDS.has(spec.kind)) && !d.goal.lengths && d.spec.instrument !== 'guitar' && d.spec.instrument !== 'bass') d.goal = { ...d.goal, lengths: true };
   // SPEC-EAR-AND-READING §3.1: hear and continue (the key session's block R) — the first two segments heard, the rest by ear
   if (spec.ear === 'continue') return hearAndContinue({ ...d, spec: { ...d.spec, ear: 'continue' }, itemId: itemIdOf({ ...d.spec, ear: 'continue' }) });
