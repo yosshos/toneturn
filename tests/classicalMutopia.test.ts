@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LIBRARY, libraryItem, loadLibraryPiece } from '../src/content/classicalLibrary';
 import { MUTOPIA_META } from '../src/content/library/mutopia';
 import { IMSLP_OMR_META } from '../src/content/library/imslpOmr';
+import { CHORALE_META } from '../src/content/library/chorales';
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { licenceOf, rightsCheck } from '../src/engine/library/schema';
 import { errorsOf } from '../src/engine/library/validate';
@@ -30,8 +31,8 @@ describe('GUARD: every Mutopia piece has a full rights record', () => {
   });
   it('the score files and the records match one to one', () => {
     const files = readdirSync(DIR).filter((f) => f.endsWith('.musicxml')).sort();
-    // the IMSLP OMR etudes share the folder; they have their own guard (classicalLibrary)
-    expect([...MUTOPIA_META, ...IMSLP_OMR_META].map((m) => (m.notes.kind === 'score' ? m.notes.file : '')).sort()).toEqual(files);
+    // the IMSLP OMR etudes and the chorales share the folder; they have their own guards (classicalLibrary)
+    expect([...MUTOPIA_META, ...IMSLP_OMR_META, ...CHORALE_META].map((m) => (m.notes.kind === 'score' ? m.notes.file : '')).sort()).toEqual(files);
   });
 });
 
@@ -72,5 +73,25 @@ describe('the library grew by levels', () => {
     const levels = new Set(MUTOPIA_META.map((m) => m.level));
     for (let l = 1; l <= 8; l++) expect(levels.has(l), `level ${l}`).toBe(true);
     for (const e of LIBRARY.filter((x) => x.type === 'etude' && x.instrument === 'piano')) expect(e.etudeFamily, e.id).toBeTruthy();
+  });
+});
+
+describe('GUARD: the chorale starter set (fallback route, scripts/omr/chorale_build.py)', () => {
+  it('CC0 DCML notes, marked unverified-edition and unchecked, each one in the library', () => {
+    expect(CHORALE_META.length).toBeGreaterThan(0);
+    for (const m of CHORALE_META) {
+      expect(rightsCheck(m, 2026).errors, m.id).toEqual([]);
+      expect(licenceOf(m.licence), m.id).toBe('CC0');
+      expect(m.editionCheck, m.id).toBe('unverified-edition');
+      expect(m.sourceEdition, m.id).toMatch(/UNVERIFIED EDITION/);
+      expect(m.qa, m.id).toBe('unchecked');
+      expect(libraryItem(m.id), m.id).toBeTruthy();
+    }
+  });
+  it.each(CHORALE_META.map((m) => [m.id, m] as const))('%s loads and passes the import checks', (_id, m) => {
+    const r = importLibraryScore({ xml: xmlOf(scoreFile(m)) }, m, 2026);
+    expect(r.error).toBeUndefined();
+    expect(errorsOf(r.issues).map((i) => `${i.code} bar ${i.bar}: ${i.detail}`)).toEqual([]);
+    expect(r.ok).toBe(true);
   });
 });

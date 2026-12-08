@@ -163,7 +163,7 @@ def write_xml(notes, bars_meta, title, composer, fifths, beats, beat_type, picku
             attrs = (f'<attributes><divisions>{div}</divisions><key><fifths>{fifths}</fifths></key><time><beats>{beats}</beats>'
                      f'<beat-type>{beat_type}</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef>'
                      '<clef number="2"><sign>F</sign><line>4</line></clef></attributes>')
-        xml.append(f'<measure number="{b if pickup else b + 1}"{" implicit=\"yes\"" if b == 0 and pickup else ""}>{attrs}')
+        xml.append(f'<measure number="{b if pickup else b + 1}"{" implicit=\"yes\"" if length < bar_len else ""}>{attrs}')
         first = True
         for voice in (1, 2, 3, 4):
             staff = 1 if voice <= 2 else 2
@@ -192,7 +192,7 @@ def write_xml(notes, bars_meta, title, composer, fifths, beats, beat_type, picku
                             tie.append('stop')
                         if pi < len(pieces) - 1 or (n.get('tie_start') and pi == len(pieces) - 1):
                             tie.append('start')
-                        xml.append(note_xml(n, v, t, dots, voice, staff, div, ci > 0, tie, n.get('fermata') and pi == len(pieces) - 1))
+                        xml.append(note_xml(n, v, t, dots, voice, n.get('rh', staff), div, ci > 0, tie, n.get('fermata') and pi == len(pieces) - 1))
                 pos = at + d
             if pos < length:
                 xml += rest_xml(length - pos, voice, staff, div)
@@ -223,9 +223,230 @@ def note_xml(n, v, t, dots, voice, staff, div, chord, tie, fermata):
             f'<staff>{staff}</staff>{f"<notations>{nots}</notations>" if nots else ""}</note>')
 
 
+
+# ---- the fallback route (2026-12-08): the OMR engine (Audiveris 5.11) reads these small two-staff chorale prints too
+# poorly for the second source to point only at real questions (rhythm misreads in about half the bars), so the notes
+# come from the second source (DCML, CC0) and are marked "unverified-edition". The OMR reading still serves to find the
+# spots where DCML is known to be weak (accidentals: DCML's own warning): every place where the two readings differ by a
+# semitone at the same bar / staff / onset is looked at on the Breitkopf scan, and the verdict is written down
+# (<verdicts.json>: {"fifths": n, "spots": [{bar, staff, at, secondMidi, scan: "second" | [step, alter, octave]}],
+#  "repeats": [[bar, "forward" | "backward"]], "fermatas": [[bar, at, voice]]}); repeat signs and fermatas as the
+# scan prints them.
+
+def omr_all(paths):
+    """Audiveris may split one chorale into movements (R002.mvt1.mxl, R002.mvt2.mxl): read them as one."""
+    notes, bars, off = [], [], 0
+    for p in paths:
+        ns, bs = omr_notes(p)
+        for n in ns:
+            n['bar'] += off
+        notes += ns
+        bars += bs
+        off += len(bs)
+    return notes, bars
+
+
+def name_of(step, alter, octave):
+    return f"{step}{'#' * alter if alter > 0 else 'b' * -alter}{octave}"
+
+
+def align_bars(o, d):
+    """OMR bar -> second-source bar: Audiveris sometimes merges or splits a bar (a repeat sign inside a bar, a lost
+    system), so the bars are aligned by their pitches (sequence alignment, score = shared pitches)."""
+    from collections import Counter
+    co, cd = defaultdict(Counter), defaultdict(Counter)
+    for n in o:
+        co[n['bar']][n['midi']] += 1
+    for n in d:
+        cd[n['bar']][n['midi']] += 1
+    A, B = max(co) + 1, max(cd) + 1
+    sc = [[sum((co[i] & cd[j]).values()) for j in range(B)] for i in range(A)]
+    best = [[0] * (B + 1) for _ in range(A + 1)]
+    for i in range(A - 1, -1, -1):
+        for j in range(B - 1, -1, -1):
+            best[i][j] = max(sc[i][j] + best[i + 1][j + 1], best[i + 1][j], best[i][j + 1])
+    m, i, j = {}, 0, 0
+    while i < A and j < B:
+        if best[i][j] == sc[i][j] + best[i + 1][j + 1] and sc[i][j] > 0:
+            m[i] = j
+            i, j = i + 1, j + 1
+        elif best[i][j] == best[i + 1][j]:
+            i += 1
+        else:
+            j += 1
+    return m
+
+
+def semitone_spots(o, d):
+    m = align_bars(o, d)
+    o = [dict(n, bar=m[n['bar']]) for n in o if n['bar'] in m]
+    go, gd = defaultdict(list), defaultdict(list)
+    for n in o:
+        go[(n['bar'], n['staff'], n['at'])].append(n)
+    for n in d:
+        gd[(n['bar'], n['staff'], n['at'])].append(n)
+    out = []
+    for k in sorted(gd):
+        if k not in go:
+            continue
+        om = {n['midi'] for n in go[k]}
+        dm = {n['midi'] for n in gd[k]}
+        for n in gd[k]:
+            m = n['midi']
+            if m in om:
+                continue
+            alt = [x for x in go[k] if x['midi'] in (m - 1, m + 1) and x['midi'] not in dm]
+            if alt:
+                out.append(dict(bar=k[0], staff=k[1], at=str(k[2]), secondMidi=m, second=name_of(n['step'], n['alter'], n['octave']),
+                                omr=[name_of(x['step'], x['alter'], x['octave']) for x in alt]))
+    return out
+
+
+def dcml_full(path):
+    """The DCML notes with voice (1-4: soprano, alto, tenor, bass) and ties."""
+    rows = open(path, encoding='utf-8').read().splitlines()
+    ix = {k: i for i, k in enumerate(rows[0].split('\t'))}
+    notes, ts = [], {}
+    for r in rows[1:]:
+        c = r.split('\t')
+        name = c[ix['name']]
+        acc = name[1:].rstrip('-0123456789')
+        tied = c[ix['tied']].strip()
+        bar = int(c[ix['mc']]) - 1
+        ts[bar] = c[ix['timesig']]
+        notes.append(dict(bar=bar, staff=int(c[ix['staff']]), at=F(c[ix['mc_onset']]) * 4, midi=int(c[ix['midi']]),
+                          dur=F(c[ix['duration']]) * 4, step=name[0], alter=acc.count('#') - acc.count('b'), octave=int(c[ix['octave']]),
+                          voice=(int(c[ix['staff']]) - 1) * 2 + int(c[ix['voice']]),
+                          tie_start=tied in ('1', '0'), tie_stop=tied in ('-1', '0'), fermata=False))
+    return notes, ts
+
+
+def write_second(dcml_tsv, verdicts, title, composer, out_xml, out_expected):
+    """MusicXML from the DCML notes with the scan verdicts applied, the repeat signs and fermatas the scan prints, and
+    the playing-order notes (ties merged, repeats unrolled) for scripts/mutopia/verify.ts."""
+    notes, ts = dcml_full(dcml_tsv)
+    checked = 0
+    for v in verdicts.get('spots', []):
+        k = (v['bar'], v['staff'], F(v['at']))
+        hit = [n for n in notes if (n['bar'], n['staff'], n['at']) == k and n['midi'] == v['secondMidi']]
+        assert hit, f'verdict at {k} {v["secondMidi"]}: no note'
+        checked += 1
+        if v['scan'] == 'second':
+            continue
+        step, alter, octave = v['scan']
+        midi = 12 * (octave + 1) + STEP_SEMI[step] + alter
+        # a tied continuation carries the same correction
+        for n in notes:
+            if any(n is h for h in hit) or (n['midi'] == hit[0]['midi'] and n['staff'] == hit[0]['staff'] and n['tie_stop'] and
+                               ((n['bar'] == k[0] and n['at'] == k[2] + hit[0]['dur']) or (n['bar'] == k[0] + 1 and n['at'] == 0))):
+                n.update(step=step, alter=alter, octave=octave, midi=midi)
+    beats, beat_type = map(int, ts[0].split('/'))
+    bar_len = F(beats * 4, beat_type)
+    nb = max(n['bar'] for n in notes) + 1
+    lengths = {}
+    for b in range(nb):
+        end = max((n['at'] + n['dur'] for n in notes if n['bar'] == b), default=bar_len)
+        lengths[b] = bar_len if end > bar_len - F(1, 64) else end
+    # a tie inside one bar whose two notes make one written value (half + quarter = dotted half) is written as that one
+    # note: the same sound, and the app's tie reading cannot pair a tie across a unison of another voice (R 2, bar 13)
+    merged = True
+    while merged:
+        merged = False
+        for n in notes:
+            if not n['tie_start']:
+                continue
+            nxt = [m for m in notes if m['voice'] == n['voice'] and m['bar'] == n['bar'] and m['midi'] == n['midi'] and m['tie_stop'] and m['at'] == n['at'] + n['dur']]
+            if nxt and len(split_value(n['dur'] + nxt[0]['dur'])) == 1:
+                m = nxt[0]
+                n['dur'] += m['dur']
+                n['tie_start'] = m['tie_start']
+                notes.remove(m)
+                merged = True
+                break
+    # the hand rule (keyboard short score): where the tenor and bass struck together are wider than the left hand can
+    # hold (17 semitones or more: engine/library/validate.ts SPAN_ERROR), the right hand takes the tenor note. Pitches
+    # and voices stay as printed; only the staff the tenor note is written on changes.
+    moved = 0
+    for k in {(n['bar'], n['at']) for n in notes}:
+        lh = [n for n in notes if (n['bar'], n['at']) == k and n['staff'] == 2 and not n['tie_stop']]
+        if len(lh) >= 2 and max(n['midi'] for n in lh) - min(n['midi'] for n in lh) >= 17:
+            for n in lh:
+                if n['voice'] == 3:
+                    nn = n
+                    while True:
+                        nn['rh'] = 1
+                        nn['staff'] = 1
+                        moved += 1
+                        if not nn['tie_start']:
+                            break
+                        nxt = [m for m in notes if m['voice'] == 3 and m['midi'] == nn['midi'] and m['tie_stop'] and
+                               ((m['bar'] == nn['bar'] and m['at'] == nn['at'] + nn['dur']) or (m['bar'] == nn['bar'] + 1 and m['at'] == 0))]
+                        if not nxt:
+                            break
+                        nn = nxt[0]
+    verdicts['_moved'] = moved
+    for b, at, voice in verdicts.get('fermatas', []):
+        hit = [n for n in notes if n['bar'] == b and n['at'] == F(at) and n['voice'] == voice]
+        assert hit, f'fermata at bar {b} {at} voice {voice}: no note'
+        for n in hit:
+            n['fermata'] = True
+    pickup = lengths[0] if lengths[0] < bar_len else None
+    xml = write_xml(notes, lengths, title, composer, verdicts['fifths'], beats, beat_type, pickup)
+    lines = xml.split('\n')
+    for b, kind in verdicts.get('repeats', []):
+        i = next(j for j, l in enumerate(lines) if l.startswith(f'<measure number="{b if pickup else b + 1}"'))
+        if kind == 'forward':
+            k = lines[i].index('>') + 1
+            lines[i] = lines[i][:k] + '<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>' + lines[i][k:]
+        else:
+            j = next(j for j in range(i, len(lines)) if lines[j] == '</measure>')
+            lines.insert(j, '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>')
+    open(out_xml, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
+    reps = sorted(verdicts.get('repeats', []))
+    seq = list(range(nb))
+    if reps:
+        fwd = [b for b, kk in reps if kk == 'forward']
+        seq, start = [], 0
+        for e in [b for b, kk in reps if kk == 'backward']:
+            s0 = max([f for f in fwd if f <= e], default=0)
+            seq += list(range(start, e + 1)) + list(range(s0, e + 1))
+            start = e + 1
+        seq += list(range(start, nb))
+    exp, pos = [], F(0)
+    for b in seq:
+        for n in sorted([n for n in notes if n['bar'] == b], key=lambda n: (n['at'], n['midi'])):
+            if n['tie_stop']:
+                continue
+            d, nn, bb = n['dur'], n, b
+            while nn['tie_start']:
+                if nn['at'] + nn['dur'] < lengths[bb]:
+                    at2 = nn['at'] + nn['dur']
+                else:
+                    bb, at2 = bb + 1, F(0)
+                nxt = [m for m in notes if m['bar'] == bb and m['at'] == at2 and m['midi'] == nn['midi'] and m['tie_stop'] and m['voice'] == nn['voice']]
+                if not nxt:
+                    break
+                nn = nxt[0]
+                d += nn['dur']
+            exp.append([str(pos + n['at']), n['midi'], str(d), n['staff']])
+        pos += lengths[b]
+    json.dump(exp, open(out_expected, 'w'))
+    return len(notes), checked
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1]
-    if cmd == 'compare':
+    if cmd == 'spots':
+        import glob
+        o, _ = omr_all(sorted(glob.glob(sys.argv[2])))
+        d = dcml_notes(sys.argv[3])
+        for x in semitone_spots(o, d):
+            print(json.dumps(x))
+    elif cmd == 'write2':
+        # write2 <dcml.tsv> <verdicts.json> <title> <composer> <out.musicxml> <out.expected.json>
+        n, c = write_second(sys.argv[2], json.load(open(sys.argv[3], encoding='utf-8')), sys.argv[4], sys.argv[5], sys.argv[6], sys.argv[7])
+        print(n, 'notes written,', c, 'spots checked on the scan')
+    elif cmd == 'compare':
         a, _ = omr_notes(sys.argv[2])
         b = dcml_notes(sys.argv[3])
         same, spots = compare(a, b)

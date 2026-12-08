@@ -139,6 +139,8 @@ export interface LibraryMeta {
   sourceUrl: string;
   /** The edition the notes were checked against, and how. */
   sourceEdition: string;
+  /** Set when the notes were NOT compared note by note with a pre-1930 print (a fallback source; see the record's sourceEdition). */
+  editionCheck?: 'unverified-edition';
   /** The note data's licence as the source states it ("Public Domain", "CC0", "CC BY 4.0" …); normalised by licenceOf. */
   licence: string;
   /** Required for CC BY: the credit line shown with the piece. */
