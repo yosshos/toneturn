@@ -25,6 +25,7 @@ import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type 
 import { DEFAULT_DRILL_SETTINGS, type Drill, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
 import { itemTier } from './drills/tiers';
+import { itemPass, PASS_SHARE } from './drills/ladder';
 import type { CourseId } from './courses';
 
 /** Everything a progress screen can pass; every store is optional (the fallbacks above). */
@@ -59,6 +60,9 @@ export interface AreaRow extends AreaLevel {
   /** What the session-end writer stores for an instrument or voice area (`ax:<course>:store`): the rank high-water and
    *  the sticky passes derived from today's items (voice: the warm records). Absent on Ear. */
   persist?: { rankHW: number | null; passes: AxisPass[] };
+  /** Instruments: played items clean at their target on one day only, not passed yet: one clean take on another day
+   *  passes them (owner 2026-12-08: an empty map after hundreds of clean takes must say this). */
+  waiting?: number;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -151,7 +155,12 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
-    return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes } };
+    const waiting = (mine ?? []).filter((m) => {
+      const tgt = itemTargetBpm(m.drill);
+      if (itemPass(m.st, m.drill.startBpm, tgt).target) return false;
+      return (m.st.passLog ?? []).some((x) => x.bpm >= PASS_SHARE * tgt - 1e-9);
+    }).length;
+    return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting };
   });
 }
 

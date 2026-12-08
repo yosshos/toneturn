@@ -121,7 +121,7 @@ export function SkillMap({
         {areas.map((a) => (
           <li key={a.area} data-area-row={a.area}>
             <AxisName course={course} axis={a.area} />
-            {a.level !== null ? <LevelName n={a.level} lang={lang} /> : <small className="ar-state">{noLevelWords(a, lang)}</small>}
+            {a.level !== null ? <LevelName n={a.level} lang={lang} /> : <small className="ar-state">{startedWords(a, lang)}</small>}
           </li>
         ))}
       </ul>
@@ -150,6 +150,11 @@ export function SkillMap({
               <small>{a.level !== null ? <LevelName n={a.level} lang={lang} /> : noLevelWords(a, lang)}</small>
             </summary>
             <p className="field-hint">{axisDef(course, a.area, lang)}</p>
+            {a.level === null && a.status === 'started' && toLevelHint(a, lang) && (
+              <p className="field-hint" data-section-tolevel={a.area}>
+                {toLevelHint(a, lang)}
+              </p>
+            )}
             {a.area === 'improv' && <WeakestScale stats={rotationStats} lang={lang} />}
             {a.area === 'technique' && fingers !== null && (
               <p className="field-hint" data-section-fingers={Math.round(fingers * 100)}>
@@ -226,12 +231,37 @@ export function SkillMap({
   );
 }
 
+/** A started area with no level yet: what is already there, never an empty "Started" (owner 2026-12-08). */
+export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'>, lang: Lang): string {
+  if (a.status !== 'started' || a.interim) return noLevelWords(a, lang);
+  const he = lang === 'he';
+  const parts = [he ? 'התחלתם' : 'Started'];
+  if (a.passed) parts.push(he ? `${a.passed} עברו` : `${a.passed} passed`);
+  if (a.waiting) parts.push(he ? `${a.waiting} מחכים ליום נוסף` : `${a.waiting} waiting for a second day`);
+  return parts.join(' · ');
+}
+
+/** The way to the first level in plain words: the second-day takes, then what the bar still misses. */
+export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'>, lang: Lang): string {
+  const he = lang === 'he';
+  const out: string[] = [];
+  if (a.waiting) out.push(he ? `${a.waiting} תרגילים כבר נקיים ביעד: ביצוע נקי אחד ביום אחר מעביר כל אחד מהם.` : `${a.waiting} ${a.waiting === 1 ? 'exercise is' : 'exercises are'} already clean at the target: one clean take on another day passes each.`);
+  const b = a.bar;
+  if (b) {
+    const more = Math.max(0, b.need - b.have);
+    if (b.missing.includes('exercise') && more > 0) out.push(he ? `הצעד הבא: עוד ${more === 1 ? 'תרגיל אחד שונה' : `${more} תרגילים שונים`}.` : `Next step: ${more === 1 ? 'one more different exercise' : `${more} more different exercises`}.`);
+    if (b.missing.includes('key')) out.push(out.length > (a.waiting ? 1 : 0) ? (he ? 'ועוד סולם אחד.' : 'And one more key.') : he ? 'הצעד הבא: עוד סולם אחד.' : 'Next step: one more key.');
+  }
+  return out.join(' ');
+}
+
 /**
  * §6.5 the radar: rings at Levels 1 … top, the rim = the top level; value (level + min(into, 0.9)) / top, below the rim
  * until the top level; the dashed course ring; hollow points for placed, band-ready and provisional areas.
  */
-export function radarValue(a: Pick<AreaRow, 'level' | 'top' | 'bar' | 'placed'>): { v: number | null; hollowAt: number | null } {
-  if (a.level === null) return { v: null, hollowAt: a.placed !== null ? Math.max(0.06, a.placed / a.top) : null };
+export function radarValue(a: Pick<AreaRow, 'level' | 'top' | 'bar' | 'placed'> & { status?: AreaRow['status'] }): { v: number | null; hollowAt: number | null } {
+  // owner 2026-12-08: a started area shows as a small hollow point at the centre, never an empty map
+  if (a.level === null) return { v: null, hollowAt: a.placed !== null ? Math.max(0.06, a.placed / a.top) : a.status === 'started' ? 0.07 : null };
   if (a.level >= a.top) return { v: 1, hollowAt: null };
   const into = a.bar ? Math.min(0.9, a.bar.into, BAR_DRAW_MAX) : 0;
   return { v: Math.min((a.level + into) / a.top, (a.top - 0.1) / a.top), hollowAt: null };
