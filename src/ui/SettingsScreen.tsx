@@ -39,6 +39,7 @@ import { LatencyCalibrate } from './LatencyCalibrate';
 import { AudioOutputPicker } from './AudioOutput';
 import { LiveLatencySetting, MidiIosNote, SoundQualitySetting } from './SoundQuality';
 import { Row, RowIcon, Rows } from './kit';
+import { ImageCreditsRow } from './ImageCredits';
 import type { Ratings } from '../engine/rating';
 import { DEFAULT_PRIVACY, effectivePrivacy, type Preset, type Privacy, type Who } from '../engine/privacy';
 import { BlockedList } from './Community';
@@ -712,6 +713,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           <Rows>
             <Row icon={<RowIcon k="about" />} name={he ? 'גרסה' : 'Version'} end={<bdi dir="ltr">{APP_VERSION}</bdi>} />
             {onDepth && <Row icon={<RowIcon k="insights" />} name={he ? 'מה יש בפנים: העומק והמפות' : 'What’s inside: depth and maps'} onClick={onDepth} data-open-depth="1" />}
+            <ImageCreditsRow lang={lang} />
           </Rows>
         </Group>
 

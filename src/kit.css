@@ -242,3 +242,12 @@
 .me-field .k-rows { margin: 0; }
 :root:root .set-hub .set-secs { display: block; }
 :root:root .set-hub .set-sec.on { background: var(--c2-soft); border-radius: 10px; }
+
+/* ───────── 8.4 composer portraits (ComposerPortrait) ───────── */
+/* Round, a 1 px line ring drawn over the image, never tinted in dark mode; the glyph sits on the soft fill. */
+.cpt { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden; background: var(--c2-soft); color: var(--c2-acc); }
+.cpt::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
+.cpt img { width: 100%; height: 100%; object-fit: cover; display: block; filter: none; }
+.lb-credits-note { margin: 0 0 6px; }
+.lb-credit { display: inline; overflow-wrap: anywhere; }
+.lb-credit a { color: var(--c2-acc); }
