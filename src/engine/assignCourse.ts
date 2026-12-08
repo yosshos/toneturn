@@ -9,6 +9,7 @@ import { courseOfResult } from './courseSocial';
 import { courseOf, courseOfPlayed, normCourse, type CourseId } from './courses';
 import { itemOfAssign } from './itemAssign';
 import { parseFocusRef } from './styleFocus';
+import { parseTeacherScoreRef } from './piece/teacherScore';
 
 /** The fields of an assignment row this reads (AssignItem without the cloud import). */
 export interface AssignLike {
@@ -22,6 +23,11 @@ const fallback = (): CourseId => courseOf(null).id;
 export function courseOfAssign(a: AssignLike): CourseId {
   if (a.kind === 'phrase') return courseOfPlayed(decodePhraseRef(a.ref)?.instrument) ?? fallback();
   if (a.kind === 'focus') return parseFocusRef(a.ref)?.course ?? fallback();
+  // a section of the teacher's own score: the course that plays its instrument
+  if (a.kind === 'piece') {
+    const ts = parseTeacherScoreRef(a.ref);
+    if (ts) return courseOfPlayed(ts.instrument) ?? fallback();
+  }
   const it = itemOfAssign(a);
   if (it?.k === 'level') return itemCourse(it.id, it.id) ?? fallback();
   // a lick travels as `lick:<id>[:<instrument>]`; without an instrument it is the keys course's (the lick book's default)

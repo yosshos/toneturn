@@ -6,10 +6,10 @@
 import { PARENT_LINK_ON } from '../engine/safety';
 import { DigestOverTime } from './ClassCharts';
 import { topicVerified } from '../engine/verifiedContent';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { TeachingClass } from '../cloud/classes';
 import { EXTRA_ASSIGNABLE } from '../cloud/classes';
-import { wasUpdated, assignState, assignItem, setAssignOpts, type AssignChannel, commentOn, createDigestLink, inboxOf, parseTopicRef, passed, readDigest, revokeDigestLink, type AssignItem, type AssignKind, type ClassDetail, type Digest, type Mark, type Strictness } from '../cloud/teacher';
+import { putTeacherScore, wasUpdated, assignState, assignItem, setAssignOpts, type AssignChannel, commentOn, createDigestLink, inboxOf, parseTopicRef, passed, readDigest, revokeDigestLink, type AssignItem, type AssignKind, type ClassDetail, type Digest, type Mark, type Strictness } from '../cloud/teacher';
 import { IMPROV_LEVELS } from '../engine/charts';
 import { CHALLENGES, CHALLENGE_GROUPS, type Challenge } from '../engine/improvRules';
 import { STANDARD_CHANGES } from '../engine/standards';
@@ -36,11 +36,18 @@ import { keyName } from '../engine/drills/generate';
 import { dayLabel, tvText } from '../engine/teacherView';
 
 /** TV §3.4: "85 % accurate"; minutes only when > 0; the day + part of day (never a clock time). */
-export function submissionMeta(s: { score: number | null; minutes?: number; createdAt: string; part?: 'morning' | 'afternoon' | 'evening' | 'night' | null }, lang: 'en' | 'he', minWord: string): string {
+export function submissionMeta(s: { score: number | null; minutes?: number; createdAt: string; part?: 'morning' | 'afternoon' | 'evening' | 'night' | null; metrics?: Record<string, unknown> }, lang: 'en' | 'he', minWord: string): string {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(s.createdAt) ? s.createdAt : s.createdAt ? localDay(new Date(s.createdAt)) : '';
-  return [s.score !== null ? tvText('accurate', lang, { n: Math.round(s.score * 100) }) : null, (s.minutes ?? 0) > 0 ? `${s.minutes} ${minWord}` : null, day ? dayLabel(day, lang) + (s.part ? ` · ${tvText(s.part, lang)}` : '') : null].filter(Boolean).join(' · ');
+  // owner 2026-12-07: a teacher-score section reports bars at the target and the tempo it holds, not an accuracy
+  const section = sectionLine(s.metrics, lang);
+  return [section ?? (s.score !== null ? tvText('accurate', lang, { n: Math.round(s.score * 100) }) : null), (s.minutes ?? 0) > 0 ? `${s.minutes} ${minWord}` : null, day ? dayLabel(day, lang) + (s.part ? ` · ${tvText(s.part, lang)}` : '') : null].filter(Boolean).join(' · ');
 }
 import { lickById } from '../engine/licks';
+import { isTeacherScoreRef, parseTeacherScoreRef, sectionLabel, sectionLine, teacherScoreRef } from '../engine/piece/teacherScore';
+import { pieceInstrument } from '../engine/piece/instrument';
+import type { ScorePick } from './TeacherScoreForm';
+// the score preview draws with the notation engine: loaded only when a teacher picks "Piece"
+const TeacherScoreForm = lazy(() => import('./TeacherScoreForm').then((m) => ({ default: m.TeacherScoreForm })));
 import { parsePieceKey } from '../engine/repLibrary';
 import { repItem } from '../engine/repertoire';
 import { intlTag } from '../i18n/translate';
@@ -100,6 +107,9 @@ export function itemTitle(a: Pick<AssignItem, 'kind' | 'lessonId' | 'ref'>, lang
     return p ? `${assignTitle(p, lang)} · ${kName(p.homeKey, p.minor)}${p.instrument !== 'piano' ? ` · ${PHRASE_INST[p.instrument][lang]}` : ''}` : TX[lang].phrase;
   }
   if (a.kind === 'piece') {
+    // owner 2026-12-07: a section of the teacher's own score ("Minuet · bars 1–8")
+    const ts = parseTeacherScoreRef(a.ref);
+    if (ts) return `${ts.title || TX[lang].piece} · ${lang === 'he' ? 'תיבות' : 'bars'} ⁦${ts.label || `${ts.from + 1}–${ts.to + 1}`}⁩`;
     // assigned from an item page (itemAssign.ts): a lick ("lick:<id>") or a piece by its key ("rep:<course>:<id>")
     const it = itemOfAssign(a);
     if (it?.k === 'lick') return `${lickById(it.id)?.name[lang] ?? it.id} · ${lang === 'he' ? 'ליק' : 'Lick'}`;
@@ -143,6 +153,9 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
   const [challenge, setChallenge] = useState(CHALLENGES[0].id);
   const [src, setSrc] = useState('lv:1');
   const [piece, setPiece] = useState('');
+  // owner 2026-12-07: the teacher's own score (converted, previewed, a section picked) — or a written instruction
+  const [pieceSrc, setPieceSrc] = useState<'score' | 'text'>('score');
+  const [score, setScore] = useState<ScorePick | null>(null);
   // SPEC-STYLE-FOCUS §3: a style focus suggestion (the student approves it)
   const [fCourse, setFCourse] = useState<CourseId>('keys');
   const [focus, setFocus] = useState<StyleFocus>(DEFAULT_FOCUS);
@@ -156,16 +169,31 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
   const [ifShort, setIfShort] = useState<'spread' | 'today'>('spread');
   const ref = preset ? preset.ref :
     kind === 'topic' ? `topic:${topic}:${topicLv}` : kind === 'drill' ? drillRef(drill, dKey === '' ? null : Number(dKey), dKey !== '' && dMin ? Number(dMin) : null, dExact) : kind === 'chart' ? (mode === 'rules' ? rulesRef(challenge, src) : chartKind(`lv:${chartLv}`, voicing, rhythm, mode)) : kind === 'piece' ? piece.trim() : kind === 'focus' ? focusRef(fCourse, focus) : null;
-  const can = !!preset || kind !== 'piece' || piece.trim().length > 0;
+  const byScore = !preset && kind === 'piece' && pieceSrc === 'score';
+  const can = !!preset || kind !== 'piece' || (byScore ? !!score : piece.trim().length > 0);
+  const [sending, setSending] = useState(false);
   const go = async () => {
+    setSending(true);
     try {
-      const id = await assignItem({ classId, kind, lessonId: kind === 'lesson' ? lesson : null, ref, dueOn: due || null, strictness: strict, targetBpm: bpm ? Number(bpm) : null, note, studentId: to || null });
+      let r = ref;
+      let target = bpm ? Number(bpm) : null;
+      if (byScore && score) {
+        // stored converted (the notation engine's Piece, prepared for the instrument), then assigned by section
+        const prepared = pieceInstrument(score.instrument).prepare(score.piece);
+        const sid = await putTeacherScore(classId, score.piece.title, score.instrument, prepared);
+        r = teacherScoreRef({ id: sid, from: score.from, to: score.to, instrument: score.instrument, title: score.piece.title, label: sectionLabel(score.piece, score.from, score.to) });
+        target ??= Math.round(score.piece.tempo ?? 100);
+      }
+      const id = await assignItem({ classId, kind, lessonId: kind === 'lesson' ? lesson : null, ref: r, dueOn: due || null, strictness: strict, targetBpm: target, note, studentId: to || null });
+      if (byScore) setScore(null);
       if (id) await setAssignOpts(id, { channel, minutes: perDay ? Math.max(1, Math.min(180, Number(perDay))) : null, ifShort });
       setNote('');
       setTo('');
       onAssigned();
     } catch (e) {
       onError(String((e as Error).message));
+    } finally {
+      setSending(false);
     }
   };
   const nT = TOPIC_GEN[topic]?.levels.length ?? 1;
@@ -329,7 +357,29 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
       </>)}
       {kind === 'phrase' ? null : (
       <>
-      {kind === 'piece' && !preset && <input value={piece} maxLength={200} onChange={(e) => setPiece(e.target.value)} placeholder={tx.pieceText} aria-label={tx.pieceText} />}
+      {kind === 'piece' && !preset && (
+        <div className="chips" role="radiogroup" aria-label={tx.piece} data-assign-piece-src={pieceSrc}>
+          {(['score', 'text'] as const).map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={pieceSrc === k} className={`chip ${pieceSrc === k ? 'on' : ''}`} onClick={() => setPieceSrc(k)} data-piece-src={k}>
+              {k === 'score' ? (lang === 'he' ? 'מתווים' : 'From a score') : lang === 'he' ? 'הנחיה בכתב' : 'Written instruction'}
+            </button>
+          ))}
+        </div>
+      )}
+      {byScore && (
+        <Suspense fallback={null}>
+          <TeacherScoreForm
+            lang={lang}
+            value={score}
+            onChange={(v) => {
+              setScore(v);
+              // the score's own tempo as the target until the teacher sets one
+              if (v && !bpm && v.piece.tempo) setBpm(String(Math.round(v.piece.tempo)));
+            }}
+          />
+        </Suspense>
+      )}
+      {kind === 'piece' && !preset && !byScore && <input value={piece} maxLength={200} onChange={(e) => setPiece(e.target.value)} placeholder={tx.pieceText} aria-label={tx.pieceText} />}
       {kind === 'focus' && !preset && (
         <div className="af-focus" data-assign-focus="1">
           <label className="af-row">
@@ -384,7 +434,7 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
         </label>
       </div>
       <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={tx.note} aria-label={tx.note} />
-      <button className="btn primary small" disabled={busy || !can} onClick={() => void go()} data-assign-go="1">
+      <button className="btn primary small" disabled={busy || sending || !can} onClick={() => void go()} data-assign-go="1">
         {tx.assign}
       </button>
       </>
@@ -592,8 +642,9 @@ export function MyAssignmentsList({ items, lang, t, onOpen, fresh }: { items: As
                   {a.className}
                   {a.targetBpm ? ` · ♩=${a.targetBpm}` : ''}
                   {a.dueOn ? ` · ${t.dueLabel} ${a.dueOn}` : ''}
-                  {last && st !== 'again' ? ` · ${tx.sent} ${Math.round((last.score ?? 0) * 100)}% (${ok ? tx.pass : tx.try})` : ''}
+                  {last && st !== 'again' && !sectionLine(last.metrics, lang) ? ` · ${tx.sent} ${Math.round((last.score ?? 0) * 100)}% (${ok ? tx.pass : tx.try})` : ''}
                 </small>
+                {last && sectionLine(last.metrics, lang) && <small data-section-line="1">{sectionLine(last.metrics, lang)}</small>}
                 {a.note && <small className="ma-note">{a.note}</small>}
                 {/* SPEC-PROGRESS-CHARTS §3 (phase 8): the assignment's burn-up — items closed against the due date */}
                 {a.kind !== 'focus' && a.kind !== 'piece' && (() => {
@@ -607,7 +658,7 @@ export function MyAssignmentsList({ items, lang, t, onOpen, fresh }: { items: As
                   </small>
                 )}
               </div>
-              {a.kind !== 'piece' && (
+              {(a.kind !== 'piece' || isTeacherScoreRef(a.ref)) && (
                 <button className="btn ghost small" onClick={() => onOpen(a)} data-open-assignment={a.id}>
                   {tx.open}
                 </button>

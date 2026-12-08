@@ -239,6 +239,17 @@ export function parseTopicRef(ref: string | null): { id: string; level: number }
   return m ? { id: m[1], level: Number(m[2]) } : null;
 }
 
+/**
+ * A teacher's own score (owner 2026-12-07, migration 20270112000000_toneturn_teacher_scores): stored converted (the
+ * notation engine's Piece), readable by the teacher and by the students a live assignment of it names. Returns its id.
+ */
+export const putTeacherScore = (classId: string, title: string, instrument: import('../engine/piece/instrument').PieceInstrumentId, score: import('../engine/piece/score').Piece) =>
+  rpc<string>('toneturn_teacher_score_put', { p_class: classId, p_title: title.slice(0, 120), p_instrument: instrument, p_score: score });
+/** One teacher score (null: gone, or not assigned to me). */
+export async function getTeacherScore(id: string): Promise<{ id: string; title: string; instrument: import('../engine/piece/instrument').PieceInstrumentId; bars: number; score: import('../engine/piece/score').Piece } | null> {
+  return (await rpc<{ id: string; title: string; instrument: import('../engine/piece/instrument').PieceInstrumentId; bars: number; score: import('../engine/piece/score').Piece } | null>('toneturn_teacher_score_get', { p_id: id })) ?? null;
+}
+
 /** Upload the teacher's recording of a phrase (only once the phrase migration's bucket exists). Returns its path. */
 export async function uploadAssignAudio(classId: string, blob: Blob): Promise<string | null> {
   if (!PHRASE_ASSIGN_SYNCED || blob.size > 300_000) return null;

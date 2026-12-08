@@ -5,8 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
-import { unzipMxl } from '../engine/leadsheet';
-import { parseMidi, parseMusicXml, type Piece } from '../engine/piece/score';
+import type { Piece } from '../engine/piece/score';
+import { readScoreFile, SCORE_ACCEPT } from '../engine/piece/importFile';
 import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { adoptBalanced, balancedDefer, balancedView, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
 import { paceFor, storeRateEvents } from '../engine/mastery/learnerRate';
@@ -383,12 +383,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
   const importFile = async (f: File) => {
     setErr(null);
     try {
-      const name = f.name.replace(/\.[^.]+$/, '');
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      const zip = bytes[0] === 0x50 && bytes[1] === 0x4b; // .mxl is a zip
-      const piece = inst.prepare(/\.(mid|midi)$/i.test(f.name) ? parseMidi(bytes, name) : parseMusicXml(zip ? await unzipMxl(bytes) : new TextDecoder().decode(bytes)));
-      if (piece.title === 'Untitled') piece.title = name;
-      if (!piece.notes.length) throw new Error('no notes');
+      const piece = await readScoreFile(f.name, new Uint8Array(await f.arrayBuffer()), inst.prepare);
       setSetup({ piece, target: Math.round(piece.tempo ?? 100), size: 4, backward: false });
     } catch (e) {
       setErr(`${tx.bad} ${f.name} — ${(e as Error).message}`);
@@ -470,7 +465,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
       <ContinueList rows={continuePieces((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
       <label className="btn pc-add">
         + {tx.add}
-        <input type="file" accept=".musicxml,.xml,.mxl,.mid,.midi,application/vnd.recordare.musicxml,application/vnd.recordare.musicxml+xml,audio/midi" hidden onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])} data-piece-file="1" />
+        <input type="file" accept={SCORE_ACCEPT} hidden onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])} data-piece-file="1" />
       </label>
       <p className="field-hint">{tx.formats}</p>
       {err && <p className="field-hint ch-err">{err}</p>}
@@ -1248,8 +1243,16 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           <p className="field-hint" dir="auto">
             {p.composer ? `${p.composer} · ` : ''}
             {lib ? <bdi>{lib.catalogue}</bdi> : null}
-            {lib ? ` · ${he ? 'רמה' : 'Level'} ${lib.level}` : ''} · {p.bars.length} {tx.bars} · <span dir="ltr">{tx.tempo} {plan.target}</span>
+            {lib ? ` · ${he ? 'רמה' : 'Level'} ${lib.level} · ` : ''}
+            {p.bars.length} {tx.bars} · <span dir="ltr">{tx.tempo} {plan.target}</span>
           </p>
+          {/* owner 2026-12-07: a section of the teacher's score — the target tempo is the teacher's */}
+          {sp.assigned && (
+            <p className="field-hint" data-piece-assigned={sp.assigned.id}>
+              {he ? 'קטע שהמורה הטיל/ה, בטמפו היעד של המורה' : "Assigned by your teacher, at your teacher's target tempo"}
+              {sp.assigned.className ? <> · <bdi>{sp.assigned.className}</bdi></> : null}
+            </p>
+          )}
           {lib?.excerpt && <p className="field-hint" dir="auto">{lib.excerpt[lang]}</p>}
           {/* library-ui spec: a piece not yet compared note by note with an early print stays listed; only its page says so */}
           {lib?.editionCheck === 'unverified-edition' && (

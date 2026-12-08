@@ -15,6 +15,7 @@ import { archiveAssignment, assignState, classDetail, myAssignments, setStudent,
 import { localDay } from '../storage/progress';
 import { ClassCharts, ClassMedianSetting } from './ClassCharts'; // phase 6: the teacher charts (only while the summaries sync)
 import { AssignForm, GradingInbox, itemTitle, MyAssignmentsList, ParentLinkCard } from './TeacherLoop';
+import { isTeacherScoreRef, sectionLine } from '../engine/piece/teacherScore';
 import { TeacherView } from './TeacherView';
 import { DEFAULT_WEEK_START } from '../engine/datedLog';
 import { Icon } from './icons';
@@ -410,6 +411,22 @@ function StudentsPanel({ students, assignments, lang, onChanged, onError }: { st
   );
 }
 
+/** Owner 2026-12-07: a teacher-score section — each student's newest report (bars at the target, the tempo it holds). */
+function SectionProgressRows({ a, names, lang }: { a: AssignItem; names: Map<string, string>; lang: 'he' | 'en' }) {
+  const seen = new Set<string>();
+  const rows = a.submissions.filter((x) => sectionLine(x.metrics, lang) && x.userId && !seen.has(x.userId) && seen.add(x.userId));
+  if (!rows.length) return <small className="field-hint" data-section-progress="0">{lang === 'he' ? 'עוד אין התקדמות בקטע.' : 'No progress on the section yet.'}</small>;
+  return (
+    <ul className="ta-section" data-section-progress={rows.length}>
+      {rows.map((x) => (
+        <li key={x.id}>
+          <bdi>{names.get(x.userId ?? '') ?? x.name ?? ''}</bdi>: {sectionLine(x.metrics, lang)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The teacher's assignments: for whom, who sent, edit (everything but the kind), archive (frees the class's cap), remove. */
 function TeacherAssignments({ detail, total, lang, t, busy, onChanged, onError, onRemove }: { detail: ClassDetail; total: number; lang: 'he' | 'en'; t: Strings; busy: boolean; onChanged: () => void; onError: (e: string) => void; onRemove: (id: string) => void }) {
   const he = lang === 'he';
@@ -439,6 +456,7 @@ function TeacherAssignments({ detail, total, lang, t, busy, onChanged, onError, 
             {a.dueOn ? ` · ${dueShort(a.dueOn, lang)}` : ''}
             {again ? (he ? ' · מחכה לניסיון חוזר' : ' · waiting for another take') : ''}
           </small>
+          {isTeacherScoreRef(a.ref) && <SectionProgressRows a={a} names={names} lang={lang} />}
           {editing === a.id && <EditAssignment a={a} lang={lang} t={t} onCancel={() => setEditing(null)} onSave={(p) => (setEditing(null), run(updateAssignment(a.id, p)))} />}
         </div>
         {!a.archivedAt ? (

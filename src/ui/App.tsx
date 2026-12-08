@@ -37,6 +37,8 @@ import { TogetherChip } from './lazyScreens';
 import { publicFromHash } from '../engine/encore/community';
 import { TeachScreen } from './lazyScreens';
 import { useTeacherPhrases, bookWithTeacherPhrases, phraseAssignsOf } from './teacherPhraseSync';
+import { ensureTeacherPiece, reportTeacherPieces } from './teacherPieces';
+import { isTeacherScoreRef } from '../engine/piece/teacherScore';
 import { teacherMockOn } from '../cloud/teacher';
 import { phrasesDueCount } from '../engine/encore/connect';
 import { dueLicks, isMinorLick, LICKS, reviewAfter } from '../engine/licks';
@@ -659,6 +661,11 @@ export function App() {
         const f = freshOf(as, loadSeen(user.id));
         setAssignFresh(new Set([...f.assigns, ...f.replies]));
         setAssignMine(as);
+        // owner 2026-12-07: a teacher's score section practised since the last report goes back to the teacher (bars
+        // at the target, the tempo the section holds); the list is read again when something was sent
+        void reportTeacherPieces(as)
+          .then((n) => (n ? myAssignments().then(setAssignMine) : undefined))
+          .catch(() => {});
       })
       .catch(() => {});
   }, [user, route]);
@@ -2043,6 +2050,15 @@ export function App() {
       return true;
     }
     if (it?.k === 'piece') return openRep({ piece: it.key, from: 'teacher' }), true;
+    // owner 2026-12-07: a section of the teacher's own score — fetched and cut once, then the shared piece coach on it
+    if (a.kind === 'piece' && isTeacherScoreRef(a.ref)) {
+      endRun();
+      void ensureTeacherPiece(a).then((id) => {
+        if (id) openLibraryInCoach(id);
+        else setRunNote(s.uiLang === 'he' ? 'לא ניתן לפתוח את התווים כרגע. נסו שוב כשיש חיבור.' : 'The score cannot be opened right now. Try again when online.');
+      });
+      return true;
+    }
     // Encore v2 (SPEC-PHRASE-STUDIO §11.2): a phrase goes into the lick book and opens its assignment page; each key
     // passed later is submitted by useTeacherPhrases (not by submitAssign)
     if (a.kind === 'phrase') {
