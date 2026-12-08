@@ -23,6 +23,8 @@ import '../progress-time.css';
 import { intlTag } from '../i18n/translate';
 import { withResultMinutes } from '../engine/resultMinutes';
 import { kindLabel } from './labels';
+import { RangePicker, useProgressRange } from './kit/charts/RangePicker';
+import { rangeDays } from '../engine/progressTime';
 
 /** What the projection needs (the app builds the matrix the same way the key screen does). */
 export interface ProjectionInput {
@@ -181,7 +183,7 @@ export const ownArea = (course: string | undefined) => (a: string): boolean => {
 const FN_NAME: Record<string, string> = { I: 'I', IV: 'IV', ii: 'ii', iii: 'iii', vi: 'vi', i: 'i', 'iiø': 'iiø', 'V-maj': 'V', 'V-min': 'V (min)', 'V-free': 'V7', dim: '°7', sus: 'sus' };
 const modeName = (m: string) => m.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-export function ProgressOverTime({ lang, areaName, today = localDay(new Date()), snapshots, course, median, readOnly = false, resultMinutes, skillsOnly = false }: { /** Progress → Skills → Charts: the skill charts only (the minutes live on Time, one number per fact). */ skillsOnly?: boolean; /** Minutes per day and kind from the synced results (engine/resultMinutes): practice measured on another device. */ resultMinutes?: Record<string, Record<string, number>>; lang: Lang; areaName: (area: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** An instrument course shows only its own areas (and the lick book); the Ear course its own areas. */ course?: string; /** SPEC-PROGRESS-CHARTS §8.1: the class median (the teacher turned it on, the summaries sync) — grey lines on the tempo and minutes charts. */ median?: { day: string; tempo: number; minutes: number }[] | null; /** §4.1: the teacher reads a student's charts (no share card, no "since the last lesson" here: the page has its own). */ readOnly?: boolean }) {
+export function ProgressOverTime({ lang, areaName, today = localDay(new Date()), snapshots, course, median, readOnly = false, resultMinutes, skillsOnly = false, weekStartDay = 1 }: { /** The learner's week start (the Week range). */ weekStartDay?: number; /** Progress → Skills → Charts: the skill charts only (the minutes live on Time, one number per fact). */ skillsOnly?: boolean; /** Minutes per day and kind from the synced results (engine/resultMinutes): practice measured on another device. */ resultMinutes?: Record<string, Record<string, number>>; lang: Lang; areaName: (area: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** An instrument course shows only its own areas (and the lick book); the Ear course its own areas. */ course?: string; /** SPEC-PROGRESS-CHARTS §8.1: the class median (the teacher turned it on, the summaries sync) — grey lines on the tempo and minutes charts. */ median?: { day: string; tempo: number; minutes: number }[] | null; /** §4.1: the teacher reads a student's charts (no share card, no "since the last lesson" here: the page has its own). */ readOnly?: boolean }) {
   const he = lang === 'he';
   const dark = useDark();
   const mode = dark ? 'dark' : 'light';
@@ -203,7 +205,11 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
     if (!readOnly) writeFrame(f);
   };
   const fr = frame && frames.includes(frame) ? frame : defaultFrame(tenure);
-  const snaps = useMemo(() => (all ? inFrame(all, fr, today) : []), [all, fr, today]);
+  // SPEC-DESIGN-PASS §4.9: Skills › Charts shares Time's one stored range (RangePicker); the class view keeps its frames
+  const [range] = useProgressRange();
+  const firstDay = useMemo(() => (all ? Object.keys(all).sort()[0] ?? null : null), [all]);
+  const span = skillsOnly ? rangeDays(range, today, weekStartDay, firstDay) : null;
+  const snaps = useMemo(() => (!all ? [] : span ? Object.values(all).filter((x) => x.day >= span.from && x.day <= span.to).sort((a, b) => a.day.localeCompare(b.day)) : inFrame(all, fr, today)), [all, fr, today, span?.from, span?.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picked, setPicked] = useState<string[] | null>(null);
   // PM §6.3 (owner P6): the completion projection left Progress ("0/23 closed" on every key read as nothing done);
   // it belongs on the technique key page only, labelled an estimate
@@ -273,14 +279,18 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   };
   const lastMix = mix?.actual ? `${tx(CH.page, lang)} ${pct(mix.actual.page)} · ${tx(CH.ear, lang)} ${pct(mix.actual.ear)} · ${tx(CH.memory, lang)} ${pct(mix.actual.memory)}` : '–';
   return (
-    <div className="pt-wrap" data-progress-time={fr} data-course={course ?? 'all'}>
-      <div className="chips pt-frames" role="radiogroup" aria-label={he ? 'טווח זמן' : 'Time frame'}>
-        {frames.map((f) => (
-          <button key={f} type="button" role="radio" aria-checked={f === fr} className={`chip ${f === fr ? 'on' : ''}`} onClick={() => setFrame(f)} data-frame={f}>
-            {tx(FRAME_NAME[f], lang)}
-          </button>
-        ))}
-      </div>
+    <div className="pt-wrap" data-progress-time={span ? range.preset : fr} data-course={course ?? 'all'}>
+      {span ? (
+        <RangePicker lang={lang} tenure={tenure} today={today} from={span.from} to={span.to} />
+      ) : (
+        <div className="chips pt-frames" role="radiogroup" aria-label={he ? 'טווח זמן' : 'Time frame'}>
+          {frames.map((f) => (
+            <button key={f} type="button" role="radio" aria-checked={f === fr} className={`chip ${f === fr ? 'on' : ''}`} onClick={() => setFrame(f)} data-frame={f}>
+              {tx(FRAME_NAME[f], lang)}
+            </button>
+          ))}
+        </div>
+      )}
       {ins.length > 0 && (
         <ul className="pt-insights">
           {ins.map((s) => (
@@ -290,7 +300,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
       )}
       <div className="pgt-tiles">
         {/* PM §8.13 / G3-z: a count tile with nothing in either week is left out (never a 0, never an empty dash) */}
-        {tiles.filter((t) => !(t.now === 0 && t.prev === 0 && t.id !== 'minutes') && !(skillsOnly && t.id === 'minutes')).map((t) => {
+        {tiles.filter((t) => !(t.now === 0 && t.prev === 0 && t.id !== 'minutes') && !(skillsOnly && (t.id === 'minutes' || t.id === 'days'))).map((t) => {
           const d = t.now - t.prev;
           return (
             <div key={t.id} className="pgt-tile" data-tile={t.id}>
@@ -447,7 +457,8 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
         </Card>
       )}
 
-      {!readOnly && <SinceLesson snaps={all} lang={lang} today={today} areaName={areaName} />}
+      {/* §5.7: on Progress, What changed (Time) replaced Since the last lesson; the lesson day lives in the range sheet */}
+      {!readOnly && !skillsOnly && <SinceLesson snaps={all} lang={lang} today={today} areaName={areaName} />}
       {!readOnly && (
         <div className="pt-share">
           <ProgressShareButton lang={lang} tiles={tiles} line={ins[0] ?? null} />

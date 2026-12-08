@@ -94,6 +94,9 @@
 :root:root .k-seg-sm button { height: 30px; font-size: 0.8125rem; }
 :root:root .k-seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 :root:root .k-seg button:disabled { opacity: 0.45; cursor: default; }
+/* not open yet (the range needs more days): readable in both themes, a dotted underline says "tap for why" */
+:root:root .k-seg button.muted { color: var(--ink-dim); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.kc-range-why { margin: -2px 0 8px; font-size: 0.8125rem; color: var(--ink-dim); }
 :root:root .k-seg button:focus-visible { outline: 2px solid var(--c2-acc); outline-offset: -2px; }
 
 /* ───────── 4.6 sheet ───────── */
@@ -210,6 +213,7 @@
 .pt-chg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
 .pt-chg b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .pt-up { color: var(--c2-acc); font-weight: 500; font-size: 0.8125rem; white-space: nowrap; }
+.pt-chg-hint { grid-column: 1 / -1; color: var(--ink-dim); font-size: 0.8125rem; margin-top: -4px; }
 .pt-sum { margin-top: 10px; }
 .pt-mline { margin: 0; font-size: 0.875rem; color: var(--ink-soft, var(--ink)); }
 .pt-mline b { font-weight: 500; color: var(--ink); }

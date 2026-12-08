@@ -3,14 +3,14 @@
 // the minutes go (one kinds taxonomy, weekly stacks, one legend) with plan vs actual for courses with a daily plan; What
 // changed (gains only); the calendar; the history folded; the Momentum line. Every number from progressTime.
 
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useCourse } from './courseContext';
 import { useCourseView } from './courseProgress';
 import { useLedger } from './useLedger';
 import { localDay, type Progress, type Settings } from '../storage/progress';
 import type { CourseId } from '../engine/courses';
 import type { Lang } from '../engine/levelLabel';
-import { effortByDay, kindsByWeek, kindTotals, levelChanges, plannedSplit, PLANNED_ROWS, rangeByWeek, rangeDays, shownMinutes, KIND_ROWS } from '../engine/progressTime';
+import { effortByDay, kindsByWeek, kindTotals, levelChanges, legacyFirstDay, snapshotChanges, withLegacyDays, plannedSplit, PLANNED_ROWS, rangeByWeek, rangeDays, shownMinutes, KIND_ROWS } from '../engine/progressTime';
 import { dailyMinutesOf } from '../engine/practiceSession';
 import { styleGroupOf, weekStartOf } from '../engine/dailyAllocation';
 import { focusOf } from '../engine/styleFocus';
@@ -21,10 +21,13 @@ import { Bullets, ChartFrame, type LegendItem } from './kit/charts/Frame';
 import { RangePicker, useProgressRange } from './kit/charts/RangePicker';
 import { KIND_COLOR, KIND_NAME, IN_APP } from './kit/charts/palette';
 import { chartDay, chartWeekday, tipDay } from './kit/charts/format';
-import { useDark } from './ProgressOverTime';
+import { ownArea, useDark } from './ProgressOverTime';
+import { loadSnapshots } from '../storage/snapshots';
+import type { Snapshot } from '../engine/snapshot';
+import { axisNameText } from './AxisName';
 import { AxisName } from './AxisName';
 import { LevelText } from './LevelText';
-import { ActivityCalendar, HistoryView, ScopeSwitch, SX, useActivityScope } from './Stats';
+import { ActivityCalendar, areaLabel, HistoryView, ScopeSwitch, SX, useActivityScope } from './Stats';
 import { weekStartOfSettings } from './ProgressOverview';
 import type { Strings } from '../i18n/strings';
 
@@ -50,12 +53,13 @@ export function ProgressTime({ t, lang, progress, settings, momentum, plan, onOp
   const first = useMemo(() => {
     const ds = Object.keys(ledger.days ?? {}).sort();
     const hs = history.map((h) => dayOfIso(h.completedAt)).sort();
-    const c = [ds[0], hs[0]].filter(Boolean) as string[];
+    const c = [ds[0], hs[0], legacyFirstDay(progress.statsDays)].filter(Boolean) as string[];
     return c.length ? c.sort()[0] : null;
-  }, [ledger, history]);
+  }, [ledger, history, progress.statsDays]);
   const tenure = first ? daysBetween(first, today) + 1 : 0;
   const { from, to } = rangeDays(range, today, ws, first);
-  const days = useMemo(() => effortByDay(ledger, history, from, to, { dayOf: dayOfIso, course: only }), [ledger, history, from, to, only]);
+  // §5.5: the days before the ledger keep their minutes in the old per-day stats only — shown, never a zero
+  const days = useMemo(() => withLegacyDays(effortByDay(ledger, history, from, to, { dayOf: dayOfIso, course: only }), progress.statsDays, ledger.since), [ledger, history, from, to, only, progress.statsDays]);
   const byWeek = rangeByWeek(from, to);
   const total = days.reduce((n, d) => n + d.inApp + d.away, 0);
   const active = days.filter((d) => d.inApp + d.away >= MIN);
@@ -105,6 +109,28 @@ export function ProgressTime({ t, lang, progress, settings, momentum, plan, onOp
       : null;
 
   const changes = levelChanges(view.levelUps, from, to);
+  // §5.7: the daily snapshots add "+N closed" (and its hint) per area, and "practised" where only effort shows
+  const [snaps, setSnaps] = useState<Record<string, Snapshot> | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadSnapshots().then((x) => live && setSnaps(x)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const rows = useMemo(() => {
+    const snapRows = snaps ? snapshotChanges(snaps, from, to, ownArea(course)) : [];
+    const byName = new Map<string, { key: string; level?: (typeof changes)[number]; snap?: (typeof snapRows)[number]; name: string }>();
+    for (const c of changes) byName.set(axisNameText(c.course, c.area), { key: `${c.course}:${c.area}`, level: c, name: axisNameText(c.course, c.area) });
+    for (const r of snapRows) {
+      const name = areaLabel(r.area, 'en');
+      const cur = byName.get(name);
+      if (cur) cur.snap = r;
+      else byName.set(name, { key: r.area, snap: r, name });
+    }
+    // gains first (a level, then closed items), the "practised" rows last
+    return [...byName.values()].sort((a, b) => Number(!!b.level) - Number(!!a.level) || Number(!b.snap?.practised) - Number(!a.snap?.practised));
+  }, [snaps, changes, from, to, course]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = shownMinutes(total);
   return (
     <div className="ps-view pt-time">
@@ -153,21 +179,25 @@ export function ProgressTime({ t, lang, progress, settings, momentum, plan, onOp
           {plan}
         </Card>
       )}
-      {(changes.length > 0 || total >= MIN) && (
-        <Card title={he ? 'מה השתנה' : 'What changed'} caption={`${chartDay(from, lang)} – ${chartDay(to, lang)}`} className="pt-changes" data-pt-changes={changes.length}>
-          {changes.map((c) => (
-            <div key={`${c.course}:${c.area}`} className="pt-chg">
-              <b>
-                <AxisName course={c.course} axis={c.area} />
-              </b>
-              <span className="pt-up">{c.from >= 0 ? <LevelText k="levelFromTo" lang={lang} vars={{ a: c.from, b: c.to }} /> : <LevelText k="level" lang={lang} vars={{ n: c.to }} />}</span>
-            </div>
-          ))}
+      {(rows.length > 0 || total >= MIN) && (
+        <Card title={he ? 'מה השתנה' : 'What changed'} caption={`${chartDay(from, lang)} – ${chartDay(to, lang)}`} className="pt-changes" data-pt-changes={rows.length}>
           {total >= MIN && (
             <p className="k-note pt-sum">
               {minWord(shown, he)} · {he ? `${active.length} ימי אימון` : `${active.length} practice ${active.length === 1 ? 'day' : 'days'}`}
             </p>
           )}
+          {rows.map(({ key, level: c, snap: r, name }) => {
+            const gain = r && !r.practised ? r.closed - r.wasClosed : 0;
+            return (
+              <div key={key} className="pt-chg" data-pt-chg={c ? 'level' : gain > 0 ? 'closed' : 'practised'}>
+                <b>{c ? <AxisName course={c.course} axis={c.area} /> : <bdi dir="ltr" lang="en" translate="no">{name}</bdi>}</b>
+                <span className="pt-up">
+                  {c ? (c.from >= 0 ? <LevelText k="levelFromTo" lang={lang} vars={{ a: c.from, b: c.to }} /> : <LevelText k="level" lang={lang} vars={{ n: c.to }} />) : gain > 0 ? (he ? `+${gain} נסגרו` : `+${gain} closed`) : he ? 'תורגל' : 'practised'}
+                </span>
+                {gain > 0 && <small className="pt-chg-hint">{he ? `${r!.closed} תרגילים בטמפו היעד, היו ${r!.wasClosed}` : `${r!.closed} exercises at target tempo, was ${r!.wasClosed}`}</small>}
+              </div>
+            );
+          })}
         </Card>
       )}
       {momentum && (

@@ -33,6 +33,7 @@ import { ProgressOverview } from './ProgressOverview';
 import { ProgressTime } from './ProgressTime';
 import type { Momentum } from '../engine/momentum';
 import { fmtDay, FrameChips, useStatsFrame } from './Trends';
+import { learnerWeekStart } from '../engine/progressTime';
 import { useLedger } from './useLedger';
 import { msByDay, withLedgerMs } from '../engine/practiceTime';
 import { Icon } from './icons';
@@ -286,7 +287,7 @@ export function ProgressTabs(props: ProgressTabsProps) {
       <Segmented role="tablist" idPrefix="ps" label={SX.progress[lang]} value={tab} options={TABS.map((x) => ({ id: x, label: SX.tabs[x][lang] }))} onChange={setTab} data-ps-tabs="1" />
       <div role="tabpanel" id={`ps-panel-${tab}`} aria-labelledby={`ps-tab-${tab}`} className="ps-panel">
         {tab === 'overview' && <ProgressOverview lang={lang} progress={props.progress} promotion={props.promotion} next={props.next} links={props.links} extra={props.overview} settings={props.settings} streak={props.streak} onTab={setTab} />}
-        {tab === 'skills' && <SkillsTab lang={lang} progress={props.progress} course={courseId} map={props.map ?? props.children} />}
+        {tab === 'skills' && <SkillsTab lang={lang} progress={props.progress} course={courseId} map={props.map ?? props.children} settings={props.settings} />}
         {tab === 'time' && <ProgressTime t={props.t} lang={lang} progress={props.progress} settings={props.settings} momentum={props.momentum} plan={props.plan} onOpenSession={props.onOpenSession} />}
         {tab === 'badges' && props.badges}
       </div>
@@ -295,7 +296,7 @@ export function ProgressTabs(props: ProgressTabsProps) {
 }
 
 /** Skills (§5.8): Map (the radar + the area rows) or Charts (the skill charts over time; minutes live on Time). */
-function SkillsTab({ lang, progress, course, map }: { lang: Lang; progress: Progress; course?: CourseId; map?: ReactNode }) {
+function SkillsTab({ lang, progress, course, map, settings }: { lang: Lang; progress: Progress; course?: CourseId; map?: ReactNode; settings?: Settings }) {
   // the view is kept for the visit (a reload or a chart's back lands on the same view)
   const [view, setViewState] = useState<'map' | 'charts'>(() => {
     try {
@@ -316,7 +317,7 @@ function SkillsTab({ lang, progress, course, map }: { lang: Lang; progress: Prog
   return (
     <div className="ps-view pk-skills">
       <Segmented size="sm" label={lang === 'he' ? 'תצוגה' : 'View'} value={view} options={[{ id: 'map', label: lang === 'he' ? 'מפה' : 'Map' }, { id: 'charts', label: lang === 'he' ? 'גרפים' : 'Charts' }]} onChange={setView} data-skills-view={view} />
-      {view === 'map' ? map : <ProgressOverTime lang={lang} areaName={(a) => areaLabel(a, lang)} course={course} resultMinutes={resMin} skillsOnly />}
+      {view === 'map' ? map : <ProgressOverTime lang={lang} areaName={(a) => areaLabel(a, lang)} course={course} resultMinutes={resMin} skillsOnly weekStartDay={learnerWeekStart(settings, localDay(new Date()))} />}
     </div>
   );
 }
