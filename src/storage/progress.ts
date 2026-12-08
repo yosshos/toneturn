@@ -11,6 +11,7 @@ import { addGameKeyTakes, isKeyGame, keyTakesOf } from '../engine/gameKeys';
 import { coursesFromProfile, migrateExamCourse, migrateJazzCourse } from '../engine/courses';
 import { familyOwner } from '../engine/registry/owner';
 import { placementResults } from '../engine/placement';
+import { mergeRateBooks } from '../engine/mastery/learnerRate';
 import { isLog, logMinutes } from '../engine/practiceLog';
 import type { MetricKey, VibratoStyle, VoiceRange } from '../engine/vocal';
 import { memoryFactor } from '../engine/vocal';
@@ -592,6 +593,9 @@ export interface Settings {
   improvBest?: Record<string, number>;
   /** Best compliance per improvisation challenge (0.58). */
   challengeBest?: Record<string, number>;
+  /** The learner's learning rate per area (engine/mastery/learnerRate.ts, 2026-12-08): cold-pair events and the applied
+   *  pace. Synced with the settings (never-lose-progress); two copies join by mergeRateBooks, never one over the other. */
+  learnerRates?: import('../engine/mastery/learnerRate').RateBook;
   /** Scale rotation (SPEC-RBI-ROTATION §3, phase 5): measured use per (function, scale) — takes, mean colour coverage,
    *  last played; the rotation picks by need from it, and the profile reads it. */
   rotationStats?: import('../engine/rotation').ModeStats;
@@ -678,6 +682,9 @@ export function mergeCloudSettings(local: Settings, remote: Partial<Settings>, p
     const theirs = next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>]?.retestOfferAt;
     if (mine && (!theirs || mine > theirs)) next.courseStart = { ...(next.courseStart ?? {}), [c]: { ...(next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>] ?? {}), retestOfferAt: mine } };
   }
+  // the learning-rate book joins (both devices' events), never one copy over the other (never-lose-progress)
+  const rates = mergeRateBooks(local.learnerRates, remote.learnerRates);
+  if (rates) next.learnerRates = rates;
   return next;
 }
 

@@ -9,7 +9,7 @@ import { unzipMxl } from '../engine/leadsheet';
 import { parseMidi, parseMusicXml, type Piece } from '../engine/piece/score';
 import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { adoptBalanced, balancedDefer, balancedView, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
-import { paceFor, storeRateEvents } from '../engine/mastery/learnerRate';
+import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { SPOT_LINES } from '../engine/drills/coachPhrases';
 import { barLabel, chunkDrill, withCountIn } from '../engine/piece/toDrill';
@@ -359,7 +359,7 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
   }
 }
 
-export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onByHeart, onPieceRun }: { settings: Settings; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
+export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onByHeart, onPieceRun, onRates }: { settings: Settings; /** The learner-rate book changed (Settings.learnerRates, synced: never-lose-progress). */ onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   // the course's instrument: new pieces get its adapter; its library is listed (piece/instrument.ts)
@@ -407,7 +407,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     setOpen(id);
   };
   const cur = pieces?.find((p) => p.id === open);
-  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} />;
+  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} />;
 
   if (setup)
     return (
@@ -623,7 +623,7 @@ function StageStrip({ now, reached, memory, lang, inst }: { now: StageId; reache
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun, onRates }: { settings: Settings; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -636,9 +636,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const rateArea = `piece:${inst.id}`;
   const [plan, setPlan] = useState<PlanState>(() => {
     const day = localDay(new Date());
-    const pace = paceFor(rateArea, day);
+    const { pace } = paceOf(settings.learnerRates, rateArea, day);
     return seedRepeatTempo(withPace(startDay(adoptBalanced(sp.plan, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace }), pace), sp.piece);
   });
+  // the pace moved today (the asymmetric step) is kept in the synced book once
+  useEffect(() => {
+    onRates?.((b) => paceOf(b, rateArea, localDay(new Date())).book);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [flow, setFlow] = useState<FlowState>(() => flowFor(p, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
   /** What the last take did against the score (one line; null on a clean take). */
@@ -793,7 +797,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // (2026-12-08: the plan's learner-rate events go to this device's rate record on the way)
   const save = (pl0: PlanState, fl: FlowState) => {
     const { state: pl, events } = drainRateEvents(pl0);
-    storeRateEvents(rateArea, events);
+    if (events.length) onRates?.((b) => bookWithEvents(b, rateArea, events));
     onSave({ ...sp, plan: pl, flow: fl, ...extra.current, minutes: dayMinutes(sp.minutes, extra.current.days) });
   };
   /** The rest prompt (a question that holds everything) and the end-of-session summary. */

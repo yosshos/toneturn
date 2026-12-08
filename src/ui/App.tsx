@@ -118,6 +118,7 @@ import { MicIcon } from './bits';
 import { STRINGS } from '../i18n/strings';
 import { baseOf, isTranslated, localeInfo, LOCALES } from '../i18n/locales';
 import { useLocale } from '../i18n/boot';
+import { deviceRates, clearDeviceRates, migrateDeviceRates } from '../engine/mastery/learnerRate';
 import { bassTuningOf, dueReviews, gemsOf, streakDays, retirePerformEvents, testResult, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
@@ -1015,7 +1016,9 @@ export function App() {
           noteBadgeMerge();
           // stored too, so the next start (even offline) begins from the merged copy
           void store.patchSettings(settingsDiff(prev, next));
-          if (stale || u.pushBack) void pushSettings(user.id, next).catch(() => {});
+          // the learning-rate book joined this device's events the cloud copy lacked: send the joined book back
+          const ratesBack = JSON.stringify(next.learnerRates ?? null) !== JSON.stringify((remote as Partial<Settings>).learnerRates ?? null);
+          if (stale || u.pushBack || ratesBack) void pushSettings(user.id, next).catch(() => {});
           return next;
         });
       await runSync();
@@ -1292,6 +1295,16 @@ export function App() {
     },
     [user],
   );
+  // 2026-12-08 (never-lose-progress): the learner-rate records moved from this device's storage into the synced
+  // settings — the old device records join the book once, then the device store goes.
+  useEffect(() => {
+    if (!settings) return;
+    const dev = deviceRates();
+    if (!dev) return;
+    updateSettings((cur) => ({ learnerRates: migrateDeviceRates(cur.learnerRates, dev) ?? cur.learnerRates }));
+    clearDeviceRates();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!settings]);
   // Another keyboard plugged in (or the chosen one): its own values come back, a new one starts from the values in use.
   useEffect(() => {
     if (settings) updateSettings({});
@@ -5646,6 +5659,7 @@ export function App() {
         <PiecesScreen
           key={`pieces-${engineArg(location.hash) ?? ''}`}
           settings={s}
+          onRates={(f) => updateSettings((cur) => ({ learnerRates: f(cur.learnerRates) }))}
           openId={engineArg(location.hash)}
           onLibrary={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openClassical : undefined}
           // SPEC-BADGES B7: the From-memory whole-piece run writes the `piece:` facts (R03)
