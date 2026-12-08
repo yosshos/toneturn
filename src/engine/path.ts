@@ -794,6 +794,8 @@ export const NON_MONOTONE_FAMILIES = [
   'k-cadlib', 'g-cadlib',
   // Zoom-out A J1–J2: the digital patterns (k-theory 8–10) are placed before k-theory 1–7.
   'k-theory',
+  // 2026-12-08 content gaps: k-tpair-17/18 (voicing strand) sit at 1460 / 1650, below the line-jazz levels 13–16.
+  'k-tpair',
   'harris', 'scales', 'k-mmhm', 'k-sharm', 'k-harrisline', 'b-harrisline', 'g-harrisline', 'k-reharm', 'k-tune', 'k-harm', 'b-tune', 'g-tune', 'k-lh', 'k-tex', 'k-comp', 'k-impro',
   // AUDIT-6 (levelPlacement.ts): a level whose number came after harder ones moved to its grade; ids stay, so the number
   // can't follow (control-11 sight-reading, arpeggios-9, cadences-5/6, k-rhythm-2; the bass stylistic studies,

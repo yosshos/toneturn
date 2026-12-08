@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.7',
+    date: '2026-12-08',
+    en: ['Upload your own score: the same upload screen for teachers and learners', 'Piece library sorted by level and composer, with search', 'Harris sixth chord: drop 2, drop 3 and drop 2 and 4 voicings from level 3', 'Hand split: the same voicing with a different left and right hand split', 'Pacing learns from how fast you learned earlier pieces, on every device', 'F sharp and E flat minor scale fingering corrected', 'New steps: diminished sixth and voicing pairs', 'Bach Inventions, Little Preludes and Mozart K.545 checked against early editions'],
+    he: ['העלאת תווים אישית: אותו מסך העלאה למורה וללומד', 'ספריית היצירות לפי רמה ויוצר, עם חיפוש', 'אקורד השישית של הריס: דרופ 2, דרופ 3 ודרופ 2 ו-4 מרמה 3', 'חלוקת ידיים: אותו קול, חלוקה אחרת בין יד שמאל ליד ימין', 'הקצב לומד מהמהירות שבה למדת יצירות קודמות, בכל מכשיר', 'תיקון אצבוע בסולמות פה דיאז ומי במול מינור', 'שלבים חדשים: שישית מוקטנת וזוגות קולות', 'אינבנציות של באך, פרלודים קטנים ומוצרט K.545 נבדקו מול מהדורות מוקדמות'],
+  },
+  {
     version: '0.195.6',
     date: '2026-12-08',
     en: ['The classical library is reorganised: one search, browse by level or by composer, collections grouped, one Filter button', 'Variation: dynamics, touch, swing feel, register, dotted rhythm, approach licks and the sharp 9 colour rotate by themselves', 'One Barry Harris engine for every Harris drill, plus the dominant 7th diminished and 7 flat 5 diminished scales', 'Secondary dominants and the backdoor chord use the agreed tensions in all 12 keys', 'Smoother voice leading in 13 style families'],
