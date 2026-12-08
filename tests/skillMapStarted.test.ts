@@ -11,10 +11,11 @@ function cleanOneDay(): Record<string, ItemState> {
   const fam = catalog().find((f) => f.id === 'scales')!;
   const lv = fam.levels.find((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).length >= 3)!;
   const out: Record<string, ItemState> = {};
+  // (clean at the target, under the margin: 1.2 × the target on one day passes since 2026-12-08)
   levelDrills(lv, DEFAULT_DRILL_SETTINGS.keyOrder).slice(0, 3).forEach((d, i) => {
     const t = itemTargetBpm(d);
     const day = `2026-11-2${i + 1}`;
-    out[d.itemId] = { itemId: d.itemId, family: 'scales', takes: 20, last: `${day}T10:10:00.000Z`, passLog: [1, 2, 3, 4].map((m) => ({ at: `${day}T10:0${m}:00.000Z`, bpm: t + 30 })) } as unknown as ItemState;
+    out[d.itemId] = { itemId: d.itemId, family: 'scales', takes: 20, last: `${day}T10:10:00.000Z`, passLog: [1, 2, 3, 4].map((m) => ({ at: `${day}T10:0${m}:00.000Z`, bpm: t + 1 })) } as unknown as ItemState;
   });
   return out;
 }

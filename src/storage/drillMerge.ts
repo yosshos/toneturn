@@ -114,7 +114,7 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
     const v = later(a[k], b[k]);
     if (v) out[k] = v;
   }
-  for (const k of ['coldSince', 'firstTargetDay', 'measSince', 'endFrom'] as const) {
+  for (const k of ['coldSince', 'firstTargetDay', 'measSince', 'endFrom', 'retainFrom'] as const) {
     const v = earliestDate(a[k], b[k]);
     if (v) out[k] = v;
   }

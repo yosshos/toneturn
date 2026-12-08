@@ -1258,6 +1258,9 @@ export interface ItemState {
   coldSince?: string;
   /** The day (YYYY-MM-DD, as itemPass counts days) of the first clean take at ≥ 95 % of the target. */
   firstTargetDay?: string;
+  /** Owner 2026-12-08 retention across keys: the day another key of this exercise in the same fingering group passed by
+   *  the normal rule (exerciseGroup.ts). From that day one day of clean takes at target passes the item (ladder.ts). */
+  retainFrom?: string;
   /** The last warm-up take on the item (a warm-up that day makes no take of it cold). */
   warmAt?: string;
   /** 0.88 rubato first (rubato.ts): clean free-time and quarter-note takes; absent on items played before. */

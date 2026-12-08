@@ -16,16 +16,25 @@
 //
 // Results, 3 weeks (TZ=UTC, 64 learners a kind; "takes to pass" = takes on an element from its first take to its pass):
 //
+// The area's 8 elements are the keys of one exercise (C G D A E B F B♭: 5 in the white-key fingering group), so the pass
+// rules of 2026-12-08 act: the margin (never here: the simulated climb stops at 1.1 × the target) and retention across
+// keys (exerciseGroup.ts; the day's cold take clean at the full target). Both arms use the new rules.
+//
 // DRILLS A new  | passed off->on | takes to pass | 3rd-pass day | tempo share wk1->wk3 (on) | pace (z)
 //   slow        | 0.0 -> 0.0     | -             | -            | 0.44 -> 0.65 -> 0.74      | 0.72 (-0.31)
-//   average     | 1.5 -> 1.5     | 119 -> 119    | -            | 0.48 -> 0.76 -> 0.87      | 0.92 (-0.08)
-//   fast        | 4.11 -> 4.03   | 82 -> 82      | 14.7 -> 14.7 | 0.53 -> 0.87 -> 0.98      | 1.13 (0.14)
-//   very fast   | 6.8 -> 7.0     | 71 -> 70      | 10.0 -> 9.8  | 0.55 -> 0.94 -> 1.00      | 1.26 (0.25)
-//   noisy       | 1.3 -> 1.3     | 129 -> 129    | -            | 0.47 -> 0.75 -> 0.85      | 0.86 (-0.14)
+//   average     | 1.5 -> 1.5     | 118 -> 118    | -            | 0.48 -> 0.76 -> 0.87      | 0.92 (-0.08)
+//   fast        | 4.4 -> 4.4     | 79 -> 79      | 13.8 -> 13.7 | 0.53 -> 0.88 -> 0.99      | 1.12 (0.13)
+//   very fast   | 7.3 -> 7.6     | 68 -> 68      | 8.5 -> 8.5   | 0.56 -> 0.95 -> 1.00      | 1.26 (0.25)
+//   noisy       | 1.4 -> 1.4     | 129 -> 129    | -            | 0.47 -> 0.75 -> 0.86      | 0.86 (-0.14)
 // DRILLS B hist
-//   fast        | 4.11 -> 4.08   | 82 -> 82      | 14.7 -> 14.6 |                           | 1.13 (0.14)
-//   very fast   | 6.8 -> 6.9     | 71 -> 70      | 10.0 -> 9.8  |                           | 1.26 (0.25)
-//   mismatch    | 1.5 -> 1.5     | 119 -> 119    | -            |                           | 0.93 (-0.08)
+//   fast        | 4.4 -> 4.3     | 79 -> 80      | 13.8 -> 13.9 |                           | 1.12 (0.13)
+//   very fast   | 7.3 -> 7.6     | 68 -> 68      | 8.5 -> 8.4   |                           | 1.26 (0.25)
+//   mismatch    | 1.5 -> 1.5     | 118 -> 118    | -            |                           | 0.93 (-0.08)
+// RULES (pace on) | passed old->new | 3rd-pass day | passes normal / margin / retain | later cold check failed: one-day vs normal
+//   average     | 1.5 -> 1.5      | -            | 1.3 / 0 / 0.2                   | 27 % (11) vs 40 % (83)
+//   fast        | 4.0 -> 4.4      | 14.7 -> 13.7 | 3.0 / 0 / 1.4                   | 20 % (91) vs 24 % (192)
+//   very fast   | 7.0 -> 7.6      | 9.8 -> 8.5   | 5.6 / 0 / 2.0                   | 18 % (125) vs 13 % (360)
+//   noisy       | 1.3 -> 1.4      | -            | 1.2 / 0 / 0.1                   | 44 % (9) vs 49 % (79)
 // EAR A new     | tiers off->on | 1st-pass day | answers to 1st pass | failed rounds | pace (z)
 //   slow        | 0.7 -> 0.7    | 17.8 -> 17.8 | 465 -> 465          | 0.1 -> 0.1    | 0.88 (-0.12)
 //   average     | 1.0 -> 1.0    | 11.8 -> 11.7 | 327 -> 327          | 0.1 -> 0.1    | 0.95 (-0.04)
@@ -37,12 +46,13 @@
 //   very fast   | 2.0 -> 2.0    | 7.9 -> 7.6   | 215 -> 208          | 0.0 -> 0.0    | 1.12 (0.13)
 //   mismatch    | 1.0 -> 1.0    | 11.8 -> 11.7 | 327 -> 327          | 0.1 -> 0.1    | 0.96 (-0.04)
 //
-// Reading it: without the weekly cap a new learner's pace reaches its level inside 3 weeks (fast 1.13, very fast 1.26;
-// under the cap both stayed <= 1.05 and on = off). The very fast learner gains in drills (3rd pass 0.2 days earlier,
-// more passed) and both gain in ear (earlier round, fewer answers). The fast learner gains nothing measurable in
-// drills: every drill knob, tried alone at pace 1.05-1.15, cost this kind passes in the first 3 weeks (more breadth, less
-// depth), so the drill knobs start at DRILL_KNOB_FROM 1.18 and the fast learner's pace mostly stays below them (its small
-// difference is a few learners crossing 1.18 by noise; a 160-seed run read it as 0). Nobody slower is sped up.
+// Reading it: without the weekly cap a new learner's pace reaches its level inside 3 weeks (fast 1.12, very fast 1.26;
+// under the cap both stayed <= 1.05 and on = off). The calendar was the fast learners' bottleneck: retention across keys
+// gives the fast learner +0.4 passes and its 3rd pass a day sooner, the very fast +0.6 and 1.3 days, with no more later
+// failures than 2-day passes (G5; with the cold take at only 95 % of the target the one-day passes failed 34 % vs 28 %).
+// The pace adds +0.3 passes for the very fast; for the fast learner the drill knobs still help nothing below 1.18 (DRILL_KNOB_FROM
+// 1.08 with the new rules: average -0.1 passes, fast with history -0.1, noisy +2 takes), so the threshold stays.
+// Nobody slower is sped up.
 //
 // The gates (asserted):
 //   G1 very fast learners reach their edge sooner with pace in drills (new and with history); fast and very fast learners
@@ -51,7 +61,9 @@
 //   G2 slow, average and noisy learners show no regression (A, and 6 weeks), and their pace never reaches a knob;
 //   G3 the pass standard never changes (every pass re-checked against the frozen rule; the constants are the same; the
 //      ear round's SPRT is untouched);
-//   G4 challenge still rises: the area's tempo reached rises week on week in both arms.
+//   G4 challenge still rises: the area's tempo reached rises week on week in both arms;
+//   G5 the one-day passes (margin, retention) fail a later cold take at the target no more often than the normal 2-day
+//      passes + 5 points; no slow learner's one-day pass is of an element it cannot play cleanly; the rules cost no passes.
 
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -59,7 +71,8 @@ import { mulberry32, normal, childSeed, type Rng } from '../src/engine/measure/s
 import { pickSet, sessionSlots, type SelectCand } from '../src/engine/drills/select';
 import { spiralDone, spiralStart, spiralTake, type Spiral } from '../src/engine/drills/spiral';
 import { upNps } from '../src/engine/drills/tempoRule';
-import { applyTake, itemPass, PASS_DAYS, PASS_SHARE, PASS_TAKES } from '../src/engine/drills/ladder';
+import { applyTake, itemPass, MARGIN_SHARE, PASS_DAYS, PASS_SHARE, PASS_TAKES } from '../src/engine/drills/ladder';
+import { retentionFor } from '../src/engine/drills/exerciseGroup';
 import { measureBpm, measureDue, MEASURE_DAYS, MEASURE_TAKES } from '../src/engine/drills/warmUp';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
 import { drillKnobs, earKnobs, DRILL_DEFAULTS, EAR_DEFAULTS, KNOB_FROM, rateEstimate, rateOf, type RateBook } from '../src/engine/mastery/learnerRate';
@@ -107,8 +120,12 @@ const SESSION_MIN = 20;
 const G_TAKE = 0.015; // the average learner's gain a take, × the distance to its ceiling (log nps)
 const LN_T = Math.log((TARGET * NPB) / 60);
 
+// the area's 8 elements: the keys of one exercise (a 2-octave hands-together major scale), in the circle-of-fifths
+// order (5 in the white-key fingering group, then B, F, B♭) - so retention across keys (exerciseGroup.ts) can act
+const KEYS = [0, 7, 2, 9, 4, 11, 5, 10];
+const ID = (i: number) => `scales:scale:${KEYS[i]}:RL:major:o2`;
 function freshItem(i: number): ItemState {
-  return { itemId: `sim:${i}`, family: 'sim' as ItemState['family'], key: 0, hands: 'RL', cleanBpm: 0, goalBpm: 60, streak: 0, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 0 }, takes: 0, last: '', history: [], passLog: [] };
+  return { itemId: ID(i), family: 'scales' as ItemState['family'], key: KEYS[i], hands: 'RL', cleanBpm: 0, goalBpm: 60, streak: 0, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 0 }, takes: 0, last: '', history: [], passLog: [] };
 }
 const metricsOf = (clean: boolean, bpm: number): TakeMetrics =>
   ({ verdict: clean ? 'clean' : 'not', bpm, nps: (bpm * NPB) / 60, accuracy: clean ? 1 : 0.8, wrong: clean ? 0 : 2, missing: 0, timingMean: 0, timingSD: 0.02, cvR: 0.05, cvL: null, handsMean: null, handsAbs: null, chordSpread: null, velSD: null, velMean: null, bandHit: null, slope: null, r2: null, hesitations: 0, glitches: [], perNote: [], why: { en: '', he: '' } }) as unknown as TakeMetrics;
@@ -119,7 +136,28 @@ const frozenPass = (st: ItemState): boolean => {
   return m.length >= 2 && new Set(m.map((x) => x.at.slice(0, 10))).size >= 2;
 };
 
+/** The one-day passes re-checked by their own definition (owner 2026-12-08): a day with PASS_TAKES clean takes at
+ *  target and either its first take clean, cold, at ≥ MARGIN_SHARE × the target, or (retention) on or after retainFrom
+ *  with a cold or measuring take at target. */
+const frozenOneDay = (st: ItemState): boolean => {
+  const by = new Map<string, NonNullable<ItemState['passLog']>>();
+  for (const x of [...(st.passLog ?? [])].sort((a, b) => (a.at < b.at ? -1 : 1))) (by.get(x.at.slice(0, 10)) ?? by.set(x.at.slice(0, 10), []).get(x.at.slice(0, 10))!).push(x);
+  return [...by].some(([day, xs]) => {
+    const at = xs.filter((x) => x.bpm >= PASS_SHARE * TARGET - 1e-9);
+    if (at.length < PASS_TAKES) return false;
+    if (xs[0].cold && xs[0].bpm >= MARGIN_SHARE * TARGET - 1e-9) return true;
+    return !!st.retainFrom && day >= st.retainFrom && at.some((x) => x.cold || x.meas);
+  });
+};
+
+type By = 'normal' | 'margin' | 'retain';
 interface DrillOut {
+  /** Passes by how they passed. */
+  by: Record<By, number>;
+  /** The later cold check (2 nights after the pass, at the target): passes by the one-day rules / by the normal rule,
+   *  and how many of each failed it; one-day passes of an element the learner could not play cleanly then (skill under
+   *  the target tempo). */
+  probe: { oneN: number; oneFail: number; normN: number; normFail: number; oneUnder: number };
   passed: number;
   takes: number;
   third: number; // day of the 3rd pass (DAYS + 1 when never)
@@ -133,10 +171,14 @@ interface DrillOut {
   ev: number;
 }
 
-function runDrills(kind: Kind, seed: number, usePace: boolean, days = DAYS, withHistory = false): DrillOut {
+function runDrills(kind: Kind, seed: number, usePace: boolean, days = DAYS, withHistory = false, rules = true): DrillOut {
   const rng: Rng = mulberry32(seed);
+  // the later cold check draws from its own stream (the practice stays the same in both arms)
+  const rngP: Rng = mulberry32(childSeed(seed, 7));
+  const byN: Record<By, number> = { normal: 0, margin: 0, retain: 0 };
+  const probe = { oneN: 0, oneFail: 0, normN: 0, normFail: 0, oneUnder: 0 };
   const items: Record<string, ItemState> = {};
-  for (let i = 0; i < N_ITEMS; i++) items[`sim:${i}`] = freshItem(i);
+  for (let i = 0; i < N_ITEMS; i++) items[ID(i)] = freshItem(i);
   // the learner: skill (log nps) per element, a ceiling a little above the target; later elements start lower
   const theta = [...Array(N_ITEMS).keys()].map((i) => LN_T + Math.log(0.6 - 0.025 * i));
   const ceil = LN_T + Math.log(1.18);
@@ -158,11 +200,13 @@ function runDrills(kind: Kind, seed: number, usePace: boolean, days = DAYS, with
       book = r.book;
       pace = usePace ? r.pace : 1;
       const kn = drillKnobs(pace);
-      const open = [...Array(N_ITEMS).keys()].filter((i) => !passedAt[`sim:${i}`]);
+      const open = [...Array(N_ITEMS).keys()].filter((i) => !passedAt[ID(i)]);
+      // retention (exerciseGroup.ts), as the take path stamps it: the day another key of the group passed by the normal rule
+      const retain: Record<number, string | undefined> = rules ? Object.fromEntries(open.map((i) => [i, retentionFor(items, ID(i), KEYS[i])])) : {};
       const cands: SelectCand[] = open.map((i) => {
-        const st = items[`sim:${i}`];
+        const st = items[ID(i)];
         const gapOf = (s: ItemState) => Math.max(0, 1 - s.cleanBpm / TARGET);
-        const prev = i > 0 ? items[`sim:${i - 1}`] : null;
+        const prev = i > 0 ? items[ID(i - 1)] : null;
         const week = new Set(st.history.filter((h) => Date.parse(h.at) >= t0 - 7 * 86_400_000).map((h) => h.at.slice(0, 10))).size;
         const due = st.takes > 0 && st.cleanBpm >= PASS_SHARE * TARGET && measureDue(st, t0);
         return { id: String(i), order: i, gap: gapOf(st), last: st.last.slice(0, 10), week, ready: !prev || !!passedAt[prev.itemId] || gapOf(prev) <= kn.gateGap, ...(due ? { due: true } : {}) };
@@ -172,14 +216,14 @@ function runDrills(kind: Kind, seed: number, usePace: boolean, days = DAYS, with
         continue;
       }
       const sel = pickSet(cands, sessionSlots(SESSION_MIN), today, kn.newMax, true);
-      let sp: Spiral = spiralStart('topic', sel.order, (id) => items[`sim:${id}`].cleanBpm > 0, sel.set.length, kn);
+      let sp: Spiral = spiralStart('topic', sel.order, (id) => items[ID(Number(id))].cleanBpm > 0, sel.set.length, kn);
       const at: Record<string, number> = {};
       const measured = new Set<string>();
       let sinceChal = 99;
       for (let k = 0; k < TAKES_PER_SESSION && sp.cur; k++) {
         const id = sp.cur;
         const i = Number(id);
-        const st = items[`sim:${i}`];
+        const st = items[ID(i)];
         const now = t0 + k * 40_000;
         const iso = new Date(now).toISOString();
         let bpm = at[id];
@@ -201,8 +245,8 @@ function runDrills(kind: Kind, seed: number, usePace: boolean, days = DAYS, with
         const margin = perf - Math.log((bpm * NPB) / 60);
         const clean = rng() < 1 / (1 + Math.exp(-margin / 0.03));
         const q = Math.max(0.1, Math.min(1, 0.5 + margin / 0.12));
-        const res = applyTake(st, metricsOf(clean, bpm), bpm, iso, undefined, { targetBpm: TARGET, coldOk: !isChal, activeMs: TAKE_MS, ...(measure ? { measure: true } : {}) });
-        items[`sim:${i}`] = res.state;
+        const res = applyTake(st, metricsOf(clean, bpm), bpm, iso, undefined, { targetBpm: TARGET, coldOk: !isChal, activeMs: TAKE_MS, ...(measure ? { measure: true } : {}), ...(retain[i] ? { retainFrom: retain[i] } : {}) });
+        items[ID(i)] = res.state;
         takes++;
         itemTakes[id] = (itemTakes[id] ?? 0) + 1;
         // practice: the skill moves toward its ceiling, faster for a faster learner; a near-edge take teaches most
@@ -212,8 +256,22 @@ function runDrills(kind: Kind, seed: number, usePace: boolean, days = DAYS, with
         // the next tempo: a clean take climbs (upNps with the pace's stepMul), a miss drops 5 %
         const nps = (bpm * NPB) / 60;
         at[id] = isChal ? (at[id] ?? bpm) : clean ? Math.min(Math.round(TARGET * 1.1), Math.max(bpm + 2, Math.round((upNps(nps, q, { target: (TARGET * 1.1 * NPB) / 60, ...(kn.stepMul > 1 ? { stepMul: kn.stepMul } : {}) }) * 60) / NPB))) : Math.max(40, Math.round(bpm * 0.95));
-        if (itemPass(items[`sim:${i}`], 60, TARGET).target && !passedAt[`sim:${i}`]) {
-          passedAt[`sim:${i}`] = d;
+        const pr = itemPass(items[ID(i)], 60, TARGET);
+        if (pr.target && (rules || pr.by === 'normal') && !passedAt[ID(i)]) {
+          passedAt[ID(i)] = d;
+          const how: By = pr.by ?? 'normal';
+          byN[how]++;
+          // two nights later, cold, at the target (no practice on it in between)
+          const later = theta[i] - 0.02;
+          const ok = rngP() < 1 / (1 + Math.exp(-(later + kind.noise * normal(rngP) - LN_T) / 0.03));
+          if (how === 'normal') {
+            probe.normN++;
+            if (!ok) probe.normFail++;
+          } else {
+            probe.oneN++;
+            if (!ok) probe.oneFail++;
+            if (later < LN_T) probe.oneUnder++;
+          }
           if (Object.keys(passedAt).length === 3) third = d;
           const dn = spiralDone(sp, id);
           sp = dn.s;
@@ -232,9 +290,9 @@ function runDrills(kind: Kind, seed: number, usePace: boolean, days = DAYS, with
     if (d % 7 === 6) weekly.push(Object.values(items).reduce((a, s) => a + Math.min(1, s.cleanBpm / TARGET), 0) / N_ITEMS);
   }
   const passed = Object.keys(passedAt);
-  const falsePass = passed.filter((id) => !frozenPass(items[id])).length;
+  const falsePass = passed.filter((id) => !frozenPass(items[id]) && !(rules && frozenOneDay(items[id]))).length;
   const est = rateEstimate(rateOf(book, 'drill:sim'), dayStr(days));
-  return { passed: passed.length, takes, third, pace, weekly, falsePass, chal, ttc: passed.map((id) => itemTakes[id.slice(4)] ?? 0), z: est.z, ev: est.n };
+  return { by: byN, probe, passed: passed.length, takes, third, pace, weekly, falsePass, chal, ttc: passed.map((id) => itemTakes[String(KEYS.indexOf(Number(id.split(':')[2])))] ?? 0), z: est.z, ev: est.n };
 }
 
 // ------------------------------------------------------------------------------------------------------------- ear
@@ -329,7 +387,13 @@ function drillAgg(xs: DrillOut[]) {
     weekly: [0, 1, 2].map((w) => mean(xs.map((x) => x.weekly[w] ?? 0))),
     falsePass: xs.reduce((a, x) => a + x.falsePass, 0),
     z: mean(xs.map((x) => x.z)),
+    by: { normal: mean(xs.map((x) => x.by.normal)), margin: mean(xs.map((x) => x.by.margin)), retain: mean(xs.map((x) => x.by.retain)) },
+    probe: (['oneN', 'oneFail', 'normN', 'normFail', 'oneUnder'] as const).reduce((a, k) => ({ ...a, [k]: xs.reduce((t, x) => t + x.probe[k], 0) }), {} as DrillOut['probe']),
   };
+}
+/** The pass rules' own effect (pace on in both arms): before 2026-12-08 (the normal rule only) and now. */
+function rulesRow(kind: Kind) {
+  return { kind: kind.name, off: drillAgg(seeds.map((s) => runDrills(kind, s, true, DAYS, false, false))), on: drillAgg(seeds.map((s) => runDrills(kind, s, true))) };
 }
 function drillRow(kind: Kind, days = DAYS, withHistory = false) {
   return { kind: kind.name, off: drillAgg(seeds.map((s) => runDrills(kind, s, false, days, withHistory))), on: drillAgg(seeds.map((s) => runDrills(kind, s, true, days, withHistory))) };
@@ -361,7 +425,14 @@ describe('learner rate in drills and ear: the 3-week simulation (owner 2026-12-0
   // information: the new learners over 6 weeks (the pace rises at most 0.05 a week)
   const d6 = plain.map((k) => drillRow(k, 42));
   const e6 = plain.map((k) => earRow(k, 42));
-  const table = [drillTable('DRILLS A new  ', dA), drillTable('DRILLS B hist ', dB), drillTable('DRILLS A 6 wk ', d6), earTable('EAR A new  ', eA), earTable('EAR B hist ', eB), earTable('EAR A 6 wk ', e6)].join(NL + NL);
+  // the pass rules (owner 2026-12-08): the normal rule only → plus the margin and retention, pace on in both
+  const dR = plain.map((k) => rulesRow(k));
+  const pct = (a: number, n: number) => (n ? `${f((100 * a) / n, 0)} %` : '-');
+  const rulesTable = [
+    'RULES (pace on) | passed old→new | 3rd-pass day old→new | new passes normal / margin / retain | later cold check failed: one-day vs normal (n)',
+    ...dR.map((r) => `${r.kind.padEnd(9)} | ${f(r.off.passed)} → ${f(r.on.passed)} | ${f(r.off.third)} → ${f(r.on.third)} | ${f(r.on.by.normal)} / ${f(r.on.by.margin)} / ${f(r.on.by.retain)} | ${pct(r.on.probe.oneFail, r.on.probe.oneN)} (${r.on.probe.oneN}) vs ${pct(r.on.probe.normFail, r.on.probe.normN)} (${r.on.probe.normN})`),
+  ].join(NL);
+  const table = [drillTable('DRILLS A new  ', dA), drillTable('DRILLS B hist ', dB), drillTable('DRILLS A 6 wk ', d6), rulesTable, earTable('EAR A new  ', eA), earTable('EAR B hist ', eB), earTable('EAR A 6 wk ', e6)].join(NL + NL);
   console.log(table);
   // (`SIM_OUT=<file>` writes the table: vitest hides a passing test's console)
   if (process.env.SIM_OUT) writeFileSync(process.env.SIM_OUT, table);
@@ -402,8 +473,20 @@ describe('learner rate in drills and ear: the 3-week simulation (owner 2026-12-0
     // and no learner of any kind is worse with pace in the new-learner runs
     for (const r of dA) expect(r.on.passed).toBeGreaterThanOrEqual(r.off.passed - PASS_NOISE);
   });
+  it('G5 drills: the one-day passes (margin, retention) are no easier to fail later than the normal 2-day ones', () => {
+    // pooled over every kind (pace on, both pass rules); + 5 points at most
+    const all = [...dA, ...dB, ...d6].map((r) => r.on.probe);
+    const one = all.reduce((a, x) => ({ n: a.n + x.oneN, f: a.f + x.oneFail }), { n: 0, f: 0 });
+    const norm = all.reduce((a, x) => ({ n: a.n + x.normN, f: a.f + x.normFail }), { n: 0, f: 0 });
+    expect(one.n).toBeGreaterThan(0);
+    expect(one.f / one.n).toBeLessThanOrEqual(norm.f / Math.max(1, norm.n) + 0.05);
+    // no slow learner passes an element it could not play cleanly on a later day
+    for (const r of [DA.slow, D6.slow]) expect(r.on.probe.oneUnder).toBe(0);
+    // and the new rules never cost a learner passes
+    for (const r of dR) expect(r.on.passed).toBeGreaterThanOrEqual(r.off.passed - PASS_NOISE);
+  });
   it('G3 drills: the pass standard never changes', () => {
-    expect([PASS_TAKES, PASS_DAYS, PASS_SHARE, MEASURE_TAKES, MEASURE_DAYS]).toEqual([3, 2, 0.95, 2, 2]);
+    expect([PASS_TAKES, PASS_DAYS, PASS_SHARE, MEASURE_TAKES, MEASURE_DAYS, MARGIN_SHARE]).toEqual([3, 2, 0.95, 2, 2, 1.2]);
     for (const r of [...dA, ...dB, ...d6]) expect(r.on.falsePass + r.off.falsePass).toBe(0);
     // at a pace of 1 or below the knobs are today's constants exactly; above, the climb stays within 1.15
     expect(drillKnobs(1)).toEqual(DRILL_DEFAULTS);
