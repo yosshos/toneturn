@@ -42,6 +42,9 @@
   outline: 1.5px solid var(--ink-c);
 }
 .dn-cursor { stroke: var(--ink-c); stroke-width: 4; opacity: 1; }
+/* L-092 / S-072–S-078 (ui/notationPrefs.ts, one switch for every notation view): the moving cursor off hides each
+   notation cursor (staff playhead, score cursor, tab column, drum notation line) */
+:root[data-cursor='off'] :is(.staff-now, .score-cursor, .tab-col-now, .dn-cursor) { display: none !important; }
 :root[data-theme] .orb.sounding { box-shadow: var(--sx) 5px 0 var(--outline); }
 
 /* ---------------------------------------------------------------- no pale yellow: notices and disabled buttons */
@@ -228,7 +231,7 @@ html[data-motion='reduced'] .pocket .pm-needle { transition: none; }
 .cc-bar.band { background: var(--bg-2); }
 .cc-bar.band .cc-chord { color: var(--ink-soft); }
 /* now: a lemon strip on top with an ink edge, and a lemon underline that fills across the bar in time */
-.cc-bar.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--now); border-bottom: 1.5px solid var(--ink-c); }
+.cc-bar.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--now); border-bottom: 1.5px solid var(--ink-c); opacity: var(--bar-now-alpha, 1); }
 .cc-progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--now); border-top: 1.5px solid var(--ink-c); transition: width 60ms linear; }
 html[data-motion='reduced'] .cc-progress { transition: none; }
 /* a loop selection: lilac hatching, never lemon */

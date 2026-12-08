@@ -44,6 +44,7 @@ import { DEFAULT_PRIVACY, effectivePrivacy, type Preset, type Privacy, type Who 
 import { BlockedList } from './Community';
 import { cloudConfigured } from '../cloud/cloud';
 import { setDated } from '../engine/datedLog';
+import { NotationSettings } from './NotationSettings';
 
 interface Props {
   t: Strings;
@@ -65,6 +66,8 @@ interface Props {
   ratings?: Ratings;
   /** PM §6.4: the shown level of each of my courses (courseProgress.courseLevelsOf). */
   courseLevels?: Record<string, number | null>;
+  /** The piano course's measured reading level (the cursor hint's threshold, notationPrefs.ts). */
+  readingLevel?: number | null;
 }
 
 /** SPEC-PRACTICE-SESSION §7: Practice — the daily practice length (5–180, steps of 5) and practice days a week (3–7). */
@@ -282,7 +285,7 @@ function ChannelSelfCard({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings
   );
 }
 
-export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, ratings, courseLevels }: Props) {
+export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, ratings, courseLevels, readingLevel = null }: Props) {
   const [talk, setTalkOn] = useTalk();
   const kokoro = useNarratorStatus();
   const [busy, setBusy] = useState(false);
@@ -815,6 +818,8 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
               </div>
               <p className="field-hint">{t.showNotesHint}</p>
             </fieldset>
+            {/* L-092 / S-072–S-078: the notation engine's cursor and bar highlight, for every notation view */}
+            <NotationSettings lang={lang === 'he' ? 'he' : 'en'} s={s} onChange={onChange} readingLevel={readingLevel} />
             <label className="check">
               <input type="checkbox" checked={s.reducedMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches} onChange={(e) => onChange({ reducedMotion: e.target.checked })} />
               {t.reducedMotion}

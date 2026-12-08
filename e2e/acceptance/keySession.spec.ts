@@ -169,7 +169,7 @@ test('key session C major: eight hands-free takes, stop, resume', async ({ page 
   // cursor
   const cur = recs[0].cursor.concat(recs[2].cursor);
   // a backward move on the same line only (a line change moves down, which is fine)
-  const jumps = cur.slice(1).filter((c, i) => c.x - cur[i].x < -40 && Math.abs(c.y - cur[i].y) < 20);
+  const jumps = cur.slice(1).filter((c, i) => c.x - cur[i].x < -40 && Math.abs(c.y - cur[i].y) < 20 && c.line === cur[i].line);
   const pastEnd = cur.filter((c) => c.lastHeadR > 0 && c.x > c.lastHeadR + 30);
   judge('L-084, S-071, S-079, S-065', [
     [`the cursor moves forward through the take (${cur.length} samples)`, cur.length > 10],

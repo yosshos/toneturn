@@ -399,6 +399,12 @@ export interface Settings {
   /** Display (0.41): text size (root scale). The colour-blind opt-in was removed: the v2 mark palette (teal / pink heads,
    *  tangerine / purple ticks, each with a shape twin) is the safe one for everybody (COURSE-FEEDBACK-UI §4.1). */
   textScale?: number;
+  /** The notation engine (owner 2026-12-06, L-092 / S-072–S-078; ui/notationPrefs.ts): the moving cursor in every
+   *  notation view (absent = on), the current-bar highlight's opacity 0–1 (absent = 1; 0 = off), and the high-reading
+   *  hint ("try without the cursor") once dismissed. Synced: the learner's choice, not the device's. */
+  notationCursor?: boolean;
+  notationBarAlpha?: number;
+  cursorHintSeen?: boolean;
   /** Profile (SPEC-SOCIAL §1): nickname, country flag, picture (instrument icon + colour, or a cropped photo). */
   nickname?: string;
   /** Today's "choose a nickname" row was dismissed. */

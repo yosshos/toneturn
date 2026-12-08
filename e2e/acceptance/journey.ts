@@ -25,7 +25,7 @@ export interface TakeRec {
   before: string;
   after: string;
   marks: { ok: number; wrong: number; missed: number; early: number; late: number; ghost: number; extra: number };
-  cursor: { t: number; x: number; y: number; svgL: number; svgR: number; lastHeadR: number }[];
+  cursor: { t: number; x: number; y: number; svgL: number; svgR: number; lastHeadR: number; line: string }[];
   shot?: string;
   linesAfter: Line[];
   clock: string;
@@ -35,7 +35,9 @@ export interface TakeRec {
 /** Sample the staff's now-cue (its x against the drawn music) every ~80 ms while a take runs. */
 export async function sampleCursor(page: Page, ms: number) {
   return page.evaluate(async (ms) => {
-    const out: { t: number; x: number; y: number; svgL: number; svgR: number; lastHeadR: number }[] = [];
+    // `line`: the staff line / system the cue sits in (a phone pages one system at a time: the next line can sit at the
+    // same height, so a line change is told by the line, not by y)
+    const out: { t: number; x: number; y: number; svgL: number; svgR: number; lastHeadR: number; line: string }[] = [];
     const t0 = performance.now();
     while (performance.now() - t0 < ms) {
       const c = document.querySelector('.staff-now') as HTMLElement | null;
@@ -44,7 +46,7 @@ export async function sampleCursor(page: Page, ms: number) {
         const svg = c.parentElement?.querySelector('svg');
         const sb = svg?.getBoundingClientRect();
         const heads = svg ? [...svg.querySelectorAll('.vf-notehead, .vf-stavenote')].map((h) => h.getBoundingClientRect().right) : [];
-        out.push({ t: performance.now() - t0, x: r.left + r.width / 2, y: r.top, svgL: sb?.left ?? 0, svgR: sb?.right ?? 0, lastHeadR: heads.length ? Math.max(...heads) : 0 });
+        out.push({ t: performance.now() - t0, x: r.left + r.width / 2, y: r.top, svgL: sb?.left ?? 0, svgR: sb?.right ?? 0, lastHeadR: heads.length ? Math.max(...heads) : 0, line: c.closest('[data-ht-system], [data-staff-line]')?.getAttribute('data-ht-system') ?? c.closest('[data-staff-line]')?.getAttribute('data-staff-line') ?? '' });
       }
       await new Promise((r) => setTimeout(r, 80));
     }

@@ -2301,7 +2301,7 @@ button.chip.on {
 .score-view svg { display: block; }
 .score-bar { all: unset; position: absolute; box-sizing: border-box; border-radius: 6px; cursor: pointer; }
 .score-bar.range { background: rgba(92, 242, 181, 0.12); }
-.score-bar.now { background: rgba(255, 201, 77, 0.22); outline: 2px solid rgba(255, 166, 0, 0.55); }
+.score-bar.now { background: rgba(255, 201, 77, calc(0.22 * var(--bar-now-alpha, 1))); outline: 2px solid rgba(255, 166, 0, calc(0.55 * var(--bar-now-alpha, 1))); }
 .score-bar:focus-visible { outline: 2px solid #2b6cff; }
 /* owner 2026-12-05: repeats — bar numbers, the jump marker on the bar before a jump (lit a bar early), the pass label */
 .score-num { position: absolute; transform: translateY(-2px); font-size: 11px; line-height: 1; color: #555; pointer-events: none; }
@@ -2721,6 +2721,12 @@ button.chip.on {
 .coach-bar .coach-line { flex: 1; margin: 0; font-weight: 600; line-height: 1.35; }
 .coach-bar .coach-meta { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
 .coach-bar .coach-btns { display: flex; gap: 4px; }
+/* S-100 / S-129: the offered asides after a miss (Slower, Loop bar N) — small text links, never a row of big buttons */
+.coach-bar .coach-aside { display: inline-flex; gap: 12px; font-size: 13px; white-space: nowrap; }
+/* L-092: the notation settings (cursor switch, bar-highlight slider) — one compact block, the same in Settings and Drills */
+.notation-settings { display: grid; gap: 8px; }
+.notation-range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.notation-range output { min-width: 3.2em; text-align: end; color: var(--ink-dim); font-size: 13px; }
 /* owner 2026-11-27: how much of the session is left, always visible (phones too) */
 .coach-bar .coach-clock { flex-basis: 100%; display: flex; align-items: center; gap: 8px; margin-top: -4px; }
 .coach-clock-bar { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }

@@ -67,7 +67,8 @@ for (const vp of [
     const t2 = await t2p;
     const play2 = await shot(page, `notation-take2-${vp.tag}`);
     // backward moves on the same line only (a line change moves down)
-    const back = cur.slice(1).filter((c, i) => c.x - cur[i].x < -30 && Math.abs(c.y - cur[i].y) < 20).length;
+    // (a phone paging one system at a time shows the next line at the same height: a line change is told by the line)
+    const back = cur.slice(1).filter((c, i) => c.x - cur[i].x < -30 && Math.abs(c.y - cur[i].y) < 20 && c.line === cur[i].line).length;
     const past = cur.filter((c) => c.lastHeadR > 0 && c.x > c.lastHeadR + 25).length;
     const stall = cur.length > 4 ? Math.max(...cur.slice(1).map((c, i) => c.t - cur[i].t)) : 0;
     const label = `(${vp.tag})`;

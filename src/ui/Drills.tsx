@@ -153,10 +153,13 @@ import { BidiText, plainText } from './BidiText';
 import { TakeReview } from './TakeReview'; // COURSE-FEEDBACK-UI slice 2: the one-screen review
 import { hasFingering, shownDrill, type OwnFingerings } from '../engine/drills/ownFingering';
 import { FingerKeys, OwnFingeringLink } from './OwnFingering';
+import { NotationSettings } from './NotationSettings';
+import { pianoReadingLevel } from './notationPrefs';
+import { pianoViewOf } from './drillSettings';
 import { NewBestTempo, newBestOf } from './studio/NewBestTempo';
 import { syncOwnFingering } from '../storage/analysis';
 import { ErrorMap, barMarks, worstBar } from './ErrorMap'; // slice 3: loop the spot
-import { barOfBeat, LOOP_PASSES, loopBpm, sliceDrill } from '../engine/drills/slice';
+import { barOfBeat, drillBars, LOOP_MAX, LOOP_PASSES, loopBpm, sliceDrill } from '../engine/drills/slice';
 import { reachedOf } from '../engine/drills/reached';
 // Voice leading (AUDIT-CONTENT-THEORY §ה.2): the chord symbols + first voicing, the voices as lanes, the stage lessons.
 import { VoiceLeadLessons, VoiceLeadScore } from './VoiceLeadScore';
@@ -326,7 +329,15 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
       </>
     );
   if (!isGuitarDrill(drill) && drill.goal.vl) return <VoiceLeadScore drill={drill} result={result} beat={beat} lang={lang} />;
-  if (!isGuitarDrill(drill)) return <DrillStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
+  if (!isGuitarDrill(drill)) {
+    const staff = <DrillStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
+    // L-091: the piano view — the staff, the keyboard (the keys lit as they come / sound) or both; a result always shows
+    // the staff (its marks say what happened)
+    const pv = drill.sung ? 'staff' : pianoViewOf(ds);
+    if (pv === 'staff' || result) return staff;
+    const keys = <FingerKeys drill={drill} beat={beat} lang={lang} />;
+    return pv === 'keys' ? <div data-piano-view-shown="keys">{keys}</div> : <>{staff}{keys}</>;
+  }
   if (drill.show === 'none' && !result) return <EarCard drill={drill} beat={beat} lang={lang} bpm={bpm} roles={roles} />;
   // AUDIT-6 TAB reading: show 'tab' draws TAB only, whatever the player's view.
   const view = drill.show === 'staff' ? 'staff' : drill.show === 'tab' ? 'tab' : (ds.guitarView ?? 'tab');
@@ -845,6 +856,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           onChange={setDs}
           onCalib={() => setView(ds.instrument === 'drums' ? { k: 'kit' } : { k: 'calib' })}
           styleFocus={<StyleChips course={courseOfInstrument(ds.instrument)} lang={lang === 'he' ? 'he' : 'en'} focus={focusOf(settings, courseOfInstrument(ds.instrument))} onChange={(f) => onSettings({ styleFocus: withFocus(settings, courseOfInstrument(ds.instrument), f) })} />}
+          notation={<NotationSettings lang={lang === 'he' ? 'he' : 'en'} s={settings} onChange={onSettings} readingLevel={ds.instrument === 'piano' || !ds.instrument ? pianoReadingLevel(items) : null} />}
         />
       </main>
     );
@@ -1734,7 +1746,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const freeOk = (d: Drill) => !noRubatoFor(d, atTarget);
   const [cTake, setCTake] = useState<CoachTake | null>(() => (coach && coachRef.current ? coachTake(coach, coachRef.current, items, ds.keyOrder, freeOk) : null));
   // SPEC-CLIMB-SYNC §9.2a: `showMe` — a reset take: the bar OFFERS Show me (never played by itself; the next count-in skips it)
-  const [cLine, setCLine] = useState<{ line: { en: string; he: string }; end: boolean; clean: boolean | null; showMe?: boolean } | null>(null);
+  const [cLine, setCLine] = useState<{ line: { en: string; he: string }; end: boolean; clean: boolean | null; showMe?: boolean; /** §9.2a the spot fix's bar (0-based): the loop on it follows the line by itself. */ spot?: number } | null>(null);
   // SPEC-KEY-SESSION-2 §6: the stage strip as it was when the take began (it never runs ahead of the score on the result)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const svAtTake = useMemo(() => (coach && coachRef.current && cTake ? stageView(coach, coachRef.current, { ...items, ...local.current }, cTake) : null), [cTake]);
@@ -2210,8 +2222,22 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // Loop the spot (COURSE-FEEDBACK-UI slice 3): bars picked on the error map, played at −10 % until 2 clean passes.
   // Loop takes are practice: they never move the item's ladder or level.
   const [sel, setSel] = useState<[number, number] | null>(null);
-  const [loop, setLoop] = useState<{ from: number; to: number; passes: number } | null>(null);
+  const [loop, setLoop] = useState<{ from: number; to: number; passes: number; takes?: number } | null>(null);
   const [loopRes, setLoopRes] = useState<TakeMetrics | null>(null);
+  // S-100 / S-129 in the hands-free coach: a loop take counts the next one in by itself; 2 clean passes (or LOOP_MAX
+  // takes) and the session carries on where it was (no button between takes)
+  const loopTimer = useRef<number | null>(null);
+  const exitLoopRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!coach || !loop || !loopRes) return;
+    const over = loop.passes >= LOOP_PASSES || (loop.takes ?? 0) >= LOOP_MAX;
+    loopTimer.current = window.setTimeout(() => (over ? exitLoopRef.current() : (setLoopRes(null), setAgain(true), setTake((t) => t + 1))), COACH_REVIEW_MS);
+    return () => {
+      if (loopTimer.current) window.clearTimeout(loopTimer.current);
+      loopTimer.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loopRes]);
   // Slice 5: the running take's settled notes, drawn on the score while it is played (practice; calm = none).
   const [live, setLive] = useState<LiveTake | null>(null);
   // Slice 5: the count-in is running (the first head pulses); slice 8: the improvised notes heard (note-role dots).
@@ -2600,7 +2626,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       local.current[ns.itemId] = ns;
       onItem?.(ns);
     }
-    setCLine({ line: nx.line, end: nx.end, clean: dl?.voidLine ? null : m.verdict === 'clean', ...(nx.showMe ? { showMe: true } : {}) });
+    setCLine({ line: nx.line, end: nx.end, clean: dl?.voidLine ? null : m.verdict === 'clean', ...(nx.showMe ? { showMe: true } : {}), ...(nx.spot !== undefined ? { spot: nx.spot } : {}) });
     if (nx.end) setLastCoachLine(nx.line);
     // the run's place for the day: kept after every take; a run that reached its end has nothing left to continue
     if (nx.end) {
@@ -2626,9 +2652,28 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           setCPaused(true);
           return;
         }
+        // §9.2a the same bar twice (S-129): the spot fix the line names is played — that bar looped at about −10 % until
+        // 2 clean passes, then the session carries on (hands-free; the loop's own button leaves it sooner)
+        if (nx.spot !== undefined) {
+          const sb = nx.spot;
+          cTimer.current = window.setTimeout(() => startCoachLoop(sb, sb), Math.max(0, COACH_REVIEW_MS - (performance.now() - t0)));
+          return;
+        }
         // The result stays on the score a moment (at least ~1.8 s), then the next take counts in.
         cTimer.current = window.setTimeout(() => coachGo(), Math.max(0, COACH_REVIEW_MS - (performance.now() - t0)) + 300);
       });
+  };
+  /** S-100 / S-129: the coach steps aside into the loop (bars `from`…`to` of the take, about −10 %); its timer and voice
+   *  stop until the loop ends (exitLoop resumes the session). */
+  const startCoachLoop = (from: number, to: number) => {
+    setCPaused(true);
+    if (cTimer.current) window.clearTimeout(cTimer.current);
+    cTimer.current = null;
+    cSpeech.current?.abort();
+    setLoop({ from, to, passes: 0, takes: 0 });
+    setLoopRes(null);
+    setAgain(true);
+    setTake((k) => k + 1);
   };
   const coachGo = () => {
     if (!coach || !coachRef.current) return;
@@ -2753,7 +2798,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   };
   // Piano fingering on the score: the review's "Other fingering?" and (the switch on) the next-key finger.
   const pianoFingered = !isGuitarDrill(drill) && !isDrumDrill(drill) && !drill.sung && hasFingering(drill);
-  const fingerKeysOn = pianoFingered && ds.showFingering && stage !== 'free' && drill.show !== 'none' && !fadedOn;
+  const fingerKeysOn = pianoFingered && ds.showFingering && stage !== 'free' && drill.show !== 'none' && !fadedOn && pianoViewOf(ds) === 'staff';
   const freeN = Math.min(RUBATO_CLEAN, (stateOf(drill).rubato?.free ?? 0) + 1);
   const he = lang === 'he';
   const stageTx = rubatoOnly ? (he ? 'רובאטו: אקורד, עצירה, ואז המנגינה — בלי קצב' : 'Rubato: a chord, a stop, then the melody — no pulse') : stage === 'free' ? (he ? `בלי קצב — הצלילים בלבד (${freeN}/${RUBATO_CLEAN})` : `Free time — the notes only (${freeN}/${RUBATO_CLEAN})`) : stage === 'quarters' ? (he ? 'ברבעים, ♩60 — צליל על כל פעמה' : 'In quarters, ♩60 — a note on every beat') : null;
@@ -2794,7 +2839,89 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // M5d: answering the calibration label never takes over the hands-free flow
     if (hf && b && !b.closest('[data-hf-bar]') && !b.closest('[data-diag-ask]')) hfStop();
   };
+  // Loop the spot / Slower (S-100, S-129): ONE view for the list run and the hands-free coach — the bars picked (or the
+  // whole item) at about −10 % (slice.ts loopBpm) until 2 clean passes. Loop takes are practice: they never move the
+  // item's ladder or level. In the coach they flow by themselves and end back in the session.
+  const exitLoop = () => {
+    if (loopTimer.current) window.clearTimeout(loopTimer.current);
+    loopTimer.current = null;
+    setLoop(null);
+    setLoopRes(null);
+    if (coach && cTake) {
+      setCPaused(false);
+      coachGo();
+      return;
+    }
+    setRes(null);
+    setAgain(false);
+    setTake((t) => t + 1);
+  };
+  exitLoopRef.current = exitLoop;
+  const loopSrc = coach ? takeDrill : drill;
+  const loopEl = loop
+    ? (() => {
+        const ld = sliceDrill(loopSrc, loop.from, loop.to);
+        const lb = loopBpm(coach ? playBpm : bpm, npbOf(loopSrc), drill.startBpm);
+        const label = loop.from === loop.to ? `${loop.from + 1}` : `${loop.from + 1}–${loop.to + 1}`;
+        const whole = coach ? (he ? 'חזרה לסשן' : 'Back to the session') : he ? 'כל התרגיל' : 'Whole item';
+        const passed = loop.passes >= LOOP_PASSES;
+        const nextTx = passed ? (he ? `${LOOP_PASSES} נקיים — בחזרה לכל התרגיל` : `${LOOP_PASSES} clean — back to the whole item`) : he ? `נקי ${loop.passes}/${LOOP_PASSES} ב־♩ ${lb}` : `Clean ${loop.passes}/${LOOP_PASSES} at ♩ ${lb}`;
+        return (
+          <div className="drill-run" data-drill={drill.itemId} data-loop={label} data-loop-passes={loop.passes} {...(coach ? { 'data-coach-loop-run': '1' } : {})}>
+            <p className="loop-bar" data-loop-bar="1">
+              <b>{he ? 'לולאה' : 'Loop'}</b>
+              <span>
+                {loop.from === loop.to ? (he ? 'תיבה' : 'bar') : he ? 'תיבות' : 'bars'} <bdi dir="ltr">{label}</bdi> · <bdi dir="ltr">♩ {lb}</bdi>
+              </span>
+              <span className="loop-passes" aria-label={he ? `${loop.passes} מתוך ${LOOP_PASSES} נקיים` : `${loop.passes} of ${LOOP_PASSES} clean`}>
+                {Array.from({ length: LOOP_PASSES }, (_, k) => (
+                  <i key={k} className={k < loop.passes ? 'on' : ''} />
+                ))}
+              </span>
+              <button className="link" onClick={exitLoop} data-loop-exit="1">
+                {whole}
+              </button>
+            </p>
+            <DrillScore drill={ld} ds={ds} result={loopRes} beat={loopRes ? -1 : beat} lang={lang} bpm={lb} live={loopRes ? null : live} cue={!loopRes && counting} />
+            {!loopRes && (
+              <DrillTake
+                key={`loop:${loop.from}-${loop.to}:${take}`}
+                autoStart={again}
+                drill={ld}
+                bpm={lb}
+                lang={lang}
+                cal={cal}
+                onDone={(m) => (setBeat(-1), setLoopRes(m), setLoop((l) => (l ? { ...l, passes: l.passes + (m.verdict === 'clean' ? 1 : 0), takes: (l.takes ?? 0) + 1 } : l)))}
+                onBeat={setBeat}
+                drumsOk={headphones}
+                onDrums={onHeadphones}
+                kit={kit}
+                liveMarks={ds.liveMarks !== 'never'}
+                onLive={setLive}
+                onCount={setCounting}
+              />
+            )}
+            {loopRes && coach && (
+              <p className="coach-line" aria-live="polite" data-loop-line="1">
+                {nextTx}
+              </p>
+            )}
+            {loopRes && !coach && (
+              <TakeReview drill={drill} cal={cal}
+                m={loopRes}
+                lang={lang}
+                next={nextTx}
+                onAgain={() => (setLoopRes(null), setAgain(true), setTake((t) => t + 1))}
+                onNext={exitLoop}
+                nextLabel={whole}
+              />
+            )}
+          </div>
+        );
+      })()
+    : null;
   if (coach && cTake) {
+    if (loopEl) return loopEl;
     const cs = coachRef.current!;
     const ksInfo = cs.ks ? cTake.stageInfo : undefined;
     // owner 2026-11-27: "step 1 of 1" said nothing in a one-step session (a teacher's assignment) — the clock below says it
@@ -2986,6 +3113,22 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // Owner 2026-12-06 (no blank boxes): while the brief card is open the card says the task, so the coach's line is not
     // repeated — the bar then collapses to its clock and buttons (one row), never an empty grey box
     const barText = cLine ? cLine.line[lang] : cDemo ? (he ? 'מקשיבים קודם…' : 'Listen first…') : cs.ks && briefFor().open ? '' : announce({ ...cTake, stage }, lang);
+    // S-100 / S-129 (hands-free, short feedback): after a missed timed take the bar OFFERS two small asides — the whole
+    // item slower (about −10 %) or the worst bar looped — never played by themselves; ignored, the session flows on
+    const cBars = res && !res.voided && !stage && cLine && cLine.clean === false && !cLine.end && cLine.spot === undefined ? drillBars(takeDrill).length : 0;
+    const cWorst = cBars > 1 && res ? worstBar(barMarks(takeDrill, res.m)) : null;
+    const asideEl = cBars ? (
+      <span className="coach-aside" data-coach-aside="1">
+        <button type="button" className="link" onClick={() => startCoachLoop(0, cBars - 1)} data-coach-slower="1">
+          {he ? 'לאט יותר' : 'Slower'}
+        </button>
+        {cWorst !== null && (
+          <button type="button" className="link" onClick={() => startCoachLoop(cWorst, cWorst)} data-coach-loop={cWorst}>
+            {he ? `לולאה: תיבה ${cWorst + 1}` : `Loop bar ${cWorst + 1}`}
+          </button>
+        )}
+      </span>
+    ) : null;
     const bar = (
       <div className={`coach-bar ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}${barText ? '' : ' no-line'}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
         {barText ? (
@@ -2997,6 +3140,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {cLine && !cLine.end && fgEl}
         {cLine && !cLine.end && diagEl}
         {cLine && !cLine.end && res && (resLine || cLine.showMe) && <DiagLine line={resLine ?? cLine.line} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
+        {asideEl}
         <span className="coach-meta">{stepTx}</span>
         <span className="coach-btns">
           {cLine && !cLine.end && (
@@ -3085,7 +3229,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       </div>
     );
   }
-  const exitLoop = () => (setLoop(null), setLoopRes(null), setRes(null), setAgain(false), setTake((t) => t + 1));
   // SPEC-FINGERING (0.182): the train run — the broken spot alone, the fingering shown, free time then the tempo ladder
   if (fgTrain) {
     const { st, d: td, m: tm } = fgTrain;
@@ -3109,60 +3252,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       </div>
     );
   }
-  if (loop) {
-    const ld = sliceDrill(drill, loop.from, loop.to);
-    const lb = loopBpm(bpm, npbOf(drill), drill.startBpm);
-    const label = loop.from === loop.to ? `${loop.from + 1}` : `${loop.from + 1}–${loop.to + 1}`;
-    const whole = he ? 'כל התרגיל' : 'Whole item';
-    const passed = loop.passes >= LOOP_PASSES;
-    return (
-      <div className="drill-run" data-drill={drill.itemId} data-loop={label} data-loop-passes={loop.passes}>
-        <p className="loop-bar" data-loop-bar="1">
-          <b>{he ? 'לולאה' : 'Loop'}</b>
-          <span>
-            {loop.from === loop.to ? (he ? 'תיבה' : 'bar') : he ? 'תיבות' : 'bars'} <bdi dir="ltr">{label}</bdi> · <bdi dir="ltr">♩ {lb}</bdi>
-          </span>
-          <span className="loop-passes" aria-label={he ? `${loop.passes} מתוך ${LOOP_PASSES} נקיים` : `${loop.passes} of ${LOOP_PASSES} clean`}>
-            {Array.from({ length: LOOP_PASSES }, (_, k) => (
-              <i key={k} className={k < loop.passes ? 'on' : ''} />
-            ))}
-          </span>
-          <button className="link" onClick={exitLoop} data-loop-exit="1">
-            {whole}
-          </button>
-        </p>
-        <DrillScore drill={ld} ds={ds} result={loopRes} beat={loopRes ? -1 : beat} lang={lang} bpm={lb} live={loopRes ? null : live} cue={!loopRes && counting} />
-        {!loopRes && (
-          <DrillTake
-            key={`loop:${loop.from}-${loop.to}:${take}`}
-            autoStart={again}
-            drill={ld}
-            bpm={lb}
-            lang={lang}
-            cal={cal}
-            onDone={(m) => (setBeat(-1), setLoopRes(m), setLoop((l) => (l ? { ...l, passes: l.passes + (m.verdict === 'clean' ? 1 : 0) } : l)))}
-            onBeat={setBeat}
-            drumsOk={headphones}
-            onDrums={onHeadphones}
-            kit={kit}
-            liveMarks={ds.liveMarks !== 'never'}
-            onLive={setLive}
-            onCount={setCounting}
-          />
-        )}
-        {loopRes && (
-          <TakeReview drill={drill} cal={cal}
-            m={loopRes}
-            lang={lang}
-            next={passed ? (he ? `${LOOP_PASSES} נקיים — בחזרה לכל התרגיל` : `${LOOP_PASSES} clean — back to the whole item`) : he ? `נקי ${loop.passes}/${LOOP_PASSES} ב־♩ ${lb}` : `Clean ${loop.passes}/${LOOP_PASSES} at ♩ ${lb}`}
-            onAgain={() => (setLoopRes(null), setAgain(true), setTake((t) => t + 1))}
-            onNext={exitLoop}
-            nextLabel={whole}
-          />
-        )}
-      </div>
-    );
-  }
+  if (loopEl) return loopEl;
   // The error map of the last take (one cell a bar) and the bars Loop plays: the picked ones, or the worst bar.
   const bm = res ? barMarks(takeDrill, res.m) : [];
   const wb = worstBar(bm);
@@ -3405,7 +3495,7 @@ function CoachDemo({ drill, brief, bpm, lang, onBeat, onDone }: { drill: Drill; 
   );
 }
 
-function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus }: { lang: Lang; ds: DrillSettings; onChange: (p: Partial<DrillSettings>) => void; onCalib: () => void; /** SPEC-STYLE-FOCUS: the course's style chips. */ styleFocus?: React.ReactNode }) {
+function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus, notation }: { lang: Lang; ds: DrillSettings; onChange: (p: Partial<DrillSettings>) => void; onCalib: () => void; /** SPEC-STYLE-FOCUS: the course's style chips. */ styleFocus?: React.ReactNode; /** L-092: the notation engine's cursor + bar highlight (the same control as Settings → Display). */ notation?: React.ReactNode }) {
   const tx = T[lang];
   const seg = <K extends keyof DrillSettings>(key: K, opts: Record<string, string>) => (
     <div className="chips" role="radiogroup">
@@ -3444,6 +3534,7 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus }: { lang: 
             ))}
           </div>
         </div>
+        {notation}
         {toggle('inPath', tx.inPath)}
         {toggle('inWorkout', tx.inWorkout)}
         <button className="btn ghost" onClick={onCalib} data-kit-open="1">
@@ -3462,6 +3553,20 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus }: { lang: 
       {/* SPEC-STYLE-FOCUS §3, §6: one setting — the course's styles (replaces the piano emphasis, the bass track and
           the guitar add-ons / style, which no longer hide anything: every family is open). */}
       {styleFocus && <div className="row row-col">{styleFocus}</div>}
+      {(ds.instrument ?? 'piano') === 'piano' && (
+        // L-091: what an exercise shows while it is played — staff, keyboard or both (the result keeps the staff's marks)
+        <div className="row" data-piano-view-row="1">
+          <span>{lang === 'he' ? 'תצוגה' : 'Show'}</span>
+          <div className="chips" role="radiogroup">
+            {(['staff', 'keys', 'both'] as const).map((v) => (
+              <button key={v} role="radio" aria-checked={pianoViewOf(ds) === v} className={`chip ${pianoViewOf(ds) === v ? 'on' : ''}`} onClick={() => onChange({ pianoView: v })} data-piano-view={v}>
+                {v === 'staff' ? (lang === 'he' ? 'תווים' : 'Staff') : v === 'keys' ? (lang === 'he' ? 'מקלדת' : 'Keyboard') : lang === 'he' ? 'שניהם' : 'Both'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {notation}
       {(ds.instrument ?? 'piano') !== 'piano' && (
         <>
           <div className="row">

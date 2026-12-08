@@ -275,6 +275,23 @@ export const CHAL_GAP = 6;
 export const CHAL_P = 1 / 3;
 export const CHAL_SURE = 4;
 export const CHAL_FAILS = 2;
+/** SPEC-PRACTICE-INTELLIGENCE §5.2: at most this many challenge takes in one session. */
+export const CHAL_MAX = 2;
+/** §5.2: no challenge in the session's last this many minutes. */
+export const CHAL_TAIL_MIN = 5;
+/** §5.2: the second challenge is kept for minute 8 on (the first may come earlier). */
+export const CHAL_SECOND_MIN = 8;
+/**
+ * SPEC-PRACTICE-INTELLIGENCE §5.2 (S-051): may a challenge take come now? At most CHAL_MAX in a session, none in its
+ * last CHAL_TAIL_MIN minutes, the second only from minute CHAL_SECOND_MIN. The one window rule of every coach (the key
+ * session and the family coach). `had`: challenges given so far this session.
+ */
+export function chalWindowOk(had: number, startedAt: number, now: number, minutes: number): boolean {
+  if (had >= CHAL_MAX) return false;
+  const el = (now - startedAt) / 60_000;
+  if (el > minutes - CHAL_TAIL_MIN) return false;
+  return had === 0 || el >= CHAL_SECOND_MIN;
+}
 
 const lv = (fam: FamilyDef, c: CoachState): LevelDef => fam.levels[c.step];
 const inf = (l: LevelDef): StageInfo => l.stage!;
@@ -1777,7 +1794,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (s1.code === 'run' || l !== take.level || c.spec !== take.spec || take.probe || ch.pending) return;
     const d1 = stageDrill(l, c.spec);
     const k1 = comfortKey(d1);
-    if ((ch.tidy[s1.rung] ?? 0) < 2 || c.takes - ch.lastAt < CHAL_GAP || (ch.fails[k1] ?? 0) >= CHAL_FAILS) return;
+    if ((ch.tidy[s1.rung] ?? 0) < 2 || c.takes - ch.lastAt < CHAL_GAP || (ch.fails[k1] ?? 0) >= CHAL_FAILS || !chalWindowOk(ch.had, c.startedAt, now, minutesOf(c))) return;
     ch.eligible++;
     const go = chalDraw(ch.seed, c.takes) < CHAL_P || (ch.had === 0 && ch.eligible >= CHAL_SURE);
     if (!go) return;
