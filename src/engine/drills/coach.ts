@@ -71,7 +71,7 @@ export interface CoachState {
   slower: number;
   weak: CoachSpot[];
   /** A warm-up take (the step below, a key the player knows) or a weak spot being revisited. */
-  side: (CoachSpot & { kind: 'warmup' | 'review'; spec: number; loose?: boolean; /** Owner Q42 (warmUp.ts): the warm-up's one repeat after a miss, at this ♩. */ redo?: number }) | null;
+  side: (CoachSpot & { kind: 'warmup' | 'review'; spec: number; /** Owner Q42 (warmUp.ts): the warm-up's one repeat after a miss, at this ♩. */ redo?: number }) | null;
   /** The step's first take: the coach plays it once before asking for it. */
   demo: boolean;
   takes: number;
@@ -178,14 +178,11 @@ export interface CoachState {
 
 /** How a coach take is saved (review B2): a warm-up (the side warm-up or the session's warm take) or a lead-in is no
  *  evidence of the tempo reached (ladder.ts TakeOpts.kind); every other take is a working take. */
-export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm' | 'loose'> | null | undefined): { kind?: 'warm' | 'lead' | 'loosen' } =>
-  !t ? {} : t.loose ? { kind: 'loosen' } : t.warm || t.kind === 'warmup' ? { kind: 'warm' } : t.kind === 'lead' ? { kind: 'lead' } : {};
+export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> | null | undefined): { kind?: 'warm' | 'lead' } =>
+  !t ? {} : t.warm || t.kind === 'warmup' ? { kind: 'warm' } : t.kind === 'lead' ? { kind: 'lead' } : {};
 
 /** Owner Q44/Q46 (2026-12-06): how a coach take is offered to the ladder as the item's measuring take (TakeOpts.measure). */
 export const measureOf = (t: Pick<CoachTake, 'coldCheck'> | null | undefined): { measure?: true } => (t?.coldCheck ? { measure: true } : {});
-
-/** PI §6.2א step 1: the loosening warm-up's tempo, this share of the item's reached tempo ("50–60 % of the reliable"). */
-export const LOOSE_SHARE = 0.55;
 
 /**
  * SPEC-SPIRAL-PRACTICE §4.1: does a coach take qualify for the cold measurement (ladder.ts TakeOpts.coldOk)? Pulsed and
@@ -280,9 +277,6 @@ export interface CoachTake {
   held?: boolean;
   /** The session's first take on a known item, played under the working tempo (tempoRule.ts warm-up). */
   warm?: boolean;
-  /** PI §6.2א step 1: the loosening warm-up — the main item slow and legato (LOOSE_SHARE of its reached tempo), no
-   *  measured cell: it never warms the item (ladder.ts TakeOpts kind 'loosen'), so its cold check still comes. */
-  loose?: boolean;
   /** SPEC-DIAGNOSTIC-FEEDBACK §5.3: the retake right after a void — traced as a normal take (never a probe / retention / review). */
   afterVoid?: boolean;
   /** Owner 2026-12-06 (variation.ts): a variation take — the plain item (`item`) through a dynamics lens or with an approach
@@ -441,56 +435,7 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
     armLead(fam0, c, items, order);
     if (!c.lead) c.side = probe ? null : side;
   }
-  armWarmElsewhere(fam, c, items, order);
   return c;
-}
-
-/**
- * Owner 2026-12-05 (a session never starts straight at a high tempo) with SPEC-SPIRAL-PRACTICE §2.5 (the cold check): the
- * session still opens with a warm-up, but on another item when there is one the learner played clean before (and may
- * play) — the same exercise in a key outside the spiral's set, else in the set; on a list run (one key) another of the
- * run's exercises in this key — so the warm-up
- * warms only its own item and every main item's first take at tempo that day is its cold check. A run of one item in one
- * key keeps the warm take on that item (the warm-up wins; that day's cold check waits). A side warm-up or lead-in already
- * there, a placement probe, an item never played, or a teacher's "exactly this" (byte-for-byte as before): nothing here.
- */
-function armWarmElsewhere(fam0: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): void {
-  if (c.side || c.lead || c.probe || c.exact) return;
-  const fam = coachFamOf(fam0, c);
-  const level = levelOf(fam, c.steps[c.step]);
-  const main = drillOf(level, c.spec, c.keys[c.keyIdx], order);
-  if (reachedBpm(achieved(items, main)) <= 0) return;
-  const here = c.keys[c.keyIdx];
-  // (round-2 review) only an item the learner has played clean before, and may play: never a first meeting as a warm-up
-  const played = (d: Drill) => (items[d.itemId]?.cleanBpm ?? 0) > 0;
-  // coordinator 2026-12-07 (PI §6.2 / SPIRAL §2.5): never on an item due for its cold check — the warm-up would warm it
-  // and destroy the measurement. Due = exactly when coachTake would cold-check it: cold now (ladder coldTake — no
-  // qualifying take in the last COLD_GAP, not warmed today). Played or cold-checked within the gap, or warmed: not due.
-  // Owner Q44/Q46 (2026-12-06): due = its measuring take is due today (warmUp.ts measureDue: a finishing tempo from an
-  // earlier day, none measured today)
-  const due = (d: Drill) => measureDue(items[d.itemId], c.startedAt);
-  const others = c.keys.filter((k) => k !== here && played(drillOf(level, c.spec, k, order)));
-  // 1. a key outside the spiral's set that is not due (owner 2026-12-07: a key outside the set may still join it later in
-  // the session — select.ts refills by need — so a due one is never warmed); 2. any key that is not due
-  const notDue = (k: number) => !due(drillOf(level, c.spec, k, order));
-  const key = others.find((k) => !c.spiral?.set.includes(String(k)) && notDue(k)) ?? others.find(notDue);
-  if (key !== undefined) {
-    c.side = { kind: 'warmup', step: c.step, key, spec: c.spec };
-    return;
-  }
-  // a list run (one key): another of its exercises in this key — the next ones first, then the earlier ones
-  const order2 = [...c.steps.keys()].filter((j) => j !== c.step).sort((a, b) => ((a < c.step ? 1 : 0) - (b < c.step ? 1 : 0)) || a - b);
-  for (const j of order2) {
-    const nl = levelOf(fam, c.steps[j]);
-    if (!levelKeys(nl, order).includes(here)) continue;
-    if (c.gate && !coachAllows(fam, nl, items, c.gate.inst, 'coach.start')) continue;
-    if (!played(drillOf(nl, 0, here, order)) || due(drillOf(nl, 0, here, order))) continue;
-    c.side = { kind: 'warmup', step: j, key: here, spec: 0 };
-    return;
-  }
-  // 3. nothing else: the main item slow and legato (PI §6.2א step 1), no measured cell — its cold check still comes.
-  // (A main item that is not due itself keeps the plain warm take on it, coachTake.)
-  if (due(main)) c.side = { kind: 'warmup', step: c.step, key: here, spec: c.spec, loose: true };
 }
 
 /**
@@ -1004,10 +949,6 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
     // (tempoRule.ts: a warm-up is played under the working tempo, WARM_SHARE of it)
     const start = startBpm(items, drill, targetBpmOf(level, drill));
-    if (c.side.loose) {
-      const bpm = c.side.redo ?? Math.max(MIN_BPM, Math.round(LOOSE_SHARE * reachedBpm(achieved(items, drill))));
-      return { drill, level, stage: null, bpm, demo: false, kind: 'warmup', spec: c.side.spec, loose: true };
-    }
     if (c.side.kind === 'warmup') {
       // owner Q42 (warmUp.ts): the declared warm-up at 80 % of the tempo reached (its one repeat after a miss lower)
       const r = reachedBpm(achieved(items, drill));
@@ -1033,8 +974,8 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   // qualifying take of it in the hour before the session, none since, no warm-up on it today) is the cold measurement,
   // not a warm-up on the same item — that would warm the item and no take of it would be cold that day. Full click, at
   // max(normal start, 0.95 × the item's target) once its best reached 0.95 × the target.
-  // (the session's very first take stays its warm-up — owner 2026-12-05: never straight at a high tempo; armWarmElsewhere
-  // puts it on another item whenever there is one)
+  // (the session's very first take stays its warm-up — owner 2026-12-05: never straight at a high tempo; owner Q42
+  // 2026-12-06 "80% warm-up then last tempo": on the SAME item, the measuring take right after it — L-149, 2026-12-08)
   // Owner Q44/Q46 (2026-12-06): the cold check is the measuring take — due (warmUp.ts measureDue: a finishing tempo from an
   // earlier day, none measured today) and played at last time's finishing tempo, whatever the warm-up did (a measurement
   // never moves with the warm-up); one per item and session.
@@ -1193,7 +1134,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   // (the cold check keeps its own rule, PI §6.2א: not clean → today starts a little lower, no grade)
   /** The coach's start tempo for this item (a "reset" with no clean take today goes back to it: missGrade ctx.start). */
   const startOf = (): number => coachTake(fam0, { ...c, at: undefined, side: null, lead: undefined }, items, order, freeOk).bpm;
-  // a warm-up (the session's warm take, a side warm-up, the loose one) is no evidence: no grade, no clean pulse, no day start
+  // a warm-up (the session's warm take, a side warm-up) is no evidence: no grade, no clean pulse, no day start
   const warmish = !!take.warm || take.kind === 'warmup';
   const mg: MissGrade | null = timed && !clean && m.verdict !== 'almost' && !take.coldCheck
     ? missGrade(m, { nps: tNps, best: itNow?.cleanBpm ? (itNow.cleanBpm * npbT) / 60 : undefined, lastClean: c0.lastClean?.[gid], reliable: itNow ? (reachedOf(itNow, now) * npbT) / 60 : undefined, run: c0.miss?.id === gid ? c0.miss : null, bars, warm: warmish, start: (startOf() * npbT) / 60 })
@@ -1740,7 +1681,7 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   if (c0.vary?.off) return nx;
   const plainId = take.drill.itemId;
   const clean = m.verdict === 'clean';
-  const mem = varyNote(c0.vary, plainId, clean && take.stage === null && take.kind === 'main' && !take.warm && !take.loose);
+  const mem = varyNote(c0.vary, plainId, clean && take.stage === null && take.kind === 'main' && !take.warm);
   const done: CoachNext = { ...nx, state: { ...nx.state, vary: mem } };
   const e = mem.items[plainId];
   if (nx.end || nx.rest || !clean || e.dec) return done;

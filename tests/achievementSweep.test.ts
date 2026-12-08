@@ -144,10 +144,11 @@ describe('shared achievement memory: the rules', () => {
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 6, cleanBpm: 100, goalBpm: 140, last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: 100, cv: 0 }] } };
     expect(startBpm(items, X, itemTargetBpm(X))).toBe(90);
     const takes = runCoach(cellFam(), items, { skilled: true, noProbe: true, walk: true, resumeAt: 0 }, 2, T0);
-    // (a run of one item in one key, due for its measuring take: the loose warm-up first — coordinator 2026-12-07 — then
-    // the measuring take at last time's finishing tempo — owner Q42/Q44, an item from before it: the tempo reached, ♩100 —
-    // never from the goal ♩140)
-    expect(takes[0].loose).toBe(true);
+    // (a run of one item in one key, due for its measuring take: the declared warm-up on it at 80 % first — owner Q42,
+    // L-149 2026-12-08 — then the measuring take at last time's finishing tempo — owner Q42/Q44, an item from before it:
+    // the tempo reached, ♩100 — never from the goal ♩140)
+    expect(takes[0].warm && takes[0].declared).toBe(true);
+    expect(takes[0].bpm).toBe(80);
     expect(takes[1].coldCheck).toBe(true);
     expect(takes[1].bpm).toBe(100);
     expect(takes[1].bpm).toBeLessThan(140);
@@ -155,21 +156,24 @@ describe('shared achievement memory: the rules', () => {
   it('past the level target, By topic climbs from where the learner is — never capped back down to the target', () => {
     const tgt = itemTargetBpm(X);
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] } };
-    // no other key played before: the loose warm-up on this item (coordinator 2026-12-07), then its measuring take at
+    // the declared warm-up on this item (owner Q42, L-149 2026-12-08), then its measuring take at
     // last time's finishing tempo (owner Q42/Q44: an item from before it, the tempo reached) — above the target, never
     // capped back down to it
     const [w, t] = runCoach(fam('scales'), items, topicBg, 2, T0);
-    expect(w.loose).toBe(true);
+    expect(w.warm && w.declared).toBe(true);
+    expect(w.drill.itemId).toBe(X.itemId);
     expect(t.drill.itemId).toBe(X.itemId);
     expect(t.coldCheck).toBe(true);
     expect(t.bpm).toBe(Math.round(tgt * 1.8));
     expect(t.bpm).toBeGreaterThan(tgt);
-    // another key played before: the warm-up is there; this key's first take is its measuring take at last time's tempo
+    // another key played before: the warm-up is still on this item (owner Q42: the same item as the take after it); then its
+    // measuring take at last time's tempo
     const C = specDrills(scales3, 0, order).find((d) => d.spec.key === 0)!;
     // (a fresh copy: the run above warmed X up today, and a warmed-up item is not cold)
     const both = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] }, [C.itemId]: { ...newItem(C), takes: 4, cleanBpm: 60, last: '2026-12-03T10:00:00Z', history: [{ at: '2026-12-03T10:00:00Z', bpm: 60, cv: 0 }] } };
     const two = runCoach(fam('scales'), both, topicBg, 2, T0);
-    expect(two[0].kind).toBe('warmup');
+    expect(two[0].warm && two[0].declared).toBe(true);
+    expect(two[0].drill.itemId).toBe(X.itemId);
     expect(two[1].drill.itemId).toBe(X.itemId);
     expect(two[1].coldCheck).toBe(true);
     expect(two[1].bpm).toBe(Math.round(tgt * 1.8));
