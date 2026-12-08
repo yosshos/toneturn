@@ -472,7 +472,22 @@ const gen = (s: DrillSpec, key: number): Drill | null => {
 };
 const fmt = (e: Ev) => `${e.beat}:[${e.ps.join(',')}]`;
 
-interface Found { leap: Map<string, string[]>; dbl: Map<string, string[]>; lt: Map<string, string[]>; iiV: string[]; dom13: string[] }
+/** Raw leaps: in one hand, the lowest (or highest) note of one onset to the next moves a 4th or more. Used only to
+ *  prove a leap-tagged drill still leaps; the smoothness rule itself is `leaps` above. */
+function rawLeaps(notes: { pitch: number; beat: number; hand?: string }[]): number {
+  const by = new Map<string, Map<number, number[]>>();
+  for (const n of notes) {
+    const h = by.get(n.hand ?? '') ?? by.set(n.hand ?? '', new Map()).get(n.hand ?? '')!;
+    (h.get(n.beat) ?? h.set(n.beat, []).get(n.beat)!).push(n.pitch);
+  }
+  let c = 0;
+  for (const h of by.values()) {
+    const on = [...h.entries()].sort((a, b) => a[0] - b[0]).map(([, ps]) => [Math.min(...ps), Math.max(...ps)]);
+    for (let i = 1; i < on.length; i++) if (Math.abs(on[i][0] - on[i - 1][0]) >= 5 || Math.abs(on[i][1] - on[i - 1][1]) >= 5) c++;
+  }
+  return c;
+}
+interface Found { leap: Map<string, string[]>; /** Leap-tagged generators (leaps on purpose) → how many takes leap: a tag must stay true. */ tagged: Map<string, number>; dbl: Map<string, string[]>; lt: Map<string, string[]>; iiV: string[]; dom13: string[] }
 let FOUND: Found | null = null;
 function sweep(): Found {
   if (FOUND) return FOUND;
@@ -481,6 +496,7 @@ function sweep(): Found {
   const lt = new Map<string, string[]>();
   const iiV = new Set<string>();
   const dom13 = new Set<string>();
+  const tagged = new Map<string, number>();
   const add = (m: Map<string, string[]>, k: string, x: string) => (m.get(k) ?? m.set(k, []).get(k)!).push(x);
   const seenChart = new Set<string>();
   const only = process.env.VL_ONLY ? new RegExp(process.env.VL_ONLY) : null;
@@ -495,6 +511,10 @@ function sweep(): Found {
       if (!tag.leap) {
         const ls = leaps(d.notes, { allVoices: ROOTLESS.test(it.spec.kind) || !!tag.forms, melodyTop: !!tag.melody, forms: !!tag.forms });
         if (ls.length) add(leap, it.key, `${it.id} key ${key}: ${ls[0].hand} ${fmt(ls[0].from)} -> ${fmt(ls[0].to)} (moves ${ls[0].move}, could ${Math.max(2, ls[0].opt)}) ×${ls.length}`);
+      } else {
+        // owner 2026-12-08: leap drills stay leap drills — the voice-leading rule never smooths them away
+        const n = rawLeaps(d.notes);
+        tagged.set(it.key, (tagged.get(it.key) ?? 0) + (n > 0 ? 1 : 0));
       }
       if (!tag.doubles) {
         const ds = doublings(d.notes).filter((e) => !(tag.outer && outerOnly(e)));
@@ -533,7 +553,7 @@ function sweep(): Found {
       }
     }
   }
-  FOUND = { leap, dbl, lt, iiV: [...iiV], dom13: [...dom13] };
+  FOUND = { leap, tagged, dbl, lt, iiV: [...iiV], dom13: [...dom13] };
   const rep = process.env.VL_REPORT;
   if (rep) {
     const dump = (name: string, m: Map<string, string[]>) => [...m.entries()].sort().map(([k, xs]) => `${name}\t${k}\t${xs.length}\t${xs[0]}`);
@@ -596,6 +616,11 @@ describe('voice-leading sweep (owner 2026-12-07): every progression drill, 12 ke
     const unexpected = [...f.leap.entries()].filter(([k]) => !(k in PENDING_LEAP)).map(([k, xs]) => `${k} (${xs.length}): ${xs[0]}`);
     expect(unexpected).toEqual([]);
     expect(Object.keys(PENDING_LEAP).filter((k) => !f.leap.has(k))).toEqual([]);
+  }, 1_200_000);
+  it('leaps on purpose stay: every leap-tagged generator (stride, walking bass, root position, …) still leaps in some key (owner 2026-12-08)', () => {
+    const f = sweep();
+    expect(f.tagged.size).toBeGreaterThan(0);
+    expect([...f.tagged.entries()].filter(([, n]) => n === 0).map(([k]) => k)).toEqual([]);
   }, 1_200_000);
   it('no doubled pitch class in a voicing beyond the tagged and pending generators; classical textures never double the leading tone', () => {
     const f = sweep();
