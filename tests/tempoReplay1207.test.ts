@@ -16,7 +16,9 @@ import { missGrade, noTempoPenalty, tempoStep } from '../src/engine/drills/tempo
 import type { FamilyDef } from '../src/engine/drills/generate';
 
 const fams = families('piano');
-const T0 = Date.parse('2026-12-07T08:00:00');
+// one instant in every time zone (08:00 in Israel, where the acceptance run was replayed): a local-time parse gave
+// another session path under TZ=UTC (a 4-octave ♩92 take where the looser player's 5.4 % RH unevenness is "almost")
+const T0 = Date.parse('2026-12-07T06:00:00Z');
 
 /** Every written note at the click ♩ plus `off(beat index)` ms — both hands together at a beat (MIDI). `hands` keeps only those. */
 function played(d: Drill, bpm: number, off: (k: number) => number = () => 0, hands?: string[]): PlayedNote[] {

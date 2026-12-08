@@ -274,6 +274,13 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
     wrong += bad;
     const correct = bad === 0 && [...required].every((p) => pcs.has(p));
     const taken = new Set<number>();
+    // A chord written across both hands, apart (hl-tb / hl-7b: the LH root under the RH's 3rd and 5th, no doubled root —
+    // voice-leading ledger 2026-12-07): a written note is found in any octave only on its own hand's side of the gap, so
+    // one hand's full chord (the RH's root two octaves above the written bass) is one hand played (L-134), not the item.
+    const hiL = Math.max(...c.idx.filter((i) => exp[i].hand === 'L').map((i) => exp[i].pitch));
+    const loR = Math.min(...c.idx.filter((i) => exp[i].hand === 'R').map((i) => exp[i].pitch));
+    const split = Number.isFinite(hiL) && Number.isFinite(loR) && hiL < loR ? (hiL + loR) / 2 : null;
+    const onSide = (m: number, e: (typeof exp)[number]) => split === null || (e.hand === 'L' ? played[m].pitch <= split : e.hand === 'R' ? played[m].pitch >= split : true);
     for (const i of c.idx) {
       const e = exp[i];
       let j = members.find((m) => !taken.has(m) && played[m].pitch === e.pitch);
@@ -281,7 +288,7 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
       // the RH's note of that name (which scrambled the voice-leading measure).
       if (j === undefined)
         j = members
-          .filter((m) => !taken.has(m) && mod12(played[m].pitch) === mod12(e.pitch))
+          .filter((m) => !taken.has(m) && mod12(played[m].pitch) === mod12(e.pitch) && onSide(m, e))
           .sort((a, b) => Math.abs(played[a].pitch - e.pitch) - Math.abs(played[b].pitch - e.pitch))[0];
       if (j !== undefined) {
         taken.add(j);
