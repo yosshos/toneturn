@@ -62,6 +62,14 @@ ROWS = [
          catalogue='BWV 772', level=5, levelBasis='common teaching order (hint)',
          technique=['counterpoint', 'independence', 'scales'], essential=True,
          sourceEdition=bga3_edition('printed p. 1, PDF page 17', 'the notes agree in every bar.')),
+    dict(id='bach-invention-09', **BACH, **BGA3,
+         title=dict(en='Invention No. 9 in F minor', he='אינוונציה מס׳ 9 בפה מינור'),
+         catalogue='BWV 780', level=6, levelBasis='common teaching order (hint)',
+         technique=['counterpoint', 'independence', 'legato'], essential=True,
+         sourceEdition=bga3_edition('printed p. 10',
+                                    'the notes agree in every bar but one: in the last bar (34) Peters prints the '
+                                    'left hand\'s final F an octave higher (F3) than the BGA (F2); the BGA reading is '
+                                    'kept. Peters adds a few courtesy accidentals that change no pitch.')),
     dict(id='bach-invention-12', **BACH, **BGA3,
          title=dict(en='Invention No. 12 in A', he='אינוונציה מס׳ 12 בלה מז׳ור'),
          catalogue='BWV 783', level=6, levelBasis='common teaching order (hint)',

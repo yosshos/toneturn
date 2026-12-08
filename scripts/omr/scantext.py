@@ -14,7 +14,7 @@ Comments: a line starting with # or " # " to the end of a line.
 Tokens: a pitch is a letter, accidentals (# / b, or n for a printed natural), octave (c4 = middle C), all as printed
 (the key signature is NOT applied: write the sounding spelling). ':' + 1/2/4/8/16/32 + dots sets the written value,
 which carries over to the next tokens until changed. 'r' is a rest, [a,b,c] a chord, a trailing '~' ties into the
-next note of the voice with the same pitch, a leading 'g' marks a grace note (no length; the value is the printed
+next note of the voice with the same pitch, a leading 'g' marks a grace note (but gb5 is G flat, not a grace B; no length; the value is the printed
 one), 't3' before a group of values in brackets {..} is a triplet: t3{c5:8 d5 e5}.
 Each voice must fill its bar exactly (a voice may be left out of a bar). Bars are numbered from 1 (the pickup bar 0)."""
 import re
@@ -24,7 +24,9 @@ from fractions import Fraction as F
 STEP = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
 VAL = {1: F(4), 2: F(2), 4: F(1), 8: F(1, 2), 16: F(1, 4), 32: F(1, 8), 64: F(1, 16)}
 TYPE = {1: 'whole', 2: 'half', 4: 'quarter', 8: 'eighth', 16: '16th', 32: '32nd', 64: '64th'}
-TOK = re.compile(r'(g?)(r|\[[^\]]+\]|[a-g](?:#|b|n|x|bb)*-?\d)(?::(\d+)(\.*))?(~?)$')
+# the grace 'g' is not taken when the token is itself a G-flat pitch (gb5 = G flat, gbb5 = G double flat): a grace
+# B natural is written gbn5 (a grace B flat has no spelling yet; none is printed in the transcribed pieces)
+TOK = re.compile(r'(g(?!b{1,2}-?\d)|)(r|\[[^\]]+\]|[a-g](?:#|b|n|x|bb)*-?\d)(?::(\d+)(\.*))?(~?)$')
 PITCH = re.compile(r'([a-g])((?:#|x|b|n)*)(-?\d)$')
 
 

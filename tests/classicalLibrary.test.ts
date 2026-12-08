@@ -108,7 +108,7 @@ describe('the library browser (pure)', () => {
     expect(browseLibrary(LIBRARY, { technique: 'counterpoint' }, 'en').every((x) => x.technique.includes('counterpoint'))).toBe(true);
     // the eleven complete Mutopia inventions (1, 6, 9, 12 are CC BY-SA there) and the ones transcribed from the
     // Bach-Gesellschaft scan (scan_build.py), each work once (the engraved excerpts of 8 and 13 are listed as the full pieces)
-    const inventions = [1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 15].map((n) => `bach-invention-${String(n).padStart(2, '0')}`);
+    const inventions = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((n) => `bach-invention-${String(n).padStart(2, '0')}`);
     expect(browseLibrary(LIBRARY, { q: 'invention' }, 'en').map((x) => x.id).sort()).toEqual(inventions);
     expect(browseLibrary(LIBRARY, { q: 'BWV 846' }, 'en').map((x) => x.id)).toEqual(['wtc1-prelude-c']);
     expect(browseLibrary(LIBRARY, { q: 'אינוונציה' }, 'he').length).toBe(inventions.length);
