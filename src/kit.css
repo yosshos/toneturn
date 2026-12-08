@@ -223,3 +223,22 @@
 :root:root .k-card.ps-cal .cal-2 { fill: color-mix(in srgb, var(--c2-acc) 50%, var(--card)); background: color-mix(in srgb, var(--c2-acc) 50%, var(--card)); }
 :root:root .k-card.ps-cal .cal-3 { fill: color-mix(in srgb, var(--c2-acc) 75%, var(--card)); background: color-mix(in srgb, var(--c2-acc) 75%, var(--card)); }
 :root:root .k-card.ps-cal .cal-4 { fill: var(--c2-acc); background: var(--c2-acc); }
+
+/* ───────── 7 Me and the Settings hub ───────── */
+.me-pc { display: flex; align-items: center; gap: 12px; min-width: 0; }
+:root:root .me-avatar { position: relative; border: 0; background: none; padding: 0; cursor: pointer; flex: none; border-radius: 50%; box-shadow: none; }
+.me-pencil { position: absolute; inset-inline-end: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--c2-acc); border: 1px solid var(--line); }
+.me-pc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.me-pc-tx b { font: 500 1.125rem/1.3 var(--font, inherit); overflow-wrap: anywhere; color: var(--ink); }
+.me-pc-tx small { font-size: 0.8125rem; color: var(--ink-dim); }
+.me-courses { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.me-courses .k-stats { margin: 0; }
+.me-courses .k-stats b { font-size: 0.9375rem; }
+.me-more { margin-top: 10px; }
+.me-edit-pic { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
+.me-edit-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.me-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; font-size: 0.8125rem; color: var(--ink-dim); }
+.me-field input { height: 44px; border: 1px solid var(--line-strong, var(--line)); border-radius: 12px; padding: 0 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 1rem; }
+.me-field .k-rows { margin: 0; }
+:root:root .set-hub .set-secs { display: block; }
+:root:root .set-hub .set-sec.on { background: var(--c2-soft); border-radius: 10px; }

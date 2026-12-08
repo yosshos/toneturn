@@ -337,7 +337,7 @@
    "ui/levelTestMigrate.ts": 1,
    "ui/paper/Gallery.tsx": 2,
    "ui/ProgressOverTime.tsx": 1,
-   "ui/SettingsScreen.tsx": 2,
+   "ui/SettingsScreen.tsx": 1,
    "ui/TeachPhrase.tsx": 1,
    "ui/TodayCards.tsx": 1,
    "ui/Workout.tsx": 1

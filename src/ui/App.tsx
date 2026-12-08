@@ -5307,6 +5307,8 @@ export function App() {
           onFindLevel={() => sideNav('placement')}
           onCheck={() => ((fromMe.current = true), go('diagnostics'))}
           onSettings={() => ((fromMe.current = true), go('settings'))}
+          signedIn={!!user}
+          onSignIn={() => ((fromMe.current = true), (location.hash = '#/settings/account'))}
         />
       )}
       {route === 'skills' && (

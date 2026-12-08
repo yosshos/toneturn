@@ -1032,7 +1032,6 @@ const DECIDE = {
   'partner counts': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: true },
   'songbook': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
   'string lanes': { ear: false, voice: false, keys: false, guitar: true, bass: true, drums: false },
-  'squad instrument': { ear: false, voice: true, keys: true, guitar: true, bass: false, drums: false },
   'PITCH_MEMORY_COURSES': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
 } satisfies Record<string, Record<CourseId, boolean>>;
 const LITERAL_LISTS: ListSite[] = [
@@ -1121,7 +1120,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'ui/Learned.tsx', anchor: 'export const AREAS: AreaId[] = ', name: 'AREAS', content: 'learning areas, not courses' },
   { file: 'ui/levelTestMigrate.ts', anchor: 'const COURSES: CourseId[] = ', name: 'COURSES (level test v1)', content: 'one-time legacy migration' },
   { file: 'ui/ProgressOverTime.tsx', anchor: 'if (course && ', name: 'per-course lick filter', rule: 'courses-with:HubInst' },
-  { file: 'ui/SettingsScreen.tsx', anchor: '{(', after: '<div className="seg sq-seg" role="radiogroup">', name: 'squad instrument', decide: 'squad instrument', space: 'course', why: 'the instrument a squad member lists (profile)' },
   { file: 'ui/TeachPhrase.tsx', anchor: '{(', after: '<select value={inst} onChange={(e) => set({ inst', name: 'phrase instrument chips', rule: 'union:LickInstrument' },
   { file: 'ui/TodayCards.tsx', anchor: 'export const PITCH_MEMORY_COURSES: CourseId[] = ', name: 'PITCH_MEMORY_COURSES', decide: 'PITCH_MEMORY_COURSES', space: 'course', why: 'Ear / voice card' },
   { file: 'ui/Workout.tsx', anchor: '{(', after: '<div className="wk-presets" role="group">', name: 'workout presets', content: 'preset ids, not courses' },

@@ -200,8 +200,7 @@
     "tc-card": 1
   },
   "src/ui/SettingsScreen.tsx": {
-    "set-card": 22,
-    "ss-ic": 1
+    "set-card": 22
   },
   "src/ui/SinceLesson.tsx": {
     "pt-card": 1
