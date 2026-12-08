@@ -116,19 +116,25 @@ test('climb by topic: the step size follows the accuracy of the take before (sam
   // a step: two timed takes in a row on the same item at the same click, the first one clean (no wrong or missed note, no
   // "almost" / miss / warm-up line) — the step is the second take's speed over the first's
   const cleanRec = (r: TakeRec) => r.take.kind === 'timed' && r.marks.wrong === 0 && r.marks.missed === 0 && !/almost|again|slower|miss|warm-up|same tempo|target reached|click/i.test(r.after);
-  const steps: { prec: boolean; pct: number }[] = [];
+  // ACC-HARNESS (2026-12-08): each step is read against the largest step allowed at its speed (tempoRule stepCap: up to
+  // +20 % at 2 notes a second, less when faster), so a step at ♩59 and one at ♩78 compare fairly
+  const stepCap = (n: number) => Math.max(0.035, Math.min(0.2, 0.2 * Math.pow(2 / Math.max(n, 0.1), 1.16)));
+  const steps: { prec: boolean; pct: number; share: number }[] = [];
   for (let i = 1; i < recs.length; i++) {
     const a = recs[i - 1];
     const b = recs[i];
-    if (b.take.itemId === a.take.itemId && b.take.kind === 'timed' && cleanRec(a) && (b.take.click ?? 'all') === (a.take.click ?? 'all')) steps.push({ prec: a.label === 'precise', pct: (nps(b.take) / nps(a.take) - 1) * 100 });
+    if (b.take.itemId === a.take.itemId && b.take.kind === 'timed' && cleanRec(a) && (b.take.click ?? 'all') === (a.take.click ?? 'all')) {
+      const pct = (nps(b.take) / nps(a.take) - 1) * 100;
+      steps.push({ prec: a.label === 'precise', pct, share: pct / (100 * stepCap(nps(a.take))) });
+    }
   }
   const avg = (xs: number[]) => (xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : NaN);
-  const pStep = avg(steps.filter((s) => s.prec).map((s) => s.pct));
-  const sStep = avg(steps.filter((s) => !s.prec).map((s) => s.pct));
+  const pStep = avg(steps.filter((s) => s.prec).map((s) => s.share));
+  const sStep = avg(steps.filter((s) => !s.prec).map((s) => s.share));
   const sh = await shot(page, 'tempo-topic-climb-390');
   judge('L-150, S-042, S-043', [
     [`the tempo rises after clean takes (same-item steps %: ${steps.map((s) => `${s.prec ? 'P' : 'S'}${s.pct.toFixed(1)}`).join(' ') || 'none'})`, steps.some((s) => s.pct > 0)],
-    [`a precise take earns a bigger step than a sloppy-clean one (avg ${pStep.toFixed(1)} % vs ${sStep.toFixed(1)} %)`, pStep > sStep],
+    [`a precise take earns a bigger step than a sloppy-clean one, as a share of the largest step at its speed (avg ${(100 * pStep).toFixed(0)} % vs ${(100 * sStep).toFixed(0)} % of the cap; shares ${steps.map((s) => `${s.prec ? 'P' : 'S'}${(100 * s.share).toFixed(0)}`).join(' ')})`, pStep > sStep],
     ['steps are not one fixed grid (more than one step size)', new Set(steps.map((s) => s.pct.toFixed(0))).size > 1],
   ], `${seq} | ${sh}`);
   gate();

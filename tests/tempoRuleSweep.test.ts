@@ -13,7 +13,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { keySessionLadder } from '../src/engine/drills/stages';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterMiss, dropNps, floorBpm, freeSlips, HOLDS_BACK, MIN_BPM, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, retryStep, slowerBpm, slowerOffer, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
+import { afterMiss, dropNps, floorBpm, freeSlips, HOLDS_BACK, MIN_BPM, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, PRECISE_FROM, PRECISE_FULL, precisionOf, retryStep, slowerBpm, slowerOffer, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
 import { stepUpBpm, type PlanState } from '../src/engine/piece/coach';
 import { missDrop } from '../src/engine/drills/keyCoach';
 import { loopBpm } from '../src/engine/drills/slice';
@@ -651,24 +651,47 @@ describe('one tempo step for every coach (§9.2b)', () => {
     expect(upNps(2, 0.5)).toBeCloseTo(2 * (1 + stepCap(2) * 0.5), 6);
     // faster: a smaller share
     expect(upNps(6, 1) / 6).toBeLessThan(upNps(2, 1) / 2);
-    expect(upNps(2, 1, { best: 2.4 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.5), 6);
+    // near the edge: a sloppy-clean take (q ≤ PRECISE_FROM) halved; a precise one (L-150) eased to NEAR_DAMP ** 0.5
+    expect(upNps(2, 0.5, { best: 2.2 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.5 * 0.5), 6);
+    expect(upNps(2, 1, { best: 2.4 })).toBeCloseTo(2 * (1 + stepCap(2) * Math.SQRT1_2), 6);
     // a step from under the item's own best wins it back (2 → 2.4 = 2·(1+0.2): the full step reaches it)
     expect(upNps(2, 1, { best: 2.4, own: 2.4 })).toBeCloseTo(2.4, 6);
     expect(upNps(2, 1, { best: 2.3, own: 2.3 })).toBeCloseTo(2.3, 6);
-    // the halved step already past it: halved as before; at or over it: halved
-    expect(upNps(2, 1, { best: 2.19, own: 2.19 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.5), 6);
-    expect(upNps(6, 1, { best: 6, own: 6 })).toBeCloseTo(6 * (1 + stepCap(6) * 0.5), 6);
+    // the eased step already past it: eased as before; at or over it: eased
+    expect(upNps(2, 1, { best: 2.19, own: 2.19 })).toBeCloseTo(2 * (1 + stepCap(2) * Math.SQRT1_2), 6);
+    expect(upNps(6, 1, { best: 6, own: 6 })).toBeCloseTo(6 * (1 + stepCap(6) * Math.SQRT1_2), 6);
+    expect(upNps(6, 0.5, { best: 6, own: 6 })).toBeCloseTo(6 * (1 + stepCap(6) * 0.5 * 0.5), 6);
     // the stall it fixes (spiral, 2026-12-07): back a notch under the item's ♩74 (2 notes a beat), the climb wins it back
     const b74 = (74 * 2) / 60;
     expect(upNps((68 * 2) / 60, 1, { best: b74, own: b74 }) * 30).toBeGreaterThanOrEqual(74 - 1e-6);
     expect(stepCtx({ cleanBpm: 74 }, { npb: 2, now: 0 }).own).toBeCloseTo(b74, 9);
-    expect(upNps(2, 1, { start: 1.5 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.6), 6);
+    expect(upNps(2, 1, { start: 1.5 })).toBeCloseTo(2 * (1 + stepCap(2) * Math.sqrt(0.6)), 6);
+    expect(upNps(2, 0.5, { start: 1.5 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.5 * 0.6), 6);
     expect(upNps(2, 1, { target: 2.1 })).toBe(2.1);
     // catch-up: the cap doubles, up to the reliable tempo
     expect(upNps(2, 1, { reliable: 3 })).toBeCloseTo(2 * (1 + 2 * stepCap(2)), 6);
     expect(upNps(2, 1, { reliable: 2.5 })).toBeCloseTo(2.5, 6);
     // above 85 % of it: no catch-up
     expect(upNps(2, 1, { reliable: 2.2 })).toBeCloseTo(2 * (1 + stepCap(2)), 6);
+  });
+
+  it('L-150: at the same speed and context a precise take climbs noticeably more than a sloppy-clean one, within the cap', () => {
+    // ♩70–80 in eighths (2.3–2.7 nps), near the best and the target, past +25 % today: the brakes that made both one mark
+    for (const bpm of [70, 72, 75, 78, 80]) {
+      const at = (bpm * 2) / 60;
+      const ctx = { best: at * 1.05, target: at * 1.08, start: at / 1.3 };
+      const step = (q: number) => upNps(at, q, ctx) / at - 1;
+      const precise = step(1);
+      const sloppy = step(PRECISE_FROM - 0.05);
+      // relative to the largest step at that speed (stepCap): noticeably more (at least 1.5× the sloppy-clean share)
+      expect(precise / stepCap(at)).toBeGreaterThan(1.5 * (sloppy / stepCap(at)));
+      // never above the step's own cap (stepCap × q), never past the target
+      expect(precise).toBeLessThanOrEqual(stepCap(at) + 1e-9);
+      expect(upNps(at, 1, ctx)).toBeLessThanOrEqual(ctx.target + 1e-9);
+    }
+    // the brakes are unchanged for a sloppy-clean take
+    expect(precisionOf(PRECISE_FROM)).toBe(0);
+    expect(precisionOf(PRECISE_FULL)).toBe(1);
   });
 
   // every caller × quality band: a near-perfect, a middling and an at-the-limit clean take; the climb grows with q
