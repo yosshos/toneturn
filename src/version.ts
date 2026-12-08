@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.3',
+    date: '2026-12-08',
+    en: ['Skip, I know this on a lesson is remembered on every device', 'What is next shows the path rooms and puts an open checkpoint first', 'The take screen names the MIDI keyboard', 'Demos play the written dynamics', 'Drills open faster after leaving Today'],
+    he: ['״דלג, אני יודע״ בשיעור נשמר בכל המכשירים', '״מה הלאה״ מציג את חדרי המסלול ושם בדיקת שלב פתוחה ראשונה', 'מסך הביצוע מציג את מקלדת ה־MIDI', 'ההדגמות מנגנות את הדינמיקה הכתובה', 'התרגילים נפתחים מהר יותר אחרי מסך היום'],
+  },
+  {
     version: '0.195.2',
     date: '2026-12-08',
     en: ['Today and the Drills hub in the new clean look', 'Drill areas fold into groups; a group you open stays open'],
