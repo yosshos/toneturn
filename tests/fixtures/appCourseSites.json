@@ -984,7 +984,7 @@
    ]
   },
   {
-   "text": "<SettingsScreen t={t} settings={s} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go(meBack())} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />",
+   "text": "<SettingsScreen t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go(meBack())} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />",
    "n": 1,
    "hits": 0,
    "check": "verbatim",

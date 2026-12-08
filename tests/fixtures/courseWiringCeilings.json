@@ -76,7 +76,7 @@
    "ui/Compete.tsx": 1,
    "ui/drillAreas.ts": 1,
    "ui/DrillCreator.tsx": 3,
-   "ui/Drills.tsx": 25,
+   "ui/Drills.tsx": 26,
    "ui/encore/Challenge.tsx": 4,
    "ui/encore/Encore.tsx": 1,
    "ui/encore/EncoreRun.tsx": 2,
@@ -183,7 +183,8 @@
    "ui/TodayCards.tsx": 1,
    "ui/todayTech.ts": 3,
    "ui/TuneUp.tsx": 1,
-   "ui/Workout.tsx": 5
+   "ui/Workout.tsx": 5,
+   "ui/notationPrefs.ts": 1
   },
   "instCompare": {
    "engine/badgeCatalog.ts": 2,
@@ -241,7 +242,7 @@
    "ui/ClassicalLibrary.tsx": 1,
    "ui/dailyPlan.ts": 2,
    "ui/DrillCreator.tsx": 2,
-   "ui/Drills.tsx": 35,
+   "ui/Drills.tsx": 37,
    "ui/DrillTake.tsx": 7,
    "ui/EarVocab.tsx": 1,
    "ui/EnclosureTarget.tsx": 1,

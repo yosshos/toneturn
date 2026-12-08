@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.4',
+    date: '2026-12-08',
+    en: ['Skip, I know this on a lesson is remembered on every device', 'What is next shows the path rooms and puts an open checkpoint first', 'The take screen names the MIDI keyboard; demos play the written dynamics', 'After a missed take: Slower or Loop bar N, hands-free', 'Settings: cursor on or off, bar highlight strength, staff / keyboard / both for piano exercises', 'The cursor never runs past the last note; challenge takes come at most twice a session'],
+    he: ['״דלג, אני יודע״ בשיעור נשמר בכל המכשירים', '״מה הלאה״ מציג את חדרי המסלול ושם בדיקת שלב פתוחה ראשונה', 'מסך הביצוע מציג את מקלדת ה־MIDI; ההדגמות מנגנות את הדינמיקה הכתובה', 'אחרי ביצוע שגוי: ״איטי״ או ״לולאה על תיבה N״, בלי ידיים', 'הגדרות: סמן דלוק או כבוי, עוצמת סימון התיבה, תווים / מקלדת / שניהם בתרגילי פסנתר', 'הסמן לא רץ אחרי התו האחרון; ביצוע אתגר לכל היותר פעמיים באימון'],
+  },
+  {
     version: '0.195.3',
     date: '2026-12-08',
     en: ['Skip, I know this on a lesson is remembered on every device', 'What is next shows the path rooms and puts an open checkpoint first', 'The take screen names the MIDI keyboard', 'Demos play the written dynamics', 'Drills open faster after leaving Today'],

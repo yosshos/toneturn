@@ -676,6 +676,9 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 };
 /** Reviewed raises above the base ceilings (empty: none). */
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'nullishDefault', file: 'ui/Drills.tsx', to: 26, why: 'practice-loop gaps 2026-12-08: the piano exercise view (staff / keyboard / both) and the cursor hint are piano-only (owner L-091/L-092, Q40)' },
+  { ratchet: 'instCompare', file: 'ui/Drills.tsx', to: 37, why: 'practice-loop gaps 2026-12-08: the piano exercise view (staff / keyboard / both) and the cursor hint are piano-only (owner L-091/L-092, Q40)' },
+  { ratchet: 'courseCompare', file: 'ui/notationPrefs.ts', to: 1, why: 'practice-loop gaps 2026-12-08: the piano exercise view (staff / keyboard / both) and the cursor hint are piano-only (owner L-091/L-092, Q40)' },
 ];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
