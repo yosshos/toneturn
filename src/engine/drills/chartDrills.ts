@@ -112,18 +112,21 @@ export const CHART_SETS: Record<string, ChartRef> = {
  *  - `w4-iiv-<deg>`: its ii–V, the ii a m7 into a major target and a m7♭5 into a minor one (W-iiVI; OMT2-4.14);
  *  - `w4-tt-<deg>`: the ii–V of the tritone substitute (♭vi–♭II7 of the target; into a minor target the ii is m7♭5);
  *  - `w4-bd-<deg>`: the backdoor iv7–♭VII7 of the target.
- * The dominant's default colour (owner, after Naus / Berklee): V7/ii 9 ♭13; V7/iii and V7/vi ♭9 ♭13; V7/IV, V7/V and V7 →
- * I 9 13; V7 → i ♭9 ♭13; ♭II7 ♯11; the backdoor ♭VII7 plain. Never a natural 11 on a dominant. The minor rows (`w4m-*`,
- * C minor) take the approaches to i only: the secondary dominants' tensions in a minor key are not verified.
+ * The dominant's default colour (owner 2026-12-08, memory dominant-tensions-2026-12-08): a secondary dominant into a MINOR
+ * target takes ♭9 ♭13 (V7/ii, V7/iii, V7/vi; V7 → i; in minor V7/iv), into a MAJOR target 9 13 (V7/IV, V7/V, V7 → I; in
+ * minor V7/III, V7/VI); the ♯9 is an optional colour on V7/iii and V7/vi only (the colour axis, `@s9`, never the default);
+ * ♭II7 ♯11; the backdoor ♭VII7 into a major target the Lydian dominant 9 ♯11 13 (the ♯11 is the target's 3rd). Never a
+ * natural 11 on a dominant. The backdoor into a minor target stays a plain ♭VII7 (its colour is not verified). The minor
+ * rows (`w4m-*`, C minor) take the approaches to i, and the V7 to iv, III and VI.
  */
 function wave4Sets(): Record<string, ChartRef> {
   // [id, numeral, target, V7 of it, its ii, the tritone ii–V, the backdoor]
   const DEG: [string, string, string, string, string, [string, string], [string, string]][] = [
-    ['I', 'I', 'Cmaj7', 'G13', 'Dm7', ['Abm7', 'Db7#11'], ['Fm7', 'Bb7']],
-    ['ii', 'ii', 'Dm7', 'A9b13', 'Em7b5', ['Bbm7b5', 'Eb7#11'], ['Gm7', 'C7']],
+    ['I', 'I', 'Cmaj7', 'G13', 'Dm7', ['Abm7', 'Db7#11'], ['Fm7', 'Bb13#11']],
+    ['ii', 'ii', 'Dm7', 'A7b9b13', 'Em7b5', ['Bbm7b5', 'Eb7#11'], ['Gm7', 'C7']],
     ['iii', 'iii', 'Em7', 'B7b9b13', 'F#m7b5', ['Cm7b5', 'F7#11'], ['Am7', 'D7']],
-    ['IV', 'IV', 'Fmaj7', 'C13', 'Gm7', ['Dbm7', 'Gb7#11'], ['Bbm7', 'Eb7']],
-    ['V', 'V', 'G13', 'D13', 'Am7', ['Ebm7', 'Ab7#11'], ['Cm7', 'F7']],
+    ['IV', 'IV', 'Fmaj7', 'C13', 'Gm7', ['Dbm7', 'Gb7#11'], ['Bbm7', 'Eb13#11']],
+    ['V', 'V', 'G13', 'D13', 'Am7', ['Ebm7', 'Ab7#11'], ['Cm7', 'F13#11']],
     ['vi', 'vi', 'Am7', 'E7b9b13', 'Bm7b5', ['Fm7b5', 'Bb7#11'], ['Dm7', 'G7']],
   ];
   const out: Record<string, ChartRef> = {};
@@ -141,7 +144,30 @@ function wave4Sets(): Record<string, ChartRef> {
   add('w4m-iiv-i', 'Cm6', 'Dm7b5 G7b9b13', 'Cm6', 'iiø7–V7–i', 'iiø7–V7–i', true);
   add('w4m-tt-i', 'Cm6', 'Abm7b5 Db7#11', 'Cm6', 'The tritone ii–V into i (♭viø7–♭II7)', 'ה־ii–V של תחליף הטריטון אל i (♭viø7–♭II7)', true);
   add('w4m-bd-i', 'Cm6', 'Fm7 Bb7', 'Cm6', 'The backdoor into i (iv7–♭VII7)', 'הדלת האחורית אל i (iv7–♭VII7)', true);
+  // owner 2026-12-08: the secondary dominants of a minor key — V7/iv into a minor target ♭9 ♭13, V7/III and V7/VI into a
+  // major target 9 13 (appended to the V7 levels' minor specs; WAVE4_MINOR_V)
+  add('w4m-v-iv', 'Cm6', 'C7b9b13', 'Fm7', 'V7/iv–iv', 'V7/iv–iv', true);
+  add('w4m-v-III', 'Cm6', 'Bb13', 'Ebmaj7', 'V7/III–III', 'V7/III–III', true);
+  add('w4m-v-VI', 'Cm6', 'Eb13', 'Abmaj7', 'V7/VI–VI', 'V7/VI–VI', true);
   return out;
+}
+/** The minor rows' V7 sets beyond V7 → i (owner 2026-12-08): to iv, III and VI. */
+export const WAVE4_MINOR_V = ['iv', 'III', 'VI'] as const;
+
+/**
+ * The dominant colour axis (canon wave 5, owner 2026-12-07/08): ONE chord-symbol transform applied before the voicing, so
+ * no drill writes its own colour variants. `set:<id>@<colour>` resolves to the set with its dominants recoloured:
+ *  - `s9`: the ♯9 added to a ♭9 ♭13 dominant (7b9b13 → 7b9#9b13) — only into iii and vi (V7/iii, V7/vi: the sources
+ *    agree only there; never on V7/ii).
+ * Returns null when the colour does not apply to the set (the axis then has nothing to vary).
+ */
+export type DomColour = 's9';
+export const DOM_COLOURS: DomColour[] = ['s9'];
+export function colourSet(id: string, colour: DomColour): ChartRef | null {
+  const base = CHART_SETS[id];
+  if (!base || colour !== 's9' || !/^w4-(v|iiv)-(iii|vi)$/.test(id)) return null;
+  const text = base.text.replace(/(^|\s)([A-G][b#]?)7b9b13(?=\s|$)/g, (_m, a: string, r: string) => `${a}${r}7b9#9b13`);
+  return text === base.text ? null : { ...base, text, title: { en: `${base.title.en} · ♯9`, he: `${base.title.he} · ♯9` } };
 }
 /** The canon wave 4 approaches, in teaching order, and their chart-set ids per row. */
 export const WAVE4_DEGREES = ['I', 'ii', 'iii', 'IV', 'V', 'vi'] as const;
@@ -171,7 +197,10 @@ export function chartRef(ref: string): ChartRef | null {
     const c = cadenceById(id);
     return c ? { text: cadencePlayText(c), title: cadenceTitle(c), bpm: c.bpm, home: { key: 0, ...(c.minor ? { minor: true } : {}) } } : null;
   }
-  if (k === 'set') return CHART_SETS[id] ?? null;
+  if (k === 'set') {
+    const at = id.indexOf('@');
+    return at < 0 ? (CHART_SETS[id] ?? null) : colourSet(id.slice(0, at), id.slice(at + 1) as DomColour);
+  }
   if (k === 'txt') {
     try {
       // "title⏎text" (the title is optional)
@@ -221,11 +250,13 @@ export function roles(c: { iv: number[] }): Roles {
   const dom = third === 4 && seventh === 10;
   // altered: a ♯9 or ♭13, or a ♭9 without the natural 13 (a 13♭9 keeps its 13)
   const alt = dom && (has(15) || has(20) || (has(13) && !has(21)));
-  const ninth = has(13) ? 13 : has(15) ? 15 : third === 3 && fifth === 6 ? 12 /* m7♭5: the root */ : seventh === 9 && fifth === 6 ? 12 /* dim7 */ : 14;
+  // a 7♭9♯9♭13 (the optional ♯9 colour on V7/iii, V7/vi: owner 2026-12-08) puts the ♯9 in the 9th's slot, so it sounds
+  const ninth = has(13) ? (has(15) && has(7) ? 15 : 13) : has(15) ? 15 : third === 3 && fifth === 6 ? 12 /* m7♭5: the root */ : seventh === 9 && fifth === 6 ? 12 /* dim7 */ : 14;
   // The colour tone (rootless voicings' 5th slot): the chord's own 13 / ♭13 / ♯11 / 11 when the symbol has one; else
   // the 13th on a dominant (♭13 on an altered one) and the 5th on the rest.
+  // (a 13♯11, the Lydian dominant, puts its ♯11 in the slot: it is the colour that names the chord, owner 2026-12-08)
   const color = dom
-    ? has(21) ? 9 : has(20) ? 8 : has(18) ? 6 : alt ? 8 : 9
+    ? has(18) && has(21) ? 6 : has(21) ? 9 : has(20) ? 8 : has(18) ? 6 : alt ? 8 : 9
     : has(21) && seventh !== 9 ? 9 : has(18) && fifth === 7 ? 6 : has(17) && third === 3 ? 5 : fifth;
   return { third, fifth, seventh, ninth, color, dom, alt };
 }
@@ -529,8 +560,12 @@ function twoHandCands(c: ChartChordEv): Voiced[] {
   const { third: T, seventh: S, ninth: N, color: X, fifth: F } = R;
   const minor = T === 3 && S === 10;
   const named = R.dom && X !== 9;
+  // the Lydian dominant (13♯11, the backdoor ♭VII7; owner 2026-12-08): A = LH 3-7 / RH 9-♯11-13, B = LH 7-3 / RH 13-9-♯11
+  const lyd = R.dom && c.iv.includes(18) && c.iv.includes(21);
   const forms: Record<'A' | 'B', [number[], number[]]> = minor
     ? { A: [[T, S, N === 13 || N === 12 ? 17 : N], [F, 12]], B: [[S, T, F], [0, 17]] }
+    : lyd
+    ? { A: [[T, S], [N, 18, 21]], B: [[S, T], [21, N, 18]] }
     : {
         A: [[T, S], named ? [N, X, 12] : [N, R.dom ? F : X, 12]],
         B: [[S, T], named ? [N, X] : [R.dom ? X : X !== F ? X : 9, N, F]],
