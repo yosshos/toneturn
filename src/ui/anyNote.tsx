@@ -10,8 +10,17 @@ const IGNORED = new Set(['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta', 'Ca
 /** Wait this long before a note counts. */
 export const ANY_NOTE_ARM_MS = 700;
 
+/** The MIDI note that fired (a computer key fires with none): a free take that starts on it keeps it as its first note. */
+export interface FiringNote {
+  pitch: number;
+  /** performance.now() time of the note-on (the event's own stamp) */
+  at: number;
+  vel: number;
+  ch: number;
+}
+
 /** While `on`, the first played note (or key) calls `fire` once. */
-export function useAnyNote(on: boolean, fire: () => void, armMs = ANY_NOTE_ARM_MS, opts: { keys?: boolean; /** SPEC-FINGERING §8.3: notes this returns true for never count (report zones) */ skip?: (note: number) => boolean } = {}): void {
+export function useAnyNote(on: boolean, fire: (note?: FiringNote) => void, armMs = ANY_NOTE_ARM_MS, opts: { keys?: boolean; /** SPEC-FINGERING §8.3: notes this returns true for never count (report zones) */ skip?: (note: number) => boolean } = {}): void {
   const keys = opts.keys !== false;
   const ref = useRef(fire);
   ref.current = fire;
@@ -22,12 +31,12 @@ export function useAnyNote(on: boolean, fire: () => void, armMs = ANY_NOTE_ARM_M
     let armed = false;
     let done = false;
     const t = window.setTimeout(() => (armed = true), armMs);
-    const go = () => {
+    const go = (note?: FiringNote) => {
       if (!armed || done) return;
       done = true;
-      ref.current();
+      ref.current(note);
     };
-    const offMidi = midi.onNote((m, isOn) => void (isOn && !skipRef.current?.(m) && go()));
+    const offMidi = midi.onNote((m, isOn, at, vel, ch = 0) => void (isOn && !skipRef.current?.(m) && go({ pitch: m, at, vel, ch })));
     const key = (e: KeyboardEvent) => {
       if (isTypingTarget(e)) return;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || IGNORED.has(e.key)) return;
