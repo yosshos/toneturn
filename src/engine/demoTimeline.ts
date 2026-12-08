@@ -140,3 +140,24 @@ export function demoFrame(d: Drill, tl: DemoTimeline, pos: number): DemoFrame {
 
 /** A short key for the sounding set (the screen updates only when it changes). */
 export const soundingKey = (ns: readonly Pick<DemoNote, 'midi' | 'start'>[]): string => ns.map((n) => `${n.midi}@${n.start.toFixed(3)}`).join(',');
+
+/** Rhythm items on the keys (the k-rhythm family, polyrhythms): their preview carries the pulse on drums (L-106). */
+export const isRhythmDrill = (d: Pick<Drill, 'spec'>): boolean => d.spec.family === 'k-rhythm' || d.spec.kind === 'polyrhythm';
+
+/**
+ * L-106 (owner 2026-11-06/08, "rhythm exercises still sound like a piano instead of a drum"): a rhythm item's preview
+ * plays the beat on the recorded kit under the written notes, so the figure is heard against a drum pulse - a kick on
+ * each bar's downbeat, a closed hi-hat on every other beat, at the times a take expects (the tempo map, metric
+ * modulation included). Every other item: none. The pulse is the meter only, never added music.
+ */
+export function demoPulse(d: Drill, tl: Pick<DemoTimeline, 'bpm'>): NoteEvent[] {
+  if (!isRhythmDrill(d)) return [];
+  const meter = Math.max(1, Math.round(d.meter || 4));
+  const out: NoteEvent[] = [];
+  for (let b = 0; b < Math.ceil(d.beats - 1e-6); b++) {
+    const start = expTimeMs(d, b, tl.bpm) / 1000;
+    if (b % meter === 0) out.push({ midi: 36, start, duration: 0.12, velocity: 0.55, perc: 'kick' });
+    out.push({ midi: 42, start, duration: 0.05, velocity: b % meter === 0 ? 0.4 : 0.3, perc: 'hat' });
+  }
+  return out;
+}

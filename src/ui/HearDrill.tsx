@@ -6,7 +6,7 @@ import type { Drill } from '../engine/drills/types';
 import { isDrumDrill } from '../engine/drills/events';
 import { piano } from './services';
 import { Icon } from './icons';
-import { demoEvents, demoFrame, demoOnGrand, demoTimeline, soundingKey, type DemoNote } from '../engine/demoTimeline';
+import { demoEvents, demoFrame, demoPulse, demoOnGrand, demoTimeline, soundingKey, type DemoNote } from '../engine/demoTimeline';
 import { demoProgress, demoSounding } from './demoStore';
 import { frameLead } from '../engine/playhead';
 
@@ -69,7 +69,7 @@ export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBe
   };
   raf = requestAnimationFrame(tick);
   try {
-    await piano.play(demoEvents(tl, grand), tl.length, signal, (_heard, ctxT0) => {
+    await piano.play([...demoEvents(tl, grand), ...demoPulse(d, tl)], tl.length, signal, (_heard, ctxT0) => {
       t0 = ctxT0;
       if (log) log.ctxT0 = ctxT0;
     });
