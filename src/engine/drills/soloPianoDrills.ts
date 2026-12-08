@@ -580,6 +580,7 @@ function genTex(s: DrillSpec): Drill {
       // tones under the melody, avoiding doubling (the LH's notes and the melody's pitch class).
       const k = s.kind === 'tx-under1' ? 1 : 2;
       let prev: number[] | null = null;
+      let prevUnder: number[] | null = null;
       for (const c of cs) {
         const v: number[] = nearestTo([shellA(c), shellB(c)].map((o) => under(o, melTop(mel, c.beat, c.beat + c.beats))), prev, 48);
         prev = v;
@@ -593,7 +594,13 @@ function genTex(s: DrillSpec): Drill {
         }
         const lhPcs = new Set(n.list.filter((x) => x.hand === 'L' && x.beat <= m.beat + 1e-6 && x.beat + x.dur > m.beat + 1e-6).map((x) => mod12(x.pitch)));
         const pool = TONES(c).filter((p) => p !== mod12(m.pitch) && !lhPcs.has(p));
-        const below = pool.map((p) => m.pitch - (mod12(m.pitch - p) || 12)).filter((p) => p >= m.pitch - 11).sort((a, b) => b - a).slice(0, k);
+        const near = pool.map((p) => m.pitch - (mod12(m.pitch - p) || 12)).filter((p) => p >= m.pitch - 11).sort((a, b) => b - a);
+        // the closest tones under the melody, unless another pair of them moves the inner voices less (minimal motion,
+        // owner 2026-12-07): no inner voice leaps a 4th where a nearer chord tone under the melody exists
+        const sets = k === 1 || near.length < 2 ? near.map((p) => [p]) : near.flatMap((p, i) => near.slice(i + 1).map((q) => [q, p]));
+        const moveOf = (v: number[]): number => (prevUnder && prevUnder.length === v.length ? v.reduce((a, p, i) => { const d = Math.abs(p - prevUnder![i]); return a + d + (d >= 5 ? 40 : 0); }, 0) : 0);
+        const below = sets.length ? sets.map((v, i) => ({ v, c: moveOf(v) + i * 0.01 })).sort((a, b) => a.c - b.c)[0].v : [];
+        if (below.length) prevUnder = below;
         n.add(m.beat, m.dur, 'R', [...below, m.pitch]);
       }
       break;
@@ -734,13 +741,15 @@ function genTex(s: DrillSpec): Drill {
       //  inner-voice movement ("5 Inner Voice Movements", Sulao_ZPU0A): on a long melody note an inner voice decorates —
       //    a half step down and back (our choice among his five; verify).
       let prev: number[] | null = null;
+      let prevM: number | undefined;
       for (const c of cs) {
         const first = mel.find((m) => m.beat >= c.beat - 1e-6 && m.beat < c.beat + c.beats - 1e-6);
         const mp = first && Math.abs(first.beat - c.beat) < 1e-6 ? first.pitch : null;
-        const v: number[] | null = mp !== null ? sharedVoicing(c, mp, prev) : null;
+        const v: number[] | null = mp !== null ? sharedVoicing(c, mp, prev, prevM) : null;
         const end = c.beat + c.beats;
         if (v && mp !== null) {
           prev = v;
+          prevM = mp;
           const hands = sharedHands(v, mp) ?? { lh: v.slice(0, 3), rh: [...v.slice(3), mp] };
           const thumb = thumbOf(v);
           const timekeep = s.kind === 'tx-repq' || s.kind === 'tx-s8';

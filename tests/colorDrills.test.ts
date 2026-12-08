@@ -146,7 +146,8 @@ describe('mediants, colour reharm, organ', () => {
   });
   it('modal interchange: iv under the held tonic, iiø7 – V7♭9, borrowing in minor', () => {
     const a = generate({ family: 'k-reharm', kind: 'rh-mi', key: 0, hands: 'RL', option: 0 });
-    expect(a.chart).toEqual(['C', 'F', 'Fm6', 'C']);
+    // above T2 the major triads take the 9 for the doubled root (owner 2026-12-08), the tonic held on top
+    expect(a.chart).toEqual(['Cadd9', 'Fadd9', 'Fm6', 'Cadd9']);
     for (const b of [0, 4, 8, 12]) expect(pc(Math.max(...a.notes.filter((n) => n.beat === b).map((n) => n.pitch)))).toBe(0);
     const ii = generate({ family: 'k-reharm', kind: 'rh-mi', key: 0, hands: 'RL', option: 4 });
     expect(ii.chart!.join(' | ')).toContain('Dm7♭5 G7♭9');

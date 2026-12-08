@@ -282,7 +282,10 @@ function genGospel(s: DrillSpec): Drill {
         }
       }
       const at = lay(steps, { rh: (_, i) => rhs[i], lh: 'root' });
-      const last = position(key, I.iv, 0);
+      // the closing I in root position, in the octave nearest the chord before it (op 2 ends on I already: it holds)
+      const before = rhs[rhs.length - 1];
+      const root0 = position(key, I.iv, 0);
+      const last = [-12, 0, 12].map((sh) => root0.map((p) => p + sh)).sort((a, b) => a.reduce((t, p, i) => t + Math.abs(p - before[i]), 0) - b.reduce((t, p, i) => t + Math.abs(p - before[i]), 0))[0];
       n.add(at, 4, last, 'R');
       n.add(at, 4, [lhNote(key)], 'L');
       const T: [string, string][] = [

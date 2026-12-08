@@ -83,6 +83,8 @@ export interface LeadOpts {
   lhHi?: number;
   /** The left hand's bottom limit (default A1, 33). */
   lhLo?: number;
+  /** The left hand has no bass voice (rootless / guide-tone / drop voicings): every LH voice is led and measured. */
+  noBass?: boolean;
 }
 
 type LNote = { pitch: number; beat: number; hand?: string };
@@ -102,6 +104,13 @@ function pcOptimum(a: number[], b: number[]): number {
   OPT.set(k, best);
   return best;
 }
+/**
+ * The price of a voice re-placed away from where it was written, per semitone per chord: low enough that a passage
+ * may sit an octave from its written register for a whole chorus rather than leap back (the register stall: at 0.15
+ * a leap was cheaper than a dozen re-placed chords). The left hand only: the right hand, led first, keeps its written
+ * register (0.15), so the comping under it is not squeezed.
+ */
+const DRIFT = 0.03;
 /** The summed move, plus a heavy price when the change leaps as the sweep measures it (a 4th or more, where less would do). */
 function leadCost(a: number[], b: number[]): number {
   let t = 0;
@@ -184,6 +193,93 @@ export function dedupeNotes<N extends LNote>(notes: N[], o: DedupeOpts = {}): N[
 }
 
 /**
+ * The ballad shells alternate (owner 2026-12-08): a LH root + guide-tone grip takes the 7th (root–7th) or the 3rd as a
+ * 10th (root–10th) chord by chord, whichever keeps the LH's top voice moving least over the progression (planned at
+ * once) — with one shape on every chord over roots by 5ths the top would leap a 4th or 5th each change. When the LH
+ * takes the guide tone the RH chord held, the RH's copy becomes the other guide tone (its nearest pitch), so the chord
+ * stays complete and nothing doubles; a RH that plays a line (one note) is left alone. `chordAt` gives the chord's root
+ * and intervals at a beat (the chart), else the guide tones are read from the onset's own notes. Mutates `notes`.
+ */
+/** Where the RH's copy of the LH's new guide tone `pc` goes: the nearest `other` (a step to a tritone away) above the LH top `up`. */
+function guideTo(rh: LNote[], pc: number, other: number, up: number): number | undefined {
+  const pcOf = (p: number) => ((p % 12) + 12) % 12;
+  const from = rh.find((n) => pcOf(n.pitch) === pc)?.pitch;
+  if (from === undefined) return undefined;
+  const taken = new Set(rh.map((n) => n.pitch));
+  return [-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6].map((x) => from + x).find((x) => pcOf(x) === other && !taken.has(x) && x > up);
+}
+export function guideShells<N extends LNote>(notes: N[], chordAt?: (beat: number) => { root: number; iv: number[] } | undefined): N[] {
+  const pcOf = (p: number) => ((p % 12) + 12) % 12;
+  const key = (b: number) => Math.round(b * 1000) / 1000;
+  const byBeat = new Map<number, N[]>();
+  for (const n of notes) (byBeat.get(key(n.beat)) ?? byBeat.set(key(n.beat), []).get(key(n.beat))!).push(n);
+  const beats = [...byBeat.keys()].sort((a, b) => a - b);
+  type Opt = { up: number; pc: number; other: number; orig: boolean };
+  const evs: { beat: number; bass: N; upper: N; rh: N[]; opts: Opt[] }[] = [];
+  for (const b of beats) {
+    const ns = byBeat.get(b)!;
+    const lh = ns.filter((n) => n.hand === 'L').sort((x, y) => x.pitch - y.pitch);
+    if (lh.length !== 2 || new Set(lh.map((n) => n.pitch)).size !== 2) continue;
+    const [bass, upper] = lh;
+    const r = pcOf(bass.pitch);
+    const rh = ns.filter((n) => n.hand !== 'L');
+    const pcs = new Set(ns.map((n) => pcOf(n.pitch)));
+    const c0 = chordAt?.(b);
+    const ch = c0 && pcOf(c0.root) === r ? c0 : undefined;
+    const has = (iv: number) => (ch ? ch.iv.some((x) => pcOf(x) === iv) : pcs.has(pcOf(r + iv)));
+    const i3 = [4, 3].find(has);
+    const i7 = [11, 10, 9].find(has);
+    if (i3 === undefined || i7 === undefined) continue;
+    const u = pcOf(upper.pitch - r);
+    if (u !== i3 && u !== i7) continue;
+    const line = new Set(rh.map((n) => n.pitch)).size <= 1;
+    const rhPcs = new Set(rh.map((n) => pcOf(n.pitch)));
+    const opts: Opt[] = [];
+    for (const [iv, oth] of [[i7, i3], [i3, i7]] as const) {
+      const up = bass.pitch + (iv === i3 ? 12 + i3 : i7);
+      // below the RH (its copy of this guide tone moves to the other one, so it does not count)
+      const rest = rh.filter((n) => pcOf(n.pitch) !== pcOf(r + iv)).map((n) => n.pitch);
+      if (up >= Math.min(999, ...rest)) continue;
+      // the chord stays complete: the RH holds the other guide tone, or holds this one (it becomes the other), or plays a line
+      if (!line && !rhPcs.has(pcOf(r + oth)) && !rhPcs.has(pcOf(r + iv))) continue;
+      // ... and the RH copy of this guide tone has a place for the other one above the LH (else it would double)
+      if (up !== upper.pitch && !rhPcs.has(pcOf(r + oth)) && rh.some((n) => pcOf(n.pitch) === pcOf(r + iv)) && guideTo(rh, pcOf(r + iv), pcOf(r + oth), up) === undefined) continue;
+      opts.push({ up, pc: pcOf(r + iv), other: pcOf(r + oth), orig: up === upper.pitch });
+    }
+    if (!opts.some((o) => o.orig)) opts.push({ up: upper.pitch, pc: pcOf(upper.pitch), other: -1, orig: true });
+    evs.push({ beat: b, bass, upper, rh, opts });
+  }
+  if (evs.length < 2) return notes;
+  const plan = planAll(
+    evs.map((e) => e.opts),
+    (a, b) => {
+      const d = Math.abs(a.up - b.up);
+      return d + (d >= 5 ? 40 : 0) + (b.orig ? 0 : 0.5);
+    },
+    (o) => (o.orig ? 0 : 0.5),
+  );
+  plan.forEach((o, i) => {
+    const e = evs[i];
+    if (o.orig) return;
+    e.upper.pitch = o.up;
+    // the RH's copy of the LH's new guide tone becomes the other guide tone, through the run of that RH chord
+    const copies = e.rh.filter((n) => pcOf(n.pitch) === o.pc);
+    if (!copies.length || o.other < 0 || e.rh.some((n) => pcOf(n.pitch) === o.other)) return;
+    const from = copies[0].pitch;
+    const to = guideTo(e.rh, o.pc, o.other, o.up);
+    if (to === undefined) return;
+    const set = e.rh.map((n) => n.pitch).sort((x, y) => x - y).join();
+    const bi = beats.indexOf(e.beat);
+    for (let j = bi; j < beats.length; j++) {
+      const rhj = byBeat.get(beats[j])!.filter((n) => n.hand !== 'L');
+      if (j > bi && (byBeat.get(beats[j])!.some((n) => n.hand === 'L') || rhj.map((n) => n.pitch).sort((x, y) => x - y).join() !== set)) break;
+      for (const n of rhj) if (n.pitch === from) n.pitch = to;
+    }
+  });
+  return notes;
+}
+
+/**
  * The pop / gospel tier rule as a shared pass (owner 2026-12-07; soulStyles.GOSPEL_DOUBLED_ROOT_KINDS is the same rule
  * inside k-gospel): above T2 a right-hand triad never repeats the left hand's bass — over its own root the RH's root
  * becomes the 9 (C: E–G–C → E–G–D), over its 3rd (a slash bass) the RH's 3rd becomes the 9, over its 5th the RH's 5th
@@ -262,7 +358,7 @@ export function leadNotes<N extends LNote>(notes: N[], o: LeadOpts = {}): N[] {
       const opp = notes.filter((n) => handOf(n) !== hand && key(n.beat) === e.beat).map((n) => n.pitch);
       const lo = hand === 'L' ? (o.lhLo ?? 33) : Math.max(43, ...opp.map((p) => p + 1));
       const hi = hand === 'L' ? Math.min(o.lhHi ?? 74, ...opp.map((p) => p - 1)) : 88;
-      const bassLed = hand === 'L' && (ps.length >= 3 || ps[1] - ps[0] >= 7);
+      const bassLed = hand === 'L' && !o.noBass && (ps.length >= 3 || ps[1] - ps[0] >= 7);
       const fixTop = hand === 'R' && keepTop;
       const span = ps[ps.length - 1] - ps[0];
       const out: C[] = [];
@@ -307,14 +403,15 @@ export function leadNotes<N extends LNote>(notes: N[], o: LeadOpts = {}): N[] {
     const plan = planAll<C>(
       info.map((x) => x.list),
       (a, b) => {
-        const drift = 0.15 * info[b.i].dist(b);
+        const drift = (hand === 'L' ? DRIFT : 0.15) * info[b.i].dist(b);
         if (a.v.length !== b.v.length) return drift;
         const ma = meas(a);
         const mb = meas(b);
         const bass = info[b.i].bassLed ? 0.25 * Math.abs(a.v[0] - b.v[0]) : 0;
-        return (ma.length === mb.length ? leadCost(ma, mb) : 0) + bass + drift;
+        // (one grip bass-led and the other not — a 5th, then a 4th: both measured above their lowest note)
+        return (ma.length === mb.length ? leadCost(ma, mb) : leadCost(a.v.slice(1), b.v.slice(1))) + bass + drift;
       },
-      (c) => 0.15 * info[c.i].dist(c),
+      (c) => (hand === 'L' ? DRIFT : 0.15) * info[c.i].dist(c),
     );
     plan.forEach((c, i) => {
       const e = evs[i];

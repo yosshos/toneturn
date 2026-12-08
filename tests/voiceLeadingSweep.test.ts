@@ -146,9 +146,13 @@ const LINE_CLICHE = 'line cliché: the moving voice starts on the root over the 
 const PEDAL_PT = 'a pedal point: the chords / stacks move over a held bass (oblique motion), so a passing chord may hold the pedal note too (as sd-oblique)';
 const HELD_TOP = 'a common tone held on top through the changes (the held voice is the exercise): over its own root it sounds once more; any other doubling still fails';
 const OCT_BASS = 'octave bass (owner 2026-12-07 exception): the LH root doubled at the octave by definition; the RH triad takes the 9 / 6 for the bass (generate.ts NINE, above T2)';
+const SHARED = 'Siskind shared-hands voicings (his four rules under a fixed melody, his hand split): the plan takes, among his candidates, the path with the fewest leaps in either hand (soloPiano.sharedHandLeaps, owner 2026-12-08); a leap left is one none of his candidates avoids';
+const UNDER_MEL = 'two notes under the melody in one hand (within the octave under it, Siskind): the inner notes nearest the ones before are taken, and where the melody itself leaps a 5th or 6th they move with the tune';
 const POP_T2 = 'pop triad over its LH root at T0–T2 (owner 2026-12-07): the doubled root is allowed at the beginner tiers only (checked against contentTier in this file)';
 /** Tagged POP_T2: every level of these kinds is at T0–T2 (checked in "the measure"). */
 const POP_T2_KINDS = ['k-vl:vl-bass'];
+/** Kinds whose generator applies the 9 rule itself (every level above T2, checked in "the measure"). */
+const ADD9_KINDS = ['k-reharm:rh-mi'];
 const TAGS: Record<string, Tag> = {
   // the chart engine's own voicings (every chart drill in that voicing, piano courses)
   'chart:stride-single': { leap: STRIDE, doubles: STRIDE_DBL },
@@ -209,6 +213,9 @@ const TAGS: Record<string, Tag> = {
   'k-harm': { melody: 'a harmonised head: the melody on top leads' },
   'k-harm:hm-close': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
   'k-harm:hm-shell': { outer: SHELL_OUTER },
+  'k-harm:hm-shared': { leap: SHARED },
+  'k-tex:tx-shared': { leap: SHARED },
+  'k-vl:vl-spread': { forms: 'the spread voicing (LH 1–7, RH from the 3rd up: 3–5–9 / 3–13–9): the 3rd at the bottom of the RH is the shape, so over roots by 5ths the new 3rd comes from a tritone away and one voice moves a 4th; the register stays continuous (checked)' },
   'k-harm:hm-peaks': { outer: BLOCK_OUTER },
   'k-harm:hm-drop2': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
   'k-harm:hm-drop3': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
@@ -223,10 +230,13 @@ const TAGS: Record<string, Tag> = {
   'k-tex:tx-4vB': { leap: 'four-voice texture with the melody in the bass: the voices move with the tune' },
   'k-tex:tx-closed': { leap: BLOCK_MEL, doubles: LOCKED },
   'k-tpair:tpk-block': { doubles: LOCKED },
+  // owner 2026-12-08: the pair over the LH root alone; a pair triad holding the root sounds the bass pitch class once more
+  'k-tpair:tpk-close': { outer: 'triad pairs over the LH root alone (owner 2026-12-08): a pair triad holding the root (F–A–C over C) sounds the bass pitch class once more, accepted' },
+  'k-tpair:tpk-comp': { outer: 'triad pairs over the LH root alone (owner 2026-12-08): a pair triad holding the root (F–A–C over C) sounds the bass pitch class once more, accepted' },
   // melody over the comping
   'k-tex:tx-shell': { outer: SHELL_OUTER },
   'k-tex:tx-under1': { outer: SHELL_OUTER },
-  'k-tex:tx-under2': { outer: SHELL_OUTER },
+  'k-tex:tx-under2': { outer: SHELL_OUTER, leap: UNDER_MEL },
   'k-tune:tn-melcomp': { outer: SHELL_OUTER },
   'k-tune:tn-rhmel': { outer: SHELL_OUTER },
   'k-gig:gg-tune': { outer: SHELL_OUTER },
@@ -246,6 +256,7 @@ const TAGS: Record<string, Tag> = {
   'k-reharm:rh-pedal': { doubles: PEDAL_PT },
   'k-reharm:rh-pedalpt': { doubles: PEDAL_PT },
   'k-organ:org-hold': { outer: HELD_TOP },
+  'k-reharm:rh-mi': { outer: 'modal interchange above T2 (owner 2026-12-08): the major triads are add9s (the 9 for the doubled root); op 0 holds the tonic on top, so only the tonic over the tonic bass sounds once more (a held top voice)' },
   'k-mediant:md-sev': { outer: 'the drop 2 over the bass is the voicing type graded (vlPiano drop2, four different notes) and the LH plays the root under it: the root sounds once more by definition (as BLOCK_OUTER)' },
   'k-brazil:bz-color': { outer: 'the 4ths and 6/9 stacks the research gives (STYLE-BRAZIL §2.3: E–A–D–G over Dm7, 3–6–9 on I) over the bass: a stack holding the root sounds it once more' },
   'k-organ:org-legato': { outer: HELD_TOP },
@@ -362,31 +373,17 @@ const PENDING_LEAP: Record<string, string> = {
   'g-tune:tn-rh3': 'headDrills.ts genTuneGuitar — 1 take; e.g. g-tune-9#1 key 0: R 38:[50,55,59,65] -> 40:[53,60,61,68] (moves 5, could 4)',
   'g-tune:tn-rootless': 'headDrills.ts genTuneGuitar — 9 takes; e.g. g-tune-4#1 key 9: R 96:[54,61,64,69] -> 104:[51,56,59,64] (moves 5, could 2)',
   'g-tune:tn-shell': 'headDrills.ts genTuneGuitar — 57 takes; e.g. g-tune-3#0 key 0: R 70:[46,50,56] -> 72:[52,55,62] (moves 6, could 2)',
-  'k-bebop:bb-hands': "generate.ts genBebop — 7 takes; e.g. k-bebop-7#0 key 10: L 0:[36,46] -> 4:[45,53] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
-  'k-ctx:cx-ballad': "ctxDrills.ts — 11 takes; e.g. k-ctx-13#1 key 1: L 10:[46,56] -> 12:[39,49] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
-  'k-gig:gg-tune': 'gigDrills.ts — 41 takes; e.g. k-gig-9#0 key 8: L 10:[45,50,51,55] -> 12:[56,60,61,65] (moves 10, could 2)',
-  'k-gospel:gs-rock': 'soulStyles.ts genSoulPiano — 2 takes; e.g. k-gospel-3#1 key 2: R 26:[50,54,57] -> 28:[62,66,69] (moves 12, could 2)',
-  'k-harm:hm-shared': 'headDrills.ts genHarm — 26 takes; e.g. k-harm-8#0 key 0: L 10:[38,48] -> 12:[43,57] (moves 9, could 3)',
-  'k-reharm:rh-ballad': "generate.ts genReharm / colorDrills.ts — 7 takes; e.g. k-reharm-3#1 key 5: L 16:[45,55] -> 20:[38,48] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
+  'k-gig:gg-tune': 'gigDrills.ts — 22 takes; e.g. k-gig-10#0 key 2: L 62:[45,49,55] -> 112:[44,54,60] (moves 5, could 2) — each section is now led on its own (the head as k-tune’s); what is left is the LH coming back for the head out after the free chorus (50+ beats without a LH chord) and k-tune’s own head leaps',
   'k-sharm:hl-rl': "harmLadder.ts 'rl' — 71 takes; e.g. k-sharm-62#0 key 1: L 1:[48,51,53,56] -> 2:[54,58,61,65] (moves 9, could 6)",
-  'k-sixdim:sd-form': "generate.ts genSixDim — 2 takes; e.g. k-sixdim-9#0 key 1: L 4:[44,58] -> 20:[41,51] (moves 7, could 5) — the only two bars whose LH keeps the root under the drop, 16 beats apart — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
-  'k-tex:tx-juggle': "soloPianoDrills.ts — 17 takes; e.g. k-tex-20#1 key 0: L 70:[43,59] -> 72:[36,50] (moves 9, could 3) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
-  'k-tex:tx-repq': 'soloPianoDrills.ts — 3 takes; e.g. k-tex-16#1 key 1: L 12:[39,46,49] -> 14:[44,48,54] (moves 5, could 4)',
-  'k-tex:tx-shared': 'soloPianoDrills.ts — 12 takes; e.g. k-tex-14#1 key 0: L 10:[38,48] -> 12:[43,57] (moves 9, could 3)',
-  'k-tex:tx-stop': 'soloPianoDrills.ts — 3 takes; e.g. k-tex-15#1 key 1: L 12:[39,46,49] -> 14:[44,48,54] (moves 5, could 4)',
-  'k-tex:tx-under1': 'soloPianoDrills.ts — 12 takes; e.g. k-tex-6#0 key 0: R 12:[81,83] -> 14:[74,81] (moves 7, could 5)',
-  'k-tex:tx-under2': 'soloPianoDrills.ts — 12 takes; e.g. k-tex-6#1 key 0: R 0:[67,74,76] -> 2:[74,79,83] (moves 7, could 2)',
-  'k-tpair:tpk-comp': "tpairDrills.ts — 6 takes; e.g. k-tpair-12#0 key 7: L 0:[45,55] -> 4:[38,48] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
+  'k-sixdim:sd-form': "generate.ts genSixDim — 2 takes; e.g. k-sixdim-9#0 key 1: L 4:[44,58] -> 20:[41,51] (moves 7, could 5) — the only two bars whose LH adds the root under the drop-2’s dropped voice, 8–16 beats apart: between them the LH plays the dropped voice as a stepwise line, so the measured jump is from one root dyad to the next, not a voice; to tag as the form, or to measure the LH line (sweep work)",
+  'k-tex:tx-juggle': "soloPianoDrills.ts — 15 takes; e.g. k-tex-20#1 key 1: L 44:[39,46,49] -> 46:[44,48,54] (moves 5, could 4) — the shared-hands sections (Siskind’s candidates, the fewest hand leaps taken) and the melody-with-a-note-under section, where the melody leaps a 5th and the note under it follows; the shells alternate 7th / 10th (owner 2026-12-08)",
+  'k-tex:tx-repq': 'soloPianoDrills.ts — 1 take; e.g. k-tex-16#1 key 1: L 12:[39,46,49] -> 14:[44,48,54] (moves 5, could 4)',
+  'k-tex:tx-stop': 'soloPianoDrills.ts — 1 take; e.g. k-tex-15#1 key 1: L 12:[39,46,49] -> 14:[44,48,54] (moves 5, could 4)',
   'k-tune:tn-drop2': 'headDrills.ts genTunePiano — 1 take; e.g. k-tune-5#0 key 11: R 56:[51,54,59] -> 60:[54,57,64] (moves 5, could 2)',
-  'k-tune:tn-melcomp': 'headDrills.ts genTunePiano — 11 takes; e.g. k-tune-6#1 key 0: L 100:[42,45,51] -> 104:[40,50,55] (moves 5, could 2)',
-  'k-tune:tn-rh2': 'headDrills.ts genTunePiano — 2 takes; e.g. k-tune-8#1 key 9: L 28:[56,61,62,66] -> 32:[56,61,64,71] (moves 5, could 2)',
-  'k-tune:tn-rhmel': 'headDrills.ts genTunePiano — 10 takes; e.g. k-tune-9#5 key 0: L 100:[42,45,51] -> 104:[40,50,55] (moves 5, could 2)',
-  'k-tune:tn-rootless': 'headDrills.ts genTunePiano — 9 takes; e.g. k-tune-4#1 key 2: L 92:[49,54,55,59] -> 96:[54,57,59,62] (moves 5, could 2)',
-  'k-tune:tn-shell': 'headDrills.ts genTunePiano — 3 takes; e.g. k-tune-3#1 key 0: L 100:[42,45,51] -> 104:[40,50,55] (moves 5, could 2)',
-  'k-vl:vl-spread': 'voiceLeadDrills.ts — 34 takes; e.g. k-vl-7#0 key 0: R 0:[64,65,69] -> 4:[59,64,69] (moves 5, could 4)',
-  'voicings:chart~open': "generate.ts voicings / chartDrills.ts — 24 takes; e.g. voicings-16#0 key 0: L 0:[50,60] -> 4:[43,53] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
+  'k-tune:tn-melcomp': 'headDrills.ts genTunePiano — 8 takes; e.g. k-tune-6#1 key 3: L 20:[48,52,58] -> 24:[41,56,63] (moves 5, could 2)',
+  'k-tune:tn-rhmel': 'headDrills.ts genTunePiano — 8 takes; e.g. k-tune-9#5 key 3: L 20:[42,52,58] -> 24:[41,56,63] (moves 5, could 2)',
+  'k-vl:vl-spread': 'voiceLeadDrills.ts — 8 takes; e.g. k-vl-7#1 key 0: L 4:[43,53] -> 8:[36,45] (moves 8, could 5)',
   'voicings:chart~shell': 'generate.ts voicings / chartDrills.ts — 1 take; e.g. voicings-17#4 key 3: L 23.5:[43,46,52] -> 25.5:[41,51,56] (moves 5, could 2)',
-  'voicings:chart~upper': 'generate.ts voicings / chartDrills.ts — 5 takes; e.g. voicings-16#3 key 6: L 16:[46,53] -> 24:[54,59] (moves 8, could 2) — across the 7♭9 whose ♭V triad leaves the LH its 3rd alone',
 };
 const PENDING_DOUBLE: Record<string, string> = {
   'g-brazil:gb-band': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-11#0 key 0: 25.5:[43,55,59,64]',
@@ -395,9 +392,6 @@ const PENDING_DOUBLE: Record<string, string> = {
   'g-ctone:gct-free': 'guitar colour tones — 12 takes; e.g. g-ctone-6#0 key 0: 0:[53,57,60,65]',
   'g-ctx:cx-ending': 'ctxDrills.ts — 11 takes; e.g. g-ctx-10#0 key 0: 12:[55,60,64,69,72]',
   'g-ear:quality': 'guitarEar.ts — 12 takes; e.g. g-ear-8#2 key 0: 4:[45,52,57,61,64]',
-  'k-reharm:rh-mi': "generate.ts genReharm / colorDrills.ts — 96 takes; e.g. k-reharm-11#0 key 0: 0:[48,64,67,72] — OWNER Q (modal-interchange triads over their root, T3): k-reharm-11 C | F | Fm6 | C and D♭ E♭ | F double the LH root in the RH triad. The pop rule says from T3 the RH root becomes the 9 (F: A–C–F → G–A–C), but these items are graded as the plain triads (colorDrills comp) and op 0 holds the tonic C on top. (a) apply the 9 and grade the add9 as the chord, the held top C unchanged; (b) keep the plain triads (tag: the borrowed triad's colour is the lesson). Recommended: (a)",
-  'k-tpair:tpk-close': "tpairDrills.ts — 36 takes; e.g. k-tpair-3#0 key 0: 0:[36,46,63,67,70] — OWNER Q (triad pairs over a LH root–7th): the pair triads hold the LH's 7th or root — Cm7 dorian, LH C2–B♭2 under E♭–G–B♭ (B♭ twice) and F–A–C (C twice). (a) LH root alone under the pair, the root once more in a triad accepted (as the bass pitch class); (b) keep LH root–7th, tag the doubling as the triad-pair texture; (c) LH root–5th. Recommended: (a) — tpk-close's title then reads 'over the root'",
-  'k-tpair:tpk-comp': "tpairDrills.ts — 36 takes; e.g. k-tpair-12#0 key 0: 0:[38,48,65,69,72] — OWNER Q (triad pairs over a LH root–7th): the pair triads hold the LH's 7th or root — Cm7 dorian, LH C2–B♭2 under E♭–G–B♭ (B♭ twice) and F–A–C (C twice). (a) LH root alone under the pair, the root once more in a triad accepted (as the bass pitch class); (b) keep LH root–7th, tag the doubling as the triad-pair texture; (c) LH root–5th. Recommended: (a) — tpk-close's title then reads 'over the root'",
 };
 
 // ───────────────────────── the sweep ─────────────────────────
@@ -513,7 +507,7 @@ function sweep(): Found {
   FOUND = { leap, tagged, dbl, lt, iiV: [...iiV], dom13: [...dom13] };
   const rep = process.env.VL_REPORT;
   if (rep) {
-    const dump = (name: string, m: Map<string, string[]>) => [...m.entries()].sort().map(([k, xs]) => `${name}\t${k}\t${xs.length}\t${xs[0]}`);
+    const dump = (name: string, m: Map<string, string[]>) => [...m.entries()].sort().map(([k, xs]) => `${name}\t${k}\t${xs.length}\t${process.env.VL_ALL ? xs.join(' ; ') : xs[0]}`);
     writeFileSync(rep, [...dump('LEAP', leap), ...dump('DOUBLE', dbl), ...dump('LT', lt), ...FOUND.iiV.map((x) => `IIV\t${x}`), ...FOUND.dom13.map((x) => `DOM13\t${x}`)].join('\n'));
   }
   return FOUND;
@@ -549,7 +543,7 @@ describe('the measure', () => {
       for (const l of f.levels)
         for (const sp of l.specs) {
           const k = `${sp.family}:${sp.kind}`;
-          if (NINE_KINDS.has(k)) expect(contentTier(l.id)!, `${l.id} ${k}`).toBeGreaterThan(2);
+          if (NINE_KINDS.has(k) || ADD9_KINDS.includes(k)) expect(contentTier(l.id)!, `${l.id} ${k}`).toBeGreaterThan(2);
           if (POP_T2_KINDS.includes(k)) expect(contentTier(l.id)!, `${l.id} ${k}`).toBeLessThanOrEqual(2);
         }
   });

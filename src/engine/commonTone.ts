@@ -42,7 +42,7 @@ export const sharpKey = (key: number): boolean => [7, 2, 9, 4, 11, 6].includes(m
 // ───────────────────────────── qualities and degrees ─────────────────────────────
 
 /** Chord qualities of the reharm ladder (intervals above the root; tensions above the octave keep their number). */
-export type CtQ = 'M' | 'm' | 'maj7' | 'm7' | '7' | 'm7b5' | '6' | 'm6' | '9' | '7sus4' | '13' | '7b9' | '7#9' | '7#11' | '7b13' | 'maj7#11' | 'maj7#5' | 'dim7' | 'aug';
+export type CtQ = 'M' | 'm' | 'maj7' | 'm7' | '7' | 'm7b5' | '6' | 'm6' | '9' | '7sus4' | '13' | '7b9' | '7#9' | '7#11' | '7b13' | 'maj7#11' | 'maj7#5' | 'dim7' | 'aug' | 'add9';
 export const CT_Q: Record<CtQ, { ints: number[]; sym: string }> = {
   M: { ints: [0, 4, 7], sym: '' },
   m: { ints: [0, 3, 7], sym: 'm' },
@@ -63,6 +63,7 @@ export const CT_Q: Record<CtQ, { ints: number[]; sym: string }> = {
   '7b13': { ints: [0, 4, 10, 20], sym: '7♭13' },
   'maj7#11': { ints: [0, 4, 7, 11, 18], sym: 'maj7♯11' },
   'maj7#5': { ints: [0, 4, 8, 11], sym: 'maj7♯5' },
+  add9: { ints: [0, 4, 7, 14], sym: 'add9' },
 };
 
 /** A degree label and the number of letters above the root it is written on (the 9th on the 2nd letter …). */
