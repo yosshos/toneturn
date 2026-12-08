@@ -74,6 +74,16 @@ def bga36_edition(where, diffs):
 
 
 ROWS = [
+    dict(id='bach-little-prelude-bwv924', **BACH, **BGA36,
+         title=dict(en='Little Prelude in C, BWV 924', he='פרלוד קטן בדו מז׳ור, BWV 924'),
+         catalogue='BWV 924', level=2, levelBasis='common teaching order (hint)',
+         technique=['broken-chords', 'held-notes'], essential=True,
+         sourceEdition=bga36_edition('printed p. 118, No. 1',
+                                     'the notes agree in every bar but the last: there Steingräber leaves out the right '
+                                     'hand\'s C4 and adds a low C2 under the left hand\'s C3 (its footnote gives the chord '
+                                     'of another copy); the BGA chord is kept. Steingräber\'s footnotes 1 and 3 (A for B in '
+                                     'bar 10, F sharp for F in bar 15, from a copy in the Amalienbibliothek) are variants '
+                                     'only; its main text agrees with the BGA there.')),
     dict(id='bach-little-prelude-bwv939', **BACH, **BGA36,
          title=dict(en='Little Prelude in C, BWV 939', he='פרלוד קטן בדו מז׳ור, BWV 939'),
          catalogue='BWV 939', level=2, levelBasis='common teaching order (hint)',
