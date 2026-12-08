@@ -787,6 +787,27 @@ This is the same structure as Ear's (ready → round), as the unified-engine rul
 | Meet a new piece | "Read it first (counts for your reading) · Listen first" |
 | Promotion offer | "Level 4 ready · one performance of a piece you know confirms it (2 min)" |
 
+### 6.1 "Your next level" shelf and choosing pieces (2026-12-08 amendment, owner's concern: a learner picks two Bach
+pieces, sees no rise and does not know why)
+
+The ladder (§2.6) is never a hidden rule. It shows in four places, with no lock anywhere:
+1. **Top of the library: the "Toward Level N" shelf.** Three slots for the 3 pieces: filled ones show the learned
+   piece; empty ones name what is still missing and offer 2–3 pieces that would fill it, each with a one-line reason:
+   "Lyrical · F major · fills the missing lyrical piece and a second key". Picks are ranked: fills the most missing
+   conditions, then near the learner's credited level, then the style focus (style-focus memory), then the piece not
+   offered for longest. A "Why these?" line opens the ladder in 3 lines.
+2. **Every piece card**: small tags for its character class (Agile / Lyrical / Other style), key and level, and a
+   chip "Fills: lyrical, new key" when it fills something; nothing when it adds no new condition.
+3. **On choosing a piece that fills nothing new** (e.g. a third agile piece in C): one soft line on the piece page,
+   never a dialog: "Good practice. For Level 3 you still need a lyrical piece: Bach, Minuet in G minor?" The learner
+   just continues.
+4. **The Repertoire row / bar** names the missing condition ("Next: Level 3 · one lyrical piece") and taps through
+   to the library filtered to pieces that fill it.
+
+Character is by the piece's tags, not the composer: two Bach pieces (an agile invention and a lyrical sarabande)
+already meet the Level-2 condition. Periods or styles are only required from Level 4. Pieces that fill nothing still
+give minutes, XP, Momentum and technique transfer, so practice is never "wasted".
+
 **The teacher sees, per student:**
 - the repertoire list with state, credited level, reached tempo vs target, last cold run and refresh due;
 - the transfer feeds;
