@@ -39,6 +39,7 @@ export function canonEdges(): PrereqEdge[] {
     ...wave2(),
     ...wave3(),
     ...wave4(),
+    ...wave6(),
     ...techGaps(),
   ];
 }
@@ -171,4 +172,17 @@ function wave2(): PrereqEdge[] {
   // guitar: drop 2&4 on the seven-note scales (g-harm-17) after drop 3 on the same scale (g-harm-9, both string sets)
   for (const o of [...M7, ...MIN]) out.push(edge('g-harm-17', [{ node: tech('g-harm-9'), pick: `^hl-d3#o${o}$` }], 'drop 3 up the scale first', { appliesTo: { options: [o] } }));
   return out;
+}
+
+// The piano canon, wave 6 (owner 2026-12-07, canon-approval §6): Harris's dominant 6th-dim scales in the scale engine
+// (scales-38) after their up-and-down line (harris-26); every scale form on the four Harris scales (scales-39, a 3rd /
+// 6th / 10th apart) after the dominant two (major rows) or the minor 6th-dim scale in contrary motion (minor rows); the
+// formula and 4 octaves (scales-40) after the forms apart.
+function wave6(): PrereqEdge[] {
+  return [
+    edge('scales-38', [{ node: tech('harris-26') }], 'the dominant 6th-dim scales up and down first'),
+    edge('scales-39', [{ node: tech('scales-38') }], 'the dominant 6th-dim scales hands together first', major),
+    edge('scales-39', [{ node: tech('scales-31') }], 'the minor 6th-dim scale hands together first', minor),
+    edge('scales-40', [{ node: tech('scales-39') }], 'the Harris scales a 3rd, 6th and 10th apart first'),
+  ];
 }

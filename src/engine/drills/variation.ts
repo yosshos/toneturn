@@ -19,6 +19,7 @@ import { notesPerBeat } from './analyze';
 import { varyNps } from './tempoRule';
 import { localDayOf } from '../localDay';
 import type { T2 } from './coachPhrases';
+import { axisDrill, axisOfVar, axisVarLong, axisVarMark, axisVarName, type AxisId, type AxisVar } from './variationAxes';
 
 /** One approach-lick step for a shape: the k-keylick level and the lick kinds of that step (lick 2 has two orders). */
 export interface LickStep {
@@ -81,9 +82,17 @@ export function nextLickStep(d: Pick<Drill, 'spec'>, items: Record<string, ItemS
 /** The dynamics lenses a drill takes (withLens refuses chords, items with their own dynamics, cross-accents). */
 export const lensesFor = (d: Drill): Lens[] => LENSES.filter((l) => l !== 'none' && withLens(d, l) !== d);
 
-export type Variation = { kind: 'lens'; lens: Lens } | { kind: 'lick'; step: LickStep };
-/** A visit's mark in the item's memory: 'straight', 'lens:<lens>', 'lick:<level>:<n>'. */
-export const varyMark = (v: Variation | null): string => (!v ? 'straight' : v.kind === 'lens' ? `lens:${v.lens}` : `lick:${v.step.level}:${v.step.n}`);
+/**
+ * A variation: a dynamics / touch lens, an approach lick, or another built axis of the table (variationAxes.ts: feel,
+ * register, rhythm, the dominant colour). `plus`: parameter axes stacked on it in the same take (canon-approval §5: from
+ * tier 4 two axes in one take, from tier 6 three).
+ */
+export type Variation = ({ kind: 'lens'; lens: Lens } | { kind: 'lick'; step: LickStep } | { kind: 'axis'; v: AxisVar }) & { plus?: AxisVar[] };
+const mainMark = (v: Variation): string => (v.kind === 'lens' ? `lens:${v.lens}` : v.kind === 'lick' ? `lick:${v.step.level}:${v.step.n}` : axisVarMark(v.v));
+/** A visit's mark in the item's memory: 'straight', 'lens:<lens>', 'lick:<level>:<n>', 'feel:swing', … ('+' joins stacked axes). */
+export const varyMark = (v: Variation | null): string => (!v ? 'straight' : [mainMark(v), ...(v.plus ?? []).map(axisVarMark)].join('+'));
+/** The table axis a variation varies along (variationAxes.ts). */
+export const axisOf = (v: Variation): AxisId => (v.kind === 'lens' ? (v.lens === 'staccato' ? 'touch' : 'dynamics') : v.kind === 'lick' ? 'licks' : axisOfVar(v.v));
 
 /** The take a variation may follow (pickVariation's eligibility): the plain item's own main pulsed take. */
 export interface VaryTakeInfo {
@@ -103,12 +112,18 @@ export interface VaryCtx {
   /** The item's visits this session before this one (varyMark of each). */
   hist: string[];
   /** Variations had this session (every item). */
-  had: { lens: number; lick: number };
+  had: { lens: number; lick: number; axis?: number };
   /** The session's seed (its start time). */
   seed: number;
   /** The lenses the item takes (lensesFor) and the next lick step that fits it (nextLickStep), if any. */
   lenses: Lens[];
   lick: LickStep | null;
+  /** The other built axes the item takes (variationAxes axesFor). */
+  axes?: AxisVar[];
+  /** The learner's use of each axis over all keys (variationAxes axisUse): the least used comes first. */
+  use?: Partial<Record<AxisId, number>>;
+  /** The item's tier: from 4 a second parameter axis stacks on the take, from 6 a third (canon-approval §5). */
+  tier?: number;
   /** The take just played (its kind, stage, flags). */
   take: VaryTakeInfo;
   /** The item is acquired: played clean on an earlier day, or 2 clean pulsed takes this session. */
@@ -151,24 +166,51 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
   if (n === 0 || (ctx.since !== undefined && ctx.since < VARY_GAP)) return null;
   const prev = ctx.hist[n - 1];
   if (n >= 2 && prev !== 'straight' && ctx.hist[n - 2] !== 'straight') return null;
-  const lenses = ctx.lenses.filter((l) => `lens:${l}` !== prev);
-  const lick: Variation | null = ctx.lick && !prev.startsWith(`lick:${ctx.lick.level}:${ctx.lick.n}`) ? { kind: 'lick', step: ctx.lick } : null;
+  const prevMain = prev.split('+')[0];
+  const lenses = ctx.lenses.filter((l) => `lens:${l}` !== prevMain);
+  const lick: Variation | null = ctx.lick && !prevMain.startsWith(`lick:${ctx.lick.level}:${ctx.lick.n}`) ? { kind: 'lick', step: ctx.lick } : null;
   const h = varyHash(`${ctx.itemId}|${n}|${ctx.seed}`);
   const lens = (): Variation | null => (lenses.length ? { kind: 'lens', lens: lenses[h % lenses.length] } : null);
   if (lick && ctx.had.lick === 0) return lick;
   if (lenses.length && ctx.had.lens === 0) return lens();
-  const pool: (Variation | null)[] = [null, lens(), lick].filter((v, i) => i === 0 || v);
-  if (pool.length === 1) return null;
-  return pool[(h >>> 8) % pool.length];
+  // one candidate per axis of the table (variationAxes.ts), never the previous visit's
+  const dyn = lenses.filter((l) => l !== 'staccato');
+  const cands: Variation[] = [];
+  if (dyn.length) cands.push({ kind: 'lens', lens: dyn[h % dyn.length] });
+  if (lenses.includes('staccato')) cands.push({ kind: 'lens', lens: 'staccato' });
+  if (lick) cands.push(lick);
+  for (const a of ctx.axes ?? []) if (axisVarMark(a) !== prevMain) cands.push({ kind: 'axis', v: a });
+  if (!cands.length) return null;
+  // two varied visits in three (the straight one keeps the plain item fresh)
+  if ((h >>> 8) % 3 === 0) return null;
+  // the axis this learner used least (over every key), ties by the draw
+  const use = (v: Variation) => ctx.use?.[axisOf(v)] ?? 0;
+  const least = Math.min(...cands.map(use));
+  const tied = cands.filter((v) => use(v) === least);
+  const pick: Variation = tied[(h >>> 12) % tied.length];
+  // from tier 4 a second parameter axis stacks on a lens / feel / register take, from tier 6 a third
+  const room = (ctx.tier ?? 0) >= 6 ? 2 : (ctx.tier ?? 0) >= 4 ? 1 : 0;
+  if (room && (pick.kind === 'lens' || (pick.kind === 'axis' && (pick.v.kind === 'feel' || pick.v.kind === 'reg')))) {
+    const plus = (ctx.axes ?? [])
+      .filter((a) => (a.kind === 'feel' || a.kind === 'reg') && !(pick.kind === 'axis' && a.kind === pick.v.kind))
+      .sort((a, b) => (ctx.use?.[axisOfVar(a)] ?? 0) - (ctx.use?.[axisOfVar(b)] ?? 0))
+      .slice(0, room);
+    if (plus.length) return { ...pick, plus };
+  }
+  return pick;
 }
 
 /** The variation's drill (its own item id), its level and spec index; null when it cannot be built here. */
 export function variationDrill(plain: Drill, v: Variation, level: LevelDef, spec: number, visit: number): { drill: Drill; level: LevelDef; spec: number } | null {
+  let d: Drill | null;
   if (v.kind === 'lens') {
-    const d = withLens(plain, v.lens);
-    return d === plain ? null : { drill: d, level, spec };
-  }
-  return lickDrill(plain, v.step, visit % 2 ? 'down' : 'up', Math.floor(visit / 2)) ?? null;
+    const x = withLens(plain, v.lens);
+    d = x === plain ? null : x;
+  } else if (v.kind === 'axis') d = axisDrill(plain, v.v);
+  else return lickDrill(plain, v.step, visit % 2 ? 'down' : 'up', Math.floor(visit / 2)) ?? null;
+  // stacked parameter axes, one after the other (each its own suffix: the item stays apart)
+  for (const p of v.plus ?? []) d = d ? axisDrill(d, p) : null;
+  return d ? { drill: d, level, spec } : null;
 }
 
 /** The variation's first speed (nps): min(VARY_SHARE × the straight take's, its re-entry speed — the item's own start rule
@@ -182,14 +224,19 @@ export function varyFirst(vd: Drill, v: Variation, straightNps: number, items: R
 }
 
 /** The variation's chip on the stage strip and its coach phrase. */
+const joinT = (xs: T2[], sep: string): T2 => ({ en: xs.map((x) => x.en).join(sep), he: xs.map((x) => x.he).join(sep) });
 export function varyName(v: Variation): T2 {
-  if (v.kind === 'lens') return LENS_SHORT[v.lens];
-  return { en: `Lick ${v.step.n}`, he: `ליק ${v.step.n}` };
+  const main = v.kind === 'lens' ? LENS_SHORT[v.lens] : v.kind === 'axis' ? axisVarName(v.v) : { en: `Lick ${v.step.n}`, he: `ליק ${v.step.n}` };
+  return joinT([main, ...(v.plus ?? []).map(axisVarName)], ' + ');
 }
-export const varyLong = (v: Variation): T2 => (v.kind === 'lens' ? LENS_NAME[v.lens] : { en: `approach lick ${v.step.n}`, he: `ליק גישה ${v.step.n}` });
+export const varyLong = (v: Variation): T2 => {
+  const main = v.kind === 'lens' ? LENS_NAME[v.lens] : v.kind === 'axis' ? axisVarLong(v.v) : { en: `approach lick ${v.step.n}`, he: `ליק גישה ${v.step.n}` };
+  return joinT([main, ...(v.plus ?? []).map(axisVarLong)], ', ');
+};
 
 /** The coach phrase id that announces a variation (coachPhrases PHRASES). */
-export function varyPhrase(v: Variation): 'varyCresc' | 'varyAccent' | 'varyP' | 'varyF' | 'varyStacc' | 'varyLick1' | 'varyLick2' | 'varyLick3' {
+export function varyPhrase(v: Variation): 'varyCresc' | 'varyAccent' | 'varyP' | 'varyF' | 'varyStacc' | 'varyLick1' | 'varyLick2' | 'varyLick3' | 'varyFeel' | 'varyReg' | 'varyRhy' | 'varyColour' {
+  if (v.kind === 'axis') return ({ feel: 'varyFeel', reg: 'varyReg', rhy: 'varyRhy', colour: 'varyColour' } as const)[v.v.kind];
   if (v.kind === 'lick') return v.step.n === 1 ? 'varyLick1' : v.step.n === 2 ? 'varyLick2' : 'varyLick3';
   return ({ cresc: 'varyCresc', accent4: 'varyAccent', 'even-p': 'varyP', 'even-f': 'varyF', staccato: 'varyStacc', none: 'varyCresc' } as const)[v.lens];
 }
@@ -205,7 +252,7 @@ export interface VaryMemory {
   /** Per plain item: its visits' marks this session (the current one last), whether this visit was decided, its clean
    *  pulsed takes this session. */
   items: Record<string, { hist: string[]; dec: boolean; clean: number }>;
-  had: { lens: number; lick: number };
+  had: { lens: number; lick: number; axis?: number };
   /** The variation take to play next (built when armed; JSON). */
   pending?: VaryPending | null;
   /** Variation takes played (a trace for the tests and the summary); plain takes since the last one. */
@@ -217,7 +264,7 @@ export interface VaryPending {
   /** The plain item it varies, and the variation (its mark). */
   item: string;
   mark: string;
-  kind: 'lens' | 'lick';
+  kind: 'lens' | 'lick' | 'axis';
   name: T2;
   drill: Drill;
   level: LevelDef;

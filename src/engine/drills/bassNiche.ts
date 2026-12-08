@@ -7,6 +7,7 @@
 // NOTE: this module, bass.ts and guitar.ts import each other. Nothing here may call a bass.ts / guitar.ts export at
 // module top level (only inside functions).
 
+import { harrisInts } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import type { BassGoal, Drill, DrillSpec } from './types';
 import type { SpecTemplate } from './generate';
 import type { Tuning } from '../fretboard';
@@ -642,7 +643,7 @@ function genBarry(s: DrillSpec, tu: Tuning): Drill {
   switch (s.kind) {
     case 'sixdim': {
       // The 6th-diminished scale (major op 0, minor op 1) in 8ths: up and down from the root, then from the 3rd.
-      const sc = op % 2 ? [0, 2, 3, 5, 7, 8, 9, 11] : [0, 2, 4, 5, 7, 8, 9, 11];
+      const sc = harrisInts(op % 2 ? 'six-dim-m' : 'six-dim');
       const run = (from: number) => {
         const ps: number[] = [];
         for (let p = R + from; ps.length < 9; p++) if (sc.includes(pc(p - R))) ps.push(p);

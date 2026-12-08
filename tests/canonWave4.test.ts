@@ -78,8 +78,8 @@ describe('the sets: every approach to every degree, and to i in minor', () => {
       expect(at(0, 'minor', TIER[n], `k-cadlib-${n}`)[0].lvl.specs.map((s) => parseChartKind(kindOf(s))!.ref)).toEqual(['set:w4m-tt-i']);
     }
   });
-  it('the dominant tensions: V7/ii 9 ♭13; V7/iii, V7/vi ♭9 ♭13; V7/IV, V7/V, V7→I 9 13; V7→i ♭9 ♭13; ♭II7 ♯11; never a natural 11', () => {
-    const want: Record<string, number[]> = { I: [14, 21], ii: [14, 20], iii: [13, 20], IV: [14, 21], V: [14, 21], vi: [13, 20] };
+  it('the dominant tensions (owner 2026-12-08): into a minor target ♭9 ♭13, into a major one 9 13; ♭II7 ♯11; the backdoor into a major target 9 ♯11 13; never a natural 11', () => {
+    const want: Record<string, number[]> = { I: [14, 21], ii: [13, 20], iii: [13, 20], IV: [14, 21], V: [14, 21], vi: [13, 20] };
     for (const d of WAVE4_DEGREES) {
       for (const w of ['v', 'iiv']) {
         const iv = approach(`w4-${w}-${d}`).appr.at(-1)!.iv;
@@ -89,6 +89,15 @@ describe('the sets: every approach to every degree, and to i in minor', () => {
     }
     for (const s of ['w4m-v-i', 'w4m-iiv-i']) for (const x of [13, 20]) expect(approach(s).appr.at(-1)!.iv, s).toContain(x);
     expect(approach('w4m-tt-i').appr.at(-1)!.iv).toContain(18);
+    // the backdoor ♭VII7: the Lydian dominant into a major target (I, IV, V), plain into a minor one (not verified)
+    for (const d of WAVE4_DEGREES) {
+      const iv = approach(`w4-bd-${d}`).appr.at(-1)!.iv;
+      const major = ['I', 'IV', 'V'].includes(d);
+      for (const x of [14, 18, 21]) expect(iv.includes(x), `bd ${d} ${x}`).toBe(major);
+    }
+    // the minor rows' secondary dominants: V7/iv ♭9 ♭13; V7/III, V7/VI 9 13
+    for (const x of [13, 20]) expect(approach('w4m-v-iv').appr.at(-1)!.iv).toContain(x);
+    for (const s of ['w4m-v-III', 'w4m-v-VI']) for (const x of [14, 21]) expect(approach(s).appr.at(-1)!.iv, s).toContain(x);
     for (const set of Object.keys(CHART_SETS).filter((s) => /^w4m?-/.test(s)))
       for (const c of parseChart(CHART_SETS[set].text).chords) if (isDom(c.iv)) expect(c.iv.includes(17) || c.iv.includes(5), `${set} natural 11`).toBe(false);
   });
@@ -103,9 +112,9 @@ describe('the levels: k-cadlib-30 … 41', () => {
       VOICING.forEach((v, vi) => {
         const L = lvl(`k-cadlib-${30 + wi * 3 + vi}`);
         const ks = L.specs.map((s) => parseChartKind(kindOf(s))!);
-        expect(ks.map((k) => k.ref)).toEqual([...WAVE4_DEGREES.map((d) => `set:w4-${w}-${d}`), `set:w4m-${w}-i`]);
+        expect(ks.map((k) => k.ref)).toEqual([...WAVE4_DEGREES.map((d) => `set:w4-${w}-${d}`), `set:w4m-${w}-i`, ...(w === 'v' ? ['iv', 'III', 'VI'].map((d) => `set:w4m-v-${d}`) : [])]);
         expect([...new Set(ks.map((k) => k.voicing))]).toEqual([v]);
-        expect(L.specs.filter(isMinorSpec).length).toBe(1);
+        expect(L.specs.filter(isMinorSpec).length).toBe(w === 'v' ? 4 : 1);
       }),
     );
   });

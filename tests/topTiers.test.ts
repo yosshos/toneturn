@@ -285,7 +285,7 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
     // rootless (T6), the four in two hands (T7). Technique gaps 2026-12-07: the one-hand inversions, hand-over-hand and the
     // skip arpeggio (T4, nps rungs to T6 / T8), the inversions hands together (T6 / T7, to T8), both rows; the minor 6 from
     // the 5th of the V (line-jazz T6)
-    'piano/scales': [0, 1, 5, 6, 8, 7, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 14, 14, 15, 9, 8], 'piano/harmony': [7, 5, 7, 19, 22, 31, 44, 36, 13], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 14, 12, 26],
+    'piano/scales': [0, 1, 5, 6, 8, 7, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 14, 14, 15, 9, 8], 'piano/harmony': [7, 5, 7, 19, 22, 31, 44, 36, 13], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 15, 16, 26] /* canon wave 6: scales-38 (T6), scales-39 / -40 both rows (T7) */,
     'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 5, 5, 11, 9, 19, 14, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
     'bass/scales': [5, 4, 8, 9, 5, 13, 10, 11, 13], 'bass/arpeggios': [4, 3, 5, 6, 5, 8, 5, 4, 8], 'bass/walking': [3, 3, 4, 3, 4, 4, 5, 5, 3],
   };

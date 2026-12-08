@@ -1,0 +1,104 @@
+// The piano canon, wave 5 (owner 2026-12-07, canon-approval §5; memory variation-layer-licks-dynamics): ONE variation-axis
+// table (variationAxes.ts) the selection engine rotates by itself — the axis this learner used least first, counted over
+// every key — with stacking from tier 4 (two axes) and tier 6 (three). Every built axis has a transform the engine offers;
+// no axis is a chip only. Each variation take is its own item.
+
+import { describe, expect, it } from 'vitest';
+import '../src/engine/topics';
+import { families, specDrills } from '../src/engine/drills/plan';
+import { generate } from '../src/engine/drills/generate';
+import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
+import { chartKind } from '../src/engine/drills/chartDrills';
+import { VARIATION_AXES, BUILT_AXES, axesFor, axisDrill, axisUse, type AxisVar } from '../src/engine/drills/variationAxes';
+import { pickVariation, variationDrill, varyMark, axisOf, type VaryCtx } from '../src/engine/drills/variation';
+import type { Drill, DrillSpec, ItemState, PlayedNote } from '../src/engine/drills/types';
+
+const P = families('piano');
+const lvl = (fam: string, id: string) => P.find((f) => f.id === fam)!.levels.find((l) => l.id === id)!;
+const perfect = (d: Drill): PlayedNote[] => d.notes.map((n) => ({ pitch: n.pitch, on: expTimeMs(d, n.beat, d.startBpm), off: expTimeMs(d, n.beat + n.dur, d.startBpm) - 20, vel: 70 }));
+const first = (fam: string, id: string, k = 0, key = 0): Drill => specDrills(lvl(fam, id), k, 'fifths-up').find((d) => d.spec.key === key)!;
+
+describe('the table', () => {
+  it('every axis has a class and a name; the held ones say why; the built ones are dynamics, touch, feel, register, rhythm, licks, colour', () => {
+    expect(VARIATION_AXES.length).toBeGreaterThanOrEqual(28);
+    expect(new Set(VARIATION_AXES.map((a) => a.id)).size).toBe(VARIATION_AXES.length);
+    for (const a of VARIATION_AXES) expect(a.built || !!a.held, a.id).toBe(true);
+    expect(BUILT_AXES.sort()).toEqual(['colour', 'dynamics', 'feel', 'licks', 'register', 'rhythm', 'touch']);
+    for (const c of ['parameter', 'organisation', 'material', 'progression', 'memory']) expect(VARIATION_AXES.some((a) => a.cls === c), c).toBe(true);
+  });
+});
+
+describe('the transforms of the built axes', () => {
+  it('feel, register and rhythm on a scale; each its own item, the notes in place, a perfect take clean in 12 keys', () => {
+    for (let key = 0; key < 12; key++) {
+      const d = generate({ ...lvl('scales', 'scales-1').specs[0], key } as DrillSpec);
+      const ax = axesFor(d);
+      expect(ax.map((a) => a.kind).sort(), `key ${key}`).toEqual(['feel', 'reg', 'rhy']);
+      for (const a of ax) {
+        const v = axisDrill(d, a)!;
+        expect(v.itemId).not.toBe(d.itemId);
+        expect(v.itemId.startsWith(d.itemId)).toBe(true);
+        expect(analyzeTake(v, v.startBpm, perfect(v)).verdict, `${a.kind} key ${key}`).toBe('clean');
+      }
+    }
+  });
+  it('the dominant colour (♯9) only on V7/iii and V7/vi, rootless and two-hand, never shells or the default', () => {
+    const at = (ref: string, v: 'shell' | 'rootless' | 'two-hand') => generate({ family: 'k-cadlib', kind: chartKind(ref, v, 'whole'), hands: 'L', key: 0, swing: true } as DrillSpec);
+    for (const ref of ['set:w4-v-iii', 'set:w4-iiv-vi']) {
+      for (const v of ['rootless', 'two-hand'] as const) {
+        const d = at(ref, v);
+        const c = axesFor(d).find((a) => a.kind === 'colour');
+        expect(c, `${ref} ${v}`).toBeTruthy();
+        const x = axisDrill(d, c as AxisVar)!;
+        expect(x.itemId).toBe(`${d.itemId}:col-s9`);
+        expect(x.notes.map((n) => n.pitch)).not.toEqual(d.notes.map((n) => n.pitch));
+      }
+      expect(axesFor(at(ref, 'shell')).some((a) => a.kind === 'colour')).toBe(false);
+    }
+    for (const ref of ['set:w4-v-ii', 'set:w4-v-I', 'set:w4-bd-I']) expect(axesFor(at(ref, 'rootless')).some((a) => a.kind === 'colour'), ref).toBe(false);
+  });
+  it('chords never take feel or register (one line at a time only)', () => {
+    const d = first('k-sharm', 'k-sharm-13');
+    expect(axesFor(d).filter((a) => a.kind === 'feel' || a.kind === 'reg')).toEqual([]);
+  });
+});
+
+describe('the engine rotates the axes by itself', () => {
+  const d = generate({ ...lvl('scales', 'scales-1').specs[0], key: 0 } as DrillSpec);
+  const base = (o: Partial<VaryCtx>): VaryCtx => ({
+    itemId: d.itemId, hist: ['straight', 'straight'], had: { lens: 1, lick: 1 }, seed: 0, lenses: ['cresc', 'staccato'], lick: null,
+    take: { kind: 'main', stage: null, stageInfo: { kind: 'speed' } }, acquired: true, axes: axesFor(d), ...o,
+  });
+  it('the least-used axis first: with dynamics, touch, feel and rhythm used, register comes', () => {
+    const use = { dynamics: 9, touch: 9, feel: 9, rhythm: 9 };
+    const picks = Array.from({ length: 40 }, (_, s) => pickVariation(base({ seed: s, use }))).filter(Boolean);
+    expect(picks.length).toBeGreaterThan(10);
+    for (const v of picks) expect(axisOf(v!), varyMark(v)).toBe('register');
+  });
+  it('over many visits every built axis that fits comes up (no chip needed)', () => {
+    const seen = new Set<string>();
+    for (let s = 0; s < 200; s++) {
+      const v = pickVariation(base({ seed: s }));
+      if (v) seen.add(axisOf(v));
+    }
+    expect([...seen].sort()).toEqual(['dynamics', 'feel', 'register', 'rhythm', 'touch']);
+  });
+  it('from tier 4 a second parameter axis stacks on the take, from tier 6 a third; the drill is built through all', () => {
+    const use = { touch: 9, feel: 9, register: 9, rhythm: 9 };
+    const v4 = Array.from({ length: 40 }, (_, s) => pickVariation(base({ seed: s, use, tier: 4 }))).find((v) => v && v.kind === 'lens');
+    expect(v4?.plus?.length).toBe(1);
+    const v6 = Array.from({ length: 40 }, (_, s) => pickVariation(base({ seed: s, use, tier: 6 }))).find((v) => v && v.kind === 'lens');
+    expect(v6?.plus?.length).toBe(2);
+    const lv = lvl('scales', 'scales-1');
+    const built = variationDrill(d, v6!, lv, 0, 1)!;
+    expect(built.drill.itemId.split(':').length).toBeGreaterThan(d.itemId.split(':').length + 2);
+    // the lens, the swing and the octave all in the one take
+    expect(!!built.drill.spec.dynamics || built.drill.spec.articulation === 'staccato').toBe(true);
+    expect(built.drill.spec.swing).toBe(true);
+    expect(built.drill.notes[0].pitch).toBe(d.notes[0].pitch + 12);
+  });
+  it('the use is counted over every key from the variation items', () => {
+    const items = { 'a:lens-cresc': { takes: 3 }, 'b:lens-staccato': { takes: 2 }, 'c:feel-swing': { takes: 1 }, 'k-keylick:x': { takes: 4 } } as unknown as Record<string, ItemState>;
+    expect(axisUse(items)).toEqual({ dynamics: 3, touch: 2, feel: 1, licks: 4 });
+  });
+});

@@ -114,6 +114,11 @@ export const PHRASES = {
   varyLick1: { en: 'Now lick 1 before each shape.', he: 'עכשיו ליק 1 לפני כל צורה.' },
   varyLick2: { en: 'Now lick 2, the enclosure.', he: 'עכשיו ליק 2, הכיתור.' },
   varyLick3: { en: 'Now lick 3, the long enclosure.', he: 'עכשיו ליק 3, הכיתור הארוך.' },
+  // canon wave 5 (variationAxes.ts): the other built axes
+  varyFeel: { en: 'Now swing the 8ths.', he: 'עכשיו שמיניות בסווינג.' },
+  varyReg: { en: 'Now an octave away.', he: 'עכשיו באוקטבה אחרת.' },
+  varyRhy: { en: 'Now in dotted rhythm.', he: 'עכשיו בריתמוס מנוקד.' },
+  varyColour: { en: 'Now the dominant with its sharp 9.', he: 'עכשיו הדומיננט עם ה־9 המוגבהת.' },
   backStraight: { en: 'Back to the plain version.', he: 'חוזרים לגרסה הרגילה.' },
 } as const satisfies Record<string, T2>;
 

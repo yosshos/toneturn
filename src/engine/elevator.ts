@@ -22,6 +22,7 @@
 // Every case is in a seeded key from all 12. Answers are notes (MIDI numbers); a case is right when the voicing is.
 // Pure.
 
+import { harrisInts } from './harrisEngine'; // canon wave 6: the one Harris engine
 import { pickR, rng } from './topicKit';
 import { caseSeed, mod12 } from './caseRun';
 import type { DynName } from './courseSocial';
@@ -30,10 +31,10 @@ type Bi = { en: string; he: string };
 export type SixDimScale = 'major' | 'minor' | 'dom' | 'domb5';
 /** The four 6th-diminished scales (BARRY-HARRIS-THEORY §5), semitones from the tonic; even indices are the chord. */
 export const SCALES: Record<SixDimScale, number[]> = {
-  major: [0, 2, 4, 5, 7, 8, 9, 11],
-  minor: [0, 2, 3, 5, 7, 8, 9, 11],
-  dom: [0, 2, 4, 5, 7, 8, 10, 11],
-  domb5: [0, 2, 4, 5, 6, 8, 10, 11],
+  major: harrisInts('six-dim'),
+  minor: harrisInts('six-dim-m'),
+  dom: harrisInts('dom-dim'),
+  domb5: harrisInts('dom5-dim'),
 };
 export const SCALE_NAME: Record<SixDimScale, Bi> = {
   major: { en: '6-dim', he: '6־דים' },

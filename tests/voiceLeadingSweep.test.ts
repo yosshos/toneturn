@@ -208,6 +208,8 @@ const TAGS: Record<string, Tag> = {
   'g-reading:chart-hits': { leap: OPEN_GTR, doubles: OPEN_GTR },
   'g-reading:lead-sheet': { leap: OPEN_GTR, doubles: OPEN_GTR },
   // reading drills: the written chords as the score has them
+  // voice-leading ledger part 2 (2026-12-08): the plain root-position form before the voice-led inversions (voicings-2)
+  'voicings:v-sevenths': { leap: 'root-position 7th chords ii7–V7–Imaj7: every voice moves with the root by definition (the plain form; the voice-led forms follow)' },
   'k-read': { leap: 'reading: the chords as the score writes them (the score is the content)', doubles: 'reading: the chords as the score writes them' },
   'g-reading': { doubles: 'reading: the chords as the score writes them' },
   // not jazz voicings (the owner's no-doubling rule is about jazz voicings): pop / beginner triads over their root
@@ -237,7 +239,6 @@ const IIV_EXEMPT: Record<string, string> = {
 // ───────────────────────── what the sweep still finds ─────────────────────────
 const PENDING_LEAP: Record<string, string> = {
   'b-ext:shell37': 'bass chord shells — 24 takes; e.g. b-ext-9#0 key 0: R 1.5:[38,48,53] -> 4:[31,41,47] (moves 7, could 2)',
-  'cadences:cadence-deceptive': 'generate.ts cadenceProg — 36 takes; e.g. cadences-6#1 key 0: R 4:[65,67,71] -> 6:[60,64,69] (moves 5, could 2)',
   'g-bebop:v-time': 'guitar bebop — 36 takes; e.g. g-bebop-12#3 key 0: R 1.5:[50,60,65] -> 4:[43,53,59] (moves 7, could 2)',
   'g-brazil:gb-ant': 'latinStyles.ts (guitar) — 5 takes; e.g. g-brazil-6#0 key 5: R 6.5:[52,56,60] -> 7.5:[60,64,69] (moves 9, could 4)',
   'g-brazil:gb-band': 'latinStyles.ts (guitar) — 9 takes; e.g. g-brazil-11#0 key 10: R 14.5:[62,67,72,77] -> 15.5:[48,58,63,67] (moves 10, could 2)',
@@ -383,7 +384,6 @@ const PENDING_LEAP: Record<string, string> = {
   'voicings:chart~shell': 'generate.ts voicings / chartDrills.ts — 1 takes; e.g. voicings-17#4 key 3: L 23.5:[43,46,52] -> 25.5:[41,51,56] (moves 5, could 2)',
   'voicings:chart~upper': 'generate.ts voicings / chartDrills.ts — 5 takes; e.g. voicings-16#3 key 6: L 16:[46,53] -> 24:[54,59] (moves 8, could 2) — across the 7♭9 whose ♭V triad leaves the LH its 3rd alone',
   'voicings:one-minute': 'generate.ts voicings / chartDrills.ts — 12 takes; e.g. voicings-5#2 key 0: L 2:[49,54,55,59] -> 4:[53,57,60,64] (moves 5, could 2)',
-  'voicings:v-sevenths': 'generate.ts voicings / chartDrills.ts — 12 takes; e.g. voicings-2#0 key 0: L 0:[50,53,57,60] -> 2:[43,47,50,53] (moves 7, could 2)',
 };
 const PENDING_DOUBLE: Record<string, string> = {
   'g-brazil:gb-band': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-11#0 key 0: 25.5:[43,55,59,64]',
@@ -413,14 +413,14 @@ const PENDING_DOUBLE: Record<string, string> = {
   'k-gig:gg-intro': 'gigDrills.ts — 12 takes; e.g. k-gig-7#1 key 0: 0:[38,53,65,69,72,76]',
   'k-gig:gg-tune': 'gigDrills.ts — 72 takes; e.g. k-gig-9#1 key 0: 0:[48,52,58,76]',
   'k-harm:hm-borrow': 'headDrills.ts genHarm — 60 takes; e.g. k-harm-11#0 key 0: 0:[48,67,69,72,76]',
-  'k-harm:hm-close': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-3#0 key 0: 0:[48,67,71,72,76]',
-  'k-harm:hm-drop2': 'headDrills.ts genHarm — 252 takes; e.g. k-harm-4#0 key 0: 0:[48,60,67,71,76]',
-  'k-harm:hm-drop3': 'headDrills.ts genHarm — 240 takes; e.g. k-harm-5#0 key 0: 0:[48,59,67,72,76]',
+  'k-harm:hm-close': 'headDrills.ts genHarm — 48 takes; an inner RH voice no longer doubles the bass or the melody (part 2); left: the melody note on the pitch class of the bass',
+  'k-harm:hm-drop2': 'headDrills.ts genHarm — 156 takes; an inner RH voice no longer doubles the bass or the melody (part 2); left: the melody note on the pitch class of the bass',
+  'k-harm:hm-drop3': 'headDrills.ts genHarm — 167 takes; an inner RH voice no longer doubles the bass or the melody (part 2); left: the melody note on the pitch class of the bass',
   'k-harm:hm-peaks': 'headDrills.ts genHarm — 12 takes; e.g. k-harm-12#0 key 0: 2:[45,76,79,81,84]',
   'k-harm:hm-shell': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-2#0 key 0: 0:[48,52,59,76]',
-  'k-harm:hm-sixdim': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-9#0 key 0: 0:[48,67,69,72,76]',
-  'k-harm:hm-sixdrop2': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-10#0 key 0: 0:[48,60,67,69,76]',
-  'k-harm:hm-triad': 'headDrills.ts genHarm — 84 takes; e.g. k-harm-13#0 key 0: 0:[48,67,72,76]',
+  'k-harm:hm-sixdim': 'headDrills.ts genHarm — 60 takes; an inner RH voice no longer doubles the bass or the melody (part 2); left: the melody note on the pitch class of the bass',
+  'k-harm:hm-sixdrop2': 'headDrills.ts genHarm — 60 takes; an inner RH voice no longer doubles the bass or the melody (part 2); left: the melody note on the pitch class of the bass',
+  'k-harm:hm-triad': 'headDrills.ts genHarm — 48 takes; an inner RH voice no longer doubles the bass or the melody (part 2); left: the melody note on the pitch class of the bass',
   'k-indep:ind-dyn': 'indepDrills.ts — 48 takes; e.g. k-indep-7#0 key 0: 0:[36,40,43,60]',
   'k-mediant:md-coltrane': 'colorDrills.ts genColor — 12 takes; e.g. k-mediant-6#0 key 0: 8:[40,66,68,71,75,76]',
   'k-mediant:md-sev': 'colorDrills.ts genColor — 12 takes; e.g. k-mediant-5#0 key 0: 0:[48,55,60,64,71]',

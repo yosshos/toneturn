@@ -15,6 +15,8 @@ import { isStaged, snapDown, type StageInfo } from './stages';
 import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, chalWindowOk, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
+import { axesFor, axisUse } from './variationAxes';
+import { itemTier } from './tiers';
 import { lensesFor, nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatus } from './itemStatus';
 import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
@@ -272,7 +274,7 @@ export interface CoachTake {
   afterVoid?: boolean;
   /** Owner 2026-12-06 (variation.ts): a variation take — the plain item (`item`) through a dynamics lens or with an approach
    *  lick, on its own item; never a pass, cold or ceiling take of the plain item. */
-  variation?: { kind: 'lens' | 'lick'; name: T2; mark: string; item: string };
+  variation?: { kind: 'lens' | 'lick' | 'axis'; name: T2; mark: string; item: string };
 }
 
 const levelOf = (fam: FamilyDef, id: string): LevelDef => fam.levels.find((l) => l.id === id) ?? fam.levels[0];
@@ -1704,15 +1706,16 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // the plain drill as written (a thinned click is the take's, not the item's)
   const pd: Drill = take.thin ? (({ click: _c, gap: _g, ...rest }) => rest as Drill)(take.drill) : take.drill;
   const visit = e.hist.length;
-  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: c0.startedAt, since: mem.since, lenses: lensesFor(pd), lick: nextLickStep(pd, items, visit), take: info, acquired, off });
+  // canon wave 5: every built axis of the table (variationAxes.ts), the least used by this learner first, stacked from tier 4
+  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: c0.startedAt, since: mem.since, lenses: lensesFor(pd), lick: nextLickStep(pd, items, visit), axes: axesFor(pd), use: axisUse(items), tier: itemTier(pd), take: info, acquired, off });
   const built = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built) return done;
   const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;
-  const per = take.play ? (v.kind === 'lens' ? take.play.per : Math.max(1, Math.round(notesPerBeat(built.drill)))) : undefined;
+  const per = take.play ? (v.kind !== 'lick' ? take.play.per : Math.max(1, Math.round(notesPerBeat(built.drill)))) : undefined;
   const tp = varyTempo(built.drill, varyFirst(built.drill, v, straight, items), per);
   const mark = varyMark(v);
   e.hist[e.hist.length - 1] = mark;
-  mem.had[v.kind]++;
+  mem.had[v.kind] = (mem.had[v.kind] ?? 0) + 1;
   mem.pending = { item: plainId, mark, kind: v.kind, name: varyName(v), drill: built.drill, level: built.level, spec: built.spec, ...tp, demo: !touched(items[built.drill.itemId]), ...(take.stageInfo ? { stageInfo: { ...take.stageInfo, name: varyName(v), long: varyLong(v), brief: varyBrief(v, take.stageInfo.brief) } } : {}), tries: 0 };
   return { ...done, line: line('clean', varyPhrase(v), tempoPart(varyTake(mem.pending))) };
 }

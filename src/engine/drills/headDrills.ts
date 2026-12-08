@@ -312,7 +312,14 @@ function genHarm(s: DrillSpec): Drill {
     const dur = r6(Math.max(0.5, (goal.at[k + 1] ?? 16) - beat));
     const id = k + 1;
     const c = goal.chords[k];
-    const rh = [...v, ...(goal.over ? [c.melody!] : [])].sort((a, b) => a - b);
+    const rh0 = [...v, ...(goal.over ? [c.melody!] : [])].sort((a, b) => a - b);
+    // voice-leading ledger part 2 (owner 2026-12-07, no pitch class twice): the LH bass already sounds the root (or the
+    // slash bass) and the melody its own note, so an inner right-hand voice holding either again is left out
+    const bpc = pc(c.bassPc ?? c.root);
+    const mel = goal.over ? c.melody! : Math.max(...rh0);
+    const kept = rh0.filter((p) => p === mel || (pc(p) !== bpc && pc(p) !== pc(mel)));
+    // (shells keep their two guide tones under the melody: left out, the line would leap)
+    const rh = (kept.length >= 2 && s.kind !== 'hm-shell' ? kept : rh0).filter((p, i, a) => a.findIndex((q) => pc(q) === pc(p)) === i || p === mel);
     rh.forEach((p) => notes.push({ pitch: p, beat, dur, hand: 'R', chordId: id, ...(p === c.melody ? { accent: true } : {}) }));
     const br = c.bassPc ?? c.root;
     const opts = [36, 48].map((o) => o + pc(br - o)).filter((p) => p >= 36 && p <= 55 && p < rh[0]);

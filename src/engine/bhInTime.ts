@@ -9,6 +9,7 @@
 // Grading per 8th slot: the nearest onset in the window (latency-corrected), its pitch by the rule; per bar a verdict.
 // Pure, seeded.
 
+import { HARRIS_SCALES, harrisInts } from './harrisEngine'; // canon wave 6: the one Harris engine
 import type { NoteEvent } from './lesson';
 import { SIX_OVER } from './barry';
 
@@ -49,8 +50,8 @@ export function rng(seed: number): () => number {
 }
 
 /** The 6th-diminished scale (semitones): major 6 = 1 2 3 4 5 ♭6 6 7; minor 6 = 1 2 ♭3 4 5 ♭6 6 7. */
-export const SIX_DIM: Record<'maj6' | 'm6', number[]> = { maj6: [0, 2, 4, 5, 7, 8, 9, 11], m6: [0, 2, 3, 5, 7, 8, 9, 11] };
-export const SIX_TONES: Record<'maj6' | 'm6', number[]> = { maj6: [0, 4, 7, 9], m6: [0, 3, 7, 9] };
+export const SIX_DIM: Record<'maj6' | 'm6', number[]> = { maj6: harrisInts('six-dim'), m6: harrisInts('six-dim-m') };
+export const SIX_TONES: Record<'maj6' | 'm6', number[]> = { maj6: HARRIS_SCALES['six-dim'].chord, m6: HARRIS_SCALES['six-dim-m'].chord };
 export const chordPcs = (b: Pick<BhBar, 'six'>) => SIX_TONES[b.six.kind].map((x) => mod12(b.six.root + x));
 export const scalePcs = (b: Pick<BhBar, 'six'>) => SIX_DIM[b.six.kind].map((x) => mod12(b.six.root + x));
 

@@ -45,6 +45,7 @@ import { genKeysGig, keysGigFamily } from './gigDrills'; // AUDIT-DEPTH-3 #11, #
 // THEORY_PLAY: the k-theory family's music.
 import { LINE_CLICHE, RQ_SYM, RQ_TONES, pairLineUp, pentGroups, upFrom, pairById, pairName, pairTriads, pentById, pentName, pentNotes, ustById, type PairId, type PentId, type RQ, type Ust, type UstId } from '../theoryPlay';
 import { gateFamilies } from '../verifiedContent';
+import { HARRIS_SCALES, isHarrisScale, harrisBlockUnder, harrisChordAt, harrisInts, harrisUpDown, type HarrisScaleId } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import { hearAndContinue } from '../repMelody';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
@@ -68,14 +69,17 @@ export const SCALE_INTERVALS: Record<ScaleType, number[]> = {
   chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   mixolydian: [0, 2, 4, 5, 7, 9, 10],
   'bebop-dom': [0, 2, 4, 5, 7, 9, 10, 11],
-  'six-dim': [0, 2, 4, 5, 7, 8, 9, 11],
+  // the four Harris scales come from the one Harris engine (canon wave 6; the dominant two added to the scale engine)
+  'six-dim': harrisInts('six-dim'),
   blues: [0, 3, 5, 6, 7, 10],
   pentatonic: [0, 2, 4, 7, 9],
   dorian: [0, 2, 3, 5, 7, 9, 10],
   phrygian: [0, 1, 3, 5, 7, 8, 10],
   lydian: [0, 2, 4, 6, 7, 9, 11],
   locrian: [0, 1, 3, 5, 6, 8, 10],
-  'six-dim-m': [0, 2, 3, 5, 7, 8, 9, 11],
+  'six-dim-m': harrisInts('six-dim-m'),
+  'dom-dim': harrisInts('dom-dim'),
+  'dom5-dim': harrisInts('dom5-dim'),
   'minor-pent': [0, 3, 5, 7, 10],
 };
 
@@ -433,6 +437,8 @@ const SCALE_T: Record<ScaleType, T2> = {
   locrian: t('locrian', 'לוקרי'),
   'six-dim-m': t('minor 6th-diminished', 'מינור שישית-מוקטן'),
   'minor-pent': t('minor pentatonic', 'פנטטוני מינורי'),
+  'dom-dim': t('dominant 7th-diminished', 'דומיננט שביעית-מוקטן'),
+  'dom5-dim': t('7♭5-diminished', 'שביעית♭5-מוקטן'),
 };
 const MOTION_T: Record<Motion, T2> = {
   parallel: t('parallel', 'תנועה מקבילה'),
@@ -566,7 +572,11 @@ function genScale(s: DrillSpec, custom?: CustomScale): Drill {
   let motion: Motion = s.hands === 'RL' ? (s.motion ?? 'parallel') : 'parallel';
   // Chromatic scales may also run a minor 3rd / major 6th apart (ABRSM grades 6–8); other non-7-note scales stay parallel.
   const chromApart = !custom && type === 'chromatic' && (motion === 'third' || motion === 'sixth');
-  if (!seven && !chromApart && motion !== 'parallel' && motion !== 'contrary') motion = 'parallel';
+  // canon wave 6 (owner 2026-12-07, canon-approval §6): every scale form runs on the four Harris 8-note scales too — a
+  // "3rd" there skips one step of the eight (the owner's Harris 3rd), the formula runs over the eight; marked as the app's
+  // application of Harris's scales, not as Harris's teaching (the title says so)
+  const harrisForm = !custom && isHarrisScale(type) && (motion === 'third' || motion === 'sixth' || motion === 'tenth' || motion === 'formula');
+  if (!seven && !chromApart && !harrisForm && motion !== 'parallel' && motion !== 'contrary') motion = 'parallel';
   const apart = chromApart ? 3 : 2;
   const octavesKind = s.kind === 'octaves';
   let base = rhBase(s.key);
@@ -695,12 +705,15 @@ function genScale(s: DrillSpec, custom?: CustomScale): Drill {
       // SPEC-DIAGNOSTIC-FEEDBACK B5 (rule B1): hands together the motion is always named — "parallel" too
       motion !== 'parallel' || (s.hands === 'RL' && !octavesKind) ? MOTION_T[motion] : null,
       t(`${oct} oct`, `${oct} אוק׳`),
+      harrisForm ? t("the app's application of Harris's scale", 'יישום של האפליקציה לסולם של האריס') : null,
     ],
     s,
   );
   const fam = s.family;
   const nps = fam === 'control' ? 2.0 : fam === 'advanced' ? 1.8 : oct >= 3 ? 2.4 : 2.2;
-  const d = finish(s, buf, ttl, goalOf(s, true), bpmFor(nps, perBeat), 4, custom?.keySig);
+  // the dominant Harris scales read in the key a 4th up (C7-dim: one flat), as the Harris line drills write them
+  const hSig = !custom && (type === 'dom-dim' || type === 'dom5-dim') ? SIG[mod(s.key + HARRIS_SCALES[type].sig, 12)] : undefined;
+  const d = finish(s, buf, ttl, goalOf(s, true), bpmFor(nps, perBeat), 4, custom?.keySig ?? hSig);
   if (custom?.spell) for (const nt of d.notes) nt.spell = custom.spell[mod(nt.pitch, 12)];
   return d;
 }
@@ -1143,13 +1156,15 @@ function cadenceProg(kind: string, minor: boolean): CadStep[] {
         { rh: I, bass: 0 },
       ];
     case 'cadence-deceptive':
+      // voice-leading ledger part 2 (2026-12-08): the complete V7 over its root (B D F above G) — its tones fall by step into
+      // vi with the 3rd doubled (the textbook resolution); the 3-note V7 (B F G) could only reach vi by a leap or parallel 8ves
       return [
         { rh: I, bass: 0 },
         { rh: IV, bass: 5 },
-        { rh: V7, bass: 7 },
+        { rh: V7f, bass: 7 },
         { rh: vi, bass: minor ? 8 : 9 },
         { rh: ii, bass: 5 },
-        { rh: V7, bass: 7 },
+        { rh: V7f, bass: 7 },
         { rh: I, bass: 0 },
       ];
     // ── canon wave 3 (canon-waves-3-4-sources.md §3.1–3.7)
@@ -1357,7 +1372,8 @@ function cadenceBass(prog: CadStep[], key: number): number[] {
   return out;
 }
 /** The canon wave 3 cadence kinds: planned over the whole progression (planCadence), not chord by chord. */
-const CAD_PLANNED = new Set(['cadence-half', 'cadence-phc', 'cadence-inv', 'cadence-rcm8', 'cadence-rcm9', 'cadence-octave']);
+// (voice-leading ledger part 2, 2026-12-08: the deceptive cadence too - chord by chord its RH leapt a 4th into vi)
+const CAD_PLANNED = new Set(['cadence-half', 'cadence-phc', 'cadence-inv', 'cadence-rcm8', 'cadence-rcm9', 'cadence-octave', 'cadence-deceptive']);
 /**
  * The right hand of a whole cadence at once (canon wave 3; owner 2026-12-07, minimal motion): every 3-note placement of
  * each chord (inside an octave, the chord's tones with the bass, only the doublings the step names, never the leading
@@ -2006,12 +2022,7 @@ const eighths = (ps: number[], cts?: (p: number) => boolean, start = 0) =>
  * the 7th degree (7 2 4 ♭6). In 8ths from the tonic on beat 1, every even index lands on a beat going up and coming down.
  */
 export function sixDimUpDown(tonic: number, minor = false, octaves = 2): number[] {
-  const six = minor ? [0, 2, 3, 5, 7, 8, 9, 11] : SCALE_INTERVALS['six-dim'];
-  const N = 8 * octaves;
-  const out: number[] = [];
-  for (let k = 0; k <= N; k++) out.push(degPitch(tonic, six, k));
-  for (let k = N - 1; k >= 0; k--) out.push(degPitch(tonic, six, k));
-  return out;
+  return harrisUpDown(tonic, minor ? 'six-dim-m' : 'six-dim', octaves);
 }
 
 function genHarris(s: DrillSpec): Drill {
@@ -2034,16 +2045,14 @@ function genHarris(s: DrillSpec): Drill {
         // Options 2 / 3: the dominant 7th-diminished (C7 + B°7: C D E F G A♭ B♭ B) and the 7♭5-diminished scale
         // (C7♭5 + B°7: C D E F G♭ A♭ B♭ B) — the dominant's tones on the beats, up and down.
         const flat5 = s.option === 3;
-        const ints = flat5 ? [0, 2, 4, 5, 6, 8, 10, 11] : [0, 2, 4, 5, 7, 8, 10, 11];
-        const ps2: number[] = [];
-        for (let k = 0; k <= 16; k++) ps2.push(degPitch(base, ints, k));
-        for (let k = 15; k >= 0; k--) ps2.push(degPitch(base, ints, k));
+        const hs: HarrisScaleId = flat5 ? 'dom5-dim' : 'dom-dim';
+        const ps2 = harrisUpDown(base, hs, 2);
         const sym = flat5 ? '7♭5' : '7';
         const ttl2 = H(1, `the ${kn} ${flat5 ? '7♭5' : 'dominant 7th'}-diminished scale, up and down (${kn}${sym} + ${dimN})`, `סולם ${kn} ${flat5 ? 'שביעית♭5' : 'דומיננט שביעית'}־מוקטן, עולה ויורד (${kn}${sym} + ${dimN})`);
-        return lineDrill(s, eighths(ps2, isCt(flat5 ? [0, 4, 6, 10] : [0, 4, 7, 10])), title([ttl2], s), { chordTonesOnBeats: true }, SIG[mod(key + 5, 12)]);
+        return lineDrill(s, eighths(ps2, isCt(HARRIS_SCALES[hs].chord)), title([ttl2], s), { chordTonesOnBeats: true }, SIG[mod(key + 5, 12)]);
       }
       const ps = sixDimUpDown(base, minor6, 2);
-      const ct = minor6 ? [0, 3, 7, 9] : [0, 4, 7, 9];
+      const ct = HARRIS_SCALES[minor6 ? 'six-dim-m' : 'six-dim'].chord;
       const ttl = minor6
         ? H(1, `the ${keyName(key, true)} minor 6th-diminished scale, up and down (${keyName(key, true)}m6 + ${dimN})`, `סולם ${keyName(key, true)} מינור השישית־מוקטן, עולה ויורד (${keyName(key, true)}m6 + ${dimN})`)
         : H(1, `the ${kn} 6th-diminished scale, up and down (${kn}6 + ${dimN})`, `סולם ${kn} השישית־מוקטן, עולה ויורד (${kn}6 + ${dimN})`);
@@ -2352,17 +2361,13 @@ function genHarris(s: DrillSpec): Drill {
     case 'h10-minor6dim': {
       const minor6 = s.kind === 'h10-minor6dim';
       const drop = Math.min(2, Math.max(0, s.option ?? 0));
-      const six = minor6 ? [0, 2, 3, 5, 7, 8, 9, 11] : SCALE_INTERVALS['six-dim'];
+      const hs: HarrisScaleId = minor6 ? 'six-dim-m' : 'six-dim';
       const mel0 = pitchIn(key, 67);
       const ks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0];
       const evs: ChordEv[] = ks.map((k, i) => {
-        const m = degPitch(mel0, six, k);
-        const chord = (k % 2 === 0 ? (minor6 ? [0, 3, 7, 9] : [0, 4, 7, 9]) : [11, 2, 5, 8]).map((x) => mod(x + key, 12));
-        const v = [m];
-        for (let p = m - 1; v.length < 4; p--) if (chord.includes(mod(p, 12))) v.push(p);
-        if (drop === 1) v[1] -= 12;
-        if (drop === 2) v[2] -= 12;
-        v.sort((a, b) => a - b);
+        const m = degPitch(mel0, harrisInts(hs), k);
+        const chord = harrisChordAt(key, hs, k);
+        const v = harrisBlockUnder(m, chord, drop as 0 | 1 | 2);
         const notes: SN[] = v.map((p, j) => ({
           pitch: p,
           hand: drop > 0 && j === 0 ? 'L' : 'R',
@@ -3573,14 +3578,14 @@ function genFormLine(s: DrillSpec): Drill {
 /** Locked hands (Milt Buckner / George Shearing): 4-way close under the melody, the melody doubled an octave down in the LH. */
 function genLocked(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
-  const six = s.minor ? [0, 2, 3, 5, 7, 8, 9, 11] : SCALE_INTERVALS['six-dim'];
+  const hs: HarrisScaleId = s.minor ? 'six-dim-m' : 'six-dim';
   const mel0 = pitchIn(key, 67);
   const ks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0];
   const evs: ChordEv[] = ks.map((k, i) => {
-    const m = degPitch(mel0, six, k);
-    const chord = (k % 2 === 0 ? (s.minor ? [0, 3, 7, 9] : [0, 4, 7, 9]) : [11, 2, 5, 8]).map((x) => mod(x + key, 12));
-    const v = [m];
-    for (let p = m - 1; v.length < 4; p--) if (chord.includes(mod(p, 12))) v.push(p);
+    const m = degPitch(mel0, harrisInts(hs), k);
+    const chord = harrisChordAt(key, hs, k);
+    // the block from the one Harris engine, melody first (top down): the LH doubles the melody an octave below
+    const v = harrisBlockUnder(m, chord).reverse();
     const notes: SN[] = [...v.map((p, j) => ({ pitch: p, hand: 'R' as Hand, accent: j === 0 })), { pitch: m - 12, hand: 'L' }];
     return { beat: i, dur: i === ks.length - 1 ? 2 : 1, notes, required: chord, allowed: chord };
   });
@@ -4124,7 +4129,6 @@ function genKeysEar(s: DrillSpec): Drill {
 // and two more Harris line levels (h14 / h15). Own material in the tradition: every line and voicing is generated from
 // rules — chord tones, scales, voice leading — and none is copied from a book or a course.
 
-const SIX_MIN = [0, 2, 3, 5, 7, 8, 9, 11];
 /** Pitch classes of intervals above a root. */
 const pcsOf = (ints: number[], root: number): number[] => [...new Set(ints.map((x) => mod(x + root, 12)))];
 /** A close block chord with `top` as the melody: the next n − 1 notes of `pcs` under it, low to high. */
@@ -4581,8 +4585,9 @@ function sixPair(root: number, q: string): { home: number[]; dim: number[] } {
 function genSixDim(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const minor = !!s.minor;
-  const six = minor ? SIX_MIN : SCALE_INTERVALS['six-dim'];
-  const home = pcsOf(minor ? [0, 3, 7, 9] : [0, 4, 7, 9], key);
+  const hs: HarrisScaleId = minor ? 'six-dim-m' : 'six-dim';
+  const six = harrisInts(hs);
+  const home = pcsOf(HARRIS_SCALES[hs].chord, key);
   const dim = pcsOf([11, 2, 5, 8], key);
   const chordAt = (k: number) => (mod(k, 2) === 0 ? home : dim);
   const h6 = minor ? `${keyName(key, true)}m6` : `${keyName(key)}6`;
@@ -6443,6 +6448,8 @@ export function buildCatalog(): FamilyDef[] {
   });
   const HS = (o: Partial<SpecTemplate>): SpecTemplate[] => [sc({ ...o, hands: 'R' }), sc({ ...o, hands: 'L' })];
   // AUDIT-SCALES: scales 19–29 — per mode / scale, each hand at 1 and 2 octaves, then hands together parallel and contrary.
+  // canon wave 6: the four Harris scales (scale, minor row)
+  const HARRIS4: [ScaleType, boolean][] = [['six-dim', false], ['six-dim-m', true], ['dom-dim', false], ['dom5-dim', false]];
   const HT4 = (o: Partial<SpecTemplate>): SpecTemplate[] => [sc({ ...o, hands: 'RL', octaves: 1 }), sc({ ...o, hands: 'RL', octaves: 1, motion: 'contrary' }), sc({ ...o, hands: 'RL', octaves: 2 }), sc({ ...o, hands: 'RL', octaves: 2, motion: 'contrary' })];
   const MODE_LEVELS = (from: number): LevelDef[] => {
     const two = (sc0: ScaleType, en: string, he: string): [string, string, SpecTemplate[], string, string, SpecTemplate[]] => [
@@ -6684,6 +6691,22 @@ export function buildCatalog(): FamilyDef[] {
           ...HS({ scale: 'minor-pent', minor: true, octaves: 2 }),
           ...HT4({ scale: 'minor-pent', minor: true }),
         ], 'minor', [SN[2], SN[3]]),
+        // canon wave 6 (owner 2026-12-07, canon-approval §6; docs/BARRY-HARRIS-THEORY.md §5): Harris's two dominant
+        // 6th-dim scales in the scale engine beside the major and minor ones (scales-30 / 31), then every scale form on
+        // all four — a 3rd / 6th / 10th apart (a Harris 3rd skips one step of the eight), the formula pattern, 4 octaves
+        // in 16ths — titled as the app's application of Harris's scales. Appended: the ids above stay.
+        L('scales', 38, 'Dominant 7th- and 7♭5-diminished: one octave each hand, hands together, contrary motion', 'דומיננט שביעית־ ושביעית♭5־מוקטן: אוקטבה אחת בכל יד, ידיים יחד, תנועה נגדית', (['dom-dim', 'dom5-dim'] as ScaleType[]).flatMap((x) => [
+          ...HS({ scale: x, octaves: 1 }),
+          sc({ hands: 'RL', scale: x, octaves: 1 }),
+          sc({ hands: 'RL', scale: x, octaves: 1, motion: 'contrary' }),
+          sc({ hands: 'RL', scale: x, octaves: 2, motion: 'contrary' }),
+        ]), 'major', [SN[2], SN[4]]),
+        L('scales', 39, 'The four Harris scales a 3rd, 6th and 10th apart', 'ארבעת סולמות האריס בהפרש טרצה, סקסטה ודצימה', HARRIS4.flatMap(([x, minor]) => (['third', 'sixth', 'tenth'] as Motion[]).map((m) => sc({ hands: 'RL', scale: x, ...(minor ? { minor: true } : {}), motion: m }))), 'major', [SN[2], SN[4]]),
+        L('scales', 40, 'The four Harris scales: formula pattern; the dominant two 4 octaves in 16ths', 'ארבעת סולמות האריס: תבנית פורמולה; שני הדומיננטיים 4 אוקטבות בשש־עשריות', [
+          ...HARRIS4.map(([x, minor]) => sc({ hands: 'RL', scale: x, ...(minor ? { minor: true } : {}), motion: 'formula', octaves: 2 })),
+          sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: 'dom-dim' }),
+          sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: 'dom5-dim' }),
+        ], 'major', [SN[3], SN[7]]),
       ],
     },
     {
