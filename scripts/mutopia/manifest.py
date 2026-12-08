@@ -99,7 +99,46 @@ item('KuhlauF/O20/sonatine-1-rondo', 'kuhlau-20-1-iii', 'Kuhlau', 'Sonatina in C
 item('BurgmullerJFF/O100/25EF-15', 'burgmuller-100-15', 'Burgmüller', 'Ballade', 'בלדה', 'Op. 100 No. 15', 4, 1851, ['staccato', 'voicing', 'dynamics'], type='etude', family='k-indep')
 item('BurgmullerJFF/O100/25EF-09', 'burgmuller-100-09', 'Burgmüller', 'La Chasse (The Hunt)', 'הציד', 'Op. 100 No. 9', 4, 1851, ['hand-crossing', 'repeated-notes', 'staccato'], type='etude', family='advanced')
 item('BurgmullerJFF/O100/25EF-18', 'burgmuller-100-18', 'Burgmüller', 'Inquiétude (Restlessness)', 'אי-שקט', 'Op. 100 No. 18', 4, 1851, ['broken-chords', 'staccato'], type='etude', family='arpeggios')
-item('BachJS/BWV928/bach-praeludium-10', 'bach-little-prelude-f', 'Bach', 'Little Prelude in F', 'פרלוד קטן בפה מז׳ור', 'BWV 928', 4, 1843, ['scales', 'independence'])
+# 2026-12-08 edition check of BWV 928: read bar by bar by eye in the BGA vol. 36 scan (No. 9, pp. 124-125; the OMR of
+# this page was unusable), every doubtful spot compared with Steingräber 1889. Both prints agree; six spots differ from
+# the Mutopia file and the scan is followed.
+_S1 = '<voice>2</voice><staff>1</staff></note>'
+BWV928_FIX = dict(
+    xml=[('<duration>3</duration></backup><note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><voice>2</voice>',
+          '<duration>3</duration></backup><note><pitch><step>G</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><voice>2</voice>'),
+         ('<note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>1</duration>' + _N + '<note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration>' + _N + '</measure>',
+          '<note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration>' + _N + '<note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration>' + _N + '</measure>'),
+         ('<note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration>' + _S1 + '<note><chord/><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration>' + _S1
+          + '<backup><duration>1</duration></backup><note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>1</duration>' + _N
+          + '<note><rest/><duration>15</duration>' + _S1 + '<backup><duration>15</duration></backup>',
+          '<note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration>' + _S1 + '<note><chord/><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration>' + _S1
+          + '<note><rest/><duration>14</duration>' + _S1 + '<backup><duration>16</duration></backup>'
+          + '<note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>1</duration>' + _N),
+         ('<note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration>' + _S1 + '<note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration>',
+          '<note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration>' + _S1 + '<note><chord/><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration>'),
+         ('<step>G</step><octave>4</octave></pitch><duration>2</duration>' + _S1 + '<note><chord/><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration>' + _S1
+          + '<backup><duration>2</duration></backup><note><pitch><step>A</step><octave>2</octave>',
+          '<step>G</step><octave>4</octave></pitch><duration>2</duration>' + _S1 + '<note><chord/><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration>' + _S1
+          + '<backup><duration>2</duration></backup><note><pitch><step>C</step><octave>3</octave>'),
+         ('<step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>1</duration><voice>1</voice><staff>1</staff></note><backup><duration>1</duration></backup>'
+          '<note><rest/><duration>7</duration>' + _S1 + '<backup><duration>7</duration></backup>',
+          '<step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>1</duration><voice>1</voice><staff>1</staff></note><backup><duration>1</duration></backup>'
+          '<note><rest/><duration>5</duration>' + _S1 + '<note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration>' + _S1
+          + '<note><chord/><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration>' + _S1 + '<backup><duration>7</duration></backup>')],
+    expected=[('63', [67], [(68, '63', '1')]), ('143/2', [58], [(62, '143/2', '1/4')]),
+              ('72', [67, 74], [(67, '72', '1/2'), (74, '72', '1/2')]), ('77', [62], [(74, '77', '1/2')]),
+              ('155/2', [45], [(48, '155/2', '1/4')]), ('167/2', [72], [(64, '167/2', '1/2'), (69, '167/2', '1/2'), (72, '167/2', '1/2')])],
+    edition='EDITION-CHECKED (2026-12-08) against the Bach-Gesellschaft edition vol. 36 (Breitkopf & Härtel, 1890), Zwölf '
+            'kleine Praeludien No. 9, printed pp. 124-125, scan from archive.org bach-gesellschaft-ausgabe (Public Domain Mark), and Steingräber, '
+            'Kleine Präludien und Fughetten (ed. Hans Bischoff, 1889), IMSLP #343260 scan (public domain): every bar was '
+            'read by eye in the BGA scan and every doubtful spot was compared with Steingräber. The two prints agree with '
+            'each other and differ from the Mutopia file in six spots, where the scan is followed: bar 16, fourth beat, '
+            'inner voice G sharp 4 (Mutopia G4; the sharp from earlier in the bar still holds); bar 18, left hand, '
+            'second-last sixteenth D4 (Mutopia B flat 3); bar 19, first beat, inner voice G4 and D5 an eighth (Mutopia a '
+            'sixteenth); bar 20, second beat, chord G4 D5 F5 (Mutopia D4 G4 F5); bar 20, left hand, seventh sixteenth C3 '
+            '(Mutopia A2); bar 21, fourth beat, chord E4 A4 C5 (Mutopia C5 alone).',
+)
+item('BachJS/BWV928/bach-praeludium-10', 'bach-little-prelude-f', 'Bach', 'Little Prelude in F', 'פרלוד קטן בפה מז׳ור', 'BWV 928', 4, 1843, ['scales', 'independence'], fix=BWV928_FIX)
 item('KuhlauF/O20/sonatine-1-allegro', 'kuhlau-20-1-i', 'Kuhlau', 'Sonatina in C, 1st movement (Allegro)', 'סונטינה בדו מז׳ור, פרק ראשון (אלגרו)', 'Op. 20 No. 1', 4, 1820, ['scales', 'alberti'])
 # ---- Level 5
 item('BachJS/BWV779/bach-invention-08', 'bach-invention-08', 'Bach', 'Invention No. 8 in F', 'אינוונציה מס׳ 8 בפה מז׳ור', 'BWV 779', 5, 1801, ['counterpoint', 'independence', 'broken-chords'])
