@@ -1908,7 +1908,8 @@ html[data-motion='reduced'] .se-big {
   min-width: 0;
   /* owner 2026-12-08: text never touches a card's edge (the Momentum line ran against it at 390 px) */
   padding-inline-end: 6px;
-  overflow-wrap: break-word;
+  /* (anywhere, not break-word: it also lowers the column's min-content width, so a long word can't push past the edge) */
+  overflow-wrap: anywhere;
 }
 :root:root .se-ring-cap b {
   font: 600 0.85rem/1.2 var(--font);
