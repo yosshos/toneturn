@@ -265,6 +265,8 @@ export function coachBars(evs: CoachEvent[], plan: PlanState): { from: number; t
   }
   return null;
 }
+/** The tempo a trouble-spot task climbs to (the spot's own target), shown in place of the piece's final goal; null off the spot. */
+export const spotGoal = (plan: PlanState, task: Task): number | null => (task.spot && task.spot !== 'away' && plan.spot ? plan.spot.goal : null);
 /** The coach's words for what just happened (one line, the most important event). */
 export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: PlanState, wrong = 0): string | null {
   const he = lang === 'he';
@@ -1301,7 +1303,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 {barLabel(p, task.from, task.to, lang)}
               </span>{' '}
               · {tx.tempo} {untimed && wait ? task.tempo : bpm}
-              <small> / {plan.target}</small>
+              {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
+                  piece's working tempo), not the piece's final goal */}
+              <small data-piece-goal={spotGoal(plan, task) ? 'spot' : 'piece'}> / {spotGoal(plan, task) ?? plan.target}</small>
             </span>
             {/* 2026-12-08: the trouble spot's untimed pass is an offer — one tap goes straight to the loop in time; playing
                 starts the untimed pass (hands-free) */}

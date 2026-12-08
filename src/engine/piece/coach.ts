@@ -129,6 +129,9 @@ export interface PlanState {
   spot?: Spot | null;
   /** Section starts (piece bar indexes: the score's section boundaries) — the spot's widest join-back step. */
   sections?: number[];
+  /** Phrase ends (piece bar indexes: the last bar of each slur of the score, PHRASE_MAX bars long at most) — a spot's
+   *  loop ends on one. Absent (no slurs, or a plan made before 2026-12-08): the loop ends with its 4-bar group. */
+  phraseEnds?: number[];
   /**
    * Maintenance after the piece is done (SPEC-PIECE §2.10): the next spaced review run. `step` indexes MAINT_DAYS; a
    * clean run moves it on, a run that breaks down brings the piece back tomorrow one step lower. Absent on a plan
@@ -383,7 +386,23 @@ export function initPlan(p: Piece, o: CoachOpts, day: string): PlanState {
   const onsets = new Set(p.notes.map((n) => `${n.bar}:${Math.round(n.start * 48)}`)).size;
   const npb = beats > 0 && onsets > 0 ? Math.round((onsets / beats) * 100) / 100 : undefined;
   const sections = sectionStarts(p);
-  return { target: o.target, backward: !!o.backward, chunks, order, cursor: order[0], upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day, fullRuns: [], done: false, log: [], ...(npb ? { npb } : {}), ...(sections.length > 1 ? { sections } : {}) };
+  const ends = phraseEnds(p);
+  return { target: o.target, backward: !!o.backward, chunks, order, cursor: order[0], upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day, fullRuns: [], done: false, log: [], ...(npb ? { npb } : {}), ...(sections.length > 1 ? { sections } : {}), ...(ends.length ? { phraseEnds: ends } : {}) };
+}
+
+/** A slur longer than this many bars is a legato mark over a passage, not a phrase. */
+export const PHRASE_MAX = 8;
+/** The score's phrase ends: the last bar of each slur (PHRASE_MAX bars at most), sorted; none when the score has no slurs. */
+export function phraseEnds(p: Piece): number[] {
+  const span = new Map<number, [number, number]>();
+  for (const n of p.notes) {
+    if (n.slur === undefined) continue;
+    const x = span.get(n.slur);
+    span.set(n.slur, x ? [Math.min(x[0], n.bar), Math.max(x[1], n.bar)] : [n.bar, n.bar]);
+  }
+  const ends = new Set<number>();
+  for (const [a, b] of span.values()) if (b - a < PHRASE_MAX) ends.add(b);
+  return [...ends].sort((a, b) => a - b);
 }
 
 /** The score's section starts (bar indexes, the first bar included): the boundaries the chunks are cut at. */
@@ -707,9 +726,10 @@ function openSpot(s: PlanState, lo: number, hi: number, block: Chunk, goal: numb
   return {
     lo,
     hi,
-    // the trouble bars plus one bar before them (the entry), never before the block
+    // the trouble bars plus one bar before them (the entry), never before the block; to the end of the phrase (a loop
+    // never stops mid-phrase — coordinator 2026-12-08)
     from: Math.max(block.from, lo - 1),
-    to: hi,
+    to: phraseEndOf(s, hi, block),
     chunk: (baseAt(s, hi) ?? block).id,
     block: block.id,
     goal: g,
@@ -727,6 +747,15 @@ function openSpot(s: PlanState, lo: number, hi: number, block: Chunk, goal: numb
     joins: [],
     away: null,
   };
+}
+/**
+ * The end of the phrase bar `hi` is in, never past the block: the next phrase end of the score's slurs (within
+ * PHRASE_MAX bars), else the end of its 4-bar group (the base chunk, cut at the score's sections).
+ */
+export function phraseEndOf(s: PlanState, hi: number, block: Pick<Chunk, 'to'>): number {
+  const slur = s.phraseEnds?.find((x) => x >= hi && x - hi < PHRASE_MAX);
+  const end = slur ?? baseAt(s, hi)?.to ?? hi;
+  return Math.max(hi, Math.min(block.to, end));
 }
 /** The most failures of the spot's bars (the trouble memory). */
 const spotFails = (s: PlanState, lo: number, hi: number) => Math.max(0, ...Array.from({ length: hi - lo + 1 }, (_, k) => s.trouble?.[lo + k]?.fails ?? 0));

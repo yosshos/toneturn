@@ -5,12 +5,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml } from '../src/engine/piece/score';
-import { initPlan, isTroubleBar, joinSteps, nextTask, recordRep, recordSpotFree, skipSpotFree, SPOT_EXIT, SPOT_STALL, SPOT_AWAY, startDay, BURST_FROM, type CoachEvent, type PlanState, type RepResult, type Task, type Chunk } from '../src/engine/piece/coach';
+import { initPlan, isTroubleBar, joinSteps, nextTask, recordRep, recordSpotFree, skipSpotFree, SPOT_EXIT, SPOT_STALL, SPOT_AWAY, startDay, BURST_FROM, phraseEndOf, phraseEnds, type CoachEvent, type PlanState, type RepResult, type Task, type Chunk } from '../src/engine/piece/coach';
 import { flowTask, initFlow, meet, practiseFirst } from '../src/engine/piece/stages';
 import { notPlayed } from '../src/engine/piece/take';
 import { dayMinutes } from '../src/engine/piece/summary';
 import { SPOT_LINES } from '../src/engine/drills/coachPhrases';
-import { coachLine } from '../src/ui/Pieces';
+import { coachLine, spotGoal } from '../src/ui/Pieces';
+import { barLabel } from '../src/engine/piece/toDrill';
 
 const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
 const FIX = JSON.parse(readFileSync('tests/fixtures/minuetSpot-2026-12-08.json', 'utf8')) as {
@@ -126,12 +127,13 @@ describe('replay: the owner’s Minuet, 12-07 / 12-08 (bars 46–47 by index)', 
   it('rule 5 on his data: the next day opens on bars 45–47 (untimed) after the short warm-ups, not with a whole-piece warm-up', () => {
     const s0 = { ...plan0812(), day: '2026-12-07', warm: [] };
     const s = startDay(s0, '2026-12-08');
-    // bar 47 was clean 4 times after its last 12-07 miss (retired, SPOT_RETIRE); bar 46 failed 9 times, clean once
-    expect(s.spot).toMatchObject({ lo: 46, hi: 46, from: 45, to: 46, stage: 'free' });
+    // bar 47 was clean 4 times after its last 12-07 miss (retired, SPOT_RETIRE); bar 46 failed 9 times, clean once — the
+    // loop runs on to the end of its phrase (the 4-bar group 44–47: the score has no slurs), never stopping mid-phrase
+    expect(s.spot).toMatchObject({ lo: 46, hi: 46, from: 45, to: 47, stage: 'free' });
     expect(s.warm).not.toContain('j0-47');
     let x = s;
     while (x.warm.length) x = recordRep(x, nextTask(x)!, { acc: 1, timingOk: true }, day).state;
-    expect(nextTask(x)).toMatchObject({ kind: 'trouble', from: 45, to: 46, spot: 'free' });
+    expect(nextTask(x)).toMatchObject({ kind: 'trouble', from: 45, to: 47, spot: 'free' });
   });
 
   it('the ♩140 takes: no burst far under the target, and a burst never puts a bar in the trouble memory', () => {
@@ -179,7 +181,7 @@ describe('rule 1: a known spot', () => {
     const r = recordRep(s, nextTask(s)!, take(0, 15, MISS), day);
     expect(kinds(r.events)).toEqual(['spot']);
     expect(r.state.chunks.find((c) => c.id === 'j0-15')!.tempo).toBe(80);
-    expect(nextTask(r.state)).toMatchObject({ kind: 'trouble', from: 12, to: 14 });
+    expect(nextTask(r.state)).toMatchObject({ kind: 'trouble', from: 12, to: 15 });
   });
   it('a miss in bars that are not a known spot keeps the old rules (the concentration rule)', () => {
     const s = { ...blockPlan(), trouble: {} };
@@ -218,7 +220,7 @@ describe('rule 2: untimed first when accuracy is low', () => {
   });
   it('a timed take far under "almost" goes back to untimed once', () => {
     let s = skipSpotFree(recordRep(blockPlan(), nextTask(blockPlan())!, take(0, 15, MISS), day).state).state;
-    const r = recordRep(s, nextTask(s)!, take(12, 14, { 13: 4, 14: 4 }), day);
+    const r = recordRep(s, nextTask(s)!, take(12, 15, { 13: 4, 14: 4 }), day);
     expect(r.events[0]).toMatchObject({ k: 'spotFree' });
     s = r.state;
   });
@@ -226,30 +228,30 @@ describe('rule 2: untimed first when accuracy is low', () => {
 
 describe('rule 3: the local loop', () => {
   const inLoop = () => skipSpotFree(recordRep(blockPlan(), nextTask(blockPlan())!, take(0, 15, MISS), day).state).state;
-  it('the trouble bars plus one entry bar; climbs by the tempo step, never past the piece’s tempo', () => {
+  it('the trouble bars plus one entry bar, to the phrase end; climbs by the tempo step, never past the piece’s tempo', () => {
     let s = inLoop();
-    expect(nextTask(s)).toMatchObject({ from: 12, to: 14 });
+    expect(nextTask(s)).toMatchObject({ from: 12, to: 15 });
     let prev = 0;
     for (let i = 0; i < 6; i++) {
       const t = nextTask(s)!;
       expect(t.tempo).toBeGreaterThanOrEqual(prev);
       expect(t.tempo).toBeLessThanOrEqual(80);
       prev = t.tempo;
-      s = recordRep(s, t, take(12, 14), day).state;
+      s = recordRep(s, t, take(12, 15), day).state;
     }
   });
   it('exits only after SPOT_EXIT clean in a row at the piece’s tempo — a miss there starts the count again', () => {
-    let s = runTo(inLoop(), (t) => t.tempo >= 80, () => take(12, 14));
-    let r = recordRep(s, nextTask(s)!, take(12, 14), day);
+    let s = runTo(inLoop(), (t) => t.tempo >= 80, () => take(12, 15));
+    let r = recordRep(s, nextTask(s)!, take(12, 15), day);
     expect(r.events[0]).toMatchObject({ k: 'spotStreak', n: 1, of: SPOT_EXIT });
-    r = recordRep(r.state, nextTask(r.state)!, take(12, 14, { 13: 2 }), day);
-    s = runTo(r.state, (t) => t.tempo >= 80, () => take(12, 14));
+    r = recordRep(r.state, nextTask(r.state)!, take(12, 15, { 13: 2 }), day);
+    s = runTo(r.state, (t) => t.tempo >= 80, () => take(12, 15));
     for (let k = 1; k < SPOT_EXIT; k++) {
-      r = recordRep(s, nextTask(s)!, take(12, 14), day);
+      r = recordRep(s, nextTask(s)!, take(12, 15), day);
       expect(r.events[0]).toMatchObject({ k: 'spotStreak', n: k });
       s = r.state;
     }
-    r = recordRep(s, nextTask(s)!, take(12, 14), day);
+    r = recordRep(s, nextTask(s)!, take(12, 15), day);
     expect(r.events[0]).toMatchObject({ k: 'spotJoin' });
   });
 });
@@ -257,7 +259,7 @@ describe('rule 3: the local loop', () => {
 describe('rule 4: joined backwards at the piece’s tempo', () => {
   it('steps narrowest first, from the chunk before (its entry bar), then the section; the block is the final check', () => {
     const s = blockPlan();
-    expect(joinSteps(s, { from: 12, to: 14, lo: 13, block: 'j0-15' })).toEqual([[7, 14]]);
+    expect(joinSteps(s, { from: 12, to: 15, lo: 13, block: 'j0-15' })).toEqual([[7, 15]]);
     const w = initPlan(minuet, { target: 140 }, 'd');
     w.chunks.push({ id: 'j0-47', kind: 'join', from: 0, to: 47, tempo: 87, status: 'open', recent: [], fails: 0, downs: 0, best: 86 });
     expect(joinSteps(w, { from: 45, to: 47, lo: 46, block: 'j0-47' })).toEqual([[39, 47], [32, 47]]);
@@ -265,13 +267,13 @@ describe('rule 4: joined backwards at the piece’s tempo', () => {
     expect(joinSteps({ ...w, sections: undefined }, { from: 45, to: 47, lo: 46, block: 'j0-47' })).toEqual([[39, 47], [24, 47]]);
   });
   it('two clean takes per step; the spot breaking in a step goes back to the loop; then the block once', () => {
-    let s = runTo(skipSpotFree(recordRep(blockPlan(), nextTask(blockPlan())!, take(0, 15, MISS), day).state).state, (t) => t.spot === 'join', () => take(12, 14));
+    let s = runTo(skipSpotFree(recordRep(blockPlan(), nextTask(blockPlan())!, take(0, 15, MISS), day).state).state, (t) => t.spot === 'join', () => take(12, 15));
     const j = nextTask(s)!;
-    expect(j).toMatchObject({ kind: 'join', from: 7, to: 14, tempo: 80, spot: 'join' });
-    const back = recordRep(s, j, take(7, 14, { 13: 3 }), day);
+    expect(j).toMatchObject({ kind: 'join', from: 7, to: 15, tempo: 80, spot: 'join' });
+    const back = recordRep(s, j, take(7, 15, { 13: 3 }), day);
     expect(back.events[0]).toMatchObject({ k: 'spotBack' });
-    s = recordRep(s, j, take(7, 14), day).state;
-    const done = recordRep(s, nextTask(s)!, take(7, 14), day);
+    s = recordRep(s, j, take(7, 15), day).state;
+    const done = recordRep(s, nextTask(s)!, take(7, 15), day);
     expect(done.events[0]).toMatchObject({ k: 'spotDone', chunk: 'j0-15', tempo: 80 });
     expect(nextTask(done.state)).toMatchObject({ chunk: 'j0-15', from: 0, to: 15, tempo: 80 });
   });
@@ -295,7 +297,7 @@ describe('rule 6: a stalled spot takes a break elsewhere and comes back', () => 
   it(`${SPOT_STALL} misses in a row → ${SPOT_AWAY} takes on another section → back to the spot`, () => {
     let s = skipSpotFree(recordRep(blockPlan(), nextTask(blockPlan())!, take(0, 15, MISS), day).state).state;
     let r = { state: s, events: [] as CoachEvent[] };
-    for (let i = 0; i < SPOT_STALL; i++) r = recordRep(r.state, nextTask(r.state)!, take(12, 14, { 13: 3, 14: 2 }), day);
+    for (let i = 0; i < SPOT_STALL; i++) r = recordRep(r.state, nextTask(r.state)!, take(12, 15, { 13: 3, 14: 2 }), day);
     expect(r.events[0]).toMatchObject({ k: 'spotAway' });
     s = r.state;
     const away = nextTask(s)!;
@@ -303,25 +305,25 @@ describe('rule 6: a stalled spot takes a break elsewhere and comes back', () => 
     expect(away.to < 11 || away.from > 15).toBe(true);
     s = recordRep(s, away, { acc: 1, timingOk: true }, day).state;
     r = recordRep(s, nextTask(s)!, { acc: 1, timingOk: true }, day);
-    expect(r.events[0]).toMatchObject({ k: 'spotReturn', from: 12, to: 14 });
-    expect(nextTask(r.state)).toMatchObject({ spot: 'loop', from: 12, to: 14 });
+    expect(r.events[0]).toMatchObject({ k: 'spotReturn', from: 12, to: 15 });
+    expect(nextTask(r.state)).toMatchObject({ spot: 'loop', from: 12, to: 15 });
   });
 });
 
 describe('rule 7: one short diagnostic line per move (coachPhrases SPOT_LINES), both languages', () => {
   const s = blockPlan();
   const evs: CoachEvent[] = [
-    { k: 'spot', from: 12, to: 14, lo: 13, hi: 14, errors: 7, tempo: 68, free: true },
-    { k: 'spot', from: 12, to: 14, lo: 13, hi: 14, errors: 2, tempo: 68, free: false },
-    { k: 'spotFree', from: 12, to: 14, acc: 0.55 },
+    { k: 'spot', from: 12, to: 15, lo: 13, hi: 14, errors: 7, tempo: 68, free: true },
+    { k: 'spot', from: 12, to: 15, lo: 13, hi: 14, errors: 2, tempo: 68, free: false },
+    { k: 'spotFree', from: 12, to: 15, acc: 0.55 },
     { k: 'spotTimed', tempo: 68 },
     { k: 'spotUp', tempo: 74, goal: 80 },
     { k: 'spotStreak', n: 2, of: 3, tempo: 80 },
-    { k: 'spotJoin', from: 7, to: 14, tempo: 80 },
-    { k: 'spotBack', from: 12, to: 14, tempo: 76 },
+    { k: 'spotJoin', from: 7, to: 15, tempo: 80 },
+    { k: 'spotBack', from: 12, to: 15, tempo: 76 },
     { k: 'spotAway', from: 0, to: 3, spotFrom: 12, spotTo: 14 },
-    { k: 'spotReturn', from: 12, to: 14, tempo: 72 },
-    { k: 'spotDone', chunk: 'j0-15', tempo: 80, from: 12, to: 14 },
+    { k: 'spotReturn', from: 12, to: 15, tempo: 72 },
+    { k: 'spotDone', chunk: 'j0-15', tempo: 80, from: 12, to: 15 },
   ];
   it('every move has its line, short, with no raw token', () => {
     for (const e of evs)
@@ -343,5 +345,39 @@ describe('the piece’s minutes per day follow its credited days (2026-12-08: 0 
     expect(dayMinutes({ '2026-12-08': 0, '2026-12-07': 19 }, { '2026-12-08': { ms: 1_009_210, clean: 9 }, '2026-12-07': { ms: 1_136_287, clean: 17 } })).toEqual({ '2026-12-07': 19, '2026-12-08': 17 });
     expect(dayMinutes({}, { d: { ms: 20_000, clean: 0 } })).toEqual({ d: 1 });
     expect(dayMinutes({ d: 0 }, {})).toEqual({});
+  });
+});
+
+describe('coordinator 2026-12-08: phrase ends, the screen\'s bar numbers, the spot\'s own target', () => {
+  it('a loop ends on a phrase end: the next slur end within PHRASE_MAX bars, else the 4-bar group; never past the block', () => {
+    const s = blockPlan();
+    expect(phraseEndOf(s, 13, { to: 15 })).toBe(15);
+    expect(phraseEndOf(s, 15, { to: 15 })).toBe(15);
+    expect(phraseEndOf({ ...s, phraseEnds: [5, 14, 30] }, 13, { to: 15 })).toBe(14);
+    expect(phraseEndOf({ ...s, phraseEnds: [5, 30] }, 13, { to: 15 })).toBe(15);
+    expect(phraseEndOf(s, 13, { to: 13 })).toBe(13);
+    // slurs from the score: each slur's last bar (a slur over a whole passage is no phrase)
+    const sl = { ...minuet, notes: minuet.notes.map((n) => (n.bar >= 12 && n.bar <= 14 ? { ...n, slur: 1 } : n.bar <= 15 ? n : { ...n, slur: 2 })) };
+    expect(phraseEnds(sl)).toEqual([14]);
+    expect(initPlan(sl, { target: 112 }, 'd').phraseEnds).toEqual([14]);
+    expect(initPlan(minuet, { target: 112 }, 'd').phraseEnds).toBeUndefined();
+  });
+  it('coach lines name the bars as the score shows them (his bars 46–47 by index are 31–32 on the page)', () => {
+    const s = plan0812();
+    const ev: CoachEvent = { k: 'spot', from: 45, to: 47, lo: 46, hi: 47, errors: 5, tempo: 74, free: true };
+    for (const lang of ['en', 'he'] as const) {
+      const l = coachLine([ev], lang, minuet, s)!;
+      expect(l.toLowerCase()).toContain(barLabel(minuet, 46, 47, lang).toLowerCase());
+      expect(l.toLowerCase()).toContain(barLabel(minuet, 45, 47, lang).toLowerCase());
+      expect(l).not.toMatch(/\b4[5-7]\b/);
+    }
+    expect(barLabel(minuet, 45, 47, 'en')).toMatch(/30.32/);
+  });
+  it('the spot screen shows the spot\'s own target (the tempo climbed to), not the piece\'s final goal', () => {
+    const s = recordRep(blockPlan(), nextTask(blockPlan())!, take(0, 15, MISS), day).state;
+    const t = nextTask(s)!;
+    expect(spotGoal(s, t)).toBe(80);
+    expect(s.target).toBe(112);
+    expect(spotGoal(blockPlan(), nextTask(blockPlan())!)).toBeNull();
   });
 });
