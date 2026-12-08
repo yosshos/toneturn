@@ -2,7 +2,7 @@
 // over a set of 3–4 slots, a return a notch under where it left, a passed slot replaced, symmetric material rotating only
 // among its distinct transpositions.
 import { describe, expect, it } from 'vitest';
-import { ACQUIRE_CLEAN, distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, VISIT_EXTRA, VISIT_TAKES, type Spiral } from '../src/engine/drills/spiral';
+import { ACQUIRE_CLEAN, distinctKeys, returnBpm, spiralDone, spiralStart, spiralTake, VISIT_EXTRA, VISIT_TAKES, type Spiral } from '../src/engine/drills/spiral';
 
 const ids = ['8', '0', '7', '2', '9', '4'];
 function play(s0: Spiral, script: boolean[], bpm = 100): { s: Spiral; seq: string[]; moves: { to: string; at?: number }[] } {
@@ -54,12 +54,6 @@ describe('spiral visits', () => {
     s = r.s;
     expect(s.set).toEqual(['0', '7', '2']);
     expect(r.move).toBe('0');
-  });
-  it('the set follows the minutes (min 2, max 4), beginners 2', () => {
-    expect(setSizeOf(5)).toBe(2);
-    expect(setSizeOf(12)).toBe(3);
-    expect(setSizeOf(30)).toBe(4);
-    expect(setSizeOf(30, true)).toBe(2);
   });
   it('symmetric material: whole-tone 2, diminished 3, augmented 4 distinct transpositions, chromatic 1; major 12', () => {
     const keys = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];

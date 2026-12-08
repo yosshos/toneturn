@@ -28,7 +28,7 @@ import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
-import { distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
+import { distinctKeys, returnBpm, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 type T2 = { en: string; he: string };
 type Order = DrillSettings['keyOrder'];
@@ -496,18 +496,8 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   // session's minutes set how many rotate; the set plays in the caller's order (the key in progress first: a run starts
   // where it left off), at most one key never played, the rest join by need
   const now = c.startedAt ?? Date.now();
-  const dt = new Date(now);
-  const today = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-  const cands: SelectCand[] = keys.map((k, i) => {
-    const sts = level.specs.map((_, sp) => drillOf(level, sp, k, order)).map((d) => ({ d, st: items[d.itemId] }));
-    const share = Math.min(...sts.map(({ d, st }) => (st?.cleanBpm ?? 0) / Math.max(1, itemTargetBpm(d))));
-    const played = sts.filter((x) => !!x.st && x.st.takes > 0).map((x) => x.st!);
-    const last = played.map((x) => (x.last ?? '').slice(0, 10)).sort().pop() ?? '';
-    const week = new Set(played.flatMap((x) => (x.history ?? []).filter((h) => Date.parse(h.at) >= now - 7 * 86_400_000).map((h) => h.at.slice(0, 10)))).size;
-    const due = played.length > 0 && share >= PASS_SHARE - 1e-9 && sts.some(({ d, st }) => !!st && measureDue(st, now) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target);
-    return { id: String(k), order: i, gap: Math.max(0, 1 - Math.min(1, share)), last, week, ready: true, ...(due ? { due: true } : {}) };
-  });
-  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), today, undefined, true);
+  const cands: SelectCand[] = keys.map((k, i) => slotCand(String(k), i, level.specs.map((_, sp) => drillOf(level, sp, k, order)), items, now));
+  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), undefined, true);
   // a key in the set due for its measuring take is not passed yet (clean at its tempo is not the pass rule): the rotation
   // must visit it, never skip it as done (it was left unmeasured for days)
   const dueSet = new Set(cands.filter((x) => x.due && sel.set.includes(x.id)).map((x) => Number(x.id)));
@@ -519,18 +509,46 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
 }
 
 /**
+ * One slot as the one selection engine sees it (select.ts SelectCand), from its items (a key's specs on the topic axis, a
+ * step's specs in its key on a list run): the gap = 1 − the weakest item's clean share of its target, the day last played,
+ * the days played this week, and due = near its target (PASS_SHARE) with a measuring take due today and not yet passed.
+ * The same achievement memory every module reads (the items' clean tempos), so switching module never resets a tempo.
+ */
+export function slotCand(id: string, i: number, drills: readonly Drill[], items: Record<string, ItemState>, now: number): SelectCand {
+  const sts = drills.map((d) => ({ d, st: items[d.itemId] }));
+  const share = sts.length ? Math.min(...sts.map(({ d, st }) => (st?.cleanBpm ?? 0) / Math.max(1, itemTargetBpm(d)))) : 0;
+  const played = sts.filter((x) => !!x.st && x.st.takes > 0).map((x) => x.st!);
+  const last = played.map((x) => (x.last ?? '').slice(0, 10)).sort().pop() ?? '';
+  const week = new Set(played.flatMap((x) => (x.history ?? []).filter((h) => Date.parse(h.at) >= now - 7 * 86_400_000).map((h) => h.at.slice(0, 10)))).size;
+  const due = played.length > 0 && share >= PASS_SHARE - 1e-9 && sts.some(({ d, st }) => !!st && measureDue(st, now) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target);
+  return { id, order: i, gap: Math.max(0, 1 - Math.min(1, share)), last, week, ready: true, ...(due ? { due: true } : {}) };
+}
+
+/**
  * The key axis on a list run (owner 2026-12-05, one engine, two axes; SPEC-SPIRAL-PRACTICE D4 / §2.6): the run's steps are
- * the slots — the assigned exercise and its forms, a block's cells — from the step it resumes at, in the list's order; an
+ * the slots — the assigned exercise and its forms, a daily-workout block's cells — from the step it resumes at. Owner
+ * 2026-12-08: which slots rotate and in what order is the one selection engine's (select.ts pickSet, as on the other two
+ * axes): the most needed by the session's minutes, the set in the list's order, a slot due for its measuring take first;
+ * the rest join by need when a slot leaves. The run moves to the set's first slot when that is not where it stands. An
  * exercise played on an earlier day is acquired from the start. A list of one exercise walks as before.
  */
 function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): void {
-  const ids = c.steps.map((_, i) => i).filter((i) => i >= c.step).map(String);
+  const ids = c.steps.map((_, i) => i).filter((i) => i >= c.step);
   if (ids.length < 2) return;
+  const now = c.startedAt ?? Date.now();
+  const keyOf = (l: LevelDef) => levelKeys(l, order)[0];
+  const cands = ids.map((i) => {
+    const l = levelOf(fam, c.steps[i]);
+    return slotCand(String(i), i, l.specs.map((_, sp) => drillOf(l, sp, keyOf(l), order)), items, now);
+  });
+  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), undefined, true);
+  const first = Number(sel.order[0]);
+  if (first !== c.step) toStep(fam, c, first, items, order);
   const known = (id: string) => {
     const l = levelOf(fam, c.steps[Number(id)]);
-    return reachedBpm(achieved(items, drillOf(l, 0, levelKeys(l, order)[0], order))) > 0;
+    return reachedBpm(achieved(items, drillOf(l, 0, keyOf(l), order))) > 0;
   };
-  c.spiral = spiralStart('key', ids, known, setSizeOf(c.minutes ?? SESSION_MIN, !c.skilled));
+  c.spiral = spiralStart('key', sel.order, known, sel.set.length);
 }
 
 /** After a main take on the key axis of a list run: the visit's record; a step passed leaves the set (its next one comes

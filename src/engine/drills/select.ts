@@ -29,6 +29,8 @@ export interface SelectCand {
   due?: boolean;
   /** Must be in the set (a key's scale before it is known: everything else waits for it). */
   must?: boolean;
+  /** Extra need the caller adds (a carried spot, the at-the-goal penalty, the key of the week). */
+  bonus?: number;
 }
 
 /** SPEC-KEY-SESSION §3: every open element at least twice a week. */
@@ -79,7 +81,7 @@ export interface SelectResult {
 export function pickSet(cands: SelectCand[], slots: number, today: string, newMax = SELECT_NEW_MAX, dueFirst = false): SelectResult {
   const ready = cands.filter((c) => c.ready || c.must);
   const tier = (c: SelectCand): number => (c.must ? 2 : dueFirst && c.due ? 1 : 0);
-  const ranked = ready.map((c) => ({ c, n: needOf(c, today) })).sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order);
+  const ranked = ready.map((c) => ({ c, n: needOf(c, today) + (c.bonus ?? 0) })).sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order);
   const set: SelectCand[] = [];
   let fresh = 0;
   for (const { c } of ranked) {
@@ -100,6 +102,61 @@ export function pickSet(cands: SelectCand[], slots: number, today: string, newMa
   return { set: chosen, order: [...chosen, ...rest.filter((x) => !!x.c.last).map((x) => x.c.id), ...rest.filter((x) => !x.c.last).map((x) => x.c.id)] };
 }
 
+// ------------------------------------------------------------------ a minutes budget (the daily workout's blocks, owner
+// 2026-12-08: the workout composes blocks and asks this engine what goes in them). The same need and tiers as pickSet; a
+// block holds minutes, not slots, so it fills its budget instead: one candidate per group (an exercise) a round — the
+// groups in the order of their neediest candidate, inside a group the neediest first — so a block spreads over exercises
+// before it takes a second key of one. At most `newMax` never-played candidates while others are left; free minutes go
+// to the rest by need, and a further new one only when nothing played is left.
+
+export interface BudgetCand extends SelectCand {
+  /** The group a round takes one of (an exercise: its keys are the members). */
+  group: string;
+  /** The minutes it is expected to take now. */
+  minutes: number;
+}
+
+/** The candidates a block of `minutes` holds, in pick order (the neediest first). Ties: earlier in teaching order. */
+export function pickBudget(cands: readonly BudgetCand[], minutes: number, today: string, newMax = SELECT_NEW_MAX): string[] {
+  const tier = (c: SelectCand): number => (c.must ? 2 : c.due ? 1 : 0);
+  const ranked = cands
+    .filter((c) => c.ready || c.must)
+    .map((c) => ({ c, n: needOf(c, today) + (c.bonus ?? 0) }))
+    .sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0))
+    .map((x) => x.c);
+  const groups = new Map<string, BudgetCand[]>();
+  for (const c of ranked) (groups.get(c.group) ?? groups.set(c.group, []).get(c.group)!).push(c);
+  const out: BudgetCand[] = [];
+  const later: BudgetCand[] = [];
+  let used = 0;
+  let fresh = 0;
+  const take = (c: BudgetCand) => {
+    out.push(c);
+    used += Math.max(0.5, c.minutes);
+  };
+  for (let round = 0; used < minutes; round++) {
+    let any = false;
+    for (const q of groups.values()) {
+      const c = q[round];
+      if (!c) continue;
+      any = true;
+      if (used >= minutes) break;
+      if (!c.last && !c.must && fresh >= newMax) {
+        later.push(c);
+        continue;
+      }
+      if (!c.last) fresh++;
+      take(c);
+    }
+    if (!any) break;
+  }
+  for (const c of later) {
+    if (used >= minutes) break;
+    take(c);
+  }
+  return out.map((c) => c.id);
+}
+
 // ------------------------------------------------------------------ the within-session re-pick (balanced-piece-practice
 // §3, owner 2026-12-08): ONE function for every axis — by key, by topic and by piece (the segments of a piece). After a
 // visit ends, the next one is the candidate with the most need plus in-session spacing credit; never the one just left
@@ -117,8 +174,6 @@ export interface VisitCand extends SelectCand {
   midStreak?: boolean;
   /** Parked for today (it opens tomorrow's session). */
   parked?: boolean;
-  /** Extra need the caller adds (a carried spot, the at-the-goal penalty). */
-  bonus?: number;
 }
 
 /** The next visit's id, or null when every candidate is parked or is the previous visit. Ties: earlier in teaching order. */
