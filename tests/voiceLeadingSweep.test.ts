@@ -29,7 +29,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { writeFileSync } from 'fs';
-import { catalog, generate } from '../src/engine/drills/generate';
+import { catalog, generate, NINE_KINDS } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { parseChart } from '../src/engine/charts';
 import { roles } from '../src/engine/drills/chartDrills';
@@ -140,6 +140,15 @@ const CLASSICAL_DBL = 'classical 4-part / triad texture: the root is doubled by 
 const PIECE = 'a repertoire piece as written';
 const BLOCK_OUTER = 'the 4-way block under the melody (close / drop 2 / drop 3 / 6th-dim, or the triad) is the voicing type graded (voiceLead.classify: four different notes, the melody on top) and the LH plays the root under it: the root, or the melody, sounds once more by definition';
 const SHELL_OUTER = 'the shell under the melody keeps both guide tones (graded as the shell type); a melody on the 3rd or 7th sounds that tone once more';
+const MELODY_OUTER = 'a melody / solo line over the comping: a line note may be a tone of the voicing under it (the line leads); the voicing itself never doubles — any doubling but of the bass or the melody pitch class still fails';
+const LOCKED = 'locked hands: the melody doubled an octave below by definition (Shearing)';
+const LINE_CLICHE = 'line cliché: the moving voice starts on the root over the held bass (Cm – Cm(maj7) – Cm7 – Cm6), the device taught';
+const PEDAL_PT = 'a pedal point: the chords / stacks move over a held bass (oblique motion), so a passing chord may hold the pedal note too (as sd-oblique)';
+const HELD_TOP = 'a common tone held on top through the changes (the held voice is the exercise): over its own root it sounds once more; any other doubling still fails';
+const OCT_BASS = 'octave bass (owner 2026-12-07 exception): the LH root doubled at the octave by definition; the RH triad takes the 9 / 6 for the bass (generate.ts NINE, above T2)';
+const POP_T2 = 'pop triad over its LH root at T0–T2 (owner 2026-12-07): the doubled root is allowed at the beginner tiers only (checked against contentTier in this file)';
+/** Tagged POP_T2: every level of these kinds is at T0–T2 (checked in "the measure"). */
+const POP_T2_KINDS = ['k-vl:vl-bass'];
 const TAGS: Record<string, Tag> = {
   // the chart engine's own voicings (every chart drill in that voicing, piano courses)
   'chart:stride-single': { leap: STRIDE, doubles: STRIDE_DBL },
@@ -161,7 +170,7 @@ const TAGS: Record<string, Tag> = {
   'k-tex:tx-sballad': { leap: STRIDE, doubles: STRIDE_DBL },
   'k-tex:tx-s8': { leap: STRIDE, doubles: STRIDE_DBL },
   'k-tex:tx-sowhat': { leap: SHAPE },
-  'k-reharm:rh-planing': { leap: 'planing: the same shape moved in parallel is the device taught' },
+  'k-reharm:rh-planing': { leap: 'planing: the same shape moved in parallel is the device taught', doubles: 'planing over the bass: the same stack moves in parallel over a held bass (a pedal point), so a stack may hold the bass note' },
   'k-reharm:rh-planemel': { leap: 'planing under the melody: the same shape follows the melody in parallel (the device taught)' },
   // inversions, positions, octaves
   'k-sharm:hl-ti': { forms: INV },
@@ -172,13 +181,16 @@ const TAGS: Record<string, Tag> = {
   'k-sharm:hl-rl': { forms: 'rootless A then B on every degree: both forms of each chord in turn (A from the 3rd, B from the 7th)' },
   'k-sharm:cm-expand': { leap: "Echols's elevator: nine fixed floors (unison, 3rds … drop 2&4, double octave) climbed and come down, the voices expand and contract by definition", doubles: 'the elevator starts on a unison and passes the octave / double-octave floors: the doubling is the floor (Echols)' },
   'k-gospel:gs-plagal': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
-  'k-gospel:gs-rock': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
+  'k-gospel:gs-rock': { forms: 'rocking through the inversions (root position, 1st, 2nd, root an octave up and back) is the content: each position on purpose, the register continuous', doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
   'k-gospel:gs-minor': { doubles: 'pop / gospel triad over its LH root at T0–T2 (k-gospel levels 1–4, contentTier 2): the doubled root is allowed at the beginner tiers only (owner 2026-12-07; checked against contentTier in this file)' },
   'k-gospel:gs-68': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T6+)' },
   'k-gospel:gs-band': { doubles: 'the gospel 12/8 left hand: an octave on 1 and 3 (PianoGroove, Tim Richards); the RH add9 holds no root (T7)' },
   'k-gospel:gs-dim': { doubles: "op 1 is the octave-approach left hand (Pianote): the bass in octaves by definition; the RH never repeats the bass from T3 (the slash-triad test in 'the measure' checks both options)" },
   // owner 2026-12-08: from T3 the 6th chord over its root spreads (drop 2 / drop 3 / drop 2&4, no doubled root) — sd-aux
   // and sd-m6keys left this ledger. The oblique drill stays: a pedal held under the moving chords (a pedal point).
+  // the guitar's Harris items: the same elevator (harmLadder.ts, one engine), the same line cliché
+  'g-harris:cm-expand': { leap: "Echols's elevator (the piano's k-sharm cm-expand, one engine): nine fixed floors climbed and come down, the voices expand and contract by definition", doubles: 'the elevator starts on a unison and passes the octave / double-octave floors: the doubling is the floor (Echols)' },
+  'g-theory:tp-cliche': { doubles: LINE_CLICHE },
   'k-sixdim:sd-oblique': { doubles: 'a pedal point (oblique motion over a held bass, Harris): the LH root (op 1 root and 5th) holds through the bar while the RH scale of chords passes over it, so a passing chord may hold the pedal note too' },
   'k-sixdim:sd-move': { leap: 'positions drill (Harris "chords move to chords"): each of the four positions of the 6th chord steps to the diminished above and below and back; the next bar starts the next position' },
   'k-sixdim:sd-spread': { doubles: 'op 1 doubles the melody an octave down in the RH by design (octave melody with the inner voice between, Harris spreads)' },
@@ -209,9 +221,39 @@ const TAGS: Record<string, Tag> = {
   'k-tex:tx-4vA': { leap: 'four-voice texture with the melody in the alto: the voices move with the tune' },
   'k-tex:tx-4vT': { leap: 'four-voice texture with the melody in the tenor: the voices move with the tune' },
   'k-tex:tx-4vB': { leap: 'four-voice texture with the melody in the bass: the voices move with the tune' },
-  'k-tex:tx-closed': { leap: BLOCK_MEL },
-  'k-vl:vl-melody': { leap: BLOCK_MEL },
-  'k-gig:gg-brh': { leap: BLOCK_MEL },
+  'k-tex:tx-closed': { leap: BLOCK_MEL, doubles: LOCKED },
+  'k-tpair:tpk-block': { doubles: LOCKED },
+  // melody over the comping
+  'k-tex:tx-shell': { outer: SHELL_OUTER },
+  'k-tex:tx-under1': { outer: SHELL_OUTER },
+  'k-tex:tx-under2': { outer: SHELL_OUTER },
+  'k-tune:tn-melcomp': { outer: SHELL_OUTER },
+  'k-tune:tn-rhmel': { outer: SHELL_OUTER },
+  'k-gig:gg-tune': { outer: SHELL_OUTER },
+  'k-tex:tx-juggle': { outer: MELODY_OUTER },
+  'k-tex:tx-repq': { outer: MELODY_OUTER },
+  'k-tex:tx-stop': { outer: MELODY_OUTER },
+  'k-bebop:bb-compsolo': { outer: MELODY_OUTER },
+  'k-ctone:ct-free': { outer: MELODY_OUTER },
+  'k-ctone:ct-phrase': { outer: MELODY_OUTER },
+  'k-indep:ind-dyn': { outer: MELODY_OUTER },
+  'k-reharm:rh-dev': { outer: MELODY_OUTER },
+  'k-gig:gg-brh': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
+  // held voices, line clichés, pedal points
+  'k-theory:tp-cliche': { doubles: LINE_CLICHE },
+  'k-organ:org-inner': { doubles: LINE_CLICHE },
+  'k-reharm:rh-modal': { doubles: PEDAL_PT },
+  'k-reharm:rh-pedal': { doubles: PEDAL_PT },
+  'k-reharm:rh-pedalpt': { doubles: PEDAL_PT },
+  'k-organ:org-hold': { outer: HELD_TOP },
+  'k-mediant:md-sev': { outer: 'the drop 2 over the bass is the voicing type graded (vlPiano drop2, four different notes) and the LH plays the root under it: the root sounds once more by definition (as BLOCK_OUTER)' },
+  'k-brazil:bz-color': { outer: 'the 4ths and 6/9 stacks the research gives (STYLE-BRAZIL §2.3: E–A–D–G over Dm7, 3–6–9 on I) over the bass: a stack holding the root sounds it once more' },
+  'k-organ:org-legato': { outer: HELD_TOP },
+  'k-mediant:md-coltrane': { outer: HELD_TOP },
+  'k-ctone:ct-counter': { outer: HELD_TOP },
+  'k-pedal:kped-half': { doubles: OCT_BASS },
+  'k-vl:vl-bass': { doubles: POP_T2 },
+  'k-vl:vl-melody': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
   'g-cmel': { leap: GTR_MEL },
   'g-cmarr': { leap: GTR_MEL },
   'g-solojazz:sj-head': { leap: GTR_MEL },
@@ -239,6 +281,7 @@ const TAGS: Record<string, Tag> = {
   'k-rhythm': { leap: 'rhythm reading on plain triads: the rhythm is the content', doubles: 'rhythm reading on plain triads over their root (not a jazz voicing)' },
   'fingers:velocity': { doubles: 'a touch / velocity exercise on a plain chord, not a voicing' },
   'arpeggios:blocked': { leap: INV, doubles: 'blocked arpeggio over two octaves: the chord tones repeat by definition' },
+  'jazz:blues-lick': { leap: 'a blues lick: the double stops are the line itself (a melody in 3rds / 4ths), not a voicing' },
   'jazz:locked': { doubles: 'locked hands: the melody doubled an octave below by definition (Shearing)' },
   // classical 4-part / triad textures
   cadences: { doubles: CLASSICAL_DBL },
@@ -290,7 +333,6 @@ const PENDING_LEAP: Record<string, string> = {
   'g-harm:hl-d3': 'harmLadder.ts genHarmGuitar — 85 takes; e.g. g-harm-9#0 key 9: R 6:[61,69,76,80] -> 7:[50,59,66,69] (moves 11, could 2)',
   'g-harm:hl-tb': 'harmLadder.ts genHarmGuitar — 156 takes; e.g. g-harm-5#0 key 0: R 7:[65,69,72] -> 8:[76,79,83] (moves 11, could 2)',
   'g-harris:bw-root': 'guitar Harris (harmLadder.ts) — 3 takes; e.g. g-harris-13#7 key 2: R 21:[70,76,79,85] -> 24:[59,66,69,74] (moves 11, could 2)',
-  'g-harris:cm-expand': 'guitar Harris (harmLadder.ts) — 12 takes; e.g. g-harris-12#6 key 0: R 5:[53,59,62,68] -> 6:[52,60,67,69] (moves 5, could 2)',
   'g-harris:mv-first': 'guitar Harris (harmLadder.ts) — 10 takes; e.g. g-harris-11#2 key 0: R 4:[47,53,55,62] -> 6:[57,64,67,72] (moves 12, could 2)',
   'g-harris:mv-mmm': 'guitar Harris (harmLadder.ts) — 6 takes; e.g. g-harris-11#4 key 0: R 2:[50,53,56,59] -> 4:[57,64,67,72] (moves 13, could 2)',
   'g-harris:mv-next': 'guitar Harris (harmLadder.ts) — 12 takes; e.g. g-harris-11#3 key 0: R 0:[46,51,55,60] -> 2:[57,63,66,72] (moves 12, could 2)',
@@ -320,63 +362,31 @@ const PENDING_LEAP: Record<string, string> = {
   'g-tune:tn-rh3': 'headDrills.ts genTuneGuitar — 1 take; e.g. g-tune-9#1 key 0: R 38:[50,55,59,65] -> 40:[53,60,61,68] (moves 5, could 4)',
   'g-tune:tn-rootless': 'headDrills.ts genTuneGuitar — 9 takes; e.g. g-tune-4#1 key 9: R 96:[54,61,64,69] -> 104:[51,56,59,64] (moves 5, could 2)',
   'g-tune:tn-shell': 'headDrills.ts genTuneGuitar — 57 takes; e.g. g-tune-3#0 key 0: R 70:[46,50,56] -> 72:[52,55,62] (moves 6, could 2)',
-  'jazz:blues-lick': 'generate.ts jazz — 4 takes; e.g. jazz-10#0 key 5: R 3:[72,77] -> 4:[64,70] (moves 8, could 2)',
-  'k-bebop:bb-hands': 'generate.ts genBebop — 7 takes; e.g. k-bebop-7#0 key 10: L 0:[36,46] -> 4:[45,53] (moves 7, could 5)',
-  'k-ctone:ct-phrase': 'colorDrills.ts genColor — 12 takes; e.g. k-ctone-5#2 key 0: R 4:[68,71,74,77] -> 8:[60,66,70,77] (moves 8, could 2)',
-  'k-ctone:ct-tens': 'colorDrills.ts genColor — 24 takes; e.g. k-ctone-4#0 key 0: R 4:[67,70,74,77] -> 8:[60,66,70,77] (moves 7, could 2)',
-  'k-ctx:cx-ballad': 'ctxDrills.ts — 20 takes; e.g. k-ctx-13#0 key 0: L 28:[43,59] -> 32:[36,52] (moves 7, could 5)',
-  'k-ear:prog-altered': 'generate.ts genKeysEar — 2 takes; e.g. k-ear-14#0 key 10: R 20:[55,58,62,63] -> 24:[55,56,57,63] (moves 5, could 4)',
-  'k-ear:prog-blues': 'generate.ts genKeysEar — 4 takes; e.g. k-ear-15#0 key 2: R 72:[52,54,59,60] -> 76:[57,60,61,63] (moves 6, could 3)',
-  'k-ear:prog-subs': 'generate.ts genKeysEar — 1 take; e.g. k-ear-13#0 key 2: R 44:[52,57] -> 48:[57,63] (moves 6, could 2)',
-  'k-gig:gg-b2h': 'gigDrills.ts — 36 takes; e.g. k-gig-6#0 key 0: L 26:[43,59] -> 28:[36,52] (moves 7, could 5)',
-  'k-gig:gg-intro': 'gigDrills.ts — 4 takes; e.g. k-gig-7#1 key 0: L 4:[43,59] -> 8:[36,52] (moves 7, could 5)',
+  'k-bebop:bb-hands': "generate.ts genBebop — 7 takes; e.g. k-bebop-7#0 key 10: L 0:[36,46] -> 4:[45,53] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
+  'k-ctx:cx-ballad': "ctxDrills.ts — 11 takes; e.g. k-ctx-13#1 key 1: L 10:[46,56] -> 12:[39,49] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
   'k-gig:gg-tune': 'gigDrills.ts — 41 takes; e.g. k-gig-9#0 key 8: L 10:[45,50,51,55] -> 12:[56,60,61,65] (moves 10, could 2)',
-  'k-gospel:gs-1625': 'soulStyles.ts genSoulPiano — 8 takes; e.g. k-gospel-8#0 key 4: R 4:[53,56,59,62] -> 8:[57,61,64,68] (moves 6, could 2)',
-  'k-gospel:gs-rock': 'soulStyles.ts genSoulPiano — 36 takes; e.g. k-gospel-2#0 key 0: R 14:[72,77,81] -> 16:[67,72,76] (moves 5, could 2)',
-  'k-gospel:gs-trit': 'soulStyles.ts genSoulPiano — 4 takes; e.g. k-gospel-10#0 key 4: R 4:[54,56,59,63] -> 6:[58,62,64,67] (moves 6, could 2)',
+  'k-gospel:gs-rock': 'soulStyles.ts genSoulPiano — 2 takes; e.g. k-gospel-3#1 key 2: R 26:[50,54,57] -> 28:[62,66,69] (moves 12, could 2)',
   'k-harm:hm-shared': 'headDrills.ts genHarm — 26 takes; e.g. k-harm-8#0 key 0: L 10:[38,48] -> 12:[43,57] (moves 9, could 3)',
-  'k-harrisline:hl-upbeat': 'harrisLineDrills.ts — 24 takes; e.g. k-harrisline-8#0 key 0: L 3.5:[50,60] -> 5.5:[43,53] (moves 7, could 5)',
-  'k-impro:im-p1r1': 'improv drills — 6 takes; e.g. k-impro-4#1 key 0: L 32:[38,48,53] -> 36:[43,53,59] (moves 6, could 2) — improv mode: the comping under the free right hand is left as built (graded by pitch zone)',
-  'k-impro:im-p2r1': 'improv drills — 6 takes; e.g. k-impro-7#1 key 0: L 32:[38,48,53] -> 36:[43,53,59] (moves 6, could 2) — improv mode: the comping under the free right hand is left as built (graded by pitch zone)',
-  'k-impro:im-p2r2': 'improv drills — 6 takes; e.g. k-impro-5#1 key 0: L 32:[38,48,53] -> 36:[43,53,59] (moves 6, could 2) — improv mode: the comping under the free right hand is left as built (graded by pitch zone)',
-  'k-organ:org-inner': 'colorDrills.ts genColor — 12 takes; e.g. k-organ-3#0 key 0: R 6:[56,57,67] -> 8:[56,65,72] (moves 8, could 3)',
-  'k-organ:org-stab': 'colorDrills.ts genColor — 2 takes; e.g. k-organ-8#0 key 0: R 1.5:[58,64] -> 4:[63,69] (moves 5, could 2)',
-  'k-organ:org-texture': 'colorDrills.ts genColor — 2 takes; e.g. k-organ-5#0 key 0: R 0:[58,64] -> 4:[63,69] (moves 5, could 2)',
-  'k-organ:org-walk': 'colorDrills.ts genColor — 8 takes; e.g. k-organ-1#0 key 5: R 36:[60,62,68] -> 40:[63,67,69] (moves 5, could 3)',
-  'k-reharm:rh-approach': 'generate.ts genReharm / colorDrills.ts — 12 takes; e.g. k-reharm-14#0 key 0: R 0:[67,71,74,76] -> 3:[60,61,65,68] (moves 10, could 2)',
-  'k-reharm:rh-ballad': 'generate.ts genReharm / colorDrills.ts — 13 takes; e.g. k-reharm-3#0 key 11: L 4:[44,59] -> 8:[37,52] (moves 7, could 5)',
-  'k-reharm:rh-borrowed': 'generate.ts genReharm / colorDrills.ts — 21 takes; e.g. k-reharm-9#0 key 0: L 8:[36,59] -> 12:[41,51] (moves 8, could 4)',
-  'k-reharm:rh-chains': 'generate.ts genReharm / colorDrills.ts — 18 takes; e.g. k-reharm-6#0 key 0: L 2:[45,55] -> 4:[38,48] (moves 7, could 5)',
-  'k-reharm:rh-minor': 'generate.ts genReharm / colorDrills.ts — 3 takes; e.g. k-reharm-2#1 key 4: R 4:[67,71,78] -> 8:[68,71,72] (moves 6, could 4)',
-  'k-reharm:rh-reharm': 'generate.ts genReharm / colorDrills.ts — 37 takes; e.g. k-reharm-4#0 key 10: R 4:[60,64,65,69] -> 6:[63,65,70,71] (moves 5, could 2)',
-  'k-reharm:rh-slip': 'generate.ts genReharm / colorDrills.ts — 1 take; e.g. k-reharm-21#0 key 11: R 5.5:[66,71,76,80] -> 8:[60,65,67,69] (moves 11, could 2)',
-  'k-reharm:rh-solo': 'generate.ts genReharm / colorDrills.ts — 6 takes; e.g. k-reharm-7#0 key 3: R 5.5:[58,64] -> 8:[63,68] (moves 5, could 2)',
-  'k-sharm:hl-rl': "harmLadder.ts 'rl' — 71 takes; planned over the walk now, the rest range-forced: A / B on every degree inside the LH range A2–G4 (canonWave2) needs one register turn; e.g. k-sharm-62#0 key 1: L 1:[48,51,53,56] -> 2:[54,58,61,65] (moves 9, an octave lower 6 but below A2)",
-  'k-sixdim:sd-form': 'generate.ts genSixDim — 4 takes; e.g. k-sixdim-9#0 key 1: L 4:[44,58] -> 20:[41,51] (moves 7, could 5) — the only two bars whose LH keeps the root under the drop, 16 beats apart',
-  'k-sixdim:sd-forms': 'generate.ts genSixDim — 1 take; e.g. k-sixdim-10#2 key 2: L 30:[45,55] -> 38:[36,62] (moves 7, could 5) — root-under-drop bars 8 beats apart',
-  'k-solo:sl-duo': 'generate.ts genKeysSolo — 24 takes; e.g. k-solo-11#0 key 0: L 44:[38,41,48] -> 46:[43,47,53] (moves 6, could 2) — improv mode: the comping under the free right hand is left as built (graded by pitch zone)',
-  'k-tex:tx-juggle': 'soloPianoDrills.ts — 19 takes; e.g. k-tex-20#1 key 0: L 70:[43,59] -> 72:[36,50] (moves 9, could 3)',
+  'k-reharm:rh-ballad': "generate.ts genReharm / colorDrills.ts — 7 takes; e.g. k-reharm-3#1 key 5: L 16:[45,55] -> 20:[38,48] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
+  'k-sharm:hl-rl': "harmLadder.ts 'rl' — 71 takes; e.g. k-sharm-62#0 key 1: L 1:[48,51,53,56] -> 2:[54,58,61,65] (moves 9, could 6)",
+  'k-sixdim:sd-form': "generate.ts genSixDim — 2 takes; e.g. k-sixdim-9#0 key 1: L 4:[44,58] -> 20:[41,51] (moves 7, could 5) — the only two bars whose LH keeps the root under the drop, 16 beats apart — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
+  'k-tex:tx-juggle': "soloPianoDrills.ts — 17 takes; e.g. k-tex-20#1 key 0: L 70:[43,59] -> 72:[36,50] (moves 9, could 3) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
   'k-tex:tx-repq': 'soloPianoDrills.ts — 3 takes; e.g. k-tex-16#1 key 1: L 12:[39,46,49] -> 14:[44,48,54] (moves 5, could 4)',
   'k-tex:tx-shared': 'soloPianoDrills.ts — 12 takes; e.g. k-tex-14#1 key 0: L 10:[38,48] -> 12:[43,57] (moves 9, could 3)',
   'k-tex:tx-stop': 'soloPianoDrills.ts — 3 takes; e.g. k-tex-15#1 key 1: L 12:[39,46,49] -> 14:[44,48,54] (moves 5, could 4)',
   'k-tex:tx-under1': 'soloPianoDrills.ts — 12 takes; e.g. k-tex-6#0 key 0: R 12:[81,83] -> 14:[74,81] (moves 7, could 5)',
   'k-tex:tx-under2': 'soloPianoDrills.ts — 12 takes; e.g. k-tex-6#1 key 0: R 0:[67,74,76] -> 2:[74,79,83] (moves 7, could 2)',
-  'k-theory:tp-cliche': 'generate.ts genTheoryPlay — 2 takes; e.g. k-theory-5#2 key 2: R 4:[69,72,75,78] -> 8:[59,62,64,67] (moves 11, could 2)',
-  'k-theory:tp-domcol': 'generate.ts genTheoryPlay — 3 takes; e.g. k-theory-3#1 key 0: R 0:[64,67,69] -> 4:[65,69,74] (moves 5, could 2)',
-  'k-theory:tp-ust': 'generate.ts genTheoryPlay — 4 takes; e.g. k-theory-2#2 key 2: L 0:[50,55] -> 4:[55,61] (moves 6, could 2)',
-  'k-tpair:tpk-comp': 'tpairDrills.ts — 15 takes; e.g. k-tpair-12#0 key 5: L 0:[43,53] -> 4:[36,46] (moves 7, could 5)',
-  'k-tpair:tpk-spread': 'tpairDrills.ts — 6 takes; e.g. k-tpair-7#0 key 9: L 0:[38,45] -> 2:[48,55] (moves 10, could 2)',
+  'k-tpair:tpk-comp': "tpairDrills.ts — 6 takes; e.g. k-tpair-12#0 key 7: L 0:[45,55] -> 4:[38,48] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
   'k-tune:tn-drop2': 'headDrills.ts genTunePiano — 1 take; e.g. k-tune-5#0 key 11: R 56:[51,54,59] -> 60:[54,57,64] (moves 5, could 2)',
   'k-tune:tn-melcomp': 'headDrills.ts genTunePiano — 11 takes; e.g. k-tune-6#1 key 0: L 100:[42,45,51] -> 104:[40,50,55] (moves 5, could 2)',
   'k-tune:tn-rh2': 'headDrills.ts genTunePiano — 2 takes; e.g. k-tune-8#1 key 9: L 28:[56,61,62,66] -> 32:[56,61,64,71] (moves 5, could 2)',
-  'k-tune:tn-rhmel': 'headDrills.ts genTunePiano — 48 takes; e.g. k-tune-9#4 key 0: L 72:[40,50,55] -> 73:[52,63,67] (moves 13, could 2)',
+  'k-tune:tn-rhmel': 'headDrills.ts genTunePiano — 10 takes; e.g. k-tune-9#5 key 0: L 100:[42,45,51] -> 104:[40,50,55] (moves 5, could 2)',
   'k-tune:tn-rootless': 'headDrills.ts genTunePiano — 9 takes; e.g. k-tune-4#1 key 2: L 92:[49,54,55,59] -> 96:[54,57,59,62] (moves 5, could 2)',
   'k-tune:tn-shell': 'headDrills.ts genTunePiano — 3 takes; e.g. k-tune-3#1 key 0: L 100:[42,45,51] -> 104:[40,50,55] (moves 5, could 2)',
   'k-vl:vl-spread': 'voiceLeadDrills.ts — 34 takes; e.g. k-vl-7#0 key 0: R 0:[64,65,69] -> 4:[59,64,69] (moves 5, could 4)',
-  'voicings:chart~open': 'generate.ts voicings / chartDrills.ts — 24 takes; e.g. voicings-16#0 key 0: L 0:[50,60] -> 4:[43,53] (moves 7, could 5)',
+  'voicings:chart~open': "generate.ts voicings / chartDrills.ts — 24 takes; e.g. voicings-16#0 key 0: L 0:[50,60] -> 4:[43,53] (moves 7, could 5) — OWNER Q (one LH shape over roots by 5ths): with LH root–7th (or root–10th) on every chord the LH top moves a 4th / 5th each change, and at the edge of the range (the RH above, A1 below) it falls a 5th where a 4th up would do — e.g. k-ctx-13 op 1 in D♭: B♭2–A♭3 → E♭2–D♭3. (a) alternate root–7th / root–10th chord by chord so the LH top steps (A♭ → G → G♭), the RH voicing swapping its 3rd / 7th to match (no doubling); (b) keep one LH shape (tag it as the texture, like k-lh shells A / B). Recommended: (a) for the ballad two-hand textures, (b) for Harris's root–7th",
   'voicings:chart~shell': 'generate.ts voicings / chartDrills.ts — 1 take; e.g. voicings-17#4 key 3: L 23.5:[43,46,52] -> 25.5:[41,51,56] (moves 5, could 2)',
   'voicings:chart~upper': 'generate.ts voicings / chartDrills.ts — 5 takes; e.g. voicings-16#3 key 6: L 16:[46,53] -> 24:[54,59] (moves 8, could 2) — across the 7♭9 whose ♭V triad leaves the LH its 3rd alone',
-  'voicings:one-minute': 'generate.ts voicings / chartDrills.ts — 12 takes; e.g. voicings-5#2 key 0: L 2:[49,54,55,59] -> 4:[53,57,60,64] (moves 5, could 2)',
 };
 const PENDING_DOUBLE: Record<string, string> = {
   'g-brazil:gb-band': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-11#0 key 0: 25.5:[43,55,59,64]',
@@ -385,62 +395,9 @@ const PENDING_DOUBLE: Record<string, string> = {
   'g-ctone:gct-free': 'guitar colour tones — 12 takes; e.g. g-ctone-6#0 key 0: 0:[53,57,60,65]',
   'g-ctx:cx-ending': 'ctxDrills.ts — 11 takes; e.g. g-ctx-10#0 key 0: 12:[55,60,64,69,72]',
   'g-ear:quality': 'guitarEar.ts — 12 takes; e.g. g-ear-8#2 key 0: 4:[45,52,57,61,64]',
-  'g-harris:cm-expand': 'guitar Harris (harmLadder.ts) — 12 takes; e.g. g-harris-12#6 key 0: 4:[55,60,64,67]',
-  'g-theory:tp-cliche': 'guitar theory play — 24 takes; e.g. g-theory-7#0 key 0: 0:[48,60,63,67]',
-  'jazz:ust': 'generate.ts jazz — 60 takes; e.g. jazz-4#0 key 0: 2:[47,52,67,71,74]',
-  'k-bebop:bb-compsolo': 'generate.ts genBebop — 36 takes; e.g. k-bebop-11#0 key 0: 0:[53,57,60,64,77]',
-  'k-brazil:bz-band': 'latinStyles.ts genLatinPiano — 24 takes; e.g. k-brazil-13#0 key 0: 1.5:[45,57,60,64,65]',
-  'k-brazil:bz-color': 'latinStyles.ts genLatinPiano — 12 takes; e.g. k-brazil-7#0 key 0: 0:[50,62,64,67,69]',
-  'k-brazil:bz-vary': 'latinStyles.ts genLatinPiano — 24 takes; e.g. k-brazil-8#0 key 0: 1.5:[45,57,60,64,65]',
-  'k-brazil:sb-ant': 'latinStyles.ts genLatinPiano — 24 takes; e.g. k-brazil-12#0 key 0: 3.75:[45,53,57,60,64]',
-  'k-brazil:sb-band': 'latinStyles.ts genLatinPiano — 24 takes; e.g. k-brazil-14#0 key 0: 3.75:[45,53,57,60,64]',
-  'k-ctone:ct-counter': 'colorDrills.ts genColor — 12 takes; e.g. k-ctone-6#0 key 0: 0:[48,64,67,72]',
-  'k-ctone:ct-free': 'colorDrills.ts genColor — 12 takes; e.g. k-ctone-7#0 key 0: 0:[41,67,69,72,76,77]',
-  'k-ctone:ct-phrase': 'colorDrills.ts genColor — 12 takes; e.g. k-ctone-5#0 key 0: 0:[41,67,69,72,76,77]',
-  'k-ctx:cx-ballad': 'ctxDrills.ts — 24 takes; e.g. k-ctx-13#0 key 0: 0:[36,52,64,67,71,74]',
-  'k-ear:harmonise': 'generate.ts genKeysEar — 12 takes; e.g. k-ear-7#0 key 0: 16:[41,60,65,69]',
-  'k-ear:prog-blues': 'generate.ts genKeysEar — 12 takes; e.g. k-ear-15#1 key 0: 68:[42,54,57,60,63]',
-  'k-ear:prog-secinv': 'generate.ts genKeysEar — 12 takes; e.g. k-ear-12#0 key 0: 32:[48,59,60,64,67]',
-  'k-gig:gg-b2h': 'gigDrills.ts — 36 takes; e.g. k-gig-6#0 key 0: 0:[36,52,64,67,71,74]',
-  'k-gig:gg-brh': 'gigDrills.ts — 24 takes; e.g. k-gig-4#0 key 0: 22:[39,66,69,72,75]',
-  'k-gig:gg-intro': 'gigDrills.ts — 12 takes; e.g. k-gig-7#1 key 0: 0:[38,53,65,69,72,76]',
-  'k-gig:gg-tune': 'gigDrills.ts — 72 takes; e.g. k-gig-9#1 key 0: 0:[48,52,58,76]',
-  'k-indep:ind-dyn': 'indepDrills.ts — 48 takes; e.g. k-indep-7#0 key 0: 0:[36,43,52,60]',
-  'k-mediant:md-coltrane': 'colorDrills.ts genColor — 12 takes; e.g. k-mediant-6#0 key 0: 8:[40,66,68,71,75,76]',
-  'k-mediant:md-sev': 'colorDrills.ts genColor — 12 takes; e.g. k-mediant-5#0 key 0: 0:[48,55,60,64,71]',
-  'k-organ:org-hold': 'colorDrills.ts genColor — 12 takes; e.g. k-organ-10#0 key 0: 0:[36,64,70,72]',
-  'k-organ:org-inner': 'colorDrills.ts genColor — 12 takes; e.g. k-organ-3#0 key 0: 0:[36,59,60,67]',
-  'k-organ:org-legato': 'colorDrills.ts genColor — 12 takes; e.g. k-organ-9#0 key 0: 0:[36,64,67,72]',
-  'k-pedal:kped-half': 'keysPop.ts — 36 takes; e.g. k-pedal-3#0 key 0: 0:[36,48,67,72,76]',
-  'k-reharm:rh-altered': 'generate.ts genReharm / colorDrills.ts — 36 takes; e.g. k-reharm-1#1 key 0: 2:[53,59,65,68,73]',
-  'k-reharm:rh-ballad': 'generate.ts genReharm / colorDrills.ts — 24 takes; e.g. k-reharm-3#0 key 0: 4:[33,48,67,71,72,76]',
-  'k-reharm:rh-borrowed': 'generate.ts genReharm / colorDrills.ts — 24 takes; e.g. k-reharm-9#0 key 0: 0:[36,59,62,64,67,71]',
-  'k-reharm:rh-chains': 'generate.ts genReharm / colorDrills.ts — 24 takes; e.g. k-reharm-6#0 key 0: 0:[40,50,62,66,67,71]',
-  'k-reharm:rh-dev': 'generate.ts genReharm / colorDrills.ts — 36 takes; e.g. k-reharm-23#2 key 0: 4:[49,67,70,73,76]',
-  'k-reharm:rh-mi': 'generate.ts genReharm / colorDrills.ts — 96 takes; e.g. k-reharm-11#0 key 0: 0:[48,64,67,72]',
-  'k-reharm:rh-minor': 'generate.ts genReharm / colorDrills.ts — 24 takes; e.g. k-reharm-2#0 key 0: 2:[53,59,63,68,71]',
-  'k-reharm:rh-modal': 'generate.ts genReharm / colorDrills.ts — 24 takes; e.g. k-reharm-5#0 key 0: 0:[36,43,60,65,70]',
-  'k-reharm:rh-pedal': 'generate.ts genReharm / colorDrills.ts — 24 takes; e.g. k-reharm-8#0 key 0: 0:[36,43,62,67,71]',
-  'k-reharm:rh-pedalpt': 'generate.ts genReharm / colorDrills.ts — 12 takes; e.g. k-reharm-12#1 key 0: 0:[48,64,67,72]',
-  'k-reharm:rh-planing': 'generate.ts genReharm / colorDrills.ts — 12 takes; e.g. k-reharm-10#0 key 0: 0:[38,50,55,60,65,69]',
-  'k-reharm:rh-reharm': 'generate.ts genReharm / colorDrills.ts — 48 takes; e.g. k-reharm-4#0 key 0: 0:[36,47,62,64,67,71]',
-  'k-tex:tx-closed': 'soloPianoDrills.ts — 24 takes; e.g. k-tex-10#0 key 0: 0:[64,67,71,72,76]',
-  'k-tex:tx-juggle': 'soloPianoDrills.ts — 36 takes; e.g. k-tex-20#0 key 0: 32:[36,52,59,76]',
-  'k-tex:tx-repq': 'soloPianoDrills.ts — 15 takes; e.g. k-tex-16#0 key 0: 2:[45,55,60,84]',
-  'k-tex:tx-shell': 'soloPianoDrills.ts — 24 takes; e.g. k-tex-3#0 key 0: 0:[36,52,59,76]',
-  'k-tex:tx-stop': 'soloPianoDrills.ts — 15 takes; e.g. k-tex-15#0 key 0: 2:[45,55,60,84]',
-  'k-tex:tx-under1': 'soloPianoDrills.ts — 12 takes; e.g. k-tex-6#0 key 0: 0:[36,52,59,74,76]',
-  'k-tex:tx-under2': 'soloPianoDrills.ts — 12 takes; e.g. k-tex-6#1 key 0: 0:[36,52,59,67,74,76]',
-  'k-theory:tp-cliche': 'generate.ts genTheoryPlay — 48 takes; e.g. k-theory-5#0 key 0: 0:[36,72,75,79]',
-  'k-theory:tp-domcol': 'generate.ts genTheoryPlay — 36 takes; e.g. k-theory-3#0 key 0: 8:[52,59,67,71,74]',
-  'k-theory:tp-ust': 'generate.ts genTheoryPlay — 36 takes; e.g. k-theory-2#0 key 0: 0:[52,59,67,71,74]',
-  'k-tpair:tpk-block': 'tpairDrills.ts — 36 takes; e.g. k-tpair-10#0 key 0: 0:[51,55,58,63]',
-  'k-tpair:tpk-close': 'tpairDrills.ts — 36 takes; e.g. k-tpair-3#0 key 0: 0:[36,46,63,67,70]',
-  'k-tpair:tpk-comp': 'tpairDrills.ts — 36 takes; e.g. k-tpair-12#0 key 0: 0:[38,48,65,69,72]',
-  'k-tune:tn-melcomp': 'headDrills.ts genTunePiano — 84 takes; e.g. k-tune-6#0 key 0: 0:[48,52,59,76]',
-  'k-tune:tn-rhmel': 'headDrills.ts genTunePiano — 84 takes; e.g. k-tune-9#4 key 0: 0:[48,52,59,76]',
-  'k-vl:vl-bass': 'voiceLeadDrills.ts — 60 takes; e.g. k-vl-2#0 key 0: 0:[48,60,64,67]',
-  'k-vl:vl-melody': 'voiceLeadDrills.ts — 48 takes; e.g. k-vl-8#0 key 0: 0:[50,69,72,74,77]',
+  'k-reharm:rh-mi': "generate.ts genReharm / colorDrills.ts — 96 takes; e.g. k-reharm-11#0 key 0: 0:[48,64,67,72] — OWNER Q (modal-interchange triads over their root, T3): k-reharm-11 C | F | Fm6 | C and D♭ E♭ | F double the LH root in the RH triad. The pop rule says from T3 the RH root becomes the 9 (F: A–C–F → G–A–C), but these items are graded as the plain triads (colorDrills comp) and op 0 holds the tonic C on top. (a) apply the 9 and grade the add9 as the chord, the held top C unchanged; (b) keep the plain triads (tag: the borrowed triad's colour is the lesson). Recommended: (a)",
+  'k-tpair:tpk-close': "tpairDrills.ts — 36 takes; e.g. k-tpair-3#0 key 0: 0:[36,46,63,67,70] — OWNER Q (triad pairs over a LH root–7th): the pair triads hold the LH's 7th or root — Cm7 dorian, LH C2–B♭2 under E♭–G–B♭ (B♭ twice) and F–A–C (C twice). (a) LH root alone under the pair, the root once more in a triad accepted (as the bass pitch class); (b) keep LH root–7th, tag the doubling as the triad-pair texture; (c) LH root–5th. Recommended: (a) — tpk-close's title then reads 'over the root'",
+  'k-tpair:tpk-comp': "tpairDrills.ts — 36 takes; e.g. k-tpair-12#0 key 0: 0:[38,48,65,69,72] — OWNER Q (triad pairs over a LH root–7th): the pair triads hold the LH's 7th or root — Cm7 dorian, LH C2–B♭2 under E♭–G–B♭ (B♭ twice) and F–A–C (C twice). (a) LH root alone under the pair, the root once more in a triad accepted (as the bass pitch class); (b) keep LH root–7th, tag the doubling as the triad-pair texture; (c) LH root–5th. Recommended: (a) — tpk-close's title then reads 'over the root'",
 };
 
 // ───────────────────────── the sweep ─────────────────────────
@@ -586,6 +543,15 @@ describe('the measure', () => {
     const d = generate({ ...gospel.levels[4].specs[0], key: 0 } as DrillSpec);
     const last = Math.max(...d.notes.map((n) => n.beat));
     expect(d.notes.filter((n) => n.beat === last && n.hand === 'R').map((n) => n.pitch % 12).sort((a, b) => a - b)).toEqual([2, 4, 7]);
+  });
+  it('the tier rule outside k-gospel: the shared 9 / 6 pass runs only on kinds above T2; a POP_T2 tag only on kinds at T0–T2', () => {
+    for (const f of catalog())
+      for (const l of f.levels)
+        for (const sp of l.specs) {
+          const k = `${sp.family}:${sp.kind}`;
+          if (NINE_KINDS.has(k)) expect(contentTier(l.id)!, `${l.id} ${k}`).toBeGreaterThan(2);
+          if (POP_T2_KINDS.includes(k)) expect(contentTier(l.id)!, `${l.id} ${k}`).toBeLessThanOrEqual(2);
+        }
   });
   it('the same tier rule for slash triads (owner 2026-12-07): from T3 the RH never repeats the slash bass — the 3rd becomes the 9, the 5th the 6', () => {
     const gospel = catalog().find((f) => f.id === 'k-gospel')!;

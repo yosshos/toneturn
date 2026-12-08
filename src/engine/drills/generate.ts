@@ -1,7 +1,7 @@
 // Technique drills (spec AI §4–§5): DrillSpec → Drill (the notes to play and how they are judged).
 // Pure and deterministic. Fingerings: research §1.1 (help only, never graded; omitted where unsure).
 
-import { leadNotes } from './voicePlan';
+import { dedupeNotes, leadNotes, nineForDoubled } from './voicePlan';
 import { generateGuitar } from './guitar';
 import { generateDrums } from './drums';
 import { chartKind, type ChartMode, type ChartVoicing, type CompRhythm } from './chartDrills';
@@ -6006,16 +6006,75 @@ const LENGTH_KINDS = new Set(['reading', 'alberti', 'melody-alberti', 'pop-lh'])
  * structures, two-hand) move only as a whole; the melody on top never moves.
  */
 const LEAD_FAMILIES = new Set(['k-tune', 'k-gig', 'k-reharm', 'k-tex', 'k-brazil', 'k-comp', 'k-ctx', 'k-bebop', 'k-vocab', 'k-impro', 'k-theory', 'k-indep', 'k-lh']);
+/** Single kinds of other families led by the same pass (their family holds ear / reading kinds whose voicing is the
+ * answer, so the family as a whole stays out). */
+const LEAD_KINDS = new Set(['k-ear:harmonise', 'k-ear:prog-secinv', 'k-ear:prog-blues', 'k-ear:prog-subs', 'k-ear:prog-altered', 'k-pedal:kped-half',
+  'k-solo:sl-duo', 'k-gospel:gs-1625', 'k-gospel:gs-trit', 'k-organ:org-stab', 'k-organ:org-texture', 'k-organ:org-walk', 'k-organ:org-inner',
+  'k-ctone:ct-phrase', 'k-ctone:ct-tens', 'voicings:one-minute', 'k-harrisline:hl-upbeat', 'k-tpair:tpk-comp', 'k-tpair:tpk-spread', 'k-sixdim:sd-form', 'k-sixdim:sd-forms']);
+/** Kinds whose right hand's shape is the content (a Harris drop 2, a triad, the 3–5 dyad): only the LH is led. */
+const LEAD_LH_ONLY = new Set(['k-tpair:tpk-comp', 'k-sixdim:sd-form', 'k-sixdim:sd-forms']);
 /** Kinds left as written: the gig's head is k-tune's head note for note (gigDrills.test), planing keeps one shape.
  * (k-solo is out: its comping hand plays under the free improvising range, graded by pitch zone.) */
 const LEAD_SKIP = new Set(['k-gig:gg-tune', 'k-reharm:rh-planing']);
 /** Families whose right hand only comps (no melody on top): its top voice may move too. */
-const RH_FREE = new Set(['k-brazil', 'k-indep']);
-const LEAD_WHOLE = /drop|quartal|sowhat|upper|two-hand|ust|barron/;
+const RH_FREE = new Set(['k-brazil', 'k-indep', 'k-ear:harmonise', 'k-theory:tp-cliche', 'k-theory:tp-domcol', 'k-theory:tp-ust', 'k-reharm:rh-approach', 'k-reharm:rh-slip', 'k-reharm:rh-solo', 'k-reharm:rh-reharm', 'k-reharm:rh-chains', 'k-reharm:rh-minor', 'k-reharm:rh-borrowed', 'k-reharm:rh-altered',
+  'k-gospel:gs-1625', 'k-gospel:gs-trit', 'k-organ:org-stab', 'k-organ:org-texture', 'k-organ:org-walk', 'k-organ:org-inner', 'k-gig:gg-b2h', 'k-gig:gg-intro', 'k-ctx:cx-ballad', 'k-reharm:rh-ballad', 'k-ear:prog-secinv', 'k-ear:prog-blues', 'k-ear:prog-subs', 'k-ear:prog-altered', 'k-pedal:kped-half']);
+/**
+ * The shared no-doubling pass (voicePlan.dedupeNotes, owner 2026-12-07: no pitch class twice in one jazz voicing), by
+ * `family:kind`: the hand whose shape is the content keeps its notes, the other hand's copy goes (never the bass, never
+ * the top note). Runs before the voice-leading pass.
+ */
+const DEDUP: Record<string, import('./voicePlan').DedupeOpts> = {
+  // the ballad two-hand voicing: LH root–10th (the texture), the RH rootless chord leaves out the 10th's copy
+  // (no melody on top: the RH chord's top may go too)
+  'k-gig:gg-b2h': { keep: 'L', top: false },
+  'k-gig:gg-intro': { keep: 'L', top: false },
+  'k-ctx:cx-ballad': { keep: 'L', top: false },
+  'k-reharm:rh-ballad': { keep: 'L', top: false },
+  // a root under a rootless / 4-note voicing that holds the root (or the bass's 5th) again: the RH copy goes
+  'k-ear:harmonise': { keep: 'L', top: false },
+  'k-ear:prog-blues': { keep: 'L', top: false },
+  'k-ear:prog-secinv': { keep: 'L', top: false },
+  // ... under a melody on top (it stays)
+  'k-reharm:rh-dev': { keep: 'L' },
+  // bossa: the bass alternates root and 5th under one comping chord, so the chord leaves its 5th (the first tone a
+  // jazz voicing omits) out for the whole bar, not only on the beats the bass takes it
+  'k-brazil:bz-band': { keep: 'L', sustain: true, top: false },
+  'k-brazil:bz-vary': { keep: 'L', sustain: true, top: false },
+  'k-brazil:sb-ant': { keep: 'L', sustain: true, top: false },
+  'k-brazil:sb-band': { keep: 'L', sustain: true, top: false },
+  // the RH chord / triad is the content (a rootless voicing, a triad pair, an upper-structure triad): the LH's copy goes
+  'k-reharm:rh-borrowed': { keep: 'R' },
+  'k-reharm:rh-chains': { keep: 'R' },
+  'k-reharm:rh-reharm': { keep: 'R', top: false },
+  'k-tex:tx-juggle': { keep: 'R' },
+  // ... over a rootless LH (the 3–7 shell): its copy goes even when it is the lowest note
+  'k-reharm:rh-altered': { keep: 'R', bass: false },
+  'k-reharm:rh-minor': { keep: 'R', bass: false },
+  'k-theory:tp-domcol': { keep: 'R', bass: false },
+  'k-theory:tp-ust': { keep: 'R', bass: false },
+  'jazz:ust': { keep: 'R', bass: false },
+};
+/**
+ * The pop / gospel tier rule as a shared pass (voicePlan.nineForDoubled, owner 2026-12-07): kinds that play plain
+ * triads over a LH root or slash bass, every level of them above T2 (tests/voiceLeadingSweep.test.ts checks the tiers):
+ * the RH's copy of the bass becomes the 9 (or the 6 over the 5th). `true` = the RH top note is a melody / a held voice
+ * and stays. Runs before the no-doubling pass (which then finds only the 4-note voicings' doublings).
+ */
+const NINE: Record<string, boolean> = {
+  'k-pedal:kped-half': false,
+};
+export const NINE_KINDS = new Set(Object.keys(NINE));
+const LEAD_WHOLE = /drop|quartal|sowhat|upper|two-hand|ust|barron|spread/;
 function leadOf(s: DrillSpec): import('./voicePlan').LeadOpts | null {
   // Siskind's shared voicings are graded by their own spacing rules (voiceLead.classify 'shared'): left as built
-  if (!LEAD_FAMILIES.has(s.family) || LEAD_SKIP.has(`${s.family}:${s.kind}`) || /shared/.test(s.kind)) return null;
-  return { keepTop: !RH_FREE.has(s.family), whole: LEAD_WHOLE.test(s.kind) };
+  const fk = `${s.family}:${s.kind}`;
+  if ((!LEAD_FAMILIES.has(s.family) && !LEAD_KINDS.has(fk)) || LEAD_SKIP.has(fk) || /shared/.test(s.kind)) return null;
+  // an upper-structure triad over a LH shell: the triad moves whole, the shell under it voice by voice
+  // (Harris's upbeat comping: no melody on top — the RH's 3 and 5 take the nearer octave, a 3rd or a 6th apart)
+  if (fk === 'k-harrisline:hl-upbeat') return { keepTop: false };
+  if (/ust/.test(s.kind)) return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), wholeHands: ['R'] };
+  return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), whole: LEAD_WHOLE.test(s.kind), ...(LEAD_LH_ONLY.has(fk) ? { hands: ['L' as const] } : {}), ...(s.family === 'k-tpair' ? { lhLo: 36 } : {}) };
 }
 // ───────────────────────────── SPEC-SCALE-SWITCHING: the switch rungs SW0–SW4 (P0) ─────────────────────────────
 
@@ -6262,9 +6321,15 @@ export function generate(spec: DrillSpec): Drill {
   const raised = spec.scale === 'harmonic' || (kh && spec.option === 7) ? [11] : spec.scale === 'melodic' || (kh && spec.option === 8) ? [9, 11] : [];
   if (raised.length && !d.sharps && (spec.instrument ?? 'piano') === 'piano') d.sharps = raised.map((x) => mod(spec.key + x, 12));
   // voice-leading sweep part 3 (owner 2026-12-07): the style generators' progressions move minimally (the shared pass)
+  const nine = NINE[`${spec.family}:${spec.kind}`];
+  if (nine !== undefined) nineForDoubled(d.notes, { keepTop: nine });
+  const dd = DEDUP[`${spec.family}:${spec.kind}`];
+  if (dd && d.freeAbove === undefined) dedupeNotes(d.notes, dd);
   const lead = leadOf(spec);
   // (not in improv mode: the free right hand above `freeAbove` is not graded, the comping below it is)
   if (lead && d.freeAbove === undefined) leadNotes(d.notes, lead);
+  // improv mode: only the comping LH is led, below the split (the free right hand above `freeAbove` is not graded)
+  else if (lead && d.freeAbove !== undefined) leadNotes(d.notes, { ...lead, hands: ['L'], lhHi: d.freeAbove - 1 });
   if ((spec.family === 'k-read' || spec.family === 'k-classic' || LENGTH_KINDS.has(spec.kind)) && !d.goal.lengths && d.spec.instrument !== 'guitar' && d.spec.instrument !== 'bass') d.goal = { ...d.goal, lengths: true };
   // SPEC-EAR-AND-READING §3.1: hear and continue (the key session's block R) — the first two segments heard, the rest by ear
   if (spec.ear === 'continue') return hearAndContinue({ ...d, spec: { ...d.spec, ear: 'continue' }, itemId: itemIdOf({ ...d.spec, ear: 'continue' }) });
