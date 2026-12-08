@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.11',
+    date: '2026-12-08',
+    en: ['By key opens at once (no more freeze)', 'Reading-mode switch inside practice runs', 'Try at a slower tempo is offered only when it is really slower', 'The jump-ahead offer never interrupts a running workout', 'Shorter piece-coach line after a miss'],
+    he: ['לפי סולם נפתח מיד, בלי קפיאה', 'מתג מצב קריאה בתוך האימון', 'הצעה לטמפו איטי יותר רק כשהוא באמת איטי יותר', 'הצעת הקפיצה קדימה לא קוטעת אימון פעיל', 'שורה קצרה יותר במאמן היצירות אחרי טעות'],
+  },
+  {
     version: '0.195.10',
     date: '2026-12-08',
     en: ['Faster passing: a new key passes on its first day once another key with the same fingering has passed', 'A first take of the day clean at 120% of the target tempo passes on the spot'],
