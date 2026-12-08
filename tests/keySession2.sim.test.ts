@@ -59,12 +59,14 @@ interface Row {
   click: ThinClick;
 }
 
-function run(opts: { tier: number; player: Player; minutes?: number; items?: Record<string, ItemState>; maxTakes?: number; now?: number; root?: number }) {
+function run(opts: { tier: number; player: Player; minutes?: number; items?: Record<string, ItemState>; maxTakes?: number; now?: number; root?: number; skilled?: boolean }) {
   const items: Record<string, ItemState> = { ...(opts.items ?? {}) };
   const now0 = opts.now ?? T0;
   const fam = keySessionLadder(fams, opts.root ?? 0, 'major', opts.tier, items, { instrument: 'piano', now: now0 }) as FamilyDef;
   let now = now0;
-  let c: CoachState = coachStart(fam, items, 'fifths-up', now, { noProbe: true, ...(opts.minutes ? { minutes: opts.minutes } : {}) });
+  // (skilled: a self-report by default — the timed check of §4.2 needs evidence since 2026-12-08, L-156; skilled: false is
+  // the learner with none)
+  let c: CoachState = coachStart(fam, items, 'fifths-up', now, { noProbe: true, skilled: opts.skilled ?? true, ...(opts.minutes ? { minutes: opts.minutes } : {}) });
   const rows: Row[] = [];
   let ended = false;
   for (let n = 1; n <= (opts.maxTakes ?? 400); n++) {
@@ -190,6 +192,16 @@ describe('key session 2: the simulator', () => {
     expect(rows[2].code).toBe('A-2');
     expect(rows[2].nps).toBeCloseTo(1, 2);
     expect(rows[2].per).toBe(1);
+  });
+
+  it('L-156 (2026-12-08, rubato then tempo): no evidence (no takes, no self-report, T0) → no timed check; free time first, then the timed ladder', () => {
+    const { rows } = run({ tier: 0, player: tight, maxTakes: 8, skilled: false });
+    expect(rows.some((r) => r.probe)).toBe(false);
+    expect(rows[0]).toMatchObject({ code: 'A-1', per: null });
+    // the free-time pass, then the same stage's timed ladder
+    const timed = rows.findIndex((r) => r.per !== null);
+    expect(timed).toBeGreaterThan(0);
+    expect(rows.slice(0, timed).every((r) => r.per === null)).toBe(true);
   });
 
   it('clean and easy (an advanced player): the probe skips to A-4 within 2 takes; thirds start at B-3', () => {

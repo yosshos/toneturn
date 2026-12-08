@@ -658,7 +658,11 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   // key is not a new start: right hand, left hand, … again every day was the complaint)
   const fresh = idx.every((i) => !passedNow(c, fam.levels[i], items));
   const transfer = pr !== undefined && played && fresh && passedElsewhere(fam.levels[pr], items);
-  if (pr !== undefined && fresh && ((!played && !(ks.probeFailed && s0.what !== 'scale')) || transfer)) {
+  // 2026-12-08 owner rule "rubato then tempo" overrides the timed check for a learner with no evidence (no take on the
+  // rung's kinds, no self-report, tier 0 — the tier is set by measured takes, the self-report or the level test): a new
+  // item starts in free time at its first stage, the timed ladder after the free-time pass (enter() sets ks.free)
+  const noEvidence = !played && !c.skilled && s0.tier === 0;
+  if (pr !== undefined && fresh && ((!played && !noEvidence && !(ks.probeFailed && s0.what !== 'scale')) || transfer)) {
     ks.probe = true;
     c.demo = false;
     enter(fam, c, pr, items, 0, transfer ? undefined : { nps: inf(fam.levels[pr]).probe!.nps });
