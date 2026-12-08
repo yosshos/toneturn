@@ -484,9 +484,9 @@ function extras(s: DrillSpec): T2[] {
  * isolates (FSI … PDI), the plain-text form of <bdi>, so it never reorders the Hebrew around it; the run screen's header
  * turns the isolated runs into <bdi> elements (BidiText).
  */
-export const FSI = '⁨';
-export const PDI = '⁩';
-export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?: [A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*/g, (m) => `${FSI}${m}${PDI}`);
+// (a leaf module: diagnose/lines reads it while this module is still loading — the coach phrase cycle)
+export { FSI, PDI, isoLatin } from './isoLatin';
+import { isoLatin } from './isoLatin';
 
 function title(parts: (T2 | string | null | undefined)[], s: DrillSpec): T2 {
   const all = [...parts.filter((x): x is T2 | string => !!x), HANDS_T[s.hands], ...extras(s)];

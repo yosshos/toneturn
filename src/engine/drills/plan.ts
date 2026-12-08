@@ -309,14 +309,36 @@ export const itemTargetBpm = (drill: Drill): number => {
 
 /** The families (item-id prefixes) the player has items in, per items map (load speed 2; a map that gained or lost
  *  keys since is read again). */
-type ItemIndex = { ids: string[]; fams: Set<string>; kinds?: Set<string>; pass?: { states: (ItemState | undefined)[]; logs: number[]; kinds: Set<string> } };
+type ItemIndex = { ids: string[]; fams: Set<string>; kinds?: Set<string>; pass?: { states: (ItemState | undefined)[]; logs: number[]; kinds: Set<string> }; ok?: object; passOk?: object };
 const ITEM_FAMILIES = new WeakMap<Record<string, ItemState>, ItemIndex>();
+/**
+ * L-024 (Drills took 9.9 s to open): the index and the passable kinds check the whole map on every read (a key list and a
+ * pass over every item), and the hub reads them once per level of every family — thousands of full passes on a long
+ * history. Inside a snapshot (a read-only stretch: one card's numbers) the map is checked once, then trusted.
+ */
+let snapshot: { items: Record<string, ItemState>; token: object } | null = null;
+export function withItemsSnapshot<T>(items: Record<string, ItemState>, fn: () => T): T {
+  if (snapshot?.items === items) return fn();
+  const prev = snapshot;
+  snapshot = { items, token: {} };
+  try {
+    return fn();
+  } finally {
+    snapshot = prev;
+  }
+}
+const snapToken = (items: Record<string, ItemState>): object | undefined => (snapshot?.items === items ? snapshot.token : undefined);
 function itemIndex(items: Record<string, ItemState>): ItemIndex {
-  const ids = Object.keys(items);
   const hit = ITEM_FAMILIES.get(items);
-  if (hit && hit.ids.length === ids.length && hit.ids.every((k, i) => k === ids[i])) return hit;
+  const tok = snapToken(items);
+  if (hit && tok && hit.ok === tok) return hit;
+  const ids = Object.keys(items);
+  if (hit && hit.ids.length === ids.length && hit.ids.every((k, i) => k === ids[i])) {
+    hit.ok = tok;
+    return hit;
+  }
   const fams = new Set(ids.map((k) => k.slice(0, k.indexOf(':') >>> 0)));
-  const ix = { ids, fams };
+  const ix: ItemIndex = { ids, fams, ok: tok };
   ITEM_FAMILIES.set(items, ix);
   return ix;
 }
@@ -441,6 +463,9 @@ export function passableKinds(items: Record<string, ItemState>): Set<string> {
 function passableOf(items: Record<string, ItemState>): Set<string> {
   const ix = itemIndex(items);
   const p = ix.pass;
+  const tok = snapToken(items);
+  if (p && tok && ix.passOk === tok) return p.kinds;
+  ix.passOk = tok;
   if (p && p.states.length === ix.ids.length && ix.ids.every((id, i) => items[id] === p.states[i] && passLogOf(items[id]).length === p.logs[i])) return p.kinds;
   const states = ix.ids.map((id) => items[id]);
   ix.pass = { states, logs: states.map((st) => passLogOf(st).length), kinds: passableKinds(items) };

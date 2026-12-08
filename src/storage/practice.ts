@@ -209,6 +209,12 @@ export function setPracticeContext(nextRoute: string, nextCourse: CourseId | und
   persistPending();
 }
 
+/** An input the window listeners can't see (a graded answer: picked by a sung or heard note, a MIDI chord read by
+ *  the screen) keeps the practice clock running (2026-12-08: answers counted as idle time). */
+export function notePracticeInput(now = Date.now()): void {
+  clock = clockInput(clock, now);
+}
+
 /** What was measured since the last booking (and the last screen's tail, if a take claims it now). */
 export function lapPractice(): { ms: number; kind: PracticeKind | null; course: CourseId | '' } {
   const [c, ms] = clockLap(clock);

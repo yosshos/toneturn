@@ -43,7 +43,7 @@ import { displayNote, type Naming, type PitchClass } from '../engine/pitch';
 import { midi } from '../speech/midi';
 import type { InputMode } from '../engine/session';
 import { LessonController, type LessonView } from '../game/controller';
-import { answerWord, askTemplate, choiceLabel, hintText, keysGiveAway, LESSON_META, questionBadge } from '../game/content';
+import { answerWord, askTemplate, choiceLabel, feedbackAnswerText, hintText, keysGiveAway, LESSON_META, questionBadge } from '../game/content';
 import type { Strings } from '../i18n/strings';
 import { gemsOf, inputNamingFor, localDay, namingFor, provisionalDays, ratingsOf, resultFromSession, type Progress, type Settings } from '../storage/progress';
 import { StreakAfterSheet } from './Streak';
@@ -1261,15 +1261,8 @@ function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t:
   if (!f) return <div className="feedback empty" aria-live="polite" />;
   const q = v.question;
   const nmFb = namingFor(settings.naming, lang);
-  const ans = f.answer !== undefined && q.kind !== 'sing' && q.kind !== 'sing-seq' && q.kind !== 'sing-run' ? choiceLabel(q, f.answer, lang, nmFb) : null;
-  const ansText =
-    q.kind === 'degree-seq' && f.answer !== undefined
-      ? String(f.answer).split('-').join(' ')
-      : ans
-        ? typeof f.answer === 'number'
-          ? String(f.answer)
-          : ans.small || ans.big
-        : '';
+  // never a raw MIDI number ("It was: 77", 2026-12-08): one shared formatter (game/content.ts)
+  const ansText = f.answer !== undefined ? feedbackAnswerText(q, f.answer, lang, nmFb) : '';
   const sungText = !f.sung
     ? ''
     : { accurate: t.singAccurate, sharp: t.singSharp, flat: t.singFlat, wrong: t.singWrong, unclear: t.unclear }[f.sung.status];

@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, firstSpecDrill, firstSpecDrillWarm, itemKinds, itemTargetBpm, LEVEL_DONE_STARS, levelDone, levelDrills, levelPlayed, levelStars, passableKinds, specDrills } from '../src/engine/drills/plan';
+import { withItemsSnapshot } from '../src/engine/drills/plan';
 import { coachable } from '../src/engine/drills/coach';
 import { keyMatrix, matrixShapeReady, matrixShapeSteps } from '../src/engine/drills/keyMatrix';
 import { playerTier } from '../src/engine/drills/tiers';
@@ -183,4 +184,40 @@ describe('the hub cards on a long piano history', () => {
     // measured ג‰ˆ 150 ms idle on the dev machine (2.5 s before); a loose bound for a loaded runner
     expect(times[0]).toBeLessThan(1500);
   }, 600000);
+});
+
+// L-024 (2026-12-08: Drills took 9.9 s to open on a long history): the hub's level of every family re-checked the whole
+// items map (a key list and a pass over every item) on each of its thousands of level reads. Inside a snapshot the map is
+// checked once: the same answers, many times faster.
+describe('the hub level of every family inside an items snapshot (L-024)', () => {
+  it('the same levels as the plain reads, and fast', () => {
+    const items = history('piano', 6);
+    expect(Object.keys(items).length).toBeGreaterThan(2000);
+    const fams = families('piano');
+    const levels = (snap: Record<string, ItemState>) => fams.map((f) => hubFamilyLevel(f, snap, 'fifths-up', undefined, 'piano').id);
+    const plain = levels({ ...items }); // cold: generates the levels once
+    const snap = { ...items };
+    expect(withItemsSnapshot(snap, () => levels(snap))).toEqual(plain);
+    const times: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const s2 = { ...items };
+      const t0 = performance.now();
+      fams.forEach((f) => withItemsSnapshot(s2, () => hubFamilyLevel(f, s2, 'fifths-up', undefined, 'piano')));
+      times.push(performance.now() - t0);
+    }
+    times.sort((a, b) => a - b);
+    console.log(`hub levels in snapshots ${times.map((t) => t.toFixed(0)).join(' ')} ms`);
+    // a loose bound for a loaded runner (the warm hub opens in about 1 s in the dev build with 13k items)
+    expect(times[0]).toBeLessThan(1000);
+  }, 600000);
+  it('a new map (a take replaces the map) is read on its own, inside or outside a snapshot', () => {
+    const items = history('piano', 2);
+    const f = families('piano')[0];
+    const before = withItemsSnapshot(items, () => hubFamilyLevel(f, items, 'fifths-up', undefined, 'piano').id);
+    const next = Object.fromEntries(Object.entries(items).filter(([k]) => !k.startsWith(`${f.id}:`)));
+    // a snapshot of the old map is still open: the new map is not trusted through it
+    const after = withItemsSnapshot(items, () => hubFamilyLevel(f, next, 'fifths-up', undefined, 'piano').id);
+    expect(after).toBe(hubFamilyLevel(f, { ...next }, 'fifths-up', undefined, 'piano').id);
+    expect(after).not.toBe(before);
+  });
 });
