@@ -37,7 +37,31 @@ def ama545_edition(mvt):
             f'signs as printed. Transcription: scripts/omr/scan-checks/<id>.txt.')
 
 
+BACH = dict(composer=dict(en='Johann Sebastian Bach', he='יוהאן סבסטיאן באך'), composerKey='Bach', composerBorn=1685, composerDied=1750)
+BGA3 = dict(
+    published=1853,
+    publishedBasis='Bach-Gesellschaft edition vol. 3 (Breitkopf & Härtel, 1853): the print the notes were read from',
+    sourceUrl='https://archive.org/details/bach-gesellschaft-ausgabe',
+    licence='Public Domain',
+    period='baroque', style='classical', timing='strict', qa='unchecked', type='piece', instrument='piano',
+)
+
+
+def bga3_edition(where, diffs):
+    return ('Bach-Gesellschaft edition vol. 3 (Breitkopf & Härtel, 1853), Inventionen und Sinfonien, scan from archive.org '
+            f'bach-gesellschaft-ausgabe (Public Domain Mark; {where}). TWO EDITIONS COMPARED: read from the BGA scan bar by '
+            'bar by hand (an Audiveris 5.11 draft was too poor to start from), then compared bar by bar with C. F. Peters, '
+            'Oeuvres complets de J. S. Bach, Livre 7 (ed. Czerny, c. 1840, plate 2748), IMSLP #63611 scan (public domain): '
+            f'{diffs} Ornament signs are not written out; dynamics, slurs and Czerny\'s fingering not carried over. '
+            'Transcription: scripts/omr/scan-checks/<id>.txt.')
+
+
 ROWS = [
+    dict(id='bach-invention-01', **BACH, **BGA3,
+         title=dict(en='Invention No. 1 in C', he='אינוונציה מס׳ 1 בדו מז׳ור'),
+         catalogue='BWV 772', level=5, levelBasis='common teaching order (hint)',
+         technique=['counterpoint', 'independence', 'scales'], essential=True,
+         sourceEdition=bga3_edition('printed p. 1, PDF page 17', 'the notes agree in every bar.')),
     dict(id='mozart-545-i', **MOZART, **AMA545,
          title=dict(en='Sonata in C, K. 545: I. Allegro', he='סונטה בדו מז׳ור, ק. 545: פרק ראשון, אלגרו'),
          catalogue='K. 545', level=5, levelBasis='≈ ABRSM grade 5–6 (from memory, unverified)',
