@@ -741,3 +741,10 @@ Estimates are in agent-hours, already shortened by the 4–7× overestimate seen
 **Order rationale.** Steps 2–3 first, so every later screen uses the kit, with no second look. Progress (4) is the owner's main pain. Steps 5–6 are the other two mocked screens. Leftovers and the crawl close the pass with no remnants ([[redesign-no-leftovers]], [[no-two-layers]]).
 
 **Runs in parallel.** Step 6's portrait script can run beside step 4. At most two heavy agents run at once.
+
+
+## Amendment 2026-12-08 (owner review): the radar stays, no duplicated list
+
+- The 2-D skill radar is kept: it is the signature view of the skill map. Skills tab = full radar (labels, dashed course-level ring, tap an area to open it) above the area rows with bars and sub-area progress.
+- Overview does NOT repeat the area list: it shows a compact radar card (120 px radar + strongest area + next to work on + "All areas") that opens Skills. Wide Overview shows the labelled radar in the left column.
+- Mockup updated (design-preview/pass/progress.html).
