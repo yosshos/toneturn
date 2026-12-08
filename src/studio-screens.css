@@ -1911,6 +1911,17 @@ html[data-motion='reduced'] .se-big {
   /* (anywhere, not break-word: it also lowers the column's min-content width, so a long word can't push past the edge) */
   overflow-wrap: anywhere;
 }
+/* a phone: two cards side by side leave ~60 px beside a 64 px ring ("Momentum" ran 9 px past the card at 390 px), so the
+   ring sits above its caption */
+@media (max-width: 480px) {
+  :root:root .se-ring-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  :root:root .se-ring-cap {
+    padding-inline-end: 0;
+  }
+}
 :root:root .se-ring-cap b {
   font: 600 0.85rem/1.2 var(--font);
   color: var(--ink);
