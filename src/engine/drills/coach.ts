@@ -12,7 +12,7 @@ import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUpBpm } from './wa
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, snapDown, type StageInfo } from './stages';
-import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
+import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, chalWindowOk, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
 import { lensesFor, nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
@@ -588,9 +588,9 @@ const ceilNps = (st: ItemState | undefined, now: number): number => (st?.ceil &&
  * tempo reached × the spec's jump (keyCoach chalTarget: 1.6 × the largest step + 4 %, or halfway to a known ceiling), at
  * least two ladder steps up, no cap. Its ♩, or 0 = none.
  */
-function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>): number {
+function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, now = Date.now()): number {
   const ch = c.chal;
-  if (!ch || c.exact || m.verdict !== 'clean' || take.stage !== null || take.held || ch.tidy < 2 || c.takes - ch.lastAt < CHAL_GAP || (ch.fails[take.drill.itemId] ?? 0) >= CHAL_FAILS) return 0;
+  if (!ch || c.exact || m.verdict !== 'clean' || take.stage !== null || take.held || ch.tidy < 2 || c.takes - ch.lastAt < CHAL_GAP || (ch.fails[take.drill.itemId] ?? 0) >= CHAL_FAILS || !chalWindowOk(ch.had, c.startedAt, now, c.minutes ?? SESSION_MIN)) return 0;
   ch.eligible++;
   if (!(chalDraw(c.startedAt, c.takes) < CHAL_P || (ch.had === 0 && ch.eligible >= CHAL_SURE))) return 0;
   const d = take.drill;
@@ -607,7 +607,7 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
  * After a main take on the topic axis: the visit's record, and the next key when the visit ends (or a key passed and left
  * the set); a return resumes a notch under where that key left off. A new level opens a new spiral over its keys.
  */
-function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, mg: MissGrade | null = null): void {
+function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, mg: MissGrade | null = null, now = Date.now()): void {
   if (c.ks || !(c.rotate || c.spiral)) return;
   const fam = coachFamOf(fam0, c);
   if (c.spiral?.axis === 'key') return keyAxisNext(fam, c0, c, take, m, items, order, mg);
@@ -659,7 +659,7 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const level = levelOf(fam, c.steps[c.step]);
   const spec = Math.min(level.specs.length - 1, Math.max(0, mv.spec ?? 0));
   // step (f): a clean visit may end on one challenge take above the tempo reached; the move waits until after it
-  const bpm = challengeDue(c, take, m, items);
+  const bpm = challengeDue(c, take, m, items, now);
   if (bpm) {
     c.chal = { ...c.chal!, pending: { keyIdx: j, spec, ...(mv.at !== undefined ? { at: mv.at } : {}), bpm } };
     c.keyIdx = c0.keyIdx;
@@ -1198,7 +1198,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     const line = thinBack ? { he: `${line0.he} ${thinBack.he}`, en: `${line0.en} ${thinBack.en}` } : line0;
     // the topic axis of the spiral: every take is fed to it, passed keys leave the set, and a visit's end moves to the next
     // key a notch under where it left (owner 2026-12-05; review S3: before a weak-spot review can take the turn)
-    if (!timeUp) spiralNext(fam0, c0, c, take, m, items, order, mg);
+    if (!timeUp) spiralNext(fam0, c0, c, take, m, items, order, mg, now);
     // A weak spot comes back every few takes (never over a new step's first take).
     if (!timeUp && !c.side && !c.lead && !c.demo && c.weak.length && c.sinceReview >= REVIEW_EVERY) {
       const w = c.weak[0];

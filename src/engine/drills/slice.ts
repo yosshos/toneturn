@@ -27,6 +27,8 @@ const inRange = (b: number, a: number, z: number) => b >= a - 1e-6 && b < z - 1e
 export const loopBpm = (bpm: number, npb: number, start: number | undefined): number => slowerBpm(bpm, npb, start);
 /** Clean loop passes before "Whole item" (COURSE-FEEDBACK-UI §4.1). */
 export const LOOP_PASSES = 2;
+/** The hands-free loop (inside a coach session) ends after this many takes even without its clean passes. */
+export const LOOP_MAX = 6;
 
 /**
  * Bars `fromBar`…`toBar` (0-based, inclusive) of a drill as a drill: notes, chart, drum fills / sections, band rests /

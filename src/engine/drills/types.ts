@@ -1379,6 +1379,9 @@ export interface DrillSettings {
   instrument?: 'piano' | 'guitar' | 'bass' | 'drums';
   /** Drums: notation (percussion staff) or lanes (default notation). */
   drumView?: 'staff' | 'lanes';
+  /** Piano (L-091): what an exercise shows while it is played — the staff, the keyboard (the keys lit), or both
+   *  (default staff). The result always shows the staff (its marks). */
+  pianoView?: 'staff' | 'keys' | 'both';
   /** Guitar: genre filter (like the piano emphasis); 'all' or absent = every family. */
   /** Piano by microphone only (0.67, owner): levels that need MIDI (loudness, release, pedal) are hidden. */
   pianoMicOnly?: boolean;

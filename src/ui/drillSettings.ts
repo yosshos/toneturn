@@ -24,3 +24,8 @@ export function drillSettingsOf(s: Pick<Settings, 'drills' | 'instrument'> & { a
   const out: DrillSettings = { ...out0, guitarAddOns: guitarAddOnsOf(out0, s.courses), leftHanded: !!s.leftHanded };
   return byCourse ? { ...out, instrument: byCourse } : out;
 }
+
+/** L-091: what a piano exercise shows while it is played (default the staff). */
+export function pianoViewOf(ds: Pick<DrillSettings, 'pianoView'>): 'staff' | 'keys' | 'both' {
+  return ds.pianoView === 'keys' || ds.pianoView === 'both' ? ds.pianoView : 'staff';
+}
