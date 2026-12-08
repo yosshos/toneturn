@@ -1,5 +1,6 @@
 // Browsing the classical library (pure): filters by level, composer, type, technique and style, a search over titles,
-// composers, catalogue numbers and techniques (both languages), and the order — by level, essential pieces first.
+// composers, catalogue numbers and techniques (both languages), and the order — by level, essential pieces first, then
+// composer and the catalogue in natural order.
 
 import type { StyleId } from '../styles';
 import { collectionOf } from './collections';
@@ -61,7 +62,14 @@ export function nearestLevel(items: LibraryItem[], f: LibFilter, lang: 'en' | 'h
 export function browseLibrary(items: LibraryItem[], f: LibFilter, lang: 'en' | 'he'): LibraryItem[] {
   return items
     .filter((x) => (f.level === undefined || x.level === f.level) && (!f.composer || x.composerKey === f.composer) && (!f.type || x.type === f.type) && (!f.technique || x.technique.includes(f.technique)) && (!f.style || x.style === f.style) && (!f.period || x.period === f.period) && (!f.essential || x.essential) && matches(x, f.q ?? ''))
-    .sort((a, b) => a.level - b.level || Number(b.essential) - Number(a.essential) || a.composerKey.localeCompare(b.composerKey) || a.title[lang].localeCompare(b.title[lang]));
+    .sort((a, b) => libraryOrder(a, b, lang));
+}
+
+const NAT = { numeric: true, sensitivity: 'base' } as const;
+/** SPEC-DESIGN-PASS §8.2 sort: level, essential first, composer, then the catalogue and title in natural order
+ *  (`numeric`: "No. 2" before "No. 10", not "No. 1, 10, 13 … 2"). */
+export function libraryOrder(a: LibraryItem, b: LibraryItem, lang: 'en' | 'he'): number {
+  return a.level - b.level || Number(b.essential) - Number(a.essential) || a.composerKey.localeCompare(b.composerKey, 'en', NAT) || a.catalogue.localeCompare(b.catalogue, 'en', NAT) || a.title[lang].localeCompare(b.title[lang], lang, NAT);
 }
 
 /** The values present (the filter chips show only what the library holds). */
