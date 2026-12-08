@@ -56,7 +56,29 @@ def bga3_edition(where, diffs):
             'Transcription: scripts/omr/scan-checks/<id>.txt.')
 
 
+BGA36 = dict(
+    published=1890,
+    publishedBasis='Bach-Gesellschaft edition vol. 36 (Breitkopf & Härtel, 1890): the print the notes were read from',
+    sourceUrl='https://archive.org/details/bach-gesellschaft-ausgabe',
+    licence='Public Domain',
+    period='baroque', style='classical', timing='strict', qa='unchecked', type='piece', instrument='piano',
+)
+
+
+def bga36_edition(where, diffs):
+    return ('Bach-Gesellschaft edition vol. 36 (Breitkopf & Härtel, 1890), Zwölf kleine Praeludien, scan from archive.org '
+            f'bach-gesellschaft-ausgabe (Public Domain Mark; {where}). TWO EDITIONS COMPARED: read from the BGA scan bar by '
+            'bar by hand, then compared bar by bar with Steingräber, Kleine Präludien und Fughetten (ed. Hans Bischoff, '
+            f'1889), IMSLP #343260 scan (public domain): {diffs} Ornament signs are not written out; dynamics, slurs and '
+            'Bischoff\'s fingering not carried over. Transcription: scripts/omr/scan-checks/<id>.txt.')
+
+
 ROWS = [
+    dict(id='bach-little-prelude-bwv939', **BACH, **BGA36,
+         title=dict(en='Little Prelude in C, BWV 939', he='פרלוד קטן בדו מז׳ור, BWV 939'),
+         catalogue='BWV 939', level=2, levelBasis='common teaching order (hint)',
+         technique=['broken-chords', 'independence'], essential=True,
+         sourceEdition=bga36_edition('printed p. 119, No. 2', 'the notes agree in every bar.')),
     dict(id='bach-invention-01', **BACH, **BGA3,
          title=dict(en='Invention No. 1 in C', he='אינוונציה מס׳ 1 בדו מז׳ור'),
          catalogue='BWV 772', level=5, levelBasis='common teaching order (hint)',
