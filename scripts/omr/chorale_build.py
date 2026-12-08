@@ -40,26 +40,37 @@ for r, title, bwv, level in ROWS:
     n, checked = chorale.write_second(os.path.join(DCML, f'{key}.tsv'), v, f'Chorale "{title}"', 'Johann Sebastian Bach',
                                       os.path.join(OUT, f'{id}.musicxml'), os.path.join(OUT, f'{id}.expected.json'))
     fixes = sum(1 for s in v['spots'] if s['scan'] != 'second')
+    checked_ed = bool(v.get('edition'))  # checked bar by bar against an independent pre-1930 scan (chorale.apply_edition)
+    rh = (f'The right hand takes the tenor at {v["_moved"]} notes where tenor and bass are 17 semitones or more apart (written on the upper staff).'
+          if v['_moved'] else '')
+    if checked_ed:
+        src_ed = (f'DCML bach_chorales (EPFL, CC0; converted from Ulrich Kaiser\'s Capella files), checked bar by bar against the Bach-Gesellschaft '
+                  f'edition vol. 28 (1881) scan (archive.org bach-gesellschaft-ausgabe, PD mark 1.0; scripts/omr/edition-checks/{id}.json). Where the '
+                  f'scan prints otherwise it is followed ({len(v["edition"])} changes: the bass an octave higher at two cadences, keys struck again '
+                  f'for the text where DCML ties, two tenor rhythms); the DCML values are kept in that record. Fermatas not carried over; the '
+                  f'four-part edition\'s shortened fermata bars kept. ' + rh)
+    else:
+        src_ed = (f'DCML bach_chorales (EPFL, CC0; converted from Ulrich Kaiser\'s Capella files, provenance not confirmed in writing). '
+                  f'UNVERIFIED EDITION: not compared note by note with a pre-1930 print. An Audiveris OMR reading of the Breitkopf & Härtel '
+                  f'(Dörffel, c. 1875) scan pointed at {len(v["spots"])} spots where it differed from DCML by a semitone; each was looked at on '
+                  f'the scan ({len(v["spots"]) - fixes} as DCML, {fixes} respelled as printed). Repeat signs as printed; fermatas not carried over. ' + rh)
     meta = dict(
         id=id, type='piece', instrument='piano',
         composer=dict(en='Johann Sebastian Bach', he='יוהאן סבסטיאן באך'), composerKey='Bach',
         title=dict(en=f'Chorale "{title}"', he=f'כוראל „{title}”'),
         catalogue=f'371 Chorales No. {r}' + (f' ({bwv})' if bwv else ''),
         level=level, levelBasis=LV.format('3–5'),
-        published=1875,
-        publishedBasis='Breitkopf & Härtel, 371 vierstimmige Choralgesänge, ed. Alfred Dörffel (c. 1875): the print the notes were looked at against',
+        published=1881 if checked_ed else 1875,
+        publishedBasis=('Bach-Gesellschaft edition vol. 28 (Breitkopf & Härtel, 1881): the print the notes were checked against bar by bar' if checked_ed else
+                        'Breitkopf & Härtel, 371 vierstimmige Choralgesänge, ed. Alfred Dörffel (c. 1875): the print the notes were looked at against'),
         composerBorn=1685, composerDied=1750,
         sourceUrl='https://github.com/DCMLab/bach_chorales',
-        sourceEdition=(f'DCML bach_chorales (EPFL, CC0; converted from Ulrich Kaiser\'s Capella files, provenance not confirmed in writing). '
-                       f'UNVERIFIED EDITION: not compared note by note with a pre-1930 print. An Audiveris OMR reading of the Breitkopf & Härtel '
-                       f'(Dörffel, c. 1875) scan pointed at {len(v["spots"])} spots where it differed from DCML by a semitone; each was looked at on '
-                       f'the scan ({len(v["spots"]) - fixes} as DCML, {fixes} respelled as printed). Repeat signs as printed; fermatas not carried over. '
-                       + (f'The right hand takes the tenor at {v["_moved"]} notes where tenor and bass are 17 semitones or more apart (written on the upper staff).' if v['_moved'] else '')),
+        sourceEdition=src_ed,
         licence='CC0',
         technique=['voicing', 'legato', 'independence'],
         essential=r in (1, 21, 74),
         qa='unchecked', timing='strict', period='baroque', style='classical',
-        editionCheck='unverified-edition',
+        **({} if checked_ed else {'editionCheck': 'unverified-edition'}),
         notes=dict(kind='score', file=f'{id}.musicxml'),
     )
     json.dump(meta, open(os.path.join(OUT, f'{id}.meta.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

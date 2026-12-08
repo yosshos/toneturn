@@ -77,13 +77,17 @@ describe('the library grew by levels', () => {
 });
 
 describe('GUARD: the chorale starter set (fallback route, scripts/omr/chorale_build.py)', () => {
-  it('CC0 DCML notes, marked unverified-edition and unchecked, each one in the library', () => {
+  it('CC0 DCML notes, unchecked, each one in the library; unverified-edition unless checked bar by bar against a scan', () => {
     expect(CHORALE_META.length).toBeGreaterThan(0);
     for (const m of CHORALE_META) {
       expect(rightsCheck(m, 2026).errors, m.id).toEqual([]);
       expect(licenceOf(m.licence), m.id).toBe('CC0');
-      expect(m.editionCheck, m.id).toBe('unverified-edition');
-      expect(m.sourceEdition, m.id).toMatch(/UNVERIFIED EDITION/);
+      if (m.editionCheck === 'unverified-edition') expect(m.sourceEdition, m.id).toMatch(/UNVERIFIED EDITION/);
+      else {
+        expect(m.editionCheck, m.id).toBeUndefined();
+        expect(m.sourceEdition, m.id).toMatch(/checked bar by bar against the Bach-Gesellschaft/);
+        expect(m.sourceEdition, m.id).toMatch(new RegExp(`scripts/omr/edition-checks/${m.id}\\.json`));
+      }
       expect(m.qa, m.id).toBe('unchecked');
       expect(libraryItem(m.id), m.id).toBeTruthy();
     }

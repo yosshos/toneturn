@@ -321,10 +321,47 @@ def dcml_full(path):
     return notes, ts
 
 
+def apply_edition(notes, ops):
+    """Where the edition-check scan prints something else than the DCML file, the scan is followed (owner 2026-12-08):
+    ops from chorale_verdicts.json "edition", each naming a DCML note by bar (DCML mc), onset (quarters) and voice
+    (1-4): octave (+/-12, "to" = the scan's MIDI number), untie (the scan strikes the key again: the tie to the next
+    note goes), split (the scan strikes the key again inside the note, at "at2"), retime (onset / length as printed)."""
+    def find(op):
+        hit = [n for n in notes if n['bar'] == op['bar'] - 1 and n['at'] == F(op['at']) and n['voice'] == op['voice']]
+        assert len(hit) == 1, f'edition op {op}: {len(hit)} notes'
+        return hit[0]
+    for op in ops:
+        n = find(op)
+        if op['op'] == 'octave':
+            assert n['midi'] == op['from'], f'edition op {op}: the note is {n["midi"]}'
+            n['octave'] += (op['to'] - n['midi']) // 12
+            n['midi'] = op['to']
+        elif op['op'] == 'untie':
+            assert n['tie_start'], f'edition op {op}: not tied'
+            nxt = [m for m in notes if m['voice'] == n['voice'] and m['midi'] == n['midi'] and m['tie_stop'] and
+                   ((m['bar'] == n['bar'] and m['at'] == n['at'] + n['dur']) or (m['bar'] == n['bar'] + 1 and m['at'] == 0))]
+            assert len(nxt) == 1, f'edition op {op}: no tied note after it'
+            n['tie_start'] = False
+            nxt[0]['tie_stop'] = False
+        elif op['op'] == 'split':
+            at2 = F(op['at2'])
+            assert n['at'] < at2 < n['at'] + n['dur'] and not n['tie_start'], f'edition op {op}: cannot split'
+            m = dict(n, at=at2, dur=n['at'] + n['dur'] - at2, tie_stop=False, fermata=False)
+            n['dur'] = at2 - n['at']
+            notes.append(m)
+        elif op['op'] == 'retime':
+            n['at'] = F(op.get('newAt', op['at']))
+            n['dur'] = F(op['dur'])
+        else:
+            raise ValueError(f'edition op {op}')
+    notes.sort(key=lambda n: (n['bar'], n['at'], n['voice']))
+
+
 def write_second(dcml_tsv, verdicts, title, composer, out_xml, out_expected):
     """MusicXML from the DCML notes with the scan verdicts applied, the repeat signs and fermatas the scan prints, and
     the playing-order notes (ties merged, repeats unrolled) for scripts/mutopia/verify.ts."""
     notes, ts = dcml_full(dcml_tsv)
+    apply_edition(notes, verdicts.get('edition', []))
     checked = 0
     for v in verdicts.get('spots', []):
         k = (v['bar'], v['staff'], F(v['at']))

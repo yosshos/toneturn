@@ -61,7 +61,22 @@
    {"bar": 10, "staff": 2, "at": "7/2", "secondMidi": 53, "scan": "second"},
    {"bar": 11, "staff": 1, "at": "5/2", "secondMidi": 61, "scan": "second"},
    {"bar": 12, "staff": 2, "at": "0", "secondMidi": 54, "scan": "second"}]},
- "R179": {"fifths": -3, "repeats": [[7, "backward"]], "spots": [
+ "R179": {"fifths": -3, "repeats": [[7, "backward"]], "editionAbout": "Edition check 2026-12-08 against the Bach-Gesellschaft edition vol. 28 (1881), BWV 140 no. 7, printed p. 284 (archive.org bach-gesellschaft-ausgabe, PD mark 1.0); the scan is followed where it differs (main session decision 2026-12-08), the DCML value kept in scripts/omr/edition-checks/bach-chorale-179.json. Bars = DCML mc, onsets in quarters, voice 1-4 = S A T B.", "edition": [
+  {"op": "octave", "bar": 7, "at": "2", "voice": 4, "from": 44, "to": 56},
+  {"op": "octave", "bar": 7, "at": "5/2", "voice": 4, "from": 46, "to": 58},
+  {"op": "octave", "bar": 7, "at": "3", "voice": 4, "from": 48, "to": 60},
+  {"op": "octave", "bar": 8, "at": "0", "voice": 4, "from": 41, "to": 53},
+  {"op": "octave", "bar": 8, "at": "2", "voice": 4, "from": 39, "to": 51},
+  {"op": "octave", "bar": 18, "at": "0", "voice": 4, "from": 41, "to": 53},
+  {"op": "octave", "bar": 18, "at": "2", "voice": 4, "from": 39, "to": 51},
+  {"op": "untie", "bar": 5, "at": "1", "voice": 2},
+  {"op": "untie", "bar": 12, "at": "1", "voice": 2},
+  {"op": "untie", "bar": 14, "at": "3", "voice": 2},
+  {"op": "split", "bar": 15, "at": "1/2", "voice": 2, "at2": "1"},
+  {"op": "split", "bar": 7, "at": "0", "voice": 3, "at2": "1"},
+  {"op": "retime", "bar": 5, "at": "3", "voice": 3, "dur": "1/2"},
+  {"op": "retime", "bar": 5, "at": "15/4", "voice": 3, "newAt": "7/2", "dur": "1/2"}],
+ "spots": [
    {"bar": 3, "staff": 1, "at": "2", "secondMidi": 67, "scan": "second"},
    {"bar": 3, "staff": 1, "at": "5/2", "secondMidi": 68, "scan": "second"},
    {"bar": 3, "staff": 2, "at": "1", "secondMidi": 55, "scan": "second"},
