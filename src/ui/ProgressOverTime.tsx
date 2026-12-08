@@ -4,6 +4,7 @@
 // the time axis reads left → right (an LTR island); touch / hover tooltips. Frames open with tenure (30 days default).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { niceTicks, useWidth } from './chartAxis';
 import type { Snapshot } from '../engine/snapshot';
 import { areaColor } from '../engine/areaColors';
 import { keyCell, movedUpTile, areasOf, channelSeries, defaultFrame, framesFor, improvSeries, inFrame, insights, keysByWeek, LADDER_STEPS, ladderByWeek, languageSeries, minutesByWeek, minutesSplit, modeFunctionGrid, PLANNED_SPLIT, tempoSeries, tenureDays, weekMix, weekTiles, type Frame, type LadderStep, type Point } from '../engine/progressSeries';
@@ -67,14 +68,20 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 export function SmallLine({ pts, color, name, lang, fmt = (v) => String(Math.round(v)), target, lo, hi, refPts }: { pts: Point[]; color: string; name: string; lang: Lang; fmt?: (v: number) => string; target?: number; lo?: number; hi?: number; /** SPEC-PROGRESS-CHARTS §8.1: the class median, a grey line on the same scale (no names). */ refPts?: Point[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const ref = useRef<SVGSVGElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const cw = useWidth(box);
   if (pts.length < 2) return <p className="pt-empty">{lang === 'he' ? 'עוד אין מספיק ימים' : 'Not enough days yet'}</p>;
   // 2026-11-29: a line flat at zero says nothing (the owner's "Closed, by area" was an empty line at 0)
   if (pts.every((p) => p.v === 0)) return <p className="pt-empty">{lang === 'he' ? 'עוד אין שינוי למדוד' : 'No change to show yet'}</p>;
-  const w = 300, h = 120, pad = { l: 34, r: 10, t: 10, b: 20 };
+  // the box is the real width (text at its true size); height grows gently with width, within 120–200 px
+  const w = cw, h = Math.round(Math.min(200, Math.max(120, cw * 0.32))), pad = { l: 34, r: 12, t: 10, b: 22 };
   const days = new Map(pts.map((p, i) => [p.day, i]));
   const refLine = (refPts ?? []).filter((p) => days.has(p.day));
   const vs = pts.map((p) => p.v).concat(target !== undefined ? [target] : [], refLine.map((p) => p.v));
-  const min = lo ?? Math.min(...vs), max = hi ?? Math.max(...vs, min + 1e-6);
+  const min0 = lo ?? Math.min(...vs), max0 = hi ?? Math.max(...vs, min0 + 1e-6);
+  // round y ticks and gridlines; the scale spans the outer ticks so the top tick sits on the frame
+  const ticks = niceTicks(min0, max0, h >= 160 ? 5 : 4);
+  const min = Math.min(min0, ticks[0]), max = Math.max(max0, ticks[ticks.length - 1]);
   const x = (i: number) => pad.l + (i / (pts.length - 1)) * (w - pad.l - pad.r);
   const y = (v: number) => h - pad.b - ((v - min) / (max - min || 1)) * (h - pad.t - pad.b);
   const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
@@ -88,14 +95,31 @@ export function SmallLine({ pts, color, name, lang, fmt = (v) => String(Math.rou
   };
   const hp = hover !== null ? pts[hover] : null;
   return (
-    <div className="pt-chart" dir="ltr">
-      <svg ref={ref} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${name}: ${fmt(pts[0].v)} → ${fmt(pts[pts.length - 1].v)}`} onPointerMove={(e) => pick(e.clientX)} onPointerDown={(e) => pick(e.clientX)} onPointerLeave={() => setHover(null)}>
+    <div className="pt-chart" dir="ltr" ref={box}>
+      <svg ref={ref} viewBox={`0 0 ${w} ${h}`} style={{ height: h }} role="img" aria-label={`${name}: ${fmt(pts[0].v)} → ${fmt(pts[pts.length - 1].v)}`} onPointerMove={(e) => pick(e.clientX)} onPointerDown={(e) => pick(e.clientX)} onPointerLeave={() => setHover(null)}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} className="tg-grid" />
+            <text x={pad.l - 5} y={y(t) + 3.5} className="tg-tick" textAnchor="end">{fmt(t)}</text>
+          </g>
+        ))}
         <line x1={pad.l} x2={w - pad.r} y1={h - pad.b} y2={h - pad.b} className="tg-axis" />
-        <text x={pad.l - 4} y={y(max) + 4} className="tg-tick" textAnchor="end">{fmt(max)}</text>
-        <text x={pad.l - 4} y={y(min) + 4} className="tg-tick" textAnchor="end">{fmt(min)}</text>
         {target !== undefined && <line x1={pad.l} x2={w - pad.r} y1={y(target)} y2={y(target)} className="pt-target" />}
-        <text x={x(0)} y={h - 5} className="tg-tick">{fmtDay(pts[0].day, lang)}</text>
-        <text x={x(pts.length - 1)} y={h - 5} className="tg-tick" textAnchor="end">{fmtDay(pts[pts.length - 1].day, lang)}</text>
+        {/* dates along the bottom: about one per 70 px, the first and the last always */}
+        {(() => {
+          const n = pts.length;
+          const room = Math.max(2, Math.floor((w - pad.l - pad.r) / 70));
+          const every = Math.max(1, Math.ceil((n - 1) / (room - 1)));
+          const idx: number[] = [];
+          for (let i = 0; i < n - 1; i += every) idx.push(i);
+          if (n - 1 - idx[idx.length - 1] < every * 0.6 && idx.length > 1) idx.pop();
+          idx.push(n - 1);
+          return idx.map((i, k) => (
+            <text key={i} x={x(i)} y={h - 6} className="tg-tick" textAnchor={k === 0 ? 'start' : k === idx.length - 1 ? 'end' : 'middle'}>
+              {fmtDay(pts[i].day, lang)}
+            </text>
+          ));
+        })()}
         {refLine.length > 1 && <path d={refLine.map((p, i) => `${i ? 'L' : 'M'}${x(days.get(p.day)!).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ')} fill="none" className="pt-median" strokeWidth={2} strokeLinejoin="round" data-median-line="1" />}
         <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={h - pad.b} className="tg-cross" />}

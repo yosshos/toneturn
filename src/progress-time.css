@@ -20,6 +20,9 @@
 .pt-mname i, .pt-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .pt-chart { position: relative; }
 .pt-chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+/* 2026-12-06: the line chart draws at its real width (SmallLine), so ticks are true-size: small, light, with faint gridlines */
+.pt-chart .tg-tick { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pt-chart .tg-grid { stroke: var(--line); opacity: 0.5; }
 .pt-target { stroke: var(--ink-dim); stroke-width: 1; stroke-dasharray: 4 4; }
 .pt-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.75rem; color: var(--ink-soft); margin-bottom: 4px; }
 .pt-legend span { display: inline-flex; align-items: center; gap: 5px; }
