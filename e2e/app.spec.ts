@@ -236,10 +236,10 @@ test.describe('more lessons', () => {
   });
 });
 
-test('settings: five sections with current values; a section opens its groups, search finds any group', async ({ page }) => {
+test('settings: seven categories with current values; a section opens its groups, search finds any group', async ({ page }) => {
   await page.goto('/#/settings');
-  await expect(page.locator('.set-sec')).toHaveCount(5);
-  await expect(page.locator('.set-sec[data-set-nav="inst"] small')).toContainText('MIDI');
+  await expect(page.locator('.set-sec')).toHaveCount(7); // SPEC-DESIGN-PASS §7.2
+  await expect(page.locator('.set-sec[data-set-nav="inst"] small')).toContainText('Microphone'); // SPEC-INPUT-SOURCE R2: what is connected now
   await page.locator('.set-sec[data-set-nav="inst"]').click();
   // 0.64: on a phone a section's groups start closed — open MIDI.
   await page.locator('.set-group[data-group="midi"] > summary').click();

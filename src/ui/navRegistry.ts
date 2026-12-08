@@ -176,7 +176,7 @@ const ENTRY = {
   settings: { id: 'settings', label: { en: 'Settings', he: 'הגדרות' } },
 } satisfies Record<string, NavEntry>;
 /** The menu sheet's "You" group. */
-export const YOU_LINKS: NavEntry[] = [ENTRY.badges, ENTRY.settings];
+export const YOU_LINKS: NavEntry[] = [ENTRY.settings];
 /** Screens only the search palette offers (no menu holds them). */
 export const PALETTE_ONLY: NavEntry[] = [{ id: 'songs', label: { en: 'Songbook', he: 'שירון' } }];
 
@@ -202,7 +202,7 @@ export function navTree(ctx: NavCtx): NavSection[] {
     { key: 'skills', head: ENTRY.skills, zone: 'course', children: PROGRESS_LINKS },
     { key: 'friends', head: ENTRY.friends, zone: 'shared' },
     { key: 'me', head: ENTRY.me, zone: 'shared' },
-    { key: 'badges', head: ENTRY.badges, zone: 'shared' },
+    // SPEC-DESIGN-PASS §7: Badges is a Progress tab (no menu entry of its own)
     // The rail has no room for nested items: Tools opens the Practice page, whose strip holds them.
     { key: 'tools', head: { id: 'tuner', label: { en: 'Tools', he: 'כלים' } }, zone: 'tools', group: { rail: 'arcade' }, children: practiceTools(ctx) },
     { key: 'check', head: { id: 'diagnostics', label: { en: 'Check yourself', he: 'בדיקה' } }, zone: 'check', group: { rail: 'diagnostics' }, children: CHECK_LINKS },

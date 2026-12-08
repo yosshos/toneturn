@@ -69,11 +69,11 @@ test('Over time: charts 4, 6–9 (Hebrew phone)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSnaps(page);
   await page.goto('/?unlock=all&lang=he#/skills');
-  await page.locator('#ps-tab-time').click();
+  await page.locator('#ps-tab-skills').click();
+  await page.locator('[data-seg="charts"]').click();
   await expect(page.locator('[data-progress-time="30d"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-tempo-area]').first()).toBeVisible();
   await expect(page.locator('[data-mix-bar]')).toBeVisible();
-  await expect(page.locator('[data-planned-split]')).toBeVisible();
   await expect(page.locator('[data-language-chart]')).toBeVisible();
   await expect(page.locator('[data-mode-grid]')).toBeVisible();
   await noSideScroll(page, 'over time');
@@ -84,7 +84,8 @@ test('Over time: charts 4, 6–9 (Hebrew phone)', async ({ page }) => {
   // the frame is remembered on this device
   await page.locator('[data-frame="7d"]').click();
   await page.reload();
-  await page.locator('#ps-tab-time').click();
+  await page.locator('#ps-tab-skills').click();
+  await page.locator('[data-seg="charts"]').click();
   await expect(page.locator('[data-progress-time="7d"]')).toBeVisible({ timeout: 20_000 });
 });
 
@@ -92,7 +93,8 @@ test('Over time: the Ear course shows its own areas (Hebrew phone)', async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSnaps(page, true);
   await page.goto('/?unlock=all&lang=he#/skills');
-  await page.locator('#ps-tab-time').click();
+  await page.locator('#ps-tab-skills').click();
+  await page.locator('[data-seg="charts"]').click();
   await expect(page.locator('[data-course="ear"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-area="ear:pitch"]')).toBeVisible();
   await expect(page.locator('[data-ear-levels]')).toBeVisible();

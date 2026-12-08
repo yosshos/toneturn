@@ -100,24 +100,24 @@ for (const lang of ['en', 'he'] as const) {
   });
 }
 
-test('Progress → Activity: the course alone, a small switch for all courses (320 px)', async ({ page }) => {
+test('Progress → Time: the course alone, a small switch for all courses (320 px)', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await seed(page, 'keys', 'en');
   await page.evaluate(() => {
     localStorage.removeItem('toneturn.activityScope');
-    sessionStorage.setItem('toneturn.progressTab', 'activity');
+    sessionStorage.setItem('toneturn.progressTab', 'time');
   });
   await page.goto('/?catchup=1&lang=en#/skills');
   const sw = page.locator('.ps-scope-sw');
   await expect(sw).toBeVisible({ timeout: 30_000 });
   await expect(sw).toHaveAttribute('aria-checked', 'false');
   // the keys course has its own log row: its 10 minutes, never another course's
-  await page.locator('#ps-tab-activity').click();
-  await expect(page.locator('.ps-tiles')).toContainText('10 min');
+  await page.locator('#ps-tab-time').click();
+  await expect(page.locator('[data-pt-minutes]')).toHaveAttribute('data-pt-minutes', '10');
   await page.screenshot({ path: 'test-results/activity-course-320.png' });
   await sw.click();
   await expect(sw).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('.ps-tiles')).toContainText('1 h 0 min');
+  await expect(page.locator('[data-pt-minutes]')).toHaveAttribute('data-pt-minutes', '60');
   const [w, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(w).toBeLessThanOrEqual(iw + 1);
   // kept on this device

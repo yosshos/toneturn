@@ -63,6 +63,8 @@ import './studio-elements.css';
 import './studio-rest.css';
 // The app chrome of IA 2026-12-07 (Today, Practice, Progress, Me, the nav): after the studio sweep, so it wins there.
 import './studio-chrome.css';
+// The design pass's one component set and chart kit (SPEC-DESIGN-PASS §4): last, after the chrome.
+import './kit.css';
 
 // Load speed 2: the mini-lessons chunk (Today shows no lesson; src/content/miniStore.ts). Startup 2026-12-06: it starts
 // once the first screen is in the DOM, so its 2.4 MB no longer competes with the first render; a lesson opened

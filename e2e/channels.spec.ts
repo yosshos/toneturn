@@ -185,7 +185,8 @@ for (const lang of ['en', 'he'] as const) {
     await page.screenshot({ path: `test-results/channels-class-${lang}.png`, fullPage: true });
     // the student's Over time tab: a grey class-median line once the teacher turned it on
     await page.goto(`/?unlock=all&lang=${lang}#/skills`);
-    await page.locator('#ps-tab-time').click();
+    await page.locator('#ps-tab-skills').click();
+    await page.locator('[data-seg="charts"]').click();
     await expect(page.locator('[data-progress-time="30d"], [data-progress-time="7d"]').first()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('[data-median-line]').first()).toBeVisible();
     await expect(page.locator('[data-median-mark]').first()).toBeAttached();

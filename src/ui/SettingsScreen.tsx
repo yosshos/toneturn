@@ -38,7 +38,7 @@ import { useInputDecision } from './InputSource';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { AudioOutputPicker } from './AudioOutput';
 import { LiveLatencySetting, MidiIosNote, SoundQualitySetting } from './SoundQuality';
-import { ProfileCard } from './Profile';
+import { Row, RowIcon, Rows } from './kit';
 import type { Ratings } from '../engine/rating';
 import { DEFAULT_PRIVACY, effectivePrivacy, type Preset, type Privacy, type Who } from '../engine/privacy';
 import { BlockedList } from './Community';
@@ -285,7 +285,7 @@ function ChannelSelfCard({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings
   );
 }
 
-export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, ratings, courseLevels, readingLevel = null }: Props) {
+export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, readingLevel = null }: Props) {
   const [talk, setTalkOn] = useTalk();
   const kokoro = useNarratorStatus();
   const [busy, setBusy] = useState(false);
@@ -348,12 +348,16 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
   const he = lang === 'he';
   const instName = s.instrument ? t.instrumentNames[s.instrument] : he ? 'לא נבחר' : 'Not set';
   const apName = APP_THEMES.find((x) => x.id === appearanceOf(s.theme))?.name[lang] ?? '';
-  const SECS: { id: string; groups: string[]; title: string; values: string; icon: string; color: string }[] = [
-    { id: 'me', groups: ['account', 'privacy', 'language'], title: he ? 'אני ושפה' : 'Me & language', values: [s.nickname, he ? (s.uiLang === 'he' ? 'עברית' : 'אנגלית') : s.uiLang === 'he' ? 'Hebrew' : 'English'].filter(Boolean).join(' · '), icon: 'account', color: '#A78BFA' },
-    { id: 'learn', groups: ['learning'], title: he ? 'הלימוד' : 'Learning', values: he ? `יעד יומי ${dailyMinutesOf(s)} דק׳` : `Daily goal ${dailyMinutesOf(s)} min`, icon: 'learning', color: '#12C9B4' },
-    { id: 'inst', groups: ['instrument', 'midi', 'input'], title: he ? 'הכלי והקלט' : 'Instrument & input', values: `${instName} · ${inputLine}`, icon: 'instrument', color: '#FFD43B' },
-    { id: 'sound', groups: ['sound'], title: he ? 'צליל' : 'Sound', values: `${he ? 'עוצמה' : 'Volume'} ${Math.round((s.volume ?? 0.9) * 100)}%`, icon: 'sound', color: '#FF5FA2' },
-    { id: 'display', groups: ['display'], title: he ? 'תצוגה' : 'Display', values: apName, icon: 'display', color: '#3AB8FF' },
+  // SPEC-DESIGN-PASS §7.2: seven categories, each a Paper glyph in a soft square with what is set now as its hint
+  const langName = (l: string | undefined) => (l === 'he' ? (he ? 'עברית' : 'Hebrew') : he ? 'אנגלית' : 'English');
+  const SECS: { id: string; groups: string[]; title: string; values: string; icon: string }[] = [
+    { id: 'me', groups: ['account'], title: he ? 'פרופיל וחשבון' : 'Profile & account', values: [s.nickname, he ? 'כניסה, אבטחה, מנויים' : 'Sign-in, safety, plans'].filter(Boolean).join(' · '), icon: 'account' },
+    { id: 'learn', groups: ['learning'], title: he ? 'אימון' : 'Practice', values: he ? `יעד יומי ${dailyMinutesOf(s)} דק׳` : `Daily goal ${dailyMinutesOf(s)} min`, icon: 'practice' },
+    { id: 'inst', groups: ['instrument', 'midi', 'input'], title: he ? 'כלים וציוד' : 'Instruments & devices', values: `${instName} · ${inputLine}`, icon: 'devices' },
+    { id: 'sound', groups: ['sound'], title: he ? 'צליל' : 'Sound', values: `${he ? 'עוצמה' : 'Volume'} ${Math.round((s.volume ?? 0.9) * 100)}%`, icon: 'speaker' },
+    { id: 'display', groups: ['language', 'display'], title: he ? 'תצוגה ושפה' : 'Display & language', values: `${langName(s.uiLang)} · ${apName}`, icon: 'display' },
+    { id: 'privacy', groups: ['privacy'], title: he ? 'פרטיות ונתונים' : 'Privacy & data', values: he ? 'מי רואה מה, הקלטות, נתונים' : 'Who sees what, recordings, data', icon: 'privacy' },
+    { id: 'about', groups: ['about'], title: he ? 'אודות' : 'About', values: he ? `גרסה ${APP_VERSION}` : `Version ${APP_VERSION}`, icon: 'about' },
   ];
   const secOf = (g: string | undefined) => SECS.find((x) => g && x.groups.includes(g))?.id ?? null;
   const [sec, setSec] = useState<string | null>(() => secOf(hashId) ?? (wide ? 'me' : null));
@@ -380,57 +384,12 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
       {(wide || !sec) && (
         <nav className="set-hub" aria-label={t.settings} data-settings-nav="1">
           <input className="set-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={he ? 'חיפוש הגדרה…' : 'Search settings…'} aria-label={he ? 'חיפוש בהגדרות' : 'Search settings'} />
-          {!wide && !q && (
-            <section className="set-quick" aria-label={he ? 'כוונון מהיר' : 'Quick tune'}>
-              <h2 className="set-cap">{he ? 'כוונון מהיר' : 'Quick tune'}</h2>
-              <div className="sq-card">
-                <label className="sq-row">
-                  <span>{he ? 'עוצמה' : 'Volume'}</span>
-                  <input type="range" min={0} max={100} step={5} value={Math.round((s.volume ?? 0.9) * 100)} onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })} aria-label={he ? 'עוצמה' : 'Volume'} />
-                </label>
-                <div className="sq-row">
-                  <span>{he ? 'הכלי' : 'Instrument'}</span>
-                  <div className="seg sq-seg" role="radiogroup">
-                    {(['keys', 'guitar', 'voice'] as const).map((k) => (
-                      <button key={k} type="button" role="radio" aria-checked={s.instrument === k} className={s.instrument === k ? 'on' : ''} onClick={() => onChange({ instrument: k })}>
-                        {t.instrumentNames[k]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <label className="sq-row toggle-row">
-                  <span>{he ? 'עונים בקול (מיקרופון)' : 'Answer by voice (mic)'}</span>
-                  <input type="checkbox" checked={s.mode === 'voice'} onChange={(e) => onChange({ mode: e.target.checked ? 'voice' : 'buttons' })} />
-                </label>
-              </div>
-            </section>
-          )}
           {!q && (
-            <>
-              {!wide && <h2 className="set-cap">{he ? 'כל ההגדרות' : 'All settings'}</h2>}
-              <div className="set-secs">
-                {SECS.map((x) => (
-                  <button key={x.id} className={`set-sec ${wide && sec === x.id ? 'on' : ''}`} onClick={() => setSec(x.id)} aria-current={wide && sec === x.id ? 'page' : undefined} data-set-nav={x.id}>
-                    <span className="ss-ic" style={{ background: x.color }} aria-hidden="true">
-                      <SetIcon k={x.icon} />
-                    </span>
-                    <span className="ss-text">
-                      <b>{x.title}</b>
-                      <small>{x.values}</small>
-                    </span>
-                    <span className="ss-chev" aria-hidden="true">
-                      <Icon k="fwd" />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {onDepth && (
-                <button type="button" className="btn ghost small set-depth" onClick={onDepth} data-open-depth="1">
-                  {he ? 'מה יש בפנים: העומק והמפות' : 'What’s inside: depth and maps'}
-                </button>
-              )}
-              {!wide && <p className="set-foot">{he ? `גרסה ${APP_VERSION}` : `Version ${APP_VERSION}`}</p>}
-            </>
+            <Rows className="set-secs">
+              {SECS.map((x) => (
+                <Row key={x.id} className={`set-sec${wide && sec === x.id ? ' on' : ''}`} icon={<RowIcon k={x.icon} />} name={x.title} hint={x.values} onClick={() => setSec(x.id)} data-set-nav={x.id} />
+              ))}
+            </Rows>
           )}
         </nav>
       )}
@@ -442,7 +401,6 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
       {(wide || sec || q) && (
       <div className="set-groups">
         <Group id="account" icon={<SetIcon k="account" />} title={t.account} sub={G.account[lang]}>
-          <ProfileCard lang={lang} s={s} onChange={onChange} ratings={ratings} courseLevels={courseLevels} />
           {(onPlans || onAdmin) && (
             <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
               {onPlans && (
@@ -604,6 +562,10 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
         </Group>
 
         <Group id="instrument" icon={<SetIcon k="instrument" />} title={t.instrumentTitle} sub={G.instrument[lang]}>
+          {/* SPEC-DESIGN-PASS §7.3: the device check (was Voice check on Me) */}
+          <Rows>
+            <Row icon={<RowIcon k="check" />} name={he ? 'בדיקת מיקרופון, מקלדת וצליל' : 'Check the mic, keyboard and sound'} hint={he ? 'מצב כל מכשיר, ופרטים טכניים לתמיכה' : 'Each device’s status, and details for support'} onClick={() => (location.hash = '#/diagnostics')} data-open-check="1" />
+          </Rows>
           <ChannelSelfCard lang={lang} s={s} onChange={onChange} />
           <section className="set-card">
             <p className="field-hint">{t.instrumentHint}</p>
@@ -744,6 +706,13 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
               {s.uiLang === 'he' ? 'מיקסר: עוצמות, אקולייזר ואפקטים' : 'Mixer: volume, EQ and effects'}
             </button>
           )}
+        </Group>
+
+        <Group id="about" icon={<SetIcon k="display" />} title={he ? 'אודות' : 'About'} sub={he ? 'גרסה, מה יש בפנים' : 'Version, what is inside'}>
+          <Rows>
+            <Row icon={<RowIcon k="about" />} name={he ? 'גרסה' : 'Version'} end={<bdi dir="ltr">{APP_VERSION}</bdi>} />
+            {onDepth && <Row icon={<RowIcon k="insights" />} name={he ? 'מה יש בפנים: העומק והמפות' : 'What’s inside: depth and maps'} onClick={onDepth} data-open-depth="1" />}
+          </Rows>
         </Group>
 
         <Group id="display" icon={<SetIcon k="display" />} title={G.display.title[lang]} sub={G.display.sub[lang]}>

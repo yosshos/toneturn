@@ -4,9 +4,12 @@
 // 9.1, normal 19.6, three slots under 3:1 on the light surface → every chart carries names beside the marks and a
 // table view; dark — all checks pass). Areas map onto slots; a course never shows more than its own sections.
 
+// SPEC-DESIGN-PASS §4.8 (2026-12-08): the chart kit's palette (kit/charts/palette.ts AREA_PALETTE) — the SPEC-REDESIGN
+// domain hues darkened for marks; no green (#1BAF7A, #008300 dropped), no lemon (#EDA100 dropped); every slot ≥ 3:1 on
+// the card in light and dark (tests/chartPalette.test.ts).
 export const AREA_SLOTS = {
-  light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
-  dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c', '#9085e9', '#e66767'],
+  light: ['#1F7FC4', '#C2560E', '#6D28D9', '#56607A', '#D63F84', '#0B8F80', '#8B5CF6', '#A3264F'],
+  dark: ['#5FB4F0', '#F0915A', '#B794F6', '#A5B0C4', '#F27BB0', '#3CC4B4', '#A78BFA', '#F47394'],
 } as const;
 
 /** Section id (courseSections.ts) → palette slot. Equivalent sections across courses share a slot. */

@@ -2,7 +2,7 @@ import { COURSE_SECTIONS, courseFamilies } from '../engine/courseSections';
 import { earAxisOf } from '../engine/earPlacedTier';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
-import { TodayAssigned, TodayCards } from './TodayCards';
+import { TodayAssigned } from './TodayCards';
 import { GrooveEchoModes } from './lazyScreens';
 import { qualityOf } from '../audio/quality';
 import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts';
@@ -5307,6 +5307,8 @@ export function App() {
           onFindLevel={() => sideNav('placement')}
           onCheck={() => ((fromMe.current = true), go('diagnostics'))}
           onSettings={() => ((fromMe.current = true), go('settings'))}
+          signedIn={!!user}
+          onSignIn={() => ((fromMe.current = true), (location.hash = '#/settings/account'))}
         />
       )}
       {route === 'skills' && (
@@ -5331,30 +5333,13 @@ export function App() {
             <>
               {/* PM §6.1: the Ear chord card and the rating-domain tiles are gone; the level card and the areas lead */}
               {challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard month={localDay(new Date()).slice(0, 7)} value={challengeValue(progress, localDay(new Date()).slice(0, 7))} lang={s.uiLang} onOpen={() => go('challenges')} />}
-              {/* Polish 2026-12-08: the week and the day's numbers, moved here from Today (the week strip, goal, league, streak,
-                  momentum, the weekly summary, the repertoire goal, the quests) and the one style card */}
-              <div className="c2-gt">{s.uiLang === 'he' ? 'השבוע שלך' : 'Your week'}</div>
-              <div className="c2-week" data-progress-week="1">
-              {weekStrip && <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} />}
-              <TodayCards
-                place="progress"
-                settings={s}
-                progress={progress}
-                signedIn={!!user}
-                onLeague={() => go('friends')}
-                exam={{ mock: openMock, practise: (topic, level) => openTopic(topic, level), all: () => go('exams') }}
-                onRepertoire={(id) => openRep(id ? { piece: pieceKey({ kind: 'rep', course: (s.activeCourse ?? 'ear') as CourseId, id }), from: 'today' } : {})}
-                onPitchMemory={() => go('pitchmemory')}
-                streak={gems.streak.count}
-                onStreak={() => setStreakOpen(true)}
-                onEncore={(h) => (location.hash = h)}
-                onWeek={() => openProgressTab('time')}
-                momentum={momentumNow.now}
-              />
-              {styleCardEl()}
-              </div>
             </>
           }
+          // SPEC-DESIGN-PASS §5: one source for the week (This week on Overview, the session end, the diary); the plan by area on Time
+          settings={s}
+          streak={gems.streak.count}
+          momentum={momentumNow.now}
+          plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
           map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
