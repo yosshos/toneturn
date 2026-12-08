@@ -99,3 +99,42 @@ export function pickSet(cands: SelectCand[], slots: number, today: string, newMa
   const rest = ranked.filter((x) => !inSet.has(x.c.id));
   return { set: chosen, order: [...chosen, ...rest.filter((x) => !!x.c.last).map((x) => x.c.id), ...rest.filter((x) => !x.c.last).map((x) => x.c.id)] };
 }
+
+// ------------------------------------------------------------------ the within-session re-pick (balanced-piece-practice
+// §3, owner 2026-12-08): ONE function for every axis — by key, by topic and by piece (the segments of a piece). After a
+// visit ends, the next one is the candidate with the most need plus in-session spacing credit; never the one just left
+// unless it is mid-streak (its next clean take would finish it); parked ones wait (for tomorrow's opening); `must` first.
+
+/** Spacing credit per take since a candidate's last visit (one visit's worth of need after ~15 takes). */
+export const VISIT_LAMBDA = 0.02;
+
+export interface VisitCand extends SelectCand {
+  /** Takes in this session since it was last visited (absent: never visited this session — counted as 15). */
+  since?: number;
+  /** Played earlier in this same session (needOf's "recent" is about the last session, so a session visit adds +0.3 back). */
+  today?: boolean;
+  /** Mid-streak: it may follow itself. */
+  midStreak?: boolean;
+  /** Parked for today (it opens tomorrow's session). */
+  parked?: boolean;
+  /** Extra need the caller adds (a carried spot, the at-the-goal penalty). */
+  bonus?: number;
+}
+
+/** The next visit's id, or null when every candidate is parked or is the previous visit. Ties: earlier in teaching order. */
+export function nextVisit(cands: readonly VisitCand[], prev: string, today: string, lambda = VISIT_LAMBDA): string | null {
+  let best: VisitCand | null = null;
+  let bestScore = -Infinity;
+  const tierOf = (c: VisitCand) => (c.must ? 1 : 0);
+  for (const c of cands) {
+    if (c.parked || !(c.ready || c.must)) continue;
+    if (c.id === prev && !c.midStreak) continue;
+    const score = needOf(c, today) + (c.today ? 0.3 : 0) + lambda * (c.since ?? 15) + (c.bonus ?? 0);
+    const better = !best || tierOf(c) > tierOf(best) || (tierOf(c) === tierOf(best) && (score > bestScore + 1e-12 || (Math.abs(score - bestScore) <= 1e-12 && c.order < best.order)));
+    if (better) {
+      best = c;
+      bestScore = score;
+    }
+  }
+  return best?.id ?? null;
+}
