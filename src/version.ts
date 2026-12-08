@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.0',
+    date: '2026-12-08',
+    en: ['New layout: Today, Practice, Progress, Community, Me. The path now lives in Progress under What’s next', 'Lessons: a new idea opens with a short lesson you can skip; something you already play goes straight to practice', 'The tempo step is now one rule everywhere: it rises by how clean the take was and falls by how big the mistake was. Playing one hand when both were asked no longer lowers the tempo', 'Classical cadences in every key session (half, Phrygian, cadential 6/4, Neapolitan, German sixth, rule of the octave)', 'Secondary dominants: V-I, ii-V-I, tritone and backdoor to every degree, in shells, rootless and two-hand voicings', 'Smoother voice leading in harmony drills: common tones held, no doubled notes in jazz voicings', 'New arpeggios: hands together inversions, hand over hand, skip arpeggios; minor 6th from the fifth', 'Fixes: practice minutes in the daily workout, note names in feedback, a faster Drills screen'],
+    he: ['מבנה חדש: היום, תרגול, התקדמות, קהילה, אני. המסלול עבר להתקדמות, תחת מה הלאה', 'שיעורים: רעיון חדש נפתח בשיעור קצר שאפשר לדלג עליו; מה שכבר מנגנים הולך ישר לתרגול', 'צעד הטמפו הוא עכשיו כלל אחד בכל מקום: עולה לפי כמה ההקלטה נקייה ויורד לפי גודל הטעות. ניגון ביד אחת כשביקשו שתיים כבר לא מוריד טמפו', 'קדנצות קלאסיות בכל אימון סולם (חצויה, פריגית, 6/4 קדנציאלי, נפוליטני, סקסטה גרמנית, חוק האוקטבה)', 'דומיננטות משניות: V-I, ii-V-I, טריטון ובקדור לכל דרגה, בשלדים, רוטלס ושתי ידיים', 'הובלת קולות חלקה יותר בתרגילי הרמוניה: צלילים משותפים נשמרים, בלי הכפלות בוויסינגים של ג׳אז', 'ארפג׳ים חדשים: היפוכים בשתי ידיים, יד מעל יד, ארפג׳ים בדילוגים; מינור 6 מהקווינטה', 'תיקונים: דקות התרגול באימון היומי, שמות תווים בפידבק, מסך תרגילים מהיר יותר'],
+  },
+  {
     version: '0.194.0',
     date: '2026-12-07',
     en: ['New in key practice: 7th chords in every inversion, open triads, drop 2&4 on every scale', 'Shells and quartal chords on every degree', 'Two-hand voicings and rootless A/B voicings on every degree, with the 11 on iii and vii and their own shapes for minor 7th chords', 'Block 9th chords', 'On progressions, A and B voicings now alternate for smooth voice leading', 'Barry Harris borrowing in minor keys, and oblique motion over a held bass'],
