@@ -62,7 +62,8 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
     playing = await page.locator('[data-diag-show]').filter({ hasText: /This one|What you played/ }).first().isVisible({ timeout: 6000 }).catch(() => false);
     // the moving cursor on the staff while the intended version plays
     const t0 = Date.now();
-    while (Date.now() - t0 < 12_000 && !cursor) {
+    // (on MIDI the take as played sounds first, then the intended version with its cursor)
+    while (Date.now() - t0 < 40_000 && !cursor) {
       cursor = await page.locator('.staff-now').first().isVisible().catch(() => false);
       if (!cursor) await page.waitForTimeout(200);
     }
@@ -79,7 +80,15 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
   const end = await textOf(page, '[data-coach-end]');
   const endShot = await shot(page, 'fb-end-390');
   judge('L-144', [[`after takes with errors the end screen does not say "accurate" / "perfect" ("${end.replace(/\s+/g, ' ').slice(0, 120)}")`, !/accurate|perfect|flawless/i.test(end)]], endShot);
-  judge('S-151', [[`the key session's end uses the shared session summary (sparkline / bar map)`, (await page.locator('[data-sum-spark], [data-sum-bars]').count()) > 0]], endShot);
+  // S-151 (owner 2026-12-08): one end-of-session debrief shared by the key session, By topic and the workout — what rose,
+  // what passed, what needs work next time, the minutes (never a zero), accuracy take by take (the piece summary's line)
+  const sum = page.locator('[data-coach-end] [data-drill-summary]');
+  const sumTx = (await sum.count()) ? (await sum.innerText()).replace(/\s+/g, ' ') : '';
+  judge('S-151', [
+    [`the key session's end uses the shared session summary (sparkline / bar map)`, (await page.locator('[data-sum-spark], [data-sum-bars]').count()) > 0],
+    [`it names the minutes and takes, what rose or is new, and what needs work next time ("${sumTx.slice(0, 160)}")`, /\d+ min/.test(sumTx) && /♩\d+/.test(sumTx) && /Next time/.test(sumTx)],
+    [`no zero on it`, !/0\s*(min|clean|takes?|%|XP)/i.test(sumTx)],
+  ], endShot);
   judge('S-093', [[`no line calls a tempo "your level" (${lines.filter((l) => /your level/i.test(l.raw)).length} such lines)`, !lines.some((l) => /your level/i.test(l.raw))]]);
   gate();
 });

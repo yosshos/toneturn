@@ -127,7 +127,9 @@ import { DEFAULT_CAL, drillSettingsOf } from './drillSettings';
 export { DEFAULT_CAL, drillSettingsOf };
 import { keyName } from '../engine/drills/generate';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
-import { applyTake, drillKeyOf, drillMinorOf, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
+import { applyTake, drillKeyOf, drillMinorOf, itemPass, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
+import { shortTitle, type DrillSumTake } from '../engine/drills/sessionEnd';
+import { DrillSummaryBlock } from './DrillSummary';
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
@@ -1818,6 +1820,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const cBests = useRef<{ title: string; bpm: number; unit: string }[]>(saved0?.bests ?? []);
   // SPEC-PRACTICE-INTELLIGENCE P1: this session's take traces (its end line pools them; each is also kept in shadow mode)
   const cTraces = useRef<TakeTrace[]>(saved0?.traces ?? []);
+  // S-151: the session's takes for the shared end-of-session summary, and each item's state when the session first met it
+  const cSum = useRef<DrillSumTake[]>(saved0?.sum ?? []);
+  const cStartSt = useRef<Record<string, ItemState>>({});
   /** The run ended by itself (time up / all done): nothing left to continue. Stopped by the player: kept for the day. */
   const cEnded = useRef(false);
   const cStopped = useRef(false);
@@ -1827,7 +1832,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (!coach || !resumeKey || !coachRef.current || cEnded.current || count.current.takes === 0) return;
     // resumed but not started again: the saved place stays exactly as it was
     if (saved0 && !cStarted) return;
-    saveCoachRun({ key: resumeKey, day: localDayOf(), fam: coach, state: coachRef.current, xp: cXp.current, takes: count.current.takes, clean: count.current.clean, bests: cBests.current, traces: cTraces.current.slice(-120) });
+    saveCoachRun({ key: resumeKey, day: localDayOf(), fam: coach, state: coachRef.current, xp: cXp.current, takes: count.current.takes, clean: count.current.clean, bests: cBests.current, traces: cTraces.current.slice(-120), sum: cSum.current.slice(-200) });
   };
   // Inside the daily session: a run that reached its end shows its summary a moment, then goes back by itself (the
   // between-blocks card follows) — no tap between blocks. Stopped by the player, the end page waits.
@@ -2539,6 +2544,28 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');
     // a key-session take: the best shown at the note value it was played in (♩116 in quarters, not the item's ♩58 in eighths)
     const kq = ksPlay ? playBpm / Math.max(1, bpm) : 1;
+    if (coach) {
+      // S-151: the take for the end-of-session summary — tempos as shown (the note value played), the item's clean tempo
+      // when the session first met it, whether this take passed the item, what a miss missed
+      const s0 = (cStartSt.current[drill.itemId] ??= st0);
+      const tgt = itemTargetBpm(drill);
+      const passedNow = tgt > 0 && !itemPass(s0, drill.startBpm, tgt).target && itemPass(lad.state, drill.startBpm, tgt).target;
+      const src = m.src ?? inputSource(drill).src;
+      cSum.current.push({
+        at,
+        durMs: drillTakeMs(drill, bpm),
+        src,
+        unit: drill.itemId,
+        tempo: Math.round((m.bpm || bpm) * kq),
+        clean: m.verdict === 'clean',
+        acc: src === 'mic' ? null : m.accuracy,
+        title: { en: shortTitle(drill.title.en), he: shortTitle(drill.title.he) },
+        ...(ksPlay && UNIT[ksPlay.per] ? { per: UNIT[ksPlay.per] } : {}),
+        before: Math.round(s0.cleanBpm * kq),
+        ...(passedNow ? { passed: true as const } : {}),
+        ...(m.verdict !== 'clean' ? { why: missLine(mLine) } : {}),
+      });
+    }
     if (nb && coach) {
       const unit = ksPlay ? (UNIT[ksPlay.per]?.[lang] ?? '') : '';
       cBests.current = [...cBests.current.filter((b) => b.title !== drill.title[lang]), { title: drill.title[lang], bpm: Math.round(nb.bpm * kq), unit }];
@@ -2844,6 +2871,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (coach && cTake && st === 'free' && m.verdict === 'clean' && rubatoStage(next, drill) && ((coachRef.current?.skilled && !coachRef.current.ks) || !coachStage(cTake.level, cTake.spec, drill, { ...items, ...local.current, [drill.itemId]: next }, ds.keyOrder))) next = rubatoDoneByCoach(next, drill);
     local.current[drill.itemId] = next;
     count.current.takes++;
+    // S-151: a free / quarters stage take counts in the summary's minutes, takes and accuracy (untimed: no tempo mark)
+    if (coach) {
+      const src = m.src ?? inputSource(drill).src;
+      cSum.current.push({ at: new Date().toISOString(), durMs: drillTakeMs(drill, st === 'quarters' ? QUARTERS_BPM : drill.startBpm), src, unit: drill.itemId, tempo: 0, clean: m.verdict === 'clean', acc: src === 'mic' ? null : m.accuracy, title: { en: shortTitle(drill.title.en), he: shortTitle(drill.title.he) }, before: before.cleanBpm, ...(m.verdict !== 'clean' ? { why: missLine(m) } : {}) });
+    }
     // Measured practice: it shows on the profile and earns a little XP, but no rating events (no tempo was measured).
     if (st === 'quarters') void recordTakeAnalysis(takeDrill, m, QUARTERS_BPM, own).catch(() => {});
     setBandTip(onTake(next, [], Math.max(1, Math.floor(drillXp(m) / 2)), takeInfo(drill, { ...m, bpm: st === 'quarters' ? QUARTERS_BPM : 0 }, { stage: st === 'free' ? 'rubato' : 'slow', status: itemStatus(before.takes ? before : undefined, drill.startBpm, itemTargetBpm(drill)), tier: itemTier(drill) })) || null);
@@ -3023,20 +3055,30 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               </p>
             );
           })()}
-          {cBests.current.length > 0 && (
-            <ul className="coach-bests" data-coach-bests={cBests.current.length}>
-              {cBests.current.map((b) => (
-                <li key={b.title}>
-                  {he ? 'שיא חדש: ' : 'New best: '}
-                  {b.title} · <bdi dir="ltr">♩{b.bpm}</bdi> {b.unit}
-                </li>
-              ))}
-            </ul>
+          {/* S-151: the shared end-of-session summary (what rose, what passed, minutes, accuracy take by take, next time) —
+              the same block for the key session, By topic and the workout's drill blocks; it names the new bests too */}
+          {cSum.current.length > 0 ? (
+            <DrillSummaryBlock takes={cSum.current} lang={lang} xp={cXp.current} />
+          ) : (
+            <>
+              {cBests.current.length > 0 && (
+                <ul className="coach-bests" data-coach-bests={cBests.current.length}>
+                  {cBests.current.map((b) => (
+                    <li key={b.title}>
+                      {he ? 'שיא חדש: ' : 'New best: '}
+                      {b.title} · <bdi dir="ltr">♩{b.bpm}</bdi> {b.unit}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {cXp.current > 0 && (
+                <p className="coach-xp" data-coach-xp={cXp.current}>
+                  <bdi dir="ltr">+{cXp.current} XP</bdi>
+                </p>
+              )}
+            </>
           )}
           {coachRef.current && coach && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
-          <p className="coach-xp" data-coach-xp={cXp.current}>
-            <bdi dir="ltr">+{cXp.current} XP</bdi>
-          </p>
           {revEl}
           {autoEnd && !cStopped.current && (
             <p className="muted" data-coach-auto="1">
