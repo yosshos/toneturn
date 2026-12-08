@@ -677,9 +677,7 @@ export interface DrillGoal {
   /** Hand independence: a different touch per hand (legato in one, staccato in the other). MIDI only. */
   handArt?: { R?: Articulation; L?: Articulation };
   /** Voicing / chord correctness instead of exact pitches (voicing families): allowed pitch classes per chordId. */
-  /** `lh`: the hand split asked for (variationAxes 'hand-split', owner 2026-12-08) — exactly this many of the chord's
-   *  notes on the LH side of the gap between the hands, the rest on the RH side: only the asked split is accepted. */
-  chordSets?: { chordId: number; required: number[]; allowed: number[]; lh?: number }[];
+  chordSets?: { chordId: number; required: number[]; allowed: number[] }[];
   /**
    * Triad-pair voicings (tpairDrills.ts): per chordId the triad that must sit on top (its pitch classes = the three
    * highest notes played), and the lower triad's root and 5th as the two lowest notes, or the bass pitch class as the

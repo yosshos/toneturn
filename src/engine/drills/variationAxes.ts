@@ -113,18 +113,16 @@ const LICK_FAMILY = 'k-keylick';
 const COLOUR_REF = /^set:w4-(v|iiv)-(iii|vi)$/;
 
 // ── the hand split (owner 2026-12-08, memory hand-split-axis) ──
-// The same voicing with another LH / RH split: the chord's lowest `lh` notes in the left hand, the rest in the right.
-// A MIDI keyboard cannot see which hand played a key, so the split is written with the hands apart — the left hand's
-// notes an octave down (else the right hand's an octave up), the pitch classes and their order kept — and the grader
-// (analyze.ts chord-set mode, `lh`) accepts only that split: the same notes split another way land on the wrong side of
-// the gap. Offered where every chord fits each hand's reach in the asked split; T0–T2 keep the natural split only.
+// THE SAME voicing with another fingering: the written notes stay exactly as in the item; only which hand takes which
+// note changes — the chord's lowest `lh` notes in the left hand (the bass staff), the rest in the right (the treble).
+// The staff shows the split and the brief names it. The notes are graded as usual: a MIDI keyboard cannot tell which
+// hand played a key, so the split itself is never graded (and nothing claims it is). Offered where every chord fits
+// each hand's reach in the asked split; T0–T2 keep the natural split only.
 
 /** The tier from which the hand split rotates (below it the natural split only). */
 export const SPLIT_FROM_TIER = 3;
-/** One hand's part of a chord spans at most an octave; the written notes stay inside C2–F6. */
+/** One hand's part of a chord spans at most an octave. */
 const SPLIT_REACH = 12;
-const SPLIT_LO = 36;
-const SPLIT_HI = 89;
 
 interface SplitChord {
   /** The chord's note indexes, low to high. */
@@ -158,11 +156,9 @@ export function splitChords(d: Drill): SplitChord[] | null {
   return out.length ? out : null;
 }
 const spanOf = (ps: number[]) => (ps.length ? Math.max(...ps) - Math.min(...ps) : 0);
-/** Low-interval limit (rough): below C3 two notes of one hand sit at least a 5th apart. */
-const clearLow = (ps: number[]) => [...ps].sort((a, b) => a - b).every((p, i, a) => i === 0 || a[i - 1] >= 48 || p - a[i - 1] >= 7);
 
-/** The written pitches of a split (note index → hand and pitch), or null when it does not fit the hands here. */
-export function splitPlan(d: Drill, lh: number): Map<number, { hand: 'L' | 'R'; pitch: number }> | null {
+/** The hands of a split (note index → hand; the pitches never change), or null when it does not fit the hands here. */
+export function splitPlan(d: Drill, lh: number): Map<number, 'L' | 'R'> | null {
   const cs = splitChords(d);
   if (!cs || lh < 1) return null;
   const P = (i: number) => d.notes[i].pitch;
@@ -170,19 +166,8 @@ export function splitPlan(d: Drill, lh: number): Map<number, { hand: 'L' | 'R'; 
     if (lh > c.idx.length - 1 || lh === c.nat) return null;
     if (spanOf(c.idx.slice(0, lh).map(P)) > SPLIT_REACH || spanOf(c.idx.slice(lh).map(P)) > SPLIT_REACH) return null;
   }
-  // one move for the whole item (the hands never jump octaves between its chords): the LH down, else the RH up
-  const down = cs.every((c) => {
-    const ps = c.idx.slice(0, lh).map((i) => P(i) - 12);
-    return Math.min(...ps) >= SPLIT_LO && clearLow(ps);
-  });
-  const up = !down && cs.every((c) => Math.max(...c.idx.slice(lh).map(P)) + 12 <= SPLIT_HI && clearLow(c.idx.slice(0, lh).map(P)));
-  if (!down && !up) return null;
-  const out = new Map<number, { hand: 'L' | 'R'; pitch: number }>();
-  for (const c of cs)
-    c.idx.forEach((i, j) => {
-      const left = j < lh;
-      out.set(i, { hand: left ? 'L' : 'R', pitch: P(i) + (left && down ? -12 : !left && up ? 12 : 0) });
-    });
+  const out = new Map<number, 'L' | 'R'>();
+  for (const c of cs) c.idx.forEach((i, j) => out.set(i, j < lh ? 'L' : 'R'));
   return out;
 }
 /** The hand splits an item takes (beyond its natural one), fewest LH notes first. */
@@ -260,14 +245,14 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
     case 'split': {
       const plan = splitPlan(d, v.lh);
       if (!plan) return null;
+      // the same notes; each on its hand's staff (the written fingers belonged to the old split)
       const notes = d.notes.map((n, i) => {
-        const p = plan.get(i);
-        if (!p) return n;
+        const hand = plan.get(i);
+        if (!hand) return n;
         const { finger: _f, ...rest } = n;
-        return { ...rest, hand: p.hand, pitch: p.pitch };
+        return { ...rest, hand };
       });
-      const chordSets = (d.goal.chordSets ?? []).map((c) => ({ ...c, lh: v.lh }));
-      return titled({ ...d, notes, goal: { ...d.goal, chordSets }, spec: { ...d.spec, hands: 'RL' } });
+      return titled({ ...d, notes, spec: { ...d.spec, hands: 'RL' } });
     }
     case 'colour': {
       const ck = parseChartKind(d.spec.kind);

@@ -1,7 +1,8 @@
 // The hand-split axis (owner 2026-12-08, memory hand-split-axis): the same voicing with another LH / RH split (1+3, 2+2,
 // 3+1 …) as a general axis of the variation table. A principle sweep over every piano chord / voicing item: each split
-// offered keeps the chord's pitch classes and their order, fits each hand's reach, writes the hands apart, and the grader
-// accepts only the asked split. T0–T2 keep the natural split; the engine rotates the splits from T3, least-used first.
+// offered keeps the written notes exactly (the same voicing, another fingering), puts each note on its hand's staff, fits
+// each hand's reach, and is graded on the notes as usual — MIDI cannot tell the hands apart, so the split itself is not
+// graded. T0–T2 keep the natural split; the engine rotates the splits from T3, least-used first.
 
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
@@ -52,7 +53,7 @@ describe('the sweep: every voicing family', () => {
     expect(fams.size).toBeGreaterThanOrEqual(4);
   });
 
-  it('each offered split: same pitch classes in the same order per chord, each hand within an octave, the hands apart, only that split clean', () => {
+  it('each offered split: the same notes, the lowest ones in the LH, each hand within an octave, graded like the plain item', () => {
     let checked = 0;
     for (const d of ITEMS) {
       for (const v of splitsFor(d)) {
@@ -60,7 +61,8 @@ describe('the sweep: every voicing family', () => {
         const x = axisDrill(d, v)!;
         expect(x, `${d.itemId} ${v.lh}`).not.toBeNull();
         expect(x.itemId).toBe(`${d.itemId}:split-${v.lh}`);
-        expect(x.goal.chordSets!.every((c) => c.lh === v.lh)).toBe(true);
+        expect(x.notes.map((n) => [n.pitch, n.beat, n.dur])).toEqual(d.notes.map((n) => [n.pitch, n.beat, n.dur]));
+        expect(x.goal).toEqual(d.goal);
         const cs = chordsOf(x);
         const orig = chordsOf(d);
         cs.forEach((idx, ci) => {
@@ -74,13 +76,8 @@ describe('the sweep: every voicing family', () => {
           expect(Math.max(...R) - Math.min(...R)).toBeLessThanOrEqual(12);
           expect(Math.max(...L)).toBeLessThan(Math.min(...R));
         });
-        // the asked split, played: clean; the written (natural) voicing, the same notes split another way: not clean
-        expect(notesOk(x, perfect(x)), `${x.itemId} asked`).toBe(true);
-        expect(notesOk(x, perfect(d)), `${x.itemId} natural`).toBe(false);
-        for (const o of splitsFor(d)) {
-          if (o.kind !== 'split' || o.lh === v.lh) continue;
-          expect(notesOk(x, perfect(axisDrill(d, o)!)), `${x.itemId} played as ${o.lh}`).toBe(false);
-        }
+        // the written notes, played: right (the hands are not graded — MIDI cannot see them)
+        expect(notesOk(x, perfect(x)), `${x.itemId}`).toBe(true);
         checked++;
       }
     }
