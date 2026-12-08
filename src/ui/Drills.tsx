@@ -117,6 +117,7 @@ import { RULE_NAME } from '../engine/improvRules';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { theoryForDrill, useTheoryHelp } from './TheoryHelp';
 import { drillTakeMs } from './takeClock';
 import { bassTuningOf, type Settings } from '../storage/progress';
 import type { RatingEvent } from '../engine/rating';
@@ -1874,6 +1875,14 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     return d;
   };
   const drill = coach ? withLens(withDraw(cTake!.drill), cLens, true) : (edited[i] ?? withDraw(queue[i]));
+  // L-142 (AUDIT-THEORY-HELP): the concept's "About" on the coach's result screen too (the take screen has its own) — on a
+  // wide screen the result stays up while Toni speaks, and the help was missing there. Opening it pauses the run.
+  const resHelp = useTheoryHelp(useMemo(() => (coach && drill ? theoryForDrill(drill) : null), [coach, drill?.itemId]), lang, () => {
+    setCPaused(true);
+    if (cTimer.current) window.clearTimeout(cTimer.current);
+    cTimer.current = null;
+    cSpeech.current?.abort();
+  });
   // Hands-free (owner 2026-11-21, app-wide): a list of items (a path step, the workout, a level) moves on by itself too —
   // after a take, one line (spoken / shown), then again / slower / the next stage / the next item, no button. Pause
   // holds it; any button of the review takes over. Singing and writing items keep their buttons.
@@ -3193,6 +3202,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {asideEl}
         <span className="coach-meta">{stepTx}</span>
         <span className="coach-btns">
+          {cLine && !cLine.end && resHelp.icon}
           {cLine && !cLine.end && (
             <button
               type="button"
@@ -3230,6 +3240,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {strip}
           {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided ? null : markRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
           {bestPop}
+          {resHelp.sheet}
         </div>
       );
     if (cDemo)
