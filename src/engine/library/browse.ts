@@ -2,6 +2,7 @@
 // composers, catalogue numbers and techniques (both languages), and the order — by level, essential pieces first.
 
 import type { StyleId } from '../styles';
+import { collectionOf } from './collections';
 import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type Period, type TechniqueTag } from './schema';
 
 export interface LibFilter {
@@ -16,14 +17,25 @@ export interface LibFilter {
   q?: string;
 }
 
-const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[.\s]+/g, ' ').trim();
+// accents and niqqud off, the Hebrew geresh / gershayim as the typed ' and ", "op100" / "bwv846" / "K331" split from their number
+const norm = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[׳’‘`]/g, "'")
+    .replace(/[״“”„]/g, '"')
+    .toLowerCase()
+    .replace(/(\p{L})(\d)/gu, '$1 $2')
+    .replace(/[.,:;()"\s]+/g, ' ')
+    .trim();
 
 // each item's normalised search text, built once (the library has 100+ items and the search runs on every keystroke)
 const HAY = new WeakMap<LibraryItem, string>();
 const hayOf = (x: LibraryItem): string => {
   let h = HAY.get(x);
   if (h === undefined) {
-    h = norm([x.title.en, x.title.he, x.composer.en, x.composer.he, x.composerKey, x.catalogue, ...x.technique.flatMap((t) => [TECHNIQUE_NAME[t].en, TECHNIQUE_NAME[t].he])].join(' | '));
+    const c = collectionOf(x);
+    h = norm([x.title.en, x.title.he, x.composer.en, x.composer.he, x.composerKey, x.catalogue, c.name.en, c.name.he, ...x.technique.flatMap((t) => [TECHNIQUE_NAME[t].en, TECHNIQUE_NAME[t].he])].join(' | '));
     HAY.set(x, h);
   }
   return h;
