@@ -247,7 +247,22 @@ test('settings: no learning-rate / pace control; fingering stop; no slow-mastery
   await page.locator('[data-group="learning"]').first().scrollIntoViewIfNeeded();
   const tx = await page.locator('[data-group="learning"]').first().innerText();
   const sh = await shot(page, 'tempo-settings-learning-390');
-  judge('L-155, S-057', [[`a pace control (Auto / Steady / Reset my pace) is offered in Settings → Learning`, /Reset my pace|Steady|my pace/i.test(tx)]], sh);
+  // owner 2026-12-08 (L-155): "Learning pace: Auto" plus "Reset my pace" behind a confirm; no manual speed slider
+  const pc = page.locator('[data-pace-card]');
+  const auto = (await pc.count()) > 0 && /Auto/.test(await pc.innerText());
+  const slider = (await pc.locator('input[type="range"]').count()) > 0;
+  let confirmed = false;
+  if (await pc.locator('[data-pace-reset]').count()) {
+    await pc.locator('[data-pace-reset]').click();
+    const asked = await pc.locator('[data-pace-confirm]').isVisible();
+    await pc.locator('[data-pace-reset-yes]').click();
+    confirmed = asked && (await pc.locator('[data-pace-reset-done]').isVisible({ timeout: 3000 }).catch(() => false));
+  }
+  const shPace = await shot(page, 'tempo-settings-pace-390');
+  judge('L-155, S-057', [
+    [`Settings → Learning shows the learning pace as Auto, with no manual speed slider (auto ${auto}, slider ${slider})`, auto && !slider],
+    [`"Reset my pace" asks first, then resets (${confirmed})`, /Reset my pace/.test(tx) && confirmed],
+  ], shPace);
   judge('L-019, S-053', [[`Settings offers fingering work (Fingering coach card)`, /Fingering coach/i.test(tx)]], sh);
   manual('L-160, S-060', 'A T2+ learner with a reliable ≥3 notes/s: after ~10 min of climbing, the session should drop to a slow accuracy block (½ → ⅓ → ¼ tempo) with a "slow mastery" 0–100 score. Not reachable in one automated session; play a 20-min key session and look for the slow block and score.');
   manual('L-158, S-055', 'Play one clean take on C major RH; wait ≥ 1 hour (same day); play it again: the stage strip / item page should mark the take as cold (a "cold" note in the take history), and the take counts as a new measurement.');

@@ -3,7 +3,8 @@
 // store (localStorage) is migrated into the book once.
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { bookWithEvents, clearDeviceRates, DEVICE_RATES_KEY, deviceRates, emptyRate, mergeRateBooks, mergeRateRecords, migrateDeviceRates, paceOf, type RateBook, type RateEvent } from '../src/engine/mastery/learnerRate';
+import { bookWithEvents, clearDeviceRates, DEVICE_RATES_KEY, deviceRates, emptyRate, mergeRateBooks, mergeRateRecords, migrateDeviceRates, paceOf, rateResetDay, resetRateBook, RATE_RESET, type RateBook, type RateEvent } from '../src/engine/mastery/learnerRate';
+import { bookWithDerived } from '../src/engine/mastery/rateEvents';
 import { DEFAULT_SETTINGS, DEVICE_SETTINGS, mergeCloudSettings, withoutDeviceSettings, type Settings } from '../src/storage/progress';
 
 const ev = (item: string, day: string, z: number): RateEvent => ({ item, day, z });
@@ -50,6 +51,40 @@ describe('the synced book', () => {
     const next = mergeCloudSettings(local, remote, undefined, DEFAULT_SETTINGS.progressEpoch!);
     expect(next.learnerRates!.x.events.map((e) => e.item)).toEqual(['u', 'w']);
     expect(mergeCloudSettings(local, {}, undefined, DEFAULT_SETTINGS.progressEpoch!).learnerRates).toEqual(local.learnerRates);
+  });
+});
+
+describe('Reset my pace (L-155)', () => {
+  const fast = () => paceOf(bookWithEvents(undefined, 'piece:piano', FAST), 'piece:piano', '2026-11-10').book!;
+  it('empties the book: the pace is back to 1 and the reset day is kept', () => {
+    const b = resetRateBook(fast(), '2026-11-12');
+    expect(Object.keys(b)).toEqual([RATE_RESET]);
+    expect(rateResetDay(b)).toBe('2026-11-12');
+    expect(paceOf(b, 'piece:piano', '2026-11-12').pace).toBe(1);
+  });
+  it("another device's older copy never brings the old events or pace back", () => {
+    const old = fast();
+    const b = resetRateBook(old, '2026-11-12');
+    for (const m of [mergeRateBooks(b, old)!, mergeRateBooks(old, b)!]) {
+      expect(m['piece:piano'].events).toEqual([]);
+      expect(m['piece:piano'].applied).toBe(1);
+      expect(paceOf(m, 'piece:piano', '2026-11-13').pace).toBe(1);
+    }
+    // through the cloud settings join as well
+    const local: Settings = { ...DEFAULT_SETTINGS, learnerRates: b };
+    const next = mergeCloudSettings(local, { learnerRates: old }, undefined, DEFAULT_SETTINGS.progressEpoch!);
+    expect(next.learnerRates!['piece:piano'].events).toEqual([]);
+  });
+  it('events derived again from the logs count only after the reset day; new evidence builds the pace again', () => {
+    const b = resetRateBook(fast(), '2026-11-12');
+    expect(bookWithDerived(b, 'piece:piano', FAST, '2026-11-13')).toBe(b);
+    expect(bookWithEvents(b, 'piece:piano', FAST)).toBe(b);
+    const later = ['2026-11-13', '2026-11-15', '2026-11-17', '2026-11-19'].flatMap((d) => [ev('piece:a:U1', d, 0.6), ev('piece:a:U2', d, 0.6)]);
+    const nb = bookWithEvents(b, 'piece:piano', later)!;
+    expect(nb['piece:piano'].events.length).toBe(8);
+    expect(paceOf(nb, 'piece:piano', '2026-11-20').pace).toBeGreaterThan(1);
+    // a later reset elsewhere wins; an earlier one never undoes it
+    expect(rateResetDay(mergeRateBooks(resetRateBook(undefined, '2026-11-12'), resetRateBook(undefined, '2026-11-20')))).toBe('2026-11-20');
   });
 });
 
