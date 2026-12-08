@@ -189,7 +189,7 @@ function secondTag(drill: Drill): Tags[number] | null {
   // Triad pairs, deep (tpairDrills.ts): pair voicings and comping rate voicings; patterns and lines rate improvising vocabulary.
   if (f === 'k-tpair' || f === 'g-tpair' || f === 'b-tpair') {
     const k = drill.spec.kind;
-    if (k === 'tpk-close' || k === 'tpk-spread' || k === 'tpk-block' || k === 'tpk-comp' || k === 'gtp-shapes' || k === 'gtp-comp') return { skill: 'chords', sub: 'chords/voicing', w: 0.3 };
+    if (k === 'tpk-close' || k === 'tpk-spread' || k === 'tpk-block' || k === 'tpk-comp' || k === 'tpk-vlinv' || k === 'tpk-vlprog' || k === 'gtp-shapes' || k === 'gtp-comp') return { skill: 'chords', sub: 'chords/voicing', w: 0.3 };
     return { skill: 'improv', sub: 'improv/vocab', w: 0.3 };
   }
   if (f === 'k-reharm') {

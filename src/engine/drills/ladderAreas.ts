@@ -37,7 +37,7 @@ const TABLE: Record<string, Row> = {
   'b-hlfast': m('line-jazz', HLFAST.map((k) => `b-harrisline>${k}`)),
   harris: { 'h7-line': 'coverage', ...m('line-jazz', W('h1-linear h2-dominant h6-approach h8-brothers h11-arp-scale h14-rules h15-iivi h16-chains h17-chromatic h18-sixfive h19-pivot h20-pivotrot h21-pivotiivi h22-scalepivot h23-pivotencl h24-m6chain')), ...m('harmony', W('h3-triads h4-chords h5-pivots h9-sixdim h10-minor6dim h13-dimmoves')) },
   'b-barry': { ...m('line-jazz', W('sixdim halfstep pivot bebop pivot-arp scale-pivot')), walk13: 'walking', dimpass: 'walking' },
-  'k-tpair': { ...m('line-jazz', W('tpk-pat tpk-vamp tpk-iivi tpk-blues tpk-slip tpk-form tpk-sym')), ...m('harmony', W('tpk-close tpk-spread tpk-block tpk-comp')) },
+  'k-tpair': { ...m('line-jazz', W('tpk-pat tpk-vamp tpk-iivi tpk-blues tpk-slip tpk-form tpk-sym')), ...m('harmony', W('tpk-close tpk-spread tpk-block tpk-comp tpk-vlinv tpk-vlprog')) },
   'g-tpair': { ...m('line-jazz', W('gtp-line gtp-hex gtp-iivi gtp-slip')), ...m('harmony', W('gtp-shapes gtp-comp')) },
   'b-tpair': m('line-jazz', W('btp-arp btp-blues btp-iivi btp-inv btp-slip')),
   'g-bebop': { ...m('line-jazz', W('v-3b9 v-digit v-lead v-line v-minor v-trip')), 'v-time': 'rhythm' },
@@ -45,7 +45,7 @@ const TABLE: Record<string, Row> = {
   'g-fusion': { ...m('line-jazz', W('fu-slip fu-pair fu-vamp g-prog>fusion')), 'fu-4nps': 'independence' },
   'g-jazz': { ...m('harmony', W('chord-melody comp comp-chart comp-std drop2 drop3 harmonized iivi-drop2 octaves rhythm-changes shells solo-texture vl-ear')), 'guide-tones': 'line-jazz', walking: 'coverage' },
   // canon wave 2: Barry Harris harmony (k-sixdim-3, oblique motion over a held bass, in the key session) — all harmony
-  'k-sixdim': m('harmony', W('sd-inversions sd-borrow sd-oblique sd-spread sd-passing sd-dom sd-iivi sd-form sd-forms sd-aux sd-move sd-m6keys')),
+  'k-sixdim': m('harmony', W('sd-inversions sd-borrow sd-oblique sd-spread sd-passing sd-dom sd-iivi sd-form sd-forms sd-aux sd-move sd-m6keys sd-m6fifth')),
   'k-dimcol': { ...m('harmony', W('dc-lower dc-raise dc-whole dc-two')), 'dc-run': 'line-jazz' },
   // 6 harmony / voicing (other families)
   'k-reharm': m('harmony', W('rh-altered rh-approach rh-ballad rh-borrowed rh-chains rh-dev rh-maj7s5 rh-mi rh-minor rh-modal rh-modern rh-pedal rh-pedalpt rh-planemel rh-planing rh-reharm rh-slip rh-solo rh-sus')),

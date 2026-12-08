@@ -46,7 +46,7 @@ import { genKeysGig, keysGigFamily } from './gigDrills'; // AUDIT-DEPTH-3 #11, #
 // THEORY_PLAY: the k-theory family's music.
 import { LINE_CLICHE, RQ_SYM, RQ_TONES, pairLineUp, pentGroups, upFrom, pairById, pairName, pairTriads, pentById, pentName, pentNotes, ustById, type PairId, type PentId, type RQ, type Ust, type UstId } from '../theoryPlay';
 import { gateFamilies } from '../verifiedContent';
-import { HARRIS_SCALES, isHarrisScale, harrisBlockUnder, harrisChordAt, harrisInts, harrisUpDown, type HarrisScaleId } from '../harrisEngine'; // canon wave 6: the one Harris engine
+import { DOM_FAMILY, HARRIS_SCALES, m6FromFifth, isHarrisScale, harrisBlockUnder, harrisChordAt, harrisInts, harrisUpDown, type HarrisScaleId } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import { hearAndContinue } from '../repMelody';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
@@ -4917,6 +4917,44 @@ function genSixDim(s: DrillSpec): Drill {
       const ttl = t(`One shape, three basses: ${k}m6 = ${keyName(key + 9)}m7♭5 = ${keyName(key + 5)}9 without its root, then ${keyName(key + 10)}6`, `צורה אחת, שלושה בסים: ${k}m6 = ${keyName(key + 9)}m7♭5 = ${keyName(key + 5)}9 בלי השורש, ואז ${keyName(key + 10)}6`);
       return chordDrill(sp, evs, title([ttl], sp), 60, {}, SIG[mod(key + 10, 12)]);
     }
+    case 'sd-m6fifth': {
+      // The minor 6th from the fifth (docs/BARRY-HARRIS-THEORY.md §3, owner 2026-11-14 / 11-29; harrisEngine
+      // m6FromFifth): every dominant's m6 on its 5th is its 9th chord without the root. Op 0, the two families together:
+      // each dominant of the family (V, ♭VII, ♭II, III — §2) in the bass, its m6 from the fifth on top (= its rootless
+      // 9th, §3 table), each resolving to I6 (all four resolve to the same tonic, §2). Op 1, ii–V as one sound (§4, the
+      // Dm6 row): the V's m6 from the fifth over the ii bass, then over the V bass, then I6. The RH voice-leads (smallest
+      // motion, voiceNear) and leaves the bass's note to the bass (no doubled root, voice-leading-default).
+      const noBass = (v: number[], bassPc: number) => v.filter((p) => mod(p - bassPc, 12) !== 0);
+      const I6 = pcsOf(HARRIS_SCALES['six-dim'].chord, key);
+      const evs: ChordEv[] = [];
+      let prev: number[] | null = null;
+      const push = (pcs: number[], bassPc: number, beat: number, dur: number) => {
+        const v: number[] = voiceNear(pcs, prev, 60, 79, undefined, 69);
+        prev = v;
+        evs.push(evOf(beat, dur, noBass(v, bassPc), [pitchIn(bassPc, 36)]));
+      };
+      // the m6 roots spelled as the doc spells the family (A♭m6, not G♯m6): flat-side names, as the dominants
+      const n = (pc: number) => keyName(mod(pc, 12));
+      let ttl: { en: string; he: string };
+      if (op === 1) {
+        const v = mod(key + 7, 12);
+        const m6 = m6FromFifth(v);
+        push(m6, key + 2, 0, 2);
+        push(m6, v, 2, 2);
+        push(I6, key, 4, 4);
+        ttl = t(`ii–V as one sound: ${n(v + 7)}m6 over ${n(key + 2)}, then over ${n(v)} (= ${n(v)}9 without its root), then ${n(key)}6`, `ii–V כצליל אחד: ${n(v + 7)}m6 מעל ${n(key + 2)}, ואז מעל ${n(v)} (= ${n(v)}9 בלי השורש), ואז ${n(key)}6`);
+      } else {
+        DOM_FAMILY.forEach((d, i) => {
+          const r = mod(key + d, 12);
+          push(m6FromFifth(r), r, i * 4, 2);
+          push(I6, key, i * 4 + 2, i === DOM_FAMILY.length - 1 ? 4 : 2);
+        });
+        const list = DOM_FAMILY.map((d) => `${n(key + d + 7)}m6/${n(key + d)}`).join(', ');
+        ttl = t(`The minor 6th from the fifth of each dominant: ${list}, each to ${n(key)}6`, `המינור 6 מהקווינטה של כל דומיננט: ${list}, כל אחד אל ${n(key)}6`);
+      }
+      const sp = { ...s, hands: 'RL' as const };
+      return chordDrill(sp, evs, title([ttl], sp), 60, {}, SIG[key]);
+    }
   }
   throw new Error(`Unknown k-sixdim kind: ${s.kind}`);
 }
@@ -7341,6 +7379,9 @@ export function buildCatalog(): FamilyDef[] {
         JT('k-sixdim', 11, 'The auxiliary diminished: common tones held', 'המוקטן העזר: הצלילים המשותפים מוחזקים', [sd('sd-aux', { hands: 'RL' }), sd('sd-aux', { option: 1, hands: 'RL' })], cyc4, [50, 84]),
         JT('k-sixdim', 12, 'Chords move to chords: to the diminished and back, the bass too', 'אקורדים זזים לאקורדים: אל המוקטן וחזרה, גם הבס', [sd('sd-move', { hands: 'RL' }), sd('sd-move', { minor: true, hands: 'RL' })], cyc4, [60, 100]),
         JT('k-sixdim', 13, 'One minor 6th, three basses: m6 = m7♭5 = 9, in all twelve keys', 'מינור 6 אחד, שלושה בסים: m6 = m7♭5 = 9, בכל שנים־עשר הסולמות', [sd('sd-m6keys', { hands: 'RL' }), sd('sd-m6keys', { option: 1, hands: 'RL' })], cyc4, [60, 100]),
+        // L-017 (owner 2026-11-14 / 11-29): the minor 6th from the fifth — each dominant of the family with its m6 (the
+        // rootless 9th, BARRY-HARRIS-THEORY §3), both families in one exercise, then ii–V as one sound (§4); all 12 keys.
+        JT('k-sixdim', 14, 'The minor 6th from the fifth: the four dominants and their four minor 6ths, then ii–V as one sound', 'המינור 6 מהקווינטה: ארבעת הדומיננטות וארבעת המינור 6 שלהן, ואז ii–V כצליל אחד', [sd('sd-m6fifth', { hands: 'RL' }), sd('sd-m6fifth', { option: 1, hands: 'RL' })], cyc4, [60, 100]),
       ],
     },
     {
