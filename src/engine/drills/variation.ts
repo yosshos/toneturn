@@ -187,7 +187,11 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
   const use = (v: Variation) => ctx.use?.[axisOf(v)] ?? 0;
   const least = Math.min(...cands.map(use));
   const tied = cands.filter((v) => use(v) === least);
-  const pick: Variation = tied[(h >>> 12) % tied.length];
+  // the draw picks an axis first, then one of its candidates (the hand split offers several splits: one axis)
+  const tiedAxes = [...new Set(tied.map(axisOf))];
+  const axis = tiedAxes[(h >>> 12) % tiedAxes.length];
+  const pool = tied.filter((v) => axisOf(v) === axis);
+  const pick: Variation = pool.length === 1 ? pool[0] : pool[(h >>> 16) % pool.length];
   // from tier 4 a second parameter axis stacks on a lens / feel / register take, from tier 6 a third
   const room = (ctx.tier ?? 0) >= 6 ? 2 : (ctx.tier ?? 0) >= 4 ? 1 : 0;
   if (room && (pick.kind === 'lens' || (pick.kind === 'axis' && (pick.v.kind === 'feel' || pick.v.kind === 'reg')))) {
@@ -235,8 +239,8 @@ export const varyLong = (v: Variation): T2 => {
 };
 
 /** The coach phrase id that announces a variation (coachPhrases PHRASES). */
-export function varyPhrase(v: Variation): 'varyCresc' | 'varyAccent' | 'varyP' | 'varyF' | 'varyStacc' | 'varyLick1' | 'varyLick2' | 'varyLick3' | 'varyFeel' | 'varyReg' | 'varyRhy' | 'varyColour' {
-  if (v.kind === 'axis') return ({ feel: 'varyFeel', reg: 'varyReg', rhy: 'varyRhy', colour: 'varyColour' } as const)[v.v.kind];
+export function varyPhrase(v: Variation): 'varyCresc' | 'varyAccent' | 'varyP' | 'varyF' | 'varyStacc' | 'varyLick1' | 'varyLick2' | 'varyLick3' | 'varyFeel' | 'varyReg' | 'varyRhy' | 'varyColour' | 'varySplit' {
+  if (v.kind === 'axis') return ({ feel: 'varyFeel', reg: 'varyReg', rhy: 'varyRhy', colour: 'varyColour', split: 'varySplit' } as const)[v.v.kind];
   if (v.kind === 'lick') return v.step.n === 1 ? 'varyLick1' : v.step.n === 2 ? 'varyLick2' : 'varyLick3';
   return ({ cresc: 'varyCresc', accent4: 'varyAccent', 'even-p': 'varyP', 'even-f': 'varyF', staccato: 'varyStacc', none: 'varyCresc' } as const)[v.lens];
 }

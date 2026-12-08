@@ -119,6 +119,8 @@ export const PHRASES = {
   varyReg: { en: 'Now an octave away.', he: 'עכשיו באוקטבה אחרת.' },
   varyRhy: { en: 'Now in dotted rhythm.', he: 'עכשיו בריתמוס מנוקד.' },
   varyColour: { en: 'Now the dominant with its sharp 9.', he: 'עכשיו הדומיננט עם ה־9 המוגבהת.' },
+  // owner 2026-12-08: the hand split (the brief names the split itself)
+  varySplit: { en: 'Now the same chords, split another way between the hands.', he: 'עכשיו אותם אקורדים, בחלוקה אחרת בין הידיים.' },
   backStraight: { en: 'Back to the plain version.', he: 'חוזרים לגרסה הרגילה.' },
 } as const satisfies Record<string, T2>;
 

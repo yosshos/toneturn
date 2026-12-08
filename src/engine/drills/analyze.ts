@@ -272,7 +272,7 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
       if (!allowed.has(mod12(played[j].pitch))) bad++;
     }
     wrong += bad;
-    const correct = bad === 0 && [...required].every((p) => pcs.has(p));
+    let correct = bad === 0 && [...required].every((p) => pcs.has(p));
     const taken = new Set<number>();
     // A chord written across both hands, apart (hl-tb / hl-7b: the LH root under the RH's 3rd and 5th, no doubled root —
     // voice-leading ledger 2026-12-07): a written note is found in any octave only on its own hand's side of the gap, so
@@ -285,6 +285,13 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
     const shift = Math.round((med(members.map((m) => played[m].pitch)) - med(c.idx.map((i) => exp[i].pitch))) / 12) * 12;
     const split = Number.isFinite(hiL) && Number.isFinite(loR) && hiL < loR ? (hiL + loR) / 2 + (Number.isFinite(shift) ? shift : 0) : null;
     const onSide = (m: number, e: (typeof exp)[number]) => split === null || (e.hand === 'L' ? played[m].pitch <= split : e.hand === 'R' ? played[m].pitch >= split : true);
+    // A hand split asked for (variationAxes 'hand-split', owner 2026-12-08): the same voicing with another LH / RH split,
+    // written with the hands apart, so only the asked split counts — that many notes on the LH side of the gap, the rest
+    // on the RH side (the same notes split another way land on the wrong side of it).
+    if (set.lh !== undefined && split !== null && correct) {
+      const below = members.filter((m) => played[m].pitch < split).length;
+      if (below !== set.lh || members.length - below !== c.idx.length - set.lh) correct = false;
+    }
     for (const i of c.idx) {
       const e = exp[i];
       let j = members.find((m) => !taken.has(m) && played[m].pitch === e.pitch);
