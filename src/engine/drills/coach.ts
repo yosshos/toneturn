@@ -1396,13 +1396,13 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       c.demo = true;
       return next(
         done
-          ? { he: `מצאנו את הרמה: ${nl.title.he}. ממשיכים מכאן.`, en: `Found your level: ${nl.title.en}. On from here.` }
+          ? { he: `מצאנו את הרמה: ${nl.title.he}.`, en: `Found your level: ${nl.title.en}.` }
           : jump > 0
             ? { he: `${PRAISE[0].he} קופצים ל־${nl.title.he}.`, en: `${PRAISE[0].en} Up to ${nl.title.en}.` }
             : { he: `נשארים ב־${nl.title.he}.`, en: `Staying at ${nl.title.en}.` },
       );
     }
-    if (done) return next({ he: `מצאנו את הרמה: ${levelOf(fam, c.steps[c.step]).title.he}. ממשיכים מכאן.`, en: `Found your level: ${levelOf(fam, c.steps[c.step]).title.en}. On from here.` });
+    if (done) return next({ he: `מצאנו את הרמה: ${levelOf(fam, c.steps[c.step]).title.he}.`, en: `Found your level: ${levelOf(fam, c.steps[c.step]).title.en}.` });
   }
 
   const level = levelOf(fam, c.steps[c.step]);
@@ -1675,6 +1675,8 @@ export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): str
   const clk = t.thin && t.thin !== 'all' ? `, ${THIN_SHORT[t.thin][lang]}` : '';
   // owner 2026-11-27: the same exercise at another tempo needs no title again — WK-03 (one short line): only its tempo
   // (from its free-time or quarters stage on to the tempo too)
+  // the same free-time take again (a retry after a miss): the take's line already said "again"
+  if (prev && prev.drill.itemId === t.drill.itemId && t.stage === 'free' && prev.stage === 'free') return '';
   if (prev && prev.drill.itemId === t.drill.itemId && t.stage !== 'free' && (prev.stage === t.stage || t.stage === null)) {
     // the same tempo with a thinner click: the take's line already said it ("Now the click only on 2 and 4.")
     if (t.thin && prev.bpm === t.bpm && prev.stage === t.stage) return '';
