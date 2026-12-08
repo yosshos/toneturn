@@ -23,7 +23,7 @@ test('by topic (scales): twelve hands-free takes — spiral rotation, briefs, co
   const recs: TakeRec[] = [];
   let last = 0;
   for (let k = 0; k < 12; k++) {
-    const r = await flowTake(page, k + 1, last, 'clean', {}, k === 0 ? { shotName: 'ci-topic-take1-390' } : {});
+    const r = await flowTake(page, k + 1, last, 'clean', { waitBrief: true }, k === 0 ? { shotName: 'ci-topic-take1-390' } : {});
     recs.push(r);
     last = r.take.id;
     if (await page.locator('[data-coach-end]').count()) break;
@@ -54,9 +54,13 @@ test('by topic (scales): twelve hands-free takes — spiral rotation, briefs, co
   judge('S-019', [[`a re-entered slot starts one mark below the session tempo (${reentries.join('; ') || 'no re-entry seen'})`, reentries.length > 0 && reOk]]);
   // briefs: shown only on a kind's first appearance; an open brief starts its count-in by itself in ~4 s
   const ons = brief.filter((b) => b.on);
+  // the harness plays nothing while a brief is open (waitBrief), so the card closes only when the take starts by itself:
+  // timed from when the card is up AND Toni's line over it has ended (the countdown waits for him), to the card closing
   const auto = ons.map((b) => {
-    const next = tl.find((t) => t.perf > b.perf);
-    return next ? Math.round(next.perf - b.perf) : -1;
+    const off = brief.find((x) => !x.on && x.perf > b.perf);
+    if (!off) return -1;
+    const over = lines.filter((l) => l.perf < off.perf && (l.end ?? 0) > b.perf).map((l) => l.end ?? b.perf);
+    return Math.round(off.perf - Math.max(b.perf, ...over));
   });
   const kinds = recs.map((r) => r.take.itemId.split(':').slice(0, 2).join(':') + ':' + r.take.itemId.split(':').slice(3).join(':'));
   const newKinds = kinds.filter((k, i) => kinds.indexOf(k) === i).length;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsBrief, sectionMode, taskBriefOf, taskKindOf, taskModeOf } from '../src/engine/drills/taskBrief';
+import { briefAutoArmed, needsBrief, sectionMode, taskBriefOf, taskKindOf, taskModeOf } from '../src/engine/drills/taskBrief';
 import { strandsFor } from '../src/engine/drills/levelTest';
 import { families } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
@@ -116,5 +116,20 @@ describe('task brief in the level test', () => {
   it('an ear family is ear by default, a reading family read', () => {
     const ear = families('piano').flatMap((f) => f.levels).find((l) => l.id.startsWith('k-ear-'));
     if (ear) expect(taskModeOf(generate({ ...ear.specs[0], key: 0 }))).toBe('ear');
+  });
+});
+
+// S-155 (owner 2026-12-06, Q41): an open brief in a flowing run starts by itself after ~4 s; Pause, Toni speaking, a
+// reopened brief or a blocked take keep it waiting (then Ready or a note).
+describe('task brief: auto start in a flowing run', () => {
+  const base = { autoMs: 4000, flowing: true, open: true };
+  it('an open brief in a flowing run arms its own start', () => expect(briefAutoArmed(base)).toBe(true));
+  it('never outside a flowing run, with no delay, or when no brief is open', () => {
+    expect(briefAutoArmed({ ...base, flowing: false })).toBe(false);
+    expect(briefAutoArmed({ ...base, autoMs: 0 })).toBe(false);
+    expect(briefAutoArmed({ ...base, open: false })).toBe(false);
+  });
+  it('waits while Toni speaks, after Pause, on a reopened brief, or a blocked take', () => {
+    for (const k of ['hold', 'paused', 'noAuto', 'blocked'] as const) expect(briefAutoArmed({ ...base, [k]: true })).toBe(false);
   });
 });

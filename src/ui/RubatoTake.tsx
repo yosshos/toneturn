@@ -27,6 +27,7 @@ import { Icon } from './icons';
 import { HearButton } from './HearDrill';
 import { useAnyNote, type FiringNote } from './anyNote';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
+import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 
 type Lang = 'en' | 'he';
@@ -37,7 +38,7 @@ const TX = {
 /** Silence after the last note that ends a take once at least half the notes are in. */
 const QUIET_MS = 5000;
 
-export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, brief, help }: { /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play (off in a level test). */ hear?: boolean }) {
+export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, brief, help, briefAutoMs, hold = false }: { /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play (off in a level test). */ hear?: boolean }) {
   onDone = useKeptTakes(drill, 0, onDone); // My recordings: free-time takes are kept too (no tempo)
   const tx = TX[lang];
   const [on, setOn] = useState(false);
@@ -234,6 +235,31 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   useAnyNote(briefOpen && !on && !midiMissing && !theory.busy, (first) => void start(first), BRIEF_ARM_MS);
   // DEV only (e2e/acceptance): the free take waiting behind its brief, so the stub keyboard can start it on note 1
   useEffect(() => e2eTakePending(briefOpen && !on && !midiMissing ? drill : null), [briefOpen, on, midiMissing, drill]);
+  // Owner 2026-12-06 (Q41): in a flowing run the open brief starts the free take by itself after the reading pause
+  // (the take then listens for note 1); Pause stops it (then Ready or a note).
+  const [autoPaused, setAutoPaused] = useState(false);
+  const autoArmed = briefAutoArmed({ autoMs: briefAutoMs, flowing: autoStart, open: briefOpen && !on, noAuto: brief?.noAuto, hold, paused: autoPaused, blocked: midiMissing || theory.busy });
+  const [autoLeft, setAutoLeft] = useState(0);
+  const startRef = useRef(start);
+  startRef.current = start;
+  useEffect(() => {
+    if (!autoArmed) return;
+    let n = Math.ceil((briefAutoMs ?? 0) / 1000);
+    setAutoLeft(n);
+    const id = window.setInterval(() => {
+      n -= 1;
+      setAutoLeft(Math.max(0, n));
+      if (n <= 0) {
+        window.clearInterval(id);
+        void startRef.current();
+      }
+    }, 1000);
+    return () => {
+      window.clearInterval(id);
+      setAutoLeft(0);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoArmed]);
   useEffect(() => {
     if (autoStart && !briefOpen && !midiMissing) void start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -241,7 +267,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   return (
     <div className="drill-take rubato" data-rubato-take={on ? 'on' : 'ready'}>
       {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} free>{theory.link}</BriefCard>}
+      {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} free auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? () => setAutoPaused(true) : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
       <p className="field-hint">{on ? tx.listening : tx.hint}</p>
       {!on && silent && (
         <p className="kit-warn" role="alert" data-take-silent="1">
