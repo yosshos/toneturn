@@ -7,6 +7,8 @@ The text format (one line per bar and voice; '#' starts a comment):
   @ fifths=1                        a later header line changes the key / time from the next bar on
   |: 29        28 :|                 a repeat sign at the start of bar 29 / at the end of bar 28 (played as printed)
   @ clef1=G clef2=F                 the clef of the upper / lower staff (G or F) from the next bar on (display only)
+  @ short=1                         the next bar only is shorter than the time signature (in quarters), as printed
+                                    before a repeat sign that completes the pickup
   12 1: c5:4 e5 g5:8. a5:16 [c5,e5]:2   bar 12, voice 1 (voices 1-2 upper staff, 3-4 lower staff)
 Comments: a line starting with # or " # " to the end of a line.
 Tokens: a pitch is a letter, accidentals (# / b, or n for a printed natural), octave (c4 = middle C), all as printed
@@ -66,6 +68,8 @@ def parse(text):
                     pending[k] = v
                 elif k == 'pickup':
                     pending['pickup'] = F(v)
+                elif k == 'short':
+                    pending['short'] = F(v)
                 else:
                     raise ScanTextError(f'line {ln}: unknown header {k}')
             continue
@@ -78,11 +82,12 @@ def parse(text):
             raise ScanTextError(f'line {ln}: expected "<bar> <voice>: tokens"')
         bar, voice, body = int(m.group(1)), int(m.group(2)), m.group(3)
         if bar not in bars:
+            short = pending.pop('short', None)
             state.update(pending)
             pending = {}
             full = F(state['time'][0] * 4, state['time'][1])
             bars[bar] = dict(fifths=state['fifths'], time=state['time'], clefs=(state['clef1'], state['clef2']),
-                             length=state['pickup'] if bar == 0 else full, voices={})
+                             length=state['pickup'] if bar == 0 else short if short is not None else full, voices={})
             if head is None:
                 head = dict(state)
         if voice in bars[bar]['voices']:

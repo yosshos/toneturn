@@ -43,6 +43,16 @@ ROWS = [
          catalogue='K. 545', level=5, levelBasis='≈ ABRSM grade 5–6 (from memory, unverified)',
          technique=['alberti', 'scales', 'trills'], essential=True,
          sourceEdition=ama545_edition('73 bars')),
+    dict(id='mozart-545-ii', **MOZART, **AMA545,
+         title=dict(en='Sonata in C, K. 545: II. Andante', he='סונטה בדו מז׳ור, ק. 545: פרק שני, אנדנטה'),
+         catalogue='K. 545', level=5, levelBasis='≈ ABRSM grade 5–6 (from memory, unverified)',
+         technique=['alberti', 'legato'], essential=True,
+         sourceEdition=ama545_edition('74 bars')),
+    dict(id='mozart-545-iii', **MOZART, **AMA545,
+         title=dict(en='Sonata in C, K. 545: III. Rondo (Allegretto)', he='סונטה בדו מז׳ור, ק. 545: פרק שלישי, רונדו'),
+         catalogue='K. 545', level=5, levelBasis='≈ ABRSM grade 5–6 (from memory, unverified)',
+         technique=['scales', 'staccato'], essential=True,
+         sourceEdition=ama545_edition('74 bars and the upbeat')),
 ]
 
 done = []
