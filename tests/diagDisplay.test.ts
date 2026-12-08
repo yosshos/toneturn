@@ -74,7 +74,7 @@ describe('diag-reopen', () => {
   });
   it('DrillTake\'s briefAuto honours noAuto; the next brief of the kind auto-starts as today', () => {
     const src = readFileSync('src/ui/DrillTake.tsx', 'utf8');
-    expect(src).toContain('const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief?.noAuto');
+    expect(src).toContain('const briefAuto = briefAutoArmed({ autoMs: briefAutoMs, flowing: autoStart, open: briefOpen, noAuto: brief?.noAuto');
   });
 });
 
