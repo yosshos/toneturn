@@ -62,6 +62,16 @@ ROWS = [
          catalogue='BWV 772', level=5, levelBasis='common teaching order (hint)',
          technique=['counterpoint', 'independence', 'scales'], essential=True,
          sourceEdition=bga3_edition('printed p. 1, PDF page 17', 'the notes agree in every bar.')),
+    dict(id='bach-invention-06', **BACH, **BGA3,
+         title=dict(en='Invention No. 6 in E', he='אינוונציה מס׳ 6 במי מז׳ור'),
+         catalogue='BWV 777', level=6, levelBasis='common teaching order (hint)',
+         technique=['counterpoint', 'independence', 'held-notes'], essential=True,
+         sourceEdition=bga3_edition('printed pp. 7-8',
+                                    'the notes agree in every bar but two, both in the right hand: in bar 30 the BGA '
+                                    'prints no sign before the last note (C sharp) where Peters prints a double sharp '
+                                    '(C double sharp); in bar 32 Peters prints the double sharp before the third note '
+                                    '(G double sharp) instead of the fifth, so its fifth and seventh notes read F sharp '
+                                    'where the BGA has F double sharp. The BGA readings are kept.')),
     dict(id='bach-invention-09', **BACH, **BGA3,
          title=dict(en='Invention No. 9 in F minor', he='אינוונציה מס׳ 9 בפה מינור'),
          catalogue='BWV 780', level=6, levelBasis='common teaching order (hint)',
