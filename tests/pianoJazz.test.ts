@@ -27,7 +27,7 @@ const allKeys = (d: { spec: Drill['spec'] }) => Array.from({ length: 12 }, (_, k
 
 describe('PIANO_JAZZ content', () => {
   it('three new families (9 + 8 + 7 levels) and two more Harris line levels, each item generating in every key', () => {
-    expect(CAT.find((f) => f.id === 'k-sixdim')!.levels).toHaveLength(13); // HARRIS_2: + 11–13
+    expect(CAT.find((f) => f.id === 'k-sixdim')!.levels).toHaveLength(14); // HARRIS_2: + 11–13; owner ledger L-017: + 14 the minor 6th from the fifth (each family dominant under its m6 = its rootless 9th, to I6)
     expect(CAT.find((f) => f.id === 'k-bebop')!.levels).toHaveLength(11); // RESEARCH-TOP-TIERS: + 11 comping while soloing
     expect(CAT.find((f) => f.id === 'k-reharm')!.levels).toHaveLength(24); // HARMONY_3: + 9–10; HARMONY-REHARM: + 11–22; AUDIT-DEPTH-3 #2: + 23–24
     expect(CAT.find((f) => f.id === 'harris')!.levels).toHaveLength(29); // BH-G: + 19–24; AUDIT-SCALES: + 25–26; SPEC-SCALE-SWITCHING P4: + 27–29 (HS1–HS3)

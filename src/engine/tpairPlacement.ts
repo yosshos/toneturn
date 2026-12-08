@@ -10,20 +10,20 @@ export const TPAIR_PLACEMENT: Record<string, number> = {
   'k-tpair-2': 1400, // the other permutations
   'k-tpair-3': 1420, // close triads over the shell
   'k-tpair-4': 1450, // alternating inversions
+  'k-tpair-17': 1460, // voice-led in step through the inversions (L-022): block triads, the voicing strand right after alternating inversions (its notes measure with k-tpair-3, not the advanced end)
   'k-tpair-5': 1500, // intervallic cells
   'k-tpair-6': 1540, // the hexatonic scale, 2–3 octaves
   'k-tpair-7': 1560, // spread across two hands
   'k-tpair-8': 1580, // triplets, 3 over 4
   'k-tpair-9': 1600, // over a vamp with the band
   'k-tpair-10': 1640, // block chords
+  'k-tpair-18': 1650, // voice-led through ii–V–I (L-022): the voicing strand after block chords, next to the ii–V–I lines
   'k-tpair-11': 1660, // ii–V–I, major and minor
   'k-tpair-12': 1700, // comping a chart
   'k-tpair-13': 1740, // a jazz blues
   'k-tpair-14': 1760, // side-slip (advanced)
   'k-tpair-15': 1800, // an 8-bar form
   'k-tpair-16': 1840, // symmetric pairs (advanced)
-  'k-tpair-17': 1845, // voice-led in step through the inversions (L-022, appended)
-  'k-tpair-18': 1850, // voice-led through ii–V–I (L-022, appended)
   // guitar (g-tpair): grades 7–10
   'g-tpair-1': 1380,
   'g-tpair-2': 1420,

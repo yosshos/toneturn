@@ -263,7 +263,15 @@ describe('k-tpair: the keys family', () => {
       expect(st!.difficulty).toBeGreaterThanOrEqual(1350);
       expect(st!.difficulty).toBeLessThanOrEqual(Math.min(1850, PATH_CAP));
     }
-    expect(KTP_ROWS.map((r) => r.rating)).toEqual([...KTP_ROWS.map((r) => r.rating)].sort((a, b) => a - b));
+    // levels 1–16 rise in level order; the L-022 voice-leading rows (17–18) were appended (ids never move), so like the other
+    // appended levels (scales-37, arpeggios-15) they sit at their place on the voicing strand: 17 after alternating inversions
+    // (k-tpair-4), 18 after block chords (k-tpair-10), still rising between themselves (encoreDifficulty k-tpair ρ)
+    const main = KTP_ROWS.slice(0, 16).map((r) => r.rating);
+    expect(main).toEqual([...main].sort((a, b) => a - b));
+    expect(TPAIR_PLACEMENT['k-tpair-4']).toBeLessThan(TPAIR_PLACEMENT['k-tpair-17']);
+    expect(TPAIR_PLACEMENT['k-tpair-17']).toBeLessThan(TPAIR_PLACEMENT['k-tpair-5']);
+    expect(TPAIR_PLACEMENT['k-tpair-10']).toBeLessThan(TPAIR_PLACEMENT['k-tpair-18']);
+    expect(TPAIR_PLACEMENT['k-tpair-18']).toBeLessThan(TPAIR_PLACEMENT['k-tpair-11']);
     expect(shownFamilies({ emphasis: 'jazz' }).map((x) => x.id)).toContain('k-tpair');
     expect(shownFamilies({ emphasis: 'classical' }).map((x) => x.id)).toContain('k-tpair'); // SPEC-STYLE-FOCUS: no lock
   });

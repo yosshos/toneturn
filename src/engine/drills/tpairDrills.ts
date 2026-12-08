@@ -456,8 +456,8 @@ export const KTP_ROWS: Row[] = [
   { kind: 'tpk-form', ops: [0], rating: 1800, en: 'Pair lines through an 8-bar form', he: 'קווי זוגות לאורך צורה של 8 תיבות', tempo: [80, 150], hands: 'R' },
   { kind: 'tpk-sym', ops: [0, 1, 2], rating: 1840, en: 'Advanced: symmetric pairs, the tritone pair in minor 3rds', he: 'מתקדם: זוגות סימטריים, זוג הטריטון בטרצות קטנות', tempo: [70, 140], hands: 'R' },
   // L-022 (owner 2026-11-14 / 11-16, triad pairs deep): the voice-leading drills — appended (level ids never move).
-  { kind: 'tpk-vlinv', ops: [o('dorian'), o('lydian'), o('mixo-no11')], rating: 1845, en: 'Triad pairs voice-led in step: block triads up through the inversions', he: 'זוגות משולשים בהובלת קולות בצעדים: משולשי בלוק דרך ההיפוכים', tempo: [56, 100], hands: 'R' },
-  { kind: 'tpk-vlprog', ops: [0, 1, 2], rating: 1850, en: 'Triad pairs voice-led through ii–V–I: every voice moves the least', he: 'זוגות משולשים בהובלת קולות לאורך ii–V–I: כל קול זז הכי מעט', tempo: [56, 100], hands: 'R' },
+  { kind: 'tpk-vlinv', ops: [o('dorian'), o('lydian'), o('mixo-no11')], rating: 1460, en: 'Triad pairs voice-led in step: block triads up through the inversions', he: 'זוגות משולשים בהובלת קולות בצעדים: משולשי בלוק דרך ההיפוכים', tempo: [56, 100], hands: 'R' },
+  { kind: 'tpk-vlprog', ops: [0, 1, 2], rating: 1650, en: 'Triad pairs voice-led through ii–V–I: every voice moves the least', he: 'זוגות משולשים בהובלת קולות לאורך ii–V–I: כל קול זז הכי מעט', tempo: [56, 100], hands: 'R' },
 ];
 export function keysTpairFamily(): FamilyDef {
   return {
