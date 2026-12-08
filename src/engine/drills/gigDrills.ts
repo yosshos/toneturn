@@ -454,6 +454,21 @@ const tuneTitle = (plan: TunePlan, section: number): T2 => {
 const SWING_BAND = (bass: boolean): Pick<Drill, 'band' | 'drums'> => ({ band: { style: 'swing', ...(bass ? { bass: true } : {}) }, drums: { groove: 'swing' } });
 
 /** Keys: a section of the tune, or the whole performance in one take. */
+/**
+ * The stretches of a keys gig tune the shared voice-leading pass leads (owner 2026-12-07), each on its own so a section
+ * played alone is note for note the same section inside the whole gig: the head and the head out as their k-tune kinds
+ * (the head is k-tune's head, led the same way), the intro and the ending as comping; the free chorus is not led.
+ */
+export function keysTuneLeadSpans(s: DrillSpec): { from: number; to: number; kind: string }[] {
+  const op = s.option ?? 0;
+  const section = op % 8;
+  const KIND: Record<string, string> = { intro: 'comp', head: 'tn-melcomp', out: OUT_KIND, ending: 'comp' };
+  const ID = ['', 'intro', 'head', 'solo', 'ending', 'out'];
+  if (section !== 0) return KIND[ID[section]] ? [{ from: 0, to: Infinity, kind: KIND[ID[section]] }] : [];
+  const plan = tunePlan(Math.floor(op / 8) % GIG_TUNES.length, mod12(s.key));
+  return plan.spans.filter((x) => KIND[x.id]).map((x) => ({ from: x.from, to: x.to, kind: KIND[x.id] }));
+}
+
 function genKeysTune(s: DrillSpec): Drill {
   const key = mod12(s.key);
   const op = s.option ?? 0;

@@ -153,11 +153,13 @@ function vlGuitar(s: DrillSpec, tu: Tuning, it: VLItem): Drill {
 /** Rootless right-hand colours by quality (intervals above the root). */
 const RHQ: Record<CtQ, number[]> = {
   M: [0, 4, 7], m: [0, 3, 7], aug: [0, 4, 8],
+  // the pop tier rule (owner 2026-12-08): above T2 the RH triad over its root takes the 9 in place of the root
+  add9: [2, 4, 7],
   maj7: [4, 7, 11, 2], '6': [4, 7, 9, 2], m7: [3, 7, 10, 2], '7': [4, 9, 10, 2], m7b5: [3, 6, 10, 0], m6: [3, 7, 9, 2], dim7: [0, 3, 6, 9],
   '9': [4, 7, 10, 2], '7sus4': [5, 7, 10, 2], '13': [4, 9, 10, 2], '7b9': [4, 7, 10, 1], '7#9': [4, 7, 10, 3], '7#11': [4, 6, 10, 2], '7b13': [4, 8, 10, 2], 'maj7#11': [4, 6, 11, 2], 'maj7#5': [4, 8, 11, 2],
 };
 /** The 7th (or 6th) the LH shell adds over the root. */
-const SHELL7 = (q: CtQ): number | null => (['maj7', 'maj7#11', 'maj7#5'].includes(q) ? 11 : ['6', 'm6', 'dim7'].includes(q) ? 9 : ['M', 'm', 'aug'].includes(q) ? null : 10);
+const SHELL7 = (q: CtQ): number | null => (['maj7', 'maj7#11', 'maj7#5'].includes(q) ? 11 : ['6', 'm6', 'dim7'].includes(q) ? 9 : ['M', 'm', 'aug', 'add9'].includes(q) ? null : 10);
 /** A held-note voicing per tension chord (C.1 L4): intervals above the root, low → high, the held note last. */
 export const TENSION_RH: Partial<Record<CtQ, number[]>> = {
   '9': [4, 7, 10, 14],
@@ -502,7 +504,10 @@ function genColorReharm(s: DrillSpec): Drill {
   switch (s.kind) {
     case 'rh-mi': {
       const p = MI_PROGS[op % MI_PROGS.length];
-      let ccs = progCC(key, p.bars, p.top !== undefined || p.bars.every((b) => b[1] === 'M') ? 'root' : 'shell');
+      // owner 2026-12-08: every rh-mi level is above T2 (tests/voiceLeadingSweep.test.ts), so a major triad over its root
+      // is played and graded as the add9 — the 9 replaces the RH's doubled root (the held top tonic stays)
+      const bars = p.bars.map((b): Bar => (b[1] === 'M' ? (b.length === 4 ? [b[0], 'add9', b[2], b[3]] : [b[0], 'add9', b[2]]) : b));
+      let ccs = progCC(key, bars, p.top !== undefined || p.bars.every((b) => b[1] === 'M') ? 'root' : 'shell');
       if (p.top !== undefined) {
         const H = pin(key + p.top, 67);
         ccs = ccs.map((c) => ({ ...c, top: H }));

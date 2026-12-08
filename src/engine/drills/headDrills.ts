@@ -35,7 +35,7 @@ import { applyPlan, autoPlan, parsePlan, type Device } from '../reharm';
 import { embellish, keyScale, type EmbKind } from '../embellish';
 import { VQ_DEF, nearestPc, type VChord, type VQ } from '../bebopVocab';
 import { modelLine } from './soloDrills';
-import { sharedHands, splitShared } from '../soloPiano';
+import { sharedHandLeaps, sharedHands, splitShared } from '../soloPiano';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -121,7 +121,8 @@ export function cleanPath(g: VLGoal): number[][] {
       let arg = -1;
       cands[k - 1].forEach((u, j) => {
         if (!Number.isFinite(cost[j])) return;
-        const d = cost[j] + motion(measuredOf(u, g.type), measuredOf(v, g.type)).total;
+        // shared hands: a shared note may change hands, so each hand's own leaps are priced too
+        const d = cost[j] + motion(measuredOf(u, g.type), measuredOf(v, g.type)).total + (g.type === 'shared' ? 40 * sharedHandLeaps(u, g.chords[k - 1].melody!, v, g.chords[k].melody!) : 0);
         if (d < best && clean(u, v, k)) {
           best = d;
           arg = j;

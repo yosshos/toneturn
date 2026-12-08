@@ -649,8 +649,28 @@ function perms(xs: number[]): number[][] {
   if (xs.length <= 1) return [xs.slice()];
   return xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]));
 }
-/** One shared voicing: the candidate nearest the previous one (shared notes), else the most even one near the middle. */
-export function sharedVoicing(c: SChord, melody: number, prev: number[] | null): number[] | null {
+/**
+ * The leaps between two shared voicings hand by hand (owner 2026-12-07, minimal motion): with Siskind's hand split the
+ * same shared note can change hands, so a path that is smooth over all the shared notes may still make one hand jump.
+ * Counts, in each hand (the LH without its bass part), the voices that move a 4th or more, voice by voice in pitch order
+ * (nearest note when the hand's size changes).
+ */
+export function sharedHandLeaps(a: number[], ma: number, b: number[], mb: number): number {
+  const ha = sharedHands(a, ma);
+  const hb = sharedHands(b, mb);
+  if (!ha || !hb) return 0;
+  const ba = splitShared(a).bass.length;
+  const bb = splitShared(b).bass.length;
+  const one = (x: number[], y: number[]): number => {
+    if (!x.length || !y.length) return 0;
+    if (x.length === y.length) return y.filter((p, i) => Math.abs(p - x[i]) >= 5).length;
+    return y.filter((p) => Math.min(...x.map((q) => Math.abs(q - p))) >= 5).length;
+  };
+  return one(ha.lh.slice(ba), hb.lh.slice(bb)) + one(ha.rh, hb.rh);
+}
+/** One shared voicing: the candidate nearest the previous one (shared notes), no hand leaping where another avoids it;
+ * else the most even one near the middle. */
+export function sharedVoicing(c: SChord, melody: number, prev: number[] | null, prevMelody?: number): number[] | null {
   const cands = sharedCandidates(c, melody);
   if (!cands.length) return null;
   const inner = (v: number[]) => splitShared(v).inner;
@@ -658,7 +678,7 @@ export function sharedVoicing(c: SChord, melody: number, prev: number[] | null):
     const iv = inner(v);
     if (prev) {
       const pv = inner(prev);
-      return iv.reduce((a, m) => a + Math.min(...pv.map((p) => Math.abs(p - m))), 0) + Math.abs(v[0] - prev[0]) * 0.2;
+      return iv.reduce((a, m) => a + Math.min(...pv.map((p) => Math.abs(p - m))), 0) + Math.abs(v[0] - prev[0]) * 0.2 + (prevMelody !== undefined ? 40 * sharedHandLeaps(prev, prevMelody, v, melody) : 0);
     }
     const gaps = [...iv, melody].slice(1).map((x, i) => x - [...iv, melody][i]);
     return Math.max(...gaps) - Math.min(...gaps) + Math.abs(iv[0] - 52) * 0.3 + (iv.length === 4 ? 0 : 1);

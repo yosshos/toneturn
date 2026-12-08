@@ -1,7 +1,7 @@
 // Technique drills (spec AI §4–§5): DrillSpec → Drill (the notes to play and how they are judged).
 // Pure and deterministic. Fingerings: research §1.1 (help only, never graded; omitted where unsure).
 
-import { dedupeNotes, leadNotes, nineForDoubled } from './voicePlan';
+import { dedupeNotes, guideShells, leadNotes, nineForDoubled } from './voicePlan';
 import { generateGuitar } from './guitar';
 import { generateDrums } from './drums';
 import { chartKind, type ChartMode, type ChartVoicing, type CompRhythm } from './chartDrills';
@@ -20,7 +20,7 @@ import { genHarmPiano, pianoScaleHarmFamily } from './harmLadder'; // AUDIT-SCAL
 import { genIndep, indepFamily } from './indepDrills'; // AUDIT-SCALES §3: hand independence
 import { genKeysPhrase, keysPhraseFamily } from './phraseDrills'; // phrases by ear
 import { genHarrisLine, genHlFast, harrisLineFamily, hlFastFamily } from './harrisLineDrills'; // Barry Harris lines (BARRY-HARRIS-METHOD Part D)
-import { COLOR_RH_KINDS, colorReharmLevels, ctoneFamily, genColor, mediantFamily, organFamily } from './colorDrills'; // HARMONY-REHARM
+import { COLOR_RH_KINDS, colorReharmLevels, ctoneFamily, genColor, MI_PROGS, mediantFamily, organFamily } from './colorDrills'; // HARMONY-REHARM
 import { genTpairKeys, keysTpairFamily } from './tpairDrills'; // triad pairs, deep (2026-11-16)
 import { dimColourFamily, genDimColours } from './dimColours'; // colours of the diminished (DIM-COLOURS.md)
 import { genKeyLicks, keyExtraFamily, keyLickFamily } from './keyLicks'; // SPEC-KEY-SESSION §1C approach licks, §1b more in the key
@@ -42,7 +42,7 @@ import { genHeadPiano, pianoHarmFamily, pianoTuneFamily } from './headDrills';
 import { genKeysSolo, keysSoloFamily } from './soloDrills'; // AUDIT-DEPTH-3 C5–C7
 import { spansOfChart } from '../ruleCards';
 import { genKeysCtx, keysCtxFamily } from './ctxDrills'; // AUDIT-DEPTH-3 #5, #6
-import { genKeysGig, keysGigFamily } from './gigDrills'; // AUDIT-DEPTH-3 #11, #12, C8
+import { genKeysGig, keysGigFamily, keysTuneLeadSpans } from './gigDrills'; // AUDIT-DEPTH-3 #11, #12, C8
 // THEORY_PLAY: the k-theory family's music.
 import { LINE_CLICHE, RQ_SYM, RQ_TONES, pairLineUp, pentGroups, upFrom, pairById, pairName, pairTriads, pentById, pentName, pentNotes, ustById, type PairId, type PentId, type RQ, type Ust, type UstId } from '../theoryPlay';
 import { gateFamilies } from '../verifiedContent';
@@ -5501,7 +5501,7 @@ function genReharm(s: DrillSpec): Drill {
         [0, 'maj7', [4, 7, 11, 2]],
       ];
       const chords: HCh[] = prog.map(([d, q, rh]) => ({ r: R(d), lh: tenth ? [0, q.startsWith('m') ? 15 : 16] : [0, q === 'maj7' ? 11 : 10], rh, beats: 4, exact: true, more: MORE_Q[q] ?? [] }));
-      return twoHand(s, chords, tenth ? t(`Ballad voicings in ${kn}: LH 10ths, RH four notes — I–vi–ii–V, iii–VI–ii–V–I`, `קולות בלדה ב-${kn}: דצימות ביד שמאל, ארבעה צלילים בימין — I–vi–ii–V, iii–VI–ii–V–I`) : t(`Ballad voicings in ${kn}: LH root and 7th, RH four notes — I–vi–ii–V, iii–VI–ii–V–I`, `קולות בלדה ב-${kn}: שורש וספטימה ביד שמאל, ארבעה צלילים בימין — I–vi–ii–V, iii–VI–ii–V–I`), SIG[key], { lh: [36, 64], rh: [64, 84], rhAim: 76 });
+      return twoHand(s, chords, tenth ? t(`Ballad voicings in ${kn}: LH 10ths, RH four notes — I–vi–ii–V, iii–VI–ii–V–I`, `קולות בלדה ב-${kn}: דצימות ביד שמאל, ארבעה צלילים בימין — I–vi–ii–V, iii–VI–ii–V–I`) : t(`Ballad voicings in ${kn}: LH root and 7th or 10th, RH four notes — I–vi–ii–V, iii–VI–ii–V–I`, `קולות בלדה ב-${kn}: שורש וספטימה או דצימה ביד שמאל, ארבעה צלילים בימין — I–vi–ii–V, iii–VI–ii–V–I`), SIG[key], { lh: [36, 64], rh: [64, 84], rhAim: 76 });
     }
     case 'rh-reharm': {
       // Reharmonisation, two hands (LH root–7th, RH rootless): tritone subs, backdoor, passing diminished, ii–V inserted.
@@ -6031,6 +6031,8 @@ const DEDUP: Record<string, import('./voicePlan').DedupeOpts> = {
   'k-gig:gg-intro': { keep: 'L', top: false },
   'k-ctx:cx-ballad': { keep: 'L', top: false },
   'k-reharm:rh-ballad': { keep: 'L', top: false },
+  // modal interchange 7th chords: the LH root–7th shell under a RH 3-5-7-9 — the RH copy of the 7th goes
+  'k-reharm:rh-mi': { keep: 'L' },
   // a root under a rootless / 4-note voicing that holds the root (or the bass's 5th) again: the RH copy goes
   'k-ear:harmonise': { keep: 'L', top: false },
   'k-ear:prog-blues': { keep: 'L', top: false },
@@ -6065,16 +6067,44 @@ const NINE: Record<string, boolean> = {
   'k-pedal:kped-half': false,
 };
 export const NINE_KINDS = new Set(Object.keys(NINE));
+/**
+ * The ballad shells alternate root–7th / root–10th by chord (voicePlan.guideShells, owner 2026-12-08), so the LH's top
+ * voice steps; Harris's root–7th drills keep one shape (tagged in the sweep). The chart engine's open voicing (LH 1-7,
+ * RH 3-5-9) alternates in every family it is used in (one engine).
+ */
+// (sd-form is not here: its LH dyad is the root under the drop-2's dropped voice, a voice of the shape)
+const GUIDE_SHELLS = new Set(['k-bebop:bb-hands', 'k-ctx:cx-ballad', 'k-reharm:rh-ballad', 'k-tex:tx-juggle', 'k-tex:tx-repq', 'k-tex:tx-stop']);
+// (rh-ballad op 0 is the LH-10ths drill by name: it keeps its 10ths)
+const guideShellsOf = (s: DrillSpec): boolean => (GUIDE_SHELLS.has(`${s.family}:${s.kind}`) && !(s.kind === 'rh-ballad' && !s.option)) || /^chart~.*~open(~|$)/.test(s.kind);
+/** The chord at a beat from a drill's own chart line (root, intervals), for the shared passes. */
+function chordAtOf(d: Drill): ((beat: number) => { root: number; iv: number[] } | undefined) | undefined {
+  if (!d.chart?.length) return undefined;
+  try {
+    const meter = d.meter || 4;
+    const parsed = parseChart(d.chart.join(' | '), meter);
+    const spans = spansOfChart(parsed, meter, Math.max(1, Math.ceil(d.beats / meter)));
+    return (beat) => spans.find((x) => beat >= x.at - 1e-6 && beat < x.at + x.beats - 1e-6);
+  } catch {
+    return undefined;
+  }
+}
+/** Kinds whose LH voicing has no bass (rootless, guide tones, drops...): each of its voices is led (as the sweep measures). */
+const LEAD_NO_BASS = /rootless|guide|drop|quartal|upper|two-hand|close|sowhat|barron/;
 const LEAD_WHOLE = /drop|quartal|sowhat|upper|two-hand|ust|barron|spread/;
 function leadOf(s: DrillSpec): import('./voicePlan').LeadOpts | null {
   // Siskind's shared voicings are graded by their own spacing rules (voiceLead.classify 'shared'): left as built
   const fk = `${s.family}:${s.kind}`;
+  // the chart engine's comping voicings (no melody on top): open / spread voice by voice, the upper-structure triad
+  // whole over its LH shell, the 3-note shells voice by voice (the LH root free)
+  if (s.family === 'voicings' && /^chart~.*~(open|upper|shell)(~|$)/.test(s.kind)) return /~upper(~|$)/.test(s.kind) ? { keepTop: false, wholeHands: ['R'] } : { keepTop: false };
   if ((!LEAD_FAMILIES.has(s.family) && !LEAD_KINDS.has(fk)) || LEAD_SKIP.has(fk) || /shared/.test(s.kind)) return null;
   // an upper-structure triad over a LH shell: the triad moves whole, the shell under it voice by voice
   // (Harris's upbeat comping: no melody on top — the RH's 3 and 5 take the nearer octave, a 3rd or a 6th apart)
   if (fk === 'k-harrisline:hl-upbeat') return { keepTop: false };
+  // modal interchange: the RH only comps (graded by pitch class) unless the progression holds a tonic on top
+  if (fk === 'k-reharm:rh-mi') return { keepTop: MI_PROGS[(s.option ?? 0) % MI_PROGS.length].top !== undefined };
   if (/ust/.test(s.kind)) return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), wholeHands: ['R'] };
-  return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), whole: LEAD_WHOLE.test(s.kind), ...(LEAD_LH_ONLY.has(fk) ? { hands: ['L' as const] } : {}), ...(s.family === 'k-tpair' ? { lhLo: 36 } : {}) };
+  return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), whole: LEAD_WHOLE.test(s.kind), ...(LEAD_NO_BASS.test(s.kind) ? { noBass: true } : {}), ...(LEAD_LH_ONLY.has(fk) ? { hands: ['L' as const] } : {}), ...(s.family === 'k-tpair' ? { lhLo: 36 } : {}) };
 }
 // ───────────────────────────── SPEC-SCALE-SWITCHING: the switch rungs SW0–SW4 (P0) ─────────────────────────────
 
@@ -6321,11 +6351,19 @@ export function generate(spec: DrillSpec): Drill {
   const raised = spec.scale === 'harmonic' || (kh && spec.option === 7) ? [11] : spec.scale === 'melodic' || (kh && spec.option === 8) ? [9, 11] : [];
   if (raised.length && !d.sharps && (spec.instrument ?? 'piano') === 'piano') d.sharps = raised.map((x) => mod(spec.key + x, 12));
   // voice-leading sweep part 3 (owner 2026-12-07): the style generators' progressions move minimally (the shared pass)
+  if (guideShellsOf(spec) && d.freeAbove === undefined) guideShells(d.notes, chordAtOf(d));
   const nine = NINE[`${spec.family}:${spec.kind}`];
   if (nine !== undefined) nineForDoubled(d.notes, { keepTop: nine });
   const dd = DEDUP[`${spec.family}:${spec.kind}`];
   if (dd && d.freeAbove === undefined) dedupeNotes(d.notes, dd);
   const lead = leadOf(spec);
+  // the keys gig tune: each section led on its own, the head as k-tune's head (its intro and ending comp freely)
+  if (spec.family === 'k-gig' && spec.kind === 'gg-tune' && (spec.instrument ?? 'piano') === 'piano')
+    for (const sp of keysTuneLeadSpans(spec)) {
+      const part = d.notes.filter((n) => n.beat >= sp.from - 1e-6 && n.beat < sp.to - 1e-6);
+      const o = sp.kind === 'comp' ? { keepTop: false } : leadOf({ ...spec, family: 'k-tune', kind: sp.kind });
+      if (o) leadNotes(part, o);
+    }
   // (not in improv mode: the free right hand above `freeAbove` is not graded, the comping below it is)
   if (lead && d.freeAbove === undefined) leadNotes(d.notes, lead);
   // improv mode: only the comping LH is led, below the split (the free right hand above `freeAbove` is not graded)

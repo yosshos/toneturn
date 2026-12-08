@@ -37,7 +37,7 @@ export const VOICING_NAME: Record<ChartVoicing, Bi> = {
   close4: { en: 'Four-note close', he: 'ארבעה צלילים צמודים' },
   drop2: { en: 'Drop 2', he: 'דרופ 2' },
   drop3: { en: 'Drop 3', he: 'דרופ 3' },
-  open: { en: 'Open / spread (LH 1-7, RH 3-5-9)', he: 'פתוח (יד שמאל 1-7, ימין 3-5-9)' },
+  open: { en: 'Open / spread (LH 1-7 or 1-10, RH the rest)', he: 'פתוח (יד שמאל 1-7 או 1-10, ימין השאר)' },
   'two-hand': { en: 'Two-handed A / B', he: 'שתי ידיים A / B' },
   quartal: { en: 'Quartal (fourths)', he: 'קוורטלי (קוורטות)' },
   upper: { en: 'Upper-structure triads', he: 'משולשי Upper structure' },

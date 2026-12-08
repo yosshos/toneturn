@@ -126,15 +126,14 @@ function voicingDrill(s: DrillSpec, key: number, evs: VEv[], ttl: T2, sig: strin
   return { ...d, goal: { ...d.goal, pairVoicing: pv }, ...more };
 }
 /** The LH shell under a pair: the root and the 7th (maj7 family: major 7th) above it, in the bass register. */
-function shell(c: CorePair, key: number): number[] {
-  const r = pin(key, 36);
-  const sc = tpScale(c.scale);
-  const seventh = sc.q === 'maj' || sc.chord.includes('maj7') ? 11 : 10;
-  return [r, r + seventh];
+/** The LH under the pair: the root alone (owner 2026-12-08: the pair triads hold the 7th, so the LH no longer plays it —
+ * no pitch class twice; a triad holding the root sounds the bass pitch class once more, accepted). */
+function shell(_c: CorePair, key: number): number[] {
+  return [pin(key, 36)];
 }
 
 function genClose(s: DrillSpec, key: number): Drill {
-  // Close triads alternating over the LH shell (upper-structure use): A, B, A, B … two beats each, voice-led, 4 bars.
+  // Close triads alternating over the LH root (upper-structure use): A, B, A, B … two beats each, voice-led, 4 bars.
   const { c } = tpDec(s.option ?? 0);
   const [A, B] = coreTriads(c, key);
   const lh = shell(c, key);
@@ -146,7 +145,7 @@ function genClose(s: DrillSpec, key: number): Drill {
     prev = v;
     evs.push({ beat: k * 2, dur: k === 7 ? 4 : 2, rh: v, lh: k % 4 === 0 ? lh : [], top: T, ...(k % 4 === 0 ? { bass: key } : {}) });
   }
-  const ttl = pianoTitle([pairT(c, key), t('close triads over the root and 7th, voice-led', 'משולשים צפופים מעל השורש והספטימה, בהובלת קולות')], { ...s, hands: 'RL' });
+  const ttl = pianoTitle([pairT(c, key), t('close triads over the root, voice-led', 'משולשים צפופים מעל השורש, בהובלת קולות')], { ...s, hands: 'RL' });
   return { ...voicingDrill(s, key, evs, ttl, sigOf(c.scale, key)), chart: [chordChartIn(c, key), chordChartIn(c, key), chordChartIn(c, key)] };
 }
 
@@ -221,7 +220,7 @@ const vampBars = (key: number, c: CorePair, n: number, each = false): TPBar[] =>
 const chartOfBars = (bs: { sym: string; bars: number }[]): string[] => bs.flatMap((b) => Array.from({ length: b.bars }, (_, i) => (i === 0 ? b.sym : '%')));
 
 function genComp(s: DrillSpec, key: number): Drill {
-  // Comping a chart with the pair: the LH shell on 1, the pair's first triad on 1, the second on the "and" of 2
+  // Comping a chart with the pair: the LH root on 1, the pair's first triad on 1, the second on the "and" of 2
   // (a Charleston), voice-led; the band plays bass and drums.
   const P = progById(['iivi', 'iivi-col', 'iivi-min', 'blues'][Math.min(3, s.option ?? 0)]);
   const bs = barsOf(key, P.prog);
@@ -241,7 +240,7 @@ function genComp(s: DrillSpec, key: number): Drill {
     }
   }
   const sp: DrillSpec = { ...s, key, hands: 'RL', swing: true };
-  const ttl = pianoTitle([t(`Comping ${P.n.en} in ${KEY_NAME[key]} with triad pairs`, `ליווי ${P.n.he} ב־${KEY_NAME[key]} עם זוגות משולשים`), t('shell on 1, pair triads on 1 and the "and" of 2', 'שלד על 1, משולשי הזוג על 1 ועל ה"וְ" של 2')], sp);
+  const ttl = pianoTitle([t(`Comping ${P.n.en} in ${KEY_NAME[key]} with triad pairs`, `ליווי ${P.n.he} ב־${KEY_NAME[key]} עם זוגות משולשים`), t('root on 1, pair triads on 1 and the "and" of 2', 'שורש על 1, משולשי הזוג על 1 ועל ה"וְ" של 2')], sp);
   const d = voicingDrill(sp, key, evs, ttl, SIG[key]);
   return { ...d, chart: chartOfBars(bs), band: { style: 'swing', bass: true }, drums: { groove: 'swing' } };
 }
@@ -441,7 +440,7 @@ const o = tpOp;
 export const KTP_ROWS: Row[] = [
   { kind: 'tpk-pat', ops: [o('dorian', 0), o('lydian', 0), o('mixo-no11', 0)], rating: 1350, en: 'Pairs in root position, 1-3-5 up and back', he: 'זוגות במצב יסודי, 1-3-5 למעלה ובחזרה', tempo: [60, 120], hands: 'R' },
   { kind: 'tpk-pat', ops: [o('dorian', 1), o('ionian', 2), o('aeolian', 1), o('mixo-no11', 2)], rating: 1400, en: 'The other permutations: 3-5-1 and 5-1-3', he: 'הפרמוטציות האחרות: 3-5-1 ו־5-1-3', tempo: [60, 120], hands: 'R' },
-  { kind: 'tpk-close', ops: [o('dorian'), o('lydian'), o('mixolydian'), o('altered')], rating: 1420, en: 'Pair triads over the root and 7th', he: 'משולשי הזוג מעל השורש והספטימה', tempo: [60, 100], hands: 'RL' },
+  { kind: 'tpk-close', ops: [o('dorian'), o('lydian'), o('mixolydian'), o('altered')], rating: 1420, en: 'Pair triads over the root', he: 'משולשי הזוג מעל השורש', tempo: [60, 100], hands: 'RL' },
   { kind: 'tpk-pat', ops: [o('lydian-dom', 3), o('half-dim', 3), o('lydian', 3)], rating: 1450, en: 'Alternating inversions', he: 'היפוכים מתחלפים', tempo: [60, 120], hands: 'R' },
   { kind: 'tpk-pat', ops: [o('dorian', 4), o('lydian', 4), o('half-dim', 5), o('altered', 5)], rating: 1500, en: 'Intervallic cells: two-note cells and open triads', he: 'תאים אינטרוולים: תאים של שני צלילים ומשולשים פתוחים', tempo: [60, 112], hands: 'R' },
   { kind: 'tpk-pat', ops: [o('altered', 6), o('lydian', 6), o('phryg-dom', 7)], rating: 1540, en: 'The hexatonic scale over two and three octaves', he: 'הסולם ההקסטוני על שתיים ושלוש אוקטבות', tempo: [60, 120], hands: 'R' },
