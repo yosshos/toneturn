@@ -190,6 +190,16 @@ export function briefStateOf(prev: string | null, next: string, seen?: ReadonlyS
  * time is not demonstrated again. The level test keeps its own gate (every section is briefed there). Pure (clock passed).
  */
 export const BRIEF_RECALL_MS = 15 * 60_000;
+
+/**
+ * Owner 2026-12-06 (Q41, "auto count-in"): an open brief in a flowing run starts the take by itself after the reading
+ * pause (a timed take counts in, a free-time take opens and listens) — never a wait for Ready. Off while Toni speaks
+ * (hold), after Pause, on a brief reopened after a void (noAuto), outside a flowing run, or when the take is blocked.
+ * A note or Ready still starts it sooner.
+ */
+export function briefAutoArmed(o: { autoMs?: number; flowing: boolean; open: boolean; noAuto?: boolean; hold?: boolean; paused?: boolean; blocked?: boolean }): boolean {
+  return !!o.autoMs && o.autoMs > 0 && o.flowing && o.open && !o.noAuto && !o.hold && !o.paused && !o.blocked;
+}
 const briefedAt = new Map<string, number>();
 const demoAt = new Map<string, number>();
 let lastBriefed: { kind: string; at: number } | null = null;

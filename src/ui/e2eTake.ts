@@ -15,6 +15,8 @@ interface E2eTake {
   notes: { pitch: number; beat: number; dur: number; hand: string; due: number }[];
   zero: number | null;
   ended: boolean;
+  /** The click as played (a thinner click at the same tempo is another take: 'all' | '13' | '24' | 'one' | 'gap'). */
+  click: string;
 }
 type W = { __ttTake?: E2eTake; __ttTakes?: number; __ttPending?: { itemId: string; at: number; notes: { pitch: number; beat: number; hand: string }[] } };
 const on = () => import.meta.env.DEV && typeof window !== 'undefined';
@@ -33,6 +35,7 @@ export function e2eTakeArm(drill: Drill, bpm: number, latencyMs: number, countIn
     notes: drill.notes.map((n) => ({ pitch: n.pitch, beat: n.beat, dur: n.dur, hand: String(n.hand), due: kind === 'free' ? 0 : expTimeMs(drill, n.beat, bpm) })),
     zero,
     ended: false,
+    click: String(drill.click ?? 'all'),
   };
 }
 export function e2eTakeZero(perf: number) {

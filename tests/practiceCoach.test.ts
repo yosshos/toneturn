@@ -261,9 +261,9 @@ describe('the player\'s limit (owner 2026-11-22)', () => {
       const t = coachTake(fam, c, items, order);
       nx = coachAfter(fam, c, t, mk('not', t.bpm), items, order, 0);
       c = nx.state;
-      if (/best (here )?so far/.test(nx.line.en)) break;
+      if (/best (here )?so far/i.test(nx.line.en)) break;
     }
-    expect(nx.line.en).toMatch(/best (here )?so far/);
+    expect(nx.line.en).toMatch(/best (here )?so far/i);
     expect(coachTake(fam, c, {}, order).drill.itemId).not.toBe(first.drill.itemId);
   });
 });

@@ -347,9 +347,9 @@ export function retryStep(prev: RetryRun | null | undefined, itemId: string, bpm
 
 /** The line of a graded miss that holds for a reason of its own (a spot fix, a break) or resets, EN / HE; null otherwise. */
 export function missGradeLine(g: MissGrade): { en: string; he: string } | null {
-  if (g.spot !== undefined) return { en: `Bar ${g.spot + 1} twice — that bar alone, then again`, he: `תיבה ${g.spot + 1} פעמיים — רק אותה, ואז שוב` };
+  if (g.spot !== undefined) return { en: `Bar ${g.spot + 1} alone, then again`, he: `תיבה ${g.spot + 1} לבד, ואז שוב` };
   if (g.rest) return { en: 'A short break? Resume when ready', he: 'הפסקה קצרה? ממשיכים כשמוכנים' };
-  if (g.grade === 'reset') return { en: 'Back to your last clean tempo', he: 'חוזרים לטמפו הנקי האחרון' };
+  if (g.grade === 'reset') return { en: 'Last clean tempo', he: 'חוזרים לטמפו הנקי האחרון' };
   return null;
 }
 

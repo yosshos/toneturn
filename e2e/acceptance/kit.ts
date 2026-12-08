@@ -249,6 +249,8 @@ export interface TakeInfo {
   notes: TakeNote[];
   zero: number | null;
   ended: boolean;
+  /** the click as played ('all' or a thinner level): a thinner click at one tempo is another take (owner Q4 default) */
+  click?: string;
 }
 export const takeNow = (page: Page) => page.evaluate(() => ((window as unknown as { __ttTake?: unknown }).__ttTake ?? null) as unknown) as Promise<TakeInfo | null>;
 
@@ -266,6 +268,8 @@ export interface PlayPlan {
   velocity?: (i: number) => number;
   /** free-time gap between notes (ms) */
   freeGap?: number;
+  /** S-155: never start a free take from behind its open brief: wait for the brief to start it by itself, then play */
+  waitBrief?: boolean;
 }
 export const human = (i: number) => [6, -9, 11, -4, 8, -12, 3, 10, -7, 5][i % 10];
 
@@ -283,7 +287,7 @@ export async function playTake(page: Page, after: number, plan: PlayPlan = {}, t
     if (info && info.id > after && !info.ended && (info.kind === 'free' || info.zero !== null)) break;
     // a free take behind its brief ("Start when ready — or play a note") starts on the learner's first note: the stub
     // plays the whole take from note 1 once the brief's reading moment is over (src/ui/e2eTake.ts e2eTakePending)
-    const pend = started ? null : await page.evaluate(() => ((window as unknown as { __ttPending?: { at: number; notes: unknown[] } }).__ttPending ?? null) as { at: number; notes: TakeNote[]; itemId: string } | null);
+    const pend = started || plan.waitBrief ? null : await page.evaluate(() => ((window as unknown as { __ttPending?: { at: number; notes: unknown[] } }).__ttPending ?? null) as { at: number; notes: TakeNote[]; itemId: string } | null);
     if (pend && pend.notes.length) {
       started = true;
       await playFreeFromPending(page, plan);
@@ -297,9 +301,10 @@ export async function playTake(page: Page, after: number, plan: PlayPlan = {}, t
   }
   const offs = info.notes.map((n, i) => (plan.offset ? plan.offset(i, n) : human(i)));
   const vels = info.notes.map((_, i) => (plan.velocity ? plan.velocity(i) : 72 + ((i * 7) % 11)));
-  const { offset: _o, velocity: _v, ...data } = plan;
+  const { offset: _o, velocity: _v, waitBrief: _w, ...data } = plan;
   void _o;
   void _v;
+  void _w;
   await page.evaluate(
     async ({ info, offs, vels, plan }) => {
       const inp = (window as unknown as { __midiIn: { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) } }).__midiIn;

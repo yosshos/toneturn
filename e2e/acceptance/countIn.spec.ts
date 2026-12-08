@@ -10,6 +10,7 @@ const MAELZEL = [40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76,
 const keyOf = (id: string) => id.split(':')[2] ?? '?';
 
 test('by topic (scales): twelve hands-free takes — spiral rotation, briefs, count-ins @pacing', async ({ page }) => {
+  test.setTimeout(900_000);
   await boot(page);
   await seed(page, { minutes: 20, settings: { dailyMinutes: 20 } });
   await page.goto('/#/drills');
@@ -22,8 +23,14 @@ test('by topic (scales): twelve hands-free takes — spiral rotation, briefs, co
   await page.locator('[data-coach-start]').click();
   const recs: TakeRec[] = [];
   let last = 0;
-  for (let k = 0; k < 12; k++) {
-    const r = await flowTake(page, k + 1, last, 'clean', {}, k === 0 ? { shotName: 'ci-topic-take1-390' } : {});
+  // ACC-HARNESS (2026-12-08): twelve takes, then on (up to sixteen) until a key comes back: a challenge take on the way
+  // shifts the rotation by one, and the re-entry then fell just past take 12
+  const keyBack = () => {
+    const ks = recs.map((r) => keyOf(r.take.itemId));
+    return ks.some((k, i) => i > 1 && ks.slice(0, i - 1).includes(k) && ks[i - 1] !== k);
+  };
+  for (let k = 0; k < 16 && (k < 12 || !keyBack()); k++) {
+    const r = await flowTake(page, k + 1, last, 'clean', { waitBrief: true }, k === 0 ? { shotName: 'ci-topic-take1-390' } : {});
     recs.push(r);
     last = r.take.id;
     if (await page.locator('[data-coach-end]').count()) break;
@@ -43,20 +50,27 @@ test('by topic (scales): twelve hands-free takes — spiral rotation, briefs, co
   for (let i = 1; i < recs.length; i++) {
     const k = keys[i];
     if (keys[i - 1] === k) continue;
-    const prev = recs.slice(0, i).map((r, j) => ({ r, j })).filter((x) => keyOf(x.r.take.itemId) === k && x.r.take.itemId === recs[i].take.itemId);
+    // ACC-HARNESS (2026-12-08): a challenge take ("Let's try something harder", off the grid, e.g. ♩91) is a probe, not
+    // the session tempo: the reference is the last ordinary take on that slot
+    const isChallenge = (j: number) => j > 0 && /harder|challenge/i.test(recs[j - 1].after);
+    const prev = recs.slice(0, i).map((r, j) => ({ r, j })).filter((x) => keyOf(x.r.take.itemId) === k && x.r.take.itemId === recs[i].take.itemId && x.r.take.bpm > 0 && !isChallenge(x.j));
     if (!prev.length) continue;
     const before = prev[prev.length - 1].r.take.bpm;
     const now = recs[i].take.bpm;
-    const want = MAELZEL[Math.max(0, MAELZEL.indexOf(before) - 1)];
+    const want = [...MAELZEL].reverse().find((m) => m <= before - 2) ?? before - 2;
     reentries.push(`${k}: ♩${before} → ♩${now} (one mark below = ♩${want})`);
     if (now !== want) reOk = false;
   }
   judge('S-019', [[`a re-entered slot starts one mark below the session tempo (${reentries.join('; ') || 'no re-entry seen'})`, reentries.length > 0 && reOk]]);
   // briefs: shown only on a kind's first appearance; an open brief starts its count-in by itself in ~4 s
   const ons = brief.filter((b) => b.on);
+  // the harness plays nothing while a brief is open (waitBrief), so the card closes only when the take starts by itself:
+  // timed from when the card is up AND Toni's line over it has ended (the countdown waits for him), to the card closing
   const auto = ons.map((b) => {
-    const next = tl.find((t) => t.perf > b.perf);
-    return next ? Math.round(next.perf - b.perf) : -1;
+    const off = brief.find((x) => !x.on && x.perf > b.perf);
+    if (!off) return -1;
+    const over = lines.filter((l) => l.perf < off.perf && (l.end ?? 0) > b.perf).map((l) => l.end ?? b.perf);
+    return Math.round(off.perf - Math.max(b.perf, ...over));
   });
   const kinds = recs.map((r) => r.take.itemId.split(':').slice(0, 2).join(':') + ':' + r.take.itemId.split(':').slice(3).join(':'));
   const newKinds = kinds.filter((k, i) => kinds.indexOf(k) === i).length;

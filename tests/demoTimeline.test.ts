@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { generate } from '../src/engine/drills/generate';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
-import { DEMO_LEGATO, demoEvents, demoFrame, demoOnGrand, demoTimeline } from '../src/engine/demoTimeline';
+import { DEMO_LEGATO, demoEvents, demoFrame, demoOnGrand, demoPulse, demoTimeline } from '../src/engine/demoTimeline';
 import { expTimeMs } from '../src/engine/drills/analyze';
 import { readFileSync } from 'fs';
 
@@ -158,5 +158,24 @@ describe('playDrill: the events it schedules and the frames it draws read the au
     ac.abort();
     expect(await p).toBe(false);
     expect(Date.now() - t).toBeLessThan(1000);
+  });
+});
+
+// L-106 (owner: "rhythm exercises still sound like a piano instead of a drum"): a rhythm item's preview carries the beat
+// on the kit — a kick on each bar's downbeat, a hi-hat on every beat, where a take expects the beat; other items none.
+describe('the preview of a rhythm item plays the pulse on drums', () => {
+  it('k-rhythm: kick on downbeats, hi-hat on every beat, at the expected times', () => {
+    const d = gen({ family: 'k-rhythm', kind: 'kr-sub', hands: 'RL', option: 0, key: 0 } as Partial<DrillSpec>);
+    const tl = demoTimeline(d, 66);
+    const ev = demoPulse(d, tl);
+    const hats = ev.filter((e) => e.perc === 'hat');
+    const kicks = ev.filter((e) => e.perc === 'kick');
+    expect(hats.length).toBe(Math.ceil(d.beats - 1e-6));
+    expect(kicks.length).toBe(Math.ceil(Math.ceil(d.beats - 1e-6) / d.meter));
+    hats.forEach((h, b) => expect(h.start).toBeCloseTo(expTimeMs(d, b, tl.bpm) / 1000, 6));
+  });
+  it('a scale has no drum pulse', () => {
+    const d = DRILLS[0][1];
+    expect(demoPulse(d, demoTimeline(d, 80))).toEqual([]);
   });
 });
