@@ -10,6 +10,30 @@
 .kc-target { stroke: var(--ink-soft, var(--ink-dim)); stroke-width: 1; stroke-dasharray: 4 4; }
 .kc-stub { fill: var(--line-strong, var(--line)); }
 .kc-empty { font-size: 0.875rem; color: var(--ink-dim); margin: 6px 0; }
+.kc-tip { white-space: nowrap; }
+.kc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.75rem; color: var(--ink-soft, var(--ink)); margin: 8px 0 2px; }
+.kc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.kc-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.kc-legend i.dash { width: 14px; height: 0; border-radius: 0; border-top: 1.5px dashed; background: none; }
+.kc-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.kc-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.kc-table td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.kc-bullets { display: grid; gap: 2px; }
+.kc-bullet { display: grid; grid-template-columns: minmax(84px, 7.5rem) minmax(0, 1fr) 2.75rem; gap: 8px; align-items: center; font-size: 0.8125rem; padding: 5px 0; color: var(--ink); }
+.kc-bullet-n { overflow-wrap: anywhere; }
+.kc-track { position: relative; height: 10px; background: var(--bg-2, var(--c2-soft)); border-radius: 5px; }
+.kc-track i { position: absolute; inset-block: 0; left: 0; border-radius: 5px; }
+.kc-track u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }
+.kc-bullet-v { text-align: end; color: var(--ink-soft, var(--ink)); font-variant-numeric: tabular-nums; }
+.kc-range { margin: 0 0 10px; }
+.kc-range .k-seg { margin-bottom: 8px; }
+.kc-range-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin: 0 4px; font-size: 0.8125rem; color: var(--ink-dim); flex-wrap: wrap; }
+.kc-range-row b { color: var(--ink); font-weight: 500; }
+.kc-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 12px; }
+.kc-dates label, .kc-lesson { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: var(--ink-dim); }
+.kc-dates input, .kc-lesson input { height: 40px; border: 1px solid var(--line-strong, var(--line)); border-radius: 10px; padding: 0 8px; background: var(--card); color: var(--ink); font: inherit; min-width: 0; }
+.kc-presets { flex-wrap: wrap; }
+.kc-lesson { margin-top: 6px; }
 
 /* ───────── 4.1 buttons: one family, four sizes, three variants ───────── */
 :root:root .k-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; cursor: pointer; font-family: var(--font, inherit); font-weight: 500; white-space: nowrap; min-width: max-content; position: relative; box-shadow: none; transform: none; text-decoration: none; line-height: 1.1; }
