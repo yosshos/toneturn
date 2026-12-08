@@ -227,11 +227,10 @@ import { hubItemInput } from '../engine/registry/owner';
 /** Key-neutral families (rhythm, independence, mechanics): General technique under the key cards. */
 const GENERAL_FAMILY = (id: string): boolean => FAMILY_FACETS[id]?.scope === 'neutral';
 /** Polish 2026-12-08 (the approved chrome preview): a hub group shows its first families (4 on a computer's two columns,
- *  3 on a phone: studio-chrome.css hides the 4th), the rest behind "Show all", so
- *  the first screen holds the start points. Under test automation every family stays listed (the e2e specs open any
- *  family from the hub), unless `?hubfold` asks for the folded hub (screenshots). */
+ *  3 on a phone: studio-chrome.css hides the 4th), the rest behind "Show all", so the first screen holds the start
+ *  points. A group opened with "Show all" stays open on this device (localStorage DRILL_GROUPS_KEY). */
 const HUB_GROUP_SHOWN = 4;
-const HUB_ALL = typeof navigator !== 'undefined' && navigator.webdriver && !new URLSearchParams(typeof location !== 'undefined' ? location.search : '').has('hubfold');
+export const DRILL_GROUPS_KEY = 'toneturn.drillgroups';
 
 /** Phase 8 (share after a clean tempo): a clean take at ≥ 95 % of the item's target tempo, on a pitched drill. */
 export const atTargetTempo = (res: { m: TakeMetrics; lad: { state: ItemState } }, drill: Drill): boolean => {
@@ -1053,6 +1052,18 @@ const TOPIC_NAME: Record<'all' | 'songs' | 'mine', { en: string; he: string }> =
   mine: { en: 'My drills', he: 'התרגילים שלי' },
 };
 const topicName = (k: DrillTopic, inst: DrillInst | undefined): { en: string; he: string } => TOPIC_NAME[k as keyof typeof TOPIC_NAME] ?? drillAreaName(inst, k);
+/** A topic chip / group label: a skill-map area name stays English in every language (owner 2026-11-29), in <bdi>; the
+ *  other topics (All, Songs, My drills, Repertoire, More) are translated. */
+function TopicLabel({ k, inst, lang }: { k: DrillTopic; inst: DrillInst | undefined; lang: Lang }) {
+  const n = topicName(k, inst);
+  return n.en === n.he ? (
+    <bdi translate="no" data-axis="1">
+      {n.en}
+    </bdi>
+  ) : (
+    <>{n[lang]}</>
+  );
+}
 
 /**
  * BUILD-PLAN phase 2 ("one today"): the technique screen's default view no longer keeps its own "Today" list — it shows
@@ -1154,10 +1165,10 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       /* fine */
     }
   };
-  // the groups opened with "Show all" (kept for the visit, this device)
+  // the groups opened with "Show all" (remembered on this device)
   const [openGroups, setOpenGroups] = useState<string[]>(() => {
     try {
-      return JSON.parse(sessionStorage.getItem('toneturn.drillgroups') ?? '[]') as string[];
+      return JSON.parse(localStorage.getItem(DRILL_GROUPS_KEY) ?? '[]') as string[];
     } catch {
       return [];
     }
@@ -1166,7 +1177,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
     const next = [...new Set([...openGroups, k])];
     setOpenGroups(next);
     try {
-      sessionStorage.setItem('toneturn.drillgroups', JSON.stringify(next));
+      localStorage.setItem(DRILL_GROUPS_KEY, JSON.stringify(next));
     } catch {
       /* fine */
     }
@@ -1179,7 +1190,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // start, filled in card by card between frames (hubCards.ts) — the hub paints at once
   const keyView = !drums && pView === 'key' && !!keyGrid;
   const groupFams = (k: string) => fams.filter((f) => drillAreaOf(ds.instrument, f.id) === k);
-  const folded = (k: string) => topic === 'all' && !HUB_ALL && !openGroups.includes(k) && groupFams(k).length > HUB_GROUP_SHOWN + 1;
+  const folded = (k: string) => topic === 'all' && !openGroups.includes(k) && groupFams(k).length > HUB_GROUP_SHOWN + 1;
   const shownOf = (k: string) => (folded(k) ? groupFams(k).slice(0, HUB_GROUP_SHOWN) : groupFams(k));
   const onScreen = keyView ? fams.filter((f) => GENERAL_FAMILY(f.id)) : famTopics.filter((k) => topic === 'all' || topic === k).flatMap(shownOf);
   const cards = useHubCards(fams, onScreen, items, ds, ds.instrument ?? 'piano', starts, drums, !!onFamilyPractise);
@@ -1278,14 +1289,18 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       <div className="chips drill-topics" role="tablist" aria-label={lang === 'he' ? 'נושאים' : 'Topics'}>
         {topics.map((x) => (
           <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-topic={x}>
-            {topicName(x, ds.instrument)[lang]}
+            <TopicLabel k={x} inst={ds.instrument} lang={lang} />
           </button>
         ))}
       </div>
       {topic === 'all' && todayPart}
       {famTopics.filter(show).map((k) => (
         <section key={k} className={`drill-topic ${folded(k) ? 'c2-folded' : ''}`} data-drill-topic={k}>
-          {topic === 'all' && <h2 className="c2-gt">{topicName(k, ds.instrument)[lang]}</h2>}
+          {topic === 'all' && (
+            <h2 className="c2-gt">
+              <TopicLabel k={k} inst={ds.instrument} lang={lang} />
+            </h2>
+          )}
           <div className="drill-families">{shownOf(k).map(famCard)}</div>
           {folded(k) && (
             <button type="button" className="c2-link c2-more" onClick={() => openGroup(k)} data-topic-more={k}>
