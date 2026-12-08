@@ -7,8 +7,9 @@
 // - The measuring take: the item's first take at last time's finishing tempo (ItemState.endBpm) on a later local day —
 //   right after the declared warm-up. "Passed" = MEASURE_TAKES clean measuring takes on MEASURE_DAYS different local days
 //   at ≥ PASS_SHARE of the target (ladder.ts itemPass).
-// - A loosening take (coach.ts LOOSE_SHARE, kind 'loosen', 0.191.2) is neither: it never warms the item and is never a
-//   measuring take. The warm-up still prefers another item over one due for its measuring take (coach.ts armWarmElsewhere).
+// - The declared warm-up is on the SAME item as the take after it, in both coaches (owner Q42; L-149, 2026-12-08: the
+//   family coach's warm-up on another item / the loosening take on a due one is gone). A loosening take (ladder.ts kind
+//   'loosen') is still stored as no measured cell, but no coach plays one now.
 // Pure.
 
 import type { ItemState, TakeMetrics } from './types';

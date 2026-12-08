@@ -11,7 +11,7 @@ import { localDayOf } from '../localDay';
 import { LADDER_LINES } from './coachPhrases';
 import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
 import { reachedOf } from './reached';
-import { isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
+import { endTempo, isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -302,6 +302,13 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   if (opts.kind) {
     // the item is warm now: no take of it is cold the rest of the day (owner 2026-12-05)
     s.warmAt = at;
+    // owner Q42 (L-149, 2026-12-08): the declared warm-up is on the item the measuring take is on, right before it — an
+    // item from before endBpm dates its finishing tempo by `last`, which this take moved to today: keep last time's
+    // finishing tempo, so the warm-up never cancels the measuring take after it
+    if (!state.endBpm) {
+      const e = endTempo(state, Date.parse(at));
+      if (e) s.endBpm = e;
+    }
     // a warm-up or lead-in: no evidence (review B2) — the day's trend point only when the day has nothing else
     if (metrics.verdict === 'clean') {
       const day = localDayOf(at);
