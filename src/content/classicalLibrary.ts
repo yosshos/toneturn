@@ -15,6 +15,7 @@ import { MUTOPIA_META } from './library/mutopia';
 import { GUITAR_META } from './guitarLibrary';
 import { IMSLP_OMR_META } from './library/imslpOmr';
 import { CHORALE_META } from './library/chorales';
+import { SCAN_META } from './library/scanChecked';
 import { pieceInstrument } from '../engine/piece/instrument';
 
 const pd = (id: string) => {
@@ -61,6 +62,8 @@ export const LIBRARY_META: LibraryMeta[] = [
   ...IMSLP_OMR_META,
   // Bach chorale starter set: DCML notes, semitone spots checked on the Breitkopf scan, 'unverified-edition' (content/library/chorales.ts)
   ...CHORALE_META,
+  // transcribed from public-domain scans and checked bar by bar against them by hand (content/library/scanChecked.ts)
+  ...SCAN_META,
   // the guitar library (Beta): the Mutopia rows of docs/GUITAR-CATALOGUE-2026-12-02.md (owner OK 2026-12-03)
   ...GUITAR_META,
 ];
