@@ -211,7 +211,7 @@ import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { startBpm } from '../engine/drills/achievement';
-import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, type MissGrade, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
+import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, slowerOffer, type MissGrade, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
@@ -3178,9 +3178,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const cWorst = cBars > 1 && res ? worstBar(barMarks(takeDrill, res.m)) : null;
     const asideEl = cBars ? (
       <span className="coach-aside" data-coach-aside="1">
-        <button type="button" className="link" onClick={() => startCoachLoop(0, cBars - 1)} data-coach-slower="1">
-          {he ? 'לאט יותר' : 'Slower'}
-        </button>
+        {/* S-100: at the item's start tempo nothing is slower — no "Slower" that would loop the same tempo */}
+        {slowerOffer(playBpm, npbOf(takeDrill), drill.startBpm) !== null && (
+          <button type="button" className="link" onClick={() => startCoachLoop(0, cBars - 1)} data-coach-slower="1">
+            {he ? 'לאט יותר' : 'Slower'}
+          </button>
+        )}
         {cWorst !== null && (
           <button type="button" className="link" onClick={() => startCoachLoop(cWorst, cWorst)} data-coach-loop={cWorst}>
             {he ? `לולאה: תיבה ${cWorst + 1}` : `Loop bar ${cWorst + 1}`}
@@ -3450,7 +3453,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             share={atTargetTempo(res, drill) ? <LickShareButton compact lang={lang} info={{ what: 'exercise', title: drill.title[lang].split(' · ')[0], key: keyName(drill.spec.key, false).replace('b', '♭').replace('#', '♯'), bpm: Math.round(res.m.bpm || bpm), drill }} /> : undefined}
             fingering={onOwn && pianoFingered ? <OwnFingeringLink lang={lang} drill={drill} own={own} onChange={onOwn} /> : undefined}
             onKeep={lastPlayed.current.length >= 3 && !isDrumDrill(drill) ? () => keepPhrase({ kind: 'drill', instrument: drill.spec.instrument === 'guitar' || drill.spec.instrument === 'bass' ? drill.spec.instrument : 'piano', title: drill.title, source: res.m.src ?? inputSource(drill).src, notes: lastPlayed.current.map((p) => ({ pitch: p.pitch, on: p.on, off: p.off, vel: p.vel })), bpm: res.m.bpm || bpm, t0: 0, meter: drill.meter, graded: true, itemId: drill.itemId, ...(drill.chart?.length ? { chart: drill.chart.join(' | ') } : {}) }, loopSel ? { from: loopSel[0] * drill.meter, to: (loopSel[1] + 1) * drill.meter } : null) : undefined}
-            onFree={hasRubato(drill) && !noRubato && res.m.accuracy < BACK_TO_RUBATO ? () => (setRes(null), setOneFree(true), setAgain(false), setTake((t) => t + 1)) : undefined}
+            // S-100: a badly missed take, or a miss at the item's start tempo (nothing slower exists): one take in free time
+            onFree={hasRubato(drill) && !noRubato && (res.m.accuracy < BACK_TO_RUBATO || (res.m.verdict !== 'clean' && slowerOffer(res.m.bpm || bpm, npbOf(drill), drill.startBpm) === null)) ? () => (setRes(null), setOneFree(true), setAgain(false), setTake((t) => t + 1)) : undefined}
           >
           {/* AUDIT-DEPTH-3 C5 + slice 8: the rule cards of an improvised take, one compact line. With the chart on screen:
               "Rules kept in 6/8 bars" (its corner tabs counted), then each rule by its number (the chips name them). */}

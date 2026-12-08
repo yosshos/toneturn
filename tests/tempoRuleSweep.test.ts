@@ -13,7 +13,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { keySessionLadder } from '../src/engine/drills/stages';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterMiss, dropNps, floorBpm, freeSlips, HOLDS_BACK, MIN_BPM, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, PRECISE_FROM, PRECISE_FULL, precisionOf, retryStep, slowerBpm, slowerOffer, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
+import { afterMiss, dropNps, easierOffer, floorBpm, freeSlips, HOLDS_BACK, MIN_BPM, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, PRECISE_FROM, PRECISE_FULL, precisionOf, retryStep, slowerBpm, slowerOffer, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
 import { stepUpBpm, type PlanState } from '../src/engine/piece/coach';
 import { missDrop } from '../src/engine/drills/keyCoach';
 import { loopBpm } from '../src/engine/drills/slice';
@@ -509,6 +509,10 @@ describe('one tempo step for every coach (§9.2b)', () => {
     expect(slowerOffer(80, 2, 60)).toBe(slowerBpm(80, 2, 60));
     expect(slowerOffer(66, 2, 66)).toBeNull();
     expect(slowerOffer(66, 2, 80)).toBeNull();
+    // S-100 (owner 2026-12-08): at the start tempo a miss offers free time (when the item has it), never the same tempo
+    expect(easierOffer(80, 2, 60, true)).toEqual({ slower: slowerBpm(80, 2, 60) });
+    expect(easierOffer(66, 2, 66, true)).toEqual({ free: true });
+    expect(easierOffer(66, 2, 66, false)).toBeNull();
     // hands-free: a counted miss goes slower by its grade; a second one at the new tempo is a first miss there (#2)
     const mem = { current: hfFresh() };
     const base = { verdict: 'not', bpm: 100, nps: 100 / 30, accuracy: 0.8, wrong: 4, missing: 0, worst: 1, perNote: Array(16).fill(null) } as unknown as TakeMetrics;

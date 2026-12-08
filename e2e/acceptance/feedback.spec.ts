@@ -77,7 +77,7 @@ test('drill take in a topic run: one line, Again / Slower −10 % / Loop the spo
   const sh = await shot(page, 'fb-drill-result-390');
   // ACC-HARNESS (2026-12-08): the one tempo rule replaced the fixed "−10 %" (tempoRule slowerBpm, never under the item's
   // start): the review names the tempo ("Try at ♩N?"), none at the item's start tempo (floor); "Loop the spot" reads "Loop <bar>"
-  judge('S-100, S-121', [['Again', /\bAgain\b/.test(tx)], ['Slower ("Try at ♩N?" / Slower)', /Try at|Slower/.test(tx)], ['Loop the spot', /Loop the spot|\bLoop\b/.test(tx)], ['Next', /\bNext\b/.test(tx)]], sh);
+  judge('S-100, S-121', [['Again', /\bAgain\b/.test(tx)], ['Slower ("Try at ♩N?" / Slower, or "Once in free time" at the start tempo, S-100 2026-12-08)', /Try at|Slower|free time/i.test(tx)], ['Loop the spot', /Loop the spot|\bLoop\b/.test(tx)], ['Next', /\bNext\b/.test(tx)]], sh);
   judge('S-119', [[`a "Why?" expander only on a wrong take (present here after a wrong note: ${/Why\?/.test(tx)})`, /Why\?/.test(tx)]], sh);
   gate();
 });

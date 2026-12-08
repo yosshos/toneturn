@@ -308,6 +308,14 @@ export const slowerOffer = (bpm: number, npb: number, start: number | undefined)
   return s < bpm ? s : null;
 };
 
+/** S-100 (owner 2026-12-08): what a missed take offers to go easier — a slower tempo, or at the item's start tempo (where
+ *  nothing slower exists) one take in free time (untimed), when the item has a free-time stage (`freeOk`). */
+export function easierOffer(bpm: number, npb: number, start: number | undefined, freeOk: boolean): { slower: number } | { free: true } | null {
+  const s = slowerOffer(bpm, npb, start);
+  if (s !== null) return { slower: s };
+  return freeOk ? { free: true } : null;
+}
+
 /** "Almost" / hold takes at one tempo before the run steps back one mark (keyCoach ALMOSTS_BACK): never the same take
  *  twice at one tempo indefinitely (owner). */
 export const HOLDS_BACK = 3;
