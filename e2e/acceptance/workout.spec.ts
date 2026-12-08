@@ -205,6 +205,16 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
   const endMin = await end.getAttribute('data-session-end');
   const endShot = await shot(page, `wk-end-${TAG}`);
   const overflowEnd = await verticalOverflow(page);
+  // owner 2026-12-08 (text never touches a card's edge): each ring card's text keeps ≥ 6 px from the card's inner edges
+  const ringGaps = await page.evaluate(() =>
+    [...document.querySelectorAll('.se-ring-box')].map((box) => {
+      const b = box.getBoundingClientRect();
+      const r = document.createRange();
+      r.selectNodeContents(box.querySelector('.se-ring-cap') ?? box);
+      const rs = [...r.getClientRects()].filter((x) => x.width > 0);
+      return rs.length ? Math.round(Math.min(...rs.map((x) => b.right - x.right), ...rs.map((x) => x.left - b.left))) : 99;
+    }),
+  );
   const lines = (await tap<Line>(page, 'Lines')).slice(0);
 
   const trace = played.map((p, i) => `#${i + 1} ${p.block} ${p.take.kind} ${p.take.itemId} ♩${p.take.bpm} ${p.clean ? 'clean' : 'not clean'} → "${p.line.slice(0, 70)}"`).join(' || ');
@@ -248,6 +258,7 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
     [`no discouraging zero on the between, coach-end or end screens (${zeros.join(', ') || 'none'})`, zeros.length === 0],
     [`the between screen summed up the warm-up ("${betweenTx.replace(/\s+/g, ' ').slice(0, 100)}")`, w1.handover === 'between' && /min/.test(betweenTx)],
     [`the end screen fits one screen (overflow: ${overflowEnd.join('; ') || 'none'})`, overflowEnd.length === 0],
+    [`the ring cards' text keeps off the card edge (smallest gap px: ${ringGaps.join(',') || 'no cards'})`, ringGaps.every((g) => g >= 6)],
   ]);
   judge('WK-07 (exercise fits one screen)', [[`the drill take screen does not scroll (overflow: ${overflowDrill.join('; ') || 'none'})`, overflowDrill.length === 0]], drillShot);
   void lines0;
