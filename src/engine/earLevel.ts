@@ -21,6 +21,7 @@
 
 import { betaCdf } from './measure/sim/stats';
 import type { AreaLevel } from './progressModel';
+import { earKnobs } from './mastery/learnerRate';
 
 export const EAR_AREAS = ['melody', 'harmony', 'rhythm', 'reading', 'theory', 'improv'] as const;
 export type EarArea = (typeof EAR_AREAS)[number];
@@ -234,7 +235,7 @@ export interface ExerciseRecord {
 }
 
 /** §3.2 condition 3 for one exercise over its counted trials since the boundary (newest first by ts). */
-export function exerciseRecord(ex: string, trials: readonly EarTrial[], dayOf: DayOf = localDay): ExerciseRecord {
+export function exerciseRecord(ex: string, trials: readonly EarTrial[], dayOf: DayOf = localDay, minNE = MIN_N_E): ExerciseRecord {
   const xs = trials.filter((x) => x.ex === ex).sort((a, b) => b.ts - a.ts);
   let sw = 0;
   let swq = 0;
@@ -256,7 +257,7 @@ export function exerciseRecord(ex: string, trials: readonly EarTrial[], dayOf: D
   const deff = Math.max(1, 1 + (md - 1) * RHO);
   const kish = sw2 > 0 ? (sw * sw) / sw2 : 0;
   const nEff = Math.min(n / deff, kish);
-  return { ex, n, days: days.size, p: sw > 0 ? swq / sw : NaN, nEff, usable: n >= MIN_N_E && days.size >= MIN_DAYS_E };
+  return { ex, n, days: days.size, p: sw > 0 ? swq / sw : NaN, nEff, usable: n >= minNE && days.size >= MIN_DAYS_E };
 }
 
 export interface Readiness {
@@ -285,17 +286,20 @@ export interface Readiness {
  * Σ n_e ≥ 20 on ≥ 3 days, p̄ = clamp(mean p̂_e), n_eff = min(Σ n_e / deff, |E|² / Σ (1 / K_e)), P(q ≥ 0.7) ≥ 0.9 (0.8 at
  * |E| ≥ 5); `ready` also needs the growing cooldown to have passed. An empty E(t) is never ready.
  */
-export function earReadiness(i: { table: readonly EarTierEntry[]; area: EarArea; t: number; trials: readonly EarTrial[]; rounds?: readonly EarRound[]; summaries?: readonly EarRoundSummary[]; me?: string; now: number; dayOf?: DayOf }): Readiness {
+export function earReadiness(i: { table: readonly EarTierEntry[]; area: EarArea; t: number; trials: readonly EarTrial[]; rounds?: readonly EarRound[]; summaries?: readonly EarRoundSummary[]; me?: string; now: number; dayOf?: DayOf; pace?: number }): Readiness {
   const dayOf = i.dayOf ?? localDay;
+  // the learner's pace in this area (learnerRate earKnobs, 2026-12-08): above 1, less counted evidence before the round is
+  // OFFERED (n, days, per exercise); the probability bar, the round's SPRT and the level rules never move
+  const kn = earKnobs(i.pace);
   const E = eligibleSet(i.table, i.area, i.t);
   const view = roundView(i.rounds ?? [], i.area, i.t, i.me ?? '', i.summaries?.find((x) => x.area === i.area && x.t === i.t));
   const since = view.freshFrom;
   const set = new Set(E);
   const xs = i.trials.filter((x) => x.area === i.area && set.has(x.ex) && countedTrial(x) && (since === null || x.ts > since));
-  const records = E.map((e) => exerciseRecord(e, xs, dayOf));
+  const records = E.map((e) => exerciseRecord(e, xs, dayOf, kn.minNE));
   const n = records.reduce((s, r) => s + r.n, 0);
   const days = new Set(xs.map((x) => dayOf(x.ts))).size;
-  const threshold = readinessThreshold(E.length);
+  const threshold = readinessThreshold(E.length) - kn.readyDrop;
   const empty: Readiness = { t: i.t, eligible: E, records, n, days, p: 0, nEff: 0, prob: 0, threshold, statReady: false, ready: false, cooldownUntil: view.cooldownUntil, uncovered: records.filter((r) => !r.usable).map((r) => r.ex) };
   if (!E.length || records.some((r) => r.n === 0)) return empty;
   const p = Math.min(1, Math.max(0, records.reduce((s, r) => s + r.p, 0) / records.length));
@@ -304,7 +308,7 @@ export function earReadiness(i: { table: readonly EarTierEntry[]; area: EarArea;
   const harm = records.some((r) => r.nEff <= 0) ? 0 : (E.length * E.length) / records.reduce((s, r) => s + 1 / r.nEff, 0);
   const nEff = Math.min(n / deff, harm);
   const prob = 1 - betaCdf(READY_Q, 1 + p * nEff, 1 + (1 - p) * nEff);
-  const statReady = records.every((r) => r.usable) && n >= MIN_N && days >= MIN_DAYS && prob >= threshold;
+  const statReady = records.every((r) => r.usable) && n >= kn.minN && days >= kn.minDays && prob >= threshold;
   const cooling = view.cooldownUntil !== null && i.now < view.cooldownUntil;
   return { ...empty, p, nEff, prob, statReady, ready: statReady && !cooling };
 }
@@ -611,6 +615,8 @@ export interface OfferInput {
   /** §3A.4: carry-over seeding — the related instrument area's shown level caps the tier. Absent = the area's own round. */
   seed?: { relatedLevel: number | null; from: string };
   dayOf?: DayOf;
+  /** The learner's pace in this Ear area (learnerRate, `ear:<area>`); absent = 1. */
+  pace?: number;
 }
 export interface RoundOffer {
   kind: 'new' | 'resume' | 'none';
@@ -641,7 +647,7 @@ export function roundOffer(i: OfferInput): RoundOffer {
   let best: Readiness | null = null;
   let why: RoundOffer['reason'] = 'not-ready';
   for (const t of tiers) {
-    const rd = earReadiness({ table: i.table, area: i.area, t, trials: i.trials, rounds: i.rounds, summaries: i.summaries, me: i.me, now: i.now, dayOf: i.dayOf });
+    const rd = earReadiness({ table: i.table, area: i.area, t, trials: i.trials, rounds: i.rounds, summaries: i.summaries, me: i.me, now: i.now, dayOf: i.dayOf, pace: i.pace });
     best = best ?? rd;
     if (!rd.statReady) continue;
     if (!rd.ready) {
@@ -670,10 +676,10 @@ export const COVERAGE_PICKS = 5;
  * reached) and not yet ready: E(t)'s exercises in ascending weighted n_e (counted trials since the freshness boundary), ties
  * at random; a pick adds one virtual trial, so a small tier cycles. Never a tier above the working tier.
  */
-export function coveragePicks(i: { table: readonly EarTierEntry[]; area: EarArea; level: number | null; placed: number | null; trials: readonly EarTrial[]; rounds?: readonly EarRound[]; me?: string; now: number; open: boolean; rand?: () => number; picks?: number; dayOf?: DayOf }): string[] {
+export function coveragePicks(i: { table: readonly EarTierEntry[]; area: EarArea; level: number | null; placed: number | null; trials: readonly EarTrial[]; rounds?: readonly EarRound[]; me?: string; now: number; open: boolean; rand?: () => number; picks?: number; dayOf?: DayOf; pace?: number }): string[] {
   const wt = workingTier(i.table, i.area, i.level, i.placed);
   if (wt === null || !i.open) return [];
-  const rd = earReadiness({ table: i.table, area: i.area, t: wt, trials: i.trials, rounds: i.rounds, me: i.me, now: i.now, dayOf: i.dayOf });
+  const rd = earReadiness({ table: i.table, area: i.area, t: wt, trials: i.trials, rounds: i.rounds, me: i.me, now: i.now, dayOf: i.dayOf, pace: i.pace });
   if (rd.statReady) return [];
   const rand = i.rand ?? Math.random;
   const n = new Map(rd.records.map((r) => [r.ex, r.n]));

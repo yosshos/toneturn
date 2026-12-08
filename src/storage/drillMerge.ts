@@ -121,6 +121,12 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   // owner Q42 (2026-12-06): last time's finishing tempo — the later day's (a tie keeps this device's)
   const endBpm = !a.endBpm ? b.endBpm : !b.endBpm ? a.endBpm : b.endBpm.day > a.endBpm.day ? b.endBpm : a.endBpm;
   if (endBpm) out.endBpm = endBpm;
+  // learner rate (rateEvents.ts): the acquisition recorded first stands (set once)
+  const acq = !a.acq ? b.acq : !b.acq ? a.acq : b.acq.day < a.acq.day ? b.acq : a.acq;
+  if (acq) {
+    out.acq = acq;
+    delete out.acqClean;
+  }
   // a ceiling the merged clean tempo already reached goes first (2 % for the item tempo's rounding), then the lower of the rest
   const live = (c: ItemState['ceil']) => {
     if (!c) return undefined;

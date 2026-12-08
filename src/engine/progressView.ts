@@ -239,11 +239,11 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
  * §3.3 the promotion round on offer for an Ear area, inside an Ear session only. Without the trial / round stores (before
  * TV pass 2 / phase E) nothing is ever offered (`kind: 'none'`).
  */
-export function earRoundOfferOf(area: EarArea, src: ProgressSources, opts: { inEarSession: boolean; today: string; dueToday?: (ex: string) => boolean }): RoundOffer {
+export function earRoundOfferOf(area: EarArea, src: ProgressSources, opts: { inEarSession: boolean; today: string; dueToday?: (ex: string) => boolean; /** The learner's pace in this area (learnerRate `ear:<area>`). */ pace?: number }): RoundOffer {
   if (!src.earTrials || !src.earRounds) return { kind: 'none', t: null, retry: false, minutes: 0, reason: 'not-ready', readiness: null };
   const now = src.now ?? Date.now();
   const trials = src.earTrials.trials(area);
   const rounds = src.earRounds.rounds(area);
   const level = earAreaLevel({ table: EAR_TABLE, area, placed: src.axis?.placedTier('ear', area) ?? null, trials, rounds, summaries: src.earRounds.summaries(), shownHW: src.axis?.shownHW('ear', area) ?? null, me: src.deviceId ?? 'this', now }).row.level;
-  return roundOffer({ table: EAR_TABLE, area, level, placed: src.axis?.placedTier('ear', area) ?? null, trials, rounds, summaries: src.earRounds.summaries(), me: src.deviceId ?? 'this', now, today: opts.today, warmth: warmEvidenceOf(trials), dueToday: opts.dueToday ?? (() => false), inEarSession: opts.inEarSession });
+  return roundOffer({ table: EAR_TABLE, area, level, placed: src.axis?.placedTier('ear', area) ?? null, trials, rounds, summaries: src.earRounds.summaries(), me: src.deviceId ?? 'this', now, today: opts.today, warmth: warmEvidenceOf(trials), dueToday: opts.dueToday ?? (() => false), inEarSession: opts.inEarSession, ...(opts.pace && opts.pace > 1 ? { pace: opts.pace } : {}) });
 }

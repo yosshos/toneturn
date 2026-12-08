@@ -30,6 +30,7 @@ import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { distinctKeys, returnBpm, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
+import { drillKnobs } from '../mastery/learnerRate';
 type T2 = { en: string; he: string };
 type Order = DrillSettings['keyOrder'];
 
@@ -151,6 +152,9 @@ export interface CoachState {
   rotate?: boolean;
   /** A teacher's "exactly this": the keys keep the level's own order (review N1). */
   exact?: boolean;
+  /** The learner's pace in this skill area (learnerRate / rateEvents, 2026-12-08), only when above 1: the structural knobs
+   *  (drillKnobs) — acquisition, visit length, new elements, the gate, the climb. Never a standard. */
+  pace?: number;
   /** SPEC-SPIRAL-PRACTICE §2.5: the items whose cold check (owner Q44/Q46: measuring take) was played this session (one each). */
   coldDone?: string[];
   /** Owner Q42 (warmUp.ts): the session's warm take on the main item missed — played once more at this ♩. */
@@ -359,6 +363,9 @@ export interface CoachBackground {
   spiral?: boolean;
   /** Owner 2026-12-06: the variation layer (dynamics, licks; variation.ts) off — the settings toggle "Variations". */
   noVary?: boolean;
+  /** The learner's pace in the family's skill area (learnerRate paceOf over rateEvents' drill events); absent = 1. A
+   *  teacher's "exactly this" ignores it (research §3(c) 6). */
+  pace?: number;
 }
 
 /** The first level of the family with a hands-together item: where a player past the basics starts. */
@@ -411,7 +418,7 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   // The probe only on a family never played, without a level test start, and not skipped.
   const fresh = !Object.values(items).some((x) => x.family === fam.id && x.takes > 0);
   const probe = fresh && bg.from === undefined && !bg.noProbe ? { takes: 0 } : null;
-  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}) };
+  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}), ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}) };
   // owner 2026-12-05 (one engine, two axes): By topic rotates the keys in visits (spiral.ts) — a teacher's "exactly this"
   // and today's walk keep their order
   if (bg.spiral && !bg.walk && !bg.exact && !src) {
@@ -497,7 +504,7 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   // where it left off), at most one key never played, the rest join by need
   const now = c.startedAt ?? Date.now();
   const cands: SelectCand[] = keys.map((k, i) => slotCand(String(k), i, level.specs.map((_, sp) => drillOf(level, sp, k, order)), items, now));
-  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), undefined, true);
+  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), drillKnobs(c.pace).newMax, true);
   // a key in the set due for its measuring take is not passed yet (clean at its tempo is not the pass rule): the rotation
   // must visit it, never skip it as done (it was left unmeasured for days)
   const dueSet = new Set(cands.filter((x) => x.due && sel.set.includes(x.id)).map((x) => Number(x.id)));
@@ -505,7 +512,7 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   c.keys = sel.order.map(Number);
   c.keyIdx = 0;
   const known = (id: string) => reachedBpm(achieved(items, drillOf(level, 0, Number(id), order))) > 0;
-  c.spiral = spiralStart('topic', sel.order, known, sel.set.length);
+  c.spiral = spiralStart('topic', sel.order, known, sel.set.length, drillKnobs(c.pace));
 }
 
 /**
@@ -541,14 +548,14 @@ function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemS
     const l = levelOf(fam, c.steps[i]);
     return slotCand(String(i), i, l.specs.map((_, sp) => drillOf(l, sp, keyOf(l), order)), items, now);
   });
-  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), undefined, true);
+  const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), drillKnobs(c.pace).newMax, true);
   const first = Number(sel.order[0]);
   if (first !== c.step) toStep(fam, c, first, items, order);
   const known = (id: string) => {
     const l = levelOf(fam, c.steps[Number(id)]);
     return reachedBpm(achieved(items, drillOf(l, 0, keyOf(l), order))) > 0;
   };
-  c.spiral = spiralStart('key', sel.order, known, sel.set.length);
+  c.spiral = spiralStart('key', sel.order, known, sel.set.length, drillKnobs(c.pace));
 }
 
 /** After a main take on the key axis of a list run: the visit's record; a step passed leaves the set (its next one comes
@@ -1191,7 +1198,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   const missedNps = (c.missLow ?? c0.missLow)?.[gid];
   /** §9.2b: the climb's context, the one helper every caller uses (tempoRule stepCtx): best, ceiling, today's start,
    *  reliable; the target added where the climb is still under it. */
-  const upCtx: UpCtx = stepCtx(itNow, { npb: npbT, now, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps });
+  const stepMul = drillKnobs(c.pace).stepMul;
+  const upCtx: UpCtx = { ...stepCtx(itNow, { npb: npbT, now, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps }), ...(stepMul > 1 ? { stepMul } : {}) };
   const praise = PRAISE[c.takes % PRAISE.length];
   const timeUp = now - c.startedAt >= (c.minutes ?? SESSION_MIN) * 60_000;
   // The click thins as the time holds (owner 2026-11-27): THIN_EVERY clean takes at a level → the same tempo with a
@@ -1463,7 +1471,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       const roof = Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target));
       // (just above the limit: one expected step over it, tempoRule typicalUpNps — §9.2b, no share of its own)
       const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round((typicalUpNps((c.limit * npbT) / 60) * 60) / npbT), take.bpm + 2) : roof) : target;
-      c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof), c.over ? upCtx : stepCtx(itNow, { npb: npbT, now, targetBpm: target, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps }));
+      c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof), c.over ? upCtx : { ...stepCtx(itNow, { npb: npbT, now, targetBpm: target, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps }), ...(stepMul > 1 ? { stepMul } : {}) });
       if (c.limit && take.bpm > c.limit) c.limit = take.bpm;
       const nb = coachTake(fam0, c, items, order, freeOk).bpm;
       // at the top of the arithmetic with nowhere to go: back a little and up again (never the same take)
