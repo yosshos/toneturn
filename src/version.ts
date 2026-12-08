@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.2',
+    date: '2026-12-08',
+    en: ['Today and the Drills hub in the new clean look', 'Drill areas fold into groups; a group you open stays open'],
+    he: ['מסך היום ומרכז התרגילים בעיצוב הנקי החדש', 'תחומי התרגילים מקובצים; קבוצה שפתחת נשארת פתוחה'],
+  },
+  {
     version: '0.195.1',
     date: '2026-12-08',
     en: ['Pieces: a mistake in a hard spot now goes straight to that spot, and the rest of the piece keeps its tempo', 'Pieces: when a spot is far off, the coach offers a pass without the click first', 'Pieces: the spot loop climbs to the tempo of the rest of the piece and needs three clean takes in a row, then joins backwards; the whole piece comes once at the end', 'Pieces: the next day starts on your hard bars; practice minutes are saved even if you leave without Done'],
