@@ -28,11 +28,9 @@ describe('the synced book', () => {
     const b = bookWithEvents(undefined, 'piece:piano', FAST)!;
     expect(bookWithEvents(b, 'piece:piano', [])).toBe(b);
     const r = paceOf(b, 'piece:piano', '2026-11-10');
-    expect(r.pace).toBe(1); // speed-up waits for a week from the first move
+    expect(r.pace).toBeGreaterThan(1); // up as far as the shrunk estimate supports at once (no weekly cap, 2026-12-08)
     expect(r.book!['piece:piano'].appliedDay).toBe('2026-11-10');
-    const later = paceOf(r.book, 'piece:piano', '2026-11-24');
-    expect(later.pace).toBeGreaterThan(1);
-    expect(paceOf(later.book, 'piece:piano', '2026-11-24').book).toBe(later.book);
+    expect(paceOf(r.book, 'piece:piano', '2026-11-10').book).toBe(r.book);
     expect(paceOf(undefined, 'piece:guitar', '2026-11-24')).toEqual({ pace: 1, book: undefined });
   });
   it('two devices join: the union of the events, the later applied pace (a tie: the slower)', () => {

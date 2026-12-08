@@ -38,6 +38,73 @@ export const RATE_KEEP_DAYS = 84;
 const R0 = -0.03;
 
 const H8 = 8 * 3_600_000;
+/** Answers in a day for its accuracy to count fully in an ear event (fewer: the event's weight falls in proportion). */
+export const EAR_FULL_N = 20;
+
+/** Backfill (owner 2026-12-08: the practice learners already have counts at once): the weights of the two kinds of evidence
+ *  read from the pass log alone — a day-to-day gain without the minutes snapshot, and an element's first-day climb. */
+export const DAY_GAIN_W = 0.5;
+export const CLIMB_W = 0.3;
+/** The population's best clean tempo on an element's first day, as a share of its target (the simulation's average
+ *  learner reads z = 0 with it; a seed, like DRILL_GAIN). The day's minutes are not used: a log of clean takes only
+ *  (misses are not logged) gives no honest effort, so the evidence is how far the first day got, weighted low. */
+export const CLIMB_SHARE = 0.8;
+/** A gap between two logged takes longer than this is a break: it counts this much. */
+const GAP_CAP_MIN = 3;
+
+/** The pass log by local day: each day's first and best clean tempo and its active minutes (gaps between logged takes,
+ *  capped, plus one take). The log, else the history's day points for items from before it. */
+function logDays(st: ItemState): { day: string; first: number; best: number; minutes: number }[] {
+  const log = (st.passLog?.length ? st.passLog : (st.history ?? []).filter((h) => !h.kind)).map((x) => ({ at: x.at, bpm: x.bpm })).filter((x) => x.bpm > 0);
+  log.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const out: { day: string; first: number; best: number; minutes: number }[] = [];
+  let prevAt = 0;
+  for (const x of log) {
+    const day = localDayOf(x.at);
+    const t = Date.parse(x.at);
+    let d = out[out.length - 1];
+    if (!d || d.day !== day) {
+      out.push((d = { day, first: x.bpm, best: x.bpm, minutes: 0.5 }));
+    } else {
+      d.minutes += Math.min(GAP_CAP_MIN, Math.max(0, (t - prevAt) / 60_000));
+      if (x.bpm > d.best) d.best = x.bpm;
+    }
+    prevAt = t;
+  }
+  return out;
+}
+
+/**
+ * The backfill events of one item from its pass log (no new data needed): `day:` — a day-to-day gain (each practice day's
+ * first clean tempo in log units of the target, the day before's active minutes; weight DAY_GAIN_W) for the day pairs the
+ * cold log with minutes does not already cover; `climb:` — how far the element's first day got (its best clean tempo as a
+ * share of the target, against CLIMB_SHARE; weight CLIMB_W; past the target too: a learner who goes far beyond it on day one is
+ * fast). `covered`: days that already have a cold-pair event.
+ */
+export function drillLogEvents(st: ItemState, covered: ReadonlySet<string> = new Set()): RateEvent[] {
+  const target = st.targetBpm ?? 0;
+  const days = logDays(st);
+  const out: RateEvent[] = [];
+  if (!days.length) return out;
+  if (target > 0) {
+    for (let i = 1; i < days.length; i++) {
+      const a = days[i - 1];
+      const b = days[i];
+      if (covered.has(b.day)) continue;
+      const u = (bpm: number) => Math.min(0, Math.log(bpm / target));
+      const ev = coldGainEvent(`day:${st.itemId}`, { u: u(a.first), day: a.day }, { u: u(b.first), day: b.day }, a.minutes, DRILL_GAIN);
+      if (ev) out.push({ ...ev, w: DAY_GAIN_W });
+    }
+  }
+  // the first day's climb, only when the log starts with the item (its first take that day: no earlier play)
+  const d0 = days[0];
+  const firstPlay = [st.history?.[0]?.at, st.passLog?.[0]?.at].filter((x): x is string => !!x).sort()[0];
+  if (target > 0 && firstPlay && localDayOf(firstPlay) === d0.day) {
+    const z = Math.max(-1.5, Math.min(1.5, Math.log(d0.best / target / CLIMB_SHARE)));
+    out.push({ item: `climb:${st.itemId}`, day: d0.day, z, w: CLIMB_W });
+  }
+  return out;
+}
 
 /** One drill item's events: gain pairs, its acquisition, and its retention events (separately). */
 export function drillItemEvents(st: ItemState): { gain: RateEvent[]; ret: RateEvent[] } {
@@ -71,6 +138,8 @@ export function drillItemEvents(st: ItemState): { gain: RateEvent[]; ret: RateEv
       ret.push({ item: `ret:${st.itemId}`, day: f.day, z: Math.max(-1.5, Math.min(1.5, (r - R0) / 0.1)) });
     }
   }
+  // the backfill from the pass log (the day pairs the cold log with minutes does not cover)
+  gain.push(...drillLogEvents(st, new Set(gain.map((e) => e.day))));
   if (st.acq && st.acq.takes > 0 && st.acq.day) gain.push({ item: `acq:${st.itemId}`, day: st.acq.day, z: Math.max(-0.75, Math.min(0.5, 0.5 * Math.log(ACQ_EXPECT / st.acq.takes))) });
   return { gain, ret };
 }
@@ -119,7 +188,8 @@ export function earRateEvents(trials: readonly EarTrial[], dayOf: (ts: number) =
       const b = days[i];
       if (b.ts - a.ts < H8) continue;
       const ev = coldGainEvent(`ear:${ex}`, { u: u(a), day: a.day }, { u: u(b), day: b.day }, b.idx - a.idx, gain);
-      if (ev) out.push(ev);
+      // a day of few answers is a noisy accuracy: the pair counts by its smaller day (full from EAR_FULL_N answers)
+      if (ev) out.push({ ...ev, w: Math.min(1, Math.min(a.n, b.n) / EAR_FULL_N) });
     }
   }
   return out;

@@ -83,7 +83,7 @@ describe('the shared tempo estimator', () => {
 
 describe('the shared learner-rate estimator', () => {
   const ev = (item: string, day: string, z: number) => ({ item, day, z });
-  it('no pace before enough evidence (6 cold pairs, 3 days, 2 elements); shrunk to the prior', () => {
+  it('no pace before enough evidence (3 days, 2 elements); shrunk to the prior', () => {
     let r: RateRecord = emptyRate('piece');
     for (let i = 0; i < 5; i++) r = addRateEvent(r, ev('a', `2026-12-0${i + 1}`, 0.8));
     expect(rateEstimate(r, '2026-12-08').ready).toBe(false);
@@ -94,14 +94,18 @@ describe('the shared learner-rate estimator', () => {
     expect(e.z).toBeGreaterThan(0);
     expect(e.z).toBeLessThan(0.8);
   });
-  it('the pace is clamped 0.67–1.28; down at once, up by at most +0.05 a week', () => {
+  it('the pace is clamped 0.67–1.28; down at once, up as far as the shrunk estimate supports (no weekly cap)', () => {
     let r: RateRecord = emptyRate('piece');
     for (let i = 0; i < 40; i++) r = addRateEvent(r, ev(i % 2 ? 'a' : 'b', `2026-11-${10 + (i % 20)}`, 1.5));
     expect(paceTarget(rateEstimate(r, '2026-12-01'))).toBeCloseTo(PACE_MAX);
     r = stepPace(r, '2026-12-01');
-    expect(r.applied).toBe(1);
-    r = stepPace(r, '2026-12-08');
-    expect(r.applied).toBeCloseTo(1.05);
+    expect(r.applied).toBeCloseTo(PACE_MAX);
+    // a few events move the shrunk estimate only a little: the confidence is the shrinkage
+    let few: RateRecord = emptyRate('piece');
+    for (const [it, d] of [['a', '2026-11-10'], ['b', '2026-11-11'], ['a', '2026-11-12']] as const) few = addRateEvent(few, ev(it, d, 0.3));
+    few = stepPace(few, '2026-11-12');
+    expect(few.applied).toBeGreaterThan(1);
+    expect(few.applied).toBeLessThan(1.15);
     let s: RateRecord = emptyRate('piece');
     for (let i = 0; i < 40; i++) s = addRateEvent(s, ev(i % 2 ? 'a' : 'b', `2026-11-${10 + (i % 20)}`, -1.5));
     s = stepPace(s, '2026-12-01');
