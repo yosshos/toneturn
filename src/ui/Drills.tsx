@@ -9,6 +9,7 @@ import { courseFamilies } from '../engine/courseSections';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
 import { KeysSoundButton } from './KeysSound';
+import { TalkToggle } from './TalkToggle';
 import { dailyMinutesOf } from '../engine/practiceSession';
 import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
@@ -735,6 +736,8 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
         <span className="st-title"><BidiText text={title} /></span>
       ) : typeof title === 'string' ? <BidiText text={title} /> : title}</h1>
       {spark}
+      {/* L-147 (acceptance 2026-12-08): reading mode at the top of a practice run, as in lessons and games */}
+      {view.k === 'run' && <TalkToggle compact lang={lang === 'he' ? 'he' : 'en'} />}
       {settings.midiInput && settings.activeCourse !== 'drums' && <KeysSoundButton on={settings.midiSound !== false} toggle={() => onSettings({ midiSound: settings.midiSound === false, midiSoundAsked: true })} lang={lang === 'he' ? 'he' : 'en'} />}
       <ReportButton />
     </header>
