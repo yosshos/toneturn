@@ -385,6 +385,20 @@ def write_second(dcml_tsv, verdicts, title, composer, out_xml, out_expected):
                             break
                         nn = nxt[0]
     verdicts['_moved'] = moved
+    # a moved tenor note whose key the alto strikes again while the tenor still holds it (a unison re-strike printed in
+    # both sources: R 179 bar 17, tenor E♭4 dotted quarter, alto E♭4 on beat 4): one hand has one key, so the held
+    # note ends where the key is struck again (the rule scripts/mutopia/toxml.py prepare() applies to every piece)
+    cut = 0
+    for n in notes:
+        if not n.get('rh'):
+            continue
+        again = [m for m in notes if m is not n and m['staff'] == 1 and m['midi'] == n['midi'] and m['bar'] == n['bar']
+                 and not m['tie_stop'] and n['at'] < m['at'] < n['at'] + n['dur']]
+        if again:
+            assert not n['tie_start'], f'bar {n["bar"]}: a re-struck tenor note tied on'
+            n['dur'] = min(m['at'] for m in again) - n['at']
+            cut += 1
+    verdicts['_cut'] = cut
     for b, at, voice in verdicts.get('fermatas', []):
         hit = [n for n in notes if n['bar'] == b and n['at'] == F(at) and n['voice'] == voice]
         assert hit, f'fermata at bar {b} {at} voice {voice}: no note'

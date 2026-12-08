@@ -137,6 +137,53 @@ def prepare(evs, names, mode):
     return mains + [e for e in out if e.grace], cut
 
 
+SPAN = 17  # src/engine/library/validate.ts SPAN_ERROR: a chord this wide does not fit one hand
+
+
+def reach(evs, names):
+    """The hand that can reach it (2026-12-08): where the notes one hand strikes together span SPAN semitones or more
+    (two voices on one staff), the inner note nearest the other hand moves to the other hand, as editions and
+    teachers distribute it, but only when the other hand can take it there: its own chord at that onset (with the note)
+    stays under SPAN, and the key is not already sounding in that hand. Pitches, onsets and lengths never change.
+    Returns (events, notes moved, chords still too wide)."""
+    mains = [e for e in evs if not e.grace]
+    other = {names[0]: names[1], names[1]: names[0]}
+    moved = 0
+    changed = True
+    while changed:
+        changed = False
+        by = {}
+        for e in mains:
+            by.setdefault((e.staff, e.t), []).append(e)
+        for (st, t), grp in sorted(by.items(), key=lambda kv: (kv[0][1], str(kv[0][0]))):
+            ms = [e.p.midi() for e in grp]
+            if max(ms) - min(ms) < SPAN:
+                continue
+            upper = st == names[0]
+            # the inner note nearest the other hand: the lowest of the right hand, the highest of the left
+            cand = min(grp, key=lambda e: e.p.midi()) if upper else max(grp, key=lambda e: e.p.midi())
+            o = other[st]
+            there = [e.p.midi() for e in by.get((o, t), [])] + [cand.p.midi()]
+            if max(there) - min(there) >= SPAN:
+                continue
+            if any(e.staff == o and e.p.midi() == cand.p.midi() and e.t < t + cand.dur and t < e.t + e.dur for e in mains):
+                continue
+            # the moved note must stay on its side: not above the right hand's lowest remaining note (left hand) / not
+            # below the left hand's highest (right hand) at that onset
+            rest = [e.p.midi() for e in grp if e is not cand]
+            if not rest:
+                continue
+            cand.staff = o
+            moved += 1
+            changed = True
+            break
+    by = {}
+    for e in mains:
+        by.setdefault((e.staff, e.t), []).append(e.p.midi())
+    left = sum(1 for ms in by.values() if max(ms) - min(ms) >= SPAN)
+    return evs, moved, left
+
+
 def build(tl, evs, tempo_qpm, title, staves=2):
     """Returns (xml text, info, final events, segments or None). `staves`: 2 (piano: right and left hand) or 1 (guitar:
     one treble staff, its voices kept; the app's guitar adapter reads the lower voice as the bass)."""
@@ -154,6 +201,13 @@ def build(tl, evs, tempo_qpm, title, staves=2):
         cands.append((span_errors(pe), 0 if mode == 'display' else 1, mode, pe, cut))
     cands.sort(key=lambda c: (c[0], c[1]))
     _, _, hand_mode, evs, cut = cands[0]
+    reach_moved = 0
+    if staves == 2 and span_errors(evs):
+        evs, reach_moved, _ = reach(evs, names)
+        if reach_moved:
+            hand_mode += '+reach'
+            evs, cut2 = prepare(evs, names, 'display')
+            cut += cut2
     end = tl.end
     times = [(t, n, d) for t, n, d in tl.times]
     if not times:
@@ -175,7 +229,7 @@ def build(tl, evs, tempo_qpm, title, staves=2):
             marks_ok = False
     if tl.repeats and marks_ok and not parser_order_ok(bars, tl):
         marks_ok = False  # the app's repeat reader would play another order: write the repeats out
-    info = {'repeats': len(tl.repeats), 'written_out': False, 'hands': hand_mode, 'restruck_cut': cut,
+    info = {'repeats': len(tl.repeats), 'written_out': False, 'hands': hand_mode, 'restruck_cut': cut, 'reach_moved': reach_moved,
             'cross_staff': sum(1 for e in evs if not e.grace and e.home in names and e.home != e.staff)}
     final_printed = evs
     segs_out = segments(tl) if tl.repeats else None
