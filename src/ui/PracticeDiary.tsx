@@ -4,7 +4,8 @@
 // day by day, and the plateau detector's suggestions (engine/plateau.ts). Journal: one entry per day — what was
 // played and the player's notes, searchable (engine/journal.ts).
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { niceTicks, useWidth } from './chartAxis';
 import { useLedger } from './useLedger';
 import { courseOf, type CourseId } from '../engine/courses';
 import { journalDays, latestNext, searchJournal, type JournalDay } from '../engine/journal';
@@ -44,7 +45,7 @@ export const DX = {
   title: { en: 'Practice diary', he: 'יומן אימון' },
   back: { en: 'Back', he: 'חזרה' },
   tabs: { time: { en: 'Time', he: 'זמן' }, quality: { en: 'Quality', he: 'איכות' }, journal: { en: 'Journal', he: 'יומן' } },
-  frames: { week: { en: 'This week', he: 'השבוע' }, last: { en: 'Last week', he: 'שבוע שעבר' }, d30: { en: '30 days', he: '30 יום' } },
+  frames: { week: { en: 'This week', he: 'השבוע' }, last: { en: 'Last week', he: 'שבוע שעבר' }, d30: { en: '30 days', he: '30 יום' }, w8: { en: '8 weeks', he: '8 שבועות' } },
   inApp: { en: 'measured in the app', he: 'נמדד באפליקציה' },
   offApp: { en: 'logged away from it', he: 'נרשם מחוץ לה' },
   none: { en: 'No practice measured here yet. The clock runs while you play: lessons, drills, games, songs.', he: 'עדיין לא נמדד כאן אימון. השעון רץ בזמן שמנגנים: שיעורים, תרגילים, משחקים, שירים.' },
@@ -165,6 +166,64 @@ function QualityBar({ by, lang }: { by: Record<Quality, number>; lang: Lang }) {
   );
 }
 
+/** Owner 2026-12-06: the columns follow the chosen frame, one per day (this week, last week, 30 days), each labelled
+ *  with its own day; drawn at the real width so the labels are true-size; minute ticks with faint gridlines. The same
+ *  three layers as the weeks: deliberate time at the foot, the rest of the app time above, logged time on top. */
+function DayColumns({ l, from, to, lang }: { l: PracticeLedger; from: string; to: string; lang: Lang }) {
+  const box = useRef<HTMLDivElement>(null);
+  const W = useWidth(box);
+  const days: string[] = [];
+  for (let d = from; d <= to && days.length < 62; d = addDay(d, 1)) days.push(d);
+  const cols = days.map((d) => ({ day: d, ...summarize(l, d, d) }));
+  if (!cols.some((c) => c.ms > 0)) return null;
+  const maxMin = Math.max(...cols.map((c) => c.ms / 60000), 1);
+  const ticks = niceTicks(0, maxMin, 4);
+  const top = ticks[ticks.length - 1] || maxMin;
+  const H = 150;
+  const pad = { l: 30, r: 6, t: 8, b: 20 };
+  const plotW = Math.max(60, W - pad.l - pad.r);
+  const cw = plotW / cols.length;
+  const bw = Math.max(3, Math.min(28, cw * 0.62));
+  const yOf = (min: number) => pad.t + (1 - min / top) * (H - pad.t - pad.b);
+  const short = cols.length <= 8;
+  const every = short ? 1 : Math.max(1, Math.ceil(cols.length / Math.max(2, Math.floor(plotW / 56))));
+  const wd = (d: string) => {
+    const [y, m, dd] = d.split('-').map(Number);
+    return new Date(y, m - 1, dd).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'short' });
+  };
+  return (
+    <div ref={box} className="pd-days" dir="ltr">
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ height: H }} role="img" aria-label={cols.map((c) => `${fmtDay(c.day, lang)} ${fmtDuration(c.ms, lang)}`).join(', ')}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={pad.l} x2={W - pad.r} y1={yOf(t)} y2={yOf(t)} className={t === 0 ? 'pd-axis' : 'pd-grid'} />
+            <text x={pad.l - 5} y={yOf(t) + 3.5} textAnchor="end" className="pd-col-lab">{t}</text>
+          </g>
+        ))}
+        {cols.map((c, i) => {
+          const x = pad.l + i * cw + (cw - bw) / 2;
+          const q = c.quality / 60000, r = (c.inApp - c.quality) / 60000, o = (c.ms - c.inApp) / 60000;
+          const y0 = yOf(0);
+          const hq = y0 - yOf(q), hr = y0 - yOf(r), ho = y0 - yOf(o);
+          const lab = short ? `${wd(c.day)} ${Number(c.day.slice(8))}` : fmtDay(c.day, lang);
+          return (
+            <g key={c.day} data-pd-day={c.day}>
+              <title>{`${fmtDay(c.day, lang)}: ${fmtDuration(c.ms, lang)}`}</title>
+              {hq > 0 && <rect className="pd-col-q" x={x} y={y0 - hq} width={bw} height={hq} rx={Math.min(3, bw / 3)} />}
+              {hr > 0 && <rect className="pd-col-r" x={x} y={y0 - hq - hr} width={bw} height={hr} rx={Math.min(3, bw / 3)} />}
+              {ho > 0 && <rect className="pd-col-o" x={x} y={y0 - hq - hr - ho} width={bw} height={ho} rx={Math.min(3, bw / 3)} />}
+              {(i % every === 0 || i === cols.length - 1) && (i === cols.length - 1 || cols.length - 1 - i >= every * 0.6) && (
+                <text x={x + bw / 2} y={H - 6} textAnchor="middle" className="pd-col-lab">{lab}</text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <small className="pd-days-unit">{lang === 'he' ? 'דקות ביום' : 'Minutes a day'}</small>
+    </div>
+  );
+}
+
 /** Eight weeks as columns: deliberate time at the foot, the rest of the app time above, logged time on top. */
 function WeekColumns({ l, today, lang, course }: { l: PracticeLedger; today: string; lang: Lang; course?: CourseId }) {
   const ws = weekTotals(l, today, 8, course);
@@ -219,10 +278,10 @@ function Rows({ rows, lang }: { rows: { k: string; label: ReactNode; ms: number;
   );
 }
 
-type Frame = 'week' | 'last' | 'd30';
+type Frame = 'week' | 'last' | 'd30' | 'w8';
 const rangeOf = (f: Frame, today: string): [string, string] => {
   const w = weekStart(today);
-  return f === 'week' ? [w, today] : f === 'last' ? [addDay(w, -7), addDay(w, -1)] : [addDay(today, -29), today];
+  return f === 'week' ? [w, today] : f === 'last' ? [addDay(w, -7), addDay(w, -1)] : f === 'w8' ? [addDay(w, -49), today] : [addDay(today, -29), today];
 };
 
 function TimeTab({ lang, l, progress, today, skillNames, label, weeklyTarget, onWeekly, multiCourse }: { lang: Lang; l: PracticeLedger; progress: Progress; today: string; skillNames: Record<string, string>; label: (id: string) => string | null; weeklyTarget: number; onWeekly: (n: number) => void; multiCourse: boolean }) {
@@ -272,7 +331,7 @@ function TimeTab({ lang, l, progress, today, skillNames, label, weeklyTarget, on
           )}
         </small>
         {!s.ms && <p className="field-hint">{DX.none[lang]}</p>}
-        <WeekColumns l={l} today={today} lang={lang} />
+        {frame === 'w8' ? <WeekColumns l={l} today={today} lang={lang} /> : <DayColumns l={l} from={from} to={to} lang={lang} />}
         <small className="field-hint">{DX.idle[lang]}</small>
       </section>
       {multiCourse && Object.keys(s.byCourse).length > 1 && (
