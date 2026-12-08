@@ -10,8 +10,10 @@
 // of a unit stayed near 0.016–0.019 log units at every distance). One event z = ln((obs + c)/(exp + c)).
 //
 // The estimate: Bayesian shrinkage to the prior (a weak global factor, τ ≈ 0.25 between learners: ±30 %), one value per
-// (element, day), weights halving every 6 weeks. It acts only on enough evidence (≥ 6 cold pairs on ≥ 3 days across ≥ 2
-// elements); then the pace m = exp(clamp(ẑ, −0.4, +0.25)) ∈ 0.67–1.28. Slow down at once; speed up by at most +0.05 a week.
+// (element, day), weights halving every 6 weeks (and an event's own weight `w`: a weaker kind of evidence counts less). It
+// acts once the evidence spans ≥ 3 days and ≥ 2 elements; then the pace m = exp(clamp(ẑ, −0.4, +0.25)) ∈ 0.67–1.28 — up as
+// far as the shrunk estimate supports and down at once (owner 2026-12-08: the confidence comes from the shrinkage — a few
+// events move ẑ little — not from a calendar cap; the +0.05-a-week cap is gone).
 //
 // The rate changes PACING, never standards: what counts as clean, passed, a level or a unit mastered is untouched. It
 // drives structural knobs (paceKnobs): visit length, how soon new material opens, the climb (within ~0.7 of a step), and
@@ -24,6 +26,9 @@ export interface RateEvent {
   day: string;
   /** ln((observed + c) / (expected + c)). */
   z: number;
+  /** The event's weight (absent = 1): a weaker kind of evidence (a day-based gain without the minutes, an in-session
+   *  climb) counts less in the shrinkage. */
+  w?: number;
 }
 
 export interface RateRecord {
@@ -35,17 +40,17 @@ export interface RateRecord {
   appliedDay: string;
 }
 
-/** Evidence before the pace moves: cold pairs, distinct days, distinct elements. */
-export const RATE_MIN_PAIRS = 6;
+/** Evidence before the pace moves: distinct days and distinct elements (owner 2026-12-08: 3 days, 2 exercises). */
 export const RATE_MIN_DAYS = 3;
 export const RATE_MIN_ITEMS = 2;
-/** Pace bounds and the weekly speed-up cap. */
+/** Pace bounds. */
 export const PACE_MIN = 0.67;
 export const PACE_MAX = 1.28;
-export const PACE_UP_WEEK = 0.05;
 /** Between-learner spread (log) and event noise: k = σ²/τ² ≈ 8 events to half-trust the learner. */
 export const RATE_TAU = 0.25;
-export const RATE_SIGMA = 0.7;
+export const RATE_SIGMA = 0.85;
+/** A rise uses the posterior's lower side: ẑ − this many posterior sd (the shrinkage's own confidence, no calendar cap). */
+export const RATE_UP_SD = 0.25;
 /** The population's gain a minute on an element at first (log units) — the expected curve's slope. */
 export const RATE_GAIN = 0.016;
 /** Offset of the log ratio (log units: half a tempo step) and its clamp. */
@@ -53,6 +58,8 @@ const C = 0.02;
 const Z_MAX = 1.5;
 const RATE_EVENTS_MAX = 200;
 const HALF_LIFE_DAYS = 42;
+/** The weight of the learner's pooled estimate as an area's prior mean (rates are largely task-specific). */
+const PRIOR_W = 0.3;
 
 const dayNum = (d: string): number => {
   const t = Date.parse(`${d.slice(0, 10)}T12:00:00Z`);
@@ -102,12 +109,14 @@ export interface RateEstimate {
  */
 export function rateEstimate(rec: RateRecord, today: string, globalZ = 0): RateEstimate {
   const t = dayNum(today);
-  // one value per (element, day)
-  const per = new Map<string, { z: number; n: number; day: string; item: string }>();
+  // one value per (element, day): the weighted mean of its events, weighted by their mean weight
+  const per = new Map<string, { z: number; w: number; n: number; day: string; item: string }>();
   for (const e of rec.events) {
     const k = `${e.item}|${e.day}`;
-    const x = per.get(k) ?? { z: 0, n: 0, day: e.day, item: e.item };
-    x.z += e.z;
+    const x = per.get(k) ?? { z: 0, w: 0, n: 0, day: e.day, item: e.item };
+    const w = Math.max(0, Math.min(1, e.w ?? 1));
+    x.z += w * e.z;
+    x.w += w;
     x.n++;
     per.set(k, x);
   }
@@ -117,36 +126,40 @@ export function rateEstimate(rec: RateRecord, today: string, globalZ = 0): RateE
   const items = new Set<string>();
   for (const x of per.values()) {
     const age = Number.isFinite(t) ? Math.max(0, t - dayNum(x.day)) : 0;
-    const w = 0.5 ** (age / HALF_LIFE_DAYS);
+    if (!(x.w > 0)) continue;
+    const w = 0.5 ** (age / HALF_LIFE_DAYS) * (x.w / x.n);
     sw += w;
-    swz += w * (x.z / x.n);
+    swz += w * (x.z / x.w);
     days.add(x.day);
-    items.add(x.item);
+    // (an element's kinds of evidence — `acq:` / `climb:` / `day:` prefixes — are one element)
+    items.add(x.item.replace(/^(acq|climb|day|ret):/, ''));
   }
-  const prior = 0.3 * globalZ;
+  const prior = PRIOR_W * globalZ;
   const prec = sw / RATE_SIGMA ** 2 + 1 / RATE_TAU ** 2;
   const z = (swz / RATE_SIGMA ** 2 + prior / RATE_TAU ** 2) / prec;
   const sd = Math.sqrt(1 / prec);
-  const ready = per.size >= RATE_MIN_PAIRS && days.size >= RATE_MIN_DAYS && items.size >= RATE_MIN_ITEMS;
+  const ready = days.size >= RATE_MIN_DAYS && items.size >= RATE_MIN_ITEMS;
   return { z, sd, n: per.size, days: days.size, items: items.size, ready };
 }
 
 /** The pace the estimate asks for (1 before enough evidence). */
 export function paceTarget(est: RateEstimate): number {
   if (!est.ready) return 1;
-  return Math.exp(Math.max(Math.log(PACE_MIN), Math.min(Math.log(PACE_MAX), est.z)));
+  // up only on the part of the posterior the evidence is sure of (ẑ − RATE_UP_SD·sd, never below 0): with few or mixed
+  // events the posterior is wide and the rise small; down on ẑ itself (slowing down is the safe side)
+  const z = est.z > 0 ? Math.max(0, est.z - RATE_UP_SD * est.sd) : est.z;
+  return Math.exp(Math.max(Math.log(PACE_MIN), Math.min(Math.log(PACE_MAX), z)));
 }
 
-/** Move the applied pace toward the target: down at once, up by at most PACE_UP_WEEK a week since it last moved. */
+/** The applied pace follows the estimate (owner 2026-12-08): down at once, and up as far as the shrunk estimate supports
+ *  — the shrinkage is the confidence (few or mixed events keep ẑ near the prior), no calendar cap. */
 export function stepPace(rec: RateRecord, today: string, globalZ = 0): RateRecord {
   const target = paceTarget(rateEstimate(rec, today, globalZ));
   const cur = rec.applied || 1;
-  if (!rec.appliedDay) return target === cur ? rec : { ...rec, applied: target < cur ? target : cur, appliedDay: today };
-  if (target <= cur) return target === cur ? rec : { ...rec, applied: target, appliedDay: today };
-  const weeks = Math.max(0, (dayNum(today) - dayNum(rec.appliedDay)) / 7);
-  if (!(weeks > 0)) return rec;
-  const next = Math.min(target, cur + PACE_UP_WEEK * weeks);
-  return next === cur ? rec : { ...rec, applied: next, appliedDay: today };
+  if (target === cur) return rec;
+  // before any evidence the pace never moved: nothing to record
+  if (!rec.appliedDay && target === 1) return rec;
+  return { ...rec, applied: target, appliedDay: today };
 }
 
 /** The structural knobs a pace drives (every one bounded; m ≤ 1 gives the defaults exactly). */
@@ -192,29 +205,33 @@ export function paceKnobs(m: number, base: { visitTakes: number; newMax: number;
  *  element; the bigger climb helped only fast learners and shorter visits only the fastest (both cost an average learner
  *  passes), so they wait for m 1.15 and 1.2. More challenges helped no one in the simulation: the challenge draw stays. */
 export interface DrillKnobs {
-  /** Clean pulsed takes that acquire a new slot (SPIRAL D1: 2; 1 from m 1.05 - "fewer confirming takes"). */
+  /** Clean pulsed takes that acquire a new slot (SPIRAL D1: 2; 1 from DRILL_KNOB_FROM - "fewer confirming takes"). */
   acquire: number;
   /** Takes in a rotation visit once acquired (3; 2 from m 1.2). */
   visitTakes: number;
-  /** Brand-new elements a session may open (select.ts SELECT_NEW_MAX 1; 2 from m 1.05). */
+  /** Brand-new elements a session may open (select.ts SELECT_NEW_MAX 1; 2 from DRILL_KNOB_FROM). */
   newMax: number;
-  /** The partial pass that opens the next element / tier rung: the gap to the target at most this (0.5; up to 0.62). */
+  /** The partial pass that opens the next element / tier rung: the gap to the target at most this (0.5; up to 0.62 from
+   *  DRILL_KNOB_FROM). */
   gateGap: number;
-  /** The clean climb's multiplier on stepCap x q (1; sqrt(m) from m 1.15, at most 1.15 - research: k = m^0.5 in 0.85-1.15). */
+  /** The clean climb's multiplier on stepCap x q (1; sqrt(m) from DRILL_KNOB_FROM, at most 1.15 - research: k = m^0.5). */
   stepMul: number;
 }
 export const DRILL_DEFAULTS: DrillKnobs = { acquire: 2, visitTakes: 3, newMax: 1, gateGap: 0.5, stepMul: 1 };
 /** Within 5 % of 1 a pace is the estimate's noise: the drill and ear knobs stay at today's constants. */
 export const KNOB_FROM = 1.05;
+/** The drill knobs wait for a clearly fast learner (2026-12-08 simulation, 64 learners a kind: each knob alone at pace
+ *  1.05-1.15 cost a fast learner passes in the first 3 weeks; from about 1.2 they help the very fast). */
+export const DRILL_KNOB_FROM = 1.18;
 export function drillKnobs(m: number | undefined): DrillKnobs {
   const x = Math.max(PACE_MIN, Math.min(PACE_MAX, m || 1));
   if (x < KNOB_FROM - 1e-9) return { ...DRILL_DEFAULTS };
   return {
-    acquire: 1,
+    acquire: x >= DRILL_KNOB_FROM ? 1 : 2,
     visitTakes: x >= 1.2 ? 2 : 3,
-    newMax: 2,
-    gateGap: Math.min(0.62, 0.5 + 0.5 * Math.log(x)),
-    stepMul: x >= 1.15 ? Math.min(1.15, Math.sqrt(x)) : 1,
+    newMax: x >= DRILL_KNOB_FROM ? 2 : 1,
+    gateGap: x >= DRILL_KNOB_FROM ? Math.min(0.62, 0.5 + 0.5 * Math.log(x)) : 0.5,
+    stepMul: x >= DRILL_KNOB_FROM ? Math.min(1.15, Math.sqrt(x)) : 1,
   };
 }
 
@@ -310,7 +327,13 @@ export function paceOf(book: RateBook | undefined, area: string, today: string):
   const g = globalRateOf(book, today);
   const inh = inheritedPace(book, area, today);
   const est = rateEstimate(before, today, g);
-  if (!est.ready && !before.appliedDay) return { pace: inh, book };
+  if (!est.ready && !before.appliedDay) {
+    // the inherited pace is the prior of the area's shrinkage (2026-12-08): the area's own first events, too few to act on
+    // by themselves, already pull it back when they disagree (an average learner here who was fast on pieces), never above it
+    if (inh <= 1 || !before.events.length) return { pace: inh, book };
+    const own = rateEstimate(before, today, Math.log(inh) / PRIOR_W);
+    return { pace: Math.max(1, Math.min(inh, Math.exp(own.z))), book };
+  }
   const seeded = est.ready && !before.appliedDay && inh > 1 ? { ...before, applied: Math.max(1, Math.min(inh, paceTarget(est))) } : before;
   const r = stepPace(seeded, today, g);
   return { pace: r.applied || 1, book: r === before ? book : { ...(book ?? {}), [area]: r } };
