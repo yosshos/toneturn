@@ -32,7 +32,7 @@
 .pb-seg.now { color: var(--ink, #1e1033); font-weight: 700; box-shadow: inset 0 -3px 0 #0b7a6d; }
 .cl-memory { align-self: center; }
 
-/* the library rows shared with My pieces (the library screen itself: studio-chrome.css, .c2-lib) */
+/* the library rows shared with My pieces (the library screen itself: kit.css, .lb) */
 .cl-lib { display: flex; flex-direction: column; gap: 10px; }
 .cl-level { margin: 8px 0 2px; font-size: 0.95rem; display: flex; align-items: baseline; gap: 8px; }
 .cl-list { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; }
