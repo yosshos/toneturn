@@ -19,6 +19,7 @@ import type { LickContext } from '../engine/licks';
 import type { Stimulus } from '../engine/lesson';
 import { renderStimulus } from '../engine/lesson';
 import { Icon } from './icons';
+import { LineIcon } from './LineIcon';
 import { piano } from './services';
 import '../theoryhelp.css';
 
@@ -203,16 +204,17 @@ export function CourseLearnCard({ lang, course, learned, onOpen }: { lang: Lang;
   return (
     <button type="button" className="set-card in-entry course-learn" onClick={open} data-course-learn={course}>
       <span className="in-entry-n">
-        <Icon k="book" size={22} />
+        <LineIcon k="theory" size={20} />
       </span>
       <span className="in-entry-text">
         <b>{he ? 'ללמוד את התאוריה' : 'Learn the theory'}</b>
         <small>
-          {he ? 'השיעורים של הקורס' : 'This course’s lessons'} · <bdi dir="ltr">{done}/{ids.size}</bdi>
+          {/* polish 2026-12-08: no discouraging zero ("0/121"), the count of lessons until the first is learned */}
+          {he ? 'השיעורים של הקורס' : 'This course’s lessons'} · <bdi dir="ltr">{done ? `${done}/${ids.size}` : ids.size}</bdi>
         </small>
       </span>
       <span aria-hidden="true">
-        <Icon k="fwd" />
+        <LineIcon k="chev" size={16} className="c2-chev" />
       </span>
     </button>
   );

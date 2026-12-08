@@ -128,7 +128,18 @@ export function PitchMemoryCard({ progress, lang, onOpen }: { progress: Progress
   );
 }
 
-export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRepertoire, onPitchMemory, onEncore, streak, onStreak, onWeek, momentum }: { /** SPEC-PRACTICE-SESSION §11.4: this week's Momentum (a small ring beside the week's). */ momentum?: Momentum | null; /** The weekly ring opens Progress → Over time. */ onWeek?: () => void; /** The streak in the stats row. */ streak?: number; onStreak?: () => void; settings: Settings; progress: Progress; signedIn: boolean; onLeague: () => void; exam?: ExamActions; onRepertoire?: (itemId?: string) => void; onPitchMemory?: () => void; /** Encore (SPEC-PHRASE-STUDIO §9): open a due phrase (a hash). */ onEncore?: (hash: string) => void }) {
+/** The active course, and whether the Ear course runs in its exam-prep mode. */
+const courseOf = (settings: Settings): CourseId => (settings.activeCourse ?? 'ear') as CourseId;
+const examPrepOf = (course: CourseId, settings: Settings): boolean => course === 'ear' && !!settings.examPrep;
+
+/** Polish 2026-12-08: what stays on Today under the workout — a teacher's phrase to practise (homework starts practice). */
+export function TodayAssigned({ settings, progress, onEncore }: { settings: Settings; progress: Progress; onEncore: (hash: string) => void }) {
+  const course = courseOf(settings);
+  if (examPrepOf(course, settings)) return null;
+  return <TeacherPhraseTodayCard lang={settings.uiLang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} course={course} />;
+}
+
+export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRepertoire, onPitchMemory, onEncore, streak, onStreak, onWeek, momentum, place = 'today' }: { /** Polish 2026-12-08: on Progress › Overview (the teacher's phrase stays on Today, TodayAssigned). */ place?: 'today' | 'progress'; /** SPEC-PRACTICE-SESSION §11.4: this week's Momentum (a small ring beside the week's). */ momentum?: Momentum | null; /** The weekly ring opens Progress → Over time. */ onWeek?: () => void; /** The streak in the stats row. */ streak?: number; onStreak?: () => void; settings: Settings; progress: Progress; signedIn: boolean; onLeague: () => void; exam?: ExamActions; onRepertoire?: (itemId?: string) => void; onPitchMemory?: () => void; /** Encore (SPEC-PHRASE-STUDIO §9): open a due phrase (a hash). */ onEncore?: (hash: string) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const day = localDay(new Date());
@@ -142,14 +153,14 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
   const minShown = minutes > 0 ? Math.max(1, Math.round(minutes)) : 0;
   const facts = settings.pathFacts?.steps ?? {};
   const stepsToday = Object.values(facts).filter((f) => f.at && localDay(new Date(f.at)) === day).length;
-  const course = (settings.activeCourse ?? 'ear') as CourseId;
+  const course = courseOf(settings);
   // PM §6.22: the week in levels, built after the first paint (the area rows can take a moment on a phone)
   const [levelView, setLevelView] = useState<CourseViewModel | null>(null);
   useEffect(() => {
     const id = setTimeout(() => setLevelView(courseView(course, sourcesOf(progress))), 0);
     return () => clearTimeout(id);
   }, [course, progress.drillItems, progress.vocal]);
-  const examPrep = course === 'ear' && !!settings.examPrep;
+  const examPrep = examPrepOf(course, settings);
   // Course separation (owner 2026-12-05): the licks cards only in a course that has Licks (not Ear, not Drums — their
   // instrument fell back to the piano and showed piano phrases there).
   const hasLicks = courseHasLicks(course);
@@ -213,7 +224,7 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
         {momentum && <MomentumTile m={momentum} lang={lang} onOpen={onWeek} />}
       </section>
       {examPrep && exam && <ExamPrepCard progress={progress} lang={lang} on={exam} />}
-      {onEncore && !examPrep && <TeacherPhraseTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} course={course} />}
+      {onEncore && !examPrep && place === 'today' && <TeacherPhraseTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} course={course} />}
       {onEncore && hasLicks && <EncoreTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} inst={encoreInstOf(settings)} range={settings.voiceRange ?? null} />}
       {/* §5: the weekly summary, once a week (4 tiles, the largest change, one sentence) */}
       <WeeklySummaryCard lang={lang} areaName={(a) => areaLabel(a, lang)} resultMinutes={resMin} levelLine={<WeekLevelLine view={levelView} lang={lang} today={day} />} />

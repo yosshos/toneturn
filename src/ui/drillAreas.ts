@@ -49,7 +49,7 @@ export function drillAreaName(inst: DrillInst | undefined, area: string): L {
   const course = drillCourseOf(inst);
   if (area === 'repertoire') return { en: 'Repertoire', he: 'רפרטואר' };
   if (area === 'other') return { en: 'More', he: 'עוד' };
-  // PM §8.6 / G2-i: a section reads as its v7 area's English name in every locale (no Hebrew area names)
+  // PM §8.6 / G2-i (owner 2026-11-29): a section reads as its v7 area's English name in every locale (no Hebrew area names)
   const ax = sectionAxisName(course, area);
   if (ax) return { en: ax, he: ax };
   const sec = COURSE_SECTIONS[course]?.find((s) => s.id === area)?.name.en ?? area;

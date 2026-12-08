@@ -17,6 +17,9 @@ if (!process.env.PW_RUN_DIR) {
   }
 }
 
+/** Every Drills hub group id (skill-map areas, course sections, repertoire, more): all opened with "Show all". */
+const DRILL_GROUPS_ALL = ['byear', 'chordmelody', 'comping', 'coord', 'expression', 'form', 'groove', 'grooves', 'harmony', 'improv', 'lines', 'melody', 'other', 'pitch', 'range', 'reading', 'repertoire', 'rhythm', 'solo', 'styles', 'technique', 'theory', 'time', 'tone', 'touch'];
+
 // Browser E2E with real Chromium. Microphone capture uses Chromium's fake device;
 // speech recognition is NOT exercised for real — voice flows run in the labelled simulator (?sim=1).
 export default defineConfig({
@@ -32,6 +35,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
     // SPEC-INPUT-SOURCE R1: the app enables MIDI by itself only where the browser already granted it (a returning player).
     permissions: ['midi'],
+    // Polish 2026-12-08: the Drills hub folds each group to its first families behind "Show all"; the specs open any family
+    // from the hub, so they start as a player who opened every group (the hub remembers that per device, DRILL_GROUPS_KEY).
+    storageState: { cookies: [], origins: ['http://localhost:5174', 'http://localhost:4174'].map((origin) => ({ origin, localStorage: [{ name: 'toneturn.drillgroups', value: JSON.stringify(DRILL_GROUPS_ALL) }] })) },
     launchOptions: { args: ['--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] },
   },
   projects: [

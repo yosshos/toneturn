@@ -23,6 +23,7 @@ import { RIcon } from './RecIcon';
 import { DayRecordings } from './lazyScreens';
 import { RX } from '../i18n/recordingsText';
 import { Icon } from './icons';
+import { LineIcon } from './LineIcon';
 import { weekMsWithResults } from '../engine/resultMinutes';
 
 type Lang = 'en' | 'he';
@@ -695,7 +696,7 @@ export function DiaryEntryCard({ lang, onOpen, history }: { lang: Lang; onOpen: 
   return (
     <button className="set-card in-entry" onClick={onOpen} data-open-diary="1" data-diary-ms={s.ms}>
       <span className="in-entry-n">
-        <Icon k="book" size={22} />
+        <LineIcon k="diary" size={20} />
       </span>
       <span className="in-entry-text">
         <b>{DX.title[lang]}</b>
@@ -714,7 +715,7 @@ export function DiaryEntryCard({ lang, onOpen, history }: { lang: Lang; onOpen: 
         </small>
       </span>
       <span aria-hidden="true">
-        <Icon k="fwd" />
+        <LineIcon k="chev" size={16} className="c2-chev" />
       </span>
     </button>
   );

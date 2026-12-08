@@ -274,40 +274,40 @@
   gap: 10px;
   margin: 0;
 }
-:root:root .today-screen .tc-card {
+:root:root :is(.today-screen, .c2-week) .tc-card {
   border: 1px solid var(--ss-line);
   border-radius: 16px;
   box-shadow: var(--ss-sh-s);
   background: var(--ss-surface);
 }
-:root:root .today-screen .tc-card.st-stat {
+:root:root :is(.today-screen, .c2-week) .tc-card.st-stat {
   padding: 10px 12px;
   gap: 1px;
   justify-content: flex-start;
   text-align: start;
 }
-:root:root .today-screen .tc-card.st-stat > small {
+:root:root :is(.today-screen, .c2-week) .tc-card.st-stat > small {
   font: 500 0.75rem/1.3 var(--font);
   color: var(--ss-muted);
 }
-:root:root .today-screen .tc-card.st-stat > b {
+:root:root :is(.today-screen, .c2-week) .tc-card.st-stat > b {
   font: 700 1.1rem/1.3 var(--font);
   font-variant-numeric: tabular-nums;
   /* 2026-12-05: a value wraps before its unit rather than ending in "…" ("Join", "15/30 min" were cut) */
   white-space: normal;
   overflow-wrap: normal;
 }
-:root:root .today-screen .tc-card.st-stat > b span {
+:root:root :is(.today-screen, .c2-week) .tc-card.st-stat > b span {
   font: 500 0.75rem/1 var(--font);
   color: var(--ss-muted);
 }
-:root:root .today-screen .st-xs {
+:root:root :is(.today-screen, .c2-week) .st-xs {
   font: 400 0.72rem/1.3 var(--font);
   color: var(--ss-muted);
 }
 
 /* everything else on Today: quiet rows in one card */
-:root:root .today-screen .st-more {
+:root:root :is(.today-screen, .c2-week) .st-more {
   display: flex;
   flex-direction: column;
   background: var(--ss-surface);
@@ -316,27 +316,27 @@
   box-shadow: var(--ss-sh-s);
   overflow: hidden;
 }
-:root:root .today-screen .st-more > * {
+:root:root :is(.today-screen, .c2-week) .st-more > * {
   border: 0;
   border-radius: 0;
   box-shadow: none;
   margin: 0;
   border-top: 1px solid var(--ss-line);
 }
-:root:root .today-screen .st-more > :first-child {
+:root:root :is(.today-screen, .c2-week) .st-more > :first-child {
   border-top: 0;
 }
-:root:root .today-screen .st-more > .tc-card {
+:root:root :is(.today-screen, .c2-week) .st-more > .tc-card {
   padding: 12px 14px;
   gap: 3px;
 }
-:root:root .today-screen .st-more > .tc-card > b {
+:root:root :is(.today-screen, .c2-week) .st-more > .tc-card > b {
   font: 600 0.95rem/1.3 var(--font);
 }
-:root:root .today-screen .st-quests {
+:root:root :is(.today-screen, .c2-week) .st-quests {
   margin: 0;
 }
-:root:root .today-screen .st-quests summary {
+:root:root :is(.today-screen, .c2-week) .st-quests summary {
   list-style: none;
   display: flex;
   align-items: center;
@@ -345,56 +345,56 @@
   cursor: pointer;
   font: 600 0.95rem/1.3 var(--font);
 }
-:root:root .today-screen .st-quests summary::-webkit-details-marker {
+:root:root :is(.today-screen, .c2-week) .st-quests summary::-webkit-details-marker {
   display: none;
 }
-:root:root .today-screen .st-quests summary > span:first-child {
+:root:root :is(.today-screen, .c2-week) .st-quests summary > span:first-child {
   flex: 1;
 }
-:root:root .today-screen .st-quests[open] summary .ico {
+:root:root :is(.today-screen, .c2-week) .st-quests[open] summary .ico {
   transform: rotate(180deg);
 }
-:root:root .today-screen .tq-n {
+:root:root :is(.today-screen, .c2-week) .tq-n {
   font: 500 0.82rem/1 var(--font);
   color: var(--ss-muted);
   font-variant-numeric: tabular-nums;
 }
-:root:root .today-screen .st-quests .tq-list {
+:root:root :is(.today-screen, .c2-week) .st-quests .tq-list {
   border: 0;
   border-top: 1px solid var(--ss-line);
   border-radius: 0;
   box-shadow: none;
   background: transparent;
 }
-:root:root .today-screen .st-quests .tq-list li {
+:root:root :is(.today-screen, .c2-week) .st-quests .tq-list li {
   border-top: 1px solid var(--ss-line);
 }
-:root:root .today-screen .st-quests .tq-list li:first-child {
+:root:root :is(.today-screen, .c2-week) .st-quests .tq-list li:first-child {
   border-top: 0;
 }
-:root:root .today-screen .st-quests .tq-text b {
+:root:root :is(.today-screen, .c2-week) .st-quests .tq-text b {
   font: 500 0.88rem/1.3 var(--font);
 }
-:root:root .today-screen .st-quests .tq-bar {
+:root:root :is(.today-screen, .c2-week) .st-quests .tq-bar {
   height: 4px;
 }
-:root:root .today-screen .st-quests .tq-bar i {
+:root:root :is(.today-screen, .c2-week) .st-quests .tq-bar i {
   background: var(--teal);
 }
-:root:root .today-screen .st-news:empty {
+:root:root :is(.today-screen, .c2-week) .st-news:empty {
   display: none;
 }
-:root:root .today-screen .st-news {
+:root:root :is(.today-screen, .c2-week) .st-news {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-:root:root .today-screen .st-news > * {
+:root:root :is(.today-screen, .c2-week) .st-news > * {
   margin: 0;
   box-shadow: var(--ss-sh-s);
   border: 1px solid var(--ss-line);
 }
-:root:root .today-screen .find-level-btn {
+:root:root :is(.today-screen, .c2-week) .find-level-btn {
   align-self: center;
   background: none;
   border: 0;
@@ -2035,7 +2035,7 @@ html[data-motion='reduced'] .se-big {
 :root:root .drill-band.b-stretch { color: var(--ss-done); }
 :root:root .coach-bar .drill-band { margin: 0; }
 /* §11.4 on Today: the Momentum tile (a small ring beside the week's) */
-:root:root .today-screen .tc-card.st-momentum {
+:root:root :is(.today-screen, .c2-week) .tc-card.st-momentum {
   grid-column: 1 / -1;
   display: flex;
   flex-direction: row;

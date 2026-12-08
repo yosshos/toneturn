@@ -676,7 +676,6 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 };
 /** Reviewed raises above the base ceilings (empty: none). */
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'nullishDefault', file: 'ui/Drills.tsx', to: 25, why: 'technique gaps 2026-12-07: the symmetric scale tab reads the modes family of the hub instrument, the same piano fallback as the other familiesOf call on that screen' },
 ];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
