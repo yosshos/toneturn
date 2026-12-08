@@ -678,6 +678,7 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
   { ratchet: 'nullishDefault', file: 'ui/Drills.tsx', to: 26, why: 'practice-loop gaps 2026-12-08: the piano exercise view (staff / keyboard / both) and the cursor hint are piano-only (owner L-091/L-092, Q40)' },
   { ratchet: 'instCompare', file: 'ui/Drills.tsx', to: 37, why: 'practice-loop gaps 2026-12-08: the piano exercise view (staff / keyboard / both) and the cursor hint are piano-only (owner L-091/L-092, Q40)' },
+  { ratchet: 'instCompare', file: 'engine/drills/variationAxes.ts', to: 1, why: 'hand-split axis 2026-12-08 (owner): a split of one voicing between the two hands is a keyboard idea — the piano adapter only (drillInst, the tier table\'s own instrument read)' },
   { ratchet: 'courseCompare', file: 'ui/notationPrefs.ts', to: 1, why: 'practice-loop gaps 2026-12-08: the piano exercise view (staff / keyboard / both) and the cursor hint are piano-only (owner L-091/L-092, Q40)' },
 ];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
