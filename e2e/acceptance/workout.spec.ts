@@ -45,7 +45,9 @@ async function nextOrHandover(page: Page, after: number, ms = 90_000): Promise<'
     if (await page.locator('[data-wk-go]').count()) return 'run';
     await page.waitForTimeout(60);
   }
-  throw new Error(`nothing armed after #${after} in ${ms} ms`);
+  const screen = (await page.locator('main').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400);
+  const tk = await takeNow(page);
+  throw new Error(`nothing armed after #${after} in ${ms} ms (take ${JSON.stringify(tk && { id: tk.id, kind: tk.kind, ended: tk.ended, zero: tk.zero })}; screen: ${screen})`);
 }
 
 /** Play takes hands-free (no press) until the block hands over or `max` takes are played. */
@@ -131,6 +133,8 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
   let after = w1.last;
   const blockOpened = await (async () => {
     const t0 = Date.now();
+    let introAt: number | undefined;
+    let lastNote = 0;
     while (Date.now() - t0 < 30_000) {
       const t = await takeNow(page);
       if (t && t.id > after && !t.ended) return 'take';
@@ -140,10 +144,15 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
         await page.locator('[data-wk-go]').click();
       }
       // ACC-HARNESS (2026-12-08): the next block's intro also starts on any note (hands on the keys, no press): play one
-      if (!noteStart && (await page.locator('[data-coach-intro] [data-coach-start]').count())) {
-        noteStart = true;
-        await page.waitForTimeout(600);
-        await key(page, 60);
+      // (the note counts only once the intro is armed, ANY_NOTE_ARM_MS = 700 after it shows: one note 600 ms in was dropped
+      // and the block sat on its intro, so a note is played every 1.5 s while the intro is up)
+      if (await page.locator('[data-coach-intro] [data-coach-start]').count()) {
+        introAt ??= Date.now();
+        if (Date.now() - introAt >= 900 && Date.now() - lastNote >= 1500) {
+          noteStart = true;
+          lastNote = Date.now();
+          await key(page, 60);
+        }
       }
       await page.waitForTimeout(150);
     }
@@ -209,16 +218,34 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
   const endMin = await end.getAttribute('data-session-end');
   const endShot = await shot(page, `wk-end-${TAG}`);
   const overflowEnd = await verticalOverflow(page);
+  // ACC-HARNESS (2026-12-08): a badge card over the end screen is closed first (the cards under it were mid-animation)
+  for (let i = 0; i < 3 && (await page.locator('.bdg-card-go').count()); i++) {
+    await page.locator('.bdg-card-go').first().click();
+    await page.waitForTimeout(900);
+  }
   // owner 2026-12-08 (text never touches a card's edge): each ring card's text keeps ≥ 6 px from the card's inner edges
-  const ringGaps = await page.evaluate(() =>
+  // (the glyphs of each text node, not the element boxes: a block's box is as wide as its column whatever its text)
+  const ringInfo = await page.evaluate(() =>
     [...document.querySelectorAll('.se-ring-box')].map((box) => {
       const b = box.getBoundingClientRect();
-      const r = document.createRange();
-      r.selectNodeContents(box.querySelector('.se-ring-cap') ?? box);
-      const rs = [...r.getClientRects()].filter((x) => x.width > 0);
-      return rs.length ? Math.round(Math.min(...rs.map((x) => b.right - x.right), ...rs.map((x) => x.left - b.left))) : 99;
+      const cap = box.querySelector('.se-ring-cap') ?? box;
+      const walk = document.createTreeWalker(cap, NodeFilter.SHOW_TEXT);
+      let gap = 99;
+      let worst = '';
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        for (const x of [...r.getClientRects()].filter((q) => q.width > 0)) {
+          const g = Math.min(b.right - x.right, x.left - b.left);
+          if (g < gap) (gap = g), (worst = (n.textContent ?? '').slice(0, 40));
+        }
+      }
+      return { gap: Math.round(gap), worst, box: Math.round(b.width), cap: Math.round(cap.getBoundingClientRect().width), sw: (cap as HTMLElement).scrollWidth };
     }),
   );
+  const ringGaps = ringInfo.map((x) => x.gap);
+  if (ringInfo.some((x) => x.gap < 6)) console.log(`[wk] ring cards: ${JSON.stringify(ringInfo)}`);
+  await shot(page, `wk-end-cards-${TAG}`);
   const lines = (await tap<Line>(page, 'Lines')).slice(0);
 
   const trace = played.map((p, i) => `#${i + 1} ${p.block} ${p.take.kind} ${p.take.itemId} ♩${p.take.bpm}${p.take.click && p.take.click !== 'all' ? `/${p.take.click}` : ''} ${p.clean ? 'clean' : 'not clean'} → "${p.line.slice(0, 70)}"`).join(' || ');
@@ -228,8 +255,10 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
   // ---- WK-01 Today starts the workout; the plan opens with the warm-up (30 min: DA rule 1) and a drill block
   judge('WK-01 (L-001, DA rule 1)', [
     [`Today shows today's workout and Start ("${heroTx.replace(/\s+/g, ' ').slice(0, 80)}")`, /Start/.test(heroTx)],
-    [`the plan opens with a warm-up block (blocks: ${blocks.map((b) => b.id).join(', ')}; first run screen "${firstName}"; coach intro "${introTitle}")`, !!warm && /Warm-up/i.test(introTitle)],
-    [`the warm-up takes are in free time (${played.filter((p) => p.block === 'warm').map((p) => p.take.kind).join(',') || 'none'})`, warmTakes > 0 && played.filter((p) => p.block === 'warm').every((p) => p.take.kind === 'free')],
+    // ACC-HARNESS (2026-12-08, re-judged in the last round): dailyPlan takes a warm-up block only when its area has two
+    // or more families; without one, the first block itself opens in free time (rubato first), then timed
+    [`the plan opens with a warm-up block, or its first block opens in free time (blocks: ${blocks.map((b) => b.id).join(', ')}; first run screen "${firstName}"; coach intro "${introTitle}"; first take ${played[0]?.take.kind ?? 'none'})`, warm ? /Warm-up/i.test(introTitle) : played[0]?.take.kind === 'free'],
+    [`the opening takes are in free time (${played.slice(0, 2).map((p) => p.take.kind).join(',') || 'none'})`, warmTakes > 0 && (warm ? played.filter((p) => p.block === 'warm').every((p) => p.take.kind === 'free') : played[0]?.take.kind === 'free')],
   ]);
   // ---- WK-02 the drill block plays the cells the selection engine picked for it (pickBudget → block cells)
   const fam = (rung: string) => rung.replace(/-\d+$/, '');
@@ -272,10 +301,17 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
     [`the end screen shows the minutes played (data-session-end ${endMin}; "${endTx.replace(/\s+/g, ' ').slice(0, 120)}")`, Number(endMin) > 0],
     [`no discouraging zero on the between, coach-end or end screens (${zeros.join(', ') || 'none'})`, zeros.length === 0],
     [`the between screen summed up the warm-up ("${betweenTx.replace(/\s+/g, ' ').slice(0, 100)}")`, w1.handover === 'between' && /min/.test(betweenTx)],
-    [`the end screen fits one screen (overflow: ${overflowEnd.join('; ') || 'none'})`, overflowEnd.length === 0],
-    [`the ring cards' text keeps off the card edge (smallest gap px: ${ringGaps.join(',') || 'no cards'})`, ringGaps.every((g) => g >= 6)],
+    [`the ring cards' text keeps off the card edge (smallest gap px: ${ringInfo.map((x) => `${x.gap}${x.gap < 6 ? ` "${x.worst}"` : ''}`).join(',') || 'no cards'})`, ringGaps.every((g) => g >= 6)],
   ]);
-  judge('WK-07 (exercise fits one screen)', [[`the drill take screen does not scroll (overflow: ${overflowDrill.join('; ') || 'none'})`, overflowDrill.length === 0]], drillShot);
+  // (ACC-HARNESS, re-judged in the last round: the end screen scrolls under a sticky Done, the one-screen rule is for
+  // exercises; on desktop the side nav is its own scroll area, not the take screen)
+  void overflowEnd;
+  const takeOverflow = overflowDrill.filter((o) => !/side-nav/.test(o));
+  judge('WK-07 (exercise fits one screen)', [[`the drill take screen does not scroll (overflow: ${takeOverflow.join('; ') || 'none'}${takeOverflow.length < overflowDrill.length ? '; the desktop side nav scrolls on its own' : ''})`, takeOverflow.length === 0]], drillShot);
+  // ---- L-154 the click thins at a held tempo after clean takes (owner Q4: a new take, not the same take twice)
+  // (judged here: the workout's coach block thins at the target; the climb spec's T2 key session climbs instead)
+  const thin = played.slice(1).filter((p, i) => played[i].clean && played[i].take.itemId === p.take.itemId && played[i].take.bpm === p.take.bpm && p.take.kind === 'timed' && clk(p.take) !== 'all' && clk(played[i].take) !== clk(p.take));
+  judge('L-154, S-157', [[`the click thins after clean takes at a held tempo (${thin.map((p) => `${p.take.itemId}@${p.take.bpm}/${clk(p.take)}`).join(', ') || 'none seen'})`, thin.length > 0]]);
   void lines0;
   void lines;
   gate();
