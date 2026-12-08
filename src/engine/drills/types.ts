@@ -1253,7 +1253,7 @@ export interface ItemState {
   /** The last cold take: the first qualifying take ≥ 1 h after the one before, with no warm-up on the item that day. */
   coldAt?: string;
   /** The cold takes, newest last (at most 60): tempo, clean, and the ms since the previous qualifying take. */
-  cold?: { at: string; bpm: number; clean: boolean; gap: number | null }[];
+  cold?: { at: string; bpm: number; clean: boolean; gap: number | null; /** The item's activeMs after this take (learner-rate cold gain: the minutes between two cold takes). */ ms?: number }[];
   /** The first qualifying take recorded under the cold rule: pass-log entries before it are cold-eligible (legacy). */
   coldSince?: string;
   /** The day (YYYY-MM-DD, as itemPass counts days) of the first clean take at ≥ 95 % of the target. */
@@ -1267,6 +1267,10 @@ export interface ItemState {
   channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided', { n: number; clean: number; best: number; /** SPEC-BADGES §1.1: set once, when `clean` first reaches 1 (merged earliest). */ at?: string }>>;
   /** Active milliseconds played on this item (the take lengths), for time per cell. */
   activeMs?: number;
+  /** Learner rate (mastery/rateEvents.ts, 2026-12-08): clean working takes so far, counted only on an item first played
+   *  since then, until acquisition; then the takes it took (SPIRAL D1: 2 clean working takes) and that day. */
+  acqClean?: number;
+  acq?: { takes: number; day: string };
   /** BUILD-PLAN §0.2 (phase 2): the coach's limit rule fired here — "a ceiling for now" at this tempo; the matrix doesn't
    *  serve the item again before `until` (a local day, 'YYYY-MM-DD') unless the player visits it by key. */
   ceiling?: { bpm: number; until: string };

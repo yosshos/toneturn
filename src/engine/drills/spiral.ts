@@ -50,14 +50,19 @@ export interface Spiral {
   cur: string;
   visitTakes: number;
   visitClean: number;
+  /** The learner's pace (learnerRate drillKnobs, 2026-12-08): clean takes that acquire a slot and takes a visit holds —
+   *  absent = ACQUIRE_CLEAN / VISIT_TAKES (no evidence, or not faster than expected). */
+  acquire?: number;
+  visit?: number;
 }
 
 /** Open a spiral over slots in the order given (the planner's: in progress first). `known`: acquired on an earlier day. */
-export function spiralStart(axis: Axis, ids: string[], known: (id: string) => boolean, size = SET_MAX): Spiral {
+export function spiralStart(axis: Axis, ids: string[], known: (id: string) => boolean, size = SET_MAX, pace?: { acquire: number; visitTakes: number }): Spiral {
   const slots = ids.map((id) => ({ id, clean: 0, takes: 0, visits: 0, acq: known(id) }));
   const set = ids.slice(0, Math.max(1, size));
   if (slots[0]) slots[0].visits = 1;
-  return { axis, slots, set, size: Math.max(1, size), cur: ids[0] ?? '', visitTakes: 0, visitClean: 0 };
+  const knobs = { ...(pace && pace.acquire !== ACQUIRE_CLEAN ? { acquire: pace.acquire } : {}), ...(pace && pace.visitTakes !== VISIT_TAKES ? { visit: pace.visitTakes } : {}) };
+  return { axis, slots, set, size: Math.max(1, size), cur: ids[0] ?? '', visitTakes: 0, visitClean: 0, ...knobs };
 }
 
 const slotOf = (s: Spiral, id: string): SpiralSlot | undefined => s.slots.find((x) => x.id === id);
@@ -133,9 +138,9 @@ export function spiralTake(s0: Spiral, clean: boolean, timed: boolean, at: numbe
   }
   if (!x.acq) {
     // blocked until acquired; then the visit ends (the rotation starts)
-    if (x.clean < ACQUIRE_CLEAN) return { s, move: null };
+    if (x.clean < (s.acquire ?? ACQUIRE_CLEAN)) return { s, move: null };
     x.acq = true;
-  } else if (s.visitTakes < VISIT_TAKES || (!clean && s.visitTakes < VISIT_TAKES + VISIT_EXTRA)) return { s, move: null };
+  } else if (s.visitTakes < (s.visit ?? VISIT_TAKES) || (!clean && s.visitTakes < (s.visit ?? VISIT_TAKES) + VISIT_EXTRA)) return { s, move: null };
   const nx = nextOf(s, s.cur, ok);
   return nx ? moveTo(s, nx) : { s, move: null };
 }

@@ -120,7 +120,7 @@ import { MicIcon } from './bits';
 import { STRINGS } from '../i18n/strings';
 import { baseOf, isTranslated, localeInfo, LOCALES } from '../i18n/locales';
 import { useLocale } from '../i18n/boot';
-import { deviceRates, clearDeviceRates, migrateDeviceRates } from '../engine/mastery/learnerRate';
+import { deviceRates, clearDeviceRates, migrateDeviceRates, mergeRateBooks } from '../engine/mastery/learnerRate';
 import { bassTuningOf, dueReviews, gemsOf, streakDays, retirePerformEvents, testResult, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
@@ -5045,7 +5045,7 @@ export function App() {
               />
             )}
             {/* §3.3: the Ear course's Today offers a ready area's short check (hidden when none is on offer) */}
-            {s.activeCourse === 'ear' && <EarRoundEntry progress={progress} lang={s.uiLang} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} />}
+            {s.activeCourse === 'ear' && <EarRoundEntry progress={progress} lang={s.uiLang} rates={s.learnerRates} onRates={(book) => updateSettings((cur) => ({ learnerRates: mergeRateBooks(cur.learnerRates, book) }))} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} />}
             <WorkoutCard
               t={t}
               lang={s.uiLang}
@@ -5303,7 +5303,7 @@ export function App() {
           lang={s.uiLang}
           progress={vp}
           // IA 2026-12-07: the Ear course's "Level N ready" check sits under its areas (instrument areas say it in their rows)
-          promotion={s.activeCourse === 'ear' ? <EarRoundEntry progress={progress} lang={s.uiLang} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} /> : undefined}
+          promotion={s.activeCourse === 'ear' ? <EarRoundEntry progress={progress} lang={s.uiLang} rates={s.learnerRates} onRates={(book) => updateSettings((cur) => ({ learnerRates: mergeRateBooks(cur.learnerRates, book) }))} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} /> : undefined}
           next={<><WhatsNext lang={s.uiLang} units={cStage === 'done' ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).

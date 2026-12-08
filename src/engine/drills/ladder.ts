@@ -275,6 +275,15 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   const B = wholeBpm(bpm, target);
   const goal0 = s.goalBpm;
   const clean = metrics.verdict === 'clean';
+  // learner rate (rateEvents.ts): an item first played now counts its clean working takes to acquisition (2, SPIRAL D1)
+  if (state.takes === 0 && !s.acq) s.acqClean = 0;
+  if (s.acqClean !== undefined && !s.acq && clean && !metrics.nc) {
+    s.acqClean += 1;
+    if (s.acqClean >= 2) {
+      s.acq = { takes: s.takes, day: localDayOf(at) };
+      delete s.acqClean;
+    }
+  }
   const atGoal = bpm >= goal0 - 0.5;
   // Owner Q44/Q46 (2026-12-06): the coach's measuring take — due (a finishing tempo from an earlier day, none measured
   // today) and at that tempo (warmUp.ts isMeasuringTake): recorded whatever its verdict (one per day); clean, it is the
@@ -288,7 +297,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   const cold = !!opts.coldOk && coldTake(s, at);
   if (opts.coldOk) {
     if (cold) {
-      s.cold = [...(s.cold ?? []), { at, bpm: B, clean, gap: s.lastQual ? Date.parse(at) - Date.parse(s.lastQual) : null }].slice(-COLD_CAP);
+      s.cold = [...(s.cold ?? []), { at, bpm: B, clean, gap: s.lastQual ? Date.parse(at) - Date.parse(s.lastQual) : null, ...(s.activeMs ? { ms: s.activeMs } : {}) }].slice(-COLD_CAP);
       s.coldAt = at;
     }
     s.lastQual = at;

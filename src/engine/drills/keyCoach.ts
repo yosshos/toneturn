@@ -23,6 +23,7 @@ import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinCli
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
+import { drillKnobs } from '../mastery/learnerRate';
 import { missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
@@ -712,7 +713,7 @@ function keySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     return rungKinds(fam, inf(fam.levels[idx[0]]).rung).some((k) => kindPlayed(items, k));
   };
   const sel = keySelect(fam, c, items, ids);
-  const sp = spiralStart('key', [...sel.order, ...ids.filter((id) => !sel.order.includes(id))], known, sel.set.length);
+  const sp = spiralStart('key', [...sel.order, ...ids.filter((id) => !sel.order.includes(id))], known, sel.set.length, drillKnobs(c.pace));
   sp.set = sel.set.filter((id) => id !== sel.warm);
   c.ks!.cap = sp.set.length + (minutesOf(c) >= 30 ? 1 : 0);
   if (sel.warm !== null) c.ks!.warmV = Number(sel.warm);
@@ -770,7 +771,7 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const idx = visitSteps(fam, v);
     const sp = speedOf(v);
     const coordDone = idx.filter((i) => i < sp).every((i) => passedNow(c, fam.levels[i], items));
-    return (idx.length > 1 && coordDone) || gapOf(v) <= 0.5;
+    return (idx.length > 1 && coordDone) || gapOf(v) <= drillKnobs(c.pace).gateGap;
   };
   const info = ids.map((id) => {
     const v = Number(id);
@@ -815,7 +816,7 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     return inf(fam.levels[idx[0]]).code === 'run' || idx.some((i) => playable(fam, c, fam.levels[i], items));
   };
   const cands: SelectCand[] = info.map((x) => ({ id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}) }));
-  const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today);
+  const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax);
   const warm = scale && !r.set.includes(scale.id) ? scale.id : null;
   // the scale always opens the session: chosen, it leads the set; else it warms up first
   const set = scale && r.set.includes(scale.id) ? [scale.id, ...r.set.filter((id) => id !== scale.id)] : warm ? [warm, ...r.set] : r.set;
@@ -899,6 +900,8 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
     carry: 0,
     probe: null,
     minutes: bg.minutes && bg.minutes > 0 ? bg.minutes : KS_MINUTES,
+    // the learner's pace in this skill area (learnerRate, 2026-12-08): structure only, never a standard; a teacher's "!" ignores it
+    ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}),
     // owner 2026-11-29: the click thins at the target (CLICK_PHRASE); a teacher's "!" (exact) keeps the full click
     ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }),
     ks: {
@@ -1219,8 +1222,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, take.nps ?? m.nps) };
   /** §9.2b: the climb's context — the one helper (tempoRule stepCtx): the item's best / ceiling / reliable with the
    *  session's sharper rung best, challenge ceiling, today's start and target. */
-  const ctxOf = (o: { best?: number; start?: number; target?: number }, d: Drill): UpCtx =>
-    stepCtx(items[gid] ?? gIt, { npb: gNpb, now, bestNps: o.best, ceilNps: c.ks!.chal?.ceil[comfortKey(d)] || undefined, startNps: o.start, targetNps: o.target, missedNps: c.missLow?.[gid] });
+  const stepMul = drillKnobs(c0.pace).stepMul;
+  const ctxOf = (o: { best?: number; start?: number; target?: number }, d: Drill): UpCtx => ({
+    ...stepCtx(items[gid] ?? gIt, { npb: gNpb, now, bestNps: o.best, ceilNps: c.ks!.chal?.ceil[comfortKey(d)] || undefined, startNps: o.start, targetNps: o.target, missedNps: c.missLow?.[gid] }),
+    ...(stepMul > 1 ? { stepMul } : {}),
+  });
   const items: Record<string, ItemState> = { ...items0 };
   const marks: ItemState[] = [];
   const saveMark = (st: ItemState) => {

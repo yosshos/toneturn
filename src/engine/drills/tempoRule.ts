@@ -400,6 +400,8 @@ export interface UpCtx {
   start?: number;
   /** The item's reliable (reached) tempo: at ≤ 85 % of it the cap doubles, up to it (catch-up). */
   reliable?: number;
+  /** The learner's pace on the climb (learnerRate drillKnobs.stepMul): 1 (absent) – 1.15. */
+  stepMul?: number;
 }
 /** Within this share of the best, a ceiling or the target the step is halved (near the edge). */
 export const NEAR_EDGE = 0.1;
@@ -459,7 +461,10 @@ export function stepCtx(item: Partial<Pick<ItemState, 'cleanBpm' | 'ceil' | 'his
  * ≤ 85 % of it; never past the target. The caller snaps it to its grid (at least one mark up).
  */
 export function upNps(at: number, q: number, o: UpCtx = {}): number {
-  const p0 = stepCap(at) * Math.max(0, Math.min(1, q));
+  // the learner's pace (learnerRate drillKnobs.stepMul, 1–1.15; 2026-12-08) scales the clean climb a little — never the
+  // misses, the guards below, the target or the grid
+  // (+22 % stays the hard ceiling of one step: stepCap's own top is 20 %)
+  const p0 = Math.min(0.22, stepCap(at) * Math.max(0, Math.min(1, q)) * Math.max(1, Math.min(1.15, o.stepMul ?? 1)));
   let p = p0;
   const raw = at * (1 + p0);
   const near = (ref?: number) => !!ref && ref > 0 && Math.abs(raw - ref) / ref <= NEAR_EDGE + 1e-9;

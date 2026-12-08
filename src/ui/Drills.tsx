@@ -110,6 +110,8 @@ export function coachBackground(settings: Settings, ds: DrillSettings, fam: Fami
 }
 const RUBATO_OFF = typeof navigator !== 'undefined' && navigator.webdriver && !new URLSearchParams(typeof location !== 'undefined' ? location.search : '').has('rubato');
 import { levelRecord } from '../engine/drumRecords';
+import { drillPaceOf } from '../engine/mastery/rateEvents';
+import { areaOf as itemAreaOf } from '../engine/snapshot';
 import { RULE_NAME } from '../engine/improvRules';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
@@ -528,6 +530,14 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
     if (settings.channelMix?.week !== chMix.week) onSettings({ channelMix: chMix });
   }, [chMix.week]); // eslint-disable-line react-hooks/exhaustive-deps
   const chan: RunChan = { strong: chStrong, mix: chMix.mix, day: chDay, ...(channel ? { force: channel } : {}) };
+  // Learner rate (2026-12-08, second-order adaptation): the coach's skill area's pace from the items' own evidence
+  // (mastery/rateEvents.ts: cold gain, acquisition, retention), joined into the synced book once per run. Above 1 it
+  // moves only the structure (drillKnobs); with no evidence it is 1 - today's coach exactly. Nothing new is shown.
+  const rateFam = view.k === 'run' && view.coach ? (view.coach.levels[0]?.specs[0]?.family ?? view.coach.id) : null;
+  const rate = useMemo(() => (rateFam ? drillPaceOf(settings.learnerRates, items, `drill:${itemAreaOf({ family: rateFam as FamilyId, itemId: '' })}`, chDay, (st) => itemAreaOf(st)) : null), [rateFam, chDay]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (rate && rate.book !== settings.learnerRates) onSettings({ learnerRates: rate.book });
+  }, [rate]); // eslint-disable-line react-hooks/exhaustive-deps
   const sight = useMemo(() => {
     const inst = ds.instrument ?? 'piano';
     return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay });
@@ -743,7 +753,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           resumeKey={view.coach ? view.rk : undefined}
           queueKey={!view.coach && runQueue.length > 1 ? (queueKeyIn && view.queue === queue ? queueKeyIn : queueRunKey(inst, runQueue.map((d) => d.itemId))) : undefined}

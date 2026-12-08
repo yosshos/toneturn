@@ -180,6 +180,64 @@ export function paceKnobs(m: number, base: { visitTakes: number; newMax: number;
   };
 }
 
+// ---------------------------------------------------------------- drills and ear (2026-12-08: the same estimator, the same
+// pace, other knobs — research §3(c)). Every knob is upward only: below m 1.05 (no evidence, a slower rate, or the
+// estimate's noise) each is today's constant exactly. Never a pass standard: PASS_TAKES / MEASURE_* / the cold rule, the
+// clean verdict and the ear promotion round's SPRT are untouched — only how soon things are offered (the readiness that
+// OFFERS a round is pacing; the round decides) and how big the climb is.
+
+/** The drill coach's structural knobs at pace m (spiral.ts, select.ts, tempoRule.ts upNps, keyCoach.ts gate). The order
+ *  they switch on follows the simulation (tests/learnerRateSim, 32 learners a kind, each knob alone at pace 1.25): fewer
+ *  confirming takes helped every kind (so a pace a little too high costs nothing) and opens first, with the earlier next
+ *  element; the bigger climb helped only fast learners and shorter visits only the fastest (both cost an average learner
+ *  passes), so they wait for m 1.15 and 1.2. More challenges helped no one in the simulation: the challenge draw stays. */
+export interface DrillKnobs {
+  /** Clean pulsed takes that acquire a new slot (SPIRAL D1: 2; 1 from m 1.05 - "fewer confirming takes"). */
+  acquire: number;
+  /** Takes in a rotation visit once acquired (3; 2 from m 1.2). */
+  visitTakes: number;
+  /** Brand-new elements a session may open (select.ts SELECT_NEW_MAX 1; 2 from m 1.05). */
+  newMax: number;
+  /** The partial pass that opens the next element / tier rung: the gap to the target at most this (0.5; up to 0.62). */
+  gateGap: number;
+  /** The clean climb's multiplier on stepCap x q (1; sqrt(m) from m 1.15, at most 1.15 - research: k = m^0.5 in 0.85-1.15). */
+  stepMul: number;
+}
+export const DRILL_DEFAULTS: DrillKnobs = { acquire: 2, visitTakes: 3, newMax: 1, gateGap: 0.5, stepMul: 1 };
+/** Within 5 % of 1 a pace is the estimate's noise: the drill and ear knobs stay at today's constants. */
+export const KNOB_FROM = 1.05;
+export function drillKnobs(m: number | undefined): DrillKnobs {
+  const x = Math.max(PACE_MIN, Math.min(PACE_MAX, m || 1));
+  if (x < KNOB_FROM - 1e-9) return { ...DRILL_DEFAULTS };
+  return {
+    acquire: 1,
+    visitTakes: x >= 1.2 ? 2 : 3,
+    newMax: 2,
+    gateGap: Math.min(0.62, 0.5 + 0.5 * Math.log(x)),
+    stepMul: x >= 1.15 ? Math.min(1.15, Math.sqrt(x)) : 1,
+  };
+}
+
+/** The ear's knobs at pace m (earLevel.ts earReadiness): how soon a promotion round is OFFERED - less counted evidence and
+ *  a slightly lower readiness probability. The round itself (its SPRT: alpha, beta, 10-30 items, the truncation) is the
+ *  pass standard and never moves; READY_Q (q >= 0.7) stays. */
+export interface EarKnobs {
+  /** Sum of n_e at the tier (MIN_N 20; 20 / m^3, at least 14). */
+  minN: number;
+  /** Days with counted trials at the tier (MIN_DAYS 3; 2 from m 1.08). */
+  minDays: number;
+  /** Counted trials per exercise (MIN_N_E 6; 5 from m 1.08). */
+  minNE: number;
+  /** Taken off the readiness probability bar (0; 0.5 ln m, at most 0.1: 0.9 -> 0.82 at m 1.17). */
+  readyDrop: number;
+}
+export const EAR_DEFAULTS: EarKnobs = { minN: 20, minDays: 3, minNE: 6, readyDrop: 0 };
+export function earKnobs(m: number | undefined): EarKnobs {
+  const x = Math.max(PACE_MIN, Math.min(PACE_MAX, m || 1));
+  if (x < KNOB_FROM - 1e-9) return { ...EAR_DEFAULTS };
+  return { minN: Math.max(14, Math.round(20 / x ** 3)), minDays: x >= 1.08 ? 2 : 3, minNE: x >= 1.08 ? 5 : 6, readyDrop: Math.min(0.1, 0.5 * Math.log(x)) };
+}
+
 /** The student's one self-comparison line (never a label or a percentile); null before enough evidence. */
 export function rateLine(est: RateEstimate, he: boolean): string | null {
   if (!est.ready || Math.abs(est.z) < 0.1) return null;
@@ -218,7 +276,8 @@ export function mergeRateBooks(a: RateBook | undefined, b: RateBook | undefined)
 export const rateOf = (book: RateBook | undefined, area: string): RateRecord => book?.[area] ?? emptyRate(area);
 /** The learner's global factor: the mean estimate over every area that has evidence (a weak prior for each). */
 export function globalRateOf(book: RateBook | undefined, today: string): number {
-  const xs = Object.values(book ?? {}).map((r) => rateEstimate(r, today)).filter((e) => e.n > 0);
+  // (retention records — `<area>:ret` — are on another scale and drive no pace: left out of the prior)
+  const xs = Object.entries(book ?? {}).filter(([k]) => !k.endsWith(':ret')).map(([, r]) => rateEstimate(r, today)).filter((e) => e.n > 0);
   return xs.length ? xs.reduce((a, e) => a + e.z, 0) / xs.length : 0;
 }
 /** The book with an area's new events (the same book when there are none). */
@@ -228,11 +287,32 @@ export function bookWithEvents(book: RateBook | undefined, area: string, evs: re
   for (const e of evs) r = addRateEvent(r, e);
   return { ...(book ?? {}), [area]: r };
 }
-/** Today's pace for an area (moved toward its estimate under the asymmetric rule), 1 before enough evidence, and the
- *  book to keep (the same object when nothing moved). */
+/**
+ * The pace other areas earned (2026-12-08, "or the equivalent evidence from earlier pieces / areas, via a weak global
+ * factor"): half the mean speed-up of the learner's other areas that act on their own evidence (applied above 1, ready),
+ * 1 when there are none. Upward only and halved: rates are largely task-specific (research §2.1), and an area's own
+ * evidence takes over as soon as it is enough (slowing down at once when it disagrees).
+ */
+export function inheritedPace(book: RateBook | undefined, area: string, today: string): number {
+  const g = globalRateOf(book, today);
+  const ups = Object.entries(book ?? {})
+    .filter(([k, r]) => k !== area && !k.endsWith(':ret') && (r.applied || 1) > 1 && rateEstimate(r, today, g).ready)
+    .map(([, r]) => r.applied);
+  if (!ups.length) return 1;
+  return Math.min(PACE_MAX, 1 + 0.5 * (ups.reduce((a, b) => a + b, 0) / ups.length - 1));
+}
+
+/** Today's pace for an area (moved toward its estimate under the asymmetric rule) and the book to keep (the same object
+ *  when nothing moved). Before the area's own evidence is enough: the pace other areas earned (inheritedPace; 1 for a new
+ *  learner); when it first is, the pace starts there (never above the area's own target) and moves by the asymmetric rule. */
 export function paceOf(book: RateBook | undefined, area: string, today: string): { pace: number; book: RateBook | undefined } {
   const before = rateOf(book, area);
-  const r = stepPace(before, today, globalRateOf(book, today));
+  const g = globalRateOf(book, today);
+  const inh = inheritedPace(book, area, today);
+  const est = rateEstimate(before, today, g);
+  if (!est.ready && !before.appliedDay) return { pace: inh, book };
+  const seeded = est.ready && !before.appliedDay && inh > 1 ? { ...before, applied: Math.max(1, Math.min(inh, paceTarget(est))) } : before;
+  const r = stepPace(seeded, today, g);
   return { pace: r.applied || 1, book: r === before ? book : { ...(book ?? {}), [area]: r } };
 }
 
