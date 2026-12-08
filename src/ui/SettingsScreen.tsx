@@ -70,6 +70,8 @@ interface Props {
   courseLevels?: Record<string, number | null>;
   /** The piano course's measured reading level (the cursor hint's threshold, notationPrefs.ts). */
   readingLevel?: number | null;
+  /** §7.1 wide: shown beside Me (the phone layout in a pane: hub, then a category with a back arrow). */
+  embedded?: boolean;
 }
 
 /** SPEC-PRACTICE-SESSION §7: Practice — the daily practice length (5–180, steps of 5) and practice days a week (3–7). */
@@ -287,7 +289,7 @@ function ChannelSelfCard({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings
   );
 }
 
-export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, readingLevel = null }: Props) {
+export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, readingLevel = null, embedded }: Props) {
   const [talk, setTalkOn] = useTalk();
   const kokoro = useNarratorStatus();
   const [busy, setBusy] = useState(false);
@@ -317,7 +319,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
 
   const lang = s.uiLang;
   const G = GROUPS;
-  const wide = useWide();
+  const wide = useWide() && !embedded;
   // SPEC-INPUT-SOURCE R2: every place that names the input says what is connected now, never the setting's label
   const inputNow = useInputDecision('keys');
   const inputLine = inputStatusText(inputNow, lang === 'he' ? 'he' : 'en');
@@ -409,14 +411,14 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
 
   return (
     <PaneCtx.Provider value={{ wide: wide || (!q && !!sec && shownGroups.length === 1), desk: wide, active, groups: shownGroups }}>
-    <main className={`panel-screen settings ${wide ? 'settings-wide' : ''}`}>
+    <main className={`panel-screen settings ${wide ? 'settings-wide' : ''}${embedded ? ' settings-embedded' : ''}`}>
       {/* On a phone a category is its own page: the back arrow returns to the hub, the title is the category's. */}
       <header className="screen-head">
         {!wide && sec && !q ? (
           <button className="icon-btn set-back" onClick={() => setSec(null)} aria-label={t.back} data-set-back="1">
             <Icon k="back" />
           </button>
-        ) : (
+        ) : embedded ? null : (
           <button className="icon-btn" onClick={onBack} aria-label={t.back}>
             <Icon k="back" />
           </button>
@@ -846,7 +848,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
       </div>
       )}
 
-      {(wide || sec) && (
+      {(wide || sec) && !embedded && (
       <div className="row">
         <button className="k-btn k-lg k-primary grow" onClick={onBack}>
           {t.done}

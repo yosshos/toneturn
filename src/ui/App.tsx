@@ -5318,6 +5318,7 @@ export function App() {
           onSettings={() => ((fromMe.current = true), go('settings'))}
           signedIn={!!user}
           onSignIn={() => ((fromMe.current = true), (location.hash = '#/settings/account'))}
+          settingsPane={<SettingsScreen embedded t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} onChange={updateSettings} onBack={() => go('me')} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />}
         />
       )}
       {route === 'skills' && (
