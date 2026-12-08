@@ -18,6 +18,7 @@
 // Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
 
 import { nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { balancedFirst, isBalanced } from './balanced';
 import { missBpm, typicalUpNps } from '../drills/tempoRule';
 import type { Piece } from './score';
 
@@ -376,7 +377,8 @@ export function startMemory(p: Piece, plan: PlanState, flow: FlowState, now: Dat
 export function practiseFirst(plan: PlanState, flow: FlowState, bars: number[], slowFirst: number[]): { plan: PlanState; flow: FlowState } {
   const slow: Record<string, number> = {};
   for (const b of slowFirst) if (bars.includes(b)) slow[b] = RUBATO_PASSES;
-  // (the player's own choice comes before the coach's trouble spot)
+  // (the player's own choice comes before the coach's trouble spot; a balanced plan: those segments open the session)
+  if (isBalanced(plan)) return { plan: balancedFirst(plan, bars), flow: { ...stopMemory(flow), slow } };
   return { plan: { ...plan, warm: [], troubleQueue: bars, spot: null }, flow: { ...stopMemory(flow), slow } };
 }
 export const stopMemory = (flow: FlowState): FlowState => ({ ...flow, memory: { ...(flow.memory.earned ? { earned: flow.memory.earned } : {}) } });

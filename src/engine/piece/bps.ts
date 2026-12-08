@@ -747,7 +747,7 @@ export class Bps {
       // an untimed pass (rule 2): 2 clean or 4 takes, then the timed loop
       v.freeTakes++;
       st.stats.untimed++;
-      if (o.acc >= 0.95) v.free++;
+      if (o.clean) v.free++;
       if (v.free >= 2 || v.freeTakes >= 4) v.freeLeft = false;
       return;
     }

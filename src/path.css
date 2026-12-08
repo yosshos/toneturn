@@ -2193,6 +2193,10 @@ button.chip.on {
 .pc-heat { display: flex; gap: 2px; height: 14px; }
 .pc-heat span { flex: 1; border-radius: 2px; background: color-mix(in srgb, var(--accent, var(--mint)) calc(var(--m) * 85% + 8%), color-mix(in srgb, var(--ink) 8%, transparent)); }
 .pc-heat span.now { outline: 2px solid var(--ink); outline-offset: 0; }
+/* 2026-12-08 (balanced): the weakest segment under the strip; the reason line and its one choice */
+.pc-heat span.weak { box-shadow: inset 0 -3px 0 var(--ink-dim); }
+.pc-why { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pc-why .field-hint { margin: 0; }
 .pc-task { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .pc-task small { color: var(--ink-dim); }
 .pc-coach { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, var(--mint)) 10%, transparent); }

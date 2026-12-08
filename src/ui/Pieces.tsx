@@ -8,6 +8,9 @@ import { refreshProfile } from '../storage/profile';
 import { unzipMxl } from '../engine/leadsheet';
 import { parseMidi, parseMusicXml, type Piece } from '../engine/piece/score';
 import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { adoptBalanced, balancedDefer, balancedView, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
+import { paceFor, storeRateEvents } from '../engine/mastery/learnerRate';
+import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { SPOT_LINES } from '../engine/drills/coachPhrases';
 import { barLabel, chunkDrill, withCountIn } from '../engine/piece/toDrill';
 import { hasJump, passOf, repeatStyleFor } from '../engine/piece/repeats';
@@ -240,9 +243,9 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
-const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'spotDone', 'spot', 'spotBack', 'spotAway', 'spotReturn', 'spotJoin', 'spotFree', 'spotTimed', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'focus', 'reconnect', 'spotStreak', 'spotUp', 'slower', 'ease', 'hold', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
+const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'spotDone', 'spot', 'park', 'zoomOut', 'spotBack', 'spotAway', 'spotReturn', 'spotJoin', 'spotFree', 'spotTimed', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'focus', 'reconnect', 'spotStreak', 'spotUp', 'slower', 'ease', 'hold', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
 /** Trouble-spot moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
-const SPOT_OWN = new Set<CoachEvent['k']>(['spot', 'spotFree', 'spotJoin', 'spotBack', 'spotAway', 'spotReturn', 'spotDone']);
+const SPOT_OWN = new Set<CoachEvent['k']>(['spot', 'spotFree', 'spotJoin', 'spotBack', 'spotAway', 'spotReturn', 'spotDone', 'zoomOut', 'park']);
 /** The coach's events, most important first (coachLine says the first). */
 const coachPick = (evs: CoachEvent[]): CoachEvent[] => COACH_PICK.map((k) => evs.find((x) => x.k === k)).filter((e): e is CoachEvent => !!e);
 /**
@@ -255,6 +258,8 @@ export function coachBars(evs: CoachEvent[], plan: PlanState): { from: number; t
   if (e.k === 'stepBack') return { from: e.bar, to: e.bar };
   if (e.k === 'focus' || e.k === 'spot' || e.k === 'spotFree' || e.k === 'spotJoin' || e.k === 'spotBack' || e.k === 'spotReturn') return { from: e.from, to: e.to };
   if (e.k === 'spotAway') return { from: Math.min(e.from, e.spotFrom), to: Math.max(e.to, e.spotTo) };
+  if (e.k === 'zoomOut') return { from: e.from, to: e.to };
+  if (e.k === 'park') return { from: Math.min(e.from, e.nextFrom), to: Math.max(e.to, e.nextTo) };
   if (e.k === 'spotDone') {
     const c = plan.chunks.find((x) => x.id === e.chunk);
     return c ? { from: c.from, to: c.to } : null;
@@ -320,11 +325,38 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         const c = plan.chunks.find((x) => x.id === e.chunk);
         return SPOT_LINES.done(lbl(e.from, e.to), c ? lbl(c.from, c.to) : lbl(e.from, e.to), e.tempo)[lang];
       }
+      // 2026-12-08: the balanced scheduler (piece/bps.ts) — a run around the work, a spot left for later
+      case 'zoomOut': return he ? `עכשיו ריצה: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.` : `Now a run: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.`;
+      case 'park': return he ? `${barLabel(p, e.from, e.to, lang)} נחות לעכשיו — נחזור אליהן. עכשיו ${barLabel(p, e.nextFrom, e.nextTo, lang)}.` : `${cap(barLabel(p, e.from, e.to, lang))} rest for now — we'll come back. Now ${barLabel(p, e.nextFrom, e.nextTo, lang)}.`;
       case 'rest': return he ? 'הדיוק יורד — זה זמן טוב להפסקה קצרה.' : 'Accuracy is slipping — a good moment for a short break.';
       case 'rotate': return he ? `לרענן את האוזן: עכשיו ${range(e.chunk)}, ונחזור לכאן אחר כך.` : `Fresh ears: ${range(e.chunk)} now — we'll come back to this one.`;
     }
   }
   return null;
+}
+
+/**
+ * 2026-12-08 (balanced-piece-practice §5 Q9): the one reason line of a balanced task — why these bars now. Short; no numbers
+ * about the learner.
+ */
+export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null {
+  const b = task.bps;
+  if (!b) return null;
+  const he = lang === 'he';
+  const bars = barLabel(p, task.from, task.to, lang);
+  const around = b.around ? barLabel(p, b.around[0], b.around[1], lang) : null;
+  switch (b.why) {
+    case 'cold': return he ? `הכי חלש היום: ${bars}. הניגון הראשון כאן הוא הקר.` : `Weakest today: ${bars}. The first take here is the cold one.`;
+    case 'weakest': return he ? `הכי חלש עכשיו: ${bars}.` : `Weakest now: ${bars}.`;
+    case 'carried': return he ? `${bars} עוד מאחור — ביקור בכל אימון עד שישתוו לשאר.` : `${cap(bars)} still lag behind the rest — a visit every session until they catch up.`;
+    case 'tomorrow': return he ? `${bars} ראשונות, כמו שתכננו — שינה עוזרת.` : `${cap(bars)} first, as planned — sleep helps.`;
+    case 'new': return he ? `חומר חדש: ${bars}.` : `New material: ${bars}.`;
+    case 'narrow': return he ? `${bars} — החצי הקשה יותר.` : `${cap(bars)} — the harder half.`;
+    case 'untimed': return he ? `${bars} קודם בלי קליק.` : `${cap(bars)} without the click first.`;
+    case 'safeRun': return he ? `ריצה בטוחה: ${bars}.` : `A safe run: ${bars}.`;
+    case 'end': return he ? `לסיום, ריצה בטוחה: ${bars}.` : `To finish, a safe run: ${bars}.`;
+    default: return around ? (he ? `ריצה של ${bars} סביב ${around}.` : `A run of ${bars} around ${around}.`) : he ? `ריצה: ${bars}.` : `A run: ${bars}.`;
+  }
 }
 
 export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onByHeart, onPieceRun }: { settings: Settings; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
@@ -599,7 +631,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const lib = sp.libId ? libraryItem(sp.libId) : undefined;
   // the instrument adapter (piece/instrument.ts): input + grading, notation, its parts' names — the coach is shared
   const inst = pieceInstrument(sp.instrument ?? lib?.instrument);
-  const [plan, setPlan] = useState<PlanState>(() => seedRepeatTempo(startDay(sp.plan, localDay(new Date())), sp.piece));
+  // 2026-12-08: the Balanced Piece Spiral schedules the plan (adopted as it is), at the learner's pace for pieces on this
+  // instrument (learnerRate: a rate shown on earlier pieces speeds this one; never a standard)
+  const rateArea = `piece:${inst.id}`;
+  const [plan, setPlan] = useState<PlanState>(() => {
+    const day = localDay(new Date());
+    const pace = paceFor(rateArea, day);
+    return seedRepeatTempo(withPace(startDay(adoptBalanced(sp.plan, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace }), pace), sp.piece);
+  });
   const [flow, setFlow] = useState<FlowState>(() => flowFor(p, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
   /** What the last take did against the score (one line; null on a clean take). */
@@ -744,10 +783,19 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // the score as drawn on this instrument (guitar: one treble staff an octave above the sound; marks keep their indexes)
   const view = useMemo(() => inst.view(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
+  /** 2026-12-08: the balanced scheduler's per-bar picture (the heat strip) and its weakest segment; null off it. */
+  const bview = useMemo(() => balancedView(plan), [plan]);
+  /** "After one run" is on offer before a balanced visit's first take. */
+  const canDefer = useMemo(() => isBalanced(plan) && !!task?.bps && !task.bps.zoom && balancedDefer(plan).ok, [plan, task]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
   /** Every save carries the session, the days and the run record (never lost on a reload). */
   // (and the minutes per day, from the credited days: right after every take — 2026-12-08)
-  const save = (pl: PlanState, fl: FlowState) => onSave({ ...sp, plan: pl, flow: fl, ...extra.current, minutes: dayMinutes(sp.minutes, extra.current.days) });
+  // (2026-12-08: the plan's learner-rate events go to this device's rate record on the way)
+  const save = (pl0: PlanState, fl: FlowState) => {
+    const { state: pl, events } = drainRateEvents(pl0);
+    storeRateEvents(rateArea, events);
+    onSave({ ...sp, plan: pl, flow: fl, ...extra.current, minutes: dayMinutes(sp.minutes, extra.current.days) });
+  };
   /** The rest prompt (a question that holds everything) and the end-of-session summary. */
   const [rest, setRest] = useState<RestState>('closed');
   const [summary, setSummary] = useState<{ data: PieceSummaryData; words: SummaryWords; next: string | null; nudge: string | null; stale?: boolean } | null>(null);
@@ -887,6 +935,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     save(pl, fl);
     apply(pl, fl, true);
     void say([briefOf(flowTask(pl, fl, p), p, lang, inst)]);
+  };
+  /** 2026-12-08 (balanced): "after one run" — a run around the coming bars first, then them (one small choice). */
+  const defer = () => {
+    const d = balancedDefer(plan);
+    if (!d.ok) return;
+    between.current?.stop();
+    after(d.state, flow, null);
   };
   /** The trouble spot's untimed offer skipped (one tap): the loop in time, its brief said. */
   const skipFree = () => {
@@ -1235,9 +1290,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       {/* the summary draws its own before → now map; one share of the piece everywhere (playable bars, §5) */}
       {!summary && (
         <div className="pc-heat" dir="ltr" aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>
-          {mastery.map((x, i) => (
-            <span key={i} className={task && i >= task.from && i <= task.to ? 'now' : ''} style={{ ['--m' as string]: x }} title={p.bars[i].number} />
-          ))}
+          {/* (a balanced plan: each bar's in-context estimate, the weakest segment marked) */}
+          {mastery.map((x, i) => {
+            const h = bview?.heat[i];
+            const w = !!bview?.weakest && i >= bview.weakest.from && i <= bview.weakest.to;
+            return <span key={i} className={[task && i >= task.from && i <= task.to ? 'now' : '', w ? 'weak' : ''].filter(Boolean).join(' ')} style={{ ['--m' as string]: h ? (h.open ? h.share : 0) : x }} title={p.bars[i].number} />;
+          })}
         </div>
       )}
       {summary ? (
@@ -1315,6 +1373,19 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
               </button>
             )}
           </div>
+          {/* 2026-12-08 (balanced): one reason line, and one small choice — these bars now, or after one run */}
+          {task.bps && !paused && (
+            <div className="pc-why">
+              <p className="field-hint" data-piece-why={task.bps.why} dir="auto">
+                {whyLine(task, p, lang)}
+              </p>
+              {canDefer && (
+                <button className="btn ghost small pc-defer" onClick={defer} data-piece-defer="1">
+                  {he ? 'אחרי ניגון אחד' : 'After one run'}
+                </button>
+              )}
+            </div>
+          )}
           {line && (
             <p className="pc-coach" aria-live="polite">
               {line}

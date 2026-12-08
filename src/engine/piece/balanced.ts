@@ -14,7 +14,7 @@
 import type { Piece } from './score';
 import { Bps, BPS_TUNED, cloneBps, newBpsState, reviveBps, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
-import type { Chunk, CoachEvent, PlanState, RepResult, Task } from './coach';
+import { repClean, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 
 /** A session's length when the screen does not say (seconds): the visit and spot caps are shares of it. */
 export const BALANCED_SESSION_SEC = 25 * 60;
@@ -280,7 +280,7 @@ export function balancedFree(s0: PlanState, acc: number, stopped = false): { sta
   const s: PlanState = { ...s0, chunks: s0.chunks.map((c) => ({ ...c, recent: [...c.recent] })) };
   const ev: CoachEvent[] = [];
   const t = balancedTask(s0);
-  balancedRep(s, t, { acc, timingOk: true, stopped }, acc >= 0.95 && !stopped, ev);
+  balancedRep(s, t, { acc, timingOk: true, stopped }, repClean({ acc, timingOk: true, stopped }), ev);
   if (!(s.bps!.sess.visit?.freeLeft ?? false)) {
     const nt = balancedTask(s);
     ev.push({ k: 'spotTimed', tempo: nt.tempo });
@@ -319,4 +319,24 @@ export function balancedView(s: PlanState): { heat: { share: number; open: boole
   if (!isBalanced(s)) return null;
   const eng = engineOf(s.bps!);
   return { heat: eng.heat(), weakest: eng.weakest() };
+}
+
+/**
+ * "Practise these bars" (the summary's choice) on a balanced plan: the segments holding them come first — the current visit
+ * ends, they open the session the way a spot parked yesterday does (pure).
+ */
+export function balancedFirst(s0: PlanState, bars: number[]): PlanState {
+  if (!isBalanced(s0) || !bars.length) return s0;
+  const st = cloneBps(s0.bps!);
+  const eng = engineOf(st);
+  const segs = eng.openSegs().filter((sg) => sg.kind === 'unit' && bars.some((b) => b >= sg.from && b <= sg.to));
+  for (const sg of segs) if (!st.parkedTomorrow.includes(sg.id)) st.parkedTomorrow.push(sg.id);
+  st.sess = { ...st.sess, visit: null, queue: [], prevSeg: '', firstVisitDone: false, parked: st.sess.parked.filter((x) => !segs.some((sg) => sg.id === x)) };
+  return { ...s0, bps: st };
+}
+
+/** The learner's pace on a balanced plan (pure; other plans as they are). */
+export function withPace(s: PlanState, pace: number): PlanState {
+  if (!isBalanced(s) || s.bps!.pace === pace) return s;
+  return { ...s, bps: { ...s.bps!, pace } };
 }

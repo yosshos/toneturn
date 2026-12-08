@@ -79,7 +79,8 @@ export function coldGainEvent(item: string, prev: { u: number; day: string }, no
 }
 
 export function addRateEvent(rec: RateRecord, ev: RateEvent | null): RateRecord {
-  if (!ev) return rec;
+  // (the same event twice — a plan saved again before its events were taken out — is one event)
+  if (!ev || rec.events.some((e) => e.item === ev.item && e.day === ev.day && e.z === ev.z)) return rec;
   return { ...rec, events: [...rec.events, ev].slice(-RATE_EVENTS_MAX) };
 }
 
@@ -220,4 +221,18 @@ export function saveRate(rec: RateRecord): void {
 export function globalRate(today: string): number {
   const xs = Object.values(loadRates()).map((r) => rateEstimate(r, today)).filter((e) => e.n > 0);
   return xs.length ? xs.reduce((a, e) => a + e.z, 0) / xs.length : 0;
+}
+/** Events into an area's stored record. */
+export function storeRateEvents(area: string, evs: readonly RateEvent[]): void {
+  if (!evs.length) return;
+  let r = loadRate(area);
+  for (const e of evs) r = addRateEvent(r, e);
+  saveRate(r);
+}
+/** Today's pace for an area (moved toward its estimate under the asymmetric rule, stored), 1 before enough evidence. */
+export function paceFor(area: string, today: string): number {
+  const before = loadRate(area);
+  const r = stepPace(before, today, globalRate(today));
+  if (r !== before) saveRate(r);
+  return r.applied || 1;
 }
