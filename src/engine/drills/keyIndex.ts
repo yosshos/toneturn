@@ -45,10 +45,35 @@ export interface KeyIndex {
   general: FamilyDef[];
 }
 
-/** Fold families into key pages. */
-export function buildKeyIndex(fams: FamilyDef[], order: Order): KeyIndex {
+/**
+ * One spec of a level folded into the pages; `at` holds the level's entries by (root, group, role) across its specs
+ * (shared by the sync and the sliced build: the same entries in the same order).
+ */
+function foldSpec(pages: KeyIndex['pages'], at: Map<string, KeyEntry>, f: FamilyDef, l: LevelDef, k: number, order: Order) {
+  for (const d of specDrills(l, k, order)) {
+    const fc = keyFacet(d);
+    if (!fc || fc.scope === 'neutral') continue;
+    const key = `${fc.root}|${fc.group}|${fc.role}`;
+    let e = at.get(key);
+    if (!e) {
+      e = { family: f, level: l, drills: [] };
+      at.set(key, e);
+      const row = (pages[fc.root][fc.group][fc.role] ??= []);
+      row.push(e);
+    }
+    e.drills.push(d);
+  }
+}
+
+const emptyPages = (): KeyIndex['pages'] => {
   const pages: KeyIndex['pages'] = {};
   for (let r = 0; r < 12; r++) pages[r] = { major: {}, minor: {}, mmhm: {}, symmetric: {} };
+  return pages;
+};
+
+/** Fold families into key pages. */
+export function buildKeyIndex(fams: FamilyDef[], order: Order): KeyIndex {
+  const pages = emptyPages();
   const general: FamilyDef[] = [];
   for (const f of fams) {
     if (FAMILY_FACETS[f.id]?.scope === 'neutral') {
@@ -56,25 +81,43 @@ export function buildKeyIndex(fams: FamilyDef[], order: Order): KeyIndex {
       continue;
     }
     for (const l of f.levels) {
-      // (root, group, role) → this level's entry
       const at = new Map<string, KeyEntry>();
-      for (let k = 0; k < l.specs.length; k++)
-        for (const d of specDrills(l, k, order)) {
-          const fc = keyFacet(d);
-          if (!fc || fc.scope === 'neutral') continue;
-          const key = `${fc.root}|${fc.group}|${fc.role}`;
-          let e = at.get(key);
-          if (!e) {
-            e = { family: f, level: l, drills: [] };
-            at.set(key, e);
-            const row = (pages[fc.root][fc.group][fc.role] ??= []);
-            row.push(e);
-          }
-          e.drills.push(d);
-        }
+      for (let k = 0; k < l.specs.length; k++) foldSpec(pages, at, f, l, k, order);
     }
   }
   return { pages, general };
+}
+
+/**
+ * L-024 (acceptance 2026-12-08): the same index built in slices, giving the page back between them. Every drill of every
+ * level in every key is generated here (the piano's 37 000 drills took 13 s cold on one blocked main thread: "By key"
+ * froze the app). `yieldNow` is awaited whenever a slice ran past `sliceMs`; null when `signal` aborted.
+ */
+export async function buildKeyIndexSliced(fams: FamilyDef[], order: Order, o: { signal?: AbortSignal; sliceMs?: number; yieldNow?: () => Promise<void> } = {}): Promise<KeyIndex | null> {
+  const sliceMs = o.sliceMs ?? 24;
+  const yieldNow = o.yieldNow ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
+  const pages = emptyPages();
+  const general: FamilyDef[] = [];
+  let t0 = Date.now();
+  for (const f of fams) {
+    if (FAMILY_FACETS[f.id]?.scope === 'neutral') {
+      general.push(f);
+      continue;
+    }
+    for (const l of f.levels) {
+      const at = new Map<string, KeyEntry>();
+      // a slice per spec: one level of tunes alone took a second
+      for (let k = 0; k < l.specs.length; k++) {
+        if (Date.now() - t0 > sliceMs) {
+          await yieldNow();
+          if (o.signal?.aborted) return null;
+          t0 = Date.now();
+        }
+        foldSpec(pages, at, f, l, k, order);
+      }
+    }
+  }
+  return o.signal?.aborted ? null : { pages, general };
 }
 
 /** The groups a root has items in, in tab order. */

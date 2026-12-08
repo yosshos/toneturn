@@ -217,7 +217,7 @@ import { KS_MINUTES, stageView, startLine } from '../engine/drills/keyCoach';
 import { nextTail, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
-import { buildKeyIndex, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, withLens, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { buildKeyIndexSliced, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, withLens, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
 import { keysInOrder } from '../engine/drills/generate';
 import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
@@ -470,6 +470,18 @@ export interface DrillsProps {
 
 type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
+/** L-024: the key pages are still being built (in slices): a quiet line, the app stays usable. */
+function KeysLoading({ lang }: { lang: Lang }) {
+  return (
+    <p className="muted keys-loading" role="status" data-keys-loading="1">
+      {lang === 'he' ? 'מכינים את 12 הסולמות…' : 'Getting the 12 keys ready…'}
+    </p>
+  );
+}
+
+/** The last key index built (L-024): Drills opened again with the same settings shows By key at once. */
+let KEY_IDX_KEPT: { k: string; idx: KeyIndex } | null = null;
+
 export function Drills({ starts, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
   const tx = T[lang];
   const ds = drillSettingsOf(settings);
@@ -664,11 +676,26 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
     const ids = new Set(todayPlan.plan.flatMap((p) => p.cell.level.specs.flatMap((_, k) => specDrills(p.cell.level, k, ds.keyOrder).map((d) => d.itemId))));
     return { byKey, ids };
   }, [todayPlan, ds.keyOrder]);
-  const keyIdx = useMemo(
-    () => (ds.instrument === 'drums' || (pView !== 'key' && view.k !== 'keypage') ? null : buildKeyIndex(shownFamilies({ ...ds, bassTuning }), ds.keyOrder)),
+  // L-024 (acceptance 2026-12-08): the key pages are built in slices, never on one blocked main thread (13 s cold on the
+  // piano: "By key" froze the app). Built on the hub and the key pages (the hub's topic view too, so By key is ready when
+  // tapped), never during a run (its takes keep the page to themselves); kept for the screen's life per settings.
+  const keyIdxKey = ds.instrument === 'drums' ? null : `${JSON.stringify(ds)}|${bassTuning ?? ''}`;
+  const keyIdxWanted = !!keyIdxKey && (view.k === 'hub' || view.k === 'keypage');
+  const [keyIdxBuilt, setKeyIdxBuilt] = useState<{ k: string; idx: KeyIndex } | null>(() => (keyIdxKey && KEY_IDX_KEPT?.k === keyIdxKey ? KEY_IDX_KEPT : null));
+  useEffect(() => {
+    if (!keyIdxWanted || !keyIdxKey || keyIdxBuilt?.k === keyIdxKey) return;
+    if (KEY_IDX_KEPT?.k === keyIdxKey) return setKeyIdxBuilt(KEY_IDX_KEPT);
+    const ac = new AbortController();
+    void buildKeyIndexSliced(shownFamilies({ ...ds, bassTuning }), ds.keyOrder, { signal: ac.signal }).then((idx) => {
+      if (!idx) return;
+      KEY_IDX_KEPT = { k: keyIdxKey, idx };
+      setKeyIdxBuilt(KEY_IDX_KEPT);
+    });
+    return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(ds), bassTuning, pView, view.k === 'keypage'],
-  );
+  }, [keyIdxKey, keyIdxWanted]);
+  const keyIdx = keyIdxKey && keyIdxBuilt?.k === keyIdxKey && (pView === 'key' || view.k === 'keypage') ? keyIdxBuilt.idx : null;
+  const keyIdxLoading = !!keyIdxKey && !keyIdx && (pView === 'key' || view.k === 'keypage');
   // a layout effect: the reset runs before the run's own effects report the item (a resumed list run's title, the coach's)
   useLayoutEffect(() => (setRunIdx(null), setCoachTitle(null)), [view]);
   /** A run's ladder built afresh from its key (a run reopened after a reload: Start over, or a save no longer playable). */
@@ -894,6 +921,13 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
         />
       </main>
     );
+  if (view.k === 'keypage' && !keyIdx && keyIdxLoading)
+    return (
+      <main className="drills-screen" data-drills="keypage">
+        {head(keyPageTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
+        <KeysLoading lang={lang} />
+      </main>
+    );
   if (view.k === 'keypage' && keyIdx)
     return (
       <main className="drills-screen" data-drills="keypage">
@@ -995,7 +1029,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           // the takes count toward today's workout (App: counting from anywhere)
           const v = todayView(todayPlan, { k: 'hub' });
           if (v) setView(v);
-        }} onKey={(root) => setView({ k: 'keypage', root })} general={general} /> : null
+        }} onKey={(root) => setView({ k: 'keypage', root })} general={general} /> : keyIdxLoading ? () => <KeysLoading lang={lang} /> : null
       }
     />
   );
