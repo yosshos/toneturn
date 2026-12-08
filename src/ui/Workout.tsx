@@ -65,7 +65,7 @@ const W = {
     // SPEC-PATH-ROLE §3: three blocks — New (the path), Strengthen (depth on what is opened), Review.
     kinds: { path: 'New', warmup: 'Review', vocal: 'Vocal warm-up', practice: 'My instrument', mistakes: 'Fix my mistakes', strengthen: 'Strengthen', keys: 'Key work', teacher: 'From the teacher', rubato: 'Warm-up', key: 'Key', rung: 'One exercise', item: 'One item', family: 'Family' } as Record<string, string>,
     improv: { improv: 'Improvise', repertoire: 'Repertoire', grooves: 'Grooves, fills and trading' } as Record<string, string>,
-    blockSub: { path: 'Next steps of the path', warmup: 'Spaced review', strengthen: 'Opened steps, weakest keys first', keys: 'Half in the key of the week, the rest weakest first', teacher: 'Your class assignments', improv: 'In the key of the week', rubato: 'Slowly, in free time: the start of today’s main item', key: 'Every open exercise in the key', rung: 'Through the 12 keys, weakest first', item: 'Up its tempo ladder, then its other keys', family: 'The family’s levels at your level' } as Record<string, string>,
+    blockSub: { path: 'Your next new steps', warmup: 'Spaced review', strengthen: 'Opened steps, weakest keys first', keys: 'Half in the key of the week, the rest weakest first', teacher: 'Your class assignments', improv: 'In the key of the week', rubato: 'Slowly, in free time: the start of today’s main item', key: 'Every open exercise in the key', rung: 'Through the 12 keys, weakest first', item: 'Up its tempo ladder, then its other keys', family: 'The family’s levels at your level' } as Record<string, string>,
     slipped: 'Closed items that slipped this week',
     practiceHint: 'Practice on your own instrument. The metronome helps; write what you worked on.',
     metronome: 'Metronome',
@@ -94,7 +94,7 @@ const W = {
     refresh: 'Refresh',
     keep: 'Keep it',
     // SPEC-PRACTICE-SESSION §2: the card before Start
-    practiceToday: 'Practice today',
+    practiceToday: "Today's workout",
     length: 'Length today',
     otherLen: 'Another length',
     focus: 'Focus',
@@ -102,6 +102,7 @@ const W = {
     split: 'Today’s split',
     startN: 'Start · {m} min',
     editLink: 'Edit',
+    adjust: 'Length and focus',
     // §12: the course's other shares, and the sheets for a key, an exercise or a family
     modeName: { improv: 'Improvise', repertoire: 'Repertoire', grooves: 'Grooves', licks: 'Licks' } as Record<FocusMode, string>,
     // 2026-12-05: "Key…" read as cut text (owner) — whole words
@@ -153,7 +154,7 @@ const W = {
     ctx: { nomic: 'בלי מיקרופון', quiet: 'מקום שקט', noinst: 'בלי כלי' },
     kinds: { path: 'חדש', warmup: 'חזרה', vocal: 'חימום קולי', practice: 'הכלי שלי', mistakes: 'לתקן טעויות', strengthen: 'חיזוק', keys: 'עבודה בסולם', teacher: 'מהמורה', rubato: 'חימום', key: 'סולם', rung: 'תרגיל אחד', item: 'פריט אחד', family: 'משפחה' } as Record<string, string>,
     improv: { improv: 'אימפרוביזציה', repertoire: 'רפרטואר', grooves: 'גרובים, מעברים וחילופים' } as Record<string, string>,
-    blockSub: { path: 'הצעדים הבאים במסלול', warmup: 'חזרה מרווחת', strengthen: 'צעדים שנפתחו, הסולמות החלשים קודם', keys: 'חצי בסולם השבוע, השאר מהחלש', teacher: 'המשימות מהכיתה', improv: 'בסולם השבוע', rubato: 'לאט ובזמן חופשי: הפתיחה של הפריט המרכזי של היום', key: 'כל התרגילים הפתוחים בסולם', rung: 'בכל 12 הסולמות, החלש קודם', item: 'במעלה סולם הטמפו, ואחר כך בסולמות האחרים', family: 'השלבים של המשפחה ברמה שלכם' } as Record<string, string>,
+    blockSub: { path: 'הצעדים החדשים הבאים', warmup: 'חזרה מרווחת', strengthen: 'צעדים שנפתחו, הסולמות החלשים קודם', keys: 'חצי בסולם השבוע, השאר מהחלש', teacher: 'המשימות מהכיתה', improv: 'בסולם השבוע', rubato: 'לאט ובזמן חופשי: הפתיחה של הפריט המרכזי של היום', key: 'כל התרגילים הפתוחים בסולם', rung: 'בכל 12 הסולמות, החלש קודם', item: 'במעלה סולם הטמפו, ואחר כך בסולמות האחרים', family: 'השלבים של המשפחה ברמה שלכם' } as Record<string, string>,
     slipped: 'פריטים סגורים שהחליקו השבוע',
     practiceHint: 'נגנו על הכלי שלכם. המטרונום עוזר; כתבו על מה עבדתם.',
     metronome: 'מטרונום',
@@ -189,6 +190,7 @@ const W = {
     split: 'החלוקה של היום',
     startN: 'להתחיל · {m} דק׳',
     editLink: 'עריכה',
+    adjust: 'אורך ומיקוד',
     modeName: { improv: 'אימפרוביזציה', repertoire: 'רפרטואר', grooves: 'גרובים', licks: 'ליקים' } as Record<FocusMode, string>,
     pick: { key: 'סולם אחד', exercise: 'תרגיל אחד', family: 'משפחה אחת' },
     parts: '{n} חלקים',
@@ -239,7 +241,7 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
     case 'rung':
       return b.axis ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds.rung ?? 'rung');
     case 'path':
-      return b.gated ? (lang === 'he' ? 'חדש במסלול' : 'New on the path') : tx.kinds.path;
+      return b.gated ? (lang === 'he' ? 'מה הבא' : "What's next") : tx.kinds.path; // IA 2026-12-07: no path screen; the path's order is "What's next"
     case 'vocal':
       // SPEC-VOICE-2 §4.4: a daily-plan voice segment is named by its area (the warm-up keeps the kind's name)
       return b.axis && !b.warm ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds[b.kind] ?? b.kind);
@@ -464,6 +466,9 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
   const [paceOpen, setPaceOpen] = useState(false);
   const [legend, setLegend] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
+  // Polish 2026-12-08 (owner: Today too busy): the length / focus / pace row folds behind one quiet link; it stays open
+  // while a focus other than my plan is chosen, so today's choice is always in sight
+  const [adjust, setAdjust] = useState(false);
   const [sheet, setSheet] = useState<{ which: SheetWhich; data: SheetData } | null>(null);
   const curSheet = sheetOfFocus(focus);
   // the sheets this course has: a key and an exercise on the piano, the guitar and the bass; a family on the drums
@@ -524,7 +529,8 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
       </h2>
       {ctx && onCtx && (ctxOpen ? <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} /> : ctxOn && <p className="wk-ctx-line" dir="auto" data-wk-ctx-line="1">{ctxNames.join(' · ')}</p>)}
       {/* one row of controls: the length (− / +), the focus and the pace — each one small pill, nothing cut */}
-      <div className="wk-ctl-row">
+      {(adjust || focus !== 'plan') && (
+      <div className="wk-ctl-row" data-wk-adjust-row="1">
         <div className="wk-len wk-len-step" role="group" aria-label={tx.length} data-wk-len={T} dir="ltr">
           <button type="button" className="icon-btn" onClick={() => onLength(nextLength(T, -1))} disabled={T <= LIMITS.minTotal} aria-label={tx.shorter} data-len-step="-1">
             <Icon k="minus" size={14} />
@@ -550,6 +556,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
           </button>
         )}
       </div>
+      )}
       {da && <DaPanel da={da} lang={lang} open={paceOpen} setOpen={setPaceOpen} />}
       {hasFocus && focusOpen && (
         <div className="wk-focus" role="radiogroup" aria-label={tx.focus} data-wk-focus={focus}>
@@ -604,7 +611,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
         )}
       </div>
       {extra}
-      <button className="btn mega wk-start st-cta" data-continue="1" onClick={onStart}>
+      <button className="btn primary wk-start st-cta" data-continue="1" onClick={onStart}>
         <Icon k="play" size={18} />
         <span>{fill(tx.startN, { m: T })}</span>
       </button>
@@ -614,6 +621,9 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
             {tx.edited} · {tx.reset}
           </button>
         )}
+        <button type="button" className="link st-tlink wk-adjust-link" aria-expanded={adjust || focus !== 'plan'} onClick={() => (setAdjust((x) => !x), setFocusOpen(false), setPaceOpen(false))} data-wk-adjust="1">
+          {tx.adjust}
+        </button>
         <button className="link st-tlink wk-edit-link" onClick={onEdit} data-wk-edit="1">
           {tx.editLink} <Icon k="next" size={12} className="flip-rtl" />
         </button>
@@ -796,7 +806,7 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
         <i style={{ width: `${usedPct}%` }} />
       </div>
       {extra}
-      <button className="btn mega wk-start st-cta" data-continue="1" onClick={onStart}>
+      <button className="btn primary wk-start st-cta" data-continue="1" onClick={onStart}>
         <Icon k="play" size={18} />
         <span>{curLabel ? `${active ? sx.cont : sx.start} · ${curLabel}` : active ? sx.cont : sx.start}</span>
       </button>

@@ -125,6 +125,8 @@ for (const lang of ['en', 'he'] as const)
       await expect(card).toBeVisible({ timeout: 45_000 });
       expect(await cutOrBroken(page, TODAY_SEL), 'today').toEqual([]);
       // the focus list, the legend and today's conditions open in place and are not cut either
+      // polish 2026-12-08: length / focus / pace fold behind one quiet link
+      await card.locator('[data-wk-adjust]').click();
       await card.locator('[data-focus-open]').click();
       await card.locator('[data-split-cap]').click();
       await card.locator('[data-wk-ctx-open]').click();

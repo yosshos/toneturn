@@ -99,9 +99,8 @@ export const TOTALS: Partial<Record<LessonId, number>> = { 'bflat-two-homes': 3,
  * one small Find my level button. Everything else moved to its own place (Path: topics and practice rooms; Play:
  * puzzles and challenges; Progress: areas and ranks; Settings: account). First run keeps the welcome hero.
  */
-export function Home({ t, settings, progress, streak, onStreak, onPractice, onButtonsInstead, onMode, whatsNew, onFindLevel, levelAreas, onMenu, news, assigned, headerExtra, workout, aside, today, styleCard, startHero, startLessonLink, keysSound, bell }: Props) {
+export function Home({ t, settings, progress, streak, onStreak, onPractice, onButtonsInstead, onMode, whatsNew, onFindLevel, onMenu, news, assigned, headerExtra, workout, today, startHero, startLessonLink, keysSound, bell }: Props) {
   const [consentFor, setConsentFor] = useState<LessonId | null>(null);
-  const [levelSheet, setLevelSheet] = useState(false);
   const lang = settings.uiLang;
   // The path in the player's own order of areas (intake questionnaire).
   const order = personalOrder((settings.intake as Intake | null | undefined)?.priorities, settings.track);
@@ -115,8 +114,6 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
     if (settings.mode === 'voice' && !settings.voiceConsent) return setConsentFor(id);
     onPractice(id, false);
   };
-  const he = lang === 'he';
-
   return (
     <main className="home today-screen c2-today">
       <TopBar t={t} lang={lang} streak={streak} onStreak={onStreak} whatsNew={whatsNew} headerExtra={headerExtra} onMenu={onMenu} home keysSound={keysSound} bell={bell} />
@@ -173,42 +170,14 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
       ) : (
         <>
           <h1 className="sr-only">The 7th Sense — {t.homeToday}</h1>
-          {aside}
+          {/* Polish 2026-12-08 (owner: Today too busy, the approved preview): the workout is the one block with the one
+              primary button; a teacher's homework and the conditional notices sit under it. The week, the day's numbers,
+              the repertoire goal, the quests and the style card live on Progress › Overview; Find my level on Me. */}
           {workout}
           {assigned}
           {today}
-          {styleCard}
           <div className="st-news">{news}</div>
-          <button className="find-level-btn" onClick={() => (levelAreas.length > 1 ? setLevelSheet(true) : onFindLevel())} data-find-level="1">
-            <Icon k="compass" size={18} /> {t.findLevel}
-          </button>
         </>
-      )}
-
-      {levelSheet && (
-        <div className="sheet-backdrop" onClick={() => setLevelSheet(false)}>
-          <div className="sheet level-sheet" role="dialog" aria-modal="true" aria-labelledby="level-sheet-title" onClick={(e) => e.stopPropagation()}>
-            <h2 id="level-sheet-title">{t.findLevel}</h2>
-            <p className="field-hint">{placed ? t.retakePlacement : t.findLevelHint}</p>
-            <button
-              className="btn primary ls-all"
-              data-level-all="1"
-              onClick={() => {
-                setLevelSheet(false);
-                onFindLevel();
-              }}
-            >
-              <span>{he ? 'כל הקורס' : 'The whole course'}</span>
-              <small>{he ? `${levelAreas.length} תחומים · 15–20 דק׳` : `${levelAreas.length} areas · 15–20 min`}</small>
-            </button>
-            {/* PM §6.27: "measure one area" lists only the Ear areas whose gated re-test is due (SPEC-PLACEMENT §9.4, a
-                2-level gap, once per 30 days); the rating domains are gone. Until that gate exists no area is due. */}
-            <p className="ls-or" data-level-none-due="1">{he ? 'אין כרגע תחום שמחכה לבדיקה' : 'No area is due for a check'}</p>
-            <button className="btn ghost" onClick={() => setLevelSheet(false)}>
-              {he ? 'ביטול' : 'Cancel'}
-            </button>
-          </div>
-        </div>
       )}
 
       {consentFor && (

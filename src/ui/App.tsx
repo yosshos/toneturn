@@ -2,7 +2,7 @@ import { COURSE_SECTIONS, courseFamilies } from '../engine/courseSections';
 import { earAxisOf } from '../engine/earPlacedTier';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
-import { TodayCards } from './TodayCards';
+import { TodayAssigned, TodayCards } from './TodayCards';
 import { GrooveEchoModes } from './lazyScreens';
 import { qualityOf } from '../audio/quality';
 import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts';
@@ -18,7 +18,6 @@ import { ACTIVE_PARTNER, allowedCourses, courseAllowed, defaultCourse, type Dept
 import { DepthCard, DepthScreen } from '../partner/Depth';
 import { CommandPalette, type PaletteHit } from './CommandPalette';
 import { startComputerKeys } from '../speech/computerKeys';
-import { TodayAside } from './Asides';
 import { ProgPuzzleScreen } from './lazyScreens';
 import { ImprovStudioScreen } from './lazyScreens';
 import { LickTrainerScreen } from './lazyScreens';
@@ -370,6 +369,7 @@ import { pieceSessionId } from '../engine/activity';
 import { WithActivity } from './WithActivity';
 import { otherKey, stepBack, type PlateauFinding } from '../engine/plateau';
 import { Icon } from './icons';
+import { LineIcon } from './LineIcon';
 import { registerLangSetter } from './langSwitch';
 import { rememberSplashPrefs } from './brand/splashDecision';
 import { localDayOf } from '../engine/localDay';
@@ -4764,14 +4764,14 @@ export function App() {
     insights: (
       <button className="set-card in-entry" onClick={() => sideNav('insights')} data-open-insights="1">
         <span className="in-entry-n" dir="ltr">
-          <Icon k="target" size={22} />
+          <LineIcon k="insights" size={20} />
         </span>
         <span className="in-entry-text">
           <b>{s.uiLang === 'he' ? 'תובנות' : 'Insights'}</b>
           <small>{s.uiLang === 'he' ? 'מפת הידיים, טביעת הגרוב, מפת הבלבולים' : 'Hand map, groove fingerprint, confusion map'}</small>
         </span>
         <span aria-hidden="true">
-          <Icon k="fwd" />
+          <LineIcon k="chev" size={16} className="c2-chev" />
         </span>
       </button>
     ),
@@ -4779,14 +4779,14 @@ export function App() {
     log: (
       <button className="set-card in-entry in-log" onClick={() => sideNav('log')} data-open-log="progress">
         <span className="in-entry-n">
-          <Icon k="clock" size={22} />
+          <LineIcon k="log" size={20} />
         </span>
         <span className="in-entry-text">
           <b>{s.uiLang === 'he' ? 'רישום אימון מחוץ לאפליקציה' : 'Log practice away from the app'}</b>
           <small>{s.uiLang === 'he' ? 'דקות, מה תרגלתם, הערה' : 'Minutes, what you practised, a note'}</small>
         </span>
         <span aria-hidden="true">
-          <Icon k="plus" />
+          <Icon k="plus" size={16} />
         </span>
       </button>
     ),
@@ -5028,39 +5028,20 @@ export function App() {
               da={daInfo}
               focusLabel={focusLabelOf(wFocus)}
             />
-            {weekStrip && <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} />}
+            {/* Polish 2026-12-08 (owner: Today too busy): the week strip lives on Progress › Overview now */}
             {/* SPEC-WEEK-PLAN-TILT §2: this week's coach suggestion, while unanswered (it changes the plan above) */}
             {/* only while the plan above can still change: the plan view, not edited for today, no saved default (it is used as it is), technique in the workout, no run started today */}
             {wFocus === 'plan' && !todayEdits && !tmplRaw && s.drills?.inWorkout !== false && !(wrun && wrun.day === today) && <CoachTilt today_ starts={startsNow()} settings={s} lang={s.uiLang} course={wCourse as CourseId} today={today} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />}
             </>
           }
-          today={
-            <TodayCards
-              settings={s}
-              progress={progress}
-              signedIn={!!user}
-              onLeague={() => go('friends')}
-              exam={{ mock: openMock, practise: (topic, level) => openTopic(topic, level), all: () => go('exams') }}
-              onRepertoire={(id) => openRep(id ? { piece: pieceKey({ kind: 'rep', course: (s.activeCourse ?? 'ear') as CourseId, id }), from: 'today' } : {})}
-              onPitchMemory={() => go('pitchmemory')}
-              streak={gems.streak.count}
-              onStreak={() => setStreakOpen(true)}
-              onEncore={(h) => (location.hash = h)}
-              onWeek={() => openProgressTab('time')}
-              momentum={momentumNow.now}
-            />
-          }
-          styleCard={
-            // SPEC-STYLE-FOCUS §3 / §9: the teacher's focus suggestion, the >20 % trigger, the 6-month look or the
-            // style taster — at most one, on Today (never inside an exercise).
-            styleCardEl()
-          }
+          // Polish 2026-12-08 (owner: Today too busy): Today keeps the workout and what starts practice (a teacher's phrase);
+          // the day's numbers, the week, the repertoire goal, the quests and the style card moved to Progress › Overview.
+          today={<TodayAssigned settings={s} progress={progress} onEncore={(h) => (location.hash = h)} />}
           headerExtra={<MonthReviewIcon t={t} lang={s.uiLang} progress={progress} seenMonth={s.monthReviewSeen} onSeen={(monthReviewSeen) => updateSettings({ monthReviewSeen })} />}
           streak={gems.streak}
           onStreak={() => setStreakOpen(true)}
           onMenu={() => setMenuOpen(true)}
           assigned={user && assignHere.length ? <AssignedCard t={t} items={assignHere} lang={s.uiLang} fresh={assignFresh} onOpen={(a) => (setNextMark(false), openAssignItem(a))} next={nextMark} /> : null}
-          aside={<TodayAside course={activeC} lang={s.uiLang} progress={progress} streak={gems.streak.count} puzzleRows={s.progPuzzle?.[localDay(new Date())]?.rows} onPuzzle={() => go('puzzle')} onDaily={() => go('daily')} onExams={() => go('exams')} onImprov={() => ((improvInit.current = null), (improvWorkout.current = false), go('improv'))} />}
           startLessonLink={activeC === 'ear' && cStage === 'welcome'}
           startHero={cStage !== 'done' ? <CourseStartHero course={activeC} lang={s.uiLang} stage={cStage} cs={cStart} jazz={tasteJazz(activeC)} beyond={tasteIsBeyond()} onStart={continueCourseStart} onFindLevel={findLevel} onIntro={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} /> : undefined}
           news={
@@ -5291,6 +5272,28 @@ export function App() {
             <>
               {/* PM §6.1: the Ear chord card and the rating-domain tiles are gone; the level card and the areas lead */}
               {challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard month={localDay(new Date()).slice(0, 7)} value={challengeValue(progress, localDay(new Date()).slice(0, 7))} lang={s.uiLang} onOpen={() => go('challenges')} />}
+              {/* Polish 2026-12-08: the week and the day's numbers, moved here from Today (the week strip, goal, league, streak,
+                  momentum, the weekly summary, the repertoire goal, the quests) and the one style card */}
+              <div className="c2-gt">{s.uiLang === 'he' ? 'השבוע שלך' : 'Your week'}</div>
+              <div className="c2-week" data-progress-week="1">
+              {weekStrip && <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} />}
+              <TodayCards
+                place="progress"
+                settings={s}
+                progress={progress}
+                signedIn={!!user}
+                onLeague={() => go('friends')}
+                exam={{ mock: openMock, practise: (topic, level) => openTopic(topic, level), all: () => go('exams') }}
+                onRepertoire={(id) => openRep(id ? { piece: pieceKey({ kind: 'rep', course: (s.activeCourse ?? 'ear') as CourseId, id }), from: 'today' } : {})}
+                onPitchMemory={() => go('pitchmemory')}
+                streak={gems.streak.count}
+                onStreak={() => setStreakOpen(true)}
+                onEncore={(h) => (location.hash = h)}
+                onWeek={() => openProgressTab('time')}
+                momentum={momentumNow.now}
+              />
+              {styleCardEl()}
+              </div>
             </>
           }
           map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} />}

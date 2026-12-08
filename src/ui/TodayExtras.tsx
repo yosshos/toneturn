@@ -19,7 +19,7 @@ export function ContinueStrip({ lang, course }: { lang: Lang; course: string }) 
         <small>{lang === 'he' ? 'להמשיך מאיפה שעצרתי' : 'Continue where I stopped'}</small>
         <b dir="auto">{lastPlaceTitle(last, lang)}</b>
       </span>
-      <button className="btn primary small" onClick={() => (location.hash = last.hash.replace(/^#/, ''))} data-continue-go="1">
+      <button className="btn ghost small" onClick={() => (location.hash = last.hash.replace(/^#/, ''))} data-continue-go="1">
         {lang === 'he' ? 'להמשיך' : 'Continue'}
       </button>
     </div>

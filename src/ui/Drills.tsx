@@ -184,6 +184,7 @@ import { standardIdOfSpec, standardOfSpec } from '../engine/drills/standardRef';
 import { ListenOriginal } from './ListenOriginal';
 import { referenceOf } from '../content/references';
 import { Icon } from './icons';
+import { LineIcon } from './LineIcon';
 import { GROUP_NAME, KeyGrid, KeyPage, ViewSwitch, type PracticeView } from './PracticeKeys';
 import { lickPool } from '../engine/vocab';
 import { lineLicksSteps } from '../engine/licks';
@@ -225,6 +226,12 @@ import { ReportButton } from './ReportProblem';
 import { hubItemInput } from '../engine/registry/owner';
 /** Key-neutral families (rhythm, independence, mechanics): General technique under the key cards. */
 const GENERAL_FAMILY = (id: string): boolean => FAMILY_FACETS[id]?.scope === 'neutral';
+/** Polish 2026-12-08 (the approved chrome preview): a hub group shows its first families (4 on a computer's two columns,
+ *  3 on a phone: studio-chrome.css hides the 4th), the rest behind "Show all", so
+ *  the first screen holds the start points. Under test automation every family stays listed (the e2e specs open any
+ *  family from the hub), unless `?hubfold` asks for the folded hub (screenshots). */
+const HUB_GROUP_SHOWN = 4;
+const HUB_ALL = typeof navigator !== 'undefined' && navigator.webdriver && !new URLSearchParams(typeof location !== 'undefined' ? location.search : '').has('hubfold');
 
 /** Phase 8 (share after a clean tempo): a clean take at ≥ 95 % of the item's target tempo, on a pitched drill. */
 export const atTargetTempo = (res: { m: TakeMetrics; lad: { state: ItemState } }, drill: Drill): boolean => {
@@ -289,8 +296,6 @@ const tempoFacts = (d: Drill, st0: ItemState, m: TakeMetrics): Omit<TakeFacts, '
 const calOf = (s: Settings): DrillCalibration => ({ ...DEFAULT_CAL, ...(s.drillCal ?? {}), latencyMs: inputLatency(s, inputSource(s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? 'guitar' : 'keys').src) });
 /** SPEC-INPUT-SOURCE: an instrument's input kind for the one input decision. */
 const inputKindOf = (inst: string | undefined): ItemInput => hubItemInput(inst);
-/** Family stripe colours: domain tokens only (COURSE-FEEDBACK-UI §3.3) — play lemon, harmony lilac, ear sky, theory tangerine, time pink, improvisation purple. */
-const FAM_HUE: Partial<Record<FamilyId, string>> = { scales: 'var(--hue-instrument)', arpeggios: 'var(--hue-instrument)', fingers: 'var(--hue-instrument)', control: 'var(--hue-instrument)', advanced: 'var(--hue-instrument)', voicings: 'var(--hue-instrument)', 'k-keys': 'var(--hue-instrument)', 'k-indep': 'var(--hue-instrument)', 'k-lh': 'var(--hue-instrument)', 'k-tex': 'var(--hue-instrument)', 'k-switch': 'var(--hue-instrument)', custom: 'var(--hue-instrument)', cadences: 'var(--lilac)', harris: 'var(--lilac)', jazz: 'var(--lilac)', 'k-sixdim': 'var(--lilac)', 'k-dimcol': 'var(--lilac)', 'k-bebop': 'var(--lilac)', 'k-reharm': 'var(--lilac)', 'k-vocab': 'var(--lilac)', 'k-harrisline': 'var(--lilac)', 'k-hlfast': 'var(--lilac)', 'k-ctone': 'var(--lilac)', 'k-mediant': 'var(--lilac)', 'k-organ': 'var(--lilac)', 'k-vl': 'var(--lilac)', 'k-harm': 'var(--lilac)', 'k-tune': 'var(--lilac)', 'k-sharm': 'var(--lilac)', 'k-ctx': 'var(--lilac)', 'k-gig': 'var(--lilac)', 'k-ear': 'var(--hue-pitch)', 'k-phrase': 'var(--hue-pitch)', 'k-theory': 'var(--tangerine)', 'k-comp': 'var(--hue-time)', accomp: 'var(--hue-time)', 'k-solo': 'var(--purple)', 'k-impro': 'var(--purple)' , 'k-tpair': 'var(--tangerine)', 'g-tpair': 'var(--tangerine)', 'b-tpair': 'var(--tangerine)'};
 const HANDS_TX: Record<Lang, Record<string, string>> = { en: { R: 'RH', L: 'LH', RL: 'HT' }, he: { R: 'ימין', L: 'שמאל', RL: 'ביחד' } };
 
 /**
@@ -1149,6 +1154,23 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       /* fine */
     }
   };
+  // the groups opened with "Show all" (kept for the visit, this device)
+  const [openGroups, setOpenGroups] = useState<string[]>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('toneturn.drillgroups') ?? '[]') as string[];
+    } catch {
+      return [];
+    }
+  });
+  const openGroup = (k: string) => {
+    const next = [...new Set([...openGroups, k])];
+    setOpenGroups(next);
+    try {
+      sessionStorage.setItem('toneturn.drillgroups', JSON.stringify(next));
+    } catch {
+      /* fine */
+    }
+  };
   const famTopics = drillAreaOrder(ds.instrument).filter((k) => fams.some((f) => drillAreaOf(ds.instrument, f.id) === k));
   // Drums: no songbook or drill creator (melody / chords) — the course's own families only.
   const topics: DrillTopic[] = drums ? ['all', ...famTopics] : ['all', ...famTopics, 'songs', 'mine'];
@@ -1156,7 +1178,10 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // Drills perf (2026-12-04): the cards' numbers, read once per item snapshot, only for the cards on screen and, on a cold
   // start, filled in card by card between frames (hubCards.ts) — the hub paints at once
   const keyView = !drums && pView === 'key' && !!keyGrid;
-  const onScreen = keyView ? fams.filter((f) => GENERAL_FAMILY(f.id)) : famTopics.filter((k) => topic === 'all' || topic === k).flatMap((k) => fams.filter((f) => drillAreaOf(ds.instrument, f.id) === k));
+  const groupFams = (k: string) => fams.filter((f) => drillAreaOf(ds.instrument, f.id) === k);
+  const folded = (k: string) => topic === 'all' && !HUB_ALL && !openGroups.includes(k) && groupFams(k).length > HUB_GROUP_SHOWN + 1;
+  const shownOf = (k: string) => (folded(k) ? groupFams(k).slice(0, HUB_GROUP_SHOWN) : groupFams(k));
+  const onScreen = keyView ? fams.filter((f) => GENERAL_FAMILY(f.id)) : famTopics.filter((k) => topic === 'all' || topic === k).flatMap(shownOf);
   const cards = useHubCards(fams, onScreen, items, ds, ds.instrument ?? 'piano', starts, drums, !!onFamilyPractise);
   const famCard = (f: FamilyDef) => {
     const cd = cards.get(f.id)!;
@@ -1175,38 +1200,41 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       // review 2 (SF1): a card still being read says so — `data-family-direct="pending"` until its "starts practice" test is
       // known (a selector for a non-direct card, :not([data-family-direct]), waits for the answer), and aria-busy
       const loading = !!onFamilyPractise && cd.direct === undefined;
+      // Polish 2026-12-08 (the approved chrome preview): a tile is the name and one quiet hint line (stage, keys) over a
+      // thin bar in the one accent; no play circle, no pips, no heat row. One tap opens it (a family whose page holds only
+      // its levels starts practice, owner 2026-11-25); its levels stay one small quiet icon away.
+      const keysOk = !drums && lv > 0 ? (cd.cells ?? []).filter((c) => c.status === 'ok' || c.status === 'strong').length : 0;
+      const doneN = (cd.done ?? []).filter(Boolean).length;
       const card = (
-        <button key={f.id} className="drill-family" style={drums ? undefined : { ['--hue' as string]: FAM_HUE[f.id] }} onClick={tap} data-family={f.id} data-family-direct={direct ? '1' : loading ? 'pending' : undefined} data-family-loading={loading ? '1' : undefined} aria-busy={loading || undefined}>
-          <b title={f.title[lang]}>
-            {f.title[lang]}
-            {todayLevels && f.levels.some((l) => todayLevels.has(l.id)) && <TodayMark lang={lang} short />}
-          </b>
-          <small>
-            {tx.level} <span className="lvl">{cur ? f.levels.indexOf(cur) + 1 : '…'}</span> / {f.levels.length}
-          </small>
-          <span className="level-pips" aria-hidden="true">
-            {f.levels.map((l, i) => (
-              <i key={l.id} className={cd.done?.[i] ? 'on' : l.id === cur?.id ? 'now' : ''} />
-            ))}
+        <button key={f.id} className="drill-family c2-fam" onClick={tap} data-family={f.id} data-family-direct={direct ? '1' : loading ? 'pending' : undefined} data-family-loading={loading ? '1' : undefined} aria-busy={loading || undefined}>
+          <span className="c2-txt">
+            <b title={f.title[lang]} dir="auto">
+              {f.title[lang]}
+              {todayLevels && f.levels.some((l) => todayLevels.has(l.id)) && <TodayMark lang={lang} short />}
+            </b>
+            <small>
+              {tx.level} <span className="lvl">{cur ? f.levels.indexOf(cur) + 1 : '…'}</span> / {f.levels.length}
+              {keysOk > 0 && (
+                <>
+                  {' · '}
+                  {tx.keys} <bdi dir="ltr">{keysOk}/12</bdi>
+                </>
+              )}
+            </small>
+            <span className="c2-bar c2-fam-bar" aria-hidden="true">
+              <i style={{ width: `${Math.min(92, (100 * doneN) / Math.max(1, f.levels.length))}%` }} />
+            </span>
           </span>
-          {!drums && lv > 0 && <KeysCount cells={cd.cells} lang={lang} />}
-          {!drums && lv > 0 && <HeatRow cells={cd.cells} />}
-          {direct && (
-            <>
-              <span className="sr-only">{lang === 'he' ? 'מתחיל תרגול' : 'Starts practice'}</span>
-              <span className="drill-family-go" aria-hidden="true">
-                <Icon k="play" size={14} />
-              </span>
-            </>
-          )}
+          {direct && <span className="sr-only">{lang === 'he' ? 'מתחיל תרגול' : 'Starts practice'}</span>}
+          {!direct && <LineIcon k="chev" size={16} className="c2-chev" />}
         </button>
       );
       if (!direct) return card;
       return (
-        <div key={f.id} className="drill-family-wrap">
+        <div key={f.id} className="drill-family-wrap c2-fam-wrap">
           {card}
-          <button type="button" className="drill-family-levels" onClick={() => onFamily(f)} aria-label={lang === 'he' ? `השלבים של ${f.title[lang]}` : `${f.title[lang]}: stages`} data-family-levels={f.id}>
-            <Icon k="more" size={18} />
+          <button type="button" className="drill-family-levels c2-fam-levels" onClick={() => onFamily(f)} aria-label={lang === 'he' ? `השלבים של ${f.title[lang]}` : `${f.title[lang]}: stages`} title={lang === 'he' ? 'השלבים' : 'Stages'} data-family-levels={f.id}>
+            <LineIcon k="level" size={18} />
           </button>
         </div>
       );
@@ -1214,10 +1242,11 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   };
   const show = (x: DrillTopic) => topic === 'all' || topic === x;
   return (
-    <main className="drills-screen" data-drills="hub">
+    <main className="drills-screen c2-drills" data-drills="hub">
       {head}
-      <p className="field-hint drills-sub" dir="auto" data-drills-sub="1">{DRILLS_BLURB[drillCourseOf(ds.instrument)][lang]}</p>
-      {channelStrip}
+      {/* Polish 2026-12-08: the By topic / By key switch first (the owner practises by key); the week's mix, the blurb and
+          the MIDI hint move under the groups */}
+      {!drums && onPView && <ViewSwitch view={pView ?? 'topic'} onView={onPView} lang={lang} />}
       {/* (GUITAR_DEEPENING §5's first add-on picker gave way to the style chips at the course start — SPEC-STYLE-FOCUS §3.) */}
       {/* 0.64 (owner): in an instrument course technique is that instrument's only — no switching to another one here. */}
       {!['keys', 'guitar', 'bass', 'drums'].includes(settings.activeCourse ?? 'ear') && (
@@ -1234,8 +1263,6 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
         )}
       </div>
       )}
-      {inputSource('keys').src !== 'midi' && (ds.instrument ?? 'piano') === 'piano' && <p className="field-hint">{tx.noMidi}</p>}
-      {!drums && onPView && <ViewSwitch view={pView ?? 'topic'} onView={onPView} lang={lang} />}
       {!drums && pView === 'key' && keyGrid ? (
         keyGrid(<div className="drill-families">{fams.filter((f) => GENERAL_FAMILY(f.id)).map(famCard)}</div>)
       ) : (
@@ -1257,17 +1284,22 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       </div>
       {topic === 'all' && todayPart}
       {famTopics.filter(show).map((k) => (
-        <section key={k} className="drill-topic" data-drill-topic={k}>
-          {topic === 'all' && <h2>{topicName(k, ds.instrument)[lang]}</h2>}
-          <div className="drill-families">{fams.filter((f) => drillAreaOf(ds.instrument, f.id) === k).map(famCard)}</div>
-          {k === 'technique' && onEtude && (ds.instrument ?? 'piano') === 'piano' && <EtudesCard lang={lang === 'he' ? 'he' : 'en'} familyName={(id) => fams.find((f) => f.id === id)?.title[lang === 'he' ? 'he' : 'en'] ?? id} onOpen={onEtude} />}
+        <section key={k} className={`drill-topic ${folded(k) ? 'c2-folded' : ''}`} data-drill-topic={k}>
+          {topic === 'all' && <h2 className="c2-gt">{topicName(k, ds.instrument)[lang]}</h2>}
+          <div className="drill-families">{shownOf(k).map(famCard)}</div>
+          {folded(k) && (
+            <button type="button" className="c2-link c2-more" onClick={() => openGroup(k)} data-topic-more={k}>
+              {lang === 'he' ? `להציג הכל (${groupFams(k).length})` : `Show all (${groupFams(k).length})`}
+            </button>
+          )}
+          {k === 'technique' && !folded(k) && onEtude && (ds.instrument ?? 'piano') === 'piano' && <EtudesCard lang={lang === 'he' ? 'he' : 'en'} familyName={(id) => fams.find((f) => f.id === id)?.title[lang === 'he' ? 'he' : 'en'] ?? id} onOpen={onEtude} />}
         </section>
       ))}
       {/* IA 2026-12-07 (owner): licks fold into Drills — the Licks topic (the library, the ear steps) and My phrases (what
           was captured in Encore), each opening its own section of the licks route. Navigation only. */}
       {topic === 'all' && !drums && !!settings.activeCourse && courseHasLicks(settings.activeCourse) && (
         <section className="drill-topic drill-licks" data-drill-topic="licks">
-          <h2>{lang === 'he' ? 'ליקים' : 'Licks'}</h2>
+          <h2 className="c2-gt">{lang === 'he' ? 'ליקים' : 'Licks'}</h2>
           <div className="drill-families">
             <button className="drill-family drill-songs-link" onClick={() => (location.hash = licksHash('library'))} data-topic-link="licks">
               <b>{lang === 'he' ? 'ליקים' : 'Licks'}</b>
@@ -1296,7 +1328,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       )}
       {show('mine') && !drums && (
         <>
-          <h2>{tx.mine}</h2>
+          <h2 className="c2-gt c2-mine">{tx.mine}</h2>
           <div className="drill-levels">
         {(settings.customDrills ?? []).filter((c) => (c.instrument ?? 'piano') === (ds.instrument ?? 'piano')).map((c) => (
           <div key={c.id} className="drill-level">
@@ -1317,6 +1349,9 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       )}
       </>
       )}
+      {!(pView === 'key' && keyGrid) && channelStrip}
+      <p className="c2-note drills-sub" dir="auto" data-drills-sub="1">{DRILLS_BLURB[drillCourseOf(ds.instrument)][lang]}</p>
+      {inputSource('keys').src !== 'midi' && (ds.instrument ?? 'piano') === 'piano' && <p className="c2-note">{tx.noMidi}</p>}
       <div className="drill-actions">
         <button className="btn ghost" onClick={onSettings} data-drills-settings="1">
           {tx.settings}

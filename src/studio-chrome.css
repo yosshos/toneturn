@@ -117,7 +117,7 @@
 :root:root:root:root .pv-links .course-learn { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: none; }
 
 /* ───────── Today (IA 2026-12-07): flat cards, one purple Start, the plan's split in purple shades ───────── */
-:root:root .c2-today :is(.wk-card, .tc-card, .taster-card, .today-quests, .wk-week, .st-more > *) { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
+:root:root :is(.c2-today, .c2-week) :is(.wk-card, .tc-card, .taster-card, .today-quests, .wk-week, .st-more > *) { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; }
 :root:root .c2-today .st-eyebrow { color: var(--c2-acc); font-weight: 500; letter-spacing: 0; text-transform: none; }
 :root:root:root:root .c2-today .wk-hero.st-plan .wk-start,
 :root:root:root:root .c2-today .st-cta {
@@ -131,9 +131,10 @@
 :root:root .c2-today .wk-plan2 .wk-split-seg:nth-child(3n) { opacity: 0.35; }
 :root:root .c2-today .wk-plan2 .wk-split-seg.on { opacity: 1; }
 :root:root .c2-today .wk-plan2 .wk-split-item i { background: var(--c2-acc); }
-:root:root .c2-today :is(.st-bar, .tc-goal .st-bar) > * { background: var(--c2-acc); }
-/* one primary button per screen: everything after the plan's Start is secondary */
-:root:root .c2-today :is(.taster-card, .st-news, .today-cards, .st-more, .assigned-card) .btn:is(.primary, .mega) { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
+:root:root :is(.c2-today, .c2-week) :is(.st-bar, .tc-goal .st-bar) > * { background: var(--c2-acc); }
+/* one primary button per screen: everything after the plan's Start is secondary (and on Progress › Your week, the
+   cards moved there from Today, 2026-12-08) */
+:root:root :is(.c2-today, .c2-week) :is(.taster-card, .st-news, .today-cards, .st-more, .assigned-card) .btn:is(.primary, .mega) { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
 :root:root .c2-today .find-level-btn { color: var(--c2-acc); }
 :root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg { color: var(--c2-acc-ink); }
 :root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg path { fill: currentColor !important; stroke: none !important; }
@@ -164,3 +165,44 @@
   :root:root:root .side-nav .sn-sec.on > .sn-row > .sn-item svg { color: var(--c2-acc); }
   :root:root:root .side-nav .sn-item.current, :root:root:root .side-nav .sn-sec.on:not(.open) > .sn-row > .sn-item { background: var(--c2-soft); }
 }
+/* Progress › Your week (2026-12-08): the cards that left Today, in one quiet column */
+.c2-week { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+:root:root .c2-week .tc-card > small:first-child, :root:root .c2-week .tc-league small { color: var(--ink-dim); }
+/* ───────── Drills hub (polish 2026-12-08): the preview's rows — name, one hint line, a thin bar; quiet group labels ───────── */
+:root:root:root .c2-drills .practice-view { display: flex; background: var(--c2-soft); border: 0; border-radius: 12px; padding: 4px; gap: 4px; margin: 0 0 12px; box-shadow: none; }
+:root:root:root .c2-drills .practice-view button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 9px; font: 500 0.9375rem var(--font); color: var(--ink-dim); min-height: 40px; box-shadow: none; }
+:root:root:root .c2-drills .practice-view button.on, :root:root:root .c2-drills .practice-view button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+:root:root:root .c2-drills .drill-topics .chip { background: var(--card); border: 1px solid var(--line); color: var(--ink-dim); box-shadow: none; font-weight: 500; }
+:root:root:root .c2-drills .drill-topics .chip.on { background: var(--c2-soft); border-color: transparent; color: var(--c2-acc); }
+:root:root:root .c2-drills .drill-topic { margin: 0; }
+:root:root:root .c2-drills .drill-topic > h2.c2-gt, :root:root:root .c2-drills .drill-licks > h2.c2-gt { font: 500 0.8125rem/1.3 var(--font); color: var(--ink-dim); margin: 18px 4px 8px; }
+:root:root:root .c2-drills .drill-families { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 700px) { :root:root:root .c2-drills .drill-families { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+:root:root:root .c2-drills .drill-family { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; margin: 0; text-align: start; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-inline-start: 1px solid var(--line); border-radius: 16px; box-shadow: none; font: inherit; }
+:root:root:root .c2-drills .drill-family:hover { border-color: var(--c2-acc); }
+:root:root:root .c2-drills .drill-family:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }
+:root:root:root .c2-drills .drill-family .c2-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+:root:root:root .c2-drills .drill-family b { font: 500 1rem/1.3 var(--font); color: var(--ink); -webkit-line-clamp: 2; }
+:root:root:root .c2-drills .drill-family small { color: var(--ink-dim); font-size: 0.8125rem; line-height: 1.35; }
+:root:root:root .c2-drills .drill-family .lvl { font-weight: 500; color: var(--ink-dim); }
+:root:root:root .c2-drills .drill-family .lvl::before { content: none; display: none; }
+:root:root:root .c2-drills .drill-family .c2-fam-bar { height: 4px; margin-top: 6px; max-width: 220px; }
+:root:root:root .c2-drills .drill-family .c2-fam-bar > i { opacity: 0.8; min-width: 0; }
+:root:root:root .c2-drills .drill-family .today-chip { background: var(--c2-soft); border-color: transparent; color: var(--c2-acc); font-weight: 500; }
+:root:root:root .c2-drills .drill-family-wrap { position: relative; display: block; }
+:root:root:root .c2-drills .drill-family-wrap > .drill-family { padding-inline-end: 56px; height: 100%; }
+:root:root:root .c2-drills .drill-family-levels { position: absolute; inset-block: 0; inset-block-start: 50%; transform: translateY(-50%); inset-inline-start: auto; inset-inline-end: 8px; width: 40px; height: 40px; border-radius: 12px; color: var(--ink-dim); background: none; }
+:root:root:root .c2-drills .drill-family-levels:hover { color: var(--c2-acc); background: var(--c2-soft); }
+:root:root:root .c2-drills .c2-more { display: block; margin: 2px 0 0; padding-inline: 4px; }
+:root:root:root .c2-drills .dr-etudes { margin-top: 10px; display: grid; gap: 8px; background: none; border: 0; padding: 0; box-shadow: none; }
+:root:root:root .c2-drills .dr-etudes > h3 { font: 500 0.8125rem/1.3 var(--font); color: var(--ink-dim); margin: 10px 4px 0; }
+:root:root:root .c2-drills .drill-actions .btn { box-shadow: none; }
+:root:root:root .c2-drills > .c2-note { margin: 14px 4px 0; }
+@media (max-width: 699px) { :root:root:root .c2-drills .drill-topic.c2-folded .drill-families > :nth-child(4) { display: none; } }
+:root:root:root .c2-drills .drill-songs-link { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+:root:root:root .c2-drills .drill-songs-link b { -webkit-line-clamp: 1; }
+:root:root:root .c2-drills h2.c2-mine { font: 500 0.8125rem/1.3 var(--font); color: var(--ink-dim); margin: 18px 4px 8px; }
+/* Progress › the rows at the end of Overview (polish 2026-12-08): thin line icons in the soft square, a quiet chevron */
+:root:root:root:root[data-theme] .c2-progress .pv-links .in-entry-n { background: var(--c2-soft); color: var(--c2-acc); }
+:root:root:root:root[data-theme] .c2-progress .pv-links .in-entry-text b { font-weight: 500; }
+:root:root:root:root[data-theme] .c2-progress .pv-links .in-entry > span:last-child { color: var(--ink-dim); display: grid; place-items: center; }

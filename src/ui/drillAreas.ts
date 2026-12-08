@@ -44,14 +44,37 @@ export function drillAreaOrder(inst: DrillInst | undefined): string[] {
   return [...(COURSE_SECTIONS[drillCourseOf(inst)] ?? []).map((s) => s.id), 'repertoire', 'other'];
 }
 
-/** An area chip's name: the skill map's own (drums call the technique area "Rudiments", SM §2.4). */
+/** The Hebrew topic name of an English area name (owner 2026-12-08: every string of the drills hub in both languages).
+ *  The hub's chips and group labels are topic filters (labels.ts: navigation and topic filters stay translated); the
+ *  skill map and Progress keep the English area names (owner 2026-11-29). The technique / rudiments names come from the
+ *  course sections. */
+const AREA_HE: Record<string, string> = {
+  Touch: 'מגע',
+  Time: 'זמן',
+  'Harmony & voicings': 'הרמוניה ווויסינגים',
+  Harmony: 'הרמוניה',
+  Comping: 'ליווי',
+  Improvisation: 'אלתור',
+  'By ear': 'משמיעה',
+  'Sight-reading': 'קריאה מהדף',
+  'Solo piano': 'פסנתר סולו',
+  'Chord-melody': 'אקורד־מלודיה',
+  'Time & groove': 'זמן וגרוב',
+  'Lines & harmony': 'קווים והרמוניה',
+  Coordination: 'תיאום',
+  Grooves: 'גרובים',
+  'Fills & form': 'מעברים וצורה',
+  Repertoire: 'רפרטואר',
+};
+
+/** An area chip's name: the skill map's own (drums call the technique area "Rudiments", SM §2.4), in the UI language. */
 export function drillAreaName(inst: DrillInst | undefined, area: string): L {
   const course = drillCourseOf(inst);
   if (area === 'repertoire') return { en: 'Repertoire', he: 'רפרטואר' };
   if (area === 'other') return { en: 'More', he: 'עוד' };
-  // PM §8.6 / G2-i: a section reads as its v7 area's English name in every locale (no Hebrew area names)
-  const ax = sectionAxisName(course, area);
-  if (ax) return { en: ax, he: ax };
-  const sec = COURSE_SECTIONS[course]?.find((s) => s.id === area)?.name.en ?? area;
-  return { en: sec, he: sec };
+  const sec = COURSE_SECTIONS[course]?.find((s) => s.id === area)?.name;
+  const en = sectionAxisName(course, area) ?? sec?.en ?? area;
+  // the section's own Hebrew when its English is the area's (Technique, Rudiments, Reading …), else the topic table
+  const he = AREA_HE[en] ?? (sec && sec.en === en ? sec.he : null) ?? sec?.he ?? en;
+  return { en, he };
 }

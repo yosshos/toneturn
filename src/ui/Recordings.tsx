@@ -64,6 +64,7 @@ import { progressPoints } from '../engine/recCompare';
 import { refreshReserve, sessionAudioOf } from '../storage/recExtras';
 import { bgPlayer } from '../audio/bgPlayer';
 import { Icon } from './icons';
+import { LineIcon } from './LineIcon';
 import { intlTag } from '../i18n/translate';
 import { isTypingTarget } from './typingTarget';
 
@@ -1333,14 +1334,15 @@ export function RecordingsEntryCard({ lang }: { lang: Lang }) {
   return (
     <a className="set-card in-entry rec-entry" href="#/recordings" data-open-recordings="progress">
       <span className="in-entry-n">
-        <RIcon k="voice" size={22} />
+        <LineIcon k="rec" size={20} />
       </span>
       <span className="in-entry-text">
         <b>{RX.title[lang]}</b>
-        <small>{n === 1 ? RX.oneTake[lang] : fillRx(RX.takes[lang], { n })}</small>
+        {/* polish 2026-12-08: no discouraging zero, before the first take it says what the place holds */}
+        <small>{n === 0 ? (lang === 'he' ? 'הטייקים שלכם, שמורים במכשיר' : 'Your takes, kept on this device') : n === 1 ? RX.oneTake[lang] : fillRx(RX.takes[lang], { n })}</small>
       </span>
       <span aria-hidden="true">
-        <Icon k="fwd" />
+        <LineIcon k="chev" size={16} className="c2-chev" />
       </span>
     </a>
   );
