@@ -22,11 +22,20 @@ test('sound settings: grouped picker, default grand, persistence, mixer, capture
   const sh = await shot(page, 'sound-settings-390');
   judge('S-088, S-089', [[`the default sound is the recorded grand (selected: ${def})`, def === 'grand']], sh);
   judge('L-123, S-083', [
-    ['sounds grouped (Pianos / Electric pianos / Organs / Mallets & plucked)', /Pianos/.test(tx) && /Electric pianos/.test(tx) && /Organs/.test(tx)],
+    // ACC-HARNESS: the group headings are upper-cased by CSS (innerText reads "PIANOS")
+    ['sounds grouped (Pianos / Electric pianos / Organs / Mallets & plucked)', /Pianos/i.test(tx) && /Electric pianos/i.test(tx) && /Organs/i.test(tx)],
     ['a band card (drums, bass)', (await page.locator('[data-band-card]').count()) > 0],
     ['a mixer with EQ / per-channel effects', /EQ|equali[sz]er/i.test(tx) && /mixer|balance/i.test(tx)],
   ], sh);
-  judge('S-084, S-085, S-086, S-154', [[`"Record the microphone while I play MIDI" is off by default`, /Record the microphone while I play MIDI/.test(tx) ? !(await page.getByRole('checkbox', { name: /Record the microphone while I play MIDI/ }).isChecked().catch(() => false)) : false]], sh);
+  // ACC-HARNESS (2026-12-08): the switch lives in Settings → Privacy (with the other recording switches), not Sound
+  await page.goto('/#/settings/privacy');
+  await page.getByText(/Record the microphone while I play MIDI/).first().waitFor({ timeout: 15_000 }).catch(() => {});
+  const privTx = await page.locator('body').innerText();
+  const capOn = await page.getByRole('checkbox', { name: /Record the microphone while I play MIDI/ }).isChecked().catch(() => null);
+  const privShot = await shot(page, 'sound-privacy-capture-390');
+  judge('S-084, S-085, S-086, S-154', [[`"Record the microphone while I play MIDI" is off by default (found: ${/Record the microphone while I play MIDI/.test(privTx)}, checked: ${capOn})`, /Record the microphone while I play MIDI/.test(privTx) && capOn === false]], privShot);
+  await page.goto('/#/settings/sound');
+  await page.locator('[data-sound-card]').waitFor({ timeout: 20_000 });
   // persistence: pick the electric piano, reload
   const ep = page.locator('[data-sound]:not([data-sound="grand"])').first();
   const epId = await ep.getAttribute('data-sound');
@@ -51,11 +60,12 @@ test('take screen: input indicator, Listen first, demo dynamics, clicks, mute ap
   const t1p = playTake(page, 0, {}, 90_000);
   await page.waitForTimeout(800);
   const takeTx = await page.locator('body').innerText();
+  // ACC-HARNESS (2026-12-08): counted with the screenshot, before the take runs (the button leaves once it plays)
+  const listenBefore = await page.getByRole('button', { name: /Listen|Hear/i }).count();
   const takeShot = await shot(page, 'sound-take-390');
   const t1 = await t1p;
   judge('L-121, S-081 (take)', [[`the take screen shows the input in use (MIDI chip / live input line)`, /MIDI|Acceptance Keys/.test(takeTx) || (await page.locator('[data-input-chip], .input-chip, [data-input-watch]').count()) > 0]], takeShot);
-  const listen = page.getByRole('button', { name: /Listen|Hear/i }).first();
-  judge('L-111', [[`a Listen button to hear the passage first is on the take screen`, (await listen.count()) > 0]], takeShot);
+  judge('L-111', [[`a Listen button to hear the passage first is on the take screen (before the take: ${listenBefore})`, listenBefore > 0]], takeShot);
   await page.locator('[data-coach="result"]').waitFor({ timeout: 20_000 });
   const tl = await tap<Timeline>(page, 'Timeline');
   const audio = await tap<AudioEv>(page, 'Audio');
@@ -117,7 +127,9 @@ test('demo / Listen: velocities vary (dynamics); a rhythm item plays drums', asy
   const spread = vels.length ? Math.max(...vels) - Math.min(...vels) : 0;
   judge('L-110', [[`the demo has dynamics: ${vels.length} notes, velocity ${vels.length ? `${Math.min(...vels).toFixed(2)}–${Math.max(...vels).toFixed(2)}` : 'n/a'}`, vels.length > 4 && spread > 0.05 * Math.max(1, Math.max(...vels))]]);
   manual('S-090', 'Code-level promise (no humanize layer, no Claude-composed demos): nothing to observe on screen; it conflicts with L-110 (dynamics, touch) — the owner should decide which wins.');
-  // rhythm family
+  // rhythm family. ACC-HARNESS: the open topic run is reopened on Drills (never lose progress): leave it, a real reload
+  await page.evaluate(() => localStorage.removeItem('toneturn.drillsOpen.v1'));
+  await page.goto('about:blank');
   await page.goto('/#/drills');
   await instrument(page);
   await page.locator('[data-practice-view="topic"]').click();

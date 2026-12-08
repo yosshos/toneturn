@@ -34,7 +34,7 @@ const nps = (t: TakeInfo) => {
   return span > 0 ? (((beats.length - 1) / span) * t.bpm) / 60 : 0;
 };
 
-test('climb: sixteen clean takes in one key session (step size, ceiling, challenge, click thinning, marks)', async ({ page }) => {
+test('climb: sixteen clean takes in one key session (step size, ceiling, challenge, click thinning, marks) @pacing', async ({ page }) => {
   test.setTimeout(1_500_000);
   await boot(page);
   await seed(page, { minutes: 30 });
@@ -93,7 +93,7 @@ async function firstTakeOf(page: Page, open: () => Promise<void>) {
   return t;
 }
 
-test('start tempo carries over: RH reached ♩100 yesterday → key session, topic session, LH', async ({ page }) => {
+test('start tempo carries over: RH reached ♩100 yesterday → key session, topic session, LH @pacing', async ({ page }) => {
   await boot(page);
   await seed(page, { drillItems: { 'scales:scale:0:R:o1': item('scales:scale:0:R:o1', 'R', 100, 1), 'scales:scale:0:RL:o1': item('scales:scale:0:RL:o1', 'RL', 96, 1) } });
   step('key session first take');
@@ -129,7 +129,7 @@ test('start tempo carries over: RH reached ♩100 yesterday → key session, top
   gate();
 });
 
-test('a break does not lower the start: the same state played yesterday vs 20 days ago', async ({ browser }) => {
+test('a break does not lower the start: the same state played yesterday vs 20 days ago @pacing', async ({ browser }) => {
   const starts: number[] = [];
   for (const ago of [1, 20]) {
     const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['midi'] })).newPage();
@@ -143,7 +143,7 @@ test('a break does not lower the start: the same state played yesterday vs 20 da
   gate();
 });
 
-test('a new technique item starts in free time, then quarters, then tempo (topic level and key session)', async ({ page }) => {
+test('a new technique item starts in free time, then quarters, then tempo (topic level and key session) @pacing', async ({ page }) => {
   await boot(page);
   await seed(page);
   await page.goto('/#/drills');
@@ -197,7 +197,7 @@ test('settings: no learning-rate / pace control; fingering stop; no slow-mastery
   gate();
 });
 
-test('floor: four misses at the lowest tempo → hands separately, then leave it for today', async ({ page }) => {
+test('floor: four misses at the lowest tempo → hands separately, then leave it for today @pacing', async ({ page }) => {
   await boot(page);
   await seed(page, { drillItems: { 'scales:scale:0:RL:o1': item('scales:scale:0:RL:o1', 'RL', 44, 1), 'scales:scale:0:R:o1': item('scales:scale:0:R:o1', 'R', 44, 1) } });
   await openKeySession(page, 0);

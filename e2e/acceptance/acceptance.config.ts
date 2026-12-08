@@ -25,7 +25,7 @@ export default defineConfig({
     permissions: ['midi'],
     launchOptions: { args: ['--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] },
   },
-  projects: [{ name: 'acceptance', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, channel: 'chrome' } }],
+  projects: [{ name: 'acceptance', use: { ...devices['Desktop Chrome'], viewport: process.env.ACC_W ? { width: Number(process.env.ACC_W), height: Number(process.env.ACC_H ?? 800) } : { width: 390, height: 844 }, channel: 'chrome' } }],
   webServer: {
     command: `npx vite --config e2e/acceptance/vite.acc.config.ts --configLoader runner --port ${PORT} --strictPort`,
     cwd: ROOT,

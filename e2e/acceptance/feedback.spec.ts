@@ -6,7 +6,7 @@ import { flowTake, openKeySession, type Line, type TakeRec } from './journey';
 // twice), the drill take's buttons in a topic run, a Hebrew learner, and the narrator settings.
 test.describe.configure({ timeout: 480_000 });
 
-test('feedback in a key session: one hand only, the same wrong note twice, plain words, end screen', async ({ page }) => {
+test('feedback in a key session: one hand only, the same wrong note twice, plain words, end screen @pacing', async ({ page }) => {
   await boot(page);
   await seed(page, { minutes: 20, settings: { dailyMinutes: 20 } });
   await openKeySession(page, 0);
@@ -39,7 +39,10 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
   const w1 = recs[2].after;
   const w2 = recs[3].after;
   judge('L-146', [[`the same error twice gets different wording ("${w1.slice(0, 50)}" / "${w2.slice(0, 50)}")`, w1 !== w2]]);
-  judge('L-139, L-128 (specific)', [[`the wrong-note line names the actual note (F for E) ("${w1.slice(0, 80)}")`, /\bF\b/.test(w1) && /\bE\b/.test(w1)]]);
+  // ACC-HARNESS (2026-12-08): note index 2 of a hands-together scale is the right hand's 2nd note (D), not E
+  const nm = (p: number) => ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][p % 12];
+  const meant = nm(recs[2].take.notes[2].pitch);
+  judge('L-139, L-128 (specific)', [[`the wrong-note line names the played note (F) and the written one (${meant}) ("${w1.slice(0, 80)}")`, /\bF\b/.test(w1) && new RegExp(`\\b${meant}(?![♯♭])`).test(w1)]]);
   const cryptic = lines.filter((l) => /zero measures|measures? of \d|\(\+\d+|\bNaN\b|undefined|[a-z]+:[a-z]+:\d/.test(l.raw)).map((l) => l.raw);
   judge('L-137', [[`no cryptic strings in Toni's lines (${cryptic.join(' / ') || 'none'})`, cryptic.length === 0]]);
   const fing = lines.filter((l) => /finger|thumb/i.test(l.raw));
@@ -72,7 +75,9 @@ test('drill take in a topic run: one line, Again / Slower −10 % / Loop the spo
   await page.waitForTimeout(800);
   const tx = await page.locator('body').innerText();
   const sh = await shot(page, 'fb-drill-result-390');
-  judge('S-100, S-121', [['Again', /\bAgain\b/.test(tx)], ['Slower −10%', /Slower −10%/.test(tx)], ['Loop the spot', /Loop the spot/.test(tx)], ['Next', /\bNext\b/.test(tx)]], sh);
+  // ACC-HARNESS (2026-12-08): the one tempo rule replaced the fixed "−10 %" (tempoRule slowerBpm, never under the item's
+  // start): the review names the tempo ("Try at ♩N?"), none at the item's start tempo (floor); "Loop the spot" reads "Loop <bar>"
+  judge('S-100, S-121', [['Again', /\bAgain\b/.test(tx)], ['Slower ("Try at ♩N?" / Slower)', /Try at|Slower/.test(tx)], ['Loop the spot', /Loop the spot|\bLoop\b/.test(tx)], ['Next', /\bNext\b/.test(tx)]], sh);
   judge('S-119', [[`a "Why?" expander only on a wrong take (present here after a wrong note: ${/Why\?/.test(tx)})`, /Why\?/.test(tx)]], sh);
   gate();
 });
