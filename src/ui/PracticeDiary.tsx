@@ -4,8 +4,9 @@
 // day by day, and the plateau detector's suggestions (engine/plateau.ts). Journal: one entry per day — what was
 // played and the player's notes, searchable (engine/journal.ts).
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { niceTicks, useWidth } from './chartAxis';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Columns, type Column } from './kit/charts/Columns';
+import { chartDay, chartWeekday, tipDay } from './kit/charts/format';
 import { useLedger } from './useLedger';
 import { courseOf, type CourseId } from '../engine/courses';
 import { journalDays, latestNext, searchJournal, type JournalDay } from '../engine/journal';
@@ -167,58 +168,27 @@ function QualityBar({ by, lang }: { by: Record<Quality, number>; lang: Lang }) {
 }
 
 /** Owner 2026-12-06: the columns follow the chosen frame, one per day (this week, last week, 30 days), each labelled
- *  with its own day; drawn at the real width so the labels are true-size; minute ticks with faint gridlines. The same
- *  three layers as the weeks: deliberate time at the foot, the rest of the app time above, logged time on top. */
+ *  with its own day; the same three layers as the weeks: deliberate time at the foot, the rest of the app time above,
+ *  logged time on top. The drawing is the chart kit's Columns (SPEC-DESIGN-PASS §5.9: the WIP moved to kit/charts). */
 function DayColumns({ l, from, to, lang }: { l: PracticeLedger; from: string; to: string; lang: Lang }) {
-  const box = useRef<HTMLDivElement>(null);
-  const W = useWidth(box);
   const days: string[] = [];
   for (let d = from; d <= to && days.length < 62; d = addDay(d, 1)) days.push(d);
-  const cols = days.map((d) => ({ day: d, ...summarize(l, d, d) }));
-  if (!cols.some((c) => c.ms > 0)) return null;
-  const maxMin = Math.max(...cols.map((c) => c.ms / 60000), 1);
-  const ticks = niceTicks(0, maxMin, 4);
-  const top = ticks[ticks.length - 1] || maxMin;
-  const H = 150;
-  const pad = { l: 30, r: 6, t: 8, b: 20 };
-  const plotW = Math.max(60, W - pad.l - pad.r);
-  const cw = plotW / cols.length;
-  const bw = Math.max(3, Math.min(28, cw * 0.62));
-  const yOf = (min: number) => pad.t + (1 - min / top) * (H - pad.t - pad.b);
-  const short = cols.length <= 8;
-  const every = short ? 1 : Math.max(1, Math.ceil(cols.length / Math.max(2, Math.floor(plotW / 56))));
-  const wd = (d: string) => {
-    const [y, m, dd] = d.split('-').map(Number);
-    return new Date(y, m - 1, dd).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'short' });
-  };
+  const sums = days.map((d) => ({ day: d, ...summarize(l, d, d) }));
+  if (!sums.some((c) => c.ms > 0)) return null;
+  const short = sums.length <= 8;
+  const cols: Column[] = sums.map((c) => ({
+    key: c.day,
+    label: short ? `${chartWeekday(c.day, lang)} ${Number(c.day.slice(8))}` : chartDay(c.day, lang),
+    tip: `${tipDay(c.day, lang)} · ${fmtDuration(c.ms, lang)}`,
+    parts: [
+      { k: 'q', v: c.quality / 60000, color: 'var(--pd-edge)' },
+      { k: 'r', v: (c.inApp - c.quality) / 60000, color: 'var(--pd-run)' },
+      { k: 'o', v: (c.ms - c.inApp) / 60000, color: 'var(--pd-off)' },
+    ],
+  }));
   return (
-    <div ref={box} className="pd-days" dir="ltr">
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ height: H }} role="img" aria-label={cols.map((c) => `${fmtDay(c.day, lang)} ${fmtDuration(c.ms, lang)}`).join(', ')}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={yOf(t)} y2={yOf(t)} className={t === 0 ? 'pd-axis' : 'pd-grid'} />
-            <text x={pad.l - 5} y={yOf(t) + 3.5} textAnchor="end" className="pd-col-lab">{t}</text>
-          </g>
-        ))}
-        {cols.map((c, i) => {
-          const x = pad.l + i * cw + (cw - bw) / 2;
-          const q = c.quality / 60000, r = (c.inApp - c.quality) / 60000, o = (c.ms - c.inApp) / 60000;
-          const y0 = yOf(0);
-          const hq = y0 - yOf(q), hr = y0 - yOf(r), ho = y0 - yOf(o);
-          const lab = short ? `${wd(c.day)} ${Number(c.day.slice(8))}` : fmtDay(c.day, lang);
-          return (
-            <g key={c.day} data-pd-day={c.day}>
-              <title>{`${fmtDay(c.day, lang)}: ${fmtDuration(c.ms, lang)}`}</title>
-              {hq > 0 && <rect className="pd-col-q" x={x} y={y0 - hq} width={bw} height={hq} rx={Math.min(3, bw / 3)} />}
-              {hr > 0 && <rect className="pd-col-r" x={x} y={y0 - hq - hr} width={bw} height={hr} rx={Math.min(3, bw / 3)} />}
-              {ho > 0 && <rect className="pd-col-o" x={x} y={y0 - hq - hr - ho} width={bw} height={ho} rx={Math.min(3, bw / 3)} />}
-              {(i % every === 0 || i === cols.length - 1) && (i === cols.length - 1 || cols.length - 1 - i >= every * 0.6) && (
-                <text x={x + bw / 2} y={H - 6} textAnchor="middle" className="pd-col-lab">{lab}</text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
+    <div className="pd-days">
+      <Columns cols={cols} height={150} dataKey="data-pd-day" ariaLabel={sums.map((c) => `${fmtDay(c.day, lang)} ${fmtDuration(c.ms, lang)}`).join(', ')} />
       <small className="pd-days-unit">{lang === 'he' ? 'דקות ביום' : 'Minutes a day'}</small>
     </div>
   );
