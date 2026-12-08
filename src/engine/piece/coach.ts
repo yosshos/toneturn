@@ -21,6 +21,8 @@ import { afterMiss, CATCH_UP, HOLDS_BACK, missBpm, stepCtx, tempoStep } from '..
 import { ALMOST_SEV, VERDICT_PROFILES, verdictOf } from '../drills/analyze';
 import { tempoShare } from '../drills/itemStatus';
 import type { Verdict } from '../drills/types';
+import type { BpsState, BpsWhy } from './bps';
+import { balancedDay, balancedFree, balancedRep, balancedSkipFree, balancedTask, isBalanced } from './balanced';
 
 export interface CoachOpts {
   /** Target tempo (quarter bpm). */
@@ -83,6 +85,9 @@ export interface RepLog {
   clean: boolean;
   /** The bar with the most errors in this rep (when known). */
   bar?: number | null;
+  /** 2026-12-08 (balanced-piece-practice §5 Q8): the notes not right per bar (piece bar index → count; bars with none left
+   *  out), stored on every take that knew them — the per-bar mastery picture and its validation need more than the worst bar. */
+  be?: Record<number, number>;
 }
 
 /** Trouble bars (0.49): a bar that keeps failing across sessions — failures, clean passes since, the days it failed. */
@@ -138,6 +143,8 @@ export interface PlanState {
    * finished before maintenance existed — it is then due the day after its last full run.
    */
   maint?: { step: number; due: string; runs: number };
+  /** 2026-12-08: the Balanced Piece Spiral's state (piece/bps.ts, piece/balanced.ts) — present: it schedules the plan. */
+  bps?: BpsState;
 }
 
 export type CoachEvent =
@@ -185,7 +192,11 @@ export type CoachEvent =
   /** Back from the break to the spot at `tempo`. */
   | { k: 'spotReturn'; from: number; to: number; tempo: number }
   /** The spot is fixed: the whole block (`chunk`) once at `tempo`, the final check. */
-  | { k: 'spotDone'; chunk: string; tempo: number; from: number; to: number };
+  | { k: 'spotDone'; chunk: string; tempo: number; from: number; to: number }
+  /** 2026-12-08 (balanced): a run of the surrounding bars `from`–`to` at `tempo`, a likely success, then back. */
+  | { k: 'zoomOut'; from: number; to: number; tempo: number }
+  /** Bars `from`–`to` rest for now (they open tomorrow's session, or come back after other work); next `nextFrom`–`nextTo`. */
+  | { k: 'park'; from: number; to: number; nextFrom: number; nextTo: number };
 
 /** The stages of the trouble spot (2026-12-08): untimed, the timed loop, the joins back, a break elsewhere. */
 export type SpotStage = 'free' | 'loop' | 'join' | 'away';
@@ -198,6 +209,8 @@ export interface Task {
   tempo: number;
   /** 2026-12-08: a task of the trouble spot (PlanState.spot), and which stage. */
   spot?: SpotStage;
+  /** 2026-12-08: a task of the balanced scheduler — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number] };
 }
 
 /** The trouble spot being worked (2026-12-08). Bars are piece indexes. */
@@ -444,9 +457,19 @@ export const reviewDue = (s: PlanState, day: string): boolean => {
   return !!m && m.due <= day;
 };
 
-/** A new practice day: yesterday's open chunks first, a little slower (retrieval warm-up). */
-export function startDay(st: PlanState, day: string): PlanState {
+/**
+ * A new practice day: yesterday's open chunks first, a little slower (retrieval warm-up). A balanced plan (2026-12-08): the
+ * scheduler's new day instead — forgetting, the day opens on the highest-need segment (no fixed warm-up), the learner's
+ * `pace` (learnerRate) and the session's length.
+ */
+export function startDay(st: PlanState, day: string, o: { pace?: number; sessionSec?: number } = {}): PlanState {
   if (st.day === day) return st;
+  if (isBalanced(st)) {
+    const s = clone(st);
+    s.day = day;
+    balancedDay(s, day, o);
+    return s;
+  }
   if (st.done) {
     // A learned piece: on a review day, its weakest bars first (weighted to weak bars), then one full run.
     if (!reviewDue(st, day)) return st;
@@ -503,6 +526,7 @@ export function nextTask(s: PlanState): Task | null {
     const whole = s.chunks.find((x) => x.kind === 'join' && x.from === 0 && x.to === end) ?? s.chunks[0];
     return { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: s.target };
   }
+  if (isBalanced(s)) return balancedTask(s);
   if (s.warm.length) {
     const c = byId(s, s.warm[0]);
     return { chunk: c.id, kind: 'warm', from: c.from, to: c.to, tempo: Math.max(30, afterMiss(c.tempo, s.npb ?? NPB_DEFAULT)) };
@@ -862,6 +886,7 @@ function spotBroke(sp: Spot, res: RepResult): boolean {
 }
 /** One untimed pass of the spot (stages.ts recordPre routes it here): practice, never toward the tempo. Pure. */
 export function recordSpotFree(st: PlanState, r0: { acc: number; stopped?: boolean }): { state: PlanState; events: CoachEvent[] } {
+  if (isBalanced(st)) return st.bps!.sess.visit?.freeLeft ? balancedFree(st, r0.acc, r0.stopped) : { state: st, events: [] };
   if (!st.spot || st.spot.stage !== 'free') return { state: st, events: [] };
   const s = clone(st);
   const sp = s.spot!;
@@ -876,6 +901,7 @@ export function recordSpotFree(st: PlanState, r0: { acc: number; stopped?: boole
 }
 /** The untimed offer skipped (one tap): the timed loop at once. Pure. */
 export function skipSpotFree(st: PlanState): { state: PlanState; events: CoachEvent[] } {
+  if (isBalanced(st)) return balancedSkipFree(st);
   if (!st.spot || st.spot.stage !== 'free') return { state: st, events: [] };
   const s = clone(st);
   s.spot!.stage = 'loop';
@@ -1012,7 +1038,9 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const ev: CoachEvent[] = [];
   const v = repVerdict(res);
   const clean = v === 'clean';
-  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null }].slice(-2000);
+  // (2026-12-08: the wrong notes per bar too, whenever the take knew them — §5 Q8)
+  const be = res.barErrors ? Object.fromEntries(Object.entries(res.barErrors).filter(([, n]) => n > 0)) : null;
+  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}) }].slice(-2000);
   const c = byId(s, task.chunk);
   // 2026-12-07, one rule for every multi-chunk task: where did the errors sit? A miss concentrated in one chunk (or bar)
   // works that chunk, not the whole block; a clean take with one chunk under WEAK_PART_ACC is not only a step up
@@ -1042,6 +1070,27 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     if (!t.days.includes(s.day)) t.days = [...t.days, s.day].slice(-10);
   }
   if (evidence && clean) for (let b = task.from; b <= task.to; b++) if (s.trouble[b] && !failBars.has(b)) s.trouble[b].clean++;
+  // 2026-12-08: a balanced plan's take goes to the scheduler (per-bar evidence, the visit, the zoom-outs); the whole piece at
+  // the target still counts its full runs here
+  if (isBalanced(s) && task.bps) {
+    balancedRep(s, task, res, clean, ev);
+    const end = lastBar(s);
+    if (task.from === 0 && task.to === end && clean && !weakClean && task.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
+      s.fullRuns = [...s.fullRuns, s.day];
+      ev.push({ k: 'fullRun' });
+      if (s.fullRuns.length >= 2) {
+        s.done = true;
+        s.maint = { step: 0, due: addDay(s.day, MAINT_DAYS[0]), runs: 0 };
+        ev.push({ k: 'pieceDone' });
+      }
+    }
+    const last9 = s.log.slice(-9);
+    if (last9.length === 9) {
+      const blk = [0, 3, 6].map((k) => last9.slice(k, k + 3).reduce((a, x) => a + x.acc, 0) / 3);
+      if (blk[0] > blk[1] + 0.02 && blk[1] > blk[2] + 0.02) ev.push({ k: 'rest' });
+    }
+    return { state: s, events: ev };
+  }
   // 2026-12-08: a take of the trouble spot goes to its own rules
   if (task.spot && s.spot) {
     spotRep(s, task, res, v, ev);

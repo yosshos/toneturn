@@ -1,0 +1,322 @@
+// The piece coach on the Balanced Piece Spiral (piece/bps.ts; owner 2026-12-08). A plan with `bps` is scheduled by it: the
+// coach becomes a candidate builder and an evidence adapter (balanced-piece-practice.md §3). This file maps between the
+// plan (chunks, tasks, takes) and the scheduler (units, joins, zoom-outs, per-bar evidence):
+//   - adoptBalanced: a plan opened on this device (new, or one the classic coach was running) gets its scheduler state —
+//     the units are its base chunks, the bars seeded from the chunks' best tempos (isolated ×ρ, joins as played), its stored
+//     takes replayed day by day, and the trouble memory. Nothing else in the plan changes (no id changes);
+//   - balancedTask: what to play next (a pure peek: the scheduler runs on a copy; recordRep asks it again, the same answer);
+//   - balancedRep: one take's evidence, per bar (the take's wrong notes per bar), into the scheduler; the chunks' best tempos
+//     follow for the screens that read them;
+//   - balancedDay: a new day (forgetting, the session's caps, the learner's pace);
+//   - balancedFree / balancedSkipFree / balancedDefer: the untimed pass, its skip, and "after one run".
+// The classic coach (coach.ts) still runs a done piece's review runs and a backward-chaining plan.
+
+import type { Piece } from './score';
+import { Bps, BPS_TUNED, cloneBps, newBpsState, reviveBps, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
+import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
+import type { Chunk, CoachEvent, PlanState, RepResult, Task } from './coach';
+
+/** A session's length when the screen does not say (seconds): the visit and spot caps are shares of it. */
+export const BALANCED_SESSION_SEC = 25 * 60;
+
+const bases = (s: PlanState): Chunk[] => s.order.map((id) => s.chunks.find((c) => c.id === id)!).filter(Boolean).sort((a, b) => a.from - b.from);
+const engineOf = (st: BpsState) => Bps.of(st, BPS_TUNED);
+/** Per-bar written notes and beats (the plan's own copy, for a take that came without its per-bar counts). */
+interface BarInfo {
+  notes: number[];
+  beats: number[];
+}
+type Stored = BpsState & Partial<BarInfo>;
+
+/** The scheduler state of a plan, or null when the classic coach runs it (done, backward chaining, or not adopted). */
+export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done && !s.backward;
+
+/**
+ * Give a plan its scheduler (a no-op for a plan that has one, a done piece, or backward chaining). `item`: the learner-rate
+ * element prefix (e.g. `piece:<id>`).
+ */
+export function adoptBalanced(s: PlanState, p: Piece, item = 'piece'): PlanState {
+  if (s.bps || s.done || s.backward) return s.bps ? { ...s, bps: reviveBps(s.bps) } : s;
+  const base = bases(s);
+  if (!base.length) return s;
+  const units = base.map((c) => ({ from: c.from, to: c.to }));
+  const nBars = Math.max(...units.map((u) => u.to)) + 1;
+  const st = newBpsState(units, s.sections ?? [0], s.target, BPS_TUNED, item) as Stored;
+  st.notes = Array.from({ length: nBars }, (_, b) => p.notes.filter((n) => n.bar === b).length);
+  st.beats = Array.from({ length: nBars }, (_, b) => p.bars[b]?.beats ?? 4);
+  // opened: the base chunks the classic coach opened (in order)
+  const lastOpen = base.reduce((a, c, i) => (c.status !== 'locked' ? i : a), 0);
+  st.opened = Math.max(1, lastOpen + 1);
+  const T = s.target;
+  const rho = BPS_TUNED.rho0;
+  // the day the seeded bests are dated (the first stored take's, else the plan's day)
+  const firstDay = s.log.length ? dayNumber(s.log[0].at) : NaN;
+  const planDay = dayNumber(s.day);
+  const day0 = Number.isFinite(firstDay) ? firstDay : Number.isFinite(planDay) ? planDay : 0;
+  st.day = day0;
+  // the chunks' best tempos: isolated chunks count ×ρ, joins and seams as played (in context)
+  let seeded = false;
+  for (const c of s.chunks) {
+    if (!(c.best > 0)) continue;
+    const ctx = c.kind === 'join' || c.kind === 'seam' || c.to - c.from + 1 > 4;
+    const u = Math.log(c.best / T) + (ctx ? 0 : Math.log(rho));
+    for (let b = c.from; b <= c.to && b < nBars; b++) {
+      const e = st.est[b];
+      if (e.t < 0) {
+        e.mu = u;
+        e.v = 0.1 ** 2;
+        e.t = day0;
+      } else e.mu = Math.max(e.mu, u);
+      seeded = true;
+    }
+  }
+  // the stored takes, day by day (a burst at the target is a taste of it, never evidence)
+  let day = day0;
+  const byId = new Map(s.chunks.map((c) => [c.id, c] as const));
+  const segs = engineOf(st).segs;
+  for (const x of s.log) {
+    const c = byId.get(x.chunk);
+    if (!c || x.tempo >= T * 0.97) continue;
+    const d = dayNumber(x.at);
+    if (Number.isFinite(d) && d !== day) {
+      for (const e of st.est) if (e.t >= 0) decayEst(e, d, EST_DEFAULT);
+      day = d;
+      st.day = d;
+    }
+    const ctx = c.kind === 'join' || c.kind === 'seam' || c.to - c.from + 1 > 4;
+    const ueff = Math.log(x.tempo / T) + (ctx ? 0 : Math.log(rho));
+    const notes = (b: number) => st.notes![b] || 1;
+    const obs = (b: number, acc: number) => {
+      const e = st.est[b];
+      if (!e) return;
+      if (e.t < 0) e.t = st.day;
+      observeEst(e, ueff, gradeOf(acc), st.day, { ...EST_DEFAULT, w: BPS_TUNED.w, qTake: BPS_TUNED.qTake });
+      seeded = true;
+    };
+    if (x.be) for (let b = c.from; b <= c.to; b++) obs(b, 1 - (x.be[b] ?? 0) / notes(b));
+    else if (x.clean) for (let b = c.from; b <= c.to; b++) obs(b, 1);
+    else if (x.bar !== null && x.bar !== undefined && x.bar >= c.from && x.bar <= c.to) obs(x.bar, Math.min(x.acc, 0.8));
+    else for (let b = c.from; b <= c.to; b++) obs(b, x.acc);
+    // the segments it touched were played that day
+    if (Number.isFinite(d)) {
+      for (const sg of segs) if (sg.to >= c.from && sg.from <= c.to) {
+        st.segLastDay[sg.id] = d;
+        const ds = st.segDays[sg.id] ?? [];
+        if (!ds.includes(d)) st.segDays[sg.id] = [...ds, d].slice(-30);
+      }
+    }
+  }
+  // the trouble memory: a bar that kept failing sits a little lower (its fails beyond its clean passes since)
+  for (const [k, t] of Object.entries(s.trouble ?? {})) {
+    const b = Number(k);
+    const e = st.est[b];
+    if (!e || e.t < 0) continue;
+    const net = Math.min(3, t.fails - t.clean);
+    if (net > 0) e.mu -= 0.03 * net;
+  }
+  st.takeNo = s.log.length;
+  if (!seeded) st.takeNo = 0;
+  st.sess = { ...st.sess, budget: BALANCED_SESSION_SEC };
+  // the classic coach's moves are left behind (the fixed warm-up, the spot machine, the focus)
+  const out: PlanState = { ...s, bps: st, warm: [], loop: null, focus: null, burst: null, troubleQueue: [] };
+  delete out.spot;
+  // the first day: the session opens (the scheduler's startSession: forgetting since the last take)
+  const eng = engineOf(cloneBps(st) as Stored);
+  eng.startSession(Number.isFinite(planDay) ? Math.max(planDay, st.day) : st.day, BALANCED_SESSION_SEC);
+  out.bps = eng.st;
+  return syncChunks(out);
+}
+
+/** The take's duration estimate (seconds): its beats at the tempo plus a breath (untimed: about ♩45). */
+function durOf(st: Stored, from: number, to: number, bpm: number | null): number {
+  let beats = 0;
+  for (let b = from; b <= to; b++) beats += st.beats?.[b] ?? 4;
+  return (beats * 60) / (bpm ?? 45) + 6;
+}
+
+/** The chunk a scheduler take is shown as: a unit's base chunk, a join's seam, a zoom-out's block (made when missing). */
+function chunkFor(s: PlanState, t: BpsTake): { id: string; kind: Task['kind'] } {
+  const base = bases(s);
+  if (!t.zoom && t.seg.startsWith('U')) {
+    const c = base[Number(t.seg.slice(1))];
+    if (c) return { id: c.id, kind: c.kind === 'spot' ? 'spot' : 'chunk' };
+  }
+  if (!t.zoom && t.seg.startsWith('J')) {
+    const i = Number(t.seg.slice(1));
+    const a = base[i];
+    const b = base[i + 1];
+    if (a && b) return { id: `s${a.id}-${b.id}`, kind: 'seam' };
+  }
+  return { id: `j${t.from}-${t.to}`, kind: 'join' };
+}
+/** Make sure the chunk a task names exists (a seam or a zoom-out block the plan has not had yet). */
+function ensureChunk(s: PlanState, id: string, kind: Task['kind'], from: number, to: number, tempo: number) {
+  if (s.chunks.some((c) => c.id === id)) return;
+  const k = kind === 'seam' ? 'seam' : 'join';
+  s.chunks.push({ id, kind: k, from, to, tempo, status: 'open', recent: [], fails: 0, downs: 0, best: 0 });
+}
+
+function taskOf(s: PlanState, t: BpsTake): Task {
+  const c = chunkFor(s, t);
+  const tempo = t.bpm ?? Math.max(30, Math.round(s.target * 0.4));
+  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}) };
+  if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
+  return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
+}
+
+const remaining = (st: BpsState) => Math.max(0, st.sess.budget - st.sess.elapsed);
+
+/** What to play next on a balanced plan (pure: the scheduler runs on a copy). */
+export function balancedTask(s: PlanState): Task {
+  const eng = engineOf(cloneBps(s.bps!));
+  return taskOf(s, eng.next(remaining(eng.st)));
+}
+
+/** The take's per-bar outcome (the take's own per-bar counts; else its worst bar carries the wrong notes). */
+function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: number): BpsOutcome {
+  let barNotes = res.barNotes;
+  let barErrors = res.barErrors;
+  if (!barNotes || !barErrors) {
+    barNotes = {};
+    barErrors = {};
+    let n = 0;
+    for (let b = task.from; b <= task.to; b++) {
+      barNotes[b] = st.notes?.[b] ?? 4;
+      n += barNotes[b];
+    }
+    const wrong = Math.round((1 - res.acc) * n);
+    if (wrong > 0) {
+      const wb = res.errorBar ?? null;
+      if (wb !== null && wb >= task.from && wb <= task.to) barErrors[wb] = Math.min(barNotes[wb], wrong);
+      else for (let b = task.from; b <= task.to; b++) barErrors[b] = Math.round((1 - res.acc) * barNotes[b]);
+    }
+  }
+  return { barErrors, barNotes, acc: res.acc, clean, dur, timingOk: res.timingOk };
+}
+
+/** The chunks follow the scheduler: opened units are open; a unit's working tempo shows its estimate (the screens read it). */
+function syncChunks(s: PlanState): PlanState {
+  const st = s.bps!;
+  const base = bases(s);
+  const eng = engineOf(st);
+  base.forEach((c, i) => {
+    if (i < st.opened && c.status === 'locked') c.status = 'open';
+    if (i < st.opened && c.status !== 'done') {
+      let mu = Infinity;
+      for (let b = c.from; b <= c.to; b++) mu = Math.min(mu, st.est[b].mu);
+      c.tempo = Math.max(30, Math.min(s.target, Math.round(s.target * Math.exp(mu - Math.log(eng.rho)))));
+    }
+  });
+  return s;
+}
+
+/**
+ * One take on a balanced plan (mutates `s`, a clone of the plan). The scheduler is asked for its take again (the same as
+ * the task, unless the task came from elsewhere — then the take is evidence only).
+ */
+export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boolean, ev: CoachEvent[]): void {
+  const st = cloneBps(s.bps!) as Stored;
+  s.bps = st;
+  const eng = engineOf(st);
+  const openedBefore = st.opened;
+  const t = eng.next(remaining(st));
+  const untimed = task.spot === 'free';
+  const same = t.from === task.from && t.to === task.to && (t.bpm === null) === untimed;
+  const dur = durOf(st, task.from, task.to, untimed ? null : task.tempo);
+  const o = outcomeOf(st, task, res, clean, dur);
+  if (same) eng.record({ ...t, bpm: untimed ? null : task.tempo }, o);
+  else if (!untimed) eng.observe({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
+  // the chunks' records (the screens, the summary, the progress views)
+  const base = bases(s);
+  if (clean && !untimed) {
+    for (const c of base) if (c.from >= task.from && c.to <= task.to) {
+      c.best = Math.max(c.best, task.tempo);
+      c.cleans = (c.cleans ?? 0) + 1;
+    }
+    const own = s.chunks.find((c) => c.id === task.chunk);
+    if (own) {
+      own.best = Math.max(own.best, task.tempo);
+      own.cleans = (own.cleans ?? 0) + 1;
+    }
+  }
+  syncChunks(s);
+  for (let i = openedBefore; i < st.opened; i++) if (base[i]) ev.push({ k: 'newChunk', chunk: base[i].id });
+  // what comes next, in one line (the screen's coach line)
+  const nx = engineOf(cloneBps(st)).next(remaining(st));
+  const nt = taskOf(s, nx);
+  if (nx.zoom || nt.chunk !== task.chunk || nt.from !== task.from || nt.to !== task.to) {
+    const c = nt.chunk;
+    ensureChunk(s, c, nt.kind, nt.from, nt.to, nt.tempo);
+    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo });
+    else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
+    else if ((st.sess.parked.length && st.sess.parked.includes(t.seg)) || nx.why === 'narrow') ev.push({ k: 'park', from: t.from, to: t.to, nextFrom: nx.from, nextTo: nx.to });
+    else ev.push({ k: 'rotate', chunk: c });
+  } else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
+  else if (nt.tempo > task.tempo) ev.push({ k: 'stepUp', chunk: nt.chunk, tempo: nt.tempo });
+  else if (nt.tempo < task.tempo) ev.push({ k: 'slower', chunk: nt.chunk, tempo: nt.tempo });
+  else if (!clean) ev.push({ k: 'hold', chunk: nt.chunk, tempo: nt.tempo });
+}
+
+/** A new day on a balanced plan (mutates `s`, a clone): yesterday's session closes, forgetting, today's caps and pace. */
+export function balancedDay(s: PlanState, day: string, o: { pace?: number; sessionSec?: number } = {}): void {
+  const st = cloneBps(s.bps!) as Stored;
+  s.bps = st;
+  const eng = engineOf(st);
+  eng.endSession();
+  if (o.pace !== undefined) st.pace = o.pace;
+  const d = dayNumber(day);
+  eng.startSession(Number.isFinite(d) ? d : st.day + 1, o.sessionSec ?? BALANCED_SESSION_SEC);
+  s.warm = [];
+  s.loop = null;
+  s.focus = null;
+  s.burst = null;
+  s.troubleQueue = [];
+  delete s.spot;
+  syncChunks(s);
+}
+
+/** The untimed pass of the current visit (pure). */
+export function balancedFree(s0: PlanState, acc: number, stopped = false): { state: PlanState; events: CoachEvent[] } {
+  const s: PlanState = { ...s0, chunks: s0.chunks.map((c) => ({ ...c, recent: [...c.recent] })) };
+  const ev: CoachEvent[] = [];
+  const t = balancedTask(s0);
+  balancedRep(s, t, { acc, timingOk: true, stopped }, acc >= 0.95 && !stopped, ev);
+  if (!(s.bps!.sess.visit?.freeLeft ?? false)) {
+    const nt = balancedTask(s);
+    ev.push({ k: 'spotTimed', tempo: nt.tempo });
+  }
+  return { state: s, events: ev };
+}
+/** The untimed offer skipped (one tap): the timed visit at once (pure). */
+export function balancedSkipFree(s0: PlanState): { state: PlanState; events: CoachEvent[] } {
+  const st = cloneBps(s0.bps!);
+  const eng = engineOf(st);
+  eng.next(remaining(st));
+  eng.skipFree();
+  const s = { ...s0, bps: st };
+  return { state: s, events: [{ k: 'spotTimed', tempo: balancedTask(s).tempo }] };
+}
+/** "After one run": a run around the coming visit first, then the visit (pure; false when there is nothing to defer). */
+export function balancedDefer(s0: PlanState): { state: PlanState; ok: boolean } {
+  const st = cloneBps(s0.bps!);
+  const eng = engineOf(st);
+  eng.next(remaining(st));
+  if (!eng.defer()) return { state: s0, ok: false };
+  const s: PlanState = { ...s0, bps: st, chunks: s0.chunks.map((c) => ({ ...c, recent: [...c.recent] })) };
+  const t = balancedTask(s);
+  ensureChunk(s, t.chunk, t.kind, t.from, t.to, t.tempo);
+  return { state: s, ok: true };
+}
+
+/** Learner-rate events the plan holds, taken out (the caller adds them to the device's rate record). */
+export function drainRateEvents(s: PlanState): { state: PlanState; events: BpsState['rateEvents'] } {
+  if (!s.bps?.rateEvents.length) return { state: s, events: [] };
+  return { state: { ...s, bps: { ...s.bps, rateEvents: [] } }, events: s.bps.rateEvents };
+}
+
+/** The piece screen's map: per bar its share of the target (lower bound) and whether it is open; the weakest segment. */
+export function balancedView(s: PlanState): { heat: { share: number; open: boolean }[]; weakest: { from: number; to: number } | null } | null {
+  if (!isBalanced(s)) return null;
+  const eng = engineOf(s.bps!);
+  return { heat: eng.heat(), weakest: eng.weakest() };
+}

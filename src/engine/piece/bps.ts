@@ -758,15 +758,20 @@ export class Bps {
       s.afterZoomSeg = '';
     }
     if (short) s.lastSpotClean = o.clean;
+    // the spot's own accuracy: its worst two neighbouring bars (the trouble bars, as the classic spot measured them — a
+    // 4-bar visit's share hides two broken bars behind two clean ones)
     let spotAcc = o.acc;
     if (short) {
-      let n = 0;
-      let e = 0;
-      for (let b = t.from; b <= t.to; b++) {
-        n += o.barNotes[b] ?? 0;
-        e += o.barErrors[b] ?? 0;
+      spotAcc = 1;
+      for (let b = t.from; b <= Math.max(t.from, t.to - 1); b++) {
+        let n = 0;
+        let e = 0;
+        for (let k = b; k <= Math.min(t.to, b + 1); k++) {
+          n += o.barNotes[k] ?? 0;
+          e += o.barErrors[k] ?? 0;
+        }
+        if (n) spotAcc = Math.min(spotAcc, 1 - e / n);
       }
-      spotAcc = n ? 1 - e / n : o.acc;
     }
     const goal = this.visitGoal(v, t.ctx);
     const atGoal = Math.log((t.bpm ?? 0) / st.target) >= goal - 0.005;
