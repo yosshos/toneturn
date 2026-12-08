@@ -9,7 +9,6 @@
 // days (the shared memory, achievement.ts) are acquired from the start. A slot finished (passed) leaves the set and the next
 // one waiting comes in. Pure: the planner keeps the state (saved with the run), the coach plays the takes.
 
-import { expectedStep } from './tempoRule';
 
 export type Axis = 'key' | 'topic';
 
@@ -67,10 +66,19 @@ export function spiralStart(axis: Axis, ids: string[], known: (id: string) => bo
 
 const slotOf = (s: Spiral, id: string): SpiralSlot | undefined => s.slots.find((x) => x.id === id);
 
-/** A return's tempo: a notch under where the slot left off (one expected step at that speed, tempoRule.ts). */
-export function returnBpm(at: number, npb: number): number {
-  const nps = (at * Math.max(0.25, npb)) / 60;
-  return Math.max(30, Math.round(at * (1 - expectedStep(nps))));
+/** The metronome (Maelzel) marks — the same list as stages.ts MAELZEL (kept here: stages.ts imports the planner; the
+ *  spiral test checks the two agree). */
+export const SPIRAL_MARKS = [40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 126, 132, 138, 144, 152, 160, 168, 176, 184, 192, 200, 208];
+
+/**
+ * A return's tempo (SPEC-SPIRAL-PRACTICE §2.5, S-019): one metronome mark under where the slot left off — the highest
+ * mark at least 2 ♩ below it (♩69 → ♩66), as the key session re-enters (keyCoach, owner 2026-12-06: tempo never resets
+ * on switching). Below the marks: 2 ♩ down. The note value is the slot's own (the ♩ is already in it).
+ */
+export function returnBpm(at: number, _npb = 1): number {
+  let m = 0;
+  for (const x of SPIRAL_MARKS) if (x <= at - 2 + 1e-9) m = x;
+  return Math.max(30, m || Math.round(at) - 2);
 }
 
 /** Which slots may be played now (the key axis: a harmonised rung waits for the scale's A-3; a rung finished today is out). */

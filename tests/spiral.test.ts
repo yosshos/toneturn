@@ -2,7 +2,7 @@
 // over a set of 3–4 slots, a return a notch under where it left, a passed slot replaced, symmetric material rotating only
 // among its distinct transpositions.
 import { describe, expect, it } from 'vitest';
-import { ACQUIRE_CLEAN, distinctKeys, returnBpm, spiralDone, spiralStart, spiralTake, VISIT_EXTRA, VISIT_TAKES, type Spiral } from '../src/engine/drills/spiral';
+import { ACQUIRE_CLEAN, distinctKeys, returnBpm, SPIRAL_MARKS, spiralDone, spiralStart, spiralTake, VISIT_EXTRA, VISIT_TAKES, type Spiral } from '../src/engine/drills/spiral';
 
 const ids = ['8', '0', '7', '2', '9', '4'];
 function play(s0: Spiral, script: boolean[], bpm = 100): { s: Spiral; seq: string[]; moves: { to: string; at?: number }[] } {
@@ -65,5 +65,19 @@ describe('spiral visits', () => {
     expect(distinctKeys(keys, tr([0, 2, 4, 5, 7, 9, 11]))).toHaveLength(12);
     // the order is kept: the first key of each transposition
     expect(distinctKeys([8, 0, 2], tr([0, 2, 4, 6, 8, 10]))).toEqual([8]);
+  });
+});
+
+// S-019 (SPEC-SPIRAL-PRACTICE §2.5): a re-entered slot starts one metronome mark under where it left, like the key session.
+describe('a return re-enters one metronome mark under', () => {
+  it('♩69 → ♩66, ♩68 → ♩66, ♩120 → ♩116, below the marks 2 ♩ down', () => {
+    expect(returnBpm(69, 1)).toBe(66);
+    expect(returnBpm(68, 1)).toBe(66);
+    expect(returnBpm(120, 2)).toBe(116);
+    expect(returnBpm(41, 1)).toBe(39);
+  });
+  it('the marks are the speed stage Maelzel marks', async () => {
+    const { MAELZEL } = await import('../src/engine/drills/stages');
+    expect(SPIRAL_MARKS).toEqual(MAELZEL);
   });
 });
