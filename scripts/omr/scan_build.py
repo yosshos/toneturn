@@ -84,6 +84,18 @@ ROWS = [
                                      'of another copy); the BGA chord is kept. Steingräber\'s footnotes 1 and 3 (A for B in '
                                      'bar 10, F sharp for F in bar 15, from a copy in the Amalienbibliothek) are variants '
                                      'only; its main text agrees with the BGA there.')),
+    dict(id='bach-little-prelude-bwv925', **BACH, **BGA36,
+         title=dict(en='Little Prelude in D, BWV 925', he='פרלוד קטן ברה מז׳ור, BWV 925'),
+         catalogue='BWV 925', level=3, levelBasis='common teaching order (hint)',
+         technique=['independence', 'held-notes'], essential=False,
+         sourceEdition=bga36_edition('printed p. 121, No. 4',
+                                     'the notes agree in every bar but one: in bar 15 the left hand\'s first eighth is '
+                                     'D3 in the BGA (a unison with the held D3) and F sharp 3 in Steingräber (whose '
+                                     'footnote 2 gives G from the Amalienbibliothek copy and calls it a slip); the BGA '
+                                     'note is kept. Where two voices share one printed notehead the note is written '
+                                     'once, held for the longer value; in bar 14 the alto B3 that the print joins to '
+                                     'the left hand by a dashed line is written in the left-hand voice, and in bar 17 the '
+                                     'tenor\'s first A3 is given to the right hand as Steingräber\'s bracket marks it.')),
     dict(id='bach-little-prelude-bwv939', **BACH, **BGA36,
          title=dict(en='Little Prelude in C, BWV 939', he='פרלוד קטן בדו מז׳ור, BWV 939'),
          catalogue='BWV 939', level=2, levelBasis='common teaching order (hint)',
