@@ -183,6 +183,8 @@ and the log in §11 maps each one to its fix.
 - **`ItemState.firstTargetDay`** is the local day of the first clean take at ≥ 95 % of the target.
 
 ### 4.2 The pass rule (`itemPass`), technique drill families only
+> **Amendment 2026-12-08 (after L-149):** ONE warm-up take of the same item at ≤ 85 % of the tempo of the take after it does not spoil "cold". The first qualifying take after it (≥ 1 h after the last qualifying take) counts as the day's cold take for the margin (1.2 × target) and for the cold check. Two warm-ups, or one above 85 %, still spoil it. The pass log entry carries the warm-up's ♩ (`wu`); `passCold` in ladder.ts decides, inside `itemPass`. The cold measurement series (`ItemState.cold`, learner rate) is unchanged. 2-day passes are unchanged.
+
 - **Target passed** needs both:
   - 3 counted clean takes at ≥ 95 % of the target, on ≥ 2 days, as today;
   - **and** at least one of them is cold (`cold: true`) **and on a later local day than `firstTargetDay`** (D6). One session can't pass an item by itself, even with a 1-hour break.
