@@ -46,11 +46,13 @@ MUTO = {'Beethoven': 'BeethovenLv', 'Petzold': 'BachJS', 'Anon': 'BachJS', 'Bach
         'Burgmüller': 'BurgmullerJFF', 'Tchaikovsky': 'TchaikovskyPI', 'Clementi': 'ClementiM', 'Kuhlau': 'KuhlauF',
         'Schumann': 'SchumannR', 'Satie': 'SatieE', 'Chopin': 'ChopinFF', 'Schubert': 'SchubertF',
         'Mendelssohn': 'Mendelssohn-BartholdyF', 'Joplin': 'JoplinS', 'Rameau': 'RameauJP', 'Debussy': 'DebussyC',
-        'Grieg': 'GriegE', 'Brahms': 'BrahmsJ', 'Liszt': 'LisztF', 'Czerny': 'CzernyC', 'Scriabin': 'ScriabinA'}
+        'Grieg': 'GriegE', 'Brahms': 'BrahmsJ', 'Liszt': 'LisztF', 'Czerny': 'CzernyC', 'Scriabin': 'ScriabinA',
+        'Handel': 'HandelGF', 'Scarlatti': 'ScarlattiD', 'Behr': 'BehrF', 'Bartók': 'BartokB'}
 FTP = 'https://www.mutopiaproject.org/ftp/'
 CAT_URLS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls.txt')).read().split() + \
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ccby-urls.txt')).read().split() + \
-    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'guitar-urls.txt')).read().split()
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'guitar-urls.txt')).read().split() + \
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls-2026-12-08.txt')).read().split()
 if GUITAR:
     MUTO.update(MUTO_GUITAR)
     check.IMPLICIT_STAFF = True
@@ -72,6 +74,13 @@ def header_of(paths):
                   'mutopiaopus', 'source', 'maintainer', 'date', 'footer'):
             for m in re.finditer(r'(?m)^\s*' + k + r'\s*=\s*"((?:[^"\\]|\\.)*)"', t):
                 h.setdefault(k, m.group(1))
+    # newer Mutopia headers: mutopialicense / mutopiasource (the copyright line is then a markup block)
+    for p in paths:
+        t = open(p, 'rb').read().decode('utf-8', errors='replace')
+        for k, to in (('mutopialicense', 'license'), ('mutopiasource', 'source')):
+            mm = re.search(r'(?m)^\s*' + k + r'\s*=\s*"((?:[^"\\]|\\.)*)"', t)
+            if mm and to not in h:
+                h[to] = mm.group(1)
     return h
 
 
@@ -115,7 +124,10 @@ def title_ok(it, h):
     return all(n in bd for n in nums)
 
 
-def main_ly(folder):
+def main_ly(folder, name=None):
+    if name:
+        # the row names its file (a movement of a multi-file set: french-suite-5-gavotte.ly, 21title-hub.ly …)
+        return [os.path.join(r, f) for r, _, fs in os.walk(folder) for f in fs if f == name][:1]
     if GUITAR:
         # a set of included sections (the Eggers Guitar-Skole files): the file named like the folder is the score
         own = [os.path.join(r, f) for r, _, fs in os.walk(folder) for f in fs if f == os.path.basename(folder) + '.ly']
@@ -147,7 +159,7 @@ def run_item(it):
     if it.get('skip'):
         res['reject'] = it['skip']
         return res
-    lys = main_ly(folder)
+    lys = main_ly(folder, it.get('ly'))
     if not lys:
         res['reject'] = 'no LilyPond file found'
         return res
@@ -315,6 +327,7 @@ def run_item(it):
         **({'family': it['family']} if it['family'] else {}),
         **({'tempo': tempo} if False else {}),
         'notes': {'kind': 'score', 'file': f"{'guitar/' if GUITAR else ''}{it['id']}.musicxml"},
+        **({'levelBasis': it['levelNote']} if it.get('levelNote') else {}),
     }
     res['meta'] = meta
     res['levelBasis'] = it['levelBasis']

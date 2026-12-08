@@ -28,7 +28,8 @@ def transpose_pitch(p, a, b):
 
 def rel_pitch(prev, e):
     if e['check'] is not None:
-        return P(e['check'], e['s'], e['a'])
+        # an octave check (g='') puts the note in the checked octave (LilyPond warns and corrects): marks as absolute
+        return P(e['check'] - 1, e['s'], e['a'])
     up = P(prev.o + (1 if prev.s > e['s'] else 0), e['s'], e['a'])
     down = P(prev.o - (1 if prev.s < e['s'] else 0), e['s'], e['a'])
     h = prev.steps()
@@ -47,7 +48,7 @@ class PitchPass:
 
     def entry(self, e, c):
         if c['mode'] == 'abs':
-            return P(e['check'] if e['check'] is not None else e['marks'] - 1, e['s'], e['a'])
+            return P(e['check'] - 1 if e['check'] is not None else e['marks'] - 1, e['s'], e['a'])
         if c['mode'] == 'fixed':
             return P(c['fixed'].o + e['marks'], e['s'], e['a'])
         p = rel_pitch(c['ref'], e)

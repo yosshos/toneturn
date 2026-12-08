@@ -127,6 +127,8 @@ export interface LibraryMeta {
   catalogue: string;
   /** App level 0–8 (≈ the ABRSM grade, a hint). */
   level: number;
+  /** What the level rests on when it is only a hint ("≈ ABRSM grade 3 (from memory, unverified)"). */
+  levelBasis?: string;
   /** A publication year no later than the work's first publication (rule 1). */
   published: number;
   /** What `published` rests on: the first edition, or the dated public-domain edition the notes were checked against. */

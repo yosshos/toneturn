@@ -83,7 +83,7 @@ MUSIC_NOARG = {
     'stemUp', 'stemDown', 'stemNeutral', 'stemBoth', 'slurUp', 'slurDown', 'slurNeutral', 'slurBoth', 'tieUp', 'tieDown',
     'tieNeutral', 'tieBoth', 'voiceOne', 'voiceTwo', 'voiceThree', 'voiceFour', 'oneVoice', 'dynamicUp',
     'dynamicDown', 'dynamicNeutral', 'dynamicBoth', 'phrasingSlurUp', 'phrasingSlurDown', 'phrasingSlurNeutral',
-    'autoBeamOff', 'autoBeamOn', 'cadenzaOff', 'break', 'pageBreak', 'noBreak', 'pageTurn', 'noPageBreak',
+    'autoBeamOff', 'autoBeamOn', 'melisma', 'melismaEnd', 'cadenzaOff', 'break', 'pageBreak', 'noBreak', 'pageTurn', 'noPageBreak',
     'noPageTurn', 'shiftOn', 'shiftOff', 'shiftOnn', 'shiftOnnn', 'tupletUp', 'tupletDown', 'tupletNeutral',
     'tupletBoth', 'hideNotes', 'unHideNotes', 'showStaffSwitch', 'hideStaffSwitch', 'arpeggioArrowUp',
     'arpeggioArrowDown', 'arpeggioNormal', 'arpeggioBracket', 'arpeggioParenthesis', 'textLengthOn', 'textLengthOff',
@@ -1128,6 +1128,10 @@ class Parser:
             if kind == 'scm' and v in DYNAMICS:
                 return ('posts', [('dyn', v)])
             if kind == 'scm' and re.match(r'#\((set-octavation|set-accidental-style)', val):
+                return None
+            # a home-made voice style (voiceFive = #(context-spec-music (make-voice-props-set 4) 'Voice)): stems and
+            # rests only, like \voiceOne; it plays nothing
+            if kind == 'scm' and re.match(r"#\(context-spec-music\s+\(make-voice-props-set\s+\d+\)\s+'Voice\)", val):
                 return None
             if kind == 'scm' and re.match(r'#\((\S+)', val) and re.match(r'#\((\S+)', val).group(1) in self.layout_fns:
                 return None
