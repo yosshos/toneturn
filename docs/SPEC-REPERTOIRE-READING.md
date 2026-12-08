@@ -330,6 +330,22 @@ The thresholds tighten with the level, like exam expectations.
 
 The 96 / 97 % values are [J]. Calibrate them against the owner's runs (§7.3).
 
+**Exact terms (2026-12-08 amendment, the owner asked for every measured term to be defined):**
+- **Stop**: a gap with no onset longer than 1 beat at the take's tempo, where the score has no rest or fermata.
+- **Restart**: the learner plays a bar again that they already played in this take (jumps back ≤ 2 bars, otherwise
+  the take is no longer continuous).
+- **Recovered slip**: a wrong or missing note, or a hesitation under 1 beat, after which the next 2 beats are on time
+  (judge tolerance) with no restart.
+- **Notes right**: matched onsets / score onsets over the passage (chords note by note), extra notes subtracted at
+  half weight, exactly as judge.ts scores a take today.
+- **Bar accuracy**: the same ratio per bar, used for the "no bar under X %" columns.
+- **Tempo of a run**: the median local beat tempo over the run (rubato-tagged pieces: over the whole take), so one
+  hurried bar neither earns nor costs a tier.
+- **Pass-rule alignment (D11, 2026-12-08)**: the drill rules approved today apply to pieces like this:
+  cross-key retention does **not** apply (a piece has one key; a transposed piece is the same piece);
+  the 120 % margin **does**: a cold run clean at ≥ 1.2 · u · target counts as both days for the tier of u (the
+  lower tier), never for the higher tier it was played at.
+
 **Partial learning.**
 - A **section** (or movement) that meets (a)–(c) on its own is learned on its own. A movement is already its own
   library item.
@@ -363,6 +379,15 @@ This **retires SM §7's "learned = the cold memory step"**.
 | keys union | ≥ min(2, …) distinct tonics, as on every axis: pieces in two keys |
 | **character condition** (replaces the band step for this axis) | from T2: the pieces at tiers ≥ lo cover ≥ 2 of the classes **A agile** (tags velocity / scales / arpeggios / repeated-notes / trills), **B lyrical** (legato / voicing / rubato, `timing: 'flexible'`), **C other** (a style or period other than the dominant one; standards and lead sheets count here). From T4, ≥ 2 periods or styles as well. Exams ask for lists A/B/C at every grade [V]; requiring them from T2 is [J] |
 | promotion | the ready tier → one cold performance run (§4.2) |
+
+**The repertoire ladder in one rule (worked: "Level 2 done").** The area stands at Level t when **all** hold:
+1. **3 learned pieces credited at tier ≥ t** (§2.4–2.5). Not every library piece of the level: about 10 exist
+   per level, and 3 is the min(3, |E(t)|) rule every axis uses. A piece credited at Level 4 also counts toward 2.
+2. **In ≥ 2 different keys** (tonics), as on every axis.
+3. **Character**: from Level 2, ≥ 2 of the classes A agile / B lyrical / C other style among those pieces;
+   from Level 4 also ≥ 2 periods or styles.
+4. **Promotion round passed**: one cold performance run of a learned piece at tier t (§4.2).
+Conditions 1–3 make the tier "ready"; 4 promotes. Nothing else enters (no minutes, no XP, no count of attempts).
 
 The condition is generalised in axisRank.ts as `conditions: { id: 'band' | 'character'; ok; source }[]` (§4.1).
 The bar names what is missing in one line: "Next: Level 3 · one lyrical piece".
