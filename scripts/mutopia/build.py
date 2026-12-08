@@ -329,6 +329,9 @@ def run_item(it):
         'notes': {'kind': 'score', 'file': f"{'guitar/' if GUITAR else ''}{it['id']}.musicxml"},
         **({'levelBasis': it['levelNote']} if it.get('levelNote') else {}),
     }
+    if it.get('fix'):
+        xml, expected = apply_fix(it['fix'], xml, expected)
+        meta['sourceEdition'] = meta['sourceEdition'].replace('; not yet checked against a scan', '. ' + it['fix']['edition'])
     res['meta'] = meta
     res['levelBasis'] = it['levelBasis']
     if GUITAR:
@@ -338,6 +341,20 @@ def run_item(it):
     json.dump(meta, open(os.path.join(OUT, f"{it['id']}.meta.json"), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     res['ok'] = True
     return res
+
+
+def apply_fix(fix, xml, expected):
+    """An edition check's verdict (manifest fix=): the scan's notes replace the Mutopia notes where they disagree. Each
+    xml (old, new) must occur exactly once; in the expected list the chord at quarter onset 'at' loses 'drop' and gains
+    'add' (same duration and staff as the chord)."""
+    for old, new in fix['xml']:
+        assert xml.count(old) == 1, f'fix: {old[:60]}... found {xml.count(old)} times'
+        xml = xml.replace(old, new)
+    at = [r for r in expected if r[0] == fix['at']]
+    assert all(any(r[1] == d for r in at) for d in fix['drop']), 'fix: a dropped note is not in the chord'
+    out = [r for r in expected if not (r[0] == fix['at'] and r[1] in fix['drop'])]
+    out += [[fix['at'], a, at[0][2], at[0][3]] for a in fix['add']]
+    return xml, sorted(out, key=lambda r: (F(r[0]), r[1]))
 
 
 def shifted_midi(m, d):
