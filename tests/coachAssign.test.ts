@@ -103,7 +103,7 @@ describe('the click thins in the coach (owner 2026-11-27)', () => {
     if (process.env.SHOW) console.log(rows.map((r) => `${r.stage ?? ''} ${r.bpm} ${r.click} | ${r.line.slice(0, 80)}`).join(String.fromCharCode(10)));
     const order = [...new Set(rows.map((r) => r.click))];
     expect(order).toEqual(['all', '13', '24', 'one', 'gap']);
-    expect(rows.some((r) => r.line.includes('אותו טמפו, עכשיו הקליק רק על 1 ו־3'))).toBe(true);
+    expect(rows.some((r) => r.line.includes('עכשיו הקליק רק על 1 ו־3'))).toBe(true);
     const i = rows.findIndex((r) => r.click === '13');
     expect(rows[i].bpm).toBe(rows[i - 1].bpm);
   });
@@ -138,6 +138,6 @@ describe('the coach line names the exercise only when it changes', () => {
     const rows = session(0, {}, 200, 12);
     const climb = rows.filter((r, i) => i > 0 && r.stage === null && rows[i - 1].stage === null && rows[i - 1].item === r.item && r.line.includes('מהר יותר'));
     expect(climb.length).toBeGreaterThan(0);
-    for (const r of climb) expect(r.line).toMatch(/אותו תרגיל, ♩\d+/);
+    for (const r of climb) expect(r.line).toMatch(/מהר יותר\. ♩\d+(, [^.]+)?\.$/); // WK-03: only the tempo, one short line
   });
 });

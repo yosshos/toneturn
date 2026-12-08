@@ -224,6 +224,14 @@ const THIN_SAY: Record<ThinClick, T2> = {
   gap: { he: 'תיבה עם קליק ותיבה בלי', en: 'a bar with the click, a bar without' },
 };
 export const thinSay = (k: ThinClick): T2 => THIN_SAY[k];
+/** The click as a tempo line's tail says it (WK-03, one short line): "♩83, click on 1 and 3." */
+const THIN_SHORT: Record<ThinClick, T2> = {
+  all: { he: 'קליק מלא', en: 'full click' },
+  '13': { he: 'קליק על 1 ו־3', en: 'click on 1 and 3' },
+  '24': { he: 'קליק על 2 ו־4', en: 'click on 2 and 4' },
+  one: { he: 'קליק על 1', en: 'click on 1' },
+  gap: { he: 'תיבה עם קליק, תיבה בלי', en: 'a bar with click, a bar without' },
+};
 
 /** Above its target, how far the climb may go (a ceiling for the arithmetic, never a goal). */
 const OVER_MAX = 1.6;
@@ -1216,14 +1224,16 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     else if (!clean && m.verdict !== 'almost' && lv > 0) {
       c.thin = { ...c.thin, lv: lv - 1, run: 0 };
       const s = thinSay(lad[lv - 1]);
-      thinBack = lv - 1 === 0 ? { he: 'הקליק חוזר לכל פעמה.', en: 'The click is back on every beat.' } : { he: `חוזרים: ${s.he}.`, en: `Back to ${s.en}.` };
+      thinBack = lv - 1 === 0 ? { he: 'קליק מלא.', en: 'Full click.' } : { he: `חוזרים: ${s.he}.`, en: `Back to ${s.en}.` };
     }
   }
   const holdLine = (line: T2): T2 => {
     const k = thinLadder(c.thin)[c.thin?.lv ?? 0];
-    return { he: `${line.he} אותו טמפו, עכשיו ${thinSay(k).he}.`, en: `${line.en} Same tempo, now ${thinSay(k).en}.` };
+    // (one short line, WK-03: the next take's announcement then says nothing more — announce)
+    return { he: `${line.he} עכשיו ${thinSay(k).he}.`, en: `${line.en} Now ${thinSay(k).en}.` };
   };
-  const next = (line0: T2): CoachNext => {
+  // (quiet: the line already names what comes next — a new step's title — so no announcement is added: one short line)
+  const next = (line0: T2, quiet = false): CoachNext => {
     const line = thinBack ? { he: `${line0.he} ${thinBack.he}`, en: `${line0.en} ${thinBack.en}` } : line0;
     // the topic axis of the spiral: every take is fed to it, passed keys leave the set, and a visit's end moves to the next
     // key a notch under where it left (owner 2026-12-05; review S3: before a weak-spot review can take the turn)
@@ -1236,7 +1246,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       if (c.thin) c.thin = { ...c.thin, hold: false };
       const lv = levelOf(fam, c.steps[w.step]);
       const d = drillOf(lv, 0, w.key, order);
-      return { state: c, line: { he: `${line.he} חוזרים לנקודה קשה: ${d.title.he}.`, en: `${line.en} Back to a hard spot: ${d.title.en}.` }, end: false };
+      return { state: c, line: { he: `${line.he} חוזרים לנקודה קשה: ${titleHead(d.title.he)}.`, en: `${line.en} Back to a hard spot: ${titleHead(d.title.en)}.` }, end: false };
     }
     // fix list 2026-12-02 item 7: the session's last line is the take's verdict and the summary — never a step forward
     // it will not take ("Faster.", "New step", "Same tempo, now …" announced, then another exercise)
@@ -1244,7 +1254,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // a new key or level that needs its scale first: the lead-in (owner 2026-12-05)
     armLead(fam0, c, items, order);
     const t = coachTake(fam0, c, items, order, freeOk);
-    return { state: c, line: { he: `${line.he} ${announce(t, 'he', take)}`, en: `${line.en} ${announce(t, 'en', take)}` }, end: false };
+    if (quiet) return { state: c, line, end: false };
+    return { state: c, line: { he: `${line.he} ${announce(t, 'he', take)}`.trim(), en: `${line.en} ${announce(t, 'en', take)}`.trim() }, end: false };
   };
 
   // A lead-in take (owner 2026-12-05): LEAD_CLEAN clean takes over its specs, then the level itself in the same key; the
@@ -1412,7 +1423,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       c.up = 0;
       c.run = 0;
       c.slower = 0;
-      const said = { he: `השיא שלך כאן עד עכשיו: ♩${best}. ממשיכים לתרגיל הבא, ונחזור לזה.`, en: `Your best here so far: ♩${best}. On to the next exercise; we'll come back to this.` };
+      const said = { he: `השיא שלך כאן: ♩${best}.`, en: `Best here so far: ♩${best}.` };
       // "a ceiling for now" on the item (BUILD-PLAN §0.2): the screen saves it, the matrix rests the cell for a few days
       const ceiling = { itemId: take.drill.itemId, bpm: best };
       const withCeil = (n: CoachNext): CoachNext => ({ ...n, ceiling });
@@ -1454,7 +1465,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // Free time / quarters: the same item again at its next stage (the item state moved it on).
     // owner 2026-11-27: ♩60 in quarters → ♩66 in eighths more than doubled the notes; the first tempo take stays at ♩60
     if (take.stage === 'quarters') c.at = Math.min(QUARTERS_BPM, c.at ?? QUARTERS_BPM);
-    if (take.stage !== null) return next(nowSkilled ? { he: `${praise.he} זה קל לך — לטמפו.`, en: `${praise.en} This is easy for you — to tempo.` } : praise);
+    if (take.stage !== null) return next(nowSkilled ? { he: `${praise.he} קל לך — לטמפו.`, en: `${praise.en} Easy for you — to tempo.` } : praise);
     // Below the tempo the item passes at (its target past the basics, its own tempo before), or eased by "slower":
     // climb and play it again (SPEC-COACH-2 §4.1).
     // SPEC-KEY-SESSION-2 §3.4: the same climb for everyone — an item passes at its target (no pass at the start tempo)
@@ -1556,13 +1567,13 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
           c.origin = mv.origin ? { family: mv.origin } : undefined;
           const nl = toStep(mv.fam, c, mv.step, items, order);
           c.demo = true;
-          return next({ he: `${praise.he} שלב חדש: ${nl.title.he}. קודם נקשיב.`, en: `${praise.en} New step: ${nl.title.en}. Listen first.` });
+          return next({ he: `${praise.he} שלב חדש: ${nl.title.he}. קודם נקשיב.`, en: `${praise.en} New step: ${nl.title.en}. Listen first.` }, true);
         }
       } else if (c.step + 1 < c.steps.length) {
         c.promoted++;
         const nl = toStep(fam, c, c.step + 1, items, order);
         c.demo = true;
-        return next({ he: `${praise.he} שלב חדש: ${nl.title.he}. קודם נקשיב.`, en: `${praise.en} New step: ${nl.title.en}. Listen first.` });
+        return next({ he: `${praise.he} שלב חדש: ${nl.title.he}. קודם נקשיב.`, en: `${praise.en} New step: ${nl.title.en}. Listen first.` }, true);
       }
       // The family's top step is solid: keep going through its keys.
     }
@@ -1604,7 +1615,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.at = mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill));
     c.up = 0;
     c.slower = 0;
-    if (mg?.grade === 'reset') return graded(next({ he: `${ml.he}. חוזרים לטמפו הנקי האחרון.`, en: `${ml.en}. Back to your last clean tempo.` }));
+    if (mg?.grade === 'reset') return graded(next({ he: `${ml.he}. חוזרים לטמפו הנקי האחרון.`, en: `${ml.en}. Last clean tempo.` }));
     return graded(next(c.misses === 1 && mg?.grade !== 'two' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml)));
   }
   if (c.misses === 1) return next(RUN_LINES.again(ml));
@@ -1639,6 +1650,9 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   return next(RUN_LINES.comeBack());
 }
 
+/** A title's head: the part before its first " · " ("C major · 1 oct · RH" → "C major"). */
+export const titleHead = (title: string): string => title.split(' · ')[0].trim();
+
 /** "Now: G major · hands together · ♩80" (free time: "in free time"). */
 export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string {
   // a key-session stage: its one-line brief and the pulse as played (SPEC-KEY-SESSION-2 §6, no level titles)
@@ -1658,9 +1672,17 @@ export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): str
         ? 'בלי קצב'
         : 'in free time'
       : `♩${t.bpm}`;
-  const clk = t.thin ? `, ${thinSay(t.thin)[lang]}` : '';
-  // owner 2026-11-27: the same exercise at another tempo needs no title again
-  if (prev && prev.drill.itemId === t.drill.itemId && prev.stage === t.stage && t.stage !== 'free') return lang === 'he' ? `אותו תרגיל, ${how}${clk}.` : `Same exercise, ${how}${clk}.`;
+  const clk = t.thin && t.thin !== 'all' ? `, ${THIN_SHORT[t.thin][lang]}` : '';
+  // owner 2026-11-27: the same exercise at another tempo needs no title again — WK-03 (one short line): only its tempo
+  // (from its free-time or quarters stage on to the tempo too)
+  if (prev && prev.drill.itemId === t.drill.itemId && t.stage !== 'free' && (prev.stage === t.stage || t.stage === null)) {
+    // the same tempo with a thinner click: the take's line already said it ("Now the click only on 2 and 4.")
+    if (t.thin && prev.bpm === t.bpm && prev.stage === t.stage) return '';
+    return `${how}${clk}.`;
+  }
+  // owner rule (WK-03, L-127: one short line after a take): the next exercise by the head of its title only — the brief
+  // card and the line during the take carry the rest ("C major cadence · I–IV–V–I · root on top · HT" → "C major cadence")
+  if (prev) return lang === 'he' ? `הבא: ${titleHead(title)}, ${how}${clk}.` : `Next: ${titleHead(title)}, ${how}${clk}.`;
   return lang === 'he' ? `עכשיו: ${title}, ${how}${clk}.` : `Now: ${title}, ${how}${clk}.`;
 }
 
