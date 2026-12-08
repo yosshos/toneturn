@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.5',
+    date: '2026-12-08',
+    en: ['70 new public-domain pieces in the library, including 12 Bach chorales and more Bach, Brahms, Schubert and Mozart', 'Pieces: the coach works on the weakest section first, plays a larger section every few repetitions of a hard spot, and keeps the whole piece balanced before moving on', 'Pieces: a strip shows every section, with one line saying why this spot comes next', 'The pace adapts to how fast you learn: a pace shown on earlier pieces speeds the next one'],
+    he: ['70 יצירות חדשות בנחלת הכלל בספרייה, כולל 12 כוראלים של באך ועוד באך, ברהמס, שוברט ומוצרט', 'יצירות: המאמן עובד קודם על הקטע החלש, מנגן קטע גדול יותר אחרי כמה חזרות על מקום קשה, ושומר על איזון בכל היצירה לפני שמתקדמים', 'יצירות: רצועה מציגה את כל הקטעים, ושורה אחת אומרת למה הקטע הזה הבא', 'הקצב מותאם למהירות הלמידה שלך: קצב שהראית ביצירות קודמות מאיץ את הבאה'],
+  },
+  {
     version: '0.195.4',
     date: '2026-12-08',
     en: ['Skip, I know this on a lesson is remembered on every device', 'What is next shows the path rooms and puts an open checkpoint first', 'The take screen names the MIDI keyboard; demos play the written dynamics', 'After a missed take: Slower or Loop bar N, hands-free', 'Settings: cursor on or off, bar highlight strength, staff / keyboard / both for piano exercises', 'The cursor never runs past the last note; challenge takes come at most twice a session'],
