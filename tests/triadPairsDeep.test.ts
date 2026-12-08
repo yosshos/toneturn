@@ -249,10 +249,10 @@ describe('melodic patterns', () => {
 });
 
 describe('k-tpair: the keys family', () => {
-  it('16 levels at their path ratings (1350–1840, rising), the same as the placement table; jazz emphasis only', () => {
+  it('18 levels at their path ratings (1350–1850, rising), the same as the placement table; jazz emphasis only', () => {
     const f = fam('k-tpair');
     expect(f.levels).toHaveLength(KTP_ROWS.length);
-    expect(KTP_ROWS).toHaveLength(16);
+    expect(KTP_ROWS).toHaveLength(18);
     expect(TPAIR_ROW_RATINGS).toEqual(TPAIR_PLACEMENT);
     for (const [id, r] of Object.entries(TPAIR_PLACEMENT)) expect(LEVEL_PLACEMENT[id], id).toBe(r);
     const steps = stepCatalogue();
@@ -341,6 +341,37 @@ describe('voicings on the keys', () => {
           const rh = d.notes.filter((n) => n.hand === 'R').map((n) => n.pitch);
           expect(Math.max(...rh), d.itemId).toBeLessThanOrEqual(84);
         }
+  });
+  it('voice-leading drills (L-022): the named triad on top; in step through the inversions, through ii–V–I no voice moves more than a 3rd', () => {
+    const moves = (d: Drill) => {
+      const rh = chordsOf(d).map(({ ns }) => ns.filter((n) => n.hand === 'R').map((n) => n.pitch).sort((a, b) => a - b));
+      return rh.slice(1).map((v, i) => Math.max(...v.map((p, j) => Math.abs(p - rh[i][j]))));
+    };
+    for (const key of ALL12) {
+      for (const op of [0, 1, 2]) {
+        const d = generate({ family: 'k-tpair', kind: 'tpk-vlprog', key, hands: 'R', option: op });
+        expect(d.band, d.itemId).toBeDefined();
+        const pv = d.goal.pairVoicing!;
+        for (const { id, ns } of chordsOf(d)) {
+          const v = pv.find((x) => x.chordId === id)!;
+          const rh = ns.filter((n) => n.hand === 'R').map((n) => n.pitch).sort((a, b) => a - b);
+          expect(pcs(rh), `${d.itemId} ${id}`).toEqual(v.top);
+          expect(rh[2] - rh[0], `${d.itemId} ${id} close`).toBeLessThan(12);
+        }
+        expect(Math.max(...moves(d)), d.itemId).toBeLessThanOrEqual(4);
+        expect(micUnmeasurable(d), d.itemId).toContain('voicing');
+      }
+      for (const op of KTP_ROWS.find((r) => r.kind === 'tpk-vlinv')!.ops) {
+        const d = generate({ family: 'k-tpair', kind: 'tpk-vlinv', key, hands: 'R', option: op });
+        const { c } = tpDec(op);
+        const [A, B] = coreTriads(c, key);
+        const tops = chordsOf(d).map(({ ns }) => ns.map((n) => n.pitch).sort((a, b) => a - b));
+        // A, B, A, B … in the same inversion each pair of chords, rising to A an octave up, then back down
+        tops.forEach((v, i) => expect(pcs(v), `${d.itemId} ${i}`).toEqual(pcs((Math.min(i, tops.length - 1 - i) % 2 === 0 ? A : B).map((x) => x + 60))));
+        expect(tops[6][0] - tops[0][0], d.itemId).toBe(12);
+        expect(Math.max(...moves(d)), d.itemId).toBeLessThanOrEqual(5);
+      }
+    }
   });
   it('spread: the lower triad’s root and 5th in the LH, its 3rd as the 10th, the other triad close on top', () => {
     const d = generate({ family: 'k-tpair', kind: 'tpk-spread', key: 0, hands: 'RL', option: 0 });

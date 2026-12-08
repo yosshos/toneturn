@@ -22,6 +22,8 @@ export const TPAIR_PLACEMENT: Record<string, number> = {
   'k-tpair-14': 1760, // side-slip (advanced)
   'k-tpair-15': 1800, // an 8-bar form
   'k-tpair-16': 1840, // symmetric pairs (advanced)
+  'k-tpair-17': 1845, // voice-led in step through the inversions (L-022, appended)
+  'k-tpair-18': 1850, // voice-led through ii–V–I (L-022, appended)
   // guitar (g-tpair): grades 7–10
   'g-tpair-1': 1380,
   'g-tpair-2': 1420,

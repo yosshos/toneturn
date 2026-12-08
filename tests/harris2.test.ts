@@ -289,6 +289,28 @@ describe('drills (k-sixdim 11–13, k-reharm 9–10, g-harris 7)', () => {
       for (const b of d.notes.filter((n) => n.hand === 'L')) expect(d.notes.filter((n) => n.hand === 'R' && n.beat === b.beat && pc(n.pitch) === pc(b.pitch))).toEqual([]);
     }
   });
+  it('the minor 6th from the fifth (L-017): each family dominant under its m6 = its rootless 9th, each to I6; ii–V as one sound', () => {
+    for (let key = 0; key < 12; key++) {
+      const [fam, iiv] = lv('k-sixdim-14').specs.map((sp) => generate({ ...sp, key }));
+      const at = (d: typeof fam, b: number) => ({ lh: d.notes.filter((n) => n.beat === b && n.hand === 'L').map((n) => pc(n.pitch)), rh: set(d.notes.filter((n) => n.beat === b && n.hand === 'R').map((n) => n.pitch)) });
+      // BARRY-HARRIS-THEORY §2 / §3: G7 B♭7 D♭7 E7 (in C) with Dm6 Fm6 A♭m6 Bm6 — the 3, 5, ♭7, 9 of each dominant
+      [7, 10, 1, 4].forEach((d, i) => {
+        const dom = at(fam, i * 4);
+        expect(dom.lh, `${key} ${d}`).toEqual([pc(key + d)]);
+        expect(dom.rh, `${key} ${d}`).toEqual(set([4, 7, 10, 14].map((x) => key + d + x)));
+        expect(dom.rh, `${key} ${d} m6`).toEqual(set([0, 3, 7, 9].map((x) => key + d + 7 + x)));
+        const res = at(fam, i * 4 + 2);
+        expect(res.lh).toEqual([pc(key)]);
+        expect(res.rh).toEqual(set([4, 7, 9].map((x) => key + x)));
+      });
+      // the V's m6 over the ii bass (it is the ii as m6), then over the V bass (its rootless 9th), then I6
+      expect(at(iiv, 0).lh).toEqual([pc(key + 2)]);
+      expect(at(iiv, 2).lh).toEqual([pc(key + 7)]);
+      expect(at(iiv, 2).rh).toEqual(set([0, 3, 7, 9].map((x) => key + 2 + x)));
+      for (const d of [fam, iiv]) for (const b of d.notes.filter((n) => n.hand === 'L')) expect(d.notes.filter((n) => n.hand === 'R' && n.beat === b.beat && pc(n.pitch) === pc(b.pitch))).toEqual([]);
+    }
+    expect(generate({ ...lv('k-sixdim-14').specs[0], key: 0 }).title.en).toContain('Dm6/G, Fm6/B♭, A♭m6/D♭, Bm6/E, each to C6');
+  });
   it('borrowed comping and planing generate in every key; planing keeps one exact shape', () => {
     for (const id of ['k-reharm-9', 'k-reharm-10'])
       for (const sp of lv(id).specs)
@@ -340,6 +362,6 @@ describe('wiring', () => {
       expect(MINI_LESSONS[UNIT_LESSON[`topic:${t}`]], t).toBeDefined();
       for (let l = 1; l <= TOPIC_GEN[t].levels.length; l++) expect(refresherFor(genTopic(t, 7, l, 'r'))?.id).toBe(UNIT_LESSON[`topic:${t}`]);
     }
-    for (const id of ['k-sixdim-5', 'k-sixdim-11', 'k-sixdim-12', 'k-sixdim-13', 'k-reharm-9', 'k-reharm-10', 'g-harris-7']) expect(MINI_LESSONS[UNIT_LESSON[`tech:${id}`]], id).toBeDefined();
+    for (const id of ['k-sixdim-5', 'k-sixdim-11', 'k-sixdim-12', 'k-sixdim-13', 'k-sixdim-14', 'k-reharm-9', 'k-reharm-10', 'g-harris-7']) expect(MINI_LESSONS[UNIT_LESSON[`tech:${id}`]], id).toBeDefined();
   });
 });

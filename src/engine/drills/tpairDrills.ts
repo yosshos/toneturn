@@ -22,6 +22,7 @@ import type { Drill, DrillGoal, DrillSpec, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { chordDrill, isoLatin, lineDrill, pianoTitle } from './generate';
 import { noteAt, type Tuning } from '../fretboard';
+import { motion as vlMotion, planAll } from './voicePlan';
 import type { Ev, GuitarFamilyDef, GuitarLevelDef, GuitarStyle } from './guitar';
 import { finish as gFinish } from './guitar';
 import { alt, drillOf, type BN } from './bass';
@@ -245,6 +246,81 @@ function genComp(s: DrillSpec, key: number): Drill {
   return { ...d, chart: chartOfBars(bs), band: { style: 'swing', bass: true }, drums: { groove: 'swing' } };
 }
 
+// ───────────────────────────── keys: voice-leading drills ─────────────────────────────
+
+/** Every close voicing of triad T (any inversion) inside [lo, hi], low to high. */
+function closeTriadsIn(T: number[], lo: number, hi: number): number[][] {
+  const out: number[][] = [];
+  for (let inv = 0; inv < 3; inv++) {
+    const ord = [T[inv], T[(inv + 1) % 3], T[(inv + 2) % 3]];
+    for (let b = pin(ord[0], lo); b <= hi; b += 12) {
+      const v = [b];
+      for (let k = 1; k < 3; k++) v.push(pin(ord[k], v[k - 1] + 1));
+      if (v[2] <= hi) out.push(v);
+    }
+  }
+  return out;
+}
+
+function genVlInv(s: DrillSpec, key: number): Drill {
+  // In step: the two triads as close blocks, the same inversion each, A then B, up through root position, 1st and 2nd
+  // inversion to root position an octave up, and back down. With two triads a step apart every voice moves by a step
+  // from A to B; from B to A's next inversion it climbs to the next pair tone. Quarters, right hand.
+  const { c } = tpDec(s.option ?? 0);
+  const [A, B] = coreTriads(c, key);
+  const shapes: { v: number[]; T: number[] }[] = [];
+  /** The close triad T in inversion i (0 root, 1 first, 2 second), its lowest note the first such pitch at or above lo. */
+  const build = (T: number[], i: number, lo: number) => {
+    const v = [pin(T[i % 3], lo)];
+    for (let k = 1; k < 3; k++) v.push(pin(T[(i + k) % 3], v[k - 1] + 1));
+    return v;
+  };
+  let lo = pin(A[0], 55);
+  for (let inv = 0; inv <= 3; inv++) {
+    const vA = build(A, inv, lo);
+    shapes.push({ v: vA, T: A });
+    if (inv === 3) break;
+    const vB = build(B, inv, vA[0] + 1);
+    shapes.push({ v: vB, T: B });
+    lo = vB[0] + 1;
+  }
+  const all = [...shapes, ...shapes.slice(0, -1).reverse()];
+  const evs: VEv[] = all.map((x, k) => ({ beat: k, dur: k === all.length - 1 ? 2 : 1, rh: x.v, lh: [], top: x.T }));
+  const ttl = pianoTitle([pairT(c, key), t('voice-led in step: block triads up through the inversions and back', 'הובלת קולות בצעדים: משולשי בלוק למעלה דרך ההיפוכים ובחזרה')], { ...s, hands: 'R' });
+  return { ...voicingDrill(s, key, evs, ttl, sigOf(c.scale, key)), chart: Array.from({ length: Math.ceil(all.length / 4) }, () => chordChartIn(c, key)) };
+}
+
+function genVlProg(s: DrillSpec, key: number): Drill {
+  // Through a chart: each chord's pair, A then B, two beats each, the band's bass under it (a LH root would double a
+  // pair tone: the pair triads hold the root of most chords); the right hand's path through every
+  // close voicing of every triad is planned at once (voicePlan planAll / motion: the least summed motion, no voice a 4th
+  // or more where a nearer pair tone lies), so the triads move like voices, not like shapes.
+  const P = progById(['iivi', 'iivi-col', 'iivi-min'][Math.min(2, s.option ?? 0)]);
+  const bs = barsOf(key, P.prog);
+  const slots: { T: number[]; beat: number }[] = [];
+  let bar = 0;
+  for (const b of bs) {
+    const [A, B] = coreTriads(b.c, b.r);
+    for (let k = 0; k < b.bars; k++) {
+      slots.push({ T: A, beat: bar * 4 });
+      slots.push({ T: B, beat: bar * 4 + 2 });
+      bar++;
+    }
+  }
+  const cands = slots.map((x) => closeTriadsIn(x.T, 60, 79));
+  const path = planAll(cands, (a, b) => vlMotion(a, b), (v) => Math.abs(v[2] - 74));
+  const evs: VEv[] = slots.map((x, k) => ({
+    beat: x.beat,
+    dur: k === slots.length - 1 ? 4 : 2,
+    rh: path[k],
+    lh: [],
+    top: x.T,
+  }));
+  const sp: DrillSpec = { ...s, key, hands: 'R' };
+  const ttl = pianoTitle([t(`Triad pairs voice-led through ${P.n.en} in ${KEY_NAME[key]}: every voice moves the least`, `זוגות משולשים בהובלת קולות לאורך ${P.n.he} ב־${KEY_NAME[key]}: כל קול זז הכי מעט`)], sp);
+  return { ...voicingDrill(sp, key, evs, ttl, SIG[key]), chart: chartOfBars(bs), band: { style: 'swing', bass: true }, drums: { groove: 'swing' } };
+}
+
 // ───────────────────────────── keys: lines over a chart ─────────────────────────────
 
 /** A pair line through bars of chords: 8 swung 8ths a bar from the note nearest the last one, the last note held. */
@@ -343,6 +419,10 @@ export function genTpairKeys(s: DrillSpec): Drill {
       return genBlock(s, key);
     case 'tpk-comp':
       return genComp(s, key);
+    case 'tpk-vlinv':
+      return genVlInv(s, key);
+    case 'tpk-vlprog':
+      return genVlProg(s, key);
     case 'tpk-vamp':
     case 'tpk-iivi':
     case 'tpk-blues':
@@ -375,6 +455,9 @@ export const KTP_ROWS: Row[] = [
   { kind: 'tpk-slip', ops: [0], rating: 1760, en: 'Advanced: side-slip, a half step out and back', he: 'מתקדם: החלקה הצידה, חצי טון החוצה ובחזרה', tempo: [70, 140], hands: 'R' },
   { kind: 'tpk-form', ops: [0], rating: 1800, en: 'Pair lines through an 8-bar form', he: 'קווי זוגות לאורך צורה של 8 תיבות', tempo: [80, 150], hands: 'R' },
   { kind: 'tpk-sym', ops: [0, 1, 2], rating: 1840, en: 'Advanced: symmetric pairs, the tritone pair in minor 3rds', he: 'מתקדם: זוגות סימטריים, זוג הטריטון בטרצות קטנות', tempo: [70, 140], hands: 'R' },
+  // L-022 (owner 2026-11-14 / 11-16, triad pairs deep): the voice-leading drills — appended (level ids never move).
+  { kind: 'tpk-vlinv', ops: [o('dorian'), o('lydian'), o('mixo-no11')], rating: 1845, en: 'Triad pairs voice-led in step: block triads up through the inversions', he: 'זוגות משולשים בהובלת קולות בצעדים: משולשי בלוק דרך ההיפוכים', tempo: [56, 100], hands: 'R' },
+  { kind: 'tpk-vlprog', ops: [0, 1, 2], rating: 1850, en: 'Triad pairs voice-led through ii–V–I: every voice moves the least', he: 'זוגות משולשים בהובלת קולות לאורך ii–V–I: כל קול זז הכי מעט', tempo: [56, 100], hands: 'R' },
 ];
 export function keysTpairFamily(): FamilyDef {
   return {

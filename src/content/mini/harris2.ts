@@ -322,5 +322,6 @@ export const UNITS: Record<string, string> = {
   'tech:k-sixdim-11': 'bh-dim-roles',
   'tech:k-sixdim-12': 'bh-chords-move',
   'tech:k-sixdim-13': 'bh-m6-bass',
+  'tech:k-sixdim-14': 'bh-m6-bass',
   'tech:g-harris-7': 'bh-guitar-sets',
 };

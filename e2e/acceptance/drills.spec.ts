@@ -73,7 +73,37 @@ ${keyTx}`);
     ['hands together', has(/together|both hands/i, keyTx + A)],
   ], keyShot);
   judge('L-017', [['dominant substitutions family (4 dominants)', has(/dominant/i)], ['minor-6 family', has(/minor[- ]?6|m6\b|minor sixth/i)], ['minor 6 from the fifth', has(/from the (5th|fifth)/i)]]);
-  judge('L-018', [[`every key page has the lick row ("Language in the key", ${licks} licks for a learner with none practised)`, rows.includes('lang') && /lick you have played/i.test(keyTx)], ['licks listed in technique', has(/lick/i)], ['a practised lick appears in the key session / improv rules (not checked: no practised lick seeded)', false]]);
+  // L-018, a practised lick everywhere: the learner has played one library lick ("Arpeggios that connect", maj-arp) in C
+  // only, closed there today. It must come up in another key's ladder (F: the key page's language row = block G, which
+  // the key session plays) and, closed in C, offer "now improvise with it" — the improvise chart with the today's-lick rule.
+  const lickSt = (() => {
+    const id = 'lick:maj-arp:piano:0';
+    const now = Date.now();
+    const at = (d: number, h: number) => new Date(now - d * 86_400_000 - h * 60_000).toISOString();
+    const log = [at(1, 30), at(1, 20), at(0, 30), at(0, 20)].map((x) => ({ at: x, bpm: 400 }));
+    return { [id]: { itemId: id, family: 'licks', key: 0, hands: 'R', cleanBpm: 400, goalBpm: 400, streak: 3, fails: 0, ewma: { cv: 0.05, sd: 10, vsd: 5, hands: 0, acc: 1 }, takes: 4, last: at(0, 20), history: log.map((x) => ({ ...x, cv: 0.05 })), passLog: log } };
+  })();
+  await seed(page, { drillItems: lickSt });
+  await page.goto('/#/drills');
+  await page.locator('[data-practice-view="key"]').click();
+  await page.locator('[data-key-card="5"]').click();
+  await page.locator('[data-key-page="5"]').waitFor();
+  await page.locator('[data-kp-row="lang"] .kp-row-head').click();
+  const inF = (await page.locator('[data-kp-row="lang"] [data-kp-lick="maj-arp"]').count()) > 0;
+  // a fresh load (the same hash would keep the F page open)
+  await page.goto('/');
+  await page.goto('/#/drills');
+  await page.locator('[data-practice-view="key"]').click();
+  await page.locator('[data-key-card="0"]').click();
+  await page.locator('[data-key-page="0"]').waitFor();
+  const go = page.locator('[data-kp-improvise-go="maj-arp"]');
+  const offer = (await go.count()) > 0;
+  let rule = '';
+  if (offer) {
+    await go.click();
+    rule = await page.locator('select[data-rule="vocab"]').first().inputValue({ timeout: 15_000 }).catch(() => '');
+  }
+  judge('L-018', [[`every key page has the lick row ("Language in the key", ${licks} licks for a learner with none practised)`, rows.includes('lang') && /lick you have played/i.test(keyTx)], ['licks listed in technique', has(/lick/i)], [`a lick practised in C only appears in F's ladder (the key session's language block): ${inF}; closed in C it offers "now improvise with it" (${offer}) with the today's-lick rule (${rule || 'none'})`, inF && offer && rule === 'todays-lick']]);
   judge('L-020, L-012, S-025', [['10ths / offset intervals', has(/10ths|tenths/i, A + keyTx)], ['register jumps', has(/register|jump/i, A + keyTx)], ['two-hand arpeggios (split / hand over hand / interlocking)', has(/hand over hand|hand-over-hand|two-hand arpeggio|interlock/i, A + keyTx)], [`key page complete (rows: ${rows.join(',')})`, rows.length >= 6]]);
   judge('L-022', [[`triad pairs covered deeply (${count(/triad pair/i)} mentions)`, count(/triad pair/i) >= 3], ['voicings / spread / voice-leading', has(/triad pair[^\n]*(spread|voic|lead)/i)]]);
   judge('L-023', [['a touch / control family', has(/control/i, cat.hub)], ['dynamics or evenness stages', has(/dynamic|even|crescendo|legato|staccato/i)]]);

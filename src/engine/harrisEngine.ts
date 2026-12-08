@@ -71,3 +71,21 @@ export function harrisBlockUnder(melody: number, pcs: number[], drop: 0 | 1 | 2 
   if (drop === 2) v[2] -= 12;
   return v.sort((a, b) => a - b);
 }
+
+// ── The two families of one dominant (docs/BARRY-HARRIS-THEORY.md §2–§4, owner 2026-11-14 / 11-29) ─────────────────────
+
+/** The family of dominants (§2): the four dominants a minor 3rd apart that resolve to the same tonic — V, ♭VII, ♭II, III
+ *  of the tonic (G7, B♭7, D♭7, E7 → C), as offsets from the tonic. */
+export const DOM_FAMILY = [7, 10, 1, 4];
+
+/**
+ * The minor 6th from the fifth (§3): each dominant has a minor 6th on its 5th, and that m6 is the dominant's 9th chord
+ * without the root (Dm6 = D F A B = G9 rootless). Pitch classes of the m6 built on the 5th of the dominant on `domRoot`.
+ */
+export function m6FromFifth(domRoot: number): number[] {
+  return HARRIS_SCALES['six-dim-m'].chord.map((x) => mod(x + domRoot + 7));
+}
+
+/** The family of minor 6ths (§3): the m6 from the fifth of each dominant of the family, offsets of their roots from the
+ *  tonic (Dm6, Fm6, A♭m6, Bm6 → C): itself a minor-3rd cycle. */
+export const M6_FAMILY = DOM_FAMILY.map((d) => mod(d + 7));
