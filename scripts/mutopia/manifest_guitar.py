@@ -61,7 +61,7 @@ DROP_D = ('drop-D tuning (6th string to D): its lowest note D2 = MIDI 38 is belo
 # by bar with the BGA vol. 36 scan and Steingräber 1889 (Bischoff). Bars 1-42 agree; both prints end on the chord
 # B3 D4 G4 over G2, i.e. C#4 E4 A4 over A2 here, where the Mutopia setting has E3 A3 C#4 A4 over A2. The scan is followed.
 BWV999_FIX = dict(
-    bar=43, at='168', drop=[52, 57], add=[64],
+    expected=[('126', [52, 57], [(64, '126', '1')])],
     xml=[('<note><chord/><pitch><step>E</step><octave>3</octave></pitch><duration>4</duration><voice>1</voice><staff>1</staff></note>'
           '<note><chord/><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><voice>1</voice><staff>1</staff></note>'
           '<note><chord/><pitch><step>C</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><voice>1</voice><staff>1</staff></note>',

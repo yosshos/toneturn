@@ -345,15 +345,18 @@ def run_item(it):
 
 def apply_fix(fix, xml, expected):
     """An edition check's verdict (manifest fix=): the scan's notes replace the Mutopia notes where they disagree. Each
-    xml (old, new) must occur exactly once; in the expected list the chord at quarter onset 'at' loses 'drop' and gains
-    'add' (same duration and staff as the chord)."""
+    xml (old, new) must occur exactly once; 'expected' lists (at, drop, add): at quarter onset 'at' the MIDI notes in
+    drop leave the expected list, and each (midi, quarter onset, quarter duration) in add joins it on the staff of the
+    first dropped note."""
     for old, new in fix['xml']:
         assert xml.count(old) == 1, f'fix: {old[:60]}... found {xml.count(old)} times'
         xml = xml.replace(old, new)
-    at = [r for r in expected if r[0] == fix['at']]
-    assert all(any(r[1] == d for r in at) for d in fix['drop']), 'fix: a dropped note is not in the chord'
-    out = [r for r in expected if not (r[0] == fix['at'] and r[1] in fix['drop'])]
-    out += [[fix['at'], a, at[0][2], at[0][3]] for a in fix['add']]
+    out = list(expected)
+    for at, drop, add in fix['expected']:
+        hit = [r for r in out if F(r[0]) == F(at) and r[1] in drop]
+        assert len(hit) == len(drop), f'fix: {drop} not all found at {at}'
+        out = [r for r in out if r not in hit]
+        out += [[str(F(t)), m, str(F(d)), hit[0][3]] for m, t, d in add]
     return xml, sorted(out, key=lambda r: (F(r[0]), r[1]))
 
 
