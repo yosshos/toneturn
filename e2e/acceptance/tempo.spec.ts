@@ -57,19 +57,8 @@ test('climb: twenty clean takes in one key session (T2) (step size, ceiling, cha
   const tl = await tap<Timeline>(page, 'Timeline');
   const seq = recs.map((r) => `${r.take.itemId.replace('scales:scale:0:', '')}@${r.take.bpm}`).join(' ');
   test.info().annotations.push({ type: 'trace', description: seq + ' || ' + recs.map((r) => r.after.slice(0, 50)).join(' | ') });
-  // steps on the same item after a clean take, by precision of the take before
-  const steps: { prec: boolean; pct: number }[] = [];
-  for (let i = 1; i < recs.length; i++)
-    // (a declared hold ג€” the target reached, the click thinning at the same tempo ג€” is not a step)
-    if (recs[i].take.itemId === recs[i - 1].take.itemId && /^(Clean|Nice|Great|Faster|Good|That was easy)/i.test(recs[i - 1].after) && !/Same tempo|Target reached|Now the click|click on|Full click|harder|From where we stopped|Back to the plain/i.test(recs[i - 1].after) && (recs[i].take.click ?? 'all') === (recs[i - 1].take.click ?? 'all')) steps.push({ prec: recs[i - 1].label === 'precise', pct: (nps(recs[i].take) / nps(recs[i - 1].take) - 1) * 100 });
-  const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
-  const pStep = avg(steps.filter((s) => s.prec).map((s) => s.pct));
-  const sStep = avg(steps.filter((s) => !s.prec).map((s) => s.pct));
-  judge('L-150, S-042, S-043', [
-    [`the tempo rises after clean takes (same-item steps %: ${steps.map((s) => `${s.prec ? 'P' : 'S'}${s.pct.toFixed(1)}`).join(' ') || 'none'})`, steps.some((s) => s.pct > 0)],
-    [`a precise take earns a bigger step than a sloppy-clean one (avg ${pStep.toFixed(1)} % vs ${sStep.toFixed(1)} %)`, pStep > sStep],
-    ['steps are not one fixed grid (more than one step size)', new Set(steps.map((s) => s.pct.toFixed(0))).size > 1],
-  ], seq);
+  // (L-150, the step size by accuracy, is judged in By topic below, where the same item climbs take after take: the key
+  // session moves on through the rung's stages and items, so same-item steps are rare there — ACC-HARNESS 2026-12-08)
   const firstN = nps(recs.find((r) => r.take.kind === 'timed')?.take ?? recs[0].take);
   const topN = Math.max(...recs.map((r) => nps(r.take)));
   judge('L-002 (rising)', [[`the challenge keeps rising over a long run of clean takes (notes/s: first ${firstN.toFixed(2)}, max ${topN.toFixed(2)})`, topN > firstN * 1.2]]);
@@ -94,6 +83,56 @@ test('climb: twenty clean takes in one key session (T2) (step size, ceiling, cha
 });
 
 const step = (s: string) => test.info().annotations.push({ type: 'step', description: s });
+/** Open Practice → Drills → By topic → Scales → the coach; the intro is showing. */
+async function openTopicScales(page: Page) {
+  await page.goto('/#/drills');
+  await instrument(page);
+  await page.locator('[data-practice-view="topic"]').click({ timeout: 20_000 });
+  await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').first().click({ timeout: 20_000 });
+  await page.locator('[data-coach-open="scales"]').click({ timeout: 20_000 });
+  await page.locator('[data-coach-intro]').waitFor({ timeout: 30_000 });
+}
+
+test('climb by topic: the step size follows the accuracy of the take before (same item, take after take) @pacing', async ({ page }) => {
+  test.setTimeout(1_500_000);
+  await boot(page);
+  // a learner who reported "a bit" (T2) and played C major yesterday at ♩72: By topic warms up on it, measures it, then
+  // the same item climbs inside each key visit (spiral.ts: about 3 takes a visit)
+  await seed(page, { minutes: 30, settings: { courseStart: { keys: { report: 'bit' } } }, drillItems: { 'scales:scale:0:R:o1': item('scales:scale:0:R:o1', 'R', 72, 1), 'scales:scale:0:RL:o1': item('scales:scale:0:RL:o1', 'RL', 66, 1) } });
+  await openTopicScales(page);
+  await page.locator('[data-coach-start]').click({ timeout: 20_000 });
+  const recs: TakeRec[] = [];
+  let last = 0;
+  for (let k = 0; k < 18; k++) {
+    const p = k % 2 === 0 ? precise : sloppy;
+    const r = await flowTake(page, k + 1, last, k % 2 === 0 ? 'precise' : 'sloppy-clean', { offset: p }).catch(() => null);
+    if (!r) break;
+    recs.push(r);
+    last = r.take.id;
+    if (await page.locator('[data-coach-end]').count()) break;
+  }
+  const seq = recs.map((r) => `${r.take.itemId.replace('scales:scale:', '')}@${r.take.kind === 'free' ? 'free' : r.take.bpm}`).join(' ');
+  test.info().annotations.push({ type: 'trace', description: seq + ' || ' + recs.map((r) => r.after.slice(0, 50)).join(' | ') });
+  // a step: two timed takes in a row on the same item at the same click, the first one clean (no wrong or missed note, no
+  // "almost" / miss / warm-up line) — the step is the second take's speed over the first's
+  const cleanRec = (r: TakeRec) => r.take.kind === 'timed' && r.marks.wrong === 0 && r.marks.missed === 0 && !/almost|again|slower|miss|warm-up|same tempo|target reached|click/i.test(r.after);
+  const steps: { prec: boolean; pct: number }[] = [];
+  for (let i = 1; i < recs.length; i++) {
+    const a = recs[i - 1];
+    const b = recs[i];
+    if (b.take.itemId === a.take.itemId && b.take.kind === 'timed' && cleanRec(a) && (b.take.click ?? 'all') === (a.take.click ?? 'all')) steps.push({ prec: a.label === 'precise', pct: (nps(b.take) / nps(a.take) - 1) * 100 });
+  }
+  const avg = (xs: number[]) => (xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : NaN);
+  const pStep = avg(steps.filter((s) => s.prec).map((s) => s.pct));
+  const sStep = avg(steps.filter((s) => !s.prec).map((s) => s.pct));
+  const sh = await shot(page, 'tempo-topic-climb-390');
+  judge('L-150, S-042, S-043', [
+    [`the tempo rises after clean takes (same-item steps %: ${steps.map((s) => `${s.prec ? 'P' : 'S'}${s.pct.toFixed(1)}`).join(' ') || 'none'})`, steps.some((s) => s.pct > 0)],
+    [`a precise take earns a bigger step than a sloppy-clean one (avg ${pStep.toFixed(1)} % vs ${sStep.toFixed(1)} %)`, pStep > sStep],
+    ['steps are not one fixed grid (more than one step size)', new Set(steps.map((s) => s.pct.toFixed(0))).size > 1],
+  ], `${seq} | ${sh}`);
+  gate();
+});
 async function firstTakeOf(page: Page, open: () => Promise<void>) {
   await open();
   await page.locator('[data-coach-start]').click({ timeout: 20_000 });
@@ -144,6 +183,8 @@ test('start tempo carries over: RH reached ♩100 yesterday → key session, top
     [`key session opens near 0.9 × the reached ♩96–100 (first take ${ks.itemId} ♩${ks.bpm}; nps ${nps(ks).toFixed(2)})`, ks.bpm >= 80 && ks.bpm <= 104],
     [`the item in By topic starts where it was left (${warmFirst ? `declared warm-up ♩${topic0.bpm}, then ` : ''}topic ${topic.itemId} ♩${topic.bpm} vs ♩${ref} from ${src})`, topic.bpm >= Math.round(ref * 0.85) && topic.bpm <= ref * 1.12],
     [`no jump in note speed: start nps ${nps(topic).toFixed(2)} vs reached on it ${refNps.toFixed(2)}`, nps(topic) <= refNps * 1.12 + 1e-6],
+    // owner Q42 (2026-12-06 "80% warm-up then last tempo"): the declared warm-up is the same item as the take after it
+    [`the By topic warm-up is the item of the take after it (${warmFirst ? `${topic0.itemId} ♩${topic0.bpm} → ${topic.itemId} ♩${topic.bpm}` : 'no declared warm-up'})`, !warmFirst || (topic0.itemId === topic.itemId && topic0.bpm < topic.bpm)],
   ], ksLine);
   gate();
 });
