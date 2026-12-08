@@ -226,3 +226,16 @@ describe('SessionEnd renders', () => {
     });
   }
 });
+
+describe('no discouraging zeros on the end screen (owner 2026-11-29; workout summary showed "0 of 210 min" after 1 min, 2026-12-08)', () => {
+  it('a 20-second first session counts in the week ring, the totals and the calendar even before the ledger has it', () => {
+    const r = rec(TODAY, 20 / 60);
+    const out = sessionReward(input({ rec: r, sessions: [r], ledger: emptyLedger('2026-01-01'), totalsBefore: undefined }));
+    expect(out.minutes).toBe(1);
+    expect(out.ring.nowMin).toBe(1);
+    expect(out.totals.weekMs).toBeGreaterThan(0);
+    expect(out.totals.monthMs).toBeGreaterThan(0);
+    expect(out.totals.yearMs).toBeGreaterThan(0);
+    if (out.graph.kind === 'calendar') expect(out.graph.days[TODAY]).toBeGreaterThan(0);
+  });
+});

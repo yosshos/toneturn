@@ -187,26 +187,33 @@ export function raiseGoalAsk(weeks: readonly { week: string; ms: number }[], wee
   return { to: Math.min(180, dailyMin + 5) };
 }
 
+/** Whole minutes; any real time under half a minute is still 1, never 0 (owner 2026-11-29). */
+export const minOf = (ms: number): number => (ms > 0 ? Math.max(1, Math.round(ms / 60000)) : 0);
+
 /** Everything the end screen shows. */
 export function sessionReward(x: RewardInput): SessionReward {
   const { big, small } = pickMilestones(milestonesOf(x));
   const wks = weekTotals(x.ledger, x.today, 5, x.course);
   // owner 2026-12-01: the weekly minutes ring counts in-app minutes only (self-reported minutes show elsewhere)
-  const nowMs = wks[wks.length - 1]?.inApp ?? 0;
+  // owner 2026-11-29 (no discouraging zeros): this session always counts, even if the ledger has not booked it yet
+  const sessMs = Math.max(0, x.rec.activeMs);
+  const nowMs = Math.max(wks[wks.length - 1]?.inApp ?? 0, sessMs);
   const lastMs = wks[wks.length - 2]?.inApp ?? 0;
-  const nowMin = Math.round(nowMs / 60000);
+  const nowMin = minOf(nowMs);
   const lastWeekMin = Math.round(lastMs / 60000);
   // owner 2026-11-29 (no discouraging zeros): real practice under half a minute still shows 1 min, never 0
-  const minutes = x.rec.activeMs > 0 ? Math.max(1, Math.round(x.rec.activeMs / 60000)) : 0;
+  const minutes = minOf(sessMs);
+  const graph = chooseGraph(x);
+  if (graph.kind === 'calendar' && sessMs > 0) graph.days[x.today] = Math.max(graph.days[x.today] ?? 0, sessMs / 60000);
   return {
     minutes,
     parts: x.parts ?? [],
     big,
     small,
     ring: { nowMin, goalMin: x.weeklyGoalMin, lastWeekMin, upMin: nowMin > lastWeekMin ? nowMin - lastWeekMin : null },
-    totals: { weekMs: nowMs, monthMs: monthTotals(x.ledger, x.today, 1, x.course)[0]?.ms ?? 0, yearMs: yearTotal(x.ledger, x.today, x.course).ms },
+    totals: { weekMs: nowMs, monthMs: Math.max(nowMs, monthTotals(x.ledger, x.today, 1, x.course)[0]?.ms ?? 0), yearMs: Math.max(nowMs, yearTotal(x.ledger, x.today, x.course).ms) },
     stretch: x.stretchMs !== undefined && minutes > 0 ? { stretchMin: Math.min(minutes, Math.round(x.stretchMs / 60000)), totalMin: minutes } : null,
-    graph: chooseGraph(x),
+    graph,
     tomorrow: x.tomorrow ?? null,
     raiseGoal: raiseGoalAsk(wks.slice(0, -1), x.weeklyGoalMin, x.dailyMin, x.today, x.raiseAskedOn),
   };
@@ -216,7 +223,7 @@ export function sessionReward(x: RewardInput): SessionReward {
 
 /** "1 h 20 min" / "1 ש׳ 20 דק׳" (minutes alone under an hour). */
 export function hm(ms: number, lang: 'he' | 'en'): string {
-  const m = Math.round(ms / 60000);
+  const m = minOf(ms);
   const h = Math.floor(m / 60);
   const r = m % 60;
   const [hu, mu] = lang === 'he' ? ['ש׳', 'דק׳'] : ['h', 'min'];
