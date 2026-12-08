@@ -8,7 +8,7 @@ for z in root.rglob('*.zip'):
             name = info.filename
             if info.is_dir(): continue
             base = os.path.basename(name)
-            if not base or not base.lower().endswith(('.ly', '.mid', '.midi', '.ily')):
+            if not base or not base.lower().endswith(('.ly', '.mid', '.midi', '.ily', '.lyi')):
                 print('SKIP', z.name, name); continue
             if info.file_size > 5_000_000: print('BIG', name); continue
             # flatten: keep only the basename (no path traversal)

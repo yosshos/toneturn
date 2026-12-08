@@ -24,20 +24,26 @@ C = {  # composer key -> (en, he, born, died, period)
     'Liszt': ('Franz Liszt', 'פרנץ ליסט', 1811, 1886, 'romantic'),
     'Czerny': ('Carl Czerny', 'קרל צ׳רני', 1791, 1857, 'romantic'),
     'Scriabin': ('Alexander Scriabin', 'אלכסנדר סקריאבין', 1872, 1915, 'romantic'),
+    'Handel': ('George Frideric Handel', 'גאורג פרידריך הנדל', 1685, 1759, 'baroque'),
+    'Scarlatti': ('Domenico Scarlatti', 'דומניקו סקרלטי', 1685, 1757, 'baroque'),
+    'Behr': ('Franz Behr', 'פרנץ בהר', 1837, 1898, 'romantic'),
+    'Bartók': ('Béla Bartók', 'בלה ברטוק', 1881, 1945, 'modern'),
 }
 
 ITEMS = []
 
 
 def item(folder, id, ck, en, he, cat, level, pub, tags, essential=True, type='piece', family=None, timing=None,
-         score=0, ly=None, ccby=False, levelBasis='catalogue', match=None):
+         score=0, ly=None, ccby=False, levelBasis='catalogue', match=None, **kw):
+    # kw (2026-12-08 rows): pubBasis (what `pub` rests on, written into the record), levelNote (the level's basis,
+    # written into the record's levelBasis: "≈ ABRSM grade N (from memory, unverified)" …)
     ITEMS.append(dict(folder=folder, id=id, ck=ck, en=en, he=he, cat=cat, level=level, pub=pub, tags=tags,
                       essential=essential, type=type, family=family, timing=timing, score=score, ly=ly, ccby=ccby,
-                      levelBasis=levelBasis, match=match))
+                      levelBasis=levelBasis, match=match, **kw))
 
 
 # ---- Level 0
-item('BeethovenLv/ode', 'ode-to-joy-setting', 'Beethoven', 'Ode to Joy (simple setting)', 'אודה לשמחה (עיבוד פשוט)', 'Op. 125', 0, 1826, ['five-finger', 'legato'])
+item('BeethovenLv/ode', 'ode-to-joy-setting', 'Beethoven', 'Ode to Joy (simple setting)', 'אודה לשמחה (עיבוד פשוט)', 'Op. 125', 0, 1826, ['five-finger', 'legato'], skip='edition rule (2026-12-08): the Mutopia source line says only "Various" (a modern setting, no edition of 1930 or earlier)')
 # ---- Level 1
 item('BachJS/BWVAnh114/anna-magdalena-04', 'minuet-g-anh114', 'Petzold', 'Minuet in G', 'מינואט בסול מז׳ור', 'BWV Anh. 114', 1, 1894, ['independence', 'five-finger', 'legato'])
 item('BachJS/BWVAnh115/anna-magdalena-05', 'minuet-g-minor-anh115', 'Petzold', 'Minuet in G minor', 'מינואט בסול מינור', 'BWV Anh. 115', 1, 1894, ['independence', 'staccato'])
@@ -74,7 +80,7 @@ item('BachJS/BWV779/bach-invention-08', 'bach-invention-08', 'Bach', 'Invention 
 item('BachJS/BWV775/bach-invention-04', 'bach-invention-04', 'Bach', 'Invention No. 4 in D minor', 'אינוונציה מס׳ 4 ברה מינור', 'BWV 775', 5, 1801, ['counterpoint', 'scales'])
 item('BachJS/BWV784/bach-invention-13', 'bach-invention-13', 'Bach', 'Invention No. 13 in A minor', 'אינוונציה מס׳ 13 בלה מינור', 'BWV 784', 5, 1801, ['counterpoint', 'broken-chords', 'independence'])
 item('SchumannR/O15/SchumannOp15No01', 'schumann-15-01', 'Schumann', 'Of Foreign Lands and Peoples', 'על ארצות ואנשים זרים', 'Op. 15 No. 1', 5, 1839, ['voicing', 'independence', 'legato'], timing='flexible')
-item('SatieE/gymnopedie_1', 'satie-gymnopedie-1', 'Satie', 'Gymnopédie No. 1', 'ג׳ימנופדיה מס׳ 1', 'Gymnopédie No. 1', 5, 1888, ['leaps', 'pedal', 'legato'], timing='flexible')
+item('SatieE/gymnopedie_1', 'satie-gymnopedie-1', 'Satie', 'Gymnopédie No. 1', 'ג׳ימנופדיה מס׳ 1', 'Gymnopédie No. 1', 5, 1888, ['leaps', 'pedal', 'legato'], timing='flexible', skip='edition rule (2026-12-08): the Mutopia source is a Dover edition (post-1930 reprint house); waits for a check against the 1888 Dupont / Baudoux print')
 item('ChopinFF/O28/Chop-28-7', 'chopin-28-07', 'Chopin', 'Prelude in A', 'פרלוד בלה מז׳ור', 'Op. 28 No. 7', 5, 1839, ['voicing', 'pedal'], timing='flexible')
 item('ChopinFF/O28/Chop-28-4', 'chopin-28-04', 'Chopin', 'Prelude in E minor', 'פרלוד במי מינור', 'Op. 28 No. 4', 5, 1839, ['voicing', 'pedal', 'dynamics'], timing='flexible')
 item('ChopinFF/O28/Chop-28-20', 'chopin-28-20', 'Chopin', 'Prelude in C minor', 'פרלוד בדו מינור', 'Op. 28 No. 20', 5, 1839, ['voicing', 'dynamics', 'pedal'], timing='flexible')
@@ -116,7 +122,10 @@ item('DebussyC/L75/debussy_Ste_Bergamesq_Clair', 'debussy-clair-de-lune', 'Debus
 item('SchubertF/D899/SchubertF-D899-3-Impromptu', 'schubert-d899-3', 'Schubert', 'Impromptu in G♭', 'אימפרומפטו בסול במול מז׳ור', 'D. 899 No. 3', 8, 1857, ['voicing', 'broken-chords', 'pedal'], timing='flexible')
 item('BrahmsJ/O118/intermezzo', 'brahms-118-2', 'Brahms', 'Intermezzo in A', 'אינטרמצו בלה מז׳ור', 'Op. 118 No. 2', 8, 1893, ['voicing', 'rubato', 'pedal'], timing='flexible')
 item('GriegE/O65/troldhaugen', 'grieg-65-6', 'Grieg', 'Wedding Day at Troldhaugen', 'יום חתונה בטרולהאוגן', 'Op. 65 No. 6', 8, 1896, ['leaps', 'voicing', 'dynamics'], essential=False)
-item('BachJS/BWV826/2-Partita', 'bach-partita-2', 'Bach', 'Partita No. 2: Sarabande and Rondeaux', 'פרטיטה מס׳ 2: סרבנד ורונדו', 'BWV 826', 8, 1727, ['ornaments', 'independence'])
+# (2026-12-08) Mutopia's Partita No. 2 holds only the Sinfonia and the Allemande (not the Sarabande / Rondeaux the
+# 12-01 row named; the id was never installed, so it now names the Sinfonia)
+item('BachJS/BWV826/2-Partita', 'bach-partita-2', 'Bach', 'Partita No. 2 in C minor: Sinfonia', 'פרטיטה מס׳ 2 בדו מינור: סינפוניה', 'BWV 826', 8, 1731, ['independence', 'ornaments', 'velocity'], ly='21title-hub.ly', match=r'no\. 2', pubBasis='Clavier-Übung I (Leipzig, 1731), from memory; notes from the Mutopia edition: Bach-Gesellschaft (1851–1899)', levelNote='≈ ABRSM grade 8 / diploma (from memory, unverified)')
+item('BachJS/BWV826/2-Partita', 'bach-partita-2-allemande', 'Bach', 'Partita No. 2 in C minor: Allemande', 'פרטיטה מס׳ 2 בדו מינור: אלמנד', 'BWV 826', 8, 1731, ['counterpoint', 'independence'], essential=False, ly='22title-hub.ly', match=r'no\. 2', pubBasis='Clavier-Übung I (Leipzig, 1731), from memory; notes from the Mutopia edition: Bach-Gesellschaft (1851–1899)', levelNote='≈ ABRSM grade 8 (from memory, unverified)')
 
 # ---- Burgmüller Op. 100: the rest of the études on Mutopia (placement: common teaching grade, a hint)
 for no, en, he, lv, tags, fam in [
@@ -182,6 +191,129 @@ item('LisztF/S.172/liszt-consolation-no4', 'liszt-consolation-4', 'Liszt', 'Cons
 item('Mendelssohn-BartholdyF/O19/Lieder-ohne-Worte-Venetianisches-Gondellied-Op19-No6', 'mendelssohn-19-6', 'Mendelssohn', 'Venetian Gondola Song in G minor', 'שיר גונדולה ונציאני בסול מינור', 'Op. 19 No. 6', 6, 1832, ['voicing', 'pedal'], essential=False, ccby=True, timing='flexible', levelBasis='common syllabus placement')
 item('ChopinFF/O6/Mazurka-Op6-No1', 'chopin-mazurka-6-1', 'Chopin', 'Mazurka in F♯ minor', 'מזורקה בפה דיאז מינור', 'Op. 6 No. 1', 7, 1832, ['ornaments', 'rubato'], essential=False, ccby=True, timing='flexible', levelBasis='common syllabus placement')
 item('ChopinFF/O33/Mazurka-Op33-No1', 'chopin-mazurka-33-1', 'Chopin', 'Mazurka in G♯ minor', 'מזורקה בסול דיאז מינור', 'Op. 33 No. 1', 6, 1838, ['voicing', 'rubato'], essential=False, ccby=True, timing='flexible', levelBasis='common syllabus placement')
+
+# ---- 2026-12-08: Bach first (owner 2026-12-07), then the level gaps, Mozart, the rest. Downloads: the Bach CAND rows of
+# .claude/docs-src/pedagogy/bach-mozart-sources.md and the 12-07 rows of repertoire-gaps-piano.md §3. Only rows whose
+# Mutopia edition is dated 1930 or earlier (or is the Bach-Gesellschaft, 1851–1899) are listed; the EDITION CHECK rows
+# (no source line, "Unknown", undated Peters / Kalmus / Augener / Dover) wait for a check against a pre-1930 scan.
+# Every level here is a hint from memory (levelNote), never a checked syllabus placement.
+def bg(year, vol=None):
+    return f"Bach-Gesellschaft edition{f' vol. {vol}' if vol else ''} ({year}), the dated edition the Mutopia file names"
+
+
+def lv(n, more=''):
+    return f'≈ ABRSM grade {n}{more} (from memory, unverified)'
+
+
+AMB = 'Anon'
+# Level 0–1: the Notebook for Anna Magdalena Bach and Bach's own teaching pieces
+item('BachJS/BWVAnh116/anna-magdalena-07', 'minuet-g-anh116', AMB, 'Minuet in G', 'מינואט בסול מז׳ור', 'BWV Anh. 116', 1, 1894, ['independence', 'legato'], pubBasis=bg('1851–1899; Anh. vol. 43, 1894'), levelNote=lv(1))
+item('BachJS/BWVAnh117b/BWV-117b', 'polonaise-f-anh117b', AMB, 'Polonaise in F', 'פולונז בפה מז׳ור', 'BWV Anh. 117b', 1, 1894, ['independence', 'staccato'], essential=False, pubBasis=bg(1894, 43), levelNote=lv('1–2'))
+item('BachJS/BWVAnh118/BWV-118', 'minuet-b-flat-anh118', AMB, 'Minuet in B♭', 'מינואט בסי במול מז׳ור', 'BWV Anh. 118', 1, 1894, ['independence', 'legato'], essential=False, pubBasis=bg(1894, 43), levelNote=lv('1–2'))
+item('BachJS/BWV994/bach-applicatio', 'bach-applicatio-994', 'Bach', 'Applicatio (with Bach\'s own fingering)', 'אפליקציו (באצבוע של באך עצמו)', 'BWV 994', 1, 1890, ['five-finger', 'ornaments', 'legato'], pubBasis='Bach-Gesellschaft edition (1851–1899; the Clavierbüchlein for W. F. Bach), from memory: check the volume year', levelNote=lv(1))
+item('BachJS/BWV510/BWV-510', 'bach-gib-dich-zufrieden-510', 'Bach', 'Chorale setting "Gib dich zufrieden" in F', 'עיבוד כוראל „Gib dich zufrieden” בפה מז׳ור', 'BWV 510', 1, 1894, ['legato', 'independence'], essential=False, pubBasis=bg(1894, 43), levelNote=lv('1–2'))
+item('BachJS/BWV511/BWV-511', 'bach-gib-dich-zufrieden-511', 'Bach', 'Chorale setting "Gib dich zufrieden" in D minor', 'עיבוד כוראל „Gib dich zufrieden” ברה מינור', 'BWV 511', 2, 1894, ['legato', 'independence'], essential=False, pubBasis=bg(1894, 43), levelNote=lv('1–2'))
+item('BachJS/BWV512/BWV-512', 'bach-gib-dich-zufrieden-512', 'Bach', 'Chorale setting "Gib dich zufrieden" in E minor', 'עיבוד כוראל „Gib dich zufrieden” במי מינור', 'BWV 512', 2, 1894, ['legato', 'independence'], essential=False, pubBasis=bg(1894, 43), levelNote=lv('1–2'))
+# Level 2
+item('BachJS/BWVAnh127/BWV-127', 'march-e-flat-anh127', AMB, 'March in E♭', 'מארש במי במול מז׳ור', 'BWV Anh. 127', 2, 1894, ['leaps', 'staccato'], essential=False, pubBasis=bg(1894, 43), levelNote=lv(2))
+item('BachJS/BWVAnh128/BWV-128', 'polonaise-d-minor-anh128', AMB, 'Polonaise in D minor', 'פולונז ברה מינור', 'BWV Anh. 128', 2, 1894, ['independence', 'legato'], essential=False, pubBasis=bg(1894, 43), levelNote=lv(2))
+item('BachJS/BWV515/anna-magdalena-20a', 'aria-anh-515', AMB, 'Aria "So oft ich meine Tobackspfeife"', 'אריה „So oft ich meine Tobackspfeife”', 'BWV 515', 2, 1894, ['legato', 'independence'], essential=False, pubBasis='Bach-Gesellschaft edition (1851–1899; Notebook vol. 43, 1894), from memory', levelNote=lv(2))
+item('BachJS/BWV516/BWV-516', 'aria-warum-516', AMB, 'Aria "Warum betrübst du dich"', 'אריה „Warum betrübst du dich”', 'BWV 516', 2, 1894, ['legato', 'independence'], essential=False, pubBasis=bg(1894, 43), levelNote=lv(2))
+item('BachJS/BWV454/bwv_454', 'bach-schmelli-454', 'Bach', 'Song "Ermuntre dich, mein schwacher Geist" (melody and bass)', 'שיר „Ermuntre dich, mein schwacher Geist” (מנגינה ובס)', 'BWV 454', 2, 1893, ['independence', 'legato'], essential=False, match=r'schmelli', pubBasis="Schemelli's Gesangbuch (1736); notes from Franz Wüllner's edition (1893), the dated edition the Mutopia file names", levelNote=lv(2))
+item('BachJS/BWV462/bwv_462', 'bach-schmelli-462', 'Bach', 'Song "Gott, wie groß ist deine Güte" (melody and bass)', 'שיר „Gott, wie groß ist deine Güte” (מנגינה ובס)', 'BWV 462', 2, 1893, ['independence', 'legato'], essential=False, match=r'schmelli', pubBasis="Schemelli's Gesangbuch (1736); notes from Franz Wüllner's edition (1893), the dated edition the Mutopia file names", levelNote=lv(2))
+# Level 3
+item('BachJS/BWVAnh691/BWV-691', 'bach-chorale-prelude-691', 'Bach', 'Chorale prelude "Wer nur den lieben Gott läßt walten"', 'פרלוד כוראל „Wer nur den lieben Gott läßt walten”', 'BWV 691', 3, 1894, ['ornaments', 'legato', 'independence'], essential=False, pubBasis=bg(1894, 43), levelNote=lv(3))
+# Level 4–7: the suites
+for mv, en, he, lvl, tags, ess in [('gavotte', 'Gavotte', 'גבוט', 4, ['independence', 'staccato'], True), ('bourree', 'Bourrée', 'בורה', 5, ['independence', 'velocity'], False),
+                                   ('loure', 'Loure', 'לור', 5, ['independence', 'ornaments'], False), ('sarabande', 'Sarabande', 'סרבנד', 6, ['ornaments', 'voicing'], False),
+                                   ('allemande', 'Allemande', 'אלמנד', 6, ['counterpoint', 'independence'], False), ('courante', 'Courante', 'קוראנט', 7, ['counterpoint', 'velocity'], False),
+                                   ('gigue', 'Gigue', 'ז׳יג', 7, ['counterpoint', 'velocity'], False)]:
+    item('BachJS/BWV816/french-suite-5', f'bach-french-suite-5-{mv}', 'Bach', f'French Suite No. 5 in G: {en}', f'סוויטה צרפתית מס׳ 5 בסול מז׳ור: {he}', 'BWV 816', lvl, 1863, tags, essential=ess, ly=f'french-suite-5-{mv}.ly', match=r'french suite',
+         pubBasis='Bach-Gesellschaft edition (1851–1899; French Suites vol. 13, c. 1863), from memory; the Mutopia file names no edition', levelNote=lv(lvl))
+for fd, mid, en, he, lvl in [('bach-english-suite-1-bourree-1', 'english-suite-1-bourree-1', 'English Suite No. 1 in A: Bourrée I', 'סוויטה אנגלית מס׳ 1 בלה מז׳ור: בורה I', 5),
+                             ('bach-english-suite-1-bourree-2', 'english-suite-1-bourree-2', 'English Suite No. 1 in A: Bourrée II', 'סוויטה אנגלית מס׳ 1 בלה מז׳ור: בורה II', 5),
+                             ('bach-english-suite-2-bourree-1', 'english-suite-2-bourree-1', 'English Suite No. 2 in A minor: Bourrée I', 'סוויטה אנגלית מס׳ 2 בלה מינור: בורה I', 6),
+                             ('bach-english-suite-2-bourree-2', 'english-suite-2-bourree-2', 'English Suite No. 2 in A minor: Bourrée II', 'סוויטה אנגלית מס׳ 2 בלה מינור: בורה II', 6),
+                             ('bach-english-suite-2-prelude', 'english-suite-2-gigue', 'English Suite No. 2 in A minor: Gigue', 'סוויטה אנגלית מס׳ 2 בלה מינור: ז׳יג', 7)]:
+    item(f"BachJS/BWV80{6 if 'suite-1' in fd else 7}/{fd}", f'bach-{mid}', 'Bach', en, he, f"BWV 80{6 if 'suite-1' in fd else 7}", lvl, 1899, ['counterpoint', 'independence'], essential=False, match=r'english suite',
+         pubBasis='Bach-Gesellschaft edition (1851–1899): the latest possible year', levelNote=lv(lvl))
+# Level 7: the Well-Tempered Clavier preludes (Breitkopf / Bach-Gesellschaft 1866)
+WTC_PUB = 'Bach-Gesellschaft edition vol. 14 (Breitkopf & Härtel, 1866), the dated edition the Mutopia file names'
+for no, bwv, fd, key, he, lvl, tags in [
+        (3, 848, 'bwv848a', 'C♯', 'בדו דיאז מז׳ור', 7, ['velocity', 'independence']), (4, 849, 'bwv849a', 'C♯ minor', 'בדו דיאז מינור', 7, ['counterpoint', 'voicing']),
+        (5, 850, 'bwv850a', 'D', 'ברה מז׳ור', 7, ['velocity', 'broken-chords']), (6, 851, 'bwv851a', 'D minor', 'ברה מינור', 7, ['velocity', 'broken-chords']),
+        (8, 853, 'bwv853a', 'E♭ minor', 'במי במול מינור', 7, ['voicing', 'ornaments']), (9, 854, 'BWV854_Praeludium_IX_rh', 'E', 'במי מז׳ור', 7, ['counterpoint', 'legato']),
+        (10, 855, 'bwv855a', 'E minor', 'במי מינור', 7, ['voicing', 'velocity']), (11, 856, 'BWV856_Praeludium11', 'F', 'בפה מז׳ור', 7, ['counterpoint', 'velocity']),
+        (16, 861, 'BWV861_Praeludium16', 'G minor', 'בסול מינור', 7, ['counterpoint', 'ornaments']), (17, 862, 'bach-prelude17', 'A♭', 'בלה במול מז׳ור', 7, ['counterpoint', 'broken-chords']),
+        (20, 865, 'BWV865_Praeludium20', 'A minor', 'בלה מינור', 7, ['counterpoint', 'independence'])]:
+    item(f'BachJS/BWV{bwv}/{fd}', f'wtc1-prelude-{no:02d}', 'Bach', f'Well-Tempered Clavier I: Prelude No. {no} in {key}', f'הפסנתר המושווה I: פרלוד מס׳ {no} {he}', f'BWV {bwv}', lvl, 1866, tags, essential=no in (6, 10),
+         match=rf'(praeludium|prelude)', pubBasis=WTC_PUB, levelNote=lv(7))
+for no, bwv, fd, key, he, lvl in [
+        (3, 848, 'bwv848b', 'C♯', 'בדו דיאז מז׳ור', 8), (4, 849, 'bwv849b', 'C♯ minor', 'בדו דיאז מינור', 8), (6, 851, 'bwv851_fugue06', 'D minor', 'ברה מינור', 8),
+        (8, 853, 'bwv853b', 'D♯ minor', 'ברה דיאז מינור', 8), (10, 855, 'bwv855b', 'E minor', 'במי מינור', 7), (11, 856, 'BWV856_Fugue11', 'F', 'בפה מז׳ור', 8),
+        (16, 861, 'BWV861_Fuga16', 'G minor', 'בסול מינור', 8), (17, 862, 'bach-fugue17', 'A♭', 'בלה במול מז׳ור', 8), (20, 865, 'BWV865_Fuga20', 'A minor', 'בלה מינור', 8),
+        (24, 869, 'bwv869b', 'B minor', 'בסי מינור', 8)]:
+    item(f'BachJS/BWV{bwv}/{fd}', f'wtc1-fugue-{no:02d}', 'Bach', f'Well-Tempered Clavier I: Fugue No. {no} in {key}', f'הפסנתר המושווה I: פוגה מס׳ {no} {he}', f'BWV {bwv}', lvl, 1866, ['counterpoint', 'independence'], essential=False,
+         match=r'(fuga|fugue)', pubBasis=WTC_PUB, levelNote=lv(lvl, '+' if lvl == 8 else ''))
+for no, bwv, fd, key, he, pub, pb in [(1, 870, 'wtk2prelude1', 'C', 'בדו מז׳ור', 1866, WTC_PUB), (2, 871, 'wtk2-prelude2', 'C minor', 'בדו מינור', 1899, 'Bach-Gesellschaft edition (1851–1899): the latest possible year'),
+                                      (6, 875, 'bwv875a', 'D minor', 'ברה מינור', 1866, WTC_PUB)]:
+    item(f'BachJS/BWV{bwv}/{fd}', f'wtc2-prelude-{no:02d}', 'Bach', f'Well-Tempered Clavier II: Prelude No. {no} in {key}', f'הפסנתר המושווה II: פרלוד מס׳ {no} {he}', f'BWV {bwv}', 7, pub, ['counterpoint', 'velocity'], essential=False,
+         match=r'(praeludium|prelude)', pubBasis=pb, levelNote=lv(7))
+# Level 7–8: Partitas (Clavier-Übung I, Leipzig 1731), duets, fantasias, fugues
+CU1 = 'Clavier-Übung I (Leipzig, 1731), from memory; notes from the Mutopia edition: Bach-Gesellschaft'
+for n, mvs in [(1, [('11', 'praeludium', 'Praeludium', 'פרלודיום', 7), ('12', 'allemande', 'Allemande', 'אלמנד', 7), ('13', 'corrente', 'Corrente', 'קורנטה', 8),
+                    ('14', 'sarabande', 'Sarabande', 'סרבנד', 7), ('15', 'menuets', 'Menuets I and II', 'מינואטים I ו-II', 6), ('16', 'gigue', 'Gigue', 'ז׳יג', 8)]),
+               (5, [('51', 'praeambulum', 'Praeambulum', 'פראמבולום', 8), ('52', 'allemande', 'Allemande', 'אלמנד', 8), ('53', 'corrente', 'Corrente', 'קורנטה', 8),
+                    ('54', 'sarabande', 'Sarabande', 'סרבנד', 8), ('55', 'tempo-di-minuetta', 'Tempo di Minuetta', 'טמפו די מינואטה', 7), ('56', 'passepied', 'Passepied', 'פספייה', 7),
+                    ('57', 'gigue', 'Gigue', 'ז׳יג', 8)])]:
+    key, khe, bwv = ('B♭', 'בסי במול מז׳ור', 825) if n == 1 else ('G', 'בסול מז׳ור', 829)
+    for f, mv, en, he, lvl in mvs:
+        item(f'BachJS/BWV{bwv}/{n}-Partita', f'bach-partita-{n}-{mv}', 'Bach', f'Partita No. {n} in {key}: {en}', f'פרטיטה מס׳ {n} {khe}: {he}', f'BWV {bwv}', lvl, 1731, ['counterpoint', 'independence'], essential=n == 1 and mv in ('praeludium', 'menuets'),
+             ly=f'{f}title-hub.ly', match=rf'no\. {n}', pubBasis=CU1, levelNote=lv(lvl))
+# BWV 827 / 830 here are the early versions in the 1725 Notebook for Anna Magdalena Bach (Bach-Gesellschaft vol. 43,
+# 1894): six movements with the notebook's names (Prelude, … Menuet / Tempo di Gavotta), not the 1731 print. The
+# movements are read from the full file (its MIDI files are numbered by score: BWV-827.mid, BWV-827-1.mid …).
+for n, bwv, key, khe, mvs in [(3, 827, 'A minor', 'בלה מינור', [(0, 'prelude', 'Prelude', 'פרלוד'), (1, 'allemande', 'Allemande', 'אלמנד'), (2, 'courante', 'Courante', 'קוראנט'), (3, 'sarabande', 'Sarabande', 'סרבנד'), (4, 'menuet', 'Menuet', 'מינואט'), (5, 'gigue', 'Gigue', 'ז׳יג')]),
+                              (6, 830, 'E minor', 'במי מינור', [(0, 'prelude', 'Prelude', 'פרלוד'), (1, 'allemande', 'Allemande', 'אלמנד'), (2, 'courante', 'Courante', 'קוראנט'), (3, 'sarabande', 'Sarabande', 'סרבנד'), (4, 'tempo-di-gavotta', 'Tempo di Gavotta', 'טמפו די גבוטה'), (5, 'gigue', 'Gigue', 'ז׳יג')])]:
+    for f, mv, en, he in mvs:
+        item(f'BachJS/BWV{bwv}/BWV-{bwv}', f'bach-partita-{n}-1725-{mv}', 'Bach', f'Partita in {key}, early version (1725 Notebook): {en}', f'פרטיטה {khe}, גרסה מוקדמת (מחברת 1725): {he}', f'BWV {bwv}', 8 if mv not in ('menuet', 'tempo-di-gavotta', 'sarabande') else 7, 1894, ['counterpoint', 'independence'], essential=False,
+             ly=f'BWV-{bwv}.ly', score=f, match=r'partita', pubBasis='the early version in the 1725 Notebook for Anna Magdalena Bach; notes from the Bach-Gesellschaft edition vol. 43 (1894), the dated edition the Mutopia file names', levelNote=lv('7–8'))
+for no, bwv, fd in [(3, 804, 'Bach-Duet3'), (4, 805, 'Bach-Duet4')]:
+    item(f'BachJS/BWV{bwv}/{fd}', f'bach-duetto-{no}', 'Bach', f'Duetto No. {no}', f'דואטו מס׳ {no}', f'BWV {bwv}', 8, 1890, ['counterpoint', 'independence'], essential=False, match=r'duetto',
+         pubBasis='Clavier-Übung III (1739), from memory; notes from the Bach-Gesellschaft edition (Ernst Naumann, 1890), the dated edition the Mutopia file names', levelNote=lv(8))
+item('BachJS/BWV903/bwv903fan', 'bach-chromatic-fantasia', 'Bach', 'Chromatic Fantasia', 'פנטזיה כרומטית', 'BWV 903', 8, 1890, ['velocity', 'broken-chords', 'rubato'], essential=False, match=r'fantasy', pubBasis='Bach-Gesellschaft edition (1890), the dated edition the Mutopia file names', levelNote=lv(8, '+ / diploma'))
+item('BachJS/BWV903/bwv903fug', 'bach-chromatic-fugue', 'Bach', 'Chromatic Fugue', 'פוגה כרומטית', 'BWV 903', 8, 1890, ['counterpoint', 'independence'], essential=False, match=r'fugue', pubBasis='Bach-Gesellschaft edition (1890), the dated edition the Mutopia file names', levelNote=lv(8, '+ / diploma'))
+item('BachJS/BWV910/bwv910', 'bach-toccata-910', 'Bach', 'Toccata in F♯ minor', 'טוקטה בפה דיאז מינור', 'BWV 910', 8, 1853, ['counterpoint', 'velocity'], essential=False, match=r'toccata', pubBasis='Bach-Gesellschaft edition (1853), the dated edition the Mutopia file names', levelNote=lv(8, '+ / diploma'))
+item('BachJS/BWV895/bwv895', 'bach-prelude-fugue-895-prelude', 'Bach', 'Prelude and Fugue in A minor: Prelude', 'פרלוד ופוגה בלה מינור: פרלוד', 'BWV 895', 6, 1890, ['broken-chords', 'velocity'], essential=False, score=0, match=r'preludio', pubBasis='Bach-Gesellschaft edition (Naumann, 1890), the dated edition the Mutopia file names', levelNote=lv('6–7'))
+item('BachJS/BWV895/bwv895', 'bach-prelude-fugue-895-fugue', 'Bach', 'Prelude and Fugue in A minor: Fugue', 'פרלוד ופוגה בלה מינור: פוגה', 'BWV 895', 7, 1890, ['counterpoint', 'independence'], essential=False, score=1, match=r'preludio', pubBasis='Bach-Gesellschaft edition (Naumann, 1890), the dated edition the Mutopia file names', levelNote=lv(7))
+item('BachJS/BWV1080/contrapunctusI', 'bach-art-of-fugue-1', 'Bach', 'The Art of Fugue: Contrapunctus I', 'אמנות הפוגה: קונטרפונקטוס I', 'BWV 1080', 8, 1885, ['counterpoint', 'independence', 'legato'], essential=False, match=r'contrapunctus', pubBasis='Breitkopf & Härtel (1885), the dated edition the Mutopia file names', levelNote=lv(8, '+'))
+item('BachJS/BWV1079/ricercare', 'bach-ricercar-a-3', 'Bach', 'The Musical Offering: Ricercar a 3', 'המנחה המוזיקלית: ריצ׳רקר לשלושה קולות', 'BWV 1079', 8, 1885, ['counterpoint', 'independence'], essential=False, match=r'ricercare', pubBasis='Breitkopf & Härtel (1885), the dated edition the Mutopia file names', levelNote=lv(8, '+'))
+# ---- Level 0–2 gaps (repertoire-gaps-piano.md §3)
+item('BehrF/in_may_piano', 'behr-in-may', 'Behr', 'In May', 'במאי', 'In May (Im Mai)', 0, 1903, ['five-finger', 'legato'], match=r'in may', pubBasis='Thiebes-Stierlin Music Co. edition (c. 1903), the dated edition the Mutopia file names', levelNote='≈ a first-year piece, before ABRSM grade 1 (from memory, unverified)')
+item('HandelGF/Aylesford/12-menuet', 'handel-menuet-aylesford-12', 'Handel', 'Menuet (Aylesford Pieces)', 'מינואט (קטעי איילספורד)', 'Aylesford Pieces', 1, 1930, ['independence', 'legato'], match=r'menuet', pubBasis='Edition Schott (1930), the dated edition the Mutopia file names', levelNote=lv('1–2'))
+item('HandelGF/Aylesford/09-menueti', 'handel-menuet-i-aylesford', 'Handel', 'Menuet I (Aylesford Pieces)', 'מינואט I (קטעי איילספורד)', 'Aylesford Pieces', 1, 1930, ['independence', 'legato'], essential=False, match=r'menuet', pubBasis='Edition Schott (1930), the dated edition the Mutopia file names', levelNote=lv('1–2'))
+item('HandelGF/Aylesford/06-impertinence', 'handel-impertinence', 'Handel', 'Impertinence (Aylesford Pieces)', 'חוצפה (קטעי איילספורד)', 'HWV 494', 2, 1930, ['independence', 'staccato'], match=r'impertinence', pubBasis='Edition Schott (1930), the dated edition the Mutopia file names', levelNote=lv('2–3'))
+item('KuhlauF/O20/sonatine-1-andante', 'kuhlau-20-1-ii', 'Kuhlau', 'Sonatina in C, 2nd movement (Andante)', 'סונטינה בדו מז׳ור, פרק שני (אנדנטה)', 'Op. 20 No. 1', 3, 1820, ['legato', 'voicing'], essential=False, pubBasis='first edition c. 1820 (from memory); notes from the Mutopia edition: B. Schott\'s Söhne (19th century)', levelNote=lv(3))
+item('BeethovenLv/WoO82/menuett_WoO82', 'beethoven-woo82', 'Beethoven', 'Minuet in E♭', 'מינואט במי במול מז׳ור', 'WoO 82', 3, 1865, ['staccato', 'independence'], essential=False, pubBasis='Breitkopf & Härtel complete edition (1862–1865), the dated edition the Mutopia file names', levelNote=lv('3–4'))
+item('BeethovenLv/O49/LVB_Sonate_49no2_2', 'beethoven-49-2-ii', 'Beethoven', 'Sonata in G, 2nd movement (Tempo di Menuetto)', 'סונטה בסול מז׳ור, פרק שני (טמפו די מנואטו)', 'Op. 49 No. 2', 4, 1865, ['staccato', 'broken-chords'], pubBasis='Breitkopf & Härtel complete edition (1862–1865), the dated edition the Mutopia file names', levelNote=lv('4–5'))
+item('SchumannR/O15/SchumannOp15No05', 'schumann-15-05', 'Schumann', 'Happy Enough (Glückes genug)', 'מאושר דיו', 'Op. 15 No. 5', 4, 1900, ['voicing', 'legato'], essential=False, timing='flexible', match=r'15', pubBasis='"Leichte Stücke" edition (1900), the dated edition the Mutopia file names', levelNote=lv('4–5'))
+item('BeethovenLv/O49/LVB_Sonate_49no1_1', 'beethoven-49-1-i', 'Beethoven', 'Sonata in G minor, 1st movement (Andante)', 'סונטה בסול מינור, פרק ראשון (אנדנטה)', 'Op. 49 No. 1', 5, 1865, ['voicing', 'legato'], essential=False, pubBasis='Breitkopf & Härtel complete edition (1862–1865), the dated edition the Mutopia file names', levelNote=lv('5–6'))
+item('BeethovenLv/O49/LVB_Sonate_49no1_2', 'beethoven-49-1-ii', 'Beethoven', 'Sonata in G minor, 2nd movement (Rondo)', 'סונטה בסול מינור, פרק שני (רונדו)', 'Op. 49 No. 1', 5, 1865, ['scales', 'staccato'], essential=False, pubBasis='Breitkopf & Härtel complete edition (1862–1865), the dated edition the Mutopia file names', levelNote=lv('5–6'))
+item('BartokB/rom_folk_dance_1_bartok', 'bartok-romanian-dance-2', 'Bartók', 'Romanian Folk Dance No. 2 (Brâul)', 'ריקוד עם רומני מס׳ 2 (בראול)', 'Sz. 56 No. 2', 5, 1918, ['staccato', 'dynamics'], essential=False, match=r'romanian folk dance', pubBasis='Universal Edition, Vienna (1918), the dated edition the Mutopia file names; the composer died 1945', levelNote=lv('5–6'))
+item('ScarlattiD/K11/sonatensatz', 'scarlatti-k11', 'Scarlatti', 'Sonata in C minor', 'סונטה בדו מינור', 'K. 11', 6, 1739, ['ornaments', 'independence'], essential=False, match=r'k 11', pubBasis='Essercizi per Gravicembalo (London, 1738–39), from memory; notes from P. J. Tonger (19th century) as the Mutopia file names it', levelNote=lv(6))
+item('BeethovenLv/O79/LVB_Sonate_79_1', 'beethoven-79-i', 'Beethoven', 'Sonata in G, 1st movement (Presto alla tedesca)', 'סונטה בסול מז׳ור, פרק ראשון (פרסטו אלה טדסקה)', 'Op. 79', 7, 1865, ['scales', 'hand-crossing'], essential=False, pubBasis='Breitkopf & Härtel complete edition (1862–1865), the dated edition the Mutopia file names', levelNote=lv(7))
+item('BeethovenLv/O31/LVB_Sonate_31no2_1', 'beethoven-31-2-i', 'Beethoven', 'Sonata in D minor "Tempest", 1st movement', 'סונטה ברה מינור „הסערה”, פרק ראשון', 'Op. 31 No. 2', 8, 1865, ['broken-chords', 'dynamics', 'pedal'], essential=False, pubBasis='Breitkopf & Härtel complete edition (1862–1865), the dated edition the Mutopia file names', levelNote=lv(8, ' / diploma'))
+item('Mendelssohn-BartholdyF/O19/5.Inquietude', 'mendelssohn-19-5', 'Mendelssohn', 'Song without Words "Restlessness"', 'שיר ללא מילים „אי-שקט”', 'Op. 19 No. 5', 8, 1880, ['velocity', 'voicing'], essential=False, timing='flexible', pubBasis='Novello, Ewer & Co. (c. 1880), the edition the Mutopia file names', levelNote=lv(8))
+# ---- Mozart (Breitkopf & Härtel Alte Mozart-Ausgabe, 1877–1910)
+item('MozartWA/KV309/KV309_1', 'mozart-309-i', 'Mozart', 'Sonata in C, 1st movement', 'סונטה בדו מז׳ור, פרק ראשון', 'K. 309', 7, 1883, ['scales', 'alberti', 'dynamics'], essential=False, pubBasis='Breitkopf & Härtel (1877–83), the dated edition the Mutopia file names', levelNote=lv(7))
+for mv, en, he in [(1, '1st movement', 'פרק ראשון'), (2, '2nd movement', 'פרק שני'), (3, '3rd movement', 'פרק שלישי')]:
+    item(f'MozartWA/KV457/sonata{mv}', f'mozart-457-{"i" * mv}', 'Mozart', f'Sonata in C minor, {en}', f'סונטה בדו מינור, {he}', 'K. 457', 8, 1878, ['dynamics', 'scales', 'voicing'], essential=mv == 1,
+         pubBasis='Breitkopf & Härtel (1878) and G. Schirmer (1918), the dated editions the Mutopia file names', levelNote=lv(8))
+for kv, fd, en, he, comp in [(153, 'k153', 'Fugue in E♭ (completed by Simon Sechter)', 'פוגה במי במול מז׳ור (השלמה: זימון זכטר)', 'KV 153/375f'), (154, 'k154', 'Fugue in G minor (completed by Simon Sechter)', 'פוגה בסול מינור (השלמה: זימון זכטר)', 'KV 154/385k')]:
+    item(f'MozartWA/KV{kv}/{fd}', f'mozart-fugue-k{kv}', 'Mozart', en, he, f'K. {kv}', 8, 1887, ['counterpoint', 'independence'], essential=False, match=rf'{kv}',
+         pubBasis='Breitkopf & Härtel (1878–1887), the dated edition the Mutopia file names; Sechter died 1867', levelNote=lv(8))
+item('MozartWA/KV401/k401', 'mozart-fugue-k401', 'Mozart', 'Fugue in G minor (completed by Maximilian Stadler)', 'פוגה בסול מינור (השלמה: מקסימיליאן שטדלר)', 'K. 401', 8, 1887, ['counterpoint', 'independence'], essential=False, ly='k401-two-hands.ly', match=r'401',
+     pubBasis='Breitkopf & Härtel (1878–1887), the dated edition the Mutopia file names; Stadler died 1833', levelNote=lv(8))
 
 # expected header facts per folder: (mutopiacomposer, a word that must be in the title or opus)
 EXPECT_TITLE_WORDS = {}

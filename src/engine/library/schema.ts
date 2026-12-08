@@ -127,6 +127,8 @@ export interface LibraryMeta {
   catalogue: string;
   /** App level 0–8 (≈ the ABRSM grade, a hint). */
   level: number;
+  /** What the level rests on when it is only a hint ("≈ ABRSM grade 3 (from memory, unverified)"). */
+  levelBasis?: string;
   /** A publication year no later than the work's first publication (rule 1). */
   published: number;
   /** What `published` rests on: the first edition, or the dated public-domain edition the notes were checked against. */
@@ -137,6 +139,8 @@ export interface LibraryMeta {
   sourceUrl: string;
   /** The edition the notes were checked against, and how. */
   sourceEdition: string;
+  /** Set when the notes were NOT compared note by note with a pre-1930 print (a fallback source; see the record's sourceEdition). */
+  editionCheck?: 'unverified-edition';
   /** The note data's licence as the source states it ("Public Domain", "CC0", "CC BY 4.0" …); normalised by licenceOf. */
   licence: string;
   /** Required for CC BY: the credit line shown with the piece. */
