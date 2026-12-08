@@ -122,11 +122,15 @@ test.describe('practice hub', () => {
     await page.locator('[data-rep-src="score"]').click();
     const bars = Array.from({ length: 8 }, (_, i) => `<measure number="${i + 1}">${i === 0 ? '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' : ''}${'<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration></note>'.repeat(4)}</measure>`).join('');
     const xml = `<?xml version="1.0"?><score-partwise><work><work-title>E2E Study</work-title></work><part-list><score-part id="P1"/></part-list><part id="P1">${bars}</part></score-partwise>`;
-    await page.locator('[data-piece-file]').setInputFiles({ name: 'e2e.musicxml', mimeType: 'application/xml', buffer: Buffer.from(xml) });
+    // owner 2026-12-08: Score opens the shared upload page (the teacher's too): preview, whole piece, target, start
+    await page.locator('[data-score-file]').setInputFiles({ name: 'e2e.musicxml', mimeType: 'application/xml', buffer: Buffer.from(xml) });
+    await expect(page.locator('[data-score-preview] svg').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-score-scope="whole"]')).toBeVisible();
     await page.locator('[data-piece-start]').click();
     await expect(page.locator('[data-piece-practice]')).toBeVisible();
     await expect(page.locator('.pc-heat span')).toHaveCount(8);
-    await expect(page.locator('.pc-task')).toContainText('55');
+    // the staged flow opens on the untimed read-through, under the target the upload set (the score has no marking: 100)
+    await expect(page.locator('.pc-task')).toContainText('/ 100');
     // the score is a piece in Repertoire › Mine, its page opens the piece coach
     await page.goto('/?sim=1#/repertoire/mine/scores');
     await expect(page.locator('[data-rep-key^="score:"]')).toHaveCount(1);

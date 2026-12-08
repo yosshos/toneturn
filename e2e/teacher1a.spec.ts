@@ -8,6 +8,8 @@ test('teacher 1a: one student, edit, private note, archive', async ({ page }) =>
     sessionStorage.setItem('toneturn.friendsTab', 'class');
   });
   await page.goto('/?unlock=all&lang=he&demoFriends=1#/friends');
+  // the teacher's overview → the class tools (code, students, the assign form live behind "Class settings")
+  await page.locator('[data-tv-settings="demo-class"]').click();
   const card = page.locator('.class-card.teacher').first();
   await expect(card).toBeVisible({ timeout: 20_000 });
   await expect(card.locator('[data-new-code]')).toBeVisible();
@@ -26,10 +28,13 @@ test('teacher 1a: one student, edit, private note, archive', async ({ page }) =>
   const row = card.locator('[data-teacher-assignment]').first();
   await expect(row).toContainText('ל־');
   // the student's own list (this device is also the student): read again on the next visit
+  // (a reload keeps the class settings open; the student's own list sits under the overview)
   await page.reload();
+  await page.locator('[data-tv-route="settings"] .tv-pagehead .icon-btn').first().click();
   await expect(page.locator('[data-my-assignments] [data-personal]').first()).toBeVisible({ timeout: 20_000 });
 
   // edit: a note
+  await page.locator('[data-tv-settings="demo-class"]').click();
   await expect(row).toBeVisible();
   await row.locator('[data-edit-assignment]').click();
   await row.locator('[data-edit-form] input[aria-label="הערה"]').fill('לאט ונקי');

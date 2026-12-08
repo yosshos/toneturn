@@ -6155,7 +6155,8 @@ export function App() {
           onPathNode={() => go('path')}
           onAdd={(src) => {
             repReturn.current = location.hash;
-            if (src === 'score') return go('pieces');
+            // owner 2026-12-08: Score opens the shared upload page at once (Back returns here)
+            if (src === 'score') return ((engineArgNext.current = 'new'), go('pieces'));
             if (src === 'recording') return openRecording(null);
             chartInit.current = { id: newChartId(), title: s.uiLang === 'he' ? 'המהלך שלי' : 'My chart', text: '', style: 'swing', bpm: 110 };
             go('charts');
