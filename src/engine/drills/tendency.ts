@@ -282,7 +282,7 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
   const EDGE_START = 2;
   const notesPerBeat = steps.length ? 1 / median(steps) : 2;
   const EDGE_END = Math.max(5, Math.round(2 * notesPerBeat));
-  const hand = (h: 'R' | 'L'): HandTrace | undefined => {
+  const hand = (h: 'R' | 'L', useCross = true): HandTrace | undefined => {
     const line = lines[h];
     const played = P[h];
     if (played.length < 6) return undefined;
@@ -308,7 +308,7 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
       if (p < prev.pitch && p < next.pitch && runBefore(i, -1) >= 3) return 'bot';
       // the crossing points come from the SUGGESTED fingering (owner 2026-11-17: a suggestion, never known): none when the
       // player marked their own fingering for this item
-      const cross = !o.ownFingering && afterCrossing(prev, r.exp);
+      const cross = useCross && !o.ownFingering && afterCrossing(prev, r.exp);
       const onBoundary = (((p % 12) + 12) % 12) === boundary;
       if (onBoundary) return 'oct';
       if (cross) return r.exp.finger === 1 ? 'xu' : 'xo';
@@ -410,6 +410,11 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
         }
         if (diffs.length) out.cls[c] = [r1(mean(diffs)), diffs.length];
       }
+    // a figure whose suggested crossings leave no plain reference for its places (technique gaps 2026-12-07: the
+    // standard triad-arpeggio fingering in every key — a black-key start or the LH puts the crossing beside the boundary,
+    // so one plain note per octave is left): the places are measured without the crossings rather than not at all
+    const POS: Cls[] = ['oct', 'top', 'bot'];
+    if (useCross && classed && cls.some((c) => c === 'xu' || c === 'xo') && cls.some((c) => POS.includes(c as Cls)) && !POS.some((c) => out.cls[c])) return hand(h, false);
     // plain notes' residual by pitch class, against both sides of their run (review round 7)
     if (classed) {
       const byPc: Record<number, number[]> = {};
