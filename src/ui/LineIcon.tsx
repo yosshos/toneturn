@@ -42,6 +42,9 @@ const P: Record<string, string> = {
   chordfinder: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M15 3v18M5 9h14M5 15h14"/>',
   chordbuilder: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v8M12 6v8M16 6v8"/>',
   chev: '<path d="M15 6l-6 6 6 6"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  x: '<path d="M7 7l10 10M17 7L7 17"/>',
+  tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
 
 export type LineIconKind = keyof typeof P;

@@ -1251,6 +1251,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
             {lib ? ` · ${he ? 'רמה' : 'Level'} ${lib.level}` : ''} · {p.bars.length} {tx.bars} · <span dir="ltr">{tx.tempo} {plan.target}</span>
           </p>
           {lib?.excerpt && <p className="field-hint" dir="auto">{lib.excerpt[lang]}</p>}
+          {/* library-ui spec: a piece not yet compared note by note with an early print stays listed; only its page says so */}
+          {lib?.editionCheck === 'unverified-edition' && (
+            <p className="field-hint" data-piece-edition-note={lib.id}>
+              {he ? 'התווים האלה עוד לא הושוו תו אחר תו למהדורה מודפסת מוקדמת.' : 'These notes are not yet compared note by note with an early printed edition.'}
+            </p>
+          )}
           {/* a CC BY edition's credit line, wherever the piece is shown (the credits page lists them all) */}
           {lib?.attribution && (
             <p className="field-hint cl-credit" dir="ltr" data-piece-credit={lib.id}>

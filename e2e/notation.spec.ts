@@ -209,6 +209,8 @@ test('the piece coach\'s score draws the Minuet\'s grace note and the Prelude\'s
     if (await page.locator(`[data-pd-piece="${id}"]`).count()) await page.locator(`[data-pd-piece="${id}"]`).click();
     else {
       await page.locator('[data-open-library]').click();
+      // the library folds each level to its first rows (library-ui 2026-12-08): find the piece by its catalogue number
+      await page.locator('[data-library-search]').fill(({ 'minuet-g-anh114': 'Anh. 114', 'wtc1-prelude-c': 'BWV 846' } as Record<string, string>)[id]);
       await page.locator(`[data-library-item="${id}"]`).click();
     }
     // the setup sheet: start
