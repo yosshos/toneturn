@@ -2,6 +2,7 @@
 // (with "Skip, I know this"); a concept already proven in play goes straight to practice ("Known from your playing"),
 // with "Open the lesson anyway". One sheet, one primary button.
 import { useEffect } from 'react';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'en' | 'he';
 
@@ -40,7 +41,7 @@ const TX = {
 export function LessonGate({ lang, spec, onClose }: { lang: Lang; spec: LessonGateSpec; onClose: () => void }) {
   const t = TX[lang];
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);

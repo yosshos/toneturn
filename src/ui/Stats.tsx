@@ -326,7 +326,7 @@ function OverviewV2({ lang, progress, promotion, next, rest }: { lang: 'he' | 'e
   const wk = useWeekMinutes(ledger, progress.history ?? [], dayOfIso, lang);
   const maxMs = Math.max(1, ...wk.days.map((d) => d.ms));
   // IA 2026-12-07 (owner): Progress = the level per area (with "Level N ready" and its promotion round), what's next
-  // (the path's order), then the week, the diary and the stats — quiet group labels between them (chrome2.css).
+  // (the path's order), then the week, the diary and the stats — quiet group labels between them (studio-chrome.css).
   return (
     <>
       <div className="c2-gt">{he ? 'הרמה' : 'Level'}</div>

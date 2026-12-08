@@ -68,6 +68,7 @@ describe('studio-rest.css', () => {
     const main = read('src/main.tsx');
     const at = main.indexOf("import './studio-rest.css'");
     expect(at).toBeGreaterThan(main.indexOf("import './studio-games.css'"));
-    expect(main.slice(at + 1)).not.toMatch(/import '[^']+\.css'/);
+    // the app chrome (IA 2026-12-07, studio-chrome.css) is the one layer after it: it wins on Today, Practice, Progress, Me, the nav
+    expect(main.slice(at + 1).replace("import './studio-chrome.css';", '')).not.toMatch(/import '[^']+\.css'/);
   });
 });

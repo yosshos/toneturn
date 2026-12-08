@@ -1,5 +1,5 @@
 // Me (IA 2026-12-07, owner): the fifth tab — the profile (nickname, flag, picture, a level per course), then the
-// screens about you: badges, find my level, the microphone check, settings. The app chrome look (chrome2.css).
+// screens about you: badges, find my level, the microphone check, settings. The app chrome look (studio-chrome.css).
 import type { ReactNode } from 'react';
 import type { Settings } from '../storage/progress';
 import { ProfileCard } from './Profile';
