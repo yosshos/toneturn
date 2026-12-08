@@ -9,6 +9,7 @@ import { addDay, parseBucket, type PracticeKind, type PracticeLedger } from './p
 import { resultArea } from './resultMinutes';
 import { weekStartOf, axesOf, daSupported, type StyleGroup } from './dailyAllocation';
 import type { CourseId } from './courses';
+import { defaultWeekStart, weekStartOn } from './datedLog';
 
 export type ResultLike = { sessionId: string; lessonId: string; completedAt: string; durationMs?: number; course?: string };
 
@@ -132,6 +133,22 @@ export function weekMinutes(l: PracticeLedger, history: readonly ResultLike[], t
   const last = effortByDay(l, history, addDay(start, -7), addDay(start, -1), opts);
   const tot = (xs: DayEffort[]) => xs.reduce((n, d) => n + d.inApp + d.away, 0);
   return { start, ms: tot(perDay), days: perDay.filter((d) => d.inApp + d.away >= 60_000).length, perDay, lastWeekMs: tot(last) };
+}
+
+/** The learner's week start (0 = Sunday): their own setting as dated on `day`, else the language's default. */
+export function learnerWeekStart(s: { weekStart?: number; weekStartLog?: Parameters<typeof weekStartOn>[0]; uiLang?: string } | undefined, day: string): number {
+  return weekStartOn(s?.weekStartLog, day, s?.weekStart ?? defaultWeekStart(s?.uiLang as 'he' | 'en' | undefined));
+}
+const localDayOfIso = (iso: string): string => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+/**
+ * §5.2 THE week every surface shows (Progress › This week, the session end, the practice diary): the learner's own week
+ * start, every course, this device's ledger merged with the synced results (local days). One call, one number.
+ */
+export function learnerWeek(l: PracticeLedger, history: readonly ResultLike[], today: string, s: Parameters<typeof learnerWeekStart>[0]): WeekMinutes {
+  return weekMinutes(l, history, today, learnerWeekStart(s, today), { dayOf: localDayOfIso });
 }
 
 /** Whole minutes for display (never "0" after real practice: anything measured shows at least 1). */

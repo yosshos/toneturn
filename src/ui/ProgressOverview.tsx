@@ -10,9 +10,8 @@ import { useLedger } from './useLedger';
 import { localDay, type Progress, type Settings } from '../storage/progress';
 import { courseOf } from '../engine/courses';
 import type { Lang } from '../engine/levelLabel';
-import { shownMinutes, weekMinutes } from '../engine/progressTime';
+import { learnerWeek, learnerWeekStart, shownMinutes } from '../engine/progressTime';
 import { addDay } from '../engine/practiceTime';
-import { defaultWeekStart, weekStartOn } from '../engine/datedLog';
 import { dailyMinutesOf, practiceDaysOf } from '../engine/practiceSession';
 import { Card, GroupLabel, Stats } from './kit';
 import { Columns, type Column } from './kit/charts/Columns';
@@ -27,11 +26,9 @@ import { LevelHint, courseBarOf } from './AreaProgress';
 import { LevelRadar, nextToWork, strongestArea } from './SkillMap';
 import { LineIcon } from './LineIcon';
 
-const dayOfIso = (iso: string) => localDay(new Date(iso));
-
 /** The learner's week start (Sunday for he / IL unless set). */
 export function weekStartOfSettings(s: Pick<Settings, 'weekStart' | 'weekStartLog' | 'uiLang'> | undefined, day: string): number {
-  return weekStartOn(s?.weekStartLog, day, s?.weekStart ?? defaultWeekStart(s?.uiLang));
+  return learnerWeekStart(s, day);
 }
 
 /** The level hero: the big number, the course and its exam hint, the ladder 0 … top, the way to the next level, and the
@@ -140,9 +137,10 @@ export function ThisWeek({ lang, progress, settings, streak }: { lang: Lang; pro
   const today = localDay(new Date());
   const ws = weekStartOfSettings(settings, today);
   const history = progress.history ?? [];
-  const cur = useMemo(() => weekMinutes(ledger, history, today, ws, { dayOf: dayOfIso }), [ledger, history, today, ws]);
+  // §5.2: THE week (learnerWeek), the same call as the session end and the practice diary
+  const cur = useMemo(() => learnerWeek(ledger, history, today, settings), [ledger, history, today, settings]);
   const showLast = today === cur.start && cur.ms < 60_000 && cur.lastWeekMs >= 60_000;
-  const w = useMemo(() => (showLast ? weekMinutes(ledger, history, addDay(today, -1), ws, { dayOf: dayOfIso }) : cur), [showLast, cur, ledger, history, today, ws]);
+  const w = useMemo(() => (showLast ? learnerWeek(ledger, history, addDay(today, -1), settings) : cur), [showLast, cur, ledger, history, today, ws]);
   const goal = settings ? dailyMinutesOf(settings) : undefined;
   const planned = settings ? practiceDaysOf(settings) : undefined;
   if (w.ms < 60_000) {

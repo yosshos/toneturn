@@ -3842,6 +3842,8 @@ export function App() {
       ...(before ? { totalsBefore: before } : {}),
       totalsAfter: totals!,
       ledger: loadLedger(),
+      history: progress.history ?? [],
+      weekSettings: s,
       streak: gems.streak,
       weeklyGoalMin: weeklyGoalMin(s),
       dailyMin: dailyMinutesOf(s),
@@ -4829,7 +4831,7 @@ export function App() {
   /** The Progress page's links, one per registry entry (navRegistry.ts PROGRESS_LINKS: the side menu lists the same),
    *  opened by the side menu's own opener (the recordings card is a plain link to the same route). */
   const progressLink: Record<ProgressLinkId, ReactNode> = {
-    diary: <WithActivity progress={progress}>{(vp) => <DiaryEntryCard lang={s.uiLang} onOpen={() => sideNav('diary')} history={vp.history} />}</WithActivity>,
+    diary: <WithActivity progress={progress}>{(vp) => <DiaryEntryCard lang={s.uiLang} onOpen={() => sideNav('diary')} history={vp.history} settings={s} />}</WithActivity>,
     insights: (
       <button className="set-card in-entry" onClick={() => sideNav('insights')} data-open-insights="1">
         <span className="in-entry-n" dir="ltr">
@@ -5751,6 +5753,7 @@ export function App() {
           skillNames={t.skillNames}
           label={ledgerLabel}
           course={(s.activeCourse ?? 'ear') as CourseId}
+          weekSettings={s}
           weeklyTarget={s.streakWeekly ?? 0}
           onWeekly={(n) => updateSettings((cur) => setDated(cur, { streakWeekly: n || 7 }))}
           onBack={() => go('skills')}
