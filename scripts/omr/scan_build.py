@@ -1,0 +1,123 @@
+"""Build the pieces transcribed from public-domain scans and checked bar by bar against them by hand (2026-12-08):
+each one's notes are the text file scripts/omr/scan-checks/<id>.txt (scantext.py format; the first draft came from an
+Audiveris reading of the scan, scan_draft.py, then every bar was compared with the scan by hand and corrected). This
+writes <outDir>/<id>.musicxml / .expected.json / .meta.json for scripts/mutopia/verify.ts and install_scan.py.
+
+usage: python -I scripts/omr/scan_build.py <outDir> [id substring]"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.stdout.reconfigure(encoding='utf-8')
+import scantext
+
+OUT = sys.argv[1]
+ONLY = sys.argv[2] if len(sys.argv) > 2 else None
+os.makedirs(OUT, exist_ok=True)
+
+MOZART = dict(composer=dict(en='Wolfgang Amadeus Mozart', he='וולפגנג אמדאוס מוצרט'), composerKey='Mozart', composerBorn=1756, composerDied=1791)
+AMA545 = dict(
+    published=1878,
+    publishedBasis='Alte Mozart-Ausgabe (Breitkopf & Härtel), Serie 20 No. 15, issued 1878 ("Ausgegeben 1878" on the first page): '
+                   'the print the notes were read from',
+    sourceUrl='https://imslp.org/wiki/Special:ImagefromIndex/56442',
+    licence='Public Domain',
+    editionCheck='single-source-hand-checked',
+    period='classical', style='classical', timing='strict', qa='unchecked', type='piece', instrument='piano',
+)
+
+
+def ama545_edition(mvt):
+    return ('Alte Mozart-Ausgabe, Serie 20 No. 15 (Breitkopf & Härtel, 1878), IMSLP #56442 scan (public domain). '
+            'SINGLE-SOURCE, HAND-CHECKED: a first draft read by optical music recognition (Audiveris 5.11) was compared with '
+            f'the scan bar by bar and corrected by hand ({mvt}); no second edition was compared. Trills and other ornaments '
+            'are not written out (their printed endings left out); dynamics, slurs and fingering not carried over; repeat '
+            f'signs as printed. Transcription: scripts/omr/scan-checks/<id>.txt.')
+
+
+BACH = dict(composer=dict(en='Johann Sebastian Bach', he='יוהאן סבסטיאן באך'), composerKey='Bach', composerBorn=1685, composerDied=1750)
+BGA3 = dict(
+    published=1853,
+    publishedBasis='Bach-Gesellschaft edition vol. 3 (Breitkopf & Härtel, 1853): the print the notes were read from',
+    sourceUrl='https://archive.org/details/bach-gesellschaft-ausgabe',
+    licence='Public Domain',
+    period='baroque', style='classical', timing='strict', qa='unchecked', type='piece', instrument='piano',
+)
+
+
+def bga3_edition(where, diffs):
+    return ('Bach-Gesellschaft edition vol. 3 (Breitkopf & Härtel, 1853), Inventionen und Sinfonien, scan from archive.org '
+            f'bach-gesellschaft-ausgabe (Public Domain Mark; {where}). TWO EDITIONS COMPARED: read from the BGA scan bar by '
+            'bar by hand (an Audiveris 5.11 draft was too poor to start from), then compared bar by bar with C. F. Peters, '
+            'Oeuvres complets de J. S. Bach, Livre 7 (ed. Czerny, c. 1840, plate 2748), IMSLP #63611 scan (public domain): '
+            f'{diffs} Ornament signs are not written out; dynamics, slurs and Czerny\'s fingering not carried over. '
+            'Transcription: scripts/omr/scan-checks/<id>.txt.')
+
+
+ROWS = [
+    dict(id='bach-invention-01', **BACH, **BGA3,
+         title=dict(en='Invention No. 1 in C', he='אינוונציה מס׳ 1 בדו מז׳ור'),
+         catalogue='BWV 772', level=5, levelBasis='common teaching order (hint)',
+         technique=['counterpoint', 'independence', 'scales'], essential=True,
+         sourceEdition=bga3_edition('printed p. 1, PDF page 17', 'the notes agree in every bar.')),
+    dict(id='bach-invention-06', **BACH, **BGA3,
+         title=dict(en='Invention No. 6 in E', he='אינוונציה מס׳ 6 במי מז׳ור'),
+         catalogue='BWV 777', level=6, levelBasis='common teaching order (hint)',
+         technique=['counterpoint', 'independence', 'held-notes'], essential=True,
+         sourceEdition=bga3_edition('printed pp. 7-8',
+                                    'the notes agree in every bar but two, both in the right hand: in bar 30 the BGA '
+                                    'prints no sign before the last note (C sharp) where Peters prints a double sharp '
+                                    '(C double sharp); in bar 32 Peters prints the double sharp before the third note '
+                                    '(G double sharp) instead of the fifth, so its fifth and seventh notes read F sharp '
+                                    'where the BGA has F double sharp. The BGA readings are kept.')),
+    dict(id='bach-invention-09', **BACH, **BGA3,
+         title=dict(en='Invention No. 9 in F minor', he='אינוונציה מס׳ 9 בפה מינור'),
+         catalogue='BWV 780', level=6, levelBasis='common teaching order (hint)',
+         technique=['counterpoint', 'independence', 'legato'], essential=True,
+         sourceEdition=bga3_edition('printed p. 10',
+                                    'the notes agree in every bar but one: in the last bar (34) Peters prints the '
+                                    'left hand\'s final F an octave higher (F3) than the BGA (F2); the BGA reading is '
+                                    'kept. Peters adds a few courtesy accidentals that change no pitch.')),
+    dict(id='bach-invention-12', **BACH, **BGA3,
+         title=dict(en='Invention No. 12 in A', he='אינוונציה מס׳ 12 בלה מז׳ור'),
+         catalogue='BWV 783', level=6, levelBasis='common teaching order (hint)',
+         technique=['counterpoint', 'independence', 'trills'], essential=True,
+         sourceEdition=bga3_edition('printed pp. 14-15',
+                                    'the notes agree in every bar but one: in bar 16 the BGA prints a sharp before '
+                                    'the right hand\'s G4 near the end of the bar (G sharp), where Peters prints no '
+                                    'sign, so its earlier natural in the bar would make it G natural; the BGA reading '
+                                    'is kept.')),
+    dict(id='mozart-545-i', **MOZART, **AMA545,
+         title=dict(en='Sonata in C, K. 545: I. Allegro', he='סונטה בדו מז׳ור, ק. 545: פרק ראשון, אלגרו'),
+         catalogue='K. 545', level=5, levelBasis='≈ ABRSM grade 5–6 (from memory, unverified)',
+         technique=['alberti', 'scales', 'trills'], essential=True,
+         sourceEdition=ama545_edition('73 bars')),
+    dict(id='mozart-545-ii', **MOZART, **AMA545,
+         title=dict(en='Sonata in C, K. 545: II. Andante', he='סונטה בדו מז׳ור, ק. 545: פרק שני, אנדנטה'),
+         catalogue='K. 545', level=5, levelBasis='≈ ABRSM grade 5–6 (from memory, unverified)',
+         technique=['alberti', 'legato'], essential=True,
+         sourceEdition=ama545_edition('74 bars')),
+    dict(id='mozart-545-iii', **MOZART, **AMA545,
+         title=dict(en='Sonata in C, K. 545: III. Rondo (Allegretto)', he='סונטה בדו מז׳ור, ק. 545: פרק שלישי, רונדו'),
+         catalogue='K. 545', level=5, levelBasis='≈ ABRSM grade 5–6 (from memory, unverified)',
+         technique=['scales', 'staccato'], essential=True,
+         sourceEdition=ama545_edition('74 bars and the upbeat')),
+]
+
+done = []
+for r in ROWS:
+    if ONLY and ONLY not in r['id']:
+        continue
+    src = os.path.join(HERE, 'scan-checks', f'{r["id"]}.txt')
+    xml, exp, notes, bars = scantext.build(open(src, encoding='utf-8').read(), r['title']['en'], r['composer']['en'])
+    open(os.path.join(OUT, f'{r["id"]}.musicxml'), 'w', encoding='utf-8', newline='\n').write(xml)
+    json.dump(exp, open(os.path.join(OUT, f'{r["id"]}.expected.json'), 'w'))
+    meta = dict(r)
+    meta['sourceEdition'] = meta['sourceEdition'].replace('<id>', r['id'])
+    meta['notes'] = dict(kind='score', file=f'{r["id"]}.musicxml')
+    json.dump(meta, open(os.path.join(OUT, f'{r["id"]}.meta.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    done.append(r['id'])
+    print(r['id'], len(bars), 'bars', len(notes), 'notes written,', len(exp), 'sounding in playing order')
+print(len(done), 'built')

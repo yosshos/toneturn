@@ -1,0 +1,46 @@
+# Bach, Invention 12 in A, BWV 783. Bach-Gesellschaft Ausgabe, Band 3 (1853); read bar by bar from the scan.
+# Pitches are sounding (key signature written out). Ornament signs (trills, mordents) are not written out.
+@ fifths=3 time=12/8 clef1=G clef2=F pickup=0
+1 1: a4:4 a4:8 a4:4 a4:8 b4:2.~
+1 3: a3:16 b3 c#4 b3 a3 g#3 f#3 g#3 a3 g#3 f#3 e3 d3 f#3 a3 f#3 d3 f#3 b2 d3 f#3 d3 b2 d3
+2 1: b4:16 a4 g#4 a4 b4 c#5 d5 c#5 d5 f#5 e5 d5 c#5 a4 c#5 e5 a5 f#5 d#5 b4 d#5 f#5 a5 f#5
+2 3: g#2:8 b2 g#2 e2 f#2 g#2 a2:4 r:8 r:4.
+3 1: g#5:16 a5 g#5 f#5 e5 d#5 c#5 d#5 e5 d#5 c#5 b4 a4 c#5 e5 c#5 a4 c#5 f#4 a4 c#5 a4 f#4 a4
+3 3: e3:4 e3:8 e3:4 e3:8 f#3:2.~
+4 1: d#4:8 f#4 d#4 b3:16 d#4 f#4 a4 g#4 f#4 e4 g#4 b4 d5 b4 g#4 e4:4 r:8
+4 3: f#3:16 e3 d#3 e3 f#3 g#3 a3 g#3 a3 c#4 b3 a3 g#3 e3 g#3 b3 e4 b3 g#3 e3 g#3 b3 dn4 b3
+5 1: e5:4 e5:8 e5:4 e5:8 e5:16 a5 e5 c#5 a4 c#5 e5 a5 e5 c#5 a4 c#5
+5 3: c#4:16 d4 e4 d4 c#4 b3 a3 b3 c#4 b3 a3 g#3 f#3:8 f#4 c#4 a3 f#3 a3
+6 1: d5:4 d5:8 d5:4 d5:8 d5:16 b5 g#5 d5 b4 d5 g#5 b5 g#5 d5 b4 d5
+6 3: b3:16 c#4 d4 c#4 b3 a3 g#3 a3 b3 a3 g#3 f#3 e3:8 b2 g#2 e2:4 r:8
+7 1: c#5:8 r r r:16 d4 f#4 a4 d5 c#5 b4:8 r r r:16 c#4 e#4 g#4 c#5 b4
+7 3: r:16 a3 c#4 e4 a4 g#4 f#4:8 r r r:16 g#3 b3 d#4 g#4 f#4 e#4:8 r r
+8 1: a4:8 r r r:16 b3 d4 f#4 b4 a4 g#4 f#4 b4 a4 g#4 f#4 e#4 g#4 c#5 b4 a4 g#4
+8 3: r:16 f#3 a3 c#4 f#4 e4 d4:8 r r r:16 b2 d3 f#3 b3 a3 g#3 c#3 e#3 g#3 c#4 b3
+9 1: f#4:8 f#5 f#4 f#4 c#4 f#4 g#4:2.~
+9 3: a3:16 b3 a3 g#3 f#3 e3 d3 e3 f#3 e3 d3 c#3 b2 d3 f#3 d3 b2 d3 g#2 b2 d3 b2 g#2 b2
+10 1: g#4:16 f#4 e#4 f#4 g#4 a4 b4 a4 b4 dn5 c#5 b4 a4 f#4 a4 c#5 f#5 d#5 b#4 g#4 b#4 d#5 f#5 d#5
+10 3: e#2:8 g#2 e#2 c#2 d#2 e#2 f#2 f#3 d#3 g#3 f#3 g#3
+11 1: e5:16 f#5 e5 d#5 c#5 b4 a4 b4 c#5 b4 a4 g#4 f#4 a4 c#5 a4 f#4 a4 d#4 f#4 a4 f#4 d#4 f#4
+11 3: c#3:4 c#3:8 c#3:4 c#3:8 d#3:2.~
+12 1: b#3:8 d#4 f#4 a4 g#4 b#4 c#5:16 e5 g#5 e5 c#5 e5 g#5 e5 c#5 e5 g#5 e5
+12 3: d#3:16 c#3 b#2 c#3 d#3 e3 f#3 e3 f#3 a3 g#3 f#3 e3 c#3 e3 g#3 c#4 g#3 e3 c#3 e3 g#3 c#4 b3
+13 1: c#5:16 e5 f#5 e5 c#5 e5 f#5 e5 c#5 e5 f#5 a#4 b4 d5 f#5 d5 b4 d5 f#5 d5 b4 d5 f#5 d5
+13 3: a#3:16 f#3 a#3 c#4 f#4 c#4 a#3 f#3 a#3 c#4 f#4 e4 d4 b2 d3 f#3 b3 f#3 d3 b2 d3 f#3 b3 an3
+14 1: b4:16 d5 e5 d5 b4 d5 e5 d5 b4 d5 e5 g#4 a4:4 a4:8 a4:4 a4:8
+14 3: g#3:16 e3 g#3 b3 e4 b3 g#3 e3 g#3 b3 e4 d4 c#4 d4 e4 d4 c#4 b3 a3 b3 c#4 b3 a3 g#3
+15 1: a4:16 d#5 b4 a4 f#4 a4 b4 d#5 b4 a4 f#4 a4 gn4:4 gn4:8 gn4:4 gn4:8
+15 3: f#3:8 a3 d#4~ d#4 c#4 b3 e4:16 f#4 gn4 f#4 e4 dn4 c#4 dn4 e4 dn4 c#4 b3
+16 1: gn4:16 e5 c#5 gn4 e4 gn4 c#5 e5 c#5 gn4 e4 gn4 f#4:8 r r r:16 g#3 b3 d4 g#4 f#4
+16 3: a3:8 e3 c#3 a2:4 r:8 r:16 d3 f#3 a3 d4 c#4 b3:8 r r
+17 1: e4:8 r r r:16 f#3 a3 c#4 f#4 e4 d4:8 r r r:16 e3 g#3 b3 e4 d4
+17 3: r:16 c#3 e3 g#3 c#4 b3 a3:8 r r r:16 b2 d3 f#3 b3 a3 g#3:8 r r
+18 1: c#4:16 a3 c#4 e4 a4 e4 c#5 a4 c#5 e5 a5 f#5 d5 f#5 a5 f#5 d5 f#5 b4 d5 f#5 d5 b4 d5
+18 3: a2:4 a2:8 a2:4 a2:8 b2:2.~
+19 1: g#4:8 b4 d5 f#5 e5 b4 f#5 e5 a4 e5 d5 g#4
+19 3: b2:16 a2 g#2 a2 b2 c#3 d3 c#3 d3 f#3 e3 d3 c#3 b2 c#3 e3 d3 c#3 b2 a2 b2 d3 c#3 b2
+20 1: d5:8 c#5 e4 f#4:16 g#4 a4 b4 c#5 d5 g#4 e4 g#4 b4 e5 b4 g#5 e5 b5 g#5 e5 g#5
+20 3: a2:16 g#2 a2 b2 c#3 a2 d3:4 d3:8 d3:2.
+# bar 21: fermatas over the last notes
+21 1: a5:8 e5 c#5 a4:16 d5 c#5 b4 e5:8~ e5:16 f#5 c#5:8 b4:16 a4 a4:4.
+21 3: c#3:16 d3 c#3 b2 a2 g#2 f#2 f#3 e3 d3 c#3 b2 c#3 d3 e3:8 e2 a2:4.

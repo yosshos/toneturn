@@ -315,5 +315,39 @@ for kv, fd, en, he, comp in [(153, 'k153', 'Fugue in E♭ (completed by Simon Se
 item('MozartWA/KV401/k401', 'mozart-fugue-k401', 'Mozart', 'Fugue in G minor (completed by Maximilian Stadler)', 'פוגה בסול מינור (השלמה: מקסימיליאן שטדלר)', 'K. 401', 8, 1887, ['counterpoint', 'independence'], essential=False, ly='k401-two-hands.ly', match=r'401',
      pubBasis='Breitkopf & Härtel (1878–1887), the dated edition the Mutopia file names; Stadler died 1833', levelNote=lv(8))
 
+# ---- 2026-12-08 EDITION CHECK rows: the Mutopia file names no edition ("Unknown"), so each is admitted only when its
+# notes agree with the Bach-Gesellschaft scan (archive.org item bach-gesellschaft-ausgabe, PD mark 1.0), read by OMR
+# and every disagreement looked at by hand: scripts/omr/edition-checks/<id>.json. A row whose check has not passed
+# carries skip= with the reason.
+import os  # noqa: E402
+EDITION_CHECKED = {}  # id -> the BGA volume and pages it was checked against (filled from scripts/omr/edition-checks)
+EDITION_FAILED = {}  # id -> why it stays out
+
+
+def bga_row(folder, id, en, he, cat, level, pub, vol, tags, **kw):
+    if id in EDITION_CHECKED or os.environ.get('EDITION_TRIAL') == '1':  # EDITION_TRIAL: build the score for the check itself
+        item(folder, id, 'Bach', en, he, cat, level, pub, tags, essential=False,
+             pubBasis=f'Bach-Gesellschaft edition vol. {vol} ({pub}): the Mutopia file names no edition, and its notes were checked '
+                      f'against the BGA scan ({EDITION_CHECKED.get(id, 'trial build')}; scripts/omr/edition-checks/{id}.json)', levelNote=lv(level), **kw)
+    else:
+        item(folder, id, 'Bach', en, he, cat, level, pub, tags, essential=False, levelNote=lv(level),
+             skip=EDITION_FAILED.get(id, 'EDITION CHECK (2026-12-08): the Mutopia file names no edition; waits for the check against the BGA scan'), **kw)
+
+
+for no, key, he, lvl in [(1, 'C', 'בדו מז׳ור', 7), (2, 'C minor', 'בדו מינור', 6), (3, 'D', 'ברה מז׳ור', 7), (4, 'D minor', 'ברה מינור', 6),
+                         (5, 'E♭', 'במי במול מז׳ור', 8), (6, 'E', 'במי מז׳ור', 6), (7, 'E minor', 'במי מינור', 7), (8, 'F', 'בפה מז׳ור', 7),
+                         (9, 'F minor', 'בפה מינור', 8), (10, 'G', 'בסול מז׳ור', 6), (11, 'G minor', 'בסול מינור', 6), (12, 'A', 'בלה מז׳ור', 7),
+                         (13, 'A minor', 'בלה מינור', 8), (14, 'B♭', 'בסי במול מז׳ור', 7), (15, 'B minor', 'בסי מינור', 6)]:
+    bwv = 786 + no
+    bga_row(f'BachJS/BWV{bwv}/bwv{bwv}', f'bach-sinfonia-{no:02d}', f'Sinfonia No. {no} in {key}', f'סינפוניה מס׳ {no} {he}', f'BWV {bwv}', lvl, 1853, 3,
+            ['counterpoint', 'independence', 'voicing'])
+bga_row('BachJS/BWV846/wtk1-fugue1', 'wtc1-fugue-01', 'Well-Tempered Clavier I: Fugue No. 1 in C', 'הפסנתר המושווה I: פוגה מס׳ 1 בדו מז׳ור', 'BWV 846', 8, 1866, 14,
+        ['counterpoint', 'independence'])
+bga_row('BachJS/BWV870/wtk2fuga1', 'wtc2-fugue-01', 'Well-Tempered Clavier II: Fugue No. 1 in C', 'הפסנתר המושווה II: פוגה מס׳ 1 בדו מז׳ור', 'BWV 870', 8, 1866, 14,
+        ['counterpoint', 'independence'])
+bga_row('BachJS/BWV871/wtk2-fugue2', 'wtc2-fugue-02', 'Well-Tempered Clavier II: Fugue No. 2 in C minor', 'הפסנתר המושווה II: פוגה מס׳ 2 בדו מינור', 'BWV 871', 8, 1866, 14,
+        ['counterpoint', 'independence'])
+bga_row('BachJS/BWV952/fugue-c-major', 'bach-fugue-c-952', 'Fugue in C', 'פוגה בדו מז׳ור', 'BWV 952', 6, 1890, 36, ['counterpoint', 'independence'])
+
 # expected header facts per folder: (mutopiacomposer, a word that must be in the title or opus)
 EXPECT_TITLE_WORDS = {}

@@ -1,0 +1,19 @@
+{
+ "id": "bach-chorale-179",
+ "checkedAgainst": "Bach-Gesellschaft edition vol. 28 (1881), Cantata BWV 140, no. 7 Choral, printed page 284 (PDF page index 319 of archive.org bach-gesellschaft-ausgabe 'BGA Band 28.pdf', PD mark 1.0)",
+ "method": "Audiveris 5.11 OMR of the page (Soprano, Alto, Tenore, Basso staves), each voice aligned with the DCML voice (pitches and doubled lengths); every difference read by hand on 400 dpi crops of the scan. Bars = DCML mc, onsets in quarters.",
+ "result": "edition-checked: the scan is followed where it differs (main session decision 2026-12-08); editionCheck flag dropped",
+ "notation": "BGA prints the chorale in half-note beats (C) with a rest after each fermata; the library keeps the four-part edition's quarter-note beats and its shortened fermata bars (no note difference). Fermatas are not carried over.",
+ "changes": [
+  {"where": "bass bar 7, beats 3-4", "dcml": "A-flat 2, B-flat 2, C3", "scan": "A-flat 3, B-flat 3, C4 (Basso and Continuo alike)"},
+  {"where": "bass bar 8, beats 1 and 3", "dcml": "F2, E-flat 2", "scan": "F3, E-flat 3 (B-flat 2 on beat 2 as DCML)"},
+  {"where": "bass bar 18, beats 1 and 3", "dcml": "F2, E-flat 2", "scan": "Basso F3, E-flat 3; the Continuo plays F2 and E-flat 2 + E-flat 3 an octave lower at the close: the vocal Basso is followed"},
+  {"where": "alto bar 5, beat 3", "dcml": "C5 tied over from beat 2", "scan": "C5 struck again (new syllable 'Zun-')"},
+  {"where": "alto bar 12, beat 3", "dcml": "F4 tied over from beat 2", "scan": "F4 struck again ('je')"},
+  {"where": "alto bar 15, beat 1", "dcml": "G4 tied over from bar 14", "scan": "G4 struck again ('sind')"},
+  {"where": "alto bar 15, beats 1.5-2.5", "dcml": "F4 quarter", "scan": "F4 struck twice (two eighths in DCML time; 'sind wir')"},
+  {"where": "tenor bar 7, beats 1-2.5", "dcml": "E-flat 4 dotted quarter", "scan": "E-flat 4 quarter, E-flat 4 eighth struck again ('Har-fen')"},
+  {"where": "tenor bar 5, beat 4", "dcml": "F4 held to 4.75, E-flat 4 sixteenth", "scan": "F4 held to 4.5, E-flat 4 eighth"}
+ ],
+ "agreementAfter": "243 of 281 keys agree with the OMR reading; every remaining difference is a note the reader missed (mostly fermata notes) and was read by hand as the library has it"
+}
