@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.6',
+    date: '2026-12-08',
+    en: ['The classical library is reorganised: one search, browse by level or by composer, collections grouped, one Filter button', 'Variation: dynamics, touch, swing feel, register, dotted rhythm, approach licks and the sharp 9 colour rotate by themselves', 'One Barry Harris engine for every Harris drill, plus the dominant 7th diminished and 7 flat 5 diminished scales', 'Secondary dominants and the backdoor chord use the agreed tensions in all 12 keys', 'Smoother voice leading in 13 style families'],
+    he: ['ספריית היצירות הקלאסיות סודרה מחדש: חיפוש אחד, דפדוף לפי רמה או לפי מלחין, אוספים מקובצים, כפתור סינון אחד', 'גיוון: דינמיקה, מגע, תחושת סווינג, רגיסטר, קצב מנוקד, ליקים של גישה וצבע ♯9 מתחלפים לבד', 'מנוע בארי האריס אחד לכל תרגילי האריס, ועוד סולמות 7 מוקטן ו־7♭5 מוקטן', 'דומיננטות משניות ואקורד הבקדור עם הטנשנים שסיכמנו, בכל 12 הסולמות', 'הובלת קולות חלקה יותר ב־13 משפחות סגנון'],
+  },
+  {
     version: '0.195.5',
     date: '2026-12-08',
     en: ['70 new public-domain pieces in the library, including 12 Bach chorales and more Bach, Brahms, Schubert and Mozart', 'Pieces: the coach works on the weakest section first, plays a larger section every few repetitions of a hard spot, and keeps the whole piece balanced before moving on', 'Pieces: a strip shows every section, with one line saying why this spot comes next', 'The pace adapts to how fast you learn: a pace shown on earlier pieces speeds the next one'],
