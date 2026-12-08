@@ -239,7 +239,9 @@ export type ScaleType = 'major' | 'harmonic' | 'melodic' | 'natural' | 'chromati
   // AUDIT-SCALES: the other modes and the minor 6th-diminished scale (Cm6 + B°7) as scale items.
   | 'dorian' | 'phrygian' | 'lydian' | 'locrian' | 'six-dim-m'
   // Zoom-out A J13: the minor pentatonic as its own scale (in minor keys), not only the major form from another root.
-  | 'minor-pent';
+  | 'minor-pent'
+  // canon wave 6 (2026-12-08): Harris's two dominant 6th-dim scales in the scale engine (docs/BARRY-HARRIS-THEORY.md §5)
+  | 'dom-dim' | 'dom5-dim';
 /** 'fingering' (owner 2026-11-21): by fingering family — the white-key group, then the black-key thumbs, then F and the flats. */
 export type KeyOrder = 'chromatic-up' | 'chromatic-down' | 'fifths-up' | 'fifths-down' | 'difficulty' | 'fingering';
 

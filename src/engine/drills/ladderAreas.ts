@@ -104,7 +104,7 @@ export function areaOf(fam: string, kind: string, opt = 0, scale?: string): Ladd
   const a = TABLE[fam]?.[kind];
   if (!a) return null;
   if (a === 'OPT') return opt === 1 ? 'line-jazz' : 'harmony';
-  if (a === 'SCALE') return ['six-dim', 'six-dim-m', 'bebop-dom'].includes(scale ?? '') ? 'line-jazz' : 'scales';
+  if (a === 'SCALE') return ['six-dim', 'six-dim-m', 'dom-dim', 'dom5-dim', 'bebop-dom'].includes(scale ?? '') ? 'line-jazz' : 'scales';
   if (a === 'MODE') return opt === 7 ? 'line-jazz' : 'scales';
   if (a === 'GSCALE') return opt === 24 ? 'line-jazz' : 'scales';
   if (a === 'BSCALE') return kind === 'scale' && opt === 27 ? 'line-jazz' : kind === 'seq' && opt === 0 ? 'arp-nomax' : 'scales';

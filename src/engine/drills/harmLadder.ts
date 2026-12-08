@@ -18,6 +18,7 @@
 //
 // Pure and deterministic. Own exercises generated from the rules; nothing copied.
 
+import { HARRIS_SCALES, HARRIS_SCALE_IDS } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import { isVerified } from '../verifiedContent';
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
@@ -58,10 +59,11 @@ export const H_SCALES: HScale[] = [
   { id: 'locrian', ints: [0, 1, 3, 5, 6, 8, 10], name: t('locrian', 'לוקרי'), sig: 1, minor: true },
   { id: 'harmonic', ints: [0, 2, 3, 5, 7, 8, 11], name: t('harmonic minor', 'מינור הרמוני'), sig: 3, minor: true },
   { id: 'melodic', ints: [0, 2, 3, 5, 7, 9, 11], name: t('melodic minor', 'מינור מלודי'), sig: 3, minor: true },
-  { id: 'six-dim', ints: [0, 2, 4, 5, 7, 8, 9, 11], name: t('6th-diminished', 'שישית-מוקטן'), sig: 0, chord: [0, 4, 7, 9], chordSym: '6' },
-  { id: 'six-dim-m', ints: [0, 2, 3, 5, 7, 8, 9, 11], name: t('minor 6th-diminished', 'מינור שישית-מוקטן'), sig: 3, minor: true, chord: [0, 3, 7, 9], chordSym: 'm6' },
-  { id: 'dom-dim', ints: [0, 2, 4, 5, 7, 8, 10, 11], name: t('dominant 7th-diminished', 'דומיננט שביעית-מוקטן'), sig: 5, chord: [0, 4, 7, 10], chordSym: '7' },
-  { id: 'dom5-dim', ints: [0, 2, 4, 5, 6, 8, 10, 11], name: t('7♭5-diminished', 'שביעית♭5-מוקטן'), sig: 5, chord: [0, 4, 6, 10], chordSym: '7♭5' },
+  // the four Harris scales from the one Harris engine (canon wave 6): scale, chord, symbol, signature, name
+  ...HARRIS_SCALE_IDS.map((id): HScale => {
+    const h = HARRIS_SCALES[id];
+    return { id, ints: h.ints, name: h.name, sig: h.sig, ...(h.minor ? { minor: true } : {}), chord: h.chord, chordSym: h.sym };
+  }),
 ];
 /** Indices: the major scale and its modes; harmonic / melodic minor and the four Harris scales; the Harris scales. */
 export const H_MODES = [0, 1, 2, 3, 4, 5, 6];

@@ -1,3 +1,4 @@
+import { harrisInts } from './harrisEngine'; // canon wave 6: the one Harris engine
 // Barry Harris lines (docs/BARRY-HARRIS-THEORY.md §8–§9; docs/research/BARRY-HARRIS-METHOD.md Parts A2, A3, A6, E):
 // the line devices the research found missing, as pure note generators. Every function returns absolute MIDI pitches on
 // a beat grid (quarter-note beats from 0; eighths = 0.5) with `ct` marking the notes the device puts on the beats.
@@ -40,8 +41,8 @@ export type ChromKind = 'maj' | 'dom' | 'm6dim' | 'sixdim';
 export const CHROM_SCALE: Record<ChromKind, number[]> = {
   maj: [0, 2, 4, 5, 7, 9, 11],
   dom: [0, 2, 4, 5, 7, 9, 10],
-  m6dim: [0, 2, 3, 5, 7, 8, 9, 11],
-  sixdim: [0, 2, 4, 5, 7, 8, 9, 11],
+  m6dim: harrisInts('six-dim-m'),
+  sixdim: harrisInts('six-dim'),
 };
 
 /** The rule scales: dominant (the C7 scale), major (6-chord tones 1 3 5 6), minor ("as major with ♭3"). */

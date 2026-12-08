@@ -1051,7 +1051,7 @@ describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness i
       // canon wave 2 (2026-12-07): + 7th-chord inversions, open triads, drop 2&4, shells, quartal 3/4, two-hand A/B, rootless A/B, block 9ths; Harris borrowing on the minor rows, k-sixdim-3; guitar g-harm-17
       'piano/harmony': '7 5 7 19 22 31 44 36 13', // canon waves 3–4 (2026-12-07): 6 5 5 19 20 20 32 27 13 before
       'piano/independence': '0 2 4 9 4 3 4 6 3',
-      'piano/line-jazz': '0 0 0 0 0 12 14 12 26',
+      'piano/line-jazz': '0 0 0 0 0 12 15 16 26', // canon wave 6 (2026-12-08): scales-38 (T6), scales-39 / -40 both rows (T7); 12 14 12 26 before
       'guitar/scales': '0 2 4 6 8 12 16 17 15',
       'guitar/arpeggios': '0 0 2 3 5 4 3 3 5',
       'guitar/harmony': '0 0 5 5 11 9 19 14 10',

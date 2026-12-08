@@ -26,6 +26,8 @@ export const MATRIX_SCALES: { type: ScaleType; en: string }[] = [
   { type: 'blues', en: 'Blues' },
   { type: 'six-dim', en: '6th-diminished (Harris)' },
   { type: 'six-dim-m', en: 'Minor 6th-diminished (Harris)' },
+  { type: 'dom-dim', en: 'Dominant 7th-diminished (Harris)' },
+  { type: 'dom5-dim', en: '7♭5-diminished (Harris)' },
 ];
 
 /** Is this cell part of the matrix (false = n/a by design)? */
@@ -34,7 +36,7 @@ export const cellRequired = (mode: HandsMode, oct: number): boolean => oct !== 4
 /** The scale type a spec plays as a straight scale (genScale or the Harris h1 6th-diminished line), else null. */
 function scaleOfSpec(sp: Omit<DrillSpec, 'key'>): ScaleType | null {
   if (sp.kind === 'scale') return scaleTypeOf({ ...sp, key: 0 });
-  if (sp.kind === 'h1-linear') return sp.option === 1 ? 'six-dim-m' : (sp.option ?? 0) === 0 ? 'six-dim' : null;
+  if (sp.kind === 'h1-linear') return (['six-dim', 'six-dim-m', 'dom-dim', 'dom5-dim'] as ScaleType[])[sp.option ?? 0] ?? null;
   return null;
 }
 const modeOf = (sp: Omit<DrillSpec, 'key'>): HandsMode | null => {

@@ -5,6 +5,7 @@
 //
 // Imports guitar.ts helpers only inside functions (guitar.ts ↔ guitarJazz.ts load order).
 
+import { harrisInts } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import type { Drill, DrillSpec } from './types';
 import { noteAt, type Tuning } from '../fretboard';
 import { keyLabel, moved, nameInKey, noteNameIn, rootNameIn, standardHome, type Home } from '../stdKey';
@@ -359,8 +360,8 @@ function inPosition(tu: Tuning, ms: number[], center: number): P[] {
 }
 const swing8 = (ps: P[], start = 0, ct?: boolean[]): Ev[] => ps.map((p, i) => ({ beat: start + i * 0.5, dur: i === ps.length - 1 ? 1 : 0.5, notes: [{ ...p, stroke: i % 2 === 0 ? ('D' as const) : ('U' as const), ...(ct ? { ct: ct[i] } : {}) }] }));
 
-const SIX_DIM = [0, 2, 4, 5, 7, 8, 9, 11]; // major 6th-diminished (C D E F G G♯ A B)
-const MIN_SIX_DIM = [0, 2, 3, 5, 7, 8, 9, 11]; // minor 6th-diminished (C D E♭ F G A♭ A B)
+const SIX_DIM = harrisInts('six-dim'); // major 6th-diminished (C D E F G G♯ A B), from the one Harris engine
+const MIN_SIX_DIM = harrisInts('six-dim-m'); // minor 6th-diminished (C D E♭ F G A♭ A B)
 
 export function generateHarris(s: DrillSpec, tu: Tuning): Drill {
   const key = mod(s.key, 12);

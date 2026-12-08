@@ -46,7 +46,7 @@ const LEX: [RegExp, TonalityClass][] = [
   [/aeolian/, 'mode:aeolian'], [/dorian/, 'mode:dorian'], [/phrygian/, 'mode:phrygian'], [/locrian/, 'mode:locrian'], [/mixolydian/, 'mode:mixolydian'], [/lydian/, 'mode:lydian'],
   [/6th-diminished|six-dim|\bmajor\b|ionian|major pentatonic/, 'major'],
 ];
-const SCALE_NAME: Record<string, TonalityClass> = { chromatic: 'neutral', major: 'major', natural: 'minor', harmonic: 'minor', melodic: 'minor', 'six-dim': 'major', 'six-dim-m': 'minor', 'bebop-dom': 'neutral', blues: 'neutral', pentatonic: 'major', dorian: 'mode:dorian', phrygian: 'mode:phrygian', lydian: 'mode:lydian', mixolydian: 'mode:mixolydian', locrian: 'mode:locrian', aeolian: 'mode:aeolian' };
+const SCALE_NAME: Record<string, TonalityClass> = { chromatic: 'neutral', major: 'major', natural: 'minor', harmonic: 'minor', melodic: 'minor', 'six-dim': 'major', 'six-dim-m': 'minor', 'dom-dim': 'neutral', 'dom5-dim': 'neutral', 'bebop-dom': 'neutral', blues: 'neutral', pentatonic: 'major', dorian: 'mode:dorian', phrygian: 'mode:phrygian', lydian: 'mode:lydian', mixolydian: 'mode:mixolydian', locrian: 'mode:locrian', aeolian: 'mode:aeolian' };
 const NOTE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const pcOf = (s: string) => {
   const m = /^([A-G])([b#♭♯]?)/.exec(s);

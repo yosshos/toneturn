@@ -310,6 +310,8 @@ const pianoLines = (): TopRung[] =>
       ['b', 'harris-6', 5], ['b', 'k-bebop-1', 5], ['m', 'k-bebop-2', 5], ['b', 'k-bebop-3', 5],
       // T6
       ['b', 'k-tpair-2', 6, { pick: tpairOver(['ionian']) }], ['m', 'scales-31', 6, mel({ tag: 'm6dim', title: scaleT.it })], ['b', 'harris-26', 6],
+      // canon wave 6: the dominant 6th-dim scales in the scale engine (each hand, together, contrary), beside harris-26
+      ['b', 'scales-38', 6],
       // technique gaps 2026-12-07: the minor 6 from the 5th of the V (Harris's important minor, BARRY-HARRIS-THEORY §3–4:
       // over G7 in C, Dm6 and its minor 6th-diminished scale D E F G A B♭ B C♯) — k-sharm-28 option 4, until now only in
       // the T8 cell of the four minor 6ths; here on its own from T6, after the 6th-diminished scale (canonEdges techGaps)
@@ -317,6 +319,8 @@ const pianoLines = (): TopRung[] =>
       ['b', 'k-harrisline-11', 6], ['m', 'k-harrisline-15', 6], ['b', 'k-harrisline-13', 6], ['b', 'k-harrisline-33', 6], ['b', 'k-harrisline-12', 6], ['m', 'k-harrisline-16', 6],
       ['b', 'k-harrisline-10', 6], ['b', 'k-harrisline-14', 6], ['b', 'k-bebop-4', 6], ['b', 'k-bebop-5', 6],
       // T7
+      // canon wave 6: every scale form on the four Harris scales (a 3rd / 6th / 10th apart; formula, 4 octaves), each row its own
+      ['M', 'scales-39', 7, { pick: notMinor }], ['m', 'scales-39', 7, { pick: isMinorSp }], ['M', 'scales-40', 7, { pick: notMinor }], ['m', 'scales-40', 7, { pick: isMinorSp }],
       ['b', 'k-harrisline-19', 7], ['b', 'k-harrisline-20', 7], ['b', 'k-harrisline-21', 7], ['b', 'k-harrisline-25', 7], ['b', 'k-harrisline-18', 7],
       ['b', 'harris-15', 7], ['b', 'harris-19', 7], ['b', 'harris-20', 7], ['b', 'k-tpair-4', 7], ['b', 'k-tpair-5', 7], ['b', 'k-bebop-6', 7], ['b', 'k-bebop-7', 7],
       // T8: lines at tempo, the expressions' scales, the pivot continued, the outlines, whole forms, comping while soloing

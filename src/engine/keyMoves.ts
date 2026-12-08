@@ -15,6 +15,7 @@
 // Turnarounds (I–VI7–ii–V, I–♭III7–♭VI7–♭II7, Ladybird, I–♯I°7–ii–♯ii°7) and the rhythm-changes bridge
 // (III7–VI7–II7–V7) use the same chord model.
 
+import { harrisInts } from './harrisEngine'; // canon wave 6: the one Harris engine
 import type { VLQuality } from './drills/voiceLead';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -208,7 +209,7 @@ export const DEVICE_NAME: Record<Device, { en: string; he: string }> = {
 // ───────────────────────────── the 6th-diminished line ─────────────────────────────
 
 /** Barry Harris's major 6th-diminished scale (C D E F G A♭ A B). */
-export const SIX_DIM = [0, 2, 4, 5, 7, 8, 9, 11];
+export const SIX_DIM = harrisInts('six-dim');
 
 export interface LineNote {
   pitch: number;
