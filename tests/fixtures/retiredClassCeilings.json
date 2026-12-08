@@ -1,0 +1,283 @@
+{
+  "src/ui/AccountSafety.tsx": {
+    "set-card": 6
+  },
+  "src/ui/AgeGate.tsx": {
+    "set-card": 1
+  },
+  "src/ui/App.tsx": {
+    "set-card": 2,
+    "btn mega": 2
+  },
+  "src/ui/AreaProgress.tsx": {
+    "ov-card": 1
+  },
+  "src/ui/BadgeRecords.tsx": {
+    "set-card": 1
+  },
+  "src/ui/BadgeShelf.tsx": {
+    "set-card": 4
+  },
+  "src/ui/BeginnerShell.tsx": {
+    "btn mega": 4
+  },
+  "src/ui/BhInTime.tsx": {
+    "btn mega": 4
+  },
+  "src/ui/BingoCard.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/BingoHost.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/CaseShell.tsx": {
+    "btn mega": 3
+  },
+  "src/ui/ChallengeCard.tsx": {
+    "set-card": 1
+  },
+  "src/ui/Charts.tsx": {
+    "set-card": 5,
+    "btn mega": 2
+  },
+  "src/ui/ClassCharts.tsx": {
+    "pt-card": 2
+  },
+  "src/ui/Classes.tsx": {
+    "set-card": 8
+  },
+  "src/ui/CoachTilt.tsx": {
+    "set-card": 1
+  },
+  "src/ui/Community.tsx": {
+    "set-card": 2
+  },
+  "src/ui/Compete.tsx": {
+    "set-card": 3
+  },
+  "src/ui/DarkSide.tsx": {
+    "btn mega": 4
+  },
+  "src/ui/Diagnostics.tsx": {
+    "diag-card": 7
+  },
+  "src/ui/Drone.tsx": {
+    "set-card": 1
+  },
+  "src/ui/DrumGame.tsx": {
+    "set-card": 2
+  },
+  "src/ui/DrumImprov.tsx": {
+    "set-card": 1
+  },
+  "src/ui/Duets.tsx": {
+    "set-card": 1
+  },
+  "src/ui/EarRound.tsx": {
+    "ov-card": 1
+  },
+  "src/ui/EarVocab.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/encore/AudioRecord.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/encore/Encore.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/encore/EncoreToday.tsx": {
+    "tc-card": 1
+  },
+  "src/ui/encore/FeaturedToday.tsx": {
+    "tc-card": 1
+  },
+  "src/ui/encore/Gifts.tsx": {
+    "set-card": 1
+  },
+  "src/ui/ErrorsAdmin.tsx": {
+    "set-card": 1
+  },
+  "src/ui/FingerCoachCard.tsx": {
+    "set-card": 1
+  },
+  "src/ui/Friends.tsx": {
+    "set-card": 5
+  },
+  "src/ui/Games.tsx": {
+    "set-card": 1
+  },
+  "src/ui/GrooveOff.tsx": {
+    "set-card": 2
+  },
+  "src/ui/Highway.tsx": {
+    "set-card": 2
+  },
+  "src/ui/ImprovRules.tsx": {
+    "set-card": 1
+  },
+  "src/ui/Insights.tsx": {
+    "set-card": 10
+  },
+  "src/ui/kit/index.tsx": {
+    "set-card": 1,
+    "pt-card": 1,
+    "ov-card": 1,
+    "ps-tile": 1,
+    "pgt-tile": 1,
+    "diag-card": 1,
+    "ss-ic": 1
+  },
+  "src/ui/KitRead.tsx": {
+    "btn mega": 2
+  },
+  "src/ui/LatencyCalibrate.tsx": {
+    "set-card": 1
+  },
+  "src/ui/Learned.tsx": {
+    "set-card": 1
+  },
+  "src/ui/LevelUp.tsx": {
+    "ov-card": 1
+  },
+  "src/ui/MelodyPuzzle.tsx": {
+    "set-card": 1
+  },
+  "src/ui/Metronome.tsx": {
+    "set-card": 3
+  },
+  "src/ui/MiniLesson.tsx": {
+    "set-card": 1
+  },
+  "src/ui/Mixer.tsx": {
+    "set-card": 2
+  },
+  "src/ui/MySong.tsx": {
+    "btn mega": 4
+  },
+  "src/ui/NameTune.tsx": {
+    "btn mega": 4
+  },
+  "src/ui/Online.tsx": {
+    "set-card": 8,
+    "btn mega": 3
+  },
+  "src/ui/paper/Gallery.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/Perform.tsx": {
+    "set-card": 5
+  },
+  "src/ui/Pieces.tsx": {
+    "set-card": 3
+  },
+  "src/ui/PieceSummary.tsx": {
+    "set-card": 1
+  },
+  "src/ui/PitchMemory.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/PlaceCharts.tsx": {
+    "pt-card": 2,
+    "tc-card": 2,
+    "pgt-tile": 1
+  },
+  "src/ui/Plans.tsx": {
+    "set-card": 4
+  },
+  "src/ui/PracticeCaptureSettings.tsx": {
+    "set-card": 1
+  },
+  "src/ui/PracticeDiary.tsx": {
+    "set-card": 11
+  },
+  "src/ui/Profile.tsx": {
+    "set-card": 1
+  },
+  "src/ui/ProgPuzzle.tsx": {
+    "set-card": 1
+  },
+  "src/ui/ProgressOverTime.tsx": {
+    "pt-card": 1,
+    "pgt-tile": 1
+  },
+  "src/ui/Recap.tsx": {
+    "btn mega": 3
+  },
+  "src/ui/Recordings.tsx": {
+    "set-card": 3
+  },
+  "src/ui/SessionEnd.tsx": {
+    "tc-card": 1
+  },
+  "src/ui/SettingsScreen.tsx": {
+    "set-card": 22,
+    "ss-ic": 1
+  },
+  "src/ui/SinceLesson.tsx": {
+    "pt-card": 1
+  },
+  "src/ui/SkillMap.tsx": {
+    "set-card": 1
+  },
+  "src/ui/SlowDown.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/SoundQuality.tsx": {
+    "set-card": 1,
+    "diag-card": 1
+  },
+  "src/ui/Stats.tsx": {
+    "set-card": 4,
+    "ov-card": 1,
+    "ps-tile": 1
+  },
+  "src/ui/Streak.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/studio/ElementsGallery.tsx": {
+    "btn mega": 1
+  },
+  "src/ui/TeacherLoop.tsx": {
+    "set-card": 5
+  },
+  "src/ui/TeacherProgress.tsx": {
+    "pt-card": 3,
+    "pgt-tile": 1
+  },
+  "src/ui/TeacherView.tsx": {
+    "set-card": 2
+  },
+  "src/ui/TeachPhraseToday.tsx": {
+    "tc-card": 1
+  },
+  "src/ui/TheoryHelp.tsx": {
+    "set-card": 1
+  },
+  "src/ui/TodayCards.tsx": {
+    "tc-card": 6
+  },
+  "src/ui/Tournament.tsx": {
+    "set-card": 4,
+    "btn mega": 4
+  },
+  "src/ui/TrueFalse.tsx": {
+    "set-card": 1,
+    "btn mega": 3
+  },
+  "src/ui/TuneUp.tsx": {
+    "btn mega": 5
+  },
+  "src/ui/Vocal.tsx": {
+    "set-card": 4
+  },
+  "src/ui/VoiceMySong.tsx": {
+    "set-card": 1,
+    "btn mega": 1
+  },
+  "src/ui/VoiceTimed.tsx": {
+    "btn mega": 5
+  },
+  "src/ui/WhichPair.tsx": {
+    "btn mega": 3
+  }
+}
