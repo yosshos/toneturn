@@ -168,6 +168,8 @@ test('drills: settings page, key order, creator; By topic / By key; 12 keys; min
   const creator = (await page.locator('[data-drills-create]').count()) > 0;
   judge('L-067', [['continuous mode setting (raise tempo above an accuracy / move on)', /continuous/i.test(set)], ['key order: chromatic and circle up / down', /Chromatic/.test(set) && /fifths|circle/i.test(set)], ['create a drill to run in all keys (Drills screen)', creator]], setShot);
   await page.locator('[data-practice-view="key"]').click();
+  // ACC-HARNESS (2026-12-08): the key grid is built in slices since 7c27a59c2 (a short "Getting the 12 keys ready" line first)
+  await page.locator('[data-key-card]').first().waitFor({ timeout: 30_000 }).catch(() => {});
   const keyCards = await page.locator('[data-key-card]').count();
   const groups = await page.locator('[data-key-group]').evaluateAll((e) => e.map((x) => x.getAttribute('data-key-group')));
   const general = (await page.locator('[data-key-general]').count()) > 0;
