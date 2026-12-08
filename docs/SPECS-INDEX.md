@@ -62,6 +62,10 @@ Counts: 34 canonical, 30 partly superseded, 5 superseded, 5 historical (74 specs
 | `SPEC-COURSE-START.md` | partly superseded | — | the first session and taste lessons | PM §3A.4, §13 A-CS; BADGES; LT; PL; JAZZ-FOLD | `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-BADGES.md` v13.9; `SPEC-LEVEL-TEST.md` v2.12; `SPEC-PLACEMENT.md` v3.13 |
 | `SPEC-COURSES.md` | partly superseded | — | separate courses, course membership | PM §2.3, §5.0; PL; LT; JAZZ-FOLD | `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-PLACEMENT.md` v3.13; `SPEC-LEVEL-TEST.md` v2.12 |
 | `SPEC-DAILY-WORKOUT.md` | partly superseded | v2 | key × exercise matrix, language in the key | DA §3, §9 | `SPEC-DAILY-ALLOCATION.md` v16.7 |
+| `SPEC-DESIGN-PASS.md` | canonical | — | design pass over every screen: Me / Settings, Progress charts and radar, library levels, tools per course, text fit | — | — |
+| `SPEC-DESIGN-PASS.he-summary.md` | canonical | — | Hebrew summary of the design pass | — | — |
+| `SPEC-REPERTOIRE-READING.md` | canonical | v1 | repertoire level (3 pieces, 2 keys, character), learned / clean per level, tempo-dependent credit, reading tiers and fresh first contact, promotion rounds | — | — |
+| `SPEC-REPERTOIRE-READING.he-summary.md` | canonical | — | Hebrew summary of repertoire and reading measurement | — | — |
 | `SPEC-DESKTOP.md` | partly superseded | — | desktop / wide layout | PM §6.18 (one line) | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-EAR-AND-READING.md` | partly superseded | — | by-ear and from-the-page channels | SM §5.3; LT; PM §3A.1 | `SPEC-SKILL-MAP.md` v7; `SPEC-LEVEL-TEST.md` v2.12; `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-EAR-INTELLIGENCE.he.md` | partly superseded | v2 | Ear course content and pedagogy (§2, §5–§7) | PM §3, §13 A-EI | `SPEC-PROGRESS-MODEL.md` v12.18 |

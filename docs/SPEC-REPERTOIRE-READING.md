@@ -1,6 +1,7 @@
 # SPEC — Measuring repertoire and reading (v1, 2026-12-08)
+Doc status: canonical — approved by the owner, all 14 defaults; exact-terms and ladder amendments; build pending (2026-12-08)
 
-Doc status: **draft for owner review**. When accepted, it supersedes SPEC-SKILL-MAP §7 (Repertoire beside rank) and the
+Earlier status: **draft for owner review**. When accepted, it supersedes SPEC-SKILL-MAP §7 (Repertoire beside rank) and the
 Sight-reading rows of SPEC-SKILL-MAP §5.3 / §6 where they differ. It also supersedes repertoire.ts's "learned at 80 %"
 rule and amends SPEC-PIECE §2.10 and stages.ts stage 6–8.
 

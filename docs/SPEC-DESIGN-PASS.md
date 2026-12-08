@@ -1,6 +1,7 @@
 # SPEC-DESIGN-PASS: one design pass over the whole app (2026-12-08)
+Doc status: canonical — approved by the owner, all 12 defaults plus the radar amendment; build pending (2026-12-08)
 
-Doc status: draft for the owner. Nothing is built yet. Supersedes nothing; it applies SPEC-REDESIGN, the approved IA preview (2026-12-07, `studio-chrome.css`) and the Paper icon language to the screens that still miss them.
+Earlier status: draft for the owner. Nothing is built yet. Supersedes nothing; it applies SPEC-REDESIGN, the approved IA preview (2026-12-07, `studio-chrome.css`) and the Paper icon language to the screens that still miss them.
 
 Inputs:
 - the owner's points of 2026-12-08 (library portraits, Me, Progress, Practice tools, library levels);

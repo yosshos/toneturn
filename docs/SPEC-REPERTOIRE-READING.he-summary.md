@@ -1,4 +1,5 @@
 # תקציר: מדידת רפרטואר וקריאה מהדף (טיוטה לאישור, 2026-12-08)
+Doc status: canonical — Hebrew summary of SPEC-REPERTOIRE-READING, approved by the owner (2026-12-08)
 
 המסמך המלא, באנגלית: `docs/SPEC-REPERTOIRE-READING.md`. בסופו 14 שאלות אליך, ולכל אחת ברירת מחדל מומלצת.
 

@@ -1,4 +1,5 @@
 # מעבר עיצוב על כל האפליקציה: תקציר (8 בדצמבר 2026)
+Doc status: canonical — Hebrew summary of SPEC-DESIGN-PASS, approved by the owner (2026-12-08)
 
 המסמך המלא נמצא ב־docs/SPEC-DESIGN-PASS.md (באנגלית). עדיין לא נבנה דבר.
 - **הדמיות:** design-preview/pass/index.html. יש בו כפתורי הקודם/הבא, וחצים במקלדת.
