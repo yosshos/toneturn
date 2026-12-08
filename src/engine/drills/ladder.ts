@@ -42,6 +42,9 @@ export interface TakeOpts {
   /** SPEC-SPIRAL-PRACTICE §4.1: the take qualifies for the cold measurement — pulsed, full click, not a challenge, probe,
    *  coordination-stage or "Slower" take, a technique drill (the coach and list runs pass it). */
   coldOk?: boolean;
+  /** Owner 2026-12-08 retention: the day another key of this exercise in its fingering group passed by the normal rule
+   *  (exerciseGroup.ts retentionFor) — kept on the item as `retainFrom` (the earliest stands). */
+  retainFrom?: string;
   /** Owner Q44/Q46 (2026-12-06): the coach offers this take as the item's measuring take (warmUp.ts). It is one only when
    *  the item is due and the take is at last time's finishing tempo (isMeasuringTake); never with `kind`. */
   measure?: boolean;
@@ -92,6 +95,12 @@ export function withStageVary(st: ItemState, spec: Drill['spec']): ItemState {
 export const PASS_TAKES = 3;
 export const PASS_DAYS = 2;
 export const PASS_SHARE = 0.95;
+/** Owner 2026-12-08 (margin): a day's first take clean at ≥ this × the target is the cold check by itself. */
+export const MARGIN_SHARE = 1.2;
+/** How an item passed: the normal rule (2 days / 2 measuring days, with the cold check), the margin (one day: its first
+ *  take clean at ≥ MARGIN_SHARE × the target), or retention (one day: another key of the exercise in its fingering
+ *  group passed by the normal rule first — exerciseGroup.ts stamps `retainFrom`). */
+export type PassBy = 'normal' | 'margin' | 'retain';
 
 /**
  * Where an item stands for its level (A4): clean at the start tempo (a take counted at ≥ 95 % of it), and passed at
@@ -104,7 +113,7 @@ export const PASS_SHARE = 0.95;
  * clean, at or above the ladder's goal, never after "Slower" — plus, for items older than the log, one take per day of
  * the clean-tempo history. `takes` / `days`: the counted takes (measuring ones on a measured item) and their days.
  */
-export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm: number): { start: boolean; target: boolean; takes: number; days: number } {
+export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm: number): { start: boolean; target: boolean; takes: number; days: number; by?: PassBy } {
   if (!st) return { start: false, target: false, takes: 0, days: 0 };
   const all: { at: string; bpm: number; cold?: true; meas?: true }[] = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
   const atT = all.filter((x) => x.bpm >= PASS_SHARE * targetBpm - 1e-9);
@@ -128,9 +137,40 @@ export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm:
     counted = atT.filter((x) => x.meas);
     target = (counted.length >= MEASURE_TAKES && new Set(counted.map((x) => localDayOf(x.at))).size >= MEASURE_DAYS) || legacy(atT.filter((x) => x.at < from));
   } else target = legacy(atT);
+  const by: PassBy | undefined = target ? 'normal' : targetBpm > 0 ? oneDayPass(st, all, targetBpm) : undefined;
+  if (by) target = true;
   const days = new Set(counted.map((x) => localDayOf(x.at))).size;
   const start = target || all.some((x) => x.bpm >= PASS_SHARE * startBpm - 1e-9);
-  return { start, target, takes: counted.length, days };
+  return { start, target, takes: counted.length, days, ...(by ? { by } : {}) };
+}
+
+/**
+ * The one-day passes (owner 2026-12-08), one local day with PASS_TAKES clean takes at ≥ PASS_SHARE × the target and:
+ *  - margin: the day's first take clean at ≥ MARGIN_SHARE × the target — the cold check by itself. Under the cold rule
+ *    (an entry since coldSince) that take carries the cold mark (the first qualifying take after a break, no warm-up);
+ *    for an item never measured cold, the day's first counted take;
+ *  - retain: the day is on or after `retainFrom` (another key of the exercise in the same fingering group passed by the
+ *    normal rule) — and for an item under the cold or the measuring rule the day's cold or measuring take is clean at
+ *    the full target (not only PASS_SHARE of it): retention never skips the cold check (only the margin stands in for
+ *    it), and the full target keeps one-day passes no easier to fail later than 2-day ones (tests/learnerRateSim G5).
+ */
+function oneDayPass(st: ItemState, all: readonly { at: string; bpm: number; cold?: true; meas?: true }[], targetBpm: number): PassBy | undefined {
+  const byDay = new Map<string, { at: string; bpm: number; cold?: true; meas?: true }[]>();
+  for (const x of [...all].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
+    const d = localDayOf(x.at);
+    (byDay.get(d) ?? byDay.set(d, []).get(d)!).push(x);
+  }
+  const strict = !!(st.coldSince || st.measSince || st.endFrom);
+  let retain = false;
+  for (const [day, xs] of byDay) {
+    const atT = xs.filter((x) => x.bpm >= PASS_SHARE * targetBpm - 1e-9);
+    if (atT.length < PASS_TAKES) continue;
+    const first = xs[0];
+    const coldRuled = !!st.coldSince && first.at >= st.coldSince;
+    if (first.bpm >= MARGIN_SHARE * targetBpm - 1e-9 && (!coldRuled || first.cold)) return 'margin';
+    if (st.retainFrom && day >= st.retainFrom && (!strict || atT.some((x) => (x.cold || x.meas || (!!st.coldSince && x.at < st.coldSince)) && x.bpm >= targetBpm - 1e-9))) retain = true;
+  }
+  return retain ? 'retain' : undefined;
 }
 
 const ALPHA = 0.3;
@@ -288,6 +328,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   // Owner Q44/Q46 (2026-12-06): the coach's measuring take — due (a finishing tempo from an earlier day, none measured
   // today) and at that tempo (warmUp.ts isMeasuringTake): recorded whatever its verdict (one per day); clean, it is the
   // pass log's measuring entry. A take the coach offered at another tempo is a working take only.
+  if (opts.retainFrom && (!s.retainFrom || opts.retainFrom < s.retainFrom)) s.retainFrom = opts.retainFrom;
   const meas = !!opts.measure && !metrics.nc && isMeasuringTake(state, B, at);
   if (meas) {
     s.measAt = at;

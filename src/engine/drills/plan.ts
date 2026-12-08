@@ -4,8 +4,8 @@
 import type { CustomDrill, Drill, DrillSettings, FamilyId, ItemState } from './types';
 import { catalog, generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
 import { customIncluded, customKeys, customToDrill } from './custom';
-import { drillKeyOf, itemPass, PASS_DAYS, PASS_TAKES, todaysItems, type TodayItem } from './ladder';
-import { MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
+import { drillKeyOf, itemPass, PASS_TAKES, todaysItems, type TodayItem } from './ladder';
+import { MEASURE_TAKES } from './warmUp';
 import { micUnmeasurable } from './analyze';
 import { targetBpmOf } from './targetTempo';
 import { FRETLESS_LEVELS } from './bassNiche2';
@@ -16,7 +16,6 @@ import { kitLevels } from '../drumAcoustic';
 import { lickSpecDrill } from './lickRungs';
 import { focusRank, keyMastery, type SkillKeys } from '../analysis/keyMastery';
 import { BOUNDARY_DEFAULTS, familyPrefixIs } from '../registry/owner';
-import { localDayOf } from '../localDay';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
 const CAT = catalog();
@@ -440,12 +439,13 @@ export const LEVEL_DONE_STARS = 3;
 const passLogOf = (st: ItemState | undefined) => (st ? (st.passLog ?? st.history ?? []) : []);
 const couldPass = (st: ItemState | undefined): boolean => {
   const all = passLogOf(st);
-  // (owner Q44/Q46: a measured item passes on MEASURE_TAKES entries — fewer than the legacy PASS_TAKES)
-  return all.length >= Math.min(PASS_TAKES, MEASURE_TAKES) && new Set(all.map((x) => localDayOf(x.at))).size >= Math.min(PASS_DAYS, MEASURE_DAYS);
+  // (owner Q44/Q46: a measured item passes on MEASURE_TAKES entries — fewer than the legacy PASS_TAKES; owner 2026-12-08:
+  // the margin and retention passes take one day, so any number of days)
+  return all.length >= Math.min(PASS_TAKES, MEASURE_TAKES);
 };
 /**
  * The item kinds ("family:kind" and its longer colon prefixes, as itemKinds) with an item that could have passed at a target: at
- * least PASS_TAKES log entries on PASS_DAYS days at any tempo (itemPass reads the same log). Every item of a level starts
+ * least MEASURE_TAKES log entries at any tempo (itemPass reads the same log; a one-day pass exists since 2026-12-08). Every item of a level starts
  * "family:kind:" of one of its specs (tests/loadSpeedCaches.test.ts sweeps the catalogues), so a level none of whose
  * specs is in the set has no item passed at its target: not done, without generating it. For one item snapshot the
  * caller keeps (the drills hub).
