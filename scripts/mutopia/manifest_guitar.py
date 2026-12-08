@@ -44,16 +44,36 @@ BG = 'Bach-Gesellschaft edition (1851–1899): the latest possible year'
 
 
 def g(row, folder, id, ck, en, he, cat, level, pub, pubBasis, tags, essential=True, type='piece', timing='strict',
-      score=0, ccby=None, match=None, shift=None, levelBasis='catalogue', skip=None):
+      score=0, ccby=None, match=None, shift=None, levelBasis='catalogue', skip=None, fix=None):
+    # fix: an edition check's verdict (build.py apply_fix): where the Mutopia notes disagree with the scan, the scan's
+    # notes replace them, and 'edition' replaces the "not yet checked against a scan" note
     GUITAR_ITEMS.append(dict(row=row, folder=folder, id=id, ck=ck, en=en, he=he, cat=cat, level=level, pub=pub,
                              pubBasis=pubBasis, tags=tags, essential=essential, type=type, family=None, timing=timing,
                              score=score, ly=None, ccby=ccby, match=match, shift=shift, levelBasis=levelBasis,
-                             instrument='guitar', skip=skip))
+                             instrument='guitar', skip=skip, fix=fix))
 
 
 # a scordatura piece: its low D (MIDI 38) is below the standard-tuning range the guitar adapter and its tab know
 DROP_D = ('drop-D tuning (6th string to D): its lowest note D2 = MIDI 38 is below the guitar range of the coach and the '
           'tab (standard tuning, MIDI 40..88); waits for scordatura support')
+
+# 2026-12-08 edition check of BWV 999 (this setting is the C minor original a major second up, in D minor): compared bar
+# by bar with the BGA vol. 36 scan and Steingräber 1889 (Bischoff). Bars 1-42 agree; both prints end on the chord
+# B3 D4 G4 over G2, i.e. C#4 E4 A4 over A2 here, where the Mutopia setting has E3 A3 C#4 A4 over A2. The scan is followed.
+BWV999_FIX = dict(
+    expected=[('126', [52, 57], [(64, '126', '1')])],
+    xml=[('<note><chord/><pitch><step>E</step><octave>3</octave></pitch><duration>4</duration><voice>1</voice><staff>1</staff></note>'
+          '<note><chord/><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><voice>1</voice><staff>1</staff></note>'
+          '<note><chord/><pitch><step>C</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><voice>1</voice><staff>1</staff></note>',
+          '<note><chord/><pitch><step>C</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><voice>1</voice><staff>1</staff></note>'
+          '<note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><staff>1</staff></note>')],
+    edition='EDITION-CHECKED (2026-12-08): this setting is Bach\'s C minor original transposed a major second up; compared '
+            'bar by bar with the Bach-Gesellschaft edition vol. 36 (Breitkopf & Härtel, 1890), Zwölf kleine Praeludien '
+            'No. 3, scan from archive.org bach-gesellschaft-ausgabe (Public Domain Mark), and with Steingräber, Kleine '
+            'Präludien und Fughetten (ed. Hans Bischoff, 1889), IMSLP #343260 scan (public domain). Bars 1-42 agree in '
+            'both prints. In the last bar both prints have the chord B3 D4 G4 over G2 (here C#4 E4 A4 over A2), where the '
+            'Mutopia file had E3 A3 C#4 A4 over A2: the scan\'s chord is used (E3 and A3 left out, E4 added).',
+)
 
 
 def eggers(no, first=None):
@@ -125,7 +145,7 @@ g(69, 'BrahmsJ/O39/brahms-vals3', 'brahms-39-03-guitar', 'Brahms', 'Waltz No. 3 
 g(74, 'CarcassiM/O60/carcassi-op60-07', 'carcassi-60-07', 'Carcassi', 'Study in A minor', 'אטיוד בלה מינור', 'Op. 60 No. 7', 6, 1900, SCHOTT, ['arpeggios', 'repeated-notes'], type='etude', match=r'op\. 60, no\. 7\b')
 g(75, 'CarcassiM/O60/carcassi-op60-08', 'carcassi-60-08', 'Carcassi', 'Study in E', 'אטיוד במי מז׳ור', 'Op. 60 No. 8', 6, 1900, SCHOTT, ['arpeggios', 'slurs'], type='etude', match=r'op\. 60, no\. 8\b')
 g(76, 'CarcassiM/O60/carcassi-op60-15', 'carcassi-60-15', 'Carcassi', 'Study No. 15 (Allegro moderato)', 'אטיוד מס׳ 15 (אלגרו מודרטו)', 'Op. 60 No. 15', 6, 1900, SCHOTT, ['arpeggios', 'dynamics'], type='etude', match=r'op\. 60, no\. 15\b')
-g(77, 'BachJS/BWV999/Bach_Prelude_BWV999', 'bach-prelude-bwv999', 'Bach', 'Prelude in D minor (guitar)', 'פרלוד ברה מינור (גיטרה)', 'BWV 999', 6, 1843, 'first publication 1843 (from memory); guitar setting placed in the public domain by its Mutopia typesetter', ['broken-chords', 'arpeggios'], match=r'bwv 999')
+g(77, 'BachJS/BWV999/Bach_Prelude_BWV999', 'bach-prelude-bwv999', 'Bach', 'Prelude in D minor (guitar)', 'פרלוד ברה מינור (גיטרה)', 'BWV 999', 6, 1843, 'first publication 1843 (from memory); guitar setting placed in the public domain by its Mutopia typesetter', ['broken-chords', 'arpeggios'], match=r'bwv 999', fix=BWV999_FIX)
 g(79, 'BrahmsJ/O39/brahms-vals9', 'brahms-39-09-guitar', 'Brahms', 'Waltz No. 9 (guitar)', 'ואלס מס׳ 9 (גיטרה)', 'Op. 39 No. 9', 6, 1866, 'first publication 1866 (from memory); guitar transcription placed in the public domain by its Mutopia typesetter', ['independence', 'voicing'], essential=False, timing='flexible', match=r'vals no\. 9\b')
 # ---- Level 7
 g(86, 'BachJS/BWV997/bwv997-03sarabande', 'bach-997-sarabande', 'Bach', 'Sarabande, Lute Suite in C minor (guitar, A minor)', 'סרבנדה, סוויטה ללאוטה בדו מינור (גיטרה, לה מינור)', 'BWV 997', 7, 1899, BG, ['held-notes', 'ornaments'], match=r'997: 3\. sarabande')

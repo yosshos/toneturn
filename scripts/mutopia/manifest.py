@@ -65,7 +65,33 @@ item('ClementiM/O36/sonatina-1', 'clementi-36-1-i', 'Clementi', 'Sonatina in C, 
 item('ClementiM/O36/sonatina-1', 'clementi-36-1-ii', 'Clementi', 'Sonatina in C, 2nd movement (Andante)', 'סונטינה בדו מז׳ור, פרק שני (אנדנטה)', 'Op. 36 No. 1', 3, 1797, ['legato', 'voicing'], score=1)
 item('ClementiM/O36/sonatina-1', 'clementi-36-1-iii', 'Clementi', 'Sonatina in C, 3rd movement (Vivace)', 'סונטינה בדו מז׳ור, פרק שלישי (ויוואצ׳ה)', 'Op. 36 No. 1', 3, 1797, ['scales', 'broken-chords', 'staccato'], score=2)
 item('TchaikovskyPI/O39/16OldFrenchSong', 'tchaikovsky-39-16', 'Tchaikovsky', 'Old French Song', 'שיר צרפתי עתיק', 'Op. 39 No. 16', 3, 1878, ['held-notes', 'legato', 'voicing'], timing='flexible')
-item('BachJS/BWV926/bach-praeludium-02', 'bach-little-prelude-d-minor', 'Bach', 'Little Prelude in D minor', 'פרלוד קטן ברה מינור', 'BWV 926', 3, 1843, ['broken-chords', 'held-notes', 'independence'])
+# 2026-12-08 edition check of BWV 926: OMR of the BGA vol. 36 scan (pp. 122-123) against these notes, every differing
+# bar looked at by hand in the BGA scan and in Steingräber 1889 (Bischoff). Both prints agree with each other and differ
+# from the Mutopia file in four bars; the scan is followed (build.py apply_fix).
+_N = '<voice>1</voice><staff>2</staff></note>'
+BWV926_FIX = dict(
+    xml=[('<step>A</step><octave>3</octave></pitch><duration>2</duration><voice>1</voice><staff>1</staff></note><backup><duration>2</duration></backup><note><pitch><step>C</step><alter>1</alter><octave>3</octave>',
+          '<step>A</step><octave>3</octave></pitch><duration>2</duration><voice>1</voice><staff>1</staff></note><backup><duration>2</duration></backup><note><pitch><step>C</step><alter>1</alter><octave>2</octave>'),
+         ('<note><pitch><step>D</step><octave>3</octave></pitch><duration>4</duration>' + _N + '<backup><duration>3</duration></backup>',
+          '<note><pitch><step>D</step><octave>2</octave></pitch><duration>4</duration>' + _N + '<backup><duration>3</duration></backup>'),
+         ('<note><pitch><step>D</step><octave>3</octave></pitch><duration>2</duration>' + _N + '<note><pitch><step>B</step><octave>2</octave></pitch><duration>2</duration>' + _N,
+          '<note><pitch><step>D</step><octave>3</octave></pitch><duration>1</duration>' + _N + '<note><pitch><step>C</step><octave>3</octave></pitch><duration>1</duration>' + _N
+          + '<note><pitch><step>B</step><alter>-1</alter><octave>2</octave></pitch><duration>1</duration>' + _N + '<note><pitch><step>A</step><octave>2</octave></pitch><duration>1</duration>' + _N),
+         ('<step>D</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><staff>1</staff></note><backup><duration>2</duration></backup><note><pitch><step>G</step><octave>2</octave>',
+          '<step>D</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice><staff>1</staff></note><backup><duration>2</duration></backup><note><pitch><step>A</step><octave>2</octave>')],
+    expected=[('113', [49], [(37, '113', '1')]), ('114', [50], [(38, '114', '1')]),
+              ('128', [50], [(50, '128', '1/4'), (48, '513/4', '1/4')]), ('257/2', [47], [(46, '257/2', '1/4'), (45, '515/4', '1/4')]),
+              ('263/2', [43], [(45, '263/2', '1/2')])],
+    edition='EDITION-CHECKED (2026-12-08) against the Bach-Gesellschaft edition vol. 36 (Breitkopf & Härtel, 1890), Zwölf '
+            'kleine Praeludien No. 5, printed pp. 122-123, scan from archive.org bach-gesellschaft-ausgabe (Public Domain '
+            'Mark), and Steingräber, Kleine Präludien und Fughetten (ed. Hans Bischoff, 1889), IMSLP #343260 scan (public '
+            'domain): an optical reading of the BGA scan was compared with these notes and every differing bar was looked '
+            'at by hand in both prints. The two prints agree with each other and differ from the Mutopia file in four bars, '
+            'where the scan is followed: bar 38, left hand, third beat C sharp 2 (Mutopia C sharp 3); bar 39, left hand, '
+            'D2 (Mutopia D3); bar 43, left hand, third beat four sixteenths D3 C3 B flat 2 A2 (Mutopia two eighths D3 '
+            'B2); bar 44, left hand, last note A2 (Mutopia G2).',
+)
+item('BachJS/BWV926/bach-praeludium-02', 'bach-little-prelude-d-minor', 'Bach', 'Little Prelude in D minor', 'פרלוד קטן ברה מינור', 'BWV 926', 3, 1843, ['broken-chords', 'held-notes', 'independence'], fix=BWV926_FIX)
 item('BurgmullerJFF/O100/25EF-06', 'burgmuller-100-06', 'Burgmüller', 'Progrès (Progress)', 'התקדמות', 'Op. 100 No. 6', 3, 1851, ['scales', 'double-notes'], type='etude', family='scales')
 item('BurgmullerJFF/O100/25EF-11', 'burgmuller-100-11', 'Burgmüller', 'La Bergeronnette (The Wagtail)', 'הנחליאלית', 'Op. 100 No. 11', 3, 1851, ['velocity', 'staccato'], type='etude', family='fingers')
 item('KuhlauF/O20/sonatine-1-rondo', 'kuhlau-20-1-iii', 'Kuhlau', 'Sonatina in C, 3rd movement (Rondo)', 'סונטינה בדו מז׳ור, פרק שלישי (רונדו)', 'Op. 20 No. 1', 3, 1820, ['scales', 'alberti'], essential=False)
