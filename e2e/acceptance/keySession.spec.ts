@@ -10,7 +10,7 @@ test.describe.configure({ timeout: 480_000 });
 
 const late = (i: number) => [6, -9, 11, -4, 8, -12, 3, 10, -7, 5][i % 10];
 
-test('key session C major: eight hands-free takes, stop, resume', async ({ page }) => {
+test('key session C major: eight hands-free takes, stop, resume @pacing', async ({ page }) => {
   await boot(page);
   await seed(page, { minutes: 20, settings: { dailyMinutes: 20 } });
   await openKeySession(page, 0);

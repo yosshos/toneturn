@@ -3,7 +3,7 @@
 // notes only (rubato.ts analyzeFree).
 
 import { silentTake, withSource } from './DrillTake';
-import { e2eTakeArm, e2eTakeEnd } from './e2eTake';
+import { e2eTakeArm, e2eTakeEnd, e2eTakePending } from './e2eTake';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { recKindNow, useKeptTakes } from './recKeep';
 import { armCapture, beginCaptureTake } from '../speech/practiceCapture';
@@ -25,7 +25,7 @@ import { piano } from './services';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { Icon } from './icons';
 import { HearButton } from './HearDrill';
-import { useAnyNote } from './anyNote';
+import { useAnyNote, type FiringNote } from './anyNote';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
 import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 
@@ -60,13 +60,15 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   const checkMode = byMidi ? 'midi' : 'mic';
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
-  const start = async () => {
+  const start = async (first?: FiringNote) => {
     if (on || midiMissing) return;
     brief?.onReady?.();
     await piano.unlock();
     setOn(true);
     onBeat?.(0);
-    const zero = performance.now();
+    // acceptance 2026-12-08: a free take started by a note ("Start when ready — or play a note") keeps that note as its
+    // first one — the learner starts the scale on its first note; it was dropped and graded missing
+    const zero = first && byMidi ? Math.min(performance.now(), first.at) : performance.now();
     e2eTakeArm(drill, 0, cal.latencyMs, 0, 'free', zero);
     setArmAt(zero);
     // SPEC-PRACTICE-CAPTURE: the microphone beside this free-time MIDI take (null when its switch is off); no tempo
@@ -151,6 +153,15 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
       }
     });
     const openCh = new Map<number, ChannelNote>();
+    if (first && byMidi) {
+      const n: PlayedNote = { pitch: first.pitch, on: 0, off: null, vel: first.vel };
+      notes.push(n);
+      const c: ChannelNote = { ...n, ch: first.ch };
+      chNotes.push(c);
+      open.set(first.ch * 128 + first.pitch, n);
+      openCh.set(first.ch * 128 + first.pitch, c);
+      lastAt = performance.now();
+    }
     const offBend = guitar && byMidi ? midi.onBend((ch, cents, at) => void bends.push({ ch, cents, at: at - zero - cal.latencyMs })) : null;
     if (!byMidi) {
       if (guitar)
@@ -220,7 +231,9 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     onBeat?.(-1);
   });
   // An open brief: a note or key is Ready only after a reading moment (the free take then starts on it).
-  useAnyNote(briefOpen && !on && !midiMissing && !theory.busy, () => void start(), BRIEF_ARM_MS);
+  useAnyNote(briefOpen && !on && !midiMissing && !theory.busy, (first) => void start(first), BRIEF_ARM_MS);
+  // DEV only (e2e/acceptance): the free take waiting behind its brief, so the stub keyboard can start it on note 1
+  useEffect(() => e2eTakePending(briefOpen && !on && !midiMissing ? drill : null), [briefOpen, on, midiMissing, drill]);
   useEffect(() => {
     if (autoStart && !briefOpen && !midiMissing) void start();
     // eslint-disable-next-line react-hooks/exhaustive-deps

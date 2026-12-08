@@ -300,7 +300,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
           : he ? `הטעויות היו ב${bars}: אותן לבד, ♩ = ${e.tempo}, ואז חזרה לרצף.` : `The mistakes were in ${bars}: those alone, ♩ = ${e.tempo}, then back into the whole.`;
       }
       case 'reconnect': return he ? `עכשיו שוב כל הקטע, ♩ = ${e.tempo}.` : `Now the whole passage again, ♩ = ${e.tempo}.`;
-      case 'slower': return he ? `קצת יותר לאט, ♩ = ${e.tempo}, כדי שיישאר נקי.` : `A little slower, ♩ = ${e.tempo}, so it stays clean.`;
+      case 'slower': return he ? `קצת יותר לאט: ♩ = ${e.tempo}.` : `A little slower: ♩ = ${e.tempo}.`; // one short line (S-102)
       case 'ease': return he ? `כמעט. קצת יותר לאט: ♩ = ${e.tempo}.` : `Nearly. A touch slower: ♩ = ${e.tempo}.`;
       case 'hold': return he ? `כמעט. שוב באותו טמפו: ♩ = ${e.tempo}.` : `Nearly. Again at the same tempo: ♩ = ${e.tempo}.`;
       case 'loopDone': return he ? 'מתוקן. חוזרים לקטע המלא.' : 'Fixed. Back to the whole passage.';

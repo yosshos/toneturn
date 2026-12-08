@@ -16,7 +16,7 @@ interface E2eTake {
   zero: number | null;
   ended: boolean;
 }
-type W = { __ttTake?: E2eTake; __ttTakes?: number };
+type W = { __ttTake?: E2eTake; __ttTakes?: number; __ttPending?: { itemId: string; at: number; notes: { pitch: number; beat: number; hand: string }[] } };
 const on = () => import.meta.env.DEV && typeof window !== 'undefined';
 
 export function e2eTakeArm(drill: Drill, bpm: number, latencyMs: number, countIn: number, kind: 'timed' | 'free' = 'timed', zero: number | null = null) {
@@ -44,4 +44,11 @@ export function e2eTakeEnd() {
   if (!on()) return;
   const t = (window as unknown as W).__ttTake;
   if (t) t.ended = true;
+}
+/** A free take waiting behind its brief (a note starts it): its written notes and when the brief opened; null clears. */
+export function e2eTakePending(drill: Drill | null) {
+  if (!on()) return;
+  const w = window as unknown as W;
+  if (!drill) delete w.__ttPending;
+  else w.__ttPending = { itemId: drill.itemId, at: performance.now(), notes: drill.notes.map((n) => ({ pitch: n.pitch, beat: n.beat, hand: String(n.hand) })) };
 }

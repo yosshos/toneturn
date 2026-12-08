@@ -9,7 +9,7 @@ test.describe.configure({ timeout: 600_000 });
 const MAELZEL = [40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 126, 132, 138, 144, 152, 160, 168, 176, 184, 192, 200, 208];
 const keyOf = (id: string) => id.split(':')[2] ?? '?';
 
-test('by topic (scales): twelve hands-free takes — spiral rotation, briefs, count-ins', async ({ page }) => {
+test('by topic (scales): twelve hands-free takes — spiral rotation, briefs, count-ins @pacing', async ({ page }) => {
   await boot(page);
   await seed(page, { minutes: 20, settings: { dailyMinutes: 20 } });
   await page.goto('/#/drills');

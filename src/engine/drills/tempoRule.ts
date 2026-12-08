@@ -301,6 +301,13 @@ export function missBpm(bpm: number, npb: number, g: Pick<MissGrade, 'grade' | '
  *  per beat (♩ × npb / 60 = nps). */
 export const slowerBpm = (bpm: number, npb: number, start: number | undefined): number => Math.max(floorBpm(bpm, start), missBpm(bpm, npb, { grade: 'two' }));
 
+/** Acceptance 2026-12-08: a "Slower" offer only when it is slower — at the item's start tempo (its floor) it would name
+ *  the take's own tempo ("Try at ♩66?" after a take at ♩66). */
+export const slowerOffer = (bpm: number, npb: number, start: number | undefined): number | null => {
+  const s = slowerBpm(bpm, npb, start);
+  return s < bpm ? s : null;
+};
+
 /** "Almost" / hold takes at one tempo before the run steps back one mark (keyCoach ALMOSTS_BACK): never the same take
  *  twice at one tempo indefinitely (owner). */
 export const HOLDS_BACK = 3;
