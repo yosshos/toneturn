@@ -3021,7 +3021,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       return (
         <section className="coach-intro" data-coach-intro="1" data-coach-resume={saved0 ? '1' : undefined} data-coach-at={atTx}>
           <p className="coach-step">
-            {ksInfo ? stepTx : `${stepTx} · ${cTake.level.title[lang]}`}
+            {ksInfo ? stepTx : [stepTx, cTake.level.title[lang]].filter(Boolean).join(' · ')}
           </p>
           <h2>{saved0 ? (he ? 'ממשיכים מאיפה שעצרתם' : 'Continue where you stopped') : cTake.kind === 'warmup' ? (he ? 'חימום' : 'Warm-up') : he ? 'מתחילים מאיפה שאתם' : 'Starting where you are'}</h2>
           <p>{announce(cTake, lang)}</p>
