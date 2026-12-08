@@ -327,3 +327,61 @@
   .lb-main .lb-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
   :root:root .lb-main .lb-rows > .k-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
 }
+
+/* ───────── §7.2 settings inner groups in the kit (set-card retired: a k-card with its own h2) ───────── */
+:root:root .settings .k-card.set-k { display: flex; flex-direction: column; gap: 12px; padding: 14px; box-shadow: none; }
+:root:root .settings .k-card.set-k > h2 { font: 500 1rem/1.3 var(--font, inherit); margin: 0; color: var(--ink); letter-spacing: 0; text-transform: none; }
+:root:root .settings .k-card.set-k .field-hint { font-size: 0.8125rem; color: var(--ink-dim); margin: 0; }
+:root:root .settings .set-group-body > .k-rows, :root:root .settings .set-group-body > .k-card { margin-bottom: 10px; }
+:root:root .settings .set-k.set-account > * { margin: 0; }
+.settings .set-back { align-self: flex-start; margin: 0 0 8px; }
+
+/* ───────── §7.3 Instruments & devices: device cards, technical folds, the support card ───────── */
+.dv-panel { display: flex; flex-direction: column; min-width: 0; }
+.dv-panel > .k-gt:first-child { margin-top: 4px; }
+.dv-card { display: flex; flex-direction: column; gap: 8px; }
+.dv-hd { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'ic nm nm' 'ic st ac'; align-items: center; column-gap: 12px; row-gap: 2px; min-width: 0; }
+.dv-hd > .k-g { grid-area: ic; }
+.dv-hd > .k-btn { grid-area: ac; }
+.dv-tx { display: contents; }
+.dv-tx > b { grid-area: nm; }
+.dv-tx > .k-dot { grid-area: st; min-width: 0; }
+.dv-tx > b { font-weight: 500; font-size: 0.9375rem; line-height: 1.3; color: var(--ink); }
+.dv-tx .k-dot { align-items: flex-start; }
+.dv-tx .k-dot > i { margin-top: 5px; }
+.dv-tech { font-size: 0.8125rem; color: var(--ink-dim); }
+.dv-tech > summary, .dv-support > summary { cursor: pointer; list-style: none; }
+.dv-tech > summary::-webkit-details-marker, .dv-support > summary::-webkit-details-marker { display: none; }
+.dv-tech > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; color: var(--c2-acc); font-weight: 500; }
+.dv-tech > summary::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: -3px 4px 0; }
+.dv-tech[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+.dv-tech-b { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 2px; text-align: left; }
+.dv-panel .facts { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 0.8125rem; }
+.dv-panel .facts dt { color: var(--ink-dim); }
+.dv-panel .facts dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.dv-select { display: flex; align-items: center; gap: 8px; }
+.dv-select select { height: 32px; border-radius: 8px; border: 1px solid var(--line-strong, var(--line)); background: var(--card); color: var(--ink); }
+.dv-panel .meter-wrap { display: flex; flex-direction: column; gap: 4px; }
+.dv-panel .meter { height: 6px; border-radius: 3px; background: var(--bg-2, var(--c2-soft)); overflow: hidden; }
+.dv-panel .meter > span { display: block; height: 100%; background: var(--c2-acc); }
+.dv-panel .diag-sets, .dv-panel .diag-log { margin: 4px 0 0; padding-inline-start: 18px; font-size: 0.75rem; }
+.dv-panel .lat-pad { width: 100%; min-height: 72px; border-radius: 14px; border: 1px solid var(--line); background: var(--c2-soft); color: var(--c2-acc); font: 500 1.5rem/1 var(--font, inherit); }
+.dv-support { padding: 0; margin-top: 18px; }
+.dv-support > summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; }
+.dv-support > summary b { flex: 1; min-width: 0; font-weight: 500; font-size: 0.9375rem; color: var(--ink); }
+.dv-support > summary::after { content: ''; width: 7px; height: 7px; border: solid var(--ink-dim); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: -4px 6px 0; }
+.dv-support[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.dv-support-b { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; align-items: flex-start; }
+.dv-support-b h4 { font: 500 0.875rem/1.3 var(--font, inherit); margin: 6px 0 0; color: var(--ink); }
+.dv-support-b .log { width: 100%; box-sizing: border-box; max-height: 220px; overflow: auto; margin: 0; padding: 8px; border-radius: 8px; background: var(--bg-2, var(--c2-soft)); font-size: 0.6875rem; color: var(--ink); white-space: pre-wrap; }
+.dv-sub { display: flex; flex-direction: column; gap: 6px; width: 100%; border-top: 1px solid var(--line); padding-top: 10px; }
+.dv-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--ink-dim); }
+.dv-mine .k-row.on { background: var(--c2-soft); border-radius: 10px; }
+.dv-panel .set-group, .dv-panel .set-page { margin-top: 10px; }
+
+/* §7.2 Sound in the kit: quiet group labels (no caps), tonal play buttons (no yellow on white), the slider in the accent */
+:root:root .settings .sound-group-h, :root:root .settings .set-k h3 { font: 500 0.8125rem/1.3 var(--font, inherit); color: var(--ink-dim); text-transform: none; letter-spacing: 0; margin: 4px 0 6px; }
+:root:root:root .settings .sound-play { background: var(--c2-soft); color: var(--c2-acc); border: 0; box-shadow: none; }
+:root:root:root .settings .sound-play svg { color: var(--c2-acc); fill: currentColor; }
+:root:root .settings input[type='range'] { accent-color: var(--c2-acc); }
+:root:root .settings .sound-credits { font-size: 0.75rem; }

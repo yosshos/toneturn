@@ -164,7 +164,7 @@ export const PROGRESS_LINKS: (NavEntry & { id: ProgressLinkId })[] = [
 export const CHECK_LINKS: NavEntry[] = [
   { id: 'placement', label: { en: 'Find my level', he: 'מציאת הרמה שלי' }, aliases: ['בדיקת רמה', 'מבחן רמה', 'level test', 'placement'] },
   // The screen's own name (strings.ts `diagnostics`); the palette also finds it by what it checks.
-  { id: 'diagnostics', label: { en: 'Voice check', he: 'בדיקת קול' }, search: { en: 'Mic & sound check', he: 'בדיקת מיקרופון וצליל' } },
+  { id: 'diagnostics', label: { en: 'Instruments & devices', he: 'כלים וציוד' }, search: { en: 'Mic, MIDI & sound check', he: 'בדיקת מיקרופון, MIDI וצליל' } },
 ];
 const ENTRY = {
   home: { id: 'home', label: { en: 'Today', he: 'היום' } },

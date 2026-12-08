@@ -146,7 +146,6 @@ import { EarRoundEntry } from './EarRoundEntry';
 import { registerFromProgress, useAxisSessionWriter } from './axisWriters';
 import type { EarArea, RoundOffer } from '../engine/earLevel';
 import { SettingsScreen } from './lazyScreens';
-import { Diagnostics } from './lazyScreens';
 import { GameScreen, GameSetup } from './lazyScreens'; import type { GameSetupValue } from './Games';
 import { VocalScreen } from './lazyScreens';
 import { DailyScreen, DuelScreen, DuelSetup, GhostScreen } from './lazyScreens';
@@ -412,6 +411,11 @@ const routeFromHash = (): Route => {
   if (pr) return pr;
   // IA 2026-12-07 (owner): the path screen is gone; its old address (bookmarks, tests, deep links) lands on Progress,
   // whose "What's next" carries the path's order. Rewritten in place, so Back never returns to it.
+  // SPEC-DESIGN-PASS §7.3: Voice check became Settings › Instruments & devices; its old address lands there.
+  if (/^#\/?diagnostics(\/|\?|$)/.test(location.hash)) {
+    history.replaceState(history.state, '', '#/settings/devices');
+    return 'settings';
+  }
   if (/^#\/?path(\/|\?|$)/.test(location.hash)) {
     history.replaceState(history.state, '', '#/skills');
     try {
@@ -1748,6 +1752,12 @@ export function App() {
       } catch {
         /* private mode */
       }
+    }
+    // SPEC-DESIGN-PASS §7.3: the device check lives in Settings › Instruments & devices
+    if (r === 'diagnostics') {
+      location.hash = '/settings/devices';
+      onRouteApp('settings');
+      return setRoute('settings');
     }
     // the style taster's lick start is for the next Licks screen only
     if (r !== 'licks') lickStart.current = null;
@@ -5295,7 +5305,6 @@ export function App() {
         <SettingsScreen t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go(meBack())} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />
       )}
       {route === 'depth' && <DepthScreen lang={s.uiLang} onBack={() => go(ACTIVE_PARTNER ? 'home' : 'settings')} onOpen={openDepthLink} />}
-      {route === 'diagnostics' && <Diagnostics t={t} settings={s} onBack={() => go(meBack())} />}
       {route === 'friends' && <AgeGate active={!!user} lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><FriendsScreen profileErr={profileErr} settings={s} t={t} user={user} sync={sync} progress={progress} streak={gems.streak.count} onBack={() => go('home')} onBestTier={(b) => b > (s.bestLeague ?? 0) && updateSettings({ bestLeague: b })} onLeagueSeen={(leagueSeen) => updateSettings({ leagueSeen })} classes={<ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('friends')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} embedded />} /></AgeGate>}
       {route === 'me' && (
         <MeScreen
