@@ -28,8 +28,10 @@ describe('the normal path rests on the cold record', () => {
   it('one lucky clean check after misses no longer passes', () => {
     expect(pass(st([{ d: 0, check: false }, { d: 1, check: false }, { d: 2, check: false }, { d: 3, check: true }])).target).toBe(false);
   });
-  it('two clean checks on two later days pass', () => {
-    expect(pass(st([{ d: 0, check: false }, { d: 1, check: true }, { d: 2, check: true }]))).toMatchObject({ target: true, by: 'normal' });
+  it('a clean pair passes once the record holds 4 checks, 2/3 of them clean (owner 2026-12-09, sessions rule)', () => {
+    // the target's own session (d 0) never counts; 3 later checks are under RECORD_MIN (4)
+    expect(pass(st([{ d: 0, check: false }, { d: 1, check: true }, { d: 2, check: true }, { d: 3, check: true }])).target).toBe(false);
+    expect(pass(st([{ d: 0, check: false }, { d: 1, check: true }, { d: 2, check: true }, { d: 3, check: true }, { d: 4, check: true }]))).toMatchObject({ target: true, by: 'normal' });
   });
   it('a miss between the two clean checks resets the pair', () => {
     expect(pass(st([{ d: 0, check: false }, { d: 1, check: true }, { d: 2, check: false }, { d: 3, check: true }])).target).toBe(false);

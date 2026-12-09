@@ -13,7 +13,7 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
-import { endTempo, isMeasuringTake, measureDue, warmUpBpm } from '../src/engine/drills/warmUp';
+import { endTempo, isMeasuringTake, measureDue, warmUpBpm, warmUnder } from '../src/engine/drills/warmUp';
 import { localDayOf } from '../src/engine/localDay';
 
 const order = 'fifths-up' as const;
@@ -69,7 +69,14 @@ describe('itemPass: 2 clean measuring takes on 2 days (Q44/Q46)', () => {
     // red team 2026-12-09: a session counts toward the spread with ≥ 3 takes (warm-up + measuring take = 2): one more
     expect(itemPass(s, X.startBpm, T).target, 'a 2-take session').toBe(false);
     s = take(s, at(2, 2), T);
-    expect(itemPass(s, X.startBpm, T)).toMatchObject({ target: true, takes: 2, days: 2 });
+    // owner 2026-12-09 (sessions rule): the 2-session path also needs >= 4 independent checks, 2/3 clean
+    expect(itemPass(s, X.startBpm, T).target, 'two measuring sessions').toBe(false);
+    for (const d of [3, 4]) {
+      s = take(s, at(d), Math.round(T * 0.8), { kind: 'warm' });
+      s = take(s, at(d, 1), T, { measure: true });
+      s = take(s, at(d, 2), T);
+    }
+    expect(itemPass(s, X.startBpm, T).target, 'four measuring sessions').toBe(true);
   });
 
   it('a warm-up or loosening take never counts and never measures; a missed measuring take uses the day up', () => {
@@ -164,7 +171,8 @@ describe('the family coach: warm-up at 80 %, then the measuring take at last tim
       expect(w.warm || w.kind === 'warmup', `day ${n}: the first take is no warm-up`).toBe(true);
       // owner Q42 (L-149, 2026-12-08): the warm-up is on the item of the take after it
       expect(w.declared, `day ${n}: the warm-up is not declared`).toBe(true);
-      expect(w.bpm).toBe(warmUpBpm(reachedBpm(achieved(before, w.drill, t0))));
+      // ... and always a mark under the take right after it (warmUnder: with the stretch rule the best reached can sit far above last time's finish)
+      expect(w.bpm).toBe(warmUnder(reachedBpm(achieved(before, w.drill, t0)), rows[1].t.bpm));
       expect(announce(w, 'en')).toMatch(/^Warm-up at 80 %\./);
       expect(rows[1].t.drill.itemId, `day ${n}: the take after the warm-up is another item`).toBe(w.drill.itemId);
       // every item met that was due: its first timed main take is the measuring take, at the finishing tempo before the day
@@ -184,9 +192,9 @@ describe('the family coach: warm-up at 80 %, then the measuring take at last tim
       // never before two measuring days (an item measured on day 0 already — the profile's earlier play — may pass on day 1)
       for (const p of passed) expect(new Set((p.passLog ?? []).filter((x) => x.meas).map((x) => localDayOf(x.at))).size, `${p.itemId} passed with one measuring day`).toBeGreaterThanOrEqual(2);
     }
-    // the profile's items were measured on day 0 too (played before): two measuring days by day 1 or day 2
-    expect(passedOn, 'never passed after two measuring days').toBeGreaterThanOrEqual(1);
-    expect(passedOn).toBeLessThanOrEqual(2);
+    // owner 2026-12-09 (sessions rule): the pass needs >= 4 independent checks, so none passes in these two days; the
+    // pass timing itself is pinned by 'two clean measuring takes ...' above
+    expect(passedOn, 'passed before 4 independent checks').toBe(-1);
   }, 120_000);
 
   it('a missed warm-up drops by the tempo rule and repeats once; the measuring take still comes at the finishing tempo', () => {
