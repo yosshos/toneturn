@@ -37,6 +37,7 @@ const PERIOD: Record<Period, { en: string; he: string }> = {
   romantic: { en: 'Romantic', he: 'רומנטי' },
   impressionist: { en: 'Impressionist', he: 'אימפרסיוניסטי' },
   modern: { en: 'Early modern', he: 'מודרני מוקדם' },
+  'jazz-roots': { en: 'Jazz roots', he: 'שורשי הג׳אז' },
 };
 const TYPE: Record<LibraryType, { en: string; he: string }> = { piece: { en: 'Pieces', he: 'יצירות' }, etude: { en: 'Études', he: 'אטיודים' } };
 const STATUS: Record<Status, { en: string; he: string }> = { new: { en: 'New', he: 'חדשות' }, started: { en: 'Learning', he: 'בלמידה' }, learned: { en: 'Learned', he: 'נלמדו' } };

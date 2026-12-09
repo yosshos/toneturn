@@ -2,6 +2,11 @@
 //
 // Where a target comes from, in order:
 //   1. the record's own tempo (LibraryItem.tempo: a marking read from the edition, e.g. the engraved excerpts, Hanon ♩108);
+//   1b. the edition's printed tempo WORDS (LibraryItem.tempoMark, the jazz roots shelf: Joplin prints no metronome mark,
+//      only "Not fast", "Slow March Tempo" …). MARK_TEMPO turns the words into a tempo: the ♩ at which a piece whose
+//      common note value is `at` is usually played under those words (ragtime performance practice, from memory,
+//      UNVERIFIED: a hint like the derived target), scaled to the piece's own common note value. The Mutopia files'
+//      MIDI tempos (♩72, ♩100, ♩150 …) were set by their typesetters, not printed in the edition, so the words win;
 //   2. the score's metronome marking — except ♩60 in a file converted from a Mutopia LilyPond source: LilyPond writes
 //      ♩60 to its MIDI when the source has no \tempo (its documented default), and the converter (scripts/mutopia/build.py)
 //      copied the MIDI's first tempo into the MusicXML. That 60 is no marking, and 57 library files carry it;
@@ -22,6 +27,7 @@ export const DERIVED_NPS_STEP = 1.25;
 
 export interface TargetItem {
   tempo?: number;
+  tempoMark?: string;
   level?: number;
   sourceEdition?: string;
 }
@@ -37,9 +43,34 @@ export function derivedTarget(piece: Pick<Piece, 'notes'>, level: number | undef
   return Math.max(60, Math.min(160, Math.round(nps * 60 * v)));
 }
 
-/** A library piece's target (♩): the record's tempo, else a real marking, else the derived one. */
+/** Printed tempo words → (♩, the common note value it is meant for, in quarters). Lower-case, without the final dot. */
+export const MARK_TEMPO: Readonly<Record<string, { qpm: number; at: number }>> = {
+  // 2/4 rags moving in sixteenths (Joplin's own warning: "It is never right to play Ragtime fast")
+  'very slow march time': { qpm: 66, at: 0.25 },
+  'slow march tempo': { qpm: 76, at: 0.25 },
+  'not fast': { qpm: 84, at: 0.25 },
+  'not too fast': { qpm: 88, at: 0.25 },
+  'tempo di rag': { qpm: 84, at: 0.25 },
+  'allegretto ma non troppo': { qpm: 88, at: 0.25 },
+  allegretto: { qpm: 96, at: 0.25 },
+  'tempo di marcia': { qpm: 92, at: 0.25 },
+  // a ragtime concert waltz moving in eighths (Bethena)
+  'a concert waltz': { qpm: 126, at: 0.5 },
+};
+
+/** The target the printed words give (♩), or null when the words are not in MARK_TEMPO. */
+export function markTarget(mark: string | undefined, piece: Pick<Piece, 'notes'>): number | null {
+  const m = mark ? MARK_TEMPO[mark.trim().toLowerCase().replace(/\.$/, '')] : undefined;
+  if (!m) return null;
+  const v = passageNoteValue(piece.notes.map((n) => n.start));
+  return Math.max(40, Math.min(200, Math.round((m.qpm * v) / m.at)));
+}
+
+/** A library piece's target (♩): the record's tempo, else the printed words, else a real marking, else the derived one. */
 export function libraryTarget(item: TargetItem, piece: Pick<Piece, 'tempo' | 'notes'>): number {
   if (item.tempo) return Math.round(item.tempo);
+  const byMark = markTarget(item.tempoMark, piece);
+  if (byMark) return byMark;
   if (piece.tempo && !isDefaultTempo(item, piece)) return Math.round(piece.tempo);
   return derivedTarget(piece, item.level);
 }

@@ -16,7 +16,7 @@ C = {  # composer key -> (en, he, born, died, period)
     'Chopin': ('Frédéric Chopin', 'פרדריק שופן', 1810, 1849, 'romantic'),
     'Schubert': ('Franz Schubert', 'פרנץ שוברט', 1797, 1828, 'romantic'),
     'Mendelssohn': ('Felix Mendelssohn', 'פליקס מנדלסון', 1809, 1847, 'romantic'),
-    'Joplin': ('Scott Joplin', 'סקוט ג׳ופלין', 1868, 1917, 'modern'),
+    'Joplin': ('Scott Joplin', 'סקוט ג׳ופלין', 1868, 1917, 'jazz-roots'),
     'Rameau': ('Jean-Philippe Rameau', 'ז׳אן-פיליפ ראמו', 1683, 1764, 'baroque'),
     'Debussy': ('Claude Debussy', 'קלוד דביסי', 1862, 1918, 'impressionist'),
     'Grieg': ('Edvard Grieg', 'אדוורד גריג', 1843, 1907, 'romantic'),
@@ -413,6 +413,48 @@ bga_row('BachJS/BWV870/wtk2fuga1', 'wtc2-fugue-01', 'Well-Tempered Clavier II: F
 bga_row('BachJS/BWV871/wtk2-fugue2', 'wtc2-fugue-02', 'Well-Tempered Clavier II: Fugue No. 2 in C minor', 'הפסנתר המושווה II: פוגה מס׳ 2 בדו מינור', 'BWV 871', 8, 1866, 14,
         ['counterpoint', 'independence'])
 bga_row('BachJS/BWV952/fugue-c-major', 'bach-fugue-c-952', 'Fugue in C', 'פוגה בדו מז׳ור', 'BWV 952', 6, 1890, 36, ['counterpoint', 'independence'])
+
+# ---- 2026-12-09 Jazz roots shelf (owner OK 2026-12-09; .claude/docs-src/jazz-roots-list.md). Period 'jazz-roots', style
+# 'jazz', character C (another style). First publication from the IMSLP work page (its first-publication field or the
+# imprint of its first-edition scan); the Mutopia header's source line names the edition the notes come from. Levels
+# are estimates (no ABRSM / Henle listing verified), placed against The Entertainer (6) and Maple Leaf Rag (8). The
+# tempo comes from the edition's printed words (tempoMark; engine/piece/libraryTarget.ts maps them), never from the
+# typesetter's MIDI \tempo.
+C['Turpin'] = ('Tom Turpin', 'טום טרפין', 1873, 1922, 'jazz-roots')
+C['Hunter'] = ('Charles Hunter', 'צ׳רלס האנטר', 1876, 1906, 'jazz-roots')
+JR_LEVEL = 'estimated (no ABRSM / Henle listing verified): placed against The Entertainer (6) and Maple Leaf Rag (8), then moved at most one level toward the piece model v3 (pieceFacts D at the target tempo, level = (D - 700) / 90)'
+
+
+def jr(folder, id, ck, en, he, cat, level, pub, pubWhere, imslp, tags, mark=None, **kw):
+    src = {'Joplin': 'Joplin,_Scott', 'Turpin': 'Turpin,_Tom', 'Hunter': 'Hunter,_Charles'}[ck]
+    item(folder, id, ck, en, he, cat, level, pub, tags, essential=False, period='jazz-roots', style='jazz', character='C',
+         tempoMark=mark, levelNote=JR_LEVEL,
+         pubBasis=f'first publication {pub}, {pubWhere} (IMSLP https://imslp.org/wiki/{imslp}_({src})); notes from the Mutopia edition, source line: {{source}}',
+         **kw)
+
+
+jr('JoplinS/winners', 'joplin-easy-winners', 'Joplin', 'The Easy Winners', 'המנצחים בקלות', 'The Easy Winners (1901)', 7, 1901, 'Scott Joplin, St. Louis', 'The_Easy_Winners', ['octaves', 'leaps'], mark='Not fast')
+jr('JoplinS/peacherine', 'joplin-peacherine', 'Joplin', 'Peacherine Rag', 'רגטיים פיצ׳רין', 'Peacherine Rag (1901)', 6, 1901, 'John Stark & Son', 'Peacherine_Rag', ['leaps', 'staccato'], mark='Not too fast')
+jr('JoplinS/sun-flower-slow-drag', 'joplin-sun-flower', 'Joplin', 'Sun Flower Slow Drag', 'סלואו דראג חמנייה', 'Sun Flower Slow Drag (1901)', 7, 1901, 'Jos. W. Stern & Co. (with Scott Hayden)', 'Sunflower_Slow_Drag', ['double-notes', 'leaps'], mark='Not fast', match='sun ?flower')
+jr('JoplinS/EliteSyncopations', 'joplin-elite-syncopations', 'Joplin', 'Elite Syncopations', 'סינקופות עילית', 'Elite Syncopations (1902)', 6, 1902, 'John Stark & Son', 'Elite_Syncopations', ['octaves', 'leaps'], mark='Not fast')
+jr('JoplinS/TheStrenuousLife', 'joplin-strenuous-life', 'Joplin', 'The Strenuous Life', 'החיים המאומצים', 'The Strenuous Life (1902)', 7, 1902, 'John Stark & Son', 'The_Strenuous_Life', ['octaves', 'leaps'], mark='Not fast')
+jr('JoplinS/a-breeze-from-alabama', 'joplin-breeze-from-alabama', 'Joplin', 'A Breeze from Alabama', 'רוח מאלבמה', 'A Breeze from Alabama (1902)', 6, 1902, 'John Stark & Son', 'A_Breeze_from_Alabama', ['leaps', 'double-notes'], mark='Not fast')
+jr('JoplinS/SomethingDoing', 'joplin-something-doing', 'Joplin', 'Something Doing', 'משהו קורה', 'Something Doing (1903)', 6, 1903, 'Val. A. Reis Music Co. (with Scott Hayden)', 'Something_Doing', ['double-notes', 'leaps'], mark='Not fast')
+jr('JoplinS/bethena', 'joplin-bethena', 'Joplin', 'Bethena (A Concert Waltz)', 'בת׳ינה (ואלס קונצרטי)', 'Bethena (1905)', 7, 1905, 'T. Bahnsen Piano Mfg. Co., St. Louis', 'Bethena', ['leaps', 'voicing'], mark='A Concert Waltz', ly='joplin_bethena.ly', match='bethena')
+jr('JoplinS/search', 'joplin-search-light', 'Joplin', 'Search-Light Rag', 'רגטיים זרקור', 'Search-Light Rag (1907)', 7, 1907, 'Jos. W. Stern & Co.', 'Searchlight_Rag', ['octaves', 'leaps'], mark='Slow March Tempo', match='search')
+jr('JoplinS/PineappleRag', 'joplin-pine-apple', 'Joplin', 'Pine Apple Rag', 'רגטיים אננס', 'Pine Apple Rag (1908)', 7, 1908, 'Seminary Music Co.', 'Pine_Apple_Rag', ['octaves', 'leaps'], mark='Slow March Tempo', match='pine ?apple')
+jr('JoplinS/sugar-cane', 'joplin-sugar-cane', 'Joplin', 'Sugar Cane', 'קני סוכר', 'Sugar Cane (1908)', 6, 1908, 'Seminary Music Co.', 'Sugar_Cane', ['octaves', 'leaps'], mark='Slow March Tempo')
+jr('JoplinS/solace', 'joplin-solace', 'Joplin', 'Solace (A Mexican Serenade)', 'נחמה (סרנדה מקסיקנית)', 'Solace (1909)', 5, 1909, 'Seminary Music Co.', 'Solace', ['voicing', 'legato'], mark='Very slow march time', ly='joplin_solace.ly', match='solace')
+jr('JoplinS/WallStreetRag', 'joplin-wall-street', 'Joplin', 'Wall Street Rag', 'רגטיים וול סטריט', 'Wall Street Rag (1909)', 5, 1909, 'Seminary Music Co.', 'Wall_Street_Rag', ['octaves', 'leaps'], mark='Very slow march time', match='wall street')
+jr('JoplinS/magnetic', 'joplin-magnetic', 'Joplin', 'Magnetic Rag', 'רגטיים מגנטי', 'Magnetic Rag (1914)', 7, 1914, 'Scott Joplin Music Publishing Co.', 'Magnetic_Rag', ['octaves', 'leaps', 'dynamics'], mark='Allegretto ma non troppo')
+jr('TurpinT/turpinhar', 'turpin-harlem-rag', 'Turpin', 'Harlem Rag', 'רגטיים הארלם', 'Harlem Rag (1899)', 6, 1899, 'Jos. W. Stern & Co., arr. W. H. Tyers (the 1897 DeYong edition is in secondary sources only)', 'The_Harlem_Rag', ['octaves', 'leaps'], mark='Allegretto', match='harlem')
+jr('TurpinT/turpin', 'turpin-st-louis-rag', 'Turpin', 'The St. Louis Rag', 'רגטיים סנט לואיס', 'The St. Louis Rag (1903)', 6, 1903, 'Sol Bloom, New York & Chicago', 'The_St._Louis_Rag', ['octaves', 'leaps'], mark='Allegretto', match='louis')
+jr('HunterC/PossumAndTaters', 'hunter-possum-and-taters', 'Hunter', 'Possum and Taters', 'אופוסום ותפוחי אדמה', 'Possum and Taters (1900)', 6, 1900, 'Henry A. French, Nashville', 'Possum_and_Taters', ['leaps', 'staccato'], mark='Tempo di Rag', match='possum')
+# the edition rule (2026-12-08): the Mutopia file names no edition, so these wait for a check against the IMSLP scan
+jr('JoplinS/original', 'joplin-original-rags', 'Joplin', 'Original Rags', 'רגטיים מקוריים', 'Original Rags (1899)', 6, 1899, 'Carl Hoffman, Kansas City', 'Original_Rags', ['leaps', 'octaves'],
+   skip='EDITION CHECK (2026-12-09): the Mutopia source line says "Unknown"; waits for the check against the 1899 Hoffman scan')
+jr('JoplinS/eugenia', 'joplin-eugenia', 'Joplin', 'Eugenia', 'יוג׳ניה', 'Eugenia (1906)', 7, 1906, 'Will Rossiter, Chicago', 'Eugenia', ['octaves', 'leaps'],
+   skip='EDITION CHECK (2026-12-09): the Mutopia file names no source edition; waits for the check against the Rossiter scan')
 
 # expected header facts per folder: (mutopiacomposer, a word that must be in the title or opus)
 EXPECT_TITLE_WORDS = {}

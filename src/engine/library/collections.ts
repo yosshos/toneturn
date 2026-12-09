@@ -113,7 +113,7 @@ export interface ComposerEntry {
   initials: string;
 }
 
-const PERIOD_ORDER: Period[] = ['renaissance', 'baroque', 'classical', 'romantic', 'impressionist', 'modern'];
+const PERIOD_ORDER: Period[] = ['renaissance', 'baroque', 'classical', 'romantic', 'impressionist', 'modern', 'jazz-roots'];
 
 /** Every composer in these items, by period, then birth year (an unknown birth: 40 years before the death year). */
 export function composerIndex(items: LibraryItem[]): ComposerEntry[] {
