@@ -134,6 +134,27 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   return { need, have, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, core, pass: core && bandOk };
 }
 
+/** What tier t still lacks under the same tier test the rank uses (the Repertoire shelf reads it, §6.1: which named
+ *  condition a piece would fill). Null when tier t has no range. Pure. */
+export interface TierGaps {
+  need: number;
+  have: number;
+  keys: number;
+  needKeys: number;
+  missing: ('exercise' | 'key' | 'character' | 'period')[];
+  core: boolean;
+}
+export function tierGaps(exercises: AxisExercise[], passes: AxisPass[], t: number, conditions: AxisCondition[] = [], creditDown = false): TierGaps | null {
+  const r = tierTest(exercises, passes.filter(counting), t, t, RANK_FIX, conditions, undefined, creditDown);
+  if (!r) return null;
+  const missing: TierGaps['missing'] = [];
+  if (r.have < r.need || !r.atT) missing.push('exercise');
+  if (r.keys < r.needKeys) missing.push('key');
+  if (r.clsSource && !r.clsOk) missing.push('character');
+  if (r.perSource && !r.perOk) missing.push('period');
+  return { need: r.need, have: r.have, keys: r.keys, needKeys: r.needKeys, missing, core: r.core };
+}
+
 /** SM §4.4 Stage A (or B with `checks`): rank, band step, route waiver, statuses and the bar. Pure. */
 export function axisRankStageA(i: StageAInput): AxisRankCore {
   const o = i.stage === 'B' ? RANK_GUARDED : RANK_FIX;

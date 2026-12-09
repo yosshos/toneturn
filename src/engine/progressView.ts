@@ -272,10 +272,22 @@ function promotedCore(ready: AxisRankCore, pr: PromotionOut): AxisRankCore {
 // exercises, every learned piece one sticky `rep:` record (merged by max tier). Courses without a piece source (bass,
 // drums, voice) keep Repertoire beside rank (`not-measured`, Q1).
 
-function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources): AreaRow {
-  const top = topOf(course);
+/** The Repertoire row with the inputs it was built from (the library shelf, the piece page, Today's refresh card read
+ *  these, never a second calculation, §6.1). Null when the course has no piece source. */
+export function repertoireArea(course: CourseId, src: ProgressSources): { row: AreaRow; inp: ReturnType<typeof repAreaInputs>; passes: AxisPass[] } | null {
+  const axis = axesOf(course).find((a) => a.repertoire);
+  if (!axis || !pieceInstOfCourse(course)) return null;
   const now = new Date(src.now ?? Date.now()).toISOString();
   const inp = repAreaInputs(course, src.pieces ?? [], now);
+  const storedPasses = (src.axis?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:'));
+  const passes = mergeRepPasses(storedPasses, inp.passes);
+  return { row: repertoireRow(course, axis, src, inp), inp, passes };
+}
+
+function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources, given?: ReturnType<typeof repAreaInputs>): AreaRow {
+  const top = topOf(course);
+  const now = new Date(src.now ?? Date.now()).toISOString();
+  const inp = given ?? repAreaInputs(course, src.pieces ?? [], now);
   const stored = src.axis ?? null;
   const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:'));
   const all = mergeRepPasses(storedPasses, inp.passes);

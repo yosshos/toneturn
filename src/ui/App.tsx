@@ -3,6 +3,7 @@ import { earAxisOf } from '../engine/earPlacedTier';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayAssigned } from './TodayCards';
+import { TodayRefreshCard } from './RepShelf';
 import { GrooveEchoModes } from './lazyScreens';
 import { qualityOf } from '../audio/quality';
 import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts';
@@ -5114,7 +5115,13 @@ export function App() {
           }
           // Polish 2026-12-08 (owner: Today too busy): Today keeps the workout and what starts practice (a teacher's phrase);
           // the day's numbers, the week, the repertoire goal, the quests and the style card moved to Progress › Overview.
-          today={<TodayAssigned settings={s} progress={progress} onEncore={(h) => (location.hash = h)} />}
+          today={
+            <>
+              <TodayAssigned settings={s} progress={progress} onEncore={(h) => (location.hash = h)} />
+              {/* SPEC-REPERTOIRE-READING §2.7: pieces ready for a refresh, one tap into the piece */}
+              {(s.activeCourse === 'keys' || s.activeCourse === 'guitar') && <TodayRefreshCard lang={s.uiLang} course={s.activeCourse} onOpen={openLibraryInCoach} />}
+            </>
+          }
           headerExtra={<MonthReviewIcon t={t} lang={s.uiLang} progress={progress} seenMonth={s.monthReviewSeen} onSeen={(monthReviewSeen) => updateSettings({ monthReviewSeen })} />}
           streak={gems.streak}
           onStreak={() => setStreakOpen(true)}
