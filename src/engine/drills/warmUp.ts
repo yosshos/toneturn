@@ -16,6 +16,7 @@ import type { ItemState, TakeMetrics } from './types';
 import { localDayOf } from '../localDay';
 import { reachedOf } from './reached';
 import { missBpm, missGrade, warmBpm, WARM_SHARE } from './tempoRule';
+import { SPIRAL_MARKS } from './spiral';
 
 export { WARM_SHARE };
 /** A missed declared warm-up is played again this many times (then the measuring take comes regardless). */
@@ -26,6 +27,24 @@ export const MEASURE_DAYS = 2;
 
 /** The declared warm-up's tempo: WARM_SHARE (80 %) of the tempo reached (♩). */
 export const warmUpBpm = (reached: number): number => warmBpm(reached);
+
+/** The highest metronome mark strictly under `bpm` (below the marks: 2 ♩ down). */
+const markBelow = (bpm: number): number => {
+  let m = 0;
+  for (const x of SPIRAL_MARKS) if (x < bpm - 1e-9) m = x;
+  return m || Math.max(1, Math.ceil(bpm) - 2);
+};
+
+/**
+ * The declared warm-up before a known take (2026-12-09, owner Q42 "80 % warm-up, then last tempo"): WARM_SHARE of the tempo
+ * reached — and always at least one metronome mark under `next`, the take right after it (the measuring take at last
+ * time's finishing tempo, or the working tempo). An item whose last finishing tempo sits at or just under 80 % of its best
+ * (♩104 best, finished at ♩83: 80 % = ♩83) had a "warm-up" at the very tempo of the take after it. `next` ≤ 0: unknown.
+ */
+export function warmUnder(reached: number, next: number): number {
+  const w = warmUpBpm(reached);
+  return next > 0 ? Math.min(w, markBelow(next)) : w;
+}
 
 /** A warm-up take "missed" (play it again, once): not clean and not "almost". */
 export const warmMissed = (m: Pick<TakeMetrics, 'verdict'>): boolean => m.verdict !== 'clean' && m.verdict !== 'almost';
