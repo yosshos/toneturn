@@ -318,7 +318,7 @@ export function instrumentAreaLevel(course: CourseId, area: string, core: AxisRa
     status: core.status,
     placed: core.placed,
     provisional: s.provisional,
-    bar: atTop || !core.bar ? null : { next: core.bar.next, have: core.bar.have, need: core.bar.need, into: core.bar.into, missing: core.bar.missing },
+    bar: atTop || !core.bar ? null : { next: core.bar.next, have: core.bar.have, need: core.bar.need, into: core.bar.into, missing: core.bar.missing, ...(core.bar.sub ? { sub: core.bar.sub } : {}) },
     counted,
     basis: s.basis,
     lastUp,

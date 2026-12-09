@@ -88,9 +88,10 @@ describe('the doses follow the one engine (DA §3.4: area level ≥ 3)', () => {
 });
 
 describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through the one shared ready → round structure', () => {
-  it('progressView calls promote() for exactly the Reading and the Repertoire rows; nothing else implements a round for them', () => {
+  it('progressView calls promote() once per row kind (drill areas, Reading, Repertoire); nothing else implements a round', () => {
     const pv = readFileSync('src/engine/progressView.ts', 'utf8');
-    expect(pv.match(/\bpromote\(/g)?.length).toBe(2);
+    // SPEC-AREA-MEASURE §2.4 / M1: the drill areas joined Reading and Repertoire on the one promote()
+    expect(pv.match(/\bpromote\(\{/g)?.length).toBe(3);
     const others = srcFiles('src').filter((f) => !/progressView\.ts$|promotion\.ts$/.test(f) && /\bpromote\(\{/.test(readFileSync(f, 'utf8')));
     expect(others).toEqual([]);
   });

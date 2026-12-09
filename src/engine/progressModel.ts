@@ -38,7 +38,7 @@ export interface AreaLevel {
   /** `placedTier` (hollow marker); never a level reached. */
   placed: number | null;
   provisional: boolean;
-  bar: { next: number; have: number; need: number; into: number; missing: string[] } | null;
+  bar: { next: number; have: number; need: number; into: number; missing: string[]; /** Technique: the sub-area holding the rank back (SPEC-AREA-MEASURE §3.3). */ sub?: string } | null;
   counted: boolean;
   basis: 'warm' | 'cold' | 'ear-round';
   /** ISO time of the last level-up of this area, if any. */

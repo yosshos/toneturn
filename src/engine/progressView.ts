@@ -9,14 +9,15 @@
 //   • `EarTrialStore` / `EarRoundStore`: without them, Ear has no level source (the §3.6 interim): every Ear area shows
 //     the "no level" lines, no radar level, no moment; the Ear course level is omitted.
 //   • `LevelUpLog`: without it, no level-up moment and no "moved up" lines.
-// Content tiers: an exercise is a drill level (SM §4.4 `exerciseId`), its tier the highest `itemTier` of its items (the
-// coach's T tier; SM 2a's `contentTierOf` replaces it). Voice (SPEC-VOICE-2 §4.3): real levels like the instruments —
+// Content tiers: an exercise is a drill level (SM §4.4 `exerciseId`), its tier `contentTierOf` (SPEC-AREA-MEASURE D5);
+// Technique adds its nps rungs (`<levelId>#r<t>`, passing at `rungBpm`) and ranks by its 2nd-best sub-area (§3.3); every
+// drill area rises through the cold-takes round (areaRound.ts) and the one `promote()`. Voice (SPEC-VOICE-2 §4.3): real levels like the instruments —
 // one exercise per built level (`vocal:<ref>`, voiceTier.ts), the sticky `legacy` / `warm` records (voicePasses.ts).
 //
 // API: `courseAreas(course, src)`, `courseView(course, src)`, `instrumentExercises(course, axis)`.
 
 import { axesOf, axisOfFamily, LEVEL_HOME, type AxisDef } from './axes';
-import { axisRankStageA, instrumentAreaLevel, mergePassRecords, type AxisExercise, type AxisPass } from './axisRank';
+import { axisRankStageA, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisExercise, type AxisPass } from './axisRank';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
@@ -24,14 +25,16 @@ import { EAR_TIER, roundEligible } from '../content/earTier';
 import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type LevelUpLog } from './progressSources';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
-import { itemTier } from './drills/tiers';
+import { contentTier } from './contentTier';
+import { rungBpm, rungId, rungTiersOf, techSubOf, TECH_SUBS } from './techniqueAreas';
+import { coldFreshSince, coldTakesOf, coldTakeTries } from './areaRound';
 import { itemPass, PASS_SHARE } from './drills/ladder';
 import type { CourseId } from './courses';
 import { READ_FAMILIES } from './drills/channel';
 import { pieceInstOfCourse, repAreaInputs, type RepPieceLike } from './repertoireArea';
 import { mergeRepPasses } from './axisRank';
 import { freshCount, freshReadingAttempts, readingPassRecords, type ReadingAttempt } from './measure/readingRank';
-import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
+import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
 import { sessionsOf } from './measure/sessionsAdapter';
 import type { AxisRankCore } from './axisRank';
 
@@ -95,9 +98,9 @@ interface ExerciseInfo {
 }
 const LEVEL_EX = new Map<string, ExerciseInfo[]>();
 
-/** A family's exercises: one per level, its tier the highest item tier of its items in the level's first key (a level's
- *  tempo and note values are the same in every key), its key count from the level's key list. Never all 12 keys: that
- *  generated ~2 000 drills per course on every Progress open. */
+/** A family's exercises: one per level, its tier the level's content tier (`contentTierOf`, SPEC-AREA-MEASURE D5 /
+ *  §3.3: never the tempo-derived item tier), its key count from the level's key list. A level with no drill in its first
+ *  key is no exercise. Never all 12 keys: that generated ~2 000 drills per course on every Progress open. */
 function familyExercises(family: string): ExerciseInfo[] {
   let out = LEVEL_EX.get(family);
   if (out) return out;
@@ -108,7 +111,7 @@ function familyExercises(family: string): ExerciseInfo[] {
     const drills = levelDrills({ ...lv, keys: [keys[0]] }, DEFAULT_DRILL_SETTINGS.keyOrder);
     if (!drills.length) continue;
     const ks = [...new Set(keys.map((k) => ((k % 12) + 12) % 12))];
-    out.push({ ex: { id: lv.id, available: true, tier: Math.max(...drills.map(itemTier)), keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined }, family });
+    out.push({ ex: { id: lv.id, available: true, tier: contentTier(lv.id) ?? 0, keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined }, family });
   }
   LEVEL_EX.set(family, out);
   return out;
@@ -133,13 +136,31 @@ function itemHome(st: ItemState): { levelId: string; drill: Drill } | null {
   return ITEM_HOME.get(st.itemId) ?? null;
 }
 
-/** The exercises of an axis: its families' levels, with LEVEL_HOME moves in and out (SM §3.6). */
+/** The exercises of an axis: its families' levels, with LEVEL_HOME moves in and out (SM §3.6); on Technique also every
+ *  nps rung above a scale / arpeggio row's home tier, its own exercise `<levelId>#r<t>` at tier t (§3.3). */
 export function instrumentExercises(course: CourseId, axis: AxisDef): AxisExercise[] {
   const fams = new Set(axis.families);
   for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
   const out: AxisExercise[] = [];
-  for (const f of fams) for (const e of familyExercises(f)) if (axisOfFamily(course, f, e.ex.id) === axis.id) out.push(e.ex);
+  for (const f of fams)
+    for (const e of familyExercises(f))
+      if (axisOfFamily(course, f, e.ex.id) === axis.id) {
+        out.push(e.ex);
+        if (axis.id === 'technique') for (const t of rungTiersOf(course, e.ex.id, e.ex.tier)) out.push({ ...e.ex, id: rungId(e.ex.id, t), tier: t });
+      }
   return out;
+}
+
+/** The practice sessions of an area: every logged time of its played items (takes, passes, cold takes, the last). */
+function areaSessions(mine: readonly { st: ItemState }[]) {
+  const ats: { at: string }[] = [];
+  for (const { st } of mine) {
+    for (const h of st.history ?? []) ats.push(h);
+    for (const h of st.passLog ?? []) ats.push(h);
+    for (const h of st.cold ?? []) ats.push(h);
+    if (st.last) ats.push({ at: st.last });
+  }
+  return sessionsOf(ats);
 }
 
 function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
@@ -160,21 +181,80 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
     const mine = byAxis.get(axis.id);
     const started = !!mine;
-    const homes = new Map((mine ?? []).map((m) => [m.st.itemId, m]));
-    const passes = stageAPasses(Object.fromEntries((mine ?? []).map((m) => [m.st.itemId, m.st])), (st) => {
-      const m = homes.get(st.itemId);
-      if (!m) return null;
-      const d = m.drill;
+    const isTech = axis.id === 'technique';
+    // SPEC-AREA-MEASURE D5 / §3.3: every exercise's tier is its content tier (contentTierOf), never a tempo tier
+    const played = (mine ?? []).map((m) => ({ ...m, tier: contentTier(m.levelId) ?? 0 }));
+    const homes = new Map(played.map((m) => [m.st.itemId, m]));
+    const keyOf = (d: Drill) => {
       const k = d.tonic ? d.tonic.key : d.spec.key;
-      return { exerciseId: m.levelId, tier: itemTier(d), key: ((k % 12) + 12) % 12, startBpm: d.startBpm, targetBpm: itemTargetBpm(d) };
-    });
+      return ((k % 12) + 12) % 12;
+    };
+    const itemsOf = Object.fromEntries(played.map((m) => [m.st.itemId, m.st]));
+    const passes = stageAPasses(
+      itemsOf,
+      (st) => {
+        const m = homes.get(st.itemId);
+        return m ? { exerciseId: m.levelId, tier: m.tier, key: keyOf(m.drill), startBpm: m.drill.startBpm, targetBpm: itemTargetBpm(m.drill) } : null;
+      },
+      axis.id,
+    );
+    // §3.3 rung exercises (Technique): a rung passes by itemPass at rungBpm on the level's items
+    if (isTech) {
+      const rungT = new Map(played.map((m) => [m.st.itemId, rungTiersOf(course, m.levelId, m.tier)]));
+      for (const t of new Set([...rungT.values()].flat()))
+        passes.push(
+          ...stageAPasses(
+            itemsOf,
+            (st) => {
+              const m = homes.get(st.itemId);
+              return m && rungT.get(st.itemId)?.includes(t) ? { exerciseId: rungId(m.levelId, t), tier: t, key: keyOf(m.drill), startBpm: m.drill.startBpm, targetBpm: rungBpm(m.drill, t) } : null;
+            },
+            axis.id,
+          ),
+        );
+    }
     const stored = src.axis ?? null;
-    const storedPasses = stored?.passes(course, axis.id) ?? [];
+    const storedRaw = stored?.passes(course, axis.id) ?? [];
     // the axis's whole exercise list only when something can rank on it (the breadth rule needs |E(t)|); a started axis
     // with no pass shows "started" and no bar (never "0 of N")
-    const exs = !axis.repertoire && (passes.length || storedPasses.length) ? instrumentExercises(course, axis) : [];
+    const exs = !axis.repertoire && (passes.length || storedRaw.length) ? instrumentExercises(course, axis) : [];
+    // stored records written under the tempo tier are re-tiered by their exercise's content tier (ids never change)
+    const exTier = new Map(exs.map((e) => [e.id, e.tier]));
+    const storedPasses = storedRaw.map((p) => (exTier.has(p.exerciseId) && exTier.get(p.exerciseId) !== p.tier ? { ...p, tier: exTier.get(p.exerciseId)! } : p));
+    const all = mergePassRecords(storedPasses, passes);
     const placed = stored?.placedTier(course, axis.id) ?? null;
-    const core = axisRankStageA({ exercises: exs, passes: [...passes, ...storedPasses], rankHW: stored?.rankHW(course, axis.id) ?? null, placedTier: placed, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
+    const hw = stored?.rankHW(course, axis.id) ?? null;
+    const barHW = stored?.barHW(course, axis.id) ?? null;
+    let ready: AxisRankCore;
+    let readyAt: (t: number) => number | null = (t) => readyAtOf(all, t);
+    const subOf = (id: string) => techSubOf(course, id);
+    const subs = isTech ? TECH_SUBS[course].filter((sub) => exs.some((e) => subOf(e.id) === sub)) : [];
+    if (isTech && subs.length) {
+      // §3.3 each sub-area ranked on its own; Technique = the 2nd-best sub-area (techniqueRank)
+      const subCores = subs.map((sub) => {
+        const sx = exs.filter((e) => subOf(e.id) === sub);
+        const sp = all.filter((p) => subOf(p.exerciseId) === sub);
+        return { sub, core: axisRankStageA({ exercises: sx, passes: sp, rankHW: null, placedTier: placed, courseTop: top, started, barHW: null }), sp };
+      });
+      ready = techniqueCore(subCores, hw, top, started);
+      readyAt = (t) => {
+        const ats = subCores.map((c) => readyAtOf(c.sp, t)).filter((x): x is number => x !== null).sort((a, b) => a - b);
+        return subCores.length === 1 ? (ats[0] ?? null) : (ats[1] ?? null);
+      };
+    } else ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW });
+    // §2.4 ready → round → level through the one promote(); an area whose round kind is not wired yet keeps the tier test
+    const pending = roundPending(course, axis.id);
+    let core = ready;
+    let pr: PromotionOut | null = null;
+    if (!pending && !axis.repertoire) {
+      const sessions = areaSessions(played);
+      const takes = coldTakesOf(course, played, isTech);
+      const passed = new Map<string, number>();
+      for (const p of all) passed.set(p.exerciseId, Math.max(passed.get(p.exerciseId) ?? -1, p.tier));
+      const keyed = exs.some((e) => e.keys > 1);
+      pr = promote({ ready: ready.rank, hw, readyAt, tries: (t, after) => coldTakeTries(takes, t, after, { passed, keyed, subOf: subs.length > 1 ? subOf : undefined, sessions }), sessions, fresh: coldFreshSince(takes, sessions) });
+      core = promotedCore(ready, pr);
+    }
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
@@ -185,7 +265,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }).length;
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
-    return { ...row, status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting };
+    return { ...row, status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
   });
 }
 

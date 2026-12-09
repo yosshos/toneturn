@@ -33,7 +33,7 @@ import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
-import { drawnOf, noLevelWords } from './AreaProgress';
+import { drawnOf, noLevelWords, SubName } from './AreaProgress';
 import '../progress-levels.css';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
@@ -242,8 +242,20 @@ export function AreaLine({ a, lang }: { a: AreaRow; lang: Lang }) {
         )}
       </span>
       {drawn !== null && b && <Bar value={Math.min(BAR_DRAW_MAX, drawn)} label={lw('nextLevel', lang, { n: b.next })} />}
-      {b && a.status !== 'not-started' && (a.level !== null || b.have > 0) && a.level !== null && a.level < a.top && (
-        <small className="sm-hint">{b.have > 0 ? <LevelText k="toNext" lang={lang} vars={{ have: b.have, need: b.need, n: b.next }} /> : <LevelText k={left === 1 ? 'toNext1' : 'toNextK'} lang={lang} vars={{ k: left, n: b.next }} />}</small>
+      {a.round && a.level !== null ? (
+        <small className="sm-hint" data-area-round={a.round.tier}>
+          {a.round.retryIn ? <LevelText k="roundRetry" lang={lang} /> : <LevelText k="roundReady" lang={lang} vars={{ n: a.round.tier }} />}
+        </small>
+      ) : (
+        b &&
+        a.status !== 'not-started' &&
+        a.level !== null &&
+        a.level < a.top && (
+          <small className="sm-hint">
+            <SubName sub={b.sub} lang={lang} />
+            {b.have > 0 ? <LevelText k="toNext" lang={lang} vars={{ have: b.have, need: b.need, n: b.next }} /> : <LevelText k={left === 1 ? 'toNext1' : 'toNextK'} lang={lang} vars={{ k: left, n: b.next }} />}
+          </small>
+        )
       )}
       {a.level !== null && a.level >= a.top && (
         <small className="sm-hint">

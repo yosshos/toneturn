@@ -59,10 +59,9 @@ export const ROUND_PENDING: Readonly<Record<string, string>> = {
   'voice:*': 'M5 (sung cold-takes round, legacy records)',
   '*:improv': 'M3 (unseen-blocks round, improvLog)',
   '*:byear': 'M2 (fresh-items round on fresh by-ear attempts)',
-  'instrument:cold-takes': 'M1 (the cold-takes round for Technique and the drill-content areas)',
 };
 export const roundPending = (course: CourseId, area: string): string | null =>
-  ROUND_PENDING[`${course}:*`] ?? ROUND_PENDING[`*:${area}`] ?? ROUND_PENDING[`${course}:${area}`] ?? (roundKindOf(course, area) === 'cold-takes' ? (ROUND_PENDING['instrument:cold-takes'] ?? null) : null);
+  ROUND_PENDING[`${course}:*`] ?? ROUND_PENDING[`*:${area}`] ?? ROUND_PENDING[`${course}:${area}`] ?? null;
 
 /** §2.5 the one retry wait: after the k-th failed round at (area, t), this many practice sessions in the area. */
 export const retryWait = (k: number): number => (k <= 0 ? 0 : 3 * Math.pow(2, k - 1));
