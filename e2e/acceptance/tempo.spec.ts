@@ -66,7 +66,9 @@ test('climb: twenty clean takes in one key session (T2) (step size, ceiling, cha
   // faster than every take before it. (Comparing thirds of the run failed on a new exercise, which rightly starts slower.)
   // (per exercise: the top reached today on the same exercise, its variants and stages included — another exercise's
   // speed is no ceiling for this one)
-  const exOf = (id: string) => id.replace(/:lens-[^:]+$/, '').split(':').slice(0, 3).join(':');
+  // ACC-HARNESS (2026-12-09): and per hand, like the engine's ceiling and challenge (stages.ts comfortKey: family, kind,
+  // hands): a right-hand challenge is read against today's right-hand top, not the both-hands one
+  const exOf = (id: string) => { const p = id.replace(/:lens-[^:]+$/, '').split(':'); return [p[0], p[1], p[2], p[3]].join(':'); };
   const probes = recs.map((r, i) => ({ i, n: nps(r.take), before: Math.max(0, ...recs.slice(0, i).filter((x) => x.take.kind === 'timed' && exOf(x.take.itemId) === exOf(r.take.itemId)).map((x) => nps(x.take))) })).filter((p) => challenge[p.i] && recs[p.i].take.kind === 'timed');
   const above = probes.filter((p) => p.n > p.before);
   judge('L-152, S-040', [[`no daily ceiling: the speed keeps climbing over ${recs.length} clean takes (${firstN.toFixed(2)} → max ${topN.toFixed(2)} notes/s); a challenge probes above today's top (${probes.map((p) => `#${p.i + 1} ${p.n.toFixed(2)} vs ${p.before.toFixed(2)}`).join(', ') || 'no challenge'})`, topN > firstN * 1.25 && above.length > 0]]);
@@ -119,22 +121,35 @@ test('climb by topic: the step size follows the accuracy of the take before (sam
   // ACC-HARNESS (2026-12-08): each step is read against the largest step allowed at its speed (tempoRule stepCap: up to
   // +20 % at 2 notes a second, less when faster), so a step at ♩59 and one at ♩78 compare fairly
   const stepCap = (n: number) => Math.max(0.035, Math.min(0.2, 0.2 * Math.pow(2 / Math.max(n, 0.1), 1.16)));
-  const steps: { prec: boolean; pct: number; share: number }[] = [];
+  const steps: { prec: boolean; pct: number; share: number; item: string; bpm: number }[] = [];
   for (let i = 1; i < recs.length; i++) {
     const a = recs[i - 1];
     const b = recs[i];
     if (b.take.itemId === a.take.itemId && b.take.kind === 'timed' && cleanRec(a) && (b.take.click ?? 'all') === (a.take.click ?? 'all')) {
       const pct = (nps(b.take) / nps(a.take) - 1) * 100;
-      steps.push({ prec: a.label === 'precise', pct, share: pct / (100 * stepCap(nps(a.take))) });
+      steps.push({ prec: a.label === 'precise', pct, share: pct / (100 * stepCap(nps(a.take))), item: b.take.itemId, bpm: b.take.bpm });
     }
   }
+  // ACC-HARNESS (2026-12-09): two kinds of step say nothing about precision and are left out of the average: a catch-up
+  // step back to the tempo already held (the only step allowed past the cap, share > 1) and a step clamped at the item's
+  // target (the top tempo of that item, reached more than once)
+  const topOf = new Map<string, { bpm: number; n: number }>();
+  for (const r of recs) if (r.take.kind === 'timed') {
+    const t = topOf.get(r.take.itemId);
+    if (!t || r.take.bpm > t.bpm) topOf.set(r.take.itemId, { bpm: r.take.bpm, n: 1 });
+    else if (r.take.bpm === t.bpm) t.n++;
+  }
+  const fair = (s: { share: number; item: string; bpm: number }) => {
+    const t = topOf.get(s.item);
+    return s.share <= 1.001 && !(t && t.n > 1 && s.bpm === t.bpm);
+  };
   const avg = (xs: number[]) => (xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : NaN);
-  const pStep = avg(steps.filter((s) => s.prec).map((s) => s.share));
-  const sStep = avg(steps.filter((s) => !s.prec).map((s) => s.share));
+  const pStep = avg(steps.filter((s) => s.prec && fair(s)).map((s) => s.share));
+  const sStep = avg(steps.filter((s) => !s.prec && fair(s)).map((s) => s.share));
   const sh = await shot(page, 'tempo-topic-climb-390');
   judge('L-150, S-042, S-043', [
     [`the tempo rises after clean takes (same-item steps %: ${steps.map((s) => `${s.prec ? 'P' : 'S'}${s.pct.toFixed(1)}`).join(' ') || 'none'})`, steps.some((s) => s.pct > 0)],
-    [`a precise take earns a bigger step than a sloppy-clean one, as a share of the largest step at its speed (avg ${(100 * pStep).toFixed(0)} % vs ${(100 * sStep).toFixed(0)} % of the cap; shares ${steps.map((s) => `${s.prec ? 'P' : 'S'}${(100 * s.share).toFixed(0)}`).join(' ')})`, pStep > sStep],
+    [`a precise take earns a bigger step than a sloppy-clean one, as a share of the largest step at its speed (avg ${(100 * pStep).toFixed(0)} % vs ${(100 * sStep).toFixed(0)} % of the cap; shares ${steps.map((s) => `${s.prec ? 'P' : 'S'}${(100 * s.share).toFixed(0)}${fair(s) ? '' : '*'}`).join(' ')}; * = catch-up or at target, not averaged)`, pStep > sStep],
     ['steps are not one fixed grid (more than one step size)', new Set(steps.map((s) => s.pct.toFixed(0))).size > 1],
   ], `${seq} | ${sh}`);
   gate();

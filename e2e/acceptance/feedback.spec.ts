@@ -13,33 +13,46 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
   await page.locator('[data-coach-start]').click();
   const recs: TakeRec[] = [];
   let last = 0;
-  const plans: [string, Parameters<typeof flowTake>[4]][] = [
-    ['clean', {}],
-    ['right hand only (both asked)', { hands: ['R'] }],
-    ['same wrong note (E→F at note 3)', { wrong: { 2: 65 } }],
-    ['same wrong note again', { wrong: { 2: 65 } }],
-    ['clean', {}],
-  ];
-  for (let k = 0; k < plans.length; k++) {
-    const r = await flowTake(page, k + 1, last, plans[k][0], plans[k][1], { shotName: `fb-take${k + 1}-390` });
+  const play = async (label: string, plan: Parameters<typeof flowTake>[4]) => {
+    const r = await flowTake(page, recs.length + 1, last, label, plan, { shotName: `fb-take${recs.length + 1}-390` });
     recs.push(r);
     last = r.take.id;
-  }
+    return r;
+  };
+  // the item the coach asks next (a timed take armed after `last`, or a free take waiting behind its brief)
+  const nextItem = async () => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 60_000) {
+      const id = await page.evaluate((after) => {
+        const w = window as unknown as { __ttTake?: { id: number; itemId: string }; __ttPending?: { itemId: string } };
+        return w.__ttTake && w.__ttTake.id > after ? w.__ttTake.itemId : w.__ttPending?.itemId ?? '';
+      }, last);
+      if (id) return id;
+      await page.waitForTimeout(150);
+    }
+    return '';
+  };
+  await play('clean', {});
+  // ACC-HARNESS (2026-12-09): since L-156 a fresh learner's session opens on one hand (R, free time, then L), so the
+  // "one hand where both were asked" take waits for the first both-hands item, reached by clean takes
+  for (let k = 0; k < 6 && !/:RL:/.test(await nextItem()); k++) await play('clean (on to a both-hands item)', {});
+  const one = await play('right hand only (both asked)', { hands: ['R'] });
+  const nextAfterOne = await play('same wrong note (E→F at note 3)', { wrong: { 2: 65 } });
+  const wrongAgain = await play('same wrong note again', { wrong: { 2: 65 } });
+  await play('clean', {});
   const lines = await tap<Line>(page, 'Lines');
   const help = (await page.locator('[data-theory-link], [data-help], [aria-label*="About"]').count()) > 0 || (await page.getByRole('button', { name: /About|Why\?/ }).count()) > 0;
   const hdr = await page.locator('header, .screen-head').first().innerHTML().catch(() => '');
   test.info().annotations.push({ type: 'trace', description: recs.map((r) => `#${r.n} ${r.label}: ${r.take.itemId} ♩${r.take.bpm} → "${r.after.slice(0, 90)}"`).join(' || ') });
-  const one = recs[1];
-  const nextAfterOne = recs[2];
   judge('L-133 (one hand), S-106, S-107', [[`playing one hand where both were asked is named ("${one.after.slice(0, 90)}")`, /one hand|both hands|left hand|right hand only|LH|RH/i.test(one.after)], [`the diagnosis is one short line (${one.after.split(/\s+/).length} words)`, one.after.split(/\s+/).length <= 16]]);
   judge('L-134, S-109, S-111', [[`a clean other exercise (one hand) is neither pass nor fail: no tempo drop and no stage change (♩${one.take.bpm} → ♩${nextAfterOne.take.bpm}, ${one.take.itemId} → ${nextAfterOne.take.itemId})`, nextAfterOne.take.itemId === one.take.itemId && nextAfterOne.take.bpm === one.take.bpm]]);
   judge('S-108, S-112', [[`an imperfect diagnosis line is shown (matcher path) — the one-hand take's line names the misunderstanding`, /hand/i.test(one.after)]]);
-  const w1 = recs[2].after;
-  const w2 = recs[3].after;
+  const w1 = nextAfterOne.after;
+  const w2 = wrongAgain.after;
   judge('L-146', [[`the same error twice gets different wording ("${w1.slice(0, 50)}" / "${w2.slice(0, 50)}")`, w1 !== w2]]);
   // ACC-HARNESS (2026-12-08): note index 2 of a hands-together scale is the right hand's 2nd note (D), not E
   const nm = (p: number) => ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][p % 12];
-  const meant = nm(recs[2].take.notes[2].pitch);
+  const meant = nm(nextAfterOne.take.notes[2].pitch);
   judge('L-139, L-128 (specific)', [[`the wrong-note line names the played note (F) and the written one (${meant}) ("${w1.slice(0, 80)}")`, /\bF\b/.test(w1) && new RegExp(`\\b${meant}(?![♯♭])`).test(w1)]]);
   const cryptic = lines.filter((l) => /zero measures|measures? of \d|\(\+\d+|\bNaN\b|undefined|[a-z]+:[a-z]+:\d/.test(l.raw)).map((l) => l.raw);
   judge('L-137', [[`no cryptic strings in Toni's lines (${cryptic.join(' / ') || 'none'})`, cryptic.length === 0]]);
