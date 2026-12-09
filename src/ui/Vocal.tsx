@@ -583,7 +583,7 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
       </section>
 
       <button className="warmup-card vtool" onClick={() => setView({ kind: 'session', level: 'warmup', items: warmupItems(v.passed).filter((it) => itemFits(it, range)) })}>
-        <Glyph kind="breath" color={DOMAIN_COLOR.voice} size={38} />
+        <Glyph kind="warmup" color={DOMAIN_COLOR.voice} size={38} />
         <span className="vfam-text">
           <b>{t.vocalWarmup}</b>
           <small>{t.vocalWarmupHint}</small>
@@ -591,7 +591,7 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
       </button>
       {onSingAlong && (
         <button className="warmup-card vtool" onClick={onSingAlong}>
-          <Glyph kind="mic" color={DOMAIN_COLOR.voice} size={38} />
+          <Glyph kind="singalong" color={DOMAIN_COLOR.voice} size={38} />
           <span className="vfam-text">
             <b>{t.singAlongTitle}</b>
             <small>{t.singAlongHint}</small>

@@ -8,7 +8,8 @@ import { InstrumentArt } from './InstrumentArt';
 import { RecordingSettings } from './Recordings';
 import { PracticeCaptureSettings } from './PracticeCaptureSettings';
 import { Glyph, glyphForEmoji } from './Glyph';
-import { Icon, type IconKey } from './icons';
+import { Icon } from './icons';
+import { LineIcon } from './LineIcon';
 import { REGISTRATIONS } from '../audio/organ';
 import { defaultPacks, GOAL_NAMES, GOALS, PACKS, type Goal } from '../engine/path';
 import { courseOf, JAZZ_FOCUS_COURSES, type CourseId } from '../engine/courses';
@@ -389,11 +390,11 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
   // one row per course instrument, each opening the settings group that holds its device (exhaustive per course)
   const ROW_OF: Record<CourseId, { group: 'midi' | 'instrument' | 'input'; icon: string; hint: () => string } | null> = {
     ear: null,
-    keys: { group: 'midi', icon: 'keyboard', hint: () => `${midiHint} · ${he ? 'השהיה, אוקטבה, פדל' : 'latency, octave, pedal'}` },
-    drums: { group: 'midi', icon: 'keyboard', hint: () => `${midiHint} · ${he ? 'מפת התופים' : 'kit map'}` },
-    guitar: { group: 'instrument', icon: 'tuner', hint: () => `${tuningName('guitar')} · ${he ? 'יד, צליל' : 'hand, sound'}` },
-    bass: { group: 'instrument', icon: 'tuner', hint: () => `${tuningName('bass')} · ${he ? 'יד, צליל' : 'hand, sound'}` },
-    voice: { group: 'input', icon: 'mic', hint: () => (he ? `מיקרופון · סבילות ±${s.echoTolerance ?? 80}¢` : `Microphone · tolerance ±${s.echoTolerance ?? 80}¢`) },
+    keys: { group: 'midi', icon: 'piano', hint: () => `${midiHint} · ${he ? 'השהיה, אוקטבה, פדל' : 'latency, octave, pedal'}` },
+    drums: { group: 'midi', icon: 'drums', hint: () => `${midiHint} · ${he ? 'מפת התופים' : 'kit map'}` },
+    guitar: { group: 'instrument', icon: 'guitar', hint: () => `${tuningName('guitar')} · ${he ? 'יד, צליל' : 'hand, sound'}` },
+    bass: { group: 'instrument', icon: 'bass', hint: () => `${tuningName('bass')} · ${he ? 'יד, צליל' : 'hand, sound'}` },
+    voice: { group: 'input', icon: 'voice', hint: () => (he ? `מיקרופון · סבילות ±${s.echoTolerance ?? 80}¢` : `Microphone · tolerance ±${s.echoTolerance ?? 80}¢`) },
   };
   const courseRows: MyInst[] = myCourses.flatMap((c) => {
     const r = ROW_OF[c];
@@ -446,8 +447,8 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           <AccountSafety lang={lang} s={s} />
           {(onPlans || onAdmin) && (
             <Rows>
-              {onPlans && <Row icon={<RowIcon k="about" />} name={lang === 'he' ? 'מנויים ומחירים' : 'Plans & prices'} onClick={onPlans} data-open-plans="1" />}
-              {onAdmin && <Row icon={<RowIcon k="settings" />} name={lang === 'he' ? 'ניהול (מנהל)' : 'Admin'} onClick={onAdmin} data-open-admin="1" />}
+              {onPlans && <Row icon={<RowIcon k="plans" />} name={lang === 'he' ? 'מנויים ומחירים' : 'Plans & prices'} onClick={onPlans} data-open-plans="1" />}
+              {onAdmin && <Row icon={<RowIcon k="admin" />} name={lang === 'he' ? 'ניהול (מנהל)' : 'Admin'} onClick={onAdmin} data-open-admin="1" />}
             </Rows>
           )}
         </Group>
@@ -596,7 +597,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           </section>
         </Group>
 
-        <Group id="devices" page icon={<SetIcon k="instrument" />} title={he ? 'כלים וציוד' : 'Instruments & devices'} sub={he ? 'בדיקה, כלי הנגינה שלי' : 'Check, my instruments'}>
+        <Group id="devices" page icon={<SetIcon k="devices" />} title={he ? 'כלים וציוד' : 'Instruments & devices'} sub={he ? 'בדיקה, כלי הנגינה שלי' : 'Check, my instruments'}>
           <DevicesPanel
             settings={s}
             mine={
@@ -756,7 +757,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           )}
         </Group>
 
-        <Group id="about" icon={<SetIcon k="display" />} title={he ? 'אודות' : 'About'} sub={he ? 'גרסה, מה יש בפנים' : 'Version, what is inside'}>
+        <Group id="about" icon={<SetIcon k="about" />} title={he ? 'אודות' : 'About'} sub={he ? 'גרסה, מה יש בפנים' : 'Version, what is inside'}>
           <Rows>
             <Row icon={<RowIcon k="about" />} name={he ? 'גרסה' : 'Version'} end={<bdi dir="ltr">{APP_VERSION}</bdi>} />
             {onDepth && <Row icon={<RowIcon k="insights" />} name={he ? 'מה יש בפנים: העומק והמפות' : 'What’s inside: depth and maps'} onClick={onDepth} data-open-depth="1" />}
@@ -887,19 +888,22 @@ const openGroups = (): string[] => {
 
 /** One settings category: a row that opens and closes (remembered on this device). `#/settings/<id>` opens it. */
 /** Monochrome line icons for the settings categories (mature, clean UI — owner 2026-11-07). */
-/** The settings groups' symbols (Paper chrome cut, 2026-11-16). */
-const SET_ICON: Record<string, IconKey> = {
-  privacy: 'shield',
-  account: 'person',
-  language: 'globe',
-  learning: 'route',
-  instrument: 'quaver',
-  midi: 'pianokeys',
+/** The settings groups' symbols: the chrome's one line set (icon audit 2026-12-09), the same drawing as the section's
+ *  row on the Settings page, each group its own (tests/iconUnique.test.ts). */
+export const SET_ICON: Record<string, string> = {
+  privacy: 'privacy',
+  account: 'account',
+  language: 'language',
+  learning: 'practice',
+  devices: 'devices',
+  instrument: 'note',
+  midi: 'keyboard',
   input: 'mic',
   sound: 'speaker',
-  display: 'eye',
+  display: 'display',
+  about: 'about',
 };
-const SetIcon = ({ k }: { k: string }) => <Icon k={SET_ICON[k] ?? 'settings'} size={22} />;
+const SetIcon = ({ k }: { k: string }) => <LineIcon k={SET_ICON[k] ?? 'settings'} size={22} />;
 
 /** Settings on a computer (SPEC-DESKTOP §4, owner 2026-11-08): categories in a column, the chosen one as a page. */
 const PaneCtx = createContext<{ wide: boolean; desk: boolean; active: string; groups: string[] } | null>(null);

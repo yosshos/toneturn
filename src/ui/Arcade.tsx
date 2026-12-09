@@ -277,7 +277,10 @@ export const GAMES2: { id: 'drills' | 'highway' | 'flight' | 'melodypuzzle' | 'n
 
 /** The games list's head and the tools strip's name (the places' and tools' words live in navRegistry.ts). */
 /** Each place's thin line icon (IA 2026-12-07; the Licks row is Encore's card). */
-const PLACE_LINE: Record<string, string> = { repertoire: 'rep', improv: 'improv', drills: 'drills', licks: 'encore', games: 'games', lessons: 'lessons', exams: 'exams', puzzle: 'prog', classical: 'classical' };
+// Icon audit 2026-12-09: every tile of the page its own drawing (tests/iconUnique.test.ts); the Styles row is 'styles'.
+export const PLACE_LINE: Record<string, string> = { repertoire: 'rep', improv: 'improv', drills: 'drills', licks: 'encore', games: 'games', lessons: 'lessons', exams: 'exams', puzzle: 'puzzle', classical: 'classical' };
+/** The Styles row's icon (App builds the row under Play). */
+export const STYLES_LINE = 'styles';
 const HUB_TX = {
   tools: { en: 'Tools', he: 'כלים' },
   games: { en: ['Games', 'By type, topic and difficulty'], he: ['משחקים', 'לפי סוג, נושא וקושי'] },
@@ -312,9 +315,9 @@ const COURSE_SOCIAL: CourseId[] = ['ear'];
 export const COURSE_GAME_CAT: Record<CourseId, GameCat> = { ear: 'ear', voice: 'voice', keys: 'instrument', guitar: 'instrument', bass: 'instrument', drums: 'instrument' };
 /** Each game's note-head symbol and its category colour (0.61, SPEC-REDESIGN: no emoji). */
 export const GAME_GLYPH: Record<string, GlyphKind> = {
-  melody: 'echo', rhythm: 'rhythm', truefalse: 'theory', ghost: 'ghost', duel: 'duel', daily: 'calendar', 'rush-chord': 'chords', 'rush-note': 'sight', 'rush-keysig': 'theory', 'rush-interval': 'intervals',
-  'rush-progression': 'prog', 'rush-fretboard': 'guitar', peakhunter: 'eq', highway: 'rhythm', flight: 'sing', melodypuzzle: 'puzzle', nametune: 'name', drills: 'scales', tuneup: 'tune', pitchmemory: 'memory', groove: 'groove',
-  'rush-voicing': 'voicingspy', reharm: 'reharm', 'rush-standard': 'standard', 'rush-scale': 'scalerush', transcribe: 'transcribe', bhtime: 'bhtime', riffecho: 'riff', polylock: 'polylock',
+  melody: 'echo', rhythm: 'rhythm', truefalse: 'theory', ghost: 'ghost', duel: 'duel', daily: 'calendar', 'rush-chord': 'chords', 'rush-note': 'sight', 'rush-keysig': 'keysig', 'rush-interval': 'intervals',
+  'rush-progression': 'prog', 'rush-fretboard': 'fretboard', peakhunter: 'eq', highway: 'highway', flight: 'sing', melodypuzzle: 'puzzle', nametune: 'name', drills: 'scales', tuneup: 'tuneup', pitchmemory: 'memory', groove: 'groove',
+  'rush-voicing': 'voicingspy', reharm: 'reharmspot', 'rush-standard': 'standard', 'rush-scale': 'scalerush', transcribe: 'transcribe', bhtime: 'bhtime', riffecho: 'riff', polylock: 'polylock',
   'rudiment-rush': 'rudrush', 'groove-off': 'grooveoff', land: 'landit', 'groove-echo': 'grooveecho', 'odd-echo': 'oddecho', 'time-lock': 'timelock', 'ghost-control': 'ghostctl',
   playback: 'playback', voicingsprint: 'vsprint', changerace: 'changerace', walkchanges: 'walkchanges', rootsear: 'rootsear', harmonyhold: 'harmonyhold', singinterval: 'singinterval', kitread: 'kitread', namegroove: 'namegroove',
   // AUDIT-GAMES §4.2 new games (2026-11-15).

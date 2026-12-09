@@ -11,7 +11,7 @@ export const FAMILY_GLYPH: Record<string, GlyphKind> = {
   // PIANO_JAZZ: the jazz-piano families.
   'k-sixdim': 'sixdim', 'k-bebop': 'bebop', 'k-reharm': 'reharm',
   // Colours of the diminished: the diminished chord's symbol (its colours grow out of it).
-  'k-dimcol': 'sixdim',
+  'k-dimcol': 'dimcol',
   // SPEC-KEY-SESSION: a chromatic note leading into a triad (approach licks); a broken octave leaping (more in the key).
   'k-keylick': 'keylick', 'k-keyx': 'keyx',
   // THEORY_PLAY: theory you play (two stacked triads).
@@ -103,7 +103,7 @@ export const TOPIC_GLYPH: Record<string, GlyphKind> = {
 };
 /** Games sitting in a unit (they all used to be one puzzle piece). */
 export const GAME_STEP_GLYPH: Record<string, GlyphKind> = {
-  'rush-interval': 'intervals', 'rush-chord': 'chords', 'rush-progression': 'prog', highway: 'rhythm', melodypuzzle: 'puzzle', nametune: 'name', flight: 'sing', 'rush-note': 'sight', 'rush-keysig': 'theory', 'rush-fretboard': 'fretboard', peakhunter: 'eq', drills: 'scales', licks: 'lick', transcribe: 'transcribe',
+  'rush-interval': 'intervals', 'rush-chord': 'chords', 'rush-progression': 'prog', highway: 'highway', melodypuzzle: 'puzzle', nametune: 'name', flight: 'sing', 'rush-note': 'sight', 'rush-keysig': 'keysig', 'rush-fretboard': 'fretboard', peakhunter: 'eq', drills: 'scales', licks: 'lick', transcribe: 'transcribe',
   // Drum games P1 (DRUMS_NICHE_PLAN §3).
   land: 'landit', 'groove-echo': 'grooveecho', 'odd-echo': 'oddecho', 'time-lock': 'timelock', 'ghost-control': 'ghostctl', 'rudiment-rush': 'rudrush', 'groove-off': 'grooveoff',
   // PIANO_JAZZ P2: repertoire steps and the advanced games as bonus steps (their Arcade symbols).

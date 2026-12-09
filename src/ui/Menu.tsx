@@ -28,19 +28,19 @@ interface Props {
 }
 
 /** The menu rows' symbols (Paper chrome cut, 2026-11-16). */
-const MENU_ICON: Partial<Record<NavId, IconKey>> = {
+export const MENU_ICON: Partial<Record<NavId, IconKey>> = {
   placement: 'compass',
   friends: 'people',
   badges: 'medal',
   settings: 'settings',
   tuner: 'gauge',
   chordfinder: 'chordgrid',
-  chordbuilder: 'chordgrid',
+  chordbuilder: 'chordstack',
   metronome: 'metronome',
   drone: 'levels',
   groove: 'wave',
   slowdown: 'clock',
-  mixer: 'speaker',
+  mixer: 'sliders',
   alltools: 'more',
   diagnostics: 'mic',
 };
