@@ -1256,6 +1256,10 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   const askDrums = !!(drill.drums || drill.band) && !useMidi && !drumBlocked && drumsOk === undefined && !!onDrums;
   const prep = usePrep(drill);
   const startRef = useRef<(() => Promise<void>) | null>(null);
+  // 2026-12-09 (one take uploaded twice, k-sharm:hl-3b:9:R:op0): the auto count-in's start and a note on the keys (or Play)
+  // could both start a take while the first still awaited the audio unlock (phase still 'ready'): two takes ran on the
+  // same input and both were graded, stored and sent. One take at a time.
+  const running = useRef(false);
   // An open brief (a new task kind) never auto-starts: the count-in waits for Ready (owner 2026-11-24).
   const briefOpen = !!brief?.open && !drill.untimed;
   // SPEC-PLAYBACK-VISUAL §2.5 (owner 2026-12-06, "basic squares while a passage plays, not in step with its length"): the
@@ -1335,7 +1339,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hold, autoGo]);
   if (drill.untimed) return <UntimedTake drill={drill} lang={lang} cal={cal} onDone={onDone} />;
-  const start = async () => {
+  const startTake = async () => {
     // a Play press while held counts as the auto-start: the lifted hold never starts the take a second time (review 3 N1)
     autoFired.current = true;
     if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
@@ -1786,6 +1790,15 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     // The pedal (B5 / G6) is graded inside the analysis now, per change, so its marks reach the staff.
     const m = analyzeTake(drill, bpm, heardNotes, cal, { mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}) });
     done(m, heardNotes);
+  };
+  const start = async () => {
+    if (running.current) return;
+    running.current = true;
+    try {
+      await startTake();
+    } finally {
+      running.current = false;
+    }
   };
   startRef.current = start;
   return (

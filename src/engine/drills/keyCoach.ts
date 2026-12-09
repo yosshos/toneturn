@@ -17,7 +17,7 @@ import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { endTempo, measureBpm, measureDue, warmRedoBpm, warmUnder } from './warmUp';
 import { itemTargetBpm } from './plan';
-import { bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
+import { nextStretch, STRETCH, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
@@ -1701,8 +1701,16 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       // back to the last clean pulse and a clean take there is the limit; missing the start lowers it 10 % (U4); failing
       // again after a step back is the limit (#3)
       const tp = unitAt(d, s, ks.target, ks.eighths.includes(comfortKey(d)));
-      const targetBpm = snapDown((ks.target * 60) / per + 0.5);
+      let targetBpm = snapDown((ks.target * 60) / per + 0.5);
       if (clean) {
+        // owner 2026-12-09: a clean take at the target opens a stretch goal (stages.ts nextStretch) — the climb goes on
+        if (STRETCH.on && !ks.back && !(rotating && ks.meet < level.specs.length - 1) && (here.bpm >= targetBpm || at >= ks.target - 1e-6)) {
+          const nt = nextStretch(Math.max(ks.target, at), d);
+          if (nt > at + 1e-6) {
+            ks.target = nt;
+            targetBpm = snapDown((ks.target * 60) / per + 0.5);
+          }
+        }
         ks.bad = 0;
         ks.almost = 0;
         ks.good = here;
