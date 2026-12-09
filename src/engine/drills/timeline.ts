@@ -423,7 +423,8 @@ const CLICK_NOTICE: Record<Exclude<ClickMode, 'all'>, (gap: Gap) => T2> = {
       ? PHRASES.clickGap
       : { en: `${barsEn(g[0])[0].toUpperCase()}${barsEn(g[0]).slice(1)} with the click, ${barsEn(g[1])} without.`, he: `${barsHe(g[0])} עם קליק, ${barsHe(g[1])} בלי.` },
   and: () => ({ en: 'The click only on the "and"s.', he: 'הקליק רק על ה״וְ״.' }),
-  fade: () => ({ en: 'The click fades out after two bars.', he: 'הקליק נעלם אחרי שתי תיבות.' }),
+  // legacyClickHeard: two full bars, two with the 1 only, then none
+  fade: () => ({ en: 'Two bars of click, then the 1 only, then none.', he: 'שתי תיבות קליק, אחר כך רק 1, ואז בלי.' }),
 };
 
 /**
