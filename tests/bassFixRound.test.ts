@@ -131,12 +131,20 @@ describe('N3 untimed note finding (read L1)', () => {
     expect(untimedPitch(fr(33, 0).slice(0, 3), { pitchFrom: 40, pitchTo: 120 })).toBeNull();
   });
 
-  it('untimed items are off the tempo ladder: target = start, the goal never moves, 3 clean takes on 2 days pass', () => {
+  // owner 2026-12-09: sessions, and a session counts toward the spread only with ≥ 3 takes (measureSession.ts
+  // SESSION_MIN_TAKES: one take every 2 h never farms). An untimed item is never pulsed, so it has no cold record and
+  // keeps the 3-clean-takes-in-2-sessions path; 2 + 1 takes on 2 days no longer pass.
+  it('untimed items are off the tempo ladder: target = start, the goal never moves, 3 clean takes in each of 2 sessions pass', () => {
     for (const d of untimed) {
       const t = itemTargetBpm(d);
       expect(t).toBe(d.startBpm);
       let st: ItemState = newItem(d);
       for (const at of ['2026-11-07T10:00:00Z', '2026-11-07T10:05:00Z', '2026-11-08T10:00:00Z']) st = applyTake(st, take('clean'), st.goalBpm, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
+      expect(itemPass(st, d.startBpm, t).target).toBe(false);
+      for (const at of ['2026-11-08T10:01:00Z', '2026-11-08T10:02:00Z']) st = applyTake(st, take('clean'), st.goalBpm, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
+      // day 1 still has 2 takes: one counting session
+      expect(itemPass(st, d.startBpm, t).target).toBe(false);
+      for (const at of ['2026-11-09T10:00:00Z', '2026-11-09T10:01:00Z', '2026-11-09T10:02:00Z']) st = applyTake(st, take('clean'), st.goalBpm, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
       expect(st.goalBpm).toBe(d.startBpm);
       expect(itemPass(st, d.startBpm, t).target).toBe(true);
     }
@@ -328,7 +336,8 @@ describe('N12 / N13 technique steps: workout credit and old 1-star facts', () =>
     for (const d of levelDrills(lv, order)) {
       const t = itemTargetBpm(d);
       let st: ItemState = { ...newItem(d), goalBpm: t };
-      for (const at of ['2026-11-07T11:00:00Z', '2026-11-07T11:05:00Z', '2026-11-08T11:00:00Z']) st = applyTake(st, take('clean'), t, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
+      // owner 2026-12-09: a session counts toward the spread only with ≥ 3 takes (measureSession.ts SESSION_MIN_TAKES)
+      for (const at of ['2026-11-07T11:00:00Z', '2026-11-07T11:05:00Z', '2026-11-07T11:10:00Z', '2026-11-08T11:00:00Z', '2026-11-08T11:05:00Z', '2026-11-08T11:10:00Z']) st = applyTake(st, take('clean'), t, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
       items[d.itemId] = st;
     }
     return items;

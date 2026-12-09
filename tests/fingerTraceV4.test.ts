@@ -202,12 +202,14 @@ describe('fingerEvidence (§2.3, §3.1)', () => {
 
 describe('the interim cold rule (§9.8 item 7)', () => {
   const now = Date.parse('2026-11-28T12:00:00Z');
-  it('cold after ≥ 1 h since any item of the cell, and never on a day the cell had a fingering take', () => {
+  // owner 2026-12-09: one session gap for every cold check (measureSession.ts COLD_GAP_H = 2 h), the 1 h interim rule is gone
+  it('cold after ≥ 2 h since any item of the cell, and never on a day the cell had a fingering take', () => {
     const items = { 'scales:scale:2:L:o2': { last: '2026-11-28T11:30:00Z', takes: 3 }, 'scales:scale:3:RL:o2': { last: '2026-11-28T11:59:00Z', takes: 1 } };
     const cell = 'scales:scale:2:o2';
     expect(cellLastTake(items, cell)).toBe(Date.parse('2026-11-28T11:30:00Z'));
     expect(interimCold({ lastTakeAt: cellLastTake(items, cell), now, soundedToday: false })).toBe(false);
-    expect(interimCold({ lastTakeAt: Date.parse('2026-11-28T10:30:00Z'), now, soundedToday: false })).toBe(true);
+    expect(interimCold({ lastTakeAt: Date.parse('2026-11-28T10:30:00Z'), now, soundedToday: false })).toBe(false); // 1.5 h: not cold
+    expect(interimCold({ lastTakeAt: Date.parse('2026-11-28T10:00:00Z'), now, soundedToday: false })).toBe(true); // 2 h: cold
     expect(interimCold({ lastTakeAt: null, now, soundedToday: false })).toBe(true);
     expect(interimCold({ lastTakeAt: null, now, soundedToday: true })).toBe(false);
   });

@@ -43,8 +43,15 @@ describe('set-once item dates (applyTake)', () => {
     expect(st.firstClean).toEqual({ at: day(1), bpm: 100 });
     expect(st.channels?.['page-sight']?.at).toBe(day(1));
     expect(st.closedAt).toBeUndefined();
+    // owner 2026-12-09: a session counts toward the spread only with ≥ 3 takes (measureSession.ts SESSION_MIN_TAKES),
+    // so each of the 2 sessions has 3 takes (1 h apart: one session). The pass closes on the 2nd session's 3rd take; the
+    // date is its qualifying date (closedQualifyingDate: the first take of the closing session, which counts once it has 3)
     st = applyTake(st, clean(100), 100, day(1, 11), undefined, { channel: 'page-sight' }).state;
+    st = applyTake(st, clean(100), 100, day(1, 12), undefined, { channel: 'page-sight' }).state;
     st = applyTake(st, clean(100), 100, day(2), undefined, { channel: 'page-sight' }).state;
+    st = applyTake(st, clean(100), 100, day(2, 11), undefined, { channel: 'page-sight' }).state;
+    expect(st.closedAt).toBeUndefined();
+    st = applyTake(st, clean(100), 100, day(2, 12), undefined, { channel: 'page-sight' }).state;
     expect(st.closedAt).toBe(day(2));
     expect(st.channels?.['page-sight']?.at).toBe(day(1));
     // a later target rise never moves or clears the date

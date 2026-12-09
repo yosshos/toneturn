@@ -39,14 +39,18 @@ describe('one tier rule: a pass record carries its exercise tier, on every area'
     }, 300_000);
   }
 
-  it('Time and Touch (keys) reach Level 3 once their levels up to the fourth tier are passed (three exercises at ≥ 3)', () => {
+  // Since area measure M1 (SPEC-AREA-MEASURE §4, owner Q1) a drill area's ready tier is confirmed by the cold-takes
+  // promotion round before it shows as the level: these passes carry no cold takes, so the tier rule shows as the READY
+  // tier (the round the row waits for), not the promoted level.
+  it('Time and Touch (keys) are ready for Level 3 once their levels up to the fourth tier are passed (three exercises at ≥ 3)', () => {
     for (const id of ['time', 'touch']) {
       const axis = axesOf('keys').find((a) => a.id === id)!;
       const exs = instrumentExercises('keys', axis);
       const items: Record<string, ItemState> = {};
       for (const e of exs.filter((x) => x.tier <= 4)) passed(items, e.id, e.id.replace(/-\d+$/, ''), 4);
       const row = courseAreas('keys', { items }).find((r) => r.area === id)!;
-      expect(row.level ?? -1, id).toBeGreaterThanOrEqual(3);
+      const ready = Math.max(row.level ?? -1, row.round?.kind === 'cold-takes' ? row.round.tier : -1);
+      expect(ready, id).toBeGreaterThanOrEqual(3);
     }
   }, 300_000);
 });
