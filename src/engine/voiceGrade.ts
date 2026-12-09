@@ -12,6 +12,28 @@ import { hzToMidi, midiToHz } from './pitch';
 import { segmentNotes } from './memory';
 import { Follower, gradeMotif, gradeRubato, gradeTrade, reentryOffset, rejoinAt, synthRubato, tradeOpening, tradeTurns, type TradeTurn } from './voiceP2';
 import type { PNote } from './improvPhrasing';
+import { activityClick, countInBeats, type ActivityClick } from './drills/timeline';
+import type { TimeSpec } from './vocal';
+
+/** A time item's count-in in beats: the one time engine's (a bar of its meter, two when a beat is slower than 1 s). */
+export const timeCountIn = (ts: Pick<TimeSpec, 'bpm' | 'meter'>): number => countInBeats(ts.meter, 60 / ts.bpm);
+/** Seconds from the first count-in click to beat 1 of a time item. */
+export const timeLead = (ts: Pick<TimeSpec, 'bpm' | 'meter'>): number => timeCountIn(ts) * (60 / ts.bpm);
+/**
+ * A time item's click in drill terms (one time engine): clicks only on 2 and 4, on 1 and 3, on 1, or a silent stretch
+ * (the inner clock) — so `clickNotice` announces it and a clean take credits the inner clock. Clicks on the group starts
+ * of an odd meter (5/8 as 3+2: [0, 3]) are its full click.
+ */
+export function timeClick(ts: Pick<TimeSpec, 'meter' | 'clickOn' | 'silent'> | undefined): ActivityClick {
+  if (!ts) return {};
+  if (ts.silent) return activityClick({ silentBars: Math.max(1, Math.round((ts.silent[1] - ts.silent[0]) / ts.meter)) });
+  const on = ts.clickOn?.join(',');
+  if (!on || ts.meter % 2 === 1 || ts.meter > 4) return ts.clickOn && ts.clickOn.length === 1 && ts.clickOn[0] === 0 ? { click: 'one' } : {};
+  if (on === '1,3') return { click: '24' };
+  if (on === '0,2') return { click: '13' };
+  if (on === '0') return { click: 'one' };
+  return {};
+}
 
 /** The level's own rule dominates: a take that misses it cannot pass on the other metrics. */
 const gated = (g: TakeGrade, key: number): TakeGrade => ({ ...g, score: Math.round(g.score * (0.4 + 0.6 * key) * 1000) / 1000 });
@@ -41,9 +63,10 @@ export function timeWindow(item: VocalItem): number {
 export function timeClicks(item: VocalItem, st = isVoice2Level(item.level)): NoteEvent[] {
   const ts = item.time!;
   const beat = 60 / ts.bpm;
-  const lead = ts.meter * beat;
+  const n = timeCountIn(ts);
+  const lead = n * beat;
   const out: NoteEvent[] = [];
-  for (let k = 0; k < ts.meter; k++) out.push(st ? { midi: 0, start: k * beat, duration: 0.05, velocity: k === 0 ? 1 : 0.8, perc: 'tick' } : { midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: 'wood' });
+  for (let k = 0; k < n; k++) out.push(st ? { midi: 0, start: k * beat, duration: 0.05, velocity: k % ts.meter === 0 ? 1 : 0.8, perc: 'tick' } : { midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: 'wood' });
   for (let b = 0; b < ts.bars * ts.meter; b++) {
     if (ts.silent && b >= ts.silent[0] && b < ts.silent[1]) continue;
     if (ts.clickOn && !ts.clickOn.includes(b % ts.meter)) continue;
@@ -71,7 +94,7 @@ export function timeTakeOnsets(item: VocalItem, onsets: readonly number[], hidde
   const from = ts.call?.length ? (ts.answerAt ?? 0) * beat - win : -Infinity;
   const kept = all.filter((x) => x.t >= from);
   if (blanked) {
-    const lead = ts.meter * beat;
+    const lead = timeLead(ts);
     const clicks = timeClicks(item, true).filter((e) => e.perc).map((e) => e.start - lead);
     const grid = ts.hits.map((b) => b * beat);
     gridMatch(kept.map((x) => x.t), grid, win).forEach((k, i) => {
@@ -327,7 +350,8 @@ export function collaParts(plan: SongPlan, from: number, to: number, freeUntil: 
 export function gradeCollaSong(item: VocalItem, frames: SungFrame[], plan: SongPlan, from: number, to: number, rejoin: number | null): SongResult & { follow: number; reentry: number | null } {
   const s = item.song!;
   const { split, free, tempo } = collaParts(plan, from, to, s.freeUntil ?? 1);
-  const countAt = rejoin === null ? Infinity : rejoin - plan.meter * plan.beat;
+  // the band's count back in (rejoinAt: the one time engine's count-in)
+  const countAt = rejoin === null ? Infinity : rejoin - countInBeats(plan.meter, plan.beat) * plan.beat;
   const r = gradeRubato(frames.filter((f) => f.t < countAt), free.map((n) => n.midi), free.map((n) => n.phrase), songTol(item));
   const freePh: PhraseScore[] = r.phrases.map((p) => ({ i: p.i, pitch: p.score, time: null, breath: 1, score: p.score, sung: p.reached, notes: p.notes }));
   let tempoPh: PhraseScore[];

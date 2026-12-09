@@ -17,6 +17,7 @@ import { piano } from './services';
 import { Icon } from './icons';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
+import { countInBeats } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 type Tab = 'sentence' | 'find' | 'transpose';
@@ -182,6 +183,8 @@ function FindPanel({ lang, learned, library, inst, dayKey, opts, seed, onSeed, o
   const ps = useMemo(() => (a ? passage(a, library, seed) : null), [a?.id, library, seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const bpm = 92;
   const beatS = 60 / bpm;
+  // the count-in: the one time engine's (a bar of 4, two when a beat is slower than 1 s)
+  const COUNT = countInBeats(4, beatS);
   const [running, setRunning] = useState(false);
   const [beat, setBeat] = useState<number | null>(null);
   const [res, setRes] = useState<FindResult | null>(null);
@@ -214,10 +217,9 @@ function FindPanel({ lang, learned, library, inst, dayKey, opts, seed, onSeed, o
     setRes(null);
     taps.current = [];
     setRunning(true);
-    const COUNT = 4;
     const d = lickDrill(ps.joined.lick, dayKey, inst, opts);
     const s = lickSound(d, bpm);
-    // the count-in (4) and a click on every beat of the passage (the timing-cue rule), the passage after the count-in
+    // the count-in (COUNT) and a click on every beat of the passage (the timing-cue rule), the passage after the count-in
     const clicks: NoteEvent[] = Array.from({ length: COUNT + total }, (_, k) => ({ midi: 96, start: 0.05 + k * beatS, duration: 0.04, velocity: k < COUNT ? (k ? 0.4 : 0.5) : k % 4 ? 0.14 : 0.22, perc: (k % 4 ? 'click' : 'accent') as 'click' | 'accent' }));
     const events: NoteEvent[] = [...clicks, ...s.events.map((e) => ({ ...e, start: e.start + COUNT * beatS }))];
     await piano.unlock();
@@ -243,7 +245,7 @@ function FindPanel({ lang, learned, library, inst, dayKey, opts, seed, onSeed, o
     if (!running || !t0.current) return;
     taps.current.push((performance.now() - t0.current) / 1000 / beatS);
   };
-  const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(3, Math.floor(beat + 4))) : 4 + (Math.floor(beat) % 4);
+  const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(COUNT - 1, Math.floor(beat + COUNT))) : COUNT + (Math.floor(beat) % 4);
   const pos = beat === null ? 0 : Math.max(0, Math.min(1, beat / total));
   return (
     <div className="ev-panel" data-ev-find={a.id}>
@@ -261,7 +263,7 @@ function FindPanel({ lang, learned, library, inst, dayKey, opts, seed, onSeed, o
         {res && <i className="ev-target" style={{ left: `${(ps.target.from * 100) / total}%`, width: `${((ps.target.to - ps.target.from) * 100) / total}%` }} />}
         <i className="ev-now" style={{ left: `${pos * 100}%` }} data-ev-now={running ? '1' : undefined} />
       </div>
-      {running && <BeatDots countIn={4} beats={4} now={countNow} />}
+      {running && <BeatDots countIn={COUNT} beats={4} now={countNow} />}
       {res && (
         <p className={`ev-result ${res.hit ? 'ok' : 'miss'}`} data-ev-result={res.hit ? 'hit' : 'miss'}>
           {res.hit ? tx.found : tx.missed}

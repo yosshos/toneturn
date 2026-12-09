@@ -21,6 +21,7 @@ import { piano } from './services';
 import { Icon } from './icons';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
+import { countInBeats } from '../engine/drills/timeline';
 import '../newgames.css';
 import '../rotation.css';
 
@@ -145,7 +146,9 @@ export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab 
   const nxI = beat === null ? 0 : sheet.cells.findIndex((c) => c.at > beat + 1e-6);
   const nx = nxI >= 0 ? sheet.cells[nxI] : null;
   const shown = now >= 0 ? sheet.cells[now] : (nx ?? sheet.cells[0]);
-  const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(3, Math.floor(beat + 4))) : 4 + (Math.floor(beat) % sheet.meter);
+  // the count-in as the backing counts it (chartBacking: the one time engine's, a bar of 4, two when slow)
+  const countN = countInBeats(4, beatS);
+  const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(countN - 1, Math.floor(beat + countN))) : countN + (Math.floor(beat) % sheet.meter);
   const pages = Math.ceil(sheet.bars / PAGE);
   const bars = Array.from({ length: Math.min(PAGE, sheet.bars - page * PAGE) }, (_, i) => page * PAGE + i);
   // a rare thought over a V on view: one line under the sheet (the ♭9 relative's minor only when the bass moves to it)
@@ -253,7 +256,7 @@ export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab 
           </div>
         )}
       </div>
-      {running && <BeatDots countIn={4} beats={sheet.meter} meter={sheet.meter} now={countNow} />}
+      {running && <BeatDots countIn={countN} beats={sheet.meter} meter={sheet.meter} now={countNow} />}
       {grade &&
         (grade.notes ? (
           <ul className="is-stats rs-stats" data-hw-result={Math.round(grade.score * 100)}>

@@ -4,6 +4,7 @@
 // Pure: patterns, windows, grading, the run state.
 
 import type { DynName } from './courseSocial';
+import { countInBeats } from './drills/timeline';
 
 export type Lane = 'L' | 'R';
 export interface PolyRound {
@@ -123,13 +124,14 @@ export interface PolyBacking {
   responseEnd: number;
 }
 
-/** One bar of count-in (clicks on the beats), the guide (both voices) for GUIDE_BARS, the bar's 1 to the end. */
+/** The count-in (the one time engine's: a bar of beats, two when a beat is slower than 1 s), the guide (both voices) for GUIDE_BARS, the bar's 1 to the end. */
 export function polyBacking(r: PolyRound, bpm: number, bars = POLY_BARS): PolyBacking {
   const beat = 60 / bpm;
   const bb = barBeatsOf(r);
   const clicks: PolyBacking['clicks'] = [];
-  for (let i = 0; i < bb; i++) clicks.push({ t: i * beat, accent: i === 0, count: true });
-  const responseAt = bb * beat;
+  const ci = countInBeats(bb, beat);
+  for (let i = 0; i < ci; i++) clicks.push({ t: i * beat, accent: i % bb === 0, count: true });
+  const responseAt = ci * beat;
   const wood: number[] = [];
   const drums: ('k' | 's')[] = [];
   const hats: number[] = [];

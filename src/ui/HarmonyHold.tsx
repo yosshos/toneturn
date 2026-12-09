@@ -16,6 +16,7 @@ import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
 import { piano } from './services';
+import { countInAt } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -173,9 +174,11 @@ export function HarmonyHold({ lang, settings, saved, onSave, onExit, onResult, b
       return;
     }
     setPhase('count');
-    const countIn = 4 * beat;
+    // the one time engine's count-in (a bar, two when a beat is slower than 1 s)
+    const countN = countInAt(bpm);
+    const countIn = countN * beat;
     const end = countIn + 4 * take.chords.length * beat;
-    const clicks = Array.from({ length: 4 }, (_, i) => ({ t: i * beat, accent: i === 0, count: true }));
+    const clicks = Array.from({ length: countN }, (_, i) => ({ t: i * beat, accent: i % 4 === 0, count: true }));
     // `play` schedules 60 ms ahead, `playTimeline` 120 ms (as Riff Echo lines them up)
     void piano.play(holdEvents(take, bpm, countIn + 0.06), end + 0.4, ac.signal).catch(() => {});
     const id = window.setInterval(() => {

@@ -5,7 +5,7 @@
 // Engine: src/engine/euclid.ts.
 
 import { useEffect, useRef, useState } from 'react';
-import { EUCLID_COUNT_IN, EUCLID_CYCLES, EUCLID_ITEMS, euclidAnswer, euclidItem, euclidLevel, euclidOver, euclidPpm, euclidResult, euclidWhy, isEuclidSave, judgeSlots, judgeTaps, newEuclidSave, onsetsOf, patternFrom, type EuclidItem, type EuclidSave } from '../engine/euclid';
+import { euclidCountIn, EUCLID_CYCLES, EUCLID_ITEMS, euclidAnswer, euclidItem, euclidLevel, euclidOver, euclidPpm, euclidResult, euclidWhy, isEuclidSave, judgeSlots, judgeTaps, newEuclidSave, onsetsOf, patternFrom, type EuclidItem, type EuclidSave } from '../engine/euclid';
 import { startTier, tierAllowed, type DynName } from '../engine/gameTiers';
 import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
@@ -74,9 +74,10 @@ type Phase = 'setup' | 'listen' | 'build' | 'tap' | 'answered' | 'over';
 /** Count-in (woodblock, two pulses apart), then EUCLID_CYCLES cycles: a click on every pulse, the hits on the drum. */
 function circleTimeline(item: EuclidItem, ppm: number, withHits: boolean) {
   const pulse = 60 / ppm;
-  const lead = EUCLID_COUNT_IN * 2 * pulse;
+  const n = euclidCountIn(ppm);
+  const lead = n * 2 * pulse;
   const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-  for (let k = 0; k < EUCLID_COUNT_IN; k++) clicks.push({ t: k * 2 * pulse, accent: k === 0, count: true });
+  for (let k = 0; k < n; k++) clicks.push({ t: k * 2 * pulse, accent: k % 4 === 0, count: true });
   const wood: number[] = [];
   const drums: ('k' | 's')[] = [];
   const on = onsetsOf(item.pattern);
@@ -135,13 +136,14 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
     }
     if (a.signal.aborted) return false;
     const pulseMs = 60000 / tempo;
-    const lead = EUCLID_COUNT_IN * 2 * pulseMs;
+    const countN = euclidCountIn(tempo);
+    const lead = countN * 2 * pulseMs;
     origin.current = performance.now() + 120 + lead;
     const watch = window.setInterval(() => {
       const ms = performance.now() - origin.current;
       if (ms < 0) {
         const c = Math.floor((ms + lead) / (2 * pulseMs));
-        setCountNow(c >= 0 && c < EUCLID_COUNT_IN ? c : -1);
+        setCountNow(c >= 0 && c < countN ? c : -1);
         setPulseNow(-1);
       } else {
         const p = Math.floor(ms / pulseMs);
@@ -344,7 +346,7 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
         </span>
       </div>
       <div className="eu-stage">
-        <BeatDots countIn={EUCLID_COUNT_IN} beats={0} now={countNow} />
+        <BeatDots countIn={euclidCountIn(ppm)} beats={0} now={countNow} />
         <RhythmCircle n={shown.n} pattern={circlePattern} size={248} now={nowSlot} onToggle={phase === 'build' ? toggle : undefined} marks={answered ? verdict?.marks : undefined} ghost={ghost} />
       </div>
       <p className="hn-ask">

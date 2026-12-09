@@ -3,7 +3,8 @@
 // Taps are in ms from the response start and are expected to be latency-corrected already (R8: the caller
 // subtracts settings.tapLatencyMs before grading, as for every rhythm-read item).
 
-import type { ClickPattern } from './lesson';
+import type { ClickPattern, RhythmReadQuestion } from './lesson';
+import { activityClick, NO_COUNT_IN, type ActivityClick } from './drills/timeline';
 import { gradeReading, onsetBeats, type Rhythm, type RhythmLevel } from './rhythm';
 
 export interface Click {
@@ -99,16 +100,30 @@ export function applyClicks(clicks: { t: number; accent: boolean }[], pattern: C
 }
 
 /**
+ * One time engine (owner 2026-12-09): the click of a rhythm-read item in drill terms — its pattern, clicks that stop after
+ * `silentAfterBars`, or a tempo-from-memory reference that stops. `clickNotice` of it is the line shown before the take
+ * (Lesson ReadPrompt), and a clean take through it credits the inner clock (progress resultFromSession).
+ */
+export function readClick(q: Pick<RhythmReadQuestion, 'clicks' | 'silentAfterBars' | 'tempoGoal' | 'byEar'>): ActivityClick {
+  // tempo from memory with no reference: no click at all is the exercise (the prompt says "No click"); with a reference,
+  // the clicks stop after it
+  if (q.tempoGoal) return q.tempoGoal.withClicks ? activityClick({ silentAfterBars: 0 }) : {};
+  return activityClick({ pattern: q.clicks, silentAfterBars: q.silentAfterBars });
+}
+
+/**
  * Timeline for "tap a tempo" (tempo-memory). Without `withClicks`: no reference at all — start when ready
  * (responseAt = 0, a generous window). With it: that many clicks (accent every 4), then silence to hold the tempo.
  */
-export function tempoTimeline(goal: { bpm: number; beats: number; withClicks?: number }): { clicks: Click[]; wood: number[]; responseAt: number; responseEnd: number } {
+export function tempoTimeline(goal: { bpm: number; beats: number; withClicks?: number }): { clicks: Click[]; wood: number[]; countIn: typeof NO_COUNT_IN; responseAt: number; responseEnd: number } {
   const beat = 60 / goal.bpm;
   const n = goal.withClicks ?? 0;
   const clicks = Array.from({ length: n }, (_, i) => ({ t: i * beat, accent: i % 4 === 0 }));
-  if (!n) return { clicks, wood: [], responseAt: 0, responseEnd: goal.beats * beat * 1.6 + 4 };
+  // countIn NO_COUNT_IN: tempo from memory — no reference at all is the exercise; with `withClicks`, those clicks are the
+  // reference the item names ("listen to 125 BPM for two bars"), not a count-in, so their number is the item's
+  if (!n) return { clicks, wood: [], countIn: NO_COUNT_IN, responseAt: 0, responseEnd: goal.beats * beat * 1.6 + 4 };
   const responseAt = n * beat;
-  return { clicks, wood: [], responseAt, responseEnd: responseAt + goal.beats * beat * 1.35 + 1.5 };
+  return { clicks, wood: [], countIn: NO_COUNT_IN /* the reference clicks, not a count-in */, responseAt, responseEnd: responseAt + goal.beats * beat * 1.35 + 1.5 };
 }
 
 const median = (xs: number[]) => {

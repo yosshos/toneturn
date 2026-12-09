@@ -6,6 +6,7 @@
 import type { NoteEvent } from './lesson';
 import type { SungFrame } from './sing';
 import { chartBacking, parseChart, transposeChart, type ChartStyle } from './charts';
+import { countInBeats } from './drills/timeline';
 import { SONGBOOK, songChords, chordName, songNotes, type SongDef } from '../content/songbook';
 import { VOICE_SONGS, type VoiceSong } from '../content/voiceSongs';
 import type { VoiceRange } from './vocal';
@@ -216,12 +217,14 @@ export function songBacking(plan: SongPlan, o: { fromBar?: number; toBar?: numbe
   const p = parseChart(text, m);
   const style = plan.song.style;
   let events: NoteEvent[];
-  const lead = 2 * m * plan.beat;
+  // the one time engine's count-in (as chartBacking plays it), then a bar of the first chord, then the section
+  const ci = countInBeats(m, plan.beat);
+  const lead = (ci + m) * plan.beat;
   if (o.band === false) {
     const beat = plan.beat;
-    const clicks: NoteEvent[] = Array.from({ length: m }, (_, k) => ({ midi: k === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.5, perc: (k === 0 ? 'accent' : 'click') as NoteEvent['perc'] }));
+    const clicks: NoteEvent[] = Array.from({ length: ci }, (_, k) => ({ midi: k % m === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.5, perc: (k % m === 0 ? 'accent' : 'click') as NoteEvent['perc'] }));
     const c0 = p.chords[0];
-    const chord: NoteEvent[] = c0 ? [0, ...c0.iv.slice(1, 3)].map((x) => ({ midi: 55 + ((c0.root + x - 55 + 120) % 12), start: m * beat, duration: m * beat * 0.95, velocity: 0.45 })) : [];
+    const chord: NoteEvent[] = c0 ? [0, ...c0.iv.slice(1, 3)].map((x) => ({ midi: 55 + ((c0.root + x - 55 + 120) % 12), start: ci * beat, duration: m * beat * 0.95, velocity: 0.45 })) : [];
     events = [...clicks, ...chord];
   } else {
     events = chartBacking(p, style, plan.bpm, 1, m, { countIn: true }).events;

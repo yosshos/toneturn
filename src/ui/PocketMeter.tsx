@@ -33,7 +33,7 @@ export function countInCell(i: number, meter: number, countIn: number): { counte
   return { counted: j + 1, left: Math.max(1, countIn - full - j) };
 }
 
-export function PocketMeter({ live, phase, beat, meter, countIn = meter, lang, idle, rows: rowKeys = [] }: { /** Count-in clicks (default one bar; 2 bars on a slow piece take). */ countIn?: number; live: LiveTake | null; phase: 'ready' | 'count' | 'play'; /** Click index of the take (count-in first; −1 idle). */ beat: number; meter: number; lang: Lang; /** Shown before the take (the tempo). */ idle: React.ReactNode; /** The rows the take will have (drawn empty before the first notes). */ rows?: PocketRow['key'][] }) {
+export function PocketMeter({ live, phase, beat, meter, countIn, lang, idle, rows: rowKeys = [] }: { /** Count-in clicks: the click plan's (drills/timeline clickPlan — one bar, two when slow). */ countIn: number; live: LiveTake | null; phase: 'ready' | 'count' | 'play'; /** Click index of the take (count-in first; −1 idle). */ beat: number; meter: number; lang: Lang; /** Shown before the take (the tempo). */ idle: React.ReactNode; /** The rows the take will have (drawn empty before the first notes). */ rows?: PocketRow['key'][] }) {
   const win = live?.win ?? 40;
   const range = Math.max(60, win * 2.2);
   const rows: PocketRow[] = live?.rows.length ? live.rows : rowKeys.map((key) => ({ key, mean: null }));

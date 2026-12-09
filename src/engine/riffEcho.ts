@@ -9,6 +9,7 @@ import { defaultGroups, parseMeter } from './drills/timeline';
 import { rng } from './topicKit';
 import { BOUNDARY_DEFAULTS, neckCourse } from './registry/owner';
 import type { CourseWith } from './registry';
+import { countInBarsFor } from './drills/timeline';
 
 export interface RiffBar {
   /** Written meter, e.g. "7/8". */
@@ -126,13 +127,16 @@ export function riffClicks(r: Riff, bpm: number, countIn = true): { clicks: { t:
   const clicks: { t: number; accent: boolean; count?: boolean }[] = [];
   let t = 0;
   if (countIn) {
+    // the one time engine's count-in: a bar of the first meter's group starts, two when a group is slower than 1 s
     const first = r.bars[0];
+    const n = countInBarsFor((first.groups[0] ?? 2) * e);
     let k = 0;
-    for (const g of first.groups) {
-      clicks.push({ t: k * e, accent: k === 0, count: true });
-      k += g;
-    }
-    t = barEighths(first) * e;
+    for (let bar = 0; bar < n; bar++)
+      for (const g of first.groups) {
+        clicks.push({ t: k * e, accent: k % barEighths(first) === 0, count: true });
+        k += g;
+      }
+    t = n * barEighths(first) * e;
   }
   const startAt = t;
   for (const b of r.bars) {

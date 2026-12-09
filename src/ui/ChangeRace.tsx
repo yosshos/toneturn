@@ -9,6 +9,7 @@ import type { GameScreenProps } from './gameProps';
 import { listenStrumsTimed } from './instCapture';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
+import { countInAt } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 const beatsOf = (s: TakeSave) => (s.level >= 6 ? 2 : 4);
@@ -16,13 +17,15 @@ const beatsOf = (s: TakeSave) => (s.level >= 6 ? 2 : 4);
 function clicks(cs: Chord[], bpm: number) {
   const beat = 60 / bpm;
   const out: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-  for (let k = 0; k < 4; k++) out.push({ t: k * beat, accent: k === 0, count: true });
+  // the one time engine's count-in (a bar, two when a beat is slower than 1 s)
+  const n = countInAt(bpm);
+  for (let k = 0; k < n; k++) out.push({ t: k * beat, accent: k % 4 === 0, count: true });
   let b = 0;
   for (const c of cs) {
-    for (let k = 0; k < c.beats; k++) out.push({ t: (4 + b + k) * beat, accent: k === 0, soft: k !== 0 });
+    for (let k = 0; k < c.beats; k++) out.push({ t: (n + b + k) * beat, accent: k === 0, soft: k !== 0 });
     b += c.beats;
   }
-  return { clicks: out, startAt: 4 * beat, endAt: (4 + b) * beat };
+  return { clicks: out, startAt: n * beat, endAt: (n + b) * beat };
 }
 
 function follow(signal: AbortSignal, origin: () => number, cs: Chord[], bpm: number, setCell: (i: number) => void) {

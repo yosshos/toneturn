@@ -15,6 +15,7 @@ import type { NoteEvent, Stimulus } from './lesson';
 import { renderStimulus } from './lesson';
 import { chartBacking, parseChord, type ChartChordEv, type ParsedChart } from './charts';
 import { swingBand } from './drills/touch';
+import { NO_COUNT_IN } from './drills/timeline';
 
 export type LessonFeel = 'swing' | 'straight';
 
@@ -257,7 +258,8 @@ export function bandEvents(plan: BandPlan): { events: NoteEvent[]; length: numbe
   const beat = 60 / plan.bpm;
   const ratio = swingRatioAt(plan.bpm);
   const endSec = plan.total * beat;
-  const back = chartBacking(plan.chart, 'swing', plan.bpm, 1, 4, { countIn: false });
+  // the feel demo's band, heard (not a take): countIn NO_COUNT_IN
+  const back = chartBacking(plan.chart, 'swing', plan.bpm, 1, 4, { countIn: NO_COUNT_IN });
   const events: NoteEvent[] = [];
   for (const e of back.events) {
     if (e.start >= endSec - 1e-6 || e.perc === 'crash') continue;

@@ -47,6 +47,7 @@ import { harrisTierOf, type HarrisTier } from '../engine/harrisTrack';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RbiTier, type RotationGrade } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
 import { ReportButton } from './ReportProblem';
+import { NO_COUNT_IN } from '../engine/drills/timeline';
 
 type Lang = 'en' | 'he';
 type Mode = 'scales' | 'rules' | 'phrasing' | 'vary' | 'trade' | 'useit';
@@ -418,7 +419,8 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
         // the app's answer: the player's idea developed, over the band
         setTurn('band');
         const ans = tradeAnswer(mine, 60, 0);
-        const back = styledBacking(four, bandStyle, bpm, 1, { countIn: false });
+        // the band's answer mid-trade: the time is already running, so countIn NO_COUNT_IN
+        const back = styledBacking(four, bandStyle, bpm, 1, { countIn: NO_COUNT_IN });
         const ev: NoteEvent[] = [...back.events, ...ans.map((n) => ({ midi: n.midi, start: n.beat * beatS, duration: Math.max(0.2, n.dur * beatS), velocity: 0.72 }))];
         if (!(await run(ev, back.length, 0))) break;
       }

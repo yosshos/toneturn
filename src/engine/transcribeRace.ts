@@ -151,8 +151,9 @@ export function phraseAt(seed: number, i: number, level: number, notes: number):
 export function phraseStim(p: Phrase, bpm: number): Stimulus {
   const q = 60 / bpm;
   const ev: NoteEvent[] = [];
+  // a listening stimulus (the phrase to transcribe), not a take: two clicks set its tempo — the player does not play in
+  // time to them, so the one time engine's count-in does not apply (countIn NO_COUNT_IN for the player)
   const lead = 2 * q;
-  // two clicks of count-in
   ev.push({ midi: 96, start: 0, duration: 0.05, velocity: 0.5, perc: 'accent' }, { midi: 91, start: q, duration: 0.05, velocity: 0.45, perc: 'click' });
   let t = 0;
   p.midis.forEach((m, k) => {

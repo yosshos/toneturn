@@ -11,11 +11,11 @@ import { takeSeed, type TakeSave } from '../engine/instGames';
 import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
-import { BeatDots, Sym, WhyLine, bandEvents, defaultInput, instOf } from './NewGameBits';
+import { BeatDots, JAZZ_CLICK, Sym, WhyLine, bandEvents, defaultInput, instOf } from './NewGameBits';
+import { countInAt } from '../engine/drills/timeline';
 import { chordEvents, freeTake, timedTake } from './ngTake';
 
 type Lang = 'he' | 'en';
-const COUNT_IN = 4;
 /** The letter steps of a phrase note above the chord root (semitones mod 12 → letters: E♭ on E, C♯ on C). */
 const STEPS = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
 
@@ -61,7 +61,7 @@ async function take(c: TakeCtx<CallItem>): Promise<TakeOutcome | 'mic-error' | n
   if (it.time === 'free') {
     const { pcs } = callPcs(it);
     played = await freeTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chord: { root: it.root, q: it.q === 'dom' ? '7' : it.q === 'maj' ? 'maj7' : 'm6', x: 'none' }, need: pcs.length - (it.n === 4 ? 1 : 0), ...CALL_FREE });
-  } else played = await timedTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chords: chordsOf(it), bpm: bpmOf(c.save), countIn: COUNT_IN, setCell: c.setCell });
+  } else played = await timedTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chords: chordsOf(it), bpm: bpmOf(c.save), setCell: c.setCell });
   if (played === null || played === 'mic-error') return played;
   const g = gradeCall(it, played, it.time === 'free' ? 0 : bpmOf(c.save));
   const parts = [`${L ? 'צלילים' : 'notes'} ${g.matched}/${g.of}`];
@@ -104,7 +104,7 @@ function CallBoard({ item, save, phase, outcome, cell, lang }: { item: CallItem;
               </span>
             ))}
           </div>
-          <BeatDots countIn={COUNT_IN} beats={16} now={phase === 'play' ? cell : -1} targets={[item.bar! * 4]} />
+          <BeatDots countIn={countInAt(bpmOf(save))} beats={16} now={phase === 'play' ? cell : -1} targets={[item.bar! * 4]} />
         </>
       )}
       {!timed && phase !== 'review' && <p className="g2-dim c5-mode">{TXB.rubato[lang]}</p>}
@@ -135,6 +135,8 @@ const CALL: TakeGameCfg<CallItem> = {
   item: itemOf,
   hear: (c) => hear(c),
   take,
+  // the band's take clicks 2 and 4 only (clickTimeline): the engine's notice; rubato takes have no click
+  click: (it) => (it.time === 'free' ? null : JAZZ_CLICK),
   board: (p) => <CallBoard {...p} />,
   keyOf: (it, settings) => ({ key: it.key, inst: instOf(settings) }),
   card: true,

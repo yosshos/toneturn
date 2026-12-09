@@ -17,6 +17,7 @@ import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { RushResultCard } from './GameResult';
+import { ACTIVITY_CLEAN_SCORE, activityInnerClock, clickNotice, type ActivityClick } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -54,6 +55,9 @@ export interface TakeGameCfg<I> {
   keyOf?: (item: I, settings: Settings, save: TakeSave, i: number) => { key: number; inst: KeyInstrument } | null;
   /** End on the shared Rush result card (score, takes passed / missed, accuracy) instead of the plain results. */
   card?: boolean;
+  /** One time engine: the take's click in drill terms (null / absent = full or no click). A click that isn't full shows the
+   *  engine's notice before the take, and clean takes through it credit the inner clock (detail.innerClock). */
+  click?: (item: I) => ActivityClick | null;
 }
 
 const TX = {
@@ -92,6 +96,8 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
   const [cell, setCell] = useState(-1);
   const [final, setFinal] = useState<ReturnType<typeof takeRunResult> | null>(null);
   const acRef = useRef<AbortController | null>(null);
+  // clean takes of this run through a click that isn't full (one time engine: the inner clock)
+  const innerClock = useRef(0);
   const total = TAKES_PER_RUN[cfg.game];
   // Input check: the watchdog is armed when the take's play phase begins (its first note is due right after the count-in).
   const [armAt, setArmAt] = useState(0);
@@ -120,6 +126,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
     const d = tierDef(cfg.game, tier);
     const r = resume && resumable ? resumable : newTakeSave(cfg.game, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, Number(d?.levels?.[0] ?? 1), Number(d?.params?.bpm ?? 90), tierInfo ? tier : undefined);
     setRun(r);
+    if (!resume) innerClock.current = 0;
     setOutcome(null);
     setFinal(null);
     onSave(r);
@@ -165,11 +172,14 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
       return;
     }
     setOutcome(res);
+    if (activityInnerClock(cfg.click?.(item), res.score >= ACTIVITY_CLEAN_SCORE)) innerClock.current++;
     const next = addTakeScore(run, res.score);
     setRun(next);
     if (takeRunOver(next)) {
       onSave(null);
-      const r = takeRunResult(next, input);
+      const r0 = takeRunResult(next, input);
+      const r = innerClock.current ? { ...r0, detail: { ...r0.detail, innerClock: innerClock.current } } : r0;
+      innerClock.current = 0;
       setFinal(r);
       // Key mastery (AUDIT-GAMES §1): each take's key and accuracy (the items are seeded, so resumed runs keep them).
       const keyed = cfg.keyOf ? next.takes.map((acc, i) => ({ k: cfg.keyOf!(cfg.item(next, i), settings, next, i), acc })).filter((x) => x.k) : [];
@@ -184,6 +194,8 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
   };
   const avg = run && run.takes.length ? Math.round(run.takes.reduce((a, b) => a + b, 0) / run.takes.length) : null;
   const shown = run ? Math.min(total, run.takes.length + (phase === 'review' ? 0 : 1)) : 0;
+  const takeClick = item ? (cfg.click?.(item) ?? null) : null;
+  const notice = takeClick ? clickNotice(takeClick) : null;
 
   return (
     <main className={`panel-screen g2 inst-game ${cfg.className} ${calm ? 'g2-calm' : ''}`} data-game={cfg.game} data-phase={phase}>
@@ -264,6 +276,12 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
             </span>
           </div>
           {cfg.board({ item, save: run, phase, outcome, cell, lang })}
+          {/* One time engine (owner 2026-12-09): a click that isn't full says so in one line before the take and through the count-in. */}
+          {notice && (phase === 'ready' || phase === 'open' || phase === 'play') && (
+            <p className="click-notice" data-click-notice="take" dir="auto">
+              {notice[lang]}
+            </p>
+          )}
           <p className={`adv-line ${phase === 'review' && outcome ? (outcome.score >= TAKE_PASS ? 'ok' : 'bad') : ''}`} aria-live="polite">
             {phase === 'hear' ? tx(TX.hearing, lang) : phase === 'open' ? tx(TX.opening, lang) : phase === 'play' ? tx(cfg.tx.playing, lang) : phase === 'review' && outcome ? `${tx(TX.take, lang)} ${outcome.score}%` : ''}
           </p>

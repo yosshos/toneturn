@@ -42,6 +42,7 @@ import { InputCheck, InputWatchdog } from './InputCheck';
 import { RushResultCard } from './GameResult';
 import { piano } from './services';
 import { TierStage } from './TierStage';
+import { countInAt } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -234,17 +235,19 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
     const beatSec = 60 / item.bpm;
     const bars = item.chords.length;
     const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-    for (let k = 0; k < 4; k++) clicks.push({ t: k * beatSec, accent: k === 0, count: true });
-    for (let k = 0; k < bars * 4; k++) clicks.push({ t: (4 + k) * beatSec, accent: k % 4 === 0, soft: k % 4 !== 0 });
-    origin.current = performance.now() + 120 + 4 * beatSec * 1000;
+    // the one time engine's count-in (a bar, two when a beat is slower than 1 s)
+    const ci = countInAt(item.bpm);
+    for (let k = 0; k < ci; k++) clicks.push({ t: k * beatSec, accent: k % 4 === 0, count: true });
+    for (let k = 0; k < bars * 4; k++) clicks.push({ t: (ci + k) * beatSec, accent: k % 4 === 0, soft: k % 4 !== 0 });
+    origin.current = performance.now() + 120 + ci * beatSec * 1000;
     const end = followFrom(() => origin.current, item, sig);
-    const tl = piano.playTimeline({ clicks, wood: [], responseAt: 4 * beatSec, responseEnd: (4 + bars * 4) * beatSec + 0.4 }, sig, (i) => setBeat(i < 4 ? i : -1), (perf) => {
+    const tl = piano.playTimeline({ clicks, wood: [], responseAt: ci * beatSec, responseEnd: (ci + bars * 4) * beatSec + 0.4 }, sig, (i) => setBeat(i < ci ? i : -1), (perf) => {
       origin.current = perf;
       setArmAt(perf);
       setPhase('play');
     });
     // the walking bass under the take, scheduled to line up with the click (play starts 0.06 s after "now", the click 0.12 s)
-    void piano.play(bandEvents(item, false, 0.06 + 4 * beatSec), 0.06 + (4 + bars * 4) * beatSec + 0.3, sig).catch(() => {});
+    void piano.play(bandEvents(item, false, 0.06 + ci * beatSec), 0.06 + (ci + bars * 4) * beatSec + 0.3, sig).catch(() => {});
     try {
       await tl;
     } catch {

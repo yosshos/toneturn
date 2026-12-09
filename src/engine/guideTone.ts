@@ -12,6 +12,8 @@ import { GQ_IV, realize, type DChord, type GChord } from './progGrid';
 import { onLetter, letterOf } from './commonTone';
 import { cycleKey, pc, pickOf, rng } from './newGamesKit';
 import type { DynName } from './courseSocial';
+import { activityInnerClock, countInAt } from './drills/timeline';
+import { JAZZ_CLICK } from './newGamesKit';
 
 const C = (deg: string, q: DChord['q'], beats = 4, x: DChord['x'] = 'none'): DChord => ({ deg, q, x, beats });
 
@@ -36,8 +38,8 @@ export const gtLevel = (t: DynName): number => ({ pp: 1, p: 2, mp: 3, mf: 4, f: 
 export const GT_BPM: Record<number, number> = { 1: 80, 2: 88, 3: 88, 4: 100, 5: 96, 6: 120 };
 export const GT_LAP_BPM = 4;
 export const lapBpm = (level: number, lap: number, bpm0 = GT_BPM[level] ?? 90): number => bpm0 + Math.min(40, GT_LAP_BPM * lap);
-/** Beats of count-in before each lap. */
-export const GT_COUNT_IN = 4;
+/** Beats of count-in before a lap at a tempo: the one time engine's (a bar, two when a beat is slower than 1 s). */
+export const gtCountIn = (bpm: number): number => countInAt(bpm);
 
 export interface GtLap {
   level: number;
@@ -151,6 +153,7 @@ export function gtResult(s: GtSave, lap: GtLap, caughtInLap: number) {
   return {
     game: 'guidetone' as const,
     score: caught * gtPoints(s.level),
-    detail: { right: caught, wrong: 1, best: caught, laps: s.lap, bpm, level: s.level, input: s.input, rounds: Math.max(1, s.lap + 1), ...(s.tier ? { tier: s.tier } : {}), keyTakes },
+    // every finished lap was clean (a miss ends the run) through the 2-and-4 click: the inner clock (one time engine)
+    detail: { right: caught, wrong: 1, best: caught, laps: s.lap, bpm, level: s.level, input: s.input, rounds: Math.max(1, s.lap + 1), ...(s.tier ? { tier: s.tier } : {}), keyTakes, ...(s.lap > 0 && activityInnerClock(JAZZ_CLICK, true) ? { innerClock: s.lap } : {}) },
   };
 }

@@ -8,6 +8,7 @@ import type { NoteEvent } from './lesson';
 import { bandComping, funkBass, hashOf, tumbaoBass, twoFeelBass, walkingBass, type BandStyle } from './band';
 import { chartBacking, chordAtBeat, type Backing, type ChartStyle, type ParsedChart } from './charts';
 import { GROOVES, grooveCycle, grooveHits, type HitKind } from './grooves';
+import { countInBeats } from './drills/timeline';
 
 const CHART_STYLES: string[] = ['swing', 'pop', 'rock', 'bossa', 'ballad', 'waltz'];
 /**
@@ -31,9 +32,10 @@ export function styledBacking(p: ParsedChart, style: ChartStyle | BandStyle, bpm
   const st = style as BandStyle;
   const meter = st === 'afro68' ? 6 : 4;
   const beat = (60 / bpm) * (st === 'afro68' ? 0.5 : 1);
-  const startBeat = o.countIn === false ? 0 : meter;
+  // the one time engine's count-in (a bar of the clicks, two when a click is slower than 1 s); countIn: false — the caller counts in
+  const startBeat = o.countIn === false ? 0 : countInBeats(meter, beat);
   const ev: NoteEvent[] = [];
-  for (let k = 0; k < startBeat; k++) ev.push({ midi: k === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.5, perc: k === 0 ? 'accent' : 'click' });
+  for (let k = 0; k < startBeat; k++) ev.push({ midi: k % meter === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.5, perc: k % meter === 0 ? 'accent' : 'click' });
   const len = p.bars * meter;
   const total = len * loops;
   const at = (b: number) => (startBeat + b) * beat;

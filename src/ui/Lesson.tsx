@@ -60,6 +60,8 @@ import { ChordPlayChoice } from './ChordPlayChoice';
 import { Recap } from './Recap';
 import { AiExplain } from './AiExplain';
 import { LiveRhythmStaff, RhythmStaff, useRhythmNow } from './RhythmStaff';
+import { readClick } from '../engine/clicks';
+import { clickNotice } from '../engine/drills/timeline';
 import { buildPalette, CELLS, describe as describeRhythm, meterOf, onsetBeats, rhythmFromKey, rhythmKey, sameRhythm, totalBeats, type CellId, type Rhythm } from '../engine/rhythm';
 import { isMidiEnabled, makeAdapters, piano, SIMULATED, store } from './services';
 import { answerAreaTilt } from '../engine/areaStretch';
@@ -1636,6 +1638,18 @@ function SeqTargets({ degrees, notes }: { degrees: number[]; notes?: string[] })
 }
 
 /** What to perform (notation or words), the metronome light and a big tap pad. */
+/** One time engine (owner 2026-12-09): a rhythm-read click that isn't full says so in one line (clicks.ts readClick →
+ *  timeline clickNotice), before the take and through the count-in — structural, whatever the item's prompt says. */
+function ReadClickNotice({ q, v, lang }: { q: Extract<Question, { kind: 'rhythm-read' }>; v: LessonView; lang: 'he' | 'en' }) {
+  const n = clickNotice(readClick(q));
+  if (!n || v.feedback || (v.readStartPerf && !v.beat?.count)) return null;
+  return (
+    <p className="click-notice" data-click-notice="read" dir="auto">
+      {n[lang]}
+    </p>
+  );
+}
+
 function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Question, { kind: 'rhythm-read' }>; v: LessonView; lang: 'he' | 'en'; onTap: (ms: number) => void; onRelease?: (ms: number) => void; t: Strings; onLane?: (ms: number, lane: number) => void }) {
   const names = describeRhythm(q.rhythm, 'names', lang);
   // The now-cue: the written note that is due lights up as the take runs (all lanes share one timeline).
@@ -1680,6 +1694,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
       <div className="read-prompt tempo-goal" data-start={v.readStartPerf ?? undefined}>
         {/* q.prompt is the question line itself (askTemplate) — not repeated here (one-screen fit). */}
         <p className="tempo-target" dir="ltr">♩ = {q.tempoGoal.bpm}</p>
+        <ReadClickNotice q={q} v={v} lang={lang} />
         <div className={`beat-light ${v.beat?.accent ? 'accent' : ''}`} key={v.beat?.n ?? -1} aria-hidden="true" />
         <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count} />
       </div>
@@ -1699,6 +1714,7 @@ function ReadPrompt({ q, v, lang, onTap, onRelease, t, onLane }: { q: Extract<Qu
           {names}
         </p>
       )}
+      <ReadClickNotice q={q} v={v} lang={lang} />
       <div className={`beat-light ${v.beat?.accent ? 'accent' : ''}`} key={v.beat?.n ?? -1} aria-hidden="true" />
       <TapPad live={v.phase === 'listening'} count={v.readTaps ?? 0} label={t.tapHere} hint={t.tapPadHint} beat={v.beat?.n ?? -1} accent={!!v.beat?.accent} onTap={onTap} onRelease={onRelease} countdown={v.beat?.count} />
     </div>

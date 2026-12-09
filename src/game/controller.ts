@@ -37,7 +37,7 @@ import { gradeSungWindows, windowInTime, windowTimeLine, type SungGrid, type Win
 import { sungMarks } from '../engine/sungLine';
 import type { NoteMark } from '../engine/noteMarks';
 import { gradeReading,
-  gradeHolds, readTimeline, echoTimeline, countInPulses, meterOf, onsetBeats } from '../engine/rhythm';
+  gradeHolds, readTimeline, echoTimeline, countInPulses, readCountIn, meterOf, onsetBeats } from '../engine/rhythm';
 import { applyClicks, gradeLanes, gradeTempo, tempoTimeline } from '../engine/clicks';
 import { accuracyFor, type Modality } from '../engine/scoring';
 import { gridFixStimulus, gridWhy } from '../engine/progGrid';
@@ -1022,7 +1022,7 @@ export class LessonController {
         this.restartClockAtListen = false;
       }
       let voicedAt: number | null = null;
-      // Owner 2026-11-13 (timing cue always): a bar of count-in, the click, and the now-chip on the screen.
+      // Owner 2026-11-13 (timing cue always): the count-in (singPulse sungCountIn — the one time engine's), the click, and the now-chip on the screen.
       const pulse = q.kind === 'sing-seq' && q.play ? null : seqPulse(q);
       const lead = pulse ? pulse.countIn * pulse.beat : 0;
       const clicks = new AbortController();
@@ -1057,7 +1057,7 @@ export class LessonController {
             // 'tick' at full volume.
             const tl = {
               clicks: [
-                ...Array.from({ length: pulse.countIn }, (_, k) => ({ t: k * pulse.beat, accent: k === 0, count: true, kind: 'tick' as const })),
+                ...Array.from({ length: pulse.countIn }, (_, k) => ({ t: k * pulse.beat, accent: k % 4 === 0, count: true, kind: 'tick' as const })),
                 ...Array.from({ length: beats }, (_, b) => ({ t: lead + b * pulse.beat, accent: b % 4 === 0, kind: 'tick' as const })),
               ],
               wood: [],
@@ -1199,7 +1199,9 @@ export class LessonController {
         this.patch({ mic: 'capturing' });
       }
       let n = 0;
-      const countN = q.tempoGoal ? 0 : countInPulses(meterOf(q.rhythm));
+      // One time engine (owner 2026-12-09): the count-in length is the engine's (readCountIn → drills/timeline). Tempo
+      // from memory has none on purpose — no reference is the exercise (tempoTimeline: countIn NO_COUNT_IN).
+      const countN = q.tempoGoal ? 0 : readCountIn(meterOf(q.rhythm), q.bpm);
       // Rhythm echo (AUDIT-6): the rhythm sounds first, then the count-in — the countdown starts there.
       const echo = q.byEar && !q.tempoGoal && !q.lanes ? echoTimeline(q.rhythm, q.bpm) : null;
       const countAt = echo ? echo.countFrom : 0;
@@ -1212,10 +1214,10 @@ export class LessonController {
             if (q.tempoGoal) return tempoTimeline(q.tempoGoal);
             const tl = readTimeline(q.rhythm, q.bpm, q.silentAfterBars);
             const per = countInPulses(meterOf(q.rhythm));
-            // The first bar is the count-in: marked, so it sounds and shows as one (0.66, owner).
-            const mark = (cs: typeof tl.clicks) => cs.map((c, i) => (i < per ? { ...c, count: true } : c));
+            // The count-in (one bar, two when slow): marked, so it sounds and shows as one (0.66, owner).
+            const mark = (cs: typeof tl.clicks) => cs.map((c, i) => (i < tl.countIn ? { ...c, count: true } : c));
             if (!q.clicks) return { ...tl, clicks: mark(tl.clicks) };
-            return { ...tl, clicks: mark(applyClicks(tl.clicks, q.clicks, per, per)) };
+            return { ...tl, clicks: mark(applyClicks(tl.clicks, q.clicks, per, tl.countIn)) };
           })(),
           signal,
           (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i >= countAt && i < countAt + countN ? countAt + countN - i : 0 } }),

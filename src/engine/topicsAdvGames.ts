@@ -12,6 +12,7 @@ import { TOPIC_TAGS, tg } from './taxonomy';
 import { jazzProgStim, type JQId } from './topicsJazzEar';
 import { STANDARD_CHANGES, type StandardChanges } from './standards';
 import { chartBacking, parseChart, transposeChart } from './charts';
+import { NO_COUNT_IN } from './drills/timeline';
 
 type Names = ChoiceQuestion['names'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -358,7 +359,7 @@ export function ntsStim(t: StandardChanges, from: number, transpose: number): St
   const text = transpose ? transposeChart(ex.join(' | '), transpose) : ex.join(' | ');
   const style = t.style === 'waltz' ? 'waltz' : t.style === 'bossa' ? 'bossa' : t.style === 'ballad' ? 'ballad' : 'swing';
   const bpm = Math.max(100, Math.min(180, t.bpm));
-  const b = chartBacking(parseChart(text, style === 'waltz' ? 3 : 4), style, bpm, 1, style === 'waltz' ? 3 : 4, { countIn: false });
+  const b = chartBacking(parseChart(text, style === 'waltz' ? 3 : 4), style, bpm, 1, style === 'waltz' ? 3 : 4, { countIn: NO_COUNT_IN }); // a heard excerpt (listening question), not a take
   return eventsStim(b.events, b.length + 0.3);
 }
 TOPIC_GEN['name-standard'] = {

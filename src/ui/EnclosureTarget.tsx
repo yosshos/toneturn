@@ -9,12 +9,12 @@ import { takeSeed, type TakeSave } from '../engine/instGames';
 import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
-import { BeatDots, Sym, WhyLine, bandEvents, defaultInput, instOf } from './NewGameBits';
+import { BeatDots, JAZZ_CLICK, Sym, WhyLine, bandEvents, defaultInput, instOf } from './NewGameBits';
+import { countInAt } from '../engine/drills/timeline';
 import { chordEvents, freeTake, timedTake } from './ngTake';
 import { IsoMix } from './Iso';
 
 type Lang = 'he' | 'en';
-const COUNT_IN = 4;
 const itemOf = (s: TakeSave, i: number) => encItem(takeSeed(s, i), s.level, i);
 const bpmOf = (s: TakeSave) => ENC_BPM[s.level] || 88;
 const STEPS = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
@@ -60,7 +60,7 @@ async function take(c: TakeCtx<EncItem>): Promise<TakeOutcome | 'mic-error' | nu
   const played =
     it.time === 'free'
       ? await freeTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chord: it.chords[0], need: it.targets[0].semis.length + 1, ...ENC_FREE })
-      : await timedTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chords: it.chords, bpm: bpmOf(c.save), countIn: COUNT_IN, setCell: c.setCell });
+      : await timedTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chords: it.chords, bpm: bpmOf(c.save), setCell: c.setCell });
   if (played === null || played === 'mic-error') return played;
   const g = gradeEnc(it, played, it.time === 'free' ? 0 : bpmOf(c.save));
   const m = g.marks;
@@ -78,7 +78,7 @@ const TXB = {
   rubato: { en: 'Rubato: shape first', he: 'רובאטו: קודם הצורה' },
   why: { en: 'Play:', he: 'לנגן:' },
 };
-function EncBoard({ item, phase, outcome, cell, lang }: { item: EncItem; save: TakeSave; phase: TakePhase; outcome: TakeOutcome | null; cell: number; lang: Lang }) {
+function EncBoard({ item, save, phase, outcome, cell, lang }: { item: EncItem; save: TakeSave; phase: TakePhase; outcome: TakeOutcome | null; cell: number; lang: Lang }) {
   const timed = item.time === 'strict';
   return (
     <div className="inst-board enc-board">
@@ -108,7 +108,7 @@ function EncBoard({ item, phase, outcome, cell, lang }: { item: EncItem; save: T
               </span>
             ))}
           </div>
-          <BeatDots countIn={COUNT_IN} beats={item.beats} now={phase === 'play' ? cell : -1} targets={item.targets.map((t) => t.beat)} />
+          <BeatDots countIn={countInAt(bpmOf(save))} beats={item.beats} now={phase === 'play' ? cell : -1} targets={item.targets.map((t) => t.beat)} />
         </>
       ) : (
         phase !== 'review' && <p className="g2-dim c5-mode">{TXB.rubato[lang]}</p>
@@ -133,6 +133,8 @@ const ENC: TakeGameCfg<EncItem> = {
   item: itemOf,
   hear: (c) => hear(c),
   take,
+  // the band's take clicks 2 and 4 only (clickTimeline): the engine's notice; rubato takes have no click
+  click: (it) => (it.time === 'free' ? null : JAZZ_CLICK),
   board: (p) => <EncBoard {...p} />,
   keyOf: (it, settings) => ({ key: it.key, inst: instOf(settings) }),
   card: true,

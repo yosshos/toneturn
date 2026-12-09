@@ -22,8 +22,9 @@ import type { NoteEvent } from '../engine/lesson';
 import { chartBacking, chordAtBeat, parseChart, transposeChart } from '../engine/charts';
 import { embellishPlan, sheetNotes, songBacking, songPlan, voiceSong, type SongGrade, type SongPlan } from '../engine/voiceSongs';
 import { feelVerdict, swingBand, synthDahs, synthLine, voiceOnsetsMarked, type TimeFeel } from '../engine/voiceTime';
-import { collaParts, collaSections, gradeCollaMulti, gradeCollaSong, synthCollaSections, gradeRubatoSong, gradeScat, gradeSong, gradeTime, isVoice2Level, MOTIF_ANSWER_AT, timeClicks, timeTakeOnsets, motifCell, phraseFalls, scatCentre, scatChart, scatTurns, songTol } from '../engine/voiceGrade';
+import { collaParts, collaSections, gradeCollaMulti, gradeCollaSong, synthCollaSections, gradeRubatoSong, gradeScat, gradeSong, gradeTime, isVoice2Level, MOTIF_ANSWER_AT, timeClick, timeClicks, timeLead, timeTakeOnsets, motifCell, phraseFalls, scatCentre, scatChart, scatTurns, songTol } from '../engine/voiceGrade';
 import { familyOfRef, NEW_LEVEL_NAMES, sparsePassOk, vocalLevelByRef, voiceItemTags } from '../engine/voiceFamilies';
+import { ACTIVITY_CLEAN_SCORE, activityInnerClock, clickNotice, NO_COUNT_IN, withInnerClock } from '../engine/drills/timeline';
 import { Follower, paceOf, rejoinAt, restAdvice, stretchSegment, sungLine, synthColla, synthRubato, synthTrade, tradeOpening, tradeReply, type RestTake } from '../engine/voiceP2';
 import type { PNote } from '../engine/improvPhrasing';
 import { NoteStaff } from './NoteViews';
@@ -202,7 +203,9 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
       missed: [],
       items: rated.map((x) => {
         const tg = voiceItemTags(level, x.it);
-        return { id: `${sessionId}:${x.it.id}`, skill: tg.skill, difficulty: x.it.difficulty, correct: x.score >= lvDef.pass, tag: `vocal:${x.it.id}`, score: x.score, m: best.current[x.it.id]?.take.m, tags: tg.tags };
+        // one time engine: a clean take through a click that isn't full (2 & 4, a silent stretch) = the inner clock held
+        const held = x.it.kind === 'time' && activityInnerClock(timeClick(x.it.time), x.score * 100 >= ACTIVITY_CLEAN_SCORE);
+        return { id: `${sessionId}:${x.it.id}`, skill: tg.skill, difficulty: x.it.difficulty, correct: x.score >= lvDef.pass, tag: `vocal:${x.it.id}`, score: x.score, m: best.current[x.it.id]?.take.m, tags: withInnerClock(tg.tags, held) };
       }),
     };
     let rest: string | undefined;
@@ -324,6 +327,15 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
       </p>
       {phase !== 'result' && <p className="vocal-instr">{instr}</p>}
       {item.kind === 'time' && item.time && <BeatStrip item={item} beatNow={busy ? beatNow : -1} />}
+      {/* one time engine (owner 2026-12-09): a click that isn't full says so in one line before the take */}
+      {item.kind === 'time' && phase !== 'result' && (() => {
+        const n = clickNotice(timeClick(item.time));
+        return n ? (
+          <p className="click-notice" data-click-notice="voice-time" dir="auto">
+            {n[lang]}
+          </p>
+        ) : null;
+      })()}
       {item.kind === 'scat' && item.scat && <ChordStrip item={item} tonicPc={tonicPc} beatNow={busy ? beatNow : -1} slots={take?.slots} />}
       {item.song?.read && plan && span && phase !== 'result' ? (
         <ReadSheet plan={plan} span={span} lead={item.song.read === 'lead'} clef={range.low <= 45 ? 'bass' : undefined} lang={lang} />
@@ -553,7 +565,7 @@ export async function captureTimed(a: {
   if (item.kind === 'time' && item.time) {
     const ts = item.time;
     beat = 60 / ts.bpm;
-    lead = ts.meter * beat;
+    lead = timeLead(ts);
     const note = atRange(range, 0.4);
     events.push(...timeClicks(item, st));
     // The call sounds for its written lengths when it has them (a tie is one long note, a rest is silence).
@@ -568,7 +580,7 @@ export async function captureTimed(a: {
     // at the end of a tempo section the band holds the next free section's first chord and waits for the singer.
     const m = plan.meter;
     beat = plan.beat;
-    lead = 1.2;
+    lead = 1.2; // countIn NO_COUNT_IN: colla voce — the first note / chord is the cue, the band follows the singer
     const secs = collaSections(plan, span.from, span.to, item.song.freeUntil, item.song.freeAgain);
     const barsText = (a0: number, b0: number) => {
       const bs = plan.chartBars.slice(a0, b0 + 1);
@@ -577,7 +589,7 @@ export async function captureTimed(a: {
     };
     const sx = secs.map((sec) =>
       sec.free
-        ? { groove: chartBacking(parseChart(barsText(sec.fromBar, sec.toBar), m), 'ballad', plan.bpm, 1, m, { countIn: false }).events.map((ev) => ({ beat: ev.start / plan.beat, ev: { ...ev, velocity: ev.velocity * 0.8 } })), fb: sec.notes.map((n) => n.start / plan.beat - sec.fromBar * m), lastBeats: sec.notes.length ? sec.notes[sec.notes.length - 1].dur / plan.beat : 1, len: 0, tb: null }
+        ? { groove: chartBacking(parseChart(barsText(sec.fromBar, sec.toBar), m), 'ballad', plan.bpm, 1, m, { countIn: NO_COUNT_IN /* colla voce: the groove is stretched to the singer, no clock */ }).events.map((ev) => ({ beat: ev.start / plan.beat, ev: { ...ev, velocity: ev.velocity * 0.8 } })), fb: sec.notes.map((n) => n.start / plan.beat - sec.fromBar * m), lastBeats: sec.notes.length ? sec.notes[sec.notes.length - 1].dur / plan.beat : 1, len: 0, tb: null }
         : { groove: [], fb: [], lastBeats: 1, len: (sec.toBar - sec.fromBar + 1) * m * plan.beat, tb: chartBacking(parseChart(barsText(sec.fromBar, sec.toBar), m), plan.song.style, plan.bpm, 1, m, { countIn: true }) },
     );
     events = [{ midi: secs[0].notes[0].midi, start: 0, duration: 0.9, velocity: 0.6 }, ...padAt(plan, span.from, 1.0, 2.4)];
@@ -653,7 +665,7 @@ export async function captureTimed(a: {
     const m = plan.meter;
     const { split, free, lastBeats } = collaParts(plan, span.from, span.to, item.song.freeUntil);
     beat = plan.beat;
-    lead = 1.2;
+    lead = 1.2; // countIn NO_COUNT_IN: colla voce — the first note / chord is the cue, the band follows the singer
     const fb = free.map((n) => n.start / plan.beat - span.from * m);
     const barsText = (a0: number, b0: number) => {
       const bs = plan.chartBars.slice(a0, b0 + 1);
@@ -661,7 +673,7 @@ export async function captureTimed(a: {
       return bs.join(' | ');
     };
     // The free bars' groove on beats (a soft ballad comp, brushes), stretched live.
-    const fg = chartBacking(parseChart(barsText(span.from, split - 1), m), 'ballad', plan.bpm, 1, m, { countIn: false });
+    const fg = chartBacking(parseChart(barsText(span.from, split - 1), m), 'ballad', plan.bpm, 1, m, { countIn: NO_COUNT_IN /* colla voce: the groove is stretched to the singer, no clock */ });
     const groove = fg.events.map((ev) => ({ beat: ev.start / plan.beat, ev: { ...ev, velocity: ev.velocity * 0.8 } }));
     // The tempo section: a count-in bar, then the bars in the song's own groove.
     const tb = chartBacking(parseChart(barsText(split, span.to), m), plan.song.style, plan.bpm, 1, m, { countIn: true });
@@ -704,7 +716,7 @@ export async function captureTimed(a: {
     // Colla voce: the first note and the first chord, then the band waits for the singer (no count-in, no clock).
     const sel = plan.notes.filter((n) => n.bar >= span.from && n.bar <= span.to);
     beat = plan.beat;
-    lead = 1.2;
+    lead = 1.2; // countIn NO_COUNT_IN: colla voce — the first note / chord is the cue, the band follows the singer
     events = [{ midi: sel[0].midi, start: 0, duration: 0.9, velocity: 0.6 }, ...padAt(plan, span.from, 1.0, 4)];
     length = sel.reduce((x, n) => x + n.dur, 0) * 2 + 8;
     gatePitches = [...new Set(plan.chartBars.flatMap((_, b) => padAt(plan, b, 0, 1).map((e) => e.midi)))];

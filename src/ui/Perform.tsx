@@ -5,6 +5,7 @@ import { Icon } from './icons';
 import { useMiniGate } from './MiniLesson';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clockEvents, clockPlan, clockReport, type ClockReport } from '../engine/perform';
+import { activityClick, clickNotice, countInAt, countInBeats } from '../engine/drills/timeline';
 import { backingPitches, backingTrack, chartBeats, CHARTS, checkVoicing, chordAt, chordSymbol, CIRCLE_KEYS, hasGuideTones, improvLine, improvReport, QUALITY, scaleEvenness, synthImprov, type ChartId, type ImprovReport, type Quality, type VoicingKind } from '../engine/perform';
 import { BleedGate } from '../engine/bleed';
 import type { SungFrame } from '../engine/sing';
@@ -111,7 +112,7 @@ export function PerformScreen({ t, settings, onBack, onProgress, vocab }: { t: S
       </div>
       {tab === 'backing' && <Backing t={t} chart={chart} keyPc={key} bpm={bpm} controls={chartControls} ctl={ctl} />}
       {tab === 'improv' && <Improv t={t} chart={chart} keyPc={key} bpm={bpm} controls={chartControls} ctl={ctl} onProgress={onProgress} vocab={vocab} lang={settings.uiLang} />}
-      {tab === 'clock' && <InnerClock t={t} ctl={ctl} onProgress={onProgress} />}
+      {tab === 'clock' && <InnerClock t={t} ctl={ctl} onProgress={onProgress} lang={settings.uiLang} />}
       {tab === 'midi' && <MidiDrills t={t} settings={settings} onProgress={onProgress} />}
       {tab === 'guitar' && <GuitarTabDrill t={t} settings={settings} ctl={ctl} onProgress={onProgress} />}
     </main>
@@ -151,7 +152,7 @@ function useBeatClock(bpm: number, startBeat: number, running: boolean, chart: C
 
 function Backing({ t, chart, keyPc, bpm, controls, ctl }: { t: Strings; chart: ChartId; keyPc: number; bpm: number; controls: React.ReactNode; ctl: React.MutableRefObject<AbortController | null> }) {
   const [playing, setPlaying] = useState(false);
-  const beat = useBeatClock(bpm, 4, playing, chart);
+  const beat = useBeatClock(bpm, countInAt(bpm), playing, chart);
   const play = async () => {
     ctl.current?.abort();
     const c = new AbortController();
@@ -186,7 +187,7 @@ function Improv({ t, chart, keyPc, bpm, controls, ctl, onProgress: _onProgress, 
   const [report, setReport] = useState<ImprovReport | null>(null);
   const [found, setFound] = useState<FoundUses | null>(null);
   const choruses = chart === 'blues' ? 1 : 2;
-  const beat = useBeatClock(bpm, 4, phase === 'playing', chart);
+  const beat = useBeatClock(bpm, countInAt(bpm), phase === 'playing', chart);
   const go = async () => {
     ctl.current?.abort();
     const c = new AbortController();
@@ -505,9 +506,9 @@ function GuitarTabDrill({ t, settings, ctl, onProgress: _onProgress }: { t: Stri
     const tonic = targets[0] - (item.steps?.[0] ?? 0);
     await piano.play([{ midi: tonic, start: 0, duration: 1.2, velocity: 0.75 }], 1.4, c.signal).catch(() => {});
     if (c.signal.aborted) return setPhase('idle');
-    // A bar of count-in, then the click under the take and the due note lit on the staff / tab.
+    // The count-in (one time engine: a bar, two when a beat is slower than 1 s), then the click under the take and the due note lit on the staff / tab.
     const durs = item.durs ?? targets.map(() => 1);
-    const pulse: Pulse = { beat, onsets: durs.map((_, i) => durs.slice(0, i).reduce((a, b) => a + b, 0) * beat), countIn: 4, length: durs.reduce((a, b) => a + b, 0) * beat };
+    const pulse: Pulse = { beat, onsets: durs.map((_, i) => durs.slice(0, i).reduce((a, b) => a + b, 0) * beat), countIn: countInBeats(4, beat), length: durs.reduce((a, b) => a + b, 0) * beat };
     const lead = pulse.countIn * beat;
     const clickCtl = new AbortController();
     c.signal.addEventListener('abort', () => clickCtl.abort());
@@ -588,7 +589,7 @@ void chordAt;
 // ---------------------------------------------------------------- internal clock
 
 /** The metronome plays two bars, goes silent, then comes back for one bar: keep tapping the beat throughout. */
-function InnerClock({ t, ctl, onProgress: _onProgress }: { t: Strings; ctl: React.MutableRefObject<AbortController | null>; onProgress?: (p: Progress) => void }) {
+function InnerClock({ t, ctl, onProgress: _onProgress, lang }: { t: Strings; ctl: React.MutableRefObject<AbortController | null>; onProgress?: (p: Progress) => void; lang: 'en' | 'he' }) {
   const [bpm, setBpm] = useState(92);
   const [silentBars, setSilentBars] = useState(2);
   const [phase, setPhase] = useState<'idle' | 'running' | 'done'>('idle');
@@ -641,9 +642,16 @@ function InnerClock({ t, ctl, onProgress: _onProgress }: { t: Strings; ctl: Reac
     setPhase('done');
   };
   const silentNow = beatNow !== null && beatNow >= plan.silent[0] && beatNow < plan.silent[1];
+  // one time engine: the silent stretch is announced in the engine's one line (clickNotice)
+  const notice = clickNotice(activityClick({ silentBars }));
   return (
     <section className="set-card">
       <p className="field-hint">{t.clockHint}</p>
+      {notice && phase !== 'done' && (
+        <p className="click-notice" data-click-notice="inner-clock" dir="auto">
+          {notice[lang]}
+        </p>
+      )}
       <div className="perf-controls">
         <label>
           <small>

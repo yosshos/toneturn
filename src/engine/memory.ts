@@ -6,6 +6,7 @@ import { mulberry32, placeInRange } from './lesson';
 import type { SungFrame } from './sing';
 import { hzToMidi } from './pitch';
 import { itemOctave, octaveOffset } from './feedback';
+import { countInBarsFor, countInBeats } from './drills/timeline';
 
 // ======================================================================= melody
 
@@ -436,18 +437,19 @@ export interface RhythmTimeline {
   responseEnd: number;
 }
 
-export function rhythmTimeline(p: RhythmPattern, countIn0 = 4): RhythmTimeline {
+/** Call and response, both led by the one time engine's count-in (a bar of 4, two when a beat is slower than 1 s). */
+export function rhythmTimeline(p: RhythmPattern): RhythmTimeline {
   if (p.groups?.length) return groupedTimeline(p);
-  const countIn = countIn0;
   const b = beatSec(p.bpm);
+  const countIn = countInBeats(4, b);
   const clicks: RhythmTimeline['clicks'] = [];
-  for (let i = 0; i < countIn; i++) clicks.push({ t: i * b, accent: i === 0 });
+  for (let i = 0; i < countIn; i++) clicks.push({ t: i * b, accent: i % 4 === 0 });
   const patStart = countIn * b;
   // keep a soft pulse under the demonstration
   for (let i = 0; i < p.beats; i++) clicks.push({ t: patStart + i * b, accent: false });
   const wood = p.onsets.map((o) => patStart + o * b);
   const secondIn = patStart + p.beats * b;
-  for (let i = 0; i < countIn; i++) clicks.push({ t: secondIn + i * b, accent: i === 0 });
+  for (let i = 0; i < countIn; i++) clicks.push({ t: secondIn + i * b, accent: i % 4 === 0 });
   const responseAt = secondIn + countIn * b;
   // …and under the player's echo too (playtesting 0.37: the beat must not vanish when it is your turn), softer.
   for (let i = 0; i < p.beats; i++) clicks.push({ t: responseAt + i * b, accent: i === 0, soft: true });
@@ -459,9 +461,10 @@ export function rhythmTimeline(p: RhythmPattern, countIn0 = 4): RhythmTimeline {
 function groupedTimeline(p: RhythmPattern): RhythmTimeline {
   const b = beatSec(p.bpm);
   const bar = p.bar ?? p.groups!;
-  // the count-in: whole bars of the meter, at least 4 pulses (two bars of 3/4)
+  // the count-in: whole bars of the meter, at least 4 pulses (two bars of 3/4) — twice that when the counted beat (the
+  // first group) is slower than 1 s (one time engine: countInBarsFor)
   const len = Math.max(1, bar.reduce((a, c) => a + c, 0));
-  const first = groupsFor(bar, len * Math.ceil(4 / len));
+  const first = groupsFor(bar, len * Math.ceil(4 / len) * countInBarsFor(b * (bar[0] ?? 1)));
   const countIn = first.reduce((a, c) => a + c, 0);
   const inStarts = new Set(groupStarts({ groups: first }));
   const starts = new Set(groupStarts(p));
