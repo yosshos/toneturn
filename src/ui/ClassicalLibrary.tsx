@@ -22,6 +22,8 @@ import { store } from './services';
 import '../classical.css';
 import { ReportButton } from './ReportProblem';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
+import { clsName, courseOfInstrument, fillsLine, ladderOf, repPill, RepShelfCard } from './RepShelf';
+import { charClassOf } from '../engine/piece/repState';
 
 type Lang = 'en' | 'he';
 type Status = 'new' | 'started' | 'learned';
@@ -50,13 +52,15 @@ interface View {
   composer: string | null;
   f: LibFilter;
   status: Status | null;
+  /** SPEC-REPERTOIRE-READING §6.1: only the pieces that fill something toward the next level. */
+  fills?: boolean;
 }
 function readView(instrument: string, initial?: LibFilter): View {
   const base: View = { composer: null, f: initial ?? {}, status: null };
   if (initial) return base;
   try {
     const v = JSON.parse(sessionStorage.getItem(`${VIEW_KEY}.${instrument}`) ?? 'null') as Partial<View> | null;
-    return v && typeof v === 'object' ? { composer: typeof v.composer === 'string' ? v.composer : null, f: v.f ?? {}, status: v.status ?? null } : base;
+    return v && typeof v === 'object' ? { composer: typeof v.composer === 'string' ? v.composer : null, f: v.f ?? {}, status: v.status ?? null, ...(v.fills ? { fills: true } : {}) } : base;
   } catch {
     return base;
   }
@@ -109,12 +113,13 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const guitar = instrument === 'guitar';
   const LIBRARY = useMemo(() => libraryFor(instrument), [instrument]);
   const [view, setView] = useState<View>(() => readView(instrument, initial));
-  const { composer, f, status } = view;
+  const { composer, f, status, fills: fillsOn } = view;
   const [sheet, setSheet] = useState<SheetId>(null);
   const [openSaved, setOpenSaved] = useState<number[] | null>(() => readOpen(instrument));
   const [showAll, setShowAll] = useState<number[]>([]);
   const [prog, setProg] = useState<Prog>(new Map());
   const [stored, setStored] = useState<StoredPiece[]>([]);
+  const [allPieces, setAllPieces] = useState<StoredPiece[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [myLevel, setMyLevel] = useState<number | null>(null);
   const [cq, setCq] = useState('');
@@ -125,6 +130,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       .then((ps) => {
         if (!alive) return;
         setProg(libraryProgress(ps));
+        setAllPieces(ps);
         setStored(ps.filter((x) => !!x.libId && (x.instrument ?? 'piano') === instrument));
       })
       .catch(() => undefined);
@@ -148,14 +154,26 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const patch = (p: Partial<View>) => setView((v) => ({ ...v, ...p }));
   const setF = (p: Partial<LibFilter>) => setView((v) => ({ ...v, f: { ...v.f, ...p } }));
 
+  // §6.1 the ladder (the one engine): the shelf, what each piece fills, each learned piece's state
+  const course = courseOfInstrument(instrument);
+  const [ladder, setLadder] = useState<ReturnType<typeof ladderOf>>(null);
+  useEffect(() => {
+    if (!allPieces || !course) return;
+    const id = setTimeout(() => setLadder(ladderOf(course, allPieces)), 0);
+    return () => clearTimeout(id);
+  }, [allPieces, course]);
+  const fillsOf = (id: string) => ladder?.shelf?.fills.get(`rep:lib:${id}`) ?? [];
+  const lpOf = (id: string) => ladder?.pieces.find((x) => x.libId === id);
+
   const facets = useMemo(() => facetsOf(LIBRARY), [LIBRARY]);
   const composers = useMemo(() => composerIndex(LIBRARY), [LIBRARY]);
   const q = (f.q ?? '').trim();
   // the filters without level and composer (the Level sheet counts, the strip); then with them (what the page shows)
   const base = useMemo(() => {
-    const xs = browseLibrary(LIBRARY, { ...f, q: undefined, composer: undefined, level: undefined }, lang);
+    const xs0 = browseLibrary(LIBRARY, { ...f, q: undefined, composer: undefined, level: undefined }, lang);
+    const xs = fillsOn && ladder?.shelf ? xs0.filter((x) => (ladder.shelf!.fills.get(`rep:lib:${x.id}`) ?? []).length > 0) : xs0;
     return status ? xs.filter((x) => statusOf(prog, x.id) === status) : xs;
-  }, [LIBRARY, f, lang, status, prog]);
+  }, [LIBRARY, f, lang, status, prog, fillsOn, ladder]);
   const shown = useMemo(() => base.filter((x) => (f.level === undefined || x.level === f.level) && (!composer || x.composerKey === composer)), [base, f.level, composer]);
   const results = useMemo(() => (q ? browseLibrary(shown, { q }, lang) : []), [shown, q, lang]);
   const nameHits = useMemo(() => {
@@ -200,8 +218,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const countOf = (key: string) => base.filter((x) => x.composerKey === key).length;
 
   const filterCount = (f.type ? 1 : 0) + (f.essential ? 1 : 0) + (f.period ? 1 : 0) + (f.technique ? 1 : 0) + (status ? 1 : 0);
-  const activeCount = filterCount + (f.level !== undefined ? 1 : 0) + (composer ? 1 : 0);
-  const clearAll = () => patch({ f: { q: f.q }, status: null, composer: null });
+  const activeCount = filterCount + (f.level !== undefined ? 1 : 0) + (composer ? 1 : 0) + (fillsOn ? 1 : 0);
+  const clearAll = () => patch({ f: { q: f.q }, status: null, composer: null, fills: false });
 
   const open = (it: LibraryItem) => {
     if (busy) return;
@@ -228,6 +246,9 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
     return c ? surname(c.name[lang]) : key;
   };
   const stagePill = (it: LibraryItem): ReactNode => {
+    // §2.7 a learned piece shows its repertoire state (learned / kept / refresh) and credited level
+    const rp = repPill(lpOf(it.id), lang);
+    if (rp) return rp;
     const pr = prog.get(it.id);
     if (!pr?.stage) return null;
     return <Pill data-stage={pr.done ? 'done' : pr.stage}>{pr.done ? (pr.memory ? (he ? 'נלמדה, מהזיכרון' : 'By heart') : he ? 'נלמדה' : 'Learned') : stageName(pr.stage, lang, inst)}</Pill>;
@@ -254,6 +275,13 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             {' · '}
             <bdi dir="ltr">{it.catalogue}</bdi>
             {ctx === 'search' && <span> · {T.level(it.level)}</span>}
+            {' · '}
+            <span data-library-cls={charClassOf(it)}>{clsName(charClassOf(it), lang)}</span>
+            {fillsOf(it.id).length > 0 && ladder?.shelf && (
+              <span className="rs-fills" data-rep-fills={fillsOf(it.id).join(' ')}>
+                {fillsLine(fillsOf(it.id), ladder.shelf.target, lang)}
+              </span>
+            )}
           </>
         }
         end={stagePill(it)}
@@ -313,6 +341,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
     </div>
   );
   const active: { id: string; label: ReactNode; off: () => void }[] = [
+    ...(fillsOn && ladder?.shelf ? [{ id: 'fills', label: he ? `משלימות ל${T.level(ladder.shelf.target)}` : `Fills ${T.level(ladder.shelf.target)}`, off: () => patch({ fills: false }) }] : []),
     ...(f.level !== undefined ? [{ id: 'level', label: T.level(f.level), off: () => setF({ level: undefined }) }] : []),
     ...(composer ? [{ id: 'composer', label: <bdi>{composerName(composer)}</bdi>, off: () => patch({ composer: null }) }] : []),
     ...(f.type ? [{ id: 'type', label: TYPE[f.type][lang], off: () => setF({ type: undefined }) }] : []),
@@ -647,10 +676,24 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
     </>
   );
 
+  const shelfEl = !q && !composerEntry && ladder && (
+    <RepShelfCard
+      ladder={ladder}
+      lang={lang}
+      filterOn={!!fillsOn}
+      onFilter={() => patch({ fills: !fillsOn, f: { ...f, level: undefined } })}
+      onOpenPiece={(libId, key) => {
+        if (key && (allPieces ?? []).some((x) => x.id === key)) return onOpen(key);
+        const it = libId ? libraryItem(libId) : key?.startsWith('lib:') ? libraryItem(key.slice(4)) : undefined;
+        if (it) open(it);
+      }}
+    />
+  );
   const main = (
     <>
       {filterBar}
       {activeRow}
+      {shelfEl}
       {stripEl}
       {continueCard}
       {body}
