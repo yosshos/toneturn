@@ -251,7 +251,7 @@ describe('one practice-activity record per session, every kind, two devices', ()
       const entry = h.find((r) => r.sessionId === id)!;
       expect(entry, 'the session is in the history').toBeTruthy();
       const rows = renderToStaticMarkup(createElement(HistoryView, { lang: 'en', progress: { history: h, statsDays: {} } as never, t: {} as never }));
-      expect(rows).toContain('class="ps-hrow"');
+      expect(rows).toContain('ps-hrow');
       if (k.measured) {
         expect(resultArea(entry)).not.toBeNull();
         // the day totals (resultMsByDay), the one week source of Overview, Time and the diary (learnerWeek, design pass),

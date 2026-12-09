@@ -6,7 +6,7 @@
 import { useCourse } from './courseContext';
 import type { CourseId } from '../engine/courses';
 import { COURSE_SECTIONS } from '../engine/courseSections';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { readLog } from '../engine/badgeEngine';
 import { badgeName } from '../engine/badgeText';
 import { shelfEntries } from './BadgeShelfBits';
@@ -17,18 +17,16 @@ import {
   dueMonthReview,
   frameRange,
   frameTotals,
-  historyRows,
   monthReview,
   trickyPairs,
   type DayPart,
   type FrameTotals,
   type MonthReview,
-  type SessionKind,
   type StatsDays,
 } from '../engine/stats';
 import type { Strings } from '../i18n/strings';
 import { localDay, practiceDays, type LessonResult, type Progress, type Settings } from '../storage/progress';
-import { Segmented } from './kit';
+import { Chip, GroupLabel, Pill, Row, Rows, Segmented } from './kit';
 import { ProgressOverview } from './ProgressOverview';
 import { ProgressTime } from './ProgressTime';
 import type { Momentum } from '../engine/momentum';
@@ -63,6 +61,12 @@ export function monthLevelUps(records: readonly LevelUp[], month: string): Level
 import { maxByDay, resultMinutesByDay, resultMsByDay } from '../engine/resultMinutes';
 import { isXpOnly } from '../engine/xpOnly';
 import { resultKind } from '../engine/resultKind';
+import { sessionHistory, type HistoryEntry, type HistoryKind } from '../engine/sessionHistory';
+import { KIND_NAME as KIND_ROW_NAME } from './kit/charts/palette';
+import { LEVEL_WORDS } from '../engine/levelLabel';
+import { activityStore } from '../storage/activity';
+import { subjectsOf, type Subject } from '../storage/sessionSubjects';
+import { sessionSubject } from './sessionName';
 import { courseStatsDays, emptyKind, ledgerMsOfCourse, readScope, rowsOfScope, sessionsOfScope, writeScope, type ActivityRow, type ActivityScope } from '../engine/activityByCourse';
 
 /** AUDIT-5 #1: the stats days with the practice clock's measured time (lessons, technique, games, songs …). 2026-12-05:
@@ -84,6 +88,11 @@ export function fmtDuration(ms: number, lang: Lang) {
   return lang === 'he' ? `${h} ש׳ ${m % 60} דק׳` : `${h} h ${m % 60} min`;
 }
 const N = ({ children }: { children: ReactNode }) => <bdi dir="ltr">{children}</bdi>;
+/** Latin runs in a name (a piece's catalogue number, "ii–V–I") isolated left to right, so a Hebrew line keeps their order. */
+export const LatinRuns = ({ text }: { text: string }) => {
+  const parts = text.split(/(\+?[A-Za-z0-9][A-Za-z0-9♭♯#'’.\-–/]*(?:[ ,]+[A-Za-z0-9♭♯#'’.\-–/]+)*)/);
+  return <>{parts.map((x, i) => (i % 2 ? <bdi key={i} dir="ltr">{x}</bdi> : x))}</>;
+};
 /** The one empty-value pattern (UI review 0.145.12): a muted "Not yet" instead of a big dash. */
 export const NotYet = ({ t }: { t: Pick<Strings, 'notYet'> }) => <span className="not-yet">{t.notYet}</span>;
 /**
@@ -123,7 +132,6 @@ export const SX = {
   onDay: { en: 'on {d}', he: 'ביום {d}' },
   // history
   allKinds: { en: 'All kinds', he: 'כל הסוגים' },
-  kinds: { lesson: { en: 'Lessons', he: 'שיעורים' }, placement: { en: 'Find my level', he: 'מציאת רמה' }, puzzle: { en: 'Weekly puzzle', he: 'חידה שבועית' }, game: { en: 'Games', he: 'משחקים' }, vocal: { en: 'Vocal', he: 'קול' } } as Record<SessionKind, L>,
   dayRow: { en: '{s} sessions · {n} answers', he: '{s} אימונים · {n} תשובות' },
   daySessions: { en: '{s} sessions', he: '{s} אימונים' },
   empty: { en: 'Nothing in this time frame.', he: 'אין כלום בטווח הזה.' },
@@ -546,78 +554,152 @@ export function InsightsView({ lang, progress, folded }: ProgressTabsProps & { f
   );
 }
 
-// ======================================================================= History (S17; PM §6.19: filter by kind, no area)
+// ======================================================================= History (owner 2026-12-09: every kind, one record)
 
-/** PM §6.19 (2026-12-05): a row is named by its kind (the TV kind table, engine/resultKind.ts) — a drills session reads
- *  "Drills", the piece coach "Pieces and tunes", Improvise "Improvising"; never every row "Lessons". */
-export function rowKindLabel(s: { sessionId: string; lessonId: string }, k: SessionKind, lang: Lang): string {
-  const rk = resultKind(s.sessionId, s.lessonId);
-  const name = rk === 'technique' && !s.lessonId.startsWith('vocal') ? KIND_NAME.technique : rk === 'repertoire' ? KIND_NAME.repertoire : rk === 'improv' ? KIND_NAME.improv : null;
-  return name ? kindLabel(name.en, name.he, lang) : SX.kinds[k][lang];
+/** A history kind's name: the Time tab's kind names (Where the minutes go), level tests by the level words. */
+export function historyKindName(k: HistoryKind, lang: Lang): string {
+  return k === 'test' ? LEVEL_WORDS.levelTest[lang] : KIND_ROW_NAME[k][lang];
 }
+const HX = {
+  takes: { en: '{n} takes', he: '{n} טייקים' },
+  take1: { en: '1 take', he: 'טייק אחד' },
+  clean: { en: '{c} clean', he: '{c} נקיים' },
+  right: { en: '{c} of {n} right', he: '{c} מתוך {n} נכונות' },
+  answers: { en: '{n} answers', he: '{n} תשובות' },
+  answer1: { en: '1 answer', he: 'תשובה אחת' },
+  earlier: { en: 'Before the session list', he: 'לפני רשימת האימונים' },
+};
+/** Takes where a row holds real takes (an instrument kind), answers where it holds answers; nothing at 0. */
+export function takesText(kind: HistoryKind, total: number, firstTry: number, lang: Lang): string | null {
+  if (!(total > 0) || kind === 'away') return null;
+  if (kind === 'drills' || kind === 'pieces' || kind === 'improv') {
+    const n = total === 1 ? HX.take1[lang] : fill(HX.takes[lang], { n: total });
+    return firstTry > 0 ? `${n} · ${fill(HX.clean[lang], { c: Math.min(firstTry, total) })}` : n;
+  }
+  if (firstTry > 0) return fill(HX.right[lang], { c: Math.min(firstTry, total), n: total });
+  return total === 1 ? HX.answer1[lang] : fill(HX.answers[lang], { n: total });
+}
+const clockOf = (ms: number, lang: Lang) => new Date(ms).toLocaleTimeString(intlTag(lang), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const dayHead = (day: string, lang: Lang) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(intlTag(lang), { weekday: 'short', day: 'numeric', month: 'short', ...(y !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+};
+/** What a session practised, as this device knows it (its own names, or those of the record that lists it). */
+function useSubjects(): (sessionId: string) => Subject[] {
+  const v = useSyncExternalStore((cb) => activityStore.subscribe(cb), () => activityStore.version, () => activityStore.version);
+  const hostOf = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const r of activityStore.records()) for (const id of r.rows ?? []) m.set(id, r.id);
+    return m;
+  }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (id) => {
+    const own = subjectsOf(id);
+    if (own.length) return own;
+    const host = hostOf.get(id);
+    return host ? subjectsOf(host) : [];
+  };
+}
+
+type HistRow = LessonResult & { startedAt?: string };
+const xpPill = (xp: number) => (xp > 0 ? <Pill data-hist-xp={xp}><N>{`+${xp} XP`}</N></Pill> : undefined);
 
 export function HistoryView({ lang, progress, onOpenSession, folded }: ProgressTabsProps & { folded?: boolean }) {
   const ps = P(progress);
   const [frame] = useStatsFrame();
-  const [kind, setKind] = useState<SessionKind | 'all'>('all');
+  const [pick, setKind] = useState<HistoryKind | 'all'>('all');
   const sc = useScopedActivity(progress);
+  const subjects = useSubjects();
   // Q32: the scope's rows; day rows before the oldest kept session come from the shared days only under All courses
   const days = sc.scope === 'all' ? ps.statsDays : sc.courseDays;
-  const rows = useMemo(() => historyRows<LessonResult>(sc.rows, days, frame, today(), { kind }), [sc.rows, days, frame, kind]);
-  const emptyCourse = !rows.length && sc.scope === 'course' && historyRows<LessonResult>(progress.history, ps.statsDays, frame, today(), { kind }).length > 0;
+  const all = useMemo(() => sessionHistory<HistRow>(sc.rows as HistRow[], days, frame, today()), [sc.rows, days, frame]);
+  // a kind with nothing in this frame or scope is not offered (and a chosen one that left falls back to every kind)
+  const kind = pick !== 'all' && all.kinds.includes(pick) ? pick : 'all';
+  const rows = useMemo(() => (kind === 'all' ? all.rows : sessionHistory<HistRow>(sc.rows as HistRow[], days, frame, today(), kind).rows), [all, kind, sc.rows, days, frame]);
+  const emptyCourse = !rows.length && sc.scope === 'course' && sessionHistory<HistRow>((progress.history ?? []) as HistRow[], ps.statsDays, frame, today()).rows.length > 0;
+  // one group a day (the date once), the old per-day stats' rows last
+  const groups: { day: string; rows: HistoryEntry<HistRow>[] }[] = [];
+  const older = rows.filter((r) => r.type === 'day');
+  for (const r of rows) {
+    if (r.type !== 'session') continue;
+    const g = groups[groups.length - 1];
+    if (g && g.day === r.day) g.rows.push(r);
+    else groups.push({ day: r.day, rows: [r] });
+  }
   return (
-    <div className="ps-view">
+    <div className="ps-view ps-hist">
       {!folded && <FrameChips lang={lang} />}
-      <div className="ps-filters">
-        <label>
-          <span className="sr-only">{SX.kind[lang]}</span>
-          <select value={kind} onChange={(e) => setKind(e.target.value as SessionKind | 'all')}>
-            <option value="all">{SX.allKinds[lang]}</option>
-            {(Object.keys(SX.kinds) as SessionKind[]).map((k) => (
-              <option key={k} value={k} data-level-word={k === 'placement' ? 'findLevel' : undefined}>
-                {SX.kinds[k][lang]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      {all.kinds.length > 1 && (
+        <div className="ps-kinds" role="group" aria-label={SX.kind[lang]} data-hist-kinds={all.kinds.join(' ')}>
+          <Chip on={kind === 'all'} onClick={() => setKind('all')} data-hist-kind="all">
+            {SX.allKinds[lang]}
+          </Chip>
+          {all.kinds.map((k) => (
+            <Chip key={k} on={kind === k} onClick={() => setKind(k)} data-hist-kind={k}>
+              {k === 'test' ? <span data-level-word="levelTest">{historyKindName(k, lang)}</span> : historyKindName(k, lang)}
+            </Chip>
+          ))}
+        </div>
+      )}
       {!rows.length && <p className="field-hint">{emptyCourse ? SX.emptyCourse[lang] : SX.empty[lang]}</p>}
-      <ul className="ps-history">
-        {rows.map((r) =>
-          r.type === 'session' ? (
-            <li key={r.s.sessionId}>
-              <button className="ps-hrow" onClick={() => onOpenSession?.(r.s.sessionId)} disabled={!onOpenSession}>
-                <span className="ps-dot" aria-hidden="true" />
-                <span className="ps-h-main">
-                  <b data-row-kind={resultKind(r.s.sessionId, r.s.lessonId)}>{rowKindLabel(r.s, r.kind, lang)}</b>
-                  <small className="field-hint">{fmtDay(r.day, lang)}</small>
-                </span>
-                <span className="ps-h-facts">
-                  {r.s.total > 0 && (
-                    <>
-                      <N>{`${r.s.firstTry}/${r.s.total}`}</N>
-                      {' · '}
-                    </>
-                  )}
-                  <N>{`+${r.s.xp} XP`}</N>
-                  {(r.s as LessonResult & { durationMs?: number }).durationMs ? (
-                    <>
-                      {' · '}
-                      <Dur ms={(r.s as LessonResult & { durationMs?: number }).durationMs!} lang={lang} />
-                    </>
-                  ) : null}
-                </span>
-              </button>
-            </li>
-          ) : (
-            <li key={`d:${r.day}`} className="ps-hday">
-              <b>{fmtDay(r.day, lang, true)}</b>
-              {r.sessions > 0 && <small className="field-hint">{fill(r.items > 0 ? SX.dayRow[lang] : SX.daySessions[lang], { s: r.sessions, n: r.items })}</small>}
-              <N>{`+${r.xp} XP`}</N>
-            </li>
-          ),
-        )}
-      </ul>
+      {groups.map((g) => (
+        <section key={g.day} className="ps-hgroup" data-hist-day={g.day}>
+          <GroupLabel>{dayHead(g.day, lang)}</GroupLabel>
+          <Rows>
+            {g.rows.map((r) => {
+              if (r.type !== 'session') return null;
+              const s = r.s;
+              const kindName = historyKindName(r.kind, lang);
+              const kindEl = r.kind === 'test' ? <span data-level-word="levelTest">{kindName}</span> : kindName;
+              const subject = sessionSubject(s, lang, subjects(s.sessionId));
+              const takes = takesText(r.kind, s.total, s.firstTry, lang);
+              const ms = s.durationMs ?? 0;
+              // each fact whole on its line ("22 min", "24 takes"); the facts wrap between them
+              const facts: ReactNode[] = [];
+              // the kind once: not under a kind filter, not when the kind is the row's name
+              if (kind === 'all' && subject && subject !== kindName) facts.push(kindEl);
+              facts.push(<bdi dir="ltr">{clockOf(r.start, lang)}</bdi>);
+              if (ms > 0) facts.push(<Dur ms={ms} lang={lang} />);
+              if (takes) for (const t of takes.split(' · ')) facts.push(<bdi>{t}</bdi>);
+              const hint = facts.map((f, i) => (
+                <Fragment key={i}>
+                  {i > 0 && ' · '}
+                  <span className="ps-fact">{f}</span>
+                </Fragment>
+              ));
+              return (
+                <Row
+                  key={s.sessionId}
+                  className="ps-hrow"
+                  name={subject ? <bdi data-hist-name="subject"><LatinRuns text={subject} /></bdi> : <bdi data-hist-name="kind">{kindEl}</bdi>}
+                  hint={hint}
+                  end={xpPill(s.xp)}
+                  onClick={onOpenSession ? () => onOpenSession(s.sessionId) : undefined}
+                  data-row-kind={resultKind(s.sessionId, s.lessonId)}
+                  data-hist-row={r.kind}
+                />
+              );
+            })}
+          </Rows>
+        </section>
+      ))}
+      {older.length > 0 && (
+        <section className="ps-hgroup" data-hist-older={older.length}>
+          <GroupLabel>{HX.earlier[lang]}</GroupLabel>
+          <Rows>
+            {older.map((r) =>
+              r.type === 'day' ? (
+                <Row
+                  key={`d:${r.day}`}
+                  className="ps-hday"
+                  name={fmtDay(r.day, lang, true)}
+                  hint={r.sessions > 0 ? fill(r.items > 0 ? SX.dayRow[lang] : SX.daySessions[lang], { s: r.sessions, n: r.items }) : undefined}
+                  end={xpPill(r.xp)}
+                />
+              ) : null,
+            )}
+          </Rows>
+        </section>
+      )}
     </div>
   );
 }
