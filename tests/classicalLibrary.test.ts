@@ -7,6 +7,7 @@ import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { MAIN_STYLES, STYLE_COURSES } from '../src/engine/styles';
 import { focusFromPicks, togglePick } from '../src/engine/styleFocus';
 import { browseLibrary, nearestLevel } from '../src/engine/library/browse';
+import { libraryTarget, markTarget } from '../src/engine/piece/libraryTarget';
 
 const base = (): LibraryMeta => ({ ...LIBRARY_META[0], id: 'test-piece' });
 
@@ -20,13 +21,38 @@ describe('GUARD: every library item has a valid rights record', () => {
     }
     expect(LIBRARY_ALL.length).toBe(LIBRARY_META.length);
   });
+  it('the jazz roots shelf (owner 2026-12-09): US public domain by first publication, PD edition, sourced year, printed tempo words', async () => {
+    const shelf = LIBRARY_META.filter((m) => m.period === 'jazz-roots');
+    expect(shelf.length).toBeGreaterThanOrEqual(16);
+    for (const m of shelf) {
+      // first published 1930 or earlier (95 years: PD in the US from 1 Jan 2026), never a year inferred from the composer
+      expect(m.published, m.id).toBeLessThanOrEqual(1930);
+      expect(rightsCheck(m, 2026).errors, m.id).toEqual([]);
+      // the edition itself is public domain (no CC BY-SA engraving, no post-1930 arrangement)
+      expect(licenceOf(m.licence), m.id).toBe('PD');
+      expect(m.sourceUrl, m.id).toMatch(/^https:\/\/www\.mutopiaproject\.org\/ftp\//);
+      // the year rests on a named source; the level is a stated estimate until a listing is verified
+      expect(m.publishedBasis, m.id).toMatch(/IMSLP https:\/\/imslp\.org\/wiki\/|first publication|Reproduction of original edition/);
+      expect(m.levelBasis ?? m.levelSource, m.id).toBeTruthy();
+      expect(m.style, m.id).toBe('jazz');
+      expect(m.qa, m.id).toBe('unchecked');
+      // the target comes from the edition's printed words, never from the typesetter's MIDI tempo
+      expect(m.tempo, m.id).toBeUndefined();
+      const p = await loadLibraryPiece(m);
+      expect(markTarget(m.tempoMark, p), `${m.id}: "${m.tempoMark}"`).not.toBeNull();
+      expect(libraryTarget(m, p), m.id).toBe(markTarget(m.tempoMark, p));
+      expect(libraryTarget(m, p), m.id).toBeGreaterThanOrEqual(40);
+      expect(libraryTarget(m, p), m.id).toBeLessThanOrEqual(200);
+    }
+  }, 60_000);
   it('ids are unique and the nine engraved excerpts are all seeded', () => {
     expect(new Set(LIBRARY_META.map((m) => m.id)).size).toBe(LIBRARY_META.length);
     for (const id of SEEDED) expect(LIBRARY_META.some((m) => m.notes.kind === 'pd' && m.notes.id === id), id).toBe(true);
   });
-  it('every item is classical, piano or guitar, and its notes load', async () => {
+  it('every item is classical (the jazz roots shelf: jazz), piano or guitar, and its notes load', async () => {
     for (const m of LIBRARY_ALL) {
-      expect(m.style).toBe('classical');
+      // the jazz roots shelf (owner 2026-12-09) is the one period whose style is jazz; every other item is classical
+      expect(m.style, m.id).toBe(m.period === 'jazz-roots' ? 'jazz' : 'classical');
       expect(['piano', 'guitar']).toContain(m.instrument);
       const p = await loadLibraryPiece(m);
       expect(p.notes.length, m.id).toBeGreaterThan(0);

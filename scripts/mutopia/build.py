@@ -47,12 +47,14 @@ MUTO = {'Beethoven': 'BeethovenLv', 'Petzold': 'BachJS', 'Anon': 'BachJS', 'Bach
         'Schumann': 'SchumannR', 'Satie': 'SatieE', 'Chopin': 'ChopinFF', 'Schubert': 'SchubertF',
         'Mendelssohn': 'Mendelssohn-BartholdyF', 'Joplin': 'JoplinS', 'Rameau': 'RameauJP', 'Debussy': 'DebussyC',
         'Grieg': 'GriegE', 'Brahms': 'BrahmsJ', 'Liszt': 'LisztF', 'Czerny': 'CzernyC', 'Scriabin': 'ScriabinA',
-        'Handel': 'HandelGF', 'Scarlatti': 'ScarlattiD', 'Behr': 'BehrF', 'Bartók': 'BartokB'}
+        'Handel': 'HandelGF', 'Scarlatti': 'ScarlattiD', 'Behr': 'BehrF', 'Bartók': 'BartokB',
+        'Turpin': 'TurpinT', 'Hunter': 'HunterC'}
 FTP = 'https://www.mutopiaproject.org/ftp/'
 CAT_URLS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls.txt')).read().split() + \
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ccby-urls.txt')).read().split() + \
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'guitar-urls.txt')).read().split() + \
-    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls-2026-12-08.txt')).read().split()
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls-2026-12-08.txt')).read().split() + \
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls-2026-12-09-jazzroots.txt')).read().split()
 if GUITAR:
     MUTO.update(MUTO_GUITAR)
     check.IMPLICIT_STAFF = True
@@ -312,7 +314,7 @@ def run_item(it):
         'composer': {'en': ck[0], 'he': ck[1]}, 'composerKey': it['ck'] if it['ck'] != 'Anon' else 'Anonymous',
         'title': {'en': it['en'], 'he': it['he']}, 'catalogue': it['cat'], 'level': it['level'],
         'published': it['pub'],
-        'publishedBasis': (it['pubBasis'] + (f"; composer unknown, {ck[3]} is an upper bound for the death year" if it['ck'] == 'Traditional' else '')) if it.get('pubBasis') else
+        'publishedBasis': (it['pubBasis'].replace('{source}', h.get('source') or 'source not named') + (f"; composer unknown, {ck[3]} is an upper bound for the death year" if it['ck'] == 'Traditional' else '')) if it.get('pubBasis') else
         f"first publication {it['pub']} (catalogue, from memory: check against the edition); notes from the Mutopia edition: {h.get('source') or 'source not named'}"
         + ('; composer unknown — the notebook dates from 1725, so 1800 is an upper bound for the death year' if it['ck'] == 'Anon' else ''),
         **({'composerBorn': ck[2]} if ck[2] else {}), 'composerDied': ck[3],
@@ -323,7 +325,9 @@ def run_item(it):
         **({'attribution': credit} if credit else {'attribution': f"Typeset by {h.get('maintainer')} for the Mutopia Project (mutopiaproject.org), {h.get('footer', '').replace('Mutopia-', 'ref. ')}; licensed under Creative Commons Attribution 3.0 (CC BY 3.0); converted to MusicXML for this app"} if it['ccby'] else {}),
         'technique': it['tags'], 'essential': it['essential'], 'qa': 'unchecked',
         'timing': it['timing'] or ('flexible' if C[it['ck']][4] in ('romantic', 'impressionist') and it['type'] == 'piece' else 'strict'),
-        'period': C[it['ck']][4], 'style': 'classical',
+        'period': it.get('period') or C[it['ck']][4], 'style': it.get('style') or 'classical',
+        **({'character': it['character']} if it.get('character') else {}),
+        **({'tempoMark': it['tempoMark']} if it.get('tempoMark') else {}),
         **({'family': it['family']} if it['family'] else {}),
         **({'tempo': tempo} if False else {}),
         'notes': {'kind': 'score', 'file': f"{'guitar/' if GUITAR else ''}{it['id']}.musicxml"},

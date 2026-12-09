@@ -311,6 +311,8 @@
 :root:root .lb .lb-lv > .k-rows { border-top: 1px solid var(--line); padding: 0 12px; }
 :root:root .lb-lv > .lb-more { border-top: 1px solid var(--line); border-radius: 0; height: 44px; }
 :root:root .lb-row { min-height: 60px; gap: 12px; }
+/* a long catalogue line stays inside its column and ellipsizes (a nowrap flex item would otherwise keep its full width) */
+:root:root .lb-row .k-row-tx { min-width: 0; }
 :root:root .lb-row .k-row-tx b { text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; font-size: 0.9375rem; }
 :root:root .lb-row .k-row-tx small { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .lb-row .k-pill { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; }

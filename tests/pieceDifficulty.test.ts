@@ -13,6 +13,7 @@ import { dTable, levelOfD, modelOfTable, pieceD, PIECE_W, U_GRID, windowsOf, typ
 import { creditedTier, tonicOf } from '../src/engine/piece/repState';
 import { spearman } from '../src/engine/encore/calibration';
 import type { LibraryItem } from '../src/engine/library/schema';
+import { libraryTarget } from '../src/engine/piece/libraryTarget';
 
 interface Row {
   item: LibraryItem;
@@ -25,7 +26,8 @@ const ROWS: Row[] = [];
 beforeAll(async () => {
   for (const item of [...LIBRARY_ALL].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const p = await loadLibraryPiece(item, 'en');
-    const target = item.tempo ?? p.tempo ?? 100;
+    // the piece coach's own target (the record's tempo, the printed words, a real marking, else derived; never LilyPond's 60)
+    const target = libraryTarget(item, p);
     ROWS.push({ item, ws: windowsOf(p, target), tonic: tonicOf(p), bars: p.bars.length });
   }
 }, 600_000);
