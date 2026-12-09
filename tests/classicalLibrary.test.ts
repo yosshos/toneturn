@@ -30,7 +30,9 @@ describe('GUARD: every library item has a valid rights record', () => {
       expect(rightsCheck(m, 2026).errors, m.id).toEqual([]);
       // the edition itself is public domain (no CC BY-SA engraving, no post-1930 arrangement)
       expect(licenceOf(m.licence), m.id).toBe('PD');
-      expect(m.sourceUrl, m.id).toMatch(/^https:\/\/www\.mutopiaproject\.org\/ftp\//);
+      // a Mutopia PD file, or (scripts/omr, 2026-12-10) a first-edition IMSLP scan read and checked bar by bar by hand
+      if (m.editionCheck === 'single-source-hand-checked') expect(m.sourceUrl, m.id).toMatch(/^https:\/\/imslp\.org\/wiki\//);
+      else expect(m.sourceUrl, m.id).toMatch(/^https:\/\/www\.mutopiaproject\.org\/ftp\//);
       // the year rests on a named source; the level is a stated estimate until a listing is verified
       expect(m.publishedBasis, m.id).toMatch(/IMSLP https:\/\/imslp\.org\/wiki\/|first publication|Reproduction of original edition/);
       expect(m.levelBasis ?? m.levelSource, m.id).toBeTruthy();

@@ -1,0 +1,15 @@
+# Joplin, School of Ragtime (New York: Scott Joplin, 1908), Exercise No. 2. IMSLP scan (archive.org mirror
+# imslp-of-ragtime-joplin-scott), page 1. The grand staff only: the printed upper staff (the rhythm without syncopation,
+# "not to be played") is left out. Read bar by bar from the scan; the Audiveris 5.11 draft was used as a start only
+# (changed: LH bar 1 top F4 for G4, bar 2 first chord F#3 A3 C4 D#4 and the tied chord G3 C4 E4, bar 3 RH last
+# chord F4 B4 D5, bar 4 LH; ties as printed on every note of the tied chords).
+@ fifths=0 time=2/4 clef1=G clef2=F pickup=0
+1 1: [c5,c6]:8. [b4~,b5~]:16 [b4,b5] [a4,a5] [a4,a5]:8
+1 3: [f3,a3,c4,f4]:8. [f#3~,a3~,c4~,d#4~]:16 [f#3,a3,c4,d#4]:8 [f#3,a3,c4,d#4]
+2 1: [a4,a5]:8. [g4~,g5~]:16 [g4,g5] e5 [g4,c#5,e5]:8
+2 3: [f#3,a3,c4,d#4]:8. [g3~,c4~,e4~]:16 [g3,c4,e4]:8 [a2,a3]
+3 1: [f#4,cn5,e5]:8. [fn4~,b4~,e5~]:16 [f4,b4,e5] b4 [f4,b4,d5]:8
+3 3: [a2,a3]:8. [g2~,g3~]:16 [g2,g3]:8 [g2,g3]
+4 1: [e4~,c5~]:4 [e4,c5]:8 r
+4 3: [c3,c4]:8 g3 c3 r
+4 :|
