@@ -92,8 +92,10 @@ describe('the plan', () => {
 
 describe('the line', () => {
   it('one line, he + en, the tempo isolated in Hebrew', () => {
-    expect(priorLine({ bpm: 84, basis: 'pieces' }, 'en')).toBe('Starting near ♩84, about where your similar pieces sit');
-    expect(priorLine({ bpm: 84, basis: 'technique' }, 'en')).toBe("Starting near ♩84, from your drills' tempo");
+    expect(priorLine({ bpm: 84, basis: 'pieces' }, 'en')).toBe('Start near ♩84, like your pieces');
+    expect(priorLine({ bpm: 84, basis: 'technique' }, 'en')).toBe('Start near ♩84, from your drills');
     expect(priorLine({ bpm: 84, basis: 'both' }, 'he')).toContain('⁦♩84⁩');
+    // one line on a 320 px phone (the e2e measures the drills form): every form as short as it, ♩ three digits
+    for (const lang of ['en', 'he'] as const) for (const basis of ['pieces', 'technique', 'both'] as const) expect(priorLine({ bpm: 132, basis }, lang).replace(/[⁦⁩]/g, '').length, `${lang} ${basis}`).toBeLessThanOrEqual(lang === 'he' ? 31 : 34);
   });
 });
