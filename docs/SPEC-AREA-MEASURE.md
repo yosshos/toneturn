@@ -1,6 +1,6 @@
-# SPEC — One measure for every skill-map area (v1, 2026-12-09)
-Doc status: canonical — draft 1, accepted by the owner 2026-12-09 with the session rule (2026-12-09)
-Version: v1 (draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
+# SPEC — One measure for every skill-map area (v1.1, 2026-12-09)
+Doc status: canonical — draft 1 accepted by the owner 2026-12-09 with the session rule; v1.1 adds freshness decay (§1.2), its 3 owner questions open (2026-12-09)
+Version: v1.1 (v1 = draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak. v1.1, owner request 2026-12-09: a re-read, re-heard or re-played item counts partly by freshness w = 1 − R(elapsed gap), §1.2; owner questions Q-F1–Q-F3 in §8). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
 
 **Scope.** Every skill-map area in every course that is not yet specified to REP's standard: Technique and the
 drill-content areas (Harmony & voicings, Comping, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves,
@@ -33,6 +33,7 @@ calibrated in §7.3. Code citations are at HEAD `5539b76c4`.
 | D10 | **Time, Touch and Comping get their missing measures:** `takeLog` with time cells; Touch lens cells, and Touch is `not-measured` on microphone input; the band condition is wired for Comping and Time | §3.6–§3.8 |
 | D11 | **Voice gets a round and a per-level pitch-and-timing table**; legacy records keep the shown level but no longer make higher tiers ready | §3.9 |
 | D12 | **Fixes:** Sight-reading "clean" = REP §3.4 (spec wins over the drill verdict); untagged pieces fill no character class; PM §2.2's `axisRanks()` is renamed to the real API | §3.11, §3.12, §10 |
+| D14 | **Freshness decay (v1.1):** a re-attempt of a seen fingerprint counts w = 1 − R(gap) in `FRESH_PASS`, with R from a power forgetting curve whose half-life grows with exposure sessions, shrinks with length (notes), and grows with chunkability and a clean last take; w < 0.3 counts 0; rehearsed items (≥ 3 exposure sessions or practised to a pass) count 0; first contacts must carry half the weight; rounds use first contacts only. The gap is elapsed time, never sessions | §1.2 |
 | D13 | **One engine across modules too** (owner 2026-12-09): the key session, by topic, the daily workout, licks, Encore, the piece coach, level tests, rounds, My song and games all hand their takes to one function, `creditOf(take)`. Credit depends only on the item, the take and its role, never on the module. A take that trains several skills credits each area through one documented split, with no double counting | §3A |
 
 ### 0.2 The audit findings and their fixes (be critical)
@@ -52,6 +53,7 @@ calibrated in §7.3. Code citations are at HEAD `5539b76c4`.
 | A11 | Sight-reading "clean" contradicts itself: REP §3.4 says notes ≥ 85 % and ≤ 1 restart; the code stores the drill verdict (`c0 = metrics.verdict === 'clean'`, ladder.ts:313), which needs 100 %. The REP §3.3 excerpt tier and tempo factor are not built | readingRank.ts `firstSight` | §3.11 |
 | A12 | An untagged piece counts as class C (`x.cls ?? 'C'`), so two untagged pieces meet the character condition | axisRank.ts:101 | §3.12 |
 | A13 | PM §2.1 / §2.2 / A-SM-4 name `axisRanks()`, which does not exist | PM lines 606, 628–629, 2266 | §10 amendment |
+| A14 (v1.1) | The Ear review queue replays a missed topic item **from its stored seed**, so the identical stimulus and answer come back, and its answers count as ordinary `EarTrial`s | lesson.ts:2002–2006 (`questionTag`); adaptive.ts:143–146, :206–212 (`questionFromTag`); earWriters.ts `earTrialsOfSession` | §1.2.6: rebuild with a new seed; a kept exact replay is weighted |
 
 ---
 
@@ -69,8 +71,9 @@ calibrated in §7.3. Code citations are at HEAD `5539b76c4`.
 | **Cold** | The first take of that exercise in a session, ≥ 2 h (`COLD_GAP_H`) after that exercise's last take, possibly after a declared warm-up on other material at ≤ 85 % of the target (`passCold`, ladder.ts:79) |
 | **Drill pass** (owner's pass rule, in sessions) | Measured items: 2 clean measuring takes at ≥ 95 % of the target tempo in 2 sessions. Unmeasured items: 3 clean takes at ≥ 95 % in ≥ 2 sessions, one cold in a later session than the one where the target was first reached. **One-session passes:** the session's first take clean and cold at ≥ 120 % of the target (margin), or another key of the exercise in its fingering group passed first and that session's cold or measuring take is clean at the full target (retention). `itemPass`, ladder.ts:126; **subject to the pass-rule leak fix** (§7.2) |
 | **Cell pass** | Keyless Time or Touch cell: ≥ 3 qualifying takes in ≥ 2 sessions (SM §5.1, §5.2). Same counts as the drill pass, no tempo share (cells are about time and touch, not speed) |
-| **Fresh attempt** | The first take of a novel item whose key-relative fingerprint was never taken, heard as a demo, listened to or probed (SM §5.3 R3, R5; REP §3.1). One per fingerprint, ever. A transposed repeat is not fresh |
-| **Fresh pass** | Per exercise and tier: over the fresh attempts, the posterior P(p ≥ 0.6) ≥ 0.95 with ≥ 8 attempts in ≥ 3 sessions (`READING_PASS`, measure/readingPass.ts), renamed `FRESH_PASS` and shared by By ear, Sight-reading and unseen improvisation |
+| **Fresh attempt** | A take of a novel item, weighted by **freshness w ∈ [0, 1]** (§1.2). The **first contact** with a key-relative fingerprint (never taken, heard as a demo, listened to or probed; SM §5.3 R3, R5; REP §3.1) counts **w = 1**. A **re-attempt** of that fingerprint counts w = 1 − R(gap), where R is the predicted chance the learner still remembers that item; w < 0.3 counts 0, and from the third exposure session on (or once the item was practised to a pass) it is **rehearsed** and counts 0 for good. A transposed repeat is the same fingerprint, so it is a re-attempt, never a first contact (v1.1) |
+| **Fresh pass** | Per exercise and tier: over the weighted fresh attempts, the posterior P(p ≥ 0.6) ≥ 0.95 with **effective n = Σw ≥ 8** in ≥ 3 sessions, and first contacts carrying at least half the weight (`READING_PASS`, measure/readingPass.ts, renamed `FRESH_PASS` and shared by By ear, Sight-reading and unseen improvisation; weighting by §1.2.4) |
+| **Freshness gap** | The elapsed wall-clock time since the fingerprint's **last exposure** (any take, demo, listen, probe or Show me). It measures forgetting, so it is time, never sessions (§1.2.5) |
 | **Exercise** | One drill level (+ option or spec group where tiers differ, + nps rung), key-free (SM §4.4). Reading and By ear: one per level under the `read:` / `ear:` prefix. Pieces: `rep:<pieceKey>`. Ear: one topic level |
 | **Tier** | The exercise's content level 0–8 (voice 0–7) from the one table of D5 |
 | **Ready at t** | The tier test (§2.3 items 1–3) holds at t on the sticky records |
@@ -95,6 +98,191 @@ calibrated in §7.3. Code citations are at HEAD `5539b76c4`.
 - **Forgetting triggers stay in calendar time** (the 60-day refresh, Repertoire's 8 weeks / R < 0.7): they model decay
   with elapsed time, which sessions do not measure.
 - Calibration: §7.3 compares cold takes after a 2–4 h gap with cold takes after ≥ 12 h on the owner's two accounts.
+
+### 1.2 Freshness decay (re-reads count partly) (v1.1, owner request 2026-12-09)
+
+**The request.** "Fresh only" is too binary. An excerpt read again after some days is partly fresh again, because the
+memory of it fades. A re-read earns reading credit gradually: by how long ago it was last seen, how long it is, and how
+complex it is. The same goes for By ear, unseen improvisation and the Ear course. Every number must rest on research or
+on our own data, so that memory is never credited as skill.
+
+#### 1.2.1 What the research says (and where it is thin)
+
+Grades: **[S]** a source supports the direction; **[S−]** only an analogy or indirect evidence; **[J]** my judgement,
+calibrated by §1.2.7. Quotes are kept to one short phrase per source.
+
+| # | Finding | Source | What it means for us |
+|---|---|---|---|
+| F1 | After **two hearings** of unfamiliar melodies, listeners still recognised them at 10 min, 1 day and 1 week: "there was no forgetting over the course of a week". Changing the key hurt recognition at 10 min and 1 day, **not** after a week | Schellenberg & Habashi 2015, *Memory & Cognition* 43, 1021–1031, https://sites.utm.utoronto.ca/sites/sites.utm.utoronto.ca.glenn_website/files/download/SchellenbergHabachi2015.pdf | **[S]** Melody memory lasts **weeks, not days**. A week-old by-ear phrase is still known. The key-relative fingerprint is right: a transposition is no fresher than the original |
+| F2 | Recognition of novel melodies did not fall with the number of melodies heard in between, up to 195 | Herff, Olsen & Dean 2018, *QJEP*, https://researchers.mq.edu.au/en/publications/resilient-memory-for-melodies-the-number-of-intervening-melodies-/ | **[S]** Lots of other practice in between does not wash an item out. Only time can be used as the forgetting variable, never "items since" |
+| F3 | Melodies with rarer motives were better recognised: "Rarer motives relative to the testset predicted hits" | Müllensiefen & Halpern 2014, https://research.gold.ac.uk/id/eprint/10838 | **[S]** Distinctive (more "complex") material is **more** memorable, not less. So complexity must **not** buy freshness for heard material |
+| F4 | Musicians recalled well-structured melodies from notation better than poorly structured or random ones; the musicians' advantage shrank as structure fell (musical grouping) | Halpern & Bower 1982, *Am. J. Psychol.* 95, 31–50, https://digitalcommons.bucknell.edu/fac_journ/334 | **[S]** Predictable, chunkable material (tonal, sequences, repeated motifs) is remembered better: it **lengthens** the half-life |
+| F5 | In tonal working memory the **number of notes**, not their duration, set performance, for musicians and non-musicians | Ding et al. 2018, *PLoS ONE*, https://pmc.ncbi.nlm.nih.gov/articles/PMC6084024 | **[S−]** (working memory, not long-term) Length should be counted in **notes**, not bars or seconds. A long excerpt's exact notes exceed what is kept |
+| F6 | Musicians lost more on contemporary than on classical scores when sight-reading; prior knowledge helped more with tonal music | Perra et al. 2024, https://lead.ube.fr/wp-content/uploads/2024/07/Perra_et_al._2024.pdf | **[S−]** Tonal predictability helps reading itself, which agrees with F4 |
+| F7 | Mistakes at sight and mistakes in a later memorised performance of the same piece were not correlated (11 pianists, 20 min practice) | Aiba & Matsui 2016, *Front. Psychol.*, https://www.frontiersin.org/articles/10.3389/fpsyg.2016.00645/full | **[S−]** Reading skill and memory for a score are different abilities. That is why memory must not count as reading |
+| F8 | Expert sight-reading is predicted by accumulated accompanying and repertoire size; when tasks get hard, psychomotor and processing speed take over | Lehmann & Ericsson 1996, *Psychomusicology* 15 (via F7's review); Kopiez & Lee 2006, *Music Educ. Res.*, https://edisciplinas.usp.br/pluginfile.php/5556036/mod_resource/content/0/Artigo-KopiezLee-DynamicModelSightReading-2006.pdf | **[S]** Reading improves with the **amount of new material** read. Rereading is practice, not the thing measured |
+| F9 | Sight-reading training studies (92 studies in one meta-analysis; a 100-pianist trial of accompanying, rhythm and style training) measure gains on **new** test material | Mishra 2014, *Psychol. Music* 42, https://profiles.umsl.edu/en/publications/improving-sightreading-accuracy-a-meta-analysis/; Zhukov 2014/2016, https://journals.sagepub.com/doi/10.1177/0305735614550229 | **[S]** The field's convention is the same as ours: test on unseen music. **No study measures how fast the re-read advantage of one excerpt fades.** That curve has to come from our data (§1.2.7) |
+| F10 | Perceptual priming from pictures seen for 1–3 s was still present **17 years** later, with no conscious memory | Mitchell 2006, *Psychol. Sci.* 17, 925–929, https://digitalcommons.kennesaw.edu/facpubs/1818 | **[S−]** Some familiarity never fully goes away. The curve must have a **fat tail**: a re-read never becomes fully fresh |
+| F11 | Forgetting follows a **power** function of time better than an exponential (also re-checked in Ebbinghaus's savings data); a modern replication of Ebbinghaus found the same shape | Wixted & Ebbesen 1991, *Psychol. Sci.* 2, https://www.psychologicalscience.org/journals/psychological-science/j.1467-9280.1991.tb00175.x/; Murre & Dros 2015, *PLoS ONE*, https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0120644 | **[S]** Use a power-shaped curve R(Δ), not 2^(−Δ/h) |
+| F12 | FSRS models memory with Difficulty, Stability and Retrievability; it moved from an exponential to a **power** forgetting curve because the power curve fitted the review data better | FSRS documentation, https://expertium.github.io/Algorithm.html; https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.html | **[S]** Our R(Δ) takes the FSRS-4.5 shape (decay −0.5) |
+| F13 | Half-life regression (Duolingo) predicts recall as a function of the gap and a half-life h = 2^(θ·x), where x holds exposure counts, right/wrong history and item features, fitted on 13 million traces | Settles & Meeder 2016, ACL, https://aclanthology.org/P16-1174 | **[S]** The half-life is a log-linear function of features, fitted from logs. This is our calibration frame |
+| F14 | Each new practice event decays at a rate set by how strong the item already is ("the rate of decay for each presentation depended on the activation"), so massed repeats add less lasting memory than spaced ones | Pavlik & Anderson 2005, *Cognitive Science*, https://kilthub.cmu.edu/articles/journal_contribution/Practice_and_Forgetting_Effects_on_Vocabulary_Memory_An_Activation-Based_Model_of_the_Spacing_Effect/6617648 | **[S]** Count exposures by **sessions**: several takes in one sitting count as about one exposure |
+| F15 | Retrieving material (a test) builds a more lasting memory than restudying it | Roediger & Karpicke 2006, *Psychol. Sci.* 17, https://journals.sagepub.com/doi/10.1111/j.1467-9280.2006.01693.x | **[S−]** A take **played well** (full retrieval of every note) leaves a stronger trace than a failed one: a longer half-life |
+| F16 | Auditory interval learning transfers across **frequencies** (but not across trained time intervals); musical-interval comparison training generalised to an untrained timbre and an untrained identification task | Wright et al. 1997, *J. Neurosci.*, https://pubmed.ncbi.nlm.nih.gov/9133413/; Little, Cheng & Wright 2019, https://pmc.ncbi.nlm.nih.gov/articles/PMC6384134 | **[S]** For short categorical Ear items (one interval, one chord quality) on a random root, learning the item **is** learning the category: there is no item to memorise. Memorisation matters only for long or fixed items, and for exact replays |
+| F17 | In dictation, accuracy depended on the number of repetitions and leaps, interacting through working-memory load | dictation study, *Res. Stud. Music Educ.* 2019, https://journals.sagepub.com/doi/10.1177/1321103X18821194 | **[S−]** Hearings before the take are exposures and count toward n (§1.2.2) |
+| F18 | In adaptive testing, items a test-taker has seen before inflate ability estimates; exposure control and pre-knowledge detection exist because of it | McLeod, Lewis & Thissen 2003 (Bayesian pre-knowledge detection), https://www.rti.org/publication/bayesian-method-detection-item-preknowledge-computerized-adaptive-testing | **[S]** The same risk applies to our level evidence. Seen items must be down-weighted, or a level becomes a memory score |
+
+**Critical summary.**
+1. Melody memory is long, durable and survives transposition and interference (F1, F2, F10). For By ear and long Ear
+   items, freshness returns slowly: over **months**, not days.
+2. The direction of every feature is supported. The **sizes** are not. There is **no study** of how a re-read's
+   advantage on one sight-reading excerpt fades with time (F9). So every parameter below is a guess, marked [J], until
+   §1.2.7 fits it from our own logs.
+3. Complexity cuts **both ways**. Distinctive material is better remembered (F3), and predictable, chunkable material
+   too (F4). Only the **reading load** of a dense score plausibly shortens how much of it is kept, and only for reading.
+   So complexity enters as a small, sign-checked term, and never adds freshness to heard material.
+4. Recognition is not recall. The studies above test "have I heard this?", while a re-read benefits from partial
+   recall of the notes. We model the **benefit** with R, and fit R to the **accuracy gap** between first reads and
+   re-reads, not to recognition.
+5. **Quick-answer Ear items** on random roots are not a memorisation risk (F16). There are two real gaps (§1.2.6):
+   exact replays from the review queue, and long or fixed items.
+
+#### 1.2.2 The model: freshness weight w per re-attempt
+
+For a take of an item whose fingerprint `fp` has prior exposures:
+
+```
+w = 1                                    first contact (no prior exposure of fp)
+w = 0                                    rehearsed: nS ≥ 3, or fp reached a drill pass / REP learned / a My-song
+                                         or piece-coach chunk practice, or the line-novelty check fails (§3.5)
+w = 1 − R(Δ),  then w := 0 if w < W_MIN  otherwise
+
+R(Δ) = (1 + 3·Δ / h)^(−1/2)              FSRS-4.5 power shape (F11, F12), parameterised by the half-life h:
+                                         R(h) = 0.5; R(10·h) = 0.18; never reaches 0 (F10)
+h    = h0[mode] · nS^θn · L · C · P      half-life regression form (F13), in days
+```
+
+| Term | Meaning | Starting value [J] | Basis |
+|---|---|---|---|
+| Δ | the **freshness gap**: elapsed days since fp's last exposure (fractional, from `at` in ms) | — | §1.2.5 |
+| nS | **exposure sessions** of fp before this take: sessions (§1) with any take, demo, listen, probe or Show me of fp. Extra takes or hearings inside one session add 0.25 each, at most +1 per session | — | F14 (massed repeats add little), F17 |
+| θn | exposure exponent | 1 (each doubling of exposure sessions doubles h) | FSRS stability growth; fit |
+| h0[mode] | base half-life at nS = 1, L = C = P = 1 | Sight-reading **14 d**; By ear **21 d**; unseen improvisation block **10 d**; Ear content item **14 d**; Ear exact replay of a short item **3 d** | F1 (no melody forgetting in a week → By ear longest); reading has no data (F9), so it starts conservative (a re-read inside a week counts 0, table below) |
+| L | length: L = clip((16 / N)^½, 0.5, 2), N = onsets read or heard (chord = 1 onset; drums: hits); for blocks, N = 2 × chords | 16 notes ≈ 4 bars at reading tiers 0–2 | F5 (count notes); a long excerpt's exact notes are not kept |
+| C | complexity: log2 C = +0.5 · pred − βload · load | βload = 0.3 for Sight-reading; **0 for By ear, blocks and Ear** (F3) | F4 (pred lengthens), F3 (no freshness for heard complexity) |
+| pred ∈ [0, 1] | chunkability: share of bars (Ear items: beats) whose (scale degree, onset, duration) content repeats an earlier bar exactly or as a sequence (transposed by step) | — | F4 |
+| load ∈ [0, 1] | reading load: the mean of the `read` component features (`keysig`, `acc`, `ledger`, `tuplet`, `sync`; `FreeFeatures`, pieceDifficulty.ts) over the item's 4-bar windows, each clipped to [0, 1] | — | already computed for pieces; generated excerpts get the same `windowFeatures()` call |
+| P | performance of fp's **last** take: `clean` 1.5, `almost` 1.2, `not` 1.0; heard-only (demo, listen) 1.0 | — | F15 |
+| W_MIN | minimum weight: below it the re-attempt counts 0 | 0.3 | so that near-memory re-reads add no noise |
+| re-attempt cap | at most **2** weighted re-attempts per fp, ever (the rehearsed rule above makes this automatic: nS ≥ 3 → 0) | — | bounds Σw per fp at 1 + 2·w ≤ 3 |
+
+**What the starting values give** (w for one prior exposure, nS = 1; computed from the formula):
+
+| Item | h (days) | 1 d | 7 d | 14 d | 30 d | 90 d | 365 d |
+|---|---|---|---|---|---|---|---|
+| Reading, 4 bars (16 notes), read clean | 21 | 0 | 0 (0.29) | 0.42 | 0.57 | 0.73 | 0.86 |
+| Reading, 4 bars, read `not` | 14 | 0 | 0.37 | 0.50 | 0.63 | 0.78 | 0.89 |
+| Reading, 16 bars (64 notes), clean | 10.5 | 0 | 0.42 | 0.55 | 0.68 | 0.81 | 0.90 |
+| Reading, 4 bars, clean, **second** re-read (nS = 2) | 42 | 0 | 0 | 0 (0.29) | 0.44 | 0.63 | 0.81 |
+| By ear, 6-note phrase, played clean | 51 | 0 | 0 | 0 | 0.40 | 0.60 | 0.79 |
+| By ear, 16 notes, clean | 31.5 | 0 | 0 | 0.35 | 0.49 | 0.68 | 0.83 |
+| Unseen block, 4 chords, clean | 21 | 0 | 0 | 0.42 | 0.56 | 0.73 | 0.86 |
+| Ear dictation item, 6 notes, last take `not` | 23 | 0 | 0 | 0.41 | 0.55 | 0.72 | 0.86 |
+
+(Values with pred = load = 0. A failed first read gives more credit sooner than a clean one: the failure left less to
+remember, F15.)
+
+**Rejected alternative (one line):** a memory-mixture likelihood (P(clean | re-read) = p + R·m·(1 − p)) is more exact
+but needs the memory benefit m per mode before it can run. It becomes the calibration *model* (§1.2.7), and the weight
+stays the *rule*.
+
+#### 1.2.3 Per area: what differs
+
+| Area | Fingerprint and exposures | One line on what differs |
+|---|---|---|
+| **Sight-reading** (instruments, voice) | REP §3.1's key-relative fingerprint; a probe, listen, demo or a piece-coach chunk practice is an exposure; the guitar staff and tab views of one passage are one fp | The only area with βload > 0: a dense page is kept less exactly than a sparse one. The tier is the excerpt's R (REP §3.3 tempo factor) at the re-read's own tempo |
+| **By ear** | §3.4 fingerprint; every hearing (allowed replays included) is part of the exposure | Longest h0 (F1): a phrase heard and played comes back to count only after weeks. Heard slowed below 0.75× still costs a tier (§3.4) |
+| **Unseen improvisation blocks** | fp = (block level, the progression's key-relative shape, **key**); the key stays in because a known progression in a new key is genuinely new work on an instrument | What is remembered is the learner's **own prepared line**: a re-take whose line matches an earlier counted take (similarity ≥ 0.8, §3.5) is w = 0 whatever the gap |
+| **Ear course** | content items only (§1.2.6): `fp` = the stimulus's key-relative event hash; short categorical items on a new root or seed are always first contacts | Weights multiply the trial weight `v` (`EarTrial.v`), so readiness counts n = Σ v·w; the SPRT round keeps using only never-seen items (w = 1) |
+
+**Rounds stay fully fresh.** Every `fresh-items`, `unseen-blocks` and `ear-sprt` round uses first contacts only. A
+weighted re-attempt helps readiness, never a round.
+
+#### 1.2.4 How weighted attempts enter `FRESH_PASS`
+
+`readingPosterior` (readingPass.ts) already weights attempts by recency (half-life 10 attempts) and divides by a design
+effect. Freshness multiplies in:
+
+```
+u_i   = w_i · 0.5^(a_i / 10)         a_i = Σ w_j over the attempts newer than i (a low-weight attempt barely ages the others)
+s     = Σ u_i · clean_i  / deff      f = Σ u_i · (1 − clean_i) / deff
+nEff  = Σ w_i                        (replaces the raw count n everywhere in the test, the design effect included)
+pass  ⇔ nEff ≥ 8
+      ∧ ≥ 3 sessions that each hold an attempt with w ≥ 0.5
+      ∧ Σ_first-contacts 1 ≥ Σ_re-attempts w          (fresh majority: memory can never be most of the evidence)
+      ∧ P(p ≥ 0.6 | Beta(1 + s, 1 + f)) ≥ 0.95
+```
+
+- An attempt with w = 0 is stored (for the calibration logs) and ignored by the test.
+- The first attempt of a fingerprint always counts 1.0, as in v1.
+- `freshCount()`'s "Reading new music: N so far" line shows first contacts only; re-reads show as "+ re-reads" with
+  no number below 1 (owner rule: no discouraging zeros).
+- `freshReadingAttempts` keeps one entry per (fp, exposure session) instead of one per fp, with `w`, `gap`, `nS` and
+  the features of §1.2.2 attached.
+
+#### 1.2.5 Sessions for evidence, elapsed time for forgetting
+
+Measurement counts **sessions** (owner rule, §1: a cold take is a new session ≥ 2 h later). The **freshness gap is
+forgetting**, so it is **elapsed wall-clock time** since the last exposure, never a count of sessions or calendar days:
+ten sessions in two days leave an excerpt as remembered as two sessions in two days (F2: intervening material does not
+wash it out). This joins the 60-day refresh and Repertoire's 8 weeks / R < 0.7 in the short list of things measured in
+time (§1.1). Sessions still enter in two places: nS (exposures are counted by session, F14) and the "≥ 3 sessions"
+spread of `FRESH_PASS`. A sweep (`am-fresh-elapsed`) checks that the freshness code reads `at` in ms and never
+`sessionOf` or `localDayOf` for Δ.
+
+#### 1.2.6 Ear: how memorisation is guarded today, and the two gaps
+
+**Checked this session [V]:** Ear topic items are generated per question from a fresh random seed (`topicLesson`,
+topicKit.ts:92–96; rounds: `earRoundLesson`, earWriters.ts:125, draws a new seed per item). The answer is a category
+(an interval, a quality, a degree) heard on a random root (e.g. `fine-pitch`, topicsEar.ts: `m = 57 + rnd·12`), so a
+learner cannot memorise an item. They can only learn the category, which is the skill (F16). Readiness counts only
+cold, unaided, quick-answer, non-round trials (`countedTrial`, earLevel.ts:152), the first 5 per exercise per 8 h
+(`markCold`, :162). Fixed melodies, heads and "tunes you know" go to `repertoire-memory`, never to Ear skills (H2 §13.5).
+
+**Gap E1, exact replays (a finding, A14).** The review queue stores a missed topic item as
+`choice:<topic>:<level>:<seed>` or `topic:<topic>:<level>:<seed>` (`questionTag`, lesson.ts:2002–2006), and
+`questionFromTag` rebuilds it **from the same seed** (adaptive.ts:143–146, :206–212). So a review session replays the
+**identical** stimulus with the identical answer, and its answers become ordinary `EarTrial`s (`review` is an Ear lesson
+kind, resultKind.ts; `earTrialsOfSession` does not look at the seed). Fix: (a) a review rebuilds a topic item from a
+**new** seed at the same topic and level (it then tests the same category on a new stimulus, which is the point of
+review); (b) where an exact replay is kept on purpose (a missed long item), its trial gets w by §1.2.2 with h0 = 3 d for
+short items and 14 d for content items.
+
+**Gap E2, long and pool items.** Items with ≥ 4 stimulus events (melodic dictation, progressions, rhythm dictation of
+≥ 2 bars) and items drawn from a small fixed pool can repeat by chance. They get `fp` = the key-relative event hash
+(PM §3A.1's `shapeKeyOf` over the stimulus) and w by §1.2.2 (Ear content: h0 = 14 d, length from the stimulus events,
+P from the trial's first score). Short categorical items (< 4 events, random root) are exempt: w = 1 on a new seed.
+
+#### 1.2.7 Calibration plan (the parameters are guesses until this runs)
+
+1. **Log first, from the release on.** Every re-attempt is stored with `{fp, gap, nS, N, pred, load, lastVerdict,
+   verdict, score, tier, mode}`, whether it counts or not.
+2. **Re-serve arm (in-app A/B) on the owner's two accounts** (calibration-accounts): in Sight-reading and By ear, 1 item
+   in 5 is a re-read of an old first contact, chosen at random by target gap from {1, 3, 7, 14, 30, 60, 120} days. The
+   learner is not told. It is ordinary practice, and it counts at its w (owner Q-F3).
+3. **Fit.** The memory-mixture model P(clean | re-read) = p_tier + R(Δ; h)·m·(1 − p_tier), where p_tier is the
+   learner's same-week first-read clean rate at that tier and log2 h = log2 h0 + θn·log2 nS + log2 L + log2 C + log2 P.
+   Fit h0, θn, βload, the pred weight, P and m per mode by maximum likelihood (the HLR frame, F13). The graded score p
+   (REP §3.4) is fitted the same way as a second check.
+4. **How much data.** About 200 re-reads per mode give a usable h0 (±30 %). At about 30 re-reads a week on the two
+   accounts that is 7 weeks for reading; By ear pools the beta's learners once they exist. Until then the [J] values
+   stand.
+5. **Ship rule for a refit.** Change a value only when (a) the fitted R predicts held-out re-read outcomes better
+   than the current one (log loss), and (b) §7.2's freshness profiles still pass. Every change is a dated table edit
+   with before and after numbers, as §7.3.
+6. **Direction guard.** If the fit says re-reads at some gap are **no** better than first reads (m ≈ 0), h0 may fall,
+   but never below 3 days for reading and 7 days for By ear without the owner's OK. Those floors are the claim "memory
+   is never credited as skill" made concrete.
 
 ---
 
@@ -285,7 +473,7 @@ pass and the round agree.
 
 | Part | Rule |
 |---|---|
-| Evidence | fresh attempts only: the item's first `ear-fresh` take. ladder.ts writes `t0 / c0 / b0` for `ear-fresh` as it does for `page-sight`; `freshEarAttempts` = `freshReadingAttempts` over the By-ear families (`EAR_FAMILIES`, `d-ear`) |
+| Evidence | fresh attempts only, weighted by §1.2 (v1.1): the item's first `ear-fresh` take counts 1, a re-hearing after a gap counts w (By ear h0 = 21 d). ladder.ts writes `t0 / c0 / b0` for `ear-fresh` as it does for `page-sight`; `freshEarAttempts` = `freshReadingAttempts` over the By-ear families (`EAR_FAMILIES`, `d-ear`) |
 | Forfeits | a demo, Show me, the notation shown, a void, or the phrase heard in another key before (the key-relative fingerprint). A replay *inside* the allowed hearings is not a forfeit |
 | Tier | `contentTierOf(level)`; heard slowed below 0.75× the written tempo → tier − 1 [J] |
 | Pass | `FRESH_PASS` per level; records `ear:<levelId>` |
@@ -306,7 +494,7 @@ pass and the round agree.
 | Part | Rule |
 |---|---|
 | Rule-checked levels | drill pass with the level's rule checks (`chordToneOnBeats`, `rules`, `improvChecks`) as today, plus **line novelty**: a take counts toward the pass only when its played line differs from every earlier counted take of that level (similarity of the (beat, scale-degree) sequence < 0.8) [J]. A memorised line becomes practice after its first counted take |
-| Unseen blocks | the first block take of a level in a key (or progression) never played at that level is a fresh attempt; clean = every card passes (`TakeMetrics.improv[]`) and score ≥ the level row below. `FRESH_PASS` per block tier → record `blk:<course>:<T>` |
+| Unseen blocks | the first block take of a level in a key (or progression) never played at that level is a fresh attempt (a later re-take counts w by §1.2, h0 = 10 d, and 0 when its line repeats an earlier counted take); clean = every card passes (`TakeMetrics.improv[]`) and score ≥ the level row below. `FRESH_PASS` per block tier → record `blk:<course>:<T>` |
 | Block tiers | SM §4.6 table: levels 1–2 T1; 3–4 T2; 5–6 T3; 7, 8, 10 T4; 11 T5; 9, 12 T6; 13–14 T8 (T7 empty: grouped upward) |
 | `transfer` condition | from Level 2, ≥ 1 `blk:` record at ≥ lo of t's range; waived where no block exists in the range (voice scat until its blocks exist) |
 | `improvLog` (new, SM §4.6) | `ax:<course>:log:improv`, newest 200: `{takeId, at, day, session, level, key, score, cardsPass, fresh, src, lineKey}` |
@@ -381,7 +569,8 @@ readiness test and its round stays the SPRT (10–30 quick items, α 0.05 first 
 are harness-gated (false promotion < 10 % a year in every cell, PM §3.3). What moves:
 - the round becomes a `RoundRecord` of kind `ear-sprt`, read by the same `promote()` (§2.4);
 - the wait is the one `retryWait(k)` in practice sessions (§2.5), and readiness needs n ≥ 20 in ≥ 3 sessions, with the harness re-run as the ship gate;
-- the copy uses the shared lines (§2.4).
+- the copy uses the shared lines (§2.4);
+- (v1.1) exact replays and long or pool items are weighted by freshness, `EarTrial.v × w` (§1.2.6); short categorical items on a new seed stay w = 1.
 
 **Why the length differs (one line):** a quick-answer test needs 10–30 items to separate q 0.5 from q 0.75 at α 0.05;
 capping it at 2 minutes (about 13 items) would break the 10 % gate, so Ear's check is "about 3 minutes (at most 6)".
@@ -396,6 +585,7 @@ capping it at 2 minutes (about 13 items) would break the 10 % gate, so Ear's che
   criteria do not change per grade. The 85 % is [J]; calibrate.
 - **The excerpt tier and the tempo factor** (REP §3.3, `readingTier`, R) are built in M7 (§9). Until then the level's
   content tier stands in (readingRank.ts build note).
+- **Re-reads (v1.1):** a re-read counts w by §1.2 (h0 = 14 d, length in notes, reading load). It replaces REP §3.5's "the same excerpt again: no" and SM R3d's fixed 60 days (A-AM-10).
 - **Exercises per level, not per family per tier:** the code wins (readingRank.ts note): a one-family course would
   otherwise have one exercise per tier and fix 1 would push every tier up.
 
@@ -550,6 +740,10 @@ and is checked in §7.2 together with readiness (the round is the second filter,
 | `am-connects` | every take kind reaches path, map, XP, league, level test and workout (PM 6-point rule) or is a listed exception (games, the level test itself) |
 | `am-fresh` | a repeated, transposed, demoed, shown or listened item never adds a fresh attempt, in By ear, Sight-reading and unseen blocks |
 | `am-line-novelty` | 10 identical clean improvisation takes give exactly 1 counted take |
+| `am-fresh-decay` (v1.1) | over every fresh-evidence kind (Sight-reading, voice sight-singing, By ear, unseen blocks, Ear content items, review replays): a first contact is w = 1; w never exceeds 1 − R; w rises monotonically with Δ and falls with nS and with a clean last take; w < W_MIN → 0; nS ≥ 3, a drill pass, REP learned or a failed line-novelty check → 0 forever; a transposed repeat has the same fp; a demo, listen, probe or Show me resets Δ and adds to nS |
+| `am-fresh-elapsed` (v1.1) | grep guard + fixture: Δ is computed from `at` in ms; the freshness module never imports `sessionOf` or `localDayOf`; ten sessions in two days give the same w as two sessions in two days |
+| `am-fresh-weighted` (v1.1) | `FRESH_PASS` uses nEff = Σw (the design effect included), the w ≥ 0.5 session spread and the fresh-majority rule; rounds of kind `fresh-items`, `unseen-blocks` and `ear-sprt` never contain a re-attempt |
+| `am-ear-replay` (v1.1) | a review session never rebuilds a topic item from its stored seed (A14); a kept exact replay writes `EarTrial.v × w` |
 | `am-not-measured` | a microphone-only piano learner: Touch is `not-measured`, no radar point, outside the majority; a later MIDI level stays |
 | `am-band` | Comping and Time apply the band step where a band-capable exercise sits in t's range; a speaker route shows the display waiver and never lifts `rankHW` |
 | `am-subarea` | Technique = 2nd-best sub-area on piano, guitar, bass; drums = its one sub-area |
@@ -572,6 +766,9 @@ and is checked in §7.2 together with readiness (the round is the second filter,
 | **pass-rule gate (LIVE itemPass)** | a learner clean p = 0.3 of the time passes an exercise within 28 days at a rate ≤ 0.4; p = 0.5 → ≥ 0.75. Today's rule fails (1.00 at p 0.3); the itemPass fix must meet this before any phase ships |
 | typical, per area | Spearman(true, shown) ≥ 0.85; bias ≤ 0.5 level |
 | memoriser (By ear, the same phrases) | By ear does not rise (it rises today: a regression test of A6) |
+| **freshness gates (v1.1)**, Sight-reading and By ear, true first-contact clean p ∈ {0.4, 0.5}, a re-read's clean chance p + R·0.9·(1 − p) (memory helps strongly) | (a) **daily memoriser**: reads 10 excerpts once, then re-reads the same 10 every session: never reaches the level in 16 weeks; (b) **weekly memoriser**: the same 10 every 7 days: never reaches it; (c) **spaced recycler**: a 40-excerpt pool cycled oldest first: P(level by week 16) ≤ the fresh-only learner's at the same p + 3 points; (d) **mixed**: half fresh, half recycled: no faster than fresh-only (median weeks ≥, rate ≤ +3 points) |
+| **genuine reader (v1.1)**, p ∈ {0.75, 0.85} | (e) with re-reads added to the same fresh supply: median time to the level ≤ v1's (re-reads never slow a reader); (f) a sparse reader (1 fresh excerpt a week) with 1 re-read a week reaches the level at least as often as without |
+| **returner (v1.1)** | an excerpt read once a year ago counts w ≥ 0.7; a phrase heard once 90 days ago counts ≥ 0.5 |
 | line repeater (improvisation) | Improvisation held at Level 1 without unseen blocks |
 | speed on easy material | Technique not above the content tier of what was passed (regression of A1) |
 | one-sub-area pianist (scales only) | Technique held by the 2nd sub-area |
@@ -594,6 +791,7 @@ and is checked in §7.2 together with readiness (the round is the second filter,
 | refresh 60 days | [J] (Ear's A-EI-3 value) | the owner's results after real gaps; Psych. Bull. 2025 half-lives say 60 days is conservative |
 | `COLD_GAP_H` = 2 h | [J] backed by §1.1 | the two accounts: clean rate of cold takes after a 2–4 h gap vs after ≥ 12 h; raise the gap if the short-gap takes are clearly cleaner |
 | `FRESH_PASS` (P(p ≥ 0.6) ≥ 0.95, 8 attempts / 3 sessions) | simulated in SM §5.3 | unchanged; report P(pass) per tier from the accounts |
+| freshness h0 (14 / 21 / 10 / 14 / 3 d), θn = 1, L, βload 0.3, pred 0.5, P 1.5 / 1.2 / 1.0, W_MIN 0.3 (v1.1) | [J], directions sourced (§1.2.1) | §1.2.7: re-serve arm on the two accounts, the memory-mixture fit, held-out log loss; floors 3 d (reading) and 7 d (By ear) without the owner's OK |
 
 Process: a server script reads both accounts' synced rows (ids server-side only), computes every area under this spec,
 prints old vs new per area, takes the owner's short judgement form ("which level does each area feel like"), fits the
@@ -616,6 +814,14 @@ prints old vs new per area, takes the owner's short judgement form ("which level
 | Q9 | A game counts only where it is a real check on new material under the same clean rule (registered in `GAME_EVIDENCE`); every other game gives XP only |
 | S | **Sessions, not days:** measurement counts sessions ≥ 2 h apart; calendar days only for the streak and the forgetting triggers (§1, §1.1) |
 
+**Open for v1.1 (freshness decay, §1.2), each with the recommended default:**
+
+| # | Question | Recommended default |
+|---|---|---|
+| Q-F1 | Do re-reads count from the release with the guessed values, or are they only logged ("shadow") until the calibration fit? | **Count from the release.** The guesses are conservative (a re-read inside a week counts 0, a 4-bar excerpt needs about 2 weeks for 0.4), the fresh-majority rule caps memory at half the evidence, and the §7.2 gates must pass first |
+| Q-F2 | An item practised in 3 or more sessions, or practised until it passed (a learned piece, a drill pass), never counts as reading or hearing again, however long ago? | **Yes, never again.** Rehearsed music is kept for years (F10), so it is memory, not reading |
+| Q-F3 | May the app quietly re-serve 1 item in 5 as an old one at a chosen gap, to measure forgetting? | **Yes, on your two accounts only**, until the beta's data can replace it |
+
 ---
 
 ## 9. Build order (agent-hours; my earlier estimates ran 4–7× long, these are adjusted down)
@@ -633,7 +839,8 @@ prints old vs new per area, takes the owner's short judgement form ("which level
 | **M8** | Repertoire character fix; refresh rounds (§2.6); offer-gate ceiling `max(level, ready) + 1` (A-AM-3) | 1.5 |
 | **M9** | §7.2 simulation, the full sweep, calibration from the two accounts, one review round | 3 |
 | **MC** | Module coverage (§3A): `creditOf` + `ModuleKind` + `MODULE_CREDIT`, route every take writer through it (key session, topic, workout, hub, licks, Encore, piece coach, voice, Ear, level test, rounds, My song, games), `GAME_EVIDENCE` per Q9; sweeps `am-module-*`, `am-games`. Built with M0 (the pipe) and filled per phase | 3 |
-| | **Total** | **≈ 28 agent-hours** |
+| **MF** (v1.1) | Freshness: `seen` store per fp `{first, last, nS, lastVerdict, rehearsed}`, `freshWeight()` (§1.2.2) with `pred` / `load` from `windowFeatures`, weighted `FRESH_PASS` (§1.2.4), per-exposure-session attempts in `freshReadingAttempts` / `freshEarAttempts` / blocks, Ear review new-seed fix + `EarTrial.v × w` (§1.2.6), re-attempt logging, the re-serve arm (behind Q-F3); sweeps `am-fresh-decay`, `am-fresh-elapsed`, `am-fresh-weighted`, `am-ear-replay`; the §7.2 freshness gates. Built with M2 / M7 on PM E0's fingerprint | 2.5 |
+| | **Total** | **≈ 30.5 agent-hours** |
 
 **Order of value** (most visible and most wrong first): M0 + MC's pipe → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9. M9's
 calibration can start on the owner's existing logs right after M1.
@@ -652,4 +859,7 @@ calibration can start on the owner's existing logs right after M1.
 | A-AM-6 | V2 §4.3 rules 2–3 | legacy records hold the migrated level only (§3.9); warm evidence = 2 passing takes in 2 sessions |
 | A-AM-9 | SM §4.3, §5.1, §5.3; SPEC-SPIRAL-PRACTICE §4.2; the warm-up / measuring-take docs (owner Q44/Q46); ladder.ts `itemPass` doc comment | every "day" in the pass rule, cell pass, `FRESH_PASS`, cold take, margin, retention and measuring take reads "session ≥ 2 h apart" (§1); the itemPass leak fix (§6, §7.2) lands in the same change |
 | A-AM-7 | AUDIT-UNIFY "Decided 2026-12-06" | rounds are "about 2 minutes" on instruments and voice, "about 3" on Ear (§3.10) |
+| A-AM-10 (v1.1) | REP §3.1, §3.3, §3.5 | §3.1 "No repeat of that material ever counts again" → "a repeat counts partly, by freshness w (AREA-MEASURE §1.2); a rehearsed item (≥ 3 exposure sessions, or learned) never". §3.3 the reading pass runs on weighted attempts: nEff = Σw ≥ 8, ≥ 3 sessions with w ≥ 0.5, fresh majority. §3.5 rows "the same excerpt again (any key): no" → "partly: w by §1.2 (0 inside about a week)"; "a fixed chart after ≥ 60 days (R3d): yes, once" → "w by §1.2"; "a memorised take": unchanged (rehearsed → 0). The reading round (§4.2) stays first contacts only |
+| A-AM-11 (v1.1) | SM §5.3 R3d, SM-NOVEL-2; PM §3A.1 `channelSeen` | R3d's fixed 60 days becomes the §1.2 curve for every fresh kind; `channelSeen` (fp → last day) becomes the `seen` store (fp → first, last in ms, nS, last verdict, rehearsed) |
+| A-AM-12 (v1.1) | PM §3.2a, §3A.1 (Ear trials) | a review rebuilds a topic item from a new seed (A14); an exact replay or a long / pool item writes `EarTrial.v × w` (§1.2.6); readiness n = Σ v·w |
 | A-AM-8 | PM §3.2 R-game; AUDIT-UNIFY §2 | per Q9: registered games may write evidence through `creditOf`; the per-module verdict copies listed in AUDIT-UNIFY §2 are removed by `am-module-clean` |
