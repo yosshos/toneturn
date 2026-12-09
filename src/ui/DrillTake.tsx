@@ -1807,8 +1807,14 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         </p>
       )}
       {pianoBlocked && (
-        <p className="kit-warn" data-piano-needs-midi="1">
-          {drill.goal.vl ? (lang === 'he' ? <>התרגיל הזה צריך מקלדת <bdi>MIDI</bdi>: המיקרופון לא שומע איזה קול בחרתם.</> : 'This one needs a MIDI keyboard: the microphone can’t hear which voicing you chose.') : lang === 'he' ? <>התרגיל הזה צריך מקלדת <bdi>MIDI</bdi>: המיקרופון לא מודד עוצמה, שחרור קלידים או פדל.</> : 'This one needs a MIDI keyboard: the microphone can’t measure loudness, key release or the pedal.'}
+        // one line on every take screen (2026-12-09: the two-line notice pushed the score and Play below the fold); the full
+        // sentence is the title (hover, long press, screen readers)
+        <p
+          className="kit-warn kit-warn-1"
+          data-piano-needs-midi="1"
+          title={drill.goal.vl ? (lang === 'he' ? 'התרגיל הזה צריך מקלדת MIDI: המיקרופון לא שומע איזה קול בחרתם.' : 'This one needs a MIDI keyboard: the microphone can’t hear which voicing you chose.') : lang === 'he' ? 'התרגיל הזה צריך מקלדת MIDI: המיקרופון לא מודד עוצמה, שחרור קלידים או פדל.' : 'This one needs a MIDI keyboard: the microphone can’t measure loudness, key release or the pedal.'}
+        >
+          {drill.goal.vl ? (lang === 'he' ? <>בחירת הקול נמדדת רק עם <bdi>MIDI</bdi></> : 'Voicing is measured with MIDI only') : lang === 'he' ? <>עוצמה ופדל נמדדים רק עם <bdi>MIDI</bdi></> : 'Loudness and pedal need a MIDI keyboard'}
         </p>
       )}
       {/* Slice 5: velocity bars under the score (loudness / accent / velocity-evenness goals only). */}

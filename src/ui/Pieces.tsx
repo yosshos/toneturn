@@ -1370,7 +1370,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     </button>
   );
   return (
-    <main className="panel-screen pieces pc-practice" data-piece-practice={sp.id} data-flow-stage={ft.stage} data-rep-round-take={round && roundGo ? round.tier : undefined}>
+    <main className={`panel-screen pieces pc-practice${task && drill && !summary ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-rep-round-take={round && roundGo ? round.tier : undefined}>
       {head}
       {/* §2.7 the repertoire line beside the stage strip (no extra height on an exercise screen) */}
       <div className="pc-striprow">
@@ -1449,8 +1449,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
             <span dir="ltr">
               {/* owner 2026-12-04/05: a played-out repeat is named in playing order ("bars 13–16, then back to 1–5",
                   "bars 1–4, 2nd time"), never a silent jump back to the start */}
-              <span data-piece-range="1" data-piece-repeat={repeatOf(plan, p, task.chunk) || hasJump(p, task.from, task.to) || passOf(p, task.from) > 1 ? '1' : undefined}>
-                {barLabel(p, task.from, task.to, lang)}
+              {/* 2026-12-09 one line (the round and review runs named every repeat in three lines): the whole piece is
+                  "Whole piece"; a passage keeps its playing-order label, clipped to one line, full text as the title */}
+              <span data-piece-range="1" data-piece-repeat={repeatOf(plan, p, task.chunk) || hasJump(p, task.from, task.to) || passOf(p, task.from) > 1 ? '1' : undefined} title={barLabel(p, task.from, task.to, lang)}>
+                {task.from === 0 && task.to >= p.bars.length - 1 ? (he ? 'כל היצירה' : 'Whole piece') : barLabel(p, task.from, task.to, lang)}
               </span>{' '}
               · {tx.tempo} {untimed && wait ? task.tempo : bpm}
               {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
