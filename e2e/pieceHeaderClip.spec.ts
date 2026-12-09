@@ -35,7 +35,7 @@ for (const lang of ['he', 'en'] as const)
         await page.waitForTimeout(300);
         const head = '[data-piece-practice] > .screen-head';
         // the catalogue is on screen, whole
-        const cat = await page.locator(`${head} [data-piece-cat]`).textContent();
+        const cat = (await page.locator(`${head} [data-piece-cat]`).count()) ? await page.locator(`${head} [data-piece-cat]`).first().textContent() : null;
         if (!cat?.trim()) bad.push(`${longest[i]} ${w}: no catalogue in the header`);
         for (const c of await clippedText(page, head)) bad.push(`${longest[i]} ${w}: ${c}`);
       }
