@@ -22,7 +22,7 @@ import { store } from './services';
 import '../classical.css';
 import { ReportButton } from './ReportProblem';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
-import { clsName, courseOfInstrument, fillsLine, ladderOf, repPill, RepShelfCard } from './RepShelf';
+import { clsName, courseOfInstrument, fillsLine, ladderOf, LIBRARY_VIEW_KEY, repPill, RepShelfCard } from './RepShelf';
 import { charClassOf } from '../engine/piece/repState';
 
 type Lang = 'en' | 'he';
@@ -42,7 +42,7 @@ const TYPE: Record<LibraryType, { en: string; he: string }> = { piece: { en: 'Pi
 const STATUS: Record<Status, { en: string; he: string }> = { new: { en: 'New', he: 'חדשות' }, started: { en: 'Learning', he: 'בלמידה' }, learned: { en: 'Learned', he: 'נלמדו' } };
 
 /** The view survives opening a piece and coming back (never lose progress): composer, search, filters. */
-const VIEW_KEY = 'toneturn.library.view';
+const VIEW_KEY = LIBRARY_VIEW_KEY;
 /** §8.2.6: which level sections are open, per device and instrument; absent = the learner's level only. */
 const OPEN_KEY = 'toneturn.libLevelsOpen';
 /** An open section shows its first rows, then "Show all N". */

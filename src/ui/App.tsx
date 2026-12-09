@@ -6277,6 +6277,7 @@ export function App() {
           }}
           onSongbook={['keys', 'guitar', 'bass'].includes(s.activeCourse ?? 'ear') ? () => ((repReturn.current = location.hash), go('songs')) : undefined}
           onClassical={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openClassical : undefined}
+          onShelfPiece={openLibraryInCoach}
         />
       )}
       {route === 'songs' && (
