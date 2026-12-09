@@ -164,7 +164,7 @@ import { ContinueStrip, WaitingAsk } from './TodayExtras';
 import type { SetKind } from '../engine/tournament';
 import type { GameKind } from '../game/memoryGame';
 import { MenuSheet } from './lazyScreens';
-import { GAMES2, PlayScreen, TabBar, TAB_ROUTES, WhatsNewButton, type TabId } from './Arcade';
+import { GAMES2, PlayScreen, STYLES_LINE, TabBar, TAB_ROUTES, WhatsNewButton, type TabId } from './Arcade';
 import { Tuner } from './lazyScreens';
 import { ChordFinder } from './lazyScreens';
 import { ChordBuilder } from './lazyScreens';
@@ -5242,7 +5242,7 @@ export function App() {
             return line ? (
               <button type="button" className="c2-tile c2-place" onClick={() => setStylesOpen(true)} data-styles-row="1">
                 <span className="c2-g">
-                  <LineIcon k="improv" />
+                  <LineIcon k={STYLES_LINE} />
                 </span>
                 <span className="c2-txt">
                   <span className="c2-name">

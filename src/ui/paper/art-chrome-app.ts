@@ -30,6 +30,8 @@ export const CHROME_APP = {
   levels: art('purple', 'rose', SL(10, 18, 10, 26, 5.4), an('pulse', {}, SL(19.3, 11, 19.3, 33, 5.4)), an('pulse', { d: 1 }, SL(28.7, 7, 28.7, 37, 5.4)), SL(38, 15, 38, 29, 5.4)),
   /** A note (the instrument, the play list): the tilted head with its stem and flag. */
   quaver: art('purple', 'rose', an('nod', {}, head(17, 32, 8)), SL(24, 30, 24, 8, 4.8), S('M24 8 Q34.5 11 34.5 21', 4.8)),
+  /** The chord builder: three note heads stacked on one stem, the top one being added (accent). */
+  chordstack: art('purple', 'rose', head(15, 33, 6.4), head(15, 23.5, 6.4), an('hop', {}, head(15, 14, 6.4, 'accent')), SL(21.5, 31, 21.5, 7, 4.4), SL(36, 9, 36, 23, 4.6), SL(29, 16, 43, 16, 4.6)),
   /** Chord charts: a grid of bars. */
   chordgrid: art('purple', 'rose', an('hop', {}, R(6, 8, 36, 29, 5, 'body')), cut('M18 8.5 V36.5 M30 8.5 V36.5 M6.5 22.5 H41.5', 2.6)),
   /** Privacy: a shield. */
