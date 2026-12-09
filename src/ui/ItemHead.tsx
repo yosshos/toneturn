@@ -83,6 +83,15 @@ export function AssignMark({ lang }: { lang: Lang }) {
   );
 }
 
+/** SPEC-REPERTOIRE-READING §2.9 (c): a drill that trains a figure of a piece in progress (its title on hover). */
+export function PieceMark({ lang, title }: { lang: Lang; title?: string }) {
+  return (
+    <span className="today-chip piece-chip" data-piece-mark="1" title={title}>
+      {lang === 'he' ? 'מופיע ביצירה שלך' : 'Used in your piece'}
+    </span>
+  );
+}
+
 export interface WhereChip {
   state: 'done' | 'current' | 'ahead';
   unit: number;

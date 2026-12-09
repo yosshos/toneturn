@@ -63,7 +63,10 @@ import { flowFor, flowTask, initFlow, meet, memoryOpen, practiseFirst, recordPre
 import { ComposerPortrait } from './ComposerPortrait';
 import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
-import type { LibraryItem } from '../engine/library/schema';
+import { TECHNIQUE_NAME, type LibraryItem } from '../engine/library/schema';
+import { linkLines } from '../engine/piece/drillLink';
+import { linksOfPiece } from './pieceLinks';
+import { keyName as chordKeyName } from '../engine/songChords';
 import { HearButton } from './HearDrill';
 import '../classical.css';
 import { isTypingTarget } from './typingTarget';
@@ -424,7 +427,7 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he'): string
   }
 }
 
-export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onByHeart, onPieceRun, onRates }: { settings: Settings; /** The learner-rate book changed (Settings.learnerRates, synced: never-lose-progress). */ onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
+export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onByHeart, onPieceRun, onRates, onDrill }: { settings: Settings; /** SPEC-REPERTOIRE-READING §2.9 (c): a passage's drill, one tap (the level, the passage's key and mode). */ onDrill?: (levelId: string, key: number, minor: boolean) => void; /** The learner-rate book changed (Settings.learnerRates, synced: never-lose-progress). */ onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   // the course's instrument: new pieces get its adapter; its library is listed (piece/instrument.ts)
@@ -467,7 +470,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     setOpen(id);
   };
   const cur = pieces?.find((p) => p.id === open);
-  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} />;
+  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} />;
 
   if (setup)
     return (
@@ -698,7 +701,7 @@ function StageStrip({ now, lang, inst, named = true }: { now: StageId; lang: 'en
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun, onRates }: { settings: Settings; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun, onRates, onDrill }: { settings: Settings; onDrill?: (levelId: string, key: number, minor: boolean) => void; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -1432,6 +1435,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const startLine = plan.prior && !plan.log.length && !plan.chunks.some((c) => c.free) ? priorLine(plan.prior, lang) : null;
   // Stage 0: meet the piece — the map, the target, a listen; one tap opens the work
   if (ft.stage === 'meet') {
+    const drillLinks = onDrill ? linkLines(linksOfPiece(sp)) : [];
     const segs = plan.order.map((id) => plan.chunks.find((c) => c.id === id)!).sort((a, b) => a.from - b.from);
     return (
       <main className="panel-screen pieces pc-practice cl-meet" data-piece-practice={sp.id} data-piece-meet="1">
@@ -1477,6 +1481,32 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
             <p className="field-hint cl-credit" dir="ltr" data-piece-credit={lib.id}>
               {lib.attribution}
             </p>
+          )}
+          {/* SPEC-REPERTOIRE-READING §2.9 (c), P4: the piece's technique passages, each = a drill, one tap into it (the
+              passage's key); at most 3, trouble passages first */}
+          {onDrill && drillLinks.length > 0 && (
+            <>
+              <h2 className="cl-sub">{he ? 'טכניקה ביצירה' : 'Technique in this piece'}</h2>
+              <ul className="pc-links" data-piece-links={drillLinks.length}>
+                {drillLinks.map((l) => {
+                  const bars = barLabel(p, l.from, l.to, lang);
+                  return (
+                    <li key={`${l.levelId}|${l.key}|${l.minor}`}>
+                      <button type="button" className="pc-link" onClick={() => onDrill(l.levelId, l.key, l.minor)} data-piece-link={l.levelId} data-piece-link-key={l.key} data-piece-link-trouble={l.trouble ? '1' : undefined}>
+                        <span className="pc-link-bars">{bars.charAt(0).toUpperCase() + bars.slice(1)}</span>
+                        <span className="pc-link-what" dir="auto">
+                          {TECHNIQUE_NAME[l.tag][lang]} {he ? 'ב־' : 'in '}
+                          <bdi dir="ltr">{chordKeyName(l.key, l.minor)}</bdi>
+                          {' · '}
+                          {levelWord(l.tier, lang)}
+                        </span>
+                        <Icon k="next" size={16} className="flip-rtl" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
           <h2 className="cl-sub">{he ? 'המפה' : 'The map'}</h2>
           {/* the map as a proportional strip (no text in the segments: labels never fit a long piece), one caption below */}

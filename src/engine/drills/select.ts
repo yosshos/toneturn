@@ -102,6 +102,34 @@ export function pickSet(cands: SelectCand[], slots: number, today: string, newMa
   return { set: chosen, order: [...chosen, ...rest.filter((x) => !!x.c.last).map((x) => x.c.id), ...rest.filter((x) => !x.c.last).map((x) => x.c.id)] };
 }
 
+// ------------------------------------------------------------------ the reverse drill link (SPEC-REPERTOIRE-READING
+// §2.9 c, P4): a piece in progress makes the drills of its own figures likely picks. Its links (piece/drillLink.ts) add
+// need to the candidates of the figure's family in the passage's key: PIECE_LINK_BONUS while the piece is learned ("used
+// in your piece"), PIECE_TROUBLE_BONUS when the passage keeps slipping in the piece. The same tonic in the other mode gets
+// half. Never a `must`: the candidate is offered through the usual gate in mode 'plan', the learner may skip it.
+
+/** A piece link as the engine reads it (piece/drillLink.ts PieceLink). */
+export interface PieceLinkLike {
+  family: string;
+  key: number;
+  minor: boolean;
+  trouble: boolean;
+}
+export const PIECE_LINK_BONUS = 0.15;
+export const PIECE_TROUBLE_BONUS = 0.35;
+
+/** The extra need of a candidate of `family` in `root` (`minor` rows) from the learner's piece links: the strongest. */
+export function pieceLinkBonus(links: readonly PieceLinkLike[] | undefined, family: string | undefined, root: number, minor: boolean): number {
+  if (!links?.length || !family || root < 0) return 0;
+  let best = 0;
+  for (const l of links) {
+    if (l.family !== family || ((l.key % 12) + 12) % 12 !== ((root % 12) + 12) % 12) continue;
+    const b = (l.trouble ? PIECE_TROUBLE_BONUS : PIECE_LINK_BONUS) * (l.minor === minor ? 1 : 0.5);
+    if (b > best) best = b;
+  }
+  return best;
+}
+
 // ------------------------------------------------------------------ a minutes budget (the daily workout's blocks, owner
 // 2026-12-08: the workout composes blocks and asks this engine what goes in them). The same need and tiers as pickSet; a
 // block holds minutes, not slots, so it fills its budget instead: one candidate per group (an exercise) a round — the

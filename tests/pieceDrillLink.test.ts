@@ -1,0 +1,81 @@
+// SPEC-REPERTOIRE-READING §2.9 (c), P4: the reverse drill link — a piece in progress makes its figures' drills likely
+// picks in the one selection engine ("used in your piece"), a slipping passage more so; never forced.
+//   TZ=UTC npx vitest run tests/pieceDrillLink.test.ts
+import { describe, expect, it } from 'vitest';
+import { FIGURE_DRILL, LINK_START, linkLines, pieceDrillLinks } from '../src/engine/piece/drillLink';
+import { FIGURE_TAGS, type Figure } from '../src/engine/piece/passageFigures';
+import { pieceLinkBonus, PIECE_LINK_BONUS, PIECE_TROUBLE_BONUS } from '../src/engine/drills/select';
+import { pickCells, type CandCell } from '../src/engine/dailyAllocation';
+import { whyOf, WHY_WORD } from '../src/engine/workout2';
+import { techLevel } from '../src/engine/ladderFacts';
+import { TAG_FAMILY } from '../src/engine/library/schema';
+import { familyOfLevel } from '../src/engine/techniqueAreas';
+import type { PlanState } from '../src/engine/piece/coach';
+
+const fig = (o: Partial<Figure> = {}): Figure => ({ from: 4, to: 7, hand: 'L', tag: 'alberti', family: 'accomp', nps: 3.5, key: 7, minor: false, tier: 3, conf: 1, ...o });
+const plan = (o: Partial<PlanState> = {}) => ({ done: false, trouble: {}, ...o }) as Pick<PlanState, 'trouble' | 'bps' | 'done'>;
+
+describe('the figure → drill table', () => {
+  it('every detector tag has a drill level, in the tag’s own family', () => {
+    for (const tag of FIGURE_TAGS) {
+      const id = FIGURE_DRILL[tag];
+      expect(techLevel(id), `${tag} → ${id}`).toBeTruthy();
+      expect(familyOfLevel(id), tag).toBe(TAG_FAMILY[tag]);
+    }
+  });
+});
+
+describe('pieceDrillLinks', () => {
+  it('one link per figure: its drill, the passage’s key, 0.8 × its speed', () => {
+    const [l] = pieceDrillLinks(plan(), [fig()]);
+    expect(l).toMatchObject({ levelId: 'accomp-1', family: 'accomp', key: 7, minor: false, from: 4, to: 7, trouble: false });
+    expect(l.startNps).toBeCloseTo(LINK_START * 3.5, 2);
+  });
+  it('a passage over ≥ 2 trouble bars (failed on ≥ 2 days, < 3 cleans since) is a trouble link, listed first', () => {
+    const t = { fails: 4, clean: 0, days: ['2026-12-01', '2026-12-02'] };
+    const ls = pieceDrillLinks(plan({ trouble: { 5: t, 6: t } }), [fig({ from: 0, to: 2, tag: 'scales', family: 'scales', hand: 'R' }), fig()]);
+    expect(ls[0]).toMatchObject({ levelId: 'accomp-1', trouble: true });
+    expect(ls[1].trouble).toBe(false);
+    // one trouble bar, or bars cleaned 3 times since: not trouble
+    expect(pieceDrillLinks(plan({ trouble: { 5: t } }), [fig()])[0].trouble).toBe(false);
+    expect(pieceDrillLinks(plan({ trouble: { 5: { ...t, clean: 3 }, 6: { ...t, clean: 3 } } }), [fig()])[0].trouble).toBe(false);
+  });
+  it('a learned piece links only its slipping passages', () => {
+    const t = { fails: 4, clean: 0, days: ['2026-12-01', '2026-12-02'] };
+    expect(pieceDrillLinks(plan({ done: true }), [fig()])).toEqual([]);
+    expect(pieceDrillLinks(plan({ done: true, trouble: { 4: t, 5: t } }), [fig()])).toHaveLength(1);
+  });
+  it('the piece page’s list: one line per drill and key, at most 3', () => {
+    const ls = pieceDrillLinks(plan(), [fig(), fig({ from: 10, to: 12 }), fig({ key: 2, from: 20, to: 21 }), fig({ tag: 'scales', family: 'scales' }), fig({ tag: 'octaves', family: 'advanced' })]);
+    const lines = linkLines(ls);
+    expect(lines).toHaveLength(3);
+    expect(new Set(lines.map((l) => `${l.levelId}|${l.key}`)).size).toBe(3);
+  });
+});
+
+describe('the one selection engine: a piece in progress makes its figures’ drills likely picks', () => {
+  it('pieceLinkBonus: the family in the passage’s key; the other mode half; a slipping passage more', () => {
+    const links = [{ family: 'accomp', key: 7, minor: false, trouble: false }];
+    expect(pieceLinkBonus(links, 'accomp', 7, false)).toBe(PIECE_LINK_BONUS);
+    expect(pieceLinkBonus(links, 'accomp', 7, true)).toBe(PIECE_LINK_BONUS / 2);
+    expect(pieceLinkBonus(links, 'accomp', 0, false)).toBe(0);
+    expect(pieceLinkBonus(links, 'scales', 7, false)).toBe(0);
+    expect(pieceLinkBonus([{ ...links[0], trouble: true }], 'accomp', 7, false)).toBe(PIECE_TROUBLE_BONUS);
+    expect(pieceLinkBonus(undefined, 'accomp', 7, false)).toBe(0);
+  });
+  const cell = (key: string, fam: string, root: number, i: number): CandCell => ({ key, axis: 'solo', fam, rung: `${fam}-r`, root, group: 'major', i, offered: true, s: 1, share: 0.5, last: '2026-12-05', minutes: 5, week: 1 });
+  it('pickCells: with the link the piece’s key comes first; without it the teaching order decides', () => {
+    const cands = [cell('alb-C', 'accomp', 0, 1), cell('alb-G', 'accomp', 7, 2)];
+    expect(pickCells(cands, 'solo', 5, { day: '2026-12-10' })[0]).toBe('alb-C');
+    expect(pickCells(cands, 'solo', 5, { day: '2026-12-10', pieceLinks: [{ family: 'accomp', key: 7, minor: false, trouble: false }] })[0]).toBe('alb-G');
+  });
+  it('never forced: a cell the gate did not offer stays out, link or not', () => {
+    const cands = [{ ...cell('alb-G', 'accomp', 7, 2), offered: false }, cell('alb-C', 'accomp', 0, 1)];
+    expect(pickCells(cands, 'solo', 10, { day: '2026-12-10', pieceLinks: [{ family: 'accomp', key: 7, minor: false, trouble: true }] })).toEqual(['alb-C']);
+  });
+  it('a block holding one says why: "Used in your piece"', () => {
+    expect(whyOf({ kind: 'rung', rung: 'r', group: 'major', axis: 'solo', cells: ['x'], piece: true })).toBe('piece');
+    expect(whyOf({ kind: 'rung', rung: 'r', group: 'major', axis: 'solo', cells: ['x'] })).toBe('strengthen');
+    expect(WHY_WORD.piece).toEqual({ en: 'Used in your piece', he: 'מופיע ביצירה שלך' });
+  });
+});

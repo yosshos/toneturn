@@ -45,7 +45,7 @@ export type BlockTarget =
   /** §12: the whole technique share in one key — every open exercise of the key (keyLadder). */
   | { kind: 'key'; root: number; group: KeyGroup }
   /** §12: one exercise (a matrix rung) through the 12 keys, weakest keys first. */
-  | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[] }
+  | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[]; /** SPEC-REPERTOIRE-READING §2.9 (c): a picked cell trains a figure of a piece in progress. */ piece?: true }
   /** §12: one item up its tempo ladder, then its other keys. */
   | { kind: 'item'; id: string }
   /** §12: one family (drums: grooves, rudiments, fills …; elsewhere the family's coach). */
@@ -659,13 +659,14 @@ export function targetFocusBlocks(t: FocusTarget, totalMin: number, o: { course?
 
 // ---------------------------------------------------------------- why today (SPEC-PATH-TODAY-PRACTICE §2, §3.4)
 
-export type Why = 'path' | 'teacher' | 'strengthen' | 'review' | 'week';
+export type Why = 'path' | 'teacher' | 'strengthen' | 'review' | 'week' | 'piece';
 export const WHY_WORD: Record<Why, { en: string; he: string }> = {
   path: { en: 'New from the path', he: 'חדש מהמסלול' },
   teacher: { en: 'From your teacher', he: 'מהמורה' },
   strengthen: { en: 'Needs strengthening', he: 'צריך חיזוק' },
   review: { en: 'Review', he: 'חזרה' },
   week: { en: 'Key of the week', he: 'סולם השבוע' },
+  piece: { en: 'Used in your piece', he: 'מופיע ביצירה שלך' },
 };
 /** Why a block is in today's workout (null: no reason chip — a game, the vocal warm-up, off-app practice). */
 export function whyOf(t: BlockTarget): Why | null {
@@ -684,8 +685,10 @@ export function whyOf(t: BlockTarget): Why | null {
     case 'area':
     case 'skill':
     case 'topic':
-    case 'key':
+      return 'strengthen';
     case 'rung':
+      return t.piece ? 'piece' : 'strengthen';
+    case 'key':
     case 'item':
     case 'family':
       return 'strengthen';
