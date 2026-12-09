@@ -1,6 +1,7 @@
 // ZOOMOUT-B: timing calibration required once per device route (input x output), skippable into a stated lenient state.
 import { describe, expect, it } from 'vitest';
 import { LONG_DELAY_MS, plausibleLatency, recordOf, routeKey, routeMs, routeStatus, seedLegacyRoutes, withCalibrated, withSkipped, type RouteParts } from '../src/engine/latencyRoute';
+import { defaultOutputTag } from '../src/audio/outputDevice';
 import { DEVICE_SETTINGS, withoutDeviceSettings, DEFAULT_SETTINGS } from '../src/storage/progress';
 import { KEEP_SETTINGS } from '../src/storage/freshStart';
 import { notMeasuredLine, honestLines, UNCAL_LINE } from '../src/engine/drills/notMeasured';
@@ -15,6 +16,25 @@ describe('latency routes', () => {
     expect(routeKey({ source: 'midi', input: 'Roland FP', output: 'default', outputMs: null })).toBe('midi:Roland FP>default');
     expect(routeKey(mic({ outputMs: 180 }))).toBe('mic:default>default~bt');
     expect(routeKey(mic({ output: 'usb-1' }))).not.toBe(routeKey(mic()));
+  });
+
+  it('owner 2026-12-09: the device behind "default" names the route, so a new speaker / headphones asks once', () => {
+    const wired = { source: 'midi' as const, input: 'Roland FP', output: 'default', outputMs: 12, physical: 'gaaa' };
+    // a Bluetooth link the browser reports as ~12 ms (its radio delay unreported): only the device tells it apart
+    const bt = { ...wired, physical: 'gbbb' };
+    expect(routeKey(wired)).toBe('midi:Roland FP>default@gaaa');
+    expect(routeKey(bt)).not.toBe(routeKey(wired));
+    let r = withCalibrated({}, routeKey(wired), 3, 1);
+    expect(routeStatus(r, wired)).toBe('calibrated');
+    expect(routeStatus(r, bt)).toBe('needed');
+    expect(routeMs(r, bt)).toBeNull();
+    // the calibration made before devices were told apart is not reused for a known device (it may be another one)
+    r = withCalibrated({}, 'midi:Roland FP>default', 3, 1);
+    expect(routeStatus(r, bt)).toBe('needed');
+    // device unknown (no device list): as before
+    expect(routeStatus(r, { ...bt, physical: null })).toBe('calibrated');
+    // a chosen output keeps its own id
+    expect(routeKey({ ...bt, output: 'usb-1' })).toBe('midi:Roland FP>usb-1');
   });
 
   it('needed until calibrated or skipped; a skip never downgrades a calibration', () => {
@@ -91,5 +111,20 @@ describe('honest "not measured" lines', () => {
   it('a skipped calibration adds its line', () => {
     expect(honestLines(d({}), { src: 'mic', latUncal: true })[0]).toBe(UNCAL_LINE);
     expect(honestLines(d({}), { src: 'midi' })).toHaveLength(1);
+  });
+});
+
+describe('defaultOutputTag (audio/outputDevice.ts)', () => {
+  const dev = (deviceId: string, groupId: string, label: string, kind = 'audiooutput') => ({ kind, deviceId, groupId, label });
+  it('the "default" entry group, else its label without the prefix; unknown without a device list', () => {
+    expect(defaultOutputTag([dev('mic', 'm1', 'Mic', 'audioinput'), dev('default', '0123456789abcdef', 'Default - Speakers'), dev('x', '0123456789abcdef', 'Speakers')])).toBe('g0123456789ab');
+    expect(defaultOutputTag([dev('default', '', 'Default - JBL Flip 5')])).toBe('lJBL Flip 5');
+    expect(defaultOutputTag([dev('', '', '')])).toBeNull();
+    expect(defaultOutputTag([])).toBeNull();
+  });
+  it('switching the system output changes the tag', () => {
+    const a = defaultOutputTag([dev('default', 'aaaaaaaaaaaaaaaa', 'Default - Speakers')]);
+    const b = defaultOutputTag([dev('default', 'bbbbbbbbbbbbbbbb', 'Default - Headphones (BT)')]);
+    expect(a).not.toBe(b);
   });
 });
