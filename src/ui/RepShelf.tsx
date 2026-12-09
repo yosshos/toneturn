@@ -27,7 +27,8 @@ const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A',
 export const keyName = (pc: number | null | undefined): string | null => (pc === null || pc === undefined ? null : KEY_NAMES[((pc % 12) + 12) % 12]);
 
 const CLS: Record<CharClass, { en: string; he: string }> = { A: { en: 'Agile', he: 'זריזה' }, B: { en: 'Lyrical', he: 'לירית' }, C: { en: 'Other style', he: 'סגנון אחר' } };
-export const clsName = (c: CharClass | undefined, lang: Lang): string => CLS[c ?? 'C'][lang];
+/** SPEC-AREA-MEASURE §3.12: a piece with no class reads "Untagged" (it fills no class until tagged). */
+export const clsName = (c: CharClass | undefined, lang: Lang): string => (c ? CLS[c][lang] : lang === 'he' ? 'ללא תיוג' : 'Untagged');
 
 /** Level N in words; Level 0 reads "First steps" (never a zero). */
 export const levelWord = (n: number, lang: Lang): string => (n <= 0 ? (lang === 'he' ? 'צעדים ראשונים' : 'First steps') : lang === 'he' ? `רמה ${n}` : `Level ${n}`);
@@ -74,7 +75,7 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   const lastAt = new Map(pieces.map((sp) => [pieceKeyOf(sp), sp.plan.log?.length ? sp.plan.log[sp.plan.log.length - 1].at : null]));
   const lp: LadderPiece[] = a.inp.pieces.map((p) => ({ key: p.key, ...(p.libId ? { libId: p.libId } : {}), state: p.state, lastAt: lastAt.get(p.key) ?? null }));
   const shelf = shelfOf(a.row, a.inp.exercises, a.passes, essentialOrder, now);
-  const present = new Set<CharClass>(a.passes.filter((p) => shelf && p.tier >= shelf.target).map((p) => p.cls ?? 'C'));
+  const present = new Set<CharClass>(a.passes.filter((p) => shelf && p.tier >= shelf.target).flatMap((p) => (p.cls ? [p.cls as CharClass] : [])));
   return { course, level: a.row.level, shelf, round: roundOfferOf(a.row, a.passes, lp, now), refresh: refreshList(lp), pieces: lp, present };
 }
 

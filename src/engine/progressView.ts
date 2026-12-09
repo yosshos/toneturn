@@ -30,10 +30,10 @@ import { rungBpm, rungId, rungTiersOf, techSubOf, TECH_SUBS } from './techniqueA
 import { coldFreshSince, coldTakesOf, coldTakeTries } from './areaRound';
 import { itemPass, PASS_SHARE } from './drills/ladder';
 import type { CourseId } from './courses';
-import { READ_FAMILIES } from './drills/channel';
+import { D4_EAR_FAMILIES, READ_FAMILIES } from './drills/channel';
 import { pieceInstOfCourse, repAreaInputs, type RepPieceLike } from './repertoireArea';
 import { mergeRepPasses } from './axisRank';
-import { freshCount, freshReadingAttempts, readingPassRecords, type ReadingAttempt } from './measure/readingRank';
+import { freshCount, freshReadingAttempts, readingPassRecords, type FreshChannel, type ReadingAttempt } from './measure/readingRank';
 import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
 import { sessionsOf } from './measure/sessionsAdapter';
 import type { AxisRankCore } from './axisRank';
@@ -204,7 +204,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     if (home) byAxis.get(ax)!.push({ st, ...home });
   }
   return axesOf(course).map((axis): AreaRow => {
-    if (axis.id === 'reading') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
+    if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
     if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
     const mine = byAxis.get(axis.id);
     const started = !!mine;
@@ -323,13 +323,24 @@ function readLevelId(family: string, itemId: string): string | null {
   return hit?.id ?? null;
 }
 
-/** The fresh reading attempts of a course's Sight-reading axis (its families, LEVEL_HOME moves included). */
-export function readingAttemptsOf(course: CourseId, items: Record<string, ItemState>): ReadingAttempt[] {
-  const axis = axesOf(course).find((a) => a.id === 'reading');
+/** The `ear:` record prefix of the By-ear axis's exercises and sticky passes (SPEC-AREA-MEASURE §3.4). */
+export const EAR_PREFIX = 'ear:';
+
+/** The two fresh-attempt areas (§3.4, §3.11): the channel of a first contact, the record prefix, the families whose items
+ *  can be first contact. One row builder serves both (`freshRow`). */
+const FRESH_SPEC = {
+  reading: { channel: 'page-sight', prefix: READ_PREFIX, families: READ_FAMILIES },
+  byear: { channel: 'ear-fresh', prefix: EAR_PREFIX, families: D4_EAR_FAMILIES },
+} as const satisfies Record<string, { channel: FreshChannel; prefix: string; families: ReadonlySet<string> }>;
+type FreshArea = keyof typeof FRESH_SPEC;
+
+/** The fresh attempts of a course's Sight-reading (or By-ear) axis (its families, LEVEL_HOME moves included). */
+export function readingAttemptsOf(course: CourseId, items: Record<string, ItemState>, area: FreshArea = 'reading'): ReadingAttempt[] {
+  const axis = axesOf(course).find((a) => a.id === area);
   if (!axis) return [];
   const fams = new Set(axis.families);
   for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
-  return freshReadingAttempts(items, fams);
+  return freshReadingAttempts(items, fams, FRESH_SPEC[area].channel);
 }
 
 /** The Sight-reading row alone (the one level every reader shows: Settings, the cursor hint, the skill map). */
@@ -342,23 +353,28 @@ export function readingArea(course: CourseId, src: ProgressSources): AreaRow | n
   return nextLevelLine(readingRow(course, axis, items, src, played));
 }
 
+/** The Sight-reading and By-ear rows (§3.4, §3.11; REP §3.3): the same engine fed ONLY by fresh first-contact attempts,
+ *  the exercises the axis's levels of the fresh families under the area's record prefix; item-tempo passes stored before
+ *  (plain level ids) stop feeding the rank while the stored high-water stays (§5 migration). */
 function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemState>, src: ProgressSources, played: boolean): AreaRow {
   const top = topOf(course);
-  // the levels whose takes can be first contact (a reading family); a level moved home here from another family (a
-  // rhythm-reading control level) is never read at sight, so it is no exercise of this rank
-  const levels = instrumentExercises(course, axis).filter((e) => READ_FAMILIES.has(e.id.replace(/-\d+$/, '')));
+  const spec = FRESH_SPEC[axis.id as FreshArea] ?? FRESH_SPEC.reading;
+  const PREFIX = spec.prefix;
+  // the levels whose takes can be first contact (a fresh family); a level moved home here from another family (a
+  // rhythm-reading control level) is never met fresh, so it is no exercise of this rank
+  const levels = instrumentExercises(course, axis).filter((e) => spec.families.has(e.id.replace(/-\d+$/, '')));
   const byLevel = new Map(levels.map((e) => [e.id, e]));
-  const attempts = readingAttemptsOf(course, items);
+  const attempts = readingAttemptsOf(course, items, axis.id as FreshArea);
   const passes = readingPassRecords(attempts, (a) => {
     const id = readLevelId(a.family, a.itemId);
     const e = id ? byLevel.get(id) : undefined;
-    return e && id ? { levelId: READ_PREFIX + id, tier: e.tier, keyed: e.keys > 1 } : null;
+    return e && id ? { levelId: PREFIX + id, tier: e.tier, keyed: e.keys > 1 } : null;
   });
   const stored = src.axis ?? null;
   // only fresh-attempt records count; an item-tempo pass stored before (a plain level id) is ignored
-  const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith(READ_PREFIX));
+  const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith(PREFIX));
   const all = mergePassRecords(storedPasses, passes);
-  const exs: AxisExercise[] = all.length ? levels.map((e) => ({ ...e, id: READ_PREFIX + e.id })) : [];
+  const exs: AxisExercise[] = all.length ? levels.map((e) => ({ ...e, id: PREFIX + e.id })) : [];
   const started = played || attempts.length > 0;
   const hw = stored?.rankHW(course, axis.id) ?? null;
   const ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });

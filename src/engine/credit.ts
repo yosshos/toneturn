@@ -78,7 +78,7 @@ export type Credit =
 /** The areas fed only by first-contact attempts (§3.4, §3.11): a prepared take there is practice. */
 export const FRESH_AREAS: ReadonlySet<string> = new Set(['reading', 'byear']);
 /** By ear moves to fresh attempts in M2 (§3.4); until then its item passes still feed it (marked here, one place). */
-export const BYEAR_FRESH_LIVE = false;
+export const BYEAR_FRESH_LIVE = true;
 
 /** The item's primary area (SM §3.0, after LEVEL_HOME). */
 export const primaryArea = (t: Pick<TakeRecord, 'course' | 'family' | 'levelId'>): string | undefined => axisOfFamily(t.course, t.family, t.levelId);

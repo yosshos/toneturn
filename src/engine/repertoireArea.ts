@@ -63,7 +63,7 @@ export function libraryExercises(inst: PieceInstrumentId): AxisExercise[] {
 }
 
 /** §2.4 / §2.10 the context of a stored piece: its label (library, checked or hint) or the model's estimate (an upload). */
-export function repCtxOf(sp: RepPieceLike, now?: string): RepCtx & { cls: CharClass; period?: string; tonic: number | null } {
+export function repCtxOf(sp: RepPieceLike, now?: string): RepCtx & { cls?: CharClass; period?: string; tonic: number | null } {
   const it = sp.libId ? libraryItem(sp.libId) : undefined;
   if (it) {
     const l = labelOf(it);
@@ -81,7 +81,8 @@ export function repCtxOf(sp: RepPieceLike, now?: string): RepCtx & { cls: CharCl
     model: full ? modelOf(full, target) : null,
     ...(full ? { barNotes: barNotesOf(full) } : {}),
     ...(now ? { now } : {}),
-    cls: 'C',
+    // §3.12: an upload has no class until the learner or a teacher tags it (plan.rep.cls)
+    ...(sp.plan.rep?.cls ? { cls: sp.plan.rep.cls.c } : {}),
     tonic: full ? tonicOf(full) : null,
   };
 }

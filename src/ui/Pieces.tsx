@@ -45,8 +45,8 @@ import { midi } from '../speech/midi';
 import { Icon } from './icons';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
-import { performanceRuns } from '../engine/piece/repState';
-import { courseOfInstrument, ladderOf, levelWord, repPageLines, softLine } from './RepShelf';
+import { performanceRuns, type CharClass } from '../engine/piece/repState';
+import { clsName, courseOfInstrument, ladderOf, levelWord, repPageLines, softLine } from './RepShelf';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
 import { Button, Card } from './kit';
@@ -503,6 +503,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
                   </small>
                 )}
               </button>
+              {!sp.libId && <PieceCharTag sp={sp} lang={lang} onSet={(c) => update(tagPieceClass(sp, c, 'learner', new Date().toISOString()))} />}
             </li>
           );
         })}
@@ -562,6 +563,31 @@ export const STAGE_NAME: Record<StageId, { en: string; he: string }> = {
   memory: { en: 'From memory', he: 'מהזיכרון' },
   review: { en: 'Review', he: 'חזרה' },
 };
+
+/** SPEC-AREA-MEASURE §3.12: an own piece's character class. Untagged, it fills no class of the Repertoire character
+ *  condition; one tap says agile, lyrical or other style (logged on the piece: who, when). */
+export function PieceCharTag({ sp, lang, onSet }: { sp: StoredPiece; lang: 'en' | 'he'; onSet: (c: CharClass) => void }) {
+  const cur = sp.plan.rep?.cls?.c;
+  return (
+    <div className="pc-tag" data-piece-cls={cur ?? 'none'}>
+      <small className="pc-tag-l">{cur ? (lang === 'he' ? 'אופי' : 'Character') : clsName(undefined, lang)}</small>
+      <div className="k-chips pc-tag-c" role="group" aria-label={lang === 'he' ? 'אופי היצירה' : 'Piece character'}>
+        {(['A', 'B', 'C'] as const).map((c) => (
+          <span key={c} className={`k-chip${cur === c ? ' on' : ''}`}>
+            <button type="button" aria-pressed={cur === c} onClick={() => onSet(c)} data-piece-cls-set={c}>
+              {clsName(c, lang)}
+            </button>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** §3.12 the logged class of an own piece (plan.rep.cls). Pure. */
+export function tagPieceClass(sp: StoredPiece, c: CharClass, by: 'learner' | 'teacher', at: string): StoredPiece {
+  return { ...sp, plan: { ...sp.plan, rep: { ...(sp.plan.rep ?? {}), cls: { c, by, at } } } };
+}
 
 /** The flow's words for what just happened (one line; null when the coach's own line says it). */
 export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0): string | null {

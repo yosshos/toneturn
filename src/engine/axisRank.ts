@@ -107,7 +107,9 @@ function classesOk(xs: { id: string; cls?: string; period?: string }[]): boolean
   const counts = new Map<string, number>();
   for (const x of xs) if (x.period) counts.set(x.period, (counts.get(x.period) ?? 0) + 1);
   const dominant = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
-  const sets = xs.map((x) => new Set([x.cls ?? 'C', ...(x.period && dominant && x.period !== dominant ? ['C'] : [])]));
+  // SPEC-AREA-MEASURE §3.12: an untagged piece fills no class (no `?? 'C'`); "outside the dominant period → C" only when
+  // the piece's period is known
+  const sets = xs.map((x) => new Set([...(x.cls ? [x.cls] : []), ...(x.period && dominant && x.period !== dominant ? ['C'] : [])]));
   for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) if (xs[i].id !== xs[j].id) for (const c of sets[i]) for (const d of sets[j]) if (c !== d) return true;
   return false;
 }

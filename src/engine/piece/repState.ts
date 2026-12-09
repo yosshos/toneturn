@@ -192,6 +192,8 @@ export interface RepCache {
   perf?: { at: string; u: number }[];
   memoryAt?: string;
   teacher?: { tier?: number; learned?: boolean; reason: string; by: string; at: string };
+  /** SPEC-AREA-MEASURE §3.12: the character class the learner or a teacher gave an untagged piece (logged: who, when). */
+  cls?: { c: CharClass; by: 'learner' | 'teacher'; at: string };
 }
 
 export interface RepState {
@@ -352,13 +354,14 @@ export const AGILE_TAGS = ['velocity', 'scales', 'arpeggios', 'repeated-notes', 
 export const LYRICAL_TAGS = ['legato', 'voicing', 'rubato'] as const;
 
 /** §2.6 / §5: a piece's character class — the record's own, else from its tags (agile → A; lyrical or flexible timing →
- *  B; otherwise C, "other"). */
-export function charClassOf(m: { character?: CharClass; technique?: readonly string[]; timing?: string }): CharClass {
+ *  B; other tags → C, "other"); a piece with no character and no tags has NO class (SPEC-AREA-MEASURE §3.12: it fills
+ *  no class of the character condition until someone tags it). */
+export function charClassOf(m: { character?: CharClass; technique?: readonly string[]; timing?: string }): CharClass | undefined {
   if (m.character) return m.character;
   const tags = new Set(m.technique ?? []);
   if (AGILE_TAGS.some((x) => tags.has(x))) return 'A';
   if (LYRICAL_TAGS.some((x) => tags.has(x)) || m.timing === 'flexible') return 'B';
-  return 'C';
+  return tags.size || m.timing ? 'C' : undefined;
 }
 
 export interface RepPassIn {
@@ -366,7 +369,7 @@ export interface RepPassIn {
   tierHW: number | null;
   tonic: number | null;
   at: string | null;
-  cls: CharClass;
+  cls?: CharClass;
   period?: string;
   src?: 'piece' | 'teacher' | 'std';
 }
@@ -374,7 +377,7 @@ export interface RepPassIn {
 /** The sticky record of a learned (or ≥ half learned) piece; null while nothing counts. */
 export function repPassOf(i: RepPassIn): AxisPass | null {
   if (i.tierHW === null || !i.at) return null;
-  return { exerciseId: REP_PREFIX + i.pieceKey, tier: i.tierHW, key: i.tonic, at: t(i.at), cls: i.cls, ...(i.period ? { period: i.period } : {}), src: i.src ?? 'piece' };
+  return { exerciseId: REP_PREFIX + i.pieceKey, tier: i.tierHW, key: i.tonic, at: t(i.at), ...(i.cls ? { cls: i.cls } : {}), ...(i.period ? { period: i.period } : {}), src: i.src ?? 'piece' };
 }
 
 /** The Repertoire record / exercise prefix. */

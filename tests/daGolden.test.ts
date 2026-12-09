@@ -3,6 +3,9 @@
 // (with `defaultHostOf`) must reproduce every one exactly. Regenerated 2026-12-09 once, on purpose: the area tiers now
 // come from the one engine's area levels (progressView, SPEC-REPERTOIRE-READING / "no two layers"), not the retired
 // `sectionRanks`; only the learners with played items (gen, adv on keys; gen on guitar) changed: 284 of 1,270 cases.
+// Re-recorded 2026-12-09 for SPEC-AREA-MEASURE M1 (Technique on content tiers, rung exercises, sub-areas): the generated
+// learner's Technique tier moved, so on keys and guitar the Technique and Comping blocks swap order (and minutes): 172
+// of 1,270 cases, all `gen` (keys jazz / classical, guitar jazz / classical / jazz+classical / pop).
 //
 // The DA §4.3 matrix on what `daPlan` reads today (spec ambiguity, resolved): §4.3's run14 matrix also varies per-exercise
 // dues, Q17 cells, add-ons, the check pass, the game axis and a starved axis — none of them is an input of the slice-1

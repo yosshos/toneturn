@@ -59,7 +59,6 @@ export const ROUND_PENDING: Readonly<Record<string, string>> = {
   'ear:*': 'M6 (Ear keeps earLevel.ts readiness + SPRT; its cooldown is retryWait)',
   'voice:*': 'M5 (sung cold-takes round, legacy records)',
   '*:improv': 'M3 (unseen-blocks round, improvLog)',
-  '*:byear': 'M2 (fresh-items round on fresh by-ear attempts)',
 };
 export const roundPending = (course: CourseId, area: string): string | null =>
   ROUND_PENDING[`${course}:*`] ?? ROUND_PENDING[`*:${area}`] ?? ROUND_PENDING[`${course}:${area}`] ?? null;

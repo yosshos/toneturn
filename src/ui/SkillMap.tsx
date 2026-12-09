@@ -175,8 +175,8 @@ export function SkillMap({
                         ? `עליתם ל${levelWord(readAsked.tier, lang)}`
                         : `Promoted to ${levelWord(readAsked.tier, lang)}`
                       : he
-                        ? `לא הפעם — אפשר לנסות שוב אחרי עוד ${(a.round?.retryIn ?? 3) === 1 ? 'יום תרגול אחד' : `${a.round?.retryIn ?? 3} ימי תרגול`}`
-                        : `Not this time — try again after ${a.round?.retryIn ?? 3} more practice ${(a.round?.retryIn ?? 3) === 1 ? 'day' : 'days'}`}
+                        ? `לא הפעם — אפשר לנסות שוב אחרי עוד ${(a.round?.retryIn ?? 3) === 1 ? 'סשן תרגול אחד' : `${a.round?.retryIn ?? 3} סשני תרגול`}`
+                        : `Not this time — try again after ${a.round?.retryIn ?? 3} more practice ${(a.round?.retryIn ?? 3) === 1 ? 'session' : 'sessions'}`}
                   </p>
                 )}
                 {a.round && a.level !== null && !(a.area === 'reading' && readResult) && (
@@ -334,7 +334,7 @@ export function strongestArea(areas: AreaRow[]): AreaRow | null {
 }
 
 /** A started area with no level yet: what is already there, never an empty "Started" (owner 2026-12-08). */
-export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'> & Partial<Pick<AreaRow, 'rep' | 'fresh' | 'round'>>, lang: Lang): string {
+export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'> & Partial<Pick<AreaRow, 'rep' | 'fresh' | 'round' | 'area'>>, lang: Lang): string {
   if (a.status !== 'started' || a.interim) return noLevelWords(a, lang);
   const he = lang === 'he';
   // §4.2 a first level waiting for its round says so (the evidence line under it counted toward a level already reached)
@@ -348,7 +348,10 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
     if (r.refresh) out.push(he ? `${r.refresh} מוכנות לרענון` : `${r.refresh} ready for a refresh`);
     if (out.length) return out.join(' · ');
   }
-  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
+  // SPEC-AREA-MEASURE §3.4: By ear counts phrases played back on first hearing, the same rule
+  // (once an exercise has passed, the passed count below says more than the attempt count)
+  if (a.fresh && a.fresh.n > 0 && !a.passed && a.area === 'byear') return he ? `משפטים חדשים מהשמיעה: ${a.fresh.n} · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `New phrases by ear: ${a.fresh.n} · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
+  if (a.fresh && a.fresh.n > 0 && !a.passed) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
   const parts = [he ? 'התחלתם' : 'Started'];
   if (a.passed) parts.push(he ? `${a.passed} עברו` : `${a.passed} passed`);
   if (a.waiting) parts.push(he ? `${a.waiting} מחכים לסשן נוסף` : `${a.waiting} waiting for a second session`);
