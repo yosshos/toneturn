@@ -326,17 +326,25 @@ export function legacyClickHeard(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 
 }
 
 /**
- * The click plan of a take: the count-in (one bar of the first meter, at the first tempo), then a click per drill beat
+ * THE count-in rule (owner 2026-12-05, moved here 2026-12-09 — one time engine): a counted beat slower than 1 s gets a
+ * 2-bar count-in (a slow bar is a long wait to find the pulse in), else 1 bar. Every timed drill and activity takes its
+ * count-in from `clickPlan`, which applies this; no screen sets a count-in length of its own (tests/clickNoticeSweep).
+ */
+export const SLOW_BEAT_S = 1;
+export const countInBarsFor = (beatS: number): 1 | 2 => (beatS > SLOW_BEAT_S + 1e-9 ? 2 : 1);
+
+/**
+ * The click plan of a take: the count-in (one bar of the first meter at the first tempo, two when slow: countInBarsFor), then a click per drill beat
  * on the timeline. On a timeline drill the click sounds on each group start (the bar's 1 accented) and follows the
  * tempo map; the drill's click mode ('one', '24', 'gap', 'fade', 'and') is read per bar. With the band playing
  * (`drums`), the click stops after the count-in, as before.
  */
-export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec' | 'countInBars'>, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
+export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec'>, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
   const drums = !!opts.drums;
-  // extra count-in bars before the usual one (owner 2026-12-05: the piece coach counts 2 bars below ♩ = 60)
-  const extraBars = Math.max(0, (drill.countInBars ?? 1) - 1);
   if (!hasTimeline(drill)) {
     const beatS = 60 / bpm;
+    // the counted beat: a group's length on grouped (odd-meter) drills, else the drill beat
+    const extraBars = countInBarsFor(beatS * (drill.groups?.[0] ?? 1)) - 1;
     const m = drill.meter;
     const ci = m * (1 + extraBars);
     // the extra bars click as the count-in bar does; from the usual count-in bar on, the old rule's own index
@@ -349,6 +357,8 @@ export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups
   // A pickup bar: count a full bar of the next meter, then the beats before the pickup.
   const pk = tm.bars[0].meter.pickup && tm.bars[1] ? tm.bars[0] : null;
   const first = pk ? tm.bars[1] : tm.bars[0];
+  const firstGroup = (first.groups[1] ?? first.beats) - (first.groups[0] ?? 0);
+  const extraBars = countInBarsFor((firstGroup * 60) / tm.bars[0].bpm) - 1;
   const countIn = (pk ? Math.round(2 * first.beats - pk.beats) : Math.round(first.beats)) + extraBars * Math.round(first.beats);
   const lead = (countIn * 60) / tm.bars[0].bpm;
   const at = (b: number) => lead + tm.msAt(b) / 1000;

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml, type Piece } from '../src/engine/piece/score';
-import { chunkDrill, withCountIn } from '../src/engine/piece/toDrill';
+import { chunkDrill } from '../src/engine/piece/toDrill';
 import { clickPlan } from '../src/engine/drills/timeline';
 import type { Drill } from '../src/engine/drills/types';
 
@@ -31,8 +31,8 @@ function silentBeats(drill: Drill, bpm: number): number[] {
 describe('piece takes: the click covers every beat', () => {
   it('In May bars 1–4 at ♩33 (2-bar count-in) click to the end', () => {
     for (const bpm of [33, 36, 90]) {
-      const d = withCountIn(chunkDrill(inMay, 'lib:behr-in-may', 0, 3, bpm), bpm);
-      expect(d.countInBars ?? 1).toBe(bpm < 60 ? 2 : 1);
+      const d = chunkDrill(inMay, 'lib:behr-in-may', 0, 3, bpm);
+      expect(clickPlan(d, bpm).countIn / d.meter).toBe(bpm < 60 ? 2 : 1);
       expect(silentBeats(d, bpm), `♩${bpm}`).toEqual([]);
     }
   });
@@ -49,7 +49,7 @@ describe('piece takes: the click covers every beat', () => {
       const p: Piece = lib(f);
       const last = Math.min(p.bars.length - 1, 7);
       for (const bpm of [40, 90]) {
-        const d = withCountIn(chunkDrill(p, f, 0, last, bpm), bpm);
+        const d = chunkDrill(p, f, 0, last, bpm);
         expect(silentBeats(d, bpm), `${f} ♩${bpm}`).toEqual([]);
       }
     }

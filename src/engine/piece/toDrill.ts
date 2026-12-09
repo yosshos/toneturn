@@ -10,11 +10,6 @@ import { beatsIn, notesIn, type Piece } from './score';
 import type { RepResult } from './coach';
 import { repeatLabel } from './repeats';
 
-/** Owner 2026-12-05: below this tempo (quarter bpm) a take counts in two bars, else one. */
-export const SLOW_COUNT_BPM = 60;
-/** The take's count-in: 2 bars when slow (a slow bar is a long wait to find the pulse in), else 1. */
-export const withCountIn = <D extends Drill>(d: D, bpm: number): D => (bpm < SLOW_COUNT_BPM ? { ...d, countInBars: 2 } : d);
-
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 
 export interface ChunkDrillOpts {

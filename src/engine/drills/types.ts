@@ -509,8 +509,6 @@ export interface Drill {
   gap?: [number, number];
   /** Beats per bar (count-in = one bar). */
   meter: number;
-  /** Count-in length in bars (default 1). Owner 2026-12-05 (the piece coach): 2 bars below ♩ = 60. */
-  countInBars?: 1 | 2;
   /** Key signature for the staff (major-key tonic name like 'Eb', or 'C' for none). */
   keySig: string;
   /** What "good" means for this drill. */

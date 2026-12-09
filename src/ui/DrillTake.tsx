@@ -1400,7 +1400,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     // off-beat woodblock; with the drums playing, the click stops after the count-in (the drummer keeps time).
     const plan = clickPlan(drill, bpm, { drums });
     const tl = { clicks: plan.clicks, wood: plan.wood, responseAt: plan.responseAt, responseEnd: plan.responseEnd };
-    const backing = backingEvents(drill, beatS, drums, hasTimeline(drill) || (drill.countInBars ?? 1) > 1 ? plan.at : undefined);
+    const backing = backingEvents(drill, beatS, drums, hasTimeline(drill) || plan.countIn > (drill.meter || 4) ? plan.at : undefined);
     // B11: onsets inside the band's bars are not the answer (a speaker's sound on the mic).
     // Beat -> ms of the take (the timeline's map on prog drills; the old constant grid otherwise).
     const bms = (b: number) => (hasTimeline(drill) ? timeMapOf(drill, bpm).msAt(b) : b * beatS * 1000);
