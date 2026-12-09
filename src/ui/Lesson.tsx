@@ -22,7 +22,7 @@ import type { SungFrame } from '../engine/sing';
 import type { SingRunQuestion, SingSeqQuestion } from '../engine/lesson';
 import { reportPuzzle } from '../cloud/compete';
 import { fitLessonToRange, fitQuestions } from '../engine/voiceFit';
-import { keyboardIsHint, noHints, withAids } from '../engine/aids';
+import { keyboardIsHint, noHints, withAids, type NoteView } from '../engine/aids';
 import { LessonAside } from './Asides';
 import { TOPIC_GEN } from '../engine/topics';
 import type { Ratings } from '../engine/rating';
@@ -496,6 +496,16 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   // A question whose sound has no pitched notes (rhythms, markers, rests, percussion events) is about time, not keys.
   const timeQuestion = isTimeOnly(q);
   const hideKeyboard = q.kind === 'grid' || q.kind === 'rhythm-read' || q.kind === 'rhythm-dict' || timeQuestion || keysAreHint || (q.kind === 'choice' && !!q.chart);
+  // A timed sung line has its own staff (LessonSungStaff): no second staff under the keyboard drawing the same line
+  // again (one phone screen, owner 2026-11-07: that copy pushed sight-modulate past it). The aid stays on the keyboard
+  // (its lit keys); an Ear line's staff stays blind (SPEC-EAR-SUNG-CHORD: a note head would give the answer away).
+  const sungStaffOn = (q.kind === 'sing-seq' || q.kind === 'sing-run') && seqPulse(q) !== null;
+  const noteViews = ((): NoteView[] => {
+    const all = noteViewsOf(settings);
+    if (!sungStaffOn) return all;
+    const rest = all.filter((x) => x !== 'staff');
+    return q.aid && !rest.length ? ['keyboard'] : rest;
+  })();
   const orbLabel =
     q.kind === 'degree'
       ? target
@@ -721,7 +731,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
               <Glyph kind="pulse" size={44} />
             </div>
           )}
-          {!hideKeyboard && !isPlace && <NoteViews q={q} views={noteViewsOf(settings)} answered={answered} keysLive={keysLive} leftHanded={settings.leftHanded} marks={answered ? seqMarks(q, v.feedback?.answer) : undefined} />}
+          {!hideKeyboard && !isPlace && <NoteViews q={q} views={noteViews} answered={answered} keysLive={keysLive} leftHanded={settings.leftHanded} marks={answered ? seqMarks(q, v.feedback?.answer) : undefined} />}
           {isPlace && q.kind === 'place' && v.stage === 'question' && !paused && !v.error && (
             <PlaceSurfaceView key={`${v.index}-${answered ? 'r' : 'q'}-${placeRec?.attempts.length ?? 0}`} q={q} settings={settings} lang={lang} disabled={!awaiting || answered} result={answered ? (placeLast ?? '') : null} onSubmit={(a) => ctrl.answer(a)} />
           )}

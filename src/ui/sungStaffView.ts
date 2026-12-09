@@ -38,3 +38,37 @@ export function sungStaffView(prev: StaffShow | null, { vf, live, vexflowReady }
   }
   return { show, emitReady: vf !== 'loading', pendingDrawn: vf === 'drawn' && show === 'standin' };
 }
+
+/** Target size of a staff space (px): a phone, a wider screen. */
+export const SUNG_SPACE_PX = (w: number) => (w < 500 ? 13 : 15);
+/** The sung staff's height budget (px), as the stylesheet caps it (--sung-max on .sung-staff, path.css). */
+export function sungMaxHeight(vh: number): number {
+  return Math.max(150, Math.min(0.44 * vh, vh - 550));
+}
+
+/**
+ * How a sung line is laid out on its staff: bars a system and drawing units a bar (ScoreView.drawScore: 130 units a
+ * system + 20, scaled to the staff's width). The staff space aims at ~13 px on a phone, a bar never gets fewer units
+ * than its notes need, and two bars share a system when they fit at that size. Phone fit (owner: an exercise fits one
+ * screen, no scrolling): the drawing never stands taller than the staff's height budget `maxH` (the box cut the line
+ * off and scrolled it, or pushed the exercise past the screen): of the layouts that fit (each bar a system count, the
+ * drawing widened until its height fits), the one with the largest staff space wins, the fewest bars a system on a tie.
+ */
+export function sungLineLayout(width: number, notesPerBar: readonly number[], maxH: number): { perLine: number; units: number } {
+  const bars = Math.max(1, notesPerBar.length);
+  const dense = Math.max(0, ...notesPerBar);
+  const need = 90 + dense * 15;
+  const total = (width * 10) / SUNG_SPACE_PX(width);
+  const at = (perLine: number) => {
+    const h = Math.ceil(bars / perLine) * 130 + 20;
+    const units = Math.ceil(Math.max(total / perLine, need, (width * h) / (perLine * Math.max(1, maxH))));
+    return { perLine, units, space: (width * 10) / (perLine * units) };
+  };
+  const first = bars >= 2 && total / 2 >= need ? 2 : 1;
+  let best = at(first);
+  for (let perLine = first + 1; perLine <= bars; perLine++) {
+    const c = at(perLine);
+    if (c.space > best.space) best = c;
+  }
+  return { perLine: best.perLine, units: best.units };
+}

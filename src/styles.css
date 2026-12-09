@@ -1534,6 +1534,12 @@ select {
 .hero-slot {
   position: relative;
   display: grid;
+  /* the slot is the stage's full width, in one column exactly as wide as itself. Before, the slot shrank to its content
+     (.stage centres its items) in an auto column that grew to its widest child: a width: 100% child (the sung staff)
+     took a row of sung degrees' width and scrolled sideways, or with nothing beside it shrank to its own drawing and
+     laid out a narrow, two-system staff that pushed the exercise past the screen (overflow.spec, 320 px) */
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   place-items: center;
 }
 .chord-dot {
