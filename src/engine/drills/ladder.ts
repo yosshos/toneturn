@@ -248,18 +248,19 @@ const shareOk = (xs: readonly { clean: boolean }[], bar: number): boolean => {
   const w = xs.slice(-RECORD_WINDOW);
   return w.length > 0 && w.filter((x) => x.clean).length / w.length >= bar - 1e-9;
 };
-/** The 2-session path: two clean independent checks in a row, then ≥ RECORD_SHARE of all of them clean, ≥ RECORD_MIN. */
+/** The 2-session path: two clean independent checks in a row, then ≥ RECORD_SHARE of the last ≤ RECORD_WINDOW of them
+ *  clean, at ≥ RECORD_MIN of them. */
 export const RECORD_PAIR = 2;
-export const RECORD_SHARE = 1 / 2;
-export const RECORD_MIN = 5;
+export const RECORD_SHARE = 2 / 3;
+export const RECORD_MIN = 4;
 /**
  * The 2-session path's cold half on the record: RECORD_PAIR clean independent checks (independentChecks) in a row later
- * than the session the target was first reached in, a miss between them resets the pair; and ≥ RECORD_SHARE of every
- * such check since clean, over ≥ RECORD_MIN of them (met at some check, it stands). Gate 2026-12-09 (harness LIVE, 28
- * days, 300 runs, 8 schedules from 4 days a week to 6 sessions a day): a learner clean 30 % of the time passes in ≤ 33 %
- * of runs on every schedule (59–92 % before, with a last-6 window and an 8 h gap); one clean 50 % of the time in 75–84 %
- * (74.7 % on 4 days a week). The share over all of them, not a last-N window: more sessions or days never buy a farmer
- * more draws (his share drifts to his rate), and the 20 h gap makes one day one check.
+ * than the session the target was first reached in, a miss between them resets the pair; and ≥ RECORD_SHARE of the last
+ * ≤ RECORD_WINDOW such checks clean, once there are ≥ RECORD_MIN of them (met at some check, it stands). Gate 2026-12-09
+ * (harness LIVE, 28 days, 300 runs, 8 schedules from 4 days a week to 6 sessions a day): a learner clean 30 % of the time
+ * passes in 27–52 % of runs (34–92 % before: an 8 h gap, no minimum), one clean 50 % of the time in 74–96 %. Coordinator
+ * 2026-12-09: a stricter rule (≥ 1/2 of all, ≥ 5) held the 30 % learner ≤ 33 % everywhere but stalled 21 of 22 climb
+ * targets — the challenge must keep rising, so this one.
  */
 function recordPairOk(rec: readonly RecordEntry[], later: (at: string) => boolean, counts: (s: string) => boolean, cut?: RecordCut): boolean {
   // a pass decided at a check the cap has since dropped stays (its closedAt is before the kept record); the cap drops
@@ -277,7 +278,7 @@ function recordPairOk(rec: readonly RecordEntry[], later: (at: string) => boolea
         if (run >= RECORD_PAIR) pair = true;
       } else run = 0;
     }
-    if (pair && i + 1 >= RECORD_MIN && counting.slice(0, i + 1).filter((c) => c.clean).length >= RECORD_SHARE * (i + 1) - 1e-9) return true;
+    if (pair && i + 1 >= RECORD_MIN && shareOk(counting.slice(0, i + 1), RECORD_SHARE)) return true;
   }
   return false;
 }
