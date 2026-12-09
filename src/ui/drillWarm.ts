@@ -19,6 +19,7 @@ import { drillSettingsOf } from './drillSettings';
 import { drillAreaOf, drillAreaOrder } from './drillAreas';
 import { runSliced, type IdleJob, type Step } from './idleWork';
 import { familyDirect, familyDirectWarm } from './hubCards';
+import { ensureKeyIndex, keyIndexKey } from './keyIndexStore';
 
 /** The warm-up's steps (exported for the tests); none outside an instrument course. */
 export function* drillWarmSteps(settings: Settings, items: Record<string, ItemState>, starts: Starts): Generator<Step> {
@@ -55,7 +56,20 @@ export function* drillWarmSteps(settings: Settings, items: Record<string, ItemSt
   yield* matrixShapeSteps(families(mi), tier, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
 }
 
-/** Start the warm-up in idle time; cancel it with the returned job. */
+/**
+ * Start the warm-up in idle time; cancel it with the returned job. Then (L-024 follow-up, 2026-12-09) the key index of
+ * By key, still in idle time: read from the device's save, else built and saved (keyIndexStore.ts); that job is shared
+ * and outlives this one, so Drills finds it done or joins it where it stands.
+ */
 export function warmDrills(settings: Settings, items: Record<string, ItemState>, starts: Starts): IdleJob {
-  return runSliced(drillWarmSteps(settings, items, starts));
+  return runSliced(drillWarmSteps(settings, items, starts), () => warmKeyIndex(settings));
+}
+
+/** The key index of the active instrument course, in idle time (nothing for drums or outside an instrument course). */
+export function warmKeyIndex(settings: Settings): void {
+  const ds = drillSettingsOf(settings);
+  if (settings.activeCourse !== courseOfInstrument(ds.instrument)) return;
+  const bassTuning = bassTuningOf(settings);
+  const key = keyIndexKey(ds, bassTuning);
+  if (key) ensureKeyIndex(key, { fams: () => shownFamilies({ ...ds, bassTuning }), order: ds.keyOrder });
 }

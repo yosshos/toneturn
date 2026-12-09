@@ -51,7 +51,7 @@ export async function deleteServerAccount(): Promise<{ ok: true } | { error: Acc
 }
 
 /** IndexedDB stores the app opens on this device (indexedDB.databases() finds the rest where the browser has it). */
-export const LOCAL_DBS = ['toneturn', 'toneturn-takes', 'toneturn-recordings', 'toneturn-mysongs', 'toneturn-profile', 'toneturn-confusion', 'toneturn-analysis', 'toneturn-ai', 'toneturn-traces', 'toneturn-fingering', 'toneturn-snapshots', 'toneturn-voice', 'toneturn-capture'];
+export const LOCAL_DBS = ['toneturn', 'toneturn-takes', 'toneturn-recordings', 'toneturn-mysongs', 'toneturn-profile', 'toneturn-confusion', 'toneturn-analysis', 'toneturn-ai', 'toneturn-traces', 'toneturn-fingering', 'toneturn-snapshots', 'toneturn-voice', 'toneturn-capture', 'toneturn-keyidx'];
 
 const deleteDb = (name: string) =>
   new Promise<void>((res) => {

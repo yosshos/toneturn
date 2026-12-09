@@ -1,7 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
-import { Row, RowIcon, Rows } from './kit';
+import { Bar, Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
@@ -118,7 +118,7 @@ import { areaOf as itemAreaOf } from '../engine/snapshot';
 import { RULE_NAME } from '../engine/improvRules';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
-import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { theoryForDrill, useTheoryHelp } from './TheoryHelp';
 import { drillTakeMs } from './takeClock';
 import { bassTuningOf, type Settings } from '../storage/progress';
@@ -226,7 +226,8 @@ import { KS_MINUTES, stageView, startLine } from '../engine/drills/keyCoach';
 import { nextTail, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
-import { buildKeyIndexSliced, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, withLens, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, withLens, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { ensureKeyIndex, keyIndexKey, keyIndexState, subscribeKeyIndex } from './keyIndexStore';
 import { keysInOrder } from '../engine/drills/generate';
 import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
@@ -481,17 +482,23 @@ export interface DrillsProps {
 
 type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
-/** L-024: the key pages are still being built (in slices): a quiet line, the app stays usable. */
-function KeysLoading({ lang }: { lang: Lang }) {
+/**
+ * L-024: the key pages are still being built (in slices, keyIndexStore.ts): how far the build is, as a bar and a
+ * percent; the app stays usable. Only this line follows the progress (the screen itself renders once, when it is done).
+ */
+function KeysLoading({ lang, k }: { lang: Lang; k: string | null }) {
+  const pct = useSyncExternalStore(subscribeKeyIndex, () => keyIndexState(k)?.pct ?? 0);
+  const label = lang === 'he' ? 'מכינים את 12 הסולמות' : 'Getting the 12 keys ready';
   return (
-    <p className="muted keys-loading" role="status" data-keys-loading="1">
-      {lang === 'he' ? 'מכינים את 12 הסולמות…' : 'Getting the 12 keys ready…'}
-    </p>
+    <div className="keys-loading" role="status" data-keys-loading="1" data-keys-pct={pct}>
+      <div className="keys-loading-l">
+        <span>{label}</span>
+        <span className="keys-loading-pct" dir="ltr">{pct}%</span>
+      </div>
+      <Bar value={pct / 100} label={label} />
+    </div>
   );
 }
-
-/** The last key index built (L-024): Drills opened again with the same settings shows By key at once. */
-let KEY_IDX_KEPT: { k: string; idx: KeyIndex } | null = null;
 
 export function Drills({ starts, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
   const tx = T[lang];
@@ -695,26 +702,20 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
     const ids = new Set(todayPlan.plan.flatMap((p) => p.cell.level.specs.flatMap((_, k) => specDrills(p.cell.level, k, ds.keyOrder).map((d) => d.itemId))));
     return { byKey, ids };
   }, [todayPlan, ds.keyOrder]);
-  // L-024 (acceptance 2026-12-08): the key pages are built in slices, never on one blocked main thread (13 s cold on the
-  // piano: "By key" froze the app). Built on the hub and the key pages (the hub's topic view too, so By key is ready when
-  // tapped), never during a run (its takes keep the page to themselves); kept for the screen's life per settings.
-  const keyIdxKey = ds.instrument === 'drums' ? null : `${JSON.stringify(ds)}|${bassTuning ?? ''}`;
+  // L-024 (acceptance 2026-12-08, follow-up 2026-12-09): the key pages come from one shared job (keyIndexStore.ts) —
+  // started in idle time after the app starts, read from the device's save, else built in slices and saved — never on
+  // one blocked main thread (13 s cold on the piano: "By key" froze the app). Asked for on the hub and the key pages
+  // (urgently while By key shows), never during a run; leaving the screen never throws the progress away.
+  const keyIdxKey = keyIndexKey(ds, bassTuning);
+  const keyIdxShown = pView === 'key' || view.k === 'keypage';
   const keyIdxWanted = !!keyIdxKey && (view.k === 'hub' || view.k === 'keypage');
-  const [keyIdxBuilt, setKeyIdxBuilt] = useState<{ k: string; idx: KeyIndex } | null>(() => (keyIdxKey && KEY_IDX_KEPT?.k === keyIdxKey ? KEY_IDX_KEPT : null));
   useEffect(() => {
-    if (!keyIdxWanted || !keyIdxKey || keyIdxBuilt?.k === keyIdxKey) return;
-    if (KEY_IDX_KEPT?.k === keyIdxKey) return setKeyIdxBuilt(KEY_IDX_KEPT);
-    const ac = new AbortController();
-    void buildKeyIndexSliced(shownFamilies({ ...ds, bassTuning }), ds.keyOrder, { signal: ac.signal }).then((idx) => {
-      if (!idx) return;
-      KEY_IDX_KEPT = { k: keyIdxKey, idx };
-      setKeyIdxBuilt(KEY_IDX_KEPT);
-    });
-    return () => ac.abort();
+    if (keyIdxWanted && keyIdxKey) ensureKeyIndex(keyIdxKey, { fams: () => shownFamilies({ ...ds, bassTuning }), order: ds.keyOrder }, keyIdxShown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keyIdxKey, keyIdxWanted]);
-  const keyIdx = keyIdxKey && keyIdxBuilt?.k === keyIdxKey && (pView === 'key' || view.k === 'keypage') ? keyIdxBuilt.idx : null;
-  const keyIdxLoading = !!keyIdxKey && !keyIdx && (pView === 'key' || view.k === 'keypage');
+  }, [keyIdxKey, keyIdxWanted, keyIdxShown]);
+  const keyIdxBuilt = useSyncExternalStore(subscribeKeyIndex, () => keyIndexState(keyIdxKey)?.idx ?? null);
+  const keyIdx: KeyIndex | null = keyIdxKey && keyIdxShown ? keyIdxBuilt : null;
+  const keyIdxLoading = !!keyIdxKey && !keyIdx && keyIdxShown;
   // a layout effect: the reset runs before the run's own effects report the item (a resumed list run's title, the coach's)
   useLayoutEffect(() => (setRunIdx(null), setCoachTitle(null)), [view]);
   /** A run's ladder built afresh from its key (a run reopened after a reload: Start over, or a save no longer playable). */
@@ -946,7 +947,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
     return (
       <main className="drills-screen" data-drills="keypage">
         {head(keyPageTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
-        <KeysLoading lang={lang} />
+        <KeysLoading lang={lang} k={keyIdxKey} />
       </main>
     );
   if (view.k === 'keypage' && keyIdx)
@@ -1050,7 +1051,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           // the takes count toward today's workout (App: counting from anywhere)
           const v = todayView(todayPlan, { k: 'hub' });
           if (v) setView(v);
-        }} onKey={(root) => setView({ k: 'keypage', root })} general={general} /> : keyIdxLoading ? () => <KeysLoading lang={lang} /> : null
+        }} onKey={(root) => setView({ k: 'keypage', root })} general={general} /> : keyIdxLoading ? () => <KeysLoading lang={lang} k={keyIdxKey} /> : null
       }
     />
   );

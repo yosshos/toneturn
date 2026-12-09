@@ -49,8 +49,16 @@ export interface KeyIndex {
  * One spec of a level folded into the pages; `at` holds the level's entries by (root, group, role) across its specs
  * (shared by the sync and the sliced build: the same entries in the same order).
  */
+/**
+ * Where each folded drill was generated (family, level, spec index): the save (keyIndexCache.ts) reads it here instead of
+ * generating every level again (that doubled the save's time, and a reload before the save ended found nothing).
+ */
+const BUILT_AT = new WeakMap<Drill, { f: string; l: string; k: number }>();
+export const builtAt = (d: Drill): { f: string; l: string; k: number } | undefined => BUILT_AT.get(d);
+
 function foldSpec(pages: KeyIndex['pages'], at: Map<string, KeyEntry>, f: FamilyDef, l: LevelDef, k: number, order: Order) {
   for (const d of specDrills(l, k, order)) {
+    if (!BUILT_AT.has(d)) BUILT_AT.set(d, { f: f.id, l: l.id, k });
     const fc = keyFacet(d);
     if (!fc || fc.scope === 'neutral') continue;
     const key = `${fc.root}|${fc.group}|${fc.role}`;
@@ -89,35 +97,62 @@ export function buildKeyIndex(fams: FamilyDef[], order: Order): KeyIndex {
 }
 
 /**
+ * L-024: the build as steps, one spec each (one level of tunes alone took a second), shared by the sliced build and the
+ * background job (ui/keyIndexStore.ts): the same entries in the same order as buildKeyIndex. Drain `steps`, then read
+ * `index`. `onProgress` gets the share of specs folded (whole percents, only rising, 100 after the last step).
+ */
+export function keyIndexBuild(fams: FamilyDef[], order: Order, onProgress?: (pct: number) => void): { steps: Generator<() => void>; index: KeyIndex; total: number } {
+  const pages = emptyPages();
+  const general: FamilyDef[] = [];
+  let total = 0;
+  for (const f of fams) if (FAMILY_FACETS[f.id]?.scope !== 'neutral') for (const l of f.levels) total += l.specs.length;
+  let done = 0;
+  let shown = -1;
+  const report = () => {
+    const pct = total ? Math.floor((done * 100) / total) : 100;
+    if (pct > shown) onProgress?.((shown = pct));
+  };
+  function* steps(): Generator<() => void> {
+    yield report;
+    for (const f of fams) {
+      if (FAMILY_FACETS[f.id]?.scope === 'neutral') {
+        general.push(f);
+        continue;
+      }
+      for (const l of f.levels) {
+        const at = new Map<string, KeyEntry>();
+        for (let k = 0; k < l.specs.length; k++)
+          yield () => {
+            foldSpec(pages, at, f, l, k, order);
+            done++;
+            report();
+          };
+      }
+    }
+    if (shown < 100) yield () => onProgress?.((shown = 100));
+  }
+  return { steps: steps(), index: { pages, general }, total };
+}
+
+/**
  * L-024 (acceptance 2026-12-08): the same index built in slices, giving the page back between them. Every drill of every
  * level in every key is generated here (the piano's 37 000 drills took 13 s cold on one blocked main thread: "By key"
  * froze the app). `yieldNow` is awaited whenever a slice ran past `sliceMs`; null when `signal` aborted.
  */
-export async function buildKeyIndexSliced(fams: FamilyDef[], order: Order, o: { signal?: AbortSignal; sliceMs?: number; yieldNow?: () => Promise<void> } = {}): Promise<KeyIndex | null> {
+export async function buildKeyIndexSliced(fams: FamilyDef[], order: Order, o: { signal?: AbortSignal; sliceMs?: number; yieldNow?: () => Promise<void>; onProgress?: (pct: number) => void } = {}): Promise<KeyIndex | null> {
   const sliceMs = o.sliceMs ?? 24;
   const yieldNow = o.yieldNow ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
-  const pages = emptyPages();
-  const general: FamilyDef[] = [];
+  const b = keyIndexBuild(fams, order, o.onProgress);
   let t0 = Date.now();
-  for (const f of fams) {
-    if (FAMILY_FACETS[f.id]?.scope === 'neutral') {
-      general.push(f);
-      continue;
+  for (const step of b.steps) {
+    if (Date.now() - t0 > sliceMs) {
+      await yieldNow();
+      if (o.signal?.aborted) return null;
+      t0 = Date.now();
     }
-    for (const l of f.levels) {
-      const at = new Map<string, KeyEntry>();
-      // a slice per spec: one level of tunes alone took a second
-      for (let k = 0; k < l.specs.length; k++) {
-        if (Date.now() - t0 > sliceMs) {
-          await yieldNow();
-          if (o.signal?.aborted) return null;
-          t0 = Date.now();
-        }
-        foldSpec(pages, at, f, l, k, order);
-      }
-    }
+    step();
   }
-  return o.signal?.aborted ? null : { pages, general };
+  return o.signal?.aborted ? null : b.index;
 }
 
 /** The groups a root has items in, in tab order. */
