@@ -17,6 +17,7 @@
 //     (`earAreaLevel`), instrument rows from axisRank.ts (`instrumentAreaLevel`).
 
 import type { CourseId } from './courses';
+import { pieceInstOfCourse } from './registry';
 
 /** The skill scale: First steps (0) … Level 8; voice tops at 7 (§1, §2.3). */
 export const LEVEL_TOP = 8;
@@ -99,13 +100,16 @@ export interface CountedInput {
   status: AreaLevel['status'];
   /** Improvisation's display gate (SM §2.6): true = gated (no improvisation style and no scored take). */
   gated?: boolean;
+  /** The course: Repertoire counts where the course has a piece source (SPEC-REPERTOIRE-READING Q1: piano, guitar). */
+  course?: CourseId;
 }
 /**
- * §2.3 counted areas: the v7 axes minus Repertoire, `not-measured`, `opens-later`, a gated Improvisation and a placed-only
- * area (until it has round-eligible content).
+ * §2.3 counted areas: the v7 axes minus `not-measured`, `opens-later`, a gated Improvisation and a placed-only area (until
+ * it has round-eligible content). Repertoire counts on a course with a piece source (SPEC-REPERTOIRE-READING Q1, the
+ * owner's default: piano and guitar, from P2); elsewhere it stays beside rank until the course has pieces.
  */
 export function isCounted(a: CountedInput): boolean {
-  if (a.area === 'repertoire') return false;
+  if (a.area === 'repertoire' && !(a.course && pieceInstOfCourse(a.course))) return false;
   if (a.status === 'not-measured' || a.status === 'opens-later' || a.status === 'placed-only') return false;
   if (a.area === 'improv' && a.gated) return false;
   return true;
@@ -181,7 +185,7 @@ export interface CourseLevelView {
 /** §2.3 everything a course hero needs. `practised`: any practice in the course (for the M8 fallback). */
 export function courseLevel(areas: Pick<AreaLevel, 'area' | 'status' | 'level'>[], hw: CourseHW | null, opts: { practised: boolean; gatedImprov?: boolean; top?: number }): CourseLevelView {
   const top = opts.top ?? LEVEL_TOP;
-  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: opts.gatedImprov }));
+  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: opts.gatedImprov, course: (a as { course?: CourseId }).course }));
   const levels = counted.map((a) => a.level);
   const computed = majorityLevel(levels, undefined, top);
   const level = hw?.l ?? null;

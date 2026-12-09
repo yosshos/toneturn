@@ -43,6 +43,7 @@ import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
 import { pieceTake } from '../engine/piece/take';
+import { repCtxOf } from '../engine/repertoireArea';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
@@ -1159,7 +1160,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const onTake = (m0: TakeMetrics, played0: PlayedNote[] = [], frames?: readonly unknown[]) => {
     if (!task || !drill) return;
     // ONE take path for every instrument (piece/take.ts): the adapter grades, the shared judge and coach decide
-    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()) });
+    // SPEC-REPERTOIRE-READING §2.4: the piece's label (library) or model estimate (an upload); the music layer gates from
+    // Level 4 only (W6) and the plan's repertoire cache follows every take
+    const repCtx = repCtxOf({ ...sp, plan });
+    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: repCtx.level, repCtx });
     if (out.kind === 'void') {
       // 2026-12-08: a take hardly played (a stray start) is not a take: nothing recorded, and the next one waits for the
       // player (a note or Play starts it; no count-in by itself)

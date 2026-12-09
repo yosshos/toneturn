@@ -13,7 +13,6 @@ import { families, currentLevel, levelOfDrill } from '../engine/drills/plan';
 import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
 import { jazzFirst, ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { COURSE_SECTIONS, sectionOfFamily } from '../engine/courseSections';
-import { sectionRanks } from '../engine/sectionRank';
 import { lickPool } from '../engine/vocab';
 import { focusOf, improvStyleFor } from '../engine/styleFocus';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
@@ -56,7 +55,8 @@ import type { Progress } from '../storage/progress';
 import { VOICE_FAMILIES, vocalLevelByRef, voiceLevelUnlocked, voicePractised } from '../engine/voiceFamilies';
 import { VOICE_GAME_AXIS, voiceAxisOf, voicePathRating, voiceTierOf } from '../engine/voiceTier';
 import { sourcesFromRows } from '../engine/axisWrite';
-import { courseView } from '../engine/progressView';
+import { courseAreas, courseView, type AreaRow } from '../engine/progressView';
+import { sourcesOf } from './courseProgress';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { axisOf as voiceAxisDef } from '../engine/axes';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
@@ -136,17 +136,42 @@ export function axisName(course: CourseId | string | undefined, axis: string, la
 const CHAIN_INSTS: Record<CourseId, LadderInst | null> = { keys: 'piano', guitar: 'guitar', bass: 'bass', ear: null, voice: null, drums: null };
 
 /**
+ * The DA axis (course section) → the progress-model areas that measure it, where the ids differ (the rest are the same
+ * id). The plan reads every area's tier from the one engine (progressView.courseAreas: the axis rank, the Reading
+ * fresh-attempt rank, the Repertoire piece rank), never from a second scale ("no two layers", owner 2026-11-30).
+ */
+const DA_AREAS: Record<CourseId, Record<string, string[]>> = {
+  keys: { tone: ['touch'] },
+  guitar: { rhythm: ['time', 'comping'] },
+  bass: { groove: ['time'] },
+  ear: {},
+  voice: {},
+  drums: {},
+};
+
+/** Today's tier of every DA axis of an instrument course: the measured area level (null = no level yet). An axis two
+ *  areas measure takes the lower measured one (the lag then gives it the minutes). */
+export function daAreaTiers(course: CourseId, rows: readonly Pick<AreaRow, 'area' | 'level'>[], axisIds: readonly string[]): Record<string, number | null> {
+  const lvl = new Map(rows.map((r) => [r.area as string, r.level]));
+  const out: Record<string, number | null> = {};
+  for (const id of axisIds) {
+    const ls = (DA_AREAS[course][id] ?? [id]).map((a) => lvl.get(a)).filter((x): x is number => typeof x === 'number');
+    out[id] = ls.length ? Math.min(...ls) : null;
+  }
+  return out;
+}
+
+/**
  * The offer learner for the active course (PM §15.2, interim OG-2): the ceiling of every area is today's single tier per
  * instrument (matrixTierOf), on top of the existing floors (the rung's opening tier, styleRungTier, the *_FROM_TIER
  * variants, all kept in the matrix shape); the default chain reaches one tier down; every edge is met only by the
  * source item's own evidence (its closed state in this key or 2 other keys).
  */
-export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts'>, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string> }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
+export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts'> & { day?: string }, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string> }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
   const inst = CHAIN_INSTS[c.course] ?? BOUNDARY_DEFAULTS.chainInstDefault;
   const secs = COURSE_SECTIONS[c.course] ?? [];
-  const ranks = sectionRanks(c.course, secs, c.items, 'en');
-  const areaTier: Record<string, number | null> = {};
-  for (const r of ranks) areaTier[r.id] = r.started && r.tier >= 0 ? r.tier : null;
+  const rows = courseAreas(c.course, { ...sourcesOf({ drillItems: c.items }), ...(c.day ? { now: Date.parse(`${c.day}T12:00:00Z`) } : {}) });
+  const areaTier = daAreaTiers(c.course, rows, [...secs.map((s) => s.id), 'repertoire']);
   // the rungs of the ladder by id, both rows (their opening tier = the interim content tier)
   const rungs = new Map<string, { min: number; jazz?: boolean; fam: string; id: string }>();
   for (const g of ['major', 'minor'] as const) for (const r of [...ladderRungs(g, inst), ...laterRungs(g, inst)]) if (!rungs.has(rungIdOf(r))) rungs.set(rungIdOf(r), { min: r.min, ...(r.jazz ? { jazz: true } : {}), fam: r.fam, id: r.id });
@@ -260,7 +285,7 @@ const WARM_ROTATION: Record<CourseId, string[] | null> = { keys: ['harmony', 'co
  */
 export interface DaSource {
   course: CourseId;
-  /** Today's area tiers (the lag, the doses): matrix `sectionRanks`; voice `voiceRows` → `AreaRow.level`. */
+  /** Today's area tiers (the lag, the doses): the one engine's area levels (progressView), for every course. */
   areaTiers(): Record<string, number | null>;
   candidates(): CandCell[];
   /** The existing `AxisHost` (no new values); 'matrix' = cells from this source's `candidates()`. */

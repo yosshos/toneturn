@@ -175,19 +175,19 @@ describe('Stage A axis rank core (SM §4.3–§4.5)', () => {
   it('band step: a band-capable exercise in R needs a band take (band-ready); with no source it is waived', () => {
     const bc = [ex('a', 2, { bandCapable: true }), ex('b', 2), ex('c', 2)];
     const passes = [p('a', 2, 0), p('b', 2, 5), p('c', 2, 0)];
-    const r = axisRankStageA({ exercises: bc, passes, rankHW: null, placedTier: null, courseTop: 8, started: true, bandAxis: true, route: { band: true, recentBandTake: true } });
+    const r = axisRankStageA({ exercises: bc, passes, rankHW: null, placedTier: null, courseTop: 8, started: true, conditions: ['band'], route: { band: true, recentBandTake: true } });
     expect(r.status).toBe('band-ready');
     expect(r.ready).toBe(2);
     expect(r.rank).toBeNull();
-    const ok = axisRankStageA({ exercises: bc, passes: [...passes.slice(1), p('a', 2, 0, 2, { band: true })], rankHW: null, placedTier: null, courseTop: 8, started: true, bandAxis: true });
+    const ok = axisRankStageA({ exercises: bc, passes: [...passes.slice(1), p('a', 2, 0, 2, { band: true })], rankHW: null, placedTier: null, courseTop: 8, started: true, conditions: ['band'] });
     expect(ok.rank).toBe(2);
-    const none = axisRankStageA({ exercises: [ex('a', 2), ex('b', 2), ex('c', 2)], passes, rankHW: null, placedTier: null, courseTop: 8, started: true, bandAxis: true });
+    const none = axisRankStageA({ exercises: [ex('a', 2), ex('b', 2), ex('c', 2)], passes, rankHW: null, placedTier: null, courseTop: 8, started: true, conditions: ['band'] });
     expect(none.rank).toBe(2);
     expect(none.bandWaived).toBe('no-source');
   });
   it('route waiver is display only: shownRank lifts, rankHW does not', () => {
     const bc = [ex('a', 2, { bandCapable: true }), ex('b', 2), ex('c', 2)];
-    const r = axisRankStageA({ exercises: bc, passes: [p('a', 2, 0), p('b', 2, 5), p('c', 2, 0)], rankHW: null, placedTier: null, courseTop: 8, started: true, bandAxis: true, route: { band: false, recentBandTake: false } });
+    const r = axisRankStageA({ exercises: bc, passes: [p('a', 2, 0), p('b', 2, 5), p('c', 2, 0)], rankHW: null, placedTier: null, courseTop: 8, started: true, conditions: ['band'], route: { band: false, recentBandTake: false } });
     expect(r.shownRank).toBe(2);
     expect(r.rankHW).toBeNull();
     expect(r.bandWaived).toBe('route');

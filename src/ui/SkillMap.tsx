@@ -130,6 +130,11 @@ export function SkillMap({
               </summary>
               <div className="sm-more">
                 <p className="sm-def">{axisDef(course, a.area, lang)}</p>
+                {a.round && a.level !== null && (
+                  <p className="sm-def" data-section-round={a.area}>
+                    {roundWords(a.round, a.round.tier, lang)}
+                  </p>
+                )}
                 {a.level === null && a.status === 'started' && toLevelHint(a, lang) && (
                   <p className="sm-def" data-section-tolevel={a.area}>
                     {toLevelHint(a, lang)}
@@ -263,9 +268,19 @@ export function strongestArea(areas: AreaRow[]): AreaRow | null {
 }
 
 /** A started area with no level yet: what is already there, never an empty "Started" (owner 2026-12-08). */
-export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'>, lang: Lang): string {
+export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'> & Partial<Pick<AreaRow, 'rep' | 'fresh'>>, lang: Lang): string {
   if (a.status !== 'started' || a.interim) return noLevelWords(a, lang);
   const he = lang === 'he';
+  // SPEC-REPERTOIRE-READING §6: what is already there, never a zero
+  if (a.rep) {
+    const r = a.rep;
+    const out: string[] = [];
+    if (r.learned) out.push(he ? `${r.learned} ${r.learned === 1 ? 'יצירה נלמדה' : 'יצירות נלמדו'}` : `${r.learned} ${r.learned === 1 ? 'piece' : 'pieces'} learned`);
+    if (r.learning) out.push(he ? `לומדים ${r.learning === 1 ? 'יצירה אחת' : `${r.learning} יצירות`}` : `Learning ${r.learning} ${r.learning === 1 ? 'piece' : 'pieces'}`);
+    if (r.refresh) out.push(he ? `${r.refresh} מוכנות לרענון` : `${r.refresh} ready for a refresh`);
+    if (out.length) return out.join(' · ');
+  }
+  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} ימים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} on ${a.fresh.needDays} days`;
   const parts = [he ? 'התחלתם' : 'Started'];
   if (a.passed) parts.push(he ? `${a.passed} עברו` : `${a.passed} passed`);
   if (a.waiting) parts.push(he ? `${a.waiting} מחכים ליום נוסף` : `${a.waiting} waiting for a second day`);
@@ -273,7 +288,16 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
 }
 
 /** The way to the first level in plain words: the second-day takes, then what the bar still misses. */
-export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'>, lang: Lang): string {
+/** §4.2 the promotion round in one line ("Ready for Level 3: …"); after a failed round, when a retry counts. */
+export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang): string {
+  const he = lang === 'he';
+  const kind = r?.kind ?? 'performance';
+  if (r?.retryIn) return he ? `לא הפעם. אחרי עוד ${r.retryIn === 1 ? 'יום אימון אחד' : `${r.retryIn} ימי אימון`} אפשר לנסות שוב.` : `Not this time. One more try after ${r.retryIn} more ${r.retryIn === 1 ? 'day' : 'days'} of practice.`;
+  if (kind === 'reading') return he ? `מוכנים לרמה ${tier}: קראו 4 קטעים חדשים ברצף, 3 נקיים מעבירים.` : `Ready for Level ${tier}: read 4 new excerpts in one sitting; 3 clean pass.`;
+  return he ? `מוכנים לרמה ${tier}: נגנו יצירה שלמדתם פעם אחת מההתחלה עד הסוף, בלי חימום.` : `Ready for Level ${tier}: play one learned piece once, start to finish, cold.`;
+}
+
+export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'> & Partial<Pick<AreaRow, 'round'>>, lang: Lang): string {
   const he = lang === 'he';
   const out: string[] = [];
   if (a.waiting) out.push(he ? `${a.waiting} תרגילים כבר נקיים ביעד: ביצוע נקי אחד ביום אחר מעביר כל אחד מהם.` : `${a.waiting} ${a.waiting === 1 ? 'exercise is' : 'exercises are'} already clean at the target: one clean take on another day passes each.`);
@@ -282,6 +306,11 @@ export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'>, lang: Lang): st
     const more = Math.max(0, b.need - b.have);
     if (b.missing.includes('exercise') && more > 0) out.push(he ? `הצעד הבא: עוד ${more === 1 ? 'תרגיל אחד שונה' : `${more} תרגילים שונים`}.` : `Next step: ${more === 1 ? 'one more different exercise' : `${more} more different exercises`}.`);
     if (b.missing.includes('key')) out.push(out.length > (a.waiting ? 1 : 0) ? (he ? 'ועוד סולם אחד.' : 'And one more key.') : he ? 'הצעד הבא: עוד סולם אחד.' : 'Next step: one more key.');
+    // SPEC-REPERTOIRE-READING §2.6 / §6.1: the ladder is never a hidden rule
+    if (b.missing.includes('character')) out.push(he ? 'ויצירה באופי אחר (זריזה, לירית או סגנון אחר).' : 'And a piece of another character (agile, lyrical or another style).');
+    if (b.missing.includes('period')) out.push(he ? 'ויצירה מתקופה או סגנון אחר.' : 'And a piece from another period or style.');
+    // SPEC-REPERTOIRE-READING §4.2: a ready tier waits for its short cold promotion round
+    if (b.missing.includes('round')) out.push(roundWords(a.round ?? null, b.next, lang));
   }
   return out.join(' ');
 }

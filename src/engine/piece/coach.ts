@@ -23,6 +23,10 @@ import { tempoShare } from '../drills/itemStatus';
 import type { Verdict } from '../drills/types';
 import type { BpsState, BpsWhy } from './bps';
 import { balancedDay, balancedFree, balancedRep, balancedSkipFree, balancedTask, isBalanced } from './balanced';
+import { localDayOf } from '../localDay';
+
+/** SPEC-REPERTOIRE-READING §2.5 (b): hours since the piece's previous take for a take to be cold. */
+export const COLD_GAP_H = 8;
 
 export interface CoachOpts {
   /** Target tempo (quarter bpm). */
@@ -88,6 +92,22 @@ export interface RepLog {
   /** 2026-12-08 (balanced-piece-practice §5 Q8): the notes not right per bar (piece bar index → count; bars with none left
    *  out), stored on every take that knew them — the per-bar mastery picture and its validation need more than the worst bar. */
   be?: Record<number, number>;
+  // ---- SPEC-REPERTOIRE-READING §5 (written at take time; absent on older takes: derived, piece/repState.ts) ----
+  /** The bars the take covered (piece indexes): a full-passage run is told by them. */
+  from?: number;
+  to?: number;
+  /** §2.5 (b): the first take of the piece that local day, ≥ 8 h after its last take. */
+  cold?: boolean;
+  /** §2.5.1 continuity: stops (a gap > 1 beat with no rest), restarts (a bar played again). */
+  stops?: number;
+  restarts?: number;
+  /** §1: a first-contact take (feeds Reading, never a run). */
+  fc?: boolean;
+  /** u = the take's tempo / the target. */
+  u?: number;
+  /** §2.5: a memory take / a performance run. */
+  memory?: boolean;
+  perf?: boolean;
 }
 
 /** Trouble bars (0.49): a bar that keeps failing across sessions — failures, clean passes since, the days it failed. */
@@ -145,6 +165,10 @@ export interface PlanState {
   maint?: { step: number; due: string; runs: number };
   /** 2026-12-08: the Balanced Piece Spiral's state (piece/bps.ts, piece/balanced.ts) — present: it schedules the plan. */
   bps?: BpsState;
+  /** SPEC-REPERTOIRE-READING §5: the repertoire state derived from the log and cached (the tier high-water, the learned
+   *  record, learned sections, performance runs, the teacher's confirmation); piece/repState.ts. The log stays the source of
+   *  truth. */
+  rep?: import('./repState').RepCache;
 }
 
 export type CoachEvent =
@@ -1040,7 +1064,10 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const clean = v === 'clean';
   // (2026-12-08: the wrong notes per bar too, whenever the take knew them — §5 Q8)
   const be = res.barErrors ? Object.fromEntries(Object.entries(res.barErrors).filter(([, n]) => n > 0)) : null;
-  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}) }].slice(-2000);
+  // SPEC-REPERTOIRE-READING §5: the span, cold (the first take of the piece today, ≥ 8 h after its last), stops and u
+  const prevAt = s.log[s.log.length - 1]?.at;
+  const cold = !prevAt || (localDayOf(prevAt) !== localDayOf(now) && now.getTime() - Date.parse(prevAt) >= COLD_GAP_H * 3_600_000);
+  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops: res.stopped ? 1 : 0, u: Math.round((task.tempo / (s.target || task.tempo || 1)) * 1000) / 1000 }].slice(-2000);
   const c = byId(s, task.chunk);
   // 2026-12-07, one rule for every multi-chunk task: where did the errors sit? A miss concentrated in one chunk (or bar)
   // works that chunk, not the whole block; a clean take with one chunk under WEAK_PART_ACC is not only a step up
