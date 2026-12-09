@@ -648,9 +648,18 @@ export class Bps {
       st.stats.forcedOpens++;
     }
   }
-  endSession(): void {
+  /** A new calendar day inside one session (midnight crossed with no 2 h gap): forgetting only, the session goes on. */
+  rollDay(day: number): void {
     const st = this.st;
-    st.unbalancedSessions = this.balanced() ? 0 : st.unbalancedSessions + 1;
+    if (day === st.day) return;
+    for (const e of st.est) decayEst(e, day, this.estCfg);
+    st.day = day;
+  }
+  /** `qualifying` (owner 2026-12-09, measure/sessionsAdapter `qualifies`): only a session of ≥ 3 takes or ≥ 5 minutes
+   *  counts toward the balancing wait; a short one leaves the count as it was (a balanced plan still resets it). */
+  endSession(qualifying = true): void {
+    const st = this.st;
+    st.unbalancedSessions = this.balanced() ? 0 : qualifying ? st.unbalancedSessions + 1 : st.unbalancedSessions;
     for (const id of st.sess.parked) if (!st.parkedTomorrow.includes(id)) st.parkedTomorrow.push(id);
   }
   private openUnit(): void {

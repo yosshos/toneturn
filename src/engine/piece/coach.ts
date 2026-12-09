@@ -24,6 +24,7 @@ import type { Verdict } from '../drills/types';
 import type { BpsState, BpsWhy } from './bps';
 import { balancedDay, balancedFree, balancedRep, balancedSkipFree, balancedTask, isBalanced } from './balanced';
 import { localDayOf } from '../localDay';
+import { isCold } from '../measure/sessionsAdapter';
 
 /** SPEC-REPERTOIRE-READING §2.5 (b): hours since the piece's previous take for a take to be cold. */
 export const COLD_GAP_H = 8;
@@ -486,7 +487,20 @@ export const reviewDue = (s: PlanState, day: string): boolean => {
  * scheduler's new day instead — forgetting, the day opens on the highest-need segment (no fixed warm-up), the learner's
  * `pace` (learnerRate) and the session's length.
  */
-export function startDay(st: PlanState, day: string, o: { pace?: number; sessionSec?: number } = {}): PlanState {
+export function startDay(st: PlanState, day: string, o: { pace?: number; sessionSec?: number; now?: Date } = {}): PlanState {
+  if (isBalanced(st) && o.now) {
+    // owner 2026-12-09 (sessions, not days; measure/sessionsAdapter): a new session starts when the piece's last take is
+    // ≥ 2 h back (isCold), on the same day too; midnight crossed inside a session only rolls the day. A session that has
+    // played nothing yet goes on (opening the screen twice is not two sessions).
+    const lastAt = st.log[st.log.length - 1]?.at;
+    const played = Object.keys(st.bps!.sess.visitsToday).length > 0;
+    const fresh = lastAt ? isCold(o.now.getTime(), lastAt) && (played || st.day !== day) : st.day !== day;
+    if (!fresh && st.day === day) return st;
+    const s = clone(st);
+    s.day = day;
+    balancedDay(s, day, { ...o, roll: !fresh });
+    return s;
+  }
   if (st.day === day) return st;
   if (isBalanced(st)) {
     const s = clone(st);

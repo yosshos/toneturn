@@ -687,9 +687,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // instrument (learnerRate: a rate shown on earlier pieces speeds this one; never a standard)
   const rateArea = `piece:${inst.id}`;
   const [plan, setPlan] = useState<PlanState>(() => {
-    const day = localDay(new Date());
+    const now = new Date();
+    const day = localDay(now);
     const { pace } = paceOf(settings.learnerRates, rateArea, day);
-    return seedRepeatTempo(withPace(startDay(adoptBalanced(sp.plan, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace }), pace), sp.piece);
+    // `now`: a second session the same day (≥ 2 h after the last take) is a new session (owner 2026-12-09)
+    return seedRepeatTempo(withPace(startDay(adoptBalanced(sp.plan, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace, now }), pace), sp.piece);
   });
   // the pace moved today (the asymmetric step) is kept in the synced book once
   useEffect(() => {
