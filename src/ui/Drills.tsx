@@ -229,6 +229,8 @@ import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
 import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec, type TaskBrief } from '../engine/drills/taskBrief';
 import { BriefLine, useBriefGate, type BriefProp } from './TaskBrief';
+import { axisOfFamily } from '../engine/axes';
+import { axisNameText } from './AxisName';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 import { countLabel } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
@@ -4067,7 +4069,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   return (
     <div className="drill-run" data-test-probe={rung.level} data-test-strand={strand.id} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       <p className="drill-goal">
-        {tx.section} {si + 1}/{strands.length} · <b>{strand.title[lang]}</b> · {rung.title[lang]}{inst === 'drums' ? '' : ` · ${keyName(drillKeyOf(rung.drill), drillMinorOf(rung.drill) || facetGroup(rung.drill) === 'minor')}`} · <span dir="ltr">♩ {rung.drill.startBpm}</span>
+        {tx.section} {si + 1}/{strands.length} · <b>{testAreaName(strand, inst, lang)}</b> · {rung.title[lang]}{inst === 'drums' ? '' : ` · ${keyName(drillKeyOf(rung.drill), drillMinorOf(rung.drill) || facetGroup(rung.drill) === 'minor')}`} · <span dir="ltr">♩ {rung.drill.startBpm}</span>
       </p>
       {last && (
         <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict} {...(last.diag && lineShown(last.diag) ? { 'data-diag-line': 'level' } : {})}>
@@ -4179,5 +4181,20 @@ function SongList({ lang, ds, onRun, known, onKnown }: { lang: Lang; ds: DrillSe
         })}
       </ul>
     </>
+  );
+}
+
+/** SPEC-DESIGN-PASS §6.9: a level-test section is named by its skill area (the English area name, as on Progress),
+ *  read from its first step's family; the section's own title only when no area claims it. */
+function testAreaName(strand: { title: { en: string; he: string }; rungs: readonly { level: string; drill: { spec: { family: string } } }[] }, inst: DrillInst | undefined, lang: 'he' | 'en'): ReactNode {
+  const r = strand.rungs[0];
+  const course = drillCourseOf(inst) as CourseId;
+  const ax = r ? axisOfFamily(course, r.drill.spec.family, r.level) : undefined;
+  return ax ? (
+    <bdi dir="ltr" lang="en" translate="no" data-test-area={ax}>
+      {axisNameText(course, ax)}
+    </bdi>
+  ) : (
+    strand.title[lang]
   );
 }

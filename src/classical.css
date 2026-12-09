@@ -13,9 +13,11 @@
 
 /* meet the piece: the map of chunks */
 .cl-sub { margin: 10px 0 4px; font-size: 0.95rem; }
-.cl-map { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; }
-.cl-map li { flex: var(--w, 1) 1 64px; display: flex; flex-direction: column; padding: 6px 8px; border-radius: 10px; background: var(--card-2, #eee8f5); font-size: 0.8rem; }
-.cl-map li.spot { background: color-mix(in srgb, var(--coral, #ff6b5b) 16%, var(--card-2, #eee8f5)); }
+/* §6.7: the bar map is one row of segments (widths by bars), the labels clipped inside, never wrapping to rows */
+.cl-map { display: flex; flex-wrap: nowrap; gap: 3px; margin: 0 0 8px; padding: 0; list-style: none; min-width: 0; }
+.cl-map li { flex: var(--w, 1) 1 0; min-width: 0; display: flex; flex-direction: column; padding: 6px 6px; border-radius: 8px; background: var(--c2-soft, #eee8f5); font-size: 0.75rem; overflow: hidden; white-space: nowrap; }
+.cl-map li > * { overflow: hidden; text-overflow: ellipsis; }
+.cl-map li.spot { background: color-mix(in srgb, var(--c2-acc, #6250d6) 22%, var(--card)); }
 .cl-map li small { color: var(--ink-dim, #6b6380); }
 .cl-meet-go { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; }
 .cl-focus { margin: 0; }

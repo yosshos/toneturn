@@ -15,9 +15,6 @@
   "src/ui/BadgeRecords.tsx": {
     "set-card": 1
   },
-  "src/ui/BadgeShelf.tsx": {
-    "set-card": 4
-  },
   "src/ui/BeginnerShell.tsx": {
     "btn mega": 4
   },

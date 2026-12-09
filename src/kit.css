@@ -413,3 +413,12 @@
 .se-stat3 .se-mline { margin: 6px 0 0; }
 :root:root .session-end .se-more { padding-bottom: 12px; }
 :root:root .session-end .se-actions .k-btn { width: 100%; }
+/* §6.7 the piece coach title: 2-line clamp at 20 px, a 13 px meta line */
+.pc-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+:root:root .pc-title h1 { font-size: 1.25rem; line-height: 1.25; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.pc-title small { font-size: 0.8125rem; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* §6.8 Community signed out: one calm empty state */
+.k-card.fr-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 24px 16px; }
+.fr-empty b { font: 500 1.0625rem var(--font, inherit); }
+.fr-empty small { color: var(--ink-dim); font-size: 0.875rem; max-width: 32ch; }
+.fr-empty .k-btn { margin-top: 10px; }
