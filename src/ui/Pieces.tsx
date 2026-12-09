@@ -43,7 +43,12 @@ import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
 import { pieceTake } from '../engine/piece/take';
-import { repCtxOf } from '../engine/repertoireArea';
+import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
+import { performanceRuns } from '../engine/piece/repState';
+import { courseOfInstrument, ladderOf, levelWord, repPageLines, softLine } from './RepShelf';
+import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
+import { progressStores } from './courseProgress';
+import { Button, Card } from './kit';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
@@ -671,8 +676,31 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   }, [gen]);
   const beatAt = useRef<{ beat: number; t: number } | null>(null);
   const tintRef = useRef<(beat: number | null) => void>(() => {});
-  const ft = flowTask(plan, flow, p);
+  // SPEC-REPERTOIRE-READING §4.2 the promotion round asked for from the library: a gate page, then one cold run of the
+  // whole piece at ≥ its credited tempo, logged as a performance run (`perf`)
+  const [round, setRound] = useState<RoundIntent | null>(() => peekRoundIntent(sp.id));
+  const [roundGo, setRoundGo] = useState(false);
+  useEffect(() => {
+    if (round) clearRoundIntent();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const ft0 = flowTask(plan, flow, p);
+  const roundTask = useMemo((): Task | null => {
+    if (!round) return null;
+    const end = plan.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').reduce((m, c) => Math.max(m, c.to), 0);
+    const whole = plan.chunks.find((c) => c.kind === 'join' && c.from === 0 && c.to === end) ?? plan.chunks[0];
+    return whole ? { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: Math.max(30, Math.ceil((round.u ?? 1) * plan.target)) } : null;
+  }, [round, plan.chunks, plan.target]);
+  const ft: FlowTask = round && roundGo && roundTask ? { stage: 'review', task: roundTask } : ft0;
   const task = ft.task;
+  // §2.7 / §6 the piece's repertoire line, and §6.1 (3) the soft line when it fills nothing new
+  const repLines = useMemo(() => repPageLines({ ...sp, plan }, lang), [sp, plan, lang]);
+  const soft = useMemo(() => {
+    const course = courseOfInstrument(sp.instrument ?? lib?.instrument);
+    if (!course || !sp.libId) return null;
+    const all = progressStores().pieces ?? [];
+    const pieces = [...all.filter((x) => pieceKeyOf(x) !== pieceKeyOf(sp)), { ...sp, plan }];
+    return softLine(ladderOf(course, pieces), pieceKeyOf(sp), sp.libId, lang);
+  }, [sp.id, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const hasMidi = midi.devices.length > 0;
   const src = inst.srcOf(hasMidi, guitarInputPref());
   /** The untimed stages wait for each note (a MIDI keyboard); otherwise a slow take with the click. */
@@ -1200,6 +1228,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
     const fl0 = flowLine(flowEvs, lang, inst, w.wrong);
+    if (round && roundGo) {
+      // §4.2 the round's take: logged as a performance run; the result in one line (no zero, no loss)
+      const L = out.plan.log;
+      const pl = L.length ? { ...out.plan, log: [...L.slice(0, -1), { ...L[L.length - 1], perf: true }] } : out.plan;
+      const lastAt = pl.log[pl.log.length - 1]?.at;
+      const pass = !!performanceRuns(pl, repCtx, round.u).find((x) => x.at === lastAt)?.pass;
+      const ln = pass ? (he ? `עליתם ל${levelWord(round.tier, lang)}` : `Promoted to ${levelWord(round.tier, lang)}`) : he ? 'לא הפעם — אפשר לנסות שוב אחרי עוד 3 ימי תרגול' : 'Not this time — try again after 3 more practice days';
+      setRound(null);
+      setRoundGo(false);
+      return after(pl, out.flow, ln, { ...said, issue: pass ? null : out.why });
+    }
     after(out.plan, out.flow, fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)) });
   };
   const kindLabel = (t: Task) => (t.kind === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
@@ -1228,6 +1267,39 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     </header>
   );
 
+  const repLine = (
+    <p className="pc-rep" data-piece-rep={repLines.kind} dir="auto">
+      {repLines.state}
+    </p>
+  );
+  // §4.2 the round's gate page (a brief, then the usual take screen)
+  if (round && !roundGo && roundTask) {
+    return (
+      <main className="panel-screen pieces pc-practice" data-piece-practice={sp.id} data-rep-gate={round.tier}>
+        {head}
+        <Card title={he ? 'סבב עלייה' : 'Promotion round'} caption={levelWord(round.tier, lang)} className="rs-gate">
+          <ul>
+            <li>{he ? 'נגינה אחת, מהתיבה הראשונה עד האחרונה, בלי עצירות.' : 'One run, first bar to last, no stops.'}</li>
+            <li>
+              {he ? 'בטמפו ' : 'At '}
+              <bdi dir="ltr">♩{roundTask.tempo}</bdi>
+              {he ? ' ומעלה.' : ' or faster.'}
+            </li>
+            <li>{he ? 'אפשר לכבות את הסמן. כ־2 דקות.' : 'Cursor off if you like. About 2 min.'}</li>
+          </ul>
+          <div className="rs-gate-act">
+            <Button size="lg" variant="primary" block onClick={() => setRoundGo(true)} data-rep-gate-start="1">
+              {he ? 'להתחיל' : 'Start'}
+            </Button>
+            <Button size="md" variant="ghost" block onClick={() => setRound(null)} data-rep-gate-skip="1">
+              {he ? 'לא עכשיו' : 'Not now'}
+            </Button>
+          </div>
+        </Card>
+      </main>
+    );
+  }
+
   // Stage 0: meet the piece — the map, the target, a listen; one tap opens the work
   if (ft.stage === 'meet') {
     const segs = plan.order.map((id) => plan.chunks.find((c) => c.id === id)!).sort((a, b) => a.from - b.from);
@@ -1235,6 +1307,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       <main className="panel-screen pieces pc-practice cl-meet" data-piece-practice={sp.id} data-piece-meet="1">
         {head}
         {strip}
+        {repLine}
+        {soft ? (
+          <p className="pc-rep-soft" data-piece-soft="1" dir="auto">
+            {soft}
+          </p>
+        ) : (
+          repLines.need && (
+            <p className="pc-rep-need" data-piece-rep-need="1" dir="auto">
+              {repLines.need}
+            </p>
+          )
+        )}
         <section className="set-card">
           <p className="field-hint" dir="auto">
             {p.bars.length} {tx.bars} · <span dir="ltr">{tx.tempo} {plan.target}</span>
@@ -1286,9 +1370,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     </button>
   );
   return (
-    <main className="panel-screen pieces pc-practice" data-piece-practice={sp.id} data-flow-stage={ft.stage}>
+    <main className="panel-screen pieces pc-practice" data-piece-practice={sp.id} data-flow-stage={ft.stage} data-rep-round-take={round && roundGo ? round.tier : undefined}>
       {head}
       {strip}
+      {repLine}
       {/* the summary draws its own before → now map; one share of the piece everywhere (playable bars, §5) */}
       {!summary && (
         <div className="pc-heat" dir="ltr" aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>
