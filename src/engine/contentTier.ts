@@ -18,8 +18,9 @@
 // API: `contentTierOf(id, option?)` (a level id, `vocal:<ref>`, an Ear `topic:level`, or a family / topic id → the
 // family's lowest level, its range over the levels), `contentTier(id, option?)` (the number), `levelContentTiers(fams)` /
 // `voiceContentTiers()` / `earContentTiers()` (every exercise with its entry), `legacyLevelTier(id)` (the pre-table interim
-// rule, for the derived entries and the audit). No caller reads the table yet: the level test, area levels, the path and
-// the daily plan switch in a later release (docs/research/CONTENT-TIER-AUDIT.md §6).
+// rule, for the derived entries and the audit). Readers (2026-12-09): the coach's variation tier, the area levels
+// (progressView.exerciseTier: an exercise and every pass of it), hence the daily plan's area tiers, and the level test's
+// placement (testPlacement.levelTierOf); the path follows later (docs/research/CONTENT-TIER-AUDIT.md §6).
 
 import { inCourse } from './courses';
 import { DEFAULT_DRILL_SETTINGS } from './drills/types';

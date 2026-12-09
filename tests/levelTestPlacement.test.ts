@@ -51,7 +51,8 @@ describe('§3 the start', () => {
   });
   it('lt-prior-out-of-order-section: piano comp tiers', () => {
     const tiers = strand('comp').rungs.map((_, i) => rungTier(strand('comp'), i)!);
-    expect(tiers).toEqual([1, 4, 3, 5, 8, 2, 6, 3, 8, 2, 4, 4, 3, 3, 2, 4]);
+    // the one content-tier table (2026-12-09): two comp rungs at T3 / T4 where the interim note-rate rule said T8
+    expect(tiers).toEqual([1, 4, 3, 5, 3, 2, 6, 3, 4, 2, 4, 4, 3, 3, 2, 4]);
     expect(tiers[sectionStart(tiers, 2)]).toBe(1);
     expect(tiers[sectionStart(tiers, 4)]).toBe(3);
   });
@@ -147,18 +148,18 @@ describe('§4 placedTier', () => {
     expect(snapDown('keys', 'comping', 2)).toBe(2);
     expect(placedRecord('keys', 'comping', { t: 0, steps: 2 }, undefined, AT)).toBe('keep');
   });
-  it('lt-area-first-tier: computed per course and axis (interim content tiers)', () => {
+  it('lt-area-first-tier: computed per course and axis (the one content-tier table)', () => {
     const o: Record<string, Record<string, number>> = {};
     for (const c of ['keys', 'guitar', 'bass', 'drums', 'voice'] as const) o[c] = Object.fromEntries(axesOf(c).filter((a) => !a.repertoire).map((a) => [a.id, areaFirstTier(c, a.id)]));
     expect(o).toEqual({
       keys: { technique: 0, touch: 0, time: 2, harmony: 0, comping: 2, solo: 0, improv: 0, byear: 0, reading: 0 },
-      guitar: { technique: 0, time: 1, harmony: 0, comping: 0, chordmelody: 6, improv: 2, byear: 1, reading: 1 },
+      guitar: { technique: 0, time: 1, harmony: 0, comping: 0, chordmelody: 5, improv: 2, byear: 1, reading: 1 },
       bass: { technique: 0, time: 0, lines: 0, improv: 2, byear: 0, reading: 0 },
       drums: { technique: 0, coord: 1, grooves: 0, form: 2, byear: 1, reading: 1 },
       // SPEC-VOICE-2 §4.2: path-rating tiers, LEVEL_HOME moves (2105 → Time), the 7th axis Expression
       voice: { pitch: 0, time: 0, range: 2, expression: 0, harmony: 2, reading: 2, improv: 1 },
     });
-    expect(subAreaFirstTier('keys', 'advanced')).toBe(3);
+    expect(subAreaFirstTier('keys', 'advanced')).toBe(4);
   });
   it('testPlacement: writes only tested areas; a kept line for a one-step lower result', () => {
     const prev = { harmony: { t: 6, src: 'test', at: '2026-11-01T00:00:00.000Z' } as PlacedRec, solo: { t: 2, src: 'self', at: '2026-11-01T00:00:00.000Z' } as PlacedRec };

@@ -9,8 +9,9 @@
 //   • `EarTrialStore` / `EarRoundStore`: without them, Ear has no level source (the §3.6 interim): every Ear area shows
 //     the "no level" lines, no radar level, no moment; the Ear course level is omitted.
 //   • `LevelUpLog`: without it, no level-up moment and no "moved up" lines.
-// Content tiers: an exercise is a drill level (SM §4.4 `exerciseId`), its tier the highest `itemTier` of its items (the
-// coach's T tier; SM 2a's `contentTierOf` replaces it). Voice (SPEC-VOICE-2 §4.3): real levels like the instruments —
+// Content tiers: an exercise is a drill level (SM §4.4 `exerciseId`); its tier — and the tier of every pass record of it —
+// is the one content-tier table's (contentTier.ts `contentTierOf`, SM §4.1; its derived fallback is the items' tempo
+// tier), through `exerciseTier`: one rule for every area (2026-12-09). Voice (SPEC-VOICE-2 §4.3): real levels like the instruments —
 // one exercise per built level (`vocal:<ref>`, voiceTier.ts), the sticky `legacy` / `warm` records (voicePasses.ts).
 //
 // API: `courseAreas(course, src)`, `courseView(course, src)`, `instrumentExercises(course, axis)`.
@@ -25,6 +26,7 @@ import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type 
 import { DEFAULT_DRILL_SETTINGS, type Drill, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
 import { itemTier } from './drills/tiers';
+import { contentTier } from './contentTier';
 import { itemPass, PASS_SHARE } from './drills/ladder';
 import type { CourseId } from './courses';
 import { READ_FAMILIES } from './drills/channel';
@@ -92,9 +94,25 @@ interface ExerciseInfo {
 }
 const LEVEL_EX = new Map<string, ExerciseInfo[]>();
 
-/** A family's exercises: one per level, its tier the highest item tier of its items in the level's first key (a level's
- *  tempo and note values are the same in every key), its key count from the level's key list. Never all 12 keys: that
- *  generated ~2 000 drills per course on every Progress open. */
+/**
+ * The tier of an exercise (a drill level) and of every pass record of it: the content-tier table's (SM §4.1), else the
+ * highest tempo tier of its items. One rule for the exercise list and the passes (2026-12-09): before it, the list took
+ * the items' highest note-rate tier and each pass its own item's, so a level's passes sat below its exercise (Time:
+ * k-rhythm-1's 8ths item passed at T3 while the exercise sat at T7, its 16ths at ♩90) and the note-rate scale ran
+ * against the Time levels' order (k-rhythm-1 T7 … k-rhythm-5 T0): no learner reached Time Level 3.
+ */
+const EX_TIER = new Map<string, number>();
+export function exerciseTier(levelId: string, drills: readonly Drill[]): number {
+  let t = EX_TIER.get(levelId);
+  if (t === undefined) {
+    t = contentTier(levelId) ?? (drills.length ? Math.max(...drills.map(itemTier)) : 0);
+    EX_TIER.set(levelId, t);
+  }
+  return t;
+}
+
+/** A family's exercises: one per level, its tier `exerciseTier`, its key count from the level's key list. Never all 12
+ *  keys: that generated ~2 000 drills per course on every Progress open. */
 function familyExercises(family: string): ExerciseInfo[] {
   let out = LEVEL_EX.get(family);
   if (out) return out;
@@ -105,7 +123,7 @@ function familyExercises(family: string): ExerciseInfo[] {
     const drills = levelDrills({ ...lv, keys: [keys[0]] }, DEFAULT_DRILL_SETTINGS.keyOrder);
     if (!drills.length) continue;
     const ks = [...new Set(keys.map((k) => ((k % 12) + 12) % 12))];
-    out.push({ ex: { id: lv.id, available: true, tier: Math.max(...drills.map(itemTier)), keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined }, family });
+    out.push({ ex: { id: lv.id, available: true, tier: exerciseTier(lv.id, drills), keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined }, family });
   }
   LEVEL_EX.set(family, out);
   return out;
@@ -163,7 +181,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       if (!m) return null;
       const d = m.drill;
       const k = d.tonic ? d.tonic.key : d.spec.key;
-      return { exerciseId: m.levelId, tier: itemTier(d), key: ((k % 12) + 12) % 12, startBpm: d.startBpm, targetBpm: itemTargetBpm(d) };
+      // the pass carries its exercise's tier (exerciseTier, the same entry the exercise list holds)
+      const tier = familyExercises(String(st.family)).find((e) => e.ex.id === m.levelId)?.ex.tier ?? exerciseTier(m.levelId, [d]);
+      return { exerciseId: m.levelId, tier, key: ((k % 12) + 12) % 12, startBpm: d.startBpm, targetBpm: itemTargetBpm(d) };
     });
     const stored = src.axis ?? null;
     const storedPasses = stored?.passes(course, axis.id) ?? [];

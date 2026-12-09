@@ -20,7 +20,8 @@ export function passItems(fam: string, lvN: number, keys: number, played = false
   return out;
 }
 
-/** A piano learner: Technique ranked (scales and arpeggios passed in 6 keys), Time and Harmony started. */
-export const PIANO_ITEMS: Record<string, ItemState> = { ...passItems('scales', 0, 6), ...passItems('scales', 1, 6), ...passItems('arpeggios', 0, 6), ...passItems('cadences', 0, 4), ...passItems('k-rhythm', 0, 3) };
+/** A piano learner: Technique ranked at Level 2 (scales-4 / -5 and arpeggios-4, content tier 2, passed in 6 keys), Time
+ *  and Harmony started. */
+export const PIANO_ITEMS: Record<string, ItemState> = { ...passItems('scales', 3, 6), ...passItems('scales', 4, 6), ...passItems('arpeggios', 3, 6), ...passItems('cadences', 0, 4), ...passItems('k-rhythm', 0, 3) };
 /** Practised but nothing passed (the zero fixture, G3-z). */
 export const PLAYED_ITEMS: Record<string, ItemState> = { ...passItems('scales', 0, 3, true) };
