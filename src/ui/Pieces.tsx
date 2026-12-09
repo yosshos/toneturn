@@ -1158,7 +1158,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const onTake = (m0: TakeMetrics, played0: PlayedNote[] = [], frames?: readonly unknown[]) => {
     if (!task || !drill) return;
     // ONE take path for every instrument (piece/take.ts): the adapter grades, the shared judge and coach decide
-    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()) });
+    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: sp.libId ? libraryItem(sp.libId)?.level ?? null : null });
     if (out.kind === 'void') {
       // 2026-12-08: a take hardly played (a stray start) is not a take: nothing recorded, and the next one waits for the
       // player (a note or Play starts it; no count-in by itself)

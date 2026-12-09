@@ -1,10 +1,11 @@
-// The reading and transfer pass test (SPEC-HOLISTIC-2 §1.6). Pure.
+// The reading and transfer pass test (SPEC-HOLISTIC-2 §1.6; SPEC-REPERTOIRE-READING §3.3: moved out of the harness into
+// measure/, read by the production Sight-reading rank, readingRank.ts, and by the harness alike). Pure.
 //
 //   A posterior over recency-discounted counts of the tier's cold attempts: half-life 10 attempts, every attempt kept in
 //   order; the counts corrected with the §1.7 day-clustering n_eff; pass when P(p ≥ 0.6) ≥ 0.95 with ≥ 8 attempts on
 //   ≥ 3 days.
 
-import { betaPost, designEffect, pAtLeast, pBelow, RHO_CELL, RHO_DAY, type BetaPost } from './stats';
+import { betaPost, designEffect, pAtLeast, pBelow, RHO_CELL, RHO_DAY, type BetaPost } from './sim/stats';
 
 /** One cold attempt at the tier (each a distinct unseen item for reading and transfer). */
 export interface Attempt {

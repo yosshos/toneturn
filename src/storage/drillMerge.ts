@@ -50,6 +50,9 @@ function mergeChannels(a: ItemState['channels'], b: ItemState['channels']): Item
     // SPEC-BADGES §1.1: the set-once date merges at the earliest
     const at = earliestDate(x?.at, y?.at);
     if (at) row.at = at;
+    // SPEC-REPERTOIRE-READING §3.1: the first take on the channel, from the copy that has the earlier one
+    const first = x?.t0 && (!y?.t0 || x.t0 <= y.t0) ? x : y?.t0 ? y : null;
+    if (first?.t0) Object.assign(row, { t0: first.t0, ...(first.c0 !== undefined ? { c0: first.c0 } : {}), ...(first.b0 !== undefined ? { b0: first.b0 } : {}) });
     out[k] = row;
   }
   return out;

@@ -27,6 +27,8 @@ import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan
 import { itemTier } from './drills/tiers';
 import { itemPass, PASS_SHARE } from './drills/ladder';
 import type { CourseId } from './courses';
+import { READ_FAMILIES } from './drills/channel';
+import { freshCount, freshReadingAttempts, readingPassRecords, type ReadingAttempt } from './measure/readingRank';
 
 /** Everything a progress screen can pass; every store is optional (the fallbacks above). */
 export interface ProgressSources {
@@ -63,6 +65,9 @@ export interface AreaRow extends AreaLevel {
   /** Instruments: played items clean at their target on one day only, not passed yet: one clean take on another day
    *  passes them (owner 2026-12-08: an empty map after hundreds of clean takes must say this). */
   waiting?: number;
+  /** Sight-reading (SPEC-REPERTOIRE-READING §6): the fresh first-contact attempts so far, their days, and what the
+   *  READING_PASS test needs (8 on 3 days) — "Reading new music: 5 so far". */
+  fresh?: { n: number; days: number; need: number; needDays: number };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -135,6 +140,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     if (home) byAxis.get(ax)!.push({ st, ...home });
   }
   return axesOf(course).map((axis): AreaRow => {
+    if (axis.id === 'reading') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
     const mine = byAxis.get(axis.id);
     const started = !!mine;
     const homes = new Map((mine ?? []).map((m) => [m.st.itemId, m]));
@@ -162,6 +168,69 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }).length;
     return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting };
   });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Sight-reading (SPEC-REPERTOIRE-READING §3.3, W1): the same engine, fed ONLY by fresh first-contact attempts
+// (measure/readingRank.ts); the exercises are the axis's reading levels under the `read:` record prefix, so the item
+// tempo passes stored before (plain level ids) stop feeding the rank while the stored high-water stays (§5 migration).
+
+/** The `read:` record prefix of the Sight-reading axis's exercises and sticky passes. */
+export const READ_PREFIX = 'read:';
+
+/** The reading level of a (possibly salted) reading item: the family's first level holding a spec of its kind and hands. */
+const READ_LEVEL = new Map<string, string | null>();
+function readLevelId(family: string, itemId: string): string | null {
+  const [, kind, , hands] = itemId.split(':');
+  const tag = `${family}|${kind}|${hands}`;
+  if (READ_LEVEL.has(tag)) return READ_LEVEL.get(tag)!;
+  const lvs = familyById(family as FamilyId)?.levels ?? [];
+  const hit = lvs.find((lv) => lv.specs.some((s) => s.kind === kind && s.hands === hands)) ?? lvs.find((lv) => lv.specs.some((s) => s.kind === kind));
+  READ_LEVEL.set(tag, hit?.id ?? null);
+  return hit?.id ?? null;
+}
+
+/** The fresh reading attempts of a course's Sight-reading axis (its families, LEVEL_HOME moves included). */
+export function readingAttemptsOf(course: CourseId, items: Record<string, ItemState>): ReadingAttempt[] {
+  const axis = axesOf(course).find((a) => a.id === 'reading');
+  if (!axis) return [];
+  const fams = new Set(axis.families);
+  for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
+  return freshReadingAttempts(items, fams);
+}
+
+/** The Sight-reading row alone (the one level every reader shows: Settings, the cursor hint, the skill map). */
+export function readingArea(course: CourseId, src: ProgressSources): AreaRow | null {
+  if (rowsOf(course) !== 'instrument') return courseAreas(course, src).find((a) => a.area === 'reading') ?? null;
+  const axis = axesOf(course).find((a) => a.id === 'reading');
+  if (!axis) return null;
+  const items = src.items ?? {};
+  const played = Object.values(items).some((st) => st && st.takes > 0 && axisOfFamily(course, String(st.family)) === 'reading');
+  return readingRow(course, axis, items, src, played);
+}
+
+function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemState>, src: ProgressSources, played: boolean): AreaRow {
+  const top = topOf(course);
+  // the levels whose takes can be first contact (a reading family); a level moved home here from another family (a
+  // rhythm-reading control level) is never read at sight, so it is no exercise of this rank
+  const levels = instrumentExercises(course, axis).filter((e) => READ_FAMILIES.has(e.id.replace(/-\d+$/, '')));
+  const byLevel = new Map(levels.map((e) => [e.id, e]));
+  const attempts = readingAttemptsOf(course, items);
+  const passes = readingPassRecords(attempts, (a) => {
+    const id = readLevelId(a.family, a.itemId);
+    const e = id ? byLevel.get(id) : undefined;
+    return e && id ? { levelId: READ_PREFIX + id, tier: e.tier, keyed: e.keys > 1 } : null;
+  });
+  const stored = src.axis ?? null;
+  // only fresh-attempt records count; an item-tempo pass stored before (a plain level id) is ignored
+  const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith(READ_PREFIX));
+  const all = mergePassRecords(storedPasses, passes);
+  const exs: AxisExercise[] = all.length ? levels.map((e) => ({ ...e, id: READ_PREFIX + e.id })) : [];
+  const started = played || attempts.length > 0;
+  const core = axisRankStageA({ exercises: exs, passes: all, rankHW: stored?.rankHW(course, axis.id) ?? null, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
+  const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
+  const levelsRead = new Set(attempts.map((a) => readLevelId(a.family, a.itemId)).filter(Boolean));
+  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -212,9 +281,13 @@ function earRows(src: ProgressSources): AreaRow[] {
 
 /** Every area of a course, in the axis table's order. */
 export function courseAreas(course: CourseId, src: ProgressSources): AreaRow[] {
-  if (course === 'ear') return earRows(src);
-  if (course === 'voice') return voiceRows(src);
-  return instrumentRows(course, src);
+  const k = rowsOf(course);
+  return k === 'ear' ? earRows(src) : k === 'voice' ? voiceRows(src) : instrumentRows(course, src);
+}
+
+/** Which row builder a course uses (Ear and voice have their own; every instrument shares one). */
+function rowsOf(course: CourseId): 'ear' | 'voice' | 'instrument' {
+  return course === 'ear' ? 'ear' : course === 'voice' ? 'voice' : 'instrument';
 }
 
 export interface CourseViewModel {

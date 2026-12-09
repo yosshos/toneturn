@@ -13,7 +13,7 @@ const clean = { acc: 1, timingOk: true };
 const now = new Date('2026-12-01T10:00:00Z');
 
 /** Drive the flow with clean reps until `stop` says so (or a cap). */
-function drive(p: Piece, plan: PlanState, flow: FlowState, stop: (st: ReturnType<typeof flowTask>, plan: PlanState, flow: FlowState) => boolean, touchOk = true, cap = 3000) {
+function drive(p: Piece, plan: PlanState, flow: FlowState, stop: (st: ReturnType<typeof flowTask>, plan: PlanState, flow: FlowState) => boolean, touchOk = true, cap = 3000, level?: number) {
   for (let i = 0; i < cap; i++) {
     const ft = flowTask(plan, flow, p);
     if (stop(ft, plan, flow)) break;
@@ -28,7 +28,7 @@ function drive(p: Piece, plan: PlanState, flow: FlowState, stop: (st: ReturnType
       flow = r.flow;
       continue;
     }
-    const r = recordFlowRep(plan, flow, ft.task, clean, now, { ok: touchOk });
+    const r = recordFlowRep(plan, flow, ft.task, clean, now, { ok: touchOk }, level);
     plan = r.plan;
     flow = r.flow;
   }
@@ -101,7 +101,7 @@ describe('the music layer and the full runs (stages 6–7)', () => {
     expect(stageOf(plan, flow)).toBe('runs');
   });
 
-  it('full runs wait for the music layer: a clean run at tempo without the touch passed does not count', () => {
+  it('full runs wait for the music layer from Level 4 (W6): a clean run at tempo without the touch passed does not count', () => {
     const p = marked();
     let plan = initPlan(p, { target: 112 }, 'd1');
     let flow = initFlow(p, plan);
@@ -111,17 +111,17 @@ describe('the music layer and the full runs (stages 6–7)', () => {
     ({ plan, flow } = drive(p, plan, flow, (t) => {
       if (t.stage === 'music') sawMusic = true;
       return false;
-    }, false, 1500));
+    }, false, 1500, 5));
     expect(sawMusic).toBe(true);
     expect(plan.fullRuns).toEqual([]);
     expect(musicReady(flow)).toBe(false);
     // the same run with every touch line passed: the music layer passes and the run counts
     const t = flowTask(plan, flow, p);
     expect(t.task?.from).toBe(0);
-    let r = recordFlowRep(plan, flow, t.task!, clean, now, { ok: false });
+    let r = recordFlowRep(plan, flow, t.task!, clean, now, { ok: false }, 5);
     sawFirst = r.events.some((e) => e.k === 'musicFirst');
     expect(sawFirst).toBe(true);
-    for (let i = 0; i < 3; i++) r = recordFlowRep(r.plan, r.flow, flowTask(r.plan, r.flow, p).task!, clean, now, { ok: true });
+    for (let i = 0; i < 3; i++) r = recordFlowRep(r.plan, r.flow, flowTask(r.plan, r.flow, p).task!, clean, now, { ok: true }, 5);
     expect(musicReady(r.flow)).toBe(true);
     expect(r.plan.fullRuns).toEqual(['d1']);
   });

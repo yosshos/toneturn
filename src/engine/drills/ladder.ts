@@ -297,6 +297,10 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     const cur = s.channels[ch];
     // SPEC-BADGES §1.1: channels[ch].at is set once, when the channel's clean first reaches 1 (never by a test take)
     if (cur && (prevAt || (cur.clean >= 1 && !opts.test))) s.channels = { ...s.channels, [ch]: { ...cur, at: prevAt ?? at } };
+    // SPEC-REPERTOIRE-READING §3.1: the channel's first take (its day, verdict and tempo) is the fresh attempt the Sight-reading
+    // rank reads (readingRank.ts); set once, on the sight channel only
+    const c1 = s.channels[ch];
+    if (ch === 'page-sight' && c1 && !c1.t0) s.channels = { ...s.channels, [ch]: { ...c1, t0: at, c0: metrics.verdict === 'clean', b0: Math.round(bpm) } };
   }
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);
   if (opts.kind) {

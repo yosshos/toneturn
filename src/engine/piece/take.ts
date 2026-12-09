@@ -53,6 +53,9 @@ export interface PieceTakeIn {
   lang: Lang;
   now: Date;
   day: string;
+  /** The piece's level (the library's L*, else the model estimate; SPEC-REPERTOIRE-READING §2.4): the music layer gates
+   *  full runs only from Level 4 (W6). Absent = unknown: no gate. */
+  level?: number | null;
 }
 
 /**
@@ -145,7 +148,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const lines = m.touch?.lines ?? [];
   const worst = lines.find((l) => !l.ok)?.id;
   const touch = inst.musicGraded(src) ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
-  const r = recordFlowRep(plan, flow, task, res, x.now, touch);
+  const r = recordFlowRep(plan, flow, task, res, x.now, touch, x.level);
   const logged = r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : ok;
   return { ...base, kind: 'rep', plan: r.plan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn, issue, recovery };
 }

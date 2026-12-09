@@ -312,13 +312,20 @@ export function recordSpotPre(plan: PlanState, flow: FlowState, r: { acc: number
   return { plan: out.state, flow, events: out.events };
 }
 
+/** SPEC-REPERTOIRE-READING §2.5.1 / §2.8 (W6, owner Q11): expression (the music layer) is required for a learned run only
+ *  from this piece level; below it, it is a bonus mark and never gates a full run. */
+export const MUSIC_GATE_FROM_LEVEL = 4;
+/** Whether the music layer gates this piece's full runs: a piece level ≥ 4 only (unknown level = no gate). */
+export const musicGates = (level: number | null | undefined): boolean => typeof level === 'number' && level >= MUSIC_GATE_FROM_LEVEL;
+
 /**
- * One rep of a ladder / join / run task: the coach records it (the full run counts only once the music layer is
- * passed), and the music layer counts it from 80 % of the target. `touch`: every touch line passed, and the worst one.
+ * One rep of a ladder / join / run task: the coach records it (from piece level 4 the full run counts only once the
+ * music layer is passed; below it the music layer never gates, W6), and the music layer counts it from 80 % of the
+ * target. `touch`: every touch line passed, and the worst one. `level`: the piece's level (L*, or its estimate).
  */
-export function recordFlowRep(plan: PlanState, flow: FlowState, task: Task, res: RepResult, now: Date, touch?: { ok: boolean; worst?: string }): { plan: PlanState; flow: FlowState; events: (CoachEvent | FlowEvent)[] } {
+export function recordFlowRep(plan: PlanState, flow: FlowState, task: Task, res: RepResult, now: Date, touch?: { ok: boolean; worst?: string }, level?: number | null): { plan: PlanState; flow: FlowState; events: (CoachEvent | FlowEvent)[] } {
   const ready = musicReady(flow);
-  const r = recordRep(plan, task, res, now, { fullRun: ready });
+  const r = recordRep(plan, task, res, now, { fullRun: ready || !musicGates(level) });
   const ev: (CoachEvent | FlowEvent)[] = [...r.events];
   let f = flow;
   const clean = repClean(res);
@@ -337,7 +344,7 @@ export function recordFlowRep(plan: PlanState, flow: FlowState, task: Task, res:
     }
   }
   const whole = task.kind === 'join' && task.from === 0 && task.to === lastBarOf(plan);
-  if (whole && clean && task.tempo >= plan.target && !ready && !musicReady(f)) ev.push({ k: 'musicFirst' });
+  if (whole && clean && task.tempo >= plan.target && !ready && !musicReady(f) && musicGates(level)) ev.push({ k: 'musicFirst' });
   return { plan: r.state, flow: f, events: ev };
 }
 

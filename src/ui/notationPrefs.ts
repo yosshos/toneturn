@@ -9,8 +9,8 @@
 
 import type { Settings } from '../storage/progress';
 import type { ItemState } from '../engine/drills/types';
-import { COURSE_SECTIONS } from '../engine/courseSections';
-import { sectionRanks } from '../engine/sectionRank';
+import { readingArea } from '../engine/progressView';
+import { progressStores } from './courseProgress';
 
 export interface NotationPrefs {
   cursor: boolean;
@@ -39,10 +39,10 @@ export function applyNotationPrefs(p: NotationPrefs, root: { dataset: DOMStringM
  */
 export const CURSOR_HINT_LEVEL = 5;
 
-/** The piano course's measured reading level (the Reading section's rank, sectionRank.ts; null = not measured yet). */
+/** The piano course's measured reading level: the ONE Sight-reading area level (SPEC-REPERTOIRE-READING §3.3, W2: the skill
+ *  map's row, progressView `readingArea`, fresh first-contact takes only); null = not measured yet. */
 export function pianoReadingLevel(items: Record<string, ItemState>): number | null {
-  const r = sectionRanks('keys', COURSE_SECTIONS.keys ?? [], items, 'en').find((x) => x.id === 'reading');
-  return r && r.started && r.tier >= 0 ? r.tier : null;
+  return readingArea('keys', { ...progressStores(), items })?.level ?? null;
 }
 
 /** The hint shows: piano course (keys), cursor still on, reading level at the threshold, not dismissed. */
