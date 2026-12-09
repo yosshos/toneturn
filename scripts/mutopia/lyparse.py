@@ -326,6 +326,8 @@ class Parser:
 
     def do_include(self, name):
         base = os.path.basename(name)
+        if base == 'articulate.ly':  # LilyPond's own MIDI performance script (staccato lengths …), not part of the score
+            return
         if base in LANG_FILES:
             self.set_lang(LANG_FILES[base])
             return
@@ -382,6 +384,8 @@ class Parser:
             self.version = tuple(parts + [0] * (3 - len(parts)))
 
     def splice_include(self, name):
+        if os.path.basename(name) == 'articulate.ly':
+            return
         cand = [os.path.join(self.cur_dir, name), os.path.join(self.top_dir, name)]
         for c in cand:
             c = os.path.normpath(c)
@@ -1035,6 +1039,8 @@ class Parser:
         if v == 'skip':
             d = self.parse_dur_opt(set_default=False)
             return ('skip', d, [])
+        if v == 'articulate':  # articulate.ly's MIDI performance function: the music itself is unchanged
+            return self.parse_music()
         if v == 'unfoldRepeats':
             return ('unfold', self.parse_music())
         if v == 'tag':
@@ -1140,7 +1146,7 @@ class Parser:
             return ('posts', [('hair', v)] if v in '<>!' else [])
         if v in ('deprecatedcresc', 'deprecateddim'):
             return None
-        if v in ('deprecatedendcresc', 'deprecatedenddim'):
+        if v in ('deprecatedendcresc', 'deprecatedenddim', 'endcresc', 'enddim', 'enddecresc'):  # \endcresc: LilyPond 2.x before 2.12
             return ('posts', [('hair', '!')])
         if v in POST_NOARG and v not in MUSIC_NOARG:
             return ('posts', self.post_cmd(v))

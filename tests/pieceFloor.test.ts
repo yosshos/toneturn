@@ -9,7 +9,7 @@ import { floorOf, initPlan, nextTask, recordRep, retarget, withFloors, type Plan
 import { adoptBalanced, balancedTask } from '../src/engine/piece/balanced';
 import { flowTask, freeStartBpm, initFlow, meet, recordPre } from '../src/engine/piece/stages';
 import { freeTempo } from '../src/engine/piece/waitTake';
-import { derivedTarget, isDefaultTempo, libraryTarget } from '../src/engine/piece/libraryTarget';
+import { derivedTarget, isDefaultTempo, libraryTarget, markTarget } from '../src/engine/piece/libraryTarget';
 import { libraryItem } from '../src/content/classicalLibrary';
 import { flowLine } from '../src/ui/Pieces';
 
@@ -107,6 +107,24 @@ describe('"In May" (lib:behr-in-may)', () => {
     expect(read.target).toBe(libraryTarget(item, inMay));
     for (const c of read.chunks) expect(c.tempo).toBeGreaterThanOrEqual(floorOf(read, c));
     expect(Math.min(...read.chunks.map((c) => c.tempo))).toBeGreaterThan(60);
+  });
+});
+
+describe('the printed tempo words (jazz roots: Joplin prints "Not fast", no metronome mark)', () => {
+  it('the words give the tempo, scaled to the passage note value; the record tempo still wins; unknown words do not', () => {
+    const sixteenths = { ...piece(8, () => 4), tempo: 72 };
+    const eighths = { ...piece(8, () => 2), tempo: 72 };
+    expect(markTarget('Not fast.', sixteenths)).toBe(84);
+    expect(markTarget('Not fast', eighths)).toBe(168);
+    expect(markTarget('Slow March Tempo', sixteenths)).toBe(76);
+    expect(markTarget('Grazioso', sixteenths)).toBeNull();
+    // the typesetter's MIDI ♩72 is not the edition's marking: the words win over it
+    expect(libraryTarget({ tempoMark: 'Not fast', level: 6, sourceEdition: 'Mutopia' }, sixteenths)).toBe(84);
+    expect(libraryTarget({ tempo: 90, tempoMark: 'Not fast', level: 6 }, sixteenths)).toBe(90);
+    expect(libraryTarget({ tempoMark: 'Grazioso', level: 6 }, sixteenths)).toBe(72);
+  });
+  it('every jazz roots piece gets its target from its printed words', () => {
+    for (const id of ['joplin-entertainer', 'joplin-maple-leaf', 'joplin-solace', 'turpin-harlem-rag']) expect(libraryItem(id)?.tempoMark, id).toBeTruthy();
   });
 });
 

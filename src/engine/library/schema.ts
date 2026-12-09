@@ -18,7 +18,8 @@ export type LibraryLicence = 'PD' | 'CC0' | 'CC-BY';
 export type QaStatus = 'unchecked' | 'checked' | 'fingered';
 /** How the timing of a take is judged (rubato.ts): the click's grid, or the player's own smooth local tempo. */
 export type TimingStyle = 'strict' | 'flexible';
-export type Period = 'renaissance' | 'baroque' | 'classical' | 'romantic' | 'impressionist' | 'modern';
+/** 'jazz-roots': the jazz roots shelf (ragtime, early jazz and blues piano; owner 2026-12-09), after the classical periods. */
+export type Period = 'renaissance' | 'baroque' | 'classical' | 'romantic' | 'impressionist' | 'modern' | 'jazz-roots';
 
 /** What a piece trains (a closed list: the library's technique filter and the étude → family link). */
 export const TECHNIQUE_TAGS = [
@@ -162,6 +163,9 @@ export interface LibraryMeta {
   excerpt?: Bi;
   /** Target tempo (quarter bpm); else the score's marking. */
   tempo?: number;
+  /** The tempo words printed in the edition ("Not fast", "Slow March Tempo"): piece/libraryTarget.ts turns them into the
+   *  target when there is no `tempo` (a MIDI tempo set by the file's typesetter is no marking of the edition). */
+  tempoMark?: string;
   /** Études: the technique family (default: the first tag that maps into a technique family). */
   family?: FamilyId;
   notes: NoteSource;
