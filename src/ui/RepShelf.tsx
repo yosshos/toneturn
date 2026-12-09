@@ -163,10 +163,16 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn }: 
   }
   if (!s) return null;
   const first = s.missing[0];
+  // never "0 of 3" (no discouraging zeros): before the first learned piece the caption names only what comes next
   const caption = (
     <>
-      <Num>{he ? `${Math.min(s.done.length, s.need)} מתוך ${s.need}` : `${Math.min(s.done.length, s.need)} of ${s.need}`}</Num> {he ? 'יצירות' : 'pieces'}
-      {first ? ` · ${he ? 'חסרה' : 'next'}: ${missingText(first, s, ladder.present, lang)}` : ''}
+      {s.done.length > 0 && (
+        <>
+          <Num>{he ? `${Math.min(s.done.length, s.need)} מתוך ${s.need}` : `${Math.min(s.done.length, s.need)} of ${s.need}`}</Num> {he ? 'יצירות' : 'pieces'}
+          {first ? ' · ' : ''}
+        </>
+      )}
+      {first ? `${he ? 'חסרה' : 'Next'}: ${missingText(first, s, ladder.present, lang)}` : ''}
     </>
   );
   const countFor = (m: Shelf['missing'][number]) => [...s.fills.values()].filter((f) => (m === 'exercise' ? f.includes('level') : m === 'key' ? f.includes('key') : m === 'period' ? f.includes('period') : f.some((x) => x === 'A' || x === 'B' || x === 'C'))).length;
@@ -263,10 +269,13 @@ export function repPill(lp: LadderPiece | undefined, lang: Lang): ReactNode {
   const lv = st.tierHW ?? st.tier;
   if (st.state === 'refresh') return <Pill data-rep-state="refresh">{he ? 'לרענון' : 'Refresh'}</Pill>;
   const word = st.state === 'kept' ? (he ? 'נשמרת' : 'Kept') : he ? 'נלמדה' : 'Learned';
-  return <Pill data-rep-state={st.state}>{lv !== null ? `${word} · ${levelWord(lv, lang)}` : word}</Pill>;
+  return <Pill data-rep-state={st.state}>{lv !== null && lv > 0 ? `${word} · ${levelWord(lv, lang)}` : word}</Pill>;
 }
 
-const daysAgo = (iso: string, lang: Lang, now = Date.now()): string => {
+const LRI = String.fromCharCode(0x2066);
+const PDI = String.fromCharCode(0x2069);
+
+const daysAgo =(iso: string, lang: Lang, now = Date.now()): string => {
   const d = Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000));
   const he = lang === 'he';
   return d === 0 ? (he ? 'היום' : 'today') : d === 1 ? (he ? 'אתמול' : 'yesterday') : he ? `לפני ${d} ימים` : `${d} days ago`;
@@ -278,7 +287,9 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
   const ctx = repCtxOf(sp, new Date(now).toISOString());
   const st = repStateOf(sp.plan, ctx);
   const target = sp.plan.target || 100;
-  const bpm = (u: number) => `♩${Math.round(u * target)}`;
+  // the tempo as an LTR island (LRI … PDI) so "♩152" never flips inside Hebrew
+  const iso = (x: string) => `${LRI}${x}${PDI}`;
+  const bpm = (u: number) => iso(`♩${Math.round(u * target)}`);
   if (st.state === 'learning') {
     const secs = st.sections.length && st.sectionCount > 1 ? (he ? `${st.sections.length} מתוך ${st.sectionCount} חלקים` : `${st.sections.length} of ${st.sectionCount} sections`) : null;
     const tempo = st.bestU > 0 ? (he ? `${bpm(st.bestU)} מתוך ${target}` : `${bpm(st.bestU)} of ${target}`) : null;
@@ -290,7 +301,7 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
   const lv = c ? c.tier : st.tierHW;
   const next = nextTierTempo(u, lv, (x) => creditedTier(x, ctx)?.tier ?? null, target);
   const levelPart = lv !== null ? (he ? `${levelWord(lv, lang)} ב־${bpm(u)}` : `${levelWord(lv, lang)} at ${bpm(u)}`) : bpm(u);
-  const nextPart = next ? (he ? `${levelWord(next.tier, lang)} ב־♩${next.bpm}` : `${levelWord(next.tier, lang)} at ♩${next.bpm}`) : null;
+  const nextPart = next ? (he ? `${levelWord(next.tier, lang)} ב־${iso(`♩${next.bpm}`)}` : `${levelWord(next.tier, lang)} at ♩${next.bpm}`) : null;
   if (st.state === 'refresh') return { state: he ? 'מוכנה לרענון · נגינה קרה אחת, כ־5 דק׳' : 'Ready for a refresh · one cold run, about 5 min', kind: 'refresh', need: null };
   if (st.state === 'kept') return { state: [he ? 'נשמרת' : 'Kept', st.lastCold ? (he ? `נגינה קרה ${daysAgo(st.lastCold, lang, now)}` : `cold run ${daysAgo(st.lastCold, lang, now)}`) : null, levelPart].filter(Boolean).join(' · '), kind: 'kept', need: nextPart };
   return { state: [he ? 'נלמדה' : 'Learned', levelPart].join(' · '), kind: 'learned', need: nextPart };

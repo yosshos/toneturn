@@ -80,3 +80,6 @@
 .rs-gate { max-width: 520px; margin: 0 auto; }
 .rs-gate ul { margin: 0 0 4px; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 0.9375rem; line-height: 1.45; }
 .rs-gate .rs-gate-act { display: grid; gap: 8px; margin-top: 14px; }
+.pc-striprow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pc-striprow > .cl-stages { flex: none; }
+.pc-striprow > .pc-rep-in { flex: 1; min-width: 0; text-align: end; margin: 2px 0 6px; }

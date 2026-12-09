@@ -1372,8 +1372,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   return (
     <main className="panel-screen pieces pc-practice" data-piece-practice={sp.id} data-flow-stage={ft.stage} data-rep-round-take={round && roundGo ? round.tier : undefined}>
       {head}
-      {strip}
-      {repLine}
+      {/* §2.7 the repertoire line beside the stage strip (no extra height on an exercise screen) */}
+      <div className="pc-striprow">
+        {strip}
+        <p className="pc-rep pc-rep-in" data-piece-rep={repLines.kind} dir="auto" title={repLines.state}>
+          {repLines.state}
+        </p>
+      </div>
       {/* the summary draws its own before → now map; one share of the piece everywhere (playable bars, §5) */}
       {!summary && (
         <div className="pc-heat" dir="ltr" aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>

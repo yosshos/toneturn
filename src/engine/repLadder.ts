@@ -58,6 +58,9 @@ export interface LadderPiece {
   lastAt: string | null;
 }
 
+/** Picks and fills only up to this many levels above the target. */
+export const NEAR = 1;
+
 /** The shelf toward the next level; null at the top or with no exercises. */
 export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'>, exercises: AxisExercise[], passes: AxisPass[], order?: (exId: string) => number, now = Date.now()): Shelf | null {
   const target = row.round?.tier ?? row.bar?.next ?? null;
@@ -72,7 +75,8 @@ export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'>, exercises: AxisExer
   const fills = new Map<string, Fill[]>();
   const picks: ShelfPick[] = [];
   for (const e of exercises) {
-    if (have.has(e.id)) continue;
+    // §6.1 "near the learner's level": a piece far above the target is no pick for it (it would count, but not now)
+    if (have.has(e.id) || e.tier > target + NEAR) continue;
     const key = e.keySet?.[0] ?? null;
     const hyp: AxisPass = { exerciseId: e.id, tier: e.tier, key, at: now, ...(e.cls ? { cls: e.cls } : {}), ...(e.period ? { period: e.period } : {}) };
     const g2 = tierGaps(exercises, [...passes, hyp], target, ['character'], true);
