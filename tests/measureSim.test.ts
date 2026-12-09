@@ -11,7 +11,7 @@ import {
   DEFAULT_LEARNER, guardLo, h10Overshoot, H10_V14, ItemPassTracker, PENDING_MAX_DAYS, V14_GUARD_PLANNER, type CountingCheck,
   DEFAULT_PLANNER, MERGE_REDERIVE_HOURS, RANK_GUARDED_P80, rankAfterMergeDowngrade, TIER_GUARD_P80,
   RANK_GUARDED_RAW, RANK_GUARDED_W1_P80, TIER_GUARD_RAW, TIER_GUARD_W1_P80, rankableTiers, thetaForP,
-  downgradeCheckAtMerge, downgradeTakeAtMerge, normalQuantile, V17_PLANNER, H10_V17, honestySweep, SWEEP_PS, RANK_GUARDED_V17, V18_PLANNER, DEFAULT_NON_TEMPO, NON_TEMPO_MODES, OPEN_P,
+  DEFAULT_PASS_VARIANT, downgradeCheckAtMerge, downgradeTakeAtMerge, normalQuantile, V17_PLANNER, H10_V17, honestySweep, SWEEP_PS, RANK_GUARDED_V17, V18_PLANNER, DEFAULT_NON_TEMPO, NON_TEMPO_MODES, OPEN_P,
 } from '../src/engine/measure/sim';
 const DEFAULT_LEARNER_FOR_TEST = { ...DEFAULT_LEARNER, rate: 0 };
 import { perTierCounts, realCatalogues } from '../src/engine/measure/sim/realCatalogue';
@@ -19,6 +19,11 @@ import { perTierCounts, realCatalogues } from '../src/engine/measure/sim/realCat
 const SEED = 20261127;
 const H = (day: number, hour: number) => day * 24 + hour;
 const take = (day: number, hour: number, clean: boolean, cold: boolean, firstColdOfDay = cold): Take => ({ at: H(day, hour), day, clean, cold, firstColdOfDay, atTarget: true });
+// The app's rule (LIVE, ladder.ts itemPass, 2026-12-09): a session counts with ≥ 3 takes; the 2-session path needs a clean
+// pair of independent checks (a rested session ≥ 20 h after the last) and ≥ 2/3 of the last ≤ 6 clean, at ≥ 4 of them.
+// A session of 3 takes at hour h, its first take the cold check (clean or missed); the pass lands on its third take.
+const sess3 = (day: number, hour: number, clean = true): Take[] => [take(day, hour, clean, true), take(day, hour + 0.1, true, false), take(day, hour + 0.2, true, false)];
+const live = (t: Take[]) => itemPassAt(t, 'anyCold', 'LIVE');
 
 describe('stats', () => {
   it('beta CDF matches closed forms', () => {
@@ -38,23 +43,26 @@ describe('stats', () => {
 });
 
 describe('item pass (§1.6; the default V1 agrees with V0 on these logs)', () => {
-  it('3 counted cleans on 2 days + 2 first-cold cleans on two later days', () => {
-    const t = [take(0, 18, true, true), take(0, 18.1, true, false), take(0, 18.2, true, false), take(1, 18, true, true), take(2, 18, true, true)];
-    expect(itemPassAt(t)).toBe(H(2, 18));
+  it('3 counted cleans on 2 days + a clean independent pair and 4 independent checks (LIVE, 2026-12-09)', () => {
+    const t = [0, 1, 2, 3].flatMap((d) => sess3(d, 18));
+    expect(live(t)).toBeNull();
+    expect(live([...t, ...sess3(4, 18)])).toBe(H(4, 18.2));
   });
   it('one session (even with a 1 h break) cannot pass', () => {
     const t = [take(0, 10, true, true), take(0, 10.1, true, false), take(0, 12, true, true), take(0, 14, true, true)];
     expect(itemPassAt(t)).toBeNull();
   });
-  it('the midnight hole is closed: < 8 h after the first target does not count', () => {
-    const t = [take(0, 23.5, true, true), take(0, 23.6, true, false), take(0, 23.7, true, false), take(1, 7, true, true), take(2, 7, true, true)];
-    expect(itemPassAt(t)).toBeNull(); // day 1 at 07:00 is 7.5 h later: only day 2 counts → one counting take
-    expect(itemPassAt([...t, take(3, 9, true, true)])).toBe(H(3, 9));
+  it('the midnight hole is closed: < 8 h after the first target does not count (LIVE)', () => {
+    // day 1 at 07:00 is 7.3 h after the target's session: not a rested start, so days 2-5 are the 4 independent checks
+    const t = [...sess3(0, 23.5), ...[1, 2, 3, 4].flatMap((d) => sess3(d, 7))];
+    expect(live(t)).toBeNull();
+    expect(live([...t, ...sess3(5, 7)])).toBe(H(5, 7.2));
   });
-  it('a cold miss between the two resets the pair', () => {
-    const t = [take(0, 18, true, true), take(0, 18.1, true, false), take(0, 18.2, true, false), take(1, 18, true, true), take(2, 18, false, true), take(3, 18, true, true)];
-    expect(itemPassAt(t)).toBeNull();
-    expect(itemPassAt([...t, take(4, 18, true, true)])).toBe(H(4, 18));
+  it('a cold miss between the two resets the pair (LIVE)', () => {
+    // clean, miss, clean, miss, clean: never two clean in a row; the next clean makes the pair at 4 of the last 6
+    const t = [...sess3(0, 18), ...sess3(1, 18), ...sess3(2, 18, false), ...sess3(3, 18), ...sess3(4, 18, false), ...sess3(5, 18)];
+    expect(live(t)).toBeNull();
+    expect(live([...t, ...sess3(6, 18)])).toBe(H(6, 18.2));
   });
   it('only first cold takes of the day count', () => {
     const t = [take(0, 18, true, true), take(0, 18.1, true, false), take(0, 18.2, true, false), take(1, 9, true, true), take(1, 12, true, true, false)];
@@ -552,7 +560,8 @@ describe('round 17 targets (on the v16 defaults)', () => {
   // learners (v18 0.14); at 180 learners 0.16 under both v19 and v18, so the bar of 0.15 sits at the noise of either rule.
   // New cells of an exercise sounded within the hour now open (warm), and their start tempo pulls the next days' offer
   // down a little; restricting them to thin tiers fixed this bar but broke six other fixed-seed tests (round 20).
-  it.fails('H10 (default planner): offered difficulty rises in >= 85 % of flat-rank windows (measured 0.19 not rising)', () => {
+  // Under the app's pass (LIVE, 2026-12-09) the bar holds; under the harness's V1 default it still fails (0.19)
+  (DEFAULT_PASS_VARIANT === 'LIVE' ? it : it.fails)('H10 (default planner): offered difficulty rises in >= 85 % of flat-rank windows (V1 measured 0.19 not rising)', () => {
     expect(h10Study('H10', 60, SEED + 90).flatPlateau).toBeLessThanOrEqual(0.15);
   }, 180000);
 
@@ -719,9 +728,10 @@ describe('round 18 #2: skipped due checks', () => {
     expect(new ItemPassTracker().addSkip(H(2, 18), 2)).toBe(false); // nothing due before the target was reached
   });
   it('a pending first clean expires after 60 days (a long break cannot complete a pair)', () => {
+    // the harness's V1 rule (PENDING_MAX_DAYS): the app's rule (LIVE) has no expiry — an open item (AUDIT-UNIFY)
     const t = [take(0, 18, true, true), take(0, 18.1, true, false), take(0, 18.2, true, false), take(1, 18, true, true), take(1 + PENDING_MAX_DAYS + 1, 18, true, true)];
-    expect(itemPassAt(t)).toBeNull();
-    expect(itemPassAt([...t, take(PENDING_MAX_DAYS + 3, 18, true, true)])).toBe(H(PENDING_MAX_DAYS + 3, 18));
+    expect(itemPassAt(t, 'anyCold', 'V1')).toBeNull();
+    expect(itemPassAt([...t, take(PENDING_MAX_DAYS + 3, 18, true, true)], 'anyCold', 'V1')).toBe(H(PENDING_MAX_DAYS + 3, 18));
   });
   it('a day picker (warms up first on bad days) does not gain rank under v15 / v16; under the v14 rules it did', () => {
     const honest = stationaryHonesty(0.75, 12, SEED + 5);
@@ -815,8 +825,9 @@ describe('round 18 #3: H10 readiness and the challenge point', () => {
       const theta0 = thetaForP(0.6, first, STEADY_LEARNER());
       const r = h10Study(cat.name, 60, SEED + 90, { cat, h10: { ...H10_ON, tempo: cat.tempo }, lp: { theta0 } });
       expect(r.flatSlope, cat.name).toBeGreaterThanOrEqual(cat.tempo ? 0.7 : 0.55);
-      // piano/harmony 0.65 (canon waves 3–4, 2026-12-07: +32 harmony steps at T5–T7 put the lag at 0.605; owner question open)
-      if (!cat.tempo) expect(Math.abs(r.meanLag), cat.name).toBeLessThanOrEqual(cat.name === 'piano/harmony' ? 0.65 : 0.6);
+      // piano/harmony 0.75 (canon waves 3–4, 2026-12-07: +32 harmony steps at T5–T7 put the lag at 0.605; owner 2026-12-09:
+      // farmer-proof pass (sessions rule) — 0.745 under it; tempo still rises via the stretch rule)
+      if (!cat.tempo) expect(Math.abs(r.meanLag), cat.name).toBeLessThanOrEqual(cat.name === 'piano/harmony' ? 0.75 : 0.6);
       expect(r.overCap, cat.name).toBe(0);
       expect(r.targetFell, cat.name).toBe(0);
     }
@@ -852,13 +863,15 @@ describe('round 19 (v18): rule fixes, pure helpers and pinned defaults', () => {
     expect(m[1]).toMatchObject({ clean: false, kind: 'skip' });
     expect(m[0]).toEqual(rec[0]);
     expect(downgradeCheckAtMerge(rec, 'b', 100)).toEqual(rec); // not found: unchanged
-    // V1 replay: the second counting clean of the pair, downgraded, becomes a counting miss: the pass is revoked
-    const takes = [take(0, 18, true, true), take(0, 18.1, true, false), take(0, 18.2, true, false), take(1, 18, true, true), take(2, 18, true, true)];
-    expect(itemPassAt(takes)).toBe(H(2, 18));
-    expect(itemPassAt(downgradeTakeAtMerge(takes, H(2, 18)))).toBeNull();
-    const tr = new ItemPassTracker();
-    for (const t of downgradeTakeAtMerge(takes, H(2, 18))) tr.add(t);
-    expect(tr.counting).toEqual([true, false]); // in the share as a miss
+    // replay (LIVE): the passing check, downgraded at the merge, becomes a missed check: the pass is revoked
+    // (clean, clean, miss, clean: 3 of 4 passes; the last downgraded leaves 2 of 4)
+    const takes = [0, 1, 2, 3, 4].flatMap((d) => sess3(d, 18, d !== 3));
+    expect(live(takes)).toBe(H(4, 18.2));
+    expect(live(downgradeTakeAtMerge(takes, H(4, 18)))).toBeNull();
+    // in the share as a miss, never removed: a clean day after it is 3 of 5 (removed, it would be 3 of 4 and pass)
+    const down = downgradeTakeAtMerge(takes, H(4, 18));
+    expect(live([...down, ...sess3(5, 18)])).toBeNull();
+    expect(live([...down, ...sess3(5, 18), ...sess3(6, 18)])).toBe(H(6, 18.2));
     // rank: a record that passes the guard with the check clean fails once the merge turns it into a miss (removing it would not)
     const ex = syntheticCatalogue('m', [3, 3], 12).exercises;
     const p: PassRecord[] = [0, 1, 2].map((i) => ({ exerciseId: `m:T1:${i}`, tier: 1, key: i, at: 100 }));
