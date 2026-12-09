@@ -10,15 +10,16 @@
 .cl-stages li.mark { border-radius: 50%; width: 8px; margin-inline: 2px; }
 .cl-stages span { min-width: 0; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cl-stages small { color: var(--ink-dim, #6b6380); font-variant-numeric: tabular-nums; }
+/* a narrow phone: smaller stage marks so the stage name is read whole */
+@media (max-width: 359px) { .cl-stages { gap: 6px; } .cl-stages ol { gap: 2px; } .cl-stages li { width: 7px; } .cl-stages li.mark { width: 7px; margin-inline: 1px; } }
 
 /* meet the piece: the map of chunks */
 .cl-sub { margin: 10px 0 4px; font-size: 0.95rem; }
 /* §6.7: the bar map is one row of segments (widths by bars), the labels clipped inside, never wrapping to rows */
-.cl-map { display: flex; flex-wrap: nowrap; gap: 3px; margin: 0 0 8px; padding: 0; list-style: none; min-width: 0; }
-.cl-map li { flex: var(--w, 1) 1 0; min-width: 0; display: flex; flex-direction: column; padding: 6px 6px; border-radius: 8px; background: var(--c2-soft, #eee8f5); font-size: 0.75rem; overflow: hidden; white-space: nowrap; }
-.cl-map li > * { overflow: hidden; text-overflow: ellipsis; }
-.cl-map li.spot { background: color-mix(in srgb, var(--c2-acc, #6250d6) 22%, var(--card)); }
-.cl-map li small { color: var(--ink-dim, #6b6380); }
+.cl-map { display: flex; flex-wrap: nowrap; gap: 2px; margin: 0 0 6px; padding: 0; list-style: none; min-width: 0; }
+.cl-map li { flex: var(--w, 1) 1 0; min-width: 2px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--c2-acc, #6250d6) 30%, var(--card, #fff)); overflow: hidden; }
+.cl-map li.spot { background: var(--c2-acc, #6250d6); }
+.cl-map-cap { margin: 0 0 8px; }
 .cl-meet-go { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; }
 .cl-focus { margin: 0; }
 .cl-hidden { margin: 0; padding: 22px 12px; border-radius: 12px; text-align: center; background: var(--card-2, #eee8f5); color: var(--ink-dim, #6b6380); }
