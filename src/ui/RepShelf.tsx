@@ -168,7 +168,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn }: 
     <>
       {s.done.length > 0 && (
         <>
-          <Num>{he ? `${Math.min(s.done.length, s.need)} מתוך ${s.need}` : `${Math.min(s.done.length, s.need)} of ${s.need}`}</Num> {he ? 'יצירות' : 'pieces'}
+          {he ? `${Math.min(s.done.length, s.need)} מתוך ${s.need} יצירות` : `${Math.min(s.done.length, s.need)} of ${s.need} pieces`}
           {first ? ' · ' : ''}
         </>
       )}
@@ -317,9 +317,9 @@ export function softLine(ladder: Ladder | null, key: string, libId: string | und
   if (lp && lp.state.state !== 'learning') return null;
   const pick = s.picks.map((p) => exLib(p.exId)).find((x) => x && x.id !== libId);
   const he = lang === 'he';
-  const need = missingText(s.missing[0], s, ladder!.present, lang);
+  const need = s.missing[0] === 'exercise' ? (he ? 'עוד יצירה ברמה הזו' : 'another piece at that level') : missingText(s.missing[0], s, ladder!.present, lang);
   const sur = pick ? pick.composer[lang].replace(/\s*\(.*\)\s*$/, '').split(/\s+/).pop() : null;
-  return he ? `תרגול טוב. ל${levelWord(s.target, lang)} חסרה עוד ${need}${pick ? `: ${sur}, ${pick.title.he}?` : '.'}` : `Good practice. ${levelWord(s.target, lang)} still needs ${need}${pick ? `: ${sur}, ${pick.title.en}?` : '.'}`;
+  return he ? `תרגול טוב. ל${levelWord(s.target, lang)} חסרה ${need}${pick ? `: ${sur}, ${pick.title.he}?` : '.'}` : `Good practice. ${levelWord(s.target, lang)} still needs ${need}${pick ? `: ${sur}, ${pick.title.en}?` : '.'}`;
 }
 
 // ───────── 4. Today: pieces ready for a refresh (§2.7) ─────────
