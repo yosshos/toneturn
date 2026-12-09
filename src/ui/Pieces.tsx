@@ -128,6 +128,13 @@ export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he', today = loc
     return st.alive && st.run >= 2 ? { ...r, run: st.run } : r;
   });
 };
+/** A piece row's progress word: "25% learned" once it rounds to 1 % or more; before that "Started" after practice,
+ *  "New" before any — never "0% learned" (no discouraging zeros). */
+export function pieceMark(pct: number, started: boolean, lang: 'en' | 'he'): string {
+  const pc = Math.round(pct * 100);
+  if (pc > 0) return lang === 'he' ? `נלמד ${pc}%` : `${pc}% learned`;
+  return started ? (lang === 'he' ? 'התחלתם' : 'Started') : lang === 'he' ? 'חדשה' : 'New';
+}
 /** A Continue row's words. No discouraging zeros (owner 2026-11-29): a piece just started reads "Started", never "0%"
  *  nor "0/24 bars" — the share shows once it rounds to 1 % or more, the bars once one is clean. */
 export function continueWords(r: Pick<ContinueRow, 'pct' | 'bars' | 'of'>, lang: 'en' | 'he'): { mark: string; bars: string } {
@@ -558,8 +565,8 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
                     {tx.reviewDue}
                   </small>
                 ) : (
-                  <small dir="ltr">
-                    {Math.round(pr * 100)}% {tx.progress}
+                  <small dir="auto" data-piece-mark={sp.id}>
+                    {pieceMark(pr, sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0, lang)}
                   </small>
                 )}
               </button>
