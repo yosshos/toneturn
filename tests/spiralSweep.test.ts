@@ -486,16 +486,16 @@ describe('cold check: a learner practising daily, the same start key, clean ever
       const st = items[item];
       if (st && itemPass(st, st.targetBpm ?? 0, st.targetBpm ?? 0).target) passedOn = n;
     }
-    // owner Q44/Q46 (2026-12-06): passed = 2 clean measuring takes on 2 days at ≥ 95 % of the target, each at the tempo the
-    // item finished at the time before — never before day 2; the start key rotates, so the item is not measured every day
-    // (was: by day 3 under the 3-on-2-days + one cold take rule)
-    // owner 2026-12-09 (the stretch on): day 7 is accepted — clean takes past the target climb STRETCH_RUN takes a step
-    // faster, so the item finishes a day at a higher tempo and its next measuring take (at that finishing tempo) comes on a
-    // later rotation; in Asia/Jerusalem it lands on day 7 (6 before the stretch)
-    expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(2);
+    // owner 2026-12-09 (the pass rule): passed = ≥ 4 independent checks (rested ≥ 8 h, ≥ 20 h apart) at ≥ 95 % of the
+    // target after the session it was first reached in, two clean in a row and ≥ 2/3 of them clean (ladder.ts recordPairOk)
+    // — beside the 2 clean measuring takes in 2 sessions (owner Q44/Q46). Day 0 reaches the target, so days 1–4 are the
+    // earliest 4 checks: never before day 4. Every day's measuring take is a check, the warmed-up ones too: the declared
+    // warm-up stays ≤ 80 % of it (warmUp.ts warmUnder; above WARM_EXCUSE_SHARE it was no check, and the record grew only
+    // on the days the rotating start key skipped the warm-up — never 4 in 8 days). Was: day 2–7 under the 2-day rule.
+    expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(4);
     expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(7);
   }
-  it('topic run: the start key opens with the measuring take each day, records a cold take, and the item passes by day 2–6', () => {
+  it('topic run: the start key opens with the measuring take each day, records a cold take, and the item passes by day 4–7', () => {
     coldRun(T0);
   }, 120_000);
   // CI runs in UTC (2026-12-07: red only there): the day logic and the climb must not depend on the zone. The zone moves

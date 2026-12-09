@@ -42,10 +42,14 @@ const markBelow = (bpm: number): number => {
  * reached — and always at least one metronome mark under `next`, the take right after it (the measuring take at last
  * time's finishing tempo, or the working tempo). An item whose last finishing tempo sits at or just under 80 % of its best
  * (♩104 best, finished at ♩83: 80 % = ♩83) had a "warm-up" at the very tempo of the take after it. `next` ≤ 0: unknown.
+ * 2026-12-09: and never above WARM_SHARE of `next` either — the stretch climb lifts the tempo reached far over last time's
+ * finish (best ♩149, finish ♩88: one mark under = ♩84, 95 % of the take after it), and a warm-up over WARM_EXCUSE_SHARE
+ * (ladder.ts passCold) of the measuring take makes that take no check at all: the cold record then grew only on the days
+ * the item came up with no warm-up, and a learner clean every day never reached the 4 independent checks (spiralSweep).
  */
 export function warmUnder(reached: number, next: number): number {
   const w = warmUpBpm(reached);
-  return next > 0 ? Math.min(w, markBelow(next)) : w;
+  return next > 0 ? Math.min(w, markBelow(next), warmUpBpm(next)) : w;
 }
 
 /** A warm-up take "missed" (play it again, once): not clean and not "almost". */
