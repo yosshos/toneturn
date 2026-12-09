@@ -29,14 +29,19 @@ export interface RouteParts {
   output: string;
   /** The browser's reported output delay (ms), null before the audio has started (unknown). */
   outputMs: number | null;
+  /** The physical device behind the "default" output (audio/outputDevice.ts), null when unknown. A wireless link's
+   *  delay is often not reported (outputMs looks wired), so the device itself tells the routes apart. */
+  physical?: string | null;
 }
 
 const wireless = (outputMs: number | null) => outputMs !== null && outputMs >= WIRELESS_OUT_MS;
 
-/** The route's key: `mic:<id>><out>`, `midi:<name>><out>`, `tap><out>`, with `~bt` for a wireless output. */
+/** The route's key: `mic:<id>><out>`, `midi:<name>><out>`, `tap><out>`; "default" names its device (`default@<tag>`)
+ *  when known; `~bt` for a reported wireless delay. */
 export function routeKey(p: RouteParts): string {
   const head = p.source === 'tap' ? 'tap' : `${p.source}:${p.input || 'default'}`;
-  return `${head}>${p.output || 'default'}${wireless(p.outputMs) ? '~bt' : ''}`;
+  const out = p.output || 'default';
+  return `${head}>${out}${out === 'default' && p.physical ? `@${p.physical}` : ''}${wireless(p.outputMs) ? '~bt' : ''}`;
 }
 
 /**

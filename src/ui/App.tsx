@@ -129,6 +129,7 @@ import { bassTuningOf, dueReviews, gemsOf, streakDays, retirePerformEvents, test
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
 import { liveRouteMs, setLatencyEnv } from './latencyGate';
+import { watchDefaultOutput } from '../audio/outputDevice';
 import { setCaptureEnv, setPracticeCaptureOn } from '../speech/practiceCapture';
 import { setSpeechLog } from '../speech/tts';
 import { CaptureIndicator } from './PracticeCaptureSettings';
@@ -1066,6 +1067,8 @@ export function App() {
       perDevice: s00.perDevice,
       patch: (p) => updateSettings(p),
     });
+  // the device behind the "default" output names the timing route (a new speaker / headphones: calibrate once)
+  useEffect(() => watchDefaultOutput(), []);
   const midiLive = useMidiDevices(midiPref !== 'mic');
   const midiInUse = midiPref !== 'mic' && (midiLive.length > 0 || !!s00.computerKeys);
   const s0 = s00.midiInput === midiInUse ? s00 : { ...s00, midiInput: midiInUse };

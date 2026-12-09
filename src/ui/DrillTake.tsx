@@ -12,7 +12,7 @@ import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
 import { chartChords, lineChordSpots } from '../engine/chordSpots';
-import { extraIndex, markOf, markWin, steadyResults, worstMark } from '../engine/noteMarks';
+import { extraIndex, markOf, markWin, worstMark } from '../engine/noteMarks';
 import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
 import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '../engine/midiGuitar';
@@ -206,8 +206,7 @@ export function strummedChords(ns: ExpNote[]): { beat: number; sig: string; box:
 export function DrillTab({ drill, fingering = false, picking = false, result, beat = -1, upTo, live, cue = false, prior, lang = 'en', leftHanded }: { /** For the finger row's label and the chord boxes' captions. */ lang?: 'he' | 'en'; leftHanded?: boolean; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first digit pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; drill: Drill; fingering?: boolean; picking?: boolean; result?: TakeMetrics | null; /** Beat of the running take (−1 idle): the window follows it. */ beat?: number; /** Only the notes before this beat (the written bars of a free-choice drill). */ upTo?: number }) {
   const ns = upTo === undefined ? drill.notes : drill.notes.filter((n) => n.beat < upTo - 1e-6);
   const timingMs = result ? markWin(result) : 0;
-  // (a take steadily behind / ahead of the click: each digit against that offset — steadyResults, display only)
-  const perNote = result ? steadyResults(result.perNote, timingMs) : [];
+  const perNote = result ? result.perNote : [];
   const byKey = new Map<string, NoteResult>();
   for (const r of perNote) byKey.set(noteKey(r.exp), r);
   const lv = result ? null : liveIndex(live);
@@ -625,9 +624,8 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const noteIndex = new Map(drill.notes.map((n, i) => [noteKey(n), i] as [string, number]));
   const rh = withOrns(voiced.filter((n) => n.hand === 'R' && (upTo === undefined || n.beat < upTo - 1e-6)));
   const timingMs = result ? markWin(result) : 0;
-  // Owner 2026-12-06 (the bar after every note): a take steadily behind / ahead of the click shows each note against that
-  // offset — heads, ticks and the "+110" labels alike (steadyResults; display only, the grade is never touched)
-  const perNote = result ? steadyResults(result.perNote, timingMs) : [];
+  // each note against the click as heard — the grade's own offsets (heads, ticks and the "+110" labels alike)
+  const perNote = result ? result.perNote : [];
   const byKey = new Map<string, NoteResult>();
   for (const r of perNote) byKey.set(noteKey(r.exp), r);
   // (by the written note itself too: a unison's two notes share a key)

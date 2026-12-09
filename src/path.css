@@ -2741,6 +2741,8 @@ button.chip.on {
 .notation-range output { min-width: 3.2em; text-align: end; color: var(--ink-dim); font-size: 13px; }
 /* owner 2026-11-27: how much of the session is left, always visible (phones too) */
 .coach-bar .coach-clock { flex-basis: 100%; display: flex; align-items: center; gap: 8px; margin-top: -4px; }
+/* owner 2026-12-09: the sound-delay line (OutputLagLine) on a row of its own — never squeezing the take's line */
+.coach-bar .lat-lag { flex-basis: 100%; }
 .coach-clock-bar { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
 .coach-clock-bar > span { display: block; height: 100%; background: var(--ink-dim); border-radius: 2px; transition: width .6s ease; }
 .coach-clock-tx { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
