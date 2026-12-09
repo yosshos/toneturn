@@ -170,6 +170,8 @@ export function writtenMigrate(st0: BpsState, p: Piece): BpsState {
   const eng = engineOf(st);
   const before = st.opened;
   eng.syncRepeats();
+  // a run queued for the old open part (e.g. 0–51, ending inside the 2nd pass) is planned again over the new one
+  if (st.opened !== before) st.sess = { ...st.sess, queue: [] };
   // a copy segment named in the stored lists is its original's (never visited on its own)
   const copies = new Set(eng.segs.filter((sg) => sg.copy).map((sg) => sg.id));
   if (copies.size) {
