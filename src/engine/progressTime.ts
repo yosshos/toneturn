@@ -102,9 +102,16 @@ export function effortByDay(l: PracticeLedger, history: readonly ResultLike[], f
     const a = led[d] ?? {}, b = res[d] ?? {};
     const byKind: Partial<Record<KindRow, number>> = {};
     for (const k of KIND_ROWS) {
+      if (k === 'lessons' || k === 'ear') continue;
       const v = Math.max(a[k] ?? 0, b[k] ?? 0);
       if (v > 0) byKind[k] = v;
     }
+    // The ledger books a path lesson's screen time as 'lessons' while its synced row may read as 'ear' (or the other
+    // way): the two rows are one group, taken whole from the source with more time, so the same minutes never count twice.
+    const ga = (a.lessons ?? 0) + (a.ear ?? 0), gb = (b.lessons ?? 0) + (b.ear ?? 0);
+    const g = ga >= gb ? a : b;
+    if ((g.lessons ?? 0) > 0) byKind.lessons = g.lessons;
+    if ((g.ear ?? 0) > 0) byKind.ear = g.ear;
     const away = byKind.away ?? 0;
     const inApp = Object.entries(byKind).reduce((n, [k, v]) => (k === 'away' ? n : n + (v ?? 0)), 0);
     out.push({ day: d, inApp, away, byKind });
