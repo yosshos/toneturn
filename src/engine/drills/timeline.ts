@@ -471,7 +471,8 @@ export const INNER_CLOCK_MIN_NOTES = 2;
 export function innerClockHeld(drill: Drill, m: Pick<TakeMetrics, 'verdict' | 'perNote' | 'bpm'>): boolean {
   if (clickIsFull(drill) || m.verdict !== 'clean' || drill.untimed) return false;
   const silent = inSilence(drill, Math.max(30, m.bpm || drill.startBpm));
-  const inGap = m.perNote.filter((r) => silent(r.exp.beat));
+  // a take with no per-note results (a summary-only metrics object: a stored or synthetic take) says nothing either
+  const inGap = (m.perNote ?? []).filter((r) => silent(r.exp.beat));
   return inGap.length >= INNER_CLOCK_MIN_NOTES && inGap.every((r) => r.ok && r.played && r.dev !== null);
 }
 

@@ -676,6 +676,9 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 };
 /** Reviewed raises above the base ceilings (empty: none). */
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  // 2026-12-09 By-key prebuild (436a02ec0): the index key's "drums have no key pages" check moved verbatim from
+  // ui/Drills.tsx (37 -> 36) into the shared job's ui/keyIndexStore.ts keyIndexKey; no new instrument check
+  { ratchet: 'instCompare', file: 'ui/keyIndexStore.ts', to: 1, why: 'moved from ui/Drills.tsx with the By-key index job (net 0)' },
 ];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
