@@ -108,7 +108,11 @@ export function lickRun(key: number, sc: HScale, lick: Lick, shape: Shape, dir: 
     const above: LN = d(tk + 1);
     const chromAbove: LN = { p: target.p + 1, name: spellNeighbour(target.name, 1, 1), dur: 0.5 };
     let ns: LN[];
-    if (lick === '1') ns = [below];
+    // Barry Harris's chromatic scale (BARRY-HARRIS-THEORY: "at an existing half step, skip to the note above and come
+    // back"; owner 2026-12-09: approach lick 1 in A major played C♯ C♯ D and G♯ G♯ A): the half step below a target that
+    // is already the note just played would repeat it — the scale note above leads in instead (C♯ E D, G♯ B A).
+    const last = out.length ? out[out.length - 1].shape[out[out.length - 1].shape.length - 1] : null;
+    if (lick === '1') ns = [last && last.p === below.p ? above : below];
     else if (lick === '2ba') ns = [below, above];
     else if (lick === '2ab') ns = [above, below];
     else if (above.p === chromAbove.p) {
