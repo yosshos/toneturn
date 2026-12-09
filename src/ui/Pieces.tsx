@@ -625,10 +625,10 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrum
   // the bars are named: the line stays up while the next take may be another passage (screenshot review 2026-12-09)
   if (fs && evs.some((x) => x.k === 'rubatoDone') && p && fs.from !== undefined && fs.to !== undefined) {
     const bars = barLabel(p, fs.from, fs.to, lang);
-    return he ? `${bars}: ניגנתם בחופשי ב־⁦♩${fs.free}⁩; עם טמפו מ־⁦♩${fs.tempo}⁩.` : `${cap(bars)}: you played them at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
+    return he ? `${bars}: ניגנתם חופשי ב־⁦♩${fs.free}⁩; ממשיכים עם קליק מ־⁦♩${fs.tempo}⁩.` : `${cap(bars)}: you played them at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
   }
   if (fs && evs.some((x) => x.k === 'rubatoDone'))
-    return he ? `ניגנתם את זה בחופשי ב־⁦♩${fs.free}⁩; עם טמפו מ־⁦♩${fs.tempo}⁩.` : `You played it at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
+    return he ? `ניגנתם את זה חופשי ב־⁦♩${fs.free}⁩; ממשיכים עם קליק מ־⁦♩${fs.tempo}⁩.` : `You played it at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
   for (const k of order) {
     const e = evs.find((x) => x.k === k);
     if (!e) continue;

@@ -48,7 +48,7 @@ for (const lang of ['en', 'he'] as const)
       }
     }, id);
     // (the stub keyboard's timing jitters a few ms a note: the measured free tempo is ♩100 ± 3)
-    const line = lang === 'en' ? /Bars 1–4: you played them at ♩\s*(9[7-9]|10[0-3]) free; timed from ♩\s*(8[4-9]|90)\./ : /תיבות 1–4: ניגנתם בחופשי ב־.*♩\s*(9[7-9]|10[0-3])/;
+    const line = lang === 'en' ? /Bars 1–4: you played them at ♩\s*(9[7-9]|10[0-3]) free; timed from ♩\s*(8[4-9]|90)\./ : /תיבות 1–4: ניגנתם חופשי ב־.*♩\s*(9[7-9]|10[0-3])/;
     await expect(page.locator('[data-piece-practice]')).toContainText(line, { timeout: 15_000 });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/free-start-${lang}-390.png` });
     // the condition line is the state after the pass (not the plan before it: "New bars when 1–4 hit ♩60 (now 45)"):
