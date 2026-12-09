@@ -8,6 +8,7 @@ import { isCounted } from '../src/engine/progressModel';
 import { courseAreas } from '../src/engine/progressView';
 import { libraryFor, libraryPieceId } from '../src/content/classicalLibrary';
 import { PIECE_FACTS } from '../src/content/library/pieceFacts';
+import { labelOf } from '../src/content/library/pieceLabels';
 import { startedWords, toLevelHint } from '../src/ui/SkillMap';
 import { mergeStoredPiece } from '../src/engine/piece/pieceMerge';
 import type { PlanState, RepLog } from '../src/engine/piece/coach';
@@ -119,7 +120,8 @@ describe('mergeRepPasses: a piece learned again higher upgrades its one record (
 });
 
 // The ladder in one rule (§2.6), on real library pieces.
-const libPieces = (level: number) => libraryFor('piano').filter((it) => it.level === level && PIECE_FACTS[it.id] && PIECE_FACTS[it.id].t !== null);
+// by the level the area ranks with: the verified label when one exists (content/library/pieceLabels.ts), else the hint
+const libPieces = (level: number) => libraryFor('piano').filter((it) => labelOf(it).level === level && PIECE_FACTS[it.id] && PIECE_FACTS[it.id].t !== null);
 /** A piece learned on days d0, d0 + 1 (cold), and — unless `perf` is false — played once more, cold and whole, on d0 + 3
  *  (a performance run: the §4.2 promotion round's evidence). */
 const learnedPiece = (libId: string, u = 1, d0 = 0, perf = true): RepPieceLike => ({ id: libraryPieceId(libId), libId, instrument: 'piano', plan: planOf([run(d0, u, { cold: true }), run(d0 + 1, u, { cold: true }), ...(perf ? [run(d0 + 3, u, { cold: true })] : [])]) });

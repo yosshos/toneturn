@@ -82,7 +82,7 @@ function fit(rows: Row[], start: Wt): Wt {
 
 const piano = () => ROWS.filter((r) => r.item.instrument === 'piano');
 
-describe('piece model v3: calibration on the library (provisional: no verified label yet)', () => {
+describe('piece model v3: calibration on the library (provisional: weights fitted before the verified labels)', () => {
   it('reports the fit on the hint labels (2-fold hold-out) and keeps a floor on the shipped weights', () => {
     const rows = piano();
     const verified = rows.filter((r) => labelOf(r.item).verified);
