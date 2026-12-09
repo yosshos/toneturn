@@ -57,16 +57,20 @@ export function warmRedoBpm(m: TakeMetrics, bpm: number, npb: number): number {
   return missBpm(bpm, npb, g);
 }
 
+/** Is this a variation's own item id (a dynamics lens or an axis variation: variation.ts, variationAxes.ts axisVarSuffix)? */
+export const isVariationItemId = (id: string): boolean => /:(lens|feel|reg|rhy|split|col)-/.test(id);
+
 /**
- * Last time's finishing tempo: the tempo of the item's last clean working take on its last session day (ItemState.endBpm,
+ * Last time's finishing tempo:the tempo of the item's last clean working take on its last session day (ItemState.endBpm,
  * written by ladder.ts applyTake). Items from before it fall back to the tempo reached (reached.ts), dated by the item's
  * last take. null = never played clean.
  */
 export function endTempo(st: ItemState | undefined, now: number = Date.now()): { day: string; bpm: number; at?: string } | null {
   if (!st) return null;
-  // a dynamics variation's own item (variation.ts, ':lens-' ids) is never measured: it never passes, it only varies the
-  // practice (the old-item fallback below had made it due every day)
-  if (st.itemId?.includes(':lens-')) return null;
+  // a variation's own item (variation.ts ':lens-' ids, variationAxes.ts axisVarSuffix ':feel-' / ':reg-' / ':rhy-' /
+  // ':split-' / ':col-') is never measured: its takes are one-off variations (coach.ts coldOkOf: never coldOk), it never
+  // passes, it only varies the practice (the old-item fallback below had made it due every day)
+  if (st.itemId && isVariationItemId(st.itemId)) return null;
   if (st.endBpm && st.endBpm.bpm > 0) return st.endBpm;
   const r = reachedOf(st, now);
   if (!(r > 0) || !st.last) return null;

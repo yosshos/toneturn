@@ -13,7 +13,8 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
-import { endTempo, isMeasuringTake, measureDue, warmUpBpm, warmUnder } from '../src/engine/drills/warmUp';
+import { endTempo, isMeasuringTake, isVariationItemId, measureDue, warmUpBpm, warmUnder } from '../src/engine/drills/warmUp';
+import { axisVarSuffix, type AxisVar } from '../src/engine/drills/variationAxes';
 import { localDayOf } from '../src/engine/localDay';
 
 const order = 'fifths-up' as const;
@@ -114,6 +115,16 @@ describe('itemPass: 2 clean measuring takes on 2 days (Q44/Q46)', () => {
     const old = { ...newItem(X), cleanBpm: T, takes: 5, last: at(-1), history: [{ at: at(-1), bpm: T, cv: 0 }] };
     expect(endTempo(old, Date.parse(at(0)))).toEqual({ day: localDayOf(at(-1)), bpm: T, at: at(-1) });
     expect(measureDue(old, at(0))).toBe(true);
+  });
+
+  it('a variation\'s own item (lens or axis: dotted, swing, register, split, colour) is never due a measuring take', () => {
+    const vars: AxisVar[] = [{ kind: 'feel' }, { kind: 'reg', dir: 'up' }, { kind: 'rhy', variant: 'dotted' }, { kind: 'rhy', variant: 'rev-dotted' }, { kind: 'split', lh: 1 }, { kind: 'colour', colour: 'b9' as never }];
+    for (const v of vars) expect(isVariationItemId(`${X.itemId}${axisVarSuffix(v)}`), axisVarSuffix(v)).toBe(true);
+    expect(isVariationItemId(`${X.itemId}:lens-staccato`)).toBe(true);
+    expect(isVariationItemId(X.itemId)).toBe(false);
+    const one = (id: string) => ({ ...newItem({ ...X, itemId: id }), cleanBpm: T, takes: 1, last: at(-1), history: [{ at: at(-1), bpm: T, cv: 0 }] });
+    expect(measureDue(one(`${X.itemId}:rhy-dotted`), at(0))).toBe(false);
+    expect(measureDue(one(X.itemId), at(0))).toBe(true);
   });
 });
 
