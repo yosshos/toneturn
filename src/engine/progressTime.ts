@@ -40,8 +40,9 @@ export function kindRowOf(k: PracticeKind): KindRow | null {
       return null;
   }
 }
-/** A synced result's row (resultArea: technique, improv, repertoire, ear, games, other = self-reported). */
-function resultRow(r: ResultLike): KindRow | null {
+/** A synced result's row (resultArea: technique, improv, repertoire, ear, games, other = self-reported). Null: no
+ *  practice time (rewards, level tests). Session history names its rows by the same table. */
+export function resultKindRow(r: Pick<ResultLike, 'sessionId' | 'lessonId'>): KindRow | null {
   const a = resultArea(r);
   if (a === null) return null;
   if (a === 'technique') return 'drills';
@@ -91,7 +92,7 @@ export function effortByDay(l: PracticeLedger, history: readonly ResultLike[], f
     if (opts.course && r.course && r.course !== opts.course) continue;
     const day = dayOf(r.completedAt);
     if (day < from || day > to) continue;
-    const row = resultRow(r);
+    const row = resultKindRow(r);
     if (!row) continue;
     const d = (res[day] ??= {});
     d[row] = (d[row] ?? 0) + ms;

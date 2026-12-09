@@ -24,6 +24,7 @@ import { tts } from './services';
 import { loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { activityStore } from '../storage/activity';
 import { pieceSessionId } from '../engine/activity';
+import { noteSubject } from '../storage/sessionSubjects';
 import { normCourse } from '../engine/courses';
 import { localDay, type Settings } from '../storage/progress';
 import { DrillTake } from './DrillTake';
@@ -914,6 +915,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     tookHere.current = true;
     // owner 2026-12-07: the session's activity record grows with every take (no Back needed, nothing waits for the
     // next opening on this device): the phone's Progress shows it within seconds
+    // Session history names the session by the piece (storage/sessionSubjects.ts)
+    noteSubject(pieceSessionId(settings.activeCourse, session.startedAt), lib ? { en: lib.title.en, he: lib.title.he } : { en: p.title, he: p.title });
     activityStore.noteSession({ id: pieceSessionId(settings.activeCourse, session.startedAt), lessonId: 'log:piece', course: normCourse(settings.activeCourse), startedAt: session.startedAt, lastAt: take.at, durationMs: session.activeMs, takes: session.takes.length, clean: session.takes.filter(cleanTake).length });
   };
   /** How long a timed take lasted: the passage's beats at its tempo. */

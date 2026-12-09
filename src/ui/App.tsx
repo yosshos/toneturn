@@ -376,6 +376,7 @@ import { installActivitySync } from '../cloud/activitySync';
 import { installPieceSync } from '../cloud/pieceSync';
 import { pieceSessionId } from '../engine/activity';
 import { WithActivity } from './WithActivity';
+import { noteSubject, setClockSubject } from '../storage/sessionSubjects';
 import { otherKey, stepBack, type PlateauFinding } from '../engine/plateau';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
@@ -1129,6 +1130,11 @@ export function App() {
   }, [route, settings?.activeCourse]); // eslint-disable-line react-hooks/exhaustive-deps
   // My recordings: a game that takes MIDI or microphone input keeps each run's notes (and audio) as a take; quiz games
   // (the rush family) and games that open no input keep nothing.
+  // Session history names a game session by its game (storage/sessionSubjects.ts)
+  useEffect(() => {
+    const g = GAMES2.find((x) => x.id === route && x.id !== 'drills');
+    setClockSubject(g ? { en: g.en[0], he: g.he[0] } : null);
+  }, [route]);
   useEffect(() => {
     const g = GAMES2.find((x) => x.id === route);
     if (!g || g.id === 'drills' || route.startsWith('rush-')) return;
@@ -2902,6 +2908,12 @@ export function App() {
     const paid = stretchXp(xp, band, nth, boostFor(momentumNow.last));
     const final = paid + (paid > 0 && clean && ch && channelGroup(ch) === 'memory' ? MEMORY_XP : 0);
     noteTake(final, m?.verdict, m?.test);
+    // Session history: what the run practised — the daily workout, then the drill families in the order played
+    if (techSeg.current) {
+      if (runRef.current?.fromWorkout) noteSubject(techSeg.current.id, { en: 'Daily workout', he: 'האימון היומי' });
+      const fam = familyById(st.family as FamilyId);
+      if (fam) noteSubject(techSeg.current.id, { en: fam.title.en, he: fam.title.he });
+    }
     // §11.6: the session's active time per band (only while today's session runs)
     const r = wrunRef.current;
     const ms = Math.max(0, (st.activeMs ?? 0) - (prev?.activeMs ?? 0));

@@ -263,6 +263,24 @@
 }
 
 /* ---------- history ---------- */
+/* owner 2026-12-09: the kind filter is a wrapping strip of kit chips; rows are kit Rows grouped by day */
+.ps-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ps-hist .ps-hgroup > .k-gt:first-child {
+  margin-top: 4px;
+}
+.ps-hist .ps-fact {
+  white-space: nowrap;
+}
+.ps-hist .ps-hrow .k-row-tx b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .ps-filters {
   display: flex;
   gap: 8px;
