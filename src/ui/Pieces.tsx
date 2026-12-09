@@ -8,7 +8,8 @@ import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
-import { adoptBalanced, balancedDefer, balancedView, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
+import { adoptBalanced, balancedDefer, balancedGate, balancedView, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
+import type { BpsGate } from '../engine/piece/bps';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { SPOT_LINES } from '../engine/drills/coachPhrases';
@@ -363,6 +364,31 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
     case 'safeRun': return he ? `ריצה בטוחה: ${bars}.` : `A safe run: ${bars}.`;
     case 'end': return he ? `לסיום, ריצה בטוחה: ${bars}.` : `To finish, a safe run: ${bars}.`;
     default: return around ? (he ? `ריצה של ${bars} סביב ${around}.` : `A run of ${bars} around ${around}.`) : he ? `ריצה: ${bars}.` : `A run: ${bars}.`;
+  }
+}
+
+/**
+ * Owner 2026-12-09 ("it isn't clear when the fixing ends"): what opens the next part, or raises the run tempo, and where he
+ * stands — one short line under the reason line. Printed bar numbers (a played-out repeat shows its written number).
+ */
+export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he'): string | null {
+  if (!g) return null;
+  const he = lang === 'he';
+  const num = (b: number) => p.bars[b]?.number || String(b + 1);
+  // a tempo and a bar range read left to right inside the Hebrew line (Unicode isolates)
+  const q = (n: number) => `⁦♩${n}⁩`;
+  // ("New bars", not "Next part": the task line above already names its passage "Next part")
+  switch (g.k) {
+    case 'bar': return he ? `תיבות חדשות: תיבה ${num(g.bar)} ב־${q(g.need)} (עכשיו ${g.now})` : `New bars when bar ${num(g.bar)} hits ${q(g.need)} (now ${g.now})`;
+    case 'runs': return he ? `תיבות חדשות אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `New bars after ${g.need} clean runs (${g.done} so far)`;
+    case 'level': {
+      const ns = Array.from({ length: g.to - g.from + 1 }, (_, i) => Number(num(g.from + i))).filter(Number.isFinite);
+      const span = `⁦${ns.length ? `${Math.min(...ns)}–${Math.max(...ns)}` : `${g.from + 1}–${g.to + 1}`}⁩`;
+      return he ? `תיבות חדשות: ${span} ב־${q(g.need)} (עכשיו ${g.now})` : `New bars when ${span} hit ${q(g.need)} (now ${g.now})`;
+    }
+    case 'nextSession': return he ? 'תיבות חדשות ייפתחו באימון הבא' : 'New bars open next session';
+    case 'tempoRuns': return he ? `הקצב עולה אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `Tempo up after ${g.need} clean runs (${g.done} so far)`;
+    case 'tempoNext': return he ? `הקצב עולה: הריצה הבאה ב־${q(g.bpm)}` : `Tempo up: the next run at ${q(g.bpm)}`;
   }
 }
 
@@ -792,6 +818,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
   /** 2026-12-08: the balanced scheduler's per-bar picture (the heat strip) and its weakest segment; null off it. */
   const bview = useMemo(() => balancedView(plan), [plan]);
+  /** 2026-12-09: what opens the next part or raises the run tempo (one line under the reason line). */
+  const gate = useMemo(() => gateLine(balancedGate(plan), p, lang), [plan, p, lang]);
   /** "After one run" is on offer before a balanced visit's first take. */
   const canDefer = useMemo(() => isBalanced(plan) && !!task?.bps && !task.bps.zoom && balancedDefer(plan).ok, [plan, task]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
@@ -1487,6 +1515,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 </button>
               )}
             </div>
+          )}
+          {task.bps && !paused && gate && (
+            <p className="field-hint pc-gate" data-piece-gate="1" dir="auto">
+              {gate}
+            </p>
           )}
           {line && (
             <p className="pc-coach" aria-live="polite">

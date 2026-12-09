@@ -2202,6 +2202,8 @@ button.chip.on {
 .pc-heat span.weak { box-shadow: inset 0 -3px 0 var(--ink-dim); }
 .pc-why { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .pc-why .field-hint { margin: 0; }
+/* 2026-12-09: what opens the next part / raises the run tempo — one quiet line, wraps rather than cuts */
+.pc-gate { margin: 0; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-dim); overflow-wrap: anywhere; }
 .pc-task { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .pc-task small { color: var(--ink-dim); }
 .pc-coach { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, var(--mint)) 10%, transparent); }
