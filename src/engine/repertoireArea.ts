@@ -8,6 +8,7 @@
 // every axis uses), in ≥ 2 keys, from Level 2 of ≥ 2 character classes (A agile / B lyrical / C other style), from Level 4
 // also of ≥ 2 periods or styles; the promotion round (one cold performance run) is P3.
 
+import { sessionsOf, type Session } from './measure/sessionsAdapter';
 import { pieceInstOfCourse, type PieceInstrumentId } from './registry';
 import type { CourseId } from './courses';
 import type { AxisExercise, AxisPass } from './axisRank';
@@ -62,7 +63,7 @@ export function libraryExercises(inst: PieceInstrumentId): AxisExercise[] {
 }
 
 /** §2.4 / §2.10 the context of a stored piece: its label (library, checked or hint) or the model's estimate (an upload). */
-export function repCtxOf(sp: RepPieceLike, now?: string): RepCtx & { cls: CharClass; period?: string; tonic: number | null } {
+export function repCtxOf(sp: RepPieceLike, now?: string): RepCtx & { cls?: CharClass; period?: string; tonic: number | null } {
   const it = sp.libId ? libraryItem(sp.libId) : undefined;
   if (it) {
     const l = labelOf(it);
@@ -80,7 +81,8 @@ export function repCtxOf(sp: RepPieceLike, now?: string): RepCtx & { cls: CharCl
     model: full ? modelOf(full, target) : null,
     ...(full ? { barNotes: barNotesOf(full) } : {}),
     ...(now ? { now } : {}),
-    cls: 'C',
+    // §3.12: an upload has no class until the learner or a teacher tags it (plan.rep.cls)
+    ...(sp.plan.rep?.cls ? { cls: sp.plan.rep.cls.c } : {}),
     tonic: full ? tonicOf(full) : null,
   };
 }
@@ -96,14 +98,16 @@ export interface RepAreaInputs {
   passes: AxisPass[];
   /** Per stored piece of this instrument: its state (the list, the headline, refresh invitations). */
   pieces: { key: string; libId?: string; state: RepState; /** §4.2 its performance runs (the promotion round's evidence). */ perf: { at: string; pass: boolean }[] }[];
-  /** The distinct local days with a piece take (the round's retry rule). */
+  /** The distinct local days with a piece take (display; the round's retry rule counts `sessions`). */
   days: string[];
+  /** SPEC-AREA-MEASURE §2.5 the measurement sessions of the piece takes (sessions ≥ 2 h apart): the round's retry rule. */
+  sessions: Session[];
 }
 
 /** §2.6 the area's inputs for a course (empty when the course has no piece source). */
 export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string): RepAreaInputs {
   const inst = pieceInstOfCourse(course);
-  if (!inst) return { exercises: [], passes: [], pieces: [], days: [] };
+  if (!inst) return { exercises: [], passes: [], pieces: [], days: [], sessions: [] };
   const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst);
   const lib = libraryExercises(inst);
   const own: AxisExercise[] = [];
@@ -121,5 +125,6 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
     if (rec) passes.push(rec);
   }
   const days = [...new Set(mine.flatMap((sp) => (sp.plan.log ?? []).map((e) => localDayOf(e.at))))].sort();
-  return { exercises: [...lib, ...own], passes, pieces: out, days };
+  const sessions = sessionsOf(mine.flatMap((sp) => sp.plan.log ?? []));
+  return { exercises: [...lib, ...own], passes, pieces: out, days, sessions };
 }

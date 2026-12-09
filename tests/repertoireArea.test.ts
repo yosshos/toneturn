@@ -241,7 +241,8 @@ describe('§4.2 the Repertoire promotion round (one performance run, the shared 
   it('3 learned pieces make Level 3 READY; the bar names the round; one later cold whole run promotes', () => {
     const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
     const r0 = repRow(ps);
-    expect(r0.level).toBeNull();
+    // SPEC-AREA-MEASURE §2.4: Level 0 needs no round; Level 3 waits for its round, and the row names it (owner 2026-12-09)
+    expect(r0.level).toBe(0);
     expect(r0.round).toEqual({ tier: 3, kind: 'performance', retryIn: null });
     expect(r0.bar?.missing).toEqual(['round']);
     expect(toLevelHint(r0, 'en')).toMatch(/Ready for Level 3/);
@@ -254,19 +255,21 @@ describe('§4.2 the Repertoire promotion round (one performance run, the shared 
     expect(r1.round).toBeUndefined();
     expect(r1.persist?.rankHW).toBe(3);
   });
-  it('a failed round (taken as one) is no loss: the level stays, a retry counts after 3 more days of practice', () => {
+  it('a failed round (taken as one) is no loss: the level stays, a retry counts after retryWait(1) = 3 more practice sessions', () => {
     const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
     const p0 = ps[0];
     const failed = run(4, 1, { cold: true, perf: true, clean: false, acc: 0.8 });
     const withFail = [{ ...p0, plan: planOf([...p0.plan.log, failed]) }, ...ps.slice(1)];
     const r0 = repRow(withFail);
-    expect(r0.level).toBeNull();
+    expect(r0.level).toBe(0);
     expect(r0.round?.retryIn).toBe(3);
     expect(toLevelHint(r0, 'en')).toMatch(/Not this time/);
     // too soon (day 5), then after practice on days 5, 6, 7 a clean run on day 8 promotes
     const soon = [{ ...p0, plan: planOf([...p0.plan.log, failed, run(5, 1, { cold: true })]) }, ...ps.slice(1)];
-    expect(repRow(soon).level).toBeNull();
-    const later = [{ ...p0, plan: planOf([...p0.plan.log, failed, run(5, 0.5, { cold: true, from: 0, to: 3 }), run(6, 0.5, { cold: true, from: 0, to: 3 }), run(7, 0.5, { cold: true, from: 0, to: 3 }), run(8, 1, { cold: true })]) }, ...ps.slice(1)];
+    expect(repRow(soon).level).toBe(0);
+    // each practice day is a qualifying session: 3 runs (SPEC-AREA-MEASURE v1.3 RT1)
+    const prac = (d: number) => [0, 1, 2].map((m) => run(d, 0.5, { cold: m === 0, from: 0, to: 3, at: new Date(Date.parse(DAY(d)) + m * 60_000).toISOString() }));
+    const later = [{ ...p0, plan: planOf([...p0.plan.log, failed, ...prac(5), ...prac(6), ...prac(7), run(8, 1, { cold: true })]) }, ...ps.slice(1)];
     expect(courseAreas('keys', { items: {}, pieces: later, now: Date.parse(DAY(9)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
   });
   it('a stored promoted high-water is never taken back by a missing round', () => {

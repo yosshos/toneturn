@@ -19,8 +19,8 @@ describe('reading round excerpts (§4.2)', () => {
         expect(readingTierOf(course, String(d.spec.family), d.itemId)).toBeGreaterThanOrEqual(tier);
       }
     });
-  it('no round when fewer than four unseen patterns exist at the tier (guitar Level 2: one reading level above)', () => {
-    expect(readingRoundDrills('guitar', {}, 2, order, '2026-12-09')).toEqual([]);
+  it('no round when fewer than four unseen patterns exist at the tier (guitar Level 6: no reading level at or above it in content tiers, SPEC-AREA-MEASURE D5)', () => {
+    expect(readingRoundDrills('guitar', {}, 6, order, '2026-12-09')).toEqual([]);
   });
   it('never a pattern already played; another day gives other excerpts', () => {
     const a = readingRoundDrills('keys', {}, 3, order, '2026-12-09');

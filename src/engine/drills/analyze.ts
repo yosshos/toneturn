@@ -94,6 +94,9 @@ export const VERDICT_PROFILES = {
   untimed: { clean: 0.95, almost: 0.8, cleanWrong: shareOf(0.05), almostWrong: () => Infinity },
   harris: { clean: 0.9, almost: 0.85, cleanWrong: (n: number) => Math.ceil(0.1 * n), almostWrong: shareOf(0.15) },
   piece: { clean: 0.95, almost: 0.9, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  // SPEC-AREA-MEASURE §3.11 / REP §3.4: reading at sight — continuity and pulse before notes; >= 85 % of the notes
+  // (key-signature misses count as wrong notes), flat across levels (the excerpt's tier carries the difficulty) [J]
+  sight: { clean: 0.85, almost: 0.7, cleanWrong: () => Infinity, almostWrong: () => Infinity },
 } satisfies Record<string, VerdictProfile>;
 export type VerdictProfileName = keyof typeof VERDICT_PROFILES;
 
@@ -122,6 +125,28 @@ export function verdictOf(v: VerdictIn): Verdict {
   if (right >= p.clean - EPS && wrongOk(p.cleanWrong) && worst <= 1 + EPS && !(v.faults ?? 0)) return 'clean';
   if (right >= p.almost - EPS && wrongOk(p.almostWrong) && worst <= ALMOST_SEV + EPS) return 'almost';
   return 'not';
+}
+
+/** §3.11 a stop over one beat: a played note that comes more than one beat later than its written place after the
+ *  previous played note (the gap beyond the written distance). Pure. */
+export function sightStops(m: Pick<TakeMetrics, 'perNote' | 'bpm'>): number {
+  const beatMs = m.bpm > 0 ? 60_000 / m.bpm : Infinity;
+  const xs = m.perNote.filter((r) => r.played).sort((a, b) => a.exp.beat - b.exp.beat);
+  let stops = 0;
+  for (let i = 1; i < xs.length; i++) {
+    const written = (xs[i].exp.beat - xs[i - 1].exp.beat) * beatMs;
+    const gap = xs[i].played!.on - xs[i - 1].played!.on;
+    if (written > 0 && gap - written > beatMs) stops++;
+  }
+  return stops;
+}
+
+/** §3.11 the verdict of a take read at sight (profile `sight`): any stop over a beat → not; the pulse judged against the
+ *  loose tolerance (the onset SD within ALMOST_SEV × its limit); then >= 85 % of the notes clean, >= 70 % almost.
+ *  Restarts are not measured yet (a restart reads as a stop). Pure. */
+export function sightVerdict(m: Pick<TakeMetrics, 'perNote' | 'bpm' | 'accuracy' | 'timingSD' | 'sdLim'>): Verdict {
+  const loose = m.timingSD !== null && m.sdLim ? m.timingSD / (m.sdLim * ALMOST_SEV) : 0;
+  return verdictOf({ right: m.accuracy, worst: loose, stopped: sightStops(m) > 0, profile: 'sight' });
 }
 
 /** A star score (0–3: the phrase and transcribe takes) on the one verdict: 3 clean, 2 almost, else not. */

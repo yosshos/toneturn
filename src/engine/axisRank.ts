@@ -37,11 +37,20 @@ export interface AxisPass extends PassRecord {
   cls?: 'A' | 'B' | 'C';
   period?: string;
   src?: 'piece' | 'teacher' | 'std';
+  /** SPEC-AREA-MEASURE §5: a fresh pass (first-contact attempts: By ear, Sight-reading, unseen blocks). */
+  fresh?: true;
 }
 
-/** SM §4.4 / SPEC-REPERTOIRE-READING §4.1: the named conditions of an axis beside breadth and keys — the band step
- *  (Comping, Time) and the character step (Repertoire). */
-export type AxisCondition = 'band' | 'character';
+/** SPEC-AREA-MEASURE §2.2 (SM §4.4, REP §4.1): the named conditions of an axis beside breadth and keys — the band step
+ *  (Comping, Time), the character step (Repertoire), the transfer step (Improvisation: from Level 2 one fresh `blk:`
+ *  record at ≥ lo of t's range) and `subArea` (Technique: not a per-tier step — the area's ready tier is
+ *  `techniqueRank` over the sub-areas' ready tiers, `techniqueCore`). Each per-tier step is waived where no available
+ *  exercise can meet it at t. */
+export type AxisCondition = 'band' | 'character' | 'transfer' | 'subArea';
+/** §3.5 the transfer step applies from this level. */
+export const TRANSFER_FROM = 2;
+/** §2.1 the record prefix of an unseen improvisation block's fresh pass. */
+export const BLOCK_PREFIX = 'blk:';
 
 export interface StageAInput {
   exercises: AxisExercise[];
@@ -84,7 +93,7 @@ export interface AxisRankCore {
   /** The highest non-empty available tier (`material-top` when the rank sits there below the course top). */
   top: number | null;
   bandWaived: 'no-source' | 'route' | null;
-  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'round')[] }) | null;
+  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'round')[]; /** Technique: the sub-area holding the rank back (§3.3). */ sub?: string }) | null;
   provisional: boolean;
 }
 
@@ -98,7 +107,9 @@ function classesOk(xs: { id: string; cls?: string; period?: string }[]): boolean
   const counts = new Map<string, number>();
   for (const x of xs) if (x.period) counts.set(x.period, (counts.get(x.period) ?? 0) + 1);
   const dominant = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
-  const sets = xs.map((x) => new Set([x.cls ?? 'C', ...(x.period && dominant && x.period !== dominant ? ['C'] : [])]));
+  // SPEC-AREA-MEASURE §3.12: an untagged piece fills no class (no `?? 'C'`); "outside the dominant period → C" only when
+  // the piece's period is known
+  const sets = xs.map((x) => new Set([...(x.cls ? [x.cls] : []), ...(x.period && dominant && x.period !== dominant ? ['C'] : [])]));
   for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) if (xs[i].id !== xs[j].id) for (const c of sets[i]) for (const d of sets[j]) if (c !== d) return true;
   return false;
 }
@@ -130,8 +141,11 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   const perSource = charAxis && t >= PERIODS_FROM && periodsOk(availPieces);
   const clsOk = !clsSource || classesOk(pieces);
   const perOk = !perSource || periodsOk(pieces);
-  const core = have >= Math.max(1, need) && atT && keys >= needKeys && guardOk && clsOk && perOk;
-  return { need, have, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, core, pass: core && bandOk };
+  // §3.5 the transfer step (Improvisation): from Level 2 one fresh unseen-block record at ≥ lo; waived with no block in range
+  const xferSource = conds.includes('transfer') && t >= TRANSFER_FROM && avail.some((e) => e.id.startsWith(BLOCK_PREFIX));
+  const xferOk = !xferSource || above.some((p) => p.exerciseId.startsWith(BLOCK_PREFIX));
+  const core = have >= Math.max(1, need) && atT && keys >= needKeys && guardOk && clsOk && perOk && xferOk;
+  return { need, have, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, core, pass: core && bandOk };
 }
 
 /** What tier t still lacks under the same tier test the rank uses (the Repertoire shelf reads it, §6.1: which named
@@ -205,14 +219,15 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
   if (status !== 'material-top' && next !== undefined && base < i.courseTop) {
     const r = tierTest(i.exercises, passes, next, Math.max(ceiling, next), o, conds, i.checks, !!i.creditDown);
     if (r) {
-      const missing: ('exercise' | 'key' | 'band' | 'character' | 'period')[] = [];
+      const missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer')[] = [];
       if (r.have < r.need || !r.atT) missing.push('exercise');
       if (r.keys < r.needKeys) missing.push('key');
       if (r.bandSource && !r.bandOk) missing.push('band');
       if (r.clsSource && !r.clsOk) missing.push('character');
       if (r.perSource && !r.perOk) missing.push('period');
-      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0);
-      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0);
+      if (r.xferSource && !r.xferOk) missing.push('transfer');
+      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0) + (r.xferSource ? 1 : 0);
+      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0) + (r.xferSource && r.xferOk ? 1 : 0);
       const bv = barView({ next, have: Math.min(r.have, r.need), need: r.need, conditions: { apply, met }, barHW: rank === null || i.barHW?.next === next ? i.barHW : null, atTop: false });
       if (bv) bar = { ...bv, missing };
     }
@@ -225,6 +240,43 @@ export function techniqueRank(subRanks: (number | null)[]): number | null {
   if (subRanks.length === 1) return subRanks[0];
   const s = subRanks.map((r) => (r === null ? -1 : r)).sort((a, b) => b - a);
   return s.length < 2 || s[1] < 0 ? null : s[1];
+}
+
+/** One Technique sub-area's Stage A core (each ranked on its own exercises, high-water null: the area holds it). */
+export interface SubCore {
+  sub: string;
+  core: AxisRankCore;
+}
+
+/**
+ * SPEC-AREA-MEASURE §3.3 (D6) the Technique area from its sub-areas: the derived tier is `techniqueRank` over the
+ * sub-areas' ranks; the high-water is the area's own (`rankHW`, never falls); the bar is the holding sub-area's bar to
+ * the area's next tier, named (`sub`), so "Independence: 1 of 3 exercises". One sub-area (drums): that one's core. Pure.
+ */
+export function techniqueCore(subs: readonly SubCore[], rankHW: number | null, courseTop: number, started: boolean): AxisRankCore {
+  if (subs.length === 1) {
+    const c = subs[0].core;
+    const derived = c.rank;
+    const hw = derived === null ? rankHW : Math.max(rankHW ?? -1, derived);
+    return { ...c, rank: hw, rankHW: hw, shownRank: hw === null ? c.shownRank : Math.max(hw, c.shownRank ?? -1) };
+  }
+  const derived = techniqueRank(subs.map((s) => s.core.rank));
+  const hw = derived === null ? rankHW : Math.max(rankHW ?? -1, derived);
+  const tops = subs.map((s) => s.core.top).filter((x): x is number => x !== null);
+  const top = tops.length ? Math.max(...tops) : null;
+  const anyPass = subs.some((s) => s.core.status !== 'not-started' && s.core.status !== 'started') || subs.some((s) => s.core.bar !== null && s.core.bar.have > 0);
+  let status: AxisStatus;
+  if (hw === null) status = started || anyPass ? 'started' : 'not-started';
+  else if (top !== null && hw >= top && top < courseTop) status = 'material-top';
+  else status = 'ranked';
+  // the holding sub-area: of the sub-areas below the next tier, the one closest to it (the 2nd best's place); its bar
+  const base = hw ?? -1;
+  const below = subs.filter((s) => (s.core.rank ?? -1) <= base && s.core.bar).sort((a, b) => (b.core.rank ?? -1) - (a.core.rank ?? -1) || (b.core.bar!.into ?? 0) - (a.core.bar!.into ?? 0));
+  const above = subs.filter((s) => (s.core.rank ?? -1) > base).length;
+  // two sub-areas must stand at the next tier: with one already above, the best one below holds it; else the 2nd below
+  const hold = below[above >= 1 ? 0 : 1] ?? below[0];
+  const bar = status === 'material-top' || !hold?.core.bar ? null : { ...hold.core.bar, sub: hold.sub };
+  return { status, rank: hw, rankHW: hw, shownRank: hw, ready: null, placed: subs[0].core.placed, top, bandWaived: null, bar, provisional: subs[0].core.provisional };
 }
 
 /** SPEC-REPERTOIRE-READING §2.6 / §5: Repertoire records (`rep:`) merge by exerciseId keeping the MAX tier (a piece
@@ -268,7 +320,7 @@ export function instrumentAreaLevel(course: CourseId, area: string, core: AxisRa
     status: core.status,
     placed: core.placed,
     provisional: s.provisional,
-    bar: atTop || !core.bar ? null : { next: core.bar.next, have: core.bar.have, need: core.bar.need, into: core.bar.into, missing: core.bar.missing },
+    bar: atTop || !core.bar ? null : { next: core.bar.next, have: core.bar.have, need: core.bar.need, into: core.bar.into, missing: core.bar.missing, ...(core.bar.sub ? { sub: core.bar.sub } : {}) },
     counted,
     basis: s.basis,
     lastUp,

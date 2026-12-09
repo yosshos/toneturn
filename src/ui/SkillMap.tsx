@@ -36,7 +36,7 @@ import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
-import { drawnOf, noLevelWords } from './AreaProgress';
+import { drawnOf, noLevelWords, SubName } from './AreaProgress';
 import '../progress-levels.css';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
@@ -90,7 +90,7 @@ export function SkillMap({
   // §4.2 the Reading promotion round: offered while the row waits for it (not in a retry wait) and four unseen excerpts
   // exist at the tier; the gate page, then the run; back here the row's round state is the result line
   const readRow = areas.find((a) => a.area === 'reading');
-  const readTier = readRow?.round?.kind === 'reading' && !readRow.round.retryIn ? readRow.round.tier : null;
+  const readTier = readRow?.round?.kind === 'fresh-items' && !readRow.round.retryIn ? readRow.round.tier : null;
   const today = localDay(new Date());
   const canRead = useMemo(() => onReadingRound != null && readTier !== null && readingRoundDrills(course, items, readTier, DEFAULT_DRILL_SETTINGS.keyOrder, today).length > 0, [onReadingRound, readTier, course, items, today]);
   const [gate, setGate] = useState<number | null>(null);
@@ -175,8 +175,8 @@ export function SkillMap({
                         ? `עליתם ל${levelWord(readAsked.tier, lang)}`
                         : `Promoted to ${levelWord(readAsked.tier, lang)}`
                       : he
-                        ? `לא הפעם — אפשר לנסות שוב אחרי עוד ${(a.round?.retryIn ?? 3) === 1 ? 'יום תרגול אחד' : `${a.round?.retryIn ?? 3} ימי תרגול`}`
-                        : `Not this time — try again after ${a.round?.retryIn ?? 3} more practice ${(a.round?.retryIn ?? 3) === 1 ? 'day' : 'days'}`}
+                        ? `לא הפעם — אפשר לנסות שוב אחרי עוד ${(a.round?.retryIn ?? 3) === 1 ? 'סשן תרגול אחד' : `${a.round?.retryIn ?? 3} סשני תרגול`}`
+                        : `Not this time — try again after ${a.round?.retryIn ?? 3} more practice ${(a.round?.retryIn ?? 3) === 1 ? 'session' : 'sessions'}`}
                   </p>
                 )}
                 {a.round && a.level !== null && !(a.area === 'reading' && readResult) && (
@@ -296,8 +296,20 @@ export function AreaLine({ a, lang }: { a: AreaRow; lang: Lang }) {
         )}
       </span>
       {drawn !== null && b && <Bar value={Math.min(BAR_DRAW_MAX, drawn)} label={lw('nextLevel', lang, { n: b.next })} />}
-      {b && a.status !== 'not-started' && (a.level !== null || b.have > 0) && a.level !== null && a.level < a.top && (
-        <small className="sm-hint">{b.have > 0 ? <LevelText k="toNext" lang={lang} vars={{ have: b.have, need: b.need, n: b.next }} /> : <LevelText k={left === 1 ? 'toNext1' : 'toNextK'} lang={lang} vars={{ k: left, n: b.next }} />}</small>
+      {a.round && a.level !== null ? (
+        <small className="sm-hint" data-area-round={a.round.tier}>
+          {a.round.retryIn ? <LevelText k="roundRetry" lang={lang} /> : <LevelText k="roundReady" lang={lang} vars={{ n: a.round.tier }} />}
+        </small>
+      ) : (
+        b &&
+        a.status !== 'not-started' &&
+        a.level !== null &&
+        a.level < a.top && (
+          <small className="sm-hint">
+            <SubName sub={b.sub} lang={lang} />
+            {b.have > 0 ? <LevelText k="toNext" lang={lang} vars={{ have: b.have, need: b.need, n: b.next }} /> : <LevelText k={left === 1 ? 'toNext1' : 'toNextK'} lang={lang} vars={{ k: left, n: b.next }} />}
+          </small>
+        )
       )}
       {a.level !== null && a.level >= a.top && (
         <small className="sm-hint">
@@ -322,7 +334,7 @@ export function strongestArea(areas: AreaRow[]): AreaRow | null {
 }
 
 /** A started area with no level yet: what is already there, never an empty "Started" (owner 2026-12-08). */
-export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'> & Partial<Pick<AreaRow, 'rep' | 'fresh' | 'round'>>, lang: Lang): string {
+export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'> & Partial<Pick<AreaRow, 'rep' | 'fresh' | 'round' | 'area'>>, lang: Lang): string {
   if (a.status !== 'started' || a.interim) return noLevelWords(a, lang);
   const he = lang === 'he';
   // §4.2 a first level waiting for its round says so (the evidence line under it counted toward a level already reached)
@@ -336,7 +348,10 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
     if (r.refresh) out.push(he ? `${r.refresh} מוכנות לרענון` : `${r.refresh} ready for a refresh`);
     if (out.length) return out.join(' · ');
   }
-  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
+  // SPEC-AREA-MEASURE §3.4: By ear counts phrases played back on first hearing, the same rule
+  // (once an exercise has passed, the passed count below says more than the attempt count)
+  if (a.fresh && a.fresh.n > 0 && !a.passed && a.area === 'byear') return he ? `משפטים חדשים מהשמיעה: ${a.fresh.n} · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `New phrases by ear: ${a.fresh.n} · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
+  if (a.fresh && a.fresh.n > 0 && !a.passed) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
   const parts = [he ? 'התחלתם' : 'Started'];
   if (a.passed) parts.push(he ? `${a.passed} עברו` : `${a.passed} passed`);
   if (a.waiting) parts.push(he ? `${a.waiting} מחכים לסשן נוסף` : `${a.waiting} waiting for a second session`);
@@ -344,12 +359,14 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
 }
 
 /** The way to the first level in plain words: the second-day takes, then what the bar still misses. */
-/** §4.2 the promotion round in one line ("Ready for Level 3: …"); after a failed round, when a retry counts. */
+/** §2.4 the promotion round in one line ("Level 3 ready · …"); after a failed round, "Not this time" (no count). */
 export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang): string {
   const he = lang === 'he';
   const kind = r?.kind ?? 'performance';
-  if (r?.retryIn) return he ? `לא הפעם. אחרי עוד ${r.retryIn === 1 ? 'יום אימון אחד' : `${r.retryIn} ימי אימון`} אפשר לנסות שוב.` : `Not this time. One more try after ${r.retryIn} more ${r.retryIn === 1 ? 'day' : 'days'} of practice.`;
-  if (kind === 'reading') return he ? `מוכנים לרמה ${tier}: קראו 4 קטעים חדשים ברצף, 3 נקיים מעבירים.` : `Ready for Level ${tier}: read 4 new excerpts in one sitting; 3 clean pass.`;
+  // SPEC-AREA-MEASURE §2.4: never "failed", never a count of days; the check comes back after more practice sessions
+  if (r?.retryIn) return he ? 'לא הפעם. ממשיכים להתאמן והבדיקה תחזור.' : 'Not this time. Keep practising and the check comes back.';
+  if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: 3 תרגילים שעברתם, בלי חימום, באימון הבא.` : `Level ${tier} ready · a 2-minute check confirms it: 3 passed exercises, cold, next session.`;
+  if (kind === 'fresh-items') return he ? `מוכנים לרמה ${tier}: קראו 4 קטעים חדשים ברצף, 3 נקיים מעבירים.` : `Ready for Level ${tier}: read 4 new excerpts in one session; 3 clean pass.`;
   return he ? `מוכנים לרמה ${tier}: נגנו יצירה שלמדתם פעם אחת מההתחלה עד הסוף, בלי חימום.` : `Ready for Level ${tier}: play one learned piece once, start to finish, cold.`;
 }
 
