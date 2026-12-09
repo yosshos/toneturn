@@ -2791,6 +2791,11 @@ button.chip.on {
   .pc-practice.pc-fit > * { flex: none; min-width: 0; }
   .pc-practice.pc-fit > .score-view { flex: 1 1 0; min-height: 88px; max-height: none; }
   .pc-practice.pc-fit .pc-pausebar .btn { min-height: 44px; }
+  /* 2026-12-09 (320x568, the next take counting in after a result: Stop sat ~30 px under the fold): while a take counts in
+     or runs, the score legend (the last take's marks are off the score then) and the condition line step aside — the
+     score gets the room; both are back with the result */
+  .pc-practice.pc-fit[data-take-running] > .mark-legend,
+  .pc-practice.pc-fit[data-take-running] > .pc-gate { display: none; }
 }
 /* the task line: the label, then the passage and tempo, then (a trouble spot) "Play in time". 2026-12-09 (a long label —
    "Hands together, slowly, no tempo" — clipped the passage to "ba…" and pushed "Play in time" off a 320 px screen):

@@ -2,6 +2,7 @@
 // a learned-piece promotion round, then its take, at 390x844 and 320x568, English and Hebrew: no vertical scroll, Play on
 // screen. The seeded pieces are three learned library pieces (two agile in different keys, one lyrical) two days old.
 import { expect, test, type Page } from '@playwright/test';
+import { openPiece, playPassage, preparePieces, seedLearner, stubMidi } from './pieceScreenKit';
 
 
 async function seed(page: Page, lang: 'en' | 'he', scenario: 'shelf' | 'round') {
@@ -84,7 +85,8 @@ async function seed(page: Page, lang: 'en' | 'he', scenario: 'shelf' | 'round') 
 
 const fit = (page: Page) =>
   page.evaluate(() => {
-    const play = document.querySelector('[data-drill-play]')?.getBoundingClientRect();
+    // Play, or Stop while a take counts in / runs
+    const play = document.querySelector('[data-drill-play], [data-drill-stop]')?.getBoundingClientRect();
     return { sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth, play: play ? Math.round(play.bottom) : null };
   });
 
@@ -105,5 +107,34 @@ for (const lang of ['en', 'he'] as const)
       expect(f.sh, `${w}x${h} height`).toBeLessThanOrEqual(f.ih);
       expect(f.sw, `${w}x${h} width`).toBeLessThanOrEqual(f.iw);
       expect(f.play ?? 0, `${w}x${h} Play on screen`).toBeLessThanOrEqual(f.ih);
+    }
+  });
+
+// 2026-12-09 (320x568): after a take's result the next take counts in by itself, with the result line, the reason and
+// condition lines and the score legend still on screen — Play / Stop sat ~20 px under the fold. The owner's Minuet on its
+// take screen, one take played on the stub keys, then the second take's count-in: no vertical scroll, Play / Stop on screen.
+for (const lang of ['en', 'he'] as const)
+  test(`piece take fits one phone screen: the second take's count-in (${lang})`, async ({ page }) => {
+    test.setTimeout(150_000);
+    await stubMidi(page);
+    await seedLearner(page, lang);
+    const [id] = await preparePieces(page, lang, ['minuet-g-anh114'], { owner: true });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openPiece(page, lang, id);
+    await page.locator('[data-drill-play]').click();
+    // the passage on the keys (a take far off goes to the untimed pass: no count-in)
+    await playPassage(page, { id });
+    await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 5000 });
+    // the next take counts in by itself
+    await expect(page.locator('[data-pocket="count"]')).toBeVisible({ timeout: 20_000 });
+    for (const [w, h] of [[320, 568], [390, 844]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(300);
+      const f = await fit(page);
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/take2-count-${lang}-${w}.png` });
+      expect(f.play, `${w}x${h} Play / Stop drawn`).not.toBeNull();
+      expect(f.sh, `${w}x${h} height`).toBeLessThanOrEqual(f.ih);
+      expect(f.sw, `${w}x${h} width`).toBeLessThanOrEqual(f.iw);
+      expect(f.play ?? 0, `${w}x${h} Play / Stop on screen`).toBeLessThanOrEqual(f.ih);
     }
   });

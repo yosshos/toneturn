@@ -1975,12 +1975,12 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
       ) : theory.icon ? (
         <div className="take-start">
           {theory.icon}
-          <button className="btn mega ghost" onClick={() => ac.current?.abort()}>
+          <button className="btn mega ghost" onClick={() => ac.current?.abort()} data-drill-stop="1">
             <Icon k="stop" /> {tx.stop}
           </button>
         </div>
       ) : (
-        <button className="btn mega ghost" onClick={() => ac.current?.abort()}>
+        <button className="btn mega ghost" onClick={() => ac.current?.abort()} data-drill-stop="1">
           <Icon k="stop" /> {tx.stop}
         </button>
       )}
