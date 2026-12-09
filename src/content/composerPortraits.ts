@@ -245,4 +245,4 @@ export const COMPOSER_PORTRAITS: Record<string, ComposerPortraitInfo> = {
 };
 
 /** Composers drawn with the glyph on purpose (no authentic public-domain portrait, or provenance unconfirmed). */
-export const GLYPH_COMPOSERS: readonly string[] = ["Anonymous", "Behr", "Beyer", "Carcassi", "Giuliani", "Gurlitt", "Hanon", "Horetzky", "Kníže", "Köhler", "Milán", "Petzold", "Sanz", "Traditional", "Türk"];
+export const GLYPH_COMPOSERS: readonly string[] = ["Anonymous", "Behr", "Beyer", "Carcassi", "Giuliani", "Gurlitt", "Hanon", "Heller", "Horetzky", "Kníže", "Köhler", "Milán", "Petzold", "Sanz", "Traditional", "Türk"];
