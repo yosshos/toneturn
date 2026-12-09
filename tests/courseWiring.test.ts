@@ -679,6 +679,15 @@ const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
   // 2026-12-09 AUDIT-UNIFY step 7: the learner profile's per-course map holds only the courses with evidence (ByCourse,
   // one alias); a course with no takes is meant to be absent, not a missing table row
   { ratchet: 'partialRecord', file: 'engine/takes/profile.ts', to: 1, why: 'learner profile: courses with evidence only (one ByCourse alias)' },
+  // 2026-12-10 repertoire P4: figure-to-drill tables exist for piano and guitar only (the library's two instruments);
+  // each site picks the guitar table or the piano one, no other course reaches piece figures
+  { ratchet: 'instCompare', file: 'engine/library/techSpans.ts', to: 2, why: 'P4: guitar vs piano figure-family table' },
+  { ratchet: 'instCompare', file: 'engine/piece/drillLink.ts', to: 1, why: 'P4: guitar vs piano drill table' },
+  { ratchet: 'instCompare', file: 'engine/piece/passageFigures.ts', to: 2, why: 'P4: guitar vs piano tiers and families' },
+  { ratchet: 'instCompare', file: 'engine/repertoireArea.ts', to: 2, why: 'P4: piece instrument to the transfer table' },
+  { ratchet: 'instCompare', file: 'ui/pieceLinks.ts', to: 2, why: 'P4: links listed for the active library instrument' },
+  { ratchet: 'nullishDefault', file: 'engine/library/transfer.ts', to: 1, why: 'P4: transfer instrument defaults to piano (library default)' },
+  { ratchet: 'courseCompare', file: 'ui/App.tsx', to: 98, why: 'P4: piece links and piece drill open only in the library courses (keys, guitar), like onClassical' },
 ];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
