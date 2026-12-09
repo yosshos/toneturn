@@ -481,6 +481,15 @@
   flex: 1 0 auto;
   justify-content: center;
 }
+/* a board followed by the click notice: board, notice and the play line sit together in the middle of the free height,
+   no dead band between the dots and the notice (owner: an exercise fits one phone screen) */
+:root:root main[data-gframe][data-gphase='play'] > :is(.ng-board, .rush-stage, .g2-stage, .g2-card, .g2-play, [class$='-stage'], [class$='-board']):has(+ .click-notice) {
+  flex: 0 0 auto;
+  margin-block-start: auto;
+}
+:root:root main[data-gframe][data-gphase='play'] > .click-notice + .adv-line {
+  margin-block-end: auto;
+}
 :root:root main[data-gframe][data-gphase='play'] > :is(.g2-card, .ng-board, .rush-stage, [class$='-stage']) {
   border: 0;
   border-radius: 22px;

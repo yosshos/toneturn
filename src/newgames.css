@@ -356,11 +356,27 @@
   display: flex;
   gap: 3px;
   justify-content: center;
-  flex-wrap: wrap;
+  align-items: center;
+  /* one line at 320 px (owner: an exercise fits one phone screen): the dots shrink, never wrap */
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+}
+/* the count-in: its own small group, apart from the bar's beats */
+.ng-beats .ng-count {
+  display: flex;
+  gap: 2px;
+  flex: 0 0 auto;
+  margin-inline-end: 6px;
+}
+.ng-beats .ng-count i.count {
+  flex: 0 0 8px;
+  block-size: 8px;
+  border-width: 1.5px;
+  border-radius: 50%;
 }
 .ng-beats i {
   flex: 0 1 18px;
-  min-inline-size: 8px;
+  min-inline-size: 6px;
   block-size: 14px;
   border-radius: 4px;
   border: 1.5px solid var(--line-strong, var(--line));
