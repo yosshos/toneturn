@@ -191,6 +191,55 @@ for _no in range(1, 21):
                      technique=HANON_TECH[_no], essential=_no == 1,
                      sourceEdition=hanon_edition(_no)))
 
+# Joplin, School of Ragtime (2026-12-10, the jazz roots shelf, scan-only list): six exercises from the 1908 first
+# edition (New York: Scott Joplin), the only scan of it on IMSLP (fetched from the archive.org mirror of the IMSLP file,
+# the same 231,673-byte PDF; IMSLP's own download sits behind a bot check). US public domain: first published 1908.
+# The scan is a raster image (no vector glyphs for a second reading), so every bar was read from the scan by hand at 3x
+# (staff lines and ledger lines measured on the image) and the Audiveris draft used only as a start. Each exercise
+# prints a third staff over the grand staff (the rhythm without syncopation, "not to be played"): left out. Levels are
+# estimates (Joplin's exercises: two-voice syncopation over an oom-pah left hand, ♩76 at "Slow march tempo"): 4, see levelBasis.
+JOPLIN = dict(composer=dict(en='Scott Joplin', he='סקוט ג׳ופלין'), composerKey='Joplin', composerBorn=1868, composerDied=1917,
+              published=1908,
+              publishedBasis='first publication 1908, New York: Scott Joplin (IMSLP '
+                             'https://imslp.org/wiki/School_of_Ragtime_(Joplin,_Scott), "Publisher Information: New York: '
+                             'Scott Joplin, 1908"); the notes were read from that first-edition scan',
+              sourceUrl='https://imslp.org/wiki/Special:ImagefromIndex/05494',
+              licence='Public Domain', editionCheck='single-source-hand-checked',
+              period='jazz-roots', style='jazz', timing='strict', qa='unchecked', type='etude', instrument='piano',
+              character='C', tempoMark='Slow march tempo')
+
+
+def joplin_sor_edition(no, pages, extra=''):
+    return ('The School of Ragtime (New York: Scott Joplin, 1908), first edition, IMSLP #05494 '
+            '(Joplin_-_School_of_Ragtime.pdf, 3 pp., public domain; the same file from the archive.org IMSLP mirror, item imslp-of-ragtime-joplin-scott), '
+            f'{pages}. SINGLE-SOURCE, HAND-CHECKED: a raster scan with no vector glyphs, so there is no second reading; an '
+            'Audiveris 5.11 draft was compared with the scan bar by bar and every bar corrected by hand (pitches from the '
+            'measured staff and ledger lines, every voice summed to the bar). The grand staff only: the printed upper '
+            f'staff (the rhythm without syncopation, "not to be played") is left out.{extra} Ties and the repeat sign as '
+            'printed (the repeat is played); Joplin\'s dotted guide lines and the slurs not carried over; no fingering is '
+            'printed. '
+            'Transcription: scripts/omr/scan-checks/<id>.txt.')
+
+
+JOPLIN_SOR = {
+    1: (4, 'page 1', ['held-notes', 'double-notes'], ''),
+    2: (4, 'page 1', ['held-notes', 'double-notes'], ''),
+    3: (4, 'page 2', ['held-notes', 'double-notes'], ' The right hand\'s two voices as printed.'),
+    4: (4, 'page 2', ['held-notes', 'velocity'], ''),
+    5: (4, 'pages 2-3', ['held-notes', 'double-notes'], ' The small cue staff over the left hand in bar 7 is left out.'),
+    6: (4, 'page 3', ['held-notes', 'octaves'], ' The hands play one line an octave apart.'),
+}
+for _no, (_lv, _pages, _tech, _extra) in JOPLIN_SOR.items():
+    ROWS.append(dict(id=f'joplin-school-of-ragtime-{_no}', **JOPLIN,
+                     title=dict(en=f'School of Ragtime, Exercise No. {_no}', he=f'בית הספר לרגטיים, תרגיל מס׳ {_no}'),
+                     catalogue=f'School of Ragtime No. {_no} (1908)', level=_lv,
+                     levelBasis='estimated (no ABRSM / Henle listing verified): the jazz roots list places the School '
+                                'of Ragtime at 4-5, the shelf\'s easy entry below Solace and Wall Street Rag (5); the piece '
+                                'model v3 (pieceFacts D at the target tempo, level = (D - 700) / 90) reads 1.6-4.1 for the '
+                                'six exercises, so all six sit at the low end, 4',
+                     technique=_tech, essential=_no == 1, family='fingers',
+                     sourceEdition=joplin_sor_edition(_no, _pages, _extra)))
+
 done = []
 for r in ROWS:
     if ONLY and ONLY not in r['id']:
