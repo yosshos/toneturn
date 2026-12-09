@@ -24,7 +24,9 @@ import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
-import { loadPieces } from './Pieces';
+import { loadPieces, openShelfPiece } from './Pieces';
+import { libraryFillsView, RepShelfTop } from './RepShelf';
+import { pieceInstOfCourse } from '../engine/repertoireArea';
 import { planProgress } from '../engine/piece/coach';
 import { songs } from './MySong';
 import { PlaceSpark } from './PlaceSpark';
@@ -75,6 +77,8 @@ export interface RepertoireProps {
   onSongbook?: () => void;
   /** The classical library (keys course): pieces and études by level, in the staged piece coach. */
   onClassical?: () => void;
+  /** A piece the "Toward Level N" shelf names, ready on this device: open it in the piece coach (by its stored id). */
+  onShelfPiece?: (storedId: string) => void;
   /** IA 2026-12-07: the Jazz / Classical tabs above the list (RepTabs), where the course has a classical library. */
   tabs?: ReactNode;
   /** SPEC-LICKS-IN-IMPROV §5.3: the licks of mine that fit a chart (its text) — shown with "Improvise on it". */
@@ -281,6 +285,19 @@ export function RepertoireScreen(p: RepertoireProps) {
         <LineIcon k="search" size={18} />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={he ? 'חיפוש יצירה' : 'Search a piece'} aria-label={he ? 'חיפוש יצירה' : 'Search a piece'} data-rep-search="1" />
       </label>
+      {/* §6.1 the "Toward Level N" shelf, where learners look for it (owner 2026-12-09): the same card as the library's */}
+      {!q.trim() && p.onClassical && p.onShelfPiece && (
+        <RepShelfTop
+          lang={lang}
+          course={course}
+          onOpenPiece={(libId, key) => void openShelfPiece(libId, key, lang).then((id) => id && p.onShelfPiece!(id))}
+          onFilter={() => {
+            const inst = pieceInstOfCourse(course);
+            if (inst) libraryFillsView(inst);
+            p.onClassical!();
+          }}
+        />
+      )}
       {!q.trim() && tab !== 'mine' && (
         <button className="rep-goal" onClick={() => goal.next && openPiece(`rep:${goalCourse}:${goal.next.id}`)} data-rep-goal={goal.id} disabled={!goal.next}>
           <small>{he ? 'היעד הבא' : 'Next goal'}</small>

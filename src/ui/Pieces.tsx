@@ -52,7 +52,7 @@ import { Icon } from './icons';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { performanceRuns, type CharClass } from '../engine/piece/repState';
-import { clsName, courseOfInstrument, ladderOf, levelWord, repPageLines, softLine } from './RepShelf';
+import { clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, repPageLines, RepShelfTop, softLine } from './RepShelf';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
 import { Button, Card } from './kit';
@@ -92,6 +92,12 @@ export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Pr
   const sp: StoredPiece = { id, piece, plan, flow: initFlow(piece, plan, item.timing), addedAt: new Date().toISOString(), minutes: {}, libId: item.id, ...(item.instrument !== 'piano' ? { instrument: item.instrument } : {}) };
   await savePieces([sp, ...ps]);
   return id;
+}
+/** A piece the "Toward Level N" shelf names (a library piece by its id, or a stored piece by its key) on this device:
+ *  its stored id, staged first when it is new here. */
+export function openShelfPiece(libId: string | null, key: string | null, lang: 'en' | 'he'): Promise<string | null> {
+  const it = libId ? libraryItem(libId) : key?.startsWith('lib:') ? libraryItem(key.slice(4)) : undefined;
+  return it ? openLibraryPiece(it, lang) : Promise.resolve(key);
 }
 /** The stage each library piece has reached on this device, and its memory mark. */
 export function libraryProgress(ps: StoredPiece[]): Map<string, { stage: StageId | null; memory: boolean; done: boolean; excerpt?: boolean }> {
@@ -513,6 +519,18 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         <h1>{tx.title}</h1>
         <ReportButton />
       </header>
+      {/* §6.1 the "Toward Level N" shelf where learners look for it (owner 2026-12-09); the library keeps the full one */}
+      {courseOfInstrument(instId) && (
+        <RepShelfTop
+          lang={lang}
+          course={courseOfInstrument(instId)!}
+          onOpenPiece={(libId, key) => void openShelfPiece(libId, key, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined))}
+          onFilter={() => {
+            libraryFillsView(instId);
+            if (onLibrary) onLibrary();
+          }}
+        />
+      )}
       <ContinueList rows={continuePieces((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
       <button className="btn small pc-add" onClick={() => setSetup({ pick: null, size: 4, backward: false })} data-piece-add="1">
         + {tx.add}

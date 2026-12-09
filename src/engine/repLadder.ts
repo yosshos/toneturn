@@ -62,9 +62,13 @@ export interface LadderPiece {
 /** Picks and fills only up to this many levels above the target. */
 export const NEAR = 1;
 
+/** Before any learned piece the area has no rank and no bar; the shelf then works toward the first level (owner
+ *  2026-12-09: a learner with pieces in progress and none learned must still see "Toward Level 1" with picks). */
+export const FIRST_TARGET = 1;
+
 /** The shelf toward the next level; null at the top or with no exercises. */
-export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'>, exercises: AxisExercise[], passes: AxisPass[], order?: (exId: string) => number, now = Date.now()): Shelf | null {
-  const target = row.round?.tier ?? row.bar?.next ?? null;
+export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number | null }, exercises: AxisExercise[], passes: AxisPass[], order?: (exId: string) => number, now = Date.now()): Shelf | null {
+  const target = row.round?.tier ?? row.bar?.next ?? ((row.level ?? null) === null && !passes.length ? FIRST_TARGET : null);
   if (target === null || !exercises.length) return null;
   const gaps = tierGaps(exercises, passes, target, ['character'], true);
   if (!gaps) return null;

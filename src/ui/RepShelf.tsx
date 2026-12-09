@@ -20,6 +20,9 @@ import type { PieceInstrumentId } from '../engine/piece/instrument';
 
 type Lang = 'en' | 'he';
 
+/** The classical library's remembered view (sessionStorage, per instrument): composer, search, filters. */
+export const LIBRARY_VIEW_KEY = 'toneturn.library.view';
+
 /** The course whose pieces are this piece instrument's (the registry's piece source; a stored piece without one is piano). */
 export const courseOfInstrument = (inst: PieceInstrumentId | string | undefined): CourseId | null => COURSE_IDS.find((c) => pieceInstOfCourse(c) === (inst || 'piano')) ?? null;
 
@@ -74,7 +77,11 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   if (!a) return null;
   const lastAt = new Map(pieces.map((sp) => [pieceKeyOf(sp), sp.plan.log?.length ? sp.plan.log[sp.plan.log.length - 1].at : null]));
   const lp: LadderPiece[] = a.inp.pieces.map((p) => ({ key: p.key, ...(p.libId ? { libId: p.libId } : {}), state: p.state, lastAt: lastAt.get(p.key) ?? null }));
-  const shelf = shelfOf(a.row, a.inp.exercises, a.passes, essentialOrder, now);
+  // the caller's order (§6.1 ranking, after fills and nearness): a piece the learner is already learning first (it is
+  // the one that will fill the slot), then the essential pieces
+  const learning = new Set(lp.filter((p) => p.state.state === 'learning').map((p) => `rep:${p.key}`));
+  const order = (exId: string) => (learning.has(exId) ? 0 : 1 + essentialOrder(exId));
+  const shelf = shelfOf(a.row, a.inp.exercises, a.passes, order, now);
   const present = new Set<CharClass>(a.passes.filter((p) => shelf && p.tier >= shelf.target).flatMap((p) => (p.cls ? [p.cls as CharClass] : [])));
   return { course, level: a.row.level, shelf, round: roundOfferOf(a.row, a.passes, lp, now), refresh: refreshList(lp), pieces: lp, present };
 }
@@ -102,7 +109,7 @@ const exLib = (exId: string) => libraryItem(libraryIdOf(exId.replace(/^rep:/, ''
 
 // ───────── 1. the "Toward Level N" shelf (§6.1) ─────────
 
-export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn }: { ladder: Ladder; lang: Lang; /** Open a library piece (by its library id) or a stored piece (by key). */ onOpenPiece: (libId: string | null, key: string | null) => void; /** Show the library filtered to the pieces that fill something. */ onFilter: () => void; filterOn: boolean }) {
+export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, compact = false }: { ladder: Ladder; lang: Lang; /** Open a library piece (by its library id) or a stored piece (by key). */ onOpenPiece: (libId: string | null, key: string | null) => void; /** Show the library filtered to the pieces that fill something. */ onFilter: () => void; filterOn: boolean; /** Above another list (Repertoire, Pieces): the count in the caption, the top pick only, the list below in view. */ compact?: boolean }) {
   const he = lang === 'he';
   const [why, setWhy] = useState(false);
   const s = ladder.shelf;
@@ -166,17 +173,71 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn }: 
   if (!s) return null;
   const first = s.missing[0];
   // never "0 of 3" (no discouraging zeros): before the first learned piece the caption names only what comes next
+  // compact (no slot rows): before the first learned piece the caption says what the level takes ("3 learned pieces")
   const caption = (
     <>
-      {s.done.length > 0 && (
+      {s.done.length > 0 ? (
         <>
           {he ? `${Math.min(s.done.length, s.need)} מתוך ${s.need} יצירות` : `${Math.min(s.done.length, s.need)} of ${s.need} pieces`}
           {first ? ' · ' : ''}
         </>
+      ) : (
+        compact && (
+          <>
+            {he ? `ללמוד ${s.need} יצירות` : `Learn ${s.need} pieces`}
+            {first ? ' · ' : ''}
+          </>
+        )
       )}
       {first ? `${he ? 'חסרה' : 'Next'}: ${missingText(first, s, ladder.present, lang)}` : ''}
     </>
   );
+  const pickRow = (p: Shelf['picks'][number]) => {
+    const it = exLib(p.exId);
+    if (!it) return null;
+    const k = keyName(p.key);
+    const lp = ladder.pieces.find((x) => x.libId === it.id);
+    return (
+      <Row
+        key={p.exId}
+        className="lb-row rs-pick"
+        icon={<ComposerPortrait k={it.composerKey} size={40} />}
+        name={<span dir="auto">{it.title[lang]}</span>}
+        hint={
+          <>
+            {lp && lp.state.state === 'learning' ? <span data-rep-pick-learning="1">{he ? 'בלמידה' : 'Learning'}</span> : <span>{clsName(p.cls, lang)}</span>}
+            {k && (
+              <>
+                {' · '}
+                {he ? 'סולם ' : 'in '}
+                <Num>{k}</Num>
+              </>
+            )}
+            {' · '}
+            {levelWord(p.tier, lang)}
+            <span className="rs-fills" data-rep-fills={p.fills.join(' ')}>
+              {fillsLine(p.fills, s!.target, lang)}
+            </span>
+          </>
+        }
+        chevron={false}
+        onClick={() => onOpenPiece(it.id, lp?.key ?? null)}
+        data-rep-pick={it.id}
+      />
+    );
+  };
+  if (compact)
+    return (
+      <Card flush title={he ? `לקראת ${levelWord(s.target, lang)}` : `Toward ${levelWord(s.target, lang)}`} caption={caption} trailing={whyBtn} className="rs-card rs-compact" data-rep-shelf={s.target} data-rep-missing={s.missing.join(' ')} data-rep-compact="1">
+        {s.picks.length > 0 && <Rows label={he ? 'הצעה' : 'Pick'}>{pickRow(s.picks[0])}</Rows>}
+        <div className="rs-foot">
+          <Button size="sm" variant="ghost" onClick={onFilter} data-rep-filter="1">
+            {he ? 'כל מה שמשלים' : 'Everything that fills it'}
+          </Button>
+        </div>
+        {whySheet}
+      </Card>
+    );
   const countFor = (m: Shelf['missing'][number]) => [...s.fills.values()].filter((f) => (m === 'exercise' ? f.includes('level') : m === 'key' ? f.includes('key') : m === 'period' ? f.includes('period') : f.some((x) => x === 'A' || x === 'B' || x === 'C'))).length;
   const emptyRows: ReactNode[] = [];
   const freeSlots = s.missing.includes('exercise') ? Math.max(1, s.need - s.done.length) : 0;
@@ -213,41 +274,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn }: 
       {s.picks.length > 0 && (
         <>
           <GroupLabel>{he ? 'הצעות' : 'Picks'}</GroupLabel>
-          <Rows label={he ? 'הצעות' : 'Picks'}>
-            {s.picks.map((p) => {
-              const it = exLib(p.exId);
-              if (!it) return null;
-              const k = keyName(p.key);
-              return (
-                <Row
-                  key={p.exId}
-                  className="lb-row rs-pick"
-                  icon={<ComposerPortrait k={it.composerKey} size={40} />}
-                  name={<span dir="auto">{it.title[lang]}</span>}
-                  hint={
-                    <>
-                      <span>{clsName(p.cls, lang)}</span>
-                      {k && (
-                        <>
-                          {' · '}
-                          {he ? 'סולם ' : 'in '}
-                          <Num>{k}</Num>
-                        </>
-                      )}
-                      {' · '}
-                      {levelWord(p.tier, lang)}
-                      <span className="rs-fills" data-rep-fills={p.fills.join(' ')}>
-                        {fillsLine(p.fills, s.target, lang)}
-                      </span>
-                    </>
-                  }
-                  chevron={false}
-                  onClick={() => onOpenPiece(it.id, null)}
-                  data-rep-pick={it.id}
-                />
-              );
-            })}
-          </Rows>
+          <Rows label={he ? 'הצעות' : 'Picks'}>{s.picks.map(pickRow)}</Rows>
         </>
       )}
       <div className="rs-foot">
@@ -258,6 +285,31 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn }: 
       {whySheet}
     </Card>
   );
+}
+
+/** The shelf where learners look for it (owner 2026-12-09): the top of Repertoire and of the Pieces screen, compact,
+ *  from the stored pieces. Nothing for a course without a piece source. The same card as the library's. */
+export function RepShelfTop({ lang, course, onOpenPiece, onFilter }: { lang: Lang; course: CourseId; onOpenPiece: (libId: string | null, key: string | null) => void; onFilter: () => void }) {
+  const ps = useStoredPieces();
+  const [lad, setLad] = useState<Ladder | null>(null);
+  useEffect(() => {
+    if (!ps || !pieceInstOfCourse(course)) return;
+    const id = setTimeout(() => setLad(ladderOf(course, ps)), 0);
+    return () => clearTimeout(id);
+  }, [ps, course]);
+  if (!lad) return null;
+  return <RepShelfCard ladder={lad} lang={lang} compact filterOn={false} onFilter={onFilter} onOpenPiece={onOpenPiece} />;
+}
+
+/** Open the classical library on the pieces that fill something toward the next level (its §6.1 filter). */
+export function libraryFillsView(instrument: PieceInstrumentId): void {
+  try {
+    const k = `${LIBRARY_VIEW_KEY}.${instrument}`;
+    const v = JSON.parse(sessionStorage.getItem(k) ?? 'null') as Record<string, unknown> | null;
+    sessionStorage.setItem(k, JSON.stringify({ status: null, ...(v && typeof v === 'object' ? v : {}), composer: null, f: {}, fills: true }));
+  } catch {
+    /* private mode: the library opens unfiltered */
+  }
 }
 
 // ───────── 2. a piece's state (library card pill, piece page line) ─────────
