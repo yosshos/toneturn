@@ -8,7 +8,8 @@
 // Units: a DRILL BEAT is a quarter note, or an eighth when `drill.pulse === 8` (as everywhere in the drills engine).
 // `bpm` always counts drill beats at the start of the take; the tempo map scales it from a bar on.
 
-import type { Drill } from './types';
+import type { Drill, TakeMetrics } from './types';
+import { PHRASES, type T2 } from './coachPhrases';
 
 // ───────────────────────────── meters ─────────────────────────────
 
@@ -326,17 +327,25 @@ export function legacyClickHeard(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 
 }
 
 /**
- * The click plan of a take: the count-in (one bar of the first meter, at the first tempo), then a click per drill beat
+ * THE count-in rule (owner 2026-12-05, moved here 2026-12-09 — one time engine): a counted beat slower than 1 s gets a
+ * 2-bar count-in (a slow bar is a long wait to find the pulse in), else 1 bar. Every timed drill and activity takes its
+ * count-in from `clickPlan`, which applies this; no screen sets a count-in length of its own (tests/clickNoticeSweep).
+ */
+export const SLOW_BEAT_S = 1;
+export const countInBarsFor = (beatS: number): 1 | 2 => (beatS > SLOW_BEAT_S + 1e-9 ? 2 : 1);
+
+/**
+ * The click plan of a take: the count-in (one bar of the first meter at the first tempo, two when slow: countInBarsFor), then a click per drill beat
  * on the timeline. On a timeline drill the click sounds on each group start (the bar's 1 accented) and follows the
  * tempo map; the drill's click mode ('one', '24', 'gap', 'fade', 'and') is read per bar. With the band playing
  * (`drums`), the click stops after the count-in, as before.
  */
-export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec' | 'countInBars'>, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
+export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec'>, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
   const drums = !!opts.drums;
-  // extra count-in bars before the usual one (owner 2026-12-05: the piece coach counts 2 bars below ♩ = 60)
-  const extraBars = Math.max(0, (drill.countInBars ?? 1) - 1);
   if (!hasTimeline(drill)) {
     const beatS = 60 / bpm;
+    // the counted beat: a group's length on grouped (odd-meter) drills, else the drill beat
+    const extraBars = countInBarsFor(beatS * (drill.groups?.[0] ?? 1)) - 1;
     const m = drill.meter;
     const ci = m * (1 + extraBars);
     // the extra bars click as the count-in bar does; from the usual count-in bar on, the old rule's own index
@@ -349,6 +358,8 @@ export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups
   // A pickup bar: count a full bar of the next meter, then the beats before the pickup.
   const pk = tm.bars[0].meter.pickup && tm.bars[1] ? tm.bars[0] : null;
   const first = pk ? tm.bars[1] : tm.bars[0];
+  const firstGroup = (first.groups[1] ?? first.beats) - (first.groups[0] ?? 0);
+  const extraBars = countInBarsFor((firstGroup * 60) / tm.bars[0].bpm) - 1;
   const countIn = (pk ? Math.round(2 * first.beats - pk.beats) : Math.round(first.beats)) + extraBars * Math.round(first.beats);
   const lead = (countIn * 60) / tm.bars[0].bpm;
   const at = (b: number) => lead + tm.msAt(b) / 1000;
@@ -380,6 +391,88 @@ export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups
   const wood: number[] = [];
   if (drill.click === 'and' && !drums) for (let k = 0; k < Math.ceil(drill.beats); k++) wood.push(at(k + 0.5));
   return { clicks, wood, countIn, responseAt: lead, responseEnd: at(drill.beats + 1), at };
+}
+
+// ───────────────────────────── the click notice ─────────────────────────────
+
+/** A drill's click mode after the count-in. */
+export type ClickMode = NonNullable<Drill['click']>;
+type Gap = [number, number] | undefined;
+
+/** Does the click sound on every counted beat after the count-in? ('gap' / 'one' read `gap`; 'gap' without one is full.) */
+export const clickIsFull = (d: Pick<Drill, 'click' | 'gap'>): boolean => !d.click || d.click === 'all' || (d.click === 'gap' && !d.gap);
+
+const barsEn = (n: number) => (n === 1 ? 'one bar' : `${n} bars`);
+const barsHe = (n: number) => (n === 1 ? 'תיבה אחת' : `${n} תיבות`);
+/**
+ * Owner 2026-12-09 (one time engine): a click that isn't full is announced before the take, in one line. Every non-full
+ * mode has its notice here — a Record over the modes, so a new click mode without a notice does not compile. The coach's
+ * recorded phrases (coachPhrases click13 / click24 / clickOne / clickGap) where one says it exactly.
+ */
+const CLICK_NOTICE: Record<Exclude<ClickMode, 'all'>, (gap: Gap) => T2> = {
+  '13': () => PHRASES.click13,
+  '24': () => PHRASES.click24,
+  one: (g) =>
+    !g
+      ? PHRASES.clickOne
+      : g[0] === 1 && g[1] === 1
+        ? { en: 'The click only on 1, every other bar.', he: 'הקליק רק על 1, תיבה כן ותיבה לא.' }
+        : { en: `The click only on 1: ${barsEn(g[0])} on, ${barsEn(g[1])} off.`, he: `הקליק רק על 1: ${barsHe(g[0])} עם, ${barsHe(g[1])} בלי.` },
+  gap: (g) =>
+    !g || (g[0] === 1 && g[1] === 1)
+      ? PHRASES.clickGap
+      : { en: `${barsEn(g[0])[0].toUpperCase()}${barsEn(g[0]).slice(1)} with the click, ${barsEn(g[1])} without.`, he: `${barsHe(g[0])} עם קליק, ${barsHe(g[1])} בלי.` },
+  and: () => ({ en: 'The click only on the "and"s.', he: 'הקליק רק על ה״וְ״.' }),
+  // legacyClickHeard: two full bars, two with the 1 only, then none
+  fade: () => ({ en: 'Two bars of click, then the 1 only, then none.', he: 'שתי תיבות קליק, אחר כך רק 1, ואז בלי.' }),
+};
+
+/**
+ * The one-line notice a take's click needs (null = the click is full). The drill's own `clickNotice` wins (a family that
+ * says it better); else the engine's line for the mode. DrillTake shows it before every take (`data-click-notice`).
+ */
+export function clickNotice(d: Pick<Drill, 'click' | 'gap' | 'clickNotice'>): T2 | null {
+  if (clickIsFull(d)) return null;
+  return d.clickNotice ?? CLICK_NOTICE[d.click as Exclude<ClickMode, 'all'>](d.gap);
+}
+
+// ───────────────────────────── the inner clock ─────────────────────────────
+
+/**
+ * Where a take plays through silence: a drill beat is "in the silence" when the last click a full click would sound at
+ * or before it is silent in this take's click (a gap bar, the beats 2&4 leave out, the bars after a fade …). The beats
+ * a full click leaves out by design (the off-group pulses of 7/8) are not silence. With a full click: never.
+ */
+export function inSilence(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec'>, bpm: number): (beat: number) => boolean {
+  if (clickIsFull(drill)) return () => false;
+  const full = clickPlan({ ...drill, click: undefined, gap: undefined }, bpm);
+  const act = clickPlan(drill, bpm);
+  const ci = act.countIn;
+  // per counted beat after the count-in (full click heard): is this take's click silent there?
+  const marks: { beat: number; silent: boolean }[] = [];
+  for (let i = ci; i < full.clicks.length; i++) if (!full.clicks[i].silent) marks.push({ beat: i - ci, silent: !!act.clicks[i]?.silent });
+  return (beat: number) => {
+    let s = false;
+    for (const k of marks) {
+      if (k.beat > beat + 1e-6) break;
+      s = k.silent;
+    }
+    return s;
+  };
+}
+
+/** Notes in the silence a take needs before it says anything about the inner clock. */
+export const INNER_CLOCK_MIN_NOTES = 2;
+/**
+ * Owner 2026-12-09 (one time engine): a clean take with a click that isn't full, whose notes in the silence were all
+ * played and in time (each NoteResult ok), is evidence for the Time area's inner clock (timing/gap, "Through the
+ * gaps") — drills/events.ts drillEvents adds the tag. A take with too few notes in the silence says nothing.
+ */
+export function innerClockHeld(drill: Drill, m: Pick<TakeMetrics, 'verdict' | 'perNote' | 'bpm'>): boolean {
+  if (clickIsFull(drill) || m.verdict !== 'clean' || drill.untimed) return false;
+  const silent = inSilence(drill, Math.max(30, m.bpm || drill.startBpm));
+  const inGap = m.perNote.filter((r) => silent(r.exp.beat));
+  return inGap.length >= INNER_CLOCK_MIN_NOTES && inGap.every((r) => r.ok && r.played && r.dev !== null);
 }
 
 // ───────────────────────────── notation bars ─────────────────────────────

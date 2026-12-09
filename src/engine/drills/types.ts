@@ -507,10 +507,10 @@ export interface Drill {
   click?: 'all' | '13' | '24' | 'and' | 'one' | 'fade' | 'gap';
   /** Drums time drills (click 'gap'): bars with the click, then bars without, repeating (e.g. [2, 2], [1, 3]). */
   gap?: [number, number];
+  /** The one-line notice of a click that isn't full, when the family says it better than the engine's (timeline.ts clickNotice). */
+  clickNotice?: { en: string; he: string };
   /** Beats per bar (count-in = one bar). */
   meter: number;
-  /** Count-in length in bars (default 1). Owner 2026-12-05 (the piece coach): 2 bars below ♩ = 60. */
-  countInBars?: 1 | 2;
   /** Key signature for the staff (major-key tonic name like 'Eb', or 'C' for none). */
   keySig: string;
   /** What "good" means for this drill. */

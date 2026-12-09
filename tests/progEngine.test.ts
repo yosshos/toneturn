@@ -94,6 +94,11 @@ describe('the click plan', () => {
         const bpm = 97;
         const beatS = 60 / bpm;
         const p = clickPlan(d, bpm, { drums });
+        // a counted beat (a group on grouped drills) slower than 1 s counts two bars (countInBarsFor): not the old rule
+        if ((beatS * (d.groups?.[0] ?? 1)) > 1) {
+          expect(p.countIn, d.itemId).toBe(2 * d.meter);
+          continue;
+        }
         const old = Array.from({ length: d.meter + Math.ceil(d.beats) + 1 }, (_, i) => ({ t: i * beatS, accent: i % d.meter === 0, silent: !legacyClickHeard(d, i) || (drums && i >= d.meter) }));
         expect(p.clicks, d.itemId).toEqual(old);
         expect(p.responseAt).toBeCloseTo(d.meter * beatS);
