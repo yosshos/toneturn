@@ -84,7 +84,7 @@ export interface AxisRankCore {
   /** The highest non-empty available tier (`material-top` when the rank sits there below the course top). */
   top: number | null;
   bandWaived: 'no-source' | 'route' | null;
-  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period')[] }) | null;
+  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'round')[] }) | null;
   provisional: boolean;
 }
 

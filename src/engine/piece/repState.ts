@@ -295,6 +295,26 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
   return { state, u: full?.u ?? null, tier, tierHW, at, sections: learnedSecs, sectionCount: secs.length, lambda, lastCold, R, bestU };
 }
 
+/**
+ * §2.5 / §4.2 the performance runs of a piece (the Repertoire promotion round's evidence): every cold take of the whole
+ * piece. It passes when it is the performance-run rule: no stop, no restart, clean at the level's bar, at ≥ the piece's
+ * credited u (`u`, 1 when unknown). A failing take counts as a failed round only when it was taken AS one (`perf`).
+ */
+export function performanceRuns(plan: PlanState, ctx: Pick<RepCtx, 'level' | 'barNotes'>, u: number | null): { at: string; pass: boolean }[] {
+  const log = plan.log ?? [];
+  const end = lastBarOf(plan);
+  const target = plan.target || 1;
+  const out: { at: string; pass: boolean }[] = [];
+  for (let i = 0; i < log.length; i++) {
+    const e = log[i];
+    const sp = spanOf(plan, e);
+    if (!sp || sp[0] > 0 || sp[1] < end || !isColdAt(log, i)) continue;
+    const pass = runOk(e, ctx.level, ctx.barNotes) && (e.restarts ?? 0) === 0 && (e.u ?? e.tempo / target) >= (u ?? 1) - 1e-9;
+    if (pass || e.perf) out.push({ at: e.at, pass });
+  }
+  return out;
+}
+
 /** The plan with its `rep` cache refreshed from the log (call after every logged take). */
 export function withRep(plan: PlanState, ctx: RepCtx): PlanState {
   const r = repStateOf(plan, ctx);

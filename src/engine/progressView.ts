@@ -31,6 +31,9 @@ import { READ_FAMILIES } from './drills/channel';
 import { pieceInstOfCourse, repAreaInputs, type RepPieceLike } from './repertoireArea';
 import { mergeRepPasses } from './axisRank';
 import { freshCount, freshReadingAttempts, readingPassRecords, type ReadingAttempt } from './measure/readingRank';
+import { promote, readingTries, readyAtOf, type PromotionOut, type RoundTry } from './promotion';
+import { localDayOf } from './localDay';
+import type { AxisRankCore } from './axisRank';
 
 /** Everything a progress screen can pass; every store is optional (the fallbacks above). */
 export interface ProgressSources {
@@ -75,6 +78,9 @@ export interface AreaRow extends AreaLevel {
   /** Repertoire (§2.7, §6): the pieces by state — learning, learned (incl. kept), refresh due — and the learning piece
    *  furthest on (its reached clean tempo share). */
   rep?: { learning: number; learned: number; kept: number; refresh: number; bestLearning: { key: string; u: number } | null };
+  /** §4.2 a ready tier waiting for its promotion round: a performance run (Repertoire) or 4 unseen excerpts (Reading);
+   *  `retryIn` = days of practice still needed after a failed round (0 / null = it counts now). */
+  round?: { tier: number; kind: 'performance' | 'reading'; retryIn: number | null };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -235,10 +241,30 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
   const all = mergePassRecords(storedPasses, passes);
   const exs: AxisExercise[] = all.length ? levels.map((e) => ({ ...e, id: READ_PREFIX + e.id })) : [];
   const started = played || attempts.length > 0;
-  const core = axisRankStageA({ exercises: exs, passes: all, rankHW: stored?.rankHW(course, axis.id) ?? null, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
+  const hw = stored?.rankHW(course, axis.id) ?? null;
+  const ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
+  // §4.2 the promotion round: 4 unseen excerpts at ≥ the ready tier in one sitting, ≥ 3 clean
+  const tierOfAttempt = (a: ReadingAttempt) => {
+    const id = readLevelId(a.family, a.itemId);
+    return (id ? byLevel.get(id)?.tier : undefined) ?? -1;
+  };
+  const tiered = attempts.map((a) => ({ at: a.at, day: a.day, clean: a.clean, tier: tierOfAttempt(a) }));
+  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: (t, after) => readingTries(tiered, t, after), practiceDays: [...new Set(attempts.map((a) => a.day))] });
+  const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => readLevelId(a.family, a.itemId)).filter(Boolean));
-  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts) };
+  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: 'reading' as const, retryIn: pr.retryIn } } : {}) };
+}
+
+/**
+ * §4.2 the shared structure: the tier test's rank is the READY tier; the shown rank is the promoted one. While a ready
+ * tier waits for its round the bar names the round (one line, never a hidden rule).
+ */
+function promotedCore(ready: AxisRankCore, pr: PromotionOut): AxisRankCore {
+  if (pr.level === ready.rank) return { ...ready, rankHW: pr.hw };
+  const status = pr.level === null && ready.status === 'ranked' ? 'started' : ready.status;
+  const bar = pr.waiting !== null ? { next: pr.waiting, have: 0, need: 1, into: 0.9, drawn: 0.9, barHW: { next: pr.waiting, into: 0.9 }, missing: ['round' as const] } : ready.bar;
+  return { ...ready, status, rank: pr.level, rankHW: pr.hw, shownRank: pr.level, bar };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -254,7 +280,17 @@ function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources): A
   const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:'));
   const all = mergeRepPasses(storedPasses, inp.passes);
   const started = inp.pieces.some((p) => p.state.bestU > 0 || p.state.tierHW !== null) || all.length > 0;
-  const core = axisRankStageA({ exercises: all.length ? inp.exercises : [], passes: all, rankHW: stored?.rankHW(course, axis.id) ?? null, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null, conditions: ['character'], creditDown: true });
+  const hw = stored?.rankHW(course, axis.id) ?? null;
+  const ready = axisRankStageA({ exercises: all.length ? inp.exercises : [], passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null, conditions: ['character'], creditDown: true });
+  // §4.2 the promotion round: one performance run of a learned piece credited at ≥ the ready tier
+  const tries = (t: number, after: number): RoundTry[] =>
+    inp.pieces
+      .filter((p) => (p.state.tierHW ?? -1) >= t)
+      .flatMap((p) => p.perf.map((x) => ({ at: Date.parse(x.at), day: localDayOf(x.at), pass: x.pass })))
+      .filter((x) => x.at > after)
+      .sort((a, b) => a.at - b.at);
+  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries, practiceDays: inp.days });
+  const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const st = inp.pieces.map((p) => p.state);
   const learningPieces = inp.pieces.filter((p) => p.state.state === 'learning' && p.state.bestU > 0).sort((a, b) => b.state.bestU - a.state.bestU);
@@ -265,7 +301,7 @@ function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources): A
     refresh: st.filter((s) => s.state === 'refresh').length,
     bestLearning: learningPieces.length ? { key: learningPieces[0].key, u: Math.round(learningPieces[0].state.bestU * 100) / 100 } : null,
   };
-  return { ...row, def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: inp.passes }, waiting: 0, rep };
+  return { ...row, def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: inp.passes }, waiting: 0, rep, ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: 'performance' as const, retryIn: pr.retryIn } } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

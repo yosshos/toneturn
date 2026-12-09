@@ -130,6 +130,11 @@ export function SkillMap({
               </summary>
               <div className="sm-more">
                 <p className="sm-def">{axisDef(course, a.area, lang)}</p>
+                {a.round && a.level !== null && (
+                  <p className="sm-def" data-section-round={a.area}>
+                    {roundWords(a.round, a.round.tier, lang)}
+                  </p>
+                )}
                 {a.level === null && a.status === 'started' && toLevelHint(a, lang) && (
                   <p className="sm-def" data-section-tolevel={a.area}>
                     {toLevelHint(a, lang)}
@@ -283,7 +288,16 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
 }
 
 /** The way to the first level in plain words: the second-day takes, then what the bar still misses. */
-export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'>, lang: Lang): string {
+/** §4.2 the promotion round in one line ("Ready for Level 3: …"); after a failed round, when a retry counts. */
+export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang): string {
+  const he = lang === 'he';
+  const kind = r?.kind ?? 'performance';
+  if (r?.retryIn) return he ? `לא הפעם. אחרי עוד ${r.retryIn === 1 ? 'יום אימון אחד' : `${r.retryIn} ימי אימון`} אפשר לנסות שוב.` : `Not this time. One more try after ${r.retryIn} more ${r.retryIn === 1 ? 'day' : 'days'} of practice.`;
+  if (kind === 'reading') return he ? `מוכנים לרמה ${tier}: קראו 4 קטעים חדשים ברצף, 3 נקיים מעבירים.` : `Ready for Level ${tier}: read 4 new excerpts in one sitting; 3 clean pass.`;
+  return he ? `מוכנים לרמה ${tier}: נגנו יצירה שלמדתם פעם אחת מההתחלה עד הסוף, בלי חימום.` : `Ready for Level ${tier}: play one learned piece once, start to finish, cold.`;
+}
+
+export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'> & Partial<Pick<AreaRow, 'round'>>, lang: Lang): string {
   const he = lang === 'he';
   const out: string[] = [];
   if (a.waiting) out.push(he ? `${a.waiting} תרגילים כבר נקיים ביעד: ביצוע נקי אחד ביום אחר מעביר כל אחד מהם.` : `${a.waiting} ${a.waiting === 1 ? 'exercise is' : 'exercises are'} already clean at the target: one clean take on another day passes each.`);
@@ -295,6 +309,8 @@ export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'>, lang: Lang): st
     // SPEC-REPERTOIRE-READING §2.6 / §6.1: the ladder is never a hidden rule
     if (b.missing.includes('character')) out.push(he ? 'ויצירה באופי אחר (זריזה, לירית או סגנון אחר).' : 'And a piece of another character (agile, lyrical or another style).');
     if (b.missing.includes('period')) out.push(he ? 'ויצירה מתקופה או סגנון אחר.' : 'And a piece from another period or style.');
+    // SPEC-REPERTOIRE-READING §4.2: a ready tier waits for its short cold promotion round
+    if (b.missing.includes('round')) out.push(roundWords(a.round ?? null, b.next, lang));
   }
   return out.join(' ');
 }

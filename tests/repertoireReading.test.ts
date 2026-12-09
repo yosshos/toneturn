@@ -80,12 +80,12 @@ describe('rr-fresh: a repeated, transposed or listened-to excerpt never adds a r
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** n salted (daily-seeded) excerpts of a piano reading level, one per day slot, each read once. */
-function readSalted(items: Record<string, ItemState>, level: number, n: number, perDay: number, cleanShare = 1, day0 = 0): void {
+function readSalted(items: Record<string, ItemState>, level: number, n: number, perDay: number, cleanShare = 1, day0 = 0, salt = 0): void {
   const lv = familyById('k-read')!.levels[level];
   const keys = levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder);
   for (let i = 0; i < n; i++) {
     const spec = lv.specs[i % lv.specs.length];
-    const d = generate({ ...spec, key: keys[i % keys.length], option: (spec.option ?? 0) + 2 * (50 + i + 100 * level) });
+    const d = generate({ ...spec, key: keys[i % keys.length], option: (spec.option ?? 0) + 2 * (50 + i + 100 * level + salt) });
     const st = items[d.itemId] ?? newItem(d);
     const ok = (i + 1) / n <= cleanShare || i < n * cleanShare;
     const m = ok ? clean(d.startBpm) : ({ ...clean(d.startBpm), verdict: 'not', accuracy: 0.5 } as unknown as TakeMetrics);
@@ -114,8 +114,35 @@ describe('W1: the Sight-reading rank counts fresh first-contact takes only (READ
     readSalted(items, 2, 9, 3, 1, 6);
     r = readingArea('keys', { items })!;
     expect(r.passed).toBe(3);
-    expect(r.level).not.toBeNull();
     expect(r.persist?.passes.every((p) => p.exerciseId.startsWith('read:'))).toBe(true);
+    // §4.2 the tier is READY; the promotion round (4 unseen excerpts in one sitting, ≥ 3 clean) promotes it
+    expect(r.level).toBeNull();
+    expect(r.round?.kind).toBe('reading');
+    const t = r.round!.tier;
+    readSalted(items, 2, 4, 4, 1, 10, 50);
+    r = readingArea('keys', { items })!;
+    expect(r.level).toBe(t);
+    expect(r.round).toBeUndefined();
+  });
+
+  it('§4.2 a failed reading round is no loss; a retry counts after 3 more days of practice', () => {
+    const items: Record<string, ItemState> = {};
+    readSalted(items, 0, 9, 3);
+    readSalted(items, 1, 9, 3, 1, 3);
+    readSalted(items, 2, 9, 3, 1, 6);
+    readSalted(items, 2, 4, 4, 0.5, 10, 50); // 2 of 4 clean
+    let r = readingArea('keys', { items })!;
+    expect(r.level).toBeNull();
+    expect(r.round?.retryIn).toBe(3);
+    readSalted(items, 2, 4, 4, 1, 11, 60); // too soon: does not count
+    r = readingArea('keys', { items })!;
+    expect(r.level).toBeNull();
+    readSalted(items, 1, 2, 1, 1, 12, 70);
+    readSalted(items, 1, 1, 1, 1, 13, 80);
+    readSalted(items, 2, 4, 4, 1, 15, 90); // after 3 practice days (11, 12, 13)
+    r = readingArea('keys', { items })!;
+    expect(r.level).toBe(r.persist?.rankHW);
+    expect(r.level).not.toBeNull();
   });
 
   it('fewer than READING_PASS.minAttempts, or a low clean share, never passes', () => {

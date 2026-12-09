@@ -8,6 +8,7 @@ import '../src/engine/topics';
 import { daAreaTiers, daLearner, daPlan } from '../src/ui/dailyPlan';
 import { registerProgressStores } from '../src/ui/courseProgress';
 import type { PathView } from '../src/engine/path';
+import { promote, readingTries, readyAtOf, ROUND_RETRY_DAYS } from '../src/engine/promotion';
 import { courseAreas } from '../src/engine/progressView';
 import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { families } from '../src/engine/drills/plan';
@@ -38,7 +39,7 @@ function threeLearned(): RepPieceLike[] {
       for (let k = j + 1; k < pool.length; k++) {
         const xs = [pool[i], pool[j], pool[k]];
         if (new Set(xs.map((x) => PIECE_FACTS[x.id].t)).size >= 2 && new Set(xs.map((x) => charClassOf(x))).size >= 2)
-          return xs.map((x) => ({ id: libraryPieceId(x.id), libId: x.id, instrument: 'piano', plan: planOf([run(0), run(1)]) }));
+          return xs.map((x) => ({ id: libraryPieceId(x.id), libId: x.id, instrument: 'piano', plan: planOf([run(0), run(1), run(3)]) }));
       }
   throw new Error('no such set in the library');
 }
@@ -82,5 +83,42 @@ describe('the doses follow the one engine (DA §3.4: area level ≥ 3)', () => {
     } finally {
       registerProgressStores({ axis: null });
     }
+  });
+});
+
+describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through the one shared ready → round structure', () => {
+  it('progressView calls promote() for exactly the Reading and the Repertoire rows; nothing else implements a round for them', () => {
+    const pv = readFileSync('src/engine/progressView.ts', 'utf8');
+    expect(pv.match(/\bpromote\(/g)?.length).toBe(2);
+    const others = srcFiles('src').filter((f) => !/progressView\.ts$|promotion\.ts$/.test(f) && /\bpromote\(\{/.test(readFileSync(f, 'utf8')));
+    expect(others).toEqual([]);
+  });
+  const D = (d: number) => Date.UTC(2026, 10, 1 + d, 12);
+  const day = (d: number) => new Date(D(d)).toISOString().slice(0, 10);
+  it('promote: ready alone never promotes; a passing round after the ready day does; a failed one waits 3 practice days', () => {
+    const base = { ready: 3, hw: null, readyAt: (t: number) => (t <= 3 ? D(1) : null), practiceDays: [1, 2, 3, 4, 5, 6, 7].map(day) };
+    expect(promote({ ...base, tries: () => [] })).toEqual({ level: null, hw: null, waiting: 3, retryIn: null });
+    expect(promote({ ...base, tries: () => [{ at: D(1) + 1, day: day(1), pass: true }] }).level).toBeNull();
+    expect(promote({ ...base, tries: () => [{ at: D(2), day: day(2), pass: true }] }).level).toBe(3);
+    const fail = { at: D(2), day: day(2), pass: false };
+    expect(promote({ ...base, practiceDays: [day(2)], tries: () => [fail] }).retryIn).toBe(ROUND_RETRY_DAYS);
+    expect(promote({ ...base, tries: () => [fail, { at: D(4), day: day(4), pass: true }] }).level).toBeNull();
+    expect(promote({ ...base, tries: () => [fail, { at: D(6), day: day(6), pass: true }] }).level).toBe(3);
+  });
+  it('promote: the high-water never falls; a round at a lower ready tier still promotes to it', () => {
+    expect(promote({ ready: 2, hw: 4, readyAt: () => D(1), tries: () => [], practiceDays: [] }).level).toBe(4);
+    const r = promote({ ready: 4, hw: null, readyAt: (t) => (t <= 2 ? D(1) : t <= 4 ? D(5) : null), tries: (t) => (t <= 2 ? [{ at: D(3), day: day(3), pass: true }] : []), practiceDays: [] });
+    expect(r).toEqual({ level: 2, hw: 2, waiting: 4, retryIn: null });
+  });
+  it('readyAtOf / readingTries', () => {
+    const ps = [1, 2, 3, 4].map((i) => ({ exerciseId: `e${i}`, tier: i, at: D(i) }));
+    expect(readyAtOf(ps, 2)).toBe(D(4));
+    expect(readyAtOf(ps, 4)).toBe(D(4));
+    expect(readyAtOf(ps, 5)).toBeNull();
+    const at = (d: number, h: number) => new Date(Date.UTC(2026, 10, 1 + d, h)).toISOString();
+    const xs = [9, 10, 11, 12, 13].map((h, i) => ({ at: at(3, h), day: day(3), clean: i !== 1, tier: 3 }));
+    expect(readingTries(xs, 3, D(1))).toEqual([{ at: Date.parse(at(3, 12)), day: day(3), pass: true }]);
+    expect(readingTries(xs, 4, D(1))).toEqual([]);
+    expect(readingTries(xs.slice(0, 3), 3, D(1))).toEqual([]);
   });
 });

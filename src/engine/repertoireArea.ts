@@ -15,10 +15,11 @@ import { libraryFor, libraryItem, libraryPieceId } from '../content/classicalLib
 import { labelOf } from '../content/library/pieceLabels';
 import { PIECE_FACTS } from '../content/library/pieceFacts';
 import { estimateLevel, modelOf, modelOfTable } from './piece/pieceDifficulty';
-import { charClassOf, DELTA, REP_PREFIX, repPassOf, repStateOf, tonicOf, type CharClass, type RepCtx, type RepState } from './piece/repState';
+import { charClassOf, DELTA, performanceRuns, REP_PREFIX, repPassOf, repStateOf, tonicOf, type CharClass, type RepCtx, type RepState } from './piece/repState';
 import type { PlanState } from './piece/coach';
 import type { Piece } from './piece/score';
 import { pieceInstrument } from './piece/instrument';
+import { localDayOf } from './localDay';
 
 export { pieceInstOfCourse };
 
@@ -94,13 +95,15 @@ export interface RepAreaInputs {
   exercises: AxisExercise[];
   passes: AxisPass[];
   /** Per stored piece of this instrument: its state (the list, the headline, refresh invitations). */
-  pieces: { key: string; libId?: string; state: RepState }[];
+  pieces: { key: string; libId?: string; state: RepState; /** §4.2 its performance runs (the promotion round's evidence). */ perf: { at: string; pass: boolean }[] }[];
+  /** The distinct local days with a piece take (the round's retry rule). */
+  days: string[];
 }
 
 /** §2.6 the area's inputs for a course (empty when the course has no piece source). */
 export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string): RepAreaInputs {
   const inst = pieceInstOfCourse(course);
-  if (!inst) return { exercises: [], passes: [], pieces: [] };
+  if (!inst) return { exercises: [], passes: [], pieces: [], days: [] };
   const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst);
   const lib = libraryExercises(inst);
   const own: AxisExercise[] = [];
@@ -111,11 +114,12 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
     const ctx = repCtxOf(sp, now);
     const state = repStateOf(sp.plan, ctx);
     const key = pieceKeyOf(sp);
-    out.push({ key, ...(sp.libId ? { libId: sp.libId } : {}), state });
+    out.push({ key, ...(sp.libId ? { libId: sp.libId } : {}), state, perf: performanceRuns(sp.plan, ctx, state.u ?? (state.sections.length ? Math.min(...state.sections.map((x) => x.u)) : null)) });
     // an own piece is an exercise at its credited estimate (a library excerpt kept under its own id: its record only)
     if (!libIds.has(REP_PREFIX + key) && !sp.libId && ctx.level !== null) own.push({ id: REP_PREFIX + key, tier: clampTier(ctx.level - (ctx.verified ? 0 : DELTA)), available: true, keys: ctx.tonic === null ? 0 : 1, ...(ctx.tonic === null ? {} : { keySet: [ctx.tonic] }), cls: ctx.cls });
     const rec = repPassOf({ pieceKey: key, tierHW: state.tierHW, tonic: ctx.tonic, at: state.at, cls: ctx.cls, ...(ctx.period ? { period: ctx.period } : {}), src: sp.plan.rep?.teacher?.tier !== undefined ? 'teacher' : 'piece' });
     if (rec) passes.push(rec);
   }
-  return { exercises: [...lib, ...own], passes, pieces: out };
+  const days = [...new Set(mine.flatMap((sp) => (sp.plan.log ?? []).map((e) => localDayOf(e.at))))].sort();
+  return { exercises: [...lib, ...own], passes, pieces: out, days };
 }

@@ -120,7 +120,9 @@ describe('mergeRepPasses: a piece learned again higher upgrades its one record (
 
 // The ladder in one rule (§2.6), on real library pieces.
 const libPieces = (level: number) => libraryFor('piano').filter((it) => it.level === level && PIECE_FACTS[it.id] && PIECE_FACTS[it.id].t !== null);
-const learnedPiece = (libId: string, u = 1, d0 = 0): RepPieceLike => ({ id: libraryPieceId(libId), libId, instrument: 'piano', plan: planOf([run(d0, u, { cold: true }), run(d0 + 1, u, { cold: true })]) });
+/** A piece learned on days d0, d0 + 1 (cold), and — unless `perf` is false — played once more, cold and whole, on d0 + 3
+ *  (a performance run: the §4.2 promotion round's evidence). */
+const learnedPiece = (libId: string, u = 1, d0 = 0, perf = true): RepPieceLike => ({ id: libraryPieceId(libId), libId, instrument: 'piano', plan: planOf([run(d0, u, { cold: true }), run(d0 + 1, u, { cold: true }), ...(perf ? [run(d0 + 3, u, { cold: true })] : [])]) });
 const repRow = (pieces: RepPieceLike[], c: CourseId = 'keys') => courseAreas(c, { items: {}, pieces, now: Date.parse(DAY(5)) }).find((a) => a.area === 'repertoire')!;
 
 /** Up to n pieces of a level meeting the wanted spread of keys and classes. */
@@ -231,5 +233,45 @@ describe('§2.7 refresh, the retention trigger (R < 0.7, bps per-bar, lower quar
     const st = repStateOf(withBps([1, 1, 1, 1]), { level: 3, verified: true, now: DAY(30) });
     expect(st.state).toBe('refresh');
     expect(st.tierHW).toBe(3);
+  });
+});
+
+describe('§4.2 the Repertoire promotion round (one performance run, the shared ready → round structure)', () => {
+  const xs = () => pick(3, 3, (x) => keysOf(x) >= 2 && clsOf(x) >= 2)!;
+  it('3 learned pieces make Level 3 READY; the bar names the round; one later cold whole run promotes', () => {
+    const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
+    const r0 = repRow(ps);
+    expect(r0.level).toBeNull();
+    expect(r0.round).toEqual({ tier: 3, kind: 'performance', retryIn: null });
+    expect(r0.bar?.missing).toEqual(['round']);
+    expect(toLevelHint(r0, 'en')).toMatch(/Ready for Level 3/);
+    expect(toLevelHint(r0, 'he')).toMatch(/מוכנים לרמה 3/);
+    // the run that made the tier ready is no round (the same day); a later day's cold whole run is
+    const p0 = ps[0];
+    const ps2 = [{ ...p0, plan: planOf([...p0.plan.log, run(4, 1, { cold: true })]) }, ...ps.slice(1)];
+    const r1 = repRow(ps2);
+    expect(r1.level).toBe(3);
+    expect(r1.round).toBeUndefined();
+    expect(r1.persist?.rankHW).toBe(3);
+  });
+  it('a failed round (taken as one) is no loss: the level stays, a retry counts after 3 more days of practice', () => {
+    const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
+    const p0 = ps[0];
+    const failed = run(4, 1, { cold: true, perf: true, clean: false, acc: 0.8 });
+    const withFail = [{ ...p0, plan: planOf([...p0.plan.log, failed]) }, ...ps.slice(1)];
+    const r0 = repRow(withFail);
+    expect(r0.level).toBeNull();
+    expect(r0.round?.retryIn).toBe(3);
+    expect(toLevelHint(r0, 'en')).toMatch(/Not this time/);
+    // too soon (day 5), then after practice on days 5, 6, 7 a clean run on day 8 promotes
+    const soon = [{ ...p0, plan: planOf([...p0.plan.log, failed, run(5, 1, { cold: true })]) }, ...ps.slice(1)];
+    expect(repRow(soon).level).toBeNull();
+    const later = [{ ...p0, plan: planOf([...p0.plan.log, failed, run(5, 0.5, { cold: true, from: 0, to: 3 }), run(6, 0.5, { cold: true, from: 0, to: 3 }), run(7, 0.5, { cold: true, from: 0, to: 3 }), run(8, 1, { cold: true })]) }, ...ps.slice(1)];
+    expect(courseAreas('keys', { items: {}, pieces: later, now: Date.parse(DAY(9)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
+  });
+  it('a stored promoted high-water is never taken back by a missing round', () => {
+    const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
+    const axis = { passes: () => [], rankHW: () => 3, shownHW: () => 3, barHW: () => null, placedTier: () => null, courseHW: () => null } as never;
+    expect(courseAreas('keys', { items: {}, pieces: ps, axis, now: Date.parse(DAY(5)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
   });
 });
