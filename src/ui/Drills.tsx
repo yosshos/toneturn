@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
@@ -1020,7 +1021,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       items={items}
       todayPart={todayPart}
       head={head(tx.title, onBack, <PlaceSpark place="technique" course={(settings.activeCourse ?? 'keys') as CourseId} lang={lang} />)}
-      channelStrip={<ChannelStrip lang={lang} mix={chMix.mix} strong={chStrong} measured={weekShares(settings.channelWeek, weekOfDay(chDay))} sight={sight ? { drill: sight.drill, done: sight.done } : null} onSight={(d) => setView({ k: 'run', queue: [d], i: 0, from: { k: 'hub' } })} />}
+      channelStrip={<ChannelStrip noMix lang={lang} mix={chMix.mix} strong={chStrong} measured={weekShares(settings.channelWeek, weekOfDay(chDay))} sight={sight ? { drill: sight.drill, done: sight.done } : null} onSight={(d) => setView({ k: 'run', queue: [d], i: 0, from: { k: 'hub' } })} />}
       onFamily={(f) => setView({ k: 'family', f })}
       onFamilyPractise={(f) => setView({ k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: f, rk: `fam:${inst}:${f.id}` })}
       todayLevels={todayTopicLevels}
@@ -1342,11 +1343,6 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       {drums && onKit && <KitCard kit={settings.drumKit} lang={lang} onSetup={onKit} onKit={onKitSave} />}
       {/* DRUMS_NICHE_PLAN d-song L8: drum your own song's form over a typed chord chart. */}
       {drums && <DrumSongCard lang={lang} onRun={onRun} />}
-      {!Object.keys(starts).length && !Object.keys(items).length && (
-        <button className="btn primary" onClick={onTest} data-drills-test="1">
-          {tx.test}
-        </button>
-      )}
       <div className="chips drill-topics" role="tablist" aria-label={lang === 'he' ? 'נושאים' : 'Topics'}>
         {topics.map((x) => (
           <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-topic={x}>
@@ -1432,12 +1428,11 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
         <button className="btn ghost" onClick={onSettings} data-drills-settings="1">
           {tx.settings}
         </button>
-        {(Object.keys(starts).length > 0 || Object.keys(items).length > 0) && (
-          <button className="btn ghost" onClick={onTest}>
-            {tx.test}
-          </button>
-        )}
       </div>
+      {/* SPEC-DESIGN-PASS §6.4: the level test is a quiet row at the end (Me holds its main door), never a full-width primary */}
+      <Rows className="drills-test-row">
+        <Row icon={<RowIcon k="find" />} name={tx.test} onClick={onTest} data-drills-test="1" />
+      </Rows>
     </main>
   );
 }

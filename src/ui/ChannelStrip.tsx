@@ -18,10 +18,12 @@ export interface RunChan {
   force?: 'ear' | 'memory';
 }
 
-export function ChannelStrip({ lang, mix, strong, sight, onSight, measured }: { lang: Lang; mix: Mix; strong: Strong; sight: { drill: Drill; done: boolean } | null; onSight: (d: Drill) => void; /** SPEC-EAR-AND-READING §5: this week's measured shares (every place), beside the target mix. */ measured?: { ear: number; page: number; memory: number } | null }) {
+export function ChannelStrip({ lang, mix, strong, sight, onSight, measured, noMix }: { /** SPEC-DESIGN-PASS §6.4: the Drills hub keeps the daily sight-reading only (the mix lives on Progress › Skills › Charts). */ noMix?: boolean; lang: Lang; mix: Mix; strong: Strong; sight: { drill: Drill; done: boolean } | null; onSight: (d: Drill) => void; /** SPEC-EAR-AND-READING §5: this week's measured shares (every place), beside the target mix. */ measured?: { ear: number; page: number; memory: number } | null }) {
   const he = lang === 'he';
+  if (noMix && !sight) return null;
   return (
     <div className="ch-strip" data-channel-strip="1">
+      {!noMix && (
       <p className="ch-mix" data-channel-mix={`${Math.round(mix.strong * 100)}/${Math.round(mix.weak * 100)}/${Math.round(mix.memory * 100)}`}>
         <b>{he ? 'השבוע' : 'This week'}</b> <span>{mixLine(mix, strong, lang)}</span>
         <small>{mixReason(mix, strong, lang)}</small>
@@ -31,6 +33,7 @@ export function ChannelStrip({ lang, mix, strong, sight, onSight, measured }: { 
           </small>
         )}
       </p>
+      )}
       {sight && (
         <button type="button" className={`ch-sight ${sight.done ? 'done' : ''}`} onClick={() => onSight(sight.drill)} disabled={sight.done} data-sight-dose={sight.done ? 'done' : 'open'}>
           <Icon k={sight.done ? 'check' : 'book'} size={18} />

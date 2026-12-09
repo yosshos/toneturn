@@ -301,7 +301,8 @@ import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTest
 import { jazzFocusOn, jazzOpenIn, toggleJazzFocus } from '../engine/jazzFold';
 import { focusOf, improvStyleFor, logStyleMinutes, migrateStyleFocus, picksOf, styleWeight, weakAreaOf, weightedFocus, withFocus } from '../engine/styleFocus';
 import type { StyleId } from '../engine/styles';
-import { StyleCards } from './StyleTaster';
+import { StyleCards, styleRowLine } from './StyleTaster';
+import { Sheet as KitSheet } from './kit';
 import { focusSuggestions, myAssignments } from '../cloud/teacher';
 import { tasteDrills, tasteLesson } from '../engine/tasteLessons';
 import { realDrills } from '../engine/tasteLessons';
@@ -706,6 +707,8 @@ export function App() {
   const [streakOpen, setStreakOpen] = useState(false);
   // Practice log (SPEC-0.48 §P1): practice away from the app.
   const [logOpen, setLogOpen] = useState(false);
+  // SPEC-DESIGN-PASS §6.2: the Practice page's Styles row opens the style card in a sheet
+  const [stylesOpen, setStylesOpen] = useState(false);
   const saveLog = async (kind: LogKind, minutes: number, xpToday: number, note?: string, yesterday?: boolean) => {
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
     // owner 2026-12-01: yesterday at most (noon local, so the day is unambiguous)
@@ -5135,7 +5138,7 @@ export function App() {
               {csDay && cStage === 'done' && csReal !== 'offer' && <FirstWeekCard lang={s.uiLang} day={csDay} picks={pickProbes(pathView.units)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} />}
               {(progress.ratingEvents?.length ?? 0) > 0 && <NickPrompt lang={s.uiLang} s={s} onChange={updateSettings} />}
               {lastFreeze && settings?.seenFreezeDay !== lastFreeze && gems.streak.count > 0 && (
-                <FreezeToast t={t} count={gems.streak.count} onClose={() => updateSettings({ seenFreezeDay: lastFreeze })} />
+                <FreezeToast t={t} lang={s.uiLang} count={gems.streak.count} onClose={() => updateSettings({ seenFreezeDay: lastFreeze })} />
               )}
               {savedPlacement && (
                 <ResumePlacementCard
@@ -5193,6 +5196,23 @@ export function App() {
       {route === 'arcade' && (
         <PlayScreen
           key={arcadeKey}
+          playExtra={(() => {
+            const line = styleRowLine({ settings: s, lang: s.uiLang, course: courseCtx.active, today: localDay(new Date()), weak: weakAreaOf(ratingsOf(progress)), suggestion: focusSuggest });
+            return line ? (
+              <button type="button" className="c2-tile c2-place" onClick={() => setStylesOpen(true)} data-styles-row="1">
+                <span className="c2-g">
+                  <LineIcon k="improv" />
+                </span>
+                <span className="c2-txt">
+                  <span className="c2-name">
+                    <b>{s.uiLang === 'he' ? 'סגנונות' : 'Styles'}</b>
+                  </span>
+                  <small dir="auto">{line}</small>
+                </span>
+                <LineIcon k="chev" size={16} className="c2-chev" />
+              </button>
+            ) : null;
+          })()}
           status={{
             repertoire: (() => {
               const g = repGoal(s.activeCourse ?? 'ear', repResults(progress.lessons, s.activeCourse ?? 'ear'));
@@ -5627,7 +5647,7 @@ export function App() {
           lang={s.uiLang}
           run={wrun}
           subs={workoutSubs}
-          endCard={styleCardEl()}
+          // §6.6: the style card left the session end (it is the Practice page's Styles row now)
           end={wrun.finished ? { ...sessionEndOf(wrun), badges: s.cleanView ? null : sessionBadges, onBadgesShown: () => setSessionBadges(null) } : undefined}
           resumable={blockResumable(wrun)}
           onPlusFive={() => {
@@ -6467,6 +6487,11 @@ export function App() {
       )}
       {route === 'ghost' && <GhostScreen t={t} settings={s} progress={progress} onBack={() => go('arcade')} onProgress={setProgress} />}
       {route === 'classes' && <AgeGate active={!!user} lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('home')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} /></AgeGate>}
+      {stylesOpen && (
+        <KitSheet lang={s.uiLang} title={s.uiLang === 'he' ? 'סגנונות' : 'Styles'} onClose={() => setStylesOpen(false)} data-styles-sheet="1">
+          <div onClickCapture={(e) => (e.target as HTMLElement).closest('[data-taster-part],[data-taster-start]') && setStylesOpen(false)}>{styleCardEl()}</div>
+        </KitSheet>
+      )}
       {logOpen && <PracticeLogSheet lang={s.uiLang} progress={progress} onSave={(k, m, x, note, y) => void saveLog(k, m, x, note, y)} onClose={() => setLogOpen(false)} />}
       {bellOpen && <BellSheet inbox={inbox} lang={s.uiLang} onClose={() => setBellOpen(false)} onOpenAssignment={openAssignItem} onOpenClasses={() => go('classes')} />}
       {streakOpen && (

@@ -848,13 +848,13 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
               <button
                 className="btn small ctl-btn refresh-concept"
                 data-refresh={refresher.id}
-                aria-label={lang === 'en' ? 'Refresh the idea' : 'רענון הנושא'}
+                aria-label={lang === 'en' ? 'Recap the idea' : 'תזכורת לרעיון'}
                 onClick={() => {
                   ctrl.pause();
                   openRefresher(refresher, () => void ctrl.resume());
                 }}
               >
-                <CtlIcon k="learn" /> <span className="ctl-label">{lang === 'en' ? 'Refresh' : 'רענון'}</span>
+                <CtlIcon k="learn" /> <span className="ctl-label">{lang === 'en' ? 'Recap' : 'תזכורת'}</span>
               </button>
             )}
             {isStaircase && placementSkill && (

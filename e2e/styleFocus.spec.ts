@@ -94,9 +94,13 @@ test.describe('style focus (SPEC-STYLE-FOCUS)', () => {
     await row.screenshot({ path: `${SHOTS}/chips-settings-he.png` });
   });
 
-  test('the style taster card on Today: three parts, a sentence, then add / not now / never (he)', async ({ page }) => {
+  test('the style taster from the Styles row on Practice (§6.2): three parts, a sentence, then add / not now / never (he)', async ({ page }) => {
     await seed(page);
-    await page.goto('/?unlock#/');
+    const openStyles = async () => {
+      await page.goto('/?unlock#/arcade');
+      await page.locator('[data-styles-row]').click();
+    };
+    await openStyles();
     const card = page.locator('[data-style-taster]');
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute('data-taster-step', 'offer');
@@ -111,7 +115,7 @@ test.describe('style focus (SPEC-STYLE-FOCUS)', () => {
       const link = page.locator(`[data-style-taster] [data-taster-part="${part}"]`);
       if (!(await link.count())) continue;
       await link.click();
-      await page.goto('/?unlock#/');
+      await openStyles();
       await expect(page.locator(`[data-style-taster] [data-taster-part="${part}"]`).locator('xpath=..')).toHaveClass(/done/);
     }
     await expect(page.locator('[data-style-taster]')).toHaveAttribute('data-taster-step', 'ask');

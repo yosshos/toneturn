@@ -7,7 +7,7 @@
 // in a bar at the bottom. A calm teacher's tone: no emoji, no exclamation marks.
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Toni } from './Toni';
+import { Button, Stats } from './kit';
 import { Icon, type IconKey } from './icons';
 import { PracticeCalendar } from './OverTimeCharts';
 import { SmallLine } from './ProgressOverTime';
@@ -32,6 +32,7 @@ type Lang = 'he' | 'en';
 const S = {
   min: { he: 'דק׳', en: 'min' },
   week: { he: 'השבוע', en: 'This week' },
+  days: { he: 'ימים', en: 'Days' },
   month: { he: 'החודש', en: 'This month' },
   year: { he: 'השנה', en: 'This year' },
   ofGoal: { he: 'מתוך', en: 'of' },
@@ -138,7 +139,8 @@ function MinutesBars({ g, lang }: { g: Extract<GraphChoice, { kind: 'minutes' }>
 }
 
 function Graph({ g, lang }: { g: GraphChoice; lang: Lang }) {
-  const color = 'var(--hue-instrument, #6250d6)';
+  // §6.6: the calendar and lines in accent tints (never a course hue that may be yellow)
+  const color = 'var(--c2-acc, #6250d6)';
   const title = graphTitle(g)[lang];
   return (
     <section className="se-graph" data-graph-kind={g.kind}>
@@ -241,9 +243,6 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
     <main className="session-end" data-session-end={r.minutes}>
       <div className="se-fold">
         <header className="se-head">
-          <span className="se-toni">
-            <Toni state="proud" size={72} />
-          </span>
           <div>
             <p className="se-min" aria-label={`${r.minutes} ${S.min[lang]}`}>
               <b dir="ltr">{shown}</b> <span>{S.min[lang]}</span>
@@ -279,28 +278,16 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
             ))}
           </ul>
         )}
-        <div className="se-rings">
-          <div className="se-ring-box" data-week-ring={`${ring.nowMin}/${ring.goalMin}`}>
-            <Ring parts={[{ share: ring.goalMin > 0 ? ring.nowMin / ring.goalMin : 0, cls: 'se-arc-week' }]} label={`${S.weekRing[lang]}: ${ring.nowMin} / ${ring.goalMin}`}>
-              <b dir="ltr">{ring.nowMin}</b>
-            </Ring>
-            <span className="se-ring-cap">
-              <b>{S.week[lang]}</b>
-              <small>{`${S.ofGoal[lang]} ${ring.goalMin} ${S.min[lang]}`}</small>
-              {ring.upMin !== null && <small className="se-up" dir="auto">{`▲ ${ring.upMin} ${S.min[lang]} ${S.onLast[lang]}`}</small>}
-            </span>
-          </div>
-          {momentum && (
-            <div className="se-ring-box" data-momentum={momentum.score}>
-              <Ring parts={[{ share: momentum.persistence / 50, cls: 'se-arc-persist' }, { share: momentum.progress / 50, cls: 'se-arc-progress' }]} label={`${S.momentum[lang]} ${momentum.score}: ${S.persistence[lang]} ${Math.round(momentum.persistence)}, ${S.progress[lang]} ${Math.round(momentum.progress)}`}>
-                <b dir="ltr">{momentum.score}</b>
-              </Ring>
-              <span className="se-ring-cap">
-                <b>{S.momentum[lang]}</b>
-                <small className={momentum.score >= BOOST_AT ? 'se-boost' : ''}>{momentumLine(momentum)[lang]}</small>
-              </span>
-            </div>
-          )}
+        {/* SPEC-DESIGN-PASS §6.6: the rings become Stat3 — This week · Momentum · Days (one source: learnerWeek, §5.2) */}
+        <div className="se-stat3" data-week-ring={`${ring.nowMin}/${ring.goalMin}`} {...(momentum ? { 'data-momentum': momentum.score } : {})} aria-label={`${S.weekRing[lang]}: ${ring.nowMin} / ${ring.goalMin}`}>
+          <Stats
+            items={[
+              { id: 'week', label: S.week[lang], value: <bdi dir="ltr">{`${ring.nowMin} / ${ring.goalMin}`}</bdi>, delta: ring.upMin !== null ? <span dir="auto">{`▲ ${ring.upMin} ${S.onLast[lang]}`}</span> : undefined },
+              ...(momentum ? [{ id: 'momentum', label: S.momentum[lang], value: <bdi dir="ltr">{momentum.score}</bdi> }] : []),
+              { id: 'days', label: S.days[lang], value: <bdi dir="ltr">{ring.days}</bdi> },
+            ]}
+          />
+          {momentum && <p className={`k-note se-mline${momentum.score >= BOOST_AT ? ' se-boost' : ''}`}>{momentumLine(momentum)[lang]}</p>}
         </div>
         {r.stretch && <p className="se-stretch">{stretchText(r.stretch)[lang]}</p>}
       </div>
@@ -328,12 +315,12 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
               <b>{S.raise[lang](r.raiseGoal.to)}</b> <small>{S.raiseWhy[lang]}</small>
             </p>
             <div>
-              <button type="button" className="btn small" onClick={() => (setRaised(true), onRaiseGoal(true))}>
+              <Button size="sm" variant="tonal" onClick={() => (setRaised(true), onRaiseGoal(true))}>
                 {S.yes[lang]}
-              </button>
-              <button type="button" className="btn small ghost" onClick={() => (setRaised(true), onRaiseGoal(false))}>
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => (setRaised(true), onRaiseGoal(false))}>
                 {S.notNow[lang]}
-              </button>
+              </Button>
             </div>
           </section>
         )}
@@ -343,12 +330,12 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
       <LevelUpMoment records={ups.moment} lang={lang} onContinue={ups.dismiss} alsoBadges={luBadges.map((b) => badgeName(b, lang))} />
       {cardNow && badges && <BadgeCard badge={badges.badge} also={badges.also} lang={lang} onDone={() => setCardDone(true)} />}
       <footer className="se-actions">
-        <button type="button" className="btn ghost" onClick={onShare}>
-          <Icon k="share" size={16} /> {S.share[lang]}
-        </button>
-        <button type="button" className="btn primary" onClick={onDone}>
+        <Button size="lg" variant="ghost" icon={<Icon k="share" size={16} />} onClick={onShare} data-se-share="1">
+          {S.share[lang]}
+        </Button>
+        <Button size="lg" variant="primary" onClick={onDone} data-se-done="1">
           {S.done[lang]}
-        </button>
+        </Button>
       </footer>
     </main>
   );

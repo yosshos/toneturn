@@ -56,8 +56,9 @@ for (const lang of ['en', 'he'] as const) {
   test(`technique run: the notation fades by mastery, Show notes brings it back (${lang})`, async ({ page }) => {
     await seed(page, lang);
     await page.goto(`/?unlock=all&lang=${lang}#/drills`);
-    // the hub: the week's channel mix and today's sight dose
-    await expect(page.locator('[data-channel-mix]')).toBeVisible();
+    // the hub: today's sight dose
+    // SPEC-DESIGN-PASS §6.4: the mix lives on Progress › Skills › Charts; the hub keeps the daily sight-reading
+    await expect(page.locator('[data-channel-mix]')).toHaveCount(0);
     await expect(page.locator('[data-sight-dose="open"]')).toBeVisible();
     await page.screenshot({ path: `test-results/channels-hub-${lang}.png` });
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();

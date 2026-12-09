@@ -3,6 +3,7 @@
 
 import { Toni } from './Toni';
 import { Icon } from './icons';
+import { Close } from './kit';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { useAmbient, usePlayOnMount } from './paper/motion';
 import { PaperSheets } from './paper/Sheets';
@@ -340,17 +341,16 @@ export function StreakSheet({
   );
 }
 
-/** "Your freeze kept your 12-day streak" — shown once per used freeze. */
-export function FreezeToast({ t, count, onClose }: { t: Strings; count: number; onClose: () => void }) {
+/** "Your freeze kept your 12-day streak" — shown once per used freeze. SPEC-DESIGN-PASS §6.1: a one-line kit Card with
+ *  the kit Close (no boxed X). */
+export function FreezeToast({ t, count, onClose, lang = 'en' }: { t: Strings; count: number; onClose: () => void; lang?: 'he' | 'en' }) {
   return (
-    <div className="freeze-toast" role="status">
-      <span className="ice fermata" aria-hidden="true">
-        <Icon k="fermata" size={24} />
+    <div className="k-card freeze-k" role="status" data-freeze-toast="1">
+      <span className="freeze-k-ic" aria-hidden="true">
+        <Icon k="fermata" size={20} />
       </span>
-      <span>{fmt(t.freezeUsed, { n: count })}</span>
-      <button className="icon-btn small" onClick={onClose} aria-label={t.done}>
-        <Icon k="close" />
-      </button>
+      <span className="freeze-k-tx">{fmt(t.freezeUsed, { n: count })}</span>
+      <Close lang={lang} onClick={onClose} />
     </div>
   );
 }

@@ -170,7 +170,7 @@ describe('the reward', () => {
     const r = rec(TODAY, 32);
     const out = sessionReward(input({ rec: r, ledger: ledgerOf({ '2026-11-10': 40, '2026-11-17': 20, '2026-11-23': 30, [TODAY]: 32, '2026-02-01': 60 }), stretchMs: 18 * M, tomorrow: { minutes: 30, first: { he: 'סולם לה במול מז׳ור', en: 'the A♭ major scale' } }, parts: [{ he: 'טכניקה', en: 'technique' }] }));
     expect(out.minutes).toBe(32);
-    expect(out.ring).toEqual({ nowMin: 62, goalMin: 150, lastWeekMin: 20, upMin: 42 });
+    expect(out.ring).toEqual({ nowMin: 62, goalMin: 150, lastWeekMin: 20, upMin: 42, days: 2 });
     expect(Math.round(out.totals.weekMs / M)).toBe(62);
     expect(Math.round(out.totals.monthMs / M)).toBe(122);
     expect(Math.round(out.totals.yearMs / M)).toBe(182);

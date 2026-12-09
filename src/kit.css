@@ -61,6 +61,11 @@
 /* ───────── 4.2 card and rows ───────── */
 .k-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 0 0 10px; box-shadow: none; min-width: 0; color: var(--ink); }
 .k-card.k-flush { padding: 2px 12px; }
+/* §6.1 the freeze notice: one line, the kit Close */
+.k-card.freeze-k { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; }
+[dir='rtl'] .k-card.freeze-k { padding: 6px 14px 6px 6px; }
+.freeze-k-ic { color: var(--c2-acc); display: inline-flex; flex: none; }
+.freeze-k-tx { flex: 1; min-width: 0; font: 500 0.875rem var(--font, inherit); }
 .k-card-hd { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; min-width: 0; }
 .k-flush > .k-card-hd { margin: 10px 2px 2px; }
 .k-card-tt { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; }
@@ -402,3 +407,9 @@
   .me-two-set .settings-embedded { padding-top: 0; max-width: none; }
   .me-two-set .settings-embedded .screen-head { min-height: 0; margin-top: 4px; }
 }
+.drills-test-row { margin-top: 14px; }
+/* §6.6 the session end: Stat3 for the week, the momentum line under it, a 12 px spacer above the sticky actions */
+.se-stat3 .k-stats { margin: 0; }
+.se-stat3 .se-mline { margin: 6px 0 0; }
+:root:root .session-end .se-more { padding-bottom: 12px; }
+:root:root .session-end .se-actions .k-btn { width: 100%; }

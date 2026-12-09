@@ -325,7 +325,7 @@ export const GAME_GLYPH: Record<string, GlyphKind> = {
 };
 const CAT_COLOR: Record<string, string> = { ear: DOMAIN_COLOR.ear, rhythm: DOMAIN_COLOR.rhythm, memory: DOMAIN_COLOR.harmony, read: DOMAIN_COLOR.theory, voice: DOMAIN_COLOR.voice, instrument: DOMAIN_COLOR.play, social: '#EDE6F7' };
 
-export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline, onGhost, onDaily, onPuzzle, onGame2, onBoard, lang = 'en', hub }: { onBoard?: () => void; status?: Partial<Record<string, string>>; t: Strings; progress: Progress; onGame: (k: GameKind) => void; onTrueFalse: () => void; onDuel: () => void; onOnline: () => void; onGhost: () => void; onDaily: () => void; onPuzzle: () => void; onGame2?: (id: (typeof GAMES2)[number]['id']) => void; lang?: 'he' | 'en'; /** The Practice hub (owner 2026-11-08): opens a place or a tool by its registry id (App's navOpen, the side menu's opener too); without it the page is the games list only. */ hub?: (id: NavId) => void }) {
+export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline, onGhost, onDaily, onPuzzle, onGame2, onBoard, lang = 'en', hub, playExtra }: { /** §6.2: the Styles row, last under Play (App builds it; absent when the style card has nothing). */ playExtra?: React.ReactNode; onBoard?: () => void; status?: Partial<Record<string, string>>; t: Strings; progress: Progress; onGame: (k: GameKind) => void; onTrueFalse: () => void; onDuel: () => void; onOnline: () => void; onGhost: () => void; onDaily: () => void; onPuzzle: () => void; onGame2?: (id: (typeof GAMES2)[number]['id']) => void; lang?: 'he' | 'en'; /** The Practice hub (owner 2026-11-08): opens a place or a tool by its registry id (App's navOpen, the side menu's opener too); without it the page is the games list only. */ hub?: (id: NavId) => void }) {
   const courseNow = useCourse();
   const { active: course, examPrep, setExamPrep, jazzOn } = courseNow;
   // 2026-12-04: the places and tools come from the navigation registry, the side menu's own lists.
@@ -476,6 +476,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
                     </button>
                   );
                 })}
+                {g.id === 'play' && playExtra}
               </div>
             );
           })}

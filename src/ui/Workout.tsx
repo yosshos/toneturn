@@ -1,6 +1,7 @@
 // Today's workout (spec AH): the first card on Home, a calm editor (W17), and the run screen for blocks that are
 // not lessons (practice timer, game, vocal) plus the end summary with one-tap feedback (W11).
 
+import { LineIcon } from './LineIcon';
 import { Iso } from './Iso';
 import { Icon } from './icons';
 import { SessionEnd, type SessionEndProps } from './SessionEnd';
@@ -625,7 +626,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
           {tx.adjust}
         </button>
         <button className="link st-tlink wk-edit-link" onClick={onEdit} data-wk-edit="1">
-          {tx.editLink} <Icon k="next" size={12} className="flip-rtl" />
+          <LineIcon k="pencil" size={14} /> {tx.editLink}
         </button>
       </div>
     </section>
