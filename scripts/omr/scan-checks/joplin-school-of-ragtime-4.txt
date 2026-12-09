@@ -1,0 +1,16 @@
+# Joplin, School of Ragtime (New York: Scott Joplin, 1908), Exercise No. 4. IMSLP scan (archive.org mirror
+# imslp-of-ragtime-joplin-scott), page 2. The grand staff only: the printed upper staff (the rhythm without syncopation,
+# "not to be played") is left out. Read bar by bar from the scan; the Audiveris 5.11 draft read the right hand only, as
+# a 4/4 piece with a pickup, and was used as a start (changed: 2/4 bars as printed; the whole left hand read from the
+# scan). Bar 4: the left hand's E4 is a quarter on its own stem (voice 4; its second beat is not printed).
+@ fifths=0 time=2/4 clef1=G clef2=F pickup=0
+1 1: [a4,a5]:16 c5 f5 [a4~,a5~] [a4,a5] c5 d#5 f#5
+1 3: [f3,a3,c4,f4]:8 [f3,a3,c4,f4] [f#3,a3,c4,d#4] [a3,c4,d#4]
+2 1: g5:16 c5 e5 [g4~,g5~] [g4,g5] g4 c5 e5
+2 3: [g3,c4,e4]:8 [g3,c4,e4] [g3,c4,e4] [g3,c4,e4]
+3 1: [g4,g5]:16 b4 d5 [g4~,g5~] [g4,g5] b4 d5 g5
+3 3: [g3,b3,f4]:8 [g3,b3,f4] [g3,b3,f4] [g3,b3,f4]
+4 1: c5:4 [c5,e5,c6]:8 r
+4 3: c4:8 g3 c3 r
+4 4: e4:4 r
+4 :|

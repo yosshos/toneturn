@@ -16,7 +16,7 @@
 //     levels at u, and the model's own level at the target).
 //
 // Weights: `PIECE_W` (fitted by tests/pieceDifficulty.test.ts's coordinate search, PIECE_FIT=1). The library holds no
-// verified label yet (every `levelBasis` is a hint: content/library/pieceLabels.ts), so the fit is PROVISIONAL, against
+// verified label at fit time (every `levelBasis` was a hint), so the fit is PROVISIONAL, against
 // the hint labels with a 2-fold hold-out; the spec's targets (Spearman ≥ 0.80, ±1 ≥ 70 %, |bias| ≤ 0.3 on verified
 // labels) cannot be checked until labels are verified (owner Q6). Until then a library piece's level comes from its label
 // (discounted by δ, §2.10) and the model supplies only Δ(u), the drop with tempo (§2.4), which needs only the ratio of the
@@ -93,7 +93,10 @@ export const FREE_OF: Record<keyof FreeFeatures, FreeK> = {
  *   2-fold hold-out      A→B: 0.73 / 62 % / −0.14;  B→A: 0.74 / 50 % / +0.15
  *   (v2 `difficultyOf` on 4-bar windows, the spec's §2.3 table: 0.62 / 37 % / +2.49)
  *   median predicted by label 0…8: 0.9, 2.3, 3.6, 4.3, 4.2, 4.0, 4.9, 5.4, 6.2 (the top still saturates)
- * The spec's targets (0.80 / 70 % / 0.3) are for VERIFIED labels; none exist yet (pieceLabels.ts). Refit when they do.
+ * The spec's targets (0.80 / 70 % / 0.3) are for VERIFIED labels. 2026-12-10: 135 piano pieces carry one (pieceLabels.ts);
+ * these weights on them: ρ 0.764, ±1 64 %, bias −0.50 (they read the verified set at ρ 0.781 against its old hints). A fit
+ * on the verified set alone: 2-fold hold-out ρ 0.72 / 0.74, ±1 64 % / 69 %; the hint hold-out falls to ρ 0.62. Not refitted
+ * (the targets are not reached either way); see the research report of 2026-12-10.
  */
 export const PIECE_W: { free: Record<keyof FreeFeatures, number>; amp: Rates; ref: Rates } = {
   free: { chord: 30, stretch: 30, black: 375, keysig: 82, acc: 896, ledger: 15, tuplet: 80, sync: 393, voice2: 151, held: 20, melacc: 184, diverge: 102, contour: 10, cross: 96 },
