@@ -61,7 +61,7 @@ import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { axisOf as voiceAxisDef } from '../engine/axes';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { localDayOf } from '../engine/localDay';
-import { nextVisit, type VisitCand } from '../engine/drills/select';
+import { nextVisit, pieceLinkBonus, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 
 const COVER_KEY = 'toneturn.daCover';
 export function loadCover(): CoverLog {
@@ -122,6 +122,9 @@ export interface Ctx {
   /** The learner's current classical-library piece (its stored id, Pieces.currentLibraryPiece): the Repertoire block may
    *  offer it, through the offer gate (selector 'da.piece'). */
   currentPiece?: string | null;
+  /** SPEC-REPERTOIRE-READING §2.9 (c): the drill links of the learner's pieces in progress (ui/pieceLinks.ts): the matrix
+   *  picks give their family in the passage's key extra need, and a block holding one says "Used in your piece". */
+  pieceLinks?: readonly PieceLinkLike[];
   /** SPEC-VOICE-2 §4.4: the voice course's inputs (the vocal progress, the synced rows) and whether a microphone is on. */
   voice?: { vocal?: Progress['vocal']; axisRows?: Progress['axisRows']; mic: boolean };
 }
@@ -383,7 +386,9 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
       const ks = pick(axis, m);
       const first = ks.length ? cellsByKey.get(ks[0]) : undefined;
       if (!first) return null;
-      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks }, picked: ks };
+      // §2.9 (c): a block holding a drill of a piece in progress says so ("Used in your piece")
+      const piece = ks.some((k) => { const x = cands.find((y) => y.key === k); return !!x && pieceLinkBonus(c.pieceLinks, x.fam, x.root, x.group === 'minor') > 0; });
+      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}) }, picked: ks };
     },
     warmTarget: (ks) => ({ kind: 'rubato', cells: ks }),
     input: () => c.input,
@@ -589,7 +594,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const usedRung = new Set<string>();
   const famOf = (k: string) => cands.find((x) => x.key === k)?.fam ?? '';
   const pick = (axis: string, minutes: number): string[] => {
-    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day });
+    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}) });
     return ks;
   };
   const claim = (ks: string[]) => {

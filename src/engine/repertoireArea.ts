@@ -16,7 +16,10 @@ import { libraryFor, libraryItem, libraryPieceId } from '../content/classicalLib
 import { labelOf } from '../content/library/pieceLabels';
 import { PIECE_FACTS } from '../content/library/pieceFacts';
 import { estimateLevel, modelOf, modelOfTable } from './piece/pieceDifficulty';
-import { charClassOf, DELTA, performanceRuns, REP_PREFIX, repPassOf, repStateOf, tonicOf, type CharClass, type RepCtx, type RepState } from './piece/repState';
+import { charClassOf, DELTA, performanceRuns, REP_PREFIX, repPassOf, repStateOf, runOk, spanOf, tonicOf, type CharClass, type RepCtx, type RepState } from './piece/repState';
+import { figuresOfLibrary } from './library/techSpans';
+import { passageFigures, type Figure } from './piece/passageFigures';
+import { passageTransfers, type PassageTake, type XferPass } from './library/transfer';
 import type { PlanState } from './piece/coach';
 import type { Piece } from './piece/score';
 import { pieceInstrument } from './piece/instrument';
@@ -91,6 +94,56 @@ function barNotesOf(p: Pick<Piece, 'notes'>): Record<number, number> {
   const out: Record<number, number> = {};
   for (const n of p.notes) out[n.bar] = (out[n.bar] ?? 0) + 1;
   return out;
+}
+
+// ---------------------------------------------------------------- technique inside pieces (§2.9, P4)
+
+const UPLOAD_FIGS = new Map<string, Figure[]>();
+/** A stored piece's technique figures: a library piece's table (hand-checked spans over the detector's), an upload's
+ *  from its own notes (cached per piece and note count). */
+export function pieceFigures(sp: Pick<RepPieceLike, 'id' | 'libId' | 'instrument' | 'plan' | 'piece'>): Figure[] {
+  const it = sp.libId ? libraryItem(sp.libId) : undefined;
+  if (it) return figuresOfLibrary(it);
+  const p = sp.piece;
+  if (!p || !p.notes.length) return [];
+  const k = `${sp.id}|${p.notes.length}|${sp.plan.target}`;
+  const hit = UPLOAD_FIGS.get(k);
+  if (hit) return hit;
+  const inst = pieceInstrument(sp.instrument).id === 'guitar' ? 'guitar' : 'piano';
+  const figs = passageFigures({ title: '', source: 'musicxml', ...p, bars: p.bars } as Piece, { target: sp.plan.target || p.tempo || 100, instrument: inst });
+  UPLOAD_FIGS.set(k, figs);
+  return figs;
+}
+
+/** §2.9 (b) the transfer records of the learner's pieces on one course (every axis; the caller keeps its own axis's by
+ *  `axisOfFamily`). The takes: every logged take that is not a first contact, with its bars and u; clean by runOk. */
+export function transferPasses(course: CourseId, pieces: readonly RepPieceLike[], now?: string): XferPass[] {
+  const inst = pieceInstOfCourse(course);
+  if (!inst) return [];
+  const out: XferPass[] = [];
+  for (const sp of pieces) {
+    if (pieceInstrument(sp.instrument).id !== inst || !sp.plan.log?.length) continue;
+    const figs = pieceFigures(sp);
+    if (!figs.length) continue;
+    const ctx = repCtxOf(sp, now);
+    const target = sp.plan.target || sp.piece?.tempo || 100;
+    const takes: PassageTake[] = [];
+    for (const e of sp.plan.log) {
+      if (e.fc) continue;
+      const span = spanOf(sp.plan, e);
+      if (!span) continue;
+      takes.push({ at: e.at, from: span[0], to: span[1], u: e.u ?? e.tempo / target, clean: runOk(e, ctx.level, ctx.barNotes), ...(e.be ? { be: e.be } : {}) });
+    }
+    out.push(...passageTransfers(figs, takes, { inst: inst === 'guitar' ? 'guitar' : 'piano', dropAt: ctx.model ? (u) => ctx.model!.dropAt(u) : undefined }));
+  }
+  // one cell per (family, tier, key) over all pieces: the earliest
+  const m = new Map<string, XferPass>();
+  for (const p of out) {
+    const k = `${p.exerciseId}|${p.key}`;
+    const cur = m.get(k);
+    if (!cur || p.at < cur.at) m.set(k, p);
+  }
+  return [...m.values()];
 }
 
 export interface RepAreaInputs {

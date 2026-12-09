@@ -62,12 +62,13 @@ import { verdictOfStars } from '../engine/drills/analyze';
 import { catalog, generate, type FamilyDef } from '../engine/drills/generate';
 import { drumMicOf, VOICE_PERC } from '../engine/drumKit';
 import { guitarCatalog } from '../engine/drills/guitar';
-import { levelDrills } from '../engine/drills/plan';
+import { levelDrills, levelKeys } from '../engine/drills/plan';
 import { listenCard, tuneSlotLevels } from '../engine/practiceMethod';
 import { noteTakeDetail, resetCalibUpload, syncCalibTraces, syncTakeDetails } from '../cloud/calibUpload';
 import { setDetailSink } from '../engine/takeDetail';
 import { takeLastCoachLine } from '../storage/lastCoachLine';
 import { currentLibraryPiece, loadPieces as loadStoredPieces, piecesDue } from '../storage/pieceStore';
+import { pieceLevelsOf, pieceLinksOf, type PieceLinkOf } from './pieceLinks';
 import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
 import { emptyTally, tallyTake, takeChannel, type ChannelTally } from '../engine/assignChannel';
 import { activeSince, holdPracticeScreen, installActivity, lastInputAt, noteActivity, takeBusy } from './activity';
@@ -3211,6 +3212,27 @@ export function App() {
   /** SPEC-PATH-TODAY-PRACTICE §3.1: a path step's home in Practice ("keep practising now"): a piece's page, a technique
    *  level's family, Licks, Licks › Transcribe, a topic's practice. Null when the step has no home there. */
   const [drillsFamily, setDrillsFamily] = useState<FamilyDef | null>(null);
+  /** SPEC-REPERTOIRE-READING §2.9 (c): a piece passage's drill, one tap — the level's page on the passage's key (when the
+   *  level is played in it; else the level's usual key), else its family. */
+  const openPieceDrill = (id: string, key: number, minor: boolean) => {
+    if (!settings) return;
+    const ds = drillSettingsOf(settings);
+    const lv = techLevel(id);
+    const ks = lv ? levelKeys(lv, ds.keyOrder).map((k) => ((k % 12) + 12) % 12) : [];
+    const k = ks.includes(((key % 12) + 12) % 12) ? ((key % 12) + 12) % 12 : rungKeyOf(id, ds);
+    const fam = [...catalog(), ...guitarCatalog()].find((f) => f.levels.some((l) => l.id === id)) ?? null;
+    endRun();
+    if (k === null) {
+      if (fam) (setDrillsFamily(fam), go('drills'));
+      return;
+    }
+    setDrillsFamily(null);
+    setDrillsLevel({ id, wayIn: 'practice' });
+    setDrillsKey(k);
+    setDrillsGroup(lv?.keys === 'minor' || (minor && lv?.keys !== 'major') ? 'minor' : 'major');
+    setDrillsNonce((n) => n + 1);
+    go('drills');
+  };
   const stepHome = (x: UnitStep): (() => void) | null => {
     const st = x.step;
     if (st.rep) return () => openRep({ piece: pieceKey({ kind: 'rep', course: st.rep!.course, id: st.rep!.id }) });
@@ -3731,12 +3753,15 @@ export function App() {
   const wasHome = useRef(false);
   // the current classical-library piece (the workout's Repertoire block may offer it)
   const [curPiece, setCurPiece] = useState<string | null>(null);
+  // SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (the workout's picks, the Drills marks)
+  const [pieceLinks, setPieceLinks] = useState<PieceLinkOf[]>([]);
+  const pieceLevels = useMemo(() => pieceLevelsOf(pieceLinks), [pieceLinks]);
   useEffect(() => {
     if (route === 'pieces') return;
     let live = true;
     // the light store (storage/pieceStore.ts), not the Pieces screen chunk: Today never waits for the piece coach
     void loadStoredPieces()
-      .then((ps) => live && (setPiecesDueN(piecesDue(ps, today).length), setCurPiece(currentLibraryPiece(ps)?.id ?? null)))
+      .then((ps) => live && (setPiecesDueN(piecesDue(ps, today).length), setCurPiece(currentLibraryPiece(ps)?.id ?? null), setPieceLinks(pieceLinksOf(ps, today, settings?.activeCourse === 'guitar' ? 'guitar' : 'piano'))))
       .catch(() => {});
     return () => {
       live = false;
@@ -3777,7 +3802,7 @@ export function App() {
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}) });
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ...(pieceLinks.length ? { pieceLinks } : {}), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}) });
         if (da) return { blocks: withTeacher(da.blocks, teacherTp), reason: null, da };
       } catch (e) {
         console.warn('daily plan: falling back to the classic workout', e);
@@ -3787,7 +3812,7 @@ export function App() {
     const why = sessionReason(inp);
     return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, dsW.emphasis, mainStyle)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
+  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, pieceLinks, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
   // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block — never
   // the full-length plan (src/engine/comeback.ts; the plan builders stay as they are). A saved default is left alone.
   const comeback = useMemo(() => {
@@ -5767,6 +5792,7 @@ export function App() {
           settings={s}
           onRates={(f) => updateSettings((cur) => ({ learnerRates: f(cur.learnerRates) }))}
           openId={engineArg(location.hash)}
+          onDrill={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openPieceDrill : undefined}
           onLibrary={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openClassical : undefined}
           // SPEC-BADGES B7: the From-memory whole-piece run writes the `piece:` facts (R03)
           onByHeart={(id, bars, bpm) => void store.recordPieceMemory(id, bars, bpm).then(setProgress)}
@@ -6129,6 +6155,7 @@ export function App() {
           }}
           openFamily={drillsFamily}
           openLevel={drillsLevel?.id ?? null}
+          pieceLevels={pieceLevels}
           wayIn={drillsLevel?.wayIn}
           whereOf={(id) => whereOfStep(`tech:${id}`)}
           onWhere={() => (setDrillsKey(null), setDrillsLevel(null), go('path'))}

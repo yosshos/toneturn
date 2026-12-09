@@ -14,6 +14,13 @@
 .cl-map li { flex: var(--w, 1) 1 0; min-width: 2px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--c2-acc, #6250d6) 30%, var(--card, #fff)); overflow: hidden; }
 .cl-map li.spot { background: var(--c2-acc, #6250d6); }
 .cl-map-cap { margin: 0 0 8px; }
+/* SPEC-REPERTOIRE-READING §2.9 (c): the piece's technique passages, each one tap into its drill (one line each) */
+.pc-links { margin: 0 0 6px; padding: 0; list-style: none; }
+.pc-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.08)); background: none; color: inherit; font: inherit; font-size: 0.9rem; text-align: start; cursor: pointer; }
+.pc-link-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pc-link-what { overflow-wrap: anywhere; }
+.pc-link-bars { color: var(--ink-dim, #6b6380); font-size: 0.8rem; }
+.pc-link > svg { flex: none; color: var(--c2-acc, #6250d6); }
 .cl-meet-go { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; }
 .cl-focus { margin: 0; }
 .cl-hidden { margin: 0; padding: 22px 12px; border-radius: 12px; text-align: center; background: var(--card-2, #eee8f5); color: var(--ink-dim, #6b6380); }

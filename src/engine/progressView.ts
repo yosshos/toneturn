@@ -31,7 +31,8 @@ import { coldFreshSince, coldTakesOf, coldTakeTries } from './areaRound';
 import { itemPass, PASS_SHARE } from './drills/ladder';
 import type { CourseId } from './courses';
 import { D4_EAR_FAMILIES, READ_FAMILIES } from './drills/channel';
-import { pieceInstOfCourse, repAreaInputs, type RepPieceLike } from './repertoireArea';
+import { pieceInstOfCourse, repAreaInputs, transferPasses, type RepPieceLike } from './repertoireArea';
+import { xferFamily } from './library/transfer';
 import { mergeRepPasses } from './axisRank';
 import { freshCount, freshReadingAttempts, readingPassRecords, type FreshChannel, type ReadingAttempt } from './measure/readingRank';
 import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
@@ -203,6 +204,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     if (!byAxis.has(ax)) byAxis.set(ax, []);
     if (home) byAxis.get(ax)!.push({ st, ...home });
   }
+  // SPEC-REPERTOIRE-READING §2.9 (b): clean technique passages inside piece runs, as transfer records on their family's axis
+  const xferAll = transferPasses(course, src.pieces ?? [], new Date(src.now ?? Date.now()).toISOString());
   return axesOf(course).map((axis): AreaRow => {
     if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
     if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
@@ -229,6 +232,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       },
       axis.id,
     );
+    for (const p of xferAll) if (axisOfFamily(course, xferFamily(p.exerciseId) ?? '') === axis.id) passes.push(p);
     // §3.3 rung exercises (Technique): a rung passes by itemPass at rungBpm on the level's items
     if (isTech) {
       const rungT = new Map(played.map((m) => [m.st.itemId, rungTiersOf(course, m.levelId, m.tier)]));

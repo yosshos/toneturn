@@ -39,7 +39,14 @@ export interface AxisPass extends PassRecord {
   src?: 'piece' | 'teacher' | 'std';
   /** SPEC-AREA-MEASURE §5: a fresh pass (first-contact attempts: By ear, Sight-reading, unseen blocks). */
   fresh?: true;
+  /** SPEC-REPERTOIRE-READING §2.9 (b): a transfer record (`xfer:<family>:<tier>`, a clean passage of that family inside a
+   *  piece run; library/transfer.ts). Counts XFER_WEIGHT in the breadth rule, never alone at a tier, never alone a rank. */
+  transfer?: true;
 }
+
+/** §2.9 (b): a transfer record counts this much of a drill pass in the breadth rule (context differs from the isolated
+ *  drill [J]; the bps prior ρ = 0.92 already holds the tempo difference). */
+export const XFER_WEIGHT = 0.5;
 
 /** SPEC-AREA-MEASURE §2.2 (SM §4.4, REP §4.1): the named conditions of an axis beside breadth and keys — the band step
  *  (Comping, Time), the character step (Repertoire), the transfer step (Improvisation: from Level 2 one fresh `blk:`
@@ -124,8 +131,15 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   const need = o.minTwoExercises ? (downward ? 2 : Math.max(2, Math.min(3, avail.length))) : Math.min(3, avail.length);
   const needKeys = Math.min(2, keyUnion(avail).size);
   const above = passes.filter((p) => p.tier >= lo);
-  const have = new Set(above.map((p) => p.exerciseId)).size;
-  const atT = above.some((p) => (creditDown ? p.tier >= t : p.tier === t));
+  // §2.9 (b) the transfer caps: a transfer cell counts XFER_WEIGHT of a drill pass (shown floored, never "1.5 of 3"); at
+  // tier t it stands only beside a drill or a second family's cell; with no drill pass in range nothing ranks
+  const ids = new Map<string, boolean>();
+  for (const p of above) ids.set(p.exerciseId, !!p.transfer);
+  const haveW = [...ids.values()].reduce((s, x) => s + (x ? XFER_WEIGHT : 1), 0);
+  const have = Math.floor(haveW + 1e-9);
+  const atTp = above.filter((p) => (creditDown ? p.tier >= t : p.tier === t));
+  const atT = atTp.some((p) => !p.transfer) || new Set(atTp.map((p) => p.exerciseId)).size >= 2;
+  const drillIn = [...ids.values()].some((x) => !x);
   const keys = new Set(above.filter((p) => p.key !== null).map((p) => p.key)).size;
   const availIds = new Set(avail.map((e) => e.id));
   const bandSource = bandAxis && t >= 2 && (avail as AxisExercise[]).some((e) => e.bandCapable);
@@ -144,8 +158,8 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   // §3.5 the transfer step (Improvisation): from Level 2 one fresh unseen-block record at ≥ lo; waived with no block in range
   const xferSource = conds.includes('transfer') && t >= TRANSFER_FROM && avail.some((e) => e.id.startsWith(BLOCK_PREFIX));
   const xferOk = !xferSource || above.some((p) => p.exerciseId.startsWith(BLOCK_PREFIX));
-  const core = have >= Math.max(1, need) && atT && keys >= needKeys && guardOk && clsOk && perOk && xferOk;
-  return { need, have, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, core, pass: core && bandOk };
+  const core = haveW >= Math.max(1, need) - 1e-9 && atT && drillIn && keys >= needKeys && guardOk && clsOk && perOk && xferOk;
+  return { need, have, haveW, drillIn, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, core, pass: core && bandOk };
 }
 
 /** What tier t still lacks under the same tier test the rank uses (the Repertoire shelf reads it, §6.1: which named
@@ -162,7 +176,7 @@ export function tierGaps(exercises: AxisExercise[], passes: AxisPass[], t: numbe
   const r = tierTest(exercises, passes.filter(counting), t, t, RANK_FIX, conditions, undefined, creditDown);
   if (!r) return null;
   const missing: TierGaps['missing'] = [];
-  if (r.have < r.need || !r.atT) missing.push('exercise');
+  if (r.haveW < r.need - 1e-9 || !r.atT || !r.drillIn) missing.push('exercise');
   if (r.keys < r.needKeys) missing.push('key');
   if (r.clsSource && !r.clsOk) missing.push('character');
   if (r.perSource && !r.perOk) missing.push('period');
@@ -220,7 +234,7 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
     const r = tierTest(i.exercises, passes, next, Math.max(ceiling, next), o, conds, i.checks, !!i.creditDown);
     if (r) {
       const missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer')[] = [];
-      if (r.have < r.need || !r.atT) missing.push('exercise');
+      if (r.haveW < r.need - 1e-9 || !r.atT || !r.drillIn) missing.push('exercise');
       if (r.keys < r.needKeys) missing.push('key');
       if (r.bandSource && !r.bandOk) missing.push('band');
       if (r.clsSource && !r.clsOk) missing.push('character');
