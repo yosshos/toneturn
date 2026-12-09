@@ -336,7 +336,7 @@ export function TodayRefreshCard({ lang, course, onOpen }: { lang: Lang; course:
   if (!list.length) return null;
   const he = lang === 'he';
   return (
-    <Card flush title={he ? (list.length === 1 ? 'יצירה מוכנה לרענון' : `${list.length} יצירות מוכנות לרענון`) : list.length === 1 ? 'A piece ready for a refresh' : `${list.length} pieces ready for a refresh`} caption={he ? 'נגינה קרה אחת, כ־5 דק׳ כל אחת' : 'One cold run, about 5 min each'} className="rs-card rs-today" data-today-refresh={list.length}>
+    <Card flush title={he ? (list.length === 1 ? 'יצירה מוכנה לרענון' : `${list.length} יצירות מוכנות לרענון`) : list.length === 1 ? 'A piece ready for a refresh' : `${list.length} pieces ready for a refresh`} caption={list.length === 1 ? (he ? 'נגינה קרה אחת, כ־5 דק׳' : 'One cold run, about 5 min') : he ? 'נגינה קרה אחת, כ־5 דק׳ כל אחת' : 'One cold run, about 5 min each'} className="rs-card rs-today" data-today-refresh={list.length}>
       <Rows>
         {list.slice(0, 3).map((p) => {
           const it = p.libId ? libraryItem(p.libId) : undefined;
