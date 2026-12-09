@@ -16,7 +16,8 @@ import { shadowDiag } from './diagSite';
 import { DiagLine } from './DiagLine';
 import { lineShown } from '../engine/diagnose/cases';
 import type { RatingEvent } from '../engine/rating';
-import { applyTake, newItem, type LadderResult } from '../engine/drills/ladder';
+import { newItem, type LadderResult } from '../engine/drills/ladder';
+import { applyDrillTake } from '../engine/drills/exerciseGroup';
 import { hasDrawTable, keyName } from '../engine/drills/generate';
 import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
@@ -198,7 +199,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the take's diagnosis on `m.diag` and a DiagTrace; a by-ear take is an
     // ear take (D4)
     const dg = shadowDiag({ site: 'lick', drill, m, played: _p, clickBpm: bpm, timed: true, channel: ch });
-    const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec) });
+    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec) });
     local.current[drill.itemId] = lad.state;
     const n = count.current.takes++;
     if (m.verdict === 'clean') count.current.clean++;

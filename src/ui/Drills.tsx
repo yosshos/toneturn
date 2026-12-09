@@ -125,7 +125,7 @@ import { DEFAULT_CAL, drillSettingsOf } from './drillSettings';
 export { DEFAULT_CAL, drillSettingsOf };
 import { keyName } from '../engine/drills/generate';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
-import { applyTake, drillKeyOf, drillMinorOf, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
+import { drillKeyOf, drillMinorOf, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
@@ -185,7 +185,7 @@ import { drumMicOf, type KitKind } from '../engine/drumKit';
 import { isDrumDrill } from '../engine/drills/events';
 import { LickShareButton } from './LickShare';
 import { PASS_SHARE } from '../engine/drills/ladder';
-import { retentionFor } from '../engine/drills/exerciseGroup';
+import { applyDrillTake } from '../engine/drills/exerciseGroup';
 import { standardIdOfSpec, standardOfSpec } from '../engine/drills/standardRef';
 import { ListenOriginal } from './ListenOriginal';
 import { referenceOf } from '../content/references';
@@ -2485,9 +2485,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // SPEC-FINGERING §9.2.3 (0.182): under the run's fingering stop, "slower" is read against min(goal, the stop's T_S)
     const slowerTake = bpm < fgGoal(drill.itemId, st0.goalBpm ?? 0) * 0.99;
     const coldOk = coach ? coldOkOf(cTake, !!coachRef.current?.probe) : (!drill.click || drill.click === 'all') && !slowerTake && drill.spec.family !== 'licks';
-    // owner 2026-12-08 retention across keys: the day another key of this exercise in its fingering group passed
-    const retainFrom = retentionFor({ ...items, ...local.current }, drill.itemId, drillKeyOf(drill));
-    const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: slowerTake, ...(retainFrom ? { retainFrom } : {}), channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}) });
+    // the one take path (owner 2026-12-08 retention across keys: exerciseGroup.ts applyDrillTake stamps retainFrom)
+    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}) });
     notePresented(drill, m.verdict === 'clean');
     // Studio look: a ladder step cleared above the previous best tempo is the moment (one tap continues).
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');
@@ -3920,7 +3919,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     // §5.5: the level test's fast path is graded + line (the line for 2 s, no credit, no looked mark); it sounds toCell
     const lf = levelFast(d, m, played, defaultChannel(d, stt), measured);
     const ldg = lf ?? markShown(ldg0);
-    const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
+    const lad = applyDrillTake({}, stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
     onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
     setLast(withDiag(m, ldg));
     // Show the marks for a moment, then move on by itself (owner: a mistake should simply move the test on).
@@ -3988,7 +3987,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       const stt = items[d.itemId] ?? newItem(d);
       // Phase 1a (shadow): a channel check is a measured channel — every case graded + line (D4)
       const cdg = levelDiag(d, m, played, c.kind === 'ear' ? 'ear-fresh' : 'page-sight', true);
-      const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: c.kind === 'ear' ? 'ear-fresh' : 'page-sight', activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
+      const lad = applyDrillTake({}, stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: c.kind === 'ear' ? 'ear-fresh' : 'page-sight', activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
       // §4.1: a channel check is its own run — the area and tier of the generated drill's own level
       const lv = levelOfDrill(d);
       const area = lv ? areaOfLevel(course, lv.id) : undefined;

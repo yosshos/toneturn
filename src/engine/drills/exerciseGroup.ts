@@ -3,12 +3,12 @@
 // (ladder.ts itemPass, `retainFrom`). The groups come from the scale fingering tables (generate.ts): the major / minor
 // row of the key, the white-key row (C G D A E; A E D G C minor), B's, F's; the black keys by their left-hand row (the
 // flat keys B♭ E♭ A♭ D♭ share one); for families with no fingering table, the key's accidentals: 0–3 or 4+.
-// Pure; the take path stamps `retainFrom` (TakeOpts.retainFrom) from retentionFor, so every reader of itemPass sees
-// the same pass.
+// Pure; the one take path (applyDrillTake: the drill list and coach, licks in every key, Encore's tempo takes) stamps
+// `retainFrom` (TakeOpts.retainFrom) from retentionFor, so every reader of itemPass sees the same pass.
 
-import type { ItemState } from './types';
+import type { DrillSettings, ItemState, TakeMetrics } from './types';
 import { MAJOR_FINGERING, MINOR_FINGERING } from './generate';
-import { itemPass } from './ladder';
+import { applyTake, itemPass, type LadderResult, type TakeOpts } from './ladder';
 import { localDayOf } from '../localDay';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -16,18 +16,24 @@ const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const MAJOR_ACC = [0, 5, 2, 3, 4, 1, 6, 1, 4, 3, 2, 5];
 const MINOR_TYPES = new Set(['harmonic', 'melodic', 'natural']);
 
-/** The item id's parts when it is a keyed item (generate.ts itemIdOf: family:kind:key:hands:…) in `key`; else null. */
+/** Where the key sits in a keyed item id: generate.ts itemIdOf (family:kind:key:hands:…) at 2; a lick or an Encore
+ *  phrase (licks.ts lickItemId, encore/phrase.ts phraseItemId: lick:id:instrument:key[:hand]) at 3. */
+const keyAt = (p: readonly string[]): number => (p[0] === 'lick' ? 3 : 2);
+
+/** The item id's parts when it is a keyed item in `key`; else null. */
 function keyedParts(itemId: string, key: number): string[] | null {
   if (itemId.includes('~')) return null;
   const p = itemId.split(':');
-  if (p.length < 4 || p[2] !== String(mod12(key))) return null;
+  if (p.length < 4 || p[keyAt(p)] !== String(mod12(key))) return null;
   return p;
 }
 
 /** The exercise an item is a key of (its id without the key), or null for an item with no key in its id. */
 export function exerciseOf(itemId: string, key: number): string | null {
   const p = keyedParts(itemId, key);
-  return p ? [...p.slice(0, 2), '*', ...p.slice(2 + 1)].join(':') : null;
+  if (!p) return null;
+  const at = keyAt(p);
+  return [...p.slice(0, at), '*', ...p.slice(at + 1)].join(':');
 }
 
 const rowSig = (r: { r: number[]; l: number[] }) => `${r.r.join('')}/${r.l.join('')}`;
@@ -40,8 +46,10 @@ export function fingeringGroupOf(itemId: string, key: number): string | null {
   const p = keyedParts(itemId, key);
   if (!p) return null;
   const k = mod12(key);
-  const minor = p.includes('m') || p.some((x) => MINOR_TYPES.has(x));
-  const scale = p.includes('major') || p.some((x) => MINOR_TYPES.has(x));
+  // a lick's id names no mode nor scale: its key's accidentals
+  const lick = p[0] === 'lick';
+  const minor = !lick && (p.includes('m') || p.some((x) => MINOR_TYPES.has(x)));
+  const scale = !lick && (p.includes('major') || p.some((x) => MINOR_TYPES.has(x)));
   if (scale) {
     const row = (minor ? MINOR_FINGERING : MAJOR_FINGERING)[k];
     if (row) {
@@ -85,4 +93,15 @@ export function normalPassDay(st: ItemState, target: number): string | undefined
     if (q.target && q.by === 'normal') return localDayOf(log[k - 1].at);
   }
   return st.last ? localDayOf(st.last) : undefined;
+}
+
+/**
+ * The one take path of a drill-family take (owner 2026-12-08, retention from every activity): the drill list and the
+ * coach (Drills), lick practice in every key (LickTrainer) and Encore's tempo takes apply a take here — the item's
+ * `retainFrom` comes from retentionFor over `items` (every item the learner has, the run's own takes included), then
+ * the ladder's applyTake. No screen calls applyTake or retentionFor itself (tests/retentionSweep).
+ */
+export function applyDrillTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom'> = {}): LadderResult {
+  const retainFrom = opts.test ? undefined : retentionFor(items, state.itemId, state.key);
+  return applyTake(state, metrics, bpm, at, settings, retainFrom ? { ...opts, retainFrom } : opts);
 }
