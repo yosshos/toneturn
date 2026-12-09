@@ -2,8 +2,8 @@
 scripts/omr/scan-checks/<id>.txt (scantext.py format). Gathered by scan_rows_classical.py.
 
 Source note: IMSLP downloads now sit behind a CAPTCHA bot check (not bypassed), so the scans come from archive.org items:
-pre-1930 prints (Schirmer 1910, Wood [191-?], and the Sibley Music Library scan of Universal Edition U.E. 143 [c. 1901-1903]
-for Op. 849, whose archive.org item carries no date or licence field; its date rests on the UE plate)."""
+pre-1930 prints (Schirmer 1910, Wood [191-?], and the Sibley Music Library scan of Universal Edition U.E. 143, undated,
+for Op. 849, whose archive.org item carries no date or licence field; pre-1930 by inference from the firm's founding in 1901)."""
 
 HELLER = dict(composer=dict(en='Stephen Heller', he='סטיבן הלר'), composerKey='Heller', composerBorn=1813, composerDied=1888,
               period='romantic', style='classical', qa='unchecked', instrument='piano', type='etude', licence='Public Domain')
@@ -80,7 +80,9 @@ ROWS = [
                        '(library card: 1910), archive.org item schoolofvelocity1299czer (Harold B. Lee Library, BYU), pp. 6–7. '
                        'SINGLE-SOURCE, HAND-CHECKED: no OMR draft; every notehead was located on the scan at high zoom (a staff-position '
                        'helper named the filled heads, chords, hollow heads and ledger notes read by eye) and each bar was checked for its '
-                       'length and against its harmony; no second edition was compared. The 8va passages are written at sounding pitch. '
+                       'length and against its harmony. Second pass: bars 1-5 and 8-24 re-located by the helper and compared; bars 6-7, '
+                       'where the scan\'s staff lines are too faint for the helper, re-read by eye at 8-12x zoom (no change). No second '
+                       'edition was compared. The 8va passages are written at sounding pitch. '
                        'Fingering (Semper\'s), dynamics, slurs and the editor\'s pedal marks are not '
                        'carried over. Transcription: scripts/omr/scan-checks/<id>.txt.',
          technique=['broken-chords', 'velocity'], family='arpeggios', essential=False, timing='strict', tempo=216),
@@ -90,18 +92,19 @@ ROWS = [
          levelBasis='Op. 849 is Czerny\'s introduction to the School of Velocity Op. 299 (title page: "pour servir d\'introduction à '
                     'l\'École de la vélocité"); catalogue hint: level 4; no exam-board listing checked for this number',
          published=1903,
-         publishedBasis='edition year (first publication not verified: the IMSLP work page could not be opened): Universal Edition, '
-                        'Wien–Leipzig, plate U.E. 143, undated; the plate belongs to the first Universal-Edition catalogue (the firm '
-                        'was founded in 1901), so 1903 is taken as a cautious latest year',
+         publishedBasis='first publication date not checked (IMSLP unreachable); the print read is Universal Edition plate U.E. 143, '
+                        'undated (the firm was founded 1901), so it is a 20th-century print before 1930 by inference, not by a '
+                        'stated date; the year 1903 above is an estimate from the low plate number, not a printed date',
          sourceUrl='https://archive.org/details/imslp-etudes-de-mcanisme-op849-czerny-carl',
          editionCheck='single-source-hand-checked',
          sourceEdition='Universal Edition ("Universal-Edition Aktiengesellschaft, Wien – Leipzig"), "Nouvelle édition revue et '
-                       'soigneusement doigtée", plate U.E. 143, n.d. [c. 1901–1903], printed by Breitkopf & Härtel, Leipzig; Sibley '
+                       'soigneusement doigtée", plate U.E. 143, n.d. (the firm was founded 1901), printed by Breitkopf & Härtel, Leipzig; Sibley '
                        'Music Library (Eastman School) scan, archive.org item imslp-etudes-de-mcanisme-op849-czerny-carl '
-                       '(SIBLEY1802.15917.224b), pp. 2–3. SINGLE-SOURCE, HAND-CHECKED: no OMR draft; the pages were deskewed, every '
-                       'notehead was located on the scan at high zoom (a staff-position helper named the filled heads; chords, hollow '
-                       'heads and ledger notes read by eye) and each bar was checked for its length and against its harmony; no '
-                       'second edition was compared. The right-hand eighths are written as the triplets they are (the edition prints '
+                       '(SIBLEY1802.15917.224b), pp. 2–3. SINGLE-SOURCE, HAND-CHECKED: no OMR draft; the pages were deskewed and every '
+                       'notehead located by a staff-position helper (chords, hollow heads and ledger notes read by eye at high zoom). '
+                       'Second pass, every bar: right hand re-located by the helper and compared note by note; left hand read bar by '
+                       'bar at 5-16x zoom (every chord and held note, ledger lines counted). The second pass corrected bars 27-28 '
+                       '(right hand C6 B5 A5 G5 A5 F5; left-hand whole note F3). No second edition was compared. The right-hand eighths are written as the triplets they are (the edition prints '
                        'the figure without a 3); a triplet note that shares its head with a held half or whole note is written once, '
                        'in the held voice. Both repeats are kept. Fingering, dynamics, slurs and staccato dots are not carried over. '
                        'Transcription: scripts/omr/scan-checks/<id>.txt.',
@@ -112,18 +115,20 @@ ROWS = [
          levelBasis='Op. 849 is Czerny\'s introduction to the School of Velocity Op. 299 (title page: "pour servir d\'introduction à '
                     'l\'École de la vélocité"); catalogue hint: level 4; no exam-board listing checked for this number',
          published=1903,
-         publishedBasis='edition year (first publication not verified: the IMSLP work page could not be opened): Universal Edition, '
-                        'Wien–Leipzig, plate U.E. 143, undated; the plate belongs to the first Universal-Edition catalogue (the firm '
-                        'was founded in 1901), so 1903 is taken as a cautious latest year',
+         publishedBasis='first publication date not checked (IMSLP unreachable); the print read is Universal Edition plate U.E. 143, '
+                        'undated (the firm was founded 1901), so it is a 20th-century print before 1930 by inference, not by a '
+                        'stated date; the year 1903 above is an estimate from the low plate number, not a printed date',
          sourceUrl='https://archive.org/details/imslp-etudes-de-mcanisme-op849-czerny-carl',
          editionCheck='single-source-hand-checked',
          sourceEdition='Universal Edition ("Universal-Edition Aktiengesellschaft, Wien – Leipzig"), "Nouvelle édition revue et '
-                       'soigneusement doigtée", plate U.E. 143, n.d. [c. 1901–1903], printed by Breitkopf & Härtel, Leipzig; Sibley '
+                       'soigneusement doigtée", plate U.E. 143, n.d. (the firm was founded 1901), printed by Breitkopf & Härtel, Leipzig; Sibley '
                        'Music Library (Eastman School) scan, archive.org item imslp-etudes-de-mcanisme-op849-czerny-carl '
-                       '(SIBLEY1802.15917.224b), pp. 4–5. SINGLE-SOURCE, HAND-CHECKED: no OMR draft; the pages were deskewed, every '
-                       'notehead was located on the scan at high zoom (a staff-position helper named the filled heads; chords, hollow '
-                       'heads and ledger notes read by eye) and each bar was checked for its length and against its harmony; no '
-                       'second edition was compared. The left-hand eighths are written as the triplets they are (the edition prints '
+                       '(SIBLEY1802.15917.224b), pp. 4–5. SINGLE-SOURCE, HAND-CHECKED: no OMR draft; the pages were deskewed and every '
+                       'notehead located by a staff-position helper (chords, hollow heads and ledger notes read by eye at high zoom). '
+                       'Second pass, every bar, both hands: heads re-located by the helper, then each system read against a labelled '
+                       'staff-position grid or at 10-16x zoom (ledger lines counted for every note above the staff, every chord and '
+                       'held note). The second pass corrected bars 20-22 (left hand C4/E4 over a held G3; bar 20 half note G6). The '
+                       'held notes carry a curve in every half bar; they are tied only while the harmony stays. No second edition was compared. The left-hand eighths are written as the triplets they are (the edition prints '
                        'the figure without a 3); the first note of each group shares its head with a held quarter or half note and is '
                        'written once, in the held voice. Both repeats are kept. Fingering, dynamics, slurs and staccato dots are not '
                        'carried over. Transcription: scripts/omr/scan-checks/<id>.txt.',
