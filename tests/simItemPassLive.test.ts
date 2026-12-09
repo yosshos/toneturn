@@ -3,7 +3,7 @@
 // first take, cold, clean at ≥ 1.2 × the target), cross-key retention (a sibling key passed by the normal rule; one day
 // whose cold take is clean at the full target), and a declared warm-up at ≤ 85 % that never spoils the cold take.
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PASS_VARIANT, ItemPassTracker, itemPassAt, type Take } from '../src/engine/measure/sim';
+import { DEFAULT_PASS_VARIANT, ItemPassTracker, itemPassAt, PASS_VARIANTS, type Take } from '../src/engine/measure/sim';
 
 const H = (day: number, hour: number) => day * 24 + hour;
 const take = (day: number, hour: number, o: Partial<Take> = {}): Take => ({ at: H(day, hour), day, clean: true, cold: false, firstColdOfDay: false, atTarget: true, ...o });
@@ -11,7 +11,11 @@ const cold = (day: number, hour: number, o: Partial<Take> = {}) => take(day, hou
 const live = (ts: Take[]) => itemPassAt(ts, 'anyCold', 'LIVE');
 
 describe('LIVE: the harness asks the app', () => {
-  it('is the default', () => expect(DEFAULT_PASS_VARIANT).toBe('LIVE'));
+  // the default stays V1 until the owner decides (22 pinned targets fail under LIVE, itemPass.ts DEFAULT_PASS_VARIANT)
+  it('is selectable; V1 stays the default', () => {
+    expect(PASS_VARIANTS).toContain('LIVE');
+    expect(DEFAULT_PASS_VARIANT).toBe('V1');
+  });
   it('normal: 3 clean takes at target on 2 days and a clean cold take on a later day', () => {
     const d0 = [cold(0, 18), take(0, 18.1), take(0, 18.2)];
     expect(live(d0)).toBeNull();

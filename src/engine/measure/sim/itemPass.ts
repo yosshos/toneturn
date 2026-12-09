@@ -1,6 +1,6 @@
 // The item pass for technique, fixed-tempo, voice and rhythm cells. Pure.
 //
-// The default ('LIVE', 2026-12-09) is the app's own rule: the harness replays the cell's takes as a pass log and asks
+// 'LIVE' (2026-12-09) is the app's own rule: the harness replays the cell's takes as a pass log and asks
 // ladder.ts itemPass — no copy of it here. That is (owner 2026-12-08): 3 clean takes at ≥ 95 % of the target on ≥ 2
 // days with one clean cold take on a later day than the target was first reached; or the margin (a day's first take,
 // cold, clean at ≥ 1.2 × the target, with 3 takes at target that day); or cross-key retention (another key of the
@@ -61,8 +61,12 @@ export type ResetMode = 'anyCold' | 'countingOnly';
  */
 export type PassVariant = 'LIVE' | 'V0' | 'V1' | 'V2' | 'V3';
 export const PASS_VARIANTS: PassVariant[] = ['LIVE', 'V0', 'V1', 'V2', 'V3'];
-/** The default: LIVE, the app's itemPass (2026-12-09); V1 (owner 2026-11-27) and the others stay selectable. */
-export const DEFAULT_PASS_VARIANT: PassVariant = 'LIVE';
+/**
+ * The default stays V1 (owner 2026-11-27) until the owner decides: under LIVE (the app's itemPass) 22 of the harness's
+ * pinned targets fail (2026-12-09: weak cells pass — the 28-day pass flow is 1.00 at p 0.3; stalls on piano / guitar
+ * harmony, H10 slopes, the stationary primary at p 0.65 T2 13 % > 10 %). Pass `variant: 'LIVE'` to run the app's rule.
+ */
+export const DEFAULT_PASS_VARIANT: PassVariant = 'V1';
 /** How a LIVE cell passed (ladder.ts PassBy). */
 export type LivePassBy = 'normal' | 'margin' | 'retain';
 /** LIVE: the cell as the app sees it — its exercise × key, and the earliest day (index) another key of the exercise in
