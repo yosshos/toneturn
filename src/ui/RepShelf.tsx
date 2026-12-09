@@ -81,7 +81,7 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   // the one that will fill the slot), then the essential pieces
   const learning = new Set(lp.filter((p) => p.state.state === 'learning').map((p) => `rep:${p.key}`));
   const order = (exId: string) => (learning.has(exId) ? 0 : 1 + essentialOrder(exId));
-  const shelf = shelfOf(a.row, a.inp.exercises, a.passes, order, now);
+  const shelf = shelfOf(a.row, a.inp.exercises, a.passes, order, now, learning);
   const present = new Set<CharClass>(a.passes.filter((p) => shelf && p.tier >= shelf.target).flatMap((p) => (p.cls ? [p.cls as CharClass] : [])));
   return { course, level: a.row.level, shelf, round: roundOfferOf(a.row, a.passes, lp, now), refresh: refreshList(lp), pieces: lp, present };
 }

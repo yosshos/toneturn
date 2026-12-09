@@ -67,7 +67,7 @@ export const NEAR = 1;
 export const FIRST_TARGET = 1;
 
 /** The shelf toward the next level; null at the top or with no exercises. */
-export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number | null }, exercises: AxisExercise[], passes: AxisPass[], order?: (exId: string) => number, now = Date.now()): Shelf | null {
+export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number | null }, exercises: AxisExercise[], passes: AxisPass[], order?: (exId: string) => number, now = Date.now(), lead?: ReadonlySet<string>): Shelf | null {
   const target = row.round?.tier ?? row.bar?.next ?? ((row.level ?? null) === null && !passes.length ? FIRST_TARGET : null);
   if (target === null || !exercises.length) return null;
   const gaps = tierGaps(exercises, passes, target, ['character'], true);
@@ -96,7 +96,8 @@ export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number |
     if (out.length) picks.push({ exId: e.id, tier: e.tier, ...(e.cls ? { cls: e.cls } : {}), ...(e.period ? { period: e.period } : {}), key, fills: out });
   }
   // §6.1 ranking: fills the most, then near the target level, then the caller's order (essential first), then the id
-  picks.sort((a, b) => b.fills.length - a.fills.length || Math.abs(a.tier - target) - Math.abs(b.tier - target) || (order ? order(a.exId) - order(b.exId) : 0) || (a.exId < b.exId ? -1 : 1));
+  // finishing beats starting (2026-12-10): a piece already being learned (`lead`) that fills anything leads the picks
+  picks.sort((a, b) => Number(!lead?.has(a.exId)) - Number(!lead?.has(b.exId)) || b.fills.length - a.fills.length || Math.abs(a.tier - target) - Math.abs(b.tier - target) || (order ? order(a.exId) - order(b.exId) : 0) || (a.exId < b.exId ? -1 : 1));
   return { target, done, need: gaps.need, missing: gaps.missing, picks: picks.slice(0, 3), fills };
 }
 
