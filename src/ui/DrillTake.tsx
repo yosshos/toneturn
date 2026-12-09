@@ -872,7 +872,10 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           minWidth={(lineItems.set(`${clef}${li}`, items.length), sysWidth?.(li) ?? evenW ?? (htPhone ? htWidth(li) : undefined))}
           onWidth={htPhone ? onHtWidth(li) : undefined}
           fit={htPhone || graced || !!wideFit}
-          tightLabels={htPhone}
+          // the labels under the heads (a finger; after a take the note played, "late" / "מאוחר") never widen a drill's
+          // line: its width comes from the music alone, so the review keeps the take's heads and Hebrew draws the same
+          // size as English (2026-12-09: a Hebrew review at 390 px was drawn smaller)
+          tightLabels
           boxW={wideFit ? Math.min(room ? room.w - 20 : Infinity, (Math.max(220, sysWidth?.(li) ?? evenW ?? 90 + cols(xs) * sp) * wideFit.ss) / 10) : undefined}
           key={`${clef}${li}`}
           notes={items.map((x) => (x.n ? x.n.pitch + shift : (x.p ?? 71)))}
@@ -1975,12 +1978,12 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
       ) : theory.icon ? (
         <div className="take-start">
           {theory.icon}
-          <button className="btn mega ghost" onClick={() => ac.current?.abort()}>
+          <button className="btn mega ghost" onClick={() => ac.current?.abort()} data-drill-stop="1">
             <Icon k="stop" /> {tx.stop}
           </button>
         </div>
       ) : (
-        <button className="btn mega ghost" onClick={() => ac.current?.abort()}>
+        <button className="btn mega ghost" onClick={() => ac.current?.abort()} data-drill-stop="1">
           <Icon k="stop" /> {tx.stop}
         </button>
       )}

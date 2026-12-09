@@ -134,3 +134,53 @@ export async function clippedText(page: Page, root: string): Promise<string[]> {
     return [...new Set(out)];
   }, root);
 }
+
+/**
+ * Play the take's passage on the stub keys (a take with hardly any written note in it is "not played" and recorded as
+ * nothing, take.ts notPlayed): from the moment the cursor shows (the take's first beat) every written onset of the
+ * passage at the screen's tempo, then wait for the result. `wrong`: every 3rd onset a semitone off (an unclean take).
+ * The stored piece is the first one, or the one with `id`. Returns the onsets sent.
+ */
+export async function playPassage(page: Page, o: { id?: string; wrong?: boolean } = {}): Promise<number> {
+  return page.evaluate(async ({ id, wrong }) => {
+    const acc = await navigator.requestMIDIAccess();
+    const input = [...acc.inputs.values()][0] as unknown as { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) };
+    const send = (b: number[]) => input.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
+    const db = await new Promise<IDBDatabase>((r) => {
+      const q = indexedDB.open('toneturn-pieces');
+      q.onsuccess = () => r(q.result);
+    });
+    type P = { id: string; piece: { bars: { start: number }[]; notes: { midi: number; start: number; bar: number }[] } };
+    const all = await new Promise<P[]>((r) => {
+      const q = db.transaction('pieces').objectStore('pieces').get('all');
+      q.onsuccess = () => r(q.result);
+    });
+    const { piece } = (id && all.find((x) => x.id === id)) || all[0];
+    const shown = () => {
+      const c = document.querySelector('.score-cursor') as HTMLElement | null;
+      return !!c && c.style.display !== 'none' && !!c.style.left;
+    };
+    const w0 = performance.now();
+    while (!shown() && performance.now() - w0 < 20_000) await new Promise((res) => setTimeout(res, 5));
+    const t0 = performance.now();
+    const range = [...document.querySelectorAll('[data-score-bar].range')].map((e) => Number(e.getAttribute('data-score-bar')));
+    const from = Math.min(...range);
+    const to = Math.max(...range);
+    const bpm = Number(document.body.innerText.match(/♩ = (\d+)/)?.[1] ?? 80);
+    const beat0 = piece.bars[from].start;
+    const ns = piece.notes.filter((n) => n.bar >= from && n.bar <= to);
+    const onsets = [...new Set(ns.map((n) => n.start))].sort((a, b) => a - b);
+    for (const [i, s] of onsets.entries()) {
+      const due = t0 + ((s - beat0) * 60000) / bpm;
+      while (performance.now() < due) await new Promise((res) => setTimeout(res, Math.max(0, Math.min(4, due - performance.now()))));
+      const keys = ns.filter((n) => n.start === s).map((n) => (wrong && i % 3 === 2 ? n.midi + 1 : n.midi));
+      for (const m of keys) send([0x90, m, 80]);
+      const next = onsets[i + 1];
+      const hold = next === undefined ? 300 : Math.max(40, ((next - s) * 60000) / bpm - 40);
+      setTimeout(() => keys.forEach((m) => send([0x80, m, 0])), hold);
+    }
+    const w1 = performance.now();
+    while (!document.querySelector('[data-piece-next]') && performance.now() - w1 < 20_000) await new Promise((res) => setTimeout(res, 50));
+    return onsets.length;
+  }, { id: o.id ?? null, wrong: !!o.wrong });
+}

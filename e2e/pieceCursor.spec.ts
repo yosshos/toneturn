@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { playPassage } from './pieceScreenKit';
 
 // Owner 2026-12-03 (0.157, the Minuet on the tempo ladder, MIDI): "the cursor disappeared, it doesn't move between the
 // notes and there is no scroll" and "the count-in starts while Toni is still talking". Causes: the coach's 50 ms
@@ -39,7 +40,13 @@ const setUp = async (page: Page, stage: 'ladder' | 'rubato' | 'hands-R' = 'ladde
   await page.getByRole('radio').filter({ hasText: /אוטומטי|Auto/ }).first().click().catch(() => {});
   await page.waitForTimeout(800);
   await page.goto('/?unlock=all#/classical');
-  await page.getByText('מינואט בסול מז׳ור', { exact: true }).first().click();
+  // the library lists composers first (design pass step 6): Petzold's page (the strip, else the Composer sheet), then the piece
+  await expect(page.locator('[data-classical-library]')).toBeVisible({ timeout: 60_000 });
+  const petzold = page.locator('[data-library-composer-open="Petzold"]').first();
+  if (!(await petzold.isVisible().catch(() => false))) await page.locator('[data-library-composer-chip]').click();
+  await petzold.click();
+  await expect(page.locator('[data-library-composer="Petzold"]')).toBeVisible();
+  await page.locator('[data-library-composer="Petzold"]').getByText('מינואט בסול מז׳ור', { exact: true }).first().click();
   await page.getByRole('button', { name: 'להתחיל', exact: true }).click();
   await page.waitForTimeout(1500);
   // every passage past the untimed stages: the tempo ladder (the owner's state)
@@ -73,36 +80,31 @@ test('the tempo ladder: the cursor walks the passage, the score follows, a note 
   test.setTimeout(120_000);
   await setUp(page);
   await page.locator('[data-drill-play]').click();
-  // sample the cursor through the take (bars 1–4 at the ladder's tempo), holding a note on each beat
-  const r = await page.evaluate(async () => {
-    const w = window as unknown as { __midiIn: MidiIn };
-    const send = (b: number[]) => w.__midiIn.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
-    const t0 = performance.now();
+  // sample the cursor through the take (bars 1–4 at the ladder's tempo) while the passage is played on the keys (since
+  // 2026-12-08 a take with hardly a written note in it is "not played": no result)
+  await page.evaluate(() => {
     // the cursor is drawn every frame once the take's beat runs (hidden in the count-in)
     const shown = () => {
       const c = document.querySelector('.score-cursor') as HTMLElement | null;
       return !!c && c.style.display !== 'none' && !!c.style.left;
     };
-    while (!shown() && performance.now() - t0 < 15000) await new Promise((res) => setTimeout(res, 20));
-    const bpm = Number(document.body.innerText.match(/♩ = (\d+)/)?.[1] ?? 80);
-    const xs: string[] = [];
-    const scrolls: number[] = [];
-    let live = 0;
+    const s = { xs: [] as string[], scrolls: [] as number[], live: 0, started: false };
+    (window as unknown as { __cs: typeof s }).__cs = s;
     const id = setInterval(() => {
+      if (document.querySelector('[data-piece-next]')) return clearInterval(id);
+      if (!s.started && !shown()) return;
+      s.started = true;
       // owner 2026-12-03: the notes light up while the take runs (no redraw: a data-live mark on the drawn note)
-      live = Math.max(live, document.querySelectorAll('[data-score] [data-live]').length);
+      s.live = Math.max(s.live, document.querySelectorAll('[data-score] [data-live]').length);
       const c = document.querySelector('.score-cursor') as HTMLElement | null;
-      if (c) xs.push(`${c.style.top}|${c.style.left}`);
-      scrolls.push((document.querySelector('[data-score]') as HTMLElement).scrollTop);
+      if (c && shown()) s.xs.push(`${c.style.top}|${c.style.left}`);
+      s.scrolls.push((document.querySelector('[data-score]') as HTMLElement).scrollTop);
     }, 250);
-    for (let i = 0; i < 12; i++) {
-      send([0x90, 67, 80]);
-      await new Promise((res) => setTimeout(res, 60000 / bpm - 30));
-      send([0x80, 67, 0]);
-      await new Promise((res) => setTimeout(res, 30));
-    }
-    clearInterval(id);
-    return { distinct: new Set(xs).size, n: xs.length, scrolls, live };
+  });
+  expect(await playPassage(page)).toBeGreaterThan(4);
+  const r = await page.evaluate(() => {
+    const s = (window as unknown as { __cs: { xs: string[]; scrolls: number[]; live: number } }).__cs;
+    return { distinct: new Set(s.xs).size, n: s.xs.length, scrolls: s.scrolls, live: s.live };
   });
   // the cursor keeps moving: (almost) every sample is a new place
   expect(r.distinct, JSON.stringify(r)).toBeGreaterThan(r.n * 0.7);
@@ -304,18 +306,8 @@ test('hands-free: Pause holds the next count-in, Resume (Space) counts in, Esc p
   await setUp(page);
   await expect(page.locator('[data-score-num]').first()).toBeAttached();
   await page.locator('[data-drill-play]').click();
-  // a take with notes in it (a take with none is not counted): a G on every beat until the result shows
-  await page.evaluate(async () => {
-    const w = window as unknown as { __midiIn: MidiIn };
-    const send = (b: number[]) => w.__midiIn.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
-    const t0 = performance.now();
-    while (!document.querySelector('[data-piece-next]') && performance.now() - t0 < 40_000) {
-      send([0x90, 67, 80]);
-      await new Promise((res) => setTimeout(res, 300));
-      send([0x80, 67, 0]);
-      await new Promise((res) => setTimeout(res, 300));
-    }
-  });
+  // a take with notes in it (a take with hardly a written note is not counted): the passage on the keys
+  await playPassage(page);
   await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 5000 });
   // the one line after the take is on screen (never empty)
   await expect(page.locator('.pc-coach')).not.toHaveText('');

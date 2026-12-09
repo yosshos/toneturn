@@ -171,6 +171,14 @@ describe('two systems in view (owner 2026-12-04: the next line, both hands, read
     expect((10 * w) / 300).toBeGreaterThanOrEqual(9);
     expect((230 + 200 + 20) * (w / 300) + 8).toBeLessThanOrEqual(470 + 1);
   });
+  it('a phone box lower than one system: narrowed until the system being played fits whole, both staves (2026-12-09, 320x568)', () => {
+    const phone = { widthU: 300, pitchU: 230, sysU: 200, systems: 8, minGapPx: 9, whole: true };
+    const w = scoreFitWidth({ ...phone, boxW: 290, availH: 160 })!;
+    expect(w).toBeLessThan(290);
+    expect((200 + 20) * (w / 300) + 8).toBeLessThanOrEqual(160 + 1);
+    // never below a 5 px staff gap
+    expect((10 * scoreFitWidth({ ...phone, boxW: 290, availH: 60 })!) / 300).toBeCloseTo(5, 0);
+  });
   it('wiring: only the piece coach asks for it, never the sung staff', () => {
     expect(src('src/ui/Pieces.tsx')).toMatch(/\n\s+fitNext\r?\n/);
     expect(src('src/ui/SungStaff.tsx')).not.toMatch(/fitNext/);

@@ -15,6 +15,7 @@
 import type { Piece } from './score';
 import { Bps, BPS_TUNED, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
+import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
 import { repClean, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 
 /** A session's length when the screen does not say (seconds): the visit and spot caps are shares of it. */
@@ -258,14 +259,22 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   else if (!clean) ev.push({ k: 'hold', chunk: nt.chunk, tempo: nt.tempo });
 }
 
-/** A new day on a balanced plan (mutates `s`, a clone): yesterday's session closes, forgetting, today's caps and pace. */
-export function balancedDay(s: PlanState, day: string, o: { pace?: number; sessionSec?: number } = {}): void {
+/**
+ * A new session on a balanced plan (mutates `s`, a clone): the last session closes, forgetting, the new session's caps and
+ * pace. `roll` (owner 2026-12-09, sessions not days): the calendar day changed inside one session (no 2 h gap) — forgetting
+ * only, the session goes on. The closing session counts toward the balancing wait only when it qualifies (sessionsAdapter).
+ */
+export function balancedDay(s: PlanState, day: string, o: { pace?: number; sessionSec?: number; roll?: boolean } = {}): void {
   const st = cloneBps(s.bps!) as Stored;
   s.bps = st;
   const eng = engineOf(st);
-  eng.endSession();
-  if (o.pace !== undefined) st.pace = o.pace;
   const d = dayNumber(day);
+  if (o.pace !== undefined) st.pace = o.pace;
+  if (o.roll) {
+    eng.rollDay(Number.isFinite(d) ? d : st.day + 1);
+    return;
+  }
+  eng.endSession(closingQualifies(s));
   eng.startSession(Number.isFinite(d) ? d : st.day + 1, o.sessionSec ?? BALANCED_SESSION_SEC);
   s.warm = [];
   s.loop = null;
@@ -274,6 +283,14 @@ export function balancedDay(s: PlanState, day: string, o: { pace?: number; sessi
   s.troubleQueue = [];
   delete s.spot;
   syncChunks(s);
+}
+
+/** The scheduler's current session qualifies (≥ 3 takes or ≥ 5 minutes): it played something, and the log's last session —
+ *  derived from the takes, never stored — is a qualifying one. */
+function closingQualifies(s: PlanState): boolean {
+  if (!Object.keys(s.bps!.sess.visitsToday).length) return false;
+  const last = sessionsOf(s.log).pop();
+  return !!last && qualifies(last);
 }
 
 /** The untimed pass of the current visit (pure). */

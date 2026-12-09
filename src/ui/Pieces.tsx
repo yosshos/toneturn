@@ -687,9 +687,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // instrument (learnerRate: a rate shown on earlier pieces speeds this one; never a standard)
   const rateArea = `piece:${inst.id}`;
   const [plan, setPlan] = useState<PlanState>(() => {
-    const day = localDay(new Date());
+    const now = new Date();
+    const day = localDay(now);
     const { pace } = paceOf(settings.learnerRates, rateArea, day);
-    return seedRepeatTempo(withPace(startDay(adoptBalanced(sp.plan, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace }), pace), sp.piece);
+    // `now`: a second session the same day (≥ 2 h after the last take) is a new session (owner 2026-12-09)
+    return seedRepeatTempo(withPace(startDay(adoptBalanced(sp.plan, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace, now }), pace), sp.piece);
   });
   // the pace moved today (the asymmetric step) is kept in the synced book once
   useEffect(() => {
@@ -1467,7 +1469,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     </Button>
   );
   return (
-    <main className={`panel-screen pieces pc-practice${task && drill && !summary ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-rep-round-take={round && roundGo ? round.tier : undefined}>
+    <main className={`panel-screen pieces pc-practice${task && drill && !summary ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-take-running={running ? '1' : undefined} data-rep-round-take={round && roundGo ? round.tier : undefined}>
       {head}
       {/* §2.7 the repertoire line beside the stage strip (no extra height on an exercise screen) */}
       <div className="pc-striprow">
