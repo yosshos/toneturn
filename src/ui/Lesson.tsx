@@ -1,3 +1,4 @@
+import { BidiText } from './BidiText';
 import { TypedText } from './TypedText';
 
 import { KeysSoundButton } from './KeysSound';
@@ -647,11 +648,11 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           <div className="key-badge">
             {badge.key ? (
               <>
-                <span className="house-dot" aria-hidden="true" /> <Note>{displayNote(badge.key, nm, lang)}</Note> {badge.text}
+                <span className="house-dot" aria-hidden="true" /> <Note>{displayNote(badge.key, nm, lang)}</Note> <BidiText text={badge.text} />
               </>
             ) : (
               <>
-                <span className="chord-dot" aria-hidden="true" /> {badge.text}
+                <span className="chord-dot" aria-hidden="true" /> <BidiText text={badge.text} />
               </>
             )}
           </div>

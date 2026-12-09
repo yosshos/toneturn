@@ -1,3 +1,4 @@
+import { BidiText } from './BidiText';
 import { Toni } from './Toni';
 import { FinalBarline } from './studio/StudioArt';
 import { el } from '../i18n/elementsText';
@@ -108,7 +109,7 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
     const b = questionBadge(q, lang, nm);
     rec = (
       <>
-        {t.review}: {b.key && <Note>{displayNote(b.key, nm, lang)}</Note>} {b.text} → <b>{q.kind === 'sing' ? `${t.round} ${missed + 1}` : answerShort(q, q.answer, lang, nm)}</b>
+        {t.review}: {b.key && <Note>{displayNote(b.key, nm, lang)}</Note>} <BidiText text={b.text} /> → <b>{q.kind === 'sing' ? `${t.round} ${missed + 1}` : answerShort(q, q.answer, lang, nm)}</b>
         {s.lesson.id === 'bflat-two-homes' && (
           <>
             <br />
@@ -302,7 +303,7 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
                 </span>
               )}
               <span className="recap-q">
-                {b.key && <Note>{displayNote(b.key, nm, lang)}</Note>} {b.text} · <b>{ans}</b>
+                {b.key && <Note>{displayNote(b.key, nm, lang)}</Note>} <BidiText text={b.text} /> · <b>{ans}</b>
               </span>
               <span className="recap-given">
                 {r.attempts.length > 0 && (

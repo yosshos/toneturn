@@ -856,7 +856,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
                     data-debrief-next="1"
                   >
                     {d.next.kind === 'harder' ? (lang === 'he' ? 'לאתגר הבא' : 'Next challenge') : d.next.kind === 'easier' ? (lang === 'he' ? 'צעד אחורה' : 'Step back') : lang === 'he' ? 'שוב' : 'Again'}
-                    {d.next.bpm !== bpm ? ` · ${d.next.bpm} BPM` : ''}
+                    {d.next.bpm !== bpm ? <> · <bdi dir="ltr">{d.next.bpm} BPM</bdi></> : ''}
                   </button>
                 </div>
               </div>
