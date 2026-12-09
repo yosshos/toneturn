@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
@@ -9,6 +10,7 @@ import { courseFamilies } from '../engine/courseSections';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
 import { KeysSoundButton } from './KeysSound';
+import { TalkToggle } from './TalkToggle';
 import { dailyMinutesOf } from '../engine/practiceSession';
 import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
@@ -116,6 +118,7 @@ import { RULE_NAME } from '../engine/improvRules';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { theoryForDrill, useTheoryHelp } from './TheoryHelp';
 import { drillTakeMs } from './takeClock';
 import { bassTuningOf, type Settings } from '../storage/progress';
 import type { RatingEvent } from '../engine/rating';
@@ -125,7 +128,9 @@ import { DEFAULT_CAL, drillSettingsOf } from './drillSettings';
 export { DEFAULT_CAL, drillSettingsOf };
 import { keyName } from '../engine/drills/generate';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
-import { drillKeyOf, drillMinorOf, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
+import { drillKeyOf, drillMinorOf, itemPass, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
+import { shortTitle, type DrillSumTake } from '../engine/drills/sessionEnd';
+import { DrillSummaryBlock } from './DrillSummary';
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
@@ -209,7 +214,7 @@ import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { startBpm } from '../engine/drills/achievement';
-import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, type MissGrade, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
+import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, slowerOffer, type MissGrade, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
@@ -220,12 +225,14 @@ import { KS_MINUTES, stageView, startLine } from '../engine/drills/keyCoach';
 import { nextTail, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
-import { buildKeyIndex, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, withLens, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { buildKeyIndexSliced, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, withLens, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
 import { keysInOrder } from '../engine/drills/generate';
 import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
 import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec, type TaskBrief } from '../engine/drills/taskBrief';
 import { BriefLine, useBriefGate, type BriefProp } from './TaskBrief';
+import { axisOfFamily } from '../engine/axes';
+import { axisNameText } from './AxisName';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 import { countLabel } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
@@ -473,6 +480,18 @@ export interface DrillsProps {
 
 type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
+/** L-024: the key pages are still being built (in slices): a quiet line, the app stays usable. */
+function KeysLoading({ lang }: { lang: Lang }) {
+  return (
+    <p className="muted keys-loading" role="status" data-keys-loading="1">
+      {lang === 'he' ? 'מכינים את 12 הסולמות…' : 'Getting the 12 keys ready…'}
+    </p>
+  );
+}
+
+/** The last key index built (L-024): Drills opened again with the same settings shows By key at once. */
+let KEY_IDX_KEPT: { k: string; idx: KeyIndex } | null = null;
+
 export function Drills({ starts, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
   const tx = T[lang];
   const ds = drillSettingsOf(settings);
@@ -675,11 +694,26 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
     const ids = new Set(todayPlan.plan.flatMap((p) => p.cell.level.specs.flatMap((_, k) => specDrills(p.cell.level, k, ds.keyOrder).map((d) => d.itemId))));
     return { byKey, ids };
   }, [todayPlan, ds.keyOrder]);
-  const keyIdx = useMemo(
-    () => (ds.instrument === 'drums' || (pView !== 'key' && view.k !== 'keypage') ? null : buildKeyIndex(shownFamilies({ ...ds, bassTuning }), ds.keyOrder)),
+  // L-024 (acceptance 2026-12-08): the key pages are built in slices, never on one blocked main thread (13 s cold on the
+  // piano: "By key" froze the app). Built on the hub and the key pages (the hub's topic view too, so By key is ready when
+  // tapped), never during a run (its takes keep the page to themselves); kept for the screen's life per settings.
+  const keyIdxKey = ds.instrument === 'drums' ? null : `${JSON.stringify(ds)}|${bassTuning ?? ''}`;
+  const keyIdxWanted = !!keyIdxKey && (view.k === 'hub' || view.k === 'keypage');
+  const [keyIdxBuilt, setKeyIdxBuilt] = useState<{ k: string; idx: KeyIndex } | null>(() => (keyIdxKey && KEY_IDX_KEPT?.k === keyIdxKey ? KEY_IDX_KEPT : null));
+  useEffect(() => {
+    if (!keyIdxWanted || !keyIdxKey || keyIdxBuilt?.k === keyIdxKey) return;
+    if (KEY_IDX_KEPT?.k === keyIdxKey) return setKeyIdxBuilt(KEY_IDX_KEPT);
+    const ac = new AbortController();
+    void buildKeyIndexSliced(shownFamilies({ ...ds, bassTuning }), ds.keyOrder, { signal: ac.signal }).then((idx) => {
+      if (!idx) return;
+      KEY_IDX_KEPT = { k: keyIdxKey, idx };
+      setKeyIdxBuilt(KEY_IDX_KEPT);
+    });
+    return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(ds), bassTuning, pView, view.k === 'keypage'],
-  );
+  }, [keyIdxKey, keyIdxWanted]);
+  const keyIdx = keyIdxKey && keyIdxBuilt?.k === keyIdxKey && (pView === 'key' || view.k === 'keypage') ? keyIdxBuilt.idx : null;
+  const keyIdxLoading = !!keyIdxKey && !keyIdx && (pView === 'key' || view.k === 'keypage');
   // a layout effect: the reset runs before the run's own effects report the item (a resumed list run's title, the coach's)
   useLayoutEffect(() => (setRunIdx(null), setCoachTitle(null)), [view]);
   /** A run's ladder built afresh from its key (a run reopened after a reload: Start over, or a save no longer playable). */
@@ -719,6 +753,8 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
         <span className="st-title"><BidiText text={title} /></span>
       ) : typeof title === 'string' ? <BidiText text={title} /> : title}</h1>
       {spark}
+      {/* L-147 (acceptance 2026-12-08): reading mode at the top of a practice run, as in lessons and games */}
+      {view.k === 'run' && <TalkToggle compact lang={lang === 'he' ? 'he' : 'en'} />}
       {settings.midiInput && settings.activeCourse !== 'drums' && <KeysSoundButton on={settings.midiSound !== false} toggle={() => onSettings({ midiSound: settings.midiSound === false, midiSoundAsked: true })} lang={lang === 'he' ? 'he' : 'en'} />}
       <ReportButton />
     </header>
@@ -905,6 +941,13 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
         />
       </main>
     );
+  if (view.k === 'keypage' && !keyIdx && keyIdxLoading)
+    return (
+      <main className="drills-screen" data-drills="keypage">
+        {head(keyPageTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
+        <KeysLoading lang={lang} />
+      </main>
+    );
   if (view.k === 'keypage' && keyIdx)
     return (
       <main className="drills-screen" data-drills="keypage">
@@ -982,7 +1025,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       items={items}
       todayPart={todayPart}
       head={head(tx.title, onBack, <PlaceSpark place="technique" course={(settings.activeCourse ?? 'keys') as CourseId} lang={lang} />)}
-      channelStrip={<ChannelStrip lang={lang} mix={chMix.mix} strong={chStrong} measured={weekShares(settings.channelWeek, weekOfDay(chDay))} sight={sight ? { drill: sight.drill, done: sight.done } : null} onSight={(d) => setView({ k: 'run', queue: [d], i: 0, from: { k: 'hub' } })} />}
+      channelStrip={<ChannelStrip noMix lang={lang} mix={chMix.mix} strong={chStrong} measured={weekShares(settings.channelWeek, weekOfDay(chDay))} sight={sight ? { drill: sight.drill, done: sight.done } : null} onSight={(d) => setView({ k: 'run', queue: [d], i: 0, from: { k: 'hub' } })} />}
       onFamily={(f) => setView({ k: 'family', f })}
       onFamilyPractise={(f) => setView({ k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: f, rk: `fam:${inst}:${f.id}` })}
       todayLevels={todayTopicLevels}
@@ -1006,7 +1049,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           // the takes count toward today's workout (App: counting from anywhere)
           const v = todayView(todayPlan, { k: 'hub' });
           if (v) setView(v);
-        }} onKey={(root) => setView({ k: 'keypage', root })} general={general} /> : null
+        }} onKey={(root) => setView({ k: 'keypage', root })} general={general} /> : keyIdxLoading ? () => <KeysLoading lang={lang} /> : null
       }
     />
   );
@@ -1304,11 +1347,6 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       {drums && onKit && <KitCard kit={settings.drumKit} lang={lang} onSetup={onKit} onKit={onKitSave} />}
       {/* DRUMS_NICHE_PLAN d-song L8: drum your own song's form over a typed chord chart. */}
       {drums && <DrumSongCard lang={lang} onRun={onRun} />}
-      {!Object.keys(starts).length && !Object.keys(items).length && (
-        <button className="btn primary" onClick={onTest} data-drills-test="1">
-          {tx.test}
-        </button>
-      )}
       <div className="chips drill-topics" role="tablist" aria-label={lang === 'he' ? 'נושאים' : 'Topics'}>
         {topics.map((x) => (
           <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-topic={x}>
@@ -1394,12 +1432,11 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
         <button className="btn ghost" onClick={onSettings} data-drills-settings="1">
           {tx.settings}
         </button>
-        {(Object.keys(starts).length > 0 || Object.keys(items).length > 0) && (
-          <button className="btn ghost" onClick={onTest}>
-            {tx.test}
-          </button>
-        )}
       </div>
+      {/* SPEC-DESIGN-PASS §6.4: the level test is a quiet row at the end (Me holds its main door), never a full-width primary */}
+      <Rows className="drills-test-row">
+        <Row icon={<RowIcon k="find" />} name={tx.test} onClick={onTest} data-drills-test="1" />
+      </Rows>
     </main>
   );
 }
@@ -1780,6 +1817,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const cBests = useRef<{ title: string; bpm: number; unit: string }[]>(saved0?.bests ?? []);
   // SPEC-PRACTICE-INTELLIGENCE P1: this session's take traces (its end line pools them; each is also kept in shadow mode)
   const cTraces = useRef<TakeTrace[]>(saved0?.traces ?? []);
+  // S-151: the session's takes for the shared end-of-session summary, and each item's state when the session first met it
+  const cSum = useRef<DrillSumTake[]>(saved0?.sum ?? []);
+  const cStartSt = useRef<Record<string, ItemState>>({});
   /** The run ended by itself (time up / all done): nothing left to continue. Stopped by the player: kept for the day. */
   const cEnded = useRef(false);
   const cStopped = useRef(false);
@@ -1789,7 +1829,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (!coach || !resumeKey || !coachRef.current || cEnded.current || count.current.takes === 0) return;
     // resumed but not started again: the saved place stays exactly as it was
     if (saved0 && !cStarted) return;
-    saveCoachRun({ key: resumeKey, day: localDayOf(), fam: coach, state: coachRef.current, xp: cXp.current, takes: count.current.takes, clean: count.current.clean, bests: cBests.current, traces: cTraces.current.slice(-120) });
+    saveCoachRun({ key: resumeKey, day: localDayOf(), fam: coach, state: coachRef.current, xp: cXp.current, takes: count.current.takes, clean: count.current.clean, bests: cBests.current, traces: cTraces.current.slice(-120), sum: cSum.current.slice(-200) });
   };
   // Inside the daily session: a run that reached its end shows its summary a moment, then goes back by itself (the
   // between-blocks card follows) — no tap between blocks. Stopped by the player, the end page waits.
@@ -1837,6 +1877,14 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     return d;
   };
   const drill = coach ? withLens(withDraw(cTake!.drill), cLens, true) : (edited[i] ?? withDraw(queue[i]));
+  // L-142 (AUDIT-THEORY-HELP): the concept's "About" on the coach's result screen too (the take screen has its own) — on a
+  // wide screen the result stays up while Toni speaks, and the help was missing there. Opening it pauses the run.
+  const resHelp = useTheoryHelp(useMemo(() => (coach && drill ? theoryForDrill(drill) : null), [coach, drill?.itemId]), lang, () => {
+    setCPaused(true);
+    if (cTimer.current) window.clearTimeout(cTimer.current);
+    cTimer.current = null;
+    cSpeech.current?.abort();
+  });
   // Hands-free (owner 2026-11-21, app-wide): a list of items (a path step, the workout, a level) moves on by itself too —
   // after a take, one line (spoken / shown), then again / slower / the next stage / the next item, no button. Pause
   // holds it; any button of the review takes over. Singing and writing items keep their buttons.
@@ -2492,6 +2540,28 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');
     // a key-session take: the best shown at the note value it was played in (♩116 in quarters, not the item's ♩58 in eighths)
     const kq = ksPlay ? playBpm / Math.max(1, bpm) : 1;
+    if (coach) {
+      // S-151: the take for the end-of-session summary — tempos as shown (the note value played), the item's clean tempo
+      // when the session first met it, whether this take passed the item, what a miss missed
+      const s0 = (cStartSt.current[drill.itemId] ??= st0);
+      const tgt = itemTargetBpm(drill);
+      const passedNow = tgt > 0 && !itemPass(s0, drill.startBpm, tgt).target && itemPass(lad.state, drill.startBpm, tgt).target;
+      const src = m.src ?? inputSource(drill).src;
+      cSum.current.push({
+        at,
+        durMs: drillTakeMs(drill, bpm),
+        src,
+        unit: drill.itemId,
+        tempo: Math.round((m.bpm || bpm) * kq),
+        clean: m.verdict === 'clean',
+        acc: src === 'mic' ? null : m.accuracy,
+        title: { en: shortTitle(drill.title.en), he: shortTitle(drill.title.he) },
+        ...(ksPlay && UNIT[ksPlay.per] ? { per: UNIT[ksPlay.per] } : {}),
+        before: Math.round(s0.cleanBpm * kq),
+        ...(passedNow ? { passed: true as const } : {}),
+        ...(m.verdict !== 'clean' ? { why: missLine(mLine) } : {}),
+      });
+    }
     if (nb && coach) {
       const unit = ksPlay ? (UNIT[ksPlay.per]?.[lang] ?? '') : '';
       cBests.current = [...cBests.current.filter((b) => b.title !== drill.title[lang]), { title: drill.title[lang], bpm: Math.round(nb.bpm * kq), unit }];
@@ -2744,7 +2814,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const onShow = res && (resLine || showOffer) && !noHear && hearable(takeDrill)
     ? async (signal: AbortSignal, onPart: (p: 'a' | 'b' | null) => void) => {
         lookNow(drill);
-        // the coach waits while it plays (resume continues)
+        // the coach waits while it plays; S-110 (owner 2026-12-08): then it returns to the take by itself — the next take
+        // counts in as planned (after a reset: the same item at the last clean tempo), its demo not played again
+        const wasPaused = cPaused;
         if (coach) {
           setCPaused(true);
           if (cTimer.current) window.clearTimeout(cTimer.current);
@@ -2752,6 +2824,16 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           cSpeech.current?.abort();
         }
         await showMe({ played: resMidi ? (res.played ?? null) : null, drill: takeDrill, bpm: playBpm, signal, onBeat: setBeat, onPart: (p) => (setShowing(p === 'b'), onPart(p)) });
+        rememberDemo(drill.itemId);
+        if (coach && !wasPaused && !cEnded.current && !cStopped.current) {
+          setCPaused(false);
+          coachGo();
+        } else if (!coach && !hf && !signal.aborted) {
+          // a list run: back to the same take (as Again)
+          setRes(null);
+          setAgain(true);
+          setTake((t) => t + 1);
+        }
       }
     : undefined;
   // while the hands-free bar shows the line, the review keeps only its Show me (the line once on screen)
@@ -2785,6 +2867,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (coach && cTake && st === 'free' && m.verdict === 'clean' && rubatoStage(next, drill) && ((coachRef.current?.skilled && !coachRef.current.ks) || !coachStage(cTake.level, cTake.spec, drill, { ...items, ...local.current, [drill.itemId]: next }, ds.keyOrder))) next = rubatoDoneByCoach(next, drill);
     local.current[drill.itemId] = next;
     count.current.takes++;
+    // S-151: a free / quarters stage take counts in the summary's minutes, takes and accuracy (untimed: no tempo mark)
+    if (coach) {
+      const src = m.src ?? inputSource(drill).src;
+      cSum.current.push({ at: new Date().toISOString(), durMs: drillTakeMs(drill, st === 'quarters' ? QUARTERS_BPM : drill.startBpm), src, unit: drill.itemId, tempo: 0, clean: m.verdict === 'clean', acc: src === 'mic' ? null : m.accuracy, title: { en: shortTitle(drill.title.en), he: shortTitle(drill.title.he) }, before: before.cleanBpm, ...(m.verdict !== 'clean' ? { why: missLine(m) } : {}) });
+    }
     // Measured practice: it shows on the profile and earns a little XP, but no rating events (no tempo was measured).
     if (st === 'quarters') void recordTakeAnalysis(takeDrill, m, QUARTERS_BPM, own).catch(() => {});
     setBandTip(onTake(next, [], Math.max(1, Math.floor(drillXp(m) / 2)), takeInfo(drill, { ...m, bpm: st === 'quarters' ? QUARTERS_BPM : 0 }, { stage: st === 'free' ? 'rubato' : 'slow', status: itemStatus(before.takes ? before : undefined, drill.startBpm, itemTargetBpm(drill)), tier: itemTier(drill) })) || null);
@@ -2964,20 +3051,30 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               </p>
             );
           })()}
-          {cBests.current.length > 0 && (
-            <ul className="coach-bests" data-coach-bests={cBests.current.length}>
-              {cBests.current.map((b) => (
-                <li key={b.title}>
-                  {he ? 'שיא חדש: ' : 'New best: '}
-                  {b.title} · <bdi dir="ltr">♩{b.bpm}</bdi> {b.unit}
-                </li>
-              ))}
-            </ul>
+          {/* S-151: the shared end-of-session summary (what rose, what passed, minutes, accuracy take by take, next time) —
+              the same block for the key session, By topic and the workout's drill blocks; it names the new bests too */}
+          {cSum.current.length > 0 ? (
+            <DrillSummaryBlock takes={cSum.current} lang={lang} xp={cXp.current} />
+          ) : (
+            <>
+              {cBests.current.length > 0 && (
+                <ul className="coach-bests" data-coach-bests={cBests.current.length}>
+                  {cBests.current.map((b) => (
+                    <li key={b.title}>
+                      {he ? 'שיא חדש: ' : 'New best: '}
+                      {b.title} · <bdi dir="ltr">♩{b.bpm}</bdi> {b.unit}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {cXp.current > 0 && (
+                <p className="coach-xp" data-coach-xp={cXp.current}>
+                  <bdi dir="ltr">+{cXp.current} XP</bdi>
+                </p>
+              )}
+            </>
           )}
           {coachRef.current && coach && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
-          <p className="coach-xp" data-coach-xp={cXp.current}>
-            <bdi dir="ltr">+{cXp.current} XP</bdi>
-          </p>
           {revEl}
           {autoEnd && !cStopped.current && (
             <p className="muted" data-coach-auto="1">
@@ -2996,7 +3093,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       return (
         <section className="coach-intro" data-coach-intro="1" data-coach-resume={saved0 ? '1' : undefined} data-coach-at={atTx}>
           <p className="coach-step">
-            {ksInfo ? stepTx : `${stepTx} · ${cTake.level.title[lang]}`}
+            {ksInfo ? stepTx : [stepTx, cTake.level.title[lang]].filter(Boolean).join(' · ')}
           </p>
           <h2>{saved0 ? (he ? 'ממשיכים מאיפה שעצרתם' : 'Continue where you stopped') : cTake.kind === 'warmup' ? (he ? 'חימום' : 'Warm-up') : he ? 'מתחילים מאיפה שאתם' : 'Starting where you are'}</h2>
           <p>{announce(cTake, lang)}</p>
@@ -3131,9 +3228,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const cWorst = cBars > 1 && res ? worstBar(barMarks(takeDrill, res.m)) : null;
     const asideEl = cBars ? (
       <span className="coach-aside" data-coach-aside="1">
-        <button type="button" className="link" onClick={() => startCoachLoop(0, cBars - 1)} data-coach-slower="1">
-          {he ? 'לאט יותר' : 'Slower'}
-        </button>
+        {/* S-100: at the item's start tempo nothing is slower — no "Slower" that would loop the same tempo */}
+        {slowerOffer(playBpm, npbOf(takeDrill), drill.startBpm) !== null && (
+          <button type="button" className="link" onClick={() => startCoachLoop(0, cBars - 1)} data-coach-slower="1">
+            {he ? 'לאט יותר' : 'Slower'}
+          </button>
+        )}
         {cWorst !== null && (
           <button type="button" className="link" onClick={() => startCoachLoop(cWorst, cWorst)} data-coach-loop={cWorst}>
             {he ? `לולאה: תיבה ${cWorst + 1}` : `Loop bar ${cWorst + 1}`}
@@ -3155,6 +3255,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {asideEl}
         <span className="coach-meta">{stepTx}</span>
         <span className="coach-btns">
+          {cLine && !cLine.end && resHelp.icon}
           {cLine && !cLine.end && (
             <button
               type="button"
@@ -3190,8 +3291,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="result">
           {bar}
           {strip}
-          {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided ? null : markRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
+          {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
+          {/* S-110: while Show me plays the passage, the keys follow it too (as in the demo) */}
+          {showing && fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} preview />}
           {bestPop}
+          {resHelp.sheet}
         </div>
       );
     if (cDemo)
@@ -3213,7 +3317,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {/* Q47 (c): while Toni speaks the brief, the cursor and the bar highlight already stand on the take's first note */}
         {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={cBriefing && beat < 0 ? 0 : beat} lang={lang} bpm={playBpm} live={live} cue={counting} />, { autoListen: false })}
         {fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} />}
-        {stage === 'free' && <RubatoTake key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} />}
+        {stage === 'free' && <RubatoTake key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} />}
         {stage === 'quarters' && <DrillTake key={`${drill.itemId}:q:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
         {!stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
       </div>
@@ -3259,7 +3363,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           </button>
         </p>
         <DrillScore drill={td} ds={{ ...ds, showFingering: true }} result={hf ? tm : null} beat={hf ? -1 : beat} lang={lang} bpm={free ? undefined : st.bpm} live={hf ? null : live} cue={!hf && counting} />
-        {!hf && free && <RubatoTake key={`${td.itemId}:fgfree:${take}`} autoStart={again} brief={tBrief} drill={td} lang={lang} cal={cal} onDone={(m) => (setBeat(-1), trainDone(m))} onBeat={setBeat} hear={false} help={null} />}
+        {!hf && free && <RubatoTake key={`${td.itemId}:fgfree:${take}`} autoStart={again} brief={tBrief} briefAutoMs={COACH_BRIEF_MS} drill={td} lang={lang} cal={cal} onDone={(m) => (setBeat(-1), trainDone(m))} onBeat={setBeat} hear={false} help={null} />}
         {!hf && st.step === 'timed' && <DrillTake key={`${td.itemId}:fg:${st.bpm}:${take}`} autoStart={again} brief={tBrief} briefAutoMs={COACH_BRIEF_MS} drill={td} bpm={st.bpm} lang={lang} cal={cal} onDone={(m) => (setBeat(-1), trainDone(m))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={ds.liveMarks !== 'never'} onLive={setLive} onCount={setCounting} hear={false} help={null} />}
       </div>
     );
@@ -3401,7 +3505,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             share={atTargetTempo(res, drill) ? <LickShareButton compact lang={lang} info={{ what: 'exercise', title: drill.title[lang].split(' · ')[0], key: keyName(drill.spec.key, false).replace('b', '♭').replace('#', '♯'), bpm: Math.round(res.m.bpm || bpm), drill }} /> : undefined}
             fingering={onOwn && pianoFingered ? <OwnFingeringLink lang={lang} drill={drill} own={own} onChange={onOwn} /> : undefined}
             onKeep={lastPlayed.current.length >= 3 && !isDrumDrill(drill) ? () => keepPhrase({ kind: 'drill', instrument: drill.spec.instrument === 'guitar' || drill.spec.instrument === 'bass' ? drill.spec.instrument : 'piano', title: drill.title, source: res.m.src ?? inputSource(drill).src, notes: lastPlayed.current.map((p) => ({ pitch: p.pitch, on: p.on, off: p.off, vel: p.vel })), bpm: res.m.bpm || bpm, t0: 0, meter: drill.meter, graded: true, itemId: drill.itemId, ...(drill.chart?.length ? { chart: drill.chart.join(' | ') } : {}) }, loopSel ? { from: loopSel[0] * drill.meter, to: (loopSel[1] + 1) * drill.meter } : null) : undefined}
-            onFree={hasRubato(drill) && !noRubato && res.m.accuracy < BACK_TO_RUBATO ? () => (setRes(null), setOneFree(true), setAgain(false), setTake((t) => t + 1)) : undefined}
+            // S-100: a badly missed take, or a miss at the item's start tempo (nothing slower exists): one take in free time
+            onFree={hasRubato(drill) && !noRubato && (res.m.accuracy < BACK_TO_RUBATO || (res.m.verdict !== 'clean' && slowerOffer(res.m.bpm || bpm, npbOf(drill), drill.startBpm) === null)) ? () => (setRes(null), setOneFree(true), setAgain(false), setTake((t) => t + 1)) : undefined}
           >
           {/* AUDIT-DEPTH-3 C5 + slice 8: the rule cards of an improvised take, one compact line. With the chart on screen:
               "Rules kept in 6/8 bars" (its corner tabs counted), then each rule by its number (the chips name them). */}
@@ -4023,7 +4128,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   return (
     <div className="drill-run" data-test-probe={rung.level} data-test-strand={strand.id} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       <p className="drill-goal">
-        {tx.section} {si + 1}/{strands.length} · <b>{strand.title[lang]}</b> · {rung.title[lang]}{inst === 'drums' ? '' : ` · ${keyName(drillKeyOf(rung.drill), drillMinorOf(rung.drill) || facetGroup(rung.drill) === 'minor')}`} · <span dir="ltr">♩ {rung.drill.startBpm}</span>
+        {tx.section} {si + 1}/{strands.length} · <b>{testAreaName(strand, inst, lang)}</b> · {rung.title[lang]}{inst === 'drums' ? '' : ` · ${keyName(drillKeyOf(rung.drill), drillMinorOf(rung.drill) || facetGroup(rung.drill) === 'minor')}`} · <span dir="ltr">♩ {rung.drill.startBpm}</span>
       </p>
       {last && (
         <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict} {...(last.diag && lineShown(last.diag) ? { 'data-diag-line': 'level' } : {})}>
@@ -4135,5 +4240,20 @@ function SongList({ lang, ds, onRun, known, onKnown }: { lang: Lang; ds: DrillSe
         })}
       </ul>
     </>
+  );
+}
+
+/** SPEC-DESIGN-PASS §6.9: a level-test section is named by its skill area (the English area name, as on Progress),
+ *  read from its first step's family; the section's own title only when no area claims it. */
+function testAreaName(strand: { title: { en: string; he: string }; rungs: readonly { level: string; drill: { spec: { family: string } } }[] }, inst: DrillInst | undefined, lang: 'he' | 'en'): ReactNode {
+  const r = strand.rungs[0];
+  const course = drillCourseOf(inst) as CourseId;
+  const ax = r ? axisOfFamily(course, r.drill.spec.family, r.level) : undefined;
+  return ax ? (
+    <bdi dir="ltr" lang="en" translate="no" data-test-area={ax}>
+      {axisNameText(course, ax)}
+    </bdi>
+  ) : (
+    strand.title[lang]
   );
 }

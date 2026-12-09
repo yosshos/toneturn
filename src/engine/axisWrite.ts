@@ -29,6 +29,8 @@ export interface AxisWriteInput {
   /** Voice: the saved takes (the warm evidence, SPEC-VOICE-2 §4.3). */
   vocalTakes?: readonly VoiceTakeLike[];
   improvGated?: boolean;
+  /** The stored pieces (the Repertoire area's evidence, SPEC-REPERTOIRE-READING §2.6). */
+  pieces?: ProgressSources['pieces'];
   deviceId: string;
   now: Date;
   /** The learner's local date at `now`. */
@@ -51,9 +53,9 @@ export interface AxisWriteResult {
 const EMPTY: AxisWriteResult = { rows: {}, ups: [], xp: [], seeded: false };
 
 /** The sources of one course from the stored rows (the screens get the same through courseProgress.ts). */
-export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now'>): ProgressSources {
+export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now' | 'pieces'>): ProgressSources {
   const r = axisReaders(i.rows);
-  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, axis: r, earTrials: r, earRounds: r, levelUps: r, deviceId: i.deviceId, now: i.now.getTime() };
+  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, pieces: i.pieces ?? null, axis: r, earTrials: r, earRounds: r, levelUps: r, deviceId: i.deviceId, now: i.now.getTime() };
 }
 
 /** §2.8 / §10.1: what one course's session end stores. */
@@ -86,7 +88,7 @@ export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
     if (a.bar) barHW[a.area] = { next: a.bar.next, into: a.bar.into };
   }
   const gated = !!i.improvGated;
-  const counted = view.areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && gated })).map((a) => a.level);
+  const counted = view.areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && gated, course: i.course })).map((a) => a.level);
   const prevHW: CourseHW | null = store?.courseHW ?? null;
   const top = topOf(i.course);
   const next = first ? { hw: seedCourseHW(counted, top), rose: false, from: null } : nextCourseHW(prevHW, counted, rose, top);

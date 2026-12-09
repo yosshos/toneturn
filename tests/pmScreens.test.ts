@@ -21,8 +21,9 @@ describe('course view from today\'s stores (Stage A fallback)', () => {
     expect(tech.level).toBe(2);
     expect(tech.provisional).toBe(true);
     expect(v.areas.find((a) => a.area === 'time')!.status).toBe('started');
-    expect(v.areas.find((a) => a.area === 'repertoire')!.counted).toBe(false);
-    // one area of nine at Level 2: no majority → the First steps fallback (display only)
+    // SPEC-REPERTOIRE-READING Q1 (P2): piano Repertoire counts (a piece source); bass / drums / voice keep it beside rank
+    expect(v.areas.find((a) => a.area === 'repertoire')!.counted).toBe(true);
+    // one area of ten at Level 2: no majority → the First steps fallback (display only)
     expect(v.level.level).toBeNull();
     expect(v.level.fallback).toBe('first-steps');
     expect(v.derived).toBe(true);
@@ -42,7 +43,7 @@ describe('the screens', () => {
     const html = renderToStaticMarkup(createElement(CourseLevelCard, { view: v, lang: 'en' }));
     expect(html).toContain('Piano · course level');
     expect(html).toContain('data-level="0"');
-    expect(html).toContain('To Level 1: 1 of the 5 areas needed are there');
+    expect(html).toContain('To Level 1: 1 of the 6 areas needed are there');
     expect(html).not.toMatch(/\b(pp|mp|mf|ff)\b|points to/);
   });
   it('area rows: AxisName in English inside <bdi translate=no>, LevelName, he too', () => {

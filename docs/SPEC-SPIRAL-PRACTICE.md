@@ -156,7 +156,7 @@ and the log in §11 maps each one to its fix.
 > - **The measuring take** = the first take at last time's finishing tempo on a later local day, right after the declared warm-up. A warm-up on the item no longer spoils it (the 1-hour gap and "no warm-up that day" no longer decide anything; `cold` is still recorded as data).
 > - **Passed** (`itemPass`) = **2 clean measuring takes on 2 different local days** at ≥ 95 % of the target. Warm-up, loosening (0.191.2 `loosen`) and ordinary working takes never count; a take not at the measuring tempo (±2 %, at least ±1 ♩) is not a measuring take. Items never measured keep the legacy rule (3 on 2 days, plus the §4.2 cold take); an item that had passed by it before its first measuring take stays passed.
 > - **A missed warm-up** (lead 2026-12-06) counts toward nothing, drops by the one tempo rule (`missGrade` / `missBpm`) and is played once more; then the measuring take comes at last time's finishing tempo whatever the warm-up did.
-> - The warm-up still prefers another item over one due for its measuring take (0.191.2, `armWarmElsewhere`); the key session's first rung warms up on itself (one take), later rungs go straight to the measuring take.
+> - ~~The warm-up still prefers another item over one due for its measuring take (0.191.2, `armWarmElsewhere`)~~ **Amendment 2026-12-08 (L-149, owner Q42 "80% warm-up then last tempo"):** the declared warm-up is the SAME item as the take after it in By topic, list runs and the key session's first rung. The family coach no longer warms up on another key or exercise and no longer plays the loosening take. Later key-session rungs still go straight to the measuring take. A warm take on an item that has no `endBpm` yet stores last time's finishing tempo first, so the warm-up never cancels the measuring take after it.
 
 ### 4.1 Recording
 - **A cold take** is the first **qualifying** take of an item when `now − lastQual ≥ 1 h` (owner 2026-11-27) and no cold take has been recorded since then.
@@ -183,6 +183,8 @@ and the log in §11 maps each one to its fix.
 - **`ItemState.firstTargetDay`** is the local day of the first clean take at ≥ 95 % of the target.
 
 ### 4.2 The pass rule (`itemPass`), technique drill families only
+> **Amendment 2026-12-08 (after L-149):** ONE warm-up take of the same item at ≤ 85 % of the tempo of the take after it does not spoil "cold". The first qualifying take after it (≥ 1 h after the last qualifying take) counts as the day's cold take for the margin (1.2 × target) and for the cold check. Two warm-ups, or one above 85 %, still spoil it. The pass log entry carries the warm-up's ♩ (`wu`); `passCold` in ladder.ts decides, inside `itemPass`. The cold measurement series (`ItemState.cold`, learner rate) is unchanged. 2-day passes are unchanged.
+
 - **Target passed** needs both:
   - 3 counted clean takes at ≥ 95 % of the target, on ≥ 2 days, as today;
   - **and** at least one of them is cold (`cold: true`) **and on a later local day than `firstTargetDay`** (D6). One session can't pass an item by itself, even with a 1-hour break.

@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version: string };
@@ -39,7 +39,11 @@ function serviceWorker(): Plugin {
           .filter(([, c]) => c.type === 'chunk' && c.moduleIds.length > 0 && c.moduleIds.every((id) => /[\\/]content[\\/]library[\\/][^\\/]+\.musicxml/.test(id)))
           .map(([f]) => `${base}${f}`),
       );
-      const precache = [base, `${base}index.html`, `${base}icon.svg`, `${base}favicon.svg`, `${base}manifest.webmanifest`, ...files.filter((f) => /\.(js|css|woff2)$/.test(f) && !/AvatarStudio|three/i.test(f) && !VOICE_FILE.test(f) && !libraryScores.has(f))];
+      // The composer portraits (public/composers, ≈150 KB, scripts/portraits/build.py) go with the app shell: the library
+      // shows them offline from the first visit.
+      const portraitsDir = fileURLToPath(new URL('./public/composers', import.meta.url));
+      const portraits = existsSync(portraitsDir) ? readdirSync(portraitsDir).filter((f) => f.endsWith('.webp')).map((f) => `${base}composers/${f}`) : [];
+      const precache = [base, `${base}index.html`, `${base}icon.svg`, `${base}favicon.svg`, `${base}manifest.webmanifest`, ...files.filter((f) => /\.(js|css|woff2)$/.test(f) && !/AvatarStudio|three/i.test(f) && !VOICE_FILE.test(f) && !libraryScores.has(f)), ...portraits];
       const tpl = readFileSync(new URL('./src/sw-template.js', import.meta.url), 'utf-8');
       this.emitFile({
         type: 'asset',

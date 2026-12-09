@@ -56,8 +56,9 @@ for (const lang of ['en', 'he'] as const) {
   test(`technique run: the notation fades by mastery, Show notes brings it back (${lang})`, async ({ page }) => {
     await seed(page, lang);
     await page.goto(`/?unlock=all&lang=${lang}#/drills`);
-    // the hub: the week's channel mix and today's sight dose
-    await expect(page.locator('[data-channel-mix]')).toBeVisible();
+    // the hub: today's sight dose
+    // SPEC-DESIGN-PASS §6.4: the mix lives on Progress › Skills › Charts; the hub keeps the daily sight-reading
+    await expect(page.locator('[data-channel-mix]')).toHaveCount(0);
     await expect(page.locator('[data-sight-dose="open"]')).toBeVisible();
     await page.screenshot({ path: `test-results/channels-hub-${lang}.png` });
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
@@ -185,7 +186,8 @@ for (const lang of ['en', 'he'] as const) {
     await page.screenshot({ path: `test-results/channels-class-${lang}.png`, fullPage: true });
     // the student's Over time tab: a grey class-median line once the teacher turned it on
     await page.goto(`/?unlock=all&lang=${lang}#/skills`);
-    await page.locator('#ps-tab-time').click();
+    await page.locator('#ps-tab-skills').click();
+    await page.locator('[data-seg="charts"]').click();
     await expect(page.locator('[data-progress-time="30d"], [data-progress-time="7d"]').first()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('[data-median-line]').first()).toBeVisible();
     await expect(page.locator('[data-median-mark]').first()).toBeAttached();

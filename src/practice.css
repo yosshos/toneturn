@@ -18,6 +18,9 @@
 .pd-col-o { fill: var(--pd-off); }
 .pd-col-lab { font-size: 9px; fill: var(--ink-dim); }
 .pd-axis { stroke: var(--line); stroke-width: 1; }
+/* 2026-12-06: day columns that follow the frame (drawn by the chart kit, kit/charts/Columns.tsx; ticks in kit.css) */
+.pd-days { margin-top: 8px; }
+.pd-days-unit { display: block; font-size: 12px; color: var(--ink-dim); margin-top: 2px; }
 
 .pd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .pd-rows li { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 3px; align-items: baseline; min-width: 0; }

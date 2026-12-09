@@ -1,6 +1,8 @@
 // Instrument pictures and answer surfaces (spec AE §3): the neck (frets / fingerboard), the chord box, keys and an
 // editable staff. Physical pictures never mirror in RTL (dir="ltr"); left-handed players get a mirrored neck.
 
+import { LineIcon } from './LineIcon';
+import { IconButton } from './kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { midi as midiIn } from '../speech/midi';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
@@ -717,13 +719,12 @@ export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result
       )}
       {!disabled && (
         <div className="place-actions">
-          <button type="button" className="btn small" onClick={() => setNotes((xs) => (xs.length > givenFirst.length ? xs.slice(0, -1) : xs))}>
+          {/* SPEC-DESIGN-PASS §6.5: one secondary style (the tonal pill of Repeat / Skip), Clear an icon button, Done the primary */}
+          <button type="button" className="btn small ctl-btn" onClick={() => setNotes((xs) => (xs.length > givenFirst.length ? xs.slice(0, -1) : xs))} data-place-undo="1">
             ↶ {T.undo[lang]}
           </button>
-          <button type="button" className="btn small ghost" onClick={() => setNotes((xs) => xs.slice(0, givenFirst.length))}>
-            {T.clear[lang]}
-          </button>
-          <button type="button" className="btn small ghost" disabled={!notes.length} onClick={() => sound(notes.map((n) => n.midi), 0.42, q.as === 'set' && surface !== 'staff')}>
+          <IconButton icon={<LineIcon k="eraser" size={18} />} label={T.clear[lang]} className="place-clear" onClick={() => setNotes((xs) => xs.slice(0, givenFirst.length))} data-place-clear="1" />
+          <button type="button" className="btn small ctl-btn" disabled={!notes.length} onClick={() => sound(notes.map((n) => n.midi), 0.42, q.as === 'set' && surface !== 'staff')}>
             <Icon k="play" /> {T.play[lang]}
           </button>
           <button type="button" className="btn primary place-done" disabled={!notes.length} onClick={submit}>

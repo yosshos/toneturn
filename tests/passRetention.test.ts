@@ -53,6 +53,38 @@ describe('the margin: a first take clean at ≥ 1.2 × the target is the cold ch
   });
 });
 
+/** A declared warm-up take (By topic, owner Q42: the same item at 80 % before the measuring take). */
+const warm = (st: ItemState, d: number, bpm: number, m = 0): ItemState => applyTake(st, metrics(true, bpm), bpm, dayAt(d, 17, m), undefined, { targetBpm: TARGET, kind: 'warm' }).state;
+
+describe('L-149 follow-up: one light warm-up of the item does not spoil the cold take', () => {
+  it('the margin on a day whose first take came after one light warm-up (no other day passes)', () => {
+    // day 0 under the margin; day 1: one warm-up at ♩96, then ♩120 ×3
+    const d0 = session(fresh(0), 0, [80, 82]);
+    expect(pass(d0).target).toBe(false);
+    const st = session(warm(d0, 1, 96), 1, [120, 120, 120]);
+    expect(st.passLog!.find((x) => x.at === dayAt(1, 18, 0))).toMatchObject({ bpm: 120, wu: 96 });
+    expect(pass(st)).toMatchObject({ target: true, by: 'margin' });
+  });
+  it('a warm-up above 85 % of the take, or two warm-ups, still spoil it', () => {
+    const d0 = session(fresh(0), 0, [80, 82]);
+    expect(pass(session(warm(d0, 1, 108), 1, [120, 120, 120])).target).toBe(false);
+    expect(pass(session(warm(warm(d0, 1, 90, 0), 1, 96, 1), 1, [120, 120, 120])).target).toBe(false);
+  });
+  it('without a break since the last qualifying take the warm-up excuses nothing', () => {
+    // a qualifying take at 17:30, the warm-up at 17:40, the take at 17:50: under 1 h since the last qualifying take
+    let st = session(fresh(0), 0, [80, 82]);
+    st = applyTake(st, metrics(true, 84), 84, dayAt(1, 17, 30), undefined, { targetBpm: TARGET, coldOk: true }).state;
+    st = applyTake(st, metrics(true, 96), 96, dayAt(1, 17, 40), undefined, { targetBpm: TARGET, kind: 'warm' }).state;
+    st = applyTake(st, metrics(true, 120), 120, dayAt(1, 17, 50), undefined, { targetBpm: TARGET, coldOk: true }).state;
+    expect(st.passLog!.at(-1)!.wu).toBeUndefined();
+  });
+  it('the cold measurement series (learner rate) is unchanged: the warmed take is not added to it', () => {
+    const d0 = session(fresh(0), 0, [80, 82]);
+    const st = session(warm(d0, 1, 96), 1, [120]);
+    expect(st.cold!.length).toBe(d0.cold!.length);
+  });
+});
+
 describe('retention across keys of an exercise, by fingering group', () => {
   it('fingering groups from the scale tables; the accidentals for drills without one', () => {
     for (const k of [0, 7, 2, 9, 4]) expect(fingeringGroupOf(idOf(k), k)).toBe('white');

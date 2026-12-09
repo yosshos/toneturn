@@ -120,7 +120,9 @@ export async function openKeySession(page: Page, pc = 0) {
   await page.locator('[data-practice-view="key"]').waitFor({ timeout: 30_000 });
   await instrument(page);
   await page.locator('[data-practice-view="key"]').click({ timeout: 20_000 });
-  await page.locator(`[data-key-card="${pc}"]`).click({ timeout: 20_000 });
+  // ACC-HARNESS (2026-12-09): the 12 key pages build in slices (L-024); on a loaded machine (other agents' runs) that took
+  // over 20 s, so the way in waits longer. L-024's own speed is judged in drills.spec.ts
+  await page.locator(`[data-key-card="${pc}"]`).click({ timeout: 60_000 });
   await page.locator(`[data-key-session="${pc}"]`).click({ timeout: 20_000 });
   await page.locator('[data-coach-intro]').waitFor({ timeout: 30_000 });
 }

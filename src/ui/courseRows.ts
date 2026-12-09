@@ -54,8 +54,8 @@ export const JAZZ_ROWS: Record<CourseId, string[] | null> = {
   bass: null,
   drums: null,
 };
-/** The tools a course offers, in their order (navRegistry.ts: the Practice tools strip, the side menu and the menu sheet
- *  all read this). The kit has no pitch to tune or drone under. */
+/** The tools a course's strip shows, in their order (navRegistry.ts: the Practice tools strip, the side menu and the menu
+ *  sheet all read this, then "All tools"). The kit has no pitch to tune or drone under. */
 export type ToolId = 'tuner' | 'chordfinder' | 'chordbuilder' | 'metronome' | 'drone' | 'groove' | 'slowdown' | 'mixer';
 /** A course's own navigation (owner 2026-12-04: the side menu always matches the screens' menus): its tools, the places
  *  it adds after its rows (none since IA 2026-12-07: the classical library is Repertoire's Classical tab, RepTabs.tsx), and the screen its Drills
@@ -68,12 +68,14 @@ export interface CourseNav {
   classicalTab: boolean;
 }
 export const COURSE_NAV: Record<CourseId, CourseNav> = {
-  ear: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: false },
-  voice: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'vocal', classicalTab: false },
-  keys: { tools: ['tuner', 'chordbuilder', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: true },
-  guitar: { tools: ['tuner', 'chordfinder', 'chordbuilder', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: true },
-  bass: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: false },
-  drums: { tools: ['metronome', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills', classicalTab: false },
+  // SPEC-DESIGN-PASS §6.3: the strip (at most 3 + "All tools"): drone and pitch tools in voice and ear; the tuner in
+  // guitar, bass and voice, never piano or drums; the metronome everywhere. Every tool stays on the All tools page.
+  ear: { tools: ['drone', 'metronome', 'slowdown'], extras: [], drills: 'drills', classicalTab: false },
+  voice: { tools: ['tuner', 'drone', 'metronome'], extras: [], drills: 'vocal', classicalTab: false },
+  keys: { tools: ['metronome', 'chordbuilder', 'slowdown'], extras: [], drills: 'drills', classicalTab: true },
+  guitar: { tools: ['tuner', 'metronome', 'chordfinder'], extras: [], drills: 'drills', classicalTab: true },
+  bass: { tools: ['tuner', 'metronome', 'groove'], extras: [], drills: 'drills', classicalTab: false },
+  drums: { tools: ['metronome', 'groove', 'slowdown'], extras: [], drills: 'drills', classicalTab: false },
 };
 /** The four places a course's Practice page shows as its main cards (the rows without Games). */
 export const PLACE_ROWS = ['drills', 'licks', 'repertoire', 'improv', 'lessons', 'puzzle', 'exams'];

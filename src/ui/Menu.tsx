@@ -41,6 +41,7 @@ const MENU_ICON: Partial<Record<NavId, IconKey>> = {
   groove: 'wave',
   slowdown: 'clock',
   mixer: 'speaker',
+  alltools: 'more',
   diagnostics: 'mic',
 };
 const MenuIcon = ({ k }: { k: NavId }) => <Icon k={MENU_ICON[k] ?? 'quaver'} size={20} />;

@@ -117,7 +117,7 @@ test.describe('the session end screen', () => {
     await end.locator('[data-feedback="right"]').click();
     await expect(end.locator('[data-feedback="right"]')).toHaveAttribute('aria-checked', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(376);
-    await end.locator('.se-actions .btn.primary').click();
+    await end.locator('[data-se-done]').click();
     await expect(page.locator('main.session-end')).toHaveCount(0);
     expect(new URL(page.url()).hash).toMatch(/^#?\/?(home)?$/);
   });

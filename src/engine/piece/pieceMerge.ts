@@ -7,6 +7,7 @@ import type { PlanState } from './coach';
 import type { PieceSession, SessionStat } from './summary';
 import { SESSIONS_KEPT } from './summary';
 import { stableJson } from '../../storage/axisRows';
+import { mergeRep } from './repState';
 
 /** A stored piece's id across devices: a library piece by its library id (the same on every device), an own score by
  *  its id. */
@@ -50,7 +51,8 @@ export function mergeStoredPiece<P extends StoredPiece | PieceState>(a: P, b: P)
   const out = {
     ...b,
     ...a,
-    plan: win.plan,
+    // SPEC-REPERTOIRE-READING §5: the repertoire cache keeps the higher tier of the two copies (never falls)
+    plan: a.plan?.rep || b.plan?.rep ? { ...win.plan, rep: mergeRep(a.plan?.rep, b.plan?.rep) } : win.plan,
     flow: win.flow,
     addedAt: a.addedAt && b.addedAt ? (a.addedAt <= b.addedAt ? a.addedAt : b.addedAt) : a.addedAt || b.addedAt,
     minutes: maxPerDay(a.minutes, b.minutes, (x, y) => Math.max(x, y)) ?? {},

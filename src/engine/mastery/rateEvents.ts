@@ -20,7 +20,7 @@
 import type { ItemState } from '../drills/types';
 import type { EarTrial } from '../earLevel';
 import { localDayOf } from '../localDay';
-import { addRateEvent, coldGainEvent, paceOf, rateOf, type RateBook, type RateEvent } from './learnerRate';
+import { addRateEvent, afterReset, coldGainEvent, paceOf, rateOf, type RateBook, type RateEvent } from './learnerRate';
 
 /** The drills' population gain per active minute on an item (log units of its target): the simulation's average learner
  *  (tests/learnerRateSim) reads z = 0 with it. A seed, to be re-fit from the calibration accounts' cold logs. */
@@ -201,7 +201,8 @@ export function bookWithDerived(book: RateBook | undefined, area: string, evs: r
   const cutoff = new Date(Date.parse(`${today}T12:00:00Z`) - RATE_KEEP_DAYS * 86_400_000).toISOString().slice(0, 10);
   const before = rateOf(book, area);
   let r = before;
-  for (const e of [...evs].filter((e) => e.day >= cutoff).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : 0))) r = addRateEvent(r, e);
+  // L-155: nothing from the day of "Reset my pace" or before comes back from the items' logs
+  for (const e of [...evs].filter((e) => e.day >= cutoff && afterReset(book, e.day)).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : 0))) r = addRateEvent(r, e);
   return r === before ? book : { ...(book ?? {}), [area]: r };
 }
 

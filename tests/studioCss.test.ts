@@ -95,8 +95,10 @@ describe('studio.css', () => {
     expect(at).toBeGreaterThan(0);
     expect(main.indexOf("import { App }")).toBeLessThan(at);
     const after = main.slice(at + 1);
-    // Only the studio layer's own sheets (studio-screens / studio-games / studio-elements) may follow it.
-    expect(after.replace(/import '\.\/studio-[a-z]+\.css';/g, '')).not.toMatch(/import '[^']+\.css'/);
+    // Only the studio layer's own sheets (studio-screens / studio-games / studio-elements) may follow it, and the design
+    // pass's component kit (kit.css, SPEC-DESIGN-PASS §4) as the very last layer.
+    expect(after.replace(/import '\.\/studio-[a-z]+\.css';/g, '').replace("import './kit.css';", '')).not.toMatch(/import '[^']+\.css'/);
+    expect(main.indexOf("import './kit.css'")).toBeGreaterThan(main.lastIndexOf("import './studio-"));
   });
 });
 

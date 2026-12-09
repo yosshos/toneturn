@@ -14,9 +14,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ActivityStore, activityStore } from '../src/storage/activity';
 import { installActivitySync, pushActivity, pullActivity, setActivityBackend, PUSH_MS, type ActivityRow } from '../src/cloud/activitySync';
 import { activityDays, mergeRecord, mergeRecords, newRecord, pieceSessionId, practiceHistory, recordKind, type ActivityRecord } from '../src/engine/activity';
-import { maxByDay, resultArea, resultMinutesByDay, resultMsByDay, weekMsWithResults, withResultMinutes } from '../src/engine/resultMinutes';
+import { maxByDay, resultArea, resultMinutesByDay, resultMsByDay, withResultMinutes } from '../src/engine/resultMinutes';
 import { techSessionId } from '../src/engine/sessionIds';
 import { emptyLedger } from '../src/engine/practiceTime';
+import { learnerWeek } from '../src/engine/progressTime';
 import { emptyProgress, streakDays, type LessonResult, type Progress } from '../src/storage/progress';
 import { withActivity } from '../src/ui/WithActivity';
 import { ActivityView, HistoryView } from '../src/ui/Stats';
@@ -146,7 +147,9 @@ const flush = async () => {
 
 // ------------------------------------------------------------------------------------------------ every kind
 
-const NOW = Date.now();
+// A fixed local noon (every block runs on fake timers set to it): takes up to ~20 min before NOW stay on TODAY, so the
+// sweep never splits across midnight (it failed when run just after 00:00).
+const NOW = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); })();
 const TODAY = dayOf(new Date(NOW).toISOString());
 
 /** One take of each kind of practice on device A, the session never ended. */
@@ -202,6 +205,7 @@ describe('one practice-activity record per session, every kind, two devices', ()
   let prevLs: unknown;
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.setSystemTime(NOW);
     page = fakePage();
     // the session list under "All courses" (owner Q32), as the progress sweep reads it
     prevLs = g.localStorage;
@@ -250,9 +254,10 @@ describe('one practice-activity record per session, every kind, two devices', ()
       expect(rows).toContain('class="ps-hrow"');
       if (k.measured) {
         expect(resultArea(entry)).not.toBeNull();
-        // Overview's week and Activity's days (resultMsByDay), the diary (weekMsWithResults), Over time (resultMinutes)
+        // the day totals (resultMsByDay), the one week source of Overview, Time and the diary (learnerWeek, design pass),
+        // Over time (resultMinutes)
         expect(maxByDay({}, resultMsByDay(h, dayOf))[TODAY] ?? 0).toBeGreaterThan(0);
-        expect(weekMsWithResults(emptyLedger(TODAY), h, TODAY, dayOf)).toBeGreaterThan(0);
+        expect(learnerWeek(emptyLedger(TODAY), h, TODAY, { uiLang: 'en' }).ms).toBeGreaterThan(0);
         const over = withResultMinutes({}, resultMinutesByDay(h, dayOf));
         expect(over[TODAY]?.practised).toBe(true);
         const html = renderToStaticMarkup(createElement(ActivityView, { lang: 'en', progress: { history: h, statsDays: {} } as never, t: {} as never }));
@@ -367,6 +372,7 @@ describe('the piece coach: takes reach the other device without Back; plan and f
   let page: ReturnType<typeof fakePage>;
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.setSystemTime(NOW);
     page = fakePage();
   });
   afterEach(() => {
@@ -453,6 +459,7 @@ describe('the piece coach: takes reach the other device without Back; plan and f
 describe('sync wiring: return to the foreground pulls (rows included)', () => {
   it('a foreground return pulls the records with no time-away gate; the app then syncs rows and drill items', async () => {
     vi.useFakeTimers();
+    vi.setSystemTime(NOW);
     const page = fakePage();
     try {
       const be = mockBackend();

@@ -274,7 +274,9 @@ describe('16. the gold node follows the status ladder', () => {
 describe('17. the weekly ring opens Over time', () => {
   it('wired', () => {
     expect(src('src/ui/TodayCards.tsx')).toMatch(/<WeeklyRingTile lang=\{lang\} onOpen=\{onWeek\}[^>]*\/>/);
-    expect(src('src/ui/App.tsx')).toMatch(/onWeek=\{\(\) => openProgressTab\('time'\)\}/);
+    // SPEC-DESIGN-PASS §5.2: the week now lives on Progress itself (This week on Overview, the full range on Time)
+    expect(src('src/ui/ProgressOverview.tsx')).toMatch(/<ThisWeek /);
+    expect(src('src/ui/Stats.tsx')).toMatch(/tab === 'time' && <ProgressTime /);
   });
 });
 

@@ -1,4 +1,7 @@
 import { EmptyState } from './EmptyState';
+import { Button, Card } from './kit';
+import { NavIcon } from './Arcade';
+import { cloudConfigured } from '../cloud/cloud';
 import { DuelsSection, LeagueCard } from './Compete';
 import { DuetsStrip } from './Duets';
 import type { Settings } from '../storage/progress';
@@ -6,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { addFriend, friendsBoard, listFriends, myProfile, removeFriend, respondFriend, type FriendRow, type MyProfile } from '../cloud/social';
 import type { CloudUser } from '../cloud/cloud';
 import type { Strings } from '../i18n/strings';
-import { AccountCard, type SyncState } from './Account';
+import { type SyncState } from './Account';
 import { CompareSheet, FriendAvatar, type FriendStats } from './Compare';
 import { Avatar } from './Profile';
 import { ratingsOf, type Progress } from '../storage/progress';
@@ -31,7 +34,7 @@ import { appHome, friendInviteText, friendLink, pendingFriend, shareOut, takeFri
  *  friend's row shows (the server already nulled what the friend does not share). */
 export const myShareOf = (rows: FriendStats[], device: ShareStats | undefined): ShareStats => rows.find((r) => r.relation === 'me')?.share ?? device ?? 'levels';
 
-export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBestTier, onLeagueSeen, progress, classes, profileErr }: { profileErr?: string | null; classes?: React.ReactNode; t: Strings; user: CloudUser | null; sync: SyncState; onBack: () => void; settings: Settings; onBestTier?: (tier: number) => void; onLeagueSeen?: (tier: number) => void; progress?: Progress; streak?: number }) {
+export function FriendsScreen({ t, user: realUser, settings, onBestTier, onLeagueSeen, progress, classes, profileErr }: { profileErr?: string | null; classes?: React.ReactNode; t: Strings; user: CloudUser | null; sync: SyncState; onBack: () => void; settings: Settings; onBestTier?: (tier: number) => void; onLeagueSeen?: (tier: number) => void; progress?: Progress; streak?: number }) {
   // Dev-only layout preview with made-up friends (?demoFriends): never in a production build.
   const user = realUser ?? (import.meta.env.DEV && DEMO ? DEMO_USER : null);
   const [duelPlaying, setDuelPlaying] = useState(false);
@@ -123,18 +126,27 @@ export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBes
 
   return (
     <main className="panel-screen friends fr2">
+      {/* SPEC-DESIGN-PASS §6.8: a tab, so no back arrow */}
       <header className="screen-head">
-        <button className="icon-btn" onClick={onBack} aria-label={t.back}>
-          <Icon k="back" />
-        </button>
         <h1>{lang === 'he' ? 'קהילה' : 'Community'}</h1>
       </header>
 
       {!user ? (
         <>
-          <p className="field-hint">{t.friendsHint}</p>
-          {pendingFriend() && <p className="field-hint" data-fr-pending="1">{he ? 'קיבלת הזמנה מחבר — אחרי הכניסה לחשבון תישלח בקשת החברות אוטומטית.' : 'A friend invited you — sign in and the friend request goes out by itself.'}</p>}
-          <AccountCard t={t} user={user} sync={sync} />
+          {/* §6.8: signed out (or no cloud): one calm empty state, one way in */}
+          <Card className="fr-empty" data-fr-empty="1">
+            <span className="fr-empty-art" aria-hidden="true">
+              <NavIcon id="friends" size={64} />
+            </span>
+            <b>{he ? 'מתאמנים עם חברים' : 'Practise with friends'}</b>
+            <small>{he ? 'התחברו כדי להוסיף חברים ולהצטרף לליגה' : 'Sign in to add friends and join the league'}</small>
+            {pendingFriend() && <small data-fr-pending="1">{he ? 'קיבלת הזמנה מחבר — אחרי הכניסה לחשבון תישלח בקשת החברות אוטומטית.' : 'A friend invited you — sign in and the friend request goes out by itself.'}</small>}
+            {cloudConfigured && (
+              <Button size="lg" variant="primary" onClick={() => (location.hash = '/settings/account')} data-fr-signin="1">
+                {he ? 'התחברות' : 'Sign in'}
+              </Button>
+            )}
+          </Card>
         </>
       ) : (
         <>

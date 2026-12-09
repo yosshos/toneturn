@@ -138,17 +138,20 @@ test.describe('lesson', () => {
 test.describe('voice check', () => {
   test('fake microphone yields a signal and a pitch', async ({ page, context }) => {
     await context.grantPermissions(['microphone']);
+    // SPEC-DESIGN-PASS §7.3: the old address opens Settings › Instruments & devices; technical rows are folded
     await page.goto('/#/diagnostics');
-    await expect(page.getByText('secure context')).toBeVisible();
-    await page.getByRole('button', { name: /Test microphone/ }).click();
-    await expect(page.locator('.log')).toContainText('capture opened');
-    await expect(page.locator('.meter-wrap')).toContainText('✓ signal', { timeout: 10_000 });
+    await expect(page).toHaveURL(/#\/settings\/devices/);
+    await expect(page.locator('[data-device="mic"] .dv-tech dt', { hasText: 'secure context' })).toBeHidden();
+    await page.locator('[data-test-mic]').click();
+    await expect(page.locator('.dv-support .log')).toContainText('capture opened');
+    await expect(page.locator('.meter-wrap')).toContainText('hearing sound', { timeout: 10_000 });
     await expect(page.locator('.meter-wrap')).toContainText('Hz');
+    await expect(page.locator('[data-device-status="mic"]')).toHaveText('Ready · hearing sound');
   });
 
   test('denied microphone is classified as capture/permission-denied', async ({ page }) => {
     await page.goto('/#/diagnostics');
-    await page.getByRole('button', { name: /Test microphone/ }).click();
+    await page.locator('[data-test-mic]').click();
     await expect(page.locator('.err-box')).toContainText('capture/permission-denied');
   });
 });
@@ -236,13 +239,14 @@ test.describe('more lessons', () => {
   });
 });
 
-test('settings: five sections with current values; a section opens its groups, search finds any group', async ({ page }) => {
+test('settings: seven categories with current values; a section opens its groups, search finds any group', async ({ page }) => {
   await page.goto('/#/settings');
-  await expect(page.locator('.set-sec')).toHaveCount(5);
-  await expect(page.locator('.set-sec[data-set-nav="inst"] small')).toContainText('MIDI');
+  await expect(page.locator('.set-sec')).toHaveCount(7); // SPEC-DESIGN-PASS §7.2
+  await expect(page.locator('.set-sec[data-set-nav="inst"] small')).toContainText('Microphone'); // SPEC-INPUT-SOURCE R2: what is connected now
   await page.locator('.set-sec[data-set-nav="inst"]').click();
-  // 0.64: on a phone a section's groups start closed — open MIDI.
-  await page.locator('.set-group[data-group="midi"] > summary').click();
+  // SPEC-DESIGN-PASS §7.3: device cards first; the MIDI card's action opens the keyboard's settings under My instruments
+  await expect(page.locator('[data-device]')).toHaveCount(5);
+  await page.locator('[data-midi-how]').click();
   await expect(page.getByRole('radiogroup', { name: 'MIDI keyboard' })).toBeVisible();
   await page.locator('[data-set-back]').click();
   await page.locator('.set-search').fill('midi');

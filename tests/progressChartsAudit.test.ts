@@ -250,7 +250,8 @@ describe('the teacher (§4): the mock snapshot backend', () => {
     expect(askedMinutes({ a1: { minutes: 20 }, a2: { minutes: 30 } }, [{ id: 'a1', dueOn: null }, { id: 'a2', dueOn: '2000-01-01' }], todayM)).toBe(20);
     const html = renderToStaticMarkup(createElement(MinutesVsAsked, { snaps: studs[0].snaps, asked: 20, lang: 'he', today: localToday, who: 'Noa' }));
     expect(html).toContain('data-minutes-asked="20"');
-    expect(html).toContain('pt-target');
+    // the chart kit's dashed target (SPEC-DESIGN-PASS §4.8)
+    expect(html).toContain('kc-target');
   });
   it("one assignment across the class (median + quartile band, names below it) and the tempo spread's dots", () => {
     const created = Object.keys(studs[0].snaps).sort()[0] + 'T09:00:00Z';

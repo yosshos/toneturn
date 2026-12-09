@@ -1236,7 +1236,7 @@ export interface ItemState {
   /** The level's target tempo for this item (♩); the ladder's goal stops here ("level tempo reached"). */
   targetBpm?: number;
   /** Clean takes that count toward the level (at or above the goal, never after "Slower"): time and tempo, newest last. */
-  passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true }[];
+  passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true; /** L-149 follow-up: the first qualifying take after a break, warmed up by one take of the item at this ♩ (ladder.ts passCold). */ wu?: number }[];
   // ---- Owner Q42/Q44/Q46 (2026-12-06) the measuring take (warmUp.ts; absent on items not played since 0.192) ----
   /** Last time's finishing tempo: the tempo (♩) of the item's last clean working take, and its local day. */
   endBpm?: { day: string; bpm: number };
@@ -1263,11 +1263,15 @@ export interface ItemState {
   retainFrom?: string;
   /** The last warm-up take on the item (a warm-up that day makes no take of it cold). */
   warmAt?: string;
+  /** The warm-up takes on the item since its last qualifying take that day (one light one keeps the next take cold for the pass). */
+  warmN?: number;
+  /** The fastest of those warm-up takes (♩). */
+  warmBpm?: number;
   /** 0.88 rubato first (rubato.ts): clean free-time and quarter-note takes; absent on items played before. */
   rubato?: { free: number; quarters: number; skipped?: boolean };
   // ---- BUILD-PLAN-2026-11 phase 1: the take's channel and active time (absent on older items) ----
   /** Takes per channel (itemStatus.ts Channel): count, clean count, best clean tempo. */
-  channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided', { n: number; clean: number; best: number; /** SPEC-BADGES §1.1: set once, when `clean` first reaches 1 (merged earliest). */ at?: string }>>;
+  channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided', { n: number; clean: number; best: number; /** SPEC-BADGES §1.1: set once, when `clean` first reaches 1 (merged earliest). */ at?: string; /** SPEC-REPERTOIRE-READING §3.1: the first take on this channel — when, its verdict and tempo (set once, merged earliest): a fresh reading attempt's day for the READING_PASS test. */ t0?: string; c0?: boolean; b0?: number }>>;
   /** Active milliseconds played on this item (the take lengths), for time per cell. */
   activeMs?: number;
   /** Learner rate (mastery/rateEvents.ts, 2026-12-08): clean working takes so far, counted only on an item first played

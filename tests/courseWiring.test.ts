@@ -675,7 +675,10 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
   courseKeyedLiteral: { re: /\{\s*(?:ear|voice|keys|guitar|bass|drums|piano): [^{}\n]*?, (?:ear|voice|keys|guitar|bass|drums|piano): /g, scope: 'not-audio' },
 };
 /** Reviewed raises above the base ceilings (empty: none). */
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'courseCompare', file: 'ui/ProgressOverview.tsx', to: 3, why: "SPEC-DESIGN-PASS §5.3: the compact radar card mirrors the Skill Map's own gate (Improvisation shown on Ear/Voice only with an improvising style; the Ear radar waits for a level) — the same three checks SkillMap.tsx makes" },
+  { ratchet: 'caseLabel', file: 'engine/progressTime.ts', to: 1, why: "SPEC-DESIGN-PASS §5.6: `case 'ear'` is the practice KIND 'ear' (practiceTime.PracticeKind) mapped to the Ear & theory row, not a course decision" },
+];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
 /** Reviewed new ratchets the base does not have yet (stale once main has them). */
@@ -1029,7 +1032,6 @@ const DECIDE = {
   'partner counts': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: true },
   'songbook': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
   'string lanes': { ear: false, voice: false, keys: false, guitar: true, bass: true, drums: false },
-  'squad instrument': { ear: false, voice: true, keys: true, guitar: true, bass: false, drums: false },
   'PITCH_MEMORY_COURSES': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
 } satisfies Record<string, Record<CourseId, boolean>>;
 const LITERAL_LISTS: ListSite[] = [
@@ -1118,7 +1120,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'ui/Learned.tsx', anchor: 'export const AREAS: AreaId[] = ', name: 'AREAS', content: 'learning areas, not courses' },
   { file: 'ui/levelTestMigrate.ts', anchor: 'const COURSES: CourseId[] = ', name: 'COURSES (level test v1)', content: 'one-time legacy migration' },
   { file: 'ui/ProgressOverTime.tsx', anchor: 'if (course && ', name: 'per-course lick filter', rule: 'courses-with:HubInst' },
-  { file: 'ui/SettingsScreen.tsx', anchor: '{(', after: '<div className="seg sq-seg" role="radiogroup">', name: 'squad instrument', decide: 'squad instrument', space: 'course', why: 'the instrument a squad member lists (profile)' },
   { file: 'ui/TeachPhrase.tsx', anchor: '{(', after: '<select value={inst} onChange={(e) => set({ inst', name: 'phrase instrument chips', rule: 'union:LickInstrument' },
   { file: 'ui/TodayCards.tsx', anchor: 'export const PITCH_MEMORY_COURSES: CourseId[] = ', name: 'PITCH_MEMORY_COURSES', decide: 'PITCH_MEMORY_COURSES', space: 'course', why: 'Ear / voice card' },
   { file: 'ui/Workout.tsx', anchor: '{(', after: '<div className="wk-presets" role="group">', name: 'workout presets', content: 'preset ids, not courses' },

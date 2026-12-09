@@ -339,6 +339,7 @@ q = the worst factor × 0.6 + the mean of the factors × 0.4. The worst factor l
 - **near the edge:** halved within 10 % of the item's best, of a ceiling or of the target (as gradedUp). This is the owner's "smaller at higher tempo": the step shrinks with absolute speed and again near one's own limit;
 - **catch-up (new):** when the tempo is ≤ 85 % of the item's reliable tempo (after the warm-up, after a break, after a reset), the cap doubles, up to the reliable tempo. A known tempo is regained in 2–3 takes, not climbed again from scratch;
 - **today's climb:** × 0.6 once today has climbed 25 %;
+- **precision eases the brakes (amendment 2026-12-08, L-150):** a precise take (q ≥ 0.95: every note right, the timing spread well inside its limit) feels each brake above (near an edge, today's climb) only to the power 0.5 (× 0.71 for × 0.5, × 0.77 for × 0.6); at q ≤ 0.6 the brakes stay in full, linear between (`precisionOf`, `PRECISE_EASE`). So at the same speed a precise take climbs noticeably more than a sloppy-clean one, still within stepCap × q and never past the target. The miss rules (§9.2a) are unchanged;
 - **pieces:** the piece coach's closeness-to-target curve (5 % / 3 % / 2 %) becomes this same near-the-edge factor, with the target as the edge;
 - the step is always at least one grid mark and never past the target.
 

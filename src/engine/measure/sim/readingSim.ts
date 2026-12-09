@@ -7,7 +7,7 @@ import type { AreaCatalogue } from './catalogue';
 import { initPlacement, isPlaced, nonTempoPlacementDay, type NonTempoMode } from './placement';
 import { mulberry32, normal, randInt, type Rng } from './prng';
 import { entryCeiling, nonEmptyTiers, passedExerciseIds, updateRankHW, type PassRecord } from './rank';
-import { readingPassed, READING_PASS, type Attempt, type ReadingPassOpts } from './readingPass';
+import { readingPassed, READING_PASS, type Attempt, type ReadingPassOpts } from '../readingPass';
 import { logistic, marginalP, muForMarginal } from './stats';
 
 export interface TierRunOpts {

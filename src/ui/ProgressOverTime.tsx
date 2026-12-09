@@ -3,7 +3,9 @@
 // beside the marks; colour follows the area (areaColors.ts, validated); never colour alone (names, ▲/▼, a table view);
 // the time axis reads left → right (an LTR island); touch / hover tooltips. Frames open with tenure (30 days default).
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Line } from './kit/charts/Line';
+import { ChartFrame } from './kit/charts/Frame';
 import type { Snapshot } from '../engine/snapshot';
 import { areaColor } from '../engine/areaColors';
 import { keyCell, movedUpTile, areasOf, channelSeries, defaultFrame, framesFor, improvSeries, inFrame, insights, keysByWeek, LADDER_STEPS, ladderByWeek, languageSeries, minutesByWeek, minutesSplit, modeFunctionGrid, PLANNED_SPLIT, tempoSeries, tenureDays, weekMix, weekTiles, type Frame, type LadderStep, type Point } from '../engine/progressSeries';
@@ -21,6 +23,8 @@ import '../progress-time.css';
 import { intlTag } from '../i18n/translate';
 import { withResultMinutes } from '../engine/resultMinutes';
 import { kindLabel } from './labels';
+import { RangePicker, useProgressRange } from './kit/charts/RangePicker';
+import { rangeDays } from '../engine/progressTime';
 
 /** What the projection needs (the app builds the matrix the same way the key screen does). */
 export interface ProjectionInput {
@@ -63,53 +67,8 @@ export function useDark(): boolean {
 const fmtDay = (d: string, lang: Lang) => new Date(d + 'T00:00:00Z').toLocaleDateString(intlTag(lang === 'he' ? 'he' : 'en', 'en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-/** One series over time: a 2px line, a crosshair tooltip, the first and last day on the axis, an optional target line. */
-export function SmallLine({ pts, color, name, lang, fmt = (v) => String(Math.round(v)), target, lo, hi, refPts }: { pts: Point[]; color: string; name: string; lang: Lang; fmt?: (v: number) => string; target?: number; lo?: number; hi?: number; /** SPEC-PROGRESS-CHARTS §8.1: the class median, a grey line on the same scale (no names). */ refPts?: Point[] }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const ref = useRef<SVGSVGElement>(null);
-  if (pts.length < 2) return <p className="pt-empty">{lang === 'he' ? 'עוד אין מספיק ימים' : 'Not enough days yet'}</p>;
-  // 2026-11-29: a line flat at zero says nothing (the owner's "Closed, by area" was an empty line at 0)
-  if (pts.every((p) => p.v === 0)) return <p className="pt-empty">{lang === 'he' ? 'עוד אין שינוי למדוד' : 'No change to show yet'}</p>;
-  const w = 300, h = 120, pad = { l: 34, r: 10, t: 10, b: 20 };
-  const days = new Map(pts.map((p, i) => [p.day, i]));
-  const refLine = (refPts ?? []).filter((p) => days.has(p.day));
-  const vs = pts.map((p) => p.v).concat(target !== undefined ? [target] : [], refLine.map((p) => p.v));
-  const min = lo ?? Math.min(...vs), max = hi ?? Math.max(...vs, min + 1e-6);
-  const x = (i: number) => pad.l + (i / (pts.length - 1)) * (w - pad.l - pad.r);
-  const y = (v: number) => h - pad.b - ((v - min) / (max - min || 1)) * (h - pad.t - pad.b);
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
-  const pick = (cx: number) => {
-    const r = ref.current?.getBoundingClientRect();
-    if (!r) return;
-    const vx = ((cx - r.left) / r.width) * w;
-    let b = 0;
-    pts.forEach((_, i) => Math.abs(x(i) - vx) < Math.abs(x(b) - vx) && (b = i));
-    setHover(b);
-  };
-  const hp = hover !== null ? pts[hover] : null;
-  return (
-    <div className="pt-chart" dir="ltr">
-      <svg ref={ref} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${name}: ${fmt(pts[0].v)} → ${fmt(pts[pts.length - 1].v)}`} onPointerMove={(e) => pick(e.clientX)} onPointerDown={(e) => pick(e.clientX)} onPointerLeave={() => setHover(null)}>
-        <line x1={pad.l} x2={w - pad.r} y1={h - pad.b} y2={h - pad.b} className="tg-axis" />
-        <text x={pad.l - 4} y={y(max) + 4} className="tg-tick" textAnchor="end">{fmt(max)}</text>
-        <text x={pad.l - 4} y={y(min) + 4} className="tg-tick" textAnchor="end">{fmt(min)}</text>
-        {target !== undefined && <line x1={pad.l} x2={w - pad.r} y1={y(target)} y2={y(target)} className="pt-target" />}
-        <text x={x(0)} y={h - 5} className="tg-tick">{fmtDay(pts[0].day, lang)}</text>
-        <text x={x(pts.length - 1)} y={h - 5} className="tg-tick" textAnchor="end">{fmtDay(pts[pts.length - 1].day, lang)}</text>
-        {refLine.length > 1 && <path d={refLine.map((p, i) => `${i ? 'L' : 'M'}${x(days.get(p.day)!).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ')} fill="none" className="pt-median" strokeWidth={2} strokeLinejoin="round" data-median-line="1" />}
-        <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={h - pad.b} className="tg-cross" />}
-        <circle cx={x(hover ?? pts.length - 1)} cy={y((hp ?? pts[pts.length - 1]).v)} r={4} fill={color} stroke="var(--card)" strokeWidth={2} />
-      </svg>
-      {hp && hover !== null && (
-        <div className="tg-tip" style={{ left: `${(x(hover) / w) * 100}%`, top: `${(y(hp.v) / h) * 100}%` }} role="status">
-          <b>{fmt(hp.v)}</b>
-          <small>{fmtDay(hp.day, lang)}</small>
-        </div>
-      )}
-    </div>
-  );
-}
+/** One series over time: the chart kit's Line (SPEC-DESIGN-PASS §5.9: the owner's WIP SmallLine moved to kit/charts). */
+export const SmallLine = Line;
 
 /** Stacked columns (one per week): rounded tops, a 2px surface gap between segments, a legend above. */
 export function StackCols({ cols, keys, colorOf, labelOf, lang, marks }: { cols: { week: string; by: Record<string, number> }[]; keys: string[]; colorOf: (k: string) => string; labelOf: (k: string) => string; lang: Lang; /** The class median per week (minutes): a grey tick on each column. */ marks?: Record<string, number> }) {
@@ -174,34 +133,11 @@ export function StackCols({ cols, keys, colorOf, labelOf, lang, marks }: { cols:
 }
 
 export function Card({ title, sub, children, table, lang }: { title: string; sub?: string; children: React.ReactNode; table?: [string, string][]; lang: Lang }) {
-  const tableWord = lang === 'he' ? { table: 'טבלה', chart: 'גרף' } : { table: 'Table', chart: 'Chart' };
-  const [asTable, setAsTable] = useState(false);
+  // SPEC-DESIGN-PASS §4.8: every over-time chart sits in the one chart frame (title, caption, the table view)
   return (
-    <section className="pt-card" aria-label={title}>
-      <div className="pt-card-head">
-        <h3>{title}</h3>
-        {table && (
-          <button type="button" className="pt-tablebtn" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)} data-table-toggle>
-            {asTable ? tableWord.chart : tableWord.table}
-          </button>
-        )}
-      </div>
-      {sub && <p className="pt-sub">{sub}</p>}
-      {asTable && table ? (
-        <table className="pt-table">
-          <tbody>
-            {table.map(([a, b], i) => (
-              <tr key={i}>
-                <td>{a}</td>
-                <td dir="ltr">{b}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        children
-      )}
-    </section>
+    <ChartFrame lang={lang} title={title} caption={sub} table={table}>
+      {children}
+    </ChartFrame>
   );
 }
 
@@ -247,7 +183,7 @@ export const ownArea = (course: string | undefined) => (a: string): boolean => {
 const FN_NAME: Record<string, string> = { I: 'I', IV: 'IV', ii: 'ii', iii: 'iii', vi: 'vi', i: 'i', 'iiø': 'iiø', 'V-maj': 'V', 'V-min': 'V (min)', 'V-free': 'V7', dim: '°7', sus: 'sus' };
 const modeName = (m: string) => m.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-export function ProgressOverTime({ lang, areaName, today = localDay(new Date()), snapshots, course, median, readOnly = false, resultMinutes }: { /** Minutes per day and kind from the synced results (engine/resultMinutes): practice measured on another device. */ resultMinutes?: Record<string, Record<string, number>>; lang: Lang; areaName: (area: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** An instrument course shows only its own areas (and the lick book); the Ear course its own areas. */ course?: string; /** SPEC-PROGRESS-CHARTS §8.1: the class median (the teacher turned it on, the summaries sync) — grey lines on the tempo and minutes charts. */ median?: { day: string; tempo: number; minutes: number }[] | null; /** §4.1: the teacher reads a student's charts (no share card, no "since the last lesson" here: the page has its own). */ readOnly?: boolean }) {
+export function ProgressOverTime({ lang, areaName, today = localDay(new Date()), snapshots, course, median, readOnly = false, resultMinutes, skillsOnly = false, weekStartDay = 1 }: { /** The learner's week start (the Week range). */ weekStartDay?: number; /** Progress → Skills → Charts: the skill charts only (the minutes live on Time, one number per fact). */ skillsOnly?: boolean; /** Minutes per day and kind from the synced results (engine/resultMinutes): practice measured on another device. */ resultMinutes?: Record<string, Record<string, number>>; lang: Lang; areaName: (area: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** An instrument course shows only its own areas (and the lick book); the Ear course its own areas. */ course?: string; /** SPEC-PROGRESS-CHARTS §8.1: the class median (the teacher turned it on, the summaries sync) — grey lines on the tempo and minutes charts. */ median?: { day: string; tempo: number; minutes: number }[] | null; /** §4.1: the teacher reads a student's charts (no share card, no "since the last lesson" here: the page has its own). */ readOnly?: boolean }) {
   const he = lang === 'he';
   const dark = useDark();
   const mode = dark ? 'dark' : 'light';
@@ -269,7 +205,11 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
     if (!readOnly) writeFrame(f);
   };
   const fr = frame && frames.includes(frame) ? frame : defaultFrame(tenure);
-  const snaps = useMemo(() => (all ? inFrame(all, fr, today) : []), [all, fr, today]);
+  // SPEC-DESIGN-PASS §4.9: Skills › Charts shares Time's one stored range (RangePicker); the class view keeps its frames
+  const [range] = useProgressRange();
+  const firstDay = useMemo(() => (all ? Object.keys(all).sort()[0] ?? null : null), [all]);
+  const span = skillsOnly ? rangeDays(range, today, weekStartDay, firstDay) : null;
+  const snaps = useMemo(() => (!all ? [] : span ? Object.values(all).filter((x) => x.day >= span.from && x.day <= span.to).sort((a, b) => a.day.localeCompare(b.day)) : inFrame(all, fr, today)), [all, fr, today, span?.from, span?.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picked, setPicked] = useState<string[] | null>(null);
   // PM §6.3 (owner P6): the completion projection left Progress ("0/23 closed" on every key read as nothing done);
   // it belongs on the technique key page only, labelled an estimate
@@ -339,14 +279,18 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   };
   const lastMix = mix?.actual ? `${tx(CH.page, lang)} ${pct(mix.actual.page)} · ${tx(CH.ear, lang)} ${pct(mix.actual.ear)} · ${tx(CH.memory, lang)} ${pct(mix.actual.memory)}` : '–';
   return (
-    <div className="pt-wrap" data-progress-time={fr} data-course={course ?? 'all'}>
-      <div className="chips pt-frames" role="radiogroup" aria-label={he ? 'טווח זמן' : 'Time frame'}>
-        {frames.map((f) => (
-          <button key={f} type="button" role="radio" aria-checked={f === fr} className={`chip ${f === fr ? 'on' : ''}`} onClick={() => setFrame(f)} data-frame={f}>
-            {tx(FRAME_NAME[f], lang)}
-          </button>
-        ))}
-      </div>
+    <div className="pt-wrap" data-progress-time={span ? range.preset : fr} data-course={course ?? 'all'}>
+      {span ? (
+        <RangePicker lang={lang} tenure={tenure} today={today} from={span.from} to={span.to} />
+      ) : (
+        <div className="chips pt-frames" role="radiogroup" aria-label={he ? 'טווח זמן' : 'Time frame'}>
+          {frames.map((f) => (
+            <button key={f} type="button" role="radio" aria-checked={f === fr} className={`chip ${f === fr ? 'on' : ''}`} onClick={() => setFrame(f)} data-frame={f}>
+              {tx(FRAME_NAME[f], lang)}
+            </button>
+          ))}
+        </div>
+      )}
       {ins.length > 0 && (
         <ul className="pt-insights">
           {ins.map((s) => (
@@ -356,7 +300,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
       )}
       <div className="pgt-tiles">
         {/* PM §8.13 / G3-z: a count tile with nothing in either week is left out (never a 0, never an empty dash) */}
-        {tiles.filter((t) => !(t.now === 0 && t.prev === 0 && t.id !== 'minutes')).map((t) => {
+        {tiles.filter((t) => !(t.now === 0 && t.prev === 0 && t.id !== 'minutes') && !(skillsOnly && (t.id === 'minutes' || t.id === 'days'))).map((t) => {
           const d = t.now - t.prev;
           return (
             <div key={t.id} className="pgt-tile" data-tile={t.id}>
@@ -459,6 +403,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
         </Card>
       )}
 
+      {!skillsOnly && (
       <Card lang={lang} title={he ? 'לאן הולכות הדקות' : 'Where the minutes go'} sub={medNote ?? undefined} table={mins.map((m) => [fmtDay(m.week, lang), Object.entries(m.by).map(([k, v]) => `${k === 'other' ? (he ? 'אחר' : 'Other') : areaName(k)} ${v}`).join(' · ') + (medWeeks?.[m.week] !== undefined ? ` · ${he ? 'חציון' : 'median'} ${Math.round(medWeeks[m.week])}` : '')])}>
         <StackCols cols={mins} keys={minKeys} colorOf={(k) => (k === 'other' ? neutral : areaColor(k, mode))} labelOf={(k) => (k === 'other' ? (he ? 'אחר' : 'Other') : areaName(k))} lang={lang} marks={medWeeks} />
         {!isEar && split.total > 0 && (
@@ -474,6 +419,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
           </div>
         )}
       </Card>
+      )}
 
       {!isEar && lang8.learned.length > 1 && (lang8.learned.some((p) => p.v > 0) || lang8.language.some((p) => p.v > 0)) && (
         <Card lang={lang} title={he ? 'שפה' : 'Language'} sub={he ? 'ליקים שנלמדו, ומהם — בשפה שלי' : 'Licks learned, and of them in my language'} table={[[he ? 'נלמדו' : 'Learned', String(lang8.learned.at(-1)!.v)], [he ? 'בשפה שלי' : 'In my language', String(lang8.language.at(-1)!.v)]]}>
@@ -511,7 +457,8 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
         </Card>
       )}
 
-      {!readOnly && <SinceLesson snaps={all} lang={lang} today={today} areaName={areaName} />}
+      {/* §5.7: on Progress, What changed (Time) replaced Since the last lesson; the lesson day lives in the range sheet */}
+      {!readOnly && !skillsOnly && <SinceLesson snaps={all} lang={lang} today={today} areaName={areaName} />}
       {!readOnly && (
         <div className="pt-share">
           <ProgressShareButton lang={lang} tiles={tiles} line={ins[0] ?? null} />

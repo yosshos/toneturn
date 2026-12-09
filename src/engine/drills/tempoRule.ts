@@ -301,6 +301,21 @@ export function missBpm(bpm: number, npb: number, g: Pick<MissGrade, 'grade' | '
  *  per beat (♩ × npb / 60 = nps). */
 export const slowerBpm = (bpm: number, npb: number, start: number | undefined): number => Math.max(floorBpm(bpm, start), missBpm(bpm, npb, { grade: 'two' }));
 
+/** Acceptance 2026-12-08: a "Slower" offer only when it is slower — at the item's start tempo (its floor) it would name
+ *  the take's own tempo ("Try at ♩66?" after a take at ♩66). */
+export const slowerOffer = (bpm: number, npb: number, start: number | undefined): number | null => {
+  const s = slowerBpm(bpm, npb, start);
+  return s < bpm ? s : null;
+};
+
+/** S-100 (owner 2026-12-08): what a missed take offers to go easier — a slower tempo, or at the item's start tempo (where
+ *  nothing slower exists) one take in free time (untimed), when the item has a free-time stage (`freeOk`). */
+export function easierOffer(bpm: number, npb: number, start: number | undefined, freeOk: boolean): { slower: number } | { free: true } | null {
+  const s = slowerOffer(bpm, npb, start);
+  if (s !== null) return { slower: s };
+  return freeOk ? { free: true } : null;
+}
+
 /** "Almost" / hold takes at one tempo before the run steps back one mark (keyCoach ALMOSTS_BACK): never the same take
  *  twice at one tempo indefinitely (owner). */
 export const HOLDS_BACK = 3;
@@ -340,9 +355,9 @@ export function retryStep(prev: RetryRun | null | undefined, itemId: string, bpm
 
 /** The line of a graded miss that holds for a reason of its own (a spot fix, a break) or resets, EN / HE; null otherwise. */
 export function missGradeLine(g: MissGrade): { en: string; he: string } | null {
-  if (g.spot !== undefined) return { en: `Bar ${g.spot + 1} twice — that bar alone, then again`, he: `תיבה ${g.spot + 1} פעמיים — רק אותה, ואז שוב` };
+  if (g.spot !== undefined) return { en: `Bar ${g.spot + 1} alone, then again`, he: `תיבה ${g.spot + 1} לבד, ואז שוב` };
   if (g.rest) return { en: 'A short break? Resume when ready', he: 'הפסקה קצרה? ממשיכים כשמוכנים' };
-  if (g.grade === 'reset') return { en: 'Back to your last clean tempo', he: 'חוזרים לטמפו הנקי האחרון' };
+  if (g.grade === 'reset') return { en: 'Last clean tempo', he: 'חוזרים לטמפו הנקי האחרון' };
   return null;
 }
 
@@ -402,6 +417,9 @@ export interface UpCtx {
   reliable?: number;
   /** The learner's pace on the climb (learnerRate drillKnobs.stepMul): 1 (absent) – 1.15. */
   stepMul?: number;
+  /** The quality does not measure precision (a piece's margin-only quality: timing assumed in tolerance) — no L-150
+   *  easing of the brakes (tempoStep sets it when the caller passes a margin). */
+  unmeasured?: boolean;
 }
 /** Within this share of the best, a ceiling or the target the step is halved (near the edge). */
 export const NEAR_EDGE = 0.1;
@@ -412,6 +430,21 @@ export const TODAY_CLIMB = 1.25;
 export const TODAY_DAMP = 0.6;
 /** Catch-up: at or under this share of the reliable tempo the cap doubles, up to the reliable tempo. */
 export const CATCH_UP = 0.85;
+/** L-150 (2026-12-08): precision eases the brakes. From this quality up a take counts as precise (every note right, the
+ *  timing spread well inside its limit)… */
+export const PRECISE_FROM = 0.6;
+/** …fully precise at this quality… */
+export const PRECISE_FULL = 0.95;
+/** …and a fully precise take feels each brake (near an edge, today's climb) only to this power: 0.5 → ×0.71 for ×0.5. */
+export const PRECISE_EASE = 0.5;
+/** How precise a clean take was, 0..1 (0 at or under PRECISE_FROM, 1 at PRECISE_FULL and above). */
+export const precisionOf = (q: number): number => Math.max(0, Math.min(1, (q - PRECISE_FROM) / (PRECISE_FULL - PRECISE_FROM)));
+/** Owner Q12 (2026-12-09, default accepted): on the metronome marks a precise drill take — L-150's definition: its quality
+ *  measures precision (not a piece's margin-only quality) and is PRECISE_FROM or above — rounds UP to the next mark within
+ *  the step cap; every other take rounds down (keyCoach gradedUp). (The question was worded "quality ≥ 0.95": with no
+ *  brake a take at 0.95–1 already wants about the whole step cap, so the mark above lies past the cap at almost every
+ *  tempo and that threshold changed next to nothing — 14 of 296 mark × note-value cases in tests/preciseRoundUp.) */
+export const isPreciseTake = (q: number, o: Pick<UpCtx, 'unmeasured'> = {}): boolean => !o.unmeasured && q >= PRECISE_FROM - 1e-9;
 
 /** An item's own ceiling estimate counts this long (SPEC-CLIMB-SYNC §2.4; the coach's and the key session's 30 days). */
 export const CEIL_FRESH_MS = 30 * 86_400_000;
@@ -467,14 +500,21 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   const p0 = Math.min(0.22, stepCap(at) * Math.max(0, Math.min(1, q)) * Math.max(1, Math.min(1.15, o.stepMul ?? 1)));
   let p = p0;
   const raw = at * (1 + p0);
+  // L-150: at the same speed a precise take climbs more than a sloppy-clean one — the brakes below (near an edge, today's
+  // climb) are eased by its precision; a sloppy-clean take feels them in full. Never above p0 (stepCap × q).
+  // (only a quality that measures precision eases them: a piece's margin-only quality does not — 2026-12-09, it made the
+  // classic piece coach overshoot its edges in the sim, 14 % slower for fast learners: tests/pieceBalanceSim)
+  const ease = o.unmeasured ? 1 : 1 - PRECISE_EASE * precisionOf(q);
+  const nearDamp = NEAR_DAMP ** ease;
+  const todayDamp = TODAY_DAMP ** ease;
   const near = (ref?: number) => !!ref && ref > 0 && Math.abs(raw - ref) / ref <= NEAR_EDGE + 1e-9;
-  if (near(o.ceil)) p *= NEAR_DAMP;
-  if (near(o.target)) p *= NEAR_DAMP;
-  if (o.start && at >= o.start * TODAY_CLIMB) p *= TODAY_DAMP;
+  if (near(o.ceil)) p *= nearDamp;
+  if (near(o.target)) p *= nearDamp;
+  if (o.start && at >= o.start * TODAY_CLIMB) p *= todayDamp;
   // near the best the step is halved, but a step from under the item's OWN best clean still wins it back: a tempo this
   // item already played clean (a return a notch under, a drop) is not the edge — halved short of it, a spiral visit
   // stalled on the same three takes (2026-12-07). Another item's best (a key session's rung best) is still the edge.
-  if (near(o.best)) p *= NEAR_DAMP;
+  if (near(o.best)) p *= nearDamp;
   // (the undamped step decides: a target or ceiling right above the best must not halve the way back either)
   if (o.own && at < o.own && raw >= o.own) p = Math.max(p, o.own / at - 1);
   if (o.reliable && at <= CATCH_UP * o.reliable + 1e-9) p = Math.max(p, Math.min(2 * p0, o.reliable / at - 1));
@@ -511,7 +551,9 @@ export function tempoStep(m: GradeMetrics & QualityMetrics, ctx: StepCtx = {}): 
   const at = ctx.nps ?? m.nps ?? 0;
   if (m.verdict === 'clean') {
     const q = ctx.q ?? takeQuality(m, ctx.drill, ctx.margin);
-    return { nps: upNps(at, q, ctx), up: true, q, grade: null };
+    // a margin-only quality (pieces: the notes' room above the clean bar, timing assumed) is no precision measure (SPEC-CLIMB-SYNC
+    // L-150: every note right AND the timing spread well inside its limit)
+    return { nps: upNps(at, q, ctx.margin !== undefined && ctx.q === undefined && ctx.drill == null ? { ...ctx, unmeasured: true } : ctx), up: true, q, grade: null };
   }
   if (m.verdict === 'almost') return { nps: at, up: false, q: 0, grade: null };
   const g = missGrade(m, { ...ctx, nps: at });

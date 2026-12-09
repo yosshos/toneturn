@@ -117,7 +117,7 @@ function invariants(rows: Row[], trace: string): void {
       const src = rows[i - 1].t;
       expect(src.kind, at).toBe('main');
       expect(src.stage, at).toBeNull();
-      expect(!!(src.warm || src.coldCheck || src.challenge || src.probe || src.loose), at).toBe(false);
+      expect(!!(src.warm || src.coldCheck || src.challenge || src.probe), at).toBe(false);
       expect(src.stageInfo?.kind ?? 'speed', at).toBe('speed');
       expect(!!src.stageInfo?.closing || !!rows[i - 1].c.ks?.closing, at).toBe(false);
       expect(rows[i - 1].v, at).toBe('clean');

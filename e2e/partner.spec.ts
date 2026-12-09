@@ -52,6 +52,7 @@ for (const size of SIZES)
       if (!PARTNER)
         test('Settings links to the depth page', async ({ page }) => {
           await page.goto(`/?sim=1&lang=${lang}#/settings`);
+          await page.locator('[data-set-nav="about"]').click(); // SPEC-DESIGN-PASS §7.2: About holds What's inside
           await page.locator('[data-open-depth]').first().click();
           await expect(page.locator('[data-depth]')).toBeVisible();
           await expect(page.locator('[data-teacher-frame]')).toHaveCount(0);

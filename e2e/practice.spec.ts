@@ -11,7 +11,7 @@ test.describe('practice hub', () => {
     await page.goto('/?sim=1#/arcade');
     await expect(page.locator('[data-practice-hub]')).toBeVisible();
     // 0.61: the hub shows the active course's rows (ear & theory: lessons, puzzle, games) plus the tools.
-    for (const k of ['games', 'lessons', 'tuner', 'metronome', 'drone']) await expect(page.locator(`[data-hub="${k}"]`)).toBeVisible();
+    for (const k of ['games', 'lessons', 'drone', 'metronome', 'slowdown', 'alltools']) await expect(page.locator(`[data-hub="${k}"]`)).toBeVisible();
     await page.locator('[data-hub="lessons"]').click();
     await expect(page.locator('[data-learned-card]').first()).toBeVisible();
     await page.locator('[data-lesson-topic="glossary"]').click();
@@ -102,9 +102,11 @@ test.describe('practice hub', () => {
     await page.locator('[data-open-log="progress"]').click();
     await expect(page.locator('.plog-week h3')).toContainText('20');
     await page.keyboard.press('Escape');
-    // The mixer from the tools strip: a channel per sound; a level change shows in dB; reset.
+    // The mixer from All tools (§6.3: the strip's last tile): a channel per sound; a level change shows in dB; reset.
     await page.goto('/?sim=1#/arcade');
-    await page.locator('[data-hub="mixer"]').click();
+    await page.locator('[data-hub="alltools"]').click();
+    await expect(page.locator('[data-tool-group]')).toHaveCount(3);
+    await page.locator('[data-tool="mixer"]').click();
     await expect(page.locator('[data-mx-ch]')).toHaveCount(4);
     await page.locator('[data-mx="bass-vol"]').fill('0.5');
     await expect(page.locator('[data-mx-ch="bass"] .mx-knob b').first()).toHaveText('-6 dB');
@@ -112,6 +114,7 @@ test.describe('practice hub', () => {
     await expect(page.locator('[data-mx-ch="bass"] .mx-knob b').first()).toHaveText('0 dB');
     await page.locator('.screen-head .icon-btn').first().click();
     // Slow down opens with its file picker.
+    await page.goto('/?sim=1#/arcade');
     await page.locator('[data-hub="slowdown"]').click();
     await expect(page.locator('[data-slowdown-file]')).toBeAttached();
     await page.locator('.screen-head .icon-btn').first().click();

@@ -85,7 +85,9 @@ export function reviewOf(m: TakeMetrics, opts: { free?: boolean; canFree?: boole
   const even = opts.free ? null : evenGrade(cvs.length ? Math.max(...cvs) : null);
   const rushing = timed && mean < -RUSH_MS;
   const clean = m.verdict === 'clean';
-  const suggestion: Suggestion = clean ? null : rushing ? 'wait' : opts.free ? null : share < SOFT_BELOW && opts.canFree ? 'free' : share < SLOWER_BELOW || m.verdict === 'not' ? 'slower' : null;
+  // S-100 (2026-12-08): under half the notes right the notes are the problem, not the click (the miss rule's "reset"):
+  // the easier take (free time / slower) is offered, not "wait for the click"
+  const suggestion: Suggestion = clean ? null : rushing && share >= 0.5 ? 'wait' : opts.free ? null : share < SOFT_BELOW && opts.canFree ? 'free' : share < SLOWER_BELOW || m.verdict === 'not' ? 'slower' : null;
   return {
     verdict: m.verdict,
     notes: { ok: total ? ok : Math.round(m.accuracy * 100), total: total || 100, share },

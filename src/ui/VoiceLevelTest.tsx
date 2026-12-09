@@ -10,6 +10,18 @@ import type { VoiceTestMode } from './VoiceTimed';
 import { SIMULATED } from './services';
 import { setRecScreenKind } from './recKeep';
 import { Icon } from './icons';
+import { axisOfFamily } from '../engine/axes';
+import { axisNameText } from './AxisName';
+
+/** SPEC-DESIGN-PASS §6.9: a section is named by its skill area (English, as on Progress). */
+const voiceArea = (family: string): ReactNode => {
+  const ax = axisOfFamily('voice', family);
+  return ax ? (
+    <bdi dir="ltr" lang="en" translate="no" data-test-area={ax}>
+      {axisNameText('voice', ax)}
+    </bdi>
+  ) : null;
+};
 import { LevelTestSummary } from './LevelTestSummary';
 import { placedRecsOf, testFacts, type LevelTestResult } from './levelTestWrite';
 import { lowerRows, measuredFamilies, strandStartStep, testPlacement, type KnownFacts, type Run } from '../engine/testPlacement';
@@ -304,7 +316,7 @@ export function VoiceLevelTest({
         ))}
       </ol>
       <p className="field-hint">
-        {tx.section} {si + 1}/{strands.length} · <b>{strand.title[lang]}</b>
+        {tx.section} {si + 1}/{strands.length} · <b>{voiceArea(strand.family) ?? strand.title[lang]}</b>
       </p>
       {note && <p className={`lt-verdict v-${note}`}>{tx[note]}</p>}
       <button className="link vlt-skip" onClick={() => (setNote(null), finishStrand(st, true))}>

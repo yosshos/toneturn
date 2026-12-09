@@ -58,8 +58,6 @@ const loadEarRound = () => import('./EarRound');
 export const EarRoundScreen = lazyNamed(loadEarRound, 'EarRoundScreen');
 const loadSettingsScreen = () => import('./SettingsScreen');
 export const SettingsScreen = lazyNamed(loadSettingsScreen, 'SettingsScreen');
-const loadDiagnostics = () => import('./Diagnostics');
-export const Diagnostics = lazyNamed(loadDiagnostics, 'Diagnostics');
 const loadVocal = () => import('./Vocal');
 export const VocalScreen = lazyNamed(loadVocal, 'VocalScreen');
 const loadTournament = () => import('./Tournament');

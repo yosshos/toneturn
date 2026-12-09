@@ -3,6 +3,7 @@
 // is the classical library. A tab replaces the address, so Back leaves Repertoire instead of walking the tabs.
 import type { CourseId } from '../engine/courses';
 import { COURSE_NAV } from './courseRows';
+import { Segmented } from './kit';
 
 export type RepTab = 'jazz' | 'classical';
 /** Does the course's Repertoire have a Classical tab (COURSE_NAV.classicalTab: the classical library exists for its instrument)? */
@@ -10,15 +11,8 @@ export const repHasClassical = (c: CourseId | undefined | null): boolean => !!c 
 
 const NAME: Record<RepTab, { en: string; he: string }> = { jazz: { en: 'Jazz', he: 'ג׳אז' }, classical: { en: 'Classical', he: 'קלאסי' } };
 
+/** §8.2.1: the Jazz / Classical `Segmented` (kit) under the head; a tab replaces the address. */
 export function RepTabs({ lang, on, classicalFirst, onPick }: { lang: 'en' | 'he'; on: RepTab; classicalFirst?: boolean; onPick: (t: RepTab) => void }) {
   const order: RepTab[] = classicalFirst ? ['classical', 'jazz'] : ['jazz', 'classical'];
-  return (
-    <div className="c2-tabs rep-tabs" role="tablist" aria-label={lang === 'he' ? 'סגנון' : 'Style'} data-rep-tabs={on}>
-      {order.map((t) => (
-        <button key={t} type="button" role="tab" aria-selected={t === on} className={t === on ? 'on' : ''} onClick={() => t !== on && onPick(t)} data-rep-style={t}>
-          {NAME[t][lang]}
-        </button>
-      ))}
-    </div>
-  );
+  return <Segmented role="tablist" label={lang === 'he' ? 'סגנון' : 'Style'} value={on} options={order.map((t) => ({ id: t, label: NAME[t][lang] }))} onChange={(t) => t !== on && onPick(t)} data-rep-tabs={on} />;
 }
