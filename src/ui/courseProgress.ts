@@ -9,6 +9,7 @@ import { courseView, type CourseViewModel, type ProgressSources } from '../engin
 import { courseLevelsPayload, type AreaRec } from '../engine/progressModel';
 import type { AxisStore, EarRoundStore, EarTrialStore, LevelUpLog } from '../engine/progressSources';
 import type { CourseId } from '../engine/courses';
+import type { RepPieceLike } from '../engine/repertoireArea';
 import type { Progress } from '../storage/progress';
 
 export interface ProgressStores {
@@ -17,6 +18,8 @@ export interface ProgressStores {
   earRounds?: EarRoundStore | null;
   levelUps?: LevelUpLog | null;
   deviceId?: string;
+  /** The stored pieces (ui/pieceProgress.ts): the Repertoire area's evidence (SPEC-REPERTOIRE-READING §2.6). */
+  pieces?: readonly RepPieceLike[] | null;
 }
 
 let STORES: ProgressStores = {};

@@ -28,6 +28,8 @@ import { itemTier } from './drills/tiers';
 import { itemPass, PASS_SHARE } from './drills/ladder';
 import type { CourseId } from './courses';
 import { READ_FAMILIES } from './drills/channel';
+import { pieceInstOfCourse, repAreaInputs, type RepPieceLike } from './repertoireArea';
+import { mergeRepPasses } from './axisRank';
 import { freshCount, freshReadingAttempts, readingPassRecords, type ReadingAttempt } from './measure/readingRank';
 
 /** Everything a progress screen can pass; every store is optional (the fallbacks above). */
@@ -43,6 +45,8 @@ export interface ProgressSources {
   levelUps?: LevelUpLog | null;
   /** Improvisation's display gate (SM §2.6): true when no improvisation style and no scored take. */
   improvGated?: boolean;
+  /** The stored pieces (piece coach plans): the Repertoire area's evidence (SPEC-REPERTOIRE-READING §2.6). */
+  pieces?: readonly RepPieceLike[] | null;
   /** This device's id (Ear rounds are device-bound). */
   deviceId?: string;
   now?: number;
@@ -68,6 +72,9 @@ export interface AreaRow extends AreaLevel {
   /** Sight-reading (SPEC-REPERTOIRE-READING §6): the fresh first-contact attempts so far, their days, and what the
    *  READING_PASS test needs (8 on 3 days) — "Reading new music: 5 so far". */
   fresh?: { n: number; days: number; need: number; needDays: number };
+  /** Repertoire (§2.7, §6): the pieces by state — learning, learned (incl. kept), refresh due — and the learning piece
+   *  furthest on (its reached clean tempo share). */
+  rep?: { learning: number; learned: number; kept: number; refresh: number; bestLearning: { key: string; u: number } | null };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -141,6 +148,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   }
   return axesOf(course).map((axis): AreaRow => {
     if (axis.id === 'reading') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
+    if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
     const mine = byAxis.get(axis.id);
     const started = !!mine;
     const homes = new Map((mine ?? []).map((m) => [m.st.itemId, m]));
@@ -234,6 +242,33 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Repertoire (SPEC-REPERTOIRE-READING §2.6, D4): the same engine with the `character` condition; the pieces are the
+// exercises, every learned piece one sticky `rep:` record (merged by max tier). Courses without a piece source (bass,
+// drums, voice) keep Repertoire beside rank (`not-measured`, Q1).
+
+function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources): AreaRow {
+  const top = topOf(course);
+  const now = new Date(src.now ?? Date.now()).toISOString();
+  const inp = repAreaInputs(course, src.pieces ?? [], now);
+  const stored = src.axis ?? null;
+  const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:'));
+  const all = mergeRepPasses(storedPasses, inp.passes);
+  const started = inp.pieces.some((p) => p.state.bestU > 0 || p.state.tierHW !== null) || all.length > 0;
+  const core = axisRankStageA({ exercises: all.length ? inp.exercises : [], passes: all, rankHW: stored?.rankHW(course, axis.id) ?? null, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null, conditions: ['character'], creditDown: true });
+  const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
+  const st = inp.pieces.map((p) => p.state);
+  const learningPieces = inp.pieces.filter((p) => p.state.state === 'learning' && p.state.bestU > 0).sort((a, b) => b.state.bestU - a.state.bestU);
+  const rep = {
+    learning: learningPieces.length,
+    learned: st.filter((s) => s.state === 'learned' || s.state === 'kept').length,
+    kept: st.filter((s) => s.state === 'kept').length,
+    refresh: st.filter((s) => s.state === 'refresh').length,
+    bestLearning: learningPieces.length ? { key: learningPieces[0].key, u: Math.round(learningPieces[0].state.bestU * 100) / 100 } : null,
+  };
+  return { ...row, def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: inp.passes }, waiting: 0, rep };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Voice (SPEC-VOICE-2 §4.3): built like `instrumentRows`; the course level is the majority of the 7 areas (6 while
 // improvisation is gated). Placed is never a pass (only `placedTier`, hollow).
 
@@ -311,7 +346,7 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   const practised = areas.some((a) => a.status !== 'not-started' && a.status !== 'not-measured') || Object.values(src.items ?? {}).some((st) => st && st.takes > 0);
   const interim = areas.length > 0 && areas.every((a) => a.interim);
   const stored: CourseHW | null = src.axis?.courseHW(course) ?? null;
-  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated }));
+  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated, course }));
   const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majorityLevel(counted.map((a) => a.level), undefined, topOf(course)), nLast: counted.length } : null);
   const level = courseLevel(areas, hw, { practised, gatedImprov: src.improvGated, top: topOf(course) });
   return { course, areas, level, derived: !stored && !interim, interim, levelUps: src.levelUps?.levelUps(course) ?? [] };

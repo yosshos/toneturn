@@ -10,6 +10,7 @@ import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } 
 import { barCounts, judgeTake, takeLine, worstBar } from './judge';
 import { recoveryLine } from './recovery';
 import { flexJudge, type FlexResult } from './rubato';
+import { withRep, type RepCtx } from './repState';
 import { recordFlowRep, recordMemory, recordPre, recordSpotPre, type FlowEvent, type FlowState, type FlowTask } from './stages';
 import { barLabel } from './toDrill';
 import type { Piece } from './score';
@@ -56,6 +57,9 @@ export interface PieceTakeIn {
   /** The piece's level (the library's L*, else the model estimate; SPEC-REPERTOIRE-READING §2.4): the music layer gates
    *  full runs only from Level 4 (W6). Absent = unknown: no gate. */
   level?: number | null;
+  /** SPEC-REPERTOIRE-READING §2.4–§2.7: the piece's repertoire context (label, model); the plan's `rep` cache is refreshed
+   *  after every logged take. Absent: the cache is left as it is (derived later from the log). */
+  repCtx?: RepCtx;
 }
 
 /**
@@ -150,5 +154,6 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const touch = inst.musicGraded(src) ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
   const r = recordFlowRep(plan, flow, task, res, x.now, touch, x.level);
   const logged = r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : ok;
-  return { ...base, kind: 'rep', plan: r.plan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn, issue, recovery };
+  const repPlan = x.repCtx ? withRep(r.plan, { ...x.repCtx, now: x.now.toISOString() }) : r.plan;
+  return { ...base, kind: 'rep', plan: repPlan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn, issue, recovery };
 }

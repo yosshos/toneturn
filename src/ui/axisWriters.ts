@@ -24,7 +24,8 @@ import { localDay } from '../storage/progress';
 import type { Progress } from '../storage/progress';
 import type { SessionState } from '../engine/session';
 import type { CourseId } from '../engine/courses';
-import { registerProgressStores } from './courseProgress';
+import { progressStores, registerProgressStores } from './courseProgress';
+import { startPieceStores } from './pieceProgress';
 import { store } from './services';
 import { ensureVoiceLegacy } from './voiceLegacy';
 
@@ -59,6 +60,7 @@ export function registerFromProgress(p: Pick<Progress, 'axisRows'>): void {
   LAST_ROWS = p.axisRows;
   const r = axisReaders(p.axisRows);
   registerProgressStores({ axis: r, earTrials: r, earRounds: r, levelUps: r, deviceId: axisDeviceId() });
+  startPieceStores();
 }
 
 /** §3.2a: the Ear trials of a lesson session so far (after each answer, and at the end). */
@@ -106,7 +108,7 @@ export async function writeAxisSession(course: CourseId, opts: { improvGated?: b
   const now = new Date();
   const takes = takesOf(p);
   const silent = opts.silent || (course !== 'ear' && silentByTakes(seedMarks()[course], takes));
-  const result = axisSessionWrite({ course, rows: p.axisRows, items: p.drillItems, vocalPassed: p.vocal?.passed, vocalTakes: p.vocal?.takes, improvGated: opts.improvGated, deviceId: axisDeviceId(), now, day: localDay(now), silent });
+  const result = axisSessionWrite({ course, rows: p.axisRows, items: p.drillItems, vocalPassed: p.vocal?.passed, vocalTakes: p.vocal?.takes, improvGated: opts.improvGated, deviceId: axisDeviceId(), now, day: localDay(now), silent, pieces: progressStores().pieces ?? null });
   if (course !== 'ear') setSeedMark(course, takes);
   let next = p;
   if (Object.keys(result.rows).length) next = await store.recordAxisRows(result.rows);

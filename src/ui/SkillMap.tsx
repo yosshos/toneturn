@@ -232,9 +232,19 @@ export function SkillMap({
 }
 
 /** A started area with no level yet: what is already there, never an empty "Started" (owner 2026-12-08). */
-export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'>, lang: Lang): string {
+export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'> & Partial<Pick<AreaRow, 'rep' | 'fresh'>>, lang: Lang): string {
   if (a.status !== 'started' || a.interim) return noLevelWords(a, lang);
   const he = lang === 'he';
+  // SPEC-REPERTOIRE-READING §6: what is already there, never a zero
+  if (a.rep) {
+    const r = a.rep;
+    const out: string[] = [];
+    if (r.learned) out.push(he ? `${r.learned} ${r.learned === 1 ? 'יצירה נלמדה' : 'יצירות נלמדו'}` : `${r.learned} ${r.learned === 1 ? 'piece' : 'pieces'} learned`);
+    if (r.learning) out.push(he ? `לומדים ${r.learning === 1 ? 'יצירה אחת' : `${r.learning} יצירות`}` : `Learning ${r.learning} ${r.learning === 1 ? 'piece' : 'pieces'}`);
+    if (r.refresh) out.push(he ? `${r.refresh} מוכנות לרענון` : `${r.refresh} ready for a refresh`);
+    if (out.length) return out.join(' · ');
+  }
+  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} ימים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} on ${a.fresh.needDays} days`;
   const parts = [he ? 'התחלתם' : 'Started'];
   if (a.passed) parts.push(he ? `${a.passed} עברו` : `${a.passed} passed`);
   if (a.waiting) parts.push(he ? `${a.waiting} מחכים ליום נוסף` : `${a.waiting} waiting for a second day`);
@@ -251,6 +261,9 @@ export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'>, lang: Lang): st
     const more = Math.max(0, b.need - b.have);
     if (b.missing.includes('exercise') && more > 0) out.push(he ? `הצעד הבא: עוד ${more === 1 ? 'תרגיל אחד שונה' : `${more} תרגילים שונים`}.` : `Next step: ${more === 1 ? 'one more different exercise' : `${more} more different exercises`}.`);
     if (b.missing.includes('key')) out.push(out.length > (a.waiting ? 1 : 0) ? (he ? 'ועוד סולם אחד.' : 'And one more key.') : he ? 'הצעד הבא: עוד סולם אחד.' : 'Next step: one more key.');
+    // SPEC-REPERTOIRE-READING §2.6 / §6.1: the ladder is never a hidden rule
+    if (b.missing.includes('character')) out.push(he ? 'ויצירה באופי אחר (זריזה, לירית או סגנון אחר).' : 'And a piece of another character (agile, lyrical or another style).');
+    if (b.missing.includes('period')) out.push(he ? 'ויצירה מתקופה או סגנון אחר.' : 'And a piece from another period or style.');
   }
   return out.join(' ');
 }
