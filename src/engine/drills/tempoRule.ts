@@ -262,6 +262,37 @@ export function nextMissRun(prev: MissRun | null | undefined, itemId: string, ve
   return { ...r, run: r.run + 1, rights: [...r.rights, g.right].slice(-FATIGUE_MISSES), bars: g.spot !== undefined ? null : bars, ...(nps !== undefined ? { nps, same } : {}) };
 }
 
+/**
+ * A musical floor for a passage's tempo (owner 2026-12-09, Behr "In May" at level 0 opened at ♩32: "so slow it is harder,
+ * not easier"; then: "it must follow the density of the notes in the given passage — 32nds may be practised at ♩30, In May
+ * can't"). Slowing helps only while the line still moves: on the one rule's speed scale (stepCap) the slow regime is below
+ * 2 notes a second, where a tempo step is already its largest (20 %); below that the notes stop being a line. So no
+ * passage starts or drops below 2 notes a second of ITS OWN common note value (`beatsPerNote`: the shortest note value
+ * common in the passage, in beats — passageNoteValue). There is no fixed ♩ floor: a quarter-note line floors at ♩120, a
+ * 16th line at ♩30, 32nds at ♩15. Never above 80 % of the target: a floor at the target leaves no ladder and no step back
+ * after a miss (simulated 2026-12-09 on "In May", quarters at its ♩96: a floor at ♩96 made every take the target — no
+ * simulated learner reached it in 42 days, the longest miss run 127 takes); so a slow quarter-note piece keeps the
+ * top fifth of its tempo to climb (In May: ♩77, 1.3 notes a second). Whole ♩.
+ */
+export const FLOOR_NPS = 2;
+export const FLOOR_MAX_SHARE = 0.8;
+export function musicalFloor(target: number, beatsPerNote: number): number {
+  return Math.max(1, Math.min(Math.round(target * FLOOR_MAX_SHARE), Math.round(FLOOR_NPS * 60 * Math.max(1 / 64, beatsPerNote))));
+}
+/**
+ * The passage's common note value in beats: the shortest gap between onsets that makes at least a quarter of its gaps
+ * (a run of 16ths in a passage of quarters makes it a 16th passage only when the 16ths are common, not for one ornament);
+ * the median gap when no value is that common; 1 beat for a passage with fewer than two onsets. Pure.
+ */
+export function passageNoteValue(onsets: readonly number[]): number {
+  const xs = [...new Set(onsets.map((x) => Math.round(x * 48)))].sort((a, b) => a - b);
+  const gaps = xs.slice(1).map((x, i) => x - xs[i]).filter((g) => g > 0);
+  if (!gaps.length) return 1;
+  const sorted = [...gaps].sort((a, b) => a - b);
+  for (const g of [...new Set(sorted)]) if (gaps.filter((x) => Math.abs(x - g) <= 1).length * 4 >= gaps.length) return g / 48;
+  return sorted[sorted.length >> 1] / 48;
+}
+
 /** The lowest tempo any drop goes to (♩). */
 export const MIN_BPM = 30;
 /** The floor of a drop from `bpm`: the item's start tempo (♩; at least MIN_BPM), never above the take itself. */

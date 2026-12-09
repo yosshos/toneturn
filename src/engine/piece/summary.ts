@@ -4,7 +4,7 @@
 // this piece, and the per-piece day streak (§9). Every number comes from the coach's own state; nothing is invented,
 // zeros are never shown after real practice and microphone takes make no note claims. Pure.
 
-import { barMastery, troubleBars, type PlanState } from './coach';
+import { barMastery, troubleBars, writtenMap, type PlanState } from './coach';
 import { accuracyRise, activeInc, activeMinutes, closest, median, sparkOf, type CoreTake, type SparkPoint } from '../sessionSummary';
 
 type Lang = 'en' | 'he';
@@ -78,13 +78,17 @@ export const DAYS_KEPT = 400;
 /** §9.1 (owner Q7, 2026-12-05): a day counts with 5 active minutes or one clean take. */
 export const DAY_MS = 5 * 60_000;
 
-/** Bars with any clean tempo, as a share of the piece. */
-export const playableOf = (mastery: readonly number[]): number => (mastery.length ? mastery.filter((m) => m > 0).length / mastery.length : 0);
+/** Bars with any clean tempo, as a share of the piece — in written bars when `written` (coach writtenMap) is given: a
+ *  later pass of a bar is that bar, counted once. */
+export const playableOf = (mastery: readonly number[], written?: readonly number[]): number => {
+  const own = written && written.length === mastery.length ? mastery.filter((_, b) => written[b] === b) : mastery;
+  return own.length ? own.filter((m) => m > 0).length / own.length : 0;
+};
 
 /** The snapshot a session starts from. */
 export function sessionStartOf(plan: PlanState, bars: number): SessionStart {
   const mastery = barMastery(plan, bars);
-  return { mastery, best: Object.fromEntries(plan.chunks.map((c) => [c.id, c.best])), playable: playableOf(mastery) };
+  return { mastery, best: Object.fromEntries(plan.chunks.map((c) => [c.id, c.best])), playable: playableOf(mastery, writtenMap(plan, bars)) };
 }
 
 /** The open session with one more take: its active time grows by the take's share (never a break or a pause). */
@@ -254,7 +258,13 @@ export function pieceSummary(x: SummaryInput): PieceSummaryData {
       tempo = { chunk: c.id, from: c.from, to: c.to, a, b: c.best, first: first !== null && first < a ? first : null };
     }
   }
-  const newBars = after.map((m, i) => (m > 0 && !(before[i] > 0) ? i : -1)).filter((i) => i >= 0);
+  // new bars are written bars (owner 2026-12-09): a later pass of a bar played before is not new — any copy before counts
+  const wm = writtenMap(end, bars);
+  const knew = new Set<number>();
+  before.forEach((m, i) => {
+    if (m > 0) knew.add(wm[i]);
+  });
+  const newBars = after.map((m, i) => (wm[i] === i && m > 0 && !knew.has(i) ? i : -1)).filter((i) => i >= 0);
   const playIdx = after.map((m, i) => (m > 0 ? i : -1)).filter((i) => i >= 0);
   const minTempo = playIdx.length ? Math.round(Math.min(...playIdx.map((i) => after[i])) * end.target) : 0;
   const rise = accuracyRise(cores);
@@ -279,7 +289,7 @@ export function pieceSummary(x: SummaryInput): PieceSummaryData {
     closest: closest(cores),
     tempo,
     newBars,
-    playable: { before: x.start.playable, after: end.done ? 1 : playableOf(after), minTempo: end.done ? end.target : minTempo },
+    playable: { before: x.start.playable, after: end.done ? 1 : playableOf(after, wm), minTempo: end.done ? end.target : minTempo },
     accuracy,
     cleanPre,
     did: { probe: takes.every((t) => t.kind === 'pre') && takes.length > 0, from: takes[0]?.from ?? 0, to: takes[0]?.to ?? 0, passages: passages.size },
@@ -297,9 +307,12 @@ export function weakSpots(takes: readonly SummaryTake[], end: PlanState): WeakSp
   const again = new Set(troubleBars(end));
   const wrong = new Map<number, number>();
   const stops = new Map<number, number>();
+  // a later pass of a written bar is that bar (its first copy's index)
+  const c = end.bps?.canon;
+  const wb = (b: number) => c?.[b] ?? b;
   for (const t of takes) {
-    if (t.src === 'midi') for (const [b, n] of Object.entries(t.wrongBars ?? {})) wrong.set(Number(b), (wrong.get(Number(b)) ?? 0) + n);
-    for (const b of t.stopBars ?? []) stops.set(b, (stops.get(b) ?? 0) + 1);
+    if (t.src === 'midi') for (const [b, n] of Object.entries(t.wrongBars ?? {})) wrong.set(wb(Number(b)), (wrong.get(wb(Number(b))) ?? 0) + n);
+    for (const b of t.stopBars ?? []) stops.set(wb(b), (stops.get(wb(b)) ?? 0) + 1);
   }
   const all = [...new Set([...wrong.keys(), ...stops.keys()])].map((b) => ({ b, w: wrong.get(b) ?? 0, s: stops.get(b) ?? 0 }));
   // S-142 (owner 2026-12-06): a session with a single wrong note still names its bar (and offers "Practise these") when

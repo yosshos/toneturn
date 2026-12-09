@@ -7,7 +7,7 @@ import type { NoteMark } from '../engine/noteMarks';
 import { midi } from '../speech/midi';
 import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/practiceCapture';
 import { Icon } from './icons';
-import { stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
+import { freeTempo, stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
 import type { WaitLog } from '../engine/takeDetail';
 
 export { WAIT_STOP_MS };
@@ -83,6 +83,8 @@ export class WaitJudge {
   readonly miss: WaitMiss = { wrongs: 0 };
   readonly log: Pick<WaitLog, 'wrongs' | 'waits' | 'stopBars'> = { wrongs: [], waits: [], stopBars: [] };
   t0: number | null = null;
+  /** Each group's written beat and when it was played (ms): the pass's own tempo (freeTempo). */
+  readonly onsets: { at: number; ms: number }[] = [];
   private lastAt: number | null = null;
   private down = new Set<number>();
   constructor(
@@ -150,6 +152,7 @@ export class WaitJudge {
       if (!this.miss.stop) this.miss.stop = { bar: this.barOf(prev.at), ms: now - this.lastAt };
     }
     this.lastAt = now;
+    this.onsets.push({ at: g.at, ms: now });
     g.refs.forEach((r) => !this.marks.has(r) && this.marks.set(r, 'ok'));
     this.down = new Set();
     this.i++;
@@ -198,7 +201,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
           cap?.end('done');
           cap = null;
           onCursor(null);
-          onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: groups.length, durMs: now - (judge.t0 ?? now), ...judge.log });
+          onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: groups.length, durMs: now - (judge.t0 ?? now), ...judge.log, ...(freeTempo(judge.onsets) ? { bpm: freeTempo(judge.onsets)! } : {}) });
         } else onCursor(groups[judge.i].at);
       }
     });

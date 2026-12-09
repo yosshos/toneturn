@@ -277,6 +277,8 @@ export interface WaitLog {
   waits: { bar: string; ms: number; allowed: number; stop: boolean; bi?: number }[];
   /** Every stop's bar (piece index), short ones too — on this device only (the session summary), never sent. */
   stopBars?: number[];
+  /** The tempo the pass was played at (waitTake freeTempo; ♩), when it could be measured — on this device only. */
+  bpm?: number;
 }
 
 /** A wait-mode pass as a detail row. Pure. */

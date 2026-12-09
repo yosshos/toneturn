@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseMidi, parseMusicXml, performanceOrder, notesIn, type Piece } from '../src/engine/piece/score';
 import { checkPiece } from '../src/engine/library/validate';
 import { chunkDrill } from '../src/engine/piece/toDrill';
-import { barMastery, FOCUS_TAKES, initPlan, nextTask, partsOf, planProgress, recordRep, segment, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { barMastery, floorOf, FOCUS_TAKES, initPlan, nextTask, partsOf, planProgress, recordRep, segment, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
 import { readFileSync } from 'node:fs';
 import { missBpm } from '../src/engine/drills/tempoRule';
 
@@ -113,11 +113,12 @@ describe('piece import (SPEC-PIECE §3)', () => {
   });
 });
 
-/** A 16-bar piece: steady quarters, bars 9–10 dense 16ths (a hard spot). */
+/** A 16-bar piece: steady 8ths, bars 9–10 dense 32nds (a hard spot). (Was quarters and 16ths: since 2026-12-09 a quarter
+ *  line never goes under 2 notes a second, ♩120 — at a ♩100 target it would start at the target.) */
 function demoPiece(): Piece {
   const bars = Array.from({ length: 16 }, (_, i) => ({ number: String(i + 1), start: i * 4, beats: 4, sig: [4, 4] as [number, number], ...(i === 0 || i === 8 ? { boundary: true } : {}) }));
   const notes = bars.flatMap((b, i) => {
-    const per = i === 8 || i === 9 ? 16 : 4;
+    const per = i === 8 || i === 9 ? 32 : 8;
     return Array.from({ length: per }, (_, k) => ({ midi: 60 + ((k * 2) % 12), start: b.start + (k * 4) / per, dur: 4 / per, bar: i, hand: 'R' as const }));
   });
   return { title: 'Demo', bars, notes, fifths: 0, source: 'musicxml' };
@@ -137,13 +138,14 @@ describe('piece coach (SPEC-PIECE §2)', () => {
   it('starts slow, rises on every clean take, holds after "almost" (the one verdict), loops the error bar after a miss', () => {
     let s = initPlan(demoPiece(), { target: 100 }, '2026-11-08');
     let t = nextTask(s)!;
-    expect([t.from, t.to, t.tempo]).toEqual([0, 3, 55]);
+    // the start share (55 %) under the 8th line's musical floor (2 notes a second = ♩60)
+    expect([t.from, t.to, t.tempo]).toEqual([0, 3, 60]);
     // SPEC-CLIMB-SYNC §9.2b (2026-12-06): the climb is tempoStep's (stepCap × the margin's quality), the drops the one
     // rule's (one / two of tempoRule's drops, whole ♩, at least 1 ♩) — no fixed 5 / 3 / 7 / 10 % of the piece's own
-    const down = (x: number, g: 'one' | 'two') => Math.max(30, Math.min(x - 1, missBpm(x, s.npb ?? 2, { grade: g })));
+    const down = (x: number, g: 'one' | 'two') => Math.max(floorOf(s, { from: 0, to: 3 }), Math.min(x - 1, missBpm(x, s.npb ?? 2, { grade: g })));
     s = recordRep(s, t, { acc: 1, timingOk: true }, new Date()).state;
     t = nextTask(s)!;
-    expect(t.tempo).toBeGreaterThanOrEqual(58); // one clean take is enough to rise (FIXES 2026-12-02 item 1); a perfect one at least the old step
+    expect(t.tempo).toBeGreaterThanOrEqual(63); // one clean take is enough to rise (FIXES 2026-12-02 item 1); a perfect one at least the old step
     const up = t.tempo;
     // AUDIT-UNIFY §2 (2026-12-07): 90 % right is "almost" — the one tempo rule holds it (was a one-mark ease)
     const near = recordRep(s, t, { acc: 0.9, timingOk: true, errorBar: 2 }, new Date());

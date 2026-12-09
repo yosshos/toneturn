@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initPlan, nextTask, type PlanState } from '../src/engine/piece/coach';
+import { floorOf, initPlan, nextTask, type PlanState } from '../src/engine/piece/coach';
 import { cuePoints, flowFor, flowTask, initFlow, meet, MEMORY_STARTS, musicReady, recordFlowRep, recordMemory, recordPre, stageOf, startMemory, type FlowState } from '../src/engine/piece/stages';
 import type { Piece } from '../src/engine/piece/score';
 import { pdPiece, pdToPiece } from '../src/content/classicalPD';
@@ -67,7 +67,9 @@ describe('the staged flow (stages 0–3 before the ladder)', () => {
     const flow = meet(initFlow(p, plan));
     const id = flowTask(plan, flow, p).task!.chunk;
     const r = recordPre(plan, flow, id, 'probe', { acc: 0.6 });
-    expect(r.plan.chunks[0].tempo).toBeLessThan(plan.chunks[0].tempo);
+    // owner 2026-12-09: an inaccurate free pass starts at the passage's floor or the old start share, whichever is higher
+    // (no lower: under the floor slowing makes it harder)
+    expect(r.plan.chunks[0].tempo).toBe(Math.max(floorOf(plan, plan.chunks[0]), Math.round(112 * 0.55)));
     expect(flowTask(r.plan, r.flow, p).pre).toBe('hands-R');
     let f = r.flow;
     f = recordPre(r.plan, f, id, 'hands-R', { acc: 1 }).flow;

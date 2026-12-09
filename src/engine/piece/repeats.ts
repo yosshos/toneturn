@@ -50,6 +50,24 @@ function info(p: Piece): { jumps: RepeatJump[]; pass: number[] } {
   return out;
 }
 
+/**
+ * Owner 2026-12-09 (the Minuet: "no new bars opened, I played nothing new"): the learning material is the WRITTEN bars.
+ * Per bar index, the index of the first played copy of its written bar (itself on a first pass). A 1st / 2nd ending has
+ * its own written index, so it stays its own bar. Bars that cannot be placed in written order (no written index and no
+ * numeric printed number) are their own. Pure.
+ */
+export function firstCopies(p: Pick<Piece, 'bars'>): number[] {
+  const allW = p.bars.length > 0 && p.bars.every((b) => b.w !== undefined);
+  const first = new Map<string, number>();
+  return p.bars.map((b, k) => {
+    const key = allW ? `w${b.w}` : num(b) !== null ? `n${num(b)}` : `k${k}`;
+    const at = first.get(key);
+    if (at !== undefined) return at;
+    first.set(key, k);
+    return k;
+  });
+}
+
 /** Every jump in the piece's playing order. */
 export const repeatJumps = (p: Piece): RepeatJump[] => info(p).jumps;
 /** How many times this written bar has been played up to and including bar k (1 = first time). */

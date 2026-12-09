@@ -1,7 +1,7 @@
 // FIXES-FROM-PRACTICE-2026-12-02 items 1, 2, 14, 15: the piece coach's accuracy-adaptive ladder, the fair timing
 // tolerance, fatigue rotation, the one-line take feedback and the "Continue" list.
 import { describe, expect, it } from 'vitest';
-import { initPlan, nextTask, recordRep, TAKE_CAP, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { floorOf, initPlan, nextTask, recordRep, TAKE_CAP, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
 import { judgeTake, takeLine, timeTolerance, TOL_FLOOR_MS } from '../src/engine/piece/judge';
 import { continuePieces } from '../src/engine/piece/continue';
 import { recoveredWell, recoveryLine, recoveryOf, RECOVERY_CREDIT } from '../src/engine/piece/recovery';
@@ -72,7 +72,10 @@ describe('the ladder: rise on every clean take (owner rule), bigger steps with r
     const c2 = recordRep(c.state, l1, { acc: 0.7, timingOk: true, errorBar: 1 }, now);
     const l2 = nextTask(c2.state)!;
     expect(l2.kind).toBe('loop');
-    expect(l2.tempo).toBeLessThan(l1.tempo);
+    // slower again — never under the bar's musical floor (owner 2026-12-09)
+    expect(l2.tempo).toBeLessThanOrEqual(l1.tempo);
+    expect(l2.tempo).toBeGreaterThanOrEqual(floorOf(c2.state, { from: 1, to: 1 }));
+    expect(l2.tempo < l1.tempo || l1.tempo === floorOf(c2.state, { from: 1, to: 1 })).toBe(true);
     const c3 = recordRep(c2.state, l2, { acc: 0.7, timingOk: true, errorBar: 1 }, now);
     const c4 = recordRep(c3.state, nextTask(c3.state)!, { acc: 0.7, timingOk: true, errorBar: 1 }, now);
     expect(c4.events).toContainEqual({ k: 'loopDone', chunk: t.chunk });

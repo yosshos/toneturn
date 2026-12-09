@@ -7,9 +7,10 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
-import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, floorOf, retarget, writtenMap, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
 import type { BpsGate } from '../engine/piece/bps';
+import { isDefaultTempo, libraryTarget, LILYPOND_DEFAULT_QPM } from '../engine/piece/libraryTarget';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { SPOT_LINES } from '../engine/drills/coachPhrases';
@@ -74,7 +75,8 @@ export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Pr
   const ps = await loadPieces();
   if (ps.some((x) => x.id === id)) return id;
   const piece = await loadLibraryPiece(item, lang);
-  const target = Math.round(item.tempo ?? piece.tempo ?? 100);
+  // the record's tempo, a real marking, else derived from the notes and the level (piece/libraryTarget.ts)
+  const target = libraryTarget(item, piece);
   let plan = initPlan(piece, { target }, localDay(new Date()));
   // a full piece whose opening the learner practised as the engraved excerpt: carry that progress (the excerpt's own
   // stored piece stays as it is)
@@ -410,6 +412,7 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he'): string
       return he ? `תיבות חדשות: ${span} ב־${q(g.need)} (עכשיו ${g.now})` : `New bars when ${span} hit ${q(g.need)} (now ${g.now})`;
     }
     case 'nextSession': return he ? 'תיבות חדשות ייפתחו באימון הבא' : 'New bars open next session';
+    case 'openNow': return he ? 'תיבות חדשות: עכשיו' : 'New bars: now';
     case 'tempoRuns': return he ? `הקצב עולה אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `Tempo up after ${g.need} clean runs (${g.done} so far)`;
     case 'tempoNext': return he ? `הקצב עולה: הריצה הבאה ב־${q(g.bpm)}` : `Tempo up: the next run at ${q(g.bpm)}`;
   }
@@ -613,10 +616,19 @@ export function tagPieceClass(sp: StoredPiece, c: CharClass, by: 'learner' | 'te
 }
 
 /** The flow's words for what just happened (one line; null when the coach's own line says it). */
-export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0): string | null {
+export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0, p?: Piece): string | null {
   const he = lang === 'he';
   const other = inst.id !== 'piano';
   const order: FlowEvent['k'][] = ['memoryEarned', 'memoryWarm', 'memoryRetry', 'memoryRun', 'memoryStart', 'musicFirst', 'musicDone', 'rubatoDone', 'handDone', 'probe', 'musicOn', 'prePass', 'preMiss'];
+  // owner 2026-12-09: a clean free pass set the timed start — said with the fastest tempo played free, when the ladder opens (a tempo and its arrow read left to right inside the Hebrew line)
+  const fs = evs.find((x): x is Extract<FlowEvent, { k: 'freeStart' }> => x.k === 'freeStart');
+  // the bars are named: the line stays up while the next take may be another passage (screenshot review 2026-12-09)
+  if (fs && evs.some((x) => x.k === 'rubatoDone') && p && fs.from !== undefined && fs.to !== undefined) {
+    const bars = barLabel(p, fs.from, fs.to, lang);
+    return he ? `${bars}: ניגנתם בחופשי ב־⁦♩${fs.free}⁩; עם טמפו מ־⁦♩${fs.tempo}⁩.` : `${cap(bars)}: you played them at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
+  }
+  if (fs && evs.some((x) => x.k === 'rubatoDone'))
+    return he ? `ניגנתם את זה בחופשי ב־⁦♩${fs.free}⁩; עם טמפו מ־⁦♩${fs.tempo}⁩.` : `You played it at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
   for (const k of order) {
     const e = evs.find((x) => x.k === k);
     if (!e) continue;
@@ -691,7 +703,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const day = localDay(now);
     const { pace } = paceOf(settings.learnerRates, rateArea, day);
     // `now`: a second session the same day (≥ 2 h after the last take) is a new session (owner 2026-12-09)
-    return seedRepeatTempo(withPace(startDay(adoptBalanced(sp.plan, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace, now }), pace), sp.piece);
+    // a library piece stored on the converter's ♩60 (no marking): its derived target, on read (owner 2026-12-09, "In May")
+    const plan0 = lib && isDefaultTempo(lib, sp.piece) && sp.plan.target === LILYPOND_DEFAULT_QPM ? retarget(sp.plan, libraryTarget(lib, sp.piece)) : sp.plan;
+    return seedRepeatTempo(withPace(startDay(adoptBalanced(plan0, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace, now }), pace), sp.piece);
   });
   // the pace moved today (the asymmetric step) is kept in the synced book once
   useEffect(() => {
@@ -762,8 +776,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (!round) return null;
     const end = plan.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').reduce((m, c) => Math.max(m, c.to), 0);
     const whole = plan.chunks.find((c) => c.kind === 'join' && c.from === 0 && c.to === end) ?? plan.chunks[0];
-    return whole ? { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: Math.max(30, Math.ceil((round.u ?? 1) * plan.target)) } : null;
-  }, [round, plan.chunks, plan.target]);
+    return whole ? { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: Math.max(floorOf(plan, { from: 0, to: end }), Math.ceil((round.u ?? 1) * plan.target)) } : null;
+  }, [round, plan.chunks, plan.target]); // eslint-disable-line react-hooks/exhaustive-deps
   const ft: FlowTask = round && roundGo && roundTask ? { stage: 'review', task: roundTask } : ft0;
   const task = ft.task;
   // §2.7 / §6 the piece's repertoire line, and §6.1 (3) the soft line when it fills nothing new
@@ -783,7 +797,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // stages 1–3 are untimed: wait mode on MIDI; on the microphone a slow take with the click (measured, timing not judged)
   const untimed = !!ft.pre;
   const hand = ft.pre === 'hands-R' ? 'R' : ft.pre === 'hands-L' ? 'L' : undefined;
-  const slow = Math.max(30, Math.round(plan.target * 0.4));
+  // (never under the passage's musical floor: owner 2026-12-09)
+  const slow = Math.max(floorOf(plan, task ?? undefined), Math.round(plan.target * 0.4));
   const bpm = task ? (untimed ? slow : task.tempo) : plan.target;
   // Owner 2026-12-03 (the cursor froze, no scroll): this interval was re-created on every render, so when the screen
   // re-rendered more often than every 50 ms it never fired and the cursor stood still. One interval per tempo now.
@@ -864,8 +879,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // the score as drawn on this instrument (guitar: one treble staff an octave above the sound; marks keep their indexes)
   const view = useMemo(() => inst.view(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
+  /** The share of the piece's written bars that is playable (a played-out repeat counts once; owner 2026-12-09). */
+  const playable = useMemo(() => playableOf(mastery, writtenMap(plan, p.bars.length)), [mastery, plan, p.bars.length]);
   /** 2026-12-09: what opens the next part or raises the run tempo (one line under the reason line). */
-  const gate = useMemo(() => gateLine(balancedGate(plan), p, lang), [plan, p, lang]);
+  // ...from the plan the take just saved: while the result waits on screen the shown plan is still the one before the
+  // take (owner In May 2026-12-09: "New bars when 1–4 hit ♩60 (now 45)" right after a free pass had opened them)
+  const [saved, setSaved] = useState<PlanState | null>(null);
+  useEffect(() => setSaved(null), [plan]);
+  const gate = useMemo(() => gateLine(balancedGate(saved ?? plan), p, lang), [saved, plan, p, lang]);
   /** "After one run" is on offer before a balanced visit's first take. */
   const canDefer = useMemo(() => isBalanced(plan) && !!task?.bps && !task.bps.zoom && balancedDefer(plan).ok, [plan, task]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
@@ -1123,6 +1144,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     setLine(ln);
     setIssue(o.take ? null : (o.issue ?? null));
     save(pl, fl);
+    setSaved(pl);
     beatAt.current = null;
     waitBeat.current = null;
     tint(null);
@@ -1207,7 +1229,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (!task || !ft.pre) return;
     // 2026-12-08: the trouble spot's untimed pass goes to the coach's spot (practice, never toward the tempo)
     const sr = task.spot === 'free' ? recordSpotPre(plan, flow, { acc, stopped }) : null;
-    const r = sr ?? recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped }, task.kind === 'trouble' ? { bar: task.to } : {});
+    const r = sr ?? recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null }, task.kind === 'trouble' ? { bar: task.to } : {});
     const ok = repClean({ acc, timingOk: true, stopped });
     // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
     const issue = ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps));
@@ -1232,7 +1254,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     record({ durMs: log?.durMs ?? takeMs(task.from, task.to, slow), kind: 'pre', chunk: task.chunk, from: task.from, to: task.to, tempo: 0, clean: ok, acc, wrongBars, ...(log?.stopBars?.length ? { stopBars: log.stopBars } : {}) }, 'midi');
     // a missed untimed pass has no step to name ("not clean yet — again" only repeats the count's "again")
     if (sr) return after(sr.plan, sr.flow, coachLine(sr.events, lang, p, sr.plan, wrong), { take: true, issue, wrong, clean: ok });
-    after(r.plan, r.flow, ok ? flowLine(r.events as FlowEvent[], lang, inst, wrong) : null, { take: true, issue, wrong, clean: ok });
+    after(r.plan, r.flow, ok ? flowLine(r.events as FlowEvent[], lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok });
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
@@ -1287,14 +1309,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       // review 3 N3: a counted pass with a pink note is not "clean" here either
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), said);
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong, p), said);
     }
     if (out.kind === 'memory') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
       // SPEC-BADGES B7 (R03): the whole piece clean from memory, score hidden, at or above the target tempo
       const byHeart = byHeartRun(ft, task, out.clean, plan.target);
       if (byHeart) onByHeart?.(sp.libId ?? sp.id, byHeart.bars, byHeart.bpm);
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null });
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong, p), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null });
     }
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis and a DiagTrace
     shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
@@ -1303,7 +1325,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
-    const fl0 = flowLine(flowEvs, lang, inst, w.wrong);
+    const fl0 = flowLine(flowEvs, lang, inst, w.wrong, p);
     if (round && roundGo) {
       // §4.2 the round's take: logged as a performance run; the result in one line (no zero, no loss)
       const L = out.plan.log;
@@ -1483,8 +1505,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           underline and a pink mark still read as one): ONE thin proportional strip — the share of playable bars in a
           light tone and the passage of this take in the accent, inside the bar; nothing above or under it */}
       {!summary && (
-        <div className="pc-prog" dir="ltr" role="img" data-piece-prog={Math.round(playableOf(mastery) * 100)} aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>
-          <i className="pc-prog-fill" style={{ width: `${(playableOf(mastery) * 100).toFixed(1)}%` }} />
+        <div className="pc-prog" dir="ltr" role="img" data-piece-prog={Math.round(playable * 100)} aria-label={`${Math.round(playable * 100)}% ${tx.progress}`}>
+          <i className="pc-prog-fill" style={{ width: `${(playable * 100).toFixed(1)}%` }} />
           {task && !(task.from === 0 && task.to >= p.bars.length - 1) && <i className="pc-prog-now" style={{ left: `${((task.from / Math.max(1, p.bars.length)) * 100).toFixed(1)}%`, width: `${(((task.to - task.from + 1) / Math.max(1, p.bars.length)) * 100).toFixed(1)}%` }} />}
         </div>
       )}
