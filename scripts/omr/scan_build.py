@@ -3,7 +3,8 @@ each one's notes are the text file scripts/omr/scan-checks/<id>.txt (scantext.py
 Audiveris reading of the scan, scan_draft.py, then every bar was compared with the scan by hand and corrected). This
 writes <outDir>/<id>.musicxml / .expected.json / .meta.json for scripts/mutopia/verify.ts and install_scan.py.
 
-usage: python -I scripts/omr/scan_build.py <outDir> [id substring]"""
+usage: python -I scripts/omr/scan_build.py <outDir> [id substring] [--classical]
+(--classical: the classical shelf's rows, scripts/omr/scan_rows_classical.py, installed into scanClassical.ts)"""
 import json
 import os
 import sys
@@ -13,8 +14,10 @@ sys.path.insert(0, HERE)
 sys.stdout.reconfigure(encoding='utf-8')
 import scantext
 
-OUT = sys.argv[1]
-ONLY = sys.argv[2] if len(sys.argv) > 2 else None
+CLASSICAL = '--classical' in sys.argv  # the classical shelf's rows (scan_rows_classical.py -> scanClassical.ts)
+ARGV = [a for a in sys.argv[1:] if a != '--classical']
+OUT = ARGV[0]
+ONLY = ARGV[1] if len(ARGV) > 1 else None
 os.makedirs(OUT, exist_ok=True)
 
 MOZART = dict(composer=dict(en='Wolfgang Amadeus Mozart', he='וולפגנג אמדאוס מוצרט'), composerKey='Mozart', composerBorn=1756, composerDied=1791)
@@ -190,6 +193,9 @@ for _no in range(1, 21):
                                 'Hanon; Nos. 11–20 add extensions, a level later',
                      technique=HANON_TECH[_no], essential=_no == 1,
                      sourceEdition=hanon_edition(_no)))
+
+if CLASSICAL:
+    from scan_rows_classical import ROWS  # noqa: E402
 
 done = []
 for r in ROWS:

@@ -4,7 +4,10 @@ import { LIBRARY, libraryItem, loadLibraryPiece } from '../src/content/classical
 import { MUTOPIA_META } from '../src/content/library/mutopia';
 import { IMSLP_OMR_META } from '../src/content/library/imslpOmr';
 import { CHORALE_META } from '../src/content/library/chorales';
-import { SCAN_META } from '../src/content/library/scanChecked';
+import { SCAN_META as SCAN_META_BASE } from '../src/content/library/scanChecked';
+import { SCAN_CLASSICAL_META } from '../src/content/library/scanClassical';
+// the scan-checked pieces: the first set and the classical shelf (2026-12-09, its own file for clean merges)
+const SCAN_META = [...SCAN_META_BASE, ...SCAN_CLASSICAL_META];
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { licenceOf, rightsCheck } from '../src/engine/library/schema';
 import { errorsOf } from '../src/engine/library/validate';

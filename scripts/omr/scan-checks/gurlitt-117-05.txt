@@ -1,0 +1,35 @@
+# Gurlitt, The First Lessons Op. 117 No. 5 (Allegretto). G. Schirmer, New York, 1895 (IMSLP #400775), p. 3; read bar by bar from the scan.
+# Both staves in the treble clef as printed. The printed fingering (five-finger position) was used to confirm each pitch.
+@ fifths=0 time=2/4 clef1=G clef2=G pickup=0
+1 1: c5:4 e5:8 g5
+1 3: c4:2
+2 1: c5:4 e5:8 g5
+2 3: r:2
+3 1: d5:4 f5:8 g5
+3 3: g4:2
+4 1: d5:4 f5:8 g5
+4 3: r:2
+5 1: c5:4 e5:8 g5
+5 3: c4:2
+6 1: c5:4 e5:8 g5
+6 3: r:2
+7 1: d5:4 d5
+7 3: g4:4 g4
+8 1: d5:4 r
+8 3: g4:4 r
+9 1: c5:4 e5:8 g5
+9 3: c4:2
+10 1: c5:4 e5:8 g5
+10 3: r:2
+11 1: d5:4 f5:8 g5
+11 3: g4:2
+12 1: d5:4 f5:8 g5
+12 3: r:2
+13 1: c5:4 e5:8 g5
+13 3: c4:2
+14 1: d5:4 f5:8 g5
+14 3: g4:2
+15 1: c5:4 c5
+15 3: c4:4 c4
+16 1: c5:4 r
+16 3: c4:4 r

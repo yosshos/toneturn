@@ -1,0 +1,19 @@
+# Kohler, Op. 190 No. 3. A. Gutheil, Moscow, plate A. 1714 G., n.d. [ca. 1880] (IMSLP #105780), p. 3; read bar by bar from the scan.
+# Both staves in the treble clef as printed; the hands play in octaves. Each pitch confirmed with the printed five-finger fingering.
+@ fifths=0 time=3/4 clef1=G clef2=G pickup=0
+1 1: e5:4 g5 e5
+1 3: e4:4 g4 e4
+2 1: c5:2 e5:4
+2 3: c4:2 e4:4
+3 1: d5:2 f5:4
+3 3: d4:2 f4:4
+4 1: e5:2 c5:4
+4 3: e4:2 c4:4
+5 1: e5:4 g5 e5
+5 3: e4:4 g4 e4
+6 1: c5:2 e5:4
+6 3: c4:2 e4:4
+7 1: d5:4 f5 d5
+7 3: d4:4 f4 d4
+8 1: c5:2 r:4
+8 3: c4:2 r:4

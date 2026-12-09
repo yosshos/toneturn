@@ -1,0 +1,38 @@
+# Gurlitt, The First Lessons Op. 117 No. 4 (Con moto). G. Schirmer, New York, 1895 (IMSLP #400775), p. 2; read bar by bar from the scan.
+# Both staves in the treble clef as printed. The printed fingering (five-finger positions) was used to confirm each pitch.
+# The repeat with first and second endings is written out in playing order: bars 1-8 (bar 8 = first ending), bars 9-15 = bars 1-7 again, bars 16-17 = second ending.
+@ fifths=0 time=4/4 clef1=G clef2=G pickup=0
+1 1: e5:2 d5
+1 3: c4:2 d4
+2 1: c5:2 d5
+2 3: e4:2 d4
+3 1: e5:2 d5
+3 3: c4:2 d4
+4 1: c5:2 d5
+4 3: e4:2 d4
+5 1: e5:2 f5
+5 3: c4:2 d4
+6 1: g5:2 f5
+6 3: e4:2 f4
+7 1: e5:2 d5
+7 3: g4:2 f4
+8 1: c5:2 d5
+8 3: e4:2 d4
+9 1: e5:2 d5
+9 3: c4:2 d4
+10 1: c5:2 d5
+10 3: e4:2 d4
+11 1: e5:2 d5
+11 3: c4:2 d4
+12 1: c5:2 d5
+12 3: e4:2 d4
+13 1: e5:2 f5
+13 3: c4:2 d4
+14 1: g5:2 f5
+14 3: e4:2 f4
+15 1: e5:2 d5
+15 3: g4:2 f4
+16 1: c5:2 b4
+16 3: e4:2 d4
+17 1: c5:2 r:2
+17 3: [c4,e4]:2 r:2

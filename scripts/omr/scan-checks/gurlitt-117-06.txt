@@ -1,0 +1,54 @@
+# Gurlitt, The First Lessons Op. 117 No. 6 (Allegretto grazioso). G. Schirmer, New York, 1895 (IMSLP #400775), p. 3; read bar by bar from the scan.
+# Both staves in the treble clef as printed. The printed fingering was used to confirm each pitch. Repeats as printed.
+@ fifths=0 time=2/4 clef1=G clef2=G pickup=0
+1 1: c5:8 e5 c5 e5
+1 3: c4:2
+2 1: g5:2
+2 3: b3:2
+3 1: e5:8 c5 e5 c5
+3 3: c4:2
+4 1: d5:2
+4 3: g3:2
+5 1: e5:8 g5 e5 g5
+5 3: c4:2
+6 1: d5:8 g5 d5 g5
+6 3: b3:2
+7 1: c5:8 f#5 c5 f#5
+7 3: a3:2
+8 1: b4:8 g5 b4 g5
+8 3: g3:2
+8 :|
+|: 9
+9 1: fn5:8 d5 f5 d5
+9 3: r:2
+10 1: b4:4 r
+10 3: ab4:8 g4 ab4 g4
+11 1: f5:8 d5 f5 d5
+11 3: ab4:4 r
+12 1: b4:4 r
+12 3: ab4:8 g4 ab4 g4
+13 1: f5:8 d5 f5 d5
+13 3: ab4:4 r
+14 1: f5:8 d5 f5 d5
+14 3: ab4:4 r
+15 1: f5:8 d5 f5 d5
+15 3: ab4:4 r
+16 1: g5:8 f5 e5 d5
+16 3: g4:4 r
+17 1: c5:8 e5 c5 e5
+17 3: c4:2
+18 1: g5:2
+18 3: b3:2
+19 1: e5:8 c5 e5 c5
+19 3: c4:2
+20 1: d5:2
+20 3: g3:4 r
+21 1: e5:8 g5 e5 g5
+21 3: c4:2
+22 1: d5:8 f5 d5 f5
+22 3: f4:2
+23 1: c5:8 e5 d5 g5
+23 3: g4:4 g3
+24 1: c5:2
+24 3: c4:2
+24 :|

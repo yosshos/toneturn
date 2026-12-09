@@ -1,0 +1,37 @@
+# Beyer, Vorschule im Klavierspiel Op. 101 No. 40 (untitled). Edition Peters No. 2721, plate 8033, n.d. [1895], rev. Ruthardt (IMSLP #81208), printed p. 33; read bar by bar from the scan.
+# Both staves in the treble clef as printed; no key signature, no F occurs. Bars 9-16 repeated (|: :|) as printed. Pitches checked against the printed fingering and the harmony.
+@ fifths=0 time=4/4 clef1=G clef2=G pickup=0
+1 1: g4:2 b4:4 a4
+1 3: g3:4 b3 d4 c4
+2 1: g4:4 b4 d5 b4
+2 3: b3:4 g3 b3 d4
+3 1: g4:4 b4 d5 b4
+3 3: b3:4 g3 b3 d4
+4 1: a4:4 c5 b4 a4
+4 3: c4:4 a3 d4:2
+5 1: g4:2 b4:4 a4
+5 3: g3:4 b3 d4 c4
+6 1: g4:4 b4 d5 b4
+6 3: b3:4 g3 b3 d4
+7 1: g4:4 b4 d5 b4
+7 3: b3:4 g3 b3 d4
+8 1: a4:4 b4 g4:2
+8 3: c4:4 d4 b3 g3
+|: 9
+9 1: a4:4 d5 g4 d5
+9 3: c4:4 d4 b3 d4
+10 1: c5:4 d5 b4 d5
+10 3: a3:4 d4 g3 d4
+11 1: a4:4 d5 g4 d5
+11 3: c4:4 d4 b3 d4
+12 1: c5:4 d5 b4 d5
+12 3: a3:4 d4 g3 d4
+13 1: g4:2 b4:4 a4
+13 3: g3:4 b3 d4 c4
+14 1: g4:4 b4 d5 b4
+14 3: b3:4 g3 b3 d4
+15 1: g4:4 b4 d5 b4
+15 3: b3:4 g3 b3 d4
+16 1: a4:4 b4 g4:2
+16 3: c4:4 d4 b3 g3
+16 :|
