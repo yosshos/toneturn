@@ -127,7 +127,9 @@ describe('W1: the Sight-reading rank counts fresh first-contact takes only (READ
     expect(t).toBeGreaterThan(0);
     readSalted(items, 2, 4, 4, 1, 13, 50);
     r = readingArea('keys', { items })!;
-    expect(r.level).toBe(t);
+    // the row names level + 1 (§2.3); the round promotes to the highest ready tier it passes
+    expect(r.level).toBeGreaterThanOrEqual(t);
+    expect(r.level).toBe(r.persist?.rankHW);
     expect(r.round).toBeUndefined();
   });
 
@@ -144,9 +146,10 @@ describe('W1: the Sight-reading rank counts fresh first-contact takes only (READ
     readSalted(items, 2, 4, 4, 1, 14, 60); // too soon: does not count
     r = readingArea('keys', { items })!;
     expect(r.level).toBe(0);
-    readSalted(items, 1, 2, 1, 1, 15, 70);
-    readSalted(items, 1, 1, 1, 1, 16, 80);
-    readSalted(items, 2, 4, 4, 1, 18, 90); // after 3 practice sessions (14, 15, 16)
+    // qualifying sessions (≥ 3 takes, SPEC-AREA-MEASURE v1.3 RT1)
+    readSalted(items, 1, 3, 3, 1, 15, 70);
+    readSalted(items, 1, 3, 3, 1, 16, 80);
+    readSalted(items, 2, 4, 4, 1, 18, 90); // after 3 qualifying practice sessions (14, 15, 16) and ≥ 20 h
     r = readingArea('keys', { items })!;
     expect(r.level).toBe(r.persist?.rankHW);
     expect(r.level).toBeGreaterThan(0);

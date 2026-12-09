@@ -9,16 +9,19 @@
 //   • unseen-blocks (Improvisation, M3) and ear-sprt (Ear, earLevel.ts until M6) are registered, not wired here yet.
 // Level 0 needs no round (the first level is never held behind a check). The round counts only in a LATER SESSION than
 // the one the tier became ready in. Failing is never a loss: the level stays; after the k-th failed round at (area, t)
-// a new one counts only after `retryWait(k)` = 3·2^(k−1) more practice sessions in the area (sessions ≥ 2 h apart, D0)
-// plus fresh evidence since the failed round (the caller's `fresh`).
+// a new one counts only after `retryWait(k)` = 3·2^(k−1) more QUALIFYING practice sessions in the area (sessions ≥ 2 h
+// apart, D0; ≥ 3 takes or ≥ 5 active minutes, v1.3 RT1) and ≥ RETRY_FLOOR_H hours since the failed round, plus fresh
+// evidence since it (the caller's `fresh`). A failed round at t never blocks t − 1 (RT9): the loop below tries every
+// ready tier above the level, each under its own wait.
 //
-// Nothing here is stored: the rounds are read from the logs on every derivation (`RoundRecord`s are what a round log
-// row holds: Ear's today, the instrument rounds when a round block writes them), and the promoted high-water is the
-// area's stored `rankHW` (sticky, never falls).
+// Nothing here is stored: sessions are derived on read from the merged take times (RT5), the rounds are read from the
+// logs on every derivation (`RoundRecord`s are what a round log row holds: Ear's today, the instrument rounds when a
+// round block writes them), and the promoted high-water is the area's stored `rankHW` (sticky, never falls).
 
 import type { CourseId } from './courses';
+import { COURSE_DEFS } from './registry';
 import type { Verdict } from './drills/types';
-import { sessionIndex, sessionsOf, type Session } from './measure/sessionsAdapter';
+import { qualifies, sessionIndex, sessionsOf, type Session } from './measure/sessionsAdapter';
 
 /** §2.4 the five round kinds. */
 export type RoundKind = 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'performance' | 'ear-sprt';
@@ -33,8 +36,6 @@ export interface RoundRecord {
   kind: RoundKind;
   deviceId: string;
   startedAt: number;
-  /** The measurement session it was taken in (its first take's ISO time, sessionsAdapter.ts). */
-  session: string;
   status: RoundStatus;
   retry: boolean;
   takes: { exerciseId: string; key: number | null; verdict: Verdict }[];
@@ -43,7 +44,7 @@ export interface RoundRecord {
 
 /** §2.4 / §3.1 the round kind of an area: one registry for every course (Ear's areas → ear-sprt). */
 export function roundKindOf(course: CourseId, area: string): RoundKind {
-  if (course === 'ear') return 'ear-sprt';
+  if (COURSE_DEFS[course].modes[0].instrument === null) return 'ear-sprt'; // the course with no instrument: Ear
   if (area === 'repertoire') return 'performance';
   if (area === 'reading' || area === 'byear') return 'fresh-items';
   if (area === 'improv') return 'unseen-blocks';
@@ -65,6 +66,9 @@ export const roundPending = (course: CourseId, area: string): string | null =>
 
 /** §2.5 the one retry wait: after the k-th failed round at (area, t), this many practice sessions in the area. */
 export const retryWait = (k: number): number => (k <= 0 ? 0 : 3 * Math.pow(2, k - 1));
+/** §2.5 v1.3: and at least this many hours since the failed round (a floor against tiny-session farming). */
+export const RETRY_FLOOR_H = 20;
+const RETRY_FLOOR_MS = RETRY_FLOOR_H * 3600_000;
 
 /** Reading round: this many unseen excerpts, this many clean (§4, ABRSM-style). */
 export const READ_ROUND_N = 4;
@@ -121,12 +125,14 @@ function passedRound(i: PromotionIn, t: number): { passed: boolean; retryIn: num
   let k = 0;
   let failedSess = -1;
   let failedAt = 0;
+  // the qualifying sessions strictly between two session indexes (RT1)
+  const between = (a: number, b: number) => i.sessions.slice(a + 1, Math.max(a + 1, b)).filter(qualifies).length;
   for (const x of i.tries(t, at)) {
     // the round is taken in a later session than the tier became ready (cold, never the takes that made it ready)
     const xs = sessionOfAt(i.sessions, x.at);
     if (xs <= readySess) continue;
     if (k > 0) {
-      if (xs - failedSess - 1 < retryWait(k)) continue;
+      if (between(failedSess, xs) < retryWait(k) || x.at - failedAt < RETRY_FLOOR_MS) continue;
       if (i.fresh && !i.fresh(t, failedAt, x.at)) continue;
     }
     if (x.pass) return { passed: true, retryIn: null };
@@ -135,7 +141,7 @@ function passedRound(i: PromotionIn, t: number): { passed: boolean; retryIn: num
     failedAt = x.at;
   }
   if (k === 0) return { passed: false, retryIn: null };
-  const since = i.sessions.length - 1 - failedSess;
+  const since = between(failedSess, i.sessions.length);
   return { passed: false, retryIn: Math.max(0, retryWait(k) - since) };
 }
 

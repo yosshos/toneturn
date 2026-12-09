@@ -241,12 +241,13 @@ describe('§4.2 the Repertoire promotion round (one performance run, the shared 
   it('3 learned pieces make Level 3 READY; the bar names the round; one later cold whole run promotes', () => {
     const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
     const r0 = repRow(ps);
-    // SPEC-AREA-MEASURE §2.4: Level 0 needs no round; Level 3 waits for its round
+    // SPEC-AREA-MEASURE §2.4: Level 0 needs no round; Level 3 waits for its round, and the row names the next step
+    // (§2.3: Level 1; the round still promotes to the highest tier it passes)
     expect(r0.level).toBe(0);
-    expect(r0.round).toEqual({ tier: 3, kind: 'performance', retryIn: null });
+    expect(r0.round).toEqual({ tier: 1, kind: 'performance', retryIn: null });
     expect(r0.bar?.missing).toEqual(['round']);
-    expect(toLevelHint(r0, 'en')).toMatch(/Ready for Level 3/);
-    expect(toLevelHint(r0, 'he')).toMatch(/מוכנים לרמה 3/);
+    expect(toLevelHint(r0, 'en')).toMatch(/Ready for Level 1/);
+    expect(toLevelHint(r0, 'he')).toMatch(/מוכנים לרמה 1/);
     // the run that made the tier ready is no round (the same day); a later day's cold whole run is
     const p0 = ps[0];
     const ps2 = [{ ...p0, plan: planOf([...p0.plan.log, run(4, 1, { cold: true })]) }, ...ps.slice(1)];
@@ -267,7 +268,9 @@ describe('§4.2 the Repertoire promotion round (one performance run, the shared 
     // too soon (day 5), then after practice on days 5, 6, 7 a clean run on day 8 promotes
     const soon = [{ ...p0, plan: planOf([...p0.plan.log, failed, run(5, 1, { cold: true })]) }, ...ps.slice(1)];
     expect(repRow(soon).level).toBe(0);
-    const later = [{ ...p0, plan: planOf([...p0.plan.log, failed, run(5, 0.5, { cold: true, from: 0, to: 3 }), run(6, 0.5, { cold: true, from: 0, to: 3 }), run(7, 0.5, { cold: true, from: 0, to: 3 }), run(8, 1, { cold: true })]) }, ...ps.slice(1)];
+    // each practice day is a qualifying session: 3 runs (SPEC-AREA-MEASURE v1.3 RT1)
+    const prac = (d: number) => [0, 1, 2].map((m) => run(d, 0.5, { cold: m === 0, from: 0, to: 3, at: new Date(Date.parse(DAY(d)) + m * 60_000).toISOString() }));
+    const later = [{ ...p0, plan: planOf([...p0.plan.log, failed, ...prac(5), ...prac(6), ...prac(7), run(8, 1, { cold: true })]) }, ...ps.slice(1)];
     expect(courseAreas('keys', { items: {}, pieces: later, now: Date.parse(DAY(9)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
   });
   it('a stored promoted high-water is never taken back by a missing round', () => {

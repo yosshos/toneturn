@@ -97,7 +97,8 @@ describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through t
   });
   const D = (d: number) => Date.UTC(2026, 10, 1 + d, 12);
   const H = 3600_000;
-  const sess = (...ds: number[]) => sessionsOf(ds.map((d) => ({ at: D(d) })));
+  // each day one qualifying session (3 takes, v1.3 RT1)
+  const sess = (...ds: number[]) => sessionsOf(ds.flatMap((d) => [0, 1, 2].map((m) => ({ at: D(d) + m * 60_000 }))));
   it('promote: ready alone never promotes; a passing round in a later session does; a failed one waits retryWait(k) sessions (SPEC-AREA-MEASURE §2.4, §2.5)', () => {
     const base = { ready: 3, hw: null, readyAt: (t: number) => (t >= 1 && t <= 3 ? D(1) : null), sessions: sess(1, 2, 3, 4, 5, 6, 7) };
     expect(promote({ ...base, tries: () => [] })).toEqual({ level: null, hw: null, waiting: 3, retryIn: null });

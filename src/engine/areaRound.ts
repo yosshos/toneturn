@@ -1,7 +1,8 @@
 // The cold-takes promotion round (docs/SPEC-AREA-MEASURE.md §4, §3.3; owner Q1): for Technique and the drill-content
 // areas, a ready tier t is confirmed by 3 takes of 3 DIFFERENT exercises the learner has passed at tiers ≥ t (≥ 1 at
 // exactly t; ≥ 2 keys where keyed; Technique: from ≥ 2 sub-areas), each that exercise's first take of a session (cold:
-// ≥ COLD_GAP_H after its last take), at ≥ 95 % of its target (`rungBpm` for a rung); ≥ 2 of the 3 clean.
+// ≥ COLD_GAP_H after its last take), at ≥ 95 % of its target (`rungBpm` for a rung); ≥ 2 of the 3 clean. Technique
+// (§3.3): ≥ 1 take from each of the two highest sub-areas (`needSubs`), the third from any.
 //
 // The round is read from the logs like Reading's and Repertoire's (promotion.ts): the items' cold-take log
 // (`ItemState.cold`, one entry per cold qualifying take with its tempo and clean flag) is the evidence, so practice that
@@ -61,8 +62,9 @@ export interface ColdRoundOpts {
   passed: ReadonlyMap<string, number>;
   /** The area is keyed (≥ 2 keys needed among the 3 takes). */
   keyed: boolean;
-  /** Technique: the exercise's sub-area (≥ 2 sub-areas among the 3 takes when the area has ≥ 2). */
+  /** Technique: the exercise's sub-area, and the sub-areas each needing ≥ 1 of the 3 takes (the two highest, §3.3). */
   subOf?: (exerciseId: string) => string;
+  needSubs?: readonly string[];
   sessions: readonly Session[];
 }
 
@@ -74,20 +76,21 @@ export function coldTakeTries(takes: readonly ColdTake[], t: number, after: numb
     const s = sessionIndex(o.sessions, x.at);
     (bySess.get(s) ?? bySess.set(s, []).get(s)!).push(x);
   }
-  const subsAvail = o.subOf ? new Set([...o.passed.keys()].filter((id) => (o.passed.get(id) ?? -1) >= t).map(o.subOf)).size : 0;
   const out: RoundTry[] = [];
   for (const [, xs] of [...bySess].sort((a, b) => a[0] - b[0])) {
     const seen = new Set<string>();
     const pick: ColdTake[] = [];
+    const need = o.subOf ? (o.needSubs ?? []) : [];
     for (const x of xs) {
       if (seen.has(x.exerciseId)) continue; // only an exercise's first take of the session counts
       seen.add(x.exerciseId);
-      // the last slot must complete the composition (one at exactly t, two keys, two sub-areas)
-      if (pick.length === ROUND_TAKES - 1) {
-        const all = [...pick, x];
+      const all = [...pick, x];
+      // every slot must leave room for the needed sub-areas still missing; the last completes the composition
+      const missing = need.filter((s) => !all.some((y) => o.subOf!(y.exerciseId) === s)).length;
+      if (missing > ROUND_TAKES - all.length) continue;
+      if (all.length === ROUND_TAKES) {
         if (!all.some((y) => y.tier === t)) continue;
         if (o.keyed && new Set(all.map((y) => y.key)).size < 2) continue;
-        if (o.subOf && subsAvail >= 2 && new Set(all.map((y) => o.subOf!(y.exerciseId))).size < 2) continue;
       }
       pick.push(x);
       if (pick.length === ROUND_TAKES) break;

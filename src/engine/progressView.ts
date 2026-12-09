@@ -97,10 +97,28 @@ interface ExerciseInfo {
   family: string;
 }
 const LEVEL_EX = new Map<string, ExerciseInfo[]>();
+const UNTIERED = new Set<string>();
+
+/** v1.3 RT11: the levels of a course's counted areas with no content tier (excluded from rank until they get one);
+ *  `am-tiered` asserts it is empty. */
+export function untieredAudit(course: CourseId): string[] {
+  const out = new Set<string>();
+  for (const axis of axesOf(course)) {
+    if (axis.repertoire || axis.id === 'reading') continue;
+    const fams = new Set(axis.families);
+    for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
+    for (const f of fams) {
+      familyExercises(f);
+      for (const lv of familyById(f as FamilyId)?.levels ?? []) if (UNTIERED.has(lv.id) && axisOfFamily(course, f, lv.id) === axis.id) out.add(lv.id);
+    }
+  }
+  return [...out].sort();
+}
 
 /** A family's exercises: one per level, its tier the level's content tier (`contentTierOf`, SPEC-AREA-MEASURE D5 /
  *  §3.3: never the tempo-derived item tier), its key count from the level's key list. A level with no drill in its first
- *  key is no exercise. Never all 12 keys: that generated ~2 000 drills per course on every Progress open. */
+ *  key is no exercise; an UNTIERED level (no content tier, v1.3 RT11) is excluded from rank and listed by
+ *  `untieredAudit`. Never all 12 keys: that generated ~2 000 drills per course on every Progress open. */
 function familyExercises(family: string): ExerciseInfo[] {
   let out = LEVEL_EX.get(family);
   if (out) return out;
@@ -111,7 +129,12 @@ function familyExercises(family: string): ExerciseInfo[] {
     const drills = levelDrills({ ...lv, keys: [keys[0]] }, DEFAULT_DRILL_SETTINGS.keyOrder);
     if (!drills.length) continue;
     const ks = [...new Set(keys.map((k) => ((k % 12) + 12) % 12))];
-    out.push({ ex: { id: lv.id, available: true, tier: contentTier(lv.id) ?? 0, keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined }, family });
+    const tier = contentTier(lv.id);
+    if (tier === null) {
+      UNTIERED.add(lv.id);
+      continue;
+    }
+    out.push({ ex: { id: lv.id, available: true, tier, keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined }, family });
   }
   LEVEL_EX.set(family, out);
   return out;
@@ -151,16 +174,18 @@ export function instrumentExercises(course: CourseId, axis: AxisDef): AxisExerci
   return out;
 }
 
-/** The practice sessions of an area: every logged time of its played items (takes, passes, cold takes, the last). */
+/** The practice sessions of an area, derived on read (never stored, v1.3 RT5): every logged take time of its played
+ *  items (takes, passes, cold takes, the last), one per item and instant so a take logged twice counts once. */
 function areaSessions(mine: readonly { st: ItemState }[]) {
-  const ats: { at: string }[] = [];
+  const ats = new Set<string>();
   for (const { st } of mine) {
-    for (const h of st.history ?? []) ats.push(h);
-    for (const h of st.passLog ?? []) ats.push(h);
-    for (const h of st.cold ?? []) ats.push(h);
-    if (st.last) ats.push({ at: st.last });
+    const add = (at: string) => ats.add(`${st.itemId}|${Date.parse(at)}`);
+    for (const h of st.history ?? []) add(h.at);
+    for (const h of st.passLog ?? []) add(h.at);
+    for (const h of st.cold ?? []) add(h.at);
+    if (st.last) add(st.last);
   }
-  return sessionsOf(ats);
+  return sessionsOf([...ats].map((x) => ({ at: Number(x.slice(x.indexOf('|') + 1)) })));
 }
 
 function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
@@ -183,7 +208,11 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const started = !!mine;
     const isTech = axis.id === 'technique';
     // SPEC-AREA-MEASURE D5 / §3.3: every exercise's tier is its content tier (contentTierOf), never a tempo tier
-    const played = (mine ?? []).map((m) => ({ ...m, tier: contentTier(m.levelId) ?? 0 }));
+    // an untiered level's records count for nothing until it has a tier (v1.3 RT11)
+    const played = (mine ?? []).flatMap((m) => {
+      const tier = contentTier(m.levelId);
+      return tier === null ? [] : [{ ...m, tier }];
+    });
     const homes = new Map(played.map((m) => [m.st.itemId, m]));
     const keyOf = (d: Drill) => {
       const k = d.tonic ? d.tonic.key : d.spec.key;
@@ -227,6 +256,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const barHW = stored?.barHW(course, axis.id) ?? null;
     let ready: AxisRankCore;
     let readyAt: (t: number) => number | null = (t) => readyAtOf(all, t);
+    let needSubs: string[] = [];
     const subOf = (id: string) => techSubOf(course, id);
     const subs = isTech ? TECH_SUBS[course].filter((sub) => exs.some((e) => subOf(e.id) === sub)) : [];
     if (isTech && subs.length) {
@@ -237,6 +267,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         return { sub, core: axisRankStageA({ exercises: sx, passes: sp, rankHW: null, placedTier: placed, courseTop: top, started, barHW: null }), sp };
       });
       ready = techniqueCore(subCores, hw, top, started);
+      // §3.3 the round takes ≥ 1 from each of the two highest sub-areas (the second is the one holding the rank)
+      needSubs = [...subCores].sort((a, b) => (b.core.rank ?? -1) - (a.core.rank ?? -1)).slice(0, 2).map((c) => c.sub);
       readyAt = (t) => {
         const ats = subCores.map((c) => readyAtOf(c.sp, t)).filter((x): x is number => x !== null).sort((a, b) => a - b);
         return subCores.length === 1 ? (ats[0] ?? null) : (ats[1] ?? null);
@@ -252,7 +284,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       const passed = new Map<string, number>();
       for (const p of all) passed.set(p.exerciseId, Math.max(passed.get(p.exerciseId) ?? -1, p.tier));
       const keyed = exs.some((e) => e.keys > 1);
-      pr = promote({ ready: ready.rank, hw, readyAt, tries: (t, after) => coldTakeTries(takes, t, after, { passed, keyed, subOf: subs.length > 1 ? subOf : undefined, sessions }), sessions, fresh: coldFreshSince(takes, sessions) });
+      pr = promote({ ready: ready.rank, hw, readyAt, tries: (t, after) => coldTakeTries(takes, t, after, { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], sessions }), sessions, fresh: coldFreshSince(takes, sessions) });
       core = promotedCore(ready, pr);
     }
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
@@ -305,7 +337,7 @@ export function readingArea(course: CourseId, src: ProgressSources): AreaRow | n
   if (!axis) return null;
   const items = src.items ?? {};
   const played = Object.values(items).some((st) => st && st.takes > 0 && axisOfFamily(course, String(st.family)) === 'reading');
-  return readingRow(course, axis, items, src, played);
+  return nextLevelLine(readingRow(course, axis, items, src, played));
 }
 
 function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemState>, src: ProgressSources, played: boolean): AreaRow {
@@ -366,7 +398,7 @@ export function repertoireArea(course: CourseId, src: ProgressSources): { row: A
   const inp = repAreaInputs(course, src.pieces ?? [], now);
   const storedPasses = (src.axis?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:'));
   const passes = mergeRepPasses(storedPasses, inp.passes);
-  return { row: repertoireRow(course, axis, src, inp), inp, passes };
+  return { row: nextLevelLine(repertoireRow(course, axis, src, inp)), inp, passes };
 }
 
 function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources, given?: ReturnType<typeof repAreaInputs>): AreaRow {
@@ -450,7 +482,29 @@ function earRows(src: ProgressSources): AreaRow[] {
 /** Every area of a course, in the axis table's order. */
 export function courseAreas(course: CourseId, src: ProgressSources): AreaRow[] {
   const k = rowsOf(course);
-  return k === 'ear' ? earRows(src) : k === 'voice' ? voiceRows(src) : instrumentRows(course, src);
+  return (k === 'ear' ? earRows(src) : k === 'voice' ? voiceRows(src) : instrumentRows(course, src)).map(nextLevelLine);
+}
+
+/**
+ * SPEC-AREA-MEASURE §2.3 / §2.4, the one next-level line of every area row: it always names Level (level + 1), never a
+ * tier beyond it and never one already shown.
+ *   • a bar or a waiting round past level + 1 means level + 1 is ready (readiness is monotone in t): the row reads
+ *     "Level N+1 ready · a short check confirms it" (the round still promotes to the highest tier it passes, §2.5);
+ *   • a bar at or below the shown level (a stored high-water ahead of today's evidence) is dropped: no full count, no
+ *     "to Level 3" on a Level 3 row.
+ * Areas with no level keep their bar (the way to the first level).
+ */
+export function nextLevelLine<R extends Pick<AreaRow, 'level' | 'bar' | 'round' | 'top' | 'course' | 'area'>>(r: R): R {
+  if (r.level === null || r.level >= r.top) return r;
+  const n = r.level + 1;
+  const roundAbove = r.round && r.round.tier > n;
+  const barAbove = !!r.bar && r.bar.next > n;
+  if (roundAbove || barAbove) {
+    const round = { tier: n, kind: r.round?.kind ?? roundKindOf(r.course, r.area), retryIn: r.round?.retryIn ?? null }; // a failed round above usually failed level + 1 too (the same takes)
+    return { ...r, round, bar: { next: n, have: 0, need: 1, into: 0.9, missing: ['round'] } };
+  }
+  if (r.bar && r.bar.next <= r.level) return { ...r, bar: null };
+  return r;
 }
 
 /** Which row builder a course uses (Ear and voice have their own; every instrument shares one). */

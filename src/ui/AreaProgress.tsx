@@ -104,6 +104,12 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
           ) : r.bar && r.level !== null ? (
             <span className="ar-next">
               {r.bar.have > 0 ? <LevelText k="nextLevel" lang={lang} vars={{ n: r.bar.next }} /> : <LevelText k={left === 1 ? 'nextLevelEx1' : 'nextLevelEx'} lang={lang} vars={{ n: r.bar.next, k: left }} />}
+              {r.bar.have === 0 && r.bar.sub && TECH_SUB_NAME[r.bar.sub] && (
+                <span className="ar-sub" data-tech-sub={r.bar.sub}>
+                  {' · '}
+                  {TECH_SUB_NAME[r.bar.sub][lang === 'he' ? 'he' : 'en']}
+                </span>
+              )}
               {r.bar.have > 0 && (
                 <span className="ar-cnt">
                   <SubName sub={r.bar.sub} lang={lang} />

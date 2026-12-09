@@ -15,7 +15,7 @@
 // writer) still write their own logs; the rank side reads every entry through this file. Routing each writer through
 // `creditOf` is filled per phase (M2–M5), as SPEC-AREA-MEASURE §9 MC says. Pure.
 
-import { axisOfFamily } from './axes';
+import { axesOf, axisOfFamily } from './axes';
 import type { CourseId } from './courses';
 
 /** §3A.2 the modules (rows of the table), games one row. */
@@ -105,7 +105,7 @@ export function creditOf(t: TakeRecord): Credit[] {
   } else if (t.role === 'prepared' && area && t.timed && t.clean && entryCounts(t, area) && !(area === 'reading' || (area === 'byear' && BYEAR_FRESH_LIVE))) out.push({ kind: 'drill-pass', area });
   // 2. secondary measures (no exercise, no breadth)
   if (t.timed && (t.notes ?? 8) >= 8) out.push({ kind: 'time-cell', area: 'time' });
-  if (t.lens && t.src !== 'mic' && t.course === 'keys') out.push({ kind: 'lens-cell', area: 'touch' });
+  if (t.lens && t.src !== 'mic' && axesOf(t.course).some((a) => a.id === 'touch')) out.push({ kind: 'lens-cell', area: 'touch' });
   return out;
 }
 

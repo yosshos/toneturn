@@ -20,6 +20,12 @@ export interface Session {
   n: number;
 }
 
+/** v1.3 RT1: a session counts toward a wait or a spread only when QUALIFYING: ≥ 3 takes or ≥ 5 active minutes in that
+ *  area (the active minutes read as the session's span until the take log carries active time). 2 h apart is still cold. */
+export const QUALIFY_TAKES = 3;
+export const QUALIFY_MS = 5 * 60_000;
+export const qualifies = (s: Session): boolean => s.n >= QUALIFY_TAKES || s.end - s.start >= QUALIFY_MS;
+
 const ms = (at: string | number): number => (typeof at === 'number' ? at : Date.parse(at));
 
 /** The sessions of a set of takes (any order; invalid times dropped), oldest first. */

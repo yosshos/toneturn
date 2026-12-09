@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
 import { axesOf } from '../src/engine/axes';
 import type { CourseId } from '../src/engine/courses';
-import { courseAreas, instrumentExercises } from '../src/engine/progressView';
+import { courseAreas, instrumentExercises, nextLevelLine, readingArea, untieredAudit } from '../src/engine/progressView';
+import { COURSES } from '../src/engine/courses';
 import { techSubOf, rungTiersOf, rungBpm, TECH_SUBS } from '../src/engine/techniqueAreas';
 import { coldTakeTries, type ColdTake } from '../src/engine/areaRound';
 import { sessionsOf } from '../src/engine/measure/sessionsAdapter';
@@ -56,11 +57,11 @@ describe('am-subarea (§3.3): sub-areas ranked separately, Technique = the 2nd b
     expect(both.level).toBe(2);
     expect(both.bar?.sub).toBeTruthy(); // the bar names the sub-area that holds Technique back
   });
-  it('without the cold round the ready tier waits: Level 0 shown, Level 2 ready', () => {
+  it('without the cold round the ready tier waits: Level 0 shown, the next step (Level 1) ready', () => {
     const noCold = Object.fromEntries(Object.entries(PIANO_ITEMS).map(([k, st]) => [k, { ...st, cold: undefined }]));
     const t = tech(noCold);
     expect(t.level).toBe(0);
-    expect(t.round).toMatchObject({ tier: 2, kind: 'cold-takes', retryIn: null });
+    expect(t.round).toMatchObject({ tier: 1, kind: 'cold-takes', retryIn: null }); // §2.3 the line names level + 1
   });
 });
 
@@ -70,7 +71,7 @@ describe('the cold-takes round (§4): 3 different passed exercises, cold, ≥ 1 
   const take = (id: string, tier: number, key: number, clean = true, dt = 0): ColdTake => ({ exerciseId: id, tier, key, at: at + dt, clean });
   const passed = new Map([['scales-4', 2], ['scales-5', 2], ['arpeggios-4', 2], ['arpeggios-5', 3]]);
   const subOf = (id: string) => (id.startsWith('scales') ? 'scales' : 'arpeggios');
-  const o = { passed, keyed: true, subOf, sessions };
+  const o = { passed, keyed: true, subOf, needSubs: ['scales', 'arpeggios'], sessions };
   it('passes with 3 qualifying takes, 2 of them clean; fails with 1 clean', () => {
     expect(coldTakeTries([take('scales-4', 2, 0), take('arpeggios-4', 2, 5, false, 1), take('scales-5', 2, 0, true, 2)], 2, T0, o)).toEqual([{ at: at + 2, pass: true }]);
     expect(coldTakeTries([take('scales-4', 2, 0, false), take('arpeggios-4', 2, 5, false, 1), take('scales-5', 2, 0, true, 2)], 2, T0, o)[0].pass).toBe(false);
@@ -87,6 +88,12 @@ describe('the cold-takes round (§4): 3 different passed exercises, cold, ≥ 1 
     expect(coldTakeTries([take('arpeggios-5', 3, 0), take('scales-4', 2, 5, true, 1), take('arpeggios-4', 2, 7, true, 2)], 3, T0, o)).toEqual([]);
     expect(coldTakeTries([take('scales-4', 2, 0), take('arpeggios-4', 2, 5, true, 1), take('scales-5', 2, 7, true, 2)], 2, at + 10, o)).toEqual([]);
     expect(coldTakeTries([take('scales-4', 2, 0), take('arpeggios-9', 2, 5, true, 1), take('scales-5', 2, 7, true, 2)], 2, T0, o)).toEqual([]);
+  });
+});
+
+describe('am-tiered (v1.3 RT11): no counted exercise is untiered; an untiered one never ranks', () => {
+  it('the untiered audit is empty for every instrument course', () => {
+    for (const c of ['keys', 'guitar', 'bass', 'drums'] as CourseId[]) expect(untieredAudit(c), c).toEqual([]);
   });
 });
 
@@ -107,5 +114,32 @@ describe('rung exercises (§3.3): an nps rung is its own exercise at rungBpm', (
   it('speed on easy material (regression): Level 2 scales played 3× too fast never rank Technique above Level 2', () => {
     const fast = Object.fromEntries(Object.entries(PIANO_ITEMS).map(([k, st]) => [k, { ...st, passLog: st.passLog!.map((x) => ({ ...x, bpm: x.bpm * 3 })) }]));
     expect(tech(fast).level ?? 0).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('am-next-line (§2.3, §2.4): every area row names Level (level + 1) next, never a skipped or a shown tier', () => {
+  const ok = (r: { level: number | null; top: number; bar: { next: number } | null; round?: { tier: number } | null }, tag: string) => {
+    if (r.level === null || r.level >= r.top) return;
+    if (r.bar) expect(r.bar.next, tag).toBe(r.level + 1);
+    if (r.round) expect(r.round.tier, tag).toBe(r.level + 1);
+  };
+  it('promoted to Level 3 with Level 4 ready and a full bar toward 5: the row reads "Level 4 ready", no "2 of 2 to Level 5"', () => {
+    const r = nextLevelLine({ course: 'keys', area: 'reading', level: 3, top: 8, bar: { next: 5, have: 2, need: 2, into: 0.9, missing: ['key'] }, round: undefined } as never) as { round: { tier: number; kind: string }; bar: { next: number; missing: string[] } };
+    expect(r.round).toMatchObject({ tier: 4, kind: 'fresh-items' });
+    expect(r.bar).toMatchObject({ next: 4, missing: ['round'] });
+    const w = nextLevelLine({ course: 'keys', area: 'technique', level: 3, top: 8, bar: { next: 6, have: 0, need: 1, into: 0.9, missing: ['round'] }, round: { tier: 6, kind: 'cold-takes', retryIn: 2 } } as never) as { round: { tier: number; retryIn: number | null } };
+    expect(w.round).toEqual({ tier: 4, kind: 'cold-takes', retryIn: 2 });
+  });
+  it('a stored high-water ahead of the evidence drops the bar (no count toward a level already shown)', () => {
+    const r = nextLevelLine({ course: 'keys', area: 'time', level: 3, top: 8, bar: { next: 2, have: 1, need: 3, into: 0.3, missing: ['exercise'] } } as never) as { bar: unknown };
+    expect(r.bar).toBeNull();
+  });
+  it('sweep: every area of every course, on the piano fixture and a stored Level 3 high-water', () => {
+    const stub = { passes: () => [], rankHW: () => 3, shownHW: () => 3, barHW: () => null, placedTier: () => null, courseHW: () => null } as never;
+    for (const c of COURSES.map((x) => x.id) as CourseId[]) {
+      for (const src of [{ items: PIANO_ITEMS }, { items: PIANO_ITEMS, axis: stub }, { items: {}, axis: stub }]) for (const r of courseAreas(c, src)) ok(r, `${c}:${r.area}`);
+      const rd = readingArea(c, { items: PIANO_ITEMS, axis: stub });
+      if (rd) ok(rd, `${c}:reading`);
+    }
   });
 });

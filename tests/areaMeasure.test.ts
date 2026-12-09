@@ -53,16 +53,28 @@ describe('am-one-retry (§2.5): one growing wait for every round kind', () => {
     const hits = srcFiles('src').filter((f) => /ROUND_RETRY_DAYS|3 \* Math\.pow\(2, k - 1\)/.test(readFileSync(f, 'utf8')));
     expect(hits.map((f) => f.replace(/\\/g, '/'))).toEqual(['src/engine/promotion.ts']);
   });
-  it('the wait counts practice sessions in the area, so two sessions in one day count twice', () => {
+  // three takes a minute apart: one qualifying session (v1.3 RT1)
+  const q = (hs: number[], D: (h: number) => number) => sessionsOf(hs.flatMap((h) => [0, 1, 2].map((m) => ({ at: D(h) + m * 60_000 }))));
+  it('the wait counts qualifying practice sessions in the area, and at least 20 h since the failed round', () => {
     const D = (h: number) => T0 + h * H;
     const base = { ready: 2, hw: null, readyAt: () => D(0) };
     const fail = { at: D(3), pass: false };
-    const pass = { at: D(15), pass: true };
-    // sessions at 0, 3 (the failed round), 6, 9, 12 (three more), 15 → the retry counts, all on one day
-    const sessions = sessionsOf([0, 3, 6, 9, 12, 15].map((h) => ({ at: D(h) })));
-    expect(promote({ ...base, sessions, tries: () => [fail, pass] }).level).toBe(2);
-    const fewer = sessionsOf([0, 3, 6, 9, 15].map((h) => ({ at: D(h) })));
-    expect(promote({ ...base, sessions: fewer, tries: () => [fail, pass] }).level).toBe(0);
+    // sessions at 0, 3 (the failed round), 6, 9, 12 (three more): the session count is met, but 15 is only 12 h later
+    expect(promote({ ...base, sessions: q([0, 3, 6, 9, 12, 15], D), tries: () => [fail, { at: D(15), pass: true }] }).level).toBe(0);
+    expect(promote({ ...base, sessions: q([0, 3, 6, 9, 12, 24], D), tries: () => [fail, { at: D(24), pass: true }] }).level).toBe(2);
+    expect(promote({ ...base, sessions: q([0, 3, 6, 9, 24], D), tries: () => [fail, { at: D(24), pass: true }] }).level).toBe(0);
+  });
+  it('tiny sessions never count toward a wait (one take at 08:00, 10:00, 12:00 is no wait)', () => {
+    const D = (h: number) => T0 + h * H;
+    const tiny = sessionsOf([{ at: D(0) }, { at: D(3) }, { at: D(6) }, { at: D(9) }, { at: D(12) }, { at: D(30) }]);
+    const r = promote({ ready: 2, hw: null, readyAt: () => D(0), sessions: tiny, tries: () => [{ at: D(3), pass: false }, { at: D(30), pass: true }] });
+    expect(r.level).toBe(0);
+    expect(r.retryIn).toBe(3);
+  });
+  it('a failed round at t never blocks t − 1 (RT9): its own round promotes it', () => {
+    const D = (h: number) => T0 + h * H;
+    const r = promote({ ready: 3, hw: 1, readyAt: () => D(0), sessions: q([0, 3, 6], D), tries: (t) => (t === 3 ? [{ at: D(3), pass: false }] : t === 2 ? [{ at: D(6), pass: true }] : []) });
+    expect(r).toMatchObject({ level: 2, waiting: 3 });
   });
 });
 
@@ -164,13 +176,15 @@ describe('§2.2 AxisCondition: transfer (Improvisation from Level 2)', () => {
   });
 });
 
-describe('am-challenge-rises (§2.7): the offer ceiling is max(level, ready) + 1', () => {
-  it('a ready tier opens the next tier before its round', () => {
-    expect(areaCeiling(2, null)).toBe(3);
-    expect(areaCeiling(2, 3)).toBe(4);
-    expect(areaCeiling(null, null)).toBe(1);
+describe('am-challenge-rises (§2.7 v1.3): the offer ceiling is max(shownHW, rankHW, ready) + 1', () => {
+  it('a ready tier opens the next tier before its round; a migrated high-water never loses content', () => {
+    expect(areaCeiling({ level: 2, ready: null })).toBe(3);
+    expect(areaCeiling({ level: 2, ready: 3 })).toBe(4);
+    expect(areaCeiling({ level: null, ready: null })).toBe(1);
+    expect(areaCeiling({ level: 1, ready: 2, shownHW: 4, rankHW: 3 })).toBe(5);
     expect(offerAreaOf({ level: 2, placed: null, round: { tier: 3 } }).ceiling).toBe(4);
     expect(offerAreaOf({ level: 4, placed: null, round: null }).ceiling).toBe(5);
+    expect(offerAreaOf({ level: 2, placed: null, round: null }, { shownHW: 3 }).ceiling).toBe(4);
   });
 });
 

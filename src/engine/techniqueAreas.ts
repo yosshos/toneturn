@@ -10,12 +10,13 @@
 //     scales / arpeggios / picking / fretting; bass scales / plucking / fretting; drums one), and `TECH_SUBS` in order.
 
 import type { CourseId } from './courses';
+import { COURSE_DEFS } from './registry';
 import type { Drill } from './drills/types';
 import { notesPerBeat } from './drills/analyze';
 import { wholeBpm } from './drills/ladder';
 import { itemTargetBpm } from './drills/plan';
 import { rungTargetNps } from './drills/stages';
-import { drillInst, materialFactor } from './drills/tierBounds';
+import { ARPEGGIO_FACTOR, drillInst, materialFactor, type TierInst } from './drills/tierBounds';
 import { rungTiers, topRungs, type TopRung } from './drills/topLadder';
 
 /** The rung exercise id suffix: `<levelId>#r<t>`. */
@@ -29,8 +30,12 @@ export const levelOfExercise = (id: string): string => {
 /** The family of a level id (`scales-8` → `scales`, `k-keyx-3` → `k-keyx`). */
 export const familyOfLevel = (levelId: string): string => levelOfExercise(levelId).replace(/-\d+$/, '');
 
-type Inst = 'piano' | 'guitar' | 'bass';
-const instOf = (c: CourseId): Inst | null => (c === 'keys' ? 'piano' : c === 'guitar' || c === 'bass' ? c : null);
+type Inst = TierInst;
+/** The course's main-mode instrument (the registry's mode 0) when it is a tiered instrument with an nps rung ladder. */
+const instOf = (c: CourseId): Inst | null => {
+  const i = COURSE_DEFS[c].modes[0].instrument;
+  return i && i in ARPEGGIO_FACTOR ? (i as Inst) : null;
+};
 
 const RUNGS = new Map<Inst, Map<string, TopRung[]>>();
 function rungsOf(inst: Inst): Map<string, TopRung[]> {
@@ -68,28 +73,35 @@ export const TECH_SUBS: Readonly<Record<CourseId, readonly string[]>> = {
   voice: [],
   ear: [],
 };
-const FAM_SUB: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  keys: { 'k-first': 'scales', scales: 'scales', 'k-modes': 'scales', 'k-mmhm': 'scales', arpeggios: 'arpeggios', fingers: 'independence', advanced: 'independence', 'k-indep': 'independence' },
-  guitar: { 'g-first': 'scales', 'g-scales': 'scales', 'g-arps': 'arpeggios', 'g-picking': 'picking', 'g-fingerstyle': 'picking', 'g-flamenco': 'picking', 'g-fretting': 'fretting', 'g-legato': 'fretting', 'g-lead': 'fretting' },
-  bass: { 'b-first': 'scales', 'b-scale': 'scales', 'b-up-scales': 'scales', 'b-pluck': 'plucking', 'b-pick': 'plucking', 'b-slap': 'plucking', 'g-bass': 'plucking', 'b-up-pizz': 'plucking', 'b-up-arco': 'plucking', 'b-fret': 'fretting', 'b-length': 'fretting', 'b-legato': 'fretting', 'b-ext': 'fretting', 'b-up-pos': 'fretting' },
+/** A.1 by family (family ids are unique across instruments: piano unprefixed / k-, guitar g-, bass b- and g-bass). */
+const FAM_SUB: Readonly<Record<string, string>> = {
+  // piano
+  'k-first': 'scales', scales: 'scales', 'k-modes': 'scales', 'k-mmhm': 'scales', arpeggios: 'arpeggios', fingers: 'independence', advanced: 'independence', 'k-indep': 'independence',
+  // guitar
+  'g-first': 'scales', 'g-scales': 'scales', 'g-arps': 'arpeggios', 'g-picking': 'picking', 'g-fingerstyle': 'picking', 'g-flamenco': 'picking', 'g-fretting': 'fretting', 'g-legato': 'fretting', 'g-lead': 'fretting',
+  // bass
+  'b-first': 'scales', 'b-scale': 'scales', 'b-up-scales': 'scales', 'b-pluck': 'plucking', 'b-pick': 'plucking', 'b-slap': 'plucking', 'g-bass': 'plucking', 'b-up-pizz': 'plucking', 'b-up-arco': 'plucking', 'b-fret': 'fretting', 'b-length': 'fretting', 'b-legato': 'fretting', 'b-ext': 'fretting', 'b-up-pos': 'fretting',
 };
-/** A level moved into Technique from elsewhere (LEVEL_HOME) with no A.1 row: the instrument's hand sub-area. */
-const FALLBACK: Readonly<Record<string, string>> = { keys: 'independence', guitar: 'fretting', bass: 'fretting', drums: 'rudiments' };
+/** A key-ladder row whose rung is neither a scale nor an arpeggio rung (A.1: g-speed's other rows → picking hand). */
+const FAM_DEFAULT: Readonly<Record<string, string>> = { 'g-speed': 'picking' };
 
 /** A.1: the Technique sub-area of an exercise (a level or a rung of one). */
 export function techSubOf(course: CourseId, exerciseId: string): string {
-  if (course === 'drums') return 'rudiments';
+  const subs = TECH_SUBS[course];
+  if (subs.length <= 1) return subs[0] ?? 'technique'; // drums: one sub-area
   const levelId = levelOfExercise(exerciseId);
   const fam = familyOfLevel(levelId);
-  const direct = FAM_SUB[course]?.[fam];
-  if (direct) return direct;
+  const direct = FAM_SUB[fam];
+  if (direct && subs.includes(direct)) return direct;
   // the key-ladder rows (k-keyx, g-speed): the rung's ladder area wins (scale rungs → scales, arpeggio rungs → arpeggios)
   const inst = instOf(course);
   const area = inst ? rungsOf(inst).get(levelId)?.[0]?.area : undefined;
   if (area === 'scales') return 'scales';
-  if (area === 'arpeggios' && TECH_SUBS[course].includes('arpeggios')) return 'arpeggios';
-  if (course === 'guitar' && fam === 'g-speed') return 'picking';
-  return FALLBACK[course] ?? TECH_SUBS[course][0] ?? 'technique';
+  if (area === 'arpeggios' && subs.includes('arpeggios')) return 'arpeggios';
+  const dflt = FAM_DEFAULT[fam];
+  if (dflt && subs.includes(dflt)) return dflt;
+  // a level moved into Technique from elsewhere (LEVEL_HOME) with no A.1 row: the hand sub-area (the list's last)
+  return subs[subs.length - 1];
 }
 
 /** The sub-area names (the bar names the one holding the rank back, §3.3). */
