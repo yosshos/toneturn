@@ -8,11 +8,12 @@
 //   - balancedRep: one take's evidence, per bar (the take's wrong notes per bar), into the scheduler; the chunks' best tempos
 //     follow for the screens that read them;
 //   - balancedDay: a new day (forgetting, the session's caps, the learner's pace);
-//   - balancedFree / balancedSkipFree / balancedDefer: the untimed pass, its skip, and "after one run".
+//   - balancedFree / balancedSkipFree / balancedDefer: the untimed pass, its skip, and "after one run";
+//   - balancedGate: what opens the next part or raises the run tempo (the take screen's one condition line, 2026-12-09).
 // The classic coach (coach.ts) still runs a done piece's review runs and a backward-chaining plan.
 
 import type { Piece } from './score';
-import { Bps, BPS_TUNED, cloneBps, newBpsState, reviveBps, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
+import { Bps, BPS_TUNED, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { repClean, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 
@@ -319,6 +320,12 @@ export function balancedView(s: PlanState): { heat: { share: number; open: boole
   if (!isBalanced(s)) return null;
   const eng = engineOf(s.bps!);
   return { heat: eng.heat(), weakest: eng.weakest() };
+}
+
+/** What opens the next part, or (all open) what raises the run tempo — the take screen's condition line; null off it. */
+export function balancedGate(s: PlanState): BpsGate | null {
+  if (!isBalanced(s)) return null;
+  return engineOf(cloneBps(s.bps!)).gate();
 }
 
 /**
