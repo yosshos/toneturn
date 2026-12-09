@@ -5,7 +5,7 @@
 // Plus the replay of the owner's minuet log: a per-bar fit, the estimator's validity, the fitted learner for days 1–14.
 // Measurement only: nothing here is used by the app.
 
-import { initPlan, nextTask, recordRep, startDay, repClean, sectionStarts, type PlanState, type RepResult } from '../../piece/coach';
+import { barFloors, initPlan, nextTask, recordRep, startDay, repClean, sectionStarts, type PlanState, type RepResult } from '../../piece/coach';
 import type { Piece } from '../../piece/score';
 import { firstCopies } from '../../piece/repeats';
 import { mulberry32, normal, type Rng } from './prng';
@@ -305,6 +305,8 @@ export interface RunOpts {
   rate?: RateRecord;
   /** Day index of day 0 on the rate record's calendar (a second piece starts after the first one's days). */
   rateDay0?: number;
+  /** The musical floor per passage (owner 2026-12-09; coach barFloors): on by default; false = the raw ♩30 of before. */
+  floors?: boolean;
 }
 export interface RunResult {
   recs: TakeRec[];
@@ -324,9 +326,15 @@ export function runPolicy(policy: Policy, shape: PieceShape, learner: PieceLearn
   let reached: RunResult['reached'] = null;
   let minutes = 0;
   let plan = policy === 'A' ? initPlan(shape.piece, { target: shape.target }, dayStr(0)) : undefined;
+  if (plan && o.floors === false) {
+    // before the musical floor: every bar at the raw ♩30, the start share as it was
+    const p0 = plan;
+    plan = { ...p0, barFloor: p0.barFloor?.map(() => 30), chunks: p0.chunks.map((c) => ({ ...c, tempo: Math.max(30, Math.round(shape.target * (c.kind === 'spot' ? 0.4 : 0.55))) })) };
+  }
   const bps = policy === 'A' ? undefined : new Bps(shape.units, shape.sections, shape.target, { ...o.bps, ...(policy === 'C' ? { zoom: false } : {}) }, undefined, shape.canon);
   let rate: RateRecord | undefined = o.rate ? { ...o.rate, events: [...o.rate.events] } : undefined;
   if (bps && rate) bps.st.rateItem = `sim${o.rateDay0 ?? 0}`;
+  if (bps && o.floors !== false) bps.st.floor = barFloors(shape.piece, shape.units, shape.target);
   for (let d = 0; d < o.days && !(reached && o.stopAtMastery); d++) {
     learner.startDay(d);
     const budget = o.sessionSec ?? Infinity;

@@ -32,8 +32,9 @@ describe('the musical floor follows the passage', () => {
   it('a 32nd-note passage may sit at ♩30; a quarter-note line floors at about 2 notes a second', () => {
     expect(musicalFloor(120, 1 / 8)).toBeLessThanOrEqual(30);
     expect(musicalFloor(200, 1)).toBe(FLOOR_NPS * 60);
-    // never above the target
-    expect(musicalFloor(90, 1)).toBe(90);
+    expect(notesPerSec(piece(4, () => 1), 0, 3, musicalFloor(200, 1))).toBeCloseTo(2);
+    // never above 80 % of the target (a ladder to climb and room to step back after a miss)
+    expect(musicalFloor(90, 1)).toBe(72);
   });
 
   it('a mixed piece: the dense passage goes lower in ♩ than the sparse one', () => {
@@ -55,6 +56,7 @@ describe('the musical floor follows the passage', () => {
     expect(notesPerSec(p, t.from, t.to, t.tempo)).toBeGreaterThanOrEqual(FLOOR_NPS - 0.05);
     const d32 = initPlan(piece(8, () => 8), { target: 56 }, 'd1');
     expect(nextTask(d32)!.tempo).toBe(31);
+    expect(floorOf(d32, { from: 0, to: 3 })).toBe(15);
   });
 
   it('drops never go below the floor', () => {
@@ -72,6 +74,7 @@ describe('the musical floor follows the passage', () => {
     const s = adoptBalanced(initPlan(p, { target: 160 }, '2026-12-09'), p, 'piece:t');
     const t = balancedTask(s);
     expect(t.tempo).toBeGreaterThanOrEqual(120);
+    expect(t.tempo).toBeGreaterThanOrEqual(floorOf(s, t));
   });
 });
 
@@ -85,11 +88,18 @@ describe('"In May" (lib:behr-in-may)', () => {
     expect(t).toBeLessThanOrEqual(100);
     expect(derivedTarget(inMay, 0)).toBe(t);
   });
-  it('the first bars can’t go below about 2 notes a second (never ♩32), on the stored ♩60 target too', () => {
+  it('the first bars never go below 2 notes a second or 80 % of the target, whichever is lower (never ♩32)', () => {
     const plan = initPlan(inMay, { target: libraryTarget(item, inMay) }, 'd1');
     const t = nextTask(plan)!;
     expect(t.tempo).toBeGreaterThan(32);
-    expect(notesPerSec(inMay, t.from, t.to, t.tempo)).toBeGreaterThanOrEqual(Math.min(FLOOR_NPS, notesPerSec(inMay, t.from, t.to, plan.target)) - 0.05);
+    // quarters: 2 notes a second is ♩120, over its ♩96 target — the floor is 80 % of the target (♩77, 1.3 notes a second)
+    expect(t.tempo).toBeGreaterThanOrEqual(Math.min(FLOOR_NPS * 60, Math.round(plan.target * 0.8)));
+    let s = plan;
+    for (let n = 0; n < 8; n++) {
+      const x = nextTask(s)!;
+      expect(x.tempo).toBeGreaterThanOrEqual(Math.round(plan.target * 0.8));
+      s = recordRep(s, x, { acc: 0.5, timingOk: true, errorBar: x.from }, new Date('2026-12-09T10:00:00Z')).state;
+    }
     // his stored plan: target 60, chunks at ♩32–36 → retargeted on read, every chunk at least its floor
     const old = initPlan(inMay, { target: 60 }, 'd1');
     const stored: PlanState = { ...old, barFloor: undefined, chunks: old.chunks.map((c) => ({ ...c, tempo: 33 })) };

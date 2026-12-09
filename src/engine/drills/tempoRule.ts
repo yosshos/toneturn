@@ -269,11 +269,15 @@ export function nextMissRun(prev: MissRun | null | undefined, itemId: string, ve
  * 2 notes a second, where a tempo step is already its largest (20 %); below that the notes stop being a line. So no
  * passage starts or drops below 2 notes a second of ITS OWN common note value (`beatsPerNote`: the shortest note value
  * common in the passage, in beats — passageNoteValue). There is no fixed ♩ floor: a quarter-note line floors at ♩120, a
- * 16th line at ♩30, 32nds at ♩15. Never above the target (a target under the floor is played at the target). Whole ♩.
+ * 16th line at ♩30, 32nds at ♩15. Never above 80 % of the target: a floor at the target leaves no ladder and no step back
+ * after a miss (simulated 2026-12-09 on "In May", quarters at its ♩96: a floor at ♩96 made every take the target — no
+ * simulated learner reached it in 42 days, the longest miss run 127 takes); so a slow quarter-note piece keeps the
+ * top fifth of its tempo to climb (In May: ♩77, 1.3 notes a second). Whole ♩.
  */
 export const FLOOR_NPS = 2;
+export const FLOOR_MAX_SHARE = 0.8;
 export function musicalFloor(target: number, beatsPerNote: number): number {
-  return Math.max(1, Math.min(Math.round(target), Math.round(FLOOR_NPS * 60 * Math.max(1 / 64, beatsPerNote))));
+  return Math.max(1, Math.min(Math.round(target * FLOOR_MAX_SHARE), Math.round(FLOOR_NPS * 60 * Math.max(1 / 64, beatsPerNote))));
 }
 /**
  * The passage's common note value in beats: the shortest gap between onsets that makes at least a quarter of its gaps

@@ -1056,8 +1056,10 @@ export class Bps {
     } else {
       v.streak = 0;
       v.misses++;
-      // far under "almost" → an untimed pass first (once per visit)
-      if (short && spotAcc < 0.7 && v.freeTakes === 0) {
+      // far under "almost" → an untimed pass first (once per visit); and a miss AT the passage's musical floor (owner
+      // 2026-12-09: no slower tempo below it — slower would be harder) → the untimed pass, not the same tempo again
+      const atFloor = t.bpm !== null && t.bpm <= this.floorOf(t.from, t.to);
+      if (((short && spotAcc < 0.7) || atFloor) && v.freeTakes === 0) {
         v.freeLeft = true;
         v.free = 0;
       }
