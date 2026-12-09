@@ -95,7 +95,7 @@
 
 /* ───────── 4.4 segmented control ───────── */
 .k-seg { display: flex; background: var(--c2-soft); border-radius: 12px; padding: 3px; gap: 2px; margin: 0 0 12px; min-width: 0; }
-:root:root .k-seg button { flex: 1 1 0; min-width: 0; border: 0; background: none; border-radius: 9px; height: 34px; padding: 0 4px; font: 500 0.875rem var(--font, inherit); color: var(--ink-dim); white-space: nowrap; overflow: hidden; cursor: pointer; box-shadow: none; }
+:root:root .k-seg button { flex: 1 1 auto; min-width: 0; border: 0; background: none; border-radius: 9px; height: 34px; padding: 0 4px; font: 500 0.875rem var(--font, inherit); color: var(--ink-dim); white-space: nowrap; overflow: hidden; cursor: pointer; box-shadow: none; }
 :root:root .k-seg-sm button { height: 30px; font-size: 0.8125rem; }
 :root:root .k-seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 :root:root .k-seg button:disabled { opacity: 0.45; cursor: default; }
@@ -433,3 +433,13 @@
 :root:root:root .game-card .new-chip { display: inline-block; margin-top: auto; padding: 0 7px; background: none; color: var(--c2-acc); border: 1px solid currentColor; border-radius: 99px; font-size: 0.6875rem; font-weight: 600; line-height: 1.5; }
 :root:root:root .game-card .tier-badge { border-width: 1px; border-color: var(--line); box-shadow: none; }
 :root:root:root .game-card:has(.tier-badge) .new-chip { display: none; } /* the stage pill already says new */
+
+/* 320 px (text-fits-buttons sweep, e2e/textFit.spec.ts): segments size by their label, a smaller label on the
+ * narrowest phones; the bottom tab labels and the tools strip keep 4 px off their edges. */
+@media (max-width: 359px) {
+  :root:root .k-seg button { font-size: 0.8125rem; padding: 0 3px; }
+  :root:root .k-seg-sm button { font-size: 0.75rem; }
+  :root:root .tabbar.c2-nav .tab-label { font-size: 0.65rem; letter-spacing: -0.02em; white-space: nowrap; }
+  :root:root .c2-tools { gap: 6px; }
+  :root:root .c2-tools button { font-size: 0.6875rem; padding: 10px 4px; }
+}
