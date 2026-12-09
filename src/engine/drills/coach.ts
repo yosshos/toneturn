@@ -8,7 +8,7 @@ import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './t
 import type { FamilyDef, LevelDef } from './generate';
 import { firstSpecDrill, firstSpecDrillWarm, itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
 import { itemPass, ladderStep, newItem, PASS_SHARE, wholeBpm } from './ladder';
-import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUpBpm } from './warmUp';
+import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, snapDown, type StageInfo } from './stages';
@@ -79,6 +79,10 @@ export interface CoachState {
   promoted: number;
   sinceReview: number;
   startedAt: number;
+  /** The session's draw seed (its first start time). Unlike startedAt it never moves when a saved run resumes
+   *  (resumedState shifts startedAt by the time away): a resumed run draws exactly the same takes (owner 2026-11-25).
+   *  Older saves have none: startedAt stands in. */
+  seed?: number;
   /**
    * Past the basics (self-report, the level test, or easy takes in this session): no free time / quarters, and an item
    * passes only at its target tempo (SPEC-COACH-2 §3).
@@ -420,7 +424,7 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   // The probe only on a family never played, without a level test start, and not skipped.
   const fresh = !Object.values(items).some((x) => x.family === fam.id && x.takes > 0);
   const probe = fresh && bg.from === undefined && !bg.noProbe ? { takes: 0 } : null;
-  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}), ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}) };
+  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, seed: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}), ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}) };
   // owner 2026-12-05 (one engine, two axes): By topic rotates the keys in visits (spiral.ts) — a teacher's "exactly this"
   // and today's walk keep their order
   if (bg.spiral && !bg.walk && !bg.exact && !src) {
@@ -573,7 +577,7 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
   const ch = c.chal;
   if (!ch || c.exact || m.verdict !== 'clean' || take.stage !== null || take.held || ch.tidy < 2 || c.takes - ch.lastAt < CHAL_GAP || (ch.fails[take.drill.itemId] ?? 0) >= CHAL_FAILS || !chalWindowOk(ch.had, c.startedAt, now, c.minutes ?? SESSION_MIN)) return 0;
   ch.eligible++;
-  if (!(chalDraw(c.startedAt, c.takes) < CHAL_P || (ch.had === 0 && ch.eligible >= CHAL_SURE))) return 0;
+  if (!(chalDraw(c.seed ?? c.startedAt, c.takes) < CHAL_P || (ch.had === 0 && ch.eligible >= CHAL_SURE))) return 0;
   const d = take.drill;
   const npb = Math.max(0.25, notesPerBeat(d));
   const base = Math.max(take.bpm, reachedBpm(achieved(items, d)));
@@ -952,7 +956,8 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     if (c.side.kind === 'warmup') {
       // owner Q42 (warmUp.ts): the declared warm-up at 80 % of the tempo reached (its one repeat after a miss lower)
       const r = reachedBpm(achieved(items, drill));
-      const bpm = c.side.redo ?? (r > 0 ? warmUpBpm(r) : warmOf(start));
+      const after = measureDue(items[drill.itemId], c.startedAt) ? measureBpm(items[drill.itemId], c.startedAt) || start : start;
+      const bpm = c.side.redo ?? (r > 0 ? warmUnder(r, after) : warmOf(start));
       return { drill, level, stage, bpm, demo: false, kind: 'warmup', spec: c.side.spec, declared: true };
     }
     return { drill, level, stage, bpm: stage === 'quarters' ? QUARTERS_BPM : start, demo: false, kind: c.side.kind, spec: c.side.spec };
@@ -984,8 +989,10 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     return { drill, level, stage, bpm, demo: false, kind: 'main', spec: c.spec, coldCheck: true };
   }
   const warm = first;
-  // owner Q42 (warmUp.ts): the declared warm-up at 80 % of the tempo reached
-  const bpm = warm ? warmUpBpm(reachedBpm(achieved(items, drill))) : work;
+  // owner Q42 (warmUp.ts): the declared warm-up at 80 % of the tempo reached — at least one mark under the take after it
+  // (the measuring take at last time's finishing tempo when due, else the working tempo)
+  const after = warm && measureDue(items[drill.itemId], c.startedAt) && !c.coldDone?.includes(drill.itemId) ? measureBpm(items[drill.itemId], c.startedAt) || work : work;
+  const bpm = warm ? warmUnder(reachedBpm(achieved(items, drill)), after) : work;
   if (warm) return { drill, level, stage, bpm, demo: c.demo && c.spec === 0, kind: 'main', spec: c.spec, warm: true, declared: true };
   const lv = stage === null && !c.probe ? thinLv(c, drill) : 0;
   const k = thinLadder(c.thin)[lv];
@@ -1701,7 +1708,7 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // canon wave 5: every built axis of the table (variationAxes.ts), the least used by this learner first, stacked from tier 4
   // the hand split rotates from content tier 3 (owner 2026-12-08: T0–T2 the natural split only)
   const ctier = contentTier(take.level.id, take.spec) ?? itemTier(pd);
-  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: c0.startedAt, since: mem.since, lenses: lensesFor(pd), lick: nextLickStep(pd, items, visit), axes: axesFor(pd, ctier), use: axisUse(items), tier: itemTier(pd), take: info, acquired, off });
+  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: c0.seed ?? c0.startedAt, since: mem.since, lenses: lensesFor(pd), lick: nextLickStep(pd, items, visit), axes: axesFor(pd, ctier), use: axisUse(items), tier: itemTier(pd), take: info, acquired, off });
   const built = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built) return done;
   const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;

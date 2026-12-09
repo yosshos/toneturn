@@ -68,6 +68,9 @@ describe('coach runs resume the same day', () => {
     expect(r.startedAt).toBe(c.startedAt + away);
     expect(r.ks!.visitAt).toBe(c.ks!.visitAt + away);
     expect(r.step).toBe(c.step);
+    // the draws (variation lens, challenge) read the session's seed, which the time away never moves (2026-12-09: the
+    // seed was startedAt, shifted on resume, and a resumed run drew another dynamics lens)
+    expect(r.seed).toBe(c.seed);
     expect(r.ks!.nps).toBe(c.ks!.nps);
     expect(r.ks!.passed).toEqual(c.ks!.passed);
     // the uninterrupted session and the resumed one ask for the same next takes

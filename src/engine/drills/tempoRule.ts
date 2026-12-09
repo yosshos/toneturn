@@ -417,6 +417,9 @@ export interface UpCtx {
   reliable?: number;
   /** The learner's pace on the climb (learnerRate drillKnobs.stepMul): 1 (absent) – 1.15. */
   stepMul?: number;
+  /** The quality does not measure precision (a piece's margin-only quality: timing assumed in tolerance) — no L-150
+   *  easing of the brakes (tempoStep sets it when the caller passes a margin). */
+  unmeasured?: boolean;
 }
 /** Within this share of the best, a ceiling or the target the step is halved (near the edge). */
 export const NEAR_EDGE = 0.1;
@@ -493,7 +496,9 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   const raw = at * (1 + p0);
   // L-150: at the same speed a precise take climbs more than a sloppy-clean one — the brakes below (near an edge, today's
   // climb) are eased by its precision; a sloppy-clean take feels them in full. Never above p0 (stepCap × q).
-  const ease = 1 - PRECISE_EASE * precisionOf(q);
+  // (only a quality that measures precision eases them: a piece's margin-only quality does not — 2026-12-09, it made the
+  // classic piece coach overshoot its edges in the sim, 14 % slower for fast learners: tests/pieceBalanceSim)
+  const ease = o.unmeasured ? 1 : 1 - PRECISE_EASE * precisionOf(q);
   const nearDamp = NEAR_DAMP ** ease;
   const todayDamp = TODAY_DAMP ** ease;
   const near = (ref?: number) => !!ref && ref > 0 && Math.abs(raw - ref) / ref <= NEAR_EDGE + 1e-9;
@@ -540,7 +545,9 @@ export function tempoStep(m: GradeMetrics & QualityMetrics, ctx: StepCtx = {}): 
   const at = ctx.nps ?? m.nps ?? 0;
   if (m.verdict === 'clean') {
     const q = ctx.q ?? takeQuality(m, ctx.drill, ctx.margin);
-    return { nps: upNps(at, q, ctx), up: true, q, grade: null };
+    // a margin-only quality (pieces: the notes' room above the clean bar, timing assumed) is no precision measure (SPEC-CLIMB-SYNC
+    // L-150: every note right AND the timing spread well inside its limit)
+    return { nps: upNps(at, q, ctx.margin !== undefined && ctx.q === undefined && ctx.drill == null ? { ...ctx, unmeasured: true } : ctx), up: true, q, grade: null };
   }
   if (m.verdict === 'almost') return { nps: at, up: false, q: 0, grade: null };
   const g = missGrade(m, { ...ctx, nps: at });

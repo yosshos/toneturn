@@ -216,7 +216,9 @@ describe('wiring: the result view and the coach line read the spots', () => {
     expect(s).toMatch(/shown: shownResult\(withDiag\(mLine, dg\), spots\)/);
     expect(s).toMatch(/coachNext\(mLine, drillXp\(m\)/);
     expect(s).toMatch(/missLine\(mLine\)/);
-    expect(s).toMatch(/result=\{res\?\.voided \? null : markRes\}/);
+    // 2026-12-09 (S-110, Show me, owner 2026-12-08): while "Show me" plays the passage with the cursor the marks step aside
+    // (a clean staff under the demo); once it returns to the take the staff is marked again — still never on a voided take
+    expect(s).toMatch(/result=\{res\?\.voided \|\| showing \? null : markRes\}/);
     expect(s).toMatch(/result=\{res\?\.voided \? null : \(res\?\.shown \?\? res\?\.m\)\}/);
     // the key session names it in place of the verdict (keyCoach verdictLine, one short line: L-127)
     expect(s).toMatch(/ks && dl\?\.gradedLine && !dl\.voidLine \? \{ \.\.\.m, mistake: /);

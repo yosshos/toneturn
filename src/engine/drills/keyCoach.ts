@@ -15,7 +15,7 @@ import { notesPerBeat } from './analyze';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
-import { endTempo, measureBpm, measureDue, warmRedoBpm, warmUpBpm } from './warmUp';
+import { endTempo, measureBpm, measureDue, warmRedoBpm, warmUnder } from './warmUp';
 import { itemTargetBpm } from './plan';
 import { bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
@@ -630,7 +630,8 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const due = !g && !!st && measureDue(st, now);
     const endB = !g && st ? (due ? measureBpm(st, now) : endTempo(st, now)?.bpm ?? 0) : 0;
     if (!g && best && c.takes === 0) {
-      enter(fam, c, at, items, 0, { nps: npsOf(warmUpBpm(reachedOf(st, now)), npbD) });
+      // (at least one mark under the take after it: warmUp.ts warmUnder)
+      enter(fam, c, at, items, 0, { nps: npsOf(warmUnder(reachedOf(st, now), endB), npbD) });
       ks.free = false;
       ks.warmLeft = 1;
       ks.warmTo = endB ? { bpm: endB, meas: due } : null;
@@ -680,7 +681,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const r0 = reachedOf(st0, now);
     const e0 = endTempo(st0, now);
     if (r0 > 0 && e0) {
-      setPulse(fam, c, npsOf(warmUpBpm(r0), notesPerBeat(d0)));
+      setPulse(fam, c, npsOf(warmUnder(r0, e0.bpm), notesPerBeat(d0)));
       ks.free = false;
       ks.warmLeft = 1;
       ks.warmTo = { bpm: e0.bpm, meas: measureDue(st0, now), stay: true };
@@ -896,6 +897,7 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
     promoted: 0,
     sinceReview: 0,
     startedAt: now,
+    seed: now,
     skilled: !!bg.skilled,
     up: 0,
     run: 0,
