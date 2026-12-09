@@ -55,16 +55,19 @@ export interface CourseStats {
   lastSeen: string;
 }
 
+/** Per course, only the courses with evidence (or a reading level passed in). */
+export type ByCourse<T> = Partial<Record<CourseId, T>>;
+
 export interface LearnerProfile {
   areas: Record<string, AreaStats>;
-  courses: Partial<Record<CourseId, CourseStats>>;
+  courses: ByCourse<CourseStats>;
 }
 
 export interface ProfileCtx {
   /** "Now" (ISO or ms); default the newest take. */
   now?: string | number;
   /** Per course, the reading rank's shown level (progressView.ts readingArea). */
-  reading?: Partial<Record<CourseId, number | null>>;
+  reading?: ByCourse<number | null>;
 }
 
 const DAY_MS = 86_400_000;
@@ -146,7 +149,7 @@ export function learnerProfile(takes: readonly TakeRecord[], ctx: ProfileCtx = {
     areas[area] = { course: ts[0].course, area, bestNps: s.best, recentNps: s.recent, coldNps: s.cold, warmNps: s.warm, estimated: s.estimated, sessions: sessionsOf(ts).length, takes: ts.length, clean: ts.filter((t) => t.verdict === 'clean').length, lastSeen: ts[ts.length - 1].at };
   }
 
-  const courses: Partial<Record<CourseId, CourseStats>> = {};
+  const courses: ByCourse<CourseStats> = {};
   const courseIds = new Set<CourseId>([...xs.map((t) => t.course), ...(Object.keys(ctx.reading ?? {}) as CourseId[])]);
   for (const course of courseIds) {
     const ts = xs.filter((t) => t.course === course);

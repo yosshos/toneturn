@@ -114,6 +114,7 @@
    "engine/practiceTime.ts": 1,
    "engine/repertoire.ts": 2,
    "engine/styleFocus.ts": 1,
+   "engine/takes/profile.ts": 1,
    "storage/mySongs.ts": 1
   },
   "asRecord": {},

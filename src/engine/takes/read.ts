@@ -4,7 +4,7 @@
 // `allTakes` runs them all. The session of a take is derived on read (measureSession.ts sessionsOf), never stored.
 // A new take store registers its adapter in TAKE_STORES (tests/takesRead.test.ts guards it). Pure.
 
-import type { CourseId } from '../courses';
+import { normCourse, type CourseId } from '../courses';
 import type { PracticeKind } from '../practiceTime';
 import type { ItemState, Verdict } from '../drills/types';
 import type { LessonResult, VocalProgress } from '../../storage/progress';
@@ -19,6 +19,9 @@ import { resultKind } from '../resultKind';
 import { familyOwner } from '../registry/owner';
 import { areaOf } from '../snapshot';
 import { estimateLevel } from '../piece/pieceDifficulty';
+import { pieceInstrument, type PieceInstrumentId } from '../piece/instrument';
+import { COURSE_IDS, pieceInstOfCourse } from '../registry';
+import { badgeRowCourse } from '../badgeRows';
 import { sessionIds } from '../measureSession';
 
 /** The store a take was read from (the audit's list, item 7). */
@@ -168,10 +171,15 @@ function rowTakes(r: LessonResult, course: CourseId, kind: PracticeKind, source:
   return [{ ...base, area: areaOfItem('round'), itemId: r.lessonId, verdict: share >= 1 ? 'clean' : share >= VERDICT_PROFILES.untimed.almost ? 'almost' : 'not', accuracy: share, timing: null }];
 }
 
-/** Ear: the history rows of kind `ear` (the last HISTORY_KEEP on the device). `ratingEvents` keep no time: the same
- *  items are on the rows, so they make no record. */
+/** Ear: the history rows of kind `ear` (the last HISTORY_KEEP on the device), each in its row's course (badgeRows.ts
+ *  badgeRowCourse: Ear, or voice for the sung path lessons). `ratingEvents` keep no time: the same items are on the
+ *  rows, so they make no record. */
 export function earTakes(history: readonly LessonResult[] | undefined): TakeRecord[] {
-  return (history ?? []).filter((r) => r && resultKind(r.sessionId, r.lessonId) === 'ear').flatMap((r) => rowTakes(r, (r.course ?? 'ear') as CourseId, 'ear', 'ear', (s) => `ear:${s}`));
+  return (history ?? []).flatMap((r) => {
+    const kind = r ? resultKind(r.sessionId, r.lessonId) : null;
+    const course = kind === 'ear' ? badgeRowCourse(r, kind) || normCourse(r.course) : null;
+    return course ? rowTakes(r, course, 'ear', 'ear', (s) => `ear:${s}`) : [];
+  });
 }
 
 /** Within this much of a row, a song's last score is that row's session (not a second record). */
@@ -186,21 +194,31 @@ export function mySongTakes(history: readonly LessonResult[] | undefined, songs:
   for (const r of history ?? []) {
     const m = r && SONG_COURSE.exec(r.lessonId);
     if (!m) continue;
-    const course = m[1] as CourseId;
+    const course = normCourse(m[1]);
+    if (!course) continue;
     (rowAt.get(course) ?? rowAt.set(course, []).get(course)!).push(Date.parse(r.completedAt));
     out.push(...rowTakes(r, course, 'song', 'mySong', (s) => `${course}:mysong:${s}`));
   }
   for (const s of songs ?? [])
-    for (const [course, v] of Object.entries(s.scores ?? {})) {
-      if (!v || !Number.isFinite(v.score)) continue;
+    for (const [c, v] of Object.entries(s.scores ?? {})) {
+      const course = normCourse(c);
+      if (!course || !v || !Number.isFinite(v.score)) continue;
       const t = Date.parse(v.at);
       if ((rowAt.get(course) ?? []).some((u) => Math.abs(u - t) < SONG_ROW_MS)) continue;
-      out.push({ at: v.at, course: course as CourseId, kind: 'song', area: `${course}:mysong`, itemId: s.id, key: null, bpm: null, nps: null, verdict: v.score >= 0.85 ? 'clean' : v.score >= 0.7 ? 'almost' : 'not', accuracy: v.score, timing: null, cold: null, channel: null, source: 'mySong' });
+      out.push({ at: v.at, course, kind: 'song', area: `${course}:mysong`, itemId: s.id, key: null, bpm: null, nps: null, verdict: v.score >= 0.85 ? 'clean' : v.score >= 0.7 ? 'almost' : 'not', accuracy: v.score, timing: null, cold: null, channel: null, source: 'mySong' });
     }
   return out;
 }
 
 // ------------------------------------------------------------------ pieces
+
+/** The course a piece instrument belongs to (the registry: the course whose main mode plays it). */
+const PIECE_COURSE = new Map<PieceInstrumentId, CourseId>(COURSE_IDS.flatMap((c) => {
+  const i = pieceInstOfCourse(c);
+  return i ? [[i, c] as [PieceInstrumentId, CourseId]] : [];
+}));
+/** A stored piece's course (its instrument; absent = the default piece instrument). */
+export const courseOfPiece = (instrument: PieceInstrumentId | undefined | null): CourseId => PIECE_COURSE.get(pieceInstrument(instrument).id)!;
 
 /** The piece profile's verdict of a logged take: clean as logged; else "almost" at the piece profile's almost share. */
 const pieceVerdict = (clean: boolean, acc: number): Verdict => (clean ? 'clean' : acc >= VERDICT_PROFILES.piece.almost ? 'almost' : 'not');
@@ -222,7 +240,7 @@ export function pieceTakes(pieces: readonly (StoredPiece | PieceState)[] | undef
   for (const sp of pieces ?? []) {
     const plan = sp?.plan;
     if (!plan?.log?.length) continue;
-    const course: CourseId = sp.instrument === 'guitar' ? 'guitar' : 'keys';
+    const course = courseOfPiece(sp.instrument);
     const itemId = pieceSyncKey(sp);
     const npb = plan.npb && plan.npb > 0 ? plan.npb : undefined;
     const level = pieceLevelOf(sp);

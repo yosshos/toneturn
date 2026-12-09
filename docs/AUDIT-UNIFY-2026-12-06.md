@@ -200,7 +200,7 @@ Item 7 above: six take stores, each with its own shape. This step adds ONE read 
 
 **`TakeRecord`** (`src/engine/takes/read.ts`), one per take:
 - `at` (ISO), `course`, `kind` (the practice clock's kind, `practiceTime.ts` KINDS: technique / game / ear / vocal / piece / song …);
-- `area` (the course section, `snapshot.ts` areaOf; Ear: the skill), `itemId`, `part` (a piece's chunk), `key` (pitch class or null);
+- `area` (the course section, `snapshot.ts` areaOf: `keys:technique` …; Ear: `ear:<skill>`; pieces: `<course>:repertoire`), `itemId`, `part` (a piece's chunk), `key` (pitch class or null);
 - `bpm` and `nps` (null when unknown), `target` (the item's or piece's target ♩, when known), `level` (a piece's estimated level);
 - `verdict`: the shared clean / almost / not, or null when the store kept no verdict for that take;
 - `accuracy` (0..1) and `timing` (0..1 timing score) when known;
@@ -223,6 +223,8 @@ Item 7 above: six take stores, each with its own shape. This step adds ONE read 
 | pieces (IndexedDB, joined with the synced server copy) | plan.log | clean; else almost / not by the piece profile's share (`VERDICT_PROFILES.piece`) | tempo; nps from the plan's notes a beat | – | log `cold` | fc → page-sight, else page-known | acc | the bars of older takes; a piece synced without its score has no level |
 | My song (`history` rows `my-song-<course>`; the songs' own store: the last score per course) | row completedAt; song score `at` | item correct → clean, else not | – | – | – | – | section timing / notes scores | the song id is not on the rows; a song score is used only when no row is within 10 min of it |
 
+**Not take stores** (the source guard lists each with its reason): the other Progress fields (aggregates, ranks, caches; `tierRuns` is a game run per tier, not an item take, and could get an adapter later) and the other IndexedDB stores. One finding: `toneturn-traces` (`takeTraces.ts`) keeps one compact record per judged drill take, with its verdict, on this device only (90 days, calibration). It could fill the drill items' per-take gaps, but it is not synced, so the read model does not depend on it.
+
 **Loading** stays where it is. `src/storage/takeStores.ts` `loadTakeStores()` gathers progress, the pieces with their synced server copy (the sync's shadow joined by `pieceMerge.ts` mergeStoredPiece, as the sync does) and the songs' list.
 
 **First consumer: the piece start tempo** (`src/engine/takes/piecePrior.ts`). Before any free pass, a new piece starts near what the learner's profile says is comfortable:
@@ -230,7 +232,7 @@ Item 7 above: six take stores, each with its own shape. This step adds ONE read 
 - technique: 70 % of the recent clean technique speed over the piece's speed at its target (nps);
 - reading: ±5 % per level between the reading level and the piece's level (85–110 %).
 
-The start is never under the musical floor nor over the target. Without evidence it stays at today's 55 %. A clean free pass still sets the timed start (`stages.ts` freeStartBpm). The weights are a first version; they wait for real learners' data. The piece screen says it in one line ("Starting near ♩84, about where your similar pieces sit").
+The start is never under the musical floor, and an estimate stays at or under 85 % of the target (a ladder to climb; a measured free pass may start at 90 %). Without evidence it stays at today's 55 %. A clean free pass still sets the timed start (`stages.ts` freeStartBpm). The weights are a first version; they wait for real learners' data. The piece screen says it in one line ("Starting near ♩84, about where your similar pieces sit"; "…, from your drills' tempo"), on the piece's first page until its first take.
 
 Proof: `tests/takesRead.test.ts` (each adapter on a fixture, the registry sweep and source guard), `tests/takesProfile.test.ts`, `tests/piecePrior.test.ts`.
 

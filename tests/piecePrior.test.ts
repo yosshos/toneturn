@@ -39,7 +39,8 @@ describe('the prior', () => {
   });
   it('never above the target', () => {
     const fast = profile({ techNps: { best: 20, recent: 20, estimated: false }, readingLevel: 8 });
-    expect(piecePrior(x, fast)!.bpm).toBeLessThanOrEqual(x.target);
+    // an estimate keeps a ladder to climb: at most 85 % of the target (a measured free pass may start higher)
+    expect(piecePrior(x, fast)!.bpm).toBe(Math.round(x.target * 0.85));
   });
   it('similar pieces only (level within 1.5), never the piece itself', () => {
     const far = profile({ pieces: [ps(1, 7)] });
@@ -92,7 +93,7 @@ describe('the plan', () => {
 describe('the line', () => {
   it('one line, he + en, the tempo isolated in Hebrew', () => {
     expect(priorLine({ bpm: 84, basis: 'pieces' }, 'en')).toBe('Starting near ♩84, about where your similar pieces sit');
-    expect(priorLine({ bpm: 84, basis: 'technique' }, 'en')).toBe('Starting near ♩84, from your technique tempo');
+    expect(priorLine({ bpm: 84, basis: 'technique' }, 'en')).toBe("Starting near ♩84, from your drills' tempo");
     expect(priorLine({ bpm: 84, basis: 'both' }, 'he')).toContain('⁦♩84⁩');
   });
 });

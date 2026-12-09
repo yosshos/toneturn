@@ -25,8 +25,9 @@ export const READ_STEP = 0.05;
 export const READ_ADJ = { min: 0.85, max: 1.1 } as const;
 /** The coach's start share without a prior (coach.ts initPlan). */
 export const DEFAULT_SHARE = 0.55;
-/** The prior's share of the target stays inside these bounds (then the floor and the target clamp the tempo). */
-export const SHARE_BOUNDS = { min: 0.3, max: 0.95 } as const;
+/** The prior's share of the target stays inside these bounds (then the floor clamps the tempo). The top keeps a ladder
+ *  to climb: an estimate starts below a measured clean free pass at the target (stages.ts FREE_NEAR_TARGET, 0.9). */
+export const SHARE_BOUNDS = { min: 0.3, max: 0.85 } as const;
 
 export type PriorBasis = 'pieces' | 'technique' | 'both';
 export interface PiecePrior {
@@ -93,6 +94,7 @@ export function priorLine(p: Pick<PiecePrior, 'bpm' | 'basis'>, lang: 'en' | 'he
   // the tempo reads left to right inside the Hebrew line (Unicode isolates, as the piece screen's other tempo lines)
   const q = lang === 'he' ? `⁦♩${p.bpm}⁩` : `♩${p.bpm}`;
   if (lang === 'he')
-    return p.basis === 'pieces' ? `מתחילים בסביבות ${q}, בערך היכן שהיצירות הדומות שלכם נמצאות` : p.basis === 'technique' ? `מתחילים בסביבות ${q}, לפי הקצב שלכם בטכניקה` : `מתחילים בסביבות ${q}, לפי היצירות הדומות והטכניקה שלכם`;
-  return p.basis === 'pieces' ? `Starting near ${q}, about where your similar pieces sit` : p.basis === 'technique' ? `Starting near ${q}, from your technique tempo` : `Starting near ${q}, from your similar pieces and technique`;
+    return p.basis === 'pieces' ? `מתחילים בערך ב־${q}, כמו ביצירות דומות שלכם` : p.basis === 'technique' ? `מתחילים בערך ב־${q}, לפי התרגילים שלכם` : `מתחילים בערך ב־${q}, לפי יצירות דומות ותרגילים`;
+  // (the drill container is "Drills"; "Technique" names only the narrow area: drills-name rule)
+  return p.basis === 'pieces' ? `Starting near ${q}, about where your similar pieces sit` : p.basis === 'technique' ? `Starting near ${q}, from your drills' tempo` : `Starting near ${q}, from your similar pieces and drills`;
 }
