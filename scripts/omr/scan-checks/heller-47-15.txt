@@ -1,0 +1,77 @@
+# Heller, 25 Studies Op. 47 No. 15 in E minor (Adagio, quarter = 72). G. Schirmer, New York, Library of Musical Classics
+# vol. 178 (plates 11799 / 11800, c. 1910), archive.org hellertwentyfive00unse (Public Domain Mark), printed p. 21.
+# Read bar by bar from the scan (noteheads located by a staff-position helper, every bar checked by eye at high zoom).
+# Pitches are sounding. Where an accented lower-voice note shares its notehead with the first triplet note (bars 26-28),
+# the note is written once in voice 2, held for the printed quarter (bar 18: the hollow E4 is held until its re-strike on beat 2); in bar 28 the right hand's half E3 is held until its
+# own re-strike on beat 4 (one quarter). Bars 28 (beats 3-4), marked "m.d." on the lower staff, are written in the right hand.
+@ fifths=1 time=4/4 clef1=G clef2=F pickup=0
+1 1: t3{e4:8 g4 b4 e4 g4 b4 e4 g4 b4 e4 g4 b4}
+1 3: r:2 b3:4. b3:8
+2 1: t3{e4:8 f#4 a4 e4 f#4 a4 e4 f#4 c5 e4 f#4 c5}
+2 3: c4:2 a3:2
+3 1: t3{e4:8 f#4 c5 e4 f#4 c5 e4 f#4 b4 e4 f#4 a4}
+3 3: r:4 a3 b3 c4
+4 1: t3{d#4:8 f#4 b4 d#4 f#4 b4 e4 g4 b4 e4 g4 b4}
+4 3: b3:2 e3:2
+5 1: t3{e4:8 g4 b4 e4 g4 b4 e4 g4 b4 e4 g4 b4}
+5 3: r:2 b3:4. b3:8
+6 1: t3{e4:8 f#4 a4 e4 f#4 a4 e4 f#4 c5 e4 f#4 c5}
+6 3: c4:2 a3:2
+7 1: t3{e4:8 f#4 c5 e4 f#4 c5 e4 f#4 b4 e4 f#4 a4}
+7 3: r:4 a3 b3 c4
+8 1: t3{d#4:8 f#4 b4 d#4 f#4 b4 e4 g4 b4 e4 g4 b4}
+8 3: b3:2 e3:2
+9 1: t3{e4:8 g4 b4 e4 g4 b4} e5:4. e5:8
+9 3: r:2 t3{g3:8 b3 e4 g3 b3 e4}
+10 1: e5:2 c#5:2
+10 3: t3{f#3:8 a#3 e4 f#3 a#3 e4 f#3 a#3 e4 f#3 a#3 e4}
+11 1: r:4 c#5 d5 b4
+11 3: t3{f#3:8 a#3 e4 f#3 a#3 e4 f#3 b3 e#4 f#3 d4 e#4}
+12 1: a#4:2 c#5:2
+12 3: t3{f#3:8 c#4 f#4 f#3 c#4 f#4 a#3 c#4 f#4 a#3 c#4 f#4}
+13 1: t3{r:8 r f#4 a#3 c#4 f#4 a#3 c#4 f#4 a#3 c#4 f#4}
+13 3: t3{a#3:8 c#4 r} r:4 f#3:4. f#3:8
+14 1: t3{a#3:8 c#4 e4 a#3 c#4 e4 a#3 c#4 f#4 a#3 c#4 g4}
+14 3: g3:4 g3 f#3 e3
+15 1: t3{b3:8 d4 g4 b3 d4 g4 cn4 d4 f#4 c4 d4 f#4}
+15 3: d3:2 d3:4. d3:8~
+16 1: t3{b3:8 d4 g4 b3 d4 g4 b3 d4 g4 b3 d4 g4}
+16 3: [g2,d3]:1
+17 1: t3{b3:8 d4 g4 b3 d4 g4 b3 d#4 g4 b3 d#4 g4}
+17 3: r:2 b4:4. g4:8
+18 1: t3{r:8 g4 b4 e4 g4 b4 g4 b4 e5 g4 b4 e5}
+18 2: e4:4 r r:2
+18 3: r:2 e4:4. e4:8
+19 1: t3{g#4:8 b4 d5 g#4 b4 d5 g#4 b4 fn5 g#4 b4 f5}
+19 3: fn4:2 d4:2
+20 1: t3{g#4:8 b4 fn5 g#4 b4 f5 g#4 b4 e5 g#4 b4 d5}
+20 3: r:4 d4 e4 fn4
+21 1: t3{g#4:8 b4 e5 g#4 b4 e5 a4 c5 e5 a4 c5 e5}
+21 3: e4:4. b3:8 c4:2
+22 1: t3{a4:8 c5 e5 f#4 c5 e5 f#4 b4 e5 f#4 a4 e5}
+22 3: r:4 a3 b3 c4
+23 1: t3{f#4:8 b4 d#5 f#4 b4 d#5 fn4 b4 dn5 f4 b4 d5}
+23 3: b3:4. f#3:8 g#3:2
+24 1: t3{e4:8 a4 c#5 e4 a4 c#5 eb4 a4 cn5 eb4 a4 c5}
+24 3: a3:4. e3:8 f#3:2
+25 1: t3{d4:8 g4 b4 d4 g4 b4 en4 g4 b4 e4 f#4 a4}
+25 3: g3:4. b2:8 c3:4 c3
+26 1: t3{r:8 f#4 a4 r f#4 a4 r f#4 g4 r d4 g4}
+26 2: d#4:4 b3 dn4 b3
+26 3: b2:2 b2:4. b2:8
+27 1: t3{r:8 e4 f#4 r e4 f#4 r d#4 f#4 r d#4 f#4}
+27 2: c#4:4 a#3 cn4 an3
+27 3: b2:2 b2:4. b2:8~
+28 1: t3{r:8 dn4 e4 r d4 e4 r g#3 d4 e3 g#3 d4}
+28 2: b3:4 g#3 e3 r
+28 3: [e2,b2]:1
+29 1: r:4 b4 c5 a4
+29 3: t3{e3:8 g#3 d4 e3 g#3 d4 e3 a3 d#4 e3 c4 d#4}
+30 1: g#4:2 b4:2~
+30 3: t3{e3:8 b3 e4 e3 b3 e4 g#3 b3 e4 g#3 b3 e4}
+31 1: b4:2 [e5~,g#5~]:2
+31 3: t3{g#3:8 b3 e4 g#3 b3 e4} r:2
+32 1: [e5,g#5]:2 [g#3,e4]:2
+32 3: r:2 [e2,b2]:2
+33 1: [g#3,e4]:2 r:2
+33 3: [e2,b2]:2 r:2

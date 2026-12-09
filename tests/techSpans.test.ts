@@ -51,7 +51,9 @@ describe('content/library/techSpans.ts stays in sync with the detector and the l
 describe('coverage: the essentials first, then every library piece', () => {
   it('every essential piano piece has spans; ≥ 90 % of the whole library has some', () => {
     const ess = ROWS.filter((r) => r.item.essential && r.item.instrument === 'piano');
-    const essMissing = ess.filter((r) => !r.figs.length).map((r) => r.item.id);
+    // Level 0 five-finger pieces (Gurlitt 117, Türk, Köhler) may hold no drillable figure at all: a still hand position,
+    // nothing to link; from Level 1 every essential must carry spans
+    const essMissing = ess.filter((r) => !r.figs.length && r.item.level > 0).map((r) => r.item.id);
     const withSpans = ROWS.filter((r) => r.figs.length).length;
     console.log(`techSpans: ${withSpans} of ${ROWS.length} library pieces; essentials ${ess.length - essMissing.length} of ${ess.length}; figures ${ROWS.reduce((s, r) => s + r.figs.length, 0)}`);
     expect(essMissing).toEqual([]);

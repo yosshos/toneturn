@@ -1,0 +1,91 @@
+# Bach, Little Prelude in C minor, BWV 999. Bach-Gesellschaft Ausgabe, Band 36 (1890), Zwoelf kleine Praeludien No. 3
+# (printed pp. 119-120); read bar by bar from the scan. Pitches are sounding (key signature written out); n = printed natural.
+@ fifths=-3 time=3/4 clef1=G clef2=F pickup=0
+1 1: r:16 c4 eb4 g4 eb4 c4 eb4 c4 r c4 r c4
+1 3: c3:4 r:4 g3:8 eb3
+2 1: r:16 c4 eb4 g4 eb4 c4 eb4 c4 r c4 r c4
+2 3: c3:4 r:4 g3:8 eb3
+3 1: r:16 c4 f4 ab4 f4 c4 f4 c4 r c4 r c4
+3 3: c3:4 r:4 ab3:8 f3
+4 1: r:16 c4 f4 ab4 f4 c4 f4 c4 r c4 r c4
+4 3: c3:4 r:4 ab3:8 f3
+5 1: r:16 bn3 d4 f4 d4 b3 d4 b3 r b3 r b3
+5 3: c3:4 r:4 ab3:8 f3
+6 1: r:16 bn3 d4 f4 d4 b3 d4 b3 r b3 r b3
+6 3: c3:4 r:4 ab3:8 f3
+7 1: r:16 g3 c4 eb4 c4 g3 c4 g3 r g3 r g3
+7 3: c3:4 r:4 eb3:8 c3
+8 1: r:16 g3 c4 eb4 c4 g3 c4 g3 r g3 r g3
+8 3: bb2:4 r:4 eb3:8 c3
+9 1: r:16 g3 c4 eb4 c4 g3 c4 g3 r g3 r g3
+9 3: ab2:4 r:4 eb3:8 c3
+10 1: r:16 g3 c4 eb4 c4 g3 c4 g3 r g3 r g3
+10 3: g2:4 r:4 eb3:8 c3
+11 1: r:16 an3 c4 eb4 c4 a3 c4 a3 r a3 r a3
+11 3: f#2:4 r:4 eb3:8 c3
+12 1: r:16 an3 c4 eb4 c4 a3 c4 a3 r a3 r a3
+12 3: f#2:4 r:4 f#3:8 d3
+13 1: r:16 an3 bb3 d4 bb3 a3 bb3 a3 r a3 r a3
+13 3: g2:4 r:4 d3:8 bb2
+14 1: r:16 g3 bb3 d4 bb3 g3 bb3 g3 r g3 r g3
+14 3: g2:4 r:4 bb2:8 g2
+15 1: r:16 bb3 d4 g4 d4 bb3 d4 bb3 r bb3 r bb3
+15 3: eb2:4 r:4 g3:8 eb3
+16 1: r:16 an3 eb4 g4 eb4 a3 eb4 a3 r a3 r a3
+16 3: c3:4 r:4 c3:8 an2
+17 1: r:16 an3 c4 f#4 c4 a3 c4 a3 r a3 r a3
+17 3: d2:4 r:4 d3:8 an2
+18 1: r:16 an3 c4 f#4 c4 a3 c4 a3 r a3 r a3
+18 3: d2:4 r:4 d3:8 an2
+19 1: r:16 bb3 d4 g4 d4 bb3 d4 bb3 r bb3 r bb3
+19 3: d2:4 r:4 d3:8 bb2
+20 1: r:16 c4 f#4 an4 f#4 c4 f#4 c4 r c4 r c4
+20 3: d2:4 r:4 eb3:8 c3
+21 1: r:16 d4 g4 bb4 g4 d4 g4 d4 r d4 r d4
+21 3: d2:4 r:4 g3:8 d3
+22 1: r:16 d4 f#4 c5 f#4 d4 f#4 d4 r d4 r d4
+22 3: d2:4 r:4 an3:8 f#3
+23 1: r:16 c#4 g4 bb4 g4 c#4 g4 c#4 r c#4 r c#4
+23 3: eb2:4 r:4 g3:8 eb3
+24 1: r:16 cn4 eb4 an4 eb4 c4 eb4 c4 r c4 r c4
+24 3: d2:4 r:4 f#3:8 d3
+25 1: r:16 bb3 en4 g4 e4 bb3 e4 bb3 r bb3 r bb3
+25 3: d2:4 r:4 en3:8 c#3
+26 1: r:16 an3 c4 g4 c4 a3 c4 a3 r a3 r a3
+26 3: d2:4 r:4 eb3:8 cn3
+27 1: r:16 an3 c4 f#4 c4 a3 c4 a3 r a3 r a3
+27 3: d2:4 r:4 d3:8 an2
+28 1: r:16 g3 bb3 en4 bb3 g3 bb3 g3 r g3 r g3
+28 3: d2:4 r:4 c#3:8 bb2
+29 1: r:16 f#3 an3 eb4 a3 f#3 a3 f#3 r f#3 r f#3
+29 3: d2:4 r:4 cn3:8 an2
+30 1: r:16 g3 bb3 d4 bb3 g3 bb3 g3 r g3 r g3
+30 3: d2:4 r:4 bb2:8 g2
+31 1: r:16 g3 an3 c4 a3 g3 a3 g3 r g3 r g3
+31 3: d2:4 r:4 eb3:8 c3
+32 1: r:16 f#3 an3 c4 a3 f#3 a3 f#3 r f#3 r f#3
+32 3: d2:4 r:4 d3:8 an2
+33 1: r:16 f#3 an3 c4 a3 f#3 a3 f#3 r f#3 r f#3
+33 3: g2:4 r:4 eb3:8 c3
+34 1: r:16 g3 an3 c4 bn3 g3 b3 g3 r g3 r g3
+34 3: g2:4 r:4 d3:8 bn2
+35 1: r:16 an3 c4 f#4 c4 a3 c4 a3 r a3 r a3
+35 3: g2:4 r:4 eb3:8 c3
+36 1: r:16 c4 f#4 an4 f#4 c4 f#4 c4 r c4 r c4
+36 3: g2:4 r:4 eb3:8 c3
+37 1: r:16 bn3 d4 g4 d4 b3 d4 b3 r b3 r b3
+37 3: g2:4 r:4 g3:8 d3
+38 1: r:16 bn3 d4 fn4 d4 b3 d4 b3 r b3 r b3
+38 3: g2:4 r:4 ab3:8 f3
+39 1: r:16 g3 c4 eb4 c4 g3 c4 g3 r g3 r g3
+39 3: g2:4 r:4 eb3:8 c3
+40 1: r:16 f#3 c4 eb4 c4 f#3 c4 f#3 r f#3 r f#3
+40 3: g2:4 r:4 eb3:8 c3
+41 1: r:16 f#3 c4 eb4 c4 f#3 c4 f#3 r f#3 r f#3
+41 3: g2:4 r:4 eb3:8 c3
+42 1: r:16 g3 bn3 d4 b3 g3 b3 d4 eb4 c4 an3 f#4
+42 3: g2:4 r:4 r:4
+# the last bar is one beat (the chord with a fermata), as printed
+@ short=1
+43 1: [bn3,d4,g4]:4
+43 3: g2:4

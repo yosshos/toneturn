@@ -1,0 +1,123 @@
+# Czerny, 30 Etudes de mécanisme Op. 849 No. 2 in C (Molto allegro, half = 108). Universal Edition, Wien-Leipzig, U.E. 143,
+# Sibley Music Library scan on archive.org (imslp-etudes-de-mcanisme-op849-czerny-carl), pp. 4-5. Read bar by bar (pages
+# deskewed, noteheads located by a staff-position helper, chords, hollow heads and ledger notes by eye at high zoom). The left
+# hand runs in eighth-note triplets printed without their 3; the first note of each group shares its head with a held
+# quarter or half note and is written once, in the held voice. Both halves repeat. The left hand is in the treble clef in
+# bars 1-16 (display only).
+# Second pass, every bar, both hands: noteheads re-located by the helper on the deskewed pages, then every system read
+# against a labelled staff-position grid or at 10-16x zoom (ledger counts for all notes above the staff, hollow heads, chords,
+# every left-hand held note). It corrected bars 20-22: left hand C4/E4 over a held G3 (was A3/C4 over E3) and the bar 20
+# half note G6 (was F6). The printed held notes carry a curve in every half bar; they are tied here only while the harmony stays.
+@ fifths=0 time=4/4 clef1=G clef2=G pickup=0
+1 1: g5:4 e6:8 r e6 r e6 r
+1 3: t3{r:8 e4 g4} t3{r:8 e4 g4} t3{r:8 e4 g4} t3{r:8 e4 g4}
+1 4: c4:4 c4 c4 c4
+2 1: e6:4.. d6:16 c6:8 r r:4
+2 3: t3{r:8 e4 g4} t3{r:8 e4 g4} t3{r:8 e4 g4} t3{r:8 e4 g4}
+2 4: c4:4 c4 c4 c4
+3 1: c6:8 r c6 r c6 r c6 r
+3 3: t3{r:8 e4 g4} t3{r:8 e4 g4} t3{r:8 e4 g4} t3{r:8 e4 g4}
+3 4: c4:4 c4 c4 c4
+4 1: c#6:2 d6:4 r
+4 3: t3{r:8 f4 g4} t3{r:8 f4 g4} t3{r:8 f4 g4} t3{r:8 f4 g4}
+4 4: b3:4 b3 b3 b3
+5 1: g5:4 d6:8 r d6 r d6 r
+5 3: t3{r:8 f4 g4} t3{r:8 f4 g4} t3{r:8 f4 g4} t3{r:8 f4 g4}
+5 4: b3:4 b3 b3 b3
+6 1: f6:4.. e6:16 d6:8 r r:4
+6 3: t3{r:8 d4 g4} t3{r:8 d4 g4} t3{r:8 d4 g4} t3{r:8 d4 g4}
+6 4: b3:4 b3 b3 b3
+7 1: f5:8 r t3{f5:8 e5 f5} g5:4 f5
+7 3: t3{r:8 d4 g4} t3{r:8 d4 g4} t3{r:8 d4 g4} t3{r:8 d4 g4}
+7 4: b3:4 b3 b3 b3
+8 1: e5:4 r r c5
+8 3: t3{r:8 e4 g4} t3{r:8 e4 g4} t3{r:8 e4 g4} t3{r:8 e4 g4}
+8 4: c4:4 c4 c4 c4
+9 1: a5:8 r f5 r c6 r a5 r
+9 3: t3{r:8 f4 a4} t3{r:8 f4 a4} t3{r:8 f4 a4} t3{r:8 f4 a4}
+9 4: c4:4 c4 c4 c4
+10 1: f#5:2 g5:8 r c5:4
+10 3: t3{r:8 d#4 f#4} t3{r:8 d#4 f#4} t3{r:8 e4 g4} t3{r:8 e4 g4}
+10 4: c4:4 c4 c4 c4
+11 1: a5:8 r c6 r fn6 r a5 r
+11 3: t3{r:8 fn4 a4} t3{r:8 f4 a4} t3{r:8 f4 a4} t3{r:8 f4 a4}
+11 4: c4:4 c4 c4 c4
+12 1: f#5:2 g5:8 r r:4
+12 3: t3{r:8 d#4 f#4} t3{r:8 d#4 f#4} t3{r:8 e4 g4} t3{r:8 e4 g4}
+12 4: c4:4 c4 c4 c4
+13 1: f#5:8 r a5 r d6 r f#6 r
+13 3: t3{r:8 a4 c5} t3{r:8 a4 c5} t3{r:8 a4 c5} t3{r:8 a4 c5}
+13 4: d4:4 d4 d4 d4
+14 1: a6:4 g6:8 r d6 r b5 r
+14 3: t3{r:8 g4 b4} t3{r:8 g4 b4} t3{r:8 g4 b4} t3{r:8 g4 b4}
+14 4: d4:4 d4 d4 d4
+15 1: d6:4 c6:8 r a5 r f#5 r
+15 3: t3{r:8 f#4 a4} t3{r:8 f#4 a4} t3{r:8 a4 c5} t3{r:8 a4 c5}
+15 4: d4:4 d4 d4 d4
+16 1: g5:4 r r:2
+16 3: t3{r:8 b4 d5} t3{r:8 b4 d5} r:2
+16 4: g4:4 g4 g4:8 r r:4
+16 :|
+@ clef2=F
+|: 17
+17 1: g5:8 r g5 r g5 r g5 r
+17 3: t3{r:8 b3 d4} t3{fn4:8 d4 b3} t3{r:8 b3 d4} t3{f4:8 d4 b3}
+17 4: g3:2~ g3~
+18 1: b5:4.. a5:16 g5:8 r r:4
+18 3: t3{r:8 b3 d4} t3{f4:8 d4 b3} t3{r:8 b3 d4} t3{f4:8 d4 b3}
+18 4: g3:2~ g3~
+19 1: g5:4 g6:8 r g6 r g6 r
+19 3: t3{r:8 b3 d4} t3{f4:8 d4 b3} t3{r:8 b3 d4} t3{f4:8 d4 b3}
+19 4: g3:2~ g3
+20 1: g6:2 e6:8 r r:4
+20 3: t3{r:8 c4 e4} t3{c4:8 e4 c4} t3{r:8 c4 e4} t3{c4:8 e4 c4}
+20 4: g3:2~ g3~
+21 1: g5:8 r g5 r g5 r g5 r
+21 3: t3{r:8 c4 e4} t3{c4:8 e4 c4} t3{r:8 c4 e4} t3{c4:8 e4 c4}
+21 4: g3:2~ g3~
+22 1: c6:4. b5:16 a5 g5:8 r r:4
+22 3: t3{r:8 c4 e4} t3{c4:8 e4 c4} t3{r:8 c4 e4} t3{c4:8 e4 c4}
+22 4: g3:2~ g3
+23 1: e6:8 r e6 r e6 r e6 r
+23 3: t3{r:8 bb3 c#4} t3{e4:8 c#4 bb3} t3{r:8 bb3 c#4} t3{e4:8 c#4 bb3}
+23 4: g3:2~ g3~
+24 1: f6:2 d6:8 r r:4
+24 3: t3{r:8 bn3 d4} t3{f4:8 d4 b3} t3{r:8 b3 d4} t3{f4:8 d4 b3}
+24 4: g3:2~ g3
+25 1: g5:8 r g5 r a5 r b5 r
+25 3: t3{r:8 g3 b3} t3{d4:8 b3 g3} t3{r:8 g3 b3} t3{d4:8 b3 g3}
+25 4: f3:2~ f3
+26 1: d6:4.. c6:16 g5:8 r r:4
+26 3: t3{r:8 g3 c4} t3{g3:8 c4 g3} t3{r:8 g3 c4} t3{g3:8 c4 g3}
+26 4: e3:2~ e3
+27 1: g5:8 r t3{g5:8 f#5 g5} a5:8 r b5 r
+27 3: t3{r:8 g3 b3} t3{d4:8 b3 g3} t3{r:8 g3 b3} t3{d4:8 b3 g3}
+27 4: f3:2~ f3
+28 1: d6:4.. c6:16 g5:8 r r:4
+28 3: t3{r:8 g3 c4} t3{g3:8 c4 g3} t3{r:8 g3 c4} t3{g3:8 c4 g3}
+28 4: e3:2~ e3
+29 1: [f5,a5]:8 r [f5,a5] r [a5,c6] r [f5,a5] r
+29 3: t3{r:8 a3 c4} t3{r:8 a3 c4} t3{r:8 a3 c4} t3{r:8 a3 c4}
+29 4: f3:4 f3 f3 f3
+30 1: [e5,g5]:2 [c5,e5]:4 r
+30 3: t3{r:8 c4 e4} t3{r:8 c4 e4} t3{r:8 c4 e4} t3{r:8 c4 e4}
+30 4: g3:4 g3 g3 g3
+31 1: [d5,f5]:8 r [d5,f5] r [d5,g5] r [d5,f5] r
+31 3: t3{r:8 b3 d4} t3{r:8 b3 d4} t3{r:8 b3 d4} t3{r:8 b3 d4}
+31 4: g3:4 g3 g3 g3
+32 1: [c5,e5]:2. t3{c5:8 d5 c5}
+32 3: t3{r:8 e3 g3} t3{r:8 e3 g3} t3{r:8 e3 g3} t3{r:8 e3 g3}
+32 4: c3:4 c3 c3 c3
+33 1: a4:4 c5 f5 a5
+33 3: t3{r:8 a2 c3} t3{r:8 a2 c3} t3{r:8 a2 c3} t3{r:8 a2 c3}
+33 4: f2:4 f2 f2 f2
+34 1: g5:4 c6:8 r e5:4 g5:8 r
+34 3: t3{r:8 c3 e3} t3{r:8 c3 e3} t3{r:8 c3 e3} t3{r:8 c3 e3}
+34 4: g2:4 g2 g2 g2
+35 1: c5:4.. c5:16 e5:4.. d5:16
+35 3: t3{r:8 c3 e3} t3{r:8 c3 e3} t3{r:8 b2 f3} t3{r:8 b2 f3}
+35 4: g2:4 g2 g2 g2
+36 1: c5:4 r r:2
+36 3: t3{r:8 e3 g3} t3{r:8 e3 g3} r:2
+36 4: c3:4 c3 c3 r
+36 :|

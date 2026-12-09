@@ -4,7 +4,10 @@ import { LIBRARY, libraryItem, loadLibraryPiece } from '../src/content/classical
 import { MUTOPIA_META } from '../src/content/library/mutopia';
 import { IMSLP_OMR_META } from '../src/content/library/imslpOmr';
 import { CHORALE_META } from '../src/content/library/chorales';
-import { SCAN_META } from '../src/content/library/scanChecked';
+import { SCAN_META as SCAN_META_BASE } from '../src/content/library/scanChecked';
+import { SCAN_CLASSICAL_META } from '../src/content/library/scanClassical';
+// the scan-checked pieces: the first set and the classical shelf (2026-12-09, its own file for clean merges)
+const SCAN_META = [...SCAN_META_BASE, ...SCAN_CLASSICAL_META];
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { licenceOf, rightsCheck } from '../src/engine/library/schema';
 import { errorsOf } from '../src/engine/library/validate';
@@ -108,8 +111,9 @@ describe('GUARD: pieces transcribed from a scan and checked bar by bar against i
       expect(rightsCheck(m, 2026).errors, m.id).toEqual([]);
       expect(licenceOf(m.licence), m.id).toBe('PD');
       expect(m.published, m.id).toBeLessThanOrEqual(1930);
-      // an IMSLP scan, or the Bach-Gesellschaft volumes on archive.org (Public Domain Mark)
-      expect(m.sourceUrl, m.id).toMatch(/^(https:\/\/imslp\.org\/wiki\/Special:ImagefromIndex\/\d+|https:\/\/archive\.org\/details\/bach-gesellschaft-ausgabe)$/);
+      // an IMSLP scan, or a scan on archive.org (the Bach-Gesellschaft volumes, Public Domain Mark; or a pre-1930 print
+      // whose date the record states — the guard above holds it to 1930)
+      expect(m.sourceUrl, m.id).toMatch(/^(https:\/\/imslp\.org\/wiki\/Special:ImagefromIndex\/\d+|https:\/\/archive\.org\/details\/[A-Za-z0-9._-]+)$/);
       expect(m.sourceEdition, m.id).toContain(`scripts/omr/scan-checks/${m.id}.txt`);
       // two editions compared: both named
       if (m.editionCheck === undefined) expect(m.sourceEdition, m.id).toMatch(/TWO EDITIONS COMPARED/);
