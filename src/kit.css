@@ -202,7 +202,7 @@
 .pv-ready > * { margin: 0; }
 :root:root .pv-radar { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; text-align: start; cursor: pointer; font: inherit; }
 :root:root .pv-radar:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; }
-.pv-radar:not(:has(svg)) { grid-template-columns: minmax(0, 1fr); }
+:root:root .pv-radar:not(:has(svg)) { grid-template-columns: minmax(0, 1fr); }
 .pv-radar-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .pv-radar-tx b { font-weight: 500; font-size: 0.9375rem; }
 .pv-radar-tx small { font-size: 0.8125rem; color: var(--ink-dim); line-height: 1.4; overflow-wrap: anywhere; }
@@ -211,7 +211,7 @@
 .pv-empty { margin: 0; color: var(--ink-dim); font-size: 0.875rem; text-align: center; }
 .pv-links { margin-top: 18px; }
 @media (min-width: 900px) {
-  .pv-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
+  .pv-overview { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
   .pv-col > .k-gt:first-child { margin-top: 0; }
 }
 .pt-plan { margin-top: 6px; }
@@ -422,3 +422,14 @@
 .fr-empty b { font: 500 1.0625rem var(--font, inherit); }
 .fr-empty small { color: var(--ink-dim); font-size: 0.875rem; max-width: 32ch; }
 .fr-empty .k-btn { margin-top: 10px; }
+
+/* §9 wide layouts: the games in four columns at 1280 (three left large gaps) */
+@media (min-width: 1100px) {
+  :root:root .play-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+}
+/* §3 Games list in the kit look: icons on the accent's soft square (never pale yellow), "New" as the accent outline
+   (the Practice tag's style), the stage pill quiet (a 1 px line, not a heavy ring) */
+:root:root:root .game-card .pc-icon { background: var(--c2-soft); color: var(--c2-acc); }
+:root:root:root .game-card .new-chip { display: inline-block; margin-top: auto; padding: 0 7px; background: none; color: var(--c2-acc); border: 1px solid currentColor; border-radius: 99px; font-size: 0.6875rem; font-weight: 600; line-height: 1.5; }
+:root:root:root .game-card .tier-badge { border-width: 1px; border-color: var(--line); box-shadow: none; }
+:root:root:root .game-card:has(.tier-badge) .new-chip { display: none; } /* the stage pill already says new */
