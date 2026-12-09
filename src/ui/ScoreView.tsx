@@ -186,7 +186,10 @@ export function ScoreView({
       // a phone keeps heads of 9 px or more (one bar a system); a wide box may go down to a 7 px staff gap
       // (and shrinks only when both systems then fit; otherwise it keeps its size and scrolls the finished line away)
       const phone = box.clientWidth < 600;
-      const w = s0 && s1 ? scoreFitWidth({ boxW: box.clientWidth, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
+      // the drawing's room: the box less its padding (§6.7's 12 px inset before the first bar)
+      const cs = getComputedStyle(box);
+      const boxW = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const w = s0 && s1 ? scoreFitWidth({ boxW, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
       setFitW((x) => (x === w ? x : w));
     };
     fit();
