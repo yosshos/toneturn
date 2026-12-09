@@ -316,6 +316,9 @@ describe('drills: generate', () => {
     });
     expect(h.notes.slice(0, 16).map((n) => n.pitch)).toEqual([48, 52, 53, 55, 57, 55, 53, 52, 50, 53, 55, 57, 59, 57, 55, 53]); // C3 E F G A G F E | D3 F G A B …
     expect(h.notes.slice(0, 8).map((n) => n.finger)).toEqual([1, 2, 3, 4, 5, 4, 3, 2]);
+    // As printed (Schirmer 1900): 14 groups up, 15 down, then the closing C.
+    expect(h.notes.length).toBe(14 * 8 + 15 * 8 + 1);
+    expect(h.notes.slice(-9).map((n) => n.pitch)).toEqual([55, 52, 50, 48, 47, 48, 50, 52, 48]); // G E D C B C D E | C
     const c = generate({
       family: 'cadences',
       kind: 'cadence-64',

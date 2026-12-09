@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { Settings } from '../storage/progress';
 import { resetRateBook, rateResetDay } from '../engine/mastery/learnerRate';
 import { localDayOf } from '../engine/localDay';
+import { Button, Card } from './kit';
 
 type Lang = 'en' | 'he';
 const TX = {
@@ -24,19 +25,15 @@ export function PaceCard({ lang, s, onChange }: { lang: Lang; s: Settings; onCha
   const today = localDayOf();
   const resetToday = rateResetDay(s.learnerRates) === today;
   return (
-    <section className="set-card pace-card" data-pace-card="1">
-      <p className="field-row pace-row">
-        <span>{TX.title[lang]}</span>
-        <b data-pace-mode="auto">{TX.auto[lang]}</b>
-      </p>
+    <Card className="pace-card" data-pace-card="1" title={TX.title[lang]} trailing={<b data-pace-mode="auto">{TX.auto[lang]}</b>}>
       <p className="field-hint">{TX.hint[lang]}</p>
       {asking ? (
         <div className="pace-confirm" role="group" aria-label={TX.reset[lang]} data-pace-confirm="1">
           <p className="field-hint">{TX.ask[lang]}</p>
           <div className="pace-btns">
-            <button
-              type="button"
-              className="btn small primary"
+            <Button
+              size="sm"
+              variant="primary"
               onClick={() => {
                 onChange({ learnerRates: resetRateBook(s.learnerRates, today) });
                 setAsking(false);
@@ -44,17 +41,17 @@ export function PaceCard({ lang, s, onChange }: { lang: Lang; s: Settings; onCha
               data-pace-reset-yes="1"
             >
               {TX.yes[lang]}
-            </button>
-            <button type="button" className="btn small ghost" onClick={() => setAsking(false)} data-pace-reset-no="1">
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setAsking(false)} data-pace-reset-no="1">
               {TX.no[lang]}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="pace-btns">
-          <button type="button" className="btn small ghost" onClick={() => setAsking(true)} data-pace-reset="1">
+          <Button size="sm" variant="ghost" onClick={() => setAsking(true)} data-pace-reset="1">
             {TX.reset[lang]}
-          </button>
+          </Button>
           {resetToday && (
             <span className="field-hint" data-pace-reset-done="1">
               {TX.done[lang]}
@@ -62,6 +59,6 @@ export function PaceCard({ lang, s, onChange }: { lang: Lang; s: Settings; onCha
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 }
