@@ -23,7 +23,7 @@ import { piano } from './services';
 import { demoSounding, useDemoProgress, useDemoSounding } from './demoStore';
 import { callSound, REPLAY_SLOW } from '../engine/drills/phraseDrills';
 import { midi } from '../speech/midi';
-import { InputSourceChip, MidiGuardLine, useInputDecision } from './InputSource';
+import { connectKeyboard, InputSourceChip, MidiGuardLine, useInputDecision } from './InputSource';
 import { inputSource, inputState, watchMidiLoss } from '../speech/inputSource';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { listenLoop } from './listenLoop';
@@ -1223,6 +1223,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   const midiMissing = input.blocked || (lostMidi && !useMidi && !inputState().sessionMic);
   // PIANO_AUDIT A2: a piano drill whose goal is loudness, release or the pedal needs MIDI (the mic would pass it on notes alone).
   const pianoBlocked = !drum && !isGuitarDrill(drill) && !useMidi && micUnmeasurable(drill).length > 0;
+  /** The browser can ask for MIDI and was never granted it: the blocked Play asks instead (one tap = the prompt). */
+  const canConnect = midi.supported && !midi.enabled;
   // Input check (owner 2026-11-15): the strip above Play shows the signal arriving; the watchdog speaks up mid-take.
   const checkMode: InputCheckMode | null = drumBlocked || pianoBlocked ? null : drum ? (drumMidi ? 'drum-midi' : 'drum-mic') : useMidi ? 'midi' : 'mic';
   const [arm, setArm] = useState<{ start: number; due: number | null } | null>(null);
@@ -1814,11 +1816,12 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
           data-piano-needs-midi="1"
           title={drill.goal.vl ? (lang === 'he' ? 'התרגיל הזה צריך מקלדת MIDI: המיקרופון לא שומע איזה קול בחרתם.' : 'This one needs a MIDI keyboard: the microphone can’t hear which voicing you chose.') : lang === 'he' ? 'התרגיל הזה צריך מקלדת MIDI: המיקרופון לא מודד עוצמה, שחרור קלידים או פדל.' : 'This one needs a MIDI keyboard: the microphone can’t measure loudness, key release or the pedal.'}
         >
-          {drill.goal.vl ? (lang === 'he' ? <>בחירת הקול נמדדת רק עם <bdi>MIDI</bdi></> : 'Voicing is measured with MIDI only') : lang === 'he' ? <>עוצמה ופדל נמדדים רק עם <bdi>MIDI</bdi></> : 'Loudness and pedal need a MIDI keyboard'}
+          {drill.goal.vl ? (lang === 'he' ? <>בחירת הקול נמדדת רק ב־<bdi>MIDI</bdi></> : 'Voicing needs MIDI') : lang === 'he' ? <>עוצמה ופדל נמדדים רק ב־<bdi>MIDI</bdi></> : 'Loudness and pedal need MIDI'}
         </p>
       )}
       {/* Slice 5: velocity bars under the score (loudness / accent / velocity-evenness goals only). */}
-      {velOn && <VelocityBars bars={velBars(drill, pocket?.perNote, cal)} />}
+      {/* 2026-12-09 (owner review): not on the microphone (it can't measure loudness), and not past 32 notes (a barcode) */}
+      {velOn && (!pianoBlocked || fakeTakeOn()) && drill.notes.length <= 32 && <VelocityBars bars={velBars(drill, pocket?.perNote, cal)} />}
       {/* Slice 5: the pocket meter replaces "Go!" and the beat dot (count-in cells, the needle, the streak). */}
       <PocketMeter
         live={pocket}
@@ -1920,7 +1923,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
             <MidiGuardLine lang={lang === 'he' ? 'he' : 'en'} expected={inputState().expected} lost={lostMidi} onMic={() => (setLostMidi(false), setMicPick((x) => x + 1))} />
           ) : (
             // owner 2026-12-08: the take screen names the input in use — the MIDI keyboard too ("MIDI: <device>")
-            !guitarItem && !drum && !drill.sung && <InputSourceChip d={input} lang={lang === 'he' ? 'he' : 'en'} />
+            // (an item the microphone can't measure says so once, in its MIDI line above, with the connect action)
+            !guitarItem && !drum && !drill.sung && !pianoBlocked && <InputSourceChip d={input} lang={lang === 'he' ? 'he' : 'en'} />
           )}
           {calNeeded && !midiMissing && !drumBlocked && !pianoBlocked ? (
             // ZOOMOUT-B: once per device route, before the first timed take; saving never starts the take (Ready does)
@@ -1938,8 +1942,27 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
           <div className="take-start">
             {hear && <HearButton drill={drill} bpm={bpm} lang={lang === 'he' ? 'he' : 'en'} onBeat={onBeat} />}
             {theory.icon}
-            <button className="btn mega" onClick={() => void start()} data-drill-play="1" {...(briefOpen ? { 'data-brief-ready': '1' } : {})} disabled={(drumBlocked || pianoBlocked || midiMissing) && !fakeTakeOn()}>
-              <Icon k="play" /> {briefOpen && autoLeft > 0 ? (lang === 'he' ? `מתחילים · ${autoLeft}` : `Starting · ${autoLeft}`) : briefOpen ? (lang === 'he' ? 'מוכנים' : 'Ready') : tx.play}
+            {/* a take the microphone can't measure (owner review 2026-12-09: a pale Play read as broken): where the browser
+                can ask for MIDI the button asks (Connect MIDI, primary); where it can't, it says why in a word, disabled */}
+            <button
+              className="btn mega"
+              onClick={() => void (pianoBlocked && canConnect && !fakeTakeOn() ? connectKeyboard() : start())}
+              data-drill-play="1"
+              data-play-blocked={(drumBlocked || pianoBlocked || midiMissing) && !fakeTakeOn() ? (pianoBlocked && canConnect ? 'connect' : 'midi') : undefined}
+              {...(briefOpen ? { 'data-brief-ready': '1' } : {})}
+              disabled={(drumBlocked || pianoBlocked || midiMissing) && !(pianoBlocked && canConnect) && !fakeTakeOn()}
+            >
+              {(drumBlocked || pianoBlocked || midiMissing) && !fakeTakeOn() ? (
+                pianoBlocked && canConnect ? (
+                  <>{lang === 'he' ? <>חיבור <bdi>MIDI</bdi></> : 'Connect MIDI'}</>
+                ) : (
+                  <>{lang === 'he' ? <>צריך <bdi>MIDI</bdi></> : 'Needs MIDI'}</>
+                )
+              ) : (
+                <>
+                  <Icon k="play" /> {briefOpen && autoLeft > 0 ? (lang === 'he' ? `מתחילים · ${autoLeft}` : `Starting · ${autoLeft}`) : briefOpen ? (lang === 'he' ? 'מוכנים' : 'Ready') : tx.play}
+                </>
+              )}
             </button>
           </div>
           </>

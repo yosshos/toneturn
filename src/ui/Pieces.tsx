@@ -293,7 +293,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         if (!e.clean) return he ? 'הניגון נשבר — מחר עוד ניגון חזרה, והתיבות החלשות קודם.' : 'The run broke down — another review run tomorrow, weak bars first.';
         return he ? `ניגון חזרה נקי. החזרה הבאה בעוד ${e.days} ימים.` : `A clean review run. Next review in ${e.days} days.`;
       case 'pieceDone': return he ? 'היצירה נלמדה! שני ניגונים נקיים בטמפו, בשני ימים שונים.' : 'Piece learned: two clean full runs at tempo, on two different days.';
-      case 'fullRun': return he ? 'ניגון מלא ונקי בטמפו היעד. עוד אחד ביום אחר — וסיימתם.' : 'A clean full run at target tempo. One more on another day and it is yours.';
+      case 'fullRun': return he ? 'ניגון מלא ונקי בטמפו היעד. עוד אחד בסשן אחר — וסיימתם.' : 'A clean full run at target tempo. One more in another session and it is yours.';
       case 'join': return he ? `עכשיו מחברים: ${range(e.chunk)} ברצף.` : `Now put it together: ${range(e.chunk)} in one go.`;
       case 'seam': return he ? `עובדים על החיבור — סוף קטע אחד אל תחילת הבא.` : 'Work the join: the end of one part into the start of the next.';
       case 'newChunk': return he ? `מוסיפים קטע חדש: ${range(e.chunk)}.` : `Adding the next part: ${range(e.chunk)}.`;
@@ -548,7 +548,7 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrum
     switch (e.k) {
       case 'memoryEarned': return he ? 'סימון הזיכרון הושג: שלוש התחלות אקראיות וניגון מלא, בקר.' : 'Memory mark earned: three random starts and a full run, cold.';
       case 'memoryWarm': return he ? 'נקי מהזיכרון. הסימון דורש התחלה קרה: 8 שעות אחרי התרגול האחרון.' : 'Clean from memory. The mark needs a cold start: 8 hours after your last practice.';
-      case 'memoryRetry': return he ? 'היצירה צריכה את התווים עוד קצת. נסו את הזיכרון ביום אחר.' : 'This one needs the score a little longer. Try from memory another day.';
+      case 'memoryRetry': return he ? 'היצירה צריכה את התווים עוד קצת. נסו את הזיכרון בסשן אחר.' : 'This one needs the score a little longer. Try from memory in another session.';
       case 'memoryRun': return e.clean ? null : he ? 'הניגון המלא נשבר.' : 'The full run broke down.';
       case 'memoryStart': return e.clean ? (wrong > 0 ? (he ? `מהזיכרון: עבר (${e.n} מתוך 3).` : `From memory: passed (${e.n} of 3).`) : he ? `מהזיכרון: נקי (${e.n} מתוך 3).` : `From memory: clean (${e.n} of 3).`) : he ? 'עוד לא מהזיכרון — נקודת ההתחלה הבאה.' : 'Not from memory yet — the next starting point.';
       case 'musicFirst': if (other) return null;
@@ -1385,18 +1385,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       <div className="pc-striprow">
         {strip}
         <p className="pc-rep pc-rep-in" data-piece-rep={repLines.kind} dir="auto" title={repLines.state}>
-          {repLines.state}
+          {repLines.short}
         </p>
       </div>
       {/* the summary draws its own before → now map; one share of the piece everywhere (playable bars, §5) */}
+      {/* 2026-12-09 (owner review: a cell per bar read as a barcode on a 55-bar piece): one thin proportional strip, the
+          share of playable bars filled and the passage of this take marked on it, the same language as the meet page map */}
       {!summary && (
-        <div className="pc-heat" dir="ltr" aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>
-          {/* (a balanced plan: each bar's in-context estimate, the weakest segment marked) */}
-          {mastery.map((x, i) => {
-            const h = bview?.heat[i];
-            const w = !!bview?.weakest && i >= bview.weakest.from && i <= bview.weakest.to;
-            return <span key={i} className={[task && i >= task.from && i <= task.to ? 'now' : '', w ? 'weak' : ''].filter(Boolean).join(' ')} style={{ ['--m' as string]: h ? (h.open ? h.share : 0) : x }} title={p.bars[i].number} />;
-          })}
+        <div className="pc-prog" dir="ltr" role="img" data-piece-prog={Math.round(playableOf(mastery) * 100)} aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>
+          <i className="pc-prog-fill" style={{ width: `${(playableOf(mastery) * 100).toFixed(1)}%` }} />
+          {task && !(task.from === 0 && task.to >= p.bars.length - 1) && <i className="pc-prog-now" style={{ left: `${((task.from / Math.max(1, p.bars.length)) * 100).toFixed(1)}%`, width: `${(((task.to - task.from + 1) / Math.max(1, p.bars.length)) * 100).toFixed(1)}%` }} />}
+          {bview?.weakest && <i className="pc-prog-weak" style={{ left: `${((bview.weakest.from / Math.max(1, p.bars.length)) * 100).toFixed(1)}%`, width: `${(((bview.weakest.to - bview.weakest.from + 1) / Math.max(1, p.bars.length)) * 100).toFixed(1)}%` }} />}
         </div>
       )}
       {summary ? (

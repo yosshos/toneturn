@@ -23,12 +23,12 @@ function cleanOneDay(): Record<string, ItemState> {
 describe('skill map: a started area is never empty (owner 2026-12-08)', () => {
   const v = courseView('keys', { items: cleanOneDay(), vocalPassed: [], vocalTakes: [] });
   const tech = v.areas.find((a) => a.area === 'technique')!;
-  it('counts the exercises clean at the target on one day only as waiting for a second day', () => {
+  it('counts the exercises clean at the target on one day only as waiting for a second session', () => {
     expect(tech.status).toBe('started');
     expect(tech.waiting).toBeGreaterThanOrEqual(2);
-    expect(startedWords(tech, 'en')).toContain(`${tech.waiting} waiting for a second day`);
-    expect(startedWords(tech, 'he')).toContain(`${tech.waiting} מחכים ליום נוסף`);
-    expect(toLevelHint(tech, 'en')).toContain('one clean take on another day passes each');
+    expect(startedWords(tech, 'en')).toContain(`${tech.waiting} waiting for a second session`);
+    expect(startedWords(tech, 'he')).toContain(`${tech.waiting} מחכים לסשן נוסף`);
+    expect(toLevelHint(tech, 'en')).toContain('one clean take in another session passes each');
   });
   it('the radar draws a hollow point for a started area', () => {
     expect(radarValue(tech).hollowAt).toBeGreaterThan(0);

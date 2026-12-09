@@ -2384,6 +2384,13 @@ export function App() {
   const midWorkoutRef = useRef(false);
   // §6.1: the session end screen hosts the session's badge moment (shared with the level-up card there)
   const [sessionBadges, setSessionBadges] = useState<SessionBadges | null>(null);
+  /** A promotion round's result line is on screen: a badge card waits until it has been read (owner review 2026-12-09). */
+  const [badgeHold, setBadgeHold] = useState(false);
+  useEffect(() => {
+    if (!badgeHold) return;
+    const id = window.setTimeout(() => setBadgeHold(false), 4000);
+    return () => window.clearTimeout(id);
+  }, [badgeHold]);
   // §6.1 "after a lesson's result": the lesson whose result screen is up (LessonScreen onDone)
   const [lessonResultKey, setLessonResultKey] = useState<unknown>(null);
   // the workout run's end screen is up (mirrored from `wrun`, declared further down)
@@ -2466,7 +2473,7 @@ export function App() {
   const sessionEnded = route === 'workoutrun' && runEnded;
   const lessonResult = route === 'lesson' && lessonResultKey !== null && lessonResultKey === lessonKey;
   useEffect(() => {
-    if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval) return;
+    if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval || badgeHold) return;
     const host = badgeHostAt(route, { sessionEnd: sessionEnded, lessonResult });
     if (!host) return;
     // (a workout under way: the card waits — it is kept for the end screen or a later calm screen)
@@ -2494,7 +2501,7 @@ export function App() {
     // §6.5: only P tiers III–IV and K summits are posted (feedWorthyBadge)
     feedPost({ badges: [pick.badge, ...pick.also].map((x) => ({ def: x.def, inst: x.inst, tier: x.of > 1 ? x.tier : null })) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, badgeEval, coachQuiet, sessionEnded, lessonResult]);
+  }, [route, badgeEval, coachQuiet, sessionEnded, lessonResult, badgeHold]);
   // SPEC-PRACTICE-SESSION §11.4: the weekly goal (+100) and four full weeks (+200) also when reached outside a session
   useEffect(() => {
     if (route !== 'home' || !settings) return;
@@ -3263,7 +3270,7 @@ export function App() {
     if (!q.length) return;
     setReadRound({ course, tier });
     const n = q.length;
-    const queue = q.map((d, i) => ({ ...d, title: { en: `Promotion round · ${i + 1} of ${n}`, he: `סבב עלייה · ${i + 1} מתוך ${n}` } }));
+    const queue = q.map((d, i) => ({ ...d, title: { en: `Round · Level ${tier} · ${i + 1} of ${n}`, he: `סבב · רמה ${tier} · ${i + 1} מתוך ${n}` } }));
     beginRun({ origin: 'drills', label: 'technique', drillFrom: 'readround', chartQueue: queue });
     go('drills');
   };
@@ -3325,6 +3332,7 @@ export function App() {
       // Sight-reading row says Promoted / Not this time from its own round state
       const done = run ? writeRunRow(run, takes, clean) : null;
       if (done) void done.then(setProgress);
+      setBadgeHold(true);
       return openSkillArea('reading');
     }
     if (from === 'repertoire') {

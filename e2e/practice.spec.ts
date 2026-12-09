@@ -131,7 +131,7 @@ test.describe('practice hub', () => {
     await expect(page.locator('[data-score-scope="whole"]')).toBeVisible();
     await page.locator('[data-piece-start]').click();
     await expect(page.locator('[data-piece-practice]')).toBeVisible();
-    await expect(page.locator('.pc-heat span')).toHaveCount(8);
+    await expect(page.locator('[data-piece-prog]')).toHaveCount(1); // one strip (the playable share; a passage take marked on it)
     // the staged flow opens on the untimed read-through, under the target the upload set (the score has no marking: 100)
     await expect(page.locator('.pc-task')).toContainText('/ 100');
     // the score is a piece in Repertoire › Mine, its page opens the piece coach

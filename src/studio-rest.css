@@ -833,6 +833,13 @@
     display: none;
   }
 }
+/* 2026-12-09: install.css hides the code under 351 px and the rule above hides the globe, which left an empty button at
+   320 px; the code (EN / עב) stays, it fits the 42 px button */
+@media (max-width: 350px) {
+  :root:root .v2-topbar .lang-btn .lang-to {
+    display: inline;
+  }
+}
 /* …and on the narrowest phones (320 px) the chip keeps only its glyph (the name is in its label), never "Pia…" */
 @media (max-width: 340px) {
   :root:root .v2-topbar .course-chip .cc-name {

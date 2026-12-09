@@ -203,7 +203,7 @@ export function missingFor(x: UnitStep, ctx: MasteryCtx): Missing {
   if (ms >= MASTER_STARS) return { kind: 'mastered', text: { en: 'Closed.', he: 'סגור.' } };
   const d = ctx.facts.steps?.[x.step.id];
   if (ms < 3) return { kind: 'ear', need: 'accuracy', text: { en: 'Missing: a run with every answer right.', he: 'חסר: ריצה שכל התשובות בה נכונות.' } };
-  if ((d?.times ?? 1) < 2) return { kind: 'ear', need: 'again', text: { en: 'Missing: one more clean run, another day.', he: 'חסר: עוד ריצה נקייה, ביום אחר.' } };
+  if ((d?.times ?? 1) < 2) return { kind: 'ear', need: 'again', text: { en: 'Missing: one more clean run, another session.', he: 'חסר: עוד ריצה נקייה, בסשן אחר.' } };
   const spaced = !!d?.firstAt && new Date(d.at).getTime() - new Date(d.firstAt).getTime() >= 3 * 86400000;
   if (!spaced) return { kind: 'ear', need: 'spaced', text: { en: 'Missing: a clean run 3 days after the first.', he: 'חסר: ריצה נקייה 3 ימים אחרי הראשונה.' } };
   // PM §5.1 m9: the closing need is steady accuracy on the topic (≥ 5 answers, EWMA ≥ 0.85); no speed term

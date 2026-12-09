@@ -1732,7 +1732,7 @@
 .intake-dots span.done { background: color-mix(in srgb, var(--gold) 70%, transparent); }
 .intake-dots span.now { background: var(--gold); transform: scale(1.35); }
 .intake-card { display: grid; gap: 12px; animation: intakeIn .3s ease both; }
-.intake-card h1 { font-size: clamp(1.35rem, 5.5vw, 1.8rem); line-height: 1.25; margin: 6px 0 2px; overflow-wrap: anywhere; }
+.intake-card h1 { font-size: clamp(1.35rem, 5.5vw, 1.8rem); line-height: 1.25; margin: 6px 0 2px; overflow-wrap: break-word; }
 .intake-big { font-size: 3rem; margin: 6px 0 0; text-align: center; }
 .intake-text { color: var(--ink-dim); margin: 0; line-height: 1.5; }
 .intake-opts { display: grid; gap: 8px; }
@@ -1755,7 +1755,7 @@
 .safety { margin: 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #4ea8de 16%, var(--card)); font-size: .92rem; }
 .range-live { font-size: 2rem; font-weight: 800; text-align: center; min-height: 2.4rem; }
 .plan-facts { display: grid; gap: 4px; padding: 12px; border-radius: 16px; background: var(--card); }
-.plan-facts p { margin: 0; overflow-wrap: anywhere; }
+.plan-facts p { margin: 0; overflow-wrap: break-word; }
 @keyframes intakeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes rankPop { 0% { transform: scale(.5); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
 :root[data-motion='reduced'] .intake-card, :root[data-motion='reduced'] .rank-btn.on .rank-n { animation: none; }

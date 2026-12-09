@@ -1604,7 +1604,7 @@
 :root[data-theme] .cl-item .glyph svg { display: block; }
 :root[data-theme] .cl-dyn { min-width: 26px; height: 22px; padding: 0 5px; box-sizing: border-box; display: grid; place-items: center; border-radius: 8px; background: var(--lemon); color: var(--ink-c); border: 1.5px solid var(--ink-c); font: italic 700 0.9rem Georgia, 'Times New Roman', serif; }
 :root[data-theme] .cl-dyn.none { background: transparent; color: var(--ink-dim); font-style: normal; }
-:root[data-theme] .cl-xp { display: block; color: var(--ink-dim); font-size: 0.8rem; line-height: 1.35; overflow-wrap: anywhere; }
+:root[data-theme] .cl-xp { display: block; color: var(--ink-dim); font-size: 0.8rem; line-height: 1.35; overflow-wrap: break-word; }
 :root[data-theme] .cl-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--outline); margin-inline-end: 3px; }
 :root[data-theme] .fr-level { min-width: 30px; height: 24px; padding: 0 6px; box-sizing: border-box; display: inline-grid; place-items: center; border-radius: 8px; background: var(--lemon); color: var(--ink-c); border: 1.5px solid var(--ink-c); font: italic 700 0.95rem Georgia, 'Times New Roman', serif; }
 :root[data-theme] .fr-level.none { background: transparent; color: var(--ink-dim); font-style: normal; }
@@ -1791,7 +1791,7 @@
 :root[data-theme] .path2 .road .sys .node[data-slot='0'] { --x: 19%; }
 :root[data-theme] .path2 .road .sys .node[data-slot='1'] { --x: 46%; }
 :root[data-theme] .path2 .road .sys .node[data-slot='2'] { --x: 73%; }
-:root[data-theme] .path2 .road .sys .node .node-text b { overflow-wrap: anywhere; max-width: 108px; text-align: center; }
+:root[data-theme] .path2 .road .sys .node .node-text b { overflow-wrap: break-word; max-width: 108px; text-align: center; }
 
 /* 0.66 (owner): the count-in is visible — a big 4, 3, 2, 1 on the tap pad (and over drum lanes). */
 :root[data-theme] .tap-pad .tap-countdown,

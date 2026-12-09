@@ -20,7 +20,7 @@
 .kc-table td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
 .kc-bullets { display: grid; gap: 2px; }
 .kc-bullet { display: grid; grid-template-columns: minmax(84px, 7.5rem) minmax(0, 1fr) 2.75rem; gap: 8px; align-items: center; font-size: 0.8125rem; padding: 5px 0; color: var(--ink); }
-.kc-bullet-n { overflow-wrap: anywhere; }
+.kc-bullet-n { overflow-wrap: break-word; }
 .kc-track { position: relative; height: 10px; background: var(--bg-2, var(--c2-soft)); border-radius: 5px; }
 .kc-track i { position: absolute; inset-block: 0; left: 0; border-radius: 5px; }
 .kc-track u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }
@@ -78,9 +78,12 @@
 :root:root button.k-row { cursor: pointer; }
 :root:root button.k-row:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: -2px; border-radius: 10px; }
 :root:root .k-row:last-child { border-bottom: 0; }
-.k-row-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.k-row-tx b { font-weight: 500; font-size: 0.9375rem; line-height: 1.3; overflow-wrap: anywhere; }
-.k-row-tx small { color: var(--ink-dim); font-size: 0.8125rem; line-height: 1.35; overflow-wrap: anywhere; }
+/* 2026-12-09 (owner: a row's name one letter a line): a label in a flex row never shrinks below its longest word (up to
+   8em); app-wide, labels wrap at word boundaries (overflow-wrap: break-word, which keeps the word as the minimum width);
+   `anywhere` stays only on ids, codes and links */
+.k-row-tx { flex: 1; min-width: min(8em, max-content); display: flex; flex-direction: column; gap: 2px; }
+.k-row-tx b { font-weight: 500; font-size: 0.9375rem; line-height: 1.3; overflow-wrap: break-word; }
+.k-row-tx small { color: var(--ink-dim); font-size: 0.8125rem; line-height: 1.35; overflow-wrap: break-word; }
 .k-g { display: grid; place-items: center; flex: none; background: var(--c2-soft); color: var(--c2-acc); border-radius: 10px; }
 .k-g36 { width: 36px; height: 36px; }
 .k-g44 { width: 44px; height: 44px; border-radius: 12px; }
@@ -129,7 +132,7 @@
 .k-stats > div { display: flex; flex-direction: column; gap: 2px; padding-inline-end: 8px; min-width: 0; }
 .k-stats > div + div { border-inline-start: 1px solid var(--line); padding-inline-start: 12px; }
 .k-stats small { font-size: 0.75rem; color: var(--ink-dim); }
-.k-stats b { font: 500 1.25rem/1.2 var(--font, inherit); font-variant-numeric: tabular-nums; color: var(--ink); overflow-wrap: anywhere; }
+.k-stats b { font: 500 1.25rem/1.2 var(--font, inherit); font-variant-numeric: tabular-nums; color: var(--ink); overflow-wrap: break-word; }
 .k-stats em { font-style: normal; font-size: 0.75rem; color: var(--c2-acc); }
 .k-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--ink-soft, var(--ink)); }
 .k-dot > i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong, var(--line)); flex: none; }
@@ -163,18 +166,21 @@
 .sm-area > summary:focus-visible { outline: 3px solid var(--c2-acc); outline-offset: 2px; border-radius: 8px; }
 .sm-line { display: grid; gap: 6px; min-width: 0; }
 .sm-line-hd { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.sm-line-hd b { flex: 1; min-width: 0; font-weight: 500; font-size: 0.9375rem; overflow-wrap: anywhere; color: var(--ink); }
+.sm-line-hd b { flex: 1; min-width: min(8em, max-content); font-weight: 500; font-size: 0.9375rem; overflow-wrap: break-word; color: var(--ink); }
 /* 2026-12-09: a long state line ("Reading new music: 24 so far …") squeezed the area's name to one letter a line; the name
    keeps its width (wrapping by words past 60 %), the state takes the rest, aligned to the end */
 .sm-line-hd b:has(+ .sm-state) { flex: 0 1 auto; max-width: 60%; overflow-wrap: normal; }
 .sm-line-hd b + .sm-state { flex: 1 1 0; min-width: 0; text-align: end; }
+/* the old map's summary grid areas (stats.css: summary b / small) leaked into the row: a levelled area's hint took a named
+   area and split the row into two half columns ("Sight-/reading" broke beside its bar); the row is one column */
+:root:root .skillmap .sm-line > *, :root:root .skillmap .sm-line-hd > * { grid-area: auto; }
 .sm-line .sm-state, .sm-line .sm-hint { font-size: 0.8125rem; color: var(--ink-dim); line-height: 1.35; }
 .sm-more { padding: 0 0 12px; display: grid; gap: 8px; justify-items: start; }
 .sm-more .sm-def { margin: 0; font-size: 0.8125rem; color: var(--ink-soft, var(--ink)); line-height: 1.45; }
 .sm-more .field-hint { margin: 0; font-size: 0.8125rem; }
 .k-skills .sm-fams { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 0; }
 .k-skills .sm-fams li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 0.8125rem; }
-.k-skills .sm-fams li > span { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+.k-skills .sm-fams li > span { min-width: 0; overflow-wrap: break-word; color: var(--ink); }
 .k-skills .sm-fams li > small { color: var(--ink-dim); text-align: end; }
 .k-skills .sm-fams li > .k-bar { grid-column: 1 / -1; height: 4px; }
 .my-styles .ms-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -209,7 +215,7 @@
 :root:root .pv-radar:not(:has(svg)) { grid-template-columns: minmax(0, 1fr); }
 .pv-radar-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .pv-radar-tx b { font-weight: 500; font-size: 0.9375rem; }
-.pv-radar-tx small { font-size: 0.8125rem; color: var(--ink-dim); line-height: 1.4; overflow-wrap: anywhere; }
+.pv-radar-tx small { font-size: 0.8125rem; color: var(--ink-dim); line-height: 1.4; overflow-wrap: break-word; }
 .pv-radar-tx em { font-style: normal; font-size: 0.8125rem; color: var(--c2-acc); font-weight: 500; display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; }
 .pv-week.empty { padding: 18px 14px; }
 .pv-empty { margin: 0; color: var(--ink-dim); font-size: 0.875rem; text-align: center; }
@@ -220,7 +226,7 @@
 }
 .pt-plan { margin-top: 6px; }
 .pt-chg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
-.pt-chg b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.pt-chg b { font-weight: 500; min-width: 0; overflow-wrap: break-word; }
 .pt-up { color: var(--c2-acc); font-weight: 500; font-size: 0.8125rem; white-space: nowrap; }
 .pt-chg-hint { grid-column: 1 / -1; color: var(--ink-dim); font-size: 0.8125rem; margin-top: -4px; }
 .pt-sum { margin-top: 10px; }
@@ -239,11 +245,11 @@
 :root:root .k-card.ps-cal .cal-4 { fill: var(--c2-acc); background: var(--c2-acc); }
 
 /* ───────── 7 Me and the Settings hub ───────── */
-.me-pc { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.me-pc { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
 :root:root .me-avatar { position: relative; border: 0; background: none; padding: 0; cursor: pointer; flex: none; border-radius: 50%; box-shadow: none; }
 .me-pencil { position: absolute; inset-inline-end: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--c2-acc); border: 1px solid var(--line); }
-.me-pc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.me-pc-tx b { font: 500 1.125rem/1.3 var(--font, inherit); overflow-wrap: anywhere; color: var(--ink); }
+.me-pc-tx { flex: 1; min-width: min(8em, max-content); display: flex; flex-direction: column; gap: 2px; }
+.me-pc-tx b { font: 500 1.125rem/1.3 var(--font, inherit); overflow-wrap: break-word; color: var(--ink); }
 .me-pc-tx small { font-size: 0.8125rem; color: var(--ink-dim); }
 .me-courses { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .me-courses .k-stats { margin: 0; }
@@ -297,7 +303,7 @@
 :root:root .lb .lb-lv > .k-rows { border-top: 1px solid var(--line); padding: 0 12px; }
 :root:root .lb-lv > .lb-more { border-top: 1px solid var(--line); border-radius: 0; height: 44px; }
 :root:root .lb-row { min-height: 60px; gap: 12px; }
-:root:root .lb-row .k-row-tx b { text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 0.9375rem; }
+:root:root .lb-row .k-row-tx b { text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; font-size: 0.9375rem; }
 :root:root .lb-row .k-row-tx small { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .lb-row .k-pill { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; }
 .lb-row[data-busy] { opacity: 0.6; }
@@ -321,7 +327,7 @@
 .lb-chipwrap { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
 .lb-chead { display: flex; align-items: center; gap: 14px; padding: 2px 2px 12px; min-width: 0; }
 .lb-chead-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lb-chead-tx b { font: 500 1.25rem/1.25 var(--font, inherit); overflow-wrap: anywhere; color: var(--ink); }
+.lb-chead-tx b { font: 500 1.25rem/1.25 var(--font, inherit); overflow-wrap: break-word; color: var(--ink); }
 .lb-chead-tx small { color: var(--ink-dim); font-size: 0.8125rem; }
 .lb-orig { text-align: start; unicode-bidi: plaintext; }
 .lb-stem, .lb-count { color: var(--ink-dim); font-weight: 400; }
@@ -422,7 +428,7 @@
 /* under 360 px the portrait gives its width to the title (the composer is named in the line below) */
 .pc-portrait { display: contents; }
 @media (max-width: 359px) { .pc-portrait { display: none; } }
-:root:root .pc-title h1 { font-size: 1.25rem; line-height: 1.25; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+:root:root .pc-title h1 { font-size: 1.25rem; line-height: 1.25; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
 .pc-title small { font-size: 0.8125rem; line-height: 1.3; color: var(--ink-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* §6.8 Community signed out: one calm empty state */
 .k-card.fr-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 24px 16px; }

@@ -2607,7 +2607,7 @@ button.chip.on {
   min-width: 0;
   margin: 0;
   font-size: 1.15rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .missing-sheet .ms-stars {
   display: flex;
@@ -2748,7 +2748,7 @@ button.chip.on {
 .coach-end .coach-xp { font-family: var(--display); font-size: 22px; margin: 4px 0 10px; }
 /* S-151: the shared end-of-session summary inside the coach's end (the piece summary's pc-sum look) */
 .coach-end .drill-sum { text-align: start; margin: 4px 0 10px; gap: 8px; }
-.coach-end .drill-sum .pc-sum-lines li { overflow-wrap: anywhere; }
+.coach-end .drill-sum .pc-sum-lines li { overflow-wrap: break-word; }
 .take-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 .take-start .btn.mega { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hear-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; }

@@ -326,7 +326,7 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
   if (a.status !== 'started' || a.interim) return noLevelWords(a, lang);
   const he = lang === 'he';
   // §4.2 a first level waiting for its round says so (the evidence line under it counted toward a level already reached)
-  if (a.round && !a.round.retryIn) return he ? `מוכנים לרמה ${a.round.tier}: נשאר סבב` : `Ready for Level ${a.round.tier}: one round to go`;
+  if (a.round && !a.round.retryIn) return he ? `מוכנים לרמה ${a.round.tier}` : `Ready for Level ${a.round.tier}`;
   // SPEC-REPERTOIRE-READING §6: what is already there, never a zero
   if (a.rep) {
     const r = a.rep;
@@ -336,10 +336,10 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
     if (r.refresh) out.push(he ? `${r.refresh} מוכנות לרענון` : `${r.refresh} ready for a refresh`);
     if (out.length) return out.join(' · ');
   }
-  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} ימים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} on ${a.fresh.needDays} days`;
+  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
   const parts = [he ? 'התחלתם' : 'Started'];
   if (a.passed) parts.push(he ? `${a.passed} עברו` : `${a.passed} passed`);
-  if (a.waiting) parts.push(he ? `${a.waiting} מחכים ליום נוסף` : `${a.waiting} waiting for a second day`);
+  if (a.waiting) parts.push(he ? `${a.waiting} מחכים לסשן נוסף` : `${a.waiting} waiting for a second session`);
   return parts.join(' · ');
 }
 
@@ -356,7 +356,7 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
 export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'> & Partial<Pick<AreaRow, 'round'>>, lang: Lang): string {
   const he = lang === 'he';
   const out: string[] = [];
-  if (a.waiting) out.push(he ? `${a.waiting} תרגילים כבר נקיים ביעד: ביצוע נקי אחד ביום אחר מעביר כל אחד מהם.` : `${a.waiting} ${a.waiting === 1 ? 'exercise is' : 'exercises are'} already clean at the target: one clean take on another day passes each.`);
+  if (a.waiting) out.push(he ? `${a.waiting} תרגילים כבר נקיים ביעד: ביצוע נקי אחד בסשן אחר מעביר כל אחד מהם.` : `${a.waiting} ${a.waiting === 1 ? 'exercise is' : 'exercises are'} already clean at the target: one clean take in another session passes each.`);
   const b = a.bar;
   if (b) {
     const more = Math.max(0, b.need - b.have);
