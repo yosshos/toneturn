@@ -13,7 +13,7 @@ import { isGuitarDrill } from '../engine/drills/events';
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { midi } from '../speech/midi';
 import { inputState, watchMidiLoss } from '../speech/inputSource';
-import { InputSourceChip, MidiGuardLine, useInputDecision } from './InputSource';
+import { connectKeyboard, MidiGuardLine, useInputDecision } from './InputSource';
 import { analyzeGuitarFree, guitarFreeProgress } from '../engine/drills/guitarFree';
 import { logGuitarTake } from '../engine/drills/guitarCalib';
 import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '../engine/midiGuitar';
@@ -275,8 +275,9 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
         </p>
       )}
       {on && <InputWatchdog lang={lang} mode={checkMode} arm={armAt ? { start: armAt, due: armAt + 2000 } : null} />}
-      {!on && <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !isGuitarDrill(drill)} />}
-      {!on && (midiMissing ? <MidiGuardLine lang={lang} expected={inputState().expected} lost={lostMidi} onMic={() => (setLostMidi(false), setMicPick((x) => x + 1))} /> : input.reason !== 'sung' && !isGuitarDrill(drill) && !byMidi && <InputSourceChip d={input} lang={lang} />)}
+      {/* 2026-12-09: the strip is the take's ONE input line (it names the source; the microphone's MIDI link asks for the
+          keyboard at once where the browser could use one) — no second chip under it */}
+      {!on && (midiMissing ? <MidiGuardLine lang={lang} expected={inputState().expected} lost={lostMidi} onMic={() => (setLostMidi(false), setMicPick((x) => x + 1))} /> : <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !isGuitarDrill(drill)} onConnect={input.src === 'mic' && input.reason === 'no-keyboard' && midi.supported && !midi.enabled ? () => void connectKeyboard() : undefined} />)}
       {on ? (
         <div className="take-start">
           {theory.icon}

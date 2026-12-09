@@ -47,6 +47,8 @@ export function PocketMeter({ live, phase, beat, meter, countIn = meter, lang, i
   const { counted, left } = countInCell(phase === 'count' ? Math.max(0, beat) : -1, meter, countIn);
   const he = lang === 'he';
   const hands = phase === 'play' && rows.some((r) => r.key === 'L') && live?.hands && live.hands.abs > HANDS_CHIP_MS ? live.hands : null;
+  // nothing to show before the take (the host shows the tempo itself): no empty row
+  if (phase === 'ready' && idle === null) return null;
   return (
     <div className={`drill-beat pocket ${phase}`} dir="ltr" data-pocket={phase} data-pocket-rows={rows.length || undefined} data-pocket-mean={live?.mean === null || live?.mean === undefined ? undefined : Math.round(live.mean)} data-streak={live?.streak ?? undefined}>
       {/* The count-in, spoken once a beat (the strip itself is hidden from screen readers). */}

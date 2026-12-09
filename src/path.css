@@ -2205,10 +2205,16 @@ button.chip.on {
 .pc-heat span.now { outline: 2px solid var(--ink); outline-offset: 0; }
 /* 2026-12-08 (balanced): the weakest segment under the strip; the reason line and its one choice */
 .pc-heat span.weak { box-shadow: inset 0 -3px 0 var(--ink-dim); }
-.pc-why { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.pc-why .field-hint { margin: 0; }
-/* 2026-12-09: what opens the next part / raises the run tempo — one quiet line, wraps rather than cuts */
-.pc-gate { margin: 0; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-dim); overflow-wrap: anywhere; }
+/* 2026-12-09 (owner: "After one run" broke into two lines beside the reason): the reason takes the room left beside its
+   one choice (a kit Button, never wrapping); under ~10em left, the choice moves to its own row instead */
+.pc-why { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+.pc-why .field-hint { margin: 0; flex: 1 1 10em; min-width: 0; max-width: 36em; }
+.pc-why > .k-btn { flex: none; margin-inline-start: auto; }
+/* wide: the choice right after the reason, not across the screen */
+@media (min-width: 900px) { .pc-why .field-hint { flex: 0 1 auto; } .pc-why > .k-btn { margin-inline-start: 0; } }
+/* 2026-12-09: what opens the next part / raises the run tempo — one quiet line in the reason line's own style (one
+   hint style on the take screen), wraps at spaces rather than cuts */
+.pc-gate { margin: 0; overflow-wrap: break-word; }
 .pc-task { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .pc-task small { color: var(--ink-dim); }
 .pc-coach { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, var(--mint)) 10%, transparent); }
@@ -2216,7 +2222,10 @@ button.chip.on {
 .pc-issue { margin: 0; padding: 6px 10px; border-radius: 10px; border-inline-start: 3px solid #d6337a; background: color-mix(in srgb, #d6337a 7%, transparent); font-size: 0.95em; }
 /* the result stays on screen while Toni speaks; the next take starts by itself ("Next" skips the wait) */
 .pc-take.wait { pointer-events: none; opacity: 0.7; transition: opacity 0.2s; }
-.pc-next { align-self: center; }
+/* 2026-12-09: "Next" sits beside the result line it skips (under Play it fell below a 320 px screen) */
+.pc-coach-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pc-coach-row > .pc-coach { flex: 1 1 auto; min-width: 0; }
+.pc-coach-row > .k-btn { flex: none; margin-inline-start: auto; }
 /* owner 2026-12-04: the rest prompt — a small question that holds the session; the end-of-session debrief */
 .pc-rest-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(20, 12, 40, 0.32); }
 .pc-rest { min-width: 240px; max-width: 320px; padding: 16px 18px; border-radius: 14px; background: var(--card, #fff); color: var(--ink, #1e1033); box-shadow: 0 10px 30px rgba(20, 12, 40, 0.25); }
@@ -2783,7 +2792,11 @@ button.chip.on {
   .pc-practice.pc-fit > .score-view { flex: 1 1 0; min-height: 88px; max-height: none; }
   .pc-practice.pc-fit .pc-pausebar .btn { min-height: 44px; }
 }
-.pc-practice .pc-task { flex-wrap: nowrap; min-width: 0; }
-.pc-practice .pc-task > b { flex: none; white-space: nowrap; }
-.pc-practice .pc-task > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the task line: the label, then the passage and tempo, then (a trouble spot) "Play in time". 2026-12-09 (a long label —
+   "Hands together, slowly, no tempo" — clipped the passage to "ba…" and pushed "Play in time" off a 320 px screen):
+   each part stays whole on its line; when they do not fit side by side the passage moves under the label */
+.pc-practice .pc-task { flex-wrap: wrap; min-width: 0; column-gap: 10px; row-gap: 2px; }
+.pc-practice .pc-task > b { flex: 0 1 auto; min-width: 0; }
+.pc-practice .pc-task > span { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-practice .pc-task > .k-btn { flex: none; }
 .kit-warn.kit-warn-1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.8125rem; line-height: 1.3; padding-block: 6px; }

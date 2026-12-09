@@ -1,17 +1,11 @@
 /* The classical library and the staged piece flow (RESEARCH-CLASSICAL-PIECES-2026-12-01). Paper language: tonal
    sheets, no outlines beyond the shared stroke, phone first; wide screens get a two-column list. */
 
-/* the ten stages: a strip of small sheets, the current one inked, the memory mark set apart */
-.cl-stages { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
-.cl-stages ol { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; flex: none; }
-.cl-stages li { width: 12px; height: 8px; border-radius: 3px; background: color-mix(in srgb, var(--ink, #1d1530) 10%, transparent); }
-.cl-stages li.done { background: color-mix(in srgb, var(--accent, var(--mint, #12c9b4)) 70%, transparent); }
-.cl-stages li.now { background: var(--ink, #1d1530); }
-.cl-stages li.mark { border-radius: 50%; width: 8px; margin-inline: 2px; }
-.cl-stages span { min-width: 0; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cl-stages small { color: var(--ink-dim, #6b6380); font-variant-numeric: tabular-nums; }
-/* a narrow phone: smaller stage marks so the stage name is read whole */
-@media (max-width: 359px) { .cl-stages { gap: 6px; } .cl-stages ol { gap: 2px; } .cl-stages li { width: 7px; } .cl-stages li.mark { width: 7px; margin-inline: 1px; } }
+/* the piece's stage: one short label, its name and n/10 (2026-12-09: the ten marks are gone; the take screen's one strip
+   is the share of the piece, .pc-prog) */
+.cl-stages { margin: 2px 0 6px; font-size: 0.8125rem; line-height: 1.3; white-space: nowrap; }
+.cl-stages b { font-weight: 600; }
+.cl-stages small { color: var(--ink-dim, #6b6380); font-size: inherit; font-variant-numeric: tabular-nums; }
 
 /* meet the piece: the map of chunks */
 .cl-sub { margin: 10px 0 4px; font-size: 0.95rem; }
@@ -81,14 +75,14 @@
 .rs-gate { max-width: 520px; margin: 0 auto; }
 .rs-gate ul { margin: 0 0 4px; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 0.9375rem; line-height: 1.45; }
 .rs-gate .rs-gate-act { display: grid; gap: 8px; margin-top: 14px; }
-.pc-striprow { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pc-striprow > .cl-stages { flex: 0 1 auto; min-width: 0; }
-/* a 320 px take screen: the stage's name is the task row's first word already; the status beside the marks reads whole */
-@media (max-width: 359px) { .pc-fit .pc-striprow > .cl-stages > span { display: none; } }
-.pc-striprow > .pc-rep-in { flex: 1 0 auto; text-align: end; margin: 2px 0 6px; white-space: nowrap; }
-/* 2026-12-09 the piece's progress as one strip: playable share filled, this take's passage outlined, the weakest part underlined */
-.pc-prog { position: relative; height: 6px; margin-bottom: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
-.pc-prog > i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
-.pc-prog-fill { left: 0; background: color-mix(in srgb, var(--c2-acc, #6250d6) 45%, var(--card, #fff)); }
-.pc-prog-now { top: auto !important; bottom: -5px !important; height: 3px; min-width: 6px; background: var(--ink); }
-.pc-prog-weak { background: color-mix(in srgb, var(--pink, #d6337a) 55%, transparent); }
+/* the stage label and the repertoire status share one line above the strip; a long pair wraps the status under it
+   (each part whole, never clipped) */
+.pc-striprow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; min-width: 0; margin: 2px 0 4px; }
+.pc-striprow > .cl-stages { margin: 0; }
+.pc-striprow > .pc-rep-in { margin: 0; text-align: end; white-space: nowrap; }
+/* 2026-12-09 the piece's progress as ONE thin strip (owner: no tick forest, no second meter): the playable share in a
+   light tone, this take's passage in the accent, inside the same 6 px bar */
+.pc-prog { position: relative; height: 6px; margin-bottom: 4px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.pc-prog > i { position: absolute; top: 0; bottom: 0; }
+.pc-prog-fill { left: 0; background: color-mix(in srgb, var(--c2-acc, #6250d6) 35%, var(--card, #fff)); }
+.pc-prog-now { min-width: 6px; border-radius: 3px; background: var(--c2-acc, #6250d6); }

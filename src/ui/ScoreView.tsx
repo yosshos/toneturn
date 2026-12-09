@@ -571,7 +571,8 @@ export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
     [head('#c25a12'), he ? 'מוקדם' : 'Early'],
     [head('#6d28d9'), he ? 'מאוחר' : 'Late'],
     [head('#fff', '#d6337a'), he ? 'לא ניגנתם' : 'Not played'],
-    [head('#d6337a'), he ? 'ניגנתם (שגוי)' : 'You played (wrong)'],
+    // 2026-12-09: a short label, so the legend is one line on a phone ("You played (wrong)" wrapped alone to a second line)
+    [head('#d6337a'), he ? 'תו שגוי' : 'Wrong note'],
   ];
   return (
     <p className="mark-legend" data-score-legend="1">
