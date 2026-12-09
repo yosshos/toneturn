@@ -41,13 +41,17 @@ export const isQuality = (q: Quality) => q === 'edge' || q === 'consolidation';
 
 // ------------------------------------------------------------------ routes → kinds
 
-/** Screens that are not practice (menus, lists, settings, reading, the tuner). Anything else counts as a game. */
+/** Screens that are not practice (menus, lists, settings, reading, the tuner). Owner 2026-12-09: unknown screens are
+ *  NOT practice (they booked phantom "Games" sessions: the library, Me, All tools) — every route is named in one of the
+ *  three tables (tests/routeKindComplete.test.ts). */
 const NOT_PRACTICE = new Set([
   'intake', 'studio', 'home', 'path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'learned',
   'repertoire', 'workout', 'workoutrun', 'insights', 'welcome', 'coursestart', 'plans', 'admin', 'land', 'tuner', 'mixer', 'classes', 'exams',
   'depth', 'chordfinder', 'duel', 'diary', 'recordings',
   // Encore v2: the teacher's phrase sheet and the student's assignment page (the practice itself runs in Encore)
   'teach',
+  // owner 2026-12-09: browsing screens that booked phantom game time
+  'me', 'alltools', 'challenges', 'classical',
 ]);
 const ROUTE_KIND: Record<string, PracticeKind> = {
   // TV §4.2.2: the progression puzzle's time is games time ("Other measured practice"), never an Ear bucket
@@ -55,14 +59,21 @@ const ROUTE_KIND: Record<string, PracticeKind> = {
   drills: 'technique', licks: 'technique',
   vocal: 'vocal', singalong: 'vocal', perform: 'vocal', singinterval: 'vocal', holdnote: 'vocal',
   mysong: 'song', playback: 'song', slowdown: 'song', songs: 'song',
-  charts: 'chart', pieces: 'piece', improv: 'improv',
+  charts: 'chart', pieces: 'piece', improv: 'improv', encore: 'technique', earround: 'ear',
   transcribe: 'ear', 'transcribe-coach': 'ear',
   metronome: 'tool', drone: 'tool', chordbuilder: 'tool',
 };
-/** The kind of practice a screen is, or null when the screen is not practice (the clock does not run there). */
+/** The game screens (their time is games time). */
+export const GAME_ROUTES: ReadonlySet<string> = new Set([
+  'game', 'duelplay', 'online', 'ghost', 'truefalse', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'groove', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'kitread', 'namegroove', 'guidetone', 'call5432', 'enclosure', 'crossword', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'whichpair', 'mirror', 'tonnetz', 'euclid',
+]);
+export const NOT_PRACTICE_ROUTES: ReadonlySet<string> = NOT_PRACTICE;
+export const ROUTE_KINDS: Readonly<Record<string, PracticeKind>> = ROUTE_KIND;
+/** The kind of practice a screen is, or null when the screen is not practice (the clock does not run there). An
+ *  unnamed screen is not practice (never a phantom game). */
 export function kindOfRoute(route: string | null | undefined): PracticeKind | null {
   if (!route || NOT_PRACTICE.has(route)) return null;
-  return ROUTE_KIND[route] ?? 'game';
+  return ROUTE_KIND[route] ?? (GAME_ROUTES.has(route) ? 'game' : null);
 }
 /** Time left on a screen without a recorded take: its usual quality. */
 export const defaultQuality = (k: PracticeKind): Quality => (k === 'offapp' ? 'offapp' : k === 'lesson' || k === 'technique' || k === 'ear' || k === 'vocal' ? 'edge' : 'run');
