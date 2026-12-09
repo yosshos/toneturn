@@ -17,6 +17,7 @@ import { LineIcon } from './LineIcon';
 import { ComposerPortrait } from './ComposerPortrait';
 import { setRoundIntent } from './repRound';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
+import type { Period } from '../engine/library/schema';
 
 type Lang = 'en' | 'he';
 
@@ -31,7 +32,31 @@ export const keyName = (pc: number | null | undefined): string | null => (pc ===
 
 const CLS: Record<CharClass, { en: string; he: string }> = { A: { en: 'Agile', he: 'זריזה' }, B: { en: 'Lyrical', he: 'לירית' }, C: { en: 'Other style', he: 'סגנון אחר' } };
 /** SPEC-AREA-MEASURE §3.12: a piece with no class reads "Untagged" (it fills no class until tagged). */
-export const clsName = (c: CharClass | undefined, lang: Lang): string => (c ? CLS[c][lang] : lang === 'he' ? 'ללא תיוג' : 'Untagged');
+/** A library piece's catalogue line beside its title. In English a catalogue that only repeats the title ("Wall Street
+ *  Rag (1909)" under "Wall Street Rag", ignoring case and punctuation) shows just the year; in Hebrew the original
+ *  title is kept (the card's title is the translation). */
+export function catalogueText(it: { catalogue: string; title: { en: string; he: string }; published?: number }, lang: Lang): string {
+  if (lang !== 'en') return it.catalogue;
+  const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const m = /^(.*?)\s*\((\d{4})\)\s*$/.exec(it.catalogue);
+  const head = m ? m[1] : it.catalogue;
+  if (!norm(head) || norm(head) !== norm(it.title.en)) return it.catalogue;
+  return m ? m[2] : it.published ? String(it.published) : '';
+}
+/** A library period's name (the library's period filter, the cards' style label). */
+export const PERIOD: Record<Period, { en: string; he: string }> = {
+  renaissance: { en: 'Renaissance', he: 'רנסנס' },
+  baroque: { en: 'Baroque', he: 'בארוק' },
+  classical: { en: 'Classical era', he: 'התקופה הקלאסית' },
+  romantic: { en: 'Romantic', he: 'רומנטי' },
+  impressionist: { en: 'Impressionist', he: 'אימפרסיוניסטי' },
+  modern: { en: 'Early modern', he: 'מודרני מוקדם' },
+  'jazz-roots': { en: 'Jazz roots', he: 'שורשי הג׳אז' },
+};
+/** A card's character label. Class C ("another style") names the record's own period when it has one ("Jazz roots" on
+ *  a rag, owner 2026-12-09), never the bare "Other style"; the filters and the tag picker keep the class names. */
+export const clsName = (c: CharClass | undefined, lang: Lang, period?: string): string =>
+  c === 'C' && period && period in PERIOD ? PERIOD[period as Period][lang] : c ? CLS[c][lang] : lang === 'he' ? 'ללא תיוג' : 'Untagged';
 
 /** Level N in words; Level 0 reads "First steps" (never a zero). */
 export const levelWord = (n: number, lang: Lang): string => (n <= 0 ? (lang === 'he' ? 'צעדים ראשונים' : 'First steps') : lang === 'he' ? `רמה ${n}` : `Level ${n}`);
@@ -205,7 +230,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
         name={<span dir="auto">{it.title[lang]}</span>}
         hint={
           <>
-            {lp && lp.state.state === 'learning' ? <span data-rep-pick-learning="1">{he ? 'בלמידה' : 'Learning'}</span> : <span>{clsName(p.cls, lang)}</span>}
+            {lp && lp.state.state === 'learning' ? <span data-rep-pick-learning="1">{he ? 'בלמידה' : 'Learning'}</span> : <span>{clsName(p.cls, lang, it.period)}</span>}
             {k && (
               <>
                 {' · '}

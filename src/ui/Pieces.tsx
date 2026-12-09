@@ -52,7 +52,7 @@ import { Icon } from './icons';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { performanceRuns, type CharClass } from '../engine/piece/repState';
-import { clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, repPageLines, RepShelfTop, softLine } from './RepShelf';
+import { catalogueText, clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, repPageLines, RepShelfTop, softLine } from './RepShelf';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
 import { Button, Card } from './kit';
@@ -188,8 +188,8 @@ const TX = {
     bars: 'bars', tempo: '♩ =', loop: 'Fix this bar', seam: 'The join', join: 'Put it together', warm: 'Warm-up', burst: 'One burst at full tempo', spot: 'The hard spot', chunk1: 'Next part', trouble: 'The bar that keeps tripping you',
     done: 'You can play the whole piece at the target tempo.', again: 'Again', minutes: 'min today',
     review: 'Review run', reviewDue: 'Review due', nextReview: 'Next review',
-    library: 'Classical library', libraryHint: 'Public-domain pieces in our own engraving, learned stage by stage.', grade: 'Level',
-    guitarLibrary: 'Classical guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
+    library: 'Library', libraryHint: 'Public-domain pieces in our own engraving, learned stage by stage.', grade: 'Level',
+    guitarLibrary: 'Guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
   },
   he: {
     title: 'היצירות שלי', add: 'להוסיף יצירה', none: 'עדיין אין יצירות.',
@@ -197,8 +197,8 @@ const TX = {
     bars: 'תיבות', tempo: '♩ =', loop: 'לתקן את התיבה הזו', seam: 'החיבור', join: 'לחבר הכול', warm: 'חימום', burst: 'פרץ אחד בטמפו המלא', spot: 'המקום הקשה', chunk1: 'החלק הבא', trouble: 'התיבה שחוזרת להכשיל',
     done: 'אתם מנגנים את כל היצירה בטמפו היעד.', again: 'שוב', minutes: 'דק׳ היום',
     review: 'ניגון חזרה', reviewDue: 'חזרה היום', nextReview: 'החזרה הבאה',
-    library: 'ספרייה קלאסית', libraryHint: 'יצירות בנחלת הכלל, בתווים שכתבנו בעצמנו, שלב אחרי שלב.', grade: 'רמה',
-    guitarLibrary: 'ספרייה קלאסית לגיטרה', guitarHint: 'יצירות לגיטרה בנחלת הכלל, שלב אחרי שלב; המיקרופון מקשיב לצלילים ולזמן.', libraryEmpty: 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.',
+    library: 'ספרייה', libraryHint: 'יצירות בנחלת הכלל, בתווים שכתבנו בעצמנו, שלב אחרי שלב.', grade: 'רמה',
+    guitarLibrary: 'ספרייה לגיטרה', guitarHint: 'יצירות לגיטרה בנחלת הכלל, שלב אחרי שלב; המיקרופון מקשיב לצלילים ולזמן.', libraryEmpty: 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.',
   },
 };
 
@@ -592,7 +592,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
                   <span className="pc-name">
                     <b dir="auto">{it.title[lang]}</b>
                     <small dir="auto">
-                      {it.composer[lang]} · <bdi>{it.catalogue}</bdi>
+                      {it.composer[lang]} · <bdi>{catalogueText(it, lang)}</bdi>
                     </small>
                   </span>
                   <small>{pr?.stage ? STAGE_NAME[pr.stage][lang] : `${tx.grade} ${it.level}`}</small>
@@ -1411,9 +1411,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                   {p.composer}
                 </span>
               )}
-              {lib?.catalogue && (
+              {lib?.catalogue && catalogueText(lib, lang) && (
                 <span className="pc-cat" data-piece-cat="1">
-                  <bdi dir="ltr">{lib.catalogue}</bdi>
+                  <bdi dir="ltr">{catalogueText(lib, lang)}</bdi>
                 </span>
               )}
             </span>
