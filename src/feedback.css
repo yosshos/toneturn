@@ -448,3 +448,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
    only the sheet itself takes taps — leaving the exercise is always possible (course-start taste, any band drill). */
 .drums-gate-backdrop { pointer-events: none; }
 .drums-gate-backdrop .sheet.drums-gate { pointer-events: auto; }
+
+/* Owner 2026-12-09 (one time engine): a click that isn't full, said in one line before the take (DrillTake). */
+.click-notice { margin: 2px 0; text-align: center; font-size: 0.8125rem; line-height: 1.3; font-weight: 650; color: var(--ink-soft); }

@@ -37,7 +37,7 @@ import type { Diagram } from '../engine/lesson';
 import { GT } from '../i18n/guitarText';
 import { bandBass } from '../engine/drills/bassBand';
 import { drillBandHits, drillDrumHits, unisonLine } from '../engine/drills/bandTimeline';
-import { clickPlan, hasTimeline, staffLines, timeMapOf } from '../engine/drills/timeline';
+import { clickNotice, clickPlan, hasTimeline, staffLines, timeMapOf } from '../engine/drills/timeline';
 import { cursorBeatAt, frameLead } from '../engine/playhead';
 import { withProg } from '../engine/drills/progAnalyze';
 import { withHarmony, type ChromaFrame } from '../engine/drills/harmonyGrade';
@@ -1255,6 +1255,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   }, [drill.sound]);
   // B5: drums under the take only when the mic can't hear them (headphones, line-in, or a MIDI bass); else the click.
   const drums = !!(drill.drums || drill.band) && (useMidi || drumsOk === true);
+  const notice = clickNotice(drill);
   // A kit-only drum drill without a kit is blocked: no headphones question for a band it can't play under.
   const askDrums = !!(drill.drums || drill.band) && !useMidi && !drumBlocked && drumsOk === undefined && !!onDrums;
   const prep = usePrep(drill);
@@ -1823,6 +1824,13 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
       {/* Slice 5: velocity bars under the score (loudness / accent / velocity-evenness goals only). */}
       {/* 2026-12-09 (owner review): not on the microphone (it can't measure loudness), and not past 32 notes (a barcode) */}
       {velOn && (!pianoBlocked || fakeTakeOn()) && drill.notes.length <= 32 && <VelocityBars bars={velBars(drill, pocket?.perNote, cal)} />}
+      {/* Owner 2026-12-09 (one time engine): a click that isn't full says so in one line before the take (timeline.ts
+          clickNotice) — while ready and through the count-in; not with the drums / band keeping time in headphones. */}
+      {notice && phase !== 'play' && !drums && !drill.untimed && (
+        <p className="click-notice" data-click-notice={drill.click} dir="auto">
+          {notice[lang === 'he' ? 'he' : 'en']}
+        </p>
+      )}
       {/* Slice 5: the pocket meter replaces "Go!" and the beat dot (count-in cells, the needle, the streak). */}
       <PocketMeter
         live={pocket}

@@ -9,6 +9,7 @@
 // `bpm` always counts drill beats at the start of the take; the tempo map scales it from a bar on.
 
 import type { Drill } from './types';
+import { PHRASES, type T2 } from './coachPhrases';
 
 // ───────────────────────────── meters ─────────────────────────────
 
@@ -390,6 +391,48 @@ export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups
   const wood: number[] = [];
   if (drill.click === 'and' && !drums) for (let k = 0; k < Math.ceil(drill.beats); k++) wood.push(at(k + 0.5));
   return { clicks, wood, countIn, responseAt: lead, responseEnd: at(drill.beats + 1), at };
+}
+
+// ───────────────────────────── the click notice ─────────────────────────────
+
+/** A drill's click mode after the count-in. */
+export type ClickMode = NonNullable<Drill['click']>;
+type Gap = [number, number] | undefined;
+
+/** Does the click sound on every counted beat after the count-in? ('gap' / 'one' read `gap`; 'gap' without one is full.) */
+export const clickIsFull = (d: Pick<Drill, 'click' | 'gap'>): boolean => !d.click || d.click === 'all' || (d.click === 'gap' && !d.gap);
+
+const barsEn = (n: number) => (n === 1 ? 'one bar' : `${n} bars`);
+const barsHe = (n: number) => (n === 1 ? 'תיבה אחת' : `${n} תיבות`);
+/**
+ * Owner 2026-12-09 (one time engine): a click that isn't full is announced before the take, in one line. Every non-full
+ * mode has its notice here — a Record over the modes, so a new click mode without a notice does not compile. The coach's
+ * recorded phrases (coachPhrases click13 / click24 / clickOne / clickGap) where one says it exactly.
+ */
+const CLICK_NOTICE: Record<Exclude<ClickMode, 'all'>, (gap: Gap) => T2> = {
+  '13': () => PHRASES.click13,
+  '24': () => PHRASES.click24,
+  one: (g) =>
+    !g
+      ? PHRASES.clickOne
+      : g[0] === 1 && g[1] === 1
+        ? { en: 'The click only on 1, every other bar.', he: 'הקליק רק על 1, תיבה כן ותיבה לא.' }
+        : { en: `The click only on 1: ${barsEn(g[0])} on, ${barsEn(g[1])} off.`, he: `הקליק רק על 1: ${barsHe(g[0])} עם, ${barsHe(g[1])} בלי.` },
+  gap: (g) =>
+    !g || (g[0] === 1 && g[1] === 1)
+      ? PHRASES.clickGap
+      : { en: `${barsEn(g[0])[0].toUpperCase()}${barsEn(g[0]).slice(1)} with the click, ${barsEn(g[1])} without.`, he: `${barsHe(g[0])} עם קליק, ${barsHe(g[1])} בלי.` },
+  and: () => ({ en: 'The click only on the "and"s.', he: 'הקליק רק על ה״וְ״.' }),
+  fade: () => ({ en: 'The click fades out after two bars.', he: 'הקליק נעלם אחרי שתי תיבות.' }),
+};
+
+/**
+ * The one-line notice a take's click needs (null = the click is full). The drill's own `clickNotice` wins (a family that
+ * says it better); else the engine's line for the mode. DrillTake shows it before every take (`data-click-notice`).
+ */
+export function clickNotice(d: Pick<Drill, 'click' | 'gap' | 'clickNotice'>): T2 | null {
+  if (clickIsFull(d)) return null;
+  return d.clickNotice ?? CLICK_NOTICE[d.click as Exclude<ClickMode, 'all'>](d.gap);
 }
 
 // ───────────────────────────── notation bars ─────────────────────────────
