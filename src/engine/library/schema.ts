@@ -129,6 +129,10 @@ export interface LibraryMeta {
   level: number;
   /** What the level rests on when it is only a hint ("≈ ABRSM grade 3 (from memory, unverified)"). */
   levelBasis?: string;
+  /** SPEC-REPERTOIRE-READING §5: a checked label's source (absent = a hint); content/library/pieceLabels.ts holds them. */
+  levelSource?: LevelSource;
+  /** SPEC-REPERTOIRE-READING §2.6: the character class (A agile, B lyrical, C other); absent = derived from the tags. */
+  character?: 'A' | 'B' | 'C';
   /** A publication year no later than the work's first publication (rule 1). */
   published: number;
   /** What `published` rests on: the first edition, or the dated public-domain edition the notes were checked against. */
@@ -161,6 +165,15 @@ export interface LibraryMeta {
   /** Études: the technique family (default: the first tag that maps into a technique family). */
   family?: FamilyId;
   notes: NoteSource;
+}
+
+/** Where a checked level comes from (SPEC-REPERTOIRE-READING §2.3 calibration set, §5). */
+export interface LevelSource {
+  kind: 'henle' | 'abrsm' | 'trinity' | 'rcm' | 'owner' | 'hint';
+  /** The listing or edition ("ABRSM Piano 2025–2026 Grade 3 A2", "Henle HN 1234 level 3"). */
+  ref: string;
+  /** The day it was checked (YYYY-MM-DD). */
+  checked: string;
 }
 
 export interface LibraryItem extends LibraryMeta {
