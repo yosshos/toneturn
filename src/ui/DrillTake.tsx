@@ -1156,7 +1156,7 @@ function usePrep(drill: Drill): { left: number; skip: () => void } {
 /** Owner 2026-12-03: a note this long before beat 0 (at most half a beat) still counts — early, not missing. */
 export const PRE_ROLL_MS = 250;
 
-export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, kit, hold = false, autoStart = false, liveMarks = false, onLive, onCount, onHeard, hear = true, brief, briefAutoMs, cal: calIn, help }: { /** Owner 2026-12-03 (the piece coach): Toni is speaking / the last result is on screen: a note on the keyboard does not start the take (only Play does). */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none, e.g. a level test). */ help?: TheoryTarget | null; /** Owner 2026-11-26 (continuous practice): an open brief in a flowing run starts by itself after this long (the card shows a countdown; Ready or a note starts it sooner). */ briefAutoMs?: number; /** Owner 2026-11-24 (taskBrief.ts): the task's brief — open (a new kind: the card, and the count-in waits for Ready, never auto-starts) or only the compact line during the take. */ brief?: BriefProp; /** The Listen button beside Play (off in a level test: reading is measured). */ hear?: boolean; /** The count-in is running (true) or not: the score's first head pulses. */ onCount?: (on: boolean) => void; /** Rule-card items (§4.7 note roles): the improvised notes heard so far, in beats (null when the take ends). */ onHeard?: (notes: { beat: number; midi: number }[] | null) => void; /** Slice 5: grade each note as it is played and hand the marks to the score (practice); off = calm (the meter only). */ liveMarks?: boolean; /** The running take's settled notes (null when it ends). */ onLive?: (l: LiveTake | null) => void; /** Owner 2026-11-13: "Again" starts the take at once (count-in), no second Play press. */ autoStart?: boolean; drill: Drill; bpm: number; lang: Lang; cal: DrillCalibration; /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the third argument is the take's raw microphone frames (absent on MIDI / untimed takes). */ onDone: (m: TakeMetrics, played: PlayedNote[], frames?: readonly { t: number; hz: number | null }[]) => void; /** Beat index of the take (after the count-in; −1 when idle) — for a score cursor. */ onBeat?: (beat: number) => void; /** B5: headphones / line-in confirmed (undefined = never asked). An audio-routing choice only — it never passes anything. */ drumsOk?: boolean; onDrums?: (headphones: boolean) => void; /** Drums: the player's kit (map, velocity bands, practice-pad mode). */ kit?: KitProfile }) {
+export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, kit, hold = false, autoStart = false, liveMarks = false, onLive, onCount, onHeard, hear = true, brief, briefAutoMs, cal: calIn, help, tempoShown = false }: { /** The host's task line already shows the take's tempo (the piece coach: "♩ = 82 / 140"): no second "♩ = 82" before the take. */ tempoShown?: boolean; /** Owner 2026-12-03 (the piece coach): Toni is speaking / the last result is on screen: a note on the keyboard does not start the take (only Play does). */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none, e.g. a level test). */ help?: TheoryTarget | null; /** Owner 2026-11-26 (continuous practice): an open brief in a flowing run starts by itself after this long (the card shows a countdown; Ready or a note starts it sooner). */ briefAutoMs?: number; /** Owner 2026-11-24 (taskBrief.ts): the task's brief — open (a new kind: the card, and the count-in waits for Ready, never auto-starts) or only the compact line during the take. */ brief?: BriefProp; /** The Listen button beside Play (off in a level test: reading is measured). */ hear?: boolean; /** The count-in is running (true) or not: the score's first head pulses. */ onCount?: (on: boolean) => void; /** Rule-card items (§4.7 note roles): the improvised notes heard so far, in beats (null when the take ends). */ onHeard?: (notes: { beat: number; midi: number }[] | null) => void; /** Slice 5: grade each note as it is played and hand the marks to the score (practice); off = calm (the meter only). */ liveMarks?: boolean; /** The running take's settled notes (null when it ends). */ onLive?: (l: LiveTake | null) => void; /** Owner 2026-11-13: "Again" starts the take at once (count-in), no second Play press. */ autoStart?: boolean; drill: Drill; bpm: number; lang: Lang; cal: DrillCalibration; /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the third argument is the take's raw microphone frames (absent on MIDI / untimed takes). */ onDone: (m: TakeMetrics, played: PlayedNote[], frames?: readonly { t: number; hz: number | null }[]) => void; /** Beat index of the take (after the count-in; −1 when idle) — for a score cursor. */ onBeat?: (beat: number) => void; /** B5: headphones / line-in confirmed (undefined = never asked). An audio-routing choice only — it never passes anything. */ drumsOk?: boolean; onDrums?: (headphones: boolean) => void; /** Drums: the player's kit (map, velocity bands, practice-pad mode). */ kit?: KitProfile }) {
   onDone = useKeptTakes(drill, bpm, onDone); // My recordings: every take is kept, mic takes with their audio (SPEC-PHRASE-STUDIO §6.1)
   const tx = TX[lang];
   const [phase, setPhase] = useState<'ready' | 'count' | 'play'>('ready');
@@ -1830,9 +1830,11 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         lang={lang}
         rows={markable ? rowKeys : []}
         idle={
-          <bdi dir="ltr">
-            {drill.pulse === 8 ? '♪' : tx.bpm} = {bpm}
-          </bdi>
+          tempoShown ? null : (
+            <bdi dir="ltr">
+              {drill.pulse === 8 ? '♪' : tx.bpm} = {bpm}
+            </bdi>
+          )
         }
       />
       {phase === 'ready' && (drill.drums || drill.band) && !askDrums && !useMidi && !drumBlocked && onDrums && (
@@ -1898,7 +1900,10 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
               {lang === 'he' ? 'התבנית עוד לא נבדקה בידי מורה.' : 'Pattern not yet teacher-checked.'}
             </p>
           )}
-          {checkMode && !midiMissing && !calNeeded && <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !isGuitarDrill(drill)} />}
+          {/* 2026-12-09 (owner: "MIDI: Test Keys" in the strip and again on a line under it): the strip is the take's ONE
+              input line — it names the source ("MIDI: <device>", or the microphone with its meter); a keys take on the
+              microphone in a browser that could use MIDI gets its one-tap connect on the strip's MIDI link */}
+          {checkMode && !midiMissing && !calNeeded && <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !isGuitarDrill(drill)} onConnect={input.src === 'mic' && input.reason === 'no-keyboard' && canConnect ? () => void connectKeyboard() : undefined} />}
           {guitarItem && (useMidi || input.reason === 'guitar-mic') && (
             // B7: which input the guitar take listens to, and the other one a tap away (never a silent switch).
             <p className="field-hint guitar-input" data-guitar-input={useMidi ? 'midi' : 'mic'}>
@@ -1920,9 +1925,10 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
           {midiMissing ? (
             <MidiGuardLine lang={lang === 'he' ? 'he' : 'en'} expected={inputState().expected} lost={lostMidi} onMic={() => (setLostMidi(false), setMicPick((x) => x + 1))} />
           ) : (
-            // owner 2026-12-08: the take screen names the input in use — the MIDI keyboard too ("MIDI: <device>")
-            // (an item the microphone can't measure says so once, in its MIDI line above, with the connect action)
-            !guitarItem && !drum && !drill.sung && !pianoBlocked && <InputSourceChip d={input} lang={lang === 'he' ? 'he' : 'en'} />
+            // owner 2026-12-08: the take screen names the input in use — the MIDI keyboard too ("MIDI: <device>"); the
+            // strip above does that whenever it is shown, so this chip only stands in where there is no strip (the
+            // one-time timing check); an item the microphone can't measure says so once, in its MIDI line above
+            !(checkMode && !calNeeded) && !guitarItem && !drum && !drill.sung && !pianoBlocked && <InputSourceChip d={input} lang={lang === 'he' ? 'he' : 'en'} />
           )}
           {calNeeded && !midiMissing && !drumBlocked && !pianoBlocked ? (
             // ZOOMOUT-B: once per device route, before the first timed take; saving never starts the take (Ready does)

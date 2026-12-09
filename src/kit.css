@@ -428,8 +428,21 @@
 /* under 360 px the portrait gives its width to the title (the composer is named in the line below) */
 .pc-portrait { display: contents; }
 @media (max-width: 359px) { .pc-portrait { display: none; } }
-:root:root .pc-title h1 { font-size: 1.25rem; line-height: 1.25; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
-.pc-title small { font-size: 0.8125rem; line-height: 1.3; color: var(--ink-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* 2026-12-09: never clamped (a chorale's "„Wachet auf, ruft uns die Stimme”" lost its end on a phone); a long title is
+   set a step smaller so it still takes two lines at most on a 320 px phone */
+:root:root .pc-title h1 { font-size: 1.25rem; line-height: 1.25; margin: 0; overflow-wrap: break-word; }
+:root:root .pc-title h1[data-long] { font-size: 0.9375rem; line-height: 1.3; }
+/* the meta line (owner 2026-12-09, "V Anh. 114" again): the composer and the catalogue are two flex items, never one
+   bidi run inside a clamped box. The catalogue is always whole: when the pair does not fit one line it moves to its own
+   line (wrapping at its spaces only if it alone is wider than the box); only the composer may end in an ellipsis (its
+   full name is the title). The "·" between them is each item's ::before, pulled 1em outside the box: the first item of
+   every line has its dot clipped, so no line starts or ends with a dangling separator. */
+.pc-meta { overflow: hidden; font-size: 0.8125rem; line-height: 1.3; color: var(--ink-dim); }
+.pc-meta-row { display: flex; flex-wrap: wrap; margin-inline-start: -1em; }
+.pc-meta-row > span { position: relative; box-sizing: border-box; min-width: 0; max-width: 100%; padding-inline-start: 1em; flex: 0 1 auto; }
+.pc-meta-row > span::before { content: '·'; position: absolute; inset-inline-start: 0; width: 1em; text-align: center; }
+.pc-meta .pc-composer { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-meta .pc-cat { overflow-wrap: break-word; }
 /* §6.8 Community signed out: one calm empty state */
 .k-card.fr-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 24px 16px; }
 .fr-empty b { font: 500 1.0625rem var(--font, inherit); }

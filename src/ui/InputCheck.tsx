@@ -251,15 +251,21 @@ function Led({ n }: { n: number }) {
   return <span key={n} className={`ic-led ${n > 0 ? 'blink' : ''}`} aria-hidden="true" data-ic-led={n} />;
 }
 
-function Links({ mode, lang, alsoMidi }: { mode: InputCheckMode; lang: Lang; alsoMidi?: boolean }) {
+function Links({ mode, lang, alsoMidi, onConnect }: { mode: InputCheckMode; lang: Lang; alsoMidi?: boolean; onConnect?: () => void }) {
   const tx = TX[lang];
   return (
     <span className="ic-links">
-      {alsoMidi && !isMidiMode(mode) && (
-        <a className="ic-link" href="#/settings/midi" title={tx.midiWhy} aria-label={tx.midiWhy} data-ic-link="midi">
-          <bdi>{tx.midiLink}</bdi>
-        </a>
-      )}
+      {alsoMidi && !isMidiMode(mode) &&
+        (onConnect ? (
+          // a browser that has MIDI but was never granted it: the link asks at once (a tap = the browser's prompt)
+          <button type="button" className="ic-link" onClick={onConnect} title={tx.midiWhy} aria-label={tx.midiWhy} data-ic-link="midi" data-input-connect="1">
+            <bdi>{tx.midiLink}</bdi>
+          </button>
+        ) : (
+          <a className="ic-link" href="#/settings/midi" title={tx.midiWhy} aria-label={tx.midiWhy} data-ic-link="midi">
+            <bdi>{tx.midiLink}</bdi>
+          </a>
+        ))}
       <a className="ic-gear" href={settingsHref(mode)} aria-label={isMidiMode(mode) ? tx.midiSettings : tx.micSettings} title={isMidiMode(mode) ? tx.midiSettings : tx.micSettings} data-ic-link={isMidiMode(mode) ? 'midi' : 'input'}>
         <Icon k="sliders" size={18} />
       </a>
@@ -269,14 +275,15 @@ function Links({ mode, lang, alsoMidi }: { mode: InputCheckMode; lang: Lang; als
 
 /**
  * The strip. `mode`: what the exercise listens to. `alsoMidi`: offer the MIDI settings next to a microphone hint (a
- * piano item: MIDI gives the full analysis). Always one row.
+ * piano item: MIDI gives the full analysis). `onConnect`: that MIDI link asks for the keyboard at once instead. Always
+ * one row — and on a take screen the ONE input line (it names the source: "MIDI: <device>", or the microphone).
  */
-export function InputCheck({ mode, lang, alsoMidi = false, className = '', noteName }: { mode: InputCheckMode; lang: Lang; alsoMidi?: boolean; className?: string; /** MIDI: names the last note (a kit's pad) instead of the note name. */ noteName?: (midi: number) => string }) {
+export function InputCheck({ mode, lang, alsoMidi = false, className = '', noteName, onConnect }: { mode: InputCheckMode; lang: Lang; alsoMidi?: boolean; className?: string; /** MIDI: names the last note (a kit's pad) instead of the note name. */ noteName?: (midi: number) => string; onConnect?: () => void }) {
   const midiMode = isMidiMode(mode);
-  return midiMode ? <MidiStrip mode={mode} lang={lang} className={className} noteName={noteName} /> : <MicStrip mode={mode} lang={lang} alsoMidi={alsoMidi} className={className} />;
+  return midiMode ? <MidiStrip mode={mode} lang={lang} className={className} noteName={noteName} /> : <MicStrip mode={mode} lang={lang} alsoMidi={alsoMidi} className={className} onConnect={onConnect} />;
 }
 
-function MicStrip({ mode, lang, alsoMidi, className }: { mode: InputCheckMode; lang: Lang; alsoMidi: boolean; className: string }) {
+function MicStrip({ mode, lang, alsoMidi, className, onConnect }: { mode: InputCheckMode; lang: Lang; alsoMidi: boolean; className: string; onConnect?: () => void }) {
   const tx = TX[lang];
   const drums = isDrumMode(mode);
   const granted = useMicGranted();
@@ -316,7 +323,7 @@ function MicStrip({ mode, lang, alsoMidi, className }: { mode: InputCheckMode; l
           <span className="ic-dim">{tx.listening}</span>
         )}
       </span>
-      <Links mode={mode} lang={lang} alsoMidi={alsoMidi} />
+      <Links mode={mode} lang={lang} alsoMidi={alsoMidi} onConnect={onConnect} />
     </div>
   );
 }

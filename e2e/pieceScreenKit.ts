@@ -1,0 +1,136 @@
+// Helpers for the piece take screen specs: a learner's settings, a stub MIDI keyboard, a library piece opened straight on
+// its take screen (past the meet page and stages 1-3), optionally with the owner's 2026-12-09 Minuet plan (the balanced
+// scheduler's "next part" task with its reason line, the defer link and the condition line).
+import { expect, type Page } from '@playwright/test';
+
+/** A stub MIDI keyboard named "Test Keys" (the app enables MIDI by itself: the browser has granted it). */
+export async function stubMidi(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const input = { name: 'Test Keys', onmidimessage: null };
+    Object.defineProperty(navigator, 'requestMIDIAccess', { value: async () => ({ inputs: new Map([['1', input]]), outputs: new Map(), onstatechange: null }) });
+  });
+}
+
+export async function seedLearner(page: Page, lang: 'en' | 'he'): Promise<void> {
+  await page.goto('/manifest.webmanifest');
+  await page.evaluate(
+    async ({ lang }) => {
+      const now = new Date().toISOString();
+      const progress = { version: 1, xp: 0, applied: [], lessons: { placement: { completions: 1 } }, history: [], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [] };
+      const drills = { showFingering: true, keyOrder: 'fifths-up', continuous: 'off', continuousAccuracy: 0.95, emphasis: 'both', inPath: true, inWorkout: true, instrument: 'piano' };
+      const settings = { version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, headphones: true, micLatencyMs: 60, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['keys'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', leaveOut: [], packs: [], noSing: false, noMic: false }, courses: ['ear', 'keys'], activeCourse: 'keys', courseStart: { keys: { legacy: true } }, seenVersion: '9.9.9', drills };
+      await new Promise((res, rej) => {
+        const r = indexedDB.open('toneturn', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => {
+          const tx = r.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(progress, 'progress');
+          tx.objectStore('kv').put(settings, 'settings');
+          tx.oncomplete = res;
+          tx.onerror = rej;
+        };
+        r.onerror = rej;
+      });
+    },
+    { lang },
+  );
+  await page.goto(`/?lang=${lang}#/classical`);
+  await expect(page.locator('[data-classical-library]')).toBeVisible({ timeout: 90_000 });
+}
+
+/**
+ * Open library pieces on their take screen: each piece's chunks past the read-through, hands and rubato stages (the
+ * tempo ladder runs). `owner`: the Minuet gets the owner's plan of 2026-12-09 (tests/fixtures/minuetRun-2026-12-09.json).
+ * Returns the stored piece ids, in the order given.
+ */
+export async function preparePieces(page: Page, lang: 'en' | 'he', libIds: string[], o: { owner?: boolean } = {}): Promise<string[]> {
+  return page.evaluate(
+    async ({ lang, libIds, owner }) => {
+      const imp = (x: string): Promise<any> => import(/* @vite-ignore */ x); // eslint-disable-line @typescript-eslint/no-explicit-any
+      const lib = await imp('/src/content/classicalLibrary.ts');
+      const Pieces = await imp('/src/ui/Pieces.tsx');
+      const store = await imp('/src/storage/pieceStore.ts');
+      const coach = await imp('/src/engine/piece/coach.ts');
+      const ids: string[] = [];
+      for (const id of libIds) ids.push(await Pieces.openLibraryPiece(lib.libraryItem(id), lang));
+      const ps = await store.loadPieces();
+      const fix = owner ? await (await fetch('/tests/fixtures/minuetRun-2026-12-09.json')).json() : null;
+      for (const sp of ps) {
+        if (!ids.includes(sp.id)) continue;
+        if (fix && sp.libId === 'minuet-g-anh114') {
+          const { sections: _s, phraseEnds: _p, ...p0 } = coach.initPlan(sp.piece, { target: fix.target }, new Date().toISOString().slice(0, 10));
+          sp.plan = { ...p0, chunks: fix.chunks.map((c: object) => ({ ...c, recent: [] })), order: [...fix.order], cursor: 'j0-47', trouble: fix.trouble, warm: [], log: [...fix.log], totalUps: fix.totalUps, troubleQueue: [] };
+        }
+        sp.flow = { ...sp.flow, met: true, chunks: Object.fromEntries(sp.plan.chunks.map((c: { id: string }) => [c.id, { probe: 1, hands: false, R: 9, L: 9, rubato: 9 }])) };
+      }
+      await store.savePieces(ps);
+      return ids;
+    },
+    { lang, libIds, owner: !!o.owner },
+  );
+}
+
+/** The piece's take screen (its practice page, opened as Repertoire opens it). */
+export async function openPiece(page: Page, lang: 'en' | 'he', id: string): Promise<void> {
+  await page.goto(`/?lang=${lang}#/repertoire/score/${encodeURIComponent(id)}`);
+  // a hash-only change keeps the open piece: load the address afresh
+  await page.reload();
+  await expect(page.locator('[data-piece-practice]')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-drill-play], [data-piece-pausebar]').first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(600);
+}
+
+/**
+ * Text clipped at its start or its end (owner 2026-12-09: "V Anh. 114" — the catalogue lost its start in RTL, again):
+ * every visible text node under `root`, against every ancestor up to `root` that clips (overflow other than visible):
+ * the node's glyph rects must lie inside the clipping box, and a single-line element that clips must not be narrower
+ * than its content (scrollWidth > clientWidth). Text clipped on purpose is reported too — the header has no such text.
+ */
+export async function clippedText(page: Page, root: string): Promise<string[]> {
+  return page.evaluate((root) => {
+    const out: string[] = [];
+    const top = document.querySelector(root);
+    if (!top) return [`${root}: not found`];
+    const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const t = (n.textContent ?? '').trim();
+      if (!t) continue;
+      const p = n.parentElement!;
+      if (p.closest('.sr-only, .visually-hidden, [aria-hidden="true"], svg')) continue;
+      const cs = getComputedStyle(p);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const r = document.createRange();
+      r.selectNodeContents(n);
+      const rects = Array.from(r.getClientRects()).filter((q) => q.width > 0 && q.height > 0);
+      if (!rects.length) continue;
+      for (let a: Element | null = p; a; a = a === top ? null : a.parentElement) {
+        const ac = getComputedStyle(a);
+        const clips = ac.overflowX !== 'visible' || ac.overflowY !== 'visible' || ac.textOverflow === 'ellipsis';
+        if (!clips) continue;
+        const he = a as HTMLElement;
+        const b = a.getBoundingClientRect();
+        const name = `${a.tagName.toLowerCase()}${typeof a.className === 'string' && a.className ? '.' + a.className.trim().split(/\s+/)[0] : ''}`;
+        // declared: may end in an ellipsis (the browser cuts at the end only), its full text as the title
+        if (a.getAttribute('data-truncate') === 'end' && ac.textOverflow === 'ellipsis' && ac.whiteSpace === 'nowrap' && a.getAttribute('title') === (a.textContent ?? '').trim()) {
+          const top2 = top.getBoundingClientRect();
+          if (b.left < top2.left - 0.5 || b.right > top2.right + 0.5) out.push(`${name} "${t.slice(0, 40)}": its box ${Math.round(b.left)}..${Math.round(b.right)} outside the header`);
+          break;
+        }
+        if (he.scrollWidth > he.clientWidth + 1) {
+          out.push(`${name} "${t.slice(0, 40)}": content ${he.scrollWidth} px in ${he.clientWidth} px`);
+          break;
+        }
+        if (he.scrollHeight > he.clientHeight + 1 && ac.webkitLineClamp && ac.webkitLineClamp !== 'none') {
+          out.push(`${name} "${t.slice(0, 40)}": clamped (${he.scrollHeight} px in ${he.clientHeight} px)`);
+          break;
+        }
+        const bad = rects.find((q) => q.left < b.left - 0.5 || q.right > b.right + 0.5 || q.top < b.top - 1 || q.bottom > b.bottom + 1);
+        if (bad) {
+          out.push(`${name} "${t.slice(0, 40)}": glyphs ${Math.round(bad.left)}..${Math.round(bad.right)} outside ${Math.round(b.left)}..${Math.round(b.right)}`);
+          break;
+        }
+      }
+    }
+    return [...new Set(out)];
+  }, root);
+}
