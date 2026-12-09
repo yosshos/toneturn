@@ -23,6 +23,7 @@ import type { Strings } from '../i18n/strings';
 import { KOKORO_MB, type KokoroStatus } from '../speech/kokoro/decide';
 import { useNarratorStatus, useTalk } from './TalkToggle';
 import { DEFAULT_SOUND, bassTuningOf, namingFor, type Settings } from '../storage/progress';
+import { PaceCard } from './PaceCard';
 import { FingerCoachCard } from './FingerCoachCard';
 import { clampDaily, DAILY, dailyMinutesOf, practiceDaysOf, WEEK_DAYS, weeklyGoalMin } from '../engine/practiceSession';
 import { Note } from './bits';
@@ -525,6 +526,8 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           )}
           <MyPath t={t} s={s} onChange={onChange} />
           <PracticeLength lang={lang} s={s} onChange={onChange} />
+          {/* L-155: the learning pace is automatic; only a reset (PaceCard) */}
+          <PaceCard lang={lang} s={s} onChange={onChange} />
           {/* SPEC-FINGERING §14.6: right after PracticeLength, only with a piano or drums course */}
           {(s.courses ?? []).some((c) => c === 'keys' || c === 'drums') && <FingerCoachCard lang={lang} s={s} onChange={onChange} />}
           <section className="set-card">

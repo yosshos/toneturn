@@ -23,6 +23,11 @@ describe('reviewOf', () => {
     expect(r.time?.tendency).toBe('early');
     expect(r.suggestion).toBe('wait');
   });
+  it('rushing but under half the notes right: the easier take (free time / slower), not "wait for the click" (S-100)', () => {
+    const r = reviewOf(take({ verdict: 'not', timingMean: -45, perNote: Array.from({ length: 10 }, (_, i) => note(i, i < 3)) }), { canFree: true });
+    expect(r.suggestion).toBe('free');
+    expect(reviewOf(take({ verdict: 'not', timingMean: -45, perNote: Array.from({ length: 10 }, (_, i) => note(i, i < 4)) })).suggestion).toBe('slower');
+  });
   it('late, under 60 %: try slower', () => {
     const r = reviewOf(take({ verdict: 'not', timingMean: 25, perNote: Array.from({ length: 10 }, (_, i) => note(i, i < 5)) }));
     expect(r.time?.tendency).toBe('late');

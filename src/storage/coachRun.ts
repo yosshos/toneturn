@@ -35,6 +35,8 @@ export interface CoachSave {
   bests: { title: string; bpm: number; unit: string }[];
   /** SPEC-PRACTICE-INTELLIGENCE P1: the session's take traces so far (its end line pools them; never lost on a reload). */
   traces?: import('../engine/drills/tendency').TakeTrace[];
+  /** S-151: the session's takes for the end-of-session summary (engine/drills/sessionEnd.ts; never lost on a reload). */
+  sum?: import('../engine/drills/sessionEnd').DrillSumTake[];
 }
 
 const ls = (): Storage | null => {

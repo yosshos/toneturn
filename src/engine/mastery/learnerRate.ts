@@ -283,12 +283,46 @@ export function mergeRateRecords(a: RateRecord | undefined, b: RateRecord | unde
   const later = a.appliedDay === b.appliedDay ? ((a.applied || 1) <= (b.applied || 1) ? a : b) : a.appliedDay > b.appliedDay ? a : b;
   return { area: a.area, events, applied: later.applied, appliedDay: later.appliedDay };
 }
-/** Two books joined area by area (undefined when both are absent). */
+/** Two books joined area by area (undefined when both are absent); a reset in either copy wins (sinceReset). */
 export function mergeRateBooks(a: RateBook | undefined, b: RateBook | undefined): RateBook | undefined {
   if (!a || !b) return a ?? b;
   const out: RateBook = {};
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = mergeRateRecords(a[k], b[k])!;
-  return out;
+  return sinceReset(out);
+}
+
+// ---------------------------------------------------------------- "Reset my pace" (L-155, owner 2026-12-08)
+// Settings → Learning offers no manual speed, only "Auto" and "Reset my pace". The reset is a record in the book itself
+// (RATE_RESET, its appliedDay the reset day), so it syncs with the book: every event of that day or before is dropped and
+// every applied pace moved then goes back to 1 — in this book, in a joined copy from another device (mergeRateBooks) and
+// in events derived again from the items' logs (rateEvents bookWithDerived, bookWithEvents). The pace is measured again
+// from the next day on.
+
+/** The book's reset record (never an area: no events, so no estimate and no pace reads it). */
+export const RATE_RESET = '~reset';
+/** The day of the last "Reset my pace" ('' when never). */
+export const rateResetDay = (book: RateBook | undefined): string => book?.[RATE_RESET]?.appliedDay ?? '';
+/** May an event of this day enter the book (after the last reset)? */
+export const afterReset = (book: RateBook | undefined, day: string): boolean => day > rateResetDay(book);
+/** The book after "Reset my pace" today: empty but for the reset record (a later reset day already kept stays). */
+export function resetRateBook(book: RateBook | undefined, today: string): RateBook {
+  const day = rateResetDay(book) > today ? rateResetDay(book) : today;
+  return { [RATE_RESET]: { area: RATE_RESET, events: [], applied: 1, appliedDay: day } };
+}
+/** The book without anything from the reset day or before (the same object when nothing goes). */
+export function sinceReset(book: RateBook | undefined): RateBook | undefined {
+  const d = rateResetDay(book);
+  if (!book || !d) return book;
+  let out: RateBook | undefined;
+  for (const [k, r] of Object.entries(book)) {
+    if (k === RATE_RESET) continue;
+    const events = r.events.filter((e) => e.day > d);
+    const keepPace = !!r.appliedDay && r.appliedDay > d;
+    if (events.length === r.events.length && (keepPace || !r.appliedDay)) continue;
+    out ??= { ...book };
+    out[k] = { ...r, events, applied: keepPace ? r.applied : 1, appliedDay: keepPace ? r.appliedDay : '' };
+  }
+  return out ?? book;
 }
 export const rateOf = (book: RateBook | undefined, area: string): RateRecord => book?.[area] ?? emptyRate(area);
 /** The learner's global factor: the mean estimate over every area that has evidence (a weak prior for each). */
@@ -299,9 +333,10 @@ export function globalRateOf(book: RateBook | undefined, today: string): number 
 }
 /** The book with an area's new events (the same book when there are none). */
 export function bookWithEvents(book: RateBook | undefined, area: string, evs: readonly RateEvent[]): RateBook | undefined {
-  if (!evs.length) return book;
+  const fresh = evs.filter((e) => afterReset(book, e.day));
+  if (!fresh.length) return book;
   let r = rateOf(book, area);
-  for (const e of evs) r = addRateEvent(r, e);
+  for (const e of fresh) r = addRateEvent(r, e);
   return { ...(book ?? {}), [area]: r };
 }
 /**

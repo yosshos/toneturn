@@ -13,35 +13,46 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
   await page.locator('[data-coach-start]').click();
   const recs: TakeRec[] = [];
   let last = 0;
-  const plans: [string, Parameters<typeof flowTake>[4]][] = [
-    ['clean', {}],
-    ['right hand only (both asked)', { hands: ['R'] }],
-    ['same wrong note (E→F at note 3)', { wrong: { 2: 65 } }],
-    ['same wrong note again', { wrong: { 2: 65 } }],
-    ['clean', {}],
-  ];
-  for (let k = 0; k < plans.length; k++) {
-    const r = await flowTake(page, k + 1, last, plans[k][0], plans[k][1], { shotName: `fb-take${k + 1}-390` });
+  const play = async (label: string, plan: Parameters<typeof flowTake>[4]) => {
+    const r = await flowTake(page, recs.length + 1, last, label, plan, { shotName: `fb-take${recs.length + 1}-390` });
     recs.push(r);
     last = r.take.id;
-  }
+    return r;
+  };
+  // the item the coach asks next (a timed take armed after `last`, or a free take waiting behind its brief)
+  const nextItem = async () => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 60_000) {
+      const id = await page.evaluate((after) => {
+        const w = window as unknown as { __ttTake?: { id: number; itemId: string }; __ttPending?: { itemId: string } };
+        return w.__ttTake && w.__ttTake.id > after ? w.__ttTake.itemId : w.__ttPending?.itemId ?? '';
+      }, last);
+      if (id) return id;
+      await page.waitForTimeout(150);
+    }
+    return '';
+  };
+  await play('clean', {});
+  // ACC-HARNESS (2026-12-09): since L-156 a fresh learner's session opens on one hand (R, free time, then L), so the
+  // "one hand where both were asked" take waits for the first both-hands item, reached by clean takes
+  for (let k = 0; k < 6 && !/:RL:/.test(await nextItem()); k++) await play('clean (on to a both-hands item)', {});
+  const one = await play('right hand only (both asked)', { hands: ['R'] });
+  const nextAfterOne = await play('same wrong note (E→F at note 3)', { wrong: { 2: 65 } });
+  const wrongAgain = await play('same wrong note again', { wrong: { 2: 65 } });
+  await play('clean', {});
   const lines = await tap<Line>(page, 'Lines');
-  const showMe = (await page.getByRole('button', { name: /Show me/i }).count()) > 0;
   const help = (await page.locator('[data-theory-link], [data-help], [aria-label*="About"]').count()) > 0 || (await page.getByRole('button', { name: /About|Why\?/ }).count()) > 0;
   const hdr = await page.locator('header, .screen-head').first().innerHTML().catch(() => '');
   test.info().annotations.push({ type: 'trace', description: recs.map((r) => `#${r.n} ${r.label}: ${r.take.itemId} ♩${r.take.bpm} → "${r.after.slice(0, 90)}"`).join(' || ') });
-  const one = recs[1];
-  const nextAfterOne = recs[2];
   judge('L-133 (one hand), S-106, S-107', [[`playing one hand where both were asked is named ("${one.after.slice(0, 90)}")`, /one hand|both hands|left hand|right hand only|LH|RH/i.test(one.after)], [`the diagnosis is one short line (${one.after.split(/\s+/).length} words)`, one.after.split(/\s+/).length <= 16]]);
   judge('L-134, S-109, S-111', [[`a clean other exercise (one hand) is neither pass nor fail: no tempo drop and no stage change (♩${one.take.bpm} → ♩${nextAfterOne.take.bpm}, ${one.take.itemId} → ${nextAfterOne.take.itemId})`, nextAfterOne.take.itemId === one.take.itemId && nextAfterOne.take.bpm === one.take.bpm]]);
   judge('S-108, S-112', [[`an imperfect diagnosis line is shown (matcher path) — the one-hand take's line names the misunderstanding`, /hand/i.test(one.after)]]);
-  judge('S-110', [[`a "Show me" button replays the intended version after a diagnosis (${showMe})`, showMe]]);
-  const w1 = recs[2].after;
-  const w2 = recs[3].after;
+  const w1 = nextAfterOne.after;
+  const w2 = wrongAgain.after;
   judge('L-146', [[`the same error twice gets different wording ("${w1.slice(0, 50)}" / "${w2.slice(0, 50)}")`, w1 !== w2]]);
   // ACC-HARNESS (2026-12-08): note index 2 of a hands-together scale is the right hand's 2nd note (D), not E
   const nm = (p: number) => ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][p % 12];
-  const meant = nm(recs[2].take.notes[2].pitch);
+  const meant = nm(nextAfterOne.take.notes[2].pitch);
   judge('L-139, L-128 (specific)', [[`the wrong-note line names the played note (F) and the written one (${meant}) ("${w1.slice(0, 80)}")`, /\bF\b/.test(w1) && new RegExp(`\\b${meant}(?![♯♭])`).test(w1)]]);
   const cryptic = lines.filter((l) => /zero measures|measures? of \d|\(\+\d+|\bNaN\b|undefined|[a-z]+:[a-z]+:\d/.test(l.raw)).map((l) => l.raw);
   judge('L-137', [[`no cryptic strings in Toni's lines (${cryptic.join(' / ') || 'none'})`, cryptic.length === 0]]);
@@ -49,12 +60,48 @@ test('feedback in a key session: one hand only, the same wrong note twice, plain
   judge('L-138, S-099', [[`fingering lines are suggestions, never facts (${fing.map((l) => l.raw).join(' / ') || 'no fingering lines in this run'})`, fing.every((l) => /try|suggest|maybe|could|might/i.test(l.raw) && !/your thumb/i.test(l.raw))]]);
   judge('L-142', [[`the take screen offers help on the concept (About / theory link)`, help]]);
   judge('L-147', [[`a reading-mode (voice off) switch at the top`, /voice|narrat|read|talk/i.test(hdr)]]);
+  // S-110 (owner 2026-12-06/08): a take under half right OFFERS "Show me" (never played by itself); one tap plays the
+  // passage with the cursor, then the session returns to the take by itself (the same item, after the reset)
+  const bad = await playTake(page, last, { wrong: Object.fromEntries(Array.from({ length: 96 }, (_, i) => [i, 61]).filter(([i]) => i % 5 !== 0)) }, 90_000);
+  const showBtn = page.locator('[data-coach-bar] [data-diag-show]');
+  const offered = await showBtn.first().waitFor({ timeout: 15_000 }).then(() => true).catch(() => false);
+  const idle = offered && /Show me|Listen first/.test(await showBtn.first().innerText());
+  const badShot = await shot(page, 'fb-showme-offer-390');
+  let playing = false;
+  let cursor = false;
+  let back: Awaited<ReturnType<typeof playTake>> | null = null;
+  if (offered) {
+    await showBtn.first().click();
+    playing = await page.locator('[data-diag-show]').filter({ hasText: /This one|What you played/ }).first().isVisible({ timeout: 6000 }).catch(() => false);
+    // the moving cursor on the staff while the intended version plays
+    const t0 = Date.now();
+    // (on MIDI the take as played sounds first, then the intended version with its cursor)
+    while (Date.now() - t0 < 40_000 && !cursor) {
+      cursor = await page.locator('.staff-now').first().isVisible().catch(() => false);
+      if (!cursor) await page.waitForTimeout(200);
+    }
+    back = await playTake(page, bad.id, {}, 90_000).catch(() => null);
+    last = back?.id ?? last;
+  }
+  judge('S-110', [
+    [`a take under half right offers "Show me", not played by itself (offered ${offered}, idle ${idle})`, offered && idle],
+    [`one tap plays the passage with the moving cursor (playing ${playing}; cursor seen ${cursor})`, playing && cursor],
+    [`then the session returns to the take by itself (${bad.itemId} ♩${bad.bpm} → ${back ? `${back.itemId} ♩${back.bpm}` : 'no take'})`, !!back && back.itemId === bad.itemId],
+  ], badShot);
   await page.locator('[data-coach-stop]').click();
   await page.locator('[data-coach-end]').waitFor({ timeout: 15_000 });
   const end = await textOf(page, '[data-coach-end]');
   const endShot = await shot(page, 'fb-end-390');
   judge('L-144', [[`after takes with errors the end screen does not say "accurate" / "perfect" ("${end.replace(/\s+/g, ' ').slice(0, 120)}")`, !/accurate|perfect|flawless/i.test(end)]], endShot);
-  judge('S-151', [[`the key session's end uses the shared session summary (sparkline / bar map)`, (await page.locator('[data-sum-spark], [data-sum-bars]').count()) > 0]], endShot);
+  // S-151 (owner 2026-12-08): one end-of-session debrief shared by the key session, By topic and the workout — what rose,
+  // what passed, what needs work next time, the minutes (never a zero), accuracy take by take (the piece summary's line)
+  const sum = page.locator('[data-coach-end] [data-drill-summary]');
+  const sumTx = (await sum.count()) ? (await sum.innerText()).replace(/\s+/g, ' ') : '';
+  judge('S-151', [
+    [`the key session's end uses the shared session summary (sparkline / bar map)`, (await page.locator('[data-sum-spark], [data-sum-bars]').count()) > 0],
+    [`it names the minutes and takes, what rose or is new, and what needs work next time ("${sumTx.slice(0, 160)}")`, /\d+ min/.test(sumTx) && /♩\d+/.test(sumTx) && /Next time/.test(sumTx)],
+    [`no zero on it`, !/0\s*(min|clean|takes?|%|XP)/i.test(sumTx)],
+  ], endShot);
   judge('S-093', [[`no line calls a tempo "your level" (${lines.filter((l) => /your level/i.test(l.raw)).length} such lines)`, !lines.some((l) => /your level/i.test(l.raw))]]);
   gate();
 });
@@ -77,7 +124,7 @@ test('drill take in a topic run: one line, Again / Slower −10 % / Loop the spo
   const sh = await shot(page, 'fb-drill-result-390');
   // ACC-HARNESS (2026-12-08): the one tempo rule replaced the fixed "−10 %" (tempoRule slowerBpm, never under the item's
   // start): the review names the tempo ("Try at ♩N?"), none at the item's start tempo (floor); "Loop the spot" reads "Loop <bar>"
-  judge('S-100, S-121', [['Again', /\bAgain\b/.test(tx)], ['Slower ("Try at ♩N?" / Slower)', /Try at|Slower/.test(tx)], ['Loop the spot', /Loop the spot|\bLoop\b/.test(tx)], ['Next', /\bNext\b/.test(tx)]], sh);
+  judge('S-100, S-121', [['Again', /\bAgain\b/.test(tx)], ['Slower ("Try at ♩N?" / Slower, or "Once in free time" at the start tempo, S-100 2026-12-08)', /Try at|Slower|free time/i.test(tx)], ['Loop the spot', /Loop the spot|\bLoop\b/.test(tx)], ['Next', /\bNext\b/.test(tx)]], sh);
   judge('S-119', [[`a "Why?" expander only on a wrong take (present here after a wrong note: ${/Why\?/.test(tx)})`, /Why\?/.test(tx)]], sh);
   gate();
 });

@@ -73,8 +73,9 @@ function BarsBeforeAfter({ before, after, labels, lang }: { before: number[]; af
   );
 }
 
-/** One thin line through the takes, dots filled when clean; accuracy carries the clean mark (95 %) as a dashed rule. */
-function TakeLine({ spark, lang }: { spark: NonNullable<PieceSummaryData['spark']>; lang: Lang }) {
+/** One thin line through the takes, dots filled when clean; accuracy carries the clean mark (95 %) as a dashed rule.
+ *  Shared with the drills' end-of-session summary (DrillSummary.tsx, S-151). */
+export function TakeLine({ spark, lang }: { spark: NonNullable<PieceSummaryData['spark']>; lang: Lang }) {
   const w = 300;
   const h = 54;
   const pad = { l: 30, r: 8, t: 6, b: 6 };
