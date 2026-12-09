@@ -3003,15 +3003,18 @@ export function App() {
         suggestion={focusSuggest}
         onSettings={updateSettings}
         onGroove={(lv) => {
+          setStylesOpen(false);
           beginRun({ origin: 'drills', label: 'technique', drillFrom: 'styletaste', chartQueue: levelDrills(lv, drillSettingsOf(s).keyOrder).slice(0, 3) });
           go('drills');
         }}
         onLick={(lick, st) => {
           // §9.1: the style's lick, or the Licks library opened on the style (never a dead tap)
           lickStart.current = { style: st, lick };
+          setStylesOpen(false);
           go('licks');
         }}
         onBand={(st) => {
+          setStylesOpen(false);
           improvStyleNext.current = st;
           tasteBand.current = true;
           improvInit.current = null;
@@ -6489,7 +6492,9 @@ export function App() {
       {route === 'classes' && <AgeGate active={!!user} lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('home')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} /></AgeGate>}
       {stylesOpen && (
         <KitSheet lang={s.uiLang} title={s.uiLang === 'he' ? 'סגנונות' : 'Styles'} onClose={() => setStylesOpen(false)} data-styles-sheet="1">
-          <div onClickCapture={(e) => (e.target as HTMLElement).closest('[data-taster-part],[data-taster-start]') && setStylesOpen(false)}>{styleCardEl()}</div>
+          {/* each taster part closes the sheet in its own handler (styleCardEl): a capture-phase close unmounted the
+              button before its click ran, so the part was never stored */}
+          {styleCardEl()}
         </KitSheet>
       )}
       {logOpen && <PracticeLogSheet lang={s.uiLang} progress={progress} onSave={(k, m, x, note, y) => void saveLog(k, m, x, note, y)} onClose={() => setLogOpen(false)} />}
