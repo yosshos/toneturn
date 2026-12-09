@@ -15,12 +15,27 @@ import {
 } from '../src/engine/measure/sim';
 const DEFAULT_LEARNER_FOR_TEST = { ...DEFAULT_LEARNER, rate: 0 };
 import { perTierCounts, realCatalogues } from '../src/engine/measure/sim/realCatalogue';
+import { RECORD_MIN, RECORD_PAIR, RECORD_SHARE, RECORD_WINDOW } from '../src/engine/drills/ladder';
+/** The record rule from ladder.ts's constants: the first check (1-based) with a clean pair met, ≥ RECORD_MIN checks and
+ *  ≥ RECORD_SHARE of the last ≤ RECORD_WINDOW clean; null = never. */
+function refPassCheck(checks: boolean[]): number | null {
+  let run = 0;
+  let pair = false;
+  for (let i = 0; i < checks.length; i++) {
+    if (!pair) run = checks[i] ? run + 1 : 0;
+    if (run >= RECORD_PAIR) pair = true;
+    const w = checks.slice(0, i + 1).slice(-RECORD_WINDOW);
+    if (pair && i + 1 >= RECORD_MIN && w.filter(Boolean).length / w.length >= RECORD_SHARE - 1e-9) return i + 1;
+  }
+  return null;
+}
 
 const SEED = 20261127;
 const H = (day: number, hour: number) => day * 24 + hour;
 const take = (day: number, hour: number, clean: boolean, cold: boolean, firstColdOfDay = cold): Take => ({ at: H(day, hour), day, clean, cold, firstColdOfDay, atTarget: true });
 // The app's rule (LIVE, ladder.ts itemPass, 2026-12-09): a session counts with ≥ 3 takes; the 2-session path needs a clean
-// pair of independent checks (a rested session ≥ 20 h after the last) and ≥ 2/3 of the last ≤ 6 clean, at ≥ 4 of them.
+// pair of independent checks (a rested session ≥ 20 h after the last) and ≥ 2/3 of the last ≤ 6 clean, at ≥ RECORD_MIN
+// of them (owner 2026-12-09: 3, was 4 that morning).
 // A session of 3 takes at hour h, its first take the cold check (clean or missed); the pass lands on its third take.
 const sess3 = (day: number, hour: number, clean = true): Take[] => [take(day, hour, clean, true), take(day, hour + 0.1, true, false), take(day, hour + 0.2, true, false)];
 const live = (t: Take[]) => itemPassAt(t, 'anyCold', 'LIVE');
@@ -43,20 +58,22 @@ describe('stats', () => {
 });
 
 describe('item pass (§1.6; the default V1 agrees with V0 on these logs)', () => {
-  it('3 counted cleans on 2 days + a clean independent pair and 4 independent checks (LIVE, 2026-12-09)', () => {
-    const t = [0, 1, 2, 3].flatMap((d) => sess3(d, 18));
+  it('3 counted cleans on 2 days + a clean independent pair and RECORD_MIN independent checks (LIVE, 2026-12-09)', () => {
+    // day 0 is the target's own session: a clean daily learner passes on day RECORD_MIN
+    const t = Array.from({ length: RECORD_MIN }, (_, d) => d).flatMap((d) => sess3(d, 18));
     expect(live(t)).toBeNull();
-    expect(live([...t, ...sess3(4, 18)])).toBe(H(4, 18.2));
+    expect(live([...t, ...sess3(RECORD_MIN, 18)])).toBe(H(RECORD_MIN, 18.2));
   });
   it('one session (even with a 1 h break) cannot pass', () => {
     const t = [take(0, 10, true, true), take(0, 10.1, true, false), take(0, 12, true, true), take(0, 14, true, true)];
     expect(itemPassAt(t)).toBeNull();
   });
   it('the midnight hole is closed: < 8 h after the first target does not count (LIVE)', () => {
-    // day 1 at 07:00 is 7.3 h after the target's session: not a rested start, so days 2-5 are the 4 independent checks
-    const t = [...sess3(0, 23.5), ...[1, 2, 3, 4].flatMap((d) => sess3(d, 7))];
+    // day 1 at 07:00 is 7.3 h after the target's session: not a rested start, so days 2..RECORD_MIN + 1 are the
+    // RECORD_MIN independent checks
+    const t = [...sess3(0, 23.5), ...Array.from({ length: RECORD_MIN }, (_, i) => i + 1).flatMap((d) => sess3(d, 7))];
     expect(live(t)).toBeNull();
-    expect(live([...t, ...sess3(5, 7)])).toBe(H(5, 7.2));
+    expect(live([...t, ...sess3(RECORD_MIN + 1, 7)])).toBe(H(RECORD_MIN + 1, 7.2));
   });
   it('a cold miss between the two resets the pair (LIVE)', () => {
     // clean, miss, clean, miss, clean: never two clean in a row; the next clean makes the pair at 4 of the last 6
@@ -863,15 +880,24 @@ describe('round 19 (v18): rule fixes, pure helpers and pinned defaults', () => {
     expect(m[1]).toMatchObject({ clean: false, kind: 'skip' });
     expect(m[0]).toEqual(rec[0]);
     expect(downgradeCheckAtMerge(rec, 'b', 100)).toEqual(rec); // not found: unchanged
-    // replay (LIVE): the passing check, downgraded at the merge, becomes a missed check: the pass is revoked
-    // (clean, clean, miss, clean: 3 of 4 passes; the last downgraded leaves 2 of 4)
-    const takes = [0, 1, 2, 3, 4].flatMap((d) => sess3(d, 18, d !== 3));
-    expect(live(takes)).toBe(H(4, 18.2));
-    expect(live(downgradeTakeAtMerge(takes, H(4, 18)))).toBeNull();
-    // in the share as a miss, never removed: a clean day after it is 3 of 5 (removed, it would be 3 of 4 and pass)
-    const down = downgradeTakeAtMerge(takes, H(4, 18));
-    expect(live([...down, ...sess3(5, 18)])).toBeNull();
-    expect(live([...down, ...sess3(5, 18), ...sess3(6, 18)])).toBe(H(6, 18.2));
+    // replay (LIVE): the passing check, downgraded at the merge, becomes a missed check: the pass is revoked. Day 0 is
+    // the target's session; day 1's check is missed, then clean days until the rule (from the constants) passes on day P
+    // (owner 2026-12-09, RECORD_MIN 3: miss, clean, clean passes on day 3; the last downgraded leaves miss, clean, miss)
+    const P = refPassCheck(Array.from({ length: 12 }, (_, i) => i !== 0))!;
+    const pattern = (n: number, miss: number[]) => Array.from({ length: n }, (_, i) => !miss.includes(i + 1));
+    expect(refPassCheck(pattern(P, [1, P]))).toBeNull();
+    const takes = Array.from({ length: P + 1 }, (_, d) => d).flatMap((d) => sess3(d, 18, d !== 1));
+    expect(live(takes)).toBe(H(P, 18.2));
+    expect(live(downgradeTakeAtMerge(takes, H(P, 18)))).toBeNull();
+    // in the share as a miss, never removed: clean days after it pass only when the rule counts it as a miss (Q); with
+    // it removed, the same record would pass sooner
+    const down = downgradeTakeAtMerge(takes, H(P, 18));
+    const Q = refPassCheck(pattern(P + 12, [1, P]))!;
+    const removed = refPassCheck([false, ...pattern(P + 12, [1, P]).slice(1).filter((_, i) => i + 2 !== P)])!;
+    expect(removed + 1, 'removing the downgraded check would pass sooner').toBeLessThan(Q);
+    const after = (n: number) => Array.from({ length: n }, (_, i) => P + 1 + i).flatMap((d) => sess3(d, 18));
+    expect(live([...down, ...after(Q - P - 1)])).toBeNull();
+    expect(live([...down, ...after(Q - P)])).toBe(H(Q, 18.2));
     // rank: a record that passes the guard with the check clean fails once the merge turns it into a miss (removing it would not)
     const ex = syntheticCatalogue('m', [3, 3], 12).exercises;
     const p: PassRecord[] = [0, 1, 2].map((i) => ({ exerciseId: `m:T1:${i}`, tier: 1, key: i, at: 100 }));
