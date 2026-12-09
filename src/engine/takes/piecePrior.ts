@@ -89,12 +89,12 @@ export function planWithPrior(piece: Piece, o: CoachOpts, day: string, profile: 
   return { ...initPlan(piece, { ...o, startPct: prior.share }, day), prior };
 }
 
-/** The piece page's one line: where the start is and why. */
+/** The piece page's one line: where the start is and why — ONE line on a 320 px phone in both languages (owner
+ *  2026-12-09; e2e/piecePrior.spec.ts measures it at 390 and 320), so at most ~30 characters. */
 export function priorLine(p: Pick<PiecePrior, 'bpm' | 'basis'>, lang: 'en' | 'he'): string {
   // the tempo reads left to right inside the Hebrew line (Unicode isolates, as the piece screen's other tempo lines)
   const q = lang === 'he' ? `⁦♩${p.bpm}⁩` : `♩${p.bpm}`;
-  if (lang === 'he')
-    return p.basis === 'pieces' ? `מתחילים בערך ב־${q}, כמו ביצירות דומות שלכם` : p.basis === 'technique' ? `מתחילים בערך ב־${q}, לפי התרגילים שלכם` : `מתחילים בערך ב־${q}, לפי יצירות דומות ותרגילים`;
+  if (lang === 'he') return p.basis === 'pieces' ? `מתחילים בכ־${q}, לפי היצירות` : p.basis === 'technique' ? `מתחילים בכ־${q}, לפי התרגילים` : `מתחילים בכ־${q}, לפי מה שניגנתם`;
   // (the drill container is "Drills"; "Technique" names only the narrow area: drills-name rule)
-  return p.basis === 'pieces' ? `Starting near ${q}, about where your similar pieces sit` : p.basis === 'technique' ? `Starting near ${q}, from your drills' tempo` : `Starting near ${q}, from your similar pieces and drills`;
+  return p.basis === 'pieces' ? `Start near ${q}, like your pieces` : p.basis === 'technique' ? `Start near ${q}, from your drills` : `Start near ${q}, from your playing`;
 }

@@ -1,6 +1,7 @@
 // Words for every lesson and question kind: narration (spoken) and labels (on screen).
 // Kept apart from the pure musical content in src/engine/lesson.ts.
 
+import { isoMeta } from '../engine/drills/isoLatin';
 import { unspoken } from '../speech/speakable';
 import { learnedAnswer } from '../engine/learnedVoice';
 import { spellMidi } from '../engine/aids';
@@ -1119,7 +1120,13 @@ export function hintText(q: Question, l: Lang, voice: boolean): string {
 }
 
 /** Short visual description of a question (badge + recap). */
+/** The question's meta badge. In Hebrew its Latin/number parts are isolated (isoMeta): render the text with <BidiText>. */
 export function questionBadge(q: Question, l: Lang, nm: Naming): { key?: PitchClass; text: string } {
+  const b = badgeRaw(q, l, nm);
+  return l === 'he' ? { ...b, text: isoMeta(b.text) } : b;
+}
+
+function badgeRaw(q: Question, l: Lang, nm: Naming): { key?: PitchClass; text: string } {
   const major = l === 'en' ? 'major' : "מז׳ור";
   switch (q.kind) {
     case 'choice':

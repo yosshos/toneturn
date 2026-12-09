@@ -4,9 +4,10 @@
 import { expect, test } from '@playwright/test';
 import { seedLearner } from './pieceScreenKit';
 
+for (const width of [390, 320])
 for (const lang of ['en', 'he'] as const)
-  test(`a new piece starts near the learner's profile, and says so (${lang})`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test(`a new piece starts near the learner's profile, and says so (${lang}, ${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
     await seedLearner(page, lang);
     const id = await page.evaluate(async (lang) => {
       const imp = (x: string): Promise<any> => import(/* @vite-ignore */ x); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -23,7 +24,7 @@ for (const lang of ['en', 'he'] as const)
     await page.reload();
     const line = page.locator('[data-piece-prior]');
     await expect(line).toBeVisible({ timeout: 60_000 });
-    await expect(line).toHaveText(lang === 'en' ? /^Starting near ♩\d+, from your drills' tempo$/ : /^מתחילים בערך ב־.*♩\d+.*, לפי התרגילים שלכם$/);
+    await expect(line).toHaveText(lang === 'en' ? /^Start near ♩\d+, from your drills$/ : /^מתחילים בכ־.*♩\d+.*, לפי התרגילים$/);
     // the line's tempo is the plan's start, inside the floor..target
     const plan = await page.evaluate(async (id) => {
       const imp = (x: string): Promise<any> => import(/* @vite-ignore */ x); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -35,8 +36,16 @@ for (const lang of ['en', 'he'] as const)
     // an estimate keeps a ladder to climb (at most 85 % of the target)
     expect(plan.prior.bpm).toBeLessThanOrEqual(Math.round(plan.target * 0.85));
     await expect(line).toContainText(`♩${plan.prior.bpm}`);
-    // one line at 390 px
+    // one line at 390 and 320 px, and the tempo reads ♩N (the note before its number) in both languages
     const box = await line.boundingBox();
     expect(box!.height).toBeLessThan(30);
-    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/piece-prior-${lang}-390.png` });
+    const order = await line.evaluate((el) => {
+      const t = el.textContent ?? '';
+      const i = t.indexOf('♩');
+      const r = document.createRange();
+      const at = (k: number) => (r.setStart(el.firstChild!, k), r.setEnd(el.firstChild!, k + 1), r.getBoundingClientRect().left);
+      return { note: at(i), digit: at(i + 1) };
+    });
+    expect(order.note).toBeLessThan(order.digit);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/piece-prior-${lang}-${width}.png` });
   });

@@ -60,7 +60,7 @@ const PLACE_TX: Record<string, Tx2> = {
   exams: { en: ['Programs & exams', 'Bagrut and conservatory entrance, section by section'], he: ['תכניות לימוד ומבחנים', 'בגרות ומבחני כניסה לקונסרבטוריון, חלק אחר חלק'] },
   puzzle: { en: ['Progression of the day', 'One progression, in every key'], he: ['מהלך היום', 'מהלך אחד, בכל הסולמות'] },
   // Owner 2026-12-01: the classical library is a card in the same grid (keys; the guitar's in Beta).
-  classical: { en: ['Classical library', 'Pieces and études by difficulty'], he: ['ספרייה קלאסית', 'יצירות ואטיודים לפי קושי'] },
+  classical: { en: ['Library', 'Pieces, études and jazz roots by level'], he: ['ספרייה', 'יצירות, אטיודים ושורשי ג׳אז לפי רמה'] },
 };
 /** Drills in an instrument course without its own row words (the guitar): the instrument only. */
 const INSTR_DRILLS_TX: Tx2 = PLACE_TX.drills;
@@ -94,7 +94,7 @@ const PLACE_SEARCH: Partial<Record<NavId, Tx>> = {
   encore: { en: 'Encore · my phrases · licks', he: 'הדרן · הפראזות שלי · ליקים' },
   repertoire: { en: 'Repertoire · charts, lead sheets, my pieces, my song', he: 'רפרטואר · מהלכים, דפי אקורדים, היצירות שלי, השיר שלי' },
   exams: { en: 'Exams: Bagrut & conservatory', he: 'מבחנים: בגרות וקונסרבטוריון' },
-  classical: { en: 'Classical library · pieces and études', he: 'ספרייה קלאסית · יצירות ואטיודים' },
+  classical: { en: 'Library · pieces, études, jazz roots', he: 'ספרייה · יצירות, אטיודים, שורשי ג׳אז' },
 };
 
 const placeEntry = (row: string, course: CourseId): NavEntry | null => {

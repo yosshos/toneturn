@@ -71,6 +71,14 @@ for (const lang of ['en', 'he'] as const) {
     await page.waitForTimeout(700);
     await expect(notice).toBeVisible();
     await shot(page, `game-jazz-click-${lang}`);
+    // the count-in and the bar's beats are ONE line of dots, the notice right under them (owner: one phone screen)
+    const dots = await page.locator('.ng-beats').evaluate((d) => {
+      const r = d.getBoundingClientRect();
+      const n = document.querySelector('[data-click-notice]')!.getBoundingClientRect();
+      return { h: r.height, gap: n.top - r.bottom };
+    });
+    expect(dots.h).toBeLessThanOrEqual(20);
+    expect(dots.gap).toBeLessThanOrEqual(24);
     const s = await fits(page);
     expect(s.side).toBeLessThanOrEqual(1);
   });

@@ -282,7 +282,7 @@ export function Metronome({ lang, settings, onChange, onBack }: { lang: Lang; se
         <div className="mt-bpm">
           <b data-bpm={bpmShown}>{bpmShown}</b>
           <small>
-            BPM · {tempoName(bpmShown)}
+            <bdi dir="ltr">BPM</bdi> · {tempoName(bpmShown)}
             {running && m.trainer ? ` · ${fill(TX.trainerHint[lang], { s: m.trainer.step, b: m.trainer.bars, t: m.trainer.to })}` : ''}
           </small>
         </div>

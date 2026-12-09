@@ -10,7 +10,7 @@ import { libraryFor, libraryItem } from '../content/classicalLibrary';
 import { pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { browseLibrary, facetsOf, type LibFilter } from '../engine/library/browse';
 import { collectionOf, composerIndex, groupByCollection, type ComposerEntry } from '../engine/library/collections';
-import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type Period, type TechniqueTag } from '../engine/library/schema';
+import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type TechniqueTag } from '../engine/library/schema';
 import { gradeHint } from '../engine/progressModel';
 import { continuePieces, libraryProgress, loadPieces, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
@@ -22,7 +22,7 @@ import { store } from './services';
 import '../classical.css';
 import { ReportButton } from './ReportProblem';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
-import { clsName, courseOfInstrument, fillsLine, ladderOf, LIBRARY_VIEW_KEY, repPill, RepShelfCard } from './RepShelf';
+import { catalogueText, clsName, courseOfInstrument, PERIOD, fillsLine, ladderOf, LIBRARY_VIEW_KEY, repPill, RepShelfCard } from './RepShelf';
 import { charClassOf } from '../engine/piece/repState';
 
 type Lang = 'en' | 'he';
@@ -30,15 +30,6 @@ type Status = 'new' | 'started' | 'learned';
 type Prog = ReturnType<typeof libraryProgress>;
 type SheetId = 'level' | 'composer' | 'filters' | 'info' | null;
 
-const PERIOD: Record<Period, { en: string; he: string }> = {
-  renaissance: { en: 'Renaissance', he: 'רנסנס' },
-  baroque: { en: 'Baroque', he: 'בארוק' },
-  classical: { en: 'Classical era', he: 'התקופה הקלאסית' },
-  romantic: { en: 'Romantic', he: 'רומנטי' },
-  impressionist: { en: 'Impressionist', he: 'אימפרסיוניסטי' },
-  modern: { en: 'Early modern', he: 'מודרני מוקדם' },
-  'jazz-roots': { en: 'Jazz roots', he: 'שורשי הג׳אז' },
-};
 const TYPE: Record<LibraryType, { en: string; he: string }> = { piece: { en: 'Pieces', he: 'יצירות' }, etude: { en: 'Études', he: 'אטיודים' } };
 const STATUS: Record<Status, { en: string; he: string }> = { new: { en: 'New', he: 'חדשות' }, started: { en: 'Learning', he: 'בלמידה' }, learned: { en: 'Learned', he: 'נלמדו' } };
 
@@ -274,10 +265,10 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
           <>
             {ctx === 'composer' ? <span>{T.level(it.level)}</span> : <bdi>{surname(it.composer[lang])}</bdi>}
             {' · '}
-            <bdi dir="ltr">{it.catalogue}</bdi>
+            <bdi dir="ltr">{catalogueText(it, lang)}</bdi>
             {ctx === 'search' && <span> · {T.level(it.level)}</span>}
             {' · '}
-            <span data-library-cls={charClassOf(it)}>{clsName(charClassOf(it), lang)}</span>
+            <span data-library-cls={charClassOf(it)}>{clsName(charClassOf(it), lang, it.period)}</span>
             {fillsOf(it.id).length > 0 && ladder?.shelf && (
               <span className="rs-fills" data-rep-fills={fillsOf(it.id).join(' ')}>
                 {fillsLine(fillsOf(it.id), ladder.shelf.target, lang)}
@@ -302,7 +293,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       <button className="icon-btn" onClick={onBack} aria-label={he ? 'חזרה' : 'Back'}>
         <Icon k="back" />
       </button>
-      <h1>{tabs ? (he ? 'רפרטואר' : 'Repertoire') : guitar ? (he ? 'ספרייה קלאסית לגיטרה' : 'Classical guitar library') : he ? 'ספרייה קלאסית' : 'Classical library'}</h1>
+      <h1>{tabs ? (he ? 'רפרטואר' : 'Repertoire') : guitar ? (he ? 'ספרייה לגיטרה' : 'Guitar library') : he ? 'ספרייה' : 'Library'}</h1>
       {inst.beta && (
         <small className="cl-beta" data-library-beta="1">
           Beta
@@ -550,7 +541,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
               hint={
                 it ? (
                   <>
-                    <bdi>{surname(it.composer[lang])}</bdi> · <bdi dir="ltr">{it.catalogue}</bdi>
+                    <bdi>{surname(it.composer[lang])}</bdi> · <bdi dir="ltr">{catalogueText(it, lang)}</bdi>
                   </>
                 ) : undefined
               }

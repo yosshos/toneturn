@@ -52,7 +52,7 @@ import { Icon } from './icons';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { performanceRuns, type CharClass } from '../engine/piece/repState';
-import { clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, repPageLines, RepShelfTop, softLine } from './RepShelf';
+import { catalogueText, clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, repPageLines, RepShelfTop, softLine } from './RepShelf';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
 import { Button, Card } from './kit';
@@ -128,6 +128,21 @@ export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he', today = loc
     return st.alive && st.run >= 2 ? { ...r, run: st.run } : r;
   });
 };
+/** A piece row's progress word: "25% learned" once it rounds to 1 % or more; before that "Started" after practice,
+ *  "New" before any — never "0% learned" (no discouraging zeros). */
+export function pieceMark(pct: number, started: boolean, lang: 'en' | 'he'): string {
+  const pc = Math.round(pct * 100);
+  if (pc > 0) return lang === 'he' ? `נלמד ${pc}%` : `${pc}% learned`;
+  return started ? (lang === 'he' ? 'התחלתם' : 'Started') : lang === 'he' ? 'חדשה' : 'New';
+}
+/** A Continue row's words. No discouraging zeros (owner 2026-11-29): a piece just started reads "Started", never "0%"
+ *  nor "0/24 bars" — the share shows once it rounds to 1 % or more, the bars once one is clean. */
+export function continueWords(r: Pick<ContinueRow, 'pct' | 'bars' | 'of'>, lang: 'en' | 'he'): { mark: string; bars: string } {
+  const he = lang === 'he';
+  const pc = Math.round(r.pct * 100);
+  const word = he ? 'תיבות' : 'bars';
+  return { mark: pc > 0 ? `${pc}%` : he ? 'התחלתם' : 'Started', bars: r.bars > 0 ? `${r.bars}/${r.of} ${word}` : `${r.of} ${word}` };
+}
 /** "Continue": the started pieces at the top of the library and My pieces, each with its progress bar. */
 export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
   if (!rows.length) return null;
@@ -146,10 +161,7 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
                 </span>
                 <small dir="auto">
                   {r.stage ? `${STAGE_NAME[r.stage][lang]} · ` : ''}
-                  <bdi>
-                    {r.bars}/{r.of}
-                  </bdi>{' '}
-                  {he ? 'תיבות' : 'bars'}
+                  <bdi>{continueWords(r, lang).bars}</bdi>
                   {r.run ? (
                     <span className="pc-run" data-piece-run={r.run}>
                       {' · '}
@@ -158,8 +170,8 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
                   ) : null}
                 </small>
               </span>
-              <span className="cl-stage" dir="ltr">
-                {Math.round(r.pct * 100)}%
+              <span className="cl-stage" dir="auto" data-continue-mark>
+                {continueWords(r, lang).mark}
               </span>
             </button>
           </li>
@@ -176,8 +188,8 @@ const TX = {
     bars: 'bars', tempo: '♩ =', loop: 'Fix this bar', seam: 'The join', join: 'Put it together', warm: 'Warm-up', burst: 'One burst at full tempo', spot: 'The hard spot', chunk1: 'Next part', trouble: 'The bar that keeps tripping you',
     done: 'You can play the whole piece at the target tempo.', again: 'Again', minutes: 'min today',
     review: 'Review run', reviewDue: 'Review due', nextReview: 'Next review',
-    library: 'Classical library', libraryHint: 'Public-domain pieces in our own engraving, learned stage by stage.', grade: 'Level',
-    guitarLibrary: 'Classical guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
+    library: 'Library', libraryHint: 'Public-domain pieces in our own engraving, learned stage by stage.', grade: 'Level',
+    guitarLibrary: 'Guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
   },
   he: {
     title: 'היצירות שלי', add: 'להוסיף יצירה', none: 'עדיין אין יצירות.',
@@ -185,8 +197,8 @@ const TX = {
     bars: 'תיבות', tempo: '♩ =', loop: 'לתקן את התיבה הזו', seam: 'החיבור', join: 'לחבר הכול', warm: 'חימום', burst: 'פרץ אחד בטמפו המלא', spot: 'המקום הקשה', chunk1: 'החלק הבא', trouble: 'התיבה שחוזרת להכשיל',
     done: 'אתם מנגנים את כל היצירה בטמפו היעד.', again: 'שוב', minutes: 'דק׳ היום',
     review: 'ניגון חזרה', reviewDue: 'חזרה היום', nextReview: 'החזרה הבאה',
-    library: 'ספרייה קלאסית', libraryHint: 'יצירות בנחלת הכלל, בתווים שכתבנו בעצמנו, שלב אחרי שלב.', grade: 'רמה',
-    guitarLibrary: 'ספרייה קלאסית לגיטרה', guitarHint: 'יצירות לגיטרה בנחלת הכלל, שלב אחרי שלב; המיקרופון מקשיב לצלילים ולזמן.', libraryEmpty: 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.',
+    library: 'ספרייה', libraryHint: 'יצירות בנחלת הכלל, בתווים שכתבנו בעצמנו, שלב אחרי שלב.', grade: 'רמה',
+    guitarLibrary: 'ספרייה לגיטרה', guitarHint: 'יצירות לגיטרה בנחלת הכלל, שלב אחרי שלב; המיקרופון מקשיב לצלילים ולזמן.', libraryEmpty: 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.',
   },
 };
 
@@ -553,8 +565,8 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
                     {tx.reviewDue}
                   </small>
                 ) : (
-                  <small dir="ltr">
-                    {Math.round(pr * 100)}% {tx.progress}
+                  <small dir="auto" data-piece-mark={sp.id}>
+                    {pieceMark(pr, sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0, lang)}
                   </small>
                 )}
               </button>
@@ -580,7 +592,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
                   <span className="pc-name">
                     <b dir="auto">{it.title[lang]}</b>
                     <small dir="auto">
-                      {it.composer[lang]} · <bdi>{it.catalogue}</bdi>
+                      {it.composer[lang]} · <bdi>{catalogueText(it, lang)}</bdi>
                     </small>
                   </span>
                   <small>{pr?.stage ? STAGE_NAME[pr.stage][lang] : `${tx.grade} ${it.level}`}</small>
@@ -1399,9 +1411,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                   {p.composer}
                 </span>
               )}
-              {lib?.catalogue && (
+              {lib?.catalogue && catalogueText(lib, lang) && (
                 <span className="pc-cat" data-piece-cat="1">
-                  <bdi dir="ltr">{lib.catalogue}</bdi>
+                  <bdi dir="ltr">{catalogueText(lib, lang)}</bdi>
                 </span>
               )}
             </span>

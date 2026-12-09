@@ -412,7 +412,7 @@ export function RepertoireScreen(p: RepertoireProps) {
         )}
         {p.onClassical && !p.tabs && (
           <button className="link" onClick={p.onClassical} data-rep-classical="1">
-            {he ? 'הספרייה הקלאסית' : 'The classical library'}
+            {he ? 'הספרייה' : 'The library'}
           </button>
         )}
       </div>
