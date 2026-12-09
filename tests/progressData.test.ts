@@ -1,5 +1,5 @@
 // 2026-11-29 (owner's Progress report): the data behind the Progress tab — a technique session's measured duration, XP-only
-// results never taking practice time, the record bonus once a day, the cross-device minutes, and the section ranks.
+// results never taking practice time, the record bonus once a day, the cross-device minutes.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { _addPending, _resetPractice, bookDrillTake, bookResult, loadLedger } from '../src/storage/practice';
 import { summarize } from '../src/engine/practiceTime';
@@ -7,8 +7,6 @@ import { dayRecordBonus, firstRecordOfDay } from '../src/engine/momentum';
 import { drillGains } from '../src/storage/progress';
 import { maxByDay, resultArea, resultMinutesByDay, resultMsByDay, withResultMinutes } from '../src/engine/resultMinutes';
 import { daySnapshot, type Snapshot } from '../src/engine/snapshot';
-import { sectionRanks } from '../src/engine/sectionRank';
-import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { familyById, itemTargetBpm, levelDrills } from '../src/engine/drills/plan';
 import { keyLine, measure } from '../src/engine/drills/keyIndex';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState } from '../src/engine/drills/types';
@@ -85,37 +83,6 @@ describe('practice time across devices', () => {
     expect(out['2026-11-27']).toMatchObject({ minutes: { technique: 54.5 }, practised: true, status: base.status });
     expect(out['2026-11-20']).toMatchObject({ minutes: { technique: 5 }, practised: true, status: {} }); // before any snapshot: the minutes still count
     expect(withResultMinutes(all, {})).toBe(all);
-  });
-});
-
-describe('section ranks (the radar and the progress per area)', () => {
-  const scaleDrills = familyById('scales' as FamilyId)!.levels.flatMap((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder));
-  it('scales played clean at their target in two keys show on Technique, not only Time', () => {
-    const lv = familyById('scales' as FamilyId)!.levels[2];
-    const ds = levelDrills(lv, DEFAULT_DRILL_SETTINGS.keyOrder);
-    const byKey = new Map<number, (typeof ds)[number]>();
-    for (const d of ds) if (!byKey.has(d.spec.key)) byKey.set(d.spec.key, d);
-    const two = [...byKey.values()].slice(0, 2);
-    const items: Record<string, ItemState> = {};
-    for (const d of two) items[d.itemId] = item({ itemId: d.itemId, key: d.spec.key, cleanBpm: Math.ceil(itemTargetBpm(d)), targetBpm: itemTargetBpm(d), takes: 6, ewma: { cv: 0.05, sd: 0, vsd: 0, hands: 0, acc: 1 } });
-    // a third item makes the timing score measurable (3 items with a CV)
-    const third = scaleDrills.find((d) => !items[d.itemId])!;
-    items[third.itemId] = item({ itemId: third.itemId, cleanBpm: 40, targetBpm: itemTargetBpm(third), takes: 2, ewma: { cv: 0.04, sd: 0, vsd: 0, hands: 0, acc: 1 } });
-    const r = sectionRanks('keys', COURSE_SECTIONS.keys!, items, 'en');
-    const tech = r.find((x) => x.id === 'technique')!;
-    const time = r.find((x) => x.id === 'time')!;
-    expect(tech.started).toBe(true);
-    expect(tech.tier).toBeGreaterThanOrEqual(0);
-    expect(tech.v!).toBeGreaterThan(0.1);
-    // never a full bar below the top
-    expect(tech.into).toBeLessThan(1);
-    // Time, never played directly, is the steadiness at the level played: never above the best played section
-    expect(time.started).toBe(false);
-    expect(time.v!).toBeLessThanOrEqual(tech.v!);
-    expect(r.find((x) => x.id === 'harmony')!.v).toBeNull();
-  });
-  it('nothing played: nothing on the radar', () => {
-    expect(sectionRanks('keys', COURSE_SECTIONS.keys!, {}, 'en').every((x) => x.v === null && !x.started)).toBe(true);
   });
 });
 

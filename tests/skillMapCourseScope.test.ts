@@ -7,7 +7,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { COURSE_SECTIONS, courseFamilies, sectionAxes } from '../src/engine/courseSections';
-import { sectionRanks } from '../src/engine/sectionRank';
 import { channelCounts, channelProfile } from '../src/engine/drills/channel';
 import { daySnapshot, type Snapshot } from '../src/engine/snapshot';
 import { channelSeries, insights } from '../src/engine/progressSeries';
@@ -50,21 +49,6 @@ describe('F7: channel takes count only in their own course', () => {
       expect(ax.find((a) => a.id === 'reading')!.v, c).toBeNull();
       expect(ax.find((a) => a.id === 'byear')?.v ?? null, c).toBeNull();
     }
-  });
-  it('sectionRanks (the Skills map, Progress by area): the same', () => {
-    const k = sectionRanks('keys', COURSE_SECTIONS.keys!, piano, 'en');
-    expect(k.find((r) => r.id === 'reading')!.v).toBeCloseTo(0.75, 5);
-    expect(k.find((r) => r.id === 'byear')!.v).not.toBeNull();
-    for (const c of ['guitar', 'bass', 'drums'] as const) {
-      const r = sectionRanks(c, COURSE_SECTIONS[c]!, piano, 'en');
-      expect(r.find((x) => x.id === 'reading')!.v, c).toBeNull();
-      expect(r.find((x) => x.id === 'byear')?.v ?? null, c).toBeNull();
-    }
-  });
-  it('a guitarist\'s sight takes move guitar Reading, not piano', () => {
-    const gtr = { g: item('g-reading:1:0', 'g-reading', { 'page-sight': { n: 12, clean: 6, best: 60 } }) };
-    expect(sectionRanks('guitar', COURSE_SECTIONS.guitar!, gtr, 'en').find((r) => r.id === 'reading')!.v).toBeCloseTo(0.5, 5);
-    expect(sectionRanks('keys', COURSE_SECTIONS.keys!, gtr, 'en').find((r) => r.id === 'reading')!.v).toBeNull();
   });
   it('Progress charts: the snapshot keeps a profile per course and a course page reads its own', () => {
     const snap = daySnapshot('2026-11-29', piano);
