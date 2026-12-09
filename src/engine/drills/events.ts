@@ -4,6 +4,7 @@
 import type { RatingEvent } from '../rating';
 import type { Drill, TakeMetrics } from './types';
 import { tempoBand } from './analyze';
+import { innerClockHeld } from './timeline';
 import { isKitFamily, specOnNeck, specStoredAs } from '../registry/owner';
 
 /** Guitar / bass drills ('g-' families) rate the guitar technique sub-skill. */
@@ -234,7 +235,11 @@ function secondTag(drill: Drill): Tags[number] | null {
 export function drillEvents(drill: Drill, m: TakeMetrics, at: string, sessionId: string, index: number): RatingEvent[] {
   const sub = isDrumDrill(drill) ? 'instrument/drum-tech' : isBassTechDrill(drill) ? 'instrument/bass-tech' : isGuitarDrill(drill) ? 'instrument/guitar-tech' : 'instrument/piano-tech';
   const two = secondTag(drill);
-  const tags: Tags = two ? [{ skill: 'instrument', sub, w: Math.round((1 - two.w) * 10) / 10 }, two] : [{ skill: 'instrument', sub, w: 1 }];
+  // Owner 2026-12-09 (one time engine): a clean take through the silence of a click that isn't full credits the Time
+  // area's inner clock (timing/gap) — whatever the family, unless its own second tag already is that skill.
+  const inner: Tags[number] | null = two?.sub !== 'timing/gap' && innerClockHeld(drill, m) ? { skill: 'timing', sub: 'timing/gap', w: 0.2 } : null;
+  const rest = [two, inner].filter((x): x is Tags[number] => !!x);
+  const tags: Tags = [{ skill: 'instrument', sub, w: Math.round((1 - rest.reduce((a, x) => a + x.w, 0)) * 10) / 10 }, ...rest];
   return [{ id: `g:drill:${sessionId}:${index}`, skill: 'instrument', difficulty: drillDifficulty(drill, m), correct: m.verdict === 'clean', score: drillScore(drill, m), tags, at }];
 }
 

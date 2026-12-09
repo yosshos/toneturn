@@ -8,7 +8,7 @@
 // Units: a DRILL BEAT is a quarter note, or an eighth when `drill.pulse === 8` (as everywhere in the drills engine).
 // `bpm` always counts drill beats at the start of the take; the tempo map scales it from a bar on.
 
-import type { Drill } from './types';
+import type { Drill, TakeMetrics } from './types';
 import { PHRASES, type T2 } from './coachPhrases';
 
 // ───────────────────────────── meters ─────────────────────────────
@@ -433,6 +433,45 @@ const CLICK_NOTICE: Record<Exclude<ClickMode, 'all'>, (gap: Gap) => T2> = {
 export function clickNotice(d: Pick<Drill, 'click' | 'gap' | 'clickNotice'>): T2 | null {
   if (clickIsFull(d)) return null;
   return d.clickNotice ?? CLICK_NOTICE[d.click as Exclude<ClickMode, 'all'>](d.gap);
+}
+
+// ───────────────────────────── the inner clock ─────────────────────────────
+
+/**
+ * Where a take plays through silence: a drill beat is "in the silence" when the last click a full click would sound at
+ * or before it is silent in this take's click (a gap bar, the beats 2&4 leave out, the bars after a fade …). The beats
+ * a full click leaves out by design (the off-group pulses of 7/8) are not silence. With a full click: never.
+ */
+export function inSilence(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec'>, bpm: number): (beat: number) => boolean {
+  if (clickIsFull(drill)) return () => false;
+  const full = clickPlan({ ...drill, click: undefined, gap: undefined }, bpm);
+  const act = clickPlan(drill, bpm);
+  const ci = act.countIn;
+  // per counted beat after the count-in (full click heard): is this take's click silent there?
+  const marks: { beat: number; silent: boolean }[] = [];
+  for (let i = ci; i < full.clicks.length; i++) if (!full.clicks[i].silent) marks.push({ beat: i - ci, silent: !!act.clicks[i]?.silent });
+  return (beat: number) => {
+    let s = false;
+    for (const k of marks) {
+      if (k.beat > beat + 1e-6) break;
+      s = k.silent;
+    }
+    return s;
+  };
+}
+
+/** Notes in the silence a take needs before it says anything about the inner clock. */
+export const INNER_CLOCK_MIN_NOTES = 2;
+/**
+ * Owner 2026-12-09 (one time engine): a clean take with a click that isn't full, whose notes in the silence were all
+ * played and in time (each NoteResult ok), is evidence for the Time area's inner clock (timing/gap, "Through the
+ * gaps") — drills/events.ts drillEvents adds the tag. A take with too few notes in the silence says nothing.
+ */
+export function innerClockHeld(drill: Drill, m: Pick<TakeMetrics, 'verdict' | 'perNote' | 'bpm'>): boolean {
+  if (clickIsFull(drill) || m.verdict !== 'clean' || drill.untimed) return false;
+  const silent = inSilence(drill, Math.max(30, m.bpm || drill.startBpm));
+  const inGap = m.perNote.filter((r) => silent(r.exp.beat));
+  return inGap.length >= INNER_CLOCK_MIN_NOTES && inGap.every((r) => r.ok && r.played && r.dev !== null);
 }
 
 // ───────────────────────────── notation bars ─────────────────────────────
