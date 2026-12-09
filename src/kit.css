@@ -443,3 +443,14 @@
   :root:root .c2-tools { gap: 6px; }
   :root:root .c2-tools button { font-size: 0.6875rem; padding: 10px 4px; }
 }
+
+/* §7 wide: Practice's groups side by side (Play · Train · Study), the tools strip a row under them; replaces the old
+ * three-column hub grid (teacher.css) that squeezed every place into a 280 px column beside the strip. */
+@media (min-width: 900px) {
+  :root:root .app.with-side .practice-hub.c2-hub { display: block; max-width: 1100px; }
+  :root:root .practice-hub.c2-hub > .c2-continue { margin-bottom: 14px; max-width: 520px; }
+  :root:root .practice-hub.c2-hub .c2-places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; align-items: start; }
+  :root:root .practice-hub.c2-hub .c2-places .c2-gt:first-child { margin-top: 2px; }
+  :root:root .practice-hub.c2-hub .c2-group { display: grid; gap: 8px; align-content: start; }
+  :root:root .practice-hub.c2-hub .pt-tools { margin-top: 18px; max-width: 520px; }
+}
