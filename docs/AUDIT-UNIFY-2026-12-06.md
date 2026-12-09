@@ -194,6 +194,48 @@ of four owner-like mornings passes these checks:
 
 The DA goldens (`tests/fixtures/daGolden.json`) were re-recorded for this deliberate change.
 
+## Step 7: one take record (read model) (2026-12-09)
+
+Item 7 above: six take stores, each with its own shape. This step adds ONE read model over them. **No data migration:** no stored field, id or level changes; every store keeps loading and writing where it does today. The read model is derived on read, like the sessions.
+
+**`TakeRecord`** (`src/engine/takes/read.ts`), one per take:
+- `at` (ISO), `course`, `kind` (the practice clock's kind, `practiceTime.ts` KINDS: technique / game / ear / vocal / piece / song …);
+- `area` (the course section, `snapshot.ts` areaOf: `keys:technique` …; Ear: `ear:<skill>`; pieces: `<course>:repertoire`), `itemId`, `part` (a piece's chunk), `key` (pitch class or null);
+- `bpm` and `nps` (null when unknown), `target` (the item's or piece's target ♩, when known), `level` (a piece's estimated level);
+- `verdict`: the shared clean / almost / not, or null when the store kept no verdict for that take;
+- `accuracy` (0..1) and `timing` (0..1 timing score) when known;
+- `session` (derived: `measureSession.ts` sessionsOf over the course's takes; never stored), `cold` (true / false / null), `channel` (page-sight, page-known, ear-fresh …, or null), `source` (the store).
+
+`allTakes(stores)` runs every adapter and sorts by time. Each adapter is pure over the store's loaded shape.
+
+**`LearnerProfile`** (`src/engine/takes/profile.ts`, `learnerProfile(takes, ctx)`), derived and pure:
+- per area: best clean nps, recent clean nps (the median of the best clean take per session, last 30 days), best cold / best warm clean nps, sessions, takes, last seen;
+- per course: the reading level (passed in from the reading rank, `progressView.ts` readingArea: the profile does not rebuild the rank), the technique tempo band (`analyze.ts` tempoBand of the best and recent technique nps), and the pieces: per piece its target, level, density and the share of the target reached (the median of its chunks' best clean tempo over the target).
+
+**Store map** (what each field reads; "–" = the store does not keep it):
+
+| Store | at | verdict | bpm / nps | key | cold | channel | accuracy / timing | Gaps |
+|---|---|---|---|---|---|---|---|---|
+| `drillItems` (ItemState) | passLog, cold, checks, history, takeLog | clean from passLog / history; clean or not from cold / checks; takeLog-only takes: null | bpm yes; nps only when the notes per beat are known (`ceil.npb`, `:pbN` in the id) | yes | passLog `cold`, cold[] | page-sight / ear-fresh on the first fresh take (t0) | – | misses outside cold / checks keep no tempo; "almost" not kept per take; nps mostly unknown (the drill must be built) |
+| `gameKeys` (ItemState) | history (clean takes, last 40) | clean | bpm (100 = untimed) | yes | – | – | – | misses not kept per take |
+| `progress.vocal.takes` (last 400) | yes | from the level's pass mark (`voiceLevelTest.ts` verdictOf) | – | – | – | – | score; `m.timing` | no tempo; voice timed items keep their own score only |
+| Ear: `history` rows of kind ear (last 100 rows on the device) | the row's completedAt | correct → clean, else not | – | – | – | – | item score | `ratingEvents` carry no time: no take record (they are the same items as the rows) |
+| pieces (IndexedDB, joined with the synced server copy) | plan.log | clean; else almost / not by the piece profile's share (`VERDICT_PROFILES.piece`) | tempo; nps from the plan's notes a beat | – | log `cold` | fc → page-sight, else page-known | acc | the bars of older takes; a piece synced without its score has no level |
+| My song (`history` rows `my-song-<course>`; the songs' own store: the last score per course) | row completedAt; song score `at` | item correct → clean, else not | – | – | – | – | section timing / notes scores | the song id is not on the rows; a song score is used only when no row is within 10 min of it |
+
+**Not take stores** (the source guard lists each with its reason): the other Progress fields (aggregates, ranks, caches; `tierRuns` is a game run per tier, not an item take, and could get an adapter later) and the other IndexedDB stores. One finding: `toneturn-traces` (`takeTraces.ts`) keeps one compact record per judged drill take, with its verdict, on this device only (90 days, calibration). It could fill the drill items' per-take gaps, but it is not synced, so the read model does not depend on it.
+
+**Loading** stays where it is. `src/storage/takeStores.ts` `loadTakeStores()` gathers progress, the pieces with their synced server copy (the sync's shadow joined by `pieceMerge.ts` mergeStoredPiece, as the sync does) and the songs' list.
+
+**First consumer: the piece start tempo** (`src/engine/takes/piecePrior.ts`). Before any free pass, a new piece starts near what the learner's profile says is comfortable:
+- similar pieces (level within 1.5): 80 % of the median share of the target they reached;
+- technique: 70 % of the recent clean technique speed over the piece's speed at its target (nps);
+- reading: ±5 % per level between the reading level and the piece's level (85–110 %).
+
+The start is never under the musical floor, and an estimate stays at or under 85 % of the target (a ladder to climb; a measured free pass may start at 90 %). Without evidence it stays at today's 55 %. A clean free pass still sets the timed start (`stages.ts` freeStartBpm). The weights are a first version; they wait for real learners' data. The piece screen says it in one line ("Starting near ♩84, about where your similar pieces sit"; "…, from your drills' tempo"), on the piece's first page until its first take.
+
+Proof: `tests/takesRead.test.ts` (each adapter on a fixture, the registry sweep and source guard), `tests/takesProfile.test.ts`, `tests/piecePrior.test.ts`.
+
 ## Open items
 
 - **Retention passes are weaker than normal ones (2026-12-09).** Under the 2/3 sessions rule, retention passes miss the later cold check 21.5 % of the time against the 16.3 % bar (normal 11.3 % + 5). The retention rule needs tightening; learnerRateSim G5 is marked it.fails until then. One try (the next independent check clean before the grant) turned G5 green but broke G1 and 7 climb targets, so it was reverted.

@@ -7,7 +7,7 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
-import { barMastery, floorOf, retarget, writtenMap, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
 import type { BpsGate } from '../engine/piece/bps';
 import { isDefaultTempo, libraryTarget, LILYPOND_DEFAULT_QPM } from '../engine/piece/libraryTarget';
@@ -22,6 +22,10 @@ import { shadowDiag } from './diagSite';
 import { emitDetail, pieceDetailOf, waitDetailOf, type PieceCtx, type WaitLog } from '../engine/takeDetail';
 import { defaultChannel } from '../engine/drills/channel';
 import { tts } from './services';
+import { planWithPrior, priorLine } from '../engine/takes/piecePrior';
+import type { LearnerProfile } from '../engine/takes/profile';
+import { loadLearnerProfile } from './learnerProfile';
+import { courseOfPiece } from '../engine/takes/read';
 import { loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { activityStore } from '../storage/activity';
 import { pieceSessionId } from '../engine/activity';
@@ -77,7 +81,9 @@ export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Pr
   const piece = await loadLibraryPiece(item, lang);
   // the record's tempo, a real marking, else derived from the notes and the level (piece/libraryTarget.ts)
   const target = libraryTarget(item, piece);
-  let plan = initPlan(piece, { target }, localDay(new Date()));
+  // AUDIT-UNIFY step 7: the start near what the learner's other pieces, technique and reading say (before any free pass)
+  const course = courseOfPiece(item.instrument);
+  let plan = planWithPrior(piece, { target }, localDay(new Date()), await loadLearnerProfile(course), course, `lib:${item.id}`);
   // a full piece whose opening the learner practised as the engraved excerpt: carry that progress (the excerpt's own
   // stored piece stays as it is)
   const exId = excerptOf(item.id);
@@ -426,6 +432,11 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
   const inst = pieceInstrument(instId);
   const lib = useMemo(() => libraryFor(instId), [instId]);
   const [pieces, setPieces] = useState<StoredPiece[] | null>(null);
+  // the learner profile (AUDIT-UNIFY step 7): a new piece's start prior
+  const [profile, setProfile] = useState<LearnerProfile | null>(null);
+  useEffect(() => {
+    void loadLearnerProfile(courseOfPiece(instId)).then(setProfile);
+  }, [instId]);
   // owner 2026-12-08: the upload page is the shared ScoreUpload (the teacher's too); 'new' opens it straight away
   const fresh = openId === 'new';
   const [setup, setSetup] = useState<{ pick: ScorePick | null; size: number; backward: boolean } | null>(fresh ? { pick: null, size: 4, backward: false } : null);
@@ -446,7 +457,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`;
     // a bar range becomes the piece's practice range: the section is the piece (its bars keep their printed numbers)
     const piece = pickedPiece(pick);
-    const plan = initPlan(piece, { target: pick.target, chunkBars: setup.size, backward: setup.backward }, localDay(new Date()));
+    const plan = planWithPrior(piece, { target: pick.target, chunkBars: setup.size, backward: setup.backward }, localDay(new Date()), profile, courseOfPiece(instId), `own:${id}`);
     // the set-up page was the piece's first meeting (title, bars, target): the staged flow starts at the read-through
     const sp: StoredPiece = { id, piece, plan, flow: initFlow(piece, plan, 'strict', true), addedAt: new Date().toISOString(), minutes: {}, ...(pick.instrument !== PIANO.id ? { instrument: pick.instrument } : {}) };
     const next = [sp, ...(pieces ?? [])];
@@ -1417,6 +1428,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     );
   }
 
+  // AUDIT-UNIFY step 7: where a new piece starts and why (the profile prior), until its first take or a measured free pass
+  const startLine = plan.prior && !plan.log.length && !plan.chunks.some((c) => c.free) ? priorLine(plan.prior, lang) : null;
   // Stage 0: meet the piece — the map, the target, a listen; one tap opens the work
   if (ft.stage === 'meet') {
     const segs = plan.order.map((id) => plan.chunks.find((c) => c.id === id)!).sort((a, b) => a.from - b.from);
@@ -1440,6 +1453,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           <p className="field-hint" dir="auto">
             {p.bars.length} {tx.bars} · <span dir="ltr">{tx.tempo} {plan.target}</span>
           </p>
+          {startLine && (
+            <p className="field-hint" data-piece-prior={plan.prior!.basis} dir="auto">
+              {startLine}
+            </p>
+          )}
           {/* owner 2026-12-07: a section of the teacher's score — the target tempo is the teacher's */}
           {sp.assigned && (
             <p className="field-hint" data-piece-assigned={sp.assigned.id}>
@@ -1593,6 +1611,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
               </Button>
             )}
           </div>
+          {startLine && !line && !paused && (
+            <p className="field-hint" data-piece-prior={plan.prior!.basis} dir="auto">
+              {startLine}
+            </p>
+          )}
           {/* 2026-12-08 (balanced): one reason line, and one small choice — these bars now, or after one run */}
           {task.bps && !paused && (
             <div className="pc-why">
