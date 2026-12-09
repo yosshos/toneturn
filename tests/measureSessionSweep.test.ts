@@ -54,8 +54,13 @@ describe('the helpers: one constant, one split', () => {
 
 describe('the item pass counts sessions', () => {
   it('measuring sessions on one day pass when the cold checks are ≥ 8 h apart (independent); 3 h apart share the day', () => {
-    expect(itemPass(session(session(session(fresh(), 8), 11), 17), 60, T)).toMatchObject({ target: true, by: 'normal' });
-    expect(itemPass(session(session(session(fresh(), 8), 11), 14), 60, T).target).toBe(false);
+    // approved rule (owner 2026-12-09): ≥ 4 independent checks (a rested start ≥ 8 h, ≥ 20 h after the last one), a clean pair
+    // then ≥ 2/3 of the last 6 — so 4 rested sessions a day apart pass, a second session the same day neither helps nor hurts
+    const many = (hs: number[]) => hs.reduce((s, h) => session(s, h), fresh());
+    expect(itemPass(many([8, 32, 56, 80]), 60, T)).toMatchObject({ target: true, by: 'normal' });
+    expect(itemPass(many([8, 11, 32, 35, 56, 59, 80]), 60, T)).toMatchObject({ target: true, by: 'normal' });
+    // 3 h apart share the day: 7 sessions over 3 days hold only 3 independent checks
+    expect(itemPass(many([8, 11, 14, 32, 35, 56, 59]), 60, T).target).toBe(false);
   });
   it('the same takes 1 h apart are one session: not passed', () => {
     const s = session(session(session(fresh(), 8), 9), 10);
@@ -92,14 +97,16 @@ describe('red team 2026-12-09: no session farming, sessions never stored', () =>
     const base = session(fresh(), 8);
     expect(Object.keys(base)).not.toContain('sess');
     expect(base.takeLog!.map((x) => x.at)).toEqual([H(8), H(8 + 1 / 60), H(8 + 2 / 60)]);
-    // device A played 2 takes at 11:00, device B 1 take at 11:30 — alone neither session counts; merged it does
-    const a = session(base, 11, 2);
-    const b = session(base, 11.5, 1);
+    // three rested sessions a day apart; then on day 4 device A played 2 takes at 08:00, device B 1 take at 08:30 — alone
+    // neither session counts (so the 4th independent check is missing); merged it does, and the item passes
+    const shared = session(session(base, 32), 56);
+    const a = session(shared, 80, 2);
+    const b = session(shared, 80.5, 1);
     const m = mergeItem(a, b);
-    expect(m.takeLog!.length).toBe(6);
-    const later = session(m, 17);
-    expect(itemPass(later, 60, T)).toMatchObject({ target: true });
-    expect(itemPass(session(a, 17), 60, T).target).toBe(false);
+    expect(m.takeLog!.length).toBe(12);
+    expect(itemPass(m, 60, T)).toMatchObject({ target: true });
+    expect(itemPass(a, 60, T).target).toBe(false);
+    expect(itemPass(b, 60, T).target).toBe(false);
   });  it('a key met once in a real practice session counts (the stamp over every item); the same take alone does not', () => {
     // a topic run: 3 takes of another key, then this item's one cold check — through the app's one take path
     const other = { ...fresh(), itemId: 'scales:scale:7:RL:major:o2', key: 7 };
@@ -144,7 +151,12 @@ describe('the other measuring readers', () => {
   });
   it('reading counts sessions', () => {
     const a = (at: number) => ({ at: H(at) }) as ReadingAttempt;
-    expect(freshCount([a(8), a(9), a(12), a(30)]).days).toBe(3);
+    // SPEC-AREA-MEASURE D0: the spread counts QUALIFYING sessions (≥ 3 attempts or ≥ 5 min) — 08:00–09:00 is one session,
+    // 12:00 a second the same day, the next morning a third
+    const run = (h: number, n = 3) => Array.from({ length: n }, (_, i) => a(h + i / 60));
+    expect(freshCount([...run(8, 2), a(9), ...run(12), ...run(30)]).days).toBe(3);
+    // a session of 1–2 short attempts does not count toward the spread
+    expect(freshCount([...run(8), a(12), ...run(30, 2)]).days).toBe(1);
     expect(sessionCount([a(8), a(9)])).toBe(1);
   });
 });
