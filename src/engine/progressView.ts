@@ -34,6 +34,8 @@ import { freshCount, freshReadingAttempts, readingPassRecords, type ReadingAttem
 import { promote, readingTries, readyAtOf, type PromotionOut, type RoundTry } from './promotion';
 import { localDayOf } from './localDay';
 import type { AxisRankCore } from './axisRank';
+import { patternIdOf } from './channelPlan';
+import { generate } from './drills/generate';
 
 /** Everything a progress screen can pass; every store is optional (the fallbacks above). */
 export interface ProgressSources {
@@ -254,6 +256,64 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => readLevelId(a.family, a.itemId)).filter(Boolean));
   return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: 'reading' as const, retryIn: pr.retryIn } } : {}) };
+}
+
+/** The reading tier a round attempt counts at (its reading level's tier, readingRow's rule); -1 = not on the axis. */
+export function readingTierOf(course: CourseId, family: string, itemId: string): number {
+  const axis = axesOf(course).find((x) => x.id === 'reading');
+  const home = axis ? readLevelId(family, itemId) : null;
+  return home ? (instrumentExercises(course, axis!).find((e) => e.id === home)?.tier ?? -1) : -1;
+}
+
+/** §4.2 the Reading promotion round's size (promotion.ts READ_ROUND_N: the day's first 4 fresh attempts at ≥ the tier). */
+export const READ_ROUND_SIZE = 4;
+
+type KeyOrder = (typeof DEFAULT_DRILL_SETTINGS)['keyOrder'];
+
+/**
+ * §4.2 the Reading promotion round's excerpts: READ_ROUND_SIZE never-seen patterns of the course's reading levels at
+ * ≥ `tier` (the lowest such level first). The piano's graded reading takes a new generator seed (the sight dose's rule,
+ * channelPlan.ts `sightDrill`, on its own seed range so the two never meet); the other instruments take the level's
+ * items whose pattern was never played. Fewer than READ_ROUND_SIZE = no round to offer. Pure (`day` seeds the pick).
+ */
+export function readingRoundDrills(course: CourseId, items: Record<string, ItemState>, tier: number, order: KeyOrder, day: string): Drill[] {
+  const axis = axesOf(course).find((a) => a.id === 'reading');
+  if (!axis) return [];
+  const all = instrumentExercises(course, axis).filter((e) => READ_FAMILIES.has(e.id.replace(/-\d+$/, '')));
+  const tierOf = new Map(all.map((e) => [e.id, e.tier]));
+  const levels = all.filter((e) => e.tier >= tier).sort((a, b) => a.tier - b.tier);
+  const seen = new Set(Object.values(items).filter((st) => st && st.takes > 0).map((st) => patternIdOf(st.itemId)));
+  const di = Math.floor(Date.parse(`${day}T12:00:00Z`) / 86_400_000) || 0;
+  const out: Drill[] = [];
+  const pats = new Set<string>();
+  const take = (d: Drill) => {
+    const pt = patternIdOf(d.itemId);
+    if (seen.has(pt) || pats.has(pt) || items[d.itemId]?.takes) return;
+    // the round counts an attempt at its reading level's tier (readLevelId: the first level holding its kind and hands)
+    const home = readLevelId(String(d.spec.family), d.itemId);
+    if ((home ? tierOf.get(home) ?? -1 : -1) < tier) return;
+    pats.add(pt);
+    out.push(d);
+  };
+  for (const e of levels) {
+    const fam = e.id.replace(/-\d+$/, '');
+    const lv = familyById(fam as FamilyId)?.levels.find((l) => l.id === e.id);
+    if (!lv || !lv.specs.length) continue;
+    const keys = levelKeys(lv, order);
+    if (fam === 'k-read' && keys.length) {
+      for (let j = 0; out.length < READ_ROUND_SIZE && j < 3 * READ_ROUND_SIZE; j++) {
+        const spec = lv.specs[(di + j) % lv.specs.length];
+        // an even step keeps the option's parity (the quick study's metre); 12 000+ is past the sight dose's range
+        try {
+          take(generate({ ...spec, key: keys[(di + j) % keys.length], option: (spec.option ?? 0) + 2 * (6000 + (di % 5000) * 12 + j) }));
+        } catch {
+          /* a spec this seed can't build: the next */
+        }
+      }
+    } else for (const d of levelDrills(lv, order)) if (out.length < READ_ROUND_SIZE) take(d);
+    if (out.length >= READ_ROUND_SIZE) break;
+  }
+  return out.length >= READ_ROUND_SIZE ? out : [];
 }
 
 /**

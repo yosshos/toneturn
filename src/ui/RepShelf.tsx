@@ -5,9 +5,9 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
-import type { CourseId } from '../engine/courses';
+import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { repertoireArea } from '../engine/progressView';
-import { pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
+import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
 import { creditedTier, repStateOf, type CharClass } from '../engine/piece/repState';
 import { nextTierTempo, refreshList, roundOfferOf, shelfOf, type Fill, type LadderPiece, type RoundOffer, type Shelf } from '../engine/repLadder';
 import { progressStores } from './courseProgress';
@@ -20,7 +20,8 @@ import type { PieceInstrumentId } from '../engine/piece/instrument';
 
 type Lang = 'en' | 'he';
 
-export const courseOfInstrument = (inst: PieceInstrumentId | string | undefined): CourseId | null => (inst === 'guitar' ? 'guitar' : inst === 'piano' || inst === undefined ? 'keys' : null);
+/** The course whose pieces are this piece instrument's (the registry's piece source; a stored piece without one is piano). */
+export const courseOfInstrument = (inst: PieceInstrumentId | string | undefined): CourseId | null => COURSE_IDS.find((c) => pieceInstOfCourse(c) === (inst || 'piano')) ?? null;
 
 const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 export const keyName = (pc: number | null | undefined): string | null => (pc === null || pc === undefined ? null : KEY_NAMES[((pc % 12) + 12) % 12]);

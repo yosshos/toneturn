@@ -4,6 +4,9 @@ import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayAssigned } from './TodayCards';
 import { TodayRefreshCard } from './RepShelf';
+import { readingRoundDrills } from '../engine/progressView';
+import { pieceInstOfCourse } from '../engine/registry';
+import { setReadRound } from './repRound';
 import { GrooveEchoModes } from './lazyScreens';
 import { qualityOf } from '../audio/quality';
 import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts';
@@ -1596,7 +1599,7 @@ export function App() {
   // `pendingResult` (pendingRef) holds results read on non-take routes and never ends by a route change. The old field
   // names below are views onto these two objects (reads and the consumers' clears); every start goes through
   // `beginRun`, every own exit through `detach`, every abandon through `endRun`.
-  type DrillFrom = 'path' | 'workout' | 'test' | 'chart' | 'assign' | 'taste' | 'repertoire' | 'keys' | 'check' | 'depth' | 'diary' | 'improv' | 'styletaste';
+  type DrillFrom = 'path' | 'workout' | 'test' | 'chart' | 'assign' | 'taste' | 'repertoire' | 'keys' | 'check' | 'depth' | 'diary' | 'improv' | 'styletaste' | 'readround';
   type PStep = { id: string; kind: PathStep['kind']; after: string | null; testOut?: string[]; /** A game step's tier (GAMES_TIERS_PLAN §5.2). */ tier?: DynName };
   type CheckTechT = { id: string; drills: Drill[]; steps: string[]; t0: string; qStars: number | null; clean: Set<string> };
   /** A piece's session or chart way (a drill way lives in the run as `rep`); `way` names what may score it. */
@@ -3252,8 +3255,20 @@ export function App() {
     beginRun({ origin: 'drills', label: 'technique', drillFrom: 'depth', chartQueue: levelDrills(lv, drillSettingsOf(settings).keyOrder) });
     go('drills');
   };
+  /** §4.2 the Reading promotion round (its gate page is on the Skill map): four unseen excerpts at the tier, at sight,
+   *  each titled as a round take; none to read = nothing opens. */
+  const openReadingRound = (course: CourseId, tier: number) => {
+    if (!settings || !progress) return;
+    const q = readingRoundDrills(course, progress.drillItems ?? {}, tier, drillSettingsOf(settings).keyOrder, localDay(new Date()));
+    if (!q.length) return;
+    setReadRound({ course, tier });
+    const n = q.length;
+    const queue = q.map((d, i) => ({ ...d, title: { en: `Promotion round · ${i + 1} of ${n}`, he: `סבב עלייה · ${i + 1} מתוך ${n}` } }));
+    beginRun({ origin: 'drills', label: 'technique', drillFrom: 'readround', chartQueue: queue });
+    go('drills');
+  };
   const drillQueue = useMemo(
-    () => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'styletaste' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit) }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),
+    () => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'styletaste' || drillFrom.current === 'readround' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit) }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, drillsNonce],
   );
@@ -3303,6 +3318,14 @@ export function App() {
           if (r2 && !r2.finished && r2.blocks[r2.at]?.id === lb.id) saveRun({ ...nextBlock(r2), between: lb.id });
         }
       }
+    }
+    if (from === 'readround') {
+      // SPEC-REPERTOIRE-READING §4.2 the Reading promotion round: its takes were fresh first-contact attempts (the day's
+      // first four at the tier form the round, promotion.ts readingTries); the row is written, then the Skill map's
+      // Sight-reading row says Promoted / Not this time from its own round state
+      const done = run ? writeRunRow(run, takes, clean) : null;
+      if (done) void done.then(setProgress);
+      return openSkillArea('reading');
     }
     if (from === 'repertoire') {
       // A repertoire item practiced as drills: one result for the item (score = clean takes / takes), with the course;
@@ -5119,7 +5142,7 @@ export function App() {
             <>
               <TodayAssigned settings={s} progress={progress} onEncore={(h) => (location.hash = h)} />
               {/* SPEC-REPERTOIRE-READING §2.7: pieces ready for a refresh, one tap into the piece */}
-              {(s.activeCourse === 'keys' || s.activeCourse === 'guitar') && <TodayRefreshCard lang={s.uiLang} course={s.activeCourse} onOpen={openLibraryInCoach} />}
+              {s.activeCourse && pieceInstOfCourse(s.activeCourse) && <TodayRefreshCard lang={s.uiLang} course={s.activeCourse} onOpen={openLibraryInCoach} />}
             </>
           }
           headerExtra={<MonthReviewIcon t={t} lang={s.uiLang} progress={progress} seenMonth={s.monthReviewSeen} onSeen={(monthReviewSeen) => updateSettings({ monthReviewSeen })} />}
@@ -5384,7 +5407,7 @@ export function App() {
           streak={gems.streak.count}
           momentum={momentumNow.now}
           plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} onReadingRound={openReadingRound} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
         )}</WithActivity>

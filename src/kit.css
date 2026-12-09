@@ -164,6 +164,10 @@
 .sm-line { display: grid; gap: 6px; min-width: 0; }
 .sm-line-hd { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .sm-line-hd b { flex: 1; min-width: 0; font-weight: 500; font-size: 0.9375rem; overflow-wrap: anywhere; color: var(--ink); }
+/* 2026-12-09: a long state line ("Reading new music: 24 so far …") squeezed the area's name to one letter a line; the name
+   keeps its width (wrapping by words past 60 %), the state takes the rest, aligned to the end */
+.sm-line-hd b:has(+ .sm-state) { flex: 0 1 auto; max-width: 60%; overflow-wrap: normal; }
+.sm-line-hd b + .sm-state { flex: 1 1 0; min-width: 0; text-align: end; }
 .sm-line .sm-state, .sm-line .sm-hint { font-size: 0.8125rem; color: var(--ink-dim); line-height: 1.35; }
 .sm-more { padding: 0 0 12px; display: grid; gap: 8px; justify-items: start; }
 .sm-more .sm-def { margin: 0; font-size: 0.8125rem; color: var(--ink-soft, var(--ink)); line-height: 1.45; }
