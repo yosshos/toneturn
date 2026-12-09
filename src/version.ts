@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.14',
+    date: '2026-12-09',
+    en: ['Repertoire now has a real level: a piece counts once learned (clean on two days, one cold, or cold once at 120 percent), with character and period variety from Levels 2 and 4', 'Ready for Level N, then a short cold round on another day promotes you; a miss costs nothing', 'Learned pieces ask for a refresh after 8 weeks or when they start to fade; your level never drops', 'Sight-reading counts only first attempts', 'The daily plan reads the same levels as the skill map', 'Library follows US copyright law'],
+    he: ['לרפרטואר יש עכשיו רמה אמיתית: יצירה נחשבת כשנלמדה (נקייה ביומיים, אחד מהם קר, או פעם אחת קר ב-120 אחוז), עם גיוון אופי ותקופה מרמות 2 ו-4', 'מוכן לרמה N, ואז סבב קר קצר ביום אחר מעלה אותך; כישלון לא עולה כלום', 'יצירות שנלמדו מבקשות רענון אחרי 8 שבועות או כשהן מתחילות להישכח; הרמה לא יורדת', 'קריאה מדף נמדדת רק מניסיון ראשון', 'התוכנית היומית קוראת את אותן רמות כמו מפת הכישורים', 'הספרייה לפי חוק זכויות היוצרים האמריקאי'],
+  },
+  {
     version: '0.195.13',
     date: '2026-12-09',
     en: ['New look across Progress, Me and Settings: cleaner cards, four Progress tabs, settings in groups, wider layouts on a computer', 'Tools strip and an All tools page in every course', 'Piece library: composer pages, portraits, simpler filters', 'Hanon, The Virtuoso Pianist, exercises 1 to 20, in the library', 'Practice: Show me after a hard miss, a short end-of-session summary, learning pace on Auto with a reset', 'A precise take climbs to the next metronome mark', 'Key sessions: free time at the start for a new learner, warm-up kept under the measuring take', 'Hanon No. 1 drill now matches the printed score'],
