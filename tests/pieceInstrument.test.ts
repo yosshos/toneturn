@@ -309,10 +309,11 @@ describe('the guitar library: same rights rule (the pieces themselves: tests/gui
     for (const m of LIBRARY_META.filter((x) => x.instrument === 'guitar')) expect(rightsCheck(m).errors, m.id).toEqual([]);
   });
 
-  it('a guitar étude needs no keys technique family; the rights rule still bites (Villa-Lobos)', () => {
+  it('a guitar étude needs no keys technique family; the rights rule still bites (US law: a 1931 publication, a share-alike licence)', () => {
     const base: LibraryMeta = { id: 'carcassi-60-01', type: 'etude', instrument: 'guitar', composer: { en: 'Matteo Carcassi', he: 'מתאו קרקאסי' }, composerKey: 'Carcassi', title: { en: 'Study No. 1', he: 'אטיוד מס׳ 1' }, catalogue: 'Op. 60 No. 1', level: 3, published: 1851, publishedBasis: 'test', composerDied: 1853, sourceUrl: 'https://www.mutopiaproject.org/x.ly', sourceEdition: 'test', licence: 'Public Domain', technique: ['scales', 'slurs'], essential: true, qa: 'unchecked', timing: 'strict', period: 'romantic', style: 'classical', notes: { kind: 'score', file: 'x.musicxml' } };
     expect(metaErrors(base)).toEqual([]);
-    expect(rightsCheck({ ...base, composerDied: 1959, published: 1929 }, 2026).ok).toBe(false);
+    expect(rightsCheck({ ...base, composerDied: 1959, published: 1929 }, 2026).ok).toBe(true); // Villa-Lobos, published 1929: free in the US (owner 2026-12-09)
+    expect(rightsCheck({ ...base, composerDied: 1959, published: 1931 }, 2026).ok).toBe(false);
     expect(rightsCheck({ ...base, licence: 'Creative Commons Attribution-ShareAlike 3.0' }).ok).toBe(false);
   });
 });

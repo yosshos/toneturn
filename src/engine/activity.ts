@@ -125,7 +125,7 @@ export function grew(prev: ActivityRecord | undefined, next: ActivityRecord): bo
 export const recordKind = (r: Pick<ActivityRecord, 'id' | 'lessonId'>): ResultKind => resultKind(r.id, r.lessonId);
 
 /** A row-like view of a record (what the Progress screens read). */
-export type RowLike = { sessionId: string; lessonId: string; lessonVersion: number; completedAt: string; firstTry: number; total: number; xp: number; missed: never[]; items: never[]; durationMs?: number; course?: CourseId };
+export type RowLike = { sessionId: string; lessonId: string; lessonVersion: number; completedAt: string; firstTry: number; total: number; xp: number; missed: never[]; items: never[]; durationMs?: number; course?: CourseId; /** The session's first measured moment (ISO), from its record. */ startedAt?: string };
 
 /**
  * The history the Progress screens read: the rows, with every activity record laid over. A record whose session wrote
@@ -157,16 +157,20 @@ export function practiceHistory<R extends { sessionId: string; lessonId: string;
         items: [],
         ...(a.durationMs > 0 ? { durationMs: Math.round(a.durationMs) } : {}),
         ...(a.course ? { course: a.course } : {}),
+        startedAt: a.startedAt,
       });
       added = true;
       continue;
     }
     const rowsMs = linked.reduce((s, i) => s + ((out[i] as R).durationMs ?? 0), 0);
     const extra = Math.round(a.durationMs - rowsMs);
+    // the session's own row (same id) starts when its record started (Session history's "15:02 · 18 min")
+    const own = at.has(a.id) ? at.get(a.id)! : -1;
+    if (own >= 0 && extra <= 0) out[own] = { ...(out[own] as R), startedAt: a.startedAt };
     if (extra <= 0) continue;
-    const i = at.has(a.id) ? at.get(a.id)! : Math.max(...linked);
+    const i = own >= 0 ? own : Math.max(...linked);
     const r = out[i] as R;
-    out[i] = { ...r, durationMs: (r.durationMs ?? 0) + extra };
+    out[i] = { ...r, durationMs: (r.durationMs ?? 0) + extra, ...(own >= 0 ? { startedAt: a.startedAt } : {}) };
   }
   return added ? out.sort((x, y) => x.completedAt.localeCompare(y.completedAt)) : out;
 }

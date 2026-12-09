@@ -676,8 +676,6 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 };
 /** Reviewed raises above the base ceilings (empty: none). */
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'courseCompare', file: 'ui/ProgressOverview.tsx', to: 3, why: "SPEC-DESIGN-PASS §5.3: the compact radar card mirrors the Skill Map's own gate (Improvisation shown on Ear/Voice only with an improvising style; the Ear radar waits for a level) — the same three checks SkillMap.tsx makes" },
-  { ratchet: 'caseLabel', file: 'engine/progressTime.ts', to: 1, why: "SPEC-DESIGN-PASS §5.6: `case 'ear'` is the practice KIND 'ear' (practiceTime.PracticeKind) mapped to the Ear & theory row, not a course decision" },
 ];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];

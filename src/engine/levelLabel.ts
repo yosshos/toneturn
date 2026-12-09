@@ -100,6 +100,9 @@ export const LEVEL_WORDS = {
   materialTop: { en: 'Top of the current material (Level {n})', he: 'הגעתם לראש החומר הקיים (רמה {n})' },
   opensLater: { en: 'Starts at Level {n} · opens later', he: 'מתחיל ברמה {n} · נפתח בהמשך' },
   bandReady: { en: 'Level {n} ready · one take with the band confirms it', he: 'רמה {n} מוכנה · נגינה אחת עם הלהקה מאשרת' },
+  // SPEC-AREA-MEASURE §2.4: a ready tier waits for its short promotion round; after a failed one, no count, no "failed"
+  roundReady: { en: 'Level {n} ready · a 2-minute check confirms it', he: 'רמה {n} מוכנה · בדיקה של 2 דקות מאשרת אותה' },
+  roundRetry: { en: 'Not this time · the check comes back', he: 'לא הפעם · הבדיקה תחזור' },
   scaleTop: { en: 'Level {n} · the top of the scale', he: 'רמה {n} · ראש הסולם' },
   earReady: { en: 'Level {n} ready · a short check is next', he: 'רמה {n} מוכנה · בדיקה קצרה בהמשך' },
   noLevel: { en: 'No level yet', he: 'עוד אין רמה' },

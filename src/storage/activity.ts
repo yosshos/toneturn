@@ -13,6 +13,7 @@
 import { normCourse, type CourseId } from '../engine/courses';
 import { clockSession, grew, mergeRecord, mergeRecords, newRecord, recordKind, validRecord, ACTIVITY_MAX_MS, ACTIVITY_ROWS_MAX, SESSION_GAP_MS, type ActivityRecord } from '../engine/activity';
 import type { PracticeKind } from '../engine/practiceTime';
+import { clockSubject, noteSubject } from './sessionSubjects';
 
 export const ACTIVITY_KEY = 'toneturn.activity.v1';
 /** Records kept on the device (the newest; the server keeps them all). */
@@ -194,6 +195,8 @@ export class ActivityStore {
       s.open = { id: sess.id, kind, course: c };
     }
     this.put({ ...open, durationMs: open.durationMs + ms, lastAt: new Date(Math.max(now, Date.parse(open.lastAt))).toISOString() }, true);
+    // what the session practised (a game's name), for Session history
+    noteSubject(open.id, clockSubject());
     this.save(true, true);
   }
 

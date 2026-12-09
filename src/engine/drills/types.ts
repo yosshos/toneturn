@@ -1236,7 +1236,7 @@ export interface ItemState {
   /** The level's target tempo for this item (♩); the ladder's goal stops here ("level tempo reached"). */
   targetBpm?: number;
   /** Clean takes that count toward the level (at or above the goal, never after "Slower"): time and tempo, newest last. */
-  passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true; /** L-149 follow-up: the first qualifying take after a break, warmed up by one take of the item at this ♩ (ladder.ts passCold). */ wu?: number }[];
+  passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true; /** L-149 follow-up: the first qualifying take after a break, warmed up by one take of the item at this ♩ (ladder.ts passCold). */ wu?: number; /** SPEC-AREA-MEASURE §5 (absent = full click, no lens, MIDI, no band): the click heard, a touch lens, the input, a band take. Only full-click, lens-free, non-band entries count toward a rank pass (credit.ts entryCounts). */ click?: import('../credit').ClickKind; lens?: string; src?: 'midi' | 'mic'; band?: true }[];
   // ---- Owner Q42/Q44/Q46 (2026-12-06) the measuring take (warmUp.ts; absent on items not played since 0.192) ----
   /** Last time's finishing tempo: the tempo (♩) of the item's last clean working take, and its local day. */
   endBpm?: { day: string; bpm: number; /** Owner 2026-12-09 (sessions): the take's time — the measuring take is due in a later session. */ at?: string };

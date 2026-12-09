@@ -2043,7 +2043,7 @@ Object.assign(GLYPHS, {
 });
 // Paper redraw: names that exist only in the Paper set (the Jazz course's saxophone, Encore, the games card) get the
 // nearest old drawing so raw GLYPHS users still draw something.
-Object.assign(GLYPHS, { jazz: GLYPHS.prog, encore: GLYPHS.echo, games: GLYPHS.puzzle });
+Object.assign(GLYPHS, { jazz: GLYPHS.prog, encore: GLYPHS.echo, games: GLYPHS.puzzle, highway: GLYPHS.rhythm, keysig: GLYPHS.theory, dimcol: GLYPHS.sixdim, warmup: GLYPHS.breath, singalong: GLYPHS.mic });
 export type GlyphKind = keyof typeof GLYPHS;
 
 /** Emoji left in content data → the closest symbol of our set (0.61: no emoji in the interface). */
@@ -2072,12 +2072,12 @@ export function Glyph({ kind, color = DOMAIN_COLOR.ear, size = 46, shadow = fals
   const pa = PAPER[kind];
   if (pa)
     return (
-      <span className="glyph glyph-paper" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <span className="glyph glyph-paper" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} data-icon={`g:${kind}`}>
         <PaperSvg art={pa} cut={cutFor(h)} width={size} height={h} />
       </span>
     );
   return (
-    <span className="glyph" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <span className="glyph" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} data-icon={`g:${kind}`}>
       <svg width={size} height={h} viewBox="0 0 120 94">
         {shadow && <ellipse cx={55} cy={51} rx={50} ry={36} transform="rotate(-14 55 51)" fill={I} />}
         <ellipse cx={60} cy={46} rx={50} ry={36} transform="rotate(-14 60 46)" fill={color} stroke={I} strokeWidth={size < 70 ? 6 : 3.5} />

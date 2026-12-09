@@ -22,6 +22,7 @@
 import { betaCdf } from './measure/sim/stats';
 import type { AreaLevel } from './progressModel';
 import { earKnobs } from './mastery/learnerRate';
+import { retryWait } from './promotion';
 
 export const EAR_AREAS = ['melody', 'harmony', 'rhythm', 'reading', 'theory', 'improv'] as const;
 export type EarArea = (typeof EAR_AREAS)[number];
@@ -504,8 +505,10 @@ export function isRetryAt(rounds: readonly EarRound[], area: EarArea, at: number
   return inArea.some((f) => isFailLike(f) && endOf(f) <= at && at - endOf(f) < RETRY_WINDOW_MS && !inArea.some((p) => p.status === 'passed' && p.t >= f.t && endOf(p) > endOf(f) && endOf(p) <= at));
 }
 
-/** §3.2 condition 4: 3 · 2^(k − 1) days after the k-th failed or closed round at (area, t). */
-export const cooldownDays = (k: number): number => (k <= 0 ? 0 : 3 * Math.pow(2, k - 1));
+/** §3.2 condition 4: 3 · 2^(k − 1) after the k-th failed or closed round at (area, t): the one retry wait (SPEC-AREA-MEASURE
+ *  §2.5, promotion.ts `retryWait`), re-exported. Ear still counts it in calendar days until M6 (in practice sessions, with
+ *  the ear-gate harness re-run as the ship gate). */
+export const cooldownDays = retryWait;
 
 export interface RoundView {
   /** Failed and closed (non-warm) rounds at (area, t), other devices' open / abandoned rounds counted as closed. */

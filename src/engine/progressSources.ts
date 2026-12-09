@@ -19,6 +19,7 @@
 //   • `EarTrialStore` (the `ax:ear:log:trial:*` rows), `EarRoundStore` (`ax:ear:log:round:*`), `AxisStore` (`ax:<course>:store`:
 //     rankHW, shownHW, barHW, courseHW, placedTier) and `LevelUpLog` (`ax:<course>:log:level`): see their declarations.
 
+import { entryCounts } from './credit';
 import { resultKind } from './resultKind';
 import { itemPass } from './drills/ladder';
 import type { ItemState } from './drills/types';
@@ -107,11 +108,14 @@ export type ExerciseResolver = (st: ItemState) => { exerciseId: string; tier: nu
 /**
  * SM §4.3 / §4.4 Stage A passes from today's items: an item whose `passLog` holds the A4 level pass at its target
  * (3 clean takes at ≥ 95 % of the target on ≥ 2 days) gives one sticky record for its (exercise, key), dated at the take
- * that completed the pass. Thinned-click tags do not exist yet (SM phase 2b), so every logged take counts as full click.
+ * that completed the pass. Entries tagged thinned-click, lens or band (credit.ts `entryCounts`) are left out; untagged ones
+ * count as full click, no lens, MIDI.
  */
-export function stageAPasses(items: Record<string, ItemState>, resolve: ExerciseResolver): AxisPass[] {
+export function stageAPasses(items: Record<string, ItemState>, resolve: ExerciseResolver, area?: string): AxisPass[] {
   const out = new Map<string, AxisPass>();
-  for (const st of Object.values(items)) {
+  for (const st0 of Object.values(items)) {
+    // SPEC-AREA-MEASURE §3A: only full-click, lens-free, non-band (Touch: MIDI) entries count toward a rank pass, one gate
+    const st = st0.passLog?.some((e) => !entryCounts(e, area)) ? { ...st0, passLog: st0.passLog.filter((e) => entryCounts(e, area)) } : st0;
     const r = resolve(st);
     if (!r || !itemPass(st, r.startBpm, r.targetBpm).target) continue;
     const log = [...(st.passLog ?? (st.history ?? []).map((h) => ({ at: h.at, bpm: h.bpm })))].sort((a, b) => (a.at < b.at ? -1 : 1));

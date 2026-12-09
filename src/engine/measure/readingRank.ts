@@ -9,12 +9,11 @@
 //     transposed repeat (the same pattern in another key) is never an attempt (only the earliest of a pattern counts);
 //     a take after a demo, Listen first, Show me or a void is `page-known` at the writer (channel.ts `defaultChannel`
 //     reads the looked mark) and so is never an attempt either.
-//   • `readingPassRecords(attempts, levelOf)`: per reading level, READING_PASS over that level's fresh attempts (≥ 8 in
-//     ≥ 3 sessions — owner 2026-12-09: sessions ≥ COLD_GAP_H apart, measureSession.ts, not local days — P(p ≥ 0.6) ≥ 0.95,
-//     checked after every attempt in order); a passed level gives one sticky record per
+//   • `readingPassRecords(attempts, levelOf)`: per reading level, READING_PASS over that level's fresh attempts (≥ 8 on
+//     ≥ 3 days, P(p ≥ 0.6) ≥ 0.95, checked after every attempt in order); a passed level gives one sticky record per
 //     key read clean up to the passing attempt, `exerciseId` = the level id (the axis's existing exercise ids), the tier
 //     = the level's content tier, `at` = the passing attempt.
-//   • `freshCount(attempts)`: the "Reading new music: N so far" line's numbers (attempts and sessions).
+//   • `freshCount(attempts)`: the "Reading new music: N so far" line's numbers (attempts and days).
 //
 // Build note (spec vs code, recorded in the P0 report): §3.3 sketches one exercise per family per tier; the axis's
 // exercises are its reading levels (one per level, as on every axis, ids unchanged) because a one-family course (piano:
@@ -22,11 +21,11 @@
 // tier above. The §3.3 reading tier with its tempo factor (`readingTier`, R) replaces the level's tier in P5.
 
 import { localDayOf } from '../localDay';
-import { sessionCount, sessionIds } from '../measureSession';
 import { patternIdOf } from '../channelPlan';
 import type { ItemState } from '../drills/types';
 import type { AxisPass } from '../axisRank';
 import { readingPassIndex, READING_PASS, type ReadingPassOpts } from './readingPass';
+import { qualifies, sessionsOf } from './sessionsAdapter';
 
 export interface ReadingAttempt {
   itemId: string;
@@ -42,9 +41,14 @@ export interface ReadingAttempt {
 
 const mod12 = (k: number) => ((k % 12) + 12) % 12;
 
-/** The item's first sight take: its time (the stored one, else the earliest the item knows), verdict and tempo. */
-function firstSight(st: ItemState): { at: string; clean: boolean; bpm: number } | null {
-  const ch = st.channels?.['page-sight'];
+/** The fresh first-contact channels: a reading excerpt read at sight, a phrase played back by ear (SPEC-AREA-MEASURE §3.4). */
+export type FreshChannel = 'page-sight' | 'ear-fresh';
+
+/** The item's first fresh take on `channel`: its time (the stored one, else the earliest the item knows), verdict and
+ *  tempo. ladder.ts writes t0 / c0 / b0 for `page-sight` only; an `ear-fresh` item reads the legacy rule below (the
+ *  earliest time, clean only when every fresh take was clean) until the writer covers it (§3.4 build note). */
+function firstSight(st: ItemState, channel: FreshChannel = 'page-sight'): { at: string; clean: boolean; bpm: number } | null {
+  const ch = st.channels?.[channel];
   if (!ch || ch.n <= 0) return null;
   if (ch.t0) return { at: ch.t0, clean: !!ch.c0, bpm: ch.b0 ?? 0 };
   // an item played before the first-take fields: the earliest moment the item records, and clean only when every sight
@@ -55,11 +59,11 @@ function firstSight(st: ItemState): { at: string; clean: boolean; bpm: number } 
 }
 
 /** §3.1: the fresh first-contact attempts of these families, oldest first; one per pattern (the earliest). */
-export function freshReadingAttempts(items: Record<string, ItemState>, families: ReadonlySet<string>): ReadingAttempt[] {
+export function freshReadingAttempts(items: Record<string, ItemState>, families: ReadonlySet<string>, channel: FreshChannel = 'page-sight'): ReadingAttempt[] {
   const byPattern = new Map<string, ReadingAttempt>();
   for (const st of Object.values(items)) {
     if (!st || !families.has(String(st.family))) continue;
-    const f = firstSight(st);
+    const f = firstSight(st, channel);
     if (!f) continue;
     const pattern = patternIdOf(st.itemId);
     const a: ReadingAttempt = { itemId: st.itemId, pattern, family: String(st.family), key: mod12(st.key ?? 0), at: f.at, day: localDayOf(f.at), clean: f.clean, bpm: f.bpm };
@@ -83,11 +87,11 @@ export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf:
     byLevel.set(lv.levelId, g);
   }
   const out: AxisPass[] = [];
+  // SPEC-AREA-MEASURE D0 / RT1: the spread counts qualifying practice sessions (>= 2 h apart, >= 3 attempts or >= 5 min),
+  // never calendar days; an attempt in a tiny session joins the last qualifying one before it
+  const spreadOf = spreadIndex(attempts);
   for (const [levelId, g] of byLevel) {
-    // the cluster readingPass calls a day is the session (owner 2026-12-09)
-    const sid = sessionIds(g.xs);
-    const num = new Map([...new Set(sid)].map((s, i) => [s, i] as const));
-    const idx = readingPassIndex(g.xs.map((a, i) => ({ day: num.get(sid[i])!, clean: a.clean })), o);
+    const idx = readingPassIndex(g.xs.map((a) => ({ day: spreadOf(a.at), clean: a.clean })), o);
     if (idx < 0) continue;
     const upTo = g.xs.slice(0, idx + 1);
     const at = Date.parse(g.xs[idx].at);
@@ -97,7 +101,26 @@ export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf:
   return out;
 }
 
-/** "Reading new music: N so far · the level shows after 8 in 3 sessions": the attempts and their sessions (`days`). */
+/** The spread unit of an attempt: the index of its qualifying session (sessionsAdapter.ts), derived on read. */
+function spreadIndex(attempts: readonly { at: string }[]): (at: string) => number {
+  const ss = sessionsOf(attempts);
+  const unit: number[] = [];
+  let last = -1;
+  for (let i = 0; i < ss.length; i++) {
+    if (qualifies(ss[i])) last = i;
+    unit.push(last);
+  }
+  return (at) => {
+    const t = Date.parse(at);
+    let i = -1;
+    for (let k = 0; k < ss.length && ss[k].start <= t; k++) i = k;
+    return i < 0 ? -1 : unit[i];
+  };
+}
+
+/** "Reading new music: N so far · the level shows after 8 in 3 sessions": the attempts and their distinct qualifying
+ *  sessions (`days` keeps its name; it counts sessions since SPEC-AREA-MEASURE D0). */
 export function freshCount(attempts: readonly ReadingAttempt[]): { n: number; days: number; need: number; needDays: number } {
-  return { n: attempts.length, days: sessionCount(attempts), need: READING_PASS.minAttempts, needDays: READING_PASS.minDays };
+  const unit = spreadIndex(attempts);
+  return { n: attempts.length, days: new Set(attempts.map((a) => unit(a.at)).filter((u) => u >= 0)).size, need: READING_PASS.minAttempts, needDays: READING_PASS.minDays };
 }

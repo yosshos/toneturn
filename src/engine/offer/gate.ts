@@ -78,6 +78,27 @@ export interface OfferVerdict {
   rank: OfferRank;
 }
 
+/**
+ * SPEC-AREA-MEASURE §2.7 v1.3 (RT10; A-AM-3 to PM §15.2 (a)): an area's offer ceiling is max(shownHW, rankHW, ready) + 1
+ * (max(level, ready) + 1 where no snapshot exists), not level + 1 — a ready tier opens the next tier's content before its
+ * promotion round, and a migrated learner never loses content he had. A placement opens its own tier (the entry
+ * ceiling); nothing known → tier 1 (Level 0's content and the next).
+ */
+export interface CeilingIn {
+  level: number | null;
+  ready: number | null;
+  shownHW?: number | null;
+  rankHW?: number | null;
+  placed?: number | null;
+}
+export const areaCeiling = (o: CeilingIn): number => Math.max(o.level ?? -1, o.shownHW ?? -1, o.rankHW ?? -1, o.ready ?? -1, (o.placed ?? -1) - 1, 0) + 1;
+/** The gate's area from an area row (progressView `AreaRow`) and the area's stored high-waters: the ready tier is the one
+ *  waiting for its round. */
+export function offerAreaOf(row: { level: number | null; placed: number | null; status?: string; round?: { tier: number } | null }, hw: { shownHW?: number | null; rankHW?: number | null } = {}): OfferArea {
+  const ready = row.round?.tier ?? null;
+  return { level: row.level, placed: row.placed, ceiling: areaCeiling({ level: row.level, ready, placed: row.placed, ...hw }), ...(row.status ? { status: row.status } : {}) };
+}
+
 /** §15.4 runtime backstop (dev and tests): every learner writes verdict stamps while this is on (tests/offerGateEverywhere). */
 let STAMPS = false;
 export const setOfferStamps = (on: boolean): void => {

@@ -34,6 +34,7 @@ import type { Line as DiagLineT } from '../engine/diagnose/lines';
 import { shownResult, spotLine, spotsApply, takeSpots, type TakeSpots } from '../engine/drills/takeSpots';
 import { diagHead, fastOutcome, fastPolicy, markShown, shownLine, siblingSpecOf, takeSinks, voidLad, voidWrites, type DiagOp } from './diagFast';
 import { DiagLine, showMe } from './DiagLine';
+import { OutputLagLine } from './OutputLagLine';
 import { cellKeyOfId } from '../engine/fingering/cell';
 import { fgTrainDev, loadShadow, loadZones, logStopShadow, saveShadow } from '../storage/fgZones';
 import { addTrace, evidenceEligible } from '../engine/fingering/evidence';
@@ -143,7 +144,7 @@ import { rungKeyOf } from './itemRoutes';
 import { drawVary, generate, hasDrawTable } from '../engine/drills/generate';
 import { advance, finishPlaces, strandsFor, recordTake, startState, strandPlaces, testStart, type StrandId, type StrandState } from '../engine/drills/levelTest';
 import { levelOfDrill } from '../engine/drills/plan';
-import { micUnmeasurable } from '../engine/drills/analyze';
+import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
 import { StyleChips } from './StyleChips';
@@ -2381,7 +2382,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   };
   /** The goal a take is "slower" against: under a fingering stop, never above one mark below the stop (§9.2.3). */
   const fgGoal = (id: string, goal: number) => (fgStops.current[id] ? Math.min(goal, resumeBpm(fgStops.current[id].stopBpm)) : goal);
-  const done = (m: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
+  const done = (m0: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
+    // SPEC-AREA-MEASURE §3.11: a take read at sight (its item's first contact) is judged by the sight profile, so the
+    // fresh attempt the Sight-reading rank reads (ladder.ts c0) is REP §3.4's clean, not a drill's 100 %
+    const sightTake = channelOf(drill, stateOf(drill)) === 'page-sight';
+    const m: TakeMetrics = sightTake ? { ...m0, verdict: sightVerdict(m0) } : m0;
     lastPlayed.current = _played;
     playedSpec.current = drill.spec;
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): what was played, when it was another known task. The beat is the click's
@@ -3252,6 +3257,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {cLine && !cLine.end && fgEl}
         {cLine && !cLine.end && diagEl}
         {cLine && !cLine.end && res && (resLine || cLine.showMe) && <DiagLine line={resLine ?? cLine.line} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
+        {cLine && !cLine.end && res && !res.voided && <OutputLagLine m={res.m} device={inputSource(drill).device} lang={lang} />}
         {asideEl}
         <span className="coach-meta">{stepTx}</span>
         <span className="coach-btns">

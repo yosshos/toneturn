@@ -8,6 +8,26 @@ const fitMark = (text: string, fit: number, extra: Part[]): Art => {
 };
 
 export const ART_VOICE: Record<string, Art> = {
+  /** The daily vocal warm-up (icon audit 2026-12-09: no longer Breath & sustain's symbol): the sun coming up over the
+   *  horizon, a first note rising above it. */
+  warmup: art(
+    'teal',
+    'tan',
+    P('M9 35 A15 15 0 0 1 39 35 Z', 'accent'),
+    R(3, 35, 42, 4.5, 2.2, 'body'),
+    det(L(24, 13, 24, 16.5, 'wire', 1.8), L(9.5, 20.5, 12, 23, 'wire', 1.8), L(38.5, 20.5, 36, 23, 'wire', 1.8)),
+    an('hop', {}, H(24, 7.5, 4.2, 'body')),
+  ),
+  /** Sing-along (icon audit 2026-12-09: no longer the Songs family's microphone): a lyric sheet, a note sung off it. */
+  singalong: art(
+    'teal',
+    'pink',
+    R(4, 6, 25, 36, 5, 'light'),
+    det(L(9, 14, 24, 14, 'line', 1.4), L(9, 20, 24, 20, 'line', 1.4), L(9, 26, 21, 26, 'line', 1.4), L(9, 32, 24, 32, 'line', 1.4)),
+    R(35.6, 10, 3, 22, 1.2, 'body'),
+    P('M37 10 Q44 12 44 19', 'tube', 3.4),
+    an('hop', {}, H(33, 32.5, 5.2, 'accent')),
+  ),
   /** Breath & sustain: three air streams from a column, the middle one longest, ending in a held note. */
   breath: art(
     'pink',

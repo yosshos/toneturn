@@ -92,6 +92,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/toni')) {
   // Dev-only: the Paper Toni gallery (#/dev/toni), every state animated, light and dark.
   void import('./ui/ToniGallery').then(({ ToniGallery }) => createRoot(document.getElementById('root')!).render(<ToniGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/phrase')) {
+  // Dev-only: the by-ear phrase strip (L-086) on real drills, for screenshots.
+  void import('./ui/dev/PhraseGallery').then(({ PhraseGallery }) => createRoot(document.getElementById('root')!).render(<PhraseGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/elements')) {
   // Dev-only: the studio design elements (#/dev/elements), for screenshots.
   void import('./ui/studio/ElementsGallery').then(({ ElementsGallery }) => createRoot(document.getElementById('root')!).render(<ElementsGallery />));

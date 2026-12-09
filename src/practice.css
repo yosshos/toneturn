@@ -26,7 +26,7 @@
 .pd-rows li { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 3px; align-items: baseline; min-width: 0; }
 .pd-row-main { display: grid; min-width: 0; }
 .pd-row-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.pd-row-main small { color: var(--ink-dim); overflow-wrap: anywhere; }
+.pd-row-main small { color: var(--ink-dim); overflow-wrap: break-word; }
 .pd-share { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--card-2); overflow: hidden; }
 .pd-share i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
 
@@ -44,7 +44,7 @@
 .pd-tag { display: inline-block; padding: 0 6px; border-radius: 6px; font-weight: 700; font-size: 0.75rem; border: 1px solid var(--outline); }
 .pd-tag.plateau { background: var(--card-2); color: var(--ink); }
 .pd-tag.fading { background: var(--bad-soft); color: var(--ink); }
-.pd-plateaus .in-text small { overflow-wrap: anywhere; }
+.pd-plateaus .in-text small { overflow-wrap: break-word; }
 
 .pd-items { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
 .pd-items li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 8px; min-width: 0; }
@@ -86,7 +86,7 @@
 .pd-day-items li small { color: var(--ink-dim); flex-shrink: 0; }
 .pd-off { margin: 0; color: var(--ink-dim); }
 .pd-note { position: relative; background: var(--card-2); border-radius: 10px; padding-block: 6px; padding-inline: 10px 40px; }
-.pd-note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pd-note p { margin: 0; white-space: pre-wrap; overflow-wrap: break-word; }
 .pd-note.next { border-inline-start: 4px solid var(--accent); }
 .pd-del { position: absolute; inset-inline-end: 2px; top: 2px; width: 30px; height: 30px; min-height: 30px; font-size: 0.8rem; }
 .pd-keyt { margin-inline-end: 8px; white-space: nowrap; }

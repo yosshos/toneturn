@@ -7,8 +7,12 @@
 //     as its weakest bar, so one run updates every segment at once and a miss in bar 46 lowers only bar 46.
 //   - Segments: units (the base chunks, cut at phrase / section ends) and the joins between them.
 //   - Selection: the one engine's need (select.ts needOf) through nextVisit, on the segment's lower bound; a visit is at most
-//     k takes or 2 minutes (+1 when the next clean take would finish the streak), exits on 3 clean in a row at its goal (the
-//     tempo the rest of its section is played at), climbs aiming at a 70 % chance of a clean take.
+//     k takes or 2 minutes (+1 when the next clean take would finish the streak), exits on 3 clean in a row (owner
+//     2026-12-09: every clean take counts, not only those at its goal — the climb aims under the goal, so visits ran to
+//     their cap), climbs aiming at a 70 % chance of a clean take toward its goal (the tempo the rest of its section is
+//     played at). Weakest first: while the learned part is unbalanced, the segment holding its lowest bar gets +0.5 need.
+//     A segment visited this session keeps its previous session's day as "last played" (needOf's recent penalty is about
+//     the last session; a visit today used to win the 0.3 back, so the session circled what it had already visited).
 //   - Zoom-outs after every 2nd visit on a short segment (≤ 4 bars), after a stall, and after 8 takes without a run: the
 //     surrounding section (wider than the visit, ≥ 5 bars), every 3rd time the whole learned part, played one step below
 //     what that block reliably plays (its lower-quartile bar at a 90 % chance) — a likely success that gives in-context
@@ -17,7 +21,11 @@
 //     level is ≥ 62 % in context; or when a lone stuck segment would be all that is left (the open-next override); at most
 //     2 new units a session. Until every unit is open the goal is capped at 80 % of the target, then all climb together.
 //     Unbalanced for 2 sessions and 25 minutes: the next unit opens anyway and the laggard is carried (+need) until it
-//     catches up.
+//     catches up. One weak bar must not freeze new material (owner 2026-12-09): at most 2 bars lag, their segments were
+//     visited this session, and 2 clean runs over them in a row — they are carried and the next unit opens.
+//   - The run ladder (owner 2026-12-09, the spot-fix rule): one clean run of a block today holds its tempo as the floor of
+//     the next; 2 clean in a row step it up 4 % (never past the block's median bar or the cap). Carried bars are left out
+//     of the run's reference tempo (they are visited on their own).
 //   - Frustration ladder: 2 misses → narrow to the failing bar and its entry; far under "almost" → untimed first; 3 misses
 //     → zoom out now; the 2nd stall today → half the bars; the 3rd (or 3 visits today) → parked, tomorrow's first visit.
 //   - The day opens on the highest-need segment (its first take is the cold take), then one short safe run — no fixed
@@ -92,6 +100,24 @@ export interface BpsConfig {
   entryBelowLevel: number;
   /** A short safe run after the day's first visit (replaces the fixed warm-up; owner default 2026-12-08). */
   dayRun: boolean;
+  /** Weakest first (owner 2026-12-09): extra need of the segment holding the lowest bar while it blocks balance or the
+   *  opening (0 = off). */
+  blockerBonus: number;
+  /** A visit's streak counts every clean timed take (true), not only those at its goal (the climb aims under the goal, so
+   *  "at the goal" was rarely met and visits ran to their cap). */
+  streakAnyClean: boolean;
+  /** One weak bar must not freeze new material: after this many clean in-context runs in a row while at most `carryBars`
+   *  bars lag (and their segments were visited this session), they are carried and the next unit opens (Infinity = off). */
+  carryRuns: number;
+  carryBars: number;
+  /** The run ladder: after `runStreak` clean runs of a block in a row (this session), its next run is `runStep` (log units)
+   *  over the last one; one clean run holds its tempo as a floor (0 = off). */
+  runStep: number;
+  runStreak: number;
+  /** In the re-pick, a segment visited this session keeps its previous session's day as "last played" (needOf's recent
+   *  penalty is about the last session; without this a visit today won back the 0.3 that yesterday's segments kept, so the
+   *  session circled what it had already visited); in-session spacing is the `since` credit. */
+  prevSessionLast: boolean;
 }
 
 /** §2.8 exactly as written (the simulation's B-doc). */
@@ -128,6 +154,13 @@ export const BPS_DOC: BpsConfig = {
   rhoLearn: true,
   entryBelowLevel: Infinity,
   dayRun: false,
+  blockerBonus: 0,
+  streakAnyClean: false,
+  carryRuns: Infinity,
+  carryBars: 2,
+  runStep: 0,
+  runStreak: 2,
+  prevSessionLast: false,
 };
 
 /** The tuned defaults (§6.5) + the owner's defaults of 2026-12-08 (§5: the cap at ~80 % of the target until every phrase
@@ -147,6 +180,15 @@ export const BPS_TUNED: BpsConfig = {
   newMax: 2,
   capAbove: Math.log(0.8 / 0.62),
   dayRun: true,
+  // owner 2026-12-09 (the Minuet: whole runs with 2 wrong notes, yet no new bars and the run tempo stuck at ♩81–85):
+  // weakest first, 3 clean takes end a visit, one weak bar is carried after 2 clean runs, the run ladder
+  blockerBonus: 0.5,
+  streakAnyClean: true,
+  carryRuns: 2,
+  carryBars: 2,
+  runStep: 0.04,
+  runStreak: 2,
+  prevSessionLast: true,
 };
 
 /** Why this take (the one reason line on the piece screen). */
@@ -173,6 +215,21 @@ export interface BpsOutcome {
   dur: number;
   timingOk?: boolean;
 }
+
+/** What opens the next part or raises the run tempo (Bps.gate; the take screen's condition line). Tempos in ♩. */
+export type BpsGate =
+  /** A lagging bar must reach `need` (its estimate now `now`). */
+  | { k: 'bar'; bar: number; need: number; now: number }
+  /** The carry rule: `need` clean runs over the lagging bars, `done` so far. */
+  | { k: 'runs'; need: number; done: number }
+  /** The learned part (bars from–to) must reach `need` reliably (now `now`). */
+  | { k: 'level'; from: number; to: number; need: number; now: number }
+  /** Ready: the session's new-unit cap was reached. */
+  | { k: 'nextSession' }
+  /** Every part open: the run tempo rises after `need` clean runs in a row (`done` so far) … */
+  | { k: 'tempoRuns'; need: number; done: number }
+  /** … and the next clean run is played at `bpm`. */
+  | { k: 'tempoNext'; bpm: number };
 
 export interface BarEst extends TempoEst {
   /** Best clean isolated / in-context tempo (log units) and the day, for a learned ρ. */
@@ -225,6 +282,10 @@ interface BpsSession {
   firstVisitDone: boolean;
   lastSpotClean: boolean | null;
   afterZoomSeg: string;
+  /** Per segment visited this session: the day it was last played before this session (prevSessionLast). */
+  prevLast?: Record<string, number>;
+  /** The run ladder per zoom block (`from-to`): the last run's tempo and the clean runs in a row this session. */
+  ladder?: Record<string, { bpm: number; streak: number }>;
 }
 export interface BpsStats {
   zooms: number;
@@ -232,6 +293,8 @@ export interface BpsStats {
   untimed: number;
   parks: number;
   forcedOpens: number;
+  /** Openings by the carry rule (one weak bar carried). */
+  carryOpens?: number;
   opens: number;
   refreshBefore: boolean[];
   refreshAfter: boolean[];
@@ -249,6 +312,8 @@ export interface BpsState {
   segDays: Record<string, number[]>;
   carried: string[];
   parkedTomorrow: string[];
+  /** Clean in-context runs in a row over the lagging bars since the last opening (the carry rule). */
+  lagRuns?: number;
   unbalancedSessions: number;
   secsSinceOpen: number;
   day: number;
@@ -296,6 +361,8 @@ const freshSession = (budget: number): BpsSession => ({
   firstVisitDone: false,
   lastSpotClean: null,
   afterZoomSeg: '',
+  prevLast: {},
+  ladder: {},
 });
 
 /** A new scheduler state: the first unit open. */
@@ -352,6 +419,8 @@ export function cloneBps(s: BpsState): BpsState {
       visit: s.sess.visit ? { ...s.sess.visit } : null,
       queue: s.sess.queue.map((t) => ({ ...t, ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}) })),
       recent: [...s.sess.recent],
+      prevLast: { ...(s.sess.prevLast ?? {}) },
+      ladder: Object.fromEntries(Object.entries(s.sess.ladder ?? {}).map(([k, v]) => [k, { ...v }])),
     },
     stats: { ...s.stats, refreshBefore: [...s.stats.refreshBefore], refreshAfter: [...s.stats.refreshAfter] },
     cold: Object.fromEntries(Object.entries(s.cold).map(([k, v]) => [k, { ...v }])),
@@ -450,6 +519,64 @@ export class Bps {
     const l = this.level();
     return this.openSegs().every((s) => this.M(s.from, s.to) >= l - this.cfg.delta);
   }
+  /** The open bars that keep the learned part unbalanced: lower bound under the level − δ. */
+  laggingBars(): number[] {
+    const thr = this.level() - this.cfg.delta;
+    const out: number[] = [];
+    for (let b = 0; b <= this.openEnd; b++) if (this.L(b) < thr) out.push(b);
+    return out;
+  }
+  /** Weakest first: the open segment holding the lowest bar while the learned part is unbalanced (null when balanced).
+   *  Ties: a unit before a join (the unit holds the bar with its own phrase around it). */
+  blocker(): Seg | null {
+    if (this.balanced()) return null;
+    let best: Seg | null = null;
+    let bm = Infinity;
+    for (const s of this.openSegs()) {
+      const m = this.M(s.from, s.to);
+      if (m < bm - 1e-12) {
+        best = s;
+        bm = m;
+      }
+    }
+    return best;
+  }
+  /** The carry rule (owner 2026-12-09: one weak bar must not freeze new material): at most carryBars bars lag, the level
+   *  is high enough to open, carryRuns clean runs over them in a row, and each was visited this session. */
+  private carryReady(): boolean {
+    const st = this.st;
+    if (!Number.isFinite(this.cfg.carryRuns) || st.opened >= st.units.length) return false;
+    if ((st.lagRuns ?? 0) < this.cfg.carryRuns || this.level() < this.cfg.eOpen + this.knobs.openShift) return false;
+    const lag = this.laggingBars();
+    if (!lag.length || lag.length > this.cfg.carryBars) return false;
+    const segs = this.openSegs();
+    return lag.every((b) => segs.some((sg) => (this.s.visitsToday[sg.id] ?? 0) > 0 && sg.from <= b && b <= sg.to));
+  }
+  /** What opens the next part, or (every part open) what raises the run tempo — the take screen's one condition line. */
+  gate(): BpsGate {
+    const st = this.st;
+    const bpmOf = (u: number) => Math.round(st.target * Math.exp(u));
+    if (st.opened >= st.units.length) {
+      const lad = this.s.ladder?.[`0-${this.openEnd}`];
+      const streak = lad?.streak ?? 0;
+      if (this.cfg.runStep > 0 && lad && streak >= this.cfg.runStreak) return { k: 'tempoNext', bpm: Math.min(st.target, Math.round(lad.bpm * Math.exp(this.cfg.runStep))) };
+      return { k: 'tempoRuns', need: this.cfg.runStreak, done: Math.min(streak, this.cfg.runStreak - 1) };
+    }
+    const lvl = this.level();
+    const lag = this.laggingBars();
+    if (lag.length) {
+      if (Number.isFinite(this.cfg.carryRuns) && lag.length <= this.cfg.carryBars && lvl >= this.cfg.eOpen + this.knobs.openShift)
+        return { k: 'runs', need: this.cfg.carryRuns, done: Math.min(st.lagRuns ?? 0, this.cfg.carryRuns - 1) };
+      let b0 = lag[0];
+      for (const b of lag) if (this.L(b) < this.L(b0)) b0 = b;
+      const e = st.est[b0];
+      // the condition is on the bar's lower bound; shown in its estimate's terms (the bound plus its current spread)
+      return { k: 'bar', bar: b0, need: bpmOf(lvl - this.cfg.delta + this.cfg.z * Math.sqrt(e.v)), now: bpmOf(e.mu) };
+    }
+    const need = this.cfg.eOpen + this.knobs.openShift;
+    if (lvl < need) return { k: 'level', from: 0, to: this.openEnd, need: bpmOf(need), now: bpmOf(lvl) };
+    return { k: 'nextSession' };
+  }
   /** The goal of the gap and of the visits: the level cap while units are locked, else the target. */
   goal(): number {
     return this.st.opened < this.st.units.length ? Math.min(0, this.cfg.eOpen + this.cfg.capAbove) : 0;
@@ -534,6 +661,7 @@ export class Bps {
     st.opened++;
     st.sess.openedThisSession++;
     st.secsSinceOpen = 0;
+    st.lagRuns = 0;
     st.stats.opens++;
     const entry = Math.min(Math.max(Math.log(this.cfg.entry), lvl - this.cfg.entryBelowLevel), lvl);
     for (let b = u.from; b <= u.to; b++) if (st.est[b].t < 0) st.est[b].mu = Math.max(st.est[b].mu, entry);
@@ -543,7 +671,13 @@ export class Bps {
     const kn = this.knobs;
     if (st.opened >= st.units.length || st.sess.openedThisSession >= kn.newMax) return;
     if (this.balanced() && this.level() >= this.cfg.eOpen + kn.openShift) this.openUnit();
-    else if (this.cfg.openWhenAlone && this.openSegs().filter((s) => !st.sess.parked.includes(s.id)).length < 2) this.openUnit();
+    else if (this.carryReady()) {
+      // the lagging bars' segments are carried (+need, still visited every session) and the next unit opens
+      const thr = this.level() - this.cfg.delta;
+      for (const s of this.openSegs()) if (this.M(s.from, s.to) < thr && !st.carried.includes(s.id)) st.carried.push(s.id);
+      this.openUnit();
+      st.stats.carryOpens = (st.stats.carryOpens ?? 0) + 1;
+    } else if (this.cfg.openWhenAlone && this.openSegs().filter((s) => !st.sess.parked.includes(s.id)).length < 2) this.openUnit();
   }
 
   private gapOf(s: Seg): number {
@@ -554,9 +688,13 @@ export class Bps {
   private cands(): VisitCand[] {
     const st = this.st;
     const opening = !st.sess.firstVisitDone;
+    const blk = this.cfg.blockerBonus > 0 ? this.blocker() : null;
     return this.openSegs().map((s) => {
       const days = st.segDays[s.id] ?? [];
-      const last = st.segLastDay[s.id];
+      const visited = (st.sess.visitsToday[s.id] ?? 0) > 0;
+      // prevSessionLast: a segment visited this session keeps its previous session's day (see BpsConfig)
+      const prev = st.sess.prevLast?.[s.id];
+      const last = this.cfg.prevSessionLast && visited && prev !== undefined ? (prev < 0 ? undefined : prev) : st.segLastDay[s.id];
       const gap = this.gapOf(s);
       const carried = st.carried.includes(s.id);
       const tomorrow = st.parkedTomorrow.includes(s.id);
@@ -568,11 +706,11 @@ export class Bps {
         week: days.filter((d) => st.day - d < 7).length,
         ready: true,
         since: st.takeNo - (st.sess.lastVisitTake[s.id] ?? st.takeNo - 15),
-        today: last === st.day,
+        today: !this.cfg.prevSessionLast && last === st.day,
         parked: st.sess.parked.includes(s.id),
         // the day opens on a spot parked yesterday (the frustration ladder's last rung: "tomorrow first")
         must: opening && tomorrow,
-        bonus: (carried || tomorrow ? 1 : 0) + (gap <= 0 && !carried ? -1 : 0),
+        bonus: (carried || tomorrow ? 1 : 0) + (gap <= 0 && !carried ? -1 : 0) + (blk?.id === s.id ? this.cfg.blockerBonus : 0),
       };
     });
   }
@@ -603,11 +741,27 @@ export class Bps {
     const blk = this.zoomBlock(from, to);
     if (!blk) return null;
     const p = this.s.slump ? Math.min(0.97, this.cfg.pZoom + 0.05) : this.cfg.pZoom;
-    const mus: number[] = [];
-    for (let b = blk[0]; b <= blk[1]; b++) mus.push(this.st.est[b].mu);
-    mus.sort((a, z) => a - z);
+    // the reference: the block's zoomQ bar, leaving out the carried bars (they are visited on their own; a carried bar
+    // pinned the whole run's tempo to itself) while at least half the block is left
+    const carried = this.cfg.runStep > 0 ? this.segs.filter((s) => this.st.carried.includes(s.id)) : [];
+    const all: number[] = [];
+    const rest: number[] = [];
+    for (let b = blk[0]; b <= blk[1]; b++) {
+      all.push(this.st.est[b].mu);
+      if (!carried.some((s) => b >= s.from && b <= s.to)) rest.push(this.st.est[b].mu);
+    }
+    const mus = (rest.length * 2 >= all.length ? rest : all).sort((a, z) => a - z);
     const ref = mus[Math.floor(this.cfg.zoomQ * (mus.length - 1))];
-    const u = Math.min(this.goal() + 0.02, ref - this.cfg.w * logit(p));
+    const cap = this.goal() + 0.02;
+    let u = Math.min(cap, ref - this.cfg.w * logit(p));
+    // the run ladder: one clean run of this block today holds its tempo; runStreak in a row step it up — never over the
+    // block's median bar (an even chance there) nor the cap
+    const lad = this.cfg.runStep > 0 ? this.s.ladder?.[`${blk[0]}-${blk[1]}`] : undefined;
+    if (lad && lad.streak >= 1) {
+      const last = Math.log(lad.bpm / this.st.target);
+      const lu = lad.streak >= this.cfg.runStreak ? last + this.cfg.runStep : last;
+      u = Math.max(u, Math.min(lu, mus[(mus.length - 1) >> 1], cap));
+    }
     return { from: blk[0], to: blk[1], bpm: this.bpm(u), ctx: true, zoom: true, seg, why, around: [from, to] };
   }
   private bpm(u: number): number {
@@ -644,6 +798,7 @@ export class Bps {
       why = 'narrow';
     }
     st.stats.visits++;
+    if (!((this.s.visitsToday[s.id] ?? 0) > 0)) this.s.prevLast = { ...(this.s.prevLast ?? {}), [s.id]: st.segLastDay[s.id] ?? -1 };
     this.s.visitsToday[s.id] = (this.s.visitsToday[s.id] ?? 0) + 1;
     st.segLastDay[s.id] = st.day;
     const days = st.segDays[s.id] ?? [];
@@ -732,6 +887,14 @@ export class Bps {
       s.queue.shift();
       st.stats.zooms++;
       s.sinceZoom = 0;
+      if (t.bpm !== null) {
+        // the run ladder of this block, and the carry rule's clean runs over the lagging bars
+        const key = `${t.from}-${t.to}`;
+        const lad = s.ladder?.[key];
+        s.ladder = { ...(s.ladder ?? {}), [key]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0 } };
+        const lag = this.laggingBars();
+        if (lag.length && lag.every((b) => b >= t.from && b <= t.to)) st.lagRuns = o.clean ? (st.lagRuns ?? 0) + 1 : 0;
+      }
       if (s.lastSpotClean !== null) s.afterZoomSeg = t.seg;
       this.maybeOpen();
       return;
@@ -779,7 +942,7 @@ export class Bps {
     let zoomNow = false;
     if (o.clean) {
       v.misses = 0;
-      v.streak = atGoal ? v.streak + 1 : 0;
+      v.streak = atGoal || this.cfg.streakAnyClean ? v.streak + 1 : 0;
       if (v.streak >= this.cfg.spotExit) end = true;
     } else {
       v.streak = 0;

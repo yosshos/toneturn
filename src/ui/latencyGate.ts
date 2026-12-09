@@ -7,6 +7,7 @@
 import { routeKey, routeMs, routeStatus, seedLegacyRoutes, withCalibrated, withSkipped, type LatencyRoutes, type RouteParts, type RouteStatus } from '../engine/latencyRoute';
 import type { LatencySource } from '../engine/latency';
 import { piano } from './services';
+import { defaultOutputNow, onDefaultOutput } from '../audio/outputDevice';
 import { useEffect, useState } from 'react';
 
 export interface LatencyEnv {
@@ -54,7 +55,7 @@ const outputMs = (): number | null => {
 /** The route a take on `source` uses now (`midiName`: the MIDI input in use, for a MIDI take). */
 export function liveRoute(source: LatencySource, midiName?: string | null): RouteParts | null {
   if (!env) return null;
-  return { source, input: source === 'midi' ? midiName || 'MIDI' : source === 'mic' ? env.micId : '', output: env.outId, outputMs: outputMs() };
+  return { source, input: source === 'midi' ? midiName || 'MIDI' : source === 'mic' ? env.micId : '', output: env.outId, outputMs: outputMs(), physical: defaultOutputNow() };
 }
 
 /** The status of the route a take uses now ('calibrated' when the gate is off). */
@@ -69,6 +70,8 @@ export function liveRouteStatus(source: LatencySource, midiName?: string | null)
 export function useRouteStatus(source: 'midi' | 'mic', midiName?: string | null): RouteStatus {
   const [, bump] = useState(0);
   useEffect(() => onLatencyEnv(() => bump((x) => x + 1)), []);
+  // a new device behind "default" (headphones, a Bluetooth speaker) is a new route: the gate asks again
+  useEffect(() => onDefaultOutput(() => bump((x) => x + 1)), []);
   return liveRouteStatus(source, midiName);
 }
 

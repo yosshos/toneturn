@@ -84,7 +84,7 @@ describe('the built Balanced Piece Spiral vs the classic coach (small sim)', () 
     expect(mean(B.map((m) => m.longestSpot))).toBeLessThan(mean(A.map((m) => m.longestSpot)));
   }, 120_000);
 
-  it('fast learners: the rate carried from an earlier piece closes the gap to A on the next piece (B alone is slower)', () => {
+  it('fast learners: B is as fast as A, and the rate carried from an earlier piece keeps it there on the next piece', () => {
     const fast = PROFILES.find((p) => p.name === 'fast')!;
     const ss = [1, 2, 3, 4, 5, 6].map((i) => (20261208 + 7919 * i) >>> 0);
     const carried = ss.map((s) => run(sh32, fast, 'B', s ^ 0x55, { bps: BPS_TUNED, rate: emptyRate('piece'), stopAtMastery: false }).rate!);
@@ -92,9 +92,13 @@ describe('the built Balanced Piece Spiral vs the classic coach (small sim)', () 
     const A = mean(ss.map((s) => run(sh64, fast, 'A', s).m.minutes));
     const B = mean(ss.map((s) => run(sh64, fast, 'B', s, { bps: BPS_TUNED }).m.minutes));
     const BR = mean(ss.map((s, i) => run(sh64, fast, 'B', s, { bps: BPS_TUNED, rate: carried[i], rateDay0: 42 }).m.minutes));
-    expect(B).toBeGreaterThan(A);
-    expect(BR).toBeLessThan(B);
-    expect(BR).toBeLessThanOrEqual(A * 1.03);
+    // 2026-12-09: the gate was "B alone is slower than A"; with weakest-first, the carry rule and the run ladder B alone is
+    // as fast as A (289 vs 294 min), so the rate's job is no longer to close that gap — it must still not slow the fast
+    // learner down, and B with it stays within A's minutes
+    const msg = `A ${A.toFixed(0)} B ${B.toFixed(0)} B+rate ${BR.toFixed(0)}`;
+    expect(B, msg).toBeLessThanOrEqual(A * 1.03);
+    expect(BR, msg).toBeLessThanOrEqual(B * 1.02);
+    expect(BR, msg).toBeLessThanOrEqual(A * 1.03);
   }, 120_000);
 
   it('a slow learner never gets a speed-up (no false fast)', () => {

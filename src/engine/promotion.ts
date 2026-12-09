@@ -1,32 +1,86 @@
-// The shared level structure for the instrument areas that have a round (SPEC-REPERTOIRE-READING §4.2, D5; the unified
-// engine rule, owner 2026-12-06): the tier test on practice evidence makes a tier READY; a short cold PROMOTION ROUND at
-// that tier promotes it. Ear's areas have their own round (earLevel.ts, a sequential test); Repertoire and Reading use
-// this one, with their own round evidence:
-//   • Repertoire: one performance run (cold, the whole piece, no stop or restart, clean at ≥ the piece's credited u) of a
-//     learned piece credited at ≥ t, on a later day than the one the tier became ready;
-//   • Reading: 4 unseen excerpts at ≥ t in one sitting (the first 4 fresh attempts of a day), ≥ 3 of them clean.
-// Failing is never a loss: the level stays, and a retry counts after 3 more days of practice ("Not this time").
+// The one level structure for every area (docs/SPEC-AREA-MEASURE.md §2.4, §2.5, §4; REP §4.2, D5; the unified engine
+// rule, owner 2026-12-06): the tier test on practice evidence makes a tier READY; a short cold PROMOTION ROUND at that
+// tier promotes it. `promote()` is the only path from ready to level; only the round CONTENT differs, chosen from the
+// registry of five round kinds (`roundKindOf`):
+//   • cold-takes (Technique, the drill-content areas, Comping, Time, Touch; voice in M5): 3 takes of 3 different passed
+//     exercises at tiers ≥ t, each its first take of a session, ≥ 2 clean (areaRound.ts `coldTakeTries`);
+//   • fresh-items (Sight-reading; By ear in M2): the first 4 fresh attempts of a session at ≥ t, ≥ 3 clean;
+//   • performance (Repertoire): one cold whole-piece run of a learned piece credited at ≥ t;
+//   • unseen-blocks (Improvisation, M3) and ear-sprt (Ear, earLevel.ts until M6) are registered, not wired here yet.
+// Level 0 needs no round (the first level is never held behind a check). The round counts only in a LATER SESSION than
+// the one the tier became ready in. Failing is never a loss: the level stays; after the k-th failed round at (area, t)
+// a new one counts only after `retryWait(k)` = 3·2^(k−1) more QUALIFYING practice sessions in the area (sessions ≥ 2 h
+// apart, D0; ≥ 3 takes or ≥ 5 active minutes, v1.3 RT1) and ≥ RETRY_FLOOR_H hours since the failed round, plus fresh
+// evidence since it (the caller's `fresh`). A failed round at t never blocks t − 1 (RT9): the loop below tries every
+// ready tier above the level, each under its own wait.
 //
-// Nothing here is stored: the rounds are read from the logs (the piece logs, the fresh reading attempts) on every
-// derivation, and the promoted high-water is the area's stored `rankHW` (sticky, never falls).
+// Nothing here is stored: sessions are derived on read from the merged take times (RT5), the rounds are read from the
+// logs on every derivation (`RoundRecord`s are what a round log row holds: Ear's today, the instrument rounds when a
+// round block writes them), and the promoted high-water is the area's stored `rankHW` (sticky, never falls).
 
-import { localDayOf } from './localDay';
+import type { CourseId } from './courses';
+import { COURSE_DEFS } from './registry';
+import type { Verdict } from './drills/types';
+import { qualifies, sessionIndex, sessionsOf, type Session } from './measure/sessionsAdapter';
 
-/** A failed round counts again only after this many more distinct days of practice (§4.2). */
-export const ROUND_RETRY_DAYS = 3;
-/** Reading round: this many unseen excerpts, this many clean (§4.2, ABRSM-style). */
+/** §2.4 the five round kinds. */
+export type RoundKind = 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'performance' | 'ear-sprt';
+export type RoundStatus = 'open' | 'abandoned' | 'passed' | 'failed' | 'closed';
+
+/** §2.4 one round, as a round log row holds it (`ax:<course>:log:round:<area>`; Ear's row is the same type + SPRT fields). */
+export interface RoundRecord {
+  id: string;
+  course: CourseId;
+  area: string;
+  t: number;
+  kind: RoundKind;
+  deviceId: string;
+  startedAt: number;
+  status: RoundStatus;
+  retry: boolean;
+  takes: { exerciseId: string; key: number | null; verdict: Verdict }[];
+  shown: boolean;
+}
+
+/** §2.4 / §3.1 the round kind of an area: one registry for every course (Ear's areas → ear-sprt). */
+export function roundKindOf(course: CourseId, area: string): RoundKind {
+  if (COURSE_DEFS[course].modes[0].instrument === null) return 'ear-sprt'; // the course with no instrument: Ear
+  if (area === 'repertoire') return 'performance';
+  if (area === 'reading' || area === 'byear') return 'fresh-items';
+  if (area === 'improv') return 'unseen-blocks';
+  return 'cold-takes';
+}
+
+/**
+ * The areas whose round is registered but not wired through `promote()` yet, by build phase (SPEC-AREA-MEASURE §9):
+ * they keep their pre-spec rule until then (tests/areaMeasure.test.ts `am-one-round` reads this list).
+ */
+export const ROUND_PENDING: Readonly<Record<string, string>> = {
+  'ear:*': 'M6 (Ear keeps earLevel.ts readiness + SPRT; its cooldown is retryWait)',
+  'voice:*': 'M5 (sung cold-takes round, legacy records)',
+  '*:improv': 'M3 (unseen-blocks round, improvLog)',
+};
+export const roundPending = (course: CourseId, area: string): string | null =>
+  ROUND_PENDING[`${course}:*`] ?? ROUND_PENDING[`*:${area}`] ?? ROUND_PENDING[`${course}:${area}`] ?? null;
+
+/** §2.5 the one retry wait: after the k-th failed round at (area, t), this many practice sessions in the area. */
+export const retryWait = (k: number): number => (k <= 0 ? 0 : 3 * Math.pow(2, k - 1));
+/** §2.5 v1.3: and at least this many hours since the failed round (a floor against tiny-session farming). */
+export const RETRY_FLOOR_H = 20;
+const RETRY_FLOOR_MS = RETRY_FLOOR_H * 3600_000;
+
+/** Reading round: this many unseen excerpts, this many clean (§4, ABRSM-style). */
 export const READ_ROUND_N = 4;
 export const READ_ROUND_PASS = 3;
 
-/** One round taken (or one take that stands as a round). */
+/** One round taken (or the takes that stand as one), at the time of its last counted take. */
 export interface RoundTry {
   at: number;
-  day: string;
   pass: boolean;
 }
 
 export interface PromotionIn {
-  /** The tier the tier test holds at on practice evidence (axisRankStageA's rank). */
+  /** The tier the tier test holds at on practice evidence (axisRankStageA's rank, techniqueRank's for Technique). */
   ready: number | null;
   /** The stored promoted high-water (rankHW). */
   hw: number | null;
@@ -34,8 +88,10 @@ export interface PromotionIn {
   readyAt(t: number): number | null;
   /** The round takes that count for tier t, after `after` (ms), in time order. */
   tries(t: number, after: number): RoundTry[];
-  /** The distinct local days with practice in this area (the retry rule). */
-  practiceDays: readonly string[];
+  /** The practice sessions in this area (sessionsAdapter.ts), oldest first: the later-session and the retry rules. */
+  sessions: readonly Session[];
+  /** §2.5 fresh evidence for a retry at t between a failed round and the next one (ms); absent = always. */
+  fresh?(t: number, from: number, to: number): boolean;
 }
 
 export interface PromotionOut {
@@ -45,29 +101,47 @@ export interface PromotionOut {
   hw: number | null;
   /** The ready tier still waiting for its round (null = none). */
   waiting: number | null;
-  /** After a failed round: the days of practice still needed before a retry counts (0 / null = a retry counts now). */
+  /** After a failed round: the practice sessions still needed before a retry counts (0 / null = a retry counts now). */
   retryIn: number | null;
 }
 
-/** Tier t's round, if passed: the first valid passing try (a failed one starts the 3-day cooldown). */
+/** The index of the session `at` falls in, or the last session that started before it (−1 = before every session). */
+function sessionOfAt(sessions: readonly Session[], at: number): number {
+  const i = sessionIndex(sessions, at);
+  if (i >= 0) return i;
+  let j = -1;
+  for (let k = 0; k < sessions.length; k++) if (sessions[k].start <= at) j = k;
+  return j;
+}
+
+/** Tier t's round, if passed: the first valid passing try (each failed one grows the wait, §2.5). */
 function passedRound(i: PromotionIn, t: number): { passed: boolean; retryIn: number | null } {
   const at = i.readyAt(t);
   if (at === null) return { passed: false, retryIn: null };
-  const readyDay = localDayOf(at);
-  let cooldownFrom: string | null = null;
+  // §2.4 Level 0 needs no round
+  if (t <= 0) return { passed: true, retryIn: null };
+  const readySess = sessionOfAt(i.sessions, at);
+  let k = 0;
+  let failedSess = -1;
+  let failedAt = 0;
+  // the qualifying sessions strictly between two session indexes (RT1)
+  const between = (a: number, b: number) => i.sessions.slice(a + 1, Math.max(a + 1, b)).filter(qualifies).length;
   for (const x of i.tries(t, at)) {
-    // a round is taken on a later day than the tier became ready (the round is cold, never the take that made it ready)
-    if (x.day <= readyDay) continue;
-    if (cooldownFrom !== null) {
-      const days = i.practiceDays.filter((d) => d > cooldownFrom! && d < x.day).length;
-      if (days < ROUND_RETRY_DAYS) continue;
+    // the round is taken in a later session than the tier became ready (cold, never the takes that made it ready)
+    const xs = sessionOfAt(i.sessions, x.at);
+    if (xs <= readySess) continue;
+    if (k > 0) {
+      if (between(failedSess, xs) < retryWait(k) || x.at - failedAt < RETRY_FLOOR_MS) continue;
+      if (i.fresh && !i.fresh(t, failedAt, x.at)) continue;
     }
     if (x.pass) return { passed: true, retryIn: null };
-    cooldownFrom = x.day;
+    k++;
+    failedSess = xs;
+    failedAt = x.at;
   }
-  if (cooldownFrom === null) return { passed: false, retryIn: null };
-  const since = i.practiceDays.filter((d) => d > cooldownFrom!).length;
-  return { passed: false, retryIn: Math.max(0, ROUND_RETRY_DAYS - since) };
+  if (k === 0) return { passed: false, retryIn: null };
+  const since = between(failedSess, i.sessions.length);
+  return { passed: false, retryIn: Math.max(0, retryWait(k) - since) };
 }
 
 /** The promoted level: the highest ready tier whose round passed (or the stored high-water). */
@@ -92,19 +166,29 @@ export function readyAtOf(passes: readonly { exerciseId: string; tier: number; a
   return ats[Math.min(need, ats.length) - 1];
 }
 
-/** Reading (§4.2): per day after `after`, the first READ_ROUND_N fresh attempts at ≥ t form one round. */
-export function readingTries(attempts: readonly { at: string; day: string; clean: boolean; tier: number }[], t: number, after: number): RoundTry[] {
-  const byDay = new Map<string, { at: number; clean: boolean }[]>();
+/** Reading (§4 fresh-items): per session after `after`, the first READ_ROUND_N fresh attempts at ≥ t form one round. The
+ *  sessions are those of every fresh attempt (any tier). */
+export function readingTries(attempts: readonly { at: string; clean: boolean; tier: number }[], t: number, after: number): RoundTry[] {
+  const sessions = sessionsOf(attempts);
+  const bySess = new Map<number, { at: number; clean: boolean }[]>();
   for (const a of attempts) {
     const at = Date.parse(a.at);
     if (a.tier < t || !(at > after)) continue;
-    (byDay.get(a.day) ?? byDay.set(a.day, []).get(a.day)!).push({ at, clean: a.clean });
+    const s = sessionIndex(sessions, at);
+    (bySess.get(s) ?? bySess.set(s, []).get(s)!).push({ at, clean: a.clean });
   }
   const out: RoundTry[] = [];
-  for (const [day, xs] of [...byDay].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+  for (const [, xs] of [...bySess].sort((a, b) => a[0] - b[0])) {
     if (xs.length < READ_ROUND_N) continue;
     const four = xs.sort((a, b) => a.at - b.at).slice(0, READ_ROUND_N);
-    out.push({ at: four[READ_ROUND_N - 1].at, day, pass: four.filter((x) => x.clean).length >= READ_ROUND_PASS });
+    out.push({ at: four[READ_ROUND_N - 1].at, pass: four.filter((x) => x.clean).length >= READ_ROUND_PASS });
   }
   return out;
 }
+
+/** §2.5 fresh evidence for a fresh-items retry: ≥ 4 new fresh attempts at tier ≥ t between the failed round and the next. */
+export const freshItemsSince = (attempts: readonly { at: string; tier: number }[]) => (t: number, from: number, to: number): boolean =>
+  attempts.filter((a) => {
+    const at = Date.parse(a.at);
+    return a.tier >= t && at > from && at < to;
+  }).length >= READ_ROUND_N;

@@ -155,6 +155,13 @@
   text-decoration: none;
   border-radius: 10px;
 }
+button.ic-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
 .ic-gear:focus-visible,
 .ic-link:focus-visible,
 .ic-test:focus-visible {

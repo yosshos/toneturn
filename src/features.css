@@ -323,13 +323,19 @@
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 10px;
+  /* a long line (6–8 degrees) shares the row on a 320 px phone instead of running off it (overflow.spec) */
+  gap: clamp(4px, 2.5vw, 10px);
   justify-content: center;
+  width: 100%;
+  min-width: 0;
 }
 .seq-target {
-  width: 64px;
-  height: 76px;
-  border-radius: 18px;
+  flex: 0 1 64px;
+  min-width: 0;
+  aspect-ratio: 64 / 76;
+  /* and a share of the screen's height: the row sits under the sung staff (one phone screen at 390 px too) */
+  max-height: min(76px, 7.5vh);
+  border-radius: clamp(10px, 4vw, 18px);
   display: grid;
   place-items: center;
   align-content: center;
@@ -337,7 +343,8 @@
   border: 3px solid transparent;
 }
 .seq-target b {
-  font-size: 2rem;
+  font-size: clamp(1.3rem, min(7vw, 4vh), 2rem);
+  line-height: 1;
   font-weight: 900;
   color: var(--lilac);
 }
@@ -1725,7 +1732,7 @@
 .intake-dots span.done { background: color-mix(in srgb, var(--gold) 70%, transparent); }
 .intake-dots span.now { background: var(--gold); transform: scale(1.35); }
 .intake-card { display: grid; gap: 12px; animation: intakeIn .3s ease both; }
-.intake-card h1 { font-size: clamp(1.35rem, 5.5vw, 1.8rem); line-height: 1.25; margin: 6px 0 2px; overflow-wrap: anywhere; }
+.intake-card h1 { font-size: clamp(1.35rem, 5.5vw, 1.8rem); line-height: 1.25; margin: 6px 0 2px; overflow-wrap: break-word; }
 .intake-big { font-size: 3rem; margin: 6px 0 0; text-align: center; }
 .intake-text { color: var(--ink-dim); margin: 0; line-height: 1.5; }
 .intake-opts { display: grid; gap: 8px; }
@@ -1748,7 +1755,7 @@
 .safety { margin: 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #4ea8de 16%, var(--card)); font-size: .92rem; }
 .range-live { font-size: 2rem; font-weight: 800; text-align: center; min-height: 2.4rem; }
 .plan-facts { display: grid; gap: 4px; padding: 12px; border-radius: 16px; background: var(--card); }
-.plan-facts p { margin: 0; overflow-wrap: anywhere; }
+.plan-facts p { margin: 0; overflow-wrap: break-word; }
 @keyframes intakeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes rankPop { 0% { transform: scale(.5); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
 :root[data-motion='reduced'] .intake-card, :root[data-motion='reduced'] .rank-btn.on .rank-n { animation: none; }
@@ -1827,6 +1834,6 @@
 .latency-gate .lat-pad { width: 112px; height: 112px; justify-self: center; font-size: 1.8rem; }
 .latency-gate .lat-pad.warm { opacity: 0.6; }
 .latency-gate .drill-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.lat-uncal, .tr-uncal { margin: 0; font-size: 0.85rem; }
+.lat-uncal, .tr-uncal, .lat-lag { margin: 0; font-size: 0.85rem; }
 .tr-honest { margin: 4px 0 0; font-size: 0.85rem; }
 .topic-strip .ts.derived { opacity: .7; font-style: italic; }

@@ -8,7 +8,8 @@ import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
-import { adoptBalanced, balancedDefer, balancedView, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
+import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
+import type { BpsGate } from '../engine/piece/bps';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { SPOT_LINES } from '../engine/drills/coachPhrases';
@@ -23,6 +24,7 @@ import { tts } from './services';
 import { loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { activityStore } from '../storage/activity';
 import { pieceSessionId } from '../engine/activity';
+import { noteSubject } from '../storage/sessionSubjects';
 import { normCourse } from '../engine/courses';
 import { localDay, type Settings } from '../storage/progress';
 import { DrillTake } from './DrillTake';
@@ -44,8 +46,8 @@ import { midi } from '../speech/midi';
 import { Icon } from './icons';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
-import { performanceRuns } from '../engine/piece/repState';
-import { courseOfInstrument, ladderOf, levelWord, repPageLines, softLine } from './RepShelf';
+import { performanceRuns, type CharClass } from '../engine/piece/repState';
+import { clsName, courseOfInstrument, ladderOf, levelWord, repPageLines, softLine } from './RepShelf';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
 import { Button, Card } from './kit';
@@ -293,7 +295,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         if (!e.clean) return he ? 'הניגון נשבר — מחר עוד ניגון חזרה, והתיבות החלשות קודם.' : 'The run broke down — another review run tomorrow, weak bars first.';
         return he ? `ניגון חזרה נקי. החזרה הבאה בעוד ${e.days} ימים.` : `A clean review run. Next review in ${e.days} days.`;
       case 'pieceDone': return he ? 'היצירה נלמדה! שני ניגונים נקיים בטמפו, בשני ימים שונים.' : 'Piece learned: two clean full runs at tempo, on two different days.';
-      case 'fullRun': return he ? 'ניגון מלא ונקי בטמפו היעד. עוד אחד ביום אחר — וסיימתם.' : 'A clean full run at target tempo. One more on another day and it is yours.';
+      case 'fullRun': return he ? 'ניגון מלא ונקי בטמפו היעד. עוד אחד בסשן אחר — וסיימתם.' : 'A clean full run at target tempo. One more in another session and it is yours.';
       case 'join': return he ? `עכשיו מחברים: ${range(e.chunk)} ברצף.` : `Now put it together: ${range(e.chunk)} in one go.`;
       case 'seam': return he ? `עובדים על החיבור — סוף קטע אחד אל תחילת הבא.` : 'Work the join: the end of one part into the start of the next.';
       case 'newChunk': return he ? `מוסיפים קטע חדש: ${range(e.chunk)}.` : `Adding the next part: ${range(e.chunk)}.`;
@@ -363,6 +365,53 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
     case 'safeRun': return he ? `ריצה בטוחה: ${bars}.` : `A safe run: ${bars}.`;
     case 'end': return he ? `לסיום, ריצה בטוחה: ${bars}.` : `To finish, a safe run: ${bars}.`;
     default: return around ? (he ? `ריצה של ${bars} סביב ${around}.` : `A run of ${bars} around ${around}.`) : he ? `ריצה: ${bars}.` : `A run: ${bars}.`;
+  }
+}
+
+/**
+ * Owner 2026-12-09 ("it isn't clear when the fixing ends"): what opens the next part, or raises the run tempo, and where he
+ * stands — one short line under the reason line. Printed bar numbers (a played-out repeat shows its written number).
+ */
+/**
+ * A Hebrew title's Latin runs (a chorale's „Wachet auf, ruft uns die Stimme”, an "Op. 100") as left-to-right isolates,
+ * their own quotes inside: in one RTL run the neutral quotes took the Hebrew side and landed on the wrong end of the
+ * German words (2026-12-09). Pure; returns the text split into plain strings and isolated runs.
+ */
+export function latinRuns(text: string): { s: string; ltr: boolean }[] {
+  const out: { s: string; ltr: boolean }[] = [];
+  const re = /[„“"«‚‘(]?[A-Za-zÀ-ɏ][^֐-׿]*[A-Za-zÀ-ɏ0-9.!?)][”"»’)]?/g;
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index! > at) out.push({ s: text.slice(at, m.index), ltr: false });
+    out.push({ s: m[0], ltr: true });
+    at = m.index! + m[0].length;
+  }
+  if (at < text.length) out.push({ s: text.slice(at), ltr: false });
+  return out;
+}
+
+/** A bar range ("2–3", "29–32") never breaks at its dash: a word joiner after each dash between digits (2026-12-09:
+ *  "bars 2–" / "3." on a 320 px phone). Pure. */
+export const keepRanges = <T extends string | null | undefined>(t: T): T => (t ? (t.replace(/(\d)([–-])(?=\d)/g, '$1$2\u2060') as T) : t);
+
+export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he'): string | null {
+  if (!g) return null;
+  const he = lang === 'he';
+  const num = (b: number) => p.bars[b]?.number || String(b + 1);
+  // a tempo and a bar range read left to right inside the Hebrew line (Unicode isolates)
+  const q = (n: number) => `⁦♩${n}⁩`;
+  // ("New bars", not "Next part": the task line above already names its passage "Next part")
+  switch (g.k) {
+    case 'bar': return he ? `תיבות חדשות: תיבה ${num(g.bar)} ב־${q(g.need)} (עכשיו ${g.now})` : `New bars when bar ${num(g.bar)} hits ${q(g.need)} (now ${g.now})`;
+    case 'runs': return he ? `תיבות חדשות אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `New bars after ${g.need} clean runs (${g.done} so far)`;
+    case 'level': {
+      const ns = Array.from({ length: g.to - g.from + 1 }, (_, i) => Number(num(g.from + i))).filter(Number.isFinite);
+      const span = `⁦${ns.length ? `${Math.min(...ns)}–${Math.max(...ns)}` : `${g.from + 1}–${g.to + 1}`}⁩`;
+      return he ? `תיבות חדשות: ${span} ב־${q(g.need)} (עכשיו ${g.now})` : `New bars when ${span} hit ${q(g.need)} (now ${g.now})`;
+    }
+    case 'nextSession': return he ? 'תיבות חדשות ייפתחו באימון הבא' : 'New bars open next session';
+    case 'tempoRuns': return he ? `הקצב עולה אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `Tempo up after ${g.need} clean runs (${g.done} so far)`;
+    case 'tempoNext': return he ? `הקצב עולה: הריצה הבאה ב־${q(g.bpm)}` : `Tempo up: the next run at ${q(g.bpm)}`;
   }
 }
 
@@ -477,6 +526,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
                   </small>
                 )}
               </button>
+              {!sp.libId && <PieceCharTag sp={sp} lang={lang} onSet={(c) => update(tagPieceClass(sp, c, 'learner', new Date().toISOString()))} />}
             </li>
           );
         })}
@@ -537,6 +587,31 @@ export const STAGE_NAME: Record<StageId, { en: string; he: string }> = {
   review: { en: 'Review', he: 'חזרה' },
 };
 
+/** SPEC-AREA-MEASURE §3.12: an own piece's character class. Untagged, it fills no class of the Repertoire character
+ *  condition; one tap says agile, lyrical or other style (logged on the piece: who, when). */
+export function PieceCharTag({ sp, lang, onSet }: { sp: StoredPiece; lang: 'en' | 'he'; onSet: (c: CharClass) => void }) {
+  const cur = sp.plan.rep?.cls?.c;
+  return (
+    <div className="pc-tag" data-piece-cls={cur ?? 'none'}>
+      <small className="pc-tag-l">{cur ? (lang === 'he' ? 'אופי' : 'Character') : clsName(undefined, lang)}</small>
+      <div className="k-chips pc-tag-c" role="group" aria-label={lang === 'he' ? 'אופי היצירה' : 'Piece character'}>
+        {(['A', 'B', 'C'] as const).map((c) => (
+          <span key={c} className={`k-chip${cur === c ? ' on' : ''}`}>
+            <button type="button" aria-pressed={cur === c} onClick={() => onSet(c)} data-piece-cls-set={c}>
+              {clsName(c, lang)}
+            </button>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** §3.12 the logged class of an own piece (plan.rep.cls). Pure. */
+export function tagPieceClass(sp: StoredPiece, c: CharClass, by: 'learner' | 'teacher', at: string): StoredPiece {
+  return { ...sp, plan: { ...sp.plan, rep: { ...(sp.plan.rep ?? {}), cls: { c, by, at } } } };
+}
+
 /** The flow's words for what just happened (one line; null when the coach's own line says it). */
 export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0): string | null {
   const he = lang === 'he';
@@ -548,7 +623,7 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrum
     switch (e.k) {
       case 'memoryEarned': return he ? 'סימון הזיכרון הושג: שלוש התחלות אקראיות וניגון מלא, בקר.' : 'Memory mark earned: three random starts and a full run, cold.';
       case 'memoryWarm': return he ? 'נקי מהזיכרון. הסימון דורש התחלה קרה: 8 שעות אחרי התרגול האחרון.' : 'Clean from memory. The mark needs a cold start: 8 hours after your last practice.';
-      case 'memoryRetry': return he ? 'היצירה צריכה את התווים עוד קצת. נסו את הזיכרון ביום אחר.' : 'This one needs the score a little longer. Try from memory another day.';
+      case 'memoryRetry': return he ? 'היצירה צריכה את התווים עוד קצת. נסו את הזיכרון בסשן אחר.' : 'This one needs the score a little longer. Try from memory in another session.';
       case 'memoryRun': return e.clean ? null : he ? 'הניגון המלא נשבר.' : 'The full run broke down.';
       case 'memoryStart': return e.clean ? (wrong > 0 ? (he ? `מהזיכרון: עבר (${e.n} מתוך 3).` : `From memory: passed (${e.n} of 3).`) : he ? `מהזיכרון: נקי (${e.n} מתוך 3).` : `From memory: clean (${e.n} of 3).`) : he ? 'עוד לא מהזיכרון — נקודת ההתחלה הבאה.' : 'Not from memory yet — the next starting point.';
       case 'musicFirst': if (other) return null;
@@ -582,23 +657,20 @@ export function byHeartRun(ft: Pick<FlowTask, 'memory'>, task: Pick<Task, 'from'
   return { bars: task.to + 1, bpm: Math.round(task.tempo) };
 }
 
-/** The ten stages as a strip: done, now, ahead (memory is a mark of its own). */
-function StageStrip({ now, reached, memory, lang, inst }: { now: StageId; reached: StageId | null; memory: boolean; lang: 'en' | 'he'; inst: PieceInstrument }) {
-  const ri = reached ? STAGES.indexOf(reached) : -1;
+/**
+ * The piece's stage as one short label: its name and "n/10" (owner 2026-12-09: ten dots over a progress strip read as
+ * two meters, a barcode on top; the take screen keeps ONE strip, the share of the piece, under this line). `named`
+ * false: the take's own label already says the stage ("Hands together, slowly, no tempo"), so the line says
+ * "Stage 4/10" instead of repeating it.
+ */
+function StageStrip({ now, lang, inst, named = true }: { now: StageId; lang: 'en' | 'he'; inst: PieceInstrument; named?: boolean }) {
   const ni = STAGES.indexOf(now);
   return (
-    <div className="cl-stages" data-stage={now} aria-label={`${lang === 'he' ? 'שלב' : 'Stage'} ${ni + 1}/${STAGES.length}: ${stageName(now, lang, inst)}`}>
-      <ol dir="ltr" aria-hidden="true">
-        {STAGES.map((st, i) => (
-          <li key={st} className={`${i === ni ? 'now' : ''} ${i < Math.max(ni, ri) || (st === 'memory' && memory) ? 'done' : ''} ${st === 'memory' ? 'mark' : ''}`} title={stageName(st, lang, inst)} />
-        ))}
-      </ol>
-      <span>
-        <small dir="ltr">
-          {ni + 1}/{STAGES.length}
-        </small>{' '}
-        <b>{stageName(now, lang, inst)}</b>
-      </span>
+    <div className="cl-stages" data-stage={now} title={stageName(now, lang, inst)}>
+      <b>{named ? stageName(now, lang, inst) : lang === 'he' ? 'שלב' : 'Stage'}</b>{' '}
+      <small dir="ltr">
+        {ni + 1}/{STAGES.length}
+      </small>
     </div>
   );
 }
@@ -790,8 +862,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // the score as drawn on this instrument (guitar: one treble staff an octave above the sound; marks keep their indexes)
   const view = useMemo(() => inst.view(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
-  /** 2026-12-08: the balanced scheduler's per-bar picture (the heat strip) and its weakest segment; null off it. */
-  const bview = useMemo(() => balancedView(plan), [plan]);
+  /** 2026-12-09: what opens the next part or raises the run tempo (one line under the reason line). */
+  const gate = useMemo(() => gateLine(balancedGate(plan), p, lang), [plan, p, lang]);
   /** "After one run" is on offer before a balanced visit's first take. */
   const canDefer = useMemo(() => isBalanced(plan) && !!task?.bps && !task.bps.zoom && balancedDefer(plan).ok, [plan, task]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
@@ -843,6 +915,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     tookHere.current = true;
     // owner 2026-12-07: the session's activity record grows with every take (no Back needed, nothing waits for the
     // next opening on this device): the phone's Progress shows it within seconds
+    // Session history names the session by the piece (storage/sessionSubjects.ts)
+    noteSubject(pieceSessionId(settings.activeCourse, session.startedAt), lib ? { en: lib.title.en, he: lib.title.he } : { en: p.title, he: p.title });
     activityStore.noteSession({ id: pieceSessionId(settings.activeCourse, session.startedAt), lessonId: 'log:piece', course: normCourse(settings.activeCourse), startedAt: session.startedAt, lastAt: take.at, durationMs: session.activeMs, takes: session.takes.length, clean: session.takes.filter(cleanTake).length });
   };
   /** How long a timed take lasted: the passage's beats at its tempo. */
@@ -1245,21 +1319,40 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
   const memLabel = ft.memory === 'start' ? (he ? 'מהזיכרון, מנקודה אקראית' : 'From memory, a random start') : ft.memory === 'run' ? (he ? 'מהזיכרון, כל היצירה' : 'From memory, the whole piece') : null;
   const focus = task ? flow.chunks[plan.chunks.find((c) => plan.order.includes(c.id) && task.from >= c.from && task.from <= c.to)?.id ?? '']?.music?.focus : undefined;
-  const reached = stageOf(plan, flow);
-  const strip = <StageStrip now={ft.stage === 'review' && !task ? 'review' : ft.stage} reached={reached} memory={!!flow.memory.earned} lang={lang} inst={inst} />;
+  const strip = <StageStrip now={ft.stage === 'review' && !task ? 'review' : ft.stage} lang={lang} inst={inst} named={!(task && (memLabel ?? preLabel))} />;
   const head = (
     <header className="screen-head">
       <button className="icon-btn" onClick={back} aria-label={tx.back}>
         <Icon k="back" />
       </button>
-      {lib && <ComposerPortrait k={lib.composerKey} size={32} />}
+      {lib && (
+        <span className="pc-portrait">
+          <ComposerPortrait k={lib.composerKey} size={32} />
+        </span>
+      )}
       {/* §6.7: the title in two lines at most (20 px), the composer, catalogue and level in a 13 px line under it */}
       <div className="pc-title">
-        <h1 dir="auto">{p.title}</h1>
-        {(p.composer || lib) && (
-          <small dir="auto">
-            {[p.composer, lib?.catalogue, lib ? `${he ? 'רמה' : 'Level'} ${lib.level}` : null].filter(Boolean).join(' · ')}
-          </small>
+        <h1 dir="auto" data-long={p.title.length > 24 ? '1' : undefined}>
+          {/[֐-׿]/.test(p.title) ? latinRuns(p.title).map((r, i) => (r.ltr ? <bdi key={i} dir="ltr">{r.s}</bdi> : r.s)) : p.title}
+        </h1>
+        {(p.composer || lib?.catalogue) && (
+          // no level here (the state line under the strip says the credited level). The composer and the catalogue are
+          // two flex items (kit.css .pc-meta): an LTR catalogue inside one Hebrew run kept losing its start ("V Anh.
+          // 114") to the bidi order and the clip; now the catalogue is always whole and only the composer may ellipsize
+          <div className="pc-meta" dir={he ? 'rtl' : 'ltr'} data-piece-meta="1">
+            <span className="pc-meta-row">
+              {p.composer && (
+                <span className="pc-composer" title={p.composer} data-truncate="end">
+                  {p.composer}
+                </span>
+              )}
+              {lib?.catalogue && (
+                <span className="pc-cat" data-piece-cat="1">
+                  <bdi dir="ltr">{lib.catalogue}</bdi>
+                </span>
+              )}
+            </span>
+          </div>
         )}
       </div>
       {inst.beta && <small className="cl-beta" data-piece-beta="1">Beta</small>}
@@ -1344,14 +1437,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
             </p>
           )}
           <h2 className="cl-sub">{he ? 'המפה' : 'The map'}</h2>
-          <ol className="cl-map" data-piece-map={segs.length}>
+          {/* the map as a proportional strip (no text in the segments: labels never fit a long piece), one caption below */}
+          <ol className="cl-map" data-piece-map={segs.length} aria-label={he ? 'מפת הקטעים' : 'The parts of the piece'}>
             {segs.map((c) => (
-              <li key={c.id} className={c.kind === 'spot' ? 'spot' : ''} style={{ ['--w' as string]: c.to - c.from + 1 }}>
-                <span dir="ltr">{barLabel(p, c.from, c.to, lang)}</span>
-                {c.kind === 'spot' && <small>{tx.spot}</small>}
+              <li key={c.id} className={c.kind === 'spot' ? 'spot' : ''} style={{ ['--w' as string]: c.to - c.from + 1 }} title={`${barLabel(p, c.from, c.to, lang)}${c.kind === 'spot' ? ` · ${tx.spot}` : ''}`}>
+                <span className="sr-only">{barLabel(p, c.from, c.to, lang)}{c.kind === 'spot' ? ` · ${tx.spot}` : ''}</span>
               </li>
             ))}
           </ol>
+          <p className="field-hint cl-map-cap" data-piece-map-cap="1">
+            {he ? `${segs.length} קטעים` : `${segs.length} parts`}
+            {segs.filter((c) => c.kind === 'spot').map((c) => <span key={c.id}> · {tx.spot}: <bdi dir="ltr">{barLabel(p, c.from, c.to, lang)}</bdi></span>)}
+          </p>
           <p className="field-hint">{flow.timing === 'flexible' ? (he ? 'יצירה גמישה: הזמן נמדד לפי הטמפו שלכם, עם רובטו.' : 'A flexible piece: timing follows your own tempo, rubato allowed.') : he ? 'הזמן נמדד לפי הקליק.' : 'Timing follows the click.'}</p>
           <div className="cl-meet-go">
             <HearButton drill={whole} bpm={plan.target} lang={lang} />
@@ -1365,29 +1462,28 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     );
   }
   const memoryBtn = memoryOpen(plan) && !flow.memory.session && (
-    <button className="btn ghost small cl-memory" onClick={() => after(plan, startMemory(p, plan, flow, new Date()), null)} data-memory-start="1">
+    <Button size="sm" variant="ghost" className="cl-memory" onClick={() => after(plan, startMemory(p, plan, flow, new Date()), null)} data-memory-start="1">
       {flow.memory.earned ? (he ? 'שוב מהזיכרון' : 'From memory again') : he ? 'לנסות מהזיכרון' : 'Try from memory'}
-    </button>
+    </Button>
   );
   return (
-    <main className="panel-screen pieces pc-practice" data-piece-practice={sp.id} data-flow-stage={ft.stage} data-rep-round-take={round && roundGo ? round.tier : undefined}>
+    <main className={`panel-screen pieces pc-practice${task && drill && !summary ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-rep-round-take={round && roundGo ? round.tier : undefined}>
       {head}
       {/* §2.7 the repertoire line beside the stage strip (no extra height on an exercise screen) */}
       <div className="pc-striprow">
         {strip}
         <p className="pc-rep pc-rep-in" data-piece-rep={repLines.kind} dir="auto" title={repLines.state}>
-          {repLines.state}
+          {repLines.short}
         </p>
       </div>
       {/* the summary draws its own before → now map; one share of the piece everywhere (playable bars, §5) */}
+      {/* 2026-12-09 (owner review: a cell per bar read as a barcode on a 55-bar piece; then dots over a strip with an
+          underline and a pink mark still read as one): ONE thin proportional strip — the share of playable bars in a
+          light tone and the passage of this take in the accent, inside the bar; nothing above or under it */}
       {!summary && (
-        <div className="pc-heat" dir="ltr" aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>
-          {/* (a balanced plan: each bar's in-context estimate, the weakest segment marked) */}
-          {mastery.map((x, i) => {
-            const h = bview?.heat[i];
-            const w = !!bview?.weakest && i >= bview.weakest.from && i <= bview.weakest.to;
-            return <span key={i} className={[task && i >= task.from && i <= task.to ? 'now' : '', w ? 'weak' : ''].filter(Boolean).join(' ')} style={{ ['--m' as string]: h ? (h.open ? h.share : 0) : x }} title={p.bars[i].number} />;
-          })}
+        <div className="pc-prog" dir="ltr" role="img" data-piece-prog={Math.round(playableOf(mastery) * 100)} aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>
+          <i className="pc-prog-fill" style={{ width: `${(playableOf(mastery) * 100).toFixed(1)}%` }} />
+          {task && !(task.from === 0 && task.to >= p.bars.length - 1) && <i className="pc-prog-now" style={{ left: `${((task.from / Math.max(1, p.bars.length)) * 100).toFixed(1)}%`, width: `${(((task.to - task.from + 1) / Math.max(1, p.bars.length)) * 100).toFixed(1)}%` }} />}
         </div>
       )}
       {summary ? (
@@ -1449,39 +1545,63 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
             <span dir="ltr">
               {/* owner 2026-12-04/05: a played-out repeat is named in playing order ("bars 13–16, then back to 1–5",
                   "bars 1–4, 2nd time"), never a silent jump back to the start */}
-              <span data-piece-range="1" data-piece-repeat={repeatOf(plan, p, task.chunk) || hasJump(p, task.from, task.to) || passOf(p, task.from) > 1 ? '1' : undefined}>
-                {barLabel(p, task.from, task.to, lang)}
-              </span>{' '}
-              · {tx.tempo} {untimed && wait ? task.tempo : bpm}
-              {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
-                  piece's working tempo), not the piece's final goal */}
-              <small data-piece-goal={spotGoal(plan, task) ? 'spot' : 'piece'}> / {spotGoal(plan, task) ?? plan.target}</small>
+              {/* 2026-12-09 one line (the round and review runs named every repeat in three lines): the whole piece is
+                  "Whole piece"; a passage keeps its playing-order label, clipped to one line, full text as the title */}
+              <span data-piece-range="1" data-piece-repeat={repeatOf(plan, p, task.chunk) || hasJump(p, task.from, task.to) || passOf(p, task.from) > 1 ? '1' : undefined} title={barLabel(p, task.from, task.to, lang)}>
+                {task.from === 0 && task.to >= p.bars.length - 1 ? (he ? 'כל היצירה' : 'Whole piece') : barLabel(p, task.from, task.to, lang)}
+              </span>
+              {/* 2026-12-09: a wait-mode pass has no tempo (its label says "no tempo"): no "♩ = 56" beside it */}
+              {!(untimed && wait) && (
+                <>
+                  {' '}
+                  · {tx.tempo} {bpm}
+                  {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
+                      piece's working tempo), not the piece's final goal */}
+                  <small data-piece-goal={spotGoal(plan, task) ? 'spot' : 'piece'}> / {spotGoal(plan, task) ?? plan.target}</small>
+                </>
+              )}
             </span>
             {/* 2026-12-08: the trouble spot's untimed pass is an offer — one tap goes straight to the loop in time; playing
                 starts the untimed pass (hands-free) */}
             {task.spot === 'free' && !paused && (
-              <button className="btn ghost small pc-spot-skip" onClick={skipFree} data-spot-skip="1">
+              <Button size="sm" variant="ghost" className="pc-spot-skip" onClick={skipFree} data-spot-skip="1">
                 {he ? 'לנגן בקצב' : 'Play in time'}
-              </button>
+              </Button>
             )}
           </div>
           {/* 2026-12-08 (balanced): one reason line, and one small choice — these bars now, or after one run */}
           {task.bps && !paused && (
             <div className="pc-why">
               <p className="field-hint" data-piece-why={task.bps.why} dir="auto">
-                {whyLine(task, p, lang)}
+                {keepRanges(whyLine(task, p, lang))}
               </p>
               {canDefer && (
-                <button className="btn ghost small pc-defer" onClick={defer} data-piece-defer="1">
+                <Button size="sm" variant="ghost" className="pc-defer" onClick={defer} data-piece-defer="1">
                   {he ? 'אחרי ניגון אחד' : 'After one run'}
-                </button>
+                </Button>
               )}
             </div>
           )}
-          {line && (
-            <p className="pc-coach" aria-live="polite">
-              {line}
+          {task.bps && !paused && gate && (
+            <p className="field-hint pc-gate" data-piece-gate="1" dir="auto">
+              {keepRanges(gate)}
             </p>
+          )}
+          {/* the result line, and "Next" beside it while the result waits on screen (2026-12-09: under Play it fell
+              below a 320 px screen) */}
+          {(line || (waiting && rest === 'closed' && !paused)) && (
+            <div className="pc-coach-row">
+              {line && (
+                <p className="pc-coach" aria-live="polite">
+                  {line}
+                </p>
+              )}
+              {waiting && rest === 'closed' && !paused && (
+                <Button size="sm" variant="ghost" className="pc-next" onClick={next} data-piece-next="1">
+                  {he ? 'הלאה' : 'Next'} <Icon k="fwd" size={14} />
+                </Button>
+              )}
+            </div>
           )}
           {ft.stage === 'music' && (
             <p className="field-hint cl-focus" data-music-focus={focus ?? ''}>
@@ -1559,6 +1679,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 lang={lang}
                 cal={cal}
                 hear={!ft.memory}
+                tempoShown
                 autoStart={auto}
                 hold={waiting || talking || paused || restHolds(rest)}
                 onCount={(on) => {
@@ -1599,11 +1720,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 </div>
               </div>
             </div>
-          )}
-          {waiting && rest === 'closed' && !paused && (
-            <button className="btn ghost small pc-next" onClick={next} data-piece-next="1">
-              {he ? 'הלאה' : 'Next'} <Icon k="fwd" size={14} />
-            </button>
           )}
           {/* paused: only Resume / End session (nothing else starts under the Paused screen) */}
           {paused ? null : ft.memory ? (

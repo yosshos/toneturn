@@ -439,11 +439,16 @@ html[data-motion='reduced'] .back-to-step {
   border-radius: 14px;
   padding: 4px 0;
 }
+/* Phone fit (overflow.spec, 320 px): the staff takes the wrap's width (a 300 px floor scrolled it sideways in the
+   288 px a 320 px screen leaves) and at most a share of the screen's height (a short line drew ~150 px tall and pushed
+   a three-line question past the screen). The drawing keeps its proportions inside (meet), so a tap's line / space,
+   read from the height, is unchanged. */
 .staff-pad {
   display: block;
-  min-width: 300px;
+  min-width: 0;
   width: 100%;
   height: auto;
+  max-height: clamp(100px, 18vh, 180px);
   touch-action: manipulation;
 }
 .staff-pad .staff-line {
@@ -2188,6 +2193,11 @@ button.chip.on {
 .pieces .pc-name { display: grid; gap: 4px; flex: 1; min-width: 0; }
 .pieces .pc-name .dt-bar { max-width: 220px; }
 .pieces .pc-due { font-weight: 700; border: 1.5px solid currentColor; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+/* SPEC-AREA-MEASURE §3.12: an own piece's character tag (untagged = no class) */
+.pieces .pc-tag { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 2px 12px; }
+.pieces .pc-tag-l { color: var(--ink-soft, var(--ink)); }
+.pieces .pc-tag .k-chips { margin: 0; flex-wrap: wrap; overflow: visible; }
+.pieces .pc-tag .k-chip { height: 28px; font-size: 13px; }
 .pieces .pc-field { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 0; }
 .pc-practice { display: flex; flex-direction: column; gap: 8px; }
 .pc-heat { display: flex; gap: 2px; height: 14px; }
@@ -2195,8 +2205,16 @@ button.chip.on {
 .pc-heat span.now { outline: 2px solid var(--ink); outline-offset: 0; }
 /* 2026-12-08 (balanced): the weakest segment under the strip; the reason line and its one choice */
 .pc-heat span.weak { box-shadow: inset 0 -3px 0 var(--ink-dim); }
-.pc-why { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.pc-why .field-hint { margin: 0; }
+/* 2026-12-09 (owner: "After one run" broke into two lines beside the reason): the reason takes the room left beside its
+   one choice (a kit Button, never wrapping); under ~10em left, the choice moves to its own row instead */
+.pc-why { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+.pc-why .field-hint { margin: 0; flex: 1 1 10em; min-width: 0; max-width: 36em; }
+.pc-why > .k-btn { flex: none; margin-inline-start: auto; }
+/* wide: the choice right after the reason, not across the screen */
+@media (min-width: 900px) { .pc-why .field-hint { flex: 0 1 auto; } .pc-why > .k-btn { margin-inline-start: 0; } }
+/* 2026-12-09: what opens the next part / raises the run tempo — one quiet line in the reason line's own style (one
+   hint style on the take screen), wraps at spaces rather than cuts */
+.pc-gate { margin: 0; overflow-wrap: break-word; }
 .pc-task { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .pc-task small { color: var(--ink-dim); }
 .pc-coach { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, var(--mint)) 10%, transparent); }
@@ -2204,7 +2222,10 @@ button.chip.on {
 .pc-issue { margin: 0; padding: 6px 10px; border-radius: 10px; border-inline-start: 3px solid #d6337a; background: color-mix(in srgb, #d6337a 7%, transparent); font-size: 0.95em; }
 /* the result stays on screen while Toni speaks; the next take starts by itself ("Next" skips the wait) */
 .pc-take.wait { pointer-events: none; opacity: 0.7; transition: opacity 0.2s; }
-.pc-next { align-self: center; }
+/* 2026-12-09: "Next" sits beside the result line it skips (under Play it fell below a 320 px screen) */
+.pc-coach-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pc-coach-row > .pc-coach { flex: 1 1 auto; min-width: 0; }
+.pc-coach-row > .k-btn { flex: none; margin-inline-start: auto; }
 /* owner 2026-12-04: the rest prompt — a small question that holds the session; the end-of-session debrief */
 .pc-rest-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(20, 12, 40, 0.32); }
 .pc-rest { min-width: 240px; max-width: 320px; padding: 16px 18px; border-radius: 14px; background: var(--card, #fff); color: var(--ink, #1e1033); box-shadow: 0 10px 30px rgba(20, 12, 40, 0.25); }
@@ -2335,10 +2356,11 @@ button.chip.on {
 .score-view.sung .score-inner { isolation: isolate; }
 .score-view .score-sung { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: -1; }
 .score-view.hide-notes .vf-stavenote, .score-view.hide-notes .vf-beam, .score-view.hide-notes .vf-stavetie, .score-view.hide-notes .vf-stem { visibility: hidden; }
-.sung-staff { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.sung-staff .score-view { max-height: max(180px, min(44vh, calc(100vh - 530px))); }
+/* the staff's height budget: SungStaff lays the whole line out inside it (sungMaxHeight in sungStaffView.ts mirrors it) */
+.sung-staff { --sung-max: max(150px, min(44vh, calc(100vh - 550px))); display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.sung-staff .score-view { max-height: var(--sung-max); }
 /* SPEC-EAR-SUNG-CHORD §3.2.3: the drawing's box is kept before VexFlow draws; the stand-in staff covers it until then (or when it fails) */
-.sung-staff .sung-stage { position: relative; width: 100%; max-height: max(180px, min(44vh, calc(100vh - 530px))); }
+.sung-staff .sung-stage { position: relative; width: 100%; max-height: var(--sung-max); }
 .sung-staff .sung-standin { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 12px; background: #fff; color: #111; pointer-events: none; }
 .sung-staff .sung-standin svg { display: block; width: 100%; height: auto; }
 .sung-standin .standin-line, .sung-standin .standin-bar, .sung-standin .standin-ledger { stroke: #111; stroke-width: 1; }
@@ -2601,7 +2623,7 @@ button.chip.on {
   min-width: 0;
   margin: 0;
   font-size: 1.15rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .missing-sheet .ms-stars {
   display: flex;
@@ -2735,6 +2757,8 @@ button.chip.on {
 .notation-range output { min-width: 3.2em; text-align: end; color: var(--ink-dim); font-size: 13px; }
 /* owner 2026-11-27: how much of the session is left, always visible (phones too) */
 .coach-bar .coach-clock { flex-basis: 100%; display: flex; align-items: center; gap: 8px; margin-top: -4px; }
+/* owner 2026-12-09: the sound-delay line (OutputLagLine) on a row of its own — never squeezing the take's line */
+.coach-bar .lat-lag { flex-basis: 100%; }
 .coach-clock-bar { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
 .coach-clock-bar > span { display: block; height: 100%; background: var(--ink-dim); border-radius: 2px; transition: width .6s ease; }
 .coach-clock-tx { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
@@ -2742,7 +2766,7 @@ button.chip.on {
 .coach-end .coach-xp { font-family: var(--display); font-size: 22px; margin: 4px 0 10px; }
 /* S-151: the shared end-of-session summary inside the coach's end (the piece summary's pc-sum look) */
 .coach-end .drill-sum { text-align: start; margin: 4px 0 10px; gap: 8px; }
-.coach-end .drill-sum .pc-sum-lines li { overflow-wrap: anywhere; }
+.coach-end .drill-sum .pc-sum-lines li { overflow-wrap: break-word; }
 .take-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 .take-start .btn.mega { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hear-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
@@ -2756,3 +2780,23 @@ button.chip.on {
 /* "Play a note to continue" (anyNote.tsx): a quiet line under the button that waits. */
 .any-note-hint { margin: 6px 0 0; font-size: 13px; color: var(--ink-dim); text-align: center; }
 .coach-end .coach-debrief { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--purple) 10%, transparent); font-size: 14px; line-height: 1.5; }
+
+/* 2026-12-09 every piece take screen fits one phone screen (390x844, 320x568; the round's review run was 917 px): the
+   page is the viewport, the score takes what is left and scrolls inside itself (it follows the passage); the task line
+   is one line; the MIDI notice is one line */
+@media (max-width: 899px) {
+  .app:has(> .pc-practice.pc-fit) { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  /* the app's own padding: 12 px on top, 8 px (plus the safe area) under the take */
+  .pc-practice.pc-fit { height: calc(100dvh - 20px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: hidden; gap: 6px; }
+  .pc-practice.pc-fit > * { flex: none; min-width: 0; }
+  .pc-practice.pc-fit > .score-view { flex: 1 1 0; min-height: 88px; max-height: none; }
+  .pc-practice.pc-fit .pc-pausebar .btn { min-height: 44px; }
+}
+/* the task line: the label, then the passage and tempo, then (a trouble spot) "Play in time". 2026-12-09 (a long label —
+   "Hands together, slowly, no tempo" — clipped the passage to "ba…" and pushed "Play in time" off a 320 px screen):
+   each part stays whole on its line; when they do not fit side by side the passage moves under the label */
+.pc-practice .pc-task { flex-wrap: wrap; min-width: 0; column-gap: 10px; row-gap: 2px; }
+.pc-practice .pc-task > b { flex: 0 1 auto; min-width: 0; }
+.pc-practice .pc-task > span { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-practice .pc-task > .k-btn { flex: none; }
+.kit-warn.kit-warn-1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.8125rem; line-height: 1.3; padding-block: 6px; }

@@ -13,11 +13,12 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { historyRows, sessionKind } from '../src/engine/stats';
+import { historyRows } from '../src/engine/stats';
+import { historyKindOf } from '../src/engine/sessionHistory';
 import { maxByDay, resultArea, resultMsByDay } from '../src/engine/resultMinutes';
 import { resultKind } from '../src/engine/resultKind';
 import { techSessionId, stepSessionId } from '../src/engine/sessionIds';
-import { ActivityView, HistoryView, rowKindLabel } from '../src/ui/Stats';
+import { ActivityView, HistoryView, historyKindName } from '../src/ui/Stats';
 import { clearOpenRun, findOrphanRun, noteOpenRun, orphanRow, remainingTally, settleOrphanRun, ORPHAN_MS } from '../src/storage/openRun';
 import { bumpStreak, type LessonResult } from '../src/storage/progress';
 import { axesOf } from '../src/engine/axes';
@@ -83,7 +84,7 @@ const KINDS: Kind[] = [
   { kind: 'checkpoint technique part', row: row(techSessionId('keys', Date.parse(at(7))), 'checkpoint-tech', 7, 4, { xpCounted: true }), measured: true, label: 'Drills' },
   { kind: 'licks', row: row(techSessionId('keys', Date.parse(at(8))), 'licks', 8, 4, { xpCounted: true }), measured: true, label: 'Drills' },
   { kind: 'Encore', row: row(techSessionId('keys', Date.parse(at(9))), 'encore', 9, 4, { xpCounted: true }), measured: true, label: 'Drills' },
-  { kind: 'piece coach take', row: row(`piece-a1-${Date.parse(at(10))}`, 'log:piece', 10, 32), measured: true, label: 'Pieces and tunes' },
+  { kind: 'piece coach take', row: row(`piece-a1-${Date.parse(at(10))}`, 'log:piece', 10, 32), measured: true, label: 'Pieces & tunes' },
   { kind: 'Improvise', row: row('improv:keys:blues:abc123', 'improv-blues', 11, 8), measured: true, label: 'Improvising' },
   { kind: 'Ear lesson', row: row('mx5s1n2c', 'intervals', 24, 3), measured: true },
   { kind: 'Ear topic (path step)', row: row(stepSessionId('practice' as never, 'topic:key-notes:1', Date.parse(at(25))), 'topic', 25, 2), measured: true },
@@ -106,7 +107,7 @@ describe('every practised session reaches Progress (never lose progress)', () =>
         expect(resultArea(k.row)).not.toBeNull();
         expect(ms[dayOf(k.row.completedAt)] ?? 0).toBeGreaterThan(0);
       } else expect(resultArea(k.row)).toBeNull();
-      const label = rowKindLabel(k.row, sessionKind(k.row.lessonId), 'en');
+      const label = historyKindName(historyKindOf(k.row)!, 'en');
       if (k.label) expect(label).toBe(k.label);
       const rk = resultKind(k.row.sessionId, k.row.lessonId);
       if (rk === 'technique' || rk === 'repertoire' || rk === 'improv') expect(label).not.toBe('Lessons');
@@ -120,7 +121,7 @@ describe('every practised session reaches Progress (never lose progress)', () =>
     try {
       for (const lang of ['en', 'he'] as const) {
         const html = renderToStaticMarkup(createElement(HistoryView, { lang, progress: { history, statsDays: {} } as never, t: {} as never }));
-        expect((html.match(/class="ps-hrow"/g) ?? []).length).toBe(rows.filter((r) => r.type === 'session').length);
+        expect((html.match(/class="k-row ps-hrow"/g) ?? []).length).toBe(rows.filter((r) => r.type === 'session').length);
         expect(html).toContain(lang === 'en' ? '>Drills<' : '>תרגילים<');
       }
     } finally {

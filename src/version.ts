@@ -18,6 +18,18 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.16',
+    date: '2026-12-09',
+    en: ['Piece coach: the weakest bar comes first, a visit ends after 3 clean takes, one or two lagging bars no longer block new bars, and the run tempo climbs after clean runs; one line says what opens new bars', 'Piece screen: the catalogue number is always whole, one thin tempo strip, MIDI shown once, tempo shown once, long titles in full', 'Skill map: the next-level line names the level you are ready for; By ear counts fresh passages only; sight-reading clean means 85 percent of notes with no long stop', 'Your own pieces get a one-tap character tag'],
+    he: ['מאמן היצירות: התיבה החלשה קודם, ביקור נגמר אחרי 3 נקיים, תיבה או שתיים שמפגרות לא חוסמות תיבות חדשות, וטמפו הריצה עולה אחרי ריצות נקיות; שורה אחת אומרת מה פותח תיבות חדשות', 'מסך היצירה: מספר הקטלוג תמיד שלם, פס טמפו דק אחד, MIDI פעם אחת, טמפו פעם אחת, כותרות ארוכות במלואן', 'מפת הכישורים: שורת הרמה הבאה מציגה את הרמה שאתה מוכן אליה; נגינה משמיעה סופרת רק קטעים חדשים; קריאה נקייה = 85 אחוז מהתווים בלי עצירה ארוכה', 'ליצירות שלך יש תיוג אופי בלחיצה אחת'],
+  },
+  {
+    version: '0.195.15',
+    date: '2026-12-09',
+    en: ['Practising by ear shows the passage at its real length: real bars, a block per note at its value, a playhead with the sound', 'Icons: no two items on one screen share an icon; Improvise, Styles, Drills, Encore and more redrawn', 'Approach lick 1 follows Barry Harris chromatic scale: no repeated notes at half steps', 'Timing marks are honest again: a new speaker or Bluetooth path asks to calibrate once, and a steady sound delay is named', 'Names on the Skill map never break into single letters; take screens fit small phones; one MIDI line and a Connect MIDI button', 'Measurement wording says sessions, not days'],
+    he: ['נגינה משמיעה מציגה את הקטע באורכו האמיתי: תיבות אמיתיות, בלוק לכל תו לפי אורכו, וקו נגינה שזז עם הצליל', 'אייקונים: אין שני פריטים עם אותו אייקון באותו מסך; אלתור, סגנונות, דרילס, אנקור ועוד צוירו מחדש', 'ליק גישה 1 לפי הסולם הכרומטי של בארי האריס: בלי צלילים חוזרים בחצאי טון', 'סימוני התזמון שוב אמיתיים: רמקול חדש או Bluetooth מבקשים כיול פעם אחת, והשהיית צליל קבועה מוסברת', 'שמות במפת הכישורים לא נשברים לאותיות; מסכי הנגינה מתאימים לטלפון קטן; שורת MIDI אחת וכפתור חיבור MIDI', 'ניסוח המדידה מדבר על סשנים ולא על ימים'],
+  },
+  {
     version: '0.195.14',
     date: '2026-12-09',
     en: ['Repertoire now has a real level: a piece counts once learned (clean on two days, one cold, or cold once at 120 percent), with character and period variety from Levels 2 and 4', 'Ready for Level N, then a short cold round on another day promotes you; a miss costs nothing', 'Learned pieces ask for a refresh after 8 weeks or when they start to fade; your level never drops', 'Sight-reading counts only first attempts', 'The daily plan reads the same levels as the skill map', 'Library follows US copyright law'],

@@ -74,7 +74,7 @@
   font-family: var(--display);
   font-size: 16px;
   /* a long word in a narrow card ("harmonization") may break rather than run under the levels button */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .drill-family small {
   color: var(--ink-soft);
@@ -854,3 +854,14 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 
 /* SPEC-PRACTICE-INTELLIGENCE P1: the session's tendency line on the coach's end page (secondary, neutral) */
 .coach-end .coach-tendency { margin: 2px 0 0; font-size: 14px; color: var(--ink-soft); }
+
+/* L-086 (owner x3): the passage heard by ear, at its real length: bars by their beats, one block per onset as long as its
+   value (rhythm, never pitch), a playhead with the sound and with the take; blocks behind it fill */
+.phrase-strip { display: grid; gap: 8px; padding: 2px 0; }
+.phs-row { position: relative; height: 40px; border-radius: 8px; background: var(--bg-2, #f1eef8); overflow: hidden; }
+.phs-bar { position: absolute; top: 4px; bottom: 4px; z-index: 1; border-left: 2px solid color-mix(in srgb, var(--ink-c, #2a2140) 60%, transparent); }
+.phs-bar:first-child { border-left-color: transparent; }
+.phs-note { position: absolute; top: 14px; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--c2-acc, #6250d6) 28%, var(--card, #fff)); transition: background-color 80ms linear; }
+.phs-note.on { background: var(--c2-acc, #6250d6); }
+.phs-head { position: absolute; z-index: 2; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink-c, #2a2140); }
+html[data-motion='reduced'] .phs-note { transition: none; }

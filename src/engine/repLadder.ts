@@ -4,6 +4,7 @@
 // (axisRank `tierGaps`), the round from promotion.ts. A piece "fills" a condition when adding its record to the
 // learner's records removes that condition from the same tier test. Pure.
 
+import { COLD_GAP_MS } from './measure/sessionsAdapter';
 import { tierGaps, type AxisExercise, type AxisPass, type TierGaps } from './axisRank';
 import { readyAtOf } from './promotion';
 import { localDayOf } from './localDay';
@@ -38,12 +39,12 @@ export interface Shelf {
 
 export interface RoundOffer {
   tier: number;
-  /** Days of practice still needed after a failed round (0 / null = the round counts now). */
+  /** Practice sessions still needed after a failed round (0 / null = the round counts now). */
   retryIn: number | null;
-  /** The round can be taken now: a later day than the tier became ready, no cooldown, and a piece that is cold. */
+  /** The round can be taken now: a later session than the tier became ready, no wait, and a piece that is cold. */
   open: boolean;
-  /** Why it is not open: the tier became ready today, a cooldown, or every eligible piece was played today. */
-  wait: 'today' | 'retry' | 'warm' | null;
+  /** Why it is not open: the tier became ready this session, a retry wait, or every eligible piece was played today. */
+  wait: 'session' | 'retry' | 'warm' | null;
   /** The learned piece the round plays (credited at ≥ tier, the one not played for longest). */
   pieceKey: string | null;
   /** The piece's credited u (the round's tempo share). */
@@ -99,12 +100,13 @@ export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'>, exercises: AxisExer
 export function roundOfferOf(row: Pick<AreaRow, 'round'>, passes: AxisPass[], pieces: readonly LadderPiece[], now = Date.now()): RoundOffer | null {
   const r = row.round;
   if (!r || r.kind !== 'performance') return null;
+  // SPEC-AREA-MEASURE D0: the round counts in a later session (≥ COLD_GAP after the session the tier became ready in)
   const readyAt = readyAtOf(passes, r.tier);
   const today = localDayOf(now);
   const eligible = pieces.filter((p) => (p.state.tierHW ?? -1) >= r.tier).sort((a, b) => (a.lastAt ?? '') < (b.lastAt ?? '') ? -1 : 1);
   const cold = eligible.filter((p) => !p.lastAt || (localDayOf(p.lastAt) !== today && now - Date.parse(p.lastAt) >= COLD_GAP_H * 3_600_000));
   const pick = cold[0] ?? eligible[0] ?? null;
-  const wait: RoundOffer['wait'] = r.retryIn ? 'retry' : readyAt !== null && localDayOf(readyAt) >= today ? 'today' : !cold.length ? 'warm' : null;
+  const wait: RoundOffer['wait'] = r.retryIn ? 'retry' : readyAt !== null && now - readyAt < COLD_GAP_MS ? 'session' : !cold.length ? 'warm' : null;
   const u = pick ? pick.state.u ?? (pick.state.sections.length ? Math.min(...pick.state.sections.map((x) => x.u)) : null) : null;
   return { tier: r.tier, retryIn: r.retryIn, open: wait === null && !!pick, wait, pieceKey: pick?.key ?? null, u };
 }

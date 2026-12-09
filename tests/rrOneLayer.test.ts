@@ -8,7 +8,8 @@ import '../src/engine/topics';
 import { daAreaTiers, daLearner, daPlan } from '../src/ui/dailyPlan';
 import { registerProgressStores } from '../src/ui/courseProgress';
 import type { PathView } from '../src/engine/path';
-import { promote, readingTries, readyAtOf, ROUND_RETRY_DAYS } from '../src/engine/promotion';
+import { promote, readingTries, readyAtOf, retryWait } from '../src/engine/promotion';
+import { COLD_GAP_H, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { courseAreas } from '../src/engine/progressView';
 import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { families } from '../src/engine/drills/plan';
@@ -87,27 +88,47 @@ describe('the doses follow the one engine (DA §3.4: area level ≥ 3)', () => {
 });
 
 describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through the one shared ready → round structure', () => {
-  it('progressView calls promote() for exactly the Reading and the Repertoire rows; nothing else implements a round for them', () => {
+  it('progressView calls promote() once per row kind (drill areas, Reading, Repertoire); nothing else implements a round', () => {
     const pv = readFileSync('src/engine/progressView.ts', 'utf8');
-    expect(pv.match(/\bpromote\(/g)?.length).toBe(2);
+    // SPEC-AREA-MEASURE §2.4 / M1: the drill areas joined Reading and Repertoire on the one promote()
+    expect(pv.match(/\bpromote\(\{/g)?.length).toBe(3);
     const others = srcFiles('src').filter((f) => !/progressView\.ts$|promotion\.ts$/.test(f) && /\bpromote\(\{/.test(readFileSync(f, 'utf8')));
     expect(others).toEqual([]);
   });
   const D = (d: number) => Date.UTC(2026, 10, 1 + d, 12);
-  const day = (d: number) => new Date(D(d)).toISOString().slice(0, 10);
-  it('promote: ready alone never promotes; a passing round after the ready day does; a failed one waits 3 practice days', () => {
-    const base = { ready: 3, hw: null, readyAt: (t: number) => (t <= 3 ? D(1) : null), practiceDays: [1, 2, 3, 4, 5, 6, 7].map(day) };
+  const H = 3600_000;
+  // each day one qualifying session (3 takes, v1.3 RT1)
+  const sess = (...ds: number[]) => sessionsOf(ds.flatMap((d) => [0, 1, 2].map((m) => ({ at: D(d) + m * 60_000 }))));
+  it('promote: ready alone never promotes; a passing round in a later session does; a failed one waits retryWait(k) sessions (SPEC-AREA-MEASURE §2.4, §2.5)', () => {
+    const base = { ready: 3, hw: null, readyAt: (t: number) => (t >= 1 && t <= 3 ? D(1) : null), sessions: sess(1, 2, 3, 4, 5, 6, 7) };
     expect(promote({ ...base, tries: () => [] })).toEqual({ level: null, hw: null, waiting: 3, retryIn: null });
-    expect(promote({ ...base, tries: () => [{ at: D(1) + 1, day: day(1), pass: true }] }).level).toBeNull();
-    expect(promote({ ...base, tries: () => [{ at: D(2), day: day(2), pass: true }] }).level).toBe(3);
-    const fail = { at: D(2), day: day(2), pass: false };
-    expect(promote({ ...base, practiceDays: [day(2)], tries: () => [fail] }).retryIn).toBe(ROUND_RETRY_DAYS);
-    expect(promote({ ...base, tries: () => [fail, { at: D(4), day: day(4), pass: true }] }).level).toBeNull();
-    expect(promote({ ...base, tries: () => [fail, { at: D(6), day: day(6), pass: true }] }).level).toBe(3);
+    expect(promote({ ...base, tries: () => [{ at: D(1) + 1, pass: true }] }).level).toBeNull();
+    expect(promote({ ...base, tries: () => [{ at: D(2), pass: true }] }).level).toBe(3);
+    const fail = { at: D(2), pass: false };
+    expect(promote({ ...base, sessions: sess(1, 2), tries: () => [fail] }).retryIn).toBe(retryWait(1));
+    expect(promote({ ...base, tries: () => [fail, { at: D(4), pass: true }] }).level).toBeNull();
+    expect(promote({ ...base, tries: () => [fail, { at: D(6), pass: true }] }).level).toBe(3);
+    // the wait grows: 3, then 6 sessions
+    const long = { ...base, sessions: sess(...Array.from({ length: 16 }, (_, i) => i + 1)) };
+    const fail2 = { at: D(6), pass: false };
+    expect(promote({ ...long, tries: () => [fail, fail2, { at: D(10), pass: true }] }).level).toBeNull();
+    expect(promote({ ...long, tries: () => [fail, fail2, { at: D(13), pass: true }] }).level).toBe(3);
+    expect(promote({ ...long, sessions: sess(1, 2, 3, 4, 5, 6, 7), tries: () => [fail, fail2] }).retryIn).toBe(retryWait(2) - 1);
+  });
+  it('promote: sessions, not days — a round 2 h after the ready session counts the same day; 1 h later is the same session (D0)', () => {
+    const base = { ready: 3, hw: null, readyAt: (t: number) => (t >= 1 && t <= 3 ? D(1) : null) };
+    const same = { at: D(1) + 1 * H, pass: true };
+    const later = { at: D(1) + 3 * H, pass: true };
+    expect(promote({ ...base, sessions: sessionsOf([{ at: D(1) }, { at: same.at }]), tries: () => [same] }).level).toBeNull();
+    expect(promote({ ...base, sessions: sessionsOf([{ at: D(1) }, { at: later.at }]), tries: () => [later] }).level).toBe(3);
+    expect(COLD_GAP_H).toBe(2);
+  });
+  it('promote: Level 0 needs no round', () => {
+    expect(promote({ ready: 0, hw: null, readyAt: () => D(1), tries: () => [], sessions: sess(1) }).level).toBe(0);
   });
   it('promote: the high-water never falls; a round at a lower ready tier still promotes to it', () => {
-    expect(promote({ ready: 2, hw: 4, readyAt: () => D(1), tries: () => [], practiceDays: [] }).level).toBe(4);
-    const r = promote({ ready: 4, hw: null, readyAt: (t) => (t <= 2 ? D(1) : t <= 4 ? D(5) : null), tries: (t) => (t <= 2 ? [{ at: D(3), day: day(3), pass: true }] : []), practiceDays: [] });
+    expect(promote({ ready: 2, hw: 4, readyAt: () => D(1), tries: () => [], sessions: [] }).level).toBe(4);
+    const r = promote({ ready: 4, hw: null, readyAt: (t) => (t <= 2 ? D(1) : t <= 4 ? D(5) : null), tries: (t) => (t <= 2 ? [{ at: D(3), pass: true }] : []), sessions: sess(1, 3, 5) });
     expect(r).toEqual({ level: 2, hw: 2, waiting: 4, retryIn: null });
   });
   it('readyAtOf / readingTries', () => {
@@ -116,8 +137,11 @@ describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through t
     expect(readyAtOf(ps, 4)).toBe(D(4));
     expect(readyAtOf(ps, 5)).toBeNull();
     const at = (d: number, h: number) => new Date(Date.UTC(2026, 10, 1 + d, h)).toISOString();
-    const xs = [9, 10, 11, 12, 13].map((h, i) => ({ at: at(3, h), day: day(3), clean: i !== 1, tier: 3 }));
-    expect(readingTries(xs, 3, D(1))).toEqual([{ at: Date.parse(at(3, 12)), day: day(3), pass: true }]);
+    const xs = [9, 10, 11, 12, 13].map((h, i) => ({ at: at(3, h), clean: i !== 1, tier: 3 }));
+    expect(readingTries(xs, 3, D(1))).toEqual([{ at: Date.parse(at(3, 12)), pass: true }]);
+    // two sessions the same day (≥ 2 h apart): each holds its own first 4
+    const two = [8, 8.2, 8.4, 8.6, 13, 13.2, 13.4, 13.6].map((h) => ({ at: new Date(Date.UTC(2026, 10, 4, 0) + h * H).toISOString(), clean: true, tier: 3 }));
+    expect(readingTries(two, 3, D(1)).length).toBe(2);
     expect(readingTries(xs, 4, D(1))).toEqual([]);
     expect(readingTries(xs.slice(0, 3), 3, D(1))).toEqual([]);
   });
