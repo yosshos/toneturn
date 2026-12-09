@@ -23,8 +23,14 @@ export const keyIndexKey = (ds: DrillSettings, bassTuning: string | undefined | 
 export const WATCHDOG_MS = 2500;
 /** The device's save is read for at most this long before the build starts anyway. */
 export const LOAD_WAIT_MS = 3000;
-/** An urgent slice (the screen waits; input and paint still get in between, every URGENT_GAP_MS). */
-const URGENT_SLICE_MS = 16;
+/**
+ * An urgent slice (the screen waits on a progress bar; input and paint still get in between, every URGENT_GAP_MS). 16 ms
+ * slices made the cold build slower than the old one (26 s → 34 s, measured 2026-12-09): a 40 ms slice keeps the bar
+ * moving and spends ~90 % of the time on the build.
+ */
+const URGENT_SLICE_MS = 40;
+/** The save's slices (idle time, after the index is shown): a few long ones rather than thousands of 8 ms ones. */
+const SAVE_SLICE_MS = 24;
 
 const SAVE_KEY = 'keyIndex';
 let kv: KV | null = null;
@@ -142,9 +148,13 @@ function beginBuild(j: Job, fams = j.fams(), order = j.order) {
   const onBuilt = () => {
     if (j.dead || !j.idx || j.from === 'saved') return;
     const out: { saved?: SavedKeyIndex } = {};
-    j.saver = runSliced(saveKeyIndexSteps(j.idx, order, j.stamp(fams), out), () => {
-      if (out.saved) void store().set(SAVE_KEY, out.saved).catch((e) => reportBackgroundError('keyIndexSave', e));
-    });
+    j.saver = runSliced(
+      saveKeyIndexSteps(j.idx, order, j.stamp(fams), out),
+      () => {
+        if (out.saved) void store().set(SAVE_KEY, out.saved).catch((e) => reportBackgroundError('keyIndexSave', e));
+      },
+      { sliceMs: SAVE_SLICE_MS },
+    );
   };
   const unsub = subscribeKeyIndex(() => {
     if (j.idx || j.dead) {

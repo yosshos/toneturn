@@ -13,7 +13,7 @@ import type { Drill, DrillSettings } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { itemTargetBpm, seedItemTarget, specDrills } from './plan';
 import { FACET_GROUPS, type FacetGroup, type FacetRole } from './keyFacet';
-import type { KeyEntry, KeyIndex } from './keyIndex';
+import { builtAt, type KeyEntry, type KeyIndex } from './keyIndex';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -88,14 +88,16 @@ export function* saveKeyIndexSteps(idx: KeyIndex, order: Order, stamp: string, o
       for (const [role, es] of Object.entries(idx.pages[r][g]) as [FacetRole, KeyEntry[]][])
         for (const e of es)
           yield () => {
-            readLevel(e.family, e.level);
+            // the build recorded where it generated each drill (keyIndex.ts builtAt); a drill it did not record: its
+            // level generated again to find it
+            if (e.drills.some((d) => !builtAt(d))) readLevel(e.family, e.level);
             const ids: number[] = [];
             for (const d of e.drills) {
               let i = drillAt.get(d);
               if (i === undefined) {
-                // where it was generated: the same object, else the same item of the level (a level whose drills are made
-                // afresh on every call: a lick rung); neither: saved in full
-                const w = where.get(d) ?? whereId.get(`${e.level.id}|${d.itemId}`);
+                // where it was generated: recorded by the build, else the same object, else the same item of the level (a
+                // level whose drills are made afresh on every call: a lick rung); none: saved in full
+                const w = builtAt(d) ?? where.get(d) ?? whereId.get(`${e.level.id}|${d.itemId}`);
                 const light: Record<string, unknown> = {};
                 const h: HeavyKey[] = [];
                 for (const [key, v] of Object.entries(d)) {

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { itemTargetBpm, shownFamilies } from '../src/engine/drills/plan';
-import { buildKeyIndex, buildKeyIndexSliced, type KeyIndex } from '../src/engine/drills/keyIndex';
+import { buildKeyIndex, buildKeyIndexSliced, builtAt, type KeyIndex } from '../src/engine/drills/keyIndex';
 import { HEAVY_KEYS, keyIndexStamp, restoreKeyIndex, saveKeyIndex } from '../src/engine/drills/keyIndexCache';
 import { DEFAULT_DRILL_SETTINGS, type DrillSettings } from '../src/engine/drills/types';
 import { memoryKV } from '../src/storage/kv';
@@ -26,6 +26,8 @@ describe('saved key index (L-024 follow-up)', () => {
   it('reads back equal to a fresh build, through the device store', async () => {
     expect(fams.length).toBeGreaterThan(2);
     const fresh = buildKeyIndex(fams, 'fifths-up');
+    // the build recorded where each drill came from, so the save never generates the levels again
+    expect(allDrills(fresh).every((d) => !!builtAt(d))).toBe(true);
     const saved = saveKeyIndex(fresh, 'fifths-up', stamp);
     expect(saved).not.toBeNull();
     // smaller than the full drills: the notes stay out

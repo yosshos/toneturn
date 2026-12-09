@@ -49,8 +49,16 @@ export interface KeyIndex {
  * One spec of a level folded into the pages; `at` holds the level's entries by (root, group, role) across its specs
  * (shared by the sync and the sliced build: the same entries in the same order).
  */
+/**
+ * Where each folded drill was generated (family, level, spec index): the save (keyIndexCache.ts) reads it here instead of
+ * generating every level again (that doubled the save's time, and a reload before the save ended found nothing).
+ */
+const BUILT_AT = new WeakMap<Drill, { f: string; l: string; k: number }>();
+export const builtAt = (d: Drill): { f: string; l: string; k: number } | undefined => BUILT_AT.get(d);
+
 function foldSpec(pages: KeyIndex['pages'], at: Map<string, KeyEntry>, f: FamilyDef, l: LevelDef, k: number, order: Order) {
   for (const d of specDrills(l, k, order)) {
+    if (!BUILT_AT.has(d)) BUILT_AT.set(d, { f: f.id, l: l.id, k });
     const fc = keyFacet(d);
     if (!fc || fc.scope === 'neutral') continue;
     const key = `${fc.root}|${fc.group}|${fc.role}`;

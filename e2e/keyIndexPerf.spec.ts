@@ -14,6 +14,22 @@ async function openByKey(page: Page): Promise<number> {
   return Date.now() - t0;
 }
 
+/** Whether the key index is saved on the device yet (read in the page; evaluate awaits the promise). */
+const savedYet = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<boolean>((res) => {
+        const r = indexedDB.open('toneturn-keyidx', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onerror = () => res(false);
+        r.onsuccess = () => {
+          const g = r.result.transaction('kv').objectStore('kv').get('keyIndex');
+          g.onsuccess = () => (r.result.close(), res(!!g.result));
+          g.onerror = () => (r.result.close(), res(false));
+        };
+      }),
+  );
+
 test('By key: time to the first key card, cold / idle / same session / reload', async ({ page }) => {
   await boot(page);
   await seed(page);
@@ -33,7 +49,9 @@ test('By key: time to the first key card, cold / idle / same session / reload', 
   const same = await openByKey(page);
   // reload (the save is written in idle time a moment after the build)
   await page.evaluate(() => (location.hash = '#/home'));
-  await page.waitForTimeout(4000);
+  const t1 = Date.now();
+  while (!(await savedYet(page)) && Date.now() - t1 < 120_000) await page.waitForTimeout(500);
+  const saveWait = Date.now() - t1;
   await page.reload();
   await page.waitForTimeout(1500);
   await page.evaluate(() => (location.hash = '#/drills'));
@@ -44,7 +62,7 @@ test('By key: time to the first key card, cold / idle / same session / reload', 
   await page.waitForTimeout(40_000);
   await page.evaluate(() => (location.hash = '#/drills'));
   const idle = await openByKey(page);
-  const line = `BYKEY cold=${cold}ms idle40s=${idle}ms same-session=${same}ms reload=${reload}ms`;
+  const line = `BYKEY cold=${cold}ms idle40s=${idle}ms same-session=${same}ms reload=${reload}ms (save written ${saveWait}ms after leaving)`;
   console.log(line);
   test.info().annotations.push({ type: 'perf', description: line });
 });
