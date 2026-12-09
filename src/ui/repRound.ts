@@ -41,3 +41,38 @@ export function clearRoundIntent(): void {
     /* nothing stored */
   }
 }
+
+// The Reading promotion round under way (§4.2): set when its four excerpts open, read back on the Skill map after the run
+// (the reading row's own round state then says Promoted or Not this time). sessionStorage: a reload keeps it.
+
+export interface ReadRound {
+  course: string;
+  tier: number;
+}
+
+const READ_KEY = 'toneturn.readRound';
+
+export function setReadRound(r: ReadRound): void {
+  try {
+    sessionStorage.setItem(READ_KEY, JSON.stringify(r));
+  } catch {
+    /* private mode: no result line, the row still shows the level */
+  }
+}
+
+export function peekReadRound(course: string): ReadRound | null {
+  try {
+    const r = JSON.parse(sessionStorage.getItem(READ_KEY) ?? 'null') as ReadRound | null;
+    return r && r.course === course ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearReadRound(): void {
+  try {
+    sessionStorage.removeItem(READ_KEY);
+  } catch {
+    /* nothing stored */
+  }
+}

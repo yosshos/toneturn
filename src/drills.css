@@ -74,7 +74,7 @@
   font-family: var(--display);
   font-size: 16px;
   /* a long word in a narrow card ("harmonization") may break rather than run under the levels button */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .drill-family small {
   color: var(--ink-soft);

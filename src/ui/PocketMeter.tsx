@@ -54,11 +54,12 @@ export function PocketMeter({ live, phase, beat, meter, countIn = meter, lang, i
         {phase === 'count' ? (he ? `ספירה ${left}` : `Count-in ${left}`) : ''}
       </span>
       {/* Keyed by the click: a new child each beat (the e2e kit tests listen for it). */}
-      <span className="pm-beats" key={beat} aria-hidden="true" data-beat-now={phase === 'play' ? inPlay + 1 : phase === 'count' ? counted : undefined}>
+      {/* 2026-12-09 (owner review): before the take the empty beat sheets read as stray squares; they appear with the count-in */}
+      {phase !== 'ready' && <span className="pm-beats" key={beat} aria-hidden="true" data-beat-now={phase === 'play' ? inPlay + 1 : phase === 'count' ? counted : undefined}>
         {Array.from({ length: cells }, (_, k) => (
           <i key={k} className={k < counted ? 'on' : k === inPlay ? 'on now' : ''} />
         ))}
-      </span>
+      </span>}
       {phase === 'play' ? (
         <span className="pm-track" aria-hidden="true">
           {lines.map((r) => (

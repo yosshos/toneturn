@@ -28,7 +28,8 @@ export function InputSourceChip({ d, lang }: { d: InputDecision; lang: 'he' | 'e
   return (
     <p className={`input-src-chip src-${d.src}`} role="status" aria-live="polite" data-input-src={d.src} data-input-reason={d.reason}>
       {d.src === 'mic' ? <Icon k="mic" size={14} /> : <span className="isc-dot" aria-hidden="true" />}
-      <bdi>{inputStatusText(d, lang)}</bdi>
+      {/* with the connect link beside it the label is just the input (2026-12-09: the long one was clipped at 320 px) */}
+      <bdi>{offerConnect ? (he ? 'מיקרופון' : 'Microphone') : inputStatusText(d, lang)}</bdi>
       {offerConnect && (
         <button type="button" className="link isc-connect" onClick={() => void connectKeyboard()} data-input-connect="1">
           {he ? 'חיבור מקלדת' : 'Connect a keyboard'}

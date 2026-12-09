@@ -18,7 +18,7 @@
   margin: 0;
   min-block-size: 1.4em;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .rh-bars {
   display: grid;
@@ -88,5 +88,5 @@
 .tl-mark { inline-size: 24px; block-size: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; border: 1.5px solid currentColor; }
 .tl-step.done .tl-mark { background: var(--teal, var(--ok)); color: var(--ink); border-color: var(--ink); }
 .tl-step.locked .tl-mark { border-style: dashed; }
-.tl-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.tl-name { min-width: 0; overflow-wrap: break-word; line-height: 1.2; }
 .tl-keys { color: var(--ink-soft); }

@@ -28,7 +28,10 @@ import type { ModeStats } from '../engine/rotation';
 import { EAR_AXIS_SKILLS } from '../engine/axes';
 import { BAR_DRAW_MAX } from '../engine/progressModel';
 import { lw, type Lang } from '../engine/levelLabel';
-import type { AreaRow, CourseViewModel } from '../engine/progressView';
+import { readingRoundDrills, type AreaRow, type CourseViewModel } from '../engine/progressView';
+import { localDay } from '../storage/progress';
+import { clearReadRound, peekReadRound } from './repRound';
+import { levelWord } from './RepShelf';
 import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
@@ -50,6 +53,7 @@ export function SkillMap({
   styleFocus,
   rotationStats,
   vocabUse,
+  onReadingRound,
 }: {
   t: Strings;
   lang: Lang;
@@ -66,6 +70,8 @@ export function SkillMap({
   rotationStats?: ModeStats;
   /** SPEC-LICKS-IN-IMPROV §4: "vocabulary in use", in the improvisation area. */
   vocabUse?: { learned: number; inLanguage: number; share: number } | null;
+  /** SPEC-REPERTOIRE-READING §4.2: the Reading promotion round's four excerpts (after its gate page here). */
+  onReadingRound?: (course: CourseId, tier: number) => void;
 }) {
   const { active: course, jazzOn } = useCourse();
   const he = lang === 'he';
@@ -81,6 +87,18 @@ export function SkillMap({
   const voiceDoneRefs = useMemo(() => (course === 'voice' ? new Set([...(vocal?.passed ?? []), ...voiceStickyRefs(axisRows)]) : null), [course, vocal, axisRows]);
   const played = areas.filter((a) => a.status !== 'not-started');
   const next = nextToWork(view, areas);
+  // §4.2 the Reading promotion round: offered while the row waits for it (not in a retry wait) and four unseen excerpts
+  // exist at the tier; the gate page, then the run; back here the row's round state is the result line
+  const readRow = areas.find((a) => a.area === 'reading');
+  const readTier = readRow?.round?.kind === 'reading' && !readRow.round.retryIn ? readRow.round.tier : null;
+  const today = localDay(new Date());
+  const canRead = useMemo(() => onReadingRound != null && readTier !== null && readingRoundDrills(course, items, readTier, DEFAULT_DRILL_SETTINGS.keyOrder, today).length > 0, [onReadingRound, readTier, course, items, today]);
+  const [gate, setGate] = useState<number | null>(null);
+  const [readAsked] = useState(() => peekReadRound(course));
+  const readResult = !readAsked || !readRow ? null : readRow.level !== null && readRow.level >= readAsked.tier ? 'pass' : readRow.round?.retryIn ? 'fail' : null;
+  useEffect(() => {
+    if (readResult) clearReadRound();
+  }, [readResult]);
   const fingers = Object.values(items).some((x) => x.takes > 0 && x.targetBpm) ? inFingersShare(items) : null;
   const playedFams = useMemo(() => new Set(Object.values(items).filter((x) => x && x.takes > 0).map((x) => String(x.family))), [items]);
   const pick = (id: string) => {
@@ -102,6 +120,26 @@ export function SkillMap({
   const anyLevel = areas.some((a) => a.level !== null);
   const practise = (a: AreaRow) =>
     course === 'ear' ? () => onPractice((EAR_AXIS_SKILLS[a.area]?.[0] ?? 'intervals') as SkillId) : course !== 'voice' ? () => (location.hash = '/drills') : onPracticeVocal ? () => onPracticeVocal(a.area) : null;
+  if (gate !== null)
+    return (
+      <div className="skillmap k-skills" data-skillmap-course={course} data-read-gate={gate}>
+        <Card title={he ? 'סבב עלייה' : 'Promotion round'} caption={levelWord(gate, lang)} className="rs-gate">
+          <ul>
+            <li>{he ? '4 קטעים חדשים, ברצף.' : '4 new excerpts in a row.'}</li>
+            <li>{he ? 'כל קטע פעם אחת, בלי האזנה קודם.' : 'Each once, no listening first.'}</li>
+            <li>{he ? '3 נקיים מעבירים. כ־5 דקות.' : '3 clean pass. About 5 min.'}</li>
+          </ul>
+          <div className="rs-gate-act">
+            <Button size="lg" variant="primary" block onClick={() => (setGate(null), onReadingRound?.(course, gate))} data-read-gate-start="1">
+              {he ? 'להתחיל' : 'Start'}
+            </Button>
+            <Button size="md" variant="ghost" block onClick={() => setGate(null)} data-read-gate-skip="1">
+              {he ? 'לא עכשיו' : 'Not now'}
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
   return (
     <div className="skillmap k-skills" data-skillmap-course={course} aria-label={t.skillMap}>
       {/* owner: no empty displays — the Ear radar waits for the first Ear level (a passed round) */}
@@ -130,7 +168,18 @@ export function SkillMap({
               </summary>
               <div className="sm-more">
                 <p className="sm-def">{axisDef(course, a.area, lang)}</p>
-                {a.round && a.level !== null && (
+                {a.area === 'reading' && readResult && readAsked && (
+                  <p className="sm-def pc-rep" data-read-result={readResult}>
+                    {readResult === 'pass'
+                      ? he
+                        ? `עליתם ל${levelWord(readAsked.tier, lang)}`
+                        : `Promoted to ${levelWord(readAsked.tier, lang)}`
+                      : he
+                        ? `לא הפעם — אפשר לנסות שוב אחרי עוד ${(a.round?.retryIn ?? 3) === 1 ? 'יום תרגול אחד' : `${a.round?.retryIn ?? 3} ימי תרגול`}`
+                        : `Not this time — try again after ${a.round?.retryIn ?? 3} more practice ${(a.round?.retryIn ?? 3) === 1 ? 'day' : 'days'}`}
+                  </p>
+                )}
+                {a.round && a.level !== null && !(a.area === 'reading' && readResult) && (
                   <p className="sm-def" data-section-round={a.area}>
                     {roundWords(a.round, a.round.tier, lang)}
                   </p>
@@ -139,6 +188,11 @@ export function SkillMap({
                   <p className="sm-def" data-section-tolevel={a.area}>
                     {toLevelHint(a, lang)}
                   </p>
+                )}
+                {a.area === 'reading' && canRead && readTier !== null && (
+                  <Button size="md" variant="primary" onClick={() => setGate(readTier)} data-read-round-go={readTier}>
+                    {he ? 'לקרוא את הסבב' : 'Take the round'}
+                  </Button>
                 )}
                 {a.area === 'improv' && <WeakestScale stats={rotationStats} lang={lang} />}
                 {a.area === 'technique' && fingers !== null && (
@@ -268,9 +322,11 @@ export function strongestArea(areas: AreaRow[]): AreaRow | null {
 }
 
 /** A started area with no level yet: what is already there, never an empty "Started" (owner 2026-12-08). */
-export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'> & Partial<Pick<AreaRow, 'rep' | 'fresh'>>, lang: Lang): string {
+export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'> & Partial<Pick<AreaRow, 'rep' | 'fresh' | 'round'>>, lang: Lang): string {
   if (a.status !== 'started' || a.interim) return noLevelWords(a, lang);
   const he = lang === 'he';
+  // §4.2 a first level waiting for its round says so (the evidence line under it counted toward a level already reached)
+  if (a.round && !a.round.retryIn) return he ? `מוכנים לרמה ${a.round.tier}` : `Ready for Level ${a.round.tier}`;
   // SPEC-REPERTOIRE-READING §6: what is already there, never a zero
   if (a.rep) {
     const r = a.rep;
@@ -280,10 +336,10 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
     if (r.refresh) out.push(he ? `${r.refresh} מוכנות לרענון` : `${r.refresh} ready for a refresh`);
     if (out.length) return out.join(' · ');
   }
-  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} ימים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} on ${a.fresh.needDays} days`;
+  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
   const parts = [he ? 'התחלתם' : 'Started'];
   if (a.passed) parts.push(he ? `${a.passed} עברו` : `${a.passed} passed`);
-  if (a.waiting) parts.push(he ? `${a.waiting} מחכים ליום נוסף` : `${a.waiting} waiting for a second day`);
+  if (a.waiting) parts.push(he ? `${a.waiting} מחכים לסשן נוסף` : `${a.waiting} waiting for a second session`);
   return parts.join(' · ');
 }
 
@@ -300,7 +356,7 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
 export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'> & Partial<Pick<AreaRow, 'round'>>, lang: Lang): string {
   const he = lang === 'he';
   const out: string[] = [];
-  if (a.waiting) out.push(he ? `${a.waiting} תרגילים כבר נקיים ביעד: ביצוע נקי אחד ביום אחר מעביר כל אחד מהם.` : `${a.waiting} ${a.waiting === 1 ? 'exercise is' : 'exercises are'} already clean at the target: one clean take on another day passes each.`);
+  if (a.waiting) out.push(he ? `${a.waiting} תרגילים כבר נקיים ביעד: ביצוע נקי אחד בסשן אחר מעביר כל אחד מהם.` : `${a.waiting} ${a.waiting === 1 ? 'exercise is' : 'exercises are'} already clean at the target: one clean take in another session passes each.`);
   const b = a.bar;
   if (b) {
     const more = Math.max(0, b.need - b.have);

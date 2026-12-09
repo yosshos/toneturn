@@ -75,12 +75,20 @@
 .rs-card .k-btn.k-block { margin-top: 10px; }
 .rs-foot { display: flex; justify-content: flex-end; padding: 2px 0 6px; }
 .rs-why { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; font-size: 0.9375rem; line-height: 1.45; }
-.pc-rep { font-size: 0.8125rem; color: var(--ink-soft); margin: 2px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-rep { font-size: 0.8125rem; color: var(--ink-soft); margin: 2px 0 6px; }
 .pc-rep-need { font-size: 0.75rem; color: var(--ink-dim); margin: 0 0 8px; }
 .pc-rep-soft { font-size: 0.75rem; color: var(--c2-acc); margin: 0 0 8px; }
 .rs-gate { max-width: 520px; margin: 0 auto; }
 .rs-gate ul { margin: 0 0 4px; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 0.9375rem; line-height: 1.45; }
 .rs-gate .rs-gate-act { display: grid; gap: 8px; margin-top: 14px; }
 .pc-striprow { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pc-striprow > .cl-stages { flex: none; }
-.pc-striprow > .pc-rep-in { flex: 1; min-width: 0; text-align: end; margin: 2px 0 6px; }
+.pc-striprow > .cl-stages { flex: 0 1 auto; min-width: 0; }
+/* a 320 px take screen: the stage's name is the task row's first word already; the status beside the marks reads whole */
+@media (max-width: 359px) { .pc-fit .pc-striprow > .cl-stages > span { display: none; } }
+.pc-striprow > .pc-rep-in { flex: 1 0 auto; text-align: end; margin: 2px 0 6px; white-space: nowrap; }
+/* 2026-12-09 the piece's progress as one strip: playable share filled, this take's passage outlined, the weakest part underlined */
+.pc-prog { position: relative; height: 6px; margin-bottom: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.pc-prog > i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.pc-prog-fill { left: 0; background: color-mix(in srgb, var(--c2-acc, #6250d6) 45%, var(--card, #fff)); }
+.pc-prog-now { top: auto !important; bottom: -5px !important; height: 3px; min-width: 6px; background: var(--ink); }
+.pc-prog-weak { background: color-mix(in srgb, var(--pink, #d6337a) 55%, transparent); }
