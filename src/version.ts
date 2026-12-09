@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.196.0',
+    date: '2026-12-09',
+    en: ['An item passes after 3 cold checks in separate sessions, 2 of them clean in a row', 'Pieces: repeats share their written bars, so a repeat is never new music', 'Pieces start from the tempo you played the passage free, never below a floor set by how dense its notes are', 'Library pieces get a real target tempo instead of the file default of 60', 'The click no longer drops out in flexible pieces such as In May', 'Any click that thins out says so before the take, and playing through the gaps counts for your inner clock', 'Slow takes count in two bars in every activity', 'Drills: after the goal tempo, three faster takes, then the click thins out at the goal tempo', 'By key opens in under a second', 'Hebrew notation is the same size as English, labels no longer collide', 'Session history names every kind of practice; screens you only visited are no longer counted as games'],
+    he: ['פריט עובר אחרי 3 בדיקות קרות בסשנים נפרדים, 2 מהן נקיות ברצף', 'יצירות: חזרה חולקת את התיבות הכתובות שלה, אז היא אף פעם לא מוזיקה חדשה', 'יצירות מתחילות מהטמפו שניגנתם חופשי, ולא מתחת לסף שנקבע לפי צפיפות התווים', 'יצירות בספרייה מקבלות טמפו יעד אמיתי במקום ברירת המחדל 60', 'הקליק כבר לא נעלם ביצירות גמישות כמו In May', 'קליק שמתדלדל מודיע על כך לפני הניגון, וניגון דרך ההפסקות נספר לשעון הפנימי', 'ניגון איטי מקבל ספירה של שתי תיבות בכל פעילות', 'דרילס: אחרי טמפו היעד שלושה ניגונים מהירים יותר, ואז הקליק מתדלדל בטמפו היעד', 'לפי סולם נפתח בפחות משנייה', 'תווים בעברית באותו גודל כמו באנגלית, והתוויות כבר לא מתנגשות', 'היסטוריית הסשנים מציגה כל סוג תרגול בשמו; מסכים שרק ביקרתם בהם כבר לא נספרים כמשחקים'],
+  },
+  {
     version: '0.195.16',
     date: '2026-12-09',
     en: ['Piece coach: the weakest bar comes first, a visit ends after 3 clean takes, one or two lagging bars no longer block new bars, and the run tempo climbs after clean runs; one line says what opens new bars', 'Piece screen: the catalogue number is always whole, one thin tempo strip, MIDI shown once, tempo shown once, long titles in full', 'Skill map: the next-level line names the level you are ready for; By ear counts fresh passages only; sight-reading clean means 85 percent of notes with no long stop', 'Your own pieces get a one-tap character tag'],

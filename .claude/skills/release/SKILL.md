@@ -80,3 +80,6 @@ Delete merged agent worktrees without asking:
 git worktree remove -f -f <path>; git branch -D <branch>
 ```
 Then update the `next-session-start` memory, and tell the owner in Hebrew what went live.
+
+## 9. Diminishing-returns check (owner 2026-12-09)
+Run `python -I .claude/tools/churn.py 7`. If the verdict is DIMINISHING RETURNS, tell the owner in the release summary: name the re-tuned constants or rules, the number of tests touched, and the commits re-running sims. Freeze those rules until real-user data asks for a change (see memory pass-rule-freeze).

@@ -7,6 +7,8 @@ description: Completeness gate for every ToneTurn spec or feature before the own
 
 The owner should never be the one to find a hole. Run all four steps before any spec reaches him and before a build starts.
 
+**Step 0, the resolution gate (owner 2026-12-09):** before ANY change to a rule, threshold or sim target, run `python -I .claude/tools/churn.py 7` and write three numbers in the spec: the learner-facing delta (days, takes or minutes), the cost (agent-hours and test files touched), and whether a downstream safety net already catches the error (spaced review, promotion round). If the delta is under about a day or 10% of minutes, there is a safety net, and the only evidence is intuition or sims: do not build. Freeze the rule and wait for real-user data. Tests must reference the rule's constants, never hardcode their values.
+
 ## 1. The checklist
 
 Answer each item in the spec itself. When an item doesn't apply, write "n/a" with one line saying why.
