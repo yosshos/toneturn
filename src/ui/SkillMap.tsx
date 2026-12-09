@@ -288,12 +288,14 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
 }
 
 /** The way to the first level in plain words: the second-day takes, then what the bar still misses. */
-/** §4.2 the promotion round in one line ("Ready for Level 3: …"); after a failed round, when a retry counts. */
+/** §2.4 the promotion round in one line ("Level 3 ready · …"); after a failed round, "Not this time" (no count). */
 export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang): string {
   const he = lang === 'he';
   const kind = r?.kind ?? 'performance';
-  if (r?.retryIn) return he ? `לא הפעם. אחרי עוד ${r.retryIn === 1 ? 'יום אימון אחד' : `${r.retryIn} ימי אימון`} אפשר לנסות שוב.` : `Not this time. One more try after ${r.retryIn} more ${r.retryIn === 1 ? 'day' : 'days'} of practice.`;
-  if (kind === 'reading') return he ? `מוכנים לרמה ${tier}: קראו 4 קטעים חדשים ברצף, 3 נקיים מעבירים.` : `Ready for Level ${tier}: read 4 new excerpts in one sitting; 3 clean pass.`;
+  // SPEC-AREA-MEASURE §2.4: never "failed", never a count of days; the check comes back after more practice sessions
+  if (r?.retryIn) return he ? 'לא הפעם. ממשיכים להתאמן והבדיקה תחזור.' : 'Not this time. Keep practising and the check comes back.';
+  if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: 3 תרגילים שעברתם, בלי חימום, באימון הבא.` : `Level ${tier} ready · a 2-minute check confirms it: 3 passed exercises, cold, next session.`;
+  if (kind === 'fresh-items') return he ? `מוכנים לרמה ${tier}: קראו 4 קטעים חדשים ברצף, 3 נקיים מעבירים.` : `Ready for Level ${tier}: read 4 new excerpts in one session; 3 clean pass.`;
   return he ? `מוכנים לרמה ${tier}: נגנו יצירה שלמדתם פעם אחת מההתחלה עד הסוף, בלי חימום.` : `Ready for Level ${tier}: play one learned piece once, start to finish, cold.`;
 }
 

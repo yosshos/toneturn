@@ -78,6 +78,18 @@ export interface OfferVerdict {
   rank: OfferRank;
 }
 
+/**
+ * SPEC-AREA-MEASURE §2.7 (A-AM-3 to PM §15.2 (a)): an area's offer ceiling is max(level, ready) + 1, not level + 1 — a
+ * ready tier opens the next tier's content before its promotion round, so challenge rises while the shown rank lags. A
+ * placement opens its own tier (the entry ceiling); nothing known → tier 1 (Level 0's content and the next).
+ */
+export const areaCeiling = (level: number | null, ready: number | null, placed: number | null = null): number => Math.max(level ?? -1, ready ?? -1, (placed ?? -1) - 1, 0) + 1;
+/** The gate's area from an area row (progressView `AreaRow`): the ready tier is the one waiting for its round. */
+export function offerAreaOf(row: { level: number | null; placed: number | null; status?: string; round?: { tier: number } | null }): OfferArea {
+  const ready = row.round?.tier ?? null;
+  return { level: row.level, placed: row.placed, ceiling: areaCeiling(row.level, ready, row.placed), ...(row.status ? { status: row.status } : {}) };
+}
+
 /** §15.4 runtime backstop (dev and tests): every learner writes verdict stamps while this is on (tests/offerGateEverywhere). */
 let STAMPS = false;
 export const setOfferStamps = (on: boolean): void => {

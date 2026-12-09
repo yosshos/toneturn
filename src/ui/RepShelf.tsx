@@ -127,12 +127,12 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn }: 
         : 'One performance of a piece you know confirms it · 2 min'
       : r.wait === 'retry'
         ? he
-          ? `לא הפעם — שוב אחרי עוד ${r.retryIn} ימי תרגול`
-          : `Not this time — try again after ${r.retryIn} more practice days`
-        : r.wait === 'today'
+          ? 'לא הפעם. ממשיכים להתאמן והבדיקה תחזור.'
+          : 'Not this time. Keep practising and the check comes back.'
+        : r.wait === 'session'
           ? he
-            ? 'הסבב נפתח מחר'
-            : 'The round opens tomorrow'
+            ? 'הסבב נפתח באימון הבא'
+            : 'The round opens next session'
           : he
             ? 'בפעם הבאה, לפני נגינות אחרות'
             : 'Next time, before other takes';

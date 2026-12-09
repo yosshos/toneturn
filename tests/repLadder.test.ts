@@ -29,14 +29,14 @@ describe('repLadder shelf (§6.1)', () => {
     const ps = [...passes(['a', 'b', 'f']), pass(exs[3])];
     expect(tierGaps(exs, ps, 3, ['character'], true)!.missing).toEqual([]);
   });
-  it('the round offer: ready today waits, a later day opens, the coldest piece is chosen', () => {
+  it('the round offer: ready this session waits, a later session opens, the coldest piece is chosen', () => {
     const ps = passes(['a', 'c', 'd']).map((p) => ({ ...p, at: Date.parse('2026-12-01T10:00:00Z') }));
     const pieces: LadderPiece[] = [
       { key: 'lib:a', state: state({}), lastAt: '2026-12-03T09:00:00.000Z' },
       { key: 'lib:c', state: state({ u: 0.9 }), lastAt: '2026-12-02T09:00:00.000Z' },
     ];
     const row = { round: { tier: 3, kind: 'performance' as const, retryIn: null } };
-    expect(roundOfferOf(row, ps, pieces, Date.parse('2026-12-01T20:00:00Z'))!.wait).toBe('today');
+    expect(roundOfferOf(row, ps, pieces, Date.parse('2026-12-01T11:00:00Z'))!.wait).toBe('session');
     const o = roundOfferOf(row, ps, pieces, Date.parse('2026-12-04T09:00:00Z'))!;
     expect(o.open).toBe(true);
     expect(o.pieceKey).toBe('lib:c');

@@ -31,8 +31,8 @@ import { READ_FAMILIES } from './drills/channel';
 import { pieceInstOfCourse, repAreaInputs, type RepPieceLike } from './repertoireArea';
 import { mergeRepPasses } from './axisRank';
 import { freshCount, freshReadingAttempts, readingPassRecords, type ReadingAttempt } from './measure/readingRank';
-import { promote, readingTries, readyAtOf, type PromotionOut, type RoundTry } from './promotion';
-import { localDayOf } from './localDay';
+import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
+import { sessionsOf } from './measure/sessionsAdapter';
 import type { AxisRankCore } from './axisRank';
 
 /** Everything a progress screen can pass; every store is optional (the fallbacks above). */
@@ -52,6 +52,9 @@ export interface ProgressSources {
   pieces?: readonly RepPieceLike[] | null;
   /** This device's id (Ear rounds are device-bound). */
   deviceId?: string;
+  /** SPEC-AREA-MEASURE §2.8: this learner plays by microphone only (no MIDI input): Touch is not measured (no number,
+   *  outside the majority) unless a MIDI level was earned before. */
+  micOnly?: boolean;
   now?: number;
 }
 
@@ -78,9 +81,9 @@ export interface AreaRow extends AreaLevel {
   /** Repertoire (§2.7, §6): the pieces by state — learning, learned (incl. kept), refresh due — and the learning piece
    *  furthest on (its reached clean tempo share). */
   rep?: { learning: number; learned: number; kept: number; refresh: number; bestLearning: { key: string; u: number } | null };
-  /** §4.2 a ready tier waiting for its promotion round: a performance run (Repertoire) or 4 unseen excerpts (Reading);
-   *  `retryIn` = days of practice still needed after a failed round (0 / null = it counts now). */
-  round?: { tier: number; kind: 'performance' | 'reading'; retryIn: number | null };
+  /** SPEC-AREA-MEASURE §2.4 a ready tier waiting for its promotion round, of the area's round kind (promotion.ts
+   *  `roundKindOf`); `retryIn` = practice sessions still needed after a failed round (0 / null = it counts now). */
+  round?: { tier: number; kind: RoundKind; retryIn: number | null };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -180,7 +183,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       if (itemPass(m.st, m.drill.startBpm, tgt).target) return false;
       return (m.st.passLog ?? []).some((x) => x.bpm >= PASS_SHARE * tgt - 1e-9);
     }).length;
-    return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting };
+    // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
+    const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
+    return { ...row, status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting };
   });
 }
 
@@ -248,12 +253,12 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
     const id = readLevelId(a.family, a.itemId);
     return (id ? byLevel.get(id)?.tier : undefined) ?? -1;
   };
-  const tiered = attempts.map((a) => ({ at: a.at, day: a.day, clean: a.clean, tier: tierOfAttempt(a) }));
-  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: (t, after) => readingTries(tiered, t, after), practiceDays: [...new Set(attempts.map((a) => a.day))] });
+  const tiered = attempts.map((a) => ({ at: a.at, clean: a.clean, tier: tierOfAttempt(a) }));
+  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: (t, after) => readingTries(tiered, t, after), sessions: sessionsOf(attempts), fresh: freshItemsSince(tiered) });
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => readLevelId(a.family, a.itemId)).filter(Boolean));
-  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: 'reading' as const, retryIn: pr.retryIn } } : {}) };
+  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
 }
 
 /**
@@ -298,10 +303,10 @@ function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources, gi
   const tries = (t: number, after: number): RoundTry[] =>
     inp.pieces
       .filter((p) => (p.state.tierHW ?? -1) >= t)
-      .flatMap((p) => p.perf.map((x) => ({ at: Date.parse(x.at), day: localDayOf(x.at), pass: x.pass })))
+      .flatMap((p) => p.perf.map((x) => ({ at: Date.parse(x.at), pass: x.pass })))
       .filter((x) => x.at > after)
       .sort((a, b) => a.at - b.at);
-  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries, practiceDays: inp.days });
+  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries, sessions: inp.sessions });
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const st = inp.pieces.map((p) => p.state);
@@ -313,7 +318,7 @@ function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources, gi
     refresh: st.filter((s) => s.state === 'refresh').length,
     bestLearning: learningPieces.length ? { key: learningPieces[0].key, u: Math.round(learningPieces[0].state.bestU * 100) / 100 } : null,
   };
-  return { ...row, def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: inp.passes }, waiting: 0, rep, ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: 'performance' as const, retryIn: pr.retryIn } } : {}) };
+  return { ...row, def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: inp.passes }, waiting: 0, rep, ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

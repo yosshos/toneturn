@@ -8,6 +8,7 @@
 // every axis uses), in ≥ 2 keys, from Level 2 of ≥ 2 character classes (A agile / B lyrical / C other style), from Level 4
 // also of ≥ 2 periods or styles; the promotion round (one cold performance run) is P3.
 
+import { sessionsOf, type Session } from './measure/sessionsAdapter';
 import { pieceInstOfCourse, type PieceInstrumentId } from './registry';
 import type { CourseId } from './courses';
 import type { AxisExercise, AxisPass } from './axisRank';
@@ -96,14 +97,16 @@ export interface RepAreaInputs {
   passes: AxisPass[];
   /** Per stored piece of this instrument: its state (the list, the headline, refresh invitations). */
   pieces: { key: string; libId?: string; state: RepState; /** §4.2 its performance runs (the promotion round's evidence). */ perf: { at: string; pass: boolean }[] }[];
-  /** The distinct local days with a piece take (the round's retry rule). */
+  /** The distinct local days with a piece take (display; the round's retry rule counts `sessions`). */
   days: string[];
+  /** SPEC-AREA-MEASURE §2.5 the measurement sessions of the piece takes (sessions ≥ 2 h apart): the round's retry rule. */
+  sessions: Session[];
 }
 
 /** §2.6 the area's inputs for a course (empty when the course has no piece source). */
 export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string): RepAreaInputs {
   const inst = pieceInstOfCourse(course);
-  if (!inst) return { exercises: [], passes: [], pieces: [], days: [] };
+  if (!inst) return { exercises: [], passes: [], pieces: [], days: [], sessions: [] };
   const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst);
   const lib = libraryExercises(inst);
   const own: AxisExercise[] = [];
@@ -121,5 +124,6 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
     if (rec) passes.push(rec);
   }
   const days = [...new Set(mine.flatMap((sp) => (sp.plan.log ?? []).map((e) => localDayOf(e.at))))].sort();
-  return { exercises: [...lib, ...own], passes, pieces: out, days };
+  const sessions = sessionsOf(mine.flatMap((sp) => sp.plan.log ?? []));
+  return { exercises: [...lib, ...own], passes, pieces: out, days, sessions };
 }
