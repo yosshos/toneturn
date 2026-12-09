@@ -15,8 +15,8 @@ import { openReportSheet, REPORT_TX } from './ReportProblem';
 type Lang = 'en' | 'he';
 
 const TX = {
-  en: { title: 'Me', edit: 'Edit profile', noNick: 'No nickname yet', noFlag: 'No country', you: 'You', level: 'A short test per course', settings: ['Settings', 'Account, devices, sound, privacy'], help: 'Help', report: 'Something not working? Tell us', signIn: ['Sign in to save', 'Keep your progress on every device'], nick: 'Nickname', country: 'Country', photo: 'Photo', icon: 'Icon', note: 'Your photo is seen by friends only. Change it in Settings › Privacy.', save: 'Save' },
-  he: { title: 'אני', edit: 'עריכת פרופיל', noNick: 'בלי כינוי עדיין', noFlag: 'בלי מדינה', you: 'עליך', level: 'בדיקה קצרה לכל קורס', settings: ['הגדרות', 'חשבון, ציוד, צליל, פרטיות'], help: 'עזרה', report: 'משהו לא עובד? ספרו לנו', signIn: ['התחברות לשמירה', 'ההתקדמות נשמרת בכל מכשיר'], nick: 'כינוי', country: 'מדינה', photo: 'תמונה', icon: 'סמל', note: 'התמונה גלויה לחברים בלבד. שינוי בהגדרות › פרטיות.', save: 'שמירה' },
+  en: { title: 'Me', edit: 'Edit profile', noNick: 'No nickname yet', noFlag: 'No country', you: 'You', level: 'A short test per course', settings: ['Settings', 'Account, devices, sound, privacy'], help: 'Help', report: 'Something not working? Tell us', signIn: ['Sign in to save', 'Keep your progress on every device'], nick: 'Nickname', country: 'Country', photo: 'Photo', icon: 'Icon', note: 'Your photo is seen by friends only. Change it in Settings → Privacy.', save: 'Save' },
+  he: { title: 'אני', edit: 'עריכת פרופיל', noNick: 'בלי כינוי עדיין', noFlag: 'בלי מדינה', you: 'עליך', level: 'בדיקה קצרה לכל קורס', settings: ['הגדרות', 'חשבון, ציוד, צליל, פרטיות'], help: 'עזרה', report: 'משהו לא עובד? ספרו לנו', signIn: ['התחברות לשמירה', 'ההתקדמות נשמרת בכל מכשיר'], nick: 'כינוי', country: 'מדינה', photo: 'תמונה', icon: 'סמל', note: 'התמונה גלויה לחברים בלבד. שינוי בהגדרות → פרטיות.', save: 'שמירה' },
 } as const;
 
 /** §7.1 wide: Me on the left (340 px) and Settings beside it, at the app's wide breakpoint. */

@@ -2,6 +2,7 @@
 // retired classes (set-card, pt-card, ov-card, ps-tile, pgt-tile, diag-card, ss-ic, mega outside exercises) are swept
 // by tests/retiredClasses.test.ts. Styles live in src/kit.css (classes `k-*`), on the chrome's tokens.
 
+import { isTypingTarget } from '../typingTarget';
 import { useEffect, useId, useRef, type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { LineIcon } from '../LineIcon';
@@ -157,7 +158,8 @@ export function Sheet({ title, onClose, children, actions, lang, ...data }: { ti
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // Escape in a date or text field inside the sheet leaves the field alone (the field's own key)
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && !isTypingTarget(e.target) && onClose();
     addEventListener('keydown', k);
     box.current?.focus();
     return () => removeEventListener('keydown', k);
