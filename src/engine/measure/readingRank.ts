@@ -18,7 +18,13 @@
 // Build note (spec vs code, recorded in the P0 report): §3.3 sketches one exercise per family per tier; the axis's
 // exercises are its reading levels (one per level, as on every axis, ids unchanged) because a one-family course (piano:
 // k-read only) would have one exercise per tier, and fix 1 (≥ 2 distinct exercises) would then make every tier need the
-// tier above. The §3.3 reading tier with its tempo factor (`readingTier`, R) replaces the level's tier in P5.
+// tier above.
+//
+// P5 (§3.3 the tempo factor): an attempt carries its credited reading tier R (readingTier.ts: the excerpt's tier less
+// κ · log2 of how far below the tier's reference speed it was read; untimed − 2), written at the first take. A level
+// passes at the highest tier t whose attempts with R ≥ t pass READING_PASS; the record's tier is t (an attempt from
+// before P5 has no R: the level's tier stands in, as in P0). The secondary pool (library excerpts, a piece's first
+// read, §3.1 sources 2–3) is one more exercise per tier (`<prefix>pool-<t>`): `pool: true` groups its attempts.
 
 import { localDayOf } from '../localDay';
 import { patternIdOf } from '../channelPlan';
@@ -37,6 +43,8 @@ export interface ReadingAttempt {
   day: string;
   clean: boolean;
   bpm: number;
+  /** §3.3 (P5): the credited reading tier of this first contact (absent before P5: the level's tier stands in). */
+  R?: number;
 }
 
 const mod12 = (k: number) => ((k % 12) + 12) % 12;
@@ -47,10 +55,10 @@ export type FreshChannel = 'page-sight' | 'ear-fresh';
 /** The item's first fresh take on `channel`: its time (the stored one, else the earliest the item knows), verdict and
  *  tempo. ladder.ts writes t0 / c0 / b0 for `page-sight` only; an `ear-fresh` item reads the legacy rule below (the
  *  earliest time, clean only when every fresh take was clean) until the writer covers it (§3.4 build note). */
-function firstSight(st: ItemState, channel: FreshChannel = 'page-sight'): { at: string; clean: boolean; bpm: number } | null {
+function firstSight(st: ItemState, channel: FreshChannel = 'page-sight'): { at: string; clean: boolean; bpm: number; R?: number } | null {
   const ch = st.channels?.[channel];
   if (!ch || ch.n <= 0) return null;
-  if (ch.t0) return { at: ch.t0, clean: !!ch.c0, bpm: ch.b0 ?? 0 };
+  if (ch.t0) return { at: ch.t0, clean: !!ch.c0, bpm: ch.b0 ?? 0, ...(typeof ch.r0 === 'number' ? { R: ch.r0 } : {}) };
   // an item played before the first-take fields: the earliest moment the item records, and clean only when every sight
   // take was clean (the first one cannot be told apart)
   const times = [ch.at, st.history?.[0]?.at, st.passLog?.[0]?.at, st.firstClean?.at, st.last].filter((x): x is string => !!x);
@@ -66,23 +74,27 @@ export function freshReadingAttempts(items: Record<string, ItemState>, families:
     const f = firstSight(st, channel);
     if (!f) continue;
     const pattern = patternIdOf(st.itemId);
-    const a: ReadingAttempt = { itemId: st.itemId, pattern, family: String(st.family), key: mod12(st.key ?? 0), at: f.at, day: localDayOf(f.at), clean: f.clean, bpm: f.bpm };
+    const a: ReadingAttempt = { itemId: st.itemId, pattern, family: String(st.family), key: mod12(st.key ?? 0), at: f.at, day: localDayOf(f.at), clean: f.clean, bpm: f.bpm, ...(f.R !== undefined ? { R: f.R } : {}) };
     const cur = byPattern.get(pattern);
     if (!cur || a.at < cur.at) byPattern.set(pattern, a);
   }
   return [...byPattern.values()].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : x.itemId < y.itemId ? -1 : 1));
 }
 
-/** The level an attempt belongs to (its id and content tier) and whether that level is keyed; null = not on this axis. */
-export type ReadLevelOf = (a: ReadingAttempt) => { levelId: string; tier: number; keyed: boolean } | null;
+/** The level an attempt belongs to (its id and content tier) and whether that level is keyed; null = not on this axis.
+ *  `pool`: the secondary pool (library excerpts, a piece's first read) — its record id is `<levelId>-<t>` per tier. */
+export type ReadLevelOf = (a: ReadingAttempt) => { levelId: string; tier: number; keyed: boolean; pool?: boolean } | null;
 
-/** §3.3: the sticky reading pass records (READING_PASS per level on its fresh attempts). */
+/** §3.3 the tier an attempt counts at: its credited R, else (before P5) its level's tier. */
+export const attemptTier = (a: Pick<ReadingAttempt, 'R'>, levelTier: number): number => (typeof a.R === 'number' ? a.R : levelTier);
+
+/** §3.3: the sticky reading pass records (per level, READING_PASS on its fresh attempts with R ≥ t, at the highest such t). */
 export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf: ReadLevelOf, o: ReadingPassOpts = READING_PASS): AxisPass[] {
-  const byLevel = new Map<string, { tier: number; keyed: boolean; xs: ReadingAttempt[] }>();
+  const byLevel = new Map<string, { tier: number; keyed: boolean; pool: boolean; xs: ReadingAttempt[] }>();
   for (const a of attempts) {
     const lv = levelOf(a);
     if (!lv) continue;
-    const g = byLevel.get(lv.levelId) ?? { tier: lv.tier, keyed: lv.keyed, xs: [] };
+    const g = byLevel.get(lv.levelId) ?? { tier: lv.tier, keyed: lv.keyed, pool: !!lv.pool, xs: [] };
     g.xs.push(a);
     byLevel.set(lv.levelId, g);
   }
@@ -91,12 +103,18 @@ export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf:
   // never calendar days; an attempt in a tiny session joins the last qualifying one before it
   const spreadOf = spreadIndex(attempts);
   for (const [levelId, g] of byLevel) {
-    const idx = readingPassIndex(g.xs.map((a) => ({ day: spreadOf(a.at), clean: a.clean })), o);
-    if (idx < 0) continue;
-    const upTo = g.xs.slice(0, idx + 1);
-    const at = Date.parse(g.xs[idx].at);
-    const keys = g.keyed ? [...new Set(upTo.filter((a) => a.clean).map((a) => a.key))] : [null];
-    for (const key of keys) out.push({ exerciseId: levelId, tier: g.tier, key, at });
+    const rs = g.xs.map((a) => attemptTier(a, g.tier));
+    const top = Math.floor(Math.max(...rs) + 1e-9);
+    for (let t = top; t >= 0; t--) {
+      const xs = g.xs.filter((_, i) => rs[i] >= t - 1e-9);
+      const idx = readingPassIndex(xs.map((a) => ({ day: spreadOf(a.at), clean: a.clean })), o);
+      if (idx < 0) continue;
+      const upTo = xs.slice(0, idx + 1);
+      const at = Date.parse(xs[idx].at);
+      const keys = g.keyed ? [...new Set(upTo.filter((a) => a.clean).map((a) => a.key))] : [null];
+      for (const key of keys) out.push({ exerciseId: g.pool ? `${levelId}-${t}` : levelId, tier: t, key, at });
+      break;
+    }
   }
   return out;
 }

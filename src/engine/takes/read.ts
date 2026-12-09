@@ -62,9 +62,11 @@ export interface TakeRecord {
   npb?: number;
   /** Derived: the course's practice session (its first take's time; measureSession.ts). Set by allTakes. */
   session?: string;
+  /** SPEC-REPERTOIRE-READING §3.3 (P5): a first-contact reading take's credited reading tier (a piece's first read). */
+  R?: number;
 }
 
-const pc = (k: number) => ((Math.round(k) % 12) + 12) % 12;
+const pc =(k: number) => ((Math.round(k) % 12) + 12) % 12;
 const nz = (x: number | undefined | null): number | null => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : null);
 
 // ------------------------------------------------------------------ drill items and game key cells (ItemState)
@@ -236,7 +238,7 @@ export function pieceLevelOf(sp: Pick<StoredPiece, 'piece' | 'plan'> | PieceStat
 
 /** The pieces (the device's copy joined with the synced one; a copy synced without its score has no level). */
 export function pieceTakes(pieces: readonly (StoredPiece | PieceState)[] | undefined): TakeRecord[] {
-  const out: TakeRecord[] = [];
+  const out: TakeRecord[] = [...pieceReadTakes(pieces)];
   for (const sp of pieces ?? []) {
     const plan = sp?.plan;
     if (!plan?.log?.length) continue;
@@ -265,6 +267,21 @@ export function pieceTakes(pieces: readonly (StoredPiece | PieceState)[] | undef
         ...(level !== undefined ? { level } : {}),
         ...(npb ? { npb } : {}),
       });
+  }
+  return out;
+}
+
+/** SPEC-REPERTOIRE-READING §3.1 source 3 (P5): a piece's first reads (plan.reads), each a fresh page-sight take with its
+ *  credited reading tier R; `part` = the bars (piece indexes, `from-to`). Untimed (wait mode): no tempo. */
+export function pieceReadTakes(pieces: readonly Pick<StoredPiece, 'id' | 'libId' | 'instrument' | 'plan'>[] | undefined): TakeRecord[] {
+  const out: TakeRecord[] = [];
+  for (const sp of pieces ?? []) {
+    const reads = sp?.plan?.reads;
+    if (!reads?.length) continue;
+    const course = courseOfPiece(sp.instrument);
+    const itemId = pieceSyncKey(sp);
+    for (const r of reads)
+      out.push({ at: r.at, course, kind: 'piece', area: `${course}:reading`, itemId, part: `${r.from}-${r.to}`, key: null, bpm: null, nps: null, verdict: r.clean ? 'clean' : r.acc >= VERDICT_PROFILES.piece.almost ? 'almost' : 'not', accuracy: r.acc, timing: null, cold: null, channel: 'page-sight', source: 'pieces', R: r.R });
   }
   return out;
 }

@@ -13,6 +13,7 @@ import { LADDER_LINES } from './coachPhrases';
 import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
 import { reachedOf } from './reached';
 import { endTempo, isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
+import { creditedReadingTier, type ReadFacts } from '../measure/readingTier';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -52,6 +53,9 @@ export interface TakeOpts {
   /** Owner Q44/Q46 (2026-12-06): the coach offers this take as the item's measuring take (warmUp.ts). It is one only when
    *  the item is due and the take is at last time's finishing tempo (isMeasuringTake); never with `kind`. */
   measure?: boolean;
+  /** SPEC-REPERTOIRE-READING §3.3 (P5): a reading excerpt's tier, onsets per beat and whether it is timed
+   *  (measure/readingTier.ts readFactsOf): the first page-sight take stores its tier and credited R beside t0. */
+  read?: ReadFacts;
 }
 
 /**
@@ -528,7 +532,11 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // SPEC-REPERTOIRE-READING §3.1: the channel's first take (its day, verdict and tempo) is the fresh attempt the Sight-reading
     // rank reads (readingRank.ts); set once, on the sight channel only
     const c1 = s.channels[ch];
-    if (ch === 'page-sight' && c1 && !c1.t0) s.channels = { ...s.channels, [ch]: { ...c1, t0: at, c0: metrics.verdict === 'clean', b0: Math.round(bpm) } };
+    if (ch === 'page-sight' && c1 && !c1.t0) {
+      const rd = opts.read;
+      const r = rd ? { tr: rd.tier, r0: creditedReadingTier(rd.tier, bpm > 0 ? (bpm * rd.npb) / 60 : null, rd.timed, rd.inst) } : {};
+      s.channels = { ...s.channels, [ch]: { ...c1, t0: at, c0: metrics.verdict === 'clean', b0: Math.round(bpm), ...r } };
+    }
   }
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);
   if (opts.kind) {

@@ -21,6 +21,9 @@ import { READING_NPS_REF } from './readingRef';
 
 export type ReadInstrument = 'piano' | 'guitar' | 'bass' | 'drums' | 'voice';
 
+/** The instrument a reading family reads on (READ_FAMILIES, drills/channel.ts; voice's v-sight is sung). */
+export const READ_INST_OF_FAMILY: Readonly<Record<string, ReadInstrument>> = { 'k-read': 'piano', 'g-reading': 'guitar', 'b-read': 'bass', 'b-posread': 'bass', 'b-up-read': 'bass', 'd-read': 'drums', 'v-sight': 'voice', 'v-quick': 'voice' };
+
 /** The §3.3 dimensions (one tier each; the excerpt's tier is their max). */
 export type ReadDim = 'position' | 'rhythm' | 'metre' | 'keys' | 'hands' | 'texture' | 'length' | 'features';
 

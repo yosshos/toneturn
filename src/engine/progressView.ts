@@ -34,7 +34,9 @@ import { D4_EAR_FAMILIES, READ_FAMILIES } from './drills/channel';
 import { pieceInstOfCourse, repAreaInputs, transferPasses, type RepPieceLike } from './repertoireArea';
 import { xferFamily } from './library/transfer';
 import { mergeRepPasses } from './axisRank';
-import { freshCount, freshReadingAttempts, readingPassRecords, type FreshChannel, type ReadingAttempt } from './measure/readingRank';
+import { attemptTier, freshCount, freshReadingAttempts, readingPassRecords, type FreshChannel, type ReadingAttempt } from './measure/readingRank';
+import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
+import { READ_INST_OF_FAMILY, readingTierOfDrill } from './measure/readingTier';
 import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
 import { sessionsOf } from './measure/sessionsAdapter';
 import type { AxisRankCore } from './axisRank';
@@ -368,30 +370,36 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
   // rhythm-reading control level) is never met fresh, so it is no exercise of this rank
   const levels = instrumentExercises(course, axis).filter((e) => spec.families.has(e.id.replace(/-\d+$/, '')));
   const byLevel = new Map(levels.map((e) => [e.id, e]));
-  const attempts = readingAttemptsOf(course, items, axis.id as FreshArea);
-  const passes = readingPassRecords(attempts, (a) => {
+  // §3.1 sources 2–3 (P5): library excerpts and a piece's first read join the item attempts (Sight-reading only)
+  const attempts = axis.id === 'reading' ? [...readingAttemptsOf(course, items, 'reading'), ...pieceReadAttempts(course, src.pieces ?? [])].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)) : readingAttemptsOf(course, items, axis.id as FreshArea);
+  const levelOfAttempt = (a: ReadingAttempt) => {
+    if (isPoolAttempt(a)) return { levelId: PREFIX + POOL_ID, tier: a.R ?? 0, keyed: false, pool: true };
     const id = readLevelId(a.family, a.itemId);
     const e = id ? byLevel.get(id) : undefined;
     return e && id ? { levelId: PREFIX + id, tier: e.tier, keyed: e.keys > 1 } : null;
-  });
+  };
+  const passes = readingPassRecords(attempts, levelOfAttempt);
   const stored = src.axis ?? null;
   // only fresh-attempt records count; an item-tempo pass stored before (a plain level id) is ignored
   const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith(PREFIX));
   const all = mergePassRecords(storedPasses, passes);
-  const exs: AxisExercise[] = all.length ? levels.map((e) => ({ ...e, id: PREFIX + e.id })) : [];
+  // the secondary pool is an exercise at a tier once the learner has its record there (it never widens an empty tier)
+  const poolEx: AxisExercise[] = [...new Set(all.filter((p) => p.exerciseId.startsWith(PREFIX + POOL_ID + '-')).map((p) => p.tier))].map((t) => ({ id: `${PREFIX}${POOL_ID}-${t}`, tier: t, keys: 0, available: true }));
+  const exs: AxisExercise[] = all.length ? [...levels.map((e) => ({ ...e, id: PREFIX + e.id })), ...poolEx] : [];
   const started = played || attempts.length > 0;
   const hw = stored?.rankHW(course, axis.id) ?? null;
   const ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
   // §4.2 the promotion round: 4 unseen excerpts at ≥ the ready tier in one sitting, ≥ 3 clean
+  // (P5) the tier an attempt counts at: its credited R (the tempo factor), else its level's tier
   const tierOfAttempt = (a: ReadingAttempt) => {
-    const id = readLevelId(a.family, a.itemId);
-    return (id ? byLevel.get(id)?.tier : undefined) ?? -1;
+    const lv = levelOfAttempt(a);
+    return lv ? Math.floor(attemptTier(a, lv.tier) + 1e-9) : -1;
   };
   const tiered = attempts.map((a) => ({ at: a.at, clean: a.clean, tier: tierOfAttempt(a) }));
   const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: (t, after) => readingTries(tiered, t, after), sessions: sessionsOf(attempts), fresh: freshItemsSince(tiered) });
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
-  const levelsRead = new Set(attempts.map((a) => readLevelId(a.family, a.itemId)).filter(Boolean));
+  const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
   return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
 }
 
@@ -429,6 +437,8 @@ export function readingRoundDrills(course: CourseId, items: Record<string, ItemS
     // the round counts an attempt at its reading level's tier (readLevelId: the first level holding its kind and hands)
     const home = readLevelId(String(d.spec.family), d.itemId);
     if ((home ? tierOf.get(home) ?? -1 : -1) < tier) return;
+    // P5 §3.3: the excerpt itself reads at the round's tier or above (its own reading tier, not only its level's)
+    if (readingTierOfDrill(d, READ_INST_OF_FAMILY[String(d.spec.family)] ?? 'piano') < tier) return;
     pats.add(pt);
     out.push(d);
   };
