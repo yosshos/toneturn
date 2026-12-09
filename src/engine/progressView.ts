@@ -83,6 +83,21 @@ export interface AreaRow extends AreaLevel {
   /** §4.2 a ready tier waiting for its promotion round: a performance run (Repertoire) or 4 unseen excerpts (Reading);
    *  `retryIn` = days of practice still needed after a failed round (0 / null = it counts now). */
   round?: { tier: number; kind: 'performance' | 'reading'; retryIn: number | null };
+  /** Instruments, an area of ≥ 2 families: each family's progress (a sub-area: Technique → scales, arpeggios, …) from the
+   *  same rank engine (axisRankStageA over the family's exercises and passes; display only, never stored). */
+  subs?: SubAreaRow[];
+}
+
+/** One sub-area of an instrument area (a family of it), ranked by the same engine as its area. */
+export interface SubAreaRow {
+  family: string;
+  status: 'not-started' | 'started' | 'ranked';
+  level: number | null;
+  bar: AxisRankCore['bar'];
+  /** Exercises played / passed in it; played items clean at their target on one day only (a second day passes them). */
+  played: number;
+  passed: number;
+  waiting: number;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -195,12 +210,37 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
-    const waiting = (mine ?? []).filter((m) => {
-      const tgt = itemTargetBpm(m.drill);
-      if (itemPass(m.st, m.drill.startBpm, tgt).target) return false;
-      return (m.st.passLog ?? []).some((x) => x.bpm >= PASS_SHARE * tgt - 1e-9);
-    }).length;
-    return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting };
+    const waiting = waitingOf(mine ?? []);
+    const subs = axis.repertoire ? undefined : subAreaRows(course, axis, mine ?? [], [...passes, ...storedPasses], top);
+    return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting, ...(subs ? { subs } : {}) };
+  });
+}
+
+/** Played items clean at their target on one day only, not passed yet (one clean take on another day passes them). */
+const waitingOf = (xs: readonly { st: ItemState; drill: Drill }[]): number =>
+  xs.filter((m) => {
+    const tgt = itemTargetBpm(m.drill);
+    if (itemPass(m.st, m.drill.startBpm, tgt).target) return false;
+    return (m.st.passLog ?? []).some((x) => x.bpm >= PASS_SHARE * tgt - 1e-9);
+  }).length;
+
+/**
+ * The sub-areas of an instrument area (its families, in the axis's order): each ranked by axisRankStageA over the family's
+ * exercises on this axis and the area's passes of them — the same engine and tier rule as the area row. Unplayed
+ * families stay `not-started` (no catalogue scan for them). Undefined for an area of one family (the area says it all).
+ */
+function subAreaRows(course: CourseId, axis: AxisDef, mine: readonly { st: ItemState; levelId: string; drill: Drill }[], passes: readonly AxisPass[], top: number): SubAreaRow[] | undefined {
+  if (axis.families.length < 2) return undefined;
+  return axis.families.map((f): SubAreaRow => {
+    const my = mine.filter((m) => String(m.st.family) === f);
+    if (!my.length) return { family: f, status: 'not-started', level: null, bar: null, played: 0, passed: 0, waiting: 0 };
+    const exs = familyExercises(f)
+      .filter((e) => axisOfFamily(course, f, e.ex.id) === axis.id)
+      .map((e) => e.ex);
+    const ids = new Set(exs.map((e) => e.id));
+    const ps = passes.filter((p) => ids.has(p.exerciseId));
+    const core = axisRankStageA({ exercises: ps.length ? exs : [], passes: [...ps], rankHW: null, placedTier: null, courseTop: top, started: true });
+    return { family: f, status: core.rank !== null ? 'ranked' : 'started', level: core.rank, bar: core.bar, played: new Set(my.map((m) => m.levelId)).size, passed: new Set(ps.map((p) => p.exerciseId)).size, waiting: waitingOf(my) };
   });
 }
 

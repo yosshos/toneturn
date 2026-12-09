@@ -28,7 +28,7 @@ import type { ModeStats } from '../engine/rotation';
 import { EAR_AXIS_SKILLS } from '../engine/axes';
 import { BAR_DRAW_MAX } from '../engine/progressModel';
 import { lw, type Lang } from '../engine/levelLabel';
-import type { AreaRow, CourseViewModel } from '../engine/progressView';
+import type { AreaRow, CourseViewModel, SubAreaRow } from '../engine/progressView';
 import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
@@ -82,7 +82,6 @@ export function SkillMap({
   const played = areas.filter((a) => a.status !== 'not-started');
   const next = nextToWork(view, areas);
   const fingers = Object.values(items).some((x) => x.takes > 0 && x.targetBpm) ? inFingersShare(items) : null;
-  const playedFams = useMemo(() => new Set(Object.values(items).filter((x) => x && x.takes > 0).map((x) => String(x.family))), [items]);
   const pick = (id: string) => {
     setOpen(id);
     requestAnimationFrame(() => document.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
@@ -177,31 +176,7 @@ export function SkillMap({
                     })}
                   </ul>
                 )}
-                {a.def.families.length > 0 && course !== 'voice' && (
-                  <ul className="sm-fams">
-                    {a.def.families.map((id) => {
-                      const f = familyById(id as FamilyId);
-                      if (!f) return null;
-                      const done = f.levels.filter((l) => techStars(l, items, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
-                      // 2026-12-05 (owner: no discouraging zeros; SM §4.5 never "0 of N"): a family practised with no stage
-                      // closed yet names the stages in progress; an unplayed one shows its stage count only
-                      const begun = done || !playedFams.has(id) ? 0 : f.levels.filter((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).some((d) => (items[d.itemId]?.takes ?? 0) > 0)).length;
-                      return (
-                        <li key={id} data-fam-row={id} data-fam-done={done} data-fam-begun={begun}>
-                          <span data-label-kind="topic">{f.title[lang]}</span>
-                          {done ? (
-                            <small dir="ltr">
-                              {done} / {f.levels.length}
-                            </small>
-                          ) : (
-                            <small>{begun ? <LevelText k="stagesInProgress" lang={lang} vars={{ a: begun, b: f.levels.length }} /> : <LevelText k="stagesCount" lang={lang} vars={{ n: f.levels.length }} />}</small>
-                          )}
-                          {(done > 0 || begun > 0) && <Bar value={Math.min(BAR_DRAW_MAX, (done + begun * 0.4) / Math.max(1, f.levels.length))} label={f.title[lang]} />}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                {course !== 'voice' && a.subs && a.subs.length > 0 && <SubAreaRows subs={a.subs} lang={lang} />}
                 {go && (
                   <Button size="sm" variant="tonal" onClick={go} data-section-practice={a.area}>
                     {he ? 'לתרגל' : 'Practice'}
@@ -217,6 +192,57 @@ export function SkillMap({
         <Row icon={<RowIcon k="find" />} name={<LevelText k="findLevel" lang={lang} />} hint={he ? 'בדיקה קצרה לכל קורס' : 'A short test per course'} onClick={() => onPlacement()} data-sm-find="1" />
       </Rows>
     </div>
+  );
+}
+
+/**
+ * An area's sub-areas (its families: Technique → scales, arpeggios, …) under its row, from the same rank engine as the
+ * area (progressView SubAreaRow): a Level pill and the bar toward the next level once ranked; before that what was done
+ * ("Started · 2 passed"), never a zero; unplayed ones "Not started yet". Kit rows, compact, wrap at 320 px.
+ */
+export function SubAreaRows({ subs, lang }: { subs: readonly SubAreaRow[]; lang: Lang }) {
+  const he = lang === 'he';
+  return (
+    <Rows className="sm-subs" label={he ? 'תתי־תחומים' : 'Sub-areas'}>
+      {subs.map((s) => {
+        const f = familyById(s.family as FamilyId);
+        if (!f) return null;
+        const b = s.bar;
+        const drawn = s.level !== null ? drawnOf(b) : null;
+        const left = b ? Math.max(1, b.need - b.have) : 0;
+        const words =
+          s.status === 'not-started' ? (
+            he ? 'עוד לא התחלתם' : 'Not started yet'
+          ) : s.level === null ? (
+            startedWords({ status: 'started', interim: false, passed: s.passed, waiting: s.waiting }, lang)
+          ) : b ? (
+            b.have > 0 ? <LevelText k="toNext" lang={lang} vars={{ have: b.have, need: b.need, n: b.next }} /> : <LevelText k={left === 1 ? 'toNext1' : 'toNextK'} lang={lang} vars={{ k: left, n: b.next }} />
+          ) : null;
+        return (
+          <Row
+            key={s.family}
+            className={`sm-sub${s.status === 'not-started' ? ' sm-sub-dim' : ''}`}
+            data-sub-area={s.family}
+            data-sub-status={s.status}
+            data-sub-level={s.level ?? ''}
+            name={<span data-label-kind="topic">{f.title[lang]}</span>}
+            end={
+              s.level !== null ? (
+                <span className="k-pill">
+                  <LevelName n={s.level} lang={lang} />
+                </span>
+              ) : undefined
+            }
+            hint={
+              <>
+                {drawn !== null && b && <Bar value={Math.min(BAR_DRAW_MAX, drawn)} label={lw('nextLevel', lang, { n: b.next })} />}
+                {words && <span className="sm-sub-tx">{words}</span>}
+              </>
+            }
+          />
+        );
+      })}
+    </Rows>
   );
 }
 
