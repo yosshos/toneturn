@@ -19,6 +19,9 @@ describe('one status (BUILD-PLAN D1): closed = 3 clean takes at ≥ 95 % of targ
     st = applyTake({ ...st, goalBpm: 80 }, clean, 80, '2026-11-20T10:10:00Z', undefined, { targetBpm: 80 }).state;
     expect(itemStatus(st, 60, 80)).toBe('almost'); // two takes, one day
     st = applyTake({ ...st, goalBpm: 80 }, clean, 80, '2026-11-21T09:00:00Z', undefined, { targetBpm: 80 }).state;
+    // owner 2026-12-09: a session of one take does not count toward the spread (≥ 3 takes or ≥ 5 active minutes)
+    expect(itemStatus(st, 60, 80)).toBe('almost');
+    for (const at of ['2026-11-21T09:01:00Z', '2026-11-21T09:02:00Z']) st = applyTake({ ...st, goalBpm: 80 }, clean, 80, at, undefined, { targetBpm: 80 }).state;
     expect(itemStatus(st, 60, 80)).toBe('closed');
   });
   it('a unit is its weakest item, at least learning once anything is played', () => {

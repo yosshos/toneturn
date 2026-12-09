@@ -9,6 +9,7 @@ import { betaPost, designEffect, pAtLeast, pBelow, RHO_CELL, RHO_DAY, type BetaP
 
 /** One cold attempt at the tier (each a distinct unseen item for reading and transfer). */
 export interface Attempt {
+  /** The attempt's cluster: its session (owner 2026-12-09, measureSession.ts sessionIds; readingRank.ts numbers them). */
   day: number;
   clean: boolean;
   /** The cell; omitted = a distinct item per attempt (reading, transfer), so m_c = 1. */

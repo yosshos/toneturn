@@ -23,10 +23,11 @@ import { tempoShare } from '../drills/itemStatus';
 import type { Verdict } from '../drills/types';
 import type { BpsState, BpsWhy } from './bps';
 import { balancedDay, balancedFree, balancedRep, balancedSkipFree, balancedTask, isBalanced } from './balanced';
-import { localDayOf } from '../localDay';
+import { COLD_GAP_H, isCold } from '../measureSession';
 
-/** SPEC-REPERTOIRE-READING §2.5 (b): hours since the piece's previous take for a take to be cold. */
-export const COLD_GAP_H = 8;
+/** SPEC-REPERTOIRE-READING §2.5 (b), owner 2026-12-09: a take is cold ≥ COLD_GAP_H (measureSession.ts, the one
+ *  constant: 2 h — was 8 h and another local day) after the piece's previous take. */
+export { COLD_GAP_H };
 
 export interface CoachOpts {
   /** Target tempo (quarter bpm). */
@@ -1064,9 +1065,10 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const clean = v === 'clean';
   // (2026-12-08: the wrong notes per bar too, whenever the take knew them — §5 Q8)
   const be = res.barErrors ? Object.fromEntries(Object.entries(res.barErrors).filter(([, n]) => n > 0)) : null;
-  // SPEC-REPERTOIRE-READING §5: the span, cold (the first take of the piece today, ≥ 8 h after its last), stops and u
+  // SPEC-REPERTOIRE-READING §5: the span, cold (the first take of the piece in a session: ≥ COLD_GAP_H after its last,
+  // owner 2026-12-09), stops and u
   const prevAt = s.log[s.log.length - 1]?.at;
-  const cold = !prevAt || (localDayOf(prevAt) !== localDayOf(now) && now.getTime() - Date.parse(prevAt) >= COLD_GAP_H * 3_600_000);
+  const cold = isCold(prevAt, now.getTime());
   s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops: res.stopped ? 1 : 0, u: Math.round((task.tempo / (s.target || task.tempo || 1)) * 1000) / 1000 }].slice(-2000);
   const c = byId(s, task.chunk);
   // 2026-12-07, one rule for every multi-chunk task: where did the errors sit? A miss concentrated in one chunk (or bar)

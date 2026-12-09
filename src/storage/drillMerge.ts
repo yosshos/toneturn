@@ -10,6 +10,8 @@ import { localDayOf } from '../engine/localDay';
 /** The ladder's own caps (ladder.ts): the history keeps 200 days, the pass log 60 takes. */
 const HISTORY_CAP = 200;
 const PASS_CAP = 60;
+/** Take times kept per item (ladder.ts TAKE_CAP). */
+const TAKE_CAP = 300;
 const CEIL_DAYS = 30;
 
 type LogRow = { at: string; bpm: number };
@@ -113,6 +115,16 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   // SPEC-SPIRAL-PRACTICE §4.1 cold takes: the union of the measurements, the later marks, the earlier set-once ones
   const cold = unionLog(a.cold, b.cold, PASS_CAP);
   if (cold) out.cold = cold;
+  // the cold record's other checks (after one light warm-up, the measuring take; ladder.ts coldRecord)
+  const checks = unionLog(a.checks, b.checks, PASS_CAP);
+  if (checks) out.checks = checks;
+  // the item's take times (owner 2026-12-09): the union by moment, newest TAKE_CAP — sessions are derived from them on read
+  if (a.takeLog || b.takeLog) {
+    // one entry per take time; the larger practice stamp wins (a fact each device saw at that moment)
+    const seen = new Map<string, { at: string; ms?: number; r?: number; rms?: number }>();
+    for (const x of [...(a.takeLog ?? []), ...(b.takeLog ?? [])]) if (!seen.has(x.at) || (x.r ?? 0) > (seen.get(x.at)!.r ?? 0)) seen.set(x.at, x);
+    out.takeLog = [...seen.values()].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)).slice(-TAKE_CAP);
+  }
   for (const k of ['lastQual', 'coldAt', 'warmAt', 'measAt'] as const) {
     const v = later(a[k], b[k]);
     if (v) out[k] = v;
@@ -125,12 +137,12 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
     if (w.warmBpm !== undefined) out.warmBpm = w.warmBpm;
     else delete out.warmBpm;
   }
-  for (const k of ['coldSince', 'firstTargetDay', 'measSince', 'endFrom', 'retainFrom'] as const) {
+  for (const k of ['coldSince', 'firstTargetDay', 'firstTargetAt', 'measSince', 'endFrom', 'retainFrom'] as const) {
     const v = earliestDate(a[k], b[k]);
     if (v) out[k] = v;
   }
   // owner Q42 (2026-12-06): last time's finishing tempo — the later day's (a tie keeps this device's)
-  const endBpm = !a.endBpm ? b.endBpm : !b.endBpm ? a.endBpm : b.endBpm.day > a.endBpm.day ? b.endBpm : a.endBpm;
+  const endBpm = !a.endBpm ? b.endBpm : !b.endBpm ? a.endBpm : (b.endBpm.at ?? b.endBpm.day) > (a.endBpm.at ?? a.endBpm.day) ? b.endBpm : a.endBpm;
   if (endBpm) out.endBpm = endBpm;
   // learner rate (rateEvents.ts): the acquisition recorded first stands (set once)
   const acq = !a.acq ? b.acq : !b.acq ? a.acq : b.acq.day < a.acq.day ? b.acq : a.acq;

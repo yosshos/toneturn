@@ -16,6 +16,7 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { mergeItem } from '../src/storage/drillMerge';
+import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
 import { localDayOf } from '../src/engine/localDay';
 import { measureDue, warmUpBpm } from '../src/engine/drills/warmUp';
@@ -69,7 +70,7 @@ function session(f: FamilyDef, items: Record<string, ItemState>, player: (i: num
     const s0 = items[d.itemId] ?? newItem(d);
     // as the screen saves it (Drills.tsx): the take's kind, the measuring take (owner Q44/Q46), and whether it qualifies
     // for the cold measurement
-    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
+    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyDrillTake(items, s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
     rows.push({ t, v, c, nps: t.stage === 'free' ? 0 : (t.nps ?? (t.bpm * notesPerBeat(d)) / 60) });
     now += 45_000;
     const nx = coachAfter(f, c, t, m, items, order, now);

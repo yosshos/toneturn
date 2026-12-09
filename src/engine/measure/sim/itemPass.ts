@@ -16,9 +16,9 @@
 // marks a take in the probe band (≥ 0.95 × target); `ratio` (optional) is the played tempo over the target.
 
 import { betaCdf } from './stats';
-import { itemPass, trimPassLog } from '../../drills/ladder';
+import { itemPass, trimPassLog, type PassRules } from '../../drills/ladder';
 import type { ItemState } from '../../drills/types';
-import { localDayOf } from '../../localDay';
+import { COLD_GAP_H } from '../../measureSession';
 
 /** One take of the cell's main item. */
 export interface Take {
@@ -62,9 +62,11 @@ export type ResetMode = 'anyCold' | 'countingOnly';
 export type PassVariant = 'LIVE' | 'V0' | 'V1' | 'V2' | 'V3';
 export const PASS_VARIANTS: PassVariant[] = ['LIVE', 'V0', 'V1', 'V2', 'V3'];
 /**
- * The default stays V1 (owner 2026-11-27) until the owner decides: under LIVE (the app's itemPass) 22 of the harness's
- * pinned targets fail (2026-12-09: weak cells pass — the 28-day pass flow is 1.00 at p 0.3; stalls on piano / guitar
- * harmony, H10 slopes, the stationary primary at p 0.65 T2 13 % > 10 %). Pass `variant: 'LIVE'` to run the app's rule.
+ * The default stays V1 (owner 2026-11-27) until the owner decides. Under LIVE (the app's itemPass): before the cold record
+ * (2026-12-09) 22 pinned targets failed and the 28-day pass flow was 1.00 at p 0.3 (one lucky clean cold take passed);
+ * with the cold record (day rule) 5 failed — V1-specific unit pins (the midnight hole, skipped-check resets, the 60-day
+ * expiry) and two targets (bass/scales round-17 stall reserve 34 < 42; the p 0.65 T2 primary 15 % > 10 %). Pass
+ * `variant: 'LIVE'` to run the app's rule.
  */
 export const DEFAULT_PASS_VARIANT: PassVariant = 'V1';
 /** How a LIVE cell passed (ladder.ts PassBy). */
@@ -72,13 +74,15 @@ export type LivePassBy = 'normal' | 'margin' | 'retain';
 /** LIVE: the cell as the app sees it — its exercise × key, and the earliest day (index) another key of the exercise in
  *  the same fingering group passed by the normal rule (the simulator owns the cells; exerciseGroup.ts groups them). */
 export interface LiveLink {
+  /** The earliest normal pass (Take.at hours) of a sibling key in the cell's fingering group, or null. */
   retainFrom?: () => number | null;
+  /** Ablation only: a pass path switched off (ladder.ts PassRules; the app has all on). */
+  rules?: PassRules;
 }
 /** The target the LIVE pass log is written against (♩; only ratios matter). */
 const LIVE_TARGET = 100;
-/** A local ISO time on day index `day`, `seq` seconds into it (localDayOf gives the day back in any time zone). */
-const liveAt = (day: number, seq: number): string => new Date(2026, 0, 1 + day, 1, 0, seq).toISOString();
-const liveDay = (day: number): string => localDayOf(new Date(2026, 0, 1 + day, 12));
+/** A take's time (Take.at, hours from the run's start) as the app's ISO stamp: sessions are the app's (measureSession.ts). */
+const liveAt = (h: number): string => new Date(Date.UTC(2026, 0, 1) + Math.round(h * 3_600_000)).toISOString();
 
 /**
  * Where the cold half's share test reads its counting checks (round 17 review #1; harness option on top of the variant):
@@ -135,32 +139,43 @@ export class ItemPassTracker {
   /** LIVE: how the cell passed, and the day it passed by the normal rule (the retention source for its sibling keys). */
   passedBy: LivePassBy | null = null;
   normalDay: number | null = null;
+  /** LIVE: the normal pass's take time (hours) — the retention source for sibling keys. */
+  normalAt: number | null = null;
   private live: { at: string; bpm: number; cold?: true; wu?: number }[] = [];
-  private liveSeq = 0;
-  private liveSeqDay = -1;
+  /** The cold record (ladder.ts coldRecord): the day's check, misses too. */
+  private liveCold: { at: string; bpm: number; clean: boolean; gap: null }[] = [];
+  private liveChecks: { at: string; bpm: number; clean: boolean; wu: number }[] = [];
+  /** The item's last qualifying (non-warm-up) take, hours; every take's time (the app's takeLog: sessions on read). */
+  private lastQual: number | null = null;
+  private liveTakes: { at: string }[] = [];
   /** LIVE: the warm-ups since the last take today (their count and fastest ratio) — ladder.ts warmN / warmBpm. */
-  private warm: { day: number; n: number; ratio: number } | null = null;
+  private warm: { at: number; n: number; ratio: number } | null = null;
 
   /** LIVE: replay the pass log through the app's itemPass (ladder.ts). */
   private addLive(t: Take): void {
     const r = t.ratio ?? (t.atTarget ? 1 : 0.9);
+    const at = liveAt(t.at);
+    // the app's take log (ladder.ts applyTake `takeLog`): every take, sessions derived on read
+    this.liveTakes = [...this.liveTakes, { at }].slice(-300);
+    // a warm-up counts while in the session since the last qualifying take (ladder.ts coldTake / warmN)
+    const inSession = (h: number) => t.at - h < COLD_GAP_H - 1e-9;
     if (t.warmUp) {
-      const w = this.warm && this.warm.day === t.day ? this.warm : { day: t.day, n: 0, ratio: 0 };
-      this.warm = { day: t.day, n: w.n + 1, ratio: Math.max(w.ratio, r) };
+      const w = this.warm && inSession(this.warm.at) && (this.lastQual === null || this.warm.at > this.lastQual) ? this.warm : { at: t.at, n: 0, ratio: 0 };
+      this.warm = { at: t.at, n: w.n + 1, ratio: Math.max(w.ratio, r) };
       return;
     }
-    const w = this.warm && this.warm.day === t.day ? this.warm : null;
+    const w = this.warm && inSession(this.warm.at) && (this.lastQual === null || this.warm.at > this.lastQual) ? this.warm : null;
     this.warm = null;
+    // the app's cold take (ladder.ts coldTake): ≥ COLD_GAP_H after the last qualifying take, no warm-up since in the
+    // session; after exactly one warm-up the warm-up's tempo goes on the entry and passCold decides
+    const gap = this.lastQual === null || t.at - this.lastQual >= COLD_GAP_H - 1e-9;
+    this.lastQual = t.at;
+    const cold = gap && !w;
+    const wu = gap && w && w.n === 1 ? Math.round(w.ratio * LIVE_TARGET) : undefined;
+    if (t.atTarget && cold) this.liveCold = [...this.liveCold, { at, bpm: Math.round(r * LIVE_TARGET), clean: t.clean, gap: null }].slice(-60);
+    else if (t.atTarget && wu !== undefined) this.liveChecks = [...this.liveChecks, { at, bpm: Math.round(r * LIVE_TARGET), clean: t.clean, wu }].slice(-60);
     if (!(t.clean && t.atTarget)) return;
-    if (this.liveSeqDay !== t.day) {
-      this.liveSeqDay = t.day;
-      this.liveSeq = 0;
-    }
-    // cold with no warm-up before it; after exactly one, the warm-up's tempo goes on the entry and passCold decides
-    const first = t.cold && t.firstColdOfDay;
-    const cold = first && !w;
-    const wu = first && w && w.n === 1 ? Math.round(w.ratio * LIVE_TARGET) : undefined;
-    this.live.push({ at: liveAt(t.day, this.liveSeq++), bpm: Math.round(r * LIVE_TARGET), ...(cold ? { cold: true as const } : {}), ...(wu !== undefined ? { wu } : {}) });
+    this.live.push({ at, bpm: Math.round(r * LIVE_TARGET), ...(cold ? { cold: true as const } : {}), ...(wu !== undefined ? { wu } : {}) });
     this.live = trimPassLog(this.live, 60);
     const rd = this.link.retainFrom?.() ?? null;
     const st = {
@@ -168,16 +183,22 @@ export class ItemPassTracker {
       key: 0,
       passLog: this.live,
       history: [],
+      takeLog: this.liveTakes,
       // a technique item measured cold from its first take (the coach's working takes qualify)
-      coldSince: this.live[0].at,
-      ...(this.firstTargetDay !== null ? { firstTargetDay: liveDay(this.firstTargetDay) } : {}),
-      ...(rd !== null ? { retainFrom: liveDay(rd) } : {}),
+      coldSince: this.live[0].at < (this.liveCold[0]?.at ?? '~') ? this.live[0].at : this.liveCold[0].at,
+      ...(this.liveCold.length ? { cold: this.liveCold } : {}),
+      ...(this.liveChecks.length ? { checks: this.liveChecks } : {}),
+      ...(this.firstTargetAt !== null ? { firstTargetAt: liveAt(this.firstTargetAt) } : {}),
+      ...(rd !== null ? { retainFrom: liveAt(rd) } : {}),
     } as unknown as ItemState;
-    const p = itemPass(st, 0, LIVE_TARGET);
+    const p = itemPass(st, 0, LIVE_TARGET, this.link.rules);
     if (p.target) {
       this.passedAt = t.at;
       this.passedBy = p.by ?? 'normal';
-      if (this.passedBy === 'normal') this.normalDay = t.day;
+      if (this.passedBy === 'normal') {
+        this.normalDay = t.day;
+        this.normalAt = t.at;
+      }
     }
   }
 

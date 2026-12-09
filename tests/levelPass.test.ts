@@ -49,6 +49,9 @@ describe('the ladder with a target tempo', () => {
     for (let k = 0; k < 3; k++) st = applyTake(st, take('clean'), target, `2026-11-07T10:0${k}:00Z`, DEFAULT_DRILL_SETTINGS, { targetBpm: target }).state;
     expect(itemPass(st, d.startBpm, target)).toMatchObject({ start: true, target: false, takes: 3, days: 1 });
     st = applyTake(st, take('clean'), target, '2026-11-08T10:00:00Z').state;
+    // owner 2026-12-09: sessions, and a session counts toward the spread with ≥ 3 takes (one take every 2 h never farms)
+    expect(itemPass(st, d.startBpm, target).target).toBe(false);
+    for (const m of ['01', '02']) st = applyTake(st, take('clean'), target, `2026-11-08T10:${m}:00Z`).state;
     expect(itemPass(st, d.startBpm, target).target).toBe(true);
   });
 
@@ -78,7 +81,7 @@ describe('the ladder with a target tempo', () => {
     for (const x of levelDrills(pluck1, order)) {
       const t = itemTargetBpm(x);
       let st: ItemState = { ...items[x.itemId], goalBpm: t };
-      for (const at of ['2026-11-07T11:00:00Z', '2026-11-07T11:05:00Z', '2026-11-08T11:00:00Z']) st = applyTake(st, take('clean'), t, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
+      for (const at of ['2026-11-07T11:00:00Z', '2026-11-07T11:05:00Z', '2026-11-08T11:00:00Z', '2026-11-08T11:01:00Z', '2026-11-08T11:02:00Z']) st = applyTake(st, take('clean'), t, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
       items[x.itemId] = st;
     }
     expect(levelStars(pluck1, items, order)).toBe(5);

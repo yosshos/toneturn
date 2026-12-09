@@ -306,7 +306,7 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
     if (r.refresh) out.push(he ? `${r.refresh} מוכנות לרענון` : `${r.refresh} ready for a refresh`);
     if (out.length) return out.join(' · ');
   }
-  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} ימים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} on ${a.fresh.needDays} days`;
+  if (a.fresh && a.fresh.n > 0) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} אימונים נפרדים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} in ${a.fresh.needDays} separate sessions`;
   const parts = [he ? 'התחלתם' : 'Started'];
   if (a.passed) parts.push(he ? `${a.passed} עברו` : `${a.passed} passed`);
   if (a.waiting) parts.push(he ? `${a.waiting} מחכים ליום נוסף` : `${a.waiting} waiting for a second day`);

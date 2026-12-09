@@ -24,8 +24,9 @@ function session(st: ItemState, d: number, bpms: number[], retainFrom?: string):
   });
   return s;
 }
-/** C major passed by the normal rule: target reached on day 0, measuring takes on days 1 and 2. */
-const passedC = () => session(session(session(fresh(0), 0, [84, 85, 86]), 1, [86, 86]), 2, [86, 86]);
+/** C major passed by the normal rule: target reached on day 0, measuring takes on days 1 and 2 (3 takes a session: a
+ *  session counts toward the spread with ≥ 3 takes in it, red team 2026-12-09). */
+const passedC = () => session(session(session(fresh(0), 0, [84, 85, 86]), 1, [86, 86, 86]), 2, [86, 86, 86]);
 const pass = (st: ItemState) => itemPass(st, 60, TARGET);
 
 describe('the margin: a first take clean at ≥ 1.2 × the target is the cold check', () => {
@@ -111,7 +112,8 @@ describe('retention across keys of an exercise, by fingering group', () => {
     // G and D: one day each, first take under the margin
     for (const [k, d] of [[7, 3], [2, 4]] as const) {
       const from = retentionFor(items, idOf(k), k);
-      expect(from).toBe('2026-11-22');
+      // owner 2026-12-09: the source key's normal pass as a time (its pass take: day 2's third take, when that session has its 3 takes), not a local day
+      expect(from).toBe(dayAt(2, 18, 2));
       const st = session(fresh(k), d, [84, 86, 88], from);
       expect(st.retainFrom).toBe(from);
       expect(pass(st)).toMatchObject({ target: true, by: 'retain' });

@@ -604,8 +604,8 @@ export function simulate(o: SimOptions): SimResult {
       retainFrom: () => {
         let best: number | null = null;
         for (const x of cells) {
-          if (x.ex.id !== e.id || x.key === null || x.key === key || x.tracker.normalDay === null || groupOf(x.ex, x.key) !== g) continue;
-          if (best === null || x.tracker.normalDay < best) best = x.tracker.normalDay;
+          if (x.ex.id !== e.id || x.key === null || x.key === key || x.tracker.normalAt === null || groupOf(x.ex, x.key) !== g) continue;
+          if (best === null || x.tracker.normalAt < best) best = x.tracker.normalAt;
         }
         return best;
       },

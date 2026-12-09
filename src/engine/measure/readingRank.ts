@@ -9,11 +9,12 @@
 //     transposed repeat (the same pattern in another key) is never an attempt (only the earliest of a pattern counts);
 //     a take after a demo, Listen first, Show me or a void is `page-known` at the writer (channel.ts `defaultChannel`
 //     reads the looked mark) and so is never an attempt either.
-//   • `readingPassRecords(attempts, levelOf)`: per reading level, READING_PASS over that level's fresh attempts (≥ 8 on
-//     ≥ 3 days, P(p ≥ 0.6) ≥ 0.95, checked after every attempt in order); a passed level gives one sticky record per
+//   • `readingPassRecords(attempts, levelOf)`: per reading level, READING_PASS over that level's fresh attempts (≥ 8 in
+//     ≥ 3 sessions — owner 2026-12-09: sessions ≥ COLD_GAP_H apart, measureSession.ts, not local days — P(p ≥ 0.6) ≥ 0.95,
+//     checked after every attempt in order); a passed level gives one sticky record per
 //     key read clean up to the passing attempt, `exerciseId` = the level id (the axis's existing exercise ids), the tier
 //     = the level's content tier, `at` = the passing attempt.
-//   • `freshCount(attempts)`: the "Reading new music: N so far" line's numbers (attempts and days).
+//   • `freshCount(attempts)`: the "Reading new music: N so far" line's numbers (attempts and sessions).
 //
 // Build note (spec vs code, recorded in the P0 report): §3.3 sketches one exercise per family per tier; the axis's
 // exercises are its reading levels (one per level, as on every axis, ids unchanged) because a one-family course (piano:
@@ -21,6 +22,7 @@
 // tier above. The §3.3 reading tier with its tempo factor (`readingTier`, R) replaces the level's tier in P5.
 
 import { localDayOf } from '../localDay';
+import { sessionCount, sessionIds } from '../measureSession';
 import { patternIdOf } from '../channelPlan';
 import type { ItemState } from '../drills/types';
 import type { AxisPass } from '../axisRank';
@@ -82,7 +84,10 @@ export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf:
   }
   const out: AxisPass[] = [];
   for (const [levelId, g] of byLevel) {
-    const idx = readingPassIndex(g.xs.map((a) => ({ day: dayNum(a.day), clean: a.clean })), o);
+    // the cluster readingPass calls a day is the session (owner 2026-12-09)
+    const sid = sessionIds(g.xs);
+    const num = new Map([...new Set(sid)].map((s, i) => [s, i] as const));
+    const idx = readingPassIndex(g.xs.map((a, i) => ({ day: num.get(sid[i])!, clean: a.clean })), o);
     if (idx < 0) continue;
     const upTo = g.xs.slice(0, idx + 1);
     const at = Date.parse(g.xs[idx].at);
@@ -92,9 +97,7 @@ export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf:
   return out;
 }
 
-const dayNum = (day: string): number => Math.floor(Date.parse(`${day}T12:00:00Z`) / 86_400_000) || 0;
-
-/** "Reading new music: N so far · the level shows after 8 on 3 days": the attempts and their distinct days. */
+/** "Reading new music: N so far · the level shows after 8 in 3 sessions": the attempts and their sessions (`days`). */
 export function freshCount(attempts: readonly ReadingAttempt[]): { n: number; days: number; need: number; needDays: number } {
-  return { n: attempts.length, days: new Set(attempts.map((a) => a.day)).size, need: READING_PASS.minAttempts, needDays: READING_PASS.minDays };
+  return { n: attempts.length, days: sessionCount(attempts), need: READING_PASS.minAttempts, needDays: READING_PASS.minDays };
 }
