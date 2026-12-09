@@ -128,6 +128,14 @@ export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he', today = loc
     return st.alive && st.run >= 2 ? { ...r, run: st.run } : r;
   });
 };
+/** A Continue row's words. No discouraging zeros (owner 2026-11-29): a piece just started reads "Started", never "0%"
+ *  nor "0/24 bars" — the share shows once it rounds to 1 % or more, the bars once one is clean. */
+export function continueWords(r: Pick<ContinueRow, 'pct' | 'bars' | 'of'>, lang: 'en' | 'he'): { mark: string; bars: string } {
+  const he = lang === 'he';
+  const pc = Math.round(r.pct * 100);
+  const word = he ? 'תיבות' : 'bars';
+  return { mark: pc > 0 ? `${pc}%` : he ? 'התחלתם' : 'Started', bars: r.bars > 0 ? `${r.bars}/${r.of} ${word}` : `${r.of} ${word}` };
+}
 /** "Continue": the started pieces at the top of the library and My pieces, each with its progress bar. */
 export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
   if (!rows.length) return null;
@@ -146,10 +154,7 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
                 </span>
                 <small dir="auto">
                   {r.stage ? `${STAGE_NAME[r.stage][lang]} · ` : ''}
-                  <bdi>
-                    {r.bars}/{r.of}
-                  </bdi>{' '}
-                  {he ? 'תיבות' : 'bars'}
+                  <bdi>{continueWords(r, lang).bars}</bdi>
                   {r.run ? (
                     <span className="pc-run" data-piece-run={r.run}>
                       {' · '}
@@ -158,8 +163,8 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
                   ) : null}
                 </small>
               </span>
-              <span className="cl-stage" dir="ltr">
-                {Math.round(r.pct * 100)}%
+              <span className="cl-stage" dir="auto" data-continue-mark>
+                {continueWords(r, lang).mark}
               </span>
             </button>
           </li>
