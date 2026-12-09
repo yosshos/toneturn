@@ -176,6 +176,9 @@ export interface PlanState {
    *  record, learned sections, performance runs, the teacher's confirmation); piece/repState.ts. The log stays the source of
    *  truth. */
   rep?: import('./repState').RepCache;
+  /** AUDIT-UNIFY step 7: the profile's start prior, set when the piece was added (takes/piecePrior.ts): the timed start
+   *  while no clean free pass is measured. Absent: the default share. */
+  prior?: import('../takes/piecePrior').PiecePrior;
 }
 
 export type CoachEvent =

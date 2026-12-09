@@ -272,10 +272,10 @@ export const FREE_NEAR_TARGET = 0.9;
 /**
  * The timed start from a free pass (owner 2026-12-09, "In May": free at ♩100, timed at ♩36): clean and measured — 87 % of
  * the tempo played (at least 90 % of the target when it was played at the target or faster), never under the passage's
- * floor nor over the target; not clean (or not measured) — the floor or the old start share (55 % of the target),
- * whichever is higher. Pure.
+ * floor nor over the target; not clean (or not measured) — the floor or the start share (the profile prior's share,
+ * takes/piecePrior.ts, else 55 % of the target), whichever is higher. Pure.
  */
-export function freeStartBpm(plan: Pick<PlanState, 'target' | 'npb' | 'barFloor'>, at: { from: number; to: number }, free: number | null | undefined, clean: boolean, startPct = 0.55): number {
+export function freeStartBpm(plan: Pick<PlanState, 'target' | 'npb' | 'barFloor' | 'prior'>, at: { from: number; to: number }, free: number | null | undefined, clean: boolean, startPct = plan.prior?.share ?? 0.55): number {
   const floor = floorOf(plan, at);
   if (!clean || !free || !(free > 0)) return Math.min(plan.target, Math.max(floor, Math.round(plan.target * startPct)));
   let t = Math.round(free * FREE_START);
