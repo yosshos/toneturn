@@ -1165,8 +1165,8 @@ prints old vs new per area, takes the owner's short judgement form ("which level
 
 | # | Question | Recommended default |
 |---|---|---|
-| Q-M1 | Does the one "Reset my pace" button also reset the memory estimate? | **Yes, one control.** A reset can only make credit more careful, so it cannot be abused |
-| Q-M2 | Does the learner see a line about their own memory (for example "You keep music longer than you did in March"), as `rateLine` does for pace? | **No.** Only the "How we measure" sentence and the per-item "met N days ago: counted X %" diagnostic. A memory number invites gaming and adds nothing a learner can act on |
+| Q-M1 | Does the one "Reset my pace" button also reset the memory estimate? | **Decided 2026-12-09 (owner accepted): yes, one control.** A reset can only make credit more careful, so it cannot be abused |
+| Q-M2 | Does the learner see a line about their own memory (for example "You keep music longer than you did in March"), as `rateLine` does for pace? | **Decided 2026-12-09 (owner accepted): no.** Only the "How we measure" sentence and the per-item "met N days ago: counted X %" diagnostic. A memory number invites gaming and adds nothing a learner can act on |
 
 ---
 
