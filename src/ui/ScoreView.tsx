@@ -182,7 +182,8 @@ export function ScoreView({
     const s1 = geo.bars.find((g) => g.sys === 1);
     const fit = () => {
       const mh = parseFloat(getComputedStyle(box).maxHeight);
-      const availH = Number.isFinite(mh) ? mh : window.innerHeight * 0.46;
+      // (a box sized by its column — the piece take on a phone, flex with no max-height — is as high as it is drawn)
+      const availH = Number.isFinite(mh) ? mh : box.clientHeight > 0 ? box.clientHeight : window.innerHeight * 0.46;
       // a phone keeps heads of 9 px or more (one bar a system); a wide box may go down to a 7 px staff gap
       // (and shrinks only when both systems then fit; otherwise it keeps its size and scrolls the finished line away)
       const phone = box.clientWidth < 600;

@@ -169,6 +169,10 @@
 .note-staff.ahead, .guitar-tab.ahead { opacity: 0.4; transition: opacity 0.2s; }
 .tab-kick { fill: var(--ink-c); }
 .drill-staff .note-staff svg text, .drill-tab .guitar-tab svg text { fill: var(--ink-c); }
+/* 2026-12-09 (a Hebrew review: "מוקדם" ran into the finger under the next head, "A4" into "מוקדם"): VexFlow places a text
+   by its left edge; inherited RTL made x the right edge and every label drew its own width to the left. Notation reads
+   left to right in every language (a Hebrew word still reads right to left inside its label). */
+.note-staff svg, .score-view svg { direction: ltr; }
 /* the tempo ladder: the count, then the steps as chips */
 .tempo-ladder { display: flex; align-items: center; gap: 8px; margin: 0; flex-wrap: nowrap; min-width: 0; }
 .tl-count { font-size: 0.85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; flex: none; }

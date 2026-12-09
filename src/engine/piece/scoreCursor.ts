@@ -81,12 +81,20 @@ export function barAt(bars: readonly { start: number; beats: number }[], beat: n
  * a system's own height, `extraU` = room for ledger lines below it, all in drawing units of a `widthU`-wide drawing;
  * `gapU` = the staff's line gap in drawing units; `topPx` = where the follow scroll puts a system's top.
  */
-export function scoreFitWidth(o: { boxW: number; availH: number; widthU: number; pitchU: number; sysU: number; extraU?: number; gapU?: number; minGapPx?: number; topPx?: number; systems: number; /** Only when both systems fit at `minGapPx` or larger (a phone: no shrinking for half a system). */ whole?: boolean }): number | null {
+export function scoreFitWidth(o: { boxW: number; availH: number; widthU: number; pitchU: number; sysU: number; extraU?: number; gapU?: number; minGapPx?: number; /** `whole`: the smallest staff gap (px) for the one system being played when two cannot fit (default 5). */ minOneGapPx?: number; topPx?: number; systems: number; /** Only when both systems fit at `minGapPx` or larger (a phone: no shrinking for half a system). */ whole?: boolean }): number | null {
   if (o.systems < 2 || !(o.boxW > 0) || !(o.availH > 0)) return null;
   const need = o.pitchU + o.sysU + (o.extraU ?? 20);
   const s = (o.availH - (o.topPx ?? 8)) / need;
   const floor = ((o.minGapPx ?? 7) / (o.gapU ?? 10)) * o.widthU;
-  if (o.whole && s * o.widthU < floor) return null;
+  if (o.whole && s * o.widthU < floor) {
+    // 2026-12-09 (320x568, a piece's take: only the treble staff showed, the bass staff and the brace cut off under the
+    // card): two systems do not fit, but the system being played always fits whole — both staves — narrowed as far as
+    // a `minOneGapPx` staff gap; a box that holds it at full width keeps its size
+    const s1 = (o.availH - (o.topPx ?? 8)) / (o.sysU + (o.extraU ?? 20));
+    if (s1 * o.widthU >= o.boxW - 1) return null;
+    const floor1 = ((o.minOneGapPx ?? 5) / (o.gapU ?? 10)) * o.widthU;
+    return Math.round(Math.max(Math.min(o.boxW, floor1), s1 * o.widthU));
+  }
   const w = Math.max(Math.min(o.boxW, floor), s * o.widthU);
   return w >= o.boxW - 1 ? null : Math.round(w);
 }
