@@ -7,9 +7,10 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
-import { barMastery, writtenMap, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, floorOf, retarget, writtenMap, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
 import type { BpsGate } from '../engine/piece/bps';
+import { isDefaultTempo, libraryTarget, LILYPOND_DEFAULT_QPM } from '../engine/piece/libraryTarget';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { SPOT_LINES } from '../engine/drills/coachPhrases';
@@ -74,7 +75,8 @@ export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Pr
   const ps = await loadPieces();
   if (ps.some((x) => x.id === id)) return id;
   const piece = await loadLibraryPiece(item, lang);
-  const target = Math.round(item.tempo ?? piece.tempo ?? 100);
+  // the record's tempo, a real marking, else derived from the notes and the level (piece/libraryTarget.ts)
+  const target = libraryTarget(item, piece);
   let plan = initPlan(piece, { target }, localDay(new Date()));
   // a full piece whose opening the learner practised as the engraved excerpt: carry that progress (the excerpt's own
   // stored piece stays as it is)
@@ -617,6 +619,10 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrum
   const he = lang === 'he';
   const other = inst.id !== 'piano';
   const order: FlowEvent['k'][] = ['memoryEarned', 'memoryWarm', 'memoryRetry', 'memoryRun', 'memoryStart', 'musicFirst', 'musicDone', 'rubatoDone', 'handDone', 'probe', 'musicOn', 'prePass', 'preMiss'];
+  // owner 2026-12-09: a clean free pass set the timed start — said with the fastest tempo played free, when the ladder opens (a tempo and its arrow read left to right inside the Hebrew line)
+  const fs = evs.find((x): x is Extract<FlowEvent, { k: 'freeStart' }> => x.k === 'freeStart');
+  if (fs && evs.some((x) => x.k === 'rubatoDone'))
+    return he ? `ניגנתם את זה בחופשי ב־⁦♩${fs.free}⁩; עם טמפו מ־⁦♩${fs.tempo}⁩.` : `You played it at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
   for (const k of order) {
     const e = evs.find((x) => x.k === k);
     if (!e) continue;
@@ -691,7 +697,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const day = localDay(now);
     const { pace } = paceOf(settings.learnerRates, rateArea, day);
     // `now`: a second session the same day (≥ 2 h after the last take) is a new session (owner 2026-12-09)
-    return seedRepeatTempo(withPace(startDay(adoptBalanced(sp.plan, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace, now }), pace), sp.piece);
+    // a library piece stored on the converter's ♩60 (no marking): its derived target, on read (owner 2026-12-09, "In May")
+    const plan0 = lib && isDefaultTempo(lib, sp.piece) && sp.plan.target === LILYPOND_DEFAULT_QPM ? retarget(sp.plan, libraryTarget(lib, sp.piece)) : sp.plan;
+    return seedRepeatTempo(withPace(startDay(adoptBalanced(plan0, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace, now }), pace), sp.piece);
   });
   // the pace moved today (the asymmetric step) is kept in the synced book once
   useEffect(() => {
@@ -762,8 +770,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (!round) return null;
     const end = plan.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').reduce((m, c) => Math.max(m, c.to), 0);
     const whole = plan.chunks.find((c) => c.kind === 'join' && c.from === 0 && c.to === end) ?? plan.chunks[0];
-    return whole ? { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: Math.max(30, Math.ceil((round.u ?? 1) * plan.target)) } : null;
-  }, [round, plan.chunks, plan.target]);
+    return whole ? { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: Math.max(floorOf(plan, { from: 0, to: end }), Math.ceil((round.u ?? 1) * plan.target)) } : null;
+  }, [round, plan.chunks, plan.target]); // eslint-disable-line react-hooks/exhaustive-deps
   const ft: FlowTask = round && roundGo && roundTask ? { stage: 'review', task: roundTask } : ft0;
   const task = ft.task;
   // §2.7 / §6 the piece's repertoire line, and §6.1 (3) the soft line when it fills nothing new
@@ -783,7 +791,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // stages 1–3 are untimed: wait mode on MIDI; on the microphone a slow take with the click (measured, timing not judged)
   const untimed = !!ft.pre;
   const hand = ft.pre === 'hands-R' ? 'R' : ft.pre === 'hands-L' ? 'L' : undefined;
-  const slow = Math.max(30, Math.round(plan.target * 0.4));
+  // (never under the passage's musical floor: owner 2026-12-09)
+  const slow = Math.max(floorOf(plan, task ?? undefined), Math.round(plan.target * 0.4));
   const bpm = task ? (untimed ? slow : task.tempo) : plan.target;
   // Owner 2026-12-03 (the cursor froze, no scroll): this interval was re-created on every render, so when the screen
   // re-rendered more often than every 50 ms it never fired and the cursor stood still. One interval per tempo now.
@@ -1209,7 +1218,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (!task || !ft.pre) return;
     // 2026-12-08: the trouble spot's untimed pass goes to the coach's spot (practice, never toward the tempo)
     const sr = task.spot === 'free' ? recordSpotPre(plan, flow, { acc, stopped }) : null;
-    const r = sr ?? recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped }, task.kind === 'trouble' ? { bar: task.to } : {});
+    const r = sr ?? recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null }, task.kind === 'trouble' ? { bar: task.to } : {});
     const ok = repClean({ acc, timingOk: true, stopped });
     // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
     const issue = ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps));

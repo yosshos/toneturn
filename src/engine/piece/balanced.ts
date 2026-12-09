@@ -17,7 +17,7 @@ import { firstCopies } from './repeats';
 import { Bps, BPS_TUNED, canonFor, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
-import { repClean, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { floorOf, repClean, withFloors, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 
 /** A session's length when the screen does not say (seconds): the visit and spot caps are shares of it. */
 export const BALANCED_SESSION_SEC = 25 * 60;
@@ -38,12 +38,15 @@ export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done && !s.ba
  * Give a plan its scheduler (a no-op for a plan that has one, a done piece, or backward chaining). `item`: the learner-rate
  * element prefix (e.g. `piece:<id>`).
  */
-export function adoptBalanced(s: PlanState, p: Piece, item = 'piece'): PlanState {
+export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanState {
+  // the musical floor per bar (owner 2026-12-09): added on read to a plan stored without it, and the scheduler's copy
+  const s = withFloors(s0, p);
   if (s.bps) {
-    const old = reviveBps(s.bps);
+    const old0 = reviveBps(s.bps);
+    const old = s.barFloor && (!old0.floor || old0.floor.length !== s.barFloor.length || old0.floor.some((x, b) => x !== s.barFloor![b])) ? { ...old0, floor: [...s.barFloor] } : old0;
     const bps = writtenMigrate(old, p);
     // the units that opened with it are open on the screens too
-    return bps === old ? { ...s, bps } : syncChunks({ ...s, bps, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })) });
+    return bps === old0 ? (s === s0 ? s : { ...s, bps }) : bps === old ? { ...s, bps } : syncChunks({ ...s, bps, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })) });
   }
   if (s.done || s.backward) return s;
   const base = bases(s);
@@ -51,6 +54,7 @@ export function adoptBalanced(s: PlanState, p: Piece, item = 'piece'): PlanState
   const units = base.map((c) => ({ from: c.from, to: c.to }));
   const nBars = Math.max(...units.map((u) => u.to)) + 1;
   const st = newBpsState(units, s.sections ?? [0], s.target, BPS_TUNED, item, firstCopies(p)) as Stored;
+  if (s.barFloor) st.floor = [...s.barFloor];
   // written bars (owner 2026-12-09): every piece of evidence lands on the written bar's first copy
   const cb = (b: number) => st.canon?.[b] ?? b;
   st.notes = Array.from({ length: nBars }, (_, b) => p.notes.filter((n) => n.bar === b).length);
@@ -212,7 +216,7 @@ function ensureChunk(s: PlanState, id: string, kind: Task['kind'], from: number,
 
 function taskOf(s: PlanState, t: BpsTake): Task {
   const c = chunkFor(s, t);
-  const tempo = t.bpm ?? Math.max(30, Math.round(s.target * 0.4));
+  const tempo = t.bpm ?? Math.max(floorOf(s, t), Math.round(s.target * 0.4));
   const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
@@ -258,7 +262,7 @@ function syncChunks(s: PlanState): PlanState {
     if (i < st.opened && c.status !== 'done') {
       let mu = Infinity;
       for (let b = c.from; b <= c.to; b++) mu = Math.min(mu, eng.E(b).mu);
-      c.tempo = Math.max(30, Math.min(s.target, Math.round(s.target * Math.exp(mu - Math.log(eng.rho)))));
+      c.tempo = Math.max(floorOf(s, c), Math.min(s.target, Math.round(s.target * Math.exp(mu - Math.log(eng.rho)))));
     }
   });
   return s;
@@ -377,6 +381,26 @@ export function balancedDefer(s0: PlanState): { state: PlanState; ok: boolean } 
   const t = balancedTask(s);
   ensureChunk(s, t.chunk, t.kind, t.from, t.to, t.tempo);
   return { state: s, ok: true };
+}
+
+/**
+ * The timed start of a passage from its clean free pass (owner 2026-12-09): the bars of from..to that have no timed evidence
+ * yet start at ♩`bpm` (their estimate set there; a bar with takes keeps its own). Pure; other plans as they are.
+ */
+export function balancedStartAt(s: PlanState, from: number, to: number, bpm: number): PlanState {
+  if (!isBalanced(s) || !(bpm > 0)) return s;
+  const st = cloneBps(s.bps!);
+  const eng = engineOf(st);
+  const u = Math.log(Math.min(st.target, bpm) / st.target);
+  let moved = false;
+  for (const b of eng.writtenIn(from, to)) {
+    const e = st.est[b];
+    if (e && e.t < 0) {
+      e.mu = u;
+      moved = true;
+    }
+  }
+  return moved ? { ...s, bps: st } : s;
 }
 
 /** Learner-rate events the plan holds, taken out (the caller adds them to the device's rate record). */

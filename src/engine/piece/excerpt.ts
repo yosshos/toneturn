@@ -9,7 +9,7 @@
 // opens at that tempo. The chunk after the carried ones opens as the coach would open it (70 % of the target), and the
 // cursor goes to the first open chunk in learning order. The excerpt's own record is never changed.
 
-import type { Chunk, PlanState } from './coach';
+import { floorOf, type Chunk, type PlanState } from './coach';
 import { CATCH_UP, missBpm } from '../drills/tempoRule';
 
 const UNLOCK_AT = 0.7;
@@ -48,8 +48,8 @@ export function carryExcerpt(full: PlanState, ex: PlanState, fromBar: number, ex
   if (next && next.status === 'locked' && (prev.status === 'done' || prev.best / s.target >= UNLOCK_AT)) {
     next.status = 'open';
     // §9.2b: two of the one rule's drops under the passage before; a spot chunk starts at the catch-up share
-    next.tempo = Math.max(next.tempo, Math.min(Math.max(30, missBpm(prev.tempo, s.npb ?? 2, { grade: 'two' })), s.target));
-    if (next.kind === 'spot') next.tempo = Math.max(30, r(next.tempo * CATCH_UP));
+    next.tempo = Math.max(next.tempo, Math.min(Math.max(floorOf(s, next), missBpm(prev.tempo, s.npb ?? 2, { grade: 'two' })), s.target));
+    if (next.kind === 'spot') next.tempo = Math.max(floorOf(s, next), r(next.tempo * CATCH_UP));
   }
   if (!base.some((c) => c.status === 'open')) {
     const first = base.find((c) => c.status === 'locked');

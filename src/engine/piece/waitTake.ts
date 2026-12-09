@@ -14,6 +14,24 @@ export function stopAllowedMs(gapBeats: number, slowBpm: number): number {
   return Math.max(WAIT_STOP_MS, 2.5 * Math.max(0, gapBeats) * (60000 / Math.max(20, slowBpm)));
 }
 
+/**
+ * The tempo a free (untimed) pass was actually played at (owner 2026-12-09: "I played the first bars freely at about ♩100,
+ * then the coach timed them at ♩36"): per pair of consecutive onsets, the written gap (beats) over the time it took, as ♩;
+ * the median of those (a stop or a hesitation is one gap and does not move it). Null with fewer than 4 gaps. Pure.
+ */
+export function freeTempo(onsets: readonly { at: number; ms: number }[]): number | null {
+  const xs: number[] = [];
+  for (let i = 1; i < onsets.length; i++) {
+    const db = onsets[i].at - onsets[i - 1].at;
+    const dt = onsets[i].ms - onsets[i - 1].ms;
+    if (db > 1e-6 && dt > 20) xs.push((db * 60000) / dt);
+  }
+  if (xs.length < 4) return null;
+  const s = xs.sort((a, z) => a - z);
+  const m = s.length >> 1;
+  return Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2);
+}
+
 export interface WaitMiss {
   /** First wrong key: the bar's label, what was pressed, what the score has there (the nearest written note). */
   wrong?: { bar: string; played: number; want: number };

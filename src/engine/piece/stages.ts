@@ -17,8 +17,8 @@
 //   9 review           — coach.ts maintenance (built)
 // Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
 
-import { nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
-import { balancedFirst, isBalanced } from './balanced';
+import { floorOf, nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { balancedFirst, balancedStartAt, isBalanced } from './balanced';
 import { missBpm, typicalUpNps } from '../drills/tempoRule';
 import type { Piece } from './score';
 
@@ -87,6 +87,8 @@ export type FlowEvent =
   | { k: 'probe'; chunk: string; acc: number; hands: boolean; tempo: number }
   | { k: 'handDone'; chunk: string; hand: 'R' | 'L' }
   | { k: 'rubatoDone'; chunk: string }
+  /** A clean free pass set the passage's timed start: played at ♩`free`, timed from ♩`tempo` (owner 2026-12-09). */
+  | { k: 'freeStart'; chunk: string; free: number; tempo: number }
   | { k: 'prePass'; chunk: string; stage: PreStage; n: number; of: number }
   | { k: 'preMiss'; chunk: string; stage: PreStage }
   | { k: 'musicOn'; chunk: string }
@@ -263,7 +265,25 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
 export const meet = (f: FlowState): FlowState => ({ ...f, met: true });
 
 /** One untimed pass (stages 1–3): accuracy and whether the player stopped. */
-export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean }, o: { bar?: number } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
+/** The share of the free pass's tempo the timed ladder starts at (owner 2026-12-09: "about 85–90 %"). */
+export const FREE_START = 0.87;
+/** A clean free pass at or above the target starts the ladder at least this share of it ("near the target"). */
+export const FREE_NEAR_TARGET = 0.9;
+/**
+ * The timed start from a free pass (owner 2026-12-09, "In May": free at ♩100, timed at ♩36): clean and measured — 87 % of
+ * the tempo played (at least 90 % of the target when it was played at the target or faster), never under the passage's
+ * floor nor over the target; not clean (or not measured) — the floor or the old start share (55 % of the target),
+ * whichever is higher. Pure.
+ */
+export function freeStartBpm(plan: Pick<PlanState, 'target' | 'npb' | 'barFloor'>, at: { from: number; to: number }, free: number | null | undefined, clean: boolean, startPct = 0.55): number {
+  const floor = floorOf(plan, at);
+  if (!clean || !free || !(free > 0)) return Math.min(plan.target, Math.max(floor, Math.round(plan.target * startPct)));
+  let t = Math.round(free * FREE_START);
+  if (free >= plan.target) t = Math.max(t, Math.round(plan.target * FREE_NEAR_TARGET));
+  return Math.min(plan.target, Math.max(floor, t));
+}
+
+export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean; bpm?: number | null }, o: { bar?: number } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
   const s = { ...cf(flow, chunkId) };
   const ev: FlowEvent[] = [];
   const clean = repClean({ acc: r.acc, timingOk: true, stopped: r.stopped });
@@ -290,13 +310,29 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
       const npb = plan.npb ?? 2;
       // (the fluent one: the one tempo step of a typical clean take, quality 0.5 = an expected step, on the whole-♩ grid)
       const moved = k < 0 ? missBpm(c.tempo, npb, { grade: 'two' }) : Math.round((typicalUpNps((c.tempo * npb) / 60) * 60) / npb);
-      const tempo = Math.max(30, Math.min(Math.round(plan.target * 0.65), moved));
+      // never under the passage's musical floor (owner 2026-12-09)
+      // (an inaccurate one: the floor or the old start share, whichever is higher — owner 2026-12-09)
+      const tempo = k < 0 ? freeStartBpm(plan, c, null, false) : Math.max(floorOf(plan, c), Math.min(Math.round(plan.target * 0.65), moved));
       pl = { ...plan, chunks: plan.chunks.map((x) => (x.id === chunkId ? { ...x, tempo: k === 0 ? x.tempo : tempo } : x)) };
+      // the read-through's own tempo, measured: the timed start comes from it (freeStartBpm)
+      const fs = freeFrom(pl, chunkId, r, clean);
+      if (fs) {
+        pl = fs.plan;
+        ev.push(fs.ev);
+      }
       ev.push({ k: 'probe', chunk: chunkId, acc: s.probe, hands: !!s.hands, tempo: pl.chunks.find((x) => x.id === chunkId)!.tempo });
     }
     return { plan: pl, flow: withChunk(flow, chunkId, s), events: ev };
   }
   const key = pre === 'hands-R' ? 'R' : pre === 'hands-L' ? 'L' : 'rubato';
+  // a clean free pass hands together, measured: the timed start comes from the tempo played (freeStartBpm)
+  if (pre === 'rubato') {
+    const fs = freeFrom(pl, chunkId, r, clean);
+    if (fs) {
+      pl = fs.plan;
+      ev.push(fs.ev);
+    }
+  }
   const of = pre === 'rubato' ? rubatoNeed(s) : HS_PASSES;
   if (clean) {
     s[key] = (s[key] ?? 0) + 1;
@@ -304,6 +340,17 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
     else ev.push({ k: 'prePass', chunk: chunkId, stage: pre, n: s[key]!, of });
   } else ev.push({ k: 'preMiss', chunk: chunkId, stage: pre });
   return { plan: pl, flow: withChunk(flow, chunkId, s), events: ev };
+}
+
+/** A free pass's timed start on the chunk (only before its first timed take; a measured clean pass only). */
+function freeFrom(plan: PlanState, chunkId: string, r: { bpm?: number | null }, clean: boolean): { plan: PlanState; ev: FlowEvent } | null {
+  const c = plan.chunks.find((x) => x.id === chunkId);
+  if (!c || !clean || !r.bpm || !(r.bpm > 0) || plan.log.some((x) => x.chunk === chunkId && x.tempo > 0)) return null;
+  // the fastest clean free pass so far (the stages ask for "slowly": a slower later pass never lowers the start)
+  const free = Math.max(c.free ?? 0, Math.round(r.bpm));
+  const tempo = freeStartBpm(plan, c, free, true);
+  const pl = balancedStartAt({ ...plan, chunks: plan.chunks.map((x) => (x.id === chunkId ? { ...x, tempo, free } : x)) }, c.from, c.to, tempo);
+  return { plan: pl, ev: { k: 'freeStart', chunk: chunkId, free, tempo } };
 }
 
 /** One untimed pass of the trouble spot (coach.ts recordSpotFree): practice, never toward the tempo; the flow is untouched. */

@@ -317,6 +317,8 @@ export interface BpsState {
   /** Per bar index: the first played copy of its written bar (repeats.ts firstCopies; absent = every bar its own). The
    *  estimate of a later pass is its first copy's (est[canon[b]]); est[b] of a later pass is not read. */
   canon?: number[];
+  /** Per bar, its passage's musical floor (♩; coach barFloors). Absent: ♩30 (states and simulations without a piece). */
+  floor?: number[];
   est: BarEst[];
   rho: number;
   segLastDay: Record<string, number>;
@@ -423,6 +425,7 @@ export function cloneBps(s: BpsState): BpsState {
     units: s.units.map((u) => ({ ...u })),
     sections: [...s.sections],
     ...(s.canon ? { canon: [...s.canon] } : {}),
+    ...(s.floor ? { floor: [...s.floor] } : {}),
     est: s.est.map((e) => ({ ...e })),
     segLastDay: { ...s.segLastDay },
     segDays: Object.fromEntries(Object.entries(s.segDays).map(([k, v]) => [k, [...v]])),
@@ -858,10 +861,19 @@ export class Bps {
       const lu = lad.streak >= this.cfg.runStreak ? last + this.cfg.runStep : last;
       u = Math.max(u, Math.min(lu, mus[(mus.length - 1) >> 1], cap));
     }
-    return { from: blk[0], to: blk[1], bpm: this.bpm(u), ctx: true, zoom: true, seg, why, around: [from, to] };
+    return { from: blk[0], to: blk[1], bpm: this.bpm(u, blk[0], blk[1]), ctx: true, zoom: true, seg, why, around: [from, to] };
   }
-  private bpm(u: number): number {
-    return Math.max(30, Math.min(this.st.target, Math.round(this.st.target * Math.exp(Math.max(this.cfg.uFloor, u)))));
+  /** The take's ♩: never under the musical floor of its bars (BpsState.floor; owner 2026-12-09), nor over the target. */
+  private bpm(u: number, from: number, to: number): number {
+    return Math.max(this.floorOf(from, to), Math.min(this.st.target, Math.round(this.st.target * Math.exp(Math.max(this.cfg.uFloor, u)))));
+  }
+  /** The musical floor of bars from..to: the lowest of theirs (coach barFloors); ♩30 on a state without floors. */
+  floorOf(from: number, to: number): number {
+    const f = this.st.floor;
+    if (!f?.length) return Math.min(30, this.st.target);
+    let m = Infinity;
+    for (let b = Math.max(0, from); b <= Math.min(f.length - 1, to); b++) m = Math.min(m, f[b]);
+    return Number.isFinite(m) ? Math.min(m, this.st.target) : Math.min(30, this.st.target);
   }
 
   /** The visit's goal: the level of the rest of its section, capped by goal() (isolated terms for a unit / spot loop). */
@@ -938,7 +950,7 @@ export class Bps {
     let u = this.muMin(v.from, v.to) - this.cfg.w * logit(pAim);
     if (!ctx) u -= Math.log(this.st.rho);
     u = Math.min(u, this.visitGoal(v, ctx));
-    return { from: v.from, to: v.to, bpm: this.bpm(u), ctx, zoom: false, seg: v.seg, why: v.why };
+    return { from: v.from, to: v.to, bpm: this.bpm(u, v.from, v.to), ctx, zoom: false, seg: v.seg, why: v.why };
   }
 
   /** "After one run" (owner default: one small choice): a run around the coming visit first, then the visit. */

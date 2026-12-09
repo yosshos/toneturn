@@ -126,7 +126,7 @@ describe('wiring', () => {
     // owner (round-1 N5): every plan the coach moves to is seeded with the repeat's reached tempo
     expect(p).toMatch(/const pl = seedRepeatTempo\(pl0, p\)/);
     // (2026-12-08: the plan opens on the balanced scheduler, at the learner's pace — still seeded)
-    expect(p).toMatch(/seedRepeatTempo\(withPace\(startDay\(adoptBalanced\(sp\.plan/);
+    expect(p).toMatch(/seedRepeatTempo\(withPace\(startDay\(adoptBalanced\(plan0/);
     // owner 2026-12-04: a played-out repeat is named on the task line (never a silent jump back to bar 1)
     expect(p).toMatch(/repeatOf\(plan, p, task\.chunk\)/);
   });
