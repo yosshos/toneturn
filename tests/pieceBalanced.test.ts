@@ -150,7 +150,9 @@ describe('replay: the owner’s Minuet on 12-08 under the balanced scheduler', (
     const s = adoptBalanced(p0, minuet, 'piece:minuet');
     expect(isBalanced(s)).toBe(true);
     expect(s.chunks.map((c) => c.id)).toEqual(p0.chunks.map((c) => c.id));
-    expect(s.bps!.opened).toBe(12);
+    // the 12 units he opened hold every written bar (A and B, each played twice): the 2nd pass of B (units 12–15) opens
+    // with them, it is no new material (owner 2026-12-09)
+    expect(s.bps!.opened).toBe(16);
     expect(s.warm).toEqual([]);
     // the weakest bars are his trouble bars
     const v = balancedView(s)!;

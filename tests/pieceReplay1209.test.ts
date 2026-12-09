@@ -32,12 +32,15 @@ const notesOf = (b: number) => minuet.notes.filter((n) => n.bar === b).length;
 const bpmOf = (u: number) => Math.round(FIX.target * Math.exp(u));
 const debug = !!process.env.BPS_DEBUG;
 
-/** The plan as the 12-09 session opened, adopted by the scheduler (as the app did that morning). */
-function start(): PlanState {
+/** The Minuet with every played bar its own written bar: the scheduler as it ran that morning, before written bars (owner
+ *  2026-12-09 evening: the 2nd pass of B was opened as new bars). The two checks of the 12-09 rules run on it. */
+const minuetFlat = { ...minuet, bars: minuet.bars.map((b, k) => ({ ...b, w: k })) };
+/** The plan as the 12-09 session opened, adopted by the scheduler (as the app did that morning; `written`: on written bars). */
+function start(written = false): PlanState {
   // (his stored plan predates the plan's sections and phrase ends: one section, as his scheduler state has)
   const { sections: _s, phraseEnds: _p, ...p0 } = initPlan(minuet, { target: FIX.target }, '2026-12-09');
   const s: PlanState = { ...p0, chunks: FIX.chunks.map((c) => ({ ...c, recent: [] })), order: [...FIX.order], cursor: 'j0-47', trouble: JSON.parse(JSON.stringify(FIX.trouble)), warm: [], log: [...FIX.log], totalUps: FIX.totalUps, troubleQueue: [] };
-  return adoptBalanced(s, minuet, 'piece:minuet');
+  return adoptBalanced(s, written ? minuet : minuetFlat, 'piece:minuet');
 }
 const rangeOf = (s: PlanState, id: string): [number, number] => {
   const c = s.chunks.find((k) => k.id === id);

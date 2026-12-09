@@ -2,7 +2,7 @@
 // recently practised first, each with how far it came — bars practised clean, the share of the piece, the stage.
 // Shown first on the classical library and on My pieces. Pure.
 
-import { barMastery, planProgress, type PlanState } from './coach';
+import { barMastery, planProgress, writtenMap, type PlanState } from './coach';
 import { stageOf, type FlowState, type StageId } from './stages';
 import type { Piece } from './score';
 
@@ -39,6 +39,9 @@ export function continuePieces(ps: readonly ContinueSource[], titleOf: (sp: Cont
     .map((sp) => {
       const n = sp.piece.bars.length;
       const m = barMastery(sp.plan, n);
-      return { id: sp.id, title: titleOf(sp), bars: m.filter((x) => x > 0).length, of: n, pct: planProgress(sp.plan, n), stage: stageOf(sp.plan, sp.flow), at: lastAt(sp) };
+      // written bars (owner 2026-12-09): a played-out repeat is not more bars to learn
+      const w = writtenMap(sp.plan, n);
+      const own = m.filter((_, b) => w[b] === b);
+      return { id: sp.id, title: titleOf(sp), bars: own.filter((x) => x > 0).length, of: own.length, pct: planProgress(sp.plan, n), stage: stageOf(sp.plan, sp.flow), at: lastAt(sp) };
     });
 }

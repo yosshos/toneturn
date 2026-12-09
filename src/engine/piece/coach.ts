@@ -452,10 +452,13 @@ const clone = (s: PlanState): PlanState => ({ ...s, chunks: s.chunks.map((c) => 
 
 /** Bars that failed on at least two different days and are not yet clean three times since — worst first. */
 export function troubleBars(s: PlanState): number[] {
-  return Object.entries(s.trouble ?? {})
+  const c = s.bps?.canon;
+  const out = Object.entries(s.trouble ?? {})
     .filter(([, t]) => t.days.length >= 2 && t.clean < 3)
     .sort((a, b) => b[1].fails - b[1].clean - (a[1].fails - a[1].clean))
-    .map(([k]) => Number(k));
+    .map(([k]) => c?.[Number(k)] ?? Number(k));
+  // a written bar once (a later pass of it is the same bar)
+  return out.filter((b, i) => out.indexOf(b) === i);
 }
 const share = (s: PlanState, c: Chunk) => c.tempo / s.target;
 
@@ -1104,13 +1107,20 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     const n = res.barNotes?.[b] ?? 0;
     if (e >= 2 && n > 0 && 1 - e / n < BAR_FAIL_ACC) failBars.add(b);
   }
-  for (const b of failBars) {
+  // written bars (owner 2026-12-09): a later pass's trouble is its written bar's (its first copy's index)
+  const wb = (b: number) => s.bps?.canon?.[b] ?? b;
+  for (const b of new Set([...failBars].map(wb))) {
     const t = (s.trouble[b] ??= { fails: 0, clean: 0, days: [] });
     t.fails++;
     t.clean = 0;
     if (!t.days.includes(s.day)) t.days = [...t.days, s.day].slice(-10);
   }
-  if (evidence && clean) for (let b = task.from; b <= task.to; b++) if (s.trouble[b] && !failBars.has(b)) s.trouble[b].clean++;
+  if (evidence && clean) {
+    const failW = new Set([...failBars].map(wb));
+    const passed = new Set<number>();
+    for (let b = task.from; b <= task.to; b++) passed.add(wb(b));
+    for (const b of passed) if (s.trouble[b] && !failW.has(b)) s.trouble[b].clean++;
+  }
   // 2026-12-08: a balanced plan's take goes to the scheduler (per-bar evidence, the visit, the zoom-outs); the whole piece at
   // the target still counts its full runs here
   if (isBalanced(s) && task.bps) {
@@ -1411,12 +1421,27 @@ export function barMastery(s: PlanState, bars: number): number[] {
   const out = new Array<number>(bars).fill(0);
   // the one record model's share toward the target (itemStatus tempoShare)
   for (const c of s.chunks) for (let b = c.from; b <= c.to && b < bars; b++) out[b] = Math.max(out[b], tempoShare(c.status === 'done' ? s.target : c.best, s.target));
+  // written bars (owner 2026-12-09): both passes of a written bar are one bar — what either reached, both show
+  const w = writtenMap(s, bars);
+  for (let b = 0; b < bars; b++) if (w[b] !== b) out[w[b]] = Math.max(out[w[b]], out[b]);
+  for (let b = 0; b < bars; b++) out[b] = out[w[b]];
   return out;
 }
 
-/** Overall progress 0..1 (the mean bar mastery; 1 only when the piece is done). */
+/**
+ * Per bar index, the first played copy of its written bar (a balanced plan's written-bar map, piece/bps.ts canon; every
+ * bar its own otherwise). Counts of the piece (playable, new bars, progress, trouble) are in written bars.
+ */
+export function writtenMap(s: Pick<PlanState, 'bps'>, bars: number): number[] {
+  const c = s.bps?.canon;
+  return Array.from({ length: bars }, (_, b) => (c && c.length === bars ? c[b] : b));
+}
+
+/** Overall progress 0..1 (the mean written-bar mastery; 1 only when the piece is done). */
 export function planProgress(s: PlanState, bars: number): number {
   if (s.done) return 1;
   const m = barMastery(s, bars);
-  return Math.min(0.99, m.reduce((a, b) => a + b, 0) / Math.max(1, bars));
+  const w = writtenMap(s, bars);
+  const own = m.filter((_, b) => w[b] === b);
+  return Math.min(0.99, own.reduce((a, b) => a + b, 0) / Math.max(1, own.length));
 }

@@ -7,7 +7,7 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
-import { barMastery, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, writtenMap, initPlan, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
 import type { BpsGate } from '../engine/piece/bps';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
@@ -864,6 +864,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // the score as drawn on this instrument (guitar: one treble staff an octave above the sound; marks keep their indexes)
   const view = useMemo(() => inst.view(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
+  /** The share of the piece's written bars that is playable (a played-out repeat counts once; owner 2026-12-09). */
+  const playable = useMemo(() => playableOf(mastery, writtenMap(plan, p.bars.length)), [mastery, plan, p.bars.length]);
   /** 2026-12-09: what opens the next part or raises the run tempo (one line under the reason line). */
   const gate = useMemo(() => gateLine(balancedGate(plan), p, lang), [plan, p, lang]);
   /** "After one run" is on offer before a balanced visit's first take. */
@@ -1483,8 +1485,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           underline and a pink mark still read as one): ONE thin proportional strip — the share of playable bars in a
           light tone and the passage of this take in the accent, inside the bar; nothing above or under it */}
       {!summary && (
-        <div className="pc-prog" dir="ltr" role="img" data-piece-prog={Math.round(playableOf(mastery) * 100)} aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>
-          <i className="pc-prog-fill" style={{ width: `${(playableOf(mastery) * 100).toFixed(1)}%` }} />
+        <div className="pc-prog" dir="ltr" role="img" data-piece-prog={Math.round(playable * 100)} aria-label={`${Math.round(playable * 100)}% ${tx.progress}`}>
+          <i className="pc-prog-fill" style={{ width: `${(playable * 100).toFixed(1)}%` }} />
           {task && !(task.from === 0 && task.to >= p.bars.length - 1) && <i className="pc-prog-now" style={{ left: `${((task.from / Math.max(1, p.bars.length)) * 100).toFixed(1)}%`, width: `${(((task.to - task.from + 1) / Math.max(1, p.bars.length)) * 100).toFixed(1)}%` }} />}
         </div>
       )}

@@ -118,6 +118,10 @@ export interface BpsConfig {
    *  penalty is about the last session; without this a visit today won back the 0.3 that yesterday's segments kept, so the
    *  session circled what it had already visited); in-session spacing is the `since` credit. */
   prevSessionLast: boolean;
+  /** Owner 2026-12-09 (the Minuet: "no new bars opened, I played nothing new"): the learning material is the written bars
+   *  (BpsState.canon) — a later pass of a written bar shares its estimate, a unit of later passes only opens with its
+   *  originals at once (never new material, never a visit of its own), and every count is in written bars. */
+  writtenBars: boolean;
 }
 
 /** §2.8 exactly as written (the simulation's B-doc). */
@@ -161,6 +165,7 @@ export const BPS_DOC: BpsConfig = {
   runStep: 0,
   runStreak: 2,
   prevSessionLast: false,
+  writtenBars: false,
 };
 
 /** The tuned defaults (§6.5) + the owner's defaults of 2026-12-08 (§5: the cap at ~80 % of the target until every phrase
@@ -189,6 +194,7 @@ export const BPS_TUNED: BpsConfig = {
   runStep: 0.04,
   runStreak: 2,
   prevSessionLast: true,
+  writtenBars: true,
 };
 
 /** Why this take (the one reason line on the piece screen). */
@@ -245,6 +251,8 @@ interface Seg {
   kind: 'unit' | 'join';
   /** The highest unit index it needs opened. */
   needs: number;
+  /** Later passes of written bars a segment before it already holds (writtenBars): never visited, never counted. */
+  copy?: boolean;
 }
 export interface BpsVisit {
   seg: string;
@@ -306,6 +314,9 @@ export interface BpsState {
   target: number;
   nBars: number;
   opened: number;
+  /** Per bar index: the first played copy of its written bar (repeats.ts firstCopies; absent = every bar its own). The
+   *  estimate of a later pass is its first copy's (est[canon[b]]); est[b] of a later pass is not read. */
+  canon?: number[];
   est: BarEst[];
   rho: number;
   segLastDay: Record<string, number>;
@@ -366,9 +377,10 @@ const freshSession = (budget: number): BpsSession => ({
 });
 
 /** A new scheduler state: the first unit open. */
-export function newBpsState(units: { from: number; to: number }[], sections: number[], target: number, cfg: BpsConfig = BPS_TUNED, rateItem = 'piece'): BpsState {
+export function newBpsState(units: { from: number; to: number }[], sections: number[], target: number, cfg: BpsConfig = BPS_TUNED, rateItem = 'piece', canon?: readonly number[]): BpsState {
   const nBars = Math.max(...units.map((u) => u.to)) + 1;
   const entry = Math.log(cfg.entry);
+  const cn = canonFor(canon, nBars);
   return {
     v: 1,
     units: units.map((u) => ({ from: u.from, to: u.to })),
@@ -376,6 +388,7 @@ export function newBpsState(units: { from: number; to: number }[], sections: num
     target,
     nBars,
     opened: 1,
+    ...(cn ? { canon: cn } : {}),
     est: Array.from({ length: nBars }, () => ({ ...newEst(entry, EST_V0), iso: -Infinity, isoDay: -99, ctxBest: -Infinity, ctxDay: -99 })),
     rho: cfg.rho0,
     segLastDay: {},
@@ -397,12 +410,19 @@ export function newBpsState(units: { from: number; to: number }[], sections: num
   };
 }
 
+/** The written-bar map to keep: only when it has a later pass and fits the bars (else none: every bar its own). */
+export function canonFor(canon: readonly number[] | undefined, nBars: number): number[] | undefined {
+  if (!canon || canon.length !== nBars || !canon.some((c, b) => c !== b)) return undefined;
+  return canon.every((c, b) => Number.isInteger(c) && c >= 0 && c <= b) ? [...canon] : undefined;
+}
+
 /** A deep copy (the plan stays immutable: the coach clones before it records). -Infinity survives (JSON would not). */
 export function cloneBps(s: BpsState): BpsState {
   return {
     ...s,
     units: s.units.map((u) => ({ ...u })),
     sections: [...s.sections],
+    ...(s.canon ? { canon: [...s.canon] } : {}),
     est: s.est.map((e) => ({ ...e })),
     segLastDay: { ...s.segLastDay },
     segDays: Object.fromEntries(Object.entries(s.segDays).map(([k, v]) => [k, [...v]])),
@@ -444,12 +464,28 @@ export class Bps {
   readonly st: BpsState;
   readonly segs: Seg[];
 
-  constructor(units: { from: number; to: number }[], sections: number[], target: number, cfg: Partial<BpsConfig> = {}, state?: BpsState) {
+  /** `canon` (a new state only): per bar, its written bar's first played copy (repeats.ts firstCopies). */
+  constructor(units: { from: number; to: number }[], sections: number[], target: number, cfg: Partial<BpsConfig> = {}, state?: BpsState, canon?: readonly number[]) {
     this.cfg = { ...BPS_DOC, ...cfg };
-    this.st = state ?? newBpsState(units, sections, target, this.cfg);
+    this.st = state ?? newBpsState(units, sections, target, this.cfg, 'piece', canon);
     const us = this.st.units;
     const segs: Seg[] = us.map((u, i) => ({ id: `U${i}`, from: u.from, to: u.to, kind: 'unit', needs: i }));
     for (let i = 0; i + 1 < us.length; i++) segs.push({ id: `J${i}`, from: us[i].to, to: us[i + 1].from, kind: 'join', needs: i + 1 });
+    // writtenBars: a unit of later passes only, and a join whose written pair another segment already holds, are copies
+    const held = new Set<string>();
+    const pair = (a: number, b: number) => `${this.c(a)}>${this.c(b)}`;
+    for (const sg of segs) {
+      if (sg.kind === 'unit') {
+        if (this.isCopyUnit(sg.needs)) sg.copy = true;
+        else for (let b = sg.from; b < sg.to; b++) held.add(pair(b, b + 1));
+      }
+    }
+    for (const sg of segs) {
+      if (sg.kind !== 'join') continue;
+      const k = pair(sg.from, sg.to);
+      if (this.c(sg.from) !== sg.from && this.c(sg.to) !== sg.to && held.has(k)) sg.copy = true;
+      held.add(k);
+    }
     this.segs = segs;
   }
   /** The engine over a stored state (not copied: clone first to keep the stored one). */
@@ -490,9 +526,46 @@ export class Bps {
     return paceKnobs(this.st.pace, { visitTakes: this.cfg.k, newMax: this.cfg.newMax, pClimb: this.cfg.pClimb, prefixEvery: this.cfg.prefixEvery });
   }
 
+  // ------------------------------------------------------------ written bars (owner 2026-12-09)
+  /** The bar whose estimate bar b uses: its written bar's first played copy (b itself without writtenBars). */
+  c(b: number): number {
+    if (!this.cfg.writtenBars) return b;
+    const k = this.st.canon?.[b];
+    return k === undefined ? b : k;
+  }
+  /** Bar b's estimate (a later pass shares its first copy's). */
+  E(b: number): BarEst {
+    return this.st.est[this.c(b)];
+  }
+  /** Unit i holds later passes of written bars only (each bar's first copy is played before it): not new material. */
+  isCopyUnit(i: number): boolean {
+    const u = this.st.units[i];
+    if (!u || !this.cfg.writtenBars || !this.st.canon) return false;
+    for (let b = u.from; b <= u.to; b++) if (this.c(b) === b) return false;
+    return true;
+  }
+  /** Units of later passes right after the open part open with it, at once (no new material, no opening of their own:
+   *  the session's new-unit cap, the balancing wait and the carry count are left as they are). Idempotent. */
+  syncRepeats(): void {
+    const st = this.st;
+    while (st.opened < st.units.length && this.isCopyUnit(st.opened)) {
+      const u = st.units[st.opened];
+      let ok = true;
+      for (let b = u.from; b <= u.to; b++) if (this.c(b) > this.openEnd) ok = false;
+      if (!ok) break;
+      st.opened++;
+    }
+  }
+  /** The written bars of from..to (each bar's first copy, once, in playing order). */
+  writtenIn(from: number, to: number): number[] {
+    const out: number[] = [];
+    for (let b = from; b <= to; b++) if (!out.includes(this.c(b))) out.push(this.c(b));
+    return out;
+  }
+
   // ------------------------------------------------------------ the estimate (§2.2)
   L(b: number): number {
-    const e = this.st.est[b];
+    const e = this.E(b);
     return e.mu - this.cfg.z * Math.sqrt(e.v);
   }
   M(from: number, to: number): number {
@@ -502,18 +575,19 @@ export class Bps {
   }
   private muMin(from: number, to: number): number {
     let m = Infinity;
-    for (let b = from; b <= to; b++) m = Math.min(m, this.st.est[b].mu);
+    for (let b = from; b <= to; b++) m = Math.min(m, this.E(b).mu);
     return m;
   }
   get openEnd(): number {
     return this.st.units[this.st.opened - 1].to;
   }
+  /** The open segments to learn (copies of written bars left out: they are their originals). */
   openSegs(): Seg[] {
-    return this.segs.filter((s) => s.needs < this.st.opened);
+    return this.segs.filter((s) => s.needs < this.st.opened && !s.copy);
   }
-  /** The learned part's level ℓ: the median M of the open units. */
+  /** The learned part's level ℓ: the median M of the open units (written material: units of later passes left out). */
   level(): number {
-    return median(this.st.units.slice(0, this.st.opened).map((u) => this.M(u.from, u.to)));
+    return median(this.st.units.slice(0, this.st.opened).filter((_, i) => !this.isCopyUnit(i)).map((u) => this.M(u.from, u.to)));
   }
   balanced(): boolean {
     const l = this.level();
@@ -523,7 +597,7 @@ export class Bps {
   laggingBars(): number[] {
     const thr = this.level() - this.cfg.delta;
     const out: number[] = [];
-    for (let b = 0; b <= this.openEnd; b++) if (this.L(b) < thr) out.push(b);
+    for (let b = 0; b <= this.openEnd; b++) if (this.c(b) === b && this.L(b) < thr) out.push(b);
     return out;
   }
   /** Weakest first: the open segment holding the lowest bar while the learned part is unbalanced (null when balanced).
@@ -569,7 +643,7 @@ export class Bps {
         return { k: 'runs', need: this.cfg.carryRuns, done: Math.min(st.lagRuns ?? 0, this.cfg.carryRuns - 1) };
       let b0 = lag[0];
       for (const b of lag) if (this.L(b) < this.L(b0)) b0 = b;
-      const e = st.est[b0];
+      const e = this.E(b0);
       // the condition is on the bar's lower bound; shown in its estimate's terms (the bound plus its current spread)
       return { k: 'bar', bar: b0, need: bpmOf(lvl - this.cfg.delta + this.cfg.z * Math.sqrt(e.v)), now: bpmOf(e.mu) };
     }
@@ -592,11 +666,19 @@ export class Bps {
     const st = this.st;
     const u = Math.log(t.bpm / st.target);
     const ueff = t.ctx ? u : u + Math.log(st.rho);
+    // one observation per written bar: a take over both passes of a bar sums their notes (a later pass updates the
+    // shared written bar, never a copy of its own)
+    const notes = new Map<number, number>();
+    const errs = new Map<number, number>();
     for (let b = t.from; b <= t.to; b++) {
+      const k = this.c(b);
+      notes.set(k, (notes.get(k) ?? 0) + (o.barNotes[b] ?? 0));
+      errs.set(k, (errs.get(k) ?? 0) + (o.barErrors[b] ?? 0));
+    }
+    for (const [b, n] of notes) {
       const e = st.est[b];
       if (!e) continue;
-      const n = o.barNotes[b] ?? 0;
-      const acc = n ? 1 - (o.barErrors[b] ?? 0) / n : 1;
+      const acc = n ? 1 - (errs.get(b) ?? 0) / n : 1;
       const y = gradeOf(acc, o.timingOk ?? true);
       observeEst(e, ueff, y, st.day, this.estCfg);
       if (y >= 1) {
@@ -620,10 +702,10 @@ export class Bps {
     // the cold value of each unit the take covered whole (its first take of the day): the learner-rate's cold pairs
     for (let i = 0; i < Math.min(st.opened, st.units.length); i++) {
       const un = st.units[i];
-      if (un.from < t.from || un.to > t.to || st.coldDay[i] === st.day) continue;
+      if (un.from < t.from || un.to > t.to || st.coldDay[i] === st.day || this.isCopyUnit(i)) continue;
       st.coldDay[i] = st.day;
       let sum = 0;
-      for (let b = un.from; b <= un.to; b++) sum += st.est[b].mu;
+      for (let b = un.from; b <= un.to; b++) sum += this.E(b).mu;
       const cu = sum / (un.to - un.from + 1);
       const prev = st.cold[i];
       if (prev && prev.day < st.day) {
@@ -640,6 +722,7 @@ export class Bps {
     if (day !== st.day || st.takeNo === 0) for (const e of st.est) decayEst(e, day, this.estCfg);
     st.day = day;
     st.sess = freshSession(budgetSec);
+    this.syncRepeats();
     // the balancing cap (§2.5): unbalanced for balSessions sessions and balSec of practice since the last opening
     if (st.opened < st.units.length && st.unbalancedSessions >= this.cfg.balSessions && st.secsSinceOpen >= this.cfg.balSec) {
       const l = this.level();
@@ -673,7 +756,9 @@ export class Bps {
     st.lagRuns = 0;
     st.stats.opens++;
     const entry = Math.min(Math.max(Math.log(this.cfg.entry), lvl - this.cfg.entryBelowLevel), lvl);
-    for (let b = u.from; b <= u.to; b++) if (st.est[b].t < 0) st.est[b].mu = Math.max(st.est[b].mu, entry);
+    for (let b = u.from; b <= u.to; b++) if (this.E(b).t < 0) this.E(b).mu = Math.max(this.E(b).mu, entry);
+    // the later passes right after it open with it (written bars: nothing new to learn there)
+    this.syncRepeats();
   }
   private maybeOpen(): void {
     const st = this.st;
@@ -753,11 +838,13 @@ export class Bps {
     // the reference: the block's zoomQ bar, leaving out the carried bars (they are visited on their own; a carried bar
     // pinned the whole run's tempo to itself) while at least half the block is left
     const carried = this.cfg.runStep > 0 ? this.segs.filter((s) => this.st.carried.includes(s.id)) : [];
+    const carriedBars = new Set<number>();
+    for (const s of carried) for (let b = s.from; b <= s.to; b++) carriedBars.add(this.c(b));
     const all: number[] = [];
     const rest: number[] = [];
     for (let b = blk[0]; b <= blk[1]; b++) {
-      all.push(this.st.est[b].mu);
-      if (!carried.some((s) => b >= s.from && b <= s.to)) rest.push(this.st.est[b].mu);
+      all.push(this.E(b).mu);
+      if (!carriedBars.has(this.c(b))) rest.push(this.E(b).mu);
     }
     const mus = (rest.length * 2 >= all.length ? rest : all).sort((a, z) => a - z);
     const ref = mus[Math.floor(this.cfg.zoomQ * (mus.length - 1))];
@@ -783,7 +870,7 @@ export class Bps {
     const lo = secs.filter((x) => x <= v.from).pop() ?? 0;
     const hi = Math.min(this.openEnd, (secs.find((x) => x > v.to) ?? this.openEnd + 1) - 1);
     const others: number[] = [];
-    for (let b = lo; b <= hi; b++) if (b < v.from || b > v.to) others.push(this.st.est[b].mu);
+    for (let b = lo; b <= hi; b++) if (b < v.from || b > v.to) others.push(this.E(b).mu);
     const nb = others.length ? median(others) : this.goal();
     const g = Math.min(this.goal(), Math.max(nb, this.muMin(v.from, v.to) + 0.04));
     return ctx ? g : g - Math.log(this.st.rho);
@@ -902,7 +989,8 @@ export class Bps {
         const lad = s.ladder?.[key];
         s.ladder = { ...(s.ladder ?? {}), [key]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0 } };
         const lag = this.laggingBars();
-        if (lag.length && lag.every((b) => b >= t.from && b <= t.to)) st.lagRuns = o.clean ? (st.lagRuns ?? 0) + 1 : 0;
+        const inRun = this.writtenIn(t.from, t.to);
+        if (lag.length && lag.every((b) => inRun.includes(b))) st.lagRuns = o.clean ? (st.lagRuns ?? 0) + 1 : 0;
       }
       if (s.lastSpotClean !== null) s.afterZoomSeg = t.seg;
       this.maybeOpen();

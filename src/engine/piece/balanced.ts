@@ -13,7 +13,8 @@
 // The classic coach (coach.ts) still runs a done piece's review runs and a backward-chaining plan.
 
 import type { Piece } from './score';
-import { Bps, BPS_TUNED, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
+import { firstCopies } from './repeats';
+import { Bps, BPS_TUNED, canonFor, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
 import { repClean, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
@@ -38,12 +39,20 @@ export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done && !s.ba
  * element prefix (e.g. `piece:<id>`).
  */
 export function adoptBalanced(s: PlanState, p: Piece, item = 'piece'): PlanState {
-  if (s.bps || s.done || s.backward) return s.bps ? { ...s, bps: reviveBps(s.bps) } : s;
+  if (s.bps) {
+    const old = reviveBps(s.bps);
+    const bps = writtenMigrate(old, p);
+    // the units that opened with it are open on the screens too
+    return bps === old ? { ...s, bps } : syncChunks({ ...s, bps, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })) });
+  }
+  if (s.done || s.backward) return s;
   const base = bases(s);
   if (!base.length) return s;
   const units = base.map((c) => ({ from: c.from, to: c.to }));
   const nBars = Math.max(...units.map((u) => u.to)) + 1;
-  const st = newBpsState(units, s.sections ?? [0], s.target, BPS_TUNED, item) as Stored;
+  const st = newBpsState(units, s.sections ?? [0], s.target, BPS_TUNED, item, firstCopies(p)) as Stored;
+  // written bars (owner 2026-12-09): every piece of evidence lands on the written bar's first copy
+  const cb = (b: number) => st.canon?.[b] ?? b;
   st.notes = Array.from({ length: nBars }, (_, b) => p.notes.filter((n) => n.bar === b).length);
   st.beats = Array.from({ length: nBars }, (_, b) => p.bars[b]?.beats ?? 4);
   // opened: the base chunks the classic coach opened (in order)
@@ -63,7 +72,7 @@ export function adoptBalanced(s: PlanState, p: Piece, item = 'piece'): PlanState
     const ctx = c.kind === 'join' || c.kind === 'seam' || c.to - c.from + 1 > 4;
     const u = Math.log(c.best / T) + (ctx ? 0 : Math.log(rho));
     for (let b = c.from; b <= c.to && b < nBars; b++) {
-      const e = st.est[b];
+      const e = st.est[cb(b)];
       if (e.t < 0) {
         e.mu = u;
         e.v = 0.1 ** 2;
@@ -88,17 +97,26 @@ export function adoptBalanced(s: PlanState, p: Piece, item = 'piece'): PlanState
     const ctx = c.kind === 'join' || c.kind === 'seam' || c.to - c.from + 1 > 4;
     const ueff = Math.log(x.tempo / T) + (ctx ? 0 : Math.log(rho));
     const notes = (b: number) => st.notes![b] || 1;
-    const obs = (b: number, acc: number) => {
-      const e = st.est[b];
-      if (!e) return;
-      if (e.t < 0) e.t = st.day;
-      observeEst(e, ueff, gradeOf(acc), st.day, { ...EST_DEFAULT, w: BPS_TUNED.w, qTake: BPS_TUNED.qTake });
-      seeded = true;
+    // one observation per written bar a take covered (both passes of a bar in one take: their notes summed)
+    const seen = new Map<number, { n: number; e: number }>();
+    const add = (b: number, acc: number) => {
+      const k = cb(b);
+      const r = seen.get(k) ?? { n: 0, e: 0 };
+      r.n += notes(b);
+      r.e += (1 - acc) * notes(b);
+      seen.set(k, r);
     };
-    if (x.be) for (let b = c.from; b <= c.to; b++) obs(b, 1 - (x.be[b] ?? 0) / notes(b));
-    else if (x.clean) for (let b = c.from; b <= c.to; b++) obs(b, 1);
-    else if (x.bar !== null && x.bar !== undefined && x.bar >= c.from && x.bar <= c.to) obs(x.bar, Math.min(x.acc, 0.8));
-    else for (let b = c.from; b <= c.to; b++) obs(b, x.acc);
+    if (x.be) for (let b = c.from; b <= c.to; b++) add(b, 1 - (x.be[b] ?? 0) / notes(b));
+    else if (x.clean) for (let b = c.from; b <= c.to; b++) add(b, 1);
+    else if (x.bar !== null && x.bar !== undefined && x.bar >= c.from && x.bar <= c.to) add(x.bar, Math.min(x.acc, 0.8));
+    else for (let b = c.from; b <= c.to; b++) add(b, x.acc);
+    for (const [b, r] of seen) {
+      const e = st.est[b];
+      if (!e) continue;
+      if (e.t < 0) e.t = st.day;
+      observeEst(e, ueff, gradeOf(r.n ? 1 - r.e / r.n : 1), st.day, { ...EST_DEFAULT, w: BPS_TUNED.w, qTake: BPS_TUNED.qTake });
+      seeded = true;
+    }
     // the segments it touched were played that day
     if (Number.isFinite(d)) {
       for (const sg of segs) if (sg.to >= c.from && sg.from <= c.to) {
@@ -108,12 +126,13 @@ export function adoptBalanced(s: PlanState, p: Piece, item = 'piece'): PlanState
       }
     }
   }
-  // the trouble memory: a bar that kept failing sits a little lower (its fails beyond its clean passes since)
-  for (const [k, t] of Object.entries(s.trouble ?? {})) {
-    const b = Number(k);
+  // the trouble memory: a bar that kept failing sits a little lower (its fails beyond its clean passes since; both passes
+  // of a written bar: the worse one, once)
+  const trouble = new Map<number, number>();
+  for (const [k, t] of Object.entries(s.trouble ?? {})) trouble.set(cb(Number(k)), Math.max(trouble.get(cb(Number(k))) ?? 0, Math.min(3, t.fails - t.clean)));
+  for (const [b, net] of trouble) {
     const e = st.est[b];
     if (!e || e.t < 0) continue;
-    const net = Math.min(3, t.fails - t.clean);
     if (net > 0) e.mu -= 0.03 * net;
   }
   st.takeNo = s.log.length;
@@ -122,11 +141,42 @@ export function adoptBalanced(s: PlanState, p: Piece, item = 'piece'): PlanState
   // the classic coach's moves are left behind (the fixed warm-up, the spot machine, the focus)
   const out: PlanState = { ...s, bps: st, warm: [], loop: null, focus: null, burst: null, troubleQueue: [] };
   delete out.spot;
-  // the first day: the session opens (the scheduler's startSession: forgetting since the last take)
+  // the first day: the session opens (the scheduler's startSession: forgetting since the last take; later passes of the
+  // open bars open with them)
   const eng = engineOf(cloneBps(st) as Stored);
   eng.startSession(Number.isFinite(planDay) ? Math.max(planDay, st.day) : st.day, BALANCED_SESSION_SEC);
   out.bps = eng.st;
   return syncChunks(out);
+}
+
+/**
+ * A stored scheduler state on written bars (owner 2026-12-09, the Minuet: the coach "opened new bars" that were the 2nd pass
+ * of bars he knew). Migrated on read, never by rewriting its history: the written-bar map is attached; a later pass uses
+ * its original's estimate and trouble from now on (a copy's own estimate is kept only where its original has none yet);
+ * the units of later passes right after the open part open at once. Returns a copy when something changed.
+ */
+export function writtenMigrate(st0: BpsState, p: Piece): BpsState {
+  const has = !!st0.canon;
+  const canon = has ? st0.canon : canonFor(firstCopies(p), st0.nBars);
+  if (!canon) return st0;
+  const st = cloneBps(st0);
+  if (!has) {
+    st.canon = canon;
+    for (let b = 0; b < st.nBars; b++) {
+      const k = canon[b];
+      if (k !== b && st.est[k] && st.est[b] && st.est[k].t < 0 && st.est[b].t >= 0) st.est[k] = { ...st.est[b] };
+    }
+  }
+  const eng = engineOf(st);
+  const before = st.opened;
+  eng.syncRepeats();
+  // a copy segment named in the stored lists is its original's (never visited on its own)
+  const copies = new Set(eng.segs.filter((sg) => sg.copy).map((sg) => sg.id));
+  if (copies.size) {
+    st.carried = st.carried.filter((x) => !copies.has(x));
+    st.parkedTomorrow = st.parkedTomorrow.filter((x) => !copies.has(x));
+  }
+  return has && st.opened === before && st0.carried.length === st.carried.length && st0.parkedTomorrow.length === st.parkedTomorrow.length ? st0 : st;
 }
 
 /** The take's duration estimate (seconds): its beats at the tempo plus a breath (untimed: about ♩45). */
@@ -205,7 +255,7 @@ function syncChunks(s: PlanState): PlanState {
     if (i < st.opened && c.status === 'locked') c.status = 'open';
     if (i < st.opened && c.status !== 'done') {
       let mu = Infinity;
-      for (let b = c.from; b <= c.to; b++) mu = Math.min(mu, st.est[b].mu);
+      for (let b = c.from; b <= c.to; b++) mu = Math.min(mu, eng.E(b).mu);
       c.tempo = Math.max(30, Math.min(s.target, Math.round(s.target * Math.exp(mu - Math.log(eng.rho)))));
     }
   });
@@ -242,7 +292,8 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
     }
   }
   syncChunks(s);
-  for (let i = openedBefore; i < st.opened; i++) if (base[i]) ev.push({ k: 'newChunk', chunk: base[i].id });
+  // (a unit of later passes is not new material: it opens with its originals, no "next part" line)
+  for (let i = openedBefore; i < st.opened; i++) if (base[i] && !eng.isCopyUnit(i)) ev.push({ k: 'newChunk', chunk: base[i].id });
   // what comes next, in one line (the screen's coach line)
   const nx = engineOf(cloneBps(st)).next(remaining(st));
   const nt = taskOf(s, nx);
