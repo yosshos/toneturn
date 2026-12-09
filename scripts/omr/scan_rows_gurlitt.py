@@ -65,13 +65,13 @@ def beyer_edition(no, extra=''):
 B_LEVEL = 'teaching practice (hint, from memory, unverified): Beyer Op. 101 Nos. 20-40 are the method\'s first two-hand solo pieces, before ABRSM grade 1'
 
 ROWS = [
-    dict(id='kohler-190-02', **KOHLER, title=dict(en='Little Piece No. 2', he='יצירה קטנה מס׳ 2'),
+    dict(id='kohler-190-02', **KOHLER, title=dict(en='Easiest Practice Pieces, No. 2', he='קטעי התרגול הקלים ביותר, מס׳ 2'),
          catalogue='Op. 190 No. 2', level=0, levelBasis=K_LEVEL, technique=['five-finger', 'legato'], essential=True,
          sourceEdition=kohler_edition(2, 3, '8 bars, both staves in the treble clef as printed, the hands in octaves. ')),
-    dict(id='kohler-190-03', **KOHLER, title=dict(en='Little Piece No. 3', he='יצירה קטנה מס׳ 3'),
+    dict(id='kohler-190-03', **KOHLER, title=dict(en='Easiest Practice Pieces, No. 3', he='קטעי התרגול הקלים ביותר, מס׳ 3'),
          catalogue='Op. 190 No. 3', level=0, levelBasis=K_LEVEL, technique=['five-finger', 'legato'], essential=True,
          sourceEdition=kohler_edition(3, 3, '8 bars in 3/4, both staves in the treble clef as printed, the hands in octaves. ')),
-    dict(id='kohler-190-04', **KOHLER, title=dict(en='Little Piece No. 4', he='יצירה קטנה מס׳ 4'),
+    dict(id='kohler-190-04', **KOHLER, title=dict(en='Easiest Practice Pieces, No. 4', he='קטעי התרגול הקלים ביותר, מס׳ 4'),
          catalogue='Op. 190 No. 4', level=0, levelBasis=K_LEVEL, technique=['five-finger', 'legato'], essential=True,
          sourceEdition=kohler_edition(4, 3, '8 bars, both staves in the treble clef as printed, the hands in octaves. ')),
     dict(id='kohler-190-27', **KOHLER, title=dict(en='Melody in F (No. 27)', he='מנגינה בפה מז׳ור (מס׳ 27)'),
@@ -113,7 +113,7 @@ ROWS = [
          levelBasis='teaching practice (hint): ABRSM Piano 2025-2026 Grade 1 lists Beyer Op. 101 No. 39 (catalogue row 18, retailer listing, checked 2026-12-01)',
          technique=['legato', 'independence', 'broken-chords'], essential=True,
          sourceEdition=beyer_edition(39, 'Untitled in this print (the title "Melody in G" is ours, after the music); 16 bars. ')),
-    dict(id='beyer-101-40', **BEYER, title=dict(en='Little Piece No. 40', he='יצירה קטנה מס׳ 40'),
+    dict(id='beyer-101-40', **BEYER, title=dict(en='Preparatory School, No. 40', he='בית הספר המכין, מס׳ 40'),
          catalogue='Op. 101 No. 40', level=0, levelBasis=B_LEVEL, technique=['legato', 'independence'], essential=False,
          sourceEdition=beyer_edition(40, 'Untitled; 16 bars, bars 9-16 repeated as printed. ')),
 ]

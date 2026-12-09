@@ -1,0 +1,19 @@
+# Türk, Sechzig Handstücke für angehende Klavierspieler, Erster Theil, No. 1 "Aller Anfang ist schwer" (Allegro, più tosto Presto).
+# Zweyte Auflage, Leipzig und Halle, 1797 (IMSLP #299257), printed p. 1; read bar by bar from the scan (no OMR draft), checked twice.
+@ fifths=0 time=4/4 clef1=G clef2=F pickup=0
+1 1: c5:4 c5 c5 g5
+1 3: c4:1
+2 1: e5:2 c5
+2 3: c4:1
+3 1: d5:4 d5 d5 g5
+3 3: b3:1
+4 1: f5:2 d5
+4 3: b3:1
+5 1: e5:4 e5 e5 c5
+5 3: c4:1
+6 1: d5:4 d5 d5 g5
+6 3: b3:1
+7 1: e5:4 e5 d5 d5
+7 3: c4:2 g3
+8 1: c5:2 r
+8 3: c4:2 c3
