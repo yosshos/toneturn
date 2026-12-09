@@ -5,9 +5,9 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
-import type { CourseId } from '../engine/courses';
+import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { repertoireArea } from '../engine/progressView';
-import { pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
+import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
 import { creditedTier, repStateOf, type CharClass } from '../engine/piece/repState';
 import { nextTierTempo, refreshList, roundOfferOf, shelfOf, type Fill, type LadderPiece, type RoundOffer, type Shelf } from '../engine/repLadder';
 import { progressStores } from './courseProgress';
@@ -20,7 +20,8 @@ import type { PieceInstrumentId } from '../engine/piece/instrument';
 
 type Lang = 'en' | 'he';
 
-export const courseOfInstrument = (inst: PieceInstrumentId | string | undefined): CourseId | null => (inst === 'guitar' ? 'guitar' : inst === 'piano' || inst === undefined ? 'keys' : null);
+/** The course whose pieces are this piece instrument's (the registry's piece source; a stored piece without one is piano). */
+export const courseOfInstrument = (inst: PieceInstrumentId | string | undefined): CourseId | null => COURSE_IDS.find((c) => pieceInstOfCourse(c) === (inst || 'piano')) ?? null;
 
 const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 export const keyName = (pc: number | null | undefined): string | null => (pc === null || pc === undefined ? null : KEY_NAMES[((pc % 12) + 12) % 12]);
@@ -113,7 +114,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn }: 
         <li>{he ? 'מרמה 2: שני אופיים (זריזה, לירית, סגנון אחר). מרמה 4: גם שתי תקופות.' : 'From Level 2: 2 characters (agile, lyrical, other style). From Level 4: 2 periods too.'}</li>
         <li>{he ? 'ואז נגינה אחת של יצירה שאתם יודעים מאשרת את הרמה.' : 'Then one performance of a piece you know confirms it.'}</li>
       </ol>
-      <p className="k-note">{he ? 'יצירה שלא משלימה דבר עדיין נותנת דקות, XP וטכניקה.' : 'A piece that fills nothing still gives minutes, XP and technique.'}</p>
+      <p className="k-note">{he ? 'יצירה שלא משלימה דבר עדיין נותנת דקות ו־XP.' : 'A piece that fills nothing still gives minutes and XP.'}</p>
     </Sheet>
   );
   const whyBtn = <IconButton icon={<LineIcon k="about" size={18} />} label={he ? 'למה אלה?' : 'Why these?'} onClick={() => setWhy(true)} data-rep-why-open="1" />;
@@ -282,7 +283,8 @@ const daysAgo =(iso: string, lang: Lang, now = Date.now()): string => {
 };
 
 /** §2.7 / §6 the piece page: the state line, and what "learned" still needs (one line each). */
-export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { state: string; kind: string; need: string | null } {
+/** `short`: the take screens' status beside the stage strip, whole on a 320 px phone ("Level 2 · ♩152"), never clipped. */
+export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { state: string; short: string; kind: string; need: string | null } {
   const he = lang === 'he';
   const ctx = repCtxOf(sp, new Date(now).toISOString());
   const st = repStateOf(sp.plan, ctx);
@@ -294,7 +296,7 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
     const secs = st.sections.length && st.sectionCount > 1 ? (he ? `${st.sections.length} מתוך ${st.sectionCount} חלקים` : `${st.sections.length} of ${st.sectionCount} sections`) : null;
     const tempo = st.bestU > 0 ? (he ? `${bpm(st.bestU)} מתוך ${target}` : `${bpm(st.bestU)} of ${target}`) : null;
     const state = [he ? 'בלמידה' : 'Learning', secs ?? tempo].filter(Boolean).join(' · ');
-    return { state, kind: 'learning', need: he ? 'נלמדה = 2 נגינות נקיות של כל היצירה ביומיים, אחת קרה' : 'Learned = 2 clean full runs on 2 days, one cold' };
+    return { state, short: st.bestU > 0 ? bpm(st.bestU) : he ? 'בלמידה' : 'Learning', kind: 'learning', need: he ? 'נלמדה = 2 נגינות נקיות של כל היצירה ב־2 סשנים, אחת קרה' : 'Learned = 2 clean full runs in 2 sessions, one cold' };
   }
   const u = st.u ?? (st.sections.length ? Math.min(...st.sections.map((x) => x.u)) : 1);
   const c = creditedTier(u, ctx);
@@ -302,9 +304,10 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
   const next = nextTierTempo(u, lv, (x) => creditedTier(x, ctx)?.tier ?? null, target);
   const levelPart = lv !== null ? (he ? `${levelWord(lv, lang)} ב־${bpm(u)}` : `${levelWord(lv, lang)} at ${bpm(u)}`) : bpm(u);
   const nextPart = next ? (he ? `${levelWord(next.tier, lang)} ב־${iso(`♩${next.bpm}`)}` : `${levelWord(next.tier, lang)} at ♩${next.bpm}`) : null;
-  if (st.state === 'refresh') return { state: he ? 'מוכנה לרענון · נגינה קרה אחת, כ־5 דק׳' : 'Ready for a refresh · one cold run, about 5 min', kind: 'refresh', need: null };
-  if (st.state === 'kept') return { state: [he ? 'נשמרת' : 'Kept', st.lastCold ? (he ? `נגינה קרה ${daysAgo(st.lastCold, lang, now)}` : `cold run ${daysAgo(st.lastCold, lang, now)}`) : null, levelPart].filter(Boolean).join(' · '), kind: 'kept', need: nextPart };
-  return { state: [he ? 'נלמדה' : 'Learned', levelPart].join(' · '), kind: 'learned', need: nextPart };
+  const short = lv !== null ? `${levelWord(lv, lang)} · ${bpm(u)}` : bpm(u);
+  if (st.state === 'refresh') return { state: he ? 'מוכנה לרענון · נגינה קרה אחת, כ־5 דק׳' : 'Ready for a refresh · one cold run, about 5 min', short: he ? 'לרענון' : 'Refresh', kind: 'refresh', need: null };
+  if (st.state === 'kept') return { state: [he ? 'נשמרת' : 'Kept', st.lastCold ? (he ? `נגינה קרה ${daysAgo(st.lastCold, lang, now)}` : `cold run ${daysAgo(st.lastCold, lang, now)}`) : null, levelPart].filter(Boolean).join(' · '), short, kind: 'kept', need: nextPart };
+  return { state: [he ? 'נלמדה' : 'Learned', levelPart].join(' · '), short, kind: 'learned', need: nextPart };
 }
 
 /** §6.1 (3): on a piece that fills nothing new, one soft line naming what the next level still needs (never a dialog). */

@@ -17,7 +17,7 @@
 .g2-head h1 {
   flex: 1;
   min-inline-size: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .g2-hud-mini {
   color: var(--ink);
@@ -283,7 +283,7 @@
   text-align: center;
   box-shadow: 0 5px 0 #0b0c19;
   cursor: pointer;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .g2-option:active:not(:disabled) {
   transform: translateY(4px);

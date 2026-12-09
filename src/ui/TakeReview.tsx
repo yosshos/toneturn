@@ -27,6 +27,8 @@ import { Icon } from './icons';
 import { RecLink } from './Recordings'; // My recordings: every take is kept (SPEC-PHRASE-STUDIO §6.3)
 import { TouchLines } from './TouchLines';
 import { honestLines, UNCAL_LINE } from '../engine/drills/notMeasured';
+import { OutputLagLine } from './OutputLagLine';
+import { inputSource } from '../speech/inputSource';
 
 type Lang = 'he' | 'en';
 
@@ -252,6 +254,8 @@ export function TakeReview({
           {UNCAL_LINE[lang]}
         </p>
       )}
+      {/* owner 2026-12-09: every note far behind the heard click — a sound delay: named once, calibration offered */}
+      {!voided && <OutputLagLine m={m} device={inputSource(drill).device} lang={lang} />}
       {suggestion && <p className="tr-suggest">{suggestion}</p>}
       <div className="tr-actions">
         <button className="btn" onClick={onAgain} data-again="1">

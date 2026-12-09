@@ -73,7 +73,8 @@ test.describe('keys course', () => {
     await seed(page);
     await openLevel(page, 'control', 'control-3');
     await expect(page.locator('[data-piano-needs-midi]')).toBeVisible();
-    await expect(page.locator('[data-drill-play]')).toBeDisabled();
+    // the take never starts by mic: Play asks for MIDI where the browser can (Connect MIDI), else it is disabled (Needs MIDI)
+    await expect(page.locator('[data-drill-play]')).toHaveAttribute('data-play-blocked', /^(connect|midi)$/);
     await openLevel(page, 'scales', 'scales-1');
     await expect(page.locator('[data-piano-needs-midi]')).toHaveCount(0);
     await expect(page.locator('[data-drill-play]')).toBeEnabled();

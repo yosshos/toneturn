@@ -87,6 +87,19 @@ export const ART_KEYS: Record<string, Art> = {
     det(Ci(34, 13, 1.6, 'ink'), Ci(45, 24, 1.6, 'mark'), Ci(34, 35, 1.6, 'ink'), Ci(23, 24, 1.6, 'mark')),
     rich(L(8, 8, 8, 40, 'line', 0.8)),
   ),
+  /** Colours of the diminished (icon audit 2026-12-09: no longer the Barry Harris symbol): the diminished ring, its four
+   *  notes a minor third apart, each a colour growing out of it. */
+  dimcol: art(
+    'lilac',
+    'pink',
+    Ci(24, 24, 10, 'body'),
+    Ci(24, 24, 5.4, 'light'),
+    H(24, 7.5, 4.6, 'accent'),
+    H(40.5, 24, 4.6, 'body'),
+    H(24, 40.5, 4.6, 'accent'),
+    H(7.5, 24, 4.6, 'body'),
+    det(L(24, 12, 24, 14, 'wire', 1.4), L(36, 24, 34, 24, 'wire', 1.4), L(24, 36, 24, 34, 'wire', 1.4), L(12, 24, 14, 24, 'wire', 1.4)),
+  ),
   /** Bebop lines: four beamed 8ths running down to a landing note. */
   bebop: art(
     'lilac',

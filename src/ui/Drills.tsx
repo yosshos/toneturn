@@ -34,6 +34,7 @@ import type { Line as DiagLineT } from '../engine/diagnose/lines';
 import { shownResult, spotLine, spotsApply, takeSpots, type TakeSpots } from '../engine/drills/takeSpots';
 import { diagHead, fastOutcome, fastPolicy, markShown, shownLine, siblingSpecOf, takeSinks, voidLad, voidWrites, type DiagOp } from './diagFast';
 import { DiagLine, showMe } from './DiagLine';
+import { OutputLagLine } from './OutputLagLine';
 import { cellKeyOfId } from '../engine/fingering/cell';
 import { fgTrainDev, loadShadow, loadZones, logStopShadow, saveShadow } from '../storage/fgZones';
 import { addTrace, evidenceEligible } from '../engine/fingering/evidence';
@@ -3253,6 +3254,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {cLine && !cLine.end && fgEl}
         {cLine && !cLine.end && diagEl}
         {cLine && !cLine.end && res && (resLine || cLine.showMe) && <DiagLine line={resLine ?? cLine.line} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
+        {cLine && !cLine.end && res && !res.voided && <OutputLagLine m={res.m} device={inputSource(drill).device} lang={lang} />}
         {asideEl}
         <span className="coach-meta">{stepTx}</span>
         <span className="coach-btns">

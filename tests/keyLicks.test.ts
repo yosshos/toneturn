@@ -151,6 +151,12 @@ describe('k-keylick: the family, all 12 keys', () => {
                   expect(pcOf(g.lick[2].name)).toBe((target.p + 11) % 12);
                   continue;
                 }
+                // Harris's chromatic scale (owner 2026-12-09): lick 1 into a target a half step above the note just
+                // played leads in from the scale note above instead (C♯ E D)
+                if (lick === '1' && g.lick[0].p !== target.p - 1) {
+                  expect(g.lick[0].p).toBeGreaterThan(target.p);
+                  continue;
+                }
                 expect(g.lick[lick === '2ab' ? 1 : 0].p).toBe(target.p - 1);
                 if (lick !== '1') expect(g.lick[lick === '2ab' ? 0 : 1].name[0]).toBe(String.fromCharCode(((target.name.charCodeAt(0) - 65 + 1) % 7) + 65));
                 const letters = new Set(g.shape.map((x) => x.name[0]));

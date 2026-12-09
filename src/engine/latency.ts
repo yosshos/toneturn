@@ -64,6 +64,21 @@ export function splitLatency(medianMs: number, source: LatencySource, outputKnow
   return { deviceMs: MIDI_IN_MS, biasMs: Math.round(medianMs - MIDI_IN_MS) };
 }
 
+/**
+ * Owner 2026-12-09: a take whose notes sit steadily more than DEVICE_ONLY_ABOVE behind the heard click is not a habit
+ * (people anticipate a click) but an output delay the route's calibration does not cover — a new speaker or headphones.
+ * The marks show it on every note as it is (never taken off); this only decides whether the take offers "Calibrate
+ * timing" and names the offset, rounded to 10 ms. `devs`: the right notes' offsets (ms, + = late). Null when fewer than
+ * 4, the median is within DEVICE_ONLY_ABOVE, or under three in four notes are late. Pure.
+ */
+export function outputLagMs(devs: readonly (number | null | undefined)[]): number | null {
+  const ds = devs.filter((d): d is number => typeof d === 'number' && Number.isFinite(d)).sort((a, b) => a - b);
+  if (ds.length < 4) return null;
+  const med = ds[Math.floor(ds.length / 2)];
+  if (med <= DEVICE_ONLY_ABOVE) return null;
+  return ds.filter((d) => d > 0).length >= ds.length * 0.75 ? Math.round(med / 10) * 10 : null;
+}
+
 /** A habit worth naming: at least this far from the click (ms). */
 export const HABIT_MS = 10;
 

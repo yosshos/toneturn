@@ -118,14 +118,40 @@ export const ART_EAR: Record<string, Art> = {
     det(P('M35.4 8 L39.4 11.4 L35 13.6', 'accentline', 2)),
     rich(H(39.5, 36.5, 1.6, 'light')),
   ),
-  /** Improvising: a free line that loops and lands on a note. */
+  /** Improvising (icon audit 2026-12-09, owner: "a phrase rising out of a chord"): a three-note chord on its card, a line
+   *  rising out of it and landing on a note. */
   improv: art(
     'purple',
     'pink',
-    P('M4 38 C 10 12, 18 40, 25 24 S 34 6, 41 14', 'tube', 5),
-    det(P('M4 38 C 10 12, 18 40, 25 24 S 34 6, 41 14', 'dash', 1.2)),
-    an('hop', {}, H(41, 15, 5, 'accent')),
-    H(4.5, 38, 3.4, 'accent'),
+    R(3, 17, 14, 28, 5, 'light'),
+    H(10, 38, 4.2, 'body'),
+    H(10, 30.5, 4.2, 'body'),
+    H(10, 23, 4.2, 'body'),
+    P('M15 30 C 23 29, 22 17, 29.5 17 S 36 9.5, 39.5 8.5', 'tube', 4.6),
+    det(P('M15 30 C 23 29, 22 17, 29.5 17 S 36 9.5, 39.5 8.5', 'dash', 1.2)),
+    an('hop', {}, H(40, 9, 5.2, 'accent')),
+  ),
+  /** Highway (the game): notes coming down converging lanes to the hit line. */
+  highway: art(
+    'tan',
+    'purple',
+    P('M18 4 L30 4 L45 42 L3 42 Z', 'light'),
+    det(L(22, 4, 17, 42, 'line', 1), L(26, 4, 31, 42, 'line', 1)),
+    R(3, 36, 42, 5, 2.5, 'body'),
+    H(10.5, 30, 4.6, 'body'),
+    an('hop', {}, H(24, 19, 3.8, 'accent')),
+    H(31.5, 9.5, 3, 'body'),
+  ),
+  /** Key signatures (the rush game): a sharp and a flat on a staff card (drawn, not type, so they read at 24 px). */
+  keysig: art(
+    'lilac',
+    'tan',
+    R(3, 6, 42, 36, 6, 'light'),
+    det(L(7, 14, 41, 14, 'line', 1), L(7, 20, 41, 20, 'line', 1), L(7, 26, 41, 26, 'line', 1), L(7, 32, 41, 32, 'line', 1)),
+    P('M14 13 V37 M20 11 V35', 'tube', 3.2),
+    P('M10.5 23 L23.5 19.5 M10.5 30 L23.5 26.5', 'tube', 3.6),
+    P('M30 9 V36', 'accentline', 3.2),
+    P('M30 36 Q41 30 38.5 24.5 Q36 21 30 25', 'accentline', 3.4),
   ),
   /** Tempo: a metronome swinging, its motion traced beside it. */
   tempo: art(

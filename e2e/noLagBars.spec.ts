@@ -1,53 +1,71 @@
 import { expect, test } from '@playwright/test';
 import { asWritten, midiSession, nextTake, openKeySession, playInto, resultLine } from './keySessionKit';
 
-// Owner 2026-12-06: "The blue bar that appears after the notes is still there." 0.172 (bc139d7a) removed a bar from the
-// keyboard strip; the bar the owner sees is the timing tick right of each head — purple, on every note of a take that
-// sits a little behind the click all through (a keyboard / speaker delay, a steady habit). A steady offset is said once
-// in words; the staff marks only a note that is uneven against it. Real flow: key session, MIDI stub, live and result.
+// Owner 2026-12-09: the timing lines after the noteheads came and went. 8a7c301de had drawn each note against the take's
+// own steady offset (display only), so a take ~150 ms behind the heard click — an output delay its route's calibration did
+// not cover — showed no lag, and an uneven one flickered. Now every note is marked against the click as heard, as the
+// grade reads it, on every take: on the click → no tick; 60 ms late → a tick after every note, live and in the result;
+// far behind (a sound delay) → the same ticks and one line that offers "Calibrate timing". Real flow: key session, MIDI stub.
 const SHOT = process.env.SHOT_DIR ?? 'test-results/no-lag-bars';
 
 test.describe.configure({ timeout: 300_000 });
 
-const ticks = (page: import('@playwright/test').Page, layer: string) => page.locator(`.drill-staff g.${layer} .mk-tick`).count();
-/** The "+110" / "−80" labels under the heads (ms off the click). */
-const msLabels = (page: import('@playwright/test').Page) => page.evaluate(() => [...document.querySelectorAll('.drill-staff svg text')].filter((t) => /^[+−]\d+$/.test(t.textContent?.trim() ?? '')).length);
+type Count = { notes: number; ticked: number; late: number };
+/** The marked heads of a layer, how many carry a timing tick (strong or faint), how many of those ticks are late. */
+const marks = (page: import('@playwright/test').Page, layer: string): Promise<Count> =>
+  page.evaluate((l) => {
+    const gs = [...document.querySelectorAll(`.drill-staff g.${l} g[data-mark]`)];
+    return { notes: gs.length, ticked: gs.filter((g) => g.querySelector('.mk-tick')).length, late: gs.filter((g) => g.querySelector('.mk-tick.late')).length };
+  }, layer);
 
-test('a take a little late all through draws no bar after every note; an uneven note keeps its tick', async ({ page }) => {
+test('every note is marked against the heard click, consistently: on time none, 60 ms late all, a sound delay offers calibration', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await midiSession(page, 'return undefined;');
   await openKeySession(page, 11);
-  // 1. every note 110 ms late
-  let t = await nextTake(page, 0);
-  const w = asWritten(t);
-  const half = w[Math.floor(w.length / 2)].at;
-  const play = playInto(page, t, w.map((e) => ({ ...e, at: e.at + 110 })));
-  await page.waitForFunction((ms) => performance.now() > ms, t.zero + half + 400);
-  await page.screenshot({ path: `${SHOT}/steady-late-live.png` });
-  const live = await ticks(page, 'mk-live');
-  await play;
-  const line = await resultLine(page);
-  await page.screenshot({ path: `${SHOT}/steady-late-result.png` });
-  const res = await ticks(page, 'mk-layer');
-  const lab = await msLabels(page);
-  console.log('steady late:', { live, res, lab, line });
-  expect(live, 'live: no tick after every note').toBe(0);
-  expect(res, 'result: no tick after every note').toBe(0);
-  expect(lab, 'result: no "+110" under every note').toBe(0);
 
-  // 2. the same, one note a further 300 ms late: that note alone carries a tick
-  t = await nextTake(page, t.zero);
-  const w2 = asWritten(t);
-  // (a note of the first bar: the page the result opens on)
-  const odd = w2[2];
-  await playInto(page, t, w2.map((e) => ({ ...e, at: e.at + 110 + (e === odd ? 300 : 0) })));
+  // 1. exactly on the heard click: no tick anywhere
+  let t = await nextTake(page, 0);
+  await playInto(page, t, asWritten(t));
   await resultLine(page);
-  await page.screenshot({ path: `${SHOT}/steady-late-one-uneven.png` });
-  const res2 = await ticks(page, 'mk-layer');
-  const lab2 = await msLabels(page);
-  console.log('one uneven:', { res2, lab2 });
-  // (one onset late: its head — or, hands together, the onset's two heads the grade reads as one — and nothing else)
-  expect(res2).toBeGreaterThanOrEqual(1);
-  expect(res2).toBeLessThanOrEqual(2);
-  expect(lab2).toBe(res2);
+  const on = await marks(page, 'mk-layer');
+  console.log('on the click:', on);
+  expect(on.notes).toBeGreaterThan(3);
+  expect(on.ticked, 'on the click: no timing tick').toBe(0);
+  await expect(page.locator('[data-lat-lag]')).toHaveCount(0);
+
+  // 2. and 3. two takes 60 ms late: a late tick after every note, live and in the result, the same both times
+  const lateRuns: Count[] = [];
+  for (let k = 0; k < 2; k++) {
+    t = await nextTake(page, t.zero);
+    const w = asWritten(t);
+    const half = w[Math.floor(w.length / 2)].at;
+    const play = playInto(page, t, w.map((e) => ({ ...e, at: e.at + 60 })));
+    await page.waitForFunction((ms) => performance.now() > ms, t.zero + half + 400);
+    const live = await marks(page, 'mk-live');
+    await play;
+    await resultLine(page);
+    const res = await marks(page, 'mk-layer');
+    console.log(`60 ms late #${k + 1}:`, { live, res });
+    if (live.notes) expect(live.ticked, 'live: every settled note ticked').toBe(live.notes);
+    expect(res.notes).toBeGreaterThan(3);
+    expect(res.ticked, 'result: every note ticked').toBe(res.notes);
+    expect(res.late).toBe(res.ticked);
+    await expect(page.locator('[data-lat-lag]'), '60 ms is within a habit: no calibration offer').toHaveCount(0);
+    lateRuns.push(res);
+    if (k === 0) await page.screenshot({ path: `${SHOT}/late-60-result.png` });
+  }
+  expect(lateRuns[1].ticked).toBe(lateRuns[1].notes);
+
+  // 4. 160 ms behind (an uncalibrated sound delay): every note still marked, and one line offers calibration
+  t = await nextTake(page, t.zero);
+  await playInto(page, t, asWritten(t).map((e) => ({ ...e, at: e.at + 160 })));
+  await resultLine(page);
+  const far = await marks(page, 'mk-layer');
+  console.log('160 ms late:', far);
+  expect(far.ticked).toBe(far.notes);
+  const lag = page.locator('[data-lat-lag]');
+  await expect(lag).toHaveCount(1);
+  expect(Number(await lag.getAttribute('data-lat-lag'))).toBeGreaterThanOrEqual(140);
+  await expect(lag.locator('[data-lat-lag-cal]')).toHaveText('Calibrate timing');
+  await page.screenshot({ path: `${SHOT}/late-160-offer.png` });
 });

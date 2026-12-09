@@ -461,7 +461,7 @@
   padding: 4px;
   display: grid;
   place-items: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 .bingo-cell.on {

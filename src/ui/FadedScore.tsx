@@ -7,8 +7,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Drill } from '../engine/drills/types';
 import type { Fade } from '../engine/presentation';
-import { ChordChart } from './ChordChart';
-import type { ChartCell } from '../engine/drills/chartCells';
 import { hearable, playDrill } from './HearDrill';
 import { piano } from './services';
 import { Icon } from './icons';
@@ -22,11 +20,58 @@ const FADE_WORD: Record<Fade, { en: string; he: string }> = {
   none: { en: 'From memory', he: 'מהזיכרון' },
 };
 
-/** The bars of an item with the now-cue (the same chart the ear items use). */
-function Bars({ drill, beat, lang }: { drill: Drill; beat: number; lang: Lang }) {
+/**
+ * L-086 (owner x3, 2026-12-03/06/09): the passage heard without notation, drawn as its real length. One strip of the
+ * real bars (widths by their beats, the last bar as long as it really is), and inside them one block per onset as long
+ * as its written value (rhythm only, never pitch: by ear stays by ear). A playhead moves with the sound heard (Listen)
+ * and with the take's beat; blocks behind it fill. Time always runs left to right (dir ltr, in Hebrew too).
+ */
+export function PhraseStrip({ drill, beat }: { drill: Drill; beat: number }) {
   const meter = drill.meter || 4;
-  const bars = Math.max(1, Math.ceil(drill.beats / meter - 1e-6));
-  return <ChordChart cells={Array.from({ length: bars }, (): ChartCell => ({ role: 'you' }))} meter={meter} beat={beat} lang={lang} size={bars > 8 ? 'compact' : 'full'} maxRows={2} attrs={{ 'data-faded-bars': bars }} />;
+  const total = Math.max(drill.beats, ...drill.notes.map((n) => n.beat + n.dur), 1e-6);
+  const nBars = Math.max(1, Math.ceil(total / meter - 1e-6));
+  // one row up to 8 bars, else two balanced rows (never a third: one phone screen)
+  const perRow = nBars <= 8 ? nBars : Math.ceil(nBars / 2);
+  const onsets = new Map<number, number>();
+  for (const n of drill.notes) {
+    const k = Math.round(n.beat * 1000) / 1000;
+    onsets.set(k, Math.max(onsets.get(k) ?? 0, n.dur));
+  }
+  const blocks = [...onsets.entries()].sort((a, b) => a[0] - b[0]).map(([b, d], i, arr) => {
+    const next = i + 1 < arr.length ? arr[i + 1][0] : total;
+    return { b, d: Math.max(0.12, Math.min(d, next - b)) };
+  });
+  const rows: { from: number; to: number }[] = [];
+  for (let r = 0; r * perRow < nBars; r++) rows.push({ from: r * perRow * meter, to: Math.min(total, (r + 1) * perRow * meter) });
+  const at = beat >= 0 ? Math.min(total, beat) : -1;
+  return (
+    <div className="phrase-strip" dir="ltr" data-faded-bars={nBars} data-phrase-strip="1" aria-hidden="true">
+      {rows.map((row, ri) => {
+        const len = Math.max(1e-6, row.to - row.from);
+        const barsHere: number[] = [];
+        for (let b = row.from; b < row.to - 1e-6; b += meter) barsHere.push(b);
+        const head = at >= row.from && at <= row.to + 1e-6 && at >= 0 ? (at - row.from) / len : null;
+        return (
+          <div className="phs-row" key={ri} style={{ width: `${(len / (perRow * meter)) * 100}%` }}>
+            {barsHere.map((b) => (
+              <span key={b} className="phs-bar" style={{ left: `${((b - row.from) / len) * 100}%`, width: `${(Math.min(meter, row.to - b) / len) * 100}%` }} />
+            ))}
+            {blocks
+              .filter((x) => x.b >= row.from - 1e-6 && x.b < row.to - 1e-6)
+              .map((x) => (
+                <span key={x.b} className={`phs-note${at >= 0 && x.b <= at + 1e-6 ? ' on' : ''}`} style={{ left: `calc(${((x.b - row.from) / len) * 100}% + 1px)`, width: `calc(${(Math.min(x.d, row.to - x.b) / len) * 100}% - 2px)` }} />
+              ))}
+            {head !== null && <span className="phs-head" style={{ left: `${head * 100}%` }} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The bars of an item with the now-cue (the same strip as by ear). */
+function Bars({ drill, beat }: { drill: Drill; beat: number; lang: Lang }) {
+  return <PhraseStrip drill={drill} beat={beat} />;
 }
 
 export function ShowNotesButton({ lang, onShow }: { lang: Lang; onShow: () => void }) {
@@ -45,6 +90,8 @@ export function ShowNotesButton({ lang, onShow }: { lang: Lang; onShow: () => vo
 export function FadedScore({ drill, fade, byEar, shown, onShow, beat, lang, bpm, full, rhythm, result, clean, counting, autoListen = true }: { drill: Drill; fade: Fade; byEar: boolean; shown: boolean; onShow: () => void; beat: number; lang: Lang; bpm: number; full: React.ReactNode; rhythm?: React.ReactNode; result?: boolean; clean?: boolean; /** The count-in is running: a listening playback stops. */ counting?: boolean; /** By ear: play the item once when the card opens. */ autoListen?: boolean }) {
   const he = lang === 'he';
   const [playing, setPlaying] = useState(false);
+  // the beat heard while Listen plays (playDrill's onBeat: the audio heard, one frame ahead)
+  const [heardBeat, setHeardBeat] = useState(-1);
   const ac = useRef<AbortController | null>(null);
   const listen = async () => {
     ac.current?.abort();
@@ -54,11 +101,14 @@ export function FadedScore({ drill, fade, byEar, shown, onShow, beat, lang, bpm,
     setPlaying(true);
     try {
       await piano.unlock();
-      await playDrill(drill, bpm, a.signal);
+      await playDrill(drill, bpm, a.signal, (b) => setHeardBeat(b));
     } catch {
       /* stopped */
     }
-    if (ac.current === a) setPlaying(false);
+    if (ac.current === a) {
+      setPlaying(false);
+      setHeardBeat(-1);
+    }
   };
   const hiddenEar = byEar && !shown && !(result && clean);
   useEffect(() => {
@@ -84,7 +134,7 @@ export function FadedScore({ drill, fade, byEar, shown, onShow, beat, lang, bpm,
           )}
           <ShowNotesButton lang={lang} onShow={onShow} />
         </div>
-        {!result && <Bars drill={drill} beat={beat} lang={lang} />}
+        {!result && <Bars drill={drill} beat={playing && heardBeat >= 0 ? heardBeat : beat} lang={lang} />}
       </div>
     );
   if (fade === 'rhythm' && rhythm)
