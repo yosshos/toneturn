@@ -8,7 +8,7 @@ import type { SungFrame } from '../engine/sing';
 import { BLIND_REF, diatonicPos, lineTier, lowVoice, sungLinePoints, sungPiece, timeToQ } from '../engine/sungLine';
 import { layoutPiece, type LayoutBar } from '../engine/piece/layout';
 import { ScoreView, type SungOverlay } from './ScoreView';
-import { sungStaffView, type StaffShow, type StaffVf } from './sungStaffView';
+import { sungLineLayout, sungMaxHeight, sungStaffView, type StaffShow, type StaffVf } from './sungStaffView';
 import { vexflowReady } from './vexflowLoad';
 
 export interface SungStaffProps {
@@ -46,9 +46,6 @@ export interface SungStaffProps {
   onReady?: () => void;
 }
 
-/** Target size of a staff space (px): a phone, a wider screen. */
-const SPACE_PX = (w: number) => (w < 500 ? 13 : 15);
-
 export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, marks, hideNotes, range, meter, lang, onNote, selected, playTime, live = false, onReady }: SungStaffProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 360 : Math.min(window.innerWidth, 720) - 32));
@@ -62,14 +59,10 @@ export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, 
   const onsetsKey = pulse.onsets.join(',');
   const sp = useMemo(() => sungPiece(targets, pulse.onsets, pulse.length, pulse.beat, { run, shift }), [targets.join(','), onsetsKey, pulse.length, pulse.beat, run, shift]); // eslint-disable-line react-hooks/exhaustive-deps
   const end = useMemo(() => ({ s: pulse.length, q: sp.endQ }), [pulse.length, sp.endQ]);
-  // the drawing's width a bar: a staff space of ~13 px on a phone, never too tight for the notes of a bar
-  const bars = sp.piece.bars.length;
-  const perBar = (b: number) => sp.piece.notes.filter((n) => n.bar === b).length;
-  const dense = Math.max(...sp.piece.bars.map((_, b) => perBar(b)));
-  const need = (k: number) => 90 + k * 15;
-  const total = (width * 10) / SPACE_PX(width);
-  const perLine = bars >= 2 && total / 2 >= need(dense) ? 2 : 1;
-  const units = Math.round(Math.max(total / perLine, need(dense)));
+  // the drawing's width a bar: a staff space of ~13 px on a phone, never too tight for the notes of a bar, and the
+  // whole line inside the staff's height (sungLineLayout)
+  const perBar = sp.piece.bars.map((_, b) => sp.piece.notes.filter((n) => n.bar === b).length);
+  const { perLine, units } = sungLineLayout(width, perBar, sungMaxHeight(typeof window === 'undefined' ? 720 : window.innerHeight));
   // SPEC-EAR-SUNG-CHORD §3.2.3: the stand-in until VexFlow draws (or when it cannot), never swapped mid-take
   const [vf, setVf] = useState<StaffVf>('loading');
   const prevShow = useRef<StaffShow | null>(null);

@@ -1252,13 +1252,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       <button className="icon-btn" onClick={back} aria-label={tx.back}>
         <Icon k="back" />
       </button>
-      {lib && <ComposerPortrait k={lib.composerKey} size={32} />}
+      {lib && (
+        <span className="pc-portrait">
+          <ComposerPortrait k={lib.composerKey} size={32} />
+        </span>
+      )}
       {/* §6.7: the title in two lines at most (20 px), the composer, catalogue and level in a 13 px line under it */}
       <div className="pc-title">
         <h1 dir="auto">{p.title}</h1>
         {(p.composer || lib) && (
-          <small dir="auto">
-            {[p.composer, lib?.catalogue, lib ? `${he ? 'רמה' : 'Level'} ${lib.level}` : null].filter(Boolean).join(' · ')}
+          <small dir={he ? 'rtl' : 'ltr'}>
+            {/* no level here (the state line under the strip says the credited level; two "Level N" lines confused), the catalogue isolated (an LTR "Op. 100 No. 2" inside a Hebrew line kept losing its "Op." to the bidi order) */}
+            {[p.composer, lib?.catalogue ? <bdi key="cat" dir="ltr" style={{ whiteSpace: 'nowrap' }}>{lib.catalogue}</bdi> : null].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]))}
           </small>
         )}
       </div>
@@ -1344,14 +1349,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
             </p>
           )}
           <h2 className="cl-sub">{he ? 'המפה' : 'The map'}</h2>
-          <ol className="cl-map" data-piece-map={segs.length}>
+          {/* the map as a proportional strip (no text in the segments: labels never fit a long piece), one caption below */}
+          <ol className="cl-map" data-piece-map={segs.length} aria-label={he ? 'מפת הקטעים' : 'The parts of the piece'}>
             {segs.map((c) => (
-              <li key={c.id} className={c.kind === 'spot' ? 'spot' : ''} style={{ ['--w' as string]: c.to - c.from + 1 }}>
-                <span dir="ltr">{barLabel(p, c.from, c.to, lang)}</span>
-                {c.kind === 'spot' && <small>{tx.spot}</small>}
+              <li key={c.id} className={c.kind === 'spot' ? 'spot' : ''} style={{ ['--w' as string]: c.to - c.from + 1 }} title={`${barLabel(p, c.from, c.to, lang)}${c.kind === 'spot' ? ` · ${tx.spot}` : ''}`}>
+                <span className="sr-only">{barLabel(p, c.from, c.to, lang)}{c.kind === 'spot' ? ` · ${tx.spot}` : ''}</span>
               </li>
             ))}
           </ol>
+          <p className="field-hint cl-map-cap" data-piece-map-cap="1">
+            {he ? `${segs.length} קטעים` : `${segs.length} parts`}
+            {segs.filter((c) => c.kind === 'spot').map((c) => <span key={c.id}> · {tx.spot}: <bdi dir="ltr">{barLabel(p, c.from, c.to, lang)}</bdi></span>)}
+          </p>
           <p className="field-hint">{flow.timing === 'flexible' ? (he ? 'יצירה גמישה: הזמן נמדד לפי הטמפו שלכם, עם רובטו.' : 'A flexible piece: timing follows your own tempo, rubato allowed.') : he ? 'הזמן נמדד לפי הקליק.' : 'Timing follows the click.'}</p>
           <div className="cl-meet-go">
             <HearButton drill={whole} bpm={plan.target} lang={lang} />

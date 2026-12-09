@@ -439,11 +439,16 @@ html[data-motion='reduced'] .back-to-step {
   border-radius: 14px;
   padding: 4px 0;
 }
+/* Phone fit (overflow.spec, 320 px): the staff takes the wrap's width (a 300 px floor scrolled it sideways in the
+   288 px a 320 px screen leaves) and at most a share of the screen's height (a short line drew ~150 px tall and pushed
+   a three-line question past the screen). The drawing keeps its proportions inside (meet), so a tap's line / space,
+   read from the height, is unchanged. */
 .staff-pad {
   display: block;
-  min-width: 300px;
+  min-width: 0;
   width: 100%;
   height: auto;
+  max-height: clamp(100px, 18vh, 180px);
   touch-action: manipulation;
 }
 .staff-pad .staff-line {
@@ -2335,10 +2340,11 @@ button.chip.on {
 .score-view.sung .score-inner { isolation: isolate; }
 .score-view .score-sung { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: -1; }
 .score-view.hide-notes .vf-stavenote, .score-view.hide-notes .vf-beam, .score-view.hide-notes .vf-stavetie, .score-view.hide-notes .vf-stem { visibility: hidden; }
-.sung-staff { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.sung-staff .score-view { max-height: max(180px, min(44vh, calc(100vh - 530px))); }
+/* the staff's height budget: SungStaff lays the whole line out inside it (sungMaxHeight in sungStaffView.ts mirrors it) */
+.sung-staff { --sung-max: max(150px, min(44vh, calc(100vh - 550px))); display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.sung-staff .score-view { max-height: var(--sung-max); }
 /* SPEC-EAR-SUNG-CHORD §3.2.3: the drawing's box is kept before VexFlow draws; the stand-in staff covers it until then (or when it fails) */
-.sung-staff .sung-stage { position: relative; width: 100%; max-height: max(180px, min(44vh, calc(100vh - 530px))); }
+.sung-staff .sung-stage { position: relative; width: 100%; max-height: var(--sung-max); }
 .sung-staff .sung-standin { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 12px; background: #fff; color: #111; pointer-events: none; }
 .sung-staff .sung-standin svg { display: block; width: 100%; height: auto; }
 .sung-standin .standin-line, .sung-standin .standin-bar, .sung-standin .standin-ledger { stroke: #111; stroke-width: 1; }

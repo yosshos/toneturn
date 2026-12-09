@@ -323,13 +323,19 @@
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 10px;
+  /* a long line (6–8 degrees) shares the row on a 320 px phone instead of running off it (overflow.spec) */
+  gap: clamp(4px, 2.5vw, 10px);
   justify-content: center;
+  width: 100%;
+  min-width: 0;
 }
 .seq-target {
-  width: 64px;
-  height: 76px;
-  border-radius: 18px;
+  flex: 0 1 64px;
+  min-width: 0;
+  aspect-ratio: 64 / 76;
+  /* and a share of the screen's height: the row sits under the sung staff (one phone screen at 390 px too) */
+  max-height: min(76px, 7.5vh);
+  border-radius: clamp(10px, 4vw, 18px);
   display: grid;
   place-items: center;
   align-content: center;
@@ -337,7 +343,8 @@
   border: 3px solid transparent;
 }
 .seq-target b {
-  font-size: 2rem;
+  font-size: clamp(1.3rem, min(7vw, 4vh), 2rem);
+  line-height: 1;
   font-weight: 900;
   color: var(--lilac);
 }
