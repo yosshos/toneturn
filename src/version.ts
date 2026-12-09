@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.16',
+    date: '2026-12-09',
+    en: ['Piece coach: the weakest bar comes first, a visit ends after 3 clean takes, one or two lagging bars no longer block new bars, and the run tempo climbs after clean runs; one line says what opens new bars', 'Piece screen: the catalogue number is always whole, one thin tempo strip, MIDI shown once, tempo shown once, long titles in full', 'Skill map: the next-level line names the level you are ready for; By ear counts fresh passages only; sight-reading clean means 85 percent of notes with no long stop', 'Your own pieces get a one-tap character tag'],
+    he: ['מאמן היצירות: התיבה החלשה קודם, ביקור נגמר אחרי 3 נקיים, תיבה או שתיים שמפגרות לא חוסמות תיבות חדשות, וטמפו הריצה עולה אחרי ריצות נקיות; שורה אחת אומרת מה פותח תיבות חדשות', 'מסך היצירה: מספר הקטלוג תמיד שלם, פס טמפו דק אחד, MIDI פעם אחת, טמפו פעם אחת, כותרות ארוכות במלואן', 'מפת הכישורים: שורת הרמה הבאה מציגה את הרמה שאתה מוכן אליה; נגינה משמיעה סופרת רק קטעים חדשים; קריאה נקייה = 85 אחוז מהתווים בלי עצירה ארוכה', 'ליצירות שלך יש תיוג אופי בלחיצה אחת'],
+  },
+  {
     version: '0.195.15',
     date: '2026-12-09',
     en: ['Practising by ear shows the passage at its real length: real bars, a block per note at its value, a playhead with the sound', 'Icons: no two items on one screen share an icon; Improvise, Styles, Drills, Encore and more redrawn', 'Approach lick 1 follows Barry Harris chromatic scale: no repeated notes at half steps', 'Timing marks are honest again: a new speaker or Bluetooth path asks to calibrate once, and a steady sound delay is named', 'Names on the Skill map never break into single letters; take screens fit small phones; one MIDI line and a Connect MIDI button', 'Measurement wording says sessions, not days'],
