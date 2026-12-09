@@ -24,7 +24,7 @@ import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
-import { missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
+import { isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
@@ -228,6 +228,14 @@ export function gradedUp(at: number, per: number, q: number, o: UpCtx): number {
   const cap = (upLimit(at, per) * 60) / per;
   const under = MAELZEL.filter((g) => g > cur + 0.5 && g <= Math.min(top, cap) + 1e-9);
   let g = under.length ? under[under.length - 1] : MAELZEL.find((x) => x > cur + 0.5);
+  // owner Q12 (2026-12-09): a precise take (L-150: every note right, the timing well inside its limit; tempoRule isPreciseTake) rounds UP to the next mark
+  // when that stays within the step cap (and under a known ceiling): at mid tempi a precise and a sloppy-clean take no
+  // longer land on the same mark. Every other take keeps the mark at or below the wanted pulse.
+  if (isPreciseTake(q, o) && g !== undefined && g < top - 1e-9) {
+    const upMark = MAELZEL.find((x) => x >= top - 1e-9);
+    const ceilBpm = o.ceil && o.ceil > at ? (o.ceil * 60) / per : Infinity;
+    if (upMark !== undefined && upMark <= cap + 1e-9 && upMark <= ceilBpm + 1e-9) g = upMark;
+  }
   if (g === undefined || g > cap + 1e-9) g = Math.min(cap, cur * 1.03);
   const out = Math.round(((g * per) / 60) * 100) / 100;
   return o.target ? Math.min(o.target, out) : out;
