@@ -4,7 +4,7 @@ Doc status: canonical — the map of every docs/SPEC-*.md and who owns what (202
 
 **How to use.** Check this index before you build anything from a spec. The canonical owners are listed first: for a topic, follow the spec named in "Owner topics" of a canonical row. A **partly superseded** spec may be followed except for the sections its `Doc status:` line names; read those in the new home first. A **superseded** or **historical** spec is reasoning and history only: never build from it. Every spec carries a `Doc status:` line under its title, and `tests/specsIndex.test.ts` checks that line, this table and the pinned versions. When a spec's header version changes, the guard fails until its row here and every row that pins it are re-checked and re-pinned. That failure is the signal to re-read the dependents. "Pins" are the versions of the specs a row's status was judged against.
 
-Counts: 34 canonical, 30 partly superseded, 5 superseded, 5 historical (74 specs).
+Counts: 40 canonical, 30 partly superseded, 5 superseded, 5 historical (80 specs).
 
 ## Who owns what
 
@@ -66,6 +66,8 @@ Counts: 34 canonical, 30 partly superseded, 5 superseded, 5 historical (74 specs
 | `SPEC-DESIGN-PASS.he-summary.md` | canonical | — | Hebrew summary of the design pass | — | — |
 | `SPEC-REPERTOIRE-READING.md` | canonical | v1 | repertoire level (3 pieces, 2 keys, character), learned / clean per level, tempo-dependent credit, reading tiers and fresh first contact, promotion rounds | — | — |
 | `SPEC-REPERTOIRE-READING.he-summary.md` | canonical | — | Hebrew summary of repertoire and reading measurement | — | — |
+| `SPEC-AREA-MEASURE.md` | canonical | v1 | one measure for every skill-map area (draft 1, accepted 2026-12-09 with the session rule: sessions ≥ 2 h apart, not days): one evidence model, one rank function, ready → promotion round in every area and course, one retry wait, per-level clean tables, Technique rungs and 2nd-best sub-area, By ear and unseen improvisation as fresh evidence, Time / Touch / Comping measures, Voice rounds, Ear alignment, Sight-reading and character fixes; module coverage (`creditOf` across every module, games per Q9) | — | `SPEC-REPERTOIRE-READING.md` v1; `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-SKILL-MAP.md` v7; `SPEC-VOICE-2.he.md` v9 |
+| `SPEC-AREA-MEASURE.he-summary.md` | canonical | v1 | Hebrew summary of the one area measure, with the owner questions | — | `SPEC-AREA-MEASURE.md` v1 |
 | `SPEC-DESKTOP.md` | partly superseded | — | desktop / wide layout | PM §6.18 (one line) | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-EAR-AND-READING.md` | partly superseded | — | by-ear and from-the-page channels | SM §5.3; LT; PM §3A.1 | `SPEC-SKILL-MAP.md` v7; `SPEC-LEVEL-TEST.md` v2.12; `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-EAR-INTELLIGENCE.he.md` | partly superseded | v2 | Ear course content and pedagogy (§2, §5–§7) | PM §3, §13 A-EI | `SPEC-PROGRESS-MODEL.md` v12.18 |

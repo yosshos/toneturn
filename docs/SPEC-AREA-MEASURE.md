@@ -1,0 +1,655 @@
+# SPEC — One measure for every skill-map area (v1, 2026-12-09)
+Doc status: canonical — draft 1, accepted by the owner 2026-12-09 with the session rule (2026-12-09)
+Version: v1 (draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
+
+**Scope.** Every skill-map area in every course that is not yet specified to REP's standard: Technique and the
+drill-content areas (Harmony & voicings, Comping, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves,
+Fills & form), Time, Touch, Improvisation, By ear, the 7 Voice areas, the Ear rounds, and the Sight-reading and
+Repertoire fixes. When accepted it supersedes SPEC-SKILL-MAP v7 (SM) §4.3–§4.6 and §5.1–§5.3 where they differ, SPEC-VOICE-2
+(V2) §4.3's pass rule, REP §3.4 / §4.2's retry line, and PM §3.2 condition 4 / §3.3 "Retries" only in the counting unit
+of the wait (§2.5). Nothing here changes a level id, item id, axis id or library id.
+
+Evidence grades as in REP: **[V]** checked this session (code or spec read), **[J]** my design judgement, tunable,
+calibrated in §7.3. Code citations are at HEAD `5539b76c4`.
+
+---
+
+## 0. Summary
+
+### 0.1 The key decisions
+
+| # | Decision | § |
+|---|---|---|
+| D0 | **Sessions, not days** (owner 2026-12-09): every "on N days" in measurement becomes "in N sessions ≥ 2 h apart" (`COLD_GAP_H` = 2). Calendar time stays only for the streak and for the forgetting triggers (60-day refresh, Repertoire's 8 weeks / R < 0.7) | §1, §1.1 |
+| D1 | **One evidence model.** Every area is ranked from sticky pass records `{exerciseId, tier, key, at, src}` of one of five kinds: *drill pass* (the owner's pass rule), *cell pass* (Time and Touch cells), *fresh pass* (first-contact attempts: By ear, Sight-reading, unseen improvisation), *piece pass* (REP), *quiz readiness* (Ear trials). The kind decides how a record is earned, never how it is ranked | §2.1 |
+| D2 | **One rank function.** `axisRankStageA` with a named-conditions list (`band`, `character`, `transfer`, `subArea`) is the only code that turns records into a ready tier, for every area including Voice and each Technique sub-area. Ear keeps its readiness test (a statistical test on quiz trials) as its *ready* source | §2.2 |
+| D3 | **One level structure: ready → promotion round → level**, through `promote()` (promotion.ts) in every area of every course, Ear included. Only the round *content* differs, chosen from a registry of five round kinds | §2.4, §4 |
+| D4 | **One retry rule:** after the k-th failed round at (area, tier) the next round counts only after 3·2^(k−1) practice sessions in that area, plus fresh evidence. This is Ear's harness-tested growing cooldown, now counted in sessions everywhere; it replaces the flat 3 days of promotion.ts | §2.5 |
+| D5 | **Tiers come only from `contentTierOf`** (instruments), `voiceTierOf` (voice), `EAR_TIER` (Ear), REP §2.4 (pieces) and REP §3.3 (reading). `itemTier` stops being read by any rank (fixes progressView.ts:108, :166) | §3.3 |
+| D6 | **Technique ranks like SM says:** nps rungs are exercises (pass at `rungBpm`), each sub-area is ranked on its own, the area takes the 2nd-best sub-area (`techniqueRank`, axisRank.ts:224, finally called), and its round draws from the two top sub-areas | §3.3 |
+| D7 | **"Clean" has a per-level table** for every take kind (§3.2): timing tightens with the exercise's level (`tierTiming(contentTier)`), notes stay exact on short items, long items allow one recovered slip per 32 written notes | §3.2 |
+| D8 | **By ear moves to fresh first-contact attempts**, exactly as Sight-reading did (P0 of REP). A memorised phrase never counts | §3.4 |
+| D9 | **Improvisation needs unseen evidence:** `improvLog` is built, unseen block takes become fresh passes, a `transfer` condition requires one from Level 2, and a repeated identical line never counts twice | §3.5 |
+| D10 | **Time, Touch and Comping get their missing measures:** `takeLog` with time cells; Touch lens cells, and Touch is `not-measured` on microphone input; the band condition is wired for Comping and Time | §3.6–§3.8 |
+| D11 | **Voice gets a round and a per-level pitch-and-timing table**; legacy records keep the shown level but no longer make higher tiers ready | §3.9 |
+| D12 | **Fixes:** Sight-reading "clean" = REP §3.4 (spec wins over the drill verdict); untagged pieces fill no character class; PM §2.2's `axisRanks()` is renamed to the real API | §3.11, §3.12, §10 |
+| D13 | **One engine across modules too** (owner 2026-12-09): the key session, by topic, the daily workout, licks, Encore, the piece coach, level tests, rounds, My song and games all hand their takes to one function, `creditOf(take)`. Credit depends only on the item, the take and its role, never on the module. A take that trains several skills credits each area through one documented split, with no double counting | §3A |
+
+### 0.2 The audit findings and their fixes (be critical)
+
+| # | Finding (checked this session) [V] | Where | Fix |
+|---|---|---|---|
+| A1 | Drill areas read `itemTier` (a tempo-derived tier) for exercises and passes, although SM §4.3 forbids it and names `contentTierOf` | progressView.ts:108 (`familyExercises`), :166 (`stageAPasses` resolver) | §3.3: `contentTierOf(levelId, option)`; a test forbids `itemTier` in any rank path |
+| A2 | Scale and arpeggio nps rungs are not exercises; `rungBpm` does not exist in the code | SM §4.3; no `rungBpm` in src | §3.3 rung exercises |
+| A3 | The 2nd-best sub-area rule is not applied; `techniqueRank` has no caller | axisRank.ts:224 | §3.3 |
+| A4 | One clean definition for every level: the `timed` profile needs 100 % of the notes and 0 extra notes everywhere, and the timing limit follows the *player's* tier, not the exercise's | analyze.ts:93; tierBounds.ts:45 | §3.2 per-level table |
+| A5 | Drill areas, Time, Touch, Comping, Improvisation and By ear rise with no promotion round; only Repertoire and Reading have one | progressView.ts:174 vs :252, :304 | §2.4 |
+| A6 | By ear passes on the plain tempo rule (`itemPass`), so a phrase memorised over 20 takes passes. `ear-fresh` takes are tallied, but their first take is never recorded (ladder.ts:313 stores `t0/c0/b0` for `page-sight` only) | progressView.ts:161–174; ladder.ts:313 | §3.4 |
+| A7 | Improvisation: `improvLog`, the unseen block takes and the block tiers of SM §4.6 are not built; the area ranks only from item passes of rule-checked levels, which a memorised line can earn | no `improvLog` in src | §3.5 |
+| A8 | Time: no `takeLog`, so no time cells and no current form. Touch: no lens cells; a microphone learner gets a Touch level from mic takes of `control` levels. Comping / Time: `conditions: ['band']` and `route` are never passed, so the band step never applies | progressView.ts:174; no `takeLog` in src; passLog has no `src`/`click`/`lens` tag (types.ts:1239) | §3.6–§3.8 |
+| A9 | Voice: no round, one cents band for every level (65 ¢ below rating 1300, 60 ¢ above, vocal.ts:393), and `vocal.passed` refs imported as sticky `legacy` records that count for every tier | voicePasses.ts; ui/voiceLegacy.ts | §3.9 |
+| A10 | Ear's round lives in earLevel.ts with a growing cooldown (3·2^(k−1) days, :508) and a 10–30-item SPRT (≈ 3 min, max ≈ 6), while promotion.ts has a flat 3 practice days and ≤ 2-minute rounds | earLevel.ts:508; promotion.ts:162 | §2.4, §2.5, §3.10 |
+| A11 | Sight-reading "clean" contradicts itself: REP §3.4 says notes ≥ 85 % and ≤ 1 restart; the code stores the drill verdict (`c0 = metrics.verdict === 'clean'`, ladder.ts:313), which needs 100 %. The REP §3.3 excerpt tier and tempo factor are not built | readingRank.ts `firstSight` | §3.11 |
+| A12 | An untagged piece counts as class C (`x.cls ?? 'C'`), so two untagged pieces meet the character condition | axisRank.ts:101 | §3.12 |
+| A13 | PM §2.1 / §2.2 / A-SM-4 name `axisRanks()`, which does not exist | PM lines 606, 628–629, 2266 | §10 amendment |
+
+---
+
+## 1. Exact terms (one meaning each, every area)
+
+| Term | Definition |
+|---|---|
+| **Take** | One judged attempt at one exercise item, with one verdict from `verdictOf` (analyze.ts): `clean`, `almost` or `not` |
+| **Clean** | The verdict `clean` under the take kind's profile and the level row of §3.2. One function decides it; the ladder, the pass rule, the round and the feedback line all read the same verdict |
+| **Recovered slip** | A wrong or missing note, or a hesitation under 1 beat, after which the next 2 beats are on time with no restart (REP §2.5.1). Never in the last bar of the item |
+| **Stop** | A gap with no onset longer than 1 beat at the take's tempo where the score has no rest or fermata (REP §2.5.1). A stop makes a timed take `not` |
+| **Timed take** | A take judged against a click or pulse at a tempo. **Untimed** (rubato stage, wait mode) takes are practice and never write a pass entry: *rubato then tempo* is a practice order, not a pass route |
+| **Session** | A practice session in a course is a run of takes in that course. A new session starts after a gap of ≥ `COLD_GAP_H` = 2 hours with no take in that course (a constant, calibrated in §7.3). "In N sessions" always means N sessions ≥ 2 h apart, so a flurry of short logins is one session |
+| **Measuring take** | The first take of an item in a later session, at last time's finishing tempo, right after the declared warm-up (warmUp.ts; owner Q44/Q46) |
+| **Cold** | The first take of that exercise in a session, ≥ 2 h (`COLD_GAP_H`) after that exercise's last take, possibly after a declared warm-up on other material at ≤ 85 % of the target (`passCold`, ladder.ts:79) |
+| **Drill pass** (owner's pass rule, in sessions) | Measured items: 2 clean measuring takes at ≥ 95 % of the target tempo in 2 sessions. Unmeasured items: 3 clean takes at ≥ 95 % in ≥ 2 sessions, one cold in a later session than the one where the target was first reached. **One-session passes:** the session's first take clean and cold at ≥ 120 % of the target (margin), or another key of the exercise in its fingering group passed first and that session's cold or measuring take is clean at the full target (retention). `itemPass`, ladder.ts:126; **subject to the pass-rule leak fix** (§7.2) |
+| **Cell pass** | Keyless Time or Touch cell: ≥ 3 qualifying takes in ≥ 2 sessions (SM §5.1, §5.2). Same counts as the drill pass, no tempo share (cells are about time and touch, not speed) |
+| **Fresh attempt** | The first take of a novel item whose key-relative fingerprint was never taken, heard as a demo, listened to or probed (SM §5.3 R3, R5; REP §3.1). One per fingerprint, ever. A transposed repeat is not fresh |
+| **Fresh pass** | Per exercise and tier: over the fresh attempts, the posterior P(p ≥ 0.6) ≥ 0.95 with ≥ 8 attempts in ≥ 3 sessions (`READING_PASS`, measure/readingPass.ts), renamed `FRESH_PASS` and shared by By ear, Sight-reading and unseen improvisation |
+| **Exercise** | One drill level (+ option or spec group where tiers differ, + nps rung), key-free (SM §4.4). Reading and By ear: one per level under the `read:` / `ear:` prefix. Pieces: `rep:<pieceKey>`. Ear: one topic level |
+| **Tier** | The exercise's content level 0–8 (voice 0–7) from the one table of D5 |
+| **Ready at t** | The tier test (§2.3 items 1–3) holds at t on the sticky records |
+| **Round** | A short cold check at the ready tier, of the area's round kind (§4). Passing makes t the level (and every level below) |
+| **Level** | The highest tier whose round passed, or the stored high-water. Never falls (P1). Level 0 needs no round (§2.4) |
+| **Retry** | Any round at (area, t) after a failed one there, until a round at ≥ t passes |
+| **Refresh** | A round at the current level offered after 60 days without a take in the area; it confirms, never lowers (§2.6) |
+| **Not measured** | The area cannot be judged on this input or setup; it shows one line and no number, and is outside the course majority (§2.8) |
+| **Credit-down** | A record at tier T also meets "≥ 1 pass at tier t" for every t < T (today Repertoire only; §2.3) |
+
+### 1.1 Why sessions, and why 2 hours (research note)
+
+- The ≥ 24 h retention test is a research convention for letting transient performance effects (fatigue, warm-up,
+  short-term memory of the passage) fade before judging learning (Schmidt & Lee, *Motor Learning and Performance*;
+  Kantak & Winstein 2012, *Behav. Brain Res.*; Soderstrom & Bjork 2015, *Perspect. Psychol. Sci.*) [V2]. It is not a
+  finding that learning needs a night.
+- Fatigue effects fade within minutes to hours (a 2015 nap study indexed at NLM) [V2].
+- Sleep-linked offline gains are mixed: replications show sleep stabilises more than it enhances, and morning-trained
+  performance decayed over 12 h awake and recovered after sleep (PMC4412892) [V2]. So a same-day later session is, if
+  anything, a **harder** test, not an inflated one.
+- A ≥ 2 h gap removes the main inflation risk (warm-up and short-term memory of the passage) [J].
+- **Forgetting triggers stay in calendar time** (the 60-day refresh, Repertoire's 8 weeks / R < 0.7): they model decay
+  with elapsed time, which sessions do not measure.
+- Calibration: §7.3 compares cold takes after a 2–4 h gap with cold takes after ≥ 12 h on the owner's two accounts.
+
+---
+
+## 2. The one engine
+
+### 2.1 One evidence model
+
+| Kind | Earned by | Areas | Record id |
+|---|---|---|---|
+| **Drill pass** | `itemPass(…).target` on a full-click, lens-free, MIDI-or-comparable entry (§3.2) at the exercise's target (or `rungBpm` for a rung) | Technique sub-areas, Harmony & voicings, Comping, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves, Fills & form, Time and Touch families, rule-checked improvisation levels, Voice levels | the exercise id |
+| **Cell pass** | §1 cell pass over `takeLog` entries | Time cells (T2–T3), Touch lens cells (≤ T3) | `cell:<kind>:<cond>:<tier>` |
+| **Fresh pass** | `FRESH_PASS` over fresh attempts | By ear, Sight-reading, unseen improvisation blocks, voice Sight-reading | `ear:<level>`, `read:<level>`, `blk:<course>:<blockTier>` |
+| **Piece pass** | REP §2.5 learned at u | Repertoire; transfer records `xfer:` on Technique / Solo / Touch (REP §2.9) | `rep:<pieceKey>`, `xfer:<family>:<tier>` |
+| **Quiz readiness** | PM §3.2 readiness over `EarTrial`s | the 6 Ear areas | none: Ear readiness is per tier, not per record (one line why: quick-answer trials are a statistical sample, not repeatable takes) |
+
+Every record is sticky (merged by union, earliest `at`; `rep:` by max tier) in `ax:<course>:pass:<axis>` (SM §4.8). A
+record never disappears and never lowers a level.
+
+### 2.2 One rank function
+
+`axisRankStageA` (axisRank.ts) with `conditions: AxisCondition[]` where
+
+```ts
+export type AxisCondition = 'band' | 'character' | 'transfer' | 'subArea';
+```
+
+| Condition | Areas | Meaning at tier t (waived when no available exercise can meet it at t, as the band step) |
+|---|---|---|
+| `band` | Comping (all instruments), Time / Time & groove | from t ≥ 2: ≥ 1 passing take with the band heard on an exercise in t's range (SM §4.4), route-waived for display only |
+| `character` | Repertoire | REP §2.6 item 3, with §3.12's fix |
+| `transfer` | Improvisation | from t ≥ 2: ≥ 1 fresh `blk:` record at a tier ≥ lo of t's range (§3.5) |
+| `subArea` | Technique | not a per-tier condition: the area's ready tier is `techniqueRank` over the sub-areas' ready tiers (§3.3) |
+
+No other module derives a level (sweep `am-one-engine`, §7.1).
+
+### 2.3 The ladder in one rule (every area)
+
+An area **stands at Level t** when **all** hold:
+1. **Hardest items beaten.** ≥ min(3, |E(t)|) distinct exercises with a sticky record at tiers ≥ lo of t's range
+   (`rankRange`), at least one of them at exactly t (Repertoire: at ≥ t, credit-down), and ≥ 2 distinct exercises
+   (fix 1).
+2. **Breadth of keys** (keyed areas only): those records in ≥ min(2, |keys available|) distinct keys.
+3. **The area's condition** (§2.2), if it applies at t.
+4. **The round at t passed** (§4), in a later session than the one where t became ready.
+
+Items 1–3 make t **ready**; item 4 promotes. Nothing else enters: no minutes, XP, take counts or placement (placement
+sets only the hollow Placed marker and the entry ceiling). Ear replaces items 1–2 with its readiness test (PM §3.2).
+
+**Worked: "Piano Technique Level 3 done."**
+- *Scales* sub-area: `scales-3` home (T2), its rung at T3 passed at `rungBpm(d, 3)`, `k-modes-2` (T3) passed, both in C
+  and G → scales ready at 3.
+- *Independence*: `fingers-7` (T3), `fingers-8` (T4, rung tier), `k-indep-2` (T3) in C and F → independence ready at 3.
+- *Arpeggios*: only T1 passes → ready at 1.
+- 2nd best of {3, 3, 1} = 3 → **Technique ready at 3**. The bar shows "Level 3 ready · a 2-minute check confirms it".
+- The round (a later session): three cold takes, from scales and independence, ≥ 2 clean and none "not" → **Level 3**.
+- Had independence stood at 2, the bar would say "Next: Level 3 · Independence: 1 of 3 exercises".
+
+### 2.4 Ready → round → level (one module)
+
+`promote()` (promotion.ts) becomes the only path from ready to level, for every area:
+
+```ts
+export type RoundKind = 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'performance' | 'ear-sprt';
+export interface RoundRecord { id: string; course: CourseId; area: string; t: number; kind: RoundKind; deviceId: string;
+  startedAt: number; session: string; status: 'open' | 'abandoned' | 'passed' | 'failed' | 'closed'; retry: boolean;
+  takes: { exerciseId: string; key: number | null; verdict: Verdict }[]; shown: boolean }
+```
+
+- **Ear's `EarRound` becomes a `RoundRecord` with `kind: 'ear-sprt'`** and its extra SPRT fields; its store keeps the
+  row `ax:ear:log:round:<area>` and its merge. Instrument and voice rounds use `ax:<course>:log:round:<area>` with the
+  same merge (status order passed > failed > closed > abandoned > open; or-ed flags). Repertoire and Reading may keep
+  reading their rounds from their logs (as built) but write a `RoundRecord` too, so one reader serves every area.
+- **Level 0 has no round** [J]: the first level is never held behind a check, and a beginner's first row is never empty
+  (no-discouraging-zeros).
+- **The round is offered, never forced**: as a short block at the start of a session in that course (the cold rule,
+  §4), or from the row's "Check now". Declining is never a miss; it is offered again in the next session.
+- **Copy (one line):** "Level 3 ready · a 2-minute check confirms it" / Ear "· a 3-minute check". Fail: "Not this time.
+  Keep practising and the check comes back." Never "failed", never a lower number.
+
+### 2.5 One retry rule
+
+After the k-th failed (or closed-while-losing, Ear) round at (area, t), a new round at t counts only when both hold:
+- **Wait:** 3·2^(k−1) **practice sessions in that area** (3, 6, 12, 24, …) since the failed round, sessions counted
+  only when ≥ 2 h apart. `retryWait(k)` moves
+  to promotion.ts; earLevel.ts's `cooldownDays` re-exports it. k resets when a round at ≥ t passes. Records older than
+  365 days compact into the per-(area, t) summary (PM §3.3).
+- **Fresh evidence** since the failed round: Ear, fresh readiness (PM §3.2 condition 4, unchanged); drill and voice
+  areas, ≥ 1 clean measuring take at tier ≥ t in each of 2 sessions; fresh areas, ≥ 4 new fresh attempts at tier ≥ t;
+  Repertoire, one clean cold run of a piece credited ≥ t.
+
+**Why one growing wait:** PM §3.3 measured that a flat cooldown lets a learner whose practice reads higher than the
+round (gap cells) reach 27–33 % false promotion in a year; the growing wait brought it under 10 %. A cold-takes round
+is also a lottery for a borderline learner (§7.2), so the same protection applies. **What changes for Ear:** the wait is
+counted in practice sessions of the area, not calendar days, and readiness needs n ≥ 20 in ≥ 3 sessions (was 3 days).
+The false-promotion and time gates **must be re-run** (`measure/ear-gate.py`, with session counts); a session can be
+shorter than a day, so this is a real change to check, not a formality.
+
+### 2.6 Decay and refresh (levels never fall)
+
+| Area kind | Refresh trigger | Refresh | While in "refresh" |
+|---|---|---|---|
+| Every area except Repertoire | 60 days with no take in the area (PM A-EI-3's Ear rule, extended) [J] | the area's own round at the current level, offered once; the row reads "Back after a break · a short check refreshes it" | a round for the next tier is offered only after the refresh passes; practice content still rises (§2.7) |
+| Repertoire | REP §2.7 per piece (8 weeks or R < 0.7) | one cold run | REP §2.7 |
+| Exercise level (inside any area) | FSRS / the coach's maintenance gap | a due review in selection | — |
+
+A failed refresh changes nothing shown; it sets the area's next round to wait by §2.5. Never shown: a falling level,
+"forgotten", a count of overdue items in red.
+
+### 2.7 Challenge rises even when the rank lags
+
+- The **offer gate** ceiling (PM §15.2 (a)) for an area is `max(level, ready) + 1`, not `level + 1`: a ready tier opens
+  the next tier's content before its round (amendment A-AM-3, §10).
+- Within a tier, the tempo ladder, the rung ladder and the Ear Elo keep rising on clean takes, whatever the row shows
+  (key-session-must-develop; PM §3.3 G5-ch).
+- A failed round lowers nothing and holds nothing back in practice: it only delays the shown number.
+- Sweep `am-challenge-rises` (§7.1): a learner held at the same level for 60 days with clean takes sees the served
+  tier or tempo rise in every 14-day window, in every area.
+
+### 2.8 Not measured
+
+| Area | When | Row line (en / he) |
+|---|---|---|
+| Touch (piano) | the learner's input is the microphone, or no MIDI take in the area ever | "Not measured with the microphone (MIDI only)" / "לא נמדד במיקרופון (MIDI בלבד)". A MIDI level earned before stays, marked "measured on MIDI" |
+| Repertoire | bass, drums, voice until a piece source exists (REP Q1) | REP §6 |
+| Voice Expression | takes with AGC on (`agc === true`) never count; a device that cannot turn AGC off | "Not measured on this microphone (automatic gain)" |
+| Improvisation (gated) | SM §2.6 gate (no improvisation style and no scored take) | hidden, outside the majority (unchanged) |
+| Chord-melody | `opens-later` (SM §4.5) | unchanged |
+| Ear Improvisation | `placed-only` (PM §3.4) | unchanged |
+| Time on microphone | **measured**, with the microphone thresholds (`bassThresholds(band, mic)`, `IOI_FLOOR_MS.mic`); a piano microphone take with chords counts only its single-line onsets [J] | — |
+
+A not-measured area is outside the course majority (`isCounted`), has no radar point, and never shows "0".
+
+---
+
+## 3. Area by area
+
+### 3.1 The master table
+
+| Area (courses) | Evidence unit | Take → tier | Pass | Area condition | Round kind |
+|---|---|---|---|---|---|
+| Technique / Rudiments (all instruments) | drill pass; nps rung = own exercise | `contentTierOf`; rung → its rung tier | drill pass at target / `rungBpm` | `subArea` (2nd best; drums one sub-area) | cold-takes |
+| Harmony & voicings, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves, Fills & form | drill pass | `contentTierOf` | drill pass | none (Chord-melody `opens-later`) | cold-takes |
+| Comping | drill pass | `contentTierOf` | drill pass | `band` | cold-takes (one take with the band when a source and route exist) |
+| Time / Time & groove | drill pass of time families + cell pass | `contentTierOf`; cells T2–T3 | drill pass; cell pass | `band` | cold-takes |
+| Touch (piano) | drill pass of `control` / `k-pedal` + lens cells; MIDI only | `contentTierOf`; lens cell = min(host tier, 3) | drill pass; cell pass | none | cold-takes (MIDI) |
+| Improvisation (instruments, voice scat) | drill pass of rule-checked levels + fresh `blk:` passes | `contentTierOf`; block tier (SM §4.6 table) | drill pass with rule checks; `FRESH_PASS` on unseen blocks | `transfer` from T2 | unseen-blocks |
+| By ear (instruments) | fresh attempts | `contentTierOf`, −1 if heard slowed below 0.75× | `FRESH_PASS` | none | fresh-items |
+| Sight-reading (instruments, voice) | fresh attempts | REP §3.3 R (tier × tempo factor) | `FRESH_PASS` | none | fresh-items |
+| Repertoire | piece pass | REP §2.4 | REP §2.5 | `character` | performance |
+| Voice Pitch, Time, Range & agility, Expression & control, Harmony | drill pass of sung levels | `voiceTierOf` | V2 warm rule made a drill pass (§3.9) | none | cold-takes (sung) |
+| Ear (6 areas) | quiz trials | `EAR_TIER` | PM §3.2 readiness | — | ear-sprt |
+
+### 3.2 What counts as clean, per level (the one table)
+
+The verdict function is unchanged (`verdictOf`); what changes is that **the limits come from the exercise's content
+tier t**, not from the player's tier, so a beginner on a Level-6 item is held to Level-6 timing and the ladder, the
+pass and the round agree.
+
+**Instrument timed takes** (profiles `timed` and `harris`):
+
+| Exercise level t | Notes right | Extra notes | Recovered slips | Timing: onset SD / IOI CV, share of the note gap (`tierTiming(t)`) | Hands together | Stops |
+|---|---|---|---|---|---|---|
+| 0–1 | all | 0 | ≤ 1 per full 32 written notes (so 0 on items under 32) | 12 % / 15 % | `thresholds(band).hands` (tempo band, unchanged) | 0 |
+| 2–3 | all | 0 | same | 9 % / 11 % | same | 0 |
+| 4–5 | all | 0 | same | 7 % / 8 % | same | 0 |
+| 6–8 | all | 0 | same; none on a rung above the item's home tier | 5.5 % / 6 % | same | 0 |
+
+- "All notes right" counts a recovered slip as allowed; a second slip in the same 32 notes is `almost`.
+- `harris` (rule-checked lines) keeps its rule-hit share (≥ 90 %, analyze.ts:95) at every level: the rule, not the
+  notes, is what the line is judged on; the timing column applies.
+- Touch, voice, by-ear, reading and improvisation rows are in their sections; Time adds `driftOk` / `swingOk` (§3.6).
+- The slip allowance and the timing values per level are [J] (the timing values are SPEC-COACH-2 §5's, re-keyed from
+  player tier to exercise tier). Calibrate in §7.3.
+
+### 3.3 Technique and the drill-content areas
+
+| Part | Rule |
+|---|---|
+| Exercises | One per level (+ option group), tier `contentTierOf(levelId, option)`. **Rung exercises**: each nps rung of a Technique scale / arpeggio row above the level's home tier is its own exercise `<levelId>#r<t>` at tier t (`rungTiers`, topLadder.ts:586; bass at its home and RSL steps T2, T3, T5, T8). Rungs inside content areas (`b-chord`, `g-harm-1`) count once at their home tier (SM §4.3) |
+| `rungBpm` (new) | `rungBpm(d, t) = wholeBpm(rungTargetNps(t, inst, factor) × 60 / notesPerBeat(d), itemTargetBpm(d))` (SM §4.3; `rungTargetNps` stages.ts:106; `wholeBpm` ladder.ts:196). The rung passes by `itemPass(st, start, rungBpm(d, t))` on the cell's main item |
+| Pass entries that count | full click, no lens, not a band take (SM §4.3, A.3), and comparable input. passLog entries gain `click`, `lens`, `src` tags (§5); untagged older entries count as full click, no lens, MIDI |
+| Sub-areas | SM Appendix A.1 (piano scales / arpeggios / independence; guitar scales / arpeggios / picking hand / fretting hand; bass scales / plucking hand / fretting hand; drums one). Each sub-area runs `axisRankStageA` on its own exercises; transfer records (REP §2.9) count in their sub-area at 0.5 weight in current form only |
+| Area ready | `techniqueRank(subReadyTiers)`: the 2nd-best sub-area's ready tier; one sub-area → that one. The bar names the sub-area that holds it back |
+| Round | cold-takes, ≥ 1 take from each of the two highest sub-areas, the third from the one holding the rank |
+| Other drill-content areas | the same minus sub-areas: Harmony & voicings, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves, Fills & form |
+
+### 3.4 By ear (fixes A6)
+
+| Part | Rule |
+|---|---|
+| Evidence | fresh attempts only: the item's first `ear-fresh` take. ladder.ts writes `t0 / c0 / b0` for `ear-fresh` as it does for `page-sight`; `freshEarAttempts` = `freshReadingAttempts` over the By-ear families (`EAR_FAMILIES`, `d-ear`) |
+| Forfeits | a demo, Show me, the notation shown, a void, or the phrase heard in another key before (the key-relative fingerprint). A replay *inside* the allowed hearings is not a forfeit |
+| Tier | `contentTierOf(level)`; heard slowed below 0.75× the written tempo → tier − 1 [J] |
+| Pass | `FRESH_PASS` per level; records `ear:<levelId>` |
+| Supply | salted calls for `*-phrase` (SM G3) before ship; small pools (`*-phrase` 3, 4, 6; `k-ear` 10–11 …) are fresh once per shape and run out: the dose falls back to the salted kinds |
+| Migration | existing By-ear item passes stop feeding the rank; the shown high-water stays (REP §5 rule) |
+
+**Clean for a by-ear take, per level** [J]:
+
+| Level | Material | Hearings before the take | Clean |
+|---|---|---|---|
+| 0–1 | 2–4 notes, stepwise, tonic 5-note range | up to 3 | every pitch right, onsets on the pulse (`tierTiming(t)`) |
+| 2–3 | 4–8 notes, skips in the scale, ≤ 1 bar | up to 3 | every pitch right, timing row t |
+| 4–5 | 1–2 bars, chromatic neighbours, syncopation | 2 | ≥ 90 % of the notes, 0 stops, timing row t |
+| 6–8 | 2–4 bars → a chorus → guided transcription of own audio | 2 per segment (transcription loops per segment) | ≥ 90 % per segment, 0 stops, timing row t |
+
+### 3.5 Improvisation (fixes A7)
+
+| Part | Rule |
+|---|---|
+| Rule-checked levels | drill pass with the level's rule checks (`chordToneOnBeats`, `rules`, `improvChecks`) as today, plus **line novelty**: a take counts toward the pass only when its played line differs from every earlier counted take of that level (similarity of the (beat, scale-degree) sequence < 0.8) [J]. A memorised line becomes practice after its first counted take |
+| Unseen blocks | the first block take of a level in a key (or progression) never played at that level is a fresh attempt; clean = every card passes (`TakeMetrics.improv[]`) and score ≥ the level row below. `FRESH_PASS` per block tier → record `blk:<course>:<T>` |
+| Block tiers | SM §4.6 table: levels 1–2 T1; 3–4 T2; 5–6 T3; 7, 8, 10 T4; 11 T5; 9, 12 T6; 13–14 T8 (T7 empty: grouped upward) |
+| `transfer` condition | from Level 2, ≥ 1 `blk:` record at ≥ lo of t's range; waived where no block exists in the range (voice scat until its blocks exist) |
+| `improvLog` (new, SM §4.6) | `ax:<course>:log:improv`, newest 200: `{takeId, at, day, session, level, key, score, cardsPass, fresh, src, lineKey}` |
+| Current form (display) | SM §4.6 block line, unchanged |
+
+**Score needed per level** [J]: T1–T3 ≥ 0.6 (SM's value); T4–T5 ≥ 0.65; T6–T8 ≥ 0.7. Every card must pass at every level.
+
+### 3.6 Time (fixes A8, Time part)
+
+| Part | Rule |
+|---|---|
+| `takeLog` (new, SM §5.1 as written) | `ax:<course>:log:take`, newest 200, one entry per timed take (≥ 8 notes): `{takeId, at, day, session, family, level, key, src, click, sub, tol, sd, cv, driftOk, swingOk, clean, band, lens?, touchOk?}` |
+| Time families | drill pass, `contentTierOf` (piano `k-rhythm`, `k-odd`; guitar `g-meter`, `g-riff`, `g-prog`; bass Time & groove; voice `v-time`) |
+| Time cells | keyless: click `13`, `24`, `and`, `one` → T2; `gap`, `fade`, `none`, `drums`, `band` → T3; never above T3 (SM Q2). A take counts for a cell at t only when its `tol` ≥ t |
+| Clean for Time | the §3.2 row for the take's tier, plus `driftOk` and `swingOk` not false |
+| Levels 4–8 | from time families only (cells stop at T3) |
+| `band` condition | §3.8 |
+| Current form (display) | SM §5.1 every-take line, unchanged |
+
+### 3.7 Touch (fixes A8, Touch part)
+
+| Part | Rule |
+|---|---|
+| Exercises | `control` levels (not 11 / 12), `k-pedal`, and **lens cells**: a take with a touch lens (`withLens`: crescendo, accents, even p, even f, staccato) logged with `lens`; cell = lens × min(host tier, 3) |
+| Input | MIDI only. A microphone take writes no Touch pass entry; a learner with no MIDI take is `not-measured` (§2.8) |
+| Velocity | per device, as percentiles of the learner's last 2 000 notes on that device (REP §2.8 `velMap`); contrasts only, never absolute |
+
+**Clean for a Touch take, per level** [J] (percentile points on the device map):
+
+| Level | Dynamics | Articulation | Voicing / pedal |
+|---|---|---|---|
+| 0–1 | p vs f ≥ 25 points apart | staccato ≤ 60 % of the written value; legato overlap ≥ 0 ms | — |
+| 2–3 | p / mf / f, adjacent ≥ 15 points; accents ≥ 15 over neighbours; a hairpin's velocities rise or fall (Spearman ≥ 0.7) | same | — |
+| 4–5 | same | same | top voice ≥ 8 over the accompaniment; pedal changes within ½ beat of the mark, no blur over ¼ beat |
+| 6–8 | pp and ff reach the device's 10th / 90th percentile | same | top voice ≥ 12; half pedal (CC64 40–90) where marked |
+
+### 3.8 Comping and the band condition (fixes A8, Comping part)
+
+- progressView passes `conditions: ['band']` and `route` for Comping and Time (SM §4.4, rows at SM:491).
+- `route.band` = this device has MIDI or headphones; `route.recentBandTake` = a `takeLog` entry with `band: true` in
+  60 days. No route and no recent band take → display-only waiver ("measured without the band"), never a stored
+  high-water.
+- The cold-takes round on a band-capable tier includes one take with the band when the route exists.
+
+### 3.9 Voice, all 7 areas (fixes A9)
+
+| Part | Rule |
+|---|---|
+| Exercises | `vocal:<ref>`, `voiceTierOf`, keyless (V2 §4.3, unchanged) |
+| Pass | a drill pass in sung form: 2 clean takes of the level in 2 sessions (V2's warm rule, in sessions), each clean by the table below; Expression takes need `agc !== true` |
+| Legacy records | records imported from `vocal.passed` (`source: 'legacy'`) **hold the shown level reached at migration** (written once as `shownHW`), but get `countsForRank: false` for readiness above it. One clean sung take of that level after the release upgrades it to `warm` [J] (owner Q5) |
+| Round | cold-takes in sung form: 3 different passed levels of the area at ≥ t, first take each, ≥ 2 clean, none `not` |
+| Sight-reading (voice) | fresh attempts (`v-sight` salted, first exposure of fixed melodies), `FRESH_PASS`, fresh-items round |
+| Improvisation (voice) | the scat grader's rule checks + `transfer` once scat blocks exist |
+
+**Clean for a sung take, per level** (timing first, owner 2026-11-13; the pitch band is the owner's 65 / 60 ¢, vocal.ts:393;
+the timing windows belong to SPEC-SUNG-TIME and V2 §4.6.1):
+
+| Level (T) | Pitch band per note | Notes in band | Timing | Clean |
+|---|---|---|---|---|
+| 0–1 | ±65 ¢ | ≥ 75 % | each onset within the ST window; pulse kept | timing first: a take outside timing is never clean |
+| 2–3 | ±65 ¢ | ≥ 80 % | ST window | and the level's own pass score |
+| 4 | ±65 ¢ (item rating < 1300) | ≥ 85 % | ST window | same |
+| 5–7 | ±60 ¢ | ≥ 85 % (T5), ≥ 90 % (T6–7) | ST window | same |
+
+One note out of band with timing clean is `almost` at T0–T3. The in-band shares are [J].
+
+### 3.10 Ear: one structure (fixes A10)
+
+**Decision.** Ear stays standalone with shared concept ids (model A, unchanged). Its *ready* source stays the PM §3.2
+readiness test and its round stays the SPRT (10–30 quick items, α 0.05 first / 0.005 retry, β 0.25), because both
+are harness-gated (false promotion < 10 % a year in every cell, PM §3.3). What moves:
+- the round becomes a `RoundRecord` of kind `ear-sprt`, read by the same `promote()` (§2.4);
+- the wait is the one `retryWait(k)` in practice sessions (§2.5), and readiness needs n ≥ 20 in ≥ 3 sessions, with the harness re-run as the ship gate;
+- the copy uses the shared lines (§2.4).
+
+**Why the length differs (one line):** a quick-answer test needs 10–30 items to separate q 0.5 from q 0.75 at α 0.05;
+capping it at 2 minutes (about 13 items) would break the 10 % gate, so Ear's check is "about 3 minutes (at most 6)".
+
+### 3.11 Sight-reading fixes (fixes A11)
+
+- **Clean = REP §3.4** (0 stops over 1 beat, ≤ 1 restart, pulse within the loose tolerance, notes ≥ 85 % with
+  key-signature misses counted). **The spec wins over the code:** exam sight criteria put continuity and pulse before
+  notes (REP R.1), and 100 % of the notes on unseen music is a drill standard, not a reading one. Built as a new verdict
+  profile `sight` (`clean: 0.85, almost: 0.7`, a stop → `not`, faults = restarts − 1), and `c0` is written from it.
+- **Flat across levels, on purpose:** the excerpt tier (REP §3.3) already carries the difficulty, and ABRSM's marking
+  criteria do not change per grade. The 85 % is [J]; calibrate.
+- **The excerpt tier and the tempo factor** (REP §3.3, `readingTier`, R) are built in M7 (§9). Until then the level's
+  content tier stands in (readingRank.ts build note).
+- **Exercises per level, not per family per tier:** the code wins (readingRank.ts note): a one-family course would
+  otherwise have one exercise per tier and fix 1 would push every tier up.
+
+### 3.12 Repertoire character fix (fixes A12)
+
+- A piece with no class fills **no** class: `classesOk` reads `cls` only when present (axisRank.ts:101 drops `?? 'C'`).
+- `cls` is written on the `rep:` record from `LibraryMeta.character`, else derived from the piece's tags (REP §2.6
+  rule), else absent. An upload with no tags shows "Untagged · tap to say agile, lyrical or other style"; a teacher
+  or the learner can set it (logged).
+- The "outside the dominant period → C" rule stays, and applies only when both periods are known.
+
+---
+
+## 3A. Module coverage: one engine inside every course (owner 2026-12-09)
+
+**The rule.** "One engine" means the same engine across courses **and** across every module inside a course. A module
+(a practice option, a host, a test, a game) only *serves* items and *records* takes. It never judges, tiers or ranks.
+Every take, from every module, goes through one pipeline:
+
+```
+take → verdictOf (§3.2 row of the exercise tier) → takeRole (one role) → creditOf(take) → sticky records / logs
+     → axisRankStageA / earReadiness → promote
+```
+
+`creditOf(take: TakeRecord): Credit[]` (new, `src/engine/credit.ts`) is the only writer of pass entries, cells, fresh
+attempts, Ear trials and transfer records. Its input carries `module: ModuleKind` for logging only; a test asserts that
+the output does not depend on it (`am-module-invariance`).
+
+### 3A.1 The split rule (a take that trains several skills)
+
+One take gives at most:
+1. **One content credit**, on the item's **primary area** (SM §3.0, after `LEVEL_HOME`), by its role:
+   `first-contact` → the fresh area (By ear or Sight-reading, by channel); `prepared` → a drill pass entry (or a piece
+   log entry, REP); `memory` / `performance` → REP marks. Never two content credits (REP `takeRole`, extended to drills).
+2. **Secondary measures** that add no exercise and no breadth (SM A.4): a Time cell entry when the take is timed
+   (`takeLog`), a Touch lens cell when a lens was on (MIDI), a REP §2.9 transfer record when a tagged piece passage was
+   clean (0.5 weight in current form, never the only exercise at a tier).
+3. **Ear carry-over** only through PM §3A.2's table rows, at their weights.
+
+Nothing else. A comping take with the band is one Comping credit plus one Time cell, never also a Harmony credit; a
+by-ear lick take is one By ear attempt (first time) or nothing on By ear (later), never also a Repertoire record.
+
+### 3A.2 The table (modules × areas)
+
+Abbreviations: **DP** drill pass entry on the item's primary area; **FA** fresh attempt; **TC** Time cell; **LC** Touch
+lens cell (MIDI); **ET** Ear trial (PM §3.2a); **XP** effort only (XP, minutes, streak, league), no level evidence;
+— = the module never serves that area.
+
+| Module | Technique & drill-content areas | Time | Touch | Improvisation | By ear | Sight-reading | Repertoire | Voice areas | Ear areas |
+|---|---|---|---|---|---|---|---|---|---|
+| Key session (by key) | DP | DP (time families) + TC | DP + LC | DP (block F lines); FA (unseen block) | FA (block R salted call, first take) | FA (sight dose, first take) | — | — | — |
+| By topic (`coach` spiral) | DP | DP + TC | DP + LC | DP | FA (first take) | FA (first take) | — | — | — |
+| Daily workout and its blocks | as the item served (host only) | as served | as served | as served | as served | as served | REP (refresh / segment) | DP (voice block) | ET (Ear blocks) |
+| Drills hub, path technique nodes, teacher lists | DP | DP + TC | DP + LC | DP | FA | FA | — | DP | — |
+| Licks | XP (a lick is fixed material: the `played` channel, SM R2) | TC | LC | XP ("licks used" never counts) | FA once per lick shape (by-ear lick) | — | list only (no record; REP covers pieces and standards) | — | — |
+| Encore / phrase studio | XP (prepared phrase) | TC | LC | XP | FA once per phrase shape heard first, never for the learner's own captured phrase | — | list only | — | — |
+| Piece coach | transfer record (REP §2.9) | TC (timing of runs) | LC / transfer (MIDI, tagged passages) | — | — | FA (first chunk take after "Read it first") | piece pass (REP §2.5) | — | — |
+| Improvise / changes player, trading 4s | — | TC | — | FA (unseen block); else XP | — | — | — | — | — |
+| Voice coach and vocal sessions | — | DP (`v-time`) | — | DP (scat rules) | — | FA (`v-sight` first exposure) | list only (songs) | DP | — |
+| Ear lessons, path topic steps, mock exams | — | — | — | — | — | — | — | — | ET |
+| Level test | placement only (`placedTier`, entry ceiling); never DP, never a round take | same | same | same | marks the fingerprint seen, writes no FA | same | places nothing (REP) | placement only | placement only (no ET) |
+| Promotion round | `RoundRecord` only; its takes count for XP, streak and the tempo ladder, never as DP / FA toward readiness (PM §3.2 m9, extended) | same | same | same | the round's unseen items are consumed by the round | same | performance run (REP) | same | SPRT answers (never ET for readiness) |
+| My song | XP | XP (honesty line, REP §2.12) | — | — | FA per segment in guided transcription of own audio (T6–T8, SM §5.3), first take only | — | list only | XP | — |
+| Games | **Q9**: XP only, unless the game is registered as a fresh check (below) | XP | XP | XP | XP or FA (Q9) | XP or FA (Q9) | — | XP | XP or ET (Q9) |
+
+### 3A.3 Games (owner question Q9)
+
+Today's rule: games never tick the Path and never count toward any level (zoom-out decisions 2026-11-30; PM §3.2
+R-game). **Recommended default (Q9):** a game counts as evidence only where it is a real, fresh skill check under the
+same clean rule, and it is then registered in `GAME_EVIDENCE` with the area, the take kind and the tier mapping it uses:
+- an Ear game that answers unseen, quick-answer, unaided items at a placed tier writes an `EarTrial` exactly as an Ear
+  lesson would (`inRound` rules, cold cap, no two-choice items);
+- an instrument game that plays a never-seen generated phrase at a tier writes a fresh attempt through `creditOf`.
+
+Every other game earns XP only and never moves a level or ticks the Path. A game not in `GAME_EVIDENCE` that writes
+evidence fails `am-games`.
+
+---
+
+## 4. The promotion rounds
+
+| Round kind | Areas | Content | Length | Pass | Cold rule |
+|---|---|---|---|---|---|
+| **cold-takes** | Technique, the drill-content areas, Comping, Time, Touch, Voice (5 drill areas) | 3 takes of 3 different exercises the learner has passed at tiers ≥ t (≥ 1 at exactly t; ≥ 2 keys where keyed; Technique per §3.3; one band take per §3.8), each in its passed key not played for longest, at ≥ 95 % of its target (`rungBpm` for rungs); the first take of each counts | ≤ 2 min of playing | none `not`, ≥ 2 `clean` | each exercise's first take in the session (cold); a declared warm-up on other material at ≤ 85 % is allowed |
+| **fresh-items** | By ear, Sight-reading (instruments and voice) | 4 unseen items at tier t (REP §4.2), a 30 s look (reading) or the level's hearings (by ear) | ≤ 2 min | ≥ 3 of 4 clean | the first 4 fresh attempts of a session at ≥ t |
+| **unseen-blocks** | Improvisation | 3 block takes on progressions or keys never played at that level, tier t | ≤ 2 min | ≥ 2 of 3 clean | first block takes of the session |
+| **performance** | Repertoire | REP §4.2 | ≤ 2 min | REP §2.5 performance run | REP |
+| **ear-sprt** | Ear | PM §3.3 | ≈ 3 min, max ≈ 6 | SPRT | PM §3.3 (area-scoped 8 h) |
+
+Retry: §2.5 for every kind. Refresh: the same kind at the current level (§2.6). The "≥ 2 of 3, none not" bar is [J]
+and is checked in §7.2 together with readiness (the round is the second filter, not the only one).
+
+---
+
+## 5. Data (exact fields; no existing id changes) and migration
+
+| Where | Field | Notes |
+|---|---|---|
+| `ItemState.passLog[]` (types.ts:1239) | `click?: 'all' \| '13' \| '24' \| 'and' \| 'one' \| 'fade' \| 'gap' \| 'none' \| 'drums' \| 'band'`; `lens?: string`; `src?: 'midi' \| 'mic'` | absent = full click, no lens, MIDI (older entries) |
+| `ItemState.channels['ear-fresh']` | `t0`, `c0`, `b0` written as for `page-sight` | the by-ear first take |
+| `ax:<course>:log:take` | `TakeLogEntry` (SM §5.1) | union by `takeId`, newest 200 |
+| `ax:<course>:log:improv` | `{takeId, at, day, session, level, key, score, cardsPass, fresh, src, lineKey}` | union by `takeId`, newest 200 |
+| `ax:<course>:log:round:<area>` | `RoundRecord` (§2.4) | Ear's existing row is the same type |
+| `AxisPass` | `fresh?: true`; `countsForRank?: false` on upgraded legacy voice records | — |
+| `ax:<course>:pass:<axis>` | new record ids `<levelId>#r<t>`, `cell:…`, `ear:…`, `blk:…` | new ids only; no existing id renamed |
+| `VERDICT_PROFILES` | `+ sight`, `+ byear`; per-tier timing via `tierTiming(contentTier)` | analyze.ts |
+| `TakeRecord` (credit.ts) | `module: ModuleKind` (logged, never read by `creditOf`'s logic); `takeLog` / `improvLog` / `channelLog` entries gain `module` | §3A |
+| `COLD_GAP_H` (new constant, measure/) | 2 (hours) | the session boundary and the cold gap (§1); `session` id = the course + the session's first take time; logs keep `day` for the streak only |
+| code | `sessionOf`, `creditOf`, `MODULE_CREDIT`, `GAME_EVIDENCE`, `rungBpm`, `retryWait`, `freshEarAttempts`, `FRESH_PASS` (alias of `READING_PASS`), `lineKeyOf`, `RoundKind` registry in promotion.ts | — |
+
+**Migration (dry run first, every step; owner rule):**
+1. Before any rank change ships, a one-time **snapshot of every area's currently shown level into `shownHW`** (merge
+   max), so the switch from `itemTier` to `contentTierOf`, the new rounds and the fresh-only By ear can never lower a
+   shown number (P1). Dry run prints old vs new rank per area for the two calibration accounts; it must show no row
+   that would fall below its snapshot.
+2. Existing item passes keep their sticky records; By-ear and Reading item passes stop feeding their ranks.
+3. A tier that is ready under the new rule above the snapshot waits for its round.
+4. Voice legacy records: §3.9.
+5. No server migration: every row is an `ax:` row (SM §4.8).
+
+---
+
+## 6. Where code and spec disagree, and which wins
+
+| Topic | Code | Spec | Wins | Why |
+|---|---|---|---|---|
+| Exercise tier | `itemTier` (progressView.ts:108, :166) | `contentTierOf` (SM §4.1, §4.3) | **spec** | level = hardest items beaten needs the audited content tier; a tempo tier rewards speed on easy material |
+| Sight-reading clean | drill verdict, 100 % | REP §3.4, 85 % + continuity | **spec** | exam sight criteria; a reading measure must allow reading errors |
+| Reading exercise unit | one per level | one per family per tier (REP §3.3) | **code** | fix 1 would push every tier up on one-family courses |
+| Days vs sessions | `localDayOf` in itemPass, readingPass, promotion.ts, earLevel.ts | sessions ≥ 2 h apart (owner 2026-12-09) | **spec** | owner decision; research note §1.1 |
+| Drill pass | itemPass (ladder.ts:126) | the same rule | **neither yet** | the research harness found a leak: a learner clean 30 % of the time passes within 28 days (pass rate 1.00 vs 0.35 under V1). Another agent is diagnosing it by rule (margin / retention / passCold) and will propose an itemPass fix; the drill pass of §1 is subject to it |
+| Retry wait | flat 3 practice days (promotion.ts) | REP §4.2 same; PM 3·2^(k−1) days | **PM's growing wait** (in practice sessions) | measured: flat cooldowns give 27–33 % false promotion in gap cells |
+| Ear round length | SPRT ≈ 3 min | AUDIT-UNIFY "~2 min" | **code / PM** | statistical power (§3.10) |
+| Voice legacy | counts for every tier | V2 §4.3 rule 2 (counts) | **this spec** (holds the shown level only) | an import without warm evidence must not make new tiers ready; nothing shown falls |
+| Character of untagged pieces | class C | REP §2.6 (by tags) | **spec** | an unknown class is no evidence |
+| By ear evidence | item tempo passes | SM §5.3 fresh attempts | **spec** | a memorised phrase is not hearing |
+| Timing tolerance key | player tier (tierBounds.ts:45) | exercise tier (this spec) | **this spec** | a pass must mean the same thing whoever plays it |
+
+---
+
+## 7. Tests
+
+### 7.1 Principle sweep tests (each over every activity kind that can write area evidence)
+
+| Test | Asserts |
+|---|---|
+| `am-one-engine` | grep guard: only `axisRankStageA` (+ Ear `earReadiness`) derives a ready tier and only `promote` a level; no rank path imports `itemTier` |
+| `am-one-round` | every area of every course rises only through `promote` with a registered `RoundKind`; Level 0 needs none |
+| `am-sessions` | grep guard: no measurement module (pass rule, cells, `FRESH_PASS`, readiness, rounds, retry, REP learned) counts `localDayOf` days; only the streak and the calendar forgetting triggers read calendar time. Fixture: 3 clean takes in two sessions 2 h apart on one day pass; two logins 30 min apart are one session |
+| `am-one-retry` | every round kind uses `retryWait`; `cooldownDays` is a re-export |
+| `am-one-verdict` | every take kind (drill timed / untimed, harris, piece, sight, by ear, sung, block, touch lens, time cell) gets its verdict from `verdictOf` with the §3.2 row for its exercise tier |
+| `am-connects` | every take kind reaches path, map, XP, league, level test and workout (PM 6-point rule) or is a listed exception (games, the level test itself) |
+| `am-fresh` | a repeated, transposed, demoed, shown or listened item never adds a fresh attempt, in By ear, Sight-reading and unseen blocks |
+| `am-line-novelty` | 10 identical clean improvisation takes give exactly 1 counted take |
+| `am-not-measured` | a microphone-only piano learner: Touch is `not-measured`, no radar point, outside the majority; a later MIDI level stays |
+| `am-band` | Comping and Time apply the band step where a band-capable exercise sits in t's range; a speaker route shows the display waiver and never lifts `rankHW` |
+| `am-subarea` | Technique = 2nd-best sub-area on piano, guitar, bass; drums = its one sub-area |
+| `am-character` | two untagged pieces never meet the character condition |
+| `am-legacy` | voice legacy records never make a tier above the migration snapshot ready |
+| `am-no-zero`, `am-no-full-bar`, `am-never-falls` | no area row renders "0" after practice; bars ≤ 92 % below the top; no shown level falls across the migration or a failed round / refresh |
+| `am-challenge-rises` | §2.7: served tier or tempo rises in every 14-day window while the level is held |
+| `am-ids` | no level / item / axis / library id differs from HEAD |
+| `am-docs` | every function name this spec cites exists in src (catches the next `axisRanks()`) |
+| `am-module-coverage` | iterates every `ModuleKind` (key session, by topic, workout and each block kind, drills hub, path, teacher list, licks, Encore, piece coach, improvise, voice, Ear lesson, level test, round, My song, every game): each has a row in `MODULE_CREDIT` matching §3A.2, and every take writer in src passes through `creditOf` (grep guard: no other module writes `passLog`, `takeLog`, `channelLog`, `improvLog`, `EarTrial` or `stageAPass`) |
+| `am-module-invariance` | for every `ModuleKind`, the same take fixture (item, verdict inputs, role) gives an identical `Credit[]`; only the logged `module` differs |
+| `am-no-double-count` | for every module and take kind: ≤ 1 content credit and exactly one role per take; secondary measures never add an exercise or a key to breadth |
+| `am-module-clean` | for every module, the verdict equals `verdictOf` with the §3.2 row of the exercise tier (no module-local threshold: the AUDIT-UNIFY §2 copies are gone) |
+| `am-games` | no game writes evidence unless it is in `GAME_EVIDENCE`; a registered game's takes obey `am-fresh` and the cold cap |
+
+### 7.2 Simulation (measure/sim, 400 synthetic learners per profile, 16 weeks, the real scheduler)
+
+| Profile | Must show |
+|---|---|
+| **pass-rule gate (LIVE itemPass)** | a learner clean p = 0.3 of the time passes an exercise within 28 days at a rate ≤ 0.4; p = 0.5 → ≥ 0.75. Today's rule fails (1.00 at p 0.3); the itemPass fix must meet this before any phase ships |
+| typical, per area | Spearman(true, shown) ≥ 0.85; bias ≤ 0.5 level |
+| memoriser (By ear, the same phrases) | By ear does not rise (it rises today: a regression test of A6) |
+| line repeater (improvisation) | Improvisation held at Level 1 without unseen blocks |
+| speed on easy material | Technique not above the content tier of what was passed (regression of A1) |
+| one-sub-area pianist (scales only) | Technique held by the 2nd sub-area |
+| borderline learner (true cold clean p 0.5) | readiness + cold-takes round: false promotion < 10 % in any 365-day window (Ear's gate, applied to every round kind) |
+| ready learner (p 0.85) | ≥ 90 % promoted within 14 days of ready |
+| mic pianist; speaker-only comper; legacy singer | not-measured Touch; display waiver; no new tier from legacy |
+| returner (90 days away) | levels unchanged; refresh offered; next round only after it |
+
+### 7.3 Calibration: which numbers are guesses, and how they are fixed
+
+| Number | Status | How it is calibrated |
+|---|---|---|
+| per-level timing (§3.2) | SPEC-COACH-2 §5's values, re-keyed; not validated per exercise tier | owner accounts: compare the verdict with the owner's own "clean / not" call on 100 recorded takes per tier band |
+| slip allowance (1 per 32) | [J] | same, on long items (4-octave scales, études) |
+| Touch percentile gaps | [J] | the owner plays each lens at intended p / mf / f; fit the gaps at the 10th percentile of his intended contrasts |
+| By ear and sight 85–90 % | [J] | the two accounts' fresh attempts vs the owner's judgement; the simulation's reading/ear skill sweep |
+| improvisation scores 0.6–0.7, novelty 0.8 | [J] | the owner's block takes: which ones he calls "a real new line" |
+| voice in-band shares | [J] | the singing calibration sessions (calibration-sessions-plan) |
+| round 2 of 3 / 3 of 4 | [J] | §7.2 borderline and ready profiles |
+| refresh 60 days | [J] (Ear's A-EI-3 value) | the owner's results after real gaps; Psych. Bull. 2025 half-lives say 60 days is conservative |
+| `COLD_GAP_H` = 2 h | [J] backed by §1.1 | the two accounts: clean rate of cold takes after a 2–4 h gap vs after ≥ 12 h; raise the gap if the short-gap takes are clearly cleaner |
+| `FRESH_PASS` (P(p ≥ 0.6) ≥ 0.95, 8 attempts / 3 sessions) | simulated in SM §5.3 | unchanged; report P(pass) per tier from the accounts |
+
+Process: a server script reads both accounts' synced rows (ids server-side only), computes every area under this spec,
+prints old vs new per area, takes the owner's short judgement form ("which level does each area feel like"), fits the
+[J] values as dated table changes with before / after numbers, re-runs §7.2, and ships only if no profile regresses.
+
+---
+
+## 8. Owner decisions (2026-12-09: all nine defaults accepted, with the session rule)
+
+| # | Decision |
+|---|---|
+| Q1 | A ready area is confirmed by a 2-minute check of 3 already-passed exercises played cold: none failed, ≥ 2 clean |
+| Q2 | The wait after a failed check grows (3, 6, 12 … practice sessions in the area), the same in every course including Ear |
+| Q3 | On items over 32 notes, one recovered slip per 32 notes still counts as clean |
+| Q4 | Sight-reading clean = no stops, ≤ 1 restart, ≥ 85 % of the notes |
+| Q5 | Old voice passes keep their levels; one new clean take before they help a higher level |
+| Q6 | Touch on microphone input shows "not measured" |
+| Q7 | Improvisation from Level 2 needs one pass on unseen changes; a repeated identical line counts once |
+| Q8 | After 60 days away, one short refresh check (never lowering) before the next level opens |
+| Q9 | A game counts only where it is a real check on new material under the same clean rule (registered in `GAME_EVIDENCE`); every other game gives XP only |
+| S | **Sessions, not days:** measurement counts sessions ≥ 2 h apart; calendar days only for the streak and the forgetting triggers (§1, §1.1) |
+
+---
+
+## 9. Build order (agent-hours; my earlier estimates ran 4–7× long, these are adjusted down)
+
+| Phase | Work | Est. |
+|---|---|---|
+| **M0** | Core: `sessionOf(takes, COLD_GAP_H)` and every measurement `localDayOf` replaced by session counts (itemPass, readingPass / `FRESH_PASS`, promotion.ts, earLevel.ts readiness and cooldown, voicePasses, REP learned), `AxisCondition` list, `RoundKind` registry and `RoundRecord` store in promotion.ts, `retryWait`, passLog `click / lens / src` tags, the §5 step-1 `shownHW` snapshot (dry run on the two accounts), sweeps `am-one-engine`, `am-one-round`, `am-one-retry`, `am-never-falls` | 2.5 |
+| **M1** | Technique group: `contentTierOf` in progressView, rung exercises + `rungBpm`, sub-areas + `techniqueRank`, the §3.2 per-level verdict rows, the cold-takes round for every drill-content area; `am-subarea`, `am-one-verdict` | 4 |
+| **M2** | By ear fresh: `ear-fresh` t0/c0/b0, `freshEarAttempts`, `ear:` records, fresh-items round, the salted call (G3); `am-fresh` | 2 |
+| **M3** | Improvisation: `improvLog`, unseen blocks as fresh passes, block tiers, `transfer` condition, line novelty, unseen-blocks round; `am-line-novelty` | 3 |
+| **M4** | Time / Touch / Comping: `takeLog`, time cells, lens cells, Touch not-measured on mic, band condition + route; `am-band`, `am-not-measured` | 3.5 |
+| **M5** | Voice: sung verdict table, cold-takes round, legacy handling, voice reading as fresh; `am-legacy` | 2 |
+| **M6** | Ear alignment: `EarRound` as `RoundRecord`, `retryWait` in practice sessions, readiness in sessions, shared copy; Ear harness re-run (time gate) | 1.5 |
+| **M7** | Sight-reading: `sight` profile and `c0` from it, `readingTier` + tempo factor (REP P5's reading part, if not already built) | 2 |
+| **M8** | Repertoire character fix; refresh rounds (§2.6); offer-gate ceiling `max(level, ready) + 1` (A-AM-3) | 1.5 |
+| **M9** | §7.2 simulation, the full sweep, calibration from the two accounts, one review round | 3 |
+| **MC** | Module coverage (§3A): `creditOf` + `ModuleKind` + `MODULE_CREDIT`, route every take writer through it (key session, topic, workout, hub, licks, Encore, piece coach, voice, Ear, level test, rounds, My song, games), `GAME_EVIDENCE` per Q9; sweeps `am-module-*`, `am-games`. Built with M0 (the pipe) and filled per phase | 3 |
+| | **Total** | **≈ 28 agent-hours** |
+
+**Order of value** (most visible and most wrong first): M0 + MC's pipe → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9. M9's
+calibration can start on the owner's existing logs right after M1.
+
+---
+
+## 10. Amendments to other specs (applied when this spec is accepted)
+
+| Id | Spec | Change |
+|---|---|---|
+| A-AM-1 | PM §2.1, §2.2, A-SM-4 | `axisRanks()` → "`courseAreas()` (progressView.ts), which runs `axisRankStageA()` per axis and `promote()` per area, then `instrumentAreaLevel()`". Stage A shown = max(`shownHW`, promoted level) |
+| A-AM-2 | PM §3.2 conditions 3–4, §3.3 Retries | readiness n ≥ 20 in ≥ 3 sessions; the cooldown 3·2^(k−1) counted in Ear practice sessions of the area (§2.5); the round in a later session than readiness; harness re-run as the gate |
+| A-AM-3 | PM §15.2 (a) | an area's ceiling uses `max(level, ready)` (§2.7) |
+| A-AM-4 | SM §4.3, §4.6, §5.1–§5.3 | the evidence, conditions and rounds of §3; Technique's round; By ear as a fresh area |
+| A-AM-5 | REP §2.5, §3.3, §3.4, §4.2 | learned = 2 clean runs in 2 sessions, one cold (the first run of the piece in a session, ≥ 2 h after its last take); the 120 % margin counts as both sessions; `READING_PASS` ≥ 8 attempts in ≥ 3 sessions; the reading round = the first 4 fresh attempts of a session; clean via the `sight` profile; retry by §2.5. REP §2.7's 8 weeks / R < 0.7 stay in calendar time |
+| A-AM-6 | V2 §4.3 rules 2–3 | legacy records hold the migrated level only (§3.9); warm evidence = 2 passing takes in 2 sessions |
+| A-AM-9 | SM §4.3, §5.1, §5.3; SPEC-SPIRAL-PRACTICE §4.2; the warm-up / measuring-take docs (owner Q44/Q46); ladder.ts `itemPass` doc comment | every "day" in the pass rule, cell pass, `FRESH_PASS`, cold take, margin, retention and measuring take reads "session ≥ 2 h apart" (§1); the itemPass leak fix (§6, §7.2) lands in the same change |
+| A-AM-7 | AUDIT-UNIFY "Decided 2026-12-06" | rounds are "about 2 minutes" on instruments and voice, "about 3" on Ear (§3.10) |
+| A-AM-8 | PM §3.2 R-game; AUDIT-UNIFY §2 | per Q9: registered games may write evidence through `creditOf`; the per-module verdict copies listed in AUDIT-UNIFY §2 are removed by `am-module-clean` |
