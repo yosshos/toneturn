@@ -157,11 +157,11 @@ describe('the family coach: warm-up at 80 %, then the measuring take at last tim
       // the session's first take is the declared warm-up, at 80 % of the tempo reached on its item
       const w = rows[0].t;
       expect(w.warm || w.kind === 'warmup', `day ${n}: the first take is no warm-up`).toBe(true);
-      if (!w.loose) {
-        expect(w.declared, `day ${n}: the warm-up is not declared`).toBe(true);
-        expect(w.bpm).toBe(warmUpBpm(reachedBpm(achieved(before, w.drill, t0))));
-        expect(announce(w, 'en')).toMatch(/^Warm-up at 80 %\./);
-      }
+      // owner Q42 (L-149, 2026-12-08): the warm-up is on the item of the take after it
+      expect(w.declared, `day ${n}: the warm-up is not declared`).toBe(true);
+      expect(w.bpm).toBe(warmUpBpm(reachedBpm(achieved(before, w.drill, t0))));
+      expect(announce(w, 'en')).toMatch(/^Warm-up at 80 %\./);
+      expect(rows[1].t.drill.itemId, `day ${n}: the take after the warm-up is another item`).toBe(w.drill.itemId);
       // every item met that was due: its first timed main take is the measuring take, at the finishing tempo before the day
       let measured = 0;
       for (const [id, s] of Object.entries(before)) {

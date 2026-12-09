@@ -117,6 +117,14 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
     const v = later(a[k], b[k]);
     if (v) out[k] = v;
   }
+  // the warm-up count and ♩ go with the later warm-up (ladder.ts passCold)
+  {
+    const w = (a.warmAt ?? '') >= (b.warmAt ?? '') ? a : b;
+    if (w.warmN !== undefined) out.warmN = w.warmN;
+    else delete out.warmN;
+    if (w.warmBpm !== undefined) out.warmBpm = w.warmBpm;
+    else delete out.warmBpm;
+  }
   for (const k of ['coldSince', 'firstTargetDay', 'measSince', 'endFrom', 'retainFrom'] as const) {
     const v = earliestDate(a[k], b[k]);
     if (v) out[k] = v;

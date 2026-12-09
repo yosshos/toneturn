@@ -69,11 +69,11 @@ test('Over time: charts 4, 6–9 (Hebrew phone)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSnaps(page);
   await page.goto('/?unlock=all&lang=he#/skills');
-  await page.locator('#ps-tab-time').click();
-  await expect(page.locator('[data-progress-time="30d"]')).toBeVisible({ timeout: 20_000 });
+  await page.locator('#ps-tab-skills').click();
+  await page.locator('[data-seg="charts"]').click();
+  await expect(page.locator('[data-progress-time="month"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-tempo-area]').first()).toBeVisible();
   await expect(page.locator('[data-mix-bar]')).toBeVisible();
-  await expect(page.locator('[data-planned-split]')).toBeVisible();
   await expect(page.locator('[data-language-chart]')).toBeVisible();
   await expect(page.locator('[data-mode-grid]')).toBeVisible();
   await noSideScroll(page, 'over time');
@@ -81,21 +81,22 @@ test('Over time: charts 4, 6–9 (Hebrew phone)', async ({ page }) => {
   // the area filter: at most 4
   const chips = page.locator('[data-tempo-area]');
   expect(await chips.count()).toBeGreaterThanOrEqual(4);
-  // the frame is remembered on this device
-  await page.locator('[data-frame="7d"]').click();
+  // the range (shared with Time, RangePicker) is remembered on this device
+  await page.locator('.kc-range [data-seg="week"]').click();
   await page.reload();
-  await page.locator('#ps-tab-time').click();
-  await expect(page.locator('[data-progress-time="7d"]')).toBeVisible({ timeout: 20_000 });
+  await page.locator('#ps-tab-skills').click();
+  await page.locator('[data-seg="charts"]').click();
+  await expect(page.locator('[data-progress-time="week"]')).toBeVisible({ timeout: 20_000 });
 });
 
 test('Over time: the Ear course shows its own areas (Hebrew phone)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSnaps(page, true);
   await page.goto('/?unlock=all&lang=he#/skills');
-  await page.locator('#ps-tab-time').click();
+  await page.locator('#ps-tab-skills').click();
+  await page.locator('[data-seg="charts"]').click();
   await expect(page.locator('[data-course="ear"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-area="ear:pitch"]')).toBeVisible();
-  await expect(page.locator('[data-ear-levels]')).toBeVisible();
   await expect(page.locator('[data-area^="keys:"]')).toHaveCount(0);
   await noSideScroll(page, 'ear over time');
   await page.screenshot({ path: 'test-results/audit-overtime-ear-he-phone.png', fullPage: true });

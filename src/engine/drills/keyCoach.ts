@@ -15,7 +15,7 @@ import { notesPerBeat } from './analyze';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
-import { endTempo, measureBpm, measureDue, warmRedoBpm, warmUpBpm } from './warmUp';
+import { endTempo, measureBpm, measureDue, warmRedoBpm, warmUnder } from './warmUp';
 import { itemTargetBpm } from './plan';
 import { bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
@@ -24,7 +24,7 @@ import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
-import { missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
+import { isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
@@ -228,6 +228,14 @@ export function gradedUp(at: number, per: number, q: number, o: UpCtx): number {
   const cap = (upLimit(at, per) * 60) / per;
   const under = MAELZEL.filter((g) => g > cur + 0.5 && g <= Math.min(top, cap) + 1e-9);
   let g = under.length ? under[under.length - 1] : MAELZEL.find((x) => x > cur + 0.5);
+  // owner Q12 (2026-12-09): a precise take (L-150: every note right, the timing well inside its limit; tempoRule isPreciseTake) rounds UP to the next mark
+  // when that stays within the step cap (and under a known ceiling): at mid tempi a precise and a sloppy-clean take no
+  // longer land on the same mark. Every other take keeps the mark at or below the wanted pulse.
+  if (isPreciseTake(q, o) && g !== undefined && g < top - 1e-9) {
+    const upMark = MAELZEL.find((x) => x >= top - 1e-9);
+    const ceilBpm = o.ceil && o.ceil > at ? (o.ceil * 60) / per : Infinity;
+    if (upMark !== undefined && upMark <= cap + 1e-9 && upMark <= ceilBpm + 1e-9) g = upMark;
+  }
   if (g === undefined || g > cap + 1e-9) g = Math.min(cap, cur * 1.03);
   const out = Math.round(((g * per) / 60) * 100) / 100;
   return o.target ? Math.min(o.target, out) : out;
@@ -630,7 +638,8 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const due = !g && !!st && measureDue(st, now);
     const endB = !g && st ? (due ? measureBpm(st, now) : endTempo(st, now)?.bpm ?? 0) : 0;
     if (!g && best && c.takes === 0) {
-      enter(fam, c, at, items, 0, { nps: npsOf(warmUpBpm(reachedOf(st, now)), npbD) });
+      // (at least one mark under the take after it: warmUp.ts warmUnder)
+      enter(fam, c, at, items, 0, { nps: npsOf(warmUnder(reachedOf(st, now), endB), npbD) });
       ks.free = false;
       ks.warmLeft = 1;
       ks.warmTo = endB ? { bpm: endB, meas: due } : null;
@@ -658,7 +667,11 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   // key is not a new start: right hand, left hand, … again every day was the complaint)
   const fresh = idx.every((i) => !passedNow(c, fam.levels[i], items));
   const transfer = pr !== undefined && played && fresh && passedElsewhere(fam.levels[pr], items);
-  if (pr !== undefined && fresh && ((!played && !(ks.probeFailed && s0.what !== 'scale')) || transfer)) {
+  // 2026-12-08 owner rule "rubato then tempo" overrides the timed check for a learner with no evidence (no take on the
+  // rung's kinds, no self-report, tier 0 — the tier is set by measured takes, the self-report or the level test): a new
+  // item starts in free time at its first stage, the timed ladder after the free-time pass (enter() sets ks.free)
+  const noEvidence = !played && !c.skilled && s0.tier === 0;
+  if (pr !== undefined && fresh && ((!played && !noEvidence && !(ks.probeFailed && s0.what !== 'scale')) || transfer)) {
     ks.probe = true;
     c.demo = false;
     enter(fam, c, pr, items, 0, transfer ? undefined : { nps: inf(fam.levels[pr]).probe!.nps });
@@ -676,7 +689,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const r0 = reachedOf(st0, now);
     const e0 = endTempo(st0, now);
     if (r0 > 0 && e0) {
-      setPulse(fam, c, npsOf(warmUpBpm(r0), notesPerBeat(d0)));
+      setPulse(fam, c, npsOf(warmUnder(r0, e0.bpm), notesPerBeat(d0)));
       ks.free = false;
       ks.warmLeft = 1;
       ks.warmTo = { bpm: e0.bpm, meas: measureDue(st0, now), stay: true };
@@ -892,6 +905,7 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
     promoted: 0,
     sinceReview: 0,
     startedAt: now,
+    seed: now,
     skilled: !!bg.skilled,
     up: 0,
     run: 0,

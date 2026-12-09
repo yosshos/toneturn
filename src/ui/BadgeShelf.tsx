@@ -92,7 +92,8 @@ export function BadgeShelf({ lang, log, ev, course, courses, onStart, onOpenSour
   useEffect(() => {
     markBadgesSeen(Object.keys(log));
   }, [log]);
-  const recent = [...list].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 3);
+  // SPEC-DESIGN-PASS §6.10: Recent groups repeats — one row per badge (its newest tier), never the same family twice
+  const recent = [...list].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).filter((e, i, xs) => xs.findIndex((x) => x.def.id === e.def.id && x.inst === e.inst) === i).slice(0, 3);
   const next = (ev?.next ?? []).filter((n) => !n.def.hidden && (scope === 'all' || courses.length < 2 || inCourse(n, course))).slice(0, 3);
   const tiles = tilesOf(list);
   const fams = FAMILY_ORDER.filter((f) => f !== 'K').map((f) => ({ f, tiles: tiles.filter((t) => shelfFamily(t.top.def.family) === f).sort(tileOrder) })).filter((x) => x.tiles.length);
@@ -111,7 +112,7 @@ export function BadgeShelf({ lang, log, ev, course, courses, onStart, onOpenSour
     return (
       <div className="bdg-shelf" data-badge-shelf="empty">
         {next.length > 0 && <NextUpCard next={next} lang={lang} />}
-        <section className="set-card bdg-empty">
+        <section className="k-card bdg-empty">
           <BadgeDisc family="F" size={64} outline of={1} />
           <p>{S.empty[lang]}</p>
           {onStart && (
@@ -127,7 +128,7 @@ export function BadgeShelf({ lang, log, ev, course, courses, onStart, onOpenSour
     <div className="bdg-shelf" data-badge-shelf>
       {filter}
       {recent.length > 0 && (
-        <section className="set-card bdg-recent">
+        <section className="k-card bdg-recent">
           <h2 className="bdg-h">{S.recent[lang]}</h2>
           <ul className="bdg-recent-list">
             {recent.map((e) => (
@@ -149,7 +150,7 @@ export function BadgeShelf({ lang, log, ev, course, courses, onStart, onOpenSour
       )}
       {next.length > 0 && <NextUpCard next={next} lang={lang} />}
       {fams.map(({ f, tiles: ts }) => (
-        <section key={f} className="set-card bdg-family" data-family={f}>
+        <section key={f} className="k-card bdg-family" data-family={f}>
           <h2 className="bdg-h">
             {FAMILY_HEADER[f][lang]} <small className="bdg-count">{badgeCount(ts.length, lang)}</small>
           </h2>
@@ -166,6 +167,8 @@ export function BadgeShelf({ lang, log, ev, course, courses, onStart, onOpenSour
           </ul>
         </section>
       ))}
+      {/* §6.10: the tier dots get a one-line legend */}
+      {fams.length > 0 && <p className="k-note bdg-legend" data-badge-legend="1">{lang === 'he' ? 'נקודות: שלב I–IV' : 'Dots: tier I–IV'}</p>}
       <RecordsStrip records={ev?.records} lang={lang} />
       {open && <BadgeSheet tile={open} next={ev?.next ?? []} lang={lang} onClose={() => setOpen(null)} onOpenSource={onOpenSource} />}
     </div>
@@ -179,7 +182,7 @@ const discLabel = (e: EarnedBadge, lang: Lang): string => {
 
 function NextUpCard({ next, lang }: { next: NextUp[]; lang: Lang }) {
   return (
-    <section className="set-card bdg-next">
+    <section className="k-card bdg-next">
       <h2 className="bdg-h">{S.next[lang]}</h2>
       <ul className="bdg-next-list">
         {next.map((n) => (

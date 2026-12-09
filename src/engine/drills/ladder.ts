@@ -11,7 +11,7 @@ import { localDayOf } from '../localDay';
 import { LADDER_LINES } from './coachPhrases';
 import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
 import { reachedOf } from './reached';
-import { isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
+import { endTempo, isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -54,11 +54,11 @@ export interface TakeOpts {
  * The pass log trimmed to its newest `cap` entries (in time order) — §4.2: the trim never drops the newest cold entry; it
  * stays in its place in time, in place of the oldest kept one. Used by the ladder and the sync merge alike.
  */
-export function trimPassLog<T extends { at: string; cold?: true; meas?: true }>(log: T[], cap: number): T[] {
+export function trimPassLog<T extends { at: string; bpm: number; cold?: true; meas?: true; wu?: number }>(log: T[], cap: number): T[] {
   if (log.length <= cap) return log;
   // the newest cold entry and (owner Q44/Q46) the newest MEASURE_TAKES measuring ones stay, in their places in time
   const rev = [...log].reverse();
-  const keep = [rev.find((x) => x.cold), ...rev.filter((x) => x.meas).slice(0, MEASURE_TAKES)].filter((x): x is T => !!x);
+  const keep = [rev.find((x) => passCold(x)), ...rev.filter((x) => x.meas).slice(0, MEASURE_TAKES)].filter((x): x is T => !!x);
   const out = log.slice(log.length - cap);
   const add = [...new Set(keep)].filter((x) => !out.includes(x));
   if (!add.length) return out;
@@ -67,6 +67,16 @@ export function trimPassLog<T extends { at: string; cold?: true; meas?: true }>(
 
 /** SPEC-SPIRAL-PRACTICE §4.1 (owner 2026-11-27): a qualifying take this long after the item's last one is cold. */
 export const COLD_GAP_MS = 3_600_000;
+/** L-149 follow-up (2026-12-08): one warm-up take of the item at ≤ this share of the take after it leaves that take cold
+ *  for the pass (the margin and the cold check). */
+export const WARM_EXCUSE_SHARE = 0.85;
+/**
+ * Is a pass-log entry the day's cold take, for the pass (itemPass, one rule for every reader)? Cold by §4.1 — or the
+ * first qualifying take after a break whose only warm-up that day was ONE take of the item at ≤ WARM_EXCUSE_SHARE of
+ * its tempo (`wu`: that warm-up's ♩). By Topic warms up on the same item at 80 % before the measuring take (owner Q42),
+ * which would otherwise make no take of the item cold that day.
+ */
+export const passCold = (x: { bpm: number; cold?: true; wu?: number }): boolean => !!x.cold || (x.wu !== undefined && x.wu > 0 && x.wu <= WARM_EXCUSE_SHARE * x.bpm + 1e-9);
 /** Cold takes kept per item. */
 const COLD_CAP = 60;
 
@@ -115,7 +125,7 @@ export type PassBy = 'normal' | 'margin' | 'retain';
  */
 export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm: number): { start: boolean; target: boolean; takes: number; days: number; by?: PassBy } {
   if (!st) return { start: false, target: false, takes: 0, days: 0 };
-  const all: { at: string; bpm: number; cold?: true; meas?: true }[] = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
+  const all: { at: string; bpm: number; cold?: true; meas?: true; wu?: number }[] = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
   const atT = all.filter((x) => x.bpm >= PASS_SHARE * targetBpm - 1e-9);
   const legacy = (xs: typeof atT): boolean => {
     let ok = xs.length >= PASS_TAKES && new Set(xs.map((x) => localDayOf(x.at))).size >= PASS_DAYS;
@@ -124,7 +134,7 @@ export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm:
     // coldSince are cold-eligible (the legacy rule); items never measured keep it.
     if (ok && st.coldSince) {
       const first = [st.firstTargetDay, ...xs.map((x) => localDayOf(x.at))].filter((x): x is string => !!x).sort()[0];
-      ok = xs.some((x) => (x.cold || x.at < st.coldSince!) && localDayOf(x.at) > first);
+      ok = xs.some((x) => (passCold(x) || x.at < st.coldSince!) && localDayOf(x.at) > first);
     }
     return ok;
   };
@@ -154,8 +164,8 @@ export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm:
  *    the full target (not only PASS_SHARE of it): retention never skips the cold check (only the margin stands in for
  *    it), and the full target keeps one-day passes no easier to fail later than 2-day ones (tests/learnerRateSim G5).
  */
-function oneDayPass(st: ItemState, all: readonly { at: string; bpm: number; cold?: true; meas?: true }[], targetBpm: number): PassBy | undefined {
-  const byDay = new Map<string, { at: string; bpm: number; cold?: true; meas?: true }[]>();
+function oneDayPass(st: ItemState, all: readonly { at: string; bpm: number; cold?: true; meas?: true; wu?: number }[], targetBpm: number): PassBy | undefined {
+  const byDay = new Map<string, { at: string; bpm: number; cold?: true; meas?: true; wu?: number }[]>();
   for (const x of [...all].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
     const d = localDayOf(x.at);
     (byDay.get(d) ?? byDay.set(d, []).get(d)!).push(x);
@@ -167,8 +177,8 @@ function oneDayPass(st: ItemState, all: readonly { at: string; bpm: number; cold
     if (atT.length < PASS_TAKES) continue;
     const first = xs[0];
     const coldRuled = !!st.coldSince && first.at >= st.coldSince;
-    if (first.bpm >= MARGIN_SHARE * targetBpm - 1e-9 && (!coldRuled || first.cold)) return 'margin';
-    if (st.retainFrom && day >= st.retainFrom && (!strict || atT.some((x) => (x.cold || x.meas || (!!st.coldSince && x.at < st.coldSince)) && x.bpm >= targetBpm - 1e-9))) retain = true;
+    if (first.bpm >= MARGIN_SHARE * targetBpm - 1e-9 && (!coldRuled || passCold(first))) return 'margin';
+    if (st.retainFrom && day >= st.retainFrom && (!strict || atT.some((x) => (passCold(x) || x.meas || (!!st.coldSince && x.at < st.coldSince)) && x.bpm >= targetBpm - 1e-9))) retain = true;
   }
   return retain ? 'retain' : undefined;
 }
@@ -304,8 +314,19 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   }
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);
   if (opts.kind) {
-    // the item is warm now: no take of it is cold the rest of the day (owner 2026-12-05)
+    // the item is warm now: no take of it is cold the rest of the day (owner 2026-12-05) — except, for the pass, the first
+    // qualifying take after ONE light warm-up (passCold): count the warm-ups since the last qualifying take and their ♩
+    const wRun = !!state.warmAt && localDayOf(state.warmAt) === localDayOf(at) && (!state.lastQual || state.warmAt > state.lastQual);
+    s.warmN = wRun ? (state.warmN ?? 1) + 1 : 1;
+    s.warmBpm = Math.max(wRun ? (state.warmBpm ?? Infinity) : 0, wholeBpm(bpm));
     s.warmAt = at;
+    // owner Q42 (L-149, 2026-12-08): the declared warm-up is on the item the measuring take is on, right before it — an
+    // item from before endBpm dates its finishing tempo by `last`, which this take moved to today: keep last time's
+    // finishing tempo, so the warm-up never cancels the measuring take after it
+    if (!state.endBpm) {
+      const e = endTempo(state, Date.parse(at));
+      if (e) s.endBpm = e;
+    }
     // a warm-up or lead-in: no evidence (review B2) — the day's trend point only when the day has nothing else
     if (metrics.verdict === 'clean') {
       const day = localDayOf(at);
@@ -340,6 +361,12 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   }
   // SPEC-SPIRAL-PRACTICE §4.1: a qualifying take records the cold measurement (whatever its verdict) and moves lastQual
   const cold = !!opts.coldOk && coldTake(s, at);
+  // L-149 follow-up: the first qualifying take after a break, warmed up by one take of the item only — its warm-up's ♩
+  // goes on the pass-log entry (passCold decides, at ≤ WARM_EXCUSE_SHARE of this take's ♩)
+  const wu =
+    opts.coldOk && !cold && (!s.lastQual || Date.parse(at) - Date.parse(s.lastQual) >= COLD_GAP_MS) && !!s.warmAt && localDayOf(s.warmAt) === localDayOf(at) && (!s.lastQual || s.warmAt > s.lastQual) && s.warmN === 1 && s.warmBpm
+      ? s.warmBpm
+      : undefined;
   if (opts.coldOk) {
     if (cold) {
       s.cold = [...(s.cold ?? []), { at, bpm: B, clean, gap: s.lastQual ? Date.parse(at) - Date.parse(s.lastQual) : null, ...(s.activeMs ? { ms: s.activeMs } : {}) }].slice(-COLD_CAP);
@@ -363,7 +390,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // the stored goal and "Slower" say: SPEC-HOLISTIC-2 §1.6 V1 counts every clean take there), count.
     // SPEC-INPUT-SOURCE R5: a microphone take where MIDI is expected is not comparable — never a counting take.
     if (((atGoal && !opts.slower) || (target && bpm >= PASS_SHARE * target - 1e-9)) && !metrics.nc) {
-      s.passLog!.push({ at, bpm: B, ...(cold ? { cold: true as const } : {}), ...(meas ? { meas: true as const } : {}) });
+      s.passLog!.push({ at, bpm: B, ...(cold ? { cold: true as const } : {}), ...(wu ? { wu } : {}), ...(meas ? { meas: true as const } : {}) });
       s.passLog = trimPassLog(s.passLog!, 60);
     }
     // Owner Q42 (2026-12-06): last time's finishing tempo — the item's last clean working take (qualifying: pulsed, full

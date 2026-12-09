@@ -283,7 +283,9 @@ describe('the tempo reached (reached.ts)', () => {
         const l = left.get(id);
         if (k !== prev && l && l.v === 'not') {
           returns++;
-          expect(r.t.bpm, `back to ${id} at ♩${r.t.bpm} after a miss at ♩${l.bpm}`).toBeLessThanOrEqual(afterMiss(l.bpm, l.npb));
+          // 2026-12-08: the miss drop scales with its size (missBpm) and a return is one metronome mark under where the
+          // slot left (S-019, spiral.ts returnBpm), so the bound is "under the missed tempo", not the full afterMiss step
+          expect(r.t.bpm, `back to ${id} at ♩${r.t.bpm} after a miss at ♩${l.bpm}`).toBeLessThan(l.bpm);
         }
         left.set(id, { bpm: r.t.bpm, v: r.v, npb: notesPerBeat(r.t.drill) });
         prev = k;

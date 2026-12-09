@@ -336,3 +336,8 @@
 .fr2 .fr-tabs { display: flex; overflow-x: auto; scrollbar-width: none; gap: 2px; }
 .fr2 .fr-tabs::-webkit-scrollbar { display: none; }
 .fr2 .fr-tabs > button { flex: 1 0 auto; min-width: max-content; padding-inline: 10px; }
+
+/* L-155: Settings → Learning, the learning pace (Auto) and "Reset my pace" behind a confirm. */
+.pace-card .pace-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pace-card .pace-confirm { display: flex; flex-direction: column; gap: 8px; }
+.pace-card .pace-confirm .field-hint { margin: 0; }

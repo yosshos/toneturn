@@ -84,7 +84,26 @@ export interface StyleCardsProps {
   onBand: (style: StyleId) => void;
 }
 
-/** The one style card for Today (or nothing). */
+/**
+ * SPEC-DESIGN-PASS §6.2: the Practice page's **Styles** row line, or null when the style card has nothing to show (the
+ * row is then left out). Same order as StyleCards: a teacher's suggestion, the > 20 % question, the 6-month look, the taster.
+ */
+export function styleRowLine(p: Pick<StyleCardsProps, 'settings' | 'lang' | 'course' | 'today' | 'weak' | 'suggestion'>): string | null {
+  const { settings: s, lang, course, today } = p;
+  const he = lang === 'he';
+  const name = (x: StyleId) => STYLE_TEXT[x][lang];
+  const taste = s.styleTaste;
+  if (p.suggestion && !(s.styleSuggestSeen ?? []).includes(p.suggestion.id)) return T[lang].teacher;
+  const cur = taste?.cur && taste.cur.course === course && taste.cur.started >= addDays(today, -7) ? taste.cur : null;
+  const heavy = heavyStyle(s, course, today);
+  if (heavy && !cur) return T[lang].heavy(name(heavy));
+  if (!cur && prefsDue(taste, today)) return T[lang].still;
+  const style = cur?.style ?? (INST[course] ? tasterFor(s, course, today, p.weak ?? null)?.style : undefined);
+  if (!style) return null;
+  return he ? `לנסות ${name(style)}, כ־5 דק׳` : `Try ${name(style)}, about 5 min`;
+}
+
+/** The one style card (or nothing): the Practice page's Styles sheet (§6.2). */
 export function StyleCards(p: StyleCardsProps) {
   const { settings: s, lang, course, today, onSettings } = p;
   const tx = T[lang];

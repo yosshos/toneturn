@@ -146,6 +146,7 @@ Octaves follow the instrument's range.
    - Clean: A-1 and A-2 are marked passed.
    - Otherwise: start at A-1 in free time.
    - The same probe runs once per rung kind, with 3rds at B-3.
+   - **Amendment 2026-12-08 (L-156):** owner rule rubato-then-tempo overrides the timed first check for a learner with no evidence (no recorded take on the rung's kinds, no self-report, tier 0). Such a learner skips the probe and starts the rung at its first stage in free time; the timed ladder starts after the free-time pass. The probe stays for a learner with evidence: a self-report, a level-test start, a measured tier, or the rung passed in another key.
 3. **Every stage passed is saved per key.** The next session resumes the rung at its first unpassed stage.
 
 ## 5. One session

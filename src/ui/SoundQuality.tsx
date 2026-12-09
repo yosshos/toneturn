@@ -7,6 +7,8 @@ import { latencyFrom } from '../engine/latency';
 import type { Settings } from '../storage/progress';
 import { piano } from './services';
 import { midi } from '../speech/midi';
+import { Button } from './kit';
+import { DeviceCard } from './DeviceCard';
 
 type Lang = 'en' | 'he';
 
@@ -45,7 +47,7 @@ export function SoundQualitySetting({ lang, s, onChange }: { lang: Lang; s: Sett
   ];
   const phoneStudio = tier === 'studio' && isIOS(deviceFacts());
   return (
-    <section className="set-card" data-sound-quality={tier}>
+    <section className="k-card set-k" data-sound-quality={tier}>
       <h2>{he ? 'איכות הצליל' : 'Sound quality'}</h2>
       <p className="field-hint">{TIER_LINE[tier][lang]}</p>
       <div className="chips" role="radiogroup" aria-label={he ? 'איכות הצליל' : 'Sound quality'}>
@@ -174,8 +176,10 @@ export function MidiIosNote({ lang }: { lang: Lang }) {
 const TEST_BPM = 60; // slow: a 300 ms Bluetooth delay still lands nearer its own click than the next
 const TEST_N = 10;
 
-/** Diagnostics → Sound: the tier and decoded memory, the output's timing, and a tap-along latency test. */
-export function SoundDiagnostics({ lang, sinkId }: { lang: Lang; sinkId?: string | null }) {
+/** Instruments & devices → Sound output & latency (SPEC-DESIGN-PASS §7.3): the status ("Measured: 38 ms"), Measure (a
+ *  tap-along test on 10 clicks), and folded technical details: output device, sample rate, decoded memory, tier, the
+ *  loaded sounds and the load log. */
+export function SoundCard({ lang, sinkId, onLog }: { lang: Lang; sinkId?: string | null; onLog?: (msg: string) => void }) {
   const he = lang === 'he';
   const [mem, setMem] = useState(() => piano.soundMemory());
   const out = useOutputCheck(sinkId);
@@ -213,6 +217,7 @@ export function SoundDiagnostics({ lang, sinkId }: { lang: Lang; sinkId?: string
         const outMs = Math.round(heard - scheduled);
         setRes({ tapMs: r.ms - outMs, outMs, totalMs: r.ms, sd: r.sd });
         setState('done');
+        onLog?.(`latency: click to tap ${r.ms} ms (±${r.sd}), output ${outMs} ms`);
       }
     } catch {
       setState('idle');
@@ -221,68 +226,118 @@ export function SoundDiagnostics({ lang, sinkId }: { lang: Lang; sinkId?: string
       setBeat(-1);
     }
   };
+  const playChord = async () => {
+    try {
+      await piano.unlock();
+      await piano.play([60, 64, 67, 70].map((m, i) => ({ midi: m, start: i * 0.25, duration: 1.2, velocity: 0.6 })), 2, new AbortController().signal);
+      onLog?.(`audio: played (context ${piano.context?.sampleRate} Hz, ${piano.context?.state})`);
+    } catch (e) {
+      onLog?.(`audio FAILED: ${e}`);
+    }
+  };
   const li = out.info;
+  const reported = out.totalMs !== null ? Math.round(out.totalMs) : li.baseMs;
+  const status = res ? (he ? `נמדד: ${res.totalMs} מ״ש` : `Measured: ${res.totalMs} ms`) : reported !== null ? (he ? `מדווח: ${reported} מ״ש` : `Reported: ${reported} ms`) : he ? 'לא נמדד' : 'Not measured';
   return (
-    <section className="diag-card diag-sound" data-diag-sound="1">
-      <h2>{he ? 'צליל: זיכרון והשהיה' : 'Sound: memory and latency'}</h2>
-      <p>
-        {he ? 'איכות' : 'Quality'}: <b>{TIER_NAME[mem.tier][lang]}</b> ({mem.quality === 'auto' ? (he ? 'אוטומטי' : 'automatic') : he ? 'נבחר' : 'chosen'}) · {he ? 'פענוח' : 'decode'} <span dir="ltr">{mem.rate ? `${mem.rate / 1000} kHz` : '—'}</span>
-      </p>
-      <p data-diag-mem={Math.round(mem.totalMB)}>
-        {he ? 'זיכרון צליל' : 'Decoded sound'}: <b dir="ltr">{mem.totalMB.toFixed(1)} MB</b> / <span dir="ltr">{mem.budgetMB} MB</span> · {he ? 'שיא' : 'peak'} <span dir="ltr">{mem.peakMB.toFixed(1)} MB</span>
-      </p>
-      {mem.sets.length > 0 && (
-        <ul className="diag-sets" dir="ltr">
-          {mem.sets.map((x) => (
-            <li key={x.id}>
-              {x.id}: {x.mb.toFixed(1)} MB · idle {x.idleS} s
-            </li>
-          ))}
-        </ul>
-      )}
-      {mem.log.length > 0 && (
-        <details>
-          <summary>{he ? 'יומן טעינה' : 'Load log'}</summary>
-          <ul className="diag-log" dir="ltr">
-            {mem.log.slice(-25).map((e, i) => (
-              <li key={i}>
-                {(e.t / 1000).toFixed(1)}s {e.what} {e.id} {e.mb.toFixed(1)} MB{e.why ? ` (${e.why})` : ''} → {e.totalMb} MB
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <p dir="auto">
-        {he ? 'יציאה' : 'Output'}: {out.label ?? (he ? 'לא ידוע' : 'unknown')} · <span dir="ltr">{li.sampleRate ? `${li.sampleRate / 1000} kHz` : '—'}</span> · {he ? 'השהיה מדווחת' : 'reported delay'}{' '}
-        <span dir="ltr">{out.totalMs !== null ? `${Math.round(out.totalMs)} ms` : li.baseMs !== null ? `${li.baseMs} ms (base)` : '—'}</span> · latencyHint <span dir="ltr">{li.mode === 'low' ? '0' : li.mode ? 'interactive' : '—'}</span>
-      </p>
+    <DeviceCard
+      id="sound"
+      icon="speaker"
+      lang={lang}
+      name={he ? 'פלט צליל והשהיה' : 'Sound output & latency'}
+      ok={!out.wireless && (res ? res.totalMs < BLUETOOTH_MS : reported !== null)}
+      status={status}
+      action={
+        state === 'run' ? undefined : (
+          <Button size="sm" variant="tonal" onClick={() => void run()} data-diag-lat-start="1">
+            {he ? 'מדידה' : 'Measure'}
+          </Button>
+        )
+      }
+      tech={
+        <>
+          <dl className="facts" data-diag-sound="1">
+            <dt>output</dt>
+            <dd>{out.label ?? 'unknown'}</dd>
+            <dt>sample rate</dt>
+            <dd>{li.sampleRate ? `${li.sampleRate / 1000} kHz` : '—'}</dd>
+            <dt>reported delay</dt>
+            <dd>{out.totalMs !== null ? `${Math.round(out.totalMs)} ms` : li.baseMs !== null ? `${li.baseMs} ms (base)` : '—'} · latencyHint {li.mode === 'low' ? '0' : li.mode ? 'interactive' : '—'}</dd>
+            <dt>tier</dt>
+            <dd>
+              {TIER_NAME[mem.tier].en} ({mem.quality === 'auto' ? 'automatic' : 'chosen'}) · decode {mem.rate ? `${mem.rate / 1000} kHz` : '—'}
+            </dd>
+            <dt>decoded memory</dt>
+            <dd data-diag-mem={Math.round(mem.totalMB)}>
+              {mem.totalMB.toFixed(1)} / {mem.budgetMB} MB · peak {mem.peakMB.toFixed(1)} MB
+            </dd>
+            <dt>memory cap</dt>
+            <dd>
+              Lite {TIERS.lite.budgetMB} · Standard {TIERS.standard.budgetMB} · Studio {TIERS.studio.budgetMB} MB
+            </dd>
+            {res && (
+              <>
+                <dt>last test</dt>
+                <dd>
+                  {res.totalMs} ms (±{res.sd}) · output {res.outMs} ms
+                </dd>
+              </>
+            )}
+          </dl>
+          {mem.sets.length > 0 && (
+            <details>
+              <summary>Loaded sounds ({mem.sets.length})</summary>
+              <ul className="diag-sets">
+                {mem.sets.map((x) => (
+                  <li key={x.id}>
+                    {x.id}: {x.mb.toFixed(1)} MB · idle {x.idleS} s
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {mem.log.length > 0 && (
+            <details>
+              <summary>Load log</summary>
+              <ul className="diag-log">
+                {mem.log.slice(-25).map((e, i) => (
+                  <li key={i}>
+                    {(e.t / 1000).toFixed(1)}s {e.what} {e.id} {e.mb.toFixed(1)} MB{e.why ? ` (${e.why})` : ''} → {e.totalMb} MB
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => void playChord()} data-diag-chord="1">
+            Play a chord
+          </Button>
+        </>
+      }
+    >
       <BluetoothWarning lang={lang} sinkId={sinkId} />
-      <h3>{he ? 'בדיקת השהיה' : 'Latency test'}</h3>
-      <p className="field-hint">{he ? `הקישו (או לחצו על קליד MIDI) על כל קליק — ${TEST_N} קליקים.` : `Tap (or press a MIDI key) on every click — ${TEST_N} clicks.`}</p>
-      {state === 'run' ? (
-        <button
-          className={`tap-pad lat-pad ${beat % 2 ? 'odd' : ''}`}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            taps.current.push(e.timeStamp);
-          }}
-          data-diag-lat-pad="1"
-        >
-          {beat >= 0 ? beat + 1 : '·'}
-        </button>
-      ) : (
-        <button className="btn primary small" onClick={() => void run()} data-diag-lat-start="1">
-          {he ? 'להתחיל' : 'Start'}
-        </button>
+      {state === 'run' && (
+        <>
+          <p className="k-note">{he ? `הקישו (או לחצו על קליד MIDI) על כל קליק, ${TEST_N} קליקים.` : `Tap (or press a MIDI key) on every click, ${TEST_N} clicks.`}</p>
+          <button
+            type="button"
+            className={`tap-pad lat-pad ${beat % 2 ? 'odd' : ''}`}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              taps.current.push(e.timeStamp);
+            }}
+            data-diag-lat-pad="1"
+          >
+            {beat >= 0 ? beat + 1 : '·'}
+          </button>
+        </>
       )}
       {res && (
-        <p aria-live="polite" data-diag-lat-total={res.totalMs}>
-          {he ? 'מהקליק עד ההקשה שלכם' : 'Click to your tap'}: <b dir="ltr">{res.totalMs} ms</b> (±{res.sd}) · {he ? 'מתוכם יציאת הצליל לפי הדפדפן' : 'of which the browser reports for output'} <span dir="ltr">{res.outMs} ms</span>
-          {res.totalMs >= BLUETOOTH_MS && <span className="field-hint warn"> — {he ? 'השהיה גבוהה: לנגינה חיה השתמשו באוזניות בכבל.' : 'high: for live playing use wired headphones.'}</span>}
+        <p className="k-note" aria-live="polite" data-diag-lat-total={res.totalMs}>
+          {he ? 'מהקליק עד ההקשה שלכם' : 'Click to your tap'}: <b dir="ltr">{res.totalMs} ms</b>
+          {res.totalMs >= BLUETOOTH_MS && <span> · {he ? 'השהיה גבוהה: לנגינה חיה השתמשו באוזניות בכבל.' : 'high: for live playing use wired headphones.'}</span>}
         </p>
       )}
-      {state === 'none' && <p className="field-hint warn">{he ? 'לא נקלטו מספיק הקשות — נסו שוב.' : 'Not enough taps — try again.'}</p>}
-      <small className="field-hint">{he ? `מגבלת הזיכרון לכל רמה: קל ${TIERS.lite.budgetMB}MB, רגיל ${TIERS.standard.budgetMB}MB, אולפן ${TIERS.studio.budgetMB}MB.` : `Memory cap per tier: Lite ${TIERS.lite.budgetMB} MB, Standard ${TIERS.standard.budgetMB} MB, Studio ${TIERS.studio.budgetMB} MB.`}</small>
-    </section>
+      {state === 'none' && <p className="k-note">{he ? 'לא נקלטו מספיק הקשות. נסו שוב.' : 'Not enough taps. Try again.'}</p>}
+    </DeviceCard>
   );
 }
+

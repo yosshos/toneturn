@@ -676,12 +676,8 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 };
 /** Reviewed raises above the base ceilings (empty: none). */
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'nullishDefault', file: 'ui/Drills.tsx', to: 26, why: 'practice-loop gaps 2026-12-08: the piano exercise view (staff / keyboard / both) and the cursor hint are piano-only (owner L-091/L-092, Q40)' },
-  { ratchet: 'instCompare', file: 'ui/Drills.tsx', to: 37, why: 'practice-loop gaps 2026-12-08: the piano exercise view (staff / keyboard / both) and the cursor hint are piano-only (owner L-091/L-092, Q40)' },
-  { ratchet: 'instCompare', file: 'engine/drills/variationAxes.ts', to: 1, why: 'hand-split axis 2026-12-08 (owner): a split of one voicing between the two hands is a keyboard idea — the piano adapter only (drillInst, the tier table\'s own instrument read)' },
-  { ratchet: 'nullishDefault', file: 'engine/drills/generate.ts', to: 3, why: 'voice-leading round 3, 2026-12-08 (owner): the gig-tune head voicing plan is piano-only (k-gig gg-tune; guitar keeps its own harmLadder plan)' },
-  { ratchet: 'instCompare', file: 'engine/drills/generate.ts', to: 5, why: 'voice-leading round 3, 2026-12-08 (owner): the gig-tune head voicing plan is piano-only (k-gig gg-tune; guitar keeps its own harmLadder plan)' },
-  { ratchet: 'courseCompare', file: 'ui/notationPrefs.ts', to: 1, why: 'practice-loop gaps 2026-12-08: the piano exercise view (staff / keyboard / both) and the cursor hint are piano-only (owner L-091/L-092, Q40)' },
+  { ratchet: 'courseCompare', file: 'ui/ProgressOverview.tsx', to: 3, why: "SPEC-DESIGN-PASS §5.3: the compact radar card mirrors the Skill Map's own gate (Improvisation shown on Ear/Voice only with an improvising style; the Ear radar waits for a level) — the same three checks SkillMap.tsx makes" },
+  { ratchet: 'caseLabel', file: 'engine/progressTime.ts', to: 1, why: "SPEC-DESIGN-PASS §5.6: `case 'ear'` is the practice KIND 'ear' (practiceTime.PracticeKind) mapped to the Ear & theory row, not a course decision" },
 ];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
@@ -1036,7 +1032,6 @@ const DECIDE = {
   'partner counts': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: true },
   'songbook': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
   'string lanes': { ear: false, voice: false, keys: false, guitar: true, bass: true, drums: false },
-  'squad instrument': { ear: false, voice: true, keys: true, guitar: true, bass: false, drums: false },
   'PITCH_MEMORY_COURSES': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
 } satisfies Record<string, Record<CourseId, boolean>>;
 const LITERAL_LISTS: ListSite[] = [
@@ -1125,7 +1120,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'ui/Learned.tsx', anchor: 'export const AREAS: AreaId[] = ', name: 'AREAS', content: 'learning areas, not courses' },
   { file: 'ui/levelTestMigrate.ts', anchor: 'const COURSES: CourseId[] = ', name: 'COURSES (level test v1)', content: 'one-time legacy migration' },
   { file: 'ui/ProgressOverTime.tsx', anchor: 'if (course && ', name: 'per-course lick filter', rule: 'courses-with:HubInst' },
-  { file: 'ui/SettingsScreen.tsx', anchor: '{(', after: '<div className="seg sq-seg" role="radiogroup">', name: 'squad instrument', decide: 'squad instrument', space: 'course', why: 'the instrument a squad member lists (profile)' },
   { file: 'ui/TeachPhrase.tsx', anchor: '{(', after: '<select value={inst} onChange={(e) => set({ inst', name: 'phrase instrument chips', rule: 'union:LickInstrument' },
   { file: 'ui/TodayCards.tsx', anchor: 'export const PITCH_MEMORY_COURSES: CourseId[] = ', name: 'PITCH_MEMORY_COURSES', decide: 'PITCH_MEMORY_COURSES', space: 'course', why: 'Ear / voice card' },
   { file: 'ui/Workout.tsx', anchor: '{(', after: '<div className="wk-presets" role="group">', name: 'workout presets', content: 'preset ids, not courses' },

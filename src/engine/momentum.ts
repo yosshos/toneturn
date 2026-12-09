@@ -189,7 +189,7 @@ export function mergePaid(a: readonly PaidBonus[] | undefined, b: readonly PaidB
 
 /** Momentum's short line (he + en), e.g. on the end screen under the ring. */
 export function momentumLine(m: Momentum): { he: string; en: string } {
-  if (m.score >= BOOST_AT) return { he: 'מומנטום גבוה: בשבוע הבא +10% על נקודות מתיחה', en: 'High momentum: +10% on stretch XP next week' };
-  if (m.persistence < 25) return { he: 'התמדה: עוד ימי אימון ימלאו את הטבעת', en: 'Persistence: more practice days fill the ring' };
-  return { he: 'קצב ההתקדמות נמדד מול השבועות שלך', en: 'Progress is measured against your own weeks' };
+  if (m.score >= BOOST_AT) return { he: 'גבוה: +10% נקודות מתיחה בשבוע הבא', en: 'High: +10% stretch XP next week' };
+  if (m.persistence < 25) return { he: 'עוד ימי אימון ימלאו את הטבעת', en: 'More practice days fill the ring' };
+  return { he: 'נמדד מול השבועות שלך', en: 'Measured against your own weeks' };
 }

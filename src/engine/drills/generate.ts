@@ -1542,12 +1542,12 @@ export const HANON_STYLE: number[][] = [
 ];
 
 /** Sequence a motif up by step `steps` times, then the mirrored motif down from the top, ending on the tonic. */
-function sequenceMotif(motif: number[], steps: number): { deg: number; up: boolean; group: number[] }[] {
+function sequenceMotif(motif: number[], steps: number, downSteps = steps): { deg: number; up: boolean; group: number[] }[] {
   const out: { deg: number; up: boolean; group: number[] }[] = [];
   for (let s = 0; s < steps; s++) for (const m of motif) out.push({ deg: s + m, up: true, group: motif.map((x) => x + s) });
   const mirror = motif.map((m) => -m);
   const top = steps + Math.max(...motif) - 1;
-  for (let s = 0; s < steps; s++)
+  for (let s = 0; s < downSteps; s++)
     for (const m of mirror)
       out.push({
         deg: top - s + m,
@@ -1573,7 +1573,8 @@ function genHanon(s: DrillSpec): Drill {
   const ints = s.minor ? SCALE_INTERVALS.natural : SCALE_INTERVALS.major;
   const oct = Math.min(2, s.octaves ?? 2);
   const base = oct === 2 ? pitchIn(s.key, 48) : rhBase(s.key); // as printed: RH from C3, LH from C2
-  const seq = sequenceMotif(motif, 7 * oct);
+  // Hanon No. 1 as printed (Schirmer 1900): 14 groups up, 15 down (the last falls G-E-D-C-B-C-D-E), then C.
+  const seq = sequenceMotif(motif, 7 * oct, exact ? 7 * oct + 1 : 7 * oct);
   const handsUsed: Hand[] = s.hands === 'RL' ? ['R', 'L'] : [s.hands];
   const steps: Step[] = seq.map((e, i) =>
     handsUsed.map((h) => ({

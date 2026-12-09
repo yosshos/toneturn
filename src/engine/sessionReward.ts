@@ -6,6 +6,7 @@
 // calendar — never a falling line), tomorrow's line, and (§6) the one-time "raise the goal" question.
 
 import type { CourseId } from './courses';
+import { learnerWeek, learnerWeekStart, type ResultLike } from './progressTime';
 import type { SessionRecord, SessionTotals } from './practiceSession';
 import { addDay, averageSession, monthTotals, msByDay, weekStart, weekTotals, yearTotal, type PracticeLedger } from './practiceTime';
 import type { StreakState } from './streak';
@@ -50,8 +51,11 @@ export interface RewardInput {
   totalsAfter: SessionTotals;
   /** The time ledger (this session's minutes are already booked in it). */
   ledger: PracticeLedger;
-  /** Limit the week / month / year totals to a course (absent = all). */
+  /** Limit the month / year totals to a course (absent = all). The week is always every course (§5.2). */
   course?: CourseId;
+  /** The synced results (other devices) and the learner's week start: the week ring and total are THE week (§5.2). */
+  history?: readonly ResultLike[];
+  weekSettings?: Parameters<typeof learnerWeekStart>[0];
   /** The streak after this session (streak.ts streakState). */
   streak?: StreakState;
   /** The weekly minutes goal (practiceSession.weeklyGoalMin). */
@@ -78,7 +82,7 @@ export interface SessionReward {
   parts: T2[];
   big: Milestone | null;
   small: Milestone[];
-  ring: { nowMin: number; goalMin: number; lastWeekMin: number; /** Minutes above last week, only when up. */ upMin: number | null };
+  ring: { nowMin: number; goalMin: number; lastWeekMin: number; /** Minutes above last week, only when up. */ upMin: number | null; /** Practice days this week (a minute or more; today counts once this session did). */ days: number };
   totals: { weekMs: number; monthMs: number; yearMs: number };
   stretch: { stretchMin: number; totalMin: number } | null;
   graph: GraphChoice;
@@ -98,7 +102,9 @@ export function milestonesOf(x: RewardInput): Milestone[] {
   const hrs = [...HOUR_MILESTONES].reverse().find((h) => crossed(b.totalMs, a.totalMs, h * H));
   if (hrs) out.push({ kind: 'hours', value: hrs, rank: 70 + Math.log10(hrs), big: hrs >= 5 });
   const ses = [...SESSION_MILESTONES].reverse().find((n) => crossed(b.finished, a.finished, n));
-  if (ses) out.push({ kind: 'sessions', value: ses, rank: 65 + Math.log10(ses), big: ses === 1 || ses >= 25 });
+  // §6.6: "Your first session is done" only on the first session ever (no earlier session kept, no earlier practice day)
+  const earlier = x.sessions.some((s) => s.id !== x.rec.id) || Object.keys(x.ledger.days ?? {}).some((d) => d < x.today);
+  if (ses && !(ses === 1 && earlier)) out.push({ kind: 'sessions', value: ses, rank: 65 + Math.log10(ses), big: ses === 1 || ses >= 25 });
   // the streak: a milestone reached today (streak.ts)
   const st = x.streak;
   const sm = st?.milestones.find((m) => m.day === x.today && m.days === st.count);
@@ -193,12 +199,13 @@ export const minOf = (ms: number): number => (ms > 0 ? Math.max(1, Math.round(ms
 /** Everything the end screen shows. */
 export function sessionReward(x: RewardInput): SessionReward {
   const { big, small } = pickMilestones(milestonesOf(x));
-  const wks = weekTotals(x.ledger, x.today, 5, x.course);
-  // owner 2026-12-01: the weekly minutes ring counts in-app minutes only (self-reported minutes show elsewhere)
+  // SPEC-DESIGN-PASS §5.2: the week is THE week of Progress › This week (learnerWeek: the learner's own week start, every
+  // course, synced results included), so the ring, the totals and the This-week card read one figure.
   // owner 2026-11-29 (no discouraging zeros): this session always counts, even if the ledger has not booked it yet
+  const wk = learnerWeek(x.ledger, x.history ?? [], x.today, x.weekSettings);
   const sessMs = Math.max(0, x.rec.activeMs);
-  const nowMs = Math.max(wks[wks.length - 1]?.inApp ?? 0, sessMs);
-  const lastMs = wks[wks.length - 2]?.inApp ?? 0;
+  const nowMs = Math.max(wk.ms, sessMs);
+  const lastMs = wk.lastWeekMs;
   const nowMin = minOf(nowMs);
   const lastWeekMin = Math.round(lastMs / 60000);
   // owner 2026-11-29 (no discouraging zeros): real practice under half a minute still shows 1 min, never 0
@@ -210,12 +217,12 @@ export function sessionReward(x: RewardInput): SessionReward {
     parts: x.parts ?? [],
     big,
     small,
-    ring: { nowMin, goalMin: x.weeklyGoalMin, lastWeekMin, upMin: nowMin > lastWeekMin ? nowMin - lastWeekMin : null },
+    ring: { nowMin, goalMin: x.weeklyGoalMin, lastWeekMin, upMin: nowMin > lastWeekMin ? nowMin - lastWeekMin : null, days: Math.max(sessMs > 0 ? 1 : 0, wk.days + (sessMs > 0 && !wk.perDay.some((d) => d.day === x.today && d.inApp + d.away >= 60_000) ? 1 : 0)) },
     totals: { weekMs: nowMs, monthMs: Math.max(nowMs, monthTotals(x.ledger, x.today, 1, x.course)[0]?.ms ?? 0), yearMs: Math.max(nowMs, yearTotal(x.ledger, x.today, x.course).ms) },
     stretch: x.stretchMs !== undefined && minutes > 0 ? { stretchMin: Math.min(minutes, Math.round(x.stretchMs / 60000)), totalMin: minutes } : null,
     graph,
     tomorrow: x.tomorrow ?? null,
-    raiseGoal: raiseGoalAsk(wks.slice(0, -1), x.weeklyGoalMin, x.dailyMin, x.today, x.raiseAskedOn),
+    raiseGoal: raiseGoalAsk(weekTotals(x.ledger, x.today, 5, x.course).slice(0, -1), x.weeklyGoalMin, x.dailyMin, x.today, x.raiseAskedOn),
   };
 }
 

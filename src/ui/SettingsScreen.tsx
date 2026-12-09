@@ -23,6 +23,7 @@ import type { Strings } from '../i18n/strings';
 import { KOKORO_MB, type KokoroStatus } from '../speech/kokoro/decide';
 import { useNarratorStatus, useTalk } from './TalkToggle';
 import { DEFAULT_SOUND, bassTuningOf, namingFor, type Settings } from '../storage/progress';
+import { PaceCard } from './PaceCard';
 import { FingerCoachCard } from './FingerCoachCard';
 import { clampDaily, DAILY, dailyMinutesOf, practiceDaysOf, WEEK_DAYS, weeklyGoalMin } from '../engine/practiceSession';
 import { Note } from './bits';
@@ -38,7 +39,9 @@ import { useInputDecision } from './InputSource';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { AudioOutputPicker } from './AudioOutput';
 import { LiveLatencySetting, MidiIosNote, SoundQualitySetting } from './SoundQuality';
-import { ProfileCard } from './Profile';
+import { GroupLabel, Row, RowIcon, Rows } from './kit';
+import { DevicesPanel } from './Diagnostics';
+import { ImageCreditsRow } from './ImageCredits';
 import type { Ratings } from '../engine/rating';
 import { DEFAULT_PRIVACY, effectivePrivacy, type Preset, type Privacy, type Who } from '../engine/privacy';
 import { BlockedList } from './Community';
@@ -68,6 +71,8 @@ interface Props {
   courseLevels?: Record<string, number | null>;
   /** The piano course's measured reading level (the cursor hint's threshold, notationPrefs.ts). */
   readingLevel?: number | null;
+  /** §7.1 wide: shown beside Me (the phone layout in a pane: hub, then a category with a back arrow). */
+  embedded?: boolean;
 }
 
 /** SPEC-PRACTICE-SESSION §7: Practice — the daily practice length (5–180, steps of 5) and practice days a week (3–7). */
@@ -78,7 +83,7 @@ function PracticeLength({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings;
   const goal = weeklyGoalMin(s);
   const goalText = goal < 60 ? (he ? `${goal} דק׳` : `${goal} min`) : goal % 60 === 0 ? (he ? `${goal / 60} שע׳` : `${goal / 60} h`) : he ? `${Math.floor(goal / 60)} שע׳ ${goal % 60} דק׳` : `${Math.floor(goal / 60)} h ${goal % 60} min`;
   return (
-    <section className="set-card" data-practice-settings="1">
+    <section className="k-card set-k" data-practice-settings="1">
       <h2>{he ? 'אימון' : 'Practice'}</h2>
       <div className="field-row">
         <span>{he ? 'אימון יומי' : 'Daily practice'}</span>
@@ -165,7 +170,7 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
   const L = lang === 'en' ? { title: 'My path', goal: 'Goal', rebuild: 'Rebuild my path', rebuilt: 'Your next unit will be built again.', share: 'Share my stats with friends', shareNames: { levels: 'Levels only', activity: 'Levels and activity', nothing: 'Nothing' } } : { title: 'המסלול שלי', goal: 'מטרה', rebuild: 'לבנות מחדש את המסלול', rebuilt: 'היחידה הבאה תיבנה מחדש.', share: 'לשתף את הנתונים שלי עם חברים', shareNames: { levels: 'רק רמות', activity: 'רמות ופעילות', nothing: 'כלום' } };
   const [note, setNote] = useState<string | null>(null);
   return (
-    <section className="set-card my-path" data-my-path="1">
+    <section className="k-card set-k my-path" data-my-path="1">
       <h2>{L.title}</h2>
       <label className="field-row">
         <span>{L.goal}</span>
@@ -243,7 +248,7 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
       </div>
       <button
         type="button"
-        className="btn small ghost"
+        className="k-btn k-sm k-ghost"
         onClick={() => {
           const units = s.pathFacts?.units ?? [];
           onChange({ pathFacts: { ...(s.pathFacts ?? {}), units: units.slice(0, -1) }, pathKeep: [] });
@@ -276,7 +281,7 @@ function ChannelSelfCard({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings
   const v = s.channelSelf?.[course] ?? {};
   const set = (p: Partial<typeof v>) => onChange({ channelSelf: { ...(s.channelSelf ?? {}), [course]: { ...v, ...p } } });
   return (
-    <section className="set-card set-rates" data-channel-self={course}>
+    <section className="k-card set-k set-rates" data-channel-self={course}>
       <h2>{he ? 'משמיעה ומתווים' : 'By ear and from notes'}</h2>
       <p className="field-hint">{he ? 'ההערכה שלכם, 1 עד 5. המדידה מהנגינות מחליפה אותה בהדרגה.' : 'Your own estimate, 1 to 5. Measured takes replace it step by step.'}</p>
       <RatingRow id="ear" lang={lang} label={he ? 'לנגן משמיעה' : 'Playing by ear'} value={v.ear} onPick={(ear) => set({ ear })} />
@@ -285,7 +290,7 @@ function ChannelSelfCard({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings
   );
 }
 
-export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, ratings, courseLevels, readingLevel = null }: Props) {
+export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, readingLevel = null, embedded }: Props) {
   const [talk, setTalkOn] = useTalk();
   const kokoro = useNarratorStatus();
   const [busy, setBusy] = useState(false);
@@ -315,7 +320,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
 
   const lang = s.uiLang;
   const G = GROUPS;
-  const wide = useWide();
+  const wide = useWide() && !embedded;
   // SPEC-INPUT-SOURCE R2: every place that names the input says what is connected now, never the setting's label
   const inputNow = useInputDecision('keys');
   const inputLine = inputStatusText(inputNow, lang === 'he' ? 'he' : 'en');
@@ -348,12 +353,16 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
   const he = lang === 'he';
   const instName = s.instrument ? t.instrumentNames[s.instrument] : he ? 'לא נבחר' : 'Not set';
   const apName = APP_THEMES.find((x) => x.id === appearanceOf(s.theme))?.name[lang] ?? '';
-  const SECS: { id: string; groups: string[]; title: string; values: string; icon: string; color: string }[] = [
-    { id: 'me', groups: ['account', 'privacy', 'language'], title: he ? 'אני ושפה' : 'Me & language', values: [s.nickname, he ? (s.uiLang === 'he' ? 'עברית' : 'אנגלית') : s.uiLang === 'he' ? 'Hebrew' : 'English'].filter(Boolean).join(' · '), icon: 'account', color: '#A78BFA' },
-    { id: 'learn', groups: ['learning'], title: he ? 'הלימוד' : 'Learning', values: he ? `יעד יומי ${dailyMinutesOf(s)} דק׳` : `Daily goal ${dailyMinutesOf(s)} min`, icon: 'learning', color: '#12C9B4' },
-    { id: 'inst', groups: ['instrument', 'midi', 'input'], title: he ? 'הכלי והקלט' : 'Instrument & input', values: `${instName} · ${inputLine}`, icon: 'instrument', color: '#FFD43B' },
-    { id: 'sound', groups: ['sound'], title: he ? 'צליל' : 'Sound', values: `${he ? 'עוצמה' : 'Volume'} ${Math.round((s.volume ?? 0.9) * 100)}%`, icon: 'sound', color: '#FF5FA2' },
-    { id: 'display', groups: ['display'], title: he ? 'תצוגה' : 'Display', values: apName, icon: 'display', color: '#3AB8FF' },
+  // SPEC-DESIGN-PASS §7.2: seven categories, each a Paper glyph in a soft square with what is set now as its hint
+  const langName = (l: string | undefined) => (l === 'he' ? (he ? 'עברית' : 'Hebrew') : he ? 'אנגלית' : 'English');
+  const SECS: { id: string; groups: string[]; title: string; values: string; icon: string }[] = [
+    { id: 'me', groups: ['account'], title: he ? 'פרופיל וחשבון' : 'Profile & account', values: [s.nickname, he ? 'כניסה, אבטחה, מנויים' : 'Sign-in, safety, plans'].filter(Boolean).join(' · '), icon: 'account' },
+    { id: 'learn', groups: ['learning'], title: he ? 'אימון' : 'Practice', values: he ? `יעד יומי ${dailyMinutesOf(s)} דק׳` : `Daily goal ${dailyMinutesOf(s)} min`, icon: 'practice' },
+    { id: 'inst', groups: ['devices', 'instrument', 'midi', 'input'], title: he ? 'כלים וציוד' : 'Instruments & devices', values: `${instName} · ${inputLine}`, icon: 'devices' },
+    { id: 'sound', groups: ['sound'], title: he ? 'צליל' : 'Sound', values: `${he ? 'עוצמה' : 'Volume'} ${Math.round((s.volume ?? 0.9) * 100)}%`, icon: 'speaker' },
+    { id: 'display', groups: ['language', 'display'], title: he ? 'תצוגה ושפה' : 'Display & language', values: `${langName(s.uiLang)} · ${apName}`, icon: 'display' },
+    { id: 'privacy', groups: ['privacy'], title: he ? 'פרטיות ונתונים' : 'Privacy & data', values: he ? 'מי רואה מה, הקלטות, נתונים' : 'Who sees what, recordings, data', icon: 'privacy' },
+    { id: 'about', groups: ['about'], title: he ? 'אודות' : 'About', values: he ? `גרסה ${APP_VERSION}` : `Version ${APP_VERSION}`, icon: 'about' },
   ];
   const secOf = (g: string | undefined) => SECS.find((x) => g && x.groups.includes(g))?.id ?? null;
   const [sec, setSec] = useState<string | null>(() => secOf(hashId) ?? (wide ? 'me' : null));
@@ -365,100 +374,82 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
     if (to) setSec(to);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
-  const shownGroups = q ? shownNav.map((x) => x.id) : (SECS.find((x) => x.id === sec)?.groups ?? []);
+  // SPEC-DESIGN-PASS §7.3: the category shows the device check and My instruments; an instrument's settings group
+  // (instrument / midi / input) opens under its row, from the row, a deep link (#/settings/midi) or a search.
+  const DEV_GROUPS = ['instrument', 'midi', 'input'];
+  const tuningName = (neck: 'guitar' | 'bass') => {
+    const list = TUNINGS.filter((x) => x.instrument === neck);
+    const cur = neck === 'bass' ? bassTuningOf(s) : s.tuning;
+    return (list.find((x) => x.id === cur) ?? list[0])?.name[lang] ?? '';
+  };
+  const myCourses = (s.courses?.length ? s.courses : ['ear']) as CourseId[];
+  const midiNow = midi.devices[0];
+  const midiHint = midiNow ? `MIDI: ${midiNow}` : he ? 'MIDI: לא מחוברת' : 'MIDI: not connected';
+  type MyInst = { id: string; icon: string; name: string; hint: string; group: string };
+  // one row per course instrument, each opening the settings group that holds its device (exhaustive per course)
+  const ROW_OF: Record<CourseId, { group: 'midi' | 'instrument' | 'input'; icon: string; hint: () => string } | null> = {
+    ear: null,
+    keys: { group: 'midi', icon: 'keyboard', hint: () => `${midiHint} · ${he ? 'השהיה, אוקטבה, פדל' : 'latency, octave, pedal'}` },
+    drums: { group: 'midi', icon: 'keyboard', hint: () => `${midiHint} · ${he ? 'מפת התופים' : 'kit map'}` },
+    guitar: { group: 'instrument', icon: 'tuner', hint: () => `${tuningName('guitar')} · ${he ? 'יד, צליל' : 'hand, sound'}` },
+    bass: { group: 'instrument', icon: 'tuner', hint: () => `${tuningName('bass')} · ${he ? 'יד, צליל' : 'hand, sound'}` },
+    voice: { group: 'input', icon: 'mic', hint: () => (he ? `מיקרופון · סבילות ±${s.echoTolerance ?? 80}¢` : `Microphone · tolerance ±${s.echoTolerance ?? 80}¢`) },
+  };
+  const courseRows: MyInst[] = myCourses.flatMap((c) => {
+    const r = ROW_OF[c];
+    return r ? [{ id: c, icon: r.icon, name: courseOf(c).short[lang], hint: r.hint(), group: r.group }] : [];
+  });
+  const myInstruments: MyInst[] = [
+    ...courseRows,
+    ...(!courseRows.some((x) => x.group === 'instrument') ? [{ id: 'answers', icon: 'practice', name: he ? 'הכלי והתשובות' : 'Instrument & answers', hint: `${instName} · ${he ? 'איך עונים, אוזניות' : 'how to answer, headphones'}`, group: 'instrument' }] : []),
+    ...(!courseRows.some((x) => x.group === 'input') ? [{ id: 'mic', icon: 'mic', name: he ? 'מיקרופון ותזמון' : 'Microphone & timing', hint: inputLine, group: 'input' }] : []),
+  ];
+  const shownGroups = q
+    ? [...shownNav.map((x) => x.id), ...(shownNav.some((x) => DEV_GROUPS.includes(x.id)) ? ['devices'] : [])]
+    : sec === 'inst'
+      ? ['devices', ...(DEV_GROUPS.includes(active) ? [active] : [])]
+      : (SECS.find((x) => x.id === sec)?.groups ?? []);
 
   return (
-    <PaneCtx.Provider value={{ wide: wide || (!q && !!sec && (SECS.find((x) => x.id === sec)?.groups.length ?? 0) === 1), active, groups: shownGroups }}>
-    <main className={`panel-screen settings ${wide ? 'settings-wide' : ''}`}>
+    <PaneCtx.Provider value={{ wide: wide || (!q && !!sec && shownGroups.length === 1), desk: wide, active, groups: shownGroups }}>
+    <main className={`panel-screen settings ${wide ? 'settings-wide' : ''}${embedded ? ' settings-embedded' : ''}`}>
+      {/* On a phone a category is its own page: the back arrow returns to the hub, the title is the category's. */}
       <header className="screen-head">
-        <button className="icon-btn" onClick={onBack} aria-label={t.back}>
-          <Icon k="back" />
-        </button>
-        <h1>{t.settings}</h1>
+        {!wide && sec && !q ? (
+          <button className="icon-btn set-back" onClick={() => setSec(null)} aria-label={t.back} data-set-back="1">
+            <Icon k="back" />
+          </button>
+        ) : embedded ? null : (
+          <button className="icon-btn" onClick={onBack} aria-label={t.back}>
+            <Icon k="back" />
+          </button>
+        )}
+        <h1>{!wide && sec && !q ? SECS.find((x) => x.id === sec)?.title : t.settings}</h1>
       </header>
 
       {(wide || !sec) && (
         <nav className="set-hub" aria-label={t.settings} data-settings-nav="1">
           <input className="set-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={he ? 'חיפוש הגדרה…' : 'Search settings…'} aria-label={he ? 'חיפוש בהגדרות' : 'Search settings'} />
-          {!wide && !q && (
-            <section className="set-quick" aria-label={he ? 'כוונון מהיר' : 'Quick tune'}>
-              <h2 className="set-cap">{he ? 'כוונון מהיר' : 'Quick tune'}</h2>
-              <div className="sq-card">
-                <label className="sq-row">
-                  <span>{he ? 'עוצמה' : 'Volume'}</span>
-                  <input type="range" min={0} max={100} step={5} value={Math.round((s.volume ?? 0.9) * 100)} onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })} aria-label={he ? 'עוצמה' : 'Volume'} />
-                </label>
-                <div className="sq-row">
-                  <span>{he ? 'הכלי' : 'Instrument'}</span>
-                  <div className="seg sq-seg" role="radiogroup">
-                    {(['keys', 'guitar', 'voice'] as const).map((k) => (
-                      <button key={k} type="button" role="radio" aria-checked={s.instrument === k} className={s.instrument === k ? 'on' : ''} onClick={() => onChange({ instrument: k })}>
-                        {t.instrumentNames[k]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <label className="sq-row toggle-row">
-                  <span>{he ? 'עונים בקול (מיקרופון)' : 'Answer by voice (mic)'}</span>
-                  <input type="checkbox" checked={s.mode === 'voice'} onChange={(e) => onChange({ mode: e.target.checked ? 'voice' : 'buttons' })} />
-                </label>
-              </div>
-            </section>
-          )}
           {!q && (
-            <>
-              {!wide && <h2 className="set-cap">{he ? 'כל ההגדרות' : 'All settings'}</h2>}
-              <div className="set-secs">
-                {SECS.map((x) => (
-                  <button key={x.id} className={`set-sec ${wide && sec === x.id ? 'on' : ''}`} onClick={() => setSec(x.id)} aria-current={wide && sec === x.id ? 'page' : undefined} data-set-nav={x.id}>
-                    <span className="ss-ic" style={{ background: x.color }} aria-hidden="true">
-                      <SetIcon k={x.icon} />
-                    </span>
-                    <span className="ss-text">
-                      <b>{x.title}</b>
-                      <small>{x.values}</small>
-                    </span>
-                    <span className="ss-chev" aria-hidden="true">
-                      <Icon k="fwd" />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {onDepth && (
-                <button type="button" className="btn ghost small set-depth" onClick={onDepth} data-open-depth="1">
-                  {he ? 'מה יש בפנים: העומק והמפות' : 'What’s inside: depth and maps'}
-                </button>
-              )}
-              {!wide && <p className="set-foot">{he ? `גרסה ${APP_VERSION}` : `Version ${APP_VERSION}`}</p>}
-            </>
+            <Rows className="set-secs">
+              {SECS.map((x) => (
+                <Row key={x.id} className={`set-sec${wide && sec === x.id ? ' on' : ''}`} icon={<RowIcon k={x.icon} />} name={x.title} hint={x.values} onClick={() => setSec(x.id)} data-set-nav={x.id} />
+              ))}
+            </Rows>
           )}
         </nav>
-      )}
-      {!wide && sec && !q && (
-        <button className="btn ghost small set-back" onClick={() => setSec(null)} data-set-back="1">
-          <Icon k="back" /> {SECS.find((x) => x.id === sec)?.title}
-        </button>
       )}
       {(wide || sec || q) && (
       <div className="set-groups">
         <Group id="account" icon={<SetIcon k="account" />} title={t.account} sub={G.account[lang]}>
-          <ProfileCard lang={lang} s={s} onChange={onChange} ratings={ratings} courseLevels={courseLevels} />
-          {(onPlans || onAdmin) && (
-            <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-              {onPlans && (
-                <button className="btn ghost small" onClick={onPlans} data-open-plans="1">
-                  {lang === 'he' ? 'מנויים ומחירים' : 'Plans & prices'}
-                </button>
-              )}
-              {onAdmin && (
-                <button className="btn ghost small" onClick={onAdmin} data-open-admin="1">
-                  {lang === 'he' ? 'ניהול (מנהל)' : 'Admin'}
-                </button>
-              )}
-            </div>
-          )}
-          <section className="set-card">{account}</section>
+          <section className="k-card set-k set-account">{account}</section>
           <AccountSafety lang={lang} s={s} />
+          {(onPlans || onAdmin) && (
+            <Rows>
+              {onPlans && <Row icon={<RowIcon k="about" />} name={lang === 'he' ? 'מנויים ומחירים' : 'Plans & prices'} onClick={onPlans} data-open-plans="1" />}
+              {onAdmin && <Row icon={<RowIcon k="settings" />} name={lang === 'he' ? 'ניהול (מנהל)' : 'Admin'} onClick={onAdmin} data-open-admin="1" />}
+            </Rows>
+          )}
         </Group>
 
         <Group id="privacy" icon={<SetIcon k="privacy" />} title={G.privacy.title[lang]} sub={G.privacy.sub[lang]}>
@@ -468,7 +459,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
         </Group>
 
         <Group id="language" icon={<SetIcon k="language" />} title={G.language.title[lang]} sub={G.language.sub[lang]}>
-          <section className="set-card">
+          <section className="k-card set-k">
             <h2>{t.secLanguage}</h2>
             {/* docs/SPEC-I18N.md: ten screen languages; Hebrew and English are written in the app, the rest are
                 translated (beta until a native speaker reads them) and run on English underneath */}
@@ -506,7 +497,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
             <Seg label={t.settingsListen} value={s.outputLang} options={langs} onChange={(outputLang) => onChange({ outputLang })} />
           </section>
 
-          <section className="set-card">
+          <section className="k-card set-k">
             <h2>{t.secNotes}</h2>
             <Seg
               label={t.settingsNaming}
@@ -528,7 +519,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
             </p>
           </section>
 
-          <section className="set-card">
+          <section className="k-card set-k">
             <h2>{t.secVoice}</h2>
             {/* 0.65 (owner): one English voice, Kokoro, made on the device; Hebrew is read (typed text). No OS voice picker. */}
             <label className="toggle-row">
@@ -550,7 +541,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
               onChange={(v) => onChange({ ttsRate: Number(v) })}
             />
             {talk && kokoro.state !== 'unavailable' && (
-              <button className="btn small" onClick={preview} disabled={busy} data-narrator-preview="1">
+              <button className="k-btn k-sm k-tonal" onClick={preview} disabled={busy} data-narrator-preview="1">
                 <Icon k="play" /> {t.preview}
               </button>
             )}
@@ -559,17 +550,19 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
 
         <Group id="learning" icon={<SetIcon k="learning" />} title={G.learning.title[lang]} sub={G.learning.sub[lang]}>
           {onIntake && (
-            <section className="set-card">
-              <button className="btn ghost" onClick={onIntake} data-intake-retake="1">
+            <section className="k-card set-k">
+              <button className="k-btn k-md k-ghost" onClick={onIntake} data-intake-retake="1">
                 {t.intake.retake}
               </button>
             </section>
           )}
           <MyPath t={t} s={s} onChange={onChange} />
           <PracticeLength lang={lang} s={s} onChange={onChange} />
+          {/* L-155: the learning pace is automatic; only a reset (PaceCard) */}
+          <PaceCard lang={lang} s={s} onChange={onChange} />
           {/* SPEC-FINGERING §14.6: right after PracticeLength, only with a piano or drums course */}
           {(s.courses ?? []).some((c) => c === 'keys' || c === 'drums') && <FingerCoachCard lang={lang} s={s} onChange={onChange} />}
-          <section className="set-card">
+          <section className="k-card set-k">
             {/* Zoom-out D #2c (owner 2026-12-01): the daily goal is minutes (Practice above); the XP goal is gone. */}
             <label className="toggle-row">
               <input type="checkbox" checked={s.miniLessons ?? true} onChange={(e) => onChange({ miniLessons: e.target.checked })} data-mini-setting="1" />
@@ -603,129 +596,146 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           </section>
         </Group>
 
-        <Group id="instrument" icon={<SetIcon k="instrument" />} title={t.instrumentTitle} sub={G.instrument[lang]}>
-          <ChannelSelfCard lang={lang} s={s} onChange={onChange} />
-          <section className="set-card">
-            <p className="field-hint">{t.instrumentHint}</p>
-            <Seg
-              label={t.instrumentTitle}
-              value={s.instrument ?? 'voice'}
-              options={(['voice', 'guitar', 'bass', 'keys', 'strings', 'C', 'Bb', 'Eb', 'F'] as const).map((k) => [k, t.instrumentNames[k]] as [typeof k, string])}
-              onChange={(instrument) => onChange({ instrument })}
-            />
-            <Seg
-              label={t.answerOn}
-              value={s.answerSurface ?? 'auto'}
-              options={(['auto', 'keys', 'neck', 'staff'] as const).map((k) => [k, t.answerOnNames[k]] as [typeof k, string])}
-              onChange={(answerSurface) => onChange({ answerSurface })}
-            />
-            <p className="field-hint">{t.answerOnHint}</p>
-            {(s.instrument === 'guitar' || s.instrument === 'bass' || (s.noteViews ?? []).includes('tab')) && (
+        <Group id="devices" page icon={<SetIcon k="instrument" />} title={he ? 'כלים וציוד' : 'Instruments & devices'} sub={he ? 'בדיקה, כלי הנגינה שלי' : 'Check, my instruments'}>
+          <DevicesPanel
+            settings={s}
+            mine={
               <>
-                <label className="toggle-row">
-                  <input type="checkbox" checked={!!s.leftHanded} onChange={(e) => onChange({ leftHanded: e.target.checked })} />
-                  <span>{t.leftHanded}</span>
-                </label>
-                {(() => {
-                  // Bass: 4-string, 5-string, 6-string or drop D (the bass-course drills follow it); guitar: its tunings.
-                  // 0.64 (B12): the bass tuning is its own setting (bassTuning); the guitar keeps `tuning`.
-                  const neck = s.instrument === 'bass' ? 'bass' : 'guitar';
-                  const list = TUNINGS.filter((x) => x.instrument === neck);
-                  const cur = neck === 'bass' ? bassTuningOf(s) : s.tuning;
-                  const value = list.some((x) => x.id === cur) ? cur! : list[0].id;
-                  return (
-                  <label className="field-row">
-                    <span>{t.tuningTitle}</span>
-                    <select value={value} onChange={(e) => onChange(neck === 'bass' ? { bassTuning: e.target.value } : { tuning: e.target.value })} data-tuning={neck}>
-                      {list.map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.name[s.uiLang]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  );
-                })()}
-                {/* GUITAR_DEEPENING §5: the guitar course's add-ons, changeable here any time. */}
-                {(s.activeCourse === 'guitar' || (s.courses ?? []).includes('guitar')) && (
-                  <>
-                    {/* GUITAR_DEEPENING §8: the modelled guitar's voice (auto follows the guitar's styles, SPEC-STYLE-FOCUS). */}
-                    <label className="field-row">
-                      <span>{s.uiLang === 'he' ? 'צליל הגיטרה' : 'Guitar sound'}</span>
-                      <select value={s.guitarVoice ?? 'auto'} onChange={(e) => onChange({ guitarVoice: e.target.value as NonNullable<Settings['guitarVoice']> })} data-guitar-voice="1">
-                        {(['auto', 'steel', 'nylon', 'electric'] as const).map((v) => (
-                          <option key={v} value={v}>
-                            {{ auto: { en: 'By my styles', he: 'לפי הסגנונות שלי' }, steel: { en: 'Steel-string acoustic', he: 'אקוסטית מיתרי פלדה' }, nylon: { en: 'Nylon-string classical', he: 'קלאסית מיתרי ניילון' }, electric: { en: 'Clean electric', he: 'חשמלית נקייה' } }[v][s.uiLang]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </>
-                )}
+                <GroupLabel>{he ? 'כלי הנגינה שלי' : 'My instruments'}</GroupLabel>
+                <Rows className="dv-mine" label={he ? 'כלי הנגינה שלי' : 'My instruments'}>
+                  {myInstruments.map((x) => (
+                    <Row key={x.id} icon={<RowIcon k={x.icon} />} name={x.name} hint={x.hint} onClick={() => (location.hash = `#/settings/${x.group}`)} className={active === x.group ? 'on' : undefined} data-my-instrument={x.id} />
+                  ))}
+                </Rows>
+                    <Group id="instrument" icon={<SetIcon k="instrument" />} title={t.instrumentTitle} sub={G.instrument[lang]}>
+                      <ChannelSelfCard lang={lang} s={s} onChange={onChange} />
+                      <section className="k-card set-k">
+                        <p className="field-hint">{t.instrumentHint}</p>
+                        <Seg
+                          label={t.instrumentTitle}
+                          value={s.instrument ?? 'voice'}
+                          options={(['voice', 'guitar', 'bass', 'keys', 'strings', 'C', 'Bb', 'Eb', 'F'] as const).map((k) => [k, t.instrumentNames[k]] as [typeof k, string])}
+                          onChange={(instrument) => onChange({ instrument })}
+                        />
+                        <Seg
+                          label={t.answerOn}
+                          value={s.answerSurface ?? 'auto'}
+                          options={(['auto', 'keys', 'neck', 'staff'] as const).map((k) => [k, t.answerOnNames[k]] as [typeof k, string])}
+                          onChange={(answerSurface) => onChange({ answerSurface })}
+                        />
+                        <p className="field-hint">{t.answerOnHint}</p>
+                        {(s.instrument === 'guitar' || s.instrument === 'bass' || (s.noteViews ?? []).includes('tab')) && (
+                          <>
+                            <label className="toggle-row">
+                              <input type="checkbox" checked={!!s.leftHanded} onChange={(e) => onChange({ leftHanded: e.target.checked })} />
+                              <span>{t.leftHanded}</span>
+                            </label>
+                            {(() => {
+                              // Bass: 4-string, 5-string, 6-string or drop D (the bass-course drills follow it); guitar: its tunings.
+                              // 0.64 (B12): the bass tuning is its own setting (bassTuning); the guitar keeps `tuning`.
+                              const neck = s.instrument === 'bass' ? 'bass' : 'guitar';
+                              const list = TUNINGS.filter((x) => x.instrument === neck);
+                              const cur = neck === 'bass' ? bassTuningOf(s) : s.tuning;
+                              const value = list.some((x) => x.id === cur) ? cur! : list[0].id;
+                              return (
+                              <label className="field-row">
+                                <span>{t.tuningTitle}</span>
+                                <select value={value} onChange={(e) => onChange(neck === 'bass' ? { bassTuning: e.target.value } : { tuning: e.target.value })} data-tuning={neck}>
+                                  {list.map((x) => (
+                                    <option key={x.id} value={x.id}>
+                                      {x.name[s.uiLang]}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                              );
+                            })()}
+                            {/* GUITAR_DEEPENING §5: the guitar course's add-ons, changeable here any time. */}
+                            {(s.activeCourse === 'guitar' || (s.courses ?? []).includes('guitar')) && (
+                              <>
+                                {/* GUITAR_DEEPENING §8: the modelled guitar's voice (auto follows the guitar's styles, SPEC-STYLE-FOCUS). */}
+                                <label className="field-row">
+                                  <span>{s.uiLang === 'he' ? 'צליל הגיטרה' : 'Guitar sound'}</span>
+                                  <select value={s.guitarVoice ?? 'auto'} onChange={(e) => onChange({ guitarVoice: e.target.value as NonNullable<Settings['guitarVoice']> })} data-guitar-voice="1">
+                                    {(['auto', 'steel', 'nylon', 'electric'] as const).map((v) => (
+                                      <option key={v} value={v}>
+                                        {{ auto: { en: 'By my styles', he: 'לפי הסגנונות שלי' }, steel: { en: 'Steel-string acoustic', he: 'אקוסטית מיתרי פלדה' }, nylon: { en: 'Nylon-string classical', he: 'קלאסית מיתרי ניילון' }, electric: { en: 'Clean electric', he: 'חשמלית נקייה' } }[v][s.uiLang]}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                              </>
+                            )}
+                          </>
+                        )}
+                        <label className="toggle-row">
+                          <input type="checkbox" checked={!!s.headphones} onChange={(e) => onChange({ headphones: e.target.checked })} />
+                          <span>{t.headphonesSet}</span>
+                        </label>
+                        <a className="k-btn k-sm k-ghost" href="#/tuner">
+                          {t.tunerOpen}
+                        </a>
+                      </section>
+                    </Group>
+
+
+                    <Group id="midi" icon={<SetIcon k="midi" />} title={G.midi.title[lang]} sub={inputLine}>
+                      <MidiPanel t={t} lang={lang} pref={midiPrefOf(s)} onPref={(midiPref) => onChange({ midiPref })} naming={uiNaming} s={s} onSettings={onChange} />
+                      {s.midiInput && <LatencyCalibrate lang={lang} values={s} onSave={(p) => onChange(p)} sources={['midi']} initial="midi" />}
+                      <details className="set-howto" data-midi-howto="1">
+                        <summary>{lang === 'he' ? 'איך מחברים מקלדת (כבל / בלוטות׳)' : 'How to connect a keyboard (cable / Bluetooth)'}</summary>
+                        <ul>
+                          {(lang === 'he' ? MIDI_HOWTO.he : MIDI_HOWTO.en).map((x) => (
+                            <li key={x[0]}>
+                              <b>{x[0]}</b> {x[1]}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </Group>
+
+
+                    <Group id="input" icon={<SetIcon k="input" />} title={G.input.title[lang]} sub={G.input.sub[lang]}>
+                      <section className="k-card set-k">
+                        <Seg
+                          label={t.inputMode}
+                          value={s.mode}
+                          options={[
+                            ['voice', t.voice],
+                            ['buttons', t.buttons],
+                          ]}
+                          onChange={(mode) => onChange({ mode })}
+                        />
+                        <label className="toggle-row">
+                          <input type="checkbox" checked={s.rhythmByVoice ?? true} onChange={(e) => onChange({ rhythmByVoice: e.target.checked })} data-rhythm-voice="1" />
+                          <span>
+                            {t.rhythmVoiceSetting}
+                            <small className="field-hint"> — {t.rhythmVoiceHint}</small>
+                          </span>
+                        </label>
+                        <Seg
+                          label={t.echoTolerance}
+                          value={String(s.echoTolerance ?? 80)}
+                          options={[35, 50, 80, 120].map((c) => [String(c), `±${c}¢ · ${t.toleranceNames[String(c)]}`] as [string, string])}
+                          onChange={(v) => onChange({ echoTolerance: Number(v) })}
+                        />
+                        <p className="field-hint">{t.echoToleranceHint}</p>
+                        <MicPicker lang={lang} value={s.micDeviceId ?? null} onChange={(micDeviceId) => onChange({ micDeviceId })} />
+                        {s.voiceConsent && (
+                          <button className="k-btn k-md k-ghost" onClick={() => onChange({ voiceConsent: false })}>
+                            {t.revokeConsent}
+                          </button>
+                        )}
+                      </section>
+                      <LatencyCalibrate lang={lang} values={s} onSave={(p) => onChange(p)} sources={['tap', 'mic']} initial="tap" />
+                    </Group>
               </>
-            )}
-            <label className="toggle-row">
-              <input type="checkbox" checked={!!s.headphones} onChange={(e) => onChange({ headphones: e.target.checked })} />
-              <span>{t.headphonesSet}</span>
-            </label>
-            <a className="btn small ghost" href="#/tuner">
-              {t.tunerOpen}
-            </a>
-          </section>
-        </Group>
-
-        <Group id="midi" icon={<SetIcon k="midi" />} title={G.midi.title[lang]} sub={inputLine}>
-          <MidiPanel t={t} lang={lang} pref={midiPrefOf(s)} onPref={(midiPref) => onChange({ midiPref })} naming={uiNaming} s={s} onSettings={onChange} />
-          {s.midiInput && <LatencyCalibrate lang={lang} values={s} onSave={(p) => onChange(p)} sources={['midi']} initial="midi" />}
-          <details className="set-howto" data-midi-howto="1">
-            <summary>{lang === 'he' ? 'איך מחברים מקלדת (כבל / בלוטות׳)' : 'How to connect a keyboard (cable / Bluetooth)'}</summary>
-            <ul>
-              {(lang === 'he' ? MIDI_HOWTO.he : MIDI_HOWTO.en).map((x) => (
-                <li key={x[0]}>
-                  <b>{x[0]}</b> {x[1]}
-                </li>
-              ))}
-            </ul>
-          </details>
-        </Group>
-
-        <Group id="input" icon={<SetIcon k="input" />} title={G.input.title[lang]} sub={G.input.sub[lang]}>
-          <section className="set-card">
-            <Seg
-              label={t.inputMode}
-              value={s.mode}
-              options={[
-                ['voice', t.voice],
-                ['buttons', t.buttons],
-              ]}
-              onChange={(mode) => onChange({ mode })}
-            />
-            <label className="toggle-row">
-              <input type="checkbox" checked={s.rhythmByVoice ?? true} onChange={(e) => onChange({ rhythmByVoice: e.target.checked })} data-rhythm-voice="1" />
-              <span>
-                {t.rhythmVoiceSetting}
-                <small className="field-hint"> — {t.rhythmVoiceHint}</small>
-              </span>
-            </label>
-            <Seg
-              label={t.echoTolerance}
-              value={String(s.echoTolerance ?? 80)}
-              options={[35, 50, 80, 120].map((c) => [String(c), `±${c}¢ · ${t.toleranceNames[String(c)]}`] as [string, string])}
-              onChange={(v) => onChange({ echoTolerance: Number(v) })}
-            />
-            <p className="field-hint">{t.echoToleranceHint}</p>
-            <MicPicker lang={lang} value={s.micDeviceId ?? null} onChange={(micDeviceId) => onChange({ micDeviceId })} />
-            {s.voiceConsent && (
-              <button className="btn ghost" onClick={() => onChange({ voiceConsent: false })}>
-                {t.revokeConsent}
-              </button>
-            )}
-          </section>
-          <LatencyCalibrate lang={lang} values={s} onSave={(p) => onChange(p)} sources={['tap', 'mic']} initial="tap" />
+            }
+          />
         </Group>
 
         <Group id="sound" icon={<SetIcon k="sound" />} title={G.sound.title[lang]} sub={G.sound.sub[lang]}>
-          <section className="set-card">
+          <section className="k-card set-k">
             <label className="field-row vol-row">
               <span>{lang === 'he' ? 'עוצמה' : 'Volume'}</span>
               <input type="range" min={0} max={100} step={5} value={Math.round((s.volume ?? 0.9) * 100)} onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })} aria-label={lang === 'he' ? 'עוצמה' : 'Volume'} data-volume="1" />
@@ -737,17 +747,25 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
             </label>
           </section>
           <SoundSetting t={t} s={s} onChange={onChange} />
-          <section className="set-card"><DroneSoundSetting t={t} value={s.droneSound ?? 'soft'} onChange={(droneSound) => onChange({ droneSound })} /></section>
+          <section className="k-card set-k"><DroneSoundSetting t={t} value={s.droneSound ?? 'soft'} onChange={(droneSound) => onChange({ droneSound })} /></section>
           <SoundQualitySetting lang={s.uiLang} s={s} onChange={onChange} />
           {onMixer && (
-            <button className="btn ghost mx-open" onClick={onMixer} data-open-mixer="1">
+            <button className="k-btn k-md k-tonal mx-open" onClick={onMixer} data-open-mixer="1">
               {s.uiLang === 'he' ? 'מיקסר: עוצמות, אקולייזר ואפקטים' : 'Mixer: volume, EQ and effects'}
             </button>
           )}
         </Group>
 
+        <Group id="about" icon={<SetIcon k="display" />} title={he ? 'אודות' : 'About'} sub={he ? 'גרסה, מה יש בפנים' : 'Version, what is inside'}>
+          <Rows>
+            <Row icon={<RowIcon k="about" />} name={he ? 'גרסה' : 'Version'} end={<bdi dir="ltr">{APP_VERSION}</bdi>} />
+            {onDepth && <Row icon={<RowIcon k="insights" />} name={he ? 'מה יש בפנים: העומק והמפות' : 'What’s inside: depth and maps'} onClick={onDepth} data-open-depth="1" />}
+            <ImageCreditsRow lang={lang} />
+          </Rows>
+        </Group>
+
         <Group id="display" icon={<SetIcon k="display" />} title={G.display.title[lang]} sub={G.display.sub[lang]}>
-          <section className="set-card">
+          <section className="k-card set-k">
             <fieldset className="seg-field">
               <legend>{lang === 'he' ? 'מראה' : 'Appearance'}</legend>
               <div className="tp-grid" role="radiogroup" aria-label={lang === 'he' ? 'מראה' : 'Appearance'}>
@@ -794,7 +812,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
               />
             )}
           </section>
-          <section className="set-card">
+          <section className="k-card set-k">
             <fieldset className="seg-field views-field">
               <legend>{t.showNotesAs}</legend>
               <div className="seg">
@@ -833,12 +851,9 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
       </div>
       )}
 
-      {(wide || sec) && (
+      {(wide || sec) && !embedded && (
       <div className="row">
-        <a className="btn" href="#/diagnostics">
-          {t.diagnostics} <Icon k="fwd" />
-        </a>
-        <button className="btn primary grow" onClick={onBack}>
+        <button className="k-btn k-lg k-primary grow" onClick={onBack}>
           {t.done}
         </button>
       </div>
@@ -887,7 +902,7 @@ const SET_ICON: Record<string, IconKey> = {
 const SetIcon = ({ k }: { k: string }) => <Icon k={SET_ICON[k] ?? 'settings'} size={22} />;
 
 /** Settings on a computer (SPEC-DESKTOP §4, owner 2026-11-08): categories in a column, the chosen one as a page. */
-const PaneCtx = createContext<{ wide: boolean; active: string; groups: string[] } | null>(null);
+const PaneCtx = createContext<{ wide: boolean; desk: boolean; active: string; groups: string[] } | null>(null);
 /** The credits page's sheet-music list: every CC BY edition in the classical libraries with its credit line (also shown
  *  with its piece). The library loads only when the list is opened (it is not in the settings bundle). */
 function ScoreCredits({ he }: { he: boolean }) {
@@ -922,10 +937,17 @@ function useWide() {
   return wide;
 }
 
-function Group({ id, icon, title, sub, children }: { id: string; icon: ReactNode; title: string; sub: string; children: ReactNode }) {
+function Group({ id, icon, title, sub, children, page }: { id: string; icon: ReactNode; title: string; sub: string; children: ReactNode; /** Always a page (never folded). */ page?: boolean }) {
   const pane = useContext(PaneCtx);
   if (pane && !pane.groups.includes(id)) return null;
-  if (pane?.wide) {
+  if (pane?.wide || page) {
+    // a phone shows the category's name as the screen title: a lone group's page needs no second head
+    if (!pane?.desk && (page || pane?.groups.length === 1))
+      return (
+        <section className="set-page" data-group={id} aria-label={title}>
+          <div className="set-group-body">{children}</div>
+        </section>
+      );
     return (
       <section className="set-page" data-group={id} aria-labelledby={`sp-${id}`}>
         <header className="sp-head">
@@ -1073,7 +1095,7 @@ function MidiPanel({ t, lang, pref, onPref, naming, s, onSettings }: { t: String
     }
   };
   return (
-    <section className="set-card midi-setting" data-midi-panel="1">
+    <section className="k-card set-k midi-setting" data-midi-panel="1">
       <Seg<MidiPref>
         label={t.midiKeyboard}
         hint={pref === 'auto' ? (he ? 'אוטומטי: מקלדת מחוברת משמשת לתרגילים, ובלעדיה המיקרופון.' : 'Auto: a connected keyboard is used for takes, the microphone when none is.') : t.midiHint}
@@ -1125,7 +1147,7 @@ function MidiPanel({ t, lang, pref, onPref, naming, s, onSettings }: { t: String
             {s.midiSound !== false && (
               <>
                 {!audioOn && (
-                  <button className="btn primary small" onClick={() => void piano.unlock().then(() => setAudioOn(piano.audioRunning))} data-midi-audio-on="1">
+                  <button className="k-btn k-sm k-primary" onClick={() => void piano.unlock().then(() => setAudioOn(piano.audioRunning))} data-midi-audio-on="1">
                     {he ? 'הפעלת צליל (הדפדפן דורש נגיעה אחת)' : 'Turn sound on (the browser needs one tap)'}
                   </button>
                 )}
@@ -1147,7 +1169,7 @@ function MidiPanel({ t, lang, pref, onPref, naming, s, onSettings }: { t: String
                   onChange={(v) => onSettings({ midiCurve: v as 'light' | 'normal' | 'heavy' | 'fixed' })}
                 />
                 <LiveLatencySetting lang={lang} s={s} onChange={onSettings} />
-                <button className="btn ghost small" onClick={() => piano.liveAllOff()} data-midi-panic="1">
+                <button className="k-btn k-sm k-ghost" onClick={() => piano.liveAllOff()} data-midi-panic="1">
                   {he ? 'השתקת צלילים תקועים' : 'Stop stuck notes'}
                 </button>
               </>
@@ -1268,7 +1290,7 @@ function SoundSetting({ t, s, onChange }: { t: Strings; s: Settings; onChange: (
       .catch(() => {});
   return (
     <>
-      <section className="set-card sound-card" data-sound-card="1">
+      <section className="k-card set-k sound-card" data-sound-card="1">
         <h2>{t.soundTitle}</h2>
         <p className="field-hint">{he ? "הכלי שמנגן בכל התרגילים. כלים מוקלטים נטענים פעם אחת ונשמרים במכשיר (פסנתר הכנף בפירוט מלא: עד כ־47MB, ברקע — ״איכות הצליל״ למטה קובעת כמה ממנו); הממודלים לא צריכים הורדה." : "The instrument for every exercise. Recorded ones load once and stay on the device (the full grand: up to about 47 MB, in the background — Sound quality below sets how much of it); modelled ones need no download."}</p>
         {SOUND_GROUPS.map((g) => (
@@ -1367,7 +1389,7 @@ function SoundSetting({ t, s, onChange }: { t: Strings; s: Settings; onChange: (
         </ul>
         <ScoreCredits he={he} />
       </section>
-      <section className="set-card" data-band-card="1">
+      <section className="k-card set-k" data-band-card="1">
         <h2>{he ? 'הלהקה' : 'The band'}</h2>
         <p className="field-hint">{he ? 'התופים והבס בליווי, בגרוב ובתרגילי הקצב.' : 'The drums and bass in backing tracks, grooves and rhythm items.'}</p>
         <div className="sound-group" role="radiogroup" aria-label={he ? 'תופים' : 'Drums'}>
@@ -1452,7 +1474,7 @@ function PrivacySettings({ lang, s, onChange }: { lang: 'en' | 'he'; s: Settings
   const lock = eff.young ? <small className="field-hint">{he ? 'מוגבל במצב צעירים' : 'Limited in young-player mode'}</small> : null;
   return (
     <>
-      <section className="set-card">
+      <section className="k-card set-k">
         <Seg<Preset>
           label={he ? 'פרטיות' : 'Privacy'}
           value={p.preset}
@@ -1477,7 +1499,7 @@ function PrivacySettings({ lang, s, onChange }: { lang: 'en' | 'he'; s: Settings
         </label>
         {eff.young && <p className="field-hint" data-young="1">{he ? 'מצב צעירים: בלי תמונה אישית, חברים רק עם קוד, ושיתוף רק בתוך האפליקציה.' : 'Young-player mode: no personal photo, friends by code only, sharing inside the app only.'}</p>}
       </section>
-      <details className="set-card privacy-adv">
+      <details className="k-card set-k privacy-adv">
         <summary>{he ? 'מתקדם' : 'Advanced'}</summary>
         <Seg<Who> label={he ? 'מי רואה את התמונה' : 'Who sees my picture'} value={eff.photo} options={whoOpts} onChange={(photo) => set({ photo })} hint={lock} />
         <Seg<'nickname' | 'anonymous'> label={he ? 'בטבלאות' : 'On leaderboards'} value={eff.onBoards} options={[['nickname', he ? 'הכינוי שלי' : 'My nickname'], ['anonymous', he ? 'אנונימי' : 'Anonymous']]} onChange={(onBoards) => set({ onBoards })} />
@@ -1514,7 +1536,7 @@ function PrivacySettings({ lang, s, onChange }: { lang: 'en' | 'he'; s: Settings
         <small className="field-hint">{he ? 'מחברים: לכל היותר התראה אחת ביום, מאוחדת. מהכיתה: עד 3 ביום.' : 'From friends: at most one notification a day, merged. From your classes: up to 3 a day.'}</small>
       </details>
       {/* SPEC-CLASS-NOTIFICATIONS §4.7: each kind on or off (the device's permission stays as it is) */}
-      <section className="set-card" data-class-notify="1">
+      <section className="k-card set-k" data-class-notify="1">
         <b className="set-sub">{he ? 'התראות כיתה' : 'Class notifications'}</b>
         {([
           ['classNew', he ? 'משימה חדשה מהמורה' : 'A new assignment from your teacher'],
@@ -1538,7 +1560,7 @@ function PrivacySettings({ lang, s, onChange }: { lang: 'en' | 'he'; s: Settings
           </label>
         )}
       </section>
-      <section className="set-card">
+      <section className="k-card set-k">
         <b className="set-sub">{he ? 'חסומים' : 'Blocked'}</b>
         <BlockedList lang={lang} signedIn={cloudConfigured} />
       </section>

@@ -19,7 +19,7 @@ import type { SkillId } from '../engine/lesson';
 import type { DomainId } from '../engine/rating';
 import type { Strings } from '../i18n/strings';
 import type { Progress } from '../storage/progress';
-import { Icon } from './icons';
+import { Bar, Button, Card, GroupLabel, Row, RowIcon, Rows } from './kit';
 import { familyById, levelDrills } from '../engine/drills/plan';
 import { TECH_DONE_STARS, techStars } from '../engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
@@ -33,15 +33,17 @@ import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
-import { noLevelWords } from './AreaProgress';
+import { drawnOf, noLevelWords } from './AreaProgress';
 import '../progress-levels.css';
 
-/** Progress → Skills for the active course. */
+/** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
+ *  labels and levels (distance from the centre = the measured level, radarValue), then one card of area rows (the
+ *  English name, a Level pill, a bar to the next level, the way there in words; tap a row for its definition and its
+ *  sub-areas), My styles, and Find my level as a quiet row at the end. The two-column grid that repeated the list is gone. */
 export function SkillMap({
   t,
   lang,
   progress,
-  onBack,
   onPractice,
   onPracticeVocal,
   onPlacement,
@@ -52,7 +54,7 @@ export function SkillMap({
   t: Strings;
   lang: Lang;
   progress: Progress;
-  onBack: () => void;
+  onBack?: () => void;
   onPractice: (skill: SkillId) => void;
   /** SPEC-VOICE-2 §4.3.1 (:168): Voice's "Practise" opens the Vocal screen on the axis's lowest open level. */
   onPracticeVocal?: (axis: string) => void;
@@ -78,10 +80,7 @@ export function SkillMap({
   const axisRows = progress.axisRows;
   const voiceDoneRefs = useMemo(() => (course === 'voice' ? new Set([...(vocal?.passed ?? []), ...voiceStickyRefs(axisRows)]) : null), [course, vocal, axisRows]);
   const played = areas.filter((a) => a.status !== 'not-started');
-  // the next to work on: the started area furthest below the course level (DA's lag), else the next one to open
-  const courseLv = view.interim ? null : view.level.level;
-  const lag = (a: AreaRow) => (courseLv ?? 0) - (a.level ?? -1);
-  const next = played.length > 1 ? played.reduce((a, b) => (lag(b) > lag(a) ? b : a)) : played.length === 1 ? (areas.find((a) => a.status === 'not-started') ?? null) : null;
+  const next = nextToWork(view, areas);
   const fingers = Object.values(items).some((x) => x.takes > 0 && x.targetBpm) ? inFingersShare(items) : null;
   const playedFams = useMemo(() => new Set(Object.values(items).filter((x) => x && x.takes > 0).map((x) => String(x.family))), [items]);
   const pick = (id: string) => {
@@ -101,134 +100,166 @@ export function SkillMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const anyLevel = areas.some((a) => a.level !== null);
+  const practise = (a: AreaRow) =>
+    course === 'ear' ? () => onPractice((EAR_AXIS_SKILLS[a.area]?.[0] ?? 'intervals') as SkillId) : course !== 'voice' ? () => (location.hash = '/drills') : onPracticeVocal ? () => onPracticeVocal(a.area) : null;
   return (
-    <main className="panel-screen skillmap" data-skillmap-course={course}>
-      <header className="screen-head">
-        <button className="icon-btn" onClick={onBack} aria-label={t.back}>
-          <Icon k="back" />
-        </button>
-        <h1>{t.skillMap}</h1>
-      </header>
-      <p className="field-hint">{he ? 'המפה של התחומים בקורס. לחצו על תחום כדי לראות מה הוא כולל.' : 'The map of the course areas. Tap an area to see what it covers.'}</p>
+    <div className="skillmap k-skills" data-skillmap-course={course} aria-label={t.skillMap}>
       {/* owner: no empty displays — the Ear radar waits for the first Ear level (a passed round) */}
-      {!(course === 'ear' && !anyLevel) && <LevelRadar view={view} areas={areas} lang={lang} onPick={pick} selected={open} />}
-      {courseLv !== null && (
-        <p className="radar-key">
-          <LevelText k="radarKey" lang={lang} vars={{ n: courseLv, top: view.areas[0]?.top ?? 8 }} />
-        </p>
+      {!(course === 'ear' && !anyLevel) && (
+        <Card className="sm-radar-card">
+          <LevelRadar view={view} areas={areas} lang={lang} onPick={pick} selected={open} labels />
+          <p className="k-note sm-radar-note">
+            <LevelText k="radarNote" lang={lang} />
+          </p>
+        </Card>
       )}
-      <ul className="lv-list" aria-label={t.skillMap}>
-        {areas.map((a) => (
-          <li key={a.area} data-area-row={a.area}>
-            <AxisName course={course} axis={a.area} />
-            {a.level !== null ? <LevelName n={a.level} lang={lang} /> : <small className="ar-state">{startedWords(a, lang)}</small>}
-          </li>
-        ))}
-      </ul>
       {next && (
         <p className="sm-next" data-section-next={next.area}>
           {played.length === 1 ? (he ? 'הבא לפתוח: ' : 'Next to open: ') : he ? 'הבא לעבודה: ' : 'Next to work on: '}
           <AxisName course={course} axis={next.area} />
         </p>
       )}
-      {!anyLevel && !played.length && (
-        <section className="set-card">
-          <h2>
-            <LevelText k="findLevel" lang={lang} />
-          </h2>
-          <button className="btn primary" onClick={() => onPlacement()}>
-            <LevelText k="findLevel" lang={lang} />
-          </button>
-        </section>
-      )}
+      <GroupLabel>{he ? 'תחומים' : 'Areas'}</GroupLabel>
+      <div className="k-rows sm-areas" role="list" aria-label={t.skillMap}>
+        {areas.map((a) => {
+          const go = practise(a);
+          return (
+            <details key={a.area} className="sm-area" role="listitem" data-section={a.area} data-area-row={a.area} open={open === a.area} onToggle={(e) => ((e.target as HTMLDetailsElement).open ? setOpen(a.area) : open === a.area && setOpen(null))}>
+              <summary>
+                <AreaLine a={a} lang={lang} />
+              </summary>
+              <div className="sm-more">
+                <p className="sm-def">{axisDef(course, a.area, lang)}</p>
+                {a.level === null && a.status === 'started' && toLevelHint(a, lang) && (
+                  <p className="sm-def" data-section-tolevel={a.area}>
+                    {toLevelHint(a, lang)}
+                  </p>
+                )}
+                {a.area === 'improv' && <WeakestScale stats={rotationStats} lang={lang} />}
+                {a.area === 'technique' && fingers !== null && (
+                  <p className="sm-def" data-section-fingers={Math.round(fingers * 100)}>
+                    {he ? 'באצבעות (גם בלי עזרה): ' : 'In the fingers (also without help): '}
+                    <bdi dir="ltr">{Math.round(fingers * 100)}%</bdi>
+                  </p>
+                )}
+                {a.area === 'improv' && vocabUse && (
+                  <p className="sm-def" data-section-vocab={Math.round(vocabUse.share * 100)}>
+                    {he ? 'אוצר מילים בשימוש: ' : 'Vocabulary in use: '}
+                    <bdi dir="ltr">
+                      {vocabUse.inLanguage} / {vocabUse.learned}
+                    </bdi>{' '}
+                    {he ? 'ליקים בשפה שלי' : 'licks in my language'}
+                  </p>
+                )}
+                {a.def.families.length > 0 && course === 'voice' && voiceDoneRefs && (
+                  <ul className="sm-fams">
+                    {a.def.families.map((id) => {
+                      const f = VOICE_FAMILIES.find((x) => x.id === id);
+                      if (!f) return null;
+                      const done = f.refs.filter((r) => voiceDoneRefs.has(r)).length;
+                      return (
+                        <li key={id}>
+                          <span data-label-kind="topic">{f.title[lang]}</span>
+                          {done ? (
+                            <small dir="ltr">
+                              {done} / {f.refs.length}
+                            </small>
+                          ) : (
+                            <small>{he ? `${f.refs.length} שלבים` : `${f.refs.length} steps`}</small>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {a.def.families.length > 0 && course !== 'voice' && (
+                  <ul className="sm-fams">
+                    {a.def.families.map((id) => {
+                      const f = familyById(id as FamilyId);
+                      if (!f) return null;
+                      const done = f.levels.filter((l) => techStars(l, items, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
+                      // 2026-12-05 (owner: no discouraging zeros; SM §4.5 never "0 of N"): a family practised with no stage
+                      // closed yet names the stages in progress; an unplayed one shows its stage count only
+                      const begun = done || !playedFams.has(id) ? 0 : f.levels.filter((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).some((d) => (items[d.itemId]?.takes ?? 0) > 0)).length;
+                      return (
+                        <li key={id} data-fam-row={id} data-fam-done={done} data-fam-begun={begun}>
+                          <span data-label-kind="topic">{f.title[lang]}</span>
+                          {done ? (
+                            <small dir="ltr">
+                              {done} / {f.levels.length}
+                            </small>
+                          ) : (
+                            <small>{begun ? <LevelText k="stagesInProgress" lang={lang} vars={{ a: begun, b: f.levels.length }} /> : <LevelText k="stagesCount" lang={lang} vars={{ n: f.levels.length }} />}</small>
+                          )}
+                          {(done > 0 || begun > 0) && <Bar value={Math.min(BAR_DRAW_MAX, (done + begun * 0.4) / Math.max(1, f.levels.length))} label={f.title[lang]} />}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {go && (
+                  <Button size="sm" variant="tonal" onClick={go} data-section-practice={a.area}>
+                    {he ? 'לתרגל' : 'Practice'}
+                  </Button>
+                )}
+              </div>
+            </details>
+          );
+        })}
+      </div>
       {styleFocus && <MyStyles course={course} focus={styleFocus} items={progress.drillItems} lang={lang} />}
-      <section className="sm-areas" aria-label={t.skillMap}>
-        {areas.map((a) => (
-          <details key={a.area} className="sm-area" data-section={a.area} open={open === a.area} onToggle={(e) => ((e.target as HTMLDetailsElement).open ? setOpen(a.area) : open === a.area && setOpen(null))}>
-            <summary>
-              <AxisName course={course} axis={a.area} />
-              <small>{a.level !== null ? <LevelName n={a.level} lang={lang} /> : noLevelWords(a, lang)}</small>
-            </summary>
-            <p className="field-hint">{axisDef(course, a.area, lang)}</p>
-            {a.level === null && a.status === 'started' && toLevelHint(a, lang) && (
-              <p className="field-hint" data-section-tolevel={a.area}>
-                {toLevelHint(a, lang)}
-              </p>
-            )}
-            {a.area === 'improv' && <WeakestScale stats={rotationStats} lang={lang} />}
-            {a.area === 'technique' && fingers !== null && (
-              <p className="field-hint" data-section-fingers={Math.round(fingers * 100)}>
-                {he ? 'באצבעות (גם בלי עזרה): ' : 'In the fingers (also without help): '}
-                <bdi dir="ltr">{Math.round(fingers * 100)}%</bdi>
-              </p>
-            )}
-            {a.area === 'improv' && vocabUse && (
-              <p className="field-hint" data-section-vocab={Math.round(vocabUse.share * 100)}>
-                {he ? 'אוצר מילים בשימוש: ' : 'Vocabulary in use: '}
-                <bdi dir="ltr">
-                  {vocabUse.inLanguage} / {vocabUse.learned}
-                </bdi>{' '}
-                {he ? 'ליקים בשפה שלי' : 'licks in my language'}
-              </p>
-            )}
-            {a.def.families.length > 0 && course === 'voice' && voiceDoneRefs && (
-              <ul className="sm-fams">
-                {a.def.families.map((id) => {
-                  const f = VOICE_FAMILIES.find((x) => x.id === id);
-                  if (!f) return null;
-                  return (
-                    <li key={id}>
-                      <span data-label-kind="topic">{f.title[lang]}</span>
-                      <small dir="ltr">
-                        {f.refs.filter((r) => voiceDoneRefs.has(r)).length} / {f.refs.length}
-                      </small>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {a.def.families.length > 0 && course !== 'voice' && (
-              <ul className="sm-fams">
-                {a.def.families.map((id) => {
-                  const f = familyById(id as FamilyId);
-                  if (!f) return null;
-                  const done = f.levels.filter((l) => techStars(l, items, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
-                  // 2026-12-05 (owner: no discouraging zeros; SM §4.5 never "0 of N"): a family practised with no stage
-                  // closed yet names the stages in progress; an unplayed one reads "not started yet"
-                  const begun = done || !playedFams.has(id) ? 0 : f.levels.filter((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).some((d) => (items[d.itemId]?.takes ?? 0) > 0)).length;
-                  return (
-                    <li key={id} data-fam-row={id} data-fam-done={done} data-fam-begun={begun}>
-                      <span data-label-kind="topic">{f.title[lang]}</span>
-                      {done ? (
-                        <small dir="ltr">
-                          {done} / {f.levels.length}
-                        </small>
-                      ) : (
-                        <small>{begun ? <LevelText k="stagesInProgress" lang={lang} vars={{ a: begun, b: f.levels.length }} /> : <LevelText k="stagesNotStarted" lang={lang} vars={{ n: f.levels.length }} />}</small>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {course === 'ear' ? (
-              <button className="link" onClick={() => onPractice((EAR_AXIS_SKILLS[a.area]?.[0] ?? 'intervals') as SkillId)} data-section-practice={a.area}>
-                {he ? 'לתרגל' : 'Practice'}
-              </button>
-            ) : course !== 'voice' ? (
-              <button className="link" onClick={() => (location.hash = '/drills')} data-section-practice={a.area}>
-                {he ? 'לתרגל' : 'Practice'}
-              </button>
-            ) : onPracticeVocal ? (
-              <button className="link" onClick={() => onPracticeVocal(a.area)} data-section-practice={a.area}>
-                {he ? 'לתרגל' : 'Practice'}
-              </button>
-            ) : null}
-          </details>
-        ))}
-      </section>
-    </main>
+      <Rows>
+        <Row icon={<RowIcon k="find" />} name={<LevelText k="findLevel" lang={lang} />} hint={he ? 'בדיקה קצרה לכל קורס' : 'A short test per course'} onClick={() => onPlacement()} data-sm-find="1" />
+      </Rows>
+    </div>
   );
+}
+
+/** One area row's line: the English name, a Level pill (or "Not started" once, dim), a bar to the next level, and the
+ *  way there in words ("2 of 3 exercises to Level 3"). Never "0 of N", never a full bar below the top. */
+export function AreaLine({ a, lang }: { a: AreaRow; lang: Lang }) {
+  const drawn = drawnOf(a.bar, a.level !== null && a.level >= a.top);
+  const st = a.level === null ? startedWords(a, lang) : null;
+  const b = a.bar;
+  const left = b ? Math.max(1, b.need - b.have) : 0;
+  return (
+    <span className="sm-line" data-area-level={a.level ?? ''} data-area-status={a.status}>
+      <span className="sm-line-hd">
+        <b>
+          <AxisName course={a.course} axis={a.area} />
+        </b>
+        {a.level !== null ? (
+          <span className="k-pill">
+            <LevelName n={a.level} lang={lang} />
+          </span>
+        ) : (
+          <small className="sm-state">{a.status === 'not-started' ? (lang === 'he' ? 'עוד לא התחיל' : 'Not started') : st}</small>
+        )}
+      </span>
+      {drawn !== null && b && <Bar value={Math.min(BAR_DRAW_MAX, drawn)} label={lw('nextLevel', lang, { n: b.next })} />}
+      {b && a.status !== 'not-started' && (a.level !== null || b.have > 0) && a.level !== null && a.level < a.top && (
+        <small className="sm-hint">{b.have > 0 ? <LevelText k="toNext" lang={lang} vars={{ have: b.have, need: b.need, n: b.next }} /> : <LevelText k={left === 1 ? 'toNext1' : 'toNextK'} lang={lang} vars={{ k: left, n: b.next }} />}</small>
+      )}
+      {a.level !== null && a.level >= a.top && (
+        <small className="sm-hint">
+          <LevelText k="scaleTop" lang={lang} vars={{ n: a.level }} />
+        </small>
+      )}
+    </span>
+  );
+}
+
+/** The next area to work on: the started area furthest below the course level, else the next one to open. */
+export function nextToWork(view: CourseViewModel, areas: AreaRow[]): AreaRow | null {
+  const played = areas.filter((a) => a.status !== 'not-started');
+  const courseLv = view.interim ? null : view.level.level;
+  const lag = (a: AreaRow) => (courseLv ?? 0) - (a.level ?? -1);
+  return played.length > 1 ? played.reduce((a, b) => (lag(b) > lag(a) ? b : a)) : played.length === 1 ? (areas.find((a) => a.status === 'not-started') ?? null) : null;
+}
+/** The strongest measured area (the highest radar value), or null before any level. */
+export function strongestArea(areas: AreaRow[]): AreaRow | null {
+  const m = areas.map((a) => ({ a, v: radarValue(a).v })).filter((x) => x.v !== null) as { a: AreaRow; v: number }[];
+  return m.length ? m.reduce((x, y) => (y.v > x.v ? y : x)).a : null;
 }
 
 /** A started area with no level yet: what is already there, never an empty "Started" (owner 2026-12-08). */
@@ -283,38 +314,77 @@ export function radarValue(a: Pick<AreaRow, 'level' | 'top' | 'bar' | 'placed'> 
 /** translate="no" on an SVG <text> (the runtime's translator skips it; the SVG types lack the attribute). */
 const NO_TRANSLATE = { translate: 'no' } as object;
 
-function LevelRadar({ view, areas, lang, onPick, selected }: { view: CourseViewModel; areas: AreaRow[]; lang: Lang; onPick: (id: string) => void; selected: string | null }) {
+/** Two lines for a long area name ("Harmony &" / "voicings"); short names stay on one line. */
+function nameLines(s: string): string[] {
+  if (s.length <= 12) return [s];
+  const mid = s.length / 2;
+  let cut = -1;
+  for (let i = 0; i < s.length; i++) if (s[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
+  return cut < 0 ? [s] : [s.slice(0, cut), s.slice(cut + 1)];
+}
+
+/**
+ * The level radar (SPEC-DESIGN-PASS §5.8, amendment 2026-12-08): rings at Levels 1 … top, the dashed course ring, the
+ * shape at the measured levels (radarValue: the distance from the centre IS the level). Full: every area named on two
+ * lines with its level under it, tap to open. Mini (the Overview card): the shape only, 120 px, no labels.
+ */
+export function LevelRadar({ view, areas, lang, onPick, selected, labels = true, mini = false }: { view: CourseViewModel; areas: AreaRow[]; lang: Lang; onPick?: (id: string) => void; selected?: string | null; labels?: boolean; mini?: boolean }) {
   const n = Math.max(3, areas.length);
   const top = areas[0]?.top ?? 8;
-  const C = { x: 130, y: 120 };
-  const R = 92;
+  const size = mini ? 120 : 230;
+  const C = size / 2;
+  const R = size / 2 - 6;
+  const full = labels && !mini;
+  const padX = full ? 92 : 3;
+  const padY = full ? 44 : 3;
   const pt = (k: number, f: number) => {
     const ang = (Math.PI * 2 * k) / n - Math.PI / 2;
-    return [C.x + Math.cos(ang) * R * f, C.y + Math.sin(ang) * R * f] as const;
+    return [C + Math.cos(ang) * R * f, C + Math.sin(ang) * R * f] as const;
   };
   const ringPts = (f: number) => areas.map((_, k) => pt(k, f).map((x) => x.toFixed(1)).join(',')).join(' ');
   const vals = areas.map(radarValue);
   const measured = vals.filter((x) => x.v !== null).length;
   const courseLv = view.interim ? null : view.level.level;
   const label = areas.map((a) => `${axisNameText(a.course, a.area)} ${a.level === null ? '—' : lw('level', lang, { n: a.level })}`).join(', ');
+  const axesAttr = mini ? { 'data-radar-mini': areas.length } : { 'data-radar-axes': areas.length };
   return (
-    <svg className="radar lv-radar" viewBox="-40 -10 340 260" role="img" aria-label={label} style={{ direction: 'ltr' }} data-radar-axes={areas.length}>
+    <svg className={`lv-radar k-radar${mini ? ' mini' : ''}`} viewBox={`${-padX} ${-padY} ${size + padX * 2} ${size + padY * 2}`} role="img" aria-label={label} style={{ direction: 'ltr', maxWidth: size + padX * 2 }} {...axesAttr}>
       {Array.from({ length: top }, (_, i) => i + 1).map((lv) => (
-        <polygon key={lv} className={lv === top ? 'rim' : 'ring'} points={ringPts(lv / top)} data-ring={lv} />
+        <polygon key={lv} className={lv === top ? 'rim' : lv % 2 ? 'ring' : 'ring alt'} points={ringPts(lv / top)} data-ring={lv} />
       ))}
+      {areas.map((a, k) => {
+        const [x, y] = pt(k, 1);
+        return <line key={a.area} className="spoke" x1={C} y1={C} x2={x.toFixed(1)} y2={y.toFixed(1)} />;
+      })}
       {courseLv !== null && courseLv > 0 && <polygon className="course-ring" points={ringPts(courseLv / top)} data-course-ring={courseLv} />}
       {measured >= 3 && <polygon className="shape" points={areas.map((_, k) => pt(k, vals[k].v ?? 0.04).map((x) => x.toFixed(1)).join(',')).join(' ')} />}
       {areas.map((a, k) => {
         const { v, hollowAt } = vals[k];
         const hollow = v === null ? hollowAt !== null : a.provisional || a.status === 'band-ready';
         const at = v ?? hollowAt;
-        const [lx, ly] = pt(k, 1.22);
+        const [lx, ly0] = pt(k, 1.1);
+        const anchor = lx < C - 6 ? 'end' : lx > C + 6 ? 'start' : 'middle';
+        const lines = nameLines(axisNameText(a.course, a.area));
+        const rows = lines.length + (a.level !== null ? 1 : 0);
+        // a label above the top point grows upward, one below the bottom point downward, the rest centre on the spoke
+        const ly = Math.abs(lx - C) < 6 ? (ly0 < C ? ly0 - 6 - (rows - 1) * 15 : ly0 + 10) : ly0 - ((rows - 1) * 15) / 2;
         return (
           <g key={a.area} data-axis-v={v === null ? '' : v.toFixed(3)}>
-            {at !== null && <circle className={`pt ${hollow ? 'hollow' : ''}`} cx={pt(k, at)[0]} cy={pt(k, at)[1]} r={hollow ? 5 : 4.5} />}
-            <text x={lx} y={ly} textAnchor={lx < C.x - 10 ? 'end' : lx > C.x + 10 ? 'start' : 'middle'} dominantBaseline="middle" className={`notranslate ${a.level === null ? 'off' : ''} ${selected === a.area ? 'sel' : ''}`} onClick={() => onPick(a.area)} style={{ cursor: 'pointer' }} {...NO_TRANSLATE} data-axis={`${a.course}:${a.area}`}>
-              {axisNameText(a.course, a.area)}
-            </text>
+            {at !== null && <circle className={`pt ${hollow ? 'hollow' : ''}`} cx={pt(k, at)[0]} cy={pt(k, at)[1]} r={mini ? (hollow ? 3 : 2.6) : hollow ? 4.5 : 3.8} />}
+            {full && (
+              <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" className={`notranslate ${a.level === null ? 'off' : ''} ${selected === a.area ? 'sel' : ''}`} onClick={onPick ? () => onPick(a.area) : undefined} style={onPick ? { cursor: 'pointer' } : undefined} {...NO_TRANSLATE} data-axis={`${a.course}:${a.area}`}>
+                {lines.map((w, i) => (
+                  <tspan key={i} x={lx} dy={i ? 15 : 0}>
+                    {w}
+                  </tspan>
+                ))}
+                {a.level !== null && (
+                  <tspan x={lx} dy={15} className="lvl" data-level={a.level}>
+                    {lw('level', lang, { n: a.level })}
+                  </tspan>
+                )}
+              </text>
+            )}
           </g>
         );
       })}
@@ -354,32 +424,32 @@ export function MyStyles({ course, focus, items, lang }: { course: CourseId; foc
     return { st, total: lv.length, done, begun };
   });
   return (
-    <section className="my-styles" data-my-styles={course} aria-label={he ? 'הסגנונות שלי' : 'My styles'}>
-      <h3>{he ? 'הסגנונות שלי' : 'My styles'}</h3>
-      <ul>
-        {rows.map((r, i) => (
-          <li key={r.st} data-my-style={r.st}>
-            <b>
-              {STYLE_TEXT[r.st][lang]}
-              {i === 0 ? (he ? ' · ראשי' : ' · main') : ''}
-            </b>
-            <small>
-              {!r.total ? (
-                <LevelText k="noStages" lang={lang} />
-              ) : r.done ? (
-                <LevelText k="stagesClosed" lang={lang} vars={{ n: r.done }} />
-              ) : r.begun ? (
-                <LevelText k="stagesInProgress" lang={lang} vars={{ a: r.begun, b: r.total }} />
-              ) : (
-                <LevelText k="stagesNotStarted" lang={lang} vars={{ n: r.total }} />
-              )}
-            </small>
-            <span className="ms-bar" aria-hidden="true">
-              <i style={{ width: `${r.total ? Math.round(100 * Math.min(BAR_DRAW_MAX, r.done / r.total)) : 0}%` }} />
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <GroupLabel>{he ? 'הסגנונות שלי' : 'My styles'}</GroupLabel>
+      <Card className="my-styles" data-my-styles={course}>
+        <ul className="ms-list">
+          {rows.map((r, i) => (
+            <li key={r.st} data-my-style={r.st}>
+              <span className="ms-hd">
+                <b>{STYLE_TEXT[r.st][lang]}</b>
+                {i === 0 && <span className="k-pill">{he ? 'ראשי' : 'Main'}</span>}
+              </span>
+              <small>
+                {!r.total ? (
+                  <LevelText k="noStages" lang={lang} />
+                ) : r.done ? (
+                  <LevelText k="stagesClosed" lang={lang} vars={{ n: r.done }} />
+                ) : r.begun ? (
+                  <LevelText k="stagesInProgress" lang={lang} vars={{ a: r.begun, b: r.total }} />
+                ) : (
+                  <LevelText k="stagesCount" lang={lang} vars={{ n: r.total }} />
+                )}
+              </small>
+              {r.total > 0 && (r.done > 0 || r.begun > 0) && <Bar value={Math.min(BAR_DRAW_MAX, (r.done + r.begun * 0.4) / r.total)} label={STYLE_TEXT[r.st][lang]} />}
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </>
   );
 }

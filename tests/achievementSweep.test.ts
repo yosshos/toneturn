@@ -11,7 +11,7 @@ import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
-import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
+import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, keysInProgress, reachedBpm, startBpm } from '../src/engine/drills/achievement';
 import { WARM_SHARE } from '../src/engine/drills/tempoRule';
@@ -85,7 +85,7 @@ function practise(mod: Mod, items: Record<string, ItemState>, now: number): void
 }
 
 /** Module B opens the same exercise and key: its first take on the A♭ scale both hands (♩ in X's own note value). */
-function open(mod: Exclude<Mod, 'test'>, items: Record<string, ItemState>, now: number): { bpm: number; takes: CoachTake[]; warm: boolean } {
+function open(mod: Exclude<Mod, 'test'>, items: Record<string, ItemState>, now: number): { bpm: number; takes: CoachTake[]; warm: boolean; prev?: CoachTake } {
   const isX = (t: CoachTake) => t.drill.itemId === X.itemId && t.stage === null && t.kind !== 'warmup';
   if (mod === 'list') return { bpm: startBpm(items, X, itemTargetBpm(X)), takes: [], warm: false };
   const takes =
@@ -96,8 +96,9 @@ function open(mod: Exclude<Mod, 'test'>, items: Record<string, ItemState>, now: 
         : mod === 'today'
           ? runCoach(cellFam(), items, { skilled: true, noProbe: true, walk: true, resumeAt: 0 }, 3, now)
           : runCoach(cellFam(), items, { skilled: true, noProbe: true, exact: true, minutes: 10 }, 3, now);
-  const t = takes.find(isX);
-  return { bpm: t ? t.bpm : -1, takes, warm: !!t?.warm };
+  const i = takes.findIndex(isX);
+  const t = i >= 0 ? takes[i] : undefined;
+  return { bpm: t ? t.bpm : -1, takes, warm: !!t?.warm, ...(i > 0 ? { prev: takes[i - 1] } : {}) };
 }
 
 const WRITERS: Mod[] = ['key', 'topic', 'today', 'assign', 'list', 'test'];
@@ -111,7 +112,7 @@ describe('shared achievement memory: practise in A, open in B', () => {
         practise(a, items, T0);
         const reached = reachedBpm(achieved(items, X));
         expect(reached, `${a} reached a tempo on the A♭ scale`).toBeGreaterThan(0);
-        const { bpm, takes, warm } = open(b, items, T0 + 3 * 3600_000);
+        const { bpm, takes, warm, prev } = open(b, items, T0 + 3 * 3600_000);
         if (b === 'topic' && bpm < 0) {
           // By topic moved past the level (it is solid in 2 keys now): the memory held — never back to an easier level
           const ids = fam('scales').levels.map((l) => l.id);
@@ -124,7 +125,16 @@ describe('shared achievement memory: practise in A, open in B', () => {
         // of that start on purpose: tempoRule.ts WARM_SHARE)
         const floor = reached * 0.8 * (warm ? WARM_SHARE : 1);
         expect(bpm, `${a} → ${b}: start ♩${bpm} vs reached ♩${reached}${warm ? ' (warm-up)' : ''}`).toBeGreaterThanOrEqual(Math.floor(floor) - 1);
-        expect(bpm).toBeLessThanOrEqual(reached + 1);
+        // Never above where A left it — unless B's own clean take right before it already climbed there: 2026-12-09, owner
+        // L-150 (2026-12-08) "a precise take climbs more, within the caps" with the key session's flow (owner 2026-11-26:
+        // the next stage starts one step above the rung's last clean take). A precise contrary-motion take at ♩80 now
+        // flows the A♭ scale (left at ♩83 by By topic) in at ♩88 — one capped step (≤ 10 %) over a take just played clean
+        // in this session, not a tempo from nowhere. Any other source above the tempo reached still fails here.
+        const npsOf = (bp: number, d: Drill) => (bp * Math.max(0.25, notesPerBeat(d))) / 60;
+        const flowTop = prev && b === 'key' ? npsOf(prev.bpm, prev.drill) * 1.1 + 1e-6 : 0;
+        const xNps = npsOf(bpm, X);
+        if (xNps > npsOf(reached + 1, X)) expect(xNps, `${a} → ${b}: ♩${bpm} above ♩${reached} and over one step from the take before (♩${prev?.bpm})`).toBeLessThanOrEqual(flowTop);
+        else expect(bpm).toBeLessThanOrEqual(reached + 1);
         if (b === 'topic') {
           // By topic starts where the learner left off: the A♭ key first, not C
           const main = takes.find((t) => t.kind === 'main')!;
@@ -144,10 +154,11 @@ describe('shared achievement memory: the rules', () => {
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 6, cleanBpm: 100, goalBpm: 140, last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: 100, cv: 0 }] } };
     expect(startBpm(items, X, itemTargetBpm(X))).toBe(90);
     const takes = runCoach(cellFam(), items, { skilled: true, noProbe: true, walk: true, resumeAt: 0 }, 2, T0);
-    // (a run of one item in one key, due for its measuring take: the loose warm-up first — coordinator 2026-12-07 — then
-    // the measuring take at last time's finishing tempo — owner Q42/Q44, an item from before it: the tempo reached, ♩100 —
-    // never from the goal ♩140)
-    expect(takes[0].loose).toBe(true);
+    // (a run of one item in one key, due for its measuring take: the declared warm-up on it at 80 % first — owner Q42,
+    // L-149 2026-12-08 — then the measuring take at last time's finishing tempo — owner Q42/Q44, an item from before it:
+    // the tempo reached, ♩100 — never from the goal ♩140)
+    expect(takes[0].warm && takes[0].declared).toBe(true);
+    expect(takes[0].bpm).toBe(80);
     expect(takes[1].coldCheck).toBe(true);
     expect(takes[1].bpm).toBe(100);
     expect(takes[1].bpm).toBeLessThan(140);
@@ -155,21 +166,24 @@ describe('shared achievement memory: the rules', () => {
   it('past the level target, By topic climbs from where the learner is — never capped back down to the target', () => {
     const tgt = itemTargetBpm(X);
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] } };
-    // no other key played before: the loose warm-up on this item (coordinator 2026-12-07), then its measuring take at
+    // the declared warm-up on this item (owner Q42, L-149 2026-12-08), then its measuring take at
     // last time's finishing tempo (owner Q42/Q44: an item from before it, the tempo reached) — above the target, never
     // capped back down to it
     const [w, t] = runCoach(fam('scales'), items, topicBg, 2, T0);
-    expect(w.loose).toBe(true);
+    expect(w.warm && w.declared).toBe(true);
+    expect(w.drill.itemId).toBe(X.itemId);
     expect(t.drill.itemId).toBe(X.itemId);
     expect(t.coldCheck).toBe(true);
     expect(t.bpm).toBe(Math.round(tgt * 1.8));
     expect(t.bpm).toBeGreaterThan(tgt);
-    // another key played before: the warm-up is there; this key's first take is its measuring take at last time's tempo
+    // another key played before: the warm-up is still on this item (owner Q42: the same item as the take after it); then its
+    // measuring take at last time's tempo
     const C = specDrills(scales3, 0, order).find((d) => d.spec.key === 0)!;
     // (a fresh copy: the run above warmed X up today, and a warmed-up item is not cold)
     const both = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] }, [C.itemId]: { ...newItem(C), takes: 4, cleanBpm: 60, last: '2026-12-03T10:00:00Z', history: [{ at: '2026-12-03T10:00:00Z', bpm: 60, cv: 0 }] } };
     const two = runCoach(fam('scales'), both, topicBg, 2, T0);
-    expect(two[0].kind).toBe('warmup');
+    expect(two[0].warm && two[0].declared).toBe(true);
+    expect(two[0].drill.itemId).toBe(X.itemId);
     expect(two[1].drill.itemId).toBe(X.itemId);
     expect(two[1].coldCheck).toBe(true);
     expect(two[1].bpm).toBe(Math.round(tgt * 1.8));

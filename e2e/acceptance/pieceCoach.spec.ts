@@ -28,7 +28,7 @@ async function toLadder(page: Page) {
   });
 }
 
-test('piece coach: Minuet in G on the tempo ladder — takes, feedback, pause, summary, library card', async ({ page }) => {
+test('piece coach: Minuet in G on the tempo ladder — takes, feedback, pause, summary, library card @pacing', async ({ page }) => {
   await boot(page);
   await seed(page, { minutes: 20, settings: { dailyMinutes: 20 } });
   await page.goto('/#/classical');

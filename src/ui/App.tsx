@@ -2,7 +2,7 @@ import { COURSE_SECTIONS, courseFamilies } from '../engine/courseSections';
 import { earAxisOf } from '../engine/earPlacedTier';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
-import { TodayAssigned, TodayCards } from './TodayCards';
+import { TodayAssigned } from './TodayCards';
 import { GrooveEchoModes } from './lazyScreens';
 import { qualityOf } from '../audio/quality';
 import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts';
@@ -146,7 +146,6 @@ import { EarRoundEntry } from './EarRoundEntry';
 import { registerFromProgress, useAxisSessionWriter } from './axisWriters';
 import type { EarArea, RoundOffer } from '../engine/earLevel';
 import { SettingsScreen } from './lazyScreens';
-import { Diagnostics } from './lazyScreens';
 import { GameScreen, GameSetup } from './lazyScreens'; import type { GameSetupValue } from './Games';
 import { VocalScreen } from './lazyScreens';
 import { DailyScreen, DuelScreen, DuelSetup, GhostScreen } from './lazyScreens';
@@ -302,7 +301,8 @@ import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTest
 import { jazzFocusOn, jazzOpenIn, toggleJazzFocus } from '../engine/jazzFold';
 import { focusOf, improvStyleFor, logStyleMinutes, migrateStyleFocus, picksOf, styleWeight, weakAreaOf, weightedFocus, withFocus } from '../engine/styleFocus';
 import type { StyleId } from '../engine/styles';
-import { StyleCards } from './StyleTaster';
+import { StyleCards, styleRowLine } from './StyleTaster';
+import { Sheet as KitSheet } from './kit';
 import { focusSuggestions, myAssignments } from '../cloud/teacher';
 import { tasteDrills, tasteLesson } from '../engine/tasteLessons';
 import { realDrills } from '../engine/tasteLessons';
@@ -348,6 +348,7 @@ import type { Channel } from '../engine/drills/channel';
 import { STANDARD_CHANGES } from '../engine/standards';
 import { setPreferredMic } from '../speech/mic';
 import { PracticeDiaryScreen, DiaryEntryCard, plateausOf } from './PracticeDiary';
+import { AllToolsScreen } from './AllTools';
 import { ConsentBody, RecordingsEntryCard, RecordingsScreen } from './lazyScreens';
 import { applySyncedMeta, putSyncedTake, runCleanup, setRecordingContext, setRecordingPrefs, setVocalMigrationSource, subscribeRecordings, syncCandidates } from '../storage/recordings';
 import { listTakes as listOldVocalTakes } from '../storage/takes';
@@ -384,8 +385,10 @@ setPieceTitles(pieceTitle);
 /** The Repertoire review block's screens (SPEC-PRACTICE-IA-3 §5): the piece and the practice opened from it. */
 const REP_REVIEW_ROUTES = ['repertoire', 'drills', 'charts', 'vocal', 'pieces', 'mysong', 'transcribe', 'transcribe-coach', 'improv', 'licks', 'singalong', 'perform', 'lesson', 'game', 'slowdown', 'mixer'] as const;
 const BAND_ROUTES = new Set<string>(['charts', 'improv', 'groove', 'metronome', 'mixer', 'slowdown', 'perform', 'highway', 'drills', 'workoutrun', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off']);
+/** Screens where an offer sheet (jump-ahead test) may open: never during practice, a run or a game. */
+const RECAL_CALM = new Set<string>(['home', 'path', 'skills', 'insights', 'me']);
 
-type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround' | 'me';
+type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround' | 'me' | 'alltools';
 /** Invite links: #/online/CODE */
 const onlineCodeFromHash = () => (/^#\/?online\/(\w+)/.exec(location.hash)?.[1] ?? '');
 const PLAY_HASH = 'play';
@@ -410,6 +413,11 @@ const routeFromHash = (): Route => {
   if (pr) return pr;
   // IA 2026-12-07 (owner): the path screen is gone; its old address (bookmarks, tests, deep links) lands on Progress,
   // whose "What's next" carries the path's order. Rewritten in place, so Back never returns to it.
+  // SPEC-DESIGN-PASS §7.3: Voice check became Settings › Instruments & devices; its old address lands there.
+  if (/^#\/?diagnostics(\/|\?|$)/.test(location.hash)) {
+    history.replaceState(history.state, '', '#/settings/devices');
+    return 'settings';
+  }
   if (/^#\/?path(\/|\?|$)/.test(location.hash)) {
     history.replaceState(history.state, '', '#/skills');
     try {
@@ -420,7 +428,7 @@ const routeFromHash = (): Route => {
     return 'skills';
   }
   const h = location.hash.replace(/^#\/?/, '').replace(/^licks\/.*$/, 'licks').replace(/^online\/.*$/, 'online').replace(/^settings\/.*$/, 'settings').replace(/^recordings\/.*$/, 'recordings').replace(/^encore[/?].*$/, 'encore').replace(/^teach\/.*$/, 'teach').replace(/^challenges[/?].*$/, 'challenges').replace(/^friends\/class\/.*$/, 'friends').replace(/^classes\/.*$/, 'classes');
-  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround', 'me'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
+  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround', 'me', 'alltools'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
 };
 
 /** The level a generated modes lesson was made at (from its first question's pool size). */
@@ -699,6 +707,8 @@ export function App() {
   const [streakOpen, setStreakOpen] = useState(false);
   // Practice log (SPEC-0.48 §P1): practice away from the app.
   const [logOpen, setLogOpen] = useState(false);
+  // SPEC-DESIGN-PASS §6.2: the Practice page's Styles row opens the style card in a sheet
+  const [stylesOpen, setStylesOpen] = useState(false);
   const saveLog = async (kind: LogKind, minutes: number, xpToday: number, note?: string, yesterday?: boolean) => {
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
     // owner 2026-12-01: yesterday at most (noon local, so the day is unambiguous)
@@ -1747,6 +1757,12 @@ export function App() {
         /* private mode */
       }
     }
+    // SPEC-DESIGN-PASS §7.3: the device check lives in Settings › Instruments & devices
+    if (r === 'diagnostics') {
+      location.hash = '/settings/devices';
+      onRouteApp('settings');
+      return setRoute('settings');
+    }
     // the style taster's lick start is for the next Licks screen only
     if (r !== 'licks') lickStart.current = null;
     // The Licks tile (owner 2026-11-22): Encore's home is its "Mine" section, the challenges gallery its "Challenges".
@@ -1755,7 +1771,7 @@ export function App() {
       onRouteApp('licks');
       return setRoute('licks');
     }
-    if ((r === 'tuner' || r === 'metronome' || r === 'drone' || r === 'charts' || r === 'slowdown' || r === 'groove' || r === 'vocal' || r === 'learned' || r === 'chordfinder' || r === 'chordbuilder') && route !== r && route !== 'lesson' && route !== 'singalong' && route !== 'mixer') toolFrom.current = route === 'arcade' || route === 'path' || route === 'drills' || route === 'insights' || route === 'improv' || route === 'friends' || route === 'exams' || route === 'repertoire' || route === 'licks' ? route : 'home';
+    if ((r === 'tuner' || r === 'metronome' || r === 'drone' || r === 'charts' || r === 'slowdown' || r === 'groove' || r === 'vocal' || r === 'learned' || r === 'chordfinder' || r === 'chordbuilder') && route !== r && route !== 'lesson' && route !== 'singalong' && route !== 'mixer') toolFrom.current = route === 'arcade' || route === 'path' || route === 'drills' || route === 'insights' || route === 'improv' || route === 'friends' || route === 'exams' || route === 'repertoire' || route === 'licks' || route === 'alltools' ? route : 'home';
     // Phase 3: the engines Repertoire / Licks reuse open at their new addresses (with the piece they show, for a reload).
     const arg = engineArgNext.current;
     engineArgNext.current = null;
@@ -2360,6 +2376,8 @@ export function App() {
   const coachQuiet = useCoachQuiet();
   const [badgeEval, setBadgeEval] = useState<BadgeEval | null>(null);
   const [badgeCard, setBadgeCard] = useState<{ badge: EarnedBadge; also: EarnedBadge[] } | null>(null);
+  /** Today's workout is under way (set where the run is read, below): Today shows Continue first (owner default Q9). */
+  const midWorkoutRef = useRef(false);
   // §6.1: the session end screen hosts the session's badge moment (shared with the level-up card there)
   const [sessionBadges, setSessionBadges] = useState<SessionBadges | null>(null);
   // §6.1 "after a lesson's result": the lesson whose result screen is up (LessonScreen onDone)
@@ -2447,6 +2465,8 @@ export function App() {
     if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval) return;
     const host = badgeHostAt(route, { sessionEnd: sessionEnded, lessonResult });
     if (!host) return;
+    // (a workout under way: the card waits — it is kept for the end screen or a later calm screen)
+    if (host !== 'session' && midWorkoutRef.current) return;
     const cands = badgeCards();
     if (!cands.length) return;
     const budget = `${progress.sessionEnd?.id ?? localDay(new Date())}`;
@@ -2983,15 +3003,18 @@ export function App() {
         suggestion={focusSuggest}
         onSettings={updateSettings}
         onGroove={(lv) => {
+          setStylesOpen(false);
           beginRun({ origin: 'drills', label: 'technique', drillFrom: 'styletaste', chartQueue: levelDrills(lv, drillSettingsOf(s).keyOrder).slice(0, 3) });
           go('drills');
         }}
         onLick={(lick, st) => {
           // §9.1: the style's lick, or the Licks library opened on the style (never a dead tap)
           lickStart.current = { style: st, lick };
+          setStylesOpen(false);
           go('licks');
         }}
         onBand={(st) => {
+          setStylesOpen(false);
           improvStyleNext.current = st;
           tasteBand.current = true;
           improvInit.current = null;
@@ -3624,6 +3647,13 @@ export function App() {
   const wCourse = courseOf(s.activeCourse).id;
   const loadRun = (day: string): WorkoutRun | null => pickRun(loadSlot<WorkoutRun>(runSlotKey(day, wCourse))?.data, loadSlot<WorkoutRun>(legacyRunSlotKey(day))?.data, wCourse);
   const today = now0.getHours() < 4 && loadRun(yday)?.finished === false ? yday : localDay(now0);
+  // owner default 2026-12-08 (acceptance WK, Q9): today's workout begun and not done — after a reload Today leads with
+  // Continue: no jump-ahead offer and no badge card over it until the workout is done or ended
+  const midWorkout = (() => {
+    const r = loadRun(today);
+    return !!r && !r.finished && (r.at > 0 || Object.values(r.used ?? {}).some((v) => v > 0));
+  })();
+  midWorkoutRef.current = midWorkout;
   const nudge = s.workoutNudge && s.workoutNudge.until >= today ? s.workoutNudge.delta : 0;
   // BUILD-PLAN phase 2: a window up to 180 minutes (SPEC-DAILY-WORKOUT §4).
   // SPEC-PRACTICE-SESSION §7: the daily practice setting (30 by default) replaced the intake's 5 / 10 / 20.
@@ -3819,6 +3849,8 @@ export function App() {
       ...(before ? { totalsBefore: before } : {}),
       totalsAfter: totals!,
       ledger: loadLedger(),
+      history: progress.history ?? [],
+      weekSettings: s,
       streak: gems.streak,
       weeklyGoalMin: weeklyGoalMin(s),
       dailyMin: dailyMinutesOf(s),
@@ -4806,7 +4838,7 @@ export function App() {
   /** The Progress page's links, one per registry entry (navRegistry.ts PROGRESS_LINKS: the side menu lists the same),
    *  opened by the side menu's own opener (the recordings card is a plain link to the same route). */
   const progressLink: Record<ProgressLinkId, ReactNode> = {
-    diary: <WithActivity progress={progress}>{(vp) => <DiaryEntryCard lang={s.uiLang} onOpen={() => sideNav('diary')} history={vp.history} />}</WithActivity>,
+    diary: <WithActivity progress={progress}>{(vp) => <DiaryEntryCard lang={s.uiLang} onOpen={() => sideNav('diary')} history={vp.history} settings={s} />}</WithActivity>,
     insights: (
       <button className="set-card in-entry" onClick={() => sideNav('insights')} data-open-insights="1">
         <span className="in-entry-n" dir="ltr">
@@ -5109,7 +5141,7 @@ export function App() {
               {csDay && cStage === 'done' && csReal !== 'offer' && <FirstWeekCard lang={s.uiLang} day={csDay} picks={pickProbes(pathView.units)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} />}
               {(progress.ratingEvents?.length ?? 0) > 0 && <NickPrompt lang={s.uiLang} s={s} onChange={updateSettings} />}
               {lastFreeze && settings?.seenFreezeDay !== lastFreeze && gems.streak.count > 0 && (
-                <FreezeToast t={t} count={gems.streak.count} onClose={() => updateSettings({ seenFreezeDay: lastFreeze })} />
+                <FreezeToast t={t} lang={s.uiLang} count={gems.streak.count} onClose={() => updateSettings({ seenFreezeDay: lastFreeze })} />
               )}
               {savedPlacement && (
                 <ResumePlacementCard
@@ -5167,6 +5199,23 @@ export function App() {
       {route === 'arcade' && (
         <PlayScreen
           key={arcadeKey}
+          playExtra={(() => {
+            const line = styleRowLine({ settings: s, lang: s.uiLang, course: courseCtx.active, today: localDay(new Date()), weak: weakAreaOf(ratingsOf(progress)), suggestion: focusSuggest });
+            return line ? (
+              <button type="button" className="c2-tile c2-place" onClick={() => setStylesOpen(true)} data-styles-row="1">
+                <span className="c2-g">
+                  <LineIcon k="improv" />
+                </span>
+                <span className="c2-txt">
+                  <span className="c2-name">
+                    <b>{s.uiLang === 'he' ? 'סגנונות' : 'Styles'}</b>
+                  </span>
+                  <small dir="auto">{line}</small>
+                </span>
+                <LineIcon k="chev" size={16} className="c2-chev" />
+              </button>
+            ) : null;
+          })()}
           status={{
             repertoire: (() => {
               const g = repGoal(s.activeCourse ?? 'ear', repResults(progress.lessons, s.activeCourse ?? 'ear'));
@@ -5282,8 +5331,8 @@ export function App() {
         <SettingsScreen t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go(meBack())} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />
       )}
       {route === 'depth' && <DepthScreen lang={s.uiLang} onBack={() => go(ACTIVE_PARTNER ? 'home' : 'settings')} onOpen={openDepthLink} />}
-      {route === 'diagnostics' && <Diagnostics t={t} settings={s} onBack={() => go(meBack())} />}
       {route === 'friends' && <AgeGate active={!!user} lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><FriendsScreen profileErr={profileErr} settings={s} t={t} user={user} sync={sync} progress={progress} streak={gems.streak.count} onBack={() => go('home')} onBestTier={(b) => b > (s.bestLeague ?? 0) && updateSettings({ bestLeague: b })} onLeagueSeen={(leagueSeen) => updateSettings({ leagueSeen })} classes={<ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('friends')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} embedded />} /></AgeGate>}
+      {route === 'alltools' && <AllToolsScreen lang={s.uiLang} onOpen={sideNav} onBack={() => go('arcade')} />}
       {route === 'me' && (
         <MeScreen
           lang={s.uiLang}
@@ -5294,6 +5343,9 @@ export function App() {
           onFindLevel={() => sideNav('placement')}
           onCheck={() => ((fromMe.current = true), go('diagnostics'))}
           onSettings={() => ((fromMe.current = true), go('settings'))}
+          signedIn={!!user}
+          onSignIn={() => ((fromMe.current = true), (location.hash = '#/settings/account'))}
+          settingsPane={<SettingsScreen embedded t={t} settings={s} readingLevel={pianoReadingLevel(progress.drillItems ?? {})} onChange={updateSettings} onBack={() => go('me')} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />}
         />
       )}
       {route === 'skills' && (
@@ -5318,30 +5370,13 @@ export function App() {
             <>
               {/* PM §6.1: the Ear chord card and the rating-domain tiles are gone; the level card and the areas lead */}
               {challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard month={localDay(new Date()).slice(0, 7)} value={challengeValue(progress, localDay(new Date()).slice(0, 7))} lang={s.uiLang} onOpen={() => go('challenges')} />}
-              {/* Polish 2026-12-08: the week and the day's numbers, moved here from Today (the week strip, goal, league, streak,
-                  momentum, the weekly summary, the repertoire goal, the quests) and the one style card */}
-              <div className="c2-gt">{s.uiLang === 'he' ? 'השבוע שלך' : 'Your week'}</div>
-              <div className="c2-week" data-progress-week="1">
-              {weekStrip && <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} />}
-              <TodayCards
-                place="progress"
-                settings={s}
-                progress={progress}
-                signedIn={!!user}
-                onLeague={() => go('friends')}
-                exam={{ mock: openMock, practise: (topic, level) => openTopic(topic, level), all: () => go('exams') }}
-                onRepertoire={(id) => openRep(id ? { piece: pieceKey({ kind: 'rep', course: (s.activeCourse ?? 'ear') as CourseId, id }), from: 'today' } : {})}
-                onPitchMemory={() => go('pitchmemory')}
-                streak={gems.streak.count}
-                onStreak={() => setStreakOpen(true)}
-                onEncore={(h) => (location.hash = h)}
-                onWeek={() => openProgressTab('time')}
-                momentum={momentumNow.now}
-              />
-              {styleCardEl()}
-              </div>
             </>
           }
+          // SPEC-DESIGN-PASS §5: one source for the week (This week on Overview, the session end, the diary); the plan by area on Time
+          settings={s}
+          streak={gems.streak.count}
+          momentum={momentumNow.now}
+          plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
           map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
@@ -5541,7 +5576,9 @@ export function App() {
           }}
         />
       )}
-      {recalOffer && route !== 'lesson' && !badgeCard && (
+      {/* acceptance 2026-12-08: the jump-ahead offer waits for a calm screen (Today, the path, the skill map); it popped over
+          the daily workout's next block and stopped a hands-free run (no clicks between takes) */}
+      {recalOffer && RECAL_CALM.has(route) && !badgeCard && !midWorkout && (
         <div className="sheet-backdrop" onClick={() => snoozeRecal()}>
           <div className="sheet recal-sheet" role="dialog" aria-modal="true" aria-labelledby="recal-title" onClick={(e) => e.stopPropagation()} data-recal={recalOffer.kind}>
             <h2 id="recal-title">{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'You seem above this unit' : 'נראה שאתם מעל היחידה הזאת') : s.uiLang === 'en' ? `Your answers moved a lot: ${domainTopic(recalOffer.area!, 'en')}` : `התשובות שלכם זזו הרבה: ${domainTopic(recalOffer.area!, 'he')}`}</h2>
@@ -5613,7 +5650,7 @@ export function App() {
           lang={s.uiLang}
           run={wrun}
           subs={workoutSubs}
-          endCard={styleCardEl()}
+          // §6.6: the style card left the session end (it is the Practice page's Styles row now)
           end={wrun.finished ? { ...sessionEndOf(wrun), badges: s.cleanView ? null : sessionBadges, onBadgesShown: () => setSessionBadges(null) } : undefined}
           resumable={blockResumable(wrun)}
           onPlusFive={() => {
@@ -5741,6 +5778,7 @@ export function App() {
           skillNames={t.skillNames}
           label={ledgerLabel}
           course={(s.activeCourse ?? 'ear') as CourseId}
+          weekSettings={s}
           weeklyTarget={s.streakWeekly ?? 0}
           onWeekly={(n) => updateSettings((cur) => setDated(cur, { streakWeekly: n || 7 }))}
           onBack={() => go('skills')}
@@ -6452,6 +6490,13 @@ export function App() {
       )}
       {route === 'ghost' && <GhostScreen t={t} settings={s} progress={progress} onBack={() => go('arcade')} onProgress={setProgress} />}
       {route === 'classes' && <AgeGate active={!!user} lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('home')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} /></AgeGate>}
+      {stylesOpen && (
+        <KitSheet lang={s.uiLang} title={s.uiLang === 'he' ? 'סגנונות' : 'Styles'} onClose={() => setStylesOpen(false)} data-styles-sheet="1">
+          {/* each taster part closes the sheet in its own handler (styleCardEl): a capture-phase close unmounted the
+              button before its click ran, so the part was never stored */}
+          {styleCardEl()}
+        </KitSheet>
+      )}
       {logOpen && <PracticeLogSheet lang={s.uiLang} progress={progress} onSave={(k, m, x, note, y) => void saveLog(k, m, x, note, y)} onClose={() => setLogOpen(false)} />}
       {bellOpen && <BellSheet inbox={inbox} lang={s.uiLang} onClose={() => setBellOpen(false)} onOpenAssignment={openAssignItem} onOpenClasses={() => go('classes')} />}
       {streakOpen && (

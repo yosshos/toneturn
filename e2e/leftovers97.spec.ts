@@ -17,7 +17,8 @@ const seed = async (page: Page, lang: 'en' | 'he', course: string) => {
         xp: 50,
         applied: [],
         lessons: {},
-        history: [],
+        // the kept session (65 min): Time's history row shows its duration
+        history: [{ lessonId: 'intervals', lessonVersion: 1, sessionId: 'l97-1', completedAt: now, firstTry: 8, total: 10, xp: 50, missed: [], course, durationMs: 65 * 60000 }],
         streak: { count: 1, lastDay: day },
         review: [],
         statsDays: { [day]: { items: 10, correct: 8, ms: 65 * 60000, xp: 50, sessions: 1, byArea: {} } },
@@ -63,11 +64,12 @@ for (const lang of ['en', 'he'] as const) {
   });
 }
 
-test('Stats: a Hebrew duration reads right to left on the Activity tiles at 320 px', async ({ page }) => {
+test('Stats: a Hebrew duration reads right to left in the Time history at 320 px', async ({ page }) => {
   await seed(page, 'he', 'ear');
   await page.goto('about:blank');
   await page.goto('/?unlock=all&lang=he#/skills');
-  await page.locator('#ps-tab-activity').click();
+  await page.locator('#ps-tab-time').click();
+  await page.locator('.pt-fold > summary').click();
   const d = page.locator('[data-dur]').first();
   await expect(d).toBeVisible();
   await expect(d).toHaveText('1 ש׳ 5 דק׳');

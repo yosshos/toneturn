@@ -43,7 +43,9 @@ export function manual(ids: string, steps: string) {
 }
 
 export async function shot(page: Page, name: string) {
-  const path = `${SHOTS}/${name}.png`;
+  // a desktop run (ACC_W) keeps the phone shots: a name written for the phone ("-390") carries the real width
+  const w = page.viewportSize()?.width ?? 390;
+  const path = `${SHOTS}/${w === 390 ? name : name.replace(/-390(?=$|-|[a-z])/, `-${w}`)}.png`;
   await page.screenshot({ path });
   return path;
 }
@@ -247,6 +249,8 @@ export interface TakeInfo {
   notes: TakeNote[];
   zero: number | null;
   ended: boolean;
+  /** the click as played ('all' or a thinner level): a thinner click at one tempo is another take (owner Q4 default) */
+  click?: string;
 }
 export const takeNow = (page: Page) => page.evaluate(() => ((window as unknown as { __ttTake?: unknown }).__ttTake ?? null) as unknown) as Promise<TakeInfo | null>;
 
@@ -264,6 +268,8 @@ export interface PlayPlan {
   velocity?: (i: number) => number;
   /** free-time gap between notes (ms) */
   freeGap?: number;
+  /** S-155: never start a free take from behind its open brief: wait for the brief to start it by itself, then play */
+  waitBrief?: boolean;
 }
 export const human = (i: number) => [6, -9, 11, -4, 8, -12, 3, 10, -7, 5][i % 10];
 
@@ -275,17 +281,30 @@ export const human = (i: number) => [6, -9, 11, -4, 8, -12, 3, 10, -7, 5][i % 10
 export async function playTake(page: Page, after: number, plan: PlayPlan = {}, timeoutMs = 60_000): Promise<TakeInfo> {
   const t0 = Date.now();
   let info: TakeInfo | null = null;
+  let started = false;
   for (;;) {
     info = await takeNow(page);
     if (info && info.id > after && !info.ended && (info.kind === 'free' || info.zero !== null)) break;
+    // a free take behind its brief ("Start when ready — or play a note") starts on the learner's first note: the stub
+    // plays the whole take from note 1 once the brief's reading moment is over (src/ui/e2eTake.ts e2eTakePending)
+    const pend = started || plan.waitBrief ? null : await page.evaluate(() => ((window as unknown as { __ttPending?: { at: number; notes: unknown[] } }).__ttPending ?? null) as { at: number; notes: TakeNote[]; itemId: string } | null);
+    if (pend && pend.notes.length) {
+      started = true;
+      await playFreeFromPending(page, plan);
+      // the take armed on note 1 and has had all its notes: hand it back (it ends on its own after the silence)
+      const armed = await takeNow(page);
+      if (armed && armed.id > after) return armed;
+      continue;
+    }
     if (Date.now() - t0 > timeoutMs) throw new Error(`no take armed after #${after} in ${timeoutMs} ms (last: ${info ? `#${info.id} ended=${info.ended}` : 'none'})`);
     await page.waitForTimeout(40);
   }
   const offs = info.notes.map((n, i) => (plan.offset ? plan.offset(i, n) : human(i)));
   const vels = info.notes.map((_, i) => (plan.velocity ? plan.velocity(i) : 72 + ((i * 7) % 11)));
-  const { offset: _o, velocity: _v, ...data } = plan;
+  const { offset: _o, velocity: _v, waitBrief: _w, ...data } = plan;
   void _o;
   void _v;
+  void _w;
   await page.evaluate(
     async ({ info, offs, vels, plan }) => {
       const inp = (window as unknown as { __midiIn: { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) } }).__midiIn;
@@ -320,6 +339,33 @@ export async function playTake(page: Page, after: number, plan: PlayPlan = {}, t
     { info, offs, vels, plan: data },
   );
   return info;
+}
+
+/** The pending free take (its brief open): note 1 starts it after the brief's reading moment, the rest follow. */
+async function playFreeFromPending(page: Page, plan: PlayPlan) {
+  const { offset: _o, velocity: _v, ...data } = plan;
+  void _o;
+  void _v;
+  await page.evaluate(
+    async ({ plan }) => {
+      const w = window as unknown as { __ttPending?: { at: number; notes: { pitch: number; beat: number; hand: string }[] }; __midiIn: { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) } };
+      const pend = w.__ttPending!;
+      const wait = pend.at + 2700 - performance.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      const send = (d: number[]) => w.__midiIn.onmidimessage?.({ data: new Uint8Array(d), timeStamp: performance.now() });
+      const beats = [...new Set(pend.notes.map((n) => n.beat))].sort((a, b) => a - b);
+      const gap = plan.freeGap ?? 420;
+      for (const b of beats) {
+        const ns = pend.notes.map((n, i) => ({ n, i })).filter(({ n, i }) => n.beat === b && !plan.miss?.includes(i) && (!plan.hands || plan.hands.includes(n.hand)));
+        const ps = ns.map(({ n, i }) => (plan.wrong?.[i] ?? n.pitch) + (plan.shift ?? 0));
+        for (const p of ps) send([0x90, p, 76]);
+        await new Promise((r) => setTimeout(r, gap * 0.8));
+        for (const p of ps) send([0x80, p, 0]);
+        await new Promise((r) => setTimeout(r, gap * 0.2));
+      }
+    },
+    { plan: data },
+  );
 }
 
 /** Wait until the take with this id has ended (graded). */

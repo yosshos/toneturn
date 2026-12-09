@@ -95,6 +95,10 @@ export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote =
           ? lang === 'he'
             ? 'שימו לב למה שהשתנה. מתחילים ב״מוכנים״ — או צליל'
             : 'Note what changed. Start on Ready — or a note'
+          : auto && free
+          ? lang === 'he'
+            ? `מתחיל מעצמו בעוד ${auto} — או נגנו צליל`
+            : `Starts by itself in ${auto} — or play a note`
           : auto
           ? lang === 'he'
             ? `הספירה מתחילה מעצמה בעוד ${auto} — או "מוכנים" / צליל`

@@ -104,8 +104,17 @@ export const LEVEL_WORDS = {
   earReady: { en: 'Level {n} ready · a short check is next', he: 'רמה {n} מוכנה · בדיקה קצרה בהמשך' },
   noLevel: { en: 'No level yet', he: 'עוד אין רמה' },
   areasEmpty: { en: 'After your first exercise, each area shows its level and the way to the next one here.', he: 'אחרי התרגיל הראשון יופיעו כאן הרמה והדרך לרמה הבאה בכל תחום.' },
+  // ---- SPEC-DESIGN-PASS §5.4 / §5.8 (2026-12-08): the level hero, the area rows, the radar
+  levelWord: { en: 'Level', he: 'רמה' },
+  levelFromTo: { en: 'Level {a} → {b}', he: 'רמה {a} ← {b}' },
+  heroLater: { en: 'Your level shows after 3 passed exercises in an area', he: 'הרמה תופיע אחרי 3 תרגילים שעברו בתחום' },
+  readyIn: { en: 'Level {n} ready in', he: 'מוכנים לרמה {n} ב־' },
+  toNext: { en: '{have} of {need} exercises to Level {n}', he: '{have} מתוך {need} תרגילים לרמה {n}' },
+  toNextK: { en: '{k} exercises to Level {n}', he: '{k} תרגילים לרמה {n}' },
+  toNext1: { en: '1 exercise to Level {n}', he: 'תרגיל אחד לרמה {n}' },
+  radarNote: { en: 'Dashed ring: the course level. Tap an area to open it.', he: 'קו מקווקו: רמת הקורס. לחיצה על תחום פותחת אותו.' },
   // ---- §6.5 the radar key
-  radarKey: { en: 'Course level {n} · Rim = Level {top}', he: 'רמת הקורס {n} · השפה = רמה {top}' },
+  radarKey:{ en: 'Course level {n} · Rim = Level {top}', he: 'רמת הקורס {n} · השפה = רמה {top}' },
   // ---- §6.6 the Path ladder
   sectionHead: { en: 'Level {n} · {k} units left', he: 'רמה {n} · עוד {k} יחידות' },
   sectionHeadOne: { en: 'Level {n} · 1 unit left', he: 'רמה {n} · עוד יחידה אחת' },

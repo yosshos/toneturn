@@ -16,6 +16,7 @@ export type NavId =
   | 'songs' | 'repertoire' | 'drills' | 'learned' | 'classical' | 'improv' | 'licks' | 'encore' | 'puzzle' | 'exams' | 'gamelist'
   | 'insights' | 'badges' | 'diary' | 'recordings' | 'log'
   | ToolId
+  | 'alltools'
   | 'placement' | 'diagnostics' | 'settings';
 
 export type Tx = { en: string; he: string };
@@ -144,8 +145,17 @@ const TOOL: Record<ToolId, NavEntry> = {
   mixer: { id: 'mixer', label: { en: 'Mixer', he: 'מיקסר' } },
 };
 export const ALL_TOOLS = Object.keys(TOOL) as ToolId[];
-/** The course's tools, in order: the Practice tools strip, the side menu's Tools and the menu sheet's Tools. */
-export const practiceTools = (ctx: NavCtx): NavEntry[] => COURSE_NAV[ctx.course].tools.map((t) => TOOL[t]);
+/** §6.3: the last tile of every strip, the full tool list (every tool of every course). */
+export const ALL_TOOLS_ENTRY: NavEntry = { id: 'alltools', label: { en: 'All tools', he: 'כל הכלים' } };
+/** The All tools page's groups (§6.3: Pitch · Time · Listen); every tool sits in exactly one. */
+export const TOOL_GROUPS: { id: 'pitch' | 'time' | 'listen'; name: Tx; tools: NavEntry[] }[] = [
+  { id: 'pitch', name: { en: 'Pitch', he: 'גובה' }, tools: (['tuner', 'drone', 'chordfinder', 'chordbuilder'] as const).map((t) => TOOL[t]) },
+  { id: 'time', name: { en: 'Time', he: 'זמן' }, tools: (['metronome', 'groove'] as const).map((t) => TOOL[t]) },
+  { id: 'listen', name: { en: 'Listen', he: 'האזנה' }, tools: (['slowdown', 'mixer'] as const).map((t) => TOOL[t]) },
+];
+/** The course's tools strip, in order, then "All tools": the Practice tools strip, the side menu's Tools and the menu
+ *  sheet's Tools (one list, §6.3). */
+export const practiceTools = (ctx: NavCtx): NavEntry[] => [...COURSE_NAV[ctx.course].tools.map((t) => TOOL[t]), ALL_TOOLS_ENTRY];
 
 // ───────────────────────────── Progress, check yourself, you ─────────────────────────────
 
@@ -164,7 +174,7 @@ export const PROGRESS_LINKS: (NavEntry & { id: ProgressLinkId })[] = [
 export const CHECK_LINKS: NavEntry[] = [
   { id: 'placement', label: { en: 'Find my level', he: 'מציאת הרמה שלי' }, aliases: ['בדיקת רמה', 'מבחן רמה', 'level test', 'placement'] },
   // The screen's own name (strings.ts `diagnostics`); the palette also finds it by what it checks.
-  { id: 'diagnostics', label: { en: 'Voice check', he: 'בדיקת קול' }, search: { en: 'Mic & sound check', he: 'בדיקת מיקרופון וצליל' } },
+  { id: 'diagnostics', label: { en: 'Instruments & devices', he: 'כלים וציוד' }, search: { en: 'Mic, MIDI & sound check', he: 'בדיקת מיקרופון, MIDI וצליל' } },
 ];
 const ENTRY = {
   home: { id: 'home', label: { en: 'Today', he: 'היום' } },
@@ -176,7 +186,7 @@ const ENTRY = {
   settings: { id: 'settings', label: { en: 'Settings', he: 'הגדרות' } },
 } satisfies Record<string, NavEntry>;
 /** The menu sheet's "You" group. */
-export const YOU_LINKS: NavEntry[] = [ENTRY.badges, ENTRY.settings];
+export const YOU_LINKS: NavEntry[] = [ENTRY.settings];
 /** Screens only the search palette offers (no menu holds them). */
 export const PALETTE_ONLY: NavEntry[] = [{ id: 'songs', label: { en: 'Songbook', he: 'שירון' } }];
 
@@ -202,7 +212,7 @@ export function navTree(ctx: NavCtx): NavSection[] {
     { key: 'skills', head: ENTRY.skills, zone: 'course', children: PROGRESS_LINKS },
     { key: 'friends', head: ENTRY.friends, zone: 'shared' },
     { key: 'me', head: ENTRY.me, zone: 'shared' },
-    { key: 'badges', head: ENTRY.badges, zone: 'shared' },
+    // SPEC-DESIGN-PASS §7: Badges is a Progress tab (no menu entry of its own)
     // The rail has no room for nested items: Tools opens the Practice page, whose strip holds them.
     { key: 'tools', head: { id: 'tuner', label: { en: 'Tools', he: 'כלים' } }, zone: 'tools', group: { rail: 'arcade' }, children: practiceTools(ctx) },
     { key: 'check', head: { id: 'diagnostics', label: { en: 'Check yourself', he: 'בדיקה' } }, zone: 'check', group: { rail: 'diagnostics' }, children: CHECK_LINKS },
@@ -218,6 +228,8 @@ export function allNavEntries(ctx: NavCtx): NavEntry[] {
     for (const c of s.children ?? []) if (!out.has(c.id)) out.set(c.id, c);
   }
   for (const e of PALETTE_ONLY) out.set(e.id, e);
+  // every tool is one search away, in every course (the All tools page holds them all)
+  for (const g of TOOL_GROUPS) for (const t of g.tools) if (!out.has(t.id)) out.set(t.id, t);
   return [...out.values()];
 }
 
@@ -233,7 +245,7 @@ const PRACTICE_ROUTES = ['games', 'songs', 'repertoire', 'pieces', 'classical', 
 /** Which side-menu section a screen belongs to (its highlight and the open section); null = outside the menu. */
 export function sectionOf(route: string): SectionKey | null {
   if (PRACTICE_ROUTES.includes(route)) return 'arcade';
-  if ((ALL_TOOLS as string[]).includes(route)) return 'tools';
+  if ((ALL_TOOLS as string[]).includes(route) || route === 'alltools') return 'tools';
   if (CHECK_LINKS.some((c) => c.id === route)) return 'check';
   if (PROGRESS_LINKS.some((c) => c.id === route)) return 'skills';
   if (route === 'path') return 'skills';

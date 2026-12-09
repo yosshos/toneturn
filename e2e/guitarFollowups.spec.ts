@@ -164,6 +164,8 @@ for (const lang of ['en', 'he'] as const)
     await page.setViewportSize({ width: 390, height: 844 });
     await seed(page, lang);
     await page.goto(`/?lang=${lang}#/diagnostics`);
+    // SPEC-DESIGN-PASS §7.3: the log sits in the folded For support card of Settings › Instruments & devices
+    await page.locator('[data-support] > summary').click();
     const card = page.locator('[data-guitar-calib]');
     await card.scrollIntoViewIfNeeded();
     await expect(card).toHaveAttribute('data-guitar-calib', 'off');

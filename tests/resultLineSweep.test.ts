@@ -107,6 +107,45 @@ describe('L-127 / L-128: the key session line after every take is one short line
   }
 });
 
+// ------------------------------------------------------------------ the family coach (By topic, the workout's drill block)
+// WK-03 / L-127 (owner rule: one short line after a take): the topic coach's line after a clean or a missed take — the
+// verdict, then the next task by the head of its title only ("Next: C major cadence, ♩60."), the thinner click said once.
+function familyRun(famId: string, who: string, max = 30) {
+  const fam = catalog().find((f) => f.id === famId)!;
+  const items: Record<string, ItemState> = {};
+  let now = T0;
+  let c: CoachState = coachStart(fam, items, 'fifths-up', now, { noProbe: true });
+  const out: { line: string; he: string; end: boolean }[] = [];
+  for (let n = 0; n < max; n++) {
+    const t = coachTake(fam, c, items, 'fifths-up', () => true);
+    const d = t.drill;
+    const pl = n % 3 === 2 ? 'clean' : who;
+    const m = t.stage === 'free' ? graded(d, t.bpm, play(d, t.bpm)) : graded(d, t.bpm, PLAYERS[pl](d, t.bpm));
+    const s0 = items[d.itemId] ?? newItem(d);
+    items[d.itemId] = t.stage === 'free' ? withStageTake(s0, 'free', m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d) }).state;
+    now += 25_000;
+    const nx = coachAfter(fam, c, t, m, items, 'fifths-up', now, () => true);
+    out.push({ line: nx.line.en, he: nx.line.he, end: nx.end });
+    c = nx.state;
+    if (nx.end) break;
+  }
+  return out;
+}
+describe('WK-03 / L-127: the topic coach line after every take is one short line', () => {
+  for (const fam of ['scales', 'cadences'])
+    for (const who of ['clean', 'oneWrong', 'missing'])
+      it(`${fam}, ${who} takes`, () => {
+        const over: string[] = [];
+        for (const r of familyRun(fam, who)) {
+          if (r.end) continue;
+          // (words, not characters: a stage title can be long, the line stays one sentence or two)
+          if (wordCount(r.line) > RESULT_WORDS || RAW_TOKEN.test(r.line)) over.push(`${wordCount(r.line)} w: "${r.line}"`);
+          if (wordCount(r.he) > RESULT_WORDS + 2) over.push(`he: ${r.he}`);
+        }
+        expect(over).toEqual([]);
+      });
+});
+
 // ------------------------------------------------------------------ every piano drill kind: the grader, the staff, the coach
 const KINDS = ['scale', 'arp-triad', 'hl-3b', 'hl-3t', 'kp-block', 'v-triads', 'v-sevenths', 'cadence-1'];
 const drills: Drill[] = [];

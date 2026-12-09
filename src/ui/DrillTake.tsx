@@ -66,6 +66,7 @@ import { Icon } from './icons';
 import { HearButton } from './HearDrill';
 import { useAnyNote } from './anyNote';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
+import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 import { takeCounting, takePlaying } from './takeClock';
 import { holdPracticeScreen, holdTake } from './activity';
@@ -1266,7 +1267,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   // Owner 2026-12-06 (Q41): about 4 s after the brief is spoken AND shown — the countdown waits for Toni's line (hold) —
   // with a Pause on the card; never a wait for Ready. Pause (or the "About" sheet) stops it: then Ready or a note.
   const [autoPaused, setAutoPaused] = useState(false);
-  const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief?.noAuto && !hold && !autoPaused && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
+  const briefAuto = briefAutoArmed({ autoMs: briefAutoMs, flowing: autoStart, open: briefOpen, noAuto: brief?.noAuto, hold, paused: autoPaused, blocked: !!drill.untimed || askDrums || drumBlocked || pianoBlocked || midiMissing || calNeeded });
   const [autoLeft, setAutoLeft] = useState(briefAuto ? Math.ceil((briefAutoMs ?? 0) / 1000) : 0);
   const autoTimer = useRef<number | null>(null);
   const briefAutoFired = useRef(false);

@@ -27,8 +27,13 @@ import {
   type StatsDays,
 } from '../engine/stats';
 import type { Strings } from '../i18n/strings';
-import { localDay, practiceDays, type LessonResult, type Progress } from '../storage/progress';
+import { localDay, practiceDays, type LessonResult, type Progress, type Settings } from '../storage/progress';
+import { Segmented } from './kit';
+import { ProgressOverview } from './ProgressOverview';
+import { ProgressTime } from './ProgressTime';
+import type { Momentum } from '../engine/momentum';
 import { fmtDay, FrameChips, useStatsFrame } from './Trends';
+import { learnerWeekStart } from '../engine/progressTime';
 import { useLedger } from './useLedger';
 import { msByDay, withLedgerMs } from '../engine/practiceTime';
 import { Icon } from './icons';
@@ -36,8 +41,8 @@ import { ProgressOverTime } from './ProgressOverTime';
 import { EAR_AREAS } from '../engine/snapshot';
 import { kindLabel, sectionAxisName } from './labels';
 import { intlTag } from '../i18n/translate';
-import { AreaProgressCard, CourseLevelCard, useWeekMinutes } from './AreaProgress';
-import { progressStores, useCourseView } from './courseProgress';
+
+import { progressStores } from './courseProgress';
 import { courseOf } from '../engine/courses';
 import type { LevelUp } from '../engine/progressModel';
 import { lw } from '../engine/levelLabel';
@@ -90,7 +95,7 @@ export const Dur = ({ ms, lang }: { ms: number; lang: Lang }) => <bdi data-dur="
 // ======================================================================= strings
 
 export const SX = {
-  tabs: { overview: { en: 'Overview', he: 'סקירה' }, time: { en: 'Over time', he: 'לאורך זמן' }, skills: { en: 'Skills', he: 'מיומנויות' }, activity: { en: 'Activity', he: 'פעילות' }, badges: { en: 'Badges', he: 'תגים' } } as Record<ProgressTab, L>,
+  tabs: { overview: { en: 'Overview', he: 'סקירה' }, skills: { en: 'Skills', he: 'מיומנויות' }, time: { en: 'Time', he: 'זמן' }, badges: { en: 'Badges', he: 'תגים' } } as Record<ProgressTab, L>,
   progress: { en: 'Progress', he: 'התקדמות' },
   historyTitle: { en: 'Session history', he: 'היסטוריית אימונים' },
   whenBest: { en: 'When you practice', he: 'מתי אתם מתרגלים' },
@@ -142,6 +147,7 @@ export const SX = {
 // ======================================================================= shared helpers
 
 const today = () => localDay(new Date());
+const dayOfIso = (iso: string) => localDay(new Date(iso));
 const P = (p: Progress) => p;
 
 // ======================================================================= course scope (owner Q32, 2026-12-05)
@@ -200,11 +206,11 @@ function weekdayName(w: number, lang: Lang) {
 
 // ======================================================================= ProgressTabs
 
-/** Four tabs (owner 2026-11-07: six overlapping tabs, cut labels, the same data twice). */
-export type ProgressTab = 'overview' | 'time' | 'skills' | 'activity' | 'badges';
-const TABS: ProgressTab[] = ['overview', 'time', 'skills', 'activity', 'badges'];
-/** Old tab names (links, stored state) → their new home. */
-const OLD_TAB: Record<string, ProgressTab> = { map: 'skills', stats: 'overview', insights: 'activity', history: 'activity', awards: 'badges' };
+/** Four tabs (SPEC-DESIGN-PASS §5.1): Overview · Skills · Time · Badges. */
+export type ProgressTab = 'overview' | 'skills' | 'time' | 'badges';
+const TABS: ProgressTab[] = ['overview', 'skills', 'time', 'badges'];
+/** Old tab names (links, stored state) → their new home (Activity folded into Time). */
+const OLD_TAB: Record<string, ProgressTab> = { map: 'skills', stats: 'overview', insights: 'time', history: 'time', activity: 'time', awards: 'badges' };
 export const toTab = (x: string | null | undefined): ProgressTab | null => (x ? (TABS.includes(x as ProgressTab) ? (x as ProgressTab) : (OLD_TAB[x] ?? null)) : null);
 const TAB_KEY = 'toneturn.progressTab';
 
@@ -232,6 +238,14 @@ export interface ProgressTabsProps {
   onOpenSession?: (sessionId: string) => void;
   /** Start on a tab (e.g. from a "what's new" link). */
   initial?: ProgressTab | string;
+  /** The settings (week start, daily goal, practice days, styles). */
+  settings?: Settings;
+  /** The streak (days) for This week. */
+  streak?: number;
+  /** This week's Momentum (one line on Time). */
+  momentum?: Momentum | null;
+  /** The week's plan by area (WeekStrip), on Time under Where the minutes go. */
+  plan?: ReactNode;
 }
 
 /** The over-time charts' names (PM §8.6, G2-i): a course section or an Ear area reads as its v7 area's English name
@@ -251,7 +265,6 @@ export function areaLabel(area: string, lang: Lang): string {
 export function ProgressTabs(props: ProgressTabsProps) {
   const { lang } = props;
   const courseId = useCourse()?.active;
-  const resMin = useMemo(() => resultMinutesByDay(props.progress.history ?? [], (iso) => localDay(new Date(iso))), [props.progress.history]);
   const [tab, setTabState] = useState<ProgressTab>(() => {
     const i = toTab(props.initial as string | undefined);
     if (i) return i;
@@ -270,21 +283,41 @@ export function ProgressTabs(props: ProgressTabsProps) {
     }
   };
   return (
-    <div className="progress-tabs">
-      <div className="ps-seg" role="tablist" aria-label={SX.progress[lang]}>
-        {TABS.map((x) => (
-          <button key={x} role="tab" id={`ps-tab-${x}`} aria-selected={tab === x} aria-controls={`ps-panel-${x}`} className={tab === x ? 'on' : ''} onClick={() => setTab(x)}>
-            {SX.tabs[x][lang]}
-          </button>
-        ))}
-      </div>
+    <div className="progress-tabs k-progress" data-progress-tab={tab}>
+      <Segmented role="tablist" idPrefix="ps" label={SX.progress[lang]} value={tab} options={TABS.map((x) => ({ id: x, label: SX.tabs[x][lang] }))} onChange={setTab} data-ps-tabs="1" />
       <div role="tabpanel" id={`ps-panel-${tab}`} aria-labelledby={`ps-tab-${tab}`} className="ps-panel">
-        {tab === 'overview' && <OverviewView {...props} />}
-        {tab === 'time' && <ProgressOverTime lang={lang} areaName={(a) => areaLabel(a, lang)} course={courseId} resultMinutes={resMin} />}
-        {tab === 'skills' && (props.map ?? props.children)}
-        {tab === 'activity' && <ActivityView {...props} />}
+        {tab === 'overview' && <ProgressOverview lang={lang} progress={props.progress} promotion={props.promotion} next={props.next} links={props.links} extra={props.overview} settings={props.settings} streak={props.streak} onTab={setTab} />}
+        {tab === 'skills' && <SkillsTab lang={lang} progress={props.progress} course={courseId} map={props.map ?? props.children} settings={props.settings} />}
+        {tab === 'time' && <ProgressTime t={props.t} lang={lang} progress={props.progress} settings={props.settings} momentum={props.momentum} plan={props.plan} onOpenSession={props.onOpenSession} />}
         {tab === 'badges' && props.badges}
       </div>
+    </div>
+  );
+}
+
+/** Skills (§5.8): Map (the radar + the area rows) or Charts (the skill charts over time; minutes live on Time). */
+function SkillsTab({ lang, progress, course, map, settings }: { lang: Lang; progress: Progress; course?: CourseId; map?: ReactNode; settings?: Settings }) {
+  // the view is kept for the visit (a reload or a chart's back lands on the same view)
+  const [view, setViewState] = useState<'map' | 'charts'>(() => {
+    try {
+      return sessionStorage.getItem('toneturn.skillsView') === 'charts' ? 'charts' : 'map';
+    } catch {
+      return 'map';
+    }
+  });
+  const setView = (v: 'map' | 'charts') => {
+    setViewState(v);
+    try {
+      sessionStorage.setItem('toneturn.skillsView', v);
+    } catch {
+      /* ignore */
+    }
+  };
+  const resMin = useMemo(() => resultMinutesByDay(progress.history ?? [], (iso) => localDay(new Date(iso))), [progress.history]);
+  return (
+    <div className="ps-view pk-skills">
+      <Segmented size="sm" label={lang === 'he' ? 'תצוגה' : 'View'} value={view} options={[{ id: 'map', label: lang === 'he' ? 'מפה' : 'Map' }, { id: 'charts', label: lang === 'he' ? 'גרפים' : 'Charts' }]} onChange={setView} data-skills-view={view} />
+      {view === 'map' ? map : <ProgressOverTime lang={lang} areaName={(a) => areaLabel(a, lang)} course={course} resultMinutes={resMin} skillsOnly weekStartDay={learnerWeekStart(settings, localDay(new Date()))} />}
     </div>
   );
 }
@@ -311,89 +344,6 @@ export function TotalsTiles({ tot, lang }: { tot: FrameTotals; lang: Lang }) {
       {tot.days > 0 && <Tile label={SX.days[lang]} value={<N>{tot.days}</N>} />}
       {tot.xp > 0 && <Tile label={SX.xp[lang]} value={<N>{tot.xp}</N>} />}
       {tot.items > 0 && <Tile label={SX.items[lang]} value={<N>{tot.items}</N>} />}
-    </div>
-  );
-}
-
-/** Overview (2026-11-29 redesign, owner: "ugly and unprofessional"; "show progress per area"): the course level and the
- *  week's measured time on top, then progress by area (rank + the way to the next), then the week's minutes per day. */
-function OverviewV2({ lang, progress, promotion, next, rest }: { lang: 'he' | 'en'; progress: Progress; promotion?: ReactNode; next?: ReactNode; rest?: ReactNode }) {
-  const he = lang === 'he';
-  // 0.64 (owner): Progress is the active course's — its level, its radar.
-  const { active: course } = useCourse();
-  const view = useCourseView(course, progress);
-  const ledger = useLedger();
-  const wk = useWeekMinutes(ledger, progress.history ?? [], dayOfIso, lang);
-  const maxMs = Math.max(1, ...wk.days.map((d) => d.ms));
-  // IA 2026-12-07 (owner): Progress = the level per area (with "Level N ready" and its promotion round), what's next
-  // (the path's order), then the week, the diary and the stats — quiet group labels between them (studio-chrome.css).
-  return (
-    <>
-      <div className="c2-gt">{he ? 'הרמה' : 'Level'}</div>
-      <CourseLevelCard
-        view={view}
-        lang={lang}
-        week={
-          wk.total >= 60_000 ? (
-            <small className="ov-time" data-week-ms={wk.total}>
-              <Dur ms={wk.total} lang={lang} /> {he ? 'השבוע' : 'this week'}
-            </small>
-          ) : undefined
-        }
-      />
-      <AreaProgressCard view={view} lang={lang} />
-      {promotion}
-      {next}
-      <div className="c2-gt">{he ? 'יומן וסטטיסטיקה' : 'Diary and stats'}</div>
-      {/* the week's measured minutes per day (not XP: one bonus-heavy day drew one huge bar); an empty week is one line */}
-      <section className={`ov-card ov-week ${wk.total >= 60_000 ? '' : 'empty'}`} aria-label={he ? 'השבוע' : 'This week'} data-week-days={wk.active}>
-        <div className="ov-head">
-          <h2 className="ap-title">{he ? 'השבוע' : 'This week'}</h2>
-          {wk.total >= 60_000 ? (
-            <small>
-              <Dur ms={wk.total} lang={lang} /> · {he ? `${wk.active} ימי אימון` : `${wk.active} practice ${wk.active === 1 ? 'day' : 'days'}`}
-            </small>
-          ) : (
-            <span className="not-yet">{he ? 'האימון הבא יופיע כאן' : 'Your next practice shows here'}</span>
-          )}
-        </div>
-        {wk.total >= 60_000 && (
-          <div className="ov-bars" dir="ltr" role="img" aria-label={wk.days.map((d) => `${d.label} ${Math.round(d.ms / 60000)}`).join(', ')}>
-            {wk.days.map((d) => (
-              <span key={d.key} className="ov-col">
-                <em>{d.ms >= 60_000 ? Math.round(d.ms / 60000) : ''}</em>
-                <i style={{ height: `${d.ms >= 60_000 ? Math.max(8, (d.ms / maxMs) * 100) : 4}%` }} className={d.ms >= 60_000 ? '' : 'zero'} />
-                <small>{d.label}</small>
-              </span>
-            ))}
-          </div>
-        )}
-        {wk.total >= 60_000 && <p className="ov-unit">{he ? 'דקות אימון בכל יום' : 'Minutes of practice each day'}</p>}
-      </section>
-      {rest}
-    </>
-  );
-}
-const dayOfIso = (iso: string) => localDay(new Date(iso));
-
-export function OverviewView(props: ProgressTabsProps) {
-  const { lang, progress } = props;
-  // PM §6.1: the course level, the areas, effort. The Ear rating card and the personal-records card are gone (§6.1,
-  // §6.20: the only records surface is the Badges tab's strip).
-  return (
-    <div className="ps-view c2-progress">
-      <OverviewV2
-        lang={lang}
-        progress={progress}
-        promotion={props.promotion}
-        next={props.next}
-        rest={
-          <>
-            {props.links && <nav className="pv-links" aria-label={lang === 'he' ? 'עוד' : 'More'}>{props.links}</nav>}
-            {props.overview}
-          </>
-        }
-      />
     </div>
   );
 }
@@ -465,7 +415,7 @@ export function ActivityCalendar({ progress, lang }: { progress: Progress; lang:
     months.set(m, cur);
   }
   return (
-    <section className="set-card ps-cal" aria-label={SX.calendar[lang]}>
+    <section className="k-card ps-cal" aria-label={SX.calendar[lang]}>
       <h2>{SX.calendar[lang]}</h2>
       {active > 0 && <p className="field-hint">{active === 1 ? SX.calSummary1[lang] : fill(SX.calSummary[lang], { n: active })}</p>}
       <div className="ps-cal-scroll" dir="ltr" ref={scrollRef}>
@@ -624,7 +574,7 @@ export function HistoryView({ lang, progress, onOpenSession, folded }: ProgressT
           <select value={kind} onChange={(e) => setKind(e.target.value as SessionKind | 'all')}>
             <option value="all">{SX.allKinds[lang]}</option>
             {(Object.keys(SX.kinds) as SessionKind[]).map((k) => (
-              <option key={k} value={k}>
+              <option key={k} value={k} data-level-word={k === 'placement' ? 'findLevel' : undefined}>
                 {SX.kinds[k][lang]}
               </option>
             ))}

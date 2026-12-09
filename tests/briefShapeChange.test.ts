@@ -64,7 +64,7 @@ describe('a change of hands, motion or octaves is always briefed, and read befor
     expect(s).toMatch(/<CoachDemo key=\{`\$\{drill\.itemId\}:demo:\$\{take\}`\} drill=\{takeDrill\} brief=\{briefFor\(\)\.brief\}/);
     expect(s).toMatch(/\{brief && <BriefLine brief=\{brief\} lang=\{lang\} \/>\}/);
     const t = readFileSync('src/ui/DrillTake.tsx', 'utf8');
-    expect(t).toMatch(/const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief\?\.noAuto && !hold && !autoPaused/);
+    expect(t).toMatch(/const briefAuto = briefAutoArmed\(\{ autoMs: briefAutoMs, flowing: autoStart, open: briefOpen, noAuto: brief\?\.noAuto, hold, paused: autoPaused/);
     expect(t).toMatch(/onPause=\{autoLeft > 0 \? pauseAuto : undefined\}/);
     expect(readFileSync('src/ui/TaskBrief.tsx', 'utf8')).toMatch(/data-brief-pause="1"/);
   });

@@ -70,7 +70,7 @@
    "engine/piece/instrument.ts": 1,
    "engine/sessionIds.ts": 1,
    "storage/progress.ts": 1,
-   "ui/App.tsx": 69,
+   "ui/App.tsx": 68,
    "ui/BassWrite.tsx": 1,
    "ui/ClassicalLibrary.tsx": 1,
    "ui/Compete.tsx": 1,
@@ -174,6 +174,7 @@
    "ui/Opener.tsx": 1,
    "ui/Pieces.tsx": 1,
    "ui/ProgressOverTime.tsx": 5,
+   "ui/ProgressOverview.tsx": 3,
    "ui/Repertoire.tsx": 5,
    "ui/Rush.tsx": 5,
    "ui/SettingsScreen.tsx": 7,
@@ -288,6 +289,7 @@
    "engine/dailyAllocation.ts": 4,
    "engine/fingering/reportInput.ts": 1,
    "engine/offer/gate.ts": 1,
+   "engine/progressTime.ts": 1,
    "engine/workout2.ts": 3
   },
   "courseIdInRegex": {},
@@ -335,7 +337,7 @@
    "ui/levelTestMigrate.ts": 1,
    "ui/paper/Gallery.tsx": 2,
    "ui/ProgressOverTime.tsx": 1,
-   "ui/SettingsScreen.tsx": 2,
+   "ui/SettingsScreen.tsx": 1,
    "ui/TeachPhrase.tsx": 1,
    "ui/TodayCards.tsx": 1,
    "ui/Workout.tsx": 1
