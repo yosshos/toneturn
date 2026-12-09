@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.195.13',
+    date: '2026-12-09',
+    en: ['New look across Progress, Me and Settings: cleaner cards, four Progress tabs, settings in groups, wider layouts on a computer', 'Tools strip and an All tools page in every course', 'Piece library: composer pages, portraits, simpler filters', 'Hanon, The Virtuoso Pianist, exercises 1 to 20, in the library', 'Practice: Show me after a hard miss, a short end-of-session summary, learning pace on Auto with a reset', 'A precise take climbs to the next metronome mark', 'Key sessions: free time at the start for a new learner, warm-up kept under the measuring take', 'Hanon No. 1 drill now matches the printed score'],
+    he: ['מראה חדש בהתקדמות, בפרופיל ובהגדרות: כרטיסים נקיים, ארבע לשוניות התקדמות, הגדרות בקבוצות, פריסה רחבה במחשב', 'פס כלים ועמוד כל הכלים בכל קורס', 'ספריית היצירות: עמודי מלחינים, דיוקנאות, מסננים פשוטים', 'האנון, הפסנתרן הווירטואוז, תרגילים 1 עד 20, בספרייה', 'תרגול: הראה לי אחרי טעות קשה, סיכום קצר בסוף, קצב למידה אוטומטי עם איפוס', 'ביצוע מדויק עולה לסימון המטרונום הבא', 'סשן לפי סולם: זמן חופשי בהתחלה ללומד חדש, חימום תמיד מתחת לביצוע המדוד', 'תרגיל האנון 1 תואם עכשיו לתווים המודפסים'],
+  },
+  {
     version: '0.195.12',
     date: '2026-12-08',
     en: ['Brief cards count in by themselves after 4 seconds', 'Rhythm demos play drums again', 'One short line after each take', 'A key you come back to starts one metronome mark lower', 'After a reload mid-workout, Continue comes first', 'About link on the desktop take screen'],
