@@ -48,10 +48,12 @@ test.describe('phone', () => {
       await expect(hub.locator('[data-hub="games"]')).toBeVisible();
       for (const k of ['charts', 'pieces', 'mysong', 'transcribe', 'standards', 'log']) await expect(page.locator(`[data-hub="${k}"]`)).toHaveCount(0);
       await expect(page.locator('details.pt-more')).toHaveCount(0);
-      await expect(hub.locator('[data-hub-group="tools"] [data-hub="tuner"]')).toBeVisible();
+      // §6.3: the course's strip (at most 3) and All tools last
+      await expect(hub.locator('[data-hub-group="tools"] [data-hub="alltools"]')).toBeVisible();
+      expect(await hub.locator('[data-hub-group="tools"] [data-hub]').count()).toBeLessThanOrEqual(4);
       await expect(hub.locator('[data-hub-group="tools"] [data-hub="metronome"]')).toBeVisible();
-      // the bottom tabs: Today · Practice · Path
-      await expect(page.locator('.tabbar [data-tab]')).toHaveText(lang === 'he' ? [/היום/, /תרגול/, /מסלול/, /התקדמות/, /.+/] : [/Today/, /Practice/, /Path/, /Progress/, /.+/]);
+      // the bottom tabs (IA 2026-12-07): Today · Practice · Progress · Community · Me (the path lives in Progress)
+      await expect(page.locator('.tabbar [data-tab]')).toHaveText(lang === 'he' ? [/היום/, /תרגול/, /התקדמות/, /קהילה/, /אני/] : [/Today/, /Practice/, /Progress/, /Community/, /Me/]);
       await page.screenshot({ path: `test-results/phase3-practice-phone-${lang}.png`, fullPage: true });
     });
 
@@ -138,10 +140,10 @@ test.describe('phone', () => {
     test.setTimeout(400_000);
     await seed(page, 'en');
     const cases: [string, string, string][] = [
-      ['/charts', '[data-rep-tier="mine"][aria-selected="true"]', '#/repertoire/mine/charts'],
-      ['/pieces', '[data-rep-mine="scores"][aria-checked="true"]', '#/repertoire/mine/scores'],
-      ['/mysong', '[data-rep-mine="recordings"][aria-checked="true"]', '#/repertoire/mine/recordings'],
-      ['/songs', '[data-rep-tier="1"][aria-selected="true"]', '#/repertoire/t/1'],
+      ['/charts', '[data-rep-tier="mine"][aria-expanded="true"]', '#/repertoire/mine/charts'],
+      ['/pieces', '[data-rep-mine="scores"] [aria-pressed="true"]', '#/repertoire/mine/scores'],
+      ['/mysong', '[data-rep-mine="recordings"] [aria-pressed="true"]', '#/repertoire/mine/recordings'],
+      ['/songs', '[data-rep-tier="1"][aria-expanded="true"]', '#/repertoire/t/1'],
       ['/transcribe-coach', '[data-licks-tab="transcribe"][aria-selected="true"]', '#/licks/transcribe'],
     ];
     for (const [from, sel, to] of cases) {
@@ -156,10 +158,11 @@ test.describe('phone', () => {
     await expect(page.locator('[data-game="transcribe"]')).toBeVisible();
   });
 
-  test('Licks › Transcribe is the graded coach, a fourth tab', async ({ page }) => {
+  test('Licks › Ear steps is the graded transcription coach, the second tab (Mine and Challenges live in Encore)', async ({ page }) => {
     await seed(page, 'he');
     await open(page, 'he', '/licks');
-    await expect(page.locator('[data-licks-tab]')).toHaveCount(4);
+    // IA 2026-12-07: Licks shows the library and the ear steps; Mine / Challenges are Encore's tabs
+    await expect(page.locator('[data-licks-tab]')).toHaveCount(2, { timeout: 45_000 }); // a cold deep link waits for its chunk
     await page.locator('[data-licks-tab="transcribe"]').click();
     await expect(page.locator('[data-transcribe="levels"]')).toBeVisible();
     await expect(page.locator('[data-tx-open="1"]')).toBeVisible();
@@ -168,13 +171,14 @@ test.describe('phone', () => {
   test('continue where I stopped: the last place, at the top of Practice', async ({ page }) => {
     await seed(page, 'en');
     await open(page, 'en', '/repertoire/t/2/p/rep%3Akeys%3Ablues-basic');
-    await expect(page.locator('[data-rep-piece]')).toBeVisible();
+    await expect(page.locator('[data-rep-piece]')).toBeVisible({ timeout: 45_000 });
     await page.goto('about:blank');
     await open(page, 'en', '/arcade');
     const c = page.locator('[data-continue-place="repertoire"]');
     await expect(c).toContainText('Repertoire');
-    await c.locator('[data-continue-go]').click();
-    await expect(page.locator('[data-rep-piece="rep:keys:blues-basic"]')).toBeVisible();
+    // the Continue tile is one button (IA 2026-12-07)
+    await page.locator('[data-continue-place="repertoire"][data-continue-go]').click();
+    await expect(page.locator('[data-rep-piece="rep:keys:blues-basic"]')).toBeVisible({ timeout: 45_000 });
   });
 
   test('per course: drums improvise on the kit, no Licks; Ear has Lessons, Repertoire, Puzzle', async ({ page }) => {
@@ -202,18 +206,19 @@ test.describe('phone', () => {
 test.describe('wide', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   for (const lang of ['he', 'en'] as const) {
-    test(`wide (${lang}): the menu Today · Practice · Path with Practice's children; Repertoire list + piece side by side`, async ({ page }) => {
+    test(`wide (${lang}): the menu Today · Practice · Progress with Practice's children; Repertoire list + piece side by side`, async ({ page }) => {
       await seed(page, lang);
       await open(page, lang, '/arcade');
       const nav = page.locator('[data-side-nav]');
       await expect(nav).toBeVisible();
       const order = await nav.locator('.sn-list > .sn-sec > .sn-row > .sn-item').evaluateAll((els) => els.map((e) => e.getAttribute('data-nav')));
-      expect(order.slice(0, 4)).toEqual(['home', 'arcade', 'path', 'skills']);
-      for (const k of ['drills', 'licks', 'repertoire', 'improv', 'gamelist']) await expect(nav.locator(`.sn-sub [data-nav="${k}"]`)).toBeVisible();
+      // IA 2026-12-07: no Path entry (the path lives in Progress); Practice's children: Repertoire, Improvise, Drills, Encore, Games
+      expect(order.slice(0, 3)).toEqual(['home', 'arcade', 'skills']);
+      for (const k of ['drills', 'encore', 'repertoire', 'improv', 'gamelist']) await expect(nav.locator(`.sn-sub [data-nav="${k}"]`)).toBeVisible();
       await expect(nav.locator('[data-nav="log"]')).toHaveCount(0);
       await page.screenshot({ path: `test-results/phase3-practice-wide-${lang}.png` });
       await nav.locator('.sn-sub [data-nav="repertoire"]').click();
-      await expect(page.locator('[data-rep-split]')).toBeVisible();
+      await expect(page.locator('[data-rep-split]')).toBeVisible({ timeout: 45_000 });
       await page.locator('[data-rep-tier="2"]').click();
       await page.locator('[data-rep-item="blues-basic"]').click();
       await expect(page.locator('.rep-pane [data-rep-piece="rep:keys:blues-basic"]')).toBeVisible();

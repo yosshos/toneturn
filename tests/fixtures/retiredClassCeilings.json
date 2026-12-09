@@ -15,9 +15,6 @@
   "src/ui/BadgeRecords.tsx": {
     "set-card": 1
   },
-  "src/ui/BadgeShelf.tsx": {
-    "set-card": 4
-  },
   "src/ui/BeginnerShell.tsx": {
     "btn mega": 4
   },
@@ -57,9 +54,6 @@
   },
   "src/ui/DarkSide.tsx": {
     "btn mega": 4
-  },
-  "src/ui/Diagnostics.tsx": {
-    "diag-card": 7
   },
   "src/ui/Drone.tsx": {
     "set-card": 1
@@ -199,18 +193,11 @@
   "src/ui/SessionEnd.tsx": {
     "tc-card": 1
   },
-  "src/ui/SettingsScreen.tsx": {
-    "set-card": 22
-  },
   "src/ui/SinceLesson.tsx": {
     "pt-card": 1
   },
   "src/ui/SlowDown.tsx": {
     "btn mega": 1
-  },
-  "src/ui/SoundQuality.tsx": {
-    "set-card": 1,
-    "diag-card": 1
   },
   "src/ui/Stats.tsx": {
     "set-card": 3,

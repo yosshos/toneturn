@@ -1,0 +1,317 @@
+{
+  "Czerny": {
+    "file": "Czerny_2_part.jpg",
+    "artist": "Josef Kriehuber",
+    "year": "1833",
+    "licence": "Public domain (PD-Art (PD-old-100-expired))",
+    "crop": [
+      0.255,
+      0.079,
+      0.45
+    ]
+  },
+  "Bach": {
+    "file": "Johann_Sebastian_Bach.jpg",
+    "artist": "Elias Gottlob Haussmann",
+    "year": "1748",
+    "licence": "Public domain (PD-Art (PD-old-100-expired))",
+    "crop": [
+      0.195,
+      0.04,
+      0.55
+    ]
+  },
+  "Burgmüller": {
+    "file": "Friedrich_Burgmüller.jpg",
+    "artist": "Fr. Meyer",
+    "year": "c. 1840",
+    "licence": "Public domain (PD-Art (PD-old-100))",
+    "crop": [
+      0.275,
+      0.091,
+      0.45
+    ]
+  },
+  "Chopin": {
+    "file": "Frederic_Chopin_photo.jpeg",
+    "artist": "Louis-Auguste Bisson",
+    "year": "1849",
+    "licence": "Public domain (PD-old-100-expired)",
+    "crop": [
+      0.237,
+      0.057,
+      0.525
+    ]
+  },
+  "Mozart": {
+    "file": "The_Mozart_Family_-_Wolfgang_Amadeus_Mozart_headshot.jpg",
+    "artist": "Johann Nepomuk della Croce",
+    "year": "c. 1780",
+    "licence": "Public domain (PD-Art (PD-old-auto-expired))",
+    "crop": [
+      0.074,
+      0.081,
+      0.832
+    ]
+  },
+  "Mertz": {
+    "file": "J._K._Mertz.jpg",
+    "artist": "anonymous",
+    "year": "before 1856",
+    "licence": "Public domain (PD-Art (PD-anon-70-EU))",
+    "crop": [
+      0.204,
+      0.06,
+      0.552
+    ]
+  },
+  "Beethoven": {
+    "file": "Joseph_Karl_Stieler's_Beethoven_mit_dem_Manuskript_der_Missa_solemnis.jpg",
+    "artist": "Joseph Karl Stieler",
+    "year": "1820",
+    "licence": "Public domain (PD-Art (PD-old-100-expired))",
+    "crop": [
+      0.282,
+      0.082,
+      0.585
+    ]
+  },
+  "Schumann": {
+    "file": "Robert_Schumann_1839.jpg",
+    "artist": "Josef Kriehuber",
+    "year": "1839",
+    "licence": "Public domain (PD-Art (PD-old-100-expired))",
+    "crop": [
+      0.199,
+      0.034,
+      0.442
+    ]
+  },
+  "Carulli": {
+    "file": "Ferdinando_Carulli.jpg",
+    "artist": "after Anne-Louis Girodet",
+    "year": "1820",
+    "licence": "Public domain (PD-Art (PD-old-100))",
+    "crop": [
+      0.266,
+      0.083,
+      0.468
+    ]
+  },
+  "Tchaikovsky": {
+    "file": "Tchaikovsky_by_Reutlinger_(cropped).jpg",
+    "artist": "Émile Reutlinger",
+    "year": "1888",
+    "licence": "Public domain (PD-old-70-expired)",
+    "crop": [
+      0.212,
+      0.16,
+      0.605
+    ]
+  },
+  "Clementi": {
+    "file": "Muzio_Clementi.jpeg",
+    "artist": "Thomas Hardy",
+    "year": "1794",
+    "licence": "Public domain (PD-Art (PD-old-auto-expired))",
+    "crop": [
+      0.24,
+      0.165,
+      0.46
+    ]
+  },
+  "Sor": {
+    "file": "Fernando_Sor.jpg",
+    "artist": "Godefroy Engelmann after Jules Bordes",
+    "year": "c. 1825",
+    "licence": "Public domain (PD-scan (PD-old-100))",
+    "crop": [
+      0.29,
+      0.226,
+      0.42
+    ]
+  },
+  "Liszt": {
+    "file": "Franz_Liszt_by_Herman_Biow-_1843.png",
+    "artist": "Hermann Biow",
+    "year": "1843",
+    "licence": "Public domain (PD Old)",
+    "crop": [
+      0.248,
+      0.083,
+      0.416
+    ]
+  },
+  "Coste": {
+    "file": "Napoleon_Coste.jpg",
+    "artist": "anonymous",
+    "year": "c. 1870",
+    "licence": "Public domain (PD Old)",
+    "crop": [
+      0.267,
+      0.02,
+      0.253
+    ]
+  },
+  "Mendelssohn": {
+    "file": "Felix_Mendelssohn_Bartholdy_by_Eduard_Magnus_(1833).jpg",
+    "artist": "Eduard Magnus",
+    "year": "1846",
+    "licence": "Public domain (PD-Art (PD-old-auto-expired))",
+    "crop": [
+      0.23,
+      0.07,
+      0.56
+    ]
+  },
+  "Kuhlau": {
+    "file": "Friedrich_Kuhlau.gif",
+    "artist": "Christian Horneman",
+    "year": "1828",
+    "licence": "Public domain (PD-Art (PD-old-auto-expired))",
+    "crop": [
+      0.224,
+      0.007,
+      0.713
+    ]
+  },
+  "Joplin": {
+    "file": "Scott_Joplin_in_1912.jpg",
+    "artist": "unknown photographer",
+    "year": "1912",
+    "licence": "Public domain (PD US expired)",
+    "crop": [
+      0.158,
+      0.0,
+      0.744
+    ]
+  },
+  "Debussy": {
+    "file": "Claude_Debussy_by_Atelier_Nadar.jpg",
+    "artist": "Atelier Nadar",
+    "year": "1890–1910",
+    "licence": "Public domain (PD-old-80-expired)",
+    "crop": [
+      0.233,
+      0.089,
+      0.575
+    ]
+  },
+  "Brahms": {
+    "file": "JohannesBrahms_(cropped).jpg",
+    "artist": "C. Brasch",
+    "year": "1889",
+    "licence": "Public domain (PD Old)",
+    "crop": [
+      0.152,
+      0.043,
+      0.605
+    ]
+  },
+  "Scriabin": {
+    "file": "Scriabin_1909_Cropped.jpg",
+    "artist": "Charles-Louis Klary",
+    "year": "1909",
+    "licence": "Public domain (PD US expired)",
+    "crop": [
+      0.1,
+      0.078,
+      0.78
+    ]
+  },
+  "Schubert": {
+    "file": "Franz_Schubert_by_Wilhelm_August_Rieder_1875.jpg",
+    "artist": "Wilhelm August Rieder",
+    "year": "1875",
+    "licence": "Public domain (PD-Art (PD-old-100-expired))",
+    "crop": [
+      0.232,
+      0.076,
+      0.456
+    ]
+  },
+  "Handel": {
+    "file": "George_Frideric_Handel_by_Balthasar_Denner.jpg",
+    "artist": "Balthasar Denner",
+    "year": "c. 1726–1728",
+    "licence": "Public domain (PD-Art (PD-old-100-expired))",
+    "crop": [
+      0.196,
+      0.037,
+      0.529
+    ]
+  },
+  "Scarlatti": {
+    "file": "Retrato_de_Domenico_Scarlatti.jpg",
+    "artist": "Domingo Antonio Velasco",
+    "year": "1738",
+    "licence": "Public domain (PD-Art (PD-old-100-expired))",
+    "crop": [
+      0.266,
+      0.065,
+      0.408
+    ]
+  },
+  "Grieg": {
+    "file": "Edvard_Grieg_(1888)_by_Elliot_and_Fry_-_02.jpg",
+    "artist": "Elliott & Fry",
+    "year": "1888",
+    "licence": "Public domain (PD-old-70-expired)",
+    "crop": [
+      0.17,
+      0.065,
+      0.66
+    ]
+  },
+  "Bartók": {
+    "file": "Bartók_Béla_1927.jpg",
+    "artist": "unknown photographer",
+    "year": "1927",
+    "licence": "Public domain (PD US expired)",
+    "crop": [
+      0.233,
+      0.0,
+      0.375
+    ]
+  },
+  "Giuliani": {
+    "file": null,
+    "note": "Commons file Mauro_Giuliani.jpeg names no artist or date (NYPL 1169097): glyph until the source is checked (owner Q8)"
+  },
+  "Carcassi": {
+    "file": null,
+    "note": "Commons file Matteo_Carcassi_(1792-1853).jpg gives no artist or date: glyph until provenance is found (owner Q8)"
+  },
+  "Horetzky": {
+    "file": null,
+    "note": "no portrait found"
+  },
+  "Petzold": {
+    "file": null,
+    "note": "no authentic portrait"
+  },
+  "Kníže": {
+    "file": null,
+    "note": "no portrait found"
+  },
+  "Behr": {
+    "file": null,
+    "note": "no portrait found"
+  },
+  "Sanz": {
+    "file": null,
+    "note": "Gaspar_Sanz.jpg is CC BY 4.0 (refused); only a 1674 title page exists, which is not a face (owner Q7)"
+  },
+  "Milán": {
+    "file": null,
+    "note": "no portrait; only the 1536 frontispiece (owner Q7)"
+  },
+  "Anonymous": {
+    "file": null,
+    "note": "no composer"
+  },
+  "Traditional": {
+    "file": null,
+    "note": "no composer"
+  }
+}

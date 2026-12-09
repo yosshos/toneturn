@@ -9,6 +9,7 @@ import { addDay, parseBucket, type PracticeKind, type PracticeLedger } from './p
 import { resultArea } from './resultMinutes';
 import { weekStartOf, axesOf, daSupported, type StyleGroup } from './dailyAllocation';
 import type { CourseId } from './courses';
+import { defaultWeekStart, weekStartOn } from './datedLog';
 
 export type ResultLike = { sessionId: string; lessonId: string; completedAt: string; durationMs?: number; course?: string };
 
@@ -134,6 +135,22 @@ export function weekMinutes(l: PracticeLedger, history: readonly ResultLike[], t
   return { start, ms: tot(perDay), days: perDay.filter((d) => d.inApp + d.away >= 60_000).length, perDay, lastWeekMs: tot(last) };
 }
 
+/** The learner's week start (0 = Sunday): their own setting as dated on `day`, else the language's default. */
+export function learnerWeekStart(s: { weekStart?: number; weekStartLog?: Parameters<typeof weekStartOn>[0]; uiLang?: string } | undefined, day: string): number {
+  return weekStartOn(s?.weekStartLog, day, s?.weekStart ?? defaultWeekStart(s?.uiLang as 'he' | 'en' | undefined));
+}
+const localDayOfIso = (iso: string): string => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+/**
+ * §5.2 THE week every surface shows (Progress › This week, the session end, the practice diary): the learner's own week
+ * start, every course, this device's ledger merged with the synced results (local days). One call, one number.
+ */
+export function learnerWeek(l: PracticeLedger, history: readonly ResultLike[], today: string, s: Parameters<typeof learnerWeekStart>[0]): WeekMinutes {
+  return weekMinutes(l, history, today, learnerWeekStart(s, today), { dayOf: localDayOfIso });
+}
+
 /** Whole minutes for display (never "0" after real practice: anything measured shows at least 1). */
 export const shownMinutes = (ms: number): number => (ms <= 0 ? 0 : Math.max(1, Math.round(ms / 60000)));
 
@@ -230,3 +247,56 @@ export function levelChanges(ups: readonly { course: CourseId; area: string; fro
   }
   return [...by.values()].filter((c) => c.to > c.from && c.to >= 0).sort((a, b) => b.to - a.to || b.to - b.from - (a.to - a.from));
 }
+
+/** The parts of a daily snapshot What changed reads (engine/snapshot.ts). */
+export interface SnapLike {
+  day: string;
+  status: Record<string, { learning?: number; almost?: number; closed?: number } | undefined>;
+  tempo?: Record<string, number | undefined>;
+}
+export interface AreaSnapChange {
+  area: string;
+  /** Items closed at the range's end, and before it (0 when the history starts inside the range). */
+  closed: number;
+  wasClosed: number;
+  /** Something moved (items started, came near, tempo changed) without a closed gain. */
+  practised: boolean;
+}
+/**
+ * §5.7 from the daily snapshots: per area "+N closed" (the end of the range against the last snapshot before it) or
+ * "practised" when only effort shows. Gains only: an area that lost closed items or did not move has no row.
+ */
+export function snapshotChanges(all: Record<string, SnapLike>, from: string, to: string, own: (area: string) => boolean = () => true): AreaSnapChange[] {
+  const days = Object.values(all).sort((a, b) => a.day.localeCompare(b.day));
+  const end = [...days].reverse().find((x) => x.day <= to && x.day >= from);
+  if (!end) return [];
+  const base = [...days].reverse().find((x) => x.day < from) ?? null;
+  const out: AreaSnapChange[] = [];
+  for (const [area, st] of Object.entries(end.status)) {
+    if (!st || !own(area)) continue;
+    const b = base?.status[area];
+    const closed = st.closed ?? 0;
+    const wasClosed = b?.closed ?? 0;
+    const moved = (st.learning ?? 0) + (st.almost ?? 0) + closed !== (b?.learning ?? 0) + (b?.almost ?? 0) + wasClosed || (st.almost ?? 0) !== (b?.almost ?? 0) || (end.tempo?.[area] ?? 0) !== (base?.tempo?.[area] ?? 0);
+    if (closed > wasClosed) out.push({ area, closed, wasClosed, practised: false });
+    else if (moved) out.push({ area, closed, wasClosed, practised: true });
+  }
+  return out.sort((a, b) => b.closed - b.wasClosed - (a.closed - a.wasClosed));
+}
+
+/**
+ * §5.5: the days before the time ledger existed keep their minutes only in the old per-day stats (statsDays[day].ms, the
+ * results' durations then). A day the ledger and the synced results know nothing about takes that total, as "Other"
+ * (the old stats never said which kind), so early practice is never shown as zero. Days the ledger covers are untouched.
+ */
+export function withLegacyDays(days: readonly DayEffort[], legacy: Record<string, { ms?: number } | undefined> | undefined, ledgerSince: string | undefined): DayEffort[] {
+  if (!legacy) return [...days];
+  return days.map((d) => {
+    const ms = legacy[d.day]?.ms ?? 0;
+    if (ms <= 0 || d.inApp + d.away > 0 || (ledgerSince && d.day >= ledgerSince)) return d;
+    return { day: d.day, inApp: ms, away: 0, byKind: { other: ms } };
+  });
+}
+/** The oldest day the old per-day stats hold time for (for the range's first day and tenure). */
+export const legacyFirstDay = (legacy: Record<string, { ms?: number } | undefined> | undefined): string | null =>
+  Object.keys(legacy ?? {}).filter((d) => (legacy![d]?.ms ?? 0) > 0).sort()[0] ?? null;

@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
@@ -230,6 +231,8 @@ import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
 import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec, type TaskBrief } from '../engine/drills/taskBrief';
 import { BriefLine, useBriefGate, type BriefProp } from './TaskBrief';
+import { axisOfFamily } from '../engine/axes';
+import { axisNameText } from './AxisName';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 import { countLabel } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
@@ -1022,7 +1025,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       items={items}
       todayPart={todayPart}
       head={head(tx.title, onBack, <PlaceSpark place="technique" course={(settings.activeCourse ?? 'keys') as CourseId} lang={lang} />)}
-      channelStrip={<ChannelStrip lang={lang} mix={chMix.mix} strong={chStrong} measured={weekShares(settings.channelWeek, weekOfDay(chDay))} sight={sight ? { drill: sight.drill, done: sight.done } : null} onSight={(d) => setView({ k: 'run', queue: [d], i: 0, from: { k: 'hub' } })} />}
+      channelStrip={<ChannelStrip noMix lang={lang} mix={chMix.mix} strong={chStrong} measured={weekShares(settings.channelWeek, weekOfDay(chDay))} sight={sight ? { drill: sight.drill, done: sight.done } : null} onSight={(d) => setView({ k: 'run', queue: [d], i: 0, from: { k: 'hub' } })} />}
       onFamily={(f) => setView({ k: 'family', f })}
       onFamilyPractise={(f) => setView({ k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: f, rk: `fam:${inst}:${f.id}` })}
       todayLevels={todayTopicLevels}
@@ -1344,11 +1347,6 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       {drums && onKit && <KitCard kit={settings.drumKit} lang={lang} onSetup={onKit} onKit={onKitSave} />}
       {/* DRUMS_NICHE_PLAN d-song L8: drum your own song's form over a typed chord chart. */}
       {drums && <DrumSongCard lang={lang} onRun={onRun} />}
-      {!Object.keys(starts).length && !Object.keys(items).length && (
-        <button className="btn primary" onClick={onTest} data-drills-test="1">
-          {tx.test}
-        </button>
-      )}
       <div className="chips drill-topics" role="tablist" aria-label={lang === 'he' ? 'נושאים' : 'Topics'}>
         {topics.map((x) => (
           <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-topic={x}>
@@ -1434,12 +1432,11 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
         <button className="btn ghost" onClick={onSettings} data-drills-settings="1">
           {tx.settings}
         </button>
-        {(Object.keys(starts).length > 0 || Object.keys(items).length > 0) && (
-          <button className="btn ghost" onClick={onTest}>
-            {tx.test}
-          </button>
-        )}
       </div>
+      {/* SPEC-DESIGN-PASS §6.4: the level test is a quiet row at the end (Me holds its main door), never a full-width primary */}
+      <Rows className="drills-test-row">
+        <Row icon={<RowIcon k="find" />} name={tx.test} onClick={onTest} data-drills-test="1" />
+      </Rows>
     </main>
   );
 }
@@ -4132,7 +4129,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   return (
     <div className="drill-run" data-test-probe={rung.level} data-test-strand={strand.id} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       <p className="drill-goal">
-        {tx.section} {si + 1}/{strands.length} · <b>{strand.title[lang]}</b> · {rung.title[lang]}{inst === 'drums' ? '' : ` · ${keyName(drillKeyOf(rung.drill), drillMinorOf(rung.drill) || facetGroup(rung.drill) === 'minor')}`} · <span dir="ltr">♩ {rung.drill.startBpm}</span>
+        {tx.section} {si + 1}/{strands.length} · <b>{testAreaName(strand, inst, lang)}</b> · {rung.title[lang]}{inst === 'drums' ? '' : ` · ${keyName(drillKeyOf(rung.drill), drillMinorOf(rung.drill) || facetGroup(rung.drill) === 'minor')}`} · <span dir="ltr">♩ {rung.drill.startBpm}</span>
       </p>
       {last && (
         <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict} {...(last.diag && lineShown(last.diag) ? { 'data-diag-line': 'level' } : {})}>
@@ -4244,5 +4241,20 @@ function SongList({ lang, ds, onRun, known, onKnown }: { lang: Lang; ds: DrillSe
         })}
       </ul>
     </>
+  );
+}
+
+/** SPEC-DESIGN-PASS §6.9: a level-test section is named by its skill area (the English area name, as on Progress),
+ *  read from its first step's family; the section's own title only when no area claims it. */
+function testAreaName(strand: { title: { en: string; he: string }; rungs: readonly { level: string; drill: { spec: { family: string } } }[] }, inst: DrillInst | undefined, lang: 'he' | 'en'): ReactNode {
+  const r = strand.rungs[0];
+  const course = drillCourseOf(inst) as CourseId;
+  const ax = r ? axisOfFamily(course, r.drill.spec.family, r.level) : undefined;
+  return ax ? (
+    <bdi dir="ltr" lang="en" translate="no" data-test-area={ax}>
+      {axisNameText(course, ax)}
+    </bdi>
+  ) : (
+    strand.title[lang]
   );
 }

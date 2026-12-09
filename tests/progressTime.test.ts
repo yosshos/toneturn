@@ -2,7 +2,7 @@
 // larger per day and kind), the ranges, and the kinds taxonomy with the plan's split.
 import { describe, expect, it } from 'vitest';
 import { bucketKey, type PracticeLedger } from '../src/engine/practiceTime';
-import { effortByDay, kindsByWeek, kindTotals, plannedSplit, rangeDays, rangeEnabled, shownMinutes, weekMinutes } from '../src/engine/progressTime';
+import { effortByDay, legacyFirstDay, snapshotChanges, withLegacyDays, kindsByWeek, kindTotals, plannedSplit, rangeDays, rangeEnabled, shownMinutes, weekMinutes } from '../src/engine/progressTime';
 
 const MIN = 60_000;
 const ledger = (days: Record<string, [string, string, number][]>): PracticeLedger => ({
@@ -83,5 +83,38 @@ describe('the plan by kind (§5.5)', () => {
     expect(p.lessons).toBeCloseTo(0.1, 5);
     expect(plannedSplit('ear', 'jazz')).toBeNull();
     expect(plannedSplit('keys', 'classical')!.pieces).toBeGreaterThan(0);
+  });
+});
+
+describe('What changed from the snapshots (§5.7)', () => {
+  const all = {
+    '2026-11-28': { day: '2026-11-28', status: { 'keys:technique': { learning: 4, closed: 3 }, 'keys:harmony': { learning: 2, closed: 5 }, 'keys:reading': { learning: 1 } } },
+    '2026-12-05': { day: '2026-12-05', status: { 'keys:technique': { learning: 2, almost: 1, closed: 7 }, 'keys:harmony': { learning: 4, closed: 4 }, 'keys:reading': { learning: 1 }, 'ear:intervals': { learning: 1 } }, tempo: {} },
+  };
+  it('"+N closed" against the last snapshot before the range, "practised" when only effort moved, drops never', () => {
+    const r = snapshotChanges(all, '2026-12-01', '2026-12-08', (a) => a.startsWith('keys:'));
+    expect(r.map((x) => [x.area, x.closed - x.wasClosed, x.practised])).toEqual([
+      ['keys:technique', 4, false],
+      ['keys:harmony', -1, true],
+    ]);
+  });
+  it('nothing in the range: no rows', () => {
+    expect(snapshotChanges(all, '2026-12-06', '2026-12-08')).toEqual([]);
+  });
+});
+
+describe('the old per-day stats on Time (§5.5)', () => {
+  it('a day before the ledger with only old stats shows their minutes as Other; ledger days are untouched', () => {
+    const days = [
+      { day: '2026-10-01', inApp: 0, away: 0, byKind: {} },
+      { day: '2026-11-02', inApp: 0, away: 0, byKind: {} },
+      { day: '2026-11-03', inApp: 5 * MIN, away: 0, byKind: { drills: 5 * MIN } },
+    ];
+    const legacy = { '2026-10-01': { ms: 12 * MIN }, '2026-11-02': { ms: 9 * MIN }, '2026-11-03': { ms: 30 * MIN } };
+    const out = withLegacyDays(days, legacy, '2026-11-01');
+    expect(out[0]).toMatchObject({ inApp: 12 * MIN, byKind: { other: 12 * MIN } });
+    expect(out[1].inApp).toBe(0);
+    expect(out[2].inApp).toBe(5 * MIN);
+    expect(legacyFirstDay(legacy)).toBe('2026-10-01');
   });
 });

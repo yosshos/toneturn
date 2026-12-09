@@ -2,6 +2,7 @@
 // retired classes (set-card, pt-card, ov-card, ps-tile, pgt-tile, diag-card, ss-ic, mega outside exercises) are swept
 // by tests/retiredClasses.test.ts. Styles live in src/kit.css (classes `k-*`), on the chrome's tokens.
 
+import { isTypingTarget } from '../typingTarget';
 import { useEffect, useId, useRef, type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { LineIcon } from '../LineIcon';
@@ -123,7 +124,7 @@ export function Chip({ on, children, onClick, onRemove, lang, ...data }: { on?: 
 // ───────── 4.4 Segmented control ─────────
 
 /** §4.4: 34 high (30 for sm), at most six one-word segments; fits at 320 px. */
-export function Segmented<T extends string>({ value, options, onChange, label, size = 'md', role = 'radiogroup', idPrefix, ...data }: { value: T; options: { id: T; label: ReactNode; disabled?: boolean }[]; onChange: (v: T) => void; label: string; size?: 'md' | 'sm'; /** `tablist` for tabs (the panels carry `${idPrefix}-panel-${id}`). */ role?: 'radiogroup' | 'tablist'; idPrefix?: string } & Record<`data-${string}`, string | number | undefined>) {
+export function Segmented<T extends string>({ value, options, onChange, label, size = 'md', role = 'radiogroup', idPrefix, ...data }: { value: T; options: { id: T; label: ReactNode; disabled?: boolean; /** Not open yet, still tappable (the host says why): readable, dimmer, aria-disabled. */ muted?: boolean }[]; onChange: (v: T) => void; label: string; size?: 'md' | 'sm'; /** `tablist` for tabs (the panels carry `${idPrefix}-panel-${id}`). */ role?: 'radiogroup' | 'tablist'; idPrefix?: string } & Record<`data-${string}`, string | number | undefined>) {
   const tabs = role === 'tablist';
   return (
     <div className={`k-seg k-seg-${size}`} role={role} aria-label={label} {...data}>
@@ -136,7 +137,8 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
           aria-controls={tabs && idPrefix ? `${idPrefix}-panel-${o.id}` : undefined}
           aria-selected={tabs ? value === o.id : undefined}
           aria-checked={tabs ? undefined : value === o.id}
-          className={value === o.id ? 'on' : ''}
+          className={value === o.id ? 'on' : o.muted ? 'muted' : ''}
+          aria-disabled={o.muted || undefined}
           disabled={o.disabled}
           onClick={() => onChange(o.id)}
           data-seg={o.id}
@@ -156,7 +158,8 @@ export function Sheet({ title, onClose, children, actions, lang, ...data }: { ti
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // Escape in a date or text field inside the sheet leaves the field alone (the field's own key)
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && !isTypingTarget(e.target) && onClose();
     addEventListener('keydown', k);
     box.current?.focus();
     return () => removeEventListener('keydown', k);

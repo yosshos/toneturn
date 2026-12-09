@@ -47,6 +47,7 @@ import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } 
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
 import { flowFor, flowTask, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { ComposerPortrait } from './ComposerPortrait';
 import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import type { LibraryItem } from '../engine/library/schema';
@@ -1208,7 +1209,16 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       <button className="icon-btn" onClick={back} aria-label={tx.back}>
         <Icon k="back" />
       </button>
-      <h1 dir="auto">{p.title}</h1>
+      {lib && <ComposerPortrait k={lib.composerKey} size={32} />}
+      {/* §6.7: the title in two lines at most (20 px), the composer, catalogue and level in a 13 px line under it */}
+      <div className="pc-title">
+        <h1 dir="auto">{p.title}</h1>
+        {(p.composer || lib) && (
+          <small dir="auto">
+            {[p.composer, lib?.catalogue, lib ? `${he ? 'רמה' : 'Level'} ${lib.level}` : null].filter(Boolean).join(' · ')}
+          </small>
+        )}
+      </div>
       {inst.beta && <small className="cl-beta" data-piece-beta="1">Beta</small>}
       <ReportButton />
     </header>
@@ -1223,9 +1233,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
         {strip}
         <section className="set-card">
           <p className="field-hint" dir="auto">
-            {p.composer ? `${p.composer} · ` : ''}
-            {lib ? <bdi>{lib.catalogue}</bdi> : null}
-            {lib ? ` · ${he ? 'רמה' : 'Level'} ${lib.level} · ` : ''}
             {p.bars.length} {tx.bars} · <span dir="ltr">{tx.tempo} {plan.target}</span>
           </p>
           {/* owner 2026-12-07: a section of the teacher's score — the target tempo is the teacher's */}

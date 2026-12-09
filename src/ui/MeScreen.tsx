@@ -1,7 +1,7 @@
 // Me (SPEC-DESIGN-PASS §7.1): the profile card (picture, nickname, flag and country, Edit profile; under a hairline a
 // level per course, never a "–"), a sign-in row when signed out, then You (Find my level, Settings) and Help (Report a
 // problem). Badges live on Progress and the microphone check in Settings › Instruments & devices. Editing is one sheet.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Settings } from '../storage/progress';
 import { Avatar, CountrySheet, PictureSheet } from './Profile';
 import { countryName } from '../engine/country';
@@ -15,9 +15,22 @@ import { openReportSheet, REPORT_TX } from './ReportProblem';
 type Lang = 'en' | 'he';
 
 const TX = {
-  en: { title: 'Me', edit: 'Edit profile', noNick: 'No nickname yet', noFlag: 'No country', you: 'You', level: 'A short test per course', settings: ['Settings', 'Account, devices, sound, privacy'], help: 'Help', report: 'Something not working? Tell us', signIn: ['Sign in to save', 'Keep your progress on every device'], nick: 'Nickname', country: 'Country', photo: 'Photo', icon: 'Icon', note: 'Your photo is seen by friends only. Change it in Settings › Privacy.', save: 'Save' },
-  he: { title: 'אני', edit: 'עריכת פרופיל', noNick: 'בלי כינוי עדיין', noFlag: 'בלי מדינה', you: 'עליך', level: 'בדיקה קצרה לכל קורס', settings: ['הגדרות', 'חשבון, ציוד, צליל, פרטיות'], help: 'עזרה', report: 'משהו לא עובד? ספרו לנו', signIn: ['התחברות לשמירה', 'ההתקדמות נשמרת בכל מכשיר'], nick: 'כינוי', country: 'מדינה', photo: 'תמונה', icon: 'סמל', note: 'התמונה גלויה לחברים בלבד. שינוי בהגדרות › פרטיות.', save: 'שמירה' },
+  en: { title: 'Me', edit: 'Edit profile', noNick: 'No nickname yet', noFlag: 'No country', you: 'You', level: 'A short test per course', settings: ['Settings', 'Account, devices, sound, privacy'], help: 'Help', report: 'Something not working? Tell us', signIn: ['Sign in to save', 'Keep your progress on every device'], nick: 'Nickname', country: 'Country', photo: 'Photo', icon: 'Icon', note: 'Your photo is seen by friends only. Change it in Settings → Privacy.', save: 'Save' },
+  he: { title: 'אני', edit: 'עריכת פרופיל', noNick: 'בלי כינוי עדיין', noFlag: 'בלי מדינה', you: 'עליך', level: 'בדיקה קצרה לכל קורס', settings: ['הגדרות', 'חשבון, ציוד, צליל, פרטיות'], help: 'עזרה', report: 'משהו לא עובד? ספרו לנו', signIn: ['התחברות לשמירה', 'ההתקדמות נשמרת בכל מכשיר'], nick: 'כינוי', country: 'מדינה', photo: 'תמונה', icon: 'סמל', note: 'התמונה גלויה לחברים בלבד. שינוי בהגדרות → פרטיות.', save: 'שמירה' },
 } as const;
+
+/** §7.1 wide: Me on the left (340 px) and Settings beside it, at the app's wide breakpoint. */
+function useWide(q = '(min-width: 1100px)') {
+  const [wide, setWide] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const m = matchMedia(q);
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, [q]);
+  return wide;
+}
 
 /** Edit profile (§7.1): the picture with Photo / Icon, the nickname, the country, the privacy note, Save. */
 function EditProfileSheet({ lang, s, onChange, onClose }: { lang: Lang; s: Settings; onChange: (p: Partial<Settings>) => void; onClose: () => void }) {
@@ -73,12 +86,13 @@ function EditProfileSheet({ lang, s, onChange, onClose }: { lang: Lang; s: Setti
   );
 }
 
-export function MeScreen({ lang, settings, onChange, courseLevels, onFindLevel, onSettings, account, signedIn, onSignIn }: { lang: Lang; settings: Settings; onChange: (p: Partial<Settings>) => void; courseLevels?: Record<string, number | null>; /** Kept for callers: Badges moved to Progress. */ onBadges?: () => void; onFindLevel: () => void; /** Kept for callers: the check moved to Settings › Instruments & devices. */ onCheck?: () => void; onSettings: () => void; /** The sign-in card (Settings' AccountCard), when there is one to show. */ account?: ReactNode; signedIn?: boolean; onSignIn?: () => void }) {
+export function MeScreen({ lang, settings, onChange, courseLevels, onFindLevel, onSettings, account, signedIn, onSignIn, settingsPane }: { lang: Lang; settings: Settings; onChange: (p: Partial<Settings>) => void; courseLevels?: Record<string, number | null>; /** Kept for callers: Badges moved to Progress. */ onBadges?: () => void; onFindLevel: () => void; /** Kept for callers: the check moved to Settings › Instruments & devices. */ onCheck?: () => void; onSettings: () => void; /** The sign-in card (Settings' AccountCard), when there is one to show. */ account?: ReactNode; signedIn?: boolean; onSignIn?: () => void; /** §7.1 wide: Settings, shown beside Me on a computer. */ settingsPane?: ReactNode }) {
   const t = TX[lang];
   const s = settings;
   const [edit, setEdit] = useState(false);
   const courses = (s.courses ?? ['ear']) as CourseId[];
-  return (
+  const two = useWide() && !!settingsPane;
+  const me = (
     <main className="screen c2-screen me-screen" data-me-screen="1">
       <h1 className="c2-title">{t.title}</h1>
       <Card className="me-profile" data-profile="1">
@@ -123,7 +137,7 @@ export function MeScreen({ lang, settings, onChange, courseLevels, onFindLevel, 
       <GroupLabel>{t.you}</GroupLabel>
       <Rows>
         <Row icon={<RowIcon k="find" />} name={<LevelText k="findLevel" lang={lang} />} hint={t.level} onClick={onFindLevel} data-me="placement" />
-        <Row icon={<RowIcon k="settings" />} name={t.settings[0]} hint={t.settings[1]} onClick={onSettings} data-me="settings" />
+        {!two && <Row icon={<RowIcon k="settings" />} name={t.settings[0]} hint={t.settings[1]} onClick={onSettings} data-me="settings" />}
       </Rows>
       <GroupLabel>{t.help}</GroupLabel>
       <Rows>
@@ -131,5 +145,12 @@ export function MeScreen({ lang, settings, onChange, courseLevels, onFindLevel, 
       </Rows>
       {edit && <EditProfileSheet lang={lang} s={s} onChange={onChange} onClose={() => setEdit(false)} />}
     </main>
+  );
+  if (!two) return me;
+  return (
+    <div className="me-two" data-me-two="1">
+      {me}
+      <div className="me-two-set">{settingsPane}</div>
+    </div>
   );
 }

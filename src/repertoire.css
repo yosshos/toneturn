@@ -13,17 +13,6 @@
 .rep-goal-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--ink-dim, #6b6380); }
 .rep-goal-foot > span:first-child { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink, #1d1530); }
 .rep-next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rep-tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.rep-tier {
-  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; min-height: 64px;
-  border-radius: 12px; border: 1.5px solid var(--stroke, #d9d2e6); background: var(--card, #fff);
-  color: var(--ink, #1d1530); font: inherit; cursor: pointer;
-}
-.rep-tier b { font-size: 1rem; }
-.rep-tier span { font-size: 0.72rem; line-height: 1.15; text-align: center; font-weight: 700; }
-.rep-tier small { font-size: 0.72rem; color: var(--ink-dim, #6b6380); font-variant-numeric: tabular-nums; }
-.rep-tier.on { border-color: var(--outline, #2b2140); background: var(--card-2, #eee8f5); }
-.rep-tier-blurb { margin: 0; font-size: 0.85rem; color: var(--ink-dim, #6b6380); }
 .rep-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rep-row {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: start;
@@ -57,16 +46,10 @@
 .tc-rep .rep-bar { margin-top: 2px; }
 
 /* Phase 3 (SPEC-PRACTICE-IA-3 §3): one place for every piece — search, five tabs, Mine, Add a piece, the piece page. */
-.rep-screen .screen-head h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* §8 (design pass): the title never truncates ("Repert…"); it gives way to a smaller size on a narrow phone */
+.rep-screen .screen-head h1 { flex: 1 1 auto; min-width: max-content; white-space: nowrap; }
+@media (max-width: 380px) { .rep-screen .screen-head h1, .lb-head h1 { font-size: 1.5rem; } }
 .rep-add-btn { flex: none; }
-.rep-search {
-  display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; border-radius: 12px;
-  border: 1.5px solid var(--stroke, #d9d2e6); background: var(--card, #fff); color: var(--ink-dim, #6b6380);
-}
-:root .rep-search input, :root[data-theme] .rep-search input { flex: 1; box-shadow: none; padding: 0; height: auto; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--ink, #1d1530); }
-.rep-tabs { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
-.rep-tabs::-webkit-scrollbar { display: none; }
-.rep-tabs .rep-tier { flex: 1 0 auto; min-width: 62px; min-height: 52px; padding: 5px 8px; }
 .rep-mine-f { display: flex; flex-wrap: wrap; gap: 6px; }
 .rep-row.on { border-color: var(--outline, #2b2140); background: var(--card-2, #eee8f5); }
 .rep-mark { padding: 0 8px; }
@@ -120,3 +103,13 @@
 .rep-tech { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .rep-tech > small { flex-basis: 100%; color: var(--ink-dim); }
 .rep-licks { margin: 6px 0 0; }
+
+/* §8: the tiers as folding sections (kit card + the library's lb-lv head) */
+.rep-folds .rep-lv .rep-list { padding: 0 12px 12px; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+.rep-folds .rep-lv .rep-mine-f { padding: 10px 12px 0; border-top: 1px solid var(--line); margin: 0; }
+.rep-folds .rep-lv .rep-mine-f + .rep-list { border-top: 0; }
+.rep-folds .rep-lv .rep-empty { padding: 12px; border-top: 1px solid var(--line); }
+.rep-folds .rep-lv .rep-mine-f + .rep-empty { border-top: 0; }
+.rep-folds > .lb-search { margin: 10px 0; }
+.rep-folds > .k-card.lb-lv { margin: 0 0 10px; }
+:root:root .rep-folds .rep-lv > .lb-more { border-top: 1px solid var(--line); border-radius: 0; height: 44px; }

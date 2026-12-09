@@ -94,9 +94,13 @@ test.describe('style focus (SPEC-STYLE-FOCUS)', () => {
     await row.screenshot({ path: `${SHOTS}/chips-settings-he.png` });
   });
 
-  test('the style taster card on Today: three parts, a sentence, then add / not now / never (he)', async ({ page }) => {
+  test('the style taster from the Styles row on Practice (§6.2): three parts, a sentence, then add / not now / never (he)', async ({ page }) => {
     await seed(page);
-    await page.goto('/?unlock#/');
+    const openStyles = async () => {
+      await page.goto('/?unlock#/arcade');
+      await page.locator('[data-styles-row]').click();
+    };
+    await openStyles();
     const card = page.locator('[data-style-taster]');
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute('data-taster-step', 'offer');
@@ -111,7 +115,24 @@ test.describe('style focus (SPEC-STYLE-FOCUS)', () => {
       const link = page.locator(`[data-style-taster] [data-taster-part="${part}"]`);
       if (!(await link.count())) continue;
       await link.click();
-      await page.goto('/?unlock#/');
+      // the part is stored (settings.styleTaste.cur.done) before the page is opened again
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              new Promise<string[]>((res) => {
+                const r = indexedDB.open('toneturn', 1);
+                r.onsuccess = () => {
+                  const g = r.result.transaction('kv').objectStore('kv').get('settings');
+                  g.onsuccess = () => res((g.result?.styleTaste?.cur?.done as string[] | undefined) ?? []);
+                  g.onerror = () => res([]);
+                };
+                r.onerror = () => res([]);
+              }),
+          ),
+        )
+        .toContain(part);
+      await openStyles();
       await expect(page.locator(`[data-style-taster] [data-taster-part="${part}"]`).locator('xpath=..')).toHaveClass(/done/);
     }
     await expect(page.locator('[data-style-taster]')).toHaveAttribute('data-taster-step', 'ask');
@@ -121,6 +142,6 @@ test.describe('style focus (SPEC-STYLE-FOCUS)', () => {
     await expect(page.locator('[data-style-taster]')).toHaveCount(0);
     // added as an "also" style
     await page.goto('/?unlock#/settings/learning');
-    await expect(page.locator('[data-style-focus-course="keys"] [data-style-chip="soul"]').first()).toHaveAttribute('data-style-rank', '2');
+    await expect(page.locator('[data-style-focus-course="keys"] [data-style-chip="soul"]').first()).toHaveAttribute('data-style-rank', '2', { timeout: 45_000 }); // a cold Settings load waits for its chunk
   });
 });

@@ -3,6 +3,7 @@
 
 import { Toni } from './Toni';
 import { Icon } from './icons';
+import { Close } from './kit';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { useAmbient, usePlayOnMount } from './paper/motion';
 import { PaperSheets } from './paper/Sheets';
@@ -19,10 +20,10 @@ const reduced = () => document.documentElement.dataset.motion === 'reduced';
  *  home screen while the streak is lit (the only ambient motion besides the current path node). */
 export const Flame = forwardRef<SVGSVGElement, { lit: boolean; size?: number }>(function Flame({ lit, size = 22 }, ref) {
   return (
-    <svg ref={ref} className={`flame bars ${lit ? 'lit' : 'cold'}`} width={size * 1.3} height={size} viewBox="0 0 30 22" aria-hidden="true">
+    <svg ref={ref} className={`flame bars ${lit ? 'lit' : 'cold'}`} width={size * 1.3} height={size} viewBox="0 0 30 22" fill="none" aria-hidden="true">
       {/* 0.65 (owner): no pale-yellow block behind the mark — it made the chip unreadable. */}
-      <path d="M2 5H28M2 9H28M2 13H28M2 17H28" stroke="currentColor" strokeWidth="1.2" opacity={lit ? 0.5 : 0.35} />
-      <path d="M2 2V20M15 2V20M28 2V20" stroke="currentColor" strokeWidth="2.2" />
+      <path fill="none" d="M2 5H28M2 9H28M2 13H28M2 17H28" stroke="currentColor" strokeWidth="1.2" opacity={lit ? 0.5 : 0.35} />
+      <path fill="none" d="M2 2V20M15 2V20M28 2V20" stroke="currentColor" strokeWidth="2.2" />
       <g className="fl-n fl-n1">
         <ellipse cx="8.5" cy="14" rx="3.4" ry="2.5" transform="rotate(-20 8.5 14)" fill={lit ? 'var(--purple, #6D28D9)' : 'currentColor'} opacity={lit ? 1 : 0.45} />
       </g>
@@ -340,17 +341,16 @@ export function StreakSheet({
   );
 }
 
-/** "Your freeze kept your 12-day streak" — shown once per used freeze. */
-export function FreezeToast({ t, count, onClose }: { t: Strings; count: number; onClose: () => void }) {
+/** "Your freeze kept your 12-day streak" — shown once per used freeze. SPEC-DESIGN-PASS §6.1: a one-line kit Card with
+ *  the kit Close (no boxed X). */
+export function FreezeToast({ t, count, onClose, lang = 'en' }: { t: Strings; count: number; onClose: () => void; lang?: 'he' | 'en' }) {
   return (
-    <div className="freeze-toast" role="status">
-      <span className="ice fermata" aria-hidden="true">
-        <Icon k="fermata" size={24} />
+    <div className="k-card freeze-k" role="status" data-freeze-toast="1">
+      <span className="freeze-k-ic" aria-hidden="true">
+        <Icon k="fermata" size={20} />
       </span>
-      <span>{fmt(t.freezeUsed, { n: count })}</span>
-      <button className="icon-btn small" onClick={onClose} aria-label={t.done}>
-        <Icon k="close" />
-      </button>
+      <span className="freeze-k-tx">{fmt(t.freezeUsed, { n: count })}</span>
+      <Close lang={lang} onClick={onClose} />
     </div>
   );
 }

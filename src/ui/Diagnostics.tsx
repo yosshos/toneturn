@@ -1,10 +1,13 @@
-// Voice check: probes microphone capture and speech recognition independently,
-// records the actual error code + stage, and produces a copyable report for the QA matrix.
+// Instruments & devices (SPEC-DESIGN-PASS §7.3, was Voice check): group Check holds one card per device (a Paper glyph,
+// the name, a status dot with a word, one small action, and the technical details folded); the caller's My instruments
+// group sits under it; a folded card For support holds the check log, the report, the guitar calibration log and the
+// data recordings. Nothing technical shows until it is opened. It lives in Settings › Instruments & devices; the old
+// #/diagnostics link opens that category.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { hzToMidi } from '../engine/pitch';
 import type { AccessError } from '../game/adapters';
-import { ERROR_TITLES, recoverySteps, type Strings } from '../i18n/strings';
+import { ERROR_TITLES, recoverySteps } from '../i18n/strings';
 import { detectBrowser, gatherEnv, type EnvFacts } from '../speech/errors';
 import { MicProbe, type ProbeReading } from '../speech/mic';
 import { useNarratorStatus } from './TalkToggle';
@@ -13,19 +16,21 @@ import type { Settings } from '../storage/progress';
 import { narrator, piano, recordings, tts } from './services';
 import { previewText } from '../speech/voice/preview';
 import { lastVoiceFailure } from '../speech/voice/files';
-import { SoundDiagnostics } from './SoundQuality';
-import { Icon } from './icons';
+import { SoundCard } from './SoundQuality';
 import { GT } from '../i18n/guitarText';
 import { calibEnabled, calibJson, clearCalib, readCalib, setCalibEnabled } from '../engine/drills/guitarCalib';
 import { APP_VERSION } from '../version';
 import { captureStats, onCaptureState, type CaptureStats } from '../speech/practiceCapture';
 import { LOCALES } from '../i18n/locales';
 import { recognizerTag } from '../engine/speechLocale';
-import { ReportButton } from './ReportProblem';
+import { midi } from '../speech/midi';
+import { Button, GroupLabel, RowIcon } from './kit';
+import { DeviceCard } from './DeviceCard';
 
 /** Every language spoken answers can be recognised in (engine/speechLocale.ts). */
 const REC_TAGS = LOCALES.map((l) => recognizerTag(l.code));
 
+type Lang = 'he' | 'en';
 type Status = 'idle' | 'running' | 'ok' | 'fail';
 interface LogLine {
   t: number;
@@ -34,8 +39,15 @@ interface LogLine {
 
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
-export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Settings; onBack: () => void }) {
-  const lang = settings.uiLang;
+export const DEV_TX = {
+  en: { title: 'Instruments & devices', check: 'Check', mine: 'My instruments', tech: 'Technical details', support: 'For support: log, report, data recordings', mic: 'Microphone', micTest: 'Test, 8 s', micReady: 'Ready · hearing sound', micOpen: 'Open · no sound yet', micAllowed: 'Allowed', micBlocked: 'Blocked', micUntested: 'Not tested', midi: 'MIDI keyboard', midiNone: 'Not connected', midiOff: 'Not supported in this browser', midiHow: 'How to connect', midiSet: 'Settings', speech: 'Speech answers', speechOk: 'Available', speechNo: 'Not available in this browser', speechTest: 'Test', sayFive: 'Say “five”', heard: 'Heard', narr: 'Narrator', narrReady: 'English voice ready', narrRead: 'Lines are shown to read', narrLoad: 'Loads the first time it speaks', narrPlay: 'Play a line', copy: 'Copy report', log: 'Check log', env: 'Environment', running: 'Listening…' },
+  he: { title: 'כלים וציוד', check: 'בדיקה', mine: 'כלי הנגינה שלי', tech: 'פרטים טכניים', support: 'לתמיכה: יומן, דוח והקלטות נתונים', mic: 'מיקרופון', micTest: 'בדיקה, 8 שנ׳', micReady: 'מוכן · נשמע צליל', micOpen: 'פתוח · עוד לא נשמע צליל', micAllowed: 'מאושר', micBlocked: 'חסום', micUntested: 'לא נבדק', midi: 'מקלדת MIDI', midiNone: 'לא מחוברת', midiOff: 'לא נתמך בדפדפן הזה', midiHow: 'איך מחברים', midiSet: 'הגדרות', speech: 'זיהוי דיבור', speechOk: 'זמין', speechNo: 'לא זמין בדפדפן הזה', speechTest: 'בדיקה', sayFive: 'אמרו "חמש"', heard: 'נשמע', narr: 'קריינות', narrReady: 'הקול באנגלית מוכן', narrRead: 'השורות מוצגות לקריאה', narrLoad: 'נטען בפעם הראשונה שהוא מדבר', narrPlay: 'השמעת שורה', copy: 'העתקת דוח', log: 'יומן הבדיקה', env: 'סביבה', running: 'מקשיב…' },
+} as const;
+
+/** The device check (§7.3): Check cards, then `mine` (the caller's My instruments group), then the support card. */
+export function DevicesPanel({ settings, mine }: { settings: Settings; mine?: ReactNode }) {
+  const lang: Lang = settings.uiLang === 'he' ? 'he' : 'en';
+  const T = DEV_TX[lang];
   const [env, setEnv] = useState<EnvFacts | null>(null);
   const kokoro = useNarratorStatus();
   const [local, setLocal] = useState<Record<string, string>>({});
@@ -49,7 +61,7 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
   const [recLang, setRecLang] = useState(recognizerTag(settings.inputLang));
   const [heard, setHeard] = useState<string[]>([]);
   const [log, setLog] = useState<LogLine[]>([]);
-  const [audioOk, setAudioOk] = useState<Status>('idle');
+  const [devices, setDevices] = useState<string[]>(() => [...midi.devices]);
   const probe = useRef<MicProbe | null>(null);
   const t0 = useRef(performance.now());
   const b = detectBrowser();
@@ -58,7 +70,11 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
 
   useEffect(() => {
     void gatherEnv().then(setEnv);
-    return () => probe.current?.stop();
+    const off = midi.onState(() => setDevices([...midi.devices]));
+    return () => {
+      probe.current?.stop();
+      off();
+    };
   }, []);
 
   // Manual only: SpeechRecognition.available() crashed the renderer in headless Chromium (2026-11-04).
@@ -111,8 +127,7 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
     setHeard([]);
     const stt = new WebSpeechTranscriber();
     if (!stt.isSupported()) {
-      const e: AccessError = { stage: 'recognition', code: 'unsupported', raw: 'No SpeechRecognition constructor' };
-      setRecErr(e);
+      setRecErr({ stage: 'recognition', code: 'unsupported', raw: 'No SpeechRecognition constructor' });
       setRecStatus('fail');
       add('recognizer: unsupported');
       return;
@@ -132,8 +147,8 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
       add(`recognizer: result ${JSON.stringify(res.alternatives)}`);
     } else if (res.kind === 'silence') {
       setRecStatus('fail');
-      add('recognizer: no speech (silence) — started OK, nothing heard');
-      setRecErr({ stage: 'recognition', code: 'unknown', raw: 'no-speech (silence) — the recognizer started fine' });
+      add('recognizer: no speech (silence), started OK, nothing heard');
+      setRecErr({ stage: 'recognition', code: 'unknown', raw: 'no-speech (silence), the recognizer started fine' });
     } else if (res.kind === 'error') {
       setRecStatus('fail');
       setRecErr(res.error);
@@ -142,38 +157,20 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
     setEnv(await gatherEnv());
   };
 
-  const testAudio = async () => {
-    try {
-      await piano.unlock();
-      const ac = new AbortController();
-      setAudioOk('running');
-      await piano.play(
-        [60, 64, 67, 70].map((m, i) => ({ midi: m, start: i * 0.25, duration: 1.2, velocity: 0.6 })),
-        2,
-        ac.signal,
-      );
-      setAudioOk('ok');
-      add(`audio: played (context ${piano.context?.sampleRate} Hz, ${piano.context?.state})`);
-    } catch (e) {
-      setAudioOk('fail');
-      add(`audio FAILED: ${e}`);
-    }
-  };
-
-  const testVoice = (l: 'he' | 'en') => {
+  const testVoice = (l: Lang) => {
     tts.unlock();
     const k = narrator.state;
     add(`tts ${l}: ${l === 'he' ? 'Hebrew is read (no voice)' : `Kokoro ${k.state}${k.state === 'downloading' ? ` ${k.pct}%` : ''}${k.rtf ? ` · RTF ${k.rtf.toFixed(2)}` : ''}${k.device ? ` · ${k.device}` : ''}`}`);
     if (l === 'en') void piano.unlock().catch(() => {});
     tts.force = true;
-    // English: the Settings preview line, which is pre-recorded — this checks the recordings an Android phone plays.
+    // English: the Settings preview line, which is pre-recorded; this checks the recordings an Android phone plays.
     const line = l === 'he' ? 'סי במול הוא דרגה חמש במי במול מז׳ור' : previewText('letter');
-    const t0 = performance.now();
+    const started = performance.now();
     const done = tts.speak(line, l, new AbortController().signal);
     tts.force = false;
     if (l === 'en')
       void done.finally(() =>
-        add(`recordings: ${recordings.loaded ? 'list loaded' : 'list NOT loaded'} · ${recordings.has(line) ? 'line recorded' : 'line not recorded'} · audio ${piano.context?.state ?? 'none'} · ${Math.round(performance.now() - t0)} ms${lastVoiceFailure ? ` · last failure: ${lastVoiceFailure}` : ''}`),
+        add(`recordings: ${recordings.loaded ? 'list loaded' : 'list NOT loaded'} · ${recordings.has(line) ? 'line recorded' : 'line not recorded'} · audio ${piano.context?.state ?? 'none'} · ${Math.round(performance.now() - started)} ms${lastVoiceFailure ? ` · last failure: ${lastVoiceFailure}` : ''}`),
       );
   };
 
@@ -181,11 +178,12 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
     JSON.stringify(
       {
         when: new Date().toISOString(),
+        app: APP_VERSION,
         origin: location.origin,
         browser: b,
         userAgent: navigator.userAgent,
         env,
-        audio: audioOk,
+        midi: { supported: midi.supported, enabled: midi.enabled, devices },
         capture: { status: micStatus, error: micErr, maxPeak: Number(maxPeak.toFixed(3)) },
         recognition: { status: recStatus, lang: recLang, error: recErr, heard, localProcessing: local },
         narrator: kokoro,
@@ -196,144 +194,197 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
     );
 
   const pitch = lastHz ? `${NOTE[Math.round(hzToMidi(lastHz)) % 12]} · ${lastHz.toFixed(1)} Hz` : '—';
+  const hearing = maxPeak >= 0.02;
+  const micOk = micStatus === 'ok' ? hearing : micStatus === 'idle' && env?.micPermission === 'granted';
+  const micWord = micStatus === 'running' ? T.running : micStatus === 'ok' ? (hearing ? T.micReady : T.micOpen) : micStatus === 'fail' && micErr ? ERROR_TITLES[lang][micErr.code] : env?.micPermission === 'granted' ? T.micAllowed : env?.micPermission === 'denied' ? T.micBlocked : T.micUntested;
+  const recCtor = !!getRecognitionCtor();
+  const narrWord = kokoro.state === 'ready' ? T.narrReady : kokoro.state === 'unavailable' ? T.narrRead : kokoro.state === 'downloading' ? `${kokoro.pct}%` : T.narrLoad;
 
   return (
-    <main className="panel-screen diag" dir={lang === 'he' ? 'rtl' : 'ltr'}>
-      <header className="screen-head">
-        <button className="icon-btn" onClick={onBack} aria-label={t.back}>
-          <Icon k="back" />
-        </button>
-        <h1>{t.diagnostics}</h1>
-        <ReportButton />
-      </header>
-
-      <section className="diag-card">
-        <h2>1 · {lang === 'he' ? 'סביבה' : 'Environment'}</h2>
-        <dl className="facts" dir="ltr">
-          <dt>origin</dt>
-          <dd>{location.origin}</dd>
-          <dt>browser</dt>
-          <dd>
-            {b.browser} {b.version} · {b.os}
-          </dd>
-          <dt>secure context</dt>
-          <dd className={env?.secure ? 'good' : 'bad'}>{String(env?.secure)}</dd>
-          <dt>embedded (iframe)</dt>
-          <dd className={env?.embedded ? 'warn' : 'good'}>{String(env?.embedded)}</dd>
-          <dt>policy allows mic</dt>
-          <dd className={env?.policyAllowsMic === false ? 'bad' : ''}>{String(env?.policyAllowsMic ?? 'unknown')}</dd>
-          <dt>mic permission</dt>
-          <dd className={env?.micPermission === 'denied' ? 'bad' : env?.micPermission === 'granted' ? 'good' : ''}>{env?.micPermission ?? 'unknown'}</dd>
-          <dt>SpeechRecognition</dt>
-          <dd className={getRecognitionCtor() ? 'good' : 'bad'}>{getRecognitionCtor() ? 'available' : 'missing'}</dd>
-          <dt>on-device recognition</dt>
-          <dd>
-            {Object.keys(local).length ? (
-              Object.entries(local).map(([k, v]) => `${k}: ${v}`).join(' · ')
-            ) : getRecognitionCtor()?.available ? (
-              <button className="btn small" onClick={probeLocal}>
-                {lang === 'he' ? 'בדיקה' : 'Check'}
-              </button>
-            ) : (
-              'API not exposed'
-            )}
-          </dd>
-          <dt>narrator</dt>
-          <dd className={kokoro.state === 'ready' ? 'good' : kokoro.state === 'unavailable' ? 'warn' : ''}>
-            Kokoro {kokoro.state}
-            {kokoro.state === 'downloading' ? ` ${kokoro.pct}%` : ''}
-            {kokoro.why ? ` (${kokoro.why})` : ''}
-            {kokoro.rtf ? ` · RTF ${kokoro.rtf.toFixed(2)}` : ''}
-            {kokoro.device ? ` · ${kokoro.device}` : ''} · he: read
-          </dd>
-        </dl>
-      </section>
-
-      <section className="diag-card">
-        <h2>2 · {lang === 'he' ? 'צליל' : 'Sound'}</h2>
-        <div className="row">
-          <button className="btn" onClick={testAudio}>
-            <Icon k="play" /> {lang === 'he' ? 'נגן אקורד' : 'Play chord'}
-          </button>
-          <button className="btn" onClick={() => testVoice('he')}>
-            עברית
-          </button>
-          <button className="btn" onClick={() => testVoice('en')}>
-            English
-          </button>
-          <Badge s={audioOk} />
-        </div>
-      </section>
-
-      <SoundDiagnostics lang={lang} sinkId={settings.audioOutput} />
-
-      <section className="diag-card">
-        <h2>3 · {t.stageCapture}</h2>
-        <div className="row">
-          <button className="btn primary" onClick={testMic}>
-            {lang === 'he' ? 'בדקו מיקרופון (8 שניות)' : 'Test microphone (8 s)'}
-          </button>
-          <Badge s={micStatus} />
-        </div>
+    <div className="dv-panel" data-devices="1">
+      <GroupLabel>{T.check}</GroupLabel>
+      <DeviceCard
+        id="mic"
+        icon="mic"
+        lang={lang}
+        name={T.mic}
+        ok={!!micOk}
+        status={micWord}
+        action={
+          <Button size="sm" variant="tonal" onClick={testMic} disabled={micStatus === 'running'} data-test-mic="1">
+            {T.micTest}
+          </Button>
+        }
+        tech={
+          <dl className="facts">
+            <dt>mic permission</dt>
+            <dd>{env?.micPermission ?? 'unknown'}</dd>
+            <dt>secure context</dt>
+            <dd>{String(env?.secure)}</dd>
+            <dt>embedded (iframe)</dt>
+            <dd>{String(env?.embedded)}</dd>
+            <dt>policy allows mic</dt>
+            <dd>{String(env?.policyAllowsMic ?? 'unknown')}</dd>
+            <dt>peak</dt>
+            <dd>{maxPeak.toFixed(3)}</dd>
+            <dt>pitch</dt>
+            <dd>{pitch}</dd>
+          </dl>
+        }
+      >
         {micStatus === 'ok' && (
           <div className="meter-wrap">
             <div className="meter" aria-label="input volume">
               <span style={{ width: `${Math.min(100, (reading?.rms ?? 0) * 400)}%` }} />
             </div>
-            <p dir="ltr">
-              peak {maxPeak.toFixed(3)} {maxPeak < 0.02 ? 'no signal yet — speak or sing' : '✓ signal'} · pitch {pitch}
+            <p className="k-note">
+              {hearing ? T.micReady : T.micOpen} · <bdi dir="ltr">{pitch}</bdi>
             </p>
           </div>
         )}
         {micErr && <ErrorBox e={micErr} lang={lang} browser={b.browser} />}
-      </section>
+      </DeviceCard>
 
-      <section className="diag-card">
-        <h2>4 · {t.stageRecognition}</h2>
-        <div className="row">
-          <select value={recLang} onChange={(e) => setRecLang(e.target.value)} aria-label="language">
-            {REC_TAGS.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
-              </option>
-            ))}
-          </select>
-          <button className="btn primary" onClick={testRec}>
-            {lang === 'he' ? 'בדקו זיהוי — אמרו "חמש"' : 'Test recognition — say “five”'}
-          </button>
-          <Badge s={recStatus} />
-        </div>
+      <DeviceCard
+        id="midi"
+        icon="keyboard"
+        lang={lang}
+        name={T.midi}
+        ok={devices.length > 0}
+        status={devices.length ? <>{lang === 'he' ? 'מחוברת: ' : 'Connected: '}<bdi>{devices[0]}</bdi></> : midi.supported ? T.midiNone : T.midiOff}
+        action={
+          <Button size="sm" variant="tonal" onClick={() => (location.hash = '#/settings/midi')} data-midi-how="1">
+            {devices.length ? T.midiSet : T.midiHow}
+          </Button>
+        }
+        tech={
+          <dl className="facts">
+            <dt>Web MIDI</dt>
+            <dd>{midi.supported ? 'available' : 'missing'}</dd>
+            <dt>access</dt>
+            <dd>{midi.enabled ? 'granted' : 'not asked'}</dd>
+            <dt>inputs</dt>
+            <dd>{devices.join(', ') || '—'}</dd>
+          </dl>
+        }
+      />
+
+      <SoundCard lang={lang} sinkId={settings.audioOutput} onLog={add} />
+
+      <DeviceCard
+        id="speech"
+        icon="speech"
+        lang={lang}
+        name={T.speech}
+        ok={recCtor && recStatus !== 'fail'}
+        status={recStatus === 'running' ? T.running : recStatus === 'fail' && recErr ? ERROR_TITLES[lang][recErr.code] : recCtor ? T.speechOk : T.speechNo}
+        action={
+          recCtor ? (
+            <Button size="sm" variant="tonal" onClick={testRec} disabled={recStatus === 'running'} data-test-speech="1">
+              {T.speechTest}
+            </Button>
+          ) : undefined
+        }
+        tech={
+          <>
+            <dl className="facts">
+              <dt>SpeechRecognition</dt>
+              <dd>{recCtor ? 'available' : 'missing'}</dd>
+              <dt>on-device</dt>
+              <dd>
+                {Object.keys(local).length ? (
+                  Object.entries(local).map(([k, v]) => `${k}: ${v}`).join(' · ')
+                ) : getRecognitionCtor()?.available ? (
+                  <Button size="sm" variant="ghost" onClick={probeLocal}>
+                    Check
+                  </Button>
+                ) : (
+                  'API not exposed'
+                )}
+              </dd>
+            </dl>
+            <label className="dv-select">
+              <span>language</span>
+              <select value={recLang} onChange={(e) => setRecLang(e.target.value)} aria-label="language">
+                {REC_TAGS.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {tag}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        }
+      >
+        {recStatus === 'running' && <p className="k-note">{T.sayFive}</p>}
         {heard.length > 0 && (
-          <ol className="alts" dir="auto">
-            {heard.map((h, i) => (
-              <li key={i}>{h}</li>
-            ))}
-          </ol>
+          <p className="k-note" dir="auto">
+            {T.heard}: {heard.slice(0, 3).join(' · ')}
+          </p>
         )}
         {recErr && <ErrorBox e={recErr} lang={lang} browser={b.browser} />}
-      </section>
+      </DeviceCard>
 
-      <section className="diag-card">
-        <h2>5 · {lang === 'he' ? 'יומן ודוח' : 'Log & report'}</h2>
-        <pre className="log" dir="ltr">
-          {log.map((l) => `${String(l.t).padStart(6)} ms  ${l.msg}`).join('\n') || '—'}
-        </pre>
-        <button className="btn" onClick={() => void navigator.clipboard?.writeText(report())}>
-          {lang === 'he' ? 'העתק דוח JSON' : 'Copy JSON report'}
-        </button>
-      </section>
+      <DeviceCard
+        id="narrator"
+        icon="narrator"
+        lang={lang}
+        name={T.narr}
+        ok={kokoro.state === 'ready'}
+        status={narrWord}
+        action={
+          <Button size="sm" variant="tonal" onClick={() => testVoice('en')} data-test-narrator="1">
+            {T.narrPlay}
+          </Button>
+        }
+      />
 
-      <GuitarCalibCard lang={lang} />
-      <CaptureDiagCard lang={lang} />
-    </main>
+      {mine}
+
+      <details className="k-card dv-support" data-support="1">
+        <summary>
+          <RowIcon k="support" />
+          <b>{T.support}</b>
+        </summary>
+        <div className="dv-support-b">
+          <h4>{T.env}</h4>
+          <dl className="facts" dir="ltr">
+            <dt>app</dt>
+            <dd>{APP_VERSION}</dd>
+            <dt>origin</dt>
+            <dd>{location.origin}</dd>
+            <dt>browser</dt>
+            <dd>
+              {b.browser} {b.version} · {b.os}
+            </dd>
+            <dt>narrator</dt>
+            <dd>
+              Kokoro {kokoro.state}
+              {kokoro.why ? ` (${kokoro.why})` : ''}
+              {kokoro.rtf ? ` · RTF ${kokoro.rtf.toFixed(2)}` : ''}
+              {kokoro.device ? ` · ${kokoro.device}` : ''} · he: read
+            </dd>
+          </dl>
+          <h4>{T.log}</h4>
+          <pre className="log" dir="ltr">
+            {log.map((l) => `${String(l.t).padStart(6)} ms  ${l.msg}`).join('\n') || '—'}
+          </pre>
+          <Button size="sm" variant="tonal" onClick={() => void navigator.clipboard?.writeText(report())} data-copy-report="1">
+            {T.copy}
+          </Button>
+          <GuitarCalibCard lang={lang} />
+          <CaptureDiag lang={lang} />
+        </div>
+      </details>
+    </div>
   );
 }
 
 /**
- * GUITAR-AUDIT B10: the opt-in guitar calibration log — on / off, how many takes are kept, export as a JSON file, clear.
+ * GUITAR-AUDIT B10: the opt-in guitar calibration log: on / off, how many takes are kept, export as a JSON file, clear.
  * Kept on this device only (guitarCalib.ts); nothing is uploaded.
  */
-function GuitarCalibCard({ lang }: { lang: 'he' | 'en' }) {
+function GuitarCalibCard({ lang }: { lang: Lang }) {
   const [on, setOn] = useState(calibEnabled);
   const [n, setN] = useState(() => readCalib().length);
   const save = () => {
@@ -345,9 +396,9 @@ function GuitarCalibCard({ lang }: { lang: 'he' | 'en' }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   return (
-    <section className="diag-card" data-guitar-calib={on ? 'on' : 'off'}>
-      <h2>6 · {GT.calibTitle[lang]}</h2>
-      <p className="field-hint">{GT.calibHint[lang]}</p>
+    <section className="dv-sub" data-guitar-calib={on ? 'on' : 'off'}>
+      <h4>{GT.calibTitle[lang]}</h4>
+      <p className="k-note">{GT.calibHint[lang]}</p>
       <label className="toggle-row">
         <input
           type="checkbox"
@@ -360,13 +411,14 @@ function GuitarCalibCard({ lang }: { lang: 'he' | 'en' }) {
         />
         <span>{GT.calibOn[lang]}</span>
       </label>
-      <div className="row">
+      <div className="dv-act">
         <span data-guitar-calib-count={n}>{GT.calibCount(n)[lang]}</span>
-        <button className="btn small" onClick={save} disabled={!n} data-guitar-calib-export="1">
+        <Button size="sm" variant="tonal" onClick={save} disabled={!n} data-guitar-calib-export="1">
           {GT.calibExport[lang]}
-        </button>
-        <button
-          className="btn small ghost"
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
           onClick={() => {
             clearCalib();
             setN(0);
@@ -374,17 +426,17 @@ function GuitarCalibCard({ lang }: { lang: 'he' | 'en' }) {
           disabled={!n}
         >
           {GT.calibClear[lang]}
-        </button>
+        </Button>
       </div>
     </section>
   );
 }
 
 /**
- * SPEC-PRACTICE-CAPTURE §6: the data capture's line — its state, the MIDI delay at the last listener (p95, the budget
+ * SPEC-PRACTICE-CAPTURE §6: the data capture's line: its state, the MIDI delay at the last listener (p95, the budget
  * is +0.2 ms against the switch off), main-thread time per audio block, the last take's gaps and alignment.
  */
-function CaptureDiagCard({ lang }: { lang: 'he' | 'en' }) {
+function CaptureDiag({ lang }: { lang: Lang }) {
   const [st, setSt] = useState<CaptureStats>(captureStats);
   useEffect(() => {
     const off = onCaptureState(() => setSt(captureStats()));
@@ -396,28 +448,24 @@ function CaptureDiagCard({ lang }: { lang: 'he' | 'en' }) {
   }, []);
   const l = st.last;
   return (
-    <section className="diag-card" data-capture-diag={st.state}>
-      <h2>7 · {lang === 'he' ? 'הקלטות נתונים' : 'Data recordings'}</h2>
-      <p className="field-hint" dir="ltr" data-capture-diag-line="1">
+    <section className="dv-sub" data-capture-diag={st.state}>
+      <h4>{lang === 'he' ? 'הקלטות נתונים' : 'Data recordings'}</h4>
+      <p className="k-note" dir="ltr" data-capture-diag-line="1">
         capture {st.on ? 'on' : 'off'} · {st.state}
         {st.paused ? ` · paused (${st.paused})` : ''}
         {st.sr ? ` · ${st.sr} Hz` : ''} · MIDI p95 {st.midiP95 === null ? '—' : `${st.midiP95} ms`} · block {st.blockMs} ms
-        {l ? ` · last take ${(l.durationMs / 1000).toFixed(1)} s, ${l.gaps} gaps, ${l.ended}${l.lagMs !== undefined ? `, lag ${l.lagMs} ms${l.aligned ? ' ✓' : ''}` : ''}` : ''}
+        {l ? ` · last take ${(l.durationMs / 1000).toFixed(1)} s, ${l.gaps} gaps, ${l.ended}${l.lagMs !== undefined ? `, lag ${l.lagMs} ms${l.aligned ? ', aligned' : ''}` : ''}` : ''}
         {st.error ? ` · ${st.error}` : ''}
       </p>
     </section>
   );
 }
 
-function Badge({ s }: { s: Status }) {
-  const map: Record<Status, string> = { idle: '', running: '…', ok: '✓', fail: '✗' };
-  return <span className={`badge ${s}`}>{map[s]}</span>;
-}
-
-function ErrorBox({ e, lang, browser }: { e: AccessError; lang: 'he' | 'en'; browser: string }) {
+function ErrorBox({ e, lang, browser }: { e: AccessError; lang: Lang; browser: string }) {
   return (
     <div className="err-box" role="alert">
-      <b>{ERROR_TITLES[lang][e.code]}</b> <code dir="ltr">
+      <b>{ERROR_TITLES[lang][e.code]}</b>{' '}
+      <code dir="ltr">
         {e.stage}/{e.code}
       </code>
       <p dir="ltr">

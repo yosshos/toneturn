@@ -11,7 +11,7 @@ import { useLedger } from './useLedger';
 import { courseOf, type CourseId } from '../engine/courses';
 import { journalDays, latestNext, searchJournal, type JournalDay } from '../engine/journal';
 import { brokeThrough, detectPlateaus, type PlateauFinding } from '../engine/plateau';
-import { addDay, measuredMsOn, qualityRatio, STREAK_MIN_MS, summarize, weekStart, weekTotals, type PracticeKind, type PracticeLedger, type Quality } from '../engine/practiceTime';
+import { addDay, measuredMsOn, qualityRatio, STREAK_MIN_MS, summarize, weekTotals, type PracticeKind, type PracticeLedger, type Quality } from '../engine/practiceTime';
 import { WEEKLY_TARGETS, weekCovers } from '../engine/streak';
 import { familyById } from '../engine/drills/plan';
 import { weekId } from '../engine/adaptive';
@@ -26,7 +26,8 @@ import { DayRecordings } from './lazyScreens';
 import { RX } from '../i18n/recordingsText';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
-import { weekMsWithResults } from '../engine/resultMinutes';
+import { learnerWeek, learnerWeekStart } from '../engine/progressTime';
+import type { Settings } from '../storage/progress';
 
 type Lang = 'en' | 'he';
 type L = { en: string; he: string };
@@ -249,18 +250,23 @@ function Rows({ rows, lang }: { rows: { k: string; label: ReactNode; ms: number;
 }
 
 type Frame = 'week' | 'last' | 'd30' | 'w8';
-const rangeOf = (f: Frame, today: string): [string, string] => {
-  const w = weekStart(today);
+/** The learner's week settings (SPEC-DESIGN-PASS §5.2: the diary's week is the same week as Progress › This week). */
+type WeekSettings = Parameters<typeof learnerWeekStart>[0];
+const rangeOf = (f: Frame, today: string, ws?: WeekSettings): [string, string] => {
+  const w = addDay(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() - learnerWeekStart(ws, today) + 7) % 7));
   return f === 'week' ? [w, today] : f === 'last' ? [addDay(w, -7), addDay(w, -1)] : f === 'w8' ? [addDay(w, -49), today] : [addDay(today, -29), today];
 };
 
-function TimeTab({ lang, l, progress, today, skillNames, label, weeklyTarget, onWeekly, multiCourse }: { lang: Lang; l: PracticeLedger; progress: Progress; today: string; skillNames: Record<string, string>; label: (id: string) => string | null; weeklyTarget: number; onWeekly: (n: number) => void; multiCourse: boolean }) {
+function TimeTab({ lang, l, progress, today, skillNames, label, weeklyTarget, onWeekly, multiCourse, ws }: { lang: Lang; l: PracticeLedger; progress: Progress; today: string; skillNames: Record<string, string>; label: (id: string) => string | null; weeklyTarget: number; onWeekly: (n: number) => void; multiCourse: boolean; ws?: WeekSettings }) {
   const [frame, setFrame] = useState<Frame>('week');
-  const [from, to] = rangeOf(frame, today);
-  const s = useMemo(() => summarize(l, from, to), [l, from, to]);
+  const [from, to] = rangeOf(frame, today, ws);
+  const s0 = useMemo(() => summarize(l, from, to), [l, from, to]);
+  // §5.2: this week's total is THE week (every course, synced results included), the same figure as Progress › This week
+  const wk = useMemo(() => (frame === 'week' ? learnerWeek(l, progress.history ?? [], today, ws) : null), [frame, l, progress.history, today, ws]);
+  const s = wk ? { ...s0, ms: wk.ms, inApp: wk.perDay.reduce((n, d) => n + d.inApp, 0), offApp: wk.perDay.reduce((n, d) => n + d.away, 0) } : s0;
   const he = lang === 'he';
   const days = practiceDays(progress);
-  const w0 = weekStart(today);
+  const w0 = rangeOf('week', today, ws)[0];
   let doneThisWeek = 0;
   for (let i = 0; i < 7; i++) if (days.has(addDay(w0, i)) && addDay(w0, i) <= today) doneThisWeek++;
   const skills = Object.entries(s.bySkill)
@@ -408,9 +414,9 @@ export function PlateauCards({ findings, lang, progress, skillNames, label, trie
   );
 }
 
-function QualityTab({ lang, l, progress, today, skillNames, label, findings, onPlateau }: { lang: Lang; l: PracticeLedger; progress: Progress; today: string; skillNames: Record<string, string>; label: (id: string) => string | null; findings: PlateauFinding[]; onPlateau?: (f: PlateauFinding) => void }) {
+function QualityTab({ lang, l, progress, today, skillNames, label, findings, onPlateau, ws }: { lang: Lang; l: PracticeLedger; progress: Progress; today: string; skillNames: Record<string, string>; label: (id: string) => string | null; findings: PlateauFinding[]; onPlateau?: (f: PlateauFinding) => void; ws?: WeekSettings }) {
   const [frame, setFrame] = useState<Frame>('week');
-  const [from, to] = rangeOf(frame, today);
+  const [from, to] = rangeOf(frame, today, ws);
   const s = useMemo(() => summarize(l, from, to), [l, from, to]);
   const r = qualityRatio(s);
   const since = addDay(today, -27);
@@ -635,7 +641,10 @@ export function PracticeDiaryScreen({
   onBack,
   onPlateau,
   initialTab,
+  weekSettings,
 }: {
+  /** The learner's week start (Settings): the diary's week is Progress › This week's week (§5.2). */
+  weekSettings?: WeekSettings;
   lang: Lang;
   progress: Progress;
   skillNames: Record<string, string>;
@@ -687,8 +696,8 @@ export function PracticeDiaryScreen({
           </button>
         ))}
       </div>
-      {tab === 'time' && <TimeTab lang={lang} l={l} progress={progress} today={today} skillNames={skillNames} label={label} weeklyTarget={weeklyTarget} onWeekly={onWeekly} multiCourse={multiCourse} />}
-      {tab === 'quality' && <QualityTab lang={lang} l={l} progress={progress} today={today} skillNames={skillNames} label={label} findings={findings} onPlateau={onPlateau} />}
+      {tab === 'time' && <TimeTab lang={lang} l={l} progress={progress} today={today} skillNames={skillNames} label={label} weeklyTarget={weeklyTarget} onWeekly={onWeekly} multiCourse={multiCourse} ws={weekSettings} />}
+      {tab === 'quality' && <QualityTab lang={lang} l={l} progress={progress} today={today} skillNames={skillNames} label={label} findings={findings} onPlateau={onPlateau} ws={weekSettings} />}
       {tab === 'journal' && <JournalTab lang={lang} l={l} progress={progress} label={label} course={course} />}
     </main>
   );
@@ -716,11 +725,12 @@ export function plateausOf(progress: Progress, l: PracticeLedger, today: string,
 }
 
 /** The Progress screen's entry card: this week's time and quality, one tap to the diary. */
-export function DiaryEntryCard({ lang, onOpen, history }: { lang: Lang; onOpen: () => void; /** The synced results: the week's time measured on another device (2026-11-29). */ history?: readonly { sessionId: string; lessonId: string; completedAt: string; durationMs?: number }[] }) {
+export function DiaryEntryCard({ lang, onOpen, history, settings }: { lang: Lang; onOpen: () => void; /** The synced results: the week's time measured on another device (2026-11-29). */ history?: readonly { sessionId: string; lessonId: string; completedAt: string; durationMs?: number }[]; /** The learner's week start (§5.2). */ settings?: Pick<Settings, 'weekStart' | 'weekStartLog' | 'uiLang'> }) {
   const l = useLedger();
   const today = localDay(new Date());
-  const s0 = summarize(l, weekStart(today), today);
-  const s = { ...s0, ms: weekMsWithResults(l, history ?? [], today) };
+  const wk = learnerWeek(l, history ?? [], today, settings);
+  const s0 = summarize(l, wk.start, today);
+  const s = { ...s0, ms: wk.ms };
   const r = qualityRatio(s);
   return (
     <button className="set-card in-entry" onClick={onOpen} data-open-diary="1" data-diary-ms={s.ms}>

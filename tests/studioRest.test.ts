@@ -69,6 +69,7 @@ describe('studio-rest.css', () => {
     const at = main.indexOf("import './studio-rest.css'");
     expect(at).toBeGreaterThan(main.indexOf("import './studio-games.css'"));
     // the app chrome (IA 2026-12-07, studio-chrome.css) is the one layer after it: it wins on Today, Practice, Progress, Me, the nav
-    expect(main.slice(at + 1).replace("import './studio-chrome.css';", '')).not.toMatch(/import '[^']+\.css'/);
+    // …and the design pass's kit (kit.css, SPEC-DESIGN-PASS §4) after the chrome, the very last layer
+    expect(main.slice(at + 1).replace("import './studio-chrome.css';", '').replace("import './kit.css';", '')).not.toMatch(/import '[^']+\.css'/);
   });
 });

@@ -50,7 +50,7 @@ const en = {
   buttons: 'Buttons',
   inputMode: 'Answer by',
   settings: 'Settings',
-  diagnostics: 'Voice check',
+  diagnostics: 'Instruments & devices',
   back: 'Back',
   round: 'Round',
   of: 'of',
@@ -964,7 +964,7 @@ const he: Strings = {
   buttons: 'כפתורים',
   inputMode: 'עונים ב',
   settings: 'הגדרות',
-  diagnostics: 'בדיקת קול',
+  diagnostics: 'כלים וציוד',
   back: 'חזרה',
   round: 'סיבוב',
   of: 'מתוך',
@@ -1861,7 +1861,7 @@ export function recoverySteps(code: AccessErrorCode, lang: Lang, browser: string
     ].filter(Boolean),
     network: ['The speech service could not be reached. Check your connection, then Retry.'],
     'language-unsupported': ['This browser cannot recognize the selected answer language. Switch the answer language in Settings, or use buttons.'],
-    unknown: ['Something unexpected stopped voice input. Retry, or switch to buttons. The Voice check screen shows details.'],
+    unknown: ['Something unexpected stopped voice input. Retry, or switch to buttons. Settings › Instruments & devices shows details.'],
   };
   const H: Record<AccessErrorCode, string[]> = {
     'insecure-context': ['הדף לא נטען בהקשר מאובטח. פתחו אותו דרך ‎https://‎ או ‎http://localhost‎ — לא מקובץ ולא מכתובת http ברשת.'],
@@ -1887,7 +1887,7 @@ export function recoverySteps(code: AccessErrorCode, lang: Lang, browser: string
     ].filter(Boolean),
     network: ['לא ניתן להגיע לשירות הדיבור. בדקו חיבור ונסו שוב.'],
     'language-unsupported': ['הדפדפן לא מזהה את שפת התשובה שנבחרה. החליפו שפה בהגדרות, או עברו לכפתורים.'],
-    unknown: ['משהו לא צפוי עצר את הקלט הקולי. נסו שוב או עברו לכפתורים. מסך "בדיקת קול" מציג פרטים.'],
+    unknown: ['משהו לא צפוי עצר את הקלט הקולי. נסו שוב או עברו לכפתורים. הגדרות › כלים וציוד מציג פרטים.'],
   };
   return (lang === 'he' ? H : E)[code];
 }

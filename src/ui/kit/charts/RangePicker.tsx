@@ -68,6 +68,14 @@ const NAMES: Record<RangePreset, { en: string; he: string }> = {
   range: { en: 'Range', he: 'טווח' },
 };
 
+/** When a not-yet range opens: the days of practice history it needs (progressTime.rangeEnabled). */
+const NEEDS: Partial<Record<RangePreset, number>> = { month: 8, quarter: 31, year: 91, all: 8 };
+function opensText(p: RangePreset, tenure: number, lang: Lang): string {
+  const left = Math.max(1, (NEEDS[p] ?? 0) - tenure);
+  const n = NAMES[p][lang];
+  return lang === 'he' ? `${n} ייפתח בעוד ${left === 1 ? 'יום אחד' : `${left} ימים`} של היסטוריית אימון.` : `${n} opens in ${left} more ${left === 1 ? 'day' : 'days'} of practice history.`;
+}
+
 export function RangePicker({ lang, tenure, today, from, to }: { lang: Lang; /** Days since the first data. */ tenure: number; today: string; /** The days the current range covers. */ from: string; to: string }) {
   const he = lang === 'he';
   const [range, setRange, lesson, setLesson] = useProgressRange();
@@ -75,6 +83,7 @@ export function RangePicker({ lang, tenure, today, from, to }: { lang: Lang; /**
   const [f, setF] = useState(from);
   const [t, setT] = useState(to);
   const [ld, setLd] = useState(lesson ?? '');
+  const [why, setWhy] = useState<RangePreset | null>(null);
   const sinceLesson = !!lesson && range.preset === 'range' && range.from === lesson && range.to === today;
   return (
     <div className="kc-range" data-range={range.preset}>
@@ -82,8 +91,11 @@ export function RangePicker({ lang, tenure, today, from, to }: { lang: Lang; /**
         size="sm"
         label={he ? 'טווח זמן' : 'Time range'}
         value={range.preset}
-        options={RANGE_PRESETS.map((p) => ({ id: p, label: NAMES[p][lang], disabled: !rangeEnabled(p, tenure) }))}
+        options={RANGE_PRESETS.map((p) => ({ id: p, label: NAMES[p][lang], muted: !rangeEnabled(p, tenure) }))}
         onChange={(p) => {
+          // a range the practice does not reach yet stays readable and says when it opens (never a greyed-out mystery)
+          if (!rangeEnabled(p, tenure)) return setWhy(why === p ? null : p);
+          setWhy(null);
           if (p === 'range') {
             setF(from);
             setT(to);
@@ -92,6 +104,11 @@ export function RangePicker({ lang, tenure, today, from, to }: { lang: Lang; /**
           } else setRange({ preset: p });
         }}
       />
+      {why && (
+        <p className="kc-range-why" role="status" data-range-why={why}>
+          {opensText(why, tenure, lang)}
+        </p>
+      )}
       <div className="kc-range-row">
         <b data-range-label="1">{sinceLesson ? (he ? `מאז יום השיעור, ${chartDay(lesson!, lang)}` : `Since your lesson day, ${chartDay(lesson!, lang)}`) : rangeLabel(from, to, lang)}</b>
         {lesson && !sinceLesson && (
