@@ -71,16 +71,21 @@ export function pieceDrillLinks(plan: Pick<PlanState, 'trouble' | 'bps' | 'done'
   return out.sort((a, b) => Number(b.trouble) - Number(a.trouble) || a.from - b.from || (a.tag < b.tag ? -1 : 1));
 }
 
-/** One line per drill: the first passage of each (level, key), at most `max` (the piece page's short list). */
+/** The piece page's short list: one line per drill (its hardest passage, the earliest of those), at most `max`.
+ *  Chosen by trouble, then by how much of the piece the figure fills (its bars over all passages), then its tier;
+ *  shown in bar order. */
 export function linkLines(links: readonly PieceLink[], max = 3): PieceLink[] {
   const seen = new Set<string>();
   const out: PieceLink[] = [];
-  for (const l of links) {
-    const k = `${l.levelId}|${l.key}|${l.minor}`;
+  const bars = new Map<string, number>();
+  for (const l of links) bars.set(l.levelId, (bars.get(l.levelId) ?? 0) + l.to - l.from + 1);
+  const ranked = [...links].sort((a, b) => Number(b.trouble) - Number(a.trouble) || bars.get(b.levelId)! - bars.get(a.levelId)! || b.tier - a.tier || a.from - b.from);
+  for (const l of ranked) {
+    const k = l.levelId;
     if (seen.has(k)) continue;
     seen.add(k);
     out.push(l);
     if (out.length >= max) break;
   }
-  return out;
+  return out.sort((a, b) => a.from - b.from || b.tier - a.tier);
 }

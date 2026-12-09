@@ -49,6 +49,7 @@ import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
+import { LineIcon } from './LineIcon';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { performanceRuns, type CharClass } from '../engine/piece/repState';
@@ -1493,14 +1494,16 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                   return (
                     <li key={`${l.levelId}|${l.key}|${l.minor}`}>
                       <button type="button" className="pc-link" onClick={() => onDrill(l.levelId, l.key, l.minor)} data-piece-link={l.levelId} data-piece-link-key={l.key} data-piece-link-trouble={l.trouble ? '1' : undefined}>
-                        <span className="pc-link-bars">{bars.charAt(0).toUpperCase() + bars.slice(1)}</span>
-                        <span className="pc-link-what" dir="auto">
-                          {TECHNIQUE_NAME[l.tag][lang]} {he ? 'ב־' : 'in '}
-                          <bdi dir="ltr">{chordKeyName(l.key, l.minor)}</bdi>
-                          {' · '}
-                          {levelWord(l.tier, lang)}
+                        <span className="pc-link-text">
+                          <span className="pc-link-what">
+                            {TECHNIQUE_NAME[l.tag][lang]} {he ? 'ב־' : 'in '}
+                            <bdi dir="ltr">{chordKeyName(l.key, l.minor)}</bdi>
+                          </span>
+                          <span className="pc-link-bars">
+                            {bars.charAt(0).toUpperCase() + bars.slice(1)} · {levelWord(l.tier, lang)}
+                          </span>
                         </span>
-                        <Icon k="next" size={16} className="flip-rtl" />
+                        <LineIcon k="chev" size={16} className="c2-chev" />
                       </button>
                     </li>
                   );

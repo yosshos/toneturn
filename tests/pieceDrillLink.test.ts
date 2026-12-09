@@ -50,6 +50,9 @@ describe('pieceDrillLinks', () => {
     const lines = linkLines(ls);
     expect(lines).toHaveLength(3);
     expect(new Set(lines.map((l) => `${l.levelId}|${l.key}`)).size).toBe(3);
+    // the hardest figures make the list, shown in bar order
+    const ranked = linkLines(pieceDrillLinks(plan(), [fig({ tier: 1, from: 0, to: 1, tag: 'leaps', family: 'advanced' }), fig({ tier: 7, from: 8, to: 12, tag: 'scales', family: 'scales' }), fig({ tier: 3 }), fig({ tier: 2, from: 2, to: 9, tag: 'independence', family: 'k-indep' })]));
+    expect(ranked.map((l) => l.tag)).toEqual(['independence', 'alberti', 'scales']);
   });
 });
 
