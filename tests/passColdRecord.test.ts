@@ -1,10 +1,11 @@
 // 2026-12-09 the cold record (ladder.ts coldRecord): misses of the day's check count against EVERY pass path of the one
-// pass definition (itemPass) — the normal 2-day path needs V1's pair of clean checks on two later days (a miss between
-// resets it) and ≥ 2/3 of the last ≤ 6 checks clean; a one-day pass (margin, retention) needs the day's check clean and
+// pass definition (itemPass) — the normal 2-day path needs V1's pair (RECORD_PAIR) of clean checks on two later days (a
+// miss between resets it) and ≥ RECORD_SHARE of the last ≤ RECORD_WINDOW checks clean, at ≥ RECORD_MIN checks (owner
+// 2026-12-09: 3; the numbers below come from the constants, so a rule change is a one-line change); a one-day pass (margin, retention) needs the day's check clean and
 // a spotless record. Before it, the pass log kept only clean takes, so a learner clean 30 % of the time passed (LIVE
 // harness 1.00 at p = 0.3; now 0.36, V1's 0.36).
 import { describe, expect, it } from 'vitest';
-import { coldRecord, itemPass } from '../src/engine/drills/ladder';
+import { RECORD_MIN, RECORD_PAIR, RECORD_SHARE, RECORD_WINDOW, coldRecord, itemPass } from '../src/engine/drills/ladder';
 import type { ItemState } from '../src/engine/drills/types';
 
 const T = 100;
@@ -23,23 +24,42 @@ function st(days: { d: number; check: boolean; bpm?: number; warm?: number }[], 
   return { itemId: 'scales:scale:0:RL:major:o2', key: 0, history: [], passLog, cold, coldSince: at(days[0].d), firstTargetDay: day(days[0].d), ...extra } as unknown as ItemState;
 }
 const pass = (s: ItemState) => itemPass(s, 60, T);
+/** Days 0..n-1 (day 0 = the target's own session, never a counting check). */
+const days = (n: number, check: (d: number) => boolean) => Array.from({ length: n }, (_, d) => ({ d, check: check(d) }));
+/** The fewest clean checks after `misses` counting misses that pass: a clean pair, ≥ RECORD_MIN checks, ≥ RECORD_SHARE of
+ *  the last ≤ RECORD_WINDOW clean. */
+function cleanNeeded(misses: number): number {
+  for (let c = RECORD_PAIR; ; c++) {
+    const w = Math.min(RECORD_WINDOW, misses + c);
+    if (misses + c >= RECORD_MIN && Math.min(c, w) / w >= RECORD_SHARE - 1e-9) return c;
+  }
+}
 
 describe('the normal path rests on the cold record', () => {
   it('one lucky clean check after misses no longer passes', () => {
-    expect(pass(st([{ d: 0, check: false }, { d: 1, check: false }, { d: 2, check: false }, { d: 3, check: true }])).target).toBe(false);
+    expect(pass(st(days(RECORD_MIN + 1, (d) => d === RECORD_MIN))).target).toBe(false);
   });
-  it('a clean pair passes once the record holds 4 checks, 2/3 of them clean (owner 2026-12-09, sessions rule)', () => {
-    // the target's own session (d 0) never counts; 3 later checks are under RECORD_MIN (4)
-    expect(pass(st([{ d: 0, check: false }, { d: 1, check: true }, { d: 2, check: true }, { d: 3, check: true }])).target).toBe(false);
-    expect(pass(st([{ d: 0, check: false }, { d: 1, check: true }, { d: 2, check: true }, { d: 3, check: true }, { d: 4, check: true }]))).toMatchObject({ target: true, by: 'normal' });
+  it('a clean pair passes once the record holds RECORD_MIN checks, RECORD_SHARE of them clean (owner 2026-12-09, sessions rule)', () => {
+    // the target's own session (d 0) never counts; RECORD_MIN - 1 later checks are under RECORD_MIN
+    expect(pass(st(days(RECORD_MIN, (d) => d > 0))).target).toBe(false);
+    expect(pass(st(days(RECORD_MIN + 1, (d) => d > 0)))).toMatchObject({ target: true, by: 'normal' });
+  });
+  it('with RECORD_MIN = 3: miss, clean, clean passes; clean, miss, clean does not (no clean pair)', () => {
+    const run = (checks: boolean[]) => pass(st([{ d: 0, check: false }, ...checks.map((check, i) => ({ d: i + 1, check }))])).target;
+    const pairAtEnd = [...Array(RECORD_MIN - RECORD_PAIR).fill(false), ...Array(RECORD_PAIR).fill(true)];
+    expect(run(pairAtEnd)).toBe(pairAtEnd.filter(Boolean).length / pairAtEnd.length >= RECORD_SHARE - 1e-9);
+    expect(run(Array.from({ length: RECORD_MIN }, (_, i) => i % 2 === 0))).toBe(false);
   });
   it('a miss between the two clean checks resets the pair', () => {
     expect(pass(st([{ d: 0, check: false }, { d: 1, check: true }, { d: 2, check: false }, { d: 3, check: true }])).target).toBe(false);
   });
-  it('the pair needs the share too: ≥ 2/3 of the last ≤ 6 checks clean', () => {
-    const misses = [0, 1, 2, 3].map((d) => ({ d, check: false }));
-    expect(pass(st([...misses, { d: 4, check: true }, { d: 5, check: true }])).target).toBe(false);
-    expect(pass(st([...misses, { d: 4, check: true }, { d: 5, check: true }, { d: 6, check: true }, { d: 7, check: true }])).target).toBe(true);
+  it('the pair needs the share too: ≥ RECORD_SHARE of the last ≤ RECORD_WINDOW checks clean', () => {
+    const M = RECORD_MIN; // counting misses (days 1..M) before the clean run
+    const c = cleanNeeded(M);
+    expect(c, 'a pair alone behind the misses must fall short of the share').toBeGreaterThan(RECORD_PAIR);
+    const rec = (n: number) => st(days(M + 1 + n, (d) => d > M));
+    expect(pass(rec(c - 1)).target).toBe(false);
+    expect(pass(rec(c)).target).toBe(true);
   });
   it('an item with no record (never measured cold) keeps the old rule', () => {
     const s = st([{ d: 0, check: true }, { d: 1, check: true }]);

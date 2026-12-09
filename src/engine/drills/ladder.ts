@@ -249,10 +249,12 @@ const shareOk = (xs: readonly { clean: boolean }[], bar: number): boolean => {
   return w.length > 0 && w.filter((x) => x.clean).length / w.length >= bar - 1e-9;
 };
 /** The 2-session path: two clean independent checks in a row, then ≥ RECORD_SHARE of the last ≤ RECORD_WINDOW of them
- *  clean, at ≥ RECORD_MIN of them. */
+ *  clean, at ≥ RECORD_MIN of them. Owner 2026-12-09: 3 checks (was 4 the same morning) — a learner clean every day
+ *  passes on day RECORD_MIN (day 0 is the target's own session, which never counts). With 3: miss, clean, clean passes
+ *  (pair at the 3rd, 2/3 clean); clean, miss, clean does not (no clean pair yet). */
 export const RECORD_PAIR = 2;
 export const RECORD_SHARE = 2 / 3;
-export const RECORD_MIN = 4;
+export const RECORD_MIN = 3;
 /**
  * The 2-session path's cold half on the record: RECORD_PAIR clean independent checks (independentChecks) in a row later
  * than the session the target was first reached in, a miss between them resets the pair; and ≥ RECORD_SHARE of the last

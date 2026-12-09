@@ -45,7 +45,7 @@ const markBelow = (bpm: number): number => {
  * 2026-12-09: and never above WARM_SHARE of `next` either — the stretch climb lifts the tempo reached far over last time's
  * finish (best ♩149, finish ♩88: one mark under = ♩84, 95 % of the take after it), and a warm-up over WARM_EXCUSE_SHARE
  * (ladder.ts passCold) of the measuring take makes that take no check at all: the cold record then grew only on the days
- * the item came up with no warm-up, and a learner clean every day never reached the 4 independent checks (spiralSweep).
+ * the item came up with no warm-up, and a learner clean every day never reached the RECORD_MIN (ladder.ts) independent checks (spiralSweep).
  */
 export function warmUnder(reached: number, next: number): number {
   const w = warmUpBpm(reached);
