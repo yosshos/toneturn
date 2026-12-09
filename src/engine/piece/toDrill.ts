@@ -20,8 +20,6 @@ const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A',
 export interface ChunkDrillOpts {
   /** One hand only (hands separate, the staged flow's stage 2). */
   hand?: 'R' | 'L';
-  /** A piece marked flexible (rubato.ts): the click fades out after the count-in, the timing is judged on the player's own tempo. */
-  flexible?: boolean;
 }
 
 export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, bpm: number, o: ChunkDrillOpts = {}): Drill {
@@ -55,7 +53,9 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
     meter,
     keySig: FIFTHS_KEY[Math.max(0, Math.min(14, p.fifths + 7))],
     goal: { evenness: false, hands: both, marks: true, lengths: true, ...(changes.length && !o.hand ? { pedal: { style: 'legato' as const, changes } } : {}) },
-    ...(o.flexible ? { click: 'fade' as const } : {}),
+    // Owner 2026-12-09 (In May went silent in bar 3): no click mode here. A flexible piece once took the inner-clock
+    // drill's 'fade' (two bars, then the 1 only, then nothing), unannounced. Every piece take clicks to its end; a
+    // flexible piece is still judged on the player's own tempo (take.ts → rubato.ts).
     ...(o.hand ? { along: notesIn(p, from, to).filter((n) => n.hand !== o.hand).map((n) => ({ beat: n.start, pitch: n.midi })) } : {}),
     startBpm: bpm,
     barBase: Number(p.bars[from]?.number) || from + 1,

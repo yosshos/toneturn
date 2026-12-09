@@ -857,7 +857,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // owner 2026-12-05: every take counts in — one bar, two below ♩ = 60 (a slow bar is long to find the tempo in)
-  const drill = useMemo(() => (task ? withCountIn(inst.drill(chunkDrill(p, sp.id, task.from, task.to, bpm, { ...(hand ? { hand } : {}), flexible: flexible && !untimed })), bpm) : null), [p, sp.id, task?.from, task?.to, bpm, hand, flexible, untimed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drill = useMemo(() => (task ? withCountIn(inst.drill(chunkDrill(p, sp.id, task.from, task.to, bpm, hand ? { hand } : {})), bpm) : null), [p, sp.id, task?.from, task?.to, bpm, hand]); // eslint-disable-line react-hooks/exhaustive-deps
   const whole = useMemo(() => inst.drill(chunkDrill(p, sp.id, 0, p.bars.length - 1, plan.target)), [p, sp.id, plan.target]); // eslint-disable-line react-hooks/exhaustive-deps
   // the score as drawn on this instrument (guitar: one treble staff an octave above the sound; marks keep their indexes)
   const view = useMemo(() => inst.view(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
