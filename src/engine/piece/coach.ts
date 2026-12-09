@@ -904,6 +904,25 @@ function spotFromMemory(s: PlanState): Spot | null {
   // no accuracy known yet today: untimed first when the bars keep failing
   return openSpot(s, lo, hi, block, block.tempo, spotFails(s, lo, hi) >= SPOT_FREE_FAILS);
 }
+/**
+ * A miss AT the passage's musical floor (owner 2026-12-09, the scheduler's rule too): no slower tempo below it — slower
+ * would be harder — so the passage goes untimed (the spot's free pass), then its loop climbs from the floor. Simulated
+ * on "In May": without it the classic coach repeated the floor take (122 misses in a row, no learner reached the piece).
+ * Mutates `s`; false (nothing done) above the floor or inside a spot.
+ */
+function floorFree(s: PlanState, c: Chunk, task: Task, res: RepResult, ev: CoachEvent[]): boolean {
+  if (s.spot || task.tempo > floorOf(s, c)) return false;
+  let errors = 0;
+  for (let b = c.from; b <= c.to; b++) errors += res.barErrors?.[b] ?? 0;
+  const sp = openSpot(s, c.from, c.to, c, c.tempo, true);
+  s.spot = sp;
+  s.loop = null;
+  s.focus = null;
+  s.burst = null;
+  s.warm = [];
+  ev.push({ k: 'spot', from: sp.from, to: sp.to, lo: sp.lo, hi: sp.hi, errors, tempo: sp.tempo, free: true });
+  return true;
+}
 /** Rule 1: a multi-chunk take that failed in a known spot — the spot, at once; the block's tempo is left as it is. */
 function enterSpot(s: PlanState, block: Chunk, k: { lo: number; hi: number; errors: number }, res: RepResult, goal: number, ev: CoachEvent[]) {
   const from = Math.max(block.from, k.lo - 1);
@@ -1111,7 +1130,10 @@ function spotRep(s: PlanState, task: Task, res: RepResult, v: Verdict, ev: Coach
   }
   sp.holds = 0;
   sp.misses++;
-  if (res.acc < SPOT_FREE_BELOW && sp.rounds < SPOT_FREE_ROUNDS) {
+  // far under "almost" (twice at most), or a miss at the musical floor — nothing slower to go to, and never the same
+  // take again at one tempo: an untimed pass after every such miss (the scheduler's rule; In May sim 2026-12-09: capped
+  // at two rounds the loop repeated ♩77 indefinitely)
+  if ((res.acc < SPOT_FREE_BELOW && sp.rounds < SPOT_FREE_ROUNDS) || task.tempo <= floorOf(s, task)) {
     // rule 2 again: far under "almost" in time — untimed once more, then the loop from where it was
     sp.stage = 'free';
     sp.free = 0;
@@ -1335,6 +1357,8 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     }
     grow(s, c, ev);
     if (conc) focusOrSpot(conc, true);
+  } else if (v !== 'almost' && floorFree(s, c, task, res, ev)) {
+    /* a miss at the floor, wherever its errors sat: untimed (the focus could only go slower) */
   } else if (conc) {
     // the errors sat in one chunk: the block a mark slower (§9: never more), and that chunk is worked first
     c.fails = 0;
@@ -1346,7 +1370,8 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     // hides a broken bar): the one rule holds the tempo; the HOLDS_BACK-th "almost" in a row steps back one mark (never
     // the same take twice at one tempo indefinitely)
     c.holds = (c.holds ?? 0) + 1;
-    if (c.holds >= HOLDS_BACK) {
+    if (c.holds >= HOLDS_BACK && floorFree(s, c, task, res, ev)) c.holds = 0;
+    else if (c.holds >= HOLDS_BACK) {
       c.holds = 0;
       c.tempo = downBpm(s, c.tempo, 'one', c);
       ev.push({ k: 'ease', chunk: c.id, tempo: c.tempo });
@@ -1356,7 +1381,9 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     c.fails = 0;
     c.holds = 0;
     c.downs++;
-    if (res.errorBar !== null && res.errorBar !== undefined) {
+    if (floorFree(s, c, task, res, ev)) {
+      /* untimed at the floor */
+    } else if (res.errorBar !== null && res.errorBar !== undefined) {
       // a note problem: the bar with the error, slower, once clean
       s.loop = { chunk: c.id, bar: Math.max(c.from, Math.min(c.to, res.errorBar)), tempo: downBpm(s, c.tempo, 'two', c), clean: 0, takes: 0 };
       ev.push({ k: 'stepBack', chunk: c.id, bar: s.loop.bar, tempo: s.loop.tempo });

@@ -232,6 +232,8 @@ export type BpsGate =
   | { k: 'level'; from: number; to: number; need: number; now: number }
   /** Ready: the session's new-unit cap was reached. */
   | { k: 'nextSession' }
+  /** The level is reached and this session may still open a part: the next take brings the new bars. */
+  | { k: 'openNow' }
   /** Every part open: the run tempo rises after `need` clean runs in a row (`done` so far) … */
   | { k: 'tempoRuns'; need: number; done: number }
   /** … and the next clean run is played at `bpm`. */
@@ -652,7 +654,8 @@ export class Bps {
     }
     const need = this.cfg.eOpen + this.knobs.openShift;
     if (lvl < need) return { k: 'level', from: 0, to: this.openEnd, need: bpmOf(need), now: bpmOf(lvl) };
-    return { k: 'nextSession' };
+    // reached: the next take opens the part unless this session already opened its share (maybeOpen's newMax)
+    return st.sess.openedThisSession < this.knobs.newMax ? { k: 'openNow' } : { k: 'nextSession' };
   }
   /** The goal of the gap and of the visits: the level cap while units are locked, else the target. */
   goal(): number {

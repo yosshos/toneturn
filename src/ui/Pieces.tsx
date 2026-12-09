@@ -412,6 +412,7 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he'): string
       return he ? `תיבות חדשות: ${span} ב־${q(g.need)} (עכשיו ${g.now})` : `New bars when ${span} hit ${q(g.need)} (now ${g.now})`;
     }
     case 'nextSession': return he ? 'תיבות חדשות ייפתחו באימון הבא' : 'New bars open next session';
+    case 'openNow': return he ? 'תיבות חדשות: עכשיו' : 'New bars: now';
     case 'tempoRuns': return he ? `הקצב עולה אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `Tempo up after ${g.need} clean runs (${g.done} so far)`;
     case 'tempoNext': return he ? `הקצב עולה: הריצה הבאה ב־${q(g.bpm)}` : `Tempo up: the next run at ${q(g.bpm)}`;
   }
@@ -881,7 +882,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   /** The share of the piece's written bars that is playable (a played-out repeat counts once; owner 2026-12-09). */
   const playable = useMemo(() => playableOf(mastery, writtenMap(plan, p.bars.length)), [mastery, plan, p.bars.length]);
   /** 2026-12-09: what opens the next part or raises the run tempo (one line under the reason line). */
-  const gate = useMemo(() => gateLine(balancedGate(plan), p, lang), [plan, p, lang]);
+  // ...from the plan the take just saved: while the result waits on screen the shown plan is still the one before the
+  // take (owner In May 2026-12-09: "New bars when 1–4 hit ♩60 (now 45)" right after a free pass had opened them)
+  const [saved, setSaved] = useState<PlanState | null>(null);
+  useEffect(() => setSaved(null), [plan]);
+  const gate = useMemo(() => gateLine(balancedGate(saved ?? plan), p, lang), [saved, plan, p, lang]);
   /** "After one run" is on offer before a balanced visit's first take. */
   const canDefer = useMemo(() => isBalanced(plan) && !!task?.bps && !task.bps.zoom && balancedDefer(plan).ok, [plan, task]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
@@ -1139,6 +1144,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     setLine(ln);
     setIssue(o.take ? null : (o.issue ?? null));
     save(pl, fl);
+    setSaved(pl);
     beatAt.current = null;
     waitBeat.current = null;
     tint(null);

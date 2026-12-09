@@ -3,7 +3,8 @@
 // (quarters, its derived ♩96). PIECE_SIM_PRINT=1 prints the table. The simulated learner has no "too slow is harder"
 // term (its clean chance only rises as the tempo falls), so the floor can only cost it here: the check is that it costs
 // little where the floor binds, and nothing where it does not. 2026-12-09 (8 seeds): minuet A 542 → 538 min, B 443 → 451;
-// In May B 320 → 374 min, struggle 11 % → 57 % (a miss at the floor now goes to an untimed pass).
+// In May B 320 → 374 min, struggle 11 % → 57 % (a miss at the floor now goes to an untimed pass); In May A 315 → 295 min,
+// reach 1.00 → 0.85 (0.00 before the classic coach's untimed fallback at the floor).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml } from '../src/engine/piece/score';
@@ -36,10 +37,11 @@ describe('the musical floor in the simulation', () => {
         const a = pooled(sh, pol, true);
         if (process.env.PIECE_SIM_PRINT)
           console.log(`${name} ${pol}: minutes ${b.minutes.toFixed(0)} → ${a.minutes.toFixed(0)}, reached ${b.reached.toFixed(2)} → ${a.reached.toFixed(2)}, struggle ${(b.struggle * 100).toFixed(1)}% → ${(a.struggle * 100).toFixed(1)}%, longest miss run ${b.missRun.toFixed(1)} → ${a.missRun.toFixed(1)}`);
-        // (the classic coach, A — run in the app only for backward chaining — has no untimed escape at the floor: on "In May"
-        // its simulated learners, who start at 55 % of the target and learn only within +10 % of their clean tempo, never
-        // reach the ♩77 floor. 2026-12-09: 315 → 1050 minutes, none reached. Left out of the check; see the report.)
-        if (!(name === 'in-may' && pol === 'A')) expect(a.reached).toBeGreaterThanOrEqual(b.reached - 0.05);
+        // In May on the classic coach (A, the app's backward-chaining plans): a miss at the floor goes untimed (floorFree,
+        // spotRep); 2026-12-09 reach 0.00 → 0.85, 315 → 295 min. Its hard-spot learners still stall at the ♩77 floor (the
+        // sim learner learns only near its clean tempo and has no "too slow is harder" term) — the check holds that gain.
+        if (name === 'in-may' && pol === 'A') expect(a.reached).toBeGreaterThanOrEqual(0.8);
+        else expect(a.reached).toBeGreaterThanOrEqual(b.reached - 0.05);
       }
     });
 });
