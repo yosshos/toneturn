@@ -124,7 +124,7 @@ export interface CoachState {
    * (2 & 4 first when jazz is the main style). `lv` on item `id` (another item starts one level lower), clean takes at
    * it (`run`), and `hold`: the next take keeps the tempo with the thinner click. Absent = off (a teacher's "exactly this").
    */
-  thin?: { lv: number; id?: string; run: number; jazz?: boolean; hold?: boolean };
+  thin?: { lv: number; id?: string; run: number; jazz?: boolean; hold?: boolean; /** thinned takes on the held item (keyCoach THIN_TAKES) */ n?: number };
   /**
    * PM §15.2 class H (C23): the run asks the one offer gate — `inst` for its learner, `from` the start rule's level
    * (background / level test) of the family the run started in. Absent = no gate (walks, key sessions, older saves).

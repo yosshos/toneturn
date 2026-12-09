@@ -53,6 +53,8 @@ export const WARM_TAKES = 2;
 export const ALMOSTS_BACK = 3;
 /** Takes on one tempo step without passing before it counts as today's limit (review 3, #3). */
 export const STEP_TAKES = 6;
+/** Owner 2026-12-09: at most this many thinned-click takes after a stage's target (and its stretch climb), then on. */
+export const THIN_TAKES = 3;
 /** Misses at the lowest tempo before the coach changes the task (hands separately, free time), then lets it be (#5). */
 export const FLOOR_MISSES = 4;
 /** No ♩ below this (B2): the metronome's lowest mark. */
@@ -146,8 +148,9 @@ export interface KsState {
    *  warm-up's place — clean: the warm-up ends and the visit goes on; missed: the warm-up from its own pulse (this one). */
   /** Owner 2026-12-09 (stages.ts STRETCH): a clean review / measuring take at or above the goal climbs on — `left`
    *  takes, each a step faster, then the visit goes on as it would have (`then`: the next stage, -1 = leave, 'reach': the
-   *  speed stage's target reached — the stage is done). */
-  stretchRun?: { left: number; then: number | 'reach' } | null;
+   *  speed stage's target reached — the stage is done; `goal`: the pulse the target was reached at, where the thinned
+   *  click runs after the climb, owner 2026-12-09). */
+  stretchRun?: { left: number; then: number | 'reach'; goal?: Pulse } | null;
   /** The visit was just resumed (resumeVisit): its first climb step keeps the note value. */
   resumed?: boolean;
   coldCheck?: { /** missed: back to this pulse (0: the one tempo rule's drop from the take) */ nps: number; per?: number; /** Owner Q42: the take at last time's tempo when the item is not due — a working
@@ -1345,23 +1348,32 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
    * one level thinner (another item enters one below the level reached); false: it moves on as before (no thinning here,
    * a drill that can't thin, a teacher's "!", the closing, a review, a probe, or the takes on this tempo used up).
    */
-  const thinStart = (): boolean => {
+  const thinStart = (goal?: Pulse): boolean => {
     const t = c.thin;
-    if (!t || s.closing || ks.closing || ks.review || ks.warmLeft > 0 || take.probe || ks.stepTakes >= STEP_TAKES || !thinnable(stageDrill(level, c.spec))) return false;
+    if (!t || s.closing || ks.closing || ks.review || ks.warmLeft > 0 || take.probe || (!goal && ks.stepTakes >= STEP_TAKES) || !thinnable(stageDrill(level, c.spec))) return false;
     const lad = thinLadder(t);
     const ent = Math.max(1, Math.min(lad.length - 1, t.id === d.itemId ? t.lv : t.lv - 1));
-    c.thin = { ...t, id: d.itemId, lv: ent, run: 0, hold: true };
+    c.thin = { ...t, id: d.itemId, lv: ent, run: 0, n: 0, hold: true };
     // the stage is reached: saved on the item now (the thin takes are extra; a visit that ends meanwhile keeps the pass)
     if (s.code !== 'run') saveMark(withStage(items[d.itemId] ?? newItem(d), s.code));
-    dir = ['target', 'sameTempo', CLICK_PHRASE[lad[ent]]];
+    if (goal) {
+      // owner 2026-12-09: after the stretch climb — back to the goal tempo (not the stretched one), the click thinner;
+      // one phrase for the change (the tempo shows on screen)
+      setPulse(fam, c, goal.nps, goal.per);
+      tempo = true;
+      dir = [CLICK_PHRASE[lad[ent]]];
+    } else dir = ['target', 'sameTempo', CLICK_PHRASE[lad[ent]]];
     return true;
   };
-  /** A take at the target with the click thinned: clean → one level thinner (the raise), a miss → one level back,
-   *  "almost" holds; the ladder done, a miss at the full click, or the takes on this tempo used up → on, as at the target. */
+  /** A take at the target with the click thinned: clean → one level thinner (the raise), a miss → one level back (not
+   *  tempo), "almost" holds; the ladder done, THIN_TAKES thinned takes (owner 2026-12-09), a miss at the full click, or the
+   *  takes on this tempo used up → on, as at the target. */
   const thinTake = (at: number, here: Pulse): void => {
-    const t = c.thin!;
+    const t0 = c.thin!;
+    const t = { ...t0, n: (t0.n ?? 0) + 1 };
+    c.thin = t;
     const lad = thinLadder(t);
-    const out = ks.stepTakes >= STEP_TAKES;
+    const out = ks.stepTakes >= STEP_TAKES || t.n >= THIN_TAKES;
     const done = () => {
       c.thin = { ...t, hold: false };
       reachDone(false);
@@ -1629,7 +1641,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       if (!(take.bpm >= itemTargetBpm(d) - 0.5 || at >= targetNps(level, d) - 1e-6)) return false;
       const up = upFrom(at, per);
       if (up <= at + 1e-9) return false;
-      ks.stretchRun = { left: STRETCH_RUN, then };
+      ks.stretchRun = { left: STRETCH_RUN, then, ...(then === 'reach' ? { goal: here } : {}) };
       setPulse(fam, c, up, per);
       dir = ['faster'];
       tempo = true;
@@ -1651,8 +1663,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         tempo = true;
       } else {
         ks.stretchRun = null;
-        if (r.then === 'reach') reachDone(false);
-        else if (r.then >= 0) enterAnnounce(r.then);
+        // owner 2026-12-09: the climb done — the thinned click at the goal tempo, one rung per clean take, then on
+        if (r.then === 'reach') {
+          if (!(r.goal && thinStart(r.goal))) reachDone(false);
+        } else if (r.then >= 0) enterAnnounce(r.then);
         else leave = 'done';
       }
     } else if (ks.coldCheck && !ks.coldCheck.stay) {

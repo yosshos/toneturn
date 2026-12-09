@@ -2,6 +2,9 @@
 // clean take, the next takes on it hold the target and thin the click (coach.ts's ladders; 2 & 4 first when jazz is the
 // main style), one step per clean take — the raise is the thinner click (isRaise). A miss steps back one level; another
 // item enters one level below the one reached; a teacher's "!" (exact) never thins; the ladder done, the item moves on.
+// Owner 2026-12-09 (both, in this order): a non-rotating stage that reaches its target first climbs the stretch run
+// (STRETCH_RUN takes, each a step faster), then the thinned click runs back at the goal tempo, one rung per clean take
+// (a miss: one rung back, not tempo), at most THIN_TAKES takes or to the last rung, then the next form.
 // The REAL ladder (keySessionLadder) and the REAL coach (coachStart / coachTake / coachAfter) with scripted players.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, writeFileSync } from 'fs';
@@ -13,11 +16,12 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
-import { keySessionLadder, STRETCH, subDrill } from '../src/engine/drills/stages';
-import { CLICK_PHRASE, clickLine, isRaise } from '../src/engine/drills/keyCoach';
+import { keySessionLadder, STRETCH_RUN, subDrill } from '../src/engine/drills/stages';
+import { CLICK_PHRASE, clickLine, isRaise, THIN_TAKES } from '../src/engine/drills/keyCoach';
 import { coachPhraseList, PHRASES } from '../src/engine/drills/coachPhrases';
 import { voiceKey } from '../src/speech/voice/manifest';
-import { clickPlan } from '../src/engine/drills/timeline';
+import { clickNotice, clickPlan, innerClockHeld } from '../src/engine/drills/timeline';
+import type { NoteResult } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 
 const fams = families('piano');
@@ -113,7 +117,7 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     }
   });
 
-  it('E major, T5, jazz the main style: after "Target reached" the same tempo with 2 & 4, then 1 & 3, 1 only, a bar on / a bar off', () => {
+  it('E major, T5, jazz the main style: after "Target reached" the same tempo with 2 & 4, then 1 & 3, 1 only (THIN_TAKES)', () => {
     const { rows } = run({ tier: 5, root: 4, jazz: true, player: () => 'perfect' });
     const ph = phases(rows);
     // KS_TRACE=<file>: the session take by take (tempo and click per take)
@@ -124,7 +128,8 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     expect(first[0].click).toBe('all');
     expect(first[0].line).toMatch(/Target reached\. Same tempo\. The click only on 2 and 4\./);
     expect(first[0].sayHe).toMatch(/הקליק רק על 2 ו־4/);
-    expect(first.slice(1).map((r) => r.click)).toEqual(['24', '13', 'one', 'gap']);
+    expect(THIN_TAKES).toBe(3);
+    expect(first.slice(1).map((r) => r.click)).toEqual(['24', '13', 'one']);
     // the same tempo throughout (no climb past the target), each one a raise by the extended rule
     for (let k = 1; k < first.length; k++) {
       expect(first[k].bpm).toBe(first[0].bpm);
@@ -147,34 +152,74 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     const { rows } = run({ tier: 5, root: 4, player: () => 'perfect' });
     const ph = phases(rows);
     expect(ph.length).toBeGreaterThan(0);
-    expect(ph[0].slice(1).map((r) => r.click)).toEqual(['13', '24', 'one', 'gap']);
+    expect(ph[0].slice(1).map((r) => r.click)).toEqual(['13', '24', 'one']);
     expect(ph[0][0].line).toMatch(/Same tempo\. The click only on 1 and 3\./);
   });
 
   it('another item enters one level below the level reached on the item before', () => {
-    // ed19c5650 (stretch on, owner 2026-12-09): a non-rotating stage reaching its target now climbs the stretch run instead
-    // of thinning, so a perfect run thins only once; the entry rule is pinned with the stretch off (the switch), and the
-    // stretch-on run below shows the climb that replaced the second phase
-    const was = STRETCH.on;
-    STRETCH.on = false;
-    try {
-      for (const jazz of [true, false]) {
-        const lad = thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined);
-        const { rows } = run({ tier: 5, root: 4, jazz, player: () => 'perfect' });
-        const ph = phases(rows);
-        expect(ph.length).toBeGreaterThan(1);
-        for (let k = 1; k < ph.length; k++) {
-          const last = lad.indexOf(ph[k - 1][ph[k - 1].length - 1].click);
-          const ent = lad.indexOf(ph[k][1].click);
-          expect(ent, `phase ${k}`).toBe(ph[k][1].item === ph[k - 1][1].item ? Math.max(1, last) : Math.max(1, last - 1));
-        }
+    // (the stretch climb is on: the thinning runs after it, so a perfect run thins on every stage it reaches)
+    for (const jazz of [true, false]) {
+      const lad = thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined);
+      const { rows } = run({ tier: 5, root: 4, jazz, player: () => 'perfect' });
+      const ph = phases(rows);
+      expect(ph.length).toBeGreaterThan(1);
+      for (let k = 1; k < ph.length; k++) {
+        const last = lad.indexOf(ph[k - 1][ph[k - 1].length - 1].click);
+        const ent = lad.indexOf(ph[k][1].click);
+        expect(ent, `phase ${k}`).toBe(ph[k][1].item === ph[k - 1][1].item ? Math.max(1, last) : Math.max(1, last - 1));
       }
-    } finally {
-      STRETCH.on = was;
     }
-    const { rows } = run({ tier: 5, root: 4, player: () => 'perfect' });
-    expect(phases(rows).length).toBeGreaterThan(0);
-    expect(rows.some((r) => r.take.stretch)).toBe(true);
+  });
+
+  it('owner 2026-12-09: a perfect run on a non-rotating stage — stretch climb, then the thinned click at the goal tempo, then the next form', () => {
+    for (const jazz of [true, false]) {
+      const lad = thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined);
+      const { rows } = run({ tier: 5, root: 4, jazz, player: () => 'perfect' });
+      // the thin phases that follow a stretch climb (the row before the first thinned take is a stretch take)
+      const after = phases(rows).filter((ph) => ph[0].take.stretch);
+      expect(after.length, `jazz ${jazz}`).toBeGreaterThan(0);
+      for (const ph of after) {
+        const thin = ph.slice(1);
+        const item = thin[0].item;
+        const i0 = thin[0].n - 1;
+        // the stretch: STRETCH_RUN takes on the item (variation takes between them aside), each a step faster, all above
+        // the goal tempo; the take before them reached the goal at the tempo the click then thins at
+        const own = rows.slice(0, i0).filter((r) => r.item === item);
+        const climb = own.slice(-STRETCH_RUN);
+        expect(climb.every((r) => r.take.stretch), `#${thin[0].n}`).toBe(true);
+        for (let k = 1; k < climb.length; k++) expect(climb[k].nps).toBeGreaterThan(climb[k - 1].nps);
+        const goal = own[own.length - STRETCH_RUN - 1];
+        expect(goal.take.stretch).toBeFalsy();
+        expect(goal.nps).toBeCloseTo(thin[0].nps, 6);
+        expect(climb[0].nps).toBeGreaterThan(thin[0].nps);
+        // the thinned click: one rung per clean take at the goal tempo, at most THIN_TAKES, no stretch flag, one phrase
+        // for the change back (the click line, the tempo shown)
+        expect(thin.length).toBeLessThanOrEqual(THIN_TAKES);
+        for (let k = 0; k < thin.length; k++) {
+          expect(thin[k].nps).toBeCloseTo(thin[0].nps, 6);
+          expect(thin[k].take.stretch).toBeFalsy();
+          if (k) expect(lad.indexOf(thin[k].click)).toBe(lad.indexOf(thin[k - 1].click) + 1);
+        }
+        expect(ph[0].line).toMatch(new RegExp(`^\\S+\\. ${clickLine(thin[0].click).en.replace(/[.&]/g, (x) => `\\${x}`)} ♩`));
+        // the ladder done or THIN_TAKES used: the next take is the next form, with the full click
+        expect(thin.length === THIN_TAKES || thin[thin.length - 1].click === lad[lad.length - 1]).toBe(true);
+        const next = rows[thin[thin.length - 1].n];
+        expect(next.click).toBe('all');
+        expect(next.item === item && Math.abs(next.nps - thin[0].nps) < 1e-6).toBe(false);
+      }
+    }
+  });
+
+  it('thinned takes carry the click notice and earn inner-clock credit', () => {
+    const { rows } = run({ tier: 5, root: 4, jazz: true, player: () => 'perfect' });
+    const thinned = rows.filter((r) => r.click !== 'all');
+    expect(thinned.length).toBeGreaterThan(3);
+    for (const r of thinned) {
+      const d = r.take.drill;
+      expect(clickNotice(d), `#${r.n}`).not.toBeNull();
+      const perNote = d.notes.map((n) => ({ exp: n, played: { pitch: n.pitch, on: 0, vel: 64 }, dev: 0, ok: true }) as unknown as NoteResult);
+      expect(innerClockHeld(d, { verdict: 'clean', bpm: r.take.bpm, perNote }), `#${r.n} ${r.click}`).toBe(true);
+    }
   });
 
   it('a miss steps back one level; the next clean take climbs the ladder again', () => {
@@ -190,8 +235,31 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     const i = rows.findIndex((r) => r.click === '13' && r.grade === 'miss');
     expect(i).toBeGreaterThan(0);
     expect(rows[i].line).toMatch(/Not yet\. The click only on 2 and 4\./);
+    // one rung back, not tempo
     expect(rows[i + 1]).toMatchObject({ item: rows[i].item, bpm: rows[i].bpm, click: '24' });
-    expect(rows[i + 2]).toMatchObject({ item: rows[i].item, bpm: rows[i].bpm, click: '13' });
+    // the third thinned take (THIN_TAKES) done: the next form, the full click
+    expect(rows[i + 2].click).toBe('all');
+    expect(rows[i + 2].item === rows[i].item && rows[i + 2].bpm === rows[i].bpm).toBe(false);
+  });
+
+  it('a miss on a thinned rung after the stretch climb drops back one rung at the goal tempo, not the stretched one', () => {
+    let missed = false;
+    let stretched = false;
+    const p: Player = (t) => {
+      if (t.stretch) stretched = true;
+      if (!missed && stretched && !t.stretch && t.thin && t.thin !== 'all') {
+        missed = true;
+        return 'miss';
+      }
+      return 'perfect';
+    };
+    const { rows } = run({ tier: 5, root: 4, player: p });
+    const i = rows.findIndex((r) => r.grade === 'miss');
+    expect(i).toBeGreaterThan(0);
+    const lad = thinLadder(undefined);
+    const back = lad[lad.indexOf(rows[i].click) - 1];
+    expect(rows[i + 1]).toMatchObject({ item: rows[i].item, bpm: rows[i].bpm, per: rows[i].per, click: back });
+    expect(rows[i + 1].take.stretch).toBeFalsy();
   });
 
   it('a teacher\'s "!" (exact, as the calibration assignments are) never thins', () => {

@@ -57,7 +57,11 @@ interface Row {
   sayHe: string;
   /** The click of the take (owner 2026-11-29: it thins at the target). */
   click: ThinClick;
+  /** A stretch-climb take (owner 2026-12-09: past the goal; the thinned click then runs back at the goal tempo). */
+  stretch: boolean;
 }
+/** Owner 2026-12-09: after the stretch climb the thinned click runs at the goal tempo — the one planned step down. */
+const backToGoal = (a: Row, b: Row): boolean => a.stretch && !b.stretch && b.click !== 'all' && a.item === b.item;
 
 function run(opts: { tier: number; player: Player; minutes?: number; items?: Record<string, ItemState>; maxTakes?: number; now?: number; root?: number; skilled?: boolean }) {
   const items: Record<string, ItemState> = { ...(opts.items ?? {}) };
@@ -91,7 +95,7 @@ function run(opts: { tier: number; player: Player; minutes?: number; items?: Rec
     const sp = d.spec as { hands: string; octaves?: number; motion?: string };
     // the straight ladder only: a variation take (variation.ts: a dynamics lens, an approach lick) is on its own item and
     // never part of the climb these invariants read (tests/variationSweep.test.ts checks it)
-    if (!t.variation) rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' '), click: t.thin ?? 'all' });
+    if (!t.variation) rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' '), click: t.thin ?? 'all', stretch: !!t.stretch });
     c = nx.state;
     if (nx.end) {
       ended = true;
@@ -234,7 +238,7 @@ describe('key session 2: the simulator', () => {
       const p = rows.filter((r) => r.nps > 0 && !r.closing);
       for (let k = 1; k < p.length; k++) {
         const [a, b] = [p[k - 1], p[k]];
-        if (a.item !== b.item || a.chal || b.chal) continue;
+        if (a.item !== b.item || a.chal || b.chal || backToGoal(a, b)) continue;
         expect(b.nps, `${g} #${b.n}`).toBeLessThanOrEqual(a.nps * (1 + stepCap(a.nps)) + 1e-6);
         if (a.kind === 'speed' && b.kind === 'speed') expect(b.nps, `${g} #${b.n}`).toBeGreaterThanOrEqual(a.nps - 1e-6);
       }
@@ -459,7 +463,7 @@ describe('key session: owner 2026-11-26 (the same thing three days at ♪54)', (
     const { rows } = run({ tier: 0, player: tight, maxTakes: 12 });
     const pulsed = rows.filter((r) => r.nps > 0);
     for (let k = 1; k < pulsed.length; k++) {
-      if (pulsed[k].closing || pulsed[k].visit !== pulsed[k - 1].visit || pulsed[k].chal || pulsed[k - 1].chal || pulsed[k].ckey !== pulsed[k - 1].ckey) continue;
+      if (pulsed[k].closing || pulsed[k].visit !== pulsed[k - 1].visit || pulsed[k].chal || pulsed[k - 1].chal || pulsed[k].ckey !== pulsed[k - 1].ckey || backToGoal(pulsed[k - 1], pulsed[k])) continue;
       expect(pulsed[k].nps, `#${pulsed[k].n}`).toBeGreaterThan(pulsed[k - 1].nps - 1e-6);
       expect(pulsed[k].nps, `#${pulsed[k].n}`).toBeLessThanOrEqual(pulsed[k - 1].nps * (1 + stepCap(pulsed[k - 1].nps)) + 1e-6);
     }
@@ -545,7 +549,7 @@ describe('fast tempi (spec review 2026-11-28): a clean take is never followed by
       for (let k = 1; k < p.length; k++) {
         const [a, b] = [p[k - 1], p[k]];
         if (a.item !== b.item || a.code !== b.code || a.kind !== 'speed' || a.chal || b.chal || a.closing !== b.closing || a.probe) continue;
-        if ((a.bpm ?? 0) >= MAELZEL[MAELZEL.length - 1] || /Target reached|best for now/i.test(a.line + a.said)) continue;
+        if ((a.bpm ?? 0) >= MAELZEL[MAELZEL.length - 1] || /Target reached|best for now/i.test(a.line + a.said) || backToGoal(a, b)) continue;
         // raise = tempo up OR click thinner at the target (owner 2026-11-29, isRaise): a thinned take is not a stall
         if (!isRaise({ nps: a.nps, thin: a.click }, { nps: b.nps, thin: b.click })) held.push(`day ${day} #${b.n} ${b.code} ♩${a.bpm}/${a.per} → ♩${b.bpm}/${b.per} "${a.said}"`);
       }
