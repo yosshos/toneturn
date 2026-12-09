@@ -70,7 +70,13 @@ describe('études: linked to a technique family in the Technique area', () => {
   const techFams = COURSE_SECTIONS.keys!.find((s) => s.id === 'technique')!.families as string[];
   it('every étude family is a keys Technique family', () => {
     for (const f of ETUDE_FAMILIES) expect(techFams, f).toContain(f);
-    for (const f of Object.values(TAG_FAMILY)) expect(techFams, f).toContain(f!);
+    // SPEC-REPERTOIRE-READING §2.9 (b): Alberti feeds Solo piano (accomp) and voicing Touch (control), by the drills' own
+    // homes; every other tag a Technique family
+    const home: Record<string, string> = { alberti: 'accomp', voicing: 'control' };
+    for (const [t, f] of Object.entries(TAG_FAMILY)) {
+      if (home[t]) expect(f).toBe(home[t]);
+      else expect(techFams, f).toContain(f!);
+    }
   });
   it('seeded études have a family and are listed under it', () => {
     // the piano's études (a guitar étude has no keys technique family yet: schema.ts)

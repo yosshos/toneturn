@@ -50,6 +50,9 @@ export const TECHNIQUE_TAGS = [
   'shifts',
   'campanella',
   'barre',
+  // SPEC-REPERTOIRE-READING §2.9 (a): appended for the passage detector (ids are never changed)
+  'cross-rhythm',
+  'polyphony-hand',
 ] as const;
 export type TechniqueTag = (typeof TECHNIQUE_TAGS)[number];
 
@@ -81,6 +84,8 @@ export const TECHNIQUE_NAME: Record<TechniqueTag, Bi> = {
   shifts: { en: 'Position shifts', he: 'מעברי פוזיציה' },
   campanella: { en: 'Campanella', he: 'קמפנלה' },
   barre: { en: 'Barré', he: 'בארה' },
+  'cross-rhythm': { en: 'Cross-rhythm', he: 'פוליריתמיקה' },
+  'polyphony-hand': { en: 'Two voices in one hand', he: 'שני קולות ביד אחת' },
 };
 
 /**
@@ -104,6 +109,11 @@ export const TAG_FAMILY: Partial<Record<TechniqueTag, FamilyId>> = {
   octaves: 'advanced',
   counterpoint: 'k-indep',
   independence: 'k-indep',
+  // SPEC-REPERTOIRE-READING §5: alberti and voicing were unmapped; the two appended tags
+  alberti: 'accomp',
+  voicing: 'control',
+  'cross-rhythm': 'k-indep',
+  'polyphony-hand': 'k-indep',
 };
 /** The technique families an étude may be linked to (keys course, Technique area). */
 export const ETUDE_FAMILIES: FamilyId[] = ['fingers', 'scales', 'arpeggios', 'advanced', 'k-indep'];
@@ -164,6 +174,10 @@ export interface LibraryMeta {
   tempo?: number;
   /** Études: the technique family (default: the first tag that maps into a technique family). */
   family?: FamilyId;
+  /** SPEC-REPERTOIRE-READING §2.9 (a) / §5: hand-checked technique passages (piece bar indexes, performance order). They
+   *  override the detector's spans (content/library/techSpans.ts, generated) where both exist; `by` and `at` say who
+   *  checked them and when. Absent = the detector's spans only. */
+  techSpans?: { from: number; to: number; hand: 'R' | 'L' | 'RL'; tag: TechniqueTag; by: string; at: string }[];
   notes: NoteSource;
 }
 
