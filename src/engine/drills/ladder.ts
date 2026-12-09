@@ -8,7 +8,7 @@ export { tempoBand, npsOf, bandOfBpm } from './analyze';
 import { tallyChannel, type Channel } from './channel';
 import { hasDrawTable } from './switchLines';
 import { localDayOf } from '../localDay';
-import { COLD_GAP_MS, INDEPENDENT_GAP_MS, isCold, sessionCounts, sessionsOf } from '../measureSession';
+import { COLD_GAP_MS, INDEP, independentCheck, isCold, sessionCounts, sessionsOf } from '../measureSession';
 import { LADDER_LINES } from './coachPhrases';
 import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
 import { reachedOf } from './reached';
@@ -83,7 +83,20 @@ export const WARM_EXCUSE_SHARE = 0.85;
  */
 export const passCold = (x: { bpm: number; cold?: true; wu?: number }): boolean => !!x.cold || (x.wu !== undefined && x.wu > 0 && x.wu <= WARM_EXCUSE_SHARE * x.bpm + 1e-9);
 /** Cold takes kept per item. */
-const COLD_CAP = 60;
+export const COLD_CAP = 60;
+/**
+ * The record's cap (COLD_CAP): over it, the oldest entry that is not an independent check goes first — the 2-session
+ * path's share counts every independent check since the first target, and at ≤ 1 a day (INDEP.gapH) 60 of them are
+ * months of practice, so a heavy user's many sessions never push one out (recordTrimSweep).
+ */
+export function capRecord<T extends { ind?: boolean }>(xs: T[]): T[] {
+  const out = [...xs];
+  while (out.length > COLD_CAP) {
+    const k = out.findIndex((x) => !x.ind);
+    out.splice(k >= 0 ? k : 0, 1);
+  }
+  return out;
+}
 /** Take times kept per item (sessions are derived from them). */
 const TAKE_CAP = 300;
 
@@ -134,9 +147,6 @@ export interface PassRules {
   coldRecord?: boolean;
 }
 
-/** The cold record's share bar and window (SPEC-HOLISTIC-2 §1.6 V1: ≥ 2/3 of the last ≤ 6 checks). */
-export const RECORD_SHARE = 2 / 3;
-export const RECORD_WINDOW = 6;
 const ALL_RULES: Required<PassRules> = { normal: true, margin: true, retain: true, warmExcuse: true, coldRecord: true };
 
 /**
@@ -150,8 +160,9 @@ export function coldRecord(st: ItemState, targetBpm: number, rules: PassRules = 
   const key = sessionKeyOf(st);
   const seen = new Set<string>();
   const out: RecordEntry[] = [];
-  const all: { at: string; bpm: number; clean: boolean; wu?: number }[] = [...(st.cold ?? []), ...(st.checks ?? [])];
-  // every take time the item knows (its take log, else its logged takes): the rest before a session
+  const all: { at: string; bpm: number; clean: boolean; wu?: number; ind?: boolean }[] = [...(st.cold ?? []), ...(st.checks ?? [])];
+  // independent: stamped when written (measureSession.ts independentCheck); an older entry — a rested start from every
+  // take time the item knows (its take log, else its logged takes)
   const times = [...new Set([...(st.takeLog ?? []), ...(st.passLog ?? []), ...all].map((x) => x.at))].sort();
   const restedAt = (s: string): boolean => {
     let prev: string | undefined;
@@ -159,7 +170,7 @@ export function coldRecord(st: ItemState, targetBpm: number, rules: PassRules = 
       if (t < s) prev = t;
       else break;
     }
-    return !prev || Date.parse(s) - Date.parse(prev) >= __PASSRES.gapH * 3_600_000 - 1e-6;
+    return !prev || Date.parse(s) - Date.parse(prev) >= INDEP.quietH * 3_600_000 - 1e-6;
   };
   for (const c of all.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
     if (c.bpm < PASS_SHARE * targetBpm - 1e-9) continue;
@@ -168,7 +179,7 @@ export function coldRecord(st: ItemState, targetBpm: number, rules: PassRules = 
     const s = key(c.at);
     if (seen.has(s)) continue;
     seen.add(s);
-    out.push({ s, at: c.at, clean: c.clean, bpm: c.bpm, rest: restedAt(s) });
+    out.push({ s, at: c.at, clean: c.clean, bpm: c.bpm, rest: c.ind ?? restedAt(s) });
   }
   return out;
 }
@@ -178,7 +189,7 @@ export interface RecordEntry {
   at: string;
   clean: boolean;
   bpm: number;
-  /** The session began after ≥ INDEPENDENT_GAP_H without a take of the item (a rested check: independentChecks). */
+  /** An independent check (measureSession.ts independentCheck): `ind` as written, else a rested start. */
   rest?: boolean;
 }
 
@@ -215,36 +226,45 @@ export function sessionKeyOf(st: ItemState): ((at: string) => string) & { counts
 }
 
 /**
- * The record's independent checks (owner 2026-12-09, sessions): a session's check less than INDEPENDENT_GAP_H after the
- * last independent one shares that day's form (the harness, 28 days: a learner clean 30 % of the time passed in 59 % of
- * runs with two sessions a day 3 h apart, against 36 % with one a day) — it is neither hit nor miss for the 2-session path's
- * pair and share; a session still counts as a session everywhere else (3 clean takes in 2 sessions, the measuring takes,
- * a one-session pass's own check).
+ * The record's independent checks (owner 2026-12-09, sessions; measureSession.ts independentCheck — a rested start ≥ 20 h
+ * after the last independent check): any other session's check shares that day's form — it is neither hit nor miss for
+ * the 2-session path's pair and share; a session still counts as a session everywhere else (3 clean takes in 2 sessions,
+ * the measuring takes, a one-session pass's own check).
  */
-export const __PASSRES = { gapH: INDEPENDENT_GAP_MS / 3_600_000, rested: true, pairLen: 2, window: 6, share: 2 / 3 };
 export function independentChecks(rec: readonly RecordEntry[]): RecordEntry[] {
-  if (__PASSRES.rested) return rec.filter((c) => c.rest !== false);
-  const out: RecordEntry[] = [];
-  for (const c of rec) {
-    const prev = out[out.length - 1];
-    if (prev && Date.parse(c.at) - Date.parse(prev.at) < __PASSRES.gapH * 3_600_000) continue;
-    out.push(c);
-  }
-  return out;
+  return rec.filter((c) => c.rest !== false);
+}
+/** Is a check written now independent (measureSession.ts independentCheck)? Only a check the record would keep. */
+function indNow(s: ItemState, at: string, bpm: number, target: number, wu?: number): boolean {
+  if (!target || bpm < PASS_SHARE * target - 1e-9 || (wu !== undefined && !passCold({ bpm, wu }))) return false;
+  const prev = [...(s.cold ?? []), ...(s.checks ?? [])].filter((c) => c.ind).map((c) => c.at).sort().pop();
+  return independentCheck(s.takeLog ?? [], at, prev);
 }
 
-const shareOk = (xs: readonly { clean: boolean }[], bar = __PASSRES.share): boolean => {
-  const w = xs.slice(-__PASSRES.window);
+/** A one-session pass (margin, retention) stands on a spotless record: every one of the last ≤ RECORD_WINDOW checks clean. */
+export const RECORD_WINDOW = 6;
+export const ONE_DAY_SHARE = 1;
+const shareOk = (xs: readonly { clean: boolean }[], bar: number): boolean => {
+  const w = xs.slice(-RECORD_WINDOW);
   return w.length > 0 && w.filter((x) => x.clean).length / w.length >= bar - 1e-9;
 };
-/** A one-session pass (margin, retention) stands on a spotless record: every one of the last ≤ RECORD_WINDOW checks clean. */
-export const ONE_DAY_SHARE = 1;
+/** The 2-session path: two clean independent checks in a row, then ≥ RECORD_SHARE of all of them clean, ≥ RECORD_MIN. */
+export const RECORD_PAIR = 2;
+export const RECORD_SHARE = 1 / 2;
+export const RECORD_MIN = 5;
 /**
- * The 2-session path's cold half on the record (V1, the research-validated rule): two clean independent checks
- * (independentChecks) later than the session the target was first reached in, a miss between them resets the pair; and
- * then ≥ RECORD_SHARE of the last ≤ RECORD_WINDOW such checks clean (met at some check, it stands).
+ * The 2-session path's cold half on the record: RECORD_PAIR clean independent checks (independentChecks) in a row later
+ * than the session the target was first reached in, a miss between them resets the pair; and ≥ RECORD_SHARE of every
+ * such check since clean, over ≥ RECORD_MIN of them (met at some check, it stands). Gate 2026-12-09 (harness LIVE, 28
+ * days, 300 runs, 8 schedules from 4 days a week to 6 sessions a day): a learner clean 30 % of the time passes in ≤ 33 %
+ * of runs on every schedule (59–92 % before, with a last-6 window and an 8 h gap); one clean 50 % of the time in 75–84 %
+ * (74.7 % on 4 days a week). The share over all of them, not a last-N window: more sessions or days never buy a farmer
+ * more draws (his share drifts to his rate), and the 20 h gap makes one day one check.
  */
-function recordPairOk(rec: readonly RecordEntry[], later: (at: string) => boolean, counts: (s: string) => boolean): boolean {
+function recordPairOk(rec: readonly RecordEntry[], later: (at: string) => boolean, counts: (s: string) => boolean, cut?: RecordCut): boolean {
+  // a pass decided at a check the cap has since dropped stays (its closedAt is before the kept record); the cap drops
+  // other checks before independent ones (capRecord), so the share below sees every independent check of ~60 days
+  if (cut?.kept) return true;
   // a clean check counts only in a session that counts (sessionCounts); a miss always does
   // independence is measured over the whole record (a check hours after the target's own session shares its day too)
   const counting = independentChecks(rec.filter((c) => !c.clean || counts(c.s))).filter((c) => later(c.at));
@@ -254,12 +274,23 @@ function recordPairOk(rec: readonly RecordEntry[], later: (at: string) => boolea
     if (!pair) {
       if (counting[i].clean) {
         run++;
-        if (run >= __PASSRES.pairLen) pair = true;
+        if (run >= RECORD_PAIR) pair = true;
       } else run = 0;
     }
-    if (pair && shareOk(counting.slice(0, i + 1))) return true;
+    if (pair && i + 1 >= RECORD_MIN && counting.slice(0, i + 1).filter((c) => c.clean).length >= RECORD_SHARE * (i + 1) - 1e-9) return true;
   }
   return false;
+}
+
+/** The cold record's cap at work (COLD_CAP): `cut` — checks were dropped from its start; `kept` — the item had passed
+ *  (closedAt) before the first check still kept. */
+export interface RecordCut {
+  cut: boolean;
+  kept: boolean;
+}
+export function recordCut(st: ItemState, rec: readonly RecordEntry[] | null): RecordCut {
+  const cut = (st.cold?.length ?? 0) >= COLD_CAP || (st.checks?.length ?? 0) >= COLD_CAP;
+  return { cut, kept: cut && !!st.closedAt && !!rec?.length && st.closedAt < rec[0].at };
 }
 
 /**
@@ -282,6 +313,7 @@ export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm:
   const R = { ...ALL_RULES, ...rules };
   const key = sessionKeyOf(st);
   const rec = R.coldRecord ? coldRecord(st, targetBpm, R) : null;
+  const cut = recordCut(st, rec);
   const pc = (x: { bpm: number; cold?: true; wu?: number }) => (R.warmExcuse ? passCold(x) : !!x.cold);
   const all: { at: string; bpm: number; cold?: true; meas?: true; wu?: number }[] = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
   const atT = all.filter((x) => x.bpm >= PASS_SHARE * targetBpm - 1e-9);
@@ -298,7 +330,7 @@ export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm:
       const later = (at: string): boolean => (st.firstTargetDay && !st.firstTargetAt ? localDayOf(at) > st.firstTargetDay && key(at) > key(firstAt) : key(at) > key(firstAt));
       // 2026-12-09: with a cold record, one lucky clean cold take no longer does — the record's pair and share (V1);
       // entries before coldSince stay cold-eligible (the legacy rule)
-      ok = xs.some((x) => x.at < st.coldSince! && later(x.at)) || (rec ? recordPairOk(rec, later, key.counts) : xs.some((x) => pc(x) && later(x.at)));
+      ok = xs.some((x) => x.at < st.coldSince! && later(x.at)) || (rec ? recordPairOk(rec, later, key.counts, cut) : xs.some((x) => pc(x) && later(x.at)));
     }
     return ok;
   };
@@ -310,7 +342,7 @@ export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm:
   if (from) {
     counted = atT.filter((x) => x.meas);
     // the measuring takes are checks too: with a record, its share stands beside the 2 measuring sessions
-    target = (counted.length >= MEASURE_TAKES && sessions(counted) >= MEASURE_DAYS && (!rec || recordPairOk(rec, () => true, key.counts))) || legacy(atT.filter((x) => x.at < from));
+    target = (counted.length >= MEASURE_TAKES && sessions(counted) >= MEASURE_DAYS && (!rec || recordPairOk(rec, () => true, key.counts, cut))) || legacy(atT.filter((x) => x.at < from));
   } else target = legacy(atT);
   if (!R.normal) target = false;
   const by: PassBy | undefined = target ? 'normal' : targetBpm > 0 ? oneDayPass(st, all, targetBpm, R, rec, key) : undefined;
@@ -552,20 +584,20 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
       : undefined;
   if (opts.coldOk) {
     if (cold) {
-      s.cold = [...(s.cold ?? []), { at, bpm: B, clean, gap: s.lastQual ? Date.parse(at) - Date.parse(s.lastQual) : null, ...(s.activeMs ? { ms: s.activeMs } : {}) }].slice(-COLD_CAP);
+      s.cold = capRecord([...(s.cold ?? []), { at, bpm: B, clean, gap: s.lastQual ? Date.parse(at) - Date.parse(s.lastQual) : null, ...(s.activeMs ? { ms: s.activeMs } : {}), ind: indNow(s, at, B, s.targetBpm ?? 0) }]);
       s.coldAt = at;
     }
     s.lastQual = at;
     if (!s.coldSince) s.coldSince = at;
     // 2026-12-09 the cold record: a check that is not cold by §4.1 (after one light warm-up), whatever its verdict
-    if (!cold && wu) s.checks = [...(s.checks ?? []), { at, bpm: B, clean, wu, ...(meas ? { meas: true as const } : {}) }].slice(-COLD_CAP);
+    if (!cold && wu) s.checks = capRecord([...(s.checks ?? []), { at, bpm: B, clean, wu, ...(meas ? { meas: true as const } : {}), ind: indNow(s, at, B, s.targetBpm ?? 0, wu) }]);
     if (clean && target && bpm >= PASS_SHARE * target - 1e-9 && !s.firstTargetDay) {
       s.firstTargetDay = localDayOf(at);
       s.firstTargetAt = at;
     }
   }
   // the measuring take is the day's check too (the cold record), whatever its verdict
-  if (!cold && !wu && meas) s.checks = [...(s.checks ?? []), { at, bpm: B, clean, meas: true as const }].slice(-COLD_CAP);
+  if (!cold && !wu && meas) s.checks = capRecord([...(s.checks ?? []), { at, bpm: B, clean, meas: true as const, ind: indNow(s, at, B, s.targetBpm ?? 0) }]);
 
   if (clean) {
     s.cleanBpm = Math.max(s.cleanBpm, B);

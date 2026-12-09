@@ -8,12 +8,6 @@
 /** The break (hours) that starts a new session, and so makes the next take of an exercise cold. */
 export const COLD_GAP_H = 2;
 export const COLD_GAP_MS = COLD_GAP_H * 3_600_000;
-/**
- * Two cold checks closer than this share one day's form (the item pass's 2-session path counts only checks this far
- * apart as independent evidence, ladder.ts independentChecks; the research harness's §1.6 "later day" gap, 8 h).
- */
-export const INDEPENDENT_GAP_H = 8;
-export const INDEPENDENT_GAP_MS = INDEPENDENT_GAP_H * 3_600_000;
 
 const msOf = (at: string | number): number => (typeof at === 'number' ? at : Date.parse(at));
 
@@ -92,6 +86,37 @@ export function practiceSoFar(logs: Iterable<readonly { at: string; ms?: number 
     next = x.t;
   }
   return { takes, ms };
+}
+
+/**
+ * The quiet before the session `at` falls in (ms): from the take before that session's first take to it; null = no take
+ * before. Stamped on a check when it is written (ladder.ts applyTake `cold` / `checks` `rest`), so trimming the take log
+ * never changes it; the item pass applies its gap on read (ladder.ts independentChecks).
+ */
+export function quietBefore(takes: readonly { at: string | number }[], at: string | number): number | null {
+  const t = msOf(at);
+  const xs = takes.map((x) => msOf(x.at)).filter((u) => u <= t).sort((a, b) => b - a);
+  let start = t;
+  for (const u of xs) {
+    if (u >= start) continue;
+    if (isCold(u, start)) return start - u;
+    start = u;
+  }
+  return null;
+}
+
+/**
+ * An independent check (the item pass's 2-session path, ladder.ts independentChecks): its session began after ≥ quietH
+ * hours without a take of the item (a rested start — an honest learner's first session of the day) and ≥ gapH hours after
+ * the item's previous independent check (one day's form counts once, however many sessions share it). Decided when the
+ * check is written and stored on it (`ind`), so neither the logs' caps nor later takes ever change it.
+ * Gate 2026-12-09: 20 h (ladder.ts recordPairOk); 8 h quiet = the research harness's §1.6 "later day".
+ */
+export const INDEP = { quietH: 8, gapH: 20 } as const;
+export function independentCheck(takes: readonly { at: string | number }[], at: string | number, prevIndAt: string | number | null | undefined): boolean {
+  const q = quietBefore(takes, at);
+  if (q !== null && q < INDEP.quietH * 3_600_000 - 1e-6) return false;
+  return prevIndAt === null || prevIndAt === undefined || msOf(at) - msOf(prevIndAt) >= INDEP.gapH * 3_600_000 - 1e-6;
 }
 
 /** How many sessions the takes span. */

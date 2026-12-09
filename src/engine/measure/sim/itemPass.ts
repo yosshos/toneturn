@@ -16,9 +16,9 @@
 // marks a take in the probe band (≥ 0.95 × target); `ratio` (optional) is the played tempo over the target.
 
 import { betaCdf } from './stats';
-import { itemPass, trimPassLog, type PassRules } from '../../drills/ladder';
+import { capRecord, itemPass, passCold, trimPassLog, type PassRules } from '../../drills/ladder';
 import type { ItemState } from '../../drills/types';
-import { COLD_GAP_H } from '../../measureSession';
+import { COLD_GAP_H, independentCheck } from '../../measureSession';
 
 /** One take of the cell's main item. */
 export interface Take {
@@ -143,8 +143,9 @@ export class ItemPassTracker {
   normalAt: number | null = null;
   private live: { at: string; bpm: number; cold?: true; wu?: number }[] = [];
   /** The cold record (ladder.ts coldRecord): the day's check, misses too. */
-  private liveCold: { at: string; bpm: number; clean: boolean; gap: null }[] = [];
-  private liveChecks: { at: string; bpm: number; clean: boolean; wu: number }[] = [];
+  private liveCold: { at: string; bpm: number; clean: boolean; gap: null; ind: boolean }[] = [];
+  private liveChecks: { at: string; bpm: number; clean: boolean; wu: number; ind: boolean }[] = [];
+  private lastIndAt: string | null = null;
   /** The item's last qualifying (non-warm-up) take, hours; every take's time (the app's takeLog: sessions on read). */
   private lastQual: number | null = null;
   private liveTakes: { at: string }[] = [];
@@ -172,8 +173,13 @@ export class ItemPassTracker {
     this.lastQual = t.at;
     const cold = gap && !w;
     const wu = gap && w && w.n === 1 ? Math.round(w.ratio * LIVE_TARGET) : undefined;
-    if (t.atTarget && cold) this.liveCold = [...this.liveCold, { at, bpm: Math.round(r * LIVE_TARGET), clean: t.clean, gap: null }].slice(-60);
-    else if (t.atTarget && wu !== undefined) this.liveChecks = [...this.liveChecks, { at, bpm: Math.round(r * LIVE_TARGET), clean: t.clean, wu }].slice(-60);
+    // (independent or not, decided when written as ladder.ts applyTake does: indNow)
+    const bpmT = Math.round(r * LIVE_TARGET);
+    const qual = bpmT >= 0.95 * LIVE_TARGET - 1e-9 && (wu === undefined || passCold({ bpm: bpmT, wu }));
+    const ind = t.atTarget && (cold || wu !== undefined) && qual && independentCheck(this.liveTakes, at, this.lastIndAt);
+    if (ind) this.lastIndAt = at;
+    if (t.atTarget && cold) this.liveCold = capRecord([...this.liveCold, { at, bpm: bpmT, clean: t.clean, gap: null, ind }]);
+    else if (t.atTarget && wu !== undefined) this.liveChecks = capRecord([...this.liveChecks, { at, bpm: bpmT, clean: t.clean, wu, ind }]);
     if (!(t.clean && t.atTarget)) return;
     this.live.push({ at, bpm: Math.round(r * LIVE_TARGET), ...(cold ? { cold: true as const } : {}), ...(wu !== undefined ? { wu } : {}) });
     this.live = trimPassLog(this.live, 60);
