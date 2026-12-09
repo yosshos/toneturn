@@ -150,6 +150,47 @@ ROWS = [
          sourceEdition=ama545_edition('74 bars and the upbeat')),
 ]
 
+
+# Hanon, The Virtuoso Pianist, Part I Nos. 1-20 (L-075, owner 2026-12-09): the scan-check files are written by
+# hanon_draft.py from the figures read on the Schirmer scan. Level: a hint from teaching practice (Part I is usually
+# begun once both hands read and play five-finger patterns, about the second year; ABRSM, Trinity and RCM list no
+# Hanon); Nos. 11-20 widen the hand (extensions 1-5, 3-5, 2-4) and come a level later. Target tempo: Hanon's own
+# "M.M. quarter = 60 to 108" over each exercise, the upper mark. Agile (character class A, via 'velocity').
+HANON = dict(composer=dict(en='Charles-Louis Hanon', he='שארל-לואי האנון'), composerKey='Hanon', composerBorn=1819, composerDied=1900,
+             published=1873,
+             publishedBasis='first publication 1873 (Boulogne-sur-Mer: C. L. Hanon; IMSLP work page, WorldCat 23546613); '
+                            'the notes were read from G. Schirmer, New York, n.d. [1900], plate 15538',
+             sourceUrl='https://imslp.org/wiki/Special:ImagefromIndex/00874',
+             licence='Public Domain', editionCheck='single-source-hand-checked',
+             period='romantic', style='classical', timing='strict', qa='unchecked', type='etude', instrument='piano',
+             family='fingers', tempo=108)
+HANON_TECH = {
+    **{n: ['five-finger', 'velocity', 'independence'] for n in range(1, 21)},
+    10: ['five-finger', 'velocity', 'trills'], 11: ['five-finger', 'velocity', 'trills'], 14: ['five-finger', 'velocity', 'trills'],
+}
+
+
+def hanon_edition(no):
+    return ('G. Schirmer, New York, n.d. [1900], plate 15538 (Library of Musical Classics 925; English text by Theodore '
+            'Baker), The Virtuoso-Pianist Part I, IMSLP #00874 scan (public domain). SINGLE-SOURCE, HAND-CHECKED: the '
+            'exercise is one figure sequenced up by step and one sequenced down; the figures, the bar count of every '
+            'system, the turn, the last bars of each half and the close were compared with the scan by eye (the bars '
+            'between move the figure by one step, as printed). Right hand from C3, left hand an octave lower, as printed; '
+            'the repeat sign before the final note as printed; fingering, dynamics and the metronome text not carried '
+            'over. Mutopia\'s typeset Part I (CC BY-SA 4.0) was not used. Transcription: scripts/omr/scan-checks/<id>.txt '
+            f'(written by scripts/omr/hanon_draft.py).')
+
+
+for _no in range(1, 21):
+    ROWS.append(dict(id=f'hanon-vp-{_no:02d}', **HANON,
+                     title=dict(en=f'The Virtuoso Pianist, Exercise No. {_no}', he=f'הפסנתרן הווירטואוז, תרגיל מס׳ {_no}'),
+                     catalogue=f'Part I No. {_no}', level=2 if _no <= 10 else 3,
+                     levelBasis='teaching practice (hint, from memory, unverified): Hanon Part I is usually begun about the '
+                                'second year of lessons (≈ ABRSM grade 2–3); no exam syllabus (ABRSM, Trinity, RCM) lists '
+                                'Hanon; Nos. 11–20 add extensions, a level later',
+                     technique=HANON_TECH[_no], essential=_no == 1,
+                     sourceEdition=hanon_edition(_no)))
+
 done = []
 for r in ROWS:
     if ONLY and ONLY not in r['id']:

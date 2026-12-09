@@ -439,6 +439,12 @@ export const PRECISE_FULL = 0.95;
 export const PRECISE_EASE = 0.5;
 /** How precise a clean take was, 0..1 (0 at or under PRECISE_FROM, 1 at PRECISE_FULL and above). */
 export const precisionOf = (q: number): number => Math.max(0, Math.min(1, (q - PRECISE_FROM) / (PRECISE_FULL - PRECISE_FROM)));
+/** Owner Q12 (2026-12-09, default accepted): on the metronome marks a precise drill take — L-150's definition: its quality
+ *  measures precision (not a piece's margin-only quality) and is PRECISE_FROM or above — rounds UP to the next mark within
+ *  the step cap; every other take rounds down (keyCoach gradedUp). (The question was worded "quality ≥ 0.95": with no
+ *  brake a take at 0.95–1 already wants about the whole step cap, so the mark above lies past the cap at almost every
+ *  tempo and that threshold changed next to nothing — 14 of 296 mark × note-value cases in tests/preciseRoundUp.) */
+export const isPreciseTake = (q: number, o: Pick<UpCtx, 'unmeasured'> = {}): boolean => !o.unmeasured && q >= PRECISE_FROM - 1e-9;
 
 /** An item's own ceiling estimate counts this long (SPEC-CLIMB-SYNC §2.4; the coach's and the key session's 30 days). */
 export const CEIL_FRESH_MS = 30 * 86_400_000;
