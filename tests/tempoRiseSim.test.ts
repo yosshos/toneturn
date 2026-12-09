@@ -1,0 +1,46 @@
+// Owner 2026-12-09 (challenge-rises-without-rank, "the tempo never felt like it was racing up"): the harness metric over
+// the REAL coach (measure/sim/tempoRise.ts) — a learner who plays every take clean at a low tier, one session a day.
+// The stretch rule is on (owner 2026-12-09): a clean take at the target, or a clean review / measuring take at the goal,
+// climbs STRETCH_RUN takes a step faster before the session moves on (keyCoach.ts stretchRun; coach.ts per-item stretch).
+// Before (stretch off, 2026-12-09; 10 sessions, 20 min, C major): rise per session / climb after the goal within a session
+//   key T1 4.0 / 0.0 · key T2 5.6 / 1.5 · key T3 8.7 / 5.9 · key T4 12.9 / 5.0 · topic T1 0.0 / 0.0
+import { afterEach, describe, expect, it } from 'vitest';
+import { tempoRise } from '../src/engine/measure/sim/tempoRise';
+import { nextStretch, STRETCH, STRETCH_STEP } from '../src/engine/drills/stages';
+import { generate } from '../src/engine/drills/generate';
+import type { DrillSpec } from '../src/engine/drills/types';
+
+afterEach(() => {
+  STRETCH.on = true;
+});
+
+describe('the stretch goal past a reached target', () => {
+  const scale = generate({ family: 'scales', kind: 'scale', hands: 'RL', octaves: 2, key: 0, tempo: 60 } as DrillSpec);
+  it('the next tier speed when it is a modest step, else +8 %; never past the top tier', () => {
+    expect(STRETCH.on).toBe(true);
+    expect(nextStretch(2.0, scale)).toBe(2.2); // the T0 speed (2.2 nps) is 10 % up
+    expect(nextStretch(2.67, scale)).toBe(Math.round(2.67 * STRETCH_STEP * 100) / 100); // T2's 3.47 is 30 % up: +8 %
+    expect(nextStretch(7.5, scale)).toBe(7.5); // the top tier
+    expect(nextStretch(7.2, scale)).toBe(7.5);
+  });
+});
+
+describe('harness: the tempo keeps rising past the goal for a clean learner at a low tier', () => {
+  for (const tier of [1, 2, 3, 4])
+    it(`key session T${tier}: a climb after the goal within the session (> 0), more than without the stretch`, () => {
+      STRETCH.on = false;
+      const off = tempoRise({ mode: 'key', tier, sessions: 10, minutes: 20 });
+      STRETCH.on = true;
+      const on = tempoRise({ mode: 'key', tier, sessions: 10, minutes: 20 });
+      expect(on.nWithin).toBeGreaterThan(5);
+      expect(on.riseAfterGoal).toBeGreaterThan(0);
+      expect(on.risePerSession).toBeGreaterThan(0);
+      expect(on.riseAfterGoal).toBeGreaterThan(off.riseAfterGoal);
+    }, 240_000);
+  it('topic run T1: climbs past the goal within the session and from session to session', () => {
+    const r = tempoRise({ mode: 'topic', tier: 1, sessions: 10, minutes: 20 });
+    expect(r.nWithin).toBeGreaterThan(5);
+    expect(r.riseAfterGoal).toBeGreaterThan(0);
+    expect(r.risePerSession).toBeGreaterThan(0);
+  }, 240_000);
+});

@@ -4,9 +4,10 @@
 //   counts toward anything (ladder.ts TakeOpts kind 'warm': no clean tempo, no goal, no pass log). A miss in it drops by
 //   the one tempo rule (tempoRule missGrade / missBpm) and repeats it once (WARM_REDOS); then the measuring take comes at
 //   last time's finishing tempo whatever the warm-up did — a measurement never moves with the warm-up (lead 2026-12-06).
-// - The measuring take: the item's first take at last time's finishing tempo (ItemState.endBpm) on a later local day —
-//   right after the declared warm-up. "Passed" = MEASURE_TAKES clean measuring takes on MEASURE_DAYS different local days
-//   at ≥ PASS_SHARE of the target (ladder.ts itemPass).
+// - The measuring take: the item's first take at last time's finishing tempo (ItemState.endBpm) in a later session —
+//   right after the declared warm-up. "Passed" = MEASURE_TAKES clean measuring takes in MEASURE_DAYS different sessions
+//   at ≥ PASS_SHARE of the target (ladder.ts itemPass). Owner 2026-12-09: sessions (measureSession.ts, ≥ COLD_GAP_H
+//   apart), not local days.
 // - The declared warm-up is on the SAME item as the take after it, in both coaches (owner Q42; L-149, 2026-12-08: the
 //   family coach's warm-up on another item / the loosening take on a due one is gone). A loosening take (ladder.ts kind
 //   'loosen') is still stored as no measured cell, but no coach plays one now.
@@ -14,6 +15,7 @@
 
 import type { ItemState, TakeMetrics } from './types';
 import { localDayOf } from '../localDay';
+import { isCold } from '../measureSession';
 import { reachedOf } from './reached';
 import { missBpm, missGrade, warmBpm, WARM_SHARE } from './tempoRule';
 import { SPIRAL_MARKS } from './spiral';
@@ -21,7 +23,7 @@ import { SPIRAL_MARKS } from './spiral';
 export { WARM_SHARE };
 /** A missed declared warm-up is played again this many times (then the measuring take comes regardless). */
 export const WARM_REDOS = 1;
-/** Q44 / Q46: clean measuring takes needed, on this many different local days. */
+/** Q44 / Q46: clean measuring takes needed, in this many different sessions (owner 2026-12-09: not local days). */
 export const MEASURE_TAKES = 2;
 export const MEASURE_DAYS = 2;
 
@@ -55,20 +57,24 @@ export function warmRedoBpm(m: TakeMetrics, bpm: number, npb: number): number {
   return missBpm(bpm, npb, g);
 }
 
+/** Is this a variation's own item id (a dynamics lens or an axis variation: variation.ts, variationAxes.ts axisVarSuffix)? */
+export const isVariationItemId = (id: string): boolean => /:(lens|feel|reg|rhy|split|col)-/.test(id);
+
 /**
- * Last time's finishing tempo: the tempo of the item's last clean working take on its last session day (ItemState.endBpm,
+ * Last time's finishing tempo:the tempo of the item's last clean working take on its last session day (ItemState.endBpm,
  * written by ladder.ts applyTake). Items from before it fall back to the tempo reached (reached.ts), dated by the item's
  * last take. null = never played clean.
  */
-export function endTempo(st: ItemState | undefined, now: number = Date.now()): { day: string; bpm: number } | null {
+export function endTempo(st: ItemState | undefined, now: number = Date.now()): { day: string; bpm: number; at?: string } | null {
   if (!st) return null;
-  // a dynamics variation's own item (variation.ts, ':lens-' ids) is never measured: it never passes, it only varies the
-  // practice (the old-item fallback below had made it due every day)
-  if (st.itemId?.includes(':lens-')) return null;
+  // a variation's own item (variation.ts ':lens-' ids, variationAxes.ts axisVarSuffix ':feel-' / ':reg-' / ':rhy-' /
+  // ':split-' / ':col-') is never measured: its takes are one-off variations (coach.ts coldOkOf: never coldOk), it never
+  // passes, it only varies the practice (the old-item fallback below had made it due every day)
+  if (st.itemId && isVariationItemId(st.itemId)) return null;
   if (st.endBpm && st.endBpm.bpm > 0) return st.endBpm;
   const r = reachedOf(st, now);
   if (!(r > 0) || !st.last) return null;
-  return { day: localDayOf(st.last), bpm: Math.round(r) };
+  return { day: localDayOf(st.last), bpm: Math.round(r), at: st.last };
 }
 
 /** A take is at the measuring tempo when within this many ♩ of it (whole-♩ rounding, the metronome's grid). */
@@ -77,17 +83,18 @@ export const measureTol = (bpm: number): number => Math.max(1, Math.round(bpm * 
 const msOf = (at: string | number): number => (typeof at === 'number' ? at : Date.parse(at));
 
 /**
- * Is the item due for its measuring take at `at`? It has a finishing tempo from an earlier local day and no measuring take
- * today yet. A warm-up on the item does not change it (the measuring take comes right after the declared warm-up).
+ * Is the item due for its measuring take at `at`? It has a finishing tempo from an earlier session and no measuring take
+ * in this session yet (owner 2026-12-09: sessions ≥ COLD_GAP_H apart, not local days; a finishing tempo from before its
+ * time was kept falls back to the local day). A warm-up on the item does not change it (the measuring take comes right
+ * after the declared warm-up).
  */
 export function measureDue(st: ItemState | undefined, at: string | number): boolean {
   if (!st) return false;
   const ms = msOf(at);
   const e = endTempo(st, ms);
   if (!e) return false;
-  const today = localDayOf(ms);
-  if (e.day >= today) return false;
-  return !st.measAt || localDayOf(st.measAt) < today;
+  if (e.at ? !isCold(e.at, ms) : e.day >= localDayOf(ms)) return false;
+  return !st.measAt || isCold(st.measAt, ms);
 }
 
 /** The measuring take's tempo: last time's finishing tempo (0 = none). */

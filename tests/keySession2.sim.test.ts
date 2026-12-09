@@ -148,8 +148,22 @@ describe('key session 2: the simulator', () => {
     expect(a6.length).toBeGreaterThanOrEqual(2);
     expect(a6[a6.length - 1].nps).toBeGreaterThan(a6[0].nps);
     // (owner 2026-11-29: the takes at the target with a thinner click hold its note value - they are not the climb)
-    const pers = a6.filter((r) => !r.chal && r.click === 'all').map((r) => r.per).filter((p) => p === 2 || p === 3);
-    for (let i = 1; i < pers.length; i++) expect(pers[i]).not.toBe(pers[i - 1]);
+    // owner 2026-12-09 (stretch on): the climb alternates within a visit's run of takes below the target; a returning
+    // visit's first step and the stretch climb past the target (STRETCH_RUN takes, a step faster each) keep the note value
+    const climb = a6.filter((r) => !r.chal && r.click === 'all' && (r.per === 2 || r.per === 3));
+    const target = Math.max(...a6.filter((r) => r.click !== 'all').map((r) => r.nps), 0) || 2.2;
+    let alternations = 0;
+    for (let i = 1; i < climb.length; i++) {
+      const a = climb[i - 1];
+      const b = climb[i];
+      if (b.n !== a.n + 1 || a.nps >= target - 1e-6 || b.nps > target + 1e-6) continue;
+      if (/From where we stopped/.test(rows.find((r) => r.n === a.n)?.said ?? '')) continue;
+      expect(b.per, `#${a.n} → #${b.n}`).not.toBe(a.per);
+      alternations++;
+    }
+    expect(alternations).toBeGreaterThan(0);
+    // and past the target the climb goes on (challenge-rises-without-rank): the stage's top is above it
+    expect(Math.max(...a6.map((r) => r.nps))).toBeGreaterThan(2.2 + 1e-6);
     // then the harmonised rung, from its probe at B-3
     expect(rows[firstOther].code).toBe('B-3');
     expect(rows[firstOther].probe).toBe(true);

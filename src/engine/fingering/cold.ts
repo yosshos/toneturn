@@ -1,11 +1,13 @@
 // SPEC-FINGERING §9.8 item 7 (F1b `cd`): the interim cold rule until H2 step 1 gives every cell `lastSound`. Today's
-// rule is history based: a take is cold when ≥ 1 h has passed since the last take of any item of its cell (H2 §1.4,
+// rule is history based: a take is cold when ≥ COLD_GAP_H (2 h) has passed since the last take of any item of its cell (H2 §1.4,
 // read from the items' `last`); the interim sounding mark adds: and the cell had no fingering take today. Pure.
 
 import type { ItemState } from '../drills/types';
 import { cellKeyOfId } from './cell';
+import { COLD_GAP_MS } from '../measureSession';
 
-export const COLD_GAP_MS = 3_600_000;
+// owner 2026-12-09: the one session gap (measureSession.ts COLD_GAP_H, 2 h), not a local copy
+export { COLD_GAP_MS };
 
 /** The newest take time (ms) of any item of the cell, or null. */
 export function cellLastTake(items: Record<string, (Pick<ItemState, 'last' | 'takes'> & Partial<Pick<ItemState, 'lastSoundAt'>>) | undefined>, cell: string): number | null {

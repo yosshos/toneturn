@@ -183,6 +183,14 @@
 .k-skills .sm-fams li > span { min-width: 0; overflow-wrap: break-word; color: var(--ink); }
 .k-skills .sm-fams li > small { color: var(--ink-dim); text-align: end; }
 .k-skills .sm-fams li > .k-bar { grid-column: 1 / -1; height: 4px; }
+/* the sub-area rows under an area (SkillMap SubAreaRows): compact kit rows, the bar over the words, wrap at 320 px */
+.k-skills .sm-subs { width: 100%; }
+:root:root .k-skills .sm-subs .k-row { min-height: 0; padding: 7px 0; gap: 10px; border-top: 1px solid var(--line); border-bottom: 0; }
+.k-skills .sm-subs .k-row-tx b { font-size: 0.875rem; }
+.k-skills .sm-subs .k-row-tx small { display: grid; gap: 4px; }
+.k-skills .sm-subs .k-bar { height: 4px; }
+.k-skills .sm-subs .k-pill { flex: none; }
+.k-skills .sm-sub-dim .k-row-tx b { color: var(--ink-dim); }
 .my-styles .ms-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .my-styles .ms-list li { display: grid; gap: 4px; }
 .my-styles .ms-hd { display: flex; align-items: center; gap: 8px; }

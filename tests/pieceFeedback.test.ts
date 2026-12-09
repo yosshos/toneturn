@@ -122,7 +122,7 @@ describe('wiring', () => {
     // review 3 N3: the DrillTake untimed path passes the pink-note count too
     expect(p).toMatch(/flowLine\(out\.events as FlowEvent\[\], lang, inst, w\.wrong\), said\)/);
     // review 3 N1: a Play press marks the auto-start as used
-    expect(src('src/ui/DrillTake.tsx')).toMatch(/const start = async \(\) => \{\s+\/\/[^\n]*\n\s+autoFired\.current = true;/);
+    expect(src('src/ui/DrillTake.tsx')).toMatch(/const startTake = async \(\) => \{\s+\/\/[^\n]*\n\s+autoFired\.current = true;/);
     // owner (round-1 N5): every plan the coach moves to is seeded with the repeat's reached tempo
     expect(p).toMatch(/const pl = seedRepeatTempo\(pl0, p\)/);
     // (2026-12-08: the plan opens on the balanced scheduler, at the learner's pace — still seeded)

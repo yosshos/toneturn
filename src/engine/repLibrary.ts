@@ -7,6 +7,7 @@ import { REP_TIERS, repertoireFor, repLessonId, REP_LEARNED, REP_TOTAL, type Rep
 import { STANDARD_CHANGES, type StandardChanges } from './standards';
 import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, type ChartStyle } from './charts';
 import { PASS_DAYS, PASS_TAKES } from './drills/ladder';
+import { sessionCount } from './measureSession';
 import type { ItemStatus } from './drills/itemStatus';
 import type { CourseId } from './courses';
 import { ladderStyleOf, type PathView } from './path';
@@ -15,7 +16,6 @@ import { REAL_TUNES, realTuneById, type RealTune } from '../content/realMusic';
 import { guitarStrummable, tuneChart } from './realTunes';
 import { LEGACY_JAZZ } from './courses';
 import { courseIdAlternation, NON_KIT_COURSES } from './registry/owner';
-import { localDayOf } from './localDay';
 /** rep:<course>:<piece>: every course, and the legacy jazz course (§2.2.2). */
 const PIECE_KEY_RE = new RegExp(`^rep:(${courseIdAlternation(LEGACY_JAZZ)}):(.+)$`);
 
@@ -304,15 +304,15 @@ interface HistLike {
 
 /**
  * A road piece's status by the one rule (D1): a clean take = a result at the piece's pass mark (80 %, the cautious ✓);
- * closed = 3 clean takes on 2 different days; one clean take = almost; any play = learning. Results older than the
+ * closed = 3 clean takes in 2 different sessions; one clean take = almost; any play = learning. Results older than the
  * history fall back to the best score (a pass once = almost).
  */
 export function pieceStatus(history: HistLike[] | undefined, lessons: Record<string, { best: number; completions: number }> | undefined, course: RepCourse, id: string): ItemStatus {
   const lid = repLessonId(course, id);
   const runs = (history ?? []).filter((h) => h.lessonId === lid && h.total > 0);
   const clean = runs.filter((h) => h.firstTry / h.total >= REP_LEARNED - 1e-9);
-  const days = new Set(clean.map((h) => localDayOf(h.completedAt)));
-  if (clean.length >= PASS_TAKES && days.size >= PASS_DAYS) return 'closed';
+  // owner 2026-12-09: sessions (measureSession.ts), not local days
+  if (clean.length >= PASS_TAKES && sessionCount(clean.map((h) => ({ at: h.completedAt }))) >= PASS_DAYS) return 'closed';
   const l = lessons?.[lid];
   if (clean.length || (l && l.best / REP_TOTAL >= REP_LEARNED - 1e-9)) return 'almost';
   return runs.length || l?.completions ? 'learning' : 'new';

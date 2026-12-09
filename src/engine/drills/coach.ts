@@ -11,7 +11,7 @@ import { itemPass, ladderStep, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
-import { isStaged, snapDown, type StageInfo } from './stages';
+import { isStaged, nextStretch, snapDown, STRETCH, type StageInfo } from './stages';
 import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, chalWindowOk, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
@@ -115,6 +115,8 @@ export interface CoachState {
   at?: number;
   /** Past the target with nowhere else to go (one item, one key: a teacher's timed key assignment): the climb goes on. */
   over?: boolean;
+  /** Owner 2026-12-09 (stages.ts nextStretch): the stretch goal (♩) an item climbs to this session past its target. */
+  stretch?: Record<string, number>;
   /** Today's limit on that item (the wave's top): the next wave climbs to just above it, in small steps. */
   limit?: number;
   /**
@@ -271,6 +273,8 @@ export interface CoachTake {
   probe?: boolean;
   /** SPEC-CLIMB-SYNC §2: a challenge take ("Let's try something harder"): well above the climb, to find the ceiling. */
   challenge?: boolean;
+  /** Owner 2026-12-09: a take of the stretch climb past the goal (keyCoach.ts stretchRun) — the visit's extra, not its count. */
+  stretch?: boolean;
   /** SPEC-SPIRAL-PRACTICE §2.5, owner Q44/Q46 (2026-12-06): the measuring take — the item's first take at last time's
    *  finishing tempo on a later day, right after the declared warm-up (warmUp.ts); saved with TakeOpts.measure. */
   coldCheck?: boolean;
@@ -1418,7 +1422,21 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // climb and play it again (SPEC-COACH-2 §4.1).
     // SPEC-KEY-SESSION-2 §3.4: the same climb for everyone — an item passes at its target (no pass at the start tempo)
     const target = targetBpmOf(level, take.drill);
-    const passAt = target;
+    let passAt = target;
+    // owner 2026-12-09 (challenge-rises-without-rank): a clean take at the target (or at today's stretch) opens the next
+    // stretch goal — the item climbs on within the session while takes stay clean
+    if (STRETCH.on && !c.over && c.slower === 0 && target > take.drill.startBpm) {
+      const id = take.drill.itemId;
+      passAt = Math.max(target, c.stretch?.[id] ?? 0);
+      if (take.bpm >= passAt - 0.5) {
+        const npb = notesPerBeat(take.drill);
+        const nt = Math.round((nextStretch((Math.max(passAt, take.bpm) * npb) / 60, take.drill) * 60) / npb);
+        if (nt > take.bpm + 0.5) {
+          c.stretch = { ...c.stretch, [id]: nt };
+          passAt = nt;
+        }
+      }
+    }
     // owner 2026-11-26/27: every clean take climbs (never the same tempo twice) — below the target, and past it when
     // there is nowhere else to go
     if (c.over || c.slower > 0 || take.bpm < passAt - 0.5) {
@@ -1429,7 +1447,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       // (challenge-rises-without-rank: past the target the ceiling is the stretch over the best, not a fixed 1.6 × target)
       const roof = Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target));
       // (just above the limit: one expected step over it, tempoRule typicalUpNps — §9.2b, no share of its own)
-      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round((typicalUpNps((c.limit * npbT) / 60) * 60) / npbT), take.bpm + 2) : roof) : target;
+      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round((typicalUpNps((c.limit * npbT) / 60) * 60) / npbT), take.bpm + 2) : roof) : passAt;
       c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof), c.over ? upCtx : { ...stepCtx(itNow, { npb: npbT, now, targetBpm: target, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps }), ...(stepMul > 1 ? { stepMul } : {}) });
       if (c.limit && take.bpm > c.limit) c.limit = take.bpm;
       const nb = coachTake(fam0, c, items, order, freeOk).bpm;

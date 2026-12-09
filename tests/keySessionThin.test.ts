@@ -13,7 +13,7 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
-import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
+import { keySessionLadder, STRETCH, subDrill } from '../src/engine/drills/stages';
 import { CLICK_PHRASE, clickLine, isRaise } from '../src/engine/drills/keyCoach';
 import { coachPhraseList, PHRASES } from '../src/engine/drills/coachPhrases';
 import { voiceKey } from '../src/speech/voice/manifest';
@@ -152,17 +152,29 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
   });
 
   it('another item enters one level below the level reached on the item before', () => {
-    for (const jazz of [true, false]) {
-      const lad = thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined);
-      const { rows } = run({ tier: 5, root: 4, jazz, player: () => 'perfect' });
-      const ph = phases(rows);
-      expect(ph.length).toBeGreaterThan(1);
-      for (let k = 1; k < ph.length; k++) {
-        const last = lad.indexOf(ph[k - 1][ph[k - 1].length - 1].click);
-        const ent = lad.indexOf(ph[k][1].click);
-        expect(ent, `phase ${k}`).toBe(ph[k][1].item === ph[k - 1][1].item ? Math.max(1, last) : Math.max(1, last - 1));
+    // ed19c5650 (stretch on, owner 2026-12-09): a non-rotating stage reaching its target now climbs the stretch run instead
+    // of thinning, so a perfect run thins only once; the entry rule is pinned with the stretch off (the switch), and the
+    // stretch-on run below shows the climb that replaced the second phase
+    const was = STRETCH.on;
+    STRETCH.on = false;
+    try {
+      for (const jazz of [true, false]) {
+        const lad = thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined);
+        const { rows } = run({ tier: 5, root: 4, jazz, player: () => 'perfect' });
+        const ph = phases(rows);
+        expect(ph.length).toBeGreaterThan(1);
+        for (let k = 1; k < ph.length; k++) {
+          const last = lad.indexOf(ph[k - 1][ph[k - 1].length - 1].click);
+          const ent = lad.indexOf(ph[k][1].click);
+          expect(ent, `phase ${k}`).toBe(ph[k][1].item === ph[k - 1][1].item ? Math.max(1, last) : Math.max(1, last - 1));
+        }
       }
+    } finally {
+      STRETCH.on = was;
     }
+    const { rows } = run({ tier: 5, root: 4, player: () => 'perfect' });
+    expect(phases(rows).length).toBeGreaterThan(0);
+    expect(rows.some((r) => r.take.stretch)).toBe(true);
   });
 
   it('a miss steps back one level; the next clean take climbs the ladder again', () => {

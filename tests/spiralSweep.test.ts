@@ -16,6 +16,7 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { mergeItem } from '../src/storage/drillMerge';
+import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
 import { localDayOf } from '../src/engine/localDay';
 import { measureDue, warmUpBpm } from '../src/engine/drills/warmUp';
@@ -69,7 +70,7 @@ function session(f: FamilyDef, items: Record<string, ItemState>, player: (i: num
     const s0 = items[d.itemId] ?? newItem(d);
     // as the screen saves it (Drills.tsx): the take's kind, the measuring take (owner Q44/Q46), and whether it qualifies
     // for the cold measurement
-    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
+    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyDrillTake(items, s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
     rows.push({ t, v, c, nps: t.stage === 'free' ? 0 : (t.nps ?? (t.bpm * notesPerBeat(d)) / 60) });
     now += 45_000;
     const nx = coachAfter(f, c, t, m, items, order, now);
@@ -215,7 +216,9 @@ describe('the spiral, one planner on both axes: entering from By key, By topic a
         expect(sp!.axis).toBe(e === 'topic' ? 'topic' : 'key');
         const rows = session(f, items, () => 'clean', e === 'key' ? 140 : 60, bg);
         if (process.env.SP_TRACE === `${e}-${p}`) console.log(rows.map((r) => `${slotOf(e, r)} ${r.t.stageInfo?.code ?? ''} ${r.t.drill.itemId} ${r.t.kind}${r.t.warm ? ' warm' : ''}${r.t.challenge ? ' chal' : ''} ${r.t.stage ?? r.nps.toFixed(2)}`).join('\n'));
-        const work = rows.filter((r) => r.t.kind === 'main' && r.t.stage === null && !r.t.probe && !r.t.warm && !r.t.challenge && !r.t.held && r.t.stageInfo?.kind !== 'coord' && !r.t.stageInfo?.closing);
+        // (owner 2026-12-09: the stretch climb past the goal — STRETCH_RUN takes a step faster — is the visit's extra, as the
+        // thinning click's takes are: not counted in the visit, never a return)
+        const work = rows.filter((r) => r.t.kind === 'main' && r.t.stage === null && !r.t.probe && !r.t.warm && !r.t.challenge && !r.t.held && !r.t.stretch && r.t.stageInfo?.kind !== 'coord' && !r.t.stageInfo?.closing);
         const slots = new Set(work.map((r) => slotOf(e, r)));
         expect(slots.size, `${e} ${p}: slots ${[...slots].join(' ')}`).toBeGreaterThan(1);
         // short visits once acquired (a speed visit in the key session: 3 + up to 2 takes)
@@ -486,8 +489,11 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     // owner Q44/Q46 (2026-12-06): passed = 2 clean measuring takes on 2 days at ≥ 95 % of the target, each at the tempo the
     // item finished at the time before — never before day 2; the start key rotates, so the item is not measured every day
     // (was: by day 3 under the 3-on-2-days + one cold take rule)
+    // owner 2026-12-09 (the stretch on): day 7 is accepted — clean takes past the target climb STRETCH_RUN takes a step
+    // faster, so the item finishes a day at a higher tempo and its next measuring take (at that finishing tempo) comes on a
+    // later rotation; in Asia/Jerusalem it lands on day 7 (6 before the stretch)
     expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(2);
-    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(6);
+    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(7);
   }
   it('topic run: the start key opens with the measuring take each day, records a cold take, and the item passes by day 2–6', () => {
     coldRun(T0);

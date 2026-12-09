@@ -193,3 +193,8 @@ of four owner-like mornings passes these checks:
 - the challenge rises.
 
 The DA goldens (`tests/fixtures/daGolden.json`) were re-recorded for this deliberate change.
+
+## Open items
+
+- **Retention passes are weaker than normal ones (2026-12-09).** Under the 2/3 sessions rule, retention passes miss the later cold check 21.5 % of the time against the 16.3 % bar (normal 11.3 % + 5). The retention rule needs tightening; learnerRateSim G5 is marked it.fails until then. One try (the next independent check clean before the grant) turned G5 green but broke G1 and 7 climb targets, so it was reverted.
+- **The app has no pending-clean expiry.** A clean check before a 60-day break still completes the pair; the harness V1 rule (PENDING_MAX_DAYS) expires it.

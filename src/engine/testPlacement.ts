@@ -4,14 +4,14 @@
 // measured record only from ≥ 2 measured section steps; a prior is always replaced), the re-test offer (2+ tiers away,
 // at most once per 30 days) and the migration's seed. Pure.
 //
-// Content tiers: `levelTierOf(level, spec)` is the interim `contentTierOf` (SM §4.1 until SM 2a lands): the level's
-// path rating as a T tier (tierOfRating); a vocal level's tier is its rating's T tier (voice cap T7). `areaFirstTier` and the non-empty tiers are computed from the catalogue, never listed.
+// Content tiers: `levelTierOf(level, spec)` is the one content-tier table's (contentTier.ts, SM §4.1) — the same tier the
+// area rank gives the level and its passes (progressView.exerciseTier, 2026-12-09); a vocal level's tier is voiceTier's. `areaFirstTier` and the non-empty tiers are computed from the catalogue, never listed.
 
 import { axesOf, axisOfFamily } from './axes';
 import type { CourseId } from './courses';
-import { DEFAULT_DRILL_SETTINGS, type FamilyId } from './drills/types';
-import { families, familyById, specDrills } from './drills/plan';
-import { itemTier, tierOfRating } from './drills/tiers';
+import type { FamilyId } from './drills/types';
+import { families, familyById } from './drills/plan';
+import { contentTier } from './contentTier';
 import { defaultStart, MIC_BLIND_FAMILIES, testedLevelIds, type Strand, type StrandState, type Verdict } from './drills/levelTest';
 import { techDifficulty } from './ladderFacts';
 import type { VoiceStrand } from './voiceLevelTest';
@@ -33,30 +33,13 @@ for (const inst of HUB_INSTRUMENTS) for (const f of families(inst)) for (const l
 /** The family a level belongs to (its raw family; `drillStart` keys stay raw families). */
 export const familyOfLevel = (levelId: string): FamilyId | undefined => LEVEL_FAMILY.get(levelId);
 
-const TIER = new Map<string, number | null>();
 /**
- * Interim `contentTierOf(level, spec)` (SM §4.1 until SM 2a's audit): the level's path rating as a T tier
- * (RESEARCH-TOP-TIERS §1.2, `tierOfRating`), so chords, voicings and reading (untimed items) carry their real grade; a
- * level with no path rating falls back to its item's tempo tier (`itemTier`). One value per level (every spec index).
+ * A level's content tier for the test (SM §4.1): the one table's level tier (contentTier.ts; its derived fallback is the
+ * path rating, then the item's tempo tier) — the tier the area rank gives the level and every pass of it, so a placement
+ * and a rank are on one scale. One value per level (every spec index), as the area rank's exercise.
  */
-export function levelTierOf(levelId: string, spec = 0): number | null {
-  const k = levelId;
-  if (TIER.has(k)) return TIER.get(k)!;
-  let t: number | null = null;
-  try {
-    const r = techDifficulty(levelId);
-    if (r !== undefined) t = tierOfRating(r);
-    else {
-      const f = familyOfLevel(levelId);
-      const lv = f ? familyById(f)?.levels.find((l) => l.id === levelId) : undefined;
-      const d = lv ? specDrills(lv, lv.specs[spec] ? spec : 0, DEFAULT_DRILL_SETTINGS.keyOrder)[0] : undefined;
-      if (d) t = itemTier(d);
-    }
-  } catch {
-    t = null;
-  }
-  TIER.set(k, t);
-  return t;
+export function levelTierOf(levelId: string, _spec = 0): number | null {
+  return contentTier(levelId);
 }
 
 /** SPEC-VOICE-2 §4.2: a vocal level's content tier (cap T7), never null (voiceTier.ts: verified basis, else the interim

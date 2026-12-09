@@ -24,8 +24,10 @@ function session(st: ItemState, d: number, bpms: number[], retainFrom?: string):
   });
   return s;
 }
-/** C major passed by the normal rule: target reached on day 0, measuring takes on days 1 and 2. */
-const passedC = () => session(session(session(fresh(0), 0, [84, 85, 86]), 1, [86, 86]), 2, [86, 86]);
+/** C major passed by the normal rule: target reached on day 0, measuring takes on days 1 and 2 (3 takes a session: a
+ *  session counts toward the spread with ≥ 3 takes in it, red team 2026-12-09). */
+// owner 2026-12-09 (sessions rule): the normal path needs >= 4 independent checks after the target's own session
+const passedC = () => [1, 2, 3, 4].reduce((st, d) => session(st, d, [86, 86, 86]), session(fresh(0), 0, [84, 85, 86]));
 const pass = (st: ItemState) => itemPass(st, 60, TARGET);
 
 describe('the margin: a first take clean at ≥ 1.2 × the target is the cold check', () => {
@@ -48,7 +50,7 @@ describe('the margin: a first take clean at ≥ 1.2 × the target is the cold ch
     st = session(st, 0, [MARGIN_SHARE * TARGET + 5, 110, 110].map(Math.round));
     expect(pass(st).target).toBe(false);
   });
-  it('the normal rule still passes over 2 days (and says so)', () => {
+  it('the normal rule still passes, over 4 later sessions (and says so)', () => {
     expect(pass(passedC())).toMatchObject({ target: true, by: 'normal' });
   });
 });
@@ -109,9 +111,10 @@ describe('retention across keys of an exercise, by fingering group', () => {
     expect(pass(c).by).toBe('normal');
     const items: Record<string, ItemState> = { [c.itemId]: c };
     // G and D: one day each, first take under the margin
-    for (const [k, d] of [[7, 3], [2, 4]] as const) {
+    for (const [k, d] of [[7, 5], [2, 6]] as const) {
       const from = retentionFor(items, idOf(k), k);
-      expect(from).toBe('2026-11-22');
+      // owner 2026-12-09: the source key's normal pass as a time (its pass take: day 3's third take: its 4th check), not a local day
+      expect(from).toBe(dayAt(3, 18, 2));
       const st = session(fresh(k), d, [84, 86, 88], from);
       expect(st.retainFrom).toBe(from);
       expect(pass(st)).toMatchObject({ target: true, by: 'retain' });
@@ -119,7 +122,7 @@ describe('retention across keys of an exercise, by fingering group', () => {
     }
     // B is another fingering group: no retention from C
     expect(retentionFor(items, idOf(11), 11)).toBeUndefined();
-    expect(pass(session(fresh(11), 5, [84, 86, 88])).target).toBe(false);
+    expect(pass(session(fresh(11), 7, [84, 86, 88])).target).toBe(false);
   });
 
   it('a retained key never passes on the retention of a key that itself passed by retention or the margin', () => {

@@ -2,6 +2,7 @@
 
 import { defaultCatalogue, syntheticCatalogue, topTier, type AreaCatalogue } from './catalogue';
 import { DEFAULT_PASS_EVIDENCE, DEFAULT_PASS_VARIANT, ItemPassTracker, type PassEvidence, type PassVariant } from './itemPass';
+import type { PassRules } from '../../drills/ladder';
 import { DEFAULT_LEARNER, thetaForP, type LearnerParams } from './learner';
 import { childSeed, mulberry32, normal, randInt } from './prng';
 import { Learner } from './learner';
@@ -34,14 +35,42 @@ export function pPairWithin(p: number, k: number): number {
  * each visit = the cold check then 4 warm takes; cold p = p (marginal), warm = +0.8 logit, a shared day effect (SD 0.8).
  * Returns P(passed within `days` calendar days).
  */
-export function itemPassFlow(p: number, days: number, runs: number, seed: number, o: { dpw?: number; sdDay?: number; warmBoost?: number; warmTakes?: number; variant?: PassVariant; evidence?: PassEvidence } = {}): number {
+export function itemPassFlow(
+  p: number,
+  days: number,
+  runs: number,
+  seed: number,
+  o: {
+    dpw?: number;
+    sdDay?: number;
+    warmBoost?: number;
+    warmTakes?: number;
+    variant?: PassVariant;
+    evidence?: PassEvidence;
+    /** LIVE only: the take's tempo / the target (1.2 = the margin band), every take. */
+    ratio?: number;
+    /** LIVE only: one light warm-up (0.8 x the target) before the day's check (passCold's exception). */
+    warmUpFirst?: boolean;
+    /** LIVE only: a sibling key of the fingering group passed on this day (cross-key retention from then on). */
+    retainFrom?: number;
+    /** Practice sessions on a practice day (default 1), `sessionGapH` apart (default 3 h, ≥ COLD_GAP_H): owner 2026-12-09,
+     *  measurement counts sessions, so a learner can earn two on one day (LIVE; V-rules count days). */
+    sessionsPerDay?: number;
+    sessionGapH?: number;
+    /** LIVE only, ablation: a pass path off (ladder.ts PassRules). */
+    rules?: PassRules;
+  } = {},
+): number {
   const dpw = o.dpw ?? 4;
   const sdDay = o.sdDay ?? 0.8;
   const mu = muForMarginal(p, sdDay);
   let passed = 0;
   for (let r = 0; r < runs; r++) {
     const rng = mulberry32(childSeed(seed, r));
-    const tr = new ItemPassTracker('anyCold', o.variant ?? DEFAULT_PASS_VARIANT, o.evidence ?? DEFAULT_PASS_EVIDENCE);
+    const tr = new ItemPassTracker('anyCold', o.variant ?? DEFAULT_PASS_VARIANT, o.evidence ?? DEFAULT_PASS_EVIDENCE, undefined, {
+      ...(o.retainFrom !== undefined ? { retainFrom: () => o.retainFrom! * 24 } : {}),
+      ...(o.rules ? { rules: o.rules } : {}),
+    });
     let week = new Set<number>();
     for (let day = 0; day < days && tr.passedAt === null; day++) {
       if (day % 7 === 0) {
@@ -50,11 +79,18 @@ export function itemPassFlow(p: number, days: number, runs: number, seed: number
       }
       if (!week.has(day % 7)) continue;
       const v = normal(rng) * sdDay;
-      let at = day * 24 + 7 + rng() * 15;
-      tr.add({ at, day, clean: rng() < logistic(mu + v), cold: true, firstColdOfDay: true, atTarget: true });
-      for (let k = 0; k < (o.warmTakes ?? 4); k++) {
-        at += 0.03;
-        tr.add({ at, day, clean: rng() < logistic(mu + v + (o.warmBoost ?? 0.8)), cold: false, firstColdOfDay: false, atTarget: true });
+      const nS = Math.max(1, o.sessionsPerDay ?? 1);
+      const gapH = o.sessionGapH ?? 3;
+      const start = day * 24 + 7 + rng() * Math.max(0, 15 - (nS - 1) * gapH);
+      for (let si = 0; si < nS && tr.passedAt === null; si++) {
+        let at = start + si * gapH;
+        const ratio = o.ratio !== undefined ? { ratio: o.ratio } : {};
+        if (o.warmUpFirst) tr.add({ at: at - 0.01, day, clean: true, cold: false, firstColdOfDay: false, atTarget: false, warmUp: true, ratio: 0.8 });
+        tr.add({ at, day, clean: rng() < logistic(mu + v), cold: true, firstColdOfDay: si === 0, atTarget: true, ...ratio });
+        for (let k = 0; k < (o.warmTakes ?? 4); k++) {
+          at += 0.03;
+          tr.add({ at, day, clean: rng() < logistic(mu + v + (o.warmBoost ?? 0.8)), cold: false, firstColdOfDay: false, atTarget: true, ...ratio });
+        }
       }
     }
     if (tr.passedAt !== null) passed++;

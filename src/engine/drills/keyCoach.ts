@@ -17,7 +17,7 @@ import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { endTempo, measureBpm, measureDue, warmRedoBpm, warmUnder } from './warmUp';
 import { itemTargetBpm } from './plan';
-import { bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
+import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
@@ -144,6 +144,12 @@ export interface KsState {
   warmLeft: number;
   /** SPEC-SPIRAL-PRACTICE §3 (review B1): the known rung's first take is the cold check (the item is cold), in the
    *  warm-up's place — clean: the warm-up ends and the visit goes on; missed: the warm-up from its own pulse (this one). */
+  /** Owner 2026-12-09 (stages.ts STRETCH): a clean review / measuring take at or above the goal climbs on — `left`
+   *  takes, each a step faster, then the visit goes on as it would have (`then`: the next stage, -1 = leave, 'reach': the
+   *  speed stage's target reached — the stage is done). */
+  stretchRun?: { left: number; then: number | 'reach' } | null;
+  /** The visit was just resumed (resumeVisit): its first climb step keeps the note value. */
+  resumed?: boolean;
   coldCheck?: { /** missed: back to this pulse (0: the one tempo rule's drop from the take) */ nps: number; per?: number; /** Owner Q42: the take at last time's tempo when the item is not due — a working
    *  take, not a measuring one. */ plain?: boolean; /** Missed: this many review takes from `nps` (else warmLeft's). */ after?: number; /** An open stage: the take is judged as the stage's own (climb / the one tempo rule's drop). */ stay?: boolean } | null;
   /** Owner Q42 (warmUp.ts): the declared warm-up is running (80 % of the tempo reached); after it (its one repeat after a
@@ -559,6 +565,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   ks.warmLeft = 0;
   ks.warmNext = -1;
   ks.coldCheck = null;
+  ks.stretchRun = null;
   ks.warmTo = null;
   ks.probe = false;
   ks.probeRH = false;
@@ -652,6 +659,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     ks.free = false;
     ks.warmLeft = WARM_TAKES;
     ks.coldCheck = null;
+    ks.stretchRun = null;
     if (due && endB) {
       ks.coldCheck = { nps: best * 0.9 };
       measurePulse(fam, c, endB);
@@ -863,6 +871,7 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
   ks.warmTo = null;
   ks.warmNext = -1;
   ks.coldCheck = null;
+  ks.stretchRun = null;
   ks.probe = false;
   ks.probeRH = false;
   ks.visitBudget = budgetOf(fam, c, v, now);
@@ -879,9 +888,14 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
   // ♩40 → ♩44 every round.
   const per = L.per === 3 ? 2 : L.per;
   const played = ks.lastBy[capKeyOf(stageDrill(fam.levels[step], spec), inf(fam.levels[step]))] || L.nps;
-  const nps = (gridBelow(snapNear((Math.min(L.nps, played) * 60) / per)) * per) / 60;
+  // (left in triplets: their ♩ in eighths falls between marks — the mark under it is already the step back)
+  const eq = (Math.min(L.nps, played) * 60) / per;
+  const nps = ((L.per === 3 ? snapDown(eq + 0.5) : gridBelow(snapNear(eq))) * per) / 60;
   enter(fam, c, step, items, spec, { nps, per, known: true });
   ks.free = false;
+  // (its first step goes up in the same note value: a triplet step there cost the mark the return took, and a 3-take
+  // visit came back to the same ♩96 → ♩100 every round — 2026-12-09, the stretch's day 3)
+  ks.resumed = true;
 }
 
 /** The coach's start over a staged ladder: the scale's visit (§5), the session's minutes (the caller's, else 30). */
@@ -995,7 +1009,7 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const drill = k ? withThin(drill0, k) : drill0;
   // review round 2 S-a: a known rung's warm-up and a review (warmLeft, under the best) are saved as warm takes (takeKindOf):
   // no evidence of the tempo reached, never in the pass log
-  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? (ks.coldCheck.plain ? {} : { coldCheck: true }) : ks.warmLeft > 0 ? { warm: true, ...(ks.warmTo ? { declared: true } : {}) } : {}) };
+  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(ks.stretchRun ? { stretch: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? (ks.coldCheck.plain ? {} : { coldCheck: true }) : ks.warmLeft > 0 ? { warm: true, ...(ks.warmTo ? { declared: true } : {}) } : {}) };
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
@@ -1549,7 +1563,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   } else {
     // a take at a pulse
     const ck = capKeyOf(d, s);
-    ks.lastBy[ck] = take.nps ?? 0;
+    // (a variation take, a lens on its own item at its own tempo, is not where the climb stands: a return never drops to it)
+    if (!take.variation) ks.lastBy[ck] = take.nps ?? 0;
     ks.stepTakes++;
     const per = take.play?.per ?? ks.per;
     if (per >= 2 && s.sub && !ks.eighths.includes(comfortKey(d))) ks.eighths.push(comfortKey(d));
@@ -1607,17 +1622,48 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       ks.sessionBest = Math.max(ks.sessionBest, at);
       ks.lastGood[d.itemId] = here;
     }
+    // owner 2026-12-09 (challenge-rises-without-rank): a clean review / measuring take at or above the item's goal starts
+    // a stretch climb of STRETCH_RUN takes (each a step faster) before the visit moves on to the next form
+    const stretchFrom = (then: number | 'reach'): boolean => {
+      if (!STRETCH.on || !clean || s.closing || ks.closing || take.probe || take.challenge) return false;
+      if (!(take.bpm >= itemTargetBpm(d) - 0.5 || at >= targetNps(level, d) - 1e-6)) return false;
+      const up = upFrom(at, per);
+      if (up <= at + 1e-9) return false;
+      ks.stretchRun = { left: STRETCH_RUN, then };
+      setPulse(fam, c, up, per);
+      dir = ['faster'];
+      tempo = true;
+      return true;
+    };
     // owner Q42: the take at last time's tempo on an open stage is judged as the stage's own take
     if (ks.coldCheck?.stay) ks.coldCheck = null;
     if (c.thin?.hold && c.thin.id === d.itemId && s.kind === 'speed' && ks.warmLeft === 0 && !ks.closing) {
       // owner 2026-11-29: the item holds its target, the click thins
       thinTake(at, here);
+    } else if (ks.stretchRun) {
+      // owner 2026-12-09: the stretch climb after a clean take at the goal — a step faster while clean, then on
+      const r = ks.stretchRun;
+      if (clean) ks.best = Math.max(ks.best, at);
+      if (clean && r.left > 1) {
+        ks.stretchRun = { ...r, left: r.left - 1 };
+        setPulse(fam, c, upFrom(at, per), per);
+        dir = ks.nps > at + 1e-9 ? ['faster'] : ['again'];
+        tempo = true;
+      } else {
+        ks.stretchRun = null;
+        if (r.then === 'reach') reachDone(false);
+        else if (r.then >= 0) enterAnnounce(r.then);
+        else leave = 'done';
+      }
     } else if (ks.coldCheck && !ks.coldCheck.stay) {
       // §3 the cold check: clean — no warm-up needed, the visit goes on from it; missed — counted toward nothing, the
       // warm-up follows from its own pulse
       const back = ks.coldCheck;
       ks.coldCheck = null;
-      if (clean) {
+      if (clean && stretchFrom(ks.warmNext)) {
+        ks.best = Math.max(ks.best, at);
+        ks.warmLeft = 0;
+      } else if (clean) {
         ks.best = Math.max(ks.best, at);
         ks.warmLeft = 0;
         if (ks.warmNext >= 0) enterAnnounce(ks.warmNext);
@@ -1653,7 +1699,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       // a known rung's warm-up, a review: two takes, then the next open stage (or on)
       ks.warmLeft--;
       if (clean) ks.best = Math.max(ks.best, at);
-      if (ks.warmLeft === 0) {
+      if (ks.warmLeft === 0 && clean && stretchFrom(ks.warmNext)) {
+        // (the stretch climb, then the next stage)
+      } else if (ks.warmLeft === 0) {
         if (ks.warmNext >= 0) enterAnnounce(ks.warmNext);
         else leave = 'done';
       } else if (clean && !ks.limited.includes(baseId(level))) {
@@ -1721,6 +1769,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           switchSpec(fam, c, (c.spec + 1) % level.specs.length, items);
           dir = itemSwitch(level, from, c.spec);
           tempo = true;
+        } else if ((here.bpm >= targetBpm || at >= ks.target - 1e-6) && !rotating && stretchFrom('reach')) {
+          // owner 2026-12-09: the target reached clean — the stretch climb (STRETCH_RUN takes up), then the stage is done
         } else if ((here.bpm >= targetBpm || at >= ks.target - 1e-6) && thinStart()) {
           // owner 2026-11-29: the target holds, the click thins (the raise is the thinner click)
         } else if (here.bpm >= targetBpm || at >= ks.target - 1e-6) {
@@ -1730,7 +1780,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           // best / a ceiling / the target, after today's climb
           const guess = upNps(at, q, ctxOf({}, d));
           // U7, B2: triplets only after an eighths take and at ♩40 or more
-          let nextPer = canTrip(d, s) && (per === 2 || per === 3) ? (per === 2 ? 3 : 2) : playOf(d, guess, s.sub, ks.eighths.includes(comfortKey(d))).per;
+          let nextPer = !ks.resumed && canTrip(d, s) && (per === 2 || per === 3) ? (per === 2 ? 3 : 2) : ks.resumed && (per === 2 || per === 3) ? per : playOf(d, guess, s.sub, ks.eighths.includes(comfortKey(d))).per;
+          ks.resumed = false;
           if (nextPer === 3 && (guess * 60) / 3 < MIN_BPM - 0.5) nextPer = 2;
           const nps = gradedUp(at, nextPer, q, ctxOf({ best: Math.max(ks.prior, ks.bestAt?.[ckey] ?? 0) || undefined, start: ks.dayStart?.[s.rung], target: ks.target }, d));
           const from = c.spec;
@@ -1859,22 +1910,25 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const id = String(s.visit);
     let sp = ks.spiral ?? keySpiral(fam, c, items);
     if (sp.cur !== id) sp = { ...sp, cur: id, visitTakes: 0, visitClean: 0 };
+    // (a stretch climb's takes, owner 2026-12-09, finish before the visit moves, as the thinning click's do)
     // (a challenge is never counted against the visit; an item holding its target while the click thins finishes its
     // ladder first — those takes are the raise, not the climb)
-    if (take.stage === null && !take.probe && !sepTake && !take.warm && s.kind !== 'coord' && !take.challenge && !take.held && !c.thin?.hold) {
+    if (take.stage === null && !take.probe && !sepTake && !take.warm && s.kind !== 'coord' && !take.challenge && !take.held && !c.thin?.hold && !c0.ks?.stretchRun && !c.ks?.stretchRun) {
       sp = spiralAcquire(sp, id);
       // where the visit leaves off: the take (a clean one's next tempo is not reached yet), after a miss the drop; a stage
       // passed in the take leaves at the next stage's entry
       const same = c.step === c0.step && c.spec === c0.spec;
       const leftNps = same ? Math.min(take.nps ?? ks.nps, ks.nps) : ks.nps;
-      ks.left = { ...(ks.left ?? {}), [id]: { step: c.step, spec: c.spec, nps: leftNps, per: ks.per } };
+      // (the note value of what it left at: the take's own when that is the lower)
+      const leftPer = same && take.nps !== undefined && take.nps <= ks.nps ? (take.play?.per ?? ks.per) : ks.per;
+      ks.left = { ...(ks.left ?? {}), [id]: { step: c.step, spec: c.spec, nps: leftNps, per: leftPer } };
       const r = spiralTake(sp, clean, true, leftNps * 60, 1, c.spec, ok);
       sp = r.s;
       if (r.move) mv = r;
     }
     // (a warm-up-only visit — the scale known, not in today's set — keeps its declared warm-up's measuring take: it leaves
     // after it, not after the warm-up)
-    if (leave === 'done' || (!ok(id) && !c.thin?.hold && !ks.warmTo && !(ks.coldCheck && !ks.coldCheck.stay))) {
+    if (leave === 'done' || (!ok(id) && !c.thin?.hold && !ks.warmTo && !ks.stretchRun && !(ks.coldCheck && !ks.coldCheck.stay))) {
       // (a visit the take already ended keeps its move: the rung leaves the set behind it)
       const d = spiralDone(sp, id, ok);
       sp = d.s;

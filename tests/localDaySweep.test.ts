@@ -3,10 +3,10 @@
 // day). Each case runs under several zones (process.env.TZ is re-read by Node on assignment), so a site that slices the
 // UTC day fails in at least one of them:
 //  - localDayOf: a moment's local date; a bare day string comes back unchanged.
-//  - itemPass (passes on 2 days): takes at 23:30 and 00:30 local the next day are 2 days; 00:30 and 23:30 the same
-//    local day are 1.
-//  - coldTake: a warm-up earlier the same local day makes a take warm; one the local evening before does not.
-//  - closedOn / closedQualifyingDate: the close lands on the local day of the qualifying take.
+//  - itemPass and coldTake (owner 2026-12-09): measurement counts sessions (measureSession.ts), never the day — the
+//    same in every zone: 22:00 / 23:30 / 00:30 is one session, 00:30 / 12:00 / 23:30 three; a warm-up across
+//    midnight still warms the take.
+//  - closedOn / closedQualifyingDate: the close lands on the local day of the qualifying take (the streak's day).
 //  - weekOf (key of the week): Sunday 23:30 and Monday 00:30 local are different Monday weeks.
 import { afterAll, describe, expect, it } from 'vitest';
 import { localDayOf } from '../src/engine/localDay';
@@ -47,29 +47,32 @@ describe.each(ZONES)('local day under TZ=%s', (zone, offset) => {
     expect(localDayOf('2026-12-05')).toBe('2026-12-05');
   });
 
-  it('itemPass: 23:30 and 00:30 the next local day are 2 days; 00:30 and 23:30 one local day are 1', () => {
+  // owner 2026-12-09: the pass counts sessions (≥ 2 h apart, measureSession.ts), never the local day — in every zone
+  it('itemPass: 22:00, 23:30 and 00:30 the next local day are one session; 00:30, 12:00 and 23:30 one local day are 3', () => {
     use();
-    const two = itemPass(item({ passLog: log(at(5, 22), at(5, 23, 30), at(6, 0, 30)) }), 60, TARGET);
-    expect(two.days).toBe(2);
-    expect(two.target).toBe(true);
-    const one = itemPass(item({ passLog: log(at(5, 0, 30), at(5, 12), at(5, 23, 30)) }), 60, TARGET);
+    const one = itemPass(item({ passLog: log(at(5, 22), at(5, 23, 30), at(6, 0, 30)) }), 60, TARGET);
     expect(one.days).toBe(1);
     expect(one.target).toBe(false);
+    const three = itemPass(item({ passLog: log(at(5, 0, 30), at(5, 12), at(5, 23, 30)) }), 60, TARGET);
+    expect(three.days).toBe(3);
+    expect(three.target).toBe(true);
     expect(PASS_SHARE).toBeLessThanOrEqual(1);
   });
 
-  it('coldTake: a warm-up earlier the same local day makes a take warm; the evening before does not', () => {
+  it('coldTake: a warm-up in the session makes a take warm, across midnight too; one ≥ 2 h before does not', () => {
     use();
-    // the last qualifying take long before; a warm-up at 00:30, the take at 02:00 the same local day: warm
+    // the last qualifying take long before; a warm-up at 00:30, the take at 02:00: warm
     expect(coldTake(item({ lastQual: at(3, 12), warmAt: at(6, 0, 30) }), at(6, 2))).toBe(false);
-    // a warm-up at 23:30 the evening before, the take at 01:00 (over the 1-hour gap from the last qualifying take): cold
-    expect(coldTake(item({ lastQual: at(5, 22), warmAt: at(5, 23, 30) }), at(6, 1))).toBe(true);
+    // a warm-up at 23:30 the evening before, the take at 01:00: the same session — warm
+    expect(coldTake(item({ lastQual: at(5, 21), warmAt: at(5, 23, 30) }), at(6, 1))).toBe(false);
+    // a warm-up at 23:00, the take at 01:30 (≥ 2 h after both): cold
+    expect(coldTake(item({ lastQual: at(5, 21), warmAt: at(5, 23) }), at(6, 1, 30))).toBe(true);
   });
 
   it('closedOn: the close lands on the local day of the qualifying take', () => {
     use();
-    expect(closedOn(item({ passLog: log(at(5, 22), at(5, 23, 30), at(6, 0, 30)) }))).toBe('2026-12-06');
-    expect(closedOn(item({ passLog: log(at(5, 0, 30), at(5, 12), at(5, 23, 30)) }))).toBeNull();
+    expect(closedOn(item({ passLog: log(at(5, 22), at(5, 23, 30), at(6, 0, 30)) }))).toBeNull();
+    expect(closedOn(item({ passLog: log(at(5, 0, 30), at(5, 12), at(5, 23, 30)) }))).toBe('2026-12-05');
   });
 
   it('weekOf: Sunday 23:30 and Monday 00:30 local are different Monday weeks', () => {

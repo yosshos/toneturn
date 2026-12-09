@@ -1239,7 +1239,7 @@ export interface ItemState {
   passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true; /** L-149 follow-up: the first qualifying take after a break, warmed up by one take of the item at this ♩ (ladder.ts passCold). */ wu?: number; /** SPEC-AREA-MEASURE §5 (absent = full click, no lens, MIDI, no band): the click heard, a touch lens, the input, a band take. Only full-click, lens-free, non-band entries count toward a rank pass (credit.ts entryCounts). */ click?: import('../credit').ClickKind; lens?: string; src?: 'midi' | 'mic'; band?: true }[];
   // ---- Owner Q42/Q44/Q46 (2026-12-06) the measuring take (warmUp.ts; absent on items not played since 0.192) ----
   /** Last time's finishing tempo: the tempo (♩) of the item's last clean working take, and its local day. */
-  endBpm?: { day: string; bpm: number };
+  endBpm?: { day: string; bpm: number; /** Owner 2026-12-09 (sessions): the take's time — the measuring take is due in a later session. */ at?: string };
   /** The last measuring take (whatever its verdict): one per item and local day. */
   measAt?: string;
   /** The first measuring take: from it on the item passes by measuring takes (ladder.ts itemPass). */
@@ -1253,13 +1253,22 @@ export interface ItemState {
   /** The last cold take: the first qualifying take ≥ 1 h after the one before, with no warm-up on the item that day. */
   coldAt?: string;
   /** The cold takes, newest last (at most 60): tempo, clean, and the ms since the previous qualifying take. */
-  cold?: { at: string; bpm: number; clean: boolean; gap: number | null; /** The item's activeMs after this take (learner-rate cold gain: the minutes between two cold takes). */ ms?: number }[];
+  cold?: { at: string; bpm: number; clean: boolean; gap: number | null; /** The item's activeMs after this take (learner-rate cold gain: the minutes between two cold takes). */ ms?: number; /** An independent check (measureSession.ts independentCheck) — decided when written. */ ind?: boolean }[];
+  /** 2026-12-09, the cold record (ladder.ts coldRecord): the day's checks that are not cold by §4.1 — the first take after
+   *  one light warm-up (`wu`: the warm-up's ♩) or the measuring take (`meas`) — whatever their verdict. */
+  checks?: { at: string; bpm: number; clean: boolean; wu?: number; meas?: true; /** As `cold[].ind`. */ ind?: boolean }[];
   /** The first qualifying take recorded under the cold rule: pass-log entries before it are cold-eligible (legacy). */
   coldSince?: string;
   /** The day (YYYY-MM-DD, as itemPass counts days) of the first clean take at ≥ 95 % of the target. */
   firstTargetDay?: string;
-  /** Owner 2026-12-08 retention across keys: the day another key of this exercise in the same fingering group passed by
-   *  the normal rule (exerciseGroup.ts). From that day one day of clean takes at target passes the item (ladder.ts). */
+  /** Owner 2026-12-09 (sessions, not days): the time of that take — "a later session" counts from its session. */
+  firstTargetAt?: string;
+  /** Owner 2026-12-09: every take of the item (any kind, misses too) — its time and the active ms it added; newest last,
+   *  at most 300. Sessions are derived from these times on read (measureSession.ts; never stored, so merges stay right). */
+  takeLog?: { at: string; ms?: number; /** the practice session so far (measureSession.ts TakeStamp) */ r?: number; rms?: number }[];
+  /** Owner 2026-12-08 retention across keys: when another key of this exercise in the same fingering group passed by
+   *  the normal rule (exerciseGroup.ts; a take time since 2026-12-09, a local day on older states). From then one session
+   *  of clean takes at target, its cold take clean, passes the item (ladder.ts). */
   retainFrom?: string;
   /** The last warm-up take on the item (a warm-up that day makes no take of it cold). */
   warmAt?: string;

@@ -22,7 +22,9 @@ describe('top tiers on the real catalogue (v20 defaults, statistical bar over po
       const tt = daysPerTier(cat, 0.75, 3, 60, SEED);
       for (const t of tt) {
         expect(t.reached, `T${t.to} reached`).toBeGreaterThanOrEqual(0.98);
-        expect(t.median, `${t.from === null ? '-' : 'T' + t.from}→T${t.to}`).toBeLessThan(42);
+        // T5→T8 under 52 days (owner 2026-12-09: farmer-proof pass (sessions rule); top tiers slow ~10 %; tempo still
+        // rises via the stretch rule); below T5 under 42
+        expect(t.median, `${t.from === null ? '-' : 'T' + t.from}→T${t.to}`).toBeLessThan(t.from !== null && t.from >= 5 ? 52 : 42);
       }
       expect(tt[tt.length - 1].to).toBe(8);
     }, 600000);
