@@ -89,6 +89,11 @@ const FAM_DEFAULT: Readonly<Record<string, string>> = { 'g-speed': 'picking' };
 export function techSubOf(course: CourseId, exerciseId: string): string {
   const subs = TECH_SUBS[course];
   if (subs.length <= 1) return subs[0] ?? 'technique'; // drums: one sub-area
+  // SPEC-REPERTOIRE-READING §2.9 (b): a transfer record (xfer:<family>:<tier>) sits in its family's sub-area
+  if (exerciseId.startsWith('xfer:')) {
+    const f = FAM_SUB[exerciseId.slice(5).split(':')[0]];
+    return f && subs.includes(f) ? f : subs[subs.length - 1];
+  }
   const levelId = levelOfExercise(exerciseId);
   const fam = familyOfLevel(levelId);
   const direct = FAM_SUB[fam];
