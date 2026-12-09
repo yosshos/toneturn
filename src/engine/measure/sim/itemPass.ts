@@ -1,14 +1,24 @@
-// The item pass (SPEC-HOLISTIC-2 §1.6, SP §4.2 as amended) for technique, fixed-tempo, voice and rhythm cells. Pure.
+// The item pass for technique, fixed-tempo, voice and rhythm cells. Pure.
 //
+// The default ('LIVE', 2026-12-09) is the app's own rule: the harness replays the cell's takes as a pass log and asks
+// ladder.ts itemPass — no copy of it here. That is (owner 2026-12-08): 3 clean takes at ≥ 95 % of the target on ≥ 2
+// days with one clean cold take on a later day than the target was first reached; or the margin (a day's first take,
+// cold, clean at ≥ 1.2 × the target, with 3 takes at target that day); or cross-key retention (another key of the
+// exercise in the same fingering group passed by the normal rule; one day of 3 takes at target whose cold take is clean
+// at the full target). ONE declared warm-up take of the item (Take.warmUp) at ≤ 85 % of the take after it leaves that
+// take cold for the pass (ladder.ts passCold, the pass-log entry's `wu`); a faster one, or two, make it warm.
+//
+// The research variants V0–V3 (SPEC-HOLISTIC-2 §1.6, SP §4.2 as amended, rounds 12–20) stay selectable for comparison:
 //   passedAt = 3 counted clean takes at ≥ 95 % of target on ≥ 2 days
 //            + 2 clean first-cold takes of the cell's main item on two distinct later days, each ≥ 8 h after, and on a
 //              different local day from, the day the target was first reached. A cold miss between the two resets the pair.
-//
-// The cold half has variants (PassVariant): V1 is the default (owner 2026-11-27); V0 = v12 as written.
 // Time is in hours from an arbitrary origin; `day` is the local day index. The harness abstracts tempo: `atTarget`
-// marks a take in the probe band (≥ 0.95 × target), the only takes the rule reads.
+// marks a take in the probe band (≥ 0.95 × target); `ratio` (optional) is the played tempo over the target.
 
 import { betaCdf } from './stats';
+import { itemPass, trimPassLog } from '../../drills/ladder';
+import type { ItemState } from '../../drills/types';
+import { localDayOf } from '../../localDay';
 
 /** One take of the cell's main item. */
 export interface Take {
@@ -23,6 +33,11 @@ export interface Take {
   firstColdOfDay: boolean;
   /** Played at ≥ 0.95 × target (the probe band). */
   atTarget: boolean;
+  /** The played tempo over the target (default: 1 at the probe band, 0.9 under it). LIVE reads it (margin, full target). */
+  ratio?: number;
+  /** A declared warm-up take of the item (LIVE): never a pass-log entry. The next take's `cold` ignores warm-ups (≥ 1 h
+   *  since any other sounding take); the app's passCold then decides (one warm-up at ≤ 85 % of that take's tempo). */
+  warmUp?: boolean;
 }
 
 /** §1.6 / §1.4: "later day" = ≥ 8 h after the first-target take and a different local day. */
@@ -44,10 +59,22 @@ export type ResetMode = 'anyCold' | 'countingOnly';
  * - V2: a rolling 3-of-4: ≥ 3 clean among the last ≤ 4 counting cold checks (distinct days by construction).
  * - V3: Beta(1, 1) over the counting cold checks only: P(p ≥ 0.6) ≥ 0.85, with ≥ 3 checks on ≥ 3 days.
  */
-export type PassVariant = 'V0' | 'V1' | 'V2' | 'V3';
-export const PASS_VARIANTS: PassVariant[] = ['V0', 'V1', 'V2', 'V3'];
-/** The default cold half: V1, approved by the owner 2026-11-27 (V0 = v12 as written stays selectable). */
-export const DEFAULT_PASS_VARIANT: PassVariant = 'V1';
+export type PassVariant = 'LIVE' | 'V0' | 'V1' | 'V2' | 'V3';
+export const PASS_VARIANTS: PassVariant[] = ['LIVE', 'V0', 'V1', 'V2', 'V3'];
+/** The default: LIVE, the app's itemPass (2026-12-09); V1 (owner 2026-11-27) and the others stay selectable. */
+export const DEFAULT_PASS_VARIANT: PassVariant = 'LIVE';
+/** How a LIVE cell passed (ladder.ts PassBy). */
+export type LivePassBy = 'normal' | 'margin' | 'retain';
+/** LIVE: the cell as the app sees it — its exercise × key, and the earliest day (index) another key of the exercise in
+ *  the same fingering group passed by the normal rule (the simulator owns the cells; exerciseGroup.ts groups them). */
+export interface LiveLink {
+  retainFrom?: () => number | null;
+}
+/** The target the LIVE pass log is written against (♩; only ratios matter). */
+const LIVE_TARGET = 100;
+/** A local ISO time on day index `day`, `seq` seconds into it (localDayOf gives the day back in any time zone). */
+const liveAt = (day: number, seq: number): string => new Date(2026, 0, 1 + day, 1, 0, seq).toISOString();
+const liveDay = (day: number): string => localDayOf(new Date(2026, 0, 1 + day, 12));
 
 /**
  * Where the cold half's share test reads its counting checks (round 17 review #1; harness option on top of the variant):
@@ -99,7 +126,56 @@ export class ItemPassTracker {
    * `pool`: the exercise's shared counting-check log (P1 / P3), in time order across all its cells; this tracker appends
    * its own counting checks to it. Without one, a pooled option falls back to the cell's own log.
    */
-  constructor(private readonly reset: ResetMode = 'anyCold', private readonly variant: PassVariant = DEFAULT_PASS_VARIANT, private readonly evidence: PassEvidence = DEFAULT_PASS_EVIDENCE, private readonly pool?: boolean[]) {}
+  constructor(private readonly reset: ResetMode = 'anyCold', private readonly variant: PassVariant = DEFAULT_PASS_VARIANT, private readonly evidence: PassEvidence = DEFAULT_PASS_EVIDENCE, private readonly pool?: boolean[], private readonly link: LiveLink = {}) {}
+
+  /** LIVE: how the cell passed, and the day it passed by the normal rule (the retention source for its sibling keys). */
+  passedBy: LivePassBy | null = null;
+  normalDay: number | null = null;
+  private live: { at: string; bpm: number; cold?: true; wu?: number }[] = [];
+  private liveSeq = 0;
+  private liveSeqDay = -1;
+  /** LIVE: the warm-ups since the last take today (their count and fastest ratio) — ladder.ts warmN / warmBpm. */
+  private warm: { day: number; n: number; ratio: number } | null = null;
+
+  /** LIVE: replay the pass log through the app's itemPass (ladder.ts). */
+  private addLive(t: Take): void {
+    const r = t.ratio ?? (t.atTarget ? 1 : 0.9);
+    if (t.warmUp) {
+      const w = this.warm && this.warm.day === t.day ? this.warm : { day: t.day, n: 0, ratio: 0 };
+      this.warm = { day: t.day, n: w.n + 1, ratio: Math.max(w.ratio, r) };
+      return;
+    }
+    const w = this.warm && this.warm.day === t.day ? this.warm : null;
+    this.warm = null;
+    if (!(t.clean && t.atTarget)) return;
+    if (this.liveSeqDay !== t.day) {
+      this.liveSeqDay = t.day;
+      this.liveSeq = 0;
+    }
+    // cold with no warm-up before it; after exactly one, the warm-up's tempo goes on the entry and passCold decides
+    const first = t.cold && t.firstColdOfDay;
+    const cold = first && !w;
+    const wu = first && w && w.n === 1 ? Math.round(w.ratio * LIVE_TARGET) : undefined;
+    this.live.push({ at: liveAt(t.day, this.liveSeq++), bpm: Math.round(r * LIVE_TARGET), ...(cold ? { cold: true as const } : {}), ...(wu !== undefined ? { wu } : {}) });
+    this.live = trimPassLog(this.live, 60);
+    const rd = this.link.retainFrom?.() ?? null;
+    const st = {
+      itemId: 'sim',
+      key: 0,
+      passLog: this.live,
+      history: [],
+      // a technique item measured cold from its first take (the coach's working takes qualify)
+      coldSince: this.live[0].at,
+      ...(this.firstTargetDay !== null ? { firstTargetDay: liveDay(this.firstTargetDay) } : {}),
+      ...(rd !== null ? { retainFrom: liveDay(rd) } : {}),
+    } as unknown as ItemState;
+    const p = itemPass(st, 0, LIVE_TARGET);
+    if (p.target) {
+      this.passedAt = t.at;
+      this.passedBy = p.by ?? 'normal';
+      if (this.passedBy === 'normal') this.normalDay = t.day;
+    }
+  }
 
   /** A clean cold take at the probe band on a later day (≥ 8 h, a different local day) than the first target: §1.6 `established`. */
   get established(): boolean {
@@ -153,8 +229,13 @@ export class ItemPassTracker {
   }
 
   add(t: Take): void {
-    if (t.cold && t.firstColdOfDay && t.atTarget) this.coldLog.push({ at: t.at, day: t.day, clean: t.clean });
     this.lastCounting = false;
+    if (t.warmUp) {
+      // a declared warm-up: no evidence for any variant; LIVE notes whether it warmed the cell
+      if (this.variant === 'LIVE' && this.passedAt === null) this.addLive(t);
+      return;
+    }
+    if (t.cold && t.firstColdOfDay && t.atTarget) this.coldLog.push({ at: t.at, day: t.day, clean: t.clean });
     if (this.passedAt !== null) return; // passed stays passed (SP §4.2)
     const counting = this.isCounting(t);
     this.lastCounting = counting;
@@ -182,7 +263,9 @@ export class ItemPassTracker {
       this.cleanDays.add(t.day);
       if (this.warmDoneAt === null && this.cleanCount >= 3 && this.cleanDays.size >= 2) this.warmDoneAt = t.at;
     }
-    if (this.warmDoneAt !== null && this.coldDoneAt !== null) this.passedAt = Math.max(this.warmDoneAt, this.coldDoneAt);
+    // LIVE: the app's itemPass over the replayed pass log (the bookkeeping above still feeds the planner and the guard)
+    if (this.variant === 'LIVE') this.addLive(t);
+    else if (this.warmDoneAt !== null && this.coldDoneAt !== null) this.passedAt = Math.max(this.warmDoneAt, this.coldDoneAt);
   }
 }
 

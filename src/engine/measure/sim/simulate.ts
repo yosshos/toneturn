@@ -24,7 +24,8 @@
 
 import type { AreaCatalogue } from './catalogue';
 import { admitLook, CURRENT_FORM, initCurrentForm, stepCurrentForm, windowAt, windowPosterior, type CurrentFormOpts, type Look, type PassedCell } from './currentForm';
-import { DEFAULT_PASS_EVIDENCE, ItemPassTracker, poolKey, type PassEvidence, type PassVariant, type ResetMode } from './itemPass';
+import { DEFAULT_PASS_EVIDENCE, ItemPassTracker, poolKey, type LiveLink, type PassEvidence, type PassVariant, type ResetMode } from './itemPass';
+import { fingeringGroupOf } from '../../drills/exerciseGroup';
 import { Learner, TEMPO_STEP, tempoDifficulty, type LearnerParams } from './learner';
 import { initPlacement, isPlaced, nonTempoPlacementDay, tempoPlacementDay, type NonTempoMode, type PlacementState } from './placement';
 import { mulberry32, normal, randInt, type Rng } from './prng';
@@ -593,6 +594,23 @@ export function simulate(o: SimOptions): SimResult {
   const ex = o.catalogue.exercises;
   const tiers = nonEmptyTiers(ex);
   const cells: Cell[] = [];
+  /** LIVE cross-key retention (exerciseGroup.ts): the earliest day another key of the exercise in the same fingering
+   *  group passed by the normal rule. */
+  const groupOf = (e: Exercise, key: number) => fingeringGroupOf(`sim:${e.id.replace(/[:~]/g, '_')}:${key}:RL`, key);
+  const liveLink = (e: Exercise, key: number | null): LiveLink => {
+    if (key === null) return {};
+    const g = groupOf(e, key);
+    return {
+      retainFrom: () => {
+        let best: number | null = null;
+        for (const x of cells) {
+          if (x.ex.id !== e.id || x.key === null || x.key === key || x.tracker.normalDay === null || groupOf(x.ex, x.key) !== g) continue;
+          if (best === null || x.tracker.normalDay < best) best = x.tracker.normalDay;
+        }
+        return best;
+      },
+    };
+  };
   const cellById = new Map<string, Cell>();
   const cellByKey = new Map<string, Cell>();
   const pools = new Map<string, boolean[]>();
@@ -871,7 +889,7 @@ export function simulate(o: SimOptions): SimResult {
       const f0 = X.challenge ? challengeTempo(e) : X.startFrac;
       tempo = { start: f0, stair: f0, step: 0.05, run: 0, lastDir: 0, work: f0, cleanBest: 0, trials: [], est: null, provisional: true };
     }
-    const c: Cell = { id: cellKey(e.id, off.key), ex: e, key: off.key, tracker: new ItemPassTracker(o.resetMode, o.variant, evidence, pool2), lastSound: -Infinity, lastColdDay: -1, lastVisitDay: -1, lastLookDay: -1, visits: 0, visitsSince: 0, passed: false, shelved: false, due: Infinity, ivl: S.fsrsFirst, tempo, counted: 0, probeLog: [], reentryCleared: true, tFrac: o.teacherTarget?.[e.id] ?? 1 };
+    const c: Cell = { id: cellKey(e.id, off.key), ex: e, key: off.key, tracker: new ItemPassTracker(o.resetMode, o.variant, evidence, pool2, liveLink(e, off.key)), lastSound: -Infinity, lastColdDay: -1, lastVisitDay: -1, lastLookDay: -1, visits: 0, visitsSince: 0, passed: false, shelved: false, due: Infinity, ivl: S.fsrsFirst, tempo, counted: 0, probeLog: [], reentryCleared: true, tFrac: o.teacherTarget?.[e.id] ?? 1 };
     cells.push(c);
     cellById.set(c.id, c);
     cellByKey.set(c.id, c);
@@ -1338,7 +1356,7 @@ export function simulate(o: SimOptions): SimResult {
               now += 0.03;
               const fw = t ? t.work : 1;
               const clean = learner.take(c.ex.tier, c.id, day, c.visits, true, fw * c.tFrac);
-              c.tracker.add({ at: now, day, clean, cold: false, firstColdOfDay: false, atTarget: fw >= PROBE - 1e-9 });
+              c.tracker.add({ at: now, day, clean, cold: false, firstColdOfDay: false, atTarget: fw >= PROBE - 1e-9, ratio: fw });
               if (t) {
                 if (clean) {
                   t.cleanBest = Math.max(t.cleanBest, fw);
@@ -1404,7 +1422,7 @@ export function simulate(o: SimOptions): SimResult {
           const coldClean = learner.take(c.ex.tier, c.id, day, c.visits, !cold || sibWarm(c, now), fPlay);
           if (first && c.ex.tier === place.placedTier) placedToday.push(coldClean);
           if (first && fCold >= PROBE - 1e-9) logTierCold(c.ex.tier, day, coldClean);
-          c.tracker.add({ at: now, day, clean: coldClean, cold, firstColdOfDay: first, atTarget: fCold >= PROBE - 1e-9 });
+          c.tracker.add({ at: now, day, clean: coldClean, cold, firstColdOfDay: first, atTarget: fCold >= PROBE - 1e-9, ratio: fCold });
           if (c.tracker.lastCounting) {
             if (c.counted < P.guardPerCell) checks.push({ tier: c.ex.tier, day, cell: c.id, clean: coldClean, at: now, kind: 'check', countsForRank: c.tFrac >= 1, prior: c.visits, nth: c.counted });
             c.counted++;
@@ -1444,7 +1462,7 @@ export function simulate(o: SimOptions): SimResult {
             now += 0.03;
             const fw = t ? t.work : 1;
             const clean = learner.take(c.ex.tier, c.id, day, c.visits, true, fw * c.tFrac);
-            c.tracker.add({ at: now, day, clean, cold: false, firstColdOfDay: false, atTarget: fw >= PROBE - 1e-9 });
+            c.tracker.add({ at: now, day, clean, cold: false, firstColdOfDay: false, atTarget: fw >= PROBE - 1e-9, ratio: fw });
             if (t) {
               // The warm climb: a rise on every clean take, a step back on a miss (never below the start tempo).
               if (clean) {
