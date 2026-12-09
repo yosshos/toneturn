@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { itemPass, newItem, type TakeOpts } from '../src/engine/drills/ladder';
+import { itemPass, newItem, RECORD_MIN, type TakeOpts } from '../src/engine/drills/ladder';
 import { applyDrillTake, exerciseOf, fingeringGroupOf } from '../src/engine/drills/exerciseGroup';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import { LICKS, lickDrill } from '../src/engine/licks';
@@ -28,6 +28,10 @@ interface Kind {
   passOpts?: (first: boolean) => Omit<TakeOpts, 'retainFrom' | 'targetBpm'>;
 }
 const TARGET = 90;
+/** Key A's clean days: day 0 (the target's own session) and RECORD_MIN days after it — enough for every pass path. */
+const PASS_DAYS_A = Array.from({ length: RECORD_MIN + 1 }, (_, d) => d);
+/** Key B's one day, after key A's. */
+const DAY_B = RECORD_MIN + 1;
 const ownLick = LICKS.find((l) => !l.src)!;
 const lineLick = LICKS.find((l) => !!l.src);
 const scale = (k: number): ItemState => ({ ...newItem({ itemId: `scales:scale:${k}:RL:major:o2`, spec: { family: 'scales', key: k, hands: 'RL' }, startBpm: 60 } as never), key: k });
@@ -59,16 +63,16 @@ describe('retention across keys comes from every activity that makes a drill-fam
       expect(exerciseOf(A0.itemId, a)).toBe(exerciseOf(B0.itemId, b));
       expect(exerciseOf(A0.itemId, a)).not.toBeNull();
       expect(fingeringGroupOf(A0.itemId, a)).toBe(fingeringGroupOf(B0.itemId, b));
-      // key A passes by the normal rule over four days (owner 2026-12-09: a measured item needs ≥ 4 independent checks,
-      // ≥ 20 h apart, 2 clean in a row, ≥ 2/3 clean — three days are not enough for the cold-measured kinds)
+      // key A passes by the normal rule over RECORD_MIN days after its target's own (owner 2026-12-09: a measured item
+      // needs ≥ RECORD_MIN independent checks, ≥ 20 h apart, 2 clean in a row, ≥ 2/3 clean)
       let A = A0;
-      for (const d of [0, 1, 2, 3]) A = day({}, kind, A, d, [TARGET + 2, TARGET + 2, TARGET + 2], true);
+      for (const d of PASS_DAYS_A) A = day({}, kind, A, d, [TARGET + 2, TARGET + 2, TARGET + 2], true);
       expect(itemPass(A, 60, TARGET)).toMatchObject({ target: true, by: 'normal' });
       // control: key B's one day without key A's pass does not pass
-      const alone = day({}, kind, B0, 4, [TARGET, TARGET, TARGET]);
+      const alone = day({}, kind, B0, DAY_B, [TARGET, TARGET, TARGET]);
       expect(itemPass(alone, 60, TARGET).target).toBe(false);
       // with key A's pass among the items: one day at the full target passes by retention
-      const B = day({ [A.itemId]: A }, kind, B0, 4, [TARGET, TARGET, TARGET]);
+      const B = day({ [A.itemId]: A }, kind, B0, DAY_B, [TARGET, TARGET, TARGET]);
       expect(B.retainFrom).toBeDefined();
       expect(itemPass(B, 60, TARGET)).toMatchObject({ target: true, by: 'retain' });
     });
@@ -76,9 +80,9 @@ describe('retention across keys comes from every activity that makes a drill-fam
   it('a level-test take never stamps retention', () => {
     const k = KINDS[0];
     let A = k.item(0);
-    for (const d of [0, 1, 2, 3]) A = day({}, k, A, d, [TARGET + 2, TARGET + 2, TARGET + 2], true);
+    for (const d of PASS_DAYS_A) A = day({}, k, A, d, [TARGET + 2, TARGET + 2, TARGET + 2], true);
     expect(itemPass(A, 60, TARGET).target).toBe(true);
-    const t = applyDrillTake({ [A.itemId]: A }, k.item(7), metrics(TARGET), TARGET, dayAt(4), DEFAULT_DRILL_SETTINGS, { targetBpm: TARGET, test: true }).state;
+    const t = applyDrillTake({ [A.itemId]: A }, k.item(7), metrics(TARGET), TARGET, dayAt(DAY_B), DEFAULT_DRILL_SETTINGS, { targetBpm: TARGET, test: true }).state;
     expect(t.retainFrom).toBeUndefined();
   });
 });

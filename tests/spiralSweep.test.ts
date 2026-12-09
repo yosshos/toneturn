@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, levelKeys, specDrills } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
-import { applyTake, COLD_GAP_MS, itemPass, newItem } from '../src/engine/drills/ladder';
+import { applyTake, COLD_GAP_MS, itemPass, newItem, RECORD_MIN } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { distinctKeys, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
@@ -457,9 +457,11 @@ function withC(items: Record<string, ItemState>): Record<string, ItemState> {
   }
   return items;
 }
+/** The cold-check run's slack past the earliest pass day (RECORD_MIN): days the rotating start key may skip the item. */
+const COLD_SLACK = 3;
 describe('cold check: a learner practising daily, the same start key, clean every day', () => {
   const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
-  /** The topic-run measuring take over up to 8 days from `t0` (08:00 local, as the learner's morning). */
+  /** The topic-run measuring take over up to RECORD_MIN + COLD_SLACK + 1 days from `t0` (08:00 local, as the learner's morning). */
   function coldRun(t0: number): void {
     // one level (nothing to be promoted to): the learner meets the same A♭ item first every day; C played before (the warm-up)
     const items = withC(profile('mid'));
@@ -468,7 +470,7 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     let item = '';
     let passedOn = -1;
     const starts: string[] = [];
-    for (let n = 0; n < 8 && passedOn < 0; n++) {
+    for (let n = 0; n <= RECORD_MIN + COLD_SLACK && passedOn < 0; n++) {
       const rows = session(f, items, () => 'clean', 48, { ...NOGATE, minutes: 24 }, day(n));
       // owner Q42 (L-149, 2026-12-08): the session opens with the declared warm-up on the start key's item, then that
       // item's measuring take at last time's tempo (a warmed-up take is not cold: the measuring take is the day's measure)
@@ -486,16 +488,17 @@ describe('cold check: a learner practising daily, the same start key, clean ever
       const st = items[item];
       if (st && itemPass(st, st.targetBpm ?? 0, st.targetBpm ?? 0).target) passedOn = n;
     }
-    // owner 2026-12-09 (the pass rule): passed = ≥ 4 independent checks (rested ≥ 8 h, ≥ 20 h apart) at ≥ 95 % of the
-    // target after the session it was first reached in, two clean in a row and ≥ 2/3 of them clean (ladder.ts recordPairOk)
-    // — beside the 2 clean measuring takes in 2 sessions (owner Q44/Q46). Day 0 reaches the target, so days 1–4 are the
-    // earliest 4 checks: never before day 4. Every day's measuring take is a check, the warmed-up ones too: the declared
-    // warm-up stays ≤ 80 % of it (warmUp.ts warmUnder; above WARM_EXCUSE_SHARE it was no check, and the record grew only
-    // on the days the rotating start key skipped the warm-up — never 4 in 8 days). Was: day 2–7 under the 2-day rule.
-    expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(4);
-    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(7);
+    // owner 2026-12-09 (the pass rule): passed = ≥ RECORD_MIN independent checks (rested ≥ 8 h, ≥ 20 h apart; 3 since the
+    // owner's final call that day, was 4) at ≥ 95 % of the target after the session it was first reached in, two clean in
+    // a row and ≥ 2/3 of them clean (ladder.ts recordPairOk) — beside the 2 clean measuring takes in 2 sessions (owner
+    // Q44/Q46). Day 0 reaches the target, so days 1..RECORD_MIN are the earliest checks: never before day RECORD_MIN.
+    // Every day's measuring take is a check, the warmed-up ones too: the declared warm-up stays ≤ 80 % of it (warmUp.ts
+    // warmUnder; above WARM_EXCUSE_SHARE it was no check, and the record grew only on the days the rotating start key
+    // skipped the warm-up). Was: day 2–7 under the 2-day rule.
+    expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(RECORD_MIN);
+    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(RECORD_MIN + COLD_SLACK);
   }
-  it('topic run: the start key opens with the measuring take each day, records a cold take, and the item passes by day 4–7', () => {
+  it('topic run: the start key opens with the measuring take each day, records a cold take, and the item passes by day RECORD_MIN to RECORD_MIN + COLD_SLACK', () => {
     coldRun(T0);
   }, 120_000);
   // CI runs in UTC (2026-12-07: red only there): the day logic and the climb must not depend on the zone. The zone moves

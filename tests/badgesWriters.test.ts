@@ -3,7 +3,8 @@
 // `tier:` crossing keys, the lick stamp, the challenge answers, and the store's evidence ids and queued puts.
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
-import { applyTake, backfillItemDates, CLIMB_TIERS, withItemDates } from '../src/engine/drills/ladder';
+import { applyTake, backfillItemDates, CLIMB_TIERS, PASS_DAYS, withItemDates } from '../src/engine/drills/ladder';
+import { SESSION_MIN_TAKES } from '../src/engine/measureSession';
 import { mergeItem } from '../src/storage/drillMerge';
 import { applyResult, emptyProgress, evenCvWrites, type LessonResult, type Progress } from '../src/storage/progress';
 import { badgeRowCourse, rowAggregates, wilsonLower } from '../src/engine/badgeRows';
@@ -43,20 +44,20 @@ describe('set-once item dates (applyTake)', () => {
     expect(st.firstClean).toEqual({ at: day(1), bpm: 100 });
     expect(st.channels?.['page-sight']?.at).toBe(day(1));
     expect(st.closedAt).toBeUndefined();
-    // owner 2026-12-09: a session counts toward the spread only with ≥ 3 takes (measureSession.ts SESSION_MIN_TAKES),
-    // so each of the 2 sessions has 3 takes (1 h apart: one session). The pass closes on the 2nd session's 3rd take; the
-    // date is its qualifying date (closedQualifyingDate: the first take of the closing session, which counts once it has 3)
-    st = applyTake(st, clean(100), 100, day(1, 11), undefined, { channel: 'page-sight' }).state;
-    st = applyTake(st, clean(100), 100, day(1, 12), undefined, { channel: 'page-sight' }).state;
-    st = applyTake(st, clean(100), 100, day(2), undefined, { channel: 'page-sight' }).state;
-    st = applyTake(st, clean(100), 100, day(2, 11), undefined, { channel: 'page-sight' }).state;
-    expect(st.closedAt).toBeUndefined();
-    st = applyTake(st, clean(100), 100, day(2, 12), undefined, { channel: 'page-sight' }).state;
-    expect(st.closedAt).toBe(day(2));
+    // owner 2026-12-09: a session counts toward the spread only with ≥ SESSION_MIN_TAKES takes (measureSession.ts), so
+    // each of the PASS_DAYS sessions has that many takes (1 h apart: one session). The pass closes on the last session's
+    // last take; the date is its qualifying date (closedQualifyingDate: the first take of the closing session, which
+    // counts once it is full)
+    for (let d = 1; d <= PASS_DAYS; d++)
+      for (let i = d === 1 ? 1 : 0; i < SESSION_MIN_TAKES; i++) {
+        if (d === PASS_DAYS && i === SESSION_MIN_TAKES - 1) expect(st.closedAt).toBeUndefined();
+        st = applyTake(st, clean(100), 100, day(d, 10 + i), undefined, { channel: 'page-sight' }).state;
+      }
+    expect(st.closedAt).toBe(day(PASS_DAYS));
     expect(st.channels?.['page-sight']?.at).toBe(day(1));
     // a later target rise never moves or clears the date
-    st = applyTake(st, clean(100), 100, day(3), undefined, { targetBpm: 140 }).state;
-    expect(st.closedAt).toBe(day(2));
+    st = applyTake(st, clean(100), 100, day(PASS_DAYS + 1), undefined, { targetBpm: 140 }).state;
+    expect(st.closedAt).toBe(day(PASS_DAYS));
   });
   it('a test take writes no date', () => {
     const st = applyTake(item(), clean(100), 100, day(1), undefined, { channel: 'ear-fresh', test: true }).state;

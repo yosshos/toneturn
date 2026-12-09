@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { announce, coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, type CoachBackground, type CoachTake } from '../src/engine/drills/coach';
-import { applyTake, itemPass, newItem } from '../src/engine/drills/ladder';
+import { applyTake, itemPass, newItem, RECORD_MIN } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
@@ -36,10 +36,11 @@ describe('itemPass: 2 clean measuring takes on 2 days (Q44/Q46)', () => {
   const at = (day: number, min = 0) => new Date(T0 + day * DAY + min * 60_000).toISOString();
   const take = (s: ItemState, when: string, bpm: number, o: { kind?: 'warm' | 'loosen'; measure?: boolean; v?: V } = {}) =>
     applyTake(s, metrics({ drill: X, bpm, stage: null, nps: 0 }, o.v ?? 'clean'), bpm, when, DEFAULT_DRILL_SETTINGS, { targetBpm: T, ...(o.kind ? { kind: o.kind } : { coldOk: true }), ...(o.measure ? { measure: true } : {}) }).state;
-  /** Day 0: a climb that finishes at the target. */
+  /** Day 0: a climb that finishes at the target (its first take, the day's check, under it: the target is first reached
+   *  in this session, which never counts toward the record). */
   const day0 = (): ItemState => {
     let s = newItem(X);
-    for (let k = 0; k < 4; k++) s = take(s, at(0, k), T);
+    [Math.round(T * 0.8), Math.round(T * 0.9), T, T].forEach((b, k) => (s = take(s, at(0, k), b)));
     return s;
   };
 
@@ -70,14 +71,16 @@ describe('itemPass: 2 clean measuring takes on 2 days (Q44/Q46)', () => {
     // red team 2026-12-09: a session counts toward the spread with ≥ 3 takes (warm-up + measuring take = 2): one more
     expect(itemPass(s, X.startBpm, T).target, 'a 2-take session').toBe(false);
     s = take(s, at(2, 2), T);
-    // owner 2026-12-09 (sessions rule): the 2-session path also needs >= 4 independent checks, 2/3 clean
-    expect(itemPass(s, X.startBpm, T).target, 'two measuring sessions').toBe(false);
-    for (const d of [3, 4]) {
+    // owner 2026-12-09 (sessions rule): the 2-session path also needs ≥ RECORD_MIN independent checks after the
+    // target's own session, 2/3 clean — so a clean daily learner passes on day RECORD_MIN, not before
+    expect(itemPass(s, X.startBpm, T).target, 'two measuring sessions').toBe(RECORD_MIN <= 2);
+    for (let d = 3; d <= RECORD_MIN; d++) {
+      expect(itemPass(s, X.startBpm, T).target, `${d - 1} measuring sessions`).toBe(false);
       s = take(s, at(d), Math.round(T * 0.8), { kind: 'warm' });
       s = take(s, at(d, 1), T, { measure: true });
       s = take(s, at(d, 2), T);
     }
-    expect(itemPass(s, X.startBpm, T).target, 'four measuring sessions').toBe(true);
+    expect(itemPass(s, X.startBpm, T).target, 'RECORD_MIN measuring sessions').toBe(true);
   });
 
   it('a warm-up or loosening take never counts and never measures; a missed measuring take uses the day up', () => {
@@ -173,7 +176,10 @@ describe('the family coach: warm-up at 80 %, then the measuring take at last tim
     const f = oneLevel();
     session(f, items, () => 'clean', 40, BG, T0);
     let passedOn = -1;
-    for (const n of [1, 2]) {
+    // the profile reached the target in an earlier session, so this run's day 0 is its first check: the pass is due on
+    // day RECORD_MIN - 1 (the measuring days 1 and 2 at least: Q44/Q46)
+    const PASS_DAY = Math.max(2, RECORD_MIN - 1);
+    for (let n = 1; n <= PASS_DAY; n++) {
       const t0 = T0 + n * DAY;
       const before: Record<string, ItemState> = structuredClone(items);
       const rows = session(f, items, () => 'clean', 40, BG, t0);
@@ -203,9 +209,9 @@ describe('the family coach: warm-up at 80 %, then the measuring take at last tim
       // never before two measuring days (an item measured on day 0 already — the profile's earlier play — may pass on day 1)
       for (const p of passed) expect(new Set((p.passLog ?? []).filter((x) => x.meas).map((x) => localDayOf(x.at))).size, `${p.itemId} passed with one measuring day`).toBeGreaterThanOrEqual(2);
     }
-    // owner 2026-12-09 (sessions rule): the pass needs >= 4 independent checks, so none passes in these two days; the
-    // pass timing itself is pinned by 'two clean measuring takes ...' above
-    expect(passedOn, 'passed before 4 independent checks').toBe(-1);
+    // owner 2026-12-09 (sessions rule): the pass needs ≥ RECORD_MIN independent checks (days 0..RECORD_MIN - 1 here),
+    // so none passes before PASS_DAY; the pass timing from a fresh climb is pinned by 'two clean measuring takes ...' above
+    expect(passedOn, `passed before RECORD_MIN (${RECORD_MIN}) independent checks, or never`).toBe(PASS_DAY);
   }, 120_000);
 
   it('a missed warm-up drops by the tempo rule and repeats once; the measuring take still comes at the finishing tempo', () => {

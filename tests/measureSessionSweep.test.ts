@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { COLD_GAP_H, COLD_GAP_MS, isCold, sessionCount, sessionsOf } from '../src/engine/measureSession';
-import { applyTake, coldTake, itemPass, newItem } from '../src/engine/drills/ladder';
+import { applyTake, coldTake, itemPass, newItem, RECORD_MIN } from '../src/engine/drills/ladder';
 import { measureDue } from '../src/engine/drills/warmUp';
 import { pieceStatus } from '../src/engine/repLibrary';
 import { repLessonId } from '../src/engine/repertoire';
@@ -15,7 +15,7 @@ import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
 import { mergeItem } from '../src/storage/drillMerge';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
-import { SESSION_MIN_MS, SESSION_MIN_TAKES, sessionCounts } from '../src/engine/measureSession';
+import { INDEP, SESSION_MIN_MS, SESSION_MIN_TAKES, sessionCounts } from '../src/engine/measureSession';
 
 const T = 100;
 const H = (h: number) => new Date(Date.UTC(2026, 10, 20, 0) + h * 3_600_000).toISOString();
@@ -28,6 +28,11 @@ function session(st: ItemState, h: number, n = 3, retainFrom?: string): ItemStat
   for (let i = 0; i < n; i++) s = applyTake(s, metrics(true, T), T, H(h + i / 60), undefined, { targetBpm: T, coldOk: true, ...(i === 0 ? { measure: true } : {}), ...(retainFrom ? { retainFrom } : {}) }).state;
   return s;
 }
+/** `n` rested sessions a day apart (08:00), the first one the target's (a measuring take already at the target: the
+ *  measuring path counts its check). */
+const daily = (n: number): number[] => Array.from({ length: n }, (_, i) => 8 + 24 * i);
+/** A second session `h` hours after each daily one but the last. */
+const withSeconds = (hs: number[], h: number): number[] => hs.flatMap((x, i) => (i < hs.length - 1 ? [x, x + h] : [x]));
 
 describe('the helpers: one constant, one split', () => {
   it('COLD_GAP_H is 2 h; a gap of 2 h starts a session, 1 h 59 does not', () => {
@@ -54,13 +59,19 @@ describe('the helpers: one constant, one split', () => {
 
 describe('the item pass counts sessions', () => {
   it('measuring sessions on one day pass when the cold checks are ≥ 8 h apart (independent); 3 h apart share the day', () => {
-    // approved rule (owner 2026-12-09): ≥ 4 independent checks (a rested start ≥ 8 h, ≥ 20 h after the last one), a clean pair
-    // then ≥ 2/3 of the last 6 — so 4 rested sessions a day apart pass, a second session the same day neither helps nor hurts
+    // approved rule (owner 2026-12-09): ≥ RECORD_MIN independent checks (a rested start ≥ INDEP.quietH, ≥ INDEP.gapH after
+    // the last one), a clean pair then ≥ 2/3 of the last 6 — so RECORD_MIN rested sessions a day apart pass, a second
+    // session the same day neither helps nor hurts
     const many = (hs: number[]) => hs.reduce((s, h) => session(s, h), fresh());
-    expect(itemPass(many([8, 32, 56, 80]), 60, T)).toMatchObject({ target: true, by: 'normal' });
-    expect(itemPass(many([8, 11, 32, 35, 56, 59, 80]), 60, T)).toMatchObject({ target: true, by: 'normal' });
-    // 3 h apart share the day: 7 sessions over 3 days hold only 3 independent checks
-    expect(itemPass(many([8, 11, 14, 32, 35, 56, 59]), 60, T).target).toBe(false);
+    const SAME_DAY = 3; // h: under INDEP.quietH, over COLD_GAP_H — a session, not an independent check
+    expect(SAME_DAY).toBeLessThan(INDEP.quietH);
+    expect(SAME_DAY).toBeGreaterThanOrEqual(COLD_GAP_H);
+    expect(itemPass(many(daily(RECORD_MIN)), 60, T)).toMatchObject({ target: true, by: 'normal' });
+    expect(itemPass(many(daily(RECORD_MIN - 1)), 60, T).target).toBe(false);
+    expect(itemPass(many(withSeconds(daily(RECORD_MIN), SAME_DAY)), 60, T)).toMatchObject({ target: true, by: 'normal' });
+    // SAME_DAY h apart share the day: three sessions a day over RECORD_MIN - 1 days hold only RECORD_MIN - 1 independent checks
+    const thrice = daily(RECORD_MIN - 1).flatMap((x, i) => (i === 0 ? [x, x + SAME_DAY, x + 2 * SAME_DAY] : [x, x + SAME_DAY]));
+    expect(itemPass(many(thrice), 60, T).target).toBe(false);
   });
   it('the same takes 1 h apart are one session: not passed', () => {
     const s = session(session(session(fresh(), 8), 9), 10);
@@ -97,13 +108,15 @@ describe('red team 2026-12-09: no session farming, sessions never stored', () =>
     const base = session(fresh(), 8);
     expect(Object.keys(base)).not.toContain('sess');
     expect(base.takeLog!.map((x) => x.at)).toEqual([H(8), H(8 + 1 / 60), H(8 + 2 / 60)]);
-    // three rested sessions a day apart; then on day 4 device A played 2 takes at 08:00, device B 1 take at 08:30 — alone
-    // neither session counts (so the 4th independent check is missing); merged it does, and the item passes
-    const shared = session(session(base, 32), 56);
-    const a = session(shared, 80, 2);
-    const b = session(shared, 80.5, 1);
+    // RECORD_MIN - 1 rested sessions a day apart; then on the next day device A played 2 takes at 08:00, device B 1 take
+    // at 08:30 — alone neither session counts (so the RECORD_MIN-th independent check is missing); merged it does, and
+    // the item passes
+    const [last, ...earlier] = daily(RECORD_MIN).slice(1).reverse();
+    const shared = earlier.reverse().reduce((s, h) => session(s, h), base);
+    const a = session(shared, last, 2);
+    const b = session(shared, last + 0.5, 1);
     const m = mergeItem(a, b);
-    expect(m.takeLog!.length).toBe(12);
+    expect(m.takeLog!.length).toBe(3 * RECORD_MIN);
     expect(itemPass(m, 60, T)).toMatchObject({ target: true });
     expect(itemPass(a, 60, T).target).toBe(false);
     expect(itemPass(b, 60, T).target).toBe(false);

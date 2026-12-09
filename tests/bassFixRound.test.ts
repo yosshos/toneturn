@@ -1,6 +1,7 @@
 // BASS_VALIDATION (second round) fixes: each test is a [run]-style check of one finding (N1 to N13).
 import { describe, expect, it } from 'vitest';
-import { applyTake, itemPass, newItem } from '../src/engine/drills/ladder';
+import { applyTake, itemPass, newItem, PASS_DAYS } from '../src/engine/drills/ladder';
+import { SESSION_MIN_TAKES } from '../src/engine/measureSession';
 import { itemTargetBpm, levelDrills, levelOfDrill, levelStars, LOW_B_LEVELS, RETIRED_BASS_LEVELS, SIX_STRING_LEVELS, shownFamilies } from '../src/engine/drills/plan';
 import { FRETLESS_LEVELS } from '../src/engine/drills/bassNiche2';
 import { ladderHiddenFor, withLadderFacts, workoutCreditsStep } from '../src/engine/ladderFacts';
@@ -133,18 +134,22 @@ describe('N3 untimed note finding (read L1)', () => {
 
   // owner 2026-12-09: sessions, and a session counts toward the spread only with ≥ 3 takes (measureSession.ts
   // SESSION_MIN_TAKES: one take every 2 h never farms). An untimed item is never pulsed, so it has no cold record and
-  // keeps the 3-clean-takes-in-2-sessions path; 2 + 1 takes on 2 days no longer pass.
-  it('untimed items are off the tempo ladder: target = start, the goal never moves, 3 clean takes in each of 2 sessions pass', () => {
+  // keeps the SESSION_MIN_TAKES-clean-takes-in-PASS_DAYS-sessions path; a session one take short never counts.
+  it('untimed items are off the tempo ladder: target = start, the goal never moves, SESSION_MIN_TAKES clean takes in each of PASS_DAYS sessions pass', () => {
+    const day = (st: ItemState, d: number, n: number, t: number) => {
+      for (let i = 0; i < n; i++) st = applyTake(st, take('clean'), st.goalBpm, new Date(Date.UTC(2026, 10, 7 + d, 10, i)).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
+      return st;
+    };
     for (const d of untimed) {
       const t = itemTargetBpm(d);
       expect(t).toBe(d.startBpm);
-      let st: ItemState = newItem(d);
-      for (const at of ['2026-11-07T10:00:00Z', '2026-11-07T10:05:00Z', '2026-11-08T10:00:00Z']) st = applyTake(st, take('clean'), st.goalBpm, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
+      // day 0: one take short of a counting session
+      let st = day(newItem(d), 0, SESSION_MIN_TAKES - 1, t);
       expect(itemPass(st, d.startBpm, t).target).toBe(false);
-      for (const at of ['2026-11-08T10:01:00Z', '2026-11-08T10:02:00Z']) st = applyTake(st, take('clean'), st.goalBpm, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
-      // day 1 still has 2 takes: one counting session
-      expect(itemPass(st, d.startBpm, t).target).toBe(false);
-      for (const at of ['2026-11-09T10:00:00Z', '2026-11-09T10:01:00Z', '2026-11-09T10:02:00Z']) st = applyTake(st, take('clean'), st.goalBpm, at, DEFAULT_DRILL_SETTINGS, { targetBpm: t }).state;
+      for (let k = 1; k <= PASS_DAYS; k++) {
+        expect(itemPass(st, d.startBpm, t).target, `${k - 1} counting sessions`).toBe(false);
+        st = day(st, k, SESSION_MIN_TAKES, t);
+      }
       expect(st.goalBpm).toBe(d.startBpm);
       expect(itemPass(st, d.startBpm, t).target).toBe(true);
     }

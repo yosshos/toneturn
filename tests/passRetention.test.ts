@@ -2,7 +2,8 @@
 // clean at ≥ 1.2 × the target is the cold check by itself) and retention across keys (exerciseGroup.ts: once a key of
 // the exercise passed by the normal rule, a key in the same fingering group passes on one day of clean takes at target).
 import { describe, expect, it } from 'vitest';
-import { applyTake, itemPass, MARGIN_SHARE, newItem, PASS_TAKES } from '../src/engine/drills/ladder';
+import { applyTake, itemPass, MARGIN_SHARE, newItem, PASS_TAKES, RECORD_MIN } from '../src/engine/drills/ladder';
+import { SESSION_MIN_TAKES } from '../src/engine/measureSession';
 import { exerciseOf, fingeringGroupOf, retentionFor } from '../src/engine/drills/exerciseGroup';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
 
@@ -24,10 +25,11 @@ function session(st: ItemState, d: number, bpms: number[], retainFrom?: string):
   });
   return s;
 }
-/** C major passed by the normal rule: target reached on day 0, measuring takes on days 1 and 2 (3 takes a session: a
- *  session counts toward the spread with ≥ 3 takes in it, red team 2026-12-09). */
-// owner 2026-12-09 (sessions rule): the normal path needs >= 4 independent checks after the target's own session
-const passedC = () => [1, 2, 3, 4].reduce((st, d) => session(st, d, [86, 86, 86]), session(fresh(0), 0, [84, 85, 86]));
+/** C major passed by the normal rule: target reached on day 0, a measuring take opening each of days 1..RECORD_MIN
+ *  (SESSION_MIN_TAKES takes a session: a session counts toward the spread with that many takes in it, red team
+ *  2026-12-09). Owner 2026-12-09 (sessions rule): the normal path needs ≥ RECORD_MIN independent checks. */
+const passedC = () =>
+  Array.from({ length: RECORD_MIN }, (_, i) => i + 1).reduce((st, d) => session(st, d, Array(SESSION_MIN_TAKES).fill(86)), session(fresh(0), 0, [84, 85, 86]));
 const pass = (st: ItemState) => itemPass(st, 60, TARGET);
 
 describe('the margin: a first take clean at ≥ 1.2 × the target is the cold check', () => {
@@ -50,7 +52,7 @@ describe('the margin: a first take clean at ≥ 1.2 × the target is the cold ch
     st = session(st, 0, [MARGIN_SHARE * TARGET + 5, 110, 110].map(Math.round));
     expect(pass(st).target).toBe(false);
   });
-  it('the normal rule still passes, over 4 later sessions (and says so)', () => {
+  it('the normal rule still passes, over RECORD_MIN later sessions (and says so)', () => {
     expect(pass(passedC())).toMatchObject({ target: true, by: 'normal' });
   });
 });
@@ -111,10 +113,12 @@ describe('retention across keys of an exercise, by fingering group', () => {
     expect(pass(c).by).toBe('normal');
     const items: Record<string, ItemState> = { [c.itemId]: c };
     // G and D: one day each, first take under the margin
-    for (const [k, d] of [[7, 5], [2, 6]] as const) {
+    for (const [k, d] of [[7, RECORD_MIN + 1], [2, RECORD_MIN + 2]] as const) {
       const from = retentionFor(items, idOf(k), k);
-      // owner 2026-12-09: the source key's normal pass as a time (its pass take: day 3's third take: its 4th check), not a local day
-      expect(from).toBe(dayAt(3, 18, 2));
+      // owner 2026-12-09: the source key's normal pass as a time, not a local day — the session's last counting take on
+      // its RECORD_MIN-th check: day 0's first take is a measuring take already at the target here, and the measuring
+      // path counts it, so that is day RECORD_MIN - 1
+      expect(from).toBe(dayAt(RECORD_MIN - 1, 18, SESSION_MIN_TAKES - 1));
       const st = session(fresh(k), d, [84, 86, 88], from);
       expect(st.retainFrom).toBe(from);
       expect(pass(st)).toMatchObject({ target: true, by: 'retain' });
@@ -122,7 +126,7 @@ describe('retention across keys of an exercise, by fingering group', () => {
     }
     // B is another fingering group: no retention from C
     expect(retentionFor(items, idOf(11), 11)).toBeUndefined();
-    expect(pass(session(fresh(11), 7, [84, 86, 88])).target).toBe(false);
+    expect(pass(session(fresh(11), RECORD_MIN + 3, [84, 86, 88])).target).toBe(false);
   });
 
   it('a retained key never passes on the retention of a key that itself passed by retention or the margin', () => {
