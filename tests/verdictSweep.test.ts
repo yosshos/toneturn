@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { ALMOST_SEV, verdictOf, verdictOfStars, VERDICT_PROFILES } from '../src/engine/drills/analyze';
-import { initPlan, nextTask, recordRep, repVerdict } from '../src/engine/piece/coach';
+import { floorOf, initPlan, nextTask, recordRep, repVerdict } from '../src/engine/piece/coach';
 import { stepVerdict, HOLDS_BACK } from '../src/engine/drills/tempoRule';
 import type { Piece } from '../src/engine/piece/score';
 
@@ -82,8 +82,11 @@ describe('the one verdict (analyze verdictOf)', () => {
   });
   it('a piece passage: "almost" holds, the HOLDS_BACK-th in a row steps back one mark; the focus holds on "almost" too', () => {
     const p: Piece = { title: 't', composer: '', bars: Array.from({ length: 8 }, (_, i) => ({ start: i * 4, beats: 4 })), notes: Array.from({ length: 32 }, (_, i) => ({ beat: i, pitch: 60 + (i % 8), dur: 1, hand: 'R' })), meter: 4, fifths: 0 } as unknown as Piece;
-    let s = initPlan(p, { target: 100 }, '2026-12-07');
+    // owner 2026-12-09 (piece coach): never below the passage's musical floor (≤ 80 % of the target) — at ♩100 this
+    // quarter-note passage starts AT its floor (♩80), where a step back has nowhere to go; at ♩300 it starts above it
+    let s = initPlan(p, { target: 300 }, '2026-12-07');
     const t = nextTask(s)!;
+    expect(t.tempo).toBeGreaterThan(floorOf(s, t));
     const tempos: number[] = [];
     for (let k = 0; k < HOLDS_BACK; k++) {
       const r = recordRep(s, nextTask(s)!, { acc: 0.92, timingOk: true, errorBar: 1 }, new Date());

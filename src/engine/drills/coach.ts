@@ -11,7 +11,7 @@ import { itemPass, ladderStep, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
-import { isStaged, nextStretch, snapDown, STRETCH, type StageInfo } from './stages';
+import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
 import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, chalWindowOk, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
@@ -117,6 +117,8 @@ export interface CoachState {
   over?: boolean;
   /** Owner 2026-12-09 (stages.ts nextStretch): the stretch goal (♩) an item climbs to this session past its target. */
   stretch?: Record<string, number>;
+  /** Owner 2026-12-09: clean takes of the item's stretch climb this session — STRETCH_RUN (3 more takes), then on. */
+  stretchN?: Record<string, number>;
   /** Today's limit on that item (the wave's top): the next wave climbs to just above it, in small steps. */
   limit?: number;
   /**
@@ -1423,18 +1425,29 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // SPEC-KEY-SESSION-2 §3.4: the same climb for everyone — an item passes at its target (no pass at the start tempo)
     const target = targetBpmOf(level, take.drill);
     let passAt = target;
-    // owner 2026-12-09 (challenge-rises-without-rank): a clean take at the target (or at today's stretch) opens the next
-    // stretch goal — the item climbs on within the session while takes stay clean
+    // owner 2026-12-09 (challenge-rises-without-rank): a clean take at the target opens the stretch — the item climbs on
+    // toward the next stretch goal for STRETCH_RUN (3) more clean takes, then goes on as at the target (an unbounded
+    // stretch never reached "past the target" nor the next form; keyCoach.ts stretchRun counts takes the same way)
     if (STRETCH.on && !c.over && c.slower === 0 && target > take.drill.startBpm) {
       const id = take.drill.itemId;
-      passAt = Math.max(target, c.stretch?.[id] ?? 0);
-      if (take.bpm >= passAt - 0.5) {
+      const n = c.stretchN?.[id];
+      const raise = (from: number): void => {
         const npb = notesPerBeat(take.drill);
-        const nt = Math.round((nextStretch((Math.max(passAt, take.bpm) * npb) / 60, take.drill) * 60) / npb);
+        const nt = Math.round((nextStretch((from * npb) / 60, take.drill) * 60) / npb);
         if (nt > take.bpm + 0.5) {
           c.stretch = { ...c.stretch, [id]: nt };
           passAt = nt;
         }
+      };
+      if (n === undefined) {
+        if (take.bpm >= target - 0.5) {
+          c.stretchN = { ...c.stretchN, [id]: 1 };
+          raise(Math.max(target, take.bpm));
+        }
+      } else if (n < STRETCH_RUN) {
+        c.stretchN = { ...c.stretchN, [id]: n + 1 };
+        passAt = Math.max(target, c.stretch?.[id] ?? 0);
+        if (take.bpm >= passAt - 0.5) raise(Math.max(passAt, take.bpm));
       }
     }
     // owner 2026-11-26/27: every clean take climbs (never the same tempo twice) — below the target, and past it when

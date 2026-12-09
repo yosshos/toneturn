@@ -7,6 +7,7 @@ import { rubatoStage, withStageTake } from '../src/engine/drills/rubato';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
 import { expectedStep } from '../src/engine/drills/tempoRule';
 import { notesPerBeat } from '../src/engine/drills/analyze';
+import { STRETCH_RUN } from '../src/engine/drills/stages';
 
 const fam = familyById('scales')!;
 const order = 'fifths-up' as const;
@@ -157,7 +158,11 @@ describe('practice coach 2, stage 1 (owner 2026-11-21: "I was bored")', () => {
       c = r.nx.state;
     }
     expect(tempos[0]).toBe(first.drill.startBpm);
-    expect(Math.max(...tempos)).toBe(target);
+    // owner 2026-12-09 (stretch): a clean take at the target climbs STRETCH_RUN more takes past it, then moves on
+    const at = tempos.indexOf(target);
+    expect(at).toBeGreaterThan(0);
+    expect(tempos.length - 1 - at).toBe(STRETCH_RUN);
+    expect(Math.max(...tempos)).toBeGreaterThan(target);
     for (let k = 1; k < tempos.length; k++) expect(tempos[k]).toBeGreaterThanOrEqual(tempos[k - 1]);
     // the next item starts near the tempo just reached, not back at its start
     const nextT = coachTake(fam, c, items, order);

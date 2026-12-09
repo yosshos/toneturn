@@ -59,15 +59,16 @@ describe('retention across keys comes from every activity that makes a drill-fam
       expect(exerciseOf(A0.itemId, a)).toBe(exerciseOf(B0.itemId, b));
       expect(exerciseOf(A0.itemId, a)).not.toBeNull();
       expect(fingeringGroupOf(A0.itemId, a)).toBe(fingeringGroupOf(B0.itemId, b));
-      // key A passes by the normal rule over three days
+      // key A passes by the normal rule over four days (owner 2026-12-09: a measured item needs ≥ 4 independent checks,
+      // ≥ 20 h apart, 2 clean in a row, ≥ 2/3 clean — three days are not enough for the cold-measured kinds)
       let A = A0;
-      for (const d of [0, 1, 2]) A = day({}, kind, A, d, [TARGET + 2, TARGET + 2, TARGET + 2], true);
+      for (const d of [0, 1, 2, 3]) A = day({}, kind, A, d, [TARGET + 2, TARGET + 2, TARGET + 2], true);
       expect(itemPass(A, 60, TARGET)).toMatchObject({ target: true, by: 'normal' });
       // control: key B's one day without key A's pass does not pass
-      const alone = day({}, kind, B0, 3, [TARGET, TARGET, TARGET]);
+      const alone = day({}, kind, B0, 4, [TARGET, TARGET, TARGET]);
       expect(itemPass(alone, 60, TARGET).target).toBe(false);
       // with key A's pass among the items: one day at the full target passes by retention
-      const B = day({ [A.itemId]: A }, kind, B0, 3, [TARGET, TARGET, TARGET]);
+      const B = day({ [A.itemId]: A }, kind, B0, 4, [TARGET, TARGET, TARGET]);
       expect(B.retainFrom).toBeDefined();
       expect(itemPass(B, 60, TARGET)).toMatchObject({ target: true, by: 'retain' });
     });
@@ -75,8 +76,9 @@ describe('retention across keys comes from every activity that makes a drill-fam
   it('a level-test take never stamps retention', () => {
     const k = KINDS[0];
     let A = k.item(0);
-    for (const d of [0, 1, 2]) A = day({}, k, A, d, [TARGET + 2, TARGET + 2, TARGET + 2], true);
-    const t = applyDrillTake({ [A.itemId]: A }, k.item(7), metrics(TARGET), TARGET, dayAt(3), DEFAULT_DRILL_SETTINGS, { targetBpm: TARGET, test: true }).state;
+    for (const d of [0, 1, 2, 3]) A = day({}, k, A, d, [TARGET + 2, TARGET + 2, TARGET + 2], true);
+    expect(itemPass(A, 60, TARGET).target).toBe(true);
+    const t = applyDrillTake({ [A.itemId]: A }, k.item(7), metrics(TARGET), TARGET, dayAt(4), DEFAULT_DRILL_SETTINGS, { targetBpm: TARGET, test: true }).state;
     expect(t.retainFrom).toBeUndefined();
   });
 });

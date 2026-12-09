@@ -6,7 +6,8 @@ import '../src/engine/topics';
 import { families, itemTargetBpm, levelDrills, specDrills, targetBpmOf } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
 import { hubLevel, inKeyDrills } from '../src/engine/drills/offerLevel';
-import { coachAfter, coachFamOf, coachStart, coachTake } from '../src/engine/drills/coach';
+import { coachAfter, coachFamOf, coachStart, coachTake, type CoachState } from '../src/engine/drills/coach';
+import { STRETCH_RUN } from '../src/engine/drills/stages';
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
 
@@ -134,11 +135,17 @@ describe('og-hub-source-family: the coach (coach.start, coach.next)', () => {
     const gj = fam(G, 'g-jazz');
     const promote = (c0: ReturnType<typeof coachStart>, items: Record<string, ItemState>) => {
       const lv = coachFamOf(gj, c0).levels[c0.step];
-      const c = { ...c0, side: null, probe: null, passed: [c0.keys[1]], passedNow: 0, keyIdx: 0, spec: lv.specs.length - 1 };
-      const t0 = coachTake(gj, c, items, order);
-      // a working take (the session's warm take passes nothing: spiral review S1)
-      const t = { ...t0, stage: null, warm: undefined, bpm: targetBpmOf(t0.level, t0.drill) };
-      return coachAfter(gj, c, t, take('clean', itemTargetBpm(t.drill)), items, order, c.startedAt + 1000).state;
+      let c: CoachState = { ...c0, side: null, probe: null, passed: [c0.keys[1]], passedNow: 0, keyIdx: 0, spec: lv.specs.length - 1 };
+      // a working take at the target (the session's warm take passes nothing: spiral review S1), then (owner 2026-12-09)
+      // the stretch climb's STRETCH_RUN clean takes past it before the run moves on
+      for (let n = 0; n <= STRETCH_RUN; n++) {
+        const t0 = coachTake(gj, c, items, order);
+        const t = { ...t0, stage: null, warm: undefined, bpm: n === 0 ? targetBpmOf(t0.level, t0.drill) : t0.bpm };
+        const nx = coachAfter(gj, c, t, take('clean', Math.max(t.bpm, itemTargetBpm(t.drill))), items, order, c.startedAt + 1000 * (n + 1)).state;
+        if (nx.family !== c.family || nx.step !== c.step) return nx;
+        c = nx;
+      }
+      return c;
     };
     const c0 = coachStart(gj, {}, order, Date.now(), { gate: 'guitar', noProbe: true });
     const i1: Record<string, ItemState> = {};
