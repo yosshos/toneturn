@@ -90,7 +90,7 @@ export function SkillMap({
   // §4.2 the Reading promotion round: offered while the row waits for it (not in a retry wait) and four unseen excerpts
   // exist at the tier; the gate page, then the run; back here the row's round state is the result line
   const readRow = areas.find((a) => a.area === 'reading');
-  const readTier = readRow?.round?.kind === 'reading' && !readRow.round.retryIn ? readRow.round.tier : null;
+  const readTier = readRow?.round?.kind === 'fresh-items' && !readRow.round.retryIn ? readRow.round.tier : null;
   const today = localDay(new Date());
   const canRead = useMemo(() => onReadingRound != null && readTier !== null && readingRoundDrills(course, items, readTier, DEFAULT_DRILL_SETTINGS.keyOrder, today).length > 0, [onReadingRound, readTier, course, items, today]);
   const [gate, setGate] = useState<number | null>(null);

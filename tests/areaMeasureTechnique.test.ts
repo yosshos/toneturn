@@ -57,11 +57,11 @@ describe('am-subarea (§3.3): sub-areas ranked separately, Technique = the 2nd b
     expect(both.level).toBe(2);
     expect(both.bar?.sub).toBeTruthy(); // the bar names the sub-area that holds Technique back
   });
-  it('without the cold round the ready tier waits: Level 0 shown, the next step (Level 1) ready', () => {
+  it('without the cold round the ready tier waits: Level 0 shown, Level 2 ready (the tier it is ready for)', () => {
     const noCold = Object.fromEntries(Object.entries(PIANO_ITEMS).map(([k, st]) => [k, { ...st, cold: undefined }]));
     const t = tech(noCold);
     expect(t.level).toBe(0);
-    expect(t.round).toMatchObject({ tier: 1, kind: 'cold-takes', retryIn: null }); // §2.3 the line names level + 1
+    expect(t.round).toMatchObject({ tier: 2, kind: 'cold-takes', retryIn: null }); // owner 2026-12-09: the ready tier
   });
 });
 
@@ -117,18 +117,26 @@ describe('rung exercises (§3.3): an nps rung is its own exercise at rungBpm', (
   });
 });
 
-describe('am-next-line (§2.3, §2.4): every area row names Level (level + 1) next, never a skipped or a shown tier', () => {
-  const ok = (r: { level: number | null; top: number; bar: { next: number } | null; round?: { tier: number } | null }, tag: string) => {
+describe('am-next-line (§2.3, §2.4; owner 2026-12-09): a row names the tier it is ready for, else level + 1 with the count', () => {
+  const ok = (r: { level: number | null; top: number; bar: { next: number; missing: string[] } | null; round?: { tier: number } | null }, tag: string) => {
     if (r.level === null || r.level >= r.top) return;
-    if (r.bar) expect(r.bar.next, tag).toBe(r.level + 1);
-    if (r.round) expect(r.round.tier, tag).toBe(r.level + 1);
+    if (r.round) {
+      // a waiting round: its ready tier, above the level, and the bar names that same round
+      expect(r.round.tier, tag).toBeGreaterThan(r.level);
+      expect(r.bar, tag).toMatchObject({ next: r.round.tier, missing: ['round'] });
+    } else if (r.bar) expect(r.bar.next, tag).toBe(r.level + 1); // nothing ready: the count toward level + 1
   };
-  it('promoted to Level 3 with Level 4 ready and a full bar toward 5: the row reads "Level 4 ready", no "2 of 2 to Level 5"', () => {
+  it('Level 0 with Level 3 ready reads "Level 3 ready", not "Level 1 ready"', () => {
+    const r = nextLevelLine({ course: 'keys', area: 'repertoire', level: 0, top: 8, bar: { next: 3, have: 0, need: 1, into: 0.9, missing: ['round'] }, round: { tier: 3, kind: 'performance', retryIn: null } } as never) as { round: { tier: number } };
+    expect(r.round.tier).toBe(3);
+  });
+  it('promoted to Level 3 with a full bar toward 5: the row reads "Level 4 ready", no "2 of 2 to Level 5"', () => {
     const r = nextLevelLine({ course: 'keys', area: 'reading', level: 3, top: 8, bar: { next: 5, have: 2, need: 2, into: 0.9, missing: ['key'] }, round: undefined } as never) as { round: { tier: number; kind: string }; bar: { next: number; missing: string[] } };
     expect(r.round).toMatchObject({ tier: 4, kind: 'fresh-items' });
     expect(r.bar).toMatchObject({ next: 4, missing: ['round'] });
-    const w = nextLevelLine({ course: 'keys', area: 'technique', level: 3, top: 8, bar: { next: 6, have: 0, need: 1, into: 0.9, missing: ['round'] }, round: { tier: 6, kind: 'cold-takes', retryIn: 2 } } as never) as { round: { tier: number; retryIn: number | null } };
-    expect(w.round).toEqual({ tier: 4, kind: 'cold-takes', retryIn: 2 });
+    const w = nextLevelLine({ course: 'keys', area: 'technique', level: 3, top: 8, bar: { next: 7, have: 2, need: 3, into: 0.5, missing: ['exercise'] }, round: { tier: 6, kind: 'cold-takes', retryIn: 2 } } as never) as { round: { tier: number; retryIn: number | null }; bar: { next: number } };
+    expect(w.round).toEqual({ tier: 6, kind: 'cold-takes', retryIn: 2 });
+    expect(w.bar.next).toBe(6);
   });
   it('a stored high-water ahead of the evidence drops the bar (no count toward a level already shown)', () => {
     const r = nextLevelLine({ course: 'keys', area: 'time', level: 3, top: 8, bar: { next: 2, have: 1, need: 3, into: 0.3, missing: ['exercise'] } } as never) as { bar: unknown };

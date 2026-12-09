@@ -546,22 +546,24 @@ export function courseAreas(course: CourseId, src: ProgressSources): AreaRow[] {
 }
 
 /**
- * SPEC-AREA-MEASURE §2.3 / §2.4, the one next-level line of every area row: it always names Level (level + 1), never a
- * tier beyond it and never one already shown.
- *   • a bar or a waiting round past level + 1 means level + 1 is ready (readiness is monotone in t): the row reads
- *     "Level N+1 ready · a short check confirms it" (the round still promotes to the highest tier it passes, §2.5);
+ * SPEC-AREA-MEASURE §2.3 / §2.4, the one next-level line of every area row (owner 2026-12-09): it names the tier the
+ * learner is actually READY for, else Level (level + 1) with the count; never a count past a ready tier, never a tier
+ * already shown.
+ *   • a waiting round names its ready tier: "Level 3 ready · a 2-minute check confirms it" on a Level 0 row (the round
+ *     promotes to that tier, or to the highest lower one it passes, §2.5);
+ *   • a bar past level + 1 with no round means the tier below the bar is ready (readiness is monotone in t): the row
+ *     names that tier the same way, never "2 of 2 exercises to Level 5" on a Level 3 row;
  *   • a bar at or below the shown level (a stored high-water ahead of today's evidence) is dropped: no full count, no
  *     "to Level 3" on a Level 3 row.
  * Areas with no level keep their bar (the way to the first level).
  */
 export function nextLevelLine<R extends Pick<AreaRow, 'level' | 'bar' | 'round' | 'top' | 'course' | 'area'>>(r: R): R {
   if (r.level === null || r.level >= r.top) return r;
-  const n = r.level + 1;
-  const roundAbove = r.round && r.round.tier > n;
-  const barAbove = !!r.bar && r.bar.next > n;
-  if (roundAbove || barAbove) {
-    const round = { tier: n, kind: r.round?.kind ?? roundKindOf(r.course, r.area), retryIn: r.round?.retryIn ?? null }; // a failed round above usually failed level + 1 too (the same takes)
-    return { ...r, round, bar: { next: n, have: 0, need: 1, into: 0.9, missing: ['round'] } };
+  const roundBar = (t: number) => ({ next: t, have: 0, need: 1, into: 0.9, missing: ['round'] });
+  if (r.round && r.round.tier > r.level) return r.bar?.next === r.round.tier && r.bar.missing.includes('round') ? r : { ...r, bar: roundBar(r.round.tier) };
+  if (r.bar && r.bar.next > r.level + 1) {
+    const t = r.bar.next - 1;
+    return { ...r, round: { tier: t, kind: roundKindOf(r.course, r.area), retryIn: null }, bar: roundBar(t) };
   }
   if (r.bar && r.bar.next <= r.level) return { ...r, bar: null };
   return r;

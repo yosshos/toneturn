@@ -241,13 +241,12 @@ describe('§4.2 the Repertoire promotion round (one performance run, the shared 
   it('3 learned pieces make Level 3 READY; the bar names the round; one later cold whole run promotes', () => {
     const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
     const r0 = repRow(ps);
-    // SPEC-AREA-MEASURE §2.4: Level 0 needs no round; Level 3 waits for its round, and the row names the next step
-    // (§2.3: Level 1; the round still promotes to the highest tier it passes)
+    // SPEC-AREA-MEASURE §2.4: Level 0 needs no round; Level 3 waits for its round, and the row names it (owner 2026-12-09)
     expect(r0.level).toBe(0);
-    expect(r0.round).toEqual({ tier: 1, kind: 'performance', retryIn: null });
+    expect(r0.round).toEqual({ tier: 3, kind: 'performance', retryIn: null });
     expect(r0.bar?.missing).toEqual(['round']);
-    expect(toLevelHint(r0, 'en')).toMatch(/Ready for Level 1/);
-    expect(toLevelHint(r0, 'he')).toMatch(/מוכנים לרמה 1/);
+    expect(toLevelHint(r0, 'en')).toMatch(/Ready for Level 3/);
+    expect(toLevelHint(r0, 'he')).toMatch(/מוכנים לרמה 3/);
     // the run that made the tier ready is no round (the same day); a later day's cold whole run is
     const p0 = ps[0];
     const ps2 = [{ ...p0, plan: planOf([...p0.plan.log, run(4, 1, { cold: true })]) }, ...ps.slice(1)];

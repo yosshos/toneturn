@@ -127,8 +127,8 @@ describe('W1: the Sight-reading rank counts fresh first-contact takes only (READ
     expect(t).toBeGreaterThan(0);
     readSalted(items, 2, 4, 4, 1, 13, 50);
     r = readingArea('keys', { items })!;
-    // the row names level + 1 (§2.3); the round promotes to the highest ready tier it passes
-    expect(r.level).toBeGreaterThanOrEqual(t);
+    // the row names the ready tier (owner 2026-12-09); the round promotes to it
+    expect(r.level).toBe(t);
     expect(r.level).toBe(r.persist?.rankHW);
     expect(r.round).toBeUndefined();
   });
