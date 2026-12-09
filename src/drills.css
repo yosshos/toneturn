@@ -865,3 +865,7 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 .phs-note.on { background: var(--c2-acc, #6250d6); }
 .phs-head { position: absolute; z-index: 2; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink-c, #2a2140); }
 html[data-motion='reduced'] .phs-note { transition: none; }
+/* L-024: By key still being built: a label with the percent, then the kit bar (keyIndexStore.ts) */
+.keys-loading { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; max-width: 420px; }
+.keys-loading-l { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.875rem; color: var(--ink-soft, var(--ink)); }
+.keys-loading-pct { font-variant-numeric: tabular-nums; color: var(--ink-dim, var(--ink-soft)); }

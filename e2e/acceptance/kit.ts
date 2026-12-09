@@ -122,7 +122,7 @@ export async function seed(page: Page, l: Learner = {}) {
   await page.evaluate(
     async ({ l, lang, epoch }) => {
       localStorage.clear();
-      for (const db of ['toneturn', 'toneturn-profile', 'toneturn-confusion', 'toneturn-analysis', 'toneturn-ai', 'toneturn-traces', 'toneturn-pieces'])
+      for (const db of ['toneturn', 'toneturn-profile', 'toneturn-confusion', 'toneturn-analysis', 'toneturn-ai', 'toneturn-traces', 'toneturn-pieces', 'toneturn-keyidx'])
         await new Promise<void>((res) => {
           const r = indexedDB.deleteDatabase(db);
           r.onsuccess = r.onerror = r.onblocked = () => res();

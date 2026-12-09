@@ -305,6 +305,8 @@ export const itemTargetBpm = (drill: Drill): number => {
   if (v === undefined) TARGET_MEMO.set(drill, (v = targetBpmOf(levelOfDrill(drill), drill)));
   return v;
 };
+/** A target known already (a key index read back from the device: keyIndexCache.ts), so reading it generates nothing. */
+export const seedItemTarget = (drill: Drill, bpm: number): void => void TARGET_MEMO.set(drill, bpm);
 
 /** The families (item-id prefixes) the player has items in, per items map (load speed 2; a map that gained or lost
  *  keys since is read again). */
