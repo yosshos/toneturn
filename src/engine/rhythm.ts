@@ -3,6 +3,7 @@
 import { mulberry32, shuffle } from './lesson';
 import type { NoteEvent } from './lesson';
 import { gradeRhythm, type RhythmGrade } from './memory';
+import { countInBeats } from './drills/timeline';
 
 /** 12 ticks per quarter: eighth 6, sixteenth 3, eighth-triplet 4, quarter-triplet 8, dotted quarter 18. */
 export const TPQ = 12;
@@ -239,8 +240,10 @@ export function distractors(r: Rhythm, level: RhythmLevel, count: number, seed: 
 
 // ---------------------------------------------------------------- audio
 
-/** Count-in: one bar of metronome pulses. */
+/** Metronome pulses in a bar (the clicks a bar of the passage gets). */
 export const countInPulses = (m: Meter) => barBeats(m) / pulseBeats(m);
+/** The count-in in pulses at a tempo: the one time engine's rule (drills/timeline countInBeats — two bars when a pulse is slower than 1 s). */
+export const readCountIn = (m: Meter, bpm: number): number => countInBeats(countInPulses(m), (60 / bpm) * pulseBeats(m));
 
 /**
  * Note events for hearing a rhythm (single pitch, durations audible) after a one-bar count-in.
@@ -250,7 +253,7 @@ export function rhythmSound(r: Rhythm, bpm: number, midi = 67, countIn?: number)
   const m = meterOf(r);
   const beat = 60 / bpm;
   const pulse = beat * pulseBeats(m);
-  const n = countIn ?? countInPulses(m);
+  const n = countIn ?? readCountIn(m, bpm);
   const out: NoteEvent[] = [];
   for (let i = 0; i < n; i++) out.push({ midi: 96, start: i * pulse, duration: 0.05, velocity: i === 0 ? 0.5 : 0.3, perc: i === 0 ? 'accent' : 'click' });
   const t0 = n * pulse;
@@ -268,18 +271,20 @@ export function rhythmSound(r: Rhythm, bpm: number, midi = 67, countIn?: number)
   return { events: out, length: t0 + totalBeats(r) * beat + 0.4 };
 }
 
-/** Timeline for performing: one-bar count-in, then clicks on every pulse of the passage. */
+/** Timeline for performing: the count-in (one time engine: readCountIn), then clicks on every pulse of the passage.
+ *  `countIn` = the count-in clicks (the first ones), for the screen's countdown and for applyClicks. */
 export function readTimeline(r: Rhythm, bpm: number, silentAfterBars?: number) {
   const m = meterOf(r);
   const b = 60 / bpm;
   const pulse = b * pulseBeats(m);
   const perBar = countInPulses(m);
-  const n = perBar + Math.round(totalBeats(r) / pulseBeats(m));
+  const countIn = readCountIn(m, bpm);
+  const n = countIn + Math.round(totalBeats(r) / pulseBeats(m));
   // Internal pulse (spec AD): after the count-in and `silentAfterBars` bars, the clicks stop.
-  const keep = silentAfterBars === undefined ? n : perBar * (1 + silentAfterBars);
+  const keep = silentAfterBars === undefined ? n : countIn + perBar * silentAfterBars;
   const clicks = Array.from({ length: Math.min(n, keep) }, (_, i) => ({ t: i * pulse, accent: i % perBar === 0 }));
-  const responseAt = perBar * pulse;
-  return { clicks, wood: [] as number[], responseAt, responseEnd: responseAt + totalBeats(r) * b + b * 0.6 };
+  const responseAt = countIn * pulse;
+  return { clicks, wood: [] as number[], countIn, responseAt, responseEnd: responseAt + totalBeats(r) * b + b * 0.6 };
 }
 
 /**
@@ -292,13 +297,15 @@ export function echoTimeline(r: Rhythm, bpm: number) {
   const b = 60 / bpm;
   const pulse = b * pulseBeats(m);
   const perBar = countInPulses(m);
+  // both leads — the bar before the demo and the count-in before the answer — are the one time engine's count-in
+  const countIn = readCountIn(m, bpm);
   const demo = Math.round(totalBeats(r) / pulseBeats(m));
-  const countFrom = perBar + demo;
-  const clicks = Array.from({ length: 2 * perBar + 2 * demo }, (_, i) => ({ t: i * pulse, accent: i % perBar === 0, ...(i >= countFrom && i < countFrom + perBar ? { count: true } : {}) }));
-  const wood = onsetBeats(r).map((x) => perBar * pulse + x * b);
+  const countFrom = countIn + demo;
+  const clicks = Array.from({ length: 2 * countIn + 2 * demo }, (_, i) => ({ t: i * pulse, accent: (i < countFrom ? i : i - countFrom) % perBar === 0, ...(i >= countFrom && i < countFrom + countIn ? { count: true } : {}) }));
+  const wood = onsetBeats(r).map((x) => countIn * pulse + x * b);
   const drums = wood.map(() => 's' as const);
-  const responseAt = (countFrom + perBar) * pulse;
-  return { clicks, wood, drums, responseAt, responseEnd: responseAt + totalBeats(r) * b + b * 0.6, countFrom, perBar };
+  const responseAt = (countFrom + countIn) * pulse;
+  return { clicks, wood, drums, responseAt, responseEnd: responseAt + totalBeats(r) * b + b * 0.6, countFrom, perBar, countIn };
 }
 
 // ---------------------------------------------------------------- grading a performance

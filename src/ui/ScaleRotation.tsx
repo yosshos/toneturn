@@ -18,6 +18,7 @@ import { piano } from './services';
 import { Icon } from './icons';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
+import { countInBeats } from '../engine/drills/timeline';
 import '../newgames.css';
 import '../rotation.css';
 
@@ -365,8 +366,9 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
   const box = path?.[sheet.cells.indexOf(shown)] ?? null;
   const nextBox = path && ch ? path[sheet.cells.indexOf(ch.cell)] ?? null : null;
   const fams = [...new Set(sheet.cells.map((c) => c.fam))];
-  // the count-in is one bar of the meter (3 beats in a waltz), as the backing counts it
-  const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(sheet.meter - 1, Math.floor(beat + sheet.meter))) : sheet.meter + (Math.floor(beat) % sheet.meter);
+  // the count-in as the backing counts it: a bar of the meter (3 beats in a waltz), two when slow (chartBacking → the one time engine)
+  const countN = countInBeats(sheet.meter, beatS);
+  const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(countN - 1, Math.floor(beat + countN))) : countN + (Math.floor(beat) % sheet.meter);
   return (
     <section className="rot" data-rs="1" data-rs-tier={tier}>
       <div className="rs-top">
@@ -436,7 +438,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
           </div>
         )}
       </div>
-      {running ? <BeatDots countIn={sheet.meter} beats={sheet.meter} meter={sheet.meter} now={countNow} /> : (
+      {running ? <BeatDots countIn={countN} beats={sheet.meter} meter={sheet.meter} now={countNow} /> : (
         <p className="rs-legend" aria-label={lang === 'he' ? 'משפחות הסולמות' : 'Scale families'}>
           {fams.map((f) => (
             <span key={f} className={`rs-scale fam-${f}`}>

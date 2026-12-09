@@ -24,6 +24,8 @@ import { ratingScore } from '../engine/scoring';
 import { questionSkill, questionTag, type Answer, type Question } from '../engine/lesson';
 import { canonicalRunTag, mergeRunReviewKeys } from '../engine/runRung';
 import { questionTags, type Tag } from '../engine/taxonomy';
+import { readClick } from '../engine/clicks';
+import { activityInnerClock } from '../engine/drills/timeline';
 import { mergeRanks } from '../engine/ranks';
 import { mySongShare, rowAggregates } from '../engine/badgeRows';
 import { mergeBadgeLog } from '../engine/badgeEngine';
@@ -986,7 +988,9 @@ export function resultFromSession(s: SessionState, sessionId: string, now: Date)
           tag: questionTag(q),
           score: Math.round((r.attempts[0].precision ?? 0) * 1000) / 1000,
           timeMs: null,
-          tags: undefined,
+          // One time engine (owner 2026-12-09): passed on the first try through a click that isn't full (gaps, 2&4,
+          // clicks that stop …) = the inner clock held — the timing/gap evidence drillEvents writes for drills.
+          tags: q.kind === 'rhythm-read' && activityInnerClock(readClick(q), true) ? compactTags([{ skill: 'timing', sub: 'timing/gap', w: 1 }]) : undefined,
         })),
     );
   const result: LessonResult = {

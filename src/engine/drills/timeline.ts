@@ -333,6 +333,20 @@ export function legacyClickHeard(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 
  */
 export const SLOW_BEAT_S = 1;
 export const countInBarsFor = (beatS: number): 1 | 2 => (beatS > SLOW_BEAT_S + 1e-9 ? 2 : 1);
+/**
+ * THE count-in length in counted beats for an activity outside the drill model (lessons, games, sung items, backings):
+ * `perBar` counted beats a bar, each `beatS` seconds long → one bar, two when slow (countInBarsFor). Every module that
+ * needs only the length asks here (tests/clickNoticeSweep source guard); its own click sound and pattern stay its own.
+ */
+export const countInBeats = (perBar: number, beatS: number): number => Math.max(1, Math.round(perBar)) * countInBarsFor(beatS);
+/** The same in quarter-note beats at a tempo (♩ = `bpm`), `perBar` quarters a bar. */
+export const countInAt = (bpm: number, perBar = 4): number => countInBeats(perBar, 60 / Math.max(1, bpm));
+/**
+ * An activity that deliberately has NO count-in of its own (a call-and-response whose prompt is the cue, a backing whose
+ * caller already counted in, tempo from memory). Written `countIn: NO_COUNT_IN` with a comment saying why, so the sweep
+ * tells it apart from a forgotten count-in.
+ */
+export const NO_COUNT_IN = false as const;
 
 /**
  * The click plan of a take: the count-in (one bar of the first meter at the first tempo, two when slow: countInBarsFor), then a click per drill beat
@@ -435,6 +449,76 @@ export function clickNotice(d: Pick<Drill, 'click' | 'gap' | 'clickNotice'>): T2
   if (clickIsFull(d)) return null;
   return d.clickNotice ?? CLICK_NOTICE[d.click as Exclude<ClickMode, 'all'>](d.gap);
 }
+
+/** A click outside the drill model, in drill terms (`click` / `gap`, plus the line when no drill mode says it exactly). */
+export type ActivityClick = Pick<Drill, 'click' | 'gap' | 'clickNotice'>;
+/** A lesson / game click pattern (lesson.ts ClickPattern, kept structural here so this module imports no lesson code). */
+export type PatternLike =
+  | { kind: 'beats' | 'backbeat' | 'one' | 'offbeat' | 'every2' }
+  | { kind: 'gaps'; on: number; off: number }
+  | { kind: 'random-gaps'; seed: number }
+  | { kind: 'modulate'; atBeat: number; every: number };
+
+/**
+ * One time engine for lessons and games (owner 2026-12-09): their click — a pattern (lesson.ts ClickPattern), clicks that
+ * stop after `silentAfterBars`, a click only in some bars (`onBars`) — described as a drill click, so `clickNotice` and
+ * `clickIsFull` decide for them as for drills. 'modulate' moves the click to a new pulse but never leaves a beat silent: full.
+ */
+export function activityClick(o: { pattern?: PatternLike; silentAfterBars?: number; gap?: [number, number]; silentBars?: number }): ActivityClick {
+  // a silent stretch, then the click comes back (Perform's inner clock)
+  if (o.silentBars !== undefined && o.silentBars > 0)
+    return { click: 'gap', gap: [1, o.silentBars], clickNotice: { en: `The click stops for ${barsEn(o.silentBars)}, then comes back.`, he: `הקליק נעצר ל${o.silentBars === 1 ? 'תיבה אחת' : `־${o.silentBars} תיבות`}, ואז חוזר.` } };
+  if (o.silentAfterBars !== undefined) {
+    const n = o.silentAfterBars;
+    return {
+      click: 'fade',
+      clickNotice:
+        n <= 0
+          ? { en: 'The click stops after the count-in.', he: 'הקליק נעצר אחרי הספירה.' }
+          : { en: `The click for ${barsEn(n)}, then none — keep going.`, he: `קליק ל${n === 1 ? 'תיבה אחת' : `־${n} תיבות`}, ואז בלי — המשיכו.` },
+    };
+  }
+  if (o.gap) return { click: 'gap', gap: o.gap };
+  const p = o.pattern;
+  if (!p) return {};
+  switch (p.kind) {
+    case 'beats':
+    case 'modulate':
+      return {};
+    case 'backbeat':
+      return { click: '24' };
+    case 'one':
+      return { click: 'one' };
+    case 'offbeat':
+      return { click: 'and' };
+    case 'every2':
+      return { click: 'one', gap: [1, 1] };
+    case 'gaps':
+      return { click: 'gap', gap: [Math.max(1, p.on), Math.max(1, p.off)] };
+    case 'random-gaps':
+      return { click: 'gap', gap: [1, 1], clickNotice: { en: 'The click drops out at random bars.', he: 'הקליק נעלם בתיבות אקראיות.' } };
+  }
+}
+
+/** A lesson / game take scored 0–100 at least this is clean (every note there and in time, the drill take's 'clean'). */
+export const ACTIVITY_CLEAN_SCORE = 90;
+/**
+ * The inner clock outside the drill model (owner 2026-12-09): a clean take (a lesson item passed on its first try, a game
+ * take scored ≥ ACTIVITY_CLEAN_SCORE) through a click that isn't full is evidence for the Time area's inner clock
+ * (timing/gap). Lessons write it on the rhythm-read timing event (storage/progress resultFromSession), games as
+ * `detail.innerClock` (gameRating gameEvents) — the same tag drillEvents adds.
+ */
+export const activityInnerClock = (c: ActivityClick | null | undefined, clean: boolean): boolean => !!c && !clickIsFull(c) && clean;
+
+/** A tag vector with the inner clock's share (timing/gap, 0.2 — as drillEvents) when `held`, the rest scaled to 0.8;
+ *  unchanged when not held or when the activity already rates timing/gap. */
+export function withInnerClock<T extends { skill: string; sub: string; w: number }>(tags: T[], held: boolean): T[] {
+  if (!held || tags.some((t) => t.sub === 'timing/gap')) return tags;
+  return [...tags.map((t) => ({ ...t, w: Math.round(t.w * 0.8 * 100) / 100 })), { skill: 'timing', sub: 'timing/gap', w: 0.2 } as T];
+}
+
+/** The one-line notice of a lesson / game click (null = full): `clickNotice` over `activityClick`. */
+export const activityClickNotice = (o: Parameters<typeof activityClick>[0]): T2 | null => clickNotice(activityClick(o));
 
 // ───────────────────────────── the inner clock ─────────────────────────────
 

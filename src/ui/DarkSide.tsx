@@ -4,7 +4,7 @@
 // ff: + borrowing in minor. Saved after every loop. Engine: src/engine/darkSide.ts.
 
 import { useEffect, useRef, useState } from 'react';
-import { DARK_BARS, DARK_COUNT_IN, DARK_ITEMS, barSymbol, darkAnswer, darkBpm, darkItem, darkLevel, darkOver, darkResult, darkWhy, isDarkSave, keyName, newDarkSave, type DarkItem, type DarkSave } from '../engine/darkSide';
+import { DARK_BARS, darkCountIn, DARK_ITEMS, barSymbol, darkAnswer, darkBpm, darkItem, darkLevel, darkOver, darkResult, darkWhy, isDarkSave, keyName, newDarkSave, type DarkItem, type DarkSave } from '../engine/darkSide';
 import { CT_Q } from '../engine/commonTone';
 import { pc } from '../engine/newGamesKit';
 import { startTier, tierAllowed, type DynName } from '../engine/gameTiers';
@@ -84,9 +84,10 @@ function loopEvents(item: DarkItem, bpm: number, t0: number): NoteEvent[] {
 function loopTimeline(bpm: number) {
   const beat = 60 / bpm;
   const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-  for (let k = 0; k < DARK_COUNT_IN; k++) clicks.push({ t: k * beat, accent: k === 0, count: true });
-  for (let b = 0; b < DARK_BARS * 4; b++) clicks.push({ t: (DARK_COUNT_IN + b) * beat, accent: b % 4 === 0, soft: b % 4 !== 0 });
-  return { clicks, wood: [] as number[], responseAt: DARK_COUNT_IN * beat, responseEnd: (DARK_COUNT_IN + DARK_BARS * 4) * beat + 0.2 };
+  const n = darkCountIn(bpm);
+  for (let k = 0; k < n; k++) clicks.push({ t: k * beat, accent: k % 4 === 0, count: true });
+  for (let b = 0; b < DARK_BARS * 4; b++) clicks.push({ t: (n + b) * beat, accent: b % 4 === 0, soft: b % 4 !== 0 });
+  return { clicks, wood: [] as number[], responseAt: n * beat, responseEnd: (n + DARK_BARS * 4) * beat + 0.2 };
 }
 
 export function DarkSide({ lang, settings, saved, onSave, onExit, onResult, best, tier: tierInfo }: GameScreenProps) {
@@ -135,11 +136,12 @@ export function DarkSide({ lang, settings, saved, onSave, onExit, onResult, best
       /* audio may still start */
     }
     if (a.signal.aborted) return;
-    origin.current = performance.now() + 120 + DARK_COUNT_IN * beatMs;
+    const countN = darkCountIn(tempo);
+    origin.current = performance.now() + 120 + countN * beatMs;
     const tl = loopTimeline(tempo);
     const watch = window.setInterval(() => {
-      const b = Math.floor((performance.now() - origin.current) / beatMs) + DARK_COUNT_IN;
-      setBeatNow(b >= 0 && b < DARK_COUNT_IN + DARK_BARS * 4 ? b : -1);
+      const b = Math.floor((performance.now() - origin.current) / beatMs) + countN;
+      setBeatNow(b >= 0 && b < countN + DARK_BARS * 4 ? b : -1);
     }, 40);
     a.signal.addEventListener('abort', () => window.clearInterval(watch), { once: true });
     void piano.play(loopEvents(it, tempo, tl.responseAt + 0.06), tl.responseEnd + 0.8, a.signal).catch(() => {});
@@ -289,7 +291,7 @@ export function DarkSide({ lang, settings, saved, onSave, onExit, onResult, best
         {shown.loop.bars.map((bar, k) => {
           const borrowed = shown.borrowed.includes(k);
           const hit = verdict?.hits.includes(k) || (!answered && phase === 'name' && tapBars.includes(k) && borrowed);
-          const cls = [reveal && borrowed ? 'borrowed' : '', reveal && k === shown.ask ? 'ask' : '', hit ? 'hit' : '', reveal && !borrowed && tapBars.includes(k) ? 'false' : '', beatNow >= DARK_COUNT_IN && Math.floor((beatNow - DARK_COUNT_IN) / 4) === k ? 'now' : ''].join(' ');
+          const cls = [reveal && borrowed ? 'borrowed' : '', reveal && k === shown.ask ? 'ask' : '', hit ? 'hit' : '', reveal && !borrowed && tapBars.includes(k) ? 'false' : '', beatNow >= darkCountIn(bpm) && Math.floor((beatNow - darkCountIn(bpm)) / 4) === k ? 'now' : ''].join(' ');
           return (
             <span key={k} className={`ds-bar ${cls}`} data-ds-bar={k}>
               <small>{k + 1}</small>
@@ -298,7 +300,7 @@ export function DarkSide({ lang, settings, saved, onSave, onExit, onResult, best
           );
         })}
       </div>
-      <BeatDots countIn={DARK_COUNT_IN} beats={DARK_BARS * 4} now={beatNow} marks={marks} />
+      <BeatDots countIn={darkCountIn(bpm)} beats={DARK_BARS * 4} now={beatNow} marks={marks} />
       <p className="hn-ask">
         <IsoMix text={phase === 'listen' ? tx.listen : tx.name} />
       </p>

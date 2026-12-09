@@ -8,6 +8,7 @@ import { backingTrack, type ChartId } from '../../engine/perform';
 // BH-G: the pivot (the pivot arpeggio) comes just before the scale line with a pivot.
 import { PIVOT_LESSON } from './harrisPivot';
 import { BH_MORE, BH_UP_DOWN } from './scaleWork'; // AUDIT-SCALES: up and down, the four scales, borrowing
+import { NO_COUNT_IN } from '../../engine/drills/timeline';
 
 const C = { letter: 'C' as const, acc: 0 as const };
 const chord = (midis: number[], duration = 1.2, arpeggio?: boolean): Stimulus => ({ kind: 'chord', midis, duration, ...(arpeggio ? { arpeggio } : {}) });
@@ -26,7 +27,8 @@ const timed = (bpm: number, ns: [number, number, number, number?][]): Stimulus =
 };
 /** One chorus of the Play-along band in C (no count-in), optionally only some of its parts. */
 const band = (id: ChartId, bpm: number, keep?: (midi: number) => boolean): Stimulus => {
-  const t = backingTrack(id, 0, bpm, 1, { countIn: false });
+  // a listening stimulus, not a take: countIn NO_COUNT_IN
+  const t = backingTrack(id, 0, bpm, 1, { countIn: NO_COUNT_IN });
   return { kind: 'events', events: keep ? t.events.filter((e) => keep(e.midi)) : t.events, length: t.length };
 };
 

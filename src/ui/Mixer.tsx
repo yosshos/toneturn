@@ -9,6 +9,7 @@ import type { Settings } from '../storage/progress';
 import { piano } from './services';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
+import { NO_COUNT_IN } from '../engine/drills/timeline';
 
 const TX = {
   en: { title: 'Mixer', hint: 'Each sound has its own channel: volume, EQ and effects. Changes are heard at once.', test: 'Test the mix', stop: 'Stop', reset: 'Reset to default', mute: 'Mute', solo: 'Solo', vol: 'Volume', pan: 'Pan', low: 'Low', mid: 'Mid', high: 'High', comp: 'Compressor', chorus: 'Chorus', reverb: 'Reverb', delay: 'Delay', room: 'Room', hall: 'Hall', eq: 'EQ', fx: 'Effects', delayTime: 'Delay time', feedback: 'Repeats', back: 'Back', more: 'EQ & effects' },
@@ -43,7 +44,8 @@ export function MixerScreen({ settings, onChange, onBack }: { settings: Settings
     await piano.unlock();
     piano.setMixer(m);
     setPlaying(true);
-    const tr = chartBacking(parseChart('Dm7 | G7 | Cmaj7 | A7', 4), 'swing', 116, 2, 4, { countIn: false });
+    // the mixer's preview loop (a sound check, not a take): countIn NO_COUNT_IN
+    const tr = chartBacking(parseChart('Dm7 | G7 | Cmaj7 | A7', 4), 'swing', 116, 2, 4, { countIn: NO_COUNT_IN });
     await piano.play(tr.events, tr.length, c.signal).catch(() => {});
     if (ctl.current === c) setPlaying(false);
   };

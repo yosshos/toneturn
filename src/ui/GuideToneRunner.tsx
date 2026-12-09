@@ -4,7 +4,7 @@
 // reload). Engine: src/engine/guideTone.ts.
 
 import { useEffect, useRef, useState } from 'react';
-import { GT_COUNT_IN, gtHints, gtJudge, gtLap, gtLapDone, gtLevel, gtMissed, gtResult, guideNames, isGtSave, lapBpm, newGtSave, type GtLap, type GtSave } from '../engine/guideTone';
+import { gtCountIn, gtHints, gtJudge, gtLap, gtLapDone, gtLevel, gtMissed, gtResult, guideNames, isGtSave, lapBpm, newGtSave, type GtLap, type GtSave } from '../engine/guideTone';
 import { startTier, tierAllowed, type DynName } from '../engine/gameTiers';
 import type { GameScreenProps } from './gameProps';
 import { listenNotes, type Heard, type MeasuredInput } from './instCapture';
@@ -14,7 +14,8 @@ import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { RushResultCard } from './GameResult';
 import { IsoMix } from './Iso';
-import { BeatDots, InputPick, Sym, WhyLine, bandEvents, clickTimeline, defaultInput, instOf } from './NewGameBits';
+import { BeatDots, InputPick, JAZZ_CLICK, Sym, WhyLine, bandEvents, clickTimeline, defaultInput, instOf } from './NewGameBits';
+import { clickNotice } from '../engine/drills/timeline';
 
 const TX = {
   en: {
@@ -143,7 +144,7 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
     }
     const heard: Heard[] = [];
     let ended = false;
-    let origin = performance.now() + 120 + GT_COUNT_IN * (60000 / tempo);
+    let origin = performance.now() + 120 + gtCountIn(tempo) * (60000 / tempo);
     const lat = input === 'midi' ? (settings.midiLatencyMs ?? 0) : (settings.micLatencyMs ?? 120);
     const end = (m: Miss) => {
       if (ended) return;
@@ -174,11 +175,11 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
       if (ended) return;
       const i = gtMissed(l, tempo, performance.now() - origin - lat - 120, got);
       if (i >= 0) end({ i, got: null });
-      const b = Math.floor((performance.now() - origin) / beatMs) + GT_COUNT_IN;
+      const b = Math.floor((performance.now() - origin) / beatMs) + gtCountIn(tempo);
       setBeatNow(b);
     }, 40);
     a.signal.addEventListener('abort', () => window.clearInterval(watch), { once: true });
-    const tl = clickTimeline(tempo, GT_COUNT_IN, l.beats);
+    const tl = clickTimeline(tempo, l.beats);
     void piano.play(bandEvents(l.chords, tempo, tl.responseAt + 0.06), tl.responseEnd + 0.6, a.signal).catch(() => {});
     try {
       await piano.playTimeline(tl, a.signal, undefined, (perf) => {
@@ -287,7 +288,10 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
   if (!run || !lap) return null;
   const done = caught.filter(Boolean).length;
   // the change the clock is in (−1 during the count-in)
-  const beatInLap = beatNow - GT_COUNT_IN;
+  const countN = gtCountIn(bpm);
+  const beatInLap = beatNow - countN;
+  // one time engine: the 2-and-4 click says so before the lap and through the count-in
+  const notice = clickNotice(JAZZ_CLICK);
   let cur = 0;
   lap.starts.forEach((s, i) => {
     if (beatInLap >= s) cur = i;
@@ -328,7 +332,7 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
           </span>
         )}
       </div>
-      <BeatDots countIn={beatInLap < 0 ? GT_COUNT_IN : 0} beats={beatInLap < 0 ? 4 : 4} now={beatInLap < 0 ? beatNow : beatInLap - barStart} />
+      <BeatDots countIn={beatInLap < 0 ? countN : 0} beats={beatInLap < 0 ? 4 : 4} now={beatInLap < 0 ? beatNow : beatInLap - barStart} />
       <div className={`gtr-strip n${Math.min(16, lap.chords.length)}`} dir="ltr">
         {lap.chords.map((c, i) => (
           <span key={i} className={`gtr-cell ${caught[i] ? 'hit' : ''} ${i === showCur ? 'now' : ''} ${miss?.i === i ? 'miss' : ''}`}>
@@ -339,7 +343,12 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
       <p className="adv-line" aria-live="polite">
         {phase === 'open' ? tx.opening : phase === 'play' ? (beatInLap < 0 ? tx.countIn : tx.go) : phase === 'clean' ? `${tx.clean} · ♩ ${bpm}` : ''}
       </p>
-      {phase === 'play' && armAt > 0 && <InputWatchdog lang={lang} mode={input} arm={{ start: armAt, due: armAt + GT_COUNT_IN * (60000 / bpm) }} />}
+      {phase === 'play' && armAt > 0 && <InputWatchdog lang={lang} mode={input} arm={{ start: armAt, due: armAt + countN * (60000 / bpm) }} />}
+      {notice && (phase === 'ready' || phase === 'open' || (phase === 'play' && beatInLap < 0)) && (
+        <p className="click-notice" data-click-notice="guidetone" dir="auto">
+          {notice[lang]}
+        </p>
+      )}
       {phase === 'mic-error' && <p className="g2-warn">{tx.micErr}</p>}
       <div className="g2-col">
         {(phase === 'ready' || phase === 'mic-error') && (

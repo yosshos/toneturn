@@ -8,7 +8,7 @@ import '../advgames.css';
 import '../newgames.css';
 import '../beginnergames.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KEY_NAME, afterLap, bLevel, bResult, bWindow, B_COUNT_IN, B_LAPS, B_LIVES, isBSave, lapClicks, lapOutcome, matchLap, newBSave, runOver, type BCheck, type BEvent, type BGame, type BJudge, type BLap, type BLapOutcome, type BMatch, type BSave } from '../engine/beginnerRun';
+import { KEY_NAME, afterLap, bLevel, bResult, bWindow, bCountIn, B_LAPS, B_LIVES, isBSave, lapClicks, lapOutcome, matchLap, newBSave, runOver, type BCheck, type BEvent, type BGame, type BJudge, type BLap, type BLapOutcome, type BMatch, type BSave } from '../engine/beginnerRun';
 import { spellMidi } from '../engine/aids';
 import { displayNote, pc as pcOf, type PitchClass } from '../engine/pitch';
 import { startTier, tierAllowed, type DynName } from '../engine/gameTiers';
@@ -172,7 +172,7 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
     const win = bWindow(l, cfg.slack ?? 1);
     const beatMs = 60000 / l.bpm;
     const events: BEvent[] = [];
-    let origin = performance.now() + 120 + B_COUNT_IN * beatMs;
+    let origin = performance.now() + 120 + bCountIn(l.bpm, l.meter) * beatMs;
     setMatch(null);
     setOutcome(null);
     setBeat(-1);
@@ -336,7 +336,8 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
   let now = -1;
   if (inLap) shownLap.targets.forEach((tg, i) => (beat * beatMs >= tg.beat * beatMs - win.early ? (now = i) : null));
   const caughtNow = (match?.marks.filter((x) => x === 'hit').length ?? 0) + run.hits - (phase === 'review' && outcome ? outcome.hits : 0);
-  const countBeat = phase === 'play' ? Math.floor(beat + B_COUNT_IN) : -1;
+  const countN = bCountIn(shownLap.bpm, shownLap.meter);
+  const countBeat = phase === 'play' ? Math.floor(beat + countN) : -1;
   const barBeat = inLap ? Math.floor(beat) % shownLap.meter : -1;
   const w = phase === 'review' ? whyOf(lastLap) : null;
   const lapNo = phase === 'review' ? run.lap : run.lap + 1;
@@ -370,7 +371,7 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
         </span>
       </div>
       <div className="bg-board">{cfg.board({ lap: shownLap, match, beat: inLap ? beat : -1, now, phase, lang, settings, check: outcome?.check ?? null })}</div>
-      <BeatDots countIn={countBeat >= 0 && countBeat < B_COUNT_IN ? B_COUNT_IN : 0} beats={shownLap.meter} now={countBeat >= 0 && countBeat < B_COUNT_IN ? countBeat : barBeat} />
+      <BeatDots countIn={countBeat >= 0 && countBeat < countN ? countN : 0} beats={shownLap.meter} meter={shownLap.meter} now={countBeat >= 0 && countBeat < countN ? countBeat : barBeat} />
       {phase === 'review' && w ? (
         <WhyLine lang={lang} ok={false} line={<IsoMix text={`${reviewLine} · ${w.line}`} />} why={w.why} />
       ) : (
@@ -378,7 +379,7 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
           {phase === 'open' ? t(TX.opening) : phase === 'play' ? (beat < 0 ? t(TX.countIn) : t(TX.go)) : reviewLine}
         </p>
       )}
-      {phase === 'play' && armAt > 0 && <InputWatchdog lang={lang} mode={checkMode(input)} arm={{ start: armAt, due: armAt + B_COUNT_IN * beatMs }} />}
+      {phase === 'play' && armAt > 0 && <InputWatchdog lang={lang} mode={checkMode(input)} arm={{ start: armAt, due: armAt + countN * beatMs }} />}
       {phase === 'mic-error' && <p className="g2-warn">{cfg.inputs.includes('midi') ? t(TX.micErr) : t(TX.micErrOnly)}</p>}
       <div className="g2-col">
         {(phase === 'ready' || phase === 'mic-error') && (

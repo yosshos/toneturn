@@ -10,10 +10,12 @@
 import { CT_Q, mod12, rootName, sharpKey, type CtQ } from './commonTone';
 import { cycleKey, itemSeed, pickOf, rng, shuffled } from './newGamesKit';
 import type { DynName } from './courseSocial';
+import { countInAt } from './drills/timeline';
 
 export const DARK_ITEMS = 8;
 export const DARK_BARS = 4;
-export const DARK_COUNT_IN = 4;
+/** The count-in before the loop: the one time engine's (a bar, two when a beat is slower than 1 s). */
+export const darkCountIn = (bpm: number): number => countInAt(bpm);
 export const darkLevel = (t: DynName): number => ({ pp: 1, p: 2, mp: 3, mf: 4, f: 5, ff: 6 })[t];
 /** The loop tempo per level (♩). */
 export const darkBpm = (level: number): number => [80, 88, 92, 100, 100, 108][Math.max(1, Math.min(6, level)) - 1];

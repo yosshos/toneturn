@@ -6,11 +6,12 @@ import '../newgames.css';
 import { useState, type ReactNode } from 'react';
 import type { NoteEvent } from '../engine/lesson';
 import { voiceChords, type GChord } from '../engine/progGrid';
-import { keyInstOf } from '../engine/newGamesKit';
+import { JAZZ_CLICK, keyInstOf } from '../engine/newGamesKit';
 import type { KeyInstrument } from '../engine/analysis/keyMastery';
 import type { Settings } from '../storage/progress';
 import type { MeasuredInput } from './instCapture';
 import { IsoMix } from './Iso';
+import { countInAt } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 
@@ -97,13 +98,17 @@ export function bandEvents(chords: Pick<GChord, 'root' | 'q' | 'x' | 'beats'>[],
   return ev;
 }
 
-/** The click: a one-bar count-in (woodblock), then the soft click on 2 and 4 (jazz) for `beats` beats. */
-export function clickTimeline(bpm: number, countIn: number, beats: number) {
+export { JAZZ_CLICK };
+
+/** The click: the one time engine's count-in (woodblock; countInAt — two bars when slow), then the soft click on 2 and 4
+ *  (jazz, JAZZ_CLICK) for `beats` beats. `countIn` = the count-in beats (for the cells and the beat dots). */
+export function clickTimeline(bpm: number, beats: number) {
   const beat = 60 / bpm;
+  const countIn = countInAt(bpm);
   const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-  for (let k = 0; k < countIn; k++) clicks.push({ t: k * beat, accent: k === 0, count: true });
+  for (let k = 0; k < countIn; k++) clicks.push({ t: k * beat, accent: k % 4 === 0, count: true });
   for (let b = 0; b < beats; b++) if (b % 2 === 1) clicks.push({ t: (countIn + b) * beat, accent: false, soft: true });
-  return { clicks, wood: [] as number[], responseAt: countIn * beat, responseEnd: (countIn + beats) * beat + 0.3 };
+  return { clicks, wood: [] as number[], countIn, responseAt: countIn * beat, responseEnd: (countIn + beats) * beat + 0.3 };
 }
 
 /** Follow the clock: the beat index (count-in included, 0-based) every 40 ms, −1 outside. */

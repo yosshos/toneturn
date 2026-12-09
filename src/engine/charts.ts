@@ -6,6 +6,7 @@
 
 import type { NoteEvent } from './lesson';
 import { comping, hashOf, walkingBass } from './band';
+import { countInBeats } from './drills/timeline';
 
 export interface ChartChordEv {
   /** Root pitch class 0–11. */
@@ -220,7 +221,7 @@ function voicing(c: ChartChordEv): number[] {
 export interface Backing {
   events: NoteEvent[];
   length: number;
-  /** Count-in beats before the chart starts. */
+  /** Count-in beats before the chart starts (the one time engine's: a bar, two when a beat is slower than 1 s; 0 with countIn: false). */
   startBeat: number;
 }
 
@@ -229,9 +230,10 @@ export function chartBacking(p: ParsedChart, style: ChartStyle, bpm: number, loo
   const meter = style === 'waltz' ? 3 : meterIn;
   const beat = 60 / bpm;
   const ev: NoteEvent[] = [];
-  const startBeat = o.countIn === false ? 0 : meter;
+  // countIn: false — the caller counted in already, or the backing is a demo / a later section (each caller says why)
+  const startBeat = o.countIn === false ? 0 : countInBeats(meter, beat);
   const drums = o.drums !== false;
-  for (let k = 0; k < startBeat; k++) ev.push({ midi: k === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.5, perc: k === 0 ? 'accent' : 'click' });
+  for (let k = 0; k < startBeat; k++) ev.push({ midi: k % meter === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.5, perc: k % meter === 0 ? 'accent' : 'click' });
   const total = p.bars * meter * loops;
   const swing = style === 'swing' ? 2 / 3 : 0.5;
   const N = (midi: number, b: number, dur: number, vel: number, perc?: NoteEvent['perc']) => ev.push({ midi, start: (startBeat + b) * beat, duration: Math.max(0.04, dur * beat), velocity: vel, ...(perc ? { perc } : {}) });

@@ -5,6 +5,10 @@
 import type { SingRunQuestion, SingSeqQuestion } from './lesson';
 import { segmentNotes } from './memory';
 import type { SungFrame } from './sing';
+import { countInBeats } from './drills/timeline';
+
+/** A sung grid's count-in: a bar of four of its beats, two when a beat is slower than 1 s (the one time engine). */
+export const sungCountIn = (beat: number): number => countInBeats(4, beat);
 
 /** Same shape as the UI's Pulse (PulseNotes.tsx): s from beat 1. */
 export interface SeqPulse {
@@ -24,7 +28,7 @@ export function seqPulse(q: SingSeqQuestion | SingRunQuestion): SeqPulse | null 
   if (q.kind === 'sing-run') {
     const d = 1 / q.run.nps;
     const beat = d * Math.max(1, Math.round(0.6 / d));
-    return { beat, onsets: q.midis.map((_, i) => i * d), countIn: 4, length: n * d };
+    return { beat, onsets: q.midis.map((_, i) => i * d), countIn: sungCountIn(beat), length: n * d };
   }
   if (q.tapBeat) return null; // the player taps the beat themselves
   for (let k = q.stimulus.length - 1; k >= 0; k--) {
@@ -32,15 +36,16 @@ export function seqPulse(q: SingSeqQuestion | SingRunQuestion): SeqPulse | null 
     if (s.kind === 'melody' && s.midis.length === n && s.beats.length === n) {
       const beat = 60 / s.bpm;
       const onsets = s.beats.map((_, i) => s.beats.slice(0, i).reduce((a, b) => a + b, 0) * beat);
-      return { beat, onsets, countIn: 4, length: s.beats.reduce((a, b) => a + b, 0) * beat };
+      return { beat, onsets, countIn: sungCountIn(beat), length: s.beats.reduce((a, b) => a + b, 0) * beat };
     }
     if (s.kind === 'notes' && s.midis.length === n) {
       const d = Math.max(0.35, s.each);
-      return { beat: d < 0.45 ? 2 * d : d, onsets: s.midis.map((_, i) => i * d), countIn: 4, length: n * d };
+      const beat = d < 0.45 ? 2 * d : d;
+      return { beat, onsets: s.midis.map((_, i) => i * d), countIn: sungCountIn(beat), length: n * d };
     }
   }
   const d = 0.75;
-  return { beat: d, onsets: q.midis.map((_, i) => i * d), countIn: 4, length: n * d };
+  return { beat: d, onsets: q.midis.map((_, i) => i * d), countIn: sungCountIn(d), length: n * d };
 }
 
 export interface SeqTiming {

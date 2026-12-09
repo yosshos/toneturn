@@ -7,6 +7,7 @@
 import type { RatingEvent } from './rating';
 import type { SkillId } from './lesson';
 import { isTier, runDifficulty } from './gameTiers';
+import { withInnerClock } from './drills/timeline';
 
 /** The topic level a Rush run ended on (tiered runs report it as "topic#level"), as [topic, level]. */
 const rungOf = (d: Record<string, unknown>): [string, number] | null => {
@@ -145,7 +146,10 @@ export function gameEvents(game: string, score: number, detail: unknown, at: str
   const g = GAMES[game];
   if (!g) return [];
   if (game === 'flight' && d.input === 'touch') return [];
-  const tags = g.tags(d);
+  const tags0 = g.tags(d);
+  // One time engine (owner 2026-12-09): clean takes through a click that isn't full (TakeShell detail.innerClock) are
+  // evidence for the Time area's inner clock — the timing/gap share drillEvents adds, unless the game already rates it.
+  const tags: Tag[] = withInnerClock(tags0, Number(d.innerClock) > 0);
   const skill = tags[0].skill;
   // Tiered runs (engine/gameTiers.ts): the tier's rating band, so an ff run is ff evidence.
   const difficulty = isTier(d.tier) ? runDifficulty(game, d.tier, d) : Math.round(g.diff(d));

@@ -19,6 +19,7 @@ import { calOf, LickRun, lickInstrumentOf, Stars, type TakeFn } from './LickTrai
 import { Icon } from './icons';
 import { LicksHead } from './LicksHead';
 import { ReportButton } from './ReportProblem';
+import { NO_COUNT_IN } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -175,7 +176,8 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onTake, onPhras
     const sw = (b: number) => (phrase.swing && Math.abs(b - Math.floor(b) - 0.5) < 1e-6 ? Math.floor(b) + 2 / 3 : b);
     const ev: NoteEvent[] = phrase.notes.map((n) => ({ midi: n.midi, start: sw(n.beat) * beatS, duration: Math.max(0.12, n.dur * beatS * 0.92), velocity: 0.78, ...(inst === 'bass' ? { inst: 'bass' as const } : {}) }));
     if (band && phrase.chords && drill.chart) {
-      const b = chartBacking(parseChart(drill.chart.join(' | ')), 'swing', bpm, 1, 4, { countIn: false });
+      // the phrase heard over its band (dictation, not a take): countIn NO_COUNT_IN
+      const b = chartBacking(parseChart(drill.chart.join(' | ')), 'swing', bpm, 1, 4, { countIn: NO_COUNT_IN });
       ev.push(...b.events.map((e) => ({ ...e, velocity: e.velocity * 0.7 })));
     }
     return { ev, len: total * beatS + 0.3 };

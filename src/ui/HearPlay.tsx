@@ -10,6 +10,7 @@ import { midiName } from './Instrument';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
 import { BOUNDARY_DEFAULTS, neckCourse } from '../engine/registry/owner';
+import { countInAt } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 const PC = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -50,9 +51,11 @@ async function takeItem(c: TakeCtx<HearItem>): Promise<TakeOutcome | 'mic-error'
     const beat = 60 / save.bpm;
     const last = item.notes[item.notes.length - 1];
     const len = last.at + last.len;
-    const clicks = [0, 1, 2, 3].map((k) => ({ t: k * beat, accent: k === 0, count: true }));
-    for (let b = 0; b < Math.ceil(len) + 1; b++) clicks.push({ t: (4 + b) * beat, accent: false, count: false });
-    let origin = performance.now() + 120 + 4 * beat * 1000;
+    // the one time engine's count-in (a bar, two when a beat is slower than 1 s)
+    const ci = countInAt(save.bpm);
+    const clicks = Array.from({ length: ci }, (_, k) => ({ t: k * beat, accent: k % 4 === 0, count: true }));
+    for (let b = 0; b < Math.ceil(len) + 1; b++) clicks.push({ t: (ci + b) * beat, accent: false, count: false });
+    let origin = performance.now() + 120 + ci * beat * 1000;
     c.setPhase('play');
     c.setCell(-1);
     // The now-cue: the cell of the note that is due lights on the grid (nothing during the count-in).
@@ -65,7 +68,7 @@ async function takeItem(c: TakeCtx<HearItem>): Promise<TakeOutcome | 'mic-error'
       c.setCell(k);
     }, 30);
     try {
-      await piano.playTimeline({ clicks: clicks.map((k) => ({ ...k, soft: !k.count })), wood: [], responseAt: 4 * beat, responseEnd: (4 + len + 1.5) * beat }, signal, undefined, (perf) => {
+      await piano.playTimeline({ clicks: clicks.map((k) => ({ ...k, soft: !k.count })), wood: [], responseAt: ci * beat, responseEnd: (ci + len + 1.5) * beat }, signal, undefined, (perf) => {
         origin = perf;
       });
     } finally {

@@ -19,6 +19,7 @@ import { InputCheck, InputWatchdog } from './InputCheck';
 import { RushResultCard } from './GameResult';
 import { piano } from './services';
 import { TierStage } from './TierStage';
+import { countInAt } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -151,13 +152,14 @@ export function RunCatcher({ lang, settings, saved, onSave, onExit, onResult, be
     clearInterval(follow);
     setCell(-1);
     if (sig.aborted) return;
-    // 2. count-in (4 woodblock beats), then the click under the sung run
+    // 2. count-in (woodblock: the one time engine's, a bar, two when a beat is slower than 1 s), then the click under the sung run
     setPhase('count');
     const beats = rcBeats(item.notes.length);
     const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-    for (let k = 0; k < 4; k++) clicks.push({ t: k * beatSec, accent: k === 0, count: true });
-    for (let k = 0; k < beats + 1; k++) clicks.push({ t: (4 + k) * beatSec, accent: k === 0, soft: k !== 0 });
-    let origin = performance.now() + 120 + 4 * beatSec * 1000;
+    const ci = countInAt(bpm);
+    for (let k = 0; k < ci; k++) clicks.push({ t: k * beatSec, accent: k % 4 === 0, count: true });
+    for (let k = 0; k < beats + 1; k++) clicks.push({ t: (ci + k) * beatSec, accent: k === 0, soft: k !== 0 });
+    let origin = performance.now() + 120 + ci * beatSec * 1000;
     const lat = settings.micLatencyMs ?? MIC_PITCH_LAG_MS;
     const cue = window.setInterval(() => {
       const ms = performance.now() - origin;
@@ -168,9 +170,9 @@ export function RunCatcher({ lang, settings, saved, onSave, onExit, onResult, be
     setArmAt(0);
     try {
       await piano.playTimeline(
-        { clicks, wood: [], responseAt: 4 * beatSec, responseEnd: (4 + beats + 1) * beatSec },
+        { clicks, wood: [], responseAt: ci * beatSec, responseEnd: (ci + beats + 1) * beatSec },
         sig,
-        (i) => setBeat(i < 4 ? i : -1),
+        (i) => setBeat(i < ci ? i : -1),
         (perf) => {
           origin = perf;
           setArmAt(perf);

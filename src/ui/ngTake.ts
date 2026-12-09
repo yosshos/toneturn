@@ -58,8 +58,8 @@ export async function freeTake(o: Base & { chord: Pick<GChord, 'root' | 'q' | 'x
   return heard.filter((h) => h.perf >= t0).map((h) => ({ ms: h.perf - t0 - h.lat, midi: h.midi }));
 }
 
-/** Timed: a one-bar count-in, then the band over `chords` with the click; the cells follow the clock. */
-export async function timedTake(o: Base & { chords: Pick<GChord, 'root' | 'q' | 'x' | 'beats'>[]; bpm: number; countIn: number; setCell: (i: number) => void }): Promise<Played[] | 'mic-error' | null> {
+/** Timed: the one time engine's count-in (clickTimeline), then the band over `chords` with the click; the cells follow the clock. */
+export async function timedTake(o: Base & { chords: Pick<GChord, 'root' | 'q' | 'x' | 'beats'>[]; bpm: number; setCell: (i: number) => void }): Promise<Played[] | 'mic-error' | null> {
   const heard: Heard[] = [];
   try {
     await piano.unlock();
@@ -72,9 +72,9 @@ export async function timedTake(o: Base & { chords: Pick<GChord, 'root' | 'q' | 
   if (!ok) return 'mic-error';
   o.setPhase('play');
   const beats = o.chords.reduce((a, c) => a + c.beats, 0);
-  const tl = clickTimeline(o.bpm, o.countIn, beats);
+  const tl = clickTimeline(o.bpm, beats);
   let origin = performance.now() + 120 + tl.responseAt * 1000;
-  const end = followBeats(o.signal, () => origin, o.bpm, o.countIn, beats, o.setCell);
+  const end = followBeats(o.signal, () => origin, o.bpm, tl.countIn, beats, o.setCell);
   void piano.play(bandEvents(o.chords, o.bpm, tl.responseAt + 0.06), tl.responseEnd + 0.6, o.signal).catch(() => {});
   try {
     await piano.playTimeline(tl, o.signal, undefined, (perf) => {

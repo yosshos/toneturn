@@ -92,6 +92,7 @@ import { MT } from '../i18n/measureText';
 import { abortableSleep, createStaffLatch } from '../game/staffLatch';
 import { loadVF } from './vexflowLoad';
 import { ReportButton } from './ReportProblem';
+import { sungCountIn } from '../engine/singPulse';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -292,6 +293,9 @@ function simulatedFrames(item: VocalItem, targets: number[], noteIdx: number): S
  * and the notes lighting up in time (null = sung freely: holds, glides, harmony over the app's sound).
  */
 /** SPEC-VOICE-2 §4.7.4: the harmony is found by ear (2423–2425): no notes on the staff while singing. */
+/** The count-in clicks of a sung take (one time engine: sungCountIn — a bar of four, two bars when a beat is slower than 1 s). */
+const countInClicks = (beat: number) =>
+  Array.from({ length: sungCountIn(beat) }, (_, k) => ({ midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: (k % 4 === 0 ? 'accent' : 'click') as 'accent' | 'click' }));
 const byEarHarmony = (item: VocalItem): boolean => !!item.harmonyGen && item.harmonyGen.gen >= 2 && item.harmonyGen.gen <= 4;
 const HARM_GEN_INSTR: Record<'holdTonic' | 'holdFifth' | 'thirdAbove' | 'thirdBelow' | 'sixthBelow', { en: string; he: string }> = {
   holdFifth: { en: 'After the count-in the other voice moves around you: hold the 5th of the key, steady and in tune.', he: 'אחרי הספירה הקול השני זז סביבכם: החזיקו את הדרגה החמישית של הסולם, יציב ומדויק.' },
@@ -306,17 +310,17 @@ export function pulseOf(item: VocalItem, targets: number[]): Pulse | null {
   if (!item.ear && (item.kind === 'melody' || item.kind === 'leap' || item.kind === 'rhythmic' || item.kind === 'staccato')) {
     const d = item.bpm ? 60 / item.bpm / (item.perBeat ?? 1) : 0.55;
     const beat = item.bpm ? 60 / item.bpm : d;
-    return { beat, onsets: targets.map((_, i) => i * d), countIn: 4, length: targets.length * d };
+    return { beat, onsets: targets.map((_, i) => i * d), countIn: sungCountIn(beat), length: targets.length * d };
   }
   if (item.kind === 'scale') {
     const d = 0.42;
-    return { beat: 2 * d, onsets: targets.map((_, i) => i * d), countIn: 4, length: targets.length * d };
+    return { beat: 2 * d, onsets: targets.map((_, i) => i * d), countIn: sungCountIn(2 * d), length: targets.length * d };
   }
   if (item.kind === 'sight') {
     const beat = 60 / (item.bpm ?? 72);
     const durs = item.durs ?? targets.map(() => 1);
     const onsets = durs.map((_, i) => durs.slice(0, i).reduce((a, b) => a + b, 0) * beat);
-    return { beat, onsets, countIn: 4, length: durs.reduce((a, b) => a + b, 0) * beat };
+    return { beat, onsets, countIn: sungCountIn(beat), length: durs.reduce((a, b) => a + b, 0) * beat };
   }
   // Owner 2026-11-13: every other phrase of several notes (by ear, terraced, accents, arcs, breath phrases, vibrato
   // on chosen notes) is sung on the grid its reference was played on — one reference note per sung note.
@@ -328,7 +332,7 @@ export function pulseOf(item: VocalItem, targets: number[]): Pulse | null {
   const step = iois[0];
   const beat = step < 0.4 ? 2 * step : step;
   const last = ref[ref.length - 1];
-  return { beat, onsets, countIn: 4, length: last.start - ref[0].start + last.duration };
+  return { beat, onsets, countIn: sungCountIn(beat), length: last.start - ref[0].start + last.duration };
 }
 
 /** Sung freely, never on a click: slides, sirens, ornaments, single held notes. */
@@ -1004,7 +1008,7 @@ function VocalSession({
       let lastT = 0;
       let tStart = 0;
       const beat = 60 / (item.bpm ?? 72);
-      const extra = CALIBRATE_SEC + (item.kind === 'harmony-line' || partNotes.length ? 4 * beat : 0) + 1;
+      const extra = CALIBRATE_SEC + (item.kind === 'harmony-line' || partNotes.length ? sungCountIn(beat) * beat : 0) + 1;
       const capture = new BrowserPitchCapture().sing({
         signal: c.signal,
         maxMs: (item.seconds + 4 + extra) * 1000,
@@ -1032,16 +1036,16 @@ function VocalSession({
         piano.stopDrone();
         stage = 'pre';
         setPhase('listening');
-        const clicks = [0, 1, 2, 3].map((k) => ({ midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: (k === 0 ? 'accent' : 'click') as 'accent' | 'click' }));
-        await piano.play(clicks, 4 * beat, c.signal).catch(() => {});
+        const clicks = countInClicks(beat);
+        await piano.play(clicks, sungCountIn(beat) * beat, c.signal).catch(() => {});
         void piano.play(partNotes, Math.max(...partNotes.map((e) => e.start + e.duration)) + 0.3, c.signal).catch(() => {});
       }
       if (item.kind === 'harmony-line') {
         piano.stopDrone();
         stage = 'pre';
         setPhase('listening');
-        const clicks = [0, 1, 2, 3].map((k) => ({ midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: (k === 0 ? 'accent' : 'click') as 'accent' | 'click' }));
-        await piano.play(clicks, 4 * beat, c.signal).catch(() => {});
+        const clicks = countInClicks(beat);
+        await piano.play(clicks, sungCountIn(beat) * beat, c.signal).catch(() => {});
         void piano.play(lineAccompaniment(acc, chordsAbs, beat), acc.length * beat + 0.3, c.signal).catch(() => {});
       }
       tStart = lastT;
@@ -1065,13 +1069,13 @@ function VocalSession({
       else if (item.kind === 'harmony-line') {
         // Count-in (4 clicks), then the melody plays while the player sings the harmony.
         const beat = 60 / (item.bpm ?? 72);
-        const clicks = [0, 1, 2, 3].map((k) => ({ midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: (k === 0 ? 'accent' : 'click') as 'accent' | 'click' }));
-        await piano.play(clicks, 4 * beat, c.signal).catch(() => {});
+        const clicks = countInClicks(beat);
+        await piano.play(clicks, sungCountIn(beat) * beat, c.signal).catch(() => {});
         void piano.play(lineAccompaniment(acc, chordsAbs, beat), acc.length * beat + 0.3, c.signal).catch(() => {});
       } else if (item.reference === 'during') piano.startDrone([shownTargets[0]], 0.12);
       else {
         // The reference lights its own notes as they sound (same grid as the take).
-        if (pulse && !isSight(item) && !hiddenTask) setPulseClock({ pulse: { ...pulse, countIn: 0 }, zero: performance.now() + 30 });
+        if (pulse && !isSight(item) && !hiddenTask) setPulseClock({ pulse: { ...pulse, countIn: 0 /* NO_COUNT_IN: the reference plays (a demo, not a take); its notes light as they sound */ }, zero: performance.now() + 30 });
         await piano.play(ref.events, ref.length, c.signal).catch(() => {});
         setPulseClock(null);
       }

@@ -5,6 +5,11 @@
 import type { KeyInstrument } from './analysis/keyMastery';
 import type { CourseId } from './courses';
 import { RANGES } from './instrumentRanges';
+import { activityClick, type ActivityClick } from './drills/timeline';
+
+/** The jazz click of the take games (ui/NewGameBits clickTimeline): 2 and 4 only after the count-in — not full, so it
+ *  carries the one time engine's notice, and clean takes through it credit the inner clock. */
+export const JAZZ_CLICK: ActivityClick = activityClick({ pattern: { kind: 'backbeat' } });
 
 export const pc = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 
