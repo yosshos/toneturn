@@ -88,7 +88,7 @@ export type FlowEvent =
   | { k: 'handDone'; chunk: string; hand: 'R' | 'L' }
   | { k: 'rubatoDone'; chunk: string }
   /** A clean free pass set the passage's timed start: played at ♩`free`, timed from ♩`tempo` (owner 2026-12-09). */
-  | { k: 'freeStart'; chunk: string; free: number; tempo: number }
+  | { k: 'freeStart'; chunk: string; free: number; tempo: number; from?: number; to?: number }
   | { k: 'prePass'; chunk: string; stage: PreStage; n: number; of: number }
   | { k: 'preMiss'; chunk: string; stage: PreStage }
   | { k: 'musicOn'; chunk: string }
@@ -350,7 +350,7 @@ function freeFrom(plan: PlanState, chunkId: string, r: { bpm?: number | null }, 
   const free = Math.max(c.free ?? 0, Math.round(r.bpm));
   const tempo = freeStartBpm(plan, c, free, true);
   const pl = balancedStartAt({ ...plan, chunks: plan.chunks.map((x) => (x.id === chunkId ? { ...x, tempo, free } : x)) }, c.from, c.to, tempo);
-  return { plan: pl, ev: { k: 'freeStart', chunk: chunkId, free, tempo } };
+  return { plan: pl, ev: { k: 'freeStart', chunk: chunkId, free, tempo, from: c.from, to: c.to } };
 }
 
 /** One untimed pass of the trouble spot (coach.ts recordSpotFree): practice, never toward the tempo; the flow is untouched. */

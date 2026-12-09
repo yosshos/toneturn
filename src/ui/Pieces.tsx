@@ -615,12 +615,17 @@ export function tagPieceClass(sp: StoredPiece, c: CharClass, by: 'learner' | 'te
 }
 
 /** The flow's words for what just happened (one line; null when the coach's own line says it). */
-export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0): string | null {
+export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0, p?: Piece): string | null {
   const he = lang === 'he';
   const other = inst.id !== 'piano';
   const order: FlowEvent['k'][] = ['memoryEarned', 'memoryWarm', 'memoryRetry', 'memoryRun', 'memoryStart', 'musicFirst', 'musicDone', 'rubatoDone', 'handDone', 'probe', 'musicOn', 'prePass', 'preMiss'];
   // owner 2026-12-09: a clean free pass set the timed start — said with the fastest tempo played free, when the ladder opens (a tempo and its arrow read left to right inside the Hebrew line)
   const fs = evs.find((x): x is Extract<FlowEvent, { k: 'freeStart' }> => x.k === 'freeStart');
+  // the bars are named: the line stays up while the next take may be another passage (screenshot review 2026-12-09)
+  if (fs && evs.some((x) => x.k === 'rubatoDone') && p && fs.from !== undefined && fs.to !== undefined) {
+    const bars = barLabel(p, fs.from, fs.to, lang);
+    return he ? `${bars}: ניגנתם בחופשי ב־⁦♩${fs.free}⁩; עם טמפו מ־⁦♩${fs.tempo}⁩.` : `${cap(bars)}: you played them at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
+  }
   if (fs && evs.some((x) => x.k === 'rubatoDone'))
     return he ? `ניגנתם את זה בחופשי ב־⁦♩${fs.free}⁩; עם טמפו מ־⁦♩${fs.tempo}⁩.` : `You played it at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
   for (const k of order) {
@@ -1243,7 +1248,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     record({ durMs: log?.durMs ?? takeMs(task.from, task.to, slow), kind: 'pre', chunk: task.chunk, from: task.from, to: task.to, tempo: 0, clean: ok, acc, wrongBars, ...(log?.stopBars?.length ? { stopBars: log.stopBars } : {}) }, 'midi');
     // a missed untimed pass has no step to name ("not clean yet — again" only repeats the count's "again")
     if (sr) return after(sr.plan, sr.flow, coachLine(sr.events, lang, p, sr.plan, wrong), { take: true, issue, wrong, clean: ok });
-    after(r.plan, r.flow, ok ? flowLine(r.events as FlowEvent[], lang, inst, wrong) : null, { take: true, issue, wrong, clean: ok });
+    after(r.plan, r.flow, ok ? flowLine(r.events as FlowEvent[], lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok });
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
@@ -1298,14 +1303,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       // review 3 N3: a counted pass with a pink note is not "clean" here either
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), said);
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong, p), said);
     }
     if (out.kind === 'memory') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
       // SPEC-BADGES B7 (R03): the whole piece clean from memory, score hidden, at or above the target tempo
       const byHeart = byHeartRun(ft, task, out.clean, plan.target);
       if (byHeart) onByHeart?.(sp.libId ?? sp.id, byHeart.bars, byHeart.bpm);
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null });
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong, p), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null });
     }
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis and a DiagTrace
     shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
@@ -1314,7 +1319,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
-    const fl0 = flowLine(flowEvs, lang, inst, w.wrong);
+    const fl0 = flowLine(flowEvs, lang, inst, w.wrong, p);
     if (round && roundGo) {
       // §4.2 the round's take: logged as a performance run; the result in one line (no zero, no loss)
       const L = out.plan.log;
