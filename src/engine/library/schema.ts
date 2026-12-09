@@ -2,10 +2,10 @@
 // per piece or étude, the rights rule every item must pass, and the table that links an étude's technique to the
 // technique family it trains (Drills → Technique, a transfer form of that family). Pure.
 //
-// THE RIGHTS RULE (stricter than US law alone; worldwide app):
-//   1. US: the work was published 96+ years ago (as of 1 Jan 2026: published 1930 or earlier);
-//   2. life + 70: the composer died 71+ years ago (as of 2026: died 1955 or earlier);
-//   3. the note data's licence is Public Domain, CC0 or CC BY (with its attribution text stored). CC BY-SA (share-alike
+// THE RIGHTS RULE (US law, owner 2026-11-22 and 2026-12-09: the library is judged by US copyright law):
+//   1. US: the work was published 96+ years ago (as of 1 Jan 2026: published 1930 or earlier); the composer's death
+//      year is still stored (metadata), but life + 70 is no longer a gate (owner 2026-12-09, Philipp);
+//   2. the note data's licence is Public Domain, CC0 or CC BY (with its attribution text stored). CC BY-SA (share-alike
 //      reaches our converted note data), NC / ND licences, "all rights reserved" and anything unknown are rejected.
 // `tests/classicalLibrary.test.ts` rejects any library item without a valid rights record.
 
@@ -194,6 +194,7 @@ export function licenceOf(text: string): LibraryLicence | null {
 }
 
 export const RIGHTS_US_YEARS = 96;
+/** Kept for display (when a work is also free under life + 70); not a gate since the owner's US-law rule of 2026-12-09. */
 export const RIGHTS_LIFE_YEARS = 71;
 export interface RightsCheck {
   ok: boolean;
@@ -211,7 +212,6 @@ export function rightsCheck(m: Pick<LibraryMeta, 'id' | 'published' | 'published
   else if (m.published > year - RIGHTS_US_YEARS) errors.push(`published ${m.published}: not public domain in the US before ${m.published + RIGHTS_US_YEARS}`);
   if (!m.publishedBasis?.trim()) errors.push('what the publication year rests on is missing');
   if (!Number.isInteger(m.composerDied) || m.composerDied < 1300) errors.push("composer's death year missing");
-  else if (m.composerDied > year - RIGHTS_LIFE_YEARS) errors.push(`composer died ${m.composerDied}: life + 70 runs until ${m.composerDied + RIGHTS_LIFE_YEARS}`);
   if (!/^https:\/\/[^\s]+\.[^\s]+/.test(m.sourceUrl ?? '')) errors.push('source URL missing');
   return { ok: errors.length === 0, licence, errors };
 }

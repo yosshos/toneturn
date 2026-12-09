@@ -45,17 +45,18 @@ describe('the rights rule', () => {
     for (const bad of ['CC BY-SA 4.0', 'Creative Commons Attribution-ShareAlike 3.0', 'CC BY-NC 4.0', 'CC BY-ND', 'All rights reserved', '', 'unknown', 'MuseData'])
       expect(licenceOf(bad), bad).toBeNull();
   });
-  it('rejects BY-SA, unknown licences, CC BY without attribution, late publication or a late death year', () => {
+  it('rejects BY-SA, unknown licences, CC BY without attribution or late publication (US law; a late death year is fine)', () => {
     expect(rightsCheck({ ...base(), licence: 'CC BY-SA 4.0' }, 2026).ok).toBe(false);
     expect(rightsCheck({ ...base(), licence: 'whatever' }, 2026).ok).toBe(false);
     expect(rightsCheck({ ...base(), licence: 'CC BY 4.0' }, 2026).ok).toBe(false);
     expect(rightsCheck({ ...base(), licence: 'CC BY 4.0', attribution: 'Typeset by X, CC BY 4.0' }, 2026).ok).toBe(true);
     // Mikrokosmos: published 1940 — not public domain in the US
     expect(rightsCheck({ ...base(), published: 1940, composerDied: 1945 }, 2026).errors.join()).toMatch(/published 1940/);
-    // Villa-Lobos (d. 1959): life + 70 not over
-    expect(rightsCheck({ ...base(), published: 1920, composerDied: 1959 }, 2026).errors.join()).toMatch(/died 1959/);
-    // the edges of the rule in 2026: published 1930, died 1955
+    // US law (owner 2026-12-09): a pre-1930 US publication is free even when the composer died later (Philipp, d. 1958, Schirmer 1898)
+    expect(rightsCheck({ ...base(), published: 1898, composerDied: 1958 }, 2026).ok).toBe(true);
+    // the edge of the rule in 2026: published 1930
     expect(rightsCheck({ ...base(), published: 1930, composerDied: 1955 }, 2026).ok).toBe(true);
+    expect(rightsCheck({ ...base(), published: 1931, composerDied: 1900 }, 2026).ok).toBe(false);
     expect(rightsCheck({ ...base(), sourceUrl: '' }, 2026).ok).toBe(false);
     expect(rightsCheck({ ...base(), publishedBasis: '' }, 2026).ok).toBe(false);
   });
