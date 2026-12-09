@@ -255,9 +255,11 @@ export function stretchTarget(level: LevelDef, drill: Drill, items: Record<strin
  * Owner 2026-12-09 (challenge-rises-without-rank): a clean take at the speed stage's target opens a stretch goal — the
  * next tier's speed for the kind when it is a modest step (STRETCH_STEP to STRETCH_MAX above), else STRETCH_STEP above —
  * so the item keeps climbing within the session while takes stay clean, never past the top tier's speed (the player's
- * limit and the plateau end it as before). `STRETCH.on`: the switch (off until the owner sees the before/after numbers).
+ * limit and the plateau end it as before). `STRETCH.on`: the switch (owner 2026-12-09: on).
  */
-export const STRETCH = { on: false };
+export const STRETCH = { on: true };
+/** The stretch climb after a clean review / measuring take at the goal (key session): takes, each a step faster. */
+export const STRETCH_RUN = 3;
 export const STRETCH_STEP = 1.08;
 export const STRETCH_MAX = 1.25;
 export function nextStretch(target: number, drill: Drill): number {

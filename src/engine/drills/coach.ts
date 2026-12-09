@@ -273,6 +273,8 @@ export interface CoachTake {
   probe?: boolean;
   /** SPEC-CLIMB-SYNC §2: a challenge take ("Let's try something harder"): well above the climb, to find the ceiling. */
   challenge?: boolean;
+  /** Owner 2026-12-09: a take of the stretch climb past the goal (keyCoach.ts stretchRun) — the visit's extra, not its count. */
+  stretch?: boolean;
   /** SPEC-SPIRAL-PRACTICE §2.5, owner Q44/Q46 (2026-12-06): the measuring take — the item's first take at last time's
    *  finishing tempo on a later day, right after the declared warm-up (warmUp.ts); saved with TakeOpts.measure. */
   coldCheck?: boolean;

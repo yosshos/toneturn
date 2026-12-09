@@ -216,7 +216,9 @@ describe('the spiral, one planner on both axes: entering from By key, By topic a
         expect(sp!.axis).toBe(e === 'topic' ? 'topic' : 'key');
         const rows = session(f, items, () => 'clean', e === 'key' ? 140 : 60, bg);
         if (process.env.SP_TRACE === `${e}-${p}`) console.log(rows.map((r) => `${slotOf(e, r)} ${r.t.stageInfo?.code ?? ''} ${r.t.drill.itemId} ${r.t.kind}${r.t.warm ? ' warm' : ''}${r.t.challenge ? ' chal' : ''} ${r.t.stage ?? r.nps.toFixed(2)}`).join('\n'));
-        const work = rows.filter((r) => r.t.kind === 'main' && r.t.stage === null && !r.t.probe && !r.t.warm && !r.t.challenge && !r.t.held && r.t.stageInfo?.kind !== 'coord' && !r.t.stageInfo?.closing);
+        // (owner 2026-12-09: the stretch climb past the goal — STRETCH_RUN takes a step faster — is the visit's extra, as the
+        // thinning click's takes are: not counted in the visit, never a return)
+        const work = rows.filter((r) => r.t.kind === 'main' && r.t.stage === null && !r.t.probe && !r.t.warm && !r.t.challenge && !r.t.held && !r.t.stretch && r.t.stageInfo?.kind !== 'coord' && !r.t.stageInfo?.closing);
         const slots = new Set(work.map((r) => slotOf(e, r)));
         expect(slots.size, `${e} ${p}: slots ${[...slots].join(' ')}`).toBeGreaterThan(1);
         // short visits once acquired (a speed visit in the key session: 3 + up to 2 takes)
@@ -487,8 +489,11 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     // owner Q44/Q46 (2026-12-06): passed = 2 clean measuring takes on 2 days at ≥ 95 % of the target, each at the tempo the
     // item finished at the time before — never before day 2; the start key rotates, so the item is not measured every day
     // (was: by day 3 under the 3-on-2-days + one cold take rule)
+    // owner 2026-12-09 (the stretch on): day 7 is accepted — clean takes past the target climb STRETCH_RUN takes a step
+    // faster, so the item finishes a day at a higher tempo and its next measuring take (at that finishing tempo) comes on a
+    // later rotation; in Asia/Jerusalem it lands on day 7 (6 before the stretch)
     expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(2);
-    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(6);
+    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(7);
   }
   it('topic run: the start key opens with the measuring take each day, records a cold take, and the item passes by day 2–6', () => {
     coldRun(T0);

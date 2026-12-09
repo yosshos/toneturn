@@ -151,6 +151,16 @@ export function coldRecord(st: ItemState, targetBpm: number, rules: PassRules = 
   const seen = new Set<string>();
   const out: RecordEntry[] = [];
   const all: { at: string; bpm: number; clean: boolean; wu?: number }[] = [...(st.cold ?? []), ...(st.checks ?? [])];
+  // every take time the item knows (its take log, else its logged takes): the rest before a session
+  const times = [...new Set([...(st.takeLog ?? []), ...(st.passLog ?? []), ...all].map((x) => x.at))].sort();
+  const restedAt = (s: string): boolean => {
+    let prev: string | undefined;
+    for (const t of times) {
+      if (t < s) prev = t;
+      else break;
+    }
+    return !prev || Date.parse(s) - Date.parse(prev) >= __PASSRES.gapH * 3_600_000 - 1e-6;
+  };
   for (const c of all.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
     if (c.bpm < PASS_SHARE * targetBpm - 1e-9) continue;
     // after a warm-up only passCold's light one makes a check (a heavier warm-up: a working take, neither hit nor miss)
@@ -158,7 +168,7 @@ export function coldRecord(st: ItemState, targetBpm: number, rules: PassRules = 
     const s = key(c.at);
     if (seen.has(s)) continue;
     seen.add(s);
-    out.push({ s, at: c.at, clean: c.clean, bpm: c.bpm });
+    out.push({ s, at: c.at, clean: c.clean, bpm: c.bpm, rest: restedAt(s) });
   }
   return out;
 }
@@ -168,6 +178,8 @@ export interface RecordEntry {
   at: string;
   clean: boolean;
   bpm: number;
+  /** The session began after ≥ INDEPENDENT_GAP_H without a take of the item (a rested check: independentChecks). */
+  rest?: boolean;
 }
 
 /**
@@ -209,18 +221,20 @@ export function sessionKeyOf(st: ItemState): ((at: string) => string) & { counts
  * pair and share; a session still counts as a session everywhere else (3 clean takes in 2 sessions, the measuring takes,
  * a one-session pass's own check).
  */
+export const __PASSRES = { gapH: INDEPENDENT_GAP_MS / 3_600_000, rested: true, pairLen: 2, window: 6, share: 2 / 3 };
 export function independentChecks(rec: readonly RecordEntry[]): RecordEntry[] {
+  if (__PASSRES.rested) return rec.filter((c) => c.rest !== false);
   const out: RecordEntry[] = [];
   for (const c of rec) {
     const prev = out[out.length - 1];
-    if (prev && Date.parse(c.at) - Date.parse(prev.at) < INDEPENDENT_GAP_MS) continue;
+    if (prev && Date.parse(c.at) - Date.parse(prev.at) < __PASSRES.gapH * 3_600_000) continue;
     out.push(c);
   }
   return out;
 }
 
-const shareOk = (xs: readonly { clean: boolean }[], bar = RECORD_SHARE): boolean => {
-  const w = xs.slice(-RECORD_WINDOW);
+const shareOk = (xs: readonly { clean: boolean }[], bar = __PASSRES.share): boolean => {
+  const w = xs.slice(-__PASSRES.window);
   return w.length > 0 && w.filter((x) => x.clean).length / w.length >= bar - 1e-9;
 };
 /** A one-session pass (margin, retention) stands on a spotless record: every one of the last ≤ RECORD_WINDOW checks clean. */
@@ -234,14 +248,14 @@ function recordPairOk(rec: readonly RecordEntry[], later: (at: string) => boolea
   // a clean check counts only in a session that counts (sessionCounts); a miss always does
   // independence is measured over the whole record (a check hours after the target's own session shares its day too)
   const counting = independentChecks(rec.filter((c) => !c.clean || counts(c.s))).filter((c) => later(c.at));
-  let pending = false;
+  let run = 0;
   let pair = false;
   for (let i = 0; i < counting.length; i++) {
     if (!pair) {
       if (counting[i].clean) {
-        if (pending) pair = true;
-        else pending = true;
-      } else pending = false;
+        run++;
+        if (run >= __PASSRES.pairLen) pair = true;
+      } else run = 0;
     }
     if (pair && shareOk(counting.slice(0, i + 1))) return true;
   }
