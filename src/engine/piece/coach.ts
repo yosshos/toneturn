@@ -83,6 +83,11 @@ export interface RepResult {
    *  rule of a multi-chunk task (2026-12-07). Absent: the take is judged as a whole, as before. */
   barErrors?: Record<number, number>;
   barNotes?: Record<number, number>;
+  /** SPEC-REPERTOIRE-READING §2.8 continuity, a signal of its own beside accuracy (piece/continuity.ts): stops, restarts
+   *  and the mean beats back on track after a slip. Absent: from `stopped` (one stop or none), as before. */
+  continuity?: { stops: number; restarts: number; rec: number | null };
+  /** §2.8 a flexible piece's reached tempo (the median local tempo, rubato.ts); the run's u is read from it. */
+  reachedBpm?: number;
 }
 
 export interface RepLog {
@@ -105,6 +110,8 @@ export interface RepLog {
   /** §2.5.1 continuity: stops (a gap > 1 beat with no rest), restarts (a bar played again). */
   stops?: number;
   restarts?: number;
+  /** §2.8 recovery: the mean beats back on track after a slip (recovery.ts); absent when there was no slip or no MIDI. */
+  rec?: number;
   /** §1: a first-contact take (feeds Reading, never a run). */
   fc?: boolean;
   /** u = the take's tempo / the target. */
@@ -1192,7 +1199,12 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   // owner 2026-12-09), stops and u
   const prevAt = s.log[s.log.length - 1]?.at;
   const cold = coldSince(prevAt, now.getTime());
-  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops: res.stopped ? 1 : 0, u: Math.round((task.tempo / (s.target || task.tempo || 1)) * 1000) / 1000 }].slice(-2000);
+  // §2.8: continuity as measured (stops, restarts, recovery); a flexible run's u from its reached tempo (the median local
+  // tempo, never above the task's)
+  const cont = res.continuity;
+  const stops = Math.max(res.stopped ? 1 : 0, cont?.stops ?? 0);
+  const runBpm = res.reachedBpm && res.reachedBpm > 0 ? Math.min(task.tempo, res.reachedBpm) : task.tempo;
+  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000 }].slice(-2000);
   const c = byId(s, task.chunk);
   // 2026-12-07, one rule for every multi-chunk task: where did the errors sit? A miss concentrated in one chunk (or bar)
   // works that chunk, not the whole block; a clean take with one chunk under WEAK_PART_ACC is not only a step up

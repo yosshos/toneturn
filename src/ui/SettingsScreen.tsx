@@ -49,6 +49,8 @@ import { BlockedList } from './Community';
 import { cloudConfigured } from '../cloud/cloud';
 import { setDated } from '../engine/datedLog';
 import { NotationSettings } from './NotationSettings';
+import { HAND_SPAN_DEFAULT, HAND_SPAN_NAME, HAND_SPANS, type HandSpan } from '../engine/piece/accept';
+import { keyboardPiecesIn } from '../engine/registry';
 
 interface Props {
   t: Strings;
@@ -668,6 +670,18 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
                               </>
                             )}
                           </>
+                        )}
+                        {/* SPEC-REPERTOIRE-READING §2.8 (owner Q10): wider chords may be spread or lose an inner note (ABRSM) */}
+                        {[s.activeCourse, ...(s.courses ?? [])].some((c) => !!c && keyboardPiecesIn(c)) && (
+                          <div data-hand-span={s.handSpan ?? HAND_SPAN_DEFAULT}>
+                            <Seg
+                              label={lang === 'he' ? 'טווח היד באקורד' : 'Hand span for chords'}
+                              value={String(s.handSpan ?? HAND_SPAN_DEFAULT) as '12' | '14' | '16'}
+                              options={HAND_SPANS.map((n) => [String(n) as '12' | '14' | '16', HAND_SPAN_NAME[n][lang]])}
+                              onChange={(v) => onChange({ handSpan: Number(v) as HandSpan })}
+                              hint={lang === 'he' ? 'אקורד רחב יותר: מותר לפרוט אותו או לוותר על צליל פנימי.' : 'Wider chords: you may roll them or leave out an inner note.'}
+                            />
+                          </div>
                         )}
                         <label className="toggle-row">
                           <input type="checkbox" checked={!!s.headphones} onChange={(e) => onChange({ headphones: e.target.checked })} />

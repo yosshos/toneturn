@@ -47,7 +47,7 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
     beats: beatsIn(p, from, to),
     meter,
     keySig: FIFTHS_KEY[Math.max(0, Math.min(14, p.fifths + 7))],
-    goal: { evenness: false, hands: both, marks: true, lengths: true, ...(changes.length && !o.hand ? { pedal: { style: 'legato' as const, changes } } : {}) },
+    goal: { evenness: false, hands: both, marks: true, lengths: true, ...(changes.length && !o.hand ? { pedal: { style: 'legato' as const, changes, tolBeat: 0.5 } } : {}) },
     // Owner 2026-12-09 (In May went silent in bar 3): no click mode here. A flexible piece once took the inner-clock
     // drill's 'fade' (two bars, then the 1 only, then nothing), unannounced. Every piece take clicks to its end; a
     // flexible piece is still judged on the player's own tempo (take.ts → rubato.ts).

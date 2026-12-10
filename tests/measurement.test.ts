@@ -326,7 +326,9 @@ describe('G1: written dynamics in pieces', () => {
 <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
 <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><notations><articulations><staccato/></articulations></notations></note>
 <direction><direction-type><wedge type="stop"/></direction-type></direction></measure></part></score-partwise>`;
-  it('dynamics, hairpins, slurs and staccato reach the chunk; a p bar played loud is named by its bar, softly', async () => {
+  // SPEC-REPERTOIRE-READING §2.8 (P6): a piece's written levels are judged by contrast between the marked regions, never
+  // against an absolute band — a p played as loud as the level next to it is named by its bar, what against what
+  it('dynamics, hairpins, slurs and staccato reach the chunk; a p bar played as loud as its neighbour is named by its bar, softly', async () => {
     const { parseMusicXml } = await import('../src/engine/piece/score');
     const { chunkDrill } = await import('../src/engine/piece/toDrill');
     const p = parseMusicXml(xml);
@@ -339,7 +341,7 @@ describe('G1: written dynamics in pieces', () => {
     const m = analyzeTake(d, 80, take(d, 80, { vel: (n) => (n.dynMark === 'p' ? 100 : 104 - n.beat) }), CAL);
     const z = line(m, 'zones')!;
     expect(z.ok).toBe(false);
-    expect(z.text.en).toMatch(/^Bar 1: p played/);
+    expect(z.text.en).toMatch(/^Bar \d+: the \w+ was not (softer|louder) than the \w+ before it$/);
     expect(line(m, 'hair')!.ok).toBe(false);
     expect(m.verdict).not.toBe('not');
   });

@@ -21,6 +21,9 @@ export interface FlexOpts {
   end?: number;
   /** Input latency to take off every onset (ms). */
   latencyMs?: number;
+  /** SPEC-REPERTOIRE-READING §2.8: the closing bars of phrases ([from, to) in beats of the take). A ritardando into a
+   *  phrase end, down to RIT_MAX slower than the take's reached tempo, is shaping, not unevenness. */
+  phraseEnds?: [number, number][];
 }
 export interface FlexResult {
   /** Share of the written notes played (0..1); extra notes count against it. */
@@ -37,6 +40,9 @@ export interface FlexResult {
   hesitations: number[];
   /** The mean tempo of the take (bpm, quarter beats). */
   meanBpm: number;
+  /** §2.8 the reached tempo of a flexible take: the median local tempo (not the mean, not the slowest bar), so a
+   *  ritardando or one held-back bar neither earns nor costs a tier. The tempo band is judged on it. */
+  reachedBpm: number;
   tempoOk: boolean;
   /** Timing in tolerance for a flexible piece: smooth (jitter in tolerance), no hesitation, the tempo near the task's. */
   ok: boolean;
@@ -53,6 +59,8 @@ export const FLEX_HESITATE = 1.6;
 const FLEX_HESITATE_MS = 200;
 /** The take's mean tempo must sit in this band around the task tempo (a rit at the end is inside it). */
 export const FLEX_TEMPO: [number, number] = [0.85, 1.2];
+/** §2.8: a ritardando into a phrase end may slow down to this share below the reached tempo (−30 %). */
+export const RIT_MAX = 0.3;
 /** Half-width (beats) of the local fit. */
 const W = 3;
 
@@ -141,7 +149,7 @@ export function flexTiming(groups: { beat: number; t: number }[], bpm: number, o
   const spb0 = 60000 / bpm;
   const end = opts.end ?? (groups.length ? groups[groups.length - 1].beat : 0);
   const near = (b: number, xs: number[] | undefined) => (xs ?? []).some((x) => Math.abs(x - b) < 1e-3);
-  if (groups.length < 4) return { curve: groups.map((g) => ({ ...g, bpm })), jitter: 0, jitterMax: FLEX_JITTER, hesitations: [], meanBpm: bpm, tempoOk: true, ok: true };
+  if (groups.length < 4) return { curve: groups.map((g) => ({ ...g, bpm })), jitter: 0, jitterMax: FLEX_JITTER, hesitations: [], meanBpm: bpm, reachedBpm: bpm, tempoOk: true, ok: true };
   // hesitations: a gap much longer than the tempo of the gaps just before it predicts
   const hes: number[] = [];
   for (let i = 1; i < groups.length; i++) {
@@ -160,16 +168,21 @@ export function flexTiming(groups: { beat: number; t: number }[], bpm: number, o
   const bounds = (opts.boundaries ?? []).filter((b) => b > groups[0].beat + 1e-3);
   const seg = (b: number) => bounds.filter((x) => x <= b + 1e-3).length;
   const curve: FlexResult['curve'] = [];
+  const fits = groups.map((_, i) => localFit(groups, i, seg));
+  for (let i = 0; i < groups.length; i++) curve.push({ beat: groups[i].beat, t: groups[i].t, bpm: Math.round(60000 / (fits[i]?.spb ?? spb0)) });
+  // §2.8 the reached tempo: the median local tempo over the take
+  const local = curve.filter((_, i) => fits[i]).map((c) => c.bpm).sort((a, b) => a - b);
+  const reachedBpm = local.length ? local[Math.floor(local.length / 2)] : bpm;
+  // a ritardando into a phrase end (its closing bar), no slower than RIT_MAX below the reached tempo: shaping, not jitter
+  const inRit = (i: number) => (opts.phraseEnds ?? []).some(([a, b]) => groups[i].beat >= a - 1e-6 && groups[i].beat < b + 1e-6) && curve[i].bpm >= (1 - RIT_MAX) * reachedBpm - 1;
   let ss = 0;
   let n = 0;
   for (let i = 0; i < groups.length; i++) {
-    const f = localFit(groups, i, seg);
-    const spb = f?.spb ?? spb0;
-    curve.push({ beat: groups[i].beat, t: groups[i].t, bpm: Math.round(60000 / spb) });
+    const f = fits[i];
     if (!f) continue;
     const nearHes = hes.some((h) => Math.abs(h - groups[i].beat) <= W);
-    if (nearHes) continue;
-    ss += ((groups[i].t - f.t) / spb) ** 2;
+    if (nearHes || inRit(i)) continue;
+    ss += ((groups[i].t - f.t) / f.spb) ** 2;
     n++;
   }
   const jitter = n ? Math.sqrt(ss / n) : 0;
@@ -177,13 +190,13 @@ export function flexTiming(groups: { beat: number; t: number }[], bpm: number, o
   const last = groups[groups.length - 1];
   const meanBpm = last.beat > first.beat && last.t > first.t ? Math.round((60000 * (last.beat - first.beat)) / (last.t - first.t)) : bpm;
   const jitterMax = Math.max(FLEX_JITTER, FLEX_JITTER_MS / spb0);
-  const slow = meanBpm < FLEX_TEMPO[0] * bpm;
-  const fast = meanBpm > FLEX_TEMPO[1] * bpm;
+  const slow = reachedBpm < FLEX_TEMPO[0] * bpm;
+  const fast = reachedBpm > FLEX_TEMPO[1] * bpm;
   const tempoOk = !slow && !fast;
   const jitterOk = jitter <= jitterMax;
   const ok = tempoOk && jitterOk && hes.length === 0;
   const why: FlexResult['why'] = ok ? undefined : hes.length ? 'hesitation' : !jitterOk ? 'jitter' : slow ? 'slow' : 'fast';
-  return { curve, jitter: Math.round(jitter * 1000) / 1000, jitterMax, hesitations: hes, meanBpm, tempoOk, ok, ...(why ? { why } : {}) };
+  return { curve, jitter: Math.round(jitter * 1000) / 1000, jitterMax, hesitations: hes, meanBpm, reachedBpm, tempoOk, ok, ...(why ? { why } : {}) };
 }
 
 /** Follow and judge one flexible take: accuracy (order-following, not the grid), the tempo curve and the timing verdict. */

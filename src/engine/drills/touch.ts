@@ -21,6 +21,7 @@ import { MT, barsLabel, handTag, ratioText, type L } from '../../i18n/measureTex
 import { analyzePedal, transitions, type PedalEvent } from './pedal';
 import { analyzeMicTouch, type EnvFrame } from './micTouch';
 import { specOnNeck } from '../registry/owner';
+import { velPct } from './velMap';
 
 export interface TouchFactor {
   sev: number;
@@ -37,6 +38,9 @@ export interface TouchOpts {
   softPedal?: PedalEvent[];
   /** The piano by microphone: the take's energy frames (micTouch.ts grades the touch a phone can hear). */
   frames?: EnvFrame[];
+  /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts, 100 percentile points). With it, a score's
+   *  written dynamics (`goal.marks`) are judged on percentiles (normalised units 0–100), by contrast only. */
+  velMap?: readonly number[] | null;
 }
 
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -298,6 +302,9 @@ function zonesOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefi
     }
     const m = med(vs);
     meds.push(m);
+    // SPEC-REPERTOIRE-READING §2.8: a score's written dynamics are compared by contrast between marked regions (the
+    // steps below), never against an absolute band — a keyboard's curve and the room decide what "p" measures
+    if (soft) continue;
     const [lo, hi] = dynBand(z.d, cal);
     const out = m < lo ? lo - m : m > hi ? m - hi : 0;
     const sev = out === 0 ? 0.5 : 1 + out / (0.1 * span);
@@ -320,7 +327,10 @@ function zonesOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefi
     const step = want * (b - a);
     if (step < 0.1 * span) {
       const s = 1 + (0.1 * span - step) / (0.1 * span);
-      if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text: MT.zoneFlat, why: MT.whyZone }, marks: [{ i: zones[k].idx[0], mark: 'jump' }] };
+      // a piece (soft): where, and what against what ("Bar 5: the p was not softer than the f before it")
+      const at = soft ? where(zones[k]) : null;
+      const text = at ? MT.zoneStep(at, zones[k].d, zones[k - 1].d, want < 0) : MT.zoneFlat;
+      if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text, why: MT.whyZone }, marks: [{ i: zones[k].idx[0], mark: 'jump' }] };
     }
   }
   if (worst) add(worst.line, soft ? Math.min(1.4, worst.sev) : worst.sev, 'zones', worst.marks);
@@ -1054,20 +1064,24 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
   const releaseOk = pianoTouch(drill, opts.mic) && per.some((r) => r.played?.off !== null && r.played?.off !== undefined);
   const g = drill.goal;
   if (velOk) {
+    // §2.8: a score's marks (pieces) on the keyboard's own percentile scale when its velocity map is ready
+    const norm = g.marks && opts.velMap && opts.velMap.length ? opts.velMap : null;
+    const perM = norm ? per.map((r) => (r.played ? { ...r, played: { ...r.played, vel: velPct(norm, r.played.vel) } } : r)) : per;
+    const spanM = norm ? 100 : span;
     if (g.dynamics === 'cresc' || g.dynamics === 'dim-cresc') report.shape = shapeOf(drill, per, span, add);
-    if (g.dynamics === 'terraced' || (g.marks && drill.notes.some((n) => n.dynMark))) zonesOf(drill, per, cal, span, add, g.dynamics !== 'terraced');
-    if (g.marks && drill.notes.some((n) => n.hair)) hairpinsOf(drill, per, span, add);
+    if (g.dynamics === 'terraced' || (g.marks && drill.notes.some((n) => n.dynMark))) zonesOf(drill, g.dynamics === 'terraced' ? per : perM, cal, g.dynamics === 'terraced' ? span : spanM, add, g.dynamics !== 'terraced');
+    if (g.marks && drill.notes.some((n) => n.hair)) hairpinsOf(drill, perM, spanM, add);
     if (g.dynamics?.startsWith('even-')) levelOf(drill, per, cal, span, add);
     report.fingers = fingersOf(drill, per, span, add);
     // second round: accents in place (G9), sudden marks (G12), the model take (G14), melody over accompaniment
     if (g.dynamics !== 'voicing') {
-      const a = accentsOf(drill, per, span, add);
+      const a = accentsOf(drill, perM, spanM, add);
       if (a) report.accents = a;
     }
-    if (drill.notes.some((n) => n.sub)) subitoOf(drill, per, span, add);
+    if (drill.notes.some((n) => n.sub)) subitoOf(drill, perM, spanM, add);
     if (g.model) modelOf(drill, per, span, add);
     if (g.marks) {
-      const m = melodyOf(drill, per, span, add);
+      const m = melodyOf(drill, perM, spanM, add);
       if (m) report.melody = m;
     }
   }

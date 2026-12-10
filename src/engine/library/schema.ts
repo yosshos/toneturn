@@ -182,6 +182,10 @@ export interface LibraryMeta {
    *  override the detector's spans (content/library/techSpans.ts, generated) where both exist; `by` and `at` say who
    *  checked them and when. Absent = the detector's spans only. */
   techSpans?: { from: number; to: number; hand: 'R' | 'L' | 'RL'; tag: TechniqueTag; by: string; at: string }[];
+  /** SPEC-REPERTOIRE-READING §2.8 / §5: accepted edition variants — per printed bar number, alternative note sets (the
+   *  bar's MIDI pitches) that another edition prints; a bar played as one of them is not an error (piece/accept.ts).
+   *  Only from an edition actually compared; absent = the score's notes only. */
+  variants?: { bar: number; alt: number[][] }[];
   notes: NoteSource;
 }
 

@@ -47,6 +47,8 @@ export const MT = {
   zonesOk: (marks: string): L => ({ en: `Levels held: ${marks}`, he: `הרמות נשמרו: ${marks}` }),
   zoneMiss: (where: L | null, want: string, got: string): L => (where ? pre(where, { en: `: ${want} played ${got}`, he: `: ${want} נוגן ${got}` }) : { en: `${want} played ${got}`, he: `${want} נוגן ${got}` }),
   zoneFlat: { en: 'No step between the levels', he: 'אין מדרגה בין הרמות' },
+  /** SPEC-REPERTOIRE-READING §2.8: a piece's marked level against the one before it (contrast, never absolute). */
+  zoneStep: (where: L, want: string, before: string, softer: boolean): L => pre(where, softer ? { en: `: the ${want} was not softer than the ${before} before it`, he: `: ה־${want} לא היה רך יותר מה־${before} שלפניו` } : { en: `: the ${want} was not louder than the ${before} before it`, he: `: ה־${want} לא היה חזק יותר מה־${before} שלפניו` }),
   zoneDrift: { en: 'Level drifted inside a zone', he: 'הרמה זזה בתוך אזור' },
   whyZone: { en: 'One level per zone, a clear step at the change.', he: 'רמה אחת בכל אזור, ומדרגה ברורה במעבר.' },
   hairOk: { en: 'Hairpins followed', he: 'סימני הקרשנדו והדימינואנדו נשמרו' },
