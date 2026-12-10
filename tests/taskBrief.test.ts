@@ -61,7 +61,8 @@ describe('task brief: what it says', () => {
     expect(b.what.he).toMatch(/^לנגן: /);
     expect(b.what.en).toMatch(/^Play: /);
     expect(b.how.en).toContain('♩ 72');
-    expect(b.how.he).toContain('♩ 72');
+    // Hebrew: the tempo is one LTR isolate with a no-break space (a wrapped line never splits ♩ from its number)
+    expect(b.how.he).toContain('⁦♩ 72⁩');
     expect(b.how.en).toMatch(/hand/);
     expect(b.how.he).toMatch(/יד/);
     for (const t of [b.what.en, b.what.he, b.how.en, b.how.he]) expect(t.length).toBeLessThan(110);

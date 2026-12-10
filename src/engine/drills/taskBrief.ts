@@ -299,7 +299,8 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   else {
     const bpm = Math.round(ctx.bpm ?? drill.startBpm);
     const note = drill.pulse === 8 ? '♪' : '♩';
-    parts.push({ en: `${note} ${bpm}`, he: `${note} ${bpm}` });
+    // (Hebrew: the tempo is one left-to-right isolate with a no-break space, so a wrapped line never splits ♩ from its number)
+    parts.push({ en: `${note} ${bpm}`, he: `⁦${note} ${bpm}⁩` });
     const PER: Record<number, T2> = { 0.5: { en: 'in half notes', he: 'בחצאים' }, 1: { en: 'in quarters', he: 'ברבעים' }, 2: { en: 'in eighths', he: 'בשמיניות' }, 3: { en: 'triplet feel: three notes per beat', he: 'תחושת טריולה: שלושה בפעמה' }, 4: { en: 'in sixteenths', he: 'בשש־עשריות' } };
     if (ctx.per && PER[ctx.per]) parts.push(PER[ctx.per]);
     const meter = drill.meter || 4;
@@ -309,7 +310,11 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
     }
   }
   if (mode === 'read') parts.push({ en: 'you see it once', he: 'רואים פעם אחת' });
-  const how: T2 = { en: parts.map((p) => p.en).join(' · '), he: parts.map((p) => p.he).join(' · ') };
+  // 2026-12-11 screenshot review: a coach stage's line 1 already names the hand and octaves ("Left hand, one octave.");
+  // line 2 keeps only what line 1 doesn't say (one message, never the same words twice)
+  const said = (l: 'en' | 'he') => what[l].toLowerCase();
+  const fresh = ctx.stage ? parts.filter((p) => !said('en').includes(p.en.toLowerCase()) || !said('he').includes(p.he)) : parts;
+  const how: T2 = { en: fresh.map((p) => p.en).join(' · '), he: fresh.map((p) => p.he).join(' · ') };
   const glyph = drill.sung ? undefined : glyphOf(drill.spec, ctx.prev, ctx.per);
   return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}) };
 }
