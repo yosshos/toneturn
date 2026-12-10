@@ -149,6 +149,8 @@ export interface Trouble {
 
 export interface PlanState {
   target: number;
+  /** A teacher switched challenges off for this piece (SPEC-PRACTICE-LOOP §3.6.8, Q12; default on). */
+  noChal?: boolean;
   /** SPEC-CLIMB-SYNC §9.2b: the piece's onsets a beat (its speed in notes a second for the one tempo step); absent = 2. */
   npb?: number;
   /** Per bar, the musical floor of its base chunk (♩; tempoRule musicalFloor of the chunk's own common note value): no

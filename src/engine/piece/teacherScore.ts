@@ -19,9 +19,11 @@ export interface TeacherScoreRef {
   title: string;
   /** The section's bars as printed ("9–16"; a repeat's pass: "5 (2nd time)–8"); empty = by index. */
   label?: string;
+  /** The teacher switched challenges off (SPEC-PRACTICE-LOOP §3.6.8, Q12): `+nc` after the instrument. Default on. */
+  noChal?: boolean;
 }
 
-const RE = /^tscore:([0-9a-zA-Z-]{1,64}):(\d{1,4})-(\d{1,4}):([a-z]{1,16}):([^:]*):(.*)$/s;
+const RE = /^tscore:([0-9a-zA-Z-]{1,64}):(\d{1,4})-(\d{1,4}):([a-z]{1,16})(\+nc)?:([^:]*):(.*)$/s;
 /** The instrument names a piece-coach adapter (piece/instrument.ts; the registry decides which instruments have one). */
 const isPieceInst = (x: string): x is PieceInstrumentId => Object.prototype.hasOwnProperty.call(PIECE_INSTRUMENTS, x);
 export const isTeacherScoreRef = (ref: string | null | undefined): boolean => {
@@ -32,7 +34,7 @@ export const isTeacherScoreRef = (ref: string | null | undefined): boolean => {
 export function teacherScoreRef(r: TeacherScoreRef): string {
   const from = Math.max(0, Math.min(r.from, r.to));
   const to = Math.max(r.from, r.to);
-  return `tscore:${r.id}:${from}-${to}:${r.instrument}:${encodeURIComponent((r.label ?? '').slice(0, 60))}:${encodeURIComponent(r.title.trim().slice(0, 120))}`;
+  return `tscore:${r.id}:${from}-${to}:${r.instrument}${r.noChal ? '+nc' : ''}:${encodeURIComponent((r.label ?? '').slice(0, 60))}:${encodeURIComponent(r.title.trim().slice(0, 120))}`;
 }
 export function parseTeacherScoreRef(ref: string | null | undefined): TeacherScoreRef | null {
   const m = RE.exec(ref ?? '');
@@ -47,7 +49,7 @@ export function parseTeacherScoreRef(ref: string | null | undefined): TeacherSco
       return x;
     }
   };
-  return { id: m[1], from, to, instrument: m[4], title: dec(m[6]), label: dec(m[5]) };
+  return { id: m[1], from, to, instrument: m[4], title: dec(m[7]), label: dec(m[6]), ...(m[5] ? { noChal: true } : {}) };
 }
 
 /** The section's bars as printed: "9–16", or "9" for one bar. */

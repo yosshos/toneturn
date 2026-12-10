@@ -15,6 +15,9 @@ import type { StoredPiece } from '../src/storage/pieceStore';
 import type { LearnerProfile } from '../src/engine/takes/profile';
 import { planWithPrior } from '../src/engine/takes/piecePrior';
 import { localDay } from '../src/storage/progress';
+import { adoptBalanced } from '../src/engine/piece/balanced';
+import { Bps, BPS_TUNED, cloneBps } from '../src/engine/piece/bps';
+import { chalMemSet } from '../src/engine/challenge';
 
 const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
 const SID = '3f2a9c1e-0000-4000-8000-00000000abcd';
@@ -112,6 +115,41 @@ describe('the student side', () => {
     // the teacher raised the target after sending
     await ensureTeacherPiece({ ...a, targetBpm: 104 }, m.io);
     expect(m.all()[0].plan.target).toBe(104);
+  });
+  // SPEC-PRACTICE-LOOP §3.6.8 (Q12): the teacher's challenge switch, on by default, end to end
+  it('a teacher who switches challenges off: the ref carries it, the piece keeps it, the scheduler gives none', async () => {
+    const off = teacherScoreRef({ id: SID, from: 0, to: 15, instrument: 'piano', title: 'Minuet', noChal: true });
+    expect(parseTeacherScoreRef(off)).toMatchObject({ from: 0, to: 15, instrument: 'piano', title: 'Minuet', noChal: true });
+    expect(parseTeacherScoreRef(ref)!.noChal).toBeUndefined();
+    const m = mem();
+    await ensureTeacherPiece({ ...a, ref: off }, m.io);
+    expect(m.all()[0].plan.noChal).toBe(true);
+    const plan = adoptBalanced(m.all()[0].plan, m.all()[0].piece, 'x');
+    expect(plan.bps!.noChal).toBe(true);
+    // a clean learner over three long sessions: challenges with the switch on, none with it off
+    const count = (noChal: boolean) => {
+      chalMemSet(null);
+      const st = cloneBps(adoptBalanced({ ...plan, noChal }, m.all()[0].piece, 'x').bps!);
+      const eng = Bps.of(st, BPS_TUNED);
+      let n = 0;
+      for (let d = 0; d < 3; d++) {
+        eng.startSession(st.day + (d ? 1 : 0), 30 * 60);
+        let el = 0;
+        while (el < 30 * 60) {
+          const t = eng.next(30 * 60 - el);
+          if (t.chal) n++;
+          eng.record(t, { barErrors: {}, barNotes: {}, acc: 1, clean: true, dur: 20 });
+          el += 20;
+        }
+        eng.endSession();
+      }
+      return n;
+    };
+    expect(count(false)).toBeGreaterThan(0);
+    expect(count(true)).toBe(0);
+    // the teacher turns them on again after sending: the stored piece follows
+    await ensureTeacherPiece(a, m.io);
+    expect(m.all()[0].plan.noChal).toBe(false);
   });
   it('the start tempo comes from the learner profile prior, as a library or own piece (review 2026-12-10)', async () => {
     const m = mem();

@@ -155,6 +155,8 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
   const [piece, setPiece] = useState('');
   // owner 2026-12-07: the teacher's own score (converted, previewed, a section picked) — or a written instruction
   const [pieceSrc, setPieceSrc] = useState<'score' | 'text'>('score');
+  // SPEC-PRACTICE-LOOP §3.6.8 (Q12): challenges in the assigned piece — on by default, the teacher may switch them off
+  const [chalOn, setChalOn] = useState(true);
   const [score, setScore] = useState<ScorePick | null>(null);
   // SPEC-STYLE-FOCUS §3: a style focus suggestion (the student approves it)
   const [fCourse, setFCourse] = useState<CourseId>('keys');
@@ -184,7 +186,7 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
         // the shared upload's range (ui/ScoreUpload.tsx): the whole piece = all its bars
         const from = score.whole ? 0 : score.from;
         const to = score.whole ? score.piece.bars.length - 1 : score.to;
-        r = teacherScoreRef({ id: sid, from, to, instrument: score.instrument, title: score.piece.title, label: sectionLabel(score.piece, from, to) });
+        r = teacherScoreRef({ id: sid, from, to, instrument: score.instrument, title: score.piece.title, label: sectionLabel(score.piece, from, to), ...(chalOn ? {} : { noChal: true }) });
         target = score.target;
       }
       const id = await assignItem({ classId, kind, lessonId: kind === 'lesson' ? lesson : null, ref: r, dueOn: due || null, strictness: strict, targetBpm: target, note, studentId: to || null });
@@ -374,6 +376,12 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
           {/* the same upload the learner has in My pieces; the target tempo is its own field */}
           <ScoreUpload lang={lang} value={score} onChange={setScore} instrument="piano" />
         </Suspense>
+      )}
+      {byScore && (
+        <label className="af-check" data-assign-chal={chalOn ? 'on' : 'off'}>
+          <input type="checkbox" checked={chalOn} onChange={(e) => setChalOn(e.target.checked)} />
+          <span>{lang === 'he' ? 'אתגרים: מדי פעם טייק מהיר יותר מהרגיל' : 'Challenges: now and then a take faster than the climb'}</span>
+        </label>
       )}
       {kind === 'piece' && !preset && !byScore && <input value={piece} maxLength={200} onChange={(e) => setPiece(e.target.value)} placeholder={tx.pieceText} aria-label={tx.pieceText} />}
       {kind === 'focus' && !preset && (

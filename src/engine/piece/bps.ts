@@ -387,6 +387,8 @@ export interface BpsStats {
 }
 export interface BpsState {
   v: 1;
+  /** A teacher switched challenges off for this piece (§3.6.8, Q12): chalDue says no ('teacher'). */
+  noChal?: boolean;
   units: { from: number; to: number }[];
   sections: number[];
   target: number;
@@ -1504,7 +1506,7 @@ export class Bps {
       runLag = p70 - Math.log(t.bpm / T);
     }
     const stuck = (s.stallsToday[t.seg] ?? 0) > 0;
-    const go = chalDue(ch, { module: 'piece', tidy: ch.tidy, takes: this.st.takeNo, fails: ch.fails[key] ?? 0, seed: this.st.day * 86_400_000, startedAt: 0, now: s.elapsed * 1000, minutes: s.budget / 60, recent: s.recent, pace: this.st.pace, lag: runLag, runStep: this.cfg.runStep || 0.04, stuck, mat: `${this.st.rateItem}:${this.writtenIn(from, to).join(',')}`, coldPending: !s.firstVisitDone });
+    const go = chalDue(ch, { module: 'piece', tidy: ch.tidy, takes: this.st.takeNo, fails: ch.fails[key] ?? 0, seed: this.st.day * 86_400_000, startedAt: 0, now: s.elapsed * 1000, minutes: s.budget / 60, recent: s.recent, pace: this.st.pace, lag: runLag, runStep: this.cfg.runStep || 0.04, stuck, mat: `${this.st.rateItem}:${this.writtenIn(from, to).join(',')}`, coldPending: !s.firstVisitDone, teacherOff: !!this.st.noChal });
     if (!go) return;
     const ep = chalOpen(sz, { module: 'piece', mat: `${this.st.rateItem}:${from}-${to}`, area: this.chalArea, base: t.bpm, target: T, lam: mat.lam, st: CHAL_STEP });
     s.queue.unshift({ from, to, bpm: sz.bpm, ctx, zoom: t.zoom, seg: t.seg, why: 'challenge', ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}), chal: { base: t.bpm, ep } });

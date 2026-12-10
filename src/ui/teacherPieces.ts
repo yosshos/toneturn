@@ -31,7 +31,9 @@ export async function ensureTeacherPiece(
   if (have) {
     // the teacher changed the target tempo after sending: the plan climbs to the new one (nothing learned is lost)
     const target = a.targetBpm ?? have.plan.target;
-    if (target !== have.plan.target && !have.plan.done) await io.save([{ ...have, plan: { ...have.plan, target } }]);
+    // (and the challenge switch: the teacher may turn challenges off or on again after sending)
+    const noChal = !!ref.noChal;
+    if ((target !== have.plan.target && !have.plan.done) || noChal !== !!have.plan.noChal) await io.save([{ ...have, plan: { ...have.plan, ...(have.plan.done ? {} : { target }), noChal } }]);
     return id;
   }
   const got = await io.fetch(ref.id).catch(() => null);
@@ -42,7 +44,8 @@ export async function ensureTeacherPiece(
   const inst = pieceInstrument(ref.instrument);
   const course = courseOfPiece(inst.id);
   const profile = io.profile ? await io.profile(course).catch(() => null) : null;
-  const plan = planWithPrior(sec, { target }, localDay(new Date()), profile, course, `own:${id}`);
+  const plan0 = planWithPrior(sec, { target }, localDay(new Date()), profile, course, `own:${id}`);
+  const plan = ref.noChal ? { ...plan0, noChal: true } : plan0;
   const sp: StoredPiece = {
     id,
     piece: sec,

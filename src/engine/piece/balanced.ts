@@ -56,7 +56,9 @@ export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done && !s.ba
  */
 export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanState {
   // the musical floor per bar (owner 2026-12-09): added on read to a plan stored without it, and the scheduler's copy
-  const s = withFloors(s0, p);
+  let s = withFloors(s0, p);
+  // a teacher's "no challenges" for this piece (SPEC-PRACTICE-LOOP §3.6.8, Q12) travels with the plan into the scheduler
+  if (s.bps && !!s.bps.noChal !== !!s.noChal) s = { ...s, bps: { ...s.bps, noChal: !!s.noChal } };
   if (s.bps) {
     const old0 = reviveBps(s.bps);
     const old = s.barFloor && (!old0.floor || old0.floor.length !== s.barFloor.length || old0.floor.some((x, b) => x !== s.barFloor![b])) ? { ...old0, floor: [...s.barFloor] } : old0;
@@ -73,6 +75,7 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
   const nBars = Math.max(...units.map((u) => u.to)) + 1;
   const st = newBpsState(units, s.sections ?? [0], s.target, BPS_TUNED, item, canonOf(p)) as Stored;
   if (s.barFloor) st.floor = [...s.barFloor];
+  if (s.noChal) st.noChal = true;
   // written bars (owner 2026-12-09): every piece of evidence lands on the written bar's first copy
   const cb = (b: number) => st.canon?.[b] ?? b;
   st.notes = Array.from({ length: nBars }, (_, b) => p.notes.filter((n) => n.bar === b).length);
