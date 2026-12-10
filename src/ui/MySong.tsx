@@ -35,6 +35,7 @@ import { DEVICE_ACCEPT, fileKind, OwnScoresList, useOwnScores } from './ownPiece
 import { persistNoticeDue, persistNoticeShown, requestPersist } from '../storage/myScores';
 import { backupName, buildBackup, restoreBackup } from '../storage/songBackup';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
+import { pieceInstOfCourse } from '../engine/registry';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -893,9 +894,9 @@ export interface MySongResult {
 export function MySongScreen({ lang, settings, course, onBack, onResult, onSettings, openId, onScoreFile, onOpenScore }: { lang: Lang; settings: Settings; course: CourseId; onBack: () => void; onResult: (r: MySongResult) => void; onSettings: (p: Partial<Settings>) => void; /** Opened on one recording (Repertoire's piece page): it opens at once, and leaving returns there. */ openId?: string | null; /** SPEC-MYSONG-IMPORT P2 (owner answer 4): My song holds the learner's scores too (a course with the piece coach): a
    *  picked score goes to the import page, a listed one opens in the piece coach. */ onScoreFile?: (f: File) => void; onOpenScore?: (id: string) => void }) {
   const L = (b: T2) => b[lang];
-  // the piece coach's courses (PIECE_INSTRUMENTS): keys → piano, guitar → guitar
-  const scoreInst: PieceInstrumentId | null = onScoreFile ? (course === 'keys' ? 'piano' : course === 'guitar' ? 'guitar' : null) : null;
-  const myScores = useOwnScores(scoreInst ?? 'piano');
+  // the piece coach's courses (the registry: keys → piano, guitar → guitar; none for the others)
+  const scoreInst: PieceInstrumentId | null = onScoreFile ? pieceInstOfCourse(course) : null;
+  const myScores = useOwnScores(scoreInst);
   const [persistLine] = useState(() => persistNoticeDue());
   useEffect(() => {
     if (persistLine) persistNoticeShown();

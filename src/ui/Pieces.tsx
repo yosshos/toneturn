@@ -568,7 +568,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
           </button>
         </p>
       )}
-      {pieces && !pieces.some((sp) => !isImport(sp) && (sp.instrument ?? 'piano') === instId) && <p className="field-hint">{tx.none}</p>}
+      {pieces && !pieces.some((sp) => !isImport(sp) && pieceInstrument(sp.instrument).id === instId) && <p className="field-hint">{tx.none}</p>}
       <ul className="ch-list pc-list">
         {(pieces ?? []).filter((sp) => !isImport(sp) && (sp.instrument ?? 'piano') === instId).map((sp) => {
           const pr = planProgress(sp.plan, sp.piece.bars.length);

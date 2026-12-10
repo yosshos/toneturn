@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { planProgress, reviewDue } from '../engine/piece/coach';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import type { CharClass } from '../engine/piece/repState';
-import type { PieceInstrumentId } from '../engine/piece/instrument';
+import { pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { deletePieces, isImport, loadPieces, onPiecesSaved, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { localDay } from '../storage/progress';
 import { clsName } from './RepShelf';
@@ -87,11 +87,13 @@ const TX = {
 };
 
 /** The imports of this course's instrument (newest first), live: a save anywhere (the coach, the sync) shows here. */
-export function useOwnScores(instrument: PieceInstrumentId): StoredPiece[] | null {
+export function useOwnScores(instrument: PieceInstrumentId | null): StoredPiece[] | null {
   const [ps, setPs] = useState<StoredPiece[] | null>(null);
   useEffect(() => {
+    // a course without the piece coach: no scores here
+    if (!instrument) return setPs([]);
     let alive = true;
-    const read = () => void loadPieces().then((all) => alive && setPs(all.filter((sp) => isImport(sp) && (sp.instrument ?? 'piano') === instrument).sort((a, b) => b.addedAt.localeCompare(a.addedAt))));
+    const read = () => void loadPieces().then((all) => alive && setPs(all.filter((sp) => isImport(sp) && pieceInstrument(sp.instrument).id === instrument).sort((a, b) => b.addedAt.localeCompare(a.addedAt))));
     read();
     const off = onPiecesSaved(read);
     return () => {
