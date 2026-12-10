@@ -162,7 +162,8 @@ export interface PartInfo {
 export interface XmlOptions {
   /** The part ids to read (1 or 2; the first is R, the second L). Absent or unknown: the default for the instrument. */
   parts?: string[];
-  instrument?: 'piano' | 'guitar';
+  /** The kind of part the instrument reads first (piece/instrument.ts importPart): keys or guitar. */
+  prefer?: PartInfo['kind'];
 }
 export interface XmlRead {
   piece: Piece;
@@ -191,14 +192,12 @@ function partKind(name: string, program: number | undefined): PartInfo['kind'] {
 }
 
 /** The parts read when the learner picks none: for keys the part on two staves (a keyboard one first), else one named
- *  for a keyboard, else two one-staff parts as R and L when the file has exactly two, else the first; for guitar the
- *  first guitar part. */
-export function defaultParts(parts: PartInfo[], instrument: 'piano' | 'guitar' = 'piano'): string[] {
+ *  for a keyboard, else two one-staff parts as R and L when the file has exactly two, else the first; for another
+ *  preferred kind (a guitar) the first part of that kind. */
+export function defaultParts(parts: PartInfo[], prefer: PartInfo['kind'] = 'keys'): string[] {
   if (!parts.length) return [];
-  if (instrument === 'guitar') {
-    const g = parts.find((p) => p.kind === 'guitar');
-    if (g) return [g.id];
-  }
+  const own = prefer !== 'keys' ? parts.find((p) => p.kind === prefer) : undefined;
+  if (own) return [own.id];
   const two = parts.filter((p) => p.staves >= 2 && p.kind !== 'voice' && p.kind !== 'guitar');
   const pick = two.find((p) => p.kind === 'keys') ?? two[0] ?? parts.find((p) => p.kind === 'keys');
   if (pick) return [pick.id];
@@ -268,7 +267,7 @@ export function readMusicXml(src: string, opts: XmlOptions = {}): XmlRead {
   const usable = read.filter((r) => r.info.notes > 0 && !doubled(r));
   const parts = usable.map((r) => r.info);
   const wanted = (opts.parts ?? []).filter((id) => usable.some((r) => r.info.id === id)).slice(0, 2);
-  const chosen = wanted.length ? wanted : defaultParts(parts, opts.instrument);
+  const chosen = wanted.length ? wanted : defaultParts(parts, opts.prefer);
   const picked = chosen.map((id) => usable.find((r) => r.info.id === id)!);
   const base: RawBar[] = (picked[0] ?? read[0]).bars.map((b) => ({ ...b, notes: [...b.notes] }));
   if (picked[1]) base.forEach((b, i) => picked[1].bars[i] && b.notes.push(...picked[1].bars[i].notes.map((n) => ({ ...n, staff: 2 }))));

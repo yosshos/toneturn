@@ -10,7 +10,7 @@ import { defaultParts, metronomeQuarters, playOrder, readMusicXml, soundingFifth
 import { readScoreReport } from '../src/engine/piece/importFile';
 import { readScoreOffThread, setImportWorker, type WorkerLike } from '../src/engine/piece/importOffThread';
 import { firstCopies, repeatBarlines, repeatCueAt, repeatLabel, withoutRepeats } from '../src/engine/piece/repeats';
-import { partLabels, togglePart } from '../src/ui/ScoreUpload';
+import { movementLabels, partLabels, togglePart } from '../src/ui/ScoreUpload';
 import { parseXml, find } from '../src/engine/piece/xml';
 import { zipFiles } from './helpers/zip';
 
@@ -149,12 +149,16 @@ describe('parts (A11, A7, A16-like)', () => {
     expect(togglePart(['a', 'b'], 'b')).toEqual(['a']);
     expect(togglePart(['a', 'b'], 'a')).toEqual(['b']);
     expect(togglePart(['a'], 'a')).toEqual(['a']);
+    // movements: the shared lead is left out
+    expect(movementLabels(['Sonatina in C, 1st movement (Allegro)', 'Sonatina in C, 2nd movement (Andante)'])).toEqual(['1st movement (Allegro)', '2nd movement (Andante)']);
+    expect(movementLabels(['Allegro', 'Andante'])).toEqual(['Allegro', 'Andante']);
+    expect(movementLabels(['Suite: I', 'Suite: II'])).toEqual(['I', 'II']);
   });
 });
 
 describe('TAB, cue and ossia (A8)', () => {
   it('a guitar part with its linked TAB part (W3C tutorial, Finale): the TAB part doubles the notation and is dropped', () => {
-    const r = readMusicXml(fx('tutorial-tablature.musicxml'), { instrument: 'guitar' });
+    const r = readMusicXml(fx('tutorial-tablature.musicxml'), { prefer: 'guitar' });
     expect(r.parts.map((p) => p.name)).toEqual(['Guitar']);
     // <transpose> octave-change −1: the written C5 sounds C4 (the TAB's string 3, fret 5)
     expect(r.piece.notes.map((n) => n.midi)).toEqual([60, 62, 63, 62, 60]);
@@ -170,7 +174,7 @@ describe('TAB, cue and ossia (A8)', () => {
   });
 
   it('a file with TAB staves only (MIT 71e) is read from the tab, one part at a time', () => {
-    const r = readMusicXml(fx('71e-TabStaves.xml'), { instrument: 'guitar' });
+    const r = readMusicXml(fx('71e-TabStaves.xml'), { prefer: 'guitar' });
     expect(r.parts.every((p) => p.tab)).toBe(true);
     expect(r.parts.map((p) => p.name)).toContain('Ukulele');
     expect(r.chosen).toEqual(['P1']);

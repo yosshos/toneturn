@@ -488,7 +488,7 @@ button.mc-card:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .su-label { font-size: 0.85rem; color: var(--ink-dim); }
 .su-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .su-chips .chip { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; min-height: 36px; padding: 6px 12px; text-align: start; }
-.su-chips .chip bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.su-chips .chip bdi { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .su-role { font-size: 0.74rem; opacity: 0.8; white-space: nowrap; }
 .su-pickrow select { width: 100%; }
 .su-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }

@@ -69,8 +69,19 @@ export function togglePart(chosen: string[], id: string): string[] {
   if (chosen[1] === id) return [chosen[0]];
   return chosen.length ? [chosen[0], id] : [id];
 }
-/** Up to this many parts or movements show as chips; more as a select. */
+/** Up to this many parts or movements show as chips (long names wrap, never cut); more as a select. */
 const CHIP_MAX = 4;
+/** The movement picker's names: a lead the titles all share ("Sonatina in C, ") is left out. */
+export function movementLabels(titles: string[]): string[] {
+  if (titles.length < 2) return titles;
+  let k = 0;
+  while (titles.every((t) => t[k] !== undefined && t[k] === titles[0][k])) k++;
+  const cut = Math.max(titles[0].lastIndexOf(', ', k - 1), titles[0].lastIndexOf(': ', k - 1), titles[0].lastIndexOf(' - ', k - 1));
+  if (cut < 0) return titles;
+  const lead = titles[0].slice(0, cut).length + (titles[0].startsWith(' - ', cut) ? 3 : 2);
+  const out = titles.map((t) => t.slice(lead).trim());
+  return out.every(Boolean) ? out : titles;
+}
 
 /** "5" or "5 (2nd time)" for a played-out repeat: each option names the bar as printed. */
 function barName(p: Piece, i: number, lang: 'en' | 'he'): string {
@@ -95,7 +106,7 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
     setSkipped(null);
     const inst = value ? value.instrument : instrument;
     try {
-      const rep = await readScoreOffThread(name, bytes, { ...opts, instrument: inst });
+      const rep = await readScoreOffThread(name, bytes, { ...opts, prefer: pieceInstrument(inst).importPart });
       const piece = rep.piece;
       if (JSON.stringify(piece).length > MAX_JSON) throw new Error('big');
       setTapFrom(null);
@@ -165,24 +176,24 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
               </span>
               {found.movements.length <= CHIP_MAX ? (
                 <div className="chips su-chips" role="radiogroup" aria-labelledby="su-mv">
-                  {found.movements.map((m) => (
+                  {found.movements.map((m, i) => (
                     <button key={m.path} type="button" role="radio" aria-checked={m.path === found.movement} className={`chip ${m.path === found.movement ? 'on' : ''}`} onClick={() => m.path !== found.movement && reread({ movement: m.path, parts: undefined })} data-score-movement={m.path}>
-                      <bdi>{m.title}</bdi>
+                      <bdi>{movementLabels(found.movements!.map((x) => x.title))[i]}</bdi>
                     </button>
                   ))}
                 </div>
               ) : (
                 <select value={found.movement} onChange={(e) => reread({ movement: e.target.value, parts: undefined })} aria-labelledby="su-mv" data-score-movement-select="1">
-                  {found.movements.map((m) => (
+                  {found.movements.map((m, i) => (
                     <option key={m.path} value={m.path}>
-                      {m.title}
+                      {movementLabels(found.movements!.map((x) => x.title))[i]}
                     </option>
                   ))}
                 </select>
               )}
             </div>
           )}
-          {found.parts && found.parts.length > 1 && found.chosen && <PartPicker lang={lang} parts={found.parts} chosen={found.chosen} second={pieceInstrument(v.instrument).parts.L[lang]} onPick={(parts) => reread({ parts })} />}
+          {found.parts && found.parts.length > 1 && found.chosen && <PartPicker lang={lang} parts={found.parts} chosen={found.chosen} first={pieceInstrument(v.instrument).parts.R[lang]} second={pieceInstrument(v.instrument).parts.L[lang]} onPick={(parts) => reread({ parts })} />}
           <div className="su-preview" data-score-preview="1">
             <ScoreView
               piece={shown}
@@ -276,8 +287,8 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
 }
 
 /** The part picker (SPEC-MYSONG-IMPORT §3.1): up to four parts as chips (a tap adds a second part as the left hand /
- *  bass, a tap on it takes it off), more as two selects. */
-function PartPicker({ lang, parts, chosen, second, onPick }: { lang: 'en' | 'he'; parts: PartInfo[]; chosen: string[]; second: string; onPick: (ids: string[]) => void }) {
+ *  bass, a tap on it takes it off; with two, each chip names its role), more as two selects. */
+function PartPicker({ lang, parts, chosen, first, second, onPick }: { lang: 'en' | 'he'; parts: PartInfo[]; chosen: string[]; first: string; second: string; onPick: (ids: string[]) => void }) {
   const tx = TX[lang];
   const names = partLabels(parts, tx.partN);
   const hint = lang === 'he' ? `אפשר להוסיף חלק שני: ${second}` : `Add a second part as the ${second}`;
@@ -293,7 +304,7 @@ function PartPicker({ lang, parts, chosen, second, onPick }: { lang: 'en' | 'he'
             return (
               <button key={p.id} type="button" aria-pressed={at >= 0} className={`chip ${at >= 0 ? 'on' : ''}`} onClick={() => onPick(togglePart(chosen, p.id))} data-score-part={p.id}>
                 <bdi>{names[i]}</bdi>
-                {at === 1 ? <small className="su-role">{second}</small> : null}
+                {at >= 0 && chosen.length > 1 ? <small className="su-role">{at === 0 ? first : second}</small> : null}
               </button>
             );
           })}

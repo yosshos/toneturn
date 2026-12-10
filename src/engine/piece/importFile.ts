@@ -31,8 +31,8 @@ export interface ReadOptions {
   parts?: string[];
   /** The rootfile of a multi-score MXL (a movement). */
   movement?: string;
-  /** The instrument the default part is chosen for. */
-  instrument?: 'piano' | 'guitar';
+  /** The kind of part read when none is picked (the instrument's importPart). */
+  prefer?: PartInfo['kind'];
 }
 export interface ScoreReport {
   piece: Piece;
@@ -80,7 +80,7 @@ export async function readScoreReport(fileName: string, bytes: Uint8Array, prepa
         }
         xml = await z.read(path);
       } else xml = new TextDecoder().decode(bytes);
-      const r = readMusicXml(xml, { parts: opts.parts, instrument: opts.instrument });
+      const r = readMusicXml(xml, { parts: opts.parts, prefer: opts.prefer });
       raw = r.piece;
       unresolved = !!r.unresolvedJump;
       if (r.parts.length > 1) extra = { ...extra, parts: r.parts, chosen: r.chosen };
