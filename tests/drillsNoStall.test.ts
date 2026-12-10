@@ -38,6 +38,10 @@ import { keySessionLadder, subDrill, targetNps } from '../src/engine/drills/stag
 import { isRaise, ksTargetNps, stageView, THIN_TAKES } from '../src/engine/drills/keyCoach';
 import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
 import { applyDrillTake, applyListTake, listChalStart, ownListTake } from '../src/engine/drills/exerciseGroup';
+import { drillDecision, type LoopState } from '../src/engine/practice/loop';
+/** SPEC-PRACTICE-LOOP P6: the loop states the drills' takes were labelled with, over the whole sweep. */
+const LOOP_STATES = new Map<LoopState, number>();
+const LOOP_BAD: string[] = [];
 import { SESSION_MIN } from '../src/engine/drills/coach';
 import { chalOff } from '../src/engine/challenge';
 import { withCeiling } from '../src/engine/drills/itemStatus';
@@ -253,6 +257,11 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
         }
         const ow = o.own !== undefined ? coachOwnTake(c, t0, ownSt, items, now) : null;
         const t = ow ? ow.take : t0;
+        // SPEC-PRACTICE-LOOP P6: every take named in the loop's words (labels only)
+        const dec = drillDecision(t);
+        LOOP_STATES.set(dec.state, (LOOP_STATES.get(dec.state) ?? 0) + 1);
+        if ((t.challenge || t.follow) && dec.state !== 'challenge') LOOP_BAD.push(`a challenge take labelled ${dec.state}`);
+        if (t.stage && dec.state !== 'meet') LOOP_BAD.push(`an untimed stage labelled ${dec.state}`);
         const d = t.drill;
         const ownBefore = ow ? { st: items[d.itemId] ? { ...items[d.itemId] } : null, passed: c.ks?.passed.length ?? 0, promoted: c.promoted, level: t.level.id } : null;
         const free = t.stage === 'free';
@@ -617,6 +626,10 @@ const SEED = 20261210;
   // its own raised tempo, closed the key session's cadence voicings and broken-chord patterns walking down a mark a visit)
   const of = (inv: string) => all.filter((v) => v.inv === inv).map(fmt);
   it('I1: a clean take never moves a goal away', () => expect(of('I1')).toEqual([]));
+  it('P6: every drills take is named in the loop’s words (challenge, meet, review, even, new — one vocabulary)', () => {
+    expect(LOOP_BAD).toEqual([]);
+    for (const k of ['even', 'challenge', 'review'] as const) expect(LOOP_STATES.get(k) ?? 0, k).toBeGreaterThan(0);
+  });
   it('I2: something rises within K clean takes; never the same take more than SAME_MAX times in a row', () => expect(of('I2')).toEqual([]));
   it('I4: a miss never raises the tempo', () => expect(of('I4')).toEqual([]));
   it('I5: a line that names a tempo names the next take’s', () => expect(of('I5')).toEqual([]));

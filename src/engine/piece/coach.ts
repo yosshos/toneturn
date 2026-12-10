@@ -23,7 +23,7 @@ import { tempoShare } from '../drills/itemStatus';
 import type { Verdict } from '../drills/types';
 import type { BpsState, BpsWhy } from './bps';
 import type { ChalEpisode } from '../challenge';
-import { balancedDay, balancedFree, balancedRep, balancedSkipFree, balancedTask, isBalanced } from './balanced';
+import { balancedDay, balancedFree, balancedRep, balancedReview, balancedSkipFree, balancedTask, isBalanced } from './balanced';
 import { isCold } from '../measure/sessionsAdapter';
 import { COLD_GAP_H, isCold as coldSince } from '../measureSession';
 
@@ -284,7 +284,7 @@ export interface Task {
   /** 2026-12-08: a task of the trouble spot (PlanState.spot), and which stage. */
   spot?: SpotStage;
   /** 2026-12-08: a task of the balanced scheduler — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode } };
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode } };
 }
 
 /** The trouble spot being worked (2026-12-08). Bars are piece indexes. */
@@ -557,12 +557,50 @@ export const sectionStarts = (p: Piece): number[] => p.bars.flatMap((b, i) => (i
 
 const byId = (s: PlanState, id: string) => s.chunks.find((c) => c.id === id)!;
 const cloneSpot = (x: Spot | null | undefined): Spot | null | undefined => (x ? { ...x, joins: x.joins.map((j) => [j[0], j[1]] as [number, number]), away: x.away ? { ...x.away } : x.away } : x);
-const clone = (s: PlanState): PlanState => ({ ...s, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })), order: [...s.order], warm: [...s.warm], fullRuns: [...s.fullRuns], log: [...s.log], trouble: Object.fromEntries(Object.entries(s.trouble ?? {}).map(([k, v]) => [k, { ...v, days: [...v.days] }])), troubleQueue: [...(s.troubleQueue ?? [])], focus: s.focus ? { ...s.focus } : s.focus, ...(s.spot ? { spot: cloneSpot(s.spot) } : {}) });
+const clone = (s: PlanState): PlanState => ({ ...s, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })), order: [...s.order], warm: [...s.warm], fullRuns: [...s.fullRuns], log: [...s.log], ...(s.trouble ? { trouble: Object.fromEntries(Object.entries(s.trouble).map(([k, v]) => [k, { ...v, days: [...v.days] }])) } : {}), troubleQueue: [...(s.troubleQueue ?? [])], focus: s.focus ? { ...s.focus } : s.focus, ...(s.spot ? { spot: cloneSpot(s.spot) } : {}) });
 
+/**
+ * The trouble memory. On the scheduler (SPEC-PRACTICE-LOOP P5, no two layers) it is derived from the log — the source of
+ * truth — with the classic coach's rules: a missed take's worst bar and every bar with 2+ wrong notes failed (its written
+ * bar's record), a clean take passes every bar it covered; a missed challenge or an own-tempo take that gave no evidence is
+ * no miss. The stored `trouble` of a plan from before the scheduler was read once, at adoption (its estimates). Pure.
+ */
+export function troubleOf(s: PlanState): Record<number, Trouble> {
+  if (!s.bps) return s.trouble ?? {};
+  const wb = (b: number) => s.bps?.canon?.[b] ?? b;
+  const out: Record<number, Trouble> = {};
+  const span = (x: RepLog): [number, number] | null => {
+    if (x.from !== undefined && x.to !== undefined) return [x.from, x.to];
+    const c = s.chunks.find((k) => k.id === x.chunk);
+    return c ? [c.from, c.to] : null;
+  };
+  for (const x of s.log) {
+    if ((x.chal && !x.clean) || x.own === 'slow' || (x.own && !x.clean)) continue;
+    const day = x.at.slice(0, 10);
+    const fail = new Set<number>();
+    if (!x.clean) {
+      if (x.bar !== null && x.bar !== undefined) fail.add(wb(x.bar));
+      for (const [b, e] of Object.entries(x.be ?? {})) if (e >= 2) fail.add(wb(Number(b)));
+    }
+    for (const b of fail) {
+      const t = (out[b] ??= { fails: 0, clean: 0, days: [] });
+      t.fails++;
+      t.clean = 0;
+      if (!t.days.includes(day)) t.days = [...t.days, day].slice(-10);
+    }
+    const sp = x.clean ? span(x) : null;
+    if (sp) {
+      const passed = new Set<number>();
+      for (let b = sp[0]; b <= sp[1]; b++) passed.add(wb(b));
+      for (const b of passed) if (out[b]) out[b].clean++;
+    }
+  }
+  return out;
+}
 /** Bars that failed on at least two different days and are not yet clean three times since — worst first. */
 export function troubleBars(s: PlanState): number[] {
   const c = s.bps?.canon;
-  const out = Object.entries(s.trouble ?? {})
+  const out = Object.entries(troubleOf(s))
     .filter(([, t]) => t.days.length >= 2 && t.clean < 3)
     .sort((a, b) => b[1].fails - b[1].clean - (a[1].fails - a[1].clean))
     .map(([k]) => c?.[Number(k)] ?? Number(k));
@@ -621,15 +659,13 @@ export function startDay(st: PlanState, day: string, o: { pace?: number; session
     return s;
   }
   if (st.done) {
-    // A learned piece: on a review day, its weakest bars first (weighted to weak bars), then one full run.
+    // SPEC-PRACTICE-LOOP P5 (§1.2 review): a learned piece is the loop's review state — on its spaced day one review run of
+    // the whole piece (no trouble queue of the classic coach). On the scheduler the day is a session of it (forgetting).
     if (!reviewDue(st, day)) return st;
     const s = clone(st);
     s.day = day;
     s.maint = maintOf(st)!;
-    s.troubleQueue = troubleBars(s).slice(0, 2);
-    s.warm = [];
-    s.loop = null;
-    s.burst = null;
+    if (s.bps) balancedDay(s, day, o);
     return s;
   }
   const s = clone(st);
@@ -667,15 +703,11 @@ const underBpm = (s: PlanState, tempo: number, at?: { from: number; to: number }
 /** What to play next. */
 export function nextTask(s: PlanState): Task | null {
   if (s.done) {
+    // the review state (SPEC-PRACTICE-LOOP §1.2): one review run of the whole piece at the target when it is due
     if (!reviewDue(s, s.day)) return null;
-    if (s.troubleQueue?.length) {
-      const bar = s.troubleQueue[0];
-      const c = s.chunks.find((x) => x.kind !== 'join' && bar >= x.from && bar <= x.to) ?? s.chunks[0];
-      return { chunk: c.id, kind: 'trouble', from: Math.max(c.from, bar - (bar > c.from ? 1 : 0)), to: bar, tempo: underBpm(s, s.target, c) };
-    }
     const end = lastBar(s);
     const whole = s.chunks.find((x) => x.kind === 'join' && x.from === 0 && x.to === end) ?? s.chunks[0];
-    return { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: s.target };
+    return { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: s.target, ...(s.bps ? { bps: { seg: 'review', why: 'review' as const, zoom: true, ctx: true, branch: 'N6' as const } } : {}) };
   }
   if (isBalanced(s)) return balancedTask(s);
   if (s.warm.length) {
@@ -864,7 +896,7 @@ const BAR_FAIL_ACC = 0.8;
 
 /** A known trouble spot: failed in SPOT_FAILS takes (or on two days), not yet clean SPOT_RETIRE times since. */
 export const isTroubleBar = (s: PlanState, b: number): boolean => {
-  const t = s.trouble?.[b];
+  const t = troubleOf(s)[b];
   return !!t && (t.fails >= SPOT_FAILS || t.days.length >= 2) && t.clean < SPOT_RETIRE;
 };
 const basesOf = (s: PlanState) => s.order.map((id) => byId(s, id)).sort((a, b) => a.from - b.from);
@@ -1236,7 +1268,8 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const conc = !parts ? null : clean ? weakFocus(parts, res) : concentration(parts, res);
   const weakClean = clean && !!conc;
   // trouble memory: a failing bar is remembered with the day; clean passes over it count down
-  s.trouble ??= {};
+  // (on the scheduler it is derived from the log, troubleOf — never stored: SPEC-PRACTICE-LOOP P5)
+  const mem: Record<number, Trouble> = s.bps ? {} : (s.trouble ??= {});
   const failBars = new Set<number>();
   // (a burst at the target is a taste of it, never evidence about a bar — 2026-12-08: a one-note burst at ♩140 put bar 1
   // into the trouble memory)
@@ -1253,7 +1286,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   // written bars (owner 2026-12-09): a later pass's trouble is its written bar's (its first copy's index)
   const wb = (b: number) => s.bps?.canon?.[b] ?? b;
   for (const b of new Set([...failBars].map(wb))) {
-    const t = (s.trouble[b] ??= { fails: 0, clean: 0, days: [] });
+    const t = (mem[b] ??= { fails: 0, clean: 0, days: [] });
     t.fails++;
     t.clean = 0;
     if (!t.days.includes(s.day)) t.days = [...t.days, s.day].slice(-10);
@@ -1262,7 +1295,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     const failW = new Set([...failBars].map(wb));
     const passed = new Set<number>();
     for (let b = task.from; b <= task.to; b++) passed.add(wb(b));
-    for (const b of passed) if (s.trouble[b] && !failW.has(b)) s.trouble[b].clean++;
+    for (const b of passed) if (mem[b] && !failW.has(b)) mem[b].clean++;
   }
   // 2026-12-08: a balanced plan's take goes to the scheduler (per-bar evidence, the visit, the zoom-outs); the whole piece at
   // the target still counts its full runs here
@@ -1303,7 +1336,9 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     const step = clean ? Math.min(MAINT_DAYS.length - 1, m.step + 1) : Math.max(0, m.step - 1);
     const days = clean ? MAINT_DAYS[step] : 1;
     s.maint = { step, due: addDay(s.day, days), runs: m.runs + 1 };
-    s.troubleQueue = [];
+    // (SPEC-PRACTICE-LOOP P5: the run's evidence lands in the one scheduler state)
+    if (s.bps) balancedReview(s, task, res, clean);
+    else s.troubleQueue = [];
     ev.push({ k: 'reviewRun', clean, days });
     return { state: s, events: ev };
   }

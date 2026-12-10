@@ -20,9 +20,10 @@ export const pieceState = (sp: StoredPiece): PieceState => {
   return rest;
 };
 
-/** How far a plan went: its last rep, its steps up, its reps. Later is more. */
-const planStamp = (p: PlanState | undefined): [string, number, number] => [p?.log?.[p.log.length - 1]?.at ?? '', p?.totalUps ?? 0, p?.log?.length ?? 0];
-const cmpStamp = (a: [string, number, number], b: [string, number, number]) => (a[0] !== b[0] ? (a[0] < b[0] ? -1 : 1) : a[1] - b[1] || a[2] - b[2]);
+/** How far a plan went: its last rep, then its reps. Later is more. (SPEC-PRACTICE-LOOP P5: the classic coach's step count
+ *  `totalUps` is no tie-break any more — a plan on the scheduler never counts steps; the log is the source of truth.) */
+const planStamp = (p: PlanState | undefined): [string, number] => [p?.log?.[p.log.length - 1]?.at ?? '', p?.log?.length ?? 0];
+const cmpStamp = (a: [string, number], b: [string, number]) => (a[0] !== b[0] ? (a[0] < b[0] ? -1 : 1) : a[1] - b[1]);
 
 const lastTake = (s: PieceSession | undefined) => s?.takes?.[s.takes.length - 1]?.at ?? '';
 

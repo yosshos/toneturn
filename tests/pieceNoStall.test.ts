@@ -39,7 +39,7 @@ import type { LibraryItem } from '../src/engine/library/schema';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
 import type { Piece } from '../src/engine/piece/score';
 import { initPlan, nextTask, recordRep, recordSpotFree, repClean, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
-import { adoptBalanced, balancedGate, canonMigrate, isBalanced, pieceOwnTask } from '../src/engine/piece/balanced';
+import { adoptBalanced, balancedFirst, balancedGate, canonMigrate, isBalanced, pieceDecision, pieceOwnTask } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps, WHOLE, type BpsConfig, type BpsGate, type BpsTake, type RunLadder } from '../src/engine/piece/bps';
 import { gateLine } from '../src/ui/Pieces';
 import { mulberry32, type Rng } from '../src/engine/measure/sim/prng';
@@ -186,6 +186,17 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     clock = Math.max(clock + 3 * 3600_000, Date.UTC(2026, 11, 10 + day, 8, 0, 0));
     plan = startDay(plan, dayStr(day), { now: new Date(clock) });
     if (!isBalanced(plan)) break;
+    // SPEC-PRACTICE-LOOP P5: the learner's own choice ("Practise these bars", the summary's weak bar with its entry bar) on
+    // every other session — one action, one transition (I15): the next take is exactly those bars
+    if (si % 2 === 1) {
+      const end = plan.bps!.units[plan.bps!.opened - 1].to;
+      const b = hard.find((x) => x > 0 && x <= end);
+      if (b !== undefined) {
+        plan = balancedFirst(plan, [b], profile === 'ceiling' ? [b] : []);
+        const t = nextTask(plan)!;
+        if (t.from !== b - 1 || t.to !== b || (t.bps?.why !== 'chosen' && t.spot !== 'free')) bad('I15', 0, `"Practise these bars" ${b}: the next take is bars ${t.from + 1}–${t.to + 1} (${t.bps?.why})`);
+      }
+    }
     c.session = si;
     c.prevBest = Math.max(c.prevBest, c.sessBest);
     c.sessBest = 0;
@@ -214,7 +225,15 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     while (secs < budget) {
       if (!isBalanced(plan)) break;
       const g0 = balancedGate(plan)!;
+      // I14 (SPEC-PRACTICE-LOOP P6): the branch that decided the take is the first of §1.4's that applies — read here from
+      // the stored state with the sweep's own predicates, never from the engine's label alone
+      const ss = plan.bps!.sess;
+      const rem = Math.max(0, ss.budget - ss.elapsed);
+      const want = ss.queue.length ? ['N1'] : !ss.visit && ss.chosen?.length ? ['N0'] : !ss.visit ? (rem < 60 && ss.sinceZoom >= 5 ? ['N2', 'N3'] : ['N3']) : ss.visit.freeLeft ? ['N4'] : ['N5'];
       const t = nextTask(plan)!;
+      if (!want.includes(t.bps?.branch ?? '')) bad('I14', take, `branch ${t.bps?.branch} decided bars ${t.from + 1}–${t.to + 1} (${t.bps?.why}); §1.4 says ${want.join(' or ')}`);
+      if (ss.queue[0]?.chal && !t.bps?.chal) bad('I14', take, 'a queued challenge was not the next take');
+      if (pieceDecision(t, plan).branch !== t.bps?.branch) bad('I14', take, 'the decision label is not the engine’s branch');
       const opened0 = plan.bps!.opened;
       const sessOpened0 = plan.bps!.sess.openedThisSession;
       const end0 = plan.bps!.units[opened0 - 1].to;
@@ -306,7 +325,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       }
       // I13 (a): a copy segment never gets a visit of its own; (c) the canonical estimate of a copy bar the take plays
       const eng0 = Bps.of(plan.bps!, BPS_TUNED);
-      if (!t.bps?.zoom && !chal && eng0.segs.find((sg) => sg.id === t.bps?.seg)?.copy) bad('I13', take, `a visit of its own on copy material: ${t.bps?.seg} (bars ${key})`);
+      if (!t.bps?.zoom && !chal && t.bps?.why !== 'chosen' && eng0.segs.find((sg) => sg.id === t.bps?.seg)?.copy) bad('I13', take, `a visit of its own on copy material: ${t.bps?.seg} (bars ${key})`);
       const copyBars = [...new Set(Array.from({ length: t.to - t.from + 1 }, (_, i) => t.from + i).filter((b) => eng0.c(b) !== b).map((b) => eng0.c(b)))];
       const copyEst0 = copyBars.map((b) => ({ ...plan.bps!.est[b] }));
       // play it
@@ -646,6 +665,10 @@ const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
     expect(reach.filter((r) => r.at === null || r.at > r.bound).map((r) => `${r.id}: ${r.units} units, bound ${r.bound}, reached ${r.at ?? 'never'}`)).toEqual([]));
   it('I4: misses never raise the tempo; a run of misses lowers it or narrows it', () => expect(of('I4')).toEqual([]));
   it('I5: the condition line is the engine’s own condition and number', () => expect(of('I5')).toEqual([]));
+  it('I14 (P6): the branch that decides each take is the first of §1.4 that applies (the sweep’s own predicates)', () => {
+    expect(of('I14')).toEqual([]);
+  });
+  it('I15 (P5): "Practise these bars" — the next take is exactly the chosen bars, every time the driver chooses', () => expect(of('I15')).toEqual([]));
   it('I6: a part past the session’s 2 is earned (every open bar at the goal and 2 clean whole runs), and the sweep earns some', () => {
     expect(of('I6')).toEqual([]);
     if (PRINT) console.log(`earned parts in the sweep: ${earned}`);
