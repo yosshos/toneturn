@@ -2759,7 +2759,10 @@ button.chip.on {
 .coach-bar.miss { background: color-mix(in srgb, var(--tangerine) 16%, transparent); }
 .coach-bar .coach-line { flex: 1; margin: 0; font-weight: 600; line-height: 1.35; }
 .coach-bar .coach-meta { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
-.coach-bar .coach-btns { display: flex; gap: 4px; }
+.coach-bar .coach-btns { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; flex: none; }
+/* 2026-12-11 screenshot review: one row, one height — the take's control (take-btn-sm, 40 px) and the strip's round
+   buttons (About, Pause, the session's ×) the same size, so the row reads as one group */
+:root:root .coach-bar .coach-btns .icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px; }
 /* S-100 / S-129: the offered asides after a miss (Slower, Loop bar N) — small text links, never a row of big buttons */
 .coach-bar .coach-aside { display: inline-flex; gap: 12px; font-size: 13px; white-space: nowrap; }
 /* L-092: the notation settings (cursor switch, bar-highlight slider) — one compact block, the same in Settings and Drills */
@@ -2800,7 +2803,9 @@ button.chip.on {
 :root:root .btn.take-btn.primary { background: var(--accent); color: var(--accent-ink) !important; border: 1px solid transparent; }
 :root:root .btn.take-btn.primary:active:not(:disabled) { filter: brightness(0.94); }
 :root:root .btn.take-btn.take-btn-stop { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line-strong); }
-:root:root .btn.take-btn:disabled { opacity: 1; background: var(--card-2); color: var(--ink-dim) !important; border: 1px solid var(--line); }
+/* (2026-12-11 screenshot review: "Needs MIDI" in --ink-dim on --card-2 read pale — the word is the message, so it keeps
+   the readable soft ink; the flat card and no fill still say it can't be pressed) */
+:root:root .btn.take-btn:disabled { opacity: 1; background: var(--card-2); color: var(--ink-soft, var(--ink)) !important; border: 1px solid var(--line-strong, var(--line)); }
 :root:root .btn.take-btn .take-btn-tx { overflow: hidden; text-overflow: ellipsis; }
 /* the label never gives way ("R…" at 320 px beside Listen and the help icon): the button keeps its content's width and
    grows into the rest; Listen and the help icon are the ones that shrink */

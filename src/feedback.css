@@ -216,6 +216,9 @@
 .pocket .pm-ends { position: absolute; inset-inline: 0; bottom: 0; display: flex; justify-content: space-between; font: 500 9px/1 var(--font); color: var(--pm-soft-ink); pointer-events: none; }
 .pocket .pm-lead { flex: none; min-width: 48px; text-align: end; font-family: var(--display); font-size: 14px; color: var(--ink); white-space: nowrap; }
 .pocket .pm-count { font-weight: 600; font-size: 1.35rem; line-height: 1; color: var(--pm-now-2); }
+/* the count-in names itself beside its number (2026-12-11: a bare "3" read as a score) */
+.pocket .pm-count-wrap { display: inline-flex; align-items: baseline; gap: 6px; }
+.pocket .pm-count-lab { font: 600 13px/1 var(--font); color: var(--pm-soft-ink); }
 html[data-motion='reduced'] .pocket .pm-needle { transition: none; }
 .mk-live { pointer-events: none; }
 

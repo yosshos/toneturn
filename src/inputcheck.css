@@ -210,6 +210,12 @@ button.ic-link {
     display: none;
   }
 }
+/* (2026-12-11 screenshot review, 320 px: "MIDI: Test Ke… Listening.." — the light says it listens; the name stays whole) */
+@container (max-width: 300px) {
+  .input-check .ic-line > .ic-dim {
+    display: none;
+  }
+}
 .midi .ic-line {
   flex: 1 1 auto;
   min-width: 0;
@@ -223,6 +229,23 @@ button.ic-link {
 .ic-dev-label {
   color: var(--ink-dim, #5b4a86);
   font-weight: 600;
+}
+/* 2026-12-11 screenshot review: a long hint squeezed "MIDI: Test Keys" — in Hebrew the cut fell on the name's start
+   ("…ys"). The label keeps its word; the name (left to right) gives way at its own end ("Test K…"), the hint keeps its
+   two lines */
+.ic-dev[data-ic-dev] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+}
+.ic-dev[data-ic-dev] > .ic-dev-label {
+  flex: none;
+}
+.ic-dev[data-ic-dev] > bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

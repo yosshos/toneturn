@@ -13,7 +13,7 @@ import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../../engine/drill
 import { applyListTake, listChalStart, ownListTake, type ListChal } from '../../engine/drills/exerciseGroup';
 import { OwnTempo, useOwnSteps } from '../OwnTempo';
 import { SESSION_MIN } from '../../engine/drills/coach';
-import { chalLine } from '../../engine/challenge';
+import { chalLabel } from '../../engine/challenge';
 import { QUARTERS_BPM, skipRubato, withStageTake } from '../../engine/drills/rubato';
 import { passCents } from '../../engine/vocal';
 import { loopBpm, sliceDrill } from '../../engine/drills/slice';
@@ -231,7 +231,8 @@ export function EncoreRun({
       </span>
       {chalNext && !stage && !ahead && (
         <span className="ch on enc-chal" data-run-challenge={bpm}>
-          <bdi>{chalLine(bpm, !!chal.current.pending?.follow, he ? 'he' : 'en')}</bdi>
+          {/* 2026-12-11: the chip is the tempo ("Challenge: ♩N"), a follow-up too — the hands-free line says it was close */}
+          <bdi>{chalLabel(bpm, he ? 'he' : 'en')}</bdi>
         </span>
       )}
       {(inst === 'guitar' || inst === 'bass') && (

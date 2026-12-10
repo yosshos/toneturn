@@ -21,7 +21,7 @@ import { applyListTake, listChalStart, ownListTake, type ListChal } from '../eng
 import { OwnTempo, useOwnSteps } from './OwnTempo';
 import { notesPerBeat } from '../engine/drills/analyze';
 import { SESSION_MIN } from '../engine/drills/coach';
-import { chalLine } from '../engine/challenge';
+import { chalLabel } from '../engine/challenge';
 import { hasDrawTable, keyName } from '../engine/drills/generate';
 import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
@@ -258,7 +258,8 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
           <>
             {' '}
             <span className="pc-chal" data-lick-challenge={bpm}>
-              <bdi>{chalLine(bpm, !!chal.current.pending?.follow, lang === 'he' ? 'he' : 'en')}</bdi>
+              {/* 2026-12-11: the chip is the tempo, a follow-up too — the line after the take says it was close */}
+              <bdi>{chalLabel(bpm, lang === 'he' ? 'he' : 'en')}</bdi>
             </span>
           </>
         )}

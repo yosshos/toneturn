@@ -90,7 +90,13 @@ export function PocketMeter({ live, phase, beat, meter, countIn, lang, idle, row
         </span>
       )}
       <span className="pm-lead" dir="auto">
-        {phase === 'count' ? <b className="pm-count">{left}</b> : phase === 'play' ? (live && live.streak >= 2 ? <span className="pm-streak"><bdi dir="ltr">{live.streak}</bdi> {he ? 'ברצף' : 'in a row'}</span> : null) : idle}
+        {/* 2026-12-11 screenshot review: a bare "3" beside four squares read as a score — the count-in says it is one */}
+        {phase === 'count' ? (
+          <span className="pm-count-wrap" data-pm-count={left}>
+            <small className="pm-count-lab">{he ? 'ספירה' : 'Count-in'}</small>
+            <b className="pm-count">{left}</b>
+          </span>
+        ) :phase === 'play' ? (live && live.streak >= 2 ? <span className="pm-streak"><bdi dir="ltr">{live.streak}</bdi> {he ? 'ברצף' : 'in a row'}</span> : null) : idle}
       </span>
     </div>
   );

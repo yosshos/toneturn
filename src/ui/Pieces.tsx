@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
-import { chalLine, ownAfterLine } from '../engine/challenge';
+import { chalLabel, chalLine, ownAfterLine } from '../engine/challenge';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
@@ -372,7 +372,9 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'park': return he ? `${barLabel(p, e.from, e.to, lang)} נחות לעכשיו — נחזור אליהן. עכשיו ${barLabel(p, e.nextFrom, e.nextTo, lang)}.` : `${cap(barLabel(p, e.from, e.to, lang))} rest for now — we'll come back. Now ${barLabel(p, e.nextFrom, e.nextTo, lang)}.`;
       // owner 2026-12-10: the announced challenge (../engine/challenge.ts) — before it, and its outcome (a miss costs nothing)
       // (the drills' words; the reason line below carries the chip "Challenge: ♩N" — never the number twice)
-      case 'challenge': return e.follow ? (he ? 'קרוב. עוד ניסיון, קצת לאט יותר.' : 'Close. One more try, a little slower.') : PHRASES.challenge[lang];
+      // 2026-12-11 screenshot review: a follow-up's chip shows its tempo and "that was close" beside it — this line says
+      // only the move (no second "close")
+      case 'challenge': return e.follow ? (he ? 'עוד ניסיון, קצת לאט יותר.' : 'One more try, a little slower.') : PHRASES.challenge[lang];
       case 'chalDone':
         // a localized miss (§3.6.4): the bars that broke are the next visit; the rest held at the challenge's tempo
         if (!e.clean && e.spot) return he ? `רוב הקטע החזיק. ${barLabel(p, e.spot[0], e.spot[1], lang)} עכשיו, בקצב שלהן.` : `Most of it held. ${cap(barLabel(p, e.spot[0], e.spot[1], lang))} now, at their own tempo.`;
@@ -1837,7 +1839,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 {task.bps.chal ? (
                   <>
                     <span className="pc-chal" data-piece-challenge={task.tempo} {...(task.bps.chal.follow ? { 'data-piece-follow': task.bps.chal.follow } : {})}>
-                      <bdi>{chalLine(task.tempo, !!task.bps.chal.follow, lang)}</bdi>
+                      {/* 2026-12-11 screenshot review: the chip is the tempo ("Challenge: ♩82"), a follow-up too — the
+                          words beside it and the coach line say the rest, once ("שוב קצת לאט יותר: ♩82" repeated both) */}
+                      <bdi>{chalLabel(task.tempo, lang)}</bdi>
                     </span>{' '}
                     {/* (the bars are on the line above; the chip's words say what is at stake: one try, nothing lost) */}
                     {/* 2026-12-10 design pass: short enough that no word wraps alone at 320; a follow-up says it was close */}
