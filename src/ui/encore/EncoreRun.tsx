@@ -45,7 +45,7 @@ import { recordTakeAnalysis } from '../../storage/analysis';
 import { hasFingering } from '../../engine/drills/ownFingering';
 import { FingerKeys } from '../OwnFingering';
 import { NewBestTempo, newBestOf } from '../studio/NewBestTempo';
-import { HF_OFF, hfStep, useHandsFree } from '../handsFree';
+import { HF_OFF, hfShown, hfStep, useHandsFree } from '../handsFree';
 
 export type EncoreTakeFn = (st: ItemState, evs: RatingEvent[], xp: number, m: { verdict: string; hands: string; cv: number | null }) => void;
 
@@ -178,7 +178,7 @@ export function EncoreRun({
           return;
         }
         const p = hfStep(m, { raise: lad && lad.next.action === 'raise' ? Math.min(plan.goalBpm, lad.next.bpm) : null, mem: hfx.miss, itemId: drill.itemId, stay: !atGoal, next: atGoal ? { en: 'the next key', he: 'הסולם הבא' } : null, bpm: usedBpm, start: drill.startBpm });
-        hfx.schedule(p.line, p.clean, () => (p.step === 'next' ? nextAfter() : redo(p.step === 'slower', p.bpm)));
+        hfx.schedule(p.line, p.clean, () => (p.step === 'next' ? nextAfter() : redo(p.step === 'slower', p.bpm)), { ahead: p.step === 'next' });
       }
     }
     if (out.yours) {
@@ -189,33 +189,57 @@ export function EncoreRun({
     }
   };
 
+  /** The next key not passed (else the next in order; else this one). */
+  const nextKeyOf = (): number => {
+    const a = all();
+    const keys = keyOrder(l, plan, inst);
+    const idx = keys.indexOf(keyPc);
+    const rest = [...keys.slice(idx + 1), ...keys.slice(0, idx)];
+    return rest.find((k) => (a[phraseDrill(l, k, hand, { inst }).itemId]?.passLog?.length ?? 0) < 3) ?? rest[0] ?? keyPc;
+  };
+  // owner 2026-12-10 (the screen matches the words): once the line says "the next key" that key is on screen (handsFree
+  // hfShown, the one next-item preview of every list run) — its staff, its key chip, its stage and tempo, no old marks
+  const sv = hfShown(keyPc, res ? nextKeyOf() : null, { ahead: hfx.ahead });
+  const ahead = sv.ahead
+    ? (() => {
+        const k = sv.item;
+        const d0 = phraseDrill(l, k, hand, { inst, startBpm: keyStartBpm(l, all(), k, inst, hand), band: planOf(l).band });
+        const d: Drill = inst === 'voice' ? { ...d0, sungTolCents: passCents(badge(l, 'voice').D) } : d0;
+        const st = local.current[d.itemId] ?? items[d.itemId] ?? newItem(d);
+        const stg = keyStage(l, all(), k, inst, hand, phraseHasQuarters(d));
+        return { key: k, drill: stg === 'quarters' ? phraseQuartersDrill(d) : d, stage: stg, bpm: stg === 'quarters' ? QUARTERS_BPM : Math.max(d.startBpm, Math.min(plan.goalBpm, st.goalBpm || d.startBpm)) };
+      })()
+    : null;
+  const hKey = ahead ? ahead.key : keyPc;
+  const hStage = ahead ? ahead.stage : stage;
+  const hBpm = ahead ? ahead.bpm : playBpm;
   const head = (
-    <div className="enc-run-head" data-run-key={keyPc} data-run-hand={hand}>
+    <div className="enc-run-head" data-run-key={hKey} data-run-hand={hand} {...(ahead ? { 'data-hf-ahead': ahead.key } : {})}>
       <span className="ch on enc-key">
-        <KeyB k={keyPc} minor={!!l.minor} />
+        <KeyB k={hKey} minor={!!l.minor} />
       </span>
-      <span className="ch" data-stage={stage ?? 'tempo'}>
-        {stage === 'free' ? (he ? 'בלי קצב' : 'Free time') : stage === 'quarters' ? <Tempo bpm={QUARTERS_BPM} /> : (
+      <span className="ch" data-stage={hStage ?? 'tempo'}>
+        {hStage === 'free' ? (he ? 'בלי קצב' : 'Free time') : hStage === 'quarters' ? <Tempo bpm={QUARTERS_BPM} /> : (
           <bdi dir="ltr">
             {l.meter === 6 ? '♪' : '♩'}
-            {playBpm} → {plan.goalBpm}
+            {hBpm} → {plan.goalBpm}
           </bdi>
         )}
       </span>
-      {chalNext && !stage && (
+      {chalNext && !stage && !ahead && (
         <span className="ch on enc-chal" data-run-challenge={bpm}>
           <bdi>{chalLine(bpm, !!chal.current.pending?.follow, he ? 'he' : 'en')}</bdi>
         </span>
       )}
       {(inst === 'guitar' || inst === 'bass') && (
-        <span className="ch gh" data-run-pos={phraseNeck(l, keyPc, inst).pos}>
-          {phraseNeck(l, keyPc, inst).pos ? <>{he ? 'פוז׳' : 'pos.'} <bdi dir="ltr">{phraseNeck(l, keyPc, inst).pos}</bdi></> : he ? 'פתוחה' : 'open'}
+        <span className="ch gh" data-run-pos={phraseNeck(l, hKey, inst).pos}>
+          {phraseNeck(l, hKey, inst).pos ? <>{he ? 'פוז׳' : 'pos.'} <bdi dir="ltr">{phraseNeck(l, hKey, inst).pos}</bdi></> : he ? 'פתוחה' : 'open'}
         </span>
       )}
       {inst === 'piano' && (hand !== 'R' || l.lh?.length) ? <span className="ch gh">{hand === 'R' ? (he ? 'יד ימין' : 'RH') : hand === 'L' ? (he ? 'יד שמאל' : 'LH') : he ? 'שתי ידיים' : 'Hands'}</span> : null}
       <span className="grow" />
       <small className="tiny">
-        {he ? 'סולם' : 'Key'} <bdi dir="ltr">{ki + 1}</bdi> {he ? 'מתוך' : 'of'} <bdi dir="ltr">{order.length}</bdi>
+        {he ? 'סולם' : 'Key'} <bdi dir="ltr">{(ahead ? order.indexOf(ahead.key) : ki) + 1}</bdi> {he ? 'מתוך' : 'of'} <bdi dir="ltr">{order.length}</bdi>
       </small>
     </div>
   );
@@ -257,19 +281,16 @@ export function EncoreRun({
 
   const bm = res && res.stage === 'tempo' ? barMarks(takeDrill, res.m) : [];
   const wb = worstBar(bm);
-  const nextAfter = () => {
-    const a = all();
-    const keys = keyOrder(l, plan, inst);
-    // the next key not passed; else stay
-    const idx = keys.indexOf(keyPc);
-    const rest = [...keys.slice(idx + 1), ...keys.slice(0, idx)];
-    const nk = rest.find((k) => (a[phraseDrill(l, k, hand, { inst }).itemId]?.passLog?.length ?? 0) < 3) ?? rest[0] ?? keyPc;
-    onNextKey(nk, hand);
-  };
+  // the next key not passed; else stay
+  const nextAfter = () => onNextKey(nextKeyOf(), hand);
   return (
     <div className="drill-run enc-run" data-drill={drill.itemId} data-run-stage={stage ?? 'tempo'}>
       {head}
-      <DrillScore drill={takeDrill} ds={ds} result={res?.m} beat={res ? -1 : beat} lang={lang} bpm={stage === 'quarters' ? QUARTERS_BPM : playBpm} live={res ? null : live} cue={!res && counting} loop={res && wb !== null ? [wb, wb] : null} />
+      {ahead ? (
+        <DrillScore drill={ahead.drill} ds={ds} beat={-1} lang={lang} bpm={ahead.bpm} live={null} cue={false} loop={null} />
+      ) : (
+        <DrillScore drill={takeDrill} ds={ds} result={res?.m} beat={res ? -1 : beat} lang={lang} bpm={stage === 'quarters' ? QUARTERS_BPM : playBpm} live={res ? null : live} cue={!res && counting} loop={res && wb !== null ? [wb, wb] : null} />
+      )}
       {!res && !stage && strip}
       {/* SPEC-PRACTICE-LOOP §3.7: the own-tempo control on the tempo stage (between takes; disabled while one runs) */}
       {!stage && !chalNext && <OwnTempo lang={he ? 'he' : 'en'} plan={ownNow.plan} coach={bpm} steps={ownSteps} onSteps={setOwnSteps} running={!res && (counting || beat >= 0)} className="enc-own" />}
@@ -296,7 +317,8 @@ export function EncoreRun({
       {!res && stage === 'quarters' && <DrillTake key={`q:${take}`} autoStart={again} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), settle(m, 'quarters', QUARTERS_BPM, p))} onBeat={setBeat} liveMarks onLive={setLive} onCount={setCounting} drumsOk={settings.headphones} />}
       {!res && !stage && <DrillTake key={`t:${take}`} autoStart={again} drill={drill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), settle(m, 'tempo', playBpm, p))} onBeat={setBeat} liveMarks={ds.liveMarks !== 'never'} onLive={setLive} onCount={setCounting} drumsOk={settings.headphones} />}
       {res && hfx.bar}
-      {res && (
+      {/* (the next key on screen: the take just played keeps only the bar's line — Pause brings its review back) */}
+      {res && !ahead && (
         <div onClickCapture={hfx.takeOver} className="enc-review">
         <TakeReview
           drill={drill}

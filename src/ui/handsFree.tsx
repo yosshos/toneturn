@@ -57,9 +57,24 @@ export function hfStep(m: TakeMetrics, o: { raise: number | null; mem: { current
   return { line: RUN_LINES.slower(ml), clean: false, step: 'slower', bpm: r.bpm };
 }
 
-/** The hands-free bar and its timer: schedule a line and what follows it; Pause holds it; any other review button takes over. */
+/**
+ * The item a hands-free list run (licks, Encore's 12 keys) shows between takes (owner 2026-12-10, "brief before task": the
+ * screen matches the words) — the ONE next-item preview of every list run, the list-run twin of the coach's
+ * shownCoachTake (../engine/drills/coach.ts). Once the line has announced the next item (`ahead`: hfStep's 'next', the
+ * line "Next: …"), the staff, the header and the tempo show THAT item, without the marks of the take just played. The
+ * item just played stays while the run is paused (`hold`: Again / Slower act on it), when there is no next item, or when
+ * the next one is the same item (its marks are then on the very staff to be played). `same` compares two items (default
+ * identity). Pure.
+ */
+export function hfShown<T>(cur: T, next: T | null | undefined, o: { ahead: boolean; hold?: boolean; same?: (a: T, b: T) => boolean }): { item: T; ahead: boolean } {
+  if (next === null || next === undefined || !o.ahead || o.hold || (o.same ? o.same(cur, next) : cur === next)) return { item: cur, ahead: false };
+  return { item: next, ahead: true };
+}
+
+/** The hands-free bar and its timer: schedule a line and what follows it; Pause holds it; any other review button takes over.
+ *  `ahead` (hfShown): the scheduled line announces the next item — the run shows it at once, until Pause. */
 export function useHandsFree(lang: Lang) {
-  const [hf, setHf] = useState<{ line: T2; clean: boolean } | null>(null);
+  const [hf, setHf] = useState<{ line: T2; clean: boolean; ahead?: boolean } | null>(null);
   const [paused, setPaused] = useState(false);
   const timer = useRef<number | null>(null);
   const speech = useRef<AbortController | null>(null);
@@ -74,9 +89,9 @@ export function useHandsFree(lang: Lang) {
     setPaused(false);
   };
   useEffect(() => () => (timer.current && window.clearTimeout(timer.current), speech.current?.abort()), []);
-  const schedule = (line: T2, clean: boolean, act: () => void) => {
+  const schedule = (line: T2, clean: boolean, act: () => void, o: { ahead?: boolean } = {}) => {
     action.current = act;
-    setHf({ line, clean });
+    setHf({ line, clean, ...(o.ahead ? { ahead: true } : {}) });
     setPaused(false);
     speech.current?.abort();
     const sp = new AbortController();
@@ -134,5 +149,7 @@ export function useHandsFree(lang: Lang) {
     const b = (e.target as HTMLElement).closest('button');
     if (hf && b && !b.closest('[data-hf-bar]')) stop();
   };
-  return { hf, paused, bar, schedule, stop, takeOver, miss };
+  /** The line announced the next item and the run is not paused: show it (hfShown). */
+  const ahead = !!hf?.ahead && !paused;
+  return { hf, paused, bar, schedule, stop, takeOver, miss, ahead };
 }
