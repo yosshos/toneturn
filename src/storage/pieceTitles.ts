@@ -37,3 +37,15 @@ export const pieceTitle = (id: string, lang: Lang): string | undefined => {
   const t = read()[id];
   return (lang === 'he' ? t?.he : t?.en) || t?.en || undefined;
 };
+
+/** SPEC-MYSONG-IMPORT §4.5: a deleted piece's title leaves this device too. */
+export function forgetPieceTitle(id: string): void {
+  try {
+    const all = read();
+    if (!(id in all)) return;
+    delete all[id];
+    localStorage.setItem(KEY, JSON.stringify(all));
+  } catch {
+    /* blocked storage: nothing kept to forget */
+  }
+}

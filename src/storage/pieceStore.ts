@@ -7,6 +7,9 @@ import type { FlowState } from '../engine/piece/stages';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import type { DayCredit, PieceSession, SessionStat } from '../engine/piece/summary';
 import { indexedKV, memoryKV, type KV } from './kv';
+import { scoreRecords } from './myScores';
+import { forgetPieceTitle } from './pieceTitles';
+import { forgetSubject } from './sessionSubjects';
 
 export interface StoredPiece {
   id: string;
@@ -37,6 +40,42 @@ export interface StoredPiece {
   /** Owner 2026-12-07: a section of a teacher's score, assigned (ui/teacherPieces.ts): the assignment, the score and the
    *  section's written bar indices in it. */
   assigned?: { id: string; scoreId: string; from: number; to: number; className?: string };
+  /** SPEC-MYSONG-IMPORT §4.1: the learner's own import (a score from their device). Its `piece` is kept in its own
+   *  record (storage/myScores.ts), never inside the list. Set on save for every piece with no `libId` and no `assigned`. */
+  origin?: 'import';
+}
+
+/** A piece as the list keeps it: an import without its score (hydrated on load). */
+type StoredRow = Omit<StoredPiece, 'piece'> & { piece?: Piece };
+/** The learner's own import (not a library piece, not a teacher's assigned section). */
+export const isImport = (sp: Pick<StoredPiece, 'libId' | 'assigned' | 'origin'>): boolean => sp.origin === 'import' || (!sp.libId && !sp.assigned);
+/** The scores read or written this session, by piece id: a save writes a score again only when it changed. */
+const scoreCache = new Map<string, Piece>();
+/** Tests: forget the cache (a fresh app start). */
+export const _resetScoreCache = (): void => scoreCache.clear();
+/** Tests: the list as stored (imports without their scores). */
+export const _storedRows = async (): Promise<StoredRow[]> => (await kv.get<StoredRow[]>('all')) ?? [];
+/** Tests: the list as an older build stored it. */
+export const _setStoredRows = (rows: unknown[]): Promise<void> => kv.set('all', rows);
+
+/** The list row of a piece: an import's score goes to its own record first (written before the list drops it, so a
+ *  crash in between leaves the score in both places, never in none). */
+async function toRow(sp: StoredPiece | StoredRow): Promise<StoredRow> {
+  if (!isImport(sp)) return sp;
+  const { piece, ...rest } = sp;
+  if (piece && scoreCache.get(sp.id) !== piece) {
+    await scoreRecords().putScore(sp.id, piece);
+    scoreCache.set(sp.id, piece);
+  }
+  return { ...rest, origin: 'import' };
+}
+/** A row with its score (from the cache or the score record); null when the score is not on this device. */
+async function hydrate(r: StoredRow): Promise<StoredPiece | null> {
+  if (r.piece) return r as StoredPiece;
+  const piece = scoreCache.get(r.id) ?? (await scoreRecords().getScore(r.id));
+  if (!piece) return null;
+  scoreCache.set(r.id, piece);
+  return { ...r, piece };
 }
 
 const kv: KV = (() => {
@@ -46,17 +85,31 @@ const kv: KV = (() => {
     return memoryKV();
   }
 })();
-export const loadPieces = async () => (await kv.get<StoredPiece[]>('all')) ?? [];
+/** The pieces, imports with their scores. An own upload saved before P2 (its score inside the list) moves its score to
+ *  its own record here, once; a row whose score is not on this device is left in the list (never dropped) but not shown. */
+export async function loadPieces(): Promise<StoredPiece[]> {
+  const rows = (await kv.get<StoredRow[]>('all')) ?? [];
+  let moved = false;
+  const out: StoredPiece[] = [];
+  for (const r of rows) {
+    if (isImport(r) && (r.piece || r.origin !== 'import')) moved = true;
+    const sp = await hydrate(r);
+    if (sp) out.push(isImport(sp) ? { ...sp, origin: 'import' } : sp);
+  }
+  if (moved) await kv.set('all', await Promise.all(rows.map(toRow)));
+  return out;
+}
 /** Learned pieces whose spaced review run is due on `day` (SPEC-PIECE §2.10; the workout adds a piece-review block). */
 export const piecesDue = (ps: StoredPiece[], day: string) => ps.filter((sp) => reviewDue(sp.plan, day));
 export const savePieces = async (ps: StoredPiece[]) => {
   // a piece is never removed by a save: a screen holding the list it loaded never drops a piece the sync brought in
   // meanwhile (owner 2026-12-07). Only deletePieces removes one, and its tombstone keeps a stale screen's copy out.
-  const have = (await kv.get<StoredPiece[]>('all')) ?? [];
+  const rows = await Promise.all(ps.map(toRow));
+  const have = (await kv.get<StoredRow[]>('all')) ?? [];
   const tombs = await loadPieceTombs();
   const ids = new Set(ps.map((x) => x.id));
   const kept = have.filter((x) => !ids.has(x.id));
-  await kv.set('all', withoutDead([...ps, ...kept], tombs));
+  await kv.set('all', withoutDead([...rows, ...kept], tombs));
   savedListeners.forEach((l) => l());
 };
 
@@ -73,7 +126,7 @@ export interface PieceTomb {
 export const TOMBS_KEPT = 300;
 export const loadPieceTombs = async () => (await kv.get<PieceTomb[]>('deleted')) ?? [];
 /** The pieces left once the deleted copies are taken out. Pure. */
-export function withoutDead(ps: StoredPiece[], tombs: readonly PieceTomb[]): StoredPiece[] {
+export function withoutDead<P extends Pick<StoredPiece, 'id' | 'addedAt'>>(ps: P[], tombs: readonly PieceTomb[]): P[] {
   if (!tombs.length) return ps;
   const dead = new Set(tombs.map((t) => `${t.id}\n${t.addedAt}`));
   return ps.filter((x) => !dead.has(`${x.id}\n${x.addedAt}`));
@@ -85,8 +138,18 @@ export async function deletePieces(gone: readonly Omit<PieceTomb, 'at'>[], at = 
   if (!gone.length) return;
   const tombs = [...(await loadPieceTombs()), ...gone.map((g) => ({ ...g, at }))].slice(-TOMBS_KEPT);
   await kv.set('deleted', tombs);
-  const have = (await kv.get<StoredPiece[]>('all')) ?? [];
-  await kv.set('all', withoutDead(have, tombs));
+  const have = (await kv.get<StoredRow[]>('all')) ?? [];
+  const left = withoutDead(have, tombs);
+  const dead = have.filter((x) => !left.includes(x));
+  await kv.set('all', left);
+  // P2: the deleted copies' scores and originals, and their local title entries (the badge title, the session names)
+  const titles = await Promise.all(dead.map(async (r) => (await hydrate(r))?.piece.title));
+  const ids = dead.filter((r) => !left.some((x) => x.id === r.id)).map((r) => r.id);
+  for (const id of ids) scoreCache.delete(id);
+  await scoreRecords().remove(ids).catch(() => undefined);
+  const still = new Set(left.map((r) => r.piece?.title ?? scoreCache.get(r.id)?.title).filter(Boolean));
+  for (const r of dead) if (!left.some((x) => x.id === r.id)) forgetPieceTitle(r.libId ?? r.id);
+  for (const t of titles) if (t && !still.has(t)) forgetSubject(t);
   savedListeners.forEach((l) => l());
 }
 /** The sync: these tombstones reached the server. */
