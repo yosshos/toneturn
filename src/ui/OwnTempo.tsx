@@ -82,7 +82,7 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
       </div>
       {plan.kind === 'fast' && !running && ownMissRun() && (
         <small className="own-note" data-own-note="miss">
-          {he ? `${OWN_MISS_HINT} החמצות בקצב שלכם. של המאמן: ` : `${OWN_MISS_HINT} misses at your tempo. The coach's: `}
+          {he ? `${OWN_MISS_HINT} החמצות בקצב שלכם. קצב המאמן: ` : `${OWN_MISS_HINT} misses at your tempo. Coach's tempo: `}
           <BidiText text={tempoMark(coach, lang)} />
         </small>
       )}
