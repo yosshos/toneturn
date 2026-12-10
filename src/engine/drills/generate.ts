@@ -412,6 +412,7 @@ export function itemIdOf(s: DrillSpec): string {
   if (s.perBeat) p.push('pb' + s.perBeat);
   if (s.swing) p.push('sw');
   if (s.option !== undefined) p.push('op' + s.option);
+  if (s.seed !== undefined) p.push('sd' + s.seed);
   if (s.ear === 'continue') p.push('hc');
   return p.join(':');
 }

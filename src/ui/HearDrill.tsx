@@ -85,7 +85,7 @@ export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBe
 }
 
 /** The Listen button (a toggle: a second tap stops it). */
-export function HearButton({ drill, bpm, lang, onBeat }: { drill: Drill; bpm: number; lang: 'he' | 'en'; onBeat?: (b: number) => void }) {
+export function HearButton({ drill, bpm, lang, onBeat, first, onPlay }: { drill: Drill; bpm: number; lang: 'he' | 'en'; onBeat?: (b: number) => void; /** "Listen first" (a new piece's meet page, SPEC-REPERTOIRE-READING §3.1). */ first?: boolean; /** Called when playing starts. */ onPlay?: () => void }) {
   const [on, setOn] = useState(false);
   const ac = useRef<AbortController | null>(null);
   useEffect(() => () => ac.current?.abort(), []);
@@ -95,6 +95,7 @@ export function HearButton({ drill, bpm, lang, onBeat }: { drill: Drill; bpm: nu
     const a = new AbortController();
     ac.current = a;
     setOn(true);
+    onPlay?.();
     // DEV only (scratchpad demo-sync checks at ♩50 / ♩160): a tempo set on the window
     const devBpm = import.meta.env.DEV ? (window as unknown as { __demoBpm?: number }).__demoBpm : undefined;
     void playDrill(drill, devBpm || bpm, a.signal, onBeat)
@@ -104,7 +105,7 @@ export function HearButton({ drill, bpm, lang, onBeat }: { drill: Drill; bpm: nu
         setOn(false);
       });
   };
-  const label = lang === 'he' ? (on ? 'לעצור' : 'להקשיב') : on ? 'Stop' : 'Listen';
+  const label = lang === 'he' ? (on ? 'לעצור' : first ? 'להקשיב קודם' : 'להקשיב') : on ? 'Stop' : first ? 'Listen first' : 'Listen';
   return (
     <button type="button" className="btn ghost hear-btn" onClick={toggle} aria-pressed={on} data-hear={on ? 'on' : 'off'}>
       <Icon k={on ? 'stop' : 'speaker'} size={18} /> {label}

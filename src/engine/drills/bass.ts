@@ -1847,7 +1847,7 @@ export function genRead(s: DrillSpec, tu: Tuning): Drill {
   const key = mod(s.key, 12);
   const op = s.option ?? 0;
   const n = tu.open.length;
-  const rnd = rng(`b-read:${s.kind}:${key}:${op}:${s.minor ? 'm' : ''}`);
+  const rnd = rng(`b-read:${s.kind}:${key}:${op}:${s.minor ? 'm' : ''}${s.seed !== undefined ? `:sd${s.seed}` : ''}`);
   const walkIn = (set: { s: number; f: number }[], bars: number, durs: number[], rests: boolean, start?: number): BN[] => {
     const out: BN[] = [];
     let i = start ?? Math.max(0, set.findIndex((x) => mod(noteAt(tu, x.s, x.f) - key, 12) === 0));
@@ -2327,7 +2327,7 @@ function genStudy(s: DrillSpec, tu: Tuning): Drill {
 function genSession(s: DrillSpec, tu: Tuning): Drill {
   const key = mod(s.key, 12);
   const op = s.option ?? 0;
-  const rnd = rng(`b-read:session:${key}:${op}`);
+  const rnd = rng(`b-read:session:${key}:${op}${s.seed !== undefined ? `:sd${s.seed}` : ''}`);
   // op 0 rock charts (I–♭VII–IV, I–IV–V), op 1 pop charts (I–vi–IV–V, vi–IV–I–V, I–iii–IV–V); a new chart per key.
   const pool: Prog[] = op === 1 ? [PROGS.pop, [[9, 'm'], [5, 'M'], [0, 'M'], [7, 'M']], [[0, 'M'], [4, 'm'], [5, 'M'], [7, 'M']]] : [PROGS.rock, PROGS.p145, PROGS.p1451, [[0, 'M'], [10, 'M'], [5, 'M'], [5, 'M']]];
   const prog: Prog = [pool[Math.floor(rnd() * pool.length)], pool[Math.floor(rnd() * pool.length)]].flat();

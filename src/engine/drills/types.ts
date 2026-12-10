@@ -385,6 +385,10 @@ export interface DrillSpec {
   swing?: boolean;
   /** Inversion / chord tone to start from / level-specific option. */
   option?: number;
+  /** SPEC-SKILL-MAP C5 (SPEC-REPERTOIRE-READING P5): the daily sight salt of a reading item on guitar, bass and drums —
+   *  new material from the same spec (the generator's random stream takes it), apart from `option`. Absent = none (item
+   *  ids unchanged). */
+  seed?: number;
   /** Instrument of the drill (default piano; guitar families imply guitar / bass; 'd-' families drums). */
   instrument?: 'piano' | 'guitar' | 'bass' | 'drums';
   /** Guitar: tuning id from fretboard.ts TUNINGS (default 'standard' / 'bass'). */

@@ -112,7 +112,7 @@ const tierOf = (level: number): 1 | 2 | 3 => (level <= 3 ? 1 : level <= 7 ? 2 : 
 export const levelOfKind = (kind: string): number => Number(kind.split(':')[0]) || 1;
 
 /** Stable id of a drum item: family, kind, variant. */
-export const drumItemId = (s: DrillSpec): string => `${s.family}:${s.kind}:${s.option ?? 0}`;
+export const drumItemId = (s: DrillSpec): string => `${s.family}:${s.kind}:${s.option ?? 0}${s.seed !== undefined ? `:sd${s.seed}` : ''}`;
 
 export function finish(spec: DrillSpec, hits: DH[], o: Fin): Drill {
   const notes: ExpNote[] = hits
@@ -584,12 +584,15 @@ function genRead(s: DrillSpec): Drill {
   // DRUMS_NICHE_PLAN §4: reading levels 6–10 (swing / triplets, 16th kick + ghosts, tom fills, odd meters, at sight).
   if (lv >= 6) return generateReadMore(s);
   if (lv === 5) {
-    const g = READ_KIT[op];
+    // C5 salt: a salted item draws its two bars from the four grooves' eight (an option past the list wraps, never throws)
+    const pool = READ_KIT.flat();
+    const sr = s.seed !== undefined ? rnd(`5:kit:${op}:sd${s.seed}`) : null;
+    const g = sr ? [pool[Math.floor(sr() * pool.length)], pool[Math.floor(sr() * pool.length)]] : READ_KIT[((op % READ_KIT.length) + READ_KIT.length) % READ_KIT.length];
     const hits = rep(4, (k) => bar(g[k % 2], 2, k * 4));
     const open = g.some((x) => x.h?.includes('o'));
     return finish(s, hits, { title: t(`Read a kit groove · ${op + 1}`, `קריאת גרוב למערכת · ${op + 1}`), bpm: 80, bars: 4, mic: false, show: 'staff', goal: open ? { hat: true } : {} });
   }
-  const r = rnd(`${s.kind}:${op}`);
+  const r = rnd(`${s.kind}:${op}${s.seed !== undefined ? `:sd${s.seed}` : ''}`);
   const cells = CELLS[lv];
   const span = lv === 2 ? 2 : 1;
   const hits: DH[] = [];
