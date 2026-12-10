@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.198.1',
+    date: '2026-12-10',
+    en: ['Challenges now adapt to you: how often depends on how the session goes and how fast you learn, how big depends on the tempo and how hard the music is', 'A missed challenge is graded: close means one more try a little slower, errors in a couple of bars become spot work, and it never costs anything', 'Choose your own tempo in every practice: faster counts as your own challenge, slower is practice that moves on with the coach; one tap back to the coach', 'Advanced players are no longer held back: a clean take counts right away, and a whole piece can open in one session', 'Repeated bars are learned once; the run tempo no longer starts over when new bars open; the warm-up remembers your finishing tempo'],
+    he: ['האתגרים מותאמים אליך: כמה פעמים תלוי במהלך האימון ובקצב הלמידה, וכמה גדול תלוי בטמפו ובקושי של המוזיקה', 'אתגר שלא הצליח מקבל ציון: כמעט אומר עוד ניסיון קצת לאט יותר, טעויות בכמה תיבות הופכות לתרגול נקודתי, ואף פעם זה לא עולה כלום', 'בחירת טמפו משלך בכל תרגול: מהר יותר נחשב לאתגר משלך, לאט יותר הוא תרגול שממשיך עם המאמן; לחיצה אחת חזרה לקצב המאמן', 'נגנים מתקדמים כבר לא מעוכבים: טייק נקי נחשב מיד, ויצירה שלמה יכולה להיפתח באימון אחד', 'תיבות חוזרות נלמדות פעם אחת; טמפו הריצה לא מתחיל מחדש כשנפתחות תיבות; החימום זוכר את טמפו הסיום שלך'],
+  },
+  {
     version: '0.198.0',
     date: '2026-12-10',
     en: ['Challenges now adapt to you: how often depends on how the session goes and how fast you learn, how big depends on the tempo and how hard the music is', 'A missed challenge is graded: close means one more try a little slower, errors in a couple of bars become spot work, and it never costs anything', 'Advanced players are no longer held back: a clean take at a tempo counts right away, and a whole piece can open in one session', 'Repeated bars, written out or with repeat signs, are learned once and share their progress', 'The run tempo no longer starts over when new bars open; a teacher can switch challenges off for an assigned piece'],
