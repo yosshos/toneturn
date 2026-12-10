@@ -324,7 +324,10 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
     R = retentionOf(plan, dayNumber(localDayOf(now)));
     if (ref && now - t(ref) > window) state = 'refresh';
     else if (R !== null && R < REFRESH_R) state = 'refresh';
-    else if (lastCold && learnedAt && lastCold > learnedAt) state = 'kept';
+    // P8 (the returner sim): "kept" counts from when the piece was FIRST learned at its tier (the cached record): the
+    // run rule's own date moves to the newest of its two best runs, so the one clean cold run after a long gap became
+    // "learned" again instead of "kept" (§2.7)
+    else if (lastCold && (plan.rep?.learned?.at ?? learnedAt) && lastCold > (plan.rep?.learned?.at ?? learnedAt)!) state = 'kept';
     else state = 'learned';
   }
   return { state, u: full?.u ?? null, tier, tierHW, at, sections: learnedSecs, sectionCount: secs.length, lambda, lastCold, R, bestU, hwMeasured, byTeacher };

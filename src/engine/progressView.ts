@@ -38,7 +38,9 @@ import { attemptTier, freshCount, freshReadingAttempts, readingPassRecords, type
 import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
 import { READ_INST_OF_FAMILY, readingTierOfDrill } from './measure/readingTier';
 import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
-import { sessionsOf } from './measure/sessionsAdapter';
+import { sessionsIn, sessionsOf, type PracticeTake } from './measure/sessionsAdapter';
+import { pieceInstrument } from './piece/instrument';
+import type { RepState } from './piece/repState';
 import type { AxisRankCore } from './axisRank';
 import { patternIdOf } from './channelPlan';
 import { generate } from './drills/generate';
@@ -79,7 +81,8 @@ export interface AreaRow extends AreaLevel {
   interim: boolean;
   /** What the session-end writer stores for an instrument or voice area (`ax:<course>:store`): the rank high-water and
    *  the sticky passes derived from today's items (voice: the warm records). Absent on Ear. */
-  persist?: { rankHW: number | null; passes: AxisPass[] };
+  persist?: { rankHW: number | null; passes: AxisPass[]; /** The shown level to store when it differs from `level` (Repertoire:
+   *  the level without a teacher's live mark, so an undo restores it; §2.10, §7.2). Absent = `level`. */ shown?: number | null };
   /** Instruments: played items clean at their target on one day only, not passed yet: one clean take on another day
    *  passes them (owner 2026-12-08: an empty map after hundreds of clean takes must say this). */
   waiting?: number;
@@ -379,7 +382,10 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
     const e = id ? byLevel.get(id) : undefined;
     return e && id ? { levelId: PREFIX + id, tier: e.tier, keyed: e.keys > 1 } : null;
   };
-  const passes = readingPassRecords(attempts, levelOfAttempt);
+  // P8 (2026-12-10): a session of fresh reads qualifies by the practice session it lies in (every item and piece take of
+  // the course), the item pass's rule: the daily sight dose is ONE excerpt, which alone never made a qualifying session
+  const practice = practiceTakesOf(course, items, src.pieces ?? []);
+  const passes = readingPassRecords(attempts, levelOfAttempt, undefined, practice);
   const stored = src.axis ?? null;
   // only fresh-attempt records count; an item-tempo pass stored before (a plain level id) is ignored
   const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith(PREFIX));
@@ -397,11 +403,25 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
     return lv ? Math.floor(attemptTier(a, lv.tier) + 1e-9) : -1;
   };
   const tiered = attempts.map((a) => ({ at: a.at, clean: a.clean, tier: tierOfAttempt(a) }));
-  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: (t, after) => readingTries(tiered, t, after), sessions: sessionsOf(attempts), fresh: freshItemsSince(tiered) });
+  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: (t, after) => readingTries(tiered, t, after), sessions: sessionsIn(attempts, practice), fresh: freshItemsSince(tiered) });
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
-  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
+  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
+}
+
+/** The course's practice takes (every item's take log, else its last take; every piece take of the course's instrument):
+ *  the practice session a fresh attempt lies in (sessionsAdapter `sessionsIn`). */
+export function practiceTakesOf(course: CourseId, items: Record<string, ItemState>, pieces: readonly RepPieceLike[]): PracticeTake[] {
+  const out: PracticeTake[] = [];
+  for (const st of Object.values(items)) {
+    if (!st) continue;
+    if (st.takeLog?.length) for (const x of st.takeLog) out.push(x);
+    else if (st.last && st.takes > 0) out.push({ at: st.last });
+  }
+  const inst = pieceInstOfCourse(course);
+  if (inst) for (const sp of pieces) if (pieceInstrument(sp.instrument).id === inst) for (const e of sp.plan.log ?? []) out.push({ at: e.at });
+  return out;
 }
 
 /** The reading tier a round attempt counts at (its reading level's tier, readingRow's rule); -1 = not on the axis. */
@@ -499,21 +519,31 @@ function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources, gi
   const now = new Date(src.now ?? Date.now()).toISOString();
   const inp = given ?? repAreaInputs(course, src.pieces ?? [], now);
   const stored = src.axis ?? null;
-  const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:'));
-  const all = mergeRepPasses(storedPasses, inp.passes);
-  const started = inp.pieces.some((p) => p.state.bestU > 0 || p.state.tierHW !== null) || all.length > 0;
+  // a teacher's record is never stored (§2.10: read live, so an undo takes it away); one stored before this is dropped
+  const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:') && p.src !== 'teacher');
+  const started = inp.pieces.some((p) => p.state.bestU > 0 || p.state.tierHW !== null) || storedPasses.length > 0 || inp.passes.length > 0;
   const hw = stored?.rankHW(course, axis.id) ?? null;
-  const ready = axisRankStageA({ exercises: all.length ? inp.exercises : [], passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null, conditions: ['character'], creditDown: true });
-  // §4.2 the promotion round: one performance run of a learned piece credited at ≥ the ready tier
-  const tries = (t: number, after: number): RoundTry[] =>
-    inp.pieces
-      .filter((p) => (p.state.tierHW ?? -1) >= t)
-      .flatMap((p) => p.perf.map((x) => ({ at: Date.parse(x.at), pass: x.pass })))
-      .filter((x) => x.at > after)
-      .sort((a, b) => a.at - b.at);
-  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries, sessions: inp.sessions });
-  const core = promotedCore(ready, pr);
-  const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
+  const shownHW = stored?.shownHW(course, axis.id) ?? null;
+  // the one pipeline (tier test → round → shown level) over a set of records; `tierOf` = the piece tier the round reads
+  const derive = (recs: AxisPass[], tierOf: (s: RepState) => number | null) => {
+    const all = mergeRepPasses(storedPasses, recs);
+    const ready = axisRankStageA({ exercises: all.length ? inp.exercises : [], passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null, conditions: ['character'], creditDown: true });
+    // §4.2 the promotion round: one performance run of a learned piece credited at ≥ the ready tier
+    const tries = (t: number, after: number): RoundTry[] =>
+      inp.pieces
+        .filter((p) => (tierOf(p.state) ?? -1) >= t)
+        .flatMap((p) => p.perf.map((x) => ({ at: Date.parse(x.at), pass: x.pass })))
+        .filter((x) => x.at > after)
+        .sort((a, b) => a.at - b.at);
+    const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries, sessions: inp.sessions });
+    const core = promotedCore(ready, pr);
+    return { all, pr, core, row: instrumentAreaLevel(course, axis.id, core, shownHW, top, null, true).row };
+  };
+  const live = derive(inp.passes, (s) => s.tierHW);
+  // §2.10 / §7.2 "undo restores": with a teacher's mark in effect, the store gets the measured evidence's rank, records and
+  // shown level only (the live row shows the mark; the stored high-waters never hold it)
+  const meas = inp.teacher ? derive(inp.measured, (s) => s.hwMeasured ?? null) : live;
+  const { all, pr, row } = live;
   const st = inp.pieces.map((p) => p.state);
   const learningPieces = inp.pieces.filter((p) => p.state.state === 'learning' && p.state.bestU > 0).sort((a, b) => b.state.bestU - a.state.bestU);
   const rep = {
@@ -523,7 +553,7 @@ function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources, gi
     refresh: st.filter((s) => s.state === 'refresh').length,
     bestLearning: learningPieces.length ? { key: learningPieces[0].key, u: Math.round(learningPieces[0].state.bestU * 100) / 100 } : null,
   };
-  return { ...row, def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: inp.passes }, waiting: 0, rep, ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
+  return { ...row, def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: meas.core.rankHW, passes: inp.measured, ...(inp.teacher ? { shown: meas.row.level } : {}) }, waiting: 0, rep, ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
