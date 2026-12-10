@@ -149,8 +149,13 @@ export function transferPasses(course: CourseId, pieces: readonly RepPieceLike[]
 export interface RepAreaInputs {
   exercises: AxisExercise[];
   passes: AxisPass[];
+  /** The same records on the measured evidence alone (no teacher mark: `RepState.hwMeasured`): what the session-end
+   *  writer may store, so an undone mark takes its effect away from the stored high-water too (§2.10, §7.2). */
+  measured: AxisPass[];
   /** Per stored piece of this instrument: its state (the list, the headline, refresh invitations). */
   pieces: { key: string; libId?: string; state: RepState; /** §4.2 its performance runs (the promotion round's evidence). */ perf: { at: string; pass: boolean }[] }[];
+  /** Some piece's level or "learned" rests on a teacher's mark now. */
+  teacher: boolean;
   /** The distinct local days with a piece take (display; the round's retry rule counts `sessions`). */
   days: string[];
   /** SPEC-AREA-MEASURE §2.5 the measurement sessions of the piece takes (sessions ≥ 2 h apart): the round's retry rule. */
@@ -160,11 +165,13 @@ export interface RepAreaInputs {
 /** §2.6 the area's inputs for a course (empty when the course has no piece source). */
 export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string): RepAreaInputs {
   const inst = pieceInstOfCourse(course);
-  if (!inst) return { exercises: [], passes: [], pieces: [], days: [], sessions: [] };
+  if (!inst) return { exercises: [], passes: [], measured: [], pieces: [], days: [], sessions: [], teacher: false };
   const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst);
   const lib = libraryExercises(inst);
   const own: AxisExercise[] = [];
   const passes: AxisPass[] = [];
+  const measured: AxisPass[] = [];
+  let teacher = false;
   const out: RepAreaInputs['pieces'] = [];
   const libIds = new Set(lib.map((e) => e.id));
   for (const sp of mine) {
@@ -176,8 +183,12 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
     if (!libIds.has(REP_PREFIX + key) && !sp.libId && ctx.level !== null) own.push({ id: REP_PREFIX + key, tier: clampTier(ctx.level - (ctx.verified ? 0 : DELTA)), available: true, keys: ctx.tonic === null ? 0 : 1, ...(ctx.tonic === null ? {} : { keySet: [ctx.tonic] }), cls: ctx.cls });
     const rec = repPassOf({ pieceKey: key, tierHW: state.tierHW, tonic: ctx.tonic, at: state.at, cls: ctx.cls, ...(ctx.period ? { period: ctx.period } : {}), src: sp.plan.rep?.teacher?.tier !== undefined ? 'teacher' : 'piece' });
     if (rec) passes.push(rec);
+    // the measured record: the tier the runs alone give (a teacher's mark is read live, never stored, §2.10)
+    if (state.byTeacher) teacher = true;
+    const m = state.byTeacher ? repPassOf({ pieceKey: key, tierHW: state.hwMeasured ?? null, tonic: ctx.tonic, at: state.hwMeasured === null || state.hwMeasured === undefined ? null : sp.plan.rep?.learned?.at ?? state.at, cls: ctx.cls, ...(ctx.period ? { period: ctx.period } : {}), src: 'piece' }) : rec;
+    if (m) measured.push(m);
   }
   const days = [...new Set(mine.flatMap((sp) => (sp.plan.log ?? []).map((e) => localDayOf(e.at))))].sort();
   const sessions = sessionsOf(mine.flatMap((sp) => sp.plan.log ?? []));
-  return { exercises: [...lib, ...own], passes, pieces: out, days, sessions };
+  return { exercises: [...lib, ...own], passes, measured, pieces: out, days, sessions, teacher };
 }

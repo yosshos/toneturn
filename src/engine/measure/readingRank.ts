@@ -31,7 +31,7 @@ import { patternIdOf } from '../channelPlan';
 import type { ItemState } from '../drills/types';
 import type { AxisPass } from '../axisRank';
 import { readingPassIndex, READING_PASS, type ReadingPassOpts } from './readingPass';
-import { qualifies, sessionsOf } from './sessionsAdapter';
+import { qualifies, sessionsIn, type PracticeTake } from './sessionsAdapter';
 
 export interface ReadingAttempt {
   itemId: string;
@@ -89,7 +89,7 @@ export type ReadLevelOf = (a: ReadingAttempt) => { levelId: string; tier: number
 export const attemptTier = (a: Pick<ReadingAttempt, 'R'>, levelTier: number): number => (typeof a.R === 'number' ? a.R : levelTier);
 
 /** §3.3: the sticky reading pass records (per level, READING_PASS on its fresh attempts with R ≥ t, at the highest such t). */
-export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf: ReadLevelOf, o: ReadingPassOpts = READING_PASS): AxisPass[] {
+export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf: ReadLevelOf, o: ReadingPassOpts = READING_PASS, /** The course's other takes (the practice session each attempt lies in, `sessionsIn`). */ practice: readonly PracticeTake[] = []): AxisPass[] {
   const byLevel = new Map<string, { tier: number; keyed: boolean; pool: boolean; xs: ReadingAttempt[] }>();
   for (const a of attempts) {
     const lv = levelOf(a);
@@ -101,7 +101,7 @@ export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf:
   const out: AxisPass[] = [];
   // SPEC-AREA-MEASURE D0 / RT1: the spread counts qualifying practice sessions (>= 2 h apart, >= 3 attempts or >= 5 min),
   // never calendar days; an attempt in a tiny session joins the last qualifying one before it
-  const spreadOf = spreadIndex(attempts);
+  const spreadOf = spreadIndex(attempts, practice);
   for (const [levelId, g] of byLevel) {
     const rs = g.xs.map((a) => attemptTier(a, g.tier));
     const top = Math.floor(Math.max(...rs) + 1e-9);
@@ -119,9 +119,11 @@ export function readingPassRecords(attempts: readonly ReadingAttempt[], levelOf:
   return out;
 }
 
-/** The spread unit of an attempt: the index of its qualifying session (sessionsAdapter.ts), derived on read. */
-function spreadIndex(attempts: readonly { at: string }[]): (at: string) => number {
-  const ss = sessionsOf(attempts);
+/** The spread unit of an attempt: the index of its qualifying session (sessionsAdapter.ts), derived on read. A session
+ *  qualifies by the PRACTICE session it lies in (`sessionsIn` over the course's other takes, P8 2026-12-10): the daily
+ *  sight dose is one fresh excerpt inside a session of other practice, and judged on the reads alone it never counted. */
+function spreadIndex(attempts: readonly { at: string }[], practice: readonly PracticeTake[] = []): (at: string) => number {
+  const ss = sessionsIn(attempts, practice);
   const unit: number[] = [];
   let last = -1;
   for (let i = 0; i < ss.length; i++) {
@@ -138,7 +140,7 @@ function spreadIndex(attempts: readonly { at: string }[]): (at: string) => numbe
 
 /** "Reading new music: N so far · the level shows after 8 in 3 sessions": the attempts and their distinct qualifying
  *  sessions (`days` keeps its name; it counts sessions since SPEC-AREA-MEASURE D0). */
-export function freshCount(attempts: readonly ReadingAttempt[]): { n: number; days: number; need: number; needDays: number } {
-  const unit = spreadIndex(attempts);
+export function freshCount(attempts: readonly ReadingAttempt[], practice: readonly PracticeTake[] = []): { n: number; days: number; need: number; needDays: number } {
+  const unit = spreadIndex(attempts, practice);
   return { n: attempts.length, days: new Set(attempts.map((a) => unit(a.at)).filter((u) => u >= 0)).size, need: READING_PASS.minAttempts, needDays: READING_PASS.minDays };
 }

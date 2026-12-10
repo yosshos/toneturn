@@ -78,10 +78,12 @@ export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
   for (const a of view.areas) {
     const prev = store?.shownHW?.[a.area] ?? null;
     before[a.area] = prev;
-    after[a.area] = a.level;
-    if (a.level !== null) {
-      shownHW[a.area] = a.level;
-      if (prev === null || a.level > prev) rose = true;
+    // the level to store: the row's, or its own `persist.shown` (Repertoire without a teacher's live mark, §2.10)
+    const lvl = a.persist && a.persist.shown !== undefined ? a.persist.shown : a.level;
+    after[a.area] = lvl;
+    if (lvl !== null) {
+      shownHW[a.area] = lvl;
+      if (prev === null || lvl > prev) rose = true;
     }
     if (a.persist?.rankHW != null) rankHW[a.area] = a.persist.rankHW;
     if (a.persist?.passes.length) passes[a.area] = a.persist.passes;
