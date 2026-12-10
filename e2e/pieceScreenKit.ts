@@ -11,14 +11,14 @@ export async function stubMidi(page: Page): Promise<void> {
   });
 }
 
-export async function seedLearner(page: Page, lang: 'en' | 'he'): Promise<void> {
+export async function seedLearner(page: Page, lang: 'en' | 'he', extra: Record<string, unknown> = {}): Promise<void> {
   await page.goto('/manifest.webmanifest');
   await page.evaluate(
-    async ({ lang }) => {
+    async ({ lang, extra }) => {
       const now = new Date().toISOString();
       const progress = { version: 1, xp: 0, applied: [], lessons: { placement: { completions: 1 } }, history: [], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [] };
       const drills = { showFingering: true, keyOrder: 'fifths-up', continuous: 'off', continuousAccuracy: 0.95, emphasis: 'both', inPath: true, inWorkout: true, instrument: 'piano' };
-      const settings = { version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, headphones: true, micLatencyMs: 60, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['keys'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', leaveOut: [], packs: [], noSing: false, noMic: false }, courses: ['ear', 'keys'], activeCourse: 'keys', courseStart: { keys: { legacy: true } }, seenVersion: '9.9.9', drills };
+      const settings = { version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, headphones: true, micLatencyMs: 60, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['keys'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', leaveOut: [], packs: [], noSing: false, noMic: false }, courses: ['ear', 'keys'], activeCourse: 'keys', courseStart: { keys: { legacy: true } }, seenVersion: '9.9.9', drills, ...extra };
       await new Promise((res, rej) => {
         const r = indexedDB.open('toneturn', 1);
         r.onupgradeneeded = () => r.result.createObjectStore('kv');
@@ -32,7 +32,7 @@ export async function seedLearner(page: Page, lang: 'en' | 'he'): Promise<void> 
         r.onerror = rej;
       });
     },
-    { lang },
+    { lang, extra },
   );
   await page.goto(`/?lang=${lang}#/classical`);
   await expect(page.locator('[data-classical-library]')).toBeVisible({ timeout: 90_000 });

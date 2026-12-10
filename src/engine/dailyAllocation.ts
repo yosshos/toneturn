@@ -6,7 +6,7 @@
 
 import type { CourseId } from './courses';
 import { reviewMinutes, warmMinutes } from './workout2';
-import { pickBudget, pieceLinkBonus, type BudgetCand, type PieceLinkLike } from './drills/select';
+import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } from './drills/select';
 
 // ---------------------------------------------------------------- courses and style groups (DA §3.3)
 
@@ -244,6 +244,8 @@ export interface CandCell {
   axis: string;
   /** The cell's family (no two blocks of a session share one). */
   fam?: string;
+  /** The cell's drill level (a piece link's stage choice, select.ts pieceLinkBonuses); absent = the family's. */
+  level?: string;
   rung: string;
   root: number;
   group: 'major' | 'minor';
@@ -275,17 +277,29 @@ export const WEEK_KEY_BONUS = 0.25;
  * one cell per exercise a round; at most one never-played cell while others are left; the key of the week a bonus.
  * Returns the cell keys in pick order.
  */
-export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[] } = {}): string[] {
-  const end = o.day ? `${o.day}T23:59:59.999Z` : '';
+/** The cells pickCells draws from: the area's offered, not resting, a closed one only when due today; below the placed /
+ *  tested start only when nothing else of the area is left (the start is where practice begins). */
+export function cellPool(cands: readonly CandCell[], axis: string, day?: string): CandCell[] {
+  const end = day ? `${day}T23:59:59.999Z` : '';
   const ok = cands.filter((c) => c.axis === axis && c.offered && !c.cool && (c.s < 2 || (!!end && (c.due ?? '') <= end)));
-  if (!ok.length) return [];
-  // below the placed / tested start: only when nothing else of the area is left (the start is where practice begins)
-  const pool = ok.some((c) => !c.placed) ? ok.filter((c) => !c.placed) : ok;
+  return ok.some((c) => !c.placed) ? ok.filter((c) => !c.placed) : ok;
+}
+/** §2.9 (c): the piece links' extra need over a pool of cells (key → bonus): the closest stage of each link (select.ts). */
+export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly PieceLinkLike[] | undefined): Map<string, number> =>
+  pieceLinkBonuses(
+    links,
+    pool.map((c) => ({ id: c.key, ...(c.fam !== undefined ? { fam: c.fam } : {}), root: c.root, minor: c.group === 'minor', ...(c.level !== undefined ? { level: c.level } : {}) })),
+  );
+
+export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[] } = {}): string[] {
+  const pool = cellPool(cands, axis, o.day);
+  if (!pool.length) return [];
   const today = o.day ?? new Date().toISOString().slice(0, 10);
   // SPEC-VOICE-2 §4.4: a cell with no key (root < 0, a vocal level) has no week-key preference
   const isWeek = (c: CandCell) => c.root >= 0 && o.weekRoot !== null && o.weekRoot !== undefined && c.root === o.weekRoot && c.group === (o.weekGroup ?? 'major');
+  const piece = cellPieceBonuses(pool, o.pieceLinks);
   const bc: BudgetCand[] = pool.map((c) => {
-    const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + pieceLinkBonus(o.pieceLinks, c.fam, c.root, c.group === 'minor');
+    const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + (piece.get(c.key) ?? 0);
     return {
       id: c.key,
       group: c.rung,
