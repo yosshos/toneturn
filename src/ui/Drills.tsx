@@ -128,6 +128,7 @@ import type { CustomDrill, Drill, DrillCalibration, DrillSettings, DrillSpec, Fa
 import { DEFAULT_CAL, drillSettingsOf } from './drillSettings';
 export { DEFAULT_CAL, drillSettingsOf };
 import { keyName } from '../engine/drills/generate';
+import { isoLatin } from '../engine/drills/isoLatin';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import { drillKeyOf, drillMinorOf, itemPass, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
 import { shortTitle, type DrillSumTake } from '../engine/drills/sessionEnd';
@@ -489,9 +490,11 @@ export interface DrillsProps {
   pieceLevels?: Map<string, string> | null;
 }
 
-/** Owner 2026-12-10 (jump between axes): the icon button on a By key session ("This exercise in all 12 keys" → By topic)
- *  and on a By topic session ("More in this key" → By key); `can`: the take has a place on the other axis. */
-type DrillJump = { kind: 'topic' | 'key'; label: { en: string; he: string }; can: (t: CoachTake | null) => boolean; go: (t: CoachTake | null) => void };
+/** Owner 2026-12-10 (jump between axes): the small text button on a By key session ("All 12 keys" → By topic) and on a
+ *  By topic session ("Only in G major" → By key); `can`: the take has a place on the other axis. `label` is the full
+ *  meaning (tooltip, screen reader); `short(t)` the button's own words (design review 2026-12-10: an unlabelled squiggle
+ *  icon said nothing) — the Hebrew key's Latin letters in isolates (isoLatin, drawn by BidiText). */
+type DrillJump = { kind: 'topic' | 'key'; label: { en: string; he: string }; short: (t: CoachTake | null) => { en: string; he: string }; can: (t: CoachTake | null) => boolean; go: (t: CoachTake | null) => void };
 const JUMP_LABEL = {
   topic: { en: 'This exercise in all 12 keys', he: 'התרגיל הזה בכל 12 הסולמות' },
   key: { en: 'More in this key', he: 'עוד בסולם הזה' },
@@ -820,6 +823,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       return {
         kind: 'topic',
         label: JUMP_LABEL.topic,
+        short: () => ({ en: 'All 12 keys', he: 'בכל 12 הסולמות' }),
         can: (t) => !!famOf(t),
         go: (t) => {
           const f = famOf(t);
@@ -827,7 +831,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           const k = t ? ((drillKeyOf(t.drill) % 12) + 12) % 12 : root;
           const title = keyPageTitle(root, g as FacetGroup, 'en');
           const titleHe = keyPageTitle(root, g as FacetGroup, 'he');
-          setView({ k: 'run', queue: [], i: 0, from: left.from, coach: f, rk: `fam:${inst}:${f.id}:k${k}`, startKey: k, back: back({ en: `Back to ${title} session`, he: `חזרה לסשן ${titleHe}` }) });
+          setView({ k: 'run', queue: [], i: 0, from: left.from, coach: f, rk: `fam:${inst}:${f.id}:k${k}`, startKey: k, back: back({ en: `Back to ${title}`, he: `חזרה ל־${isoLatin(titleHe)}` }) });
         },
       };
     }
@@ -837,6 +841,12 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       return {
         kind: 'key',
         label: JUMP_LABEL.key,
+        short: (t) => {
+          if (!t) return { en: 'This key only', he: 'רק בסולם הזה' };
+          const root = ((drillKeyOf(t.drill) % 12) + 12) % 12;
+          const g: FacetGroup = drillMinorOf(t.drill) ? 'minor' : 'major';
+          return { en: `Only in ${keyPageTitle(root, g, 'en')}`, he: `רק ב־${isoLatin(keyPageTitle(root, g, 'he'))}` };
+        },
         can: (t) => !!t,
         go: (t) => {
           if (!t) return;
@@ -844,7 +854,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           const g: FacetGroup = drillMinorOf(t.drill) ? 'minor' : 'major';
           const lad = keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
           if (!lad) return;
-          setView({ k: 'run', queue: [], i: 0, from: left.from, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}`, back: back({ en: `Back to ${fam.title.en}`, he: `חזרה ל${fam.title.he}` }) });
+          setView({ k: 'run', queue: [], i: 0, from: left.from, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}`, back: back({ en: `Back to ${fam.title.en}`, he: `חזרה ל${isoLatin(fam.title.he)}` }) });
         },
       };
     }
@@ -3148,15 +3158,27 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       go();
     };
     const backEl = backTo ? (
-      <button type="button" className="chip coach-back-to" disabled={cStarted && !switchOk} onClick={() => leaveFor(backTo.go)} title={backTo.label[lang]} data-coach-back-to="1">
+      <button type="button" className="chip coach-back-to" disabled={cStarted && !switchOk} onClick={() => leaveFor(backTo.go)} title={plainText(backTo.label[lang])} data-coach-back-to="1">
         <Icon k="back" size={14} />
-        <span>{backTo.label[lang]}</span>
+        {(() => {
+          // the verb ("Back to", "חזרה ל־") apart from the place: a narrow phone keeps the chevron and the place only, so
+          // the chip and the jump share one row (the full words stay the tooltip)
+          const m = /^(Back to |חזרה ל־?)([\s\S]*)$/.exec(backTo.label[lang]);
+          return m ? (
+            <span>
+              <span className="cb-verb">{m[1]}</span>
+              <BidiText text={m[2]} />
+            </span>
+          ) : (
+            <span><BidiText text={backTo.label[lang]} /></span>
+          );
+        })()}
       </button>
     ) : null;
     const jumpEl =
       jump && jump.can(cTake) ? (
-        <button type="button" className="icon-btn coach-jump" disabled={!switchOk} onClick={() => leaveFor(() => jump.go(cTake))} aria-label={jump.label[lang]} title={jump.label[lang]} data-coach-jump={jump.kind}>
-          <Icon k={jump.kind === 'topic' ? 'route' : 'target'} size={18} />
+        <button type="button" className="chip coach-jump" disabled={!switchOk} onClick={() => leaveFor(() => jump.go(cTake))} aria-label={jump.label[lang]} title={jump.label[lang]} data-coach-jump={jump.kind}>
+          <span><BidiText text={jump.short(cTake)[lang]} /></span>
         </button>
       ) : null;
     const endNow = () => {
@@ -3387,10 +3409,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {cLine && !cLine.end && res && (resLine || cLine.showMe) && <DiagLine line={resLine ?? cLine.line} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
         {cLine && !cLine.end && res && !res.voided && <OutputLagLine m={res.m} device={inputSource(drill).device} lang={lang} />}
         {asideEl}
-        {backEl}
         <span className="coach-meta">{stepTx}</span>
         <span className="coach-btns">
-          {jumpEl}
           {cLine && !cLine.end && resHelp.icon}
           {cLine && !cLine.end && (
             <button
@@ -3417,6 +3437,14 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             <Icon k="stop" size={18} />
           </button>
         </span>
+        {/* design review 2026-12-10: the "Back to …" chip and the axis jump side by side on one row (small chrome chips,
+            never the mega exercise buttons), after the take's controls — the Back chip gives way, the jump stays whole */}
+        {(backEl || jumpEl) && (
+          <span className="coach-nav" data-coach-nav="1">
+            {backEl}
+            {jumpEl}
+          </span>
+        )}
         <CoachClock startedAt={cs.startedAt} minutes={cs.minutes ?? (cs.ks ? KS_MINUTES : SESSION_MIN)} takes={cs.takes} clean={cs.clean} lang={lang} />
       </div>
     );
