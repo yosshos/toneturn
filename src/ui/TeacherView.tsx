@@ -45,6 +45,7 @@ import { GradingInbox, itemTitle } from './TeacherLoop';
 import { drillItemName } from './ClassCharts';
 import { ClassBoardCard } from './lazyScreens';
 import { courseOf } from '../engine/courses';
+import { TeacherRepPanel } from './TeacherRep';
 
 type Lang = 'he' | 'en';
 const localTz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -89,7 +90,7 @@ function useTvRoute(): [TvRoute, (r: TvRoute, replace?: boolean) => void] {
   return [r, go];
 }
 
-export function TeacherView({ t, lang, classes, weekStart, settingsFor, reload, children }: { t: Strings; lang: Lang; classes: TeachingClass[]; weekStart: number; /** The rest of the class screen (join, own assignments, create), under the overview only. */ children?: ReactNode; /** The class tools (code, median, board, plans, assign form, students, delete). */ settingsFor: (c: TeachingClass) => ReactNode; reload: () => void }) {
+export function TeacherView({ t, lang, classes, weekStart, settingsFor, reload, children, byName }: { t: Strings; lang: Lang; classes: TeachingClass[]; weekStart: number; /** P7: the teacher's name on a mark the student sees ("Your teacher (Dana)"). */ byName?: string; /** The rest of the class screen (join, own assignments, create), under the overview only. */ children?: ReactNode; /** The class tools (code, median, board, plans, assign form, students, delete). */ settingsFor: (c: TeachingClass) => ReactNode; reload: () => void }) {
   const [route, go] = useTvRoute();
   const tz = localTz();
   const today = dayInZone(new Date(), tz);
@@ -193,7 +194,7 @@ export function TeacherView({ t, lang, classes, weekStart, settingsFor, reload, 
       <div className="tv-split">
         {list}
         {row && studentClass && (
-          <StudentPage key={row.userId} row={row} detail={details[studentClass.id]} lang={lang} t={t} today={today} mode={mode} weekStart={weekStart} onBack={() => go({ v: 'today' })} onAssign={() => go({ v: 'settings', id: studentClass.id })} />
+          <StudentPage key={row.userId} row={row} detail={details[studentClass.id]} lang={lang} t={t} today={today} mode={mode} weekStart={weekStart} byName={byName ?? ''} onBack={() => go({ v: 'today' })} onAssign={() => go({ v: 'settings', id: studentClass.id })} />
         )}
       </div>
       {!row && children}
@@ -286,11 +287,18 @@ function Strip({ cells }: { cells: ReturnType<typeof stripCells> }) {
 
 const cache = new Map<string, TeacherStudent>();
 
-function StudentPage({ row, detail, lang, t, today, mode, weekStart, onBack, onAssign }: { row: TvRow; detail?: ClassDetail; lang: Lang; t: Strings; today: string; mode: WindowMode; weekStart: number; onBack: () => void; onAssign: () => void }) {
+type Zoom = 'week' | 'calendar' | 'pieces';
+const ZOOMS: readonly Zoom[] = ['week', 'calendar', 'pieces'];
+const zoomWord = (z: Zoom, lang: Lang) => (z === 'week' ? tvText('zoomWeek', lang) : z === 'calendar' ? tvText('zoomCalendar', lang) : lang === 'he' ? 'יצירות' : 'Pieces');
+
+function StudentPage({ row, detail, lang, t, today, mode, weekStart, onBack, onAssign, byName }: { row: TvRow; detail?: ClassDetail; lang: Lang; t: Strings; today: string; mode: WindowMode; weekStart: number; onBack: () => void; onAssign: () => void; byName: string }) {
   const [data, setData] = useState<TeacherStudent | null>(() => cache.get(row.userId) ?? null);
   const [err, setErr] = useState(false);
-  const [zoom, setZoom] = useState<'week' | 'calendar'>(() => (readSession(ZOOM_KEY, 'week') === 'calendar' ? 'calendar' : 'week'));
-  const pickZoom = (z: 'week' | 'calendar') => (setZoom(z), writeSession(ZOOM_KEY, z));
+  const [zoom, setZoom] = useState<Zoom>(() => {
+    const z = readSession(ZOOM_KEY, 'week');
+    return (ZOOMS as readonly string[]).includes(z) ? (z as Zoom) : 'week';
+  });
+  const pickZoom = (z: Zoom) => (setZoom(z), writeSession(ZOOM_KEY, z));
   const load = useCallback(() => {
     setErr(false);
     void teacherStudent(row.userId, null).then(
@@ -304,7 +312,7 @@ function StudentPage({ row, detail, lang, t, today, mode, weekStart, onBack, onA
   const chips = courseChips(data?.levels ?? row.courseLevels, lang);
   const prof = profileLine(data?.profile ?? row, lang, t.leagueTiers);
   return (
-    <article className="tv-page" data-tv-page={row.userId} aria-label={row.name}>
+    <article className={`tv-page z-${zoom}`} data-tv-page={row.userId} aria-label={row.name}>
       <header className="tv-head">
         <div className="tv-head1">
           <button className="icon-btn tv-back" onClick={onBack} aria-label={tvText('backToClass', lang)}>
@@ -326,9 +334,9 @@ function StudentPage({ row, detail, lang, t, today, mode, weekStart, onBack, onA
         )}
         {prof && <small className="tv-head3">{prof}</small>}
         <div className="tv-zoom" role="tablist">
-          {(['week', 'calendar'] as const).map((z) => (
+          {ZOOMS.map((z) => (
             <button key={z} role="tab" aria-selected={zoom === z} className={`tv-tab${zoom === z ? ' on' : ''}`} onClick={() => pickZoom(z)} data-tv-zoom={z}>
-              {z === 'week' ? tvText('zoomWeek', lang) : tvText('zoomCalendar', lang)}
+              {zoomWord(z, lang)}
             </button>
           ))}
         </div>
@@ -352,6 +360,11 @@ function StudentPage({ row, detail, lang, t, today, mode, weekStart, onBack, onA
           <WeekZoom data={data} row={row} detail={detail} w={w} lang={lang} t={t} onAssign={onAssign} />
           <CalendarZoom data={data} row={row} today={today} weekStart={weekStart} lang={lang} />
         </div>
+      )}
+      {data && (
+        <section className="tv-z3" data-tv-zoom-panel="pieces" aria-label={zoomWord('pieces', lang)}>
+          <TeacherRepPanel studentId={row.userId} data={data} lang={lang} byName={byName} />
+        </section>
       )}
     </article>
   );

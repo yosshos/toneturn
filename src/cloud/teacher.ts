@@ -1,6 +1,7 @@
 // The teacher loop (0.52, migration 20261125): assignments of any kind with strictness / target tempo / a note,
 // submissions from students, the teacher's comments (grading inbox), and the parent digest link.
 import { supabase } from './cloud';
+import { reasonOk, type RepMark, type RepMarkKind } from '../engine/piece/teacherMarks';
 import { isPhraseRef, LEGACY_REF_MAX, PHRASE_REF_MAX, refBytes } from '../engine/encore/assign';
 import { parseFocusRef } from '../engine/styleFocus';
 import type { AssignChannel } from '../engine/assignChannel';
@@ -287,4 +288,24 @@ export async function assignOptsFor(ids: string[], synced = ASSIGN_OPTS_SYNCED):
   if (!synced || !ids.length) return {};
   const rows = (await rpc<{ assignment_id: string; channel: AssignChannel; minutes: number | null; if_short: 'spread' | 'today' }[]>('toneturn_assignment_opts_for', { p_ids: ids })) ?? [];
   return Object.fromEntries(rows.map((r) => [r.assignment_id, { channel: r.channel, minutes: r.minutes, ifShort: r.if_short }]));
+}
+
+// SPEC-REPERTOIRE-READING §2.10 / §6.1 (P7): a teacher's marks on a student's piece (Confirm level, Mark learned, Set
+// style), each with a required reason, logged, visible to the student, undoable. Needs migration
+// 20270113000000_toneturn_rep_marks.sql — set REP_MARKS_SYNCED once the owner applied it; until then the teacher's
+// buttons are hidden (a test or the dev mock answers instead).
+export const REP_MARKS_SYNCED = false;
+export const repMarksOn = (): boolean => REP_MARKS_SYNCED || !!backend || teacherMockOn();
+type RawMark = { id: string; piece: string; kind: RepMarkKind; tier: number | null; style: 'strict' | 'flexible' | null; reason: string; by_name: string; created_at: string; undone_at: string | null };
+const markOf = (r: RawMark): RepMark => ({ id: r.id, piece: r.piece, kind: r.kind, tier: r.tier, style: r.style, reason: r.reason, by: r.by_name, at: r.created_at, undoneAt: r.undone_at });
+/** The teacher marks one of the student's pieces (the reason is required: reasonOk). */
+export async function putRepMark(p: { studentId: string; piece: string; kind: RepMarkKind; tier?: number | null; style?: 'strict' | 'flexible' | null; reason: string; by: string }): Promise<string> {
+  if (!reasonOk(p.reason)) throw new Error('a reason is required');
+  return rpc<string>('toneturn_rep_mark_put', { p_student: p.studentId, p_piece: p.piece, p_kind: p.kind, p_tier: p.kind === 'tier' ? (p.tier ?? 0) : null, p_style: p.kind === 'style' ? (p.style ?? 'strict') : null, p_reason: p.reason.trim(), p_by: p.by });
+}
+export const undoRepMark = (id: string) => rpc<void>('toneturn_rep_mark_undo', { p_id: id });
+/** The marks of one student (the teacher's own), or the student's own marks (no id). Empty before the migration. */
+export async function repMarksFor(studentId: string | null): Promise<RepMark[]> {
+  if (!repMarksOn()) return [];
+  return ((await rpc<RawMark[] | null>('toneturn_rep_marks_for', { p_student: studentId })) ?? []).map(markOf);
 }

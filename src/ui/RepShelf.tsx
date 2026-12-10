@@ -8,7 +8,10 @@ import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { repertoireArea } from '../engine/progressView';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
-import { creditedTier, repStateOf, type CharClass } from '../engine/piece/repState';
+import { creditedTier, DELTA, repStateOf, type CharClass } from '../engine/piece/repState';
+import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
+import { teacherLine } from '../engine/piece/teacherMarks';
+import type { Piece } from '../engine/piece/score';
 import { nextTierTempo, refreshList, roundOfferOf, shelfOf, type Fill, type LadderPiece, type RoundOffer, type Shelf } from '../engine/repLadder';
 import { progressStores } from './courseProgress';
 import { loadPieces, onPiecesSaved, type StoredPiece } from '../storage/pieceStore';
@@ -362,6 +365,30 @@ const daysAgo =(iso: string, lang: Lang, now = Date.now()): string => {
 
 /** §2.7 / §6 the piece page: the state line, and what "learned" still needs (one line each). */
 /** `short`: the take screens' status beside the stage strip, whole on a 320 px phone ("Level 2 · ♩152"), never clipped. */
+/** §6 the words for what makes an upload hard (the "Why?" of an estimated level). */
+export const WHY_WORD: Record<FreeK | 'tempo', { en: string; he: string }> = {
+  shape: { en: 'Chords and wide stretches', he: 'אקורדים ומתיחות רחבות' },
+  read: { en: 'Reading: key, accidentals, ledger lines, rhythm', he: 'קריאה: סימני היתק, נוספים, קווי עזר, קצב' },
+  poly: { en: 'Two voices in one hand', he: 'שני קולות ביד אחת' },
+  voice: { en: 'Melody over accompaniment in one hand', he: 'מנגינה מעל ליווי באותה יד' },
+  hands: { en: 'Hands moving independently', he: 'ידיים שזזות בנפרד' },
+  tempo: { en: 'Speed: runs, repeated notes, leaps', he: 'מהירות: ריצות, צלילים חוזרים, קפיצות' },
+};
+
+/** §6 / §2.10 an upload's level: "≈ Level N (estimated)" with its reasons until a teacher confirms it; the teacher's line
+ *  ("Your teacher (Dana): Level 4 confirmed · …") once they marked it. Library pieces carry their own label: null. */
+export function pieceLevelNote(sp: RepPieceLike, lang: Lang): { est: { level: number; why: string[] } | null; teacher: string | null } {
+  const teacher = teacherLine(sp.plan.rep?.teacher, lang, (n) => levelWord(n, lang));
+  if (sp.libId || sp.plan.rep?.teacher?.tier !== undefined) return { est: null, teacher };
+  const full = sp.piece && sp.piece.notes.length ? (sp.piece as Piece) : null;
+  if (!full) return { est: null, teacher };
+  const target = sp.plan.target || full.tempo || 100;
+  const ctx = repCtxOf(sp);
+  if (ctx.level === null) return { est: null, teacher };
+  const level = Math.max(0, Math.min(8, Math.round(ctx.level - DELTA)));
+  return { est: { level, why: estimateWhy(full, target).slice(0, 3).map((k) => WHY_WORD[k][lang]) }, teacher };
+}
+
 export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { state: string; short: string; kind: string; need: string | null } {
   const he = lang === 'he';
   const ctx = repCtxOf(sp, new Date(now).toISOString());

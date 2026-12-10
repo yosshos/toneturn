@@ -54,7 +54,8 @@ import { LineIcon } from './LineIcon';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { performanceRuns, type CharClass } from '../engine/piece/repState';
-import { catalogueText, clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, repPageLines, RepShelfTop, softLine } from './RepShelf';
+import { catalogueText, clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
+import { timingOf } from '../engine/piece/teacherMarks';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
 import { Button, Card } from './kit';
@@ -618,6 +619,36 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
 /** The result stays on the score this long (at least) before the next take's count-in starts by itself. */
 const NEXT_MS = 900;
 
+/** §6 "≈ Level 4 (estimated) · Why?": an upload's model-only level and, on tap, what makes it hard. */
+function EstLevel({ est, lang }: { est: { level: number; why: string[] }; lang: 'en' | 'he' }) {
+  const [open, setOpen] = useState(false);
+  const he = lang === 'he';
+  return (
+    <div className="pc-rep-est" data-piece-est={est.level}>
+      <p dir="auto">
+        ≈ {levelWord(est.level, lang)} {he ? '(הערכה)' : '(estimated)'}
+        {est.why.length > 0 && (
+          <>
+            {' · '}
+            <button type="button" className="link" aria-expanded={open} onClick={() => setOpen((x) => !x)} data-piece-est-why="1">
+              {he ? 'למה?' : 'Why?'}
+            </button>
+          </>
+        )}
+      </p>
+      {open && (
+        <ul data-piece-est-list={est.why.length}>
+          {est.why.map((w) => (
+            <li key={w} dir="auto">
+              {w}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** A flexible piece's take, in one line (now with the one take path, piece/take.ts). */
 export { flexWhy } from '../engine/piece/take';
 
@@ -828,6 +859,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const task = ft.task;
   // §2.7 / §6 the piece's repertoire line, and §6.1 (3) the soft line when it fills nothing new
   const repLines = useMemo(() => repPageLines({ ...sp, plan }, lang), [sp, plan, lang]);
+  // §6 / §2.10 an upload's estimated level with its reasons, and the teacher's marks (the meet page)
+  const levelNote = useMemo(() => pieceLevelNote({ ...sp, plan }, lang), [sp.id, plan.rep?.teacher, plan.target, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const soft = useMemo(() => {
     const course = courseOfInstrument(sp.instrument ?? lib?.instrument);
     if (!course || !sp.libId) return null;
@@ -839,7 +872,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const src = inst.srcOf(hasMidi, guitarInputPref());
   /** The untimed stages wait for each note (a MIDI keyboard); otherwise a slow take with the click. */
   const wait = inst.waitMode(src);
-  const flexible = flow.timing === 'flexible';
+  // §2.8 / §2.10: an upload follows the teacher's style when they set one; a library piece keeps its own flag
+  const flexible = timingOf(flow.timing, !!sp.libId, plan.rep?.teacher) === 'flexible';
   // stages 1–3 are untimed: wait mode on MIDI; on the microphone a slow take with the click (measured, timing not judged)
   const untimed = !!ft.pre;
   const hand = ft.pre === 'hands-R' ? 'R' : ft.pre === 'hands-L' ? 'L' : undefined;
@@ -1478,6 +1512,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
         {head}
         {strip}
         {repLine}
+        {levelNote.teacher && (
+          <p className="pc-rep-teacher" data-piece-teacher="1" dir="auto">
+            {levelNote.teacher}
+          </p>
+        )}
+        {levelNote.est && <EstLevel est={levelNote.est} lang={lang} />}
         {soft ? (
           <p className="pc-rep-soft" data-piece-soft="1" dir="auto">
             {soft}
@@ -1559,7 +1599,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
             {he ? `${segs.length} קטעים` : `${segs.length} parts`}
             {segs.filter((c) => c.kind === 'spot').map((c) => <span key={c.id}> · {tx.spot}: <bdi dir="ltr">{barLabel(p, c.from, c.to, lang)}</bdi></span>)}
           </p>
-          <p className="field-hint">{flow.timing === 'flexible' ? (he ? 'יצירה גמישה: הזמן נמדד לפי הטמפו שלכם, עם רובטו.' : 'A flexible piece: timing follows your own tempo, rubato allowed.') : he ? 'הזמן נמדד לפי הקליק.' : 'Timing follows the click.'}</p>
+          <p className="field-hint">{flexible ? (he ? 'יצירה גמישה: הזמן נמדד לפי הטמפו שלכם, עם רובטו.' : 'A flexible piece: timing follows your own tempo, rubato allowed.') : he ? 'הזמן נמדד לפי הקליק.' : 'Timing follows the click.'}</p>
           {/* SPEC-REPERTOIRE-READING §3.1 / §6 (P5): "Read it first" comes first — the first read-through of each passage
               counts for reading; listening first stays allowed and costs only that credit */}
           <div className="cl-meet-go">
