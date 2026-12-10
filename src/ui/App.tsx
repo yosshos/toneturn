@@ -3761,7 +3761,7 @@ export function App() {
   // P4 follow-up: a passage link opens the stage of its line at the passage's tier, never past the learner's reach (the
   // drills hub's level of the family through the one offer gate). The links follow the reach (loaded settings, a take),
   // not only the piece store's load.
-  const pieceReach = useMemo(() => drillReach(progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, startsNow()), [progress.drillItems, progress.axisRows, s.drillStart, s.drills?.keyOrder]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pieceReach = useMemo(() => drillReach(progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, startsNow()), [progress.drillItems, progress.axisRows, s.drills?.keyOrder]); // eslint-disable-line react-hooks/exhaustive-deps
   const [storedPieces, setStoredPieces] = useState<StoredPiece[]>([]);
   const pieceLinks: PieceLinkOf[] = useMemo(() => pieceLinksOf(storedPieces, today, settings?.activeCourse === 'guitar' ? 'guitar' : 'piano', pieceReach), [storedPieces, today, settings?.activeCourse, pieceReach]);
   const pieceLevels = useMemo(() => pieceLevelsOf(pieceLinks), [pieceLinks]);
