@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml } from '../src/engine/piece/score';
-import { initPlan, nextTask, recordRep, recordSpotFree, startDay, type Chunk, type PlanState, type RepResult } from '../src/engine/piece/coach';
+import { initPlan, nextTask, recordRep, recordSpotFree, startDay, type Chunk, type PlanState, type RepResult, planSeed, type LegacyPlanFields } from '../src/engine/piece/coach';
 import { adoptBalanced } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps } from '../src/engine/piece/bps';
 
@@ -25,11 +25,11 @@ function play(s0: PlanState, start: Date, n: number, gapSec = 30): PlanState {
   expect(s.log.length).toBe(end);
   return s;
 }
-const FIX = JSON.parse(readFileSync('tests/fixtures/minuetSpot-2026-12-08.json', 'utf8')) as { target: number; order: string[]; chunks: Chunk[]; trouble: PlanState['trouble']; log07: PlanState['log'] };
+const FIX = JSON.parse(readFileSync('tests/fixtures/minuetSpot-2026-12-08.json', 'utf8')) as { target: number; order: string[]; chunks: Chunk[]; trouble: LegacyPlanFields['trouble']; log07: PlanState['log'] };
 /** The owner's Minuet as the classic coach left it on 12-07 (12 parts open, trouble in bars 44–47: unbalanced). */
-function plan07(): PlanState {
-  const p = initPlan(minuet, { target: FIX.target }, '2026-12-07');
-  return { ...p, chunks: FIX.chunks.map((c) => ({ ...c, recent: [...c.recent] })), order: [...FIX.order], cursor: 'j0-47', trouble: JSON.parse(JSON.stringify(FIX.trouble)), warm: [], log: [...FIX.log07], totalUps: 59, troubleQueue: [] };
+function plan07(): PlanState & LegacyPlanFields {
+  const p = planSeed(minuet, { target: FIX.target }, '2026-12-07');
+  return { ...p, chunks: FIX.chunks.map((c) => ({ ...c })), order: [...FIX.order], cursor: 'j0-47', trouble: JSON.parse(JSON.stringify(FIX.trouble)), warm: [], log: [...FIX.log07], totalUps: 59, troubleQueue: [] };
 }
 const fresh = () => startDay(adoptBalanced(plan07(), minuet, 'piece:minuet'), DAY, { now: at('09:00') });
 const balancedNow = (s: PlanState) => Bps.of(cloneBps(s.bps!), BPS_TUNED).balanced();

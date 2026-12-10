@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml } from '../src/engine/piece/score';
-import { initPlan, nextTask, recordRep, recordSpotFree, skipSpotFree, startDay, type Chunk, type PlanState, type RepResult } from '../src/engine/piece/coach';
+import { initPlan, nextTask, recordRep, recordSpotFree, skipSpotFree, startDay, type Chunk, type PlanState, type RepResult, planSeed, type LegacyPlanFields } from '../src/engine/piece/coach';
 import { adoptBalanced, balancedDefer, balancedView, drainRateEvents, isBalanced } from '../src/engine/piece/balanced';
 import { decayEst, gradeOf, lcb, newEst, observeEst, passageP, EST_DEFAULT } from '../src/engine/mastery/tempoEstimate';
 import { addRateEvent, coldGainEvent, emptyRate, paceKnobs, paceTarget, rateEstimate, stepPace, PACE_MAX, PACE_MIN, type RateRecord } from '../src/engine/mastery/learnerRate';
@@ -15,7 +15,7 @@ const FIX = JSON.parse(readFileSync('tests/fixtures/minuetSpot-2026-12-08.json',
   target: number;
   order: string[];
   chunks: Chunk[];
-  trouble: PlanState['trouble'];
+  trouble: LegacyPlanFields['trouble'];
   warm08: string[];
   log07: PlanState['log'];
   takes08: { at: string; chunk: string; from: number; to: number; tempo: number; acc: number; clean: boolean; wrongBars: Record<string, number> }[];
@@ -38,9 +38,9 @@ function take(from: number, to: number, errs: Record<number, number> = {}): RepR
   return { acc: n ? (n - e) / n : 1, timingOk: true, barNotes, barErrors, errorBar: worst ? Number(worst[0]) : null };
 }
 /** The plan as the classic coach left it on 12-07 (the fixture's start of 12-08, the day before). */
-function plan07(): PlanState {
-  const p = initPlan(minuet, { target: FIX.target }, '2026-12-07');
-  return { ...p, chunks: FIX.chunks.map((c) => ({ ...c, recent: [...c.recent] })), order: [...FIX.order], cursor: 'j0-47', trouble: JSON.parse(JSON.stringify(FIX.trouble)), warm: [], log: [...FIX.log07], totalUps: 59, troubleQueue: [] };
+function plan07(): PlanState & LegacyPlanFields {
+  const p = planSeed(minuet, { target: FIX.target }, '2026-12-07');
+  return { ...p, chunks: FIX.chunks.map((c) => ({ ...c })), order: [...FIX.order], cursor: 'j0-47', trouble: JSON.parse(JSON.stringify(FIX.trouble)), warm: [], log: [...FIX.log07], totalUps: 59, troubleQueue: [] };
 }
 
 describe('the shared tempo estimator', () => {
@@ -153,7 +153,7 @@ describe('replay: the owner’s Minuet on 12-08 under the balanced scheduler', (
     // the 12 units he opened hold every written bar (A and B, each played twice): the 2nd pass of B (units 12–15) opens
     // with them, it is no new material (owner 2026-12-09)
     expect(s.bps!.opened).toBe(16);
-    expect(s.warm).toEqual([]);
+    expect('warm' in s).toBe(false);
     // the weakest bars are his trouble bars
     const v = balancedView(s)!;
     const weakest = v.heat.map((h, b) => ({ b, h: h.share })).filter((x) => x.b < 48).sort((a, z) => a.h - z.h).slice(0, 3).map((x) => x.b);

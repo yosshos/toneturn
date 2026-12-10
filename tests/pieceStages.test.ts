@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { floorOf, initPlan, nextTask, type PlanState } from '../src/engine/piece/coach';
+import { floorOf, fullRunsOf, initPlan, nextTask, type PlanState } from '../src/engine/piece/coach';
 import { cuePoints, flowFor, flowTask, initFlow, meet, MEMORY_STARTS, musicReady, recordFlowRep, recordMemory, recordPre, stageOf, startMemory, type FlowState } from '../src/engine/piece/stages';
 import type { Piece } from '../src/engine/piece/score';
 import { pdPiece, pdToPiece } from '../src/content/classicalPD';
@@ -98,8 +98,8 @@ describe('the music layer and the full runs (stages 6–7)', () => {
     let plan = initPlan(p, { target: 112 }, 'd1');
     let flow = initFlow(p, plan);
     expect(flow.marked).toEqual([]);
-    ({ plan, flow } = drive(p, plan, flow, (_t, pl) => pl.fullRuns.length > 0));
-    expect(plan.fullRuns).toEqual(['d1']);
+    ({ plan, flow } = drive(p, plan, flow, (_t, pl) => fullRunsOf(pl).length > 0));
+    expect(fullRunsOf(plan)).toEqual(['d1']);
     expect(stageOf(plan, flow)).toBe('runs');
   });
 
@@ -115,17 +115,25 @@ describe('the music layer and the full runs (stages 6–7)', () => {
       return false;
     }, false, 1500, 5));
     expect(sawMusic).toBe(true);
-    expect(plan.fullRuns).toEqual([]);
+    expect(fullRunsOf(plan)).toEqual([]);
     expect(musicReady(flow)).toBe(false);
-    // the same run with every touch line passed: the music layer passes and the run counts
-    const t = flowTask(plan, flow, p);
-    expect(t.task?.from).toBe(0);
-    let r = recordFlowRep(plan, flow, t.task!, clean, now, { ok: false }, 5);
-    sawFirst = r.events.some((e) => e.k === 'musicFirst');
+    // the same takes with every touch line passed: the music layer passes and the next clean run at tempo counts
+    // (SPEC-PRACTICE-LOOP P5: the loop decides which take comes next — the whole run comes when its cadence says)
+    let r = { plan, flow, events: [] as { k: string }[] };
+    for (let i = 0; i < 400 && !fullRunsOf(r.plan).length; i++) {
+      const ft = flowTask(r.plan, r.flow, p);
+      if (ft.pre) {
+        const x = recordPre(r.plan, r.flow, ft.task!.chunk, ft.pre, { acc: 1 });
+        r = { plan: x.plan, flow: x.flow, events: [] };
+        continue;
+      }
+      r = recordFlowRep(r.plan, r.flow, ft.task!, clean, now, { ok: !sawFirst ? false : true }, 5);
+      if (r.events.some((e) => e.k === 'musicFirst')) sawFirst = true;
+      if (fullRunsOf(r.plan).length) expect(musicReady(r.flow)).toBe(true);
+    }
     expect(sawFirst).toBe(true);
-    for (let i = 0; i < 3; i++) r = recordFlowRep(r.plan, r.flow, flowTask(r.plan, r.flow, p).task!, clean, now, { ok: true }, 5);
     expect(musicReady(r.flow)).toBe(true);
-    expect(r.plan.fullRuns).toEqual(['d1']);
+    expect(fullRunsOf(r.plan)).toEqual(['d1']);
   });
 });
 
@@ -134,7 +142,7 @@ describe('memory (stage 8): an optional mark, never a gate', () => {
     const p = piece();
     let plan = initPlan(p, { target: 112 }, 'd1');
     let flow = initFlow(p, plan);
-    ({ plan, flow } = drive(p, plan, flow, (_t, pl) => pl.fullRuns.length > 0));
+    ({ plan, flow } = drive(p, plan, flow, (_t, pl) => fullRunsOf(pl).length > 0));
     return { p, plan, flow };
   };
   const seq = (xs: number[]) => {

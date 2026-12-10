@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml } from '../src/engine/piece/score';
-import { initPlan, recordRep, type Chunk, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { recordRep, type Chunk, type PlanState, type RepResult, type Task, planSeed, type LegacyPlanFields } from '../src/engine/piece/coach';
 import { adoptBalanced, balancedGate } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps, type BpsConfig, type BpsState } from '../src/engine/piece/bps';
 import { PieceLearner, PROFILES, shapeOf } from '../src/engine/measure/sim/pieceSim';
@@ -21,7 +21,7 @@ const FIX = JSON.parse(readFileSync('tests/fixtures/minuetRun-2026-12-09.json', 
   target: number;
   order: string[];
   chunks: Chunk[];
-  trouble: PlanState['trouble'];
+  trouble: LegacyPlanFields['trouble'];
   totalUps: number;
   log: PlanState['log'];
   takes09: (PlanState['log'][number] & { be?: Record<string, number> })[];
@@ -41,8 +41,8 @@ const minuetFlat = { ...minuet, bars: minuet.bars.map((b, k) => ({ ...b, w: k })
 /** The plan as the 12-09 session opened, adopted by the scheduler (as the app did that morning; `written`: on written bars). */
 function start(written = false): PlanState {
   // (his stored plan predates the plan's sections and phrase ends: one section, as his scheduler state has)
-  const { sections: _s, phraseEnds: _p, ...p0 } = initPlan(minuet, { target: FIX.target }, '2026-12-09');
-  const s: PlanState = { ...p0, chunks: FIX.chunks.map((c) => ({ ...c, recent: [] })), order: [...FIX.order], cursor: 'j0-47', trouble: JSON.parse(JSON.stringify(FIX.trouble)), warm: [], log: [...FIX.log], totalUps: FIX.totalUps, troubleQueue: [] };
+  const { sections: _s, phraseEnds: _p, ...p0 } = planSeed(minuet, { target: FIX.target }, '2026-12-09');
+  const s: PlanState & LegacyPlanFields = { ...p0, chunks: FIX.chunks.map((c) => ({ ...c })), order: [...FIX.order], cursor: 'j0-47', trouble: JSON.parse(JSON.stringify(FIX.trouble)), warm: [], log: [...FIX.log], totalUps: FIX.totalUps, troubleQueue: [] };
   return adoptBalanced(s, written ? minuet : minuetFlat, 'piece:minuet');
 }
 const rangeOf = (s: PlanState, id: string): [number, number] => {

@@ -1058,7 +1058,7 @@ export function runOwn(piece: Piece, target: number, profile: Profile, seed: num
       const k = own.plan.kind;
       if (t.tempo > top + 1) bad.push(`O3 ${where}: own tempo ♩${t.tempo} over 120 % of ♩${target}`);
       if (steps === 0 && t.tempo !== t0.tempo) bad.push(`O4 ${where}: steps 0 played ♩${t.tempo}, the coach asked ♩${t0.tempo}`);
-      const plain = !untimed && !t0.bps?.chal && t0.kind !== 'burst' && t0.kind !== 'warm' && t0.kind !== 'review';
+      const plain = !untimed && !t0.bps?.chal && t0.kind !== 'review';
       // (the coach already at the cap, or at the grid's floor: nothing further to choose)
       if (st !== 0 && plain && k === 'coach' && (steps > 0 ? t0.tempo < top - 8 : t0.tempo > 41)) bad.push(`O4 ${where}: the choice ${steps} was dropped on a plain take`);
       if (k === 'measure') out.measured++;

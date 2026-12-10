@@ -23,6 +23,7 @@ import { charClassOf, withRep } from '../../piece/repState';
 import { modelOfTable, modelOf, estimateLevel } from '../../piece/pieceDifficulty';
 import { repCtxOf, transferPasses, type RepPieceLike } from '../../repertoireArea';
 import type { PlanState, RepLog } from '../../piece/coach';
+import { newBpsState } from '../../piece/bps';
 import type { Piece } from '../../piece/score';
 import type { CourseId } from '../../courses';
 import { generate } from '../../drills/generate';
@@ -203,8 +204,9 @@ interface SimPiece {
   lastAt: string | null;
 }
 
+/** A whole-piece plan on the one loop (SPEC-PRACTICE-LOOP P5: the scheduler's state, one unit; no classic fields). */
 function newPlan(bars: number, target: number): PlanState {
-  return { target, backward: false, chunks: [{ id: 'c0', kind: 'base', from: 0, to: bars - 1, tempo: target, status: 'open', recent: [], fails: 0 }], order: ['c0'], cursor: 'c0', upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day: '', fullRuns: [], done: false, log: [], sections: [0] } as unknown as PlanState;
+  return { target, backward: false, chunks: [{ id: 'c0', kind: 'chunk', from: 0, to: bars - 1, tempo: target, status: 'open', best: 0 }], order: ['c0'], day: '', done: false, log: [], sections: [0], bps: newBpsState([{ from: 0, to: bars - 1 }], [0], target) };
 }
 
 /** One whole-piece take. */

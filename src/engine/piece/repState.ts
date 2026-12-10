@@ -18,7 +18,7 @@
 
 import { localDayOf } from '../localDay';
 import { dayNumber } from '../mastery/tempoEstimate';
-import { COLD_GAP_H, MAINT_DAYS, type PlanState, type RepLog } from './coach';
+import { COLD_GAP_H, fullRunsOf, MAINT_DAYS, type PlanState, type RepLog } from './coach';
 import type { AxisPass } from '../axisRank';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -263,7 +263,13 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
   const whole = runsFor(0, end);
   let full = learnedU(whole);
   // §5 migration: a piece done before this keeps "learned at the target" (u = 1)
-  if (!full && plan.done && plan.fullRuns.length >= 2) full = { u: 1, at: `${[...plan.fullRuns].sort()[1]}T12:00:00.000Z` };
+  // (SPEC-PRACTICE-LOOP P5: the full runs are derived from the log, fullRunsOf; a learned plan had two by construction —
+  //  when the log no longer holds them, its last take dates it)
+  if (!full && plan.done) {
+    const fr = fullRunsOf(plan);
+    const at = fr.length ? `${fr[Math.min(1, fr.length - 1)]}T12:00:00.000Z` : plan.log[plan.log.length - 1]?.at;
+    if (at) full = { u: 1, at };
+  }
   const secs = sectionsOf(plan);
   const learnedSecs: { from: number; to: number; u: number }[] = [];
   if (full) for (const [a, b] of secs) learnedSecs.push({ from: a, to: b, u: full.u });

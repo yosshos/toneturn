@@ -74,7 +74,11 @@ describe('the plan', () => {
       expect(c.tempo).toBeLessThanOrEqual(120);
     }
     const plain = initPlan(p, { target: 120 }, '2026-12-09');
-    expect(plan.chunks[0].tempo).toBeGreaterThan(plain.chunks[0].tempo);
+    // (SPEC-PRACTICE-LOOP P5: every plan is on the loop from its first take — an open unit's working tempo shows the
+    //  scheduler's estimate, so the prior's start is the timed start of a passage with no clean free pass, freeStartBpm)
+    expect(plan.prior!.share).toBeGreaterThan(DEFAULT_SHARE);
+    const c = plan.chunks[0];
+    expect(freeStartBpm(plan, c, null, false)).toBeGreaterThan(freeStartBpm(plain, c, null, false));
   });
   it('no profile or no evidence: exactly the coach\'s plan', () => {
     expect(planWithPrior(p, { target: 120 }, '2026-12-09', null, 'keys')).toEqual(initPlan(p, { target: 120 }, '2026-12-09'));

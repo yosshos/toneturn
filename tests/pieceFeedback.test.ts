@@ -69,16 +69,18 @@ describe('which bars the coach line names (review 3 S2)', () => {
   const minuet = parseMusicXml(src('src/content/library/minuet-g-anh114.musicxml'));
   const plan = initPlan(minuet, { target: 100 }, '2026-12-04');
   const c1 = plan.chunks.find((c) => c.id === plan.order[1])!;
-  it('by the event, in any language: a step back names its bar, a new part / join / rotate its chunk', () => {
-    expect(coachBars([{ k: 'stepBack', chunk: c1.id, bar: 6, tempo: 52 }], plan)).toEqual({ from: 6, to: 6 });
+  // (SPEC-PRACTICE-LOOP P5: the classic coach's step back and join are gone; the loop's untimed pass names its bars, a
+  //  zoom-out run its span)
+  it('by the event, in any language: an untimed pass names its bars, a new part / zoom-out run / rotate its chunk or span', () => {
+    expect(coachBars([{ k: 'spotFree', from: 6, to: 6, acc: 0.4 }], plan)).toEqual({ from: 6, to: 6 });
     expect(coachBars([{ k: 'newChunk', chunk: c1.id }], plan)).toEqual({ from: c1.from, to: c1.to });
     expect(coachBars([{ k: 'rotate', chunk: c1.id }] as never, plan)).toEqual({ from: c1.from, to: c1.to });
-    // the line coachLine says is the one whose bars are given (join outranks a step up)
-    expect(coachBars([{ k: 'stepUp', chunk: c1.id, tempo: 70 }, { k: 'join', chunk: c1.id }], plan)).toEqual({ from: c1.from, to: c1.to });
+    // the line coachLine says is the one whose bars are given (a zoom-out run outranks a step up)
+    expect(coachBars([{ k: 'stepUp', chunk: c1.id, tempo: 70 }, { k: 'zoomOut', from: c1.from, to: c1.to, tempo: 60 }], plan)).toEqual({ from: c1.from, to: c1.to });
     expect(coachBars([{ k: 'stepUp', chunk: c1.id, tempo: 70 }], plan)).toBeNull();
     // the same "Bar 7 …" line in both languages names bar index 6
-    expect(coachLine([{ k: 'stepBack', chunk: c1.id, bar: 6, tempo: 52 }], 'en', minuet, plan)).toMatch(/^Bar 7 /);
-    expect(coachLine([{ k: 'stepBack', chunk: c1.id, bar: 6, tempo: 52 }], 'he', minuet, plan)).toMatch(/7/);
+    expect(coachLine([{ k: 'spotFree', from: 6, to: 6, acc: 0.4 }], 'en', minuet, plan)).toMatch(/^Bar 7:/);
+    expect(coachLine([{ k: 'spotFree', from: 6, to: 6, acc: 0.4 }], 'he', minuet, plan)).toMatch(/7/);
     // review 4 S1: a step up after a take with a pink note
     expect(coachLine([{ k: 'stepUp', chunk: c1.id, tempo: 63 }], 'en', minuet, plan, 1)).toBe('Passed — up to ♩ = 63.');
     expect(coachLine([{ k: 'stepUp', chunk: c1.id, tempo: 63 }], 'en', minuet, plan)).toBe('Clean — up to ♩ = 63.');

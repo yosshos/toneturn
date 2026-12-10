@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
 import type { Piece } from '../src/engine/piece/score';
-import { initPlan, nextTask, recordRep, recordSpotFree, repClean, startDay, troubleBars, type PlanState, type RepResult } from '../src/engine/piece/coach';
+import { initPlan, LEGACY_PLAN_KEYS, nextTask, planSeed, type LegacyPlanFields, recordRep, recordSpotFree, repClean, startDay, troubleBars, type PlanState, type RepResult } from '../src/engine/piece/coach';
 import { adoptBalanced, balancedFirst, balancedGate, balancedView, isBalanced } from '../src/engine/piece/balanced';
 import { BPS_TUNED, writtenBar } from '../src/engine/piece/bps';
 import { gateLine } from '../src/ui/Pieces';
@@ -187,7 +187,7 @@ describe('backward chaining on the balanced scheduler (SPEC-PRACTICE-LOOP P5)', 
     const n = pMay.bars.length;
     // the shape the classic coach stored (before P5): order from the end, a cursor, the step counters, a warm-up, the trouble
     // memory, and the per-chunk recent / fails / downs; the last two units open, the last one with clean takes at ♩70
-    const stored = initPlan(pMay, { target: tMay, backward: true }, '2026-12-08') as PlanState & Record<string, unknown>;
+    const stored = planSeed(pMay, { target: tMay, backward: true }, '2026-12-08') as PlanState & LegacyPlanFields;
     expect(stored.bps).toBeUndefined();
     const base = stored.chunks.filter((c) => c.kind === 'chunk').sort((a, b) => a.from - b.from);
     const last = base[base.length - 1];
@@ -195,9 +195,7 @@ describe('backward chaining on the balanced scheduler (SPEC-PRACTICE-LOOP P5)', 
     last.status = 'open';
     prev.status = 'open';
     last.best = 70;
-    last.recent = [true, true, false];
-    last.fails = 1;
-    last.downs = 1;
+    Object.assign(last, { recent: [true, true, false], fails: 1, downs: 1 });
     stored.cursor = prev.id;
     stored.upsInRow = 2;
     stored.repsOnCursor = 3;
@@ -218,10 +216,7 @@ describe('backward chaining on the balanced scheduler (SPEC-PRACTICE-LOOP P5)', 
     expect(openBars(plan)).toContain(prev.from);
     expect(openBars(plan)[openBars(plan).length - 1]).toBe(n - 1);
     // the classic session fields are gone
-    expect(plan.warm).toEqual([]);
-    expect(plan.upsInRow).toBe(0);
-    expect(plan.repsOnCursor).toBe(0);
-    expect(plan.trouble).toBeUndefined();
+    expect(LEGACY_PLAN_KEYS.filter((k) => k in plan)).toEqual([]);
     // the takes landed on their own bars: the last unit's bars sit near ♩70, the first unit's bars have no evidence
     const est = (b: number) => plan.bps!.est[plan.bps!.canon?.[n - 1 - b] ?? n - 1 - b];
     const mu70 = Math.log(70 / tMay);

@@ -7,7 +7,7 @@ import { parseMusicXml, type Piece } from '../src/engine/piece/score';
 import { firstCopies } from '../src/engine/piece/repeats';
 import { Bps, BPS_TUNED, type BpsState } from '../src/engine/piece/bps';
 import { adoptBalanced, balancedGate, balancedTask } from '../src/engine/piece/balanced';
-import { barMastery, initPlan, troubleBars, writtenMap, type Chunk, type PlanState } from '../src/engine/piece/coach';
+import { barMastery, initPlan, troubleBars, writtenMap, type Chunk, type PlanState, planSeed, type LegacyPlanFields } from '../src/engine/piece/coach';
 import { playableOf } from '../src/engine/piece/summary';
 import { gateLine } from '../src/ui/Pieces';
 
@@ -144,10 +144,10 @@ describe('written bars: the scheduler (synthetic minuet, A ×2, B ×2)', () => {
 
 describe('written bars: the owner’s Minuet state of 2026-12-09 (anonymised fixture)', () => {
   const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
-  const FIX = JSON.parse(readFileSync('tests/fixtures/minuetWritten-2026-12-09.json', 'utf8')) as { target: number; order: string[]; chunks: Chunk[]; trouble: PlanState['trouble']; bps: BpsState };
-  const stored = (): PlanState => {
-    const p0 = initPlan(minuet, { target: FIX.target }, '2026-12-09');
-    return { ...p0, chunks: FIX.chunks.map((c) => ({ ...c, recent: [] })), order: [...FIX.order], trouble: JSON.parse(JSON.stringify(FIX.trouble)), warm: [], log: [], troubleQueue: [], bps: JSON.parse(JSON.stringify(FIX.bps)) };
+  const FIX = JSON.parse(readFileSync('tests/fixtures/minuetWritten-2026-12-09.json', 'utf8')) as { target: number; order: string[]; chunks: Chunk[]; trouble: LegacyPlanFields['trouble']; bps: BpsState };
+  const stored = (): PlanState & LegacyPlanFields => {
+    const p0 = planSeed(minuet, { target: FIX.target }, '2026-12-09');
+    return { ...p0, chunks: FIX.chunks.map((c) => ({ ...c })), order: [...FIX.order], trouble: JSON.parse(JSON.stringify(FIX.trouble)), warm: [], log: [], troubleQueue: [], bps: JSON.parse(JSON.stringify(FIX.bps)) };
   };
   it('as stored: c12 (bars 48–51, the 2nd pass of printed 17–20) was opened as new; the rest of the 2nd pass locked', () => {
     const s = stored();

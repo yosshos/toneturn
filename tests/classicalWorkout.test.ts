@@ -27,20 +27,23 @@ describe('the Repertoire block and the current piece', () => {
   });
 });
 
+/** A plan whose log holds a clean full run at the target on each day given (SPEC-PRACTICE-LOOP P5: the full runs are the
+ *  logged whole-run checks, RepLog.full). */
+const ran = (...days: string[]) => ({ target: 100, done: false, log: days.map((d) => ({ at: `${d}T10:00:00.000Z`, chunk: 'j', tempo: 100, acc: 1, clean: true, full: d })) });
 describe('études count as transfer for their technique family', () => {
   it('a clean full run of an étude at tempo is a transfer record of its family; a piece is not', () => {
     const xs = etudeTransfers(
       [
-        { libId: 'la-candeur', plan: { fullRuns: ['2026-12-01'], done: false } },
-        { libId: 'minuet-g', plan: { fullRuns: ['2026-12-01'], done: false } },
-        { libId: 'la-candeur-x', plan: { fullRuns: ['2026-12-01'], done: false } },
-        { plan: { fullRuns: ['2026-12-01'], done: true } },
+        { libId: 'la-candeur', plan: ran('2026-12-01') },
+        { libId: 'minuet-g', plan: ran('2026-12-01') },
+        { libId: 'la-candeur-x', plan: ran('2026-12-01') },
+        { plan: { ...ran('2026-12-01'), done: true } },
       ],
       LIBRARY,
     );
     expect(xs).toEqual([{ family: 'arpeggios', etude: 'la-candeur', days: ['2026-12-01'], learned: false }]);
     expect(transferOf(xs, 'arpeggios')).toHaveLength(1);
     expect(transferOf(xs, 'scales')).toHaveLength(0);
-    expect(etudeTransfers([{ libId: 'la-candeur', plan: { fullRuns: [], done: false } }], LIBRARY)).toEqual([]);
+    expect(etudeTransfers([{ libId: 'la-candeur', plan: ran() }], LIBRARY)).toEqual([]);
   });
 });

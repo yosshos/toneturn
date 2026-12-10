@@ -176,7 +176,6 @@ describe('pieces', () => {
   });
   it('the synced copy joins in (the sync rules); a piece known only from the server reads without a level', () => {
     const remote = pieceState(storedPiece('p1', [...sp.plan.log, { at: at(30), chunk: 'c0', tempo: 70, acc: 1, clean: true }]));
-    remote.plan = { ...remote.plan, totalUps: 5 };
     const other = pieceState({ ...storedPiece('p2', [{ at: at(31), chunk: 'c0', tempo: 50, acc: 1, clean: true }]), libId: 'bach-minuet' });
     const joined = joinSyncedPieces([sp], { by: { u1: { shadow: { 'own:p1': remote, 'lib:bach-minuet': other } } } }, 'u1');
     const ts = pieceTakes(joined);

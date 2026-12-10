@@ -27,7 +27,7 @@ export function excerptBarShares(ex: PlanState, bars: number): number[] {
 export function carryExcerpt(full: PlanState, ex: PlanState, fromBar: number, excerptBars: number): PlanState {
   const shares = excerptBarShares(ex, excerptBars);
   if (!shares.some((x) => x > 0)) return full;
-  const s: PlanState = { ...full, chunks: full.chunks.map((c) => ({ ...c, recent: [...c.recent] })), order: [...full.order] };
+  const s: PlanState = { ...full, chunks: full.chunks.map((c) => ({ ...c })), order: [...full.order] };
   const byId = (id: string) => s.chunks.find((c) => c.id === id)!;
   const base = s.order.map(byId);
   let lastCarried = -1;
@@ -55,9 +55,5 @@ export function carryExcerpt(full: PlanState, ex: PlanState, fromBar: number, ex
     const first = base.find((c) => c.status === 'locked');
     if (first) first.status = 'open';
   }
-  const cur = base.find((c) => c.status === 'open');
-  if (cur) s.cursor = cur.id;
-  s.upsInRow = 0;
-  s.repsOnCursor = 0;
   return s;
 }

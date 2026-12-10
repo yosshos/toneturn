@@ -196,7 +196,7 @@ export interface PieceLink {
 
 /** The links of one piece's figures (one per figure; trouble ones first, then by bar). A piece that is done links only
  *  its trouble passages (a learned piece needs no "used in your piece" push). */
-export function pieceDrillLinks(plan: Pick<PlanState, 'trouble' | 'bps' | 'done'>, figs: readonly Figure[], o: { instrument?: 'piano' | 'guitar'; /** The learner's reach (drillReach): never a stage past it. */ reach?: DrillReach } = {}): PieceLink[] {
+export function pieceDrillLinks(plan: Pick<PlanState, 'log' | 'bps' | 'done' | 'chunks'>, figs: readonly Figure[], o: { instrument?: 'piano' | 'guitar'; /** The learner's reach (drillReach): never a stage past it. */ reach?: DrillReach } = {}): PieceLink[] {
   const trouble = new Set(troubleBars(plan as PlanState));
   const out: PieceLink[] = [];
   for (const f of figs) {

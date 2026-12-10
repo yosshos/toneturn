@@ -124,9 +124,10 @@ const midiPlayed = (drill: Drill, bpm: number): PlayedNote[] => drill.notes.map(
 
 type Mode = 'midi' | 'mic';
 /** Plays `n` takes through the one take path, each take clean except those in `bad` (a missed note in bar 1). */
-function stream(inst: PieceInstrument, mode: Mode, n: number, bad: Set<number> = new Set()) {
+function stream(inst: PieceInstrument, mode: Mode, n: number, bad: Set<number> = new Set(), noChal = false) {
   const p = inst.prepare(piece());
   let plan = initPlan(p, { target: 104 }, '2026-12-02');
+  if (noChal) plan = { ...plan, noChal: true, bps: { ...plan.bps!, noChal: true } };
   let flow = meet(initFlow(p, plan, 'strict'));
   const out: string[] = [];
   for (let i = 0; i < n; i++) {
@@ -141,7 +142,10 @@ function stream(inst: PieceInstrument, mode: Mode, n: number, bad: Set<number> =
     let frames: GFrame[] | undefined;
     const miss = bad.has(i) ? new Set([0, 1, 2]) : undefined;
     if (mode === 'midi') {
-      played = midiPlayed(drill, bpm).filter((_, k) => !miss?.has(k));
+      // the same missed notes the microphone take misses: every note of the first three onsets (SPEC-PRACTICE-LOOP P5 —
+      // the loop sizes its reaction on how much of the passage was wrong, so "the same take" means the same notes)
+      const onsets = [...new Set(drill.notes.map((x) => Math.round(x.beat * 48)))].sort((a, b) => a - b);
+      played = midiPlayed(drill, bpm).filter((_, k) => !miss?.has(onsets.indexOf(Math.round(drill.notes[k].beat * 48))));
       m = { ...analyzeTake(drill, bpm, played, CAL), src: 'midi' };
     } else {
       frames = guitarFrames(drill, bpm, { skip: miss });
@@ -160,7 +164,12 @@ function stream(inst: PieceInstrument, mode: Mode, n: number, bad: Set<number> =
 describe('the same judged takes give the same coach decisions on piano and guitar', () => {
   it('identical metrics (MIDI on both) → identical ladder decisions, take for take', () => {
     const bad = new Set([3, 7, 8]);
-    expect(stream(GUITAR, 'midi', 30, bad)).toEqual(stream(PIANO, 'midi', 30, bad));
+    // (SPEC-PRACTICE-LOOP P5: every plan is on the loop, whose challenge take is sized on the instrument's own speed scale
+    //  — owner, per-instrument speed scales. With challenges off the decisions are identical take for take; with them on,
+    //  the same takes, passages, verdicts and events, only the challenge's tempo follows the instrument.)
+    expect(stream(GUITAR, 'midi', 30, bad, true)).toEqual(stream(PIANO, 'midi', 30, bad, true));
+    const shape = (xs: string[]) => xs.map((x) => x.replace(/@\d+/, ''));
+    expect(shape(stream(GUITAR, 'midi', 30, bad))).toEqual(shape(stream(PIANO, 'midi', 30, bad)));
   });
 
   it('a guitar heard by the microphone (score-informed) decides like a piano on MIDI', () => {

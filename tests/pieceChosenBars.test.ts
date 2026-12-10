@@ -50,8 +50,7 @@ describe('Practise these bars on the scheduler (P5)', async () => {
     expect(s2.bps!.est[w].mu).toBeLessThan(before);
     expect(s2.bps!.est[18].mu).toBe(s.bps!.est[18].mu);
     // one source of truth: nothing of the classic coach is written
-    expect(s2.troubleQueue ?? []).toEqual([]);
-    expect(s2.spot ?? null).toBeNull();
+    expect('troubleQueue' in s2 || 'spot' in s2).toBe(false);
   });
 
   it('two chosen bars: one visit each, in order; a bar that stopped goes untimed first', () => {

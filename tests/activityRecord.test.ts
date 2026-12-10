@@ -430,7 +430,7 @@ describe('the piece coach: takes reach the other device without Back; plan and f
     expect(await pullPieces('u1', B.io)).toBe(1);
     const got = B.pieces()[0];
     expect(pieceSyncKey(got)).toBe('lib:minuet-g');
-    expect(got.plan.totalUps).toBe(3);
+    expect(got.plan.log.length).toBe(3);
     expect(got.flow?.chunks.c1).toBeTruthy();
     expect(got.days?.[TODAY]?.ms).toBe(300_000);
     expect(got.session?.id).toBe('s-9'); // the session carries on on B
@@ -442,14 +442,14 @@ describe('the piece coach: takes reach the other device without Back; plan and f
     const r = await pushPieces('u1', A.io);
     expect(r.refused).toBe(0);
     const srv = be.pieces.get('lib:minuet-g')!.state as StoredPiece;
-    expect(srv.plan.totalUps).toBe(5); // B's step kept
+    expect(srv.plan.log.length).toBe(5); // B's step kept
     expect(srv.days?.['2026-12-06']).toBeTruthy(); // A's day kept
     expect(srv.days?.[TODAY]?.ms).toBe(420_000);
     // A screen saving the copy it loaded never takes B's practice off the server (the shadow join)
     await pullPieces('u1', A.io);
     A.set([{ ...A.pieces()[0], plan: plan(3), days: { [TODAY]: { ms: 300_000, clean: 4 } } }]);
     await pushPieces('u1', A.io);
-    expect((be.pieces.get('lib:minuet-g')!.state as StoredPiece).plan.totalUps).toBe(5);
+    expect((be.pieces.get('lib:minuet-g')!.state as StoredPiece).plan.log.length).toBe(5);
     expect(pieceState(B.pieces()[0])).not.toHaveProperty('piece');
   });
 });
@@ -494,7 +494,8 @@ describe('sync wiring: return to the foreground pulls (rows included)', () => {
 // ------------------------------------------------------------------------------------------------ helpers
 
 function plan(ups: number) {
-  return { target: 80, backward: false, chunks: [], order: [], cursor: 'c1', upsInRow: 0, repsOnCursor: 0, totalUps: ups, loop: null, burst: null, warm: [], day: TODAY, fullRuns: [], done: false, log: Array.from({ length: ups }, (_, i) => ({ at: new Date(NOW - 100_000 + i * 1000 + ups * 10_000).toISOString(), chunk: 'c1', tempo: 60 + i, acc: 1, clean: true })) } as unknown as StoredPiece['plan'];
+  // (the practice a copy holds is its log — the merge stamp since SPEC-PRACTICE-LOOP P5: [last take, takes])
+  return { target: 80, backward: false, chunks: [], order: [], day: TODAY, done: false, log: Array.from({ length: ups }, (_, i) => ({ at: new Date(NOW - 100_000 + i * 1000 + ups * 10_000).toISOString(), chunk: 'c1', tempo: 60 + i, acc: 1, clean: true })) } as unknown as StoredPiece['plan'];
 }
 function piece(over: Partial<StoredPiece> = {}): StoredPiece {
   return { id: 'lib-minuet-g', libId: 'minuet-g', piece: { title: 'Minuet', bars: [], notes: [] } as never, plan: plan(1), addedAt: '2026-12-01T10:00:00.000Z', minutes: {}, ...over };

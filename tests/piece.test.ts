@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { parseMidi, parseMusicXml, performanceOrder, notesIn, type Piece } from '../src/engine/piece/score';
 import { checkPiece } from '../src/engine/library/validate';
 import { chunkDrill } from '../src/engine/piece/toDrill';
-import { barMastery, floorOf, FOCUS_TAKES, initPlan, nextTask, partsOf, planProgress, recordRep, segment, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { barMastery, floorOf, fullRunsOf, initPlan, nextTask, planProgress, planSeed, recordRep, recordSpotFree, segment, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { adoptBalanced } from '../src/engine/piece/balanced';
 import { readFileSync } from 'node:fs';
-import { missBpm } from '../src/engine/drills/tempoRule';
 
 const note = (step: string, oct: number, dur: number, extra = '') => `<note><pitch><step>${step}</step><octave>${oct}</octave></pitch><duration>${dur}</duration>${extra}</note>`;
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -135,38 +135,43 @@ describe('piece coach (SPEC-PIECE §2)', () => {
     expect(covered).toEqual(Array.from({ length: 16 }, (_, k) => k));
   });
 
-  it('starts slow, rises on every clean take, holds after "almost" (the one verdict), loops the error bar after a miss', () => {
+  // (the ladder's "loop the error bar" is the loop's narrowing: SPEC-PRACTICE-LOOP §1.2, 2 misses → the failing bar + its entry)
+  it('starts slow, rises on a clean take, holds after "almost" (the one verdict), narrows to the error bar after a second miss', () => {
     let s = initPlan(demoPiece(), { target: 100 }, '2026-11-08');
     let t = nextTask(s)!;
     // the start share (55 %) under the 8th line's musical floor (2 notes a second = ♩60)
     expect([t.from, t.to, t.tempo]).toEqual([0, 3, 60]);
-    // SPEC-CLIMB-SYNC §9.2b (2026-12-06): the climb is tempoStep's (stepCap × the margin's quality), the drops the one
-    // rule's (one / two of tempoRule's drops, whole ♩, at least 1 ♩) — no fixed 5 / 3 / 7 / 10 % of the piece's own
-    const down = (x: number, g: 'one' | 'two') => Math.max(floorOf(s, { from: 0, to: 3 }), Math.min(x - 1, missBpm(x, s.npb ?? 2, { grade: g })));
-    s = recordRep(s, t, { acc: 1, timingOk: true }, new Date()).state;
+    expect(t.tempo).toBe(floorOf(s, { from: 0, to: 3 }));
+    let r = recordRep(s, t, { acc: 1, timingOk: true }, new Date(at()));
+    expect(r.events).toContainEqual(expect.objectContaining({ k: 'stepUp', chunk: 'c0' }));
+    s = r.state;
     t = nextTask(s)!;
-    expect(t.tempo).toBeGreaterThanOrEqual(63); // one clean take is enough to rise (FIXES 2026-12-02 item 1); a perfect one at least the old step
+    expect(t.tempo).toBeGreaterThanOrEqual(63); // one clean take is enough to rise (FIXES 2026-12-02 item 1)
+    s = recordRep(s, t, { acc: 1, timingOk: true }, new Date(at())).state;
+    t = nextTask(s)!;
     const up = t.tempo;
-    // AUDIT-UNIFY §2 (2026-12-07): 90 % right is "almost" — the one tempo rule holds it (was a one-mark ease)
-    const near = recordRep(s, t, { acc: 0.9, timingOk: true, errorBar: 2 }, new Date());
-    expect(near.events).toContainEqual({ k: 'hold', chunk: 'c0', tempo: up });
-    s = near.state;
+    // AUDIT-UNIFY §2: 90 % right is "almost" — the one tempo rule holds it
+    r = recordRep(s, t, { acc: 0.9, timingOk: true, errorBar: 2 }, new Date(at()));
+    expect(r.events).toContainEqual({ k: 'hold', chunk: 'c0', tempo: up });
+    s = r.state;
     t = nextTask(s)!;
-    expect(t.tempo).toBe(up);
-    const eased = up;
-    const r = recordRep(s, t, { acc: 0.8, timingOk: true, errorBar: 2 }, new Date());
-    expect(r.events).toContainEqual({ k: 'stepBack', chunk: 'c0', bar: 2, tempo: down(eased, 'two') });
-    const loop = nextTask(r.state)!;
-    expect([loop.kind, loop.from, loop.to, loop.tempo]).toEqual(['loop', 1, 2, down(eased, 'two')]);
-    const done = recordRep(r.state, loop, { acc: 1, timingOk: true }, new Date());
-    expect(done.events).toContainEqual({ k: 'loopDone', chunk: 'c0' }); // one clean take of the bar is enough
-    expect(nextTask(done.state)!.kind).toBe('chunk');
-    expect(nextTask(done.state)!.tempo).toBe(down(eased, 'one'));
+    expect([t.from, t.to, t.tempo]).toEqual([0, 3, up]);
+    // the second miss in a row: the visit narrows to bar 2 and its entry bar (here untimed first: far under "almost")
+    r = recordRep(s, t, { acc: 0.8, timingOk: true, errorBar: 2 }, new Date(at()));
+    const n = nextTask(r.state)!;
+    expect([n.from, n.to]).toEqual([1, 2]);
+    // a miss never raises the ask: through the untimed passes, the timed take is at most the missed tempo
+    let x = r.state;
+    while (nextTask(x)!.spot === 'free') x = recordSpotFree(x, { acc: 1 }).state;
+    expect(nextTask(x)).toMatchObject({ from: 1, to: 2 });
+    expect(nextTask(x)!.tempo).toBeLessThanOrEqual(up);
   });
 
-  it('a simulated player who improves with practice learns the whole piece, and the plan joins chunks on the way', () => {
+  // (the classic plan's seam / join / burst events are retired: the loop learns a piece by visits, new units and zoom-out
+  //  runs — SPEC-PRACTICE-LOOP §1.2)
+  it('a simulated player who improves with practice learns the whole piece, and the loop runs the bars together on the way', () => {
     const p = demoPiece();
-    let s: PlanState = initPlan(p, { target: 100 }, 'd0');
+    let s: PlanState = initPlan(p, { target: 100 }, '2026-11-08');
     // Skill per bar: the tempo the player can play cleanly; it grows with each rep on that bar.
     const skill: number[] = p.bars.map((_, i) => (i === 8 || i === 9 ? 35 : 60));
     const seen = new Set<string>();
@@ -174,9 +179,19 @@ describe('piece coach (SPEC-PIECE §2)', () => {
     let reps = 0;
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    let now = Date.UTC(2026, 10, 8, 8);
     while (!s.done && reps < 6000) {
-      if (reps % 120 === 119) s = startDay(s, `d${++day}`);
+      if (reps % 120 === 119) {
+        now = Date.UTC(2026, 10, 9 + day++, 8);
+        s = startDay(s, new Date(now).toISOString().slice(0, 10), { now: new Date(now) });
+      }
       const t = nextTask(s)!;
+      if (t.spot === 'free') {
+        s = recordSpotFree(s, { acc: 1 }).state;
+        for (let b = t.from; b <= t.to; b++) skill[b] = Math.min(130, skill[b] + 0.35);
+        reps++;
+        continue;
+      }
       let worst = t.from;
       let ok = true;
       for (let b = t.from; b <= t.to; b++) {
@@ -186,14 +201,15 @@ describe('piece coach (SPEC-PIECE §2)', () => {
         }
         skill[b] = Math.min(130, skill[b] + 0.35);
       }
-      const r = recordRep(s, t, { acc: ok ? 1 : 0.88, timingOk: ok, errorBar: worst }, new Date());
+      const r = recordRep(s, t, { acc: ok ? 1 : 0.88, timingOk: ok, errorBar: worst }, new Date((now += 30_000)));
       for (const e of r.events) seen.add(e.k);
       s = r.state;
       reps++;
     }
     expect(s.done).toBe(true);
     expect(planProgress(s, p.bars.length)).toBe(1);
-    for (const k of ['stepUp', 'stepBack', 'newChunk', 'seam', 'join', 'rotate', 'fullRun', 'pieceDone']) expect(seen.has(k), k).toBe(true);
+    for (const k of ['stepUp', 'newChunk', 'rotate', 'zoomOut', 'fullRun', 'pieceDone']) expect(seen.has(k), k).toBe(true);
+    expect(fullRunsOf(s).length).toBeGreaterThanOrEqual(2);
     expect(barMastery(s, p.bars.length).every((x) => x === 1)).toBe(true);
   });
 
@@ -208,184 +224,225 @@ describe('piece coach (SPEC-PIECE §2)', () => {
   });
 });
 
-import { troubleBars } from '../src/engine/piece/coach';
+let clock = Date.UTC(2026, 10, 8, 8);
+const at = () => (clock += 30_000);
+
+import { troubleBars, troubleOf } from '../src/engine/piece/coach';
 describe('trouble bars (0.49)', () => {
-  it('a bar that fails on two days opens the next day as a drill, and retires after two clean takes', () => {
-    const p = demoPiece();
-    let s = initPlan(p, { target: 100 }, 'd1');
-    const t = nextTask(s)!;
-    s = recordRep(s, t, { acc: 0.9, timingOk: true, errorBar: 2 }, new Date()).state;
-    s = startDay(s, 'd2');
-    s = recordRep(s, nextTask(s)!, { acc: 0.85, timingOk: true, errorBar: 2 }, new Date()).state;
+  // (the trouble memory is derived from the log, SPEC-PRACTICE-LOOP P5; it retires after 3 clean takes over the bar since)
+  it('a bar that fails on two days opens the next day’s work, and retires after three clean takes over it', () => {
+    // (every bar its own notes: the demo's identical bars are one written bar to the loop)
+    const d = demoPiece();
+    const p: Piece = { ...d, notes: d.notes.map((n) => ({ ...n, midi: n.midi + n.bar })) };
+    let s = initPlan(p, { target: 100 }, '2026-11-08');
+    clock = Date.UTC(2026, 10, 8, 8);
+    expect(covers(nextTask(s)!, 2)).toBe(true);
+    s = recordRep(s, nextTask(s)!, { acc: 0.85, timingOk: true, errorBar: 2 }, new Date(at())).state;
+    expect(troubleBars(s)).toEqual([]); // one day is not yet the memory
+    clock = Date.UTC(2026, 10, 9, 8);
+    s = startDay(s, '2026-11-09', { now: new Date(clock) });
+    // day 2: the loop's takes, clean until one covers bar 2 — missed there again
+    for (let i = 0; i < 40; i++) {
+      const t = nextTask(s)!;
+      if (t.spot === 'free') {
+        s = recordSpotFree(s, { acc: 1 }).state;
+        continue;
+      }
+      const hit = covers(t, 2);
+      s = recordRep(s, t, hit ? { acc: 0.85, timingOk: true, errorBar: 2 } : { acc: 1, timingOk: true }, new Date(at())).state;
+      if (hit) break;
+    }
     expect(troubleBars(s)).toEqual([2]);
-    s = startDay(s, 'd3');
-    // warm-ups first, then the trouble bar
-    while (s.warm.length) s = recordRep(s, nextTask(s)!, { acc: 1, timingOk: true }, new Date()).state;
-    const tt = nextTask(s)!;
-    expect([tt.kind, tt.to]).toEqual(['trouble', 2]);
-    s = recordRep(s, tt, { acc: 1, timingOk: true }, new Date()).state;
-    s = recordRep(s, nextTask(s)!, { acc: 1, timingOk: true }, new Date()).state;
-    expect(nextTask(s)!.kind).not.toBe('trouble');
+    clock = Date.UTC(2026, 10, 10, 8);
+    s = startDay(s, '2026-11-10', { now: new Date(clock) });
+    // the day's first visit holds bar 2 (the weakest passage, no fixed warm-up before it)
+    expect(covers(nextTask(s)!, 2)).toBe(true);
+    let cleanOver = 0;
+    for (let i = 0; i < 40 && cleanOver < 3; i++) {
+      const t = nextTask(s)!;
+      if (t.spot === 'free') {
+        s = recordSpotFree(s, { acc: 1 }).state;
+        continue;
+      }
+      s = recordRep(s, t, { acc: 1, timingOk: true }, new Date(at())).state;
+      if (covers(t, 2)) cleanOver++;
+      if (cleanOver < 3) expect(troubleBars(s)).toEqual([2]);
+    }
+    expect(troubleOf(s)[2].clean).toBe(3);
+    expect(troubleBars(s)).toEqual([]);
   });
 });
+const covers = (t: { from: number; to: number }, b: number) => t.from <= b && t.to >= b;
 
 // 2026-12-07 (the Minuet in G over MIDI: mistakes piled in bars 23–24, and twice the coach sent him back to the whole
-// joined block a mark slower). One rule for every multi-chunk task: where the errors sat decides the work.
-describe('the concentration rule: a multi-chunk take works the chunk the errors sat in', () => {
+// joined block a mark slower). One rule for every take: where the errors sat decides the work. On the loop the evidence
+// is per bar (SPEC-PRACTICE-LOOP §1.2): a take lowers the bars its errors sat in and credits the rest, and the weakest
+// passage is the next visit. (Retired with the classic coach: the block's focus / seam / reconnect stages, FOCUS_TAKES,
+// partsOf and the fixed warm-up list — each test below names the loop's rule that replaced it.)
+describe('the concentration rule: a take works the bars the errors sat in', () => {
   const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
-  const day = new Date('2026-12-07T07:00:00Z');
-  /** Chunks c0–c5 (bars 1–24 by index 0–23) learned, their seams passed, the joined block 0–23 open at ♩ 80. */
+  /** Chunks c0–c5 (bars 1–24 by index 0–23) learned to ♩80 of ♩112, on the loop. */
   const blockPlan = (): PlanState => {
-    const s = initPlan(minuet, { target: 112 }, 'd1');
-    for (const c of s.chunks) if (c.to <= 23) Object.assign(c, { status: 'open', tempo: 80, best: 80, cleans: 3 });
-    for (let k = 1; k <= 5; k++) s.chunks.push({ id: `sc${k - 1}-c${k}`, kind: 'seam', from: 4 * k - 1, to: 4 * k, tempo: 80, status: 'done', recent: [], fails: 0, downs: 0, best: 80 });
-    s.chunks.push({ id: 'j0-23', kind: 'join', from: 0, to: 23, tempo: 80, status: 'open', recent: [], fails: 0, downs: 0, best: 76 });
-    s.cursor = 'j0-23';
-    return s;
+    const s = planSeed(minuet, { target: 112 }, '2026-12-07');
+    for (const c of s.chunks) if (c.to <= 23) Object.assign(c, { status: 'open', tempo: 80, best: 80 });
+    clock = Date.UTC(2026, 11, 7, 7);
+    return adoptBalanced(s, minuet, 'piece:t');
   };
-  const notesIn = (from: number, to: number) => {
+  const notesInBars = (from: number, to: number) => {
     const n: Record<number, number> = {};
     for (let b = from; b <= to; b++) n[b] = minuet.notes.filter((x) => x.bar === b).length;
     return n;
   };
   /** A take of bars from…to with these errors per bar (accuracy from them). */
   const take = (from: number, to: number, errs: Record<number, number>, o: Partial<RepResult> = {}): RepResult => {
-    const barNotes = notesIn(from, to);
+    const barNotes = notesInBars(from, to);
     const total = Object.values(barNotes).reduce((a, b) => a + b, 0);
-    const bad = Object.values(errs).reduce((a, b) => a + b, 0);
-    const worst = Object.entries(errs).sort((a, b) => b[1] - a[1])[0];
-    return { acc: (total - bad) / total, timingOk: true, barNotes, barErrors: errs, errorBar: worst ? Number(worst[0]) : null, ...o };
+    const errIn = Object.fromEntries(Object.entries(errs).filter(([b]) => +b >= from && +b <= to));
+    const bad = Object.values(errIn).reduce((a, b) => a + b, 0);
+    const worst = Object.entries(errIn).sort((a, b) => b[1] - a[1])[0];
+    return { acc: (total - bad) / total, timingOk: true, barNotes, barErrors: errIn, errorBar: worst ? Number(worst[0]) : null, ...o };
   };
-
-  it('a 93 % take of bars 1–24 with the errors in bars 23–24 → bar 23 alone or bars 21–24, never an ease of the block', () => {
-    const s = blockPlan();
-    const t = nextTask(s)!;
-    expect(t).toMatchObject({ chunk: 'j0-23', kind: 'join', from: 0, to: 23 });
-    // printed bars 23–24 = indexes 22–23
-    const r = recordRep(s, t, take(0, 23, { 22: 6, 23: 4 }), day);
-    expect(r.state.log.at(-1)!.acc).toBeCloseTo(0.933, 2);
-    expect(r.events.some((e) => e.k === 'ease' && e.chunk === 'j0-23')).toBe(false);
-    expect(r.events).toContainEqual(expect.objectContaining({ k: 'focus', chunk: 'c5', block: 'j0-23', from: 20, to: 23 }));
-    const n = nextTask(r.state)!;
-    const loopOrFocus = (n.kind === 'loop' && n.to === 22) || (n.chunk === 'c5' && n.from === 20 && n.to === 23);
-    expect(loopOrFocus, JSON.stringify(n)).toBe(true);
-    // SPEC-CLIMB-SYNC §9: the block itself never more than one mark slower
-    expect(r.state.chunks.find((c) => c.id === 'j0-23')!.tempo).toBe(Math.max(30, Math.min(79, missBpm(80, r.state.npb ?? 2, { grade: 'one' }))));
-  });
-
-  it('the same accuracy spread over the block is "almost": the tempo holds (the one verdict)', () => {
-    const s = blockPlan();
-    const r = recordRep(s, nextTask(s)!, take(0, 23, { 1: 1, 3: 1, 5: 1, 7: 1, 9: 1, 11: 1, 13: 1, 15: 1, 17: 1, 19: 1 }), day);
-    expect(r.state.log.at(-1)!.acc).toBeCloseTo(0.933, 2);
-    expect(r.events[0]).toMatchObject({ k: 'hold', chunk: 'j0-23' });
-    expect(r.state.focus ?? null).toBeNull();
-    expect(nextTask(r.state)!.chunk).toBe('j0-23');
-  });
-
-  it('"nearly" is the worst chunk’s accuracy: a 93 % block with one chunk at 70 % is no near miss', () => {
-    const s = blockPlan();
-    // spread so that no one bar / pair holds 60 %, but chunk c5 does
-    const r = recordRep(s, nextTask(s)!, take(0, 23, { 20: 3, 21: 2, 22: 2, 23: 1, 2: 1, 9: 1 }), day);
-    expect(r.events.some((e) => e.k === 'ease')).toBe(false);
-    expect(r.events).toContainEqual(expect.objectContaining({ k: 'focus', chunk: 'c5' }));
-  });
-
-  it('a clean 96 % block with every error in bar 23: the bar is trouble and its focus is queued (not only a step up)', () => {
-    const s = blockPlan();
-    const r = recordRep(s, nextTask(s)!, take(0, 23, { 22: 6 }), day);
-    expect(r.state.log.at(-1)!.clean).toBe(true);
-    expect(r.events.some((e) => e.k === 'stepUp')).toBe(true);
-    expect(r.state.trouble?.[22]?.fails).toBe(1);
-    expect(r.state.trouble?.[22]?.days).toEqual(['d1']);
-    expect(r.events).toContainEqual(expect.objectContaining({ k: 'focus', chunk: 'c5', clean: true }));
-    expect(nextTask(r.state)!).toMatchObject({ kind: 'loop', to: 22 });
-  });
-
-  it('a failed warm-up of the block with the errors in one chunk queues that chunk’s focus', () => {
-    const s = { ...blockPlan(), warm: ['j0-23', 'c0'] };
-    const w = nextTask(s)!;
-    expect(w).toMatchObject({ kind: 'warm', chunk: 'j0-23' });
-    const r = recordRep(s, w, take(0, 23, { 21: 4, 22: 4, 23: 2 }), day);
-    expect(r.state.focus).toMatchObject({ block: 'j0-23', chunk: 'c5', stage: 'chunk' });
-    // the other warm-up first, then the focus
-    expect(nextTask(r.state)!).toMatchObject({ kind: 'warm', chunk: 'c0' });
-    const r2 = recordRep(r.state, nextTask(r.state)!, { acc: 1, timingOk: true }, day);
-    expect(nextTask(r2.state)!).toMatchObject({ chunk: 'c5', from: 20, to: 23 });
-  });
-
-  it('after the focus is clean: its seam, then the block again at the lower tempo (work the section, then reconnect)', () => {
-    let s = blockPlan();
-    // bars 22–23 (index 21–22) hold the errors: a pair, not one bar
-    let r = recordRep(s, nextTask(s)!, take(0, 23, { 21: 4, 22: 4, 23: 2 }), day);
-    s = r.state;
-    const f = nextTask(s)!;
-    expect(f).toMatchObject({ chunk: 'c5', kind: 'chunk', from: 20, to: 23 });
-    expect(f.tempo).toBeLessThan(80);
-    r = recordRep(s, f, { acc: 1, timingOk: true }, day);
-    expect(r.events).toContainEqual({ k: 'seam', chunk: 'sc4-c5' });
-    s = r.state;
-    const seam = nextTask(s)!;
-    expect(seam).toMatchObject({ chunk: 'sc4-c5', kind: 'seam', from: 19, to: 20 });
-    r = recordRep(s, seam, { acc: 1, timingOk: true }, day);
-    expect(r.events).toContainEqual(expect.objectContaining({ k: 'reconnect', chunk: 'j0-23' }));
-    const back = nextTask(r.state)!;
-    expect(back).toMatchObject({ chunk: 'j0-23', kind: 'join', from: 0, to: 23 });
-    expect(back.tempo).toBeLessThan(80);
-    expect(r.state.focus).toBeNull();
-  });
-
-  it('a focus never grinds: FOCUS_TAKES misses on a stage move on, each a mark slower', () => {
-    let s = blockPlan();
-    s = recordRep(s, nextTask(s)!, take(0, 23, { 21: 4, 22: 4, 23: 2 }), day).state;
-    let prev = Infinity;
-    for (let i = 0; i < FOCUS_TAKES; i++) {
+  /** A bar's estimate (log share of the target; a later pass of a written bar shares its original's). */
+  const mu = (s: PlanState, b: number) => s.bps!.est[s.bps!.canon?.[b] ?? b].mu;
+  /** A run of bars 0–23 as the loop asks it (a zoom-out). */
+  const run = (tempo = 80): Task => ({ chunk: 'j0-23', kind: 'join', from: 0, to: 23, tempo, bps: { seg: 'U0', why: 'zoom', zoom: true, ctx: true } });
+  /** Printed bars 23–24 (indexes 22–23) are the second pass of bars 7–8 (indexes 6–7): one written passage, practised at
+   *  its first pass (the loop's written bars) — its wrong notes wherever a take covers either pass. */
+  const E23 = { 6: 3, 7: 2, 22: 3, 23: 2 };
+  const isE23 = (s: PlanState, b: number) => [6, 7, 22, 23].some((x) => (s.bps!.canon?.[x] ?? x) === (s.bps!.canon?.[b] ?? b));
+  /** The loop, take by take, with these wrong notes wherever a take covers them; untimed passes clean. */
+  const drive = (s: PlanState, errs: Record<number, number>, n: number) => {
+    const steps: { t: Task; clean: boolean }[] = [];
+    for (let i = 0; i < n; i++) {
       const t = nextTask(s)!;
-      if (t.kind === 'loop') {
-        s = recordRep(s, t, { acc: 1, timingOk: true }, day).state;
+      if (t.spot === 'free') {
+        s = recordSpotFree(s, { acc: 1 }).state;
+        steps.push({ t, clean: true });
         continue;
       }
-      expect(t.chunk).toBe('c5');
-      expect(t.tempo).toBeLessThan(prev);
-      prev = t.tempo;
-      // (a miss: under the piece's "almost"; an "almost" holds the focus tempo, tested below)
-      s = recordRep(s, t, { acc: 0.85, timingOk: true, errorBar: null }, day).state;
+      const r = recordRep(s, t, take(t.from, t.to, errs), new Date(at()));
+      steps.push({ t, clean: r.state.log.at(-1)!.clean });
+      s = r.state;
     }
-    expect(s.focus?.stage).toBe('seam');
+    return { s, steps };
+  };
+
+  it('a 93 % take of bars 1–24 with the errors in bars 23–24 lowers those bars only, never an ease of the whole run', () => {
+    const s = blockPlan();
+    // printed bars 23–24 = indexes 22–23
+    const r = recordRep(s, run(), take(0, 23, { 22: 6, 23: 4 }), new Date(at()));
+    expect(r.state.log.at(-1)!.acc).toBeCloseTo(0.933, 2);
+    expect(r.state.log.at(-1)!.clean).toBe(false);
+    expect(r.events.some((e) => e.k === 'slower')).toBe(false);
+    expect(mu(r.state, 22)).toBeLessThan(mu(s, 22));
+    expect(mu(r.state, 23)).toBeLessThan(mu(s, 23));
+    for (const b of [0, 5, 10, 15, 20]) expect(mu(r.state, b), `bar ${b}`).toBeGreaterThanOrEqual(mu(s, b));
+    // the bars that broke are now the weakest: the trouble memory has them (the log), no other bar
+    expect(Object.keys(troubleOf(r.state)).map(Number).every((b) => b === 22 || b === 23 || s.bps!.canon?.[22] === b || s.bps!.canon?.[23] === b)).toBe(true);
   });
 
-  it('sweep: every multi-chunk task kind (join, whole run, warm-up of a block) uses the rule; one-chunk drills never do', () => {
+  // (c) the one verdict's "hold the block" is retired for runs: the evidence is per bar — a spread miss marks each bar that
+  // had a wrong note, a concentrated one only its own bars
+  it('the same accuracy spread over the run marks bars where its wrong notes were, a concentrated miss only its two', () => {
     const s = blockPlan();
-    const conc = take(0, 23, { 22: 6, 23: 4 });
-    const multi: Task[] = [
-      { chunk: 'j0-23', kind: 'join', from: 0, to: 23, tempo: 80 },
-      { chunk: 'j0-23', kind: 'warm', from: 0, to: 23, tempo: 76 },
-    ];
-    for (const t of multi) {
-      expect(partsOf(s, t, conc), t.kind).not.toBeNull();
-      const r = recordRep(t.kind === 'warm' ? { ...s, warm: ['j0-23'] } : s, t, conc, day);
-      expect(r.events.some((e) => e.k === 'focus'), t.kind).toBe(true);
-      expect(r.events.some((e) => e.k === 'ease'), t.kind).toBe(false);
-    }
-    // the whole piece run (a join over every bar) too
-    const whole = blockPlan();
-    for (const c of whole.chunks) if (c.kind === 'chunk') Object.assign(c, { status: 'open', tempo: 80, best: 80 });
-    whole.chunks.push({ id: 'j0-63', kind: 'join', from: 0, to: 63, tempo: 80, status: 'open', recent: [], fails: 0, downs: 0, best: 76 });
-    whole.cursor = 'j0-63';
-    const wt = nextTask(whole)!;
-    const wr = recordRep(whole, wt, take(0, 63, { 38: 5, 39: 3 }), day);
-    expect(wr.events).toContainEqual(expect.objectContaining({ k: 'focus', chunk: 'c9', block: 'j0-63' }));
-    // one-chunk tasks: a chunk, a spot, a seam, a loop, a trouble bar, a burst — the rule does not apply
-    for (const kind of ['chunk', 'spot', 'seam', 'loop', 'trouble', 'burst', 'review'] as const) {
-      const t: Task = { chunk: 'c5', kind, from: kind === 'seam' ? 19 : 20, to: kind === 'seam' ? 20 : 23, tempo: 80 };
-      expect(partsOf(s, t, take(t.from, t.to, { 22: 3 })), kind).toBeNull();
-    }
+    const conc = recordRep(s, run(), take(0, 23, { 22: 6, 23: 4 }), new Date(at())).state;
+    const spreadErr: Record<number, number> = { 1: 1, 3: 1, 5: 1, 9: 1, 11: 1, 13: 1, 15: 1 };
+    const spread = recordRep(s, run(), take(0, 23, { ...spreadErr, 17: 1, 19: 1, 21: 1 }), new Date(at())).state;
+    expect(spread.log.at(-1)!.acc).toBeCloseTo(0.933, 2);
+    const fell = (x: PlanState) => Array.from({ length: 16 }, (_, b) => b).filter((b) => mu(x, b) < mu(s, b));
+    expect(fell(conc)).toEqual([6, 7]); // the written bars of printed 23–24
+    // (only bars that had a wrong note fall, and more of them than the concentrated miss's two)
+    expect(fell(spread).length).toBeGreaterThan(2);
+    expect(fell(spread).every((b) => b in spreadErr)).toBe(true);
   });
 
-  it('warm-ups: a joined block already done drops out of the list', () => {
+  // (c) "nearly is the worst chunk's accuracy" → the loop's spot accuracy is its worst two neighbouring bars
+  // (tests/pieceSpot.test.ts rule 2 drives it): a visit at 80 % overall with its worst pair under 70 % goes untimed
+  it('"nearly" is the worst part’s accuracy: a visit whose worst two bars are under 70 % goes untimed, whatever its total', () => {
+    const { s } = drive(blockPlan(), {}, 1);
+    const t = nextTask(s)!;
+    expect(t.to - t.from).toBeLessThan(4);
+    const r = recordRep(s, t, take(t.from, t.to, { [t.from + 1]: 3, [t.from + 2]: 2 }), new Date(at()));
+    expect(r.events).toContainEqual(expect.objectContaining({ k: 'spotFree' }));
+  });
+
+  it('a clean 96 % run with every error in bar 23: no fail in the trouble memory, but the bar stays the weakest', () => {
     const s = blockPlan();
-    s.chunks.push({ id: 'j0-11', kind: 'join', from: 0, to: 11, tempo: 80, status: 'done', recent: [], fails: 0, downs: 0, best: 80 });
-    const d2 = startDay(s, 'd2');
-    expect(d2.warm).not.toContain('j0-11');
-    expect(d2.warm).toContain('j0-23');
+    const r = recordRep(s, run(), take(0, 23, { 22: 6 }), new Date(at()));
+    expect(r.state.log.at(-1)!.clean).toBe(true);
+    // a clean take fails no bar (troubleOf: only a missed take's worst bar and its 2+-error bars)
+    expect(troubleOf(r.state)[s.bps!.canon?.[22] ?? 22]).toBeUndefined();
+    // the bars with no error are credited, bar 23 (index 22) is not
+    expect(mu(r.state, 22)).toBeLessThan(mu(r.state, 21));
+    expect(mu(r.state, 22)).toBeLessThan(mu(r.state, 0));
+  });
+
+  // (c) the fixed warm-up list is retired: the day's first visit is a cold take, then a short safe run around it
+  it('the day opens with a visit, then a safe run around it (no whole-block warm-up)', () => {
+    const s = startDay(blockPlan(), '2026-12-08', { now: new Date('2026-12-08T07:00:00Z') });
+    clock = Date.UTC(2026, 11, 8, 7);
+    const first = nextTask(s)!;
+    expect(first.bps?.zoom).toBe(false);
+    expect(first.to - first.from).toBeLessThan(8);
+    const { steps } = drive(s, {}, 8);
+    const z = steps.findIndex((x) => x.t.bps?.zoom);
+    expect(z).toBeGreaterThan(0);
+    expect(steps[z].t.bps?.why).toBe('safeRun');
+  });
+
+  // (c) the focus's seam and reconnect are retired: the zoom-out runs (after every 2nd short visit, a stall, or zEvery
+  // takes without one) put the worked bars back in context
+  it('work the section, then reconnect: a run comes back at least every 8 takes', () => {
+    const { steps } = drive(blockPlan(), E23, 40);
+    let since = 0;
+    for (const x of steps) {
+      if (x.t.bps?.zoom) since = 0;
+      else if (x.t.spot !== 'free') expect(++since, JSON.stringify(steps.map((y) => [y.t.from, y.t.to, y.t.bps?.why]))).toBeLessThanOrEqual(8);
+    }
+    expect(steps.some((x) => x.t.bps?.zoom && x.t.from <= 6 && x.t.to >= 7)).toBe(true);
+  });
+
+  // (c) FOCUS_TAKES is retired: a visit's frustration ladder — 3 misses in a row end it with a run (a stall)
+  it('a visit never grinds: at most 3 timed misses in a row on one visit, each no faster, then a run', () => {
+    const { steps } = drive(blockPlan(), { 6: 3, 7: 3, 22: 3, 23: 3 }, 40);
+    let streak = 0;
+    let prev = Infinity;
+    for (const x of steps) {
+      if (x.t.bps?.zoom || x.clean) {
+        streak = 0;
+        prev = Infinity;
+        continue;
+      }
+      if (x.t.spot === 'free') continue;
+      streak++;
+      expect(streak).toBeLessThanOrEqual(3);
+      expect(x.t.tempo).toBeLessThanOrEqual(prev);
+      prev = x.t.tempo;
+    }
+    expect(steps.some((x) => x.t.bps?.why === 'stall')).toBe(true);
+  });
+
+  // (c) partsOf is retired: every take is per-bar evidence, whatever its kind
+  it('sweep: every kind of take — a run, a visit, a narrowed spot — lowers only the bars its errors sat in', () => {
+    const { steps, s: end } = drive(blockPlan(), E23, 30);
+    expect(new Set(steps.map((x) => (x.t.bps?.zoom ? 'run' : x.t.to - x.t.from >= 3 ? 'visit' : 'short'))).size).toBe(3);
+    // replay with a check on each take
+    let s = blockPlan();
+    for (const x of steps) {
+      const t = nextTask(s)!;
+      if (t.spot === 'free') {
+        s = recordSpotFree(s, { acc: 1 }).state;
+        continue;
+      }
+      const errs = take(t.from, t.to, E23);
+      const r = recordRep(s, t, errs, new Date(at()));
+      for (let b = t.from; b <= t.to; b++) {
+        if (isE23(s, b)) continue;
+        expect(mu(r.state, b), `${t.bps?.why} ${t.from}-${t.to} bar ${b}`).toBeGreaterThanOrEqual(mu(s, b) - 1e-9);
+      }
+      s = r.state;
+      void x;
+    }
+    void end;
   });
 });

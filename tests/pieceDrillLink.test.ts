@@ -12,10 +12,18 @@ import { whyOf, WHY_WORD } from '../src/engine/workout2';
 import { techLevel } from '../src/engine/ladderFacts';
 import { TAG_FAMILY } from '../src/engine/library/schema';
 import { familyOfLevel } from '../src/engine/techniqueAreas';
-import type { PlanState } from '../src/engine/piece/coach';
+import type { PlanState, RepLog } from '../src/engine/piece/coach';
 
 const fig = (o: Partial<Figure> = {}): Figure => ({ from: 4, to: 7, hand: 'L', tag: 'alberti', family: 'accomp', nps: 3.5, key: 7, minor: false, tier: 3, conf: 1, ...o });
-const plan = (o: Partial<PlanState> = {}) => ({ done: false, trouble: {}, ...o }) as Pick<PlanState, 'trouble' | 'bps' | 'done'>;
+type P = Pick<PlanState, 'log' | 'bps' | 'done' | 'chunks'>;
+const plan = (o: Partial<P> = {}): P => ({ done: false, log: [], chunks: [], ...o });
+// SPEC-PRACTICE-LOOP P5: the trouble memory is derived from the log (coach.troubleOf) — a bar that broke (2+ wrong notes)
+// in a missed take on each of `days`, then `cleans` clean takes over it
+const troubleLog = (bars: number[], days: string[], cleans = 0): RepLog[] => [
+  ...days.map((d) => ({ at: `${d}T10:00:00.000Z`, chunk: 'c0', tempo: 80, acc: 0.7, clean: false, bar: bars[0], be: Object.fromEntries(bars.map((b) => [b, 3])), from: Math.min(...bars), to: Math.max(...bars) })),
+  ...Array.from({ length: cleans }, (_, k) => ({ at: `2026-12-03T10:0${k}:00.000Z`, chunk: 'c0', tempo: 80, acc: 1, clean: true, from: Math.min(...bars), to: Math.max(...bars) })),
+];
+const DAYS = ['2026-12-01', '2026-12-02'];
 
 describe('the figure → drill table', () => {
   it('every detector tag has a drill level, in the tag’s own family', () => {
@@ -34,18 +42,16 @@ describe('pieceDrillLinks', () => {
     expect(l.startNps).toBeCloseTo(LINK_START * 3.5, 2);
   });
   it('a passage over ≥ 2 trouble bars (failed on ≥ 2 days, < 3 cleans since) is a trouble link, listed first', () => {
-    const t = { fails: 4, clean: 0, days: ['2026-12-01', '2026-12-02'] };
-    const ls = pieceDrillLinks(plan({ trouble: { 5: t, 6: t } }), [fig({ from: 0, to: 2, tag: 'scales', family: 'scales', hand: 'R' }), fig()]);
+    const ls = pieceDrillLinks(plan({ log: troubleLog([5, 6], DAYS) }), [fig({ from: 0, to: 2, tag: 'scales', family: 'scales', hand: 'R' }), fig()]);
     expect(ls[0]).toMatchObject({ levelId: 'accomp-1', trouble: true });
     expect(ls[1].trouble).toBe(false);
     // one trouble bar, or bars cleaned 3 times since: not trouble
-    expect(pieceDrillLinks(plan({ trouble: { 5: t } }), [fig()])[0].trouble).toBe(false);
-    expect(pieceDrillLinks(plan({ trouble: { 5: { ...t, clean: 3 }, 6: { ...t, clean: 3 } } }), [fig()])[0].trouble).toBe(false);
+    expect(pieceDrillLinks(plan({ log: troubleLog([5], DAYS) }), [fig()])[0].trouble).toBe(false);
+    expect(pieceDrillLinks(plan({ log: troubleLog([5, 6], DAYS, 3) }), [fig()])[0].trouble).toBe(false);
   });
   it('a learned piece links only its slipping passages', () => {
-    const t = { fails: 4, clean: 0, days: ['2026-12-01', '2026-12-02'] };
     expect(pieceDrillLinks(plan({ done: true }), [fig()])).toEqual([]);
-    expect(pieceDrillLinks(plan({ done: true, trouble: { 4: t, 5: t } }), [fig()])).toHaveLength(1);
+    expect(pieceDrillLinks(plan({ done: true, log: troubleLog([4, 5], DAYS) }), [fig()])).toHaveLength(1);
   });
   it('the piece page’s list: one line per drill and key, at most 3', () => {
     const ls = pieceDrillLinks(plan(), [fig(), fig({ from: 10, to: 12 }), fig({ key: 2, from: 20, to: 21 }), fig({ tag: 'scales', family: 'scales' }), fig({ tag: 'octaves', family: 'advanced' })]);

@@ -21,7 +21,7 @@ import { windowParts, windowsOf } from './pieceDifficulty';
 import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
-import { floorOf, repClean, reviewDue, withFloors, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { floorOf, LEGACY_CHUNK_KEYS, LEGACY_PLAN_KEYS, repClean, reviewDue, withFloors, type Chunk, type CoachEvent, type LegacyPlanFields, type PlanState, type RepResult, type Task } from './coach';
 import { ownResolve, type OwnPlan } from '../challenge';
 import { roleOfWhy, stateOfWhy, type LoopDecision, type LoopState } from '../practice/loop';
 
@@ -116,15 +116,49 @@ export function chalWindows(p: Piece, target: number): [number, number, number, 
  *  it too (BpsState.rev). */
 export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done;
 
-/** A plan still carrying a classic coach's session field (SPEC-PRACTICE-LOOP §7). */
-export const hasClassic = (s: PlanState): boolean =>
-  !!(s.warm?.length || s.troubleQueue?.length || s.loop || s.burst || s.focus || s.spot || (s.trouble && Object.keys(s.trouble).length) || s.upsInRow || s.repsOnCursor || s.totalUps);
-/** The plan without the classic coach's session fields (the scheduler is their one source of truth; the trouble memory is
- *  derived from the log, coach.troubleOf). Pure. */
+/** A plan (or one of its chunks) still carrying a field of the classic coach (SPEC-PRACTICE-LOOP §7, deleted in P5). */
+export const hasClassic = (s: PlanState): boolean => {
+  const x = s as PlanState & LegacyPlanFields;
+  return LEGACY_PLAN_KEYS.some((k) => x[k] !== undefined) || s.chunks.some((c) => LEGACY_CHUNK_KEYS.some((k) => k in c));
+};
+/**
+ * The plan without the classic coach's fields (SPEC-PRACTICE-LOOP P5, the migration on read). The one thing they held
+ * that the loop still needs is logged where it belongs: a stored full-run day (`fullRuns`) marks its run in the log
+ * (RepLog.full — the last clean whole-piece take at the target of that day, or of the day before or after: the plan's
+ * day is local, the log's UTC), so fullRunsOf derives it; the trouble memory is read by adoptBalanced before this (a
+ * fresh adoption's estimates), then derived from the log (coach.troubleOf). History is otherwise untouched. Pure.
+ */
 export function dropClassic(s: PlanState): PlanState {
-  const out: PlanState = { ...s, warm: [], loop: null, focus: null, burst: null, troubleQueue: [], upsInRow: 0, repsOnCursor: 0, totalUps: 0 };
-  delete out.spot;
-  delete out.trouble;
+  const x = s as PlanState & LegacyPlanFields;
+  const out = { ...s } as PlanState & LegacyPlanFields;
+  for (const k of LEGACY_PLAN_KEYS) delete out[k];
+  out.chunks = s.chunks.map((c) => {
+    if (!LEGACY_CHUNK_KEYS.some((k) => k in c)) return c;
+    const y = { ...c } as Chunk & Record<string, unknown>;
+    for (const k of LEGACY_CHUNK_KEYS) delete y[k];
+    return y;
+  });
+  const days = (x.fullRuns ?? []).filter((d) => !s.log.some((l) => l.full === d));
+  if (days.length) {
+    const end = Math.max(...s.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').map((c) => c.to));
+    const log = [...s.log];
+    const shift = (d: string, n: number) => {
+      const t = Date.parse(`${d}T00:00:00Z`);
+      return Number.isFinite(t) ? new Date(t + n * 86_400_000).toISOString().slice(0, 10) : d;
+    };
+    for (const d of days) {
+      const near = [d, shift(d, -1), shift(d, 1)];
+      for (let i = log.length - 1; i >= 0; i--) {
+        const l = log[i];
+        const from = l.from ?? s.chunks.find((c) => c.id === l.chunk)?.from;
+        const to = l.to ?? s.chunks.find((c) => c.id === l.chunk)?.to;
+        if (l.full || !l.clean || l.chal || l.own || from !== 0 || to !== end || l.tempo < s.target || !near.includes(l.at.slice(0, 10))) continue;
+        log[i] = { ...l, full: d };
+        break;
+      }
+    }
+    out.log = log;
+  }
   return out;
 }
 
@@ -133,6 +167,8 @@ export function dropClassic(s: PlanState): PlanState {
  * element prefix (e.g. `piece:<id>`).
  */
 export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanState {
+  // the classic coach's trouble memory of a plan stored before the loop (read once below, by a fresh adoption)
+  const legacyTrouble = (s0 as PlanState & LegacyPlanFields).trouble;
   // the musical floor per bar (owner 2026-12-09): added on read to a plan stored without it, and the scheduler's copy
   let s = withFloors(s0, p);
   // a teacher's "no challenges" for this piece (SPEC-PRACTICE-LOOP §3.6.8, Q12) travels with the plan into the scheduler
@@ -140,6 +176,8 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
   // SPEC-PRACTICE-LOOP P5 (§7, no two layers): a stored plan on the scheduler drops the classic coach's session fields it
   // may still carry (a warm-up queue, the trouble queue and memory, a loop, a burst, a focus, the spot, the step counters)
   if (s.bps && hasClassic(s)) s = dropClassic(s);
+  // a plan born with the default learner-rate element takes the screen's (its first open)
+  if (s.bps && item !== 'piece' && s.bps.rateItem === 'piece') s = { ...s, bps: { ...s.bps, rateItem: item } };
   if (s.bps) {
     const old0 = reviveBps(s.bps);
     const fl = s.barFloor ? marr(old0, [...s.barFloor]) : null;
@@ -148,7 +186,7 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
     // the challenge's material windows (SPEC-PRACTICE-LOOP §3.6.3), derived from the piece once
     const bps = bps0.chalWin ? bps0 : { ...bps0, chalWin: chalWindows(p, s.target) };
     // the units that opened with it are open on the screens too
-    return bps === old0 ? (s === s0 ? s : { ...s, bps }) : bps === old ? { ...s, bps } : syncChunks({ ...s, bps, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })) });
+    return bps === old0 ? (s === s0 ? s : { ...s, bps }) : bps === old ? { ...s, bps } : syncChunks({ ...s, bps, chunks: s.chunks.map((c) => ({ ...c })) });
   }
   // (a learned piece is adopted too — its review runs are evidence in the one scheduler state, SPEC-PRACTICE-LOOP P5; a
   //  backward-chaining plan too, over the piece mirrored: its opening order runs from the last unit — BpsState.rev)
@@ -246,7 +284,7 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
   // the trouble memory: a bar that kept failing sits a little lower (its fails beyond its clean passes since; both passes
   // of a written bar: the worse one, once)
   const trouble = new Map<number, number>();
-  for (const [k, t] of Object.entries(s.trouble ?? {})) trouble.set(cb(Number(k)), Math.max(trouble.get(cb(Number(k))) ?? 0, Math.min(3, t.fails - t.clean)));
+  for (const [k, t] of Object.entries(legacyTrouble ?? {})) trouble.set(cb(Number(k)), Math.max(trouble.get(cb(Number(k))) ?? 0, Math.min(3, t.fails - t.clean)));
   for (const [b, net] of trouble) {
     const e = st.est[b];
     if (!e || e.t < 0) continue;
@@ -381,7 +419,7 @@ function chunkFor(s: PlanState, t: BpsTake, out: BpsTake): { id: string; kind: T
 function ensureChunk(s: PlanState, id: string, kind: Task['kind'], from: number, to: number, tempo: number) {
   if (s.chunks.some((c) => c.id === id)) return;
   const k = kind === 'seam' ? 'seam' : 'join';
-  s.chunks.push({ id, kind: k, from, to, tempo, status: 'open', recent: [], fails: 0, downs: 0, best: 0 });
+  s.chunks.push({ id, kind: k, from, to, tempo, status: 'open', best: 0 });
 }
 
 /**
@@ -423,11 +461,11 @@ const remaining = (st: BpsState) => Math.max(0, st.sess.budget - st.sess.elapsed
 /**
  * SPEC-PRACTICE-LOOP §3.7: the task at the learner's own tempo — `steps` metronome marks above (+) or below (−) the
  * scheduler's ask (the one resolver, ../challenge.ts ownResolve), capped at 120 % of the piece's target. Only a plain
- * timed take of a balanced plan (never an untimed pass, a burst, a warm-up, a review run, a challenge or its follow-up);
+ * timed take of a balanced plan (never an untimed pass, a review run, a challenge or its follow-up);
  * while the session's first visit (the cold take) is due the scheduler's tempo is used (`plan.kind` 'measure'). Pure.
  */
 export function pieceOwnTask(s: PlanState, task: Task, steps: number): { task: Task; plan: OwnPlan } {
-  const plain = !!s.bps && !!task.bps && task.spot !== 'free' && !task.bps?.chal && task.kind !== 'burst' && task.kind !== 'warm' && task.kind !== 'review';
+  const plain = !!s.bps && !!task.bps && task.spot !== 'free' && !task.bps?.chal && task.kind !== 'review';
   const plan = ownResolve({ coach: task.tempo, steps, target: s.target, plain, measuring: !!s.bps && !s.bps.sess.firstVisitDone });
   if (!s.bps || !task.bps || (plan.kind !== 'fast' && plan.kind !== 'slow')) return { task, plan };
   const [ef, et] = mspan(s.bps, task.from, task.to);
@@ -539,15 +577,9 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   // the chunks' records (the screens, the summary, the progress views)
   const base = bases(s);
   if (clean && !untimed && own?.kind !== 'slow') {
-    for (const c of base) if (c.from >= task.from && c.to <= task.to) {
-      c.best = Math.max(c.best, task.tempo);
-      c.cleans = (c.cleans ?? 0) + 1;
-    }
+    for (const c of base) if (c.from >= task.from && c.to <= task.to) c.best = Math.max(c.best, task.tempo);
     const own = s.chunks.find((c) => c.id === task.chunk);
-    if (own) {
-      own.best = Math.max(own.best, task.tempo);
-      own.cleans = (own.cleans ?? 0) + 1;
-    }
+    if (own) own.best = Math.max(own.best, task.tempo);
   }
   syncChunks(s);
   // (a unit of later passes is not new material: it opens with its originals, no "next part" line)
@@ -625,12 +657,6 @@ export function balancedDay(s: PlanState, day: string, o: { pace?: number; sessi
   }
   eng.endSession(closingQualifies(s));
   eng.startSession(Number.isFinite(d) ? d : st.day + 1, o.sessionSec ?? BALANCED_SESSION_SEC);
-  // (a plan on the scheduler carries no classic session fields: adoptBalanced drops them, SPEC-PRACTICE-LOOP P5)
-  if (hasClassic(s)) {
-    Object.assign(s, dropClassic(s));
-    delete s.spot;
-    delete s.trouble;
-  }
   syncChunks(s);
 }
 
@@ -644,7 +670,7 @@ function closingQualifies(s: PlanState): boolean {
 
 /** The untimed pass of the current visit (pure). */
 export function balancedFree(s0: PlanState, acc: number, stopped = false): { state: PlanState; events: CoachEvent[] } {
-  const s: PlanState = { ...s0, chunks: s0.chunks.map((c) => ({ ...c, recent: [...c.recent] })) };
+  const s: PlanState = { ...s0, chunks: s0.chunks.map((c) => ({ ...c })) };
   const ev: CoachEvent[] = [];
   const t = balancedTask(s0);
   balancedRep(s, t, { acc, timingOk: true, stopped }, repClean({ acc, timingOk: true, stopped }), ev);
@@ -669,7 +695,7 @@ export function balancedDefer(s0: PlanState): { state: PlanState; ok: boolean } 
   const eng = engineOf(st);
   eng.next(remaining(st));
   if (!eng.defer()) return { state: s0, ok: false };
-  const s: PlanState = { ...s0, bps: st, chunks: s0.chunks.map((c) => ({ ...c, recent: [...c.recent] })) };
+  const s: PlanState = { ...s0, bps: st, chunks: s0.chunks.map((c) => ({ ...c })) };
   const t = balancedTask(s);
   ensureChunk(s, t.chunk, t.kind, t.from, t.to, t.tempo);
   return { state: s, ok: true };
