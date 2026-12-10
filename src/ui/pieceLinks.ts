@@ -4,7 +4,7 @@
 // passages that keep slipping. Pure over the stored pieces.
 
 import type { StoredPiece } from '../storage/pieceStore';
-import { pieceDrillLinks, type PieceLink } from '../engine/piece/drillLink';
+import { pieceDrillLinks, type DrillReach, type PieceLink } from '../engine/piece/drillLink';
 import { pieceFigures } from '../engine/repertoireArea';
 import { pieceInstrument } from '../engine/piece/instrument';
 import { daysSince } from '../engine/drills/select';
@@ -17,20 +17,21 @@ export interface PieceLinkOf extends PieceLink {
   title: string;
 }
 
-/** The links of one stored piece (its figures: the library table, or an upload's own notes). */
-export function linksOfPiece(sp: StoredPiece): PieceLink[] {
+/** The links of one stored piece (its figures: the library table, or an upload's own notes); with the learner's reach
+ *  (drillLink.drillReach) each opens a stage the learner has reached. */
+export function linksOfPiece(sp: StoredPiece, reach?: DrillReach): PieceLink[] {
   const inst = pieceInstrument(sp.instrument).id === 'guitar' ? 'guitar' : 'piano';
-  return pieceDrillLinks(sp.plan, pieceFigures(sp), { instrument: inst });
+  return pieceDrillLinks(sp.plan, pieceFigures(sp), { instrument: inst, ...(reach ? { reach } : {}) });
 }
 
 /** Every piece in progress' links (trouble first), for one instrument. */
-export function pieceLinksOf(ps: readonly StoredPiece[], today: string, instrument: 'piano' | 'guitar' = 'piano'): PieceLinkOf[] {
+export function pieceLinksOf(ps: readonly StoredPiece[], today: string, instrument: 'piano' | 'guitar' = 'piano', reach?: DrillReach): PieceLinkOf[] {
   const out: PieceLinkOf[] = [];
   for (const sp of ps) {
     if ((pieceInstrument(sp.instrument).id === 'guitar' ? 'guitar' : 'piano') !== instrument) continue;
     const last = sp.plan.log?.length ? sp.plan.log[sp.plan.log.length - 1].at.slice(0, 10) : sp.addedAt.slice(0, 10);
     if (daysSince(last, today) > LINK_RECENT_DAYS) continue;
-    for (const l of linksOfPiece(sp)) out.push({ ...l, pieceId: sp.id, title: sp.piece.title });
+    for (const l of linksOfPiece(sp, reach)) out.push({ ...l, pieceId: sp.id, title: sp.piece.title });
   }
   return out.sort((a, b) => Number(b.trouble) - Number(a.trouble));
 }

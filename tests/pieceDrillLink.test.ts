@@ -2,9 +2,11 @@
 // picks in the one selection engine ("used in your piece"), a slipping passage more so; never forced.
 //   TZ=UTC npx vitest run tests/pieceDrillLink.test.ts
 import { describe, expect, it } from 'vitest';
-import { FIGURE_DRILL, LINK_START, linkLines, pieceDrillLinks } from '../src/engine/piece/drillLink';
+import { drillReach, FIGURE_DRILL, LINK_START, linkLines, pieceDrillLinks } from '../src/engine/piece/drillLink';
 import { FIGURE_TAGS, type Figure } from '../src/engine/piece/passageFigures';
-import { pieceLinkBonus, PIECE_LINK_BONUS, PIECE_TROUBLE_BONUS } from '../src/engine/drills/select';
+import { pieceLinkBonus, pieceLinkBonuses, PIECE_LINK_BONUS, PIECE_TROUBLE_BONUS } from '../src/engine/drills/select';
+import { libraryItem } from '../src/content/classicalLibrary';
+import { figuresOfLibrary } from '../src/engine/library/techSpans';
 import { pickCells, type CandCell } from '../src/engine/dailyAllocation';
 import { whyOf, WHY_WORD } from '../src/engine/workout2';
 import { techLevel } from '../src/engine/ladderFacts';
@@ -75,6 +77,38 @@ describe('the one selection engine: a piece in progress makes its figures’ dri
   it('never forced: a cell the gate did not offer stays out, link or not', () => {
     const cands = [{ ...cell('alb-G', 'accomp', 7, 2), offered: false }, cell('alb-C', 'accomp', 0, 1)];
     expect(pickCells(cands, 'solo', 10, { day: '2026-12-10', pieceLinks: [{ family: 'accomp', key: 7, minor: false, trouble: true }] })).toEqual(['alb-C']);
+  });
+  it('the stage choice: a link with stages boosts only the closest stage present, never one above it or another figure', () => {
+    const link = { family: 'scales', key: 0, minor: false, trouble: false, stages: ['scales-10', 'scales-9', 'scales-8', 'scales-3', 'scales-1'] };
+    const c = (id: string, level: string, root = 0) => ({ id, fam: 'scales', root, minor: false, level });
+    // scales-8 is the closest stage present: it alone gets the bonus; scales-12 (jazz, above the passage) and scales-1 do not
+    const b = pieceLinkBonuses([link], [c('a', 'scales-1'), c('b', 'scales-8'), c('d', 'scales-12'), c('e', 'scales-8', 7)]);
+    expect([...b.entries()]).toEqual([['b', PIECE_LINK_BONUS]]);
+    // the per-candidate form: a level outside the stages never, one of them yes
+    expect(pieceLinkBonus([link], 'scales', 0, false, 'scales-12')).toBe(0);
+    expect(pieceLinkBonus([link], 'scales', 0, false, 'scales-3')).toBe(PIECE_LINK_BONUS);
+    // a link without stages (or a cell without a level): the family, as before
+    expect(pieceLinkBonuses([{ ...link, stages: undefined }], [c('a', 'scales-1'), c('d', 'scales-12')]).size).toBe(2);
+    expect(pieceLinkBonus([link], 'scales', 0, false)).toBe(PIECE_LINK_BONUS);
+  });
+  it('pickCells: the cell of the passage’s stage comes before the family’s other cells in the key', () => {
+    const at = (key: string, level: string, i: number): CandCell => ({ ...cell(key, 'scales', 0, i), level, rung: level });
+    const cands = [at('s1', 'scales-1', 1), at('s12', 'scales-12', 2), at('s8', 'scales-8', 3)];
+    const links = pieceDrillLinks(plan(), [fig({ tag: 'scales', family: 'scales', key: 0, tier: 5 })]);
+    expect(links[0].stages[0]).toBe('scales-9');
+    expect(pickCells(cands, 'solo', 5, { day: '2026-12-10' })[0]).toBe('s1');
+    expect(pickCells(cands, 'solo', 5, { day: '2026-12-10', pieceLinks: links })[0]).toBe('s8');
+  });
+  it('Mozart K. 545 i: the Level-7 scale run opens the 4-octave scales stage, a fresh learner the first stage (the gate)', () => {
+    const figs = figuresOfLibrary(libraryItem('mozart-545-i')!);
+    const run = pieceDrillLinks(plan(), figs).find((l) => l.tag === 'scales' && l.tier === 7 && !l.minor)!;
+    expect(run.levelId).toBe('scales-10');
+    const fresh = pieceDrillLinks(plan(), figs, { reach: drillReach({}, 'fifths-up', {}) }).find((l) => l.from === run.from && l.tag === 'scales')!;
+    expect(fresh.levelId).toBe('scales-1');
+    const along = pieceDrillLinks(plan(), figs, { reach: drillReach({}, 'fifths-up', { scales: 10 }) }).find((l) => l.from === run.from && l.tag === 'scales')!;
+    expect(along.levelId).toBe('scales-10');
+    const part = pieceDrillLinks(plan(), figs, { reach: drillReach({}, 'fifths-up', { scales: 9 }) }).find((l) => l.from === run.from && l.tag === 'scales')!;
+    expect(part.levelId).toBe('scales-9');
   });
   it('a block holding one says why: "Used in your piece"', () => {
     expect(whyOf({ kind: 'rung', rung: 'r', group: 'major', axis: 'solo', cells: ['x'], piece: true })).toBe('piece');

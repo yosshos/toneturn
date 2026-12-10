@@ -33,6 +33,8 @@ import {
   lagOf,
   paceOf,
   pickCells,
+  cellPieceBonuses,
+  cellPool,
   recommendedMinimum,
   sessionOrder,
   styleGroupOf,
@@ -61,7 +63,7 @@ import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { axisOf as voiceAxisDef } from '../engine/axes';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { localDayOf } from '../engine/localDay';
-import { nextVisit, pieceLinkBonus, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
+import { nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 
 const COVER_KEY = 'toneturn.daCover';
 export function loadCover(): CoverLog {
@@ -348,7 +350,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
     const home = cellAxis(c.course, cell);
     const it0 = cellItem(cell, inst, licks);
     const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`);
-    return { ...(placedBelow ? { placed: true } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !restStyle && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    return { ...(placedBelow ? { placed: true } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !restStyle && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
@@ -387,7 +389,9 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
       const first = ks.length ? cellsByKey.get(ks[0]) : undefined;
       if (!first) return null;
       // §2.9 (c): a block holding a drill of a piece in progress says so ("Used in your piece")
-      const piece = ks.some((k) => { const x = cands.find((y) => y.key === k); return !!x && pieceLinkBonus(c.pieceLinks, x.fam, x.root, x.group === 'minor') > 0; });
+      // (the same stage choice as the pick's bonus: the closest stage of each link in the area's pool)
+      const bonus = c.pieceLinks?.length ? cellPieceBonuses(cellPool(cands, axis, c.day), c.pieceLinks) : null;
+      const piece = !!bonus && ks.some((k) => (bonus.get(k) ?? 0) > 0);
       return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}) }, picked: ks };
     },
     warmTarget: (ks) => ({ kind: 'rubato', cells: ks }),
