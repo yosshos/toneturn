@@ -356,6 +356,7 @@
   },
   "courseKeyedLiteral": {
    "engine/badgeCatalog.ts": 18,
+   "engine/challenge.ts": 1,
    "engine/channelPlan.ts": 2,
    "engine/courseSocial.ts": 1,
    "engine/drills/harrisLineDrills.ts": 4,

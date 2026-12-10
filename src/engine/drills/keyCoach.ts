@@ -12,7 +12,8 @@
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
-import { CHAL_GAP, chalDue, chalTarget } from '../challenge';
+import { CHAL_CAP, CHAL_GAP, chalClose, chalDue, chalEnd, chalGrade, chalOpen, type ChalEpisode } from '../challenge';
+import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda } from './chalDrill';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
@@ -185,7 +186,7 @@ export interface KsState {
   /** SPEC-CLIMB-SYNC §2: the challenge takes — the take number of the last one, eligible takes counted, challenges had,
    *  missed ones per comfort kind, the tidy streak per rung, the pending one (the pulse to go back to), and this session's
    *  ceilings per comfort kind (the lowest missed challenge). */
-  chal?: { seed: number; lastAt: number; eligible: number; had: number; fails: Record<string, number>; tidy: Record<string, number>; pending: Pulse | null; ceil: Record<string, number> };
+  chal?: { seed: number; lastAt: number; eligible: number; had: number; fails: Record<string, number>; tidy: Record<string, number>; pending: Pulse | null; ceil: Record<string, number>; /** SPEC-PRACTICE-LOOP §3.6: the hazard's clock, the session's last timed verdicts, the graded edge under each ceiling (nps), the episode in flight and a follow-up's number. */ lastMs?: number; recent?: boolean[]; edge?: Record<string, number>; ep?: ChalEpisode; follow?: number };
   /** Owner 2026-12-06: where each comfort kind's start this session came from (comfortStart), and the start of the stage
    *  item entered last — the brief's one line when a new exercise starts under the one just played. */
   why?: Record<string, StartWhy>;
@@ -283,7 +284,7 @@ export function isRaise(a: { nps: number; thin?: ThinClick }, b: { nps: number; 
   return Math.abs(b.nps - a.nps) <= 1e-6 && lad.indexOf(b.thin ?? 'all') > lad.indexOf(a.thin ?? 'all');
 }
 
-export { CHAL_FAILS, CHAL_GAP, CHAL_MAX, CHAL_P, CHAL_SECOND_MIN, CHAL_SURE, CHAL_TAIL_MIN, chalWindowOk } from '../challenge';
+export { CHAL_FAILS, CHAL_GAP, CHAL_TAIL_MIN, CHAL_TAU0, chalHazard, chalTau } from '../challenge';
 
 const lv = (fam: FamilyDef, c: CoachState): LevelDef => fam.levels[c.step];
 const inf = (l: LevelDef): StageInfo => l.stage!;
@@ -1001,7 +1002,7 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const drill = k ? withThin(drill0, k) : drill0;
   // review round 2 S-a: a known rung's warm-up and a review (warmLeft, under the best) are saved as warm takes (takeKindOf):
   // no evidence of the tempo reached, never in the pass log
-  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(ks.stretchRun ? { stretch: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? (ks.coldCheck.plain ? {} : { coldCheck: true }) : ks.warmLeft > 0 ? { warm: true, ...(ks.warmTo ? { declared: true } : {}) } : {}) };
+  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true, ...(ks.chal.follow ? { follow: ks.chal.follow } : {}) } : {}), ...(ks.stretchRun ? { stretch: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? (ks.coldCheck.plain ? {} : { coldCheck: true }) : ks.warmLeft > 0 ? { warm: true, ...(ks.warmTo ? { declared: true } : {}) } : {}) };
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
@@ -1236,7 +1237,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const octOnly = noPen && (!!m.octave?.only || !!m.oneHand);
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
-  const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
+  const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil }, edge: { ...(ks0.chal.edge ?? {}) }, recent: [...(ks0.chal.recent ?? [])] } } : {}) };
   const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed && !take.challenge ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars, take.nps ?? m.nps) } : {}) };
   // the item's miss memory (KsState.missAt): a timed take not clean holds every later ask of the item at or under it; a
   // clean take clears it (the raw verdict: a held "almost" or a held miss is not clean either)
@@ -1588,7 +1589,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const chal = (ks.chal ??= { seed: c.startedAt, lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: {}, pending: null, ceil: {} });
     const pend = chal.pending;
     chal.pending = null;
-    chal.tidy[s.rung] = clean && q >= 0.6 ? (chal.tidy[s.rung] ?? 0) + 1 : 0;
+    const follow0 = chal.follow ?? 0;
+    delete chal.follow;
+    if (!pend) {
+      chal.tidy[s.rung] = clean && q >= 0.6 ? (chal.tidy[s.rung] ?? 0) + 1 : 0;
+      chal.recent = [...(chal.recent ?? []), clean].slice(-10);
+    }
     /** SPEC-CLIMB-SYNC §1: the graded next pulse after a clean take at `at`. */
     const upFrom = (x: number, p: number) => gradedUp(x, p, q, ctxOf({ best: ks.bestAt?.[ckey], start: ks.dayStart![s.rung] }, d));
     // §2.4 (review 1): any clean take at or above a ceiling clears it (the session's and the item's)
@@ -1602,25 +1608,59 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     }
     pulse: {
     if (pend) {
-      chal.lastAt = c.takes;
+      // the episode's grade (SPEC-PRACTICE-LOOP §3.6.4), in the drill's own ♩ (nps × 60 / notes a beat)
+      const npbD = Math.max(0.25, notesPerBeat(d));
+      const tgt = itemTargetBpm(d) || (at * 60) / npbD;
+      const ep0 = chal.ep ?? chalOpen({ bpm: Math.round((at * 60) / npbD), u: Math.log((at * 60) / npbD / tgt), dE: 0, dM: 0, d: 0, pc: 0.45, nuEff: 3 }, { module: 'keySession', mat: d.itemId, area: chalAreaOf(chalInstOf(d)), base: (pend.nps * 60) / npbD, target: tgt, lam: 0 });
+      const g = chalGrade({ ...ep0, uc: Math.log((at * 60) / npbD / ep0.target) }, chalTakeOf(m, d.meter));
+      delete chal.ep;
+      if (!clean && !g.done && g.next) {
+        // a near miss: a follow-up strictly between the base and this try, at once (the same episode)
+        chal.ep = g.ep;
+        chal.follow = follow0 + 1;
+        chal.pending = pend;
+        setPulse(fam, c, (g.next * npbD) / 60, pend.per === 3 ? 2 : pend.per, true);
+        // (the marks: never at or over the try just missed, never at or under the pulse it rose from)
+        if (ks.nps >= at - 1e-6 || ks.nps <= pend.nps + 1e-6) {
+          chal.pending = null;
+          delete chal.ep;
+          delete chal.follow;
+        } else {
+          // (the tempo chip says "Again a little slower: ♩N", chalFollowLabel)
+          dir = ['chalFollow'];
+          tempo = true;
+          break pulse;
+        }
+      }
+      if (chal.pending === null) {
+        chalEnd(chal, c.takes, now, d.itemId, 'keySession');
+        chalClose(g.ep, g, now);
+      }
       if (clean) {
         // §2.4: clean — this is the level now; a ceiling at or under it goes
         headX = 'newLevel';
       } else {
-        // §2.4: missed — back to the pulse before it, nothing counted; the ceiling is noted (session and item)
-        chal.fails[ckey] = (chal.fails[ckey] ?? 0) + 1;
-        chal.ceil[ckey] = Math.min(chal.ceil[ckey] ?? Infinity, at);
-        const it = items[d.itemId] ?? newItem(d);
+        // missed — back to the pulse before it, nothing counted; a big miss counts toward the day's limit; the ceiling
+        // (the lowest missed try and its graded edge) is noted (session and item)
+        if (g.big) chal.fails[ckey] = (chal.fails[ckey] ?? 0) + 1;
         const npb = notesPerBeat(d);
+        const cm = g.ceil ? (g.ceil.m * npb) / 60 : at;
+        const ce = g.ceil ? (g.ceil.e * npb) / 60 : pend.nps;
+        if (g.ceil) {
+          chal.ceil[ckey] = Math.min(chal.ceil[ckey] ?? Infinity, cm);
+          chal.edge = { ...(chal.edge ?? {}), [ckey]: ce };
+        }
+        const it = items[d.itemId] ?? newItem(d);
         // a ceiling the clean tempo already passed is replaced (review 1)
         const passed = !!it.ceil && (it.cleanBpm * npb) / 60 >= it.ceil.nps - 1e-6;
         // a miss under the item's own best is today's ceiling only (review 3): the item keeps ceilings above its best
-        const underBest = (it.cleanBpm * npb) / 60 >= 0.98 * at;
-        if (!underBest && (!it.ceil || passed || at < it.ceil.nps || now - Date.parse(it.ceil.at) > CEIL_MS)) saveMark({ ...it, ceil: { nps: Math.round(at * 100) / 100, at: new Date(now).toISOString(), npb } });
+        const underBest = (it.cleanBpm * npb) / 60 >= 0.98 * cm;
+        if (g.ceil && !underBest && (!it.ceil || passed || cm < it.ceil.nps || now - Date.parse(it.ceil.at) > CEIL_MS)) saveMark({ ...it, ceil: { nps: Math.round(cm * 100) / 100, at: new Date(now).toISOString(), npb, e: Math.round(ce * 100) / 100 } });
         ks.lastBy[ck] = pend.nps;
         ks.stepTakes = Math.max(0, ks.stepTakes - 1);
         setPulse(fam, c, pend.nps, pend.per === 3 ? 2 : pend.per, true);
-        dir = ['backTo'];
+        // a localized miss (§3.6.4): the bars that broke are marked before the way back
+        dir = g.g === 'local' ? ['chalSpot', 'backTo'] : ['backTo'];
         tempo = true;
         break pulse;
       }
@@ -1755,7 +1795,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         // one tempo rule (tempoRule.ts): every miss drops by the measured amount; the second one is the step back
         if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(Math.max(0.5, gradeDrop(ks.nps, ks.per)), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
+          // I25: a range / coordination stage entered at a comfort tempo above its own target, nothing clean on it yet,
+          // steps back to that target (four octaves entered at ♩144 for a ♩90 target: limited at ♩132 otherwise)
+          const own = targetNps(level, d);
+          const drop = Math.max(0.5, gradeDrop(ks.nps, ks.per));
+          if (stepBack(ks.clean === 0 && drop > own + 1e-6 ? own : drop, ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
           else if (!floorMiss()) dir = ['noRush'];
         } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(Math.max(0.5, gradeDrop(ks.nps, ks.per)), ks.per)) dir = ['again'];
       }
@@ -1864,7 +1908,13 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           } else if (!dropTo(gradeDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
         } else if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(gradeDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) ks.start = ks.nps;
+          // I25 (never hold back an advanced player): a stage entered above its own target (the other hand's tempo, the
+          // item's own tempo elsewhere) and missed twice there with nothing clean on it yet steps back to its target, not
+          // one notch — two notches more and the limit came above the tempo the stage asks for (an expert's left hand,
+          // entered at ♩96 for a ♩75 target, left "your best for now" at ♩88 without one take at the target)
+          const own = targetNps(level, d);
+          const drop = gradeDrop(at, per === 3 ? 2 : per);
+          if (stepBack(!g && drop > own + 1e-6 ? own : drop, per === 3 ? 2 : per)) ks.start = ks.nps;
           else if (!floorMiss()) dir = ['noRush'];
         } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(gradeDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
       }
@@ -1883,15 +1933,36 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (s1.code === 'run' || l !== take.level || c.spec !== take.spec || take.probe || ch.pending) return;
     const d1 = stageDrill(l, c.spec);
     const k1 = comfortKey(d1);
-    // the one cadence (../challenge.ts chalDue): counts the eligible take and, on yes, the challenge (had, lastAt)
-    if (!chalDue(ch, { module: 'keySession', tidy: ch.tidy[s1.rung] ?? 0, takes: c.takes, fails: ch.fails[k1] ?? 0, seed: ch.seed, startedAt: c.startedAt, now, minutes: minutesOf(c) })) return;
+    // (never on a variation's first take, nor before the item's measuring take of the day)
+    if (take.variation || ks.coldCheck) return;
     const at = take.nps ?? ks.nps;
     const per0 = take.play?.per ?? ks.per;
+    // the size (SPEC-PRACTICE-LOOP §3.6.3) in the drill's own ♩: the item's evidence (its stored takes through the shared
+    // estimator, plus today's clean take) and the material (notes a second, λ, the instrument)
+    const npb1 = Math.max(0.25, notesPerBeat(d1));
+    const base = (at * 60) / npb1;
+    const tgt = itemTargetBpm(d1) || base;
+    const cn = ceilOf(c, d1, items, now);
+    const ce = ch.edge?.[k1] ?? items[d1.itemId]?.ceil?.e;
+    const sz = drillChalSize(d1, { base, target: tgt, st: items[d1.itemId], now, extra: [{ bpm: base, clean: true, at: now }], ceil: cn > 0 ? { m: (cn * 60) / npb1, e: ce ? (ce * 60) / npb1 : base } : null, pace: c.pace });
+    if (!sz.bpm) return;
+    // I24: the marks a challenge must clear (two above the take, one above the climb's next pulse) fit under 120 % of the
+    // target — else no room for one here (the screenshot of 2026-12-10: ♩92 over a ♩76 target, the grid's next mark)
+    const capNps = (CHAL_CAP * tgt * npb1) / 60 + 1e-6;
+    if (Math.max(markUp(markUp(at, per0), per0), markUp(ks.nps, ks.per)) > capNps + (0.5 * npb1) / 60) return;
+    // the one hazard (../challenge.ts chalDue): counts the eligible take and, on yes, the episode
+    if (!chalDue(ch, { module: 'keySession', tidy: ch.tidy[s1.rung] ?? 0, takes: c.takes, fails: ch.fails[k1] ?? 0, seed: ch.seed, startedAt: c.startedAt, now, minutes: minutesOf(c), recent: ch.recent, pace: c.pace, stuck: (ks.stepTakes ?? 0) >= 3, mat: d1.itemId })) return;
     const from: Pulse = { nps: ks.nps, per: ks.per, bpm: ks.bpm };
-    setPulse(fam, c, chalTarget(at, ceilOf(c, d1, items, now)), undefined, true);
+    setPulse(fam, c, (sz.bpm * npb1) / 60, undefined, true);
     // at least two marks above the take just played
     const two = markUp(markUp(at, per0), per0);
     if (ks.nps < two - 1e-6) setPulse(fam, c, two, per0, true);
+    // and above the pulse the climb was going to ask next (the one a miss returns to): a challenge the size of the next step
+    // was no challenge, and its miss went "back" to the tempo just missed
+    if (ks.nps <= from.nps + 1e-6) setPulse(fam, c, markUp(from.nps, from.per), from.per, true);
+    // (the grid's next mark may overshoot the cap: back down by marks, never to or under the climb's next pulse)
+    for (let g = 0; g < 4 && ks.nps > capNps + (0.5 * npb1) / 60 && gridBelow(ks.bpm) >= MIN_BPM && npsOf(gridBelow(ks.bpm), ks.per) > markUp(from.nps, from.per) - 1e-6 && npsOf(gridBelow(ks.bpm), ks.per) >= Math.min(two, capNps) - 1e-6; g++) setPulse(fam, c, npsOf(gridBelow(ks.bpm), ks.per), ks.per, true);
+    ch.ep = chalOpen({ ...sz, bpm: Math.round((ks.nps * 60) / npb1) }, { module: 'keySession', mat: d1.itemId, area: chalAreaOf(chalInstOf(d1)), base, target: tgt, lam: drillLambda(d1), ...(m.src ? { src: m.src } : {}) });
     ch.pending = from;
     dir = ['challenge'];
     tempo = true;

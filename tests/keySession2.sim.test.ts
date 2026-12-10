@@ -15,6 +15,7 @@ import { withCeiling } from '../src/engine/drills/itemStatus';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import { keySessionLadder, MAELZEL, stepCap, subDrill, stagePassed } from '../src/engine/drills/stages';
 import { chalDraw, chalTarget, gradedUp, isRaise } from '../src/engine/drills/keyCoach';
+import { CHAL_SURE_TAU, chalTau } from '../src/engine/challenge';
 import type { ThinClick } from '../src/engine/drills/coach';
 import { generate } from '../src/engine/drills/generate';
 import type { DrillSpec } from '../src/engine/drills/types';
@@ -507,6 +508,10 @@ describe('SPEC-CLIMB-SYNC: the graded step and the challenge take (owner 2026-11
     const one = run({ tier: 0, player: () => 'perfect' });
     const two = run({ tier: 0, player: () => 'perfect', now: T0 + 86_400_000 });
     expect(one.rows.some((r) => r.chal)).toBe(true);
+    // the hazard's guarantee (SPEC-PRACTICE-LOOP §3.6.2), not the old cadence: the first challenge by 1.5·τ for a learner
+    // with every take clean (τ = τ0 once the tidy streak is 4), a take's slack
+    const first = one.rows.find((r) => r.chal)!;
+    expect(first.min).toBeLessThanOrEqual(CHAL_SURE_TAU * chalTau({ r10: 1, streak: 4 }) + 1);
     const ratios = new Set<number>();
     for (let k = 1; k < one.rows.length; k++) {
       const [a, b] = [one.rows[k - 1], one.rows[k]];

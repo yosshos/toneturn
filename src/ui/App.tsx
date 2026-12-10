@@ -128,6 +128,8 @@ import { STRINGS } from '../i18n/strings';
 import { baseOf, isTranslated, localeInfo, LOCALES } from '../i18n/locales';
 import { useLocale } from '../i18n/boot';
 import { deviceRates, clearDeviceRates, migrateDeviceRates, mergeRateBooks } from '../engine/mastery/learnerRate';
+import { bookWithChal, chalOfBook, mergeChalStored, type ChalStored } from '../engine/mastery/chalBook';
+import { chalMem, chalMemListeners, chalMemSet } from '../engine/challenge';
 import { bassTuningOf, dueReviews, gemsOf, streakDays, retirePerformEvents, testResult, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
@@ -1341,6 +1343,31 @@ export function App() {
     clearDeviceRates();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!settings]);
+  // SPEC-PRACTICE-LOOP P3 (§3.6.4 β, §3.6.7 the episode log): the challenge memory lives in the synced learner-rate book.
+  // A book that arrives (this device's load, another device's copy) joins the running memory; every change of the memory
+  // (an episode closed, a gap moved) is written back into the book (mastery/chalBook.ts: two copies join safely).
+  useEffect(() => {
+    if (!settings) return;
+    const run: ChalStored = { beta: chalMem.beta, gap: chalMem.gap, log: chalMem.log };
+    const joined = mergeChalStored(chalOfBook(settings.learnerRates), run);
+    if (joined && JSON.stringify(joined) !== JSON.stringify(run)) chalMemSet({ ...joined, rev: chalMem.rev });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings?.learnerRates]);
+  useEffect(() => {
+    // (after the engine call that moved it: an engine step may run inside a render)
+    let queued = false;
+    const write = () => {
+      if (queued) return;
+      queued = true;
+      queueMicrotask(() => {
+        queued = false;
+        updateSettings((cur) => ({ learnerRates: bookWithChal(cur.learnerRates, { beta: chalMem.beta, gap: chalMem.gap, log: chalMem.log }) }));
+      });
+    };
+    chalMemListeners.add(write);
+    return () => void chalMemListeners.delete(write);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Another keyboard plugged in (or the chosen one): its own values come back, a new one starts from the values in use.
   useEffect(() => {
     if (settings) updateSettings({});

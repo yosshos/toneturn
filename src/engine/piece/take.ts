@@ -175,7 +175,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     const ok = repClean({ acc: fx.acc, timingOk: fx.ok });
     recovery = null; // the player's own tempo: no click to get back to (rubato.ts)
     // §2.8: the hesitations are the flexible take's stops; its u is read from the reached (median local) tempo
-    res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0, continuity: { stops: fx.hesitations.length, restarts: 0, rec: null }, reachedBpm: fx.reachedBpm };
+    res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0, continuity: { stops: fx.hesitations.length, restarts: 0, rec: null }, reachedBpm: fx.reachedBpm, notesOnly: true, ...(src === 'mic' ? { mic: true } : {}) };
     why = ok ? null : flexWhy(fx, errorBar, p, lang);
     whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
     issue = ok ? null : fx.acc < CLEAN_ACC ? 'notes' : 'steady';

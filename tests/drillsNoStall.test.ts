@@ -24,6 +24,7 @@
 // visit is other material; SAME_MAX = THIN_TAKES + 1 (the thinned-click takes hold the tempo, each a raise by isRaise).
 // K (list runs) = LIST_RAISE_AFTER + 1: the ladder raises after LIST_RAISE_AFTER (2, owner 2026-12-10) clean at the goal;
 // SAME_MAX = LIST_RAISE_AFTER.
+import { CHAL_GAP, chalMemSet } from '../src/engine/challenge';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, targetBpmOf } from '../src/engine/drills/plan';
@@ -33,7 +34,7 @@ import { withStageTake, QUARTERS_BPM } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
-import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
+import { keySessionLadder, subDrill, targetNps } from '../src/engine/drills/stages';
 import { isRaise, stageView, THIN_TAKES } from '../src/engine/drills/keyCoach';
 import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
 import { applyDrillTake, applyListTake, listChalStart } from '../src/engine/drills/exerciseGroup';
@@ -54,9 +55,10 @@ import type { Settings } from '../src/storage/progress';
 import { localDayOf } from '../src/engine/localDay';
 import REPLAY from './fixtures/drillReplay1209.json';
 
-export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning';
+/** 'expert' (I25): clean at any tempo up to 5 % over the item's target, a miss above it. */
+export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert';
 type V = 'clean' | 'almost' | 'not';
-const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
+const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning', 'expert'];
 const order = 'fifths-up' as const;
 const P = families('piano');
 const K_COACH = VISIT_TAKES + VISIT_EXTRA + 1;
@@ -90,6 +92,10 @@ export interface Row {
   strip?: string;
   /** A spiral module's level target for the item, its ♩ as shown (rec 4: flat items). */
   tgt?: number;
+  /** The item's own target, notes a second (I25: an expert's first take there). */
+  tn?: number;
+  /** The item's own target (notes a second): with tn, the challenge's 120 % line reads the higher (I24). */
+  ti?: number;
   /** The line after the take. */
   line: string;
   end: boolean;
@@ -122,8 +128,9 @@ interface Learner {
   session: number;
 }
 const learner = (profile: Profile, seed: number): Learner => ({ profile, rng: mulberry32(seed), weak: null, ceil: 0, prev: {}, sess: {}, sessTakes: {}, session: 0 });
-function play(L: Learner, item: string, nps: number): V {
+function play(L: Learner, item: string, nps: number, tgtNps = Infinity): V {
   if (nps <= 0) return 'clean';
+  if (L.profile === 'expert') return nps <= tgtNps * 1.05 ? 'clean' : 'not';
   L.sessTakes[item] = (L.sessTakes[item] ?? 0) + 1;
   if (L.profile === 'mostly') {
     // the second item met is the weak one: 40 % misses there, 5 % elsewhere (about 85 % clean over a session)
@@ -191,7 +198,7 @@ function runsOf(mod: CoachMod, items: Record<string, ItemState>, day: string, no
 }
 
 const dayOf = (d: number) => new Date(Date.UTC(2026, 11, 10 + d)).toISOString().slice(0, 10);
-const GAPS: Record<Profile, number[]> = { clean: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], mostly: [0, 1, 1, 1, 1, 1, 1, 1], ceiling: [0, 1, 1, 1, 1, 1, 1, 1], returning: [0, 3, 1, 5, 2, 4, 1, 1] };
+const GAPS: Record<Profile, number[]> = { clean: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], mostly: [0, 1, 1, 1, 1, 1, 1, 1], ceiling: [0, 1, 1, 1, 1, 1, 1, 1], returning: [0, 3, 1, 5, 2, 4, 1, 1], expert: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] };
 
 export interface CoachOut {
   rows: Row[];
@@ -203,6 +210,8 @@ export interface CoachOut {
 
 /** One learner through a coach module, session by session, as the screen drives it. */
 export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { sessions: number; tier?: number; root?: number; fam?: string; minutes?: number; items?: Record<string, ItemState>; verdicts?: V[]; t0?: number }): CoachOut {
+  // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
+  chalMemSet(null);
   const L = learner(profile, seed);
   const items: Record<string, ItemState> = { ...(o.items ?? {}) };
   const rows: Row[] = [];
@@ -230,7 +239,13 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
         const shown = free ? null : t.stage === 'quarters' ? QUARTERS_BPM : (t.play?.bpm ?? t.bpm);
         const nps = free ? 0 : t.stage === 'quarters' ? (QUARTERS_BPM * 1) / 60 : (t.nps ?? (t.bpm * notesPerBeat(d)) / 60);
         const sv = stageView(fam, c, items, t);
-        const v: V = o.verdicts ? (free ? 'clean' : (o.verdicts[vi++] ?? 'clean')) : play(L, d.itemId, nps);
+        // the target this take climbs to: the strip's stage target (a key session), the level's target (a spiral module),
+        // else the item's own
+        const tlv = !c.ks ? targetBpmOf(t.level, d) : 0;
+        const tnOf = sv?.tempo?.targetNps ?? (tlv > 0 ? (tlv * notesPerBeat(d)) / 60 : (itemTargetBpm(d) * notesPerBeat(d)) / 60);
+        // the expert's own ceiling (I25): the stage's or level's own target, never the stretch above it
+        const ownTn = Math.max(c.ks ? targetNps(t.level, d) : tlv > 0 ? (tlv * notesPerBeat(d)) / 60 : 0, (itemTargetBpm(d) * notesPerBeat(d)) / 60);
+        const v: V = o.verdicts ? (free ? 'clean' : (o.verdicts[vi++] ?? 'clean')) : play(L, d.itemId, nps, ownTn);
         const m = metrics(d, t.bpm, t.nps ?? nps, v, free);
         const st0 = items[d.itemId] ?? newItem(d);
         // Drills.tsx: a free / quarters stage take → withStageTake (stageDone); a timed take → applyDrillTake (done)
@@ -246,8 +261,8 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
           items[x.itemId] = { ...cur, stages: x.stages, ...(x.ceil ? { ceil: x.ceil } : {}) } as ItemState;
         }
         const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
-        rows.push({ s, n, item: d.itemId, nps, shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end });
-        if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
+        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60, shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end });
+        if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
         c = nx.state;
         if (nx.end || now >= end + 120_000) break;
       }
@@ -273,6 +288,8 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
 export type ListMod = 'licks' | 'encore';
 /** One learner through a list run (LickRun / EncoreRun's tempo stage, hands-free), session by session. */
 export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessions: number; takes: number }): { rows: Row[]; reached: number | null } {
+  // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
+  chalMemSet(null);
   const L = learner(profile, seed);
   const items: Record<string, ItemState> = {};
   const rows: Row[] = [];
@@ -297,7 +314,7 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
     for (let n = 0; n < o.takes && i < queue.length; n++) {
       const d = queue[i];
       const nps = (bpm * notesPerBeat(d)) / 60;
-      const v = play(L, d.itemId, nps);
+      const v = play(L, d.itemId, nps, (target(d) * notesPerBeat(d)) / 60);
       const m = metrics(d, bpm, nps, v, false);
       const st0 = stateOf(d);
       const r = applyListTake(items, st0, m, bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: target(d), slower: bpm < (st0.goalBpm ?? 0) * 0.99, raiseAfter: LIST_RAISE_AFTER }, chal, { npb: notesPerBeat(d), minutes: SESSION_MIN, now, ...(plan ? { cap: plan.goalBpm } : {}) });
@@ -324,12 +341,12 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
       if (p.step === 'slower' && p.bpm !== undefined) nextBpm = p.bpm;
       // a challenge next, or one just played: the same item at the tempo applyListTake set (no slower redo, no move on)
       let line = p.line.en;
-      if (chalNow || wasChal) {
+      if (chalNow || (wasChal && !(mod === 'encore' && v === 'clean' && bpm >= plan!.goalBpm - 0.5 && (lad.state.passLog?.length ?? 0) >= 3))) {
         nextBpm = r.next.bpm;
         p = { ...p, step: 'again' as typeof p.step };
         line = lad.message.en;
       }
-      rows.push({ s, n, item: d.itemId, nps, shown: bpm, v, chal: wasChal, warm: false, line, end: false });
+      rows.push({ s, n, item: d.itemId, nps, tn: (target(d) * notesPerBeat(d)) / 60, shown: bpm, v, chal: wasChal, warm: false, line, end: false });
       if (TRACE === `${mod}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ♩${bpm} ${v} → ${lad.message.en} / "${p.line.en}" step ${p.step} next ♩${nextBpm}`);
       if (p.step === 'next') {
         i++;
@@ -409,7 +426,9 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
         byItem.set(r.item, vs);
         prevItem = r.item;
       }
-      for (const [item, vs] of byItem) {
+      for (const [item, vs0] of byItem) {
+        // (a visit of warm-up takes only — a resumed run's last minute — is no climb visit: warm takes are no evidence, S1)
+        const vs = vs0.filter((v) => v.some((x) => !x.warm));
         if (vs.length < 3 || vs.some((v) => v.some((x) => x.v !== 'clean'))) continue;
         const top = (v: Row[]) => Math.max(...v.map((x) => x.nps));
         const first = top(vs[0]);
@@ -444,9 +463,47 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
         const j = later.findIndex((x, k) => x.item === r.item && !x.chal && k > 0 && later[k - 1].item !== r.item);
         if (j < 0 || later.slice(0, j).some((x) => x.item === r.item && x.v !== 'clean')) continue;
         const back = later[j];
-        if (!back.warm && back.shown !== null && back.shown < returnBpm(r.shown) - 0.5) bad('I2', back, `${r.item}: clean challenge at ♩${r.shown}, its return at ♩${back.shown} (rec 1: a notch under the challenge, ♩${returnBpm(r.shown)})`);
+        // (in notes a second: the return may come in another pulse, ♩132 quarters → ♩52 triplets is faster, not slower)
+        // (a thinned-click take is the target's hold, played a notch or two under the top by design — the same visit resumed
+        // after an axis jump, not a return)
+        if (!back.warm && !back.thin && back.shown !== null && back.nps < (r.nps * returnBpm(r.shown)) / r.shown - 0.02) bad('I2', back, `${r.item}: clean challenge at ♩${r.shown}, its return at ♩${back.shown} (rec 1: a notch under the challenge, ♩${returnBpm(r.shown)})`);
       }
     }
+  }
+  return V;
+}
+
+/** SPEC-PRACTICE-LOOP I18 / I21 / I24 over a module's real takes (the drills' equivalents of the piece sweep's): an episode
+ *  (a challenge and its follow-ups, consecutive) starts only on a streak of 2 clean timed takes and with ≥ 60 % of the
+ *  last 10 clean; CHAL_GAP takes lie between two episodes of a session; no challenge take is a warm-up, none above 120 %
+ *  of the target (the stage's or the item's, whichever is higher; one ♩ of rounding). */
+export function chalChecks(rows: Row[], mod: string, profile: Profile): Violation[] {
+  const V: Violation[] = [];
+  const bad = (inv: string, r: Row, msg: string) => V.push({ inv, mod, profile, s: r.s, n: r.n, msg });
+  let lastEnd = -Infinity;
+  let sess = -1;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.s !== sess) {
+      sess = r.s;
+      lastEnd = -Infinity;
+    }
+    if (!r.chal) continue;
+    if (r.warm) bad('I24', r, `a challenge on a warm-up take (${r.item})`);
+    const tg = Math.max(r.tn ?? 0, r.ti ?? 0);
+    if (tg > 0 && r.nps > tg * 1.2 * 1.01) bad('I24', r, `a challenge at ${r.nps.toFixed(2)} nps, over 120 % of the target ${tg.toFixed(2)}`);
+    const start = i === 0 || !rows[i - 1].chal || rows[i - 1].s !== r.s;
+    if (!start) continue;
+    const before = rows.slice(0, i).filter((x) => x.s === r.s && x.nps > 0 && !x.chal);
+    const last2 = before.slice(-2);
+    if (last2.length < 2 || last2.some((x) => x.v !== 'clean')) bad('I18', r, `an episode after ${last2.map((x) => x.v).join(', ') || 'no take'}: no streak of 2 clean`);
+    const last10 = before.slice(-10);
+    if (last10.length >= 10 && last10.filter((x) => x.v === 'clean').length < 6) bad('I18', r, `an episode in a slump (${last10.filter((x) => x.v === 'clean').length} of the last 10 clean)`);
+    const gap = rows.slice(0, i).filter((x, k) => x.s === r.s && k > lastEnd).length;
+    if (lastEnd > -Infinity && gap < CHAL_GAP) bad('I21', r, `${gap} takes since the last episode (CHAL_GAP ${CHAL_GAP})`);
+    let j = i;
+    while (j + 1 < rows.length && rows[j + 1].chal && rows[j + 1].s === r.s) j++;
+    lastEnd = j;
   }
   return V;
 }
@@ -456,7 +513,7 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
 const fmt = (v: Violation) => `${v.mod} ${v.profile} session ${v.s + 1} take ${v.n}: ${v.msg}`;
 const SEED = 20261210;
 
-describe('the Drills never stall (principle sweep over every drill module)', () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('the Drills never stall (principle sweep over every drill module)', () => {
   const all: Violation[] = [];
   const COACH: { mod: CoachMod; label: string; o: { sessions: number; tier?: number; fam?: string; minutes?: number; root?: number } }[] = [
     { mod: 'key', label: 'key T1', o: { sessions: 5, tier: 1 } },
@@ -471,14 +528,14 @@ describe('the Drills never stall (principle sweep over every drill module)', () 
   for (const { mod, label, o } of COACH)
     for (const prof of PROFILES) {
       const r = runCoach(mod, prof, SEED + PROFILES.indexOf(prof), o);
-      const vs = check(r.rows, label, prof, false);
+      const vs = [...check(r.rows, label, prof, false), ...chalChecks(r.rows, label, prof)];
       all.push(...vs);
       if (PRINT) console.log(`${label} ${prof}: takes ${r.rows.length}, clean ${r.rows.filter((x) => x.v === 'clean').length}, passed/session ${r.passed.join(',')}, promoted ${r.promoted.join(',')}, violations ${vs.map((v) => v.inv).join(',')}`);
     }
   for (const mod of ['licks', 'encore'] as const)
     for (const prof of PROFILES) {
       const r = runList(mod, prof, SEED + 11 + PROFILES.indexOf(prof), { sessions: 4, takes: 30 });
-      const vs = check(r.rows, mod, prof, true);
+      const vs = [...check(r.rows, mod, prof, true), ...chalChecks(r.rows, mod, prof)];
       all.push(...vs);
       if (PRINT) console.log(`${mod} ${prof}: takes ${r.rows.length}, reached the target in session ${r.reached}, violations ${vs.map((v) => v.inv).join(',')}`);
     }
@@ -491,6 +548,21 @@ describe('the Drills never stall (principle sweep over every drill module)', () 
   it('I2: something rises within K clean takes; never the same take more than SAME_MAX times in a row', () => expect(of('I2')).toEqual([]));
   it('I4: a miss never raises the tempo', () => expect(of('I4')).toEqual([]));
   it('I5: a line that names a tempo names the next take’s', () => expect(of('I5')).toEqual([]));
+  it('I18: no episode without a clean streak of 2, none in a slump', () => expect(of('I18')).toEqual([]));
+  it('I21: never two episodes back to back (CHAL_GAP takes between)', () => expect(of('I21')).toEqual([]));
+  it('I24: no challenge on a warm-up, none over 120 % of the target', () => expect(of('I24')).toEqual([]));
+  it('I17: a clean learner meets more episodes in longer key sessions (15 < 30 < 60 minutes), ≥ 3 in an hour', () => {
+    const per = (minutes: number) => {
+      let n = 0;
+      for (let k = 0; k < 3; k++) n += runCoach('key', 'clean', SEED + 101 * k, { sessions: 1, tier: 3, minutes }).rows.filter((x, i, a) => x.chal && !(i > 0 && a[i - 1].chal)).length;
+      return n / 3;
+    };
+    const [a, b, c] = [per(15), per(30), per(60)];
+    if (PRINT) console.log(`I17 key T3 episodes a session: 15 min ${a}, 30 min ${b}, 60 min ${c}`);
+    expect(a).toBeLessThan(b);
+    expect(b).toBeLessThan(c);
+    expect(c).toBeGreaterThanOrEqual(3);
+  });
   // the flat treadmill (an item revisited 3+ times, all clean, never past its first visit's top): owner 2026-12-10 (rec 4) —
   // a key clean at its target on two visits opens its next one a step above it, so it fails now (46 before the six recs);
   // the ceiling learner is held at their limit by design (the limit rule) and is only reported
@@ -518,7 +590,7 @@ describe('the Drills never stall (principle sweep over every drill module)', () 
 });
 
 // The six recommendations of 2026-12-10 at their own rules (the sweep above enforces them over the learners).
-describe('owner recommendations 2026-12-10 (drills no-stall)', () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('owner recommendations 2026-12-10 (drills no-stall)', () => {
   it('rec 3: the return notch is never bigger than the climb step at that tempo (♩79 with a 2 ♩ step → ♩77, not ♩76)', () => {
     expect(returnBpm(79)).toBe(76);
     expect(returnBpm(79, 1, 2)).toBe(77);
@@ -559,7 +631,22 @@ describe('owner recommendations 2026-12-10 (drills no-stall)', () => {
 //    tempo, visits of VISIT_TAKES takes over a set of 3–4 keys: two keys at the target take ≤ 2 visits each);
 //  - licks / Encore: the target reached by the end of the 2nd session (the ladder raises after CLEAN_IN_A_ROW clean takes;
 //    start → target is ≤ 8 raises, ≤ 24 clean takes = 30 takes a session).
-describe('I3: a clean learner gets somewhere in a stated bound', () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('I3: a clean learner gets somewhere in a stated bound', () => {
+  // I25 (owner 2026-12-10, "never hold back an advanced player"): the expert — clean up to 5 % over each stage's own target,
+  // a miss above it — passes what the always-clean learner passes in a key session (stretch asks above the target miss,
+  // and cost nothing: a stage entered above its own target steps back to it after two misses, never limited above it),
+  // and reaches the target of a lick and an Encore phrase in the first session. Topic / workout promotions climb past the
+  // level's target, which the expert by definition cannot play: there the sweep's invariants hold for the expert (above).
+  it('I25: an expert passes the key session’s stages like an always-clean learner and reaches a lick’s target at once', () => {
+    for (const tier of [1, 3]) {
+      const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+      const ex = sum(runCoach('key', 'expert', SEED, { sessions: 5, tier }).passed);
+      const cl = sum(runCoach('key', 'clean', SEED, { sessions: 5, tier }).passed);
+      if (PRINT) console.log(`I25 key T${tier}: expert passed ${ex}, always-clean ${cl}`);
+      expect(ex).toBeGreaterThanOrEqual(Math.ceil(0.9 * cl));
+    }
+    for (const mod of ['licks', 'encore'] as const) expect(runList(mod, 'expert', SEED, { sessions: 4, takes: 30 }).reached).toBe(1);
+  });
   it('By key T1: the stages passed grow every session until the key is done', () => {
     const r = runCoach('key', 'clean', SEED, { sessions: 5, tier: 1 });
     if (PRINT) console.log(`I3 key T1 passed per session ${r.passed.join(',')}`);
@@ -581,7 +668,7 @@ describe('I3: a clean learner gets somewhere in a stated bound', () => {
 // The owner's key session of 2026-12-09 (A major, 14 timed takes, all clean): the items as they stood before it (from the
 // synced drill items: their history and pass log up to that morning), and the takes' verdicts in the order played. The real
 // ladder and coach plan the session; the owner's verdicts are fed in order; the invariants hold.
-describe('replay: the owner’s A major key session (2026-12-09)', () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('replay: the owner’s A major key session (2026-12-09)', () => {
   const fx = REPLAY as unknown as { root: number; tier: number; t0: string; items: Record<string, ItemState>; takes: { item: string; v: V; bpm: number }[] };
   const r = runCoach('key', 'clean', SEED, { sessions: 1, tier: fx.tier, root: fx.root, items: fx.items, verdicts: fx.takes.map((x) => x.v), t0: Date.parse(fx.t0), minutes: 12 });
   if (PRINT) for (const x of r.rows) console.log(`replay #${x.n} ${x.item} ♩${x.shown} ${x.v} → ${x.line}`);

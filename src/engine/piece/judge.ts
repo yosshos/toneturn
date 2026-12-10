@@ -107,7 +107,9 @@ export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number,
   const piled = errs >= 3 && errorBar !== null && barErrors[errorBar] / errs >= CREDIT_NO_CONC;
   const credit = clean && o.run && recoveredWell(recovery) && recovery!.slips <= RECOVERY_CREDIT_MAX_SLIPS && !piled ? RECOVERY_CREDIT : 0;
   const margin = clean ? Math.round(Math.min(1, Math.min(accRoom, Math.min(1, timeRoom * 1.6)) + credit) * 100) / 100 : 0;
-  return { acc: m.accuracy, timingOk, stopped, errorBar, barErrors, barNotes, margin, timeSev: Math.round(timeSev * 100) / 100, issue, recovery };
+  // SPEC-PRACTICE-LOOP §3.6.4: a challenge heard through the microphone subtracts the input's false wrong notes; on an
+  // uncalibrated output route it is graded on its notes only
+  return { acc: m.accuracy, timingOk, stopped, errorBar, barErrors, barNotes, margin, timeSev: Math.round(timeSev * 100) / 100, issue, recovery, ...(o.mic || m.src === 'mic' ? { mic: true } : {}), ...(m.latUncal ? { notesOnly: true } : {}) };
 }
 
 /** The onset farthest from the take's own mean (ms), from the per-note deviations (0 when too few). */

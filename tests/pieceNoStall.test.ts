@@ -43,9 +43,12 @@ import { adoptBalanced, balancedGate, canonMigrate, isBalanced } from '../src/en
 import { Bps, BPS_TUNED, cloneBps, WHOLE, type BpsConfig, type BpsGate, type BpsTake, type RunLadder } from '../src/engine/piece/bps';
 import { gateLine } from '../src/ui/Pieces';
 import { mulberry32, type Rng } from '../src/engine/measure/sim/prng';
+import { chalMemSet } from '../src/engine/challenge';
 import { barKeys, canonOf } from '../src/engine/practice/material';
 
-export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning';
+/** 'expert' (I25, owner 2026-12-10 "never hold back an advanced player"): plays every take clean up to 5 % over the
+ *  target from the very first take; above it the two hardest bars break. */
+export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert';
 const K = BPS_TUNED.spotExit + 1 + BPS_TUNED.runStreak;
 const SAME_MAX = BPS_TUNED.spotExit + 1;
 
@@ -83,6 +86,8 @@ function play(c: Ctx, t: Task): RepResult {
       if (t.from <= c.hard[0] && c.hard[0] <= t.to && c.rng() < 0.3) miss([c.hard[0]]);
     } else if (c.profile === 'ceiling') {
       if (t.tempo > c.ceiling) miss(c.hard.slice(0, 2));
+    } else if (c.profile === 'expert') {
+      if (t.tempo > 1.05 * c.target) miss(c.hard.slice(0, 2));
     } else if (c.profile === 'returning') {
       if (c.session > 0 && c.sessTakes < 3 && t.tempo > 0.9 * c.prevBest) miss(c.hard.slice(0, 1));
     }
@@ -106,6 +111,8 @@ export interface RunOut {
   violations: Violation[];
   sessions: number;
   reachedAt: number | null;
+  /** The session minute the whole piece was first played clean at the target (I25). */
+  reachedMin?: number;
   takes: number;
   topRun: number;
   opened: number;
@@ -116,6 +123,9 @@ export interface RunOut {
   carried: number;
   /** 'bar' lines checked against the same bar's need in an earlier session (I8). */
   needChecks: number;
+  /** Follow-ups and localized-miss spot visits after a missed challenge (I19, I20). */
+  follows?: number;
+  spots?: number;
   /** Challenge takes played, clean and missed (I9). */
   chalClean: number;
   chalMissed: number;
@@ -134,6 +144,8 @@ const dayStr = (d: number) => new Date(Date.UTC(2026, 11, 10 + d)).toISOString()
 
 /** One learner on one piece, session by session, through the app's entry points. */
 export function runLearner(id: string, piece: Piece, target: number, profile: Profile, seed: number, o: { sessions: number; stopAtReach?: boolean; minutes?: [number, number] }): RunOut {
+  // each learner its own challenge memory (β, the cross-module gap, the log)
+  chalMemSet(null);
   const rng = mulberry32(seed);
   const nB = piece.bars.length;
   const notes = Array.from({ length: nB }, (_, b) => piece.notes.filter((x) => x.bar === b).length);
@@ -214,10 +226,13 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       const coversW = (b: number) => { for (let x = t.from; x <= t.to; x++) if (cw(x) === cw(b)) return true; return false; };
       // I9: the take the engine had planned before the challenge was queued (the challenge taken off the queue)
       let planned: Task | null = null;
+      let gUnder: BpsGate | null = null;
       if (chal) {
         const st = cloneBps(plan.bps!);
         st.sess.queue.shift();
         planned = nextTask({ ...plan, bps: st });
+        // (the line under the challenge's: "Challenge next" stands in front of the earn line; I6 reads the one under it)
+        gUnder = balancedGate({ ...plan, bps: cloneBps(st) }) ?? null;
         chals++;
       }
       const res = play(c, t);
@@ -349,11 +364,26 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
           chalFloor.set(key, Math.max(chalFloor.get(key) ?? 0, t.bps!.chal!.base));
         } else {
           out.chalMissed++;
-          // I9: a missed challenge costs nothing — the next take is the one planned without it
+          // I9 (restated, SPEC-PRACTICE-LOOP §3.6.4): a missed challenge costs nothing — after the episode the next take is
+          // the one planned before it, with two named exceptions: a follow-up (I19: the same span, strictly between the base
+          // + one step and the try before − one step, at most 2) and a localized miss's spot visit (I20: a window inside the
+          // challenge's span, at that segment's own climb ask)
           const after = nextTask(plan);
-          if (planned && after && (after.from !== planned.from || after.to !== planned.to || after.tempo !== planned.tempo || after.spot !== planned.spot))
-            bad('I9', take, `a missed challenge on bars ${key} at ♩${t.tempo}: planned ${planned.from}-${planned.to} ♩${planned.tempo}, asked ${after.from}-${after.to} ♩${after.tempo}`);
-          if (planned && after && after.tempo < planned.tempo) bad('I9', take, `a missed challenge lowered the next ask ♩${planned.tempo} → ♩${after.tempo}`);
+          const base = t.bps!.chal!.base;
+          const step = (x: number) => Math.round(x * Math.log(1.04));
+          if (after?.bps?.chal?.follow) {
+            out.follows = (out.follows ?? 0) + 1;
+            if (after.from !== t.from || after.to !== t.to) bad('I19', take, `a follow-up on bars ${after.from}-${after.to}, the challenge was on ${key}`);
+            if (after.tempo < base + step(base) - 1 || after.tempo > t.tempo - step(t.tempo) + 1 || after.tempo >= t.tempo) bad('I19', take, `a follow-up at ♩${after.tempo}: not strictly between the base ♩${base} and ♩${t.tempo}`);
+            if (after.bps.chal.follow > 2) bad('I19', take, `follow-up number ${after.bps.chal.follow}`);
+          } else if (after?.bps?.why === 'spot') {
+            out.spots = (out.spots ?? 0) + 1;
+            if (after.from < t.from || after.to > t.to) bad('I20', take, `a localized miss on ${key} visited bars ${after.from}-${after.to} outside it`);
+          } else {
+            if (planned && after && (after.from !== planned.from || after.to !== planned.to || after.tempo !== planned.tempo || after.spot !== planned.spot))
+              bad('I9', take, `a missed challenge on bars ${key} at ♩${t.tempo}: planned ${planned.from}-${planned.to} ♩${planned.tempo}, asked ${after.from}-${after.to} ♩${after.tempo}`);
+            if (planned && after && after.tempo < planned.tempo) bad('I9', take, `a missed challenge lowered the next ask ♩${planned.tempo} → ♩${after.tempo}`);
+          }
         }
       }
       const g1 = balancedGate(plan)!;
@@ -364,13 +394,14 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       if (opened1 > opened0 && sessOpened0 >= BPS_TUNED.newMax) {
         out.earned++;
         const whole = !!t.bps?.zoom && t.from === 0 && t.to === end0 && !untimed;
-        if (g0.k !== 'earn') bad('I6', take, `a part past the session's ${BPS_TUNED.newMax} opened under the line ${gNum(g0)}`);
+        const gE = g0.k === 'chalRun' && gUnder ? gUnder : g0;
+        if (gE.k !== 'earn') bad('I6', take, `a part past the session's ${BPS_TUNED.newMax} opened under the line ${gNum(g0)}`);
         else {
-          const runs = g0.done + (whole && clean ? 1 : 0);
-          if (runs < g0.runs) bad('I6', take, `a part was earned with ${runs} of ${g0.runs} clean whole runs`);
+          const runs = gE.done + (whole && clean ? 1 : 0);
+          if (runs < gE.runs) bad('I6', take, `a part was earned with ${runs} of ${gE.runs} clean whole runs`);
           // (a later pass of the written bar plays it too: written bars share one estimate)
           const covers = (b: number) => { for (let x = t.from; x <= t.to; x++) if ((plan.bps!.canon?.[x] ?? x) === b) return true; return false; };
-          if (g0.bar !== null && !(clean && covers(g0.bar))) bad('I6', take, `a part was earned while bar ${g0.bar + 1} was short (${gNum(g0)}) and this take did not play it clean`);
+          if (gE.bar !== null && !(clean && covers(gE.bar))) bad('I6', take, `a part was earned while bar ${gE.bar + 1} was short (${gNum(gE)}) and this take did not play it clean`);
           if (whole && !clean) bad('I6', take, 'a part was earned on a missed whole run');
         }
       }
@@ -383,6 +414,8 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       if (!chal) pendingOpenNow = g1.k === 'openNow';
       if (g1.k === 'tempoNext') pendingTempoNext = g1.bpm;
       if (t.bps?.zoom && t.from === 0 && clean && !untimed) out.topRun = Math.max(out.topRun, t.to === plan.bps!.units[plan.bps!.units.length - 1].to && opened1 === plan.bps!.units.length ? t.tempo : 0);
+      // (I25: the minute of the session the whole piece was first clean at the target)
+      if (out.reachedMin === undefined && out.topRun >= target) out.reachedMin = Math.round(secs / 6) / 10;
       // I1: a clean take never moves a goal away (an opening is progress: the next goal is a new one)
       // (clean with no wrong note at all: a long run passes the verdict with a slip in it, and that slip is honest evidence
       // against its bar)
@@ -451,7 +484,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
 
 /** The gate's number got harder (I1), or null. */
 function harder(a: BpsGate, b: BpsGate): string | null {
-  const rank: Record<BpsGate['k'], number> = { bar: 0, runs: 1, level: 2, openNow: 3, nextSession: 3, earn: 3, tempoRuns: 0, tempoNext: 1 };
+  const rank: Record<BpsGate['k'], number> = { bar: 0, runs: 1, level: 2, openNow: 3, nextSession: 3, earn: 3, tempoRuns: 0, tempoNext: 1, chalRun: 2 };
   if (a.k === b.k) {
     // the same bar: its need never rises; another bar: the distance shown (need − now) never grows
     if (a.k === 'bar' && b.k === 'bar' && (a.bar === b.bar ? b.need > a.need : b.need - b.now > a.need - a.now + 1)) return `"bar ${a.bar + 1} ♩${a.need} (now ${a.now})" became "bar ${b.bar + 1} ♩${b.need} (now ${b.now})"`;
@@ -472,7 +505,7 @@ function harder(a: BpsGate, b: BpsGate): string | null {
 }
 /** The gate's number got closer (I2). */
 function closer(a: BpsGate, b: BpsGate): boolean {
-  const rank: Record<BpsGate['k'], number> = { bar: 0, runs: 1, level: 2, openNow: 3, nextSession: 3, earn: 3, tempoRuns: 0, tempoNext: 1 };
+  const rank: Record<BpsGate['k'], number> = { bar: 0, runs: 1, level: 2, openNow: 3, nextSession: 3, earn: 3, tempoRuns: 0, tempoNext: 1, chalRun: 2 };
   if (a.k !== b.k) return rank[b.k] > rank[a.k];
   if (a.k === 'bar' && b.k === 'bar') return b.need < a.need || b.now > a.now || b.bar !== a.bar;
   if (a.k === 'level' && b.k === 'level') return b.now > a.now;
@@ -535,7 +568,7 @@ function checkGateMatches(plan: PlanState, g: BpsGate, bad: (m: string) => void)
 
 const LIB = libraryFor('piano');
 /** The sample: In May and the Minuet, then per level the first two pieces by id (≥ 12 pieces, every level). */
-function sample(): LibraryItem[] {
+export function sample(): LibraryItem[] {
   const out: LibraryItem[] = [];
   for (const id of ['behr-in-may', 'minuet-g-anh114']) out.push(LIB.find((x) => x.id === id)!);
   for (let lv = 0; lv <= 8; lv++) {
@@ -550,7 +583,7 @@ const TRACE = process.env.NOSTALL_TRACE ?? '';
 const SEEDS = Number(process.env.NOSTALL_SEEDS ?? 1);
 const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
 
-describe('the piece coach never stalls (principle sweep)', async () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('the piece coach never stalls (principle sweep)', async () => {
   const items = sample();
   const pieces = await Promise.all(items.map(async (it) => ({ it, p: await loadLibraryPiece(it) })));
   it('samples at least 12 pieces, every level, In May and the Minuet', () => {
@@ -588,7 +621,10 @@ describe('the piece coach never stalls (principle sweep)', async () => {
     // openings (SPEC-PRACTICE-LOOP §3.5) laggards catch up sooner and the one-seed sweep rarely shows one, so one more
     // 'mostly' learner on the piece whose hard bar lags longest keeps I8 exercised (every invariant is checked on it)
     if (item.id === 'aria-warum-516' && SEEDS < 2) {
-      const r = runLearner(item.id, p, target, 'mostly', 20261210 + item.id.length * 31 + PROFILES.indexOf('mostly') + 7919, { sessions: 5 });
+      // (P3: with the I2 floor lift and the run ladder carried, a lagging bar now catches up inside a 15–25-minute
+      // session; short sessions keep one lagging across sessions — 4–6 minutes since the I25 fast track: a clean take at T
+      // lifts the bars to its climb point, so 6–9 minutes now catch a laggard up too)
+      const r = runLearner(item.id, p, target, 'mostly', 20269576, { sessions: 5, minutes: [4, 6] });
       all.push(...r.violations);
       needChecks += r.needChecks;
       ladderHolds += r.ladderHolds;
@@ -627,6 +663,28 @@ describe('the piece coach never stalls (principle sweep)', async () => {
     expect(chalMissed).toBeGreaterThan(0);
   });
   it('I10: a learner who always passes gets a challenge in every 15+ minute session with learned material', () => expect(noChal).toEqual([]));
+  // I25 (owner 2026-12-10, "never hold back an advanced player"): an expert — every take clean up to 5 % over the target,
+  // the piece's two hardest bars missed above that — in 25-minute sessions. The one-session bound: a piece of at most 32
+  // written bars reaches its target in the first session. Why 32: the expert's 25 minutes go to a first pass of each new
+  // part (~3 takes), then whole runs climbing from ~84 % of the target in galloping steps (4, 8, 16 %) — at ≤ 32 bars
+  // (≤ 80 s at the target in the library) the opening and some 6–8 whole runs fit in 25 minutes; up to 64 bars it takes
+  // two sessions; longer pieces (the L6–L8 suites, 108–150 bars, 1½–3½ minutes a run) are bounded by run time, not by a
+  // gate: reached within 5 sessions. Every invariant of the sweep holds for the expert too.
+  it('I25: an expert reaches the target in one session on a piece of ≤ 32 bars, two up to 64, five beyond, and nothing holds them back', () => {
+    const rows: string[] = [];
+    const bad: string[] = [];
+    for (const { it: item, p } of pieces) {
+      const target = libraryTarget(item, p);
+      const r = runLearner(item.id, p, target, 'expert', 99 + item.id.length, { sessions: 8, stopAtReach: true, minutes: [25, 25] });
+      const bars = p.bars.length;
+      const bound = bars <= 32 ? 1 : bars <= 64 ? 2 : 5;
+      rows.push(`${item.id} (${bars} bars): session ${r.reachedAt}, minute ${r.reachedMin ?? '-'}, bound ${bound}`);
+      if (r.reachedAt === null || r.reachedAt > bound) bad.push(`${item.id}: ${bars} bars reached in session ${r.reachedAt} (bound ${bound})`);
+      for (const v of r.violations) bad.push(`${item.id}: ${v.inv} ${v.msg}`);
+    }
+    if (PRINT) console.log(`I25 expert: ${rows.join(' · ')}`);
+    expect(bad).toEqual([]);
+  });
   it('I12: the run ladder survives an opening (the first whole run after it holds, never a step up; the earned count starts again)', () => {
     expect(of('I12')).toEqual([]);
     if (PRINT) console.log(`first whole runs after an opening checked: ${ladderHolds}`);
@@ -649,7 +707,7 @@ describe('the piece coach never stalls (principle sweep)', async () => {
 // them opened that session, then 24 takes over bars 1–12, almost all clean, every one at ♩77 — the tempo never rose, and
 // the new-bars line asked one bar for ♩105, over the piece's own target. The plan as that session stood, the 24 takes
 // replayed through the coach as they were played, then the fixed engine schedules on.
-describe('replay: the owner’s In May morning (24 takes at ♩77)', async () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('replay: the owner’s In May morning (24 takes at ♩77)', async () => {
   const item = LIB.find((x) => x.id === 'behr-in-may')!;
   const p = await loadLibraryPiece(item);
   const target = libraryTarget(item, p);
@@ -711,7 +769,7 @@ describe('replay: the owner’s In May morning (24 takes at ♩77)', async () =>
 // of 2026-12-10). One material map (practice/material.ts canonOf) replaces the repeat-sign map for learning: the copies
 // share their originals' evidence and open with them, so 5 openings do instead of 8. Old stored plans migrate on read
 // (BpsState.canonV), pooling estimates conservatively.
-describe('In May 2026-12-10: identical material (I13) and the plan migration', async () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('In May 2026-12-10: identical material (I13) and the plan migration', async () => {
   const item = LIB.find((x) => x.id === 'behr-in-may')!;
   const p = await loadLibraryPiece(item);
   const target = libraryTarget(item, p);
@@ -731,7 +789,7 @@ describe('In May 2026-12-10: identical material (I13) and the plan migration', a
     expect(span(23, 24).copy).toBeFalsy();
     expect(span(27, 28).copy).toBe(true);
   });
-  it('5 openings instead of 8: a clean learner has every unit open within 2 sessions, sooner than on the repeat-sign map', () => {
+  it('5 openings instead of 8: a clean learner has every unit open within 2 sessions, never later than on the repeat-sign map', () => {
     const plan0 = adopt();
     const notes = (b: number) => p.notes.filter((n) => n.bar === b).length;
     const run = (canon: boolean) => {
@@ -766,7 +824,9 @@ describe('In May 2026-12-10: identical material (I13) and the plan migration', a
     expect(now.opens).toBe(4);
     expect(old.opens).toBe(7);
     expect(now.sessions).toBeLessThanOrEqual(2);
-    expect(now.sessions).toBeLessThan(old.sessions);
+    // (since the I25 fast track a clean learner opens every unit in one session on either map; the canon map needs fewer
+    // openings for it and is never slower)
+    expect(now.sessions).toBeLessThanOrEqual(old.sessions);
   });
   it('an old stored plan (repeat-sign map, 6 of 8 units open) migrates once: estimates pooled low, needs pooled low, copy segments re-pointed, history kept', () => {
     // the plan as stored on 2026-12-10 (before material identity): no map (In May has no repeat sign), every bar its own
@@ -842,7 +902,7 @@ describe('In May 2026-12-10: identical material (I13) and the plan migration', a
 // parts first (each opening through the scheduler's own opening; the copies they bring open with them). Before each
 // logged whole run the scheduler is asked what tempo it would ask for it. The repeat-sign map with a ladder per bar range
 // (the engine of that day) against the one material map with the whole run's ladder carried across openings.
-describe('In May 2026-12-10, replayed: the run ladder survives an opening (I12), copies open with their originals', async () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('In May 2026-12-10, replayed: the run ladder survives an opening (I12), copies open with their originals', async () => {
   const item = LIB.find((x) => x.id === 'behr-in-may')!;
   const p = await loadLibraryPiece(item);
   const target = libraryTarget(item, p);
@@ -929,6 +989,7 @@ describe('In May 2026-12-10, replayed: the run ladder survives an opening (I12),
     // the asks of the 10:55 whole runs (all played clean): the range ladder needed 2 clean runs of the new whole before
     // ♩80; the carried ladder steps up after the first (SPEC-PRACTICE-LOOP §3.5: at most one run step an opening)
     expect(s2(before).map((a) => a.ask)).toEqual([77, 77, 77, 80]);
-    expect(s2(after).map((a) => a.ask)).toEqual([77, 77, 80, 80]);
+    // (and from there each clean run steps: the run ladder gallops once its streak holds — I25's fast track)
+    expect(s2(after).map((a) => a.ask)).toEqual([77, 77, 80, 83]);
   });
 });

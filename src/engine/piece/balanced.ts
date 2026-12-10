@@ -14,6 +14,7 @@
 
 import type { Piece } from './score';
 import { canonOf } from '../practice/material';
+import { windowParts, windowsOf } from './pieceDifficulty';
 import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
@@ -31,6 +32,21 @@ interface BarInfo {
 }
 type Stored = BpsState & Partial<BarInfo>;
 
+/** The piece's 4-bar windows (hop 2) for the challenge's material jump (SPEC-PRACTICE-LOOP §3.6.3): per window its first and
+ *  last bar, its onsets a beat (both hands merged, chords once) and its tempo-free points (pieceDifficulty windowParts —
+ *  shape, read, poly, voice, hands — at full weight). */
+export function chalWindows(p: Piece, target: number): [number, number, number, number][] {
+  const ws = windowsOf(p, target);
+  return ws.map((w) => {
+    let beats = 0;
+    for (let b = w.from; b <= w.to; b++) beats += p.bars[b]?.beats ?? 4;
+    const on = new Set(p.notes.filter((n) => n.bar >= w.from && n.bar <= w.to).map((n) => Math.round(n.start * 48))).size;
+    const parts = windowParts(w);
+    const free = Object.values(parts).reduce((a, x) => a + x, 0);
+    return [w.from, w.to, Math.round((on / Math.max(1, beats)) * 1000) / 1000, Math.round(free * 10) / 10] as [number, number, number, number];
+  });
+}
+
 /** The scheduler state of a plan, or null when the classic coach runs it (done, backward chaining, or not adopted). */
 export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done && !s.backward;
 
@@ -40,11 +56,15 @@ export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done && !s.ba
  */
 export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanState {
   // the musical floor per bar (owner 2026-12-09): added on read to a plan stored without it, and the scheduler's copy
-  const s = withFloors(s0, p);
+  let s = withFloors(s0, p);
+  // a teacher's "no challenges" for this piece (SPEC-PRACTICE-LOOP §3.6.8, Q12) travels with the plan into the scheduler
+  if (s.bps && !!s.bps.noChal !== !!s.noChal) s = { ...s, bps: { ...s.bps, noChal: !!s.noChal } };
   if (s.bps) {
     const old0 = reviveBps(s.bps);
     const old = s.barFloor && (!old0.floor || old0.floor.length !== s.barFloor.length || old0.floor.some((x, b) => x !== s.barFloor![b])) ? { ...old0, floor: [...s.barFloor] } : old0;
-    const bps = canonMigrate(old, p);
+    const bps0 = canonMigrate(old, p);
+    // the challenge's material windows (SPEC-PRACTICE-LOOP §3.6.3), derived from the piece once
+    const bps = bps0.chalWin ? bps0 : { ...bps0, chalWin: chalWindows(p, s.target) };
     // the units that opened with it are open on the screens too
     return bps === old0 ? (s === s0 ? s : { ...s, bps }) : bps === old ? { ...s, bps } : syncChunks({ ...s, bps, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })) });
   }
@@ -55,10 +75,12 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
   const nBars = Math.max(...units.map((u) => u.to)) + 1;
   const st = newBpsState(units, s.sections ?? [0], s.target, BPS_TUNED, item, canonOf(p)) as Stored;
   if (s.barFloor) st.floor = [...s.barFloor];
+  if (s.noChal) st.noChal = true;
   // written bars (owner 2026-12-09): every piece of evidence lands on the written bar's first copy
   const cb = (b: number) => st.canon?.[b] ?? b;
   st.notes = Array.from({ length: nBars }, (_, b) => p.notes.filter((n) => n.bar === b).length);
   st.beats = Array.from({ length: nBars }, (_, b) => p.bars[b]?.beats ?? 4);
+  st.chalWin = chalWindows(p, s.target);
   // opened: the base chunks the classic coach opened (in order)
   const lastOpen = base.reduce((a, c, i) => (c.status !== 'locked' ? i : a), 0);
   st.opened = Math.max(1, lastOpen + 1);
@@ -271,7 +293,7 @@ function ensureChunk(s: PlanState, id: string, kind: Task['kind'], from: number,
 function taskOf(s: PlanState, t: BpsTake): Task {
   const c = chunkFor(s, t);
   const tempo = t.bpm ?? Math.max(floorOf(s, t), Math.round(s.target * 0.4));
-  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { ...t.chal } } : {}) };
+  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
 }
@@ -303,7 +325,7 @@ function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: 
       else for (let b = task.from; b <= task.to; b++) barErrors[b] = Math.round((1 - res.acc) * barNotes[b]);
     }
   }
-  return { barErrors, barNotes, acc: res.acc, clean, dur, timingOk: res.timingOk };
+  return { barErrors, barNotes, acc: res.acc, clean, dur, timingOk: res.timingOk, ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}) };
 }
 
 /** The chunks follow the scheduler: opened units are open; a unit's working tempo shows its estimate (the screens read it). */
@@ -361,12 +383,12 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   // owner 2026-12-10: a challenge take — announced before it, its outcome after it (never "slower" after a missed one)
   if (nx.chal) {
     ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
-    ev.push({ k: 'challenge', tempo: nt.tempo });
+    ev.push({ k: 'challenge', tempo: nt.tempo, ...(nx.chal.follow ? { follow: nx.chal.follow } : {}) });
     return;
   }
   if (task.bps?.chal) {
     ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
-    ev.push({ k: 'chalDone', clean, tempo: task.tempo, back: nt.tempo });
+    ev.push({ k: 'chalDone', clean, tempo: task.tempo, back: nt.tempo, ...(!clean && nx.why === 'spot' ? { spot: [nx.from, nx.to] as [number, number] } : {}) });
     if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo });
     return;
   }
