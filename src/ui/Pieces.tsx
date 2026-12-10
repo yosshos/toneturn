@@ -1338,7 +1338,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     // SPEC-REPERTOIRE-READING §2.4: the piece's label (library) or model estimate (an upload); the music layer gates from
     // Level 4 only (W6) and the plan's repertoire cache follows every take
     const repCtx = repCtxOf({ ...sp, plan });
-    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: repCtx.level, repCtx });
+    // §2.8 the judge: the learner's hand span, the record's edition variants, voicing only where the piece is tagged
+    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: repCtx.level, repCtx, handSpan: settings.handSpan ?? null, variants: lib?.variants ?? null, voicing: !!lib?.technique.includes('voicing') });
     if (out.kind === 'void') {
       // 2026-12-08: a take hardly played (a stray start) is not a take: nothing recorded, and the next one waits for the
       // player (a note or Play starts it; no count-in by itself)

@@ -23,6 +23,8 @@ import { piano } from './services';
 import { demoSounding, useDemoProgress, useDemoSounding } from './demoStore';
 import { callSound, REPLAY_SLOW } from '../engine/drills/phraseDrills';
 import { midi } from '../speech/midi';
+import { noteVelocities, velMapFor } from '../storage/velMap';
+import { COMPUTER_KEYS_NAME } from '../speech/computerKeys';
 import { connectKeyboard, InputSourceChip, MidiGuardLine, useInputDecision } from './InputSource';
 import { inputSource, inputState, watchMidiLoss } from '../speech/inputSource';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
@@ -1792,7 +1794,13 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     const heardNotes = answer(notes);
     // Sung licks (the voice course): the voice's timing tolerance, always by microphone.
     // The pedal (B5 / G6) is graded inside the analysis now, per change, so its marks reach the staff.
-    const m = analyzeTake(drill, bpm, heardNotes, cal, { mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}) });
+    // SPEC-REPERTOIRE-READING §2.8: this keyboard's velocity map (written dynamics by contrast on its own scale); the
+    // take's velocities then join it
+    const kb0 = !pianoMicTake && !drill.sung ? (midi.opts.only ?? midi.devices[0] ?? null) : null;
+    const kb = kb0 && kb0 !== COMPUTER_KEYS_NAME ? kb0 : null;
+    const velMap = kb ? velMapFor(kb) : null;
+    const m = analyzeTake(drill, bpm, heardNotes, cal, { mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}), ...(velMap ? { velMap } : {}) });
+    if (kb) noteVelocities(kb, heardNotes.map((p) => p.vel));
     done(m, heardNotes);
   };
   const start = async () => {

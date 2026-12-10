@@ -653,6 +653,9 @@ export interface Settings {
   weekStartLog?: import('../engine/datedLog').WeekStartEntry[];
   /** The fresh-start epoch these settings belong to (storage/freshStart.ts). */
   progressEpoch?: string;
+  /** SPEC-REPERTOIRE-READING §2.8 (owner Q10): the widest chord one hand reaches, in semitones — octave 12, 9th 14,
+   *  10th 16 (absent = a 9th). A wider written chord may be spread or leave out an inner note (piece/accept.ts). Synced. */
+  handSpan?: 12 | 14 | 16;
   /** Per connected device (owner 2026-11-24, storage/deviceProfiles.ts): each MIDI input's sound choice, latency and
    *  touch; each microphone's latency; each audio output's tap latency and latency mode. Never leaves this device. */
   perDevice?: import('./deviceProfiles').PerDevice;

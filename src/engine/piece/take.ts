@@ -9,6 +9,8 @@ import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../drills
 import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } from './coach';
 import { barCounts, judgeTake, takeLine, worstBar } from './judge';
 import { recoveryLine } from './recovery';
+import { acceptWritten, type BarVariant } from './accept';
+import { continuityOf } from './continuity';
 import { flexJudge, type FlexResult } from './rubato';
 import { withRep, type RepCtx } from './repState';
 import { recordFlowRep, recordMemory, recordPre, recordSpotPre, type FlowEvent, type FlowState, type FlowTask } from './stages';
@@ -27,8 +29,8 @@ export function flexWhy(fx: FlexResult, errorBar: number | null, p: Piece, lang:
   switch (fx.why) {
     case 'hesitation': return he ? `${where ? `${where}: ` : ''}עצרתם — המשיכו לזרום, גם עם טעות.` : `${where ? `${where}: ` : ''}you stopped — keep it flowing, even through a slip.`;
     case 'jitter': return he ? 'הצלילים לא אחידים — תנו לפעמה לשאת אתכם.' : 'The notes were uneven — let the pulse carry you.';
-    case 'slow': return he ? `לאט מהמשימה (♩ = ${fx.meanBpm}).` : `Slower than the task (♩ = ${fx.meanBpm}).`;
-    case 'fast': return he ? `מהר מהמשימה (♩ = ${fx.meanBpm}).` : `Faster than the task (♩ = ${fx.meanBpm}).`;
+    case 'slow': return he ? `לאט מהמשימה (♩ = ${fx.reachedBpm}).` : `Slower than the task (♩ = ${fx.reachedBpm}).`;
+    case 'fast': return he ? `מהר מהמשימה (♩ = ${fx.reachedBpm}).` : `Faster than the task (♩ = ${fx.reachedBpm}).`;
   }
   return he ? 'עוד לא נקי.' : 'Not clean yet.';
 }
@@ -60,6 +62,31 @@ export interface PieceTakeIn {
   /** SPEC-REPERTOIRE-READING §2.4–§2.7: the piece's repertoire context (label, model); the plan's `rep` cache is refreshed
    *  after every logged take. Absent: the cache is left as it is (derived later from the log). */
   repCtx?: RepCtx;
+  /** §2.8 the learner's hand span (Settings.handSpan, semitones; absent = a 9th): wider chords may be spread or leave out
+   *  one inner note (accept.ts). */
+  handSpan?: number | null;
+  /** §2.8 the library record's accepted edition variants per bar (accept.ts). */
+  variants?: readonly BarVariant[] | null;
+  /** §2.8 the piece is tagged `voicing`: the melody over the accompaniment is part of the music layer (else a hint). */
+  voicing?: boolean;
+}
+
+/**
+ * SPEC-REPERTOIRE-READING §2.8: the music layer of a piece is what its score marks — dynamics (by contrast), hairpins,
+ * sudden and accent marks, staccato and slurs, the written pedal — plus the melody over the accompaniment where the piece
+ * is tagged `voicing`. Other touch lines (rolled chords, held lengths, finger evenness, drift) are information only.
+ */
+export const MUSIC_LINES: readonly string[] = ['zones', 'hair', 'subito', 'accents', 'stac', 'slur', 'pedal'];
+export const musicLineIds = (voicing: boolean): readonly string[] => (voicing ? [...MUSIC_LINES, 'melody', 'voicing'] : MUSIC_LINES);
+
+/** The closing bar of each phrase inside the task (beats of the take): a slur's last bar, a bar before a section start. */
+export function phraseEndWindows(p: Piece, plan: Pick<PlanState, 'phraseEnds'>, from: number, to: number): [number, number][] {
+  const t0 = p.bars[from]?.start ?? 0;
+  const ends = new Set<number>(plan.phraseEnds ?? []);
+  p.bars.forEach((b, i) => {
+    if (b.boundary && i > 0) ends.add(i - 1);
+  });
+  return [...ends].filter((i) => i >= from && i <= to).sort((a, b) => a - b).map((i): [number, number] => [p.bars[i].start - t0, p.bars[i].start - t0 + p.bars[i].beats]);
 }
 
 /**
@@ -102,7 +129,8 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const task = ft.task!;
   const src: TakeSrc = x.m.src ?? x.src;
   const g = inst.grade(drill, x.bpm, x.m, x.played, x.frames, x.cal);
-  const m = g.m;
+  // §2.8 what a teacher accepts is never an error: ornament realisations, edition variants, wide chords spread
+  const m = acceptWritten(p, task.from, g.m, { handSpan: x.handSpan, variants: x.variants }).m;
   const played = g.played;
   const base = { m, played, src };
   if (!ft.pre && notPlayed(m)) return { ...base, kind: 'void', plan, flow, events: [], res: { acc: m.accuracy, timingOk: false, errorBar: null }, clean: false, why: null, whyEn: null };
@@ -122,7 +150,8 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const run = task.kind === 'join' || task.kind === 'review';
   const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: src === 'mic', run });
   let recovery = recoveryLine(j.recovery);
-  let res: RepResult = j;
+  // §2.8 continuity, stored per take beside accuracy (continuity.ts)
+  let res: RepResult = { ...j, continuity: continuityOf(m, task.tempo, j.recovery) };
   let issue: PieceTakeOut['issue'] = j.issue;
   let why = takeLine(p, task.from, m, j, lang, inst.parts);
   let whyEn = lang === 'en' ? why : takeLine(p, task.from, m, j, 'en', inst.parts);
@@ -130,7 +159,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   if (x.flexible && played.length) {
     const t0b = p.bars[task.from]?.start ?? 0;
     const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((v) => v >= 0);
-    const fx = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats });
+    const fx = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
     const barOf = (at: number) => p.bars.findIndex((b) => at >= b.start - 1e-6 && at < b.start + b.beats - 1e-6);
     // per bar, the written notes and the ones not found (the coach's concentration rule, coach.ts)
     const { barNotes, barErrors } = barCounts(p, task.from, drill.notes.map((n, i) => ({ beat: n.beat, ok: fx.match[i] !== null })));
@@ -138,7 +167,8 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     const errorBar = worstBar(barErrors) ?? (hesBar >= 0 ? hesBar : null);
     const ok = repClean({ acc: fx.acc, timingOk: fx.ok });
     recovery = null; // the player's own tempo: no click to get back to (rubato.ts)
-    res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0 };
+    // §2.8: the hesitations are the flexible take's stops; its u is read from the reached (median local) tempo
+    res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0, continuity: { stops: fx.hesitations.length, restarts: 0, rec: null }, reachedBpm: fx.reachedBpm };
     why = ok ? null : flexWhy(fx, errorBar, p, lang);
     whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
     issue = ok ? null : fx.acc < CLEAN_ACC ? 'notes' : 'steady';
@@ -149,7 +179,9 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     return { ...base, kind: 'memory', plan, flow: r.flow, events: r.events, res, clean: ok, why, whyEn, issue, recovery };
   }
   // the music layer is graded where the instrument's input can measure it (MIDI keyboard); elsewhere it never blocks
-  const lines = m.touch?.lines ?? [];
+  // §2.8: only what the score marks (musicLineIds)
+  const ids = musicLineIds(!!x.voicing);
+  const lines = (m.touch?.lines ?? []).filter((l) => ids.includes(l.id));
   const worst = lines.find((l) => !l.ok)?.id;
   const touch = inst.musicGraded(src) ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
   const r = recordFlowRep(plan, flow, task, res, x.now, touch, x.level);
