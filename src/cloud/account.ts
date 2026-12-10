@@ -50,8 +50,10 @@ export async function deleteServerAccount(): Promise<{ ok: true } | { error: Acc
   return r.data?.ok ? { ok: true } : { error: 'failed' };
 }
 
-/** IndexedDB stores the app opens on this device (indexedDB.databases() finds the rest where the browser has it). */
-export const LOCAL_DBS = ['toneturn', 'toneturn-takes', 'toneturn-recordings', 'toneturn-mysongs', 'toneturn-profile', 'toneturn-confusion', 'toneturn-analysis', 'toneturn-ai', 'toneturn-traces', 'toneturn-fingering', 'toneturn-snapshots', 'toneturn-voice', 'toneturn-capture', 'toneturn-keyidx'];
+/** IndexedDB stores the app opens on this device (indexedDB.databases() finds the rest where the browser has it). Every
+ *  literal name the app opens must be here (tests/safetyFloor.test.ts reads src/ for them): Safari before 14 and some
+ *  WebViews have no databases(), and a name missing here survived the wipe there (SPEC-MYSONG-IMPORT P1: the pieces). */
+export const LOCAL_DBS = ['toneturn', 'toneturn-takes', 'toneturn-recordings', 'toneturn-mysongs', 'toneturn-pieces', 'toneturn-profile', 'toneturn-confusion', 'toneturn-analysis', 'toneturn-ai', 'toneturn-traces', 'toneturn-fingering', 'toneturn-snapshots', 'toneturn-voice', 'toneturn-capture', 'toneturn-keyidx'];
 
 const deleteDb = (name: string) =>
   new Promise<void>((res) => {

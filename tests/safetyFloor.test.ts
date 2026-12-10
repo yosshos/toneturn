@@ -276,3 +276,76 @@ describe('one brand name: The 7th Sense', () => {
     }
   });
 });
+
+// ---------------------------------------------------------------- SPEC-MYSONG-IMPORT P1: own scores, owner-only
+
+describe('own scores and practice data: owner-only, wiped with the device and the account (SPEC-MYSONG-IMPORT P1)', () => {
+  /** Every literal IndexedDB name the app opens: indexedKV('x'), a store's default name, or a DB constant. */
+  function dbNamesInSrc(): Set<string> {
+    const out = new Set<string>();
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = `${dir}/${e.name}`;
+        if (e.isDirectory()) walk(p);
+        else if (/\.(ts|tsx)$/.test(e.name)) {
+          const s = read(p);
+          for (const m of s.matchAll(/indexedKV\(\s*'([^']+)'/g)) out.add(m[1]);
+          for (const m of s.matchAll(/\b(?:dbName|name)\s*=\s*'(toneturn[^']*)'\s*\)\s*:/g)) out.add(m[1]);
+          for (const m of s.matchAll(/\bconst (?:DB|[A-Z_]*_DB)\s*=\s*'(toneturn[^']*)'/g)) out.add(m[1]);
+        }
+      }
+    };
+    walk('src');
+    return out;
+  }
+  const ACCOUNT = read('src/cloud/account.ts');
+  const LOCAL = new Set([...(/export const LOCAL_DBS = \[([^\]]*)\]/.exec(ACCOUNT)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]));
+
+  it('"Wipe this device" names every IndexedDB the app opens (browsers without indexedDB.databases() too)', () => {
+    const names = dbNamesInSrc();
+    expect(names.has('toneturn-pieces')).toBe(true); // the scan finds the piece store (sanity)
+    expect(names.has('toneturn-mysongs')).toBe(true);
+    expect([...names].filter((n) => !LOCAL.has(n))).toEqual([]);
+    expect(LOCAL.has('toneturn-pieces')).toBe(true);
+  });
+
+  it('account deletion removes the server rows of pieces, scores, take details and traces', () => {
+    for (const t of ['toneturn_piece_state', 'toneturn_take_details', 'toneturn_calib_traces', 'toneturn_profiles', 'toneturn_teacher_scores']) expect(USER.has(t), t).toBe(true);
+  });
+
+  it('pieces, take details and traces carry a restrictive owner-only guard: no later policy can widen who reads them', () => {
+    const all = migs.map((m) => m.sql).join('\n');
+    for (const t of ['toneturn_piece_state', 'toneturn_take_details', 'toneturn_calib_traces']) {
+      const guard = new RegExp(`create policy "[^"]+" on public\\.${t} as restrictive for all to public\\s+using \\(\\(select auth\\.uid\\(\\)\\) = user_id\\) with check \\(\\(select auth\\.uid\\(\\)\\) = user_id\\);`);
+      expect(all, t).toMatch(guard);
+      // every permissive policy on the table is the owner's own too
+      for (const m of all.matchAll(new RegExp(`create policy "[^"]+" on public\\.${t}(?! as restrictive)[^;]*;`, 'g'))) expect(m[0], t).toMatch(/\(select auth\.uid\(\)\) = user_id/);
+    }
+    // the piece rows are written only through the RPCs (auth.uid() inside), never directly
+    expect(all).toMatch(/revoke insert, update, delete, truncate, references, trigger on public\.toneturn_piece_state from authenticated;/);
+  });
+
+  it('the piece RPCs act on the caller only (auth.uid()), and the delete leaves a tombstone without the score', () => {
+    for (const fn of ['toneturn_piece_state_put', 'toneturn_piece_state_get', 'toneturn_piece_state_delete']) {
+      const b = latestBody(fn);
+      expect(b, fn).not.toBeNull();
+      expect(b!.body, fn).toMatch(/auth\.uid\(\)/);
+      expect(b!.body, fn).toMatch(/user_id = (uid|auth\.uid\(\))/);
+    }
+    expect(latestBody('toneturn_piece_state_delete')!.body).toMatch(/score = null, deleted_at = now\(\)/);
+  });
+
+  it('no teacher, class or friend path reads a player\'s piece state or take details (only their own RPCs name the tables)', () => {
+    const names = new Set<string>();
+    for (const { sql } of migs)
+      for (const m of sql.matchAll(/create (?:or replace )?function public\.(\w+)\s*\([\s\S]*?\$\$([\s\S]*?)\$\$/g))
+        if (/toneturn_piece_state\b|toneturn_take_details\b/.test(m[2])) names.add(m[1]);
+    expect([...names].sort()).toEqual(['toneturn_piece_state_delete', 'toneturn_piece_state_get', 'toneturn_piece_state_put', 'toneturn_take_details_prune']);
+  });
+
+  it('the take-detail upload writes the signed-in player\'s own rows only, whatever TAKE_DETAIL_ALL_USERS says', () => {
+    const up = read('src/cloud/calibUpload.ts');
+    expect(up).toMatch(/from\('toneturn_take_details'\)\.upsert\(rows\.map\(\(r\) => \(\{ \.\.\.r, user_id: user\.id \}\)\)/);
+    expect(up).not.toMatch(/from\('toneturn_take_details'\)\.select/);
+  });
+});

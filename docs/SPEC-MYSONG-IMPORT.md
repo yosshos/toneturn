@@ -1,7 +1,32 @@
 # SPEC — My song: import your own score (v1, 2026-12-09)
-Doc status: canonical — draft for owner review; build not started; 4 owner questions open (§12) (2026-12-09)
+Doc status: canonical — owner answered Q1–Q4 on 2026-12-09 (see "Owner answers 2026-12-09" below, which overrides the
+"device only" stance of v1); P1 built 2026-12-10 (2026-12-10)
+
+## Owner answers 2026-12-09 (override v1's stance)
+
+These answers **override** the "device only" stance that v1 of this spec (below, kept as written) was built on. Where a
+later section says "device only", "never leaves the device" or "the server refuses it", read it through these answers.
+
+1. **An imported score belongs in the user's own account.** It is private and owner-only, and available on every device
+   of that account, like a Dropbox or forScore locker. It is never visible to anyone else. The server sync of own scores
+   (`cloud/pieceSync.ts`) **stays**. What P1 must prove instead: only the owner can select, insert, update or delete
+   their rows (RLS), and no teacher or class path reads another user's score payload unless an explicit share already
+   exists. (Q1's HMAC key scheme and the "score never sent" source guard are therefore **dropped**; progress and score
+   sync together under the account, owner-only.)
+2. **Teacher uploads to their own class:** no per-upload checkbox. The Terms clause and the DMCA flow are a **launch-list
+   item**, not code now. (Replaces Q2's default.)
+3. **PDF:** a guide page instead of in-app OMR, as Q3's default (built in a later phase, not P1).
+4. **"My pieces" and "My song" merge** into one "My song", as Q4's default (a later phase, not P1).
+
+**P1 as rebuilt under these answers (2026-12-10):** RLS audit and owner-only guards on the score storage, the
+`TAKE_DETAIL_ALL_USERS` risk closed, wipe / fresh start / account deletion covering `toneturn-pieces` and the server
+rows, a delete action (device and server, with tombstones), the pull-loss fix, and MusicXML crash-safety. See §11.
 
 ## סיכום לבעלים (עברית)
+
+**עדכון 2026-12-09 (התשובות שלך גוברות על הסיכום שלמטה):** התווים המיובאים נשמרים בחשבון שלך, פרטיים, רק לך, בכל
+המכשירים שלך (כמו כספת אישית). אף אחד אחר לא רואה אותם. העלאה של מורה לכיתה שלו בלי תיבת סימון; סעיף תנאי שימוש
+ותהליך DMCA ברשימת ההשקה. PDF: דף הסבר. "היצירות שלי" ו"השיר שלי" מתאחדים. הסיכום שלמטה נשאר כפי שנכתב.
 
 **ההחלטה שלך (2026-12-09):** האפליקציה לא מחזיקה ולא מגישה מוזיקה מוגנת. כל לומד יכול לתרגל כל יצירה שיש לו, על ידי
 ייבוא עותק משלו אל "השיר שלי". העותק נשאר במכשיר בלבד: לא עולה לשרת, לא מסתנכרן ולא משותף. כל כלי מאמן היצירות עובדים עליו.
@@ -67,7 +92,7 @@ flags. One adversarial sim through the real `repertoireArea` functions is requir
 |---|---|---|
 | Score import (MusicXML, MXL, MIDI) | `engine/piece/importFile.ts` `readScoreFile`, `ui/ScoreUpload.tsx` (shared with the teacher form) | Built. PDF refused with a line pointing to MusicXML export |
 | Own pieces | `ui/Pieces.tsx` (My pieces: "+ Add a piece"), stored in IndexedDB `toneturn-pieces` (`storage/pieceStore.ts`) | Built. A piece with no `libId` is an own upload |
-| **Own scores on the server** | `cloud/pieceSync.ts` `pushPieces`: `score: a.scored[key] ? null : sp.piece`, sent once per piece to `toneturn_piece_state` | **Conflicts with the owner decision.** The converted score of every own upload leaves the device |
+| **Own scores on the server** | `cloud/pieceSync.ts` `pushPieces`: `score: a.scored[key] ? null : sp.piece`, sent once per piece to `toneturn_piece_state` | ~~Conflicts with the owner decision.~~ **2026-12-09 owner answer 1: kept**, as the user's private, owner-only locker. P1 proves owner-only RLS |
 | "My song" | `ui/MySong.tsx`, `storage/mySongs.ts` (IndexedDB `toneturn-mysongs`) | **Own audio recordings only**, never uploaded (SPEC-MY-SONG) |
 | Lead-sheet import | `engine/leadsheet.ts` `readLeadSheet`, via Repertoire's "Add a piece" sheet | Chords go to `Settings.myCharts`, which **is synced** (`portableSettings`). A MusicXML lead sheet's **melody** goes there too (`App.tsx` `addLeadSheets`: `melody: l.melody…`). **Conflicts** for a protected tune |
 | Device wipe | `cloud/account.ts` `wipeThisDevice` | `LOCAL_DBS` lacks `toneturn-pieces`. It is found only where `indexedDB.databases()` exists. **A hole** |
@@ -197,7 +222,13 @@ accuracy (pitch + onset + duration) on a 20-page test set of PD piano scores** (
 every uncertain symbol must be shown for confirmation. This is [J], a **guess** that keeps the coach's false-wrong rate
 near today's.
 
-## 4. Storage: device only
+## 4. Storage: device only (v1 stance; superseded 2026-12-09)
+
+> **Owner answer 1 (2026-12-09) overrides this section's stance.** Own scores sync to the user's own account, private
+> and owner-only. §4.3 items 1–3 (no score sent, HMAC keys, the server refusing a score) and the sweep's "no pitches in
+> any payload" rule are **dropped**; what stays is the owner-only guarantee (RLS, restrictive guards), the wipe, the
+> delete with tombstones (§4.1, §4.5), and §4.3 item 5's registry as a review aid. The take-detail rule (item 4) is
+> replaced by: details are readable by their owner only (P1).
 
 ### 4.1 Where
 
@@ -632,17 +663,23 @@ coach: score import for them waits for their piece adapters, and they keep recor
 
 | Phase | Content | Agent-hours |
 |---|---|---|
-| **P1 — Close the leaks** (urgent, independent) | Push sends no score; `scored` removed. Server migration in rollout order (null scores, old `own:` rows deleted, the RPC **ignores** a score, the delete RPC; CHECK one release later; dry-run first). `toneturn-pieces` + `toneturn-myscores` in `LOCAL_DBS` plus the grep test. Metrics-only take details for imports + the `queueDetail` assert. `myCharts.melody` → device store (both writers) + server strip. The `src/cloud` registry, the A19/A33 sweep, the A34 field classification | 3 |
-| P2 — One home | My song lists recordings and scores. One import button with sniffing. Retire the two other upload entries. Legal line. Caps. `toneturn-myscores` per-record store and hydration. Tombstones and delete. Persist request. Backup export and import | 3 |
-| P3 — MusicXML hardening | Part picker. TAB, cue and ossia skips. `<metronome>`. `<transpose>`. D.C., D.S., Coda, Fine. Multi-rootfile MXL. Worker and timeout. Fixture corpus. A1–A13 | 2.5 |
+| **P1 — Storage and privacy holes (rebuilt 2026-12-10 under the owner answers)** | RLS audit of `toneturn_piece_state`, `toneturn_take_details`, `toneturn_calib_traces`, `toneturn_profiles` (settings, incl. `myCharts`) and `toneturn_teacher_scores`; restrictive owner-only guards (migration 20270114000000). `TAKE_DETAIL_ALL_USERS` risk closed by the guards. `toneturn-pieces` in `LOCAL_DBS` + the literal-name test. Delete a piece (device + server tombstone, `toneturn_piece_state_delete`, inline ask). Pull loss fixed (a waiting list; library scores from the bundle; `has_score`). MusicXML crash-safety (never throws past `readScoreFile`, says what was skipped) | 3 |
+| ~~P1 — Close the leaks (v1, superseded 2026-12-09)~~ | ~~Push sends no score; `scored` removed. Server migration in rollout order (null scores, old `own:` rows deleted, the RPC **ignores** a score, the delete RPC; CHECK one release later; dry-run first). `toneturn-pieces` + `toneturn-myscores` in `LOCAL_DBS` plus the grep test. Metrics-only take details for imports + the `queueDetail` assert. `myCharts.melody` → device store (both writers) + server strip. The `src/cloud` registry, the A19/A33 sweep, the A34 field classification~~ | ~~3~~ |
+| P2 — One home | My song lists recordings and scores. One import button with sniffing. Retire the two other upload entries. Legal line. Caps. `toneturn-myscores` per-record store and hydration. Tombstones and delete. Persist request. Backup export and import. **2026-12-09:** this is where "My pieces" folds into "My song" (owner answer 4); the legal line becomes "Your own copy, private to your account"; delete and tombstones already shipped in P1 | 3 |
+| P3 — MusicXML hardening | Part picker. TAB, cue and ossia skips. `<metronome>`. `<transpose>`. D.C., D.S., Coda, Fine. Multi-rootfile MXL. Worker and timeout. Fixture corpus. A1–A13. **2026-12-10:** the crash-safety part (never crash, say what was skipped) shipped in P1 | 2.5 |
 | P4 — MIDI | Performed-MIDI refusal. Grid quantisation. Meter changes and pickup. Key read and inference. Track-name hands and moving split. CC64. ♩120 rule. A14–A16 | 1.5 |
-| P5 — Coach fit | `importTarget` + fixed reference tempo. Fixed-point level estimate. Eligibility (big enough, `shape` dedupe incl. library shapes, ≤ 2 of 3 unconfirmed imports per tier) + A35 sim. Reading and learner-rate exclusion. `currentPiece`. Badge facts by `shape` key, caption "Own piece". Error bars (learner vs parser). Re-import a fixed file. Progress sync by HMAC key + the waiting list (if Q1 = yes) | 2.5 |
-| P6 — Guidance and screens | PDF guidance page. Hebrew and English screenshots and review. One review round | 0.5 |
+| P5 — Coach fit | `importTarget` + fixed reference tempo. Fixed-point level estimate. Eligibility (big enough, `shape` dedupe incl. library shapes, ≤ 2 of 3 unconfirmed imports per tier) + A35 sim. Reading and learner-rate exclusion. `currentPiece`. Badge facts by `shape` key, caption "Own piece". Error bars (learner vs parser). Re-import a fixed file. ~~Progress sync by HMAC key + the waiting list (if Q1 = yes)~~ **2026-12-09:** no HMAC key (owner answer 1: the score and its progress sync owner-only under the account); the waiting list shipped in P1 | 2.5 |
+| P6 — Guidance and screens | PDF guidance page (owner answer 3). Hebrew and English screenshots and review. One review round | 0.5 |
+| Launch list (not code) | Terms clause for user and teacher uploads, and the DMCA notice-and-takedown flow (owner answer 2) | n/a |
 | **Total** | | **≈ 13** |
 
 P1 can ship alone and first. P3 and P4 can run in parallel after P2. Any in-app OMR spike is out of this plan (§3.5).
 
 ## 12. Owner questions (max 5, plain)
+
+**Answered 2026-12-09** (see "Owner answers 2026-12-09" at the top): Q1 → beyond the default: the score itself syncs,
+owner-only, under the account (no HMAC key). Q2 → no per-upload checkbox; Terms + DMCA flow on the launch list. Q3 → yes
+(guide page). Q4 → yes (merge into "My song"). The table below is kept as asked.
 
 | Q | Question | Recommended default |
 |---|---|---|

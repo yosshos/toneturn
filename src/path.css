@@ -2379,6 +2379,15 @@ button.chip.on {
 .pieces .ch-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .pieces .ch-row { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 2px; border-top: 1px solid var(--line); cursor: pointer; }
 .pieces .ch-list li:first-child .ch-row { border-top: 0; }
+/* SPEC-MYSONG-IMPORT P1: a piece row with its delete button; the inline ask replaces the row (as My song's) */
+.pieces .pc-row { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); }
+.pieces .pc-row .ch-row { border-top: 0; flex: 1; min-width: 0; }
+.pieces .ch-list li:first-child .pc-row { border-top: 0; }
+.pieces .pc-del { flex: none; color: var(--ink-dim); }
+.pieces .pc-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 2px; border-top: 1px solid var(--line); font-size: 0.92rem; }
+.pieces .ch-list li:first-child .pc-ask { border-top: 0; }
+.pieces .pc-ask > span[dir] { flex: 1 1 100%; overflow-wrap: anywhere; }
+.pieces .pc-ask-btns { display: flex; gap: 8px; margin-inline-start: auto; }
 
 /* insights (0.50) */
 .insights { display: flex; flex-direction: column; gap: 10px; }
