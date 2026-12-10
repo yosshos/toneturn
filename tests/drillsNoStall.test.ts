@@ -466,7 +466,7 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
 const fmt = (v: Violation) => `${v.mod} ${v.profile} session ${v.s + 1} take ${v.n}: ${v.msg}`;
 const SEED = 20261210;
 
-describe('the Drills never stall (principle sweep over every drill module)', () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('the Drills never stall (principle sweep over every drill module)', () => {
   const all: Violation[] = [];
   const COACH: { mod: CoachMod; label: string; o: { sessions: number; tier?: number; fam?: string; minutes?: number; root?: number } }[] = [
     { mod: 'key', label: 'key T1', o: { sessions: 5, tier: 1 } },
@@ -528,7 +528,7 @@ describe('the Drills never stall (principle sweep over every drill module)', () 
 });
 
 // The six recommendations of 2026-12-10 at their own rules (the sweep above enforces them over the learners).
-describe('owner recommendations 2026-12-10 (drills no-stall)', () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('owner recommendations 2026-12-10 (drills no-stall)', () => {
   it('rec 3: the return notch is never bigger than the climb step at that tempo (♩79 with a 2 ♩ step → ♩77, not ♩76)', () => {
     expect(returnBpm(79)).toBe(76);
     expect(returnBpm(79, 1, 2)).toBe(77);
@@ -569,7 +569,7 @@ describe('owner recommendations 2026-12-10 (drills no-stall)', () => {
 //    tempo, visits of VISIT_TAKES takes over a set of 3–4 keys: two keys at the target take ≤ 2 visits each);
 //  - licks / Encore: the target reached by the end of the 2nd session (the ladder raises after CLEAN_IN_A_ROW clean takes;
 //    start → target is ≤ 8 raises, ≤ 24 clean takes = 30 takes a session).
-describe('I3: a clean learner gets somewhere in a stated bound', () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('I3: a clean learner gets somewhere in a stated bound', () => {
   it('By key T1: the stages passed grow every session until the key is done', () => {
     const r = runCoach('key', 'clean', SEED, { sessions: 5, tier: 1 });
     if (PRINT) console.log(`I3 key T1 passed per session ${r.passed.join(',')}`);
@@ -591,7 +591,7 @@ describe('I3: a clean learner gets somewhere in a stated bound', () => {
 // The owner's key session of 2026-12-09 (A major, 14 timed takes, all clean): the items as they stood before it (from the
 // synced drill items: their history and pass log up to that morning), and the takes' verdicts in the order played. The real
 // ladder and coach plan the session; the owner's verdicts are fed in order; the invariants hold.
-describe('replay: the owner’s A major key session (2026-12-09)', () => {
+(process.env.NOSTALL_LIB ? describe.skip : describe)('replay: the owner’s A major key session (2026-12-09)', () => {
   const fx = REPLAY as unknown as { root: number; tier: number; t0: string; items: Record<string, ItemState>; takes: { item: string; v: V; bpm: number }[] };
   const r = runCoach('key', 'clean', SEED, { sessions: 1, tier: fx.tier, root: fx.root, items: fx.items, verdicts: fx.takes.map((x) => x.v), t0: Date.parse(fx.t0), minutes: 12 });
   if (PRINT) for (const x of r.rows) console.log(`replay #${x.n} ${x.item} ♩${x.shown} ${x.v} → ${x.line}`);

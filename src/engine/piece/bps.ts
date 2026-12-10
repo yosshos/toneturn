@@ -45,6 +45,8 @@ import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate
 import { isCopySpan, pairCanonOf } from '../practice/material';
 import { CHAL_STEP, chalBeta, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalSize, type ChalCount, type ChalEpisode, type ChalInst } from '../challenge';
 
+/** I25: a bar played today whose estimate's spread is down to this is settled — learned enough for a challenge. */
+const SETTLED_SD = 0.09;
 export interface BpsConfig {
   /** Logistic width (log units). */
   w: number;
@@ -318,6 +320,8 @@ export interface BpsVisit {
 }
 interface BpsSession {
   budget: number;
+  /** The takes of the visit that just ended (a challenge never stretches a visit past its cap). */
+  endedTakes?: number;
   elapsed: number;
   lastVisitTake: Record<string, number>;
   visitsToday: Record<string, number>;
@@ -924,6 +928,11 @@ export class Bps {
       if (!e) continue;
       const acc = n ? 1 - (errs.get(b) ?? 0) / n : 1;
       const y = gradeOf(acc, o.timingOk ?? true);
+      // I25 (owner 2026-12-10, "never hold back an advanced player"): a clean take at T is at least what the climb asks for
+      // at T — the bar holds T with the climb's own chance (pClimb) — so its estimate starts the update from there. The
+      // musical floor's lift below was the special case; an estimate left under a tempo already played clean only made
+      // the next asks re-climb to it 2–3 % a take (an expert at ♩76 clean was asked ♩68, ♩70, ♩71 …)
+      if (y >= 1) e.mu = Math.max(e.mu, ueff + this.cfg.w * logit(this.knobs.pClimb));
       observeEst(e, ueff, y, st.day, this.estCfg);
       // (in context too: nothing in context is asked under the floor either, so an isolated pass there lifts it as far)
       // Lifted to where the floor is the climb's own aim (its pClimb point), not to an even chance there: the climb asks at
@@ -1108,6 +1117,14 @@ export class Bps {
     // every open bar at the goal and the earned part waits on clean whole runs: the run is the whole open part (a run
     // around a section counted for nothing toward it)
     if (this.earnRunsPending()) blk = [0, this.openEnd];
+    // I25: the whole piece open and short (a minute or less at its run tempo): every run is the whole run — a run of a
+    // part of it, slower than the whole run's own ladder, was a take spent where nothing waited (an expert ended a session
+    // one whole run short of the target after sub-block runs at ♩94–97 under a whole run at ♩104)
+    else if (this.st.opened === this.st.units.length && this.st.beats?.length) {
+      let bt = 0;
+      for (let b = 0; b <= this.openEnd; b++) bt += this.st.beats[b] ?? 4;
+      if ((bt * 60) / this.runBpm(0, this.openEnd) <= 60) blk = [0, this.openEnd];
+    }
     // while the carry rule opens the next part ("New bars after 2 clean runs"), every run covers its lagging bars — a run
     // around another section counted for nothing and the line sat at "1 so far" (owner 2026-12-10 sweep); `cover`: the
     // run replacing a visit with nothing to climb covers whatever bars the opening waits on
@@ -1131,7 +1148,11 @@ export class Bps {
     const lad = this.cfg.runStep > 0 ? this.s.ladder?.[this.ladKey(blk[0], blk[1])] : undefined;
     if (lad && lad.streak >= 1) {
       const last = Math.log(lad.bpm / this.st.target);
-      const lu = lad.streak >= this.cfg.runStreak ? last + this.cfg.runStep : last;
+      // I25 (owner 2026-12-10, never hold back an advanced player): a ladder that keeps coming back clean gallops — each
+      // further clean run in a row doubles the step (4, 8, 16 %), still under the block's median bar and the goal; one
+      // miss and the run is asked where it was last clean (runAfterMiss). A learner who plays everything clean was asked
+      // whole runs ♩60, 65, 71, 74, 77, 80, 83 over 50 takes while every bar was already clean at ♩85
+      const lu = lad.streak >= this.cfg.runStreak ? last + this.cfg.runStep * 2 ** Math.min(2, lad.streak - this.cfg.runStreak) : last;
       u = Math.max(u, Math.min(lu, this.ladderCap(lo, hi)));
     }
     return this.runAfterMiss(u, lad, blk);
@@ -1276,6 +1297,18 @@ export class Bps {
           s.queue.push(z);
           return z;
         }
+        // I25: the passage and the run around it are at the goal, but the whole open part's run still climbs: that run is
+        // what is left to play (an expert's spots sat at the target three takes a visit, again and again, while the
+        // whole run climbed ♩99 → 105 between them)
+        const end = this.openEnd;
+        const wb = end >= 3 ? this.runBpm(0, end) : null;
+        if (wb !== null && wb < this.bpm(this.goal(), 0, end)) {
+          s.prevSeg = vs.id;
+          s.visit = null;
+          const w: BpsTake = { from: 0, to: end, bpm: wb, ctx: true, zoom: true, seg: vs.id, why: 'zoom', around: [vs.from, vs.to] };
+          s.queue.push(w);
+          return w;
+        }
         s.zooms = zooms;
       }
     }
@@ -1361,14 +1394,25 @@ export class Bps {
     return beats > 0 && notes > 0 ? notes / beats : 2;
   }
   /** Learned and stable: bar b's written bar belongs to a part played on an earlier day (never bars opened today), its
-   *  segment neither carried nor parked. */
+   *  segment neither carried nor parked after stalls. */
   private learnedBar(b: number): boolean {
     const st = this.st;
     const w = this.c(b);
     const i = st.units.findIndex((u) => u.from <= w && w <= u.to);
     if (i < 0 || i >= st.opened) return false;
     const id = `U${i}`;
-    return (st.segDays[id] ?? []).some((d) => d < st.day) && !st.carried.includes(id) && !this.s.parked.includes(id);
+    // parked after three stalls today is unstable; parked for its share of the day (rMax visits, its time) is not — an
+    // expert's every part reached that share and no run of them could be challenged (I10, a clean learner's 5th session)
+    if (st.carried.includes(id) || (this.s.stallsToday[id] ?? 0) >= 3) return false;
+    if ((st.segDays[id] ?? []).some((d) => d < st.day)) return true;
+    // played clean on an earlier day inside a run, never visited on its own then (a fast learner's part opened and carried
+    // by whole runs: its segment's first visit came days later, and no run over it could be challenged — I10)
+    const e0 = st.est[w];
+    if (e0 && ((e0.ctxDay >= 0 && e0.ctxDay < st.day) || (e0.isoDay >= 0 && e0.isoDay < st.day))) return true;
+    // I25: settled today — played today and its estimate's spread down to SETTLED_SD, which only clean takes over it bring
+    // (three from the prior's 0.15); a learner who plays new material clean from the first take is challenged the same day
+    const e = st.est[w];
+    return (st.segDays[id] ?? []).includes(st.day) && !!e && Math.sqrt(e.v) <= SETTLED_SD;
   }
   /** Every bar of from..to is learned and stable. */
   learned(from: number, to: number): boolean {
@@ -1381,8 +1425,19 @@ export class Bps {
     let e = from - 1;
     while (e < to && this.learnedBar(e + 1)) e++;
     if (e === to) return [from, to];
-    if (!run || e - from + 1 < Math.max(4, (to - from + 1) / 2)) return null;
-    return [from, e];
+    if (!run) return null;
+    if (e - from + 1 >= Math.max(4, (to - from + 1) / 2)) return [from, e];
+    // the run's longest learned stretch of at least 8 bars (a section or two): a long run whose new bars sit in several
+    // places had no learned prefix half its length, and a fast learner's every run of the session went unchallenged (I10)
+    let best: [number, number] | null = null;
+    for (let a = from; a <= to; ) {
+      if (!this.learnedBar(a)) { a++; continue; }
+      let z = a;
+      while (z < to && this.learnedBar(z + 1)) z++;
+      if (z - a + 1 >= 8 && (!best || z - a > best[1] - best[0])) best = [a, z];
+      a = z + 1;
+    }
+    return best;
   }
   /** The challenge's material at a span (SPEC-PRACTICE-LOOP §3.6.3): onsets a beat and the tempo-free points of its
    *  80th-percentile 4-bar window (the piece's stored windows); without them, the written notes a beat and λ 0. */
@@ -1421,6 +1476,8 @@ export class Bps {
     // (never on new bars, an untimed pass, a narrowed or stalled spot, a carried laggard, the session's last run; a spot
     // parked yesterday may: the tidy streak just played on it is today's proof that it holds)
     if (why === 'new' || why === 'untimed' || why === 'narrow' || why === 'stall' || why === 'carried' || why === 'end') return;
+    // a visit already at its cap of takes (a struggle: misses and untimed passes) is not stretched by one more ask on its bars
+    if (!t.zoom && (s.visit ? s.visit.takes : (s.endedTakes ?? 0)) >= this.knobs.visitTakes) return;
     const span = this.chalSpan(t.from, t.to, t.zoom);
     if (!span) return;
     const [from, to] = span;
@@ -1652,6 +1709,20 @@ export class Bps {
       delete v.missBpm;
       v.streak = atGoal || this.cfg.streakAnyClean ? v.streak + 1 : 0;
       if (v.streak >= this.cfg.spotExit) end = true;
+      // I25: clean at the target itself — the take is never asked faster (bpm() caps it), so the visit has nothing left to
+      // climb; the same take again was the expert's plateau (three clean takes at ♩105 a visit, visit after visit)
+      if (t.bpm !== null && t.bpm >= st.target) end = true;
+      // I25: a visit that keeps coming back clean gallops like the run ladder — after its second clean take in a row the
+      // bars' climb point moves a runStep further each clean take (the next ask at least 4 %, then 8 % over this one),
+      // never past the goal; a miss and the visit's miss rules take over (an expert's spots had climbed 2–3 % a take)
+      if (v.streak >= 2 && t.bpm !== null && this.cfg.runStep > 0) {
+        const u = Math.log(t.bpm / st.target) + (t.ctx ? 0 : Math.log(st.rho));
+        const lift = Math.min(this.goal() + 0.02 + this.cfg.w * logit(this.knobs.pClimb), u + this.cfg.w * logit(this.knobs.pClimb) + this.cfg.runStep * 2 ** Math.min(1, v.streak - 2));
+        for (const b of this.writtenIn(t.from, t.to)) {
+          const e = st.est[b];
+          if (e && (o.barErrors[b] ?? 0) === 0) e.mu = Math.max(e.mu, lift);
+        }
+      }
     } else {
       v.streak = 0;
       v.misses++;
@@ -1689,6 +1760,7 @@ export class Bps {
     if (!end) return;
     // the visit is over
     s.visit = null;
+    s.endedTakes = v.takes;
     s.prevSeg = v.seg;
     const seg = this.segs.find((x) => x.id === v.seg)!;
     if ((s.visitsToday[v.seg] ?? 0) >= this.cfg.rMax || (s.secsToday[v.seg] ?? 0) > this.cfg.spotShare * s.budget) {
