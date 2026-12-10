@@ -288,6 +288,19 @@ describe('MXL with several scores (A4) and the worker', () => {
       setImportWorker(() => fake(false));
       expect(await codeOf(readScoreOffThread('m.musicxml', minuet, {}, 30))).toBe('slow');
       expect(stopped).toBe(2);
+      // a cold load (ready after 400 ms) is not a slow read: the 300 ms clock starts at ready
+      setImportWorker(() => {
+        const w = fake(false);
+        w.postMessage = (m) => {
+          setTimeout(() => {
+            w.onmessage?.({ data: { ready: true } } as MessageEvent);
+            void readScoreReport(m.fileName, m.bytes, undefined, m.opts).then((report) => w.onmessage?.({ data: { ok: true, report } } as MessageEvent));
+          }, 400);
+        };
+        return w;
+      });
+      expect((await readScoreOffThread('m.musicxml', minuet, {}, 300)).piece.notes.length).toBeGreaterThan(50);
+      expect(stopped).toBe(3);
       setImportWorker(null);
       expect((await readScoreOffThread('m.musicxml', minuet)).piece.notes.length).toBeGreaterThan(50);
     } finally {

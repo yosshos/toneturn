@@ -13,3 +13,6 @@ self.onmessage = async (e: MessageEvent<ImportRequest>) => {
   }
   (self as unknown as { postMessage: (m: ImportReply) => void }).postMessage(reply);
 };
+// Loaded (its imports fetched and run): the page starts the read's timeout now, so a cold load (a slow network, a dev
+// server compiling the module graph) is not counted as a slow read.
+(self as unknown as { postMessage: (m: ImportReply) => void }).postMessage({ ready: true });
