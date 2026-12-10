@@ -12,7 +12,7 @@ import { defaultChannel } from '../../engine/drills/channel';
 import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../../engine/drills/ladder';
 import { applyListTake, listChalStart, type ListChal } from '../../engine/drills/exerciseGroup';
 import { SESSION_MIN } from '../../engine/drills/coach';
-import { chalLabel } from '../../engine/challenge';
+import { chalLine } from '../../engine/challenge';
 import { QUARTERS_BPM, skipRubato, withStageTake } from '../../engine/drills/rubato';
 import { passCents } from '../../engine/vocal';
 import { loopBpm, sliceDrill } from '../../engine/drills/slice';
@@ -126,7 +126,7 @@ export function EncoreRun({
     let chalBpmNext: number | null = null;
     const wasChal = chalNext;
     if (st === 'tempo') {
-      const r = applyListTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER }, chal.current, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), cap: plan.goalBpm });
+      const r = applyListTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER }, chal.current, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), cap: plan.goalBpm, drill });
       chal.current = r.chal;
       lad = r.lad;
       if (r.next.challenge) chalBpmNext = r.next.bpm;
@@ -161,8 +161,8 @@ export function EncoreRun({
         // the tempo ladder: faster when it climbs, the next key once this key reached the goal, else again / slower
         const atGoal = m.verdict === 'clean' && usedBpm >= plan.goalBpm - 0.5 && (next.passLog?.length ?? 0) >= 3;
         // a challenge comes next, or one was just played: the next take at the tempo set above (a missed one costs nothing:
-        // no slower redo)
-        if (chalBpmNext !== null || wasChal) {
+        // no slower redo); a clean one at the goal moves on like any clean take there (never held at the goal)
+        if (chalBpmNext !== null || (wasChal && !atGoal)) {
           hfx.schedule(lad!.message, m.verdict === 'clean', () => redo());
           return;
         }
@@ -193,7 +193,7 @@ export function EncoreRun({
       </span>
       {chalNext && !stage && (
         <span className="ch on enc-chal" data-run-challenge={bpm}>
-          <bdi>{chalLabel(bpm, he ? 'he' : 'en')}</bdi>
+          <bdi>{chalLine(bpm, !!chal.current.pending?.follow, he ? 'he' : 'en')}</bdi>
         </span>
       )}
       {(inst === 'guitar' || inst === 'bass') && (

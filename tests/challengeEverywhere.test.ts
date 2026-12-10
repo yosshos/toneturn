@@ -31,7 +31,7 @@ import { BEBOP } from './encoreFixtures';
 import { localDayOf } from '../src/engine/localDay';
 import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
-import { chalOff, chalTrace, type ChalModule } from '../src/engine/challenge';
+import { chalMemSet, chalOff, chalTrace, type ChalModule } from '../src/engine/challenge';
 import { libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
 import { initPlan, nextTask, recordRep, recordSpotFree, startDay } from '../src/engine/piece/coach';
@@ -182,6 +182,8 @@ function runPiece(who: Who, sessions: number): Ask[] {
 }
 
 function run(mod: Mod, who: Who): Ask[] {
+  // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
+  chalMemSet(null);
   if (mod === 'licks' || mod === 'encore') return runList(mod, who, 3);
   if (mod === 'piece') return runPiece(who, 4);
   return runDrills(mod, who, 4);

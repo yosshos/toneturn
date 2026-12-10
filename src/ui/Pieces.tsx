@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
-import { chalLabel } from '../engine/challenge';
+import { chalLine } from '../engine/challenge';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
@@ -371,8 +371,10 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'park': return he ? `${barLabel(p, e.from, e.to, lang)} נחות לעכשיו — נחזור אליהן. עכשיו ${barLabel(p, e.nextFrom, e.nextTo, lang)}.` : `${cap(barLabel(p, e.from, e.to, lang))} rest for now — we'll come back. Now ${barLabel(p, e.nextFrom, e.nextTo, lang)}.`;
       // owner 2026-12-10: the announced challenge (../engine/challenge.ts) — before it, and its outcome (a miss costs nothing)
       // (the drills' words; the reason line below carries the chip "Challenge: ♩N" — never the number twice)
-      case 'challenge': return PHRASES.challenge[lang];
+      case 'challenge': return e.follow ? (he ? 'קרוב. עוד ניסיון, קצת לאט יותר.' : 'Close. One more try, a little slower.') : PHRASES.challenge[lang];
       case 'chalDone':
+        // a localized miss (§3.6.4): the bars that broke are the next visit; the rest held at the challenge's tempo
+        if (!e.clean && e.spot) return he ? `רוב הקטע החזיק. ${barLabel(p, e.spot[0], e.spot[1], lang)} עכשיו, בקצב שלהן.` : `Most of it held. ${cap(barLabel(p, e.spot[0], e.spot[1], lang))} now, at their own tempo.`;
         return e.clean
           ? he ? `האתגר עבר — ♩ = ${e.tempo} נקי. זו הרמה שלכם עכשיו.` : `Challenge passed — clean at ♩ = ${e.tempo}. That's your level now.`
           : he ? `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־♩ = ${e.back}.` : `Too fast for now — nothing lost. Back to ♩ = ${e.back}.`;
@@ -403,7 +405,7 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
     case 'untimed': return he ? `${bars} קודם בלי קליק.` : `${cap(bars)} without the click first.`;
     case 'safeRun': return he ? `ריצה בטוחה: ${bars}.` : `A safe run: ${bars}.`;
     case 'end': return he ? `לסיום, ריצה בטוחה: ${bars}.` : `To finish, a safe run: ${bars}.`;
-    case 'challenge': return `${chalLabel(task.tempo, lang)} · ${bars}`;
+    case 'challenge': return `${chalLine(task.tempo, !!b.chal?.follow, lang)} · ${bars}`;
     default: return around ? (he ? `ריצה של ${bars} סביב ${around}.` : `A run of ${bars} around ${around}.`) : he ? `ריצה: ${bars}.` : `A run: ${bars}.`;
   }
 }
@@ -454,6 +456,12 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he', why?: s
     case 'openNow': return he ? 'תיבות חדשות: עכשיו' : 'New bars: now';
     case 'tempoRuns': return he ? `הקצב עולה אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `Tempo up after ${g.need} clean runs (${g.done} so far)`;
     case 'tempoNext': return he ? `הקצב עולה: הריצה הבאה ב־${q(g.bpm)}` : `Tempo up: the next run at ${q(g.bpm)}`;
+    // SPEC-PRACTICE-LOOP §3.6.5: a whole-run challenge (or its follow-up) is the next take — the line names it
+    case 'chalRun': {
+      const what = g.all ? (he ? 'כל היצירה' : 'the whole piece') : he ? `תיבות ⁦1–${num(g.to)}⁩` : `bars 1–${num(g.to)}`;
+      if (g.follow) return he ? `שוב קצת לאט יותר: ${what} ב־${q(g.bpm)}` : `Again a little slower: ${what} at ${q(g.bpm)}`;
+      return he ? `האתגר הבא: ${what} ב־${q(g.bpm)}` : `Challenge next: ${what} at ${q(g.bpm)}`;
+    }
   }
 }
 
@@ -1795,8 +1803,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 {/* owner 2026-12-10: the challenge is announced before its count-in, as the drills' tempo bar does */}
                 {task.bps.chal ? (
                   <>
-                    <span className="pc-chal" data-piece-challenge={task.tempo}>
-                      <bdi>{chalLabel(task.tempo, lang)}</bdi>
+                    <span className="pc-chal" data-piece-challenge={task.tempo} {...(task.bps.chal.follow ? { 'data-piece-follow': task.bps.chal.follow } : {})}>
+                      <bdi>{chalLine(task.tempo, !!task.bps.chal.follow, lang)}</bdi>
                     </span>{' '}
                     {/* (the bars are on the line above; the chip's words say what is at stake: one try, nothing lost) */}
                     {he ? 'ניסיון אחד, בלי מה להפסיד' : 'one try, nothing to lose'}

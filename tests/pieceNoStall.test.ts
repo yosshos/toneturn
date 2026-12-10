@@ -45,7 +45,9 @@ import { gateLine } from '../src/ui/Pieces';
 import { mulberry32, type Rng } from '../src/engine/measure/sim/prng';
 import { barKeys, canonOf } from '../src/engine/practice/material';
 
-export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning';
+/** 'expert' (I25, owner 2026-12-10 "never hold back an advanced player"): plays every take clean up to 5 % over the
+ *  target from the very first take; above it the two hardest bars break. */
+export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert';
 const K = BPS_TUNED.spotExit + 1 + BPS_TUNED.runStreak;
 const SAME_MAX = BPS_TUNED.spotExit + 1;
 
@@ -83,6 +85,8 @@ function play(c: Ctx, t: Task): RepResult {
       if (t.from <= c.hard[0] && c.hard[0] <= t.to && c.rng() < 0.3) miss([c.hard[0]]);
     } else if (c.profile === 'ceiling') {
       if (t.tempo > c.ceiling) miss(c.hard.slice(0, 2));
+    } else if (c.profile === 'expert') {
+      if (t.tempo > 1.05 * c.target) miss(c.hard.slice(0, 2));
     } else if (c.profile === 'returning') {
       if (c.session > 0 && c.sessTakes < 3 && t.tempo > 0.9 * c.prevBest) miss(c.hard.slice(0, 1));
     }
@@ -116,6 +120,9 @@ export interface RunOut {
   carried: number;
   /** 'bar' lines checked against the same bar's need in an earlier session (I8). */
   needChecks: number;
+  /** Follow-ups and localized-miss spot visits after a missed challenge (I19, I20). */
+  follows?: number;
+  spots?: number;
   /** Challenge takes played, clean and missed (I9). */
   chalClean: number;
   chalMissed: number;
@@ -349,11 +356,26 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
           chalFloor.set(key, Math.max(chalFloor.get(key) ?? 0, t.bps!.chal!.base));
         } else {
           out.chalMissed++;
-          // I9: a missed challenge costs nothing — the next take is the one planned without it
+          // I9 (restated, SPEC-PRACTICE-LOOP §3.6.4): a missed challenge costs nothing — after the episode the next take is
+          // the one planned before it, with two named exceptions: a follow-up (I19: the same span, strictly between the base
+          // + one step and the try before − one step, at most 2) and a localized miss's spot visit (I20: a window inside the
+          // challenge's span, at that segment's own climb ask)
           const after = nextTask(plan);
-          if (planned && after && (after.from !== planned.from || after.to !== planned.to || after.tempo !== planned.tempo || after.spot !== planned.spot))
-            bad('I9', take, `a missed challenge on bars ${key} at ♩${t.tempo}: planned ${planned.from}-${planned.to} ♩${planned.tempo}, asked ${after.from}-${after.to} ♩${after.tempo}`);
-          if (planned && after && after.tempo < planned.tempo) bad('I9', take, `a missed challenge lowered the next ask ♩${planned.tempo} → ♩${after.tempo}`);
+          const base = t.bps!.chal!.base;
+          const step = (x: number) => Math.round(x * Math.log(1.04));
+          if (after?.bps?.chal?.follow) {
+            out.follows = (out.follows ?? 0) + 1;
+            if (after.from !== t.from || after.to !== t.to) bad('I19', take, `a follow-up on bars ${after.from}-${after.to}, the challenge was on ${key}`);
+            if (after.tempo < base + step(base) - 1 || after.tempo > t.tempo - step(t.tempo) + 1 || after.tempo >= t.tempo) bad('I19', take, `a follow-up at ♩${after.tempo}: not strictly between the base ♩${base} and ♩${t.tempo}`);
+            if (after.bps.chal.follow > 2) bad('I19', take, `follow-up number ${after.bps.chal.follow}`);
+          } else if (after?.bps?.why === 'spot') {
+            out.spots = (out.spots ?? 0) + 1;
+            if (after.from < t.from || after.to > t.to) bad('I20', take, `a localized miss on ${key} visited bars ${after.from}-${after.to} outside it`);
+          } else {
+            if (planned && after && (after.from !== planned.from || after.to !== planned.to || after.tempo !== planned.tempo || after.spot !== planned.spot))
+              bad('I9', take, `a missed challenge on bars ${key} at ♩${t.tempo}: planned ${planned.from}-${planned.to} ♩${planned.tempo}, asked ${after.from}-${after.to} ♩${after.tempo}`);
+            if (planned && after && after.tempo < planned.tempo) bad('I9', take, `a missed challenge lowered the next ask ♩${planned.tempo} → ♩${after.tempo}`);
+          }
         }
       }
       const g1 = balancedGate(plan)!;
@@ -451,7 +473,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
 
 /** The gate's number got harder (I1), or null. */
 function harder(a: BpsGate, b: BpsGate): string | null {
-  const rank: Record<BpsGate['k'], number> = { bar: 0, runs: 1, level: 2, openNow: 3, nextSession: 3, earn: 3, tempoRuns: 0, tempoNext: 1 };
+  const rank: Record<BpsGate['k'], number> = { bar: 0, runs: 1, level: 2, openNow: 3, nextSession: 3, earn: 3, tempoRuns: 0, tempoNext: 1, chalRun: 2 };
   if (a.k === b.k) {
     // the same bar: its need never rises; another bar: the distance shown (need − now) never grows
     if (a.k === 'bar' && b.k === 'bar' && (a.bar === b.bar ? b.need > a.need : b.need - b.now > a.need - a.now + 1)) return `"bar ${a.bar + 1} ♩${a.need} (now ${a.now})" became "bar ${b.bar + 1} ♩${b.need} (now ${b.now})"`;
@@ -472,7 +494,7 @@ function harder(a: BpsGate, b: BpsGate): string | null {
 }
 /** The gate's number got closer (I2). */
 function closer(a: BpsGate, b: BpsGate): boolean {
-  const rank: Record<BpsGate['k'], number> = { bar: 0, runs: 1, level: 2, openNow: 3, nextSession: 3, earn: 3, tempoRuns: 0, tempoNext: 1 };
+  const rank: Record<BpsGate['k'], number> = { bar: 0, runs: 1, level: 2, openNow: 3, nextSession: 3, earn: 3, tempoRuns: 0, tempoNext: 1, chalRun: 2 };
   if (a.k !== b.k) return rank[b.k] > rank[a.k];
   if (a.k === 'bar' && b.k === 'bar') return b.need < a.need || b.now > a.now || b.bar !== a.bar;
   if (a.k === 'level' && b.k === 'level') return b.now > a.now;
@@ -535,7 +557,7 @@ function checkGateMatches(plan: PlanState, g: BpsGate, bad: (m: string) => void)
 
 const LIB = libraryFor('piano');
 /** The sample: In May and the Minuet, then per level the first two pieces by id (≥ 12 pieces, every level). */
-function sample(): LibraryItem[] {
+export function sample(): LibraryItem[] {
   const out: LibraryItem[] = [];
   for (const id of ['behr-in-may', 'minuet-g-anh114']) out.push(LIB.find((x) => x.id === id)!);
   for (let lv = 0; lv <= 8; lv++) {
@@ -588,7 +610,9 @@ describe('the piece coach never stalls (principle sweep)', async () => {
     // openings (SPEC-PRACTICE-LOOP §3.5) laggards catch up sooner and the one-seed sweep rarely shows one, so one more
     // 'mostly' learner on the piece whose hard bar lags longest keeps I8 exercised (every invariant is checked on it)
     if (item.id === 'aria-warum-516' && SEEDS < 2) {
-      const r = runLearner(item.id, p, target, 'mostly', 20261210 + item.id.length * 31 + PROFILES.indexOf('mostly') + 7919, { sessions: 5 });
+      // (P3: with the I2 floor lift and the run ladder carried, a lagging bar now catches up inside a 15–25-minute
+      // session; short 6–9-minute sessions keep one lagging across sessions)
+      const r = runLearner(item.id, p, target, 'mostly', 20269576, { sessions: 5, minutes: [6, 9] });
       all.push(...r.violations);
       needChecks += r.needChecks;
       ladderHolds += r.ladderHolds;

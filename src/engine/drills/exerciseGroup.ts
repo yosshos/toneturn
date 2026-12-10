@@ -6,11 +6,12 @@
 // Pure; the one take path (applyDrillTake: the drill list and coach, licks in every key, Encore's tempo takes) stamps
 // `retainFrom` (TakeOpts.retainFrom) from retentionFor, so every reader of itemPass sees the same pass.
 
-import type { DrillSettings, ItemState, TakeMetrics } from './types';
+import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import { MAJOR_FINGERING, MINOR_FINGERING } from './generate';
 import { applyTake, itemPass, type LadderResult, type TakeOpts } from './ladder';
 import { practiceSoFar } from '../measureSession';
-import { chalBpm, chalCeilAfterMiss, chalCountStart, chalDue, chalLabel, type ChalCount } from '../challenge';
+import { chalClose, chalCountStart, chalDue, chalEnd, chalFollowLabel, chalGrade, chalLabel, chalOpen, chalSize, type ChalCount, type ChalEpisode } from '../challenge';
+import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda } from './chalDrill';
 import { PHRASES } from './coachPhrases';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -120,42 +121,78 @@ export function applyDrillTake(items: Record<string, ItemState | undefined>, sta
   return applyTake(state, metrics, bpm, at, settings, { ...opts, practice, ...(retainFrom ? { retainFrom } : {}) });
 }
 
-/** The challenge takes of a list run (Licks, Encore's tempo stage; the shared policy ../challenge.ts): the session's
- *  counters, clean takes in a row, missed challenges and the lowest missed one per item, and the challenge waiting. */
+/** The challenge takes of a list run (Licks, Encore's tempo stage; the shared adaptive policy ../challenge.ts,
+ *  SPEC-PRACTICE-LOOP §3.6): the session's counters, clean takes in a row, big misses per item, the lowest missed challenge
+ *  and its graded edge per item, the session's last verdicts (the hazard's clean rate), the tempo the item sat at (a
+ *  plateau), and the challenge waiting. */
 export interface ListChal extends ChalCount {
   startedAt: number;
   takes: number;
   tidy: number;
   fails: Record<string, number>;
   ceil: Record<string, number>;
-  /** The next take is a challenge on `itemId` at BPM `bpm`; `back`: the ladder's own next tempo (where a miss returns). */
-  pending?: { itemId: string; bpm: number; back: number };
+  /** The graded edge (♩) under each ceiling (absent = the base). */
+  edge?: Record<string, number>;
+  /** The last timed takes' verdicts (newest last, at most 10). */
+  recent?: boolean[];
+  /** The tempo the item was last asked at and how many takes in a row (a plateau: PLATEAU_TAKES at one tempo). */
+  same?: { bpm: number; n: number };
+  /** The next take is a challenge on `itemId` at BPM `bpm`; `back`: the ladder's own next tempo (where a miss returns);
+   *  `ep`: the episode in flight; `follow`: a follow-up's number (§3.6.4). */
+  pending?: { itemId: string; bpm: number; back: number; ep?: ChalEpisode; follow?: number };
 }
-export const listChalStart = (now = Date.now()): ListChal => ({ ...chalCountStart(), startedAt: now, takes: 0, tidy: 0, fails: {}, ceil: {} });
+export const listChalStart = (now = Date.now()): ListChal => ({ ...chalCountStart(), startedAt: now, takes: 0, tidy: 0, fails: {}, ceil: {}, edge: {}, recent: [] });
+/** Takes at one tempo before a list item counts as on a plateau (the hazard's g_stuck; drills/coach.ts PLATEAU_TAKES). */
+const LIST_PLATEAU = 3;
 
 /**
- * One take of a list run with the shared challenge (owner 2026-12-10: one challenge app-wide). The take goes through
- * applyDrillTake as ever, except a missed challenge, which costs nothing: no ladder take, no miss, the next tempo is the
- * ladder's own from before it; its tempo is noted as the item's ceiling (the next challenge's size only). After a tidy
- * clean take the next one may be a challenge (`next.challenge`). `o.cap`: a hard top (Encore's goal); `o.npb`: notes a beat.
+ * One take of a list run with the shared challenge (SPEC-PRACTICE-LOOP §3.6). The take goes through applyDrillTake as
+ * ever, except a missed challenge, which costs nothing: no ladder take, no miss, the next tempo is the ladder's own from
+ * before it. A missed one is graded: a near miss gets a follow-up strictly between the base and the challenge (at most
+ * two), a localized one marks its bars and the planned take resumes, a big one notes the ceiling. After a tidy clean take
+ * the next one may be a challenge (`next.challenge`; `next.follow` on a follow-up). `o.cap`: a hard top (Encore's goal);
+ * `o.npb`: notes a beat; `o.drill`: the item's drill (the challenge's material and instrument); `o.pace`: the learner's pace.
  */
-export function applyListTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom' | 'practice'>, chal: ListChal, o: { npb: number; minutes: number; now: number; cap?: number }): { lad: LadderResult; chal: ListChal; next: { bpm: number; challenge: boolean } } {
-  const ch: ListChal = { ...chal, fails: { ...chal.fails }, ceil: { ...chal.ceil } };
+export function applyListTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom' | 'practice'>, chal: ListChal, o: { npb: number; minutes: number; now: number; cap?: number; drill?: Drill; pace?: number }): { lad: LadderResult; chal: ListChal; next: { bpm: number; challenge: boolean; follow?: number; spot?: [number, number] } } {
+  const ch: ListChal = { ...chal, fails: { ...chal.fails }, ceil: { ...chal.ceil }, edge: { ...(chal.edge ?? {}) }, recent: [...(chal.recent ?? [])] };
   const id = state.itemId;
   const P = ch.pending?.itemId === id && Math.abs(ch.pending.bpm - bpm) < 0.5 ? ch.pending : undefined;
   delete ch.pending;
   const clean = metrics.verdict === 'clean';
-  if (P && !clean) {
-    ch.fails[id] = (ch.fails[id] ?? 0) + 1;
-    const c = chalCeilAfterMiss(ch.ceil[id], bpm, state.cleanBpm || 0);
-    if (c !== undefined) ch.ceil[id] = c;
-    const lad: LadderResult = { state, next: { bpm: P.back, action: 'again' }, message: { en: `Too fast for now — nothing lost. Back to ♩${P.back}.`, he: `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } };
-    return { lad, chal: ch, next: { bpm: P.back, challenge: false } };
+  const target = opts.targetBpm || state.goalBpm || bpm;
+  const meter = o.drill?.meter ?? 4;
+  if (P) {
+    // the episode's grade (§3.6.4)
+    const ep0 = P.ep ?? chalOpen({ bpm, u: Math.log(bpm / target), dE: 0, dM: 0, d: 0, pc: 0.45, nuEff: 3 }, { module: 'list', mat: id, area: 'keys', base: P.back, target, lam: 0 });
+    const g = chalGrade({ ...ep0, uc: Math.log(bpm / target) }, chalTakeOf(metrics, meter));
+    if (!clean) {
+      if (g.big) ch.fails[id] = (ch.fails[id] ?? 0) + 1;
+      if (g.ceil && (!ch.ceil[id] || g.ceil.m <= ch.ceil[id]) && g.ceil.m > (state.cleanBpm || 0)) {
+        ch.ceil[id] = g.ceil.m;
+        ch.edge![id] = g.ceil.e;
+      }
+      if (!g.done && g.next) {
+        // a follow-up strictly between the base and this try, at once (the same episode)
+        ch.pending = { itemId: id, bpm: g.next, back: P.back, ep: g.ep, follow: g.ep.follow };
+        const lad: LadderResult = { state, next: { bpm: g.next, action: 'again' }, message: { en: `Close. ${chalFollowLabel(g.next, 'en')}.`, he: `קרוב. ${chalFollowLabel(g.next, 'he')}.` } };
+        return { lad, chal: ch, next: { bpm: g.next, challenge: true, follow: g.ep.follow } };
+      }
+      chalEnd(ch, ch.takes, o.now, id, 'list');
+      chalClose(g.ep, g, o.now);
+      const spot = g.g === 'local' && g.win ? (g.win as [number, number]) : undefined;
+      const lad: LadderResult = { state, next: { bpm: P.back, action: 'again' }, message: spot ? { en: `Bars ${spot[0] + 1}–${spot[1] + 1} broke, the rest held — nothing lost. Back to ♩${P.back}.`, he: `תיבות ${spot[0] + 1}–${spot[1] + 1} נשברו, השאר החזיק — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } : { en: `Too fast for now — nothing lost. Back to ♩${P.back}.`, he: `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } };
+      return { lad, chal: ch, next: { bpm: P.back, challenge: false, ...(spot ? { spot } : {}) } };
+    }
+    chalEnd(ch, ch.takes, o.now, id, 'list');
+    chalClose(g.ep, g, o.now);
   }
   const lad = applyDrillTake(items, state, metrics, bpm, at, settings, opts);
   if (P) {
     // a clean challenge: evidence at its tempo (the ladder's own path above); the next take is the ladder's
-    if (ch.ceil[id] && bpm >= ch.ceil[id]) delete ch.ceil[id];
+    if (ch.ceil[id] && bpm >= ch.ceil[id]) {
+      delete ch.ceil[id];
+      delete ch.edge![id];
+    }
     // "That's your level now": the next take stays at the challenge's tempo at least (never back under it)
     const at = Math.min(o.cap ?? Infinity, Math.max(lad.next.bpm, bpm));
     const message = { en: `Challenge passed — clean at ♩${at}. That's your level now.`, he: `האתגר עבר — ♩${at} נקי. זו הרמה שלכם עכשיו.` };
@@ -163,10 +200,20 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
   }
   ch.takes++;
   ch.tidy = clean ? ch.tidy + 1 : 0;
+  ch.recent = [...ch.recent!, clean].slice(-10);
+  ch.same = ch.same && ch.same.bpm === bpm ? { bpm, n: ch.same.n + 1 } : { bpm, n: 1 };
+  if (!clean) return { lad, chal: ch, next: { bpm: lad.next.bpm, challenge: false } };
   const n = Math.max(0.25, o.npb);
-  const want = clean ? chalBpm(Math.max(bpm, lad.state.cleanBpm || 0), n, ch.ceil[id] ? (ch.ceil[id] * n) / 60 : 0, o.cap) : 0;
-  if (want > lad.next.bpm && chalDue(ch, { module: 'list', tidy: ch.tidy, takes: ch.takes, fails: ch.fails[id] ?? 0, seed: ch.startedAt, startedAt: ch.startedAt, now: o.now, minutes: o.minutes })) {
-    ch.pending = { itemId: id, bpm: want, back: lad.next.bpm };
+  const base = Math.max(bpm, lad.state.cleanBpm || 0);
+  // the size (§3.6.3): the item's evidence (its stored takes through the shared estimator) and the material
+  const ceil = ch.ceil[id] ? { m: ch.ceil[id], e: ch.edge?.[id] ?? base } : null;
+  const sz = o.drill
+    ? drillChalSize(o.drill, { base, target, st: lad.state, now: o.now, ceil, ...(o.cap ? { cap: o.cap } : {}), pace: o.pace })
+    : chalSize({ base, target, mu: Math.log(base / target) + 0.1, sigma: 0.1, nps: (n * base) / 60, lam: 0, pace: o.pace, ceil, ...(o.cap ? { cap: o.cap } : {}) });
+  const want = sz.bpm;
+  if (want > lad.next.bpm && chalDue(ch, { module: 'list', tidy: ch.tidy, takes: ch.takes, fails: ch.fails[id] ?? 0, seed: ch.startedAt, startedAt: ch.startedAt, now: o.now, minutes: o.minutes, recent: ch.recent, pace: o.pace, stuck: (ch.same?.n ?? 0) >= LIST_PLATEAU, mat: id })) {
+    const ep = chalOpen(sz, { module: 'list', mat: id, area: o.drill ? chalAreaOf(chalInstOf(o.drill)) : 'keys', base, target, lam: o.drill ? drillLambda(o.drill) : 0, ...(metrics.src ? { src: metrics.src } : {}) });
+    ch.pending = { itemId: id, bpm: want, back: lad.next.bpm, ep };
     // announced before its count-in (the drills' words and the tempo chip's)
     const msg = { en: `${PHRASES.challenge.en} ${chalLabel(want, 'en')}.`, he: `${PHRASES.challenge.he} ${chalLabel(want, 'he')}.` };
     return { lad: { ...lad, message: msg }, chal: ch, next: { bpm: want, challenge: true } };

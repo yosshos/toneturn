@@ -105,6 +105,6 @@ describe('one take path: no screen applies a drill take or stamps retention by i
   it('the drill list / coach, the lick trainer and Encore each take through applyDrillTake', () => {
     for (const f of ['ui/Drills.tsx', 'ui/LickTrainer.tsx', 'ui/encore/EncoreRun.tsx']) expect(fs.readFileSync(path.resolve(__dirname, '../src', f), 'utf8')).toMatch(/applyDrillTake\(|applyListTake\(/);
     // applyListTake (2026-12-10, the shared challenge) is applyDrillTake plus the challenge rule: still the one take path
-    expect(fs.readFileSync(path.resolve(__dirname, '../src/engine/drills/exerciseGroup.ts'), 'utf8')).toMatch(/export function applyListTake[\s\S]{0,2000}?applyDrillTake\(/);
+    expect(fs.readFileSync(path.resolve(__dirname, '../src/engine/drills/exerciseGroup.ts'), 'utf8')).toMatch(/export function applyListTake[\s\S]{0,8000}?applyDrillTake\(/);
   });
 });

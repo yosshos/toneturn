@@ -88,6 +88,11 @@ export interface RepResult {
   continuity?: { stops: number; restarts: number; rec: number | null };
   /** §2.8 a flexible piece's reached tempo (the median local tempo, rubato.ts); the run's u is read from it. */
   reachedBpm?: number;
+  /** SPEC-PRACTICE-LOOP §3.6.4: heard through a microphone (a challenge subtracts the input's false wrong notes). */
+  mic?: boolean;
+  /** §3.6.4: graded on notes only (an uncalibrated output route, a flexible piece): a challenge's timing-only failure sets
+   *  no ceiling. */
+  notesOnly?: boolean;
 }
 
 export interface RepLog {
@@ -223,9 +228,9 @@ export type CoachEvent =
   | { k: 'burst'; chunk: string }
   | { k: 'rest' }
   /** Owner 2026-12-10: the next take is an announced challenge at ♩`tempo` (../challenge.ts). */
-  | { k: 'challenge'; tempo: number }
+  | { k: 'challenge'; tempo: number; /** SPEC-PRACTICE-LOOP §3.6.4: a follow-up of a missed challenge (its number). */ follow?: number }
   /** The challenge take's outcome; `back`: the ask the next take returns to. */
-  | { k: 'chalDone'; clean: boolean; tempo: number; back: number }
+  | { k: 'chalDone'; clean: boolean; tempo: number; back: number; /** A localized miss: the bars that broke (the next visit). */ spot?: [number, number] }
   | { k: 'fullRun' }
   | { k: 'pieceDone' }
   /** A maintenance run: clean → the next review in `days`; not clean → tomorrow. */
@@ -272,7 +277,7 @@ export interface Task {
   /** 2026-12-08: a task of the trouble spot (PlanState.spot), and which stage. */
   spot?: SpotStage;
   /** 2026-12-08: a task of the balanced scheduler — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number } };
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number } };
 }
 
 /** The trouble spot being worked (2026-12-08). Bars are piece indexes. */

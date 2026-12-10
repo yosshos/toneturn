@@ -1,119 +1,637 @@
-// The challenge take, one policy for every module that climbs a tempo (SPEC-CLIMB-SYNC §2, SPEC-PRACTICE-INTELLIGENCE
-// §5.2; owner 2026-12-10: "one shared app-wide mechanism, not a piece-only copy"). Its users: the key session
-// (drills/keyCoach.ts), the family coach on both spiral axes — By topic and the daily workout's list runs (drills/coach.ts),
-// the list ladder of Licks and Encore (drills/exerciseGroup.ts applyListTake) and the piece coach (piece/bps.ts).
+// The adaptive challenge, one policy for every module that climbs a tempo (SPEC-PRACTICE-LOOP §3.6, v1.2; owner
+// 2026-12-10, all 13 questions of §11.2 approved). Its users: the key session (drills/keyCoach.ts), the family coach on both
+// spiral axes — By topic and the daily workout's list runs (drills/coach.ts), the list ladder of Licks and Encore
+// (drills/exerciseGroup.ts applyListTake) and the piece coach (piece/bps.ts, the whole run included). Level tests,
+// promotion rounds and voice never get one (a test measures).
 //
-//   - Who gets one: after a tidy streak (2 clean takes in a row), 6 takes since the last challenge, fewer than 2 missed
-//     challenges on this item this session, inside the session's window (at most 2, none in the last 5 minutes, the second
-//     from minute 8) — then one eligible take in three (a fixed draw from the session's start), the 4th eligible one for
-//     sure when none came yet (chalDue). Each module adds its own "learned and stable" gates before it asks.
-//   - How big: 1.6 × the largest normal step at this speed + 4 % (~36 % at 2 notes a second, ~10 % at 8), or halfway to a
-//     known ceiling above that (chalTarget); at least two ladder steps up (chalBpm).
-//   - Announced before the count-in: "Challenge: ♩N" / "אתגר: ♩N" (chalLabel).
-//   - A clean challenge is strong evidence: each module records it through its own evidence path as a take at that tempo.
-//   - A missed one costs nothing: no drop, no miss counted, the ladder where it was; it may note a ceiling (the lowest
-//     missed challenge, chalCeilAfterMiss), which sizes the next challenge.
-// Pure, apart from chalTrace (which module asked: the principle sweep tests/challengeEverywhere.test.ts reads it) and the
-// sweep's switch chalOff (its counterfactual: the same learner with no challenge).
+// A challenge is a MEASUREMENT: one announced take above the working tempo, where the evidence says the learner might just
+// hold it; the answer is graded (where it broke, by how much) and used — a jump, a closer second try, a spot, or nothing.
+// It never costs progress (I9).
+//
+//   §3.6.2 how often: a hazard per eligible clean take, P = 1 − exp(−t/τ), t = active minutes since the last episode ended,
+//          τ = τ0 / (g_clean · g_streak · g_rate · g_lag · g_stuck) (chalTau); a deterministic draw (chalDraw) so a session
+//          replays; with no episode yet and t ≥ 1.5·τ the next eligible take is one; CHAL_GAP normal takes between episodes
+//          (per module, and across modules per material: chalMem.gap); none in the last CHAL_TAIL_MIN minutes, none after
+//          CHAL_FAILS big misses on a span today, none in a slump (chalDue).
+//   §3.6.3 how big: the soft minimum of the evidence jump Δ_E and the material jump Δ_M (the speed curve read at the
+//          effective speed ν_eff = ν̂·(1 + η·λ/8)), then the bisection under a known ceiling, the 120 % target cap, and no
+//          challenge under base + 2 steps (chalSize).
+//   §3.6.4 grading: clean / big miss / localized / near miss → a follow-up strictly between, at most CHAL_FOLLOW; the slope
+//          measured from two graded points; exits for timing-only misses and "slower, not better" (chalGrade).
+//   β: the learner's calibration per course area (chalMem.beta), moved after every episode (chalClose).
+//   The episode log (chalMem.log): every episode as the calibration plan needs (§3.6.7).
+// Pure apart from chalMem (the one challenge memory every module shares; the app seeds it from the learner-rate book and
+// writes it back — mastery/chalBook.ts), chalTrace (which module asked: tests/challengeEverywhere.test.ts) and the sweep's
+// switch chalOff.
 
 import { stepCap } from './drills/tempoRule';
 
+// ------------------------------------------------------------------------------------------------ constants (§3.6.7)
+/** Normal takes between two episodes (kept from v1). */
 export const CHAL_GAP = 6;
-export const CHAL_P = 1 / 3;
-export const CHAL_SURE = 4;
+/** Big misses on one span in a day before no more challenges there today (now counting big misses only). */
 export const CHAL_FAILS = 2;
-/** SPEC-PRACTICE-INTELLIGENCE §5.2: at most this many challenge takes in one session. */
-export const CHAL_MAX = 2;
-/** §5.2: no challenge in the session's last this many minutes. */
+/** No challenge in the session's last this many minutes (kept). */
 export const CHAL_TAIL_MIN = 5;
-/** §5.2: the second challenge is kept for minute 8 on (the first may come earlier). */
-export const CHAL_SECOND_MIN = 8;
+/** The hazard's time constant (minutes; guess, the old second-challenge minute). */
+export const CHAL_TAU0 = 8;
+/** The guarantee: with no episode yet this session and t ≥ this × τ, the next eligible take is one. */
+export const CHAL_SURE_TAU = 1.5;
+/** The aimed clean chance at the challenge (guess). */
+export const CHAL_P0 = 0.45;
+/** The error slope at 3 notes a second: wrong-note share per log unit above the clean edge (guess). */
+export const CHAL_S0 = 1.2;
+/** The slope's speed factor bounds (sqrt(stepCap(3)/stepCap(ν_eff)), clamped). */
+export const CHAL_S_LO = 0.7;
+export const CHAL_S_HI = 1.6;
+/** Follow-ups per episode. */
+export const CHAL_FOLLOW = 2;
+/** Localization: the worst 2-unit window holds at least L0 of the wrong notes and at most NW of the notes. */
+export const CHAL_L0 = 0.6;
+export const CHAL_NW = 0.35;
+/** The calibration term's step and bound. */
+export const CHAL_BETA_STEP = 0.2;
+export const CHAL_BETA_MAX = 0.15;
+/** Complexity as extra speed (a level-8 texture counts as 1 + η times its speed; guess). */
+export const CHAL_ETA = 1;
+/** The soft minimum's sharpness (guess). */
+export const CHAL_K = 4;
+/** A microphone path's false-wrong rate until measured from the device's calibration takes (guess). */
+export const CHAL_E_MIC = 0.03;
+/** The hazard's boost on a plateau (owner's "feels stuck"). */
+export const CHAL_STUCK = 2;
+/** The largest challenge as a share of the target (the pass rule's own margin line). */
+export const CHAL_CAP = 1.2;
+/** The logistic width of the shared estimator (mastery/tempoEstimate EST_DEFAULT.w). */
+export const CHAL_W = 0.08;
+/** The across-module gap for one material: the CHAL_GAP takes in minutes (≈ 3 min, §3.6.2's estimate of the gap). */
+export const CHAL_GAP_MIN = 3;
+/** The slump line (§3.6.2: under 60 % clean of the last 10 timed takes). */
+export const CHAL_SLUMP = 0.6;
+/** A grid step (log units) when a module does not give its own: ≈ 4 %. */
+export const CHAL_STEP = Math.log(1.04);
 
-/** The modules that climb a tempo (each asks chalDue under its own name). */
+/** The modules that climb a tempo. */
 export type ChalModule = 'keySession' | 'topic' | 'workout' | 'list' | 'piece';
+export type ChalInst = 'piano' | 'guitar' | 'bass';
+/** The instruments' speed standards (encore/difficulty.ts NPS_REF; memory top-tiers-decisions). */
+export const CHAL_NPS_REF: Record<ChalInst, number> = { piano: 7, guitar: 5.5, bass: 4.5 };
 
-/** SPEC-CLIMB-SYNC §2.2: a deterministic draw in [0, 1) from the session start and the take number. */
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const logit = (p: number) => Math.log(p / (1 - p));
+
+/** A deterministic draw in [0, 1) from the session start and the take number (SPEC-CLIMB-SYNC §2.2). */
 export function chalDraw(startedAt: number, takes: number): number {
   let h = (Math.floor(startedAt / 1000) ^ 0x9e3779b9) >>> 0;
   h = Math.imul(h ^ (takes + 0x7f4a7c15), 0x85ebca6b) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-/** SPEC-CLIMB-SYNC §2.3 (owner 2026-11-27): the challenge's pulse - well beyond the largest normal step at this speed
- *  (1.6 x stepCap + 4 %: ~36 % at 2 nps, ~24 % at 3, ~15 % at 5, ~10 % at 8), or halfway to a known ceiling above that. */
-export function chalTarget(at: number, ceil: number): number {
-  const jump = 1.6 * stepCap(at) + 0.04;
-  if (ceil > at * (1 + jump * 0.7)) return (at + ceil) / 2;
-  return at * (1 + jump);
-}
-/**
- * SPEC-PRACTICE-INTELLIGENCE §5.2 (S-051): may a challenge take come now? At most CHAL_MAX in a session, none in its
- * last CHAL_TAIL_MIN minutes, the second only from minute CHAL_SECOND_MIN. `had`: challenges given so far this session.
- */
-export function chalWindowOk(had: number, startedAt: number, now: number, minutes: number): boolean {
-  if (had >= CHAL_MAX) return false;
-  const el = (now - startedAt) / 60_000;
-  if (el > minutes - CHAL_TAIL_MIN) return false;
-  return had === 0 || el >= CHAL_SECOND_MIN;
-}
 
-/** The session's challenge counters (each module keeps them in its own state). */
-export interface ChalCount {
-  /** The take number of the last challenge. */
-  lastAt: number;
-  /** Eligible takes so far. */
-  eligible: number;
-  /** Challenges given this session. */
-  had: number;
+// ------------------------------------------------------------------------------------------------ the shared memory
+/** One episode, as the calibration plan needs it (§3.6.7): the module, the material, the base and the probes. */
+export interface ChalLogEntry {
+  /** When it ended (ms). */
+  at: number;
+  mod: ChalModule;
+  mat: string;
+  area: string;
+  /** The base and the challenge (♩), the aimed clean chance, the effective speed, λ, the slope it started with. */
+  base: number;
+  bpm: number;
+  pc: number;
+  nu: number;
+  lam: number;
+  s0: number;
+  /** Δ_E and Δ_M (log units) and the size taken. */
+  dE: number;
+  dM: number;
+  /** Every graded probe: its tempo (♩), wrong-note share (after the mic subtraction), worst window's share of the wrong
+   *  notes (L) and of the notes (Nw), and its grade. */
+  probes: { bpm: number; e: number; L: number; Nw: number; g: ChalGradeKind }[];
+  /** The episode's outcome, y (the share of the jump that held) and the slope measured from two points (if any). */
+  out: ChalGradeKind;
+  y: number;
+  s?: number;
+  /** The click setting and the input path (the calibration's splits). */
+  click?: string;
+  src?: 'midi' | 'mic';
 }
-export const chalCountStart = (): ChalCount => ({ lastAt: -CHAL_GAP, eligible: 0, had: 0 });
+/** The one challenge memory every module shares (§3.6.2 "one gap across modules", §3.6.4 β, §3.6.7 the log). */
+export interface ChalMemory {
+  /** β per learner course area (`keys`, `guitar`, …): the calibration term and its episode count. */
+  beta: Record<string, { b: number; n: number }>;
+  /** Per material (`matKey` or the item id): when its last episode ended (ms) and in which module. */
+  gap: Record<string, { at: number; mod: ChalModule }>;
+  /** The newest episodes (at most CHAL_LOG_MAX). */
+  log: ChalLogEntry[];
+  /** Bumped on every change (the app writes the memory back when it moved). */
+  rev: number;
+}
+export const CHAL_LOG_MAX = 200;
+export const chalMem: ChalMemory = { beta: {}, gap: {}, log: [], rev: 0 };
+/** Replace the memory (the app's load from the learner-rate book; tests reset it). */
+export function chalMemSet(m: Partial<ChalMemory> | null): void {
+  chalMem.beta = { ...(m?.beta ?? {}) };
+  chalMem.gap = { ...(m?.gap ?? {}) };
+  chalMem.log = [...(m?.log ?? [])].slice(-CHAL_LOG_MAX);
+  chalMem.rev = m?.rev ?? 0;
+}
+export const chalBeta = (area: string): number => chalMem.beta[area]?.b ?? 0;
 
 /** Which module asked, and how many challenges it was given (the principle sweep's proof of the shared path). */
 export const chalTrace: Record<string, { asked: number; given: number }> = {};
 /** The sweep's counterfactual: no challenge anywhere (never set by the app). */
 export const chalOff = { on: false };
 
-/**
- * The one cadence: is the next take a challenge? `tidy`: clean takes in a row (2 needed); `takes`: the session's take
- * number; `fails`: missed challenges on this item this session. Counts the eligible take and, when it says yes, the
- * challenge (mutates `ch`).
- */
-export function chalDue(ch: ChalCount, o: { module: ChalModule; tidy: number; takes: number; fails: number; seed: number; startedAt: number; now: number; minutes: number }): boolean {
+// ------------------------------------------------------------------------------------------------ §3.6.2 how often
+export interface ChalFreqIn {
+  /** Clean share of the last 10 timed takes. */
+  r10: number;
+  /** Clean takes in a row on this span. */
+  streak: number;
+  /** The learner's pace m (learnerRate, 0.67–1.28; 1 = the defaults). */
+  pace?: number;
+  /** Whole runs: how far the run's 70 % point sits above its last clean tempo (log units; ≤ 0 = no lag). */
+  lag?: number;
+  /** The module's run step (log units) for g_lag. */
+  runStep?: number;
+  /** The span is on a plateau (the module's own stall signal). */
+  stuck?: boolean;
+}
+/** The hazard's time constant (minutes); Infinity when struggling (g_clean 0: no challenge). */
+export function chalTau(f: ChalFreqIn): number {
+  const gClean = clamp((f.r10 - CHAL_SLUMP) / 0.3, 0, 1);
+  if (gClean <= 0) return Infinity;
+  const gStreak = Math.min(1, Math.max(0, f.streak) / 4);
+  if (gStreak <= 0) return Infinity;
+  const gRate = clamp(f.pace ?? 1, 0.5, 1.5);
+  const gLag = 1 + Math.max(0, f.lag ?? 0) / Math.max(1e-6, f.runStep ?? 0.04);
+  const gStuck = f.stuck ? CHAL_STUCK : 1;
+  return CHAL_TAU0 / (gClean * gStreak * gRate * gLag * gStuck);
+}
+/** The chance that an eligible take turns into a challenge, t minutes after the last episode. */
+export const chalHazard = (tMin: number, tau: number): number => (Number.isFinite(tau) && tau > 0 ? 1 - Math.exp(-Math.max(0, tMin) / tau) : 0);
+
+/** The session's challenge counters (each module keeps them in its own state). */
+export interface ChalCount {
+  /** The take number when the last episode ended (the gap counts normal takes from it). */
+  lastAt: number;
+  /** Eligible takes so far. */
+  eligible: number;
+  /** Episodes started this session. */
+  had: number;
+  /** The clock (the module's `now`, ms) when the last episode ended; absent = the session's start. */
+  lastMs?: number;
+}
+export const chalCountStart = (): ChalCount => ({ lastAt: -CHAL_GAP, eligible: 0, had: 0 });
+
+/** The eligibility and the draw (§3.6.2). Counts the eligible take and, on yes, the episode (mutates `ch`). */
+export interface ChalDueIn {
+  module: ChalModule;
+  /** Clean takes in a row on this span (2 needed). */
+  tidy: number;
+  /** The session's take number (normal takes; the gap counts them). */
+  takes: number;
+  /** Big misses on this span today. */
+  fails: number;
+  /** The draw's seed (the session's start) and the session's clock (ms) and length (minutes). */
+  seed: number;
+  startedAt: number;
+  now: number;
+  minutes: number;
+  /** The last timed takes' verdicts (newest last; at most 10 are read). Absent: treated as all clean. */
+  recent?: readonly boolean[];
+  pace?: number;
+  lag?: number;
+  runStep?: number;
+  stuck?: boolean;
+  /** The material's identity across modules (practice/material.ts matKey, or the item id): one gap for all. */
+  mat?: string;
+  /** The wall clock (ms) for the across-module gap (absent: `now`). */
+  wall?: number;
+  /** The day's cold or measuring take is still to come (no challenge before it, §3.6.2 v1.2). */
+  coldPending?: boolean;
+  /** A teacher switched challenges off for this item (§3.6.8, Q12). */
+  teacherOff?: boolean;
+}
+/** Why chalDue said no (the sweeps read it). */
+export let chalWhyNot = '';
+export function chalDue(ch: ChalCount, o: ChalDueIn): boolean {
   const tr = (chalTrace[o.module] ??= { asked: 0, given: 0 });
   tr.asked++;
-  if (chalOff.on) return false;
-  if (o.tidy < 2 || o.takes - ch.lastAt < CHAL_GAP || o.fails >= CHAL_FAILS || !chalWindowOk(ch.had, o.startedAt, o.now, o.minutes)) return false;
+  const no = (w: string) => ((chalWhyNot = w), false);
+  if (chalOff.on) return no('off');
+  if (o.teacherOff) return no('teacher');
+  if (o.coldPending) return no('cold');
+  if (o.tidy < 2) return no('streak');
+  if (o.takes - ch.lastAt < CHAL_GAP) return no('gap');
+  if (o.fails >= CHAL_FAILS) return no('fails');
+  const el = (o.now - o.startedAt) / 60_000;
+  if (el > o.minutes - CHAL_TAIL_MIN) return no('tail');
+  const rec = (o.recent ?? []).slice(-10);
+  const r10 = rec.length ? rec.filter(Boolean).length / rec.length : 1;
+  if (rec.length >= 10 && r10 < CHAL_SLUMP) return no('slump');
+  const wall = o.wall ?? o.now;
+  const g = o.mat ? chalMem.gap[o.mat] : undefined;
+  if (g && g.mod !== o.module && wall >= g.at && wall - g.at < CHAL_GAP_MIN * 60_000) return no('gapX');
   ch.eligible++;
-  const go = chalDraw(o.seed, o.takes) < CHAL_P || (ch.had === 0 && ch.eligible >= CHAL_SURE);
-  if (!go) return false;
+  const tau = chalTau({ r10, streak: o.tidy, pace: o.pace, lag: o.lag, runStep: o.runStep, stuck: o.stuck });
+  const t = (o.now - (ch.lastMs ?? o.startedAt)) / 60_000;
+  const P = chalHazard(t, tau);
+  const sure = ch.had === 0 && Number.isFinite(tau) && t >= CHAL_SURE_TAU * tau;
+  if (!(sure || chalDraw(o.seed, o.takes) < P)) return no('draw');
   ch.had++;
-  ch.lastAt = o.takes;
   tr.given++;
+  // (the gap counts from the episode's start until chalEnd moves it to its end: follow-ups are the same episode)
+  ch.lastAt = o.takes;
+  ch.lastMs = o.now;
+  chalWhyNot = '';
   return true;
 }
-
-/** The ladder's smallest climb at ♩bpm (drills/ladder.ts ladderStep's grid): ≈ 4 %, whole ♩, at least +2. */
-const stepOf = (bpm: number): number => Math.max(2, Math.round(bpm * 0.04));
-
-/**
- * The challenge's ♩ from the tempo reached `base` (♩) at `npb` notes a beat: chalTarget in the item's own speed, at least
- * two ladder steps up; `ceilNps` (notes a second, 0 = none): the lowest missed challenge; `cap` (♩): a module's hard top (a piece's
- * target, Encore's goal). 0 when the cap leaves no room for two steps (no challenge).
- */
-export function chalBpm(base: number, npb: number, ceilNps = 0, cap = Infinity): number {
-  const n = Math.max(0.25, npb);
-  const nps = (base * n) / 60;
-  const want = Math.max(Math.round((chalTarget(nps, ceilNps) * 60) / n), base + 2 * stepOf(base));
-  const bpm = Math.min(cap, want);
-  return bpm >= base + 2 * stepOf(base) ? bpm : 0;
+/** The episode ended: the gap and the hazard's clock start again from here (mutates `ch`); the across-module clock. */
+export function chalEnd(ch: ChalCount, takes: number, now: number, mat?: string, module?: ChalModule, wall?: number): void {
+  ch.lastAt = Math.max(ch.lastAt, takes);
+  ch.lastMs = Math.max(ch.lastMs ?? now, now);
+  if (mat && module) {
+    chalMem.gap = { ...chalMem.gap, [mat]: { at: wall ?? now, mod: module } };
+    const keys = Object.keys(chalMem.gap);
+    if (keys.length > 300) delete chalMem.gap[keys[0]];
+    chalMem.rev++;
+  }
 }
 
-/** After a missed challenge at ♩`missed`: the ceiling to keep (♩) — a lower missed challenge replaces a higher one, and a
- *  ceiling under the item's own best clean is no ceiling. It sizes the next challenge only. */
-export function chalCeilAfterMiss(ceil: number | undefined, missed: number, best: number): number | undefined {
-  if (best >= 0.98 * missed) return ceil;
-  return ceil && ceil > 0 && ceil <= missed ? ceil : missed;
+// ------------------------------------------------------------------------------------------------ §3.6.3 how big
+/** The material jump (§3.6.3 steps 1–4): the speed `nps` at the base, the complexity λ (levels of the D scale, 0–8), the
+ *  instrument's speed scale → the effective speed and Δ_M = ln(1 + 1.6·stepCap(ν_eff) + 0.04). */
+export function chalMaterial(nps: number, lam: number, inst: ChalInst = 'piano', eta = CHAL_ETA): { nuHat: number; nuEff: number; dM: number } {
+  const nuHat = (Math.max(0.05, nps) * 7) / CHAL_NPS_REF[inst];
+  const nuEff = nuHat * (1 + (eta * clamp(lam, 0, 8)) / 8);
+  return { nuHat, nuEff, dM: Math.log(1 + 1.6 * stepCap(nuEff) + 0.04) };
+}
+/** λ from a tempo-free D (700 + 90 per level), clamped 0…8. */
+export const chalLambda = (dFree: number): number => clamp((dFree - 700) / 90, 0, 8);
+/** The aimed clean chance p_c = clamp(p0 − 0.5·ln m − β, 0.30, 0.60). */
+export const chalPc = (pace = 1, beta = 0, p0 = CHAL_P0): number => clamp(p0 - 0.5 * Math.log(Math.max(0.1, pace)) - beta, 0.3, 0.6);
+/** The evidence jump Δ_E = μ + w_eff·logit(1 − p_c) − u_b (log units), w_eff = sqrt(w² + (3/π²)·σ²). */
+export function chalDeltaE(mu: number, sigma: number, ub: number, pc: number, w = CHAL_W): number {
+  const wEff = Math.sqrt(w * w + (3 / (Math.PI * Math.PI)) * sigma * sigma);
+  return mu + wEff * logit(1 - pc) - ub;
+}
+/** The soft minimum (Δ_E^−k + Δ_M^−k)^(−1/k): never above either; a non-positive one decides. */
+export function softMin(a: number, b: number, k = CHAL_K): number {
+  if (a <= 0 || b <= 0) return Math.min(a, b);
+  return Math.pow(Math.pow(a, -k) + Math.pow(b, -k), -1 / k);
 }
 
+/** Everything the size reads (§3.6.1), tempos as ♩ against one target. */
+export interface ChalSizeIn {
+  /** The base: the clean take the challenge follows (♩). */
+  base: number;
+  /** The target (♩): log units are ln(♩ / target), the 120 % cap is read from it (a teacher's tempo when set). */
+  target: number;
+  /** The span's 50 % point (log units of the target) and its spread. */
+  mu: number;
+  sigma: number;
+  /** The base speed (notes a second) and the tempo-free complexity λ. */
+  nps: number;
+  lam: number;
+  inst?: ChalInst;
+  pace?: number;
+  beta?: number;
+  /** A known ceiling on this span: the missed challenge's tempo and its graded edge (♩), ≤ 30 days old. */
+  ceil?: { m: number; e: number } | null;
+  /** A module's hard top (♩), e.g. Encore's goal. */
+  cap?: number;
+  /** The grid step (log units). */
+  st?: number;
+  /** Overrides for the calibration sim. */
+  p0?: number;
+  eta?: number;
+}
+export interface ChalSize {
+  /** The challenge tempo (♩), or 0: no challenge (nothing harder to try than the normal climb). */
+  bpm: number;
+  u: number;
+  dE: number;
+  dM: number;
+  d: number;
+  pc: number;
+  nuEff: number;
+}
+export function chalSize(x: ChalSizeIn): ChalSize {
+  const T = x.target;
+  const ub = Math.log(x.base / T);
+  const st = x.st ?? CHAL_STEP;
+  const pc = chalPc(x.pace, x.beta, x.p0);
+  const dE = chalDeltaE(x.mu, x.sigma, ub, pc);
+  const { nuEff, dM } = chalMaterial(x.nps, x.lam, x.inst, x.eta);
+  const d = softMin(dE, dM);
+  let u = ub + d;
+  // 1. the bisection under a known ceiling (never at or over a missed challenge's tempo)
+  if (x.ceil && x.ceil.m > 0) {
+    const um = Math.log(x.ceil.m / T);
+    const ue = Math.log(Math.max(x.base, x.ceil.e) / T);
+    if (ue < u) u = Math.min(u, (ue + um) / 2);
+  }
+  // 2. the target cap, and a module's hard top
+  u = Math.min(u, Math.log(CHAL_CAP), x.cap ? Math.log(x.cap / T) : Infinity);
+  // 3. the floor: nothing harder to try than the normal climb
+  const bpm = Math.round(T * Math.exp(u));
+  const ok = u >= ub + 2 * st - 1e-9 && bpm >= x.base + 2;
+  return { bpm: ok ? bpm : 0, u, dE, dM, d, pc, nuEff };
+}
+
+// ------------------------------------------------------------------------------------------------ §3.6.4 grading
+export type ChalGradeKind = 'clean' | 'big' | 'local' | 'near' | 'timing' | 'slower' | 'end';
+/** The starting error slope at this effective speed: s0 · clamp(sqrt(stepCap(3)/stepCap(ν_eff)), 0.7, 1.6). */
+export const chalSlope0 = (nuEff: number, s0 = CHAL_S0): number => s0 * clamp(Math.sqrt(stepCap(3) / stepCap(Math.max(0.05, nuEff))), CHAL_S_LO, CHAL_S_HI);
+
+/** One graded take of an episode. */
+export interface ChalTakeIn {
+  clean: boolean;
+  /** Stopped before the end. */
+  stopped?: boolean;
+  /** Share of notes right. */
+  acc: number;
+  /** The pulse held (absent: true). */
+  timingOk?: boolean;
+  /** Wrong notes and notes per unit (bar; a progression's chord): e, L and N_w are read from them. Absent: e = 1 − acc,
+   *  no localization. */
+  unitErrors?: Record<number, number>;
+  unitNotes?: Record<number, number>;
+  /** A microphone take: the input path's false-wrong rate is subtracted (CHAL_E_MIC until measured). */
+  mic?: boolean;
+  eMic?: number;
+  /** Graded on notes only: an uncalibrated output path, or a flexible piece (a timing failure never sets a ceiling). */
+  notesOnly?: boolean;
+}
+/** An episode in flight (the module keeps it with its queued take). Tempos in log units of `target`. */
+export interface ChalEpisode {
+  mod: ChalModule;
+  mat: string;
+  area: string;
+  target: number;
+  ub: number;
+  /** The probe being played. */
+  uc: number;
+  st: number;
+  pc: number;
+  nuEff: number;
+  lam: number;
+  s: number;
+  /** The slope was measured from two points. */
+  sMeasured?: boolean;
+  dE: number;
+  dM: number;
+  follow: number;
+  probes: { u: number; e: number; L: number; Nw: number; g: ChalGradeKind }[];
+  /** The lowest missed probe and the last edge (log units). */
+  um?: number;
+  ue?: number;
+  click?: string;
+  src?: 'midi' | 'mic';
+}
+/** Open an episode from its size. */
+export function chalOpen(sz: ChalSize, x: { module: ChalModule; mat: string; area: string; base: number; target: number; lam: number; st?: number; click?: string; src?: 'midi' | 'mic'; s0?: number }): ChalEpisode {
+  const T = x.target;
+  return {
+    mod: x.module,
+    mat: x.mat,
+    area: x.area,
+    target: T,
+    ub: Math.log(x.base / T),
+    uc: Math.log(sz.bpm / T),
+    st: x.st ?? CHAL_STEP,
+    pc: sz.pc,
+    nuEff: sz.nuEff,
+    lam: x.lam,
+    s: chalSlope0(sz.nuEff, x.s0),
+    dE: sz.dE,
+    dM: sz.dM,
+    follow: 0,
+    probes: [],
+    ...(x.click ? { click: x.click } : {}),
+    ...(x.src ? { src: x.src } : {}),
+  };
+}
+/** e, L and N_w of a take (§3.6.4): the wrong-note share and the worst window of 2 neighbouring units. */
+export function chalMeasures(r: ChalTakeIn): { e: number; L: number; Nw: number; win: [number, number] | null } {
+  const er = r.unitErrors;
+  const nt = r.unitNotes;
+  let e = 1 - r.acc;
+  let L = 0;
+  let Nw = 1;
+  let win: [number, number] | null = null;
+  if (er && nt) {
+    const us = Object.keys(nt).map(Number).sort((a, b) => a - b);
+    const N = us.reduce((s, u) => s + (nt[u] ?? 0), 0);
+    const E = us.reduce((s, u) => s + (er[u] ?? 0), 0);
+    if (N > 0) e = E / N;
+    if (E > 0 && us.length > 1) {
+      let best = -1;
+      for (let i = 0; i + 1 < us.length; i++) {
+        const w = (er[us[i]] ?? 0) + (er[us[i + 1]] ?? 0);
+        if (w > best) {
+          best = w;
+          win = [us[i], us[i + 1]];
+          Nw = ((nt[us[i]] ?? 0) + (nt[us[i + 1]] ?? 0)) / N;
+        }
+      }
+      L = best / E;
+    }
+  }
+  if (r.mic) e = Math.max(0, e - (r.eMic ?? CHAL_E_MIC));
+  return { e, L, Nw, win };
+}
+/** The grade of one take of an episode and what follows. Returns the updated episode (a copy). */
+export interface ChalGraded {
+  ep: ChalEpisode;
+  g: ChalGradeKind;
+  /** The episode is over (no follow-up). */
+  done: boolean;
+  /** A follow-up at this tempo (♩) when not done. */
+  next?: number;
+  /** The ceiling to keep (♩: the lowest missed probe and the edge), when one is set. */
+  ceil?: { m: number; e: number };
+  /** A big miss (counts toward CHAL_FAILS). */
+  big: boolean;
+  /** A localized miss: its window of units. */
+  win?: [number, number] | null;
+  /** The share of the jump that held (β's y), when done. */
+  y?: number;
+}
+export function chalGrade(ep0: ChalEpisode, r: ChalTakeIn): ChalGraded {
+  const ep: ChalEpisode = { ...ep0, probes: [...ep0.probes] };
+  const T = ep.target;
+  const bpmOf = (u: number) => Math.round(T * Math.exp(u));
+  const jump = Math.max(1e-6, ep0.probes.length ? Math.log(Math.exp(ep.uc)) - ep.ub : ep.uc - ep.ub);
+  const firstJump = (ep.probes[0]?.u ?? ep.uc) - ep.ub || jump;
+  const m = chalMeasures(r);
+  const prev = ep.probes[ep.probes.length - 1];
+  const ceilOut = (): { m: number; e: number } | undefined => (ep.um !== undefined ? { m: bpmOf(ep.um), e: bpmOf(Math.max(ep.ub, ep.ue ?? ep.ub)) } : undefined);
+  const finish = (g: ChalGradeKind, y: number, big: boolean, extra: Partial<ChalGraded> = {}): ChalGraded => {
+    ep.probes.push({ u: ep.uc, e: m.e, L: m.L, Nw: m.Nw, g });
+    return { ep, g, done: true, big, y: clamp(y, 0, 1), ...(ep.um !== undefined && !extra.ceil ? { ceil: ceilOut() } : {}), ...extra };
+  };
+  if (r.clean) {
+    // the existing path: evidence at u_c; a ceiling at or under it is cleared (the module does it)
+    const y = (ep.uc - ep.ub) / firstJump;
+    return finish('clean', ep.probes.length ? y : 1, false);
+  }
+  const timing = r.acc >= 0.9 && r.timingOk === false && m.e < 0.02;
+  if (timing && r.notesOnly) {
+    // graded on notes only (an uncalibrated output, a flexible piece): the notes held, so no ceiling, no big miss
+    return finish('timing', (ep.uc - ep.ub) / firstJump, false, { ceil: undefined });
+  }
+  const noteMiss = (): boolean => {
+    ep.um = Math.min(ep.um ?? Infinity, ep.uc);
+    return true;
+  };
+  if (timing) {
+    // no error size: a plain bisection between the base and this probe
+    noteMiss();
+    const uf = (ep.ub + ep.uc) / 2;
+    if (ep.follow >= CHAL_FOLLOW || uf < ep.ub + ep.st - 1e-9 || uf > ep.uc - ep.st + 1e-9) {
+      ep.ue = Math.max(ep.ue ?? ep.ub, ep.ub);
+      return finish('timing', 0, false);
+    }
+    ep.probes.push({ u: ep.uc, e: m.e, L: m.L, Nw: m.Nw, g: 'timing' });
+    ep.follow++;
+    ep.ue = ep.ub;
+    ep.uc = uf;
+    return { ep, g: 'timing', done: false, next: bpmOf(uf), big: false };
+  }
+  const notesOnly = !!r.notesOnly;
+  // a follow-up no better than the probe before it: the errors are not tempo-driven — the episode ends (a big miss for the
+  // ceiling; the measured slope is not kept)
+  if (prev && m.e >= prev.e && !r.stopped) {
+    noteMiss();
+    ep.ue = Math.max(ep.ub, Math.min(ep.ue ?? ep.ub, ep.uc));
+    ep.s = ep0.s;
+    return finish('slower', 0, !notesOnly, notesOnly ? { ceil: undefined } : {});
+  }
+  // the slope from the episode's two graded points (a secant)
+  let s = ep.s;
+  if (prev && m.e < prev.e && prev.u > ep.uc) {
+    s = Math.max(0.05, (prev.e - m.e) / (prev.u - ep.uc));
+    ep.s = s;
+    ep.sMeasured = true;
+  }
+  const edge = ep.uc - m.e / s;
+  if (r.stopped || r.acc < 0.5 || edge <= ep.ub + ep.st + 1e-9) {
+    noteMiss();
+    ep.ue = Math.max(ep.ub, edge);
+    return finish('big', 0, !notesOnly, notesOnly ? { ceil: undefined } : {});
+  }
+  if (m.L >= CHAL_L0 && m.Nw <= CHAL_NW) {
+    noteMiss();
+    ep.ue = Math.max(ep.ub, edge);
+    return finish('local', 1 - m.e, false, { win: m.win });
+  }
+  // a near miss: a follow-up strictly between the base and this probe
+  noteMiss();
+  ep.ue = Math.max(ep.ub, edge);
+  const uf = clamp(edge, ep.ub + ep.st, ep.uc - ep.st);
+  if (ep.follow >= CHAL_FOLLOW || ep.uc - ep.st < ep.ub + ep.st - 1e-9 || bpmOf(uf) >= bpmOf(ep.uc) || bpmOf(uf) <= bpmOf(ep.ub)) {
+    return finish('near', (edge - ep.ub) / firstJump, false);
+  }
+  ep.probes.push({ u: ep.uc, e: m.e, L: m.L, Nw: m.Nw, g: 'near' });
+  ep.follow++;
+  ep.uc = uf;
+  return { ep, g: 'near', done: false, next: bpmOf(uf), big: false, win: m.win };
+}
+/** The episode is over: β moves (y against the aim), the log gets its entry. Returns the log entry. */
+export function chalClose(ep: ChalEpisode, g: ChalGraded, now: number): ChalLogEntry {
+  const y = g.y ?? 0;
+  const cur = chalMem.beta[ep.area] ?? { b: 0, n: 0 };
+  const b = clamp(cur.b + CHAL_BETA_STEP * (y - ep.pc), -CHAL_BETA_MAX, CHAL_BETA_MAX);
+  chalMem.beta = { ...chalMem.beta, [ep.area]: { b, n: cur.n + 1 } };
+  const T = ep.target;
+  const bpmOf = (u: number) => Math.round(T * Math.exp(u));
+  const first = ep.probes[0];
+  const entry: ChalLogEntry = {
+    at: now,
+    mod: ep.mod,
+    mat: ep.mat,
+    area: ep.area,
+    base: bpmOf(ep.ub),
+    bpm: bpmOf(first?.u ?? ep.uc),
+    pc: Math.round(ep.pc * 1000) / 1000,
+    nu: Math.round(ep.nuEff * 100) / 100,
+    lam: Math.round(ep.lam * 100) / 100,
+    s0: Math.round(chalSlope0(ep.nuEff) * 1000) / 1000,
+    dE: Math.round(ep.dE * 10000) / 10000,
+    dM: Math.round(ep.dM * 10000) / 10000,
+    probes: ep.probes.map((p) => ({ bpm: bpmOf(p.u), e: Math.round(p.e * 1000) / 1000, L: Math.round(p.L * 100) / 100, Nw: Math.round(p.Nw * 100) / 100, g: p.g })),
+    out: g.g,
+    y: Math.round(y * 1000) / 1000,
+    ...(ep.sMeasured ? { s: Math.round(ep.s * 1000) / 1000 } : {}),
+    ...(ep.click ? { click: ep.click } : {}),
+    ...(ep.src ? { src: ep.src } : {}),
+  };
+  chalMem.log = [...chalMem.log, entry].slice(-CHAL_LOG_MAX);
+  chalMem.rev++;
+  return entry;
+}
+
+// ------------------------------------------------------------------------------------------------ the drills' evidence
+/** One stored take of an item for the evidence adapter: its tempo (♩), clean or not, when (ms). */
+export interface ChalHistTake {
+  bpm: number;
+  clean: boolean;
+  at: number;
+}
+/** §3.6.1 the drills' evidence adapter: the shared tempo estimator (mastery/tempoEstimate.ts, the same logistic update
+ *  the piece's bars use — not a second scorer) replayed over the item's stored takes. μ and σ in log units of `target`. */
+export function chalEvidenceOf(takes: readonly ChalHistTake[], target: number, now: number, w = CHAL_W): { mu: number; sigma: number; n: number } {
+  const xs = [...takes].filter((t) => t.bpm > 0).sort((a, b) => a.at - b.at);
+  if (!xs.length) return { mu: 0, sigma: 0.15, n: 0 };
+  // the same constants as EST_DEFAULT (w, D, q, qTake) and a new element's v0 (EST_V0)
+  const D = 0.08;
+  const q = 0.002;
+  const qTake = 0.03 ** 2;
+  let mu = Math.log(xs[0].bpm / target);
+  let v = 0.15 ** 2;
+  let S = 1;
+  let day = Math.floor(xs[0].at / 86_400_000);
+  for (const t of xs) {
+    const d = Math.floor(t.at / 86_400_000);
+    if (d > day) {
+      const R = (1 + ((19 / 81) * (d - day)) / S) ** -0.5;
+      mu -= D * (1 - R);
+      v += q * (d - day);
+      S = t.clean ? S * 2 : Math.max(1, S / 2);
+      day = d;
+    }
+    const u = Math.log(t.bpm / target);
+    const p = 1 / (1 + Math.exp(-(mu - u) / w));
+    v += qTake;
+    v = 1 / (1 / v + (p * (1 - p)) / (w * w));
+    mu += (v * ((t.clean ? 1 : 0) - p)) / w;
+  }
+  const dn = Math.floor(now / 86_400_000);
+  if (dn > day) {
+    const R = (1 + ((19 / 81) * (dn - day)) / S) ** -0.5;
+    mu -= D * (1 - R);
+    v += q * (dn - day);
+  }
+  return { mu, sigma: Math.sqrt(v), n: xs.length };
+}
+
+// ------------------------------------------------------------------------------------------------ legacy helpers
+/** The material jump at a speed alone (piano, no complexity): `at` × exp(Δ_M), or halfway to a known ceiling above it —
+ *  the v1 jump (SPEC-CLIMB-SYNC §2.3), kept as the bound the key session's tests read. */
+export function chalTarget(at: number, ceil: number): number {
+  const jump = 1.6 * stepCap(at) + 0.04;
+  if (ceil > at * (1 + jump * 0.7)) return (at + ceil) / 2;
+  return at * (1 + jump);
+}
+
+// ------------------------------------------------------------------------------------------------ lines (en / he)
 /** The announcement before the count-in (the tempo bar's "Challenge" chip with the ♩). */
 export const chalLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `אתגר: ♩${bpm}` : `Challenge: ♩${bpm}`);
+/** A follow-up's announcement (§3.6.4): it says it is a follow-up and its tempo. */
+export const chalFollowLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `שוב קצת לאט יותר: ♩${bpm}` : `Again a little slower: ♩${bpm}`);
+/** The chip/line of a challenge or a follow-up. */
+export const chalLine = (bpm: number, follow: boolean, lang: 'he' | 'en'): string => (follow ? chalFollowLabel(bpm, lang) : chalLabel(bpm, lang));

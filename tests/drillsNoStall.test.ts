@@ -24,6 +24,7 @@
 // visit is other material; SAME_MAX = THIN_TAKES + 1 (the thinned-click takes hold the tempo, each a raise by isRaise).
 // K (list runs) = LIST_RAISE_AFTER + 1: the ladder raises after LIST_RAISE_AFTER (2, owner 2026-12-10) clean at the goal;
 // SAME_MAX = LIST_RAISE_AFTER.
+import { chalMemSet } from '../src/engine/challenge';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, targetBpmOf } from '../src/engine/drills/plan';
@@ -203,6 +204,8 @@ export interface CoachOut {
 
 /** One learner through a coach module, session by session, as the screen drives it. */
 export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { sessions: number; tier?: number; root?: number; fam?: string; minutes?: number; items?: Record<string, ItemState>; verdicts?: V[]; t0?: number }): CoachOut {
+  // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
+  chalMemSet(null);
   const L = learner(profile, seed);
   const items: Record<string, ItemState> = { ...(o.items ?? {}) };
   const rows: Row[] = [];
@@ -273,6 +276,8 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
 export type ListMod = 'licks' | 'encore';
 /** One learner through a list run (LickRun / EncoreRun's tempo stage, hands-free), session by session. */
 export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessions: number; takes: number }): { rows: Row[]; reached: number | null } {
+  // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
+  chalMemSet(null);
   const L = learner(profile, seed);
   const items: Record<string, ItemState> = {};
   const rows: Row[] = [];
@@ -324,7 +329,7 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
       if (p.step === 'slower' && p.bpm !== undefined) nextBpm = p.bpm;
       // a challenge next, or one just played: the same item at the tempo applyListTake set (no slower redo, no move on)
       let line = p.line.en;
-      if (chalNow || wasChal) {
+      if (chalNow || (wasChal && !(mod === 'encore' && v === 'clean' && bpm >= plan!.goalBpm - 0.5 && (lad.state.passLog?.length ?? 0) >= 3))) {
         nextBpm = r.next.bpm;
         p = { ...p, step: 'again' as typeof p.step };
         line = lad.message.en;
@@ -409,7 +414,9 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
         byItem.set(r.item, vs);
         prevItem = r.item;
       }
-      for (const [item, vs] of byItem) {
+      for (const [item, vs0] of byItem) {
+        // (a visit of warm-up takes only — a resumed run's last minute — is no climb visit: warm takes are no evidence, S1)
+        const vs = vs0.filter((v) => v.some((x) => !x.warm));
         if (vs.length < 3 || vs.some((v) => v.some((x) => x.v !== 'clean'))) continue;
         const top = (v: Row[]) => Math.max(...v.map((x) => x.nps));
         const first = top(vs[0]);
@@ -444,7 +451,10 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
         const j = later.findIndex((x, k) => x.item === r.item && !x.chal && k > 0 && later[k - 1].item !== r.item);
         if (j < 0 || later.slice(0, j).some((x) => x.item === r.item && x.v !== 'clean')) continue;
         const back = later[j];
-        if (!back.warm && back.shown !== null && back.shown < returnBpm(r.shown) - 0.5) bad('I2', back, `${r.item}: clean challenge at ♩${r.shown}, its return at ♩${back.shown} (rec 1: a notch under the challenge, ♩${returnBpm(r.shown)})`);
+        // (in notes a second: the return may come in another pulse, ♩132 quarters → ♩52 triplets is faster, not slower)
+        // (a thinned-click take is the target's hold, played a notch or two under the top by design — the same visit resumed
+        // after an axis jump, not a return)
+        if (!back.warm && !back.thin && back.shown !== null && back.nps < (r.nps * returnBpm(r.shown)) / r.shown - 0.02) bad('I2', back, `${r.item}: clean challenge at ♩${r.shown}, its return at ♩${back.shown} (rec 1: a notch under the challenge, ♩${returnBpm(r.shown)})`);
       }
     }
   }

@@ -43,7 +43,7 @@ import { nextVisit, type VisitCand } from '../drills/select';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
-import { chalBpm, chalCeilAfterMiss, chalCountStart, chalDue, type ChalCount } from '../challenge';
+import { CHAL_STEP, chalBeta, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalSize, type ChalCount, type ChalEpisode, type ChalInst } from '../challenge';
 
 export interface BpsConfig {
   /** Logistic width (log units). */
@@ -225,7 +225,7 @@ export const BPS_TUNED: BpsConfig = {
 };
 
 /** Why this take (the one reason line on the piece screen). */
-export type BpsWhy = 'weakest' | 'new' | 'carried' | 'tomorrow' | 'cold' | 'untimed' | 'zoom' | 'safeRun' | 'end' | 'deferred' | 'stall' | 'narrow' | 'challenge';
+export type BpsWhy = 'weakest' | 'new' | 'carried' | 'tomorrow' | 'cold' | 'untimed' | 'zoom' | 'safeRun' | 'end' | 'deferred' | 'stall' | 'narrow' | 'challenge' | 'spot';
 /** What the scheduler asks the learner to play. `bpm` null: an untimed pass. */
 export interface BpsTake {
   from: number;
@@ -239,7 +239,7 @@ export interface BpsTake {
   /** A zoom-out: the segment it widens from. */
   around?: [number, number];
   /** A challenge take (announced; ../challenge.ts): the ask it rose from (♩). */
-  chal?: { base: number };
+  chal?: { base: number; follow?: number; ep?: ChalEpisode };
 }
 /** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
 export interface BpsOutcome {
@@ -249,6 +249,12 @@ export interface BpsOutcome {
   clean: boolean;
   dur: number;
   timingOk?: boolean;
+  /** A microphone take (§3.6.4: the input's false wrong notes are subtracted before a challenge is graded). */
+  mic?: boolean;
+  /** Graded on notes only (an uncalibrated output, a flexible piece): a timing failure never sets a challenge's ceiling. */
+  notesOnly?: boolean;
+  /** Stopped before the end. */
+  stopped?: boolean;
 }
 
 /** What opens the next part or raises the run tempo (Bps.gate; the take screen's condition line). Tempos in ♩. */
@@ -270,7 +276,10 @@ export type BpsGate =
   /** Every part open: the run tempo rises after `need` clean runs in a row (`done` so far) … */
   | { k: 'tempoRuns'; need: number; done: number }
   /** … and the next clean run is played at `bpm`. */
-  | { k: 'tempoNext'; bpm: number };
+  | { k: 'tempoNext'; bpm: number }
+  /** A challenge on the whole open part (bars 0–`to`; `all`: every part open) is the next take, at `bpm`; `follow`: it is
+   *  a follow-up of a missed one (SPEC-PRACTICE-LOOP §3.6.5). */
+  | { k: 'chalRun'; bpm: number; follow?: boolean; all: boolean; to: number };
 
 export interface BarEst extends TempoEst {
   /** Best clean isolated / in-context tempo (log units) and the day, for a learned ρ. */
@@ -406,7 +415,13 @@ export interface BpsState {
   barNeed?: Record<number, number>;
   /** Per passage (`from-to`): the lowest missed challenge (♩) and its day — it sizes the next challenge only, never an
    *  ordinary ask (30 days fresh). */
-  chalCeil?: Record<string, { bpm: number; day: number }>;
+  chalCeil?: Record<string, { bpm: number; day: number; /** The graded edge (♩) of that miss (§3.6.4; absent = none). */ e?: number }>;
+  /** The piece's 4-bar windows (hop 2) for the challenge's material jump (SPEC-PRACTICE-LOOP §3.6.3): [first bar, last bar,
+   *  onsets a beat (chords once), tempo-free points (pieceDifficulty windowParts, full weight)]. Derived from the piece on
+   *  adoption (balanced.ts); absent on states without a piece (the notes a beat and λ 0 stand in). */
+  chalWin?: [number, number, number, number][];
+  /** The instrument the piece is practised on (the challenge's speed scale); absent = piano. */
+  inst?: ChalInst;
   /** Per bar: written notes and beats (balanced.ts keeps them on the stored state; a challenge's notes a beat). */
   notes?: number[];
   beats?: number[];
@@ -521,6 +536,7 @@ export function cloneBps(s: BpsState): BpsState {
     ...(s.runMiss ? { runMiss: Object.fromEntries(Object.entries(s.runMiss).map(([k, v]) => [k, { ...v }])) } : {}),
     ...(s.barNeed ? { barNeed: { ...s.barNeed } } : {}),
     ...(s.chalCeil ? { chalCeil: Object.fromEntries(Object.entries(s.chalCeil).map(([k, v]) => [k, { ...v }])) } : {}),
+    ...(s.chalWin ? { chalWin: s.chalWin.map((w) => [...w] as [number, number, number, number]) } : {}),
     sess: {
       ...s.sess,
       lastVisitTake: { ...s.sess.lastVisitTake },
@@ -530,7 +546,7 @@ export function cloneBps(s: BpsState): BpsState {
       parked: [...s.sess.parked],
       narrowNext: [...s.sess.narrowNext],
       visit: s.sess.visit ? { ...s.sess.visit } : null,
-      queue: s.sess.queue.map((t) => ({ ...t, ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}), ...(t.chal ? { chal: { ...t.chal } } : {}) })),
+      queue: s.sess.queue.map((t) => ({ ...t, ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}), ...(t.chal ? { chal: { ...t.chal, ...(t.chal.ep ? { ep: { ...t.chal.ep, probes: t.chal.ep.probes.map((p) => ({ ...p })) } } : {}) } } : {}) })),
       ...(s.sess.chal ? { chal: { ...s.sess.chal, fails: { ...s.sess.chal.fails } } } : {}),
       recent: [...s.sess.recent],
       prevLast: { ...(s.sess.prevLast ?? {}) },
@@ -822,6 +838,9 @@ export class Bps {
   gate(): BpsGate {
     const st = this.st;
     const bpmOf = (u: number) => Math.round(st.target * Math.exp(u));
+    // a whole-run challenge (or its follow-up) is the next take: the line names it (SPEC-PRACTICE-LOOP §3.6.5, red team B1)
+    const q0 = st.sess.queue[0];
+    if (q0?.chal && q0.zoom && q0.from === 0 && q0.to === this.openEnd && q0.bpm !== null) return { k: 'chalRun', bpm: q0.bpm, ...(q0.chal.follow ? { follow: true } : {}), all: st.opened >= st.units.length, to: q0.to };
     if (st.opened >= st.units.length) {
       const lad = this.wholeLadder();
       const streak = lad?.streak ?? 0;
@@ -879,7 +898,7 @@ export class Bps {
   }
 
   /** One take's evidence: the logistic update per covered bar; the cold take's stability; ρ; the units' cold values. */
-  observe(t: Pick<BpsTake, 'from' | 'to' | 'bpm' | 'ctx'>, o: Pick<BpsOutcome, 'barErrors' | 'barNotes'> & { timingOk?: boolean }): void {
+  observe(t: Pick<BpsTake, 'from' | 'to' | 'bpm' | 'ctx'>, o: Pick<BpsOutcome, 'barErrors' | 'barNotes'> & { timingOk?: boolean }, partial = false): void {
     if (t.bpm === null) return;
     const st = this.st;
     const u = Math.log(t.bpm / st.target);
@@ -889,6 +908,8 @@ export class Bps {
     const notes = new Map<number, number>();
     const errs = new Map<number, number>();
     for (let b = t.from; b <= t.to; b++) {
+      // (partial: only the bars given — a missed challenge's bars that held, §3.6.4)
+      if (partial && o.barNotes[b] === undefined) continue;
       const k = this.c(b);
       notes.set(k, (notes.get(k) ?? 0) + (o.barNotes[b] ?? 0));
       errs.set(k, (errs.get(k) ?? 0) + (o.barErrors[b] ?? 0));
@@ -905,7 +926,11 @@ export class Bps {
       const y = gradeOf(acc, o.timingOk ?? true);
       observeEst(e, ueff, y, st.day, this.estCfg);
       // (in context too: nothing in context is asked under the floor either, so an isolated pass there lifts it as far)
-      if (atFloor && y >= 1) e.mu = Math.max(e.mu, u);
+      // Lifted to where the floor is the climb's own aim (its pClimb point), not to an even chance there: the climb asks at
+      // μ − w·logit(pClimb), ~7 % under μ, so an estimate lifted only to the floor kept the ask pinned at the floor for
+      // three more clean takes (SPEC-PRACTICE-LOOP P3, the chorale's pieceNoStall I2: bars 4–5 at ♩60 three times while the
+      // estimate rose ♩57 → ♩63, then a passage at the 80 % cap — six clean takes, nothing moved)
+      if (atFloor && y >= 1) e.mu = Math.max(e.mu, u + this.cfg.w * logit(this.knobs.pClimb));
       if (y >= 1) {
         if (t.ctx && u > e.ctxBest - (st.day - e.ctxDay > 3 ? 9 : 0)) {
           e.ctxBest = u;
@@ -925,6 +950,7 @@ export class Bps {
       }
     }
     // the cold value of each unit the take covered whole (its first take of the day): the learner-rate's cold pairs
+    if (partial) return;
     for (let i = 0; i < Math.min(st.opened, st.units.length); i++) {
       const un = st.units[i];
       if (un.from < t.from || un.to > t.to || st.coldDay[i] === st.day || this.isCopyUnit(i)) continue;
@@ -1358,7 +1384,31 @@ export class Bps {
     if (!run || e - from + 1 < Math.max(4, (to - from + 1) / 2)) return null;
     return [from, e];
   }
-  /** After a timed take: the tidy streak, and maybe the next take is a challenge on the same bars (queued first). */
+  /** The challenge's material at a span (SPEC-PRACTICE-LOOP §3.6.3): onsets a beat and the tempo-free points of its
+   *  80th-percentile 4-bar window (the piece's stored windows); without them, the written notes a beat and λ 0. */
+  chalMaterialOf(from: number, to: number): { npb: number; lam: number } {
+    const ws = (this.st.chalWin ?? []).filter((w) => w[0] <= to && w[1] >= from && w[0] >= from - 3);
+    if (!ws.length) return { npb: this.npbOf(from, to), lam: 0 };
+    const p80 = (xs: number[]) => {
+      const s = [...xs].sort((a, b) => a - b);
+      return s[Math.min(s.length - 1, Math.max(0, Math.ceil(0.8 * s.length) - 1))];
+    };
+    return { npb: Math.max(0.25, p80(ws.map((w) => w[2]))), lam: chalLambda(700 + p80(ws.map((w) => w[3]))) };
+  }
+  /** The span's evidence for a challenge (§3.6.1): a run reads its lower-quartile bar, a visit its weakest bar — μ in the
+   *  take's own terms (an isolated take ÷ρ) and that bar's spread. */
+  private chalEvidence(from: number, to: number, run: boolean, ctx: boolean): { mu: number; sigma: number } {
+    const bars = this.writtenIn(from, to).map((b) => this.st.est[b]).filter(Boolean).sort((a, z) => a.mu - z.mu);
+    const e = bars[run ? Math.floor(this.cfg.zoomQ * (bars.length - 1)) : 0] ?? this.E(from);
+    return { mu: e.mu - (ctx ? 0 : Math.log(this.st.rho)), sigma: Math.sqrt(e.v) };
+  }
+  /** The challenge's course area (β is per learner and course area, shared with the drills). */
+  private get chalArea(): string {
+    const i = this.st.inst ?? 'piano';
+    return i === 'piano' ? 'keys' : i;
+  }
+  /** After a timed take: the tidy streak, and maybe the next take is a challenge on the same bars (queued first; the
+   *  adaptive policy of SPEC-PRACTICE-LOOP §3.6: the hazard decides when, the evidence and the material how big). */
   private maybeChallenge(t: BpsTake, o: BpsOutcome): void {
     if (!this.cfg.challenge || t.bpm === null) return;
     const s = this.s;
@@ -1378,19 +1428,51 @@ export class Bps {
     const lag = new Set([...this.laggingBars(), ...(this.st.opened < this.st.units.length ? this.laggingBars(this.balRef(), true) : [])]);
     if (this.writtenIn(from, to).some((b) => lag.has(b))) return;
     const whole = from === t.from && to === t.to;
+    const ctx = whole ? t.ctx : this.isCtx(from, to);
     const key = `${from}-${to}`;
-    const npb = this.npbOf(from, to);
+    const T = this.st.target;
+    // the size (§3.6.3): the evidence jump and the material jump at the effective speed, softly the smaller
+    const ev = this.chalEvidence(from, to, t.zoom, ctx);
+    const mat = this.chalMaterialOf(from, to);
     const c = this.st.chalCeil?.[key];
-    const ceil = c && this.st.day - c.day <= 30 ? (c.bpm * npb) / 60 : 0;
-    // (no cap, as in every module: a passage at the piece's target is challenged over it — the learner's real tempo;
-    // the ordinary asks stay at or under the target)
-    const bpm = chalBpm(t.bpm, npb, ceil);
-    if (!bpm) return;
-    const go = chalDue(ch, { module: 'piece', tidy: ch.tidy, takes: this.st.takeNo, fails: ch.fails[key] ?? 0, seed: this.st.day * 86_400_000, startedAt: 0, now: s.elapsed * 1000, minutes: s.budget / 60 });
+    const fresh = c && this.st.day - c.day <= 30 ? c : undefined;
+    const sz = chalSize({ base: t.bpm, target: T, mu: ev.mu, sigma: ev.sigma, nps: (mat.npb * t.bpm) / 60, lam: mat.lam, inst: this.st.inst ?? 'piano', pace: this.st.pace, beta: chalBeta(this.chalArea), ceil: fresh ? { m: fresh.bpm, e: fresh.e ?? t.bpm } : null, st: CHAL_STEP });
+    if (!sz.bpm) return;
+    // how often (§3.6.2): the hazard, with the whole run's lag behind the spots (g_lag) and a stalled span (g_stuck)
+    const wholeRun = t.zoom && from === 0 && to === this.openEnd;
+    let runLag = 0;
+    if (wholeRun) {
+      const mus = this.runMus(0, this.openEnd);
+      const p70 = Math.min(this.goal() + 0.02, mus[Math.floor(this.cfg.zoomQ * (mus.length - 1))] - this.cfg.w * logit(this.knobs.pClimb));
+      runLag = p70 - Math.log(t.bpm / T);
+    }
+    const stuck = (s.stallsToday[t.seg] ?? 0) > 0;
+    const go = chalDue(ch, { module: 'piece', tidy: ch.tidy, takes: this.st.takeNo, fails: ch.fails[key] ?? 0, seed: this.st.day * 86_400_000, startedAt: 0, now: s.elapsed * 1000, minutes: s.budget / 60, recent: s.recent, pace: this.st.pace, lag: runLag, runStep: this.cfg.runStep || 0.04, stuck, mat: `${this.st.rateItem}:${this.writtenIn(from, to).join(',')}`, coldPending: !s.firstVisitDone });
     if (!go) return;
-    s.queue.unshift({ from, to, bpm, ctx: whole ? t.ctx : this.isCtx(from, to), zoom: t.zoom, seg: t.seg, why: 'challenge', ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}), chal: { base: t.bpm } });
+    const ep = chalOpen(sz, { module: 'piece', mat: `${this.st.rateItem}:${from}-${to}`, area: this.chalArea, base: t.bpm, target: T, lam: mat.lam, st: CHAL_STEP });
+    s.queue.unshift({ from, to, bpm: sz.bpm, ctx, zoom: t.zoom, seg: t.seg, why: 'challenge', ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}), chal: { base: t.bpm, ep } });
   }
-  /** The challenge take's outcome; true when it was clean (its evidence is in). */
+  /** Credit the bars of a missed challenge that held (§3.6.4, Q7 approved): each written bar with notes and no wrong note
+   *  is observed clean at the challenge's tempo — real per-bar evidence; a bar with a wrong note gets none (never lowered). */
+  private creditClean(t: BpsTake, o: BpsOutcome): void {
+    const notes: Record<number, number> = {};
+    const errs: Record<number, number> = {};
+    const bad = new Set<number>();
+    for (let b = t.from; b <= t.to; b++) if ((o.barErrors[b] ?? 0) > 0) bad.add(this.c(b));
+    for (let b = t.from; b <= t.to; b++) {
+      if (bad.has(this.c(b)) || !(o.barNotes[b] > 0)) continue;
+      notes[b] = o.barNotes[b];
+      errs[b] = 0;
+    }
+    if (Object.keys(notes).length) this.observe(t, { barErrors: errs, barNotes: notes, timingOk: true }, true);
+  }
+  /** The segment holding printed bars a..b (a unit first, else the join between two units, else a's unit). */
+  private segOver(a: number, b: number): Seg {
+    return this.segs.find((x) => x.kind === 'unit' && x.from <= a && b <= x.to) ?? this.segs.find((x) => x.kind === 'join' && x.from <= a && b <= x.to) ?? this.segs.find((x) => x.kind === 'unit' && x.from <= a && a <= x.to) ?? this.segs[0];
+  }
+  /** The challenge take's outcome; true when it was clean (its evidence is in). A missed one is graded (§3.6.4): a near
+   *  miss queues a follow-up first, a localized one makes its window the next visit, a big one only notes the ceiling —
+   *  nothing is lowered, no miss is counted, no ladder moves (I9). */
   private recordChallenge(t: BpsTake, o: BpsOutcome): boolean {
     const st = this.st;
     const s = this.s;
@@ -1399,15 +1481,37 @@ export class Bps {
     s.elapsed += o.dur;
     st.secsSinceOpen += o.dur;
     const key = `${t.from}-${t.to}`;
+    const T = st.target;
+    const ep0 = t.chal?.ep ?? chalOpen({ bpm: t.bpm ?? T, u: Math.log((t.bpm ?? T) / T), dE: 0, dM: 0, d: 0, pc: 0.45, nuEff: 3 }, { module: 'piece', mat: `${st.rateItem}:${key}`, area: this.chalArea, base: t.chal?.base ?? t.bpm ?? T, target: T, lam: 0 });
+    const ep1 = { ...ep0, uc: Math.log((t.bpm ?? T) / T) };
+    const g = chalGrade(ep1, { clean: o.clean, acc: o.acc, timingOk: o.timingOk, stopped: o.stopped, unitErrors: o.barErrors, unitNotes: o.barNotes, mic: o.mic, notesOnly: o.notesOnly });
+    const ch = (s.chal ??= { ...chalCountStart(), tidy: 0, fails: {} });
+    const end = () => {
+      chalEnd(ch, st.takeNo, s.elapsed * 1000);
+      chalClose(g.ep, g, st.day * 86_400_000 + s.elapsed * 1000);
+    };
     if (!o.clean) {
-      const ch = s.chal;
-      if (ch) ch.fails = { ...ch.fails, [key]: (ch.fails[key] ?? 0) + 1 };
-      const prev = st.chalCeil?.[key];
-      const fresh = prev && st.day - prev.day <= 30 ? prev.bpm : undefined;
-      const ceil = chalCeilAfterMiss(fresh, t.bpm ?? 0, t.chal?.base ?? 0);
-      if (ceil !== undefined && ceil !== fresh) st.chalCeil = { ...(st.chalCeil ?? {}), [key]: { bpm: ceil, day: st.day } };
+      if (g.big) ch.fails = { ...ch.fails, [key]: (ch.fails[key] ?? 0) + 1 };
+      // the ceiling: the lowest missed probe and its graded edge (a lower miss replaces a higher one; under the span's own
+      // best clean it is no ceiling)
+      if (g.ceil) {
+        const prev = st.chalCeil?.[key];
+        const fresh = prev && st.day - prev.day <= 30 ? prev : undefined;
+        if (!fresh || g.ceil.m <= fresh.bpm) st.chalCeil = { ...(st.chalCeil ?? {}), [key]: { bpm: g.ceil.m, day: st.day, e: g.ceil.e } };
+      }
+      // the bars that held are credited at the challenge's tempo (near and localized misses)
+      if (g.g === 'near' || g.g === 'local') this.creditClean(t, o);
+      if (!g.done && g.next) {
+        // a follow-up strictly between the base and this probe, first in the queue (the same episode)
+        s.queue.unshift({ ...t, bpm: g.next, why: 'challenge', chal: { base: t.chal?.base ?? Math.round(T * Math.exp(ep0.ub)), follow: g.ep.follow, ep: g.ep } });
+        return false;
+      }
+      end();
+      // a localized miss: its window becomes the next visit, at its own climb ask (I20)
+      if (g.g === 'local' && g.win) this.spotVisit(g.win[0], g.win[1]);
       return false;
     }
+    end();
     if (st.sess.balRef === undefined) st.sess.balRef = this.level();
     this.observe(t, o);
     if (st.chalCeil?.[key] && (t.bpm ?? 0) >= st.chalCeil[key].bpm) {
@@ -1428,8 +1532,20 @@ export class Bps {
         if (Object.keys(rm).length) st.runMiss = rm;
         else delete st.runMiss;
       }
+      // a clean challenge run counts as a clean run over the lagging bars (the carry rule; red team should-fix 11)
+      const lagB = this.laggingBars(this.balRef(), true);
+      const inRun = this.writtenIn(t.from, t.to);
+      if (lagB.length && lagB.every((b) => inRun.includes(b))) st.lagRuns = (st.lagRuns ?? 0) + 1;
     }
     return true;
+  }
+  /** The visit a localized miss leaves (§3.6.4): printed bars a..b of their segment, a spot at its own climb ask. */
+  private spotVisit(a: number, b: number): void {
+    const s = this.s;
+    const sg = this.segOver(a, b);
+    const lo = Math.max(sg.from, Math.min(a, b));
+    const hi = Math.min(sg.to, Math.max(a, b));
+    s.visit = { seg: sg.id, from: lo, to: Math.max(lo, hi), takes: 0, secs: 0, streak: 0, misses: 0, narrowed: false, free: 0, freeTakes: 0, freeLeft: false, why: 'spot' };
   }
 
   private recordTake(t: BpsTake, o: BpsOutcome): void {

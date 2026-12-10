@@ -20,7 +20,7 @@ import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../engine/drills/l
 import { applyListTake, listChalStart, type ListChal } from '../engine/drills/exerciseGroup';
 import { notesPerBeat } from '../engine/drills/analyze';
 import { SESSION_MIN } from '../engine/drills/coach';
-import { chalLabel } from '../engine/challenge';
+import { chalLine } from '../engine/challenge';
 import { hasDrawTable, keyName } from '../engine/drills/generate';
 import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
@@ -206,7 +206,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     // ear take (D4)
     const dg = shadowDiag({ site: 'lick', drill, m, played: _p, clickBpm: bpm, timed: true, channel: ch });
     const wasChal = chalNext;
-    const r = applyListTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER }, chal.current, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now() });
+    const r = applyListTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER }, chal.current, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), drill });
     chal.current = r.chal;
     setChalNext(r.next.challenge);
     const lad = r.lad;
@@ -240,7 +240,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
           <>
             {' '}
             <span className="pc-chal" data-lick-challenge={bpm}>
-              <bdi>{chalLabel(bpm, lang === 'he' ? 'he' : 'en')}</bdi>
+              <bdi>{chalLine(bpm, !!chal.current.pending?.follow, lang === 'he' ? 'he' : 'en')}</bdi>
             </span>
           </>
         )}

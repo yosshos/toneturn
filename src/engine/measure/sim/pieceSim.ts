@@ -9,6 +9,7 @@ import { barFloors, initPlan, nextTask, recordRep, startDay, repClean, sectionSt
 import type { Piece } from '../../piece/score';
 import { canonOf } from '../../practice/material';
 import { mulberry32, normal, type Rng } from './prng';
+import { chalMemSet } from '../../challenge';
 import { Bps, type BpsConfig, type BpsTake } from './pieceBps';
 import { addRateEvent, stepPace, type RateRecord } from '../../mastery/learnerRate';
 import { dayString } from '../../mastery/tempoEstimate';
@@ -322,6 +323,8 @@ const dayStr = (d: number) => new Date(Date.UTC(2026, 11, 1 + d)).toISOString().
 const lastBarOf = (s: PlanState) => Math.max(...s.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').map((c) => c.to));
 
 export function runPolicy(policy: Policy, shape: PieceShape, learner: PieceLearner, o: RunOpts): RunResult {
+  // each simulated learner starts with an empty challenge memory (β, the cross-module gap): runs never leak into each other
+  chalMemSet(null);
   const recs: TakeRec[] = [];
   let reached: RunResult['reached'] = null;
   let minutes = 0;

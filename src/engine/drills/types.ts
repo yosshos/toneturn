@@ -1302,7 +1302,7 @@ export interface ItemState {
   /** SPEC-CLIMB-SYNC §5: this device's revision of the item, set when a merge from another device changed it — a save
    *  built on an older revision is merged, never written over it. Device-local: never synced, ignored when comparing. */
   rev?: string;
-  ceil?: { nps: number; at: string; /** the notes per beat of the item's own tempo (♩ × npb / 60 = nps) */ npb?: number };
+  ceil?: { nps: number; at: string; /** the notes per beat of the item's own tempo (♩ × npb / 60 = nps) */ npb?: number; /** SPEC-PRACTICE-LOOP §3.6.4: the graded edge of that miss (nps; absent = the base) */ e?: number };
   // ---- SPEC-DIAGNOSTIC-FEEDBACK (Phase 1b / 1b′); absent on older items ----
   /** §5.3 sounding: the newest moment the item was sounded without a take (a void, a diagnosis's identified item). */
   lastSoundAt?: string;

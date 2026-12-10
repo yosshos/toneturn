@@ -14,6 +14,7 @@ import { adoptBalanced, balancedGate } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps, type BpsConfig, type BpsState } from '../src/engine/piece/bps';
 import { PieceLearner, PROFILES, shapeOf } from '../src/engine/measure/sim/pieceSim';
 import { mulberry32 } from '../src/engine/measure/sim/prng';
+import { chalMemSet } from '../src/engine/challenge';
 
 const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
 const FIX = JSON.parse(readFileSync('tests/fixtures/minuetRun-2026-12-09.json', 'utf8')) as {
@@ -116,6 +117,7 @@ describe('replay: the owner’s Minuet on 12-09', () => {
    * 38 (printed 23) at his ♩77. 45 takes or 20 minutes of playing, as that morning.
    */
   function morning(cfg: Partial<BpsConfig>, seed: number) {
+    chalMemSet(null);
     const sh = shapeOf(minuet, FIX.target);
     const c = Array.from({ length: sh.nSkills }, () => Math.log(96 / FIX.target));
     for (let b = 0; b < 48; b++) c[sh.skill[b]] = Math.min(c[sh.skill[b]], FIX.end09.mu[b], Math.log(96 / FIX.target));
