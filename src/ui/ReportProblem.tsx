@@ -115,17 +115,42 @@ export function ReportTab({ lang }: { lang: Lang }) {
   const [show, setShow] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    // 2026-12-10 (the stray second flag on My pieces / Add a piece): the tab showed on the first check, before the
+    // screen had drawn its own flag, and stayed beside it until the next 1 s poll. It now shows only after two clean
+    // checks in a row (the screen has settled), and hides at once when a screen's own flag appears (observed).
+    let clean = 0;
+    const own = () => !!document.querySelector('[data-report-open="exercise"]');
     const check = () => {
-      if (state.open || !reportIdle() || document.querySelector('[data-report-open="exercise"]')) return setShow(false);
+      if (state.open || !reportIdle() || own()) {
+        clean = 0;
+        return setShow(false);
+      }
       const el = ref.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
       const hit = [...document.querySelectorAll(PLAY_AREA)].some((x) => x !== el && !el.contains(x) && !x.closest('.report-tab') && x.getClientRects().length > 0 && rectsMeet(r, x.getBoundingClientRect()));
-      setShow(!hit);
+      clean = hit ? 0 : clean + 1;
+      setShow(clean >= 2);
     };
     check();
     const id = window.setInterval(check, 1000);
-    return () => window.clearInterval(id);
+    let queued = false;
+    const mo = new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        if (own()) {
+          clean = 0;
+          setShow(false);
+        }
+      });
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      window.clearInterval(id);
+      mo.disconnect();
+    };
   }, []);
   return (
     <button

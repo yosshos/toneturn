@@ -447,7 +447,8 @@ button.mc-card:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .tv-rep-course { display: grid; gap: 8px; }
 .tv-rep-h { margin: 4px 0 0; font-size: 0.95rem; }
 .tv-rep-hint { display: grid; gap: 2px; min-width: 0; }
-.tv-rep-hint > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the state line wraps (a 320 px phone clipped "cold Tue 1…"): the teacher reads the whole line, at most two lines */
+.tv-rep-hint > span { white-space: normal; overflow-wrap: anywhere; }
 .tv-rep-mark { color: var(--ink-dim); font-size: 0.8rem; }
 .tv-rep-pad { padding: 10px 14px; margin: 0; }
 .tv-rep-feeds { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
