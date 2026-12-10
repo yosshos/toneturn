@@ -1348,7 +1348,7 @@ export function App() {
   // (an episode closed, a gap moved) is written back into the book (mastery/chalBook.ts: two copies join safely).
   useEffect(() => {
     if (!settings) return;
-    const run: ChalStored = { beta: chalMem.beta, gap: chalMem.gap, log: chalMem.log };
+    const run: ChalStored = { beta: chalMem.beta, gap: chalMem.gap, log: chalMem.log, ...(chalMem.own.length ? { own: chalMem.own } : {}) };
     const joined = mergeChalStored(chalOfBook(settings.learnerRates), run);
     if (joined && JSON.stringify(joined) !== JSON.stringify(run)) chalMemSet({ ...joined, rev: chalMem.rev });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1361,7 +1361,7 @@ export function App() {
       queued = true;
       queueMicrotask(() => {
         queued = false;
-        updateSettings((cur) => ({ learnerRates: bookWithChal(cur.learnerRates, { beta: chalMem.beta, gap: chalMem.gap, log: chalMem.log }) }));
+        updateSettings((cur) => ({ learnerRates: bookWithChal(cur.learnerRates, { beta: chalMem.beta, gap: chalMem.gap, log: chalMem.log, own: chalMem.own }) }));
       });
     };
     chalMemListeners.add(write);

@@ -75,7 +75,7 @@ import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacemen
 import type { PlacedRec } from '../engine/placedRec';
 import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
-import { SESSION_MIN, announce, takeCondition, coachable, coachAfter, coachFamOf, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
+import { SESSION_MIN, announce, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /**
  * SPEC-COACH-2 §7 (AI decisions 2026-11-14: Haiku cards): after a coach session, one or two sentences from the
@@ -159,6 +159,7 @@ import { isGuitarDrill } from '../engine/drills/events';
 import { drillEvents, drillXp } from '../engine/drills/events';
 import { ChartView, DrillStaff, DrillTab, DrillTake, EarCard, MarkLegend } from './DrillTake';
 import { BidiText, plainText } from './BidiText';
+import { OwnTempo, useOwnSteps } from './OwnTempo';
 import { TakeReview } from './TakeReview'; // COURSE-FEEDBACK-UI slice 2: the one-screen review
 import { hasFingering, shownDrill, type OwnFingerings } from '../engine/drills/ownFingering';
 import { FingerKeys, OwnFingeringLink } from './OwnFingering';
@@ -1906,6 +1907,15 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const coachRef = useRef<CoachState | null>(coach ? (saved0 ? resumedState(saved0) : coachStart(coach, items, ds.keyOrder, Date.now(), coachBg)) : null);
   const freeOk = (d: Drill) => !noRubatoFor(d, atTarget);
   const [cTake, setCTake] = useState<CoachTake | null>(() => (coach && coachRef.current ? coachTake(coach, coachRef.current, items, ds.keyOrder, freeOk) : null));
+  // SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — marks above / below the coach's ask, kept until "Coach's tempo";
+  // every take the coach asks for goes through the one resolver (coachOwnTake) as it starts (hands-free: no click needed)
+  const [ownSteps, setOwnSteps0] = useOwnSteps('drills');
+  const ownRef = useRef(ownSteps);
+  const setOwnSteps = (n: number) => {
+    ownRef.current = n;
+    setOwnSteps0(n);
+  };
+  const withOwn = (t: CoachTake): CoachTake => (coachRef.current ? coachOwnTake(coachRef.current, t, ownRef.current, { ...items, ...local.current }).take : t);
   // SPEC-CLIMB-SYNC §9.2a: `showMe` — a reset take: the bar OFFERS Show me (never played by itself; the next count-in skips it)
   const [cLine, setCLine] = useState<{ line: { en: string; he: string }; end: boolean; clean: boolean | null; showMe?: boolean; /** §9.2a the spot fix's bar (0-based): the loop on it follows the line by itself. */ spot?: number } | null>(null);
   // SPEC-KEY-SESSION-2 §6: the stage strip as it was when the take began (it never runs ahead of the score on the result)
@@ -2229,7 +2239,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       // R6(a): the run-time note value — the key session's, else the take drill's own
       const per = ksPlay ? ksPlay.per : npbOf(takeDrill);
       const t0 = performance.now();
-      const pol = fastPolicy({ atTarget, probe: cTake?.probe, challenge: cTake?.challenge, closing: cs?.ks?.closing, bpm, goalBpm: st0.goalBpm, voidsLeft: voidsLeft(d.itemId) });
+      const pol = fastPolicy({ atTarget, probe: cTake?.probe, challenge: cTake?.challenge || cTake?.own?.kind === 'fast', closing: cs?.ks?.closing, bpm, goalBpm: st0.goalBpm, voidsLeft: voidsLeft(d.itemId) });
       const out = fastPath({
         drill: d,
         m,
@@ -2535,7 +2545,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const wasVoid = afterVoid.current === drill.itemId || !!cTake?.afterVoid;
     afterVoid.current = null;
     const kind: TakeKind = wasVoid ? 'normal' : coach && cTake
-      ? cTake.challenge ? 'challenge' : cTake.probe ? 'probe' : (ksNow?.warmLeft ?? 0) > 0 ? (ksNow?.review ? 'review' : 'retention') : cTake.kind === 'warmup' ? 'retention' : cTake.kind === 'review' ? 'review' : 'normal'
+      ? cTake.challenge || cTake.own?.kind === 'fast' ? 'challenge' : cTake.probe ? 'probe' : (ksNow?.warmLeft ?? 0) > 0 ? (ksNow?.review ? 'review' : 'retention') : cTake.kind === 'warmup' ? 'retention' : cTake.kind === 'review' ? 'review' : 'normal'
       : bpm < fgGoal(drill.itemId, stateOf(drill).goalBpm ?? 0) * 0.99 ? 'slow' : 'normal';
     // drums and voice never (their notes are not a pitched line); the input as it really was
     // SPEC-FINGERING F1b (trace v4): the cell, the fingering signature and the cell's cold take (today's rule plus the
@@ -2886,7 +2896,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       return;
     }
     const t0 = coachTake(coach, coachRef.current, { ...items, ...local.current }, ds.keyOrder, freeOk);
-    const t = afterVoid.current === t0.drill.itemId ? { ...t0, afterVoid: true } : t0;
+    const t = withOwn(afterVoid.current === t0.drill.itemId ? { ...t0, afterVoid: true } : t0);
     setCTake(t);
     setBpm(t.bpm);
     setRes(null);
@@ -3396,6 +3406,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         )}
       </span>
     ) : null;
+    // SPEC-PRACTICE-LOOP §3.7: the own-tempo control for the next take (between takes; disabled while one runs) — the
+    // coach's next ask is read without moving the coach (coachTake is pure), then the one resolver
+    const ownRaw = cLine && !cLine.end && coachRef.current ? coachTake(coach, coachRef.current, { ...items, ...local.current }, ds.keyOrder, freeOk) : null;
+    const ownPlan = ownRaw && coachRef.current ? coachOwnTake(coachRef.current, ownRaw, ownSteps, { ...items, ...local.current }).plan : null;
+    const ownEl = ownRaw && ownPlan && !cDemo ? <OwnTempo lang={lang} plan={ownPlan} coach={ownRaw.play?.bpm ?? ownRaw.bpm} steps={ownSteps} onSteps={setOwnSteps} running={!cLine} className="coach-own" /> : null;
     const bar = (
       <div className={`coach-bar ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}${barText ? '' : ' no-line'}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
         {barText ? (
@@ -3409,6 +3424,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {cLine && !cLine.end && res && (resLine || cLine.showMe) && <DiagLine line={resLine ?? cLine.line} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
         {cLine && !cLine.end && res && !res.voided && <OutputLagLine m={res.m} device={inputSource(drill).device} lang={lang} />}
         {asideEl}
+        {ownEl}
         <span className="coach-meta">{stepTx}</span>
         <span className="coach-btns">
           {cLine && !cLine.end && resHelp.icon}

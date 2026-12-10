@@ -1,6 +1,6 @@
-# SPEC-PRACTICE-LOOP v1.2: one practice loop for every module that practises material at a tempo
+# SPEC-PRACTICE-LOOP v1.3: one practice loop for every module that practises material at a tempo
 
-Doc status: canonical — draft for owner review: one state model, one tempo model, one priority order and one material identity for the piece coach, drills By key and By topic, the daily workout, licks, Encore, jazz progressions, level-test takes, voice and guitar; owner answered 12 questions (Q1, Q2, Q4 rejected: v1.1 makes the challenge adaptive for every module); v1.2 weights the challenge's size by the starting speed and the complexity and audits every other factor (30 listed), 13 questions open on the challenge; nothing built (2026-12-10)
+Doc status: canonical — draft for owner review: one state model, one tempo model, one priority order and one material identity for the piece coach, drills By key and By topic, the daily workout, licks, Encore, jazz progressions, level-test takes, voice and guitar; owner answered 12 questions (Q1, Q2, Q4 rejected: v1.1 makes the challenge adaptive for every module); v1.2 weights the challenge's size by the starting speed and the complexity and audits every other factor (30 listed), 13 questions open on the challenge; v1.3 adds the learner's own tempo (§3.7, owner-approved, built) (2026-12-10)
 
 **Why this spec exists.** On 2026-12-10 the owner said: "maybe the piece coach algorithm isn't defined to the end, and that's why all these errors keep happening". Later the same day he added: "We try to unify as much as possible. I don't want one mechanism for licks, another for pieces, and a third for jazz chord progressions. Everything must sit on the same idea and the same algorithm, maybe with some variables by context."
 
@@ -302,6 +302,8 @@ Today the ladder is keyed by bar range, so every opening restarts it.
 - Today: 0–15@77 → 0–23@77 (new key, streak 1) → 77 (streak 2) → 80 → next 83.
 - New rule: 0–15@77 (W streak 1) → opening → 0–23 holds at 77 (W streak 1, then 2 after the clean run) → 80 → 83.
 - The gain is small, at most one run step per opening. This change is kept because it is a logic hole (a ladder that forgets itself), not for its minutes. In May's large gain is §5: 3 of its 8 units are copies.
+
+**v1.3 (2026-12-10, the owner approved it):** the learner's own tempo, §3.7. One shared `− ♩ +` control in every module that climbs a tempo; faster than the coach is a self-announced challenge through §3.6's grading, slower is practice only.
 
 ### 3.6 The adaptive challenge, one policy for every module (owner 2026-12-10)
 
@@ -607,6 +609,33 @@ The owner asked that no parameter be missing. Each plausible factor is listed he
 | 30 | Time of day, the day's minutes so far | Out | — | — | No evidence that it matters beyond fatigue (21). |
 
 **Missing factors the audit found and added in v1.2:** 6, 7, 11, 14, 16, 20 (shared across modules), 22, 24, 25, 27. Before v1.2 these were either absent or left to chance.
+
+### 3.7 Own tempo (owner 2026-12-10, v1.3)
+
+**The control.** One shared `− ♩ +` control (`src/ui/OwnTempo.tsx`) in every module that climbs a tempo: pieces, By key, By topic, the daily workout, licks and Encore. It is used between takes, never during one. Each tap moves one metronome mark (the Maelzel marks, `MAELZEL`, carried on past ♩208 in steps of 8: `OWN_GRID` — fast pieces and the key session's note values ask over the dial's top). The choice is kept as a number of marks above (+) or below (−) the coach's ask, so it follows the coach as the coach moves, and it holds across items and keys. It persists, take after take and across a reload, until the learner taps "Coach's tempo". Hands-free keeps working: no click is needed between takes. The ♩ is written with the shared `tempoMark`.
+
+**One engine path** (`src/engine/challenge.ts`, `ownResolve`): the coach's ask, the marks and the module's target give the take's tempo and its kind.
+
+| Kind | When | What the take counts as |
+|---|---|---|
+| coach | no choice, or the take is not a plain working take (untimed, probe, warm-up, a coach's challenge or follow-up, a variation) | the coach's take, unchanged |
+| measure | a measuring take is due (drills: the day's cold or measuring take, `coldCheck`; pieces: the session's first visit) | the coach's tempo; one line says so: "Measuring take: the coach's tempo." / "טייק מדידה: בקצב של המאמן." The pass rule is unchanged. |
+| fast | above the coach's ask | a **self-announced challenge**: §3.6.4's grading (`chalGrade`), with no follow-up (the tempo is the learner's) |
+| slow | under the coach's ask | practice at that tempo only |
+
+**Faster than the coach.**
+- The cap: 120 % of the module's one target, the one the strip shows and the challenge cap reads (`ksTargetNps` in the key session, the piece's target, the item's target, Encore's goal). `+` stops there.
+- A clean take is strong evidence: the module's clean-challenge path runs (the piece's estimate at that tempo; the drills' clean take and its climb from it; a list run's "that's your level now").
+- A miss is graded (e, L, N_w, the edge) and costs nothing: no evidence lowered, no miss counted, no ladder step, no `CHAL_FAILS`. The planned take resumes. A big or near miss may set the span's ceiling (it only bounds the coach's later challenges).
+- It does not consume the hazard's episode (`had`, the hazard clock), but it counts for the `CHAL_GAP` spacing (`chalOwnEnd`): the coach waits 6 normal takes before its own challenge.
+
+**Slower than the coach.** Always allowed (down to the lowest mark, ♩40). The take counts as practice: time, takes, the channel. It never raises a level: no clean tempo, no ladder streak or goal step, no estimate (the piece's bars), and it never counts toward a cold, measuring or margin pass (`TakeOpts.slower` plus `own: 'slow'`). The coach holds its ask: a slow take neither climbs nor drops it.
+
+**The log and the calibration hook.** Every take at an own tempo is logged, chosen against suggested, in the challenge memory of the learner-rate book (`~chal`, `own`: at most 200, synced and merged like the episode log; no new table). A faster take is also an episode in `chalMem.log`, marked `own`, whose aimed chance is the evidence's own prediction at that tempo (`p = σ((μ − u)/w_eff)`). β moves by the spec's step after it: `β ← clamp(β + 0.2·(y − p), ±0.15)`. So a learner who keeps raising the tempo and holds it gets bigger coach challenges; one who keeps raising it and misses gets smaller ones. Bounded as §3.6.4.
+
+A part of a piece may still open after a slower take: the opening reads the evidence from before it (an opening already due is not the slow take's own).
+
+**Invariants (the no-stall sweeps; `tests/pieceNoStall.test.ts`, `tests/drillsNoStall.test.ts`; one control and one resolver per module: `tests/challengeEverywhere.test.ts` C4–C5):** O1 an own faster tempo never lowers any estimate; O2 an own slower tempo never raises a level or passes; O3 the cap holds; O4 the choice persists across takes and resets on "Coach's tempo"; O5 an expert who uses their own tempo (up to what they play clean) reaches the target no slower than without it.
 
 ## 4. Opening new material (one rule, every module)
 

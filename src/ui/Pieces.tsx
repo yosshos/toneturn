@@ -3,14 +3,15 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
-import { chalLine } from '../engine/challenge';
+import { chalLine, ownAfterLine } from '../engine/challenge';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, SPOT_EXIT, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
-import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, withPace } from '../engine/piece/balanced';
+import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
+import { OwnTempo, useOwnSteps } from './OwnTempo';
 import type { BpsGate } from '../engine/piece/bps';
 import { isDefaultTempo, libraryTarget, LILYPOND_DEFAULT_QPM } from '../engine/piece/libraryTarget';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
@@ -378,6 +379,10 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         return e.clean
           ? he ? `האתגר עבר — ${tempoMark(e.tempo, 'he', ' = ')} נקי. זו הרמה שלכם עכשיו.` : `Challenge passed — clean at ♩ = ${e.tempo}. That's your level now.`
           : he ? `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־${tempoMark(e.back, 'he', ' = ')}.` : `Too fast for now — nothing lost. Back to ♩ = ${e.back}.`;
+      // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo (faster: a self-announced challenge; slower: practice)
+      case 'own':
+        if (e.kind === 'fast') return ownAfterLine(e.clean, e.tempo, e.back, lang);
+        return e.clean ? (he ? 'נקי, בקצב שלכם.' : 'Clean, at your tempo.') : he ? 'שוב, בקצב שלכם.' : 'Again, at your tempo.';
       case 'rest': return he ? 'הדיוק יורד — זה זמן טוב להפסקה קצרה.' : 'Accuracy is slipping — a good moment for a short break.';
       case 'rotate': return he ? `לרענן את האוזן: עכשיו ${range(e.chunk)}, ונחזור לכאן אחר כך.` : `Fresh ears: ${range(e.chunk)} now — we'll come back to this one.`;
     }
@@ -898,6 +903,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     return whole ? { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: Math.max(floorOf(plan, { from: 0, to: end }), Math.ceil((round.u ?? 1) * plan.target)) } : null;
   }, [round, plan.chunks, plan.target]); // eslint-disable-line react-hooks/exhaustive-deps
   const ftRaw: FlowTask = round && roundGo && roundTask ? { stage: 'review', task: roundTask } : ft0;
+  // SPEC-PRACTICE-LOOP §3.7: the learner's own tempo (the one control, the one resolver) on the scheduler's timed takes;
+  // never on an untimed pass, a memory take or the promotion round
+  const [ownSteps, setOwnSteps] = useOwnSteps(`piece:${sp.id}`);
+  const ownBase = ftRaw.task && !ftRaw.pre && !ftRaw.memory && !(round && roundGo) && isBalanced(plan) ? ftRaw.task : null;
+  const own = ownBase ? pieceOwnTask(plan, ownBase, ownSteps) : null;
+  const ftO: FlowTask = own && own.task !== ownBase ? { ...ftRaw, task: own.task } : ftRaw;
   // SPEC-REPERTOIRE-READING §2.8 (P7): a full run with or without the repeats both count — the learner's choice, on a run
   // of the whole piece only (not a probe, a hands-separate pass or a memory step); the click, the cursor and the judge
   // follow the piece without them, and the take is recorded as the full run it is (take.ts noRep)
@@ -906,7 +917,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const fullRun = !!ftRaw.task && !ftRaw.pre && !ftRaw.memory && ftRaw.task.from === 0 && ftRaw.task.to >= pFull.bars.length - 1;
   const nrOn = noRep && fullRun && !!nr;
   const p = nrOn ? nr!.piece : pFull;
-  const ft: FlowTask = nrOn ? { ...ftRaw, task: { ...ftRaw.task!, from: 0, to: nr!.piece.bars.length - 1 } } : ftRaw;
+  const ft: FlowTask = nrOn ? { ...ftO, task: { ...ftO.task!, from: 0, to: nr!.piece.bars.length - 1 } } : ftO;
   const task = ft.task;
   // §2.7 / §6 the piece's repertoire line, and §6.1 (3) the soft line when it fills nothing new
   const repLines = useMemo(() => repPageLines({ ...sp, plan }, lang), [sp, plan, lang]);
@@ -1798,6 +1809,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
               </Button>
             )}
           </div>
+          {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — between takes (disabled while one runs) */}
+          {own && ownBase && !paused && <OwnTempo lang={lang} plan={own.plan} coach={ownBase.tempo} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
           {startLine && !line && !paused && (
             <p className="field-hint" data-piece-prior={plan.prior!.basis} dir="auto">
               {startLine}

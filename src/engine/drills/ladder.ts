@@ -30,6 +30,10 @@ export interface TakeOpts {
   targetBpm?: number;
   /** The player pressed "Slower" for this take: it never counts toward the level. */
   slower?: boolean;
+  /** SPEC-PRACTICE-LOOP §3.7: the learner's own tempo under the coach's ask — practice only: the take, its time and its
+   *  channel count (never as clean), nothing else moves (no clean tempo, history, streak, goal, pass log, cold or
+   *  measuring record). A faster own tempo is a self-announced challenge (exerciseGroup applyDrillTake `challenge`). */
+  own?: 'slow';
   /** BUILD-PLAN phase 1: how the take was played (itemStatus.ts Channel; default page-known) and its active length. */
   channel?: Channel;
   activeMs?: number;
@@ -47,6 +51,11 @@ export interface TakeOpts {
   /** SPEC-SPIRAL-PRACTICE §4.1: the take qualifies for the cold measurement — pulsed, full click, not a challenge, probe,
    *  coordination-stage or "Slower" take, a technique drill (the coach and list runs pass it). */
   coldOk?: boolean;
+  /** Owner Q42 (warmUp.ts): the take may write the day's finishing tempo (ItemState.endBpm) though it is no cold take — a
+   *  clean working take at the target with the click thinned (coach.ts takeKindOf): a sparser click is never easier, and
+   *  the key session plays the target that way once it is reached (a clean challenge onto the target goes straight to
+   *  the thinned click). Never a pass, never the cold record: only the finishing tempo. */
+  endOk?: true;
   /** Owner 2026-12-08 retention: the day another key of this exercise in its fingering group passed by the normal rule
    *  (exerciseGroup.ts retentionFor) — kept on the item as `retainFrom` (the earliest stands). */
   retainFrom?: string;
@@ -530,7 +539,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   {
     const ch = opts.channel ?? 'page-known';
     const prevAt = s.channels?.[ch]?.at;
-    s.channels = tallyChannel(s.channels, ch, metrics.verdict === 'clean', bpm);
+    // (§3.7: an own slower take is practice — counted, never as clean, never the channel's best)
+    s.channels = tallyChannel(s.channels, ch, metrics.verdict === 'clean' && opts.own !== 'slow', bpm);
     const cur = s.channels[ch];
     // SPEC-BADGES §1.1: channels[ch].at is set once, when the channel's clean first reaches 1 (never by a test take)
     if (cur && (prevAt || (cur.clean >= 1 && !opts.test))) s.channels = { ...s.channels, [ch]: { ...cur, at: prevAt ?? at } };
@@ -538,13 +548,16 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // rank reads (readingRank.ts); set once, on the sight channel — and (SPEC-PROGRESS-MODEL §3A.2 row 2, 2026-12-10) on the
     // by-ear channel: the By-ear axis grades the first fresh take itself, not "every fresh take clean"
     const c1 = s.channels[ch];
-    if ((ch === 'page-sight' || ch === 'ear-fresh') && c1 && !c1.t0) {
+    if ((ch === 'page-sight' || ch === 'ear-fresh') && c1 && !c1.t0 && opts.own !== 'slow') {
       const rd = ch === 'page-sight' ? opts.read : undefined;
       const r = rd ? { tr: rd.tier, r0: creditedReadingTier(rd.tier, bpm > 0 ? (bpm * rd.npb) / 60 : null, rd.timed, rd.inst) } : {};
       s.channels = { ...s.channels, [ch]: { ...c1, t0: at, c0: metrics.verdict === 'clean', b0: Math.round(bpm), ...r } };
     }
   }
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);
+  // SPEC-PRACTICE-LOOP §3.7: an own slower take is practice at that tempo — it never raises the level, never counts
+  // toward a cold, measuring or margin pass (nothing below runs: no clean tempo, history, streak, goal or pass log)
+  if (opts.own === 'slow') return { state: s, next: { bpm: s.goalBpm, action: 'again' }, message: { en: '', he: '' } };
   if (opts.kind) {
     // the item is warm now: no take of it is cold the rest of the day (owner 2026-12-05) — except, for the pass, the first
     // qualifying take after ONE light warm-up (passCold): count the warm-ups since the last qualifying take and their ♩
@@ -635,7 +648,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // Owner Q42 (2026-12-06): last time's finishing tempo — the item's last clean working take (qualifying: pulsed, full
     // click, not a challenge / probe / coordination-stage take — a list run's never after "Slower"; or the measuring
     // take) and its day
-    if ((opts.coldOk || meas) && !metrics.nc) {
+    if ((opts.coldOk || meas || opts.endOk) && !metrics.nc) {
       s.endBpm = { day: localDayOf(at), bpm: B, at };
       s.endFrom ??= at;
     }

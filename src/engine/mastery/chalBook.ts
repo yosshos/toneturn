@@ -7,16 +7,22 @@
 // (every episode moves β by CHAL_BETA_STEP·(y − p_c), both read from the log entry), clamped as chalClose clamps; the gap
 // per material is the later of the two. Joining a copy with itself, or a copy that adds nothing, changes nothing.
 
-import { CHAL_BETA_MAX, CHAL_BETA_STEP, CHAL_LOG_MAX, type ChalLogEntry, type ChalMemory } from '../challenge';
+import { CHAL_BETA_MAX, CHAL_BETA_STEP, CHAL_LOG_MAX, type ChalMemory, type OwnLogEntry } from '../challenge';
 import type { RateBook, RateRecord } from './learnerRate';
 
 /** The book's challenge record (never an area: no events, so no estimate and no pace reads it). */
 export const RATE_CHAL = '~chal';
 /** The stored part of the memory (the rev is the device's own). */
-export type ChalStored = Pick<ChalMemory, 'beta' | 'gap' | 'log'>;
+export type ChalStored = Pick<ChalMemory, 'beta' | 'gap' | 'log'> & Partial<Pick<ChalMemory, 'own'>>;
 type ChalRecord = RateRecord & { chal?: ChalStored };
 
-const entryKey = (e: ChalLogEntry) => `${e.at}|${e.mod}|${e.mat}`;
+const entryKey = (e: { at: number; mod: string; mat: string }) => `${e.at}|${e.mod}|${e.mat}`;
+/** §3.7 the own-tempo log of two copies: their union (one entry per take), newest CHAL_LOG_MAX kept. */
+function mergeOwn(a: OwnLogEntry[] | undefined, b: OwnLogEntry[] | undefined): OwnLogEntry[] | undefined {
+  if (!a?.length || !b?.length) return a?.length ? a : b;
+  const seen = new Set(a.map(entryKey));
+  return [...a, ...b.filter((e) => !seen.has(entryKey(e)))].sort((x, y) => x.at - y.at).slice(-CHAL_LOG_MAX);
+}
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 /** The memory kept in the book (null when there is none). */
@@ -26,7 +32,7 @@ export function chalOfBook(book: RateBook | undefined): ChalStored | null {
 /** The book with the memory written in (the same book when nothing changed). */
 export function bookWithChal(book: RateBook | undefined, mem: ChalStored): RateBook {
   const cur = chalOfBook(book);
-  const next: ChalStored = { beta: { ...mem.beta }, gap: { ...mem.gap }, log: mem.log.slice(-CHAL_LOG_MAX) };
+  const next: ChalStored = { beta: { ...mem.beta }, gap: { ...mem.gap }, log: mem.log.slice(-CHAL_LOG_MAX), ...(mem.own?.length ? { own: mem.own.slice(-CHAL_LOG_MAX) } : {}) };
   if (cur && JSON.stringify(cur) === JSON.stringify(next)) return book!;
   const rec: ChalRecord = { area: RATE_CHAL, events: [], applied: 1, appliedDay: '', chal: next };
   return { ...(book ?? {}), [RATE_CHAL]: rec };
@@ -50,7 +56,8 @@ export function mergeChalStored(a: ChalStored | null, b: ChalStored | null): Cha
   const gap: ChalStored['gap'] = { ...a.gap };
   for (const [k, g] of Object.entries(b.gap)) if (!gap[k] || g.at > gap[k].at) gap[k] = g;
   const log = [...base.log, ...extra].sort((x, y) => x.at - y.at).slice(-CHAL_LOG_MAX);
-  return { beta, gap, log };
+  const own = mergeOwn(a.own, b.own);
+  return { beta, gap, log, ...(own?.length ? { own } : {}) };
 }
 /** Two books' challenge records joined (mergeRateBooks calls it for RATE_CHAL). */
 export function mergeChalRecords(a: RateRecord | undefined, b: RateRecord | undefined): RateRecord | undefined {

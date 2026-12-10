@@ -492,3 +492,14 @@
   :root:root .practice-hub.c2-hub .c2-group { display: grid; gap: 8px; align-content: start; }
   :root:root .practice-hub.c2-hub .pt-tools { margin-top: 18px; max-width: 520px; }
 }
+
+/* SPEC-PRACTICE-LOOP §3.7 the learner's own tempo: one '- ♩ +' control (src/ui/OwnTempo.tsx) in every tempo module.
+   Two 36 px icon buttons (44 px hit) and the tempo between them on one line; the reset is a small ghost button. */
+.own-tempo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.own-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.own-step { display: inline-flex; align-items: center; gap: 2px; border-radius: 12px; background: var(--c2-soft); flex: none; }
+:root:root .own-btn { font-size: 20px; line-height: 1; font-weight: 500; color: var(--ink); }
+:root:root .own-btn:disabled { opacity: 0.35; cursor: default; background: none; }
+.own-bpm { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.own-fast .own-bpm, .own-slow .own-bpm { color: var(--c2-acc); }
+.own-note { font-size: 12px; color: var(--ink-soft, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

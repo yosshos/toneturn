@@ -22,6 +22,7 @@ import { ALMOST_SEV, VERDICT_PROFILES, verdictOf } from '../drills/analyze';
 import { tempoShare } from '../drills/itemStatus';
 import type { Verdict } from '../drills/types';
 import type { BpsState, BpsWhy } from './bps';
+import type { ChalEpisode } from '../challenge';
 import { balancedDay, balancedFree, balancedRep, balancedSkipFree, balancedTask, isBalanced } from './balanced';
 import { isCold } from '../measure/sessionsAdapter';
 import { COLD_GAP_H, isCold as coldSince } from '../measureSession';
@@ -126,6 +127,8 @@ export interface RepLog {
   perf?: boolean;
   /** Owner 2026-12-10: an announced challenge take (../challenge.ts) — a missed one is no miss anywhere. */
   chal?: boolean;
+  /** SPEC-PRACTICE-LOOP §3.7: played at the learner's own tempo (faster or slower than the coach's ask). */
+  own?: 'fast' | 'slow';
 }
 
 /** One first-contact read of a passage (§3.1, §3.4): clean = notes ≥ 85 % with no stop; `tier` = the passage's reading
@@ -233,6 +236,8 @@ export type CoachEvent =
   | { k: 'challenge'; tempo: number; /** SPEC-PRACTICE-LOOP §3.6.4: a follow-up of a missed challenge (its number). */ follow?: number }
   /** The challenge take's outcome; `back`: the ask the next take returns to. */
   | { k: 'chalDone'; clean: boolean; tempo: number; back: number; /** A localized miss: the bars that broke (the next visit). */ spot?: [number, number] }
+  /** SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo; `back`: the coach's ask now. */
+  | { k: 'own'; kind: 'fast' | 'slow'; clean: boolean; tempo: number; back: number }
   | { k: 'fullRun' }
   | { k: 'pieceDone' }
   /** A maintenance run: clean → the next review in `days`; not clean → tomorrow. */
@@ -279,7 +284,7 @@ export interface Task {
   /** 2026-12-08: a task of the trouble spot (PlanState.spot), and which stage. */
   spot?: SpotStage;
   /** 2026-12-08: a task of the balanced scheduler — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number } };
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode } };
 }
 
 /** The trouble spot being worked (2026-12-08). Bars are piece indexes. */
@@ -1214,12 +1219,15 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const cold = coldSince(prevAt, now.getTime());
   // owner 2026-12-10: a missed challenge take costs nothing — no trouble memory, no miss counted (its log entry says so)
   const chal = !!task.bps?.chal;
+  // SPEC-PRACTICE-LOOP §3.7: an own slower take is practice (no evidence); an own faster one missed costs nothing
+  const own = task.bps?.own;
+  const ownNoEv = !!own && (own.kind === 'slow' || !clean);
   // §2.8: continuity as measured (stops, restarts, recovery); a flexible run's u from its reached tempo (the median local
   // tempo, never above the task's)
   const cont = res.continuity;
   const stops = Math.max(res.stopped ? 1 : 0, cont?.stops ?? 0);
   const runBpm = res.reachedBpm && res.reachedBpm > 0 ? Math.min(task.tempo, res.reachedBpm) : task.tempo;
-  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}) }].slice(-2000);
+  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}) }].slice(-2000);
   const c = byId(s, task.chunk);
   // 2026-12-07, one rule for every multi-chunk task: where did the errors sit? A miss concentrated in one chunk (or bar)
   // works that chunk, not the whole block; a clean take with one chunk under WEAK_PART_ACC is not only a step up
@@ -1232,7 +1240,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const failBars = new Set<number>();
   // (a burst at the target is a taste of it, never evidence about a bar — 2026-12-08: a one-note burst at ♩140 put bar 1
   // into the trouble memory)
-  const evidence = task.kind !== 'burst' && !(chal && !clean);
+  const evidence = task.kind !== 'burst' && !(chal && !clean) && !ownNoEv;
   if (evidence && !clean && res.errorBar !== null && res.errorBar !== undefined) failBars.add(res.errorBar);
   for (const b of conc?.bars ?? []) failBars.add(b);
   // 2026-12-08: a multi-chunk miss remembers every bar that broke in it (BAR_FAIL_ACC), not only the worst one — the
@@ -1262,7 +1270,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     balancedRep(s, task, res, clean, ev);
     const end = lastBar(s);
     // (a challenge take is no full run: the piece is learned at its target by ordinary runs)
-    if (!chal && task.from === 0 && task.to === end && clean && !weakClean && task.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
+    if (!chal && !own && task.from === 0 && task.to === end && clean && !weakClean && task.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
       s.fullRuns = [...s.fullRuns, s.day];
       ev.push({ k: 'fullRun' });
       if (s.fullRuns.length >= 2) {

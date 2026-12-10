@@ -43,7 +43,7 @@ import { nextVisit, type VisitCand } from '../drills/select';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
-import { CHAL_STEP, chalAreaOfInst, chalBeta, chalInstOfId, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalSize, type ChalCount, type ChalEpisode, type ChalInst } from '../challenge';
+import { CHAL_STEP, chalAreaOfInst, chalBeta, chalInstOfId, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalOwnEnd, chalOwnLog, chalOwnOpen, chalSize, type ChalCount, type ChalEpisode, type ChalInst } from '../challenge';
 
 /** I25: a bar played today whose estimate's spread is down to this is settled — learned enough for a challenge. */
 const SETTLED_SD = 0.09;
@@ -242,6 +242,9 @@ export interface BpsTake {
   around?: [number, number];
   /** A challenge take (announced; ../challenge.ts): the ask it rose from (♩). */
   chal?: { base: number; follow?: number; ep?: ChalEpisode };
+  /** SPEC-PRACTICE-LOOP §3.7: played at the learner's own tempo (`bpm` is it; `ask` the scheduler's ♩) — faster: a
+   *  self-announced challenge with its episode; slower: practice only (no evidence, the visit holds its ask). */
+  own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode };
 }
 /** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
 export interface BpsOutcome {
@@ -629,6 +632,19 @@ export class Bps {
   }
   private get s(): BpsSession {
     return this.st.sess;
+  }
+  /** §3.7: a measuring take is still due this session (the first visit: the cold take) — the learner's own tempo waits. */
+  get measuring(): boolean {
+    return !this.st.sess.firstVisitDone;
+  }
+  /** §3.7: the self-announced challenge of a take at the learner's own tempo `bpm` (♩) over the scheduler's ask `t.bpm`:
+   *  the span's evidence and material, as a challenge on it reads them. */
+  ownEp(t: BpsTake, bpm: number): ChalEpisode {
+    const T = this.st.target;
+    const ev = this.chalEvidence(t.from, t.to, t.zoom, t.ctx);
+    const mat = this.chalMaterialOf(t.from, t.to);
+    const base = t.bpm ?? T;
+    return chalOwnOpen({ module: 'piece', mat: `${this.st.rateItem}:${t.from}-${t.to}`, area: this.chalArea, base, bpm, target: T, mu: ev.mu, sigma: ev.sigma, nps: (mat.npb * base) / 60, lam: mat.lam, inst: chalInstOfId(this.st.inst), pace: this.st.pace, beta: chalBeta(this.chalArea), st: CHAL_STEP });
   }
   private get estCfg(): EstConfig {
     return { w: this.cfg.w, z: this.cfg.z, D: this.cfg.D, q: this.cfg.q, qTake: this.cfg.qTake };
@@ -1352,12 +1368,15 @@ export class Bps {
   record(t: BpsTake, o: BpsOutcome): void {
     const st = this.st;
     if (!st.sess.vMin) st.sess.vMin = Object.fromEntries(st.est.map((e, b) => [b, e.v]));
-    if (t.chal) {
+    if (t.own?.kind === 'fast') {
+      // §3.7 the learner's own faster tempo: a self-announced challenge — a missed one costs nothing
+      if (!this.recordOwnFast(t, o)) return;
+    } else if (t.chal) {
       // the challenge take: a missed one costs nothing (nothing below runs)
       if (!this.recordChallenge(t, o)) return;
     } else this.recordTake(t, o);
     this.afterTake();
-    if (!t.chal) this.maybeChallenge(t, o);
+    if (!t.chal && !t.own) this.maybeChallenge(t, o);
   }
   /** After a take's evidence: the spreads, the session's reference and each lagging bar's need; an opening. */
   private afterTake(): void {
@@ -1602,6 +1621,37 @@ export class Bps {
     }
     return true;
   }
+  /** §3.7: a take at the learner's own faster tempo — graded as a challenge (no follow-up); clean, it is a clean take at
+   *  that tempo (its evidence, the visit); missed, nothing counts but the clock, the bars that held are credited, and the
+   *  span's ceiling is noted. The CHAL_GAP spacing counts from it; the hazard's episode does not. True when clean. */
+  private recordOwnFast(t: BpsTake, o: BpsOutcome): boolean {
+    const st = this.st;
+    const s = this.s;
+    const T = st.target;
+    const key = `${t.from}-${t.to}`;
+    const ask = t.own!.ask;
+    const ep0 = t.own!.ep ?? this.ownEp({ ...t, bpm: ask }, t.bpm ?? T);
+    const g = chalGrade({ ...ep0, uc: Math.log((t.bpm ?? T) / T) }, { clean: o.clean, acc: o.acc, timingOk: o.timingOk, stopped: o.stopped, unitErrors: o.barErrors, unitNotes: o.barNotes, mic: o.mic, notesOnly: o.notesOnly });
+    const ch = (s.chal ??= { ...chalCountStart(), tidy: 0, fails: {} });
+    const wall = st.day * 86_400_000 + s.elapsed * 1000;
+    chalOwnEnd(ch, st.takeNo, `${st.rateItem}:${this.writtenIn(t.from, t.to).join(',')}`, 'piece', wall);
+    chalClose(g.ep, g, wall);
+    chalOwnLog({ at: wall, mod: 'piece', mat: `${st.rateItem}:${key}`, ask, bpm: t.bpm ?? T, k: 'fast', clean: o.clean });
+    const { own: _o, ...plain } = t;
+    if (o.clean) {
+      this.recordTake(plain, o);
+      return true;
+    }
+    s.elapsed += o.dur;
+    st.secsSinceOpen += o.dur;
+    if (g.ceil) {
+      const prev = st.chalCeil?.[key];
+      const fresh = prev && st.day - prev.day <= 30 ? prev : undefined;
+      if (!fresh || g.ceil.m <= fresh.bpm) st.chalCeil = { ...(st.chalCeil ?? {}), [key]: { bpm: g.ceil.m, day: st.day, e: g.ceil.e } };
+    }
+    if (g.g === 'near' || g.g === 'local') this.creditClean(plain, o);
+    return false;
+  }
   /** The visit a localized miss leaves (§3.6.4): printed bars a..b of their segment, a spot at its own climb ask. */
   private spotVisit(a: number, b: number): void {
     const s = this.s;
@@ -1624,8 +1674,15 @@ export class Bps {
       const ov = Math.min(t.to, st.units[i].to) - Math.max(t.from, st.units[i].from) + 1;
       if (ov > 0) st.unitSecs[i] = (st.unitSecs[i] ?? 0) + (o.dur * ov) / span;
     }
-    this.observe(t, o);
-    if (t.bpm !== null) {
+    // §3.7: an own slower take is practice — no evidence, no slump count, no run ladder, the visit holds its ask
+    const ownSlow = t.own?.kind === 'slow';
+    if (ownSlow) {
+      const tw = st.day * 86_400_000 + s.elapsed * 1000;
+      chalOwnLog({ at: tw, mod: 'piece', mat: `${st.rateItem}:${t.from}-${t.to}`, ask: t.own!.ask, bpm: t.bpm ?? 0, k: 'slow', clean: o.clean });
+      if (s.chal) chalOwnEnd(s.chal, st.takeNo);
+    }
+    if (!ownSlow) this.observe(t, o);
+    if (t.bpm !== null && !ownSlow) {
       s.recent = [...s.recent, o.clean].slice(-10);
       const rate = s.recent.filter(Boolean).length / s.recent.length;
       if (s.recent.length >= 10 && rate < 0.6) s.slump = true;
@@ -1638,7 +1695,7 @@ export class Bps {
       s.queue.shift();
       st.stats.zooms++;
       s.sinceZoom = 0;
-      if (t.bpm !== null) {
+      if (t.bpm !== null && !ownSlow) {
         // the run ladder of this block, and the carry rule's clean runs over the lagging bars
         const key = `${t.from}-${t.to}`;
         const lk = this.ladKey(t.from, t.to);
@@ -1710,7 +1767,9 @@ export class Bps {
     const atGoal = Math.log((t.bpm ?? 0) / st.target) >= goal - 0.005;
     let end = false;
     let zoomNow = false;
-    if (o.clean) {
+    if (ownSlow) {
+      // (practice at the learner's slower tempo: the visit's streak and misses hold — only its takes and time count)
+    } else if (o.clean) {
       v.misses = 0;
       delete v.missBpm;
       v.streak = atGoal || this.cfg.streakAnyClean ? v.streak + 1 : 0;

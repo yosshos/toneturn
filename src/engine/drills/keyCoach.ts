@@ -2187,3 +2187,27 @@ export function ksSummary(fam: FamilyDef, c: CoachState, last: T2 & Partial<Coac
   const countHe = `${c.clean} נקיים מתוך ${c.takes}.${n ? ` ${n === 1 ? 'שלב אחד עבר' : `${n} שלבים עברו`}.` : ''}`;
   return { en, he, say: [...(last.say ?? []), PHRASES.done.en, ...nextSay], sayHe: [...(last.sayHe ?? []), PHRASES.done.he, countHe, ...(nx.he ? [nx.he.trim()] : [])] };
 }
+
+/**
+ * SPEC-PRACTICE-LOOP §3.7 (coordinator 2026-12-10): practice at the learner's slower tempo follows the session's own
+ * rotation — after the coach's normal visit length on one item the visit leaves for the spiral's next slot, with no
+ * credit (no stage passed, no best, no climb). Null: nothing else can be played now (the closing, one slot).
+ */
+export function ksMoveOn(fam: FamilyDef, c0: CoachState, items: Record<string, ItemState>, now: number): CoachState | null {
+  if (!c0.ks || c0.ks.closing) return null;
+  const c = structuredClone(c0);
+  const ks = c.ks!;
+  const s = inf(lv(fam, c));
+  if (s.closing) return null;
+  const ok = slotOk(fam, c, items);
+  const id = String(s.visit);
+  let sp = ks.spiral ?? keySpiral(fam, c, items);
+  if (sp.cur !== id) sp = { ...sp, cur: id, visitTakes: 0, visitClean: 0 };
+  const mv = spiralLeave(sp, ok);
+  if (!mv.move || Number(mv.move) === s.visit) return null;
+  ks.spiral = mv.s;
+  const nv = Number(mv.move);
+  if (ks.visited.includes(nv)) resumeVisit(fam, c, nv, items, now);
+  else openVisit(fam, c, nv, items, now);
+  return c;
+}

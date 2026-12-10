@@ -19,6 +19,7 @@ import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, revive
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
 import { floorOf, repClean, withFloors, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { ownResolve, type OwnPlan } from '../challenge';
 
 /** A session's length when the screen does not say (seconds): the visit and spot caps are shares of it. */
 export const BALANCED_SESSION_SEC = 25 * 60;
@@ -300,6 +301,20 @@ function taskOf(s: PlanState, t: BpsTake): Task {
 
 const remaining = (st: BpsState) => Math.max(0, st.sess.budget - st.sess.elapsed);
 
+/**
+ * SPEC-PRACTICE-LOOP §3.7: the task at the learner's own tempo — `steps` metronome marks above (+) or below (−) the
+ * scheduler's ask (the one resolver, ../challenge.ts ownResolve), capped at 120 % of the piece's target. Only a plain
+ * timed take of a balanced plan (never an untimed pass, a burst, a warm-up, a review run, a challenge or its follow-up);
+ * while the session's first visit (the cold take) is due the scheduler's tempo is used (`plan.kind` 'measure'). Pure.
+ */
+export function pieceOwnTask(s: PlanState, task: Task, steps: number): { task: Task; plan: OwnPlan } {
+  const plain = !!s.bps && !!task.bps && task.spot !== 'free' && !task.bps?.chal && task.kind !== 'burst' && task.kind !== 'warm' && task.kind !== 'review';
+  const plan = ownResolve({ coach: task.tempo, steps, target: s.target, plain, measuring: !!s.bps && !s.bps.sess.firstVisitDone });
+  if (!s.bps || !task.bps || (plan.kind !== 'fast' && plan.kind !== 'slow')) return { task, plan };
+  const ep = plan.kind === 'fast' ? engineOf(cloneBps(s.bps)).ownEp({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.bps.ctx, zoom: task.bps.zoom, seg: task.bps.seg }, plan.bpm) : undefined;
+  return { task: { ...task, tempo: plan.bpm, bps: { ...task.bps, own: { kind: plan.kind, ask: task.tempo, ...(ep ? { ep } : {}) } } }, plan };
+}
+
 /** What to play next on a balanced plan (pure: the scheduler runs on a copy). */
 export function balancedTask(s: PlanState): Task {
   const eng = engineOf(cloneBps(s.bps!));
@@ -359,11 +374,13 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   const same = t.from === task.from && t.to === task.to && (t.bpm === null) === untimed && !!t.chal === !!task.bps?.chal;
   const dur = durOf(st, task.from, task.to, untimed ? null : task.tempo);
   const o = outcomeOf(st, task, res, clean, dur);
-  if (same) eng.record({ ...t, bpm: untimed ? null : task.tempo }, o);
-  else if (!untimed && !(task.bps?.chal && !clean)) eng.observe({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
+  // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo carries its kind (and a faster one its episode)
+  const own = untimed ? undefined : task.bps?.own;
+  if (same) eng.record({ ...t, bpm: untimed ? null : task.tempo, ...(own ? { own } : {}) }, o);
+  else if (!untimed && !(task.bps?.chal && !clean) && !(own && (own.kind === 'slow' || !clean))) eng.observe({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
   // the chunks' records (the screens, the summary, the progress views)
   const base = bases(s);
-  if (clean && !untimed) {
+  if (clean && !untimed && own?.kind !== 'slow') {
     for (const c of base) if (c.from >= task.from && c.to <= task.to) {
       c.best = Math.max(c.best, task.tempo);
       c.cleans = (c.cleans ?? 0) + 1;
@@ -384,6 +401,13 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   if (nx.chal) {
     ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
     ev.push({ k: 'challenge', tempo: nt.tempo, ...(nx.chal.follow ? { follow: nx.chal.follow } : {}) });
+    return;
+  }
+  if (own) {
+    // §3.7: the own take's line (never "slower" after it: the planned take resumes at the coach's ask)
+    ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
+    ev.push({ k: 'own', kind: own.kind, clean, tempo: task.tempo, back: nt.tempo });
+    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo });
     return;
   }
   if (task.bps?.chal) {

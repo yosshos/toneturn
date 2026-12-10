@@ -24,11 +24,11 @@
 // visit is other material; SAME_MAX = THIN_TAKES + 1 (the thinned-click takes hold the tempo, each a raise by isRaise).
 // K (list runs) = LIST_RAISE_AFTER + 1: the ladder raises after LIST_RAISE_AFTER (2, owner 2026-12-10) clean at the goal;
 // SAME_MAX = LIST_RAISE_AFTER.
-import { CHAL_GAP, chalMemSet } from '../src/engine/challenge';
+import { CHAL_GAP, chalMemSet, ownMarks } from '../src/engine/challenge';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, targetBpmOf } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeCondition, takeKindOf, type CoachBackground, type CoachState, type ThinClick } from '../src/engine/drills/coach';
+import { OWN_SLOW_VISIT, coachAfter, coachOwnTake, coachStart, coachTake, coldOkOf, measureOf, takeCondition, takeKindOf, type CoachBackground, type CoachState, type ThinClick } from '../src/engine/drills/coach';
 import { LIST_RAISE_AFTER, newItem } from '../src/engine/drills/ladder';
 import { withStageTake, QUARTERS_BPM } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
@@ -37,7 +37,7 @@ import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder, subDrill, targetNps } from '../src/engine/drills/stages';
 import { isRaise, ksTargetNps, stageView, THIN_TAKES } from '../src/engine/drills/keyCoach';
 import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
-import { applyDrillTake, applyListTake, listChalStart } from '../src/engine/drills/exerciseGroup';
+import { applyDrillTake, applyListTake, listChalStart, ownListTake } from '../src/engine/drills/exerciseGroup';
 import { SESSION_MIN } from '../src/engine/drills/coach';
 import { chalOff } from '../src/engine/challenge';
 import { withCeiling } from '../src/engine/drills/itemStatus';
@@ -100,6 +100,9 @@ export interface Row {
   /** The line after the take. */
   line: string;
   end: boolean;
+  /** §3.7: a take at the learner's own slower tempo; `stuck`: the session had nothing else to rotate to after it. */
+  slow?: boolean;
+  stuck?: boolean;
 }
 
 export interface Violation {
@@ -207,16 +210,20 @@ export interface CoachOut {
   /** Per session: the key session's stages passed (ks.passed), the family coach's promotions. */
   passed: number[];
   promoted: number[];
+  /** SPEC-PRACTICE-LOOP §3.7 (runs with `own`): the O1–O4 breaches, and the own takes played. */
+  own: string[];
+  fast: number;
+  slow: number;
 }
 
 /** One learner through a coach module, session by session, as the screen drives it. */
-export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { sessions: number; tier?: number; root?: number; fam?: string; minutes?: number; items?: Record<string, ItemState>; verdicts?: V[]; t0?: number }): CoachOut {
+export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { sessions: number; tier?: number; root?: number; fam?: string; minutes?: number; items?: Record<string, ItemState>; verdicts?: V[]; t0?: number; /** §3.7: the learner's own tempo, marks off the coach's ask (Drills.tsx withOwn → coachOwnTake). */ own?: number }): CoachOut {
   // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
   chalMemSet(null);
   const L = learner(profile, seed);
   const items: Record<string, ItemState> = { ...(o.items ?? {}) };
   const rows: Row[] = [];
-  const out: CoachOut = { rows, items, passed: [], promoted: [] };
+  const out: CoachOut = { rows, items, passed: [], promoted: [], own: [], fast: 0, slow: 0 };
   let day = 0;
   let vi = 0;
   for (let s = 0; s < o.sessions; s++) {
@@ -234,8 +241,20 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
       let c: CoachState = back?.c ?? coachStart(fam, items, order, now, run.bg);
       const end = now + run.minutes * 60_000;
       for (let n = 0; n < 300; n++) {
-        const t = coachTake(fam, c, items, order, () => true);
+        const t0 = coachTake(fam, c, items, order, () => true);
+        // §3.7: the screen's one resolver on every take (the expert knows their reach: never over the tempo played clean)
+        let ownSt = o.own ?? 0;
+        if (profile === 'expert' && ownSt > 0) {
+          const d0 = t0.drill;
+          const tl0 = !c.ks ? targetBpmOf(t0.level, d0) : 0;
+          const reach = 1.05 * Math.max(c.ks ? targetNps(t0.level, d0) : tl0 > 0 ? (tl0 * notesPerBeat(d0)) / 60 : 0, (itemTargetBpm(d0) * notesPerBeat(d0)) / 60);
+          const per0 = t0.play?.per ?? notesPerBeat(d0);
+          while (ownSt > 0 && (ownMarks(t0.play?.bpm ?? t0.bpm, ownSt) * per0) / 60 > reach) ownSt--;
+        }
+        const ow = o.own !== undefined ? coachOwnTake(c, t0, ownSt, items, now) : null;
+        const t = ow ? ow.take : t0;
         const d = t.drill;
+        const ownBefore = ow ? { st: items[d.itemId] ? { ...items[d.itemId] } : null, passed: c.ks?.passed.length ?? 0, promoted: c.promoted, level: t.level.id } : null;
         const free = t.stage === 'free';
         const shown = free ? null : t.stage === 'quarters' ? QUARTERS_BPM : (t.play?.bpm ?? t.bpm);
         const nps = free ? 0 : t.stage === 'quarters' ? (QUARTERS_BPM * 1) / 60 : (t.nps ?? (t.bpm * notesPerBeat(d)) / 60);
@@ -246,7 +265,10 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
         const tnOf = sv?.tempo?.targetNps ?? (c.ks ? ksTargetNps(c, t.level, d) : tlv > 0 ? (tlv * notesPerBeat(d)) / 60 : (itemTargetBpm(d) * notesPerBeat(d)) / 60);
         // the expert's own ceiling (I25): the stage's or level's own target, never the stretch above it
         const ownTn = Math.max(c.ks ? targetNps(t.level, d) : tlv > 0 ? (tlv * notesPerBeat(d)) / 60 : 0, (itemTargetBpm(d) * notesPerBeat(d)) / 60);
-        const v: V = o.verdicts ? (free ? 'clean' : (o.verdicts[vi++] ?? 'clean')) : play(L, d.itemId, nps, ownTn);
+        const v: V = o.verdicts ? (free ? 'clean' : (o.verdicts[vi++] ?? 'clean')) : play(L, d.itemId, nps, o.own !== undefined ? Math.max(ownTn, tnOf) : ownTn);
+        // (§3.7 runs, the coach's and the own alike: the expert plays clean up to the strip's target as it stands — a clean
+        // own take over the target is evidence, and the speed stage's target may rise with it; O5 asks whether the own
+        // tempo holds the expert back, not where the strip's target settles)
         const m = metrics(d, t.bpm, t.nps ?? nps, v, free);
         const st0 = items[d.itemId] ?? newItem(d);
         // Drills.tsx: a free / quarters stage take → withStageTake (stageDone); a timed take → applyDrillTake (done)
@@ -262,8 +284,30 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
           items[x.itemId] = { ...cur, stages: x.stages, ...(x.ceil ? { ceil: x.ceil } : {}) } as ItemState;
         }
         const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
-        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end });
+        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end, ...(t.own?.kind === 'slow' ? { slow: true } : {}), ...(nx.state.ownSlow?.stuck ? { stuck: true } : {}) });
         if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
+        if (ow && ownBefore) {
+          const where = `${mod} session ${s + 1} take ${n} ${d.itemId}`;
+          const k = ow.plan.kind;
+          const a = items[d.itemId];
+          const b = ownBefore.st;
+          if (k === 'fast') {
+            out.fast++;
+            if (b && a && (a.goalBpm < b.goalBpm - 0.5 || a.cleanBpm < b.cleanBpm - 0.5)) out.own.push(`O1 ${where}: an own faster take (${v}) lowered the item: goal ♩${b.goalBpm}→♩${a.goalBpm}, clean ♩${b.cleanBpm}→♩${a.cleanBpm}`);
+            if ((nx.state.ks?.passed.length ?? 0) < ownBefore.passed) out.own.push(`O1 ${where}: an own faster take took a passed stage back`);
+          }
+          if (k === 'slow') {
+            out.slow++;
+            if (b && a && (a.cleanBpm > b.cleanBpm + 0.5 || (a.passLog?.length ?? 0) > (b.passLog?.length ?? 0) || a.goalBpm > b.goalBpm + 0.5)) out.own.push(`O2 ${where}: an own slower take raised the item or counted toward a pass`);
+            if ((nx.state.ks?.passed.length ?? 0) > ownBefore.passed || nx.state.promoted > ownBefore.promoted) out.own.push(`O2 ${where}: an own slower take passed a stage or promoted`);
+          }
+          const plainT = t0.stage === null && (t0.kind === 'main' || t0.kind === 'review') && !t0.probe && !t0.challenge && !t0.follow && !t0.warm && !t0.variation;
+          if (ownSt !== 0 && plainT && !t0.coldCheck && k === 'coach' && (ownSt > 0 ? ow.plan.up : ow.plan.down)) out.own.push(`O4 ${where}: the choice ${ownSt} was dropped on a plain take`);
+          if (t0.coldCheck && t.bpm !== t0.bpm) out.own.push(`O4 ${where}: a measuring take off the coach's tempo`);
+          if (o.own === 0 && t.bpm !== t0.bpm) out.own.push(`O4 ${where}: "Coach's tempo" played ♩${t.bpm}, the coach asked ♩${t0.bpm}`);
+          // O3: never over 120 % of the strip's / level's one target (notes a second as played)
+          if (k === 'fast' && tnOf > 0 && (t.nps ?? nps) > 1.2 * tnOf * 1.02) out.own.push(`O3 ${where}: own ${(t.nps ?? nps).toFixed(2)} nps over 120 % of ${tnOf.toFixed(2)}`);
+        }
         c = nx.state;
         if (nx.end || now >= end + 120_000) break;
       }
@@ -288,7 +332,10 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
 
 export type ListMod = 'licks' | 'encore';
 /** One learner through a list run (LickRun / EncoreRun's tempo stage, hands-free), session by session. */
-export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessions: number; takes: number }): { rows: Row[]; reached: number | null } {
+export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessions: number; takes: number; /** §3.7 (LickTrainer / EncoreRun: ownListTake). */ own?: number }): { rows: Row[]; reached: number | null; own: string[]; fast: number; slow: number } {
+  const ownBad: string[] = [];
+  let fastN = 0;
+  let slowN = 0;
   // each run is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
   chalMemSet(null);
   const L = learner(profile, seed);
@@ -314,18 +361,35 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
     let chalNow = false;
     for (let n = 0; n < o.takes && i < queue.length; n++) {
       const d = queue[i];
+      const st0 = stateOf(d);
+      // §3.7: the screen's one resolver (the expert knows their reach: never over the tempo played clean)
+      let ownSt = o.own ?? 0;
+      if (profile === 'expert') while (ownSt > 0 && ownMarks(bpm, ownSt) > 1.05 * target(d)) ownSt--;
+      const arm = o.own !== undefined ? ownListTake(chal, { drill: d, ask: bpm, steps: ownSt, target: target(d), ...(plan ? { cap: plan.goalBpm } : {}), st: st0, now }) : null;
+      const ok = arm && (arm.plan.kind === 'fast' || arm.plan.kind === 'slow') ? arm.plan.kind : null;
+      const ask = bpm;
+      if (ok) bpm = arm!.plan.bpm;
+      if (ok && bpm > 1.2 * target(d) + 1) ownBad.push(`O3 ${mod} session ${s + 1} take ${n}: own ♩${bpm} over 120 % of ♩${target(d)}`);
+      if (arm && o.own === 0 && bpm !== ask) ownBad.push(`O4 ${mod} session ${s + 1} take ${n}: "Coach's tempo" played ♩${bpm}, the coach asked ♩${ask}`);
       const nps = (bpm * notesPerBeat(d)) / 60;
       const v = play(L, d.itemId, nps, (target(d) * notesPerBeat(d)) / 60);
       const m = metrics(d, bpm, nps, v, false);
-      const st0 = stateOf(d);
-      const r = applyListTake(items, st0, m, bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: target(d), slower: bpm < (st0.goalBpm ?? 0) * 0.99, raiseAfter: LIST_RAISE_AFTER }, chal, { npb: notesPerBeat(d), minutes: SESSION_MIN, now, ...(plan ? { cap: plan.goalBpm } : {}) });
+      const r = applyListTake(items, st0, m, bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: target(d), slower: bpm < (st0.goalBpm ?? 0) * 0.99, raiseAfter: LIST_RAISE_AFTER, ...(ok === 'slow' ? { own: 'slow' as const } : {}) }, arm ? arm.chal : chal, { npb: notesPerBeat(d), minutes: SESSION_MIN, now, ...(plan ? { cap: plan.goalBpm } : {}), ...(arm ? { ask } : {}) });
+      if (ok === 'fast') {
+        fastN++;
+        if (r.lad.state.goalBpm < st0.goalBpm - 0.5 || r.lad.state.cleanBpm < st0.cleanBpm - 0.5) ownBad.push(`O1 ${mod} session ${s + 1} take ${n}: an own faster take (${v}) lowered the item`);
+      }
+      if (ok === 'slow') {
+        slowN++;
+        if (r.lad.state.cleanBpm > st0.cleanBpm + 0.5 || r.lad.state.goalBpm > st0.goalBpm + 0.5 || (r.lad.state.passLog?.length ?? 0) > (st0.passLog?.length ?? 0)) ownBad.push(`O2 ${mod} session ${s + 1} take ${n}: an own slower take raised the item or counted toward a pass`);
+      }
       chal = r.chal;
       const lad = r.lad;
       const wasChal = chalNow;
       chalNow = r.next.challenge;
       items[d.itemId] = lad.state;
       if (v === 'clean') L.sess[d.itemId] = Math.max(L.sess[d.itemId] ?? 0, nps);
-      if (v === 'clean' && bpm >= target(d) - 0.5 && reached === null) reached = s + 1;
+      if (v === 'clean' && bpm >= target(d) - 0.5 && reached === null && ok !== 'slow') reached = s + 1;
       now += ((d.beats + 4) * 60) / bpm * 1000 + 6000;
       let p: ReturnType<typeof hfStep>;
       let nextBpm: number;
@@ -340,6 +404,12 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
         p = hfStep(m, { raise: lad.next.action === 'raise' ? Math.min(plan!.goalBpm, lad.next.bpm) : null, mem, itemId: d.itemId, stay: !atGoal, next: atGoal ? { en: 'the next key', he: 'x' } : null, bpm, start: d.startBpm });
       }
       if (p.step === 'slower' && p.bpm !== undefined) nextBpm = p.bpm;
+      // §3.7 (the screens): a take at the learner's own tempo comes back at the coach's ask — a miss costs nothing (the same
+      // take again); a clean one moves as any clean take
+      if (ok && v !== 'clean') {
+        nextBpm = r.next.bpm;
+        p = { ...p, step: 'again' as typeof p.step };
+      }
       // a challenge next, or one just played: the same item at the tempo applyListTake set (no slower redo, no move on)
       let line = p.line.en;
       if (chalNow || (wasChal && !(mod === 'encore' && v === 'clean' && bpm >= plan!.goalBpm - 0.5 && (lad.state.passLog?.length ?? 0) >= 3))) {
@@ -355,7 +425,7 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
       } else bpm = nextBpm;
     }
   }
-  return { rows, reached };
+  return { rows, reached, own: ownBad, fast: fastN, slow: slowN };
 }
 
 // ------------------------------------------------------------------------------------------------ the invariants
@@ -692,5 +762,94 @@ const SEED = 20261210;
   it('the scale climbs past the owner’s ♩92 of that morning within the session', () => {
     const sc = r.rows.filter((x) => x.item === fx.takes[0].item && x.v === 'clean' && x.nps > 0);
     expect(sc.length).toBeGreaterThan(1);
+  });
+});
+
+// SPEC-PRACTICE-LOOP §3.7 (owner 2026-12-10): the learner's own tempo through the screens' one resolver — Drills.tsx
+// withOwn → coachOwnTake (key session, By topic, workout), LickTrainer / EncoreRun → ownListTake — learners who keep a
+// choice of marks above (+2) or below (−2) the coach's ask, and one who taps "Coach's tempo" (0):
+//   O1  an own faster take never lowers the item (its goal, its clean tempo) nor takes a passed stage back;
+//   O2  an own slower take never raises the item, never adds to its pass log, never passes a stage or promotes;
+//   O3  the own tempo never passes 120 % of the strip's / level's one target (Encore: its goal);
+//   O4  the choice holds on every plain take; a measuring take and "Coach's tempo" play the coach's ask;
+//   O5  an expert who plays above the coach passes no fewer key-session stages, and reaches a list item's target no
+//       later, than the same expert at the coach's tempo.
+describe('own tempo in the Drills (SPEC-PRACTICE-LOOP §3.7)', () => {
+  const bad: string[] = [];
+  let fast = 0;
+  let slow = 0;
+  const COACH: { mod: CoachMod; o: { sessions: number; tier?: number; fam?: string } }[] = [
+    { mod: 'key', o: { sessions: 3, tier: 1 } },
+    { mod: 'key', o: { sessions: 3, tier: 3 } },
+    { mod: 'topic', o: { sessions: 3, fam: 'scales' } },
+    { mod: 'workout', o: { sessions: 3 } },
+  ];
+  // O6 (coordinator 2026-12-10, owner "a key session must develop"): under an own slower tempo the session rotates as
+  // it would anyway — no item more takes in a row than the coach's own longest run of one item in the same module
+  // (a session's own run of one item: the takes of one visit at the coach's tempo — a stage in free time, a warm-up, the
+  // measuring take — count with it; a step with one item of distinct material has nowhere to go: its line says how to
+  // move on, and that run is left out)
+  const maxRun = (rows: Row[]) => {
+    let m = 0;
+    let n = 0;
+    let prev = '';
+    for (const x of rows) {
+      n = x.item === prev && x.s === rows[rows.indexOf(x) - 1]?.s ? n + 1 : 1;
+      prev = x.item;
+      if (x.stuck) n = 0;
+      m = Math.max(m, n);
+    }
+    return m;
+  };
+  const loops: string[] = [];
+  for (const { mod, o } of COACH)
+    for (const prof of ['clean', 'mostly', 'ceiling'] as Profile[]) {
+      const runs: Record<number, number> = {};
+      for (const own of [2, -2, 0]) {
+        const r = runCoach(mod, prof, SEED + 7 * own + PROFILES.indexOf(prof), { ...o, own });
+        bad.push(...r.own.map((x) => `${prof} own ${own}: ${x}`));
+        fast += r.fast;
+        slow += r.slow;
+        runs[own] = maxRun(r.rows);
+      }
+      const normal = runs[0];
+      if (runs[-2] > Math.max(normal, OWN_SLOW_VISIT + 2)) loops.push(`${mod}${o.tier ?? ''}${o.fam ?? ''} ${prof}: ${runs[-2]} takes in a row on one item at an own slower tempo (the coach's own longest ${normal})`);
+    }
+  for (const mod of ['licks', 'encore'] as const)
+    for (const prof of ['clean', 'mostly', 'ceiling'] as Profile[])
+      for (const own of [2, -2, 0]) {
+        const r = runList(mod, prof, SEED + 5 * own + PROFILES.indexOf(prof), { sessions: 3, takes: 25, own });
+        bad.push(...r.own.map((x) => `${prof} own ${own}: ${x}`));
+        fast += r.fast;
+        slow += r.slow;
+      }
+  const of = (inv: string) => bad.filter((x) => x.includes(`: ${inv} `)).slice(0, 10);
+  it('O1: an own faster take never lowers the item or takes a stage back (and the sweep plays some)', () => {
+    expect(of('O1')).toEqual([]);
+    expect(fast).toBeGreaterThan(30);
+  });
+  it('O2: an own slower take never raises the item, passes or promotes', () => {
+    expect(of('O2')).toEqual([]);
+    expect(slow).toBeGreaterThan(30);
+  });
+  it('O3: the own tempo never passes 120 % of the one target', () => expect(of('O3')).toEqual([]));
+  it('O6: an own slower tempo never loops on one item (the session rotates as it would at the coach’s tempo, no credit)', () => expect(loops).toEqual([]));
+  it('O4: the choice holds on every plain take; a measuring take and "Coach’s tempo" play the coach’s ask', () => expect(of('O4')).toEqual([]));
+  it('O5: an expert above the coach is held back nowhere', () => {
+    const late: string[] = [];
+    for (const tier of [1, 3]) {
+      const base = runCoach('key', 'expert', SEED + tier, { sessions: 3, tier, own: 0 });
+      const own = runCoach('key', 'expert', SEED + tier, { sessions: 3, tier, own: 2 });
+      const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
+      if (sum(own.passed) < sum(base.passed)) late.push(`key T${tier}: own passed ${own.passed.join(',')}, coach ${base.passed.join(',')}`);
+      late.push(...own.own);
+    }
+    for (const mod of ['licks', 'encore'] as const) {
+      const base = runList(mod, 'expert', SEED + 3, { sessions: 4, takes: 25, own: 0 });
+      const own = runList(mod, 'expert', SEED + 3, { sessions: 4, takes: 25, own: 2 });
+      if (own.reached === null || (base.reached !== null && own.reached > base.reached)) late.push(`${mod}: own reached ${own.reached}, coach ${base.reached}`);
+      late.push(...own.own);
+    }
+    expect(late).toEqual([]);
   });
 });

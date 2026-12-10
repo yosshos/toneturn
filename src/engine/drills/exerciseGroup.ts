@@ -10,8 +10,8 @@ import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import { MAJOR_FINGERING, MINOR_FINGERING } from './generate';
 import { applyTake, itemPass, type LadderResult, type TakeOpts } from './ladder';
 import { practiceSoFar } from '../measureSession';
-import { chalClose, chalCountStart, chalDue, chalEnd, chalFollowLabel, chalGrade, chalLabel, chalOpen, chalSize, type ChalCount, type ChalEpisode } from '../challenge';
-import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda } from './chalDrill';
+import { chalClose, chalCountStart, chalDue, chalEndEp, chalFollowLabel, chalGrade, chalLabel, chalOpen, chalOwnLog, chalSize, ownAfterLine, ownResolve, type ChalCount, type ChalEpisode, type OwnPlan } from '../challenge';
+import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { PHRASES } from './coachPhrases';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -115,6 +115,11 @@ export function applyDrillTake(items: Record<string, ItemState | undefined>, sta
   if (opts.challenge && metrics.verdict !== 'clean') return { state, next: { bpm, action: 'again' }, message: { en: '', he: '' } };
   const { challenge: _c, ...rest } = opts;
   opts = rest;
+  // SPEC-PRACTICE-LOOP §3.7: an own slower take is practice only — never a cold, measuring or "Slower"-free pass take
+  if (opts.own === 'slow') {
+    const { coldOk: _co, measure: _me, kind: _k, ...r } = opts;
+    opts = { ...r, slower: true };
+  }
   const retainFrom = opts.test ? undefined : retentionFor(items, state.itemId, state.key);
   // owner 2026-12-09: the practice session so far, over every item (a session counts toward a pass with ≥ 3 takes in it)
   const practice = practiceSoFar([...Object.values(items).filter((x) => x && x.itemId !== state.itemId).map((x) => x!.takeLog), state.takeLog], at);
@@ -153,7 +158,7 @@ const LIST_PLATEAU = 3;
  * the next one may be a challenge (`next.challenge`; `next.follow` on a follow-up). `o.cap`: a hard top (Encore's goal);
  * `o.npb`: notes a beat; `o.drill`: the item's drill (the challenge's material and instrument); `o.pace`: the learner's pace.
  */
-export function applyListTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom' | 'practice'>, chal: ListChal, o: { npb: number; minutes: number; now: number; cap?: number; drill?: Drill; pace?: number }): { lad: LadderResult; chal: ListChal; next: { bpm: number; challenge: boolean; follow?: number; spot?: [number, number] } } {
+export function applyListTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom' | 'practice'>, chal: ListChal, o: { npb: number; minutes: number; now: number; cap?: number; drill?: Drill; pace?: number; /** §3.7: the coach's ask an own slower take was chosen against (♩). */ ask?: number }): { lad: LadderResult; chal: ListChal; next: { bpm: number; challenge: boolean; follow?: number; spot?: [number, number] } } {
   const ch: ListChal = { ...chal, fails: { ...chal.fails }, ceil: { ...chal.ceil }, edge: { ...(chal.edge ?? {}) }, recent: [...(chal.recent ?? [])] };
   const id = state.itemId;
   const P = ch.pending?.itemId === id && Math.abs(ch.pending.bpm - bpm) < 0.5 ? ch.pending : undefined;
@@ -177,14 +182,16 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
         const lad: LadderResult = { state, next: { bpm: g.next, action: 'again' }, message: { en: `Close. ${chalFollowLabel(g.next, 'en')}.`, he: `קרוב. ${chalFollowLabel(g.next, 'he')}.` } };
         return { lad, chal: ch, next: { bpm: g.next, challenge: true, follow: g.ep.follow } };
       }
-      chalEnd(ch, ch.takes, o.now, id, 'list');
+      chalEndEp(g.ep, ch, ch.takes, o.now, id, 'list');
       chalClose(g.ep, g, o.now);
+      if (g.ep.own) chalOwnLog({ at: o.now, mod: 'list', mat: id, ask: P.back, bpm, k: 'fast', clean: false });
       const spot = g.g === 'local' && g.win ? (g.win as [number, number]) : undefined;
-      const lad: LadderResult = { state, next: { bpm: P.back, action: 'again' }, message: spot ? { en: `Bars ${spot[0] + 1}–${spot[1] + 1} broke, the rest held — nothing lost. Back to ♩${P.back}.`, he: `תיבות ${spot[0] + 1}–${spot[1] + 1} נשברו, השאר החזיק — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } : { en: `Too fast for now — nothing lost. Back to ♩${P.back}.`, he: `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } };
+      const lad: LadderResult = { state, next: { bpm: P.back, action: 'again' }, message: g.ep.own ? { en: ownAfterLine(false, bpm, P.back, 'en'), he: ownAfterLine(false, bpm, P.back, 'he') } : spot ? { en: `Bars ${spot[0] + 1}–${spot[1] + 1} broke, the rest held — nothing lost. Back to ♩${P.back}.`, he: `תיבות ${spot[0] + 1}–${spot[1] + 1} נשברו, השאר החזיק — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } : { en: `Too fast for now — nothing lost. Back to ♩${P.back}.`, he: `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } };
       return { lad, chal: ch, next: { bpm: P.back, challenge: false, ...(spot ? { spot } : {}) } };
     }
-    chalEnd(ch, ch.takes, o.now, id, 'list');
+    chalEndEp(g.ep, ch, ch.takes, o.now, id, 'list');
     chalClose(g.ep, g, o.now);
+    if (g.ep.own) chalOwnLog({ at: o.now, mod: 'list', mat: id, ask: P.back, bpm, k: 'fast', clean: true });
   }
   const lad = applyDrillTake(items, state, metrics, bpm, at, settings, opts);
   if (P) {
@@ -195,10 +202,16 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
     }
     // "That's your level now": the next take stays at the challenge's tempo at least (never back under it)
     const at = Math.min(o.cap ?? Infinity, Math.max(lad.next.bpm, bpm));
-    const message = { en: `Challenge passed — clean at ♩${at}. That's your level now.`, he: `האתגר עבר — ♩${at} נקי. זו הרמה שלכם עכשיו.` };
+    const message = P.ep?.own ? { en: ownAfterLine(true, bpm, at, 'en'), he: ownAfterLine(true, bpm, at, 'he') } : { en: `Challenge passed — clean at ♩${at}. That's your level now.`, he: `האתגר עבר — ♩${at} נקי. זו הרמה שלכם עכשיו.` };
     return { lad: { ...lad, message, next: { ...lad.next, bpm: at } }, chal: ch, next: { bpm: at, challenge: false } };
   }
   ch.takes++;
+  // §3.7: an own slower take is practice — logged, no tidy streak, no challenge after it (the learner asked for less)
+  if (opts.own === 'slow') {
+    chalOwnLog({ at: o.now, mod: 'list', mat: id, ask: o.ask ?? lad.next.bpm, bpm, k: 'slow', clean });
+    ch.tidy = 0;
+    return { lad, chal: ch, next: { bpm: lad.next.bpm, challenge: false } };
+  }
   ch.tidy = clean ? ch.tidy + 1 : 0;
   ch.recent = [...ch.recent!, clean].slice(-10);
   ch.same = ch.same && ch.same.bpm === bpm ? { bpm, n: ch.same.n + 1 } : { bpm, n: 1 };
@@ -219,4 +232,19 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
     return { lad: { ...lad, message: msg }, chal: ch, next: { bpm: want, challenge: true } };
   }
   return { lad, chal: ch, next: { bpm: lad.next.bpm, challenge: false } };
+}
+
+/**
+ * SPEC-PRACTICE-LOOP §3.7, the learner's own tempo on a list run (Licks, Encore's tempo stage): the coach's ask `ask` and
+ * the learner's marks give the take (ownResolve, the one resolver). Faster arms a self-announced challenge on the item —
+ * graded by applyListTake exactly as a challenge (no follow-up, a miss costs nothing); slower is practice (pass
+ * `own: 'slow'` to applyListTake). A coach's challenge or follow-up waiting is played as it is. Pure: the screen arms a
+ * copy for the take it starts.
+ */
+export function ownListTake(chal: ListChal, o: { drill: Drill; ask: number; steps: number; target: number; cap?: number; st?: ItemState; now: number; pace?: number; measuring?: boolean }): { chal: ListChal; plan: OwnPlan } {
+  const coachChal = !!chal.pending && chal.pending.itemId === o.drill.itemId;
+  const plan = ownResolve({ coach: o.ask, steps: o.steps, target: o.target, cap: o.cap, plain: !coachChal, measuring: o.measuring });
+  if (plan.kind !== 'fast') return { chal, plan };
+  const ep = drillOwnEp(o.drill, { module: 'list', base: o.ask, bpm: plan.bpm, target: o.target, st: o.st, now: o.now, pace: o.pace });
+  return { chal: { ...chal, pending: { itemId: o.drill.itemId, bpm: plan.bpm, back: o.ask, ep } }, plan };
 }

@@ -17,7 +17,8 @@ import { DiagLine } from './DiagLine';
 import { lineShown } from '../engine/diagnose/cases';
 import type { RatingEvent } from '../engine/rating';
 import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../engine/drills/ladder';
-import { applyListTake, listChalStart, type ListChal } from '../engine/drills/exerciseGroup';
+import { applyListTake, listChalStart, ownListTake, type ListChal } from '../engine/drills/exerciseGroup';
+import { OwnTempo, useOwnSteps } from './OwnTempo';
 import { notesPerBeat } from '../engine/drills/analyze';
 import { SESSION_MIN } from '../engine/drills/coach';
 import { chalLine } from '../engine/challenge';
@@ -168,6 +169,8 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   // owner 2026-12-10: the shared challenge take (../engine/challenge.ts) — the next take's, when one is due
   const chal = useRef<ListChal>(listChalStart());
   const [chalNext, setChalNext] = useState(false);
+  // SPEC-PRACTICE-LOOP §3.7: the learner's own tempo (the shared control; `bpm` stays the coach's ask)
+  const [ownSteps, setOwnSteps] = useOwnSteps('licks');
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; bpm: number } | null>(null);
   const [take, setTake] = useState(0);
   const [again, setAgain] = useState(false);
@@ -179,6 +182,10 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   const [ear, setEar] = useState<Record<string, { taken?: boolean; revealed?: boolean }>>({});
   if (!drill) return null;
   const lick = l(drill);
+  // §3.7: the take at the learner's own tempo — the one resolver; faster arms a self-announced challenge for the take
+  const ownOf = () => ownListTake(chal.current, { drill, ask: bpm, steps: ownSteps, target: lickTarget(lick), st: stateOf(drill), now: Date.now() });
+  const ownNow = ownOf();
+  const playBpm = ownNow.plan.kind === 'fast' || ownNow.plan.kind === 'slow' ? ownNow.plan.bpm : bpm;
   const earNow = ear[drill.itemId] ?? {};
   // by ear (SPEC-EAR-AND-READING §3.2): the notes stay hidden until the lick is played back right (a clean take)
   const hidden = byEar && !earNow.taken && !earNow.revealed;
@@ -204,9 +211,10 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     const ch = byEar && !earNow.revealed ? (st0.takes ? 'ear-known' : 'ear-fresh') : 'page-known';
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the take's diagnosis on `m.diag` and a DiagTrace; a by-ear take is an
     // ear take (D4)
-    const dg = shadowDiag({ site: 'lick', drill, m, played: _p, clickBpm: bpm, timed: true, channel: ch });
+    const dg = shadowDiag({ site: 'lick', drill, m, played: _p, clickBpm: playBpm, timed: true, channel: ch });
     const wasChal = chalNext;
-    const r = applyListTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER }, chal.current, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), drill });
+    const arm = ownOf();
+    const r = applyListTake({ ...items, ...local.current }, st0, m, playBpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: playBpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, playBpm), vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER, ...(arm.plan.kind === 'slow' ? { own: 'slow' as const } : {}) }, arm.chal, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), drill, ask: bpm });
     chal.current = r.chal;
     setChalNext(r.next.challenge);
     const lad = r.lad;
@@ -215,11 +223,12 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     if (m.verdict === 'clean') count.current.clean++;
     if (review) reviews.current.push({ lick: lick.id, pass: m.verdict === 'clean' });
     const by = byEar ? { byEar: true, revealed: !!earNow.revealed } : undefined;
-    onTake(lad.state, lickEvents(lick, inst, m, bpm, new Date().toISOString(), session.current, n, sub, by), by ? byEarXp(m, by) : lickXp(m), { verdict: m.verdict, hands: 'R', cv: null });
+    onTake(lad.state, lickEvents(lick, inst, m, playBpm, new Date().toISOString(), session.current, n, sub, by), by ? byEarXp(m, by) : lickXp(m), { verdict: m.verdict, hands: 'R', cv: null });
     if (byEar && m.verdict === 'clean') setEar((x) => ({ ...x, [drill.itemId]: { ...earNow, taken: true } }));
-    setRes({ m: withDiag(m, dg), lad, bpm });
+    setRes({ m: withDiag(m, dg), lad, bpm: playBpm });
     setBpm(r.next.bpm);
-    if (hfOn && (r.next.challenge || wasChal)) {
+    // (§3.7: a missed take at the learner's own tempo costs nothing either — the same lick again, the coach's ask kept)
+    if (hfOn && (r.next.challenge || wasChal || ((arm.plan.kind === 'fast' || arm.plan.kind === 'slow') && m.verdict !== 'clean'))) {
       // a challenge comes next, or one was just played: the same lick at the tempo set above (a missed one costs nothing:
       // no slower redo)
       hfx.schedule(lad.message, m.verdict === 'clean', () => (setRes(null), setAgain(true), setTake((t) => t + 1)));
@@ -235,7 +244,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   return (
     <div className="drill-run lk-run" data-drill={drill.itemId} data-lick-run={review ? 'review' : byEar ? 'ear' : 'practice'}>
       <p className="drill-goal">
-        {i + 1} / {queue.length} · <span dir="ltr">♩ {bpm}</span>
+        {i + 1} / {queue.length} · <span dir="ltr">♩ {playBpm}</span>
         {chalNext && (
           <>
             {' '}
@@ -247,9 +256,11 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
         {inst === 'voice' && <small className="lk-voice-hint"> · {TX[lang].voice}</small>}
         {byEar && earNow.revealed && !earNow.taken && <small className="lk-voice-hint"> · {TX[lang].earLess}</small>}
       </p>
-      {hidden ? <EarLick drill={drill} sound={hearFrom?.(drill)} note={earNote} bpm={bpm} lang={lang} onReveal={() => setEar((x) => ({ ...x, [drill.itemId]: { ...earNow, revealed: true } }))} /> : <DrillScore drill={drill} ds={ds} result={res?.m} beat={res ? -1 : beat} lang={lang} />}
+      {/* SPEC-PRACTICE-LOOP §3.7: the own-tempo control (between takes; disabled while one runs) */}
+      {!chalNext && <OwnTempo lang={lang === 'he' ? 'he' : 'en'} plan={ownNow.plan} coach={bpm} steps={ownSteps} onSteps={setOwnSteps} running={!res && beat >= 0} className="lk-own" />}
+      {hidden ? <EarLick drill={drill} sound={hearFrom?.(drill)} note={earNote} bpm={playBpm} lang={lang} onReveal={() => setEar((x) => ({ ...x, [drill.itemId]: { ...earNow, revealed: true } }))} /> : <DrillScore drill={drill} ds={ds} result={res?.m} beat={res ? -1 : beat} lang={lang} />}
       {res && !hidden && <MarkLegend lang={lang} />}
-      {!res && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} drill={drill} bpm={bpm} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), done(m, p))} onBeat={setBeat} drumsOk={settings.headphones} help={theoryForLick(lick.ctx)} />}
+      {!res && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} drill={drill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), done(m, p))} onBeat={setBeat} drumsOk={settings.headphones} help={theoryForLick(lick.ctx)} />}
       {res && (
         <div onClickCapture={hfx.takeOver} className="lk-review">
           {hfx.bar}
