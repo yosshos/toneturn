@@ -638,6 +638,10 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   let action: LadderAction = 'again';
   let message: { en: string; he: string };
   let grade: MissGrade;
+  // the next ask after a take that was not clean: the goal, never above the tempo just played (a take played under the
+  // goal — after "Slower" or a hands-free drop — and missed or "almost" had asked the goal again, faster than the miss:
+  // drills no-stall sweep 2026-12-10, I4). The stored goal is unchanged.
+  const again = (g: number) => Math.max(MIN_BPM, Math.min(g, B));
   // §9.2a: the misses in a row count only on one day at one tempo (tempoRule nextMissRun's run): a new day or another
   // tempo starts the count over; an "almost" clears it (below)
   const today0 = localDayOf(at);
@@ -687,21 +691,21 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
       s.fails = 0;
       action = 'lower';
       message =
-        grade.grade === 'reset' ? LADDER_LINES.backToClean(s.goalBpm) : grade.base === 'one' ? LADDER_LINES.twoMisses(s.goalBpm) : LADDER_LINES.manyMissed(s.goalBpm);
+        grade.grade === 'reset' ? LADDER_LINES.backToClean(again(s.goalBpm)) : grade.base === 'one' ? LADDER_LINES.twoMisses(again(s.goalBpm)) : LADDER_LINES.manyMissed(again(s.goalBpm));
     } else
-      message = LADDER_LINES.notYet(goal0);
+      message = LADDER_LINES.notYet(again(goal0));
   } else if (metrics.verdict === 'not') {
     s.streak = 0;
-    message = LADDER_LINES.notYet(goal0);
+    message = LADDER_LINES.notYet(again(goal0));
   } else {
     s.streak = 0;
     // an "almost" clears the misses in a row (tempoRule nextMissRun)
     s.fails = 0;
-    message = LADDER_LINES.almost(goal0);
+    message = LADDER_LINES.almost(again(goal0));
   }
 
   const dated = opts.test ? s : withItemDates(s, at, clean ? B : 0);
-  const res: LadderResult = { state: dated, next: { bpm: s.goalBpm, action }, message };
+  const res: LadderResult = { state: dated, next: { bpm: clean ? s.goalBpm : again(s.goalBpm), action }, message };
   if (target && s.goalBpm >= target) res.targetReached = true;
   return res;
 }

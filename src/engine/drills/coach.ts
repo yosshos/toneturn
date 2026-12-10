@@ -1445,7 +1445,10 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
           raise(Math.max(target, take.bpm));
         }
       } else if (n < STRETCH_RUN) {
-        c.stretchN = { ...c.stretchN, [id]: n + 1 };
+        // (only a take at or past the target counts toward the stretch's STRETCH_RUN takes: a spiral return re-enters a
+        // notch under where the key left off, and its catch-up takes under the target had used the stretch up — the key
+        // then passed at the target every visit, ♩72 → ♩75 and on, never past it: drills no-stall sweep 2026-12-10, I2)
+        if (take.bpm >= target - 0.5) c.stretchN = { ...c.stretchN, [id]: n + 1 };
         passAt = Math.max(target, c.stretch?.[id] ?? 0);
         if (take.bpm >= passAt - 0.5) raise(Math.max(passAt, take.bpm));
       }
