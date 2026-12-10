@@ -93,12 +93,14 @@ export function analyzePedal(goal: NonNullable<DrillGoal['pedal']>, events: Peda
     const next = goal.changes[i + 1] !== undefined ? goal.changes[i + 1] * beatMs : null;
     if (goal.style === 'legato') {
       // Up near the change (it may come with the new note), then down 30–450 ms after the change.
-      const up = i === 0 ? { at: T - 1 } : ev.find((e) => !e.down && e.at >= T - 200 && e.at <= T + 250);
+      // a piece's written pedal (goal.tolBeat, SPEC-REPERTOIRE-READING §2.8): within ½ beat of the mark, never tighter
+      const tol = goal.tolBeat ? goal.tolBeat * beatMs : 0;
+      const up = i === 0 ? { at: T - 1 } : ev.find((e) => !e.down && e.at >= T - Math.max(200, tol) && e.at <= T + Math.max(250, tol));
       if (!up) return perChange.push({ beat: b, ok: false, why: 'no-up' });
-      const down = ev.find((e) => e.down && e.at > up.at && e.at <= T + 600);
+      const down = ev.find((e) => e.down && e.at > up.at && e.at <= T + Math.max(600, tol + 150));
       if (!down) return perChange.push({ beat: b, ok: false, why: 'no-down' });
       if (down.at < T + 30) return perChange.push({ beat: b, ok: false, why: 'early-down' });
-      if (down.at > T + 450) return perChange.push({ beat: b, ok: false, why: 'late-down' });
+      if (down.at > T + Math.max(450, tol)) return perChange.push({ beat: b, ok: false, why: 'late-down' });
       perChange.push({ beat: b, ok: true });
     } else {
       // Down with the bass (−120…+200 ms), and up again before the next change (blur otherwise).

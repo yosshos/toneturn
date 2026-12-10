@@ -693,7 +693,7 @@ export interface DrillGoal {
    * changes. Direct pedal: down with the chord, up before the next; legato (syncopated): up at the change, down just after.
    */
   // AUDIT-7 #10: 'half' = a half change at each change (a partial lift: CC64 values in between), so a held bass rings on.
-  pedal?: { style: 'direct' | 'legato' | 'half'; changes: number[] };
+  pedal?: { style: 'direct' | 'legato' | 'half'; changes: number[]; /** SPEC-REPERTOIRE-READING §2.8: a piece's written pedal is judged within this many beats of the mark (½), never tighter than the drill windows. */ tolBeat?: number };
   /** Bass measures on top of pitch + timing (bassAnalyze.ts); each can only lower the verdict. */
   bass?: BassGoal;
   /** Drum measures on top of per-limb timing (drumAnalyze.ts); each can only lower the verdict. */

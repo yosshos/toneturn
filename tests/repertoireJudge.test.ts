@@ -13,6 +13,10 @@ import { flexTiming, RIT_MAX } from '../src/engine/piece/rubato';
 import { initPlan, recordRep, type Task } from '../src/engine/piece/coach';
 import { MUSIC_LINES, musicLineIds, phraseEndWindows } from '../src/engine/piece/take';
 import { mergeVelMap, usableVelMap, velPct, VEL_MAP_MIN } from '../src/engine/drills/velMap';
+import { analyzePedal, type PedalEvent } from '../src/engine/drills/pedal';
+import { flowTask, initFlow, meet } from '../src/engine/piece/stages';
+import { pieceTake } from '../src/engine/piece/take';
+import { PIANO } from '../src/engine/piece/instrument';
 
 const CAL: DrillCalibration = { latencyMs: 0, velMin: 20, velMax: 110 };
 const BPM = 60;
@@ -85,6 +89,24 @@ describe('rr-variants: what a teacher accepts is never an error', () => {
     const acc = acceptWritten(p, 0, m, {});
     expect(acc.ornaments).toBe(0);
     expect(acc.m.accuracy).toBeLessThan(1);
+  });
+
+  it('through the one take path (pieceTake): the alternative trill is a clean take, logged with its continuity', () => {
+    const alt = Array.from({ length: 9 }, (_, k) => ({ pitch: k % 2 ? 76 : 74, on: k * (2 * beatMs) / 9, off: (k + 1) * (2 * beatMs) / 9 - 5, vel: 70 }));
+    const played = [...alt, ...exact(d, BPM).filter((n) => n.on >= 2 * beatMs - 1)].sort((a, b) => a.on - b.on);
+    const plan = initPlan(p, { target: BPM }, '2026-12-10');
+    const flow = meet(initFlow(p, plan, 'strict'));
+    const ft0 = flowTask(plan, flow, p);
+    const task = { ...ft0.task!, from: 0, to: 1, tempo: BPM };
+    const ft = { ...ft0, task, pre: undefined, memory: undefined };
+    const m = { ...analyzeTake(d, BPM, played, CAL), src: 'midi' as const };
+    const out = pieceTake({ p, plan, flow, ft, drill: d, m, played, cal: CAL, inst: PIANO, src: 'midi', bpm: BPM, flexible: false, lang: 'en', now: new Date('2026-12-10T10:00:00Z'), day: '2026-12-10' });
+    expect(out.kind).toBe('rep');
+    expect(out.res.acc).toBe(1);
+    expect(out.m.extras ?? []).toEqual([]);
+    const e = out.plan.log[out.plan.log.length - 1];
+    expect(e.stops).toBe(0);
+    expect(e.restarts).toBeUndefined();
   });
 
   it('an edition variant of a bar scores clean; a bar played otherwise does not', () => {
@@ -237,6 +259,14 @@ describe('§2.8 device noise: velocity maps, dynamics by contrast', () => {
     // never an absolute band: a p played "too loud" on the generic scale but clearly softer than the f is fine
     const loud = analyzeTake(d, BPM, exact(d, BPM).map((n, i) => ({ ...n, vel: i < 4 ? 110 : 80 })), CAL);
     expect(zones(loud)?.ok).toBe(true);
+  });
+  it('a piece’s written pedal is judged within ½ beat of the mark (never tighter than the drill windows)', () => {
+    // ♩40 (1.5 s a beat): the change at beat 2 (3 s), the pedal lifted 200 ms after it and down again 650 ms after it
+    const ev = [{ at: 100, down: true }, { at: 3200, down: false }, { at: 3650, down: true }] as PedalEvent[];
+    expect(analyzePedal({ style: 'legato', changes: [0, 2] }, ev, 40).ok).toBe(1); // the drill window: late
+    expect(analyzePedal({ style: 'legato', changes: [0, 2], tolBeat: 0.5 }, ev, 40).ok).toBe(2);
+    const p = piece([[[60, 0, 4, 'R']], [[62, 0, 4, 'R']]], { pedal: [{ start: 0, end: 4 }, { start: 4, end: 8 }] });
+    expect(chunkDrill(p, 'x', 0, 1, 60).goal.pedal?.tolBeat).toBe(0.5);
   });
   it('the music layer is only what the score marks; the melody over the accompaniment only where tagged voicing', () => {
     expect(MUSIC_LINES).toEqual(['zones', 'hair', 'subito', 'accents', 'stac', 'slur', 'pedal']);
