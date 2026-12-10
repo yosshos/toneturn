@@ -2,7 +2,7 @@
 // that wrap to the screen, ties, rests — with a moving cursor and a highlighted bar, colour marks per note after a take,
 // and a callback for tapping a bar. Drawn with VexFlow (already in the app); the layout comes from engine/piece/layout.
 
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { Piece } from '../engine/piece/score';
 import { layoutPiece, VF_DUR, type LayoutBar, type LayoutEv } from '../engine/piece/layout';
 import { spellIn } from '../engine/aids';
@@ -276,7 +276,10 @@ export function ScoreView({
     });
   }, [markKey, liveKey, geo]); // eslint-disable-line react-hooks/exhaustive-deps
   // a new take or a restart: back to the start of the practiced range (owner: on restart the score stayed at the end)
-  useEffect(() => {
+  // 2026-12-11 screenshot review ("bars 9–10" in the header, bars 1–2 on the score): at once, before the frame is painted
+  // — a smooth glide started at the top of the piece and showed its first bars under a header naming others (on opening,
+  // and on every new passage further on); the cursor's follow below still glides
+  useLayoutEffect(() => {
     const box = wrap.current;
     if (!box || !geo) return;
     sysRef.current = -1;
@@ -285,7 +288,7 @@ export function ScoreView({
     if (!g) return;
     const inner = box.firstElementChild as HTMLElement | null;
     const y = (g.y0 / geo.height) * (inner?.offsetHeight || box.scrollHeight);
-    scrollBox(box, Math.max(0, y - 8));
+    scrollBox(box, Math.max(0, y - 8), true);
     // review 2 N2: again once the score narrows to fit (the y above was taken on the full-width height)
   }, [focusKey, rangeFrom, geo, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -612,8 +615,8 @@ function drawOttava(VF: VF, ctx: ReturnType<InstanceType<VF['Renderer']>['getCon
 }
 
 /** Scroll the score's own box (smooth where the browser supports it). */
-function scrollBox(box: HTMLElement, top: number) {
-  if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: 'smooth' });
+function scrollBox(box: HTMLElement, top: number, instant = false) {
+  if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
   else box.scrollTop = top;
 }
 

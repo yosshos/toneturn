@@ -258,9 +258,11 @@ describe('replay: the owner’s Minuet on 12-08 under the balanced scheduler', (
     expect(drainRateEvents(d.state).events).toEqual([]);
   });
 
-  it('a done piece and a backward plan stay with the classic coach', () => {
+  it('a done piece stays off the scheduler; a backward plan runs on it, mirrored (SPEC-PRACTICE-LOOP P5)', () => {
     const back = initPlan(minuet, { target: 140, backward: true }, '2026-12-08');
-    expect(isBalanced(adoptBalanced(back, minuet))).toBe(false);
+    const b = adoptBalanced(back, minuet);
+    expect(isBalanced(b)).toBe(true);
+    expect(b.bps!.rev).toBe(true);
     const done = { ...plan07(), done: true };
     expect(isBalanced(adoptBalanced(done, minuet))).toBe(false);
   });

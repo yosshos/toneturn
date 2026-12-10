@@ -996,20 +996,20 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-/* the details line (motion · octaves · hands) stays on one line: a longer Hebrew one ("תנועה מקבילה · 2 אוק׳ · ידיים
-   יחד") wrapped to two at 320 px and pushed arpeggios-3's run 11 px past one screen; the full name is the h1's title */
+/* the details line (motion · octaves · hands): never cut (2026-12-11 review: "1 אוק' • יד שמ…" beside the icons at
+   390 px, whole at 320) — it wraps to a second line when the words need it (the full name is the h1's title); the
+   narrow-header rule below gives it the room first, so most lines stay one */
 :root:root .drills-screen[data-drills='run'] .screen-head h1 .st-sub {
   font: 400 0.82rem/1.3 var(--font);
   color: var(--ss-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 /* design review 2026-12-10 (320 px: the title cut to "G…", the details to "1 oct · …"): on a narrow phone the run's
    header icons give the title the width — the boxed actions 40 px, the bare Back chevron and the Hebrew reading-mark
    (no box, not a button) narrower, a tighter gap — the same move as the repertoire header (icons never crushed, the
-   title wraps to two lines rather than truncating); the words get the room, never the chrome */
-@media (max-width: 380px) {
+   title wraps to two lines rather than truncating); the words get the room, never the chrome. Every phone width, not only
+   under 380 px (2026-12-11: at 390 px the full-size icons cut the Hebrew details line that fit at 320) */
+@media (max-width: 520px) {
   :root:root .drills-screen[data-drills='run'] .screen-head {
     gap: 6px;
   }
