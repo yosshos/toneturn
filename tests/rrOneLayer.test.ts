@@ -1,6 +1,7 @@
 // "No two layers" (owner 2026-11-30) for SPEC-REPERTOIRE-READING: every planner and screen reads the areas from the one
 // engine (progressView.courseAreas: the axis rank, the fresh-attempt Reading rank, the Repertoire piece rank); the old
 // section-rank scale (engine/sectionRank.ts) is gone, and the daily plan's area tiers are the area levels.
+import { labelOf } from '../src/content/library/pieceLabels';
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,7 +35,7 @@ const planOf = (log: RepLog[]) =>
 
 /** Three learned level-3 library pieces in ≥ 2 keys and ≥ 2 characters (Repertoire Level 3). */
 function threeLearned(): RepPieceLike[] {
-  const pool = libraryFor('piano').filter((it) => it.level === 3 && PIECE_FACTS[it.id] && PIECE_FACTS[it.id].t !== null);
+  const pool = libraryFor('piano').filter((it) => labelOf(it).level === 3 && PIECE_FACTS[it.id] && PIECE_FACTS[it.id].t !== null);
   for (let i = 0; i < pool.length; i++)
     for (let j = i + 1; j < pool.length; j++)
       for (let k = j + 1; k < pool.length; k++) {
