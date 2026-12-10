@@ -22,6 +22,13 @@
 //       the challenge was queued; after a clean challenge no later ask of that passage this session is under the ask it
 //       rose from (until a miss there);
 //   I10 a learner who would always pass gets at least one challenge in every session of 15+ minutes with learned material.
+// SPEC-PRACTICE-LOOP (2026-12-10, P1–P2):
+//   I12 the run ladder survives an opening: the first whole run after an opening in the same session is asked at least at
+//       min(the last clean whole run before it, the block's median cap) unless the run before the opening missed; it
+//       never steps up over the new bars (never over the plain safe ask or the last whole run); the earned part's count
+//       of clean whole runs starts again at the opening (with I6);
+//   I13 identical material is never re-earned: copies open with their originals and never count as a new part, never
+//       get a visit of their own, one estimate per material, moved by every timed take over a copy.
 // In I2 a challenge is movement; a missed challenge is no miss for I4.
 // K = 6: a visit ends on spotExit (3) clean takes, a zoom-out run follows (1), and the run ladder steps up after runStreak
 // (2) clean runs in a row — 3 + 1 + 2 takes is the longest a clean player may go before one of them moves something.
@@ -32,10 +39,11 @@ import type { LibraryItem } from '../src/engine/library/schema';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
 import type { Piece } from '../src/engine/piece/score';
 import { initPlan, nextTask, recordRep, recordSpotFree, repClean, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
-import { adoptBalanced, balancedGate, isBalanced } from '../src/engine/piece/balanced';
-import { Bps, BPS_TUNED, cloneBps, type BpsGate } from '../src/engine/piece/bps';
+import { adoptBalanced, balancedGate, canonMigrate, isBalanced } from '../src/engine/piece/balanced';
+import { Bps, BPS_TUNED, cloneBps, WHOLE, type BpsConfig, type BpsGate, type BpsTake, type RunLadder } from '../src/engine/piece/bps';
 import { gateLine } from '../src/ui/Pieces';
 import { mulberry32, type Rng } from '../src/engine/measure/sim/prng';
+import { barKeys, canonOf } from '../src/engine/practice/material';
 
 export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning';
 const K = BPS_TUNED.spotExit + 1 + BPS_TUNED.runStreak;
@@ -114,6 +122,11 @@ export interface RunOut {
   /** Sessions with learned material and no challenge (I10: the 'clean' profile must have none). */
   noChal: number[];
   chalSessions: number;
+  /** I13: takes that covered a copy bar (its canonical estimate must move), and copy units opened for free. */
+  copyTakes: number;
+  copyOpens: number;
+  /** I12: first whole runs after an opening checked (the run before it clean). */
+  ladderHolds: number;
 }
 
 const gNum = (g: BpsGate): string => JSON.stringify(g);
@@ -130,10 +143,22 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
   const floorMax = Math.max(...(plan.barFloor ?? [30]));
   const c: Ctx = { piece, target, notes, beats, hard, rng, profile, ceiling: Math.max(Math.round(0.85 * target), floorMax + 3), prevBest: 0, sessBest: 0, sessTakes: 0, session: 0 };
   const V: Violation[] = [];
-  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0, needChecks: 0, chalClean: 0, chalMissed: 0, noChal: [], chalSessions: 0 };
+  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0, needChecks: 0, chalClean: 0, chalMissed: 0, noChal: [], chalSessions: 0, copyTakes: 0, copyOpens: 0, ladderHolds: 0 };
   const bad = (inv: string, take: number, msg: string) => {
     if (V.filter((v) => v.inv === inv).length < 3) V.push({ inv, piece: id, profile, session: c.session, take, msg: `${msg} [seed ${seed}]` });
   };
+  // I13 (b): no two estimates for one matKey — every bar with the same material reads one estimate
+  {
+    const eng = Bps.of(plan.bps!, BPS_TUNED);
+    const keys = barKeys(piece);
+    const firstOf = new Map<string, number>();
+    keys.forEach((k, b) => {
+      if (!piece.notes.some((n) => n.bar === b)) return;
+      const a = firstOf.get(k);
+      if (a === undefined) firstOf.set(k, b);
+      else if (eng.E(a) !== eng.E(b)) bad('I13', 0, `bars ${a + 1} and ${b + 1} are the same material with two estimates`);
+    });
+  }
   // I7 bookkeeping: per run block, its last run (tempo, clean, session) — kept across sessions
   const lastRun = new Map<string, { tempo: number; clean: boolean; session: number }>();
   // I8 bookkeeping: per bar, the lowest 'bar' need shown since the last opening (all of it, and up to the session before)
@@ -171,6 +196,9 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     let chals = 0;
     const learnedAtStart = !!plan.bps && Object.values(plan.bps.segDays).some((ds) => ds.some((d) => d < plan.bps!.day));
     const chalFloor = new Map<string, number>();
+    // I12 bookkeeping: the last whole run this session (its tempo, clean), and an opening waiting for its first whole run
+    let lastWhole: { tempo: number; clean: boolean } | null = null;
+    let afterOpen: { before: { tempo: number; clean: boolean } | null } | null = null;
     while (secs < budget) {
       if (!isBalanced(plan)) break;
       const g0 = balancedGate(plan)!;
@@ -230,6 +258,24 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
         ranToday.add(key);
         lastRun.set(key, { tempo: t.tempo, clean, session: si });
       }
+      // I12: the first whole run after an opening holds the last clean whole run (within the median cap), never a step up
+      const wholeRun = !untimed && !!t.bps?.zoom && t.from === 0 && t.to === end0;
+      if (afterOpen && wholeRun && !chal) {
+        const before = afterOpen.before;
+        afterOpen = null;
+        if (before?.clean) {
+          out.ladderHolds++;
+          const e = Bps.of(cloneBps(plan.bps!), BPS_TUNED);
+          const cap = Math.round(target * Math.exp(e.ladderCap(0, end0)));
+          const floor = Math.min(Math.max(e.floorOf(0, end0), Math.min(before.tempo, cap)), target);
+          if (t.tempo < floor - 1) bad('I12', take, `the first whole run after an opening asked ♩${t.tempo}; the last clean whole run before it was ♩${before.tempo} (median cap ♩${cap})`);
+          const plain = cloneBps(plan.bps!);
+          if (plain.sess.ladder) delete plain.sess.ladder[WHOLE];
+          const safe = Bps.of(plain, BPS_TUNED).runBpm(0, end0);
+          if (t.tempo > Math.max(safe, before.tempo)) bad('I12', take, `the first whole run after an opening stepped up over the new bars: ♩${t.tempo} (last whole run ♩${before.tempo}, safe ask ♩${safe})`);
+        }
+      }
+      if (wholeRun && !(chal && !clean)) lastWhole = { tempo: t.tempo, clean };
       // I9: no later ask of a passage under the ask its clean challenge rose from (this session, until a miss there)
       if (!untimed && !chal) {
         const f = chalFloor.get(key);
@@ -243,6 +289,11 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
         const atFloorBar = t.from === t.to && t.tempo <= (plan.barFloor?.[t.from] ?? 0);
         if (missRun.key === key && missRun.n >= 2 && t.tempo >= missRun.tempo && !atFloorBar) bad('I4', take, `bars ${key}: ${missRun.n} misses in a row at ♩${missRun.tempo}, asked again at ♩${t.tempo}`);
       }
+      // I13 (a): a copy segment never gets a visit of its own; (c) the canonical estimate of a copy bar the take plays
+      const eng0 = Bps.of(plan.bps!, BPS_TUNED);
+      if (!t.bps?.zoom && !chal && eng0.segs.find((sg) => sg.id === t.bps?.seg)?.copy) bad('I13', take, `a visit of its own on copy material: ${t.bps?.seg} (bars ${key})`);
+      const copyBars = [...new Set(Array.from({ length: t.to - t.from + 1 }, (_, i) => t.from + i).filter((b) => eng0.c(b) !== b).map((b) => eng0.c(b)))];
+      const copyEst0 = copyBars.map((b) => ({ ...plan.bps!.est[b] }));
       // play it
       const now = new Date(clock);
       let beatsN = 0;
@@ -253,12 +304,45 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       take++;
       out.takes++;
       if (untimed) plan = recordSpotFree(plan, { acc: res.acc }).state;
-      else plan = recordRep(plan, t, res, now).state;
+      else {
+        const r = recordRep(plan, t, res, now);
+        plan = r.state;
+        // I13 (a): the "new bars" event never names copy material
+        if (isBalanced(plan)) {
+          const e1 = Bps.of(plan.bps!, BPS_TUNED);
+          const base = plan.order.map((x) => plan.chunks.find((ch) => ch.id === x)!).sort((a, b) => a.from - b.from);
+          for (const ev of r.events) if (ev.k === 'newChunk') {
+            const i = base.findIndex((ch) => ch.id === ev.chunk);
+            if (i >= 0 && e1.isCopyUnit(i)) bad('I13', take, `"new bars" for copy material (unit ${i}, bars ${base[i].from + 1}–${base[i].to + 1})`);
+          }
+        }
+      }
       if (!untimed) {
         c.sessTakes++;
         if (clean) c.sessBest = Math.max(c.sessBest, t.tempo);
       }
       if (!isBalanced(plan)) break;
+      {
+        const e1 = Bps.of(plan.bps!, BPS_TUNED);
+        const st1 = plan.bps!;
+        // I13 (a): copy units right after the open part are open (they open with their originals, at once)
+        if (st1.opened < st1.units.length && e1.isCopyUnit(st1.opened)) bad('I13', take, `unit ${st1.opened} (bars ${st1.units[st1.opened].from + 1}–${st1.units[st1.opened].to + 1}) is copy material of open bars and still locked`);
+        // ... and never count toward the session's new parts
+        let real = 0;
+        for (let i = opened0; i < st1.opened; i++) if (!e1.isCopyUnit(i)) real++;
+        let copies = 0;
+        for (let i = opened0; i < st1.opened; i++) if (e1.isCopyUnit(i)) copies++;
+        out.copyOpens += copies;
+        if (st1.sess.openedThisSession - sessOpened0 !== real) bad('I13', take, `${st1.opened - opened0} units opened (${real} new material), the session counted ${st1.sess.openedThisSession - sessOpened0}`);
+        // I13 (c): a timed take over a copy moves its canonical estimate
+        if (!untimed && !(chal && !clean) && copyBars.length) {
+          out.copyTakes++;
+          copyBars.forEach((b, i) => {
+            const e = st1.est[b];
+            if (e.mu === copyEst0[i].mu && e.v === copyEst0[i].v) bad('I13', take, `bars ${key} played copy material of bar ${b + 1}; its estimate did not move`);
+          });
+        }
+      }
       if (chal) {
         if (clean) {
           out.chalClean++;
@@ -289,6 +373,11 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
           if (g0.bar !== null && !(clean && covers(g0.bar))) bad('I6', take, `a part was earned while bar ${g0.bar + 1} was short (${gNum(g0)}) and this take did not play it clean`);
           if (whole && !clean) bad('I6', take, 'a part was earned on a missed whole run');
         }
+      }
+      // I12: an opening — the next whole run is checked; the earned part's run count starts again (with I6)
+      if (opened1 > opened0) {
+        afterOpen = { before: lastWhole };
+        if (g1.k === 'earn' && g1.done !== 0) bad('I12', take, `a part opened and the earned part's line kept ${g1.done} clean whole runs of the old whole`);
       }
       if (pendingOpenNow && !chal && opened1 === opened0) bad('I5', take, `"New bars: now" was shown, the take after it opened none`);
       if (!chal) pendingOpenNow = g1.k === 'openNow';
@@ -323,6 +412,16 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
           same = { key: '', n: 0 };
         }
         lastAsk.set(key, t.tempo);
+        // I9 bookkeeping: wrong notes over a passage's bars are new evidence against them, in a clean take too (a run passes
+        // the verdict with a slip, and the slip lowers its bar): the floor of every passage holding them goes
+        const broke = Object.keys(res.barErrors ?? {}).map(Number);
+        if (broke.length)
+          for (const k of [...chalFloor.keys()]) {
+            const [a, z] = k.split('-').map(Number);
+            // (a broken copy of a bar is evidence against the bar: one material, one estimate — practice/material.ts)
+            const inK = (b: number) => { for (let x = a; x <= z; x++) if (cw(x) === cw(b)) return true; return false; };
+            if (k === key || broke.some(inK)) chalFloor.delete(k);
+          }
         // I4 bookkeeping
         if (clean) {
           // a clean take over the bars a passage broke on is new evidence for it: its next ask may rise
@@ -330,12 +429,8 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
           for (const [k, m] of [...missAt]) if (m.bars.every(coversW)) missAt.delete(k);
           missRun = { key: '', n: 0, tempo: 0 };
         } else {
-          // (a miss over a passage's bars is new evidence against them: its floor goes)
-          const broke = Object.keys(res.barErrors ?? {}).map(Number);
-          for (const k of [...chalFloor.keys()]) {
-            const [a, z] = k.split('-').map(Number);
-            if (k === key || broke.some((b) => b >= a && b <= z)) chalFloor.delete(k);
-          }
+          // (a miss over a passage's bars is new evidence against them: its floor went above)
+          chalFloor.delete(key);
           const was = missAt.get(key);
           missAt.set(key, { tempo: Math.min(was?.tempo ?? Infinity, t.tempo), bars: [...new Set([...(was?.bars ?? []), ...Object.keys(res.barErrors ?? {}).map(Number)])] });
           missRun = missRun.key === key ? { key, n: missRun.n + 1, tempo: Math.min(missRun.tempo, t.tempo) } : { key, n: 1, tempo: t.tempo };
@@ -410,8 +505,9 @@ function checkGateMatches(plan: PlanState, g: BpsGate, bad: (m: string) => void)
   }
   if (g.k === 'earn') {
     if (g.from !== 0 || g.to !== eng.openEnd) bad(`"More new bars today": the runs named are of bars ${g.from + 1}–${g.to + 1}, the open part is 1–${eng.openEnd + 1}`);
-    const lad = st.sess.ladder?.[`0-${eng.openEnd}`];
-    if (Math.min(lad?.streak ?? 0, g.runs) !== g.done) bad(`"More new bars today": ${g.done} clean runs shown, the engine counts ${lad?.streak ?? 0}`);
+    // (the whole run's ladder, carried across openings: its clean whole runs since the last opening)
+    const done = st.sess.ladder?.[WHOLE]?.earn ?? 0;
+    if (Math.min(done, g.runs) !== g.done) bad(`"More new bars today": ${g.done} clean runs shown, the engine counts ${done}`);
     const short = eng.earnShort();
     if (g.bar === null && short.length) bad(`"More new bars today after runs": bars ${short.map((b) => b + 1).join(', ')} are still short`);
     if (g.bar !== null) {
@@ -430,7 +526,7 @@ function checkGateMatches(plan: PlanState, g: BpsGate, bad: (m: string) => void)
   }
   if (g.k === 'level' && g.now >= g.need) bad(`"bars hit ♩${g.need} (now ${g.now})": now is past the need`);
   if (g.k === 'tempoNext') {
-    const lad = st.sess.ladder?.[`0-${eng.openEnd}`];
+    const lad = st.sess.ladder?.[WHOLE];
     if (lad && g.bpm <= lad.bpm && g.bpm < st.target) bad(`"Tempo up: the next run at ♩${g.bpm}" is not above the last run (♩${lad.bpm})`);
   }
 }
@@ -468,6 +564,9 @@ describe('the piece coach never stalls (principle sweep)', async () => {
   let needChecks = 0;
   let chalClean = 0;
   let chalMissed = 0;
+  let copyTakes = 0;
+  let copyOpens = 0;
+  let ladderHolds = 0;
   const noChal: string[] = [];
   for (const { it: item, p } of pieces) {
     const target = libraryTarget(item, p);
@@ -479,8 +578,20 @@ describe('the piece coach never stalls (principle sweep)', async () => {
       needChecks += r.needChecks;
       chalClean += r.chalClean;
       chalMissed += r.chalMissed;
+      copyTakes += r.copyTakes;
+      copyOpens += r.copyOpens;
+      ladderHolds += r.ladderHolds;
       if (prof === 'clean' && r.noChal.length) noChal.push(`${item.id}: sessions ${r.noChal.map((x) => x + 1).join(', ')} had learned material and no challenge`);
-      if (PRINT) console.log(`${item.id} L${item.level} ${prof} seed ${20261210 + item.id.length * 31 + PROFILES.indexOf(prof) + 7919 * k}: takes ${r.takes}, opened ${r.opened}/${r.units}, top run ♩${r.topRun}/${target}, violations ${r.violations.map((v) => v.inv).join(',')}`);
+      if (PRINT) console.log(`${item.id} L${item.level} ${prof} seed ${20261210 + item.id.length * 31 + PROFILES.indexOf(prof) + 7919 * k}: takes ${r.takes}, opened ${r.opened}/${r.units}, top run ♩${r.topRun}/${target}, need checks ${r.needChecks}, violations ${r.violations.map((v) => v.inv).join(',')}`);
+    }
+    // I8 needs a bar that lags across sessions with no opening between: since the whole run's ladder carries across
+    // openings (SPEC-PRACTICE-LOOP §3.5) laggards catch up sooner and the one-seed sweep rarely shows one, so one more
+    // 'mostly' learner on the piece whose hard bar lags longest keeps I8 exercised (every invariant is checked on it)
+    if (item.id === 'aria-warum-516' && SEEDS < 2) {
+      const r = runLearner(item.id, p, target, 'mostly', 20261210 + item.id.length * 31 + PROFILES.indexOf('mostly') + 7919, { sessions: 5 });
+      all.push(...r.violations);
+      needChecks += r.needChecks;
+      ladderHolds += r.ladderHolds;
     }
     const plan0 = adoptBalanced(initPlan(p, { target }, '2026-12-10'), p, 'x');
     const eng = Bps.of(plan0.bps!, BPS_TUNED);
@@ -516,6 +627,17 @@ describe('the piece coach never stalls (principle sweep)', async () => {
     expect(chalMissed).toBeGreaterThan(0);
   });
   it('I10: a learner who always passes gets a challenge in every 15+ minute session with learned material', () => expect(noChal).toEqual([]));
+  it('I12: the run ladder survives an opening (the first whole run after it holds, never a step up; the earned count starts again)', () => {
+    expect(of('I12')).toEqual([]);
+    if (PRINT) console.log(`first whole runs after an opening checked: ${ladderHolds}`);
+    expect(ladderHolds).toBeGreaterThan(0);
+  });
+  it('I13: identical material is never re-earned (copies open with their originals, never a visit or a new part of their own, one estimate, moved by every take over it)', () => {
+    expect(of('I13')).toEqual([]);
+    if (PRINT) console.log(`takes over copy material: ${copyTakes}; copy units opened for free: ${copyOpens}`);
+    expect(copyTakes).toBeGreaterThan(0);
+    expect(copyOpens).toBeGreaterThan(0);
+  });
   it('I8: a bar’s need on the new-bars line never rises from one session to the next', () => {
     expect(of('I8')).toEqual([]);
     if (PRINT) console.log(`'bar' lines after an earlier session's need for the same bar: ${needChecks}`);
@@ -582,5 +704,231 @@ describe('replay: the owner’s In May morning (24 takes at ♩77)', async () =>
     }
     if (PRINT) console.log(`In May after the morning: ${asked.map((x) => `♩${x}`).join(' ')}`);
     expect(Math.max(...asked)).toBeGreaterThan(77);
+  });
+});
+
+// SPEC-PRACTICE-LOOP P1 (§5): Behr "In May" has no repeat sign, yet 20 of its 32 bars are literal copies (the owner's list
+// of 2026-12-10). One material map (practice/material.ts canonOf) replaces the repeat-sign map for learning: the copies
+// share their originals' evidence and open with them, so 5 openings do instead of 8. Old stored plans migrate on read
+// (BpsState.canonV), pooling estimates conservatively.
+describe('In May 2026-12-10: identical material (I13) and the plan migration', async () => {
+  const item = LIB.find((x) => x.id === 'behr-in-may')!;
+  const p = await loadLibraryPiece(item);
+  const target = libraryTarget(item, p);
+  const adopt = () => adoptBalanced(initPlan(p, { target }, '2026-12-10'), p, 'piece:lib:behr-in-may');
+  it('the owner’s list: 20 of 32 bars are copies; units 8–11, 20–23 and 24–27 are copies; the spans 8–11, 7–8, 20–23, 19–20, 11–12 get no visit of their own', () => {
+    const c = canonOf(p);
+    const want: Record<number, number> = { 2: 0, 8: 0, 10: 0, 24: 0, 26: 0, 3: 1, 7: 1, 9: 1, 11: 1, 25: 1, 27: 1, 12: 4, 28: 4, 19: 15, 20: 16, 21: 17, 22: 18, 23: 15, 29: 13, 30: 14 };
+    expect(c.map((_, b) => want[b] ?? b)).toEqual(c);
+    expect(c.filter((x, b) => x !== b).length).toBe(20);
+    const plan = adopt();
+    expect(plan.bps!.canon).toEqual(c);
+    const eng = Bps.of(plan.bps!, BPS_TUNED);
+    expect(plan.bps!.units.map((_, i) => eng.isCopyUnit(i))).toEqual([false, false, true, false, false, true, true, false]);
+    const span = (from: number, to: number) => eng.segs.find((sg) => sg.from === from && sg.to === to)!;
+    for (const [a, z] of [[8, 11], [7, 8], [20, 23], [19, 20], [11, 12]]) expect(span(a, z).copy, `bars ${a}–${z}`).toBe(true);
+    // a copy bar in a new neighbourhood keeps its seam: 23 → 24 (15 → 0) and 30 → 31 are real seams
+    expect(span(23, 24).copy).toBeFalsy();
+    expect(span(27, 28).copy).toBe(true);
+  });
+  it('5 openings instead of 8: a clean learner has every unit open within 2 sessions, sooner than on the repeat-sign map', () => {
+    const plan0 = adopt();
+    const notes = (b: number) => p.notes.filter((n) => n.bar === b).length;
+    const run = (canon: boolean) => {
+      const st = cloneBps(plan0.bps!);
+      if (!canon) delete st.canon;
+      const eng = Bps.of(st, BPS_TUNED);
+      const opens0 = st.stats.opens;
+      const opens = () => st.stats.opens - opens0;
+      for (let s = 0; s < 8; s++) {
+        eng.startSession(st.day + (s ? 1 : 0), 20 * 60);
+        let el = 0;
+        while (el < 20 * 60) {
+          const t = eng.next(20 * 60 - el);
+          const barNotes: Record<number, number> = {};
+          let beats = 0;
+          for (let b = t.from; b <= t.to; b++) {
+            barNotes[b] = notes(b);
+            beats += p.bars[b].beats;
+          }
+          const dur = (beats * 60) / (t.bpm ?? 45) + 6;
+          eng.record(t, { barErrors: {}, barNotes, acc: 1, clean: true, dur });
+          el += dur;
+        }
+        eng.endSession();
+        if (eng.opened === st.units.length) return { sessions: s + 1, opens: opens() };
+      }
+      return { sessions: Infinity, opens: opens() };
+    };
+    const now = run(true);
+    const old = run(false);
+    if (PRINT) console.log(`In May, a clean learner: every unit open after ${now.sessions} sessions (${now.opens} openings) — the repeat-sign map: ${old.sessions} sessions (${old.opens} openings)`);
+    expect(now.opens).toBe(4);
+    expect(old.opens).toBe(7);
+    expect(now.sessions).toBeLessThanOrEqual(2);
+    expect(now.sessions).toBeLessThan(old.sessions);
+  });
+  it('an old stored plan (repeat-sign map, 6 of 8 units open) migrates once: estimates pooled low, needs pooled low, copy segments re-pointed, history kept', () => {
+    // the plan as stored on 2026-12-10 (before material identity): no map (In May has no repeat sign), every bar its own
+    const base = adopt();
+    const st = cloneBps(base.bps!);
+    delete st.canon;
+    delete st.canonV;
+    st.opened = 6;
+    const d = st.day;
+    const tempo: Record<number, number> = { 16: 109, 20: 92 };
+    for (let b = 0; b <= 23; b++) st.est[b] = { ...st.est[b], mu: Math.log((tempo[b] ?? 80 + (b % 7) * 3) / target), v: (0.03 + (b % 3) * 0.01) ** 2, t: d - (b % 2), S: 3 + (b % 4) };
+    st.barNeed = { 16: 95, 20: 90, 5: 84 };
+    st.carried = ['U5'];
+    st.parkedTomorrow = ['U2'];
+    st.segDays = { U0: [d - 1], U2: [d], U5: [d], J4: [d - 1] };
+    st.segLastDay = { U0: d - 1, U2: d, U5: d, J4: d - 1 };
+    st.runMiss = { '0-23': { bpm: 80, miss: 1, clean: 77 } };
+    st.sess.queue = [{ from: 0, to: 23, bpm: 80, ctx: true, zoom: true, seg: 'U5', why: 'zoom' }];
+    // the session's run ladders under bar ranges (the whole open part 0–23 and a section)
+    st.sess.ladder = { '0-23': { bpm: 80, streak: 2, miss: 0 }, '8-15': { bpm: 82, streak: 1, miss: 0 } };
+    const stored: PlanState = JSON.parse(JSON.stringify({ ...base, bps: st, chunks: base.chunks.map((c, i) => (i < 6 ? { ...c, status: 'open' } : c)) }));
+    const old = stored.bps!;
+    const plan = adoptBalanced(stored, p, 'piece:lib:behr-in-may');
+    const m = plan.bps!;
+    expect(m.canonV).toBe(2);
+    expect(m.canon).toEqual(canonOf(p));
+    const eng = Bps.of(m, BPS_TUNED);
+    // estimates: per class the lowest μ, the widest spread, the latest day (bar 16 and its copy 20: min(109, 92) = 92)
+    expect(Math.round(target * Math.exp(eng.E(16).mu))).toBe(92);
+    expect(eng.E(20)).toBe(eng.E(16));
+    for (let k = 0; k < 32; k++) {
+      const cls = Array.from({ length: 32 }, (_, b) => b).filter((b) => m.canon![b] === k && old.est[b].t >= 0);
+      if (!cls.length || m.canon![k] !== k) continue;
+      expect(eng.E(k).mu).toBeCloseTo(Math.min(...cls.map((b) => old.est[b].mu)), 12);
+      expect(eng.E(k).v).toBeCloseTo(Math.max(...cls.map((b) => old.est[b].v)), 12);
+      expect(eng.E(k).t).toBe(Math.max(...cls.map((b) => old.est[b].t)));
+    }
+    // nothing is asked faster because of the load: no played bar's estimate rose (a locked copy reads its original's now)
+    for (let b = 0; b < 32; b++) if (old.est[b].t >= 0) expect(eng.E(b).mu).toBeLessThanOrEqual(old.est[b].mu + 1e-12);
+    // the kept needs: per class the lowest (bar 20's ♩90 is bar 16's now)
+    expect(m.barNeed).toEqual({ 16: 90, 5: 84 });
+    // copy segments named in the lists are their canonical segments (bars 20–23 = 16–18, 15: units 16–19 and 12–15)
+    expect(m.carried).toEqual(['U4', 'U3']);
+    expect(m.parkedTomorrow).toEqual(['U0']);
+    expect(m.segDays.U0).toEqual([d - 1, d]);
+    expect(m.segDays.U2).toBeUndefined();
+    expect(m.segLastDay.U4).toBe(d);
+    // the session's planned takes are planned again; the open part runs on through the copy unit 24–27
+    expect(m.sess.queue).toEqual([]);
+    expect(m.sess.visit).toBeNull();
+    // the whole open part's ladder is the whole ladder W (SPEC-PRACTICE-LOOP §3.5), its clean runs the earned count; a
+    // section keeps its range
+    expect(m.sess.ladder).toEqual({ W: { bpm: 80, streak: 2, miss: 0, earn: 2, to: 23 }, '8-15': { bpm: 82, streak: 1, miss: 0 } });
+    expect(m.opened).toBe(7);
+    expect(plan.chunks.filter((c) => plan.order.includes(c.id)).sort((a, b) => a.from - b.from).map((c) => c.status !== 'locked')).toEqual([true, true, true, true, true, true, true, false]);
+    // history is never rewritten
+    expect(plan.log).toEqual(stored.log);
+    expect(m.est[20]).toEqual(old.est[20]);
+    expect(m.stats.opens).toBe(old.stats.opens);
+    // idempotent: a second read changes nothing
+    expect(canonMigrate(m, p)).toBe(m);
+    expect(adoptBalanced(plan, p, 'piece:lib:behr-in-may')).toBe(plan);
+    // and the plan runs: a take, its line
+    const t = nextTask(plan)!;
+    expect(t.tempo).toBeGreaterThan(0);
+    expect(balancedGate(plan)).not.toBeNull();
+  });
+});
+
+// SPEC-PRACTICE-LOOP P2 (§3.5): the owner's In May day of 2026-12-10, replayed from the spec's §0 data through the scheduler
+// (piece/bps.ts) — the logged spots and runs go in as played (all at the tempos logged; the 10:55 session's 12–15 visit
+// with its two misses on bar 13). The parts open as they did that day: a logged take over bars not open yet opens the next
+// parts first (each opening through the scheduler's own opening; the copies they bring open with them). Before each
+// logged whole run the scheduler is asked what tempo it would ask for it. The repeat-sign map with a ladder per bar range
+// (the engine of that day) against the one material map with the whole run's ladder carried across openings.
+describe('In May 2026-12-10, replayed: the run ladder survives an opening (I12), copies open with their originals', async () => {
+  const item = LIB.find((x) => x.id === 'behr-in-may')!;
+  const p = await loadLibraryPiece(item);
+  const target = libraryTarget(item, p);
+  const notes = (b: number) => p.notes.filter((n) => n.bar === b).length;
+  type Step = { from: number; to: number; bpm: number; run?: true; miss?: number };
+  const spot = (from: number, to: number, ...bpm: number[]): Step[] => bpm.map((x) => ({ from, to, bpm: x }));
+  const run = (to: number, bpm: number): Step => ({ from: 0, to, bpm, run: true });
+  // 06:19–06:37: spots 3–4, 4–7, 0–3, 8–11, 7–8, all at ♩77; runs 0–7, 0–11, 0–11 at ♩77
+  const S1: Step[] = [...spot(3, 4, 77, 77, 77), ...spot(4, 7, 77, 77, 77), run(7, 77), ...spot(0, 3, 77, 77, 77), ...spot(8, 11, 77, 77, 77), run(11, 77), ...spot(7, 8, 77, 77, 77), run(11, 77)];
+  // 10:55–11:06: 0–3 78→82; run 0–15 ♩77; 20–23 77→82; 19–20 79→83; run 0–23 ♩77; 11–12 81→85; run 0–23 ♩77;
+  // 12–15 77–80 with 2 misses on bar 13; 15–16 92→96; run 0–23 ♩80
+  const S2: Step[] = [
+    ...spot(0, 3, 78, 80, 82), run(15, 77), ...spot(20, 23, 77, 80, 82), ...spot(19, 20, 79, 81, 83), run(23, 77), ...spot(11, 12, 81, 83, 85), run(23, 77),
+    { from: 12, to: 15, bpm: 77 }, { from: 12, to: 15, bpm: 80, miss: 13 }, { from: 12, to: 15, bpm: 78 }, { from: 12, to: 15, bpm: 80, miss: 13 }, { from: 12, to: 15, bpm: 80 },
+    ...spot(15, 16, 92, 94, 96), run(23, 80),
+  ];
+  type Out = { asks: { at: string; ask: number; played: number; openEnd: number; lad?: RunLadder }[]; opens: number; opened: number[]; lad: string[] };
+  function replay(material: boolean, cfg: Partial<BpsConfig>): Out {
+    const plan = adoptBalanced(initPlan(p, { target }, '2026-12-09'), p, 'piece:lib:behr-in-may');
+    const st = cloneBps(plan.bps!);
+    if (!material) delete st.canon;
+    const eng = Bps.of(st, { ...BPS_TUNED, ...cfg });
+    const out: Out = { asks: [], opens: 0, opened: [], lad: [] };
+    const opens0 = st.stats.opens;
+    const day = st.day + 1;
+    for (const [si, steps] of [S1, S2].entries()) {
+      eng.startSession(day, 25 * 60);
+      for (const x0 of steps) {
+        // the parts the logged take plays open first, as they did that day
+        while (x0.to > eng.openEnd) (eng as unknown as { openUnit(): void }).openUnit();
+        // a logged whole run is the whole open part (on the material map it holds the copies opened with their originals:
+        // 24–27 is 0–3 again, played as he plays 0–3)
+        const x = x0.run ? { ...x0, to: eng.openEnd } : x0;
+        const barNotes: Record<number, number> = {};
+        let beats = 0;
+        for (let b = x.from; b <= x.to; b++) {
+          barNotes[b] = notes(b);
+          beats += p.bars[b].beats;
+        }
+        const barErrors: Record<number, number> = x.miss !== undefined ? { [x.miss]: notes(x.miss) } : {};
+        const n = Object.values(barNotes).reduce((a, z) => a + z, 0);
+        const o = { barErrors, barNotes, acc: 1 - (barErrors[x.miss ?? -1] ?? 0) / n, clean: x.miss === undefined, dur: (beats * 60) / x.bpm + 6 };
+        const t: BpsTake = { from: x.from, to: x.to, bpm: x.bpm, ctx: x.run || x.to - x.from + 1 > 4 ? true : false, zoom: !!x.run, seg: 'U0', why: x.run ? 'zoom' : 'weakest' };
+        if (x.run) {
+          // what the scheduler asks for this whole run now (its own ladder), then the run as played
+          const ask = eng.runBpm(x.from, x.to);
+          const lad = eng.st.sess.ladder?.[eng.ladKey(x.from, x.to)];
+          out.asks.push({ at: `s${si + 1} 0–${x0.to}`, ask, played: x.bpm, openEnd: eng.openEnd, ...(lad ? { lad: { ...lad } } : {}) });
+          eng.st.sess.queue.unshift(t);
+        }
+        eng.record(t, o);
+        if (x.run) out.lad.push(JSON.stringify(eng.st.sess.ladder));
+      }
+      out.opened.push(eng.opened);
+      // what the next whole run would be asked at after the session's last one
+      out.asks.push({ at: `s${si + 1} next`, ask: eng.runBpm(0, eng.openEnd), played: 0, openEnd: eng.openEnd });
+      eng.endSession();
+    }
+    out.opens = st.stats.opens - opens0;
+    return out;
+  }
+  const before = replay(false, { wholeLadder: false });
+  const after = replay(true, {});
+  if (PRINT) {
+    for (const [k, r] of [['before', before], ['after', after]] as const) console.log(`In May replay ${k}: openings ${r.opens}, units open after each session ${r.opened.join(', ')}; whole-run asks ${r.asks.map((a) => `${a.at}: ♩${a.ask} (played ♩${a.played})`).join(' · ')}`);
+  }
+  it('fewer openings: 4 openings open all 8 parts (the copies 8–11, 20–23 and 24–27 come with their originals); the repeat-sign map needed 5 for 6', () => {
+    expect(before.opens).toBe(5);
+    expect(before.opened).toEqual([3, 6]);
+    expect(after.opens).toBe(4);
+    expect(after.opened).toEqual([4, 8]);
+  });
+  it('the run ladder is no longer reset at an opening: the first whole run after it holds the last clean run, and the ladder steps up one run sooner', () => {
+    const s2 = (r: Out) => r.asks.filter((a) => a.at.startsWith('s2 0'));
+    // the 10:55 session: the whole run at ♩77, then bars 16–23 open (with them the copy 24–27), then 3 whole runs
+    const [, b23] = s2(before);
+    const [a15, a23] = s2(after);
+    // the range ladder: the new whole has no ladder (it starts again); its ♩77 is only the musical floor
+    expect(b23.lad).toBeUndefined();
+    // the whole ladder: the run before the opening carried over it, held (streak 1: never a step up over the new bars),
+    // the earned count started again
+    expect(a23.lad).toMatchObject({ bpm: a15.played, streak: 1, earn: 0 });
+    expect(a23.ask).toBeGreaterThanOrEqual(a15.played);
+    // the asks of the 10:55 whole runs (all played clean): the range ladder needed 2 clean runs of the new whole before
+    // ♩80; the carried ladder steps up after the first (SPEC-PRACTICE-LOOP §3.5: at most one run step an opening)
+    expect(s2(before).map((a) => a.ask)).toEqual([77, 77, 77, 80]);
+    expect(s2(after).map((a) => a.ask)).toEqual([77, 77, 80, 80]);
   });
 });

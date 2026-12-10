@@ -13,8 +13,8 @@
 // The classic coach (coach.ts) still runs a done piece's review runs and a backward-chaining plan.
 
 import type { Piece } from './score';
-import { firstCopies } from './repeats';
-import { Bps, BPS_TUNED, canonFor, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
+import { canonOf } from '../practice/material';
+import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
 import { floorOf, repClean, withFloors, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
@@ -44,7 +44,7 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
   if (s.bps) {
     const old0 = reviveBps(s.bps);
     const old = s.barFloor && (!old0.floor || old0.floor.length !== s.barFloor.length || old0.floor.some((x, b) => x !== s.barFloor![b])) ? { ...old0, floor: [...s.barFloor] } : old0;
-    const bps = writtenMigrate(old, p);
+    const bps = canonMigrate(old, p);
     // the units that opened with it are open on the screens too
     return bps === old0 ? (s === s0 ? s : { ...s, bps }) : bps === old ? { ...s, bps } : syncChunks({ ...s, bps, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })) });
   }
@@ -53,7 +53,7 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
   if (!base.length) return s;
   const units = base.map((c) => ({ from: c.from, to: c.to }));
   const nBars = Math.max(...units.map((u) => u.to)) + 1;
-  const st = newBpsState(units, s.sections ?? [0], s.target, BPS_TUNED, item, firstCopies(p)) as Stored;
+  const st = newBpsState(units, s.sections ?? [0], s.target, BPS_TUNED, item, canonOf(p)) as Stored;
   if (s.barFloor) st.floor = [...s.barFloor];
   // written bars (owner 2026-12-09): every piece of evidence lands on the written bar's first copy
   const cb = (b: number) => st.canon?.[b] ?? b;
@@ -154,35 +154,89 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
 }
 
 /**
- * A stored scheduler state on written bars (owner 2026-12-09, the Minuet: the coach "opened new bars" that were the 2nd pass
- * of bars he knew). Migrated on read, never by rewriting its history: the written-bar map is attached; a later pass uses
- * its original's estimate and trouble from now on (a copy's own estimate is kept only where its original has none yet);
- * the units of later passes right after the open part open at once. Returns a copy when something changed.
+ * A stored scheduler state onto the one material map (SPEC-PRACTICE-LOOP §5.3; owner 2026-12-09, the Minuet: the coach
+ * "opened new bars" that were the 2nd pass of bars he knew; 2026-12-10, In May: 20 of 32 bars are literal copies with no
+ * repeat sign). Migrated on read, once per map version (BpsState.canonV), never by rewriting its history:
+ *   - the map is practice/material.ts canonOf (identical notes), replacing the repeat-sign map (repeats.ts firstCopies);
+ *   - estimates pool conservatively per class: the lowest μ of the bars that had their own evidence, the widest spread,
+ *     the latest day — nothing is asked faster and nothing opens because of the load;
+ *   - the kept needs (barNeed): per class the lowest (a need never rises);
+ *   - a copy segment named in carried / parkedTomorrow / segDays / segLastDay is its canonical segments';
+ *   - the session's planned takes (visit, queue) are planned again; the open part runs on through copies of open material.
+ * Pure and idempotent: returns the same state when nothing changes.
  */
-export function writtenMigrate(st0: BpsState, p: Piece): BpsState {
-  const has = !!st0.canon;
-  const canon = has ? st0.canon : canonFor(firstCopies(p), st0.nBars);
-  if (!canon) return st0;
-  const st = cloneBps(st0);
-  if (!has) {
-    st.canon = canon;
-    for (let b = 0; b < st.nBars; b++) {
-      const k = canon[b];
-      if (k !== b && st.est[k] && st.est[b] && st.est[k].t < 0 && st.est[b].t >= 0) st.est[k] = { ...st.est[b] };
+export function canonMigrate(st0: BpsState, p: Piece): BpsState {
+  // the whole open part's run ladder stored under its bar range (before SPEC-PRACTICE-LOOP §3.5) is the whole ladder `W`
+  const end0 = st0.units[st0.opened - 1]?.to;
+  const ranged = st0.sess.ladder?.[`0-${end0}`];
+  const relad = !!ranged && !st0.sess.ladder?.[WHOLE];
+  const fresh = (st0.canonV ?? 1) < CANON_V || relad;
+  const st = fresh ? cloneBps(st0) : st0;
+  if (relad) {
+    const lad = { ...st.sess.ladder };
+    delete lad[`0-${end0}`];
+    lad[WHOLE] = { ...ranged!, earn: ranged!.streak, to: end0 };
+    st.sess = { ...st.sess, ladder: lad };
+  }
+  if ((st0.canonV ?? 1) < CANON_V) {
+    const n = st.nBars;
+    const oldC = (b: number) => st0.canon?.[b] ?? b;
+    const fit = canonOf(p);
+    // (a score that no longer fits the stored bars keeps its stored map)
+    const canon = fit.length === n ? canonFor(fit, n) : st0.canon;
+    const newC = (b: number) => canon?.[b] ?? b;
+    if (canon) st.canon = canon;
+    else delete st.canon;
+    st.canonV = CANON_V;
+    // the estimates: per class, its bars that held their own evidence (old canonical bars that were played)
+    const cls = new Map<number, number[]>();
+    for (let b = 0; b < n; b++) if (oldC(b) === b && st0.est[b] && st0.est[b].t >= 0) cls.set(newC(b), [...(cls.get(newC(b)) ?? []), b]);
+    for (const [k, ms] of cls) {
+      if (ms.length === 1 && ms[0] === k) continue;
+      const lo = ms.reduce((a, b) => (st0.est[b].mu < st0.est[a].mu ? b : a), ms[0]);
+      st.est[k] = { ...st0.est[lo], v: Math.max(...ms.map((b) => st0.est[b].v)), t: Math.max(...ms.map((b) => st0.est[b].t)), S: Math.min(...ms.map((b) => st0.est[b].S)) };
     }
+    if (st0.barNeed) {
+      const need: Record<number, number> = {};
+      for (const [b, v] of Object.entries(st0.barNeed)) {
+        const k = newC(oldC(Number(b)));
+        need[k] = Math.min(need[k] ?? Infinity, v);
+      }
+      st.barNeed = need;
+    }
+    st.sess = { ...st.sess, visit: null, queue: [] };
+    delete st.sess.vMin;
+    // the segments: a copy's lists are its canonical segments'
+    const eng = engineOf(st);
+    const canonSegs = (id: string): string[] => {
+      const sg = eng.segs.find((x) => x.id === id);
+      if (!sg || !sg.copy) return [id];
+      const out: string[] = [];
+      for (let b = sg.from; b <= sg.to; b++) {
+        const w = eng.c(b);
+        const u = eng.segs.find((x) => x.kind === 'unit' && !x.copy && x.from <= w && w <= x.to);
+        if (u && !out.includes(u.id)) out.push(u.id);
+      }
+      return out;
+    };
+    const remap = (ids: string[]) => [...new Set(ids.flatMap(canonSegs))];
+    st.carried = remap(st.carried);
+    st.parkedTomorrow = remap(st.parkedTomorrow);
+    const days: Record<string, number[]> = {};
+    for (const [id, ds] of Object.entries(st.segDays)) for (const to of canonSegs(id)) days[to] = [...new Set([...(days[to] ?? []), ...ds])].sort((a, b) => a - b).slice(-30);
+    st.segDays = days;
+    const last: Record<string, number> = {};
+    for (const [id, d] of Object.entries(st.segLastDay)) for (const to of canonSegs(id)) last[to] = Math.max(last[to] ?? -Infinity, d);
+    st.segLastDay = last;
   }
-  const eng = engineOf(st);
+  // the open part runs on through copies of open material (idempotent; nothing new to learn there)
   const before = st.opened;
-  eng.syncRepeats();
-  // a run queued for the old open part (e.g. 0–51, ending inside the 2nd pass) is planned again over the new one
-  if (st.opened !== before) st.sess = { ...st.sess, queue: [] };
-  // a copy segment named in the stored lists is its original's (never visited on its own)
-  const copies = new Set(eng.segs.filter((sg) => sg.copy).map((sg) => sg.id));
-  if (copies.size) {
-    st.carried = st.carried.filter((x) => !copies.has(x));
-    st.parkedTomorrow = st.parkedTomorrow.filter((x) => !copies.has(x));
-  }
-  return has && st.opened === before && st0.carried.length === st.carried.length && st0.parkedTomorrow.length === st.parkedTomorrow.length ? st0 : st;
+  const probe = fresh ? st : cloneBps(st);
+  engineOf(probe).syncRepeats();
+  if (!fresh && probe.opened === before) return st0;
+  // a run queued for the old open part is planned again over the new one
+  if (probe.opened !== before) probe.sess = { ...probe.sess, queue: [] };
+  return probe;
 }
 
 /** The take's duration estimate (seconds): its beats at the tempo plus a breath (untimed: about ♩45). */

@@ -16,7 +16,9 @@ import { gateLine } from '../src/ui/Pieces';
 function minuetShape(volta = false): Piece {
   const order = [...Array(8).keys(), ...Array(8).keys(), ...Array.from({ length: 8 }, (_, i) => 8 + i), ...Array.from({ length: 8 }, (_, i) => (volta && i === 7 ? 16 : 8 + i))];
   const bars = order.map((w, k) => ({ number: String(w === 16 ? 16 : w + 1), start: k * 3, beats: 3, sig: [3, 4] as [number, number], w, ...(k % 8 === 0 ? { boundary: true } : {}) }));
-  const notes = order.flatMap((w, k) => [0, 1, 2].map((i) => ({ midi: 60 + ((w * 3 + i) % 12), start: k * 3 + i, dur: 1, bar: k, hand: 'R' as const })));
+  // (every written bar its own notes: identity is by notes, practice/material.ts — a pitch cycle of 4 bars made bars 1 and 5
+  // the same material)
+  const notes = order.flatMap((w, k) => [0, 1, 2].map((i) => ({ midi: 48 + w * 3 + i, start: k * 3 + i, dur: 1, bar: k, hand: 'R' as const })));
   return { title: 'Minuet shape', bars, notes, fifths: 1, source: 'musicxml' };
 }
 const units = Array.from({ length: 8 }, (_, i) => ({ from: i * 4, to: i * 4 + 3 }));
