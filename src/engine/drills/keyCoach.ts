@@ -1794,7 +1794,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         // one tempo rule (tempoRule.ts): every miss drops by the measured amount; the second one is the step back
         if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(Math.max(0.5, gradeDrop(ks.nps, ks.per)), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
+          // I25: a range / coordination stage entered at a comfort tempo above its own target, nothing clean on it yet,
+          // steps back to that target (four octaves entered at ♩144 for a ♩90 target: limited at ♩132 otherwise)
+          const own = targetNps(level, d);
+          const drop = Math.max(0.5, gradeDrop(ks.nps, ks.per));
+          if (stepBack(ks.clean === 0 && drop > own + 1e-6 ? own : drop, ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
           else if (!floorMiss()) dir = ['noRush'];
         } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(Math.max(0.5, gradeDrop(ks.nps, ks.per)), ks.per)) dir = ['again'];
       }
@@ -1903,7 +1907,13 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           } else if (!dropTo(gradeDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
         } else if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(gradeDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) ks.start = ks.nps;
+          // I25 (never hold back an advanced player): a stage entered above its own target (the other hand's tempo, the
+          // item's own tempo elsewhere) and missed twice there with nothing clean on it yet steps back to its target, not
+          // one notch — two notches more and the limit came above the tempo the stage asks for (an expert's left hand,
+          // entered at ♩96 for a ♩75 target, left "your best for now" at ♩88 without one take at the target)
+          const own = targetNps(level, d);
+          const drop = gradeDrop(at, per === 3 ? 2 : per);
+          if (stepBack(!g && drop > own + 1e-6 ? own : drop, per === 3 ? 2 : per)) ks.start = ks.nps;
           else if (!floorMiss()) dir = ['noRush'];
         } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(gradeDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
       }
