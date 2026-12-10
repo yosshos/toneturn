@@ -482,12 +482,20 @@ describe('the Drills never stall (principle sweep over every drill module)', () 
     if (PRINT) console.log(`TREADMILL ${of('TREADMILL').length}: ${of('TREADMILL').slice(0, 40).join(' | ')}`);
     expect(of('TREADMILL').filter((x) => !/ ceiling session /.test(x) && !/^axis jump /.test(x))).toEqual([]);
   });
-  // owner 2026-12-10 (jump between axes): the axis-jumping learner holds I1, I2, I4, I5 above. It also shows 3 flat items
-  // (2026-12-10): a key session's lick rung kl-1-1 waiting at ♩60 while its sibling kl-1-3 climbs to meet it (the same
-  // as key T3 ceiling), resumed after the jump; and one topic-axis arp-dom7 LH ♩86 → 86 → 84 — reported to the owner, held
-  // here so it cannot grow
-  it('axis jump: the flat items found on the first run do not grow (≤ 3)', () => {
-    expect(of('TREADMILL').filter((x) => /^axis jump /.test(x)).length).toBeLessThanOrEqual(3);
+  // owner 2026-12-10 (jump between axes): the axis-jumping learner holds I1, I2, I4, I5 above. Its first run showed 3 flat
+  // items; two (and key T3 ceiling's one) were a key session's lick rung kl-1-1 held at ♩60 three visits running — the
+  // rotating rung's "meet every item once" count was rung-wide and reset by any other stage's entry, so a rung resumed
+  // after another one met its items again (no raise). Owner 2026-12-10: an item ahead climbs by its own ladder, never
+  // waits for its sibling — the meet is per item now (keyCoach.ts) and no key-session item may be flat, any learner.
+  // One remains: the topic axis's D7 left hand ♩86 → 86 → 84 (mostly-clean learner, past its ♩75 target): a different
+  // cause — the session's stretch climb (STRETCH_RUN takes at or past the target, coach.ts) is spent over 2-take spiral
+  // visits that each return a notch under the last top, then the key passes at the target; reported to the owner (tuned
+  // constants, the pass rule is frozen), held here so it cannot grow
+  it('no key-session item is flat (an item ahead never waits for its sibling), any learner', () => {
+    expect(of('TREADMILL').filter((x) => /: k-[a-z]+:/.test(x))).toEqual([]);
+  });
+  it('axis jump: the flat items do not grow (≤ 1)', () => {
+    expect(of('TREADMILL').filter((x) => /^axis jump /.test(x)).length).toBeLessThanOrEqual(1);
   });
 });
 

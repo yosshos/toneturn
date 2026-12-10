@@ -1806,8 +1806,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         if (ks.back) {
           ks.back = false;
           limit(take.bpm);
-        } else if (rotating && ks.meet < level.specs.length - 1) {
-          // meet every item once at its own comfort before the climb
+        } else if (rotating && !ks.itemPulse[d.itemId] && level.specs.some((_, k) => k !== c.spec && !ks.itemPulse[stageDrill(level, k).itemId] && !ks.itemDone.includes(stageDrill(level, k).itemId))) {
+          // meet every item once at its own comfort before the climb — per item (owner 2026-12-10: an item ahead keeps
+          // climbing on its own and never waits for its sibling): an item met already this session (its own pulse,
+          // itemPulse) climbs on every clean take. (The rung-wide count `meet` was reset by any other stage's entry, so a
+          // rung resumed after another rung met its items again — kl-1-1 held at ♩60 three visits in a row.)
           const from = c.spec;
           ks.meet++;
           ks.itemPulse[d.itemId] = here;
