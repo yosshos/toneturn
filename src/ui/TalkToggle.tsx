@@ -50,8 +50,15 @@ export function useTalk(): [boolean, (on: boolean) => void] {
 
 export function TalkToggle({ lang, compact = false }: { lang: 'he' | 'en'; /** A small icon button for a screen header (practice runs: minimal app chrome). */ compact?: boolean }) {
   const [on, set] = useTalk();
-  // 0.64 (owner): Hebrew has no narration (typed text with a pop), so there is nothing to switch.
-  if ((lang as string) === 'he') return null;
+  // 0.64 (owner): Hebrew has no narration (typed text with a pop), so there is nothing to switch. The header still shows
+  // the reading-mode book the English header has (review 2026-12-10: the two headers matched in every other icon), as a
+  // plain mark, not a button: it says "reading mode" and does nothing when tapped.
+  if ((lang as string) === 'he')
+    return compact ? (
+      <span className="icon-btn hdr-action talk-btn off talk-mark" role="img" aria-label="מצב קריאה" title="מצב קריאה" data-talk="he">
+        <Icon k="book" size={19} />
+      </span>
+    ) : null;
   const label = on ? (lang === 'he' ? 'הקריינית מדברת — לעבור לקריאה' : 'Narrator on — switch to reading') : lang === 'he' ? 'מצב קריאה — להפעיל את הקריינית' : 'Reading mode — turn the narrator on';
   if (compact)
     return (
