@@ -43,6 +43,7 @@ import { nextVisit, type VisitCand } from '../drills/select';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
+import type { LoopBranch } from '../practice/loop';
 import { CHAL_STEP, chalAreaOfInst, chalBeta, chalInstOfId, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalOwnEnd, chalOwnLog, chalOwnOpen, chalSize, type ChalCount, type ChalEpisode, type ChalInst } from '../challenge';
 
 /** I25: a bar played today whose estimate's spread is down to this is settled — learned enough for a challenge. */
@@ -1271,8 +1272,21 @@ export class Bps {
     return { seg: s.id, from, to, takes: 0, secs: 0, streak: 0, misses: 0, narrowed: false, free: 0, freeTakes: 0, freeLeft: false, why };
   }
 
-  /** The next take (mutates the state: a visit may start, a unit may open). `remaining`: seconds left in the session. */
+  /** The branch of SPEC-PRACTICE-LOOP §1.4 the last `next` took (practice/loop.ts; a label, it decides nothing). */
+  branch: LoopBranch = 'N3';
+  /** The next take (mutates the state: a visit may start, a unit may open). `remaining`: seconds left in the session. The
+   *  path it took is named in `branch` (§1.4: N0 the learner's chosen bars, N1 the queue, N2 the session's end run, N3 a
+   *  new visit, N4 an owed untimed pass, N5 the climb on the open visit). */
   next(remaining: number): BpsTake {
+    const s = this.s;
+    const queued = s.queue.length > 0;
+    const chosen = !queued && !s.visit && !!s.chosen?.length;
+    const open = !!s.visit;
+    const t = this.nextTake(remaining);
+    this.branch = queued ? 'N1' : chosen ? 'N0' : !open && t.why === 'end' ? 'N2' : !open ? 'N3' : t.bpm === null ? 'N4' : 'N5';
+    return t;
+  }
+  private nextTake(remaining: number): BpsTake {
     const s = this.s;
     if (s.queue.length) return s.queue[0];
     // the learner's chosen bars ("Practise these bars", choose): each span a visit of its own, before the coach's pick
@@ -1409,6 +1423,20 @@ export class Bps {
 
   /** Record the outcome of the take `next` returned. */
   record(t: BpsTake, o: BpsOutcome): void {
+    const before = { opened: this.st.opened, visit: !!this.s.visit, chal: !!this.s.queue[0]?.chal };
+    this.recordTake0(t, o);
+    // the branches of §1.4's first moment that acted on this take, in their order (labels only)
+    const f: LoopBranch[] = [];
+    if (t.chal || t.own?.kind === 'fast') f.push('A1');
+    else if (!o.clean && t.bpm !== null && before.visit) f.push('A2');
+    if (before.visit && !this.s.visit) f.push('A3');
+    if (!before.chal && this.s.queue[0]?.chal) f.push('A4');
+    if (this.st.opened > before.opened) f.push('A5');
+    this.fired = f;
+  }
+  /** The branches of SPEC-PRACTICE-LOOP §1.4's "after a take" moment the last `record` went through (A1–A5). */
+  fired: LoopBranch[] = [];
+  private recordTake0(t: BpsTake, o: BpsOutcome): void {
     const st = this.st;
     if (!st.sess.vMin) st.sess.vMin = Object.fromEntries(st.est.map((e, b) => [b, e.v]));
     if (t.own?.kind === 'fast') {

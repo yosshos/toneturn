@@ -284,7 +284,7 @@ export interface Task {
   /** 2026-12-08: a task of the trouble spot (PlanState.spot), and which stage. */
   spot?: SpotStage;
   /** 2026-12-08: a task of the balanced scheduler — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode } };
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode } };
 }
 
 /** The trouble spot being worked (2026-12-08). Bars are piece indexes. */
@@ -707,7 +707,7 @@ export function nextTask(s: PlanState): Task | null {
     if (!reviewDue(s, s.day)) return null;
     const end = lastBar(s);
     const whole = s.chunks.find((x) => x.kind === 'join' && x.from === 0 && x.to === end) ?? s.chunks[0];
-    return { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: s.target, ...(s.bps ? { bps: { seg: 'review', why: 'review' as const, zoom: true, ctx: true } } : {}) };
+    return { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: s.target, ...(s.bps ? { bps: { seg: 'review', why: 'review' as const, zoom: true, ctx: true, branch: 'N6' as const } } : {}) };
   }
   if (isBalanced(s)) return balancedTask(s);
   if (s.warm.length) {

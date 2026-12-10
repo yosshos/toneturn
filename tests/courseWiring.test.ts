@@ -675,9 +675,8 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
   courseKeyedLiteral: { re: /\{\s*(?:ear|voice|keys|guitar|bass|drums|piano): [^{}\n]*?, (?:ear|voice|keys|guitar|bass|drums|piano): /g, scope: 'not-audio' },
 };
 /** Reviewed raises above the base ceilings (empty: none). */
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'courseKeyedLiteral', file: 'engine/challenge.ts', to: 1, why: 'SPEC-PRACTICE-LOOP v1.2 §3.6.3: CHAL_NPS_REF, the challenge’s speed scale per instrument (piano 7, guitar 5.5, bass 4.5 nps) — spec data keyed by instrument, not a course check; every lookup goes through the registry (chalInstOfId: a mode reads its main instrument).' },
-];
+// (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
 /** Reviewed new ratchets the base does not have yet (stale once main has them). */

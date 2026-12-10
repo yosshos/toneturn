@@ -19,8 +19,9 @@ import { windowParts, windowsOf } from './pieceDifficulty';
 import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
-import { floorOf, repClean, withFloors, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { floorOf, repClean, reviewDue, withFloors, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 import { ownResolve, type OwnPlan } from '../challenge';
+import { roleOfWhy, stateOfWhy, type LoopDecision, type LoopState } from '../practice/loop';
 
 /** A session's length when the screen does not say (seconds): the visit and spot caps are shares of it. */
 export const BALANCED_SESSION_SEC = 25 * 60;
@@ -358,7 +359,38 @@ export function pieceOwnTask(s: PlanState, task: Task, steps: number): { task: T
 /** What to play next on a balanced plan (pure: the scheduler runs on a copy). */
 export function balancedTask(s: PlanState): Task {
   const eng = engineOf(cloneBps(s.bps!));
-  return taskOf(s, eng.next(remaining(eng.st)));
+  const t = taskOf(s, eng.next(remaining(eng.st)));
+  // SPEC-PRACTICE-LOOP P6: the branch of §1.4 that decided it (a label)
+  return { ...t, bps: { ...t.bps!, branch: eng.branch } };
+}
+
+/** SPEC-PRACTICE-LOOP §1.2: the state a piece's session is in — a pure function of the stored plan and its queue (never a
+ *  stored field): a learned piece is in review on its spaced day and done between; a plan on the scheduler is the state of
+ *  its next take; a backward-chaining plan (the classic coach) is the even climb. */
+export function loopStateOf(s: PlanState): LoopState {
+  if (s.done) return reviewDue(s, s.day) ? 'review' : 'done';
+  if (!isBalanced(s)) return 'even';
+  return pieceDecision(balancedTask(s), s).state;
+}
+
+/**
+ * SPEC-PRACTICE-LOOP P6 (§1.2, §2.2): a piece task named in the loop's words — the state it puts the session in, the take's
+ * role, the branch that decided it, the bars and the tempo. A learned piece's review run is the review state; a task off
+ * the scheduler (backward chaining) is the even climb. Pure; labels only.
+ */
+export function pieceDecision(task: Task, s?: Pick<PlanState, 'chunks'>): LoopDecision {
+  const b = task.bps;
+  const untimed = task.spot === 'free';
+  const zoom = !!b?.zoom;
+  const whole = zoom && task.from === 0 && !!s && task.to === Math.max(...s.chunks.map((c) => c.to));
+  const why = b?.chal ? 'challenge' : b?.why;
+  return {
+    state: task.kind === 'review' ? 'review' : stateOfWhy(why, { untimed, zoom, join: task.kind === 'seam' }),
+    role: roleOfWhy(why, { untimed, zoom, whole }),
+    branch: b?.branch ?? (task.kind === 'review' ? 'N6' : 'N5'),
+    span: [task.from, task.to],
+    bpm: untimed ? null : task.tempo,
+  };
 }
 
 /** The take's per-bar outcome (the take's own per-bar counts; else its worst bar carries the wrong notes). */
