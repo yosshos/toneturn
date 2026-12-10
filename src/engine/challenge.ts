@@ -24,7 +24,7 @@
 // writes it back — mastery/chalBook.ts), chalTrace (which module asked: tests/challengeEverywhere.test.ts) and the sweep's
 // switch chalOff.
 
-import { stepCap } from './drills/tempoRule';
+import { MAELZEL, stepCap } from './drills/tempoRule';
 import { tempoMark } from './drills/isoLatin';
 import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, type InstrumentId } from './registry';
 
@@ -134,6 +134,20 @@ export interface ChalLogEntry {
   /** The click setting and the input path (the calibration's splits). */
   click?: string;
   src?: 'midi' | 'mic';
+  /** §3.7: a self-announced challenge (the learner's own tempo above the coach's ask `ask`, ♩); `pc` is then the evidence's
+   *  own prediction at that tempo. */
+  own?: { ask: number };
+}
+/** §3.7: one take at the learner's own tempo, chosen against suggested (the calibration's record of every choice). */
+export interface OwnLogEntry {
+  at: number;
+  mod: ChalModule;
+  mat: string;
+  /** The coach's ask and the tempo played (♩). */
+  ask: number;
+  bpm: number;
+  k: 'fast' | 'slow';
+  clean: boolean;
 }
 /** The one challenge memory every module shares (§3.6.2 "one gap across modules", §3.6.4 β, §3.6.7 the log). */
 export interface ChalMemory {
@@ -143,16 +157,19 @@ export interface ChalMemory {
   gap: Record<string, { at: number; mod: ChalModule }>;
   /** The newest episodes (at most CHAL_LOG_MAX). */
   log: ChalLogEntry[];
+  /** §3.7: the newest own-tempo takes, chosen against suggested (at most CHAL_LOG_MAX). */
+  own: OwnLogEntry[];
   /** Bumped on every change (the app writes the memory back when it moved). */
   rev: number;
 }
 export const CHAL_LOG_MAX = 200;
-export const chalMem: ChalMemory = { beta: {}, gap: {}, log: [], rev: 0 };
+export const chalMem: ChalMemory = { beta: {}, gap: {}, log: [], own: [], rev: 0 };
 /** Replace the memory (the app's load from the learner-rate book; tests reset it). */
 export function chalMemSet(m: Partial<ChalMemory> | null): void {
   chalMem.beta = { ...(m?.beta ?? {}) };
   chalMem.gap = { ...(m?.gap ?? {}) };
   chalMem.log = [...(m?.log ?? [])].slice(-CHAL_LOG_MAX);
+  chalMem.own = [...(m?.own ?? [])].slice(-CHAL_LOG_MAX);
   chalMem.rev = m?.rev ?? 0;
 }
 export const chalBeta = (area: string): number => chalMem.beta[area]?.b ?? 0;
@@ -415,6 +432,9 @@ export interface ChalEpisode {
   ue?: number;
   click?: string;
   src?: 'midi' | 'mic';
+  /** §3.7: a self-announced challenge at the learner's own tempo (the coach asked `ask` ♩): graded the same, never a
+   *  follow-up (the tempo is the learner's), never a big miss toward CHAL_FAILS (it costs nothing). */
+  own?: { ask: number };
 }
 /** Open an episode from its size. */
 export function chalOpen(sz: ChalSize, x: { module: ChalModule; mat: string; area: string; base: number; target: number; lam: number; st?: number; click?: string; src?: 'midi' | 'mic'; s0?: number }): ChalEpisode {
@@ -494,8 +514,10 @@ export function chalGrade(ep0: ChalEpisode, r: ChalTakeIn): ChalGraded {
   const m = chalMeasures(r);
   const prev = ep.probes[ep.probes.length - 1];
   const ceilOut = (): { m: number; e: number } | undefined => (ep.um !== undefined ? { m: bpmOf(ep.um), e: bpmOf(Math.max(ep.ub, ep.ue ?? ep.ub)) } : undefined);
-  const finish = (g: ChalGradeKind, y: number, big: boolean, extra: Partial<ChalGraded> = {}): ChalGraded => {
+  const finish = (g: ChalGradeKind, y: number, big0: boolean, extra: Partial<ChalGraded> = {}): ChalGraded => {
     ep.probes.push({ u: ep.uc, e: m.e, L: m.L, Nw: m.Nw, g });
+    // (§3.7: an own-tempo take costs nothing — never a big miss toward the day's limit)
+    const big = big0 && !ep.own;
     return { ep, g, done: true, big, y: clamp(y, 0, 1), ...(ep.um !== undefined && !extra.ceil ? { ceil: ceilOut() } : {}), ...extra };
   };
   if (r.clean) {
@@ -516,7 +538,7 @@ export function chalGrade(ep0: ChalEpisode, r: ChalTakeIn): ChalGraded {
     // no error size: a plain bisection between the base and this probe
     noteMiss();
     const uf = (ep.ub + ep.uc) / 2;
-    if (ep.follow >= CHAL_FOLLOW || uf < ep.ub + ep.st - 1e-9 || uf > ep.uc - ep.st + 1e-9) {
+    if (ep.own || ep.follow >= CHAL_FOLLOW || uf < ep.ub + ep.st - 1e-9 || uf > ep.uc - ep.st + 1e-9) {
       ep.ue = Math.max(ep.ue ?? ep.ub, ep.ub);
       return finish('timing', 0, false);
     }
@@ -557,7 +579,7 @@ export function chalGrade(ep0: ChalEpisode, r: ChalTakeIn): ChalGraded {
   noteMiss();
   ep.ue = Math.max(ep.ub, edge);
   const uf = clamp(edge, ep.ub + ep.st, ep.uc - ep.st);
-  if (ep.follow >= CHAL_FOLLOW || ep.uc - ep.st < ep.ub + ep.st - 1e-9 || bpmOf(uf) >= bpmOf(ep.uc) || bpmOf(uf) <= bpmOf(ep.ub)) {
+  if (ep.own || ep.follow >= CHAL_FOLLOW || ep.uc - ep.st < ep.ub + ep.st - 1e-9 || bpmOf(uf) >= bpmOf(ep.uc) || bpmOf(uf) <= bpmOf(ep.ub)) {
     return finish('near', (edge - ep.ub) / firstJump, false);
   }
   ep.probes.push({ u: ep.uc, e: m.e, L: m.L, Nw: m.Nw, g: 'near' });
@@ -593,6 +615,7 @@ export function chalClose(ep: ChalEpisode, g: ChalGraded, now: number): ChalLogE
     ...(ep.sMeasured ? { s: Math.round(ep.s * 1000) / 1000 } : {}),
     ...(ep.click ? { click: ep.click } : {}),
     ...(ep.src ? { src: ep.src } : {}),
+    ...(ep.own ? { own: { ask: Math.round(ep.own.ask) } } : {}),
   };
   chalMem.log = [...chalMem.log, entry].slice(-CHAL_LOG_MAX);
   chalBump();
@@ -659,3 +682,110 @@ export const chalLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === '
 export const chalFollowLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `שוב קצת לאט יותר: ${tempoMark(bpm, lang)}` : `Again a little slower: ${tempoMark(bpm, lang)}`);
 /** The chip/line of a challenge or a follow-up. */
 export const chalLine = (bpm: number, follow: boolean, lang: 'he' | 'en'): string => (follow ? chalFollowLabel(bpm, lang) : chalLabel(bpm, lang));
+
+// ------------------------------------------------------------------------------------------------ §3.7 own tempo
+// The learner's own tempo (owner 2026-12-10): one `− ♩ +` control in every module, kept as a number of metronome marks
+// above (+) or below (−) the coach's ask. One resolver (ownResolve) for every module; faster than the coach is a
+// self-announced challenge (chalOwnOpen: §3.6.4's grading, no follow-up, no big miss, the CHAL_GAP spacing but not the
+// hazard's episode: chalOwnEnd); slower is practice only (the modules' `own: 'slow'` path). Every own take is logged.
+
+/** The lowest own tempo (the metronome's lowest mark). */
+export const OWN_MIN = MAELZEL[0];
+/** `steps` metronome marks away from `bpm` (+ above, − below; off the grid the first mark past it counts as one). */
+export function ownMarks(bpm: number, steps: number): number {
+  let b = bpm;
+  for (let i = 0; i < Math.abs(steps); i++) {
+    const m = steps > 0 ? MAELZEL.find((x) => x > b + 0.5) : [...MAELZEL].reverse().find((x) => x < b - 0.5);
+    if (m === undefined) break;
+    b = m;
+  }
+  return b;
+}
+/** The highest own tempo: 120 % of the module's one target (the strip's; the challenge cap's), and a module's hard top. */
+export const ownTop = (target: number, cap?: number): number => Math.min(target > 0 ? CHAL_CAP * target : Infinity, cap && cap > 0 ? cap : Infinity);
+export type OwnKind = 'coach' | 'measure' | 'fast' | 'slow';
+export interface OwnIn {
+  /** The coach's ask (♩, as played). */
+  coach: number;
+  /** The learner's choice: marks above (+) or below (−) the coach's ask; 0 = the coach's tempo. */
+  steps: number;
+  /** The module's one target (♩, in the played note value) and its hard top (Encore's goal). */
+  target: number;
+  cap?: number;
+  /** A plain working take (timed, not a probe, warm-up, challenge, follow-up or variation): only these take an own tempo. */
+  plain: boolean;
+  /** A measuring take is due: the coach's tempo is used, and one line says so. */
+  measuring?: boolean;
+}
+export interface OwnPlan {
+  /** The take's tempo (♩). */
+  bpm: number;
+  kind: OwnKind;
+  /** The cap held the choice down. */
+  capped: boolean;
+  /** `+` and `−` can move (the control's buttons). */
+  up: boolean;
+  down: boolean;
+}
+/** §3.7: the take's tempo and kind from the coach's ask and the learner's marks (every module). */
+export function ownResolve(o: OwnIn): OwnPlan {
+  const top = ownTop(o.target, o.cap);
+  const at = (k: number): number => {
+    let b = ownMarks(o.coach, k);
+    if (k > 0 && b > top + 1e-6) b = Math.max(o.coach, [...MAELZEL].reverse().find((x) => x <= top + 1e-6) ?? o.coach);
+    return b;
+  };
+  const cur = at(o.steps);
+  const up = at(o.steps + 1) > cur + 0.5;
+  const down = at(o.steps - 1) < cur - 0.5;
+  const capped = o.steps > 0 && ownMarks(o.coach, o.steps) > top + 1e-6;
+  if (!o.steps || !o.plain) return { bpm: o.coach, kind: 'coach', capped: false, up, down };
+  if (o.measuring) return { bpm: o.coach, kind: 'measure', capped: false, up, down };
+  const kind: OwnKind = cur > o.coach + 0.5 ? 'fast' : cur < o.coach - 0.5 ? 'slow' : 'coach';
+  return { bpm: kind === 'coach' ? o.coach : cur, kind, capped, up, down };
+}
+/** The note a measuring take shows when the learner's own tempo waits (one line). */
+export const ownMeasureLine = (lang: 'he' | 'en'): string => (lang === 'he' ? 'טייק מדידה: בקצב של המאמן.' : "Measuring take: the coach's tempo.");
+
+/** §3.7: a self-announced challenge at `bpm` (♩) over the coach's ask `base`: sized by the shared size (its Δ_E, Δ_M and
+ *  ν_eff go in the log), its aimed chance the evidence's own prediction at that tempo, p = σ((μ − u)/w_eff). */
+export function chalOwnOpen(x: { module: ChalModule; mat: string; area: string; base: number; bpm: number; target: number; mu: number; sigma: number; nps: number; lam: number; inst?: ChalInst; pace?: number; beta?: number; st?: number; click?: string; src?: 'midi' | 'mic' }): ChalEpisode {
+  const T = x.target > 0 ? x.target : x.bpm;
+  const sz = chalSize({ base: x.base, target: T, mu: x.mu, sigma: x.sigma, nps: x.nps, lam: x.lam, inst: x.inst, pace: x.pace, beta: x.beta, st: x.st });
+  const u = Math.log(x.bpm / T);
+  const wEff = Math.sqrt(CHAL_W * CHAL_W + (3 / (Math.PI * Math.PI)) * x.sigma * x.sigma);
+  const p = clamp(1 / (1 + Math.exp(-(x.mu - u) / wEff)), 0.05, 0.95);
+  const ep = chalOpen({ ...sz, bpm: x.bpm, u, pc: p }, { module: x.module, mat: x.mat, area: x.area, base: x.base, target: T, lam: x.lam, st: x.st, click: x.click, src: x.src });
+  return { ...ep, own: { ask: x.base } };
+}
+/** §3.7: an own-tempo episode ended — the CHAL_GAP spacing counts from here (per module and across modules per material),
+ *  the hazard's episode does not (no `had`, its clock unmoved). */
+export function chalOwnEnd(ch: ChalCount, takes: number, mat?: string, module?: ChalModule, wall?: number): void {
+  ch.lastAt = Math.max(ch.lastAt, takes);
+  if (mat && module) {
+    chalMem.gap = { ...chalMem.gap, [mat]: { at: wall ?? Date.now(), mod: module } };
+    const keys = Object.keys(chalMem.gap);
+    if (keys.length > 300) delete chalMem.gap[keys[0]];
+    chalBump();
+  }
+}
+/** An episode ended, the own or the coach's way. */
+export function chalEndEp(ep: ChalEpisode, ch: ChalCount, takes: number, now: number, mat?: string, module?: ChalModule, wall?: number): void {
+  if (ep.own) chalOwnEnd(ch, takes, mat, module, wall ?? now);
+  else chalEnd(ch, takes, now, mat, module, wall);
+}
+/** §3.7: one own-tempo take logged, chosen against suggested. */
+export function chalOwnLog(e: OwnLogEntry): void {
+  chalMem.own = [...chalMem.own, { ...e, ask: Math.round(e.ask), bpm: Math.round(e.bpm) }].slice(-CHAL_LOG_MAX);
+  chalBump();
+}
+/** The own tempo's lines: the chip before the take and the line after a faster one. */
+export const ownLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `הקצב שלכם: ${tempoMark(bpm, lang)}` : `Your tempo: ${tempoMark(bpm, lang)}`);
+export const ownAfterLine = (clean: boolean, bpm: number, back: number, lang: 'he' | 'en'): string =>
+  clean
+    ? lang === 'he'
+      ? `נקי ב־${tempoMark(bpm, lang)}, בקצב שלכם.`
+      : `Clean at ${tempoMark(bpm, lang)}, your tempo.`
+    : lang === 'he'
+      ? `מהיר מדי בינתיים — שום דבר לא ירד. המאמן נשאר ב־${tempoMark(back, lang)}.`
+      : `Too fast for now — nothing lost. The coach stays at ${tempoMark(back, lang)}.`;

@@ -21,7 +21,7 @@ import { drillInst, type TierInst } from './tierBounds';
 import { stretchSwitches } from './switchMeasure';
 import { stageKnown } from './achievement';
 import { cleanAt, reachedOf } from './reached';
-import { stepCap } from './tempoRule';
+import { MAELZEL, stepCap } from './tempoRule';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 export type StageKind = 'coord' | 'speed';
@@ -316,7 +316,8 @@ export function playOf(drill: Drill, nps: number, sub = true, noQuarters = false
 }
 
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi sit on them. */
-export const MAELZEL = [40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 126, 132, 138, 144, 152, 160, 168, 176, 184, 192, 200, 208];
+// (the list lives in tempoRule.ts, a leaf the shared challenge module reads too: SPEC-PRACTICE-LOOP §3.7's own-tempo marks)
+export { MAELZEL };
 
 /** A ♩ on the metronome marks (U11): the mark at or below it (below ♩40: itself, rounded). */
 export function snapDown(bpm: number): number {
