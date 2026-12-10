@@ -12,6 +12,14 @@ import type { Piece, PieceNote } from '../src/engine/piece/score';
 import { chunkDrill } from '../src/engine/piece/toDrill';
 import { expTimeMs } from '../src/engine/drills/analyze';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
+import { analyzeTake } from '../src/engine/drills/analyze';
+import { withoutRepeats } from '../src/engine/piece/repeats';
+import type { PieceBar } from '../src/engine/piece/score';
+import { initPlan } from '../src/engine/piece/coach';
+import { flowTask, initFlow, meet } from '../src/engine/piece/stages';
+import { pieceTake } from '../src/engine/piece/take';
+import { PIANO } from '../src/engine/piece/instrument';
+import { estimateWhy } from '../src/engine/piece/pieceDifficulty';
 
 const DAY = (d: number, h = 10) => new Date(Date.UTC(2026, 10, 1 + d, h)).toISOString();
 const run = (d: number, u: number, o: Partial<RepLog> = {}, h = 10): RepLog => ({ at: DAY(d, h), chunk: 'all', tempo: Math.round(100 * u), acc: 1, clean: true, from: 0, to: 15, u, ...o });
@@ -159,5 +167,61 @@ describe('rr-variants under the flexible judge (P7, carried from P6)', () => {
     const fa = acceptFlex(p, 0, d.notes, played, fx);
     expect(fa.accepted).toBe(0);
     expect(fa.acc).toBe(fx.acc);
+  });
+});
+
+// ---------------------------------------------------------------- §2.8 a full run without the repeats counts too
+
+/** Bars in playing order: [printed number, written index, notes [midi, start, dur], signs]. */
+function played(bars: [string, number, [number, number, number][], PieceBar['rep']?][]): Piece {
+  const notes: PieceNote[] = bars.flatMap(([, , ns], b) => ns.map(([midi, s, dur]) => ({ midi, start: b * 4 + s, dur, bar: b, hand: 'R' as const })));
+  return { title: 'R', bars: bars.map(([number, w, , rep], b) => ({ number, w, start: b * 4, beats: 4, sig: [4, 4] as [number, number], ...(rep ? { rep } : {}) })), notes, fifths: 0, source: 'musicxml' };
+}
+const q = (m: number): [number, number, number][] => [[m, 0, 1], [m + 2, 1, 1], [m + 4, 2, 1], [m + 5, 3, 1]];
+
+describe('withoutRepeats (§2.8, P7)', () => {
+  it('|: A :| B → A B; the bars map back to the full piece, re-timed, no repeat signs left', () => {
+    const p = played([['1', 0, q(60), { start: true }], ['2', 1, q(62), { end: true }], ['1', 0, q(60), { start: true }], ['2', 1, q(62), { end: true }], ['3', 2, q(64)]]);
+    const r = withoutRepeats(p)!;
+    expect(r.map).toEqual([0, 1, 4]);
+    expect(r.piece.bars.map((b) => [b.number, b.start])).toEqual([['1', 0], ['2', 4], ['3', 8]]);
+    expect(r.piece.bars.every((b) => !b.rep)).toBe(true);
+    expect(r.piece.notes.filter((n) => n.bar === 2).map((n) => [n.midi, n.start])).toEqual([[64, 8], [66, 9], [68, 10], [69, 11]]);
+  });
+  it('a 1st ending is left out, the 2nd kept', () => {
+    const p = played([['1', 0, q(60), { start: true }], ['2', 1, q(62), { end: true, ending: [1] }], ['1', 0, q(60), { start: true }], ['3', 2, q(64), { ending: [2] }]]);
+    expect(withoutRepeats(p)!.map).toEqual([0, 3]);
+  });
+  it('no repeat → null; a jump back with no written repeat end (a da capo) → null', () => {
+    expect(withoutRepeats(played([['1', 0, q(60)], ['2', 1, q(62)]]))).toBeNull();
+    expect(withoutRepeats(played([['1', 0, q(60), { start: true }], ['2', 1, q(62)], ['1', 0, q(60)]]))).toBeNull();
+  });
+  it('through the one take path: the run without repeats is logged as the whole piece and counts as a run', () => {
+    const p = played([['1', 0, q(60), { start: true }], ['2', 1, q(62), { end: true }], ['1', 0, q(60), { start: true }], ['2', 1, q(62), { end: true }], ['3', 2, q(64)]]);
+    const r = withoutRepeats(p)!;
+    const BPM = 60;
+    const plan = initPlan(p, { target: BPM }, '2026-12-10');
+    const flow = meet(initFlow(p, plan, 'strict'));
+    const ft0 = flowTask(plan, flow, p);
+    const d = chunkDrill(r.piece, 'x', 0, r.piece.bars.length - 1, BPM);
+    const ft = { ...ft0, task: { ...ft0.task!, from: 0, to: r.piece.bars.length - 1, tempo: BPM, kind: 'review' as const }, pre: undefined, memory: undefined };
+    const notes = exact(d, BPM);
+    const m = { ...analyzeTake(d, BPM, notes, { latencyMs: 0, velMin: 20, velMax: 110 }), src: 'midi' as const };
+    const out = pieceTake({ p: r.piece, plan, flow, ft, drill: d, m, played: notes, cal: { latencyMs: 0, velMin: 20, velMax: 110 }, inst: PIANO, src: 'midi', bpm: BPM, flexible: false, lang: 'en', now: new Date('2026-12-10T10:00:00Z'), day: '2026-12-10', noRep: { map: r.map, to: p.bars.length - 1 } });
+    expect(out.kind).toBe('rep');
+    expect(out.clean).toBe(true);
+    const e = out.plan.log[out.plan.log.length - 1];
+    expect([e.from, e.to]).toEqual([0, 4]);
+    // the same run on a second day, cold → learned (one "learned" rule, with or without the repeats)
+    const out2 = pieceTake({ p: r.piece, plan: out.plan, flow: out.flow, ft, drill: d, m, played: notes, cal: { latencyMs: 0, velMin: 20, velMax: 110 }, inst: PIANO, src: 'midi', bpm: BPM, flexible: false, lang: 'en', now: new Date('2026-12-11T10:00:00Z'), day: '2026-12-11', noRep: { map: r.map, to: p.bars.length - 1 } });
+    expect(repStateOf(out2.plan, { level: 1, verified: true, now: '2026-12-11T12:00:00Z' }).state).not.toBe('learning');
+  });
+});
+
+describe('estimateWhy (§6 "≈ Level N (estimated) · Why?")', () => {
+  it('names the speed part of a fast one-hand run piece, and nothing for an empty one', () => {
+    const fast = played(Array.from({ length: 8 }, (_, b) => [String(b + 1), b, Array.from({ length: 16 }, (_, k): [number, number, number] => [60 + ((k * 2) % 12), k * 0.25, 0.25])] as [string, number, [number, number, number][]]));
+    expect(estimateWhy(fast, 160)).toContain('tempo');
+    expect(estimateWhy({ ...fast, notes: [] }, 160)).toEqual([]);
   });
 });

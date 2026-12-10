@@ -165,3 +165,88 @@ export function repeatLabel(p: Piece, from: number, to: number, lang: 'en' | 'he
   const plain = from === to ? `${he ? 'תיבה' : 'bar'} ${nm(from)}` : `${he ? 'תיבות' : 'bars'} ${nm(from)}–${nm(to)}`;
   return he ? `${plain}, ${n === 2 ? 'פעם שנייה' : `פעם ${n}`}` : `${plain}, ${ordEn(n)} time`;
 }
+
+/**
+ * SPEC-REPERTOIRE-READING §2.8 (P7, carried from P6): a full run played WITHOUT the repeats counts like one with them
+ * (ABRSM: repeats are not played unless asked). The piece as played without its repeats: each written bar once (its
+ * first played copy), a 1st ending left out (a volta run that ends in a jump back), the 2nd ending kept; the bars
+ * re-timed one after the other, the notes, ornaments and pedal moved with their bars, the repeat signs dropped.
+ * `map[k]` = the full piece's bar index of bar k (a real bar of the full piece, so a take's bar results map back).
+ * Null when the piece has no repeat, or when leaving the repeats out is not a plain cut (a jump back that is no
+ * written repeat, e.g. a da capo: those stay as written).
+ */
+export function withoutRepeats(p: Piece): { piece: Piece; map: number[] } | null {
+  const { jumps } = info(p);
+  const backs = jumps.filter((j) => j.back);
+  if (!backs.length) return null;
+  const written = p.bars.some((b) => b.rep);
+  // a jump back with written signs must come from a written repeat end (a da capo / dal segno has none)
+  if (written && backs.some((j) => !p.bars[j.at]?.rep?.end)) return null;
+  const skip = new Set<number>();
+  // a volta run (consecutive bars with ending numbers) that ends in a jump back is a 1st ending
+  for (let k = 0; k < p.bars.length; ) {
+    if (!p.bars[k].rep?.ending) {
+      k++;
+      continue;
+    }
+    let e = k;
+    while (e + 1 < p.bars.length && p.bars[e + 1].rep?.ending && !jumps.some((j) => j.at === e)) e++;
+    if (backs.some((j) => j.at === e)) for (let i = k; i <= e; i++) skip.add(i);
+    k = e + 1;
+  }
+  // no written signs: the written bars a forward jump skips on the second time are the 1st ending
+  if (!written)
+    for (const j of jumps.filter((x) => !x.back)) {
+      const a = writtenAt(p.bars, j.at);
+      const c = writtenAt(p.bars, j.at + 1);
+      if (a === null || c === null) continue;
+      p.bars.forEach((_, k) => {
+        const w = writtenAt(p.bars, k);
+        if (w !== null && w > a && w < c) skip.add(k);
+      });
+    }
+  const first = firstCopies(p);
+  const map = p.bars.map((_, k) => k).filter((k) => first[k] === k && !skip.has(k));
+  if (!map.length || map.length >= p.bars.length) return null;
+  // the kept bars must run forward in written order (a plain cut)
+  for (let i = 1; i < map.length; i++) {
+    const a = writtenAt(p.bars, map[i - 1]);
+    const c = writtenAt(p.bars, map[i]);
+    if (a !== null && c !== null && c <= a) return null;
+  }
+  const at = new Map<number, number>();
+  const shift = new Map<number, number>();
+  let t = 0;
+  const bars = map.map((k, i) => {
+    const b = p.bars[k];
+    at.set(k, i);
+    shift.set(k, t - b.start);
+    const nb: PieceBar = { ...b, start: t };
+    delete nb.rep;
+    t += b.beats;
+    return nb;
+  });
+  const barOfBeat = (beat: number) => p.bars.findIndex((b) => beat >= b.start - 1e-6 && beat < b.start + b.beats - 1e-6);
+  const notes = p.notes.filter((n) => at.has(n.bar)).map((n) => ({ ...n, start: n.start + shift.get(n.bar)!, bar: at.get(n.bar)! }));
+  const moved = <T extends { beat: number }>(x: T): T | null => {
+    const k = barOfBeat(x.beat);
+    return k >= 0 && at.has(k) ? { ...x, beat: x.beat + shift.get(k)! } : null;
+  };
+  const ornaments = p.ornaments?.map(moved).filter((x): x is NonNullable<typeof x> => !!x);
+  // a pedal span moves with the bar it starts in, cut where the kept bars stop running on
+  const pedal = p.pedal?.flatMap((s) => {
+    const k = barOfBeat(s.start);
+    if (k < 0 || !at.has(k)) return [];
+    const off = shift.get(k)!;
+    let end = s.end;
+    for (let j = k; j < p.bars.length && p.bars[j].start < s.end - 1e-6; j++) {
+      if (!at.has(j) || shift.get(j) !== off) {
+        end = Math.min(end, p.bars[j].start);
+        break;
+      }
+    }
+    return end > s.start ? [{ start: s.start + off, end: end + off }] : [];
+  });
+  const piece: Piece = { ...p, bars, notes, ...(ornaments ? { ornaments } : {}), ...(pedal ? { pedal } : {}) };
+  return { piece, map };
+}

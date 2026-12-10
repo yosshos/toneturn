@@ -16,7 +16,7 @@ import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { SPOT_LINES } from '../engine/drills/coachPhrases';
 import { barLabel, chunkDrill } from '../engine/piece/toDrill';
 import { readingTierOfDrill } from '../engine/measure/readingTier';
-import { hasJump, passOf, repeatStyleFor } from '../engine/piece/repeats';
+import { hasJump, passOf, repeatStyleFor, withoutRepeats } from '../engine/piece/repeats';
 import { continuePieces as continueRows, type ContinueRow } from '../engine/piece/continue';
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { shadowDiag } from './diagSite';
@@ -58,7 +58,7 @@ import { catalogueText, clsName, courseOfInstrument, ladderOf, levelWord, librar
 import { timingOf } from '../engine/piece/teacherMarks';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
-import { Button, Card } from './kit';
+import { Button, Card, Chip } from './kit';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
@@ -768,7 +768,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
-  const p = sp.piece;
+  /** The piece as written out (the plan's bars); `p` below is the piece the current take plays (P7: a full run may leave
+   *  the repeats out). */
+  const pFull = sp.piece;
   const lib = sp.libId ? libraryItem(sp.libId) : undefined;
   // the instrument adapter (piece/instrument.ts): input + grading, notation, its parts' names — the coach is shared
   const inst = pieceInstrument(sp.instrument ?? lib?.instrument);
@@ -788,7 +790,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   useEffect(() => {
     onRates?.((b) => paceOf(b, rateArea, localDay(new Date())).book);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [flow, setFlow] = useState<FlowState>(() => flowFor(p, sp.plan, sp.flow, lib?.timing ?? 'strict'));
+  const [flow, setFlow] = useState<FlowState>(() => flowFor(pFull, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
   /** What the last take did against the score (one line; null on a clean take). */
   const [issue, setIssue] = useState<string | null>(null);
@@ -848,14 +850,23 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   useEffect(() => {
     if (round) clearRoundIntent();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const ft0 = flowTask(plan, flow, p);
+  const ft0 = flowTask(plan, flow, pFull);
   const roundTask = useMemo((): Task | null => {
     if (!round) return null;
     const end = plan.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').reduce((m, c) => Math.max(m, c.to), 0);
     const whole = plan.chunks.find((c) => c.kind === 'join' && c.from === 0 && c.to === end) ?? plan.chunks[0];
     return whole ? { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: Math.max(floorOf(plan, { from: 0, to: end }), Math.ceil((round.u ?? 1) * plan.target)) } : null;
   }, [round, plan.chunks, plan.target]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ft: FlowTask = round && roundGo && roundTask ? { stage: 'review', task: roundTask } : ft0;
+  const ftRaw: FlowTask = round && roundGo && roundTask ? { stage: 'review', task: roundTask } : ft0;
+  // SPEC-REPERTOIRE-READING §2.8 (P7): a full run with or without the repeats both count — the learner's choice, on a run
+  // of the whole piece only (not a probe, a hands-separate pass or a memory step); the click, the cursor and the judge
+  // follow the piece without them, and the take is recorded as the full run it is (take.ts noRep)
+  const nr = useMemo(() => withoutRepeats(pFull), [pFull]);
+  const [noRep, setNoRep] = useState(false);
+  const fullRun = !!ftRaw.task && !ftRaw.pre && !ftRaw.memory && ftRaw.task.from === 0 && ftRaw.task.to >= pFull.bars.length - 1;
+  const nrOn = noRep && fullRun && !!nr;
+  const p = nrOn ? nr!.piece : pFull;
+  const ft: FlowTask = nrOn ? { ...ftRaw, task: { ...ftRaw.task!, from: 0, to: nr!.piece.bars.length - 1 } } : ftRaw;
   const task = ft.task;
   // §2.7 / §6 the piece's repertoire line, and §6.1 (3) the soft line when it fills nothing new
   const repLines = useMemo(() => repPageLines({ ...sp, plan }, lang), [sp, plan, lang]);
@@ -1373,7 +1384,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     // Level 4 only (W6) and the plan's repertoire cache follows every take
     const repCtx = repCtxOf({ ...sp, plan });
     // §2.8 the judge: the learner's hand span, the record's edition variants, voicing only where the piece is tagged
-    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: repCtx.level, repCtx, handSpan: settings.handSpan ?? null, variants: lib?.variants ?? null, voicing: !!lib?.technique.includes('voicing') });
+    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: repCtx.level, repCtx, handSpan: settings.handSpan ?? null, variants: lib?.variants ?? null, voicing: !!lib?.technique.includes('voicing'), noRep: nrOn ? { map: nr!.map, to: pFull.bars.length - 1 } : null });
     if (out.kind === 'void') {
       // 2026-12-08: a take hardly played (a stray start) is not a take: nothing recorded, and the next one waits for the
       // player (a note or Play starts it; no count-in by itself)
@@ -1721,6 +1732,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 </>
               )}
             </span>
+            {fullRun && nr && !paused && (
+              <Chip on={noRep} onClick={() => !running && setNoRep((x) => !x)} data-piece-norep={noRep ? '1' : '0'}>
+                {he ? 'בלי חזרות' : 'No repeats'}
+              </Chip>
+            )}
             {/* 2026-12-08: the trouble spot's untimed pass is an offer — one tap goes straight to the loop in time; playing
                 starts the untimed pass (hands-free) */}
             {task.spot === 'free' && !paused && (
