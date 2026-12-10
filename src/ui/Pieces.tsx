@@ -1839,7 +1839,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
             </p>
           )}
           {(issue || (missBar && !running && marks)) && (
-            <p className="pc-issue" data-piece-issue="1" dir="auto">
+            <p className={issue ? 'pc-issue' : 'field-hint pc-barcmp'} {...(issue ? { 'data-piece-issue': '1' } : {})} dir="auto">
               {issue}
               {missBar && !running && marks && (() => {
                 // the bar as written, then what the take played in it (the wrong notes as played, the missed ones left out)
