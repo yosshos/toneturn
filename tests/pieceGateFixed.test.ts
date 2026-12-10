@@ -26,3 +26,22 @@ describe('piece gate: the new-bars target holds still within a session', () => {
     expect(new Set(needs).size).toBe(1);
   });
 });
+
+describe('piece tempo: a session never stalls at the cap', () => {
+  it('after the session opened its share of new parts, clean takes raise the tempo past 80% of the target', () => {
+    const eng = new Bps(units, [0, 32], 96, BPS_TUNED);
+    eng.st.opened = 4;
+    for (let b = 0; b <= 15; b++) eng.st.est[b] = { ...eng.st.est[b], mu: Math.log(0.8), v: 0.004 };
+    eng.st.sess.openedThisSession = 2;
+    const notes: Record<number, number> = {};
+    for (let b = 0; b < 32; b++) notes[b] = 4;
+    let top = 0;
+    for (let n = 0; n < 40; n++) {
+      const t = eng.next(1200);
+      if (t.bpm) top = Math.max(top, t.bpm);
+      eng.record(t, { barErrors: {}, barNotes: notes, acc: 1, clean: true, dur: 20 });
+    }
+    // the 12-10 engine stalled near the cap (top ♩83 here, ♩77 in the owner's session); the open part climbs on
+    expect(top).toBeGreaterThanOrEqual(87);
+  });
+});

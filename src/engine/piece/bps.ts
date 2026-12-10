@@ -671,7 +671,10 @@ export class Bps {
   }
   /** The goal of the gap and of the visits: the level cap while units are locked, else the target. */
   goal(): number {
-    return this.st.opened < this.st.units.length ? Math.min(0, this.cfg.eOpen + this.cfg.capAbove) : 0;
+    // owner 2026-12-10 (In May, stuck at ♩77 = 80% for a whole session): once this session's share of new parts is used,
+    // nothing new can open today, so the cap no longer protects new material: the open part climbs toward the target
+    const capped = this.st.opened < this.st.units.length && this.st.sess.openedThisSession < this.knobs.newMax;
+    return capped ? Math.min(0, this.cfg.eOpen + this.cfg.capAbove) : 0;
   }
   private isCtx(from: number, to: number, seg?: Seg): boolean {
     if (seg?.kind === 'join') return this.cfg.joinCtx;
