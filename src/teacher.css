@@ -483,6 +483,14 @@ button.mc-card:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .su-title small { color: var(--ink-dim); font-size: 0.8rem; }
 .su-preview { border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: 10px; background: var(--card); max-height: 200px; overflow: auto; }
 .su-scope { justify-self: start; }
+/* SPEC-MYSONG-IMPORT P3: the part and movement pickers (one label, a wrapping chip row, a hint) */
+.su-pickrow { display: grid; gap: 6px; min-width: 0; }
+.su-label { font-size: 0.85rem; color: var(--ink-dim); }
+.su-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.su-chips .chip { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; min-height: 36px; padding: 6px 12px; text-align: start; }
+.su-chips .chip bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.su-role { font-size: 0.74rem; opacity: 0.8; white-space: nowrap; }
+.su-pickrow select { width: 100%; }
 .su-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 .su-row { display: grid; gap: 4px; font-size: 0.85rem; color: var(--ink-dim); }
 .su-row select { width: 100%; }

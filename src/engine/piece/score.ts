@@ -693,7 +693,10 @@ export function playOrder(bars: OrderBar[]): { order: number[]; via: (JumpVia | 
     via.push(next);
     next = undefined;
     const n = taken.get(i) ?? 0;
-    if (b.repeatEnd && !returning && n < Math.max(2, b.times ?? 2) - 1) {
+    // a repeat at the end of an ending goes back while a later ending of its group is still to come (|1. :|2. :|3.);
+    // a plain repeat goes back `times` − 1 times
+    const again = b.ending ? pass < lastOf[i] : n < Math.max(2, b.times ?? 2) - 1;
+    if (b.repeatEnd && !returning && again) {
       taken.set(i, n + 1);
       pass++;
       inEnding = false;

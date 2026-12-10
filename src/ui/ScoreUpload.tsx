@@ -4,10 +4,12 @@
 // (ui/Pieces.tsx, the range becomes the piece's practice range) or the teacher's assign form (ui/TeacherLoop.tsx, which
 // adds only the assignment fields and stores the score through the teacher score RPCs).
 // PDF: there is no in-app OMR yet — the copy says so plainly.
+// SPEC-MYSONG-IMPORT P3: the file is read in a worker with a timeout; a file with several parts gets the part picker (one
+// part, or two as right / left hand), an MXL with several scores the movement picker. Both re-read the same bytes.
 
-import { useState, type ReactNode } from 'react';
-import type { Piece } from '../engine/piece/score';
-import { readScoreReport, SCORE_ACCEPT, type ScoreReport, type Skipped } from '../engine/piece/importFile';
+import { useRef, useState, type ReactNode } from 'react';
+import type { PartInfo, Piece } from '../engine/piece/score';
+import { readScoreOffThread, SCORE_ACCEPT, type ReadOptions, type ScoreReport, type Skipped } from '../engine/piece/importFile';
 import { sectionOf } from '../engine/piece/teacherScore';
 import { PIECE_INSTRUMENTS, pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { INSTRUMENT_NAME } from '../engine/instrumentRanges';
@@ -40,22 +42,34 @@ export const newPick = (piece: Piece, instrument: PieceInstrumentId): ScorePick 
 const clampBpm = (n: number) => Math.max(30, Math.min(240, Math.round(n)));
 
 const TX = {
-  en: { up: 'Upload a score', again: 'Another file', formats: 'MusicXML, MXL or MIDI. PDF later.', bad: 'This file could not be read', pdf: 'PDF is not supported yet. Export MusicXML from MuseScore, Sibelius, Finale or Dorico.', big: 'This score is too large.', long: 'The score is too long for the coach (max 1,500 bars).', notRead: 'Not read yet:', whole: 'Whole piece', some: 'Some bars', from: 'From bar', to: 'To bar', inst: 'Instrument', target: 'Target tempo', bars: 'bars', tap: 'Tap a bar to start there, tap again to end.' },
-  he: { up: 'להעלות תווים', again: 'קובץ אחר', formats: 'MusicXML, ‏MXL או MIDI. ‏PDF בהמשך.', bad: 'לא ניתן לקרוא את הקובץ', pdf: 'עדיין אין תמיכה ב־PDF. אפשר לייצא MusicXML ממיוזסקור, סיבליוס, פינאלה או דוריקו.', big: 'התווים גדולים מדי.', long: 'התווים ארוכים מדי למאמן (עד 1,500 תיבות).', notRead: 'עוד לא נקרא:', whole: 'כל היצירה', some: 'חלק מהתיבות', from: 'מתיבה', to: 'עד תיבה', inst: 'כלי', target: 'טמפו יעד', bars: 'תיבות', tap: 'נגיעה בתיבה מתחילה שם, נגיעה נוספת מסיימת.' },
+  en: { up: 'Upload a score', again: 'Another file', formats: 'MusicXML, MXL or MIDI. PDF later.', bad: 'This file could not be read', pdf: 'PDF is not supported yet. Export MusicXML from MuseScore, Sibelius, Finale or Dorico.', big: 'This score is too large.', long: 'The score is too long for the coach (max 1,500 bars).', notRead: 'Not read yet:', whole: 'Whole piece', some: 'Some bars', from: 'From bar', to: 'To bar', inst: 'Instrument', target: 'Target tempo', bars: 'bars', tap: 'Tap a bar to start there, tap again to end.', slow: 'This file took too long to read.', part: 'Part', second: 'With', none: 'None', movement: 'Movement', partN: 'Part' },
+  he: { up: 'להעלות תווים', again: 'קובץ אחר', formats: 'MusicXML, ‏MXL או MIDI. ‏PDF בהמשך.', bad: 'לא ניתן לקרוא את הקובץ', pdf: 'עדיין אין תמיכה ב־PDF. אפשר לייצא MusicXML ממיוזסקור, סיבליוס, פינאלה או דוריקו.', big: 'התווים גדולים מדי.', long: 'התווים ארוכים מדי למאמן (עד 1,500 תיבות).', notRead: 'עוד לא נקרא:', whole: 'כל היצירה', some: 'חלק מהתיבות', from: 'מתיבה', to: 'עד תיבה', inst: 'כלי', target: 'טמפו יעד', bars: 'תיבות', tap: 'נגיעה בתיבה מתחילה שם, נגיעה נוספת מסיימת.', slow: 'קריאת הקובץ ארכה יותר מדי.', part: 'חלק', second: 'יחד עם', none: 'בלי', movement: 'פרק', partN: 'חלק' },
 };
 
-/** SPEC-MYSONG-IMPORT P1: what the reader left out, a few words each (the import never fails for these). */
+/** SPEC-MYSONG-IMPORT P1 / P3: what the reader could not follow, a few words each (the import never fails for these). */
 const SKIP_TEXT: Record<Skipped, { en: string; he: string }> = {
-  parts: { en: 'parts after the first two', he: 'חלקים אחרי השניים הראשונים' },
-  tab: { en: 'the TAB staff', he: 'שורת הטאבים' },
-  jumps: { en: 'D.C. / D.S. / Coda jumps (played as written)', he: 'קפיצות D.C. / D.S. / קודה (מנוגן כפי שכתוב)' },
-  cue: { en: 'cue notes', he: 'תווי רמז' },
+  jumps: { en: 'a D.S. or To Coda with no sign to jump to (played as written)', he: 'D.S. או To Coda בלי סימן לקפוץ אליו (מנוגן כפי שכתוב)' },
   'bad-notes': { en: 'notes that could not be used', he: 'תווים שאי אפשר להשתמש בהם' },
 };
-export function skippedLine(r: Pick<ScoreReport, 'skipped' | 'extraParts' | 'badNotes'>, lang: 'en' | 'he'): string | null {
+export function skippedLine(r: Pick<ScoreReport, 'skipped' | 'badNotes'>, lang: 'en' | 'he'): string | null {
   if (!r.skipped.length) return null;
-  return r.skipped.map((k) => SKIP_TEXT[k][lang] + (k === 'parts' && r.extraParts ? ` (${r.extraParts})` : k === 'bad-notes' && r.badNotes ? ` (${r.badNotes})` : '')).join(' · ');
+  return r.skipped.map((k) => SKIP_TEXT[k][lang] + (k === 'bad-notes' && r.badNotes ? ` (${r.badNotes})` : '')).join(' · ');
 }
+
+/** The part picker's names: the file's own, numbered when two are the same ("Violin 1", "Violin 2"), "Part 3" when the
+ *  file names none. */
+export function partLabels(parts: PartInfo[], fallback: string): string[] {
+  const base = parts.map((p, i) => p.name.trim() || `${fallback} ${i + 1}`);
+  return base.map((n, i) => (base.filter((m) => m === n).length > 1 ? `${n} ${base.slice(0, i + 1).filter((m) => m === n).length}` : n));
+}
+/** A chip tap in the part picker: the first part stays; a second is added, swapped or taken off (at most two). */
+export function togglePart(chosen: string[], id: string): string[] {
+  if (chosen[0] === id) return chosen.length > 1 ? [chosen[1]] : chosen;
+  if (chosen[1] === id) return [chosen[0]];
+  return chosen.length ? [chosen[0], id] : [id];
+}
+/** Up to this many parts or movements show as chips; more as a select. */
+const CHIP_MAX = 4;
 
 /** "5" or "5 (2nd time)" for a played-out repeat: each option names the bar as printed. */
 function barName(p: Piece, i: number, lang: 'en' | 'he'): string {
@@ -72,22 +86,34 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
   const [err, setErr] = useState<string | null>(null);
   const [tapFrom, setTapFrom] = useState<number | null>(null);
   const [skipped, setSkipped] = useState<string | null>(null);
-  const load = async (f: File) => {
+  // the picked file, kept to re-read with another part or movement
+  const file = useRef<{ name: string; bytes: Uint8Array } | null>(null);
+  const [found, setFound] = useState<Pick<ScoreReport, 'parts' | 'chosen' | 'movements' | 'movement'>>({});
+  const read = async (name: string, bytes: Uint8Array, opts: ReadOptions) => {
     setErr(null);
     setSkipped(null);
+    const inst = value ? value.instrument : instrument;
     try {
-      const rep = await readScoreReport(f.name, new Uint8Array(await f.arrayBuffer()));
+      const rep = await readScoreOffThread(name, bytes, { ...opts, instrument: inst });
       const piece = rep.piece;
       if (JSON.stringify(piece).length > MAX_JSON) throw new Error('big');
       setTapFrom(null);
-      onChange(newPick(piece, value ? value.instrument : instrument));
+      setFound({ parts: rep.parts, chosen: rep.chosen, movements: rep.movements, movement: rep.movement });
+      onChange(newPick(piece, inst));
       setSkipped(skippedLine(rep, lang));
     } catch (e) {
       const m = (e as Error)?.message;
-      setErr(m === 'PDF' ? tx.pdf : m === 'big' ? tx.big : m === 'too-long' ? tx.long : `${tx.bad}: ${f.name}`);
+      setErr(m === 'PDF' ? tx.pdf : m === 'big' ? tx.big : m === 'too-long' ? tx.long : m === 'slow' ? tx.slow : `${tx.bad}: ${name}`);
+      setFound({});
       onChange(null);
     }
   };
+  const load = async (f: File) => {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    file.current = { name: f.name, bytes };
+    await read(f.name, bytes, {});
+  };
+  const reread = (opts: ReadOptions) => file.current && void read(file.current.name, file.current.bytes, { movement: found.movement, parts: found.chosen, ...opts });
   const v = value;
   const shown = v ? pieceInstrument(v.instrument).prepare(v.piece) : null;
   const r = v ? pickRange(v) : null;
@@ -131,6 +157,31 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
               <bdi>{v.piece.bars.length}</bdi> {tx.bars}
             </small>
           </p>
+          {found.movements && found.movements.length > 1 && (
+            <div className="su-pickrow" data-score-movements={found.movements.length}>
+              <span className="su-label" id="su-mv">
+                {tx.movement}
+              </span>
+              {found.movements.length <= CHIP_MAX ? (
+                <div className="chips su-chips" role="radiogroup" aria-labelledby="su-mv">
+                  {found.movements.map((m) => (
+                    <button key={m.path} type="button" role="radio" aria-checked={m.path === found.movement} className={`chip ${m.path === found.movement ? 'on' : ''}`} onClick={() => m.path !== found.movement && reread({ movement: m.path, parts: undefined })} data-score-movement={m.path}>
+                      <bdi>{m.title}</bdi>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <select value={found.movement} onChange={(e) => reread({ movement: e.target.value, parts: undefined })} aria-labelledby="su-mv" data-score-movement-select="1">
+                  {found.movements.map((m) => (
+                    <option key={m.path} value={m.path}>
+                      {m.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+          {found.parts && found.parts.length > 1 && found.chosen && <PartPicker lang={lang} parts={found.parts} chosen={found.chosen} second={pieceInstrument(v.instrument).parts.L[lang]} onPick={(parts) => reread({ parts })} />}
           <div className="su-preview" data-score-preview="1">
             <ScoreView
               piece={shown}
@@ -219,6 +270,63 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
           {children}
         </>
       )}
+    </div>
+  );
+}
+
+/** The part picker (SPEC-MYSONG-IMPORT §3.1): up to four parts as chips (a tap adds a second part as the left hand /
+ *  bass, a tap on it takes it off), more as two selects. */
+function PartPicker({ lang, parts, chosen, second, onPick }: { lang: 'en' | 'he'; parts: PartInfo[]; chosen: string[]; second: string; onPick: (ids: string[]) => void }) {
+  const tx = TX[lang];
+  const names = partLabels(parts, tx.partN);
+  const hint = lang === 'he' ? `אפשר להוסיף חלק שני: ${second}` : `Add a second part as the ${second}`;
+  if (parts.length <= CHIP_MAX)
+    return (
+      <div className="su-pickrow" data-score-parts={parts.length}>
+        <span className="su-label" id="su-parts">
+          {tx.part}
+        </span>
+        <div className="chips su-chips" role="group" aria-labelledby="su-parts">
+          {parts.map((p, i) => {
+            const at = chosen.indexOf(p.id);
+            return (
+              <button key={p.id} type="button" aria-pressed={at >= 0} className={`chip ${at >= 0 ? 'on' : ''}`} onClick={() => onPick(togglePart(chosen, p.id))} data-score-part={p.id}>
+                <bdi>{names[i]}</bdi>
+                {at === 1 ? <small className="su-role">{second}</small> : null}
+              </button>
+            );
+          })}
+        </div>
+        {chosen.length < 2 && <small className="field-hint">{hint}</small>}
+      </div>
+    );
+  return (
+    <div className="su-grid" data-score-parts={parts.length}>
+      <label className="su-row">
+        <span>{tx.part}</span>
+        <select value={chosen[0]} onChange={(e) => onPick([e.target.value, ...chosen.slice(1).filter((id) => id !== e.target.value)])} data-score-part-select="1">
+          {parts.map((p, i) => (
+            <option key={p.id} value={p.id}>
+              {names[i]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="su-row">
+        <span>
+          {tx.second} ({second})
+        </span>
+        <select value={chosen[1] ?? ''} onChange={(e) => onPick(e.target.value ? [chosen[0], e.target.value] : [chosen[0]])} data-score-part2-select="1">
+          <option value="">{tx.none}</option>
+          {parts.map((p, i) =>
+            p.id === chosen[0] ? null : (
+              <option key={p.id} value={p.id}>
+                {names[i]}
+              </option>
+            ),
+          )}
+        </select>
+      </label>
     </div>
   );
 }
