@@ -15,7 +15,7 @@ import { notesPerBeat } from './analyze';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
-import { endTempo, measureBpm, measureDue, warmRedoBpm, warmUnder } from './warmUp';
+import { endTempo, measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
 import { itemTargetBpm } from './plan';
 import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
@@ -161,6 +161,11 @@ export interface KsState {
   warmNext: number;
   /** The closing visit has begun; it is a review (at the target, or at the tempo of today's limit). */
   closing: boolean;
+  /** Drills no-stall sweep (2026-12-10, I4 "a miss never raises the tempo"): per item, the speed (nps) of its last timed
+   *  take when that take was not clean — no later ask of the item this session is faster until a clean take of it clears
+   *  it (a visit return, the closing review or a re-entered stage read the tempo reached on earlier days and asked ♩138
+   *  right after misses at ♩116). The measuring take at last time's tempo (owner Q42, measurePulse) is the one exception. */
+  missAt?: Record<string, number>;
   review: boolean;
   reviewHere: boolean;
   /** A rung without stages with several items: how many were met at the comfort tempo before the rotating climb. */
@@ -398,7 +403,10 @@ function setPulse(fam: FamilyDef, c: CoachState, nps: number, per?: number, noCa
   // owner 2026-12-06: a one-hand item's 10 % rule reads the last take of either hand on the kind (the right hand at ♩48
   // held its two-octave take to ♩56 right after the left hand's clean ♩88)
   const last = Math.max(0, ...handPeers(capKeyOf(d, s)).map((k) => ks.lastBy[k] ?? 0));
-  const bpm = pulseBpm(nps, p, last, noCap);
+  let bpm = pulseBpm(nps, p, last, noCap);
+  // never faster than the item's last take when it was missed (KsState.missAt), until a clean take of it clears that
+  const miss = ks.missAt?.[d.itemId];
+  if (miss !== undefined) while (npsOf(bpm, p) > miss + 1e-9 && gridBelow(bpm) >= MIN_BPM) bpm = gridBelow(bpm);
   if (bpm !== ks.bpm || p !== ks.per) ks.stepTakes = 0;
   ks.per = p;
   ks.bpm = bpm;
@@ -1248,6 +1256,14 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const ks0 = c0.ks!;
   const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
   const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars, take.nps ?? m.nps) } : {}) };
+  // the item's miss memory (KsState.missAt): a timed take not clean holds every later ask of the item at or under it; a
+  // clean take clears it (the raw verdict: a held "almost" or a held miss is not clean either)
+  if (gTimed && (take.nps ?? m.nps) > 0 && !take.challenge) {
+    const mAt = { ...(ks0.missAt ?? {}) };
+    if (m.verdict === 'clean') delete mAt[gid];
+    else mAt[gid] = Math.min(mAt[gid] ?? Infinity, take.nps ?? m.nps);
+    ks.missAt = mAt;
+  }
   if (gTimed && !take.warm && ks.dayStartBy?.[gid] === undefined && (take.nps ?? m.nps) > 0) ks.dayStartBy = { ...(ks.dayStartBy ?? {}), [gid]: take.nps ?? m.nps };
   // §9.2b: the slowest counted miss on the item this session (stepCtx: no catch-up toward a tempo missed today)
   if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, take.nps ?? m.nps) };
@@ -1694,7 +1710,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       // with the warm-up), the measuring take when due
       const w = ks.warmTo;
       const npbW = notesPerBeat(d);
-      if (verdict === 'miss' && !w.redo) {
+      // (the take's own verdict, as the drill coach reads it — warmUp.ts warmMissed: the one tempo rule holds every warm-up
+      // miss ("warm": never a drop), so the graded verdict is never a miss here and the redo never came — the measuring take
+      // followed a missed warm-up at once, faster than it; drills no-stall sweep 2026-12-10)
+      if (warmMissed(m) && !w.redo) {
         ks.warmTo = { ...w, redo: true };
         setPulse(fam, c, npsOf(warmRedoBpm(m, take.bpm, npbW), npbW), per);
         tempo = true;

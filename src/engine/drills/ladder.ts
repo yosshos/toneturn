@@ -400,7 +400,7 @@ function oneDayPass(st: ItemState, all: readonly { at: string; bpm: number; cold
 }
 
 const ALPHA = 0.3;
-const CLEAN_IN_A_ROW = 3;
+export const CLEAN_IN_A_ROW = 3;
 const FAILS_TO_LOWER = 2;
 const MIN_BPM = 30;
 

@@ -1,0 +1,191 @@
+{
+ "root": 9,
+ "tier": 1,
+ "t0": "2026-12-09T08:47:00Z",
+ "items": {
+  "scales:scale:9:RL:o1": {
+   "itemId": "scales:scale:9:RL:o1",
+   "key": 9,
+   "family": "scales",
+   "hands": "RL",
+   "targetBpm": 104,
+   "history": [
+    {
+     "at": "2026-11-29T05:50:14.172Z",
+     "cv": 0.03971727237225892,
+     "bpm": 80
+    }
+   ],
+   "passLog": [
+    {
+     "at": "2026-11-29T05:50:14.172Z",
+     "bpm": 80
+    }
+   ],
+   "cleanBpm": 80,
+   "goalBpm": 80,
+   "takes": 2,
+   "streak": 0,
+   "fails": 0,
+   "last": "2026-11-29T05:50:14.172Z"
+  },
+  "scales:scale:9:RL:contrary:o1": {
+   "itemId": "scales:scale:9:RL:contrary:o1",
+   "key": 9,
+   "family": "scales",
+   "hands": "RL",
+   "targetBpm": 104,
+   "history": [
+    {
+     "at": "2026-11-29T05:51:36.084Z",
+     "cv": 0.0379750067053246,
+     "bpm": 88
+    }
+   ],
+   "passLog": [
+    {
+     "at": "2026-11-29T05:51:36.084Z",
+     "bpm": 88
+    }
+   ],
+   "cleanBpm": 88,
+   "goalBpm": 88,
+   "takes": 2,
+   "streak": 0,
+   "fails": 0,
+   "last": "2026-11-29T05:51:36.084Z"
+  },
+  "scales:scale:9:RL:contrary:o2": {
+   "itemId": "scales:scale:9:RL:contrary:o2",
+   "key": 9,
+   "family": "scales",
+   "hands": "RL",
+   "targetBpm": 83,
+   "history": [
+    {
+     "at": "2026-11-29T05:52:47.836Z",
+     "cv": 0.041852101074178645,
+     "bpm": 80
+    }
+   ],
+   "passLog": [
+    {
+     "at": "2026-11-29T05:52:47.836Z",
+     "bpm": 80
+    }
+   ],
+   "cleanBpm": 80,
+   "goalBpm": 80,
+   "takes": 2,
+   "streak": 0,
+   "fails": 0,
+   "last": "2026-11-29T05:52:47.836Z"
+  },
+  "scales:scale:9:RL:o2": {
+   "itemId": "scales:scale:9:RL:o2",
+   "key": 9,
+   "family": "scales",
+   "hands": "RL",
+   "targetBpm": 83,
+   "ceiling": {
+    "bpm": 76,
+    "until": "2026-12-02"
+   },
+   "history": [
+    {
+     "at": "2026-11-29T05:51:10.475Z",
+     "cv": 0.04407807090409821,
+     "bpm": 84
+    }
+   ],
+   "passLog": [
+    {
+     "at": "2026-11-29T05:51:10.475Z",
+     "bpm": 84
+    }
+   ],
+   "cleanBpm": 84,
+   "goalBpm": 84,
+   "takes": 2,
+   "streak": 0,
+   "fails": 0,
+   "last": "2026-11-29T05:51:10.475Z",
+   "firstClean": {
+    "at": "2026-11-29T05:51:10.475Z",
+    "bpm": 84
+   }
+  }
+ },
+ "takes": [
+  {
+   "item": "scales:scale:9:RL:o2",
+   "v": "clean",
+   "bpm": 66
+  },
+  {
+   "item": "scales:scale:9:RL:o2",
+   "v": "clean",
+   "bpm": 84
+  },
+  {
+   "item": "scales:scale:9:RL:o2",
+   "v": "clean",
+   "bpm": 60
+  },
+  {
+   "item": "scales:scale:9:RL:o2",
+   "v": "clean",
+   "bpm": 92
+  },
+  {
+   "item": "k-sharm:hl-3b:9:R:op0",
+   "v": "clean",
+   "bpm": 88
+  },
+  {
+   "item": "k-sharm:hl-3b:9:L:op0",
+   "v": "clean",
+   "bpm": 92
+  },
+  {
+   "item": "k-sharm:hl-3b:9:RL:op0",
+   "v": "clean",
+   "bpm": 72
+  },
+  {
+   "item": "k-sharm:hl-3t:9:R:o1:op0",
+   "v": "clean",
+   "bpm": 72
+  },
+  {
+   "item": "k-sharm:hl-3t:9:L:o1:op0",
+   "v": "clean",
+   "bpm": 84
+  },
+  {
+   "item": "k-sharm:hl-3b:9:R:op0",
+   "v": "clean",
+   "bpm": 54
+  },
+  {
+   "item": "k-sharm:hl-3b:9:R:op0",
+   "v": "clean",
+   "bpm": 54
+  },
+  {
+   "item": "k-keylick:kl-1-3-up:9:R:op0",
+   "v": "clean",
+   "bpm": 44
+  },
+  {
+   "item": "k-sharm:hl-3b:9:R:op0",
+   "v": "clean",
+   "bpm": 72
+  },
+  {
+   "item": "k-sharm:hl-3b:9:R:op0",
+   "v": "clean",
+   "bpm": 80
+  }
+ ]
+}
