@@ -1814,7 +1814,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                       <bdi>{chalLine(task.tempo, !!task.bps.chal.follow, lang)}</bdi>
                     </span>{' '}
                     {/* (the bars are on the line above; the chip's words say what is at stake: one try, nothing lost) */}
-                    {he ? 'ניסיון אחד, בלי מה להפסיד' : 'one try, nothing to lose'}
+                    {/* 2026-12-10 design pass: short enough that no word wraps alone at 320; a follow-up says it was close */}
+                    {task.bps.chal.follow ? (he ? 'היה קרוב' : 'that was close') : he ? 'בלי מה להפסיד' : 'nothing to lose'}
                   </>
                 ) : (
                   keepRanges(whyLine(task, p, lang))
@@ -1827,7 +1828,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
               )}
             </div>
           )}
-          {task.bps && !paused && gate && (
+          {/* while a challenge is the take, the gate line would repeat it (chalRun) or contradict it (tempoNext): one message */}
+          {task.bps && !paused && gate && !task.bps.chal && (
             <p className="field-hint pc-gate" data-piece-gate="1" dir="auto">
               {keepRanges(gate)}
             </p>
