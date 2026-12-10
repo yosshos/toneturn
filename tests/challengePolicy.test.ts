@@ -239,6 +239,18 @@ describe('§3.6.2 how often: the hazard', () => {
     expect(chalHazard(8, 8)).toBeCloseTo(1 - Math.exp(-1), 6);
     expect(chalHazard(5, Infinity)).toBe(0);
   });
+  it('I11: a whole run that lags the spots has the strictly higher hazard, the more the further behind', () => {
+    for (const t of [1, 3, 6, 10]) {
+      const none = chalHazard(t, chalTau({ r10: 1, streak: 4 }));
+      const some = chalHazard(t, chalTau({ r10: 1, streak: 4, lag: Math.log(100 / 95), runStep: 0.04 }));
+      const far = chalHazard(t, chalTau({ r10: 1, streak: 4, lag: Math.log(100 / 85), runStep: 0.04 }));
+      expect(some).toBeGreaterThan(none);
+      expect(far).toBeGreaterThan(some);
+    }
+    // no lag (or a run ahead of the spots): the same hazard as a span's
+    expect(chalTau({ r10: 1, streak: 4, lag: 0, runStep: 0.04 })).toBeCloseTo(chalTau({ r10: 1, streak: 4 }), 9);
+    expect(chalTau({ r10: 1, streak: 4, lag: -0.05, runStep: 0.04 })).toBeCloseTo(chalTau({ r10: 1, streak: 4 }), 9);
+  });
   /** A clean learner's session: a take every `sec` seconds, every take eligible but for the gap. */
   function episodes(minutes: number, pace = 1, r = 1, seed = 1, stuck = false, sec = 30): number {
     const ch = chalCountStart();

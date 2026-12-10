@@ -24,7 +24,7 @@
 // visit is other material; SAME_MAX = THIN_TAKES + 1 (the thinned-click takes hold the tempo, each a raise by isRaise).
 // K (list runs) = LIST_RAISE_AFTER + 1: the ladder raises after LIST_RAISE_AFTER (2, owner 2026-12-10) clean at the goal;
 // SAME_MAX = LIST_RAISE_AFTER.
-import { chalMemSet } from '../src/engine/challenge';
+import { CHAL_GAP, chalMemSet } from '../src/engine/challenge';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, targetBpmOf } from '../src/engine/drills/plan';
@@ -94,6 +94,8 @@ export interface Row {
   tgt?: number;
   /** The item's own target, notes a second (I25: an expert's first take there). */
   tn?: number;
+  /** The item's own target (notes a second): with tn, the challenge's 120 % line reads the higher (I24). */
+  ti?: number;
   /** The line after the take. */
   line: string;
   end: boolean;
@@ -259,7 +261,7 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
           items[x.itemId] = { ...cur, stages: x.stages, ...(x.ceil ? { ceil: x.ceil } : {}) } as ItemState;
         }
         const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
-        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end });
+        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60, shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end });
         if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
         c = nx.state;
         if (nx.end || now >= end + 120_000) break;
@@ -471,6 +473,41 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
   return V;
 }
 
+/** SPEC-PRACTICE-LOOP I18 / I21 / I24 over a module's real takes (the drills' equivalents of the piece sweep's): an episode
+ *  (a challenge and its follow-ups, consecutive) starts only on a streak of 2 clean timed takes and with ≥ 60 % of the
+ *  last 10 clean; CHAL_GAP takes lie between two episodes of a session; no challenge take is a warm-up, none above 120 %
+ *  of the target (the stage's or the item's, whichever is higher; one ♩ of rounding). */
+export function chalChecks(rows: Row[], mod: string, profile: Profile): Violation[] {
+  const V: Violation[] = [];
+  const bad = (inv: string, r: Row, msg: string) => V.push({ inv, mod, profile, s: r.s, n: r.n, msg });
+  let lastEnd = -Infinity;
+  let sess = -1;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.s !== sess) {
+      sess = r.s;
+      lastEnd = -Infinity;
+    }
+    if (!r.chal) continue;
+    if (r.warm) bad('I24', r, `a challenge on a warm-up take (${r.item})`);
+    const tg = Math.max(r.tn ?? 0, r.ti ?? 0);
+    if (tg > 0 && r.nps > tg * 1.2 * 1.02 + 1 / 60) bad('I24', r, `a challenge at ${r.nps.toFixed(2)} nps, over 120 % of the target ${tg.toFixed(2)}`);
+    const start = i === 0 || !rows[i - 1].chal || rows[i - 1].s !== r.s;
+    if (!start) continue;
+    const before = rows.slice(0, i).filter((x) => x.s === r.s && x.nps > 0 && !x.chal);
+    const last2 = before.slice(-2);
+    if (last2.length < 2 || last2.some((x) => x.v !== 'clean')) bad('I18', r, `an episode after ${last2.map((x) => x.v).join(', ') || 'no take'}: no streak of 2 clean`);
+    const last10 = before.slice(-10);
+    if (last10.length >= 10 && last10.filter((x) => x.v === 'clean').length < 6) bad('I18', r, `an episode in a slump (${last10.filter((x) => x.v === 'clean').length} of the last 10 clean)`);
+    const gap = rows.slice(0, i).filter((x, k) => x.s === r.s && k > lastEnd).length;
+    if (lastEnd > -Infinity && gap < CHAL_GAP) bad('I21', r, `${gap} takes since the last episode (CHAL_GAP ${CHAL_GAP})`);
+    let j = i;
+    while (j + 1 < rows.length && rows[j + 1].chal && rows[j + 1].s === r.s) j++;
+    lastEnd = j;
+  }
+  return V;
+}
+
 // ------------------------------------------------------------------------------------------------ the sweep
 
 const fmt = (v: Violation) => `${v.mod} ${v.profile} session ${v.s + 1} take ${v.n}: ${v.msg}`;
@@ -491,14 +528,14 @@ const SEED = 20261210;
   for (const { mod, label, o } of COACH)
     for (const prof of PROFILES) {
       const r = runCoach(mod, prof, SEED + PROFILES.indexOf(prof), o);
-      const vs = check(r.rows, label, prof, false);
+      const vs = [...check(r.rows, label, prof, false), ...chalChecks(r.rows, label, prof)];
       all.push(...vs);
       if (PRINT) console.log(`${label} ${prof}: takes ${r.rows.length}, clean ${r.rows.filter((x) => x.v === 'clean').length}, passed/session ${r.passed.join(',')}, promoted ${r.promoted.join(',')}, violations ${vs.map((v) => v.inv).join(',')}`);
     }
   for (const mod of ['licks', 'encore'] as const)
     for (const prof of PROFILES) {
       const r = runList(mod, prof, SEED + 11 + PROFILES.indexOf(prof), { sessions: 4, takes: 30 });
-      const vs = check(r.rows, mod, prof, true);
+      const vs = [...check(r.rows, mod, prof, true), ...chalChecks(r.rows, mod, prof)];
       all.push(...vs);
       if (PRINT) console.log(`${mod} ${prof}: takes ${r.rows.length}, reached the target in session ${r.reached}, violations ${vs.map((v) => v.inv).join(',')}`);
     }
@@ -511,6 +548,21 @@ const SEED = 20261210;
   it('I2: something rises within K clean takes; never the same take more than SAME_MAX times in a row', () => expect(of('I2')).toEqual([]));
   it('I4: a miss never raises the tempo', () => expect(of('I4')).toEqual([]));
   it('I5: a line that names a tempo names the next take’s', () => expect(of('I5')).toEqual([]));
+  it('I18: no episode without a clean streak of 2, none in a slump', () => expect(of('I18')).toEqual([]));
+  it('I21: never two episodes back to back (CHAL_GAP takes between)', () => expect(of('I21')).toEqual([]));
+  it('I24: no challenge on a warm-up, none over 120 % of the target', () => expect(of('I24')).toEqual([]));
+  it('I17: a clean learner meets more episodes in longer key sessions (15 < 30 < 60 minutes), ≥ 3 in an hour', () => {
+    const per = (minutes: number) => {
+      let n = 0;
+      for (let k = 0; k < 3; k++) n += runCoach('key', 'clean', SEED + 101 * k, { sessions: 1, tier: 3, minutes }).rows.filter((x, i, a) => x.chal && !(i > 0 && a[i - 1].chal)).length;
+      return n / 3;
+    };
+    const [a, b, c] = [per(15), per(30), per(60)];
+    if (PRINT) console.log(`I17 key T3 episodes a session: 15 min ${a}, 30 min ${b}, 60 min ${c}`);
+    expect(a).toBeLessThan(b);
+    expect(b).toBeLessThan(c);
+    expect(c).toBeGreaterThanOrEqual(3);
+  });
   // the flat treadmill (an item revisited 3+ times, all clean, never past its first visit's top): owner 2026-12-10 (rec 4) —
   // a key clean at its target on two visits opens its next one a step above it, so it fails now (46 before the six recs);
   // the ceiling learner is held at their limit by design (the limit rule) and is only reported
