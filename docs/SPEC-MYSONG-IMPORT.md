@@ -1,6 +1,5 @@
 # SPEC — My song: import your own score (v1, 2026-12-09)
-Doc status: canonical — owner answered Q1–Q4 on 2026-12-09 (see "Owner answers 2026-12-09" below, which overrides the
-"device only" stance of v1); P1 built 2026-12-10 (2026-12-10)
+Doc status: canonical — owner answered Q1–Q4 (the Owner answers section below overrides the v1 device-only stance); P1 built (2026-12-10)
 
 ## Owner answers 2026-12-09 (override v1's stance)
 
