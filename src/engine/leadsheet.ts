@@ -256,7 +256,9 @@ const firstChord = (raw: { syms: { sym: string }[] }[]) => raw.find((b) => b.sym
 // ---------------------------------------------------------------- .mxl (zip)
 
 /** Read the score out of a compressed MusicXML file (a zip). Uses the browser's DecompressionStream. */
-export async function unzipMxl(buf: Uint8Array): Promise<string> {
+/** SPEC-MYSONG-IMPORT §4.2: inflating stops past this many bytes (a zip bomb never fills the memory). */
+export const MXL_INFLATE_MAX = 60 * 1024 * 1024;
+export async function unzipMxl(buf: Uint8Array, maxBytes = MXL_INFLATE_MAX): Promise<string> {
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const files = new Map<string, { method: number; start: number; size: number }>();
   // central directory: find the end record
@@ -286,11 +288,30 @@ export async function unzipMxl(buf: Uint8Array): Promise<string> {
     const f = files.get(name);
     if (!f) throw new Error(`missing ${name}`);
     const data = buf.subarray(f.start, f.start + f.size);
-    if (f.method === 0) return new TextDecoder().decode(data);
+    if (f.method === 0) {
+      if (data.length > maxBytes) throw new Error('too large');
+      return new TextDecoder().decode(data);
+    }
     if (f.method !== 8) throw new Error('unsupported zip compression');
     const ds = new DecompressionStream('deflate-raw');
-    const out = new Response(new Blob([data as BlobPart]).stream().pipeThrough(ds));
-    return await out.text();
+    // read chunk by chunk and stop at the cap (never the whole inflated file first)
+    const reader = new Blob([data as BlobPart]).stream().pipeThrough(ds).getReader();
+    const parts: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error('too large');
+      }
+      parts.push(value);
+    }
+    const all = new Uint8Array(total);
+    let at = 0;
+    for (const p of parts) (all.set(p, at), (at += p.length));
+    return new TextDecoder().decode(all);
   };
   let main: string | undefined;
   if (files.has('META-INF/container.xml')) {

@@ -7,7 +7,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { Piece } from '../engine/piece/score';
-import { readScoreFile, SCORE_ACCEPT } from '../engine/piece/importFile';
+import { readScoreReport, SCORE_ACCEPT, type ScoreReport, type Skipped } from '../engine/piece/importFile';
 import { sectionOf } from '../engine/piece/teacherScore';
 import { PIECE_INSTRUMENTS, pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { INSTRUMENT_NAME } from '../engine/instrumentRanges';
@@ -40,9 +40,22 @@ export const newPick = (piece: Piece, instrument: PieceInstrumentId): ScorePick 
 const clampBpm = (n: number) => Math.max(30, Math.min(240, Math.round(n)));
 
 const TX = {
-  en: { up: 'Upload a score', again: 'Another file', formats: 'MusicXML, MXL or MIDI. PDF later.', bad: 'This file could not be read', pdf: 'PDF is not supported yet. Export MusicXML from MuseScore, Sibelius, Finale or Dorico.', big: 'This score is too large.', whole: 'Whole piece', some: 'Some bars', from: 'From bar', to: 'To bar', inst: 'Instrument', target: 'Target tempo', bars: 'bars', tap: 'Tap a bar to start there, tap again to end.' },
-  he: { up: 'להעלות תווים', again: 'קובץ אחר', formats: 'MusicXML, ‏MXL או MIDI. ‏PDF בהמשך.', bad: 'לא ניתן לקרוא את הקובץ', pdf: 'עדיין אין תמיכה ב־PDF. אפשר לייצא MusicXML ממיוזסקור, סיבליוס, פינאלה או דוריקו.', big: 'התווים גדולים מדי.', whole: 'כל היצירה', some: 'חלק מהתיבות', from: 'מתיבה', to: 'עד תיבה', inst: 'כלי', target: 'טמפו יעד', bars: 'תיבות', tap: 'נגיעה בתיבה מתחילה שם, נגיעה נוספת מסיימת.' },
+  en: { up: 'Upload a score', again: 'Another file', formats: 'MusicXML, MXL or MIDI. PDF later.', bad: 'This file could not be read', pdf: 'PDF is not supported yet. Export MusicXML from MuseScore, Sibelius, Finale or Dorico.', big: 'This score is too large.', long: 'The score is too long for the coach (max 1,500 bars).', notRead: 'Not read yet:', whole: 'Whole piece', some: 'Some bars', from: 'From bar', to: 'To bar', inst: 'Instrument', target: 'Target tempo', bars: 'bars', tap: 'Tap a bar to start there, tap again to end.' },
+  he: { up: 'להעלות תווים', again: 'קובץ אחר', formats: 'MusicXML, ‏MXL או MIDI. ‏PDF בהמשך.', bad: 'לא ניתן לקרוא את הקובץ', pdf: 'עדיין אין תמיכה ב־PDF. אפשר לייצא MusicXML ממיוזסקור, סיבליוס, פינאלה או דוריקו.', big: 'התווים גדולים מדי.', long: 'התווים ארוכים מדי למאמן (עד 1,500 תיבות).', notRead: 'עוד לא נקרא:', whole: 'כל היצירה', some: 'חלק מהתיבות', from: 'מתיבה', to: 'עד תיבה', inst: 'כלי', target: 'טמפו יעד', bars: 'תיבות', tap: 'נגיעה בתיבה מתחילה שם, נגיעה נוספת מסיימת.' },
 };
+
+/** SPEC-MYSONG-IMPORT P1: what the reader left out, a few words each (the import never fails for these). */
+const SKIP_TEXT: Record<Skipped, { en: string; he: string }> = {
+  parts: { en: 'parts after the first two', he: 'חלקים אחרי השניים הראשונים' },
+  tab: { en: 'the TAB staff', he: 'שורת הטאבים' },
+  jumps: { en: 'D.C. / D.S. / Coda jumps (played as written)', he: 'קפיצות D.C. / D.S. / קודה (מנוגן כפי שכתוב)' },
+  cue: { en: 'cue notes', he: 'תווי רמז' },
+  'bad-notes': { en: 'notes that could not be used', he: 'תווים שאי אפשר להשתמש בהם' },
+};
+export function skippedLine(r: Pick<ScoreReport, 'skipped' | 'extraParts' | 'badNotes'>, lang: 'en' | 'he'): string | null {
+  if (!r.skipped.length) return null;
+  return r.skipped.map((k) => SKIP_TEXT[k][lang] + (k === 'parts' && r.extraParts ? ` (${r.extraParts})` : k === 'bad-notes' && r.badNotes ? ` (${r.badNotes})` : '')).join(' · ');
+}
 
 /** "5" or "5 (2nd time)" for a played-out repeat: each option names the bar as printed. */
 function barName(p: Piece, i: number, lang: 'en' | 'he'): string {
@@ -58,16 +71,20 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
   const tx = TX[lang];
   const [err, setErr] = useState<string | null>(null);
   const [tapFrom, setTapFrom] = useState<number | null>(null);
+  const [skipped, setSkipped] = useState<string | null>(null);
   const load = async (f: File) => {
     setErr(null);
+    setSkipped(null);
     try {
-      const piece = await readScoreFile(f.name, new Uint8Array(await f.arrayBuffer()));
+      const rep = await readScoreReport(f.name, new Uint8Array(await f.arrayBuffer()));
+      const piece = rep.piece;
       if (JSON.stringify(piece).length > MAX_JSON) throw new Error('big');
       setTapFrom(null);
       onChange(newPick(piece, value ? value.instrument : instrument));
+      setSkipped(skippedLine(rep, lang));
     } catch (e) {
-      const m = (e as Error).message;
-      setErr(m === 'PDF' ? tx.pdf : m === 'big' ? tx.big : `${tx.bad}: ${f.name}`);
+      const m = (e as Error)?.message;
+      setErr(m === 'PDF' ? tx.pdf : m === 'big' ? tx.big : m === 'too-long' ? tx.long : `${tx.bad}: ${f.name}`);
       onChange(null);
     }
   };
@@ -95,6 +112,11 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
       {err && (
         <small className="field-hint ch-err" data-score-err="1">
           {err}
+        </small>
+      )}
+      {v && skipped && (
+        <small className="field-hint" data-score-skipped="1" dir="auto">
+          {tx.notRead} {skipped}
         </small>
       )}
       {v && shown && r && (

@@ -516,7 +516,8 @@ export function parseMidi(buf: Uint8Array, title = 'Untitled'): Piece {
     if (str(o, 4) !== 'MTrk') break;
     const len = dv.getUint32(o + 4);
     let p = o + 8;
-    const end = p + len;
+    // a track length past the file's end (a cut or broken file) reads to the end, never billions of empty bytes
+    const end = Math.min(buf.length, p + len);
     o = end;
     let tick = 0;
     let run = 0;
