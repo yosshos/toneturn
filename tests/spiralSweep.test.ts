@@ -4,6 +4,7 @@
 // transpositions. Simulated learners (fresh, mid, advanced) enter from the hub; every main take stays in the family
 // (lead-ins and warm-ups are announced takes of their own kind), never faster after a miss, never the same clean take
 // twice at one tempo, and the session rises.
+import { CHAL_SURE_TAU, chalMemSet, chalTau } from '../src/engine/challenge';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, levelKeys, specDrills } from '../src/engine/drills/plan';
@@ -59,6 +60,8 @@ interface Row {
 }
 const HUB: CoachBackground = { skilled: true, noProbe: true, gate: 'piano', spiral: true, minutes: 16 };
 function session(f: FamilyDef, items: Record<string, ItemState>, player: (i: number, t: CoachTake) => V, n = 48, bg: CoachBackground = HUB, t0 = T0): Row[] {
+  // each scripted session is its own learner: the shared challenge memory (β, the cross-module gap, the log) starts empty
+  chalMemSet(null);
   let now = t0;
   let c = coachStart(f, items, order, now, bg);
   const rows: Row[] = [];
@@ -426,6 +429,7 @@ describe('challenge takes in topic runs', () => {
     for (const v of ['clean', 'not'] as const) {
       const items = profile('mid');
       const f = fam('scales');
+      chalMemSet(null);
       let c = coachStart(f, items, order, T0, { ...HUB, minutes: 30 });
       let now = T0;
       let seen = 0;
@@ -454,6 +458,19 @@ describe('challenge takes in topic runs', () => {
       expect(seen, `${v}: no challenge came`).toBeGreaterThan(0);
     }
   }, 60_000);
+
+  // SPEC-PRACTICE-LOOP §3.6.2: the hazard's guarantee replaces the old cadence ("the 4th eligible take for sure") — a learner
+  // with no challenge yet gets one by 1.5·τ; for an always-clean learner (streak ≥ 4, every take clean) τ is τ0
+  it('the hazard’s guarantee: an always-clean learner meets the first challenge by 1.5·τ (one take’s slack)', () => {
+    const sure = CHAL_SURE_TAU * chalTau({ r10: 1, streak: 4 });
+    for (const p of PROFILES) {
+      const rows = session(fam('scales'), profile(p), () => 'clean', 90, { ...HUB, minutes: 30 });
+      const k = rows.findIndex((r) => r.t.challenge);
+      expect(k, `${p}: no challenge in 30 minutes`).toBeGreaterThanOrEqual(0);
+      // (session(): 45 s a take)
+      expect((k * 45) / 60, `${p}: the first challenge came after the guarantee`).toBeLessThanOrEqual(sure + 0.75);
+    }
+  });
 
   it('a teacher\'s exact assignment never gets a challenge', () => {
     const rows = session(fam('scales'), profile('mid'), () => 'clean', 90, { skilled: true, noProbe: true, walk: true, exact: true, resumeAt: 0, minutes: 30 });

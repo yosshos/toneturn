@@ -1952,6 +1952,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     // at least two marks above the take just played
     const two = markUp(markUp(at, per0), per0);
     if (ks.nps < two - 1e-6) setPulse(fam, c, two, per0, true);
+    // and above the pulse the climb was going to ask next (the one a miss returns to): a challenge the size of the next step
+    // was no challenge, and its miss went "back" to the tempo just missed
+    if (ks.nps <= from.nps + 1e-6) setPulse(fam, c, markUp(from.nps, from.per), from.per, true);
     ch.ep = chalOpen({ ...sz, bpm: Math.round((ks.nps * 60) / npb1) }, { module: 'keySession', mat: d1.itemId, area: chalAreaOf(chalInstOf(d1)), base, target: tgt, lam: drillLambda(d1), ...(m.src ? { src: m.src } : {}) });
     ch.pending = from;
     dir = ['challenge'];
