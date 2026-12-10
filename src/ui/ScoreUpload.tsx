@@ -9,7 +9,8 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import type { PartInfo, Piece } from '../engine/piece/score';
-import { readScoreOffThread, SCORE_ACCEPT, type ReadOptions, type ScoreReport, type Skipped } from '../engine/piece/importFile';
+import { SCORE_ACCEPT, type ReadOptions, type ScoreReport, type Skipped } from '../engine/piece/importFile';
+import { readScoreOffThread } from '../engine/piece/importOffThread';
 import { sectionOf } from '../engine/piece/teacherScore';
 import { PIECE_INSTRUMENTS, pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { INSTRUMENT_NAME } from '../engine/instrumentRanges';

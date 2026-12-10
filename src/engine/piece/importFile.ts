@@ -109,37 +109,3 @@ export async function readScoreFile(fileName: string, bytes: Uint8Array, prepare
 /** The worker's messages (engine/piece/importWorker.ts). */
 export type ImportRequest = { fileName: string; bytes: Uint8Array; opts: ReadOptions };
 export type ImportReply = { ok: true; report: ScoreReport } | { ok: false; code: string };
-
-/** The worker, made on demand (a test or an old browser without workers reads on the page). */
-let makeWorker: (() => Worker) | null = typeof Worker !== 'undefined' ? () => new Worker(new URL('./importWorker.ts', import.meta.url), { type: 'module' }) : null;
-/** Tests: replace the worker factory (null = read on the page). */
-export const setImportWorker = (f: (() => Worker) | null) => {
-  makeWorker = f;
-};
-
-/**
- * §4.2: the read in a Web Worker with a timeout, so a huge or hostile file never freezes the page. Past `ms` the worker
- * is stopped and the read fails with 'slow'. The bytes are copied to the worker (the caller keeps its own, to re-read
- * with another part or movement). Without a worker it reads on the page.
- */
-export async function readScoreOffThread(fileName: string, bytes: Uint8Array, opts: ReadOptions = {}, ms = PARSE_TIMEOUT_MS): Promise<ScoreReport> {
-  let w: Worker | null = null;
-  try {
-    w = makeWorker ? makeWorker() : null;
-  } catch {
-    w = null;
-  }
-  if (!w) return readScoreReport(fileName, bytes, undefined, opts);
-  const worker = w;
-  return new Promise<ScoreReport>((resolve, reject) => {
-    const done = (f: () => void) => {
-      clearTimeout(timer);
-      worker.terminate();
-      f();
-    };
-    const timer = setTimeout(() => done(() => reject(new Error('slow'))), ms);
-    worker.onmessage = (e: MessageEvent<ImportReply>) => done(() => (e.data?.ok ? resolve(e.data.report) : reject(new Error(e.data?.code || 'unreadable'))));
-    worker.onerror = () => done(() => reject(new Error('unreadable')));
-    worker.postMessage({ fileName, bytes, opts } satisfies ImportRequest);
-  });
-}
