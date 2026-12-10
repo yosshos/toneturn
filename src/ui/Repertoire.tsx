@@ -273,7 +273,7 @@ export function RepertoireScreen(p: RepertoireProps) {
         <button className="icon-btn" onClick={p.onBack} aria-label={he ? 'חזרה' : 'Back'}>
           <Icon k="back" />
         </button>
-        <h1>{he ? 'רפרטואר' : 'Repertoire'}</h1>
+        <h1 className="rep-title">{he ? 'רפרטואר' : 'Repertoire'}</h1>
         <PlaceSpark place="repertoire" course={course} lang={lang} />
         <button className="icon-btn rep-add-btn" onClick={() => setAdding(true)} aria-label={he ? 'להוסיף יצירה' : 'Add a piece'} title={he ? 'להוסיף יצירה' : 'Add a piece'} data-rep-add="1">
           <Icon k="plus" />
