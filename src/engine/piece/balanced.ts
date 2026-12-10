@@ -291,10 +291,32 @@ function ensureChunk(s: PlanState, id: string, kind: Task['kind'], from: number,
   s.chunks.push({ id, kind: k, from, to, tempo, status: 'open', recent: [], fails: 0, downs: 0, best: 0 });
 }
 
+/**
+ * SPEC-PRACTICE-LOOP §5.3: the bars a take plays are all a copy of earlier material (a repeat's later pass, a written-out
+ * copy): the originals (`from-to`), the first time this session only — the reason line names them once ("(same as bars
+ * 17–18)"). Null otherwise.
+ */
+export function copyOfSpan(st: Pick<BpsState, 'canon' | 'sess'>, from: number, to: number): [number, number] | null {
+  const cn = st.canon;
+  if (!cn) return null;
+  for (let b = from; b <= to; b++) if (cn[b] === undefined || cn[b] === b) return null;
+  // the first earlier passage with the same material bar by bar (In May: bars 9–12 are bars 1–4, whose own bars 3–4 are
+  // bars 1–2 again — one canonical class per bar, so the bars are compared class by class)
+  const n = to - from;
+  for (let a = 0; a + n < from; a++) {
+    let same = true;
+    for (let k = 0; k <= n && same; k++) same = (cn[a + k] ?? a + k) === cn[from + k];
+    if (!same) continue;
+    return st.sess.copyNoted?.includes(`${a}-${a + n}`) ? null : [a, a + n];
+  }
+  return null;
+}
+
 function taskOf(s: PlanState, t: BpsTake): Task {
   const c = chunkFor(s, t);
   const tempo = t.bpm ?? Math.max(floorOf(s, t), Math.round(s.target * 0.4));
-  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}) };
+  const copy = copyOfSpan(s.bps!, t.from, t.to);
+  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
 }
@@ -378,6 +400,9 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   const own = untimed ? undefined : task.bps?.own;
   if (same) eng.record({ ...t, bpm: untimed ? null : task.tempo, ...(own ? { own } : {}) }, o);
   else if (!untimed && !(task.bps?.chal && !clean) && !(own && (own.kind === 'slow' || !clean))) eng.observe({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
+  // a copy's originals were named on the reason line: once a session (§5.3)
+  const cp = task.bps?.copyOf;
+  if (cp && !st.sess.copyNoted?.includes(`${cp[0]}-${cp[1]}`)) st.sess = { ...st.sess, copyNoted: [...(st.sess.copyNoted ?? []), `${cp[0]}-${cp[1]}`] };
   // the chunks' records (the screens, the summary, the progress views)
   const base = bases(s);
   if (clean && !untimed && own?.kind !== 'slow') {

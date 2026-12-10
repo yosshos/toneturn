@@ -398,9 +398,16 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
   const b = task.bps;
   if (!b) return null;
   const he = lang === 'he';
-  const bars = barLabel(p, task.from, task.to, lang);
+  // SPEC-PRACTICE-LOOP §5.3: a copy of earlier material is named with its originals, the first time this session
+  const label = barLabel(p, task.from, task.to, lang);
+  const orig = b.copyOf ? barLabel(p, b.copyOf[0], b.copyOf[1], lang) : null;
+  const bars = orig && orig !== label ? `${label} (${he ? 'כמו' : 'same as'} ${orig})` : label;
   const around = b.around ? barLabel(p, b.around[0], b.around[1], lang) : null;
   switch (b.why) {
+    // SPEC-PRACTICE-LOOP P5: the bars the learner chose ("Practise these bars"), a visit of the one scheduler
+    case 'chosen': return he ? `הבחירה שלכם: ${bars}.` : `Your choice: ${bars}.`;
+    // the review state (§1.2): a learned piece's spaced review run
+    case 'review': return he ? 'ריצת חזרה: כל היצירה.' : 'Review run: the whole piece.';
     case 'cold': return he ? `הכי חלש היום: ${bars}. הניגון הראשון כאן הוא הקר.` : `Weakest today: ${bars}. The first take here is the cold one.`;
     case 'weakest': return he ? `הכי חלש עכשיו: ${bars}.` : `Weakest now: ${bars}.`;
     case 'carried': return he ? `${bars} עוד מאחור — ביקור בכל אימון עד שישתוו לשאר.` : `${cap(bars)} still lag behind the rest — a visit every session until they catch up.`;

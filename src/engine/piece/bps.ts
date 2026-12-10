@@ -227,7 +227,7 @@ export const BPS_TUNED: BpsConfig = {
 };
 
 /** Why this take (the one reason line on the piece screen). */
-export type BpsWhy = 'weakest' | 'new' | 'carried' | 'tomorrow' | 'cold' | 'untimed' | 'zoom' | 'safeRun' | 'end' | 'deferred' | 'stall' | 'narrow' | 'challenge' | 'spot';
+export type BpsWhy = 'weakest' | 'new' | 'carried' | 'tomorrow' | 'cold' | 'untimed' | 'zoom' | 'safeRun' | 'end' | 'deferred' | 'stall' | 'narrow' | 'challenge' | 'spot' | 'chosen' | 'review';
 /** What the scheduler asks the learner to play. `bpm` null: an untimed pass. */
 export interface BpsTake {
   from: number;
@@ -361,6 +361,9 @@ interface BpsSession {
   /** The challenge takes this session (../challenge.ts): the shared counters, clean timed takes in a row, missed
    *  challenges per passage (`from-to`). */
   chal?: ChalCount & { tidy: number; fails: Record<string, number> };
+  /** SPEC-PRACTICE-LOOP §5.3: the canonical spans (`from-to`, the originals) whose copy the reason line has named this
+   *  session — "(same as bars 17–18)" is said the first time a copy is played in a session only. */
+  copyNoted?: string[];
 }
 /** One block's run ladder this session (BpsSession.ladder). */
 export interface RunLadder {
@@ -561,6 +564,7 @@ export function cloneBps(s: BpsState): BpsState {
       prevLast: { ...(s.sess.prevLast ?? {}) },
       ...(s.sess.vMin ? { vMin: { ...s.sess.vMin } } : {}),
       ladder: Object.fromEntries(Object.entries(s.sess.ladder ?? {}).map(([k, v]) => [k, { ...v }])),
+      ...(s.sess.copyNoted ? { copyNoted: [...s.sess.copyNoted] } : {}),
     },
     stats: { ...s.stats, refreshBefore: [...s.stats.refreshBefore], refreshAfter: [...s.stats.refreshAfter] },
     cold: Object.fromEntries(Object.entries(s.cold).map(([k, v]) => [k, { ...v }])),
