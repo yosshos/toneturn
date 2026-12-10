@@ -12,7 +12,7 @@
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
-import { CHAL_GAP, chalClose, chalDue, chalEnd, chalGrade, chalOpen, type ChalEpisode } from '../challenge';
+import { CHAL_CAP, CHAL_GAP, chalClose, chalDue, chalEnd, chalGrade, chalOpen, type ChalEpisode } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda } from './chalDrill';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
@@ -1946,6 +1946,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const ce = ch.edge?.[k1] ?? items[d1.itemId]?.ceil?.e;
     const sz = drillChalSize(d1, { base, target: tgt, st: items[d1.itemId], now, extra: [{ bpm: base, clean: true, at: now }], ceil: cn > 0 ? { m: (cn * 60) / npb1, e: ce ? (ce * 60) / npb1 : base } : null, pace: c.pace });
     if (!sz.bpm) return;
+    // I24: the marks a challenge must clear (two above the take, one above the climb's next pulse) fit under 120 % of the
+    // target — else no room for one here (the screenshot of 2026-12-10: ♩92 over a ♩76 target, the grid's next mark)
+    const capNps = (CHAL_CAP * tgt * npb1) / 60 + 1e-6;
+    if (Math.max(markUp(markUp(at, per0), per0), markUp(ks.nps, ks.per)) > capNps + (0.5 * npb1) / 60) return;
     // the one hazard (../challenge.ts chalDue): counts the eligible take and, on yes, the episode
     if (!chalDue(ch, { module: 'keySession', tidy: ch.tidy[s1.rung] ?? 0, takes: c.takes, fails: ch.fails[k1] ?? 0, seed: ch.seed, startedAt: c.startedAt, now, minutes: minutesOf(c), recent: ch.recent, pace: c.pace, stuck: (ks.stepTakes ?? 0) >= 3, mat: d1.itemId })) return;
     const from: Pulse = { nps: ks.nps, per: ks.per, bpm: ks.bpm };
@@ -1956,6 +1960,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     // and above the pulse the climb was going to ask next (the one a miss returns to): a challenge the size of the next step
     // was no challenge, and its miss went "back" to the tempo just missed
     if (ks.nps <= from.nps + 1e-6) setPulse(fam, c, markUp(from.nps, from.per), from.per, true);
+    // (the grid's next mark may overshoot the cap: back down by marks, never to or under the climb's next pulse)
+    for (let g = 0; g < 4 && ks.nps > capNps + (0.5 * npb1) / 60 && gridBelow(ks.bpm) >= MIN_BPM && npsOf(gridBelow(ks.bpm), ks.per) > markUp(from.nps, from.per) - 1e-6 && npsOf(gridBelow(ks.bpm), ks.per) >= Math.min(two, capNps) - 1e-6; g++) setPulse(fam, c, npsOf(gridBelow(ks.bpm), ks.per), ks.per, true);
     ch.ep = chalOpen({ ...sz, bpm: Math.round((ks.nps * 60) / npb1) }, { module: 'keySession', mat: d1.itemId, area: chalAreaOf(chalInstOf(d1)), base, target: tgt, lam: drillLambda(d1), ...(m.src ? { src: m.src } : {}) });
     ch.pending = from;
     dir = ['challenge'];

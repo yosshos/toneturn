@@ -491,7 +491,7 @@ export function chalChecks(rows: Row[], mod: string, profile: Profile): Violatio
     if (!r.chal) continue;
     if (r.warm) bad('I24', r, `a challenge on a warm-up take (${r.item})`);
     const tg = Math.max(r.tn ?? 0, r.ti ?? 0);
-    if (tg > 0 && r.nps > tg * 1.2 * 1.02 + 1 / 60) bad('I24', r, `a challenge at ${r.nps.toFixed(2)} nps, over 120 % of the target ${tg.toFixed(2)}`);
+    if (tg > 0 && r.nps > tg * 1.2 * 1.01) bad('I24', r, `a challenge at ${r.nps.toFixed(2)} nps, over 120 % of the target ${tg.toFixed(2)}`);
     const start = i === 0 || !rows[i - 1].chal || rows[i - 1].s !== r.s;
     if (!start) continue;
     const before = rows.slice(0, i).filter((x) => x.s === r.s && x.nps > 0 && !x.chal);
