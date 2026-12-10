@@ -1844,7 +1844,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                     {task.bps.chal.follow ? (he ? 'היה קרוב' : 'that was close') : he ? 'בלי מה להפסיד' : 'nothing to lose'}
                   </>
                 ) : (
-                  keepRanges(whyLine(task, p, lang))
+                  // (Hebrew: each bar range and tempo an isolated left-to-right run, as the task row above — 2026-12-11
+                  // screenshot review: "(כמו תיבות 1–2)" read "2–1" in the right-to-left line)
+                  keepRanges(he ? ltrRuns(whyLine(task, p, lang) ?? '') : whyLine(task, p, lang))
                 )}
               </p>
               {canDefer && (
