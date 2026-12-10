@@ -1,10 +1,12 @@
-# SPEC-PRACTICE-LOOP v1.1: one practice loop for every module that practises material at a tempo
+# SPEC-PRACTICE-LOOP v1.2: one practice loop for every module that practises material at a tempo
 
-Doc status: canonical — draft for owner review: one state model, one tempo model, one priority order and one material identity for the piece coach, drills By key and By topic, the daily workout, licks, Encore, jazz progressions, level-test takes, voice and guitar; owner answered 12 questions (Q1, Q2, Q4 rejected: v1.1 makes the challenge adaptive for every module), 8 new questions on the adaptive challenge; nothing built (2026-12-10)
+Doc status: canonical — draft for owner review: one state model, one tempo model, one priority order and one material identity for the piece coach, drills By key and By topic, the daily workout, licks, Encore, jazz progressions, level-test takes, voice and guitar; owner answered 12 questions (Q1, Q2, Q4 rejected: v1.1 makes the challenge adaptive for every module); v1.2 weights the challenge's size by the starting speed and the complexity and audits every other factor (30 listed), 13 questions open on the challenge; nothing built (2026-12-10)
 
 **Why this spec exists.** On 2026-12-10 the owner said: "maybe the piece coach algorithm isn't defined to the end, and that's why all these errors keep happening". Later the same day he added: "We try to unify as much as possible. I don't want one mechanism for licks, another for pieces, and a third for jazz chord progressions. Everything must sit on the same idea and the same algorithm, maybe with some variables by context."
 
 **v1.1 (2026-12-10, the same evening):** the owner answered §11. He rejected the fixed challenge rules (one a session, a fixed gate, a fixed size), so §3.6 is now one **adaptive challenge policy** for every module: how often, how big, and what a missed challenge measures.
+
+**v1.2 (2026-12-10, later):** the owner said the jump must also depend on the starting tempo and the complexity, "as we've said several times", and that no parameter may be missing. §3.6.3 now weights the size by a composite difficulty at this tempo (notes a second × the instrument's scale × the material's tempo-free level on the one D scale). §3.6.4's error slope follows the same measure. §3.6.8 audits 30 factors, in or out, with a reason for each. I23–I24 are new, and §11.2 has 5 new questions (9–13).
 
 He was right on both counts:
 - The piece coach has eleven mechanisms: balancing, spots, the climb, opening, joins, runs, the 80 % cap, the per-session opening limit with the earned part, the run step-down carry, per-bar needs, and challenges plus listening. Each was written and tested alone, and nothing defined how they interact.
@@ -120,7 +122,7 @@ For each state:
 | **spot** | 2 misses in a row on a visit (narrow to the failing unit and its entry), or a known trouble unit missed in a run. **Untimed first** when the spot is far under "almost" (accuracy < 0.7) or missed at the floor. | 3 clean in a row (the visit exits), or 3 misses → stall (a zoom run now; the 2nd stall today halves the span, the 3rd parks it until tomorrow-first). | K = 3. | The climb from the spot's own estimate. | Never above the missed tempo (`missBpm`); a run of misses lowers, narrows or parks (I4). | "Bars 46–47 — the harder half." / "תיבות 46–47 — החצי הקשה יותר." |
 | **join** | A join segment (the seam between two units) is the highest need. Pieces only, and progressions later (§2, Q10). | As **even**. | As **even**. | As **even**. | As **even**. | "Weakest now: bars 8–9." (the seam is named as bars). |
 | **run** | Cadence: after every 2nd short visit, after 8 takes with no run, the day's safe run, a stall, the session's end, a visit with nothing to climb, an earned-part or carry run. | One take. | One take; the **run-rung** climbs after runStreak (2) clean runs (§3.5). | Ladder streak +1; after 2 clean the next is +runStep, never over the median bar or the cap. | Never asked faster the next time; each further miss steps it down; the step-down carries to the next session (`runMiss`). | "A run: bars 1–64." / "ריצה: תיבות 1–64."; the condition line names the ladder ("Tempo up after 2 clean runs (1 so far)"). |
-| **challenge** | The adaptive policy (§3.6): on an eligible clean take, with a chance that grows with the time since the last episode, the clean rate, the streak, the learner's pace and (whole runs) the run's lag. | The episode's end: clean, a big miss, a localized miss (→ a spot visit next), or after ≤ 2 follow-ups. | Takes no clean-take slot; a missed challenge costs nothing (I9). | Strong evidence at that tempo; the ask continues from it; for a whole run the ladder steps on from C. | Graded (§3.6.4): a near miss → a follow-up strictly between the base and the challenge; localized → those units become the next spot, the rest credited (pieces); big → the planned take, the ceiling noted. Never lowers anything. | "Challenge: ♩109 · bars 1–64" / "אתגר: ⁦♩109⁩ · תיבות 1–64"; a follow-up: "Again a little slower: ♩105" / "שוב קצת לאט יותר: ⁦♩105⁩" |
+| **challenge** | The adaptive policy (§3.6): on an eligible clean take, with a chance that grows with the time since the last episode, the clean rate, the streak, the learner's pace and (whole runs) the run's lag. | The episode's end: clean, a big miss, a localized miss (→ a spot visit next), or after ≤ 2 follow-ups. | Takes no clean-take slot; a missed challenge costs nothing (I9). | Strong evidence at that tempo; the ask continues from it; for a whole run the ladder steps on from C. | Graded (§3.6.4): a near miss → a follow-up strictly between the base and the challenge; localized → those units become the next spot, the rest credited (pieces); big → the planned take, the ceiling noted. Never lowers anything. | "Challenge: ♩107 · bars 1–64" / "אתגר: ⁦♩107⁩ · תיבות 1–64"; a follow-up: "Again a little slower: ♩103" / "שוב קצת לאט יותר: ⁦♩103⁩" |
 | **review** | A learned item due by spaced review: piece maintenance after done (`maint`); FSRS for licks; the drills' weak spot every 5 takes; spiral returns; the cold or measuring take of a known item. | One take (the cold take) or a short visit. A clean review moves the next due date on; a broken one brings it back tomorrow, one step lower. | K = 1. | Due date moves on. | Back tomorrow, one step lower (the unit returns to **even**). | Piece: "Review run: the whole piece." / "ריצת חזרה: כל היצירה."; drills: "Measuring take at last time's tempo." (existing). |
 | **done** | The budget is used: the last take is the safe end run (`remaining < 60 s`), or the learner stops. A module may also have nothing due: all material at its goal and every review moved on. | The next session (≥ 2 h later: `COLD_GAP_H`). | n/a. | n/a. | n/a. | The session summary. |
 
@@ -250,7 +252,7 @@ The owner declined to change the climb *rate* (2026-12-10). This spec only says 
 | **climb** (visit, spot) | pClimb 0.7 | 0 (weakest) | `visitGoal` (the section's level, ≤ goal) | even, spot, join, new |
 | **safe** (zoom run, day run, end run, stall run) | pZoom 0.9 | zoomQ 0.25 | goal + 0.02 | run (unannounced) |
 | **run-rung** (the whole run's ladder) | from the ladder: the last clean run, +runStep after runStreak clean | — | median bar, goal + 0.02 | run |
-| **challenge** (any span, a whole run included) | aimed at p_c = p0 − 0.5·ln m − β (§3.6.3) from the span's μ and σ | the span's (as climb / safe) | the speed bound J(nps) (the old size, now a maximum), a ceiling's bisection, a module cap | challenge |
+| **challenge** (any span, a whole run included) | aimed at p_c = p0 − 0.5·ln m − β (§3.6.3) from the span's μ and σ | the span's (as climb / safe) | the soft minimum with the material jump Δ_M(ν_eff) (v1.2), a ceiling's bisection, 120 % of the target, a module cap | challenge |
 | **challenge-run** (new) | pClimb 0.7: **the same aim as the spots** | zoomQ 0.25 | `chalBpm` of the last clean run, and goal + 0.02 | challenge |
 | **cold** | the day's first take on a segment: the climb's ask, recorded as cold | as climb | as climb | even (day opening), review |
 | **warm** (drills) | 80 % of the reached tempo (`warmUnder`) | — | — | review |
@@ -323,7 +325,8 @@ Log units throughout: u = ln(♩ / target). The base `u_b` is the clean take the
 | β: how recent challenges went | the learner's challenge calibration for this course area (§3.6.4) | the same |
 | Ceiling | `chalCeil[span]`: the graded edge of the last missed challenge (≤ 30 days old) | `ceil` on the item (CLIMB-SYNC §2.4), now with its edge |
 | Clean rate, streak | the session's last 10 timed takes; clean takes in a row on this span | the same |
-| Hard cap | none (the merged rule) | Encore: its goal; others: none |
+| Speed and complexity (v1.2) | ν: the span's P80 window onsets × bpm / 60; λ: the span's tempo-free D (`pieceDifficulty`) | ν: `npsOf`; λ: `difficultyOf(…).D0` |
+| Hard cap | 120 % of the target (v1.2) | Encore: its goal; others: 120 % of the target |
 
 #### 3.6.2 How often: a hazard per eligible clean take
 
@@ -342,13 +345,22 @@ An episode is one challenge plus its follow-ups (§3.6.3). So "never twice in a 
 
 ```
 P = 1 − exp(−t / τ)          t = active minutes since the last episode ended (or since the session started)
-τ = τ0 / (g_clean · g_streak · g_rate · g_lag)
+τ = τ0 / (g_clean · g_streak · g_rate · g_lag · g_stuck)
 g_clean  = clamp((r10 − 0.6) / 0.3, 0, 1)      r10: clean share of the last 10 timed takes (0 at the slump line, 1 at 90 %)
 g_streak = min(1, streak / 4)
 g_rate   = m                                    the learner's pace, 0.67–1.28
 g_lag    = 1 + max(0, P70(W) − u(lastClean(W))) / runStep     whole runs only (v1's Q2 gap, now an input, not a gate)
            P70(W) = min(goal() + 0.02, Q_zoomQ{μ_b : b ∈ W} − w·logit(knobs.pClimb)): the run's 70 % point, the spots' aim
+g_stuck  = 2 when the span is on a plateau, else 1      v1.2: the owner's "feels stuck" (memory key-session-must-develop)
+           plateau = the module's existing stall signal: pieces `stall` on the span; drills PLATEAU_TAKES (3) takes at one
+           tempo, or the item's working tempo not risen across its last 3 sessions
 ```
+
+**v1.2 additions to eligibility:**
+- **Not before the day's cold take.** The cold measuring take (pass rule, `coldCheck`) and the warm-up are never challenges, and no challenge comes before them. A challenge is warm evidence (memory `holistic-audit-2026-11-27`: warm-peak bias).
+- **One gap across modules.** `CHAL_GAP` and the episode clock are kept per **material identity** (`matKey`, §5), not per module. A lick challenged in Encore is not challenged again in By key within the gap, and a ceiling found in one module holds in the others (one achievement memory, memory `spiral-one-engine-two-axes`).
+- **Never on a variation's first take** (a dynamics lens, an approach lick, a new hand split: `VARY_SHARE`), nor on an untimed (rubato-stage) take.
+- **A teacher can turn challenges off** for a lesson's items (§3.6.8, §11.2 Q12).
 
 - The draw is deterministic, as today (`chalDraw` of the session start and the take number < P), so a session replays.
 - **A guarantee:** with no episode yet this session and `t ≥ 1.5·τ`, the next eligible take is one.
@@ -360,38 +372,90 @@ This **replaces** `CHAL_P` (⅓), `CHAL_SURE` (the 4th eligible), `CHAL_MAX` (2 
 
 **Kept:** `CHAL_GAP`, `CHAL_TAIL_MIN`, `CHAL_FAILS` (now counting big misses only), and `chalWindowOk`'s tail rule.
 
-#### 3.6.3 How big: from the evidence
+#### 3.6.3 How big: evidence, weighted by the speed and the complexity (v1.2)
+
+**Owner, on v1.1 (2026-12-10):** "The jump percentage also depends on the starting tempo and on the complexity, as we've said several times. Put that into the weighting, and make sure no other parameters are missing." In v1.1 the speed entered only as a maximum that bound neither example, and complexity did not enter at all. v1.2 makes both real inputs. §3.6.8 audits every other factor.
+
+**Two sizes, one result.** Every challenge has two candidate jumps, both in log units above the base u_b:
+- **the evidence jump** `Δ_E`: how far above the base the evidence says the learner might just hold it (v1.1's size, unchanged);
+- **the material jump** `Δ_M`: how big a step this material allows at this speed, from one composite "difficulty at this tempo" `ν_eff`.
+
+The challenge takes the **soft minimum** of the two. When one is much smaller, it decides. When they are close, both pull the size down.
 
 ```
-w_eff = sqrt(w² + (3/π²)·σ²)                     the logistic's width widened by the estimate's own uncertainty
-p_c   = clamp(p0 − 0.5·ln m − β, 0.30, 0.60)     the clean chance the challenge is aimed at
-u*    = μ + w_eff · logit(1 − p_c)               the tempo with that clean chance
+-- 1. the speed at the base, in the app's speed measure (notes per second)
+ν      = npb · bpm_b / 60                      npb: onsets a beat, both hands merged, chords once
+                                               piece span: the 80th-percentile 4-bar window of the span (hop 2), as pieceDifficulty's windows
+                                               drills, licks, Encore, progressions: npsOf(drill, bpm_b) / the phrase's onset rate
+ν̂      = ν · 7 / NPS_REF[instrument]           the per-instrument speed scale (encore/difficulty.ts: piano 7, guitar 5.5, bass 4.5);
+                                               piano-equivalent notes a second (memory top-tiers-decisions: each instrument its own standard)
+
+-- 2. the complexity, tempo-free, in levels of the one difficulty scale (D: 700 + 90·Level)
+λ      = (D_free − 700) / 90,  clamped 0 … 8
+         piece span:  D_free = 700 + the 80th percentile over the span's windows of Σ_k W_k·φ_k   (pieceDifficulty windowParts,
+                      the five tempo-free components shape, read, poly, voice, hands, at full weight g_k = 1)
+         drills, progressions, licks, Encore:  D_free = difficultyOf(input, null, inst).D0      (encore/difficulty.ts; drills via drillInput)
+
+-- 3. one composite: the difficulty at this tempo, as an effective speed
+ν_eff  = ν̂ · (1 + η · λ / 8)                   η = 1 (guess): a level-8 texture counts as twice the speed
+
+-- 4. the material jump: the existing speed curve, read at the effective speed
+Δ_M    = ln(1 + 1.6 · stepCap(ν_eff) + 0.04)   stepCap = tempoRule.ts (20 % up to 2 nps, 12 % at 3, 7 % at 5, 4 % at 8)
+
+-- 5. the evidence jump (v1.1, unchanged)
+w_eff  = sqrt(w² + (3/π²)·σ²)
+p_c    = clamp(p0 − 0.5·ln m − β, 0.30, 0.60)
+Δ_E    = μ + w_eff · logit(1 − p_c) − u_b
+
+-- 6. the weighting: a soft minimum
+Δ      = (Δ_E^(−k) + Δ_M^(−k))^(−1/k)          k = 4 (guess); Δ ≤ min(Δ_E, Δ_M) always
+u*     = u_b + Δ
 ```
+
+**Why each choice:**
+- **Notes a second, not ♩.** ♩100 in half notes and ♩100 in sixteenths are different speeds. The app already measures speed this way everywhere (`stepCap`, `tempoBand`, the tier tables).
+- **The 80th-percentile window, not the average.** A run breaks at its hard bars. pieceDifficulty already rates a piece by its P80 window, so the challenge reads the same windows.
+- **One complexity measure, the D scale.** Pieces (`pieceDifficulty` v3) and phrases, licks and drills (`difficultyOf`) are already rated on one scale, 700 + 90 per level, and both split it into a tempo-free part and a tempo part. The challenge uses **only the tempo-free part**, because the speed enters once, through ν. No new scorer.
+- **Complexity as extra speed.** A dense, hand-together, many-voice texture breaks at a lower speed than a five-finger line. Multiplying the speed lets the owner-approved speed curve (`stepCap`) do the rest, with one new number (η).
+- **A soft minimum, not a blend.** A precision-weighted blend of the two was tried on paper. It pulled In May's well-measured run up to ♩97, where the learner's own estimate gives about a 28 % clean chance, which overrides the evidence. The soft minimum never goes above either jump, so it can only make a challenge more careful.
+- **The logistic width is not narrowed.** The brief suggested it. But w = 0.08 is the shared estimator's tuned width (`EST_DEFAULT`), so changing it changes every ask, not only the challenge. And with p_c > 0.5 a narrower width raises u*, so the size would stop being monotone. Speed and complexity steepen the **error slope** instead (§3.6.4), which is where a sharper break belongs.
+- **p_c does not take complexity.** It would count it twice (Δ_M already shrinks).
 
 Then the bounds, in order:
 1. **The bisection under a known ceiling.** When this span's graded edge `u_e` (from a missed challenge at `u_m`) is under u*: `u* = (u_e + u_m) / 2`.
-2. **The upper bound of speed.** `u* ≤ u_b + J(nps)`. Here J is the existing size `ln(1 + 1.6·stepCap(nps) + 0.04)` (+36 % at 2 notes a second, +10 % at 8), now a maximum only and no longer the size.
-3. **The module's hard cap**, if it has one.
-4. **A floor.** If `u* < u_b + 2·st`, there is no challenge: nothing harder to try than the normal climb.
+2. **The target cap (new, §11.2 Q10).** `u* ≤ ln 1.2` (120 % of the target: the pass rule's own margin line), and the module's hard cap where it has one (Encore: its goal; a teacher's assigned tempo: §3.6.8).
+3. **A floor.** If `u* < u_b + 2·st`, there is no challenge: nothing harder to try than the normal climb.
 
-**What the size grows with:**
-- the estimate's uncertainty σ (explore what is not known);
-- the gap between the estimate and the asked tempo (μ − u_b: the further the base sits under what the evidence says, the bigger);
-- the learner's pace m (a lower aim);
-- β, when recent challenges went better than predicted.
+v1.1's "J as the maximum" is gone. Δ_M is now inside the weighting, read at the effective speed.
 
-**What shrinks it:** a fresh ceiling (bisection), β after misses, and a learner at the edge (μ ≈ u_b).
+**What the size grows with:** σ (explore what is not known); the gap μ − u_b; the pace m; β after challenges that went better than predicted.
 
-**Recommended p0 = 0.45.** A challenge is aimed a little past an even chance, which is informative without being a likely failure.
+**What shrinks it:** a faster base (ν); more complex material (λ); a slower instrument scale (guitar, bass); a fresh ceiling; β after misses; a learner at the edge (μ ≈ u_b).
 
-**Worked: the Minuet's whole run after 11:20.**
-- Base ♩91 (clean). The lower-quartile bar's 50 % point is ♩107, σ = 0.09.
-- w_eff = sqrt(0.08² + 0.304·0.09²) = 0.094.
-- u* = ln(107/140) + 0.094·logit(0.55) = −0.269 + 0.019, giving **♩109 (+20 %)**. J at ~3 notes a second is +24 %, not binding.
-- The challenge is ♩109, where today's ladder offered ♩95.
+**Worked: the Minuet's whole run after 11:20** (BWV Anh. 114, target ♩140):
+- Base ♩91 (clean). Span P80 window: 1.50 onsets a beat, so ν = 1.50 × 91 / 60 = **2.28 nps** (v1.1 said "about 3"; that was wrong). Tempo-free P80 = 180 points, so **λ = 2.0**.
+- ν_eff = 2.28 × (1 + 2/8) = **2.84**. stepCap(2.84) = 0.133, so Δ_M = ln 1.253 = 0.225 (**+25 %**).
+- Evidence (unchanged): μ = ♩107, σ = 0.09, w_eff = 0.094, so Δ_E = 0.181 (**+20 %**).
+- Δ = (0.181⁻⁴ + 0.225⁻⁴)^(−¼) = 0.166: **♩107 (+18 %)**. v1.1 gave ♩109; the material now pulls it down two marks.
 
-**Worked: In May's run** (11:06; base ♩80; lower-quartile bar ♩89, σ = 0.076):
-- w_eff = 0.090; u* = ln(89/96) + 0.090·0.2007, giving **♩91 (+13 %)**.
+**Worked: In May's run** (11:06, target ♩96, timing "flexible"):
+- Base ♩80. Every window is 1.0 onsets a beat, so ν = **1.33 nps**. Tempo-free P80 = 49 points, so **λ = 0.54**.
+- ν_eff = 1.42: under 2 nps, so stepCap is at its top (20 %) and Δ_M = ln 1.36 = 0.307 (**+36 %**).
+- Evidence: μ = ♩89, σ = 0.076, so Δ_E = 0.125 (**+13 %**).
+- Δ = 0.124: **♩91 (+13 %)**. A slow, simple piece: the material allows far more than the evidence, so the evidence decides. Same as v1.1.
+
+**Fast or dense against slow and simple, with the same evidence** (μ − u_b = 0.20, σ = 0.08, p_c = 0.45, so Δ_E = +24.4 % in every row):
+
+| Material | ν (nps) | λ | ν_eff | Δ_M | Challenge |
+|---|---|---|---|---|---|
+| Very slow, plain | 1.0 | 0 | 1.00 | +36 % | **+22.9 %** |
+| Slow and simple (In May-like) | 1.5 | 0.5 | 1.59 | +36 % | **+22.9 %** |
+| Moderate, Level 2 texture (Minuet-like) | 2.3 | 2.0 | 2.88 | +25 % | **+20.4 %** |
+| Fast scale, piano | 6.0 | 1.0 | 6.75 | +12 % | **+11.6 %** |
+| Same fast scale, guitar (scale 5.5) | 6.0 | 1.0 | 8.59 | +10 % | **+9.8 %** |
+| Fast and dense (Level 5 texture) | 6.0 | 5.0 | 9.75 | +10 % | **+9.5 %** |
+
+So with identical evidence, a fast or dense passage gets less than half the jump of a slow, simple one. The size is flat under 2 nps (stepCap's top), never rising. A script checked monotonicity over ν 0.5–12 and λ 0–8: never rising in either.
 
 #### 3.6.4 Grading a missed challenge
 
@@ -399,7 +463,10 @@ Each take that comes back from a challenge gets these measures:
 - `e` = wrong notes ÷ notes of the take (per-note result, `barErrors` / `barNotes`).
 - `L` = the share of the wrong notes inside the worst window of 2 neighbouring units. This is the same window the piece's spot accuracy uses.
 - `N_w` = that window's share of the notes.
-- `s` = the error slope: the share of notes that go wrong per log unit of tempo above the learner's clean edge. The starting value is s0 = 1.2 (about 12 % wrong notes for every 10 % above the edge). Two graded points of one episode measure it (below).
+- `s` = the error slope: the share of notes that go wrong per log unit of tempo above the learner's clean edge. Two graded points of one episode measure it (below). Before that, the starting value depends on the material (v1.2): `s = s0 · clamp(sqrt(stepCap(3) / stepCap(ν_eff)), 0.7, 1.6)`, with s0 = 1.2 at 3 nps (about 12 % wrong notes for every 10 % above the edge). Fast or dense material breaks more sharply, so its slope is steeper: 0.95 at 1.5 nps, 1.2 at 3, 1.79 at 6. This is where the "narrower width" for hard material belongs (§3.6.3).
+- `e` on a **microphone** take (guitar, bass, acoustic piano): `e' = max(0, e − e_mic)`, with e_mic the input path's false-wrong rate. It is measured from the device's calibration takes (device settings, per input); until measured, 0.03 (guess). MIDI: e_mic = 0.
+- **Timing on an uncalibrated output path** (for example the owner's Bluetooth route, about 170 ms, memory `owner-setup`): when the device has no latency calibration for the current output, a timing-only failure is graded by its notes only. It never sets a ceiling and never counts as a big miss.
+- **A flexible piece** (library `timing: 'flexible'`, In May): the same. Its challenge takes are graded on notes and continuity, not on steady pulse.
 
 **The clean edge** estimated from one graded take: `u_edge = u_c − e / s`.
 
@@ -417,14 +484,15 @@ Each take that comes back from a challenge gets these measures:
 - **Timing-only failure** (acc ≥ 0.9, timing not ok): there is no error size, so the follow-up is a plain bisection, `u_f = (u_b + u_c) / 2`.
 - **After N follow-ups,** or a probe within one step of the base, the episode ends and the planned take resumes. The lowest missed tempo and the last edge become the ceiling.
 
-**The owner's example, reproduced:**
+**The owner's example, reproduced** (v1.2: at ν_eff = 3 nps, where a +24 % challenge is the material jump, s = s0 = 1.2):
 - Base B, all clean. Challenge +24 %, so u_c − u_b = ln 1.24 = 0.215. It comes back with e = 0.10, spread.
 - u_edge = u_c − 0.10 / 1.2 = u_b + 0.215 − 0.083 = u_b + 0.132, so **the follow-up is at B × e^0.132 = B × 1.141: +14 %.**
 - It lies strictly between base and challenge.
 - If the +14 % take then has 4 % wrong: s = (0.10 − 0.04) / 0.083 = 0.72, and the second follow-up is at B × e^(0.132 − 0.04/0.72) = **B × 1.079 (+8 %)**.
 - The big-miss line for this jump: e ≥ 1.2 × (0.215 − 0.039) = 0.21. That is about 79 % right, close to miss-drop's 75 % "two" band.
+- **The same miss on other material** (v1.2): +24 % with 10 % wrong gives a follow-up at **+11.6 %** on slow, simple material (1.5 nps, s = 0.95) and **+17.3 %** on fast material (6 nps, s = 1.79). The same error share means less on fast material, where errors climb quickly with tempo, so the edge sits closer to the challenge. (A +24 % challenge on fast material would itself be rare: its Δ_M is about +12 %.)
 
-**The Minuet run at ♩109 with 5 % wrong, spread:** follow-up at 140 × e^(ln(109/140) − 0.05/1.2) = **♩105**, which is the owner's "fun, challenging" tempo, in context.
+**The Minuet run at ♩107 (v1.2) with 5 % wrong, spread:** s = 1.16 at ν_eff 2.84, so the follow-up is at 140 × e^(ln(107.4/140) − 0.05/1.16) = **♩103**. That is close to the owner's "fun, challenging" ♩105 from the same session.
 
 **The calibration term β** (per learner and course area; stored with the learner-rate book, synced):
 - After each episode, y is the share of the jump that held: 1 for clean; `(u_edge − u_b)/(u_c − u_b)` for a near miss, using the last follow-up's result; the clean-notes share for a localized miss; 0 for a big miss.
@@ -440,7 +508,7 @@ Each take that comes back from a challenge gets these measures:
 
 - A whole run is a span like any other. Its μ is the lower-quartile bar's.
 - Its frequency gets `g_lag` (§3.6.2), so a run the spots have outrun is challenged sooner. v1's 2-step gate is now this input (v1 Q2 rejected).
-- Its size is §3.6.3. There is no cap at the spots' level (v1 Q4 rejected): the Minuet gets ♩109.
+- Its size is §3.6.3. There is no cap at the spots' level (v1 Q4 rejected): the Minuet gets ♩107 (v1.2; ♩109 in v1.1 before the material weighting).
 - A clean challenge run steps the ladder on from C (`streak + 1`, the merged rule; Q3 approved).
 - Its localized miss queues the failing bars' segment as the next visit. Its near miss gets a whole-run follow-up (≈ 2.4 minutes on the Minuet; it still counts within N).
 - It counts as a run for the cadence (`sinceRun`, `sinceZoom`), and toward `W.earn` and `lagRuns` when clean (red team should-fix 11). A zoom run (a section) is a span like any other.
@@ -451,11 +519,11 @@ Each take that comes back from a challenge gets these measures:
 
 | Module | Span challenged | Localization unit | Per-unit credit on a miss | Hard cap |
 |---|---|---|---|---|
-| Piece | the visit's span or the run | bar (window of 2) | yes (per-bar estimate) | none |
-| By key / By topic / workout | the item in its key | bar of the item's notation (one-bar items: no localization) | no (item = unit) | none |
-| Licks | the lick in its key | bar | no | none |
+| Piece | the visit's span or the run | bar (window of 2) | yes (per-bar estimate) | 120 % of the target |
+| By key / By topic / workout | the item in its key | bar of the item's notation (one-bar items: no localization) | no (item = unit) | 120 % of the target |
+| Licks | the lick in its key | bar | no | 120 % of the target |
 | Encore | the phrase in its key and hand | bar | no | the plan's goal |
-| Progressions / voicings | the progression or voicing item | chord (each change) | no | none |
+| Progressions / voicings | the progression or voicing item | chord (each change) | no | 120 % of the target |
 | Level test, promotion round, voice | — | — | — | never offered |
 
 The drills' existing challenge outcome paths (`keyCoach` pulse jump, `spiralChallenge`, `applyListTake`'s `pending.back`) become the policy's "clean" and "planned take resumes" branches. The follow-up is new to them too: the same table.
@@ -473,6 +541,12 @@ The new values, all **guesses**:
 | L0, N_w | localization thresholds | 0.6 / 0.35 |
 | β step and bound | the calibration term | 0.2 / ±0.15 |
 | 1.5·τ | the guarantee | 1.5 |
+| η | complexity as extra speed (v1.2) | 1.0 |
+| k | the soft minimum's sharpness (v1.2) | 4 |
+| s's speed factor | `sqrt(stepCap(3)/stepCap(ν_eff))`, clamped | 0.7 … 1.6 |
+| e_mic | a microphone path's false-wrong rate, until measured | 0.03 |
+| g_stuck | the hazard's boost on a plateau | 2 |
+| target cap | the largest challenge, as a share of the target | 1.2 |
 
 **Sim (tests/practiceNoStall's drivers plus learnerRateSim's learners, extended with a true edge and a true error slope per learner):**
 - Measure:
@@ -481,7 +555,8 @@ The new values, all **guesses**:
   - the share of challenges clean (aim 35–55 %);
   - the longest run of misses;
   - episodes per session by length.
-- Grid: τ0 ∈ {5, 8, 12}, p0 ∈ {0.35, 0.45, 0.55}, s0 ∈ {0.8, 1.2, 1.6}. At most 2 rounds (agent timebox).
+- Grid: τ0 ∈ {5, 8, 12}, p0 ∈ {0.35, 0.45, 0.55}, s0 ∈ {0.8, 1.2, 1.6}, η ∈ {0.5, 1, 2}. k stays 4 (it only shapes the corner). At most 2 rounds (agent timebox).
+- **v1.2: the sim learners need a true break that depends on the material.** Each simulated learner gets a true edge and a true slope per item, with the slope rising with ν_eff, over a material grid: ν ∈ {1.5, 3, 6} nps × λ ∈ {0.5, 2, 5}. Measure the clean share of challenges **per cell**. The aim is that it stays in 35–55 % in every cell, not only on average. If fast or dense cells come out far under it, η rises; if far over, η falls.
 - **Gate:** no setting may cost an average learner more than 5 % in minutes to the target. learnerRateSim found that "more challenges helped no one" on that measure; the owner's reason is how practice feels (not stuck), which a sim cannot score. So the sim decides **do no harm**, and the owner's logs decide the rest.
 
 **The owner's logs:** every episode is logged (`chalLog`: p_c, u_b, u_c, e, L, the outcome, the follow-ups).
@@ -489,8 +564,49 @@ The new values, all **guesses**:
   - the clean share against the predicted p_c moves p0;
   - the measured two-point slopes give the median s, which replaces s0;
   - episodes per hour against his own sense of "stuck" moves τ0.
+  - v1.2: the clean share split by speed band (`tempoBand` T1–T2 / T3–T4 / T5+) and by λ (under 2 / 2 and over) checks η on real takes. If one band's clean share is more than 15 points off the others, η moves one grid step.
+  - v1.2: e_mic from the guitar and bass calibration takes, once there are 20 microphone episodes.
 - Each change is one constant; tests read the constants (memory `pass-rule-freeze`).
 
+
+#### 3.6.8 Every factor, in or out (v1.2 audit)
+
+The owner asked that no parameter be missing. Each plausible factor is listed here. **In** means it has a term in §3.6.2–§3.6.4; **out** means it is deliberately left out, with the reason. Where it enters: **F** = how often (the hazard and eligibility), **S** = how big, **G** = grading a miss.
+
+| # | Factor | In / out | Source in the code | Enters | Term and why |
+|---|---|---|---|---|---|
+| 1 | **Base speed** | **In** | `npsOf` / the span's P80 window onsets × bpm / 60 | S, G | ν → ν_eff → Δ_M (`stepCap`), and the error slope s. The owner's "starting tempo". |
+| 2 | **Complexity** (texture, reading, voices, hands, ornaments, leaps, stretch) | **In** | pieces: `pieceDifficulty.windowParts` (shape, read, poly, voice, hands); drills, licks, Encore, progressions: `difficultyOf(…).D0` (`drillInput`, `phraseInput`) | S, G | λ → ν_eff = ν̂·(1 + η·λ/8). One scale (D, 700 + 90·Level) for every module. Ornament **rates** and leap **rates** are tempo terms of D; they enter through ν (more notes a second), not λ, so nothing is counted twice. |
+| 3 | Density (notes a beat, chords) | In, via 1 | npb = onsets a beat (chords once); chord size is D's `shape` | S | Notes a beat turn ♩ into speed; chord size is complexity. |
+| 4 | Hand: RH, LH, together | In, via 1–2 and the evidence | a hands-separate span's own onsets and D (D's `hands` component, `pianoCost`) | S | A hand alone has fewer notes a second and a lower λ, so a bigger jump. The weaker hand needs no term of its own: its spans have their own μ. |
+| 5 | **Instrument** | **In** | `NPS_REF` (piano 7, guitar 5.5, bass 4.5) | S | ν̂ = ν·7/NPS_REF: each instrument's own speed standard (memory `top-tiers-decisions`). Voice never gets a challenge (Q11). |
+| 6 | **Input: MIDI or microphone** | **In** | the take's input path; device calibration (memory `device-settings`) | G | e' = e − e_mic: a detector's false wrong notes must not look like a near miss. |
+| 7 | **Output latency** (Bluetooth ≈ 170 ms, memory `owner-setup`) | **In** | the device's latency calibration for this output | G | Uncalibrated output: timing-only failures are graded by notes only and never set a ceiling (§3.6.4). Not the size: latency does not change what the fingers can do. |
+| 8 | Meter | Out | — | — | It changes nothing once speed is notes a second. |
+| 9 | Subdivision | In, via 1 | npb | S | Sixteenths at ♩80 are a different speed from quarters at ♩80. |
+| 10 | Swing | Out | the analyzer's swing tolerance | — | It affects the timing judgement, which already has its own tolerance; at a fixed ♩ the notes a second are the same. Revisit if challenged swing takes fail on timing more than straight ones (`chalLog` split). |
+| 11 | **Rubato / flexible piece** | **In** | library `timing: 'flexible'`; the rubato stage | F, G | No challenge on an untimed take. A flexible piece is challenged on notes and continuity, not on steady pulse (§3.6.4). |
+| 12 | Click density (sparse click, 2&4, 1 only) | Out of the size; logged | the take's click setting | — | The evidence μ is built from takes under the learner's own click setting, so it already reflects it. `chalLog` stores the click so the calibration can split by it. A challenge never changes the click. |
+| 13 | **The item's stage** (untimed first, hands separate, tempo ladder) | **In** | `rubatoStage`, the stage of the item | F | Only timed takes are eligible. A hands-separate stage is its own span (its own ν, λ, μ). |
+| 14 | **Target and the musical ceiling** | **In** | the target tempo | S | New cap: a challenge never goes above 120 % of the target, the pass rule's own margin line (§11.2 Q10). A tempo marking (Allegretto, …) is not used: the target already is the musical choice. |
+| 15 | The musical floor | Out | `floor` | — | A challenge only goes up from the base, and every follow-up stays above the base (I19), which is at or above the floor. It never binds. |
+| 16 | **Cold or warm** | **In** | `coldCheck`, the warm-up | F | Never a challenge before the day's cold take or on the warm-up (§3.6.2). Challenge results are warm evidence and never feed the pass rule's cold take. |
+| 17 | Time since last practised (forgetting) | In, via the evidence | `tempoEstimate`: FSRS-like forgetting lowers μ and grows v a day | S | After a break μ is lower and σ larger: the estimator already does it. A second term would count it twice. |
+| 18 | The learner's level, and the item's level above it | Out | — | — | The gap shows in μ (where the learner breaks on **this** item), σ and β. The eligibility needs 2 clean takes in a row, so there is always some evidence. A level term would count it twice. |
+| 19 | **Learning rate: per item or global** | **In, global (per area)** | learnerRate `pace` m | S, F | p_c and the hazard use the area's pace. Per item: out, because one item has too few points, and its own climb is already in μ. |
+| 20 | **Challenge history across modules** | **In** | β (per learner and course area), the ceiling (per `matKey`) | S | One β for the whole course area, shared by pieces and drills (one engine). A ceiling found in one module holds in all. |
+| 21 | Fatigue late in a session | Out as a clock term | `CHAL_TAIL_MIN`, r10, the slump rule | F | Fatigue shows up as falling clean takes, which g_clean and the slump rule already read, and the last 5 minutes are closed. A minutes-based fatigue term would contradict the owner's "more challenges in long sessions". |
+| 22 | **The same item just challenged in another module** | **In** | the episode clock per `matKey` | F | `CHAL_GAP` counts across modules (§3.6.2). |
+| 23 | **Identical material** (copies) | **In** | `canonOf` (§5) | F, S | Copies share μ, the ceiling and the gap: a challenge on bar 2 counts for its copy at bar 10. |
+| 24 | **A teacher-assigned tempo** | **In** | the lesson object (SPEC-TEACHER-CLASS) | S, F | The teacher's tempo is the target, so the 120 % cap is read from it. A teacher can switch challenges off for a lesson's items (§11.2 Q12). |
+| 25 | **The owner's "feels stuck"** | **In** | the stall / plateau signal | F | g_stuck = 2 halves τ on a plateau (§3.6.2). The size is unchanged: a plateau means a challenge is due, not that a bigger one would hold. |
+| 26 | The key (12 keys, a new key) | In, via the evidence | the cross-key carry (`CARRY_KEYS` 0.85) in the item's evidence | S | A new key starts from a carried, uncertain μ (larger σ); nothing more. |
+| 27 | A variation (dynamics lens, approach lick, hand split) | **In** | `VARY_SHARE` | F | Never on a variation's first take. |
+| 28 | The span's length (a 2-bar spot or a 2.4-minute run) | Out of the size; in F through time | — | F | The hazard runs on minutes, so a long run is challenged no more often per minute than a spot. Length does not change what holds at a tempo; the P80 window (1–2) does. |
+| 29 | Error kind (wrong notes, timing only, a stop) | **In** | the take result | G | The grading table: a stop is a big miss; timing only → plain bisection; wrong notes → e, L, N_w. |
+| 30 | Time of day, the day's minutes so far | Out | — | — | No evidence that it matters beyond fatigue (21). |
+
+**Missing factors the audit found and added in v1.2:** 6, 7, 11, 14, 16, 20 (shared across modules), 22, 24, 25, 27. Before v1.2 these were either absent or left to chance.
 
 ## 4. Opening new material (one rule, every module)
 
@@ -742,6 +858,8 @@ interface Driver { id: 'piece' | 'key' | 'topic' | 'workout' | 'jump' | 'licks' 
 | **I20** | **A localized miss never lowers the other units.** After it, no unit outside the window has a lower estimate or a lower next ask than before; the window's segment is the next visit (pieces) or the marked part (drills) | all with challenges |
 | **I21** | **Never two episodes back to back.** At least `CHAL_GAP` normal takes between the end of one episode and the next challenge | all with challenges |
 | **I22** | **The size follows the evidence.** With all else equal, the challenge tempo never falls as σ, m or β rise; it never reaches a missed challenge's tempo on that span within 30 days unless a clean take since has passed that miss's edge; it is never under the base + 2 steps (else no challenge) | all with challenges |
+| **I23** | **Faster or more complex material, smaller jump** (v1.2). With the same evidence (μ − u_b, σ, m, β) and no ceiling, the challenge's size never rises as the base speed ν rises, as the complexity λ rises, or on a slower instrument scale (guitar, bass against piano at the same ν). It is never above the evidence jump Δ_E nor the material jump Δ_M. Checked over a grid: ν 0.5–12 nps × λ 0–8 × the three instruments, plus real items (the Minuet, In May, a T7 scale, a level-5 drill) | all with challenges |
+| **I24** | **The new limits hold** (v1.2). No challenge above 120 % of the target (or a teacher's tempo); none before the day's cold take, on the warm-up, on an untimed take or on a variation's first take; `CHAL_GAP` holds across modules for one `matKey`; a timing-only failure on an uncalibrated output or a flexible piece never sets a ceiling; with g_stuck the plateau profile gets more episodes per hour than the clean profile with no plateau | all with challenges |
 
 **The I15 table** (expected result per learner action; "—" means the module has no such situation):
 
@@ -759,7 +877,7 @@ interface Driver { id: 'piece' | 'key' | 'topic' | 'workout' | 'jump' | 'licks' 
 
 **Replays.** These are the owner's real sessions, driven through the entry points with the logged outcomes:
 1. **The Minuet, 2026-12-10, 11:07–11:21.** The state as stored before 11:07, then the 16 logged takes. Check:
-   - after the clean run at 11:20, the whole run's hazard has g_lag = 1 + (ln(100/91))/0.04 ≈ 3.4; with the policy's draw forced on (the replay sets the draw), the challenge is **♩109 ± 1** (the replay asserts §3.6.3's formula, not the literal number);
+   - after the clean run at 11:20, the whole run's hazard has g_lag = 1 + (ln(100/91))/0.04 ≈ 3.4; with the policy's draw forced on (the replay sets the draw), the challenge is **♩107 ± 1** (v1.2; the replay asserts §3.6.3's formula, not the literal number);
    - graded outcomes are replayed synthetically from that state: 5 % wrong spread → a follow-up at ♩105 ± 1; 40 % of the wrong notes in bars 45–46 and the rest spread → not localized (L < 0.6) → a follow-up; all wrong notes in bars 45–46 → localized: bars 45–48's segment is the next visit and no other bar's estimate falls;
    - if it is clean, the following whole run is asked at ≥ C;
    - if it is missed, the next run equals the one planned without it (♩95 today).
@@ -786,7 +904,7 @@ This spec re-tunes **no** constant. Its changes and their numbers:
 
 | Change | Learner-facing delta | Cost | Safety net? | Evidence |
 |---|---|---|---|---|
-| Adaptive challenge (§3.6) | Minuet: a whole-run challenge at ♩109 (base ♩91) where the ladder offered ♩95; a near miss is followed up at about ♩105, not dropped to ♩91; in an hour of clean practice ~5–6 episodes instead of at most 2 | ≈ 4 agent-hours (one policy, every module) + the sweep | none for feel; the run ladder for tempo | owner logs + owner direction |
+| Adaptive challenge (§3.6) | Minuet: a whole-run challenge at ♩107 (base ♩91) where the ladder offered ♩95; a near miss is followed up at about ♩103, not dropped to ♩91; in an hour of clean practice ~5–6 episodes instead of at most 2 | ≈ 4 agent-hours (one policy, every module) + the sweep | none for feel; the run ladder for tempo | owner logs + owner direction |
 | Copies (§5) | In May: 5 openings instead of 8, so 2 sessions instead of 4 to open everything; 42 % of the day's spot takes were on copies; 18 % of all library bars | ≈ 2 agent-hours | none: opening is the gate | owner log + library probe |
 | Reference change from `canonOf` (§10.17) | In May's safe-run tempos move (pooled estimates) | re-run the sweep and `pieceSim` in P1 | the run ladder and step-down | declared, measured in P1 |
 | Ladder carry (§3.5) | ≈ 1 run (≈ 1 min) per opening | ≈ 0.5 agent-hours | the ladder catches up anyway | owner log; **small**, but a logic hole: one key change |
@@ -844,6 +962,13 @@ This is a **build gate**, not run here: the rules are not built, and a simulatio
 
 One fresh-context round; its findings and the fixes are in §13.
 
+### v1.2 check (the material weighting)
+
+- **Monotone by construction:** Δ_M falls with ν_eff (`stepCap` never rises with speed); ν_eff rises with ν, λ and a slower instrument scale; the soft minimum rises in each argument and is never above either. A script swept ν 0.5–12 × λ 0–8 with fixed evidence: the size never rose (I23 makes it a test).
+- **No double counting:** speed enters once (ν; D's tempo terms are left out of λ); forgetting once (the estimator); the learner's level once (μ, β). p_c takes neither speed nor complexity.
+- **Adversarial:** a *sandbagger* who plays a dense piece slowly to earn big jumps gains nothing: a slow base on dense material still has a large λ, and Δ_E caps the jump at what the evidence says. A *fast-but-sloppy* learner on a simple piece gets a big Δ_M, but the evidence (g_clean, μ) still decides. A *mic-noise* learner: e_mic keeps detector noise from looking like near misses.
+- **Open risk:** η = 1 is a guess, and pieceDifficulty's weights are provisional (fitted to hint labels). If they are badly off, a dense piece's challenges are too small but never unsafe. §3.6.7 checks it per cell.
+
 ---
 
 ## 11. Owner questions
@@ -870,16 +995,26 @@ One fresh-context round; its findings and the fixes are in §13.
 1. **When a challenge is just missed, should the follow-up come straight away, at most twice, before normal practice goes on?** **Recommended: yes.** That is your "lower the tempo a bit and try again". The gap of 6 normal takes applies between whole episodes, not between a challenge and its follow-up.
 2. **How often, in a session that is going well: about one challenge every 8 minutes of practice?** That is about 2 in 25 minutes and 5–6 in an hour, more for a fast learner, fewer at 70 % clean, none under 60 % clean. **Recommended: 8 minutes as the start**, tuned from your logs after 20 challenges.
 3. **How hard: aim each challenge where you would play it clean a bit less than half the time (45 %)?** It aims bigger when you learn fast or keep beating your challenges, and smaller after misses. **Recommended: 45 %.**
-4. **Keep the old fixed size (+36 % at slow speeds down to +10 % at fast ones) only as the largest a challenge may ever be?** **Recommended: yes.** It is a sanity limit for the fingers, never the size itself.
+4. **(v1.2, replaces v1.1's Q4.) The old fixed size (+36 % at slow speeds down to +10 % at fast ones) now counts as "what this material allows at this speed", and the challenge is never bigger than it or than what your own results say.** It is read at an effective speed: your notes a second, adjusted for the instrument and for how complex the music is. With the same results, a slow, simple passage gets about +23 % and a fast, dense one about +10 %. **Recommended: yes.**
 5. **The near-miss rule's starting value: each 10 % above your clean edge costs about 12 % wrong notes.** It turns your example (+24 %, 10 % wrong) into a follow-up at +14 %, and it is re-measured from your own two-try episodes. **Recommended: yes.**
 6. **When most of the wrong notes (60 % or more) sit in two neighbouring bars that hold no more than a third of the notes, treat it as a spot, not a follow-up.** Those bars get practised next at their own tempo. **Recommended: yes.**
 7. **In a piece, should the bars you played without a wrong note inside a missed challenge count as clean at the challenge tempo?** The bars with errors are never lowered. **Recommended: yes.** It is real evidence, and it makes a near miss worth something.
 8. **After two big misses on the same passage in one session, no more challenges there today.** **Recommended: yes** (the existing rule, now counting only big misses).
 
+**New in v1.2 (speed, complexity and the factor audit, §3.6.3, §3.6.8):**
+
+9. **Should complex music count as faster music when sizing a challenge?** Music at Level 8 on the app's difficulty scale (chords, several voices, both hands, hard reading) would count as twice its real speed; Level 2, like your Minuet, as 25 % faster. So the Minuet's challenge becomes ♩107 instead of ♩109. In May stays ♩91. **Recommended: yes, with "twice at Level 8" as the start,** checked against your logs by speed and level after 20 challenges.
+10. **May a challenge go above your target tempo?** **Recommended: yes, up to 120 % of the target,** the same margin the pass rule already uses. Without a limit, a well-learned piece could be challenged at 150 % of its marking.
+11. **One challenge memory for the same music in every place.** If a lick was just challenged in Encore, By key waits the usual gap. A tempo you missed there counts as a limit here too, and how your challenges go (bigger after successes, smaller after misses) is kept per course, not per screen. **Recommended: yes.**
+12. **A teacher's assigned tempo counts as the target for challenges (so the limit is 120 % of it), and a teacher can turn challenges off for a lesson's pieces.** **Recommended: yes, with challenges on by default.**
+13. **When you are stuck (the tempo has not risen in your last 3 sessions on it, or 3 takes in a row at one tempo), should challenges come twice as often there?** The size stays as the evidence says. **Recommended: yes.** That is your "feels stuck": a stuck passage gets tested higher sooner, without forcing a bigger jump.
+
+Decided without a question (technical, §3.6.4): wrong notes a microphone invents are subtracted before grading (3 % until measured from your calibration takes); with Bluetooth or other uncalibrated output, and on flexible pieces like In May, a challenge is graded on notes only, never on pulse.
+
 ## 12. Amendments to other specs
 
 - **SPEC-PIECE §2:** the loop's states replace the classic algorithm's description. §5's "classic" amendment (focus, the spot machine) becomes historical once P5 lands.
-- **SPEC-CLIMB-SYNC §2:** replaced by §3.6: §2.1–§2.2 (eligibility, the ⅓ draw, the 4th for sure) by the hazard; §2.3 (the jump) by the evidence-based size, the old jump kept as the maximum; §2.4 (what follows) by the graded outcome with follow-ups. SPEC-PRACTICE-INTELLIGENCE §5.2's `CHAL_MAX` 2 and 8th-minute rule are replaced; its tail rule stays.
+- **SPEC-CLIMB-SYNC §2:** replaced by §3.6: §2.1–§2.2 (eligibility, the ⅓ draw, the 4th for sure) by the hazard; §2.3 (the jump) by the evidence-based size weighted by the material jump at the effective speed (v1.2: the old jump formula, read at ν_eff, inside a soft minimum); §2.4 (what follows) by the graded outcome with follow-ups. SPEC-PRACTICE-INTELLIGENCE §5.2's `CHAL_MAX` 2 and 8th-minute rule are replaced; its tail rule stays.
 - **SPEC-REPERTOIRE-READING §3.1:** reading and by-ear credit keyed by canonical bars; the first read of a copy is not a fresh read.
 - **SPEC-AREA-MEASURE:** freshness decay per canonical unit.
 - **SPEC-COACH-2, SPEC-KEY-SESSION-2:** the decision labels (§1.2) name their states; no rule changes.
@@ -923,15 +1058,15 @@ Each step leaves the full suite and CI green, has a sweep, and gets one review r
 |---|---|---|
 | **P1** | `material.ts` (`matKey`, `canonOf`, `relatedOf`); `bps` canon from `canonOf`; `isCopyUnit` / `Seg.copy` / `syncRepeats` generalised (§4.2, §5.2); `canonMigrate` with `canonV` (§5.3); a visit's played location kept apart from its canonical segment (`BpsVisit.at`, so a spot plays the printed bars where the miss was); `stages.ts` onto `canonOf` (delete `musicKey` / `sameMusic` / `seedRepeatTempo`); I13 + the In May replay | 3 |
 | **P2** | Whole-run ladder `W` carried across openings; bars opened today out of the reference until clean in context (§3.5); I12 | 0.75 |
-| **P3** | The adaptive challenge in `challenge.ts` (`chalHazard`, `chalSize`, `chalGrade`, the follow-up episode, β in the learner-rate book, `chalEvidence` for drills from the shared estimator, `chalLog`); every module's outcome paths onto it; the `chalRun` gate kind and line; the stable `W` key; I17–I22, I11 + the Minuet replay; the sim grid (≤ 2 rounds) | 5 |
+| **P3** | The adaptive challenge in `challenge.ts` (`chalHazard`, `chalSize`, `chalGrade`, the follow-up episode, β in the learner-rate book, `chalEvidence` for drills from the shared estimator, `chalLog`); v1.2's material weighting (`chalMaterial`: ν from the span's P80 window or `npsOf`, λ from `windowParts` / `difficultyOf(…).D0`, ν_eff, Δ_M, the soft minimum, the speed-dependent slope s, e_mic, the 120 % cap, g_stuck, the cross-module gap per `matKey`); every module's outcome paths onto it; the `chalRun` gate kind and line; the stable `W` key; I17–I24, I11 + the Minuet replay; the sim grid with the material cells (≤ 2 rounds) | 6 |
 | **P4** | Lines: the challenge-run reason line, the copy note, the review line; he + en screenshots at 390 and 320 px, critically reviewed | 1 |
 | **P5** | Two layers: `chunkView`; delete the classic fields and machine; `backward` and `done` onto the loop; `pieceMerge` stamp; `fullRuns` derived; the grep guards | 3.5 |
 | **P6** | `practice/loop.ts`: `LoopState`, `LoopDecision`, the branch names; every module returns its decision (labels only, no behaviour change); I14 | 2 |
 | **P7** | `comfortKey` on `matKey`: identical items across modules share one record; I13 across modules | 1.5 |
 | **P8** | One frustration ladder in tempoRule; the licks and Encore cold take and meet stage (Q7); voice `runRung` onto tempoRule (Q11) | 3 |
-| **P9** | `tests/practiceNoStall.test.ts`: drivers for every module, the profiles, I1–I22, the replays; delete the two old sweeps | 3 |
+| **P9** | `tests/practiceNoStall.test.ts`: drivers for every module, the profiles, I1–I24, the replays; delete the two old sweeps | 3 |
 
-**Total ≈ 23 agent-hours.**
+**Total ≈ 24 agent-hours.**
 
 **Order:**
 - First, P1 → P2 → P3 (the owner's daily pain), with P9's piece part growing alongside.
