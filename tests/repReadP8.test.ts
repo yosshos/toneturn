@@ -10,7 +10,7 @@
 //   TZ=UTC npx vitest run tests/repReadP8.test.ts
 import { describe, expect, it } from 'vitest';
 import type { PlanState, RepLog } from '../src/engine/piece/coach';
-import { withRep } from '../src/engine/piece/repState';
+import { repStateOf, withRep } from '../src/engine/piece/repState';
 import { repCtxOf, type RepPieceLike } from '../src/engine/repertoireArea';
 import { axisSessionWrite, sourcesFromRows } from '../src/engine/axisWrite';
 import { axisReaders, mergeAxisRows, type AxisRow } from '../src/storage/axisRows';
@@ -67,6 +67,24 @@ describe('teacher marks never reach the stored high-waters (§2.10, §7.2 "undo 
     expect(levelOf(rows, pieces, 15)).toBe(before);
     expect(axisReaders(rows).rankHW('keys', 'repertoire')).toBe(hwBefore);
     expect(axisReaders(rows).passes('keys', 'repertoire').every((p) => p.src !== 'teacher' && p.tier <= Math.max(...pieces.map((sp) => sp.plan.rep?.tierHW ?? -1)))).toBe(true);
+  });
+});
+
+// ------------------------------------------------------------------------------------------------ 3. the returner
+
+describe('§2.7 the returner: one clean cold run after a long gap makes a learned piece "kept" (found by the P8 sim)', () => {
+  it('learned at a lower tempo, refresh after 6 months, one clean cold run at that tempo: kept (the best pair of runs moved to today), not "learned" again', () => {
+    const it0 = libraryFor('piano').find((it) => labelOf(it).level === 1 && PIECE_FACTS[it.id])!;
+    const bars = PIECE_FACTS[it0.id].b;
+    const r = (d: number, u: number, cold: boolean): RepLog => ({ ...run(d, bars, cold), tempo: Math.round(100 * u), u });
+    const sp: RepPieceLike = { id: `lib:${it0.id}`, libId: it0.id, instrument: 'piano', plan: planOf(bars, [r(0, 0.88, false), r(3, 0.93, true)]) };
+    sp.plan = withRep(sp.plan, repCtxOf(sp, at(3)));
+    expect(sp.plan.rep?.learned).toBeTruthy();
+    expect(repStateOf(sp.plan, repCtxOf(sp, at(200))).state).toBe('refresh');
+    // back after the gap: one clean cold run at the learned tempo (the run rule's best pair now ends today)
+    sp.plan = { ...sp.plan, log: [...sp.plan.log, r(200, 0.89, true)] };
+    sp.plan = withRep(sp.plan, repCtxOf(sp, at(200)));
+    expect(repStateOf(sp.plan, repCtxOf(sp, at(200, 20))).state).toBe('kept');
   });
 });
 

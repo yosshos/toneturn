@@ -457,7 +457,10 @@ button.mc-card:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .tv-mark-row select { min-width: 0; }
 .tv-mark-reason { display: grid; gap: 4px; }
 .tv-mark-reason span { color: var(--ink-dim); font-size: 0.85rem; }
-.tv-mark-reason textarea { width: 100%; box-sizing: border-box; font: inherit; resize: vertical; }
+.tv-mark-reason textarea { width: 100%; box-sizing: border-box; font: inherit; resize: vertical; padding: 8px 10px; border-radius: 10px; }
+/* P8 shots: the focus ring sat 3 px outside the field and the sheet's scroll box clipped its sides (two bars above and
+   below the field); draw it on the field's own edge (beats v2.css :root[data-theme] :focus-visible) */
+:root .tv-mark-reason textarea:focus-visible, :root[data-theme] .tv-mark-reason textarea:focus-visible { outline-offset: -2px; }
 .tv-mark-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .tv-mark-log li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 4px 4px 4px 10px; min-width: 0; }
 .tv-mark .k-seg { flex-wrap: wrap; }
