@@ -56,6 +56,9 @@ export interface TakeOpts {
   /** SPEC-REPERTOIRE-READING §3.3 (P5): a reading excerpt's tier, onsets per beat and whether it is timed
    *  (measure/readingTier.ts readFactsOf): the first page-sight take stores its tier and credited R beside t0. */
   read?: ReadFacts;
+  /** Owner 2026-12-10 (drills no-stall rec 5): clean takes at one tempo before the goal rises — list runs (licks, Encore)
+   *  pass LIST_RAISE_AFTER; absent = CLEAN_IN_A_ROW. */
+  raiseAfter?: number;
 }
 
 /**
@@ -401,6 +404,8 @@ function oneDayPass(st: ItemState, all: readonly { at: string; bpm: number; cold
 
 const ALPHA = 0.3;
 export const CLEAN_IN_A_ROW = 3;
+/** Owner 2026-12-10 (drills no-stall rec 5): licks and Encore raise after 2 clean takes at one tempo, not 3. */
+export const LIST_RAISE_AFTER = 2;
 const FAILS_TO_LOWER = 2;
 const MIN_BPM = 30;
 
@@ -664,17 +669,18 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     s.fails = 0;
     if (atGoal) {
       s.streak += 1;
-      if (s.streak >= CLEAN_IN_A_ROW && target && goal0 >= target) {
+      const need = Math.max(1, opts.raiseAfter ?? CLEAN_IN_A_ROW);
+      if (s.streak >= need && target && goal0 >= target) {
         // The level's tempo: stay here (3 clean on 2 days pass the item).
         s.streak = 0;
         message = LADDER_LINES.levelTempo(goal0);
-      } else if (s.streak >= CLEAN_IN_A_ROW) {
+      } else if (s.streak >= need) {
         s.goalBpm = capped(ladderUp(Math.max(goal0, B), metrics, bpm, target || undefined, state, at));
         s.streak = 0;
         action = 'raise';
-        message = LADDER_LINES.raised(B, s.goalBpm);
+        message = LADDER_LINES.raised(B, s.goalBpm, need);
       } else
-        message = LADDER_LINES.cleanCount(s.streak, B);
+        message = LADDER_LINES.cleanCount(s.streak, B, need);
     } else
       message = LADDER_LINES.cleanUnder(B, goal0);
     // owner 2026-12-06 (SPEC-CLIMB-SYNC §9.2a, tempoRule missGrade): the size of the miss sets the count toward lowering

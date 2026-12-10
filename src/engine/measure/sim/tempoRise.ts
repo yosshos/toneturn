@@ -67,7 +67,9 @@ export function tempoRise(o: { mode: 'key' | 'topic'; tier?: number; sessions?: 
       const st0 = items[d.itemId] ?? newItem(d);
       items[d.itemId] = free ? withStageTake(st0, 'free', m) : applyDrillTake(items, st0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d) }).state;
       // the item's own tempo (♩ of the item's note value) — a take played in another note value counts by its pulse
-      if (!free && !t.challenge && !t.variation && !t.warm && t.stage === null) {
+      // (a side warm-up or lead-in is no evidence of the tempo reached: takeKindOf — the C left hand's warm-up at 80 %
+      // read as its session top, 85 -> 68 every day)
+      if (!free && t.kind === 'main' && !t.challenge && !t.variation && !t.warm && t.stage === null) {
         const bpm = t.bpm;
         const goal = itemTargetBpm(d);
         top[d.itemId] = Math.max(top[d.itemId] ?? 0, bpm);

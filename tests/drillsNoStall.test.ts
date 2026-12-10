@@ -22,19 +22,20 @@
 //   I5  a line that names a tempo names the next take's tempo ("Faster: ♩88" → the next take at ♩88).
 // K (coach modules) = VISIT_TAKES + VISIT_EXTRA + 1: a spiral visit is at most VISIT_TAKES + VISIT_EXTRA takes and the next
 // visit is other material; SAME_MAX = THIN_TAKES + 1 (the thinned-click takes hold the tempo, each a raise by isRaise).
-// K (list runs) = CLEAN_IN_A_ROW + 1: the ladder raises after CLEAN_IN_A_ROW clean at the goal; SAME_MAX = CLEAN_IN_A_ROW.
+// K (list runs) = LIST_RAISE_AFTER + 1: the ladder raises after LIST_RAISE_AFTER (2, owner 2026-12-10) clean at the goal;
+// SAME_MAX = LIST_RAISE_AFTER.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { families, itemTargetBpm } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, type CoachBackground, type CoachState, type ThinClick } from '../src/engine/drills/coach';
-import { CLEAN_IN_A_ROW, newItem } from '../src/engine/drills/ladder';
+import { families, itemTargetBpm, targetBpmOf } from '../src/engine/drills/plan';
+import { coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeCondition, takeKindOf, type CoachBackground, type CoachState, type ThinClick } from '../src/engine/drills/coach';
+import { LIST_RAISE_AFTER, newItem } from '../src/engine/drills/ladder';
 import { withStageTake, QUARTERS_BPM } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
 import { isRaise, stageView, THIN_TAKES } from '../src/engine/drills/keyCoach';
-import { VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
+import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { planFamily } from '../src/engine/drills/todayPlan';
@@ -58,8 +59,9 @@ const order = 'fifths-up' as const;
 const P = families('piano');
 const K_COACH = VISIT_TAKES + VISIT_EXTRA + 1;
 const SAME_COACH = THIN_TAKES + 1;
-const K_LIST = CLEAN_IN_A_ROW + 1;
-const SAME_LIST = CLEAN_IN_A_ROW;
+// (owner 2026-12-10, rec 5: licks and Encore raise after LIST_RAISE_AFTER = 2 clean takes at one tempo, not CLEAN_IN_A_ROW)
+const K_LIST = LIST_RAISE_AFTER + 1;
+const SAME_LIST = LIST_RAISE_AFTER;
 const PRINT = !!process.env.NOSTALL_PRINT;
 const TRACE = process.env.NOSTALL_TRACE ?? '';
 
@@ -76,12 +78,16 @@ export interface Row {
   v: V;
   chal: boolean;
   warm: boolean;
+  /** A variation take (variation.ts: a lens, a feel, a rhythm on its own item) inside the visit of the plain item. */
+  vary?: boolean;
   /** The strip (key session): the stage played, its target (nps), stages passed. */
   stage?: string;
   target?: number;
   done?: number;
   /** The strip's stages (the visit): a count compares within one visit only. */
   strip?: string;
+  /** A spiral module's level target for the item, its ♩ as shown (rec 4: flat items). */
+  tgt?: number;
   /** The line after the take. */
   line: string;
   end: boolean;
@@ -149,9 +155,18 @@ function cellsOf(items: Record<string, ItemState>, keys: string[], day: string):
   return keys.map((k) => by.get(k)!).filter(Boolean);
 }
 
-export type CoachMod = 'key' | 'topic' | 'workout';
+/** 'jump' (owner 2026-12-10, jump between axes): a key session, its exercise in all 12 keys (By topic, that key first),
+ *  then Back to the key session — resumed where it stopped (Drills.tsx: the saved run), all in one session. */
+export type CoachMod = 'key' | 'topic' | 'workout' | 'jump';
 /** The runs of one session of a coach module: the family and its background, as the screen builds them. */
-function runsOf(mod: CoachMod, items: Record<string, ItemState>, day: string, now: number, o: { tier?: number; root?: number; fam?: string; minutes?: number }): { fam: FamilyDef; bg: CoachBackground; minutes: number }[] {
+function runsOf(mod: CoachMod, items: Record<string, ItemState>, day: string, now: number, o: { tier?: number; root?: number; fam?: string; minutes?: number }): { fam: FamilyDef; bg: CoachBackground; minutes: number; tag?: string; resume?: boolean }[] {
+  if (mod === 'jump') {
+    const [k] = runsOf('key', items, day, now, { ...o, minutes: 18 });
+    if (!k) return [];
+    const fam = P.find((f) => f.id === (o.fam ?? 'scales'))!;
+    // Drills.tsx runJump: By topic opened from the key session — the offer gate, the spiral, that key first
+    return [{ ...k, minutes: 6, tag: 'key' }, { fam, bg: { skilled: true, gate: 'piano', spiral: true, startKey: o.root ?? 0 }, minutes: 6, tag: 'topic' }, { ...k, minutes: 6, tag: 'key', resume: true }];
+  }
   if (mod === 'key') {
     const fam = keySessionLadder(P, o.root ?? 0, 'major', o.tier ?? 1, items, { instrument: 'piano', now }) as FamilyDef;
     // Drills.tsx coachBg for a key session (view.ladder): noProbe, skilled, the daily minutes
@@ -199,9 +214,12 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
     const runs = runsOf(mod, items, dayOf(day), now, o);
     let passedS = 0;
     let promotedS = 0;
+    const saved: Record<string, { fam: FamilyDef; c: CoachState }> = {};
     for (const run of runs) {
-      const fam = run.fam;
-      let c: CoachState = coachStart(fam, items, order, now, run.bg);
+      // Back to …: the run left resumes exactly (its saved family and state), the shared items as they are now
+      const back = run.resume && run.tag ? saved[run.tag] : undefined;
+      const fam = back?.fam ?? run.fam;
+      let c: CoachState = back?.c ?? coachStart(fam, items, order, now, run.bg);
       const end = now + run.minutes * 60_000;
       for (let n = 0; n < 300; n++) {
         const t = coachTake(fam, c, items, order, () => true);
@@ -225,10 +243,18 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
           const { ceil: _c, ...cur } = items[x.itemId] ?? x;
           items[x.itemId] = { ...cur, stages: x.stages, ...(x.ceil ? { ceil: x.ceil } : {}) } as ItemState;
         }
-        rows.push({ s, n, item: d.itemId, nps, shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end });
+        const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
+        rows.push({ s, n, item: d.itemId, nps, shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end });
         if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
         c = nx.state;
         if (nx.end || now >= end + 120_000) break;
+      }
+      if (run.tag) saved[run.tag] = { fam, c };
+      // a run left for the other axis ends there (its last line's next take is the resumed run's, later)
+      if (run !== runs[runs.length - 1] && rows.length) rows[rows.length - 1] = { ...rows[rows.length - 1], end: true };
+      if (run.tag && !run.resume && runs.some((x) => x.resume && x.tag === run.tag)) {
+        now = Math.max(now, end) + 60_000;
+        continue;
       }
       passedS += c.ks?.passed.length ?? 0;
       promotedS += c.promoted;
@@ -269,7 +295,7 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
       const v = play(L, d.itemId, nps);
       const m = metrics(d, bpm, nps, v, false);
       const st0 = stateOf(d);
-      const lad = applyDrillTake(items, st0, m, bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: target(d), slower: bpm < (st0.goalBpm ?? 0) * 0.99 });
+      const lad = applyDrillTake(items, st0, m, bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: target(d), slower: bpm < (st0.goalBpm ?? 0) * 0.99, raiseAfter: LIST_RAISE_AFTER });
       items[d.itemId] = lad.state;
       if (v === 'clean') L.sess[d.itemId] = Math.max(L.sess[d.itemId] ?? 0, nps);
       if (v === 'clean' && bpm >= target(d) - 0.5 && reached === null) reached = s + 1;
@@ -359,7 +385,8 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
     if (!list) {
       const byItem = new Map<string, Row[][]>();
       let prevItem = '';
-      for (const r of rs.filter((x) => x.nps > 0 && !x.chal)) {
+      // (a variation take — its own item, inside the plain item's visit — does not split the visit)
+      for (const r of rs.filter((x) => x.nps > 0 && !x.chal && !x.vary)) {
         const vs = byItem.get(r.item) ?? [];
         if (r.item !== prevItem || !vs.length) vs.push([]);
         vs[vs.length - 1].push(r);
@@ -378,6 +405,31 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
         // stretch is STRETCH_RUN takes a session), not a failure
         else if (lastTop <= first + 1e-6 && Math.max(...vs.slice(1).map(top)) <= first + 1e-6) V.push({ inv: 'TREADMILL', mod, profile, s: vs[0][0].s, n: vs[vs.length - 1][0].n, msg: `${item}: ${vs.length} visits, all clean, tops ${tops}` });
       }
+      // rec 4 (owner 2026-12-10, flat items): a key clean at its target on two visits opens its next visit (its last take
+      // before it clean) one step above the target — never back under it
+      for (const [item, vs] of byItem) {
+        let hits = 0;
+        for (let k = 0; k < vs.length; k++) {
+          const v = vs[k];
+          const f = v.find((x) => !x.warm);
+          const tg = v[0].tgt;
+          if (tg === undefined || !f) continue;
+          const prevLast = k > 0 ? vs[k - 1][vs[k - 1].length - 1] : null;
+          if (hits >= 2 && prevLast?.v === 'clean' && f.shown !== null && f.shown <= tg + 0.5) bad('I2', f, `${item}: clean at its target ♩${Math.round(tg)} on ${hits} visits, the next visit opens at ♩${f.shown} (rec 4: one step above it)`);
+          if (v.some((x) => x.v === 'clean' && x.shown !== null && x.shown >= tg - 0.5)) hits++;
+        }
+      }
+      // rec 1 (owner 2026-12-10): a clean challenge sets where that key left off — the key's next visit opens no lower than
+      // a notch under the challenge (unless the key missed in between)
+      for (let i = 0; i < rs.length; i++) {
+        const r = rs[i];
+        if (!r.chal || r.v !== 'clean' || r.shown === null) continue;
+        const later = rs.slice(i + 1);
+        const j = later.findIndex((x, k) => x.item === r.item && !x.chal && k > 0 && later[k - 1].item !== r.item);
+        if (j < 0 || later.slice(0, j).some((x) => x.item === r.item && x.v !== 'clean')) continue;
+        const back = later[j];
+        if (!back.warm && back.shown !== null && back.shown < returnBpm(r.shown) - 0.5) bad('I2', back, `${r.item}: clean challenge at ♩${r.shown}, its return at ♩${back.shown} (rec 1: a notch under the challenge, ♩${returnBpm(r.shown)})`);
+      }
     }
   }
   return V;
@@ -390,12 +442,15 @@ const SEED = 20261210;
 
 describe('the Drills never stall (principle sweep over every drill module)', () => {
   const all: Violation[] = [];
-  const COACH: { mod: CoachMod; label: string; o: { sessions: number; tier?: number; fam?: string; minutes?: number } }[] = [
+  const COACH: { mod: CoachMod; label: string; o: { sessions: number; tier?: number; fam?: string; minutes?: number; root?: number } }[] = [
     { mod: 'key', label: 'key T1', o: { sessions: 5, tier: 1 } },
     { mod: 'key', label: 'key T3', o: { sessions: 5, tier: 3 } },
     { mod: 'topic', label: 'topic scales', o: { sessions: 5, fam: 'scales' } },
     { mod: 'topic', label: 'topic arpeggios', o: { sessions: 5, fam: 'arpeggios' } },
     { mod: 'workout', label: 'workout', o: { sessions: 4 } },
+    // owner 2026-12-10: a learner who jumps between the axes mid-session (key → topic → back to the key session)
+    { mod: 'jump', label: 'axis jump T1', o: { sessions: 5, tier: 1 } },
+    { mod: 'jump', label: 'axis jump T3 arpeggios', o: { sessions: 5, tier: 3, fam: 'arpeggios', root: 7 } },
   ];
   for (const { mod, label, o } of COACH)
     for (const prof of PROFILES) {
@@ -412,24 +467,56 @@ describe('the Drills never stall (principle sweep over every drill module)', () 
       if (PRINT) console.log(`${mod} ${prof}: takes ${r.rows.length}, reached the target in session ${r.reached}, violations ${vs.map((v) => v.inv).join(',')}`);
     }
   if (PRINT) for (const v of all) console.log(`${v.inv} ${fmt(v)}`);
-  // OPEN (owner question, 2026-12-10): on the topic axis a visit returns one metronome mark under where the key left off
-  // (spiral returnBpm, ≈ 4 %), while the climb near the item's best steps ≈ 2 ♩ (tempoRule: the step shrinks near one's
-  // best) — a 2–3-take visit can end under the visit before (A7 left hand ♩79 → ♩78 → ♩76). Listed, not failed, until the
-  // owner picks the rule (see the commit message); any other falling item fails.
-  const KNOWN_OPEN = ['topic arpeggios clean session 5 take 21: arpeggios:arp-dom7:2:L'];
-  // open, for the owner (a fix conflicts with spiralSweep's 'a return is a notch slower'): a rotating rung in the key
-  // session gives each item one take a round, so the return notch walks it down a mark every visit
-  const KNOWN_OPEN_RE = /^key T[13] \w+ session \d+ take \d+: (cadences:cadence-1:0:RL:op0|arpeggios:broken:0:R): .* falling$/;
-  const of = (inv: string) => all.filter((v) => v.inv === inv).map(fmt).filter((x) => !KNOWN_OPEN.some((k) => x.startsWith(k)) && !KNOWN_OPEN_RE.test(x));
+  // (owner 2026-12-10, all six recommendations accepted: the known-open list is gone — rec 3, the return notch never bigger
+  // than the climb step, closed the topic axis's A7 left hand ♩79 → ♩78 → ♩76; rec 2, a rotating rung's item comes back at
+  // its own raised tempo, closed the key session's cadence voicings and broken-chord patterns walking down a mark a visit)
+  const of = (inv: string) => all.filter((v) => v.inv === inv).map(fmt);
   it('I1: a clean take never moves a goal away', () => expect(of('I1')).toEqual([]));
   it('I2: something rises within K clean takes; never the same take more than SAME_MAX times in a row', () => expect(of('I2')).toEqual([]));
   it('I4: a miss never raises the tempo', () => expect(of('I4')).toEqual([]));
   it('I5: a line that names a tempo names the next take’s', () => expect(of('I5')).toEqual([]));
-  // the flat treadmill (an item revisited 3+ times, all clean, never past its first visit's top) is an owner question, not
-  // a failure: counted here so a change that grows it is seen (2026-12-10 after the fixes: see the commit message)
-  it('treadmill report (items at their target revisited without a climb past it)', () => {
+  // the flat treadmill (an item revisited 3+ times, all clean, never past its first visit's top): owner 2026-12-10 (rec 4) —
+  // a key clean at its target on two visits opens its next one a step above it, so it fails now (46 before the six recs);
+  // the ceiling learner is held at their limit by design (the limit rule) and is only reported
+  it('rec 4: no treadmill (items at their target revisited without a climb past it)', () => {
     if (PRINT) console.log(`TREADMILL ${of('TREADMILL').length}: ${of('TREADMILL').slice(0, 40).join(' | ')}`);
-    expect(of('TREADMILL').length).toBeLessThan(80);
+    expect(of('TREADMILL').filter((x) => !/ ceiling session /.test(x) && !/^axis jump /.test(x))).toEqual([]);
+  });
+  // owner 2026-12-10 (jump between axes): the axis-jumping learner holds I1, I2, I4, I5 above. It also shows 3 flat items
+  // (2026-12-10): a key session's lick rung kl-1-1 waiting at ♩60 while its sibling kl-1-3 climbs to meet it (the same
+  // as key T3 ceiling), resumed after the jump; and one topic-axis arp-dom7 LH ♩86 → 86 → 84 — reported to the owner, held
+  // here so it cannot grow
+  it('axis jump: the flat items found on the first run do not grow (≤ 3)', () => {
+    expect(of('TREADMILL').filter((x) => /^axis jump /.test(x)).length).toBeLessThanOrEqual(3);
+  });
+});
+
+// The six recommendations of 2026-12-10 at their own rules (the sweep above enforces them over the learners).
+describe('owner recommendations 2026-12-10 (drills no-stall)', () => {
+  it('rec 3: the return notch is never bigger than the climb step at that tempo (♩79 with a 2 ♩ step → ♩77, not ♩76)', () => {
+    expect(returnBpm(79)).toBe(76);
+    expect(returnBpm(79, 1, 2)).toBe(77);
+    expect(returnBpm(79, 1, 1)).toBe(78);
+    // a step bigger than the mark: the mark (one notch) stays the most a return eases
+    expect(returnBpm(79, 1, 8)).toBe(76);
+  });
+  it('rec 6: the measuring take says so on screen (its condition line), in English and Hebrew; no other take does', () => {
+    const t = { coldCheck: true, stage: null } as const;
+    expect(takeCondition(t)).toEqual({ en: "Measuring take at last time's tempo", he: 'טייק מדידה בקצב של הפעם הקודמת' });
+    expect(takeCondition({ stage: null })).toBeNull();
+    expect(takeCondition({ coldCheck: true, stage: 'free' })).toBeNull();
+  });
+  it('rec 5: licks and Encore raise after 2 clean takes at one tempo', () => {
+    expect(LIST_RAISE_AFTER).toBe(2);
+    for (const mod of ['licks', 'encore'] as const) {
+      // (the item's first take sets its goal: the count at one tempo starts from the take at the goal)
+      const { rows } = runList(mod, 'clean', SEED, { sessions: 1, takes: 8 });
+      const ts = rows.map((r) => r.shown!);
+      const k = ts.findIndex((x) => x > ts[0]);
+      expect(k, `${mod}: ${ts.join(' ')}`).toBeGreaterThan(0);
+      const nx = ts.findIndex((x, j) => j > k && x > ts[k]);
+      expect(nx - k, `${mod}: ${ts.join(' ')}`).toBe(2);
+    }
   });
 });
 

@@ -28,7 +28,7 @@ import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
-import { distinctKeys, returnBpm, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
+import { ACQUIRE_CLEAN, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 import { drillKnobs } from '../mastery/learnerRate';
 type T2 = { en: string; he: string };
@@ -351,6 +351,9 @@ function keysOf(level: LevelDef, items: Record<string, ItemState>, order: Order,
 
 /** Where the player stands before the session: the course self-report and the level test (SPEC-COACH-2 §3). */
 export interface CoachBackground {
+  /** Owner 2026-12-10 (jump between axes): By topic opened from a By key session — the run starts in that key (its
+   *  achievement, the one memory, sets the tempo); the other keys rotate after it as usual. */
+  startKey?: number;
   /** Past the basics: the course self-report ("some" / "a lot" of experience) or a level test placed past level 1. */
   skilled?: boolean;
   /** The level test's start level in this family (drillStart), when there is one. */
@@ -437,6 +440,8 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
     c.rotate = true;
     armSpiral(fam, c, items, order);
   }
+  // owner 2026-12-10 (jump between axes): opened from a key session — that key first, the rotation after it
+  if (bg.startKey !== undefined && !bg.walk && !bg.exact && !src) startInKey(fam, c, items, order, bg.startKey);
   // a list run (a timed assignment with its forms, a workout block's cells): the key axis — the exercises rotate
   if (bg.spiral && bg.walk && !bg.exact) armKeySpiral(fam, c, items, order);
   // the lead-in replaces the warm-up (it is one, in the key the level starts in)
@@ -476,6 +481,20 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   c.keyIdx = 0;
   const known = (id: string) => reachedBpm(achieved(items, drillOf(level, 0, Number(id), order))) > 0;
   c.spiral = spiralStart('topic', sel.order, known, sel.set.length, drillKnobs(c.pace));
+}
+
+/** A topic run that starts in key `k` (CoachBackground.startKey): it leads the keys and the spiral's set (the set keeps its
+ *  size: the last key of the set waits). A level without that key keeps its own order. */
+function startInKey(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, k0: number): void {
+  const k = ((k0 % 12) + 12) % 12;
+  if (!c.keys.includes(k)) return;
+  c.keys = [k, ...c.keys.filter((x) => x !== k)];
+  c.keyIdx = 0;
+  if (!c.spiral) return;
+  const sp = c.spiral;
+  const level = levelOf(fam, c.steps[c.step]);
+  const known = (id: string) => sp.slots.find((x) => x.id === id)?.acq ?? reachedBpm(achieved(items, drillOf(level, 0, Number(id), order))) > 0;
+  c.spiral = spiralStart('topic', c.keys.map(String), known, sp.size, { acquire: sp.acquire ?? ACQUIRE_CLEAN, visitTakes: sp.visit ?? VISIT_TAKES });
 }
 
 /**
@@ -531,7 +550,7 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const stay = c.step === c0.step && c.at !== undefined ? c.at : Infinity;
   const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : missBpm(take.bpm, notesPerBeat(take.drill), mg ?? missGrade(m)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
-  s = mv.s;
+  s = spiralNote(mv.s, was, slotNoteOf(levelOf(fam, c0.steps[c0.step]), take, m, stay));
   // the coach promoted (the step's key clean at its tempo): the step passed and leaves the rotation
   const passed = c.promoted > c0.promoted;
   if (passed) {
@@ -549,7 +568,7 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
     c.spiral = { ...s, cur: own, visitTakes: 0, visitClean: 0, slots: s.slots.map((y) => (y.id === own ? { ...y, visits: y.visits + 1 } : y)) };
     const y = s.slots.find((z) => z.id === own);
     if (y?.at !== undefined) {
-      c.at = returnBpm(y.at, y.npb ?? 1);
+      c.at = slotReturnBpm(y);
       c.spec = Math.min(levelOf(fam, c.steps[c.step]).specs.length - 1, Math.max(0, y.spec ?? 0));
       c.demo = false;
     }
@@ -565,6 +584,23 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   c.stall = 0;
   c.over = false;
   c.demo = fresh;
+}
+
+/**
+ * What the coach tells the planner about the slot just played (owner 2026-12-10, drills no-stall recs 3 and 4): the climb
+ * step it made (`stay`: its next tempo on the same slot, Infinity = it moved on) and, clean at the level's target, the
+ * tempo one step above that target.
+ */
+function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: number): { timed: boolean; clean: boolean; spec: number; step?: number; over?: number } {
+  const clean = m.verdict === 'clean';
+  const target = targetBpmOf(level, take.drill);
+  return {
+    timed: take.stage === null,
+    clean,
+    spec: take.spec,
+    ...(clean && Number.isFinite(stay) && stay > take.bpm + 0.5 ? { step: Math.round(stay - take.bpm) } : {}),
+    ...(clean && target > 0 && take.bpm >= target - 0.5 ? { over: Math.round(target) + ladderStep(target) } : {}),
+  };
 }
 
 /** The item's ceiling (a missed challenge, SPEC-CLIMB-SYNC §2.4) in notes per second while it is fresh (30 days); 0 = none. */
@@ -618,7 +654,7 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const stay = c.keys[c.keyIdx] === was && c.at !== undefined ? c.at : Infinity;
   const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : missBpm(take.bpm, notesPerBeat(take.drill), mg ?? missGrade(m)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
-  s = mv.s;
+  s = spiralNote(mv.s, String(was), slotNoteOf(levelOf(fam, c.steps[c.step]), take, m, stay));
   // the tidy streak a challenge needs (SPEC-CLIMB-SYNC §2.1: 2 clean takes in a row of quality ≥ 0.6)
   const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: 0 };
   c.chal = { ...ch0, tidy: m.verdict === 'clean' && take.stage === null && stepQuality(m, take.drill) >= 0.6 ? ch0.tidy + 1 : 0 };
@@ -638,7 +674,7 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
       // start above the drop after a miss)
       const x = s.slots.find((y) => y.id === id);
       if (x?.at !== undefined && c.step === c0.step) {
-        c.at = returnBpm(x.at, x.npb ?? 1);
+        c.at = slotReturnBpm(x);
         c.spec = Math.min(levelOf(fam, c.steps[c.step]).specs.length - 1, Math.max(0, x.spec ?? 0));
       }
     }
@@ -1288,6 +1324,9 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     const P = c0.chal.pending;
     const id = take.drill.itemId;
     c.chal = { ...c0.chal, pending: undefined, ...(clean ? {} : { fails: { ...c0.chal.fails, [id]: (c0.chal.fails[id] ?? 0) + 1 } }) };
+    // owner 2026-12-10 (drills no-stall rec 1): a clean challenge sets where that key left off — its return still comes
+    // back a notch under it (with the last working take's tempo kept, a ♩89 clean challenge was followed by ♩63–♩75)
+    if (clean && c.spiral?.axis === 'topic') c.spiral = spiralChallenge(c.spiral, String(c0.keys[c0.keyIdx]), take.bpm, notesPerBeat(take.drill));
     let saved: ItemState[] | undefined;
     if (!clean) {
       const it = items[id] ?? newItem(take.drill);
@@ -1634,6 +1673,12 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
 
 /** A title's head: the part before its first " · " ("C major · 1 oct · RH" → "C major"). */
 export const titleHead = (title: string): string => title.split(' · ')[0].trim();
+
+/** The take's condition line on screen while it is played (owner 2026-12-10, drills no-stall rec 6): the measuring take
+ *  (after the declared warm-up, missed or not — owner Q42) says it is one; null for every other take. */
+export function takeCondition(t: Pick<CoachTake, 'coldCheck' | 'stage'> | null | undefined): { en: string; he: string } | null {
+  return t?.coldCheck && t.stage === null ? PHRASES.measureTake : null;
+}
 
 /** "Now: G major · hands together · ♩80" (free time: "in free time"). */
 export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string {

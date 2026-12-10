@@ -2128,6 +2128,16 @@ html[data-motion='reduced'] .se-big {
 @keyframes ss-rise { from { transform: translateY(4px); opacity: 0; } to { transform: none; opacity: 1; } }
 /* SPEC-CLIMB-SYNC §2.4: the challenge take, marked on the tempo bar */
 .stage-strip .ss-chal { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; background: var(--purple); color: var(--paper); font-weight: 600; font-size: 0.7rem; line-height: 1.35; }
+/* owner 2026-12-10 (drills no-stall rec 6): the take's condition line — the measuring take at last time's tempo */
+/* owner 2026-12-10 (jump between axes): the "Back to …" chip — one small line, never wider than the bar; the jump is an icon-btn */
+.coach-back-to { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 14%, transparent)); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.coach-back-to > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coach-back-to > svg { flex: none; }
+.coach-back-to:disabled { opacity: 0.45; cursor: default; }
+.coach-intro .coach-back-to { margin: 0 auto 8px; }
+.coach-bar .coach-back-to { flex: 0 1 auto; }
+.coach-bar .coach-jump:disabled { opacity: 0.4; }
+.coach-run .coach-cond { margin: 0 0 4px; font-size: 0.78rem; font-weight: 600; line-height: 1.3; color: var(--ink-2, var(--ink)); opacity: 0.85; }
 .stage-strip .ss-tempo { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--ink-soft); }
 .stage-strip .ss-tempo small { color: var(--ink-dim); font-size: 0.68rem; }
 .stage-strip .ss-bar { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--line); }

@@ -167,10 +167,22 @@ export function clearQueueAt(key: string, day = localDayOf()): void {
 
 // ---- the run that was open on the technique screen (a reload lands back on it) ----
 const OPEN_KEY = 'toneturn.drillsOpen.v1';
+/** Owner 2026-12-10 (jump between axes): the session a run was jumped to from — its run key (saved where it stopped),
+ *  whether it is a key session, and the chip's words ("Back to G major session" / "Back to Scales"). */
+export interface RunBack {
+  rk: string;
+  ladder?: boolean;
+  label: { en: string; he: string };
+}
+
 export interface OpenRun {
   key: string;
   day: string;
   ladder?: boolean;
+  /** The session this run was jumped to from: after a reload its "Back to …" chip still resumes it. */
+  back?: RunBack;
+  /** By topic opened from a key session: the key it starts in. */
+  startKey?: number;
   /** A run of today's session (a block, today's technique): it reopens through the session, not on its own. */
   session?: boolean;
   /** Where Back goes after the reload: the key page it was opened from (its root). */
