@@ -691,11 +691,14 @@ export const chalLine = (bpm: number, follow: boolean, lang: 'he' | 'en'): strin
 
 /** The lowest own tempo (the metronome's lowest mark). */
 export const OWN_MIN = MAELZEL[0];
+/** The own-tempo grid: the metronome's marks, carried on past ♩208 in eighths' steps of 8 (fast pieces and the key
+ *  session's note values ask over the dial's top: 216, 224, … — about 4 % a step, as the dial's top marks). */
+export const OWN_GRID: readonly number[] = [...MAELZEL, ...Array.from({ length: 30 }, (_, i) => 216 + 8 * i)];
 /** `steps` metronome marks away from `bpm` (+ above, − below; off the grid the first mark past it counts as one). */
 export function ownMarks(bpm: number, steps: number): number {
   let b = bpm;
   for (let i = 0; i < Math.abs(steps); i++) {
-    const m = steps > 0 ? MAELZEL.find((x) => x > b + 0.5) : [...MAELZEL].reverse().find((x) => x < b - 0.5);
+    const m = steps > 0 ? OWN_GRID.find((x) => x > b + 0.5) : [...OWN_GRID].reverse().find((x) => x < b - 0.5);
     if (m === undefined) break;
     b = m;
   }
@@ -732,7 +735,7 @@ export function ownResolve(o: OwnIn): OwnPlan {
   const top = ownTop(o.target, o.cap);
   const at = (k: number): number => {
     let b = ownMarks(o.coach, k);
-    if (k > 0 && b > top + 1e-6) b = Math.max(o.coach, [...MAELZEL].reverse().find((x) => x <= top + 1e-6) ?? o.coach);
+    if (k > 0 && b > top + 1e-6) b = Math.max(o.coach, [...OWN_GRID].reverse().find((x) => x <= top + 1e-6) ?? o.coach);
     return b;
   };
   const cur = at(o.steps);

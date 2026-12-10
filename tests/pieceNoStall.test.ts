@@ -39,11 +39,11 @@ import type { LibraryItem } from '../src/engine/library/schema';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
 import type { Piece } from '../src/engine/piece/score';
 import { initPlan, nextTask, recordRep, recordSpotFree, repClean, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
-import { adoptBalanced, balancedGate, canonMigrate, isBalanced } from '../src/engine/piece/balanced';
+import { adoptBalanced, balancedGate, canonMigrate, isBalanced, pieceOwnTask } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps, WHOLE, type BpsConfig, type BpsGate, type BpsTake, type RunLadder } from '../src/engine/piece/bps';
 import { gateLine } from '../src/ui/Pieces';
 import { mulberry32, type Rng } from '../src/engine/measure/sim/prng';
-import { chalMemSet } from '../src/engine/challenge';
+import { chalMemSet, ownMarks } from '../src/engine/challenge';
 import { barKeys, canonOf } from '../src/engine/practice/material';
 
 /** 'expert' (I25, owner 2026-12-10 "never hold back an advanced player"): plays every take clean up to 5 % over the
@@ -991,5 +991,124 @@ const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
     expect(s2(before).map((a) => a.ask)).toEqual([77, 77, 77, 80]);
     // (and from there each clean run steps: the run ladder gallops once its streak holds — I25's fast track)
     expect(s2(after).map((a) => a.ask)).toEqual([77, 77, 80, 83]);
+  });
+});
+
+// SPEC-PRACTICE-LOOP §3.7 (owner 2026-12-10): the learner's own tempo through the screen's one entry point
+// (pieceOwnTask → recordRep), learners who keep a choice of marks above / below the coach's ask:
+//   O1  an own faster take never lowers any estimate (a miss is graded and costs nothing; a clean one is evidence);
+//   O2  an own slower take never raises an estimate and never steps the run ladder (practice only) — a part may still
+//       open after it: the opening reads the evidence before the take (an opening due by then is not the take's own);
+//   O3  the own tempo never passes 120 % of the target;
+//   O4  the choice holds take after take (every plain take after the session's measuring take is played at it) and
+//       "Coach's tempo" (steps 0) gives back the coach's ask on every take;
+//   O5  an expert who plays above the coach reaches the target no later than the same expert at the coach's tempo.
+export function runOwn(piece: Piece, target: number, profile: Profile, seed: number, steps: number, o: { sessions: number; minutes?: number; stopAtReach?: boolean }): { bad: string[]; fast: number; slow: number; measured: number; reachedAt: number | null } {
+  chalMemSet(null);
+  const rng = mulberry32(seed);
+  const nB = piece.bars.length;
+  const notes = Array.from({ length: nB }, (_, b) => piece.notes.filter((x) => x.bar === b).length);
+  const hard = [...notes.keys()].sort((a, b) => notes[b] - notes[a] || a - b);
+  let plan = adoptBalanced(initPlan(piece, { target }, dayStr(0)), piece, 'piece:own');
+  const c: Ctx = { piece, target, notes, beats: piece.bars.map((b) => b.beats), hard, rng, profile, ceiling: Math.round(0.85 * target), prevBest: 0, sessBest: 0, sessTakes: 0, session: 0 };
+  const bad: string[] = [];
+  const out = { bad, fast: 0, slow: 0, measured: 0, reachedAt: null as number | null };
+  const top = Math.round(1.2 * target);
+  let clock = Date.UTC(2026, 11, 10, 8, 0, 0);
+  let topRun = 0;
+  for (let si = 0; si < o.sessions; si++) {
+    clock = Math.max(clock + 3 * 3600_000, Date.UTC(2026, 11, 10 + si, 8, 0, 0));
+    plan = startDay(plan, dayStr(si), { now: new Date(clock) });
+    if (!isBalanced(plan)) break;
+    c.session = si;
+    let secs = 0;
+    let take = 0;
+    while (secs < (o.minutes ?? 20) * 60 && isBalanced(plan)) {
+      const t0 = nextTask(plan)!;
+      const untimed = t0.spot === 'free';
+      const where = `session ${si + 1} take ${take} bars ${t0.from + 1}-${t0.to + 1}`;
+      // (O5: the expert knows their reach — at most `steps` marks up, never over the tempo they play clean)
+      let st = steps;
+      if (profile === 'expert' && steps > 0) while (st > 0 && ownMarks(t0.tempo, st) > 1.05 * target) st--;
+      const own = pieceOwnTask(plan, t0, st);
+      const t = own.task;
+      const k = own.plan.kind;
+      if (t.tempo > top + 1) bad.push(`O3 ${where}: own tempo ♩${t.tempo} over 120 % of ♩${target}`);
+      if (steps === 0 && t.tempo !== t0.tempo) bad.push(`O4 ${where}: steps 0 played ♩${t.tempo}, the coach asked ♩${t0.tempo}`);
+      const plain = !untimed && !t0.bps?.chal && t0.kind !== 'burst' && t0.kind !== 'warm' && t0.kind !== 'review';
+      // (the coach already at the cap, or at the grid's floor: nothing further to choose)
+      if (st !== 0 && plain && k === 'coach' && (steps > 0 ? t0.tempo < top - 8 : t0.tempo > 41)) bad.push(`O4 ${where}: the choice ${steps} was dropped on a plain take`);
+      if (k === 'measure') out.measured++;
+      if (k === 'measure' && t.tempo !== t0.tempo) bad.push(`O4 ${where}: a measuring take off the coach's tempo`);
+      const est0 = plan.bps!.est.map((e) => e.mu);
+      const opened0 = plan.bps!.opened;
+      const lad0 = JSON.stringify(plan.bps!.sess.ladder ?? {});
+      const res = play(c, t);
+      const clean = repClean(res);
+      let beatsN = 0;
+      for (let b = t.from; b <= t.to; b++) beatsN += c.beats[b];
+      const dur = (beatsN * 60) / (untimed ? 45 : t.tempo) + 8;
+      const now = new Date(clock);
+      clock += dur * 1000;
+      secs += dur;
+      take++;
+      if (untimed) {
+        plan = recordSpotFree(plan, { acc: res.acc }).state;
+        continue;
+      }
+      plan = recordRep(plan, t, res, now).state;
+      if (!isBalanced(plan)) break;
+      const est1 = plan.bps!.est.map((e) => e.mu);
+      const spotless = clean && !Object.keys(res.barErrors ?? {}).length;
+      if (k === 'fast') {
+        out.fast++;
+        if (spotless || !clean) est1.forEach((m, b) => m < est0[b] - 1e-9 && bad.push(`O1 ${where}: an own faster take (♩${t.tempo} over ♩${t0.tempo}, ${clean ? 'clean' : 'missed'}) lowered bar ${b + 1}'s estimate`));
+      }
+      if (k === 'slow') {
+        out.slow++;
+        // (an opening re-pools the new part's priors: the estimates are compared on takes that opened nothing)
+        if (plan.bps!.opened === opened0) est1.forEach((m, b) => m > est0[b] + 1e-9 && bad.push(`O2 ${where}: an own slower take raised bar ${b + 1}'s estimate`));
+        if (JSON.stringify(plan.bps!.sess.ladder ?? {}) !== lad0) bad.push(`O2 ${where}: an own slower take moved the run ladder`);
+      }
+      if (t.bps?.zoom && t.from === 0 && clean && t.to === plan.bps!.units[plan.bps!.units.length - 1].to && plan.bps!.opened === plan.bps!.units.length) topRun = Math.max(topRun, t.tempo);
+    }
+    if (out.reachedAt === null && (plan.done || (plan.bps && plan.bps.opened === plan.bps.units.length && topRun >= target))) out.reachedAt = si + 1;
+    if (o.stopAtReach && out.reachedAt !== null) break;
+  }
+  return out;
+}
+
+(process.env.NOSTALL_LIB ? describe.skip : describe)('own tempo in the piece coach (SPEC-PRACTICE-LOOP §3.7)', async () => {
+  const items = sample().slice(0, 6);
+  const pieces = await Promise.all(items.map(async (it) => ({ it, p: await loadLibraryPiece(it) })));
+  const rows: { id: string; steps: number; prof: Profile; r: ReturnType<typeof runOwn> }[] = [];
+  for (const { it: item, p } of pieces) {
+    const target = libraryTarget(item, p);
+    for (const prof of ['clean', 'mostly', 'ceiling'] as Profile[]) for (const steps of [2, -2, 0]) rows.push({ id: item.id, steps, prof, r: runOwn(p, target, prof, 4242 + item.id.length + steps, steps, { sessions: 4 }) });
+  }
+  const of = (inv: string) => rows.flatMap((x) => x.r.bad.filter((b) => b.startsWith(inv)).map((b) => `${x.id} ${x.prof} steps ${x.steps}: ${b}`)).slice(0, 10);
+  it('O1: an own faster take never lowers any estimate (and the sweep plays some, clean and missed)', () => {
+    expect(of('O1')).toEqual([]);
+    expect(rows.filter((x) => x.steps > 0).reduce((n, x) => n + x.r.fast, 0)).toBeGreaterThan(20);
+  });
+  it('O2: an own slower take never raises an estimate, never steps the run ladder', () => {
+    expect(of('O2')).toEqual([]);
+    expect(rows.filter((x) => x.steps < 0).reduce((n, x) => n + x.r.slow, 0)).toBeGreaterThan(20);
+  });
+  it('O3: the own tempo never passes 120 % of the target', () => expect(of('O3')).toEqual([]));
+  it('O4: the choice holds on every plain take; a measuring take and "Coach’s tempo" play the coach’s ask', () => {
+    expect(of('O4')).toEqual([]);
+    expect(rows.filter((x) => x.steps !== 0).every((x) => x.r.measured > 0)).toBe(true);
+  });
+  it('O5: an expert above the coach reaches the target no later than at the coach’s tempo', () => {
+    const late: string[] = [];
+    for (const { it: item, p } of pieces) {
+      const target = libraryTarget(item, p);
+      const base = runOwn(p, target, 'expert', 99, 0, { sessions: 8, minutes: 25, stopAtReach: true });
+      const own = runOwn(p, target, 'expert', 99, 2, { sessions: 8, minutes: 25, stopAtReach: true });
+      if (own.reachedAt === null || (base.reachedAt !== null && own.reachedAt > base.reachedAt)) late.push(`${item.id}: own ${own.reachedAt}, coach ${base.reachedAt}`);
+      late.push(...own.bad.map((b) => `${item.id}: ${b}`));
+    }
+    expect(late).toEqual([]);
   });
 });
