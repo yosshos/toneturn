@@ -75,7 +75,6 @@ export const MS = {
   addAnyHint: t('A recording, or a score: MusicXML, MXL or MIDI.', 'הקלטה, או תווים: MusicXML, ‏MXL או MIDI.'),
   legal: t('Your own copies, private to you. Recordings stay on this device.', 'העותקים שלכם, פרטיים רק לכם. ההקלטות נשארות במכשיר.'),
   emptyAll: t('Bring a piece you own: a score or your own recording.', 'הביאו יצירה שיש לכם: תווים או הקלטה משלכם.'),
-  pdf: t('PDF or photo: export MusicXML from a notation or scanner app first, then add that file.', 'PDF או צילום: קודם מייצאים MusicXML מתוכנת תווים או סריקה, ואז מוסיפים את הקובץ.'),
   scoreHere: t('Scores open in the Keys and Guitar courses.', 'תווים נפתחים בקורסים של פסנתר וגיטרה.'),
   unknown: t('This file is not a recording or a score.', 'הקובץ הזה אינו הקלטה ואינו תווים.'),
   backup: t('Back up', 'גיבוי'),

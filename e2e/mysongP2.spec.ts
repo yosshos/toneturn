@@ -127,10 +127,11 @@ for (const lang of ['he', 'en'] as const)
       await expect(page.locator('[data-ms-persist]')).toBeVisible();
       expect(await overflowX(page)).toBeLessThanOrEqual(0);
       await shot(page, `mysong-empty-${sfx}`);
-      // a PDF gets the export line; nothing is read
+      // a PDF opens the guide page; nothing is read
       await page.locator('[data-ms-file]').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n') });
-      await expect(page.locator('[data-ms-msg]')).toBeVisible();
+      await expect(page.locator('[data-ms-pdf-guide]')).toBeVisible(); // P6: the guide page (e2e/mysongP6.spec.ts)
       await shot(page, `mysong-pdf-${sfx}`);
+      await page.locator('[data-ms-guide-back]').click();
       // a score opens the import page with the file already read; a reload keeps it
       await page.locator('[data-ms-file]').setInputFiles({ name: 'long.musicxml', mimeType: 'application/xml', buffer: Buffer.from(xml(LONG)) });
       await expect(page.locator('[data-score-preview] svg').first()).toBeVisible({ timeout: 30_000 });
@@ -177,8 +178,12 @@ for (const lang of ['he', 'en'] as const)
       await expect(page.locator('[data-rep-src="device"]')).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('[data-rep-src="score"], [data-rep-src="recording"]')).toHaveCount(0);
       await shot(page, `rep-add-${sfx}`, false);
+      // close the sheet first (a hash change alone keeps it open over the filter)
+      await page.keyboard.press('Escape');
+      await expect(page.locator('[data-rep-add-sheet]')).toHaveCount(0);
       // an old address lands in My song's filter
       await page.goto(`/?lang=${lang}#/pieces`);
       await expect(page.locator('[data-rep-mine="mysong"] [aria-pressed="true"]')).toBeVisible({ timeout: 30_000 });
+      await page.locator('[data-rep-mine="mysong"]').scrollIntoViewIfNeeded();
       await shot(page, `mine-filter-${sfx}`, false);
     });

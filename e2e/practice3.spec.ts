@@ -57,7 +57,7 @@ test.describe('phone', () => {
       await page.screenshot({ path: `test-results/phase3-practice-phone-${lang}.png`, fullPage: true });
     });
 
-    test(`Repertoire (${lang}): tabs + Mine, search, Add a piece with four sources, a piece page by what it has`, async ({ page }) => {
+    test(`Repertoire (${lang}): tabs + Mine, search, Add a piece with three sources, a piece page by what it has`, async ({ page }) => {
       await seed(page, lang);
       await open(page, lang, '/arcade');
       await page.locator('[data-hub="repertoire"]').click();
@@ -70,10 +70,10 @@ test.describe('phone', () => {
       await page.locator('[data-rep-tier="mine"]').click();
       await expect(page.locator('[data-rep-empty]')).toBeVisible();
       expect(page.url()).toContain('#/repertoire/mine');
-      // Add a piece: lead sheet / score / my recording / type the chords
+      // Add a piece: lead sheet / from your device (P2: score and recording are one row) / type the chords
       await page.locator('[data-rep-add]').click();
       const sheet = page.locator('[data-rep-add-sheet]');
-      await expect(sheet.locator('[data-rep-src]')).toHaveCount(4);
+      await expect(sheet.locator('[data-rep-src]')).toHaveCount(3);
       await page.screenshot({ path: `test-results/phase3-addpiece-phone-${lang}.png` });
       await sheet.locator('[data-rep-src="type"]').click();
       await expect(sheet.locator('[data-rep-template]').first()).toBeVisible();
