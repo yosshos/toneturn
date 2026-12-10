@@ -1527,7 +1527,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                   const bars = barLabel(p, l.from, l.to, lang);
                   return (
                     <li key={`${l.levelId}|${l.key}|${l.minor}`}>
-                      <button type="button" className="pc-link" onClick={() => onDrill(l.levelId, l.key, l.minor)} data-piece-link={l.levelId} data-piece-link-key={l.key} data-piece-link-trouble={l.trouble ? '1' : undefined}>
+                      <button type="button" className="pc-link" onClick={() => onDrill(l.levelId, l.key, l.minor)} data-piece-link={l.levelId} data-piece-link-tag={l.tag} data-piece-link-tier={l.tier} data-piece-link-key={l.key} data-piece-link-trouble={l.trouble ? '1' : undefined}>
                         <span className="pc-link-text">
                           <span className="pc-link-what">
                             {TECHNIQUE_NAME[l.tag][lang]} {he ? 'ב־' : 'in '}

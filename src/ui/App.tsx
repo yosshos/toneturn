@@ -67,7 +67,7 @@ import { listenCard, tuneSlotLevels } from '../engine/practiceMethod';
 import { noteTakeDetail, resetCalibUpload, syncCalibTraces, syncTakeDetails } from '../cloud/calibUpload';
 import { setDetailSink } from '../engine/takeDetail';
 import { takeLastCoachLine } from '../storage/lastCoachLine';
-import { currentLibraryPiece, loadPieces as loadStoredPieces, piecesDue } from '../storage/pieceStore';
+import { currentLibraryPiece, loadPieces as loadStoredPieces, piecesDue, type StoredPiece } from '../storage/pieceStore';
 import { pieceLevelsOf, pieceLinksOf, type PieceLinkOf } from './pieceLinks';
 import { drillReach } from '../engine/piece/drillLink';
 import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
@@ -3755,17 +3755,19 @@ export function App() {
   // the current classical-library piece (the workout's Repertoire block may offer it)
   const [curPiece, setCurPiece] = useState<string | null>(null);
   // SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (the workout's picks, the Drills marks)
-  const [pieceLinks, setPieceLinks] = useState<PieceLinkOf[]>([]);
-  const pieceLevels = useMemo(() => pieceLevelsOf(pieceLinks), [pieceLinks]);
   // P4 follow-up: a passage link opens the stage of its line at the passage's tier, never past the learner's reach (the
-  // drills hub's level of the family through the one offer gate)
+  // drills hub's level of the family through the one offer gate). The links follow the reach (loaded settings, a take),
+  // not only the piece store's load.
   const pieceReach = useMemo(() => drillReach(progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, startsNow()), [progress.drillItems, progress.axisRows, s.drillStart, s.drills?.keyOrder]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [storedPieces, setStoredPieces] = useState<StoredPiece[]>([]);
+  const pieceLinks: PieceLinkOf[] = useMemo(() => pieceLinksOf(storedPieces, today, settings?.activeCourse === 'guitar' ? 'guitar' : 'piano', pieceReach), [storedPieces, today, settings?.activeCourse, pieceReach]);
+  const pieceLevels = useMemo(() => pieceLevelsOf(pieceLinks), [pieceLinks]);
   useEffect(() => {
     if (route === 'pieces') return;
     let live = true;
     // the light store (storage/pieceStore.ts), not the Pieces screen chunk: Today never waits for the piece coach
     void loadStoredPieces()
-      .then((ps) => live && (setPiecesDueN(piecesDue(ps, today).length), setCurPiece(currentLibraryPiece(ps)?.id ?? null), setPieceLinks(pieceLinksOf(ps, today, settings?.activeCourse === 'guitar' ? 'guitar' : 'piano', pieceReach))))
+      .then((ps) => live && (setPiecesDueN(piecesDue(ps, today).length), setCurPiece(currentLibraryPiece(ps)?.id ?? null), setStoredPieces(ps)))
       .catch(() => {});
     return () => {
       live = false;
