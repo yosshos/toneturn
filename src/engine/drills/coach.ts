@@ -28,7 +28,7 @@ import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, reachedBpm, startBpm, touched } from './achievement';
 import { reachedOf } from './reached';
-import { afterMiss, CATCH_UP, dropNps, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
+import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralLeave, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
@@ -40,7 +40,7 @@ type Order = DrillSettings['keyOrder'];
 /** Keys clean at tempo (every item of the step in that key) before the coach moves up a step. */
 export const KEYS_TO_PROMOTE = 2;
 /** Misses on one item before the coach parks it as a weak spot and moves on. */
-export const MISSES_TO_PARK = 3;
+export const MISSES_TO_PARK = FRUSTRATION.key.park;
 /** A weak spot comes back after this many takes. */
 export const REVIEW_EVERY = 5;
 /** The session's default length (minutes); the coach wraps up after the take that crosses it. A run from today's
@@ -259,7 +259,7 @@ export const PROBE_TAKES = 4;
  * The player's limit (owner 2026-11-22, SPEC-KEY-SESSION §2): takes at the top without a new best clean tempo before
  * the coach moves on to the next exercise (the best and the ceiling stay saved on the item).
  */
-export const PLATEAU_TAKES = 3;
+export const PLATEAU_TAKES = FRUSTRATION.plateau;
 
 export interface CoachTake {
   drill: Drill;
@@ -1323,7 +1323,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     }
     L.misses++;
     const ml = m.verdict === 'almost' ? { he: 'כמעט', en: 'Almost' } : missLine(m);
-    if (L.misses >= MISSES_TO_PARK) {
+    if (frustration('key', { misses: L.misses }).leave) {
       c.lead = undefined;
       c.leadTried = [...(c.leadTried ?? []), tag];
       c.demo = true;
@@ -1713,7 +1713,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   const ml = missLine(m);
   // One tempo rule (tempoRule.ts, PI §6.1 weighted staircase, owner 2026-12-05; 2026-12-06: one expected step, at most
   // 5 %): every timed miss drops by the measured amount — never the same tempo again, never up after a miss
-  if (take.stage === null && c.misses < MISSES_TO_PARK) {
+  const park = !!frustration('key', { misses: c.misses }).leave;
+  if (take.stage === null && !park) {
     c.at = mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill));
     c.up = 0;
     c.slower = 0;
@@ -1721,7 +1722,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     return graded(next(c.misses === 1 && mg?.grade !== 'two' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml)));
   }
   if (c.misses === 1) return next(RUN_LINES.again(ml));
-  if (c.misses < MISSES_TO_PARK) return next(RUN_LINES.noRush(ml));
+  if (!park) return next(RUN_LINES.noRush(ml));
   // Parked: a weak spot to revisit; on to the next key.
   const key = c.keys[c.keyIdx];
   // fix list 2026-12-02 item 7: "we'll come back to this" moves on — a step with one key (today's cells: one key each)

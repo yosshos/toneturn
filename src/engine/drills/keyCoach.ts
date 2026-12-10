@@ -26,7 +26,7 @@ import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
-import { isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
+import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
@@ -54,11 +54,11 @@ export const WARM_TAKES = 2;
 /** "Almost" takes in a row at one tempo before it steps back one metronome mark (S4). */
 export const ALMOSTS_BACK = 3;
 /** Takes on one tempo step without passing before it counts as today's limit (review 3, #3). */
-export const STEP_TAKES = 6;
+export const STEP_TAKES = FRUSTRATION.item.stepTakes;
 /** Owner 2026-12-09: at most this many thinned-click takes after a stage's target (and its stretch climb), then on. */
 export const THIN_TAKES = 3;
 /** Misses at the lowest tempo before the coach changes the task (hands separately, free time), then lets it be (#5). */
-export const FLOOR_MISSES = 4;
+export const FLOOR_MISSES = FRUSTRATION.item.floorMisses;
 /** No ♩ below this (B2): the metronome's lowest mark. */
 export const MIN_BPM = 40;
 
@@ -1471,11 +1471,13 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const floorMiss = (): boolean => {
     if (ks.bpm > MIN_BPM) return false;
     ks.floor++;
-    if (ks.floor < FLOOR_MISSES) {
+    // (the one frustration ladder, tempoRule.ts frustration: FLOOR_MISSES at the floor, then once untimed, then the limit)
+    const fr = frustration('item', { misses: ks.floor, atFloor: true, helped: !!ks.floorHelp });
+    if (!fr.untimed && !fr.leave) {
       dir = [ks.floor % 2 ? 'noRush' : 'again'];
       return true;
     }
-    if (!ks.floorHelp) {
+    if (fr.untimed) {
       ks.floorHelp = true;
       ks.floor = FLOOR_MISSES - 2;
       if (d.spec.hands === 'RL' && (d.spec.instrument ?? 'piano') === 'piano') {
@@ -1771,7 +1773,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       // counted on this step), 1–2 wrong notes are (STEP_TAKES on one step without passing is still today's limit)
       if (octOnly) ks.stepTakes = Math.max(0, ks.stepTakes - 1);
       const gl = mg ? missGradeLine(mg) : null;
-      if (ks.stepTakes >= STEP_TAKES) limit(s.kind === 'coord' ? here.bpm : (ks.good?.bpm ?? take.bpm));
+      if (frustration('item', { misses: 1, stepTakes: ks.stepTakes }).leave) limit(s.kind === 'coord' ? here.bpm : (ks.good?.bpm ?? take.bpm));
       else dir = gl ? [gl] : m.oneHand ? ['both', 'again'] : ['again'];
     } else if (s.kind === 'coord') {
       // §3.6: coordination and range at the comfort tempo — two clean takes, or one easy one; no climbing. "Almost" holds
@@ -1783,7 +1785,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         ks.bad = 0;
         // owner 2026-11-26: one clean take passes (two at the same tempo was the same exercise twice)
         specPassed();
-      } else if (ks.stepped || ks.stepTakes >= STEP_TAKES) {
+      } else if (frustration('item', { misses: 1, backFailed: ks.stepped, stepTakes: ks.stepTakes }).leave) {
         if (!floorMiss()) limit(here.bpm);
       } else if (verdict === 'almost') {
         ks.almost++;
@@ -1874,7 +1876,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           }
           tempo = true;
         }
-      } else if ((ks.stepped && !ks.back) || ks.stepTakes >= STEP_TAKES) {
+      } else if (frustration('item', { misses: 1, backFailed: ks.stepped && !ks.back, stepTakes: ks.stepTakes }).leave) {
         // a step back that fails again, or too many takes on one step: today's limit, at this tempo (#3)
         if (!floorMiss()) limit(ks.good?.bpm ?? take.bpm);
       } else if (verdict === 'almost') {

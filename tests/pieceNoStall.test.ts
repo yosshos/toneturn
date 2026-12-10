@@ -48,7 +48,10 @@ import { barKeys, canonOf } from '../src/engine/practice/material';
 
 /** 'expert' (I25, owner 2026-12-10 "never hold back an advanced player"): plays every take clean up to 5 % over the
  *  target from the very first take; above it the two hardest bars break. */
-export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert';
+/** P9 (SPEC-PRACTICE-LOOP §9, the union of the sweeps' learners): 'beginner' — clean only up to a reach that starts at
+ *  55 % of the target and rises 10 % a session (the hardest bar breaks above it); 'struggling' — the lucky-sloppy learner
+ *  at p = 0.5: half of the timed takes break on their first bar, at any tempo. */
+export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert' | 'beginner' | 'struggling';
 const K = BPS_TUNED.spotExit + 1 + BPS_TUNED.runStreak;
 const SAME_MAX = BPS_TUNED.spotExit + 1;
 
@@ -90,6 +93,10 @@ function play(c: Ctx, t: Task): RepResult {
       if (t.tempo > 1.05 * c.target) miss(c.hard.slice(0, 2));
     } else if (c.profile === 'returning') {
       if (c.session > 0 && c.sessTakes < 3 && t.tempo > 0.9 * c.prevBest) miss(c.hard.slice(0, 1));
+    } else if (c.profile === 'beginner') {
+      if (t.tempo > c.target * Math.min(1.05, 0.55 + 0.1 * c.session)) miss(c.hard.slice(0, 1));
+    } else if (c.profile === 'struggling') {
+      if (c.rng() < 0.5) miss([t.from]);
     }
   }
   let e = 0;

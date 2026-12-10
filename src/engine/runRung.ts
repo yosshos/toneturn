@@ -4,11 +4,14 @@
 // 60 %, 80 % or 100 % of its tempo. A slowed question never touches the rating, the review queue or the mistakes list
 // (progress.resultFromSession filters it); only a 100 % question counts as usual. At the end of the session the rungs
 // move: a first-try pass climbs a rung, two misses in a row at one rung (across sessions) step down, never below 60 %;
-// a miss at 100 % goes back to 80 %. A pass only on the second try leaves the rung as it was. Pure.
+// a miss at 100 % goes back to 80 %. A pass only on the second try leaves the rung as it was. SPEC-PRACTICE-LOOP P8 (owner
+// Q11): the rung moves by the shared tempo rule on a grid (drills/tempoRule.ts gridLadder, the frustration ladder's
+// count); the rungs are the voice's profile; no challenges on the voice. Pure.
 
 import type { Question } from './lesson';
 import { RUN_LEVELS } from './runs';
 import type { QuestionRecord } from './session';
+import { gridLadder } from './drills/tempoRule';
 
 export type Rung = 0.6 | 0.8 | 1;
 export const RUNGS: readonly Rung[] = [0.6, 0.8, 1];
@@ -33,8 +36,6 @@ export interface RungOutcome {
 }
 
 const isRung = (x: unknown): x is Rung => x === 0.6 || x === 0.8 || x === 1;
-const up = (r: Rung): Rung => RUNGS[Math.min(RUNGS.length - 1, RUNGS.indexOf(r) + 1)];
-const down = (r: Rung): Rung => RUNGS[Math.max(0, RUNGS.indexOf(r) - 1)];
 
 /** The rung a level's review is built at. */
 export const rungFor = (stored: RunRungs | undefined, level: number): Rung => stored?.[level]?.rung ?? FIRST_RUNG;
@@ -110,10 +111,8 @@ export function nextRungs(stored: RunRungs, outcomes: readonly RungOutcome[]): R
   const out: RunRungs = { ...stored };
   for (const [level, o] of byLevel) {
     if (o.result === 'none') continue;
-    const misses = stored[level]?.misses ?? 0;
-    if (o.rung === 1) out[level] = o.result === 'pass' ? { rung: 1, misses: 0 } : { rung: 0.8, misses: 0 };
-    else if (o.result === 'pass') out[level] = { rung: up(o.rung), misses: 0 };
-    else out[level] = misses >= 1 ? { rung: down(o.rung), misses: 0 } : { rung: o.rung, misses: 1 };
+    const g = gridLadder(RUNGS, o.rung, o.result, stored[level]?.misses ?? 0);
+    out[level] = { rung: g.at, misses: g.misses ? 1 : 0 };
   }
   return out;
 }

@@ -40,6 +40,7 @@
 // Pure: the whole state is one plain serializable record (BpsState, stored in the plan); the Bps class only wraps it.
 
 import { nextVisit, type VisitCand } from '../drills/select';
+import { frustration, FRUSTRATION } from '../drills/tempoRule';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
@@ -1881,12 +1882,14 @@ export class Bps {
       // far under "almost" → an untimed pass first (once per visit); and a miss AT the passage's musical floor (owner
       // 2026-12-09: no slower tempo below it — slower would be harder) → the untimed pass, not the same tempo again
       const atFloor = t.bpm !== null && t.bpm <= this.floorOf(t.from, t.to);
-      if (((short && spotAcc < 0.7) || atFloor) && v.freeTakes === 0) {
+      // (the one frustration ladder, drills/tempoRule.ts frustration: untimed → narrow → stall → park)
+      const fr = frustration('segment', { misses: v.misses, far: short && spotAcc < FRUSTRATION.segment.farAcc, atFloor, helped: v.freeTakes > 0, canNarrow: !v.narrowed && v.to > v.from, stalls: (s.stallsToday[v.seg] ?? 0) + 1 });
+      if (fr.untimed) {
         v.freeLeft = true;
         v.free = 0;
       }
       // 2 misses in a row → narrow to the failing bar and its entry bar (once per visit)
-      if (v.misses === 2 && !v.narrowed && v.to > v.from) {
+      if (fr.narrow) {
         let wb = v.from;
         for (let b = v.from; b <= v.to; b++) if ((o.barErrors[b] ?? 0) > (o.barErrors[wb] ?? 0)) wb = b;
         v.from = Math.max(v.from, wb - 1);
@@ -1894,13 +1897,12 @@ export class Bps {
         v.narrowed = true;
       }
       // 3 misses in a row → zoom out now; the 2nd stall today narrows, the 3rd parks the segment (tomorrow first)
-      if (v.misses >= 3) {
-        const n = (s.stallsToday[v.seg] ?? 0) + 1;
-        s.stallsToday[v.seg] = n;
-        if (n >= 3) {
+      if (fr.leave) {
+        s.stallsToday[v.seg] = (s.stallsToday[v.seg] ?? 0) + 1;
+        if (fr.leave === 'park') {
           if (!s.parked.includes(v.seg)) s.parked.push(v.seg);
           st.stats.parks++;
-        } else if (n === 2 && !s.narrowNext.includes(v.seg)) s.narrowNext.push(v.seg);
+        } else if (fr.leave === 'narrowNext' && !s.narrowNext.includes(v.seg)) s.narrowNext.push(v.seg);
         end = true;
         zoomNow = true;
       }

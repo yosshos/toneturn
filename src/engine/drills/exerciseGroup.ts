@@ -13,6 +13,10 @@ import { practiceSoFar } from '../measureSession';
 import { chalClose, chalCountStart, chalDue, chalEndEp, chalFollowLabel, chalGrade, chalLabel, chalOpen, chalOwnLog, chalSize, ownAfterLine, ownResolve, type ChalCount, type ChalEpisode, type OwnPlan } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { PHRASES } from './coachPhrases';
+import { rubatoStage, type RubatoStage } from './rubato';
+import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
+import { reachedOf } from './reached';
+import { FRUSTRATION, MIN_BPM } from './tempoRule';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 /** Accidentals of a major key (the fewer of the two spellings). */
@@ -145,10 +149,41 @@ export interface ListChal extends ChalCount {
   /** The next take is a challenge on `itemId` at BPM `bpm`; `back`: the ladder's own next tempo (where a miss returns);
    *  `ep`: the episode in flight; `follow`: a follow-up's number (§3.6.4). */
   pending?: { itemId: string; bpm: number; back: number; ep?: ChalEpisode; follow?: number };
+  /** SPEC-PRACTICE-LOOP P8 (Q7): per item, this run's declared warm-up (done, or its one redo's tempo) and whether its
+   *  measuring take was played. */
+  warm?: Record<string, { done: boolean; redo?: number }>;
+  measured?: string[];
 }
 export const listChalStart = (now = Date.now()): ListChal => ({ ...chalCountStart(), startedAt: now, takes: 0, tidy: 0, fails: {}, ceil: {}, edge: {}, recent: [] });
 /** Takes at one tempo before a list item counts as on a plateau (the hazard's g_stuck; drills/coach.ts PLATEAU_TAKES). */
-const LIST_PLATEAU = 3;
+const LIST_PLATEAU = FRUSTRATION.plateau;
+
+/** The take a list run opens an item with (SPEC-PRACTICE-LOOP P8, owner Q7): 'meet' — untimed first (rubato.ts);
+ *  'warm' — the declared warm-up, then `then`, the measuring take; 'measure' — the measuring take; 'work' — the ladder. */
+export type ListOpen = { kind: 'meet'; stage: RubatoStage } | { kind: 'warm'; bpm: number; then: number } | { kind: 'measure'; bpm: number } | { kind: 'work'; bpm: number };
+
+/**
+ * The next take of an item in a list run (Licks, Encore's tempo stage) — the same rules as the coaches (one engine,
+ * SPEC-PRACTICE-LOOP §2.1 "meet" and "cold / measuring take"; owner Q7): an item never played clean starts untimed
+ * (rubato.ts rubatoStage; `meet: false` where the module has its own meet stage, Encore's keyStage); a known item's first
+ * take in a later session is the declared warm-up (warmUp.ts warmUnder: 80 % of the tempo reached, under the take after
+ * it; a missed one once more, a notch lower) and then the measuring take at last time's finishing tempo (warmUp.ts
+ * measureDue / measureBpm); otherwise the ladder's ask `ask`. Pure.
+ */
+export function listOpen(ch: ListChal, st: ItemState | undefined, drill: Drill, o: { now: number; ask: number; meet?: boolean }): ListOpen {
+  if (o.meet !== false) {
+    const stage = rubatoStage(st, drill);
+    if (stage) return { kind: 'meet', stage };
+  }
+  const id = drill.itemId;
+  if (st && measureDue(st, o.now) && !(ch.measured ?? []).includes(id)) {
+    const mb = Math.max(MIN_BPM, measureBpm(st, o.now));
+    const w = ch.warm?.[id];
+    if (!w?.done) return { kind: 'warm', bpm: w?.redo ?? warmUnder(reachedOf(st, o.now), mb), then: mb };
+    return { kind: 'measure', bpm: mb };
+  }
+  return { kind: 'work', bpm: o.ask };
+}
 
 /**
  * One take of a list run with the shared challenge (SPEC-PRACTICE-LOOP §3.6). The take goes through applyDrillTake as
@@ -158,9 +193,23 @@ const LIST_PLATEAU = 3;
  * the next one may be a challenge (`next.challenge`; `next.follow` on a follow-up). `o.cap`: a hard top (Encore's goal);
  * `o.npb`: notes a beat; `o.drill`: the item's drill (the challenge's material and instrument); `o.pace`: the learner's pace.
  */
-export function applyListTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom' | 'practice'>, chal: ListChal, o: { npb: number; minutes: number; now: number; cap?: number; drill?: Drill; pace?: number; /** §3.7: the coach's ask an own slower take was chosen against (♩). */ ask?: number }): { lad: LadderResult; chal: ListChal; next: { bpm: number; challenge: boolean; follow?: number; spot?: [number, number] } } {
-  const ch: ListChal = { ...chal, fails: { ...chal.fails }, ceil: { ...chal.ceil }, edge: { ...(chal.edge ?? {}) }, recent: [...(chal.recent ?? [])] };
+export function applyListTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom' | 'practice'>, chal: ListChal, o: { npb: number; minutes: number; now: number; cap?: number; drill?: Drill; pace?: number; /** §3.7: the coach's ask an own slower take was chosen against (♩). */ ask?: number; /** P8: what this take was (listOpen); absent = a working take. */ open?: ListOpen }): { lad: LadderResult; chal: ListChal; next: { bpm: number; challenge: boolean; follow?: number; spot?: [number, number] } } {
+  const ch: ListChal = { ...chal, fails: { ...chal.fails }, ceil: { ...chal.ceil }, edge: { ...(chal.edge ?? {}) }, recent: [...(chal.recent ?? [])], warm: { ...(chal.warm ?? {}) }, measured: [...(chal.measured ?? [])] };
   const id = state.itemId;
+  // P8 (Q7): the declared warm-up — no evidence (ladder kind 'warm'); missed, once more a notch lower; then the measuring
+  // take at last time's finishing tempo, whatever the warm-up did
+  if (o.open?.kind === 'warm') {
+    const lad0 = applyDrillTake(items, state, metrics, bpm, at, settings, { ...opts, kind: 'warm' });
+    const redo = warmMissed(metrics) && ch.warm![id]?.redo === undefined ? warmRedoBpm(metrics, bpm, o.npb) : undefined;
+    ch.warm![id] = redo !== undefined ? { done: false, redo } : { done: true };
+    const nb = redo ?? o.open.then;
+    const message = redo !== undefined ? { en: `Warm-up once more: ♩${nb}.`, he: `חימום עוד פעם: ⁦♩${nb}⁩.` } : { en: `Now the measuring take: ♩${nb}, last time's tempo.`, he: `עכשיו טייק המדידה: ⁦♩${nb}⁩, הטמפו של הפעם הקודמת.` };
+    return { lad: { ...lad0, message, next: { bpm: nb, action: 'again' } }, chal: ch, next: { bpm: nb, challenge: false } };
+  }
+  if (o.open?.kind === 'measure') {
+    opts = { ...opts, measure: true, coldOk: true };
+    ch.measured!.push(id);
+  }
   const P = ch.pending?.itemId === id && Math.abs(ch.pending.bpm - bpm) < 0.5 ? ch.pending : undefined;
   delete ch.pending;
   const clean = metrics.verdict === 'clean';
@@ -224,7 +273,9 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
     ? drillChalSize(o.drill, { base, target, st: lad.state, now: o.now, ceil, ...(o.cap ? { cap: o.cap } : {}), pace: o.pace })
     : chalSize({ base, target, mu: Math.log(base / target) + 0.1, sigma: 0.1, nps: (n * base) / 60, lam: 0, pace: o.pace, ceil, ...(o.cap ? { cap: o.cap } : {}) });
   const want = sz.bpm;
-  if (want > lad.next.bpm && chalDue(ch, { module: 'list', tidy: ch.tidy, takes: ch.takes, fails: ch.fails[id] ?? 0, seed: ch.startedAt, startedAt: ch.startedAt, now: o.now, minutes: o.minutes, recent: ch.recent, pace: o.pace, stuck: (ch.same?.n ?? 0) >= LIST_PLATEAU, mat: id })) {
+  // (never before the item's measuring take this session: I24)
+  const coldPending = measureDue(lad.state, o.now) && !ch.measured!.includes(id);
+  if (want > lad.next.bpm && chalDue(ch, { module: 'list', tidy: ch.tidy, takes: ch.takes, fails: ch.fails[id] ?? 0, seed: ch.startedAt, startedAt: ch.startedAt, now: o.now, minutes: o.minutes, recent: ch.recent, pace: o.pace, stuck: (ch.same?.n ?? 0) >= LIST_PLATEAU, mat: id, coldPending })) {
     const ep = chalOpen(sz, { module: 'list', mat: id, area: o.drill ? chalAreaOf(chalInstOf(o.drill)) : 'keys', base, target, lam: o.drill ? drillLambda(o.drill) : 0, ...(metrics.src ? { src: metrics.src } : {}) });
     ch.pending = { itemId: id, bpm: want, back: lad.next.bpm, ep };
     // announced before its count-in (the drills' words and the tempo chip's)
