@@ -35,7 +35,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder, subDrill, targetNps } from '../src/engine/drills/stages';
-import { isRaise, stageView, THIN_TAKES } from '../src/engine/drills/keyCoach';
+import { isRaise, ksTargetNps, stageView, THIN_TAKES } from '../src/engine/drills/keyCoach';
 import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
 import { applyDrillTake, applyListTake, listChalStart } from '../src/engine/drills/exerciseGroup';
 import { SESSION_MIN } from '../src/engine/drills/coach';
@@ -94,7 +94,8 @@ export interface Row {
   tgt?: number;
   /** The item's own target, notes a second (I25: an expert's first take there). */
   tn?: number;
-  /** The item's own target (notes a second): with tn, the challenge's 120 % line reads the higher (I24). */
+  /** The item's own target (notes a second): with tn, the challenge's 120 % line reads the higher (I24) — never in a key
+   *  session, whose cap reads the strip's one target (tn, keyCoach ksTargetNps; the ♩92-over-♩76 chip of 2026-12-10). */
   ti?: number;
   /** The line after the take. */
   line: string;
@@ -242,7 +243,7 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
         // the target this take climbs to: the strip's stage target (a key session), the level's target (a spiral module),
         // else the item's own
         const tlv = !c.ks ? targetBpmOf(t.level, d) : 0;
-        const tnOf = sv?.tempo?.targetNps ?? (tlv > 0 ? (tlv * notesPerBeat(d)) / 60 : (itemTargetBpm(d) * notesPerBeat(d)) / 60);
+        const tnOf = sv?.tempo?.targetNps ?? (c.ks ? ksTargetNps(c, t.level, d) : tlv > 0 ? (tlv * notesPerBeat(d)) / 60 : (itemTargetBpm(d) * notesPerBeat(d)) / 60);
         // the expert's own ceiling (I25): the stage's or level's own target, never the stretch above it
         const ownTn = Math.max(c.ks ? targetNps(t.level, d) : tlv > 0 ? (tlv * notesPerBeat(d)) / 60 : 0, (itemTargetBpm(d) * notesPerBeat(d)) / 60);
         const v: V = o.verdicts ? (free ? 'clean' : (o.verdicts[vi++] ?? 'clean')) : play(L, d.itemId, nps, ownTn);
@@ -261,7 +262,7 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
           items[x.itemId] = { ...cur, stages: x.stages, ...(x.ceil ? { ceil: x.ceil } : {}) } as ItemState;
         }
         const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
-        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60, shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end });
+        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: sv.stages.map((x) => x.code).join(' ') } : {}), line: nx.line.en, end: nx.end });
         if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
         c = nx.state;
         if (nx.end || now >= end + 120_000) break;
@@ -476,7 +477,8 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
 /** SPEC-PRACTICE-LOOP I18 / I21 / I24 over a module's real takes (the drills' equivalents of the piece sweep's): an episode
  *  (a challenge and its follow-ups, consecutive) starts only on a streak of 2 clean timed takes and with ≥ 60 % of the
  *  last 10 clean; CHAL_GAP takes lie between two episodes of a session; no challenge take is a warm-up, none above 120 %
- *  of the target (the stage's or the item's, whichever is higher; one ♩ of rounding). */
+ *  of the target (a key session: the strip's one target; elsewhere the level's or the item's, whichever is higher; one ♩ of
+ *  rounding). */
 export function chalChecks(rows: Row[], mod: string, profile: Profile): Violation[] {
   const V: Violation[] = [];
   const bad = (inv: string, r: Row, msg: string) => V.push({ inv, mod, profile, s: r.s, n: r.n, msg });
@@ -644,6 +646,20 @@ const SEED = 20261210;
       const cl = sum(runCoach('key', 'clean', SEED, { sessions: 5, tier }).passed);
       if (PRINT) console.log(`I25 key T${tier}: expert passed ${ex}, always-clean ${cl}`);
       expect(ex).toBeGreaterThanOrEqual(Math.ceil(0.9 * cl));
+    }
+    // the axis-jumping learner (key → topic → back, 6 minutes each): the speed stage's stretch goal rose 10 % over the
+    // expert's best at every re-entry before its own target was reached (13 stages passed to the always-clean learner's 26
+    // on T3 arpeggios); stages.ts stretchTarget waits for the own target now (20 to 26). The rest of the gap: a stage
+    // entered at the tempo carried from the stage before, far over its own lower target (♩138 eighths on a 3.00 nps
+    // four-octave stage), costs the expert — who misses above 105 % of each stage's target by definition — two misses before
+    // I25's step back, and its stretch asks miss; in 6-minute visits those takes are a large share
+    {
+      const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+      const o = { sessions: 5, tier: 3, fam: 'arpeggios', root: 7 };
+      const ex = sum(runCoach('jump', 'expert', SEED, o).passed);
+      const cl = sum(runCoach('jump', 'clean', SEED, o).passed);
+      if (PRINT) console.log(`I25 axis jump T3 arpeggios: expert passed ${ex}, always-clean ${cl}`);
+      expect(ex).toBeGreaterThanOrEqual(Math.ceil(0.75 * cl));
     }
     for (const mod of ['licks', 'encore'] as const) expect(runList(mod, 'expert', SEED, { sessions: 4, takes: 30 }).reached).toBe(1);
   });

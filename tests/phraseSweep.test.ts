@@ -39,7 +39,7 @@ function filesOf(rel: string): string[] {
 describe('the one phrase source (coachPhrases RUN_LINES / LADDER_LINES)', () => {
   it('the canonical lines, word for word', () => {
     const ml = { en: '2 notes missed', he: 'פספסת 2 תווים' };
-    expect(RUN_LINES.faster(96)).toEqual({ en: 'Clean. Faster: ♩96.', he: 'נקי. מהר יותר: ♩96.' });
+    expect(RUN_LINES.faster(96)).toEqual({ en: 'Clean. Faster: ♩96.', he: 'נקי. מהר יותר: ⁦♩96⁩.' });
     expect(RUN_LINES.clean(nextTail({ en: 'G major', he: 'סול מז׳ור' }))).toEqual({ en: 'Clean. Now: G major.', he: 'נקי. עכשיו: סול מז׳ור.' });
     expect(RUN_LINES.clean(nextTail(null, true)).en).toBe('Clean. That is the list.');
     expect(RUN_LINES.comeBack()).toEqual({ en: "We'll come back to this.", he: 'נחזור לזה אחר כך.' });
@@ -48,7 +48,7 @@ describe('the one phrase source (coachPhrases RUN_LINES / LADDER_LINES)', () => 
     expect(RUN_LINES.littleSlower(ml).en).toBe('2 notes missed. A little slower.');
     expect(RUN_LINES.slower({ en: 'Not in the fingers yet.', he: 'עוד לא בידיים.' })).toEqual({ en: 'Not in the fingers yet. Slower.', he: 'עוד לא בידיים. לאט יותר.' });
     expect(LADDER_LINES.raised(80, 84).en).toBe('3 clean at ♩ 80 → ♩ 84');
-    expect(LADDER_LINES.notYet(80).he).toBe('עוד לא — שוב ב-♩ 80');
+    expect(LADDER_LINES.notYet(80).he).toBe('עוד לא — שוב ב-⁦♩ 80⁩');
     expect(countLine(1, 'en')).toBe('1 wrong note — again.');
     expect(countLine(3, 'he', false)).toBe('3 צלילים שגויים.');
   });

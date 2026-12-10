@@ -4,6 +4,7 @@
 // numbers ("seventy-two"). No level titles are spoken. Pure.
 
 import { diagSayList } from '../diagnose/lines';
+import { tempoMark } from './isoLatin';
 
 export type T2 = { en: string; he: string };
 
@@ -177,11 +178,10 @@ export const UNIT: Record<number, T2> = {
   3: { en: 'triplets', he: 'טריולות' },
   4: { en: '16ths', he: 'שש־עשריות' },
 };
-const ISO = (x: string) => `${String.fromCharCode(0x2066)}${x}${String.fromCharCode(0x2069)}`;
-/** "♩84 quarters" (Hebrew: the tempo isolated left-to-right so it never flips); no unit for other note values. */
+/** "♩84 quarters" (Hebrew: the tempo isolated left-to-right so it never flips, isoLatin tempoMark); no unit for other note values. */
 export function tempoText(bpm: number, per: number | undefined, lang: 'en' | 'he'): string {
   const u = per ? UNIT[per] : undefined;
-  const t = lang === 'he' ? ISO(`♩${Math.round(bpm)}`) : `♩${Math.round(bpm)}`;
+  const t = tempoMark(bpm, lang);
   // Hebrew reads "♩76 ברבעים" (in quarters)
   return u ? (lang === 'he' ? `${t} ב${u.he}` : `${t} ${u.en}`) : t;
 }
@@ -292,7 +292,7 @@ const bare = (ml: T2): T2 => T(ml.en.replace(/[.]$/, ''), ml.he.replace(/[.]$/, 
 
 export const RUN_LINES = {
   /** Clean, and the ladder climbs at once. */
-  faster: (bpm: number) => T(`Clean. Faster: ♩${bpm}.`, `נקי. מהר יותר: ♩${bpm}.`),
+  faster: (bpm: number) => T(`Clean. Faster: ♩${bpm}.`, `נקי. מהר יותר: ${tempoMark(bpm, 'he')}.`),
   /** Clean, the item stays (a lick's own run). */
   onceMore: () => T('Clean. Once more.', 'נקי. עוד פעם.'),
   /** Clean, then what follows (nextTail). */
@@ -316,26 +316,26 @@ export const RUN_LINES = {
   /** Encore's stage line, not clean. */
   noRushAgain: () => T('No rush — again.', 'בלי למהר — שוב.'),
   /** The untimed stages, clean: at tempo / in quarters / once more untimed. */
-  nowAtTempo: (bpm: number) => T(`Clean. Now at tempo: ♩${bpm}.`, `נקי. עכשיו בטמפו: ♩${bpm}.`),
-  nowQuarters: () => T('Clean. Now in time: quarters at ♩60.', 'נקי. עכשיו בזמן: ברבעים, ♩60.'),
+  nowAtTempo: (bpm: number) => T(`Clean. Now at tempo: ♩${bpm}.`, `נקי. עכשיו בטמפו: ${tempoMark(bpm, 'he')}.`),
+  nowQuarters: () => T('Clean. Now in time: quarters at ♩60.', `נקי. עכשיו בזמן: ברבעים, ${tempoMark(60, 'he')}.`),
   onceMoreFree: () => T('Clean. Once more in free time.', 'נקי. עוד פעם אחת בלי קצב.'),
   /** Encore's stage lines (no "Clean." before them). */
-  quartersNext: () => T('Now in time: quarters at ♩60.', 'עכשיו בזמן: ברבעים, ♩60.'),
-  readyForTempo: (bpm: number) => T(`Ready for tempo: ♩${bpm}.`, `מוכנים לטמפו: ♩${bpm}.`),
+  quartersNext: () => T('Now in time: quarters at ♩60.', `עכשיו בזמן: ברבעים, ${tempoMark(60, 'he')}.`),
+  readyForTempo: (bpm: number) => T(`Ready for tempo: ♩${bpm}.`, `מוכנים לטמפו: ${tempoMark(bpm, 'he')}.`),
   oneMoreFree: () => T('One more clean take in free time.', 'עוד פעם אחת נקייה בלי קצב.'),
 };
 
 /** The tempo ladder's message after a take (ladder.ts applyTake). */
 export const LADDER_LINES = {
-  levelTempo: (goal: number) => T(`Level tempo reached: ♩ ${goal}`, `הגעתם לטמפו של השלב: ♩ ${goal}`),
-  raised: (at: number, goal: number, n = 3) => T(`${n} clean at ♩ ${at} → ♩ ${goal}`, `${n} נקיים ב-♩ ${at} → ♩ ${goal}`),
-  cleanCount: (k: number, at: number, n = 3) => T(`Clean ${k}/${n} at ♩ ${at}`, `נקי ${k}/${n} ב-♩ ${at}`),
-  cleanUnder: (at: number, goal: number) => T(`Clean at ♩ ${at} — today's goal ♩ ${goal}`, `נקי ב-♩ ${at} — היעד היום ♩ ${goal}`),
-  backToClean: (goal: number) => T(`Back to ♩ ${goal}, your clean tempo — then climb again`, `חוזרים ל-♩ ${goal}, הטמפו הנקי — ומטפסים שוב`),
-  twoMisses: (goal: number) => T(`Two misses — down to ♩ ${goal}, then climb again`, `שתי החמצות — יורדים ל-♩ ${goal} ומטפסים שוב`),
-  manyMissed: (goal: number) => T(`Many notes missed — down to ♩ ${goal}, then climb again`, `הרבה צלילים החטאו — יורדים ל-♩ ${goal} ומטפסים שוב`),
-  notYet: (goal: number) => T(`Not yet — again at ♩ ${goal}`, `עוד לא — שוב ב-♩ ${goal}`),
-  almost: (goal: number) => T(`Almost — again at ♩ ${goal}`, `כמעט — שוב ב-♩ ${goal}`),
+  levelTempo: (goal: number) => T(`Level tempo reached: ♩ ${goal}`, `הגעתם לטמפו של השלב: ${tempoMark(goal, 'he', ' ')}`),
+  raised: (at: number, goal: number, n = 3) => T(`${n} clean at ♩ ${at} → ♩ ${goal}`, `${n} נקיים ב-${tempoMark(at, 'he', ' ')} → ${tempoMark(goal, 'he', ' ')}`),
+  cleanCount: (k: number, at: number, n = 3) => T(`Clean ${k}/${n} at ♩ ${at}`, `נקי ${k}/${n} ב-${tempoMark(at, 'he', ' ')}`),
+  cleanUnder: (at: number, goal: number) => T(`Clean at ♩ ${at} — today's goal ♩ ${goal}`, `נקי ב-${tempoMark(at, 'he', ' ')} — היעד היום ${tempoMark(goal, 'he', ' ')}`),
+  backToClean: (goal: number) => T(`Back to ♩ ${goal}, your clean tempo — then climb again`, `חוזרים ל-${tempoMark(goal, 'he', ' ')}, הטמפו הנקי — ומטפסים שוב`),
+  twoMisses: (goal: number) => T(`Two misses — down to ♩ ${goal}, then climb again`, `שתי החמצות — יורדים ל-${tempoMark(goal, 'he', ' ')} ומטפסים שוב`),
+  manyMissed: (goal: number) => T(`Many notes missed — down to ♩ ${goal}, then climb again`, `הרבה צלילים החטאו — יורדים ל-${tempoMark(goal, 'he', ' ')} ומטפסים שוב`),
+  notYet: (goal: number) => T(`Not yet — again at ♩ ${goal}`, `עוד לא — שוב ב-${tempoMark(goal, 'he', ' ')}`),
+  almost: (goal: number) => T(`Almost — again at ♩ ${goal}`, `כמעט — שוב ב-${tempoMark(goal, 'he', ' ')}`),
 };
 
 // ── the piece coach's trouble spot (owner 2026-12-08, piece/coach.ts Spot) ─────────────────────────────────────────────
@@ -348,25 +348,25 @@ export const SPOT_LINES = {
   enter: (hard: T2, loop: T2, errors: number, free: boolean, bpm: number) =>
     free
       ? T(`${capT(hard.en)}: ${errors} wrong. ${capT(loop.en)} alone, no click first.`, `${hard.he}: ${errors} שגויים. ${loop.he} לבד, קודם בלי קליק.`)
-      : T(`${capT(hard.en)}: ${errors} wrong. ${capT(loop.en)} alone, ♩ = ${bpm}.`, `${hard.he}: ${errors} שגויים. ${loop.he} לבד, ♩ = ${bpm}.`),
+      : T(`${capT(hard.en)}: ${errors} wrong. ${capT(loop.en)} alone, ♩ = ${bpm}.`, `${hard.he}: ${errors} שגויים. ${loop.he} לבד, ${tempoMark(bpm, 'he', ' = ')}.`),
   /** A timed take far under "almost": untimed once more. */
   free: (loop: T2, pct: number) => T(`${capT(loop.en)}: ${pct}% right. Once more, no click.`, `${loop.he}: ${pct}% נכון. עוד פעם, בלי קליק.`),
   /** The untimed passes are through (or skipped): the loop in time. */
-  timed: (bpm: number) => T(`In time now: ♩ = ${bpm}.`, `עכשיו בקצב: ♩ = ${bpm}.`),
+  timed: (bpm: number) => T(`In time now: ♩ = ${bpm}.`, `עכשיו בקצב: ${tempoMark(bpm, 'he', ' = ')}.`),
   /** A clean loop take under the exit tempo. */
-  up: (bpm: number, goal: number) => T(`Clean — ♩ = ${bpm}, on the way to ${goal}.`, `נקי — ♩ = ${bpm}, בדרך ל־${goal}.`),
+  up: (bpm: number, goal: number) => T(`Clean — ♩ = ${bpm}, on the way to ${goal}.`, `נקי — ${tempoMark(bpm, 'he', ' = ')}, בדרך ל־${goal}.`),
   /** A clean take at the exit tempo (or on a join step): n of `of` in a row. */
-  streak: (bpm: number, n: number, of: number) => T(`Clean at ♩ = ${bpm}: ${n} of ${of} in a row.`, `נקי ב־♩ = ${bpm}: ${n} מתוך ${of} ברצף.`),
+  streak: (bpm: number, n: number, of: number) => T(`Clean at ♩ = ${bpm}: ${n} of ${of} in a row.`, `נקי ב־${tempoMark(bpm, 'he', ' = ')}: ${n} מתוך ${of} ברצף.`),
   /** The loop held: the next join-back step. */
-  join: (range: T2, bpm: number) => T(`Held at ♩ = ${bpm}. Now ${range.en} in one go.`, `מחזיק ב־♩ = ${bpm}. עכשיו ${range.he} ברצף.`),
+  join: (range: T2, bpm: number) => T(`Held at ♩ = ${bpm}. Now ${range.en} in one go.`, `מחזיק ב־${tempoMark(bpm, 'he', ' = ')}. עכשיו ${range.he} ברצף.`),
   /** The spot broke inside a join step: back to the loop. */
-  back: (hard: T2, loop: T2, bpm: number) => T(`${capT(hard.en)} slipped again: back to ${loop.en}, ♩ = ${bpm}.`, `${hard.he} שוב נפלו: חזרה ל${loop.he}, ♩ = ${bpm}.`),
+  back: (hard: T2, loop: T2, bpm: number) => T(`${capT(hard.en)} slipped again: back to ${loop.en}, ♩ = ${bpm}.`, `${hard.he} שוב נפלו: חזרה ל${loop.he}, ${tempoMark(bpm, 'he', ' = ')}.`),
   /** A stall: another section for a moment. */
   away: (loop: T2, other: T2) => T(`${capT(loop.en)} are stuck: ${other.en} for a moment, then back.`, `${loop.he} תקועות: רגע ${other.he}, ואז חוזרים.`),
   /** Back from the break. */
-  ret: (loop: T2, bpm: number) => T(`Back to ${loop.en}, ♩ = ${bpm}.`, `חוזרים ל${loop.he}, ♩ = ${bpm}.`),
+  ret: (loop: T2, bpm: number) => T(`Back to ${loop.en}, ♩ = ${bpm}.`, `חוזרים ל${loop.he}, ${tempoMark(bpm, 'he', ' = ')}.`),
   /** The spot holds: the block once, the final check. */
-  done: (loop: T2, range: T2, bpm: number) => T(`${capT(loop.en)} hold at ♩ = ${bpm}. Now ${range.en}, once.`, `${loop.he} מחזיקות ב־♩ = ${bpm}. עכשיו ${range.he}, פעם אחת.`),
+  done: (loop: T2, range: T2, bpm: number) => T(`${capT(loop.en)} hold at ♩ = ${bpm}. Now ${range.en}, once.`, `${loop.he} מחזיקות ב־${tempoMark(bpm, 'he', ' = ')}. עכשיו ${range.he}, פעם אחת.`),
 };
 
 // ── the piece coach's line after a take (piece/feedback.ts) ────────────────────────────────────────────────────────────

@@ -3,6 +3,18 @@
 // it while drills/generate.ts is still loading (an import cycle), so it must never sit behind that module.
 export const FSI = '⁨';
 export const PDI = '⁩';
+/** LEFT-TO-RIGHT ISOLATE: a run that reads left to right whatever the line around it (closed by PDI). */
+export const LRI = '⁦';
+/**
+ * A tempo as text — the one formatter for a ♩ with its number inside a line ("♩92"; `form` " = " gives "♩ = 92", " " gives "♩ 92"). Hebrew: one
+ * left-to-right isolate, so the note stays in front of its number. In a right-to-left line the bare "♩92" put the neutral ♩
+ * on the Hebrew side and showed "92♩" (the challenge chip, 2026-12-10), and "♩ = 92" showed "92 = ♩". The tempo bar's
+ * <bdi dir="ltr">♩92</bdi> is the same isolation as markup.
+ */
+export const tempoMark = (bpm: number, lang: 'en' | 'he', form: '' | ' ' | ' = ' = ''): string => {
+  const t = `♩${form}${Math.round(bpm)}`;
+  return lang === 'he' ? `${LRI}${t}${PDI}` : t;
+};
 export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?: [A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*/g, (m) => `${FSI}${m}${PDI}`);
 
 /**

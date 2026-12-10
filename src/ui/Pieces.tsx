@@ -259,7 +259,7 @@ export function nextLine(ft: FlowTask, p: Piece, lang: 'en' | 'he'): string | nu
   if (!t) return null;
   const he = lang === 'he';
   const bars = barLabel(p, t.from, t.to, lang);
-  const pace = ft.pre ? (he ? 'בלי טמפו' : 'no tempo') : `♩ = ${t.tempo}`;
+  const pace = ft.pre ? (he ? 'בלי טמפו' : 'no tempo') : tempoMark(t.tempo, lang, ' = ');
   return he ? `הבא: ${bars}, ${pace}.` : `Next: ${bars}, ${pace}.`;
 }
 /**
@@ -332,22 +332,22 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'seam': return he ? `עובדים על החיבור — סוף קטע אחד אל תחילת הבא.` : 'Work the join: the end of one part into the start of the next.';
       case 'newChunk': return he ? `מוסיפים קטע חדש: ${range(e.chunk)}.` : `Adding the next part: ${range(e.chunk)}.`;
       case 'chunkDone': return he ? `${range(e.chunk)} — בטמפו היעד ✓` : `${range(e.chunk)} — at target tempo ✓`;
-      case 'stepBack': return he ? `${barLabel(p, e.bar, e.bar, lang)} לבד, לאט יותר (♩ = ${e.tempo}) — פעם אחת נקי וחוזרים לקטע.` : `${cap(barLabel(p, e.bar, e.bar, lang))} on its own, slower (♩ = ${e.tempo}) — once clean, back to the passage.`;
+      case 'stepBack': return he ? `${barLabel(p, e.bar, e.bar, lang)} לבד, לאט יותר (${tempoMark(e.tempo, 'he', ' = ')}) — פעם אחת נקי וחוזרים לקטע.` : `${cap(barLabel(p, e.bar, e.bar, lang))} on its own, slower (♩ = ${e.tempo}) — once clean, back to the passage.`;
       // 2026-12-07: the block's errors sat in one chunk — that chunk alone, then back into the whole
       case 'focus': {
         const bars = barLabel(p, e.from, e.to, lang);
         return e.clean
-          ? he ? `עבר, אבל ${bars} לא יציבות: אותן לבד, ♩ = ${e.tempo}, ואז חזרה לרצף.` : `Passed, but ${bars} were shaky: those alone, ♩ = ${e.tempo}, then back into the whole.`
-          : he ? `הטעויות היו ב${bars}: אותן לבד, ♩ = ${e.tempo}, ואז חזרה לרצף.` : `The mistakes were in ${bars}: those alone, ♩ = ${e.tempo}, then back into the whole.`;
+          ? he ? `עבר, אבל ${bars} לא יציבות: אותן לבד, ${tempoMark(e.tempo, 'he', ' = ')}, ואז חזרה לרצף.` : `Passed, but ${bars} were shaky: those alone, ♩ = ${e.tempo}, then back into the whole.`
+          : he ? `הטעויות היו ב${bars}: אותן לבד, ${tempoMark(e.tempo, 'he', ' = ')}, ואז חזרה לרצף.` : `The mistakes were in ${bars}: those alone, ♩ = ${e.tempo}, then back into the whole.`;
       }
-      case 'reconnect': return he ? `עכשיו שוב כל הקטע, ♩ = ${e.tempo}.` : `Now the whole passage again, ♩ = ${e.tempo}.`;
-      case 'slower': return he ? `קצת יותר לאט: ♩ = ${e.tempo}.` : `A little slower: ♩ = ${e.tempo}.`; // one short line (S-102)
-      case 'ease': return he ? `כמעט. קצת יותר לאט: ♩ = ${e.tempo}.` : `Nearly. A touch slower: ♩ = ${e.tempo}.`;
-      case 'hold': return he ? `כמעט. שוב באותו טמפו: ♩ = ${e.tempo}.` : `Nearly. Again at the same tempo: ♩ = ${e.tempo}.`;
+      case 'reconnect': return he ? `עכשיו שוב כל הקטע, ${tempoMark(e.tempo, 'he', ' = ')}.` : `Now the whole passage again, ♩ = ${e.tempo}.`;
+      case 'slower': return he ? `קצת יותר לאט: ${tempoMark(e.tempo, 'he', ' = ')}.` : `A little slower: ♩ = ${e.tempo}.`; // one short line (S-102)
+      case 'ease': return he ? `כמעט. קצת יותר לאט: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Nearly. A touch slower: ♩ = ${e.tempo}.`;
+      case 'hold': return he ? `כמעט. שוב באותו טמפו: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Nearly. Again at the same tempo: ♩ = ${e.tempo}.`;
       case 'loopDone': return he ? 'מתוקן. חוזרים לקטע המלא.' : 'Fixed. Back to the whole passage.';
       // review 4 S1: a take that counts with a pink note is "passed", never "clean"
-      case 'stepUp': if (wrong > 0) return he ? `עבר — עולים ל־♩ = ${e.tempo}.` : `Passed — up to ♩ = ${e.tempo}.`;
-        return e.big ? (he ? `נקי ובביטחון — צעד גדול יותר: ♩ = ${e.tempo}.` : `Clean, with room to spare — a bigger step: ♩ = ${e.tempo}.`) : he ? `נקי — עולים ל־♩ = ${e.tempo}.` : `Clean — up to ♩ = ${e.tempo}.`;
+      case 'stepUp': if (wrong > 0) return he ? `עבר — עולים ל־${tempoMark(e.tempo, 'he', ' = ')}.` : `Passed — up to ♩ = ${e.tempo}.`;
+        return e.big ? (he ? `נקי ובביטחון — צעד גדול יותר: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Clean, with room to spare — a bigger step: ♩ = ${e.tempo}.`) : he ? `נקי — עולים ל־${tempoMark(e.tempo, 'he', ' = ')}.` : `Clean — up to ♩ = ${e.tempo}.`;
       case 'burst': return he ? 'עכשיו פרץ קצר אחד בטמפו המלא — רק התיבה הראשונה.' : 'Now one short burst at full tempo — just the first bar.';
       // 2026-12-08: the trouble spot (coach.ts Spot) — one short line per move, from coachPhrases SPOT_LINES
       case 'spot': return SPOT_LINES.enter(lbl(e.lo, e.hi), lbl(e.from, e.to), e.errors, e.free, e.tempo)[lang];
@@ -367,7 +367,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         return SPOT_LINES.done(lbl(e.from, e.to), c ? lbl(c.from, c.to) : lbl(e.from, e.to), e.tempo)[lang];
       }
       // 2026-12-08: the balanced scheduler (piece/bps.ts) — a run around the work, a spot left for later
-      case 'zoomOut': return he ? `עכשיו ריצה: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.` : `Now a run: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.`;
+      case 'zoomOut': return he ? `עכשיו ריצה: ${barLabel(p, e.from, e.to, lang)}, ${tempoMark(e.tempo, 'he', ' = ')}.` : `Now a run: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.`;
       case 'park': return he ? `${barLabel(p, e.from, e.to, lang)} נחות לעכשיו — נחזור אליהן. עכשיו ${barLabel(p, e.nextFrom, e.nextTo, lang)}.` : `${cap(barLabel(p, e.from, e.to, lang))} rest for now — we'll come back. Now ${barLabel(p, e.nextFrom, e.nextTo, lang)}.`;
       // owner 2026-12-10: the announced challenge (../engine/challenge.ts) — before it, and its outcome (a miss costs nothing)
       // (the drills' words; the reason line below carries the chip "Challenge: ♩N" — never the number twice)
@@ -376,8 +376,8 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         // a localized miss (§3.6.4): the bars that broke are the next visit; the rest held at the challenge's tempo
         if (!e.clean && e.spot) return he ? `רוב הקטע החזיק. ${barLabel(p, e.spot[0], e.spot[1], lang)} עכשיו, בקצב שלהן.` : `Most of it held. ${cap(barLabel(p, e.spot[0], e.spot[1], lang))} now, at their own tempo.`;
         return e.clean
-          ? he ? `האתגר עבר — ♩ = ${e.tempo} נקי. זו הרמה שלכם עכשיו.` : `Challenge passed — clean at ♩ = ${e.tempo}. That's your level now.`
-          : he ? `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־♩ = ${e.back}.` : `Too fast for now — nothing lost. Back to ♩ = ${e.back}.`;
+          ? he ? `האתגר עבר — ${tempoMark(e.tempo, 'he', ' = ')} נקי. זו הרמה שלכם עכשיו.` : `Challenge passed — clean at ♩ = ${e.tempo}. That's your level now.`
+          : he ? `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־${tempoMark(e.back, 'he', ' = ')}.` : `Too fast for now — nothing lost. Back to ♩ = ${e.back}.`;
       case 'rest': return he ? 'הדיוק יורד — זה זמן טוב להפסקה קצרה.' : 'Accuracy is slipping — a good moment for a short break.';
       case 'rotate': return he ? `לרענן את האוזן: עכשיו ${range(e.chunk)}, ונחזור לכאן אחר כך.` : `Fresh ears: ${range(e.chunk)} now — we'll come back to this one.`;
     }
@@ -412,6 +412,7 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
 
 /** The title rule lives with the other bidi helpers (isoLatin.ts) so every card and header shares it. */
 export { latinRuns } from '../engine/drills/isoLatin';
+import { tempoMark } from '../engine/drills/isoLatin';
 
 /** The piece header's title size step (kit.css .pc-title h1): 'l' (over 24 characters) is set small on every phone;
  *  'm' (over 14) is set small under 360 px, where a 15–24 character Hebrew title wrapped at 20 px on a 320 px phone
@@ -434,7 +435,8 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he', why?: s
   const he = lang === 'he';
   const num = (b: number) => p.bars[b]?.number || String(b + 1);
   // a tempo and a bar range read left to right inside the Hebrew line (Unicode isolates)
-  const q = (n: number) => `⁦♩${n}⁩`;
+  // (isolated in English too, as the line always was: one string shape for both)
+  const q = (n: number) => tempoMark(n, 'he');
   // ("New bars", not "Next part": the task line above already names its passage "Next part")
   switch (g.k) {
     case 'bar': return he ? `תיבות חדשות: תיבה ${num(g.bar)} ב־${q(g.need)} (עכשיו ${g.now})` : `New bars when bar ${num(g.bar)} hits ${q(g.need)} (now ${g.now})`;
@@ -1759,22 +1761,27 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           )}
           <div className="pc-task">
             <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
-            <span dir="ltr">
+            {/* 2026-12-10: the line takes the language's direction (an LTR span read "96 / 115 = ♩ • 17–16 תיבות" in
+                Hebrew: the numbers after a Hebrew word ran right to left); the range and the tempo are isolated runs */}
+            <span dir={he ? 'rtl' : 'ltr'}>
               {/* owner 2026-12-04/05: a played-out repeat is named in playing order ("bars 13–16, then back to 1–5",
                   "bars 1–4, 2nd time"), never a silent jump back to the start */}
               {/* 2026-12-09 one line (the round and review runs named every repeat in three lines): the whole piece is
                   "Whole piece"; a passage keeps its playing-order label, clipped to one line, full text as the title */}
               <span data-piece-range="1" data-piece-repeat={repeatOf(plan, p, task.chunk) || hasJump(p, task.from, task.to) || passOf(p, task.from) > 1 ? '1' : undefined} title={barLabel(p, task.from, task.to, lang)}>
-                {task.from === 0 && task.to >= p.bars.length - 1 ? (he ? 'כל היצירה' : 'Whole piece') : barLabel(p, task.from, task.to, lang)}
+                {task.from === 0 && task.to >= p.bars.length - 1 ? (he ? 'כל היצירה' : 'Whole piece') : he ? ltrRuns(barLabel(p, task.from, task.to, lang)) : barLabel(p, task.from, task.to, lang)}
               </span>
               {/* 2026-12-09: a wait-mode pass has no tempo (its label says "no tempo"): no "♩ = 56" beside it */}
               {!(untimed && wait) && (
                 <>
                   {' '}
-                  · {tx.tempo} {bpm}
-                  {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
-                      piece's working tempo), not the piece's final goal */}
-                  <small data-piece-goal={spotGoal(plan, task) ? 'spot' : 'piece'}> / {spotGoal(plan, task) ?? plan.target}</small>
+                  ·{' '}
+                  <bdi dir="ltr">
+                    {tx.tempo} {bpm}
+                    {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
+                        piece's working tempo), not the piece's final goal */}
+                    <small data-piece-goal={spotGoal(plan, task) ? 'spot' : 'piece'}> / {spotGoal(plan, task) ?? plan.target}</small>
+                  </bdi>
                 </>
               )}
             </span>
