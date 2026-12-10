@@ -3463,6 +3463,16 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {asideEl}
         {ownEl}
         <span className="coach-meta">{stepTx}</span>
+        {/* design review 2026-12-10: the "Back to …" chip and the axis jump side by side on one row (small chrome chips,
+            never the mega exercise buttons), the Back chip gives way, the jump stays whole. 2026-12-11 screenshot review:
+            only between takes (a disabled jump during the count-in and the take read as an empty dark card), and on the
+            buttons' row (start side; the buttons keep the end side) */}
+        {(backEl || jumpEl) && (switchOk || !cStarted) && (
+          <span className="coach-nav" data-coach-nav="1">
+            {backEl}
+            {jumpEl}
+          </span>
+        )}
         <span className="coach-btns">
           {cLine && !cLine.end && resHelp.icon}
           {cLine && !cLine.end && (
@@ -3492,14 +3502,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             <Icon k="close" size={18} />
           </button>
         </span>
-        {/* design review 2026-12-10: the "Back to …" chip and the axis jump side by side on one row (small chrome chips,
-            never the mega exercise buttons), after the take's controls — the Back chip gives way, the jump stays whole */}
-        {(backEl || jumpEl) && (
-          <span className="coach-nav" data-coach-nav="1">
-            {backEl}
-            {jumpEl}
-          </span>
-        )}
         <CoachClock startedAt={cs.startedAt} minutes={cs.minutes ?? (cs.ks ? KS_MINUTES : SESSION_MIN)} takes={cs.takes} clean={cs.clean} lang={lang} />
       </div>
     );

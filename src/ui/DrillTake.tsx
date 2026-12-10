@@ -1819,8 +1819,10 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     <div className="drill-take" data-previewing={previewing ? 1 : undefined}>
       {/* 0.91 (one screen): when the take is blocked without MIDI, the warning below says it — no second MIDI line. */}
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
-      {brief && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{theory.link}</BriefCard>}
+      {/* 2026-12-11 screenshot review: in a coach run (ctlSlot) the strip's own line says the take — the compact line here
+          repeated it, cut short ("יד ימין, אוקטבה אחת. • יד ימין • אוקטבה…"): one message per screen */}
+      {brief && !ctlSlot && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
+      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{ctlSlot ? null : theory.link}</BriefCard>}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (
         <p className="kit-warn" data-drum-needs-kit="1">
@@ -1864,7 +1866,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         lang={lang}
         rows={markable ? rowKeys : []}
         idle={
-          tempoShown ? null : (
+          // (a coach run: the brief and the strip's line already say the tempo — 2026-12-11, one message per screen)
+          tempoShown || ctlSlot ? null : (
             <bdi dir="ltr">
               {drill.pulse === 8 ? '♪' : tx.bpm} = {bpm}
             </bdi>
@@ -1999,17 +2002,26 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
                 disabled={blocked && !(pianoBlocked && canConnect)}
               />
             );
-            const side = (hear || theory.icon) && (
+            // in a coach run the About bulb sits in the strip's row beside the take's control, as the strip keeps it
+            // between takes (2026-12-11: a lone bulb under the keyboard)
+            const side = (hear || (theory.icon && !ctlSlot)) && (
               <div className="take-start">
                 {hear && <HearButton drill={drill} bpm={bpm} lang={lang === 'he' ? 'he' : 'en'} onBeat={onBeat} {...(onHear ? { onPlay: onHear } : {})} />}
-                {theory.icon}
+                {!ctlSlot && theory.icon}
                 {!ctlSlot && btn}
               </div>
             );
             return (
               <>
                 {side || (!ctlSlot && <div className="take-start">{btn}</div>)}
-                {ctlSlot && createPortal(btn, ctlSlot)}
+                {ctlSlot &&
+                  createPortal(
+                    <>
+                      {theory.icon}
+                      {btn}
+                    </>,
+                    ctlSlot,
+                  )}
               </>
             );
           })()}
@@ -2021,12 +2033,13 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
           const stop = <TakeButton state={{ k: 'stop' }} lang={lang === 'he' ? 'he' : 'en'} size={ctlSlot ? 'sm' : 'lg'} onClick={() => ac.current?.abort()} data-drill-stop="1" />;
           return (
             <>
-              {(theory.icon || !ctlSlot) && (
+              {!ctlSlot && (
                 <div className="take-start">
                   {theory.icon}
-                  {!ctlSlot && stop}
+                  {stop}
                 </div>
               )}
+              {/* (the strip's row while a take runs: its Stop and the session's × — the bulb is back between takes) */}
               {ctlSlot && createPortal(stop, ctlSlot)}
             </>
           );

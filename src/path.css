@@ -2759,7 +2759,10 @@ button.chip.on {
 .coach-bar.miss { background: color-mix(in srgb, var(--tangerine) 16%, transparent); }
 .coach-bar .coach-line { flex: 1; margin: 0; font-weight: 600; line-height: 1.35; }
 .coach-bar .coach-meta { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
-.coach-bar .coach-btns { display: flex; gap: 4px; }
+.coach-bar .coach-btns { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; flex: none; }
+/* 2026-12-11 screenshot review: one row, one height — the take's control (take-btn-sm, 40 px) and the strip's round
+   buttons (About, Pause, the session's ×) the same size, so the row reads as one group */
+:root:root .coach-bar .coach-btns .icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: 12px; }
 /* S-100 / S-129: the offered asides after a miss (Slower, Loop bar N) — small text links, never a row of big buttons */
 .coach-bar .coach-aside { display: inline-flex; gap: 12px; font-size: 13px; white-space: nowrap; }
 /* L-092: the notation settings (cursor switch, bar-highlight slider) — one compact block, the same in Settings and Drills */

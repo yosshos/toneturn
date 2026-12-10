@@ -2331,8 +2331,10 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
 }
 /* Owner 2026-12-06 (no blank boxes): a coach bar with no line (the brief card says the task) is one row — the session
    clock beside the buttons — not an empty grey box above the clock */
+/* (2026-12-11 screenshot review: nowrap pushed the take's "Starting · 3" off the strip at 320 px — the clock gives the
+   buttons a row of their own when both don't fit) */
 :root:root .coach-bar.no-line {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   padding-block: 4px;
 }
 :root:root .coach-bar.no-line .coach-clock {
@@ -2345,4 +2347,27 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
 :root:root .drill-run:has(> .drill-staff[data-fit-tight]) .task-brief .tb-how,
 :root:root .drill-run:has(> .drill-staff[data-fit-tight]) .drill-take .input-check {
   display: none;
+}
+
+/* 2026-12-11 screenshot review (key session): the open brief in a coach run — the strip above has no line of its own
+   then, so the brief's what-line is the screen's one message: two lines, never cut to one with "…" at 320 px; its
+   countdown's Pause is a small link at the line's start, not a heading-sized word on a row of its own */
+@media (max-width: 360px) {
+  :root:root .coach-run .task-brief .tb-what {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+:root:root .task-brief .tb-pause {
+  justify-self: start;
+  min-height: 0;
+  padding: 2px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* (320 px: the axis jump and the strip's three round buttons share one row — 236 px inside the strip) */
+@media (max-width: 360px) {
+  :root:root .coach-bar { column-gap: 8px; }
+  :root:root .coach-bar .coach-btns { gap: 4px; }
+  :root:root .coach-bar .coach-jump { padding-inline: 8px; font-size: 12px; }
 }
