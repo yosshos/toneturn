@@ -4,7 +4,8 @@
 //   READ_REF_WRITE=1 TZ=UTC npx vitest run tests/readingTier.test.ts     rewrites src/engine/measure/readingRef.ts
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { familyById } from '../src/engine/drills/plan';
+import { familyById, levelKeys } from '../src/engine/drills/plan';
+import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
 import { generate } from '../src/engine/drills/generate';
 import type { Drill, ExpNote } from '../src/engine/drills/types';
 import { creditedReadingTier, lengthTier, npsRef, readFactsOf, readingFeatures, readingNps, readingTierOfDrill, type ReadInstrument } from '../src/engine/measure/readingTier';
@@ -21,7 +22,7 @@ function refRow(inst: Exclude<ReadInstrument, 'voice'>): number[] {
     for (const s of lv.specs) {
       let d: Drill;
       try {
-        d = generate({ ...s, key: lv.keys?.[0] ?? 0 } as never);
+        d = generate({ ...s, key: levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder)[0] ?? 0 } as never);
       } catch {
         continue;
       }
@@ -152,7 +153,7 @@ describe('§3.3 the tier table (max over the dimensions)', () => {
         for (const s of lv.specs) {
           let d: Drill;
           try {
-            d = generate({ ...s, key: lv.keys?.[0] ?? 0 } as never);
+            d = generate({ ...s, key: levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder)[0] ?? 0 } as never);
           } catch {
             continue;
           }

@@ -2,7 +2,7 @@
 // at the same level every day (never walking down through unseen items), item ids without a salt are unchanged, and
 // d-read-5 never throws.
 import { describe, expect, it } from 'vitest';
-import { familyById } from '../src/engine/drills/plan';
+import { familyById, levelKeys } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
 import { saltedSight, sightDrill, READING_FAMILY } from '../src/engine/channelPlan';
 import { DEFAULT_DRILL_SETTINGS, type ItemState } from '../src/engine/drills/types';
@@ -33,7 +33,7 @@ describe('C5 the salt', () => {
   it('an item id without a salt is unchanged (no `sd` part)', () => {
     for (const fam of ['g-reading', 'b-read', 'd-read', 'k-read']) {
       const lv = familyById(fam as never)!.levels[0];
-      expect(generate({ ...lv.specs[0], key: lv.keys?.[0] ?? 0 }).itemId).not.toMatch(/sd/);
+      expect(generate({ ...lv.specs[0], key: levelKeys(lv, order)[0] ?? 0 }).itemId).not.toMatch(/sd/);
     }
   });
   it('d-read-5 (kit grooves) never throws: any option, any salt', () => {
@@ -45,7 +45,7 @@ describe('C5 the salt', () => {
     const items: Record<string, ItemState> = {};
     // every plain item of the first two levels played
     for (const lv of fam.levels.slice(0, 2))
-      for (const k of lv.keys ?? [0])
+      for (const k of levelKeys(lv, order))
         for (const s of lv.specs) {
           const d = generate({ ...s, key: k });
           items[d.itemId] = { itemId: d.itemId, family: d.spec.family, key: k, takes: 1 } as unknown as ItemState;
