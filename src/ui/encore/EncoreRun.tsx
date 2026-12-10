@@ -10,7 +10,8 @@ import { withDiag } from '../../engine/diagnose';
 import { shadowDiag } from '../diagSite';
 import { defaultChannel } from '../../engine/drills/channel';
 import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../../engine/drills/ladder';
-import { applyListTake, listChalStart, type ListChal } from '../../engine/drills/exerciseGroup';
+import { applyListTake, listChalStart, ownListTake, type ListChal } from '../../engine/drills/exerciseGroup';
+import { OwnTempo, useOwnSteps } from '../OwnTempo';
 import { SESSION_MIN } from '../../engine/drills/coach';
 import { chalLine } from '../../engine/challenge';
 import { QUARTERS_BPM, skipRubato, withStageTake } from '../../engine/drills/rubato';
@@ -90,6 +91,8 @@ export function EncoreRun({
   // owner 2026-12-10: the shared challenge take (../../engine/challenge.ts) on the tempo stage — the next take's, when one is due
   const chal = useRef<ListChal>(listChalStart());
   const [chalNext, setChalNext] = useState(false);
+  // SPEC-PRACTICE-LOOP §3.7: the learner's own tempo on the tempo stage (the shared control; `bpm` stays the coach's ask)
+  const [ownSteps, setOwnSteps] = useOwnSteps('encore');
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult | null; out: TakeOutcome; stage: 'free' | 'quarters' | 'tempo'; line: string; bpm: number } | null>(null);
   const [take, setTake] = useState(0);
   const [again, setAgain] = useState(false);
@@ -112,6 +115,11 @@ export function EncoreRun({
   const order = keyOrder(l, plan, inst);
   const ki = order.indexOf(keyPc);
   const rungs = phraseRungs({ startBpm: drill.startBpm, goalBpm: plan.goalBpm });
+  // §3.7: the take at the learner's own tempo (the one resolver; Encore's goal is the hard top) — faster arms a
+  // self-announced challenge for the take
+  const ownOf = () => ownListTake(chal.current, { drill, ask: bpm, steps: ownSteps, target: plan.goalBpm, cap: plan.goalBpm, st: stateOf(), now: Date.now() });
+  const ownNow = ownOf();
+  const playBpm = ownNow.plan.kind === 'fast' || ownNow.plan.kind === 'slow' ? ownNow.plan.bpm : bpm;
 
   const settle = (m: TakeMetrics, st: 'free' | 'quarters' | 'tempo', usedBpm: number, p: PlayedNote[]) => {
     played.current = p;
@@ -125,8 +133,10 @@ export function EncoreRun({
     let next: ItemState;
     let chalBpmNext: number | null = null;
     const wasChal = chalNext;
+    const arm = st === 'tempo' ? ownOf() : null;
+    const ownKind = arm && (arm.plan.kind === 'fast' || arm.plan.kind === 'slow') ? arm.plan.kind : null;
     if (st === 'tempo') {
-      const r = applyListTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER }, chal.current, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), cap: plan.goalBpm, drill });
+      const r = applyListTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER, ...(ownKind === 'slow' ? { own: 'slow' as const } : {}) }, arm!.chal, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), cap: plan.goalBpm, drill, ask: bpm });
       chal.current = r.chal;
       lad = r.lad;
       if (r.next.challenge) chalBpmNext = r.next.bpm;
@@ -162,7 +172,8 @@ export function EncoreRun({
         const atGoal = m.verdict === 'clean' && usedBpm >= plan.goalBpm - 0.5 && (next.passLog?.length ?? 0) >= 3;
         // a challenge comes next, or one was just played: the next take at the tempo set above (a missed one costs nothing:
         // no slower redo); a clean one at the goal moves on like any clean take there (never held at the goal)
-        if (chalBpmNext !== null || (wasChal && !atGoal)) {
+        // (§3.7: a missed take at the learner's own tempo costs nothing either — the same take again, the coach's ask kept)
+        if (chalBpmNext !== null || (wasChal && !atGoal) || (ownKind && m.verdict !== 'clean')) {
           hfx.schedule(lad!.message, m.verdict === 'clean', () => redo());
           return;
         }
@@ -187,7 +198,7 @@ export function EncoreRun({
         {stage === 'free' ? (he ? 'בלי קצב' : 'Free time') : stage === 'quarters' ? <Tempo bpm={QUARTERS_BPM} /> : (
           <bdi dir="ltr">
             {l.meter === 6 ? '♪' : '♩'}
-            {bpm} → {plan.goalBpm}
+            {playBpm} → {plan.goalBpm}
           </bdi>
         )}
       </span>
@@ -258,8 +269,10 @@ export function EncoreRun({
   return (
     <div className="drill-run enc-run" data-drill={drill.itemId} data-run-stage={stage ?? 'tempo'}>
       {head}
-      <DrillScore drill={takeDrill} ds={ds} result={res?.m} beat={res ? -1 : beat} lang={lang} bpm={stage === 'quarters' ? QUARTERS_BPM : bpm} live={res ? null : live} cue={!res && counting} loop={res && wb !== null ? [wb, wb] : null} />
+      <DrillScore drill={takeDrill} ds={ds} result={res?.m} beat={res ? -1 : beat} lang={lang} bpm={stage === 'quarters' ? QUARTERS_BPM : playBpm} live={res ? null : live} cue={!res && counting} loop={res && wb !== null ? [wb, wb] : null} />
       {!res && !stage && strip}
+      {/* SPEC-PRACTICE-LOOP §3.7: the own-tempo control on the tempo stage (between takes; disabled while one runs) */}
+      {!stage && !chalNext && <OwnTempo lang={he ? 'he' : 'en'} plan={ownNow.plan} coach={bpm} steps={ownSteps} onSteps={setOwnSteps} running={!res && (counting || beat >= 0)} className="enc-own" />}
       {/* Studio look: the next key and its finger (small), when the phrase shows fingering on the piano. */}
       {!res && stage !== 'free' && ds.showFingering && (inst ?? 'piano') === 'piano' && hasFingering(takeDrill) && <FingerKeys drill={takeDrill} beat={beat} lang={lang} />}
       {!res && stage && (
@@ -281,7 +294,7 @@ export function EncoreRun({
       )}
       {!res && stage === 'free' && <RubatoTake key={`free:${take}`} autoStart={again} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), settle(m, 'free', 0, p))} onBeat={setBeat} />}
       {!res && stage === 'quarters' && <DrillTake key={`q:${take}`} autoStart={again} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), settle(m, 'quarters', QUARTERS_BPM, p))} onBeat={setBeat} liveMarks onLive={setLive} onCount={setCounting} drumsOk={settings.headphones} />}
-      {!res && !stage && <DrillTake key={`t:${take}`} autoStart={again} drill={drill} bpm={bpm} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), settle(m, 'tempo', bpm, p))} onBeat={setBeat} liveMarks={ds.liveMarks !== 'never'} onLive={setLive} onCount={setCounting} drumsOk={settings.headphones} />}
+      {!res && !stage && <DrillTake key={`t:${take}`} autoStart={again} drill={drill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), settle(m, 'tempo', playBpm, p))} onBeat={setBeat} liveMarks={ds.liveMarks !== 'never'} onLive={setLive} onCount={setCounting} drumsOk={settings.headphones} />}
       {res && hfx.bar}
       {res && (
         <div onClickCapture={hfx.takeOver} className="enc-review">

@@ -308,11 +308,10 @@ const remaining = (st: BpsState) => Math.max(0, st.sess.budget - st.sess.elapsed
  * while the session's first visit (the cold take) is due the scheduler's tempo is used (`plan.kind` 'measure'). Pure.
  */
 export function pieceOwnTask(s: PlanState, task: Task, steps: number): { task: Task; plan: OwnPlan } {
-  const eng = s.bps && task.bps ? engineOf(cloneBps(s.bps)) : null;
-  const plain = !!eng && task.spot !== 'free' && !task.bps?.chal && task.kind !== 'burst' && task.kind !== 'warm' && task.kind !== 'review';
-  const plan = ownResolve({ coach: task.tempo, steps, target: s.target, plain, measuring: !!eng?.measuring });
-  if (!eng || !task.bps || (plan.kind !== 'fast' && plan.kind !== 'slow')) return { task, plan };
-  const ep = plan.kind === 'fast' ? eng.ownEp({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.bps.ctx, zoom: task.bps.zoom, seg: task.bps.seg }, plan.bpm) : undefined;
+  const plain = !!s.bps && !!task.bps && task.spot !== 'free' && !task.bps?.chal && task.kind !== 'burst' && task.kind !== 'warm' && task.kind !== 'review';
+  const plan = ownResolve({ coach: task.tempo, steps, target: s.target, plain, measuring: !!s.bps && !s.bps.sess.firstVisitDone });
+  if (!s.bps || !task.bps || (plan.kind !== 'fast' && plan.kind !== 'slow')) return { task, plan };
+  const ep = plan.kind === 'fast' ? engineOf(cloneBps(s.bps)).ownEp({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.bps.ctx, zoom: task.bps.zoom, seg: task.bps.seg }, plan.bpm) : undefined;
   return { task: { ...task, tempo: plan.bpm, bps: { ...task.bps, own: { kind: plan.kind, ask: task.tempo, ...(ep ? { ep } : {}) } } }, plan };
 }
 
