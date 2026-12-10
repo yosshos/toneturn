@@ -371,7 +371,8 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
   const levels = instrumentExercises(course, axis).filter((e) => spec.families.has(e.id.replace(/-\d+$/, '')));
   const byLevel = new Map(levels.map((e) => [e.id, e]));
   // §3.1 sources 2–3 (P5): library excerpts and a piece's first read join the item attempts (Sight-reading only)
-  const attempts = axis.id === 'reading' ? [...readingAttemptsOf(course, items, 'reading'), ...pieceReadAttempts(course, src.pieces ?? [])].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)) : readingAttemptsOf(course, items, axis.id as FreshArea);
+  const itemAtts = readingAttemptsOf(course, items, axis.id as FreshArea);
+  const attempts = axis.id === 'reading' ? [...itemAtts, ...pieceReadAttempts(course, src.pieces ?? [], itemAtts)].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)) : itemAtts;
   const levelOfAttempt = (a: ReadingAttempt) => {
     if (isPoolAttempt(a)) return { levelId: PREFIX + POOL_ID, tier: a.R ?? 0, keyed: false, pool: true };
     const id = readLevelId(a.family, a.itemId);

@@ -170,3 +170,22 @@ describe('"Read it first": the probe of each passage is one fresh reading attemp
     expect(r.persist?.passes.map((p) => p.exerciseId)).toEqual(['read:pool-2']);
   });
 });
+
+describe('library excerpts in the pool (§3.1 source 2) and the seen-material rule (§3.5)', () => {
+  it('a library excerpt item is a pool attempt with its stored R', () => {
+    const items: Record<string, ItemState> = {};
+    const reads = Array.from({ length: 9 }, (_, i) => `k-read:lib:0:RL:piece-${i}:0-3`);
+    reads.forEach((id, i) => {
+      items[id] = { itemId: id, family: 'k-read', key: 0, takes: 1, channels: { 'page-sight': { n: 1, clean: 1, best: 80, t0: iso(Math.floor(i / 3), 9 + (i % 3)), c0: true, b0: 80, tr: 5, r0: 4.4 } } } as unknown as ItemState;
+    });
+    const r = readingArea('keys', { items })!;
+    expect(r.persist?.passes.map((p) => p.exerciseId)).toEqual(['read:pool-4']);
+  });
+  it('bars first read as a library excerpt are not fresh again when the piece is opened', () => {
+    const before = [{ itemId: 'k-read:lib:0:RL:minuet-lib:0-3', at: iso(0) }];
+    const plan = { ...initPlan(piece(), { target: 112 }, 'd1'), reads: [{ at: iso(2), from: 0, to: 3, acc: 1, clean: true, tier: 3, R: 1 }, { at: iso(2, 11), from: 4, to: 7, acc: 1, clean: true, tier: 3, R: 1 }] };
+    const sp = { id: 'x', libId: 'minuet-lib', plan } as unknown as StoredPiece;
+    const a = pieceReadAttempts('keys', [sp], before);
+    expect(a.map((x) => x.itemId)).toEqual(['piece:lib:minuet-lib:4-7']);
+  });
+});

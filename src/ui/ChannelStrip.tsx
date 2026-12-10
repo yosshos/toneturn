@@ -18,9 +18,9 @@ export interface RunChan {
   force?: 'ear' | 'memory';
 }
 
-export function ChannelStrip({ lang, mix, strong, sight, onSight, measured, noMix }: { /** SPEC-DESIGN-PASS §6.4: the Drills hub keeps the daily sight-reading only (the mix lives on Progress › Skills › Charts). */ noMix?: boolean; lang: Lang; mix: Mix; strong: Strong; sight: { drill: Drill; done: boolean } | null; onSight: (d: Drill) => void; /** SPEC-EAR-AND-READING §5: this week's measured shares (every place), beside the target mix. */ measured?: { ear: number; page: number; memory: number } | null }) {
+export function ChannelStrip({ lang, mix, strong, sight, onSight, measured, noMix, excerpt, onExcerpt }: { /** SPEC-REPERTOIRE-READING §3.1 (P5): a page of a library piece never opened, to read at sight. */ excerpt?: { composer: { en: string; he: string }; bars: number } | null; onExcerpt?: () => void; /** SPEC-DESIGN-PASS §6.4: the Drills hub keeps the daily sight-reading only (the mix lives on Progress › Skills › Charts). */ noMix?: boolean; lang: Lang; mix: Mix; strong: Strong; sight: { drill: Drill; done: boolean } | null; onSight: (d: Drill) => void; /** SPEC-EAR-AND-READING §5: this week's measured shares (every place), beside the target mix. */ measured?: { ear: number; page: number; memory: number } | null }) {
   const he = lang === 'he';
-  if (noMix && !sight) return null;
+  if (noMix && !sight && !excerpt) return null;
   return (
     <div className="ch-strip" data-channel-strip="1">
       {!noMix && (
@@ -40,6 +40,17 @@ export function ChannelStrip({ lang, mix, strong, sight, onSight, measured, noMi
           <span>
             <b>{he ? 'קריאה יומית' : 'Daily sight-reading'}</b>
             <small>{sight.done ? (he ? 'נקרא היום' : 'Read today') : he ? 'תרגיל קצר וחדש, מהדף, בלי האזנה לפני' : 'A short new piece, from the page, no listening first'}</small>
+          </span>
+        </button>
+      )}
+      {excerpt && onExcerpt && (
+        <button type="button" className="ch-sight ch-excerpt" onClick={onExcerpt} data-sight-excerpt="1">
+          <Icon k="book" size={18} />
+          <span>
+            <b>{he ? 'קריאה מיצירה אמיתית' : 'Read a real piece'}</b>
+            <small>
+              <bdi>{excerpt.composer[lang === 'he' ? 'he' : 'en'].split(' ').pop()}</bdi> · {he ? `${excerpt.bars} תיבות שלא ראיתם` : `${excerpt.bars} bars you have not seen`}
+            </small>
           </span>
         </button>
       )}
