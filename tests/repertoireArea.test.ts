@@ -266,9 +266,14 @@ describe('§4.2 the Repertoire promotion round (one performance run, the shared 
     expect(r0.level).toBe(0);
     expect(r0.round?.retryIn).toBe(3);
     expect(toLevelHint(r0, 'en')).toMatch(/Not this time/);
-    // too soon (day 5), then after practice on days 5, 6, 7 a clean run on day 8 promotes
+    // too soon (day 5) for Level 3: the failed check counts only at the tier it tried (P8 finding B, promotion.ts
+    // triedTier), so the clean run is the round of the lower ready tiers (Level 2) while Level 3 still waits its 3
+    // sessions; after practice on days 5, 6, 7 a clean run on day 8 promotes to 3
     const soon = [{ ...p0, plan: planOf([...p0.plan.log, failed, run(5, 1, { cold: true })]) }, ...ps.slice(1)];
-    expect(repRow(soon).level).toBe(0);
+    const rs = repRow(soon);
+    expect(rs.level).toBe(2);
+    expect(rs.round?.tier).toBe(3);
+    expect(rs.round?.retryIn).toBeGreaterThan(0);
     // each practice day is a qualifying session: 3 runs (SPEC-AREA-MEASURE v1.3 RT1)
     const prac = (d: number) => [0, 1, 2].map((m) => run(d, 0.5, { cold: m === 0, from: 0, to: 3, at: new Date(Date.parse(DAY(d)) + m * 60_000).toISOString() }));
     const later = [{ ...p0, plan: planOf([...p0.plan.log, failed, ...prac(5), ...prac(6), ...prac(7), run(8, 1, { cold: true })]) }, ...ps.slice(1)];
