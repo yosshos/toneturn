@@ -7,6 +7,7 @@
 // small ghost "Coach's tempo" beside them while a choice is set; the stepper reads left to right in both languages (−
 // left, + right, like the numbers); the measuring take's note is one short line under it.
 
+import { Icon } from './icons';
 import { useCallback, useState } from 'react';
 import { chalMem, ownMeasureLine, type OwnPlan } from '../engine/challenge';
 import { tempoMark } from '../engine/drills/isoLatin';
@@ -60,13 +61,13 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
       <div className="own-row">
         <span className="own-step" dir="ltr">
           <button type="button" className="k-ib own-btn" aria-label={he ? 'לאט יותר' : 'Slower'} title={he ? 'לאט יותר' : 'Slower'} disabled={running || !plan.down} onClick={() => onSteps(steps - 1)} data-own-down="1">
-            −
+            <Icon k="minus" size={14} />
           </button>
           <span className="own-bpm" aria-live="polite">
             <BidiText text={tempoMark(shown, lang)} />
           </span>
           <button type="button" className="k-ib own-btn" aria-label={he ? 'מהר יותר' : 'Faster'} title={he ? 'מהר יותר' : 'Faster'} disabled={running || !plan.up} onClick={() => onSteps(steps + 1)} data-own-up="1">
-            +
+            <Icon k="plus" size={14} />
           </button>
         </span>
         {/* coordinator 2026-12-10: the reset shows the coach's own tempo (↺ ♩72) — it fits at 320 and the coach's number
@@ -74,7 +75,7 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
         {set && (
           <button type="button" className="k-btn k-sm k-ghost own-reset" disabled={running} onClick={() => onSteps(0)} aria-label={he ? 'קצב המאמן' : "Coach's tempo"} title={he ? 'קצב המאמן' : "Coach's tempo"} data-own-reset="1">
             <span className="k-btn-l" dir="ltr">
-              ↺ <BidiText text={tempoMark(coach, lang)} />
+              <Icon k="again" size={12} /> <BidiText text={tempoMark(coach, lang)} />
             </span>
           </button>
         )}

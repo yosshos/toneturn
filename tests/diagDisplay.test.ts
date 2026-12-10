@@ -177,7 +177,7 @@ describe('Drills.tsx fast-path inputs (fastPolicy)', () => {
     const pd = () => true;
     expect(fastPolicy({ ...base, pendingDue: pd }).pendingDue).toBe(pd);
     const src = readFileSync('src/ui/Drills.tsx', 'utf8');
-    expect(src).toContain('const pol = fastPolicy({ atTarget, probe: cTake?.probe, challenge: cTake?.challenge, closing: cs?.ks?.closing, bpm, goalBpm: st0.goalBpm, voidsLeft: voidsLeft(d.itemId) });');
+    expect(src).toContain('const pol = fastPolicy({ atTarget, probe: cTake?.probe, challenge: cTake?.challenge || cTake?.own?.kind === \'fast\', closing: cs?.ks?.closing, bpm, goalBpm: st0.goalBpm, voidsLeft: voidsLeft(d.itemId) });');
   });
   it('another item clears a pending reopen (its noAuto)', () => {
     const b = taskBriefOf(generate(S({ octaves: 2 })), {});
