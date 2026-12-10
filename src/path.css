@@ -2189,7 +2189,6 @@ button.chip.on {
 /* SPEC-PIECE: my pieces */
 .pc-entry { all: unset; box-sizing: border-box; display: grid; gap: 2px; width: 100%; padding: 12px 14px; margin: 6px 0 10px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .pc-entry small { color: var(--ink-dim); }
-.pieces .pc-add { align-self: flex-start; cursor: pointer; }
 .pieces .pc-name { display: grid; gap: 4px; flex: 1; min-width: 0; }
 .pieces .pc-name .dt-bar { max-width: 220px; }
 .pieces .pc-due { font-weight: 700; border: 1.5px solid currentColor; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
