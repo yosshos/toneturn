@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { keepRanges, latinRuns } from '../src/ui/Pieces';
+import { gateLine, keepRanges, latinRuns } from '../src/ui/Pieces';
+import type { Piece } from '../src/engine/piece/score';
+
+// Review 2026-12-10: "New material: bars 5–8" and "New bars: now" said the same thing on one screen; one line stays.
+describe('gate line beside the new material', () => {
+  const p = { bars: [] } as unknown as Piece;
+  it('no "New bars: now" while the task already is the new material; every other task still gets it', () => {
+    expect(gateLine({ k: 'openNow' }, p, 'en', 'new')).toBeNull();
+    expect(gateLine({ k: 'openNow' }, p, 'he', 'new')).toBeNull();
+    expect(gateLine({ k: 'openNow' }, p, 'en', 'weakest')).toBe('New bars: now');
+    expect(gateLine({ k: 'nextSession' }, p, 'en', 'new')).toBe('New bars open next session');
+  });
+});
 
 describe('keepRanges', () => {
   it('a bar range never breaks at its dash', () => {

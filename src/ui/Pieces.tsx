@@ -399,10 +399,6 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
   }
 }
 
-/**
- * Owner 2026-12-09 ("it isn't clear when the fixing ends"): what opens the next part, or raises the run tempo, and where he
- * stands — one short line under the reason line. Printed bar numbers (a played-out repeat shows its written number).
- */
 /** The title rule lives with the other bidi helpers (isoLatin.ts) so every card and header shares it. */
 export { latinRuns } from '../engine/drills/isoLatin';
 
@@ -410,8 +406,15 @@ export { latinRuns } from '../engine/drills/isoLatin';
  *  "bars 2–" / "3." on a 320 px phone). Pure. */
 export const keepRanges = <T extends string | null | undefined>(t: T): T => (t ? (t.replace(/(\d)([–-])(?=\d)/g, '$1$2\u2060') as T) : t);
 
-export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he'): string | null {
+/**
+ * Owner 2026-12-09 ("it isn't clear when the fixing ends"): what opens the next part, or raises the run tempo, and where he
+ * stands — one short line under the reason line. Printed bar numbers (a played-out repeat shows its written number).
+ * `why` is the current task's reason: while it already is the new material ("New material: bars 5–8"), "New bars: now"
+ * would say the same thing twice (review 2026-12-10), so there is no gate line.
+ */
+export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he', why?: string): string | null {
   if (!g) return null;
+  if (g.k === 'openNow' && why === 'new') return null;
   const he = lang === 'he';
   const num = (b: number) => p.bars[b]?.number || String(b + 1);
   // a tempo and a bar range read left to right inside the Hebrew line (Unicode isolates)
@@ -980,7 +983,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // take (owner In May 2026-12-09: "New bars when 1–4 hit ♩60 (now 45)" right after a free pass had opened them)
   const [saved, setSaved] = useState<PlanState | null>(null);
   useEffect(() => setSaved(null), [plan]);
-  const gate = useMemo(() => gateLine(balancedGate(saved ?? plan), p, lang), [saved, plan, p, lang]);
+  const gate = useMemo(() => gateLine(balancedGate(saved ?? plan), p, lang, task?.bps?.why), [saved, plan, p, lang, task?.bps?.why]);
   /** "After one run" is on offer before a balanced visit's first take. */
   const canDefer = useMemo(() => isBalanced(plan) && !!task?.bps && !task.bps.zoom && balancedDefer(plan).ok, [plan, task]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
