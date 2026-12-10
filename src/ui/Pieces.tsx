@@ -477,7 +477,7 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he', why?: s
     case 'tempoNext': return he ? `הקצב עולה: הריצה הבאה ב־${q(g.bpm)}` : `Tempo up: the next run at ${q(g.bpm)}`;
     // SPEC-PRACTICE-LOOP §3.6.5: a whole-run challenge (or its follow-up) is the next take — the line names it
     case 'chalRun': {
-      const what = g.all ? (he ? 'כל היצירה' : 'the whole piece') : he ? `תיבות ⁦1–${num(g.to)}⁩` : `bars 1–${num(g.to)}`;
+      const what = g.all ? (he ? 'כל היצירה' : 'the whole piece') : he ? `תיבות ⁦${num(g.from ?? 0)}–${num(g.to)}⁩` : `bars ${num(g.from ?? 0)}–${num(g.to)}`;
       if (g.follow) return he ? `שוב קצת לאט יותר: ${what} ב־${q(g.bpm)}` : `Again a little slower: ${what} at ${q(g.bpm)}`;
       return he ? `האתגר הבא: ${what} ב־${q(g.bpm)}` : `Challenge next: ${what} at ${q(g.bpm)}`;
     }

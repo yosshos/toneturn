@@ -21,7 +21,7 @@ import { afterMiss, CATCH_UP, HOLDS_BACK, missBpm, musicalFloor, passageNoteValu
 import { ALMOST_SEV, VERDICT_PROFILES, verdictOf } from '../drills/analyze';
 import { tempoShare } from '../drills/itemStatus';
 import type { Verdict } from '../drills/types';
-import type { BpsState, BpsWhy } from './bps';
+import { writtenBar, type BpsState, type BpsWhy } from './bps';
 import type { ChalEpisode } from '../challenge';
 import { balancedDay, balancedFree, balancedRep, balancedReview, balancedSkipFree, balancedTask, isBalanced } from './balanced';
 import { isCold } from '../measure/sessionsAdapter';
@@ -567,7 +567,7 @@ const clone = (s: PlanState): PlanState => ({ ...s, chunks: s.chunks.map((c) => 
  */
 export function troubleOf(s: PlanState): Record<number, Trouble> {
   if (!s.bps) return s.trouble ?? {};
-  const wb = (b: number) => s.bps?.canon?.[b] ?? b;
+  const wb = (b: number) => writtenBar(s.bps, b);
   const out: Record<number, Trouble> = {};
   const span = (x: RepLog): [number, number] | null => {
     if (x.from !== undefined && x.to !== undefined) return [x.from, x.to];
@@ -603,7 +603,7 @@ export function troubleBars(s: PlanState): number[] {
   const out = Object.entries(troubleOf(s))
     .filter(([, t]) => t.days.length >= 2 && t.clean < 3)
     .sort((a, b) => b[1].fails - b[1].clean - (a[1].fails - a[1].clean))
-    .map(([k]) => c?.[Number(k)] ?? Number(k));
+    .map(([k]) => (c ? writtenBar(s.bps, Number(k)) : Number(k)));
   // a written bar once (a later pass of it is the same bar)
   return out.filter((b, i) => out.indexOf(b) === i);
 }
@@ -1284,7 +1284,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     if (e >= 2 && n > 0 && 1 - e / n < BAR_FAIL_ACC) failBars.add(b);
   }
   // written bars (owner 2026-12-09): a later pass's trouble is its written bar's (its first copy's index)
-  const wb = (b: number) => s.bps?.canon?.[b] ?? b;
+  const wb = (b: number) => writtenBar(s.bps, b);
   for (const b of new Set([...failBars].map(wb))) {
     const t = (mem[b] ??= { fails: 0, clean: 0, days: [] });
     t.fails++;
@@ -1618,7 +1618,7 @@ export function barMastery(s: PlanState, bars: number): number[] {
  */
 export function writtenMap(s: Pick<PlanState, 'bps'>, bars: number): number[] {
   const c = s.bps?.canon;
-  return Array.from({ length: bars }, (_, b) => (c && c.length === bars ? c[b] : b));
+  return Array.from({ length: bars }, (_, b) => (c && c.length === bars ? writtenBar(s.bps, b) : b));
 }
 
 /** Overall progress 0..1 (the mean written-bar mastery; 1 only when the piece is done). */

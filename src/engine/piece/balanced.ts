@@ -11,7 +11,9 @@
 //   - balancedFree / balancedSkipFree / balancedDefer: the untimed pass, its skip, and "after one run";
 //   - balancedGate: what opens the next part or raises the run tempo (the take screen's one condition line, 2026-12-09).
 // A learned (done) piece is the loop's review state (SPEC-PRACTICE-LOOP P5): its spaced review run is scheduled by `maint`
-// and its evidence lands here (balancedReview). The classic coach (coach.ts) still runs a backward-chaining plan.
+// and its evidence lands here (balancedReview). A backward-chaining plan runs on the same scheduler over the piece mirrored
+// (BpsState.rev, SPEC-PRACTICE-LOOP P5): every bar crossing this file's boundary is mapped (mir / mspan), nothing else
+// differs.
 
 import type { Piece } from './score';
 import { canonOf } from '../practice/material';
@@ -28,6 +30,66 @@ export const BALANCED_SESSION_SEC = 25 * 60;
 
 const bases = (s: PlanState): Chunk[] => s.order.map((id) => s.chunks.find((c) => c.id === id)!).filter(Boolean).sort((a, b) => a.from - b.from);
 const engineOf = (st: BpsState) => Bps.of(st, BPS_TUNED);
+// ---- backward chaining (BpsState.rev): the scheduler's bars are the piece mirrored; these map a bar, a span, a per-bar
+//      record and a per-bar array between the piece (the plan, the tasks, the screens) and the scheduler — both ways (an
+//      involution). On a state without `rev` every one of them is the identity.
+const mir = (st: Pick<BpsState, 'rev' | 'nBars'>, b: number): number => (st.rev ? st.nBars - 1 - b : b);
+const mspan = (st: Pick<BpsState, 'rev' | 'nBars'>, a: number, b: number): [number, number] => (st.rev ? [st.nBars - 1 - b, st.nBars - 1 - a] : [a, b]);
+const mrec = (st: Pick<BpsState, 'rev' | 'nBars'>, r: Record<number, number>): Record<number, number> => (st.rev ? Object.fromEntries(Object.entries(r).map(([k, v]) => [st.nBars - 1 - Number(k), v])) : r);
+const marr = <T,>(st: Pick<BpsState, 'rev'>, a: T[]): T[] => (st.rev ? [...a].reverse() : a);
+/** The scheduler's unit i is the plan's base chunk at this index (bar order). */
+const unitBase = (st: Pick<BpsState, 'rev' | 'units'>, i: number): number => (st.rev ? st.units.length - 1 - i : i);
+/** A scheduler take in the piece's bars (its span and its zoom-out's centre). */
+function takeOut(st: Pick<BpsState, 'rev' | 'nBars'>, t: BpsTake): BpsTake {
+  if (!st.rev) return t;
+  const [from, to] = mspan(st, t.from, t.to);
+  return { ...t, from, to, ...(t.around ? { around: mspan(st, t.around[0], t.around[1]) } : {}) };
+}
+/** The material map in the scheduler's bars (a mirrored piece: each bar's first copy in the mirrored order). */
+function canonIn(p: Piece, rev: boolean): number[] {
+  const c = canonOf(p);
+  if (!rev) return c;
+  const N = c.length - 1;
+  const first = new Map<number, number>();
+  return c.map((_, x) => {
+    const k = c[N - x];
+    if (!first.has(k)) first.set(k, x);
+    return first.get(k)!;
+  });
+}
+/** Section starts in the scheduler's bars (a mirrored section starts where the piece's one ends). */
+function sectionsIn(secs: readonly number[], nBars: number, rev: boolean): number[] {
+  if (!rev) return [...secs];
+  const out = [0, ...secs.filter((x) => x > 0 && x < nBars).map((x) => nBars - x)];
+  return [...new Set(out)].sort((a, b) => a - b);
+}
+/** The challenge's material windows in the scheduler's bars. */
+function chalWinIn(st: Pick<BpsState, 'rev' | 'nBars'>, ws: [number, number, number, number][]): [number, number, number, number][] {
+  if (!st.rev) return ws;
+  return ws.map(([a, b, n, f]) => [...mspan(st, a, b), n, f] as [number, number, number, number]).reverse();
+}
+/** The take screen's condition line in the piece's bars. */
+function gateOut(st: Pick<BpsState, 'rev' | 'nBars'>, g: BpsGate): BpsGate {
+  if (!st.rev) return g;
+  switch (g.k) {
+    case 'bar':
+      return { ...g, bar: mir(st, g.bar) };
+    case 'level': {
+      const [from, to] = mspan(st, g.from, g.to);
+      return { ...g, from, to };
+    }
+    case 'earn': {
+      const [from, to] = mspan(st, g.from, g.to);
+      return { ...g, from, to, bar: g.bar === null ? null : mir(st, g.bar) };
+    }
+    case 'chalRun': {
+      const [from, to] = mspan(st, g.from ?? 0, g.to);
+      return { ...g, from, to };
+    }
+    default:
+      return g;
+  }
+}
 /** Per-bar written notes and beats (the plan's own copy, for a take that came without its per-bar counts). */
 interface BarInfo {
   notes: number[];
@@ -50,8 +112,9 @@ export function chalWindows(p: Piece, target: number): [number, number, number, 
   });
 }
 
-/** The scheduler state of a plan, or null when the classic coach runs it (done, backward chaining, or not adopted). */
-export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done && !s.backward;
+/** The scheduler state of a plan, or null when the classic coach runs it (done, or not adopted). Backward chaining runs on
+ *  it too (BpsState.rev). */
+export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done;
 
 /** A plan still carrying a classic coach's session field (SPEC-PRACTICE-LOOP §7). */
 export const hasClassic = (s: PlanState): boolean =>
@@ -66,7 +129,7 @@ export function dropClassic(s: PlanState): PlanState {
 }
 
 /**
- * Give a plan its scheduler (a no-op for a plan that has one, or backward chaining). `item`: the learner-rate
+ * Give a plan its scheduler (a no-op for a plan that has one; backward chaining: the piece mirrored). `item`: the learner-rate
  * element prefix (e.g. `piece:<id>`).
  */
 export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanState {
@@ -79,7 +142,8 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
   if (s.bps && hasClassic(s)) s = dropClassic(s);
   if (s.bps) {
     const old0 = reviveBps(s.bps);
-    const old = s.barFloor && (!old0.floor || old0.floor.length !== s.barFloor.length || old0.floor.some((x, b) => x !== s.barFloor![b])) ? { ...old0, floor: [...s.barFloor] } : old0;
+    const fl = s.barFloor ? marr(old0, [...s.barFloor]) : null;
+    const old = fl && (!old0.floor || old0.floor.length !== fl.length || old0.floor.some((x, b) => x !== fl[b])) ? { ...old0, floor: fl } : old0;
     const bps0 = canonMigrate(old, p);
     // the challenge's material windows (SPEC-PRACTICE-LOOP §3.6.3), derived from the piece once
     const bps = bps0.chalWin ? bps0 : { ...bps0, chalWin: chalWindows(p, s.target) };
@@ -87,23 +151,29 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
     return bps === old0 ? (s === s0 ? s : { ...s, bps }) : bps === old ? { ...s, bps } : syncChunks({ ...s, bps, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })) });
   }
   // (a learned piece is adopted too — its review runs are evidence in the one scheduler state, SPEC-PRACTICE-LOOP P5; a
-  //  backward-chaining plan stays with the classic coach until the loop has the opening order from the end)
-  if (s.backward) return s;
+  //  backward-chaining plan too, over the piece mirrored: its opening order runs from the last unit — BpsState.rev)
   const base = bases(s);
   if (!base.length) return s;
-  const units = base.map((c) => ({ from: c.from, to: c.to }));
-  const nBars = Math.max(...units.map((u) => u.to)) + 1;
-  const st = newBpsState(units, s.sections ?? [0], s.target, BPS_TUNED, item, canonOf(p)) as Stored;
-  if (s.barFloor) st.floor = [...s.barFloor];
+  const rev = !!s.backward;
+  const nBars = Math.max(...base.map((c) => c.to)) + 1;
+  const m = { rev, nBars };
+  const units = marr(m, base.map((c) => {
+    const [from, to] = mspan(m, c.from, c.to);
+    return { from, to };
+  }));
+  const st = newBpsState(units, sectionsIn(s.sections ?? [0], nBars, rev), s.target, BPS_TUNED, item, canonIn(p, rev)) as Stored;
+  if (rev) st.rev = true;
+  if (s.barFloor) st.floor = marr(st, [...s.barFloor]);
   if (s.noChal) st.noChal = true;
-  // written bars (owner 2026-12-09): every piece of evidence lands on the written bar's first copy
-  const cb = (b: number) => st.canon?.[b] ?? b;
-  st.notes = Array.from({ length: nBars }, (_, b) => p.notes.filter((n) => n.bar === b).length);
-  st.beats = Array.from({ length: nBars }, (_, b) => p.bars[b]?.beats ?? 4);
-  st.chalWin = chalWindows(p, s.target);
-  // opened: the base chunks the classic coach opened (in order)
-  const lastOpen = base.reduce((a, c, i) => (c.status !== 'locked' ? i : a), 0);
-  st.opened = Math.max(1, lastOpen + 1);
+  // written bars (owner 2026-12-09): every piece of evidence lands on the written bar's first copy (a piece bar b: its
+  // scheduler bar first)
+  const cb = (b: number) => st.canon?.[mir(st, b)] ?? mir(st, b);
+  st.notes = marr(st, Array.from({ length: nBars }, (_, b) => p.notes.filter((n) => n.bar === b).length));
+  st.beats = marr(st, Array.from({ length: nBars }, (_, b) => p.bars[b]?.beats ?? 4));
+  st.chalWin = chalWinIn(st, chalWindows(p, s.target));
+  // opened: the base chunks the classic coach opened (in its order: from the end when backward)
+  const lastOpen = rev ? base.reduce((a, c, i) => (c.status !== 'locked' ? Math.min(a, i) : a), base.length - 1) : base.reduce((a, c, i) => (c.status !== 'locked' ? i : a), 0);
+  st.opened = Math.max(1, rev ? base.length - lastOpen : lastOpen + 1);
   const T = s.target;
   const rho = BPS_TUNED.rho0;
   // the day the seeded bests are dated (the first stored take's, else the plan's day)
@@ -142,7 +212,7 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
     }
     const ctx = c.kind === 'join' || c.kind === 'seam' || c.to - c.from + 1 > 4;
     const ueff = Math.log(x.tempo / T) + (ctx ? 0 : Math.log(rho));
-    const notes = (b: number) => st.notes![b] || 1;
+    const notes = (b: number) => st.notes![mir(st, b)] || 1;
     // one observation per written bar a take covered (both passes of a bar in one take: their notes summed)
     const seen = new Map<number, { n: number; e: number }>();
     const add = (b: number, acc: number) => {
@@ -165,7 +235,8 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
     }
     // the segments it touched were played that day
     if (Number.isFinite(d)) {
-      for (const sg of segs) if (sg.to >= c.from && sg.from <= c.to) {
+      const [cf, ct] = mspan(st, c.from, c.to);
+      for (const sg of segs) if (sg.to >= cf && sg.from <= ct) {
         st.segLastDay[sg.id] = d;
         const ds = st.segDays[sg.id] ?? [];
         if (!ds.includes(d)) st.segDays[sg.id] = [...ds, d].slice(-30);
@@ -223,7 +294,7 @@ export function canonMigrate(st0: BpsState, p: Piece): BpsState {
   if ((st0.canonV ?? 1) < CANON_V) {
     const n = st.nBars;
     const oldC = (b: number) => st0.canon?.[b] ?? b;
-    const fit = canonOf(p);
+    const fit = canonIn(p, !!st0.rev);
     // (a score that no longer fits the stored bars keeps its stored map)
     const canon = fit.length === n ? canonFor(fit, n) : st0.canon;
     const newC = (b: number) => canon?.[b] ?? b;
@@ -288,20 +359,23 @@ function durOf(st: Stored, from: number, to: number, bpm: number | null): number
   return (beats * 60) / (bpm ?? 45) + 6;
 }
 
-/** The chunk a scheduler take is shown as: a unit's base chunk, a join's seam, a zoom-out's block (made when missing). */
-function chunkFor(s: PlanState, t: BpsTake): { id: string; kind: Task['kind'] } {
+/** The chunk a scheduler take (`t`; `out`: the same take in the piece's bars) is shown as: a unit's base chunk, a join's
+ *  seam, a zoom-out's block (made when missing). */
+function chunkFor(s: PlanState, t: BpsTake, out: BpsTake): { id: string; kind: Task['kind'] } {
   const base = bases(s);
+  const st = s.bps!;
   if (!t.zoom && t.seg.startsWith('U')) {
-    const c = base[Number(t.seg.slice(1))];
+    const c = base[unitBase(st, Number(t.seg.slice(1)))];
     if (c) return { id: c.id, kind: c.kind === 'spot' ? 'spot' : 'chunk' };
   }
   if (!t.zoom && t.seg.startsWith('J')) {
     const i = Number(t.seg.slice(1));
-    const a = base[i];
-    const b = base[i + 1];
+    const [x, y] = st.rev ? [unitBase(st, i + 1), unitBase(st, i)] : [i, i + 1];
+    const a = base[x];
+    const b = base[y];
     if (a && b) return { id: `s${a.id}-${b.id}`, kind: 'seam' };
   }
-  return { id: `j${t.from}-${t.to}`, kind: 'join' };
+  return { id: `j${out.from}-${out.to}`, kind: 'join' };
 }
 /** Make sure the chunk a task names exists (a seam or a zoom-out block the plan has not had yet). */
 function ensureChunk(s: PlanState, id: string, kind: Task['kind'], from: number, to: number, tempo: number) {
@@ -316,6 +390,7 @@ function ensureChunk(s: PlanState, id: string, kind: Task['kind'], from: number,
  * ("(same as bars 17–18)"). Null otherwise.
  */
 export function copyOfSpan(st: Pick<BpsState, 'canon' | 'sess'>, from: number, to: number): [number, number] | null {
+  // (in the scheduler's bars: taskOf maps a mirrored state's in and out)
   const cn = st.canon;
   if (!cn) return null;
   for (let b = from; b <= to; b++) if (cn[b] === undefined || cn[b] === b) return null;
@@ -331,10 +406,13 @@ export function copyOfSpan(st: Pick<BpsState, 'canon' | 'sess'>, from: number, t
   return null;
 }
 
-function taskOf(s: PlanState, t: BpsTake): Task {
-  const c = chunkFor(s, t);
+function taskOf(s: PlanState, t0: BpsTake): Task {
+  const st = s.bps!;
+  const t = takeOut(st, t0);
+  const c = chunkFor(s, t0, t);
   const tempo = t.bpm ?? Math.max(floorOf(s, t), Math.round(s.target * 0.4));
-  const copy = copyOfSpan(s.bps!, t.from, t.to);
+  const ce = copyOfSpan(st, t0.from, t0.to);
+  const copy = ce ? mspan(st, ce[0], ce[1]) : null;
   const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
@@ -352,7 +430,8 @@ export function pieceOwnTask(s: PlanState, task: Task, steps: number): { task: T
   const plain = !!s.bps && !!task.bps && task.spot !== 'free' && !task.bps?.chal && task.kind !== 'burst' && task.kind !== 'warm' && task.kind !== 'review';
   const plan = ownResolve({ coach: task.tempo, steps, target: s.target, plain, measuring: !!s.bps && !s.bps.sess.firstVisitDone });
   if (!s.bps || !task.bps || (plan.kind !== 'fast' && plan.kind !== 'slow')) return { task, plan };
-  const ep = plan.kind === 'fast' ? engineOf(cloneBps(s.bps)).ownEp({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.bps.ctx, zoom: task.bps.zoom, seg: task.bps.seg }, plan.bpm) : undefined;
+  const [ef, et] = mspan(s.bps, task.from, task.to);
+  const ep = plan.kind === 'fast' ? engineOf(cloneBps(s.bps)).ownEp({ from: ef, to: et, bpm: task.tempo, ctx: task.bps.ctx, zoom: task.bps.zoom, seg: task.bps.seg }, plan.bpm) : undefined;
   return { task: { ...task, tempo: plan.bpm, bps: { ...task.bps, own: { kind: plan.kind, ask: task.tempo, ...(ep ? { ep } : {}) } } }, plan };
 }
 
@@ -402,7 +481,7 @@ function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: 
     barErrors = {};
     let n = 0;
     for (let b = task.from; b <= task.to; b++) {
-      barNotes[b] = st.notes?.[b] ?? 4;
+      barNotes[b] = st.notes?.[mir(st, b)] ?? 4;
       n += barNotes[b];
     }
     const wrong = Math.round((1 - res.acc) * n);
@@ -412,7 +491,8 @@ function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: 
       else for (let b = task.from; b <= task.to; b++) barErrors[b] = Math.round((1 - res.acc) * barNotes[b]);
     }
   }
-  return { barErrors, barNotes, acc: res.acc, clean, dur, timingOk: res.timingOk, ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}) };
+  // (in the scheduler's bars)
+  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}) };
 }
 
 /** The chunks follow the scheduler: opened units are open; a unit's working tempo shows its estimate (the screens read it). */
@@ -420,11 +500,12 @@ function syncChunks(s: PlanState): PlanState {
   const st = s.bps!;
   const base = bases(s);
   const eng = engineOf(st);
-  base.forEach((c, i) => {
+  base.forEach((c, j) => {
+    const i = unitBase(st, j);
     if (i < st.opened && c.status === 'locked') c.status = 'open';
     if (i < st.opened && c.status !== 'done') {
       let mu = Infinity;
-      for (let b = c.from; b <= c.to; b++) mu = Math.min(mu, eng.E(b).mu);
+      for (let b = c.from; b <= c.to; b++) mu = Math.min(mu, eng.E(mir(st, b)).mu);
       c.tempo = Math.max(floorOf(s, c), Math.min(s.target, Math.round(s.target * Math.exp(mu - Math.log(eng.rho)))));
     }
   });
@@ -442,16 +523,18 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   const openedBefore = st.opened;
   const t = eng.next(remaining(st));
   const untimed = task.spot === 'free';
+  // (the task in the scheduler's bars: a mirrored state's, BpsState.rev)
+  const [ef, et] = mspan(st, task.from, task.to);
   // (a challenge is recorded only as the challenge the scheduler queued: a stale one is evidence only — and missed, none)
-  const same = t.from === task.from && t.to === task.to && (t.bpm === null) === untimed && !!t.chal === !!task.bps?.chal;
-  const dur = durOf(st, task.from, task.to, untimed ? null : task.tempo);
+  const same = t.from === ef && t.to === et && (t.bpm === null) === untimed && !!t.chal === !!task.bps?.chal;
+  const dur = durOf(st, ef, et, untimed ? null : task.tempo);
   const o = outcomeOf(st, task, res, clean, dur);
   // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo carries its kind (and a faster one its episode)
   const own = untimed ? undefined : task.bps?.own;
   if (same) eng.record({ ...t, bpm: untimed ? null : task.tempo, ...(own ? { own } : {}) }, o);
-  else if (!untimed && !(task.bps?.chal && !clean) && !(own && (own.kind === 'slow' || !clean))) eng.observe({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
+  else if (!untimed && !(task.bps?.chal && !clean) && !(own && (own.kind === 'slow' || !clean))) eng.observe({ from: ef, to: et, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
   // a copy's originals were named on the reason line: once a session (§5.3)
-  const cp = task.bps?.copyOf;
+  const cp = task.bps?.copyOf ? mspan(st, task.bps.copyOf[0], task.bps.copyOf[1]) : undefined;
   if (cp && !st.sess.copyNoted?.includes(`${cp[0]}-${cp[1]}`)) st.sess = { ...st.sess, copyNoted: [...(st.sess.copyNoted ?? []), `${cp[0]}-${cp[1]}`] };
   // the chunks' records (the screens, the summary, the progress views)
   const base = bases(s);
@@ -468,10 +551,16 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   }
   syncChunks(s);
   // (a unit of later passes is not new material: it opens with its originals, no "next part" line)
-  for (let i = openedBefore; i < st.opened; i++) if (base[i] && !eng.isCopyUnit(i)) ev.push({ k: 'newChunk', chunk: base[i].id });
+  for (let i = openedBefore; i < st.opened; i++) {
+    const c = base[unitBase(st, i)];
+    if (c && !eng.isCopyUnit(i)) ev.push({ k: 'newChunk', chunk: c.id });
+  }
   // what comes next, in one line (the screen's coach line)
-  const nx = engineOf(cloneBps(st)).next(remaining(st));
-  const nt = taskOf(s, nx);
+  const nx0 = engineOf(cloneBps(st)).next(remaining(st));
+  const nt = taskOf(s, nx0);
+  // (its bars as the piece has them; the segment and the reasons are the scheduler's)
+  const nx = takeOut(st, nx0);
+  const tp = takeOut(st, t);
   // owner 2026-12-10: a challenge take — announced before it, its outcome after it (never "slower" after a missed one)
   if (nx.chal) {
     ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
@@ -496,7 +585,7 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
     ensureChunk(s, c, nt.kind, nt.from, nt.to, nt.tempo);
     if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo });
     else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
-    else if ((st.sess.parked.length && st.sess.parked.includes(t.seg)) || nx.why === 'narrow') ev.push({ k: 'park', from: t.from, to: t.to, nextFrom: nx.from, nextTo: nx.to });
+    else if ((st.sess.parked.length && st.sess.parked.includes(t.seg)) || nx.why === 'narrow') ev.push({ k: 'park', from: tp.from, to: tp.to, nextFrom: nx.from, nextTo: nx.to });
     else ev.push({ k: 'rotate', chunk: c });
   } else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
   else if (nt.tempo > task.tempo) ev.push({ k: 'stepUp', chunk: nt.chunk, tempo: nt.tempo });
@@ -512,8 +601,9 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
 export function balancedReview(s: PlanState, task: Task, res: RepResult, clean: boolean): void {
   if (!s.bps) return;
   const st = cloneBps(s.bps) as Stored;
-  const dur = durOf(st, task.from, task.to, task.tempo);
-  engineOf(st).observe({ from: task.from, to: task.to, bpm: task.tempo, ctx: true }, outcomeOf(st, task, res, clean, dur));
+  const [ef, et] = mspan(st, task.from, task.to);
+  const dur = durOf(st, ef, et, task.tempo);
+  engineOf(st).observe({ from: ef, to: et, bpm: task.tempo, ctx: true }, outcomeOf(st, task, res, clean, dur));
   st.sess = { ...st.sess, elapsed: st.sess.elapsed + dur };
   s.bps = st;
 }
@@ -595,7 +685,8 @@ export function balancedStartAt(s: PlanState, from: number, to: number, bpm: num
   const eng = engineOf(st);
   const u = Math.log(Math.min(st.target, bpm) / st.target);
   let moved = false;
-  for (const b of eng.writtenIn(from, to)) {
+  const [ef, et] = mspan(st, from, to);
+  for (const b of eng.writtenIn(ef, et)) {
     const e = st.est[b];
     if (e && e.t < 0) {
       e.mu = u;
@@ -615,13 +706,15 @@ export function drainRateEvents(s: PlanState): { state: PlanState; events: BpsSt
 export function balancedView(s: PlanState): { heat: { share: number; open: boolean }[]; weakest: { from: number; to: number } | null } | null {
   if (!isBalanced(s)) return null;
   const eng = engineOf(s.bps!);
-  return { heat: eng.heat(), weakest: eng.weakest() };
+  const w = eng.weakest();
+  const ws = w ? mspan(s.bps!, w.from, w.to) : null;
+  return { heat: marr(s.bps!, eng.heat()), weakest: ws ? { from: ws[0], to: ws[1] } : null };
 }
 
 /** What opens the next part, or (all open) what raises the run tempo — the take screen's condition line; null off it. */
 export function balancedGate(s: PlanState): BpsGate | null {
   if (!isBalanced(s)) return null;
-  return engineOf(cloneBps(s.bps!)).gate();
+  return gateOut(s.bps!, engineOf(cloneBps(s.bps!)).gate());
 }
 
 /**
@@ -638,7 +731,8 @@ export function balancedChoose(s0: PlanState, spans: readonly [number, number][]
   if (!isBalanced(s0) || !spans.length) return s0;
   const st = cloneBps(s0.bps!);
   const eng = engineOf(st);
-  if (!eng.choose(spans, untimed)) return s0;
+  // (in the scheduler's bars; a mirrored span keeps the learner's order of spans)
+  if (!eng.choose(spans.map(([a, b]) => mspan(st, a, b)), untimed.map((b) => mir(st, b)))) return s0;
   // the first chosen visit starts now (stored): its untimed pass is the visit's own (recordSpotFree reads it)
   eng.next(remaining(st));
   return { ...s0, bps: st };

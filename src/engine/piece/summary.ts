@@ -5,6 +5,7 @@
 // zeros are never shown after real practice and microphone takes make no note claims. Pure.
 
 import { barMastery, troubleBars, writtenMap, type PlanState } from './coach';
+import { writtenBar } from './bps';
 import { accuracyRise, activeInc, activeMinutes, closest, median, sparkOf, type CoreTake, type SparkPoint } from '../sessionSummary';
 
 type Lang = 'en' | 'he';
@@ -308,8 +309,7 @@ export function weakSpots(takes: readonly SummaryTake[], end: PlanState): WeakSp
   const wrong = new Map<number, number>();
   const stops = new Map<number, number>();
   // a later pass of a written bar is that bar (its first copy's index)
-  const c = end.bps?.canon;
-  const wb = (b: number) => c?.[b] ?? b;
+  const wb = (b: number) => writtenBar(end.bps, b);
   for (const t of takes) {
     if (t.src === 'midi') for (const [b, n] of Object.entries(t.wrongBars ?? {})) wrong.set(wb(Number(b)), (wrong.get(wb(Number(b))) ?? 0) + n);
     for (const b of t.stopBars ?? []) stops.set(wb(b), (stops.get(wb(b)) ?? 0) + 1);

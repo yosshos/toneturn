@@ -285,7 +285,7 @@ export type BpsGate =
   | { k: 'tempoNext'; bpm: number }
   /** A challenge on the whole open part (bars 0–`to`; `all`: every part open) is the next take, at `bpm`; `follow`: it is
    *  a follow-up of a missed one (SPEC-PRACTICE-LOOP §3.6.5). */
-  | { k: 'chalRun'; bpm: number; follow?: boolean; all: boolean; to: number };
+  | { k: 'chalRun'; bpm: number; follow?: boolean; all: boolean; to: number; /** The run's first bar (absent = 0; a backward-chaining plan's open part ends on the last bar). */ from?: number };
 
 export interface BarEst extends TempoEst {
   /** Best clean isolated / in-context tempo (log units) and the day, for a learned ρ. */
@@ -403,6 +403,11 @@ export interface BpsState {
   target: number;
   nBars: number;
   opened: number;
+  /** Backward chaining (SPEC-PRACTICE-LOOP P5, §7: "the opening order runs from the last unit"): the state is the piece
+   *  mirrored — the scheduler's bar x is the piece's bar nBars − 1 − x, so its opening order (a prefix of units) runs from
+   *  the piece's end, and every run of the open part ends on the last bar. The scheduler itself never reads this flag (one
+   *  engine, nothing forked); piece/balanced.ts maps bars at its boundary. Absent = the piece as written. */
+  rev?: boolean;
   /** Per bar index: the first bar with the same material (practice/material.ts canonOf: identical notes — a repeat sign's
    *  later pass and a literal copy alike; absent = every bar its own). The estimate of a copy is its first bar's
    *  (est[canon[b]]); est[b] of a copy is not read. */
@@ -527,6 +532,16 @@ export function newBpsState(units: { from: number; to: number }[], sections: num
     rateEvents: [],
     rateItem,
   };
+}
+
+/** Bar b of the piece (as written) → the piece bar whose estimate it shares (its written bar's first copy in the order
+ *  the scheduler learns it: a mirrored state's map read back). b itself without a map or a state. */
+export function writtenBar(st: Pick<BpsState, 'canon' | 'rev' | 'nBars'> | null | undefined, b: number): number {
+  const c = st?.canon;
+  if (!c) return b;
+  if (!st.rev) return c[b] ?? b;
+  const N = st.nBars - 1;
+  return N - (c[N - b] ?? N - b);
 }
 
 /** The written-bar map to keep: only when it has a later pass and fits the bars (else none: every bar its own). */
