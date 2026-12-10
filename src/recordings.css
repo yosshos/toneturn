@@ -426,8 +426,8 @@
 }
 .recordings .btn.danger,
 .rec-sheet .btn.danger {
-  background: var(--bad);
-  color: var(--ink-c, #1e1033);
+  background: var(--danger);
+  color: var(--danger-on);
 }
 
 /* player */

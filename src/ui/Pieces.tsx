@@ -2,6 +2,7 @@
 // practice — chunk by chunk, tempo step by tempo step, joining as it goes. Pieces live on this device (IndexedDB).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { TitleText } from './BidiText';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
@@ -157,7 +158,9 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
           <li key={r.id}>
             <button className="cl-row" onClick={() => onOpen(r.id)} data-piece-continue-row={r.id}>
               <span className="cl-row-text">
-                <b dir="auto">{r.title}</b>
+                <b dir="auto">
+                  <TitleText text={r.title} />
+                </b>
                 <span className="pc-cont-bar" aria-hidden="true">
                   <span style={{ width: `${Math.max(2, Math.round(r.pct * 100))}%` }} />
                 </span>
@@ -396,34 +399,27 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
   }
 }
 
-/**
- * Owner 2026-12-09 ("it isn't clear when the fixing ends"): what opens the next part, or raises the run tempo, and where he
- * stands — one short line under the reason line. Printed bar numbers (a played-out repeat shows its written number).
- */
-/**
- * A Hebrew title's Latin runs (a chorale's „Wachet auf, ruft uns die Stimme”, an "Op. 100") as left-to-right isolates,
- * their own quotes inside: in one RTL run the neutral quotes took the Hebrew side and landed on the wrong end of the
- * German words (2026-12-09). Pure; returns the text split into plain strings and isolated runs.
- */
-export function latinRuns(text: string): { s: string; ltr: boolean }[] {
-  const out: { s: string; ltr: boolean }[] = [];
-  const re = /[„“"«‚‘(]?[A-Za-zÀ-ɏ][^֐-׿]*[A-Za-zÀ-ɏ0-9.!?)][”"»’)]?/g;
-  let at = 0;
-  for (const m of text.matchAll(re)) {
-    if (m.index! > at) out.push({ s: text.slice(at, m.index), ltr: false });
-    out.push({ s: m[0], ltr: true });
-    at = m.index! + m[0].length;
-  }
-  if (at < text.length) out.push({ s: text.slice(at), ltr: false });
-  return out;
-}
+/** The title rule lives with the other bidi helpers (isoLatin.ts) so every card and header shares it. */
+export { latinRuns } from '../engine/drills/isoLatin';
+
+/** The piece header's title size step (kit.css .pc-title h1): 'l' (over 24 characters) is set small on every phone;
+ *  'm' (over 14) is set small under 360 px, where a 15–24 character Hebrew title wrapped at 20 px on a 320 px phone
+ *  (review 2026-12-10); 's' keeps 20 px. Two lines at most, balanced, never clamped. Pure. */
+export const titleLen = (t: string): 's' | 'm' | 'l' => (t.length > 24 ? 'l' : t.length > 14 ? 'm' : 's');
 
 /** A bar range ("2–3", "29–32") never breaks at its dash: a word joiner after each dash between digits (2026-12-09:
  *  "bars 2–" / "3." on a 320 px phone). Pure. */
 export const keepRanges = <T extends string | null | undefined>(t: T): T => (t ? (t.replace(/(\d)([–-])(?=\d)/g, '$1$2\u2060') as T) : t);
 
-export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he'): string | null {
+/**
+ * Owner 2026-12-09 ("it isn't clear when the fixing ends"): what opens the next part, or raises the run tempo, and where he
+ * stands — one short line under the reason line. Printed bar numbers (a played-out repeat shows its written number).
+ * `why` is the current task's reason: while it already is the new material ("New material: bars 5–8"), "New bars: now"
+ * would say the same thing twice (review 2026-12-10), so there is no gate line.
+ */
+export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he', why?: string): string | null {
   if (!g) return null;
+  if (g.k === 'openNow' && why === 'new') return null;
   const he = lang === 'he';
   const num = (b: number) => p.bars[b]?.number || String(b + 1);
   // a tempo and a bar range read left to right inside the Hebrew line (Unicode isolates)
@@ -593,7 +589,9 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
               <div className="pc-row">
                 <button className="ch-row" onClick={() => setOpen(sp.id)} data-piece-open={sp.id}>
                   <span className="pc-name">
-                    <b dir="auto">{sp.piece.title}</b>
+                    <b dir="auto">
+                      <TitleText text={sp.piece.title} />
+                    </b>
                     <span className="dt-bar" aria-hidden="true">
                       <span style={{ width: `${Math.round(pr * 100)}%` }} />
                     </span>
@@ -632,7 +630,9 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
               <li key={it.id}>
                 <button className="ch-row" onClick={() => void openLibraryPiece(it, lang).then((id) => loadPieces().then((ps) => (setPieces(ps), setOpen(id))))} data-pd-piece={it.id}>
                   <span className="pc-name">
-                    <b dir="auto">{it.title[lang]}</b>
+                    <b dir="auto">
+                      <TitleText text={it.title[lang]} />
+                    </b>
                     <small dir="auto">
                       {it.composer[lang]} · <bdi>{catalogueText(it, lang)}</bdi>
                     </small>
@@ -988,7 +988,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // take (owner In May 2026-12-09: "New bars when 1–4 hit ♩60 (now 45)" right after a free pass had opened them)
   const [saved, setSaved] = useState<PlanState | null>(null);
   useEffect(() => setSaved(null), [plan]);
-  const gate = useMemo(() => gateLine(balancedGate(saved ?? plan), p, lang), [saved, plan, p, lang]);
+  const gate = useMemo(() => gateLine(balancedGate(saved ?? plan), p, lang, task?.bps?.why), [saved, plan, p, lang, task?.bps?.why]);
   /** "After one run" is on offer before a balanced visit's first take. */
   const canDefer = useMemo(() => isBalanced(plan) && !!task?.bps && !task.bps.zoom && balancedDefer(plan).ok, [plan, task]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
@@ -1465,8 +1465,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       )}
       {/* §6.7: the title in two lines at most (20 px), the composer, catalogue and level in a 13 px line under it */}
       <div className="pc-title">
-        <h1 dir="auto" data-long={p.title.length > 24 ? '1' : undefined}>
-          {/[֐-׿]/.test(p.title) ? latinRuns(p.title).map((r, i) => (r.ltr ? <bdi key={i} dir="ltr">{r.s}</bdi> : r.s)) : p.title}
+        <h1 dir="auto" data-title-len={titleLen(p.title)}>
+          <TitleText text={p.title} />
         </h1>
         {(p.composer || lib?.catalogue) && (
           // no level here (the state line under the strip says the credited level). The composer and the catalogue are

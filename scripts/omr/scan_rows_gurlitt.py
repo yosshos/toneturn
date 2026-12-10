@@ -105,7 +105,7 @@ ROWS = [
          technique=['staccato', 'leaps', 'held-notes'], essential=True,
          sourceEdition=gurlitt_edition(15, 8, clefs='Treble and bass clef as printed. ', extra='Pickup and 32 bars; the chords were read on their ledger lines '
                                               'and confirmed with the printed fingering. ')),
-    dict(id='beyer-101-38', **BEYER, title=dict(en='Children\'s Song (No. 38)', he='שיר ילדים (מס׳ 38)'),
+    dict(id='beyer-101-38', **BEYER, title=dict(en='Children\'s Song (Preparatory School, No. 38)', he='שיר ילדים (בית הספר המכין, מס׳ 38)'),
          catalogue='Op. 101 No. 38', level=0, levelBasis=B_LEVEL, technique=['five-finger', 'independence'], essential=False,
          sourceEdition=beyer_edition(38, '"Kinderlied" on the song "A, a, a, der Winter, der ist da", marked non legato; 12 bars. ')),
     dict(id='beyer-101-39', **BEYER, title=dict(en='Melody in G (No. 39)', he='מנגינה בסול מז׳ור (מס׳ 39)'),

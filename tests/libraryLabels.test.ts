@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../src/content/classicalLibrary';
 import { charClassOf } from '../src/engine/piece/repState';
-import { catalogueText, clsName } from '../src/ui/RepShelf';
+import { catalogueText, clsName, fillsLine } from '../src/ui/RepShelf';
 
 // Owner 2026-12-09, the library cards (every card reads its labels through these two functions):
 //  - a rag said "Other style": class C names the record's own period ("Jazz roots") when it has one;
@@ -39,5 +39,36 @@ describe('catalogue line', () => {
       return norm(c.replace(/\(\d{4}\)\s*$/, '')) !== '' && norm(c.replace(/\(\d{4}\)\s*$/, '')) === norm(it.title.en);
     });
     expect(bad.map((x) => x.id)).toEqual([]);
+  });
+});
+
+// Review 2026-12-10: Türk, Gurlitt and Bach preludes read "Other style"; Schumann's Soldiers' March read "Lyrical".
+describe('character from the record (charClassOf) and the card / fills words', () => {
+  it('a staccato march or dance is not lyrical: voicing or flexible timing beside staccato stays C (named by period)', () => {
+    for (const id of ['schumann-68-02', 'schumann-68-08', 'grieg-54-3', 'tchaikovsky-39-05']) {
+      const it = LIBRARY.find((x) => x.id === id)!;
+      expect(charClassOf(it), id).toBe('C');
+      expect(clsName(charClassOf(it), 'en', it.period), id).toBe('Romantic');
+    }
+    expect(charClassOf({ technique: ['staccato', 'legato'] })).toBe('B');
+    expect(charClassOf({ technique: ['voicing'], timing: 'flexible' })).toBe('B');
+    expect(charClassOf({ technique: ['staccato', 'velocity'] })).toBe('A');
+  });
+  it('sweep: no classical card label and no card "Fills" line says "Other style" for a piece with a period', () => {
+    const bad: string[] = [];
+    for (const it of LIBRARY.filter((x) => x.period)) {
+      const c = charClassOf(it);
+      for (const lang of ['en', 'he'] as const) {
+        if (/Other style|סגנון אחר/.test(clsName(c, lang, it.period))) bad.push(`${it.id} label ${lang}`);
+        if (c && /other style|סגנון אחר/i.test(fillsLine([c], 2, lang, it.period))) bad.push(`${it.id} fills ${lang}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('Beyer No. 38 is named like No. 40: its printed title "Kinderlied", then the work and number', () => {
+    const t = LIBRARY.find((x) => x.id === 'beyer-101-38')!.title;
+    expect(t.en).toBe("Children's Song (Preparatory School, No. 38)");
+    expect(t.he).toBe('שיר ילדים (בית הספר המכין, מס׳ 38)');
+    expect(LIBRARY.find((x) => x.id === 'beyer-101-40')!.title.en).toBe('Preparatory School, No. 40');
   });
 });

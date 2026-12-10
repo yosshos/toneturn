@@ -12,6 +12,9 @@ import { itemOfAssign } from '../src/engine/itemAssign';
 import { dueReports, ensureTeacherPiece, REPORT_GAP_MS } from '../src/ui/teacherPieces';
 import { getTeacherScore, putTeacherScore, setTeacherBackend } from '../src/cloud/teacher';
 import type { StoredPiece } from '../src/storage/pieceStore';
+import type { LearnerProfile } from '../src/engine/takes/profile';
+import { planWithPrior } from '../src/engine/takes/piecePrior';
+import { localDay } from '../src/storage/progress';
 
 const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
 const SID = '3f2a9c1e-0000-4000-8000-00000000abcd';
@@ -109,6 +112,29 @@ describe('the student side', () => {
     // the teacher raised the target after sending
     await ensureTeacherPiece({ ...a, targetBpm: 104 }, m.io);
     expect(m.all()[0].plan.target).toBe(104);
+  });
+  it('the start tempo comes from the learner profile prior, as a library or own piece (review 2026-12-10)', async () => {
+    const m = mem();
+    const courses = [] as string[];
+    const prof = {
+      areas: {},
+      courses: { keys: { course: 'keys', readingLevel: 5, techNps: { best: 7, recent: 6.5, estimated: false }, techBand: { best: null, recent: null }, pieces: [{ itemId: 'own:old', target: 100, level: null, npb: 2, reached: 0.95, sessions: 4, lastSeen: '2026-12-01T08:00:00Z' }], sessions: 4, lastSeen: '' } },
+    } as unknown as LearnerProfile;
+    await ensureTeacherPiece(a, { ...m.io, profile: async (c) => (courses.push(c), prof) });
+    const sp = m.all()[0];
+    expect(courses).toEqual(['keys']);
+    expect(sp.plan.prior).toBeTruthy();
+    expect(sp.plan.target).toBe(96);
+    // the same plan the shared helper builds (Pieces.tsx's route), not the coach's bare default
+    const same = planWithPrior(sp.piece, { target: 96 }, localDay(new Date()), prof, 'keys', `own:${sp.id}`);
+    expect(sp.plan.prior).toEqual(same.prior);
+    expect(sp.plan.chunks.map((c) => c.tempo)).toEqual(same.chunks.map((c) => c.tempo));
+    const bare = initPlan(sp.piece, { target: 96 }, localDay(new Date()));
+    expect(sp.plan.chunks.map((c) => c.tempo)).not.toEqual(bare.chunks.map((c) => c.tempo));
+    // no profile (offline, signed out): the coach's default, nothing breaks
+    const m2 = mem();
+    await ensureTeacherPiece(a, { ...m2.io, profile: async () => null });
+    expect(m2.all()[0].plan.prior).toBeUndefined();
   });
   it('no score (archived, not mine, offline): null, nothing stored', async () => {
     const m = mem();

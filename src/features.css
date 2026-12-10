@@ -715,7 +715,8 @@
   font-weight: 800;
 }
 .btn.danger {
-  color: var(--red);
+  background: var(--danger);
+  color: var(--danger-on);
 }
 .assigned-card {
   padding: 14px 16px;

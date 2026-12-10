@@ -276,8 +276,8 @@
   box-shadow: none;
 }
 :root:root .btn.danger {
-  background: var(--bad);
-  color: var(--ink-c);
+  background: var(--danger);
+  color: var(--danger-on);
 }
 /* THE main action: lemon, ink outline, the one hard shadow (straight down) */
 :root:root :is(.btn.mega, .tap-pad) {
@@ -324,6 +324,16 @@
 :root:root .icon-btn:active {
   transform: scale(0.96);
   box-shadow: none;
+}
+/* the Hebrew header's reading-mode book (TalkToggle): a mark, not a button — no box, no press */
+:root:root .icon-btn.talk-mark {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-dim);
+  cursor: default;
+}
+:root:root .icon-btn.talk-mark:active {
+  transform: none;
 }
 /* back: a bare chevron, no box */
 :root:root :is(.screen-head, .ob-head, .t-top, .tf-top, .wk-ed-head, .ai-head, .menu-head, .ps-sheet-head) > .icon-btn:first-child,

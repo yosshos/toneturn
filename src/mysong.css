@@ -85,8 +85,8 @@
   cursor: pointer;
 }
 .btn.danger {
-  background: #b42318;
-  color: #ffffff;
+  background: var(--danger);
+  color: var(--danger-on);
 }
 .ms-busy {
   margin: 12px 0;

@@ -4,16 +4,25 @@
 // a higher tempo for the whole section, learned) — at most one every two hours, plus the "learned" one.
 
 import { getTeacherScore, submitResult, type AssignItem } from '../cloud/teacher';
-import { initPlan } from '../engine/piece/coach';
 import { initFlow } from '../engine/piece/stages';
 import { PIANO, pieceInstrument } from '../engine/piece/instrument';
 import { parseTeacherScoreRef, sectionMoved, sectionOf, sectionProgress, sectionSubmission, teacherPieceId, type SectionProgress } from '../engine/piece/teacherScore';
 import { loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { localDay } from '../storage/progress';
+import { courseOfPiece } from '../engine/takes/read';
+import { planWithPrior } from '../engine/takes/piecePrior';
+import type { LearnerProfile } from '../engine/takes/profile';
+import type { CourseId } from '../engine/courses';
+import { loadLearnerProfile } from './learnerProfile';
 
 /** The piece's id on this device once the assignment's section is here (fetched and cut on first open); null when the
- *  score cannot be read (gone, the assignment archived, offline on a device that never had it). */
-export async function ensureTeacherPiece(a: Pick<AssignItem, 'id' | 'ref' | 'targetBpm' | 'note' | 'className'>, io = { load: loadPieces, save: savePieces, fetch: getTeacherScore }): Promise<string | null> {
+ *  score cannot be read (gone, the assignment archived, offline on a device that never had it). The start tempo comes
+ *  from the learner profile's piece prior, as a library or own piece's does (Pieces.tsx; piecePrior.ts planWithPrior):
+ *  never the coach's bare default share while the profile has evidence. */
+export async function ensureTeacherPiece(
+  a: Pick<AssignItem, 'id' | 'ref' | 'targetBpm' | 'note' | 'className'>,
+  io: { load: typeof loadPieces; save: typeof savePieces; fetch: typeof getTeacherScore; profile?: (course: CourseId) => Promise<LearnerProfile | null> } = { load: loadPieces, save: savePieces, fetch: getTeacherScore, profile: loadLearnerProfile },
+): Promise<string | null> {
   const ref = parseTeacherScoreRef(a.ref);
   if (!ref) return null;
   const id = teacherPieceId(a.id);
@@ -30,8 +39,10 @@ export async function ensureTeacherPiece(a: Pick<AssignItem, 'id' | 'ref' | 'tar
   const sec = sectionOf(got.score, ref.from, ref.to);
   sec.title = ref.title || got.title || sec.title;
   const target = Math.max(30, Math.min(240, Math.round(a.targetBpm ?? sec.tempo ?? 100)));
-  const plan = initPlan(sec, { target }, localDay(new Date()));
   const inst = pieceInstrument(ref.instrument);
+  const course = courseOfPiece(inst.id);
+  const profile = io.profile ? await io.profile(course).catch(() => null) : null;
+  const plan = planWithPrior(sec, { target }, localDay(new Date()), profile, course, `own:${id}`);
   const sp: StoredPiece = {
     id,
     piece: sec,

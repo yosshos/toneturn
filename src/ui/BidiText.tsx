@@ -1,6 +1,7 @@
 // A content string whose Latin runs are wrapped in Unicode isolates (FSI … PDI, generate.ts isoLatin) rendered with
 // each isolated run as a <bdi dir="ltr"> element: the same isolation, and the screens' "no Latin outside <bdi>" check
 // can see it.
+import { isoTitle } from '../engine/drills/isoLatin';
 
 const RUN = /⁨([^⁩]*)⁩/g;
 
@@ -19,6 +20,12 @@ export function BidiText({ text }: { text: string }) {
   }
   if (at < text.length) out.push(text.slice(at));
   return <>{out}</>;
+}
+
+/** A piece / library title (every card, row and header that names a piece): a Hebrew title's Latin runs, quotes
+ *  included, as LTR isolates (isoTitle); any other title as it is. */
+export function TitleText({ text }: { text: string }) {
+  return <BidiText text={isoTitle(text)} />;
 }
 
 /** The text without the isolate marks (a tooltip, an aria-label). */

@@ -152,3 +152,33 @@ describe('feedback colours: one set of tokens', () => {
     for (const f of ['src/ui/Lesson.tsx', 'src/ui/Games.tsx']) expect(readFileSync(f, 'utf8'), f).toContain('<FeedbackMark');
   });
 });
+
+// Readable contrast (review 2026-12-10): the shared danger / Delete button is the wrong fill with its own on-fill text in
+// both themes, and every stylesheet that paints a .btn.danger uses the tokens (no fixed ink on the light red, 3.7:1).
+describe('danger button: readable in light and dark', () => {
+  const res = (t: Record<string, string>, v: string): string => (t[v]?.startsWith('var(') ? res(t, t[v].slice(4, -1)) : t[v]);
+  it('the danger tokens point at the wrong fill and its on-fill text', () => {
+    expect(light['--danger']).toBe('var(--fb-wrong)');
+    expect(light['--danger-on']).toBe('var(--fb-wrong-on)');
+  });
+  for (const [theme, t] of [['light', light], ['dark', dark]] as const)
+    it(`${theme}: danger text on the danger fill ≥ 4.5:1`, () => {
+      expect(contrast(res(t, '--danger'), res(t, '--danger-on'))).toBeGreaterThanOrEqual(4.5);
+    });
+  it('every .btn.danger rule in every stylesheet paints var(--danger) with var(--danger-on)', () => {
+    const sheets = SRC.filter((p) => p.endsWith('.css'));
+    let n = 0;
+    for (const p of sheets) {
+      const s = code(readFileSync(p, 'utf8'));
+      for (const m of s.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+        if (!/\.btn\.danger(?![\w-])/.test(m[1]) || !/(^|;)\s*(background|color)\s*:/.test(m[2])) continue;
+        n++;
+        const bg = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(m[2])?.[1].trim();
+        const fg = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(m[2])?.[1].trim();
+        expect(bg, `${p}: ${m[1].trim()}`).toBe('var(--danger)');
+        expect(fg, `${p}: ${m[1].trim()}`).toBe('var(--danger-on)');
+      }
+    }
+    expect(n).toBeGreaterThanOrEqual(4);
+  });
+});
