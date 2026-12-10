@@ -173,8 +173,8 @@
   box-shadow: var(--shadow-s);
 }
 :root[data-theme] .btn.danger {
-  background: var(--bad);
-  color: var(--ink-c);
+  background: var(--danger);
+  color: var(--danger-on);
 }
 :root[data-theme] .btn:disabled {
   opacity: 0.45;

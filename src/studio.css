@@ -276,8 +276,8 @@
   box-shadow: none;
 }
 :root:root .btn.danger {
-  background: var(--bad);
-  color: var(--ink-c);
+  background: var(--danger);
+  color: var(--danger-on);
 }
 /* THE main action: lemon, ink outline, the one hard shadow (straight down) */
 :root:root :is(.btn.mega, .tap-pad) {

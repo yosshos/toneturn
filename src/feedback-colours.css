@@ -29,6 +29,10 @@
   --wrong: var(--fb-wrong);
   --wrong-edge: var(--fb-wrong-edge);
   --near: var(--fb-almost);
+  /* the shared danger / Delete button: the wrong fill with its own on-fill text (white in light 4.78:1, ink in dark
+     4.69:1); never the fixed ink on the light red (3.7:1, below the 4.5:1 rule) */
+  --danger: var(--fb-wrong);
+  --danger-on: var(--fb-wrong-on);
 }
 /* dark and high-contrast: the fills stay (the wrong one a step lighter, with ink on it); words on the page go light */
 :root:root:root:is([data-theme='dark'], [data-theme='contrast']) {
