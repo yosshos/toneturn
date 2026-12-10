@@ -535,10 +535,11 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // SPEC-BADGES §1.1: channels[ch].at is set once, when the channel's clean first reaches 1 (never by a test take)
     if (cur && (prevAt || (cur.clean >= 1 && !opts.test))) s.channels = { ...s.channels, [ch]: { ...cur, at: prevAt ?? at } };
     // SPEC-REPERTOIRE-READING §3.1: the channel's first take (its day, verdict and tempo) is the fresh attempt the Sight-reading
-    // rank reads (readingRank.ts); set once, on the sight channel only
+    // rank reads (readingRank.ts); set once, on the sight channel — and (SPEC-PROGRESS-MODEL §3A.2 row 2, 2026-12-10) on the
+    // by-ear channel: the By-ear axis grades the first fresh take itself, not "every fresh take clean"
     const c1 = s.channels[ch];
-    if (ch === 'page-sight' && c1 && !c1.t0) {
-      const rd = opts.read;
+    if ((ch === 'page-sight' || ch === 'ear-fresh') && c1 && !c1.t0) {
+      const rd = ch === 'page-sight' ? opts.read : undefined;
       const r = rd ? { tr: rd.tier, r0: creditedReadingTier(rd.tier, bpm > 0 ? (bpm * rd.npb) / 60 : null, rd.timed, rd.inst) } : {};
       s.channels = { ...s.channels, [ch]: { ...c1, t0: at, c0: metrics.verdict === 'clean', b0: Math.round(bpm), ...r } };
     }

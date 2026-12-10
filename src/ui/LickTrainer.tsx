@@ -17,7 +17,10 @@ import { DiagLine } from './DiagLine';
 import { lineShown } from '../engine/diagnose/cases';
 import type { RatingEvent } from '../engine/rating';
 import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../engine/drills/ladder';
-import { applyDrillTake } from '../engine/drills/exerciseGroup';
+import { applyListTake, listChalStart, type ListChal } from '../engine/drills/exerciseGroup';
+import { notesPerBeat } from '../engine/drills/analyze';
+import { SESSION_MIN } from '../engine/drills/coach';
+import { chalLabel } from '../engine/challenge';
 import { hasDrawTable, keyName } from '../engine/drills/generate';
 import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
@@ -162,6 +165,9 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   const hfx = useHandsFree(lang);
   const stateOf = (d: Drill) => local.current[d.itemId] ?? items[d.itemId] ?? newItem(d);
   const [bpm, setBpm] = useState(() => (drill ? stateOf(drill).goalBpm : 80));
+  // owner 2026-12-10: the shared challenge take (../engine/challenge.ts) — the next take's, when one is due
+  const chal = useRef<ListChal>(listChalStart());
+  const [chalNext, setChalNext] = useState(false);
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; bpm: number } | null>(null);
   const [take, setTake] = useState(0);
   const [again, setAgain] = useState(false);
@@ -199,7 +205,11 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the take's diagnosis on `m.diag` and a DiagTrace; a by-ear take is an
     // ear take (D4)
     const dg = shadowDiag({ site: 'lick', drill, m, played: _p, clickBpm: bpm, timed: true, channel: ch });
-    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER });
+    const wasChal = chalNext;
+    const r = applyListTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER }, chal.current, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now() });
+    chal.current = r.chal;
+    setChalNext(r.next.challenge);
+    const lad = r.lad;
     local.current[drill.itemId] = lad.state;
     const n = count.current.takes++;
     if (m.verdict === 'clean') count.current.clean++;
@@ -208,8 +218,12 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     onTake(lad.state, lickEvents(lick, inst, m, bpm, new Date().toISOString(), session.current, n, sub, by), by ? byEarXp(m, by) : lickXp(m), { verdict: m.verdict, hands: 'R', cv: null });
     if (byEar && m.verdict === 'clean') setEar((x) => ({ ...x, [drill.itemId]: { ...earNow, taken: true } }));
     setRes({ m: withDiag(m, dg), lad, bpm });
-    setBpm(lad.next.bpm);
-    if (hfOn) {
+    setBpm(r.next.bpm);
+    if (hfOn && (r.next.challenge || wasChal)) {
+      // a challenge comes next, or one was just played: the same lick at the tempo set above (a missed one costs nothing:
+      // no slower redo)
+      hfx.schedule(lad.message, m.verdict === 'clean', () => (setRes(null), setAgain(true), setTake((t) => t + 1)));
+    } else if (hfOn) {
       // the last (or only) lick of the list stays until it reaches its target tempo, climbing; then the run ends
       const nx = queue[i + 1];
       const p = hfStep(m, { raise: lad.next.action === 'raise' ? lad.next.bpm : null, mem: hfx.miss, itemId: drill.itemId, next: nx ? { en: l(nx).name.en, he: l(nx).name.he } : null, stay: !nx && !lad.targetReached, bpm, start: drill.startBpm });
@@ -222,6 +236,14 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     <div className="drill-run lk-run" data-drill={drill.itemId} data-lick-run={review ? 'review' : byEar ? 'ear' : 'practice'}>
       <p className="drill-goal">
         {i + 1} / {queue.length} · <span dir="ltr">♩ {bpm}</span>
+        {chalNext && (
+          <>
+            {' '}
+            <span className="pc-chal" data-lick-challenge={bpm}>
+              <bdi>{chalLabel(bpm, lang === 'he' ? 'he' : 'en')}</bdi>
+            </span>
+          </>
+        )}
         {inst === 'voice' && <small className="lk-voice-hint"> · {TX[lang].voice}</small>}
         {byEar && earNow.revealed && !earNow.taken && <small className="lk-voice-hint"> · {TX[lang].earLess}</small>}
       </p>

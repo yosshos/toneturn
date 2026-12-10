@@ -42,6 +42,7 @@
 import { nextVisit, type VisitCand } from '../drills/select';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
+import { chalBpm, chalCeilAfterMiss, chalCountStart, chalDue, type ChalCount } from '../challenge';
 
 export interface BpsConfig {
   /** Logistic width (log units). */
@@ -130,6 +131,9 @@ export interface BpsConfig {
    *  lower bound within δ of it, the balance tolerance) and the last `earnRuns` runs of the whole open part clean. Each
    *  further part needs the same proof again (Infinity = off). */
   earnRuns: number;
+  /** Owner 2026-12-10 (approved): announced challenge takes on learned, stable passages (the shared policy,
+   *  ../challenge.ts): a clean one is evidence at its tempo, a missed one costs nothing. */
+  challenge: boolean;
 }
 
 /** §2.8 exactly as written (the simulation's B-doc). */
@@ -175,6 +179,7 @@ export const BPS_DOC: BpsConfig = {
   prevSessionLast: false,
   writtenBars: false,
   earnRuns: Infinity,
+  challenge: false,
 };
 
 /** The tuned defaults (§6.5) + the owner's defaults of 2026-12-08 (§5: the cap at ~80 % of the target until every phrase
@@ -206,10 +211,12 @@ export const BPS_TUNED: BpsConfig = {
   writtenBars: true,
   // owner 2026-12-10: a part past newMax, earned (every open bar at the goal + 2 clean whole runs)
   earnRuns: 2,
+  // owner 2026-12-10: the challenge take (one policy app-wide)
+  challenge: true,
 };
 
 /** Why this take (the one reason line on the piece screen). */
-export type BpsWhy = 'weakest' | 'new' | 'carried' | 'tomorrow' | 'cold' | 'untimed' | 'zoom' | 'safeRun' | 'end' | 'deferred' | 'stall' | 'narrow';
+export type BpsWhy = 'weakest' | 'new' | 'carried' | 'tomorrow' | 'cold' | 'untimed' | 'zoom' | 'safeRun' | 'end' | 'deferred' | 'stall' | 'narrow' | 'challenge';
 /** What the scheduler asks the learner to play. `bpm` null: an untimed pass. */
 export interface BpsTake {
   from: number;
@@ -222,6 +229,8 @@ export interface BpsTake {
   why?: BpsWhy;
   /** A zoom-out: the segment it widens from. */
   around?: [number, number];
+  /** A challenge take (announced; ../challenge.ts): the ask it rose from (♩). */
+  chal?: { base: number };
 }
 /** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
 export interface BpsOutcome {
@@ -321,6 +330,9 @@ interface BpsSession {
   prevLast?: Record<string, number>;
   /** The run ladder per zoom block (`from-to`): the last run's tempo and the clean runs in a row this session. */
   ladder?: Record<string, { bpm: number; streak: number; miss?: number }>;
+  /** The challenge takes this session (../challenge.ts): the shared counters, clean timed takes in a row, missed
+   *  challenges per passage (`from-to`). */
+  chal?: ChalCount & { tidy: number; fails: Record<string, number> };
 }
 export interface BpsStats {
   zooms: number;
@@ -365,6 +377,12 @@ export interface BpsState {
    *  opening. The 'bar' need never rises from one session to the next: the line shows min(this, today's need) and the
    *  opening condition is that very number. Cleared when a part opens (a new goal). Absent = none kept. */
   barNeed?: Record<number, number>;
+  /** Per passage (`from-to`): the lowest missed challenge (♩) and its day — it sizes the next challenge only, never an
+   *  ordinary ask (30 days fresh). */
+  chalCeil?: Record<string, { bpm: number; day: number }>;
+  /** Per bar: written notes and beats (balanced.ts keeps them on the stored state; a challenge's notes a beat). */
+  notes?: number[];
+  beats?: number[];
   unbalancedSessions: number;
   secsSinceOpen: number;
   day: number;
@@ -471,6 +489,7 @@ export function cloneBps(s: BpsState): BpsState {
     parkedTomorrow: [...s.parkedTomorrow],
     ...(s.runMiss ? { runMiss: Object.fromEntries(Object.entries(s.runMiss).map(([k, v]) => [k, { ...v }])) } : {}),
     ...(s.barNeed ? { barNeed: { ...s.barNeed } } : {}),
+    ...(s.chalCeil ? { chalCeil: Object.fromEntries(Object.entries(s.chalCeil).map(([k, v]) => [k, { ...v }])) } : {}),
     sess: {
       ...s.sess,
       lastVisitTake: { ...s.sess.lastVisitTake },
@@ -480,7 +499,8 @@ export function cloneBps(s: BpsState): BpsState {
       parked: [...s.sess.parked],
       narrowNext: [...s.sess.narrowNext],
       visit: s.sess.visit ? { ...s.sess.visit } : null,
-      queue: s.sess.queue.map((t) => ({ ...t, ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}) })),
+      queue: s.sess.queue.map((t) => ({ ...t, ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}), ...(t.chal ? { chal: { ...t.chal } } : {}) })),
+      ...(s.sess.chal ? { chal: { ...s.sess.chal, fails: { ...s.sess.chal.fails } } } : {}),
       recent: [...s.sess.recent],
       prevLast: { ...(s.sess.prevLast ?? {}) },
       ...(s.sess.vMin ? { vMin: { ...s.sess.vMin } } : {}),
@@ -1206,7 +1226,16 @@ export class Bps {
   record(t: BpsTake, o: BpsOutcome): void {
     const st = this.st;
     if (!st.sess.vMin) st.sess.vMin = Object.fromEntries(st.est.map((e, b) => [b, e.v]));
-    this.recordTake(t, o);
+    if (t.chal) {
+      // the challenge take: a missed one costs nothing (nothing below runs)
+      if (!this.recordChallenge(t, o)) return;
+    } else this.recordTake(t, o);
+    this.afterTake();
+    if (!t.chal) this.maybeChallenge(t, o);
+  }
+  /** After a take's evidence: the spreads, the session's reference and each lagging bar's need; an opening. */
+  private afterTake(): void {
+    const st = this.st;
     const sess = this.st.sess;
     const vm = sess.vMin!;
     for (let b = 0; b < st.est.length; b++) vm[b] = Math.min(vm[b] ?? st.est[b].v, st.est[b].v);
@@ -1227,6 +1256,120 @@ export class Bps {
     // the visit; owner 2026-12-10 sweep)
     this.maybeOpen();
   }
+  // ---- the challenge take (owner 2026-12-10, approved; the shared policy ../challenge.ts): now and then, announced, a take
+  //      clearly faster than the climb on a passage already learned and stable. Clean: evidence at its tempo through
+  //      observe (the estimate moves up by the take, never set by hand), a run's ladder holds it. Missed: nothing counted
+  //      — no evidence, no drop, no step-down, no carried run miss, no miss in the visit or the streaks; the lowest missed
+  //      challenge on the passage sizes the next one only.
+  /** The passage's notes a beat (its written notes over its beats; 2 when the state does not know them). */
+  private npbOf(from: number, to: number): number {
+    const n = this.st.notes;
+    const bt = this.st.beats;
+    if (!n || !bt) return 2;
+    let notes = 0;
+    let beats = 0;
+    for (let b = from; b <= to; b++) {
+      notes += n[b] ?? 0;
+      beats += bt[b] ?? 4;
+    }
+    return beats > 0 && notes > 0 ? notes / beats : 2;
+  }
+  /** Learned and stable: bar b's written bar belongs to a part played on an earlier day (never bars opened today), its
+   *  segment neither carried nor parked. */
+  private learnedBar(b: number): boolean {
+    const st = this.st;
+    const w = this.c(b);
+    const i = st.units.findIndex((u) => u.from <= w && w <= u.to);
+    if (i < 0 || i >= st.opened) return false;
+    const id = `U${i}`;
+    return (st.segDays[id] ?? []).some((d) => d < st.day) && !st.carried.includes(id) && !this.s.parked.includes(id);
+  }
+  /** Every bar of from..to is learned and stable. */
+  learned(from: number, to: number): boolean {
+    for (let b = from; b <= to; b++) if (!this.learnedBar(b)) return false;
+    return true;
+  }
+  /** The passage a challenge may take from a clean take over from..to: all of it when learned; a run that reaches into
+   *  bars opened today, its learned opening (at least half the run and 4 bars) — never the new bars; else null. */
+  private chalSpan(from: number, to: number, run: boolean): [number, number] | null {
+    let e = from - 1;
+    while (e < to && this.learnedBar(e + 1)) e++;
+    if (e === to) return [from, to];
+    if (!run || e - from + 1 < Math.max(4, (to - from + 1) / 2)) return null;
+    return [from, e];
+  }
+  /** After a timed take: the tidy streak, and maybe the next take is a challenge on the same bars (queued first). */
+  private maybeChallenge(t: BpsTake, o: BpsOutcome): void {
+    if (!this.cfg.challenge || t.bpm === null) return;
+    const s = this.s;
+    const ch = (s.chal ??= { ...chalCountStart(), tidy: 0, fails: {} });
+    ch.tidy = o.clean ? ch.tidy + 1 : 0;
+    if (!o.clean || s.queue.some((q) => q.chal)) return;
+    // (never in place of "New bars: now": the line promised the next take opens them)
+    if (this.gate().k === 'openNow') return;
+    const why = t.why ?? 'weakest';
+    // (never on new bars, an untimed pass, a narrowed or stalled spot, a carried laggard, the session's last run; a spot
+    // parked yesterday may: the tidy streak just played on it is today's proof that it holds)
+    if (why === 'new' || why === 'untimed' || why === 'narrow' || why === 'stall' || why === 'carried' || why === 'end') return;
+    const span = this.chalSpan(t.from, t.to, t.zoom);
+    if (!span) return;
+    const [from, to] = span;
+    // stable: no bar of it lags the learned part (the balance line, or the bar the next opening waits on)
+    const lag = new Set([...this.laggingBars(), ...(this.st.opened < this.st.units.length ? this.laggingBars(this.balRef(), true) : [])]);
+    if (this.writtenIn(from, to).some((b) => lag.has(b))) return;
+    const whole = from === t.from && to === t.to;
+    const key = `${from}-${to}`;
+    const npb = this.npbOf(from, to);
+    const c = this.st.chalCeil?.[key];
+    const ceil = c && this.st.day - c.day <= 30 ? (c.bpm * npb) / 60 : 0;
+    // (no cap, as in every module: a passage at the piece's target is challenged over it — the learner's real tempo;
+    // the ordinary asks stay at or under the target)
+    const bpm = chalBpm(t.bpm, npb, ceil);
+    if (!bpm) return;
+    const go = chalDue(ch, { module: 'piece', tidy: ch.tidy, takes: this.st.takeNo, fails: ch.fails[key] ?? 0, seed: this.st.day * 86_400_000, startedAt: 0, now: s.elapsed * 1000, minutes: s.budget / 60 });
+    if (!go) return;
+    s.queue.unshift({ from, to, bpm, ctx: whole ? t.ctx : this.isCtx(from, to), zoom: t.zoom, seg: t.seg, why: 'challenge', ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}), chal: { base: t.bpm } });
+  }
+  /** The challenge take's outcome; true when it was clean (its evidence is in). */
+  private recordChallenge(t: BpsTake, o: BpsOutcome): boolean {
+    const st = this.st;
+    const s = this.s;
+    if (s.queue[0]?.chal && s.queue[0].from === t.from && s.queue[0].to === t.to) s.queue.shift();
+    // the session's clock runs (the take was played); the take count does not (the schedule's spacing is untouched)
+    s.elapsed += o.dur;
+    st.secsSinceOpen += o.dur;
+    const key = `${t.from}-${t.to}`;
+    if (!o.clean) {
+      const ch = s.chal;
+      if (ch) ch.fails = { ...ch.fails, [key]: (ch.fails[key] ?? 0) + 1 };
+      const prev = st.chalCeil?.[key];
+      const fresh = prev && st.day - prev.day <= 30 ? prev.bpm : undefined;
+      const ceil = chalCeilAfterMiss(fresh, t.bpm ?? 0, t.chal?.base ?? 0);
+      if (ceil !== undefined && ceil !== fresh) st.chalCeil = { ...(st.chalCeil ?? {}), [key]: { bpm: ceil, day: st.day } };
+      return false;
+    }
+    if (st.sess.balRef === undefined) st.sess.balRef = this.level();
+    this.observe(t, o);
+    if (st.chalCeil?.[key] && (t.bpm ?? 0) >= st.chalCeil[key].bpm) {
+      const cc = { ...st.chalCeil };
+      delete cc[key];
+      if (Object.keys(cc).length) st.chalCeil = cc;
+      else delete st.chalCeil;
+    }
+    if (t.zoom && t.bpm !== null && this.cfg.runStep > 0) {
+      // a clean run at the challenge's tempo: the block's ladder holds it (its next run at least there, within its bounds)
+      const lad = s.ladder?.[key];
+      s.ladder = { ...(s.ladder ?? {}), [key]: { bpm: Math.max(t.bpm, lad?.bpm ?? 0), streak: (lad?.streak ?? 0) + 1, miss: 0 } };
+      if (st.runMiss?.[key]) {
+        const rm = { ...st.runMiss };
+        delete rm[key];
+        if (Object.keys(rm).length) st.runMiss = rm;
+        else delete st.runMiss;
+      }
+    }
+    return true;
+  }
+
   private recordTake(t: BpsTake, o: BpsOutcome): void {
     const st = this.st;
     const s = this.s;

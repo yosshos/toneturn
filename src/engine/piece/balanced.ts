@@ -217,7 +217,7 @@ function ensureChunk(s: PlanState, id: string, kind: Task['kind'], from: number,
 function taskOf(s: PlanState, t: BpsTake): Task {
   const c = chunkFor(s, t);
   const tempo = t.bpm ?? Math.max(floorOf(s, t), Math.round(s.target * 0.4));
-  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}) };
+  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { ...t.chal } } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
 }
@@ -279,11 +279,12 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   const openedBefore = st.opened;
   const t = eng.next(remaining(st));
   const untimed = task.spot === 'free';
-  const same = t.from === task.from && t.to === task.to && (t.bpm === null) === untimed;
+  // (a challenge is recorded only as the challenge the scheduler queued: a stale one is evidence only — and missed, none)
+  const same = t.from === task.from && t.to === task.to && (t.bpm === null) === untimed && !!t.chal === !!task.bps?.chal;
   const dur = durOf(st, task.from, task.to, untimed ? null : task.tempo);
   const o = outcomeOf(st, task, res, clean, dur);
   if (same) eng.record({ ...t, bpm: untimed ? null : task.tempo }, o);
-  else if (!untimed) eng.observe({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
+  else if (!untimed && !(task.bps?.chal && !clean)) eng.observe({ from: task.from, to: task.to, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
   // the chunks' records (the screens, the summary, the progress views)
   const base = bases(s);
   if (clean && !untimed) {
@@ -303,6 +304,18 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   // what comes next, in one line (the screen's coach line)
   const nx = engineOf(cloneBps(st)).next(remaining(st));
   const nt = taskOf(s, nx);
+  // owner 2026-12-10: a challenge take — announced before it, its outcome after it (never "slower" after a missed one)
+  if (nx.chal) {
+    ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
+    ev.push({ k: 'challenge', tempo: nt.tempo });
+    return;
+  }
+  if (task.bps?.chal) {
+    ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
+    ev.push({ k: 'chalDone', clean, tempo: task.tempo, back: nt.tempo });
+    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo });
+    return;
+  }
   if (nx.zoom || nt.chunk !== task.chunk || nt.from !== task.from || nt.to !== task.to) {
     const c = nt.chunk;
     ensureChunk(s, c, nt.kind, nt.from, nt.to, nt.tempo);

@@ -10,7 +10,9 @@ import { withDiag } from '../../engine/diagnose';
 import { shadowDiag } from '../diagSite';
 import { defaultChannel } from '../../engine/drills/channel';
 import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../../engine/drills/ladder';
-import { applyDrillTake } from '../../engine/drills/exerciseGroup';
+import { applyListTake, listChalStart, type ListChal } from '../../engine/drills/exerciseGroup';
+import { SESSION_MIN } from '../../engine/drills/coach';
+import { chalLabel } from '../../engine/challenge';
 import { QUARTERS_BPM, skipRubato, withStageTake } from '../../engine/drills/rubato';
 import { passCents } from '../../engine/vocal';
 import { loopBpm, sliceDrill } from '../../engine/drills/slice';
@@ -85,6 +87,9 @@ export function EncoreRun({
   const stateOf = () => local.current[drill.itemId] ?? items[drill.itemId] ?? newItem(drill);
   const plan = planOf(l);
   const [bpm, setBpm] = useState(() => Math.max(drill.startBpm, Math.min(plan.goalBpm, stateOf().goalBpm || drill.startBpm)));
+  // owner 2026-12-10: the shared challenge take (../../engine/challenge.ts) on the tempo stage — the next take's, when one is due
+  const chal = useRef<ListChal>(listChalStart());
+  const [chalNext, setChalNext] = useState(false);
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult | null; out: TakeOutcome; stage: 'free' | 'quarters' | 'tempo'; line: string; bpm: number } | null>(null);
   const [take, setTake] = useState(0);
   const [again, setAgain] = useState(false);
@@ -118,8 +123,14 @@ export function EncoreRun({
     const st0 = stateOf();
     let lad: LadderResult | null = null;
     let next: ItemState;
+    let chalBpmNext: number | null = null;
+    const wasChal = chalNext;
     if (st === 'tempo') {
-      lad = applyDrillTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER });
+      const r = applyListTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER }, chal.current, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), cap: plan.goalBpm });
+      chal.current = r.chal;
+      lad = r.lad;
+      if (r.next.challenge) chalBpmNext = r.next.bpm;
+      setChalNext(r.next.challenge);
       next = lad.state;
       const nb = newBestOf(st0.cleanBpm, next.cleanBpm, m.verdict === 'clean');
       if (nb) setBest(nb);
@@ -139,7 +150,7 @@ export function EncoreRun({
         ? lad!.message[lang]
         : (m.verdict !== 'clean' ? RUN_LINES.noRushAgain() : ks === 'quarters' ? RUN_LINES.quartersNext() : ks === null ? RUN_LINES.readyForTempo(next.goalBpm || drill.startBpm) : RUN_LINES.oneMoreFree())[lang];
     setRes({ m: withDiag(m, dg), lad, out, stage: st, line: out.bonus || out.completion ? `${line} +${out.bonus + out.completion} XP` : line, bpm: usedBpm });
-    if (lad) setBpm(Math.max(drill.startBpm, Math.min(plan.goalBpm, lad.next.bpm)));
+    if (lad) setBpm(chalBpmNext ?? Math.max(drill.startBpm, Math.min(plan.goalBpm, lad.next.bpm)));
     if (hfOn && !out.yours) {
       // a slower redo at the graded drop (§9.2a, hfStep `bpm`)
       const redo = (slower = false, to?: number) => (setRes(null), setAgain(true), slower && to !== undefined && setBpm(to), setTake((t) => t + 1));
@@ -149,6 +160,12 @@ export function EncoreRun({
       } else {
         // the tempo ladder: faster when it climbs, the next key once this key reached the goal, else again / slower
         const atGoal = m.verdict === 'clean' && usedBpm >= plan.goalBpm - 0.5 && (next.passLog?.length ?? 0) >= 3;
+        // a challenge comes next, or one was just played: the next take at the tempo set above (a missed one costs nothing:
+        // no slower redo)
+        if (chalBpmNext !== null || wasChal) {
+          hfx.schedule(lad!.message, m.verdict === 'clean', () => redo());
+          return;
+        }
         const p = hfStep(m, { raise: lad && lad.next.action === 'raise' ? Math.min(plan.goalBpm, lad.next.bpm) : null, mem: hfx.miss, itemId: drill.itemId, stay: !atGoal, next: atGoal ? { en: 'the next key', he: 'הסולם הבא' } : null, bpm: usedBpm, start: drill.startBpm });
         hfx.schedule(p.line, p.clean, () => (p.step === 'next' ? nextAfter() : redo(p.step === 'slower', p.bpm)));
       }
@@ -174,6 +191,11 @@ export function EncoreRun({
           </bdi>
         )}
       </span>
+      {chalNext && !stage && (
+        <span className="ch on enc-chal" data-run-challenge={bpm}>
+          <bdi>{chalLabel(bpm, he ? 'he' : 'en')}</bdi>
+        </span>
+      )}
       {(inst === 'guitar' || inst === 'bass') && (
         <span className="ch gh" data-run-pos={phraseNeck(l, keyPc, inst).pos}>
           {phraseNeck(l, keyPc, inst).pos ? <>{he ? 'פוז׳' : 'pos.'} <bdi dir="ltr">{phraseNeck(l, keyPc, inst).pos}</bdi></> : he ? 'פתוחה' : 'open'}

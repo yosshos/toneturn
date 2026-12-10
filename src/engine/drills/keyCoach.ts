@@ -12,12 +12,13 @@
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
+import { CHAL_GAP, chalDue, chalTarget } from '../challenge';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { endTempo, measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
 import { itemTargetBpm } from './plan';
-import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
+import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
@@ -255,20 +256,8 @@ export function gradedUp(at: number, per: number, q: number, o: UpCtx): number {
   return o.target ? Math.min(o.target, out) : out;
 }
 
-/** SPEC-CLIMB-SYNC §2.2: a deterministic draw in [0, 1) from the session start and the take number. */
-export function chalDraw(startedAt: number, takes: number): number {
-  let h = (Math.floor(startedAt / 1000) ^ 0x9e3779b9) >>> 0;
-  h = Math.imul(h ^ (takes + 0x7f4a7c15), 0x85ebca6b) >>> 0;
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-/** SPEC-CLIMB-SYNC §2.3 (owner 2026-11-27): the challenge's pulse - well beyond the largest normal step at this speed
- *  (1.6 x stepCap + 4 %: ~36 % at 2 nps, ~24 % at 3, ~15 % at 5, ~10 % at 8), or halfway to a known ceiling above that. */
-export function chalTarget(at: number, ceil: number): number {
-  const jump = 1.6 * stepCap(at) + 0.04;
-  if (ceil > at * (1 + jump * 0.7)) return (at + ceil) / 2;
-  return at * (1 + jump);
-}
+// The challenge policy is shared app-wide (../challenge.ts; owner 2026-12-10): re-exported for the drills' callers.
+export { chalDraw, chalTarget } from '../challenge';
 /**
  * Owner 2026-11-29: the click thins at the target. Once a speed item's climb reaches its target with a clean take, the
  * next takes on that item hold the target and thin the click instead (coach.ts's ladders: all → 1&3 → 2&4 → 1 → a bar
@@ -294,27 +283,7 @@ export function isRaise(a: { nps: number; thin?: ThinClick }, b: { nps: number; 
   return Math.abs(b.nps - a.nps) <= 1e-6 && lad.indexOf(b.thin ?? 'all') > lad.indexOf(a.thin ?? 'all');
 }
 
-export const CHAL_GAP = 6;
-export const CHAL_P = 1 / 3;
-export const CHAL_SURE = 4;
-export const CHAL_FAILS = 2;
-/** SPEC-PRACTICE-INTELLIGENCE §5.2: at most this many challenge takes in one session. */
-export const CHAL_MAX = 2;
-/** §5.2: no challenge in the session's last this many minutes. */
-export const CHAL_TAIL_MIN = 5;
-/** §5.2: the second challenge is kept for minute 8 on (the first may come earlier). */
-export const CHAL_SECOND_MIN = 8;
-/**
- * SPEC-PRACTICE-INTELLIGENCE §5.2 (S-051): may a challenge take come now? At most CHAL_MAX in a session, none in its
- * last CHAL_TAIL_MIN minutes, the second only from minute CHAL_SECOND_MIN. The one window rule of every coach (the key
- * session and the family coach). `had`: challenges given so far this session.
- */
-export function chalWindowOk(had: number, startedAt: number, now: number, minutes: number): boolean {
-  if (had >= CHAL_MAX) return false;
-  const el = (now - startedAt) / 60_000;
-  if (el > minutes - CHAL_TAIL_MIN) return false;
-  return had === 0 || el >= CHAL_SECOND_MIN;
-}
+export { CHAL_FAILS, CHAL_GAP, CHAL_MAX, CHAL_P, CHAL_SECOND_MIN, CHAL_SURE, CHAL_TAIL_MIN, chalWindowOk } from '../challenge';
 
 const lv = (fam: FamilyDef, c: CoachState): LevelDef => fam.levels[c.step];
 const inf = (l: LevelDef): StageInfo => l.stage!;
@@ -1247,7 +1216,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const gNpb = notesPerBeat(take.drill);
   // the item's reliable (reached) speed: a miss well under it is forgiven once (§9.2a), a climb from under it catches up (§9.2b)
   const gRel = gIt ? (reachedOf(gIt, now) * gNpb) / 60 || undefined : undefined;
-  const mg: MissGrade | null = gTimed && m.verdict === 'not'
+  // (a challenge take is no miss evidence — src/engine/challenge.ts: a missed one costs nothing, no miss run, no grade)
+  const mg: MissGrade | null = gTimed && m.verdict === 'not' && !take.challenge
     ? missGrade(m, {
         nps: take.nps ?? m.nps,
         best: Math.max(c0.ks!.bestBy[gid] ?? 0, gIt?.cleanBpm ? (gIt.cleanBpm * gNpb) / 60 : 0) || undefined,
@@ -1267,7 +1237,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
   const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
-  const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars, take.nps ?? m.nps) } : {}) };
+  const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed && !take.challenge ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars, take.nps ?? m.nps) } : {}) };
   // the item's miss memory (KsState.missAt): a timed take not clean holds every later ask of the item at or under it; a
   // clean take clears it (the raw verdict: a held "almost" or a held miss is not clean either)
   if (gTimed && (take.nps ?? m.nps) > 0 && !take.challenge) {
@@ -1913,10 +1883,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (s1.code === 'run' || l !== take.level || c.spec !== take.spec || take.probe || ch.pending) return;
     const d1 = stageDrill(l, c.spec);
     const k1 = comfortKey(d1);
-    if ((ch.tidy[s1.rung] ?? 0) < 2 || c.takes - ch.lastAt < CHAL_GAP || (ch.fails[k1] ?? 0) >= CHAL_FAILS || !chalWindowOk(ch.had, c.startedAt, now, minutesOf(c))) return;
-    ch.eligible++;
-    const go = chalDraw(ch.seed, c.takes) < CHAL_P || (ch.had === 0 && ch.eligible >= CHAL_SURE);
-    if (!go) return;
+    // the one cadence (../challenge.ts chalDue): counts the eligible take and, on yes, the challenge (had, lastAt)
+    if (!chalDue(ch, { module: 'keySession', tidy: ch.tidy[s1.rung] ?? 0, takes: c.takes, fails: ch.fails[k1] ?? 0, seed: ch.seed, startedAt: c.startedAt, now, minutes: minutesOf(c) })) return;
     const at = take.nps ?? ks.nps;
     const per0 = take.play?.per ?? ks.per;
     const from: Pulse = { nps: ks.nps, per: ks.per, bpm: ks.bpm };
@@ -1925,8 +1893,6 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const two = markUp(markUp(at, per0), per0);
     if (ks.nps < two - 1e-6) setPulse(fam, c, two, per0, true);
     ch.pending = from;
-    ch.had++;
-    ch.lastAt = c.takes;
     dir = ['challenge'];
     tempo = true;
   }

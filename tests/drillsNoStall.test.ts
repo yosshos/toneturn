@@ -36,7 +36,9 @@ import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
 import { isRaise, stageView, THIN_TAKES } from '../src/engine/drills/keyCoach';
 import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
-import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
+import { applyDrillTake, applyListTake, listChalStart } from '../src/engine/drills/exerciseGroup';
+import { SESSION_MIN } from '../src/engine/drills/coach';
+import { chalOff } from '../src/engine/challenge';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { planFamily } from '../src/engine/drills/todayPlan';
 import { keyMatrix, cellKey, type MatrixCell } from '../src/engine/drills/keyMatrix';
@@ -289,13 +291,20 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
     const stateOf = (d: Drill) => items[d.itemId] ?? newItem(d);
     const clampE = (b: number, d: Drill) => (plan ? Math.max(d.startBpm, Math.min(plan.goalBpm, b)) : b);
     let bpm = clampE(stateOf(queue[0]).goalBpm || queue[0].startBpm, queue[0]);
+    // the shared challenge (LickTrainer / EncoreRun: applyListTake, owner 2026-12-10)
+    let chal = listChalStart(now);
+    let chalNow = false;
     for (let n = 0; n < o.takes && i < queue.length; n++) {
       const d = queue[i];
       const nps = (bpm * notesPerBeat(d)) / 60;
       const v = play(L, d.itemId, nps);
       const m = metrics(d, bpm, nps, v, false);
       const st0 = stateOf(d);
-      const lad = applyDrillTake(items, st0, m, bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: target(d), slower: bpm < (st0.goalBpm ?? 0) * 0.99, raiseAfter: LIST_RAISE_AFTER });
+      const r = applyListTake(items, st0, m, bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: target(d), slower: bpm < (st0.goalBpm ?? 0) * 0.99, raiseAfter: LIST_RAISE_AFTER }, chal, { npb: notesPerBeat(d), minutes: SESSION_MIN, now, ...(plan ? { cap: plan.goalBpm } : {}) });
+      chal = r.chal;
+      const lad = r.lad;
+      const wasChal = chalNow;
+      chalNow = r.next.challenge;
       items[d.itemId] = lad.state;
       if (v === 'clean') L.sess[d.itemId] = Math.max(L.sess[d.itemId] ?? 0, nps);
       if (v === 'clean' && bpm >= target(d) - 0.5 && reached === null) reached = s + 1;
@@ -313,7 +322,14 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
         p = hfStep(m, { raise: lad.next.action === 'raise' ? Math.min(plan!.goalBpm, lad.next.bpm) : null, mem, itemId: d.itemId, stay: !atGoal, next: atGoal ? { en: 'the next key', he: 'x' } : null, bpm, start: d.startBpm });
       }
       if (p.step === 'slower' && p.bpm !== undefined) nextBpm = p.bpm;
-      rows.push({ s, n, item: d.itemId, nps, shown: bpm, v, chal: false, warm: false, line: p.line.en, end: false });
+      // a challenge next, or one just played: the same item at the tempo applyListTake set (no slower redo, no move on)
+      let line = p.line.en;
+      if (chalNow || wasChal) {
+        nextBpm = r.next.bpm;
+        p = { ...p, step: 'again' as typeof p.step };
+        line = lad.message.en;
+      }
+      rows.push({ s, n, item: d.itemId, nps, shown: bpm, v, chal: wasChal, warm: false, line, end: false });
       if (TRACE === `${mod}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ♩${bpm} ${v} → ${lad.message.en} / "${p.line.en}" step ${p.step} next ♩${nextBpm}`);
       if (p.step === 'next') {
         i++;
@@ -494,8 +510,10 @@ describe('the Drills never stall (principle sweep over every drill module)', () 
   it('no key-session item is flat (an item ahead never waits for its sibling), any learner', () => {
     expect(of('TREADMILL').filter((x) => /: k-[a-z]+:/.test(x))).toEqual([]);
   });
-  it('axis jump: the flat items do not grow (≤ 1)', () => {
-    expect(of('TREADMILL').filter((x) => /^axis jump /.test(x)).length).toBeLessThanOrEqual(1);
+  // owner 2026-12-10 (approved): a stretch take uses the session's STRETCH_RUN allowance only above the learner's last top
+  // (re-climbing to it after a return notch is free) — the D7 left hand case is closed: no flat item at all
+  it('axis jump: no flat items', () => {
+    expect(of('TREADMILL').filter((x) => /^axis jump /.test(x))).toEqual([]);
   });
 });
 
@@ -516,6 +534,9 @@ describe('owner recommendations 2026-12-10 (drills no-stall)', () => {
   });
   it('rec 5: licks and Encore raise after 2 clean takes at one tempo', () => {
     expect(LIST_RAISE_AFTER).toBe(2);
+    // (the ladder's own rule: the shared challenge, a separate layer, is switched off here)
+    chalOff.on = true;
+    try {
     for (const mod of ['licks', 'encore'] as const) {
       // (the item's first take sets its goal: the count at one tempo starts from the take at the goal)
       const { rows } = runList(mod, 'clean', SEED, { sessions: 1, takes: 8 });
@@ -524,6 +545,9 @@ describe('owner recommendations 2026-12-10 (drills no-stall)', () => {
       expect(k, `${mod}: ${ts.join(' ')}`).toBeGreaterThan(0);
       const nx = ts.findIndex((x, j) => j > k && x > ts[k]);
       expect(nx - k, `${mod}: ${ts.join(' ')}`).toBe(2);
+    }
+    } finally {
+      chalOff.on = false;
     }
   });
 });

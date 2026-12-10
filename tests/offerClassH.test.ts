@@ -137,11 +137,17 @@ describe('og-hub-source-family: the coach (coach.start, coach.next)', () => {
       const lv = coachFamOf(gj, c0).levels[c0.step];
       let c: CoachState = { ...c0, side: null, probe: null, passed: [c0.keys[1]], passedNow: 0, keyIdx: 0, spec: lv.specs.length - 1 };
       // a working take at the target (the session's warm take passes nothing: spiral review S1), then (owner 2026-12-09)
-      // the stretch climb's STRETCH_RUN clean takes past it before the run moves on
-      for (let n = 0; n <= STRETCH_RUN; n++) {
-        const t0 = coachTake(gj, c, items, order);
+      // the stretch climb's STRETCH_RUN clean takes past it before the run moves on. Only a take at or past the target and
+      // above the last top counts (owner 2026-12-10: the measuring take at last time's tempo, under the target, does not;
+      // nor a re-climb after a return notch), so the run takes a few more takes than STRETCH_RUN; each take is saved on
+      // its item as the screen saves it (the climb's cap follows the best reached)
+      const its = { ...items };
+      for (let n = 0; n <= STRETCH_RUN + 6; n++) {
+        const t0 = coachTake(gj, c, its, order);
         const t = { ...t0, stage: null, warm: undefined, bpm: n === 0 ? targetBpmOf(t0.level, t0.drill) : t0.bpm };
-        const nx = coachAfter(gj, c, t, take('clean', Math.max(t.bpm, itemTargetBpm(t.drill))), items, order, c.startedAt + 1000 * (n + 1)).state;
+        const st = its[t.drill.itemId] ?? newItem(t.drill);
+        its[t.drill.itemId] = { ...st, takes: st.takes + 1, cleanBpm: Math.max(st.cleanBpm, t.bpm) };
+        const nx = coachAfter(gj, c, t, take('clean', Math.max(t.bpm, itemTargetBpm(t.drill))), its, order, c.startedAt + 1000 * (n + 1)).state;
         if (nx.family !== c.family || nx.step !== c.step) return nx;
         c = nx;
       }

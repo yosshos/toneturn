@@ -119,6 +119,8 @@ export interface RepLog {
   /** §2.5: a memory take / a performance run. */
   memory?: boolean;
   perf?: boolean;
+  /** Owner 2026-12-10: an announced challenge take (../challenge.ts) — a missed one is no miss anywhere. */
+  chal?: boolean;
 }
 
 /** One first-contact read of a passage (§3.1, §3.4): clean = notes ≥ 85 % with no stop; `tier` = the passage's reading
@@ -220,6 +222,10 @@ export type CoachEvent =
   | { k: 'chunkDone'; chunk: string }
   | { k: 'burst'; chunk: string }
   | { k: 'rest' }
+  /** Owner 2026-12-10: the next take is an announced challenge at ♩`tempo` (../challenge.ts). */
+  | { k: 'challenge'; tempo: number }
+  /** The challenge take's outcome; `back`: the ask the next take returns to. */
+  | { k: 'chalDone'; clean: boolean; tempo: number; back: number }
   | { k: 'fullRun' }
   | { k: 'pieceDone' }
   /** A maintenance run: clean → the next review in `days`; not clean → tomorrow. */
@@ -266,7 +272,7 @@ export interface Task {
   /** 2026-12-08: a task of the trouble spot (PlanState.spot), and which stage. */
   spot?: SpotStage;
   /** 2026-12-08: a task of the balanced scheduler — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number] };
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number } };
 }
 
 /** The trouble spot being worked (2026-12-08). Bars are piece indexes. */
@@ -1199,12 +1205,14 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   // owner 2026-12-09), stops and u
   const prevAt = s.log[s.log.length - 1]?.at;
   const cold = coldSince(prevAt, now.getTime());
+  // owner 2026-12-10: a missed challenge take costs nothing — no trouble memory, no miss counted (its log entry says so)
+  const chal = !!task.bps?.chal;
   // §2.8: continuity as measured (stops, restarts, recovery); a flexible run's u from its reached tempo (the median local
   // tempo, never above the task's)
   const cont = res.continuity;
   const stops = Math.max(res.stopped ? 1 : 0, cont?.stops ?? 0);
   const runBpm = res.reachedBpm && res.reachedBpm > 0 ? Math.min(task.tempo, res.reachedBpm) : task.tempo;
-  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000 }].slice(-2000);
+  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}) }].slice(-2000);
   const c = byId(s, task.chunk);
   // 2026-12-07, one rule for every multi-chunk task: where did the errors sit? A miss concentrated in one chunk (or bar)
   // works that chunk, not the whole block; a clean take with one chunk under WEAK_PART_ACC is not only a step up
@@ -1217,12 +1225,12 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const failBars = new Set<number>();
   // (a burst at the target is a taste of it, never evidence about a bar — 2026-12-08: a one-note burst at ♩140 put bar 1
   // into the trouble memory)
-  const evidence = task.kind !== 'burst';
+  const evidence = task.kind !== 'burst' && !(chal && !clean);
   if (evidence && !clean && res.errorBar !== null && res.errorBar !== undefined) failBars.add(res.errorBar);
   for (const b of conc?.bars ?? []) failBars.add(b);
   // 2026-12-08: a multi-chunk miss remembers every bar that broke in it (BAR_FAIL_ACC), not only the worst one — the
   // known spots are what rule 1 goes to
-  if (parts && !clean && res.barErrors) for (let b = task.from; b <= task.to; b++) {
+  if (evidence && parts && !clean && res.barErrors) for (let b = task.from; b <= task.to; b++) {
     const e = res.barErrors[b] ?? 0;
     const n = res.barNotes?.[b] ?? 0;
     if (e >= 2 && n > 0 && 1 - e / n < BAR_FAIL_ACC) failBars.add(b);
@@ -1246,7 +1254,8 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   if (isBalanced(s) && task.bps) {
     balancedRep(s, task, res, clean, ev);
     const end = lastBar(s);
-    if (task.from === 0 && task.to === end && clean && !weakClean && task.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
+    // (a challenge take is no full run: the piece is learned at its target by ordinary runs)
+    if (!chal && task.from === 0 && task.to === end && clean && !weakClean && task.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
       s.fullRuns = [...s.fullRuns, s.day];
       ev.push({ k: 'fullRun' });
       if (s.fullRuns.length >= 2) {
@@ -1255,7 +1264,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
         ev.push({ k: 'pieceDone' });
       }
     }
-    const last9 = s.log.slice(-9);
+    const last9 = s.log.filter((x) => !x.chal).slice(-9);
     if (last9.length === 9) {
       const blk = [0, 3, 6].map((k) => last9.slice(k, k + 3).reduce((a, x) => a + x.acc, 0) / 3);
       if (blk[0] > blk[1] + 0.02 && blk[1] > blk[2] + 0.02) ev.push({ k: 'rest' });

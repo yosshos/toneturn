@@ -112,3 +112,35 @@ export function HearButton({ drill, bpm, lang, onBeat, first, onPlay }: { drill:
     </button>
   );
 }
+
+/**
+ * "Listen to bar N" after a missed take (2026-12-10): the bar as written, then what the learner played in it, at the
+ * take's tempo - one button (a second tap stops). `mine` is built from the last take's notes, kept in memory only.
+ */
+export function BarCompareButton({ written, mine, bpm, label, lang }: { written: Drill; mine: Drill; bpm: number; label: string; lang: 'he' | 'en' }) {
+  const [on, setOn] = useState(false);
+  const ac = useRef<AbortController | null>(null);
+  useEffect(() => () => ac.current?.abort(), []);
+  const toggle = () => {
+    if (on) return ac.current?.abort();
+    const a = new AbortController();
+    ac.current = a;
+    setOn(true);
+    void (async () => {
+      try {
+        await playDrill(written, bpm, a.signal);
+        if (!a.signal.aborted && mine.notes.length) await playDrill(mine, bpm, a.signal);
+      } catch {
+        /* stopped */
+      } finally {
+        if (ac.current === a) ac.current = null;
+        setOn(false);
+      }
+    })();
+  };
+  return (
+    <button type="button" className="link bar-compare" onClick={toggle} aria-pressed={on} data-bar-compare={on ? 'on' : 'off'}>
+      <Icon k={on ? 'stop' : 'speaker'} size={16} /> {on ? (lang === 'he' ? 'לעצור' : 'Stop') : label}
+    </button>
+  );
+}

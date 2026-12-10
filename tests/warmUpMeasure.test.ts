@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { announce, coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, type CoachBackground, type CoachTake } from '../src/engine/drills/coach';
-import { applyTake, itemPass, newItem, RECORD_MIN } from '../src/engine/drills/ladder';
+import { applyTake, itemPass, MARGIN_SHARE, newItem, RECORD_MIN } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
@@ -176,6 +176,7 @@ describe('the family coach: warm-up at 80 %, then the measuring take at last tim
     const f = oneLevel();
     session(f, items, () => 'clean', 40, BG, T0);
     let passedOn = -1;
+    let marginPass = false;
     // the profile reached the target in an earlier session, so this run's day 0 is its first check: the pass is due on
     // day RECORD_MIN - 1 (the measuring days 1 and 2 at least: Q44/Q46)
     const PASS_DAY = Math.max(2, RECORD_MIN - 1);
@@ -206,12 +207,25 @@ describe('the family coach: warm-up at 80 %, then the measuring take at last tim
       expect(measured, `day ${n}: nothing measured`).toBeGreaterThan(0);
       const passed = Object.values(items).filter((s) => s.targetBpm && itemPass(s, 0, s.targetBpm).target);
       if (passed.length && passedOn < 0) passedOn = n;
-      // never before two measuring days (an item measured on day 0 already — the profile's earlier play — may pass on day 1)
-      for (const p of passed) expect(new Set((p.passLog ?? []).filter((x) => x.meas).map((x) => localDayOf(x.at))).size, `${p.itemId} passed with one measuring day`).toBeGreaterThanOrEqual(2);
+      // never before two measuring days (an item measured on day 0 already — the profile's earlier play — may pass on day 1),
+      // except the owner's margin pass (2026-12-08, ladder.ts oneDayPass, frozen): the session's first take clean and cold at
+      // ≥ MARGIN_SHARE × the target. With the stretch climb (owner 2026-12-09) a clean learner's measuring take can land there.
+      for (const p of passed) {
+        const by = itemPass(p, 0, p.targetBpm!).by;
+        const measDays = new Set((p.passLog ?? []).filter((x) => x.meas).map((x) => localDayOf(x.at))).size;
+        if (by === 'margin') {
+          const days = [...new Set((p.passLog ?? []).map((x) => localDayOf(x.at)))];
+          const firsts = days.map((d) => (p.passLog ?? []).find((x) => localDayOf(x.at) === d)!);
+          expect(firsts.some((x) => !!x.cold && x.bpm >= MARGIN_SHARE * p.targetBpm! - 1e-9), `${p.itemId}: a margin pass without a cold first take at ${MARGIN_SHARE} × the target`).toBe(true);
+          marginPass = true;
+        } else expect(measDays, `${p.itemId} passed with one measuring day`).toBeGreaterThanOrEqual(2);
+      }
     }
     // owner 2026-12-09 (sessions rule): the pass needs ≥ RECORD_MIN independent checks (days 0..RECORD_MIN - 1 here),
     // so none passes before PASS_DAY; the pass timing from a fresh climb is pinned by 'two clean measuring takes ...' above
-    expect(passedOn, `passed before RECORD_MIN (${RECORD_MIN}) independent checks, or never`).toBe(PASS_DAY);
+    // (a margin pass — checked above — may come sooner)
+    if (marginPass) expect(passedOn).toBeGreaterThanOrEqual(1);
+    else expect(passedOn, `passed before RECORD_MIN (${RECORD_MIN}) independent checks, or never`).toBe(PASS_DAY);
   }, 120_000);
 
   it('a missed warm-up drops by the tempo rule and repeats once; the measuring take still comes at the finishing tempo', () => {

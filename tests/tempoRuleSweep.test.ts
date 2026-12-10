@@ -477,19 +477,19 @@ describe('one tempo step for every coach (§9.2b)', () => {
     expect(bad, bad.join('\n')).toEqual([]);
   });
 
-  it('stepCtx: the one context for every caller — best (the larger), ceiling (the lower, fresh only), target, today, reliable; no catch-up toward a tempo missed today', () => {
+  // (owner 2026-12-10, one challenge app-wide: a missed challenge's ceiling sizes only the next challenge — never the climb)
+  it('stepCtx: the one context for every caller — best (the larger), target, today, reliable, no challenge ceiling; no catch-up toward a tempo missed today', () => {
     const now = Date.parse('2026-12-06T12:00:00Z');
     const it0 = { ...newItem(X), cleanBpm: 90, ceil: { nps: 4, at: '2026-12-01T00:00:00Z' }, history: [{ at: '2026-12-05T10:00:00Z', bpm: 90, cv: 0 }] } as ItemState;
     const o = stepCtx(it0, { npb: 2, now, targetBpm: 120, startBpm: 60 });
     expect(o.best).toBeCloseTo(3, 6);
-    expect(o.ceil).toBe(4);
+    expect(o.ceil).toBeUndefined();
     expect(o.target).toBeCloseTo(4, 6);
     expect(o.start).toBeCloseTo(2, 6);
     expect(o.reliable).toBeGreaterThan(0);
-    // the session's sharper knowledge: the larger best, the lower ceiling
-    expect(stepCtx(it0, { npb: 2, now, bestNps: 3.5, ceilNps: 3.8 })).toMatchObject({ best: 3.5, ceil: 3.8 });
-    // a stale ceiling (over 30 days) does not count
-    expect(stepCtx({ ...it0, ceil: { nps: 4, at: '2026-10-01T00:00:00Z' } }, { npb: 2, now }).ceil).toBeUndefined();
+    // the session's sharper knowledge: the larger best; a session's challenge ceiling stays out too
+    expect(stepCtx(it0, { npb: 2, now, bestNps: 3.5, ceilNps: 3.8 })).toMatchObject({ best: 3.5 });
+    expect(stepCtx(it0, { npb: 2, now, bestNps: 3.5, ceilNps: 3.8 }).ceil).toBeUndefined();
     // missed today at or under the reliable tempo: it isn't reliable today (no catch-up)
     expect(stepCtx(it0, { npb: 2, now, missedNps: o.reliable! - 0.1 }).reliable).toBeUndefined();
     expect(stepCtx(it0, { npb: 2, now, missedNps: o.reliable! + 0.5 }).reliable).toBe(o.reliable);
@@ -596,8 +596,11 @@ describe('one tempo step for every coach (§9.2b)', () => {
       let r = applyTake({ ...newItem(d), goalBpm: 180 }, slow(60), 60, '2026-12-03T10:00:00Z');
       r = applyTake(r.state, slow(60), 60, '2026-12-03T10:01:00Z');
       expect(r.next.action).toBe('lower');
-      // the second miss in a row at one step: "two" as played, applied to the goal ♩180
-      expect(r.next.bpm).toBe(Math.min(179, Math.round((dropNps(6, { grade: 'two' }) * 60) / 2)));
+      // the second miss in a row at one step: "two" as played, applied to the goal ♩180 (the stored goal)
+      expect(r.state.goalBpm).toBe(Math.min(179, Math.round((dropNps(6, { grade: 'two' }) * 60) / 2)));
+      // …and the next ask is never faster than the miss just played (owner I4, drills no-stall 2026-12-10: a miss never
+      // raises the tempo — the ♩60 take is not followed by ♩170)
+      expect(r.next.bpm).toBe(60);
     });
 
     it('#5 the key session resets to the item\'s own start, not the rung\'s', () => {
