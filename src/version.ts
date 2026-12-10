@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.197.2',
+    date: '2026-12-10',
+    en: ['Piece coach: the tempo keeps rising on clean takes, and the new-bars target no longer moves away after a clean take', 'Piece coach: eleven more places where practice could get stuck are fixed; a miss never raises the tempo', 'My song: your pieces and My pieces are one place, with backup and restore; repeats, part picker and transpose on import', 'A short guide for adding a PDF or a photo of a score', 'Jazz roots: Carolina Shout (James P. Johnson) and the opening of Dizzy Fingers (Confrey)', 'Smaller fixes: readable Delete button, German titles in Hebrew, clearer style labels, long titles on small phones'],
+    he: ['מאמן היצירות: הטמפו ממשיך לעלות בטייקים נקיים, והיעד לתיבות חדשות כבר לא מתרחק אחרי טייק נקי', 'מאמן היצירות: עוד אחד-עשר מקומות שבהם התרגול יכול היה להיתקע תוקנו; טעות אף פעם לא מעלה טמפו', 'השיר שלי: היצירות שלך ו״היצירות שלי״ במקום אחד, עם גיבוי ושחזור; חזרות, בחירת תפקיד והעברת סולם בייבוא', 'מדריך קצר להוספת PDF או צילום של תווים', 'שורשי הג׳אז: Carolina Shout של ג׳יימס פ. ג׳ונסון ופתיחת Dizzy Fingers של קונפרי', 'תיקונים קטנים: כפתור מחיקה קריא, שמות גרמניים בעברית, תוויות סגנון ברורות, כותרות ארוכות בטלפון קטן'],
+  },
+  {
     version: '0.197.1',
     date: '2026-12-10',
     en: ['Your pieces, recordings and take details are readable by you only, enforced on the server', 'Delete a piece, on every device', 'Wipe also clears your pieces', 'A piece whose score was missing in sync is no longer lost', 'A broken score file no longer freezes the app, and the import says what it did not read'],
