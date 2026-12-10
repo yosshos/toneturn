@@ -45,7 +45,8 @@ const CORE = {
   /** More (⋯): three tilted note heads — the motif, where it helps. */
   more: art('purple', 'rose', an('hop', {}, head(10.5, 22, 5.4)), an('hop', { d: 1 }, head(24, 22, 5.4)), an('hop', { d: 2 }, head(37.5, 22, 5.4))),
   check: art('purple', 'rose', an('nod', { o: [20, 31] }, S('M10.5 21.5 L20 31 L37.5 12.5', 7))),
-  plus: art('purple', 'rose', an('turn', { o: [24, 21.5] }, SL(24, 10, 24, 33, 7), SL(12.5, 21.5, 35.5, 21.5, 7))),
+  // (pressed like minus: turned on a tap it passed through 45°, a close × under the finger — screenshot 2026-12-10)
+  plus: art('purple', 'rose', an('press', {}, SL(24, 10, 24, 33, 7), SL(12.5, 21.5, 35.5, 21.5, 7))),
   minus: art('purple', 'rose', an('press', {}, SL(12.5, 21.5, 35.5, 21.5, 7))),
   swap: art('purple', 'rose', an('nudge', {}, S('M9 15 H35', 5.6), S('M30 9.6 L35.5 15 L30 20.4', 5.6)), an('nudge', { r: true }, S('M39 29 H13', 5.6), S('M18 23.6 L12.5 29 L18 34.4', 5.6))),
   download: art('purple', 'rose', an('press', {}, SL(24, 7, 24, 24, 6.5), S('M15.5 17 L24 25.5 L32.5 17', 6.5)), R(9, 31, 30, 6.5, 3.2, 'body')),

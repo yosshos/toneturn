@@ -75,7 +75,7 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
         {set && (
           <button type="button" className="k-btn k-sm k-ghost own-reset" disabled={running} onClick={() => onSteps(0)} aria-label={he ? 'קצב המאמן' : "Coach's tempo"} title={he ? 'קצב המאמן' : "Coach's tempo"} data-own-reset="1">
             <span className="k-btn-l" dir="ltr">
-              <Icon k="again" size={12} /> <BidiText text={tempoMark(coach, lang)} />
+              <Icon k="again" size={14} /> <BidiText text={tempoMark(coach, lang)} />
             </span>
           </button>
         )}

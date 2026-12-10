@@ -149,12 +149,12 @@ export type T2 = { he: string; en: string };
 
 /** The small line after a take (§11.3): the band is never hidden, and comfort always says how to stretch. */
 export function bandLine(b: TakeBand): T2 {
-  if (b.band === 'stretch') return { he: 'מתיחה ×1.5', en: 'Stretch ×1.5' };
+  // (the Hebrew line keeps "×1.5" and "♩106" as LTR isolates: bare, the bidi algorithm drew "1.5×" — screenshot 2026-12-10)
+  if (b.band === 'stretch') return { he: 'מתיחה ⁦×1.5⁩', en: 'Stretch ×1.5' };
   if (b.band === 'comfort') {
-    const bpm = b.tryBpm ? ` ♩${b.tryBpm}` : '';
-    return { he: `אזור נוחות: נסו${bpm}`, en: `Comfort zone: try${bpm}` };
+    return { he: `אזור נוחות: נסו${b.tryBpm ? ` ⁦♩${b.tryBpm}⁩` : ''}`, en: `Comfort zone: try${b.tryBpm ? ` ♩${b.tryBpm}` : ''}` };
   }
-  return { he: 'עבודה ×1', en: 'Work ×1' };
+  return { he: 'עבודה ⁦×1⁩', en: 'Work ×1' };
 }
 
 // ---------------------------------------------------------------- today's counts (the cap) and the band minutes

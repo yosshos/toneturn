@@ -55,7 +55,7 @@ describe('takeBand: comfort (×0.3)', () => {
   it('the comfort line suggests a faster tempo', () => {
     const b = band({});
     expect(b.tryBpm).toBe(106);
-    expect(bandLine(b)).toEqual({ he: 'אזור נוחות: נסו ♩106', en: 'Comfort zone: try ♩106' });
+    expect(bandLine(b)).toEqual({ he: 'אזור נוחות: נסו ⁦♩106⁩', en: 'Comfort zone: try ♩106' });
   });
 });
 
@@ -109,5 +109,7 @@ describe('the daily cap, the answer factor, the XP', () => {
       expect(l.en + l.he).not.toMatch(/!/);
     }
     expect(bandLine(band({ takeBpm: 104 })).en).toBe('Stretch ×1.5');
+    // (Hebrew: the factor stays "×1.5" inside an LTR isolate, never drawn "1.5×")
+    expect(bandLine(band({ takeBpm: 104 })).he).toBe('מתיחה ⁦×1.5⁩');
   });
 });
