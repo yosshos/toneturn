@@ -1,5 +1,6 @@
-// The Drills never stall (owner 2026-12-10, after the piece coach's stall: "do the Drills have the same holes?"). The
-// principle sweep of tests/pieceNoStall.test.ts carried over to every drill module the keys course offers, each driven
+// SPEC-PRACTICE-LOOP P9: the drills driver of the one no-stall sweep (tests/practiceNoStall.test.ts registers its suites;
+// this file was tests/drillsNoStall.test.ts). The Drills never stall (owner 2026-12-10, after the piece coach's stall: "do the Drills have the same holes?"). The
+// principle sweep of tests/noStall/piece.ts carried over to every drill module the keys course offers, each driven
 // through the functions its screen calls (memory principle-sweep-tests, unified-engines):
 //   - By key        PracticeKeys → keySessionLadder → coachStart (ladder bg) / coachTake / applyDrillTake / coachAfter
 //                   (Drills.tsx DrillRun: done → coachNext; a free stage take through withStageTake), stageView for the strip;
@@ -24,47 +25,53 @@
 // visit is other material; SAME_MAX = THIN_TAKES + 1 (the thinned-click takes hold the tempo, each a raise by isRaise).
 // K (list runs) = LIST_RAISE_AFTER + 1: the ladder raises after LIST_RAISE_AFTER (2, owner 2026-12-10) clean at the goal;
 // SAME_MAX = LIST_RAISE_AFTER.
-import { CHAL_GAP, chalMemSet, ownMarks } from '../src/engine/challenge';
+import { CHAL_GAP, chalMemSet, ownMarks } from '../../src/engine/challenge';
 import { describe, expect, it } from 'vitest';
-import '../src/engine/topics';
-import { families, itemTargetBpm, targetBpmOf } from '../src/engine/drills/plan';
-import { OWN_SLOW_VISIT, coachAfter, coachOwnTake, coachStart, coachTake, coldOkOf, measureOf, takeCondition, takeKindOf, type CoachBackground, type CoachState, type ThinClick } from '../src/engine/drills/coach';
-import { LIST_RAISE_AFTER, newItem } from '../src/engine/drills/ladder';
-import { withStageTake, QUARTERS_BPM } from '../src/engine/drills/rubato';
-import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
-import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
-import type { FamilyDef } from '../src/engine/drills/generate';
-import { keySessionLadder, subDrill, targetNps } from '../src/engine/drills/stages';
-import { isRaise, ksTargetNps, stageView, THIN_TAKES } from '../src/engine/drills/keyCoach';
-import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
-import { applyDrillTake, applyListTake, listChalStart, listOpen, ownListTake } from '../src/engine/drills/exerciseGroup';
-import { drillDecision, type LoopState } from '../src/engine/practice/loop';
+
+/** The suites of this driver, registered by the one sweep (tests/practiceNoStall.test.ts). */
+const SUITES: (() => void)[] = [];
+export function drillSuites(): void {
+  for (const s of SUITES) s();
+}
+import '../../src/engine/topics';
+import { families, itemTargetBpm, targetBpmOf } from '../../src/engine/drills/plan';
+import { OWN_SLOW_VISIT, coachAfter, coachOwnTake, coachStart, coachTake, coldOkOf, measureOf, takeCondition, takeKindOf, type CoachBackground, type CoachState, type ThinClick } from '../../src/engine/drills/coach';
+import { LIST_RAISE_AFTER, newItem } from '../../src/engine/drills/ladder';
+import { withStageTake, QUARTERS_BPM } from '../../src/engine/drills/rubato';
+import { bandOfBpm, notesPerBeat, thresholds } from '../../src/engine/drills/analyze';
+import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../../src/engine/drills/types';
+import type { FamilyDef } from '../../src/engine/drills/generate';
+import { keySessionLadder, subDrill, targetNps } from '../../src/engine/drills/stages';
+import { isRaise, ksTargetNps, stageView, THIN_TAKES } from '../../src/engine/drills/keyCoach';
+import { returnBpm, VISIT_EXTRA, VISIT_TAKES } from '../../src/engine/drills/spiral';
+import { applyDrillTake, applyListTake, listChalStart, listOpen, ownListTake } from '../../src/engine/drills/exerciseGroup';
+import { drillDecision, type LoopState } from '../../src/engine/practice/loop';
 /** SPEC-PRACTICE-LOOP P6: the loop states the drills' takes were labelled with, over the whole sweep. */
 const LOOP_STATES = new Map<LoopState, number>();
 const LOOP_BAD: string[] = [];
-import { SESSION_MIN } from '../src/engine/drills/coach';
-import { chalOff } from '../src/engine/challenge';
-import { withCeiling } from '../src/engine/drills/itemStatus';
-import { planFamily } from '../src/engine/drills/todayPlan';
-import { keyMatrix, cellKey, type MatrixCell } from '../src/engine/drills/keyMatrix';
-import { daPlan, type Ctx } from '../src/ui/dailyPlan';
-import { matrixTierOf } from '../src/ui/todayTech';
-import { hfFresh, hfStep, type HfMemory } from '../src/ui/handsFree';
-import { LICKS, lickDrill, lickTarget } from '../src/engine/licks';
-import { phraseDrill, planOf } from '../src/engine/encore/phrase';
-import { BEBOP } from './encoreFixtures';
-import { mulberry32, type Rng } from '../src/engine/measure/sim/prng';
-import type { PathView } from '../src/engine/path';
-import type { Settings } from '../src/storage/progress';
-import { localDayOf } from '../src/engine/localDay';
-import REPLAY from './fixtures/drillReplay1209.json';
+import { SESSION_MIN } from '../../src/engine/drills/coach';
+import { chalOff } from '../../src/engine/challenge';
+import { withCeiling } from '../../src/engine/drills/itemStatus';
+import { planFamily } from '../../src/engine/drills/todayPlan';
+import { keyMatrix, cellKey, type MatrixCell } from '../../src/engine/drills/keyMatrix';
+import { daPlan, type Ctx } from '../../src/ui/dailyPlan';
+import { matrixTierOf } from '../../src/ui/todayTech';
+import { hfFresh, hfStep, type HfMemory } from '../../src/ui/handsFree';
+import { LICKS, lickDrill, lickTarget } from '../../src/engine/licks';
+import { phraseDrill, planOf } from '../../src/engine/encore/phrase';
+import { BEBOP } from '../encoreFixtures';
+import { mulberry32, type Rng } from '../../src/engine/measure/sim/prng';
+import type { PathView } from '../../src/engine/path';
+import type { Settings } from '../../src/storage/progress';
+import { localDayOf } from '../../src/engine/localDay';
+import REPLAY from '../fixtures/drillReplay1209.json';
 
 /** 'expert' (I25): clean at any tempo up to 5 % over the item's target, a miss above it. */
 /** P9: 'beginner' (a reach from 55 % of the target, +10 % a session) and 'struggling' (lucky-sloppy, p = 0.5): the
  *  piece driver's learners (one profile set for the one sweep). */
 export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert' | 'beginner' | 'struggling';
 type V = 'clean' | 'almost' | 'not';
-const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning', 'expert'];
+const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning', 'expert', 'beginner', 'struggling'];
 const order = 'fifths-up' as const;
 const P = families('piano');
 const K_COACH = VISIT_TAKES + VISIT_EXTRA + 1;
@@ -616,7 +623,8 @@ export function chalChecks(rows: Row[], mod: string, profile: Profile): Violatio
 const fmt = (v: Violation) => `${v.mod} ${v.profile} session ${v.s + 1} take ${v.n}: ${v.msg}`;
 const SEED = 20261210;
 
-(process.env.NOSTALL_LIB ? describe.skip : describe)('the Drills never stall (principle sweep over every drill module)', () => {
+SUITES.push(() =>
+  (process.env.NOSTALL_LIB ? describe.skip : describe)('the Drills never stall (principle sweep over every drill module)', () => {
   const all: Violation[] = [];
   const COACH: { mod: CoachMod; label: string; o: { sessions: number; tier?: number; fam?: string; minutes?: number; root?: number } }[] = [
     { mod: 'key', label: 'key T1', o: { sessions: 5, tier: 1 } },
@@ -694,10 +702,11 @@ const SEED = 20261210;
   it('axis jump: no flat items', () => {
     expect(of('TREADMILL').filter((x) => /^axis jump /.test(x))).toEqual([]);
   });
-});
+}));
 
 // The six recommendations of 2026-12-10 at their own rules (the sweep above enforces them over the learners).
-(process.env.NOSTALL_LIB ? describe.skip : describe)('owner recommendations 2026-12-10 (drills no-stall)', () => {
+SUITES.push(() =>
+  (process.env.NOSTALL_LIB ? describe.skip : describe)('owner recommendations 2026-12-10 (drills no-stall)', () => {
   it('rec 3: the return notch is never bigger than the climb step at that tempo (♩79 with a 2 ♩ step → ♩77, not ♩76)', () => {
     expect(returnBpm(79)).toBe(76);
     expect(returnBpm(79, 1, 2)).toBe(77);
@@ -731,7 +740,7 @@ const SEED = 20261210;
       chalOff.on = false;
     }
   });
-});
+}));
 
 // I3 — a clean learner gets somewhere:
 //  - By key: every session passes at least one more stage than the session before, until all are passed (the key session
@@ -740,7 +749,8 @@ const SEED = 20261210;
 //    tempo, visits of VISIT_TAKES takes over a set of 3–4 keys: two keys at the target take ≤ 2 visits each);
 //  - licks / Encore: the target reached by the end of the 2nd session (the ladder raises after CLEAN_IN_A_ROW clean takes;
 //    start → target is ≤ 8 raises, ≤ 24 clean takes = 30 takes a session).
-(process.env.NOSTALL_LIB ? describe.skip : describe)('I3: a clean learner gets somewhere in a stated bound', () => {
+SUITES.push(() =>
+  (process.env.NOSTALL_LIB ? describe.skip : describe)('I3: a clean learner gets somewhere in a stated bound', () => {
   // I25 (owner 2026-12-10, "never hold back an advanced player"): the expert — clean up to 5 % over each stage's own target,
   // a miss above it — passes what the always-clean learner passes in a key session (stretch asks above the target miss,
   // and cost nothing: a stage entered above its own target steps back to it after two misses, never limited above it),
@@ -786,12 +796,13 @@ const SEED = 20261210;
       expect(r.reached).not.toBeNull();
       expect(r.reached!).toBeLessThanOrEqual(2);
     });
-});
+}));
 
 // The owner's key session of 2026-12-09 (A major, 14 timed takes, all clean): the items as they stood before it (from the
 // synced drill items: their history and pass log up to that morning), and the takes' verdicts in the order played. The real
 // ladder and coach plan the session; the owner's verdicts are fed in order; the invariants hold.
-(process.env.NOSTALL_LIB ? describe.skip : describe)('replay: the owner’s A major key session (2026-12-09)', () => {
+SUITES.push(() =>
+  (process.env.NOSTALL_LIB ? describe.skip : describe)('replay: the owner’s A major key session (2026-12-09)', () => {
   const fx = REPLAY as unknown as { root: number; tier: number; t0: string; items: Record<string, ItemState>; takes: { item: string; v: V; bpm: number }[] };
   const r = runCoach('key', 'clean', SEED, { sessions: 1, tier: fx.tier, root: fx.root, items: fx.items, verdicts: fx.takes.map((x) => x.v), t0: Date.parse(fx.t0), minutes: 12 });
   if (PRINT) for (const x of r.rows) console.log(`replay #${x.n} ${x.item} ♩${x.shown} ${x.v} → ${x.line}`);
@@ -800,7 +811,7 @@ const SEED = 20261210;
     const sc = r.rows.filter((x) => x.item === fx.takes[0].item && x.v === 'clean' && x.nps > 0);
     expect(sc.length).toBeGreaterThan(1);
   });
-});
+}));
 
 // SPEC-PRACTICE-LOOP §3.7 (owner 2026-12-10): the learner's own tempo through the screens' one resolver — Drills.tsx
 // withOwn → coachOwnTake (key session, By topic, workout), LickTrainer / EncoreRun → ownListTake — learners who keep a
@@ -811,7 +822,8 @@ const SEED = 20261210;
 //   O4  the choice holds on every plain take; a measuring take and "Coach's tempo" play the coach's ask;
 //   O5  an expert who plays above the coach passes no fewer key-session stages, and reaches a list item's target no
 //       later, than the same expert at the coach's tempo.
-describe('own tempo in the Drills (SPEC-PRACTICE-LOOP §3.7)', () => {
+SUITES.push(() =>
+  describe('own tempo in the Drills (SPEC-PRACTICE-LOOP §3.7)', () => {
   const bad: string[] = [];
   let fast = 0;
   let slow = 0;
@@ -889,4 +901,4 @@ describe('own tempo in the Drills (SPEC-PRACTICE-LOOP §3.7)', () => {
     }
     expect(late).toEqual([]);
   });
-});
+}));

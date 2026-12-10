@@ -54,7 +54,14 @@ const ALMOSTS_TO_EASE = 3;
 export interface CoachSpot {
   step: number;
   key: number;
+  /** P9 (I4): the timed take it was last missed at — its review comes back no faster (the one sweep's beginner: missed at
+   *  ♩60, "Back to a hard spot" at ♩66). */
+  miss?: { id: string; bpm: number; /** missed in quarters: it comes back in quarters */ quarters?: true };
 }
+
+/** The take a weak spot was missed at (CoachSpot.miss): timed — its tempo; quarters — the stage. */
+const missOf = (t: { stage: string | null; bpm: number; drill: { itemId: string } }): Pick<CoachSpot, 'miss'> =>
+  t.stage === null ? { miss: { id: t.drill.itemId, bpm: t.bpm } } : t.stage === 'quarters' ? { miss: { id: t.drill.itemId, bpm: QUARTERS_BPM, quarters: true } } : {};
 
 export interface CoachState {
   /** §3.7: own slower takes in a row on one item (practice only: the coach holds, so it says how to move on). */
@@ -1030,7 +1037,9 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   if (c.side) {
     const level = levelOf(fam, c.steps[c.side.step]);
     const drill = drillOf(level, c.side.spec, c.side.key, order);
-    const stage = c.side.kind === 'warmup' || !freeOk(drill) ? null : coachStage(level, c.side.spec, drill, items, order);
+    const stage0 = c.side.kind === 'warmup' || !freeOk(drill) ? null : coachStage(level, c.side.spec, drill, items, order);
+    // (I4: a review of a spot missed in quarters comes back in quarters, not at a timed tempo over it)
+    const stage = c.side.kind === 'review' && c.side.miss?.quarters && c.side.miss.id === drill.itemId && stage0 === null && freeOk(drill) ? ('quarters' as const) : stage0;
     // owner 2026-12-05: a warm-up is played under the tempo already reached (its best clean × 0.94), never at the goal
     // above it — the session's first click is never its fastest
     // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
@@ -1043,7 +1052,9 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
       const bpm = c.side.redo ?? (r > 0 ? warmUnder(r, after) : warmOf(start));
       return { drill, level, stage, bpm, demo: false, kind: 'warmup', spec: c.side.spec, declared: true };
     }
-    return { drill, level, stage, bpm: stage === 'quarters' ? QUARTERS_BPM : start, demo: false, kind: c.side.kind, spec: c.side.spec };
+    // a miss never raises the tempo (I4): a weak spot's review no faster than the take it was missed at
+    const back = c.side.miss?.id === drill.itemId ? Math.min(start, c.side.miss.bpm) : start;
+    return { drill, level, stage, bpm: stage === 'quarters' ? QUARTERS_BPM : back, demo: false, kind: c.side.kind, spec: c.side.spec };
   }
   const level = levelOf(fam, c.steps[c.step]);
   const drill = drillOf(level, c.spec, c.keys[c.keyIdx], order);
@@ -1280,7 +1291,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // A weak spot comes back every few takes (never over a new step's first take).
     if (!timeUp && !c.side && !c.lead && !c.demo && c.weak.length && c.sinceReview >= REVIEW_EVERY) {
       const w = c.weak[0];
-      c.side = { kind: 'review', step: w.step, key: w.key, spec: 0 };
+      c.side = { kind: 'review', step: w.step, key: w.key, spec: 0, ...(w.miss ? { miss: w.miss } : {}) };
       c.sinceReview = 0;
       if (c.thin) c.thin = { ...c.thin, hold: false };
       const lv = levelOf(fam, c.steps[w.step]);
@@ -1360,9 +1371,19 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       c.side = null;
       return next({ he: 'עכשיו זה יושב.', en: 'That one sits now.' });
     }
-    if (stillLearning) return next(praise);
+    if (stillLearning) {
+      // (a clean quarters take answers the quarters miss: the next take is the coach's own stage again)
+      if (take.stage === 'quarters' && spot.miss?.quarters) {
+        const { miss: _m, ...rest } = spot;
+        c.side = rest;
+      }
+      return next(praise);
+    }
     c.side = null;
-    c.weak = [...c.weak.filter((w) => !(w.step === spot.step && w.key === spot.key)), spot];
+    const { kind: _k, spec: _s, redo: _r, ...spot0 } = spot;
+    c.weak = [...c.weak.filter((w) => !(w.step === spot.step && w.key === spot.key)), { ...spot0, ...missOf(take) }];
+    // (I4: when the main take resumes on the very spot just missed, it is no faster than the miss)
+    if (take.stage === null && c.at !== undefined && c.step === spot.step && c.keys[c.keyIdx] === spot.key && (c.spec ?? 0) === spot.spec) c.at = Math.min(c.at, take.bpm);
     return next({ he: `${missLine(m).he}. נחזור אליו שוב.`, en: `${missLine(m).en}. We'll come back to it.` });
   }
 
@@ -1737,7 +1758,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     if (take.stage === null) c.at = mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill));
     return next({ he: `${ml.he}. לאט יותר, מההתחלה.`, en: `${ml.en}. Slower, from the start.` });
   }
-  if (!c.weak.some((w) => w.step === c.step && w.key === key)) c.weak = [...c.weak, { step: c.step, key }];
+  if (!c.weak.some((w) => w.step === c.step && w.key === key)) c.weak = [...c.weak, { step: c.step, key, ...missOf(take) }];
   c.misses = 0;
   c.slower = 0;
   c.up = 0;

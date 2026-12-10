@@ -10,7 +10,7 @@ import { chalTune } from '../src/engine/challenge';
 // (the sweep's learner, imported only when the grid runs: the import registers the sweep's own tests, skipped by NOSTALL_LIB)
 const ON = !!(process.env.CHAL_GRID || process.env.PTS);
 if (ON) process.env.NOSTALL_LIB = '1';
-const runLearner = ON ? (await import('./pieceNoStall.test')).runLearner : null!;
+const runLearner = ON ? (await import('./noStall/piece')).runLearner : null!;
 
 it.skipIf(!ON)('the challenge calibration grid', async () => {
   const ids = process.env.PTS ? ['behr-in-may', 'minuet-g-anh114', 'aria-anh-515', 'bach-chorale-001', 'beyer-101-38', 'bach-chorale-002', 'aria-warum-516', 'bach-gib-dich-zufrieden-510'] : ['behr-in-may', 'minuet-g-anh114', 'aria-anh-515', 'bach-chorale-001'];

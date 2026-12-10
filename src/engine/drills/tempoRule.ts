@@ -421,7 +421,8 @@ export function frustration(unit: FrustUnit, c: FrustIn): FrustStep {
       const F = FRUSTRATION.segment;
       if ((c.far || c.atFloor) && !c.helped) out.untimed = true;
       if (c.misses === F.narrow && c.canNarrow) out.narrow = true;
-      if (c.misses >= F.stall) {
+      // a miss at the floor that cannot narrow has no other move than leave (P9: no slower ask exists, I4)
+      if (c.misses >= F.stall || (c.atFloor && c.misses >= F.narrow && !c.canNarrow)) {
         const n = c.stalls ?? 1;
         out.leave = n >= F.parkStall ? 'park' : n === F.narrowStall ? 'narrowNext' : 'stall';
       }

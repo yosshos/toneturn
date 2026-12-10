@@ -63,7 +63,7 @@ function metrics(d: Drill, bpm: number, nps: number, clean: boolean, free: boole
   return { verdict: clean ? 'clean' : 'not', bpm, nps, accuracy: clean ? 1 : 0.8, wrong: clean ? 0 : 3, missing: 0, timingMean: 0, timingSD: free ? null : (clean ? 0.5 : 1.2) * th.sd, cvR: null, cvL: null, handsMean: null, handsAbs: null, chordSpread: null, velSD: null, velMean: null, bandHit: null, slope: null, r2: null, accentGap: null, hesitations: 0 } as unknown as TakeMetrics;
 }
 
-/** The runs of one session of a drill module, as the screen builds them (tests/drillsNoStall.test.ts runsOf). */
+/** The runs of one session of a drill module, as the screen builds them (tests/noStall/drills.ts runsOf). */
 function runsOf(mod: 'keySession' | 'topic' | 'workout', items: Record<string, ItemState>, day: string, now: number): { fam: FamilyDef; bg: CoachBackground; minutes: number }[] {
   if (mod === 'keySession') {
     const fam = keySessionLadder(P, 0, 'major', 1, items, { instrument: 'piano', now }) as FamilyDef;

@@ -267,7 +267,8 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
   //  when the log no longer holds them, its last take dates it)
   if (!full && plan.done) {
     const fr = fullRunsOf(plan);
-    const at = fr.length ? `${fr[Math.min(1, fr.length - 1)]}T12:00:00.000Z` : plan.log[plan.log.length - 1]?.at;
+    // (an empty log — a plan learned before the log was kept — is dated by the plan's own day)
+    const at = fr.length ? `${fr[Math.min(1, fr.length - 1)]}T12:00:00.000Z` : (plan.log[plan.log.length - 1]?.at ?? (plan.day ? `${plan.day}T12:00:00.000Z` : undefined));
     if (at) full = { u: 1, at };
   }
   const secs = sectionsOf(plan);
