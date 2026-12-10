@@ -5,7 +5,7 @@
 //     (repStateOf → repPassOf → axisRankStageA with the character condition → promote), cached by `withRep`;
 //   • the next piece is the "Toward Level N" shelf's first pick (repLadder `shelfOf`), the promotion round its
 //     `roundOfferOf`; refresh by the §2.7 state;
-//   • every read is a generated k-read excerpt taken through `applyTake` (page-sight channel, read facts), read by
+//   • every read is a generated k-read excerpt taken through `applyDrillTake` (the one take path, page-sight channel, read facts), read by
 //     progressView `readingArea` (fresh attempts only, the tempo factor, READING_PASS, the round);
 //   • the axis store persists what the session-end writer persists (rankHW, the sticky passes, shownHW, barHW).
 // Measurement only: nothing here is used by the app, and nothing here tunes a constant (the pass rule is frozen).
@@ -27,7 +27,8 @@ import type { Piece } from '../../piece/score';
 import type { CourseId } from '../../courses';
 import { generate } from '../../drills/generate';
 import { familyById, levelKeys } from '../../drills/plan';
-import { applyTake, newItem } from '../../drills/ladder';
+import { newItem } from '../../drills/ladder';
+import { applyDrillTake } from '../../drills/exerciseGroup';
 import { defaultChannel } from '../../drills/channel';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../../drills/types';
 import { readFactsOf, readingTierOfDrill } from '../readingTier';
@@ -451,7 +452,7 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
       const bpm = Math.max(20, Math.round(d.startBpm * l.speed));
       const clean = rng() < sig(1.7 * (thetaR - tx) + Math.log2(1 / l.speed) + 0.4 + 0.3 * normal(rng));
       const st = items[d.itemId] ?? newItem(d);
-      items[d.itemId] = applyTake(st, metrics(clean, bpm), bpm, at(), DEFAULT_DRILL_SETTINGS, { channel: defaultChannel(d, items[d.itemId]), read: readFactsOf(d, 'piano') }).state;
+      items[d.itemId] = applyDrillTake(items, st, metrics(clean, bpm), bpm, at(), DEFAULT_DRILL_SETTINGS, { channel: defaultChannel(d, items[d.itemId]), read: readFactsOf(d, 'piano') }).state;
       reads++;
     };
     const dayStr = isoAt(day, 0).slice(0, 10);

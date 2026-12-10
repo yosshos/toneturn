@@ -126,8 +126,9 @@ describe('the rotation over the take: the window, the next chip, the now-cue', (
     const ui = src('ui/ScaleRotation.tsx');
     expect(ui).toContain('chartBacking(');
     expect(ui).toMatch(/perc: \(k % sheet\.meter \? 'click' : 'accent'\)/);
-    // the count-in is one bar of the chart's meter (a waltz counts 3)
-    expect(ui).toContain('<BeatDots countIn={sheet.meter}');
+    // the count-in is one bar of the chart's meter (a waltz counts 3), two when slow: the one time engine's (countInBeats)
+    expect(ui).toContain('const countN = countInBeats(sheet.meter, beatS);');
+    expect(ui).toContain('<BeatDots countIn={countN}');
     expect(ui).toContain("i === now ? ' now' : ''");
     expect(ui).toContain('<bdi dir="ltr">{c.sym}</bdi>');
     expect(ui).toContain('<bdi dir="ltr">{c.rootName}</bdi>');

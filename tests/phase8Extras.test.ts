@@ -379,7 +379,9 @@ describe('the Barry Harris way: RBI track B, only what BARRY-HARRIS-THEORY.md ve
     for (const s of [eng, ui]) expect(s).not.toMatch(/mixolydian|dorian|lydian|phrygian|locrian|aeolian|ionian|half-whole|whole-half|altered scale|family movement/i);
     expect(ui).toContain('chartBacking(');
     expect(ui).toMatch(/perc: \(k % sheet\.meter \? 'click' : 'accent'\)/);
-    expect(ui).toContain('<BeatDots countIn={4}');
+    // the count-in: a bar of 4 (two when slow), the one time engine's (countInBeats), as chartBacking counts it
+    expect(ui).toContain('const countN = countInBeats(4, beatS);');
+    expect(ui).toContain('<BeatDots countIn={countN}');
     expect(ui).toContain("i === now ? ' now' : ''");
     expect(ui).toContain('<bdi dir="ltr">{c.sym}</bdi>');
     for (const t of HARRIS_TIERS) expect(TIERS[t].title.he && TIERS[t].how.he && TIERS[t].title.en).toBeTruthy();
@@ -465,9 +467,10 @@ describe('reverse recognition and transpose by ear', () => {
   });
   it('find the lick keeps the timing cue (count-in, a click on every beat, a moving now-cue)', () => {
     const ui = src('ui/EarVocab.tsx');
-    expect(ui).toContain('const COUNT = 4;');
+    // the count-in: a bar of 4, two when slow (the one time engine's countInBeats)
+    expect(ui).toContain('const COUNT = countInBeats(4, beatS);');
     expect(ui).toContain("perc: (k % 4 ? 'click' : 'accent')");
-    expect(ui).toContain('<BeatDots countIn={4}');
+    expect(ui).toContain('<BeatDots countIn={COUNT}');
     expect(ui).toContain('className="ev-now"');
     expect(ui).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });
