@@ -44,6 +44,10 @@ export const PHRASES = {
   challenge: { en: "Let's try something harder.", he: 'בוא ננסה משהו מאתגר.' },
   newLevel: { en: "That's your level now.", he: 'זו הרמה שלך עכשיו.' },
   backTo: { en: 'Back to the tempo before.', he: 'חוזרים לטמפו הקודם.' },
+  // SPEC-PRACTICE-LOOP §3.6.4: a near miss — the follow-up, a little slower (the tempo chip says its ♩)
+  chalFollow: { en: 'Close. Again a little slower.', he: 'קרוב. שוב קצת לאט יותר.' },
+  // §3.6.4: a localized miss — the bars that broke are marked; the planned take resumes
+  chalSpot: { en: 'Most of it held — the marked bars broke.', he: 'רוב זה החזיק — התיבות המסומנות נשברו.' },
   hold: { en: 'Hold this tempo.', he: 'נשארים בטמפו הזה.' },
   slower: { en: 'A little slower.', he: 'קצת לאט יותר.' },
   again: { en: 'Again.', he: 'שוב.' },

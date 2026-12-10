@@ -1626,8 +1626,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           delete chal.ep;
           delete chal.follow;
         } else {
-          // (a recorded line: the tempo chip says "Again a little slower: ♩N", chalFollowLabel)
-          dir = ['again'];
+          // (the tempo chip says "Again a little slower: ♩N", chalFollowLabel)
+          dir = ['chalFollow'];
           tempo = true;
           break pulse;
         }
@@ -1659,7 +1659,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         ks.lastBy[ck] = pend.nps;
         ks.stepTakes = Math.max(0, ks.stepTakes - 1);
         setPulse(fam, c, pend.nps, pend.per === 3 ? 2 : pend.per, true);
-        dir = ['backTo'];
+        // a localized miss (§3.6.4): the bars that broke are marked before the way back
+        dir = g.g === 'local' ? ['chalSpot', 'backTo'] : ['backTo'];
         tempo = true;
         break pulse;
       }
