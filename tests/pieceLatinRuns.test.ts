@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { gateLine, keepRanges, latinRuns } from '../src/ui/Pieces';
+import { gateLine, keepRanges, latinRuns, titleLen } from '../src/ui/Pieces';
+import { readFileSync } from 'node:fs';
+
+// Review 2026-12-10: a Hebrew piece title wrapped at 320 px. The header's title has three size steps; under 360 px the
+// middle one (15–24 characters) is set small as well (kit.css), so the title takes two lines at most.
+describe('piece header title size', () => {
+  it('steps by length; the CSS sets m small under 360 px and l small everywhere', () => {
+    expect(titleLen('מינואט בסול')).toBe('s');
+    expect(titleLen('סונטה „פתטית”, פרק ראשון')).toBe('m');
+    expect(titleLen('כוראל „Aus meines Herzens Grunde”')).toBe('l');
+    const css = readFileSync('src/kit.css', 'utf8');
+    expect(css).toMatch(/\.pc-title h1\[data-title-len='l'\] \{ font-size: 0\.9375rem/);
+    expect(css).toMatch(/@media \(max-width: 359px\) \{ :root:root \.pc-title h1\[data-title-len='m'\] \{ font-size: 0\.9375rem/);
+  });
+});
 import type { Piece } from '../src/engine/piece/score';
 
 // Review 2026-12-10: "New material: bars 5–8" and "New bars: now" said the same thing on one screen; one line stays.

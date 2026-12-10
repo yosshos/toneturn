@@ -440,8 +440,10 @@
 @media (max-width: 359px) { .pc-portrait { display: none; } }
 /* 2026-12-09: never clamped (a chorale's "„Wachet auf, ruft uns die Stimme”" lost its end on a phone); a long title is
    set a step smaller so it still takes two lines at most on a 320 px phone */
-:root:root .pc-title h1 { font-size: 1.25rem; line-height: 1.25; margin: 0; overflow-wrap: break-word; }
-:root:root .pc-title h1[data-long] { font-size: 0.9375rem; line-height: 1.3; }
+:root:root .pc-title h1 { font-size: 1.25rem; line-height: 1.25; margin: 0; overflow-wrap: break-word; text-wrap: balance; }
+:root:root .pc-title h1[data-title-len='l'] { font-size: 0.9375rem; line-height: 1.3; }
+/* 2026-12-10: a 15–24 character title (Hebrew is wider) wrapped at 20 px on a 320 px phone: small there too */
+@media (max-width: 359px) { :root:root .pc-title h1[data-title-len='m'] { font-size: 0.9375rem; line-height: 1.3; } }
 /* the meta line (owner 2026-12-09, "V Anh. 114" again): the composer and the catalogue are two flex items, never one
    bidi run inside a clamped box. The catalogue is always whole: when the pair does not fit one line it moves to its own
    line (wrapping at its spaces only if it alone is wider than the box); only the composer may end in an ellipsis (its

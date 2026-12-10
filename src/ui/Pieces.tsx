@@ -402,6 +402,11 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
 /** The title rule lives with the other bidi helpers (isoLatin.ts) so every card and header shares it. */
 export { latinRuns } from '../engine/drills/isoLatin';
 
+/** The piece header's title size step (kit.css .pc-title h1): 'l' (over 24 characters) is set small on every phone;
+ *  'm' (over 14) is set small under 360 px, where a 15–24 character Hebrew title wrapped at 20 px on a 320 px phone
+ *  (review 2026-12-10); 's' keeps 20 px. Two lines at most, balanced, never clamped. Pure. */
+export const titleLen = (t: string): 's' | 'm' | 'l' => (t.length > 24 ? 'l' : t.length > 14 ? 'm' : 's');
+
 /** A bar range ("2–3", "29–32") never breaks at its dash: a word joiner after each dash between digits (2026-12-09:
  *  "bars 2–" / "3." on a 320 px phone). Pure. */
 export const keepRanges = <T extends string | null | undefined>(t: T): T => (t ? (t.replace(/(\d)([–-])(?=\d)/g, '$1$2\u2060') as T) : t);
@@ -1460,7 +1465,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       )}
       {/* §6.7: the title in two lines at most (20 px), the composer, catalogue and level in a 13 px line under it */}
       <div className="pc-title">
-        <h1 dir="auto" data-long={p.title.length > 24 ? '1' : undefined}>
+        <h1 dir="auto" data-title-len={titleLen(p.title)}>
           <TitleText text={p.title} />
         </h1>
         {(p.composer || lib?.catalogue) && (
