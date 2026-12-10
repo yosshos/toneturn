@@ -1005,6 +1005,31 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* design review 2026-12-10 (320 px: the title cut to "G…", the details to "1 oct · …"): on a narrow phone the run's
+   header icons give the title the width — the boxed actions 40 px, the bare Back chevron and the Hebrew reading-mark
+   (no box, not a button) narrower, a tighter gap — the same move as the repertoire header (icons never crushed, the
+   title wraps to two lines rather than truncating); the words get the room, never the chrome */
+@media (max-width: 380px) {
+  :root:root .drills-screen[data-drills='run'] .screen-head {
+    gap: 6px;
+  }
+  :root:root .drills-screen[data-drills='run'] .screen-head > .icon-btn {
+    flex: none;
+    width: 40px;
+    height: 40px;
+  }
+  :root:root .drills-screen[data-drills='run'] .screen-head > .icon-btn:first-child,
+  :root:root .drills-screen[data-drills='run'] .screen-head > .icon-btn.talk-mark {
+    width: 30px;
+  }
+  :root:root .drills-screen[data-drills='run'] .screen-head h1 {
+    flex: 1 1 auto;
+    font-size: 1.05rem;
+  }
+  :root:root .drills-screen[data-drills='run'] .screen-head h1 .st-sub {
+    font-size: 0.78rem;
+  }
+}
 :root:root .drill-run .tempo-ladder {
   display: flex;
   align-items: center;
@@ -1190,13 +1215,8 @@
     min-height: 96px;
     overflow-y: auto;
   }
-  :root:root .drills-screen[data-drills='run'] .screen-head h1 .st-title {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    overflow: hidden;
-  }
+  /* design review 2026-12-10: a one-line clamp here cut "G major" to "G…" at 320 × 640 — the key must always read. The
+     title keeps its two lines (the header's icons give way at a narrow width, below) */
   :root:root .drill-run .task-brief .tb-when {
     display: none;
   }
@@ -2129,14 +2149,22 @@ html[data-motion='reduced'] .se-big {
 /* SPEC-CLIMB-SYNC §2.4: the challenge take, marked on the tempo bar */
 .stage-strip .ss-chal { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; background: var(--purple); color: var(--paper); font-weight: 600; font-size: 0.7rem; line-height: 1.35; }
 /* owner 2026-12-10 (drills no-stall rec 6): the take's condition line — the measuring take at last time's tempo */
-/* owner 2026-12-10 (jump between axes): the "Back to …" chip — one small line, never wider than the bar; the jump is an icon-btn */
-.coach-back-to { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 14%, transparent)); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
-.coach-back-to > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* owner 2026-12-10 (jump between axes): the "Back to …" chip and the jump ("All 12 keys" / "Only in G major") — small
+   chrome chips with words (design review 2026-12-10: the jump was an unexplained squiggle icon), one line each, side by
+   side on one row of the bar. The jump never shrinks (its few words always show whole); the Back chip gives way. */
+.coach-back-to, .coach-jump { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 14%, transparent)); background: var(--card); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.coach-back-to > span, .coach-jump > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .coach-back-to > svg { flex: none; }
-.coach-back-to:disabled { opacity: 0.45; cursor: default; }
+.coach-back-to:disabled, .coach-jump:disabled { opacity: 0.45; cursor: default; }
 .coach-intro .coach-back-to { margin: 0 auto 8px; }
+.coach-bar .coach-nav { display: flex; flex: 1 1 auto; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .coach-bar .coach-back-to { flex: 0 1 auto; }
-.coach-bar .coach-jump:disabled { opacity: 0.4; }
+.coach-bar .coach-jump { flex: none; }
+@media (max-width: 360px) {
+  .coach-back-to, .coach-jump { padding-inline: 10px; font-size: 12.5px; }
+  /* "‹ G major" beside "Only in G major" on one row: the chevron says Back, the place stays whole */
+  .coach-bar .coach-back-to .cb-verb { display: none; }
+}
 .coach-run .coach-cond { margin: 0 0 4px; font-size: 0.78rem; font-weight: 600; line-height: 1.3; color: var(--ink-2, var(--ink)); opacity: 0.85; }
 .stage-strip .ss-tempo { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--ink-soft); }
 .stage-strip .ss-tempo small { color: var(--ink-dim); font-size: 0.68rem; }

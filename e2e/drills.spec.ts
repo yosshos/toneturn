@@ -18,13 +18,13 @@ test.describe('technique drills', () => {
     await expect(page.locator('[data-rubato-stage="free"]')).toBeVisible();
     await page.locator('[data-rubato-skip]').click();
     await expect(page.locator('[data-drill-play]')).toBeVisible();
-    await page.locator('.screen-head .icon-btn').click();
-    await page.locator('.screen-head .icon-btn').click();
+    await page.locator('.screen-head > .icon-btn').first().click();
+    await page.locator('.screen-head > .icon-btn').first().click();
     // Settings: key order → chromatic.
     await page.locator('[data-drills-settings]').click();
     await page.getByRole('radio', { name: /Chromatic ↑/ }).click();
     await expect(page.getByRole('radio', { name: /Chromatic ↑/ })).toHaveAttribute('aria-checked', 'true');
-    await page.locator('.screen-head .icon-btn').click();
+    await page.locator('.screen-head > .icon-btn').first().click();
     // Creator: degrees → save → listed under My drills.
     await page.locator('[data-drills-create]').click();
     await page.locator('[data-creator] input').first().fill('Thirds');
@@ -42,8 +42,8 @@ test.describe('technique drills', () => {
     await page.locator('[data-family-levels="g-lead"], [data-family="g-lead"]:not([data-family-direct])').click();
     await page.locator('[data-level-start]').first().click();
     await expect(page.locator('[data-drills="run"] .drill-tab svg').first()).toBeVisible();
-    await page.locator('.screen-head .icon-btn').click();
-    await page.locator('.screen-head .icon-btn').click();
+    await page.locator('.screen-head > .icon-btn').first().click();
+    await page.locator('.screen-head > .icon-btn').first().click();
     // SPEC-STYLE-FOCUS §2: every style is open from the first day (no add-on locks); Flamenco is listed without picking it.
     await expect(page.locator('[data-family="g-flamenco"]')).toBeVisible();
   });

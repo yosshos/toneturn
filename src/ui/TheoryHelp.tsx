@@ -320,7 +320,9 @@ export function TheoryIcon({ target, fresh, lang, onOpen }: { target: TheoryTarg
   const tx = TX[lang];
   return (
     <button type="button" className={`icon-btn th-icon ${fresh ? 'fresh' : ''}`} onClick={onOpen} aria-label={`${tx.about}: ${target.title[lang]}`} title={`${tx.about}: ${target.title[lang]}`} data-theory-icon={target.key}>
-      <Icon k="book" size={18} />
+      {/* design review 2026-12-10: the header's reading-mode book (TalkToggle) sat on the same take screen — the concept's
+          "About" is the bulb, so the two never read as one control */}
+      <Icon k="tip" size={18} />
     </button>
   );
 }
