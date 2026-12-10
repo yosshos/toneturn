@@ -1562,7 +1562,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           {/* SPEC-REPERTOIRE-READING §3.1 / §6 (P5): "Read it first" comes first — the first read-through of each passage
               counts for reading; listening first stays allowed and costs only that credit */}
           <div className="cl-meet-go">
-            <HearButton drill={whole} bpm={plan.target} lang={lang} first={!flow.heard} onPlay={() => !flow.heard && save(plan, heardOnMeet(flow))} />
+            <HearButton drill={whole} bpm={plan.target} lang={lang} first={!flow.heard} onPlay={() => {
+                if (flow.heard) return;
+                const fl = heardOnMeet(flow);
+                setFlow(fl);
+                save(plan, fl);
+              }} />
             <button className="btn primary" onClick={() => after(plan, meet(flow, !flow.heard), null)} data-piece-meet-start="1" data-piece-read-first={flow.heard ? undefined : '1'}>
               {flow.heard ? (he ? 'להתחיל' : 'Start') : he ? 'לקרוא קודם' : 'Read it first'}
             </button>

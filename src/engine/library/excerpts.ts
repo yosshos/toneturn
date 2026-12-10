@@ -61,14 +61,17 @@ const hash = (s: string): number => {
 /**
  * §4.3 the day's library excerpt: tier `tier` (one above on every third day), a piece on `inst` never opened (`opened`:
  * the library ids of the learner's stored pieces), its windows never played (`played`: the learner's item ids). The
- * nearest tier below stands in when none is left at the tier. Null = none.
+ * nearest tier below stands in when none is left at the tier, else the nearest above (a beginner: the library's easiest
+ * pages start at tier 1). Null = none.
  */
 export function pickExcerpt(o: { inst: 'piano' | 'guitar'; tier: number; library: readonly LibraryItem[]; opened: ReadonlySet<string>; played: ReadonlySet<string>; day: string }): ExcerptPick | null {
   const di = dayIndex(o.day);
   const want = Math.max(0, Math.min(8, o.tier + (di % 3 === 2 ? 1 : 0)));
   const playedLib = new Set([...o.played].filter((id) => id.startsWith(excerptPrefix(o.inst))).map((id) => id.split(':')[4]));
   const pool = o.library.filter((it) => it.instrument === o.inst && it.notes.kind === 'score' && !o.opened.has(it.id) && !playedLib.has(it.id));
-  for (let t = want; t >= 0; t--) {
+  // the tier, then the nearest below; a beginner below the library's easiest windows gets the easiest above
+  const order = [...Array.from({ length: want + 1 }, (_, i) => want - i), ...Array.from({ length: 8 - want }, (_, i) => want + 1 + i)];
+  for (const t of order) {
     const hits: ExcerptPick[] = [];
     for (const item of pool) for (const w of windowsOf(item.id)) if (w.tier === t) hits.push({ item, w });
     if (hits.length) return hits.sort((a, b) => hash(`${o.day}|${a.item.id}`) - hash(`${o.day}|${b.item.id}`) || a.w.from - b.w.from)[0];
@@ -86,7 +89,8 @@ export function excerptDrill(p: Piece, pick: ExcerptPick, inst: 'piano' | 'guita
   const hands = base.spec.hands;
   const itemId = excerptItemId(inst, pick.item.id, pick.w, hands);
   const bars = barLabel(p, pick.w.from, pick.w.to);
-  const barsHe = barLabel(p, pick.w.from, pick.w.to, 'he');
+  // a number range in a right-to-left line reads backwards ("8–5") unless isolated left-to-right
+  const barsHe = barLabel(p, pick.w.from, pick.w.to, 'he').replace(/(\d+\s*–\s*\d+)/g, '⁦$1⁩');
   return {
     ...base,
     spec: { ...base.spec, family: EXCERPT_FAMILY[inst], kind: LIB_KIND, key: 0, ...(inst === 'guitar' ? { instrument: 'guitar' as const } : {}) },

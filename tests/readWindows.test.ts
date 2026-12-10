@@ -106,6 +106,11 @@ describe('the pick and the excerpt item (§3.1, §4.3)', () => {
     const c = pickExcerpt({ inst: 'piano', tier: 3, library: lib(), opened: new Set(), played: new Set([d.itemId]), day: '2026-12-10' })!;
     expect(c.item.id).not.toBe(a.item.id);
   });
+  it('a beginner below the easiest windows still gets a page: the nearest tier above', () => {
+    const a = pickExcerpt({ inst: 'piano', tier: 0, library: lib(), opened: new Set(), played: new Set(), day: '2026-12-10' });
+    expect(a).not.toBeNull();
+    expect(a!.w.tier).toBeLessThanOrEqual(2);
+  });
   it('the tier asked for, or one above on every third day (2:1)', () => {
     const tiers = ['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'].map((day) => pickExcerpt({ inst: 'piano', tier: 3, library: lib(), opened: new Set(), played: new Set(), day })!.w.tier);
     expect(tiers.filter((t) => t === 4).length).toBe(2);

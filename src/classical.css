@@ -22,6 +22,7 @@
 .pc-link-bars { color: var(--ink-dim, #6b6380); font-size: 0.8rem; }
 .pc-link > svg { flex: none; color: var(--c2-acc, #6250d6); }
 .cl-meet-go { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; }
+.cl-meet-go .btn { white-space: nowrap; } /* "Read it first" stays one line at 320 px */
 .cl-focus { margin: 0; }
 .cl-hidden { margin: 0; padding: 22px 12px; border-radius: 12px; text-align: center; background: var(--card-2, #eee8f5); color: var(--ink-dim, #6b6380); }
 .cl-hidden p { margin: 0 0 14px; }
