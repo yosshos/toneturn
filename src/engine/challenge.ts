@@ -258,12 +258,33 @@ export interface ChalDueIn {
 }
 /** Why chalDue said no (the sweeps read it). */
 export let chalWhyNot = '';
+/** DEV ONLY (screenshots, e2e): `window.__ttChal = n` (or `true` = 1) makes the next n draws a challenge — chalDue says
+ *  yes past its own gates (cold take, streak, gap, fails, tail, slump, the draw); the switches (chalOff, a teacher's
+ *  "off") and each module's own checks before it (a clean timed take, room above the climb) still hold. Every module
+ *  asks the one chalDue (key session, By topic, the workout, lists, licks, pieces), so one hook forces any of them.
+ *  Inert in a production build: import.meta.env.DEV is false there and the branch is dropped. */
+function chalForced(): boolean {
+  if (!import.meta.env?.DEV || typeof window === 'undefined') return false;
+  const w = window as unknown as { __ttChal?: number | boolean };
+  const n = w.__ttChal === true ? 1 : typeof w.__ttChal === 'number' ? w.__ttChal : 0;
+  if (n <= 0) return false;
+  w.__ttChal = n - 1;
+  return true;
+}
 export function chalDue(ch: ChalCount, o: ChalDueIn): boolean {
   const tr = (chalTrace[o.module] ??= { asked: 0, given: 0 });
   tr.asked++;
   const no = (w: string) => ((chalWhyNot = w), false);
   if (chalOff.on) return no('off');
   if (o.teacherOff) return no('teacher');
+  if (chalForced()) {
+    ch.had++;
+    tr.given++;
+    ch.lastAt = o.takes;
+    ch.lastMs = o.now;
+    chalWhyNot = '';
+    return true;
+  }
   if (o.coldPending) return no('cold');
   if (o.tidy < 2) return no('streak');
   if (o.takes - ch.lastAt < CHAL_GAP) return no('gap');

@@ -1761,6 +1761,24 @@ export function takeCondition(t: Pick<CoachTake, 'coldCheck' | 'stage'> | null |
   return t?.coldCheck && t.stage === null ? PHRASES.measureTake : null;
 }
 
+/** Two takes show the same thing on screen: the same item, played the same way (stage, note value) at the same
+ *  key-session stage — the staff, its fingering, the header and the stage chip are the same. */
+export function sameTakeView(a: Pick<CoachTake, 'drill' | 'stage' | 'play' | 'stageInfo'>, b: Pick<CoachTake, 'drill' | 'stage' | 'play' | 'stageInfo'>): boolean {
+  return a.drill.itemId === b.drill.itemId && (a.stage ?? null) === (b.stage ?? null) && (a.play?.per ?? 0) === (b.play?.per ?? 0) && (a.stageInfo?.code ?? '') === (b.stageInfo?.code ?? '');
+}
+
+/** The take the screen shows between takes (owner 2026-12-10, "brief before task": the screen matches the words) — the
+ *  ONE rule for every coach run (key session, By topic, the daily workout, its lick and lens variations). Once the
+ *  coach's line has announced the next take (`next`: coachTake on the state after the take — pure, the same take the
+ *  count-in will play), the staff, its fingering, the header, the stage chip and the tempo show THAT take. The take just
+ *  played stays only while something on screen still points at it (`hold`: Show me playing it, the spot fix's loop on its
+ *  bars), when the session ended, or when the next take is the same one again (its marks are then on the very staff to
+ *  be played). `ahead`: the next take is shown in place of the one just played. */
+export function shownCoachTake<T extends Pick<CoachTake, 'drill' | 'stage' | 'play' | 'stageInfo'>>(cur: T, next: T | null | undefined, o: { announced: boolean; end?: boolean; hold?: boolean }): { take: T; ahead: boolean } {
+  if (!next || !o.announced || o.end || o.hold || sameTakeView(cur, next)) return { take: cur, ahead: false };
+  return { take: next, ahead: true };
+}
+
 /** "Now: G major · hands together · ♩80" (free time: "in free time"). */
 export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string {
   // a key-session stage: its one-line brief and the pulse as played (SPEC-KEY-SESSION-2 §6, no level titles)

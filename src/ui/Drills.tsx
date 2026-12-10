@@ -75,7 +75,7 @@ import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacemen
 import type { PlacedRec } from '../engine/placedRec';
 import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
-import { SESSION_MIN, announce, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
+import { SESSION_MIN, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /**
  * SPEC-COACH-2 §7 (AI decisions 2026-11-14: Haiku cards): after a coach session, one or two sentences from the
@@ -2315,7 +2315,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         }, Math.max(0, COACH_REVIEW_MS - (performance.now() - t0)) + 300);
       });
   };
-  useEffect(() => void (coach && drill && onTitle?.(drill.title[lang])), [coach, drill, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const stateOf = (d: Drill) => local.current[d.itemId] ?? items[d.itemId] ?? newItem(d);
   // A checkpoint's technique part plays every item at its level's target tempo (SPEC-PATH-ROLE §4).
   // Owner 2026-12-05 (one shared achievement memory): a list run opens an item a notch under the tempo reached on it in
@@ -2438,6 +2437,41 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const [ghost, setGhost] = useState(false);
   // §6.1 Show me: the intended version plays over the result with its playhead
   const [showing, setShowing] = useState(false);
+  // Owner 2026-12-10 ("brief before task": the screen matches the words): between takes the coach's line already names
+  // the next take — the staff, its fingering, the header, the stage chip and the tempo show that take (coach.ts
+  // shownCoachTake, one rule for every coach run). The next take is read without moving the coach (coachTake is pure:
+  // the take coachGo will start, and the own-tempo control's ask).
+  const cNextRaw = coach && cTake && cLine && !cLine.end && coachRef.current ? coachTake(coach, coachRef.current, { ...items, ...local.current }, ds.keyOrder, freeOk) : null;
+  const cStageOf = (t: CoachTake): RubatoStage | null => (noRubatoFor(t.drill, atTarget) ? null : t.stage);
+  const cShown = coach && cTake ? shownCoachTake({ ...cTake, stage: cStageOf(cTake) }, cNextRaw ? { ...cNextRaw, stage: cStageOf(cNextRaw) } : null, { announced: !!cLine, end: cLine?.end, hold: showing || cLine?.spot !== undefined || !!loop }) : null;
+  const cAhead = cShown?.ahead ? cShown.take : null;
+  // the next take's line as its count-in will draw it (withDraw's draw, read without freezing it: the take just played
+  // keeps its own frozen line for Why? / Show me / the diagnosis)
+  const aheadDraw = useRef<{ id: string; vyN: number; d: Drill } | null>(null);
+  const aheadDrill = ((): Drill | null => {
+    if (!cAhead) return null;
+    const base = cAhead.drill;
+    let d = base;
+    if (base.spec.vary === undefined && hasDrawTable(base.spec)) {
+      const vyN = (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0;
+      if (aheadDraw.current?.id === base.itemId && aheadDraw.current.vyN === vyN) d = aheadDraw.current.d;
+      else {
+        const v = drawVary(base.spec, vyN, linkOpenSides(base.spec, { ...items, ...local.current }));
+        try {
+          d = v ? generate({ ...base.spec, vary: v }) : base;
+        } catch {
+          d = base;
+        }
+        aheadDraw.current = { id: base.itemId, vyN, d };
+      }
+    }
+    return withLens(d, cLens, true);
+  })();
+  const aheadTakeDrill = cAhead && aheadDrill ? (cAhead.play && !cAhead.stage ? subDrill(aheadDrill, cAhead.play.per) : cAhead.stage === 'quarters' ? quartersDrill(aheadDrill) : aheadDrill) : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const aheadStrip = useMemo(() => (coach && coachRef.current && cAhead ? stageView(coach, coachRef.current, { ...items, ...local.current }, cAhead) : null), [cAhead?.drill.itemId, cAhead?.stageInfo?.code, cAhead?.stage, cLine]);
+  const titleDrill = aheadDrill ?? drill;
+  useEffect(() => void (coach && titleDrill && onTitle?.(titleDrill.title[lang])), [coach, titleDrill?.itemId, titleDrill?.title[lang], lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // Encore (SPEC-PHRASE-STUDIO §4.1): the last take's notes, for "Keep this phrase".
   const lastPlayed = useRef<PlayedNote[]>([]);
   // Rule B1 (SPEC-DIAGNOSTIC-FEEDBACK §7.1): the item the last take was on, and the one the current item's brief compares
@@ -3389,7 +3423,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const barText = cLine ? cLine.line[lang] : cDemo ? (he ? 'מקשיבים קודם…' : 'Listen first…') : cs.ks && briefFor().open ? '' : announce({ ...cTake, stage }, lang);
     // S-100 / S-129 (hands-free, short feedback): after a missed timed take the bar OFFERS two small asides — the whole
     // item slower (about −10 %) or the worst bar looped — never played by themselves; ignored, the session flows on
-    const cBars = res && !res.voided && !stage && cLine && cLine.clean === false && !cLine.end && cLine.spot === undefined ? drillBars(takeDrill).length : 0;
+    // (asides loop the take just played: not offered once the screen shows the next take — cAhead)
+    const cBars = res && !res.voided && !stage && !cAhead && cLine && cLine.clean === false && !cLine.end && cLine.spot === undefined ? drillBars(takeDrill).length : 0;
     const cWorst = cBars > 1 && res ? worstBar(barMarks(takeDrill, res.m)) : null;
     const asideEl = cBars ? (
       <span className="coach-aside" data-coach-aside="1">
@@ -3408,7 +3443,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     ) : null;
     // SPEC-PRACTICE-LOOP §3.7: the own-tempo control for the next take (between takes; disabled while one runs) — the
     // coach's next ask is read without moving the coach (coachTake is pure), then the one resolver
-    const ownRaw = cLine && !cLine.end && coachRef.current ? coachTake(coach, coachRef.current, { ...items, ...local.current }, ds.keyOrder, freeOk) : null;
+    const ownRaw = cNextRaw;
     const ownPlan = ownRaw && coachRef.current ? coachOwnTake(coachRef.current, ownRaw, ownSteps, { ...items, ...local.current }).plan : null;
     const ownEl = ownRaw && ownPlan && !cDemo ? <OwnTempo lang={lang} plan={ownPlan} coach={ownRaw.play?.bpm ?? ownRaw.bpm} steps={ownSteps} onSteps={setOwnSteps} running={!cLine} className="coach-own" /> : null;
     const bar = (
@@ -3465,7 +3500,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       </div>
     );
     // SPEC-KEY-SESSION-2 §6: the stage strip (and the speed stage's tempo bar) above the music
-    const strip = svAtTake ? <StageStrip view={svAtTake} lang={lang} /> : null;
+    // (between takes, once the line names the next take, its stage: shownCoachTake)
+    const stripView = cAhead ? aheadStrip : svAtTake;
+    const strip = stripView ? <StageStrip view={stripView} lang={lang} /> : null;
     // owner 2026-12-10 (drills no-stall rec 6): the take's condition line — the measuring take says it is one
     const condTx = takeCondition(stage ? { ...cTake, stage } : cTake);
     const condEl = condTx ? (
@@ -3473,9 +3510,25 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {condTx[lang]}
       </p>
     ) : null;
+    // Owner 2026-12-10: the line names the next take (another hand, key or stage) — the screen shows that take, as its
+    // count-in will (no marks: they belong to the take just played; its notation hidden if the next take is by ear)
+    if (shownRes && cAhead && aheadTakeDrill && aheadDrill) {
+      const aPres = presOf(aheadDrill);
+      const aStaff = <DrillScore drill={shownDrill(aheadTakeDrill, own)} ds={ds} beat={-1} lang={lang} bpm={cAhead.play?.bpm ?? cAhead.bpm} />;
+      return (
+        <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="result" data-coach-shown={aheadDrill.itemId} data-coach-ahead="1">
+          {bar}
+          {strip}
+          {aPres && !shownIds.has(aheadDrill.itemId) && (aPres.fade !== 'full' || aPres.byEar) ? <FadedScore drill={aheadDrill} fade={aPres.fade} byEar={aPres.byEar} shown={false} onShow={() => setShownIds((x) => new Set(x).add(aheadDrill.itemId))} beat={-1} lang={lang} bpm={cAhead.play?.bpm ?? cAhead.bpm} full={aStaff} rhythm={<DrillScore drill={rhythmDrill(aheadTakeDrill)} ds={ds} beat={-1} lang={lang} bpm={cAhead.bpm} />} autoListen={false} /> : aStaff}
+          {fingerKeysOn && cAhead.stage !== 'free' && aheadDrill.show !== 'none' && <FingerKeys drill={shownDrill(aheadTakeDrill, own)} beat={-1} lang={lang} preview />}
+          {bestPop}
+          {resHelp.sheet}
+        </div>
+      );
+    }
     if (shownRes)
       return (
-        <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="result">
+        <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="result" data-coach-shown={drill.itemId}>
           {bar}
           {strip}
           {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
