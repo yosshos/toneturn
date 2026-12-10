@@ -287,6 +287,9 @@ interface BpsSession {
   sinceRun: number;
   sinceZoom: number;
   openedThisSession: number;
+  /** The level the open bars are balanced against, frozen at the session's first take (and after each opening): the
+   *  new-bars target holds still take after take (owner 2026-12-10, In May). */
+  balRef?: number;
   recent: boolean[];
   slump: boolean;
   firstVisitDone: boolean;
@@ -594,13 +597,21 @@ export class Bps {
   level(): number {
     return median(this.st.units.slice(0, this.st.opened).filter((_, i) => !this.isCopyUnit(i)).map((u) => this.M(u.from, u.to)));
   }
-  balanced(): boolean {
+  /** The level the open bars are balanced against. Owner 2026-12-10 (In May: "each clean take raises the bar the new
+   *  bars wait for"): while parts are still locked, the reference is the level frozen at the session's first take, so a
+   *  lagging bar's target is not pushed up by every clean run of the rest; once every part is open it is the current level. */
+  private balRef(): number {
     const l = this.level();
+    const f = this.st.sess.balRef;
+    return this.st.opened < this.st.units.length && f !== undefined ? Math.min(l, f) : l;
+  }
+  balanced(ref = this.level()): boolean {
+    const l = ref;
     return this.openSegs().every((s) => this.M(s.from, s.to) >= l - this.cfg.delta);
   }
   /** The open bars that keep the learned part unbalanced: lower bound under the level − δ. */
-  laggingBars(): number[] {
-    const thr = this.level() - this.cfg.delta;
+  laggingBars(ref = this.level()): number[] {
+    const thr = ref - this.cfg.delta;
     const out: number[] = [];
     for (let b = 0; b <= this.openEnd; b++) if (this.c(b) === b && this.L(b) < thr) out.push(b);
     return out;
@@ -642,7 +653,7 @@ export class Bps {
       return { k: 'tempoRuns', need: this.cfg.runStreak, done: Math.min(streak, this.cfg.runStreak - 1) };
     }
     const lvl = this.level();
-    const lag = this.laggingBars();
+    const lag = this.laggingBars(this.balRef());
     if (lag.length) {
       if (Number.isFinite(this.cfg.carryRuns) && lag.length <= this.cfg.carryBars && lvl >= this.cfg.eOpen + this.knobs.openShift)
         return { k: 'runs', need: this.cfg.carryRuns, done: Math.min(st.lagRuns ?? 0, this.cfg.carryRuns - 1) };
@@ -650,7 +661,8 @@ export class Bps {
       for (const b of lag) if (this.L(b) < this.L(b0)) b0 = b;
       const e = this.E(b0);
       // the condition is on the bar's lower bound; shown in its estimate's terms (the bound plus its current spread)
-      return { k: 'bar', bar: b0, need: bpmOf(lvl - this.cfg.delta + this.cfg.z * Math.sqrt(e.v)), now: bpmOf(e.mu) };
+      // measured against the session's frozen level: against the live level it rose with every clean run of the rest
+      return { k: 'bar', bar: b0, need: bpmOf(this.balRef() - this.cfg.delta + this.cfg.z * Math.sqrt(e.v)), now: bpmOf(e.mu) };
     }
     const need = this.cfg.eOpen + this.knobs.openShift;
     if (lvl < need) return { k: 'level', from: 0, to: this.openEnd, need: bpmOf(need), now: bpmOf(lvl) };
@@ -758,6 +770,7 @@ export class Bps {
     const lvl = this.level();
     st.opened++;
     st.sess.openedThisSession++;
+    delete st.sess.balRef;
     st.secsSinceOpen = 0;
     st.lagRuns = 0;
     st.stats.opens++;
@@ -770,7 +783,9 @@ export class Bps {
     const st = this.st;
     const kn = this.knobs;
     if (st.opened >= st.units.length || st.sess.openedThisSession >= kn.newMax) return;
-    if (this.balanced() && this.level() >= this.cfg.eOpen + kn.openShift) this.openUnit();
+    // opening is checked against the fixed reference (the gate line's target); practice still chases evenness at the
+    // current level (blocker, laggingBars default)
+    if (this.balanced(this.balRef()) && this.level() >= this.cfg.eOpen + kn.openShift) this.openUnit();
     else if (this.carryReady()) {
       // the lagging bars' segments are carried (+need, still visited every session) and the next unit opens
       const thr = this.level() - this.cfg.delta;
@@ -975,6 +990,7 @@ export class Bps {
   record(t: BpsTake, o: BpsOutcome): void {
     const st = this.st;
     const s = this.s;
+    if (st.sess.balRef === undefined) st.sess.balRef = this.level();
     st.takeNo++;
     s.elapsed += o.dur;
     st.secsSinceOpen += o.dur;
