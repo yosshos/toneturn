@@ -17,6 +17,7 @@ import { IMSLP_OMR_META } from './library/imslpOmr';
 import { CHORALE_META } from './library/chorales';
 import { SCAN_META } from './library/scanChecked';
 import { SCAN_CLASSICAL_META } from './library/scanClassical';
+import { SCAN_JAZZROOTS_META } from './library/scanJazzRoots';
 import { pieceInstrument } from '../engine/piece/instrument';
 
 const pd = (id: string) => {
@@ -67,6 +68,8 @@ export const LIBRARY_META: LibraryMeta[] = [
   ...SCAN_META,
   // the classical shelf (2026-12-09): more pieces and studies read from public-domain scans by hand (content/library/scanClassical.ts)
   ...SCAN_CLASSICAL_META,
+  // the jazz roots shelf (2026-12-10): first-edition scans the owner downloaded, read by hand (content/library/scanJazzRoots.ts)
+  ...SCAN_JAZZROOTS_META,
   // the guitar library (Beta): the Mutopia rows of docs/GUITAR-CATALOGUE-2026-12-02.md (owner OK 2026-12-03)
   ...GUITAR_META,
 ];
