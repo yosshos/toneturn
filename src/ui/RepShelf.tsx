@@ -8,7 +8,7 @@ import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { repertoireArea } from '../engine/progressView';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
-import { creditedTier, DELTA, repStateOf, type CharClass } from '../engine/piece/repState';
+import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
 import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
 import { teacherLine } from '../engine/piece/teacherMarks';
 import type { Piece } from '../engine/piece/score';
@@ -413,6 +413,18 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
   if (st.state === 'refresh') return { state: he ? 'מוכנה לרענון · נגינה קרה אחת, כ־5 דק׳' : 'Ready for a refresh · one cold run, about 5 min', short: he ? 'לרענון' : 'Refresh', kind: 'refresh', need: null };
   if (st.state === 'kept') return { state: [he ? 'נשמרת' : 'Kept', st.lastCold ? (he ? `נגינה קרה ${daysAgo(st.lastCold, lang, now)}` : `cold run ${daysAgo(st.lastCold, lang, now)}`) : null, levelPart].filter(Boolean).join(' · '), short, kind: 'kept', need: nextPart };
   return { state: [he ? 'נלמדה' : 'Learned', levelPart].join(' · '), short, kind: 'learned', need: nextPart };
+}
+
+/** §6 "After a run": the take that made the piece learned, or raised its credited level, says so in one line —
+ *  "Learned at ♩120 · Level 4 piece". Null when the take changed neither. */
+export function afterRunLine(before: Pick<RepState, 'state' | 'tierHW' | 'u'>, after: Pick<RepState, 'state' | 'tierHW' | 'u'>, target: number, lang: Lang): string | null {
+  if (after.u === null || after.state === 'learning') return null;
+  const newly = before.state === 'learning';
+  const rose = after.tierHW !== null && (before.tierHW ?? -1) < after.tierHW;
+  if (!newly && !rose) return null;
+  const bpm = `${LRI}♩${Math.round(after.u * target)}${PDI}`;
+  const lv = after.tierHW !== null && after.tierHW >= 1 ? after.tierHW : null;
+  return lang === 'he' ? `נלמדה ב־${bpm}${lv !== null ? ` · יצירה ב${levelWord(lv, 'he')}` : ''}` : `Learned at ${bpm}${lv !== null ? ` · ${levelWord(lv, 'en')} piece` : ''}`;
 }
 
 /** §6.1 (3): on a piece that fills nothing new, one soft line naming what the next level still needs (never a dialog). */

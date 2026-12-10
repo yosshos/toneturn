@@ -53,8 +53,8 @@ import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
-import { performanceRuns, type CharClass } from '../engine/piece/repState';
-import { catalogueText, clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
+import { performanceRuns, repStateOf, type CharClass } from '../engine/piece/repState';
+import { afterRunLine, catalogueText, clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
 import { timingOf } from '../engine/piece/teacherMarks';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
@@ -1427,12 +1427,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       const pl = L.length ? { ...out.plan, log: [...L.slice(0, -1), { ...L[L.length - 1], perf: true }] } : out.plan;
       const lastAt = pl.log[pl.log.length - 1]?.at;
       const pass = !!performanceRuns(pl, repCtx, round.u).find((x) => x.at === lastAt)?.pass;
-      const ln = pass ? (he ? `עליתם ל${levelWord(round.tier, lang)}` : `Promoted to ${levelWord(round.tier, lang)}`) : he ? 'לא הפעם — אפשר לנסות שוב אחרי עוד 3 ימי תרגול' : 'Not this time — try again after 3 more practice days';
+      // §6 "Performed: start to end, no stops"
+      const ln = pass ? (he ? `נוגנה מההתחלה עד הסוף, בלי עצירות · עליתם ל${levelWord(round.tier, lang)}` : `Performed start to end, no stops · promoted to ${levelWord(round.tier, lang)}`) : he ? 'לא הפעם — אפשר לנסות שוב אחרי עוד 3 ימי תרגול' : 'Not this time — try again after 3 more practice days';
       setRound(null);
       setRoundGo(false);
       return after(pl, out.flow, ln, { ...said, issue: pass ? null : out.why });
     }
-    after(out.plan, out.flow, fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)) });
+    // §6 "After a run": the take that made the piece learned (or raised its level) says so, in place of the coach's line
+    const learnedLn = afterRunLine(repStateOf(plan, repCtx), repStateOf(out.plan, repCtx), plan.target, lang);
+    after(out.plan, out.flow, learnedLn ?? fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)) });
   };
   const kindLabel = (t: Task) => (t.kind === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;

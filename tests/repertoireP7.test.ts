@@ -225,3 +225,18 @@ describe('estimateWhy (§6 "≈ Level N (estimated) · Why?")', () => {
     expect(estimateWhy({ ...fast, notes: [] }, 160)).toEqual([]);
   });
 });
+
+describe('afterRunLine (§6 "After a run")', () => {
+  it('names the learned tempo and the piece level once, and nothing when the take changed neither', async () => {
+    const { afterRunLine } = await import('../src/ui/RepShelf');
+    const before = { state: 'learning' as const, tierHW: null, u: null };
+    const after = { state: 'learned' as const, tierHW: 4, u: 1 };
+    const en = afterRunLine(before, after, 120, 'en')!;
+    expect(en).toContain('Learned at');
+    expect(en).toContain('120');
+    expect(en).toContain('Level 4');
+    expect(afterRunLine(before, after, 120, 'he')).toContain('נלמדה');
+    expect(afterRunLine(after, after, 120, 'en')).toBeNull();
+    expect(afterRunLine(before, before, 120, 'en')).toBeNull();
+  });
+});
