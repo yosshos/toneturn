@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.198.0',
+    date: '2026-12-10',
+    en: ['Challenges now adapt to you: how often depends on how the session goes and how fast you learn, how big depends on the tempo and how hard the music is', 'A missed challenge is graded: close means one more try a little slower, errors in a couple of bars become spot work, and it never costs anything', 'Advanced players are no longer held back: a clean take at a tempo counts right away, and a whole piece can open in one session', 'Repeated bars, written out or with repeat signs, are learned once and share their progress', 'The run tempo no longer starts over when new bars open; a teacher can switch challenges off for an assigned piece'],
+    he: ['האתגרים מותאמים אליך: כמה פעמים תלוי במהלך האימון ובקצב הלמידה, וכמה גדול תלוי בטמפו ובקושי של המוזיקה', 'אתגר שלא הצליח מקבל ציון: כמעט אומר עוד ניסיון קצת לאט יותר, טעויות בכמה תיבות הופכות לתרגול נקודתי, ואף פעם זה לא עולה כלום', 'נגנים מתקדמים כבר לא מעוכבים: טייק נקי בטמפו נחשב מיד, ויצירה שלמה יכולה להיפתח באימון אחד', 'תיבות חוזרות, כתובות במלואן או עם סימני חזרה, נלמדות פעם אחת וחולקות את ההתקדמות', 'טמפו הריצה לא מתחיל מחדש כשנפתחות תיבות חדשות; מורה יכול לכבות אתגרים ביצירה שהוא נותן'],
+  },
+  {
     version: '0.197.3',
     date: '2026-12-10',
     en: ['Challenge takes everywhere: now and then an announced faster take, one try, nothing to lose; a clean one raises your level', 'Drills: jump from a key session to the same exercise in all 12 keys, or from a topic to more in one key, and back', 'Drills: six more places where the tempo could stall are fixed; a lick that is ahead keeps climbing', 'Piece coach: earn a third part in a session, the run tempo remembers yesterday, a bar target never goes up', 'Listen to the passage tells you when it costs the reading credit; after a miss, listen to the bar as written and as played'],
