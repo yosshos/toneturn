@@ -1,5 +1,5 @@
 # SPEC — My song: import your own score (v1, 2026-12-09)
-Doc status: canonical — owner answered Q1–Q4 (the Owner answers section below overrides the v1 device-only stance); P1, P2 built (2026-12-10)
+Doc status: canonical — owner answered Q1–Q4 (the Owner answers section below overrides the v1 device-only stance); P1, P2, P6 built (2026-12-10)
 
 ## Owner answers 2026-12-09 (override v1's stance)
 
@@ -215,6 +215,8 @@ coach depends on. An honest "export MusicXML first" is better than a coach that 
 3. Export **MusicXML** (or .mxl) and import it here.
 
 Tool names are examples, not endorsements, and carry no links to scanned-score sites.
+
+**As built (P6, 2026-12-10, `ui/PdfGuide.tsx`).** Facts checked that day on the tools' own pages: Audiveris is open source (AGPL-3.0) for Windows, Linux and macOS, reads PDF and images and exports MusicXML (github.com/Audiveris/audiveris; its handbook's release notes); PlayScore 2 runs on iOS, Android and Windows, scans photos, images and PDFs, and exports MusicXML only with the Professional subscription (playscore.co, playscore.co/faq); Soundslice's scanner takes PDF and photos and exports MusicXML, full scans on the paid Plus plan, Free has 2 one-page trial scans a month (soundslice.com/sheet-music-scanner); MuseScore Studio is free and open source (GPL-3.0), opens MusicXML and exports it with File › Export (github.com/musescore/MuseScore; handbook.musescore.org). **Change from the text above:** MuseScore's PDF import could not be confirmed on an official page (only forum posts, musescore.org refuses automated fetches), so the page names MuseScore only to check, fix and export, not to scan. No prices are stated. The page opens when a PDF or photo is picked and from "PDF or photo? How to add it" under the add button, keeps itself across a reload, and its own add button takes the converted file. e2e/mysongP6.spec.ts.
 
 ### 3.4 Chords-only lead sheets
 

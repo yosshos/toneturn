@@ -486,7 +486,12 @@ button.mc-card:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .su-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 .su-row { display: grid; gap: 4px; font-size: 0.85rem; color: var(--ink-dim); }
 .su-row select { width: 100%; }
-.su-step input { width: 3.6em; text-align: center; font-weight: 700; font-size: 1rem; padding: 6px 4px; appearance: textfield; -moz-appearance: textfield; }
+/* the tempo row: at 390 two 48 px buttons and a 3.6em field were wider than the grid's column, so '+' sat on the card's
+   edge (P2 shots); smaller buttons and a field that gives way keep the row inside its column (min 130 px) */
+.su-row:has(> .su-step) { min-width: 0; }
+.su-step { display: flex; gap: 4px; min-width: 0; max-width: 100%; }
+:root:root .su-step .icon-btn { width: 40px; height: 40px; flex: none; }
+.su-step input { flex: 1 1 0; min-width: 0; width: auto; max-width: 4.2em; text-align: center; font-weight: 700; font-size: 1rem; padding: 6px 4px; appearance: textfield; -moz-appearance: textfield; }
 .su-step input::-webkit-inner-spin-button,
 .su-step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .su .pc-field { margin: 0; }

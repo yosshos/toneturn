@@ -104,7 +104,7 @@ test('my song library: rename and delete (en)', async ({ page }) => {
   await page.goto('/#/repertoire/recording');
   await page.locator('[data-ms-file]').setInputFiles({ name: 'groove.wav', mimeType: 'audio/wav', buffer: songWav() });
   await expect(page.locator('[data-my-song-practice="bass"]')).toBeVisible({ timeout: 90_000 });
-  await page.locator('.ms-screen .screen-head .icon-btn').click();
+  await page.locator('.ms-screen .screen-head .icon-btn[aria-label="Back"]').click();
   await expect(page.locator('[data-my-songs="1"]')).toBeVisible();
   expect(await overflow(page), 'library').toBeLessThanOrEqual(2);
   await page.locator('[data-ms-rename]').click();

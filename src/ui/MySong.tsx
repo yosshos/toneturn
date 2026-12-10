@@ -36,6 +36,7 @@ import { persistNoticeDue, persistNoticeShown, requestPersist } from '../storage
 import { backupName, buildBackup, restoreBackup } from '../storage/songBackup';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import { pieceInstOfCourse } from '../engine/registry';
+import { PdfGuide, PdfGuideLink } from './PdfGuide';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -97,6 +98,9 @@ export function MySongLibrary({ lang, course, onOpen, demo, onScoreFile, scores,
   const [low, setLow] = useState(false);
   const [edit, setEdit] = useState<{ id: string; name: string } | null>(null);
   const [ask, setAsk] = useState<SongMeta | null>(null);
+  // P6: the PDF / photo guide page (kept for a reload)
+  const [guide, setGuideState] = useState(() => sessionStorage.getItem(GUIDE_KEY) === '1');
+  const setGuide = (on: boolean) => (on ? sessionStorage.setItem(GUIDE_KEY, '1') : sessionStorage.removeItem(GUIDE_KEY), setGuideState(on));
   const reload = () => void songs.list().then(setList);
   useEffect(() => {
     reload();
@@ -129,10 +133,11 @@ export function MySongLibrary({ lang, course, onOpen, demo, onScoreFile, scores,
   const add = async (f: File | undefined) => {
     if (!f) return;
     setMsg(null);
-    // §2: one import button: a score goes to the import page, a PDF or photo gets the export line, audio stays here
+    setGuide(false);
+    // §2: one import button: a score goes to the import page, a PDF or photo opens the guide page (P6), audio stays here
     const kind = fileKind(f.name, f.type);
     if (kind === 'score') return onScoreFile ? onScoreFile(f) : setMsg(MS.scoreHere);
-    if (kind === 'pdf') return setMsg(MS.pdf);
+    if (kind === 'pdf') return setGuide(true);
     if (kind === 'backup' || (kind === 'unknown' && onScoreFile)) return setMsg(MS.unknown);
     if (f.size > MAX_FILE_BYTES) return setMsg(MS.tooBig);
     setBusy({ label: MS.decoding, pct: 0 });
@@ -178,6 +183,7 @@ export function MySongLibrary({ lang, course, onOpen, demo, onScoreFile, scores,
   };
 
   const any = onScoreFile !== undefined;
+  if (guide && !busy) return <PdfGuide lang={lang} onBack={() => setGuide(false)} onFile={(f) => void add(f)} />;
   return (
     <section className="ms-lib" data-my-songs={list?.length ?? -1}>
       {!any && <h2>{L(MS.library)}</h2>}
@@ -251,6 +257,7 @@ export function MySongLibrary({ lang, course, onOpen, demo, onScoreFile, scores,
             <input type="file" accept={any ? DEVICE_ACCEPT : 'audio/*'} className="sr-only" onChange={(e) => (void add(e.target.files?.[0]), (e.target.value = ''))} data-ms-file="1" />
           </label>
           <p className="field-hint">{any ? <FormatsHint lang={lang} /> : L(MS.addHint)}</p>
+          {any && <PdfGuideLink lang={lang} onOpen={() => setGuide(true)} />}
           {any && <p className="field-hint ms-legal" data-ms-legal="1">{L(MS.legal)}</p>}
           {SIMULATED && demo && (
             <button
@@ -269,6 +276,8 @@ export function MySongLibrary({ lang, course, onOpen, demo, onScoreFile, scores,
     </section>
   );
 }
+
+const GUIDE_KEY = 'toneturn-ms-pdf-guide';
 
 /** "A recording, or a score: MusicXML, MXL or MIDI." with each format name isolated (the Hebrew line keeps its order). */
 function FormatsHint({ lang }: { lang: Lang }) {
