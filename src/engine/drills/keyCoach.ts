@@ -897,6 +897,18 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
   // left at and the item's last take — at its note value. The expected-step notch (the spiral's `atNps`, returnBpm) plus
   // the snap to the mark below lost two to three marks, and a 3-take visit climbing one mark a take came back to the same
   // ♩40 → ♩44 every round.
+  // owner 2026-12-10 (drills no-stall rec 2): a rotating rung (cadence voicings, broken-chord patterns) gives each item one
+  // take a round — its own raised tempo (#6, itemPulse) is where it comes back, with no notch: the notch is for a visit
+  // that climbs one item (with it the voicing walked down a mark every visit, ♩60 → 58 → 56)
+  const rl = fam.levels[step];
+  const own = inf(rl).code === 'run' && rl.specs.length > 1 ? ks.itemPulse[stageDrill(rl, spec).itemId] : undefined;
+  if (own) {
+    enter(fam, c, step, items, spec, { nps: own.nps, per: own.per, known: true });
+    // (its items were met on the first visit: every clean take now raises its own item's tempo)
+    ks.meet = Math.max(ks.meet, rl.specs.length - 1);
+    ks.free = false;
+    return;
+  }
   const per = L.per === 3 ? 2 : L.per;
   const played = ks.lastBy[capKeyOf(stageDrill(fam.levels[step], spec), inf(fam.levels[step]))] || L.nps;
   // (left in triplets: their ♩ in eighths falls between marks — the mark under it is already the step back)

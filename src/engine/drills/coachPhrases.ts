@@ -81,6 +81,8 @@ export const PHRASES = {
   warmUp80: { en: 'Warm-up at 80 %.', he: 'חימום ב־80 אחוז.' },
   warmAgain: { en: 'The warm-up again, a little slower.', he: 'שוב החימום, קצת לאט יותר.' },
   lastTempo: { en: "Now at last time's tempo.", he: 'עכשיו בטמפו של הפעם הקודמת.' },
+  // owner 2026-12-10 (drills no-stall rec 6): the take's condition line while the measuring take is played
+  measureTake: { en: "Measuring take at last time's tempo", he: 'טייק מדידה בקצב של הפעם הקודמת' },
   done: { en: "That's the session.", he: 'זה הסשן.' },
   position: { en: 'One position.', he: 'מצב אחד.' },
   positions: { en: 'Two positions joined.', he: 'שני מצבים מחוברים.' },
@@ -322,8 +324,8 @@ export const RUN_LINES = {
 /** The tempo ladder's message after a take (ladder.ts applyTake). */
 export const LADDER_LINES = {
   levelTempo: (goal: number) => T(`Level tempo reached: ♩ ${goal}`, `הגעתם לטמפו של השלב: ♩ ${goal}`),
-  raised: (at: number, goal: number) => T(`3 clean at ♩ ${at} → ♩ ${goal}`, `3 נקיים ב-♩ ${at} → ♩ ${goal}`),
-  cleanCount: (k: number, at: number) => T(`Clean ${k}/3 at ♩ ${at}`, `נקי ${k}/3 ב-♩ ${at}`),
+  raised: (at: number, goal: number, n = 3) => T(`${n} clean at ♩ ${at} → ♩ ${goal}`, `${n} נקיים ב-♩ ${at} → ♩ ${goal}`),
+  cleanCount: (k: number, at: number, n = 3) => T(`Clean ${k}/${n} at ♩ ${at}`, `נקי ${k}/${n} ב-♩ ${at}`),
   cleanUnder: (at: number, goal: number) => T(`Clean at ♩ ${at} — today's goal ♩ ${goal}`, `נקי ב-♩ ${at} — היעד היום ♩ ${goal}`),
   backToClean: (goal: number) => T(`Back to ♩ ${goal}, your clean tempo — then climb again`, `חוזרים ל-♩ ${goal}, הטמפו הנקי — ומטפסים שוב`),
   twoMisses: (goal: number) => T(`Two misses — down to ♩ ${goal}, then climb again`, `שתי החמצות — יורדים ל-♩ ${goal} ומטפסים שוב`),

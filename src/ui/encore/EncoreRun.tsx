@@ -9,7 +9,7 @@ import type { Drill, ItemState, PlayedNote, TakeMetrics } from '../../engine/dri
 import { withDiag } from '../../engine/diagnose';
 import { shadowDiag } from '../diagSite';
 import { defaultChannel } from '../../engine/drills/channel';
-import { newItem, type LadderResult } from '../../engine/drills/ladder';
+import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../../engine/drills/ladder';
 import { applyDrillTake } from '../../engine/drills/exerciseGroup';
 import { QUARTERS_BPM, skipRubato, withStageTake } from '../../engine/drills/rubato';
 import { passCents } from '../../engine/vocal';
@@ -119,7 +119,7 @@ export function EncoreRun({
     let lad: LadderResult | null = null;
     let next: ItemState;
     if (st === 'tempo') {
-      lad = applyDrillTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec) });
+      lad = applyDrillTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER });
       next = lad.state;
       const nb = newBestOf(st0.cleanBpm, next.cleanBpm, m.verdict === 'clean');
       if (nb) setBest(nb);

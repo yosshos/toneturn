@@ -37,6 +37,15 @@ export interface SpiralSlot {
   spec?: number;
   /** Passed in this session (it leaves the rotation). */
   done?: boolean;
+  /** Owner 2026-12-10 (drills no-stall rec 3): the climb step the coach last made on this slot (♩, its own note value) —
+   *  a return's notch is never bigger than it. */
+  step?: number;
+  /** The slot's last timed take was not clean (a return then never opens above where it left). */
+  missed?: boolean;
+  /** Owner 2026-12-10 (rec 4, flat items): per item of the slot (its spec), the visits with a clean take at its target
+   *  (`v`: the visit counted last) and the tempo one step above that target — from the second such visit on, a return to
+   *  that item opens there. */
+  tgt?: Record<number, { n: number; v: number; over: number }>;
 }
 
 export interface Spiral {
@@ -75,10 +84,51 @@ export const SPIRAL_MARKS = [40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66,
  * mark at least 2 ♩ below it (♩69 → ♩66), as the key session re-enters (keyCoach, owner 2026-12-06: tempo never resets
  * on switching). Below the marks: 2 ♩ down. The note value is the slot's own (the ♩ is already in it).
  */
-export function returnBpm(at: number, _npb = 1): number {
+export function returnBpm(at: number, _npb = 1, step?: number): number {
   let m = 0;
   for (const x of SPIRAL_MARKS) if (x <= at - 2 + 1e-9) m = x;
-  return Math.max(30, m || Math.round(at) - 2);
+  const mark = Math.max(30, m || Math.round(at) - 2);
+  // owner 2026-12-10 (drills no-stall rec 3): the notch is never bigger than the climb step at that tempo — near the best
+  // the climb steps ≈ 2 ♩ while a mark is ≈ 4 %, and a 2–3-take visit ended under the one before (A7 left hand ♩79 → 78 → 76)
+  if (step !== undefined && step > 0) return Math.max(mark, Math.min(Math.round(at) - 1, Math.floor(at - step + 1e-9)));
+  return mark;
+}
+
+/** The tempo a return to slot `x` opens at: a notch under where it left (returnBpm, the notch no bigger than its climb
+ *  step); a slot clean at its target on two visits (and not missed since) opens one step above that target (rec 4). */
+export function slotReturnBpm(x: SpiralSlot): number | undefined {
+  if (x.at === undefined) return undefined;
+  const back = returnBpm(x.at, x.npb ?? 1, x.step);
+  const t = x.tgt?.[x.spec ?? 0];
+  return t && t.n >= 2 && !x.missed ? Math.max(back, t.over) : back;
+}
+
+/**
+ * After a take, what the coach knows of the current slot that the planner does not (owner 2026-12-10): the climb step it
+ * just made (♩, 0 = none), whether the timed take was clean, and — clean at the slot's target — the tempo one step above
+ * that target (`over`). Counted once per visit.
+ */
+export function spiralNote(s0: Spiral, id: string, o: { timed: boolean; clean: boolean; spec: number; step?: number; over?: number }): Spiral {
+  const s = copy(s0);
+  const x = slotOf(s, id);
+  if (!x || !o.timed) return s;
+  x.missed = !o.clean;
+  if (o.step !== undefined && o.step > 0) x.step = o.step;
+  const t = x.tgt?.[o.spec];
+  if (o.clean && o.over !== undefined && t?.v !== x.visits) x.tgt = { ...x.tgt, [o.spec]: { n: (t?.n ?? 0) + 1, v: x.visits, over: o.over } };
+  return s;
+}
+
+/** A clean challenge on slot `id` (owner 2026-12-10, rec 1): where that slot left off is the challenge's tempo — the
+ *  return still comes back a notch under it. */
+export function spiralChallenge(s0: Spiral, id: string, at: number, npb: number): Spiral {
+  const s = copy(s0);
+  const x = slotOf(s, id);
+  if (!x) return s;
+  x.at = Math.max(x.at ?? 0, at);
+  x.npb = npb;
+  x.missed = false;
+  return s;
 }
 
 /** Which slots may be played now (the key axis: a harmonised rung waits for the scale's A-3; a rung finished today is out). */
@@ -121,7 +171,8 @@ function moveTo(s: Spiral, id: string): SpiralMove {
   s.cur = id;
   s.visitTakes = 0;
   s.visitClean = 0;
-  return { s, move: id, ...(x.at !== undefined ? { at: returnBpm(x.at, x.npb ?? 1) } : {}), ...(x.spec !== undefined ? { spec: x.spec } : {}) };
+  const at = slotReturnBpm(x);
+  return { s, move: id, ...(at !== undefined ? { at } : {}), ...(x.spec !== undefined ? { spec: x.spec } : {}) };
 }
 
 /**

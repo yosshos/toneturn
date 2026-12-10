@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, levelKeys, specDrills } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
-import { applyTake, COLD_GAP_MS, itemPass, newItem, RECORD_MIN } from '../src/engine/drills/ladder';
+import { applyTake, COLD_GAP_MS, itemPass, ladderStep, newItem, RECORD_MIN } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { distinctKeys, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
@@ -238,14 +238,28 @@ describe('the spiral, one planner on both axes: entering from By key, By topic a
         const last = new Map<string, number>();
         let prev = '';
         let returns = 0;
-        for (const r of work) {
-          const k = slotOf(e, r);
+        const workSet = new Set(work);
+        for (const r of rows) {
           const id = r.t.drill.itemId;
+          // owner 2026-12-10 (drills no-stall rec 1): a clean challenge sets where the key left off — the return comes a notch
+          // under it
+          if (r.t.challenge && r.v === 'clean' && r.t.stage === null) {
+            last.set(id, Math.max(last.get(id) ?? 0, r.nps));
+            continue;
+          }
+          if (!workSet.has(r)) continue;
+          const k = slotOf(e, r);
           const nps = r.nps;
-          if (k !== prev && last.has(id)) {
+          // rec 2: a rotating rung's item (one take a round) comes back at its own raised tempo, no notch
+          const rotating = r.t.level.stage?.code === 'run' && r.t.level.specs.length > 1;
+          // rec 4: an item clean at its target on two visits opens its next visit one step above the target
+          const tgt = (itemTargetBpm(r.t.drill) * notesPerBeat(r.t.drill)) / 60;
+          const over = ((Math.round(itemTargetBpm(r.t.drill)) + ladderStep(itemTargetBpm(r.t.drill))) * notesPerBeat(r.t.drill)) / 60;
+          const flatOk = (last.get(id) ?? 0) >= tgt * 0.99 && nps <= over + 1e-6;
+          if (k !== prev && last.has(id) && !rotating && !flatOk) {
             returns++;
             expect(nps, `${e} ${p}: back to ${id} at ${nps.toFixed(2)} nps after ${last.get(id)!.toFixed(2)}`).toBeLessThan(last.get(id)! + 1e-6);
-          }
+          } else if (k !== prev && last.has(id)) returns++;
           last.set(id, nps);
           prev = k;
         }
@@ -469,6 +483,7 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     const day = (n: number) => t0 + n * 86_400_000;
     let item = '';
     let passedOn = -1;
+    let by: string | undefined;
     const starts: string[] = [];
     for (let n = 0; n <= RECORD_MIN + COLD_SLACK && passedOn < 0; n++) {
       const rows = session(f, items, () => 'clean', 48, { ...NOGATE, minutes: 24 }, day(n));
@@ -486,7 +501,11 @@ describe('cold check: a learner practising daily, the same start key, clean ever
         expect((st.measAt ?? '').slice(0, 10) === dayOf(day(n)) || !!st.cold?.some((x) => x.at.slice(0, 10) === dayOf(day(n))), `day ${n}: ${item} not measured`).toBe(true);
       }
       const st = items[item];
-      if (st && itemPass(st, st.targetBpm ?? 0, st.targetBpm ?? 0).target) passedOn = n;
+      const ps = st ? itemPass(st, st.targetBpm ?? 0, st.targetBpm ?? 0) : null;
+      if (ps?.target) {
+        passedOn = n;
+        by = ps.by;
+      }
     }
     // owner 2026-12-09 (the pass rule): passed = ≥ RECORD_MIN independent checks (rested ≥ 8 h, ≥ 20 h apart; 3 since the
     // owner's final call that day, was 4) at ≥ 95 % of the target after the session it was first reached in, two clean in
@@ -495,7 +514,9 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     // Every day's measuring take is a check, the warmed-up ones too: the declared warm-up stays ≤ 80 % of it (warmUp.ts
     // warmUnder; above WARM_EXCUSE_SHARE it was no check, and the record grew only on the days the rotating start key
     // skipped the warm-up). Was: day 2–7 under the 2-day rule.
-    expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(RECORD_MIN);
+    // (owner 2026-12-08, the margin rule: a cold take at ≥ MARGIN_SHARE × the target passes in one session — since the
+    // clean challenge sets where the key left off, owner 2026-12-10 rec 1, an always-clean learner climbs there: by margin)
+    expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(by === 'margin' ? 1 : RECORD_MIN);
     expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(RECORD_MIN + COLD_SLACK);
   }
   it('topic run: the start key opens with the measuring take each day, records a cold take, and the item passes by day RECORD_MIN to RECORD_MIN + COLD_SLACK', () => {
