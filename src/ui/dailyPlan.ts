@@ -58,7 +58,7 @@ import { VOICE_FAMILIES, vocalLevelByRef, voiceLevelUnlocked, voicePractised } f
 import { VOICE_GAME_AXIS, voiceAxisOf, voicePathRating, voiceTierOf } from '../engine/voiceTier';
 import { sourcesFromRows } from '../engine/axisWrite';
 import { courseAreas, courseView, type AreaRow } from '../engine/progressView';
-import { sourcesOf } from './courseProgress';
+import { readingTierOf, sourcesOf } from './courseProgress';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { axisOf as voiceAxisDef } from '../engine/axes';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
@@ -355,8 +355,11 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
   // the sight dose (DA §7): today's one fresh reading item; the area is coverable only with one
-  const sight = sightForToday((c.s as { sightDose?: StoredSight | null }).sightDose, { instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]], key: week ? (week.group === 'minor' ? (week.root + 3) % 12 : week.root) : null, day: c.day });
-  const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf({ instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]] })), learner, ctx('dose.sight')).ok;
+  // SPEC-REPERTOIRE-READING §4.3: the dose reads at the current Reading tier and one above, 2:1
+  const readTier = readingTierOf(c.course, c.items, Date.parse(`${c.day}T12:00:00Z`));
+  const sightOpts = { instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]], tier: readTier, key: week ? (week.group === 'minor' ? (week.root + 3) % 12 : week.root) : null, day: c.day };
+  const sight = sightForToday((c.s as { sightDose?: StoredSight | null }).sightDose, sightOpts);
+  const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf(sightOpts)), learner, ctx('dose.sight')).ok;
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
   const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
   const improvMode = focus.main === 'classical' ? 'repertoire' : 'improv';

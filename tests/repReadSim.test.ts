@@ -185,10 +185,11 @@ describe('§7.2 targets (measured)', () => {
     expect(Math.abs(a.bias)).toBeLessThanOrEqual(0.5);
     expect(a.nullShare).toBe(0);
   });
-  // full scale: 98 % of typical learners have no Reading level after 16 weeks (196/200); ρ(null=−1) 0.21. The daily sight
-  // dose serves ONE excerpt from ONE k-read level (below the drill ladder's current level), the rank needs ≥ 3 distinct
-  // levels in range; §4.3's dose (current tier + one above, 2:1) is not built (finding A).
-  it.fails('typical: Reading tracks too, Spearman ≥ 0.85 with at most 10 % null (full scale: 98 % null)', () => {
+  // full scale: 40 % of typical learners have no Reading level after 16 weeks (79/200; 98 % before §4.3's dose was built,
+  // 2026-12-10); ρ(non-null) 0.85, ρ(null=−1) 0.79, bias −2.84. The dose now reads at the current tier and one above, 2:1
+  // (channelPlan `tieredSight`); one read a day over 4–6 days a week still leaves many learners short of READING_PASS
+  // (≥ 8 fresh attempts per level, on ≥ 3 sessions, clean well above 0.6) at ≥ 3 levels in 16 weeks.
+  it.fails('typical: Reading tracks too, Spearman ≥ 0.85 with at most 10 % null (full scale: 40 % null)', () => {
     const b = track(of('typical'), 'read');
     expect(b.nullShare).toBeLessThanOrEqual(0.1);
     expect(b.rho!).toBeGreaterThanOrEqual(0.85);
@@ -210,8 +211,8 @@ describe('§7.2 targets (measured)', () => {
       expect(r.missing ?? []).toContain('character');
     }
   });
-  // full scale: 0/20 readers (8 fresh reads a day) have a Reading level: the same one-level dose (finding A)
-  it.fails('reads a lot, plays few pieces: Reading rises (full scale: 0/20 with a level)', () => {
+  // full scale: 15/20 readers (8 fresh reads a day) have a Reading level (0/20 before §4.3's dose, 2026-12-10)
+  it('reads a lot, plays few pieces: Reading rises (full scale: 15/20 with a level)', () => {
     expect(of('reader').filter((r) => r.read !== null).length).toBeGreaterThan(of('reader').length / 2);
   });
   it('upload gamer: Repertoire never above true skill + 1 (full scale: rep − floor(true) in [−4, 0])', () => {

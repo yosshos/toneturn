@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { familyById, levelKeys } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
-import { saltedSight, sightDrill, READING_FAMILY } from '../src/engine/channelPlan';
+import { saltedSight, sightDrill, sightLevelOf, READING_FAMILY } from '../src/engine/channelPlan';
+import { readingTierOfDrill } from '../src/engine/measure/readingTier';
 import { DEFAULT_DRILL_SETTINGS, type ItemState } from '../src/engine/drills/types';
 
 const order = DEFAULT_DRILL_SETTINGS.keyOrder;
@@ -55,3 +56,39 @@ describe('C5 the salt', () => {
     expect(d!.itemId).toMatch(/sd\d+/);
   });
 });
+
+describe('SPEC-REPERTOIRE-READING §4.3: the dose reads fresh excerpts at the current reading tier and one above, 2:1', () => {
+  const dayOf = (i: number) => new Date(Date.UTC(2027, 0, 4 + i, 12)).toISOString().slice(0, 10);
+  const di = (day: string) => Math.floor(Date.parse(`${day}T12:00:00Z`) / 86400000);
+  for (const inst of ['piano', 'guitar', 'bass', 'drums'] as const)
+    it(`${inst}: tier 3 → over 30 days a fresh excerpt every day, at its §3.3 reading tier 3 (two days in three) and never lower on the third (one above, where the family has it)`, () => {
+      const levels = new Set<string>();
+      let exact = 0;
+      const lo: number[] = [];
+      const hi: number[] = [];
+      for (let i = 0; i < 30; i++) {
+        const day = dayOf(i);
+        const d = sightDrill({ instrument: inst, items: {}, order, tier: 3, key: null, day })!;
+        expect(d).not.toBeNull();
+        const lv = sightLevelOf({ instrument: inst, items: {}, order, tier: 3, key: null, day })!;
+        expect(d.spec.family).toBe(READING_FAMILY[inst]);
+        levels.add(lv.id);
+        const want = di(day) % 3 === 2 ? 4 : 3;
+        const rt = readingTierOfDrill(d, inst);
+        if (rt === want && want === 3) exact++;
+        (want === 4 ? hi : lo).push(rt);
+      }
+      expect(hi.length).toBe(10);
+      expect(exact).toBeGreaterThanOrEqual(18);
+      expect(Math.min(...hi)).toBeGreaterThanOrEqual(Math.max(...lo));
+      expect(levels.size).toBeGreaterThanOrEqual(inst === 'piano' ? 3 : 2);
+    });
+  it('a played excerpt is never served again the same day; no tier given (the level test sight check) = one below the ladder', () => {
+    const day = dayOf(0);
+    const a = sightDrill({ instrument: 'piano', items: {}, order, tier: 2, key: null, day })!;
+    const items = { [a.itemId]: { itemId: a.itemId, family: a.spec.family, key: a.spec.key, takes: 1 } as unknown as ItemState };
+    expect(sightDrill({ instrument: 'piano', items, order, tier: 2, key: null, day })!.itemId).not.toBe(a.itemId);
+    expect(sightLevelOf({ instrument: 'piano', items: {}, order, start: 5 })!.id).toBe('k-read-4');
+  });
+});
+

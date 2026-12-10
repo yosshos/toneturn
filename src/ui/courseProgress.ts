@@ -5,7 +5,7 @@
 // today's items, the Ear §3.6 interim, no level-up moment).
 
 import { useMemo } from 'react';
-import { courseView, type CourseViewModel, type ProgressSources } from '../engine/progressView';
+import { courseView, readingArea, type CourseViewModel, type ProgressSources } from '../engine/progressView';
 import { courseLevelsPayload, type AreaRec } from '../engine/progressModel';
 import type { AxisStore, EarRoundStore, EarTrialStore, LevelUpLog } from '../engine/progressSources';
 import type { CourseId } from '../engine/courses';
@@ -35,6 +35,16 @@ export const progressStores = (): ProgressStores => STORES;
 /** The sources of one course from the synced progress and the registered stores. */
 export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): ProgressSources {
   return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...STORES };
+}
+
+/** The course's current Reading tier: the Sight-reading row's level (progressView `readingArea`, the registered stores);
+ *  null = not measured yet. The daily sight dose reads at this tier and one above (SPEC-REPERTOIRE-READING §4.3). */
+export function readingTierOf(course: CourseId, items: Progress['drillItems'], now?: number): number | null {
+  try {
+    return readingArea(course, { ...STORES, items: items ?? {}, ...(now !== undefined ? { now } : {}) })?.level ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** One course's view model, memoised on the stores it reads. */

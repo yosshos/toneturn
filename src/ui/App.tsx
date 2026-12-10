@@ -119,7 +119,7 @@ import type { DomainId } from '../engine/rating';
 import { adaptPlacement, placementLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
 import { loadRunRungs } from './runRungStore';
 import { SkillMap } from './SkillMap';
-import { courseLevelsOf, courseLevelsPayloadOf } from './courseProgress';
+import { courseLevelsOf, courseLevelsPayloadOf, readingTierOf } from './courseProgress';
 import { NickPrompt } from './Profile';
 import { shortName } from '../engine/pathNames';
 import { MicIcon } from './bits';
@@ -4559,7 +4559,7 @@ export function App() {
     } else if (tg.kind === 'family' && tg.sight && inst) {
       // the new daily workout's Sight-reading: today's one fresh reading item (channelPlan sightForToday)
       const wk = dayKeyIfKept(inst, `${today}T12:00:00`);
-      const sd = sightForToday(s.sightDose, { instrument: inst, items, order: ds.keyOrder, start: startsNow()[READING_FAMILY[inst]], key: wk ? improvRootOf(wk) : null, day: today });
+      const sd = sightForToday(s.sightDose, { instrument: inst, items, order: ds.keyOrder, start: startsNow()[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: wk ? improvRootOf(wk) : null, day: today });
       if (sd?.keep) updateSettings({ sightDose: sd.keep });
       if (sd) queue = [sd.drill];
     } else if (tg.kind === 'family' && tg.levels) {
