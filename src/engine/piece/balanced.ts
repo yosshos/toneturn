@@ -14,7 +14,7 @@
 
 import type { Piece } from './score';
 import { canonOf } from '../practice/material';
-import { Bps, BPS_TUNED, CANON_V, canonFor, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
+import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
 import { floorOf, repClean, withFloors, type Chunk, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
@@ -166,9 +166,19 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
  * Pure and idempotent: returns the same state when nothing changes.
  */
 export function canonMigrate(st0: BpsState, p: Piece): BpsState {
-  const fresh = (st0.canonV ?? 1) < CANON_V;
+  // the whole open part's run ladder stored under its bar range (before SPEC-PRACTICE-LOOP §3.5) is the whole ladder `W`
+  const end0 = st0.units[st0.opened - 1]?.to;
+  const ranged = st0.sess.ladder?.[`0-${end0}`];
+  const relad = !!ranged && !st0.sess.ladder?.[WHOLE];
+  const fresh = (st0.canonV ?? 1) < CANON_V || relad;
   const st = fresh ? cloneBps(st0) : st0;
-  if (fresh) {
+  if (relad) {
+    const lad = { ...st.sess.ladder };
+    delete lad[`0-${end0}`];
+    lad[WHOLE] = { ...ranged!, earn: ranged!.streak, to: end0 };
+    st.sess = { ...st.sess, ladder: lad };
+  }
+  if ((st0.canonV ?? 1) < CANON_V) {
     const n = st.nBars;
     const oldC = (b: number) => st0.canon?.[b] ?? b;
     const fit = canonOf(p);
