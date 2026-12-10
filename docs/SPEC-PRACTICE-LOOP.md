@@ -1,6 +1,6 @@
 # SPEC-PRACTICE-LOOP v1.3: one practice loop for every module that practises material at a tempo
 
-Doc status: canonical — draft for owner review: one state model, one tempo model, one priority order and one material identity for the piece coach, drills By key and By topic, the daily workout, licks, Encore, jazz progressions, level-test takes, voice and guitar; owner answered 12 questions (Q1, Q2, Q4 rejected: v1.1 makes the challenge adaptive for every module); v1.2 weights the challenge's size by the starting speed and the complexity and audits every other factor (30 listed), 13 questions open on the challenge; v1.3 adds the learner's own tempo (§3.7, owner-approved, being built) (2026-12-10)
+Doc status: canonical — draft for owner review: one state model, one tempo model, one priority order and one material identity for the piece coach, drills By key and By topic, the daily workout, licks, Encore, jazz progressions, level-test takes, voice and guitar; owner answered 12 questions (Q1, Q2, Q4 rejected: v1.1 makes the challenge adaptive for every module); v1.2 weights the challenge's size by the starting speed and the complexity and audits every other factor (30 listed), 13 questions open on the challenge; v1.3 adds the learner's own tempo (§3.7, owner-approved, built) (2026-12-10)
 
 **Why this spec exists.** On 2026-12-10 the owner said: "maybe the piece coach algorithm isn't defined to the end, and that's why all these errors keep happening". Later the same day he added: "We try to unify as much as possible. I don't want one mechanism for licks, another for pieces, and a third for jazz chord progressions. Everything must sit on the same idea and the same algorithm, maybe with some variables by context."
 
@@ -612,7 +612,7 @@ The owner asked that no parameter be missing. Each plausible factor is listed he
 
 ### 3.7 Own tempo (owner 2026-12-10, v1.3)
 
-**The control.** One shared `− ♩ +` control (`src/ui/OwnTempo.tsx`) in every module that climbs a tempo: pieces, By key, By topic, the daily workout, licks and Encore. It is used between takes, never during one. Each tap moves one metronome mark (the Maelzel marks, `MAELZEL`). The choice is kept as a number of marks above (+) or below (−) the coach's ask, so it follows the coach as the coach moves, and it holds across items and keys. It persists, take after take and across a reload, until the learner taps "Coach's tempo". Hands-free keeps working: no click is needed between takes. The ♩ is written with the shared `tempoMark`.
+**The control.** One shared `− ♩ +` control (`src/ui/OwnTempo.tsx`) in every module that climbs a tempo: pieces, By key, By topic, the daily workout, licks and Encore. It is used between takes, never during one. Each tap moves one metronome mark (the Maelzel marks, `MAELZEL`, carried on past ♩208 in steps of 8: `OWN_GRID` — fast pieces and the key session's note values ask over the dial's top). The choice is kept as a number of marks above (+) or below (−) the coach's ask, so it follows the coach as the coach moves, and it holds across items and keys. It persists, take after take and across a reload, until the learner taps "Coach's tempo". Hands-free keeps working: no click is needed between takes. The ♩ is written with the shared `tempoMark`.
 
 **One engine path** (`src/engine/challenge.ts`, `ownResolve`): the coach's ask, the marks and the module's target give the take's tempo and its kind.
 
@@ -633,7 +633,9 @@ The owner asked that no parameter be missing. Each plausible factor is listed he
 
 **The log and the calibration hook.** Every take at an own tempo is logged, chosen against suggested, in the challenge memory of the learner-rate book (`~chal`, `own`: at most 200, synced and merged like the episode log; no new table). A faster take is also an episode in `chalMem.log`, marked `own`, whose aimed chance is the evidence's own prediction at that tempo (`p = σ((μ − u)/w_eff)`). β moves by the spec's step after it: `β ← clamp(β + 0.2·(y − p), ±0.15)`. So a learner who keeps raising the tempo and holds it gets bigger coach challenges; one who keeps raising it and misses gets smaller ones. Bounded as §3.6.4.
 
-**Invariants (the no-stall sweeps):** O1 an own faster tempo never lowers any estimate; O2 an own slower tempo never raises a level or passes; O3 the cap holds; O4 the choice persists across takes and resets on "Coach's tempo"; O5 an expert who uses their own tempo reaches the target no slower than without it.
+A part of a piece may still open after a slower take: the opening reads the evidence from before it (an opening already due is not the slow take's own).
+
+**Invariants (the no-stall sweeps; `tests/pieceNoStall.test.ts`, `tests/drillsNoStall.test.ts`; one control and one resolver per module: `tests/challengeEverywhere.test.ts` C4–C5):** O1 an own faster tempo never lowers any estimate; O2 an own slower tempo never raises a level or passes; O3 the cap holds; O4 the choice persists across takes and resets on "Coach's tempo"; O5 an expert who uses their own tempo (up to what they play clean) reaches the target no slower than without it.
 
 ## 4. Opening new material (one rule, every module)
 
