@@ -126,6 +126,10 @@ export interface BpsConfig {
    *  (BpsState.canon) — a later pass of a written bar shares its estimate, a unit of later passes only opens with its
    *  originals at once (never new material, never a visit of its own), and every count is in written bars. */
   writtenBars: boolean;
+  /** Owner 2026-12-10 (approved): a part past the session's `newMax` is earned — every open bar at the session's goal (its
+   *  lower bound within δ of it, the balance tolerance) and the last `earnRuns` runs of the whole open part clean. Each
+   *  further part needs the same proof again (Infinity = off). */
+  earnRuns: number;
 }
 
 /** §2.8 exactly as written (the simulation's B-doc). */
@@ -170,6 +174,7 @@ export const BPS_DOC: BpsConfig = {
   runStreak: 2,
   prevSessionLast: false,
   writtenBars: false,
+  earnRuns: Infinity,
 };
 
 /** The tuned defaults (§6.5) + the owner's defaults of 2026-12-08 (§5: the cap at ~80 % of the target until every phrase
@@ -199,6 +204,8 @@ export const BPS_TUNED: BpsConfig = {
   runStreak: 2,
   prevSessionLast: true,
   writtenBars: true,
+  // owner 2026-12-10: a part past newMax, earned (every open bar at the goal + 2 clean whole runs)
+  earnRuns: 2,
 };
 
 /** Why this take (the one reason line on the piece screen). */
@@ -234,8 +241,12 @@ export type BpsGate =
   | { k: 'runs'; need: number; done: number }
   /** The learned part (bars from–to) must reach `need` reliably (now `now`). */
   | { k: 'level'; from: number; to: number; need: number; now: number }
-  /** Ready: the session's new-unit cap was reached. */
+  /** Ready: the session's new-unit cap was reached (with the earned part off). */
   | { k: 'nextSession' }
+  /** The session's share of new parts is used; one more is earned (BpsConfig.earnRuns): every open bar at `need` (the
+   *  weakest short of it: `bar`, its estimate `now`; null = every bar there) and `runs` clean runs in a row of bars
+   *  from–to, the whole open part (`done` so far). */
+  | { k: 'earn'; bar: number | null; need: number; now: number; from: number; to: number; runs: number; done: number }
   /** The level is reached and this session may still open a part: the next take brings the new bars. */
   | { k: 'openNow' }
   /** Every part open: the run tempo rises after `need` clean runs in a row (`done` so far) … */
@@ -319,6 +330,8 @@ export interface BpsStats {
   forcedOpens: number;
   /** Openings by the carry rule (one weak bar carried). */
   carryOpens?: number;
+  /** Openings past the session's newMax, earned (BpsConfig.earnRuns). */
+  earnOpens?: number;
   opens: number;
   refreshBefore: boolean[];
   refreshAfter: boolean[];
@@ -343,6 +356,14 @@ export interface BpsState {
   parkedTomorrow: string[];
   /** Clean in-context runs in a row over the lagging bars since the last opening (the carry rule). */
   lagRuns?: number;
+  /** Owner 2026-12-10 (approved): the run step-down carried across sessions — per run block (`from-to`), the tempo of its
+   *  last run and the misses in a row, while its last run missed. The next session's first run of that block is asked
+   *  where the in-session rule would have asked it (never above yesterday's missed runs). Absent = no carry. */
+  runMiss?: Record<string, { bpm: number; miss: number }>;
+  /** Owner 2026-12-10 (approved): per written bar, the lowest need (♩) the new-bars line has had for it since the last
+   *  opening. The 'bar' need never rises from one session to the next: the line shows min(this, today's need) and the
+   *  opening condition is that very number. Cleared when a part opens (a new goal). Absent = none kept. */
+  barNeed?: Record<number, number>;
   unbalancedSessions: number;
   secsSinceOpen: number;
   day: number;
@@ -447,6 +468,8 @@ export function cloneBps(s: BpsState): BpsState {
     segDays: Object.fromEntries(Object.entries(s.segDays).map(([k, v]) => [k, [...v]])),
     carried: [...s.carried],
     parkedTomorrow: [...s.parkedTomorrow],
+    ...(s.runMiss ? { runMiss: Object.fromEntries(Object.entries(s.runMiss).map(([k, v]) => [k, { ...v }])) } : {}),
+    ...(s.barNeed ? { barNeed: { ...s.barNeed } } : {}),
     sess: {
       ...s.sess,
       lastVisitTake: { ...s.sess.lastVisitTake },
@@ -688,6 +711,48 @@ export class Bps {
     const segs = this.openSegs();
     return lag.every((b) => segs.some((sg) => (this.s.visitsToday[sg.id] ?? 0) > 0 && sg.from <= b && b <= sg.to));
   }
+  /** A bar's need against reference `ref` in its estimate's terms (♩, as the line shows it): the opening condition is on
+   *  its lower bound (the session's smallest spread) reaching ref − δ, i.e. on its estimate reaching this number. */
+  private needBpm(b: number, ref: number): number {
+    return Math.round(this.st.target * Math.exp(ref - this.cfg.delta + this.cfg.z * Math.sqrt(this.gateV(b))));
+  }
+  /** Bar b's estimate has reached `need` ♩ (the number the line shows, not a rounding of it). */
+  private reaches(b: number, need: number): boolean {
+    return this.st.target * Math.exp(this.E(b).mu) >= need - 1e-9;
+  }
+  // ---- the earned part (owner 2026-12-10, approved): past the session's newMax, one more part opens when every open bar
+  //      is at the session's goal (the run target it can ask for; within δ in lower-bound terms, the balance tolerance)
+  //      and the last earnRuns runs of the whole open part were clean. Each further part needs the same proof again (a new
+  //      open part is a new whole-run block, its streak starts at 0).
+  /** The session's share is used and a part is left to earn. */
+  private earning(): boolean {
+    const st = this.st;
+    return Number.isFinite(this.cfg.earnRuns) && st.opened < st.units.length && st.sess.openedThisSession >= this.knobs.newMax;
+  }
+  /** Bar b's need for the earned part (♩): its lower bound within δ of the goal, in its estimate's terms — never over the
+   *  goal's own tempo (a bar estimated at the run target is there, however wide its spread: a need over the tempo any
+   *  take is asked at would be a gate with no exit). */
+  private earnNeed(b: number): number {
+    const g = this.goal();
+    return Math.min(this.needBpm(b, g), Math.round(this.st.target * Math.exp(g)));
+  }
+  /** The open written bars short of the goal for the earned part (the engine's own check; the sweep probes it). */
+  earnShort(): number[] {
+    const out: number[] = [];
+    for (let b = 0; b <= this.openEnd; b++) if (this.c(b) === b && !this.reaches(b, this.earnNeed(b))) out.push(b);
+    return out;
+  }
+  /** Clean runs in a row of the whole open part this session (its run ladder's streak). */
+  private earnDone(): number {
+    return this.s.ladder?.[`0-${this.openEnd}`]?.streak ?? 0;
+  }
+  private earnReady(): boolean {
+    return this.earning() && this.earnDone() >= this.cfg.earnRuns && this.earnShort().length === 0;
+  }
+  /** Every open bar is at the goal and the earned part waits on whole runs: every run is the whole open part. */
+  private earnRunsPending(): boolean {
+    return this.earning() && this.earnShort().length === 0;
+  }
   /** What opens the next part, or (every part open) what raises the run tempo — the take screen's one condition line. */
   gate(): BpsGate {
     const st = this.st;
@@ -702,8 +767,19 @@ export class Bps {
     }
     // this session opened its share of new parts: nothing opens before the next session, whatever the bars do (a lagging
     // bar's line here named a condition that decided nothing today, and a clean run with one slip in it turned "next
-    // session" back into "2 clean runs" — owner 2026-12-10 sweep)
-    if (st.sess.openedThisSession >= this.knobs.newMax) return { k: 'nextSession' };
+    // session" back into "2 clean runs" — owner 2026-12-10 sweep) — unless one more part is earned (BpsConfig.earnRuns)
+    if (st.sess.openedThisSession >= this.knobs.newMax) {
+      if (!this.earning()) return { k: 'nextSession' };
+      const short = this.earnShort();
+      const runs = { from: 0, to: this.openEnd, runs: this.cfg.earnRuns, done: Math.min(this.earnDone(), this.cfg.earnRuns) };
+      if (!short.length) return { k: 'earn', bar: null, need: this.earnNeed(0), now: bpmOf(this.E(0).mu), ...runs };
+      // the bar furthest from its need
+      let b0 = short[0];
+      const gap = (b: number) => Math.log(this.earnNeed(b) / st.target) - this.E(b).mu;
+      for (const b of short) if (gap(b) > gap(b0) + 1e-12) b0 = b;
+      const need = this.earnNeed(b0);
+      return { k: 'earn', bar: b0, need, now: Math.min(bpmOf(this.E(b0).mu), need - 1), ...runs };
+    }
     const lvl = this.level();
     const lag = this.laggingBars(this.balRef(), true);
     if (lag.length) {
@@ -846,6 +922,12 @@ export class Bps {
   private maybeOpen(): void {
     const st = this.st;
     const kn = this.knobs;
+    if (this.earnReady()) {
+      // the earned part (the gate line's "More new bars today")
+      this.openUnit();
+      st.stats.earnOpens = (st.stats.earnOpens ?? 0) + 1;
+      return;
+    }
     if (st.opened >= st.units.length || st.sess.openedThisSession >= kn.newMax) return;
     // opening is checked against the fixed reference (the gate line's target); practice still chases evenness at the
     // current level (blocker, laggingBars default)
@@ -917,8 +999,11 @@ export class Bps {
     return [lo, hi];
   }
   private zoomTake(from: number, to: number, seg: string, why: BpsWhy, cover = false): BpsTake | null {
-    const blk = this.zoomBlock(from, to);
+    let blk = this.zoomBlock(from, to);
     if (!blk) return null;
+    // every open bar at the goal and the earned part waits on clean whole runs: the run is the whole open part (a run
+    // around a section counted for nothing toward it)
+    if (this.earnRunsPending()) blk = [0, this.openEnd];
     // while the carry rule opens the next part ("New bars after 2 clean runs"), every run covers its lagging bars — a run
     // around another section counted for nothing and the line sat at "1 so far" (owner 2026-12-10 sweep); `cover`: the
     // run replacing a visit with nothing to climb covers whatever bars the opening waits on
@@ -1059,7 +1144,7 @@ export class Bps {
       if (this.cfg.zoom && this.cfg.runStep > 0 && first0 && this.gapOf(vs) <= 0 && !this.st.carried.includes(vs.id)) {
         const zooms = s.zooms;
         const z = this.zoomTake(vs.from, vs.to, vs.id, 'zoom', true);
-        if (z && z.bpm !== null && (z.bpm < this.bpm(this.goal(), z.from, z.to) || this.openLag())) {
+        if (z && z.bpm !== null && (z.bpm < this.bpm(this.goal(), z.from, z.to) || this.openLag() || this.earnRunsPending())) {
           s.prevSeg = vs.id;
           s.visit = null;
           s.queue.push(z);

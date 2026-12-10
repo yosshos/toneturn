@@ -434,6 +434,14 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he', why?: s
       return he ? `תיבות חדשות: ${span} ב־${q(g.need)} (עכשיו ${g.now})` : `New bars when ${span} hit ${q(g.need)} (now ${g.now})`;
     }
     case 'nextSession': return he ? 'תיבות חדשות ייפתחו באימון הבא' : 'New bars open next session';
+    case 'earn': {
+      // the session's share of new parts is used; one more is earned (owner 2026-12-10): every open bar at the need and
+      // the last clean runs of the whole open part — both named, as the engine checks both
+      const span = `⁦${num(g.from)}–${num(g.to)}⁩`;
+      const runs = he ? `${g.runs} ריצות נקיות של ${span} (יש ${g.done})` : `${g.runs} clean runs of ${span} (${g.done} so far)`;
+      if (g.bar === null) return he ? `עוד תיבות חדשות היום אחרי ${runs}` : `More new bars today after ${runs}`;
+      return he ? `עוד תיבות חדשות היום: תיבה ${num(g.bar)} ב־${q(g.need)} (עכשיו ${g.now}) ו־${runs}` : `More new bars today: bar ${num(g.bar)} at ${q(g.need)} (now ${g.now}) and ${runs}`;
+    }
     case 'openNow': return he ? 'תיבות חדשות: עכשיו' : 'New bars: now';
     case 'tempoRuns': return he ? `הקצב עולה אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `Tempo up after ${g.need} clean runs (${g.done} so far)`;
     case 'tempoNext': return he ? `הקצב עולה: הריצה הבאה ב־${q(g.bpm)}` : `Tempo up: the next run at ${q(g.bpm)}`;
