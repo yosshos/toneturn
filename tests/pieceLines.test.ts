@@ -36,11 +36,15 @@ describe('P4 lines', async () => {
   it('the review line, the chosen bars and the whole-run challenge, in English and Hebrew', () => {
     const t0 = nextTask(plan0)!;
     const review: Task = { ...t0, from: 0, to: p.bars.length - 1, kind: 'join', bps: { ...t0.bps!, why: 'review', zoom: true, ctx: true } };
-    expect(whyLine(review, p, 'en')).toBe('Review run: the whole piece.');
-    expect(whyLine(review, p, 'he')).toBe('ריצת חזרה: כל היצירה.');
+    // (2026-12-11: the header says "Review run" / "Your choice" and the range line names the bars — the reason line says
+    // something else: one message each)
+    expect(whyLine(review, p, 'en')).toBe('Already learned: one run keeps it fresh.');
+    expect(whyLine(review, p, 'he')).toBe('היצירה כבר נלמדה. ניגון אחד שומר אותה טרייה.');
     const chosen: Task = { ...t0, from: 12, to: 13, bps: { ...t0.bps!, why: 'chosen' } };
-    expect(whyLine(chosen, p, 'en')).toBe('Your choice: bars 13–14.');
-    expect(whyLine(chosen, p, 'he')).toBe('הבחירה שלכם: תיבות 13–14.');
+    expect(whyLine(chosen, p, 'en')).toBe('The bars you picked, then back to the plan.');
+    expect(whyLine(chosen, p, 'he')).toBe('התיבות שבחרתם, ואז חזרה לתוכנית.');
+    expect(whyLine({ ...chosen, from: 8, to: 9, bps: { ...chosen.bps!, copyOf: [0, 1] } }, p, 'en')).toBe('The bars you picked (same as bars 1–2), then back to the plan.');
+    for (const l of ['en', 'he'] as const) for (const t of [review, chosen]) expect(whyLine(t, p, l)).not.toMatch(/Review run|Your choice|ניגון חזרה|ריצת חזרה|הבחירה שלכם/);
     expect(gateLine({ k: 'chalRun', bpm: 92, all: true, to: 31 }, p, 'en')).toBe('Challenge next: the whole piece at ⁦♩92⁩');
     expect(gateLine({ k: 'chalRun', bpm: 88, all: true, to: 31, follow: true }, p, 'he')).toBe('שוב קצת לאט יותר: כל היצירה ב־⁦♩88⁩');
   });

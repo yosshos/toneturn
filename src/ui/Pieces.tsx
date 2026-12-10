@@ -194,7 +194,7 @@ const TX = {
     setup: 'Set up', target: 'Target tempo', chunk: 'Bars per chunk', backward: 'Start from the end', start: 'Start practicing', back: 'Back', del: 'Delete', progress: 'learned',
     bars: 'bars', tempo: '♩ =', loop: 'Fix this bar', seam: 'The join', join: 'Put it together', warm: 'Warm-up', burst: 'One burst at full tempo', spot: 'The hard spot', chunk1: 'Next part', trouble: 'The bar that keeps tripping you',
     done: 'You can play the whole piece at the target tempo.', again: 'Again', minutes: 'min today',
-    review: 'Review run', reviewDue: 'Review due', nextReview: 'Next review',
+    review: 'Review run', chosen: 'Your choice', reviewDue: 'Review due', nextReview: 'Next review',
     library: 'Library', libraryHint: 'Public-domain pieces in our own engraving, learned stage by stage.', grade: 'Level',
     guitarLibrary: 'Guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
   },
@@ -203,7 +203,7 @@ const TX = {
     setup: 'הגדרה', target: 'טמפו יעד', chunk: 'תיבות בכל קטע', backward: 'להתחיל מהסוף', start: 'להתחיל להתאמן', back: 'חזרה', del: 'מחיקה', progress: 'נלמד',
     bars: 'תיבות', tempo: '♩ =', loop: 'לתקן את התיבה הזו', seam: 'החיבור', join: 'לחבר הכול', warm: 'חימום', burst: 'פרץ אחד בטמפו המלא', spot: 'המקום הקשה', chunk1: 'החלק הבא', trouble: 'התיבה שחוזרת להכשיל',
     done: 'אתם מנגנים את כל היצירה בטמפו היעד.', again: 'שוב', minutes: 'דק׳ היום',
-    review: 'ניגון חזרה', reviewDue: 'חזרה היום', nextReview: 'החזרה הבאה',
+    review: 'ניגון חזרה', chosen: 'הבחירה שלכם', reviewDue: 'חזרה היום', nextReview: 'החזרה הבאה',
     library: 'ספרייה', libraryHint: 'יצירות בנחלת הכלל, בתווים שכתבנו בעצמנו, שלב אחרי שלב.', grade: 'רמה',
     guitarLibrary: 'ספרייה לגיטרה', guitarHint: 'יצירות לגיטרה בנחלת הכלל, שלב אחרי שלב; המיקרופון מקשיב לצלילים ולזמן.', libraryEmpty: 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.',
   },
@@ -405,9 +405,14 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
   const around = b.around ? barLabel(p, b.around[0], b.around[1], lang) : null;
   switch (b.why) {
     // SPEC-PRACTICE-LOOP P5: the bars the learner chose ("Practise these bars"), a visit of the one scheduler
-    case 'chosen': return he ? `הבחירה שלכם: ${bars}.` : `Your choice: ${bars}.`;
-    // the review state (§1.2): a learned piece's spaced review run
-    case 'review': return he ? 'ריצת חזרה: כל היצירה.' : 'Review run: the whole piece.';
+    // (the header says "Your choice" and the range line names the bars: the reason line says what happens around them)
+    case 'chosen': {
+      const same = orig && orig !== label ? (he ? ` (כמו ${orig})` : ` (same as ${orig})`) : '';
+      return he ? `התיבות שבחרתם${same}, ואז חזרה לתוכנית.` : `The bars you picked${same}, then back to the plan.`;
+    }
+    // the review state (§1.2): a learned piece's spaced review run (the header says "Review run", the range line "Whole
+    // piece": the reason line says why — one message each, 2026-12-11 screenshot review)
+    case 'review': return he ? 'היצירה כבר נלמדה. ניגון אחד שומר אותה טרייה.' : 'Already learned: one run keeps it fresh.';
     case 'cold': return he ? `הכי חלש היום: ${bars}. הניגון הראשון כאן הוא הקר.` : `Weakest today: ${bars}. The first take here is the cold one.`;
     case 'weakest': return he ? `הכי חלש עכשיו: ${bars}.` : `Weakest now: ${bars}.`;
     case 'carried': return he ? `${bars} עוד מאחור — ביקור בכל אימון עד שישתוו לשאר.` : `${cap(bars)} still lag behind the rest — a visit every session until they catch up.`;
@@ -1500,7 +1505,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const learnedLn = afterRunLine(repStateOf(plan, repCtx), repStateOf(out.plan, repCtx), plan.target, lang);
     after(out.plan, out.flow, learnedLn ?? fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)) });
   };
-  const kindLabel = (t: Task) => (t.kind === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
+  // (SPEC-PRACTICE-LOOP P5: the learner's chosen bars are named as such, never "Next part" — 2026-12-11 review)
+  const kindLabel = (t: Task) => (t.bps?.why === 'chosen' ? tx.chosen : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
   const memLabel = ft.memory === 'start' ? (he ? 'מהזיכרון, מנקודה אקראית' : 'From memory, a random start') : ft.memory === 'run' ? (he ? 'מהזיכרון, כל היצירה' : 'From memory, the whole piece') : null;
   const focus = task ? flow.chunks[plan.chunks.find((c) => plan.order.includes(c.id) && task.from >= c.from && task.from <= c.to)?.id ?? '']?.music?.focus : undefined;
