@@ -51,6 +51,11 @@ export interface TakeOpts {
   /** SPEC-SPIRAL-PRACTICE §4.1: the take qualifies for the cold measurement — pulsed, full click, not a challenge, probe,
    *  coordination-stage or "Slower" take, a technique drill (the coach and list runs pass it). */
   coldOk?: boolean;
+  /** Owner Q42 (warmUp.ts): the take may write the day's finishing tempo (ItemState.endBpm) though it is no cold take — a
+   *  clean working take at the target with the click thinned (coach.ts takeKindOf): a sparser click is never easier, and
+   *  the key session plays the target that way once it is reached (a clean challenge onto the target goes straight to
+   *  the thinned click). Never a pass, never the cold record: only the finishing tempo. */
+  endOk?: true;
   /** Owner 2026-12-08 retention: the day another key of this exercise in its fingering group passed by the normal rule
    *  (exerciseGroup.ts retentionFor) — kept on the item as `retainFrom` (the earliest stands). */
   retainFrom?: string;
@@ -643,7 +648,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // Owner Q42 (2026-12-06): last time's finishing tempo — the item's last clean working take (qualifying: pulsed, full
     // click, not a challenge / probe / coordination-stage take — a list run's never after "Slower"; or the measuring
     // take) and its day
-    if ((opts.coldOk || meas) && !metrics.nc) {
+    if ((opts.coldOk || meas || opts.endOk) && !metrics.nc) {
       s.endBpm = { day: localDayOf(at), bpm: B, at };
       s.endFrom ??= at;
     }

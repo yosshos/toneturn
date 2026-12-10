@@ -195,8 +195,8 @@ export interface CoachState {
 
 /** How a coach take is saved (review B2): a warm-up (the side warm-up or the session's warm take) or a lead-in is no
  *  evidence of the tempo reached (ladder.ts TakeOpts.kind); every other take is a working take. */
-export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> & { challenge?: boolean; own?: CoachTake['own'] } | null | undefined): { kind?: 'warm' | 'lead'; challenge?: true; own?: 'slow' } =>
-  !t ? {} : { ...(t.warm || t.kind === 'warmup' ? { kind: 'warm' as const } : t.kind === 'lead' ? { kind: 'lead' as const } : {}), ...(t.challenge || t.own?.kind === 'fast' ? { challenge: true as const } : {}), ...(t.own?.kind === 'slow' ? { own: 'slow' as const } : {}) };
+export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> & { challenge?: boolean; own?: CoachTake['own']; thin?: ThinClick; stage?: CoachTake['stage']; probe?: boolean; variation?: unknown } | null | undefined): { kind?: 'warm' | 'lead'; challenge?: true; own?: 'slow'; endOk?: true } =>
+  !t ? {} : { ...(t.warm || t.kind === 'warmup' ? { kind: 'warm' as const } : t.kind === 'lead' ? { kind: 'lead' as const } : {}), ...(t.challenge || t.own?.kind === 'fast' ? { challenge: true as const } : {}), ...(t.own?.kind === 'slow' ? { own: 'slow' as const } : {}), ...(t.thin && t.thin !== 'all' && (t.kind === 'main' || t.kind === 'review') && !t.warm && !t.challenge && !t.own && !t.probe && !t.variation && !t.stage ? { endOk: true as const } : {}) };
 
 /** Owner Q44/Q46 (2026-12-06): how a coach take is offered to the ladder as the item's measuring take (TakeOpts.measure). */
 export const measureOf = (t: Pick<CoachTake, 'coldCheck'> | null | undefined): { measure?: true } => (t?.coldCheck ? { measure: true } : {});
