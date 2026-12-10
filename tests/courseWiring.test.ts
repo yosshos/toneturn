@@ -675,32 +675,7 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
   courseKeyedLiteral: { re: /\{\s*(?:ear|voice|keys|guitar|bass|drums|piano): [^{}\n]*?, (?:ear|voice|keys|guitar|bass|drums|piano): /g, scope: 'not-audio' },
 };
 /** Reviewed raises above the base ceilings (empty: none). */
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  // 2026-12-09 AUDIT-UNIFY step 7: the learner profile's per-course map holds only the courses with evidence (ByCourse,
-  // one alias); a course with no takes is meant to be absent, not a missing table row
-  { ratchet: 'partialRecord', file: 'engine/takes/profile.ts', to: 1, why: 'learner profile: courses with evidence only (one ByCourse alias)' },
-  // 2026-12-10 repertoire P4: figure-to-drill tables exist for piano and guitar only (the library's two instruments);
-  // each site picks the guitar table or the piano one, no other course reaches piece figures
-  { ratchet: 'instCompare', file: 'engine/library/techSpans.ts', to: 2, why: 'P4: guitar vs piano figure-family table' },
-  { ratchet: 'instCompare', file: 'engine/piece/drillLink.ts', to: 1, why: 'P4: guitar vs piano drill table' },
-  { ratchet: 'instCompare', file: 'engine/piece/passageFigures.ts', to: 2, why: 'P4: guitar vs piano tiers and families' },
-  { ratchet: 'instCompare', file: 'engine/repertoireArea.ts', to: 2, why: 'P4: piece instrument to the transfer table' },
-  { ratchet: 'instCompare', file: 'ui/pieceLinks.ts', to: 2, why: 'P4: links listed for the active library instrument' },
-  { ratchet: 'nullishDefault', file: 'engine/library/transfer.ts', to: 1, why: 'P4: transfer instrument defaults to piano (library default)' },
-  { ratchet: 'courseCompare', file: 'ui/App.tsx', to: 98, why: 'P4: piece links and piece drill open only in the library courses (keys, guitar), like onClassical' },
-  // 2026-12-10 repertoire P5 (SPEC-REPERTOIRE-READING C5): reading rules per instrument (piano hands, guitar/bass
-  // positions, voice range, drum limbs) and the excerpt's piano/guitar library split
-  { ratchet: 'instCompare', file: 'engine/measure/readingTier.ts', to: 7, why: 'P5 C5: per-instrument reading-tier rules' },
-  { ratchet: 'instCompare', file: 'engine/library/excerpts.ts', to: 1, why: 'P5: excerpt family for the piano or guitar library' },
-  { ratchet: 'courseKeyedLiteral', file: 'engine/library/excerpts.ts', to: 1, why: 'P5: EXCERPT_FAMILY per library instrument' },
-  { ratchet: 'instCompare', file: 'ui/Drills.tsx', to: 39, why: 'P5: the Read a real piece card and its excerpt instrument' },
-  { ratchet: 'nullishDefault', file: 'ui/Drills.tsx', to: 28, why: 'P5: drill settings instrument defaults to piano, as the rest of the file' },
-  { ratchet: 'instCompare', file: 'ui/Pieces.tsx', to: 9, why: 'P5: Read it first credits the piece instrument reading tier' },
-  // 2026-12-10 repertoire P7: the day's snapshot carries a repertoire summary only for the courses that have pieces
-  // (pieceInstOfCourse: keys, guitar); a course with no piece instrument is meant to be absent, not a missing row
-  { ratchet: 'partialRecord', file: 'engine/snapshot.ts', to: 1, why: 'P7: snapshot rep summary per course with pieces only' },
-  { ratchet: 'partialRecord', file: 'ui/TeacherRep.tsx', to: 2, why: 'P7: the teacher reads that same per-course summary (latestRep)' },
-];
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
 /** Reviewed new ratchets the base does not have yet (stale once main has them). */
