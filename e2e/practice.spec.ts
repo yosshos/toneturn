@@ -158,20 +158,30 @@ test.describe('practice hub', () => {
     await expect(page.locator("[data-swing-dial]")).toBeVisible();
     await page.locator(".screen-head .icon-btn").first().click();
     await expect(page.locator("[data-groove]")).toBeVisible();
+    // Design pass step 7 (0308ebbad): the Practice strip holds the course's own 3 tools (Ear: drone, metronome, slow down)
+    // and "All tools"; the groove trainer is on the All tools page (Time group).
     await page.goto("/?sim=1#/arcade");
-    await expect(page.locator("[data-hub=groove]")).toBeVisible();
+    await page.locator("[data-hub=alltools]").click();
+    await page.locator("[data-tool=groove]").click();
+    await expect(page.locator("[data-groove-trainer]")).toBeVisible();
   });
 
-  test('menu groups and the Progress area sheet', async ({ page }) => {
+  test('menu groups and the Progress skill map', async ({ page }) => {
     await page.goto('/?sim=1');
     await page.getByRole('button', { name: 'Menu' }).click();
     await expect(page.locator('.menu-group-h')).toHaveText(['Tools', 'Check yourself', 'You']);
     await page.locator('.menu-sheet .menu-head .menu-close').click();
+    await expect(page.locator('.menu-sheet')).toHaveCount(0);
     await page.goto('/?sim=1#/skills');
     await page.locator('#ps-tab-overview').click();
-    await page.locator('.domain-tile[data-domain="pitch"]').click();
-    await expect(page.locator('[data-area-sheet="pitch"]')).toBeVisible();
-    await expect(page.locator('[data-area-sheet] .as-skill').first()).toBeVisible();
+    // UI audit 1 (bac60b149) retired the domain tiles and their area sheet: the Overview's Skill map card opens the map,
+    // whose area rows open in place with the area's definition.
+    await page.locator('[data-pv-radar="ear"]').click();
+    await expect(page.locator('[data-skillmap-course="ear"]')).toBeVisible();
+    const area = page.locator('[data-area-row]').first();
+    await area.locator('summary').click();
+    await expect(area).toHaveAttribute('open', '');
+    await expect(area.locator('.sm-def')).toBeVisible();
   });
 
   test('0.53: a rules challenge from the studio opens the chart with its rules; a pasted lead sheet becomes a chart', async ({ page }) => {

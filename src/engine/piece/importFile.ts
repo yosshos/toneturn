@@ -108,4 +108,5 @@ export async function readScoreFile(fileName: string, bytes: Uint8Array, prepare
 
 /** The worker's messages (engine/piece/importWorker.ts). */
 export type ImportRequest = { fileName: string; bytes: Uint8Array; opts: ReadOptions };
-export type ImportReply = { ok: true; report: ScoreReport } | { ok: false; code: string };
+/** `ready`: the worker's code has loaded (posted once, before any reply); the read's timeout counts from it. */
+export type ImportReply = { ok: true; report: ScoreReport } | { ok: false; code: string } | { ready: true };
