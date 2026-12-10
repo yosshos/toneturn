@@ -160,6 +160,7 @@ export const READ_WINDOWS: Readonly<Record<string, string>> = {
   'clementi-36-1-ii': '4.7.6 0.3.8',
   'clementi-36-1-iii': '24.27.4 0.3.5 64.67.8',
   'clementi-36-2-i': '4.7.4 0.3.5 0.15.6 72.75.8',
+  'confrey-dizzy-fingers-a': '4.7.4 12.15.5 0.3.8',
   'coste-allegro-d-minor': '0.3.1 4.7.4 0.11.5 0.15.6',
   'coste-gavotte-d-minor': '0.3.5 0.15.6',
   'coste-menuet-e-minor': '0.3.4 16.19.5 0.15.6',

@@ -6,8 +6,10 @@ import { IMSLP_OMR_META } from '../src/content/library/imslpOmr';
 import { CHORALE_META } from '../src/content/library/chorales';
 import { SCAN_META as SCAN_META_BASE } from '../src/content/library/scanChecked';
 import { SCAN_CLASSICAL_META } from '../src/content/library/scanClassical';
-// the scan-checked pieces: the first set and the classical shelf (2026-12-09, its own file for clean merges)
-const SCAN_META = [...SCAN_META_BASE, ...SCAN_CLASSICAL_META];
+import { SCAN_JAZZROOTS_META } from '../src/content/library/scanJazzRoots';
+// the scan-checked pieces: the first set, the classical shelf (2026-12-09) and the jazz roots manual scans (2026-12-10),
+// each in its own file for clean merges
+const SCAN_META = [...SCAN_META_BASE, ...SCAN_CLASSICAL_META, ...SCAN_JAZZROOTS_META];
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { licenceOf, rightsCheck } from '../src/engine/library/schema';
 import { errorsOf } from '../src/engine/library/validate';

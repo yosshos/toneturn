@@ -4,7 +4,8 @@ Audiveris reading of the scan, scan_draft.py, then every bar was compared with t
 writes <outDir>/<id>.musicxml / .expected.json / .meta.json for scripts/mutopia/verify.ts and install_scan.py.
 
 usage: python -I scripts/omr/scan_build.py <outDir> [id substring] [--classical]
-(--classical: the classical shelf's rows, scripts/omr/scan_rows_classical.py, installed into scanClassical.ts)"""
+(--classical: the classical shelf's rows, scripts/omr/scan_rows_classical.py, installed into scanClassical.ts;
+ --jazzroots: the jazz roots shelf's manual-download rows, scripts/omr/scan_rows_jazzroots.py, into scanJazzRoots.ts)"""
 import json
 import os
 import sys
@@ -15,7 +16,8 @@ sys.stdout.reconfigure(encoding='utf-8')
 import scantext
 
 CLASSICAL = '--classical' in sys.argv  # the classical shelf's rows (scan_rows_classical.py -> scanClassical.ts)
-ARGV = [a for a in sys.argv[1:] if a != '--classical']
+JAZZROOTS = '--jazzroots' in sys.argv  # the jazz roots rows of 2026-12-10 (scan_rows_jazzroots.py -> scanJazzRoots.ts)
+ARGV = [a for a in sys.argv[1:] if a not in ('--classical', '--jazzroots')]
 OUT = ARGV[0]
 ONLY = ARGV[1] if len(ARGV) > 1 else None
 os.makedirs(OUT, exist_ok=True)
@@ -244,6 +246,8 @@ for _no, (_lv, _pages, _tech, _extra) in JOPLIN_SOR.items():
                      sourceEdition=joplin_sor_edition(_no, _pages, _extra)))
 if CLASSICAL:
     from scan_rows_classical import ROWS  # noqa: E402
+if JAZZROOTS:
+    from scan_rows_jazzroots import ROWS  # noqa: E402
 
 done = []
 for r in ROWS:

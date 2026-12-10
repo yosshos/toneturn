@@ -56,6 +56,9 @@ export const MARK_TEMPO: Readonly<Record<string, { qpm: number; at: number }>> =
   'tempo di marcia': { qpm: 92, at: 0.25 },
   // a ragtime concert waltz moving in eighths (Bethena)
   'a concert waltz': { qpm: 126, at: 0.5 },
+  // a 4/4 novelty piece moving in eighths (Confrey, Dizzy Fingers, 1923): a learning target below the ♩220+ of
+  // performances (from memory, unverified, a hint like the rest)
+  presto: { qpm: 184, at: 0.5 },
 };
 
 /** The target the printed words give (♩), or null when the words are not in MARK_TEMPO. */

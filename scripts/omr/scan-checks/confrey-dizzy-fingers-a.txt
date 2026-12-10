@@ -1,0 +1,97 @@
+# Zez Confrey, Dizzy Fingers (New York: Jack Mills Inc., 1923), first edition, "Copyright MCMXXIII by Jack Mills Inc."
+# on the first page of music. IMSLP #667987 (PMLUS02187, SheetMusic_36214.pdf, a raster scan), printed pages 2-3.
+# THE OPENING ONLY: the introduction (bars 1-2, repeated) and the first strain in A major through its cadence (bar 34),
+# up to the double bar where the key changes to C major. The rest of the piece (the C major strain, the return, the
+# D major trio, the coda) was not transcribed in the time box.
+# No Audiveris draft (not installed): every bar read by hand from the scan at 4-12x, pitches from the measured staff and
+# ledger lines (notehead centres checked by a row profile where a chord or ledger stack was in doubt), every voice
+# summed to the bar.
+# Hand split as printed, with two exceptions: bar 33's eighths and bar 34's first A3 (the end of the same slurred run)
+# are printed on the lower staff with the stems up while the left hand holds its whole notes; they are written in the
+# right hand (voice 1). Bars 11-14: the run's last eighth (D4 / C sharp 4) is printed as one notehead with an up stem
+# (in the beam) and a down stem (tied into the next bar's whole notes); it is written once, in voice 1, tied, and the
+# next bar's whole notes are voice 1, its staccato chords voice 2.
+# Bars 19-31 are printed again as bars 3-15 (checked bar by bar against the scan: the same notes).
+@ fifths=3 time=4/4 clef1=G clef2=F pickup=0
+|: 1
+1 1: r:4 [a3,c#4,f#4] r [g#3,d4,f#4]
+1 3: a2:4 e3 e2 e3
+2 1: r:4 [a3,c#4,f#4] r [g#3,d4,f#4]
+2 3: a2:4 e3 e2 e3
+2 :|
+3 1: r:8 a3 c#4 e4 f#4 a4 c#5 e5
+3 3: a2:4 e3 e2 e3
+4 1: f#5:8 e5 c#5 a4 f#4 e4 c#4 a3
+4 3: a2:4 e3 e2 e3
+5 1: r:4 [f#4,a4] r [f#4,a4]
+5 2: c#4:1~
+5 3: a2:4 e3 e2 e3
+6 1: r:4 [f#4,a4] r [f#4,a4]
+6 2: c#4:1
+6 3: a2:4 e3 g#2 e3
+7 1: r:8 a3 c#4 d#4 f#4 a4 c#5 d#5
+7 3: f#2:4 b2 b1 b2
+8 1: f#5:8 d#5 c#5 a4 f#4 d#4 c#4 a3
+8 3: f#2:4 b2 b1 b2
+9 1: r:4 [d#4,f#4,a4] r [d#4,f#4,a4]
+9 2: c#4:1~
+9 3: f#2:4 b2 b1 b2
+10 1: r:4 [d#4,f#4,a4] r [d#4,f#4,a4]
+10 2: c#4:1
+10 3: f#2:4 b2 b1 b2
+11 1: r:8 dn4 f#4 g#4 c#5 g#4 f#4 d4~
+11 3: b2:4 e3 e2 e3
+12 1: [d4,f#4]:1
+12 2: r:4 [g#4,c#5] r [g#4,c#5]
+12 3: b2:4 e3 e2 e3
+13 1: r:8 c#4 f#4 g#4 c#5 g#4 f#4 c#4~
+13 3: a2:4 e3 e2 e3
+14 1: [c#4,f#4]:1
+14 2: r:4 [g#4,c#5] r [g#4,c#5]
+14 3: a2:4 e3 e2 e3
+15 1: r:4 e4:8 f#4 g#4 a4 b4 c#5
+15 3: [b2,g#3]:4 r r:2
+16 1: d#5:8 e5 f#5 g#5 a5 g#5 f#5 e5
+16 3: [b2,d#3,a3]:4 r r:2
+17 1: d#5:8 c#5 b4 a4 g#4 f#4 e4 dn4
+17 3: [b2~,d#3~,a3~]:2 [b2,d#3,a3]:4 r
+18 1: c#4:8 b3 a3 g#3 f#3 e3 f#3 g#3
+18 3: e3:4 r e2 r
+19 1: r:8 a3 c#4 e4 f#4 a4 c#5 e5
+19 3: a2:4 e3 e2 e3
+20 1: f#5:8 e5 c#5 a4 f#4 e4 c#4 a3
+20 3: a2:4 e3 e2 e3
+21 1: r:4 [f#4,a4] r [f#4,a4]
+21 2: c#4:1~
+21 3: a2:4 e3 e2 e3
+22 1: r:4 [f#4,a4] r [f#4,a4]
+22 2: c#4:1
+22 3: a2:4 e3 g#2 e3
+23 1: r:8 a3 c#4 d#4 f#4 a4 c#5 d#5
+23 3: f#2:4 b2 b1 b2
+24 1: f#5:8 d#5 c#5 a4 f#4 d#4 c#4 a3
+24 3: f#2:4 b2 b1 b2
+25 1: r:4 [d#4,f#4,a4] r [d#4,f#4,a4]
+25 2: c#4:1~
+25 3: f#2:4 b2 b1 b2
+26 1: r:4 [d#4,f#4,a4] r [d#4,f#4,a4]
+26 2: c#4:1
+26 3: f#2:4 b2 b1 b2
+27 1: r:8 dn4 f#4 g#4 c#5 g#4 f#4 d4~
+27 3: b2:4 e3 e2 e3
+28 1: [d4,f#4]:1
+28 2: r:4 [g#4,c#5] r [g#4,c#5]
+28 3: b2:4 e3 e2 e3
+29 1: r:8 c#4 f#4 g#4 c#5 g#4 f#4 c#4~
+29 3: a2:4 e3 e2 e3
+30 1: [c#4,f#4]:1
+30 2: r:4 [g#4,c#5] r [g#4,c#5]
+30 3: a2:4 e3 e2 e3
+31 1: r:4 e4:8 f#4 g#4 a4 b4 c#5
+31 3: [b2,g#3]:4 r r:2
+32 1: d5:8 c#5 b4 a4 g#4 f#4 e4 d4
+32 3: [g#2,e3]:4 r r:2
+33 1: c#4:8 b3 a3 g#3 f#3 e3 f#3 g#3   # printed on the lower staff, stems up (right hand)
+33 3: [e2,d3]:1
+34 1: a3:4 r [g#3,d4,e4] r   # the A3 printed on the lower staff, stem up, the end of bar 33's slur
+34 3: a2:4 r [e2,b2] r

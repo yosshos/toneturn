@@ -162,6 +162,7 @@ export const PIECE_FACTS: Readonly<Record<string, { t: number | null; b: number;
   'clementi-36-1-ii': { t: 5, b: 26, d: [705, 829, 894, 953, 955, 956, 958, 960] },
   'clementi-36-1-iii': { t: 0, b: 70, d: [709, 730, 763, 824, 829, 832, 832, 834] },
   'clementi-36-2-i': { t: 7, b: 108, d: [741, 889, 962, 1024, 1040, 1049, 1058, 1074] },
+  'confrey-dizzy-fingers-a': { t: 9, b: 36, d: [755, 1025, 1160, 1217, 1236, 1254, 1273, 1291] },
   'coste-allegro-d-minor': { t: 2, b: 30, d: [709, 905, 999, 1082, 1087, 1089, 1091, 1092] },
   'coste-gavotte-d-minor': { t: 2, b: 25, d: [712, 844, 914, 964, 968, 972, 976, 980] },
   'coste-menuet-e-minor': { t: 4, b: 32, d: [700, 909, 995, 1031, 1031, 1031, 1031, 1031] },
