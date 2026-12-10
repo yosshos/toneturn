@@ -12,6 +12,11 @@
 //   I4  misses never raise the tempo; 2 misses in a row on a passage lower it, narrow it, or leave it;
 //   I5  the condition line names what the engine decides on: its number is the engine's threshold, "now" is short of it,
 //       "New bars: now" opens new bars on the next take, "the next run at ♩X" is the next whole run's tempo.
+// The owner's three approved changes of 2026-12-10 (the 4th question, the estimate's climb rate, untouched):
+//   I6  a part past the session's newMax is earned: it opens only after the line "More new bars today" whose proof held
+//       (every open bar at the goal, the last 2 whole-open-part runs clean); the sweep earns some;
+//   I7  the run step-down is carried: a session's first run of a block is never above an earlier session's missed run of it;
+//   I8  a bar's need on the new-bars line never rises from one session to the next (until a part opens: a new goal).
 // K = 6: a visit ends on spotExit (3) clean takes, a zoom-out run follows (1), and the run ladder steps up after runStreak
 // (2) clean runs in a row — 3 + 1 + 2 takes is the longest a clean player may go before one of them moves something.
 // Same passage, same tempo: at most spotExit + 1 (the visit's cap grows by one take when the next would finish the streak).
@@ -95,6 +100,8 @@ export interface RunOut {
   earned: number;
   /** First runs of a session checked against an earlier session's missed run of the same bars (I7). */
   carried: number;
+  /** 'bar' lines checked against the same bar's need in an earlier session (I8). */
+  needChecks: number;
 }
 
 const gNum = (g: BpsGate): string => JSON.stringify(g);
@@ -111,12 +118,16 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
   const floorMax = Math.max(...(plan.barFloor ?? [30]));
   const c: Ctx = { piece, target, notes, beats, hard, rng, profile, ceiling: Math.max(Math.round(0.85 * target), floorMax + 3), prevBest: 0, sessBest: 0, sessTakes: 0, session: 0 };
   const V: Violation[] = [];
-  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0 };
+  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0, needChecks: 0 };
   const bad = (inv: string, take: number, msg: string) => {
     if (V.filter((v) => v.inv === inv).length < 3) V.push({ inv, piece: id, profile, session: c.session, take, msg: `${msg} [seed ${seed}]` });
   };
   // I7 bookkeeping: per run block, its last run (tempo, clean, session) — kept across sessions
   const lastRun = new Map<string, { tempo: number; clean: boolean; session: number }>();
+  // I8 bookkeeping: per bar, the lowest 'bar' need shown since the last opening (all of it, and up to the session before)
+  let needOpened = -1;
+  let needLow = new Map<number, number>();
+  let needPrev = new Map<number, number>();
   const gaps = profile === 'returning' ? [0, 1, 3, 1, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2] : Array(60).fill(1);
   let day = 0;
   let clock = Date.UTC(2026, 11, 10, 8, 0, 0);
@@ -143,6 +154,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     let pendingOpenNow = false;
     let pendingTempoNext: number | null = null;
     const ranToday = new Set<string>();
+    needPrev = new Map(needLow);
     while (secs < budget) {
       if (!isBalanced(plan)) break;
       const g0 = balancedGate(plan)!;
@@ -161,6 +173,20 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       if (pendingTempoNext !== null && !untimed && t.bps?.zoom && t.from === 0 && t.to === plan.bps!.units[plan.bps!.units.length - 1].to) {
         if (t.tempo !== pendingTempoNext) bad('I5', take, `the line said the next run is at ♩${pendingTempoNext}, the run asked ♩${t.tempo}`);
         pendingTempoNext = null;
+      }
+      // I8: the 'bar' need never rises from one session to the next (until a part opens: a new goal)
+      if (plan.bps!.opened !== needOpened) {
+        needOpened = plan.bps!.opened;
+        needLow = new Map();
+        needPrev = new Map();
+      }
+      if (g0.k === 'bar') {
+        const prev = needPrev.get(g0.bar);
+        if (prev !== undefined) {
+          out.needChecks++;
+          if (g0.need > prev) bad('I8', take, `bar ${g0.bar + 1}: need ♩${prev} in an earlier session, ♩${g0.need} now`);
+        }
+        needLow.set(g0.bar, Math.min(needLow.get(g0.bar) ?? Infinity, g0.need));
       }
       // I7: the step-down is carried: a block's first run of a session is never above an earlier session's missed run of it
       if (!untimed && t.bps?.zoom && !ranToday.has(key)) {
@@ -303,6 +329,18 @@ function checkGateMatches(plan: PlanState, g: BpsGate, bad: (m: string) => void)
   if (g.k === 'bar') {
     if (g.now >= g.need && bpmOf(eng.L(g.bar) + 1e-9) >= bpmOf(eng.level())) bad(`"bar ${g.bar + 1} hits ♩${g.need} (now ${g.now})": already there`);
     if (g.now > g.need) bad(`"bar ${g.bar + 1} hits ♩${g.need} (now ${g.now})": now is past the need`);
+    // the number is the engine's: the bar's estimate at exactly ♩need meets the opening condition, half a ♩ under does not
+    const ref = eng.gateRef();
+    const lags = (bpm: number) => {
+      const p = cloneBps(st);
+      p.sess.balRef = ref;
+      const e = Bps.of(p, BPS_TUNED);
+      e.est[e.c(g.bar)].mu = Math.log(bpm / p.target);
+      return e.laggingBars(e.gateRef(), true).includes(g.bar);
+    };
+    if (!eng.laggingBars(ref, true).includes(g.bar)) bad(`"bar ${g.bar + 1} hits ♩${g.need}": the engine does not wait on it`);
+    if (lags(g.need)) bad(`"bar ${g.bar + 1} hits ♩${g.need}": at ♩${g.need} the engine still waits on it`);
+    if (!lags(g.need - 0.5)) bad(`"bar ${g.bar + 1} hits ♩${g.need}": the engine has it there at ♩${g.need - 0.5}`);
   }
   if (g.k === 'earn') {
     if (g.from !== 0 || g.to !== eng.openEnd) bad(`"More new bars today": the runs named are of bars ${g.from + 1}–${g.to + 1}, the open part is 1–${eng.openEnd + 1}`);
@@ -361,6 +399,7 @@ describe('the piece coach never stalls (principle sweep)', async () => {
   const reach: { id: string; units: number; bound: number; at: number | null }[] = [];
   let earned = 0;
   let carried = 0;
+  let needChecks = 0;
   for (const { it: item, p } of pieces) {
     const target = libraryTarget(item, p);
     for (const prof of PROFILES) for (let k = 0; k < SEEDS; k++) {
@@ -368,6 +407,7 @@ describe('the piece coach never stalls (principle sweep)', async () => {
       all.push(...r.violations);
       earned += r.earned;
       carried += r.carried;
+      needChecks += r.needChecks;
       if (PRINT) console.log(`${item.id} L${item.level} ${prof} seed ${20261210 + item.id.length * 31 + PROFILES.indexOf(prof) + 7919 * k}: takes ${r.takes}, opened ${r.opened}/${r.units}, top run ♩${r.topRun}/${target}, violations ${r.violations.map((v) => v.inv).join(',')}`);
     }
     const plan0 = adoptBalanced(initPlan(p, { target }, '2026-12-10'), p, 'x');
@@ -396,6 +436,11 @@ describe('the piece coach never stalls (principle sweep)', async () => {
     expect(of('I7')).toEqual([]);
     if (PRINT) console.log(`first runs after a missed run the session before: ${carried}`);
     expect(carried).toBeGreaterThan(0);
+  });
+  it('I8: a bar’s need on the new-bars line never rises from one session to the next', () => {
+    expect(of('I8')).toEqual([]);
+    if (PRINT) console.log(`'bar' lines after an earlier session's need for the same bar: ${needChecks}`);
+    expect(needChecks).toBeGreaterThan(0);
   });
 });
 
