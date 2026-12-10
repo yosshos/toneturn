@@ -46,7 +46,8 @@ export type RepTab = RepTier | 'mine';
 export const REP_TABS: RepTab[] = [1, 2, 3, 4, 'mine'];
 export const tabName = (t: RepTab): Bi => (t === 'mine' ? { en: 'Mine', he: 'שלי' } : REP_TIERS[t - 1].name);
 /** What Mine holds, as a filter (an old #/pieces link opens it on the scores, #/mysong on the recordings). */
-export type MineFilter = 'all' | 'charts' | 'scores' | 'recordings';
+/** SPEC-MYSONG-IMPORT P2 (owner answer 4): own scores and recordings are one place, "My song". */
+export type MineFilter = 'all' | 'charts' | 'mysong';
 
 export interface LibEntry {
   key: string;
@@ -156,7 +157,7 @@ export function mineEntries(charts: MyChartLike[] | undefined, scores: { id: str
     ...recs.map((r): LibEntry => ({ key: pieceKey({ kind: 'rec', id: r.id }), ref: { kind: 'rec', id: r.id }, tab: 'mine', mine: 'rec', title: { en: r.name, he: r.name }, teaches: { en: 'My recording', he: 'ההקלטה שלי' } })),
   ];
 }
-export const mineMatches = (e: LibEntry, f: MineFilter): boolean => f === 'all' || (f === 'charts' && e.mine === 'chart') || (f === 'scores' && e.mine === 'score') || (f === 'recordings' && e.mine === 'rec');
+export const mineMatches = (e: LibEntry, f: MineFilter): boolean => f === 'all' || (f === 'charts' && e.mine === 'chart') || (f === 'mysong' && (e.mine === 'score' || e.mine === 'rec'));
 
 const norm = (s: string) =>
   s

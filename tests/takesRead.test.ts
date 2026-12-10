@@ -240,6 +240,7 @@ const NOT_TAKE_DBS: Record<string, string> = {
   'src/storage/capture.ts': 'audio capture',
   'src/speech/kokoro/cache.ts': 'speech audio cache',
   'src/ui/keyIndexStore.ts': 'a derived key index cache',
+  'src/storage/myScores.ts': 'imported scores and their original files (the takes on them are in pieceStore)',
 };
 const TAKE_DB_FILES: Record<string, TakeSource> = { 'src/storage/pieceStore.ts': 'pieces', 'src/storage/mySongs.ts': 'mySong' };
 

@@ -1,5 +1,5 @@
 # SPEC — My song: import your own score (v1, 2026-12-09)
-Doc status: canonical — owner answered Q1–Q4 (the Owner answers section below overrides the v1 device-only stance); P1 built (2026-12-10)
+Doc status: canonical — owner answered Q1–Q4 (the Owner answers section below overrides the v1 device-only stance); P1, P2 built (2026-12-10)
 
 ## Owner answers 2026-12-09 (override v1's stance)
 
@@ -20,6 +20,19 @@ later section says "device only", "never leaves the device" or "the server refus
 **P1 as rebuilt under these answers (2026-12-10):** RLS audit and owner-only guards on the score storage, the
 `TAKE_DETAIL_ALL_USERS` risk closed, wipe / fresh start / account deletion covering `toneturn-pieces` and the server
 rows, a delete action (device and server, with tombstones), the pull-loss fix, and MusicXML crash-safety. See §11.
+
+**P2 as built (2026-12-10):** My song (`ui/MySong.tsx`, keys and guitar) lists the learner's scores above the
+recordings, with one "Add from your device" button that sniffs the file (`ownPieces.tsx` `fileKind`): a score opens the
+import page (the picked file is kept in sessionStorage, so a reload keeps it), audio stays in My song, a PDF or photo gets
+a one-line export hint (the guide page is P6). The Pieces screen keeps the library and the continue rows and points to My
+song; Repertoire's "Score" and "My recording" rows are one "From your device" row; Mine's Scores and Recordings filters
+are one "My song" filter (`#/pieces`, `#/mysong`, `/mine/scores` and `/mine/recordings` land there). An import's score is
+its own record in `toneturn-myscores` (`storage/myScores.ts`, stores `scores` and `originals`); a pre-P2 upload moves
+there on the first load, its score written before the list drops it. Delete also removes the score, the original and
+the local title entries (`pieceTitles`, `sessionSubjects`). "Back up" / "Restore" (`storage/songBackup.ts`, a stored zip:
+manifest, scores, originals, recordings) joins plans and never deletes; a deleted piece stays deleted.
+`navigator.storage.persist()` is asked on every import; a refusal shows the notice once. Caps and the legal line as
+"Your own copies, private to you. Recordings stay on this device."
 
 ## סיכום לבעלים (עברית)
 

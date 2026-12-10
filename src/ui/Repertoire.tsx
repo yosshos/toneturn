@@ -24,7 +24,7 @@ import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
-import { DELETE_ASK, deleteStoredPiece, loadPieces, openShelfPiece } from './Pieces';
+import { DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece } from './Pieces';
 import { libraryFillsView, RepShelfTop } from './RepShelf';
 import { pieceInstOfCourse } from '../engine/repertoireArea';
 import { planProgress } from '../engine/piece/coach';
@@ -68,7 +68,7 @@ export interface RepertoireProps {
   /** The "where it sits" chip: the path, at this step. */
   onPathNode: (stepId: string) => void;
   /** Add a piece: a score (the piece coach), a recording (My song), typed chords (a new chart). */
-  onAdd: (src: 'score' | 'recording' | 'type') => void;
+  onAdd: (src: 'device' | 'type') => void;
   /** Lead sheets imported here become my charts; returns the piece key of the one to open (one sheet), or null. */
   onSheets: (sheets: LeadSheet[]) => string | null;
   /** Start a chart from a progression template. */
@@ -372,7 +372,7 @@ export function RepertoireScreen(p: RepertoireProps) {
               </button>
               {isOpen && t === 'mine' && (
                 <div className="lb-chipwrap rep-mine-f" role="group" aria-label={he ? 'סוג' : 'Kind'}>
-                  {(['all', 'charts', 'scores', 'recordings'] as MineFilter[]).map((f) => (
+                  {(['all', 'charts', 'mysong'] as MineFilter[]).map((f) => (
                     <Chip key={f} on={mineF === f} onClick={() => setView({ tab: 'mine', mine: f })} data-rep-mine={f}>
                       {MINE_NAME[f][lang]}
                     </Chip>
@@ -450,8 +450,7 @@ export function RepertoireScreen(p: RepertoireProps) {
 const MINE_NAME: Record<MineFilter, Bi> = {
   all: { en: 'All', he: 'הכול' },
   charts: { en: 'Charts', he: 'מהלכים' },
-  scores: { en: 'Scores', he: 'תווים' },
-  recordings: { en: 'Recordings', he: 'הקלטות' },
+  mysong: { en: 'My song', he: 'השיר שלי' },
 };
 
 /** A piece that is not in the lists on show (a standard in another collection, a template): built from its key. */
@@ -516,7 +515,7 @@ function DeleteScore({ lang, id, title, onDeleted }: { lang: 'en' | 'he'; id: st
     );
   return (
     <div className="rep-del-ask" role="group" data-rep-del-ask={id}>
-      <span dir="auto">{w.ask.replace('{name}', title)}</span>
+      <DeleteAskText lang={lang} name={title} />
       <span className="rep-del-btns">
         <button className="btn ghost small" onClick={() => setAsk(false)} data-rep-keep="1">
           {w.keep}
@@ -703,7 +702,7 @@ function TuneRights({ t, lang }: { t: RealTune; lang: Lang }) {
 
 // ------------------------------------------------------------------ Add a piece
 
-function AddPieceSheet({ lang, onClose, onAdd, onSheets, onTemplate }: { lang: Lang; onClose: () => void; onAdd: (s: 'score' | 'recording' | 'type') => void; onSheets: (s: LeadSheet[]) => void; onTemplate: (id: string) => void }) {
+function AddPieceSheet({ lang, onClose, onAdd, onSheets, onTemplate }: { lang: Lang; onClose: () => void; onAdd: (s: 'device' | 'type') => void; onSheets: (s: LeadSheet[]) => void; onTemplate: (id: string) => void }) {
   const he = lang === 'he';
   const [lead, setLead] = useState(false);
   const [typed, setTyped] = useState(false);
@@ -746,8 +745,8 @@ function AddPieceSheet({ lang, onClose, onAdd, onSheets, onTemplate }: { lang: L
         ) : (
           <div className="rep-srcs">
             {row('leadsheet', he ? 'דף אקורדים' : 'Lead sheet', 'MusicXML · mxl · iReal Pro · ChordPro · text', () => setLead(true))}
-            {row('score', he ? 'תווים' : 'Score', he ? 'MusicXML · MIDI — למאמן היצירות' : 'MusicXML · MIDI — for the piece coach', () => onAdd('score'))}
-            {row('recording', he ? 'הקלטה שלי' : 'My recording', he ? 'קובץ שמע עד 10 דקות — נשאר במכשיר' : 'An audio file up to 10 minutes — stays on the device', () => onAdd('recording'))}
+            {/* SPEC-MYSONG-IMPORT P2 (owner answer 4): a score or a recording, one place (My song), one import button */}
+            {row('device', he ? 'מהמכשיר' : 'From your device', he ? 'תווים (MusicXML · MIDI) או הקלטה שלכם' : 'A score (MusicXML · MIDI) or your own recording', () => onAdd('device'))}
             {row('type', he ? 'להקליד אקורדים' : 'Type the chords', he ? 'סימני אקורדים מופרדים ב־|' : 'Chord symbols separated by |', () => setTyped(true))}
           </div>
         )}

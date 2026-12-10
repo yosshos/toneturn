@@ -49,6 +49,27 @@ export function noteSubject(sessionId: string | null | undefined, s: Subject | n
 /** What the session practised, as far as this device knows. */
 export const subjectsOf = (sessionId: string): Subject[] => read()[sessionId] ?? [];
 
+/** SPEC-MYSONG-IMPORT §4.5: a deleted piece's title leaves the session names (a session left with no name reads as its
+ *  kind again). */
+export function forgetSubject(title: string): void {
+  if (!title.trim()) return;
+  const all = read();
+  let changed = false;
+  const next: Saved = {};
+  for (const [id, subs] of Object.entries(all)) {
+    const kept = subs.filter((x) => x.en !== title && x.he !== title);
+    if (kept.length !== subs.length) changed = true;
+    if (kept.length) next[id] = kept;
+  }
+  if (!changed) return;
+  cache = next;
+  try {
+    store()?.setItem(KEY, JSON.stringify(next));
+  } catch {
+    /* blocked storage */
+  }
+}
+
 /** The practice clock's current screen subject (a game's name): a generic clock session notes it as it grows. */
 let clock: Subject | null = null;
 export const setClockSubject = (s: Subject | null): void => void (clock = s);

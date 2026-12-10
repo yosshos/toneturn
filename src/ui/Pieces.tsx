@@ -27,7 +27,8 @@ import { planWithPrior, priorLine } from '../engine/takes/piecePrior';
 import type { LearnerProfile } from '../engine/takes/profile';
 import { loadLearnerProfile } from './learnerProfile';
 import { courseOfPiece } from '../engine/takes/read';
-import { deletePieces, loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
+import { isImport, loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
+import { scoreRecords, requestPersist } from '../storage/myScores';
 import { activityStore } from '../storage/activity';
 import { pieceSessionId } from '../engine/activity';
 import { noteSubject } from '../storage/sessionSubjects';
@@ -53,8 +54,8 @@ import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
-import { performanceRuns, repStateOf, type CharClass } from '../engine/piece/repState';
-import { afterRunLine, catalogueText, clsName, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
+import { performanceRuns, repStateOf } from '../engine/piece/repState';
+import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
 import { timingOf } from '../engine/piece/teacherMarks';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
@@ -76,6 +77,8 @@ import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
 
 export { currentLibraryPiece, loadPieces, piecesDue, type StoredPiece } from '../storage/pieceStore';
+import { clearPendingScore, DELETE_ASK, DeleteAskText, deleteStoredPiece, pendingScore, pieceMark, PieceCharTag, tagPieceClass } from './ownPieces';
+export { DELETE_ASK, DeleteAskText, deleteStoredPiece, pieceMark, PieceCharTag, tagPieceClass } from './ownPieces';
 /** A session closed (owner 2026-12-07): remembered, so a copy synced from another device never reopens it. */
 const closeSession = (xs: readonly string[] | undefined, id: string): string[] => [...(xs ?? []).filter((x) => x !== id), id].slice(-40);
 
@@ -99,17 +102,6 @@ export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Pr
   await savePieces([sp, ...ps]);
   return id;
 }
-/** SPEC-MYSONG-IMPORT P1: delete a stored piece (the score, the plan, the sessions) on this device; the sync sends the
- *  tombstone, so the server copy and the other devices' copies go too. Asked first by the caller (the inline ask). */
-export async function deleteStoredPiece(id: string): Promise<void> {
-  const sp = (await loadPieces()).find((x) => x.id === id);
-  if (sp) await deletePieces([{ id: sp.id, key: pieceSyncKey(sp), addedAt: sp.addedAt }]);
-}
-/** The inline delete ask's words (My pieces and the Repertoire piece page). */
-export const DELETE_ASK = {
-  en: { ask: 'Delete “{name}”? Its practice goes too, on all your devices.', keep: 'Keep', del: 'Delete', open: 'Delete this piece' },
-  he: { ask: 'למחוק את „{name}”? גם האימון עליה יימחק, בכל המכשירים שלך.', keep: 'להשאיר', del: 'מחיקה', open: 'מחיקת היצירה' },
-};
 /** A piece the "Toward Level N" shelf names (a library piece by its id, or a stored piece by its key) on this device:
  *  its stored id, staged first when it is new here. */
 export function openShelfPiece(libId: string | null, key: string | null, lang: 'en' | 'he'): Promise<string | null> {
@@ -145,13 +137,6 @@ export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he', today = loc
     return st.alive && st.run >= 2 ? { ...r, run: st.run } : r;
   });
 };
-/** A piece row's progress word: "25% learned" once it rounds to 1 % or more; before that "Started" after practice,
- *  "New" before any — never "0% learned" (no discouraging zeros). */
-export function pieceMark(pct: number, started: boolean, lang: 'en' | 'he'): string {
-  const pc = Math.round(pct * 100);
-  if (pc > 0) return lang === 'he' ? `נלמד ${pc}%` : `${pc}% learned`;
-  return started ? (lang === 'he' ? 'התחלתם' : 'Started') : lang === 'he' ? 'חדשה' : 'New';
-}
 /** A Continue row's words. No discouraging zeros (owner 2026-11-29): a piece just started reads "Started", never "0%"
  *  nor "0/24 bars" — the share shows once it rounds to 1 % or more, the bars once one is clean. */
 export function continueWords(r: Pick<ContinueRow, 'pct' | 'bars' | 'of'>, lang: 'en' | 'he'): { mark: string; bars: string } {
@@ -200,7 +185,7 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
 
 const TX = {
   en: {
-    title: 'My pieces', add: 'Add a piece', none: 'No pieces yet.',
+    title: 'Pieces', add: 'Your score', none: 'No pieces started yet.', mine: 'Your own scores and recordings:', mineGo: 'My song',
     setup: 'Set up', target: 'Target tempo', chunk: 'Bars per chunk', backward: 'Start from the end', start: 'Start practicing', back: 'Back', del: 'Delete', progress: 'learned',
     bars: 'bars', tempo: '♩ =', loop: 'Fix this bar', seam: 'The join', join: 'Put it together', warm: 'Warm-up', burst: 'One burst at full tempo', spot: 'The hard spot', chunk1: 'Next part', trouble: 'The bar that keeps tripping you',
     done: 'You can play the whole piece at the target tempo.', again: 'Again', minutes: 'min today',
@@ -209,7 +194,7 @@ const TX = {
     guitarLibrary: 'Guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
   },
   he: {
-    title: 'היצירות שלי', add: 'להוסיף יצירה', none: 'עדיין אין יצירות.',
+    title: 'יצירות', add: 'התווים שלכם', none: 'עוד לא התחלתם יצירה.', mine: 'התווים וההקלטות שלכם:', mineGo: 'השיר שלי',
     setup: 'הגדרה', target: 'טמפו יעד', chunk: 'תיבות בכל קטע', backward: 'להתחיל מהסוף', start: 'להתחיל להתאמן', back: 'חזרה', del: 'מחיקה', progress: 'נלמד',
     bars: 'תיבות', tempo: '♩ =', loop: 'לתקן את התיבה הזו', seam: 'החיבור', join: 'לחבר הכול', warm: 'חימום', burst: 'פרץ אחד בטמפו המלא', spot: 'המקום הקשה', chunk1: 'החלק הבא', trouble: 'התיבה שחוזרת להכשיל',
     done: 'אתם מנגנים את כל היצירה בטמפו היעד.', again: 'שוב', minutes: 'דק׳ היום',
@@ -459,7 +444,7 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he'): string
   }
 }
 
-export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onByHeart, onPieceRun, onRates, onDrill, linkReach }: { settings: Settings; /** The learner's reach (drillLink.drillReach): a passage link never opens a stage past it. */ linkReach?: DrillReach; /** SPEC-REPERTOIRE-READING §2.9 (c): a passage's drill, one tap (the level, the passage's key and mode). */ onDrill?: (levelId: string, key: number, minor: boolean) => void; /** The learner-rate book changed (Settings.learnerRates, synced: never-lose-progress). */ onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
+export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onMySong, onByHeart, onPieceRun, onRates, onDrill, linkReach }: { settings: Settings; /** The learner's reach (drillLink.drillReach): a passage link never opens a stage past it. */ linkReach?: DrillReach; /** SPEC-REPERTOIRE-READING §2.9 (c): a passage's drill, one tap (the level, the passage's key and mode). */ onDrill?: (levelId: string, key: number, minor: boolean) => void; /** The learner-rate book changed (Settings.learnerRates, synced: never-lose-progress). */ onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** SPEC-MYSONG-IMPORT P2: My song, the one home of the learner's own scores and recordings (its import button). */ onMySong?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   // the course's instrument: new pieces get its adapter; its library is listed (piece/instrument.ts)
@@ -472,8 +457,10 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
   useEffect(() => {
     void loadLearnerProfile(courseOfPiece(instId)).then(setProfile);
   }, [instId]);
-  // owner 2026-12-08: the upload page is the shared ScoreUpload (the teacher's too); 'new' opens it straight away
+  // owner 2026-12-08: the upload page is the shared ScoreUpload (the teacher's too); 'new' opens it straight away.
+  // SPEC-MYSONG-IMPORT P2: reached from My song's one import button, with the file already picked (kept for a reload)
   const fresh = openId === 'new';
+  const [picked] = useState(() => (fresh ? pendingScore() : null));
   const [setup, setSetup] = useState<{ pick: ScorePick | null; size: number; backward: boolean } | null>(fresh ? { pick: null, size: 4, backward: false } : null);
   const [open, setOpen] = useState<string | null>(fresh ? null : (openId ?? null));
   // SPEC-MYSONG-IMPORT P1: the piece whose delete is being asked (the inline ask, as My song's)
@@ -501,21 +488,25 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     const piece = pickedPiece(pick);
     const plan = planWithPrior(piece, { target: pick.target, chunkBars: setup.size, backward: setup.backward }, localDay(new Date()), profile, courseOfPiece(instId), `own:${id}`);
     // the set-up page was the piece's first meeting (title, bars, target): the staged flow starts at the read-through
-    const sp: StoredPiece = { id, piece, plan, flow: initFlow(piece, plan, 'strict', true), addedAt: new Date().toISOString(), minutes: {}, ...(pick.instrument !== PIANO.id ? { instrument: pick.instrument } : {}) };
+    const sp: StoredPiece = { id, piece, plan, flow: initFlow(piece, plan, 'strict', true), addedAt: new Date().toISOString(), minutes: {}, origin: 'import', ...(pick.instrument !== PIANO.id ? { instrument: pick.instrument } : {}) };
     const next = [sp, ...(pieces ?? [])];
     setPieces(next);
     void savePieces(next);
+    // §4.1 the file as picked (backup, "import a fixed file"); §4.5 ask the browser to keep the learner's files
+    if (pick.source) void scoreRecords().putOriginal({ id, ...pick.source }).catch(() => undefined);
+    void requestPersist();
+    clearPendingScore();
     setSetup(null);
     setOpen(id);
   };
   const cur = pieces?.find((p) => p.id === open);
-  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} />;
+  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && (open === openId || fresh) ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} />;
 
   if (setup)
     return (
       <main className="panel-screen pieces" data-piece-setup="1">
         <header className="screen-head">
-          <button className="icon-btn" onClick={() => (fresh ? onBack() : setSetup(null))} aria-label={tx.back}>
+          <button className="icon-btn" onClick={() => (clearPendingScore(), fresh ? onBack() : setSetup(null))} aria-label={tx.back}>
             <Icon k="back" />
           </button>
           <h1>{tx.add}</h1>
@@ -523,7 +514,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         </header>
         <section className="set-card">
           {/* the same upload the teacher has (ui/ScoreUpload.tsx); chunk size and direction are the learner's own */}
-          <ScoreUpload lang={lang} value={setup.pick} onChange={(pick) => setSetup({ ...setup, pick })} instrument={instId}>
+          <ScoreUpload lang={lang} value={setup.pick} onChange={(pick) => setSetup({ ...setup, pick })} instrument={instId} initial={picked}>
             <div className="pc-field">
               <span>{tx.chunk}</span>
               <span className="chips">
@@ -568,18 +559,24 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         />
       )}
       <ContinueList rows={continuePieces((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
-      <button className="btn small pc-add" onClick={() => setSetup({ pick: null, size: 4, backward: false })} data-piece-add="1">
-        + {tx.add}
-      </button>
-      {pieces && !pieces.length && <p className="field-hint">{tx.none}</p>}
+      {/* SPEC-MYSONG-IMPORT P2 (owner answer 4): the learner's own scores live in My song, with its one import button */}
+      {onMySong && (
+        <div className="pc-mine" data-pieces-mysong="1">
+          <span className="field-hint">{tx.mine}</span>
+          <button className="btn ghost small" onClick={onMySong} data-piece-add="1">
+            {tx.mineGo}
+          </button>
+        </div>
+      )}
+      {pieces && !pieces.some((sp) => !isImport(sp) && pieceInstrument(sp.instrument).id === instId) && <p className="field-hint">{tx.none}</p>}
       <ul className="ch-list pc-list">
-        {(pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId).map((sp) => {
+        {(pieces ?? []).filter((sp) => !isImport(sp) && (sp.instrument ?? 'piano') === instId).map((sp) => {
           const pr = planProgress(sp.plan, sp.piece.bars.length);
           if (ask === sp.id)
             return (
               <li key={sp.id}>
                 <div className="pc-ask" role="group" data-piece-ask={sp.id}>
-                  <span dir="auto">{DELETE_ASK[lang].ask.replace('{name}', sp.piece.title)}</span>
+                  <DeleteAskText lang={lang} name={sp.piece.title} />
                   <span className="pc-ask-btns">
                     <button className="btn ghost small" onClick={() => setAsk(null)} data-piece-keep="1">
                       {DELETE_ASK[lang].keep}
@@ -705,31 +702,6 @@ export const STAGE_NAME: Record<StageId, { en: string; he: string }> = {
   memory: { en: 'From memory', he: 'מהזיכרון' },
   review: { en: 'Review', he: 'חזרה' },
 };
-
-/** SPEC-AREA-MEASURE §3.12: an own piece's character class. Untagged, it fills no class of the Repertoire character
- *  condition; one tap says agile, lyrical or other style (logged on the piece: who, when). */
-export function PieceCharTag({ sp, lang, onSet }: { sp: StoredPiece; lang: 'en' | 'he'; onSet: (c: CharClass) => void }) {
-  const cur = sp.plan.rep?.cls?.c;
-  return (
-    <div className="pc-tag" data-piece-cls={cur ?? 'none'}>
-      <small className="pc-tag-l">{cur ? (lang === 'he' ? 'אופי' : 'Character') : clsName(undefined, lang)}</small>
-      <div className="k-chips pc-tag-c" role="group" aria-label={lang === 'he' ? 'אופי היצירה' : 'Piece character'}>
-        {(['A', 'B', 'C'] as const).map((c) => (
-          <span key={c} className={`k-chip${cur === c ? ' on' : ''}`}>
-            <button type="button" aria-pressed={cur === c} onClick={() => onSet(c)} data-piece-cls-set={c}>
-              {clsName(c, lang)}
-            </button>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** §3.12 the logged class of an own piece (plan.rep.cls). Pure. */
-export function tagPieceClass(sp: StoredPiece, c: CharClass, by: 'learner' | 'teacher', at: string): StoredPiece {
-  return { ...sp, plan: { ...sp.plan, rep: { ...(sp.plan.rep ?? {}), cls: { c, by, at } } } };
-}
 
 /** The flow's words for what just happened (one line; null when the coach's own line says it). */
 export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0, p?: Piece): string | null {

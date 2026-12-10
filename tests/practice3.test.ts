@@ -47,8 +47,8 @@ describe('the places per course (owner 2026-11-22)', () => {
 describe('old routes land in the new places', () => {
   it('#/charts, #/pieces, #/mysong → Repertoire › Mine; #/songs → Foundations; #/transcribe-coach → Licks › Transcribe', () => {
     expect(legacyPracticeHash('#/charts')).toBe('/repertoire/mine/charts');
-    expect(legacyPracticeHash('#/pieces')).toBe('/repertoire/mine/scores');
-    expect(legacyPracticeHash('#/mysong')).toBe('/repertoire/mine/recordings');
+    expect(legacyPracticeHash('#/pieces')).toBe('/repertoire/mine/mysong');
+    expect(legacyPracticeHash('#/mysong')).toBe('/repertoire/mine/mysong');
     expect(legacyPracticeHash('#/songs')).toBe('/repertoire/t/1');
     expect(legacyPracticeHash('#/transcribe-coach')).toBe('/licks/transcribe');
     expect(legacyPracticeHash('#charts/')).toBe('/repertoire/mine/charts');
@@ -59,7 +59,12 @@ describe('old routes land in the new places', () => {
       const to = legacyPracticeHash(`#/${old}`)!;
       expect(practiceRouteOf(`#${to}`), old).toBe(old === 'transcribe-coach' ? 'transcribe-coach' : 'repertoire');
     }
-    expect(repViewOf('#/repertoire/mine/scores')).toEqual({ tab: 'mine', mine: 'scores' });
+    // SPEC-MYSONG-IMPORT P2: the older Scores / Recordings filters open My song (one place)
+    expect(repViewOf('#/repertoire/mine/scores')).toEqual({ tab: 'mine', mine: 'mysong' });
+    expect(repViewOf('#/repertoire/mine/recordings')).toEqual({ tab: 'mine', mine: 'mysong' });
+    expect(repViewOf('#/repertoire/mine/mysong')).toEqual({ tab: 'mine', mine: 'mysong' });
+    expect(legacyPracticeHash('#/pieces')).toBe('/repertoire/mine/mysong');
+    expect(legacyPracticeHash('#/mysong')).toBe('/repertoire/mine/mysong');
     expect(repViewOf('#/repertoire/t/1')).toEqual({ tab: 1 });
     // the game #/transcribe stays the race (not a Practice address)
     expect(practiceRouteOf('#/transcribe')).toBeNull();
@@ -80,7 +85,7 @@ describe('old routes land in the new places', () => {
     expect(engineArg('#/repertoire/chart')).toBeNull();
   });
   it('a Repertoire view round-trips through its address', () => {
-    for (const v of [{}, { tab: 2 as const }, { tab: 'mine' as const }, { tab: 'mine' as const, mine: 'recordings' as const }, { tab: 3 as const, piece: 'rep:keys:autumn-leaves', from: 'path' as const }, { piece: 'chart:1234-abcd', from: 'today' as const }]) expect(repViewOf(`#${repHash(v)}`)).toEqual(v);
+    for (const v of [{}, { tab: 2 as const }, { tab: 'mine' as const }, { tab: 'mine' as const, mine: 'mysong' as const }, { tab: 3 as const, piece: 'rep:keys:autumn-leaves', from: 'path' as const }, { piece: 'chart:1234-abcd', from: 'today' as const }]) expect(repViewOf(`#${repHash(v)}`)).toEqual(v);
   });
   it('the sidebar lights Practice on every place and engine screen', () => {
     for (const r of ['repertoire', 'charts', 'pieces', 'mysong', 'songs', 'licks', 'transcribe-coach', 'improv', 'drills', 'learned', 'puzzle', 'exams']) expect(sectionOf(r), r).toBe('arcade');
@@ -124,7 +129,8 @@ describe('Repertoire: one place for every piece, every id kept', () => {
   it('Mine: my charts, scores and recordings, filtered by kind', () => {
     const m = mineEntries([{ id: 'c1', title: 'Blue Bossa', text: 'Cm7 | Fm7', style: 'bossa', bpm: 120 }], [{ id: 's1', title: 'Minuet' }], [{ id: 'r1', name: 'My take' }]);
     expect(m.map((e) => e.key)).toEqual(['chart:c1', 'score:s1', 'rec:r1']);
-    expect(m.filter((e) => mineMatches(e, 'scores')).map((e) => e.key)).toEqual(['score:s1']);
+    expect(m.filter((e) => mineMatches(e, 'mysong')).map((e) => e.key)).toEqual(['score:s1', 'rec:r1']);
+    expect(m.filter((e) => mineMatches(e, 'charts')).map((e) => e.key)).toEqual(['chart:c1']);
     expect(m.every((e) => e.tab === 'mine')).toBe(true);
     expect(searchLib(m, 'bossa').map((e) => e.key)).toEqual(['chart:c1']);
   });

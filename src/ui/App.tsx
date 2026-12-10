@@ -80,6 +80,7 @@ import { PiecesScreen } from './lazyScreens';
 import { ClassicalLibraryScreen } from './lazyScreens';
 import { SlowDownScreen } from './lazyScreens';
 import { MySongScreen } from './lazyScreens';
+import { setPendingScore } from './pendingScore';
 import { ChartsScreen } from './lazyScreens'; import type { MyChart, VocabCtx } from './Charts';
 import { chartOfRulesRef } from './ImprovRules';
 import { PracticeLogSheet } from './lazyScreens';
@@ -5812,7 +5813,8 @@ export function App() {
             void store.recordPieceRun(id, days, at).then(setProgress);
           }}
           // Phase 3 fix: Back returns to where it was opened from (the piece page, Mine, the songbook).
-          onBack={() => backToRep(() => (workoutPending.current ? go('workoutrun') : openRep({ tab: 'mine', mine: 'scores' })))}
+          onBack={() => backToRep(() => (workoutPending.current ? go('workoutrun') : openRep({ tab: 'mine', mine: 'mysong' })))}
+          onMySong={() => ((repReturn.current = location.hash), openRecording(null))}
           onMinutes={(min, cleanReps, at, sessionStart) => {
             // the day the minutes were practised (a session summed up on a later opening keeps its own day)
             const when = at ?? new Date();
@@ -6073,7 +6075,22 @@ export function App() {
           course={(s.activeCourse ?? 'ear') as CourseId}
           openId={engineArg(location.hash)}
           onSettings={updateSettings}
-          onBack={() => backToRep(() => (workoutPending.current ? go('workoutrun') : openRep({ tab: 'mine', mine: 'recordings' })))}
+          // SPEC-MYSONG-IMPORT P2 (owner answer 4): My song is the one home of own scores too; a picked score opens the
+          // import page, a listed one the piece coach (Back returns to My song)
+          onScoreFile={(f) =>
+            void f.arrayBuffer().then((b) => {
+              setPendingScore({ name: f.name, type: f.type, bytes: new Uint8Array(b) });
+              repReturn.current = location.hash;
+              engineArgNext.current = 'new';
+              go('pieces');
+            })
+          }
+          onOpenScore={(id) => {
+            repReturn.current = location.hash;
+            engineArgNext.current = id;
+            go('pieces');
+          }}
+          onBack={() => backToRep(() => (workoutPending.current ? go('workoutrun') : openRep({ tab: 'mine', mine: 'mysong' })))}
           onResult={(r) => {
             // One measured session: XP, streak, daily goal, league (per course) and the rated items.
             void store
@@ -6297,9 +6314,8 @@ export function App() {
           onPathNode={() => go('path')}
           onAdd={(src) => {
             repReturn.current = location.hash;
-            // owner 2026-12-08: Score opens the shared upload page at once (Back returns here)
-            if (src === 'score') return ((engineArgNext.current = 'new'), go('pieces'));
-            if (src === 'recording') return openRecording(null);
+            // SPEC-MYSONG-IMPORT P2 (owner answer 4): a score or a recording, one import button: My song's
+            if (src === 'device') return openRecording(null);
             chartInit.current = { id: newChartId(), title: s.uiLang === 'he' ? 'המהלך שלי' : 'My chart', text: '', style: 'swing', bpm: 110 };
             go('charts');
           }}
@@ -6334,7 +6350,8 @@ export function App() {
             backToRep(() => openRep({ tab: 1 }));
           }}
           songs
-          onPieces={() => ((repReturn.current = location.hash), go('pieces'))}
+          // SPEC-MYSONG-IMPORT P2: the learner's own scores live in My song (one import button)
+          onPieces={() => ((repReturn.current = location.hash), openRecording(null))}
           onSing={
             s.noSing
               ? undefined

@@ -69,6 +69,22 @@ export const MS = {
   undo: t('Undo', 'ביטול'),
   written: t('Written {ok}/{n}', 'נכתב {ok}/{n}'),
   waltz: t('3/4', '3/4'),
+  // SPEC-MYSONG-IMPORT P2: one home for the learner's own scores and recordings, one import button
+  recordings: t('Recordings', 'הקלטות'),
+  addAny: t('Add from your device', 'להוסיף מהמכשיר'),
+  addAnyHint: t('A recording, or a score: MusicXML, MXL or MIDI.', 'הקלטה, או תווים: MusicXML, ‏MXL או MIDI.'),
+  legal: t('Your own copies, private to you. Recordings stay on this device.', 'העותקים שלכם, פרטיים רק לכם. ההקלטות נשארות במכשיר.'),
+  emptyAll: t('Bring a piece you own: a score or your own recording.', 'הביאו יצירה שיש לכם: תווים או הקלטה משלכם.'),
+  pdf: t('PDF or photo: export MusicXML from a notation or scanner app first, then add that file.', 'PDF או צילום: קודם מייצאים MusicXML מתוכנת תווים או סריקה, ואז מוסיפים את הקובץ.'),
+  scoreHere: t('Scores open in the Keys and Guitar courses.', 'תווים נפתחים בקורסים של פסנתר וגיטרה.'),
+  unknown: t('This file is not a recording or a score.', 'הקובץ הזה אינו הקלטה ואינו תווים.'),
+  backup: t('Back up', 'גיבוי'),
+  restore: t('Restore', 'שחזור'),
+  backupHint: t('Everything here in one file, to keep safe.', 'הכול כאן בקובץ אחד, לשמור בצד.'),
+  backupMade: t('Backup saved: {p} scores, {r} recordings.', 'הגיבוי נשמר: {p} תווים, {r} הקלטות.'),
+  restored: t('Restored: {p} scores, {r} recordings.', 'שוחזרו: {p} תווים, {r} הקלטות.'),
+  notBackup: t('This file is not a backup of this app.', 'הקובץ הזה אינו גיבוי של האפליקציה.'),
+  persist: t('Install the app or back up your songs, so the browser keeps them.', 'התקינו את האפליקציה או גבו את השירים, כדי שהדפדפן ישמור אותם.'),
 } satisfies Record<string, T2>;
 
 /** The Practice tile's subtitle per course. */

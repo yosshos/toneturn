@@ -5,7 +5,7 @@
 // adds only the assignment fields and stores the score through the teacher score RPCs).
 // PDF: there is no in-app OMR yet — the copy says so plainly.
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Piece } from '../engine/piece/score';
 import { readScoreReport, SCORE_ACCEPT, type ScoreReport, type Skipped } from '../engine/piece/importFile';
 import { sectionOf } from '../engine/piece/teacherScore';
@@ -24,6 +24,8 @@ export interface ScorePick {
   instrument: PieceInstrumentId;
   /** Target tempo (quarter = bpm). */
   target: number;
+  /** SPEC-MYSONG-IMPORT P2: the file as picked (a learner's import keeps it on the device: backup, a fixed file). */
+  source?: { name: string; type: string; bytes: Uint8Array };
 }
 
 /** The pick's bar range (the whole piece = all bars). */
@@ -40,8 +42,8 @@ export const newPick = (piece: Piece, instrument: PieceInstrumentId): ScorePick 
 const clampBpm = (n: number) => Math.max(30, Math.min(240, Math.round(n)));
 
 const TX = {
-  en: { up: 'Upload a score', again: 'Another file', formats: 'MusicXML, MXL or MIDI. PDF later.', bad: 'This file could not be read', pdf: 'PDF is not supported yet. Export MusicXML from MuseScore, Sibelius, Finale or Dorico.', big: 'This score is too large.', long: 'The score is too long for the coach (max 1,500 bars).', notRead: 'Not read yet:', whole: 'Whole piece', some: 'Some bars', from: 'From bar', to: 'To bar', inst: 'Instrument', target: 'Target tempo', bars: 'bars', tap: 'Tap a bar to start there, tap again to end.' },
-  he: { up: 'להעלות תווים', again: 'קובץ אחר', formats: 'MusicXML, ‏MXL או MIDI. ‏PDF בהמשך.', bad: 'לא ניתן לקרוא את הקובץ', pdf: 'עדיין אין תמיכה ב־PDF. אפשר לייצא MusicXML ממיוזסקור, סיבליוס, פינאלה או דוריקו.', big: 'התווים גדולים מדי.', long: 'התווים ארוכים מדי למאמן (עד 1,500 תיבות).', notRead: 'עוד לא נקרא:', whole: 'כל היצירה', some: 'חלק מהתיבות', from: 'מתיבה', to: 'עד תיבה', inst: 'כלי', target: 'טמפו יעד', bars: 'תיבות', tap: 'נגיעה בתיבה מתחילה שם, נגיעה נוספת מסיימת.' },
+  en: { up: 'Upload a score', again: 'Another file', formats: 'MusicXML, MXL or MIDI.', bad: 'This file could not be read', pdf: 'PDF is not supported yet. Export MusicXML from MuseScore, Sibelius, Finale or Dorico.', big: 'This score is too large.', long: 'The score is too long for the coach (max 1,500 bars).', notRead: 'Not read yet:', whole: 'Whole piece', some: 'Some bars', from: 'From bar', to: 'To bar', inst: 'Instrument', target: 'Target tempo', bars: 'bars', tap: 'Tap a bar to start there, tap again to end.' },
+  he: { up: 'להעלות תווים', again: 'קובץ אחר', formats: 'MusicXML, ‏MXL או MIDI.', bad: 'לא ניתן לקרוא את הקובץ', pdf: 'עדיין אין תמיכה ב־PDF. אפשר לייצא MusicXML ממיוזסקור, סיבליוס, פינאלה או דוריקו.', big: 'התווים גדולים מדי.', long: 'התווים ארוכים מדי למאמן (עד 1,500 תיבות).', notRead: 'עוד לא נקרא:', whole: 'כל היצירה', some: 'חלק מהתיבות', from: 'מתיבה', to: 'עד תיבה', inst: 'כלי', target: 'טמפו יעד', bars: 'תיבות', tap: 'נגיעה בתיבה מתחילה שם, נגיעה נוספת מסיימת.' },
 };
 
 /** SPEC-MYSONG-IMPORT P1: what the reader left out, a few words each (the import never fails for these). */
@@ -67,20 +69,21 @@ function barName(p: Piece, i: number, lang: 'en' | 'he'): string {
 const MAX_JSON = 2_500_000;
 const PREVIEW_BARS = 8;
 
-export function ScoreUpload({ lang, value, onChange, instrument, children }: { lang: 'en' | 'he'; value: ScorePick | null; onChange: (v: ScorePick | null) => void; /** The instrument a new score starts on (the course's). */ instrument: PieceInstrumentId; /** The caller's own fields, under the shared ones once a score is loaded. */ children?: ReactNode }) {
+export function ScoreUpload({ lang, value, onChange, instrument, children, initial }: { lang: 'en' | 'he'; value: ScorePick | null; onChange: (v: ScorePick | null) => void; /** The instrument a new score starts on (the course's). */ instrument: PieceInstrumentId; /** The caller's own fields, under the shared ones once a score is loaded. */ children?: ReactNode; /** SPEC-MYSONG-IMPORT P2: a file already picked (My song's one import button): read at once. */ initial?: { name: string; type: string; bytes: Uint8Array } | null }) {
   const tx = TX[lang];
   const [err, setErr] = useState<string | null>(null);
   const [tapFrom, setTapFrom] = useState<number | null>(null);
   const [skipped, setSkipped] = useState<string | null>(null);
-  const load = async (f: File) => {
+  const load = async (f: File) => loadBytes({ name: f.name, type: f.type, bytes: new Uint8Array(await f.arrayBuffer()) });
+  const loadBytes = async (f: { name: string; type: string; bytes: Uint8Array }) => {
     setErr(null);
     setSkipped(null);
     try {
-      const rep = await readScoreReport(f.name, new Uint8Array(await f.arrayBuffer()));
+      const rep = await readScoreReport(f.name, f.bytes);
       const piece = rep.piece;
       if (JSON.stringify(piece).length > MAX_JSON) throw new Error('big');
       setTapFrom(null);
-      onChange(newPick(piece, value ? value.instrument : instrument));
+      onChange({ ...newPick(piece, value ? value.instrument : instrument), source: f });
       setSkipped(skippedLine(rep, lang));
     } catch (e) {
       const m = (e as Error)?.message;
@@ -88,6 +91,9 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
       onChange(null);
     }
   };
+  useEffect(() => {
+    if (initial && !value) void loadBytes(initial);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const v = value;
   const shown = v ? pieceInstrument(v.instrument).prepare(v.piece) : null;
   const r = v ? pickRange(v) : null;
@@ -102,7 +108,7 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
           {/* each format name isolated, so the Hebrew line keeps its commas and order */}
           {lang === 'he' ? (
             <>
-              <bdi>MusicXML</bdi>, <bdi>MXL</bdi> או <bdi>MIDI</bdi>. <bdi>PDF</bdi> בהמשך.
+              <bdi>MusicXML</bdi>, <bdi>MXL</bdi> או <bdi>MIDI</bdi>.
             </>
           ) : (
             tx.formats

@@ -6,7 +6,7 @@ import { EmptyState } from './EmptyState';
 // session is kept and resumes.
 
 import '../mysong.css';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import type { Settings } from '../storage/progress';
 import type { SungFrame } from '../engine/sing';
@@ -31,6 +31,11 @@ import { lickDrill, lickFromPhrase } from '../engine/licks';
 import { clearMySession, cleanName, deviceSongStore, loadMySession, MAX_FILE_BYTES, MAX_SECONDS, memorySongStore, newSongId, roomFor, saveMySession, songName, storageEstimate, type MySession, type SongMeta, type SongStore, type StoredSong } from '../storage/mySongs';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
+import { DEVICE_ACCEPT, fileKind, OwnScoresList, useOwnScores } from './ownPieces';
+import { persistNoticeDue, persistNoticeShown, requestPersist } from '../storage/myScores';
+import { backupName, buildBackup, restoreBackup } from '../storage/songBackup';
+import type { PieceInstrumentId } from '../engine/piece/instrument';
+import { pieceInstOfCourse } from '../engine/registry';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -84,7 +89,7 @@ const Bin = () => <Icon k="trash" size={18} />;
  * The list of the player's songs (name editable, duration, this course's last score, delete) and "Add a recording".
  * Opening a song decodes it and analyses it once (the analysis is kept with it).
  */
-export function MySongLibrary({ lang, course, onOpen, demo }: { lang: Lang; course: CourseId; onOpen: (song: StoredSong, buffer: AudioBuffer) => void; /** Simulator: a demo recording to add. */ demo?: () => AudioBuffer }) {
+export function MySongLibrary({ lang, course, onOpen, demo, onScoreFile, scores, scoreCount = 0 }: { lang: Lang; course: CourseId; onOpen: (song: StoredSong, buffer: AudioBuffer) => void; /** Simulator: a demo recording to add. */ demo?: () => AudioBuffer; /** SPEC-MYSONG-IMPORT P2: the one import button takes scores too (a course with the piece coach): the picked score. */ onScoreFile?: (f: File) => void; /** The learner's scores, shown above the recordings. */ scores?: ReactNode; scoreCount?: number }) {
   const L = (b: T2) => b[lang];
   const [list, setList] = useState<SongMeta[] | null>(null);
   const [busy, setBusy] = useState<{ label: T2; pct: number } | null>(null);
@@ -118,11 +123,17 @@ export function MySongLibrary({ lang, course, onOpen, demo }: { lang: Lang; cour
     if (!r.ok && r.reason === 'quota') return setMsg(MS.full);
     if (!r.ok) setMsg(MS.notKept);
     if (room === 'low') setLow(true);
+    if (r.ok) void requestPersist();
     onOpen(song, buffer);
   };
   const add = async (f: File | undefined) => {
     if (!f) return;
     setMsg(null);
+    // §2: one import button: a score goes to the import page, a PDF or photo gets the export line, audio stays here
+    const kind = fileKind(f.name, f.type);
+    if (kind === 'score') return onScoreFile ? onScoreFile(f) : setMsg(MS.scoreHere);
+    if (kind === 'pdf') return setMsg(MS.pdf);
+    if (kind === 'backup' || (kind === 'unknown' && onScoreFile)) return setMsg(MS.unknown);
     if (f.size > MAX_FILE_BYTES) return setMsg(MS.tooBig);
     setBusy({ label: MS.decoding, pct: 0 });
     let buffer: AudioBuffer;
@@ -166,9 +177,10 @@ export function MySongLibrary({ lang, course, onOpen, demo }: { lang: Lang; cour
     reload();
   };
 
+  const any = onScoreFile !== undefined;
   return (
     <section className="ms-lib" data-my-songs={list?.length ?? -1}>
-      <h2>{L(MS.library)}</h2>
+      {!any && <h2>{L(MS.library)}</h2>}
       {low && <p className="field-hint warn">{L(MS.low)}</p>}
       {msg && <p className="take-remark" data-ms-msg="1">{L(msg)}</p>}
       {busy ? (
@@ -177,7 +189,9 @@ export function MySongLibrary({ lang, course, onOpen, demo }: { lang: Lang; cour
         </p>
       ) : (
         <>
-          {list && !list.length && <EmptyState glyph="tune" text={L(MS.empty)} data="mysong" />}
+          {scores}
+          {list && !list.length && !scoreCount && <EmptyState glyph="tune" text={L(any ? MS.emptyAll : MS.empty)} data="mysong" />}
+          {any && !!list?.length && <h2>{L(MS.recordings)}</h2>}
           {!!list?.length && (
             <ul className="ms-list">
               {list.map((s) => {
@@ -232,11 +246,12 @@ export function MySongLibrary({ lang, course, onOpen, demo }: { lang: Lang; cour
               })}
             </ul>
           )}
-          <label className="btn ms-add">
-            {L(MS.add)}
-            <input type="file" accept="audio/*" className="sr-only" onChange={(e) => void add(e.target.files?.[0])} data-ms-file="1" />
+          <label className="btn ms-add" data-ms-add={any ? 'any' : 'audio'}>
+            {L(any ? MS.addAny : MS.add)}
+            <input type="file" accept={any ? DEVICE_ACCEPT : 'audio/*'} className="sr-only" onChange={(e) => (void add(e.target.files?.[0]), (e.target.value = ''))} data-ms-file="1" />
           </label>
-          <p className="field-hint">{L(MS.addHint)}</p>
+          <p className="field-hint">{any ? <FormatsHint lang={lang} /> : L(MS.addHint)}</p>
+          {any && <p className="field-hint ms-legal" data-ms-legal="1">{L(MS.legal)}</p>}
           {SIMULATED && demo && (
             <button
               className="btn ghost small"
@@ -252,6 +267,67 @@ export function MySongLibrary({ lang, course, onOpen, demo }: { lang: Lang; cour
         </>
       )}
     </section>
+  );
+}
+
+/** "A recording, or a score: MusicXML, MXL or MIDI." with each format name isolated (the Hebrew line keeps its order). */
+function FormatsHint({ lang }: { lang: Lang }) {
+  return lang === 'he' ? (
+    <>
+      הקלטה, או תווים: <bdi>MusicXML</bdi>, <bdi>MXL</bdi> או <bdi>MIDI</bdi>.
+    </>
+  ) : (
+    <>{MS.addAnyHint.en}</>
+  );
+}
+
+/** §4.5 "Back up my songs": one file out (a download the learner keeps), one file in (joins, never deletes). */
+export function SongBackup({ lang }: { lang: Lang }) {
+  const L = (b: T2) => b[lang];
+  const [line, setLine] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const out = async () => {
+    setBusy(true);
+    try {
+      const b = await buildBackup(songs);
+      const url = URL.createObjectURL(new Blob([b.bytes as Uint8Array<ArrayBuffer>], { type: 'application/zip' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = backupName();
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setLine(fill(L(MS.backupMade), { p: b.pieces, r: b.recordings }));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const inn = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    try {
+      const r = await restoreBackup(new Uint8Array(await f.arrayBuffer()), songs);
+      setLine(fill(L(MS.restored), { p: r.pieces, r: r.recordings }));
+    } catch {
+      setLine(L(MS.notBackup));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="ms-backup" data-ms-backup="1">
+      <div className="ms-backup-btns">
+        <button className="btn ghost small" onClick={() => void out()} disabled={busy} data-ms-backup-out="1">
+          {L(MS.backup)}
+        </button>
+        <label className={`btn ghost small${busy ? ' disabled' : ''}`} data-ms-backup-in="1">
+          {L(MS.restore)}
+          <input type="file" accept=".7sense-backup,application/zip" className="sr-only" disabled={busy} onChange={(e) => (void inn(e.target.files?.[0]), (e.target.value = ''))} />
+        </label>
+      </div>
+      <small className="field-hint" aria-live="polite">
+        {line ?? L(MS.backupHint)}
+      </small>
+    </div>
   );
 }
 
@@ -815,8 +891,16 @@ export interface MySongResult {
 }
 
 /** "My song" for a course: the library, then the course's practice; a half-done session resumes on the next open. */
-export function MySongScreen({ lang, settings, course, onBack, onResult, onSettings, openId }: { lang: Lang; settings: Settings; course: CourseId; onBack: () => void; onResult: (r: MySongResult) => void; onSettings: (p: Partial<Settings>) => void; /** Opened on one recording (Repertoire's piece page): it opens at once, and leaving returns there. */ openId?: string | null }) {
+export function MySongScreen({ lang, settings, course, onBack, onResult, onSettings, openId, onScoreFile, onOpenScore }: { lang: Lang; settings: Settings; course: CourseId; onBack: () => void; onResult: (r: MySongResult) => void; onSettings: (p: Partial<Settings>) => void; /** Opened on one recording (Repertoire's piece page): it opens at once, and leaving returns there. */ openId?: string | null; /** SPEC-MYSONG-IMPORT P2 (owner answer 4): My song holds the learner's scores too (a course with the piece coach): a
+   *  picked score goes to the import page, a listed one opens in the piece coach. */ onScoreFile?: (f: File) => void; onOpenScore?: (id: string) => void }) {
   const L = (b: T2) => b[lang];
+  // the piece coach's courses (the registry: keys → piano, guitar → guitar; none for the others)
+  const scoreInst: PieceInstrumentId | null = onScoreFile ? pieceInstOfCourse(course) : null;
+  const myScores = useOwnScores(scoreInst);
+  const [persistLine] = useState(() => persistNoticeDue());
+  useEffect(() => {
+    if (persistLine) persistNoticeShown();
+  }, [persistLine]);
   const [o, setO] = useState<Opened | null>(null);
   const [session, setSession] = useState<MySession | null>(null);
   const [resuming, setResuming] = useState(() => !!loadMySession(course));
@@ -937,6 +1021,9 @@ export function MySongScreen({ lang, settings, course, onBack, onResult, onSetti
           lang={lang}
           course={course}
           demo={demoSongBuffer}
+          onScoreFile={scoreInst ? onScoreFile : undefined}
+          scoreCount={scoreInst ? (myScores?.length ?? 0) : 0}
+          scores={scoreInst && myScores && onOpenScore ? <OwnScoresList lang={lang} pieces={myScores} onOpen={onOpenScore} /> : null}
           onOpen={(song, buffer) => {
             if (!song.analysis) return;
             setO({ song, buffer, analysis: song.analysis });
@@ -944,6 +1031,12 @@ export function MySongScreen({ lang, settings, course, onBack, onResult, onSetti
           }}
         />
       )}
+      {!resuming && persistLine && (
+        <p className="field-hint warn" data-ms-persist="1">
+          {L(MS.persist)}
+        </p>
+      )}
+      {!resuming && <SongBackup lang={lang} />}
     </main>
   );
 }

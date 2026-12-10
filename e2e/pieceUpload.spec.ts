@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 // Owner 2026-12-08: a learner uploads a score for themselves with the same interface the teacher has (ui/ScoreUpload.tsx):
 // convert, preview in our notation, the whole piece or a bar range, instrument, target tempo. The range becomes the
-// piece's practice range in My pieces (bars keep their printed numbers). A PDF gets the same honest "PDF later" line.
+// piece's practice range (bars keep their printed numbers). SPEC-MYSONG-IMPORT P2: the file is picked with My song's one
+// import button (a PDF gets the export line there); the score is kept in its own record (toneturn-myscores).
 test.use(process.env.E2E_BASE ? { baseURL: process.env.E2E_BASE } : {});
 
 const xml = () => {
@@ -20,13 +21,15 @@ for (const lang of ['en', 'he'] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/?sim=1&lang=${lang}#/repertoire/mine`);
     await page.locator('[data-rep-add]').click();
-    await page.locator('[data-rep-src="score"]').click();
+    await page.locator('[data-rep-src="device"]').click();
+    const file = page.locator('[data-ms-file]');
+    await expect(page.locator('[data-ms-add="any"]')).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: `test-results/piece-upload-empty-${lang}.png` });
+    await file.setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n') });
+    await expect(page.locator('[data-ms-msg]')).toContainText('MusicXML');
+    await file.setInputFiles({ name: 'study.musicxml', mimeType: 'application/xml', buffer: Buffer.from(xml()) });
     const up = page.locator('[data-score-upload]');
     await expect(up).toBeVisible({ timeout: 20_000 });
-    await page.screenshot({ path: `test-results/piece-upload-empty-${lang}.png` });
-    await up.locator('[data-score-file]').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n') });
-    await expect(up.locator('[data-score-err]')).toContainText('PDF');
-    await up.locator('[data-score-file]').setInputFiles({ name: 'study.musicxml', mimeType: 'application/xml', buffer: Buffer.from(xml()) });
     await expect(up.locator('[data-score-err]')).toHaveCount(0);
     await expect(up.locator('[data-score-preview] svg').first()).toBeVisible({ timeout: 15_000 });
     // the score's own tempo marking is the default target
@@ -47,8 +50,18 @@ for (const lang of ['en', 'he'] as const) {
           r.onsuccess = () => {
             const g = r.result.transaction('pieces', 'readonly').objectStore('pieces').get('all');
             g.onsuccess = () => {
-              const p = (g.result as { piece: { title: string; bars: { number: string }[] }; plan: { target: number } }[]).find((x) => x.piece.title === 'Learner Study')!;
-              res({ bars: p.piece.bars.map((b) => b.number), target: p.plan.target, title: p.piece.title });
+              // the list keeps the import without its score; the score is its own record
+              const row = (g.result as { id: string; origin?: string; piece?: unknown; plan: { target: number } }[]).find((x) => x.origin === 'import' && !x.piece)!;
+              const d = indexedDB.open('toneturn-myscores', 1);
+              d.onsuccess = () => {
+                const s = d.result.transaction('scores', 'readonly').objectStore('scores').get(row.id);
+                s.onsuccess = () => {
+                  const p = s.result as { title: string; bars: { number: string }[] };
+                  res({ bars: p.bars.map((b) => b.number), target: row.plan.target, title: p.title });
+                };
+                s.onerror = rej;
+              };
+              d.onerror = rej;
             };
             g.onerror = rej;
           };
