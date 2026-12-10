@@ -210,6 +210,12 @@ button.ic-link {
     display: none;
   }
 }
+/* (2026-12-11 screenshot review, 320 px: "MIDI: Test Ke… Listening.." — the light says it listens; the name stays whole) */
+@container (max-width: 300px) {
+  .input-check .ic-line > .ic-dim {
+    display: none;
+  }
+}
 .midi .ic-line {
   flex: 1 1 auto;
   min-width: 0;

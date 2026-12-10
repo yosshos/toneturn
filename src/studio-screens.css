@@ -2370,4 +2370,7 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
   :root:root .coach-bar { column-gap: 8px; }
   :root:root .coach-bar .coach-btns { gap: 4px; }
   :root:root .coach-bar .coach-jump { padding-inline: 8px; font-size: 12px; }
+  /* the longest take label ("Connect MIDI") beside About and x: 246 px in a 236 px strip pushed the x past its edge */
+  :root:root .drill-run .coach-bar .coach-btns .icon-btn { width: 36px; min-width: 36px; }
+  :root:root .coach-bar .coach-btns .btn.take-btn-sm { padding-inline: 10px; gap: 5px; }
 }

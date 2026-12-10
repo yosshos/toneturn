@@ -2803,7 +2803,9 @@ button.chip.on {
 :root:root .btn.take-btn.primary { background: var(--accent); color: var(--accent-ink) !important; border: 1px solid transparent; }
 :root:root .btn.take-btn.primary:active:not(:disabled) { filter: brightness(0.94); }
 :root:root .btn.take-btn.take-btn-stop { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line-strong); }
-:root:root .btn.take-btn:disabled { opacity: 1; background: var(--card-2); color: var(--ink-dim) !important; border: 1px solid var(--line); }
+/* (2026-12-11 screenshot review: "Needs MIDI" in --ink-dim on --card-2 read pale — the word is the message, so it keeps
+   the readable soft ink; the flat card and no fill still say it can't be pressed) */
+:root:root .btn.take-btn:disabled { opacity: 1; background: var(--card-2); color: var(--ink-soft, var(--ink)) !important; border: 1px solid var(--line-strong, var(--line)); }
 :root:root .btn.take-btn .take-btn-tx { overflow: hidden; text-overflow: ellipsis; }
 /* the label never gives way ("R…" at 320 px beside Listen and the help icon): the button keeps its content's width and
    grows into the rest; Listen and the help icon are the ones that shrink */
