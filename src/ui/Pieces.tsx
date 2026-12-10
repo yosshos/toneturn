@@ -194,7 +194,7 @@ const TX = {
     guitarLibrary: 'Guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
   },
   he: {
-    title: 'יצירות', add: 'התווים שלך', none: 'עוד לא התחלתם יצירה.', mine: 'התווים וההקלטות שלכם נמצאים ב״השיר שלי״.', mineGo: 'השיר שלי',
+    title: 'יצירות', add: 'התווים שלכם', none: 'עוד לא התחלתם יצירה.', mine: 'התווים וההקלטות שלכם נמצאים ב״השיר שלי״.', mineGo: 'השיר שלי',
     setup: 'הגדרה', target: 'טמפו יעד', chunk: 'תיבות בכל קטע', backward: 'להתחיל מהסוף', start: 'להתחיל להתאמן', back: 'חזרה', del: 'מחיקה', progress: 'נלמד',
     bars: 'תיבות', tempo: '♩ =', loop: 'לתקן את התיבה הזו', seam: 'החיבור', join: 'לחבר הכול', warm: 'חימום', burst: 'פרץ אחד בטמפו המלא', spot: 'המקום הקשה', chunk1: 'החלק הבא', trouble: 'התיבה שחוזרת להכשיל',
     done: 'אתם מנגנים את כל היצירה בטמפו היעד.', again: 'שוב', minutes: 'דק׳ היום',
@@ -500,7 +500,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     setOpen(id);
   };
   const cur = pieces?.find((p) => p.id === open);
-  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} />;
+  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && (open === openId || fresh) ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} />;
 
   if (setup)
     return (

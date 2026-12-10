@@ -42,8 +42,8 @@ export const newPick = (piece: Piece, instrument: PieceInstrumentId): ScorePick 
 const clampBpm = (n: number) => Math.max(30, Math.min(240, Math.round(n)));
 
 const TX = {
-  en: { up: 'Upload a score', again: 'Another file', formats: 'MusicXML, MXL or MIDI. PDF later.', bad: 'This file could not be read', pdf: 'PDF is not supported yet. Export MusicXML from MuseScore, Sibelius, Finale or Dorico.', big: 'This score is too large.', long: 'The score is too long for the coach (max 1,500 bars).', notRead: 'Not read yet:', whole: 'Whole piece', some: 'Some bars', from: 'From bar', to: 'To bar', inst: 'Instrument', target: 'Target tempo', bars: 'bars', tap: 'Tap a bar to start there, tap again to end.' },
-  he: { up: 'להעלות תווים', again: 'קובץ אחר', formats: 'MusicXML, ‏MXL או MIDI. ‏PDF בהמשך.', bad: 'לא ניתן לקרוא את הקובץ', pdf: 'עדיין אין תמיכה ב־PDF. אפשר לייצא MusicXML ממיוזסקור, סיבליוס, פינאלה או דוריקו.', big: 'התווים גדולים מדי.', long: 'התווים ארוכים מדי למאמן (עד 1,500 תיבות).', notRead: 'עוד לא נקרא:', whole: 'כל היצירה', some: 'חלק מהתיבות', from: 'מתיבה', to: 'עד תיבה', inst: 'כלי', target: 'טמפו יעד', bars: 'תיבות', tap: 'נגיעה בתיבה מתחילה שם, נגיעה נוספת מסיימת.' },
+  en: { up: 'Upload a score', again: 'Another file', formats: 'MusicXML, MXL or MIDI.', bad: 'This file could not be read', pdf: 'PDF is not supported yet. Export MusicXML from MuseScore, Sibelius, Finale or Dorico.', big: 'This score is too large.', long: 'The score is too long for the coach (max 1,500 bars).', notRead: 'Not read yet:', whole: 'Whole piece', some: 'Some bars', from: 'From bar', to: 'To bar', inst: 'Instrument', target: 'Target tempo', bars: 'bars', tap: 'Tap a bar to start there, tap again to end.' },
+  he: { up: 'להעלות תווים', again: 'קובץ אחר', formats: 'MusicXML, ‏MXL או MIDI.', bad: 'לא ניתן לקרוא את הקובץ', pdf: 'עדיין אין תמיכה ב־PDF. אפשר לייצא MusicXML ממיוזסקור, סיבליוס, פינאלה או דוריקו.', big: 'התווים גדולים מדי.', long: 'התווים ארוכים מדי למאמן (עד 1,500 תיבות).', notRead: 'עוד לא נקרא:', whole: 'כל היצירה', some: 'חלק מהתיבות', from: 'מתיבה', to: 'עד תיבה', inst: 'כלי', target: 'טמפו יעד', bars: 'תיבות', tap: 'נגיעה בתיבה מתחילה שם, נגיעה נוספת מסיימת.' },
 };
 
 /** SPEC-MYSONG-IMPORT P1: what the reader left out, a few words each (the import never fails for these). */
@@ -108,7 +108,7 @@ export function ScoreUpload({ lang, value, onChange, instrument, children, initi
           {/* each format name isolated, so the Hebrew line keeps its commas and order */}
           {lang === 'he' ? (
             <>
-              <bdi>MusicXML</bdi>, <bdi>MXL</bdi> או <bdi>MIDI</bdi>. <bdi>PDF</bdi> בהמשך.
+              <bdi>MusicXML</bdi>, <bdi>MXL</bdi> או <bdi>MIDI</bdi>.
             </>
           ) : (
             tx.formats
