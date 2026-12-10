@@ -1,6 +1,7 @@
 """The jazz roots shelf's rows from the scans the owner downloaded by hand (2026-12-10: Gershwin, Three Preludes and
-Rialto Ripples; Confrey, Kitten on the Keys and Dizzy Fingers). Kept in their own module (and their own TS file,
-src/content/library/scanJazzRoots.ts) so parallel work on scan_build.py / scanChecked.ts never touches the same lines.
+Rialto Ripples; Confrey, Kitten on the Keys and Dizzy Fingers; James P. Johnson, Carolina Shout). Kept in their own
+module (and their own TS file, src/content/library/scanJazzRoots.ts) so parallel work on scan_build.py /
+scanChecked.ts never touches the same lines.
 Built with `scan_build.py <out> --jazzroots`, installed with `install_scan.py <out> <repo> --jazzroots`.
 
 Every row has the LibraryMeta fields (engine/library/schema.ts) except `notes` (scan_build.py fills it); the notes are
@@ -49,4 +50,36 @@ ROWS = [
                        'summed to the bar. Bars 33-34: the right hand\'s eighths printed on the lower staff (stems up) are '
                        'written in the right hand. Accents, staccato and slurs not carried over; the printed fingering not '
                        'carried over. Transcription: scripts/omr/scan-checks/<id>.txt.'),
+    # James P. Johnson, The Carolina Shout. First edition, New York: Clarence Williams Music Pub. Co., 1926 ("Copyright
+    # MCMXXVI by Clarence Williams Music Pub. Co. Inc." on the scan's first page; IMSLP: "Clarence Williams, New York,
+    # 1926"). US public domain: first published 1926 (95 years ran out at the end of 2021).
+    dict(id='johnson-carolina-shout',
+         composer=dict(en='James P. Johnson', he="ג׳יימס פ. ג׳ונסון"), composerKey='Johnson',
+         composerBorn=1894, composerDied=1955,
+         title=dict(en='Carolina Shout', he='קרולינה שאוט'),
+         catalogue='Carolina Shout (1926)',
+         published=1926,
+         publishedBasis='first publication 1926, New York: Clarence Williams Music Pub. Co. (IMSLP '
+                        'https://imslp.org/wiki/The_Carolina_Shout_(Johnson,_James_P.), "Clarence Williams, New York, 1926"; '
+                        'the scan\'s first page: "Copyright MCMXXVI by Clarence Williams Music Pub. Co. Inc."); the notes '
+                        'were read from that first-edition scan',
+         sourceUrl='https://imslp.org/wiki/Special:ImagefromIndex/899366',
+         licence='Public Domain', editionCheck='single-source-hand-checked',
+         period='jazz-roots', style='jazz', timing='strict', qa='unchecked', type='piece', instrument='piano',
+         character='C', tempoMark='Allegro moderato',
+         level=8,
+         levelBasis='estimated (no ABRSM / Henle listing verified): the Harlem stride test piece, harder than Maple Leaf Rag '
+                    '(8 on this shelf): left-hand tenth-wide stride leaps at a quick cut time, right-hand chord repeats and '
+                    'off-beat chords against off-beat bass octaves in the trio; placed with Maple Leaf Rag at 8. The piece '
+                    'model v3 (pieceFacts D at the target tempo, level = (D - 700) / 90) reads 6.6 for the whole piece; it '
+                    'does not weigh the stride leaps, so the level stays at 8',
+         technique=['leaps', 'octaves'], essential=True,
+         sourceEdition='Carolina Shout (New York: Clarence Williams Music Pub. Co., 1926), first edition, IMSLP #899366 '
+                       '(Johnson - Carolina shout.pdf, 7 pp., public domain; the scan carries printed p. 17 twice). '
+                       'SINGLE-SOURCE, HAND-CHECKED: a raster scan with no vector glyphs, so there is no second reading; an '
+                       'Audiveris 5.11 draft was compared with the scan bar by bar and every bar corrected by hand (pitches '
+                       'from the measured staff and ledger lines, every voice summed to the bar). Repeats and 1st/2nd endings '
+                       'as printed (played); grace notes as printed; slurs, dynamics, accents and arpeggio signs not carried '
+                       'over; no fingering is printed. The printed "Break optional 8va" ending is left out. '
+                       'Transcription: scripts/omr/scan-checks/<id>.txt.'),
 ]

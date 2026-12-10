@@ -1,0 +1,280 @@
+# James P. Johnson, The Carolina Shout (New York: Clarence Williams Music Pub. Co., 1926; "Copyright MCMXXVI by Clarence
+# Williams Music Pub. Co. Inc." on the first page), IMSLP #899366 scan (Johnson_-_Carolina_shout.pdf, 7 pp., printed
+# pp. 15-21). Read bar by bar from the scan at full resolution with the staff lines measured on the image (scripts: a
+# pitch grid over each system); the Audiveris 5.11 draft (three movements, 128 bars) was the start only. Sounding
+# pitches; the "8" under a bass note (bar 12, ...) = the octave below, written at the sounding octave. Grace notes as
+# printed (grace chords before the intro's chords). Notes printed on the upper staff with stems down and marked "L.H."
+# (intro) stay on the upper staff (voice 2), as printed.
+# Changed from the draft: bars 1-4 rewritten (the intro's grace chords and two voices); bar 12 LH last note D1 (the
+# printed "8" under D2); bar 15 LH fourth chord [g3,b3,d4] added; bar 17 LH E2/E3 struck twice (a phrase slur, not a
+# tie); bar 18 LH third chord [c3,c4] added (the draft had a gap); bar 19 LH third chord [e2,e3] added; bars 22-36 LH
+# second chords added where the draft dropped them; bars 24 and 32 regrouped into the printed two voices; bar 29 the
+# tied chord's C natural (not C#); bar 34 RH last note D5 and LH [f2,f3] (not F#); bar 36 LH rhythm; bars 39-50 the
+# grace notes are A#4 (the draft read B#); bar 45 grace F#5-G5; bars 50/53 regrouped; bar 51 the triplet and LH.
+# Trio: the scan carries printed p. 17 twice (PDF pp. 3 and 4), so the draft's bars 56-75 repeated strain C and were
+# dropped; trio bars 56-103 read from PDF p. 4 (last system) and pp. 5-7. Bars 57/59/65 LH third chord [g3,bb3,c#4]
+# (draft E3 alone or a gap); bars 61 and 93 G4 dotted eighth + A4 sixteenth (draft: even eighths); bar 62/94 rhythm
+# dotted eighth + sixteenth throughout; bar 63 E5-G5-Bb5 tie; bars 67/99 last RH chord F3-Ab3-D4 (the flat on A);
+# bar 68 Bb5 (flat printed), bar 100 B5 (no flat printed); bar 71 grace D#5 before each E4-E5 octave; bar 72 LH
+# arpeggiated F2-C3-A3; bar 77 last note A#4 alone; bar 77 LH [f#3,a3,c4] eighth tied to a half; bar 78 LH fourth
+# beat [d#2,d#3] added; bar 83 RH/LH the chromatic quarter chords (draft lost one); bar 84 C#4 kept through the bar;
+# bar 85 LH [e2,e3] and [f#1,f#2]; bar 87/89/91/95/97 the off-beat chords G3-Bb3-E4(-G4) against off-beat LH C#
+# octaves (bar 95 prints one sharp, on C#2 only; the octave read C#2-C#3 as in the other four bars); bar 93 F#5 and LH
+# F3-C#4-E4 (printed so; bar 61 has F5 and G3). The arcs from the last LH C# octave of bars 87/89/91/95/97 into the
+# next bar are slurs (the pitches change), not ties.
+# Bar 103 (last bar): the printed eighth rest leaves the last half beat to the "Break optional 8va" upbeat; that
+# optional break (4 bars, printed after the final double bar) is left out, and the bar ends on a quarter rest.
+@ fifths=1 time=2/2 clef1=G clef2=F pickup=0
+1 1: g[c#5,f#5,a#5] [g5,b5]:8 g[c#5,f#5,a#5] [g5,b5]:4. g[a#4,c#5,f#5] [d5,g5]:8 g[a#4,c#5,f#5] [d5,g5]:4.
+1 2: d5:8 d5:4. b4:8 b4:4.
+2 1: g[b4,d5,g#5] [e5,a5]:8 g[b4,d5,g#5] [e5,a5]:4. g[g#4,b4,d#5] [c5,e5]:8 g[g#4,b4,d#5] [c5,e5]:4.
+2 2: c5:8 c5:4. a4:8 a4:4.
+3 1: [d4,f#4,d5]:4 [d4,f#4,d5] [d4,g4,d5] [d4,g#4,d5]
+3 3: r:4 a3 a#3 b3
+3 4: [d2~,d3~]:1
+4 1: [d4,a4,d5]:4 r [c4,f#4,d5] r
+4 3: c4:4 r [d2,a2,f#3] r
+4 4: [d2,d3]:4 r:2.
+|: 5
+5 1: [d5,g5,b5]:8. a#5:16 [d5,g5,b5]:8. g5:16 [c5,f#5,a5]:8. g#5:16 [c5,f#5,a5]:8. f#5:16
+5 3: g2:4 [g3,b3,d4] f#2 [f#3,a3,d#4]
+6 1: [b4,e5,g5]:8. f#5:16 [b4,e5,g5]:8. [f4,b4,d5]:16~ [f4,b4,d5]:4 r:8 [f4,b4,d5]
+6 3: e2:4 [g3,b3,e4] d2 [g3,b3,d4]
+7 1: [g4,c5,e5]:8. d#5:16 [g4,c5,e5]:8. c5:16 [f4,b4,d5]:8. c#5:16 [f4,b4,d5]:8. b4:16
+7 3: c2:4 [g3,c4,e4] b1 [g3,b3,d4]
+8 1: [e4,a4,c5]:8 b4 [eb4,a4,c5] [d4,g4,b4]~ [d4,g4,b4]:4 [f#4,c5,d5]
+8 3: [a1,a2]:4 [d2,d3] [g2,g3] [d2,a2,f#3]
+9 1: [d5,g5,b5]:8. a#5:16 [d5,g5,b5]:8. g5:16 [c5,f#5,a5]:8. g#5:16 [c5,f#5,a5]:8. f#5:16
+9 3: g2:4 [g3,b3,d4] f#2 [f#3,a3,d#4]
+10 1: [b4,e5,g5]:8. f#5:16 [b4,e5,g5]:8. [g4,bb4,d5]:16~ [g4,bb4,d5]:4 [g4,bb4,e5]:8. e#5:16
+10 3: e2:4 [g3,b3,e4] [bb1,bb2] [g3,bb3,d4]
+11 1: f#5:8 b5:4 a5:8 f#5 b5:4 a5:8
+11 2: [a4,d5]:2 [b4,d5]
+11 3: [a2,a3]:2 [g#2,g#3]
+12 1: [a4,c#5,f#5]:8. a5:16 [g4,c#5,e5]:8. f#5:16 [f#4,c#5,d5]:4 r:8 a#5
+12 3: [a2,a3]:4 [a2,a3] [d2,d3] d1
+13 1: [d5,g5,b5]:8. a#5:16 [d5,g5,b5]:8. g5:16 [c5,f#5,a5]:8. g#5:16 [c5,f#5,a5]:8. f#5:16
+13 3: g2:4 [g3,b3,d4] f#2 [f#3,a3,d#4]
+14 1: [b4,e5,g5]:8. f#5:16 [b4,e5,g5]:8. [f4,b4,d5]:16~ [f4,b4,d5]:4 r:8 [f4,b4,d5]
+14 3: e2:4 [g3,b3,e4] d2 [g3,b3,d4]
+15 1: [g4,c5,e5]:8. d#5:16 [g4,c5,e5]:8. c5:16 [f4,b4,d5]:8. c#5:16 [f4,b4,d5]:8. b4:16
+15 3: c2:4 [g3,c4,e4] b1 [g3,b3,d4]
+16 1: [e4,a4,c5]:8 b4 [eb4,a4,c5] [d4,g4,b4]~ [d4,g4,b4]:4 [d4,b4]:8 a4
+16 3: [a1,a2]:4 [d2,d3] [g2,g3] r
+17 1: [d4,g#4]:8 e4 [d4,g#4] b4 [a4,e5] d5 [e4,c5] b4
+17 3: [e2,e3]:4 [e2,e3] [f#2,f#3] [g#2,g#3]
+18 1: [e4,a4,d5]:8 c5 b4 [eb4,a4,d5]~ [eb4,a4,d5] c5 [e4,a4] a#4
+18 3: [a2,a3]:4 [b2,b3] [c3,c4] [c#3,c#4]
+19 1: [d4,g4,b4]:8 a4 g4 [c#4,g4,b4]~ [c#4,g4,b4] g4 [c4,f#4,a4]:4
+19 3: [d2,d3]:4 [d#2,d#3] [e2,e3] [f#2,f#3]
+ending 1: 20
+20 1: [b3,d4,g4]:8. a#4:16 [d4,g4,b4]:8. a#4:16 [c4,f#4,b4]:8 d5:4 a#5:8
+20 3: [g2,g3]:2 [d2,d3]:4 r
+20 :|
+ending 2: 21
+21 1: [b3,d4,g4]:4 [d4,f#4,d5] [e4,g4,e5] [f#4,a4,f#5]
+21 3: [g2,g3]:4 [d2,d3] [db2,db3] [c2,c3]
+|: 22
+22 1: r:8 g4 [b4,d5,g5] g4 r g4 [c5,e5,g5] g4
+22 3: [b1,b2]:2 [c2,c3]
+22 4: r:4 [g3,b3,f4] r [g3,c4,e4]
+23 1: r:8 g4 [b4,d5,g5] g4 r g4 [c5,e5,g5] g4
+23 3: [b1,b2]:2 [c2,c3]
+23 4: r:4 [g3,b3,f4] r [g3,c4,e4]
+24 1: r:8. [g4,d5]:16 [g4,e5]:8. [g4,d5]:16 e5:8 g5:4 e5:8
+24 2: r:2 [g4,c5]:2
+24 3: [b1,b2]:4 [c2,c3]:2 [c2,c3]:4
+24 4: r:2 [g3,c4,e4]:4 r
+25 1: [a4,c#5,e5,a5]:8 b5:4 [a4,c5,f#5,a5]:8~ [a4,c5,f#5,a5]:4 [d4,f#4,d5]
+25 3: [c#2,c#3]:4 [g3,a3,e4] [d2,d3] [c2,c3]
+26 1: r:8 g4 [b4,d5,g5] g4 r g4 [c5,e5,g5] g4
+26 3: [b1,b2]:2 [c2,c3]
+26 4: r:4 [g3,b3,f4] r [g3,c4,e4]
+27 1: r:8 g4 [b4,d5,g5] g4 r g4 [c5,e5,g5] g4
+27 3: [b1,b2]:2 [c2,c3]
+27 4: r:4 [g3,b3,f4] r [g3,c4,e4]
+28 1: r:8. [a#4,e#5]:16 [a#4,f#5]:8. a#4:16 [a#4,c#5]:8 [a#4,f#5]:4 [a#4,e5]:8
+28 3: [c#2,c#3]:4 [f#3,c#4,e4] [f#2,f#3] [f#3,c#4,e4]
+29 1: [f#4,b4,d5]:8 [g4,c#5,e5]:4 [a4,c5,f#5]:8~ [a4,c5,f#5]:4 [f#4,c5,d5]
+29 3: [b2,b3]:4 [a#2,a#3] [a2,a3] [d2,d3]
+30 1: r:8 g4 [b4,d5,g5] g4 r g4 [c5,e5,g5] g4
+30 3: [b1,b2]:2 [c2,c3]
+30 4: r:4 [g3,b3,f4] r [g3,c4,e4]
+31 1: r:8 g4 [b4,d5,g5] g4 r g4 [c5,e5,g5] g4
+31 3: [b1,b2]:2 [c2,c3]
+31 4: r:4 [g3,b3,f4] r [g3,c4,e4]
+32 1: r:8. [g4,d5]:16 [g4,e5]:8. [g4,d5]:16 e5:8 g5:4 e5:8
+32 2: r:2 [g4,c5]:2
+32 3: [b1,b2]:4 [c2,c3]:2 [c2,c3]:4
+32 4: r:2 [g3,c4,e4]:4 r
+33 1: [a4,c#5,e5,a5]:8 b5:4 [a4,c5,f#5,a5]:8~ [a4,c5,f#5,a5]:4 [d4,f#4,a4,d5]
+33 3: [c#2,c#3]:4 [g3,a3,e4] [d2,d3] [f#3,a3,c4]
+34 1: r:8. b4:16 g5:8. g4:16 b4:8 e5:4 d5:8
+34 3: [g2,g3]:4 [g3,b3,f4] [f2,f3] [g3,b3,f4]
+35 1: [g4,d5]:8 c5 b4 [g4,d5]~ [g4,d5] c5 a4 a#4
+35 3: [e2,e3]:4 [g3,c4,e4] [eb2,eb3] [g3,c4,eb4]
+36 1: [d4,g4,b4]:8 a4 g4 [c#4,g4,b4]~ [c#4,g4,b4] g4 [c4,f#4,a4]:4
+36 3: [d2,d3]:4. [e2,e3]:8~ [e2,e3]:4 [d2,d3]
+ending 1: 37
+37 1: [b3,d4,g4]:4 [d4,f#4,d5] [e4,g4,e5] [f#4,a4,f#5]
+37 3: [g2,g3]:4 [d2,d3] [db2,db3] [c2,c3]
+37 :|
+ending 2: 38
+38 1: [b3,d4,g4]:4 [f#4,d5] [e4,g4,e5] [f#4,a4,f#5]
+38 3: [g2,g3]:4 [d3,d4] [db3,db4] [c3,c4]
+# the third strain (printed p. 17; the scan carries p. 17 twice, PDF pages 3 and 4)
+|: 39
+39 1: ga#4 [b4,d5,g5]:8 ga#4 [b4,d5,g5]:4 [g4,b4,e5]:8 [g4,b4,d5]:4. [g4,a#4]:8
+39 3: [g2,g3]:4 [g3,b3,d4] [g2,g3] [d2,d3]
+40 1: [c#4,g4,b4]:4. a#4:8 b4 a#4:4.
+40 2: r:2 [c4,f#4]:2
+40 3: [e2,e3]:4 [e#2,e#3] [f#2,f#3] [d2,d3]
+41 1: ga#4 [b4,d5,g5]:8 ga#4 [b4,d5,g5]:4 [g4,b4,e5]:8 [g4,b4,d5]:4. [g4,a#4]:8
+41 3: [g2,g3]:4 [g3,b3,d4] [g2,g3] [d2,d3]
+42 1: b4:8 a4 b4 d5~ d5:4 [c4,f#4,a4,d5]
+42 2: [c#4,g4]:4. [c4,f#4,a4]:8~ [c4,f#4,a4]:4 r
+42 3: [e2,e3]:4 [e#2,e#3] [f#2,f#3] [d2,d3]
+43 1: ga#4 [b4,d5,g5]:8 ga#4 [b4,d5,g5]:4 [g4,b4,e5]:8 [g4,b4,d5]:4. e5:8
+43 3: [g2,g3]:4 [g3,b3,d4] [g2,g3] [d2,d3]
+44 1: [f#4,a#4,c#5,f#5]:4 [f#4,a#4,c#5,f#5] [f#4,b4,e5]:8 [f#4,b4,d5]:4 [g4,b4,g5]:8
+44 3: [f#2,f#3]:4 [f#3,a#3,e4] [b1,b2] [e2,e3]
+45 1: gf#5:16 gg5:16 [a#4,f#5]:4 [g4,e5] [f#4,d5] [e4,a#4,c#5]
+45 3: [f#2,f#3]:4 [f#3,a#3,e4] [a#2,a#3] [f#3,a#3]
+46 1: b4:8 a#4 b4 d5~ d5:4 [f#4,c5,d5]
+46 2: [d4,f#4]:4. [f#4,c5]:8~ [f#4,c5]:4 r
+46 3: [b2,b3]:4 [a#2,a#3] [a2,a3] [d2,d3]
+47 1: ga#4 [b4,d5,g5]:8 ga#4 [b4,d5,g5]:4 [g4,b4,e5]:8 [g4,b4,d5]:4. [g4,a#4]:8
+47 3: [g2,g3]:4 [g3,b3,d4] [g2,g3] [d2,d3]
+48 1: [c#4,g4,b4]:4 [c#4,g4,b4]:8 a#4 b4 a4:4.
+48 2: r:2 [c4,f#4]:2
+48 3: [e2,e3]:4 [e#2,e#3] [f#2,f#3] [d2,d3]
+49 1: ga#4 [b4,d5,g5]:8 ga#4 [b4,d5,g5]:4 [g4,b4,e5]:8 [g4,b4,d5]:4 [g4,b4]:8 g4
+49 3: [g2,g3]:4 [g3,b3,d4] [g2,g3] [d2,d3]
+50 1: b4:8 a4 b4 d5~ d5:4. b4:8
+50 2: [c#4,g4]:4. [c4,f#4,a4]:8~ [c4,f#4,a4]:4. r:8
+50 3: [e2,e3]:4 [e#2,e#3] [f#2,f#3] [d2,d3]
+51 1: t3{[f4,a4]:8 b4 a4} [f4,g4]:4 [g4,b4,e5] [g4,b4,d5]
+51 3: [g2,g3]:4 [g3,b3,d4] [f2,f3] [g3,b3,f4]
+52 1: d5:8 c5:4 g4:8~ g4:4 a4:8 a#4
+52 2: g4:4. e4:8~ e4:4 eb4
+52 3: [e2,e3]:4 [g3,c4,e4] [c2,c3] [c#2,c#3]
+53 1: b4:8 e5 d5 b4~ b4 g4 [c4,f#4,a4]:4
+53 2: [d4,g4]:4. [c#4,g4]:8~ [c#4,g4]:4 r
+53 3: [d2,d3]:4. [a2,e3]:8~ [a2,e3]:4 [d2,d3]
+ending 1: 54
+54 1: [b3,d4,g4]:4 [f#4,d5] [e4,g4,e5] [f#4,a4,f#5]
+54 3: [g2,g3]:4 [d3,d4] [db3,db4] [c3,c4]
+54 :|
+ending 2: 55
+55 1: [b3,d4,g4]:4 [e4,g4,bb4,e5] [e4,g4,bb4,e5] [e4,g4,bb4,e5]
+55 3: [g2,g3]:4 [c#2,c#3] [c#2,c#3] [c#2,c#3]
+# Trio (C major; printed p. 17 last system, then pp. 18-20)
+@ fifths=0
+56 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+56 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+57 1: [e4,g4,c5]:8 r [e4,g4,bb4] [e4,g4,bb4]~ [e4,g4,bb4] [bb3,e4,g4] [bb3,e4,a4]:4
+57 3: [c2,c3]:8 r [c#2,c#3]:4 [g3,bb3,c#4]:8 e3 [c#2,c#3]:4
+58 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+58 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+59 1: [e4,g4,c5]:8 r [e4,g4,bb4] [e4,g4,bb4]~ [e4,g4,bb4] [bb3,e4,g4] [bb3,e4,a4]:4
+59 3: [c2,c3]:8 r [c#2,c#3]:4 [g3,bb3,c#4]:8 e3 [c#2,c#3]:4
+60 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+60 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+61 1: t3{c5:8 d5 c5} g4:8. a4:16 a#4:8 [a#4,f5]:4 [a#4,e5]:8
+61 3: [c2,c3]:4 [g3,c4,e4] [c#2,c#3] [g3,c#4,e4]
+62 1: [b4,d5]:8. d4:16 [b4,d5]:8. [c5,e5]:16 [b4,d5]:8. d4:16 [a4,c5]:8. d4:16
+62 3: [d2,d3]:4 [g3,b3,d4] [d2,d3] [f#3,a3,c4]
+63 1: [b3,g4,b4]:8 r [e5,g5,bb5] [e5,g5,bb5]~ [e5,g5,bb5] [bb4,e5,g5] [bb4,e5,a5]:4
+63 3: [g2,g3]:8 r [c#2,c#3]:4 [g3,bb3,c#4] [c#2,c#3]
+64 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+64 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+65 1: [e4,g4,c5]:8 r [e4,g4,bb4] [e4,g4,bb4]~ [e4,g4,bb4] [bb3,e4,g4] [bb3,e4,a4]:4
+65 3: [c2,c3]:8 r [c#2,c#3]:4 [g3,bb3,c#4]:8 e3 [c#2,c#3]:4
+66 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+66 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+67 1: [e4,g4,c5]:8 r [g3,bb3,e4]:4 [f#3,a3,d#4] [f3,ab3,d4]
+67 3: [c2,c3]:8 r [c2,c3]:4 [b1,b2] [bb1,bb2]
+68 1: [e3,g3,c#4]:8 [c#5,e5,bb5]:4 [c#5,e5,a5]:8~ [c#5,e5,a5]:4 [c#5,e5,g5]
+68 3: [a1,a2]:4 [g3,c#4,e4] [e2,e3] [g3,c#4,e4]
+69 1: g5:8 f5 e5 g5~ g5 f5 d5 d#5
+69 2: [a4,d5]:4. [a4,d5]:8~ [a4,d5]:4 ab4
+69 3: [d2,d3]:4 [f3,a3,d4] [d2,d3] [f2,f3]
+70 1: e5:8 d5 c5 e5~ e5 c5 [f4,b4,d5]:4
+70 2: [g4,c5]:4. [f#4,c5]:8~ [f#4,c5]:4 r
+70 3: [g2,g3]:4 [g2,g3] [a2,a3] [b2,b3]
+71 1: [e4,g4,c5]:8 r gd#5 [e4,e5]:4 gd#5 [e4,e5] gd#5 [e4,e5]
+71 3: [c3,c4]:8 r [c3,f#3]:4 [c3,g3] [c3,g#3]
+72 1: d5:8 c5 a4 d5~ d5 c5 [c4,d#4,a4]:4
+72 2: [f4,a4]:4. [f4,a4]:8~ [f4,a4]:4 r
+72 3: [f2,c3,a3]:4 [d2,d3] [f2,f3] [f#2,f#3]
+73 1: [e4,g4,c5]:4 r r [g4,bb4,e5]
+73 3: [g2,g3]:8 [c2,c3]:4 [g3,bb3,c4,e4]:8~ [g3,bb3,c4,e4]:2
+74 1: d5:8 c5 a4 d5~ d5:8. c5:16 [c4,d#4,a4]:4
+74 2: [f4,a4]:4. [f4,a4]:8~ [f4,a4]:4 r
+74 3: [f2,f3]:4 [d2,d3] [f2,f3] [f#2,f#3]
+75 1: [e4,g4,c5]:4 r r [g4,bb4,e5]
+75 3: [g2,g3]:8 [c2,c3]:4 [g3,bb3,c4,e4]:8~ [g3,bb3,c4,e4]:2
+76 1: d5:8 c5 a4 d5~ d5 c5 [c4,d#4,a4]:4
+76 2: [f4,a4]:4. [f4,a4]:8~ [f4,a4]:4 r
+76 3: [f2,f3]:4 [d2,d3] [f2,f3] [f#2,f#3]
+77 1: [e4,c5]:8 [e4,a4]:4 [e4,a4]:8~ [e4,a4]:4 [e4,a4]:8 a#4
+77 3: [g2,g3]:8 [c2,c3]:4 [f#3,a3,c4]:8~ [f#3,a3,c4]:2
+78 1: b4:8 a4 f#4 b4~ b4 a4 [a3,d#4,f#4]:4
+78 2: [d#4,f#4]:4. e4:8~ e4:4 r
+78 3: [b1,b2]:4 [b1,b2] [c#2,c#3] [d#2,d#3]
+79 1: [b3,e4,g4]:4 r r [g4,bb4,e5]
+79 3: [e2,e3]:8 [c2,c3]:4 [g3,bb3,c4,e4]:8~ [g3,bb3,c4,e4]:2
+80 1: d5:8 c5 a4 d5~ d5 c5 [c4,d#4,a4]:4
+80 2: [f4,a4]:4. [f4,a4]:8~ [f4,a4]:4 r
+80 3: [f2,f3]:4 [d2,d3] [f2,f3] [f#2,f#3]
+81 1: [e4,g4,c5]:4 r r [g4,bb4,e5]
+81 3: [g2,g3]:8 [c2,c3]:4 [g3,bb3,c4,e4]:8~ [g3,bb3,c4,e4]:2
+82 1: d5:8 c5 a4 d5~ d5 c5 [c4,d#4,a4]:4
+82 2: [f4,a4]:4. [f4,a4]:8~ [f4,a4]:4 r
+82 3: [f2,f3]:4 [d2,d3] [f2,f3] [f#2,f#3]
+83 1: [e4,g4,c5]:8 [g3,bb3,e4]:4 [f#3,a3,d#4] [f3,ab3,d4] [e3,g3,c#4]:8~
+83 3: [g2,g3]:8 [c2,c3]:4 [b1,b2] [bb1,bb2] [a1,a2]:8~
+84 1: [e3,g3,c#4]:8 [c#4,g4,bb4]:4 [c#4,g4,a4]:8~ [c#4,g4,a4]:4 [c#4,g4]
+84 3: [a1,a2]:4 [e3,g3] [e2,e3] [e3,a3]
+85 1: g4:8 f4 e4 g4~ g4 f4 d4 d#4
+85 2: [a3,d4]:4. [a3,d4]:8~ [a3,d4]:4 ab3
+85 3: [d2,d3]:4 [e2,e3] [f2,f3] [f#1,f#2]
+86 1: e4:8 d4 c4 e4~ e4 c4 [f3,b3,d4]:4
+86 2: [g3,c4]:4. [f#3,c4]:8~ [f#3,c4]:4 r
+86 3: [g1,g2]:4. [a1,a2]:8~ [a1,a2]:4 [b1,b2]
+87 1: [e3,g3,c4]:8 r [g3,bb3,e4,g4] r [g3,bb3,e4,g4] r [g3,bb3,e4,g4] r
+87 3: [c2,c3]:8 [c#2,c#3] r [c#2,c#3] r [c#2,c#3] r [c#2,c#3]
+88 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+88 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+89 1: [e4,c5]:8 r [g3,bb3,e4] r [g3,bb3,e4] r [g3,bb3,e4] r
+89 3: [c2,c3]:8 [c#2,c#3] r [c#2,c#3] r [c#2,c#3] r [c#2,c#3]
+90 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+90 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+91 1: [e4,c5]:8 r [g3,bb3,e4] r [g3,bb3,e4] r [g3,bb3,e4] r
+91 3: [c2,c3]:8 [c#2,c#3] r [c#2,c#3] r [c#2,c#3] r [c#2,c#3]
+92 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+92 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+93 1: t3{c5:8 d5 c5} g4:8. a4:16 a#4:8 [a#4,f#5]:4 [a#4,e5]:8
+93 3: [c2,c3]:4 [g3,c4,e4] [c#2,c#3] [f3,c#4,e4]
+94 1: [b4,d5]:8. d4:16 [b4,d5]:8. [c5,e5]:16 [b4,d5]:8. d4:16 [a4,c5]:8. d4:16
+94 3: [d2,d3]:4 [g3,b3,d4] [d2,d3] [f#3,a3,c4]
+95 1: [b3,g4,b4]:8 r [g3,bb3,e4] r [g3,bb3,e4] r [g3,bb3,e4] r
+95 3: [g2,g3]:8 [c#2,c#3] r [c#2,c#3] r [c#2,c#3] r [c#2,c#3]
+96 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+96 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+97 1: [e4,g4,c5]:8 r [g3,bb3,e4] r [g3,bb3,e4] r [g3,bb3,e4] r
+97 3: [c2,c3]:8 [c#2,c#3] r [c#2,c#3] r [c#2,c#3] r [c#2,c#3]
+98 1: [b3,f4,g4]:8 g5:4 d5:8 f5 d5 b4 g4
+98 3: [d2,d3]:4 [g3,b3,f4] [g2,g3] [g3,b3,f4]
+99 1: [e4,g4,c5]:8 r [g3,bb3,e4]:4 [f#3,a3,d#4] [f3,ab3,d4]
+99 3: [c2,c3]:8 r [c2,c3]:4 [b1,b2] [bb1,bb2]
+100 1: [e3,g3,c#4]:8 [c#5,e5,b5]:4 [c#5,e5,a5]:8~ [c#5,e5,a5]:4 [c#5,e5,g5]
+100 3: [a1,a2]:4 [g3,c#4,e4] [e2,e3] [g3,c#4,e4]
+101 1: g5:8 f5 e5 g5~ g5 f5 d5 d#5
+101 2: [a4,d5]:4. [a4,d5]:8~ [a4,d5]:4 ab4
+101 3: [d2,d3]:4 [f3,a3,d4] [d2,d3] [f2,f3]
+102 1: e5:8 d5 c5 e5~ e5 c5 [f4,b4,d5]:4
+102 2: [g4,c5]:4. [f#4,c5]:8~ [f#4,c5]:4 r
+102 3: [g2,g3]:4 [g2,g3] [a2,a3] [b2,b3]
+103 1: [e4,g4,c5]:2 [c5,e5,g5,c6]:4 r
+103 3: [c3,c4]:4 [g2,g3] [c3,g3,e4] r

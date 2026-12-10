@@ -59,6 +59,9 @@ export const MARK_TEMPO: Readonly<Record<string, { qpm: number; at: number }>> =
   // a 4/4 novelty piece moving in eighths (Confrey, Dizzy Fingers, 1923): a learning target below the ♩220+ of
   // performances (from memory, unverified, a hint like the rest)
   presto: { qpm: 184, at: 0.5 },
+  // Harlem stride in cut time moving in eighths (Johnson's Carolina Shout; his own recordings run near half = 100+,
+  // so ♩168 is a study target below them)
+  'allegro moderato': { qpm: 168, at: 0.5 },
 };
 
 /** The target the printed words give (♩), or null when the words are not in MARK_TEMPO. */

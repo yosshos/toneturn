@@ -301,6 +301,7 @@ export const PIECE_FACTS: Readonly<Record<string, { t: number | null; b: number;
   'horetzky-air-58': { t: 0, b: 17, d: [705, 737, 767, 814, 815, 817, 818, 820] },
   'invention-13': { t: 0, b: 6, d: [703, 739, 771, 824, 825, 826, 827, 828] },
   'invention-8': { t: 5, b: 12, d: [709, 806, 856, 894, 901, 908, 916, 924] },
+  'johnson-carolina-shout': { t: 7, b: 148, d: [763, 1045, 1189, 1251, 1268, 1285, 1295, 1297] },
   'joplin-bethena': { t: 7, b: 220, d: [725, 1132, 1349, 1380, 1382, 1384, 1386, 1388] },
   'joplin-breeze-from-alabama': { t: 0, b: 173, d: [770, 986, 1098, 1164, 1189, 1215, 1240, 1254] },
   'joplin-easy-winners': { t: 8, b: 152, d: [750, 1110, 1272, 1336, 1343, 1356, 1361, 1361] },

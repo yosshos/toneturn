@@ -296,6 +296,7 @@ export const READ_WINDOWS: Readonly<Record<string, string>> = {
   'horetzky-air-39': '0.3.5 4.7.8',
   'horetzky-air-46': '4.7.5 4.19.6 0.3.8',
   'horetzky-air-58': '0.3.5 0.15.6',
+  'johnson-carolina-shout': '0.3.8',
   'joplin-bethena': '0.3.5 4.7.8',
   'joplin-breeze-from-alabama': '0.3.8',
   'joplin-easy-winners': '100.103.5 0.3.8',
