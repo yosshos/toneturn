@@ -132,6 +132,29 @@ describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through t
     const r = promote({ ready: 4, hw: null, readyAt: (t) => (t <= 2 ? D(1) : t <= 4 ? D(5) : null), tries: (t) => (t <= 2 ? [{ at: D(3), pass: true }] : []), sessions: sess(1, 3, 5) });
     expect(r).toEqual({ level: 2, hw: 2, waiting: 4, retryIn: null });
   });
+  it('promote: a failed check counts as a failed try only at the tier it tried, never at every lower tier (P8 finding)', () => {
+    // tiers 1–3 ready on day 1; the producers hand every tier the tries whose content is at ≥ it (a piece credited at 3
+    // is a try at 1, 2 and 3): two failed Level-3 checks, then a clean run of a Level-1 piece on day 3
+    const base = { ready: 3, hw: 0, readyAt: (t: number) => (t >= 1 && t <= 3 ? D(1) : null), sessions: sess(1, 2, 3, 4, 5, 6, 7) };
+    const f3 = [{ at: D(2), pass: false, t: 3 }, { at: D(2) + 3 * H, pass: false, t: 3 }];
+    const tries = (t: number) => [...f3, { at: D(3), pass: true, t: 1 }].filter((x) => x.t >= t).sort((a, b) => a.at - b.at);
+    const r = promote({ ...base, tries });
+    // Level 1's round passes at once (the Level-3 failures are no tries at 1); Level 3 waits retryWait(1) after its first fail
+    expect(r.level).toBe(1);
+    expect(r.waiting).toBe(3);
+    // the old reading (no content tier): the same failures counted at every tier, so the Level-1 pass waited too
+    const legacy = promote({ ...base, tries: (t) => tries(t).map(({ at, pass }) => ({ at, pass })) });
+    expect(legacy.level).toBe(0);
+    // a failed try still counts at its own tier: Level 3 needs retryWait(1) qualifying sessions after its failed check
+    // (the second failure lay inside that wait, so it does not grow it)
+    expect(promote({ ...base, tries: (t) => (t === 3 ? [...f3, { at: D(4), pass: true, t: 3 }] : []) }).level).toBe(0);
+    expect(promote({ ...base, tries: (t) => (t === 3 ? [...f3, { at: D(6), pass: true, t: 3 }] : []) }).level).toBe(3);
+    // a check taken before a higher tier was ready tried the tier ready then: a Level-5 piece failed while only Level 2
+    // was ready is a failed try at 2 (its wait holds the Level-2 pass a day later) and none at 1
+    const ladder = { ready: 3, hw: 0, readyAt: (t: number) => (t >= 1 && t <= 2 ? D(1) : t === 3 ? D(4) : null), sessions: sess(1, 2, 3, 4, 5, 6, 7) };
+    const early = (t: number) => [{ at: D(2), pass: false, t: 5 }, { at: D(3), pass: true, t: 2 }].filter((x) => x.t >= t);
+    expect(promote({ ...ladder, tries: early }).level).toBe(1);
+  });
   it('readyAtOf / readingTries', () => {
     const ps = [1, 2, 3, 4].map((i) => ({ exerciseId: `e${i}`, tier: i, at: D(i) }));
     expect(readyAtOf(ps, 2)).toBe(D(4));
@@ -139,7 +162,7 @@ describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through t
     expect(readyAtOf(ps, 5)).toBeNull();
     const at = (d: number, h: number) => new Date(Date.UTC(2026, 10, 1 + d, h)).toISOString();
     const xs = [9, 10, 11, 12, 13].map((h, i) => ({ at: at(3, h), clean: i !== 1, tier: 3 }));
-    expect(readingTries(xs, 3, D(1))).toEqual([{ at: Date.parse(at(3, 12)), pass: true }]);
+    expect(readingTries(xs, 3, D(1))).toEqual([{ at: Date.parse(at(3, 12)), pass: true, t: 3 }]);
     // two sessions the same day (≥ 2 h apart): each holds its own first 4
     const two = [8, 8.2, 8.4, 8.6, 13, 13.2, 13.4, 13.6].map((h) => ({ at: new Date(Date.UTC(2026, 10, 4, 0) + h * H).toISOString(), clean: true, tier: 3 }));
     expect(readingTries(two, 3, D(1)).length).toBe(2);

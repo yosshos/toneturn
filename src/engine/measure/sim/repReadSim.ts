@@ -439,11 +439,12 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
       const learned = !!p.sp.plan.rep?.learned;
       if ((learned && p.reach !== null && p.uCur >= p.reach - 0.02 && (p.sp.plan.rep?.learned?.u ?? 0) >= p.reach - 0.05) || p.days >= 20) p.doneDay = day;
     }
-    // 4. reads, under the real scheduler: the daily sight dose (channelPlan `sightDrill`: one fresh excerpt a day, a
-    //    level below the learner's k-read drill level — `drills` models a learner who also drills reading, else the
-    //    ladder never leaves level 1), the extra reads of a fast reader at the dose's level (§4.3 the dose length rises
-    //    with the reading pace), and the promotion round when offered (`readingRoundDrills`). The memoriser re-reads the
-    //    same few excerpts and nothing else.
+    // 4. reads, under the real scheduler: the daily sight dose (channelPlan `sightDrill`: fresh excerpts at the learner's
+    //    Reading tier and one above, 2:1, §4.3 — the tier is the Sight-reading row's level, as App, dailyPlan and Drills
+    //    pass it; with none yet, a tier below the k-read drill level — `drills` models a learner who also drills reading,
+    //    else the ladder never leaves level 1); a fast reader's longer dose (§4.3: the dose length rises with the reading
+    //    pace) is more excerpts from the same dose, each the next fresh one; and the promotion round when offered
+    //    (`readingRoundDrills`). The memoriser re-reads the same few excerpts and nothing else.
     const rl = readLevels();
     const read = (d: Drill) => {
       const tx = readingTierOfDrill(d, 'piano');
@@ -464,14 +465,11 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
       // the k-read drill level the learner works at (its true reading tier; none for a dose-only learner)
       const fam = familyById('k-read')!;
       const start = l.drills ? (fam.levels.filter((x) => (rl.find((y) => y.id === x.id)?.tier ?? 9) <= Math.floor(thetaR)).pop()?.level ?? 1) : undefined;
-      const dose = sightDrill({ instrument: 'piano', items, order: DEFAULT_DRILL_SETTINGS.keyOrder, ...(start !== undefined ? { start } : {}), key: null, day: dayStr });
-      if (dose) {
+      const sightOpts = { instrument: 'piano' as const, order: DEFAULT_DRILL_SETTINGS.keyOrder, ...(start !== undefined ? { start } : {}), tier: S.readRow?.level ?? null, key: null, day: dayStr };
+      for (let k = 0; k < l.readsPerDay; k++) {
+        const dose = sightDrill({ ...sightOpts, items });
+        if (!dose) break;
         read(dose);
-        const lvId = fam.levels.find((x) => x.specs.some((s) => s.kind === dose.spec.kind))?.id;
-        for (let k = 1; k < l.readsPerDay && lvId; k++) {
-          const x = readDrill(lvId, readSalt++);
-          if (x && !items[x.itemId]?.takes) read(x);
-        }
       }
       const rr = S.readRow;
       if (rr?.round) for (const d of readingRoundDrills(COURSE, items, rr.round.tier, DEFAULT_DRILL_SETTINGS.keyOrder, dayStr)) read(d);

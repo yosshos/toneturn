@@ -96,7 +96,7 @@ export function coldTakeTries(takes: readonly ColdTake[], t: number, after: numb
       if (pick.length === ROUND_TAKES) break;
     }
     if (pick.length < ROUND_TAKES) continue;
-    out.push({ at: pick[ROUND_TAKES - 1].at, pass: pick.filter((y) => y.clean).length >= ROUND_CLEAN });
+    out.push({ at: pick[ROUND_TAKES - 1].at, pass: pick.filter((y) => y.clean).length >= ROUND_CLEAN, t: Math.min(...pick.map((y) => y.tier)) });
   }
   return out;
 }

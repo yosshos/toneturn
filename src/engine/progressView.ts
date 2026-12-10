@@ -532,7 +532,7 @@ function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources, gi
     const tries = (t: number, after: number): RoundTry[] =>
       inp.pieces
         .filter((p) => (tierOf(p.state) ?? -1) >= t)
-        .flatMap((p) => p.perf.map((x) => ({ at: Date.parse(x.at), pass: x.pass })))
+        .flatMap((p) => p.perf.map((x) => ({ at: Date.parse(x.at), pass: x.pass, t: tierOf(p.state)! })))
         .filter((x) => x.at > after)
         .sort((a, b) => a.at - b.at);
     const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries, sessions: inp.sessions });

@@ -693,7 +693,6 @@ const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
   { ratchet: 'instCompare', file: 'engine/measure/readingTier.ts', to: 7, why: 'P5 C5: per-instrument reading-tier rules' },
   { ratchet: 'instCompare', file: 'engine/library/excerpts.ts', to: 1, why: 'P5: excerpt family for the piano or guitar library' },
   { ratchet: 'courseKeyedLiteral', file: 'engine/library/excerpts.ts', to: 1, why: 'P5: EXCERPT_FAMILY per library instrument' },
-  { ratchet: 'instCompare', file: 'engine/channelPlan.ts', to: 2, why: 'P5: a probe read credits the guitar or piano reading tier' },
   { ratchet: 'instCompare', file: 'ui/Drills.tsx', to: 39, why: 'P5: the Read a real piece card and its excerpt instrument' },
   { ratchet: 'nullishDefault', file: 'ui/Drills.tsx', to: 28, why: 'P5: drill settings instrument defaults to piano, as the rest of the file' },
   { ratchet: 'instCompare', file: 'ui/Pieces.tsx', to: 9, why: 'P5: Read it first credits the piece instrument reading tier' },

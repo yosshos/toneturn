@@ -193,7 +193,7 @@
   },
   "instCompare": {
    "engine/badgeCatalog.ts": 2,
-   "engine/channelPlan.ts": 2,
+   "engine/channelPlan.ts": 1,
    "engine/diagnose/notes.ts": 1,
    "engine/drills/analyze.ts": 1,
    "engine/drills/bassNiche.ts": 1,

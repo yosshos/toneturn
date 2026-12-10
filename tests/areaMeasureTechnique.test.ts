@@ -73,7 +73,7 @@ describe('the cold-takes round (§4): 3 different passed exercises, cold, ≥ 1 
   const subOf = (id: string) => (id.startsWith('scales') ? 'scales' : 'arpeggios');
   const o = { passed, keyed: true, subOf, needSubs: ['scales', 'arpeggios'], sessions };
   it('passes with 3 qualifying takes, 2 of them clean; fails with 1 clean', () => {
-    expect(coldTakeTries([take('scales-4', 2, 0), take('arpeggios-4', 2, 5, false, 1), take('scales-5', 2, 0, true, 2)], 2, T0, o)).toEqual([{ at: at + 2, pass: true }]);
+    expect(coldTakeTries([take('scales-4', 2, 0), take('arpeggios-4', 2, 5, false, 1), take('scales-5', 2, 0, true, 2)], 2, T0, o)).toEqual([{ at: at + 2, pass: true, t: 2 }]);
     expect(coldTakeTries([take('scales-4', 2, 0, false), take('arpeggios-4', 2, 5, false, 1), take('scales-5', 2, 0, true, 2)], 2, T0, o)[0].pass).toBe(false);
   });
   it('the same exercise twice is one take; one key or one sub-area cannot complete the round', () => {

@@ -11,7 +11,9 @@ import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
 import { channelProfile, defaultChannel, type Channel } from './drills/channel';
 import { itemStatus, type ItemStatus } from './drills/itemStatus';
 import { itemPass } from './drills/ladder';
-import { generate, type LevelDef } from './drills/generate';
+import { generate, type FamilyDef, type LevelDef } from './drills/generate';
+import { contentTier } from './contentTier';
+import { readingTierOfDrill, type ReadInstrument } from './measure/readingTier';
 import { weekOf } from './drills/keyIndex';
 import { currentLevel, familyById, levelKeys } from './drills/plan';
 import { FADES, nextChannel, presentation, START_MIX, strongOf, targetMix, weeklyMix, type Fade, type Mix, type Strong } from './presentation';import { levelOffered } from './drills/offerLevel';
@@ -286,48 +288,128 @@ export function saltedSight(lv: LevelDef, order: DrillSettings['keyOrder'], key:
   }
 }
 
+/** The sight dose's inputs. `tier` = the player's current Reading tier (the Sight-reading row's level, progressView
+ *  `readingArea`; null = not measured yet); absent (the level test's sight check) = the one-below pick. */
+export interface SightOpts {
+  instrument: Instrument;
+  items: Record<string, ItemState>;
+  order: DrillSettings['keyOrder'];
+  start?: number;
+  /** SPEC-REPERTOIRE-READING §4.3: the current reading tier (null = none yet: one tier below the content tier of
+   *  the drill ladder's level, the placed / drilled start). */
+  tier?: number | null;
+  /** The key of the day (null = the level's key of the day). */
+  key?: number | null;
+  day?: string;
+}
+
+/** How many fresh excerpts of one level the tiered pick looks at in a day (salt 0 = the day's legacy excerpt). */
+const SIGHT_SALTS = 5;
+
+/** A fresh excerpt of a level for day `di`, salt `j` (0 = the day's one excerpt as before): the piano a new option seed
+ *  (its parity picks the metre of the quick study), the other instruments the day's salt (`spec.seed`, C5). Null when it
+ *  can't be generated or was already played. */
+function freshOfLevel(lv: LevelDef, o: SightOpts, di: number, j: number): Drill | null {
+  const dj = di + 1009 * j;
+  if (o.instrument !== 'piano') return saltedSight(lv, o.order, o.key ?? null, dj, o.items);
+  const spec = lv.specs[dj % lv.specs.length];
+  const keys = levelKeys(lv, o.order);
+  if (!spec || !keys.length) return null;
+  const key = o.key != null && keys.includes(mod12(o.key)) ? mod12(o.key) : keys[dj % keys.length];
+  try {
+    const d = generate({ ...spec, key, option: (spec.option ?? 0) + 2 * (50 + (dj % 5000)) });
+    return o.items[d.itemId]?.takes ? null : d;
+  } catch {
+    return null;
+  }
+}
+
+/** The §3.3 reading tier of a generated excerpt, memoised by item id (bounded: the excerpts of a few days). */
+const READ_TIER = new Map<string, number>();
+function excerptTier(d: Drill, inst: Instrument): number {
+  const k = `${inst}|${d.itemId}`;
+  let t = READ_TIER.get(k);
+  if (t === undefined) {
+    if (READ_TIER.size > 4000) READ_TIER.clear();
+    t = readingTierOfDrill(d, inst as ReadInstrument);
+    READ_TIER.set(k, t);
+  }
+  return t;
+}
+
 /**
- * Today's sight dose: one short NEW reading exercise in the key of the day, a level below the player's reading level
- * (sight-reading is set below the level placed into). The piano's graded reading is generated fresh every day (a new
- * seed); the other instruments take a reading item not played yet. Null when there is nothing new to read.
+ * SPEC-REPERTOIRE-READING §4.3 "the dose picks fresh excerpts at the current tier and one tier above, 2:1": the wanted
+ * tier is the current reading tier, one above every third day (as the library excerpt's pick, excerpts.ts). The tier is
+ * the excerpt's own §3.3 reading tier (`readingTierOfDrill`, the scale the Reading rank counts in), so the levels are
+ * searched nearest content tier first (the day rotating among equals, so several levels are met), a few fresh excerpts
+ * each, and the first at exactly the wanted tier is taken; none: the nearest (below before above). Every level through
+ * the one offer gate. Null when no level has a fresh excerpt.
  */
-/** The level today's sight dose reads from: one below the player's reading level (the offer gate checks this level). */
-export function sightLevelOf(o: { instrument: Instrument; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; start?: number }): LevelDef | null {
+function tieredSight(fam: FamilyDef, o: SightOpts & { tier: number | null }, di: number): { d: Drill; li: number } | null {
+  const n = fam.levels.length;
+  const ct = fam.levels.map((l) => contentTier(l.id));
+  // not measured yet: a tier below the drill ladder's level (the placed / drilled start; sight-reading is set below
+  // the level placed into)
+  const base = o.tier ?? Math.max(0, (ct[fam.levels.indexOf(currentLevel(fam, o.items, o.order, o.start))] ?? 1) - 1);
+  const want = Math.min(8, base + (di % 3 === 2 ? 1 : 0));
+  const dist = (i: number) => (ct[i] === null ? 99 : Math.abs(ct[i]! - want));
+  const turn = (i: number) => (((i - di) % n) + n) % n;
+  const order = fam.levels.map((_, i) => i).sort((a, b) => dist(a) - dist(b) || turn(a) - turn(b));
+  const miss = (t: number) => (t <= want ? want - t : t - want + 0.5);
+  let best: { d: Drill; li: number; m: number } | null = null;
+  for (const li of order) {
+    // PM §15.4 dose.sight: every level through the one offer gate (no reading level carries an edge today)
+    if (!levelOffered(fam.id, fam.levels[li], 'dose.sight', o.items)) continue;
+    for (let j = 0; j < SIGHT_SALTS; j++) {
+      const d = freshOfLevel(fam.levels[li], o, di, j);
+      if (!d) continue;
+      const m = miss(excerptTier(d, o.instrument));
+      if (m === 0) return { d, li };
+      if (!best || m < best.m) best = { d, li, m };
+    }
+  }
+  return best;
+}
+
+/** The level today's sight dose reads from (the offer gate checks this level); null = no dose today. */
+export function sightLevelOf(o: SightOpts): LevelDef | null {
   const fam = familyById(READING_FAMILY[o.instrument]);
   if (!fam || !fam.levels.length) return null;
+  if (o.tier !== undefined) {
+    const p = tieredSight(fam, { ...o, tier: o.tier }, o.day ? dayIndex(o.day) : 0);
+    return p ? fam.levels[p.li] : null;
+  }
   const cur = currentLevel(fam, o.items, o.order, o.start);
   return fam.levels[Math.max(0, fam.levels.indexOf(cur) - 1)];
 }
 
-export function sightDrill(o: { instrument: Instrument; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; start?: number; key: number | null; day: string }): Drill | null {
+/**
+ * Today's sight dose: one short NEW reading excerpt in the key of the day. With the reading tier (App, dailyPlan,
+ * Drills): §4.3's current tier and one above, 2:1 (`tieredSight`). Without (the level test's sight check): a level below
+ * the ladder's (sight-reading is set below the level placed into). The piano's graded reading is generated fresh every
+ * day (a new seed); the other instruments take the day's salt, else a reading item not played yet. Null when there is
+ * nothing new to read.
+ */
+export function sightDrill(o: SightOpts & { key: number | null; day: string }): Drill | null {
   const fam = familyById(READING_FAMILY[o.instrument]);
   if (!fam || !fam.levels.length) return null;
+  const di = dayIndex(o.day);
+  const titled = (d: Drill, lv: LevelDef): Drill => ({ ...d, title: { en: `Sight dose · ${lv.title.en}`, he: `קריאה יומית · ${lv.title.he}` } });
+  if (o.tier !== undefined) {
+    const p = tieredSight(fam, { ...o, tier: o.tier }, di);
+    return p ? titled(p.d, fam.levels[p.li]) : null;
+  }
   const cur = currentLevel(fam, o.items, o.order, o.start);
   const li = Math.max(0, fam.levels.indexOf(cur) - 1);
   // PM §15.4 dose.sight: the level through the one offer gate (no reading level carries an edge today: a no-op guard)
   if (!levelOffered(fam.id, fam.levels[li], 'dose.sight', o.items)) return null;
-  const di = dayIndex(o.day);
-  let d: Drill | null = null;
-  if (o.instrument === 'piano') {
-    const lv = fam.levels[li];
-    const spec = lv.specs[di % lv.specs.length];
-    const keys = levelKeys(lv, o.order);
-    const key = o.key !== null && keys.includes(mod12(o.key)) ? mod12(o.key) : keys[di % keys.length];
-    // a new seed every day: the option moves by an even step (its parity picks the metre of the quick study)
-    try {
-      d = generate({ ...spec, key, option: (spec.option ?? 0) + 2 * (50 + (di % 5000)) });
-    } catch {
-      d = null;
-    }
-    if (d && o.items[d.itemId]?.takes) d = null;
-  }
-  // SPEC-SKILL-MAP C5 (SPEC-REPERTOIRE-READING P5): guitar, bass and drums take the day's salt (`spec.seed`) at the
-  // same level (cur − 1), never walking down: new material from the level's spec every day
-  if (!d && o.instrument !== 'piano') d = saltedSight(fam.levels[li], o.order, o.key, di, o.items);
+  // the day's excerpt of the level (SPEC-SKILL-MAP C5: guitar, bass and drums take the day's salt at the same level,
+  // never walking down: new material from the level's spec every day)
+  let d = freshOfLevel(fam.levels[li], o, di, 0);
   // (an item this salt can't make: a reading item not played yet — none left: no dose)
   d ??= unseenIn(fam, li, o.items, o.order, o.key, di);
   if (!d) return null;
-  return { ...d, title: { en: `Sight dose · ${cur.title.en}`, he: `קריאה יומית · ${cur.title.he}` } };
+  return titled(d, cur);
 }
 
 /** The level test's by-ear check: one phrase not heard before, a level below the placed level of the ear family. */

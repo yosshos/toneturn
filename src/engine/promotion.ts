@@ -77,6 +77,10 @@ export const READ_ROUND_PASS = 3;
 export interface RoundTry {
   at: number;
   pass: boolean;
+  /** The tier of the try's content: the lowest tier among its takes (a performance: the piece's credited tier). A pass
+   *  counts at every tier ≤ it; a FAILED try counts only at the tier it tried (`triedTier`). Absent = the try belongs
+   *  to the tier it was asked for. */
+  t?: number;
 }
 
 export interface PromotionIn {
@@ -114,7 +118,23 @@ function sessionOfAt(sessions: readonly Session[], at: number): number {
   return j;
 }
 
-/** Tier t's round, if passed: the first valid passing try (each failed one grows the wait, §2.5). */
+/**
+ * The tier a try was a check of: the highest tier ready (in an earlier session) by the time of the try, up to the try's
+ * content tier and the ready tier — the round on offer then. A failed check is a failed try at THAT tier only: it never
+ * grows the wait of a lower tier (a failed Level-3 check must not hold the learner at Level 0). Null = the try has no
+ * content tier (it belongs to the tier it was asked for).
+ */
+function triedTier(i: PromotionIn, x: RoundTry): number | null {
+  if (x.t === undefined) return null;
+  const xs = sessionOfAt(i.sessions, x.at);
+  for (let t = Math.min(x.t, i.ready ?? -1); t > 0; t--) {
+    const r = i.readyAt(t);
+    if (r !== null && sessionOfAt(i.sessions, r) < xs) return t;
+  }
+  return 0;
+}
+
+/** Tier t's round, if passed: the first valid passing try (each failed one at t grows the wait, §2.5). */
 function passedRound(i: PromotionIn, t: number): { passed: boolean; retryIn: number | null } {
   const at = i.readyAt(t);
   if (at === null) return { passed: false, retryIn: null };
@@ -130,6 +150,11 @@ function passedRound(i: PromotionIn, t: number): { passed: boolean; retryIn: num
     // the round is taken in a later session than the tier became ready (cold, never the takes that made it ready)
     const xs = sessionOfAt(i.sessions, x.at);
     if (xs <= readySess) continue;
+    // a failed check of another tier is no try at t (a pass of a higher tier's content still counts at t)
+    if (!x.pass) {
+      const tt = triedTier(i, x);
+      if (tt !== null && tt !== t) continue;
+    }
     if (k > 0) {
       if (between(failedSess, xs) < retryWait(k) || x.at - failedAt < RETRY_FLOOR_MS) continue;
       if (i.fresh && !i.fresh(t, failedAt, x.at)) continue;
@@ -170,18 +195,18 @@ export function readyAtOf(passes: readonly { exerciseId: string; tier: number; a
  *  sessions are those of every fresh attempt (any tier). */
 export function readingTries(attempts: readonly { at: string; clean: boolean; tier: number }[], t: number, after: number): RoundTry[] {
   const sessions = sessionsOf(attempts);
-  const bySess = new Map<number, { at: number; clean: boolean }[]>();
+  const bySess = new Map<number, { at: number; clean: boolean; tier: number }[]>();
   for (const a of attempts) {
     const at = Date.parse(a.at);
     if (a.tier < t || !(at > after)) continue;
     const s = sessionIndex(sessions, at);
-    (bySess.get(s) ?? bySess.set(s, []).get(s)!).push({ at, clean: a.clean });
+    (bySess.get(s) ?? bySess.set(s, []).get(s)!).push({ at, clean: a.clean, tier: a.tier });
   }
   const out: RoundTry[] = [];
   for (const [, xs] of [...bySess].sort((a, b) => a[0] - b[0])) {
     if (xs.length < READ_ROUND_N) continue;
     const four = xs.sort((a, b) => a.at - b.at).slice(0, READ_ROUND_N);
-    out.push({ at: four[READ_ROUND_N - 1].at, pass: four.filter((x) => x.clean).length >= READ_ROUND_PASS });
+    out.push({ at: four[READ_ROUND_N - 1].at, pass: four.filter((x) => x.clean).length >= READ_ROUND_PASS, t: Math.min(...four.map((x) => x.tier)) });
   }
   return out;
 }

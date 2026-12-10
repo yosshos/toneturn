@@ -168,6 +168,7 @@ import { excerptDrill, pickExcerpt } from '../engine/library/excerpts';
 import { LIBRARY, loadLibraryPiece } from '../content/classicalLibrary';
 import { pieceInstrument } from '../engine/piece/instrument';
 import { readingArea } from '../engine/progressView';
+import { readingTierOf } from './courseProgress';
 import { loadPieces as loadStoredPieces } from '../storage/pieceStore';
 import { pianoViewOf } from './drillSettings';
 import { NewBestTempo, newBestOf } from './studio/NewBestTempo';
@@ -576,7 +577,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
   }, [rate]); // eslint-disable-line react-hooks/exhaustive-deps
   const sight = useMemo(() => {
     const inst = ds.instrument ?? 'piano';
-    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay });
+    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay });
   }, [settings.sightDose, items, ds.instrument, ds.keyOrder, chDay, starts]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (sight?.keep) onSettings({ sightDose: sight.keep });
