@@ -21,6 +21,8 @@ import type { Piece } from './score';
 export type HandSpan = 12 | 14 | 16;
 export const HAND_SPAN_DEFAULT: HandSpan = 14;
 export const HAND_SPANS: readonly HandSpan[] = [12, 14, 16];
+/** The setting's names (interval names, as teachers say them). */
+export const HAND_SPAN_NAME: Record<HandSpan, { en: string; he: string }> = { 12: { en: 'Octave', he: 'אוקטבה' }, 14: { en: '9th', he: 'נונה' }, 16: { en: '10th', he: 'דצימה' } };
 /** A wide chord may be spread up to this (ms, first to last note). */
 export const SPREAD_MS = 150;
 /** An ornament's played count may be this share of the written count, either way. */

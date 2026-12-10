@@ -185,6 +185,13 @@ export const typeChecks: [
 // @ts-expect-error: a course id without a row does not compile (CR-TYPE-3)
 export const missingRow: { readonly [C in CourseId | 'sax']: CourseEntry } = COURSE_DEFS;
 
+/** SPEC-REPERTOIRE-READING §2.8 (Q10): the course's main mode plays keyboard pieces (two hands on keys: the hand-span
+ *  setting applies). */
+export function keyboardPiecesIn(course: CourseId): boolean {
+  const inst = COURSE_DEFS[course].modes[0].instrument;
+  return !!inst && INSTRUMENT_DEFS[inst].kind === 'keyboard' && INSTRUMENT_DEFS[inst].piece !== null;
+}
+
 /** SPEC-REPERTOIRE-READING Q1: the piece instrument of a course's main mode (keys → piano, guitar → guitar); null = the
  *  course has no piece source yet (its Repertoire stays beside rank). */
 export function pieceInstOfCourse(course: CourseId): PieceInstrumentId | null {
