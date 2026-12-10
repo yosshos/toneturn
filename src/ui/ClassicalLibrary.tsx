@@ -274,7 +274,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             <span data-library-cls={charClassOf(it)}>{clsName(charClassOf(it), lang, it.period)}</span>
             {fillsOf(it.id).length > 0 && ladder?.shelf && (
               <span className="rs-fills" data-rep-fills={fillsOf(it.id).join(' ')}>
-                {fillsLine(fillsOf(it.id), ladder.shelf.target, lang)}
+                {fillsLine(fillsOf(it.id), ladder.shelf.target, lang, it.period)}
               </span>
             )}
           </>

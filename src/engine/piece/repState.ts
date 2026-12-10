@@ -389,15 +389,20 @@ export type CharClass = 'A' | 'B' | 'C';
 /** §2.6 class A (agile) and B (lyrical) tags. */
 export const AGILE_TAGS = ['velocity', 'scales', 'arpeggios', 'repeated-notes', 'trills'] as const;
 export const LYRICAL_TAGS = ['legato', 'voicing', 'rubato'] as const;
+/** The lyrical tags that name a singing line on their own; 'voicing' and flexible timing only hint at one. */
+const SINGING_TAGS = ['legato', 'rubato'] as const;
 
 /** §2.6 / §5: a piece's character class — the record's own, else from its tags (agile → A; lyrical or flexible timing →
  *  B; other tags → C, "other"); a piece with no character and no tags has NO class (SPEC-AREA-MEASURE §3.12: it fills
- *  no class of the character condition until someone tags it). */
+ *  no class of the character condition until someone tags it). A staccato piece is lyrical only on a singing tag
+ *  (legato, rubato): voicing or flexible timing beside a detached touch is a march or a dance (Soldiers' March, The Wild
+ *  Horseman, March of the Dwarfs: review 2026-12-10), so it stays C, which a card names by its period. */
 export function charClassOf(m: { character?: CharClass; technique?: readonly string[]; timing?: string }): CharClass | undefined {
   if (m.character) return m.character;
   const tags = new Set(m.technique ?? []);
   if (AGILE_TAGS.some((x) => tags.has(x))) return 'A';
-  if (LYRICAL_TAGS.some((x) => tags.has(x)) || m.timing === 'flexible') return 'B';
+  if (SINGING_TAGS.some((x) => tags.has(x))) return 'B';
+  if (!tags.has('staccato') && (tags.has('voicing') || m.timing === 'flexible')) return 'B';
   return tags.size || m.timing ? 'C' : undefined;
 }
 

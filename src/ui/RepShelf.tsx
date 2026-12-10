@@ -65,15 +65,18 @@ export const clsName = (c: CharClass | undefined, lang: Lang, period?: string): 
 /** Level N in words; Level 0 reads "First steps" (never a zero). */
 export const levelWord = (n: number, lang: Lang): string => (n <= 0 ? (lang === 'he' ? 'צעדים ראשונים' : 'First steps') : lang === 'he' ? `רמה ${n}` : `Level ${n}`);
 
-export function fillName(f: Fill, target: number, lang: Lang): string {
+/** One thing a piece fills. On a piece's own line class C names the piece's period ("Fills: Romantic"), as its card
+ *  label does (clsName): never "other style" for a piece whose record has a period. */
+export function fillName(f: Fill, target: number, lang: Lang, period?: string): string {
   const he = lang === 'he';
   if (f === 'level') return levelWord(target, lang);
   if (f === 'key') return he ? 'סולם חדש' : 'new key';
   if (f === 'period') return he ? 'תקופה חדשה' : 'new period';
+  if (f === 'C' && period && period in PERIOD) return he ? PERIOD[period as Period].he : PERIOD[period as Period].en;
   return he ? CLS[f].he : CLS[f].en.toLowerCase();
 }
-/** "Fills: lyrical · new key" (one line). */
-export const fillsLine = (fills: Fill[], target: number, lang: Lang): string => `${lang === 'he' ? 'משלימה' : 'Fills'}: ${fills.map((f) => fillName(f, target, lang)).join(' · ')}`;
+/** "Fills: lyrical · new key" (one line); `period` is the piece's own. */
+export const fillsLine = (fills: Fill[], target: number, lang: Lang, period?: string): string => `${lang === 'he' ? 'משלימה' : 'Fills'}: ${fills.map((f) => fillName(f, target, lang, period)).join(' · ')}`;
 
 /** What is still missing at the target, in words ("a lyrical or other-style piece"). */
 function missingText(m: Shelf['missing'][number], s: Shelf, present: Set<CharClass>, lang: Lang): string {
@@ -245,7 +248,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
             {' · '}
             {levelWord(p.tier, lang)}
             <span className="rs-fills" data-rep-fills={p.fills.join(' ')}>
-              {fillsLine(p.fills, s!.target, lang)}
+              {fillsLine(p.fills, s!.target, lang, it.period)}
             </span>
           </>
         }
