@@ -439,7 +439,9 @@ export function readingRoundDrills(course: CourseId, items: Record<string, ItemS
     const home = readLevelId(String(d.spec.family), d.itemId);
     if ((home ? tierOf.get(home) ?? -1 : -1) < tier) return;
     // P5 §3.3: the excerpt itself reads at the round's tier or above (its own reading tier, not only its level's)
-    if (readingTierOfDrill(d, READ_INST_OF_FAMILY[String(d.spec.family)] ?? 'piano') < tier) return;
+    // a reading family always names its instrument; a family outside the table is not filtered here (no guessed default)
+    const readInst = READ_INST_OF_FAMILY[String(d.spec.family)];
+    if (readInst && readingTierOfDrill(d, readInst) < tier) return;
     pats.add(pt);
     out.push(d);
   };
