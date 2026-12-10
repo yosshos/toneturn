@@ -243,10 +243,15 @@ export function bestCleanNps(items: Record<string, ItemState>, key: string, npb:
 }
 
 /** Owner 2026-11-26: the speed stage's target moves with the player — never under 10 % above their best clean speed on
- *  this kind in any key (the tier's target was reached on day one and the climb stopped there), up to the top tier's. */
+ *  this kind in any key (the tier's target was reached on day one and the climb stopped there), up to the top tier's.
+ *  Only once the stage's own target was reached clean on this kind (I1: a goal never moves away before it is reached): a
+ *  best just under it moved the goal 10 % over it at the stage's next entry, and an expert clean up to 5 % over the stage's
+ *  target, re-entering the stage after each switch of axis, chased a goal that rose by 10 % every time (owner 2026-12-10,
+ *  axis-jump T3 arpeggios: the expert passed 14 stages to the always-clean learner's 20). */
 export function stretchTarget(level: LevelDef, drill: Drill, items: Record<string, ItemState>): number {
   const own = targetNps(level, drill);
   const best = bestCleanNps(items, comfortKey(drill), notesPerBeat(drill));
+  if (best < own - 1e-6) return own;
   const top = SPEED_BY[drillInst(drill)];
   return r2(Math.max(own, Math.min(top[top.length - 1], best * MAX_JUMP)));
 }

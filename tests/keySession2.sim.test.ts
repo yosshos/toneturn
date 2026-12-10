@@ -339,7 +339,9 @@ describe('key session 2: the lines and the evidence (review 2026-11-25)', () => 
     const p: Player = (t) => (t.stageInfo?.code === 'A-6' && (t.nps ?? 0) > 1.4 ? (n++ % 2 ? 'almost' : 'tight') : 'tight');
     const { rows } = run({ tier: 0, player: p, maxTakes: 40 });
     const a6 = rows.filter((r) => r.code === 'A-6');
-    for (let i = 1; i < a6.length; i++) if (a6[i - 1].grade === 'almost') expect(a6[i].nps).toBeCloseTo(a6[i - 1].nps, 6);
+    // (a stretch take past the target — stages.ts STRETCH, owner 2026-12-09 — ends the stretch on anything but clean and
+    // goes back to the goal with the click thinned: not the climb's hold)
+    for (let i = 1; i < a6.length; i++) if (a6[i - 1].grade === 'almost' && !a6[i - 1].stretch) expect(a6[i].nps).toBeCloseTo(a6[i - 1].nps, 6);
     expect(rows.some((r) => /best for now/.test(r.line))).toBe(false);
   });
 });
@@ -520,7 +522,10 @@ describe('SPEC-CLIMB-SYNC: the graded step and the challenge take (owner 2026-11
     expect(ratios.size).toBeGreaterThan(1);
     expect(ratios.size).toBeGreaterThan(0);
     const at = (r: typeof one) => r.rows.filter((x) => x.chal).map((x) => x.n).join(',');
-    expect(at(one)).not.toBe(at(two));
+    // (the hazard draws per session seed: other days give other challenge takes — over a few days, since one strong
+    // player's eligible takes are few once a challenge stays under 120 % of the strip's target, keyCoach ksTargetNps)
+    const days = [one, two, ...[2, 3, 4].map((d) => run({ tier: 0, player: () => 'perfect', now: T0 + d * 86_400_000 }))].map(at);
+    expect(new Set(days).size).toBeGreaterThan(1);
   });
 
   it('a missed challenge: back to the tempo before, nothing counted, the ceiling noted on the item; at most two missed per kind', () => {

@@ -1610,7 +1610,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (pend) {
       // the episode's grade (SPEC-PRACTICE-LOOP §3.6.4), in the drill's own ♩ (nps × 60 / notes a beat)
       const npbD = Math.max(0.25, notesPerBeat(d));
-      const tgt = itemTargetBpm(d) || (at * 60) / npbD;
+      const tgt = (ksTargetNps(c, level, d) * 60) / npbD || (at * 60) / npbD;
       const ep0 = chal.ep ?? chalOpen({ bpm: Math.round((at * 60) / npbD), u: Math.log((at * 60) / npbD / tgt), dE: 0, dM: 0, d: 0, pc: 0.45, nuEff: 3 }, { module: 'keySession', mat: d.itemId, area: chalAreaOf(chalInstOf(d)), base: (pend.nps * 60) / npbD, target: tgt, lam: 0 });
       const g = chalGrade({ ...ep0, uc: Math.log((at * 60) / npbD / ep0.target) }, chalTakeOf(m, d.meter));
       delete chal.ep;
@@ -1941,7 +1941,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     // estimator, plus today's clean take) and the material (notes a second, λ, the instrument)
     const npb1 = Math.max(0.25, notesPerBeat(d1));
     const base = (at * 60) / npb1;
-    const tgt = itemTargetBpm(d1) || base;
+    // ONE target (ksTargetNps): the one the strip shows is the one the size aims under and the 120 % cap reads — never the
+    // item's own level target, which sits above the stage's on a hand-alone speed stage (B-6: ♩92 over a strip's ♩76)
+    const tgt = (ksTargetNps(c, l, d1) * 60) / npb1 || base;
     const cn = ceilOf(c, d1, items, now);
     const ce = ch.edge?.[k1] ?? items[d1.itemId]?.ceil?.e;
     const sz = drillChalSize(d1, { base, target: tgt, st: items[d1.itemId], now, extra: [{ bpm: base, clean: true, at: now }], ceil: cn > 0 ? { m: (cn * 60) / npb1, e: ce ? (ce * 60) / npb1 : base } : null, pace: c.pace });
@@ -2140,12 +2142,19 @@ export function stageView(fam: FamilyDef, c: CoachState, items: Record<string, I
   if (s.kind === 'speed' && take?.play && take.nps && !take.variation) {
     const per = take.play.per;
     const d = stageDrill(l, c.spec);
-    const tn = c.ks.target || targetNps(l, d);
+    const tn = ksTargetNps(c, l, d);
     const tp = unitAt(d, s, tn, c.ks.eighths.includes(comfortKey(d)));
     const best = c.ks.bestBy[take.drill.itemId] ?? 0;
     tempo = { now: take.play.bpm, target: snapDown((tn * 60) / tp + 0.5), best: best > 0 ? Math.max(MIN_BPM, snapNear((best * 60) / per)) : 0, nowNps: take.nps, targetNps: tn, bestNps: best, startNps: c.ks.start || take.nps, per, targetPer: tp };
   }
   return { stages, tempo, title: s.title, closing: !!s.closing, challenge: !!take?.challenge };
+}
+
+/** The key session's ONE target (notes a second) for the stage drill `d` of level `l`: the speed stage's (raised by the
+ *  stretch) once the session set it, else the stage's own. The strip's tempo bar shows it and the challenge's size and
+ *  120 % cap (SPEC-PRACTICE-LOOP §3.6, I24) read it — one number for both. */
+export function ksTargetNps(c: CoachState, l: LevelDef, d: Drill): number {
+  return c.ks?.target || targetNps(l, d);
 }
 
 /** The session's closing line over a staged ladder (S2, S11, #10): once, always naming the next stage of the key — the scale's
