@@ -9,7 +9,7 @@ import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../drills
 import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } from './coach';
 import { barCounts, judgeTake, takeLine, worstBar } from './judge';
 import { recoveryLine } from './recovery';
-import { acceptWritten, type BarVariant } from './accept';
+import { acceptFlex, acceptWritten, type BarVariant } from './accept';
 import { continuityOf } from './continuity';
 import { flexJudge, type FlexResult } from './rubato';
 import { withRep, type RepCtx } from './repState';
@@ -69,6 +69,10 @@ export interface PieceTakeIn {
   variants?: readonly BarVariant[] | null;
   /** §2.8 the piece is tagged `voicing`: the melody over the accompaniment is part of the music layer (else a hint). */
   voicing?: boolean;
+  /** §2.8 (P7) a full run played without the repeats: `p` and the task are the piece without them (repeats.ts
+   *  withoutRepeats); `map` takes each of its bars back to the full piece's, `to` is the full piece's last bar. The take
+   *  is recorded as the full run it is (bars 0…to), its bar results on the full piece's bars. */
+  noRep?: { map: readonly number[]; to: number } | null;
 }
 
 /**
@@ -159,7 +163,10 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   if (x.flexible && played.length) {
     const t0b = p.bars[task.from]?.start ?? 0;
     const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((v) => v >= 0);
-    const fx = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
+    const fx0 = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
+    // §2.8 the same acceptance as the strict judge: ornaments, edition variants, wide chords (accept.ts)
+    const fa = acceptFlex(p, task.from, drill.notes, played, fx0, { handSpan: x.handSpan, variants: x.variants });
+    const fx = fa.accepted ? { ...fx0, acc: fa.acc, match: fx0.match.map((v, i) => (fa.ok[i] ? (v ?? -1) : null)) } : fx0;
     const barOf = (at: number) => p.bars.findIndex((b) => at >= b.start - 1e-6 && at < b.start + b.beats - 1e-6);
     // per bar, the written notes and the ones not found (the coach's concentration rule, coach.ts)
     const { barNotes, barErrors } = barCounts(p, task.from, drill.notes.map((n, i) => ({ beat: n.beat, ok: fx.match[i] !== null })));
@@ -173,6 +180,14 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
     issue = ok ? null : fx.acc < CLEAN_ACC ? 'notes' : 'steady';
   }
+  // §2.8 a run without the repeats is the whole piece: its bar results on the full piece's bars, logged as bars 0…to
+  const nr = x.noRep;
+  let runTask = task;
+  if (nr) {
+    const back = (o?: Record<number, number>) => (o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [nr.map[Number(k)] ?? Number(k), v])) : o);
+    res = { ...res, ...(res.barErrors ? { barErrors: back(res.barErrors) } : {}), ...(res.barNotes ? { barNotes: back(res.barNotes) } : {}), ...(typeof res.errorBar === 'number' ? { errorBar: nr.map[res.errorBar] ?? res.errorBar } : {}) };
+    runTask = { ...task, from: 0, to: nr.to };
+  }
   const ok = repClean(res);
   if (ft.memory) {
     const r = recordMemory(flow, ft.memory, ok, x.day);
@@ -184,7 +199,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const lines = (m.touch?.lines ?? []).filter((l) => ids.includes(l.id));
   const worst = lines.find((l) => !l.ok)?.id;
   const touch = inst.musicGraded(src) ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
-  const r = recordFlowRep(plan, flow, task, res, x.now, touch, x.level);
+  const r = recordFlowRep(plan, flow, runTask, res, x.now, touch, x.level);
   const logged = r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : ok;
   const repPlan = x.repCtx ? withRep(r.plan, { ...x.repCtx, now: x.now.toISOString() }) : r.plan;
   return { ...base, kind: 'rep', plan: repPlan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn, issue, recovery };

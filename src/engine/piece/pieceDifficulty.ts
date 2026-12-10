@@ -360,3 +360,23 @@ export function estimateLevel(p: Piece, target: number): number {
   const d = pieceD(windowsOf(p, target), 1);
   return Math.max(0, Math.min(8, Math.round(levelOfD(d ?? 700))));
 }
+
+/** §6 "≈ Level N (estimated) · Why?": what makes an upload hard, the components of its hardest windows (the P80 window
+ *  at the target and above), largest first; only parts worth ≥ 15 points (a sixth of a level). 'tempo' = the speed part. */
+export function estimateWhy(p: Piece, target: number, wt: W = PIECE_W): (FreeK | 'tempo')[] {
+  const ws = windowsOf(p, target);
+  if (!ws.length) return [];
+  const ds = ws.map((w) => windowD(w, 1, wt) ?? 700);
+  const cut = p80(ds);
+  const hard = ws.filter((_, i) => ds[i] >= cut - 1e-9);
+  const sum: Record<FreeK | 'tempo', number> = { shape: 0, read: 0, poly: 0, voice: 0, hands: 0, tempo: 0 };
+  for (const w of hard) {
+    const parts = windowParts(w, wt);
+    for (const k of FREE_KS) sum[k] += parts[k] / hard.length;
+    sum.tempo += tempoPoints(w, 1, wt) / hard.length;
+  }
+  return (Object.entries(sum) as [FreeK | 'tempo', number][])
+    .filter(([, v]) => v >= 15)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k]) => k);
+}

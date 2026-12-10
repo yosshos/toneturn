@@ -80,6 +80,12 @@
 .pc-rep { font-size: 0.8125rem; color: var(--ink-soft); margin: 2px 0 6px; }
 .pc-rep-need { font-size: 0.75rem; color: var(--ink-dim); margin: 0 0 8px; }
 .pc-rep-soft { font-size: 0.75rem; color: var(--c2-acc); margin: 0 0 8px; }
+/* P7: an upload's estimated level and its reasons; the teacher's marks */
+.pc-rep-teacher { font-size: 0.75rem; color: var(--ink-soft); margin: 0 0 6px; }
+.pc-rep-est { font-size: 0.75rem; color: var(--ink-dim); margin: 0 0 8px; }
+.pc-rep-est p { margin: 0; }
+.pc-rep-est .link { font: inherit; padding: 0; }
+.pc-rep-est ul { margin: 4px 0 0; padding-inline-start: 18px; display: grid; gap: 2px; }
 .rs-gate { max-width: 520px; margin: 0 auto; }
 .rs-gate ul { margin: 0 0 4px; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 0.9375rem; line-height: 1.45; }
 .rs-gate .rs-gate-act { display: grid; gap: 8px; margin-top: 14px; }

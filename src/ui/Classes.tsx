@@ -227,7 +227,7 @@ export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenIte
         <>
           {/* SPEC-TEACHER-VIEW phase 1: a teacher lands on the overview; joining, own assignments and creating stay below it */}
           {data && data.teaching.length > 0 ? (
-            <TeacherView t={t} lang={lang} classes={data.teaching} weekStart={settings.weekStart ?? DEFAULT_WEEK_START} reload={() => void load()} settingsFor={(c) => <TeacherCard key={c.id} t={t} c={c} lang={lang} busy={busy} act={act} title={title} onError={setErr} plans={settings.teacherPlans} onPlans={onPlans} />}>
+            <TeacherView t={t} lang={lang} byName={settings.nickname ?? ''} classes={data.teaching} weekStart={settings.weekStart ?? DEFAULT_WEEK_START} reload={() => void load()} settingsFor={(c) => <TeacherCard key={c.id} t={t} c={c} lang={lang} busy={busy} act={act} title={title} onError={setErr} plans={settings.teacherPlans} onPlans={onPlans} />}>
               {rest}
             </TeacherView>
           ) : (

@@ -2804,4 +2804,6 @@ button.chip.on {
 .pc-practice .pc-task > b { flex: 0 1 auto; min-width: 0; }
 .pc-practice .pc-task > span { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-practice .pc-task > .k-btn { flex: none; }
+/* P7: a whole-piece run with or without the repeats (§2.8) */
+.pc-practice .pc-task > .k-chip { flex: none; margin-inline-start: auto; }
 .kit-warn.kit-warn-1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.8125rem; line-height: 1.3; padding-block: 6px; }

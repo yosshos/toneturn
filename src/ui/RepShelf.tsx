@@ -8,7 +8,10 @@ import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { repertoireArea } from '../engine/progressView';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
-import { creditedTier, repStateOf, type CharClass } from '../engine/piece/repState';
+import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
+import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
+import { teacherLine } from '../engine/piece/teacherMarks';
+import type { Piece } from '../engine/piece/score';
 import { nextTierTempo, refreshList, roundOfferOf, shelfOf, type Fill, type LadderPiece, type RoundOffer, type Shelf } from '../engine/repLadder';
 import { progressStores } from './courseProgress';
 import { loadPieces, onPiecesSaved, type StoredPiece } from '../storage/pieceStore';
@@ -362,6 +365,30 @@ const daysAgo =(iso: string, lang: Lang, now = Date.now()): string => {
 
 /** §2.7 / §6 the piece page: the state line, and what "learned" still needs (one line each). */
 /** `short`: the take screens' status beside the stage strip, whole on a 320 px phone ("Level 2 · ♩152"), never clipped. */
+/** §6 the words for what makes an upload hard (the "Why?" of an estimated level). */
+export const WHY_WORD: Record<FreeK | 'tempo', { en: string; he: string }> = {
+  shape: { en: 'Chords and wide stretches', he: 'אקורדים ומתיחות רחבות' },
+  read: { en: 'Reading: key, accidentals, ledger lines, rhythm', he: 'קריאה: סימני היתק, נוספים, קווי עזר, קצב' },
+  poly: { en: 'Two voices in one hand', he: 'שני קולות ביד אחת' },
+  voice: { en: 'Melody over accompaniment in one hand', he: 'מנגינה מעל ליווי באותה יד' },
+  hands: { en: 'Hands moving independently', he: 'ידיים שזזות בנפרד' },
+  tempo: { en: 'Speed: runs, repeated notes, leaps', he: 'מהירות: ריצות, צלילים חוזרים, קפיצות' },
+};
+
+/** §6 / §2.10 an upload's level: "≈ Level N (estimated)" with its reasons until a teacher confirms it; the teacher's line
+ *  ("Your teacher (Dana): Level 4 confirmed · …") once they marked it. Library pieces carry their own label: null. */
+export function pieceLevelNote(sp: RepPieceLike, lang: Lang): { est: { level: number; why: string[] } | null; teacher: string | null } {
+  const teacher = teacherLine(sp.plan.rep?.teacher, lang, (n) => levelWord(n, lang));
+  if (sp.libId || sp.plan.rep?.teacher?.tier !== undefined) return { est: null, teacher };
+  const full = sp.piece && sp.piece.notes.length ? (sp.piece as Piece) : null;
+  if (!full) return { est: null, teacher };
+  const target = sp.plan.target || full.tempo || 100;
+  const ctx = repCtxOf(sp);
+  if (ctx.level === null) return { est: null, teacher };
+  const level = Math.max(0, Math.min(8, Math.round(ctx.level - DELTA)));
+  return { est: { level, why: estimateWhy(full, target).slice(0, 3).map((k) => WHY_WORD[k][lang]) }, teacher };
+}
+
 export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { state: string; short: string; kind: string; need: string | null } {
   const he = lang === 'he';
   const ctx = repCtxOf(sp, new Date(now).toISOString());
@@ -386,6 +413,18 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
   if (st.state === 'refresh') return { state: he ? 'מוכנה לרענון · נגינה קרה אחת, כ־5 דק׳' : 'Ready for a refresh · one cold run, about 5 min', short: he ? 'לרענון' : 'Refresh', kind: 'refresh', need: null };
   if (st.state === 'kept') return { state: [he ? 'נשמרת' : 'Kept', st.lastCold ? (he ? `נגינה קרה ${daysAgo(st.lastCold, lang, now)}` : `cold run ${daysAgo(st.lastCold, lang, now)}`) : null, levelPart].filter(Boolean).join(' · '), short, kind: 'kept', need: nextPart };
   return { state: [he ? 'נלמדה' : 'Learned', levelPart].join(' · '), short, kind: 'learned', need: nextPart };
+}
+
+/** §6 "After a run": the take that made the piece learned, or raised its credited level, says so in one line —
+ *  "Learned at ♩120 · Level 4 piece". Null when the take changed neither. */
+export function afterRunLine(before: Pick<RepState, 'state' | 'tierHW' | 'u'>, after: Pick<RepState, 'state' | 'tierHW' | 'u'>, target: number, lang: Lang): string | null {
+  if (after.u === null || after.state === 'learning') return null;
+  const newly = before.state === 'learning';
+  const rose = after.tierHW !== null && (before.tierHW ?? -1) < after.tierHW;
+  if (!newly && !rose) return null;
+  const bpm = `${LRI}♩${Math.round(after.u * target)}${PDI}`;
+  const lv = after.tierHW !== null && after.tierHW >= 1 ? after.tierHW : null;
+  return lang === 'he' ? `נלמדה ב־${bpm}${lv !== null ? ` · יצירה ב${levelWord(lv, 'he')}` : ''}` : `Learned at ${bpm}${lv !== null ? ` · ${levelWord(lv, 'en')} piece` : ''}`;
 }
 
 /** §6.1 (3): on a piece that fills nothing new, one soft line naming what the next level still needs (never a dialog). */

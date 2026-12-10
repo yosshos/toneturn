@@ -328,6 +328,7 @@ import { params, piano, SIMULATED, store, tts } from './services';
 import { midi } from '../speech/midi';
 import { installBugReportFlush, setReportContext, setReportProbe } from '../cloud/bugReport';
 import { ReportHost, ReportTab } from './ReportProblem';
+import { syncRepMarks } from './repMarksSync';
 import { RepertoireScreen } from './lazyScreens';
 import { engineArg, engineHash, isEngineRoute, legacyPracticeHash, practiceRouteOf, repHash, type RepView, type WayIn } from './practiceRoutes';
 import { stepChannelOf, type StepChannel } from '../engine/stepChannel';
@@ -683,6 +684,8 @@ export function App() {
         void reportTeacherPieces(as)
           .then((n) => (n ? myAssignments().then(setAssignMine) : undefined))
           .catch(() => {});
+        // SPEC-REPERTOIRE-READING §2.10 (P7): the teacher's marks on my pieces (Confirm level, Mark learned, Set style)
+        void syncRepMarks();
       })
       .catch(() => {});
   }, [user, route]);

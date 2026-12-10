@@ -697,6 +697,10 @@ const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
   { ratchet: 'instCompare', file: 'ui/Drills.tsx', to: 39, why: 'P5: the Read a real piece card and its excerpt instrument' },
   { ratchet: 'nullishDefault', file: 'ui/Drills.tsx', to: 28, why: 'P5: drill settings instrument defaults to piano, as the rest of the file' },
   { ratchet: 'instCompare', file: 'ui/Pieces.tsx', to: 9, why: 'P5: Read it first credits the piece instrument reading tier' },
+  // 2026-12-10 repertoire P7: the day's snapshot carries a repertoire summary only for the courses that have pieces
+  // (pieceInstOfCourse: keys, guitar); a course with no piece instrument is meant to be absent, not a missing row
+  { ratchet: 'partialRecord', file: 'engine/snapshot.ts', to: 1, why: 'P7: snapshot rep summary per course with pieces only' },
+  { ratchet: 'partialRecord', file: 'ui/TeacherRep.tsx', to: 2, why: 'P7: the teacher reads that same per-course summary (latestRep)' },
 ];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];

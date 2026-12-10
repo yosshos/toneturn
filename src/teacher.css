@@ -437,7 +437,30 @@ button.mc-card:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .tv-self { color: var(--ink-dim); }
 @media (max-width: 1023px) {
   .tv-has-page .tv-list { display: none; }
+  /* P7: the Pieces tab (repertoire, reading, the teacher's marks) */
+  .tv-page.z-pieces .tv-zooms, .tv-page.z-pieces [data-tv-empty] { display: none; }
+  .tv-page:not(.z-pieces) .tv-z3 { display: none; }
 }
+/* SPEC-REPERTOIRE-READING §6.1 (P7): the student's pieces and reading, and the teacher's marks */
+.tv-z3 { display: grid; gap: 8px; align-content: start; }
+.tv-rep { display: grid; gap: 10px; }
+.tv-rep-course { display: grid; gap: 8px; }
+.tv-rep-h { margin: 4px 0 0; font-size: 0.95rem; }
+.tv-rep-hint { display: grid; gap: 2px; min-width: 0; }
+/* the state line wraps (a 320 px phone clipped "cold Tue 1…"): the teacher reads the whole line, at most two lines */
+.tv-rep-hint > span { white-space: normal; overflow-wrap: anywhere; }
+.tv-rep-mark { color: var(--ink-dim); font-size: 0.8rem; }
+.tv-rep-pad { padding: 10px 14px; margin: 0; }
+.tv-rep-feeds { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tv-mark { display: grid; gap: 12px; }
+.tv-mark-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tv-mark-row select { min-width: 0; }
+.tv-mark-reason { display: grid; gap: 4px; }
+.tv-mark-reason span { color: var(--ink-dim); font-size: 0.85rem; }
+.tv-mark-reason textarea { width: 100%; box-sizing: border-box; font: inherit; resize: vertical; }
+.tv-mark-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tv-mark-log li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 4px 4px 4px 10px; min-width: 0; }
+.tv-mark .k-seg { flex-wrap: wrap; }
 @media (min-width: 600px) and (max-width: 1023px) {
   .tv-row { grid-template-columns: 1fr; }
 }

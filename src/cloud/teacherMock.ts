@@ -11,6 +11,8 @@ interface Db {
   opts?: Record<string, Row>;
   students?: Record<string, Row>;
   scores?: Record<string, Row>;
+  /** P7: the teacher's marks on students' pieces (toneturn_rep_marks). */
+  marks?: Row[];
 }
 // "me" is this device as a student, so an assignment for one student can be tried locally
 const MOCK_STUDENTS: [string, string][] = [
@@ -79,10 +81,32 @@ function mockStudent(id: string, enr?: Row): Row {
     days: [...byDay.values()].sort((a, b) => String(a.day).localeCompare(String(b.day))),
     sessions,
     tests: i === 0 ? [{ day: addDaysISO(today(), -9), course: 'keys', complete: true }] : [],
-    snapshots: [],
+    snapshots: [{ day: today(), data: { day: today(), rep: { keys: mockRep(i) } } }],
     submissions: [],
     starts: [],
   };
+}
+
+/** P7: a student's repertoire and reading summary as their device writes it into the day's snapshot (ui/repSnap.ts). */
+function mockRep(i: number): Row {
+  const day = (k: number) => addDaysISO(today(), -k);
+  const pieces: Row[][] = [
+    [
+      { k: 'lib:burgmuller-100-02', lib: 'burgmuller-100-02', st: 'refresh', lv: 2, src: 'est', bpm: 132, target: 152, cold: day(61) },
+      { k: 'up-minuet', title: 'Minuet (my upload)', st: 'learning', lv: null, src: 'est', bpm: 84, target: 112, cold: null, up: true, tm: 'strict' },
+      { k: 'lib:clementi-36-1-i', lib: 'clementi-36-1-i', st: 'kept', lv: 3, src: 'label', bpm: 120, target: 120, cold: day(9) },
+    ],
+    [{ k: 'lib:burgmuller-100-01', lib: 'burgmuller-100-01', st: 'learning', lv: null, src: 'est', bpm: 70, target: 100, cold: null }],
+    [],
+    [],
+  ];
+  const reading = [
+    { level: 2, n: 14, days: 4, need: 8, needDays: 3 },
+    { level: null, n: 5, days: 2, need: 8, needDays: 3 },
+    { level: null, n: 0, days: 0, need: 8, needDays: 3 },
+    { level: 1, n: 9, days: 3, need: 8, needDays: 3 },
+  ][i];
+  return { pieces: pieces[i] ?? [], reading, ...(i === 0 ? { feeds: [{ fam: 'accomp', tier: 2 }, { fam: 'scales', tier: 3 }] } : {}) };
 }
 
 export async function mockTeacherRpc(fn: string, a: Record<string, unknown>): Promise<unknown> {
@@ -182,6 +206,17 @@ export async function mockTeacherRpc(fn: string, a: Record<string, unknown>): Pr
       return mockStudent(String(a.p_student), d.students?.[String(a.p_student)]);
     case 'toneturn_class_set_week':
       return null;
+    case 'toneturn_rep_mark_put': {
+      const m: Row = { id: id(), student: a.p_student, piece: a.p_piece, kind: a.p_kind, tier: a.p_tier ?? null, style: a.p_style ?? null, reason: a.p_reason, by_name: a.p_by || 'Teacher', created_at: new Date().toISOString(), undone_at: null };
+      save({ ...d, marks: [...(d.marks ?? []), m] });
+      return m.id;
+    }
+    case 'toneturn_rep_mark_undo':
+      save({ ...d, marks: (d.marks ?? []).map((m) => (m.id === a.p_id && !m.undone_at ? { ...m, undone_at: new Date().toISOString() } : m)) });
+      return null;
+    case 'toneturn_rep_marks_for':
+      // this device is the teacher and the student 'me': no id = my own marks
+      return (d.marks ?? []).filter((m) => m.student === (a.p_student ?? 'me'));
     case 'toneturn_my_assignments':
       return d.assignments.filter((x) => !x.archived_at && (!x.student_id || x.student_id === 'me')).map((x) => ({ ...x, personal: !!x.student_id, submissions: d.submissions.filter((s) => s.assignment_id === x.id).reverse() }));
     default:

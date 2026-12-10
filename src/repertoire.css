@@ -47,8 +47,17 @@
 
 /* Phase 3 (SPEC-PRACTICE-IA-3 §3): one place for every piece — search, five tabs, Mine, Add a piece, the piece page. */
 /* §8 (design pass): the title never truncates ("Repert…"); it gives way to a smaller size on a narrow phone */
-.rep-screen .screen-head h1 { flex: 1 1 auto; min-width: max-content; white-space: nowrap; }
-@media (max-width: 380px) { .rep-screen .screen-head h1, .lb-head h1 { font-size: 1.5rem; } }
+/* P7 (2026-12-10) the stray flag at 320 px: the title kept its full size (the studio's `:root:root .screen-head h1`
+   token outranked the narrow-phone size) and would not shrink, so the header's icon buttons shrank instead — Back and
+   the report flag crushed to 25 px slivers, the flag pressed past the edge. The icons never shrink now, the hub title
+   takes the narrow size for real, and any other title (a piece's) wraps to two lines instead of pushing them out. */
+.rep-screen .screen-head > .icon-btn, .lb-head > .icon-btn { flex: none; }
+.rep-screen .screen-head h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rep-screen .screen-head h1.rep-title { min-width: max-content; white-space: nowrap; display: block; }
+@media (max-width: 380px) {
+  :root:root .rep-screen .screen-head h1.rep-title, :root:root .lb-head h1 { font-size: 1.35rem; }
+  .rep-screen .screen-head, .lb-head { gap: 8px; }
+}
 .rep-add-btn { flex: none; }
 .rep-mine-f { display: flex; flex-wrap: wrap; gap: 6px; }
 .rep-row.on { border-color: var(--outline, #2b2140); background: var(--card-2, #eee8f5); }
