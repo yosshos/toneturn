@@ -129,6 +129,9 @@ export function resetCalibUpload(): void {
 // WHO SENDS: a calibration account (the server's toneturn_calib_enabled flag, the same gate as the traces), until the
 // owner widens it — TAKE_DETAIL_ALL_USERS = true sends for every signed-in player (the table is built for that: each
 // player writes and reads only their own rows). Everyone else's queue is dropped once the server says no.
+// The flag widens who SENDS, never who READS: since 20270114000000 a restrictive owner-only policy is AND-ed with every
+// policy on the table, so no later teacher / class / friend policy can open a player's details (a piece take's detail
+// carries written and played pitches, own uploads included). tests/safetyFloor.test.ts holds the guard.
 
 /** Widen the detail upload from the calibration accounts to every signed-in player (owner's call; the privacy page
  *  already lists "your practice results … how accurately and how fast" for signed-in players). */
