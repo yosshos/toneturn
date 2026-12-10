@@ -72,6 +72,7 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_class_members', cols: ['user_id'] },
   { table: 'toneturn_teacher_students', cols: ['teacher', 'student'] },
   { table: 'toneturn_digest_links', cols: ['user_id'], redact: ['token_hash'] },
+  { table: 'toneturn_rep_marks', cols: ['teacher', 'student'] },   // a teacher's marks on a student's piece (20270113000000), both sides
   { table: 'toneturn_teacher_scores', cols: ['teacher'] },   // a teacher's uploaded scores (20270112000000), before their classes
   { table: 'toneturn_classes', cols: ['teacher'] },
   // practice and progress
