@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.198.2',
+    date: '2026-12-10',
+    en: ['Practise these bars now gives you exactly the bars you chose, also inside repeats and written-out copies', 'Between takes the screen already shows the next take the coach announced: hand, fingering, tempo', 'Copied bars say which bars they repeat; a learned piece gets one review run', 'Library cards show their full info line; the drill staff reads well in dark mode', 'Own tempo uses clean icons; Hebrew stretch and tempo marks read in the right order'],
+    he: ['לתרגל את התיבות האלה נותן עכשיו בדיוק את התיבות שבחרתם, גם בתוך חזרות ובהעתקים כתובים', 'בין טייקים המסך כבר מראה את הטייק הבא שהמאמן הכריז: יד, אצבוע, טמפו', 'תיבות מועתקות אומרות אילו תיבות הן חוזרות; יצירה שנלמדה מקבלת ריצת חזרה אחת', 'כרטיסי הספרייה מראים את כל שורת המידע; התווים בתרגילים קריאים במצב כהה', 'הטמפו שלך עם אייקונים נקיים; סימני מתיחה וטמפו בעברית בסדר הנכון'],
+  },
+  {
     version: '0.198.1',
     date: '2026-12-10',
     en: ['Challenges now adapt to you: how often depends on how the session goes and how fast you learn, how big depends on the tempo and how hard the music is', 'A missed challenge is graded: close means one more try a little slower, errors in a couple of bars become spot work, and it never costs anything', 'Choose your own tempo in every practice: faster counts as your own challenge, slower is practice that moves on with the coach; one tap back to the coach', 'Advanced players are no longer held back: a clean take counts right away, and a whole piece can open in one session', 'Repeated bars are learned once; the run tempo no longer starts over when new bars open; the warm-up remembers your finishing tempo'],
