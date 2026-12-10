@@ -6350,7 +6350,8 @@ export function App() {
             backToRep(() => openRep({ tab: 1 }));
           }}
           songs
-          onPieces={() => ((repReturn.current = location.hash), go('pieces'))}
+          // SPEC-MYSONG-IMPORT P2: the learner's own scores live in My song (one import button)
+          onPieces={() => ((repReturn.current = location.hash), openRecording(null))}
           onSing={
             s.noSing
               ? undefined

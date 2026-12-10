@@ -865,8 +865,8 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
         <p className="field-hint">{lang === 'he' ? 'שירים מוכרים מנחלת הכלל: לנגן את המנגינה, את האקורדים או את שניהם — או לשיר.' : 'Well-known public-domain songs: play the melody, the chords or both — or sing.'}</p>
         {onPieces && (
           <button className="pc-entry" onClick={onPieces} data-pieces-open="1">
-            <b>{lang === 'he' ? 'היצירות שלי' : 'My pieces'}</b>
-            <small>{lang === 'he' ? 'העלו תווים (MusicXML / MIDI) — והאפליקציה תבנה תוכנית אימון עד הטמפו' : 'Bring a score (MusicXML / MIDI) — the app builds the practice plan up to tempo'}</small>
+            <b>{lang === 'he' ? 'השיר שלי' : 'My song'}</b>
+            <small>{lang === 'he' ? 'הביאו תווים או הקלטה משלכם, והאפליקציה תבנה תוכנית אימון' : 'Bring your own score or recording, and the app builds the practice plan'}</small>
           </button>
         )}
         {onSing && (
