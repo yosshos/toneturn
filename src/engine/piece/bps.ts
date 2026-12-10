@@ -1289,8 +1289,13 @@ export class Bps {
       // played (owner 2026-12-10 sweep). The day's first visit stays (its first take is the cold take).
       // Only while the run has room to climb or the opening waits on lagging bars (the run covers them: in-context
       // evidence for a bar whose own segment is parked): at the target there is nothing to climb either way.
+      // The same holds when every open bar is at the goal and the earned part waits only on clean whole runs (the gate's
+      // "earn" with no bar short): a visit's asks stop at the goal and move nothing the gate waits on, so the whole run is
+      // next while the whole runs are clean — after a missed one, the visits come back (aria-516's expert spent 8 takes,
+      // over two minutes, on visits at the target between the runs that opened its parts).
       const vs = this.segs.find((x) => x.id === s.visit!.seg)!;
-      if (this.cfg.zoom && this.cfg.runStep > 0 && first0 && this.gapOf(vs) <= 0 && !this.st.carried.includes(vs.id)) {
+      const runsOnly = this.earnRunsPending() && !((this.wholeLadder()?.miss ?? 0) > 0);
+      if (this.cfg.zoom && this.cfg.runStep > 0 && first0 && (this.gapOf(vs) <= 0 || runsOnly) && !this.st.carried.includes(vs.id)) {
         const zooms = s.zooms;
         const z = this.zoomTake(vs.from, vs.to, vs.id, 'zoom', true);
         if (z && z.bpm !== null && (z.bpm < this.bpm(this.goal(), z.from, z.to) || this.openLag() || this.earnRunsPending())) {
