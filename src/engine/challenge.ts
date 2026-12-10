@@ -26,6 +26,7 @@
 
 import { MAELZEL, stepCap } from './drills/tempoRule';
 import { tempoMark } from './drills/isoLatin';
+import { matItemId } from './practice/materialAlias';
 import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, type InstrumentId } from './registry';
 
 // ------------------------------------------------------------------------------------------------ constants (§3.6.7)
@@ -295,7 +296,7 @@ export function chalDue(ch: ChalCount, o: ChalDueIn): boolean {
   const r10 = rec.length ? rec.filter(Boolean).length / rec.length : 1;
   if (rec.length >= 10 && r10 < CHAL_SLUMP) return no('slump');
   const wall = o.wall ?? o.now;
-  const g = o.mat ? chalMem.gap[o.mat] : undefined;
+  const g = o.mat ? chalMem.gap[matItemId(o.mat)] : undefined;
   if (g && g.mod !== o.module && wall >= g.at && wall - g.at < CHAL_GAP_MIN * 60_000) return no('gapX');
   ch.eligible++;
   const tau = chalTau({ r10, streak: o.tidy, pace: o.pace, lag: o.lag, runStep: o.runStep, stuck: o.stuck });
@@ -316,7 +317,7 @@ export function chalEnd(ch: ChalCount, takes: number, now: number, mat?: string,
   ch.lastAt = Math.max(ch.lastAt, takes);
   ch.lastMs = Math.max(ch.lastMs ?? now, now);
   if (mat && module) {
-    chalMem.gap = { ...chalMem.gap, [mat]: { at: wall ?? now, mod: module } };
+    chalMem.gap = { ...chalMem.gap, [matItemId(mat)]: { at: wall ?? now, mod: module } };
     const keys = Object.keys(chalMem.gap);
     if (keys.length > 300) delete chalMem.gap[keys[0]];
     chalBump();
@@ -787,7 +788,7 @@ export function chalOwnOpen(x: { module: ChalModule; mat: string; area: string; 
 export function chalOwnEnd(ch: ChalCount, takes: number, mat?: string, module?: ChalModule, wall?: number): void {
   ch.lastAt = Math.max(ch.lastAt, takes);
   if (mat && module) {
-    chalMem.gap = { ...chalMem.gap, [mat]: { at: wall ?? Date.now(), mod: module } };
+    chalMem.gap = { ...chalMem.gap, [matItemId(mat)]: { at: wall ?? Date.now(), mod: module } };
     const keys = Object.keys(chalMem.gap);
     if (keys.length > 300) delete chalMem.gap[keys[0]];
     chalBump();

@@ -23,6 +23,7 @@ import { stageKnown } from './achievement';
 import { cleanAt, reachedOf } from './reached';
 import { MAELZEL, stepCap } from './tempoRule';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { aliasComfort, OPTION_COMFORT_FAMILIES, OPTION_COMFORT_KINDS, optionComfort, rawComfortOfId } from '../practice/materialAlias';
 
 export type StageKind = 'coord' | 'speed';
 export type RungWhat = 'scale' | 'thirds' | 'triads' | 'sevenths' | 'other';
@@ -117,18 +118,17 @@ export const kindOf = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.
 // and set the next key's first scale take at 0.9 × that
 // SPEC-SCALE-SWITCHING §4.2 (P1): the switch families, `h16-chains` and `h24-m6chain` climb per option too (a 5th pair and
 // a tritone pair, the 2-bar and the 1-bar cycle, each HS option): one fixed order, `:pb4` then `:op<n>` (absent = op0)
-export const OPTION_COMFORT_FAMILIES: ReadonlySet<string> = new Set(['k-switch', 'g-switch', 'b-switch', 'k-changes', 'g-changes', 'b-changes']);
-export const OPTION_COMFORT_KINDS: ReadonlySet<string> = new Set(['h16-chains', 'h24-m6chain']);
-const optionComfort = (family: string, kind: string): boolean => OPTION_COMFORT_FAMILIES.has(family) || OPTION_COMFORT_KINDS.has(kind);
-export const comfortKey = (d: Pick<Drill, 'spec'>): string =>
+// (the sets live with the material identity, practice/materialAlias.ts)
+export { OPTION_COMFORT_FAMILIES, OPTION_COMFORT_KINDS };
+/** A kind's own comfort key (family, kind, hands, 16ths, option). */
+export const rawComfortKey = (d: Pick<Drill, 'spec'>): string =>
   `${d.spec.family}:${d.spec.kind}:${d.spec.hands}${d.spec.perBeat === 4 ? ':pb4' : ''}${optionComfort(d.spec.family, d.spec.kind) ? `:op${d.spec.option ?? 0}` : ''}`;
+/** The comfort record a drill reads and writes: its kind's own, or that of the identical kind it shares one with
+ *  (SPEC-PRACTICE-LOOP P7, practice/materialAlias.ts: identical material is one tempo memory in every module). */
+export const comfortKey = (d: Pick<Drill, 'spec'>): string => aliasComfort(rawComfortKey(d));
 const ofKind = (items: Record<string, ItemState>, kind: string) => Object.values(items).filter((x) => x.itemId.startsWith(`${kind}:`));
 /** comfortKey's twin from an item id (itemIdOf: family, kind, key, hands, …, `pb<n>`, …, `op<n>`). */
-export const comfortOfId = (id: string): string => {
-  const p = id.split(':');
-  const op = optionComfort(p[0], p[1]) ? `:op${/:op(\d+)(:|$)/.exec(id)?.[1] ?? 0}` : '';
-  return `${p[0]}:${p[1]}:${p[3]}${/:pb4(:|$)/.test(id) ? ':pb4' : ''}${op}`;
-};
+export const comfortOfId = (id: string): string => aliasComfort(rawComfortOfId(id));
 const ofComfort = (items: Record<string, ItemState>, key: string) => Object.values(items).filter((x) => comfortOfId(x.itemId) === key);
 /** Played at all in any key (the probe runs once per kind). */
 export const kindPlayed = (items: Record<string, ItemState>, kind: string): boolean => ofKind(items, kind).some((x) => x.takes > 0 || !!x.stages?.length);
