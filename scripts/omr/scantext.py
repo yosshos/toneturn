@@ -7,6 +7,7 @@ The text format (one line per bar and voice; '#' starts a comment):
   @ fifths=1                        a later header line changes the key / time from the next bar on
   |: 29        28 :|                 a repeat sign at the start of bar 29 / at the end of bar 28 (played as printed)
   @ clef1=G clef2=F                 the clef of the upper / lower staff (G or F) from the next bar on (display only)
+  ending 1: 15 16   ending 2: 17    1st / 2nd ending bars (one line each; the 1st ending's last bar carries the ':|')
   @ short=1                         the next bar only is shorter than the time signature (in quarters), as printed
                                     before a repeat sign that completes the pickup
   12 1: c5:4 e5 g5:8. a5:16 [c5,e5]:2   bar 12, voice 1 (voices 1-2 upper staff, 3-5 lower staff)
@@ -75,6 +76,11 @@ def parse(text):
                 else:
                     raise ScanTextError(f'line {ln}: unknown header {k}')
             continue
+        m = re.match(r'ending\s+([12]):\s*([\d\s]+)$', line)  # 1st / 2nd ending bars (see play_order)
+        if m:
+            for b in m.group(2).split():
+                marks.append((int(b), f'ending{m.group(1)}'))
+            continue
         m = re.match(r'\|:\s*(\d+)$', line) or re.match(r'(\d+)\s*:\|$', line)
         if m:
             marks.append((int(m.group(1)), 'forward' if line.startswith('|:') else 'backward'))
@@ -98,19 +104,24 @@ def parse(text):
     for b, kind in marks:
         if b not in bars:
             raise ScanTextError(f'repeat sign at bar {b}: no such bar')
-        bars[b][kind] = True
+        if kind.startswith('ending'):
+            bars[b]['ending'] = int(kind[-1])
+        else:
+            bars[b][kind] = True
     return head, bars
 
 
 def play_order(bars):
-    """The bars in playing order: each backward repeat goes back once to the last forward repeat (or the start)."""
+    """The bars in playing order: each backward repeat goes back once to the last forward repeat (or the start).
+    Endings ('ending 1: 15 16' / 'ending 2: 17'): the 1st ending's bars end with the backward repeat and are skipped
+    on the way through again; the 2nd ending's bars follow the repeat."""
     order, start = [], min(bars)
     for b in sorted(bars):
         if bars[b].get('forward'):
             start = b
         order.append(b)
         if bars[b].get('backward'):
-            order += [x for x in sorted(bars) if start <= x <= b]
+            order += [x for x in sorted(bars) if start <= x <= b and bars[x].get('ending') != 1]
             start = b + 1
     return order
 
@@ -264,8 +275,15 @@ def write_xml(bars, title, composer, tempo=None):
             if prev is None or prev['clefs'][i] != c:
                 attrs.append(f'<clef number="{i + 1}"><sign>{c}</sign><line>{2 if c == "G" else 4}</line></clef>')
         imp = ' implicit="yes"' if bd['length'] < full else ''
-        xml.append(f'<measure number="{b}"{imp}>' + (f'<attributes>{"".join(attrs)}</attributes>' if attrs else '')
-                   + ('<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>' if bd.get('forward') else ''))
+        en = bd.get('ending')
+        en_start = en and bars.get(b - 1, {}).get('ending') != en
+        en_stop = en and bars.get(b + 1, {}).get('ending') != en
+        left = ''
+        if bd.get('forward') or en_start:
+            left = ('<barline location="left">' + ('<bar-style>heavy-light</bar-style>' if bd.get('forward') else '')
+                    + (f'<ending number="{en}" type="start"/>' if en_start else '')
+                    + ('<repeat direction="forward"/>' if bd.get('forward') else '') + '</barline>')
+        xml.append(f'<measure number="{b}"{imp}>' + (f'<attributes>{"".join(attrs)}</attributes>' if attrs else '') + left)
         if prev is None and tempo:
             xml.append(f'<direction placement="above"><direction-type><words>{esc(tempo[0])}</words></direction-type>'
                        f'<sound tempo="{tempo[1]}"/></direction>')
@@ -284,8 +302,12 @@ def write_xml(bars, title, composer, tempo=None):
                 continue
             for ev in evs:
                 xml += ev_xml(ev, v, staff, div)
+        stop = (f'<ending number="{en}" type="{"stop" if bd.get("backward") or en == 1 else "discontinue"}"/>'
+                if en_stop else '')
         if bd.get('backward'):
-            xml.append('<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>')
+            xml.append(f'<barline location="right"><bar-style>light-heavy</bar-style>{stop}<repeat direction="backward"/></barline>')
+        elif stop:
+            xml.append(f'<barline location="right">{"<bar-style>light-heavy</bar-style>" if b == last else ""}{stop}</barline>')
         elif b == last:
             xml.append('<barline location="right"><bar-style>light-heavy</bar-style></barline>')
         xml.append('</measure>')
