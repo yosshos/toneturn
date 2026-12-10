@@ -65,6 +65,8 @@ export const FIGURE_DRILL: Readonly<Record<FigureTag, string>> = Object.fromEntr
  *  current stage of a family (the hub's level). */
 export interface DrillReach {
   reached: (levelId: string, key: number) => boolean;
+  /** Does the one offer gate offer this stage in this key (whatever the hub's position)? */
+  offered: (levelId: string, key: number) => boolean;
   current: (family: string) => string | null;
 }
 
@@ -114,6 +116,9 @@ export function stageAtTier(line: readonly LineStage[], tier: number): LineStage
   return best;
 }
 
+/** The figure's own first stage: the lowest of its line (ties: the earliest in teaching order). */
+export const lineFirst = (line: readonly LineStage[]): LineStage | null => stageAtTier(line, -1);
+
 /** The line's stages at or below the passage's stage, closest first (tier down, then teaching order). */
 export function stagesDown(line: readonly LineStage[], tier: number): LineStage[] {
   const top = stageAtTier(line, tier);
@@ -122,12 +127,15 @@ export function stagesDown(line: readonly LineStage[], tier: number): LineStage[
 }
 
 /** The stage a link opens: the passage's stage; with the learner's reach never past it — the closest reached stage of
- *  the line below it, else the learner's current stage of the family. */
+ *  the line below it; none reached: the figure's own first stage when the gate offers it (the label and the drill match:
+ *  a Leaps link never opens octave scales, owner 2026-12-10); only when it does not, the family's current stage. */
 export function linkStage(line: readonly LineStage[], tier: number, key: number, family: string, reach?: DrillReach): string | null {
   const down = stagesDown(line, tier);
   if (!down.length) return null;
   if (!reach) return down[0].id;
   for (const s of down) if (reach.reached(s.id, key)) return s.id;
+  const first = lineFirst(line);
+  if (first && reach.offered(first.id, key)) return first.id;
   return reach.current(family) ?? down[down.length - 1].id;
 }
 
@@ -155,6 +163,11 @@ export function drillReach(items: Record<string, ItemState>, order: DrillSetting
       if (!fam || !lv || !c) return false;
       const at = fam.levels.indexOf(lv) <= fam.levels.findIndex((l) => l.id === c.id) || levelDone(lv, items, order);
       return at && levelOffered(family, lv, 'drills.hub', items, pc(key));
+    },
+    offered: (levelId, key) => {
+      const family = famOf(levelId);
+      const lv = familyById(family as FamilyId)?.levels.find((l) => l.id === levelId);
+      return !!lv && levelOffered(family, lv, 'drills.hub', items, pc(key));
     },
     current: (family) => current(family)?.id ?? null,
   };

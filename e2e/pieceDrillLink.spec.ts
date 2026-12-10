@@ -37,7 +37,11 @@ for (const lang of ['en', 'he'] as const)
     await first.click();
     await expect(page.locator('[data-drills]').first()).toBeVisible({ timeout: 30_000 });
     expect(page.url()).toContain('#/drills');
-    await page.waitForTimeout(8000);
+    // the key page has loaded (not its "Getting the 12 keys ready" bar): the passage's stage is the lit entry
+    const lit = page.locator('[data-kp-lit="1"]').first();
+    await expect(lit).toBeVisible({ timeout: 90_000 });
+    await expect(lit).toHaveAttribute('data-kp-entry', level);
+    await lit.scrollIntoViewIfNeeded();
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/piece-link-drill-${lang}-390.png` });
     // the Drills family page: the level the piece uses says so
     await page.goto(`/?lang=${lang}#/drills`);

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIGURE_TAGS, type Figure } from '../src/engine/piece/passageFigures';
-import { drillReach, FIGURE_DRILL, FIGURE_LINE, figureLine, GUITAR_LINE, pieceDrillLinks, type DrillReach, type PieceLink } from '../src/engine/piece/drillLink';
+import { drillReach, FIGURE_DRILL, FIGURE_LINE, figureLine, GUITAR_LINE, lineFirst, pieceDrillLinks, type DrillReach, type PieceLink } from '../src/engine/piece/drillLink';
 import { contentTier } from '../src/engine/contentTier';
 import { LIBRARY_META } from '../src/content/classicalLibrary';
 import { figuresOfLibrary } from '../src/engine/library/techSpans';
@@ -124,15 +124,17 @@ describe('every library piece', () => {
         for (const [id, figs] of libraryFigs(inst).slice(0, 60))
           for (const l of pieceDrillLinks({ done: false, trouble: {} } as never, figs, { instrument: inst, reach })) {
             const free = pieceDrillLinks({ done: false, trouble: {} } as never, [figs.find((f) => f.from === l.from && f.tag === l.tag && f.key === l.key)!], { instrument: inst })[0];
-            const ok = reach.reached(l.levelId, l.key) || l.levelId === reach.current(l.family);
+            const first = lineFirst(figureLine(l.tag, inst, l.minor, l.tier, l.key))!;
+            const ok = reach.reached(l.levelId, l.key) || (l.levelId === first.id && reach.offered(first.id, l.key)) || l.levelId === reach.current(l.family);
             expect(ok, `${who} ${id} ${l.tag} T${l.tier} → ${l.levelId}`).toBe(true);
             const at = l.stages.indexOf(l.levelId);
             if (at >= 0 && reach.reached(l.levelId, l.key)) {
               // a reached stage of the line: the closest reached one at or below the passage's stage
               for (const s of l.stages.slice(0, at)) expect(reach.reached(s, l.key), `${who} ${id} ${s} skipped`).toBe(false);
             } else {
-              // no stage of the line reached: the family's current stage
-              expect(l.levelId, `${who} ${id} ${l.tag}`).toBe(reach.current(l.family));
+              // no stage of the line reached: the figure's own first stage when the gate offers it (the label and the drill
+              // match), only else the family's current stage
+              expect(l.levelId, `${who} ${id} ${l.tag}`).toBe(reach.offered(first.id, l.key) ? first.id : reach.current(l.family));
               for (const s of l.stages) expect(reach.reached(s, l.key), `${who} ${id} ${s} reached but not opened`).toBe(false);
             }
             if (l.levelId !== free.levelId) down++;
@@ -141,9 +143,30 @@ describe('every library piece', () => {
     // the gate really holds some back (a fresh learner is far below Level 7 passages)
     expect(down).toBeGreaterThan(0);
   });
-  it('a learner who has reached every stage opens the passage’s own stage; one who has reached none, the family’s current stage', () => {
-    const all: DrillReach = { reached: () => true, current: () => 'x' };
-    const none: DrillReach = { reached: () => false, current: (f) => `${f}-cur` };
+  it('a fresh learner: every link opens a stage of its own figure (a Leaps link never opens octave scales), the gate allowing', () => {
+    const reach = drillReach({}, 'fifths-up', {});
+    let n = 0;
+    for (const inst of ['piano', 'guitar'] as const)
+      for (const [id, figs] of libraryFigs(inst))
+        for (const l of pieceDrillLinks({ done: false, trouble: {} } as never, figs, { instrument: inst, reach })) {
+          const line = figureLine(l.tag, inst, l.minor, l.tier, l.key);
+          if (line.some((s) => s.id === l.levelId)) {
+            n++;
+            expect(reach.reached(l.levelId, l.key) || reach.offered(l.levelId, l.key) || l.levelId === reach.current(l.family), `${id} ${l.tag} → ${l.levelId} past the gate`).toBe(true);
+          } else {
+            // off the figure only when the gate holds the figure's first stage back: then the family's current stage
+            expect(reach.offered(lineFirst(line)!.id, l.key), `${id} ${l.tag} → ${l.levelId}`).toBe(false);
+            expect(l.levelId, id).toBe(reach.current(l.family));
+          }
+        }
+    expect(n).toBeGreaterThan(1000);
+    // K. 545 i: its leaps open the leaps stage, not Scales in octaves
+    const k545 = libraryFigs('piano').find(([id]) => id === 'mozart-545-i')![1];
+    for (const l of pieceDrillLinks({ done: false, trouble: {} } as never, k545, { reach }).filter((x) => x.tag === 'leaps')) expect(FIGURE_LINE.leaps.major).toContain(l.levelId);
+  });
+  it('a learner who has reached every stage opens the passage’s own stage; one the gate offers nothing, the family’s current stage', () => {
+    const all: DrillReach = { reached: () => true, offered: () => true, current: () => 'x' };
+    const none: DrillReach = { reached: () => false, offered: () => false, current: (f) => `${f}-cur` };
     for (const inst of ['piano', 'guitar'] as const)
       for (const [id, figs] of libraryFigs(inst)) {
         const free = pieceDrillLinks({ done: false, trouble: {} } as never, figs, { instrument: inst });
