@@ -57,6 +57,8 @@ export interface CoachSpot {
 }
 
 export interface CoachState {
+  /** §3.7: own slower takes in a row on one item (practice only: the coach holds, so it says how to move on). */
+  ownSlow?: { id: string; n: number };
   family: FamilyId;
   /** The family's level ids, easiest first. */
   steps: string[];
@@ -1200,6 +1202,10 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   if (voided) return coachVoid(fam0, c0, voided.line, now);
   // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo (coachOwnTake), the same for both coaches
   if (take.own) return ownAfter(fam0, c0, take, m, items, order, now, freeOk);
+  if (c0.ownSlow) {
+    const { ownSlow: _s, ...rest } = c0;
+    c0 = rest as CoachState;
+  }
   // owner 2026-12-06 (variation.ts): a variation take keeps the plain item's ladder untouched; a plain take may arm one
   if (take.variation && c0.vary?.pending) return varyAfter(fam0, c0, take, m, items, order, freeOk);
   const nx = coachAfterCore(fam0, c0, take, m, items, order, now, freeOk);
@@ -1970,18 +1976,26 @@ function ownGap(c0: CoachState, id: string, now: number): CoachState {
   return { ...c0, chal: ch };
 }
 
+/** §3.7: own slower takes in a row on one item before the line says how to move on. */
+export const OWN_SLOW_HINT = 4;
+
 function ownAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk): CoachNext {
   const own = take.own!;
   const d = take.drill;
   const id = d.itemId;
   const clean = m.verdict === 'clean';
   const mod = chalModOf(c0);
-  const c1 = ownGap(c0, id, now);
+  // (a faster take ends a run of slower ones)
+  const c1 = ownGap(own.kind === 'slow' || !c0.ownSlow ? c0 : (({ ownSlow: _s, ...r }) => r as CoachState)(c0), id, now);
   if (own.kind === 'slow') {
     // practice at that tempo: logged; the coach holds its ask (no climb from it, no drop, no counter)
     chalOwnLog({ at: now, mod, mat: id, ask: own.ask, bpm: take.bpm, k: 'slow', clean });
-    const ln = clean ? { he: 'נקי, בקצב שלכם.', en: 'Clean, at your tempo.' } : m.verdict === 'almost' ? { he: 'כמעט.', en: 'Almost.' } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` };
-    return coachVoid(fam0, c1, ln, now);
+    const ln0 = clean ? { he: 'נקי, בקצב שלכם.', en: 'Clean, at your tempo.' } : m.verdict === 'almost' ? { he: 'כמעט.', en: 'Almost.' } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` };
+    // the coach holds its ask while the learner practises slower: every OWN_SLOW_HINT takes in a row on one item the line
+    // says how to move on (the choice itself stays the learner's: it changes only on their tap)
+    const n = c0.ownSlow?.id === id ? c0.ownSlow.n + 1 : 1;
+    const ln = n % OWN_SLOW_HINT === 0 ? { he: `${ln0.he} כדי להתקדם: קצב המאמן.`, en: `${ln0.en} To move on: Coach's tempo.` } : ln0;
+    return coachVoid(fam0, { ...c1, ownSlow: { id, n } }, ln, now);
   }
   // faster: the self-announced challenge's grade (§3.6.4, no follow-up), β and the log
   const ep = own.ep ?? drillOwnEp(d, { module: mod, base: own.ask, bpm: take.bpm, target: ownTargetBpm(c0, take) || take.bpm, st: items[id], now, pace: c0.pace });
