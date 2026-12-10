@@ -275,3 +275,37 @@ describe('rr-no-gate-low: a Level ≤ 3 piece becomes learned with no expression
     expect(driveNoMusic(5, 1500).fullRuns).toEqual([]);
   });
 });
+
+// SPEC-PROGRESS-MODEL §3A.2 row 2 (2026-12-10): by-ear playing earns By-ear credit on fresh material only — the first
+// exposure of a pattern (the spec's number: one contact; "a few" is not in the spec). A repeat, a transposed repeat
+// and a take after a demo / Listen first earn no credit on either channel (never a reading attempt either).
+describe('by-ear credit: fresh material only (§3A.2 row 2), through the one ladder / channel path', () => {
+  for (const fam of ['k-ear', 'k-phrase']) {
+    it(fam, () => {
+      const dd = firstDrills(fam);
+      expect(dd, `${fam} generates`).not.toBeNull();
+      const { a, b } = dd!;
+      const items: Record<string, ItemState> = {};
+      const fams = new Set([fam]);
+      take(items, a, iso(0));
+      expect(freshReadingAttempts(items, fams, 'ear-fresh')).toHaveLength(1);
+      expect(items[a.itemId].channels?.['ear-fresh']?.t0).toBe(iso(0));
+      take(items, a, iso(1));
+      take(items, a, iso(2));
+      if (b && b.itemId !== a.itemId) take(items, b, iso(3));
+      expect(freshReadingAttempts(items, fams, 'ear-fresh')).toHaveLength(1);
+      // heard first (a demo or Listen first: the looked mark) — no credit
+      const lv = familyById(fam as never)!.levels;
+      const other = lv.slice(1).flatMap((l) => l.specs.slice(0, 1).map((s) => ({ s, k: levelKeys(l, DEFAULT_DRILL_SETTINGS.keyOrder)[0] ?? 0 })))[0];
+      if (other) {
+        const c = generate({ ...other.s, key: other.k });
+        if (!items[c.itemId]) {
+          take(items, c, iso(4), true);
+          expect(freshReadingAttempts(items, fams, 'ear-fresh')).toHaveLength(1);
+        }
+      }
+      // and never a reading attempt
+      expect(freshReadingAttempts(items, fams, 'page-sight')).toHaveLength(0);
+    });
+  }
+});

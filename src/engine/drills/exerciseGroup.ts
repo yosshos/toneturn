@@ -10,6 +10,8 @@ import type { DrillSettings, ItemState, TakeMetrics } from './types';
 import { MAJOR_FINGERING, MINOR_FINGERING } from './generate';
 import { applyTake, itemPass, type LadderResult, type TakeOpts } from './ladder';
 import { practiceSoFar } from '../measureSession';
+import { chalBpm, chalCeilAfterMiss, chalCountStart, chalDue, chalLabel, type ChalCount } from '../challenge';
+import { PHRASES } from './coachPhrases';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 /** Accidentals of a major key (the fewer of the two spellings). */
@@ -107,9 +109,67 @@ export function normalPassAt(st: ItemState, target: number): string | undefined 
  * `retainFrom` comes from retentionFor over `items` (every item the learner has, the run's own takes included), then
  * the ladder's applyTake. No screen calls applyTake or retentionFor itself (tests/retentionSweep).
  */
-export function applyDrillTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom' | 'practice'> = {}): LadderResult {
+export function applyDrillTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom' | 'practice'> & { challenge?: boolean } = {}): LadderResult {
+  // owner 2026-12-10 (one challenge app-wide, ../challenge.ts): a missed challenge costs nothing — no ladder take, no miss
+  if (opts.challenge && metrics.verdict !== 'clean') return { state, next: { bpm, action: 'again' }, message: { en: '', he: '' } };
+  const { challenge: _c, ...rest } = opts;
+  opts = rest;
   const retainFrom = opts.test ? undefined : retentionFor(items, state.itemId, state.key);
   // owner 2026-12-09: the practice session so far, over every item (a session counts toward a pass with ≥ 3 takes in it)
   const practice = practiceSoFar([...Object.values(items).filter((x) => x && x.itemId !== state.itemId).map((x) => x!.takeLog), state.takeLog], at);
   return applyTake(state, metrics, bpm, at, settings, { ...opts, practice, ...(retainFrom ? { retainFrom } : {}) });
+}
+
+/** The challenge takes of a list run (Licks, Encore's tempo stage; the shared policy ../challenge.ts): the session's
+ *  counters, clean takes in a row, missed challenges and the lowest missed one per item, and the challenge waiting. */
+export interface ListChal extends ChalCount {
+  startedAt: number;
+  takes: number;
+  tidy: number;
+  fails: Record<string, number>;
+  ceil: Record<string, number>;
+  /** The next take is a challenge on `itemId` at BPM `bpm`; `back`: the ladder's own next tempo (where a miss returns). */
+  pending?: { itemId: string; bpm: number; back: number };
+}
+export const listChalStart = (now = Date.now()): ListChal => ({ ...chalCountStart(), startedAt: now, takes: 0, tidy: 0, fails: {}, ceil: {} });
+
+/**
+ * One take of a list run with the shared challenge (owner 2026-12-10: one challenge app-wide). The take goes through
+ * applyDrillTake as ever, except a missed challenge, which costs nothing: no ladder take, no miss, the next tempo is the
+ * ladder's own from before it; its tempo is noted as the item's ceiling (the next challenge's size only). After a tidy
+ * clean take the next one may be a challenge (`next.challenge`). `o.cap`: a hard top (Encore's goal); `o.npb`: notes a beat.
+ */
+export function applyListTake(items: Record<string, ItemState | undefined>, state: ItemState, metrics: TakeMetrics, bpm: number, at: string, settings: DrillSettings, opts: Omit<TakeOpts, 'retainFrom' | 'practice'>, chal: ListChal, o: { npb: number; minutes: number; now: number; cap?: number }): { lad: LadderResult; chal: ListChal; next: { bpm: number; challenge: boolean } } {
+  const ch: ListChal = { ...chal, fails: { ...chal.fails }, ceil: { ...chal.ceil } };
+  const id = state.itemId;
+  const P = ch.pending?.itemId === id && Math.abs(ch.pending.bpm - bpm) < 0.5 ? ch.pending : undefined;
+  delete ch.pending;
+  const clean = metrics.verdict === 'clean';
+  if (P && !clean) {
+    ch.fails[id] = (ch.fails[id] ?? 0) + 1;
+    const c = chalCeilAfterMiss(ch.ceil[id], bpm, state.cleanBpm || 0);
+    if (c !== undefined) ch.ceil[id] = c;
+    const lad: LadderResult = { state, next: { bpm: P.back, action: 'again' }, message: { en: `Too fast for now — nothing lost. Back to ♩${P.back}.`, he: `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } };
+    return { lad, chal: ch, next: { bpm: P.back, challenge: false } };
+  }
+  const lad = applyDrillTake(items, state, metrics, bpm, at, settings, opts);
+  if (P) {
+    // a clean challenge: evidence at its tempo (the ladder's own path above); the next take is the ladder's
+    if (ch.ceil[id] && bpm >= ch.ceil[id]) delete ch.ceil[id];
+    // "That's your level now": the next take stays at the challenge's tempo at least (never back under it)
+    const at = Math.min(o.cap ?? Infinity, Math.max(lad.next.bpm, bpm));
+    const message = { en: `Challenge passed — clean at ♩${at}. That's your level now.`, he: `האתגר עבר — ♩${at} נקי. זו הרמה שלכם עכשיו.` };
+    return { lad: { ...lad, message, next: { ...lad.next, bpm: at } }, chal: ch, next: { bpm: at, challenge: false } };
+  }
+  ch.takes++;
+  ch.tidy = clean ? ch.tidy + 1 : 0;
+  const n = Math.max(0.25, o.npb);
+  const want = clean ? chalBpm(Math.max(bpm, lad.state.cleanBpm || 0), n, ch.ceil[id] ? (ch.ceil[id] * n) / 60 : 0, o.cap) : 0;
+  if (want > lad.next.bpm && chalDue(ch, { module: 'list', tidy: ch.tidy, takes: ch.takes, fails: ch.fails[id] ?? 0, seed: ch.startedAt, startedAt: ch.startedAt, now: o.now, minutes: o.minutes })) {
+    ch.pending = { itemId: id, bpm: want, back: lad.next.bpm };
+    // announced before its count-in (the drills' words and the tempo chip's)
+    const msg = { en: `${PHRASES.challenge.en} ${chalLabel(want, 'en')}.`, he: `${PHRASES.challenge.he} ${chalLabel(want, 'he')}.` };
+    return { lad: { ...lad, message: msg }, chal: ch, next: { bpm: want, challenge: true } };
+  }
+  return { lad, chal: ch, next: { bpm: lad.next.bpm, challenge: false } };
 }

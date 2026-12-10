@@ -87,6 +87,9 @@ export interface FlowState {
    *  the reading credit). */
   read?: boolean;
   heard?: boolean;
+  /** §3.1 forfeit per passage (2026-12-10): bar ranges listened to between takes before their first read-through — a
+   *  read-through touching one of them is no Sight-reading attempt (the take screen's Listen). */
+  heardBars?: [number, number][];
 }
 
 export type FlowEvent =
@@ -272,6 +275,23 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
 export const meet = (f: FlowState, read = false): FlowState => ({ ...f, met: true, ...(read && !f.heard ? { read: true } : {}) });
 /** A listen on the meet page (§3.1 forfeit: a demo or listen of the same notes before the take). */
 export const heardOnMeet = (f: FlowState): FlowState => (f.heard ? f : { ...f, heard: true });
+/** Bars `from`–`to` listened to before their first read-through (§3.1 forfeit for that passage). */
+export const heardIn = (f: FlowState, from: number, to: number): boolean => (f.heardBars ?? []).some(([a, b]) => a <= to && b >= from);
+/**
+ * Would a listen of bars `from`–`to` now cost reading credit (§3.1)? Only while the piece reads first, nothing was heard on
+ * the meet page, and some bar of the passage has had no first read-through yet (plan.reads) — after its first read-through
+ * listening is free. The take screen shows its note while this holds.
+ */
+export function listenCostsRead(plan: Pick<PlanState, 'reads'>, f: FlowState, from: number, to: number): boolean {
+  if (!f.read || f.heard) return false;
+  for (let b = from; b <= to; b++) if (!(plan.reads ?? []).some((x) => x.from <= b && x.to >= b)) return true;
+  return false;
+}
+/** A listen of bars `from`–`to` between takes: forfeits their first read's credit while it would cost one (§3.1). */
+export function heardPassage(plan: Pick<PlanState, 'reads'>, f: FlowState, from: number, to: number): FlowState {
+  if (!listenCostsRead(plan, f, from, to) || (f.heardBars ?? []).some(([a, b]) => a <= from && b >= to)) return f;
+  return { ...f, heardBars: [...(f.heardBars ?? []), [from, to]] };
+}
 
 /** §3.4 clean for a first-contact take: notes ≥ 85 % (key-signature misses counted), no stop. */
 export const READ_CLEAN_ACC = 0.85;
@@ -315,7 +335,7 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
     s.probe = Math.round(r.acc * 1000) / 1000;
     const c = plan.chunks.find((x) => x.id === chunkId);
     // §3.1 source 3 (P5): the passage's first read, untimed (wait mode): R = tier − 2, notes and continuity only (§3.3)
-    if (c && o.read && flow.read && !flow.heard && !(plan.reads ?? []).some((x) => x.from <= c.to && x.to >= c.from)) {
+    if (c && o.read && flow.read && !flow.heard && !heardIn(flow, c.from, c.to) && !(plan.reads ?? []).some((x) => x.from <= c.to && x.to >= c.from)) {
       const R = creditedReadingTier(o.read.tier, null, false);
       const read = { at: o.read.at, from: c.from, to: c.to, acc: Math.round(r.acc * 1000) / 1000, clean: r.acc >= READ_CLEAN_ACC && !r.stopped, tier: o.read.tier, R };
       pl = { ...pl, reads: [...(pl.reads ?? []), read] };

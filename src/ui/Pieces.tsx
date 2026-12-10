@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
+import { chalLabel } from '../engine/challenge';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
@@ -14,7 +15,7 @@ import type { BpsGate } from '../engine/piece/bps';
 import { isDefaultTempo, libraryTarget, LILYPOND_DEFAULT_QPM } from '../engine/piece/libraryTarget';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
-import { SPOT_LINES } from '../engine/drills/coachPhrases';
+import { PHRASES, SPOT_LINES } from '../engine/drills/coachPhrases';
 import { barLabel, chunkDrill } from '../engine/piece/toDrill';
 import { readingTierOfDrill } from '../engine/measure/readingTier';
 import { hasJump, passOf, repeatStyleFor, withoutRepeats } from '../engine/piece/repeats';
@@ -64,7 +65,7 @@ import { Button, Card, Chip } from './kit';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
-import { flowFor, flowTask, heardOnMeet, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { flowFor, flowTask, heardOnMeet, heardPassage, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
 import { ComposerPortrait } from './ComposerPortrait';
 import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
@@ -72,7 +73,7 @@ import { TECHNIQUE_NAME, type LibraryItem } from '../engine/library/schema';
 import { linkLines, type DrillReach } from '../engine/piece/drillLink';
 import { linksOfPiece } from './pieceLinks';
 import { keyName as chordKeyName } from '../engine/songChords';
-import { HearButton } from './HearDrill';
+import { BarCompareButton, HearButton } from './HearDrill';
 import '../classical.css';
 import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
@@ -283,7 +284,7 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
-const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'spotDone', 'spot', 'park', 'zoomOut', 'spotBack', 'spotAway', 'spotReturn', 'spotJoin', 'spotFree', 'spotTimed', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'focus', 'reconnect', 'spotStreak', 'spotUp', 'slower', 'ease', 'hold', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
+const COACH_PICK = ['challenge', 'chalDone', 'reviewRun', 'pieceDone', 'fullRun', 'spotDone', 'spot', 'park', 'zoomOut', 'spotBack', 'spotAway', 'spotReturn', 'spotJoin', 'spotFree', 'spotTimed', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'focus', 'reconnect', 'spotStreak', 'spotUp', 'slower', 'ease', 'hold', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
 /** Trouble-spot moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
 const SPOT_OWN = new Set<CoachEvent['k']>(['spot', 'spotFree', 'spotJoin', 'spotBack', 'spotAway', 'spotReturn', 'spotDone', 'zoomOut', 'park']);
 /** The coach's events, most important first (coachLine says the first). */
@@ -368,6 +369,13 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       // 2026-12-08: the balanced scheduler (piece/bps.ts) — a run around the work, a spot left for later
       case 'zoomOut': return he ? `עכשיו ריצה: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.` : `Now a run: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.`;
       case 'park': return he ? `${barLabel(p, e.from, e.to, lang)} נחות לעכשיו — נחזור אליהן. עכשיו ${barLabel(p, e.nextFrom, e.nextTo, lang)}.` : `${cap(barLabel(p, e.from, e.to, lang))} rest for now — we'll come back. Now ${barLabel(p, e.nextFrom, e.nextTo, lang)}.`;
+      // owner 2026-12-10: the announced challenge (../engine/challenge.ts) — before it, and its outcome (a miss costs nothing)
+      // (the drills' words; the reason line below carries the chip "Challenge: ♩N" — never the number twice)
+      case 'challenge': return PHRASES.challenge[lang];
+      case 'chalDone':
+        return e.clean
+          ? he ? `האתגר עבר — ♩ = ${e.tempo} נקי. זו הרמה שלכם עכשיו.` : `Challenge passed — clean at ♩ = ${e.tempo}. That's your level now.`
+          : he ? `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־♩ = ${e.back}.` : `Too fast for now — nothing lost. Back to ♩ = ${e.back}.`;
       case 'rest': return he ? 'הדיוק יורד — זה זמן טוב להפסקה קצרה.' : 'Accuracy is slipping — a good moment for a short break.';
       case 'rotate': return he ? `לרענן את האוזן: עכשיו ${range(e.chunk)}, ונחזור לכאן אחר כך.` : `Fresh ears: ${range(e.chunk)} now — we'll come back to this one.`;
     }
@@ -395,6 +403,7 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
     case 'untimed': return he ? `${bars} קודם בלי קליק.` : `${cap(bars)} without the click first.`;
     case 'safeRun': return he ? `ריצה בטוחה: ${bars}.` : `A safe run: ${bars}.`;
     case 'end': return he ? `לסיום, ריצה בטוחה: ${bars}.` : `To finish, a safe run: ${bars}.`;
+    case 'challenge': return `${chalLabel(task.tempo, lang)} · ${bars}`;
     default: return around ? (he ? `ריצה של ${bars} סביב ${around}.` : `A run of ${bars} around ${around}.`) : he ? `ריצה: ${bars}.` : `A run: ${bars}.`;
   }
 }
@@ -848,6 +857,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // score cursor: beat steps from the take, glided between beats at the take's tempo
   const [cursor, setCursor] = useState<number | null>(null);
   const [marks, setMarks] = useState<Map<number, NoteMark> | undefined>(undefined);
+  /** 2026-12-10: the bar a missed timed take broke on, with the take's tempo — "Listen to bar N" (in memory only). */
+  const [missBar, setMissBar] = useState<{ bar: number; bpm: number } | null>(null);
   /** Owner 2026-12-03: the notes light up as they are played (green right, orange early, purple late, pink wrong). */
   const [live, setLive] = useState<Map<number, NoteMark> | undefined>(undefined);
   /** Owner 2026-12-03 (as in Piano Marvel): the note played where a written one was wrong — after the take / live. */
@@ -1337,6 +1348,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   /** Stages 1–3: one untimed pass. */
   const onPre = (acc: number, stopped: boolean, miss?: WaitMiss, log?: WaitLog) => {
     if (!task || !ft.pre) return;
+    setMissBar(null);
     // 2026-12-08: the trouble spot's untimed pass goes to the coach's spot (practice, never toward the tempo)
     const sr = task.spot === 'free' ? recordSpotPre(plan, flow, { acc, stopped }) : null;
     // SPEC-REPERTOIRE-READING §3.1 (P5): a passage's read-through after "Read it first" is a fresh reading attempt, at the
@@ -1415,6 +1427,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     }
     const m = out.m;
     const played = out.played;
+    // "Listen to bar N": a missed timed take's worst bar (its errors by bar), heard as written and as played
+    const be = out.res.barErrors;
+    const worst = be ? Object.entries(be).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))[0] : undefined;
+    setMissBar(!out.clean && out.kind !== 'pre' && worst ? { bar: typeof out.res.errorBar === 'number' && (be?.[out.res.errorBar] ?? 0) > 0 ? out.res.errorBar : Number(worst[0]), bpm: task.tempo } : null);
     setLast(m);
     setLastTask(task);
     const w = colour(m, task.from);
@@ -1776,7 +1792,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           {task.bps && !paused && (
             <div className="pc-why">
               <p className="field-hint" data-piece-why={task.bps.why} dir="auto">
-                {keepRanges(whyLine(task, p, lang))}
+                {/* owner 2026-12-10: the challenge is announced before its count-in, as the drills' tempo bar does */}
+                {task.bps.chal ? (
+                  <>
+                    <span className="pc-chal" data-piece-challenge={task.tempo}>
+                      <bdi>{chalLabel(task.tempo, lang)}</bdi>
+                    </span>{' '}
+                    {/* (the bars are on the line above; the chip's words say what is at stake: one try, nothing lost) */}
+                    {he ? 'ניסיון אחד, בלי מה להפסיד' : 'one try, nothing to lose'}
+                  </>
+                ) : (
+                  keepRanges(whyLine(task, p, lang))
+                )}
               </p>
               {canDefer && (
                 <Button size="sm" variant="ghost" className="pc-defer" onClick={defer} data-piece-defer="1">
@@ -1811,9 +1838,27 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
               {inst.id !== 'piano' ? (he ? `עכשיו גם המוזיקה: ${inst.musicWords.he}. המיקרופון מודד את הצלילים והזמן.` : `Now the music too: ${inst.musicWords.en}. The microphone grades the notes and the time.`) : hasMidi ? (he ? 'עכשיו גם המוזיקה: הדינמיקה, הארטיקולציה והפדל הכתובים.' : 'Now the music too: the written dynamics, articulation and pedal.') : he ? 'המוזיקה נמדדת עם מקלדת MIDI; במיקרופון נמדדים הצלילים והזמן.' : 'The music layer is graded with a MIDI keyboard; the microphone grades notes and time.'}
             </p>
           )}
-          {issue && (
-            <p className="pc-issue" data-piece-issue="1" dir="auto">
+          {(issue || (missBar && !running && marks)) && (
+            <p className={issue ? 'pc-issue' : 'field-hint pc-barcmp'} {...(issue ? { 'data-piece-issue': '1' } : {})} dir="auto">
               {issue}
+              {missBar && !running && marks && (() => {
+                // the bar as written, then what the take played in it (the wrong notes as played, the missed ones left out)
+                const written = inst.drill(chunkDrill(p, sp.id, missBar.bar, missBar.bar, missBar.bpm));
+                const idx = p.notes.map((n, i) => [n, i] as const).filter(([n]) => n.bar === missBar.bar).map(([, i]) => i);
+                const mineNotes = written.notes.flatMap((n, k) => {
+                  const mk = marks.get(idx[k]);
+                  if (mk === 'missed') return [];
+                  const pl = mk === 'wrong' ? played?.get(idx[k]) : undefined;
+                  return pl?.length ? pl.map((x) => ({ ...n, pitch: x + (inst.notation.written ?? 0) })) : [n];
+                });
+                const mine = { ...written, itemId: `${written.itemId}:mine`, notes: mineNotes };
+                return (
+                  <>
+                    {issue ? ' ' : null}
+                    <BarCompareButton written={written} mine={mine} bpm={missBar.bpm} lang={he ? 'he' : 'en'} label={he ? `להקשיב ל${barLabel(p, missBar.bar, missBar.bar, 'he')}` : `Listen to ${barLabel(p, missBar.bar, missBar.bar, 'en')}`} />
+                  </>
+                );
+              })()}
             </p>
           )}
           {/* the touch lines belong to the music layer: shown only once it is on (owner: "melody above, 0 of 4" mid-ladder) */}
@@ -1882,6 +1927,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 lang={lang}
                 cal={cal}
                 hear={!ft.memory}
+                // SPEC-REPERTOIRE-READING §3.1: Listen before a passage's first read-through costs its reading credit
+                // (said under the button; after the first read-through listening is free and the note is gone)
+                {...(listenCostsRead(plan, flow, task.from, task.to) ? { hearNote: he ? 'האזנה קודם: הקטע לא ייספר לקריאה' : 'Listening first: this passage won’t count for reading' } : {})}
+                onHear={() => {
+                  const fl = heardPassage(plan, flow, task.from, task.to);
+                  if (fl === flow) return;
+                  setFlow(fl);
+                  save(plan, fl);
+                }}
                 tempoShown
                 autoStart={auto}
                 hold={waiting || talking || paused || restHolds(rest)}

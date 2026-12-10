@@ -13,7 +13,7 @@ import { pieceReadAttempts } from '../src/engine/measure/readingPool';
 import { mergePassRecords, type AxisPass } from '../src/engine/axisRank';
 import { readingArea } from '../src/engine/progressView';
 import { initPlan, type PlanState } from '../src/engine/piece/coach';
-import { heardOnMeet, initFlow, meet, recordPre } from '../src/engine/piece/stages';
+import { heardOnMeet, heardPassage, initFlow, listenCostsRead, meet, recordPre } from '../src/engine/piece/stages';
 import { mergeStoredPiece } from '../src/engine/piece/pieceMerge';
 import { pieceReadTakes, pieceTakes } from '../src/engine/takes/read';
 import { pdPiece, pdToPiece } from '../src/content/classicalPD';
@@ -168,6 +168,54 @@ describe('"Read it first": the probe of each passage is one fresh reading attemp
     const sp = { id: 'p1', plan: { ...initPlan(piece(), { target: 112 }, 'd1'), reads } } as unknown as StoredPiece;
     const r = readingArea('keys', { items: {}, pieces: [sp as never] })!;
     expect(r.persist?.passes.map((p) => p.exerciseId)).toEqual(['read:pool-2']);
+  });
+});
+
+// 2026-12-10: Listen between takes (the take screen) plays the next take's passage. Before that passage's first
+// read-through it really forfeits the passage's reading credit (§3.1 "a demo or listen of the same notes before the take");
+// after it, listening is free. The reading score and evidence are as if the listened passage had never been read.
+describe('Listen before a passage’s first read-through: that passage never counts for reading', () => {
+  const run = (listenFirst: boolean) => {
+    const p = piece();
+    let plan = initPlan(p, { target: 112 }, 'd1');
+    let flow = meet(initFlow(p, plan), true);
+    const reads: string[] = [];
+    const notes: boolean[] = [];
+    plan.order.slice(0, 4).forEach((id, i) => {
+      const c = plan.chunks.find((x) => x.id === id)!;
+      notes.push(listenCostsRead(plan, flow, c.from, c.to));
+      // the second passage: Listen pressed on its take screen before its read-through
+      if (listenFirst && i === 1) flow = heardPassage(plan, flow, c.from, c.to);
+      const r = recordPre(plan, flow, c.id, 'probe', { acc: 0.95, stopped: false, bpm: null }, { read: { tier: 4, at: iso(Math.floor(i / 2), 9 + i) } });
+      plan = r.plan;
+      flow = r.flow;
+      reads.push(`${c.from}-${c.to}`);
+      // after its first read-through the note is gone and listening is free
+      expect(listenCostsRead(plan, flow, c.from, c.to)).toBe(listenFirst && i === 1 ? true : false);
+    });
+    return { plan, flow, reads, notes, second: plan.chunks.find((x) => x.id === plan.order[1])! };
+  };
+  it('the listened passage adds no read; the others do; the note shows before each first read-through', () => {
+    const a = run(false);
+    const b = run(true);
+    expect(a.notes).toEqual([true, true, true, true]);
+    expect(a.plan.reads).toHaveLength(4);
+    expect(b.plan.reads).toHaveLength(3);
+    expect(b.plan.reads!.some((x) => x.from === b.second.from)).toBe(false);
+    // listening after the first read-through changes nothing
+    const again = heardPassage(a.plan, a.flow, a.second.from, a.second.to);
+    expect(again).toBe(a.flow);
+  });
+  it('reading evidence and score: as if that passage had never been read', () => {
+    const b = run(true);
+    const without = { ...b.plan, reads: (run(false).plan.reads ?? []).filter((x) => x.from !== b.second.from) };
+    const sp = (pl: PlanState) => ({ id: 'p1', plan: pl }) as unknown as StoredPiece;
+    const strip = (t: ReturnType<typeof pieceReadTakes>) => t.map((x) => `${x.part} ${x.verdict} R${x.R}`);
+    expect(strip(pieceReadTakes([sp(b.plan)]))).toEqual(strip(pieceReadTakes([sp(without)])));
+    expect(pieceReadAttempts('keys', [sp(b.plan)]).length).toBe(pieceReadAttempts('keys', [sp(without)]).length);
+    const ra = readingArea('keys', { items: {}, pieces: [sp(b.plan) as never] });
+    const rb = readingArea('keys', { items: {}, pieces: [sp(without) as never] });
+    expect(JSON.stringify(ra)).toBe(JSON.stringify(rb));
   });
 });
 

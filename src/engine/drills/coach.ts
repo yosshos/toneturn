@@ -12,7 +12,8 @@ import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './wa
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
-import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, chalWindowOk, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
+import { CHAL_GAP, chalBpm, chalCeilAfterMiss, chalDue, type ChalModule } from '../challenge';
+import { ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
 import { axesFor, axisUse } from './variationAxes';
@@ -119,6 +120,10 @@ export interface CoachState {
   stretch?: Record<string, number>;
   /** Owner 2026-12-09: clean takes of the item's stretch climb this session — STRETCH_RUN (3 more takes), then on. */
   stretchN?: Record<string, number>;
+  /** Owner 2026-12-10: the item's top of the stretch climb this session (♩) — only a take above it uses the allowance. */
+  stretchTop?: Record<string, number>;
+  /** …and the click it was played with there (a thinner click at that top is a rise too: keyCoach isRaise). */
+  stretchThin?: Record<string, string>;
   /** Today's limit on that item (the wave's top): the next wave climbs to just above it, in small steps. */
   limit?: number;
   /**
@@ -169,7 +174,7 @@ export interface CoachState {
   warmRedo?: number;
   /** Step (f), SPEC-CLIMB-SYNC §2 on the topic axis: the take number of the last challenge, eligible takes, challenges had,
    *  missed ones per item, the tidy streak, and the pending one (its ♩, and the visit move it defers). */
-  chal?: { lastAt: number; eligible: number; had: number; fails: Record<string, number>; tidy: number; pending?: { keyIdx: number; spec: number; at?: number; bpm: number } };
+  chal?: { lastAt: number; eligible: number; had: number; fails: Record<string, number>; tidy: number; pending?: { keyIdx: number; spec: number; at?: number; bpm: number; step?: number; fresh?: boolean } };
   /** SPEC-CLIMB-SYNC §9.2a: the current item's miss memory (misses in a row, their share right, the bars, the visit's
    *  clean takes) — tempoRule missGrade reads it; both coaches keep it. */
   miss?: MissRun;
@@ -186,8 +191,8 @@ export interface CoachState {
 
 /** How a coach take is saved (review B2): a warm-up (the side warm-up or the session's warm take) or a lead-in is no
  *  evidence of the tempo reached (ladder.ts TakeOpts.kind); every other take is a working take. */
-export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> | null | undefined): { kind?: 'warm' | 'lead' } =>
-  !t ? {} : t.warm || t.kind === 'warmup' ? { kind: 'warm' } : t.kind === 'lead' ? { kind: 'lead' } : {};
+export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> & { challenge?: boolean } | null | undefined): { kind?: 'warm' | 'lead'; challenge?: true } =>
+  !t ? {} : { ...(t.warm || t.kind === 'warmup' ? { kind: 'warm' as const } : t.kind === 'lead' ? { kind: 'lead' as const } : {}), ...(t.challenge ? { challenge: true as const } : {}) };
 
 /** Owner Q44/Q46 (2026-12-06): how a coach take is offered to the ladder as the item's measuring take (TakeOpts.measure). */
 export const measureOf = (t: Pick<CoachTake, 'coldCheck'> | null | undefined): { measure?: true } => (t?.coldCheck ? { measure: true } : {});
@@ -542,8 +547,12 @@ function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemS
 
 /** After a main take on the key axis of a list run: the visit's record; a step passed leaves the set (its next one comes
  *  in); the visit's end moves to the next exercise, a return a notch under where it left off. */
-function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, mg: MissGrade | null = null): void {
-  if (!c.spiral || take.kind !== 'main' || take.warm || c0.probe) return;
+function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, mg: MissGrade | null = null, now = Date.now()): void {
+  // (a challenge take is never counted in a visit: its move was decided before it)
+  if (!c.spiral || take.kind !== 'main' || take.warm || take.challenge || c0.probe) return;
+  // the tidy streak a challenge needs (SPEC-CLIMB-SYNC §2.1, as on the topic axis)
+  const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: 0 };
+  c.chal = { ...ch0, tidy: m.verdict === 'clean' && take.stage === null && stepQuality(m, take.drill) >= 0.6 ? ch0.tidy + 1 : 0 };
   const was = String(c0.step);
   let s = c.spiral;
   if (s.cur !== was) s = { ...s, cur: was, visitTakes: 0, visitClean: 0 };
@@ -577,6 +586,19 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const to = Number(mv.move);
   const x = s.slots.find((y) => y.id === String(to));
   const fresh = !x || x.visits <= 1;
+  // owner 2026-12-10 (one challenge app-wide): a clean visit may end on one challenge take on the exercise just played;
+  // the move to the next exercise waits until after it
+  if (c.step === c0.step) {
+    const bpm = challengeDue(c, take, m, items, now, 'workout');
+    if (bpm) {
+      const spec = Math.min(levelOf(fam, c.steps[to]).specs.length - 1, Math.max(0, mv.spec ?? 0));
+      c.chal = { ...c.chal!, pending: { keyIdx: c.keyIdx, spec, ...(mv.at !== undefined ? { at: mv.at } : {}), bpm, step: to, fresh } };
+      c.spec = take.spec;
+      c.at = undefined;
+      if (c.thin) c.thin = { ...c.thin, hold: false };
+      return;
+    }
+  }
   toStep(fam, c, to, items, order);
   c.spec = Math.min(levelOf(fam, c.steps[to]).specs.length - 1, Math.max(0, mv.spec ?? 0));
   c.at = mv.at;
@@ -615,19 +637,16 @@ const ceilNps = (st: ItemState | undefined, now: number): number => (st?.ceil &&
  * tempo reached × the spec's jump (keyCoach chalTarget: 1.6 × the largest step + 4 %, or halfway to a known ceiling), at
  * least two ladder steps up, no cap. Its ♩, or 0 = none.
  */
-function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, now = Date.now()): number {
+function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, now = Date.now(), module: ChalModule = 'topic'): number {
   const ch = c.chal;
-  if (!ch || c.exact || m.verdict !== 'clean' || take.stage !== null || take.held || ch.tidy < 2 || c.takes - ch.lastAt < CHAL_GAP || (ch.fails[take.drill.itemId] ?? 0) >= CHAL_FAILS || !chalWindowOk(ch.had, c.startedAt, now, c.minutes ?? SESSION_MIN)) return 0;
-  ch.eligible++;
-  if (!(chalDraw(c.seed ?? c.startedAt, c.takes) < CHAL_P || (ch.had === 0 && ch.eligible >= CHAL_SURE))) return 0;
+  if (!ch || c.exact || m.verdict !== 'clean' || take.stage !== null || take.held) return 0;
+  // the one cadence (../challenge.ts chalDue): counts the eligible take and, on yes, the challenge (had, lastAt)
+  if (!chalDue(ch, { module, tidy: ch.tidy, takes: c.takes, fails: ch.fails[take.drill.itemId] ?? 0, seed: c.seed ?? c.startedAt, startedAt: c.startedAt, now, minutes: c.minutes ?? SESSION_MIN })) return 0;
   const d = take.drill;
   const npb = Math.max(0.25, notesPerBeat(d));
   const base = Math.max(take.bpm, reachedBpm(achieved(items, d)));
-  const nps = (base * npb) / 60;
-  const bpm = Math.max(Math.round((chalTarget(nps, ceilNps(items[d.itemId], c.startedAt)) * 60) / npb), base + 2 * ladderStep(base));
-  ch.had++;
-  ch.lastAt = c.takes;
-  return bpm;
+  // (no cap: chalBpm is never 0 here)
+  return chalBpm(base, npb, ceilNps(items[d.itemId], c.startedAt));
 }
 
 /**
@@ -637,7 +656,7 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
 function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, mg: MissGrade | null = null, now = Date.now()): void {
   if (c.ks || !(c.rotate || c.spiral)) return;
   const fam = coachFamOf(fam0, c);
-  if (c.spiral?.axis === 'key') return keyAxisNext(fam, c0, c, take, m, items, order, mg);
+  if (c.spiral?.axis === 'key') return keyAxisNext(fam, c0, c, take, m, items, order, mg, now);
   if (c.step !== c0.step || c.family !== c0.family) {
     armSpiral(fam, c, items, order);
     return;
@@ -1185,13 +1204,15 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   const startOf = (): number => coachTake(fam0, { ...c, at: undefined, side: null, lead: undefined }, items, order, freeOk).bpm;
   // a warm-up (the session's warm take, a side warm-up) is no evidence: no grade, no clean pulse, no day start
   const warmish = !!take.warm || take.kind === 'warmup';
-  const mg: MissGrade | null = timed && !clean && m.verdict !== 'almost' && !take.coldCheck
+  // (a challenge take is no miss evidence at all — src/engine/challenge.ts: a missed one costs nothing, no miss run)
+  const chalTake = !!take.challenge && !!c0.chal?.pending;
+  const mg: MissGrade | null = timed && !clean && m.verdict !== 'almost' && !take.coldCheck && !chalTake
     ? missGrade(m, { nps: tNps, best: itNow?.cleanBpm ? (itNow.cleanBpm * npbT) / 60 : undefined, lastClean: c0.lastClean?.[gid], reliable: itNow ? (reachedOf(itNow, now) * npbT) / 60 : undefined, run: c0.miss?.id === gid ? c0.miss : null, bars, warm: warmish, start: (startOf() * npbT) / 60 })
     : null;
-  if (timed) c.miss = nextMissRun(c0.miss, gid, m.verdict, mg, bars, tNps);
-  if (timed && clean && !warmish) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
+  if (timed && !chalTake) c.miss = nextMissRun(c0.miss, gid, m.verdict, mg, bars, tNps);
+  if (timed && clean && !warmish && !chalTake) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
   const graded = (n: CoachNext): CoachNext => (mg && mg.grade !== 'hold' ? { ...n, grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}) } : mg ? { ...n, grade: mg.grade, ...(mg.rest ? { rest: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : n);
-  if (timed && !warmish && !c0.dayStart?.[gid]) c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
+  if (timed && !warmish && !chalTake && !c0.dayStart?.[gid]) c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
   if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, tNps) };
   const missedNps = (c.missLow ?? c0.missLow)?.[gid];
   /** §9.2b: the climb's context, the one helper every caller uses (tempoRule stepCtx): best, ceiling, today's start,
@@ -1327,6 +1348,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // owner 2026-12-10 (drills no-stall rec 1): a clean challenge sets where that key left off — its return still comes
     // back a notch under it (with the last working take's tempo kept, a ♩89 clean challenge was followed by ♩63–♩75)
     if (clean && c.spiral?.axis === 'topic') c.spiral = spiralChallenge(c.spiral, String(c0.keys[c0.keyIdx]), take.bpm, notesPerBeat(take.drill));
+    // (the key axis, the daily workout's list runs: the same, on that exercise's slot)
+    if (clean && c.spiral?.axis === 'key') c.spiral = spiralChallenge(c.spiral, String(c0.step), take.bpm, notesPerBeat(take.drill));
     let saved: ItemState[] | undefined;
     if (!clean) {
       const it = items[id] ?? newItem(take.drill);
@@ -1334,7 +1357,13 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       const nps = Math.round(((take.bpm * npb) / 60) * 100) / 100;
       const known = ceilNps(it, now);
       // a ceiling under the item's own best is no ceiling; a lower missed challenge replaces a higher one
-      if ((it.cleanBpm * npb) / 60 < 0.98 * nps && (!known || nps < known)) saved = [{ ...it, ceil: { nps, at: new Date(now).toISOString(), npb } }];
+      const ceil = chalCeilAfterMiss(known || undefined, nps, (it.cleanBpm * npb) / 60);
+      if (ceil !== undefined && ceil !== known) saved = [{ ...it, ceil: { nps: ceil, at: new Date(now).toISOString(), npb } }];
+    }
+    // the key axis: the visit's deferred move to the next exercise (keyAxisNext)
+    if (P.step !== undefined) {
+      toStep(fam, c, P.step, items, order);
+      c.demo = !!P.fresh;
     }
     c.keyIdx = Math.min(c.keys.length - 1, Math.max(0, P.keyIdx));
     c.spec = P.spec;
@@ -1481,13 +1510,25 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       if (n === undefined) {
         if (take.bpm >= target - 0.5) {
           c.stretchN = { ...c.stretchN, [id]: 1 };
+          c.stretchTop = { ...c.stretchTop, [id]: take.bpm };
+          c.stretchThin = { ...c.stretchThin, [id]: take.thin ?? 'all' };
           raise(Math.max(target, take.bpm));
         }
       } else if (n < STRETCH_RUN) {
         // (only a take at or past the target counts toward the stretch's STRETCH_RUN takes: a spiral return re-enters a
         // notch under where the key left off, and its catch-up takes under the target had used the stretch up — the key
         // then passed at the target every visit, ♩72 → ♩75 and on, never past it: drills no-stall sweep 2026-12-10, I2)
-        if (take.bpm >= target - 0.5) c.stretchN = { ...c.stretchN, [id]: n + 1 };
+        // owner 2026-12-10 (approved): only a take above the last top uses the allowance — climbing back to that top after
+        // a return notch is free (the topic axis's D7 left hand ♩86 → 86 → 84 had spent its stretch re-climbing)
+        // (a thinner click at that top is a rise as well — the click thins only forward, so another click there is thinner)
+        const top = c.stretchTop?.[id] ?? target;
+        const thin = take.thin ?? 'all';
+        const above = take.bpm > top + 0.5 || (Math.abs(take.bpm - top) <= 0.5 && thin !== (c.stretchThin?.[id] ?? 'all'));
+        if (take.bpm >= target - 0.5 && above) c.stretchN = { ...c.stretchN, [id]: n + 1 };
+        if (above) {
+          c.stretchTop = { ...c.stretchTop, [id]: Math.max(top, take.bpm) };
+          c.stretchThin = { ...c.stretchThin, [id]: thin };
+        }
         passAt = Math.max(target, c.stretch?.[id] ?? 0);
         if (take.bpm >= passAt - 0.5) raise(Math.max(passAt, take.bpm));
       }

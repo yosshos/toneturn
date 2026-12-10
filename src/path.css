@@ -2210,6 +2210,8 @@ button.chip.on {
 .pc-why { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
 .pc-why .field-hint { margin: 0; flex: 1 1 10em; min-width: 0; max-width: 36em; }
 .pc-why > .k-btn { flex: none; margin-inline-start: auto; }
+/* owner 2026-12-10: the announced challenge take (the drills' tempo-bar chip, same look) */
+.pc-chal { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--purple); color: var(--paper); font-weight: 600; white-space: nowrap; }
 /* wide: the choice right after the reason, not across the screen */
 @media (min-width: 900px) { .pc-why .field-hint { flex: 0 1 auto; } .pc-why > .k-btn { margin-inline-start: 0; } }
 /* 2026-12-09: what opens the next part / raises the run tempo — one quiet line in the reason line's own style (one

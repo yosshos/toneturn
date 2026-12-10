@@ -505,13 +505,16 @@ export interface StepCtxIn {
  * best clean (cleanBpm), its fresh ceiling estimate (`ceil`, ≤ 30 days), the target, where today started and the
  * reliable tempo (reached.ts) — all in nps. A piece passes a chunk as `{ cleanBpm }` only.
  */
+/** Off since 2026-12-10: a challenge ceiling is never part of the climb (missed costs nothing). */
+const SHARED_CHAL_CEIL_IN_CLIMB = false;
 export function stepCtx(item: Partial<Pick<ItemState, 'cleanBpm' | 'ceil' | 'history' | 'test' | 'last'>> | undefined, o: StepCtxIn): UpCtx {
   const k = Math.max(0.25, o.npb) / 60;
   const pos = (x?: number) => (x !== undefined && Number.isFinite(x) && x > 0 ? x : undefined);
   const own = pos(item?.cleanBpm ? item.cleanBpm * k : undefined);
   const best = own && o.bestNps ? Math.max(own, o.bestNps) : own ?? pos(o.bestNps);
-  const ic = item?.ceil && o.now - Date.parse(item.ceil.at) <= CEIL_FRESH_MS ? pos(item.ceil.nps) : undefined;
-  const ceil = ic && pos(o.ceilNps) ? Math.min(ic, o.ceilNps!) : ic ?? pos(o.ceilNps);
+  // owner 2026-12-10 (one challenge app-wide, src/engine/challenge.ts): a missed challenge's ceiling sizes only the next
+  // challenge — it no longer damps the climb (the item's `ceil` and a session's ceilNps stay out of the context)
+  const ceil = SHARED_CHAL_CEIL_IN_CLIMB ? (item?.ceil && o.now - Date.parse(item.ceil.at) <= CEIL_FRESH_MS ? pos(item.ceil.nps) : undefined) ?? pos(o.ceilNps) : undefined;
   const target = pos(o.targetNps) ?? pos(o.targetBpm ? o.targetBpm * k : undefined);
   const start = pos(o.startNps) ?? pos(o.startBpm ? o.startBpm * k : undefined);
   const rel = item && 'history' in item ? pos(reachedOf(item as ItemState, o.now) * k) : undefined;
