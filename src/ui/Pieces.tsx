@@ -1761,22 +1761,27 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           )}
           <div className="pc-task">
             <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
-            <span dir="ltr">
+            {/* 2026-12-10: the line takes the language's direction (an LTR span read "96 / 115 = ♩ • 17–16 תיבות" in
+                Hebrew: the numbers after a Hebrew word ran right to left); the range and the tempo are isolated runs */}
+            <span dir={he ? 'rtl' : 'ltr'}>
               {/* owner 2026-12-04/05: a played-out repeat is named in playing order ("bars 13–16, then back to 1–5",
                   "bars 1–4, 2nd time"), never a silent jump back to the start */}
               {/* 2026-12-09 one line (the round and review runs named every repeat in three lines): the whole piece is
                   "Whole piece"; a passage keeps its playing-order label, clipped to one line, full text as the title */}
               <span data-piece-range="1" data-piece-repeat={repeatOf(plan, p, task.chunk) || hasJump(p, task.from, task.to) || passOf(p, task.from) > 1 ? '1' : undefined} title={barLabel(p, task.from, task.to, lang)}>
-                {task.from === 0 && task.to >= p.bars.length - 1 ? (he ? 'כל היצירה' : 'Whole piece') : barLabel(p, task.from, task.to, lang)}
+                {task.from === 0 && task.to >= p.bars.length - 1 ? (he ? 'כל היצירה' : 'Whole piece') : he ? ltrRuns(barLabel(p, task.from, task.to, lang)) : barLabel(p, task.from, task.to, lang)}
               </span>
               {/* 2026-12-09: a wait-mode pass has no tempo (its label says "no tempo"): no "♩ = 56" beside it */}
               {!(untimed && wait) && (
                 <>
                   {' '}
-                  · {tx.tempo} {bpm}
-                  {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
-                      piece's working tempo), not the piece's final goal */}
-                  <small data-piece-goal={spotGoal(plan, task) ? 'spot' : 'piece'}> / {spotGoal(plan, task) ?? plan.target}</small>
+                  ·{' '}
+                  <bdi dir="ltr">
+                    {tx.tempo} {bpm}
+                    {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
+                        piece's working tempo), not the piece's final goal */}
+                    <small data-piece-goal={spotGoal(plan, task) ? 'spot' : 'piece'}> / {spotGoal(plan, task) ?? plan.target}</small>
+                  </bdi>
                 </>
               )}
             </span>
