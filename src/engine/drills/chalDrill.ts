@@ -4,7 +4,7 @@
 // take's graded measures (wrong notes per bar of the item's notation, the input path) — and one helper every drill
 // module calls to size a challenge. Pure.
 
-import { CHAL_W, chalAreaOfInst, chalBeta, chalInstOfId, chalEvidenceOf, chalLambda, chalSize, type ChalHistTake, type ChalInst, type ChalSize, type ChalTakeIn } from '../challenge';
+import { CHAL_W, chalAreaOfInst, chalBeta, chalInstOfId, chalEvidenceOf, chalLambda, chalOwnOpen, chalSize, type ChalEpisode, type ChalHistTake, type ChalInst, type ChalModule, type ChalSize, type ChalTakeIn } from '../challenge';
 import { difficultyOf, drillInput } from '../encore/difficulty';
 import { notesPerBeat } from './analyze';
 import type { Drill, ItemState, TakeMetrics } from './types';
@@ -65,6 +65,15 @@ export function drillChalSize(d: Drill, o: { base: number; target: number; st?: 
   const ub = Math.log(o.base / o.target);
   const mu = o.cleanAtBase === false ? ev.mu : Math.max(ev.mu, ub + CHAL_W * Math.log(0.7 / 0.3));
   return chalSize({ base: o.base, target: o.target, mu, sigma: ev.sigma, nps: (npb * o.base) / 60, lam: drillLambda(d), inst, pace: o.pace, beta: chalBeta(chalAreaOf(inst)), ceil: o.ceil ?? null, ...(o.cap ? { cap: o.cap } : {}), st: Math.log(1.04) });
+}
+
+/** §3.7: the self-announced challenge of a drill item — the learner's own tempo `bpm` (♩) over the coach's ask `base` —
+ *  with the item's evidence (the same adapter as drillChalSize) and its material. */
+export function drillOwnEp(d: Drill, o: { module: ChalModule; base: number; bpm: number; target: number; st?: ItemState; now: number; extra?: readonly ChalHistTake[]; pace?: number; src?: 'midi' | 'mic' }): ChalEpisode {
+  const inst = chalInstOf(d);
+  const ev = drillEvidence(o.st, o.target, o.now, o.extra);
+  const npb = Math.max(0.25, notesPerBeat(d));
+  return chalOwnOpen({ module: o.module, mat: d.itemId, area: chalAreaOf(inst), base: o.base, bpm: o.bpm, target: o.target, mu: ev.mu, sigma: ev.sigma, nps: (npb * o.base) / 60, lam: drillLambda(d), inst, pace: o.pace, beta: chalBeta(chalAreaOf(inst)), st: Math.log(1.04), ...(o.src ? { src: o.src } : {}) });
 }
 
 /** A drill take as the grader reads it (§3.6.4): wrong notes per bar of the item's notation (localization), the input

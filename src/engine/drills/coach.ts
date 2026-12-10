@@ -13,9 +13,9 @@ import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './wa
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
-import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, type ChalEpisode, type ChalModule } from '../challenge';
-import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda } from './chalDrill';
-import { ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
+import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, type ChalEpisode, type ChalModule, type OwnPlan } from '../challenge';
+import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
+import { ksAfter, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
 import { axesFor, axisUse } from './variationAxes';
@@ -193,8 +193,8 @@ export interface CoachState {
 
 /** How a coach take is saved (review B2): a warm-up (the side warm-up or the session's warm take) or a lead-in is no
  *  evidence of the tempo reached (ladder.ts TakeOpts.kind); every other take is a working take. */
-export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> & { challenge?: boolean } | null | undefined): { kind?: 'warm' | 'lead'; challenge?: true } =>
-  !t ? {} : { ...(t.warm || t.kind === 'warmup' ? { kind: 'warm' as const } : t.kind === 'lead' ? { kind: 'lead' as const } : {}), ...(t.challenge ? { challenge: true as const } : {}) };
+export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> & { challenge?: boolean; own?: CoachTake['own'] } | null | undefined): { kind?: 'warm' | 'lead'; challenge?: true; own?: 'slow' } =>
+  !t ? {} : { ...(t.warm || t.kind === 'warmup' ? { kind: 'warm' as const } : t.kind === 'lead' ? { kind: 'lead' as const } : {}), ...(t.challenge || t.own?.kind === 'fast' ? { challenge: true as const } : {}), ...(t.own?.kind === 'slow' ? { own: 'slow' as const } : {}) };
 
 /** Owner Q44/Q46 (2026-12-06): how a coach take is offered to the ladder as the item's measuring take (TakeOpts.measure). */
 export const measureOf = (t: Pick<CoachTake, 'coldCheck'> | null | undefined): { measure?: true } => (t?.coldCheck ? { measure: true } : {});
@@ -204,8 +204,8 @@ export const measureOf = (t: Pick<CoachTake, 'coldCheck'> | null | undefined): {
  * with the full click; never a warm-up, lead-in, challenge, probe (the rung's check or the family's placement probe) or
  * coordination-stage take. Its coldness itself (the 1-hour gap, no warm-up that day) is the ladder's to decide.
  */
-export const coldOkOf = (t: Pick<CoachTake, 'kind' | 'stage' | 'warm' | 'challenge' | 'probe' | 'thin' | 'stageInfo' | 'variation'> | null | undefined, placing = false): boolean =>
-  !!t && (t.kind === 'main' || t.kind === 'review') && t.stage === null && !t.warm && !t.challenge && !t.probe && !t.variation && !placing && (!t.thin || t.thin === 'all') && t.stageInfo?.kind !== 'coord';
+export const coldOkOf = (t: Pick<CoachTake, 'kind' | 'stage' | 'warm' | 'challenge' | 'probe' | 'thin' | 'stageInfo' | 'variation'> & { own?: CoachTake['own'] } | null | undefined, placing = false): boolean =>
+  !!t && (t.kind === 'main' || t.kind === 'review') && t.stage === null && !t.warm && !t.challenge && !t.own && !t.probe && !t.variation && !placing && (!t.thin || t.thin === 'all') && t.stageInfo?.kind !== 'coord';
 
 /** The ladder a state runs on: its own (`via`) when it left the screen's family or narrowed a level, else the screen's. */
 export const coachFamOf = (fam: FamilyDef, c: Pick<CoachState, 'family' | 'via'>): FamilyDef => (c.via && c.via.id === c.family ? c.via : fam);
@@ -284,6 +284,11 @@ export interface CoachTake {
   challenge?: boolean;
   /** SPEC-PRACTICE-LOOP §3.6.4: a follow-up of a missed challenge (its number in the episode). */
   follow?: number;
+  /** SPEC-PRACTICE-LOOP §3.7: played at the learner's own tempo (coachOwnTake) — faster: a self-announced challenge with
+   *  its episode; slower: practice only. `ask`: the coach's ask (the item's own ♩). */
+  own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode };
+  /** §3.7: a measuring take while the learner's own tempo waits — played at the coach's tempo, one line says so. */
+  ownWait?: true;
   /** Owner 2026-12-09: a take of the stretch climb past the goal (keyCoach.ts stretchRun) — the visit's extra, not its count. */
   stretch?: boolean;
   /** SPEC-SPIRAL-PRACTICE §2.5, owner Q44/Q46 (2026-12-06): the measuring take — the item's first take at last time's
@@ -1193,6 +1198,8 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   // SPEC-DIAGNOSTIC-FEEDBACK §5.3 (S3): a void, before the ks dispatch — the state unchanged but the key session's
   // `visitTakes` (every counter held, no ceiling; `demo` stays, so the retake replays it); at the time's end the summary
   if (voided) return coachVoid(fam0, c0, voided.line, now);
+  // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo (coachOwnTake), the same for both coaches
+  if (take.own) return ownAfter(fam0, c0, take, m, items, order, now, freeOk);
   // owner 2026-12-06 (variation.ts): a variation take keeps the plain item's ladder untouched; a plain take may arm one
   if (take.variation && c0.vary?.pending) return varyAfter(fam0, c0, take, m, items, order, freeOk);
   const nx = coachAfterCore(fam0, c0, take, m, items, order, now, freeOk);
@@ -1907,4 +1914,96 @@ export function coachable(fam: FamilyDef, order: Order): boolean {
   if (!l) return false;
   const d = firstSpecDrill(l, 0, order);
   return !!d && !d.sung && !d.write && !d.listen && (hasRubato(d) || d.notes.length > 0);
+}
+
+// ───────────────────────────── the learner's own tempo (SPEC-PRACTICE-LOOP §3.7, owner 2026-12-10) ─────────────────────────────
+// One path for both coaches (the key session and the family coach on both spiral axes): coachOwnTake turns the coach's
+// take into the take at the learner's own tempo (the one resolver, ../challenge.ts ownResolve); coachAfter sends it to
+// ownAfter. Faster: a self-announced challenge (graded by chalGrade, no follow-up) — clean, the coach climbs from it as
+// from any clean take; missed, nothing counts (the planned take again, coachVoid). Slower: practice only — the coach holds
+// its ask (coachVoid). Either way the CHAL_GAP spacing counts from it and the choice is logged.
+
+/** The challenge module a coach state runs as. */
+const chalModOf = (c: CoachState): ChalModule => (c.ks ? 'keySession' : c.spiral?.axis === 'key' ? 'workout' : 'topic');
+
+/** The take's one target (the item's own ♩): the key session's strip (ksTargetNps), else the level's target for the item. */
+function ownTargetBpm(c: CoachState, t: CoachTake): number {
+  const d = t.drill;
+  const npb = Math.max(0.25, notesPerBeat(d));
+  if (c.ks) return (ksTargetNps(c, t.level, d) * 60) / npb;
+  return targetBpmOf(t.level, d) || itemTargetBpm(d);
+}
+
+/**
+ * §3.7: the coach's take at the learner's own tempo — `steps` metronome marks above (+) or below (−) the coach's ask, on
+ * plain working takes only (timed, not a probe, warm-up, challenge, follow-up or variation), capped at 120 % of the one
+ * target. A measuring take due keeps the coach's tempo (`ownWait`: one line says so). Pure.
+ */
+export function coachOwnTake(c: CoachState, t: CoachTake, steps: number, items: Record<string, ItemState>, now = Date.now()): { take: CoachTake; plan: OwnPlan } {
+  const d = t.drill;
+  const npb = Math.max(0.25, notesPerBeat(d));
+  const per = t.play?.per ?? npb;
+  const played = t.play?.bpm ?? t.bpm;
+  const tgt = ownTargetBpm(c, t);
+  const target = tgt > 0 ? (tgt * npb) / per : 0;
+  const plain = t.stage === null && (t.kind === 'main' || t.kind === 'review') && !t.probe && !t.challenge && !t.follow && !t.warm && !t.variation;
+  const plan = ownResolve({ coach: played, steps, target, plain, measuring: !!t.coldCheck });
+  if (plan.kind === 'measure') return { take: { ...t, ownWait: true }, plan };
+  if (plan.kind !== 'fast' && plan.kind !== 'slow') return { take: t, plan };
+  const nps = (plan.bpm * per) / 60;
+  const bpm = Math.max(1, Math.round((nps * 60) / npb));
+  const ep = plan.kind === 'fast' ? drillOwnEp(d, { module: chalModOf(c), base: t.bpm, bpm, target: tgt || bpm, st: items[d.itemId], now, pace: c.pace }) : undefined;
+  const own = { kind: plan.kind, ask: t.bpm, ...(ep ? { ep } : {}) };
+  return { take: { ...t, bpm, ...(t.nps !== undefined || c.ks ? { nps } : {}), ...(t.play ? { play: { per: t.play.per, bpm: plan.bpm } } : {}), own }, plan };
+}
+
+/** The coach state with the CHAL_GAP spacing counted from an own take (the hazard's episode untouched). */
+function ownGap(c0: CoachState, id: string, now: number): CoachState {
+  const mod = chalModOf(c0);
+  if (c0.ks) {
+    const ch = { ...(c0.ks.chal ?? { seed: c0.startedAt, lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: {}, pending: null, ceil: {} }) };
+    chalOwnEnd(ch, c0.takes, id, mod, now);
+    return { ...c0, ks: { ...c0.ks, chal: ch } };
+  }
+  const ch = { ...(c0.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: 0 }) };
+  chalOwnEnd(ch, c0.takes, id, mod, now);
+  return { ...c0, chal: ch };
+}
+
+function ownAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk): CoachNext {
+  const own = take.own!;
+  const d = take.drill;
+  const id = d.itemId;
+  const clean = m.verdict === 'clean';
+  const mod = chalModOf(c0);
+  const c1 = ownGap(c0, id, now);
+  if (own.kind === 'slow') {
+    // practice at that tempo: logged; the coach holds its ask (no climb from it, no drop, no counter)
+    chalOwnLog({ at: now, mod, mat: id, ask: own.ask, bpm: take.bpm, k: 'slow', clean });
+    const ln = clean ? { he: 'נקי, בקצב שלכם.', en: 'Clean, at your tempo.' } : m.verdict === 'almost' ? { he: 'כמעט.', en: 'Almost.' } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` };
+    return coachVoid(fam0, c1, ln, now);
+  }
+  // faster: the self-announced challenge's grade (§3.6.4, no follow-up), β and the log
+  const ep = own.ep ?? drillOwnEp(d, { module: mod, base: own.ask, bpm: take.bpm, target: ownTargetBpm(c0, take) || take.bpm, st: items[id], now, pace: c0.pace });
+  const g = chalGrade({ ...ep, uc: Math.log(take.bpm / ep.target) }, chalTakeOf(m, d.meter));
+  chalClose(g.ep, g, now);
+  chalOwnLog({ at: now, mod, mat: id, ask: own.ask, bpm: take.bpm, k: 'fast', clean });
+  if (clean) {
+    // strong evidence: the coach's own clean path at the faster tempo (its climb goes on from here)
+    const { own: _o, ...plain } = take;
+    const nx = coachAfterCore(fam0, c1, plain, m, items, order, now, freeOk);
+    return varyArm(fam0, c1, plain, m, items, order, now, freeOk, nx);
+  }
+  // missed: costs nothing — the planned take again; a ceiling (the lowest missed tempo, its graded edge) noted on the item
+  const npb = Math.max(0.25, notesPerBeat(d));
+  const askPlayed = take.play ? Math.round((((own.ask * npb) / 60) * 60) / take.play.per) : own.ask;
+  const played = take.play?.bpm ?? take.bpm;
+  const v = coachVoid(fam0, c1, { he: ownAfterLine(false, played, askPlayed, 'he'), en: ownAfterLine(false, played, askPlayed, 'en') }, now);
+  if (!g.ceil) return v;
+  const it = items[id] ?? newItem(d);
+  const nps = Math.round(((g.ceil.m * npb) / 60) * 100) / 100;
+  const e = Math.round(((g.ceil.e * npb) / 60) * 100) / 100;
+  const known = ceilNps(it, now);
+  if (!(nps > (it.cleanBpm * npb) / 60 && (!known || nps <= known))) return v;
+  return { ...v, items: [{ ...it, ceil: { nps, at: new Date(now).toISOString(), npb, e } }] };
 }

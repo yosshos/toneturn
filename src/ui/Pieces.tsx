@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
-import { chalLine } from '../engine/challenge';
+import { chalLine, ownAfterLine } from '../engine/challenge';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
@@ -378,6 +378,10 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         return e.clean
           ? he ? `האתגר עבר — ${tempoMark(e.tempo, 'he', ' = ')} נקי. זו הרמה שלכם עכשיו.` : `Challenge passed — clean at ♩ = ${e.tempo}. That's your level now.`
           : he ? `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־${tempoMark(e.back, 'he', ' = ')}.` : `Too fast for now — nothing lost. Back to ♩ = ${e.back}.`;
+      // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo (faster: a self-announced challenge; slower: practice)
+      case 'own':
+        if (e.kind === 'fast') return ownAfterLine(e.clean, e.tempo, e.back, lang);
+        return e.clean ? (he ? 'נקי, בקצב שלכם.' : 'Clean, at your tempo.') : he ? 'שוב, בקצב שלכם.' : 'Again, at your tempo.';
       case 'rest': return he ? 'הדיוק יורד — זה זמן טוב להפסקה קצרה.' : 'Accuracy is slipping — a good moment for a short break.';
       case 'rotate': return he ? `לרענן את האוזן: עכשיו ${range(e.chunk)}, ונחזור לכאן אחר כך.` : `Fresh ears: ${range(e.chunk)} now — we'll come back to this one.`;
     }
