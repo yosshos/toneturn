@@ -25,6 +25,7 @@
 // switch chalOff.
 
 import { stepCap } from './drills/tempoRule';
+import { tempoMark } from './drills/isoLatin';
 import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, type InstrumentId } from './registry';
 
 // ------------------------------------------------------------------------------------------------ constants (§3.6.7)
@@ -653,8 +654,8 @@ export function chalTarget(at: number, ceil: number): number {
 
 // ------------------------------------------------------------------------------------------------ lines (en / he)
 /** The announcement before the count-in (the tempo bar's "Challenge" chip with the ♩). */
-export const chalLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `אתגר: ♩${bpm}` : `Challenge: ♩${bpm}`);
+export const chalLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `אתגר: ${tempoMark(bpm, lang)}` : `Challenge: ${tempoMark(bpm, lang)}`);
 /** A follow-up's announcement (§3.6.4): it says it is a follow-up and its tempo. */
-export const chalFollowLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `שוב קצת לאט יותר: ♩${bpm}` : `Again a little slower: ♩${bpm}`);
+export const chalFollowLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `שוב קצת לאט יותר: ${tempoMark(bpm, lang)}` : `Again a little slower: ${tempoMark(bpm, lang)}`);
 /** The chip/line of a challenge or a follow-up. */
 export const chalLine = (bpm: number, follow: boolean, lang: 'he' | 'en'): string => (follow ? chalFollowLabel(bpm, lang) : chalLabel(bpm, lang));

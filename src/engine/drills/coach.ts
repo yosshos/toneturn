@@ -4,6 +4,7 @@
 // the next key, a harder step, slower, or a weak spot to revisit) and says so in one short line; the screen moves on by
 // itself. Pure: the screen keeps the state and plays the takes.
 
+import { tempoMark } from './isoLatin';
 import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { firstSpecDrill, firstSpecDrillWarm, itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
@@ -1471,7 +1472,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       c.up = 0;
       c.run = 0;
       c.slower = 0;
-      const said = { he: `השיא שלך כאן: ♩${best}.`, en: `Best here so far: ♩${best}.` };
+      const said = { he: `השיא שלך כאן: ${tempoMark(best, 'he')}.`, en: `Best here so far: ♩${best}.` };
       // "a ceiling for now" on the item (BUILD-PLAN §0.2): the screen saves it, the matrix rests the cell for a few days
       const ceiling = { itemId: take.drill.itemId, bpm: best };
       const withCeil = (n: CoachNext): CoachNext => ({ ...n, ceiling });
@@ -1484,7 +1485,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
         c.limit = Math.max(c.limit ?? 0, best);
         // owner 2026-11-27: a drop with no word why felt arbitrary — say what set the limit, and come back to it soon
         // owner 2026-11-27: not "your limit today" — the best so far, and the climb goes on past it
-        return withCeil(next({ he: `השיא שלך עד עכשיו: ♩${best}. יורדים קצת ל־♩${c.at}, ובונים שוב למעלה, אל השיא ומעבר לו.`, en: `Your best so far: ♩${best}. A little lower, ♩${c.at}, then back up toward it and past it.` }));
+        return withCeil(next({ he: `השיא שלך עד עכשיו: ${tempoMark(best, 'he')}. יורדים קצת ל־${tempoMark(c.at, 'he')}, ובונים שוב למעלה, אל השיא ומעבר לו.`, en: `Your best so far: ♩${best}. A little lower, ♩${c.at}, then back up toward it and past it.` }));
       }
       c.at = undefined;
       if (c.spec + 1 < level.specs.length) {
@@ -1604,7 +1605,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       // (the roof as above the target: OVER_MAX × the target, or 10 % over the best reached when that is higher — a measuring
       // take at last time's tempo can already be at OVER_MAX × the target, owner Q42)
       c.at = climbFrom(take.bpm, m, take.drill, Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target)), upCtx);
-      const past = { he: `${praise.he} עברת את היעד (♩${Math.round(target)}). ממשיכים מעליו.`, en: `${praise.en} Past the target (♩${Math.round(target)}). On above it.` };
+      const past = { he: `${praise.he} עברת את היעד (${tempoMark(Math.round(target), 'he')}). ממשיכים מעליו.`, en: `${praise.en} Past the target (♩${Math.round(target)}). On above it.` };
       if (c.thin?.hold) {
         c.at = take.bpm;
         return next(holdLine(past));
