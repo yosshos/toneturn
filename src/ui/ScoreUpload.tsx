@@ -5,7 +5,7 @@
 // adds only the assignment fields and stores the score through the teacher score RPCs).
 // PDF: there is no in-app OMR yet — the copy says so plainly.
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Piece } from '../engine/piece/score';
 import { readScoreReport, SCORE_ACCEPT, type ScoreReport, type Skipped } from '../engine/piece/importFile';
 import { sectionOf } from '../engine/piece/teacherScore';
@@ -24,6 +24,8 @@ export interface ScorePick {
   instrument: PieceInstrumentId;
   /** Target tempo (quarter = bpm). */
   target: number;
+  /** SPEC-MYSONG-IMPORT P2: the file as picked (a learner's import keeps it on the device: backup, a fixed file). */
+  source?: { name: string; type: string; bytes: Uint8Array };
 }
 
 /** The pick's bar range (the whole piece = all bars). */
@@ -67,20 +69,21 @@ function barName(p: Piece, i: number, lang: 'en' | 'he'): string {
 const MAX_JSON = 2_500_000;
 const PREVIEW_BARS = 8;
 
-export function ScoreUpload({ lang, value, onChange, instrument, children }: { lang: 'en' | 'he'; value: ScorePick | null; onChange: (v: ScorePick | null) => void; /** The instrument a new score starts on (the course's). */ instrument: PieceInstrumentId; /** The caller's own fields, under the shared ones once a score is loaded. */ children?: ReactNode }) {
+export function ScoreUpload({ lang, value, onChange, instrument, children, initial }: { lang: 'en' | 'he'; value: ScorePick | null; onChange: (v: ScorePick | null) => void; /** The instrument a new score starts on (the course's). */ instrument: PieceInstrumentId; /** The caller's own fields, under the shared ones once a score is loaded. */ children?: ReactNode; /** SPEC-MYSONG-IMPORT P2: a file already picked (My song's one import button): read at once. */ initial?: { name: string; type: string; bytes: Uint8Array } | null }) {
   const tx = TX[lang];
   const [err, setErr] = useState<string | null>(null);
   const [tapFrom, setTapFrom] = useState<number | null>(null);
   const [skipped, setSkipped] = useState<string | null>(null);
-  const load = async (f: File) => {
+  const load = async (f: File) => loadBytes({ name: f.name, type: f.type, bytes: new Uint8Array(await f.arrayBuffer()) });
+  const loadBytes = async (f: { name: string; type: string; bytes: Uint8Array }) => {
     setErr(null);
     setSkipped(null);
     try {
-      const rep = await readScoreReport(f.name, new Uint8Array(await f.arrayBuffer()));
+      const rep = await readScoreReport(f.name, f.bytes);
       const piece = rep.piece;
       if (JSON.stringify(piece).length > MAX_JSON) throw new Error('big');
       setTapFrom(null);
-      onChange(newPick(piece, value ? value.instrument : instrument));
+      onChange({ ...newPick(piece, value ? value.instrument : instrument), source: f });
       setSkipped(skippedLine(rep, lang));
     } catch (e) {
       const m = (e as Error)?.message;
@@ -88,6 +91,9 @@ export function ScoreUpload({ lang, value, onChange, instrument, children }: { l
       onChange(null);
     }
   };
+  useEffect(() => {
+    if (initial && !value) void loadBytes(initial);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const v = value;
   const shown = v ? pieceInstrument(v.instrument).prepare(v.piece) : null;
   const r = v ? pickRange(v) : null;

@@ -244,3 +244,62 @@
   border-color: var(--accent, var(--mint));
   font-weight: 600;
 }
+
+/* SPEC-MYSONG-IMPORT P2: My song holds the learner's scores too (one home), the backup and the private line. */
+.ms-scores {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ms-scores h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+.ms-score-row {
+  flex-wrap: wrap;
+}
+.ms-score-row .pc-tag {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ms-score-row .pc-tag-l {
+  color: var(--ink-soft, var(--ink));
+}
+.ms-score-row .pc-tag .k-chips {
+  margin: 0;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.ms-score-row .pc-tag .k-chip {
+  height: 28px;
+  font-size: 13px;
+}
+.ms-score-row .pc-due {
+  font-weight: 700;
+}
+.ms-row.ask .btn {
+  flex: none;
+}
+.ms-legal {
+  margin-top: -4px;
+}
+.ms-backup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.ms-backup-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ms-backup-btns .disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}

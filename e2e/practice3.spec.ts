@@ -141,8 +141,8 @@ test.describe('phone', () => {
     await seed(page, 'en');
     const cases: [string, string, string][] = [
       ['/charts', '[data-rep-tier="mine"][aria-expanded="true"]', '#/repertoire/mine/charts'],
-      ['/pieces', '[data-rep-mine="scores"] [aria-pressed="true"]', '#/repertoire/mine/scores'],
-      ['/mysong', '[data-rep-mine="recordings"] [aria-pressed="true"]', '#/repertoire/mine/recordings'],
+      ['/pieces', '[data-rep-mine="mysong"] [aria-pressed="true"]', '#/repertoire/mine/mysong'],
+      ['/mysong', '[data-rep-mine="mysong"] [aria-pressed="true"]', '#/repertoire/mine/mysong'],
       ['/songs', '[data-rep-tier="1"][aria-expanded="true"]', '#/repertoire/t/1'],
       ['/transcribe-coach', '[data-licks-tab="transcribe"][aria-selected="true"]', '#/licks/transcribe'],
     ];

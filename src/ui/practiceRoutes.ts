@@ -5,7 +5,8 @@
 // coach (#/repertoire/score[/<id>]), My song (#/repertoire/recording[/<id>]) and the songbook drills
 // (#/repertoire/songbook). The transcription coach is Licks › Transcribe (#/licks/transcribe).
 // The old homes land in the new places (the address is rewritten in place, so Back never lands on the old one):
-//   #/charts → Repertoire › Mine (charts) · #/pieces → Mine (scores) · #/mysong → Mine (recordings)
+//   #/charts → Repertoire › Mine (charts) · #/pieces and #/mysong → Mine (My song: own scores and recordings, one place
+//   since SPEC-MYSONG-IMPORT P2; the older filters /mine/scores and /mine/recordings land there too)
 //   #/songs → Repertoire › Foundations · #/transcribe-coach → Licks › Transcribe. The game #/transcribe stays the race.
 
 import type { MineFilter, RepTab } from '../engine/repLibrary';
@@ -41,8 +42,7 @@ export function engineArg(hash: string): string | null {
 export function legacyPracticeHash(hash: string): string | null {
   const p = pathOf(hash);
   if (p === 'charts') return repHash({ tab: 'mine', mine: 'charts' });
-  if (p === 'pieces') return repHash({ tab: 'mine', mine: 'scores' });
-  if (p === 'mysong') return repHash({ tab: 'mine', mine: 'recordings' });
+  if (p === 'pieces' || p === 'mysong') return repHash({ tab: 'mine', mine: 'mysong' });
   if (p === 'songs') return repHash({ tab: 1 });
   if (p === 'transcribe-coach') return `/${ENGINE_HASH['transcribe-coach']}`;
   return null;
@@ -56,7 +56,9 @@ export function practiceRouteOf(hash: string): EngineRoute | 'repertoire' | null
   return null;
 }
 
-const MINE: MineFilter[] = ['all', 'charts', 'scores', 'recordings'];
+const MINE: MineFilter[] = ['all', 'charts', 'mysong'];
+/** The filters before My song held both (SPEC-MYSONG-IMPORT P2): an old address opens My song. */
+const MINE_OLD: Record<string, MineFilter> = { scores: 'mysong', recordings: 'mysong' };
 /** The Repertoire view an address names. */
 export function repViewOf(hash: string): RepView {
   const p = pathOf(hash);
@@ -69,6 +71,7 @@ export function repViewOf(hash: string): RepView {
     else if (x === 'mine') {
       v.tab = 'mine';
       if (MINE.includes(parts[i + 1] as MineFilter)) v.mine = parts[++i] as MineFilter;
+      else if (MINE_OLD[parts[i + 1]]) v.mine = MINE_OLD[parts[++i]];
     } else if (x === 'p' && parts[i + 1]) v.piece = decodeURIComponent(parts.slice(i + 1).join('/'));
     if (x === 'p') break;
   }

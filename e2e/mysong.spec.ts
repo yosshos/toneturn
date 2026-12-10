@@ -87,13 +87,13 @@ for (const [course, lang] of [
   });
 }
 
-test('my song: Repertoire › Add a piece › My recording opens it (guitar, he)', async ({ page }) => {
+test('my song: Repertoire › Add a piece › From your device opens it (guitar, he)', async ({ page }) => {
   await seed(page, 'guitar', 'he');
   await page.goto('/#/arcade');
   // phase 3 (SPEC-PRACTICE-IA-3 §3): My song is a source of "Add a piece" in Repertoire
   await page.locator('[data-hub="repertoire"]').click({ timeout: 60_000 });
   await page.locator('[data-rep-add]').click();
-  await page.locator('[data-rep-src="recording"]').click();
+  await page.locator('[data-rep-src="device"]').click();
   await expect(page.locator('[data-my-song="guitar"]')).toBeVisible();
   expect(await overflow(page), 'library').toBeLessThanOrEqual(2);
   await page.screenshot({ path: 'test-results/mysong-guitar-library-he.png' });
