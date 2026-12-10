@@ -4,18 +4,17 @@
 // take's graded measures (wrong notes per bar of the item's notation, the input path) — and one helper every drill
 // module calls to size a challenge. Pure.
 
-import { CHAL_W, chalBeta, chalEvidenceOf, chalLambda, chalSize, type ChalHistTake, type ChalInst, type ChalSize, type ChalTakeIn } from '../challenge';
+import { CHAL_W, chalAreaOfInst, chalBeta, chalInstOfId, chalEvidenceOf, chalLambda, chalSize, type ChalHistTake, type ChalInst, type ChalSize, type ChalTakeIn } from '../challenge';
 import { difficultyOf, drillInput } from '../encore/difficulty';
 import { notesPerBeat } from './analyze';
 import type { Drill, ItemState, TakeMetrics } from './types';
 
 /** The drill's instrument as the challenge's speed scale (drums and voice never reach it: no challenge there). */
 export function chalInstOf(d: Pick<Drill, 'spec'>): ChalInst {
-  const i = (d.spec as { instrument?: string }).instrument;
-  return i === 'guitar' || i === 'bass' ? i : 'piano';
+  return chalInstOfId((d.spec as { instrument?: string }).instrument);
 }
 /** The course area of β (per learner and course area, shared with the piece coach). */
-export const chalAreaOf = (inst: ChalInst): string => (inst === 'piano' ? 'keys' : inst);
+export const chalAreaOf = (inst: ChalInst): string => chalAreaOfInst(inst);
 
 const lamMemo = new Map<string, number>();
 /** λ of a drill: its tempo-free D (encore/difficulty.ts difficultyOf(drillInput(d), null).D0) in levels, memoized per item. */

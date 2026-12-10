@@ -25,6 +25,7 @@
 // switch chalOff.
 
 import { stepCap } from './drills/tempoRule';
+import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, type InstrumentId } from './registry';
 
 // ------------------------------------------------------------------------------------------------ constants (§3.6.7)
 /** Normal takes between two episodes (kept from v1). */
@@ -76,8 +77,22 @@ export const CHAL_STEP = Math.log(1.04);
 /** The modules that climb a tempo. */
 export type ChalModule = 'keySession' | 'topic' | 'workout' | 'list' | 'piece';
 export type ChalInst = 'piano' | 'guitar' | 'bass';
+/** An instrument id (a DrillSpec's, a piece's; absent = the keyboard) as the challenge's speed scale, through the registry:
+ *  a mode instrument reads its main one (organ → piano, upright → bass); one without a scale of its own is on piano's. */
+export function chalInstOfId(i: string | undefined): ChalInst {
+  const def = i !== undefined && i in INSTRUMENT_DEFS ? INSTRUMENT_DEFS[i as InstrumentId] : null;
+  const main: string = def ? (def.variantOf ?? i!) : '';
+  return main in CHAL_NPS_REF ? (main as ChalInst) : CHAL_INST_KEYS;
+}
+/** The course area of β for a speed scale (per learner and course area, shared by the piece coach and the drills): the
+ *  registry's course whose main mode is that instrument. */
+export function chalAreaOfInst(i: ChalInst): string {
+  return COURSE_IDS.find((c) => COURSE_DEFS[c].modes[0].instrument === i) ?? i;
+}
 /** The instruments' speed standards (encore/difficulty.ts NPS_REF; memory top-tiers-decisions). */
 export const CHAL_NPS_REF: Record<ChalInst, number> = { piano: 7, guitar: 5.5, bass: 4.5 };
+/** The keyboard's scale: the one every instrument without a scale of its own reads. */
+const CHAL_INST_KEYS: ChalInst = 'piano';
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const logit = (p: number) => Math.log(p / (1 - p));

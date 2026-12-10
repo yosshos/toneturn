@@ -43,7 +43,7 @@ import { nextVisit, type VisitCand } from '../drills/select';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
-import { CHAL_STEP, chalBeta, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalSize, type ChalCount, type ChalEpisode, type ChalInst } from '../challenge';
+import { CHAL_STEP, chalAreaOfInst, chalBeta, chalInstOfId, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalSize, type ChalCount, type ChalEpisode, type ChalInst } from '../challenge';
 
 /** I25: a bar played today whose estimate's spread is down to this is settled — learned enough for a challenge. */
 const SETTLED_SD = 0.09;
@@ -1461,8 +1461,7 @@ export class Bps {
   }
   /** The challenge's course area (β is per learner and course area, shared with the drills). */
   private get chalArea(): string {
-    const i = this.st.inst ?? 'piano';
-    return i === 'piano' ? 'keys' : i;
+    return chalAreaOfInst(chalInstOfId(this.st.inst));
   }
   /** After a timed take: the tidy streak, and maybe the next take is a challenge on the same bars (queued first; the
    *  adaptive policy of SPEC-PRACTICE-LOOP §3.6: the hazard decides when, the evidence and the material how big). */
@@ -1495,7 +1494,7 @@ export class Bps {
     const mat = this.chalMaterialOf(from, to);
     const c = this.st.chalCeil?.[key];
     const fresh = c && this.st.day - c.day <= 30 ? c : undefined;
-    const sz = chalSize({ base: t.bpm, target: T, mu: ev.mu, sigma: ev.sigma, nps: (mat.npb * t.bpm) / 60, lam: mat.lam, inst: this.st.inst ?? 'piano', pace: this.st.pace, beta: chalBeta(this.chalArea), ceil: fresh ? { m: fresh.bpm, e: fresh.e ?? t.bpm } : null, st: CHAL_STEP });
+    const sz = chalSize({ base: t.bpm, target: T, mu: ev.mu, sigma: ev.sigma, nps: (mat.npb * t.bpm) / 60, lam: mat.lam, inst: chalInstOfId(this.st.inst), pace: this.st.pace, beta: chalBeta(this.chalArea), ceil: fresh ? { m: fresh.bpm, e: fresh.e ?? t.bpm } : null, st: CHAL_STEP });
     if (!sz.bpm) return;
     // how often (§3.6.2): the hazard, with the whole run's lag behind the spots (g_lag) and a stalled span (g_stuck)
     const wholeRun = t.zoom && from === 0 && to === this.openEnd;
