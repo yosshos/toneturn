@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.197.1',
+    date: '2026-12-10',
+    en: ['Your pieces, recordings and take details are readable by you only, enforced on the server', 'Delete a piece, on every device', 'Wipe also clears your pieces', 'A piece whose score was missing in sync is no longer lost', 'A broken score file no longer freezes the app, and the import says what it did not read'],
+    he: ['היצירות, ההקלטות ופרטי הנגינות שלכם נקראים רק על ידכם, באכיפה בשרת', 'מחיקת יצירה, בכל המכשירים', 'איפוס מוחק גם את היצירות', 'יצירה שהתווים שלה חסרו בסנכרון כבר לא הולכת לאיבוד', 'קובץ תווים פגום כבר לא תוקע את האפליקציה, והייבוא אומר מה לא נקרא'],
+  },
+  {
     version: '0.197.0',
     date: '2026-12-10',
     en: ['Repertoire: 14 Joplin and Turpin rags plus the Joplin School of Ragtime on a new Jazz roots shelf', '35 new classical pieces and etudes, Levels 0 to 6 (Gurlitt, Koehler, Beyer, Tuerk, Bach little preludes, Schumann Album for the Young, Czerny, Heller)', '135 piece levels checked against ABRSM, Trinity, RCM and Henle', 'Toward Level N shows on Repertoire and Pieces, from your first piece', 'Each piece shows the technique in its passages, with one tap into the matching drill; drills used in your piece are marked', 'Read a real piece: a daily sight-reading passage from the library; new pieces open with Read it first', 'Pieces judge dynamics by contrast, accept ornaments and wide chords (hand span setting), and allow ritardando at phrase ends', 'No repeats option on full runs; a start tempo from your similar pieces and drills', 'Teachers can confirm a level, mark a piece learned or set strict or flexible, with a reason', 'One count-in and click rule in lessons, games and voice too'],
