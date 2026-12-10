@@ -24,8 +24,20 @@ export async function deleteStoredPiece(id: string): Promise<void> {
 /** The inline delete ask's words (My song, Pieces and the Repertoire piece page). */
 export const DELETE_ASK = {
   en: { ask: 'Delete “{name}”? Its practice goes too, on all your devices.', keep: 'Keep', del: 'Delete', open: 'Delete this piece' },
-  he: { ask: 'למחוק את „{name}”? גם האימון עליה יימחק, בכל המכשירים שלך.', keep: 'להשאיר', del: 'מחיקה', open: 'מחיקת היצירה' },
+  he: { ask: 'למחוק את „{name}”? גם האימון עליה יימחק, בכל המכשירים שלכם.', keep: 'להשאיר', del: 'מחיקה', open: 'מחיקת היצירה' },
 };
+
+/** The ask's line with the title isolated (a Latin title keeps its own order inside a Hebrew line). */
+export function DeleteAskText({ lang, name }: { lang: Lang; name: string }) {
+  const [before, after] = DELETE_ASK[lang].ask.split('{name}');
+  return (
+    <span dir="auto">
+      {before}
+      <bdi>{name}</bdi>
+      {after}
+    </span>
+  );
+}
 
 /** A piece row's progress word: "25% learned" once it rounds to 1 % or more; before that "Started" after practice,
  *  "New" before any — never "0% learned" (no discouraging zeros). */
@@ -118,7 +130,7 @@ export function OwnScoresList({ lang, pieces, onOpen }: { lang: Lang; pieces: St
           if (ask === sp.id)
             return (
               <li key={sp.id} className="ms-row ask" data-piece-ask={sp.id}>
-                <span dir="auto">{DELETE_ASK[lang].ask.replace('{name}', sp.piece.title)}</span>
+                <DeleteAskText lang={lang} name={sp.piece.title} />
                 <button className="btn ghost small" onClick={() => setAsk(null)} data-piece-keep="1">
                   {DELETE_ASK[lang].keep}
                 </button>

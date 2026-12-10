@@ -2193,6 +2193,7 @@ button.chip.on {
 .pieces .pc-name .dt-bar { max-width: 220px; }
 .pieces .pc-due { font-weight: 700; border: 1.5px solid currentColor; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 /* SPEC-AREA-MEASURE §3.12: an own piece's character tag (untagged = no class) */
+.pieces .pc-mine { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pieces .pc-tag { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 2px 12px; }
 .pieces .pc-tag-l { color: var(--ink-soft, var(--ink)); }
 .pieces .pc-tag .k-chips { margin: 0; flex-wrap: wrap; overflow: visible; }

@@ -24,7 +24,7 @@ import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
-import { DELETE_ASK, deleteStoredPiece, loadPieces, openShelfPiece } from './Pieces';
+import { DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece } from './Pieces';
 import { libraryFillsView, RepShelfTop } from './RepShelf';
 import { pieceInstOfCourse } from '../engine/repertoireArea';
 import { planProgress } from '../engine/piece/coach';
@@ -515,7 +515,7 @@ function DeleteScore({ lang, id, title, onDeleted }: { lang: 'en' | 'he'; id: st
     );
   return (
     <div className="rep-del-ask" role="group" data-rep-del-ask={id}>
-      <span dir="auto">{w.ask.replace('{name}', title)}</span>
+      <DeleteAskText lang={lang} name={title} />
       <span className="rep-del-btns">
         <button className="btn ghost small" onClick={() => setAsk(false)} data-rep-keep="1">
           {w.keep}

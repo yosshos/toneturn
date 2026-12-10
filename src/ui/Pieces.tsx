@@ -77,8 +77,8 @@ import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
 
 export { currentLibraryPiece, loadPieces, piecesDue, type StoredPiece } from '../storage/pieceStore';
-import { clearPendingScore, DELETE_ASK, deleteStoredPiece, pendingScore, pieceMark, PieceCharTag, tagPieceClass } from './ownPieces';
-export { DELETE_ASK, deleteStoredPiece, pieceMark, PieceCharTag, tagPieceClass } from './ownPieces';
+import { clearPendingScore, DELETE_ASK, DeleteAskText, deleteStoredPiece, pendingScore, pieceMark, PieceCharTag, tagPieceClass } from './ownPieces';
+export { DELETE_ASK, DeleteAskText, deleteStoredPiece, pieceMark, PieceCharTag, tagPieceClass } from './ownPieces';
 /** A session closed (owner 2026-12-07): remembered, so a copy synced from another device never reopens it. */
 const closeSession = (xs: readonly string[] | undefined, id: string): string[] => [...(xs ?? []).filter((x) => x !== id), id].slice(-40);
 
@@ -185,7 +185,7 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
 
 const TX = {
   en: {
-    title: 'Pieces', add: 'Your score', none: 'No pieces started yet.', mine: 'Your own scores and recordings are in My song.', mineGo: 'My song',
+    title: 'Pieces', add: 'Your score', none: 'No pieces started yet.', mine: 'Your own scores and recordings:', mineGo: 'My song',
     setup: 'Set up', target: 'Target tempo', chunk: 'Bars per chunk', backward: 'Start from the end', start: 'Start practicing', back: 'Back', del: 'Delete', progress: 'learned',
     bars: 'bars', tempo: '♩ =', loop: 'Fix this bar', seam: 'The join', join: 'Put it together', warm: 'Warm-up', burst: 'One burst at full tempo', spot: 'The hard spot', chunk1: 'Next part', trouble: 'The bar that keeps tripping you',
     done: 'You can play the whole piece at the target tempo.', again: 'Again', minutes: 'min today',
@@ -194,7 +194,7 @@ const TX = {
     guitarLibrary: 'Guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
   },
   he: {
-    title: 'יצירות', add: 'התווים שלכם', none: 'עוד לא התחלתם יצירה.', mine: 'התווים וההקלטות שלכם נמצאים ב״השיר שלי״.', mineGo: 'השיר שלי',
+    title: 'יצירות', add: 'התווים שלכם', none: 'עוד לא התחלתם יצירה.', mine: 'התווים וההקלטות שלכם:', mineGo: 'השיר שלי',
     setup: 'הגדרה', target: 'טמפו יעד', chunk: 'תיבות בכל קטע', backward: 'להתחיל מהסוף', start: 'להתחיל להתאמן', back: 'חזרה', del: 'מחיקה', progress: 'נלמד',
     bars: 'תיבות', tempo: '♩ =', loop: 'לתקן את התיבה הזו', seam: 'החיבור', join: 'לחבר הכול', warm: 'חימום', burst: 'פרץ אחד בטמפו המלא', spot: 'המקום הקשה', chunk1: 'החלק הבא', trouble: 'התיבה שחוזרת להכשיל',
     done: 'אתם מנגנים את כל היצירה בטמפו היעד.', again: 'שוב', minutes: 'דק׳ היום',
@@ -561,12 +561,12 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
       <ContinueList rows={continuePieces((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
       {/* SPEC-MYSONG-IMPORT P2 (owner answer 4): the learner's own scores live in My song, with its one import button */}
       {onMySong && (
-        <p className="field-hint pc-mine" data-pieces-mysong="1">
-          {tx.mine}{' '}
-          <button className="link" onClick={onMySong} data-piece-add="1">
+        <div className="pc-mine" data-pieces-mysong="1">
+          <span className="field-hint">{tx.mine}</span>
+          <button className="btn ghost small" onClick={onMySong} data-piece-add="1">
             {tx.mineGo}
           </button>
-        </p>
+        </div>
       )}
       {pieces && !pieces.some((sp) => !isImport(sp) && pieceInstrument(sp.instrument).id === instId) && <p className="field-hint">{tx.none}</p>}
       <ul className="ch-list pc-list">
@@ -576,7 +576,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
             return (
               <li key={sp.id}>
                 <div className="pc-ask" role="group" data-piece-ask={sp.id}>
-                  <span dir="auto">{DELETE_ASK[lang].ask.replace('{name}', sp.piece.title)}</span>
+                  <DeleteAskText lang={lang} name={sp.piece.title} />
                   <span className="pc-ask-btns">
                     <button className="btn ghost small" onClick={() => setAsk(null)} data-piece-keep="1">
                       {DELETE_ASK[lang].keep}
