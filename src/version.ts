@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.197.3',
+    date: '2026-12-10',
+    en: ['Challenge takes everywhere: now and then an announced faster take, one try, nothing to lose; a clean one raises your level', 'Drills: jump from a key session to the same exercise in all 12 keys, or from a topic to more in one key, and back', 'Drills: six more places where the tempo could stall are fixed; a lick that is ahead keeps climbing', 'Piece coach: earn a third part in a session, the run tempo remembers yesterday, a bar target never goes up', 'Listen to the passage tells you when it costs the reading credit; after a miss, listen to the bar as written and as played'],
+    he: ['טייקים של אתגר בכל מקום: מדי פעם טייק מהיר יותר שמוכרז מראש, ניסיון אחד בלי מה להפסיד; אתגר נקי מעלה את הרמה', 'תרגילים: מעבר ממפגש לפי סולם לאותו תרגיל בכל 12 הסולמות, או מנושא לעוד בסולם אחד, וחזרה', 'תרגילים: עוד שישה מקומות שבהם הטמפו יכול היה להיתקע תוקנו; ליק שמקדים ממשיך לטפס', 'מאמן היצירות: אפשר להרוויח חלק שלישי באימון, טמפו הריצה זוכר את אתמול, יעד של תיבה אף פעם לא עולה', 'להקשיב לקטע אומר מתי זה עולה בקרדיט הקריאה; אחרי טעות, להקשיב לתיבה כפי שכתובה וכפי שנוגנה'],
+  },
+  {
     version: '0.197.2',
     date: '2026-12-10',
     en: ['Piece coach: the tempo keeps rising on clean takes, and the new-bars target no longer moves away after a clean take', 'Piece coach: eleven more places where practice could get stuck are fixed; a miss never raises the tempo', 'My song: your pieces and My pieces are one place, with backup and restore; repeats, part picker and transpose on import', 'A short guide for adding a PDF or a photo of a score', 'Jazz roots: Carolina Shout (James P. Johnson) and the opening of Dizzy Fingers (Confrey)', 'Smaller fixes: readable Delete button, German titles in Hebrew, clearer style labels, long titles on small phones'],

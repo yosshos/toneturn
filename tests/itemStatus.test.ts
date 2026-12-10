@@ -35,7 +35,8 @@ describe('the take channel (SPEC-EAR-AND-READING §1)', () => {
   it('applyTake tallies the channel and active time; the default is page-known', () => {
     const st = applyTake(newItem(d), clean, 60, '2026-11-20T10:00:00Z', undefined, { channel: 'ear-fresh', activeMs: 9000 }).state;
     // SPEC-BADGES §1.1: the channel also keeps the date its clean count first reached 1
-    expect(st.channels?.['ear-fresh']).toEqual({ n: 1, clean: 1, best: 60, at: '2026-11-20T10:00:00Z' });
+    // SPEC-PROGRESS-MODEL §3A.2 row 2 (2026-12-10): the first fresh by-ear take is kept too (when, verdict, tempo)
+    expect(st.channels?.['ear-fresh']).toEqual({ n: 1, clean: 1, best: 60, at: '2026-11-20T10:00:00Z', t0: '2026-11-20T10:00:00Z', c0: true, b0: 60 });
     expect(st.activeMs).toBe(9000);
     const st2 = applyTake(st, clean, 62, '2026-11-20T10:01:00Z').state;
     expect(st2.channels?.['page-known']?.n).toBe(1);
