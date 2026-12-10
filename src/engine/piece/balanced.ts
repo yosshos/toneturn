@@ -10,7 +10,8 @@
 //   - balancedDay: a new day (forgetting, the session's caps, the learner's pace);
 //   - balancedFree / balancedSkipFree / balancedDefer: the untimed pass, its skip, and "after one run";
 //   - balancedGate: what opens the next part or raises the run tempo (the take screen's one condition line, 2026-12-09).
-// The classic coach (coach.ts) still runs a done piece's review runs and a backward-chaining plan.
+// A learned (done) piece is the loop's review state (SPEC-PRACTICE-LOOP P5): its spaced review run is scheduled by `maint`
+// and its evidence lands here (balancedReview). The classic coach (coach.ts) still runs a backward-chaining plan.
 
 import type { Piece } from './score';
 import { canonOf } from '../practice/material';
@@ -51,8 +52,20 @@ export function chalWindows(p: Piece, target: number): [number, number, number, 
 /** The scheduler state of a plan, or null when the classic coach runs it (done, backward chaining, or not adopted). */
 export const isBalanced = (s: PlanState): boolean => !!s.bps && !s.done && !s.backward;
 
+/** A plan still carrying a classic coach's session field (SPEC-PRACTICE-LOOP §7). */
+export const hasClassic = (s: PlanState): boolean =>
+  !!(s.warm?.length || s.troubleQueue?.length || s.loop || s.burst || s.focus || s.spot || (s.trouble && Object.keys(s.trouble).length) || s.upsInRow || s.repsOnCursor || s.totalUps);
+/** The plan without the classic coach's session fields (the scheduler is their one source of truth; the trouble memory is
+ *  derived from the log, coach.troubleOf). Pure. */
+export function dropClassic(s: PlanState): PlanState {
+  const out: PlanState = { ...s, warm: [], loop: null, focus: null, burst: null, troubleQueue: [], upsInRow: 0, repsOnCursor: 0, totalUps: 0 };
+  delete out.spot;
+  delete out.trouble;
+  return out;
+}
+
 /**
- * Give a plan its scheduler (a no-op for a plan that has one, a done piece, or backward chaining). `item`: the learner-rate
+ * Give a plan its scheduler (a no-op for a plan that has one, or backward chaining). `item`: the learner-rate
  * element prefix (e.g. `piece:<id>`).
  */
 export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanState {
@@ -60,6 +73,9 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
   let s = withFloors(s0, p);
   // a teacher's "no challenges" for this piece (SPEC-PRACTICE-LOOP §3.6.8, Q12) travels with the plan into the scheduler
   if (s.bps && !!s.bps.noChal !== !!s.noChal) s = { ...s, bps: { ...s.bps, noChal: !!s.noChal } };
+  // SPEC-PRACTICE-LOOP P5 (§7, no two layers): a stored plan on the scheduler drops the classic coach's session fields it
+  // may still carry (a warm-up queue, the trouble queue and memory, a loop, a burst, a focus, the spot, the step counters)
+  if (s.bps && hasClassic(s)) s = dropClassic(s);
   if (s.bps) {
     const old0 = reviveBps(s.bps);
     const old = s.barFloor && (!old0.floor || old0.floor.length !== s.barFloor.length || old0.floor.some((x, b) => x !== s.barFloor![b])) ? { ...old0, floor: [...s.barFloor] } : old0;
@@ -69,7 +85,9 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
     // the units that opened with it are open on the screens too
     return bps === old0 ? (s === s0 ? s : { ...s, bps }) : bps === old ? { ...s, bps } : syncChunks({ ...s, bps, chunks: s.chunks.map((c) => ({ ...c, recent: [...c.recent] })) });
   }
-  if (s.done || s.backward) return s;
+  // (a learned piece is adopted too — its review runs are evidence in the one scheduler state, SPEC-PRACTICE-LOOP P5; a
+  //  backward-chaining plan stays with the classic coach until the loop has the opening order from the end)
+  if (s.backward) return s;
   const base = bases(s);
   if (!base.length) return s;
   const units = base.map((c) => ({ from: c.from, to: c.to }));
@@ -166,8 +184,8 @@ export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanStat
   if (!seeded) st.takeNo = 0;
   st.sess = { ...st.sess, budget: BALANCED_SESSION_SEC };
   // the classic coach's moves are left behind (the fixed warm-up, the spot machine, the focus)
-  const out: PlanState = { ...s, bps: st, warm: [], loop: null, focus: null, burst: null, troubleQueue: [] };
-  delete out.spot;
+  // (and the trouble memory, read once above into the estimates: on the scheduler it is derived from the log)
+  const out: PlanState = dropClassic({ ...s, bps: st });
   // the first day: the session opens (the scheduler's startSession: forgetting since the last take; later passes of the
   // open bars open with them)
   const eng = engineOf(cloneBps(st) as Stored);
@@ -293,8 +311,8 @@ function ensureChunk(s: PlanState, id: string, kind: Task['kind'], from: number,
 
 /**
  * SPEC-PRACTICE-LOOP §5.3: the bars a take plays are all a copy of earlier material (a repeat's later pass, a written-out
- * copy): the originals (`from-to`), the first time this session only — the reason line names them once ("(same as bars
- * 17–18)"). Null otherwise.
+ * copy): the originals (`from-to`, contiguous), the first time this session only — the reason line names them once
+ * ("(same as bars 17–18)"). Null otherwise.
  */
 export function copyOfSpan(st: Pick<BpsState, 'canon' | 'sess'>, from: number, to: number): [number, number] | null {
   const cn = st.canon;
@@ -455,6 +473,20 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
 }
 
 /**
+ * The review state's run on a learned piece (SPEC-PRACTICE-LOOP §1.2 review, P5): its evidence lands in the one scheduler
+ * state (in context, every bar of the run), and the session's clock runs. The schedule (`maint`) is the caller's. Mutates
+ * `s` (a clone).
+ */
+export function balancedReview(s: PlanState, task: Task, res: RepResult, clean: boolean): void {
+  if (!s.bps) return;
+  const st = cloneBps(s.bps) as Stored;
+  const dur = durOf(st, task.from, task.to, task.tempo);
+  engineOf(st).observe({ from: task.from, to: task.to, bpm: task.tempo, ctx: true }, outcomeOf(st, task, res, clean, dur));
+  st.sess = { ...st.sess, elapsed: st.sess.elapsed + dur };
+  s.bps = st;
+}
+
+/**
  * A new session on a balanced plan (mutates `s`, a clone): the last session closes, forgetting, the new session's caps and
  * pace. `roll` (owner 2026-12-09, sessions not days): the calendar day changed inside one session (no 2 h gap) — forgetting
  * only, the session goes on. The closing session counts toward the balancing wait only when it qualifies (sessionsAdapter).
@@ -471,12 +503,12 @@ export function balancedDay(s: PlanState, day: string, o: { pace?: number; sessi
   }
   eng.endSession(closingQualifies(s));
   eng.startSession(Number.isFinite(d) ? d : st.day + 1, o.sessionSec ?? BALANCED_SESSION_SEC);
-  s.warm = [];
-  s.loop = null;
-  s.focus = null;
-  s.burst = null;
-  s.troubleQueue = [];
-  delete s.spot;
+  // (a plan on the scheduler carries no classic session fields: adoptBalanced drops them, SPEC-PRACTICE-LOOP P5)
+  if (hasClassic(s)) {
+    Object.assign(s, dropClassic(s));
+    delete s.spot;
+    delete s.trouble;
+  }
   syncChunks(s);
 }
 
@@ -561,18 +593,28 @@ export function balancedGate(s: PlanState): BpsGate | null {
 }
 
 /**
- * "Practise these bars" (the summary's choice) on a balanced plan: the segments holding them come first — the current visit
- * ends, they open the session the way a spot parked yesterday does (pure).
+ * "Practise these bars" (the learner's choice) on a balanced plan — SPEC-PRACTICE-LOOP P5: the scheduler visits exactly
+ * those spans next, one visit each, in order (Bps.choose: a spot the learner chose, at the bars' own climb ask; its takes
+ * are evidence in the same scheduler state). `untimed`: bars that go without the click first. Pure; a plan off the
+ * scheduler, or nothing open among the spans, is returned as it is.
+ *
+ * (Before P5 the units holding the bars were flagged "parked yesterday": the whole 4-bar unit came, under the line "first,
+ * as planned — sleep helps", and a bar in a repeat's later pass or a written-out copy — half the Minuet's played bars — was
+ * no open segment at all, so the choice was dropped and the session went on with its own pick.)
  */
-export function balancedFirst(s0: PlanState, bars: number[]): PlanState {
-  if (!isBalanced(s0) || !bars.length) return s0;
+export function balancedChoose(s0: PlanState, spans: readonly [number, number][], untimed: readonly number[] = []): PlanState {
+  if (!isBalanced(s0) || !spans.length) return s0;
   const st = cloneBps(s0.bps!);
   const eng = engineOf(st);
-  const segs = eng.openSegs().filter((sg) => sg.kind === 'unit' && bars.some((b) => b >= sg.from && b <= sg.to));
-  for (const sg of segs) if (!st.parkedTomorrow.includes(sg.id)) st.parkedTomorrow.push(sg.id);
-  st.sess = { ...st.sess, visit: null, queue: [], prevSeg: '', firstVisitDone: false, parked: st.sess.parked.filter((x) => !segs.some((sg) => sg.id === x)) };
+  if (!eng.choose(spans, untimed)) return s0;
+  // the first chosen visit starts now (stored): its untimed pass is the visit's own (recordSpotFree reads it)
+  eng.next(remaining(st));
   return { ...s0, bps: st };
 }
+/** The summary's weak bars as spans: each bar with its entry bar before it (one beat of lead-in, as a spot plays). */
+export const chosenSpans = (bars: readonly number[]): [number, number][] => bars.map((b) => [Math.max(0, b - 1), b] as [number, number]);
+/** "Practise these bars" from the summary's weak bars (each with its entry bar). */
+export const balancedFirst = (s0: PlanState, bars: number[], untimed: readonly number[] = []): PlanState => balancedChoose(s0, chosenSpans(bars), untimed);
 
 /** The learner's pace on a balanced plan (pure; other plans as they are). */
 export function withPace(s: PlanState, pace: number): PlanState {

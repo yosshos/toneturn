@@ -134,7 +134,10 @@ describe('written bars: the scheduler (synthetic minuet, A ×2, B ×2)', () => {
     expect(m[8]).toBe(m[0]);
     expect(m[0]).toBeGreaterThan(0);
     expect(playableOf(m, w)).toBeCloseTo(4 / 16);
-    const t = troubleBars({ ...s, trouble: { 1: { fails: 3, clean: 0, days: ['d1', 'd2'] }, 9: { fails: 2, clean: 0, days: ['d1', 'd2'] } } });
+    // (on the scheduler the trouble memory is derived from the log, SPEC-PRACTICE-LOOP P5: bar 1 and its 2nd pass, bar 9,
+    //  missed on two days)
+    const miss = (day: string, bar: number) => ({ at: `${day}T10:00:00.000Z`, chunk: s.chunks[0].id, tempo: 60, acc: 0.5, clean: false, bar, from: bar - 1, to: bar });
+    const t = troubleBars({ ...s, log: [miss('2026-12-01', 1), miss('2026-12-02', 1), miss('2026-12-01', 9), miss('2026-12-02', 9)] });
     expect(t).toEqual([1]);
   });
 });

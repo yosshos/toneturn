@@ -364,6 +364,8 @@ interface BpsSession {
   /** SPEC-PRACTICE-LOOP §5.3: the canonical spans (`from-to`, the originals) whose copy the reason line has named this
    *  session — "(same as bars 17–18)" is said the first time a copy is played in a session only. */
   copyNoted?: string[];
+  /** "Practise these bars" (Bps.choose): the learner's chosen spans still to visit, in order (`free`: untimed first). */
+  chosen?: { from: number; to: number; free?: boolean }[];
 }
 /** One block's run ladder this session (BpsSession.ladder). */
 export interface RunLadder {
@@ -565,6 +567,7 @@ export function cloneBps(s: BpsState): BpsState {
       ...(s.sess.vMin ? { vMin: { ...s.sess.vMin } } : {}),
       ladder: Object.fromEntries(Object.entries(s.sess.ladder ?? {}).map(([k, v]) => [k, { ...v }])),
       ...(s.sess.copyNoted ? { copyNoted: [...s.sess.copyNoted] } : {}),
+      ...(s.sess.chosen ? { chosen: s.sess.chosen.map((c) => ({ ...c })) } : {}),
     },
     stats: { ...s.stats, refreshBefore: [...s.stats.refreshBefore], refreshAfter: [...s.stats.refreshAfter] },
     cold: Object.fromEntries(Object.entries(s.cold).map(([k, v]) => [k, { ...v }])),
@@ -1272,6 +1275,18 @@ export class Bps {
   next(remaining: number): BpsTake {
     const s = this.s;
     if (s.queue.length) return s.queue[0];
+    // the learner's chosen bars ("Practise these bars", choose): each span a visit of its own, before the coach's pick
+    if (!s.visit && s.chosen?.length) {
+      // (an opening already due opens first — "New bars: now" stays true — and its bars wait for the next pick)
+      this.maybeOpen();
+      const [c, ...rest] = s.chosen;
+      s.chosen = rest;
+      // (the segment is the canonical one when the bars are a copy of one passage — the visit plays the printed bars)
+      const ca = this.c(c.from);
+      const cz = this.c(c.to);
+      const v = this.startVisit(cz - ca === c.to - c.from ? this.segOver(ca, cz) : this.segOver(c.from, c.to));
+      s.visit = { ...v, from: c.from, to: c.to, why: 'chosen', freeLeft: !!c.free };
+    }
     // every session ends on a likely success: a zoom-out when time is short and none was played lately
     if (this.cfg.zoom && remaining < 60 && s.sinceZoom >= 5 && !s.visit) {
       const seg = s.prevSeg ? this.segs.find((x) => x.id === s.prevSeg)! : this.segs[0];
@@ -1361,6 +1376,30 @@ export class Bps {
     const z = this.zoomTake(v.from, v.to, v.seg, 'deferred');
     if (!z) return false;
     s.queue.push(z);
+    return true;
+  }
+  /**
+   * "Practise these bars" (SPEC-PRACTICE-LOOP P5; the session summary's choice): the learner's chosen spans (played bar
+   * indexes, each from..to) come first, in order, each a visit of its own — a spot the learner chose, asked at those bars'
+   * own climb point, with the visit's miss rules, and its takes evidence on the same bars' estimates like any other. The
+   * visit now open ends and the queued runs wait (they are planned again after). Bars past the open part are left out (a
+   * repeat's later pass or a written-out copy of open material is open: its evidence is its original's). `untimed`: bars
+   * that go without the click first (where the learner stopped). False when no span is left.
+   */
+  choose(spans: readonly [number, number][], untimed: readonly number[] = []): boolean {
+    const end = this.openEnd;
+    const ok: { from: number; to: number; free?: boolean }[] = [];
+    for (const [a0, b0] of spans) {
+      const a = Math.max(0, Math.min(a0, b0));
+      const b = Math.min(end, Math.max(a0, b0));
+      if (a > b) continue;
+      ok.push({ from: a, to: b, ...(untimed.some((x) => x >= a && x <= b) ? { free: true } : {}) });
+    }
+    if (!ok.length) return false;
+    const s = this.s;
+    s.visit = null;
+    s.queue = [];
+    s.chosen = ok;
     return true;
   }
   /** Skip the untimed offer (one tap): the timed visit at once. */

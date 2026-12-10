@@ -465,7 +465,8 @@ export function practiseFirst(plan: PlanState, flow: FlowState, bars: number[], 
   const slow: Record<string, number> = {};
   for (const b of slowFirst) if (bars.includes(b)) slow[b] = RUBATO_PASSES;
   // (the player's own choice comes before the coach's trouble spot; a balanced plan: those segments open the session)
-  if (isBalanced(plan)) return { plan: balancedFirst(plan, bars), flow: { ...stopMemory(flow), slow } };
+  // (on the scheduler the untimed passes are the chosen visit's own: SPEC-PRACTICE-LOOP P5, Bps.choose)
+  if (isBalanced(plan)) return { plan: balancedFirst(plan, bars, slowFirst.filter((b) => bars.includes(b))), flow: stopMemory(flow) };
   return { plan: { ...plan, warm: [], troubleQueue: bars, spot: null }, flow: { ...stopMemory(flow), slow } };
 }
 export const stopMemory = (flow: FlowState): FlowState => ({ ...flow, memory: { ...(flow.memory.earned ? { earned: flow.memory.earned } : {}) } });
