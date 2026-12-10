@@ -82,9 +82,13 @@ export function EncoreRun({
   const cal = calOf(settings);
   const local = useRef<Record<string, ItemState>>({});
   const all = (): Record<string, ItemState> => ({ ...items, ...local.current });
-  const drill0: Drill = phraseDrill(l, keyPc, hand, { inst, startBpm: keyStartBpm(l, all(), keyPc, inst, hand), band: planOf(l).band });
-  // sung: the course's pass band at the phrase's own rating (passCents: 65 ¢ below 1300, 60 ¢ from 1300) — sungPitch.ts
-  const drill: Drill = inst === 'voice' ? { ...drill0, sungTolCents: passCents(badge(l, 'voice').D) } : drill0;
+  // key k's phrase drill (the one builder: this key's and the next key's preview)
+  const drillOf = (k: number): Drill => {
+    const d0 = phraseDrill(l, k, hand, { inst, startBpm: keyStartBpm(l, all(), k, inst, hand), band: planOf(l).band });
+    // sung: the course's pass band at the phrase's own rating (passCents: 65 ¢ below 1300, 60 ¢ from 1300) — sungPitch.ts
+    return inst === 'voice' ? { ...d0, sungTolCents: passCents(badge(l, 'voice').D) } : d0;
+  };
+  const drill: Drill = drillOf(keyPc);
   const stateOf = () => local.current[drill.itemId] ?? items[drill.itemId] ?? newItem(drill);
   const plan = planOf(l);
   const [bpm, setBpm] = useState(() => Math.max(drill.startBpm, Math.min(plan.goalBpm, stateOf().goalBpm || drill.startBpm)));
@@ -203,8 +207,7 @@ export function EncoreRun({
   const ahead = sv.ahead
     ? (() => {
         const k = sv.item;
-        const d0 = phraseDrill(l, k, hand, { inst, startBpm: keyStartBpm(l, all(), k, inst, hand), band: planOf(l).band });
-        const d: Drill = inst === 'voice' ? { ...d0, sungTolCents: passCents(badge(l, 'voice').D) } : d0;
+        const d = drillOf(k);
         const st = local.current[d.itemId] ?? items[d.itemId] ?? newItem(d);
         const stg = keyStage(l, all(), k, inst, hand, phraseHasQuarters(d));
         return { key: k, drill: stg === 'quarters' ? phraseQuartersDrill(d) : d, stage: stg, bpm: stg === 'quarters' ? QUARTERS_BPM : Math.max(d.startBpm, Math.min(plan.goalBpm, st.goalBpm || d.startBpm)) };
