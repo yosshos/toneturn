@@ -1044,7 +1044,11 @@ export class Bps {
     // a missed run is never asked faster the next time, and each further miss in a row steps it down (owner 2026-12-10
     // sweep: the reference is the block's lower-quartile bar, so a run that broke on its two weakest bars was asked
     // faster after each miss — ♩86, 87, 89, 91, all missed; memory "miss drop by severity")
-    if (lad && (lad.miss ?? 0) > 0) u = Math.min(u, Math.log(lad.bpm / this.st.target) - this.cfg.runStep * ((lad.miss ?? 1) - 1));
+    // Carried across sessions (owner 2026-12-10, approved: BpsState.runMiss): the block's first run of a session whose
+    // last run of it missed is asked where the in-session rule would have asked it — a day starts where the runs were
+    // last clean, never above yesterday's missed runs.
+    const lm = lad ? lad : this.cfg.runStep > 0 ? this.st.runMiss?.[`${blk[0]}-${blk[1]}`] : undefined;
+    if (lm && (lm.miss ?? 0) > 0) u = Math.min(u, Math.log(lm.bpm / this.st.target) - this.cfg.runStep * ((lm.miss ?? 1) - 1));
     return this.bpm(u, blk[0], blk[1]);
   }
   /** The take's ♩: never under the musical floor of its bars (BpsState.floor; owner 2026-12-09), nor over the target. */
@@ -1228,7 +1232,19 @@ export class Bps {
         // the run ladder of this block, and the carry rule's clean runs over the lagging bars
         const key = `${t.from}-${t.to}`;
         const lad = s.ladder?.[key];
-        s.ladder = { ...(s.ladder ?? {}), [key]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0, miss: o.clean ? 0 : (lad?.miss ?? 0) + 1 } };
+        // the misses in a row go on from an earlier session's (the carried step-down) on this block's first run today
+        const miss = o.clean ? 0 : (lad ? (lad.miss ?? 0) : (st.runMiss?.[key]?.miss ?? 0)) + 1;
+        s.ladder = { ...(s.ladder ?? {}), [key]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0, miss } };
+        // the step-down kept across sessions (owner 2026-12-10, approved): a clean run clears it
+        if (this.cfg.runStep > 0) {
+          const rm = { ...(st.runMiss ?? {}) };
+          delete rm[key];
+          if (miss > 0) rm[key] = { bpm: t.bpm, miss };
+          const keys = Object.keys(rm);
+          if (keys.length > 24) delete rm[keys[0]];
+          if (Object.keys(rm).length) st.runMiss = rm;
+          else delete st.runMiss;
+        }
         const lag = this.laggingBars(this.balRef(), true);
         const inRun = this.writtenIn(t.from, t.to);
         if (lag.length && lag.every((b) => inRun.includes(b))) st.lagRuns = o.clean ? (st.lagRuns ?? 0) + 1 : 0;

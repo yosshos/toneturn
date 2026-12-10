@@ -93,6 +93,8 @@ export interface RunOut {
   units: number;
   /** Parts opened past the session's newMax (earned). */
   earned: number;
+  /** First runs of a session checked against an earlier session's missed run of the same bars (I7). */
+  carried: number;
 }
 
 const gNum = (g: BpsGate): string => JSON.stringify(g);
@@ -109,10 +111,12 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
   const floorMax = Math.max(...(plan.barFloor ?? [30]));
   const c: Ctx = { piece, target, notes, beats, hard, rng, profile, ceiling: Math.max(Math.round(0.85 * target), floorMax + 3), prevBest: 0, sessBest: 0, sessTakes: 0, session: 0 };
   const V: Violation[] = [];
-  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0 };
+  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0 };
   const bad = (inv: string, take: number, msg: string) => {
     if (V.filter((v) => v.inv === inv).length < 3) V.push({ inv, piece: id, profile, session: c.session, take, msg: `${msg} [seed ${seed}]` });
   };
+  // I7 bookkeeping: per run block, its last run (tempo, clean, session) — kept across sessions
+  const lastRun = new Map<string, { tempo: number; clean: boolean; session: number }>();
   const gaps = profile === 'returning' ? [0, 1, 3, 1, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2] : Array(60).fill(1);
   let day = 0;
   let clock = Date.UTC(2026, 11, 10, 8, 0, 0);
@@ -138,6 +142,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     let missRun = { key: '', n: 0, tempo: 0 };
     let pendingOpenNow = false;
     let pendingTempoNext: number | null = null;
+    const ranToday = new Set<string>();
     while (secs < budget) {
       if (!isBalanced(plan)) break;
       const g0 = balancedGate(plan)!;
@@ -156,6 +161,18 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       if (pendingTempoNext !== null && !untimed && t.bps?.zoom && t.from === 0 && t.to === plan.bps!.units[plan.bps!.units.length - 1].to) {
         if (t.tempo !== pendingTempoNext) bad('I5', take, `the line said the next run is at ♩${pendingTempoNext}, the run asked ♩${t.tempo}`);
         pendingTempoNext = null;
+      }
+      // I7: the step-down is carried: a block's first run of a session is never above an earlier session's missed run of it
+      if (!untimed && t.bps?.zoom && !ranToday.has(key)) {
+        const lr = lastRun.get(key);
+        if (lr && !lr.clean && lr.session < si) {
+          out.carried++;
+          if (t.tempo > lr.tempo) bad('I7', take, `bars ${key}: the last run (session ${lr.session + 1}) missed at ♩${lr.tempo}, the first run today asked ♩${t.tempo}`);
+        }
+      }
+      if (!untimed && t.bps?.zoom) {
+        ranToday.add(key);
+        lastRun.set(key, { tempo: t.tempo, clean, session: si });
       }
       // I4: the ask after a miss on this passage
       if (!untimed) {
@@ -343,12 +360,14 @@ describe('the piece coach never stalls (principle sweep)', async () => {
   const all: Violation[] = [];
   const reach: { id: string; units: number; bound: number; at: number | null }[] = [];
   let earned = 0;
+  let carried = 0;
   for (const { it: item, p } of pieces) {
     const target = libraryTarget(item, p);
     for (const prof of PROFILES) for (let k = 0; k < SEEDS; k++) {
       const r = runLearner(item.id, p, target, prof, 20261210 + item.id.length * 31 + PROFILES.indexOf(prof) + 7919 * k, { sessions: 5 });
       all.push(...r.violations);
       earned += r.earned;
+      carried += r.carried;
       if (PRINT) console.log(`${item.id} L${item.level} ${prof} seed ${20261210 + item.id.length * 31 + PROFILES.indexOf(prof) + 7919 * k}: takes ${r.takes}, opened ${r.opened}/${r.units}, top run ♩${r.topRun}/${target}, violations ${r.violations.map((v) => v.inv).join(',')}`);
     }
     const plan0 = adoptBalanced(initPlan(p, { target }, '2026-12-10'), p, 'x');
@@ -372,6 +391,11 @@ describe('the piece coach never stalls (principle sweep)', async () => {
     expect(of('I6')).toEqual([]);
     if (PRINT) console.log(`earned parts in the sweep: ${earned}`);
     expect(earned).toBeGreaterThan(0);
+  });
+  it('I7: a session’s first run of a block is never above an earlier session’s missed run of it (the step-down is carried)', () => {
+    expect(of('I7')).toEqual([]);
+    if (PRINT) console.log(`first runs after a missed run the session before: ${carried}`);
+    expect(carried).toBeGreaterThan(0);
   });
 });
 
