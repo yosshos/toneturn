@@ -32,10 +32,11 @@ import type { LibraryItem } from '../src/engine/library/schema';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
 import type { Piece } from '../src/engine/piece/score';
 import { initPlan, nextTask, recordRep, recordSpotFree, repClean, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
-import { adoptBalanced, balancedGate, isBalanced } from '../src/engine/piece/balanced';
+import { adoptBalanced, balancedGate, canonMigrate, isBalanced } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps, type BpsGate } from '../src/engine/piece/bps';
 import { gateLine } from '../src/ui/Pieces';
 import { mulberry32, type Rng } from '../src/engine/measure/sim/prng';
+import { barKeys, canonOf } from '../src/engine/practice/material';
 
 export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning';
 const K = BPS_TUNED.spotExit + 1 + BPS_TUNED.runStreak;
@@ -114,6 +115,9 @@ export interface RunOut {
   /** Sessions with learned material and no challenge (I10: the 'clean' profile must have none). */
   noChal: number[];
   chalSessions: number;
+  /** I13: takes that covered a copy bar (its canonical estimate must move), and copy units opened for free. */
+  copyTakes: number;
+  copyOpens: number;
 }
 
 const gNum = (g: BpsGate): string => JSON.stringify(g);
@@ -130,10 +134,22 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
   const floorMax = Math.max(...(plan.barFloor ?? [30]));
   const c: Ctx = { piece, target, notes, beats, hard, rng, profile, ceiling: Math.max(Math.round(0.85 * target), floorMax + 3), prevBest: 0, sessBest: 0, sessTakes: 0, session: 0 };
   const V: Violation[] = [];
-  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0, needChecks: 0, chalClean: 0, chalMissed: 0, noChal: [], chalSessions: 0 };
+  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0, needChecks: 0, chalClean: 0, chalMissed: 0, noChal: [], chalSessions: 0, copyTakes: 0, copyOpens: 0 };
   const bad = (inv: string, take: number, msg: string) => {
     if (V.filter((v) => v.inv === inv).length < 3) V.push({ inv, piece: id, profile, session: c.session, take, msg: `${msg} [seed ${seed}]` });
   };
+  // I13 (b): no two estimates for one matKey — every bar with the same material reads one estimate
+  {
+    const eng = Bps.of(plan.bps!, BPS_TUNED);
+    const keys = barKeys(piece);
+    const firstOf = new Map<string, number>();
+    keys.forEach((k, b) => {
+      if (!piece.notes.some((n) => n.bar === b)) return;
+      const a = firstOf.get(k);
+      if (a === undefined) firstOf.set(k, b);
+      else if (eng.E(a) !== eng.E(b)) bad('I13', 0, `bars ${a + 1} and ${b + 1} are the same material with two estimates`);
+    });
+  }
   // I7 bookkeeping: per run block, its last run (tempo, clean, session) — kept across sessions
   const lastRun = new Map<string, { tempo: number; clean: boolean; session: number }>();
   // I8 bookkeeping: per bar, the lowest 'bar' need shown since the last opening (all of it, and up to the session before)
@@ -243,6 +259,11 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
         const atFloorBar = t.from === t.to && t.tempo <= (plan.barFloor?.[t.from] ?? 0);
         if (missRun.key === key && missRun.n >= 2 && t.tempo >= missRun.tempo && !atFloorBar) bad('I4', take, `bars ${key}: ${missRun.n} misses in a row at ♩${missRun.tempo}, asked again at ♩${t.tempo}`);
       }
+      // I13 (a): a copy segment never gets a visit of its own; (c) the canonical estimate of a copy bar the take plays
+      const eng0 = Bps.of(plan.bps!, BPS_TUNED);
+      if (!t.bps?.zoom && !chal && eng0.segs.find((sg) => sg.id === t.bps?.seg)?.copy) bad('I13', take, `a visit of its own on copy material: ${t.bps?.seg} (bars ${key})`);
+      const copyBars = [...new Set(Array.from({ length: t.to - t.from + 1 }, (_, i) => t.from + i).filter((b) => eng0.c(b) !== b).map((b) => eng0.c(b)))];
+      const copyEst0 = copyBars.map((b) => ({ ...plan.bps!.est[b] }));
       // play it
       const now = new Date(clock);
       let beatsN = 0;
@@ -253,12 +274,45 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       take++;
       out.takes++;
       if (untimed) plan = recordSpotFree(plan, { acc: res.acc }).state;
-      else plan = recordRep(plan, t, res, now).state;
+      else {
+        const r = recordRep(plan, t, res, now);
+        plan = r.state;
+        // I13 (a): the "new bars" event never names copy material
+        if (isBalanced(plan)) {
+          const e1 = Bps.of(plan.bps!, BPS_TUNED);
+          const base = plan.order.map((x) => plan.chunks.find((ch) => ch.id === x)!).sort((a, b) => a.from - b.from);
+          for (const ev of r.events) if (ev.k === 'newChunk') {
+            const i = base.findIndex((ch) => ch.id === ev.chunk);
+            if (i >= 0 && e1.isCopyUnit(i)) bad('I13', take, `"new bars" for copy material (unit ${i}, bars ${base[i].from + 1}–${base[i].to + 1})`);
+          }
+        }
+      }
       if (!untimed) {
         c.sessTakes++;
         if (clean) c.sessBest = Math.max(c.sessBest, t.tempo);
       }
       if (!isBalanced(plan)) break;
+      {
+        const e1 = Bps.of(plan.bps!, BPS_TUNED);
+        const st1 = plan.bps!;
+        // I13 (a): copy units right after the open part are open (they open with their originals, at once)
+        if (st1.opened < st1.units.length && e1.isCopyUnit(st1.opened)) bad('I13', take, `unit ${st1.opened} (bars ${st1.units[st1.opened].from + 1}–${st1.units[st1.opened].to + 1}) is copy material of open bars and still locked`);
+        // ... and never count toward the session's new parts
+        let real = 0;
+        for (let i = opened0; i < st1.opened; i++) if (!e1.isCopyUnit(i)) real++;
+        let copies = 0;
+        for (let i = opened0; i < st1.opened; i++) if (e1.isCopyUnit(i)) copies++;
+        out.copyOpens += copies;
+        if (st1.sess.openedThisSession - sessOpened0 !== real) bad('I13', take, `${st1.opened - opened0} units opened (${real} new material), the session counted ${st1.sess.openedThisSession - sessOpened0}`);
+        // I13 (c): a timed take over a copy moves its canonical estimate
+        if (!untimed && !(chal && !clean) && copyBars.length) {
+          out.copyTakes++;
+          copyBars.forEach((b, i) => {
+            const e = st1.est[b];
+            if (e.mu === copyEst0[i].mu && e.v === copyEst0[i].v) bad('I13', take, `bars ${key} played copy material of bar ${b + 1}; its estimate did not move`);
+          });
+        }
+      }
       if (chal) {
         if (clean) {
           out.chalClean++;
@@ -334,7 +388,9 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
           const broke = Object.keys(res.barErrors ?? {}).map(Number);
           for (const k of [...chalFloor.keys()]) {
             const [a, z] = k.split('-').map(Number);
-            if (k === key || broke.some((b) => b >= a && b <= z)) chalFloor.delete(k);
+            // (a broken copy of a bar is evidence against the bar: one material, one estimate — practice/material.ts)
+            const inK = (b: number) => { for (let x = a; x <= z; x++) if (cw(x) === cw(b)) return true; return false; };
+            if (k === key || broke.some(inK)) chalFloor.delete(k);
           }
           const was = missAt.get(key);
           missAt.set(key, { tempo: Math.min(was?.tempo ?? Infinity, t.tempo), bars: [...new Set([...(was?.bars ?? []), ...Object.keys(res.barErrors ?? {}).map(Number)])] });
@@ -468,6 +524,8 @@ describe('the piece coach never stalls (principle sweep)', async () => {
   let needChecks = 0;
   let chalClean = 0;
   let chalMissed = 0;
+  let copyTakes = 0;
+  let copyOpens = 0;
   const noChal: string[] = [];
   for (const { it: item, p } of pieces) {
     const target = libraryTarget(item, p);
@@ -479,6 +537,8 @@ describe('the piece coach never stalls (principle sweep)', async () => {
       needChecks += r.needChecks;
       chalClean += r.chalClean;
       chalMissed += r.chalMissed;
+      copyTakes += r.copyTakes;
+      copyOpens += r.copyOpens;
       if (prof === 'clean' && r.noChal.length) noChal.push(`${item.id}: sessions ${r.noChal.map((x) => x + 1).join(', ')} had learned material and no challenge`);
       if (PRINT) console.log(`${item.id} L${item.level} ${prof} seed ${20261210 + item.id.length * 31 + PROFILES.indexOf(prof) + 7919 * k}: takes ${r.takes}, opened ${r.opened}/${r.units}, top run ♩${r.topRun}/${target}, violations ${r.violations.map((v) => v.inv).join(',')}`);
     }
@@ -516,6 +576,12 @@ describe('the piece coach never stalls (principle sweep)', async () => {
     expect(chalMissed).toBeGreaterThan(0);
   });
   it('I10: a learner who always passes gets a challenge in every 15+ minute session with learned material', () => expect(noChal).toEqual([]));
+  it('I13: identical material is never re-earned (copies open with their originals, never a visit or a new part of their own, one estimate, moved by every take over it)', () => {
+    expect(of('I13')).toEqual([]);
+    if (PRINT) console.log(`takes over copy material: ${copyTakes}; copy units opened for free: ${copyOpens}`);
+    expect(copyTakes).toBeGreaterThan(0);
+    expect(copyOpens).toBeGreaterThan(0);
+  });
   it('I8: a bar’s need on the new-bars line never rises from one session to the next', () => {
     expect(of('I8')).toEqual([]);
     if (PRINT) console.log(`'bar' lines after an earlier session's need for the same bar: ${needChecks}`);
@@ -582,5 +648,129 @@ describe('replay: the owner’s In May morning (24 takes at ♩77)', async () =>
     }
     if (PRINT) console.log(`In May after the morning: ${asked.map((x) => `♩${x}`).join(' ')}`);
     expect(Math.max(...asked)).toBeGreaterThan(77);
+  });
+});
+
+// SPEC-PRACTICE-LOOP P1 (§5): Behr "In May" has no repeat sign, yet 20 of its 32 bars are literal copies (the owner's list
+// of 2026-12-10). One material map (practice/material.ts canonOf) replaces the repeat-sign map for learning: the copies
+// share their originals' evidence and open with them, so 5 openings do instead of 8. Old stored plans migrate on read
+// (BpsState.canonV), pooling estimates conservatively.
+describe('In May 2026-12-10: identical material (I13) and the plan migration', async () => {
+  const item = LIB.find((x) => x.id === 'behr-in-may')!;
+  const p = await loadLibraryPiece(item);
+  const target = libraryTarget(item, p);
+  const adopt = () => adoptBalanced(initPlan(p, { target }, '2026-12-10'), p, 'piece:lib:behr-in-may');
+  it('the owner’s list: 20 of 32 bars are copies; units 8–11, 20–23 and 24–27 are copies; the spans 8–11, 7–8, 20–23, 19–20, 11–12 get no visit of their own', () => {
+    const c = canonOf(p);
+    const want: Record<number, number> = { 2: 0, 8: 0, 10: 0, 24: 0, 26: 0, 3: 1, 7: 1, 9: 1, 11: 1, 25: 1, 27: 1, 12: 4, 28: 4, 19: 15, 20: 16, 21: 17, 22: 18, 23: 15, 29: 13, 30: 14 };
+    expect(c.map((_, b) => want[b] ?? b)).toEqual(c);
+    expect(c.filter((x, b) => x !== b).length).toBe(20);
+    const plan = adopt();
+    expect(plan.bps!.canon).toEqual(c);
+    const eng = Bps.of(plan.bps!, BPS_TUNED);
+    expect(plan.bps!.units.map((_, i) => eng.isCopyUnit(i))).toEqual([false, false, true, false, false, true, true, false]);
+    const span = (from: number, to: number) => eng.segs.find((sg) => sg.from === from && sg.to === to)!;
+    for (const [a, z] of [[8, 11], [7, 8], [20, 23], [19, 20], [11, 12]]) expect(span(a, z).copy, `bars ${a}–${z}`).toBe(true);
+    // a copy bar in a new neighbourhood keeps its seam: 23 → 24 (15 → 0) and 30 → 31 are real seams
+    expect(span(23, 24).copy).toBeFalsy();
+    expect(span(27, 28).copy).toBe(true);
+  });
+  it('5 openings instead of 8: a clean learner has every unit open within 2 sessions, sooner than on the repeat-sign map', () => {
+    const plan0 = adopt();
+    const notes = (b: number) => p.notes.filter((n) => n.bar === b).length;
+    const run = (canon: boolean) => {
+      const st = cloneBps(plan0.bps!);
+      if (!canon) delete st.canon;
+      const eng = Bps.of(st, BPS_TUNED);
+      const opens0 = st.stats.opens;
+      const opens = () => st.stats.opens - opens0;
+      for (let s = 0; s < 8; s++) {
+        eng.startSession(st.day + (s ? 1 : 0), 20 * 60);
+        let el = 0;
+        while (el < 20 * 60) {
+          const t = eng.next(20 * 60 - el);
+          const barNotes: Record<number, number> = {};
+          let beats = 0;
+          for (let b = t.from; b <= t.to; b++) {
+            barNotes[b] = notes(b);
+            beats += p.bars[b].beats;
+          }
+          const dur = (beats * 60) / (t.bpm ?? 45) + 6;
+          eng.record(t, { barErrors: {}, barNotes, acc: 1, clean: true, dur });
+          el += dur;
+        }
+        eng.endSession();
+        if (eng.opened === st.units.length) return { sessions: s + 1, opens: opens() };
+      }
+      return { sessions: Infinity, opens: opens() };
+    };
+    const now = run(true);
+    const old = run(false);
+    if (PRINT) console.log(`In May, a clean learner: every unit open after ${now.sessions} sessions (${now.opens} openings) — the repeat-sign map: ${old.sessions} sessions (${old.opens} openings)`);
+    expect(now.opens).toBe(4);
+    expect(old.opens).toBe(7);
+    expect(now.sessions).toBeLessThanOrEqual(2);
+    expect(now.sessions).toBeLessThan(old.sessions);
+  });
+  it('an old stored plan (repeat-sign map, 6 of 8 units open) migrates once: estimates pooled low, needs pooled low, copy segments re-pointed, history kept', () => {
+    // the plan as stored on 2026-12-10 (before material identity): no map (In May has no repeat sign), every bar its own
+    const base = adopt();
+    const st = cloneBps(base.bps!);
+    delete st.canon;
+    delete st.canonV;
+    st.opened = 6;
+    const d = st.day;
+    const tempo: Record<number, number> = { 16: 109, 20: 92 };
+    for (let b = 0; b <= 23; b++) st.est[b] = { ...st.est[b], mu: Math.log((tempo[b] ?? 80 + (b % 7) * 3) / target), v: (0.03 + (b % 3) * 0.01) ** 2, t: d - (b % 2), S: 3 + (b % 4) };
+    st.barNeed = { 16: 95, 20: 90, 5: 84 };
+    st.carried = ['U5'];
+    st.parkedTomorrow = ['U2'];
+    st.segDays = { U0: [d - 1], U2: [d], U5: [d], J4: [d - 1] };
+    st.segLastDay = { U0: d - 1, U2: d, U5: d, J4: d - 1 };
+    st.runMiss = { '0-23': { bpm: 80, miss: 1, clean: 77 } };
+    st.sess.queue = [{ from: 0, to: 23, bpm: 80, ctx: true, zoom: true, seg: 'U5', why: 'zoom' }];
+    const stored: PlanState = JSON.parse(JSON.stringify({ ...base, bps: st, chunks: base.chunks.map((c, i) => (i < 6 ? { ...c, status: 'open' } : c)) }));
+    const old = stored.bps!;
+    const plan = adoptBalanced(stored, p, 'piece:lib:behr-in-may');
+    const m = plan.bps!;
+    expect(m.canonV).toBe(2);
+    expect(m.canon).toEqual(canonOf(p));
+    const eng = Bps.of(m, BPS_TUNED);
+    // estimates: per class the lowest μ, the widest spread, the latest day (bar 16 and its copy 20: min(109, 92) = 92)
+    expect(Math.round(target * Math.exp(eng.E(16).mu))).toBe(92);
+    expect(eng.E(20)).toBe(eng.E(16));
+    for (let k = 0; k < 32; k++) {
+      const cls = Array.from({ length: 32 }, (_, b) => b).filter((b) => m.canon![b] === k && old.est[b].t >= 0);
+      if (!cls.length || m.canon![k] !== k) continue;
+      expect(eng.E(k).mu).toBeCloseTo(Math.min(...cls.map((b) => old.est[b].mu)), 12);
+      expect(eng.E(k).v).toBeCloseTo(Math.max(...cls.map((b) => old.est[b].v)), 12);
+      expect(eng.E(k).t).toBe(Math.max(...cls.map((b) => old.est[b].t)));
+    }
+    // nothing is asked faster because of the load: no played bar's estimate rose (a locked copy reads its original's now)
+    for (let b = 0; b < 32; b++) if (old.est[b].t >= 0) expect(eng.E(b).mu).toBeLessThanOrEqual(old.est[b].mu + 1e-12);
+    // the kept needs: per class the lowest (bar 20's ♩90 is bar 16's now)
+    expect(m.barNeed).toEqual({ 16: 90, 5: 84 });
+    // copy segments named in the lists are their canonical segments (bars 20–23 = 16–18, 15: units 16–19 and 12–15)
+    expect(m.carried).toEqual(['U4', 'U3']);
+    expect(m.parkedTomorrow).toEqual(['U0']);
+    expect(m.segDays.U0).toEqual([d - 1, d]);
+    expect(m.segDays.U2).toBeUndefined();
+    expect(m.segLastDay.U4).toBe(d);
+    // the session's planned takes are planned again; the open part runs on through the copy unit 24–27
+    expect(m.sess.queue).toEqual([]);
+    expect(m.sess.visit).toBeNull();
+    expect(m.opened).toBe(7);
+    expect(plan.chunks.filter((c) => plan.order.includes(c.id)).sort((a, b) => a.from - b.from).map((c) => c.status !== 'locked')).toEqual([true, true, true, true, true, true, true, false]);
+    // history is never rewritten
+    expect(plan.log).toEqual(stored.log);
+    expect(m.est[20]).toEqual(old.est[20]);
+    expect(m.stats.opens).toBe(old.stats.opens);
+    // idempotent: a second read changes nothing
+    expect(canonMigrate(m, p)).toBe(m);
+    expect(adoptBalanced(plan, p, 'piece:lib:behr-in-may')).toBe(plan);
+    // and the plan runs: a take, its line
+    const t = nextTask(plan)!;
+    expect(t.tempo).toBeGreaterThan(0);
+    expect(balancedGate(plan)).not.toBeNull();
   });
 });

@@ -169,7 +169,8 @@ describe('the timed start comes from the free pass', () => {
     const id = flowTask(s, flow, p).task!.chunk;
     const r = recordPre(s, flow, id, 'probe', { acc: 1, bpm: 100 });
     // the passage's bars start at ♩87 (their estimate; a bar with timed takes would keep its own)
-    for (let b = 0; b <= 3; b++) expect(Math.round(120 * Math.exp(r.plan.bps!.est[b].mu))).toBe(87);
+    // (each bar through its canonical bar: this piece's bars are all the same notes, one material — practice/material.ts)
+    for (let b = 0; b <= 3; b++) expect(Math.round(120 * Math.exp(r.plan.bps!.est[r.plan.bps!.canon?.[b] ?? b].mu))).toBe(87);
     // and the scheduler's next take (wherever it goes) is never under its passage's floor
     const t = balancedTask(r.plan);
     expect(t.tempo).toBeGreaterThanOrEqual(floorOf(r.plan, t));

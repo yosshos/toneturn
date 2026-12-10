@@ -17,6 +17,7 @@
 //   9 review           — coach.ts maintenance (built)
 // Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
 
+import { barKeys } from '../practice/material';
 import { floorOf, nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 import { balancedFirst, balancedStartAt, isBalanced } from './balanced';
 import { missBpm, typicalUpNps } from '../drills/tempoRule';
@@ -180,18 +181,16 @@ function ownPre(flow: FlowState, p: Piece, c: PlanState['chunks'][number]): PreS
   return null;
 }
 
-/** The notes of bars from..to, relative to their start (pitch, onset, hand): equal for a repeat of the same music. */
-const keys = new WeakMap<Piece, Map<string, string>>();
-const musicKey = (p: Piece, from: number, to: number): string => {
-  const m = keys.get(p) ?? new Map<string, string>();
-  keys.set(p, m);
-  const hit = m.get(`${from}-${to}`);
-  if (hit !== undefined) return hit;
-  const t0 = p.bars[from]?.start ?? 0;
-  const ns = p.notes.filter((n) => n.bar >= from && n.bar <= to).map((n) => `${n.hand}${n.midi}@${Math.round((n.start - t0) * 48)}`);
-  const k = `${to - from}|${p.bars.slice(from, to + 1).map((b) => b.beats).join(',')}|${ns.sort().join(' ')}`;
-  m.set(`${from}-${to}`, k);
-  return k;
+/** Bars from..to hold the same material as bars at..at + (to − from), bar by bar (practice/material.ts: the one identity —
+ *  pitch, onset, written duration and hand; dynamics and fingering left out), and hold notes at all. */
+const sameAs = (p: Piece, from: number, to: number, at: number): boolean => {
+  const k = barKeys(p);
+  let notes = false;
+  for (let i = 0; i <= to - from; i++) {
+    if (k[from + i] === undefined || k[from + i] !== k[at + i]) return false;
+    if (!notes && p.notes.some((n) => n.bar === from + i)) notes = true;
+  }
+  return notes;
 };
 /**
  * An earlier base chunk with the same music (a repeat played out in performance order, the same bars printed again):
@@ -200,18 +199,14 @@ const musicKey = (p: Piece, from: number, to: number): string => {
 export function repeatOf(plan: PlanState, p: Piece, chunkId: string): PlanState['chunks'][number] | null {
   const c = plan.chunks.find((x) => x.id === chunkId);
   if (!c || !isBase(plan, c.id)) return null;
-  const key = musicKey(p, c.from, c.to);
-  if (!key.includes('@')) return null;
-  return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.from < c.from && x.to - x.from === c.to - c.from).sort((a, b) => a.from - b.from).find((x) => musicKey(p, x.from, x.to) === key) ?? null;
+  return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.from < c.from && x.to - x.from === c.to - c.from).sort((a, b) => a.from - b.from).find((x) => sameAs(p, c.from, c.to, x.from)) ?? null;
 }
 
 /** Every other base chunk with the same music, in either direction (the repeat's copies), first bars first. Pure. */
 export function sameMusic(plan: PlanState, p: Piece, chunkId: string): PlanState['chunks'] {
   const c = plan.chunks.find((x) => x.id === chunkId);
   if (!c || !isBase(plan, c.id)) return [];
-  const key = musicKey(p, c.from, c.to);
-  if (!key.includes('@')) return [];
-  return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.to - x.from === c.to - c.from && musicKey(p, x.from, x.to) === key).sort((a, b) => a.from - b.from);
+  return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.to - x.from === c.to - c.from && sameAs(p, c.from, c.to, x.from)).sort((a, b) => a.from - b.from);
 }
 
 /**

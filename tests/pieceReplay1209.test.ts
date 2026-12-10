@@ -34,7 +34,9 @@ const debug = !!process.env.BPS_DEBUG;
 
 /** The Minuet with every played bar its own written bar: the scheduler as it ran that morning, before written bars (owner
  *  2026-12-09 evening: the 2nd pass of B was opened as new bars). The two checks of the 12-09 rules run on it. */
-const minuetFlat = { ...minuet, bars: minuet.bars.map((b, k) => ({ ...b, w: k })) };
+//  (identity is by notes since SPEC-PRACTICE-LOOP P1, practice/material.ts: each bar's notes are tagged as its own — a
+//  hand label of its own — so no two played bars are the same material, as the scheduler of that morning had it)
+const minuetFlat = { ...minuet, bars: minuet.bars.map((b, k) => ({ ...b, w: k })), notes: minuet.notes.map((n) => ({ ...n, hand: `${n.hand}${n.bar}` as typeof n.hand })) };
 /** The plan as the 12-09 session opened, adopted by the scheduler (as the app did that morning; `written`: on written bars). */
 function start(written = false): PlanState {
   // (his stored plan predates the plan's sections and phrase ends: one section, as his scheduler state has)

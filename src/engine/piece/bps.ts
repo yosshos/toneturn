@@ -42,6 +42,7 @@
 import { nextVisit, type VisitCand } from '../drills/select';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
+import { isCopySpan, pairCanonOf } from '../practice/material';
 import { chalBpm, chalCeilAfterMiss, chalCountStart, chalDue, type ChalCount } from '../challenge';
 
 export interface BpsConfig {
@@ -277,7 +278,8 @@ interface Seg {
   kind: 'unit' | 'join';
   /** The highest unit index it needs opened. */
   needs: number;
-  /** Later passes of written bars a segment before it already holds (writtenBars): never visited, never counted. */
+  /** Identical material a segment before it already holds (writtenBars; practice/material.ts): never visited, never
+   *  counted as new. */
   copy?: boolean;
 }
 export interface BpsVisit {
@@ -355,9 +357,12 @@ export interface BpsState {
   target: number;
   nBars: number;
   opened: number;
-  /** Per bar index: the first played copy of its written bar (repeats.ts firstCopies; absent = every bar its own). The
-   *  estimate of a later pass is its first copy's (est[canon[b]]); est[b] of a later pass is not read. */
+  /** Per bar index: the first bar with the same material (practice/material.ts canonOf: identical notes — a repeat sign's
+   *  later pass and a literal copy alike; absent = every bar its own). The estimate of a copy is its first bar's
+   *  (est[canon[b]]); est[b] of a copy is not read. */
   canon?: number[];
+  /** The material map's version (absent = 1, the repeat-sign map of 2026-12-09; 2 = canonOf, SPEC-PRACTICE-LOOP §5.3). */
+  canonV?: number;
   /** Per bar, its passage's musical floor (♩; coach barFloors). Absent: ♩30 (states and simulations without a piece). */
   floor?: number[];
   est: BarEst[];
@@ -434,7 +439,10 @@ const freshSession = (budget: number): BpsSession => ({
   ladder: {},
 });
 
-/** A new scheduler state: the first unit open. */
+/** The material map's current version (BpsState.canonV). */
+export const CANON_V = 2;
+
+/** A new scheduler state: the first unit open. `canon`: practice/material.ts canonOf of the piece. */
 export function newBpsState(units: { from: number; to: number }[], sections: number[], target: number, cfg: BpsConfig = BPS_TUNED, rateItem = 'piece', canon?: readonly number[]): BpsState {
   const nBars = Math.max(...units.map((u) => u.to)) + 1;
   const entry = Math.log(cfg.entry);
@@ -447,6 +455,7 @@ export function newBpsState(units: { from: number; to: number }[], sections: num
     nBars,
     opened: 1,
     ...(cn ? { canon: cn } : {}),
+    canonV: CANON_V,
     est: Array.from({ length: nBars }, () => ({ ...newEst(entry, EST_V0), iso: -Infinity, isoDay: -99, ctxBest: -Infinity, ctxDay: -99 })),
     rho: cfg.rho0,
     segLastDay: {},
@@ -527,28 +536,23 @@ export class Bps {
   readonly cfg: BpsConfig;
   readonly st: BpsState;
   readonly segs: Seg[];
+  /** Per bar, the first position of its seam's pair (practice/material.ts pairCanonOf); null without written bars. */
+  private readonly pairs: number[] | null;
 
-  /** `canon` (a new state only): per bar, its written bar's first played copy (repeats.ts firstCopies). */
+  /** `canon` (a new state only): per bar, the first bar with the same material (practice/material.ts canonOf). */
   constructor(units: { from: number; to: number }[], sections: number[], target: number, cfg: Partial<BpsConfig> = {}, state?: BpsState, canon?: readonly number[]) {
     this.cfg = { ...BPS_DOC, ...cfg };
     this.st = state ?? newBpsState(units, sections, target, this.cfg, 'piece', canon);
     const us = this.st.units;
     const segs: Seg[] = us.map((u, i) => ({ id: `U${i}`, from: u.from, to: u.to, kind: 'unit', needs: i }));
     for (let i = 0; i + 1 < us.length; i++) segs.push({ id: `J${i}`, from: us[i].to, to: us[i + 1].from, kind: 'join', needs: i + 1 });
-    // writtenBars: a unit of later passes only, and a join whose written pair another segment already holds, are copies
-    const held = new Set<string>();
-    const pair = (a: number, b: number) => `${this.c(a)}>${this.c(b)}`;
+    // identical material (SPEC-PRACTICE-LOOP §5.2, practice/material.ts): a unit whose bars and inner seams are all copies
+    // of earlier material, and a join whose pair (canon a, canon a + 1) was already played, are copies
+    this.pairs = this.cfg.writtenBars && this.st.canon ? pairCanonOf(this.st.canon) : null;
     for (const sg of segs) {
       if (sg.kind === 'unit') {
         if (this.isCopyUnit(sg.needs)) sg.copy = true;
-        else for (let b = sg.from; b < sg.to; b++) held.add(pair(b, b + 1));
-      }
-    }
-    for (const sg of segs) {
-      if (sg.kind !== 'join') continue;
-      const k = pair(sg.from, sg.to);
-      if (this.c(sg.from) !== sg.from && this.c(sg.to) !== sg.to && held.has(k)) sg.copy = true;
-      held.add(k);
+      } else if (this.pairs && (this.pairs[sg.from] ?? sg.from) < sg.from) sg.copy = true;
     }
     this.segs = segs;
   }
@@ -605,8 +609,7 @@ export class Bps {
   isCopyUnit(i: number): boolean {
     const u = this.st.units[i];
     if (!u || !this.cfg.writtenBars || !this.st.canon) return false;
-    for (let b = u.from; b <= u.to; b++) if (this.c(b) === b) return false;
-    return true;
+    return isCopySpan(this.st.canon, this.pairs ?? pairCanonOf(this.st.canon), u.from, u.to);
   }
   /** Units of later passes right after the open part open with it, at once (no new material, no opening of their own:
    *  the session's new-unit cap, the balancing wait and the carry count are left as they are). Idempotent. */

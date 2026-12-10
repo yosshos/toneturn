@@ -7,7 +7,7 @@
 
 import { barFloors, initPlan, nextTask, recordRep, startDay, repClean, sectionStarts, type PlanState, type RepResult } from '../../piece/coach';
 import type { Piece } from '../../piece/score';
-import { firstCopies } from '../../piece/repeats';
+import { canonOf } from '../../practice/material';
 import { mulberry32, normal, type Rng } from './prng';
 import { Bps, type BpsConfig, type BpsTake } from './pieceBps';
 import { addRateEvent, stepPace, type RateRecord } from '../../mastery/learnerRate';
@@ -30,7 +30,7 @@ export interface PieceShape {
    *  the minuet's A and B sections are each played twice, so its 64 bars are 32 skills. */
   skill: number[];
   nSkills: number;
-  /** Per bar, its written bar's first played copy (repeats.ts firstCopies; every bar its own without shared repeats):
+  /** Per bar, its written bar's first played copy (practice/material.ts canonOf: identical material; every bar its own without shared repeats):
    *  the scheduler's written-bar map (BpsState.canon). */
   canon: number[];
 }
@@ -45,7 +45,7 @@ export function shapeOf(piece: Piece, target: number, shareRepeats = true): Piec
     if (!keys.has(k)) keys.set(k, keys.size);
     return keys.get(k)!;
   });
-  const canon = shareRepeats ? firstCopies(piece) : piece.bars.map((_, i) => i);
+  const canon = shareRepeats ? canonOf(piece) : piece.bars.map((_, i) => i);
   return { piece, target, nBars, notes, beats: piece.bars.map((b) => b.beats), units, sections: sectionStarts(piece), skill, nSkills: keys.size, canon };
 }
 /** The first `bars` bars of a piece, or the piece followed by its own opening until `bars` (a synthetic length). */
