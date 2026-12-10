@@ -15,6 +15,7 @@ import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learner
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { SPOT_LINES } from '../engine/drills/coachPhrases';
 import { barLabel, chunkDrill } from '../engine/piece/toDrill';
+import { readingTierOfDrill } from '../engine/measure/readingTier';
 import { hasJump, passOf, repeatStyleFor } from '../engine/piece/repeats';
 import { continuePieces as continueRows, type ContinueRow } from '../engine/piece/continue';
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
@@ -60,7 +61,7 @@ import { Button, Card } from './kit';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
-import { flowFor, flowTask, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { flowFor, flowTask, heardOnMeet, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
 import { ComposerPortrait } from './ComposerPortrait';
 import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
@@ -1274,7 +1275,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (!task || !ft.pre) return;
     // 2026-12-08: the trouble spot's untimed pass goes to the coach's spot (practice, never toward the tempo)
     const sr = task.spot === 'free' ? recordSpotPre(plan, flow, { acc, stopped }) : null;
-    const r = sr ?? recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null }, task.kind === 'trouble' ? { bar: task.to } : {});
+    // SPEC-REPERTOIRE-READING §3.1 (P5): a passage's read-through after "Read it first" is a fresh reading attempt, at the
+    // passage's reading tier (measure/readingTier.ts; recordPre keeps it only when the flow reads first and nothing was heard)
+    const readOpt = ft.pre === 'probe' && flow.read && !flow.heard ? { read: { tier: readingTierOfDrill(inst.drill(chunkDrill(p, sp.id, task.from, task.to, plan.target)), inst.id === 'guitar' ? 'guitar' : 'piano'), at: new Date().toISOString() } } : {};
+    const r = sr ?? recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null }, task.kind === 'trouble' ? { bar: task.to } : readOpt);
     const ok = repClean({ acc, timingOk: true, stopped });
     // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
     const issue = ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps));
@@ -1555,12 +1559,22 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
             {segs.filter((c) => c.kind === 'spot').map((c) => <span key={c.id}> · {tx.spot}: <bdi dir="ltr">{barLabel(p, c.from, c.to, lang)}</bdi></span>)}
           </p>
           <p className="field-hint">{flow.timing === 'flexible' ? (he ? 'יצירה גמישה: הזמן נמדד לפי הטמפו שלכם, עם רובטו.' : 'A flexible piece: timing follows your own tempo, rubato allowed.') : he ? 'הזמן נמדד לפי הקליק.' : 'Timing follows the click.'}</p>
+          {/* SPEC-REPERTOIRE-READING §3.1 / §6 (P5): "Read it first" comes first — the first read-through of each passage
+              counts for reading; listening first stays allowed and costs only that credit */}
           <div className="cl-meet-go">
-            <HearButton drill={whole} bpm={plan.target} lang={lang} />
-            <button className="btn primary" onClick={() => after(plan, meet(flow), null)} data-piece-meet-start="1">
-              {he ? 'להתחיל' : 'Start'}
+            <HearButton drill={whole} bpm={plan.target} lang={lang} first={!flow.heard} onPlay={() => {
+                if (flow.heard) return;
+                const fl = heardOnMeet(flow);
+                setFlow(fl);
+                save(plan, fl);
+              }} />
+            <button className="btn primary" onClick={() => after(plan, meet(flow, !flow.heard), null)} data-piece-meet-start="1" data-piece-read-first={flow.heard ? undefined : '1'}>
+              {flow.heard ? (he ? 'להתחיל' : 'Start') : he ? 'לקרוא קודם' : 'Read it first'}
             </button>
           </div>
+          <p className="field-hint cl-read-note" data-piece-read-note={flow.heard ? 'heard' : 'read'} dir="auto">
+            {flow.heard ? (he ? 'אחרי האזנה, הקריאה הראשונה כבר לא נספרת כקריאה מהדף.' : 'After listening, the first read no longer counts as sight-reading.') : he ? 'קריאה ראשונה נספרת לקריאה מהדף.' : 'Your first read counts for sight-reading.'}
+          </p>
         </section>
         <ScoreView piece={view} octaveClef={inst.notation.octaveClef} cursorBeat={null} activeBar={null} rangeFrom={segs[0]?.from ?? 0} rangeTo={segs[0]?.to ?? 0} />
       </main>

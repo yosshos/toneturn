@@ -385,6 +385,10 @@ export interface DrillSpec {
   swing?: boolean;
   /** Inversion / chord tone to start from / level-specific option. */
   option?: number;
+  /** SPEC-SKILL-MAP C5 (SPEC-REPERTOIRE-READING P5): the daily sight salt of a reading item on guitar, bass and drums —
+   *  new material from the same spec (the generator's random stream takes it), apart from `option`. Absent = none (item
+   *  ids unchanged). */
+  seed?: number;
   /** Instrument of the drill (default piano; guitar families imply guitar / bass; 'd-' families drums). */
   instrument?: 'piano' | 'guitar' | 'bass' | 'drums';
   /** Guitar: tuning id from fretboard.ts TUNINGS (default 'standard' / 'bass'). */
@@ -1280,7 +1284,7 @@ export interface ItemState {
   rubato?: { free: number; quarters: number; skipped?: boolean };
   // ---- BUILD-PLAN-2026-11 phase 1: the take's channel and active time (absent on older items) ----
   /** Takes per channel (itemStatus.ts Channel): count, clean count, best clean tempo. */
-  channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided', { n: number; clean: number; best: number; /** SPEC-BADGES §1.1: set once, when `clean` first reaches 1 (merged earliest). */ at?: string; /** SPEC-REPERTOIRE-READING §3.1: the first take on this channel — when, its verdict and tempo (set once, merged earliest): a fresh reading attempt's day for the READING_PASS test. */ t0?: string; c0?: boolean; b0?: number }>>;
+  channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided', { n: number; clean: number; best: number; /** SPEC-BADGES §1.1: set once, when `clean` first reaches 1 (merged earliest). */ at?: string; /** SPEC-REPERTOIRE-READING §3.1: the first take on this channel — when, its verdict and tempo (set once, merged earliest): a fresh reading attempt's day for the READING_PASS test. */ t0?: string; c0?: boolean; b0?: number; /** SPEC-REPERTOIRE-READING §3.3 (P5): the excerpt's reading tier and the credited R of that first take (measure/readingTier.ts); absent on older takes (the level's tier stands in). */ tr?: number; r0?: number }>>;
   /** Active milliseconds played on this item (the take lengths), for time per cell. */
   activeMs?: number;
   /** Learner rate (mastery/rateEvents.ts, 2026-12-08): clean working takes so far, counted only on an item first played

@@ -314,7 +314,10 @@ export function mergePassRecords<P extends PassRecord>(a: readonly P[], b: reado
     if (isRep(p)) continue;
     const k = `${p.exerciseId}|${p.key}`;
     const cur = m.get(k);
-    if (!cur || p.at < cur.at) m.set(k, p);
+    // SPEC-REPERTOIRE-READING §3.3 (P5): a Sight-reading level's record carries the tier its attempts were read at (the
+    // tempo factor); a later, higher one stands (a high-water, never lowered), else the earliest
+    const readHigher = cur && p.exerciseId.startsWith('read:') && p.tier !== cur.tier;
+    if (!cur || (readHigher ? p.tier > cur.tier : p.at < cur.at)) m.set(k, p);
   }
   return [...m.values()].sort((x, y) => x.at - y.at || (x.exerciseId < y.exerciseId ? -1 : 1));
 }

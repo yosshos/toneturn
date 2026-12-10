@@ -409,6 +409,7 @@ export function guitarItemId(s: DrillSpec): string {
     ['m', s.minor],
     ['sc', s.scale],
     ['op', s.option],
+    ['sd', s.seed],
     ['ps', s.position],
     ['pb', s.perBeat],
     ['sw', s.swing],

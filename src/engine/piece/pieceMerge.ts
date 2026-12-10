@@ -36,6 +36,18 @@ function maxPerDay<T>(a: Record<string, T> | undefined, b: Record<string, T> | u
 
 const statKey = (s: SessionStat) => s.sid ?? stableJson(s);
 
+/** SPEC-REPERTOIRE-READING §3.1 (P5): the first reads of both copies, one per passage (the earliest). */
+function withReads(plan: PlanState, a: PlanState['reads'], b: PlanState['reads']): PlanState {
+  if (!a?.length && !b?.length) return plan;
+  const m = new Map<string, NonNullable<PlanState['reads']>[number]>();
+  for (const r of [...(a ?? []), ...(b ?? [])]) {
+    const k = `${r.from}-${r.to}`;
+    const cur = m.get(k);
+    if (!cur || r.at < cur.at) m.set(k, r);
+  }
+  return { ...plan, reads: [...m.values()].sort((x, y) => (x.at < y.at ? -1 : 1)) };
+}
+
 /** Two copies of one piece joined. The plan and its staged flow travel together (the copy whose plan went further). */
 export function mergeStoredPiece<P extends StoredPiece | PieceState>(a: P, b: P): P {
   const c = cmpStamp(planStamp(a.plan), planStamp(b.plan));
@@ -52,7 +64,7 @@ export function mergeStoredPiece<P extends StoredPiece | PieceState>(a: P, b: P)
     ...b,
     ...a,
     // SPEC-REPERTOIRE-READING §5: the repertoire cache keeps the higher tier of the two copies (never falls)
-    plan: a.plan?.rep || b.plan?.rep ? { ...win.plan, rep: mergeRep(a.plan?.rep, b.plan?.rep) } : win.plan,
+    plan: withReads(a.plan?.rep || b.plan?.rep ? { ...win.plan, rep: mergeRep(a.plan?.rep, b.plan?.rep) } : win.plan, a.plan?.reads, b.plan?.reads),
     flow: win.flow,
     addedAt: a.addedAt && b.addedAt ? (a.addedAt <= b.addedAt ? a.addedAt : b.addedAt) : a.addedAt || b.addedAt,
     minutes: maxPerDay(a.minutes, b.minutes, (x, y) => Math.max(x, y)) ?? {},

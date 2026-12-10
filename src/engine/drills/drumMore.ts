@@ -506,7 +506,7 @@ function feet(s: DrillSpec, lv: number): Drill {
 
 function exam(s: DrillSpec): Drill {
   const op = s.option ?? 0;
-  const r = rnd(`d-read:exam:${op}`);
+  const r = rnd(`d-read:exam:${op}${s.seed !== undefined ? `:sd${s.seed}` : ''}`);
   // 8 bars at sight, our own material in the shape of a graded-exam unseen: a groove with a 16th kick, the second half
   // louder (a dynamic marked), a one-beat fill closing bar 4, a two-beat fill into the final 1; 30 s to study.
   const K = ['x.....x.x.......', 'x..x....x.x.....', 'x.......x..x....', 'x.....x...x..x..'];

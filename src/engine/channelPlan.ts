@@ -271,6 +271,21 @@ function unseenIn(fam: { levels: import('./drills/generate').LevelDef[] }, from:
   return null;
 }
 
+/** C5: the level's spec of the day with the day's salt, in the day's key (the level's first key when it has no such key);
+ *  null when it can't be generated or was already played. */
+export function saltedSight(lv: LevelDef, order: DrillSettings['keyOrder'], key: number | null, di: number, items: Record<string, ItemState>): Drill | null {
+  if (!lv?.specs.length) return null;
+  const spec = lv.specs[di % lv.specs.length];
+  const keys = levelKeys(lv, order);
+  const k = key !== null && keys.includes(mod12(key)) ? mod12(key) : keys.length ? keys[di % keys.length] : 0;
+  try {
+    const d = generate({ ...spec, key: k, seed: 50 + (di % 5000) });
+    return items[d.itemId]?.takes ? null : d;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Today's sight dose: one short NEW reading exercise in the key of the day, a level below the player's reading level
  * (sight-reading is set below the level placed into). The piano's graded reading is generated fresh every day (a new
@@ -306,7 +321,10 @@ export function sightDrill(o: { instrument: Instrument; items: Record<string, It
     }
     if (d && o.items[d.itemId]?.takes) d = null;
   }
-  // (guitar / bass: no generator seed to move, so a reading item not played yet — none left: no dose)
+  // SPEC-SKILL-MAP C5 (SPEC-REPERTOIRE-READING P5): guitar, bass and drums take the day's salt (`spec.seed`) at the
+  // same level (cur − 1), never walking down: new material from the level's spec every day
+  if (!d && o.instrument !== 'piano') d = saltedSight(fam.levels[li], o.order, o.key, di, o.items);
+  // (an item this salt can't make: a reading item not played yet — none left: no dose)
   d ??= unseenIn(fam, li, o.items, o.order, o.key, di);
   if (!d) return null;
   return { ...d, title: { en: `Sight dose · ${cur.title.en}`, he: `קריאה יומית · ${cur.title.he}` } };

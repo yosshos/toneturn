@@ -114,6 +114,18 @@ export interface RepLog {
   perf?: boolean;
 }
 
+/** One first-contact read of a passage (§3.1, §3.4): clean = notes ≥ 85 % with no stop; `tier` = the passage's reading
+ *  tier, `R` its credited tier (untimed: tier − 2). Bars are piece indexes. */
+export interface PieceRead {
+  at: string;
+  from: number;
+  to: number;
+  acc: number;
+  clean: boolean;
+  tier: number;
+  R: number;
+}
+
 /** Trouble bars (0.49): a bar that keeps failing across sessions — failures, clean passes since, the days it failed. */
 export interface Trouble {
   fails: number;
@@ -176,6 +188,9 @@ export interface PlanState {
    *  record, learned sections, performance runs, the teacher's confirmation); piece/repState.ts. The log stays the source of
    *  truth. */
   rep?: import('./repState').RepCache;
+  /** SPEC-REPERTOIRE-READING §3.1 source 3 (P5): the piece's first reads — the read-through of each passage when the
+   *  learner chose "Read it first" (nothing heard before). Each is one fresh Sight-reading attempt (never Repertoire). */
+  reads?: PieceRead[];
   /** AUDIT-UNIFY step 7: the profile's start prior, set when the piece was added (takes/piecePrior.ts): the timed start
    *  while no clean free pass is measured. Absent: the default share. */
   prior?: import('../takes/piecePrior').PiecePrior;

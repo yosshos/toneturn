@@ -163,6 +163,12 @@ import { hasFingering, shownDrill, type OwnFingerings } from '../engine/drills/o
 import { FingerKeys, OwnFingeringLink } from './OwnFingering';
 import { NotationSettings } from './NotationSettings';
 import { pianoReadingLevel } from './notationPrefs';
+import { readFactsOf } from '../engine/measure/readingTier';
+import { excerptDrill, pickExcerpt } from '../engine/library/excerpts';
+import { LIBRARY, loadLibraryPiece } from '../content/classicalLibrary';
+import { pieceInstrument } from '../engine/piece/instrument';
+import { readingArea } from '../engine/progressView';
+import { loadPieces as loadStoredPieces } from '../storage/pieceStore';
 import { pianoViewOf } from './drillSettings';
 import { NewBestTempo, newBestOf } from './studio/NewBestTempo';
 import { syncOwnFingering } from '../storage/analysis';
@@ -208,7 +214,7 @@ import { itemTier } from '../engine/drills/tiers';
 import { bandLine, type TakeBand } from '../engine/stretch';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
-import { defaultChannel } from '../engine/drills/channel';
+import { defaultChannel, READ_FAMILIES } from '../engine/drills/channel';
 import { courseOfInstrument, EAR_FAMILY, earCheckDrill, inFingersShare, mixForWeek, weekShares, profileOf, READING_FAMILY, sightCheckDrill, rhythmDrill, runPresentation, sightForToday, strongOf, takeChannel, weekOfDay, type RunPresentation } from '../engine/channelPlan'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
@@ -575,6 +581,31 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
   useEffect(() => {
     if (sight?.keep) onSettings({ sightDose: sight.keep });
   }, [sight?.keep?.day, sight?.drill.itemId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // SPEC-REPERTOIRE-READING §3.1 source 2 (P5): a page of a library piece never opened, at the learner's reading level
+  // (one above every third day), read at sight — real music, a fresh reading attempt of the secondary pool
+  const [openedLib, setOpenedLib] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadStoredPieces().then((ps) => live && setOpenedLib(new Set(ps.map((x) => x.libId).filter((x): x is string => !!x)))).catch(() => live && setOpenedLib(new Set()));
+    return () => void (live = false);
+  }, []);
+  const excerpt = useMemo(() => {
+    const inst = ds.instrument ?? 'piano';
+    if ((inst !== 'piano' && inst !== 'guitar') || !openedLib) return null;
+    const tier = readingArea(courseOfInstrument(inst), { items })?.level ?? 0;
+    const played = new Set(Object.keys(items).filter((k) => (items[k]?.takes ?? 0) > 0));
+    return pickExcerpt({ inst, tier, library: LIBRARY, opened: openedLib, played, day: chDay });
+  }, [items, ds.instrument, chDay, openedLib]);
+  const openExcerpt = async () => {
+    if (!excerpt) return;
+    const inst = excerpt.item.instrument === 'guitar' ? 'guitar' : 'piano';
+    try {
+      const p = await loadLibraryPiece(excerpt.item, lang === 'he' ? 'he' : 'en');
+      setView({ k: 'run', queue: [excerptDrill(p, excerpt, inst, pieceInstrument(inst).drill)], i: 0, from: { k: 'hub' } });
+    } catch {
+      /* the score didn't load: the button stays */
+    }
+  };
 
   // A 5- / 6-string or drop-D bass (Settings → tuning): the bass-course drills are placed on that neck.
   // B12 (0.64): the bass has its own tuning setting (Settings → bassTuning), apart from the guitar's.
@@ -1029,7 +1060,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       items={items}
       todayPart={todayPart}
       head={head(tx.title, onBack, <PlaceSpark place="technique" course={(settings.activeCourse ?? 'keys') as CourseId} lang={lang} />)}
-      channelStrip={<ChannelStrip noMix lang={lang} mix={chMix.mix} strong={chStrong} measured={weekShares(settings.channelWeek, weekOfDay(chDay))} sight={sight ? { drill: sight.drill, done: sight.done } : null} onSight={(d) => setView({ k: 'run', queue: [d], i: 0, from: { k: 'hub' } })} />}
+      channelStrip={<ChannelStrip noMix lang={lang} mix={chMix.mix} strong={chStrong} measured={weekShares(settings.channelWeek, weekOfDay(chDay))} sight={sight ? { drill: sight.drill, done: sight.done } : null} onSight={(d) => setView({ k: 'run', queue: [d], i: 0, from: { k: 'hub' } })} excerpt={excerpt ? { composer: excerpt.item.composer, bars: excerpt.w.to - excerpt.w.from + 1 } : null} onExcerpt={() => void openExcerpt()} />}
       onFamily={(f) => setView({ k: 'family', f })}
       onFamilyPractise={(f) => setView({ k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: f, rk: `fam:${inst}:${f.id}` })}
       todayLevels={todayTopicLevels}
@@ -2543,7 +2574,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const slowerTake = bpm < fgGoal(drill.itemId, st0.goalBpm ?? 0) * 0.99;
     const coldOk = coach ? coldOkOf(cTake, !!coachRef.current?.probe) : (!drill.click || drill.click === 'all') && !slowerTake && drill.spec.family !== 'licks';
     // the one take path (owner 2026-12-08 retention across keys: exerciseGroup.ts applyDrillTake stamps retainFrom)
-    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}) });
+    // SPEC-REPERTOIRE-READING §3.3 (P5): a fresh reading take stores its excerpt's tier and the credited R (tempo factor)
+    const chNow = channelOf(drill, st0);
+    const readF = chNow === 'page-sight' && READ_FAMILIES.has(String(drill.spec.family)) ? { read: readFactsOf(drill, ds.instrument ?? 'piano') } : {};
+    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { ...readF, targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: chNow, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}) });
     notePresented(drill, m.verdict === 'clean');
     // Studio look: a ladder step cleared above the previous best tempo is the moment (one tap continues).
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');

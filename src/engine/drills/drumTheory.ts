@@ -35,7 +35,7 @@ function seededLane(r: () => number, steps: number, bars: number, p: number, kee
 export function generateReadMore(s: DrillSpec): Drill {
   const op = s.option ?? 0;
   const lv = levelOfKind(s.kind);
-  const r = rnd(`d-read:${s.kind}:${op}`);
+  const r = rnd(`d-read:${s.kind}:${op}${s.seed !== undefined ? `:sd${s.seed}` : ''}`);
   switch (lv) {
     case 6: {
       if (op === 1) {

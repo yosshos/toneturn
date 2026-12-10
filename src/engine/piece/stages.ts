@@ -21,6 +21,7 @@ import { floorOf, nextTask, recordRep, recordSpotFree, repClean, type CoachEvent
 import { balancedFirst, balancedStartAt, isBalanced } from './balanced';
 import { missBpm, typicalUpNps } from '../drills/tempoRule';
 import type { Piece } from './score';
+import { creditedReadingTier } from '../measure/readingTier';
 
 export type StageId = 'meet' | 'probe' | 'hands' | 'rubato' | 'ladder' | 'joins' | 'music' | 'runs' | 'memory' | 'review';
 export const STAGES: StageId[] = ['meet', 'probe', 'hands', 'rubato', 'ladder', 'joins', 'music', 'runs', 'memory', 'review'];
@@ -81,6 +82,11 @@ export interface FlowState {
    * before its ladder (the same rubato-then-tempo order as a chunk or a spot). Absent / 0: straight to the ladder.
    */
   slow?: Record<string, number>;
+  /** SPEC-REPERTOIRE-READING §3.1 (P5): the piece was met with "Read it first" (nothing heard before): each passage's
+   *  read-through is a fresh Sight-reading attempt. A listen on the meet page (`heard`) forfeits it (allowed, costs only
+   *  the reading credit). */
+  read?: boolean;
+  heard?: boolean;
 }
 
 export type FlowEvent =
@@ -261,8 +267,14 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
 
 // ---------------------------------------------------------------- recording
 
-/** Meet the piece done (stage 0). */
-export const meet = (f: FlowState): FlowState => ({ ...f, met: true });
+/** Meet the piece done (stage 0). `read`: met with "Read it first" — the read-throughs count for reading unless the
+ *  piece was heard first (§3.1). */
+export const meet = (f: FlowState, read = false): FlowState => ({ ...f, met: true, ...(read && !f.heard ? { read: true } : {}) });
+/** A listen on the meet page (§3.1 forfeit: a demo or listen of the same notes before the take). */
+export const heardOnMeet = (f: FlowState): FlowState => (f.heard ? f : { ...f, heard: true });
+
+/** §3.4 clean for a first-contact take: notes ≥ 85 % (key-signature misses counted), no stop. */
+export const READ_CLEAN_ACC = 0.85;
 
 /** One untimed pass (stages 1–3): accuracy and whether the player stopped. */
 /** The share of the free pass's tempo the timed ladder starts at (owner 2026-12-09: "about 85–90 %"). */
@@ -283,7 +295,7 @@ export function freeStartBpm(plan: Pick<PlanState, 'target' | 'npb' | 'barFloor'
   return Math.min(plan.target, Math.max(floor, t));
 }
 
-export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean; bpm?: number | null }, o: { bar?: number } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
+export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean; bpm?: number | null }, o: { bar?: number; /** §3.1 (P5): the passage's reading tier and the time — a first read is kept when the flow reads first. */ read?: { tier: number; at: string } } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
   const s = { ...cf(flow, chunkId) };
   const ev: FlowEvent[] = [];
   const clean = repClean({ acc: r.acc, timingOk: true, stopped: r.stopped });
@@ -302,6 +314,12 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
   if (pre === 'probe') {
     s.probe = Math.round(r.acc * 1000) / 1000;
     const c = plan.chunks.find((x) => x.id === chunkId);
+    // §3.1 source 3 (P5): the passage's first read, untimed (wait mode): R = tier − 2, notes and continuity only (§3.3)
+    if (c && o.read && flow.read && !flow.heard && !(plan.reads ?? []).some((x) => x.from <= c.to && x.to >= c.from)) {
+      const R = creditedReadingTier(o.read.tier, null, false);
+      const read = { at: o.read.at, from: c.from, to: c.to, acc: Math.round(r.acc * 1000) / 1000, clean: r.acc >= READ_CLEAN_ACC && !r.stopped, tier: o.read.tier, R };
+      pl = { ...pl, reads: [...(pl.reads ?? []), read] };
+    }
     s.hands = r.acc < HANDS_BELOW || c?.kind === 'spot';
     if (c) {
       // the read-through sets the start tempo: a rough first pass starts lower, a fluent one a little higher
@@ -313,7 +331,7 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
       // never under the passage's musical floor (owner 2026-12-09)
       // (an inaccurate one: the floor or the old start share, whichever is higher — owner 2026-12-09)
       const tempo = k < 0 ? freeStartBpm(plan, c, null, false) : Math.max(floorOf(plan, c), Math.min(Math.round(plan.target * 0.65), moved));
-      pl = { ...plan, chunks: plan.chunks.map((x) => (x.id === chunkId ? { ...x, tempo: k === 0 ? x.tempo : tempo } : x)) };
+      pl = { ...pl, chunks: pl.chunks.map((x) => (x.id === chunkId ? { ...x, tempo: k === 0 ? x.tempo : tempo } : x)) };
       // the read-through's own tempo, measured: the timed start comes from it (freeStartBpm)
       const fs = freeFrom(pl, chunkId, r, clean);
       if (fs) {
