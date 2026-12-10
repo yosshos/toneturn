@@ -27,7 +27,7 @@ import { planWithPrior, priorLine } from '../engine/takes/piecePrior';
 import type { LearnerProfile } from '../engine/takes/profile';
 import { loadLearnerProfile } from './learnerProfile';
 import { courseOfPiece } from '../engine/takes/read';
-import { loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
+import { deletePieces, loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { activityStore } from '../storage/activity';
 import { pieceSessionId } from '../engine/activity';
 import { noteSubject } from '../storage/sessionSubjects';
@@ -99,6 +99,17 @@ export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Pr
   await savePieces([sp, ...ps]);
   return id;
 }
+/** SPEC-MYSONG-IMPORT P1: delete a stored piece (the score, the plan, the sessions) on this device; the sync sends the
+ *  tombstone, so the server copy and the other devices' copies go too. Asked first by the caller (the inline ask). */
+export async function deleteStoredPiece(id: string): Promise<void> {
+  const sp = (await loadPieces()).find((x) => x.id === id);
+  if (sp) await deletePieces([{ id: sp.id, key: pieceSyncKey(sp), addedAt: sp.addedAt }]);
+}
+/** The inline delete ask's words (My pieces and the Repertoire piece page). */
+export const DELETE_ASK = {
+  en: { ask: 'Delete “{name}”? Its practice goes too, on all your devices.', keep: 'Keep', del: 'Delete', open: 'Delete this piece' },
+  he: { ask: 'למחוק את „{name}”? גם האימון עליה יימחק, בכל המכשירים שלך.', keep: 'להשאיר', del: 'מחיקה', open: 'מחיקת היצירה' },
+};
 /** A piece the "Toward Level N" shelf names (a library piece by its id, or a stored piece by its key) on this device:
  *  its stored id, staged first when it is new here. */
 export function openShelfPiece(libId: string | null, key: string | null, lang: 'en' | 'he'): Promise<string | null> {
@@ -465,6 +476,13 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
   const fresh = openId === 'new';
   const [setup, setSetup] = useState<{ pick: ScorePick | null; size: number; backward: boolean } | null>(fresh ? { pick: null, size: 4, backward: false } : null);
   const [open, setOpen] = useState<string | null>(fresh ? null : (openId ?? null));
+  // SPEC-MYSONG-IMPORT P1: the piece whose delete is being asked (the inline ask, as My song's)
+  const [ask, setAsk] = useState<string | null>(null);
+  const remove = (sp: StoredPiece) => {
+    setAsk(null);
+    // the score, the plan and the sessions go here; the sync sends the tombstone so the other devices drop it too
+    void deleteStoredPiece(sp.id).then(() => loadPieces().then(setPieces));
+  };
   useEffect(() => {
     void loadPieces().then(setPieces);
   }, []);
@@ -557,25 +575,46 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
       <ul className="ch-list pc-list">
         {(pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId).map((sp) => {
           const pr = planProgress(sp.plan, sp.piece.bars.length);
+          if (ask === sp.id)
+            return (
+              <li key={sp.id}>
+                <div className="pc-ask" role="group" data-piece-ask={sp.id}>
+                  <span dir="auto">{DELETE_ASK[lang].ask.replace('{name}', sp.piece.title)}</span>
+                  <span className="pc-ask-btns">
+                    <button className="btn ghost small" onClick={() => setAsk(null)} data-piece-keep="1">
+                      {DELETE_ASK[lang].keep}
+                    </button>
+                    <button className="btn small danger" onClick={() => remove(sp)} data-piece-confirm-del="1">
+                      {tx.del}
+                    </button>
+                  </span>
+                </div>
+              </li>
+            );
           return (
             <li key={sp.id}>
-              <button className="ch-row" onClick={() => setOpen(sp.id)} data-piece-open={sp.id}>
-                <span className="pc-name">
-                  <b dir="auto">{sp.piece.title}</b>
-                  <span className="dt-bar" aria-hidden="true">
-                    <span style={{ width: `${Math.round(pr * 100)}%` }} />
+              <div className="pc-row">
+                <button className="ch-row" onClick={() => setOpen(sp.id)} data-piece-open={sp.id}>
+                  <span className="pc-name">
+                    <b dir="auto">{sp.piece.title}</b>
+                    <span className="dt-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.round(pr * 100)}%` }} />
+                    </span>
                   </span>
-                </span>
-                {reviewDue(sp.plan, localDay(new Date())) ? (
-                  <small className="pc-due" data-piece-due={sp.id}>
-                    {tx.reviewDue}
-                  </small>
-                ) : (
-                  <small dir="auto" data-piece-mark={sp.id}>
-                    {pieceMark(pr, sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0, lang)}
-                  </small>
-                )}
-              </button>
+                  {reviewDue(sp.plan, localDay(new Date())) ? (
+                    <small className="pc-due" data-piece-due={sp.id}>
+                      {tx.reviewDue}
+                    </small>
+                  ) : (
+                    <small dir="auto" data-piece-mark={sp.id}>
+                      {pieceMark(pr, sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0, lang)}
+                    </small>
+                  )}
+                </button>
+                <button className="icon-btn small pc-del" onClick={() => setAsk(sp.id)} aria-label={`${tx.del}: ${sp.piece.title}`} title={tx.del} data-piece-del={sp.id}>
+                  <Icon k="trash" size={18} />
+                </button>
+              </div>
               {!sp.libId && <PieceCharTag sp={sp} lang={lang} onSet={(c) => update(tagPieceClass(sp, c, 'learner', new Date().toISOString()))} />}
             </li>
           );

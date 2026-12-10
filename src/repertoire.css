@@ -41,6 +41,11 @@
 .rep-ways .btn { width: 100%; }
 .rep-refs:empty { display: none; }
 .rep-legal { margin: 0; font-size: 0.75rem; color: var(--ink-dim, #6b6380); }
+/* SPEC-MYSONG-IMPORT P1: delete an own score, asked inline */
+.rep-del { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; color: var(--ink-dim, #6b6380); }
+.rep-del-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 0.92rem; }
+.rep-del-ask > span[dir] { flex: 1 1 100%; overflow-wrap: anywhere; }
+.rep-del-btns { display: flex; gap: 8px; margin-inline-start: auto; }
 /* Today: the repertoire's next goal */
 .tc-rep { display: flex; flex-direction: column; gap: 4px; text-align: start; font: inherit; color: inherit; cursor: pointer; width: 100%; }
 .tc-rep .rep-bar { margin-top: 2px; }

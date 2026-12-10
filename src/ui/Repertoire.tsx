@@ -24,7 +24,7 @@ import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
-import { loadPieces, openShelfPiece } from './Pieces';
+import { DELETE_ASK, deleteStoredPiece, loadPieces, openShelfPiece } from './Pieces';
 import { libraryFillsView, RepShelfTop } from './RepShelf';
 import { pieceInstOfCourse } from '../engine/repertoireArea';
 import { planProgress } from '../engine/piece/coach';
@@ -145,6 +145,8 @@ export function RepertoireScreen(p: RepertoireProps) {
   // Mine: my charts (settings), my scores and recordings (IndexedDB on this device).
   const [scores, setScores] = useState<{ id: string; title: string; composer?: string; progress: number; done: boolean }[]>([]);
   const [recs, setRecs] = useState<{ id: string; name: string; best?: number }[]>([]);
+  // a deleted score (SPEC-MYSONG-IMPORT P1) reloads the list
+  const [scoresRev, setScoresRev] = useState(0);
   useEffect(() => {
     let alive = true;
     void loadPieces()
@@ -157,7 +159,7 @@ export function RepertoireScreen(p: RepertoireProps) {
     return () => {
       alive = false;
     };
-  }, [course]);
+  }, [course, scoresRev]);
   const mine = useMemo(() => mineEntries(p.myCharts, scores, recs), [p.myCharts, scores, recs]);
   const all = useMemo(() => [...lib, ...mine], [lib, mine]);
   const [q, setQ] = useState('');
@@ -239,6 +241,7 @@ export function RepertoireScreen(p: RepertoireProps) {
       onMemo={() => setMemoFor(entry)}
       onBackPiece={closePiece}
       onOpen={openPiece}
+      onDeleted={() => (setScoresRev((n) => n + 1), closePiece())}
     />
   ) : null;
   // A piece opened from outside the list (path, Today, teacher), or any piece on a phone: the page alone.
@@ -501,7 +504,32 @@ function actionLabel(a: PieceAction, course: CourseId, ref: LibEntry['ref']): Bi
   }
 }
 
-function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatus; wayIn: WayIn; inPane: boolean; memoDone: number; onMemo: () => void; onBackPiece: () => void; onOpen: (key: string) => void }) {
+/** SPEC-MYSONG-IMPORT P1: delete an own score from its piece page, asked inline first (as My song's list). */
+function DeleteScore({ lang, id, title, onDeleted }: { lang: 'en' | 'he'; id: string; title: string; onDeleted: () => void }) {
+  const [ask, setAsk] = useState(false);
+  const w = DELETE_ASK[lang];
+  if (!ask)
+    return (
+      <button className="link rep-del" onClick={() => setAsk(true)} data-rep-del={id}>
+        <Icon k="trash" size={16} /> {w.open}
+      </button>
+    );
+  return (
+    <div className="rep-del-ask" role="group" data-rep-del-ask={id}>
+      <span dir="auto">{w.ask.replace('{name}', title)}</span>
+      <span className="rep-del-btns">
+        <button className="btn ghost small" onClick={() => setAsk(false)} data-rep-keep="1">
+          {w.keep}
+        </button>
+        <button className="btn small danger" onClick={() => void deleteStoredPiece(id).then(onDeleted)} data-rep-confirm-del="1">
+          {w.del}
+        </button>
+      </span>
+    </div>
+  );
+}
+
+function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatus; wayIn: WayIn; inPane: boolean; memoDone: number; onMemo: () => void; onBackPiece: () => void; onOpen: (key: string) => void; onDeleted?: () => void }) {
   const { lang, course, entry, status, wayIn, pathView, myCharts } = props;
   const he = lang === 'he';
   const it = entry.item;
@@ -630,6 +658,7 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
           {he ? 'לשנן' : 'Memorise'} <span dir="ltr">{props.memoDone}/{MEMO_STEPS.length}</span>
         </button>
       )}
+      {entry.ref.kind === 'score' && props.onDeleted && <DeleteScore lang={lang} id={entry.ref.id} title={entry.title[lang]} onDeleted={props.onDeleted} />}
       {full && std && (
         <div className="rep-refs" data-rep-ref={std}>
           <ListenOriginal id={std} lang={lang} compact />
@@ -641,7 +670,10 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
         </p>
       )}
       {entry.ref.kind === 'tune' && realTuneById(entry.ref.id) && <TuneRights t={realTuneById(entry.ref.id)!} lang={lang} />}
-      {(entry.ref.kind === 'score' || entry.ref.kind === 'rec' || entry.ref.kind === 'chart') && <p className="rep-legal">{he ? 'נשמר רק במכשיר הזה' : 'Kept on this device only'}</p>}
+      {/* owner 2026-12-09 (SPEC-MYSONG-IMPORT answer 1): scores and charts sync to the player's own account, owner-only;
+          recordings stay on the device (SPEC-MY-SONG) */}
+      {entry.ref.kind === 'rec' && <p className="rep-legal">{he ? 'נשמר רק במכשיר הזה' : 'Kept on this device only'}</p>}
+      {(entry.ref.kind === 'score' || entry.ref.kind === 'chart') && <p className="rep-legal" data-rep-private="1">{he ? 'פרטי: רק אתם רואים את זה' : 'Private: only you can see it'}</p>}
     </main>
   );
 }
