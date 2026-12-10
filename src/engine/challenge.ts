@@ -54,6 +54,8 @@ export const CHAL_BETA_STEP = 0.2;
 export const CHAL_BETA_MAX = 0.15;
 /** Complexity as extra speed (a level-8 texture counts as 1 + η times its speed; guess). */
 export const CHAL_ETA = 1;
+/** The calibration grid's switch (tests/chalCalibration.test.ts; never set by the app): τ0, p0, s0 and η in use. */
+export const chalTune = { tau0: CHAL_TAU0, p0: CHAL_P0, s0: CHAL_S0, eta: CHAL_ETA };
 /** The soft minimum's sharpness (guess). */
 export const CHAL_K = 4;
 /** A microphone path's false-wrong rate until measured from the device's calibration takes (guess). */
@@ -174,7 +176,7 @@ export function chalTau(f: ChalFreqIn): number {
   const gRate = clamp(f.pace ?? 1, 0.5, 1.5);
   const gLag = 1 + Math.max(0, f.lag ?? 0) / Math.max(1e-6, f.runStep ?? 0.04);
   const gStuck = f.stuck ? CHAL_STUCK : 1;
-  return CHAL_TAU0 / (gClean * gStreak * gRate * gLag * gStuck);
+  return chalTune.tau0 / (gClean * gStreak * gRate * gLag * gStuck);
 }
 /** The chance that an eligible take turns into a challenge, t minutes after the last episode. */
 export const chalHazard = (tMin: number, tau: number): number => (Number.isFinite(tau) && tau > 0 ? 1 - Math.exp(-Math.max(0, tMin) / tau) : 0);
@@ -270,7 +272,7 @@ export function chalEnd(ch: ChalCount, takes: number, now: number, mat?: string,
 // ------------------------------------------------------------------------------------------------ §3.6.3 how big
 /** The material jump (§3.6.3 steps 1–4): the speed `nps` at the base, the complexity λ (levels of the D scale, 0–8), the
  *  instrument's speed scale → the effective speed and Δ_M = ln(1 + 1.6·stepCap(ν_eff) + 0.04). */
-export function chalMaterial(nps: number, lam: number, inst: ChalInst = 'piano', eta = CHAL_ETA): { nuHat: number; nuEff: number; dM: number } {
+export function chalMaterial(nps: number, lam: number, inst: ChalInst = 'piano', eta = chalTune.eta): { nuHat: number; nuEff: number; dM: number } {
   const nuHat = (Math.max(0.05, nps) * 7) / CHAL_NPS_REF[inst];
   const nuEff = nuHat * (1 + (eta * clamp(lam, 0, 8)) / 8);
   return { nuHat, nuEff, dM: Math.log(1 + 1.6 * stepCap(nuEff) + 0.04) };
@@ -278,7 +280,7 @@ export function chalMaterial(nps: number, lam: number, inst: ChalInst = 'piano',
 /** λ from a tempo-free D (700 + 90 per level), clamped 0…8. */
 export const chalLambda = (dFree: number): number => clamp((dFree - 700) / 90, 0, 8);
 /** The aimed clean chance p_c = clamp(p0 − 0.5·ln m − β, 0.30, 0.60). */
-export const chalPc = (pace = 1, beta = 0, p0 = CHAL_P0): number => clamp(p0 - 0.5 * Math.log(Math.max(0.1, pace)) - beta, 0.3, 0.6);
+export const chalPc = (pace = 1, beta = 0, p0 = chalTune.p0): number => clamp(p0 - 0.5 * Math.log(Math.max(0.1, pace)) - beta, 0.3, 0.6);
 /** The evidence jump Δ_E = μ + w_eff·logit(1 − p_c) − u_b (log units), w_eff = sqrt(w² + (3/π²)·σ²). */
 export function chalDeltaE(mu: number, sigma: number, ub: number, pc: number, w = CHAL_W): number {
   const wEff = Math.sqrt(w * w + (3 / (Math.PI * Math.PI)) * sigma * sigma);
@@ -351,7 +353,7 @@ export function chalSize(x: ChalSizeIn): ChalSize {
 // ------------------------------------------------------------------------------------------------ §3.6.4 grading
 export type ChalGradeKind = 'clean' | 'big' | 'local' | 'near' | 'timing' | 'slower' | 'end';
 /** The starting error slope at this effective speed: s0 · clamp(sqrt(stepCap(3)/stepCap(ν_eff)), 0.7, 1.6). */
-export const chalSlope0 = (nuEff: number, s0 = CHAL_S0): number => s0 * clamp(Math.sqrt(stepCap(3) / stepCap(Math.max(0.05, nuEff))), CHAL_S_LO, CHAL_S_HI);
+export const chalSlope0 = (nuEff: number, s0 = chalTune.s0): number => s0 * clamp(Math.sqrt(stepCap(3) / stepCap(Math.max(0.05, nuEff))), CHAL_S_LO, CHAL_S_HI);
 
 /** One graded take of an episode. */
 export interface ChalTakeIn {
