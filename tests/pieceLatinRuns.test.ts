@@ -25,6 +25,14 @@ describe('gate line beside the new material', () => {
     expect(gateLine({ k: 'openNow' }, p, 'en', 'weakest')).toBe('New bars: now');
     expect(gateLine({ k: 'nextSession' }, p, 'en', 'new')).toBe('New bars open next session');
   });
+  // owner 2026-12-10: a part past the session's two is earned — the line names both of the engine's checks
+  it('the earned part names the bar, its need and the clean whole runs (en, he)', () => {
+    const g = { k: 'earn' as const, bar: 4, need: 90, now: 85, from: 0, to: 15, runs: 2, done: 1 };
+    expect(gateLine(g, p, 'en')).toBe('More new bars today: bar 5 at ⁦♩90⁩ (now 85) and 2 clean runs of ⁦1–16⁩ (1 so far)');
+    expect(gateLine(g, p, 'he')).toBe('עוד תיבות חדשות היום: תיבה 5 ב־⁦♩90⁩ (עכשיו 85) ו־2 ריצות נקיות של ⁦1–16⁩ (יש 1)');
+    expect(gateLine({ ...g, bar: null }, p, 'en')).toBe('More new bars today after 2 clean runs of ⁦1–16⁩ (1 so far)');
+    expect(gateLine({ ...g, bar: null }, p, 'he')).toBe('עוד תיבות חדשות היום אחרי 2 ריצות נקיות של ⁦1–16⁩ (יש 1)');
+  });
 });
 
 describe('keepRanges', () => {
