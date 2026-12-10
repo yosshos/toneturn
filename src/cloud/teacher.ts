@@ -294,7 +294,7 @@ export async function assignOptsFor(ids: string[], synced = ASSIGN_OPTS_SYNCED):
 // style), each with a required reason, logged, visible to the student, undoable. Needs migration
 // 20270113000000_toneturn_rep_marks.sql — set REP_MARKS_SYNCED once the owner applied it; until then the teacher's
 // buttons are hidden (a test or the dev mock answers instead).
-export const REP_MARKS_SYNCED = false;
+export const REP_MARKS_SYNCED = true;
 export const repMarksOn = (): boolean => REP_MARKS_SYNCED || !!backend || teacherMockOn();
 type RawMark = { id: string; piece: string; kind: RepMarkKind; tier: number | null; style: 'strict' | 'flexible' | null; reason: string; by_name: string; created_at: string; undone_at: string | null };
 const markOf = (r: RawMark): RepMark => ({ id: r.id, piece: r.piece, kind: r.kind, tier: r.tier, style: r.style, reason: r.reason, by: r.by_name, at: r.created_at, undoneAt: r.undone_at });
