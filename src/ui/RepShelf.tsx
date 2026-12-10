@@ -4,6 +4,7 @@
 // computed here. Design kit only; one short line per fact; no emoji; never a zero or a falling level.
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { TitleText } from './BidiText';
 import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { repertoireArea } from '../engine/progressView';
@@ -177,7 +178,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
       <Card title={he ? `${levelWord(r.tier, lang)} מוכנה` : `${levelWord(r.tier, lang)} ready`} caption={caption} trailing={whyBtn} className="rs-card" data-rep-round={r.tier} data-rep-round-open={r.open ? 1 : 0}>
         {piece && (
           <Rows>
-            <Row icon={<ComposerPortrait k={piece.composerKey} size={40} />} name={<span dir="auto">{piece.title[lang]}</span>} hint={<bdi>{piece.composer[lang].replace(/\s*\(.*\)\s*$/, '')}</bdi>} chevron={false} className="lb-row" />
+            <Row icon={<ComposerPortrait k={piece.composerKey} size={40} />} name={<span dir="auto"><TitleText text={piece.title[lang]} /></span>} hint={<bdi>{piece.composer[lang].replace(/\s*\(.*\)\s*$/, '')}</bdi>} chevron={false} className="lb-row" />
           </Rows>
         )}
         {r.open && r.pieceKey && (
@@ -230,7 +231,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
         key={p.exId}
         className="lb-row rs-pick"
         icon={<ComposerPortrait k={it.composerKey} size={40} />}
-        name={<span dir="auto">{it.title[lang]}</span>}
+        name={<span dir="auto"><TitleText text={it.title[lang]} /></span>}
         hint={
           <>
             {lp && lp.state.state === 'learning' ? <span data-rep-pick-learning="1">{he ? 'בלמידה' : 'Learning'}</span> : <span>{clsName(p.cls, lang, it.period)}</span>}
@@ -288,7 +289,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
               key={d.exId}
               className="lb-row"
               icon={it ? <ComposerPortrait k={it.composerKey} size={40} /> : <RowIcon k="check" />}
-              name={<span dir="auto">{it ? it.title[lang] : key}</span>}
+              name={<span dir="auto"><TitleText text={it ? it.title[lang] : key} /></span>}
               hint={levelWord(d.tier, lang)}
               end={<Pill>{he ? 'נלמדה' : 'Learned'}</Pill>}
               chevron={false}
@@ -467,7 +468,7 @@ export function TodayRefreshCard({ lang, course, onOpen }: { lang: Lang; course:
               key={p.key}
               className="lb-row"
               icon={it ? <ComposerPortrait k={it.composerKey} size={40} /> : <RowIcon k="classical" />}
-              name={<span dir="auto">{title}</span>}
+              name={<span dir="auto"><TitleText text={title} /></span>}
               hint={p.state.tierHW !== null ? levelWord(p.state.tierHW, lang) : undefined}
               onClick={() => onOpen(sp?.id ?? p.key)}
               data-today-refresh-piece={p.key}

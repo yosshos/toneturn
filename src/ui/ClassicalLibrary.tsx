@@ -6,6 +6,7 @@
 // Wide: a filter column (search, Level, composers) beside the sections, rows in two columns. No emoji.
 
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { TitleText } from './BidiText';
 import { libraryFor, libraryItem } from '../content/classicalLibrary';
 import { pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { browseLibrary, facetsOf, type LibFilter } from '../engine/library/browse';
@@ -258,7 +259,9 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         name={
           <>
             {it.essential && <i className="lb-ess" title={he ? 'חיונית' : 'Essential'} aria-label={he ? 'חיונית' : 'Essential'} role="img" />}
-            <span dir="auto">{title}</span>
+            <span dir="auto">
+              <TitleText text={title} />
+            </span>
           </>
         }
         hint={
@@ -537,7 +540,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
               key={r.id}
               className="lb-row"
               icon={<ComposerPortrait k={it?.composerKey ?? ''} size={40} />}
-              name={<span dir="auto">{r.title}</span>}
+              name={<span dir="auto"><TitleText text={r.title} /></span>}
               hint={
                 it ? (
                   <>

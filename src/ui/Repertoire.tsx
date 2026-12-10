@@ -8,6 +8,7 @@
 // On a wide screen the list and the piece sit side by side. One phone screen each, no emoji.
 
 import { repGoalFor } from '../engine/repStyleGoal';
+import { TitleText } from './BidiText';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { REP_TIERS, repItem, repLeadsFrom, repResults, tierName, wayLabel, type RepCourse } from '../engine/repertoire';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
@@ -254,9 +255,11 @@ export function RepertoireScreen(p: RepertoireProps) {
       <li key={x.key}>
         <button className={`rep-row st-${st} ${view.piece === x.key ? 'on' : ''}`} onClick={() => openPiece(x.key)} data-rep-item={x.ref.kind === 'rep' ? x.ref.id : x.key} data-rep-key={x.key}>
           <span className="rep-row-text">
-            <b>{x.item ? x.teaches[lang] : x.title[lang]}</b>
+            <b>
+              <TitleText text={x.item ? x.teaches[lang] : x.title[lang]} />
+            </b>
             <small>
-              {x.item ? x.title[lang] : x.teaches[lang]}
+              <TitleText text={x.item ? x.title[lang] : x.teaches[lang]} />
               {/* SPEC-PRACTICE-IA-3 §3: each piece shows its style */}
               {entryStyle(x) && <span className="rep-row-style" data-rep-row-style={entryStyle(x)!}> · {STYLE_TEXT[entryStyle(x)!][lang]}</span>}
               {p.whyToday?.(x.key) && <TodayMark lang={lang} short />}
@@ -562,7 +565,9 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
             <Icon k="back" />
           </button>
         )}
-        <h1 dir="auto">{entry.title[lang]}</h1>
+        <h1 dir="auto">
+          <TitleText text={entry.title[lang]} />
+        </h1>
         <ReportButton />
       </header>
       <ItemHead
@@ -635,7 +640,7 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
           <p>{it.leads.text[lang]}</p>
           {to && (
             <button className="chip" onClick={() => props.onOpen(`rep:${entry.ref.course}:${to.id}`)} data-rep-to={to.id}>
-              {to.title[lang]} <Icon k="fwd" />
+              <TitleText text={to.title[lang]} /> <Icon k="fwd" />
             </button>
           )}
         </div>
@@ -646,7 +651,7 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
           <span className="rep-from">
             {from.map((x) => (
               <button key={x.id} className="chip" onClick={() => props.onOpen(`rep:${entry.ref.course}:${x.id}`)}>
-                {x.title[lang]}
+                <TitleText text={x.title[lang]} />
               </button>
             ))}
           </span>
@@ -737,7 +742,7 @@ function AddPieceSheet({ lang, onClose, onAdd, onSheets, onTemplate }: { lang: L
             <div className="chips">
               {CHART_TEMPLATES.map((t) => (
                 <button key={t.id} className="chip" onClick={() => onTemplate(t.id)} data-rep-template={t.id}>
-                  {t.title[lang]}
+                  <TitleText text={t.title[lang]} />
                 </button>
               ))}
             </div>
@@ -780,7 +785,7 @@ function ListsPage({ lang, entries, memo, onBack, onOpen }: { lang: Lang; entrie
               {ids.length ? (
                 ids.map((id) => (
                   <button key={id} className="chip" onClick={() => onOpen(byId(id)!.key)}>
-                    {byId(id)!.title[lang]}
+                    <TitleText text={byId(id)!.title[lang]} />
                   </button>
                 ))
               ) : (
@@ -806,7 +811,9 @@ function MemoPage({ lang, id, title, memo, setMemo, onBack, onTopic }: { lang: L
         <button className="icon-btn" onClick={onBack} aria-label={he ? 'חזרה' : 'Back'}>
           <Icon k="back" />
         </button>
-        <h1 dir="auto">{title}</h1>
+        <h1 dir="auto">
+          <TitleText text={title} />
+        </h1>
         <ReportButton />
       </header>
       <div className="chips" role="radiogroup" aria-label={he ? 'רשימה' : 'List'}>

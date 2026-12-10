@@ -5,6 +5,27 @@ export const FSI = '⁨';
 export const PDI = '⁩';
 export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?: [A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*/g, (m) => `${FSI}${m}${PDI}`);
 
+/**
+ * A Hebrew title's Latin runs (a chorale's „Wachet auf, ruft uns die Stimme”, an "Op. 100") as left-to-right isolates,
+ * their own quotes, commas and accented letters inside: in one RTL run the neutral quotes took the Hebrew side and landed
+ * on the wrong end of the German words (2026-12-09). Pure; the text split into plain strings and isolated runs.
+ */
+export function latinRuns(text: string): { s: string; ltr: boolean }[] {
+  const out: { s: string; ltr: boolean }[] = [];
+  const re = /[„“"«‚‘(]?[A-Za-zÀ-ɏ](?:[^֐-׿]*[A-Za-zÀ-ɏ0-9.!?)])?[”"»’)]?/g;
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index! > at) out.push({ s: text.slice(at, m.index), ltr: false });
+    out.push({ s: m[0], ltr: true });
+    at = m.index! + m[0].length;
+  }
+  if (at < text.length) out.push({ s: text.slice(at), ltr: false });
+  return out;
+}
+/** A piece / library title for display: in a Hebrew title every Latin run (with its quotes) is one isolate; a title
+ *  without Hebrew letters is left as it is. Render it with <TitleText> (BidiText). */
+export const isoTitle = (text: string): string => (/[֐-׿]/.test(text) ? latinRuns(text).map((r) => (r.ltr ? `${FSI}${r.s}${PDI}` : r.s)).join('') : text);
+
 /** A Hebrew meta line ("4/4 · 54 BPM · 3 תיבות"): every "·"-separated part without Hebrew letters (a meter, a
  *  tempo, "54 BPM") is one isolate, so its digits never join a Latin run across the dots and scramble the order; the
  *  Latin runs inside Hebrew parts are isolated as in isoLatin. Render it with <BidiText>. */
