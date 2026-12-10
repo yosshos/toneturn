@@ -2780,6 +2780,39 @@ button.chip.on {
 .coach-end .drill-sum .pc-sum-lines li { overflow-wrap: break-word; }
 .take-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 .take-start .btn.mega { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The take's one start/stop control (TakeButton.tsx; owner 2026-12-11: no lemon mega at the foot of a take screen) — the
+   coach strip's look: a calm card, the Paper icon, a short label. Primary = the app's purple fill (lilac in dark, its own
+   ink); Stop = the strip's white card with the purple stop square. :root:root — over the arcade / paper / games layers. */
+:root:root .btn.take-btn {
+  min-height: 48px;
+  padding: 0 20px;
+  gap: 8px;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+}
+:root:root .btn.take-btn.primary { background: var(--accent); color: var(--accent-ink) !important; border: 1px solid transparent; }
+:root:root .btn.take-btn.primary:active:not(:disabled) { filter: brightness(0.94); }
+:root:root .btn.take-btn.take-btn-stop { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line-strong); }
+:root:root .btn.take-btn:disabled { opacity: 1; background: var(--card-2); color: var(--ink-dim) !important; border: 1px solid var(--line); }
+:root:root .btn.take-btn .take-btn-tx { overflow: hidden; text-overflow: ellipsis; }
+/* the label never gives way ("R…" at 320 px beside Listen and the help icon): the button keeps its content's width and
+   grows into the rest; Listen and the help icon are the ones that shrink */
+:root:root .take-start .btn.take-btn-lg { flex: 1 0 auto; max-width: 320px; }
+/* 320 px beside Listen and the help icon: the card's own padding gives way, never its label */
+@media (max-width: 360px) {
+  :root:root .take-start .btn.take-btn-lg { padding-inline: 12px; gap: 6px; }
+  :root:root .take-start:has(.take-btn-lg) { gap: 6px; }
+}
+/* the coach strip's row: the size of its Pause / End cards */
+:root:root .btn.take-btn.take-btn-sm { min-height: 40px; height: 40px; padding: 0 12px; gap: 6px; font-size: 0.9rem; border-radius: 12px; }
+.coach-take-slot { display: contents; }
 .hear-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 @media (max-width: 520px) { .hear-btn { padding-inline: 12px; } }
 @media (max-width: 420px) { .coach-bar .coach-meta { display: none; } }
