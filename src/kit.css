@@ -311,10 +311,13 @@
 :root:root .lb .lb-lv > .k-rows { border-top: 1px solid var(--line); padding: 0 12px; }
 :root:root .lb-lv > .lb-more { border-top: 1px solid var(--line); border-radius: 0; height: 44px; }
 :root:root .lb-row { min-height: 60px; gap: 12px; }
-/* a long catalogue line stays inside its column and ellipsizes (a nowrap flex item would otherwise keep its full width) */
+/* a long catalogue line stays inside its column (min-width 0 on the flex item) and wraps to a second line, clamped there
+   (2026-12-10: one ellipsized line cut the Hebrew "composer · catalogue · kind" line to its first words at 390) */
 :root:root .lb-row .k-row-tx { min-width: 0; }
 :root:root .lb-row .k-row-tx b { text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; font-size: 0.9375rem; }
-:root:root .lb-row .k-row-tx small { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+:root:root .lb-row .k-row-tx small { font-size: 0.75rem; line-height: 1.35; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+/* (a repertoire row's "Fills: …" line is a line of its own under the two: never clamped away) */
+:root:root .lb-row .k-row-tx small:has(.rs-fills) { -webkit-line-clamp: 3; }
 .lb-row .k-pill { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; }
 .lb-row[data-busy] { opacity: 0.6; }
 .lb-ess { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c2-acc); margin-inline-end: 6px; vertical-align: 2px; flex: none; }

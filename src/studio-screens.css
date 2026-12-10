@@ -1093,7 +1093,9 @@
   color: var(--ink);
 }
 :root:root .drill-run .drill-staff {
-  background: var(--ss-surface);
+  /* the score paper in every theme, as the piece screen's score (2026-12-10 dark-theme screenshot: var(--ss-surface)
+     put the notation's fixed dark ink (clefs, time signatures, finger numbers) on a dark card) */
+  background: #fbf8ff;
   border: 1px solid var(--ss-line);
   border-radius: 18px;
   box-shadow: var(--ss-sh-s);
