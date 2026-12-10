@@ -7,7 +7,7 @@
 // Pieces stored before 0.165 carry no written index: there, the printed bar numbers tell (a number that does not follow
 // the one before is a jump). Bars with non-numeric numbers and no written index have no jumps.
 
-import type { Piece, PieceBar } from './score';
+import type { JumpVia, Piece, PieceBar } from './score';
 
 /** A jump in playing order: after bar `at` (piece bar index) comes bar `at + 1`, which is not the next written bar. */
 export interface RepeatJump {
@@ -16,6 +16,8 @@ export interface RepeatJump {
   back: boolean;
   /** The printed number of the bar played next. */
   toNumber: string;
+  /** A written jump (D.C., D.S., To Coda; SPEC-MYSONG-IMPORT P3), not a repeat sign. */
+  via?: JumpVia;
 }
 
 const num = (b: PieceBar | undefined): number | null => {
@@ -43,7 +45,7 @@ function info(p: Piece): { jumps: RepeatJump[]; pass: number[] } {
     const a = writtenAt(p.bars, k - 1);
     const c = writtenAt(p.bars, k);
     if (a === null || c === null || c === a + 1) return;
-    jumps.push({ at: k - 1, back: c <= a, toNumber: b.number });
+    jumps.push({ at: k - 1, back: c <= a, toNumber: b.number, ...(b.via ? { via: b.via } : {}) });
   });
   const out = { jumps, pass };
   cache.set(p, out);
@@ -76,16 +78,18 @@ export const passOf = (p: Piece, k: number): number => info(p).pass[k] ?? 1;
 export const jumpsIn = (p: Piece, from: number, to: number): RepeatJump[] => info(p).jumps.filter((j) => j.at >= from && j.at < to);
 export const hasJump = (p: Piece, from: number, to: number): boolean => jumpsIn(p, from, to).length > 0;
 /** The passage from..to as runs of consecutive written bars, in playing order. */
-export function segmentsOf(p: Piece, from: number, to: number): { from: number; to: number; back: boolean }[] {
-  const out: { from: number; to: number; back: boolean }[] = [];
+export function segmentsOf(p: Piece, from: number, to: number): { from: number; to: number; back: boolean; via?: JumpVia }[] {
+  const out: { from: number; to: number; back: boolean; via?: JumpVia }[] = [];
   let a = from;
   let back = false;
+  let via: JumpVia | undefined;
   for (const j of jumpsIn(p, from, to)) {
-    out.push({ from: a, to: j.at, back });
+    out.push({ from: a, to: j.at, back, ...(via ? { via } : {}) });
     a = j.at + 1;
     back = j.back;
+    via = j.via;
   }
-  out.push({ from: a, to, back });
+  out.push({ from: a, to, back, ...(via ? { via } : {}) });
   return out;
 }
 /** The jump right after bar k (the cue sits on bar k; it lights up a bar early). */
@@ -108,12 +112,14 @@ export function repeatBarlines(p: Piece): RepeatBarline[] {
   p.bars.forEach((b, k) => {
     const first = passOf(p, k) === 1;
     if (written && b.rep?.start && first) out[k].begin = true;
-    if (first && jumpAfter(p, k)?.back) out[k].end = true;
+    // a D.C. / D.S. jumps back without a repeat sign: no repeat barline is drawn for it
+    const jk = jumpAfter(p, k);
+    if (first && jk?.back && !jk.via) out[k].end = true;
     if (b.rep?.ending) out[k].ending = b.rep.ending;
   });
   if (!written)
     for (const j of repeatJumps(p)) {
-      if (!j.back) continue;
+      if (!j.back || j.via) continue;
       const target = p.bars.findIndex((b, k) => k <= j.at && b.number === j.toNumber && passOf(p, k) === 1);
       if (target >= 0) out[target].begin = true;
     }
@@ -129,10 +135,19 @@ export function repeatCueAt(p: Piece, activeBar: number | null): { jump: RepeatJ
   const jump = info(p).jumps.find((j) => activeBar === j.at || activeBar === j.at - 1);
   if (!jump) return null;
   const n = passOf(p, jump.at + 1);
-  const words = jump.back
+  const words = jump.via
+    ? viaWords(jump)
+    : jump.back
     ? { en: `↩ back to bar ${jump.toNumber}${n > 1 ? `, ${ordEn(n)} time` : ''}`, he: `↩ חזרה לתיבה ${jump.toNumber}${n > 1 ? (n === 2 ? ', פעם שנייה' : `, פעם ${n}`) : ''}` }
     : { en: `→ on to bar ${jump.toNumber}`, he: `→ הלאה לתיבה ${jump.toNumber}` };
   return { jump, target: jump.at + 1, words };
+}
+
+/** The cue of a written jump: "D.S.: back to bar 5", "To Coda: on to bar 33". */
+function viaWords(j: RepeatJump): { en: string; he: string } {
+  const sign = j.via === 'dc' ? 'D.C.' : j.via === 'ds' ? 'D.S.' : 'To Coda';
+  const signHe = j.via === 'coda' ? 'לקודה' : sign;
+  return j.back ? { en: `↩ ${sign}: back to bar ${j.toNumber}`, he: `↩ ${signHe}: חזרה לתיבה ${j.toNumber}` } : { en: `→ ${sign}: on to bar ${j.toNumber}`, he: `→ ${signHe}: הלאה לתיבה ${j.toNumber}` };
 }
 
 /** The jump marker's resting text: plain words at levels 0–2, the short sign ("↩ 1") above. Since 2026-12-07 the written
@@ -157,7 +172,11 @@ export function repeatLabel(p: Piece, from: number, to: number, lang: 'en' | 'he
   if (segs.length > 1) {
     const head = segs[0];
     const first = head.from === head.to ? `${he ? 'תיבה' : 'bar'} ${span(head)}` : `${he ? 'תיבות' : 'bars'} ${span(head)}`;
-    const rest = segs.slice(1).map((s) => (s.back ? (he ? `ואז חזרה ל־${span(s)}` : `then back to ${span(s)}`) : he ? `ואז ${span(s)}` : `then ${span(s)}`));
+    const rest = segs.slice(1).map((s) => {
+      const sign = s.via === 'dc' ? 'D.C.' : s.via === 'ds' ? 'D.S.' : s.via === 'coda' ? (he ? 'לקודה' : 'To Coda') : null;
+      if (sign) return he ? `ואז ${sign} ל־${span(s)}` : `then ${sign} to ${span(s)}`;
+      return s.back ? (he ? `ואז חזרה ל־${span(s)}` : `then back to ${span(s)}`) : he ? `ואז ${span(s)}` : `then ${span(s)}`;
+    });
     return [first, ...rest].join(', ');
   }
   const n = passOf(p, from);
@@ -179,6 +198,8 @@ export function withoutRepeats(p: Piece): { piece: Piece; map: number[] } | null
   const { jumps } = info(p);
   const backs = jumps.filter((j) => j.back);
   if (!backs.length) return null;
+  // a written D.C. / D.S. / Coda jump is no repeat: the piece stays as written
+  if (jumps.some((j) => j.via)) return null;
   const written = p.bars.some((b) => b.rep);
   // a jump back with written signs must come from a written repeat end (a da capo / dal segno has none)
   if (written && backs.some((j) => !p.bars[j.at]?.rep?.end)) return null;

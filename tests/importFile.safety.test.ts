@@ -1,11 +1,12 @@
 // SPEC-MYSONG-IMPORT P1, MusicXML crash safety (A2, A3, A9, A32 in part): a file from anywhere never crashes the import.
 // Every failure is one coded Error the upload page words; caps on the file, the inflated MXL, bars and notes; unusable
 // notes are dropped and counted; what the reader does not follow yet (parts past two, TAB, D.C./D.S./Coda, cue notes)
-// is named, never silently wrong. The rest of the hardening (part picker, TAB / cue skips, jumps) is P3.
+// is named, never silently wrong. The rest of the hardening (part picker, TAB / cue skips, jumps) is P3
+// (tests/importFile.real.test.ts); here P3 only changes what is named.
 import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { FILE_MAX_BYTES, readScoreReport, xmlSkipped } from '../src/engine/piece/importFile';
+import { FILE_MAX_BYTES, readScoreReport } from '../src/engine/piece/importFile';
 import { skippedLine } from '../src/ui/ScoreUpload';
 
 const MINUET = readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8');
@@ -107,15 +108,19 @@ describe('MusicXML import never crashes (SPEC-MYSONG-IMPORT P1)', () => {
     expect(await codeOf(readScoreReport('long.musicxml', enc(many)))).toBe('too-long');
   });
 
-  it('what is not read yet is named: parts past two, a TAB staff, D.S. / Coda, cue notes', () => {
-    const x = `<score-partwise><part-list><score-part id="P1"/><score-part id="P2"/><score-part id="P3"/><score-part id="P4"/></part-list>
-      <part id="P1"><measure><attributes><clef><sign>TAB</sign></clef></attributes><direction><sound dalsegno="segno"/></direction><note><cue/></note></measure></part></score-partwise>`;
-    const s = xmlSkipped(x);
-    expect(s.skipped).toEqual(['parts', 'tab', 'jumps', 'cue']);
-    expect(s.extraParts).toBe(2);
-    expect(skippedLine({ ...s, badNotes: 0 }, 'en')).toBe('parts after the first two (2) · the TAB staff · D.C. / D.S. / Coda jumps (played as written) · cue notes');
-    expect(skippedLine({ ...s }, 'he')).toContain('שורת הטאבים');
-    expect(xmlSkipped(MINUET).skipped).toEqual([]);
+  it('P3: what P1 named as not read yet is read now; only a jump with no sign to land on is named', async () => {
+    const note = (st: string, extra = '') => `<note>${extra}<pitch><step>${st}</step><octave>4</octave></pitch><duration>1</duration></note>`;
+    const x = `<score-partwise><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+      <part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>2</beats><beat-type>4</beat-type></time></attributes>${note('C')}${note('D', '<cue/>')}</measure>
+      <measure number="2">${note('E')}${note('F')}<direction><sound dalsegno="segno"/></direction></measure></part></score-partwise>`;
+    const r = await readScoreReport('ds.musicxml', enc(x));
+    // the cue note is skipped (its time kept), the D.S. with no segno is played as written and named
+    expect(r.piece.notes.map((n) => n.midi)).toEqual([60, 64, 65]);
+    expect(r.piece.bars.map((b) => b.number)).toEqual(['1', '2']);
+    expect(r.skipped).toEqual(['jumps']);
+    expect(skippedLine(r, 'en')).toBe('a D.S. or To Coda with no sign to jump to (played as written)');
+    expect(skippedLine(r, 'he')).toContain('D.S.');
+    expect((await readScoreReport('minuet.musicxml', enc(MINUET))).skipped).toEqual([]);
   });
 
   it('unusable notes are dropped and counted, never passed to the coach', async () => {

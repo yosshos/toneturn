@@ -59,6 +59,8 @@ export interface PieceBar {
   w?: number;
   /** The repeat signs written on this bar (drawn on its first played copy; piece/repeats.ts). */
   rep?: { start?: true; end?: true; ending?: number[] };
+  /** This bar is reached by a written jump (D.C., D.S., To Coda), not by the next bar or a repeat sign. */
+  via?: JumpVia;
 }
 
 export interface Piece {
@@ -128,26 +130,205 @@ interface RawBar {
   endingClose?: boolean;
   boundary: boolean;
   tempo?: number;
+  /** A <metronome> mark without <sound tempo>, converted to quarters. */
+  metro?: number;
+  /** A backward repeat played this many times in all (MusicXML repeat times; 2 when absent). */
+  times?: number;
+  jump?: BarJumps;
   fifths?: number;
   /** Sustain-pedal marks in the bar (quarter beats from its start). */
   pedal?: { at: number; type: 'start' | 'stop' | 'change' }[];
 }
 
-export function parseMusicXml(src: string): Piece {
+export function parseMusicXml(src: string, opts: XmlOptions = {}): Piece {
+  return readMusicXml(src, opts).piece;
+}
+
+/** A part of the file, as the part picker lists it (SPEC-MYSONG-IMPORT §3.1). */
+export interface PartInfo {
+  id: string;
+  /** <part-name> (else the instrument name; '' when the file names nothing). */
+  name: string;
+  /** Staves read (a TAB, cue or ossia staff beside a notation staff is not counted). */
+  staves: number;
+  /** Pitched notes read (sounding pitch). */
+  notes: number;
+  low: number;
+  high: number;
+  kind: 'keys' | 'guitar' | 'voice' | 'other';
+  /** Read from TAB staves only. */
+  tab?: true;
+}
+export interface XmlOptions {
+  /** The part ids to read (1 or 2; the first is R, the second L). Absent or unknown: the default for the instrument. */
+  parts?: string[];
+  /** The kind of part the instrument reads first (piece/instrument.ts importPart): keys or guitar. */
+  prefer?: PartInfo['kind'];
+}
+export interface XmlRead {
+  piece: Piece;
+  /** The parts with pitched notes, in score order (a TAB part that doubles a notation part is left out). */
+  parts: PartInfo[];
+  /** The part ids read. */
+  chosen: string[];
+  /** A D.S. with no segno, or a To Coda with no coda: played as written there. */
+  unresolvedJump?: true;
+}
+
+const KEYS_RE = /piano|keyboard|klavier|pianoforte|harpsichord|cembalo|clavi|organ|orgel|celesta|e\.?\s*p\.?\b|rhodes|wurli|synth/i;
+const GUITAR_RE = /guitar|gtr|gitarre|guitare|chitarra|guitarra|lute|laute|ukulele|banjo|mandolin/i;
+const VOICE_RE = /voice|vocal|soprano|mezzo|alto\b|contralto|tenor|baritone|bass\s*voice|singer|chant|gesang|stimme|lead\s*vocal|melody|chorus|choir|coro/i;
+
+function partKind(name: string, program: number | undefined): PartInfo['kind'] {
+  if (GUITAR_RE.test(name)) return 'guitar';
+  if (KEYS_RE.test(name)) return 'keys';
+  if (VOICE_RE.test(name)) return 'voice';
+  if (program !== undefined) {
+    if (program >= 25 && program <= 32) return 'guitar';
+    if ((program >= 1 && program <= 8) || (program >= 17 && program <= 24)) return 'keys';
+    if (program >= 53 && program <= 55) return 'voice';
+  }
+  return 'other';
+}
+
+/** The parts read when the learner picks none: for keys the part on two staves (a keyboard one first), else one named
+ *  for a keyboard, else two one-staff parts as R and L when the file has exactly two, else the first; for another
+ *  preferred kind (a guitar) the first part of that kind. */
+export function defaultParts(parts: PartInfo[], prefer: PartInfo['kind'] = 'keys'): string[] {
+  if (!parts.length) return [];
+  const own = prefer !== 'keys' ? parts.find((p) => p.kind === prefer) : undefined;
+  if (own) return [own.id];
+  const two = parts.filter((p) => p.staves >= 2 && p.kind !== 'voice' && p.kind !== 'guitar');
+  const pick = two.find((p) => p.kind === 'keys') ?? two[0] ?? parts.find((p) => p.kind === 'keys');
+  if (pick) return [pick.id];
+  if (parts.length === 2 && parts.every((p) => p.staves === 1)) return parts.map((p) => p.id);
+  return [parts[0].id];
+}
+
+/** The staves of a part before reading it: clef signs and staff types (TAB, cue, ossia). */
+function staffPlan(part: XNode): { skip: Set<number>; map: Map<number, number>; tab: boolean; staves: number } {
+  let staves = 1;
+  const sign = new Map<number, string>();
+  const type = new Map<number, string>();
+  for (const m of kids(part, 'measure'))
+    for (const at of kids(m, 'attributes')) {
+      const s = Number(txt(at, 'staves'));
+      if (s > staves) staves = s;
+      for (const c of kids(at, 'clef')) {
+        const n = Number(c.attrs.number) || 1;
+        if (!sign.has(n)) sign.set(n, (txt(c, 'sign') ?? '').toUpperCase());
+      }
+      for (const d of kids(at, 'staff-details')) {
+        const n = Number(d.attrs.number) || 1;
+        const t = txt(d, 'staff-type');
+        if (t) type.set(n, t);
+      }
+    }
+  const all = Array.from({ length: staves }, (_, k) => k + 1);
+  const notation = all.filter((n) => sign.get(n) !== 'TAB' && type.get(n) !== 'cue' && type.get(n) !== 'ossia' && type.get(n) !== 'editorial');
+  // a part on TAB staves only is read from them (the tab carries the pitches)
+  const tabOnly = !notation.length && all.some((n) => sign.get(n) === 'TAB');
+  const kept = tabOnly ? all.filter((n) => sign.get(n) === 'TAB') : notation;
+  const skip = new Set(all.filter((n) => !kept.includes(n)));
+  const map = new Map(kept.map((n, k) => [n, k + 1]));
+  return { skip, map, tab: tabOnly, staves: Math.max(1, kept.length) };
+}
+
+/** The whole read: the parts, the default or picked ones, the piece. */
+export function readMusicXml(src: string, opts: XmlOptions = {}): XmlRead {
   const doc = parseXml(src);
   const score = find(doc, 'score-partwise');
   if (!score) throw new Error('Not a MusicXML score (score-partwise)');
   const title = txt(find(score, 'work'), 'work-title') || txt(score, 'movement-title') || 'Untitled';
   const composer = kids(find(score, 'identification'), 'creator').find((c) => c.attrs.type === 'composer')?.text.trim();
-  const parts = kids(score, 'part');
-  // Multi-part scores: the first two parts become right / left hand (a piano is usually one part with two staves).
+  const listed = new Map<string, XNode>();
+  for (const sp of kids(find(score, 'part-list'), 'score-part')) listed.set(sp.attrs.id ?? '', sp);
   const warnings: string[] = [];
-  const rawParts = parts.slice(0, 2).map((p) => readPart(p, warnings));
-  const base = rawParts[0];
-  if (!base?.length) throw new Error('The score has no measures');
-  if (rawParts[1]) base.forEach((b, i) => rawParts[1][i] && b.notes.push(...rawParts[1][i].notes.map((n) => ({ ...n, staff: 2 }))));
-  const piece = expand(base, title, composer);
-  return warnings.length ? { ...piece, warnings } : piece;
+  const read = kids(score, 'part').map((p, k) => {
+    const id = p.attrs.id ?? `P${k + 1}`;
+    const sp = listed.get(id);
+    const name = (txt(sp, 'part-name') || txt(find(sp, 'score-instrument'), 'instrument-name') || '').replace(/\s+/g, ' ');
+    const program = Number(txt(find(sp, 'midi-instrument'), 'midi-program')) || undefined;
+    const plan = staffPlan(p);
+    const bars = readPart(p, warnings, plan);
+    const ns = bars.flatMap((b) => b.notes);
+    const info: PartInfo = { id, name, staves: plan.staves, notes: ns.length, low: ns.length ? Math.min(...ns.map((n) => n.midi)) : 0, high: ns.length ? Math.max(...ns.map((n) => n.midi)) : 0, kind: partKind(name, program), ...(plan.tab ? { tab: true as const } : {}) };
+    return { info, bars };
+  });
+  if (!read.length || !read[0].bars.length) throw new Error('The score has no measures');
+  // a TAB part that doubles a notation part (a linked tab): ≥ 90 % of its onsets match by time and pitch class
+  const key = (bi: number, n: RawNote) => `${bi}:${Math.round(n.at * 48)}:${((n.midi % 12) + 12) % 12}`;
+  const written = new Set(read.filter((r) => !r.info.tab).flatMap((r) => r.bars.flatMap((b, bi) => b.notes.map((n) => key(bi, n)))));
+  const doubled = (r: (typeof read)[number]) => {
+    if (!r.info.tab || !written.size) return false;
+    const ks = r.bars.flatMap((b, bi) => b.notes.map((n) => key(bi, n)));
+    return ks.length > 0 && ks.filter((k) => written.has(k)).length >= 0.9 * ks.length;
+  };
+  const usable = read.filter((r) => r.info.notes > 0 && !doubled(r));
+  const parts = usable.map((r) => r.info);
+  const wanted = (opts.parts ?? []).filter((id) => usable.some((r) => r.info.id === id)).slice(0, 2);
+  const chosen = wanted.length ? wanted : defaultParts(parts, opts.prefer);
+  const picked = chosen.map((id) => usable.find((r) => r.info.id === id)!);
+  const base: RawBar[] = (picked[0] ?? read[0]).bars.map((b) => ({ ...b, notes: [...b.notes] }));
+  if (picked[1]) base.forEach((b, i) => picked[1].bars[i] && b.notes.push(...picked[1].bars[i].notes.map((n) => ({ ...n, staff: 2 }))));
+  // the tempo marks and jump signs are often written in the top part only: taken from any part, in score order
+  base.forEach((b, i) => {
+    for (const r of read) {
+      const o = r.bars[i];
+      if (!o) continue;
+      if (b.tempo === undefined && o.tempo !== undefined) b.tempo = o.tempo;
+      if (b.metro === undefined && o.metro !== undefined) b.metro = o.metro;
+      if (o.jump) b.jump = { ...o.jump, ...b.jump };
+    }
+  });
+  const { piece, unresolved } = expand(base, title, composer);
+  if (unresolved) warnings.push('a D.S. or To Coda whose sign is missing is played as written');
+  return { piece: warnings.length ? { ...piece, warnings } : piece, parts, chosen: picked.length ? chosen : [], ...(unresolved ? { unresolvedJump: true as const } : {}) };
+}
+
+const UNIT: Record<string, number> = { maxima: 32, long: 16, breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125, '64th': 0.0625 };
+/** A <metronome> mark in quarters a minute (♩. = 60 → 90); undefined when it has no number (a beat = beat change). */
+export function metronomeQuarters(m: XNode | undefined): number | undefined {
+  if (!m) return undefined;
+  const unit = UNIT[txt(m, 'beat-unit') ?? ''];
+  const per = Number(/\d+(?:\.\d+)?/.exec(txt(m, 'per-minute') ?? '')?.[0]);
+  if (!unit || !Number.isFinite(per) || per <= 0) return undefined;
+  // the dots of the first beat unit only (a second <beat-unit> is a metric modulation, never present with per-minute)
+  let dots = 0;
+  let seen = false;
+  for (const c of m.children) {
+    if (c.name === 'beat-unit') {
+      if (seen) break;
+      seen = true;
+    } else if (c.name === 'beat-unit-dot' && seen) dots++;
+  }
+  const len = unit * (2 - 1 / 2 ** dots);
+  return Math.round(per * len * 100) / 100;
+}
+
+/** The jump signs a direction or a <sound> carries; the words alone when there is no <sound> (Finale often writes
+ *  "D.S. al Coda" as words only). */
+function jumpsOf(el: XNode, into: BarJumps): void {
+  const snds = el.name === 'sound' ? [el] : kids(el, 'sound');
+  let any = false;
+  const ATTR: [string, keyof BarJumps][] = [['segno', 'segno'], ['coda', 'coda'], ['tocoda', 'tocoda'], ['dacapo', 'dc'], ['dalsegno', 'ds'], ['fine', 'fine']];
+  for (const s of snds)
+    for (const [a, k] of ATTR) {
+      const v = s.attrs[a];
+      if (v === undefined || (a === 'dacapo' && v !== 'yes')) continue;
+      into[k] = true;
+      any = true;
+    }
+  if (any || el.name === 'sound') return;
+  const types = kids(el, 'direction-type');
+  const words = types.flatMap((t) => kids(t, 'words')).map((w) => (w.text ?? '').trim()).join(' ');
+  if (/\bto\s+coda\b/i.test(words) || /^\s*al\s+coda\s*$/i.test(words)) into.tocoda = true;
+  else if (types.some((t) => kid(t, 'coda'))) into.coda = true;
+  else if (/^\s*coda\s*$/i.test(words)) into.coda = true;
+  if (types.some((t) => kid(t, 'segno'))) into.segno = true;
+  if (/\bD\.\s?C\.|\bda\s+capo\b/i.test(words)) into.dc = true;
+  else if (/\bD\.\s?S\.|\bdal\s+segno\b/i.test(words)) into.ds = true;
+  else if (/^\s*fine\.?\s*$/i.test(words)) into.fine = true;
 }
 
 /** An octave-shift line of one staff, from its start to its stop (null = never stopped: to the part's end). */
@@ -188,8 +369,12 @@ function applyShifts(bars: RawBar[], spans: ShiftSpan[]): void {
   });
 }
 
-function readPart(part: XNode, warnings: string[] = []): RawBar[] {
+function readPart(part: XNode, warnings: string[] = [], plan?: { skip: Set<number>; map: Map<number, number> }): RawBar[] {
   const out: RawBar[] = [];
+  // a transposing instrument (<transpose>): semitones from written to sounding pitch, per staff (0 = every staff)
+  const trans = new Map<number, number>();
+  const transOf = (staff: number) => trans.get(staff) ?? trans.get(0) ?? 0;
+  const skipStaff = (staff: number) => !!plan?.skip.has(staff);
   let divisions = 1;
   let sig: [number, number] = [4, 4];
   let dyn: string | undefined;
@@ -225,9 +410,13 @@ function readPart(part: XNode, warnings: string[] = []): RawBar[] {
           bar.sig = sig;
           bar.boundary = true;
         }
+        for (const tr of kids(el, 'transpose')) {
+          const semis = (Number(txt(tr, 'chromatic')) || 0) + 12 * (Number(txt(tr, 'octave-change')) || 0);
+          trans.set(Number(tr.attrs.number) || 0, semis);
+        }
         const k = kid(el, 'key');
         if (k && txt(k, 'fifths') !== undefined) {
-          bar.fifths = Number(txt(k, 'fifths'));
+          bar.fifths = soundingFifths(Number(txt(k, 'fifths')), transOf(1));
           if (out.length) bar.boundary = true;
         }
       } else if (el.name === 'backup') pos -= Number(txt(el, 'duration') ?? 0) / divisions;
@@ -235,6 +424,11 @@ function readPart(part: XNode, warnings: string[] = []): RawBar[] {
       else if (el.name === 'direction') {
         const snd = find(el, 'sound');
         if (snd?.attrs.tempo) bar.tempo = Number(snd.attrs.tempo);
+        const mq = metronomeQuarters(find(el, 'metronome'));
+        if (mq && bar.metro === undefined) bar.metro = mq;
+        const jp: BarJumps = {};
+        jumpsOf(el, jp);
+        if (Object.keys(jp).length) bar.jump = { ...bar.jump, ...jp };
         const dy = find(el, 'dynamics');
         if (dy?.children[0]) {
           const nm = dy.children[0].name;
@@ -289,14 +483,23 @@ function readPart(part: XNode, warnings: string[] = []): RawBar[] {
             } else warnings.push(`octave-shift stop (staff ${staff}) in bar ${out.length + 1} without a start`);
           }
         }
-      } else if (el.name === 'sound' && el.attrs.tempo) bar.tempo = Number(el.attrs.tempo);
+      } else if (el.name === 'sound') {
+        if (el.attrs.tempo) bar.tempo = Number(el.attrs.tempo);
+        const jp: BarJumps = {};
+        jumpsOf(el, jp);
+        if (Object.keys(jp).length) bar.jump = { ...bar.jump, ...jp };
+      }
       else if (el.name === 'barline') {
         const rep = kid(el, 'repeat');
         if (rep?.attrs.direction === 'forward') {
           bar.repeatStart = true;
           bar.boundary = true;
         }
-        if (rep?.attrs.direction === 'backward') bar.repeatEnd = true;
+        if (rep?.attrs.direction === 'backward') {
+          bar.repeatEnd = true;
+          const times = Number(rep.attrs.times);
+          if (Number.isInteger(times) && times > 2 && times <= 16) bar.times = times;
+        }
         const end = kid(el, 'ending');
         if (end && (end.attrs.type === 'start' || !bar.ending)) bar.ending = (end.attrs.number ?? '1').split(/[,\s]+/).filter(Boolean).map(Number);
         if (end?.attrs.type === 'start') bar.endingOpen = true;
@@ -313,8 +516,8 @@ function readPart(part: XNode, warnings: string[] = []): RawBar[] {
           // a grace note (0.99): kept for the next main note on its staff (a grace chord: its first note)
           const gp = kid(el, 'pitch');
           const st = Number(txt(el, 'staff')) || 1;
-          if (gp && !kid(el, 'chord')) {
-            const gm = 12 * (octaveOf(txt(gp, 'octave')) + 1) + (STEP[txt(gp, 'step') ?? 'C'] ?? 0) + (Number(txt(gp, 'alter')) || 0);
+          if (gp && !kid(el, 'chord') && !kid(el, 'cue') && !skipStaff(st)) {
+            const gm = 12 * (octaveOf(txt(gp, 'octave')) + 1) + (STEP[txt(gp, 'step') ?? 'C'] ?? 0) + (Number(txt(gp, 'alter')) || 0) + transOf(st);
             pendingGrace.set(st, [...(pendingGrace.get(st) ?? []), { pitch: Math.round(gm), ...(grace.attrs.slash === 'yes' ? { slash: true } : {}) }]);
           }
           continue;
@@ -326,8 +529,9 @@ function readPart(part: XNode, warnings: string[] = []): RawBar[] {
         }
         maxPos = Math.max(maxPos, pos);
         const p = kid(el, 'pitch');
-        if (!p || kid(el, 'rest')) continue;
-        const midi = 12 * (octaveOf(txt(p, 'octave')) + 1) + (STEP[txt(p, 'step') ?? 'C'] ?? 0) + (Number(txt(p, 'alter')) || 0);
+        // a cue note (small, played by another instrument) and a TAB / cue / ossia staff keep their time, never sound
+        if (!p || kid(el, 'rest') || kid(el, 'cue') || skipStaff(Number(txt(el, 'staff')) || 1)) continue;
+        const midi = 12 * (octaveOf(txt(p, 'octave')) + 1) + (STEP[txt(p, 'step') ?? 'C'] ?? 0) + (Number(txt(p, 'alter')) || 0) + transOf(Number(txt(el, 'staff')) || 1);
         const ties = kids(el, 'tie');
         const notations = kid(el, 'notations');
         const art = kid(notations, 'articulations');
@@ -383,8 +587,20 @@ function readPart(part: XNode, warnings: string[] = []): RawBar[] {
   for (const s of openShift.values())
     warnings.push(`octave shift (staff ${s.staff}) from bar ${s.from.bar + 1} is never stopped: it runs to the end of the part`);
   applyShifts(out, spans);
+  // the kept staves renumbered 1, 2 … (a notation staff after a skipped TAB staff becomes staff 1)
+  if (plan?.map.size) for (const b of out) for (const n of b.notes) n.staff = plan.map.get(n.staff) ?? n.staff;
   fillEndings(out);
   return out;
+}
+
+/** A written key signature as it sounds on a transposing instrument (B♭ clarinet: written D major → C major). */
+export function soundingFifths(fifths: number, semis: number): number {
+  let d = (((semis * 7) % 12) + 12) % 12;
+  if (d > 6) d -= 12;
+  let f = fifths + d;
+  if (f > 7) f -= 12;
+  if (f < -7) f += 12;
+  return f;
 }
 
 /** A bracket that spans several bars is written on its first and last bar only: the bars between get its numbers.
@@ -403,14 +619,58 @@ function fillEndings(bars: RawBar[]): void {
   }
 }
 
+/** The jump signs on a written bar (SPEC-MYSONG-IMPORT §3.1): a segno or coda sign is where a jump lands (the bar's
+ *  start); D.C., D.S., To Coda and Fine act at the bar's end. */
+export interface BarJumps {
+  segno?: true;
+  coda?: true;
+  tocoda?: true;
+  dc?: true;
+  ds?: true;
+  fine?: true;
+}
+/** The jump that led into a played bar: back to the start (D.C.), back to the segno (D.S.), on to the coda. */
+export type JumpVia = 'dc' | 'ds' | 'coda';
+type OrderBar = Pick<RawBar, 'repeatStart' | 'repeatEnd' | 'ending'> & { times?: number; jump?: BarJumps };
+
 /** Repeats and voltas → the order the bars are played. */
-export function performanceOrder(bars: Pick<RawBar, 'repeatStart' | 'repeatEnd' | 'ending'>[]): number[] {
+export function performanceOrder(bars: OrderBar[]): number[] {
+  return playOrder(bars).order;
+}
+
+/**
+ * Repeats, voltas (a backward repeat's `times`: played that many times) and the D.C. / D.S. / To Coda / Fine jumps →
+ * the order the bars are played. The common convention [M]: To Coda and Fine count only after the D.C. / D.S. jump;
+ * on the way back the repeats are not taken again and a volta group plays its last ending. Each D.C. / D.S. sign jumps
+ * once. `via[k]`: the jump that led into order[k]. `unresolved`: a D.S. with no segno or a To Coda with no coda (played
+ * as written there).
+ */
+export function playOrder(bars: OrderBar[]): { order: number[]; via: (JumpVia | undefined)[]; unresolved: boolean } {
   const order: number[] = [];
-  const done = new Set<number>();
+  const via: (JumpVia | undefined)[] = [];
+  const taken = new Map<number, number>();
+  const fired = new Set<number>();
+  // a volta group (consecutive bars with ending numbers): its last number, the ending played on the way back
+  const lastOf: number[] = [];
+  for (let a = 0; a < bars.length; ) {
+    if (!bars[a].ending) {
+      a++;
+      continue;
+    }
+    let e = a;
+    while (e + 1 < bars.length && bars[e + 1].ending) e++;
+    const max = Math.max(...bars.slice(a, e + 1).flatMap((b) => b.ending ?? [1]));
+    for (let k = a; k <= e; k++) lastOf[k] = max;
+    a = e + 1;
+  }
   let i = 0;
   let start = 0;
   let pass = 1;
   let inEnding = false;
+  let returning = false;
+  let codaDone = false;
+  let unresolved = false;
+  let next: JumpVia | undefined;
   let guard = 0;
   while (i < bars.length && guard++ < 20000) {
     const b = bars[i];
@@ -423,15 +683,21 @@ export function performanceOrder(bars: Pick<RawBar, 'repeatStart' | 'repeatEnd' 
       start = i;
     }
     if (b.repeatStart && pass === 1) start = i;
-    if (b.ending && !b.ending.includes(pass)) {
+    if (b.ending && !b.ending.includes(returning ? lastOf[i] : pass)) {
       i++;
       continue;
     }
     if (b.ending) inEnding = true;
     order.push(i);
-    if (b.repeatEnd && !done.has(i)) {
-      done.add(i);
-      pass = 2;
+    via.push(next);
+    next = undefined;
+    const n = taken.get(i) ?? 0;
+    // a repeat at the end of an ending goes back while a later ending of its group is still to come (|1. :|2. :|3.);
+    // a plain repeat goes back `times` − 1 times
+    const again = b.ending ? pass < lastOf[i] : n < Math.max(2, b.times ?? 2) - 1;
+    if (b.repeatEnd && !returning && again) {
+      taken.set(i, n + 1);
+      pass++;
       inEnding = false;
       i = start;
       continue;
@@ -440,13 +706,43 @@ export function performanceOrder(bars: Pick<RawBar, 'repeatStart' | 'repeatEnd' 
       pass = 1;
       start = i + 1;
     }
+    const j = b.jump;
+    if (j && returning && j.fine) break;
+    if (j && returning && j.tocoda && !codaDone) {
+      const after = bars.findIndex((x, k) => k > i && x.jump?.coda);
+      const c = after >= 0 ? after : bars.findIndex((x, k) => k !== i && x.jump?.coda);
+      if (c >= 0) {
+        codaDone = true;
+        returning = false;
+        pass = 1;
+        inEnding = false;
+        start = c;
+        i = c;
+        next = 'coda';
+        continue;
+      }
+      unresolved = true;
+    }
+    if (j && (j.dc || j.ds) && !fired.has(i)) {
+      fired.add(i);
+      const target = j.dc ? 0 : bars.findIndex((x) => x.jump?.segno);
+      if (target >= 0) {
+        returning = true;
+        inEnding = false;
+        start = target;
+        i = target;
+        next = j.dc ? 'dc' : 'ds';
+        continue;
+      }
+      unresolved = true;
+    }
     i++;
   }
-  return order;
+  return { order, via, unresolved };
 }
 
-function expand(raw: RawBar[], title: string, composer?: string): Piece {
-  const order = performanceOrder(raw);
+function expand(raw: RawBar[], title: string, composer?: string): { piece: Piece; unresolved: boolean } {
+  const { order, via, unresolved } = playOrder(raw);
   const bars: PieceBar[] = [];
   const notes: PieceNote[] = [];
   let t = 0;
@@ -464,7 +760,7 @@ function expand(raw: RawBar[], title: string, composer?: string): Piece {
   const voiceOf = (h: PieceHand, v?: string): 1 | 2 | undefined => (voiceIds[h].length < 2 || v === undefined ? undefined : v === voiceIds[h][0] ? 1 : 2);
   order.forEach((ri, k) => {
     const rb = raw[ri];
-    bars.push({ number: rb.number, start: t, beats: rb.beats, sig: rb.sig, ...(rb.boundary || (k > 0 && order[k - 1] !== ri - 1) ? { boundary: true } : {}), w: ri, ...(rb.repeatStart || rb.repeatEnd || rb.ending ? { rep: { ...(rb.repeatStart ? { start: true as const } : {}), ...(rb.repeatEnd ? { end: true as const } : {}), ...(rb.ending ? { ending: [...rb.ending] } : {}) } } : {}) });
+    bars.push({ number: rb.number, start: t, beats: rb.beats, sig: rb.sig, ...(rb.boundary || (k > 0 && order[k - 1] !== ri - 1) ? { boundary: true } : {}), w: ri, ...(via[k] ? { via: via[k] } : {}),...(rb.repeatStart || rb.repeatEnd || rb.ending ? { rep: { ...(rb.repeatStart ? { start: true as const } : {}), ...(rb.repeatEnd ? { end: true as const } : {}), ...(rb.ending ? { ending: [...rb.ending] } : {}) } } : {}) });
     for (const n of [...rb.notes].sort((a, b) => a.at - b.at)) {
       const hand: PieceHand = n.staff >= 2 ? 'L' : 'R';
       const key = `${n.midi}:${hand}`;
@@ -495,7 +791,11 @@ function expand(raw: RawBar[], title: string, composer?: string): Piece {
   if (oneStaff) for (const n of notes) n.hand = n.midi < 60 && notes.some((m) => m.midi >= 60) ? 'L' : 'R';
   notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
   if (pedDown !== null && t > pedDown) pedal.push({ start: pedDown, end: t });
-  return { title, ...(composer ? { composer } : {}), bars, notes, tempo: raw.find((b) => b.tempo)?.tempo, fifths: raw[0].fifths ?? 0, source: 'musicxml', ...(pedal.length ? { pedal } : {}), ...(oneStaff ? { oneStaff: true as const } : {}) };
+  // the tempo: the first bar with a mark, <sound tempo> before a <metronome> of the same bar
+  const marked = raw.find((b) => b.tempo || b.metro);
+  const tempo = marked ? marked.tempo || marked.metro : undefined;
+  const piece: Piece = { title, ...(composer ? { composer } : {}), bars, notes, tempo, fifths: raw[0].fifths ?? 0, source: 'musicxml', ...(pedal.length ? { pedal } : {}), ...(oneStaff ? { oneStaff: true as const } : {}) };
+  return { piece, unresolved };
 }
 
 // ---------------------------------------------------------------- Standard MIDI File

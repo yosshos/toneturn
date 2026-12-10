@@ -259,6 +259,39 @@ const firstChord = (raw: { syms: { sym: string }[] }[]) => raw.find((b) => b.sym
 /** SPEC-MYSONG-IMPORT §4.2: inflating stops past this many bytes (a zip bomb never fills the memory). */
 export const MXL_INFLATE_MAX = 60 * 1024 * 1024;
 export async function unzipMxl(buf: Uint8Array, maxBytes = MXL_INFLATE_MAX): Promise<string> {
+  const z = await openMxl(buf, maxBytes);
+  return z.read(z.rootfiles[0]);
+}
+
+/** A rootfile path that stays inside the archive (no `..` step, no absolute or drive path). */
+export const safeZipPath = (p: string) => !!p && !/^[\\/]|^[a-z]:|\\/i.test(p) && !p.split('/').some((s) => s === '..');
+
+/**
+ * SPEC-MYSONG-IMPORT §3.1 (P3): a compressed MusicXML file's scores. `rootfiles`: every MusicXML rootfile of
+ * META-INF/container.xml in order (a PDF or image rendering is left out; a path that leaves the archive is refused), or
+ * the first .xml / .musicxml file when there is no container. `read` inflates one (cached); all reads share one inflate
+ * budget, so several movements together never pass the cap.
+ */
+export async function openMxl(buf: Uint8Array, maxBytes = MXL_INFLATE_MAX): Promise<{ rootfiles: string[]; read: (name: string) => Promise<string> }> {
+  const z = zipIndex(buf, maxBytes);
+  let rootfiles: string[] = [];
+  if (z.files.has('META-INF/container.xml')) {
+    const c = parseXml(await z.read('META-INF/container.xml'));
+    rootfiles = kids(find(c, 'rootfiles'), 'rootfile')
+      .filter((r) => {
+        const mt = r.attrs['media-type'] ?? '';
+        return (!mt || /musicxml|\/xml/i.test(mt)) && !/\.(pdf|png|jpe?g|gif|svg|tiff?|mid|midi)$/i.test(r.attrs['full-path'] ?? '');
+      })
+      .map((r) => r.attrs['full-path'] ?? '');
+    if (rootfiles.some((p) => !safeZipPath(p))) throw new Error('rootfile outside the archive');
+  }
+  if (!rootfiles.length) rootfiles = [...z.files.keys()].filter((n) => !n.startsWith('META-INF') && /\.(xml|musicxml)$/i.test(n)).slice(0, 1);
+  if (!rootfiles.length) throw new Error('no score inside');
+  return { rootfiles, read: z.read };
+}
+
+/** The zip's central directory and a capped, cached inflater (one budget for every file read). */
+function zipIndex(buf: Uint8Array, maxBytes: number): { files: Map<string, { method: number; start: number; size: number }>; read: (n: string) => Promise<string> } {
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const files = new Map<string, { method: number; start: number; size: number }>();
   // central directory: find the end record
@@ -284,43 +317,46 @@ export async function unzipMxl(buf: Uint8Array, maxBytes = MXL_INFLATE_MAX): Pro
     files.set(name, { method, start: local + 30 + lnlen + lxlen, size: csize });
     p += 46 + nlen + xlen + clen;
   }
+  let spent = 0;
+  const cache = new Map<string, string>();
   const read = async (name: string) => {
+    const hit = cache.get(name);
+    if (hit !== undefined) return hit;
     const f = files.get(name);
     if (!f) throw new Error(`missing ${name}`);
     const data = buf.subarray(f.start, f.start + f.size);
+    let text: string;
     if (f.method === 0) {
-      if (data.length > maxBytes) throw new Error('too large');
-      return new TextDecoder().decode(data);
-    }
-    if (f.method !== 8) throw new Error('unsupported zip compression');
-    const ds = new DecompressionStream('deflate-raw');
-    // read chunk by chunk and stop at the cap (never the whole inflated file first)
-    const reader = new Blob([data as BlobPart]).stream().pipeThrough(ds).getReader();
-    const parts: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.length;
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => undefined);
-        throw new Error('too large');
+      spent += data.length;
+      if (spent > maxBytes) throw new Error('too large');
+      text = new TextDecoder().decode(data);
+    } else {
+      if (f.method !== 8) throw new Error('unsupported zip compression');
+      const ds = new DecompressionStream('deflate-raw');
+      // read chunk by chunk and stop at the cap (never the whole inflated file first)
+      const reader = new Blob([data as BlobPart]).stream().pipeThrough(ds).getReader();
+      const parts: Uint8Array[] = [];
+      let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.length;
+        spent += value.length;
+        if (spent > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw new Error('too large');
+        }
+        parts.push(value);
       }
-      parts.push(value);
+      const all = new Uint8Array(total);
+      let at = 0;
+      for (const p of parts) (all.set(p, at), (at += p.length));
+      text = new TextDecoder().decode(all);
     }
-    const all = new Uint8Array(total);
-    let at = 0;
-    for (const p of parts) (all.set(p, at), (at += p.length));
-    return new TextDecoder().decode(all);
+    cache.set(name, text);
+    return text;
   };
-  let main: string | undefined;
-  if (files.has('META-INF/container.xml')) {
-    const c = parseXml(await read('META-INF/container.xml'));
-    main = find(c, 'rootfile')?.attrs['full-path'];
-  }
-  main ??= [...files.keys()].find((n) => !n.startsWith('META-INF') && /\.(xml|musicxml)$/i.test(n));
-  if (!main) throw new Error('no score inside');
-  return read(main);
+  return { files, read };
 }
 
 // ---------------------------------------------------------------- iReal Pro

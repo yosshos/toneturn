@@ -14,7 +14,7 @@
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../drills/types';
 import { analyzeTake } from '../drills/analyze';
 import type { GFrame } from '../drills/guitarAnalyze';
-import type { Piece, PieceHand } from './score';
+import type { PartInfo, Piece, PieceHand } from './score';
 import { guitarScoreNotes } from './guitarMic';
 import type { PieceInstrumentId as RegistryPieceInstrumentId } from '../registry';
 
@@ -54,6 +54,8 @@ export interface PieceInstrument {
     /** A tab can be shown under the staff. */
     tab: boolean;
   };
+  /** SPEC-MYSONG-IMPORT P3: the kind of part a score import reads when the learner picks none. */
+  importPart: PartInfo['kind'];
   /** The score as drawn: one note per piece note, in the same order (marks index Piece.notes). */
   view(p: Piece): Piece;
 }
@@ -74,6 +76,7 @@ export const PIANO: PieceInstrument = {
   drill: (d) => d,
   grade: (_d, _b, m, played) => ({ m, played }),
   notation: { written: 0, octaveClef: false, tab: false },
+  importPart: 'keys',
   view: (p) => p,
 };
 
@@ -126,6 +129,7 @@ export const GUITAR: PieceInstrument = {
     return { m: { ...g, ...(m.src ? { src: m.src } : {}), ...(m.latUncal ? { latUncal: true } : {}), ...(m.nc ? { nc: true } : {}) }, played: heard };
   },
   notation: { written: 12, octaveClef: true, tab: true },
+  importPart: 'guitar',
   // one treble staff: the melody stems up, the bass stems down, an octave above the sound
   view: (p) => {
     const two = p.notes.some((n) => n.hand === 'L') && p.notes.some((n) => n.hand === 'R');
