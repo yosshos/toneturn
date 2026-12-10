@@ -13,6 +13,7 @@ import { familyOwner } from './registry/owner';
 import { parseBucket } from './practiceTime';
 import type { CourseWith } from './registry';
 import { localDayOf } from './localDay';
+import type { RepSnap } from './piece/teacherMarks';
 
 export interface Snapshot {
   day: string;
@@ -56,6 +57,9 @@ export interface Snapshot {
   /** §1 / chart 9: improvisation — colour coverage (the mode × function stats), the in-scale rate of the day's takes, and
    *  the mode × function map summarised ("fn|mode" → coverage, the most played). */
   improv?: { cov: number | null; inScale: number | null; map: Record<string, number> };
+  /** SPEC-REPERTOIRE-READING §6.1: what the teacher sees per student — per piece course, the repertoire list, the Reading
+   *  level with its fresh attempts, the transfer feeds (ui/repSnap.ts). Only the latest day's is read. */
+  rep?: Partial<Record<CourseId, RepSnap>>;
 }
 
 /** The instrument courses whose takes carry channels (fresh ear, sight). */

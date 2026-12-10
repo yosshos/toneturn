@@ -9,7 +9,7 @@ import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../drills
 import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } from './coach';
 import { barCounts, judgeTake, takeLine, worstBar } from './judge';
 import { recoveryLine } from './recovery';
-import { acceptWritten, type BarVariant } from './accept';
+import { acceptFlex, acceptWritten, type BarVariant } from './accept';
 import { continuityOf } from './continuity';
 import { flexJudge, type FlexResult } from './rubato';
 import { withRep, type RepCtx } from './repState';
@@ -159,7 +159,10 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   if (x.flexible && played.length) {
     const t0b = p.bars[task.from]?.start ?? 0;
     const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((v) => v >= 0);
-    const fx = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
+    const fx0 = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
+    // §2.8 the same acceptance as the strict judge: ornaments, edition variants, wide chords (accept.ts)
+    const fa = acceptFlex(p, task.from, drill.notes, played, fx0, { handSpan: x.handSpan, variants: x.variants });
+    const fx = fa.accepted ? { ...fx0, acc: fa.acc, match: fx0.match.map((v, i) => (fa.ok[i] ? (v ?? -1) : null)) } : fx0;
     const barOf = (at: number) => p.bars.findIndex((b) => at >= b.start - 1e-6 && at < b.start + b.beats - 1e-6);
     // per bar, the written notes and the ones not found (the coach's concentration rule, coach.ts)
     const { barNotes, barErrors } = barCounts(p, task.from, drill.notes.map((n, i) => ({ beat: n.beat, ok: fx.match[i] !== null })));

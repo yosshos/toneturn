@@ -15,6 +15,25 @@ import { strongOf, targetMix } from '../engine/presentation';
 import type { ChannelMix } from '../engine/snapshot';
 import { courseView } from '../engine/progressView';
 import { sourcesOf } from './courseProgress';
+import { repSnapOf } from './repSnap';
+import { COURSES } from '../engine/courses';
+import { pieceInstOfCourse } from '../engine/repertoireArea';
+
+/** SPEC-REPERTOIRE-READING §6.1: the teacher's repertoire and reading summary of the piece courses the player has. */
+function repSnaps(s: Settings, p: Progress): RecordExtra['rep'] {
+  const out: NonNullable<RecordExtra['rep']> = {};
+  const have = new Set<string>([...(s.courses ?? []), s.activeCourse ?? '']);
+  for (const c of COURSES.map((x) => x.id)) {
+    if (!have.has(c) || !pieceInstOfCourse(c)) continue;
+    try {
+      const r = repSnapOf(c, p.drillItems ?? {});
+      if (r) out[c] = r;
+    } catch {
+      /* a summary never blocks the day's snapshot */
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 
 /** The target mix as ear / page / memory shares (the strong channel takes "strong", the other "weak"). `families`: the
  *  instrument course's own (AUDIT-SKILL-MAP F7), as the drills' weekly mix reads the profile. */
@@ -43,5 +62,6 @@ export function snapshotExtra(s: Settings, p: Progress): RecordExtra {
     ...(voice && Object.keys(voice).length ? { voice: { level: voice } } : {}),
     mixTarget: targetMixShares(p.drillItems, courseFamilies(courseOfInstrument(drillSettingsOf(s).instrument))),
     resultMinutes: resultMinutesByDay(p.history, (iso) => localDay(new Date(iso)))[localDay(new Date())],
+    rep: repSnaps(s, p),
   };
 }

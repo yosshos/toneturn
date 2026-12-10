@@ -191,9 +191,22 @@ export interface RepCache {
   sections?: Record<string, { u: number; at: string }>;
   perf?: { at: string; u: number }[];
   memoryAt?: string;
-  teacher?: { tier?: number; learned?: boolean; reason: string; by: string; at: string };
+  /** §2.10 / §6.1 the teacher's marks on this piece (piece/teacherMarks.ts derives it from the server's log, every sync;
+   *  an undone mark drops out). Never cached into `learned` or `tierHW`: an undo takes its effect away. `style` sets an
+   *  upload's timing (strict / flexible, §2.8). */
+  teacher?: TeacherMark;
   /** SPEC-AREA-MEASURE §3.12: the character class the learner or a teacher gave an untagged piece (logged: who, when). */
   cls?: { c: CharClass; by: 'learner' | 'teacher'; at: string };
+}
+
+/** The teacher's marks as the piece holds them: the latest live mark of each kind, the reason and the time of the latest. */
+export interface TeacherMark {
+  tier?: number;
+  learned?: boolean;
+  style?: 'strict' | 'flexible';
+  reason: string;
+  by: string;
+  at: string;
 }
 
 export interface RepState {
@@ -215,6 +228,10 @@ export interface RepState {
   R: number | null;
   /** The reached clean tempo share of the best clean continuous run so far (the "learning" line). */
   bestU: number;
+  /** The high-water of the measured evidence alone (what `withRep` caches; the teacher's marks are never cached). */
+  hwMeasured?: number | null;
+  /** §2.10 the shown level or "learned" rests on a teacher's mark (not on the measured runs alone). */
+  byTeacher?: boolean;
 }
 
 const lastBarOf = (plan: Pick<PlanState, 'chunks'>) => plan.chunks.reduce((m, c) => Math.max(m, c.to), 0);
@@ -270,15 +287,31 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
       at = log.length ? log[log.length - 1].at : null;
     }
   }
-  const teacherTier = plan.rep?.teacher?.tier;
-  if (teacherTier !== undefined && (tier === null || teacherTier > tier)) tier = teacherTier;
   const cached = plan.rep?.tierHW ?? null;
+  const hwMeasured = tier === null ? cached : Math.max(cached ?? -1, tier);
+  // §2.10 the teacher's marks: "Mark learned" credits the piece at the best clean tempo so far (the whole target when the
+  // log holds none: the teacher heard it), "Confirm level" sets the level; neither is cached, so an undo takes it away
+  const tm = plan.rep?.teacher;
+  const bestU0 = log.reduce((m, e) => (e.clean ? Math.max(m, e.u ?? e.tempo / target) : m), 0);
+  let byTeacher = false;
+  if (tm?.learned && !full) {
+    const u = bestU0 >= LOWEST_FLOOR ? bestU0 : 1;
+    const c = creditedTier(u, ctx);
+    if (c && (tier === null || c.tier > tier)) (tier = c.tier), (at = tm.at);
+    full = { u, at: tm.at };
+    byTeacher = true;
+  }
+  if (tm?.tier !== undefined && (tier === null || tm.tier > tier)) {
+    tier = tm.tier;
+    at = at ?? tm.at;
+    byTeacher = true;
+  }
   const tierHW = tier === null ? cached : Math.max(cached ?? -1, tier);
   if (tier === null && cached !== null) at = plan.rep?.learned?.at ?? at;
   // §2.7 the state
   let lastCold: string | null = null;
   for (let i = 0; i < log.length; i++) if (isColdAt(log, i) && runOk(log[i], ctx.level, ctx.barNotes) && (spanOf(plan, log[i])?.[0] ?? 1) <= 0 && (spanOf(plan, log[i])?.[1] ?? -1) >= end) lastCold = log[i].at;
-  const bestU = log.reduce((m, e) => (e.clean ? Math.max(m, (e.u ?? e.tempo / target)) : m), 0);
+  const bestU = bestU0;
   const learnedEver = !!full || !!plan.rep?.learned;
   let state: RepStateKind = 'learning';
   let R: number | null = null;
@@ -294,7 +327,7 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
     else if (lastCold && learnedAt && lastCold > learnedAt) state = 'kept';
     else state = 'learned';
   }
-  return { state, u: full?.u ?? null, tier, tierHW, at, sections: learnedSecs, sectionCount: secs.length, lambda, lastCold, R, bestU };
+  return { state, u: full?.u ?? null, tier, tierHW, at, sections: learnedSecs, sectionCount: secs.length, lambda, lastCold, R, bestU, hwMeasured, byTeacher };
 }
 
 /**
@@ -319,7 +352,8 @@ export function performanceRuns(plan: PlanState, ctx: Pick<RepCtx, 'level' | 'ba
 
 /** The plan with its `rep` cache refreshed from the log (call after every logged take). */
 export function withRep(plan: PlanState, ctx: RepCtx): PlanState {
-  const r = repStateOf(plan, ctx);
+  // the measured evidence only: a teacher's mark is read live from `rep.teacher`, never cached (an undo removes it)
+  const r = repStateOf(plan.rep?.teacher ? { ...plan, rep: { ...plan.rep, teacher: undefined } } : plan, ctx);
   const prev = plan.rep ?? {};
   const rep: RepCache = { ...prev };
   if (r.tierHW !== null) rep.tierHW = r.tierHW;
