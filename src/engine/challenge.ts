@@ -138,6 +138,12 @@ export function chalMemSet(m: Partial<ChalMemory> | null): void {
   chalMem.rev = m?.rev ?? 0;
 }
 export const chalBeta = (area: string): number => chalMem.beta[area]?.b ?? 0;
+/** Told after every change of the memory (the app writes it back into the learner-rate book: mastery/chalBook.ts). */
+export const chalMemListeners = new Set<() => void>();
+function chalBump(): void {
+  chalMem.rev++;
+  for (const f of chalMemListeners) f();
+}
 
 /** Which module asked, and how many challenges it was given (the principle sweep's proof of the shared path). */
 export const chalTrace: Record<string, { asked: number; given: number }> = {};
@@ -257,7 +263,7 @@ export function chalEnd(ch: ChalCount, takes: number, now: number, mat?: string,
     chalMem.gap = { ...chalMem.gap, [mat]: { at: wall ?? now, mod: module } };
     const keys = Object.keys(chalMem.gap);
     if (keys.length > 300) delete chalMem.gap[keys[0]];
-    chalMem.rev++;
+    chalBump();
   }
 }
 
@@ -571,7 +577,7 @@ export function chalClose(ep: ChalEpisode, g: ChalGraded, now: number): ChalLogE
     ...(ep.src ? { src: ep.src } : {}),
   };
   chalMem.log = [...chalMem.log, entry].slice(-CHAL_LOG_MAX);
-  chalMem.rev++;
+  chalBump();
   return entry;
 }
 

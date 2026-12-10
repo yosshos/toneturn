@@ -19,6 +19,8 @@
 // drives structural knobs (paceKnobs): visit length, how soon new material opens, the climb (within ~0.7 of a step), and
 // how often a zoom-out is the whole learned part — upward only (below 1 the defaults stay; see paceKnobs). Students only ever see self-comparison (rateLine).
 
+import { mergeChalRecords, RATE_CHAL } from './chalBook';
+
 export interface RateEvent {
   /** The element (e.g. `piece:<id>:U3`). */
   item: string;
@@ -287,7 +289,8 @@ export function mergeRateRecords(a: RateRecord | undefined, b: RateRecord | unde
 export function mergeRateBooks(a: RateBook | undefined, b: RateBook | undefined): RateBook | undefined {
   if (!a || !b) return a ?? b;
   const out: RateBook = {};
-  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = mergeRateRecords(a[k], b[k])!;
+  // (the challenge memory's record joins by its own rule: mastery/chalBook.ts)
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = (k === RATE_CHAL ? mergeChalRecords(a[k], b[k]) : mergeRateRecords(a[k], b[k]))!;
   return sinceReset(out);
 }
 
@@ -307,7 +310,8 @@ export const afterReset = (book: RateBook | undefined, day: string): boolean => 
 /** The book after "Reset my pace" today: empty but for the reset record (a later reset day already kept stays). */
 export function resetRateBook(book: RateBook | undefined, today: string): RateBook {
   const day = rateResetDay(book) > today ? rateResetDay(book) : today;
-  return { [RATE_RESET]: { area: RATE_RESET, events: [], applied: 1, appliedDay: day } };
+  // (the challenge memory stays: β calibrates the challenges' size, not the pace)
+  return { [RATE_RESET]: { area: RATE_RESET, events: [], applied: 1, appliedDay: day }, ...(book?.[RATE_CHAL] ? { [RATE_CHAL]: book[RATE_CHAL] } : {}) };
 }
 /** The book without anything from the reset day or before (the same object when nothing goes). */
 export function sinceReset(book: RateBook | undefined): RateBook | undefined {
