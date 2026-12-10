@@ -8,11 +8,19 @@
 // left, + right, like the numbers); the measuring take's note is one short line under it.
 
 import { useCallback, useState } from 'react';
-import { ownMeasureLine, type OwnPlan } from '../engine/challenge';
+import { chalMem, ownMeasureLine, type OwnPlan } from '../engine/challenge';
 import { tempoMark } from '../engine/drills/isoLatin';
 import { BidiText } from './BidiText';
 
 const KEY = 'tt.ownTempo.';
+/** Own faster takes missed in a row before the control offers the coach's tempo (coordinator 2026-12-10; never switched by itself). */
+export const OWN_MISS_HINT = 3;
+
+/** The newest own-tempo takes (the one log, chalMem.own): the last OWN_MISS_HINT all faster and missed. */
+export function ownMissRun(): boolean {
+  const xs = chalMem.own.slice(-OWN_MISS_HINT);
+  return xs.length === OWN_MISS_HINT && xs.every((e) => e.k === 'fast' && !e.clean);
+}
 
 /** The learner's marks for one screen (`scope`), kept on this device until "Coach's tempo" (never-lose-progress). */
 export function useOwnSteps(scope: string): [number, (n: number) => void] {
@@ -61,12 +69,22 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
             +
           </button>
         </span>
+        {/* coordinator 2026-12-10: the reset shows the coach's own tempo (↺ ♩72) — it fits at 320 and the coach's number
+            stands next to the learner's; "Coach's tempo" is its name */}
         {set && (
-          <button type="button" className="k-btn k-sm k-ghost own-reset" disabled={running} onClick={() => onSteps(0)} data-own-reset="1">
-            <span className="k-btn-l">{he ? 'קצב המאמן' : "Coach's tempo"}</span>
+          <button type="button" className="k-btn k-sm k-ghost own-reset" disabled={running} onClick={() => onSteps(0)} aria-label={he ? 'קצב המאמן' : "Coach's tempo"} title={he ? 'קצב המאמן' : "Coach's tempo"} data-own-reset="1">
+            <span className="k-btn-l" dir="ltr">
+              ↺ <BidiText text={tempoMark(coach, lang)} />
+            </span>
           </button>
         )}
       </div>
+      {plan.kind === 'fast' && !running && ownMissRun() && (
+        <small className="own-note" data-own-note="miss">
+          {he ? `${OWN_MISS_HINT} החמצות בקצב שלכם. של המאמן: ` : `${OWN_MISS_HINT} misses at your tempo. The coach's: `}
+          <BidiText text={tempoMark(coach, lang)} />
+        </small>
+      )}
       {plan.kind === 'measure' && (
         <small className="own-note" data-own-note="measure">
           {ownMeasureLine(lang)}

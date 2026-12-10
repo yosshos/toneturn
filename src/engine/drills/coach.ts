@@ -15,7 +15,7 @@ import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rub
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
 import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, type ChalEpisode, type ChalModule, type OwnPlan } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
-import { ksAfter, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
+import { ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
 import { axesFor, axisUse } from './variationAxes';
@@ -31,7 +31,7 @@ import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
-import { ACQUIRE_CLEAN, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
+import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralLeave, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 import { drillKnobs } from '../mastery/learnerRate';
 type T2 = { en: string; he: string };
@@ -58,7 +58,7 @@ export interface CoachSpot {
 
 export interface CoachState {
   /** §3.7: own slower takes in a row on one item (practice only: the coach holds, so it says how to move on). */
-  ownSlow?: { id: string; n: number };
+  ownSlow?: { id: string; n: number; /** nothing else to rotate to (one key of distinct material, the closing) */ stuck?: true };
   family: FamilyId;
   /** The family's level ids, easiest first. */
   steps: string[];
@@ -1978,6 +1978,60 @@ function ownGap(c0: CoachState, id: string, now: number): CoachState {
 
 /** §3.7: own slower takes in a row on one item before the line says how to move on. */
 export const OWN_SLOW_HINT = 4;
+/** §3.7: own slower takes in a row on one item before the rotation moves on — the coach's own longest visit. */
+export const OWN_SLOW_VISIT = VISIT_TAKES + VISIT_EXTRA;
+
+/** §3.7: the session's next item or key after a visit of own slower takes (no credit); null when nothing else is open. */
+function ownSlowRotate(fam0: FamilyDef, c0: CoachState, items: Record<string, ItemState>, order: Order, now: number): CoachState | null {
+  if (c0.ks) return ksMoveOn(fam0, c0, items, now);
+  const fam = coachFamOf(fam0, c0);
+  const c: CoachState = { ...c0 };
+  const reset = () => {
+    c.up = 0;
+    c.run = 0;
+    c.misses = 0;
+    c.almost = 0;
+    c.slower = 0;
+    c.peak = 0;
+    c.stall = 0;
+    c.over = false;
+    if (c.thin) c.thin = { ...c.thin, hold: false };
+  };
+  if (c.spiral?.axis === 'key') {
+    // the key axis of a list run (the workout): the next exercise
+    const cur = String(c.step);
+    const s = c.spiral.cur !== cur ? { ...c.spiral, cur, visitTakes: 0, visitClean: 0 } : c.spiral;
+    const mv = spiralLeave(s);
+    if (!mv.move || mv.move === cur) return null;
+    const to = Number(mv.move);
+    c.spiral = mv.s;
+    toStep(fam, c, to, items, order);
+    c.spec = Math.min(levelOf(fam, c.steps[to]).specs.length - 1, Math.max(0, mv.spec ?? 0));
+    c.at = mv.at;
+    reset();
+    return c;
+  }
+  if (c.keys.length < 2) return null;
+  if (c.spiral) {
+    // the topic axis: the spiral's next key, a return a notch under where it left off
+    const cur = String(c.keys[c.keyIdx]);
+    const s = c.spiral.cur !== cur ? { ...c.spiral, cur, visitTakes: 0, visitClean: 0 } : c.spiral;
+    const mv = spiralLeave(s);
+    const j = mv.move ? c.keys.indexOf(Number(mv.move)) : -1;
+    if (j < 0 || j === c.keyIdx) return null;
+    c.spiral = mv.s;
+    c.keyIdx = j;
+    c.spec = Math.min(levelOf(fam, c.steps[c.step]).specs.length - 1, Math.max(0, mv.spec ?? 0));
+    c.at = mv.at;
+    reset();
+    return c;
+  }
+  // a plain list (no spiral): the next key in the session's order
+  c.keyIdx = (c.keyIdx + 1) % c.keys.length;
+  c.at = undefined;
+  reset();
+  return c;
+}
 
 function ownAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk): CoachNext {
   const own = take.own!;
@@ -1995,7 +2049,13 @@ function ownAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetri
     // says how to move on (the choice itself stays the learner's: it changes only on their tap)
     const n = c0.ownSlow?.id === id ? c0.ownSlow.n + 1 : 1;
     const ln = n % OWN_SLOW_HINT === 0 ? { he: `${ln0.he} כדי להתקדם: קצב המאמן.`, en: `${ln0.en} To move on: Coach's tempo.` } : ln0;
-    return coachVoid(fam0, { ...c1, ownSlow: { id, n } }, ln, now);
+    // (coordinator 2026-12-10, owner "a key session must develop"): never a loop on one item — after the coach's own
+    // visit length the session's rotation moves on (the next item / key, as it would anyway), with no credit
+    if (n >= OWN_SLOW_VISIT) {
+      const moved = ownSlowRotate(fam0, c1, items, order, now);
+      if (moved) return coachVoid(fam0, { ...moved, ownSlow: { id, n } }, ln, now);
+    }
+    return coachVoid(fam0, { ...c1, ownSlow: { id, n, ...(n >= OWN_SLOW_VISIT ? { stuck: true as const } : {}) } }, ln, now);
   }
   // faster: the self-announced challenge's grade (§3.6.4, no follow-up), β and the log
   const ep = own.ep ?? drillOwnEp(d, { module: mod, base: own.ask, bpm: take.bpm, target: ownTargetBpm(c0, take) || take.bpm, st: items[id], now, pace: c0.pace });
