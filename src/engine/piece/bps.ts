@@ -262,6 +262,8 @@ export interface BpsOutcome {
   notesOnly?: boolean;
   /** Stopped before the end. */
   stopped?: boolean;
+  /** Not clean, "almost" (the one verdict): a hold — the same tempo again until FRUSTRATION.list.holdsBack in a row. */
+  almost?: boolean;
 }
 
 /** What opens the next part or raises the run tempo (Bps.gate; the take screen's condition line). Tempos in ♩. */
@@ -307,6 +309,8 @@ interface Seg {
   copy?: boolean;
 }
 export interface BpsVisit {
+  /** "Almost" takes in a row (BpsOutcome.almost; P9). */
+  holds?: number;
   seg: string;
   from: number;
   to: number;
@@ -1409,7 +1413,8 @@ export class Bps {
     // P9 (I4, the one sweep's struggling learner: one bar missed twice at ♩240, asked a third time there): 2 misses in a row
     // on a span that cannot narrow (one bar, or narrowed already) step the ask down a run step under the miss — the one
     // ladder's "lower" when "narrow" is not there (at the floor, frustration leaves instead)
-    const cannot = v.missBpm !== undefined && v.misses >= FRUSTRATION.segment.narrow && (v.narrowed || v.to === v.from);
+    // ("almost" holds: the step down waits for FRUSTRATION.list.holdsBack of them in a row, the one hold rule)
+    const cannot = v.missBpm !== undefined && v.misses >= FRUSTRATION.segment.narrow && (v.narrowed || v.to === v.from) && !((v.holds ?? 0) > 0 && (v.holds ?? 0) < FRUSTRATION.list.holdsBack);
     const missCap = v.missBpm === undefined ? Infinity : cannot ? Math.min(v.missBpm - 1, Math.round(v.missBpm * Math.exp(-Math.max(0.04, this.cfg.runStep)))) : v.missBpm;
     const bpm = v.missBpm !== undefined ? Math.min(this.bpm(u, v.from, v.to), Math.max(missCap, this.floorOf(v.from, v.to))) : this.bpm(u, v.from, v.to);
     return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why };
@@ -1896,6 +1901,7 @@ export class Bps {
       v.streak = 0;
       v.misses++;
       v.missBpm = Math.min(v.missBpm ?? Infinity, t.bpm);
+      v.holds = o.almost ? (v.holds ?? 0) + 1 : 0;
       // far under "almost" → an untimed pass first (once per visit); and a miss AT the passage's musical floor (owner
       // 2026-12-09: no slower tempo below it — slower would be harder) → the untimed pass, not the same tempo again
       const atFloor = t.bpm !== null && t.bpm <= this.floorOf(t.from, t.to);

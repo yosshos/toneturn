@@ -21,7 +21,7 @@ import { windowParts, windowsOf } from './pieceDifficulty';
 import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
-import { floorOf, LEGACY_CHUNK_KEYS, LEGACY_PLAN_KEYS, repClean, reviewDue, withFloors, type Chunk, type CoachEvent, type LegacyPlanFields, type PlanState, type RepResult, type Task } from './coach';
+import { floorOf, LEGACY_CHUNK_KEYS, LEGACY_PLAN_KEYS, repClean, repVerdict, reviewDue, withFloors, type Chunk, type CoachEvent, type LegacyPlanFields, type PlanState, type RepResult, type Task } from './coach';
 import { ownResolve, type OwnPlan } from '../challenge';
 import { roleOfWhy, stateOfWhy, type LoopDecision, type LoopState } from '../practice/loop';
 
@@ -530,7 +530,7 @@ function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: 
     }
   }
   // (in the scheduler's bars)
-  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}) };
+  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && repVerdict(res) === 'almost' ? { almost: true } : {}) };
 }
 
 /** The chunks follow the scheduler: opened units are open; a unit's working tempo shows its estimate (the screens read it). */
