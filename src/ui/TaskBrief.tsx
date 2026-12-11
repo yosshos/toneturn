@@ -3,6 +3,7 @@
 // MIDI, armed late enough for a slow reader). During the take the same instruction stays as one compact line — it never
 // lives only in a typed narrator line that vanishes.
 import { useState, type ReactNode } from 'react';
+import { BidiText, plainText } from './BidiText';
 import { briefStateOf, recalledBriefs, rememberBrief, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
 
 type Lang = 'en' | 'he';
@@ -80,7 +81,9 @@ export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote =
   return (
     <div className="task-brief" data-task-brief={brief.mode} role="note">
       {/* the full line is the tooltip: on a short phone the line is clamped to two lines (studio-screens.css) */}
-      <p className="tb-what" title={brief.what[lang]}>{brief.what[lang]}</p>
+      <p className="tb-what" title={plainText(brief.what[lang])}>
+        <BidiText text={brief.what[lang]} />
+      </p>
       {/* the "About" link shares the how-line when it fits (a short "♩ 56"), else wraps under it: its own line ran a
           brief 22 px past a 320×720 phone (Stage C e2e) */}
       <div className="tb-how">
@@ -125,7 +128,10 @@ export function BriefLine({ brief, lang, back = false }: { brief: TaskBrief; lan
   return (
     <p className={back ? 'task-brief-line tb-back' : 'task-brief-line'} data-task-brief-line={brief.mode} {...(back ? { 'data-task-brief-back': '1', role: 'status' } : {})}>
       {brief.glyph && <VariantGlyph g={brief.glyph} size={16} />}
-      <b>{brief.what[lang]}</b> · <bdi>{brief.how[lang]}</bdi>
+      <b>
+        <BidiText text={brief.what[lang]} />
+      </b>{' '}
+      · <bdi>{brief.how[lang]}</bdi>
     </p>
   );
 }
