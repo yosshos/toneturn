@@ -1,6 +1,6 @@
 # SPEC — Skills fix: rounds in the engine, one area map, improv evidence, doses from Level 0, content gaps, the 180-day sim, area rings (v2, 2026-12-11)
 
-Doc status: canonical — round 2 of 2, build-ready. The build spec for the six stages and the visual the owner approved on 2026-12-11 (memory `skills-holes-plan-2026-12-11`), from `.claude/docs-src/AUDIT-SKILLS-MEASUREMENT.md` (H1–H13). Round 2 applies the red-team `.claude/docs-src/REDTEAM-SKILLS-FIX.md` (4 blockers, 12 majors, 7 minors, each checked against the code) and the owner's answers of 2026-12-11. Spec only: no code changed, nothing committed.
+Doc status: canonical — round 2 of 2, build-ready. The build spec for the six stages and the visual the owner approved on 2026-12-11 (memory `skills-holes-plan-2026-12-11`), from `.claude/docs-src/AUDIT-SKILLS-MEASUREMENT.md` (H1–H13). Round 2 applies the red-team `.claude/docs-src/REDTEAM-SKILLS-FIX.md` (4 blockers, 12 majors, 7 minors, each checked against the code) and the owner's answers of 2026-12-11. Spec only: no code changed, nothing committed. (2026-12-11)
 
 **Reads with:** SPEC-AREA-MEASURE v1.3 (AM: round kinds §4, retry §2.5, improv §3.5), SPEC-DAILY-ALLOCATION v16.7 (DA: shares §3.3, session order, the Ear round line), SPEC-PROGRESS-MODEL v12.18 (PM: levels, the offer gate §15), SPEC-PRACTICE-LOOP v1.3 (PL: warm-up and cold take), SPEC-LEVEL-TEST v2.12, SPEC-SKILL-MAP v7 (SM).
 **Code pin:** `redesign-v2` at `78f9dadab`. Line numbers are from that commit; re-pin at build time.
