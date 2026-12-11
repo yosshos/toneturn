@@ -3858,11 +3858,14 @@ export const KEYS_EAR_PROBE: DrillSpec = { family: 'k-ear', kind: 'echo-motif', 
  * then its bridge), then the player plays it back — the bass in the left hand, the voicing in the right (any voicing of
  * the right notes passes the chord sets). Graded per chord for root, colour and bass (harmonyGrade.ts).
  */
+/** AUDIT-BY-EAR G1: a by-ear take's fresh-call salt on the seed (DrillSpec.salt; none = the item's fixed call). */
+const saltOf = (s: DrillSpec): string => (s.salt ? `~${s.salt}` : '');
+
 function genKeysProgEar(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const op = s.option ?? 0;
   const kind = s.kind.slice(5) as ProgEarKind;
-  const rnd = rng(`k-ear:${s.kind}:${key}:${op}`);
+  const rnd = rng(`k-ear:${s.kind}:${key}:${op}${saltOf(s)}`);
   const ds = progEarChords(kind, op, rnd);
   const style = KEYS_STYLE[kind];
   const heard = kind === 'bridge' ? [...A_SECTION, ...ds] : ds;
@@ -3893,7 +3896,7 @@ function genKeysEar(s: DrillSpec): Drill {
   if (s.kind.startsWith('prog-')) return genKeysProgEar(s);
   const key = mod(s.key, 12);
   const op = s.option ?? 0;
-  const rnd = rng(`k-ear:${s.kind}:${key}:${op}`);
+  const rnd = rng(`k-ear:${s.kind}:${key}:${op}${saltOf(s)}`);
   const pick = <X,>(xs: X[]): X => xs[Math.floor(rnd() * xs.length)];
   const tonic = pitchIn(key, 60);
   const maj = SCALE_INTERVALS.major;

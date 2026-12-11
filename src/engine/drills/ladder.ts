@@ -532,7 +532,9 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   {
     const ms = opts.activeMs && opts.activeMs > 0 ? Math.round(opts.activeMs) : 0;
     const p = opts.practice;
-    s.takeLog = [...(s.takeLog ?? []), { at, ...(ms ? { ms } : {}), ...(p ? { r: p.takes + 1, rms: p.ms + ms } : {}) }].slice(-TAKE_CAP);
+    // AUDIT-BY-EAR G1 / G3: a by-ear take keeps its hearings and its call's salt with it (recorded only)
+    const ear = { ...(metrics.hearings ? { h: metrics.hearings } : {}), ...(metrics.salt ? { sd: metrics.salt } : {}) };
+    s.takeLog = [...(s.takeLog ?? []), { at, ...(ms ? { ms } : {}), ...(p ? { r: p.takes + 1, rms: p.ms + ms } : {}), ...ear }].slice(-TAKE_CAP);
   }
   // SPEC-SCALE-SWITCHING §4.2: the next take draws the next line (one of exactly two places that advance it)
   if (opts.vary) s.vyN = (s.vyN ?? 0) + 1;

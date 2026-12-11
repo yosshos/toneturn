@@ -26,6 +26,7 @@ import { linkReady } from './switchFamily';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import type { IdsIn } from '../registry';
 import { localDayOf } from '../localDay';
+import { contentTier } from '../contentTier';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -554,9 +555,47 @@ export function ladderRungs(group: 'major' | 'minor', inst: LadderInst = BOUNDAR
 function earRungs(minor: boolean, inst: LadderInst): LadderRung[] {
   const ctOpt = (sp: Spec) => (minor ? [1] : [0, 2]).includes(((sp as { option?: number }).option ?? 0) % 3);
   const fam = inst === 'guitar' ? 'g-phrase' : inst === 'bass' ? 'b-phrase' : 'k-phrase';
-  const out: LadderRung[] = [{ fam, id: `${fam}-1`, min: 0, pick: ctOpt, block: 'R', title: { en: 'By ear: call and response in the key', he: 'בשמיעה: שאלה ותשובה בסולם' } }];
+  const title = { en: 'By ear: call and response in the key', he: 'בשמיעה: שאלה ותשובה בסולם' };
+  // AUDIT-BY-EAR G17 (difficulty rises with the learner): on the piano the call follows the tier — each k-phrase step
+  // opens at its content tier (contentTier.ts) and closes when the next one opens, so the block serves one step that
+  // fits; the first step (one bar of chord tones) stays the entry below its own tier, as before.
+  const out: LadderRung[] = inst === 'piano' ? phraseEarRungs(minor, ctOpt, title) : [{ fam, id: `${fam}-1`, min: 0, pick: ctOpt, block: 'R', title }];
   if (inst === 'piano') out.push({ fam: 'k-sharm', id: `k-sharm-${minor ? 8 : 7}`, min: 1, pick: optIs(minor ? 7 : 0), block: 'R', tag: 'hc', ear: 'continue' });
   return out;
+}
+
+/**
+ * The piano's call-and-response rungs by tier (major / minor rows): the k-phrase steps short enough for a key session's
+ * by-ear block (1–2 bars; the 4- and 8-bar phrases stay in Drills), each from its content tier to the tier before the
+ * next one. A minor row takes only the minor options, so it keeps the minor chord-tone bar until the minor ii–V–i line.
+ */
+export const PHRASE_EAR_STEPS = {
+  major: [
+    { n: 1, opts: [0, 2] },
+    { n: 2, opts: null },
+    { n: 3, opts: null },
+    { n: 4, opts: null },
+    { n: 5, opts: [0] },
+    { n: 6, opts: null },
+  ],
+  minor: [
+    { n: 1, opts: [1] },
+    { n: 5, opts: [1] },
+  ],
+} as const;
+const phraseFrom = new Map<string, number[]>();
+function phraseEarRungs(minor: boolean, ctOpt: (sp: Spec) => boolean, title: { en: string; he: string }): LadderRung[] {
+  const row = minor ? 'minor' : 'major';
+  const steps = PHRASE_EAR_STEPS[row];
+  if (!phraseFrom.has(row)) phraseFrom.set(row, steps.map((s, i) => (i === 0 ? 0 : (contentTier(`k-phrase-${s.n}`) ?? 8))));
+  const from = phraseFrom.get(row)!;
+  return steps.map((s, i): LadderRung => {
+    // the next step that opens at a higher tier closes this one (steps of one tier stay open together)
+    const next = from.slice(i + 1).find((f) => f > from[i]);
+    const opts = s.opts as readonly number[] | null;
+    const pick = s.n === 1 ? ctOpt : opts ? (sp: Spec) => opts.includes((sp as { option?: number }).option ?? 0) : undefined;
+    return { fam: 'k-phrase', id: `k-phrase-${s.n}`, min: from[i], ...(next !== undefined ? { until: next - 1 } : {}), ...(pick ? { pick } : {}), block: 'R', title };
+  });
 }
 
 function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[] {

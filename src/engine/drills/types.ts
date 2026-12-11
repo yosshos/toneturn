@@ -417,6 +417,13 @@ export interface DrillSpec {
    * restarts on its tonic. Not part of the item id.
    */
   sib?: 'stayA' | 'stayB' | 'restart';
+  /**
+   * AUDIT-BY-EAR G1 (no memorisable items): the fresh-call salt of a by-ear take (freshCall.ts) — the generator's random
+   * stream takes it, so every take hears a newly generated call under the same item. Absent = the item's fixed call (the
+   * catalogue, goldens). Not part of the item id (like `tempo`): key mastery, retention and the pass records stay keyed
+   * by the item.
+   */
+  salt?: string;
 }
 
 /** SPEC-SCALE-SWITCHING §4.4: a scale switch (the pitch-class set changes) or a chord change that keeps the set. */
@@ -1099,6 +1106,11 @@ export interface TakeMetrics {
   /** Grace notes (engine/drills/grace.ts): played / written, and the indexes (into notes) of the main notes whose graces were left out. */
   graces?: { ok: number; total: number; missed: number[] };
   verdict: Verdict;
+  /** AUDIT-BY-EAR G3: a by-ear take's hearings of the call — the one inside the take plus every "Hear again" / "Slower"
+   *  before it (absent on other takes). Recorded only: no pass rule reads it (pass-rule freeze). */
+  hearings?: number;
+  /** AUDIT-BY-EAR G1: the fresh-call salt the take's call was generated from (DrillSpec.salt; absent = the fixed call). */
+  salt?: string;
   /** SPEC-INPUT-SOURCE R5: the input the take listened to (absent on older records and synthetic takes). */
   src?: 'midi' | 'mic';
   /** R5 / R6: not comparable — a microphone take on a keys item that expects MIDI: never a counting check, never
@@ -1285,7 +1297,7 @@ export interface ItemState {
   firstTargetAt?: string;
   /** Owner 2026-12-09: every take of the item (any kind, misses too) — its time and the active ms it added; newest last,
    *  at most 300. Sessions are derived from these times on read (measureSession.ts; never stored, so merges stay right). */
-  takeLog?: { at: string; ms?: number; /** the practice session so far (measureSession.ts TakeStamp) */ r?: number; rms?: number }[];
+  takeLog?: { at: string; ms?: number; /** the practice session so far (measureSession.ts TakeStamp) */ r?: number; rms?: number; /** AUDIT-BY-EAR G3: a by-ear take's hearings of the call (TakeMetrics.hearings) */ h?: number; /** AUDIT-BY-EAR G1: its fresh-call salt (DrillSpec.salt) */ sd?: string }[];
   /** Owner 2026-12-08 retention across keys: when another key of this exercise in the same fingering group passed by
    *  the normal rule (exerciseGroup.ts; a take time since 2026-12-09, a local day on older states). From then one session
    *  of clean takes at target, its cold take clean, passes the item (ladder.ts). */

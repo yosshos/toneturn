@@ -121,7 +121,7 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   // the item's take times (owner 2026-12-09): the union by moment, newest TAKE_CAP — sessions are derived from them on read
   if (a.takeLog || b.takeLog) {
     // one entry per take time; the larger practice stamp wins (a fact each device saw at that moment)
-    const seen = new Map<string, { at: string; ms?: number; r?: number; rms?: number }>();
+    const seen = new Map<string, NonNullable<ItemState['takeLog']>[number]>();
     for (const x of [...(a.takeLog ?? []), ...(b.takeLog ?? [])]) if (!seen.has(x.at) || (x.r ?? 0) > (seen.get(x.at)!.r ?? 0)) seen.set(x.at, x);
     out.takeLog = [...seen.values()].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)).slice(-TAKE_CAP);
   }
