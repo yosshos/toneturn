@@ -2836,7 +2836,11 @@ button.chip.on {
 @media (max-width: 899px) {
   .app:has(> .pc-practice.pc-fit) { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   /* the app's own padding: 12 px on top, 8 px (plus the safe area) under the take */
-  .pc-practice.pc-fit { height: calc(100dvh - 20px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: hidden; gap: 6px; }
+  /* overflow: clip, never hidden (2026-12-11 screenshot review: the column lost 2 px on its start side at 390 and 320 —
+     "bars 4–5", the Pause bar's corners). A hidden box is still a scroll container: a small button's hit area (kit.css
+     .k-sm::after, 2 px past its box) made it 2 px wider than its view, and a focus or a scroll-into-view moved it
+     sideways with nothing to move it back. A clipped box cannot be scrolled at all. */
+  .pc-practice.pc-fit { height: calc(100dvh - 20px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; gap: 6px; }
   .pc-practice.pc-fit > * { flex: none; min-width: 0; }
   .pc-practice.pc-fit > .score-view { flex: 1 1 0; min-height: 88px; max-height: none; }
   .pc-practice.pc-fit .pc-pausebar .btn { min-height: 44px; }

@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
+import { titleLen } from './titleFit';
 import { chalLabel, chalLine, ownAfterLine } from '../engine/challenge';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
@@ -389,10 +390,8 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
 export { latinRuns } from '../engine/drills/isoLatin';
 import { tempoMark } from '../engine/drills/isoLatin';
 
-/** The piece header's title size step (kit.css .pc-title h1): 'l' (over 24 characters) is set small on every phone;
- *  'm' (over 14) is set small under 360 px, where a 15–24 character Hebrew title wrapped at 20 px on a 320 px phone
- *  (review 2026-12-10); 's' keeps 20 px. Two lines at most, balanced, never clamped. Pure. */
-export const titleLen = (t: string): 's' | 'm' | 'l' => (t.length > 24 ? 'l' : t.length > 14 ? 'm' : 's');
+/** The piece header's title size step (shared with the drill run's header: titleFit.ts, kit.css .fit-title). */
+export { titleLen } from './titleFit';
 
 /** A bar range ("2–3", "29–32") never breaks at its dash: a word joiner after each dash between digits (2026-12-09:
  *  "bars 2–" / "3." on a 320 px phone). Pure. */
@@ -1481,7 +1480,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       )}
       {/* §6.7: the title in two lines at most (20 px), the composer, catalogue and level in a 13 px line under it */}
       <div className="pc-title">
-        <h1 dir="auto" data-title-len={titleLen(p.title)}>
+        <h1 dir="auto" className="fit-title" data-title-len={titleLen(p.title)}>
           <TitleText text={p.title} />
         </h1>
         {(p.composer || lib?.catalogue) && (

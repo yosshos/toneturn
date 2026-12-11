@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gateLine, keepRanges, latinRuns, titleLen } from '../src/ui/Pieces';
 import { readFileSync } from 'node:fs';
+import { RUN_TITLE_STEPS } from '../src/ui/titleFit';
 
 // Review 2026-12-10: a Hebrew piece title wrapped at 320 px. The header's title has three size steps; under 360 px the
 // middle one (15–24 characters) is set small as well (kit.css), so the title takes two lines at most.
@@ -10,8 +11,19 @@ describe('piece header title size', () => {
     expect(titleLen('סונטה „פתטית”, פרק ראשון')).toBe('m');
     expect(titleLen('כוראל „Aus meines Herzens Grunde”')).toBe('l');
     const css = readFileSync('src/kit.css', 'utf8');
-    expect(css).toMatch(/\.pc-title h1\[data-title-len='l'\] \{ font-size: 0\.9375rem/);
-    expect(css).toMatch(/@media \(max-width: 359px\) \{ :root:root \.pc-title h1\[data-title-len='m'\] \{ font-size: 0\.9375rem/);
+    // one shared rule (.fit-title) with the header's sizes as variables: the piece header's 20 px and 15 px
+    expect(css).toMatch(/\.fit-title\.fit-title\[data-title-len='l'\] \{ font-size: var\(--fit-l/);
+    expect(css).toMatch(/@media \(max-width: 359px\) \{ :root:root \.fit-title\.fit-title\[data-title-len='m'\] \{ font-size: var\(--fit-l/);
+    expect(css).toMatch(/\.pc-title \{ --fit-s: 1\.25rem; --fit-l: 0\.9375rem; \}/);
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/className="fit-title" data-title-len=\{titleLen\(p\.title\)\}/);
+  });
+  // 2026-12-11 screenshot review: the drill run's header ("קדנצה D מז׳ור" and its details in four lines at 320 px) uses the
+  // same steps against its own narrower box; bidi isolates are not counted
+  it('the drill run header shares it with its own thresholds', () => {
+    expect(titleLen('\u2066D\u2069 מז׳ור', RUN_TITLE_STEPS)).toBe('s');
+    expect(titleLen('קדנצה \u2066D\u2069 מז׳ור', RUN_TITLE_STEPS)).toBe('m');
+    expect(titleLen('Two-hand rootless voicings in all keys', RUN_TITLE_STEPS)).toBe('l');
+    expect(readFileSync('src/ui/Drills.tsx', 'utf8').match(/className="st-title fit-title" data-title-len=\{titleLen\([^)]*\)?[^}]*RUN_TITLE_STEPS\)\}/g)).toHaveLength(2);
   });
 });
 import type { Piece } from '../src/engine/piece/score';
