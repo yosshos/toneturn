@@ -156,6 +156,7 @@ The loop decides at two moments, and this is the order the code already has (`Bp
 **After a take** (`record`), in this order:
 - A1. **The challenge's own outcome** (`recordChallenge`): a clean one is evidence; a missed one costs nothing.
 - A2. **The miss rules on the visit**: far under "almost" or a miss at the floor → owe an untimed pass; 2 misses in a row → narrow; 3 → stall (a zoom run is queued, the 2nd stall narrows, the 3rd parks).
+- **The floor rule** (owner 2026-12-11): 2 misses in a row with the last at the musical floor (a visit's span, or a run's block) are never a drop — the next take is an untimed pass of those bars; clean → in time again at the floor; 2 untimed misses, or a floor double-miss after it, → left for the session (parked; a run block not asked again) — once a session per segment and per run block (`tempoRule` `frustration` / `floorRescue`, sweep I26).
 - A3. **The visit's end**: 3 clean in a row, or the cap; then the run cadence queues a zoom run (the day's first visit, every 2nd short visit, 8 takes without a run, a stall).
 - A4. **A challenge episode** may be queued **first** in the queue (`maybeChallenge`; never when the line says "New bars: now"). **Change 1:** the adaptive policy (§3.6) decides: its hazard on an eligible clean take, its size from the evidence, and the graded follow-up after a missed challenge (the follow-up is queued first, ahead of every other take, until the episode ends).
 - A5. **The opening** (`maybeOpen`), when its condition holds.

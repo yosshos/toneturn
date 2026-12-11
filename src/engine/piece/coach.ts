@@ -642,9 +642,11 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   return { state: s, events: ev };
 }
 
-/** One untimed pass of the open visit (stages.ts recordPre routes it here): practice, never toward the tempo. Pure. */
+/** One untimed pass of the open visit, or the floor rule's untimed run (queued; owner 2026-12-11) — stages.ts recordPre
+ *  routes it here: practice, never toward the tempo. Pure. */
 export function recordSpotFree(st: PlanState, r0: { acc: number; stopped?: boolean }): { state: PlanState; events: CoachEvent[] } {
-  return st.bps && !st.done && st.bps.sess.visit?.freeLeft ? balancedFree(st, r0.acc, r0.stopped) : { state: st, events: [] };
+  const owed = !!st.bps && (st.bps.sess.queue.length ? st.bps.sess.queue[0].bpm === null : !!st.bps.sess.visit?.freeLeft);
+  return st.bps && !st.done && owed ? balancedFree(st, r0.acc, r0.stopped) : { state: st, events: [] };
 }
 /** The untimed offer skipped (one tap): the timed visit at once. Pure. */
 export function skipSpotFree(st: PlanState): { state: PlanState; events: CoachEvent[] } {

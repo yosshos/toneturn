@@ -209,14 +209,15 @@ describe('rule 2: untimed first when accuracy is low', () => {
     expect(nextTask(near.state)!.spot).toBeUndefined();
   });
   it('a near miss at the musical floor goes untimed too (no slower tempo below it)', () => {
-    // a fresh visit of the spot after its first stall: asked at the floor
-    const { s } = drive(toSpot(), hardAt, 30, (t, st) => st.some((x) => x.t.bps?.why === 'stall') && !t.bps?.zoom && t.from === 12 && t.to === 15);
+    // the spot's visit, once it is asked at its floor (narrowed to bars 12–13 after two misses)
+    const s0 = toSpot();
+    const { s } = drive(s0, hardAt, 30, (t) => !t.bps?.zoom && t.spot !== 'free' && covers(t, 13, 13) && t.tempo <= floorOf(s0, t));
     const t = nextTask(s)!;
-    expect(t.tempo).toBeLessThanOrEqual(floorOf(s, { from: 12, to: 15 }));
-    // two wrong notes, one at each end: 90 % and more on every pair — not far under "almost", yet a miss at the floor
-    const r = recordRep(s, t, take(12, 15, { 12: 1, 15: 1 }), new Date((clock += 30_000)));
+    expect(t.tempo).toBeLessThanOrEqual(floorOf(s, t));
+    // a wrong note at each end — not far under "almost", yet a miss at the floor (the floor rule: untimed, never dropped)
+    const r = recordRep(s, t, take(t.from, t.to, { [t.from]: 1, [t.to]: 1 }), new Date((clock += 30_000)));
     expect(r.state.log.at(-1)!.clean).toBe(false);
-    expect(nextTask(r.state)).toMatchObject({ spot: 'free', from: 12, to: 15 });
+    expect(nextTask(r.state)).toMatchObject({ spot: 'free', from: t.from, to: t.to });
   });
   it('one tap skips it; untimed passes never touch the tempo; two clean passes give the timed take', () => {
     const s0 = toSpot();
@@ -300,18 +301,26 @@ describe('rule 5: the trouble memory carries across days', () => {
 });
 
 // (c) the away break (SPOT_STALL misses → SPOT_AWAY takes elsewhere → back) is retired: the frustration ladder
-describe('rule 6: a stalled spot — narrower, a run around it, then parked', () => {
-  it('2 misses narrow to the failing bar and its entry; 3 zoom out; the 2nd stall halves the bars; the 3rd parks them', () => {
-    const { steps } = drive(toSpot(), hardAt, 60, (_, st) => st.filter((x) => x.t.bps?.why === 'stall').length >= 3);
+// (owner 2026-12-11, the floor rule: a spot that sinks to its musical floor goes untimed, never dropped; the stall ladder
+// above the floor — stall → narrow next → park — is the frustration ladder's, tests/practiceLoopP8.test.ts)
+describe('rule 6: a stalled spot — narrower, untimed at the floor, then a run around it and parked', () => {
+  it('2 misses narrow to the failing bar and its entry; missed at the floor → untimed; missed there again → a run around it, parked', () => {
+    const { s, steps } = drive(toSpot(), hardAt, 60, (_, st) => st.some((x) => x.t.bps?.why === 'stall'));
     const spot = steps.filter((x) => !x.free && !x.t.bps?.zoom && covers(x.t, 13, 13));
     // the first visit: 12–15 until two misses, then bars 12–13 (bar 13 has the most wrong notes, bar 12 its entry)
     expect(spot.some((x) => x.t.from === 12 && x.t.to === 13)).toBe(true);
-    const stalls = steps.filter((x) => x.t.bps?.why === 'stall');
-    expect(stalls.length).toBe(3);
-    // the visit after the 2nd stall starts narrowed (why "narrow")
-    expect(steps.some((x) => x.t.bps?.why === 'narrow' && covers(x.t, 13, 13))).toBe(true);
-    // after the 3rd stall the spot is parked: it is not visited again today
-    const end = drive(drive(toSpot(), hardAt, 60, (_, st) => st.filter((x) => x.t.bps?.why === 'stall').length >= 3).s, () => ({}), 12).steps;
+    // the narrowed spot missed at its floor: an untimed pass of it next (clean here), then in time again at the floor
+    const i = steps.findIndex((x) => !x.free && !x.t.bps?.zoom && x.t.from === 12 && x.t.to === 13 && x.t.tempo <= floorOf(s, x.t));
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(steps[i + 1]).toMatchObject({ free: true, t: { from: 12, to: 13 } });
+    expect(steps[i + 2].free).toBeFalsy();
+    expect([steps[i + 2].t.from, steps[i + 2].t.to]).toEqual([12, 13]);
+    expect(steps[i + 2].t.tempo).toBeLessThanOrEqual(floorOf(s, steps[i + 2].t));
+    // missed there again: a run around it now (why "stall"), the spot parked — not visited again today
+    expect(kinds(steps[i + 2].ev)).toContain('zoomOut');
+    expect(steps[i + 3].t.bps).toMatchObject({ zoom: true, why: 'stall' });
+    expect(covers(steps[i + 3].t, 12, 13)).toBe(true);
+    const end = drive(s, () => ({}), 12).steps;
     expect(end.filter((x) => !x.t.bps?.zoom && x.t.to - x.t.from < 4 && covers(x.t, 13, 13)).length).toBe(0);
   });
 });

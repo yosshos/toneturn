@@ -30,6 +30,12 @@
 //       of clean whole runs starts again at the opening (with I6);
 //   I13 identical material is never re-earned: copies open with their originals and never count as a new part, never
 //       get a visit of their own, one estimate per material, moved by every timed take over a copy.
+// The floor rule (owner 2026-12-11, the one frustration ladder, tempoRule frustration / floorRescue):
+//   I26 2 misses in a row at the musical floor (a visit: its timed misses in a row, the latest at the floor of its span; a
+//       run's block: its runs missed in a row this session, the latest at its floor) are never a silent drop — the next
+//       take is an untimed pass of those bars (or of the narrowed span inside them); a clean untimed pass → the next take
+//       is those bars in time at the floor; 2 untimed misses → the next take is elsewhere, and a run block is not asked again this session; a segment
+//       and a run block are rescued at most once a session, the next floor double-miss leaves them — no loop.
 // In I2 a challenge is movement; a missed challenge is no miss for I4.
 // K = 6: a visit ends on spotExit (3) clean takes, a zoom-out run follows (1), and the run ladder steps up after runStreak
 // (2) clean runs in a row — 3 + 1 + 2 takes is the longest a clean player may go before one of them moves something.
@@ -57,7 +63,8 @@ import { barKeys, canonOf } from '../../src/engine/practice/material';
  *  target from the very first take; above it the two hardest bars break. */
 /** P9 (SPEC-PRACTICE-LOOP §9, the union of the sweeps' learners): 'beginner' — clean only up to a reach that starts at
  *  55 % of the target and rises 10 % a session (the hardest bar breaks above it); 'struggling' — the lucky-sloppy learner
- *  at p = 0.5: half of the timed takes break on their first bar, at any tempo. */
+ *  at p = 0.5: half of the timed takes break on their first bar, at any tempo — and half of the untimed passes (the floor
+ *  rule's "untimed fails twice", I26). */
 export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert' | 'beginner' | 'struggling';
 const K = BPS_TUNED.spotExit + 1 + BPS_TUNED.runStreak;
 const SAME_MAX = BPS_TUNED.spotExit + 1;
@@ -91,7 +98,9 @@ function play(c: Ctx, t: Task): RepResult {
   const miss = (bars: number[]) => {
     for (const b of bars) if (b >= t.from && b <= t.to && c.notes[b] > 0) barErrors[b] = Math.max(2, Math.ceil(c.notes[b] * 0.6));
   };
-  if (!untimed) {
+  if (untimed) {
+    if (c.profile === 'struggling' && c.rng() < 0.5) miss([t.from]);
+  } else {
     if (c.profile === 'mostly') {
       if (t.from <= c.hard[0] && c.hard[0] <= t.to && c.rng() < 0.3) miss([c.hard[0]]);
     } else if (c.profile === 'ceiling') {
@@ -127,6 +136,8 @@ export interface RunOut {
   reachedAt: number | null;
   /** The session minute the whole piece was first played clean at the target (I25). */
   reachedMin?: number;
+  /** Minutes of practice over all sessions until the whole piece was first clean at the target (the replay table). */
+  reachedTotalMin?: number;
   takes: number;
   topRun: number;
   opened: number;
@@ -151,7 +162,13 @@ export interface RunOut {
   copyOpens: number;
   /** I12: first whole runs after an opening checked (the run before it clean). */
   ladderHolds: number;
+  /** I26: floor rescues asked (visits, runs), and of them left after 2 untimed misses. */
+  rescues?: { visit: number; run: number; left: number };
 }
+
+/** I26: the floor rescue in progress, and the take the floor rule owes next. */
+interface Rescue26 { from: number; to: number; zoom: boolean; fails: number }
+interface Want26 { k: 'rescue' | 'timed' | 'left'; from: number; to: number; zoom: boolean; why: string; seg?: string }
 
 const gNum = (g: BpsGate): string => JSON.stringify(g);
 const dayStr = (d: number) => new Date(Date.UTC(2026, 11, 10 + d)).toISOString().slice(0, 10);
@@ -169,7 +186,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
   const floorMax = Math.max(...(plan.barFloor ?? [30]));
   const c: Ctx = { piece, target, notes, beats, hard, rng, profile, ceiling: Math.max(Math.round(0.85 * target), floorMax + 3), prevBest: 0, sessBest: 0, sessTakes: 0, session: 0 };
   const V: Violation[] = [];
-  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0, needChecks: 0, chalClean: 0, chalMissed: 0, noChal: [], chalSessions: 0, copyTakes: 0, copyOpens: 0, ladderHolds: 0 };
+  const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0, needChecks: 0, chalClean: 0, chalMissed: 0, noChal: [], chalSessions: 0, copyTakes: 0, copyOpens: 0, ladderHolds: 0, rescues: { visit: 0, run: 0, left: 0 } };
   const bad = (inv: string, take: number, msg: string) => {
     if (V.filter((v) => v.inv === inv).length < 3) V.push({ inv, piece: id, profile, session: c.session, take, msg: `${msg} [seed ${seed}]` });
   };
@@ -193,6 +210,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
   let needPrev = new Map<number, number>();
   const gaps = profile === 'returning' ? [0, 1, 3, 1, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2] : Array(60).fill(1);
   let day = 0;
+  let totalSecs = 0;
   let clock = Date.UTC(2026, 11, 10, 8, 0, 0);
   const [m0, m1] = o.minutes ?? [15, 25];
   for (let si = 0; si < o.sessions; si++) {
@@ -236,6 +254,15 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     // I12 bookkeeping: the last whole run this session (its tempo, clean), and an opening waiting for its first whole run
     let lastWhole: { tempo: number; clean: boolean } | null = null;
     let afterOpen: { before: { tempo: number; clean: boolean } | null } | null = null;
+    // I26 bookkeeping (the floor rule): a visit's misses in a row (its timed takes of one segment in a row; an untimed pass
+    // in between keeps the count, as the visit does), a run block's floor misses in a row, the rescue in progress, what the
+    // next take must be, the run blocks left and the rescues per segment / run block this session
+    let floorRow = { seg: '', n: 0 };
+    const runFloor = new Map<string, number>();
+    let rescue: Rescue26 | null = null;
+    let want26: Want26 | null = null;
+    const leftRuns = new Set<string>();
+    const rescuesOf = new Map<string, number>();
     while (secs < budget) {
       if (!isBalanced(plan)) break;
       const g0 = balancedGate(plan)!;
@@ -254,6 +281,28 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       const key = `${t.from}-${t.to}`;
       const untimed = t.spot === 'free';
       const chal = !!t.bps?.chal;
+      // I26: the take the floor rule owes
+      const floorAt = (a: number, b: number) => Math.min(target, ...(plan.barFloor?.slice(a, b + 1) ?? [30]));
+      if (want26 && !chal) {
+        const w: Want26 = want26;
+        want26 = null;
+        const at = `bars ${w.from + 1}–${w.to + 1} (${w.why}): the next take is bars ${t.from + 1}–${t.to + 1} ${untimed ? 'untimed' : `♩${t.tempo}`}`;
+        if (w.k === 'rescue') {
+          if (!untimed || t.from < w.from || t.to > w.to || !!t.bps?.zoom !== w.zoom) bad('I26', take, `${at}, not an untimed pass of them`);
+          else if (!rescue || rescue.from !== t.from || rescue.to !== t.to) {
+            const rk = w.zoom ? `run:${w.from}-${w.to}` : `seg:${w.seg}`;
+            const n = (rescuesOf.get(rk) ?? 0) + 1;
+            rescuesOf.set(rk, n);
+            if (n > 1) bad('I26', take, `${at}: rescue number ${n} of ${rk} this session (a loop)`);
+            rescue = { from: t.from, to: t.to, zoom: w.zoom, fails: 0 };
+            if (w.zoom) out.rescues!.run++;
+            else out.rescues!.visit++;
+          }
+        } else if (w.k === 'timed') {
+          if (untimed || t.from !== w.from || t.to !== w.to || t.tempo > floorAt(w.from, w.to)) bad('I26', take, `${at}, not those bars in time at the floor ♩${floorAt(w.from, w.to)}`);
+        } else if (t.from === w.from && t.to === w.to) bad('I26', take, `${at}: left after 2 untimed misses, asked again at once`);
+      }
+      if (t.bps?.zoom && !untimed && !chal && leftRuns.has(key)) bad('I26', take, `bars ${key}: the run was left for the session (its untimed runs missed twice), asked again`);
       /** The take plays bar b's written bar (its own index, or a later pass of it). */
       const cw = (b: number) => plan.bps!.canon?.[b] ?? b;
       const coversW = (b: number) => { for (let x = t.from; x <= t.to; x++) if (cw(x) === cw(b)) return true; return false; };
@@ -349,6 +398,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       const dur = (beatsN * 60) / (untimed ? 45 : t.tempo) + 8;
       clock += dur * 1000;
       secs += dur;
+      totalSecs += dur;
       take++;
       out.takes++;
       if (untimed) plan = recordSpotFree(plan, { acc: res.acc }).state;
@@ -362,6 +412,44 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
           for (const ev of r.events) if (ev.k === 'newChunk') {
             const i = base.findIndex((ch) => ch.id === ev.chunk);
             if (i >= 0 && e1.isCopyUnit(i)) bad('I13', take, `"new bars" for copy material (unit ${i}, bars ${base[i].from + 1}–${base[i].to + 1})`);
+          }
+        }
+      }
+      // I26 bookkeeping (a challenge or an own-tempo take is outside the ladder)
+      if (!chal && !t.bps?.own) {
+        if (untimed && rescue && t.from === rescue.from && t.to === rescue.to) {
+          const r: Rescue26 = rescue;
+          if (clean) {
+            want26 = { k: 'timed', from: r.from, to: r.to, zoom: r.zoom, why: 'a clean untimed pass' };
+            rescue = null;
+            // (in time again: one floor miss in a row kept — the next one at the floor leaves: no loop)
+            if (r.zoom) runFloor.set(`${r.from}-${r.to}`, 1);
+            else floorRow = { seg: floorRow.seg, n: 1 };
+          } else if (++r.fails >= 2) {
+            want26 = { k: 'left', from: r.from, to: r.to, zoom: r.zoom, why: '2 untimed misses' };
+            if (r.zoom) leftRuns.add(`${r.from}-${r.to}`);
+            out.rescues!.left++;
+            rescue = null;
+          } else want26 = { k: 'rescue', from: r.from, to: r.to, zoom: r.zoom, why: 'an untimed miss' };
+        } else if (!untimed) {
+          const atFloor = t.tempo <= floorAt(t.from, t.to);
+          if (t.bps?.zoom) {
+            // (the block's runs missed in a row, the latest at its floor: the run ladder's count)
+            const n = clean ? 0 : (runFloor.get(key) ?? 0) + 1;
+            runFloor.set(key, n);
+            if (n >= 2 && atFloor && !rescuesOf.get(`run:${key}`)) want26 = { k: 'rescue', from: t.from, to: t.to, zoom: true, why: `${n} runs in a row missed, the last at the floor ♩${t.tempo}` };
+            else if (n >= 2 && atFloor) {
+              // (rescued already this session: the block is left)
+              want26 = { k: 'left', from: t.from, to: t.to, zoom: true, why: 'a floor double-miss after its rescue' };
+              leftRuns.add(key);
+            }
+            floorRow = { seg: '', n: 0 };
+          } else {
+            const sg = t.bps?.seg ?? '';
+            floorRow = clean ? { seg: '', n: 0 } : { seg: sg, n: floorRow.seg === sg ? floorRow.n + 1 : 1 };
+            if (floorRow.n >= 2 && atFloor) {
+              want26 = rescuesOf.get(`seg:${sg}`) ? { k: 'left', from: t.from, to: t.to, zoom: false, why: 'a floor double-miss after its rescue' } : { k: 'rescue', from: t.from, to: t.to, zoom: false, why: `${floorRow.n} misses in a row, the last at the floor ♩${t.tempo}`, seg: sg };
+            }
           }
         }
       }
@@ -394,7 +482,9 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       if (chal) {
         if (clean) {
           out.chalClean++;
-          chalFloor.set(key, Math.max(chalFloor.get(key) ?? 0, t.bps!.chal!.base));
+          // (a clean challenge with wrong notes in it is evidence against those bars too — the struggling learner's slips
+          // pass the verdict on a 4-bar take: only a spotless one sets the floor)
+          if (!Object.keys(res.barErrors ?? {}).length) chalFloor.set(key, Math.max(chalFloor.get(key) ?? 0, t.bps!.chal!.base));
         } else {
           out.chalMissed++;
           // I9 (restated, SPEC-PRACTICE-LOOP §3.6.4): a missed challenge costs nothing — after the episode the next take is
@@ -448,7 +538,10 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
       if (g1.k === 'tempoNext') pendingTempoNext = g1.bpm;
       if (t.bps?.zoom && t.from === 0 && clean && !untimed) out.topRun = Math.max(out.topRun, t.to === plan.bps!.units[plan.bps!.units.length - 1].to && opened1 === plan.bps!.units.length ? t.tempo : 0);
       // (I25: the minute of the session the whole piece was first clean at the target)
-      if (out.reachedMin === undefined && out.topRun >= target) out.reachedMin = Math.round(secs / 6) / 10;
+      if (out.reachedMin === undefined && out.topRun >= target) {
+        out.reachedMin = Math.round(secs / 6) / 10;
+        out.reachedTotalMin = Math.round(totalSecs / 6) / 10;
+      }
       // I1: a clean take never moves a goal away (an opening is progress: the next goal is a new one)
       // (clean with no wrong note at all: a long run passes the verdict with a slip in it, and that slip is honest evidence
       // against its bar)
@@ -463,7 +556,12 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
         same = { key: '', n: 0 };
         // (a clean challenge over the bars a passage broke on is new evidence for them, as any clean take is)
         if (clean) for (const [k, m] of [...missAt]) if (m.bars.every(coversW)) missAt.delete(k);
-      } else if (!untimed) {
+      } else if (untimed) {
+        // (the floor rule, I26: an untimed pass of the missed bars is the move after 2 misses at the floor — in time again
+        // at the floor after it is no "same tempo again" for I4)
+        const [a, z] = missRun.key ? missRun.key.split('-').map(Number) : [0, -1];
+        if (t.from >= a && t.to <= z) missRun = { key: '', n: 0, tempo: 0 };
+      } else {
         if (clean) {
           const prev = lastAsk.get(key);
           // (a passage asked at the target has nothing faster to be asked)
@@ -509,7 +607,10 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     if (learnedAtStart && secs >= 15 * 60 && !chals) out.noChal.push(si);
     out.sessions = si + 1;
     out.opened = plan.bps?.opened ?? out.units;
-    if (out.reachedAt === null && (plan.done || (plan.bps && plan.bps.opened === plan.bps.units.length && out.topRun >= target))) out.reachedAt = si + 1;
+    if (out.reachedAt === null && (plan.done || (plan.bps && plan.bps.opened === plan.bps.units.length && out.topRun >= target))) {
+      out.reachedAt = si + 1;
+      out.reachedTotalMin ??= Math.round(totalSecs / 6) / 10;
+    }
     if (o.stopAtReach && out.reachedAt !== null) break;
   }
   return out;
@@ -634,6 +735,7 @@ SUITES.push(() =>
   let copyTakes = 0;
   let copyOpens = 0;
   let ladderHolds = 0;
+  const rescues = { visit: 0, run: 0, left: 0 };
   const noChal: string[] = [];
   for (const { it: item, p } of pieces) {
     const target = libraryTarget(item, p);
@@ -648,6 +750,7 @@ SUITES.push(() =>
       copyTakes += r.copyTakes;
       copyOpens += r.copyOpens;
       ladderHolds += r.ladderHolds;
+      for (const k of ['visit', 'run', 'left'] as const) rescues[k] += r.rescues?.[k] ?? 0;
       if (prof === 'clean' && r.noChal.length) noChal.push(`${item.id}: sessions ${r.noChal.map((x) => x + 1).join(', ')} had learned material and no challenge`);
       if (PRINT) console.log(`${item.id} L${item.level} ${prof} seed ${20261210 + item.id.length * 31 + PROFILES.indexOf(prof) + 7919 * k}: takes ${r.takes}, opened ${r.opened}/${r.units}, top run ♩${r.topRun}/${target}, need checks ${r.needChecks}, violations ${r.violations.map((v) => v.inv).join(',')}`);
     }
@@ -733,6 +836,14 @@ SUITES.push(() =>
     if (PRINT) console.log(`takes over copy material: ${copyTakes}; copy units opened for free: ${copyOpens}`);
     expect(copyTakes).toBeGreaterThan(0);
     expect(copyOpens).toBeGreaterThan(0);
+  });
+  it('I26: 2 misses in a row at the floor → an untimed pass next, never a silent drop; its 2 misses → left; no loop', () => {
+    expect(of('I26')).toEqual([]);
+    if (PRINT) console.log(`floor rescues: ${rescues.visit} visits, ${rescues.run} runs; left after 2 untimed misses: ${rescues.left}`);
+    // (the beginner and the struggling learner reach the floor rule on visits and runs, and the struggling one fails it)
+    expect(rescues.visit).toBeGreaterThan(0);
+    expect(rescues.run).toBeGreaterThan(0);
+    expect(rescues.left).toBeGreaterThan(0);
   });
   it('I8: a bar’s need on the new-bars line never rises from one session to the next', () => {
     expect(of('I8')).toEqual([]);
