@@ -276,13 +276,18 @@ export function variantParts(s: DrillSpec, siblings: readonly SiblingSpec[], per
   return out;
 }
 
+/** A reading item's title that already says so ("Sight-reading: …", "Unseen: …", "קריאה מהדף: …"): the brief's own
+ *  "Sight-read:" replaces it, never repeats it (owner 2026-12-11: "Sight-read: Sight-reading: …"). */
+const READ_PREFIX_EN = /^(?:sight[- ]read(?:ing)?|unseen|at sight):\s*/i;
+const READ_PREFIX_HE = /^קריאה מהדף:\s*/;
+
 /** The brief of a task: two short lines (Hebrew and English), the kind, and whether the material waits for Ready. */
 export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   const mode = taskModeOf(drill, ctx);
   const title = drill.title;
   const what: T2 =
     mode === 'read'
-      ? { en: `Sight-read: ${title.en}`, he: `קריאה מהדף: ${title.he}` }
+      ? { en: `Sight-read: ${title.en.replace(READ_PREFIX_EN, '')}`, he: `קריאה מהדף: ${title.he.replace(READ_PREFIX_HE, '')}` }
       : mode === 'ear'
         ? { en: `By ear: listen, then play it back · ${title.en}`, he: `משמיעה: מקשיבים ומנגנים בחזרה · ${title.he}` }
         : ctx.stage

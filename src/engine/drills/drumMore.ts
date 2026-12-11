@@ -17,7 +17,7 @@
 // Mambo, songo and Mozambique stay unbuilt until a teacher checks the patterns (plan §6.2). Our own material,
 // generated per item (seeded); patterns are common practice (grooves, rudiments), never anyone's exercises. Pure.
 
-import type { Drill, DrillSpec, DrumGoal, DrumVoice } from './types';
+import { variantTag, type Drill, type DrillSpec, type DrumGoal, type DrumVoice } from './types';
 import { bar, finish, gb, levelOfKind, line, rep, rnd, type DH, type Lanes } from './drums';
 import { drumBand } from './drumStyles';
 
@@ -529,6 +529,6 @@ function exam(s: DrillSpec): Drill {
   hits.push({ b: 16, v: 'crash', h: 'R', d: 1 }, { b: 16, v: 'kick', h: 'R', d: 1 }, { b: 32, v: 'crash', h: 'R', d: 1 }, { b: 32, v: 'kick', h: 'R', d: 1 });
   // The second half marked f, the first mf (shown under the first note of each half).
   const marked = hits.map((h) => (h.b === 0 && h.v === 'kick' ? { ...h, dyn: 'mf' as const } : h.b === 16 && h.v === 'kick' ? { ...h, dyn: 'f' as const } : h));
-  const d = finish(s, marked, { title: t(`Unseen: 8 bars, exam style · ${op + 1}`, `קריאה מהדף: 8 תיבות בסגנון בחינה · ${op + 1}`), bpm: 70, bars: 8, tail: 1, mic: false, show: 'staff', goal: { landing: { beats: [16, 32], ms: 25 } } });
+  const d = finish(s, marked, { title: t(`Unseen: 8 bars, exam style${variantTag(op)}`, `קריאה מהדף: 8 תיבות בסגנון בחינה${variantTag(op)}`), bpm: 70, bars: 8, tail: 1, mic: false, show: 'staff', goal: { landing: { beats: [16, 32], ms: 25 } } });
   return { ...d, prep: 30 };
 }
