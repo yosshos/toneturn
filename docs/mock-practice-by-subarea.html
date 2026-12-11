@@ -157,6 +157,8 @@ bdi, .ltr { unicode-bidi: isolate; }
 .stg .r .m .p { display: none; }
 .stg .code { font-weight: 600; color: var(--c2-acc); margin-inline-end: 6px; font-variant-numeric: tabular-nums; }
 .phone .plan .r { padding: 6px 0; min-height: 40px; }
+bdi.rng, .lvl bdi { white-space: nowrap; }
+.stg .rl { color: var(--ink-soft); }
 .yk { font-size: 12.5px; color: var(--ink-soft); background: var(--c2-soft); border-radius: 10px; padding: 7px 10px; margin: 0 0 8px; }
 </style>
 </head>
@@ -244,10 +246,17 @@ const STAGES = [
   ['3b', 'I–vi–ii–V and I–ii–IV–V', 'I–vi–ii–V ו־I–ii–IV–V', '4 bars ×2 · LH root', '4 תיבות ×2 · יד שמאל יסוד', 'target-ct, inside, start-two', '90 → 120', 2, 'G', 'done'],
   ['3c', 'Modal vamp', 'ואמפ מודאלי', '16 bars, dorian or Lydian', '16 תיבות, דורי או לידי', 'inside, repeat-vary', '90 → 120', 1, 'G', 'next'],
   ['3d', 'First ii–V–I', 'ii–V–I ראשון', 'ii–V–I ×2 · LH shells', 'ii–V–I ×2 · יד שמאל שלדים', 'guide-target, inside', '90 → 120', 2, 'G', ''],
-  ['3q', 'Quick study 4 + 4', 'למידה מהירה 4 + 4', 'play 4 given bars, improvise 4 more', 'לנגן 4 תיבות נתונות, לאלתר עוד 4', 'inside · range a 6th', '90 → 110', 1, 'U', ''],
+  ['3q', 'Quick study 4 + 4', 'למידה מהירה 4 + 4', 'play 4 given bars, improvise 4 more', 'לנגן 4 תיבות נתונות, לאלתר עוד 4', 'inside, range6', '90 → 110', 1, 'U', ''],
   ['3u', 'Unseen 8 bars', '8 תיבות שלא נראו', 'a fresh chart: I, ii, IV, V, vi', 'צ׳ארט חדש: I, ii, IV, V, vi', 'target-ct, inside', '90 → 110', 1, 'U', ''],
 ];
-const bdiRoman = (t) => t.replace(/([IViv]+(?:[–][IViv]+)+|I, ii, IV, V, vi)/g, '<bdi dir="ltr">$1</bdi>');
+// display names from RULE_CARDS[].name (src/engine/ruleCards.ts); ids never render
+const RULE_NAME = {
+  inside: ['Inside the changes', 'בתוך המהלך'], 'three-on-one': ['The 3rd on beat 1', 'הטרצה בפעמה 1'], 'rest-bar': ['A bar of rest between phrases', 'תיבה של שקט בין משפטים'],
+  'target-ct': ['A chord tone on each change', 'צליל אקורד בכל החלפה'], 'start-two': ['Start phrases on beat 2', 'להתחיל משפטים בפעמה 2'],
+  'repeat-vary': ['Repeat, then vary', 'לחזור, ואז לגוון'], 'guide-target': ['Guide tone on each change', 'צליל מנחה בכל החלפה'], range6: ['Range of a 6th', 'מנעד של סקסטה'],
+};
+const ruleNames = (ids) => ids.split(/,\s*/).map((id) => { const n = RULE_NAME[id]; return n ? T(n[0], n[1]) : id; }).join(' · ');
+const bdiRoman = (t) => t.replace(/([IViv]+(?:[–][IViv]+)+|I, ii, IV, V, vi)/g, '<bdi dir="ltr" class="rng">$1</bdi>').replace(/×(\d)/g, '<bdi dir="ltr" class="rng">×$1</bdi>');
 function stagesPage(desk) {
   const s = subOf('Improvisation', 'lines');
   const rows = STAGES.map(([c, en, h, fe, fh, rules, bpm, ch, gu, st]) => {
@@ -255,13 +264,13 @@ function stagesPage(desk) {
     const g = gu === 'G' ? T('given changes', 'הרמוניה ידועה') : T('unseen, fresh each take', 'חדש בכל ניסיון');
     const p = st === 'done' ? 100 : st === 'next' ? 35 : 0;
     const tag = st === 'next' ? `<span class="tag next">${T('Next', 'הבא')}</span>` : st === 'done' ? `<span class="tag dim">${T('passed in', 'עבר ב־')} <bdi dir="ltr">C, F</bdi></span>` : '';
-    return `<div class="r${st === 'next' ? ' nextrow' : ''}"><span class="t"><b><span class="code"><bdi>${c}</bdi></span>${he ? bdiRoman(h) : en}${tag}</b><small>${he ? bdiRoman(fh) : fe} · <bdi dir="ltr">♩${bpm}</bdi> · ${chs} · ${g}</small><small><span class="sa">${rules}</span></small></span><span class="m"><span class="p">${p ? `<bdi>${p}%</bdi>` : ''}</span><span class="bar5"><i style="width:${p}%"></i></span></span></div>`;
+    return `<div class="r${st === 'next' ? ' nextrow' : ''}"><span class="t"><b><span class="code"><bdi>${c}</bdi></span>${he ? bdiRoman(h) : en}${tag}</b><small>${he ? bdiRoman(fh) : fe} · <bdi dir="ltr" class="rng">♩${bpm}</bdi> · ${chs} · ${g}</small><small class="rl">${ruleNames(rules)}</small></span><span class="m"><span class="p">${p ? `<bdi>${p}%</bdi>` : ''}</span><span class="bar5"><i style="width:${p}%"></i></span></span></div>`;
   }).join('');
-  const head = `<div class="sum"><div><div class="big">${he ? 'דרגה 3' : 'L3'}</div></div><div class="t">${T('Stages at your level · 2 of 6 passed', 'שלבים בדרגה שלך · 2 מתוך 6 עברו')}<div class="bar5" style="margin-top:6px"><i style="width:33%"></i></div></div></div>`;
+  const head = `<div class="sum"><div><div class="big">${he ? 'דרגה 3' : 'L3'}</div></div><div class="t">${T('Stages at your level · 2 of 6 passed', 'שלבים בדרגה שלך · 2 מתוך 6 עברו')}<div class="bar5" style="margin-top:6px"><i style="width:33%"></i></div>${desk ? '' : `<div style="margin-top:5px;font-size:12.5px;color:var(--ink-dim)">${T('Level 3 keys:', 'סולמות דרגה 3:')} <bdi class="en">C, F, G</bdi> ${T('major · all keys open', 'מז׳ור · כל הסולמות פתוחים')}</div>`}</div></div>`;
   const keys = `<div class="yk">${T('Level 3 keys for these stages:', 'סולמות דרגה 3 לשלבים האלה:')} <bdi class="en">C, F, G</bdi> ${T('major', 'מז׳ור')} · ${T('every other key is open', 'כל שאר הסולמות פתוחים')}</div>`;
   const other = `<div class="rows"><div class="r"><span class="t"><b>${T('Over a band', 'עם להקה')}</b><small>${T('Phrasing, Vary it, Trading 4s, Track A and B', 'פרייזינג, וריאציה, חילופי 4, מסלול <bdi dir="ltr">A</bdi> ו־<bdi dir="ltr">B</bdi>')}</small></span>${svg('chev', 16, 'c2-chev')}</div></div>`;
   const levels = `<div class="seg"><span>${he ? 'דרגה 2' : 'L2'}</span><span class="on">${he ? 'דרגה 3' : 'L3'}</span><span>${he ? 'דרגה 4' : 'L4'}</span><span>…</span></div>`;
-  const body = `${head}${levels}${keys}<div class="rows stg">${rows}</div>${other}`;
+  const body = `${head}${desk ? levels + keys : ''}<div class="rows stg">${rows}</div>${other}`;
   if (desk) return `<div class="sub-h" style="margin:4px 4px 10px"><b style="font-size:18px">${SUBNAME(s)}</b><small>${T('improvisation stages, level by level', 'שלבי אלתור, דרגה אחר דרגה')}</small></div>${body}`;
   return `<div class="top">${backI()}<div class="ttl"><h2 class="en" style="${he ? 'text-align:right' : ''}">${SUBNAME(s)}</h2><small>${T('Drills · By topic · Improvisation stages', 'תרגילים · לפי נושא · שלבי אלתור')}</small></div></div><div class="body">${body}</div>`;
 }
