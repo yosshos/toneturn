@@ -12,6 +12,9 @@
 .enc-center-row { justify-content: center; }
 .enc-head { min-width: 0; }
 .enc-screen .enc-head h1 { display: block; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1.25rem; line-height: 1.2; margin: 0; }
+/* the run's title wraps (two lines at most, drills.css); the one-line ellipsis above cut a Hebrew title at its left edge
+   at 320 px, where -webkit-box draws no ellipsis */
+.enc-screen[data-drills='run'] .enc-head h1 { white-space: normal; }
 .enc-sub { display: block; font: 500 0.74rem var(--font); color: var(--ink-dim); margin-top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .enc-head .icon-btn:last-child:not(:first-child) { margin-inline-start: auto; }
 
