@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.200.0',
+    date: '2026-12-11',
+    en: ['Exercise and game buttons share one clean take-button look', 'Your own tempo is never locked', 'Every missed take says what was measured and what the aim was', 'A span missed twice at its slowest tempo gets one untimed pass', 'Identical material counts as one pass'],
+    he: ['כפתורי התרגילים והמשחקים בשפה אחת נקייה', 'הטמפו שלך לעולם לא ננעל', 'כל טייק שלא עבר מראה מה נמדד ומה היעד', 'קטע שנכשל פעמיים בטמפו הנמוך מקבל מעבר אחד בלי טמפו', 'חומר זהה נספר כמעבר אחד'],
+  },
+  {
     version: '0.199.0',
     date: '2026-12-11',
     en: ['Take screens in the new look of the app: one clean Play button, and in coach sessions Play and Stop live only in the top strip', 'One practice engine for everything: pieces, drills, licks and Encore climb, rest and recover the same way', 'Identical music shares its progress across drills, licks and Encore', 'Licks and Encore open with a warm-up and a measuring take; a run stuck at the lowest tempo no longer repeats over and over', 'The key session screen is calmer: one Stop, no repeated lines, nothing cut off on small phones'],
