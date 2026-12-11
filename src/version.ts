@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.199.0',
+    date: '2026-12-11',
+    en: ['Take screens in the new look of the app: one clean Play button, and in coach sessions Play and Stop live only in the top strip', 'One practice engine for everything: pieces, drills, licks and Encore climb, rest and recover the same way', 'Identical music shares its progress across drills, licks and Encore', 'Licks and Encore open with a warm-up and a measuring take; a run stuck at the lowest tempo no longer repeats over and over', 'The key session screen is calmer: one Stop, no repeated lines, nothing cut off on small phones'],
+    he: ['מסכי הטייק במראה החדש של האפליקציה: כפתור נגינה אחד נקי, ובמפגשים עם המאמן נגינה ועצירה רק בפס העליון', 'מנוע תרגול אחד לכל דבר: יצירות, תרגילים, ליקים ו־Encore מטפסים, נחים ומתאוששים באותה דרך', 'מוזיקה זהה חולקת את ההתקדמות בין תרגילים, ליקים ו־Encore', 'ליקים ו־Encore נפתחים בחימום ובטייק מדידה; ריצה שנתקעה בטמפו הנמוך כבר לא חוזרת שוב ושוב', 'מסך המפגש לפי סולם רגוע יותר: עצירה אחת, בלי שורות כפולות, שום דבר לא נחתך בטלפונים קטנים'],
+  },
+  {
     version: '0.198.2',
     date: '2026-12-10',
     en: ['Practise these bars now gives you exactly the bars you chose, also inside repeats and written-out copies', 'Between takes the screen already shows the next take the coach announced: hand, fingering, tempo', 'Copied bars say which bars they repeat; a learned piece gets one review run', 'Library cards show their full info line; the drill staff reads well in dark mode', 'Own tempo uses clean icons; Hebrew stretch and tempo marks read in the right order'],
