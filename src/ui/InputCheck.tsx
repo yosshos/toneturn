@@ -70,7 +70,7 @@ const TX = {
       device: 'שום צליל לא מגיע למיקרופון. בדקו את התקן הקלט.',
       volume: 'שקט מדי. נגנו חזק יותר או התקרבו.',
       plug: 'חברו את התקן ה־MIDI, או עברו למיקרופון.',
-      'midi-device': 'עוד לא הגיעו צלילים. בדקו את ההתקן בהגדרות MIDI.',
+      'midi-device': 'עוד אין צלילים. בדקו את ההתקן בהגדרות MIDI.',
       unsupported: 'הדפדפן הזה לא תומך בזה כאן. נסו את Chrome.',
     } as Record<NonNullable<InputHint>, string>,
     settings: 'הגדרות',
@@ -236,6 +236,22 @@ function MidiWord({ text }: { text: string }) {
   return <>{parts.map((p, i) => (i % 2 ? <bdi key={i}>{p}</bdi> : p))}</>;
 }
 
+/** A hint's first sentence says what is wrong; the rest (how to fix it) may give way on a narrow strip, where the gear
+ *  beside it opens the same settings (2026-12-11, 320 px: the rest squeezed the device name to "T."). */
+function HintText({ text }: { text: string }) {
+  const at = text.search(/[.!?]\s/);
+  if (at < 0) return <MidiWord text={text} />;
+  return (
+    <>
+      <MidiWord text={text.slice(0, at + 1)} />
+      <span className="ic-hint-more">
+        {' '}
+        <MidiWord text={text.slice(at + 2)} />
+      </span>
+    </>
+  );
+}
+
 function Meter({ bars }: { bars: number }) {
   return (
     <span className="ic-meter" aria-hidden="true" dir="ltr">
@@ -317,7 +333,7 @@ function MicStrip({ mode, lang, alsoMidi, className, onConnect }: { mode: InputC
           </>
         ) : hint ? (
           <span className="ic-hint" data-ic-hint={hint}>
-            <MidiWord text={tx.hints[hint]} />
+            <HintText text={tx.hints[hint]} />
           </span>
         ) : (
           <span className="ic-dim">{tx.listening}</span>
@@ -363,7 +379,7 @@ function MidiStrip({ mode, lang, className, noteName }: { mode: InputCheckMode; 
           </>
         ) : hint ? (
           <span className="ic-hint" data-ic-hint={hint}>
-            <MidiWord text={tx.hints[hint]} />
+            <HintText text={tx.hints[hint]} />
           </span>
         ) : (
           <span className="ic-dim">{tx.listening}</span>

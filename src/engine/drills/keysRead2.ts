@@ -12,7 +12,7 @@
 //
 // All 12 keys (the first three listed), rubato first, then the tempo ladder (rubato.ts), as every piano item. Pure.
 
-import type { Drill, DrillGoal, DrillSpec, ExpNote } from './types';
+import { variantTag, type Drill, type DrillGoal, type DrillSpec, type ExpNote } from './types';
 import { itemIdOf } from './generate';
 import { readMelody, seeded, type ReadRecipe } from './keysFirst';
 import { withBarPlan } from './timeline';
@@ -61,7 +61,7 @@ function done(s: DrillSpec, n: Notes, title: T2, goal: Partial<DrillGoal>, extra
   };
 }
 const keyName = (s: DrillSpec) => (s.minor ? `${NAMES_MIN[mod(s.key, 12)]}m` : NAMES[mod(s.key, 12)]);
-const title = (en: string, he: string, s: DrillSpec): T2 => t(`Sight-reading: ${en} · ${keyName(s)} · ${(s.option ?? 0) + 1}`, `קריאה מהדף: ${he} · ${keyName(s)} · ${(s.option ?? 0) + 1}`);
+const title = (en: string, he: string, s: DrillSpec): T2 => t(`Sight-reading: ${en} · ${keyName(s)}${variantTag(s.option)}`, `קריאה מהדף: ${he} · ${keyName(s)}${variantTag(s.option)}`);
 /** The bar's harmony from its melody degrees: I, IV or V, whichever holds the most melody notes. */
 const harmonyOf = (ds: number[]): number => {
   const score = (root: number) => ds.filter((d) => [0, 2, 4].map((x) => mod(root + x, 7)).includes(mod(d, 7))).length;

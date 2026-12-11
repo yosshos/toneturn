@@ -207,7 +207,7 @@ test('Hebrew drill screen with MIDI: the staff has note heads, the device has a 
   expect(box!.height).toBeGreaterThan(30);
   expect(box!.width).toBeLessThanOrEqual(320);
   await expect(page.locator('.input-check .ic-dev')).toContainText('MIDI:');
-  await expect(page.locator('.input-check .ic-dev bdi')).toHaveText('Test Keys');
+  await expect(page.locator('.input-check .ic-dev[data-ic-dev] > bdi')).toHaveText('Test Keys');
   expect(await latinLeft(page)).toEqual([]);
   await shot(page, 'keys-midi-ready-he');
 });

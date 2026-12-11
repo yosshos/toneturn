@@ -1444,4 +1444,9 @@ export interface DrillSettings {
 }
 /** Guitar add-ons (tick boxes): jazz (g-jazz, g-harris, impro 5–6, bossa / Freddie Green), flamenco, fingerstyle / classical, prog / fusion. */
 export type GuitarAddOn = 'jazz' | 'flamenco' | 'fingerstyle' | 'prog';
+/** A title's variant number (" · 3"): a level's own options are small; a generated excerpt's option is a seed (the
+ *  Reading round and the sight dose step it by thousands), and a seed is an internal id, never shown (owner 2026-12-11). */
+export const VARIANT_SHOWN_BELOW = 100;
+export const variantTag = (option?: number): string => ((option ?? 0) < VARIANT_SHOWN_BELOW ? ` · ${(option ?? 0) + 1}` : '');
+
 export const DEFAULT_DRILL_SETTINGS: DrillSettings = { showFingering: true, keyOrder: 'fifths-up', emphasis: 'both', inPath: true, inWorkout: true };

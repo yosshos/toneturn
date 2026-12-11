@@ -311,3 +311,21 @@ button.ic-link {
   gap: 6px;
   flex: none;
 }
+
+/* 2026-12-11 (320 px, "no notes yet": the device name was cut to "T."): with a hint up, the label and a short name stay
+   whole (a long name ellipsizes at its own end, past 5.5em), the hint takes what is left; on a narrow strip the hint keeps
+   its first sentence (what is wrong) and the gear beside it opens the settings the rest pointed to */
+.input-check.midi[data-ic-state='hint'] .ic-line {
+  flex-basis: 0;
+}
+.input-check.midi[data-ic-state='hint'] .ic-dev[data-ic-dev] {
+  flex: none;
+}
+.input-check.midi[data-ic-state='hint'] .ic-dev[data-ic-dev] > bdi {
+  max-width: 5.5em;
+}
+@container (max-width: 300px) {
+  .input-check .ic-hint-more {
+    display: none;
+  }
+}

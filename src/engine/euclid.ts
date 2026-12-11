@@ -182,8 +182,8 @@ export function judgeTaps(item: EuclidItem, taps: number[]): { hits: number; ext
 /** One line on a wrong answer ("Why?"): the gaps of the right pattern. */
 export function euclidWhy(item: EuclidItem, lang: 'en' | 'he'): string {
   const g = gapsOf(item.mode === 'spread' ? bjorklund(item.k, item.n) : item.pattern).join('+');
-  if (item.mode === 'spread') return lang === 'he' ? `E(${item.k},${item.n}): המרווחים ${g} — כמעט שווים.` : `E(${item.k},${item.n}): gaps ${g}, as even as they get.`;
-  return lang === 'he' ? `המרווחים בין המכות: ${g}.` : `The gaps between the hits: ${g}.`;
+  if (item.mode === 'spread') return lang === 'he' ? `המרווחים ב־E(${item.k},${item.n}) הם ${g} — כמעט שווים.` : `E(${item.k},${item.n}): gaps ${g}, as even as they get.`;
+  return lang === 'he' ? `המרווחים בין המכות הם ${g}` : `The gaps between the hits: ${g}.`;
 }
 
 export interface EuclidSave {

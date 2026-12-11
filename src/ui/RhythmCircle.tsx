@@ -86,7 +86,10 @@ export function CycleBuild({ n, lang, disabled, anyRotation, result, onSubmit }:
       {!result && (
         <button type="button" className="btn primary rc-check" disabled={disabled || !slots.length} onClick={() => onSubmit(anyRotation ? necklaceKey(p) : p)} data-cycle-check="1">
           {lang === 'he' ? 'לבדוק' : 'Check'}
-          <small dir="ltr"> · {slots.length}</small>
+          <small>
+            {' · '}
+            <bdi>{slots.length}</bdi>
+          </small>
         </button>
       )}
     </div>

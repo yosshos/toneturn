@@ -13,7 +13,7 @@
 // there is nothing to learn by heart. Key-relative levels run in all 12 keys (C, G and F first). Like every piano
 // item, a new one is played in free time first, then on the tempo ladder (rubato.ts). Pure and deterministic.
 
-import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
+import { variantTag, type Drill, type DrillGoal, type DrillSpec, type ExpNote, type FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
 import { all12 } from './keys12';
@@ -371,7 +371,7 @@ function genRead(s: DrillSpec): Drill {
   const sp: DrillSpec = rc.lh ? { ...s, hands: 'RL' } : s;
   const extra: Partial<Drill> = six ? { meter: 6, pulse: 8, groups: [3, 3] } : meter === 3 ? { meter: 3 } : {};
   if (rc.prep) extra.prep = rc.prep;
-  const title = kt(`Sight-reading: ${six ? nm.en.replace('3/4', '6/8') : nm.en} · ${(s.option ?? 0) + 1}`, `קריאה מהדף: ${six ? nm.he.replace('3/4', '6/8') : nm.he} · ${(s.option ?? 0) + 1}`, sp);
+  const title = kt(`Sight-reading: ${six ? nm.en.replace('3/4', '6/8') : nm.en}${variantTag(s.option)}`, `קריאה מהדף: ${six ? nm.he.replace('3/4', '6/8') : nm.he}${variantTag(s.option)}`, sp);
   return done(s, n, title, 60, { hands: s.hands === 'RL' }, extra);
 }
 

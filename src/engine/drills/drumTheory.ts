@@ -13,7 +13,7 @@
 //
 // Material is generated per item (seeded), our own. Pure and deterministic.
 
-import type { Drill, DrillSpec, DrumGoal, DrumVoice } from './types';
+import { variantTag, type Drill, type DrillSpec, type DrumGoal, type DrumVoice } from './types';
 import { withBarPlan } from './timeline';
 import { bar, finish, levelOfKind, rep, rnd, type DH, type Lanes } from './drums';
 import { buildSong, type SongSection } from './drumSong';
@@ -118,7 +118,7 @@ export function generateReadMore(s: DrillSpec): Drill {
       ]);
       hits.push(...bar({ h: 'xxxxxxxx', s: '..x...x.', k: 'x...x...' }, 2, 12, { to: F.from }), ...F.vs.map((v, i) => ({ b: 12 + F.from + i * 0.25, v, h: alt(i), d: 0.25 })));
       hits.push({ b: 16, v: 'crash', h: 'R', d: 1 }, { b: 16, v: 'kick', h: 'R', d: 1 });
-      const d = finish(s, hits, { title: t(`At sight: a 4-bar groove and fill · ${op + 1}`, `קריאה מהדף: גרוב של 4 תיבות ומעבר · ${op + 1}`), bpm: 80, bars: 4, tail: 1, mic: false, show: 'staff', goal: { landing: { beats: [16], ms: 25 } } });
+      const d = finish(s, hits, { title: t(`At sight: a 4-bar groove and fill${variantTag(op)}`, `קריאה מהדף: גרוב של 4 תיבות ומעבר${variantTag(op)}`), bpm: 80, bars: 4, tail: 1, mic: false, show: 'staff', goal: { landing: { beats: [16], ms: 25 } } });
       return { ...d, prep: 20 };
     }
   }

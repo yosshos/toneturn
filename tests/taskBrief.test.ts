@@ -86,6 +86,18 @@ describe('task brief: what it says', () => {
     // never hidden outside reading
     expect(taskBriefOf(d, { cold: true }).hideMaterial).toBe(false);
   });
+  it('a sight-reading excerpt has ONE clean title: no repeated prefix, no seed number (owner 2026-12-11)', () => {
+    const lv = families().find((f) => f.id === 'k-read')!.levels[0];
+    const spec = lv.specs[0];
+    // the Reading round's excerpt: a seed in the thousands (progressView.readingRoundDrills)
+    const d = generate({ ...spec, key: 0, option: (spec.option ?? 0) + 2 * (6000 + 2577 * 12) });
+    const b = taskBriefOf(d, { mode: 'read' });
+    for (const s of [d.title.en, d.title.he, b.what.en, b.what.he]) expect(s, s).not.toMatch(/\d{3,}/);
+    expect(b.what.en).not.toMatch(/Sight-read(ing)?:.*Sight-read/i);
+    expect(b.what.he.match(/קריאה מהדף/g)?.length).toBe(1);
+    // a level's own variant keeps its small number
+    expect(generate({ ...spec, key: 0, option: 1 }).title.en).toMatch(/melody · 2 ·/);
+  });
   it('an ear item says listen, then play it back', () => {
     const b = taskBriefOf(drillOf('scales-1'), { mode: 'ear' });
     expect(b.what.en).toMatch(/listen/);

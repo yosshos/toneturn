@@ -144,7 +144,7 @@ describe('§3.2 the coach moves the shares by need', () => {
     expect(sessionReason(base)).toBeNull();
     const r = sessionReason({ ...base, need: { week: { tech: 30, improv: 2 }, slipping: ['a'] } })!;
     expect(r).toMatchObject({ kind: 'neglect', area: 'improv' });
-    expect(reasonLine(r)).toEqual({ en: 'More improvisation today: 2 min this week out of 10 planned', he: 'יותר אימפרוביזציה היום: 2 דק׳ השבוע מתוך 10 שתוכננו' });
+    expect(reasonLine(r)).toEqual({ en: 'More improvisation today: 2 min this week out of 10 planned', he: 'יותר אלתור היום: 2 דק׳ השבוע מתוך 10 שתוכננו' });
     expect(reasonLine(r, 'repertoire').en).toContain('repertoire');
     expect(sessionReason({ ...base, reviewsDue: 9 })).toEqual({ kind: 'due', n: 9 });
     expect(sessionReason({ ...base, need: { slipping: ['a', 'b'] } })).toEqual({ kind: 'slipping', n: 2 });
