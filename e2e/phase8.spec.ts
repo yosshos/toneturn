@@ -84,24 +84,63 @@ test('Progress › Over time: measured time and the projection, the share of the
   await page.goto('/?unlock=all&lang=he#/skills');
   await page.locator('#ps-tab-skills').click();
   await page.locator('[data-seg="charts"]').click();
-  const card = page.locator('[data-projection]');
+  await expect(page.locator('[data-progress-share]')).toBeVisible({ timeout: 30_000 });
+  // SPEC-PROGRESS-MODEL §6.3 (owner P6, 2026-12-05): the completion estimate moved off Progress to the technique key grid
+  await expect(page.locator('[data-projection]')).toHaveCount(0);
+  await fits(page);
+  await page.goto('/?unlock=all&lang=he#/drills');
+  await page.locator('[data-practice-view="key"]').click();
+  const card = page.locator('[data-keys-projection] [data-projection]');
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).not.toHaveAttribute('data-projection', 'none');
   await expect(page.locator('.pj-row').first()).toBeVisible();
-  await expect(page.locator('[data-progress-share]')).toBeVisible();
   await fits(page);
   await card.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/phase8-projection-he.png' });
-  // the key screen keeps exercises / closed / time left, without the projection (D5)
-  await page.goto('/?unlock=all&lang=he#/drills');
 });
 
 test('Insights: the coach proposes a tilt with its measured reason; accept (he)', async ({ page }) => {
   await seed(page, 'he', { snaps: practised });
-  await page.goto('/?unlock=all&lang=he#/insights');
+  // The app rewrites today's snapshot from the (empty) seeded items at start, which wipes the seeded day's counts and,
+  // depending on who wins the race, the tilt's reason. Wait for that write, put the seeded counts back into today, then
+  // open Insights in the same page (no restart, so no second write): the card reads the stored days on mount.
+  await page.goto('/?unlock=all&lang=he#/home');
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const status = practised(27).status;
+  // patch today's status back once the recorder's debounced writes (4 s after each progress or settings change) are done
+  const patch = () =>
+    page.evaluate(
+      ({ today, status }) =>
+        new Promise<boolean>((res) => {
+          const q = indexedDB.open('toneturn-snapshots', 1);
+          q.onsuccess = () => {
+            const t = q.result.transaction('kv', 'readwrite');
+            const st = t.objectStore('kv');
+            const g = st.get('all');
+            g.onsuccess = () => {
+              const all = g.result;
+              const d = all?.days?.[today];
+              if (!d || !d.mixTarget) return res(false); // the app's own write is not there yet
+              const had = JSON.stringify(d.status) === JSON.stringify(status);
+              all.days[today] = { ...d, status };
+              st.put(all, 'all');
+              t.oncomplete = () => res(had);
+            };
+            g.onerror = () => res(false);
+          };
+          q.onerror = () => res(false);
+        }),
+      { today, status },
+    );
+  // true once a patch survived a full debounce window (no later write undid it)
+  await expect.poll(async () => (await page.waitForTimeout(4500), patch()), { timeout: 60_000, intervals: [0] }).toBe(true);
+  await page.evaluate(() => (location.hash = '#/insights'));
   const c = page.locator('[data-coach-tilt]');
   await expect(c).toBeVisible({ timeout: 30_000 });
-  await expect(c.locator('.ct-reasons li').first()).toContainText('הטכניקה סגרה');
+  await expect(c.locator('.ct-reasons li').first()).toContainText('התרגילים סגרו'); // Drills / תרגילים (3d1d7b04a): the container no longer says Technique
   await page.screenshot({ path: 'test-results/phase8-coach-tilt-he.png' });
   await c.locator('[data-tilt-accept]').click();
   await expect(page.locator('[data-tilt-answer="yes"]')).toBeVisible();
@@ -109,10 +148,12 @@ test('Insights: the coach proposes a tilt with its measured reason; accept (he)'
 });
 
 // SPEC-WEEK-PLAN-TILT §2 (owner 2026-11-25): the unanswered suggestion shows on Today under the workout card, without the
-// taster; answering it there removes it from Today and Insights shows the answer.
+// taster; answering it there removes it from Today and Insights shows the answer. The accepted tilt moves the CLASSIC
+// plan's improvisation share; the new daily allocation does not read it yet (docs/BUILD-DA-SLICE-1.md "What is out"), so
+// this check runs on the classic plan (dailyPlan: 'classic').
 for (const lang of ['he', 'en'] as const)
   test(`Today: the coach's weekly suggestion under the workout card; answered, it leaves Today (${lang})`, async ({ page }) => {
-    await seed(page, lang, { snaps: practised, settings: { courseStart: { keys: { legacy: true } } }, progress: { lessons: { placement: { completions: 1 } } } });
+    await seed(page, lang, { snaps: practised, settings: { courseStart: { keys: { legacy: true } }, dailyPlan: 'classic' }, progress: { lessons: { placement: { completions: 1 } } } });
     await page.goto(`/?unlock=all&lang=${lang}#/home`);
     const c = page.locator('[data-coach-tilt-today]');
     await expect(c).toBeVisible({ timeout: 30_000 });
@@ -220,7 +261,7 @@ test('Licks › Ear challenges: the combined sentence by ear, find the lick, tra
   await fits(page);
 });
 
-test('the class page: alerts with their charts, a burn-up per assignment; the student sees their burn-up (he)', async ({ page }) => {
+test('the class page: alerts with their charts, a burn-up per assignment; the student sees their result (he)', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('tt.mockTeacher', '1');
     localStorage.setItem('tt.mockSnapshots', '1');
@@ -231,23 +272,31 @@ test('the class page: alerts with their charts, a burn-up per assignment; the st
       JSON.stringify({
         assignments: [{ id: 'a1', class: 'Demo', kind: 'drill', lesson_id: 'drill', ref: 'drill:scales-1', due_on: day(4).slice(0, 10), strictness: 'moderate', target_bpm: null, note: null, created_at: day(-6) }],
         submissions: [
-          { id: 'x1', assignment_id: 'a1', user_id: 's4', name: 'Tom', created_at: day(-2), score: 0.82, minutes: 6, metrics: {}, comment: null, mark: null },
+          { id: 'x1', assignment_id: 'a1', user_id: 's3', name: 'Maya', created_at: day(-2), score: 0.82, minutes: 6, metrics: {}, comment: null, mark: null },
           { id: 'x2', assignment_id: 'a1', user_id: 'me', name: 'Student', created_at: day(-1), score: 0.9, minutes: 5, metrics: {}, comment: null, mark: null },
         ],
       }),
     );
   });
   await page.goto('/?lang=he#/classes');
+  // SPEC-TEACHER-CLASS v2 (studio-first): the class page opens on Today's student rows; the charts and alerts sit in
+  // the class's settings page (the gear on the class card).
+  await page.locator('[data-tv-settings="demo-class"]').click();
   const charts = page.locator('[data-class-charts="demo-class"]');
   await expect(charts).toBeVisible({ timeout: 20_000 });
-  await charts.locator('[data-student="s4"]').click();
+  await charts.locator('[data-student="s3"]').click();
   await expect(charts.locator('[data-alert="stuck"]')).toBeVisible();
-  await expect(charts.locator('[data-burnups="s4"] [data-burnup="1/1"]')).toBeVisible();
+  await expect(charts.locator('[data-burnups="s3"] [data-burnup="1/1"]')).toBeVisible();
   await expect(charts.locator('[data-burnup-due]').first()).toBeAttached();
   await fits(page);
   await charts.locator('[data-alerts]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/phase8-class-alerts-he.png' });
-  await expect(page.locator('[data-my-assignments] [data-burnup-row]').first()).toBeVisible();
+  // the student's side: back from the settings page to the class page (Today), my assignments with their burn-up
+  await page.locator('[data-tv-route="settings"] .tv-pagehead .icon-btn').first().click();
+  // 0.145.0 ("no empty one-item charts"): a one-item assignment shows its result line, not a one-step burn-up chart;
+  // only a multi-item assignment (a phrase in several keys) draws one
+  await expect(page.locator('[data-my-assignments] li').first()).toContainText('90%');
+  await expect(page.locator('[data-my-assignments] [data-burnup-row]')).toHaveCount(0);
   await page.locator('[data-my-assignments]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/phase8-student-burnup-he.png' });
 });

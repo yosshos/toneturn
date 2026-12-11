@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPath } from './practice';
 
 // Owner 2026-11-19: in every course a heard rhythm is answered by playing it back (pad, or said in time) —
 // never by choosing / saying "ta ti-ti".
@@ -29,7 +30,7 @@ test('Ear course Rhythm 1: the first heard bar is picked by tapping, the second 
     });
   });
   await page.goto('/?unlock=all');
-  await page.locator('.tab[data-tab="path"]').click();
+  await openPath(page);
   await page.locator('.all-lessons').getByRole('button', { name: /קצב 1|Rhythm 1/ }).first().click();
   const skip = page.getByRole('button', { name: /דלגו|Skip intro/ });
   if (await skip.isVisible().catch(() => false)) await skip.click();

@@ -15,6 +15,7 @@ import { Glyph } from './Glyph';
 import { Toni } from './Toni';
 import { piano, SIMULATED } from './services';
 import { Icon } from './icons';
+import { Card, GroupLabel } from './kit';
 import { PAPER } from './paper';
 import { medalArt } from './paper/art-scenes';
 import { PaperSvg } from './paper/Paper';
@@ -663,6 +664,21 @@ export function FirstWeekCard({ lang, day, picks, onOpen }: { lang: Lang; day: 2
         ))}
       </div>
     </div>
+  );
+}
+
+/** Progress › Overview: the goal line in the page's own language (a group label and a card, as Level and Areas above
+ *  it); nothing when the line has nothing to say (no goal and the ladder's top rung reached). */
+export function CourseGoalCard(p: { course: CourseId; lang: Lang; cs?: CourseStartState; facts?: PathFacts; section?: string }) {
+  const g = p.cs?.goal;
+  if (!(g && goalById(p.course, g.id)) && rungOf(p.section) >= 3) return null;
+  return (
+    <>
+      <GroupLabel>{p.lang === 'he' ? 'יעד' : 'Goal'}</GroupLabel>
+      <Card className="pv-goal">
+        <CourseGoalLine {...p} />
+      </Card>
+    </>
   );
 }
 

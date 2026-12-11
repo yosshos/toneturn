@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPath } from './practice';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
 test.beforeEach(async ({ page }) => {
@@ -22,7 +23,7 @@ test('Note sequences (lesson 22, simulator): names ↔ degrees ↔ sound in sequ
 test('Note sequences in Buttons mode: note-name keypad', async ({ page }) => {
   await page.goto('/?unlock=all');
   await page.getByRole('radio', { name: 'Buttons' }).click();
-  await page.locator('.tab[data-tab="path"]').click();
+  await openPath(page);
   await page.getByRole('button', { name: /^\d+\. Note sequences/ }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await expect(page.locator('.seq-key[data-note]')).toHaveCount(7, { timeout: 60_000 });

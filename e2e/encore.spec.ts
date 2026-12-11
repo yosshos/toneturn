@@ -166,6 +166,8 @@ test('Encore: "Keep this phrase" on a take review opens the trim screen on that 
   await seed(page, 'en');
   // a phrase to practise, made through record mode quickly
   await open(page, 'en', 'encore/record');
+  // the recorder listens once it is armed (the keyboard connected); notes before that are not caught
+  await expect(page.locator('[data-encore="record"][data-rec-state="armed"]')).toBeVisible();
   const playing = playPhrase(page);
   await expect(page.locator('[data-rec-state="listening"]')).toBeVisible();
   await playing;
@@ -195,6 +197,8 @@ test('Encore: "Practise this span" in the recordings player opens trim on that t
   await seed(page, 'en');
   // a free recording (record mode keeps it in My recordings)
   await open(page, 'en', 'encore/record');
+  // the recorder listens once it is armed (the keyboard connected); notes before that are not caught
+  await expect(page.locator('[data-encore="record"][data-rec-state="armed"]')).toBeVisible();
   const playing = playPhrase(page);
   await expect(page.locator('[data-rec-state="listening"]')).toBeVisible();
   await playing;
@@ -226,12 +230,15 @@ test('Encore: "Practise this span" in the recordings player opens trim on that t
   await expect(page.locator('[data-encore="plan"]')).toBeVisible();
 });
 
-test('Encore lives inside the Licks tile: no Encore tile on Practice, no Encore item in the sidebar', async ({ page }) => {
+// IA 2026-12-07 (3b226f303): the Licks place became the Encore tile ("Encore · my phrases · licks"; licks to practise
+// also sit in Drills). One tile on Practice and one sidebar item, never a second Licks / Encore pair.
+test('Encore and licks share one place: one tile on Practice, one sidebar item', async ({ page }) => {
   await seed(page, 'he');
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, 'he', 'arcade');
   await expect(page.locator('[data-hub="licks"]')).toBeVisible();
   await expect(page.locator('[data-hub="encore"]')).toHaveCount(0);
   await page.locator('[data-nav="arcade"]').first().click();
-  await expect(page.locator('[data-nav="encore"]')).toHaveCount(0);
+  await expect(page.locator('[data-nav="encore"]')).toHaveCount(1);
+  await expect(page.locator('[data-nav="licks"]')).toHaveCount(0);
 });

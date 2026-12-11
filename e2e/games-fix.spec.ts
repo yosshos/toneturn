@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 import { mkdirSync } from 'node:fs';
 
 // Games catalogue fixes (docs/research/AUDIT-GAMES.md §3), at a 320 × 720 phone in English and Hebrew:
@@ -49,7 +50,7 @@ const open = async (page: Page, lang: Lang, route: string, course = 'ear') => {
 };
 
 /** Page overflow (the test-only simulator banner hidden) and whether the main button is in view. */
-const measure = (page: Page) =>
+const measureNow = (page: Page) =>
   page.evaluate(() => {
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
@@ -58,6 +59,8 @@ const measure = (page: Page) =>
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
+/** Measured once the layout has settled (settle.ts), never mid-build. */
+const measure = async (page: Page) => (await settled(page), measureNow(page));
 
 /** Visible text in Hebrew outside <bdi>, dir=ltr, notation and dynamics that still has Latin letters. */
 const latinOutsideBdi = (page: Page) =>
@@ -148,7 +151,8 @@ for (const lang of ['en', 'he'] as const) {
       await shot(page, `${id}-${lang}-1setup`);
       if (g.noPlay) continue;
       const start = page.locator(g.start ?? 'main .btn.take-btn:visible, main [data-start-highway]:visible').last();
-      if (!(await start.count())) {
+      // the game screen loads after the route opens: wait for its start button, never count at a fixed delay
+      if (!(await start.waitFor({ timeout: 15_000 }).then(() => true, () => false))) {
         bad.push(`${id}: no start button`);
         continue;
       }
@@ -195,10 +199,8 @@ for (const lang of ['en', 'he'] as const) {
       await open(page, lang, g.route, g.course);
       for (const s of g.pre ?? []) await page.locator(s).first().click();
       const strip = page.locator('.input-check').first();
-      if (!(await strip.isVisible().catch(() => false))) {
-        await page.waitForTimeout(800);
-        if (!(await strip.isVisible())) missing.push(`${g.route}${g.pre ? ' ' + g.pre.join(' ') : ''}`);
-      }
+      // the strip mounts once the setup settles (slow under load): wait on it, not a fixed sleep
+      if (!(await strip.waitFor({ timeout: 10_000 }).then(() => true, () => false))) missing.push(`${g.route}${g.pre ? ' ' + g.pre.join(' ') : ''}`);
       const m = await measure(page);
       if (m.over > 4) missing.push(`${g.route}: setup with the strip taller by ${m.over}px`);
     }

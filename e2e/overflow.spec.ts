@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 // Phones (product owner): no screen may scroll sideways. Every screen and the states inside them, at 320 px
 // (the narrowest common phone, and a stand-in for large system fonts), English and Hebrew (RTL): nothing may
@@ -52,7 +53,7 @@ async function setup(page: Page) {
 function recorder(page: Page) {
   const bad: Record<string, string[]> = {};
   const check = async (label: string) => {
-    await page.waitForTimeout(350);
+    await settled(page);
     const p = await problems(page);
     // Phone fit (owner, 2026-11-07): an exercise's controls (Repeat / Skip / Refresh) are on screen without scrolling.
     const ctl = await page.evaluate(() => {

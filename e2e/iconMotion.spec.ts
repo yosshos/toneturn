@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// Icon micro-animations (owner-approved 2026-11-16): a tap on a tab / Practice tile / path node plays the icon's motion
+// Icon micro-animations (owner-approved 2026-11-16; since IA 2026-12-07 the tab bar and Practice tiles use still line icons):
+// a tap on a Paper icon plays its motion
 // (the class applies and clears), reduced motion plays nothing, the gallery plays (and records ~12 motions into
 // docs/icon-shots/anim/), exercise screens run no icon animation, the two ambient motions run only where allowed, and
 // nothing changes size at 320×720 in English and Hebrew.
@@ -134,7 +135,7 @@ test('reduced motion: taps and events add nothing, nothing runs', async ({ page 
 });
 
 for (const lang of ['en', 'he'] as const)
-  test(`app ${lang}: tab, tile and path node taps play and clear; ambient only on the now node and the home flame; size unchanged`, async ({ page }) => {
+  test(`app ${lang}: line-icon tabs and Practice tiles never move; ambient only on the home flame; exercises run no icon motion; size unchanged`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto('/manifest.webmanifest');
@@ -147,58 +148,36 @@ for (const lang of ['en', 'he'] as const)
     // home: the lit streak flame flickers (ambient)
     await expect(page.locator('.streak-chip[data-amb="flicker"]')).toHaveCount(1);
     const size0 = await pageSize(page);
-    const tabIcon = tabs.locator('[data-tab="skills"] svg.pp');
+    // IA 2026-12-07: the tab bar draws thin line icons (LineIcon), not Paper art — a press never moves or resizes them
+    const tabIcon = tabs.locator('[data-tab="skills"] .tab-icon svg').first();
+    await expect(tabIcon).toBeVisible();
+    await expect(tabs.locator('svg.pp')).toHaveCount(0);
     const tabBox = await box(tabIcon);
     await tabs.locator('[data-tab="skills"]').dispatchEvent('pointerdown');
-    await expect(tabIcon).toHaveClass(/pp-play/);
-    expect(await running(tabIcon)).toBeGreaterThan(0);
     expect(await box(tabIcon)).toEqual(tabBox);
     expect(await pageSize(page)).toEqual(size0);
-    await expect(tabIcon).not.toHaveClass(/pp-play/, { timeout: 3000 });
+    await expect(tabs.locator('.pp-play')).toHaveCount(0);
 
-    // a real tap on a tab: the new tab's icon plays
+    // a real tap on a tab opens it; its icon stays still
     await tabs.locator('[data-tab="arcade"]').click();
-    await expect(tabs.locator('[data-tab="arcade"] svg.pp')).toHaveClass(/pp-play/);
-    // Practice tiles (IA 2026-12-07: thin-line icons in a soft square, no motion): a press never moves the icon
+    await expect(tabs.locator('[data-tab="arcade"]')).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.locator('.pp-play')).toHaveCount(0);
+    // Practice tiles (thin-line icons in a soft square, no motion): a press never moves the icon
     const tile = page.locator('.c2-place').first();
     await expect(tile).toBeVisible();
     const tileIcon = tile.locator('svg').first();
     const tb = await box(tileIcon);
     await tile.dispatchEvent('pointerdown');
     expect(await box(tileIcon)).toEqual(tb);
-    // no ambient outside the two places
+    // no ambient outside home (the path road and its breathing node left with the Path tab)
     await expect(page.locator('[data-amb]')).toHaveCount(0);
-
-    // Path: the current node breathes; a tap on a node plays its icon
-    await tabs.locator('[data-tab="path"]').click();
-    const cur = page.locator('.road .node.current');
-    await expect(cur).toBeVisible();
-    await expect(cur).toHaveAttribute('data-amb', 'breathe');
-    expect(await page.locator('[data-amb]').count()).toBe(1);
-    const nodeIcon = cur.locator('.node-disc svg').first();
-    const nb = await box(nodeIcon);
-    await cur.locator('.node-btn').dispatchEvent('pointerdown');
-    await expect(nodeIcon).toHaveClass(/pp-play/);
-    expect(await box(nodeIcon)).toEqual(nb);
-    await expect(nodeIcon).not.toHaveClass(/pp-play/, { timeout: 3000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-    if (lang === 'en') await page.screenshot({ path: `docs/icon-shots/anim/app-path-${lang}.png` });
 
-    // progress event: the current step was locked when the road was last shown → it plays once (event) on arrival
-    const id = await cur.getAttribute('data-step');
-    await page.evaluate((id) => {
-      const seen = JSON.parse(localStorage.getItem('tt-path-node-seen') ?? '{}');
-      seen[id!] = 'locked';
-      localStorage.setItem('tt-path-node-seen', JSON.stringify(seen));
-    }, id);
-    await page.reload();
-    await expect(page.locator('.road .node.current .node-disc svg.pp-ev')).toHaveCount(1, { timeout: 5000 });
-    expect(await page.evaluate((id) => JSON.parse(localStorage.getItem('tt-path-node-seen') ?? '{}')[id!], id)).toBe('open');
-
-    // into the exercise: no icon animation at all
-    await cur.locator('.node-btn').click();
-    const play = page.locator('[data-brief-play], .brief-play, button.take-btn').first();
-    if (await play.isVisible().catch(() => false)) await play.click();
+    // into an exercise (a lesson from the numbered list on Progress): no icon animation at all
+    await page.goto(`/?lang=${lang}&unlock=all#/skills`);
+    await page.locator('.all-lessons button').first().click();
+    const skip = page.locator('main.lesson .intro-card button, [data-brief-play]').first();
+    if (await skip.isVisible().catch(() => false)) await skip.click().catch(() => {});
     await page.waitForFunction(() => document.documentElement.dataset.iconMotion === 'off', null, { timeout: 15000 });
     await page.waitForTimeout(400);
     const btn = page.locator('main button:has(svg)').first();

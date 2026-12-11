@@ -341,7 +341,7 @@ function MidiStrip({ mode, lang, className, noteName }: { mode: InputCheckMode; 
       <Led n={m.blink} />
       {m.devices.length ? (
         <span className="ic-dev" data-ic-dev="1">
-          <span className="ic-dev-label">{drums ? tx.padsLabel : tx.keysLabel}</span> <bdi dir="ltr">{m.devices.join(', ')}</bdi>
+          <span className="ic-dev-label">{drums ? tx.padsLabel : <MidiWord text={tx.keysLabel} />}</span> <bdi dir="ltr">{m.devices.join(', ')}</bdi>
         </span>
       ) : hint ? null : (
         // No device: the hint (after a quiet wait) says what to do, so the bare "no device" line gives way to it.

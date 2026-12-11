@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 import { closeTiers, openTiers, tierRow } from './tiers';
 
 // Game setups fit one phone screen (GAMES_TIERS_PLAN P1, owner rule "exercise fits one screen"): every game's setup
@@ -54,7 +55,7 @@ const GAMES: [string, string][] = [
 
 for (const lang of ['en', 'he'] as const) {
   test(`game setups: six tiers and Start on one screen (${lang})`, async ({ page }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(420_000); // ~20 full dev-server page loads plus a settle each; 240 s ran out under a 3-worker load
     const bad: string[] = [];
     let lastCourse = '';
     for (const [route, course] of GAMES) {
@@ -69,7 +70,7 @@ for (const lang of ['en', 'he'] as const) {
       const sheet = await openTiers(page);
       await expect(sheet.locator('.tier-chip')).toHaveCount(6);
       await closeTiers(page);
-      await page.waitForTimeout(250);
+      await settled(page);
       const r = await page.evaluate(() => {
         // The test-only "simulated" banner is not part of the real screen.
         const banner = document.querySelector('.sim-banner') as HTMLElement | null;
