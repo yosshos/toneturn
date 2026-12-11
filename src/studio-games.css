@@ -595,6 +595,17 @@
   text-overflow: ellipsis;
   min-inline-size: 0;
 }
+/* Truth or Bluff's players row (2026-12-11, 320 px: "Duel on …", "Online r…"): a long label takes two lines inside its
+   part instead of an ellipsis */
+:root:root main[data-gframe].tf-setup .seg > button {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: normal;
+  line-height: 1.15;
+  padding-block: 3px;
+  text-wrap: balance;
+}
 
 /* ---------------------------------------------------------------- Melody Puzzle */
 :root:root main[data-gframe].mp-play > .mp-top {
