@@ -9,7 +9,7 @@
 // context's constants (piece spotExit + 1 + runStreak; coaches VISIT_TAKES + VISIT_EXTRA + 1; lists LIST_RAISE_AFTER + 1).
 //
 // Where every invariant of the two old sweeps is now (none dropped):
-//   piece  I1 I2 I3 I4 I5 I6 I7 I8 I9 I10 I12 I13 I25, O1–O5, the In May morning replay, the In May 12-10 replays (I12,
+//   piece  I1 I2 I3 I4 I5 I6 I7 I8 I9 I10 I12 I13 I25, I26 (the floor rule, 2026-12-11), O1–O5, the In May morning replay, the In May 12-10 replays (I12,
 //          I13, the plan migration)                                           → pieceSuites (tests/noStall/piece.ts)
 //   drills I1 I2 I3 I4 I5 I17 I18 I21 I24 I25, P6 (loop words), recs 3–6, the flat-item and treadmill checks, the
 //          A-major replay (fixtures/drillReplay1209.json), O1–O6                → drillSuites (tests/noStall/drills.ts)

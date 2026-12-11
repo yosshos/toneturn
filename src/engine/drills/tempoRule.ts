@@ -357,6 +357,11 @@ export function easierOffer(bpm: number, npb: number, start: number | undefined,
 //   - 'segment' (the piece's visit, piece/bps.ts): far under "almost" (spot accuracy < 0.7) or a miss at the musical floor
 //     → an untimed pass first; 2 misses in a row → narrow to the failing bar and its entry; 3 → a stall (a zoom run now):
 //     the 2nd stall today narrows the segment's next visit, the 3rd parks it (tomorrow's first visit).
+//     The floor rule (owner 2026-12-11): 2 misses in a row AT the musical floor (a visit's span, or a run's block) never
+//     leave it — the next take is an untimed pass of it (the floor rescue, once a session per segment / run block):
+//     a clean untimed pass → timed again at the floor; FRUSTRATION.floor.untimedFails untimed misses → leave it for the
+//     session (park); after the rescue the next floor double-miss leaves it too (park; no second rescue: no loop).
+//     floorRescue below.
 //   - 'item' (the key session's stage, keyCoach.ts): STEP_TAKES takes on one step, or a step back that fails again → today's
 //     limit; at the lowest tempo FLOOR_MISSES misses → once untimed (hands separately, or free time), then today's limit.
 //   - 'lead' / 'key' (the family coach, coach.ts: a lead-in, a key of the step): MISSES_TO_PARK misses → leave it (parked
@@ -371,19 +376,24 @@ export const FRUSTRATION = {
   item: { stepTakes: 6, floorMisses: 4 },
   key: { park: 3 },
   list: { holdsBack: 3, moveOn: 3 },
+  /** The floor rescue (owner 2026-12-11): untimed misses before a unit missed twice at its floor is left. */
+  floor: { untimedFails: 2 },
   /** A fixed tempo grid (the voice's run rungs): misses in a row at one step before it steps down. */
   grid: { down: 2 },
   /** Takes at one tempo with no climb before the unit counts as on a plateau (the family coach saves the best and moves
    *  on; a list item's challenge hazard doubles: g_stuck) — one count for both. */
   plateau: 3,
 } as const;
-export type FrustUnit = Exclude<keyof typeof FRUSTRATION, 'plateau' | 'grid'>;
+export type FrustUnit = Exclude<keyof typeof FRUSTRATION, 'plateau' | 'grid' | 'floor'>;
 /** Where a miss puts the unit on the ladder (several can hold at once on a piece visit: untimed and narrow). */
 export interface FrustStep {
   /** Owe an untimed pass before the next timed take. */
   untimed?: true;
   /** Narrow the span to the failing part (the piece: the worst bar and its entry). */
   narrow?: true;
+  /** The floor rescue (owner 2026-12-11): the untimed pass owed is the floor's — 2 misses in a row at the floor; its
+   *  outcome is read by floorRescue (clean → timed at the floor again, its untimed misses → leave). */
+  rescue?: true;
   /** One mark back at the same unit (a list's run of holds). */
   back?: true;
   /** Leave the unit: 'stall' (a zoom run now; the piece), 'narrowNext' (the 2nd stall: its next visit narrowed), 'park'
@@ -404,6 +414,8 @@ export interface FrustIn {
   atFloor?: boolean;
   /** An untimed pass was already given on this visit / today (piece: freeTakes > 0; key session: floorHelp). */
   helped?: boolean;
+  /** The floor rescue was already given to this unit (this session: the segment, the run block): no second one (no loop). */
+  rescued?: boolean;
   /** Takes on this step (key session). */
   stepTakes?: number;
   /** A step back that failed again (key session). */
@@ -421,8 +433,14 @@ export function frustration(unit: FrustUnit, c: FrustIn): FrustStep {
       const F = FRUSTRATION.segment;
       if ((c.far || c.atFloor) && !c.helped) out.untimed = true;
       if (c.misses === F.narrow && c.canNarrow) out.narrow = true;
-      // a miss at the floor that cannot narrow has no other move than leave (P9: no slower ask exists, I4)
-      if (c.misses >= F.stall || (c.atFloor && c.misses >= F.narrow && !c.canNarrow)) {
+      const floorTwice = !!c.atFloor && c.misses >= F.narrow;
+      // the floor rule (owner 2026-12-11): 2 misses in a row at the floor are never a silent drop — an untimed pass first
+      // (narrowed too when the span can narrow), and no leave while it is owed
+      if (floorTwice && !c.rescued) return { ...out, untimed: true, rescue: true };
+      // after the rescue, a miss at the floor that cannot narrow leaves it for the session (no other move: no slower ask
+      // exists, I4; no second rescue: no loop)
+      if (floorTwice && !c.canNarrow) return { ...out, leave: 'park' };
+      if (c.misses >= F.stall) {
         const n = c.stalls ?? 1;
         out.leave = n >= F.parkStall ? 'park' : n === F.narrowStall ? 'narrowNext' : 'stall';
       }
@@ -449,6 +467,17 @@ export function frustration(unit: FrustUnit, c: FrustIn): FrustStep {
       return out;
     }
   }
+}
+
+/**
+ * The floor rescue's untimed pass, one outcome at a time (owner 2026-12-11; the ladder's 'segment' rescue): a clean pass →
+ * 'timed' (the unit is asked in time again, at its floor); a miss → 'again' (another untimed pass), the
+ * FRUSTRATION.floor.untimedFails-th → 'leave' (left for the session). `fails`: the untimed misses so far. Pure.
+ */
+export function floorRescue(fails: number, clean: boolean): { step: 'timed' | 'again' | 'leave'; fails: number } {
+  if (clean) return { step: 'timed', fails };
+  const f = fails + 1;
+  return { step: f >= FRUSTRATION.floor.untimedFails ? 'leave' : 'again', fails: f };
 }
 
 /**
