@@ -76,6 +76,7 @@
 .cs-goal-line small { color: var(--ink-dim); }
 .cs-goal-line b { color: var(--ink); font-weight: 600; }
 .cs-goal-line .sec-track { display: block; height: 5px; border-radius: 5px; background: var(--card-2); overflow: hidden; }
+.pv-goal .cs-goal-line { margin: 0; }
 .cs-goal-line .sec-track > span { display: block; height: 100%; width: var(--p, 0%); background: var(--mint); }
 
 @media (max-height: 700px) {
