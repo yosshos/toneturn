@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Practice by sub-area (SPEC-PRACTICE-BY-SUBAREA v1)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.stage { padding: 18px; }
+.cap { font-size: 12.5px; color: #4b3d66; margin: 0 0 6px; max-width: 390px; }
+.row { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.note { font-size: 13px; color: #4b3d66; margin: 0 0 14px; max-width: 1200px; line-height: 1.45; }
+
+/* app tokens: src/studio.css + src/studio-chrome.css (c2) */
+.scr { --bg: #fbf8ff; --card: #ffffff; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --c2-acc: #6d28d9; --c2-acc-ink: #ffffff; --c2-soft: #efe7ff; --hatch: color-mix(in srgb, #6d28d9 80%, #fff);
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); margin-bottom: 22px; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+bdi, .ltr { unicode-bidi: isolate; }
+.en { direction: ltr; unicode-bidi: isolate; }
+
+.top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 6px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.ttl small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+.body { padding: 2px 14px 12px; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.c2-title { font-size: 24px; font-weight: 500; line-height: 1.15; margin: 6px 4px 6px; }
+.c2-gt { font-size: 13px; font-weight: 500; color: var(--ink-dim); margin: 14px 4px 8px; }
+.c2-gt:first-child { margin-top: 2px; }
+.c2-tile { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0 0 8px; min-height: 68px; box-sizing: border-box; }
+.c2-tile .c2-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.c2-tile b { font-weight: 500; font-size: 16px; line-height: 1.3; }
+.c2-tile small { color: var(--ink-dim); font-size: 13px; line-height: 1.35; }
+.c2-g { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--c2-soft); color: var(--c2-acc); }
+.c2-chev { margin-inline-start: auto; color: var(--ink-dim); flex: none; }
+.scr[dir='ltr'] .c2-chev { transform: scaleX(-1); }
+.c2-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.c2-tools div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 4px; min-height: 64px; display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 12px; color: var(--ink-soft); text-align: center; box-sizing: border-box; }
+.c2-tools svg { color: var(--c2-acc); }
+.c2-tools div.new { border-color: var(--c2-acc); }
+.nav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--card); }
+.nav div { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; font-size: 12px; color: var(--ink-dim); }
+.nav div.on { color: var(--c2-acc); font-weight: 700; }
+.c2-tabs { display: flex; background: var(--c2-soft); border-radius: 12px; padding: 4px; gap: 4px; margin: 2px 0 10px; }
+.c2-tabs span { flex: 1; text-align: center; border-radius: 9px; padding: 8px; font-size: 15px; font-weight: 500; color: var(--ink-dim); }
+.c2-tabs span.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.chips { display: flex; gap: 6px; overflow: hidden; margin: 0 -14px 8px; padding: 0 14px; -webkit-mask-image: linear-gradient(to var(--fade, right), #000 85%, transparent); mask-image: linear-gradient(to var(--fade, right), #000 85%, transparent); }
+.scr[dir='rtl'] .chips { --fade: left; }
+.chip { flex: none; font-size: 13.5px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink-soft); white-space: nowrap; direction: ltr; }
+.chip.on { background: var(--c2-acc); border-color: var(--c2-acc); color: #fff; }
+.sub-h { display: flex; align-items: baseline; gap: 8px; margin: 10px 4px 6px; }
+.sub-h b { font-size: 14.5px; font-weight: 600; direction: ltr; unicode-bidi: isolate; }
+.sub-h small { color: var(--ink-dim); font-size: 12.5px; }
+.sub-h .pct { margin-inline-start: auto; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.area-h { font-size: 13px; font-weight: 500; color: var(--ink-dim); margin: 12px 4px 0; direction: ltr; unicode-bidi: isolate; }
+.scr[dir='rtl'] .area-h { text-align: right; }
+.rows { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 12px; margin: 0 0 6px; }
+.r { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); min-height: 44px; box-sizing: border-box; }
+.r:last-child { border-bottom: 0; }
+.r .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.r .t b { font-weight: 500; font-size: 14.5px; line-height: 1.3; }
+.r .t small { color: var(--ink-dim); font-size: 12.5px; }
+.r .m { width: 30%; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.scr[dir='rtl'] .r .m { align-items: flex-start; }
+.r .m .p { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar5 { display: block; width: 100%; height: 5px; border-radius: 99px; background: var(--c2-soft); overflow: hidden; }
+.bar5 i { display: block; height: 100%; background: var(--c2-acc); border-radius: inherit; }
+.more { color: var(--c2-acc); font-size: 13.5px; font-weight: 500; padding: 9px 0; }
+.tag { font-size: 11px; font-weight: 600; border-radius: 99px; padding: 1px 7px; white-space: nowrap; border: 1px solid currentColor; color: var(--c2-acc); margin-inline-start: 6px; vertical-align: 1px; }
+.tag.dim { color: var(--ink-dim); font-weight: 500; }
+.tag.next { background: var(--c2-soft); border-color: var(--c2-soft); }
+.r.nextrow { box-shadow: inset 0 0 0 1.5px var(--c2-acc); border-radius: 12px; margin: 4px -8px; padding: 9px 8px; border-bottom-color: transparent; }
+.lvl { color: var(--ink-dim); }
+.sum { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; margin: 0 0 10px; display: flex; gap: 14px; align-items: center; }
+.sum .big { font-size: 26px; font-weight: 600; line-height: 1; }
+.sum .t { flex: 1; font-size: 13px; color: var(--ink-soft); }
+.lead { padding: 10px 12px; border-radius: 14px; background: var(--c2-soft); margin-bottom: 10px; }
+.lead .k { font-size: 12px; font-weight: 600; color: var(--c2-acc); }
+.lead p { margin: 2px 0 0; font-size: 15.5px; font-weight: 600; }
+.plan .r .n { width: 24px; height: 24px; border-radius: 50%; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; flex: none; }
+.plan .r .sa { direction: ltr; unicode-bidi: isolate; display: inline-block; white-space: nowrap; font-size: 12px; color: var(--ink-dim); }
+.plan .r .min { font-size: 12.5px; color: var(--ink-dim); flex: none; font-variant-numeric: tabular-nums; }
+.vtag { display: inline-block; margin-top: 3px; font-size: 11.5px; color: var(--ink-soft); border: 1px dashed var(--line-strong); border-radius: 6px; padding: 1px 6px; }
+.round { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; margin: 0 0 8px; }
+.round h3 { margin: 0 0 2px; font-size: 13.5px; font-weight: 600; }
+.round .s { font-size: 12.5px; color: var(--ink-dim); margin: 0 0 8px; }
+.kc { display: flex; flex-wrap: wrap; gap: 5px; }
+.kc span { direction: ltr; font-size: 11.5px; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+.kc .done { background: var(--c2-acc); color: #fff; }
+.kc .today { box-shadow: inset 0 0 0 1.5px var(--c2-acc); color: var(--ink); background: repeating-linear-gradient(135deg, var(--c2-soft) 0 3px, transparent 3px 6px); }
+.kc .wait { box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-dim); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: var(--ink-soft); margin-top: 8px; }
+.legend i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-inline-end: 4px; }
+.btn { display: flex; justify-content: center; align-items: center; border-radius: 14px; background: var(--c2-acc); color: #fff; font-size: 17px; font-weight: 500; padding: 13px; margin-top: auto; }
+/* desktop */
+.side { width: 220px; flex: none; background: var(--card); border-inline-end: 1px solid var(--line); padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; }
+.side .brand { font-weight: 600; font-size: 15px; margin: 0 6px 14px; }
+.side .it { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; color: var(--ink-soft); font-size: 14.5px; }
+.side .it.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.side .it svg { color: var(--ink-dim); }
+.side .it.on svg { color: var(--c2-acc); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 18px 26px; box-sizing: border-box; overflow: hidden; }
+.main .c2-title { margin-top: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+.panes { display: grid; grid-template-columns: 360px 1fr; gap: 20px; flex: 1; min-height: 0; }
+.pane { min-height: 0; overflow: hidden; }
+.tree .a { font-size: 13px; font-weight: 500; color: var(--ink-dim); margin: 8px 4px 4px; direction: ltr; unicode-bidi: isolate; }
+.scr[dir='rtl'] .tree .a { text-align: right; }
+.tree .s { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 9px; font-size: 14px; }
+.tree .s.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.tree .s b { font-weight: inherit; direction: ltr; unicode-bidi: isolate; }
+.tree .s small { margin-inline-start: auto; color: var(--ink-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tree .s.on small { color: var(--c2-acc); }
+.tree .cols { columns: 2; column-gap: 14px; }
+.tree .grp { break-inside: avoid; }
+.keys12 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.keys12 div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 14px; }
+.keys12 div.on { box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
+.keys12 div small { display: block; color: var(--ink-dim); font-size: 12px; margin-top: 2px; }
+.keys12 .bar5 { margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="bar"><b>Practice by sub-area: mockup</b><span>SPEC-PRACTICE-BY-SUBAREA v1 · sample learner, sample readiness</span><span class="sp"></span>
+<button data-k="lang" data-v="en">English</button><button data-k="lang" data-v="he">עברית</button>
+<button data-k="view" data-v="phone">Phone 390</button><button data-k="view" data-v="desktop">Desktop 1280</button></div>
+<div class="stage" id="stage"></div>
+<script>
+const TREE = [{"area": "Technique", "sub": "scales", "n": 102, "lv": [0, 1, 2, 3, 4, 5, 6, 7, 8], "k12": 100, "fams": [{"id": "k-first", "en": "First steps at the piano", "he": "צעדים ראשונים בפסנתר", "n": 2, "lo": 0, "hi": 0, "keys": 1}, {"id": "scales", "en": "Scales", "he": "סולמות", "n": 40, "lo": 0, "hi": 8, "keys": 12}, {"id": "k-sharm", "en": "Scale harmonization and borrowing", "he": "הרמוניזציה של סולמות והשאלה", "n": 8, "lo": 0, "hi": 3, "keys": 12}, {"id": "k-switch", "en": "Switching scales", "he": "מעבר בין סולמות", "n": 7, "lo": 2, "hi": 6, "keys": 12}, {"id": "harris", "en": "Barry Harris", "he": "בארי האריס", "n": 3, "lo": 2, "hi": 6, "keys": 12}, {"id": "fingers", "en": "Finger independence", "he": "עצמאות אצבעות", "n": 2, "lo": 3, "hi": 4, "keys": 12}, {"id": "jazz", "en": "Jazz lines", "he": "קווי ג'אז", "n": 2, "lo": 3, "hi": 5, "keys": 12}, {"id": "k-modes", "en": "Modes on a root", "he": "מודוסים על צליל", "n": 11, "lo": 5, "hi": 8, "keys": 12}, {"id": "k-gospel", "en": "Gospel piano", "he": "פסנתר גוספל", "n": 1, "lo": 6, "hi": 6, "keys": 12}, {"id": "k-mmhm", "en": "Melodic & harmonic minor modes, symmetric scales", "he": "מודוסים של מינור מלודי והרמוני, סולמות סימטריים", "n": 26, "lo": 8, "hi": 8, "keys": 12}]}, {"area": "Technique", "sub": "arpeggios", "n": 21, "lv": [0, 2, 3, 4, 5, 6, 7, 8], "k12": 21, "fams": [{"id": "arpeggios", "en": "Arpeggios", "he": "ארפג'יו", "n": 21, "lo": 0, "hi": 8, "keys": 12}]}, {"area": "Technique", "sub": "fingers", "n": 36, "lv": [0, 1, 2, 3, 4, 5, 6, 7, 8], "k12": 34, "fams": [{"id": "k-first", "en": "First steps at the piano", "he": "צעדים ראשונים בפסנתר", "n": 4, "lo": 0, "hi": 0, "keys": 12}, {"id": "fingers", "en": "Finger independence", "he": "עצמאות אצבעות", "n": 16, "lo": 0, "hi": 8, "keys": 12}, {"id": "k-indep", "en": "Hand independence", "he": "עצמאות הידיים", "n": 5, "lo": 1, "hi": 3, "keys": 12}, {"id": "k-keyx", "en": "More in the key: octaves, leaps, canon, ostinato", "he": "עוד בסולם: אוקטבות, קפיצות, קנון, אוסטינטו", "n": 4, "lo": 3, "hi": 4, "keys": 12}, {"id": "advanced", "en": "Advanced", "he": "מתקדם", "n": 7, "lo": 5, "hi": 7, "keys": 12}]}, {"area": "Technique", "sub": "hands", "n": 14, "lv": [2, 3, 4, 5, 6, 7, 8], "k12": 12, "fams": [{"id": "k-keyx", "en": "More in the key: octaves, leaps, canon, ostinato", "he": "עוד בסולם: אוקטבות, קפיצות, קנון, אוסטינטו", "n": 4, "lo": 2, "hi": 7, "keys": 12}, {"id": "k-indep", "en": "Hand independence", "he": "עצמאות הידיים", "n": 6, "lo": 3, "hi": 8, "keys": 12}, {"id": "advanced", "en": "Advanced", "he": "מתקדם", "n": 4, "lo": 4, "hi": 8, "keys": 12}]}, {"area": "Touch", "sub": "dynamics", "n": 7, "lv": [2, 3, 4, 5], "k12": 7, "fams": [{"id": "control", "en": "Control", "he": "שליטה", "n": 7, "lo": 2, "hi": 5, "keys": 12}]}, {"area": "Touch", "sub": "balance", "n": 5, "lv": [3, 4], "k12": 5, "fams": [{"id": "k-indep", "en": "Hand independence", "he": "עצמאות הידיים", "n": 2, "lo": 3, "hi": 3, "keys": 12}, {"id": "control", "en": "Control", "he": "שליטה", "n": 3, "lo": 3, "hi": 4, "keys": 12}]}, {"area": "Touch", "sub": "articulation", "n": 3, "lv": [0, 1, 6], "k12": 3, "fams": [{"id": "control", "en": "Control", "he": "שליטה", "n": 3, "lo": 0, "hi": 6, "keys": 12}]}, {"area": "Touch", "sub": "pedal", "n": 4, "lv": [2, 4, 5], "k12": 4, "fams": [{"id": "control", "en": "Control", "he": "שליטה", "n": 1, "lo": 2, "hi": 2, "keys": 12}, {"id": "k-pedal", "en": "Pedalling", "he": "פדל", "n": 3, "lo": 2, "hi": 5, "keys": 12}]}, {"area": "Time", "sub": "pulse", "n": 2, "lv": [2, 8], "k12": 2, "fams": [{"id": "k-vocab", "en": "Bebop vocabulary", "he": "שפת הביבופ", "n": 2, "lo": 2, "hi": 8, "keys": 12}]}, {"area": "Time", "sub": "subdivision", "n": 6, "lv": [2, 4, 5, 6], "k12": 6, "fams": [{"id": "k-rhythm", "en": "Rhythm & meter", "he": "קצב ומשקל", "n": 6, "lo": 2, "hi": 6, "keys": 12}]}, {"area": "Time", "sub": "odd meters", "n": 8, "lv": [3, 4, 5, 6, 7, 8], "k12": 8, "fams": [{"id": "k-rhythm", "en": "Rhythm & meter", "he": "קצב ומשקל", "n": 1, "lo": 3, "hi": 3, "keys": 12}, {"id": "k-odd", "en": "Odd meters in jazz: 7/8 and 9/8", "he": "משקלים אי־זוגיים בג׳אז: 7/8 ו־9/8", "n": 7, "lo": 4, "hi": 8, "keys": 12}]}, {"area": "Harmony", "sub": "building", "n": 76, "lv": [0, 1, 2, 3, 4, 5, 6, 7, 8], "k12": 76, "fams": [{"id": "k-sharm", "en": "Scale harmonization and borrowing", "he": "הרמוניזציה של סולמות והשאלה", "n": 40, "lo": 0, "hi": 8, "keys": 12}, {"id": "k-first", "en": "First steps at the piano", "he": "צעדים ראשונים בפסנתר", "n": 1, "lo": 1, "hi": 1, "keys": 12}, {"id": "voicings", "en": "LH voicings and changes", "he": "קולות ליד שמאל והחלפות", "n": 7, "lo": 2, "hi": 8, "keys": 12}, {"id": "k-ctone", "en": "One note, many chords", "he": "צליל אחד, הרבה אקורדים", "n": 5, "lo": 2, "hi": 8, "keys": 12}, {"id": "k-reharm", "en": "Jazz piano harmony", "he": "הרמוניה של פסנתר ג׳אז", "n": 5, "lo": 3, "hi": 8, "keys": 12}, {"id": "jazz", "en": "Jazz lines", "he": "קווי ג'אז", "n": 1, "lo": 4, "hi": 4, "keys": 12}, {"id": "k-dimcol", "en": "Colours of the diminished", "he": "הצבעים של המוקטן", "n": 7, "lo": 5, "hi": 8, "keys": 12}, {"id": "harris", "en": "Barry Harris", "he": "בארי האריס", "n": 2, "lo": 5, "hi": 5, "keys": 12}, {"id": "k-sixdim", "en": "Barry Harris harmony", "he": "ההרמוניה של בארי האריס", "n": 6, "lo": 6, "hi": 8, "keys": 12}, {"id": "k-theory", "en": "Theory you play", "he": "תאוריה בביצוע", "n": 2, "lo": 7, "hi": 8, "keys": 12}]}, {"area": "Harmony", "sub": "connecting", "n": 144, "lv": [0, 2, 3, 4, 5, 6, 7, 8], "k12": 144, "fams": [{"id": "cadences", "en": "Cadences", "he": "קדנצות", "n": 16, "lo": 0, "hi": 7, "keys": 12}, {"id": "voicings", "en": "LH voicings and changes", "he": "קולות ליד שמאל והחלפות", "n": 7, "lo": 2, "hi": 8, "keys": 12}, {"id": "k-vl", "en": "Voice leading", "he": "הובלת קולות", "n": 8, "lo": 2, "hi": 6, "keys": 12}, {"id": "k-cadlib", "en": "Cadence charts", "he": "דפי קדנצות", "n": 37, "lo": 2, "hi": 8, "keys": 12}, {"id": "k-reharm", "en": "Jazz piano harmony", "he": "הרמוניה של פסנתר ג׳אז", "n": 15, "lo": 3, "hi": 8, "keys": 12}, {"id": "k-mediant", "en": "Chromatic mediants", "he": "מדיאנטות כרומטיות", "n": 8, "lo": 5, "hi": 8, "keys": 12}, {"id": "k-gig", "en": "On the bandstand", "he": "על הבמה", "n": 8, "lo": 5, "hi": 8, "keys": 12}, {"id": "k-keys", "en": "Key changes", "he": "מעברי סולם", "n": 12, "lo": 6, "hi": 8, "keys": 12}, {"id": "k-sharm", "en": "Scale harmonization and borrowing", "he": "הרמוניזציה של סולמות והשאלה", "n": 12, "lo": 6, "hi": 8, "keys": 12}, {"id": "k-sixdim", "en": "Barry Harris harmony", "he": "ההרמוניה של בארי האריס", "n": 8, "lo": 6, "hi": 8, "keys": 12}, {"id": "harris", "en": "Barry Harris", "he": "בארי האריס", "n": 1, "lo": 6, "hi": 6, "keys": 12}, {"id": "k-tpair", "en": "Triad pairs", "he": "זוגות משולשים", "n": 2, "lo": 7, "hi": 8, "keys": 12}, {"id": "k-theory", "en": "Theory you play", "he": "תאוריה בביצוע", "n": 1, "lo": 8, "hi": 8, "keys": 12}, {"id": "k-ctone", "en": "One note, many chords", "he": "צליל אחד, הרבה אקורדים", "n": 2, "lo": 8, "hi": 8, "keys": 12}, {"id": "k-ctx", "en": "Jazz in context", "he": "ג׳אז בהקשר", "n": 3, "lo": 8, "hi": 8, "keys": 12}, {"id": "k-tune", "en": "Tunes: comp the head", "he": "שירים: ליווי השיר", "n": 4, "lo": 8, "hi": 8, "keys": 12}]}, {"area": "Comping", "sub": "", "n": 93, "lv": [2, 3, 4, 5, 6, 7, 8], "k12": 93, "fams": [{"id": "k-first", "en": "First steps at the piano", "he": "צעדים ראשונים בפסנתר", "n": 1, "lo": 2, "hi": 2, "keys": 12}, {"id": "k-brazil", "en": "Bossa and samba comping", "he": "ליווי בוסה וסמבה", "n": 14, "lo": 2, "hi": 7, "keys": 12}, {"id": "k-montuno", "en": "Montuno, cha-cha, mambo, bolero", "he": "מונטונו, צ׳ה־צ׳ה, מאמבו, בולרו", "n": 20, "lo": 2, "hi": 8, "keys": 12}, {"id": "k-gospel", "en": "Gospel piano", "he": "פסנתר גוספל", "n": 13, "lo": 2, "hi": 7, "keys": 12}, {"id": "k-souljazz", "en": "Soul-jazz comping", "he": "ליווי סול-ג׳אז", "n": 7, "lo": 2, "hi": 6, "keys": 12}, {"id": "k-pop", "en": "Pop accompaniment", "he": "ליווי פופ", "n": 6, "lo": 2, "hi": 5, "keys": 12}, {"id": "voicings", "en": "LH voicings and changes", "he": "קולות ליד שמאל והחלפות", "n": 3, "lo": 3, "hi": 7, "keys": 12}, {"id": "k-comp", "en": "Comping vocabulary", "he": "אוצר מילים לליווי", "n": 5, "lo": 3, "hi": 8, "keys": 12}, {"id": "k-organ", "en": "Organ comping", "he": "ליווי באורגן", "n": 11, "lo": 5, "hi": 8, "keys": 12}, {"id": "k-harrisline", "en": "Barry Harris lines", "he": "הקווים של בארי האריס", "n": 2, "lo": 5, "hi": 6, "keys": 12}, {"id": "k-reharm", "en": "Jazz piano harmony", "he": "הרמוניה של פסנתר ג׳אז", "n": 2, "lo": 6, "hi": 8, "keys": 12}, {"id": "k-tune", "en": "Tunes: comp the head", "he": "שירים: ליווי השיר", "n": 5, "lo": 6, "hi": 7, "keys": 12}, {"id": "k-ctx", "en": "Jazz in context", "he": "ג׳אז בהקשר", "n": 2, "lo": 7, "hi": 8, "keys": 12}, {"id": "k-sharm", "en": "Scale harmonization and borrowing", "he": "הרמוניזציה של סולמות והשאלה", "n": 1, "lo": 8, "hi": 8, "keys": 12}, {"id": "k-tpair", "en": "Triad pairs", "he": "זוגות משולשים", "n": 1, "lo": 8, "hi": 8, "keys": 12}]}, {"area": "Solo piano", "sub": "left hand", "n": 43, "lv": [0, 1, 2, 3, 4, 5, 6, 7, 8], "k12": 43, "fams": [{"id": "k-lh", "en": "Solo left hand", "he": "יד שמאל לסולו", "n": 11, "lo": 0, "hi": 8, "keys": 12}, {"id": "accomp", "en": "Accompaniment", "he": "ליווי", "n": 17, "lo": 1, "hi": 8, "keys": 12}, {"id": "k-nola", "en": "Stride and boogie-woogie", "he": "סטרייד ובוגי-ווגי", "n": 9, "lo": 2, "hi": 6, "keys": 12}, {"id": "k-cadlib", "en": "Cadence charts", "he": "דפי קדנצות", "n": 4, "lo": 5, "hi": 8, "keys": 12}, {"id": "k-gig", "en": "On the bandstand", "he": "על הבמה", "n": 1, "lo": 6, "hi": 6, "keys": 12}, {"id": "k-reharm", "en": "Jazz piano harmony", "he": "הרמוניה של פסנתר ג׳אז", "n": 1, "lo": 8, "hi": 8, "keys": 12}]}, {"area": "Solo piano", "sub": "melody with chords", "n": 39, "lv": [2, 3, 4, 5, 6, 7, 8], "k12": 39, "fams": [{"id": "k-tex", "en": "Solo textures", "he": "מרקמי סולו", "n": 18, "lo": 2, "hi": 8, "keys": 12}, {"id": "k-harm", "en": "Harmonise a melody", "he": "הרמון מנגינה", "n": 13, "lo": 5, "hi": 8, "keys": 12}, {"id": "k-gig", "en": "On the bandstand", "he": "על הבמה", "n": 3, "lo": 6, "hi": 7, "keys": 12}, {"id": "jazz", "en": "Jazz lines", "he": "קווי ג'אז", "n": 1, "lo": 7, "hi": 7, "keys": 12}, {"id": "k-reharm", "en": "Jazz piano harmony", "he": "הרמוניה של פסנתר ג׳אז", "n": 1, "lo": 8, "hi": 8, "keys": 12}, {"id": "accomp", "en": "Accompaniment", "he": "ליווי", "n": 1, "lo": 8, "hi": 8, "keys": 12}, {"id": "k-tpair", "en": "Triad pairs", "he": "זוגות משולשים", "n": 1, "lo": 8, "hi": 8, "keys": 12}, {"id": "k-tune", "en": "Tunes: comp the head", "he": "שירים: ליווי השיר", "n": 1, "lo": 8, "hi": 8, "keys": 12}]}, {"area": "Improvisation", "sub": "vocabulary", "n": 35, "lv": [2, 3, 4, 5, 6, 7, 8], "k12": 35, "fams": [{"id": "jazz", "en": "Jazz lines", "he": "קווי ג'אז", "n": 3, "lo": 2, "hi": 8, "keys": 12}, {"id": "k-keylick", "en": "Approach licks through the scale", "he": "ליקי גישה לאורך הסולם", "n": 20, "lo": 3, "hi": 8, "keys": 12}, {"id": "k-theory", "en": "Theory you play", "he": "תאוריה בביצוע", "n": 3, "lo": 4, "hi": 6, "keys": 12}, {"id": "k-bebop", "en": "Bebop lines", "he": "קווי ביבופ", "n": 8, "lo": 5, "hi": 8, "keys": 12}, {"id": "k-solo", "en": "Solo by the rules", "he": "סולו לפי כללים", "n": 1, "lo": 8, "hi": 8, "keys": 12}]}, {"area": "Improvisation", "sub": "lines", "n": 116, "lv": [0, 1, 2, 3, 4, 5, 6, 7, 8], "k12": 116, "fams": [{"id": "k-impro", "en": "Improv habits", "he": "הרגלי אלתור", "n": 7, "lo": 0, "hi": 3, "keys": 12}, {"id": "harris", "en": "Barry Harris", "he": "בארי האריס", "n": 23, "lo": 2, "hi": 8, "keys": 12}, {"id": "jazz", "en": "Jazz lines", "he": "קווי ג'אז", "n": 3, "lo": 2, "hi": 6, "keys": 12}, {"id": "k-vocab", "en": "Bebop vocabulary", "he": "שפת הביבופ", "n": 8, "lo": 2, "hi": 8, "keys": 12}, {"id": "k-solo", "en": "Solo by the rules", "he": "סולו לפי כללים", "n": 12, "lo": 4, "hi": 8, "keys": 12}, {"id": "k-harrisline", "en": "Barry Harris lines", "he": "הקווים של בארי האריס", "n": 22, "lo": 5, "hi": 8, "keys": 12}, {"id": "k-tpair", "en": "Triad pairs", "he": "זוגות משולשים", "n": 14, "lo": 5, "hi": 8, "keys": 12}, {"id": "k-theory", "en": "Theory you play", "he": "תאוריה בביצוע", "n": 4, "lo": 6, "hi": 8, "keys": 12}, {"id": "k-sharm", "en": "Scale harmonization and borrowing", "he": "הרמוניזציה של סולמות והשאלה", "n": 3, "lo": 6, "hi": 8, "keys": 12}, {"id": "k-ctx", "en": "Jazz in context", "he": "ג׳אז בהקשר", "n": 8, "lo": 6, "hi": 8, "keys": 12}, {"id": "k-tune", "en": "Tunes: comp the head", "he": "שירים: ליווי השיר", "n": 5, "lo": 6, "hi": 8, "keys": 12}, {"id": "k-bebop", "en": "Bebop lines", "he": "קווי ביבופ", "n": 3, "lo": 7, "hi": 8, "keys": 12}, {"id": "k-hlfast", "en": "Harris lines at tempo", "he": "קווי האריס בטמפו", "n": 4, "lo": 8, "hi": 8, "keys": 12}]}, {"area": "By ear", "sub": "play back", "n": 23, "lv": [0, 1, 2, 3, 4, 5, 6, 7, 8], "k12": 23, "fams": [{"id": "k-ear", "en": "Pianist's ear", "he": "אוזן של פסנתרן", "n": 15, "lo": 0, "hi": 8, "keys": 12}, {"id": "k-phrase", "en": "Phrases by ear", "he": "משפטים בשמיעה", "n": 8, "lo": 4, "hi": 8, "keys": 12}]}, {"area": "By ear", "sub": "transposition", "n": 1, "lv": [4], "k12": 1, "fams": [{"id": "k-ear", "en": "Pianist's ear", "he": "אוזן של פסנתרן", "n": 1, "lo": 4, "hi": 4, "keys": 12}]}, {"area": "Sight-reading", "sub": "", "n": 19, "lv": [0, 1, 2, 3, 4, 5, 6, 7, 8], "k12": 19, "fams": [{"id": "k-first", "en": "First steps at the piano", "he": "צעדים ראשונים בפסנתר", "n": 2, "lo": 0, "hi": 1, "keys": 12}, {"id": "control", "en": "Control", "he": "שליטה", "n": 2, "lo": 0, "hi": 2, "keys": 12}, {"id": "k-read", "en": "Sight-reading", "he": "קריאה מהדף", "n": 15, "lo": 1, "hi": 8, "keys": 12}]}];
+const q = new URLSearchParams(location.search);
+const LANG = q.get('lang') === 'he' ? 'he' : 'en';
+const VIEW = q.get('view') === 'desktop' ? 'desktop' : 'phone';
+document.querySelectorAll('.bar button').forEach((b) => { if ((b.dataset.k === 'lang' ? LANG : VIEW) === b.dataset.v) b.classList.add('on'); b.onclick = () => { q.set(b.dataset.k, b.dataset.v); location.search = q.toString(); }; });
+const he = LANG === 'he';
+const T = (en, h) => (he ? h : en);
+const ICON = {
+  rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><circle cx="10.5" cy="16.5" r="1.8" fill="currentColor"/><path d="M12.3 16.5V10l3 1"/>',
+  drills: '<circle cx="4.5" cy="19" r="2" fill="currentColor"/><circle cx="9.5" cy="14.7" r="2" fill="currentColor"/><circle cx="14.5" cy="10.4" r="2" fill="currentColor"/><circle cx="19.5" cy="6" r="2" fill="currentColor"/><path d="M3 22h18"/>',
+  encore: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M17.8 3v3.8H14"/><circle cx="10.8" cy="15" r="1.9" fill="currentColor"/><path d="M12.7 15V8.8"/>',
+  games: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
+  lessons: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c3 2 7 2 10 0V9"/>',
+  puzzle: '<path d="M4.5 8h4a2.2 2.2 0 1 1 4.4 0h4v4a2.2 2.2 0 1 1 0 4.4v4h-12.4v-4a2.2 2.2 0 1 0 0-4.4z"/>',
+  metronome: '<path d="M9 3h6l3 18H6z"/><path d="M12 16l5-9M8.5 16h7"/>',
+  chordbuilder: '<circle cx="8" cy="18.5" r="2" fill="currentColor"/><circle cx="8" cy="13.5" r="2" fill="currentColor"/><circle cx="8" cy="8.5" r="2"/><path d="M10 18.5V3.5"/><path d="M17.5 5v7M14 8.5h7"/>',
+  alltools: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+  today: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  chev: '<path d="M15 6l-6 6 6 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+};
+const svg = (k, s = 24, cls = '') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const backI = () => `<span class="ib"${he ? ' style="transform:scaleX(-1)"' : ''}>${svg('back', 18)}</span>`;
+const L = (lo, hi) => (he ? `דרגה ${lo === hi ? lo : `<bdi dir="ltr">${lo}–${hi}</bdi>`}` : lo === hi ? `L${lo}` : `L${lo}–L${hi}`);
+const KEYS = (k) => (k >= 12 ? T('12 keys', '12 סולמות') : k === 1 ? T('C only', 'דו בלבד') : T(`${k} keys`, `${k} סולמות`));
+const pctOf = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 997; return 18 + (h % 70); };
+const SUBNAME = (s) => s.area + (s.sub ? ' · ' + s.sub : '');
+// the sample learner's level per sub-area
+const LEARNER = { scales: 4, arpeggios: 3, fingers: 4, hands: 3, dynamics: 3, balance: 3, articulation: 2, pedal: 2, pulse: 3, subdivision: 3, 'odd meters': 2, building: 4, connecting: 4, '': 4, 'left hand': 3, 'melody with chords': 2, vocabulary: 4, lines: 3, 'play back': 3, transposition: 2 };
+const lvlOf = (s) => LEARNER[s.sub] ?? 3;
+const nav = () => `<div class="nav">${[['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['progress', 'Progress', 'התקדמות'], ['me', 'Me', 'אני']].map(([k, e, h], i) => `<div class="${i === 1 ? 'on' : ''}">${svg(k, 22)}<span>${T(e, h)}</span></div>`).join('')}</div>`;
+const tile = (ic, name, hint) => `<div class="c2-tile"><span class="c2-g">${svg(ic, 24)}</span><span class="c2-txt"><b>${name}</b><small>${hint}</small></span>${svg('chev', 16, 'c2-chev')}</div>`;
+const exRow = (f, s, opts = {}) => {
+  const p = opts.pct ?? pctOf(f.id + s.sub);
+  const above = f.lo > lvlOf(s) + 1;
+  const tags = (opts.next ? `<span class="tag next">${T('Next', 'הבא')}</span>` : '') + (above ? `<span class="tag dim">${T('above your level', 'מעל הדרגה שלך')}</span>` : '');
+  const hint = opts.hint ?? `<span class="lvl">${L(f.lo, f.hi)}</span> · ${KEYS(f.keys)} · ${(f.n === 1 ? T('1 step', 'שלב אחד') : T(`${f.n} steps`, `${f.n} שלבים`))}`;
+  return `<div class="r${opts.next ? ' nextrow' : ''}"><span class="t"><b>${he ? f.he : f.en}${tags}</b><small>${hint}</small></span><span class="m"><span class="p">${above ? '' : `<bdi>${p}%</bdi>`}</span><span class="bar5"><i style="width:${above ? 0 : p}%"></i></span></span></div>`;
+};
+const subPct = (s) => Math.round(s.fams.reduce((t, f) => t + pctOf(f.id + s.sub) * f.n, 0) / s.fams.reduce((t, f) => t + f.n, 0));
+const subOf = (area, sub) => TREE.find((s) => s.area === area && s.sub === sub);
+
+// ── screen 1: Practice
+function practice(desk) {
+  const play = tile('rep', T('Repertoire', 'רפרטואר'), T('Pieces, library, charts, My song', 'יצירות, ספרייה, צ׳ארטים, השיר שלי'));
+  const train = tile('drills', T('Drills', 'תרגילים'), T('By key · By topic · every exercise but pieces', 'לפי סולם · לפי נושא · כל התרגילים חוץ מיצירות')) + tile('games', T('Games', 'משחקים'), T('Ear, reading, rhythm', 'אוזן, קריאה, קצב'));
+  const study = tile('lessons', T('Lessons', 'שיעורים'), T('A short explanation, then you play', 'הסבר קצר, ואז מנגנים')) + tile('puzzle', T('Progression of the day', 'מהלך היום'), T('One progression, in every key', 'מהלך אחד, בכל הסולמות'));
+  const tools = `<div class="c2-tools">${[['encore', 'Encore', 'הדרן', 1], ['metronome', 'Metronome', 'מטרונום'], ['chordbuilder', 'Chord builder', 'בונה אקורדים'], ['alltools', 'All tools', 'כל הכלים']].map(([k, e, h, n]) => `<div class="${n ? 'new' : ''}">${svg(k, 22)}<span>${T(e, h)}</span></div>`).join('')}</div>`;
+  if (desk) return `<div class="c2-title">${T('Practice', 'תרגול')}</div><div class="grid3"><div><div class="c2-gt">${T('Play', 'לנגן')}</div>${play}</div><div><div class="c2-gt">${T('Train', 'להתאמן')}</div>${train}</div><div><div class="c2-gt">${T('Study', 'ללמוד')}</div>${study}</div></div><div class="c2-gt">${T('Tools', 'כלים')}</div><div style="max-width:560px">${tools}</div>`;
+  return `<div class="body"><div class="c2-title">${T('Practice', 'תרגול')}</div><div class="c2-gt">${T('Play', 'לנגן')}</div>${play}<div class="c2-gt">${T('Train', 'להתאמן')}</div>${train}<div class="c2-gt">${T('Study', 'ללמוד')}</div>${study}<div class="c2-gt">${T('Tools', 'כלים')}</div>${tools}</div>${nav()}`;
+}
+
+// ── screen 2: By topic, the tree
+const AREAS = ['Technique', 'Touch', 'Time', 'Harmony', 'Comping', 'Solo piano', 'Improvisation', 'By ear', 'Sight-reading'];
+function chips() { return `<div class="chips"><span class="chip on">${T('All', 'הכל')}</span>${AREAS.map((a) => `<span class="chip">${a}</span>`).join('')}</div>`; }
+function subBlock(s, max) {
+  const fams = [...s.fams].sort((a, b) => a.lo - b.lo || b.n - a.n);
+  const shown = fams.slice(0, max);
+  const rest = fams.length - shown.length;
+  const head = `<div class="sub-h"><b>${SUBNAME(s)}</b><small>${he ? `דרגה ${lvlOf(s)}` : `L${lvlOf(s)}`} · ${(fams.length === 1 ? T('1 exercise', 'תרגיל אחד') : T(`${fams.length} exercises`, `${fams.length} תרגילים`))}</small><span class="pct"><bdi>${subPct(s)}%</bdi></span></div>`;
+  return head + `<div class="rows">${shown.map((f, i) => exRow(f, s, { next: s.sub === 'scales' && i === 1 })).join('')}${rest > 0 ? `<div class="more">${T(`${rest} more exercises`, `עוד ${rest} תרגילים`)}</div>` : ''}</div>`;
+}
+function byTopic() {
+  const tech = TREE.filter((s) => s.area === 'Technique');
+  const touch = TREE.filter((s) => s.area === 'Touch');
+  return `<div class="top">${backI()}<div class="ttl"><h2>${T('Drills', 'תרגילים')}</h2></div></div><div class="body"><div class="c2-tabs"><span>${T('By key', 'לפי סולם')}</span><span class="on">${T('By topic', 'לפי נושא')}</span></div>${chips()}<div class="area-h">Technique</div>${subBlock(tech[0], 3)}${subBlock(tech[1], 2)}<div class="area-h">Touch</div>${subBlock(touch[0], 2)}${subBlock(touch[1], 2)}</div>`;
+}
+
+// ── screen 3: a sub-area page
+function subPage(desk) {
+  const s = subOf('Improvisation', 'vocabulary');
+  const fams = [...s.fams].sort((a, b) => a.lo - b.lo || b.n - a.n);
+  const licks = { id: 'licks', en: 'Licks', he: 'ליקים', lo: 0, hi: 8, keys: 12, n: 0 };
+  const mine = { id: 'mine', en: 'My phrases', he: 'הפראזות שלי', lo: 0, hi: 8, keys: 12, n: 0 };
+  const rows = exRow(licks, s, { hint: `<span class="lvl">${L(1, 8)}</span> · ${KEYS(12)} · ${T('the library', 'הספרייה')}`, pct: 41 })
+    + fams.map((f) => exRow(f, s, { next: f.id === 'k-keylick' })).join('')
+    + exRow(mine, s, { hint: T('Captured in Encore · 4 phrases', 'נלכדו בהדרן · 4 פראזות'), pct: 22 });
+  const head = `<div class="sum"><div><div class="big">${he ? `דרגה ${lvlOf(s)}` : `L${lvlOf(s)}`}</div></div><div class="t">${T('Readiness at your level', 'מוכנות בדרגה שלך')} <b><bdi>${subPct(s)}%</bdi></b><div class="bar5" style="margin-top:6px"><i style="width:${subPct(s)}%"></i></div></div></div>`;
+  if (desk) return `<div class="sub-h" style="margin:4px 4px 10px"><b style="font-size:18px">${SUBNAME(s)}</b><small>${T('licks, approach licks, patterns, your own phrases', 'ליקים, ליקי גישה, דפוסים, הפראזות שלך')}</small></div>${head}<div class="rows">${rows}</div>`;
+  return `<div class="top">${backI()}<div class="ttl"><h2 class="en" style="${he ? 'text-align:right' : ''}">${SUBNAME(s)}</h2><small>${T('Drills · By topic', 'תרגילים · לפי נושא')}</small></div></div><div class="body">${head}<div class="rows">${rows}</div></div>`;
+}
+
+// ── screen 4: By key, A♭ major ENTRY
+const KEYNAME = '<bdi class="en">A♭</bdi>';
+function plan() {
+  const rows = [
+    [1, T('Warm-up: the scale, hands together', 'חימום: הסולם, שתי ידיים'), 'Technique · scales', '3′'],
+    [2, T('Broken triads, hands together', 'משולשים שבורים, שתי ידיים'), 'Technique · arpeggios', '6′', T('+ crescendo up, diminuendo down', '+ קרשנדו בעלייה, דימינואנדו בירידה'), 'Touch · dynamics'],
+    [3, T('Shells through ii–V–I', 'שלדים דרך ii–V–I'), 'Harmony · connecting', '6′', null, null, T('New', 'חדש')],
+    [4, T('Approach lick 2 into the 7th chords', 'ליק גישה 2 אל הספטאקורדים'), 'Improvisation · vocabulary', '6′'],
+    [5, T('Improvise over ii–V–I, use lick 2', 'לאלתר על ii–V–I, עם ליק 2'), 'Improvisation · lines', '4′'],
+    [6, T('Back to the scale, faster', 'חזרה לסולם, מהר יותר'), 'Technique · scales', '2′'],
+  ];
+  return `<div class="rows plan">${rows.map(([n, t, sa, m, v, vsa, nw]) => `<div class="r"><span class="n">${n}</span><span class="t"><b>${t}${nw ? `<span class="tag">${nw}</span>` : ''}</b><small><span class="sa">${sa}</span></small>${v ? `<span><span class="vtag">${v}</span> <span class="sa">${vsa}</span></span>` : ''}</span><span class="min"><bdi>${m}</bdi></span></div>`).join('')}</div>`;
+}
+function round() {
+  const st = { 'Technique · scales': 'done', 'Technique · arpeggios': 'today', 'Technique · fingers': 'done', 'Technique · hands': 'wait', 'Harmony · building': 'done', 'Harmony · connecting': 'today', Comping: 'done', 'Solo piano · left hand': 'wait', 'Solo piano · melody with chords': 'wait', 'Improvisation · vocabulary': 'today', 'Improvisation · lines': 'today', 'Time · odd meters': 'wait', 'By ear · transposition': 'wait' };
+  const done = Object.values(st).filter((x) => x === 'done').length;
+  return `<div class="round"><h3>${T('Key round in ', 'סבב סולם ב־')}${KEYNAME} ${T('major', 'מז׳ור')}</h3><div class="s">${T(`Session 2 of about 4 · ${done} of 13 sub-areas done, 4 today`, `סשן 2 מתוך כ־4 · ${done} מתוך 13 תתי־תחומים, 4 היום`)}</div><div class="kc">${Object.entries(st).map(([k, v]) => `<span class="${v}">${k}</span>`).join('')}</div><div class="legend"><span><i style="background:var(--c2-acc)"></i>${T('done this round', 'נעשה בסבב')}</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--c2-acc)"></i>${T('today', 'היום')}</span><span><i style="box-shadow:inset 0 0 0 1px var(--line-strong)"></i>${T('waiting', 'מחכה')}</span></div></div>`;
+}
+function byKey(desk) {
+  const lead = `<div class="lead"><div class="k">${T('Today · 27 min', 'היום · 27 דק׳')}</div><p>${T('The scale, 3 exercises, then improvise in ', 'הסולם, 3 תרגילים, ואז אלתור ב־')}${KEYNAME}</p></div>`;
+  if (desk) {
+    const keys = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F'];
+    const kg = `<div class="keys12">${keys.map((k) => { const p = pctOf(k + 'k'); return `<div class="${k === 'A♭' ? 'on' : ''}"><bdi class="en">${k}</bdi><small>${T('major', 'מז׳ור')}</small><span class="bar5"><i style="width:${p}%"></i></span></div>`; }).join('')}</div>`;
+    return `<div class="c2-tabs" style="max-width:420px"><span class="on">${T('By key', 'לפי סולם')}</span><span>${T('By topic', 'לפי נושא')}</span></div><div class="panes"><div class="pane"><div class="c2-title" style="font-size:20px">${KEYNAME} ${T('major', 'מז׳ור')}</div>${lead}${plan()}<div class="btn" style="margin-top:10px">${T('Start', 'להתחיל')}</div></div><div class="pane">${round()}<div class="c2-gt">${T('Keys', 'סולמות')}</div>${kg}</div></div>`;
+  }
+  return `<div class="top">${backI()}<div class="ttl"><h2>${KEYNAME} ${T('major', 'מז׳ור')}</h2><small>${T('Key session · 30 min', 'סשן סולם · 30 דק׳')}</small></div></div><div class="body">${lead}${plan()}${round()}<div class="btn">${T('Start', 'להתחיל')}</div></div>`;
+}
+
+// ── desktop
+function side(on) {
+  const it = [['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['drills', 'Drills', 'תרגילים'], ['rep', 'Repertoire', 'רפרטואר'], ['games', 'Games', 'משחקים'], ['progress', 'Progress', 'התקדמות'], ['me', 'Me', 'אני']];
+  return `<div class="side"><div class="brand">The 7th Sense</div>${it.map(([k, e, h]) => `<div class="it${k === on ? ' on' : ''}">${svg(k, 20)}<span>${T(e, h)}</span></div>`).join('')}<div class="c2-gt" style="margin-top:16px">${T('Tools', 'כלים')}</div><div class="it">${svg('encore', 20)}<span>${T('Encore', 'הדרן')}</span></div><div class="it">${svg('metronome', 20)}<span>${T('Metronome', 'מטרונום')}</span></div></div>`;
+}
+function tree() {
+  let out = '';
+  for (const a of AREAS) {
+    const subs = TREE.filter((s) => s.area === a);
+    out += `<div class="grp"><div class="a">${a}</div>${subs.map((s) => `<div class="s${s.sub === 'vocabulary' ? ' on' : ''}"><b>${s.sub || a}</b><small><bdi>${subPct(s)}%</bdi></small></div>`).join('')}</div>`;
+  }
+  return `<div class="tree"><div class="cols">${out}</div></div>`;
+}
+function deskTopic() {
+  return `<div class="c2-tabs" style="max-width:420px"><span>${T('By key', 'לפי סולם')}</span><span class="on">${T('By topic', 'לפי נושא')}</span></div><div class="panes"><div class="pane">${tree()}</div><div class="pane">${subPage(true)}</div></div>`;
+}
+
+const scr = (inner, cls = '') => `<div class="scr ${cls}" dir="${he ? 'rtl' : 'ltr'}" lang="${LANG}">${inner}</div>`;
+const st = document.getElementById('stage');
+if (VIEW === 'phone') {
+  const caps = [T('1 · Practice after the change', '1 · מסך תרגול אחרי השינוי'), T('2 · Drills › By topic: area → sub-area → exercise', '2 · תרגילים › לפי נושא: תחום ← תת־תחום ← תרגיל'), T('3 · A sub-area page (licks and My phrases inside)', '3 · עמוד תת־תחום (ליקים והפראזות שלי בפנים)'), T('4 · By key: one key, every sub-area over a key round', '4 · לפי סולם: סולם אחד, כל תתי־התחומים בסבב')];
+  const screens = [practice(false), byTopic(), subPage(false), byKey(false)];
+  st.innerHTML = `<div class="row">${screens.map((s, i) => `<div><p class="cap" dir="${he ? 'rtl' : 'ltr'}">${caps[i]}</p><div class="phone" id="p${i + 1}">${scr(s)}</div></div>`).join('')}</div>`;
+} else {
+  const frames = [['practice', practice(true)], ['drills', deskTopic()], ['drills', byKey(true)]];
+  st.innerHTML = frames.map(([on, inner], i) => `<div class="desk" id="d${i + 1}">${scr(side(on) + `<div class="main">${inner}</div>`)}</div>`).join('');
+}
+</script>
+</body>
+</html>
