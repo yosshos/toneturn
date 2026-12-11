@@ -211,7 +211,7 @@ export function TrueFalseScreen({
       </section>
       {cont && (
         <button
-          className="btn primary mega"
+          className="btn primary take-btn take-btn-lg"
           data-resume-tf="1"
           onClick={() => {
             void piano.unlock();
@@ -225,7 +225,7 @@ export function TrueFalseScreen({
         </button>
       )}
       <button
-        className={`btn ${cont ? 'ghost' : 'primary mega'}`}
+        className={`btn ${cont ? 'ghost' : 'primary take-btn take-btn-lg'}`}
         onClick={() => {
           void piano.unlock();
           if (mode === 'online') return onOnline(topics, level);
@@ -346,7 +346,7 @@ function SoloRun({ t, settings, topics, level, tier, perMs, best, bestKey, resum
           <small>{over.best ? t.newPeak : `${t.personalBest}: ${Math.max(best, score)}`}</small>
         </p>
         <div className="recap-actions">
-          <button className="btn primary mega" onClick={onAgain}>
+          <button className="btn primary take-btn take-btn-lg" onClick={onAgain}>
             {t.rematch}
           </button>
           <button className="btn ghost" onClick={onExit}>
@@ -461,7 +461,7 @@ function DuelRun({ t, settings, topics, level, onExit, onAgain }: { t: Strings; 
           ))}
         </ol>
         <div className="recap-actions">
-          <button className="btn primary mega" onClick={onAgain}>
+          <button className="btn primary take-btn take-btn-lg" onClick={onAgain}>
             {t.rematch}
           </button>
           <button className="btn ghost" onClick={onExit}>

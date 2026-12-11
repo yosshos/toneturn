@@ -1633,18 +1633,6 @@ html[data-motion='reduced'] .wk-undo {
   margin-bottom: 8px;
 }
 
-.level-sheet .btn.mega {
-  display: grid;
-  gap: 2px;
-  justify-items: center;
-  font-size: 1.35rem;
-  line-height: 1.15;
-}
-.level-sheet .btn.mega small {
-  font-size: 0.8rem;
-  font-weight: 700;
-  opacity: 0.75;
-}
 
 /* ===== Minimal app buttons (owner 2026-11-07): chunky neon buttons only inside exercises. Resume rows: name, a thin
    progress bar, small icon buttons. These rules come last and override the first draft above. */
@@ -2782,7 +2770,6 @@ button.chip.on {
 .coach-end .drill-sum { text-align: start; margin: 4px 0 10px; gap: 8px; }
 .coach-end .drill-sum .pc-sum-lines li { overflow-wrap: break-word; }
 .take-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
-.take-start .btn.mega { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The take's one start/stop control (TakeButton.tsx; owner 2026-12-11: no lemon mega at the foot of a take screen) — the
    coach strip's look: a calm card, the Paper icon, a short label. Primary = the app's purple fill (lilac in dark, its own
    ink); Stop = the strip's white card with the purple stop square. :root:root — over the arcade / paper / games layers. */
@@ -2815,6 +2802,17 @@ button.chip.on {
   :root:root .take-start .btn.take-btn-lg { padding-inline: 12px; gap: 6px; }
   :root:root .take-start:has(.take-btn-lg) { gap: 6px; }
 }
+/* 2026-12-11, wave 1 off the yellow mega: the exercise and game screens' own main actions (Start, Check, Next, Sing …)
+   wear this card too. Outside the take strip it spans its column the way the old big button did, and a long label wraps
+   rather than spilling; beside a sibling in a row (Euclid's Check and its replay icon) it gives way, never pushing
+   the row off the screen; inside the strip it keeps its content's width (above). */
+:root:root .btn.take-btn.take-btn-lg { width: 100%; flex-shrink: 1; white-space: normal; text-wrap: balance; line-height: 1.2; padding-block: 8px; }
+:root:root .take-start .btn.take-btn.take-btn-lg { width: auto; white-space: nowrap; padding-block: 0; }
+/* the tap pads that wear the card keep their own size: a pad is a target, not a button row */
+:root:root .btn.take-btn.cc-pad { min-height: 72px; }
+:root:root .btn.take-btn.eu-pad { min-height: 64px; }
+:root:root .btn.take-btn:is(.ds-now, .ev-there) { min-height: 56px; }
+:root:root .btn.take-btn.tz-op-btn { width: auto; font-family: var(--display); font-size: 1.5rem; }
 /* the coach strip's row: the size of its Pause / End cards */
 :root:root .btn.take-btn.take-btn-sm { min-height: 40px; height: 40px; padding: 0 12px; gap: 6px; font-size: 0.9rem; border-radius: 12px; }
 .coach-take-slot { display: contents; }

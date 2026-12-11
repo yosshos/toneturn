@@ -61,7 +61,7 @@ for (const lang of ['en', 'he'] as const) {
     });
     await page.goto('about:blank');
     await page.goto(`/?unlock=all&lang=${lang}#/call5432`);
-    await page.locator('main .g2-col .btn.mega').first().click();
+    await page.locator('main .g2-col .btn.take-btn').first().click();
     const notice = page.locator('[data-click-notice="take"]');
     await expect(notice).toBeVisible({ timeout: 10_000 });
     await expect(notice).toContainText(lang === 'en' ? /click/i : /קליק/);

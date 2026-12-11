@@ -34,15 +34,13 @@ h2,
   transform: translateY(4px);
   box-shadow: 0 1px 0 #0b0c19;
 }
-.btn.primary,
-.btn.mega {
+.btn.primary {
   background: var(--mint);
   color: #0f1020;
   box-shadow: 0 6px 0 var(--mint-deep);
   font-weight: 900;
 }
-.btn.primary:active,
-.btn.mega:active {
+.btn.primary:active {
   box-shadow: 0 1px 0 var(--mint-deep);
 }
 .btn.ghost,

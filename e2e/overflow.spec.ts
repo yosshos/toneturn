@@ -170,7 +170,7 @@ for (const lang of ['en', 'he', 'es'] as const) {
     }
     for (const g of ['#/games', '#/truefalse', '#/drone', '#/singalong']) {
       await page.goto(base + g);
-      const start = page.locator('main .btn.mega, main .btn.primary').first();
+      const start = page.locator('main .btn.take-btn, main .btn.primary').first();
       if (await start.count()) {
         await start.click({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(2500);

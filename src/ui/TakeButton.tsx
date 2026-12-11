@@ -11,8 +11,11 @@
 //   stop     — while the take runs: Stop / עצירה (the calm, outlined card)
 // `size` 'sm': the coach strip's own row (key session, By topic, the workout), beside its Pause and End buttons.
 
-import type { ButtonHTMLAttributes } from 'react';
-import { Icon } from './icons';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Icon, type IconKey } from './icons';
+// The card's classes on their own (2026-12-11, the yellow `btn mega` retired everywhere): an exercise's or game's other
+// main action (Start, Resume, Check, Next …) is `btn primary take-btn take-btn-lg`, a calm Stop `btn take-btn-stop
+// take-btn take-btn-lg`. Exercise and game screens only; app chrome uses the plain `btn primary`.
 
 export type TakeBtnState = { k: 'play' } | { k: 'ready' } | { k: 'count'; n: number } | { k: 'connect' } | { k: 'needs' } | { k: 'stop' } | { k: 'done' };
 
@@ -34,9 +37,11 @@ export function takeBtnLabel(s: TakeBtnState, lang: 'en' | 'he'): string {
   }
 }
 
-export function TakeButton({ state, lang, size = 'lg', className, ...rest }: { state: TakeBtnState; lang: 'en' | 'he'; size?: 'lg' | 'sm' } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>) {
+// `label` / `icon`: a take whose verb is the exercise's own (Sing, Tap, Take 3 …) keeps the card and its state and names
+// itself; `icon={null}` drops the icon.
+export function TakeButton({ state, lang, size = 'lg', className, label: own, icon: ownIcon, ...rest }: { state: TakeBtnState; lang: 'en' | 'he'; size?: 'lg' | 'sm'; label?: ReactNode; icon?: IconKey | null } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>) {
   const label = takeBtnLabel(state, lang);
-  const icon = state.k === 'stop' ? 'stop' : state.k === 'connect' || state.k === 'needs' ? 'keys' : state.k === 'done' ? 'check' : 'play';
+  const icon: IconKey | null = ownIcon !== undefined ? ownIcon : state.k === 'stop' ? 'stop' : state.k === 'connect' || state.k === 'needs' ? 'keys' : state.k === 'done' ? 'check' : 'play';
   const stop = state.k === 'stop';
   return (
     <button
@@ -46,9 +51,9 @@ export function TakeButton({ state, lang, size = 'lg', className, ...rest }: { s
       {...rest}
       disabled={state.k === 'needs' || !!rest.disabled}
     >
-      <Icon k={icon} size={size === 'sm' ? 18 : 20} />
+      {icon && <Icon k={icon} size={size === 'sm' ? 18 : 20} />}
       {/* (MIDI reads left to right inside a Hebrew label) */}
-      <span className="take-btn-tx">{state.k === 'connect' || state.k === 'needs' ? (lang === 'he' ? <>{label.replace('MIDI', '')}<bdi>MIDI</bdi></> : label) : label}</span>
+      <span className="take-btn-tx">{own !== undefined ? own : state.k === 'connect' || state.k === 'needs' ? (lang === 'he' ? <>{label.replace('MIDI', '')}<bdi>MIDI</bdi></> : label) : label}</span>
     </button>
   );
 }

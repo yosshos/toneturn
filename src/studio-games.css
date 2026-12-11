@@ -365,7 +365,7 @@
 }
 
 /* the Play button sits at the bottom of the cover */
-:root:root main[data-gframe][data-gphase='setup'] > :is(.g2-card, section) > :is(.btn.mega, .g2-col, .g2-row):last-child {
+:root:root main[data-gframe][data-gphase='setup'] > :is(.g2-card, section) > :is(.btn.take-btn, .btn.primary, .g2-col, .g2-row):last-child {
   margin-block-start: auto;
   position: sticky;
   bottom: max(10px, env(safe-area-inset-bottom));
@@ -396,24 +396,25 @@
 :root:root main[data-gframe] .btn.small {
   box-shadow: none;
 }
-/* the main CTA: lemon with the one hard ink shadow */
-:root:root main[data-gframe] .btn:is(.mega, .primary) {
-  min-block-size: 52px;
-  border: 2px solid var(--ink-c);
-  border-radius: 16px;
-  background: var(--lemon);
-  color: var(--ink-c);
+/* the main CTA (2026-12-11, wave 1 off the yellow mega): the take button's card — the app's purple (lilac in dark), its
+   own ink, no hard shadow; the same look as .btn.take-btn in path.css */
+:root:root main[data-gframe] .btn.primary {
+  min-block-size: 48px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink) !important;
   font-weight: 700;
-  font-size: 1.05rem;
-  box-shadow: var(--sx) 4px 0 var(--ink-c);
+  font-size: 1rem;
+  box-shadow: none;
 }
-:root:root main[data-gframe] .btn:is(.mega, .primary):active:not(:disabled) {
-  transform: translate(var(--sx), 4px);
-  box-shadow: 0 0 0 var(--ink-c);
+:root:root main[data-gframe] .btn.primary:active:not(:disabled) {
+  transform: none;
+  filter: brightness(0.94);
 }
 /* disabled = faded, never dashed, never pale yellow */
 :root:root main[data-gframe] .btn:disabled,
-:root:root main[data-gframe] .btn:is(.mega, .primary):disabled {
+:root:root main[data-gframe] .btn.primary:disabled {
   opacity: 1;
   border: 1px solid var(--line);
   border-style: solid;
@@ -421,20 +422,20 @@
   color: color-mix(in srgb, var(--ink) 45%, transparent) !important;
   box-shadow: none;
 }
-/* Listen / Play again buttons are tonal, not a second lemon CTA */
-:root:root main[data-gframe][data-gphase='play'] :is([data-listen], .rush-replay, .mp-listen .btn, .btn.mega.listen):not(:disabled) {
+/* Listen / Play again buttons are tonal, not a second purple CTA */
+:root:root main[data-gframe][data-gphase='play'] :is([data-listen], .rush-replay, .mp-listen .btn, .btn.take-btn.listen):not(:disabled) {
   background: var(--gs-tint-2);
   border-color: transparent;
   color: var(--ink);
   box-shadow: none;
 }
 /* …except the step's own Check / Next / Submit at the foot */
-:root:root main[data-gframe][data-gphase='play'] :is(.ng-foot, .mp-actions, .tr-actions) .btn.mega:not(:disabled),
+:root:root main[data-gframe][data-gphase='play'] :is(.ng-foot, .mp-actions, .tr-actions) .btn.take-btn.primary:not(:disabled),
 :root:root main[data-gframe] [data-ng-next] {
-  background: var(--lemon);
-  border: 2px solid var(--ink-c);
-  color: var(--ink-c);
-  box-shadow: var(--sx) 4px 0 var(--ink-c);
+  background: var(--accent);
+  border: 1px solid transparent;
+  color: var(--accent-ink) !important;
+  box-shadow: none;
 }
 
 /* ---------------------------------------------------------------- play */
@@ -564,7 +565,7 @@
   display: none;
 }
 /* a Start button outside the card (Melody Puzzle …) also drops to the bottom */
-:root:root main[data-gframe][data-gphase='setup'] > .btn:is(.mega, .primary) {
+:root:root main[data-gframe][data-gphase='setup'] > .btn.primary {
   flex: none;
 }
 :root:root main[data-gframe][data-gphase='setup'] > :is(.g2-card, section) + .btn,
@@ -670,7 +671,7 @@
   flex-direction: column;
   gap: 6px;
 }
-:root:root main[data-gframe].mp-play > .mp-actions .btn:not(.mega) {
+:root:root main[data-gframe].mp-play > .mp-actions .btn:not(.take-btn) {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -685,19 +686,19 @@
 }
 
 /* hover keeps each tier's colour (v2's hover rules are stronger than plain ones) */
-:root:root main[data-gframe] .btn:is(.mega, .primary):hover:not(:disabled) {
-  background: color-mix(in srgb, var(--lemon) 90%, var(--ink-c));
-  color: var(--ink-c);
+:root:root main[data-gframe] .btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink-c));
+  color: var(--accent-ink);
 }
-:root:root main[data-gframe] .btn:not(.mega):not(.primary):not(.ghost):hover:not(:disabled) {
+:root:root main[data-gframe] .btn:not(.take-btn):not(.primary):not(.ghost):hover:not(:disabled) {
   background: var(--card-2);
 }
-:root:root main[data-gframe][data-gphase='play'] :is([data-listen], .rush-replay, .mp-listen .btn, .btn.mega.listen):not(:disabled):hover {
+:root:root main[data-gframe][data-gphase='play'] :is([data-listen], .rush-replay, .mp-listen .btn, .btn.take-btn.listen):not(:disabled):hover {
   background: color-mix(in srgb, var(--gs-tint-2) 80%, var(--ink) 6%);
   color: var(--ink);
 }
-:root:root main[data-gframe][data-gphase='play'] :is(.ng-foot, .mp-actions, .tr-actions) .btn.mega:not(:disabled):hover {
-  background: color-mix(in srgb, var(--lemon) 90%, var(--ink-c));
+:root:root main[data-gframe][data-gphase='play'] :is(.ng-foot, .mp-actions, .tr-actions) .btn.take-btn.primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink-c));
 }
 /* segmented controls beat the game sheets' own .seg rules */
 :root:root main[data-gframe][data-gphase] :is(.seg, .rush-seg) > button:is(.on, [aria-checked='true']) {
@@ -1139,14 +1140,15 @@
   background: transparent;
   color: var(--accent);
 }
-:root:root main:is(.gs-over, .hw-over) .recap-actions .btn:is(.mega, .primary) {
-  min-block-size: 52px;
-  border: 2px solid var(--ink-c);
-  border-radius: 16px;
-  background: var(--lemon);
-  color: var(--ink-c);
+:root:root main:is(.gs-over, .hw-over) .recap-actions .btn.primary {
+  min-block-size: 48px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink) !important;
   font-weight: 700;
-  box-shadow: var(--sx, 0) 4px 0 var(--ink-c);
+  font-size: 1rem;
+  box-shadow: none;
 }
 /* the standings: one quiet list of sheets, the winner lifted */
 :root:root main.gs-over .board {
@@ -1728,7 +1730,7 @@
 :root:root main[data-gframe].groove-trainer[data-gphase='setup'] .gt-pad {
   display: none;
 }
-:root:root main[data-gframe].groove-trainer > .btn.mega {
+:root:root main[data-gframe].groove-trainer > .btn.take-btn {
   flex: none;
   margin-block-start: auto;
 }
@@ -1996,7 +1998,7 @@
   :root:root main[data-gframe].hw-setup :is(.gs-row, .setup-more-chip) {
     min-block-size: 42px;
   }
-  :root:root main[data-gframe].hw-setup .btn:is(.mega, .primary) {
+  :root:root main[data-gframe].hw-setup .btn.primary {
     min-block-size: 46px;
   }
 }

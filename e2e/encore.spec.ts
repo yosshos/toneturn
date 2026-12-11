@@ -143,7 +143,7 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await expect(page.locator('[data-run-stage="tempo"]')).toBeVisible();
     await check(page, lang, 'run-tempo');
     await page.evaluate(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'clean'));
-    await page.locator('.drill-take button.btn.mega, .drill-take .btn.primary').first().click();
+    await page.locator('.drill-take button.btn.take-btn, .drill-take .btn.primary').first().click();
     await expect(page.locator('[data-review]')).toBeVisible();
     await expect(page.locator('[data-after-line]')).toBeVisible();
     await check(page, lang, 'after-take');
@@ -176,7 +176,7 @@ test('Encore: "Keep this phrase" on a take review opens the trim screen on that 
   await page.locator('[data-plan-start]').click();
   await page.locator('[data-rubato-skip]').click();
   await page.evaluate(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'mixed'));
-  await page.locator('.drill-take button.btn.mega, .drill-take .btn.primary').first().click();
+  await page.locator('.drill-take button.btn.take-btn, .drill-take .btn.primary').first().click();
   await expect(page.locator('[data-review]')).toBeVisible();
   await expect(page.locator('[data-keep-phrase]')).toBeVisible();
   await fits(page, 'review with keep');

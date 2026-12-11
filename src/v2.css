@@ -150,19 +150,6 @@
 :root[data-theme] .btn.primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 88%, var(--ink-c));
 }
-:root[data-theme] .btn.mega {
-  min-height: 56px;
-  border-radius: 16px;
-  background: var(--now);
-  color: var(--ink-c);
-  font-size: 1.08rem;
-  font-weight: 900;
-  box-shadow: var(--shadow);
-}
-:root[data-theme] .btn.mega:active:not(:disabled) {
-  transform: translate(var(--sx), 4px);
-  box-shadow: 0 0 0 var(--outline);
-}
 :root[data-theme] .btn.ghost {
   background: transparent;
   border-color: var(--line-strong);
@@ -180,16 +167,16 @@
   opacity: 0.45;
   box-shadow: none;
 }
-/* Games fix (AUDIT-GAMES #1, readable contrast): a disabled lemon main button is never pale yellow with white/grey text —
+/* Games fix (AUDIT-GAMES #1, readable contrast): a disabled main button is never pale yellow with white/grey text —
    it turns lilac-tinted with ink at 60 % and keeps the ink outline. */
-:root[data-theme] :is(.btn.mega, .btn.primary):disabled {
+:root[data-theme] .btn.primary:disabled {
   opacity: 1;
   background: color-mix(in srgb, var(--lilac) 22%, var(--paper));
   color: color-mix(in srgb, var(--ink-c) 60%, transparent) !important;
   border-color: color-mix(in srgb, var(--ink-c) 60%, transparent);
   box-shadow: none;
 }
-:root[data-theme='dark'] :is(.btn.mega, .btn.primary):disabled {
+:root[data-theme='dark'] .btn.primary:disabled {
   background: color-mix(in srgb, var(--lilac) 22%, var(--card));
   color: color-mix(in srgb, #fff 60%, transparent) !important;
   border-color: color-mix(in srgb, #fff 45%, transparent);
@@ -1670,17 +1657,12 @@
    Old components read --soft / --dim (never defined in v2, so they fell back to the old dark theme's pale greys). */
 :root[data-theme] { --soft: var(--ink-soft); --dim: var(--ink-dim); }
 /* Lemon surfaces always carry ink text. */
-:root[data-theme] .btn.mega,
-:root[data-theme] .btn.primary.mega,
-:root[data-theme] .btn.mega:is(:hover, :focus-visible) { color: var(--ink-c); }
-:root[data-theme] .btn.mega svg { color: var(--ink-c); fill: currentColor; }
 /* Games fix (AUDIT-GAMES #3): Truth or Bluff's selected topics are ink on lilac — lemon stays the "now" colour. */
 :root[data-theme] .tf-topics .chip.on { background: var(--lilac); color: var(--ink-c); border-color: var(--ink-c); }
 /* "New", "Hot", "New this week": a lemon chip with ink text, never yellow text on white. */
 :root[data-theme] :is(.new-chip, .hot-chip, .play-card .new-chip, .game-card .new-chip) { background: var(--lemon); color: var(--ink-c); border: 2px solid var(--ink-c); border-radius: 999px; padding: 1px 9px; font-weight: 800; text-shadow: none; }
 :root[data-theme] .play-hero small { color: var(--purple); font-weight: 800; }
 :root[data-theme] .drill-row .n, :root[data-theme] .today-list .n { color: var(--ink-c); background: var(--lemon); border-radius: 999px; padding: 0 8px; }
-:root[data-theme] .btn.mega { color: var(--ink-c) !important; }
 :root[data-theme] .drills-screen span.n:not(:empty) { color: var(--ink); }
 :root[data-theme] .daily-date { color: var(--ink-dim); }
 :root[data-theme] .pt-tile.pt-all { color: var(--ink); }

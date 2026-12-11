@@ -3332,7 +3332,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             </p>
           )}
           <button
-            className="btn mega primary"
+            className="btn primary take-btn take-btn-lg"
             autoFocus
             // review 28a65dab nit: an Enter held on the previous screen ("Practise A♭") repeats into this focused
             // button — only a fresh press starts
@@ -3485,7 +3485,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {ownEl}
         <span className="coach-meta">{stepTx}</span>
         {/* design review 2026-12-10: the "Back to …" chip and the axis jump side by side on one row (small chrome chips,
-            never the mega exercise buttons), the Back chip gives way, the jump stays whole. 2026-12-11 screenshot review:
+            never the big take buttons), the Back chip gives way, the jump stays whole. 2026-12-11 screenshot review:
             only between takes (a disabled jump during the count-in and the take read as an empty dark card), and on the
             buttons' row (start side; the buttons keep the end side) */}
         {(backEl || jumpEl) && (switchOk || !cStarted) && (

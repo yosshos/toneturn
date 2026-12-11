@@ -146,7 +146,7 @@ export function BingoCard({ lang, card, called, onClaim, marks: controlled, onMa
         ) : (
           <>
             {falseMsg ? <p className="bingo-msg warn">{tx(T.falseClaim)}</p> : <p className="field-hint">{tx(T.hint)}</p>}
-            <button className={`btn mega bingo-btn ${hasLine && !locked ? 'ready' : ''}`} onClick={claim} disabled={!hasLine || locked} data-bingo="1">
+            <button className={`btn primary take-btn take-btn-lg bingo-btn ${hasLine && !locked ? 'ready' : ''}`} onClick={claim} disabled={!hasLine || locked} data-bingo="1">
               {locked ? (
                 <>
                   {tx(T.wait)} <bdi dir="ltr">{secsLeft}</bdi>

@@ -60,7 +60,7 @@ export function ElementsGallery() {
           <Toni state="celebrating" size={120} />
           <TempoBest bpm={132} prev={120} prevLabel={el('prevBest', lang)} />
           <h1>{el('newBest', lang)}</h1>
-          <button className="btn mega">{el('share', lang)}</button>
+          <button className="btn primary">{el('share', lang)}</button>
         </section>
       )}
       {part === 'instruments' && (

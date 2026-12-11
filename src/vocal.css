@@ -257,7 +257,7 @@
   gap: 10px;
   margin-top: 12px;
 }
-.vocal-actions .btn.mega {
+:root:root .vocal-actions .btn.take-btn {
   flex: 1 1 200px;
 }
 .range-now {

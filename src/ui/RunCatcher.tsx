@@ -2,6 +2,7 @@
 // one vowel; each note's cell lights as its time comes (the now-cue). A clean catch (≥ 75 % of the notes in the 60 ¢
 // band) raises the tempo 10 %; under half costs a life. Engine: src/engine/runCatcher.ts.
 
+import { TakeButton } from './TakeButton';
 import { IsoMix } from './Iso';
 import '../advgames.css';
 import '../newgames.css';
@@ -233,7 +234,7 @@ export function RunCatcher({ lang, settings, saved, onSave, onExit, onResult, be
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)} data-ng-start>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)} data-ng-start>
                 {tx(TX.cont, lang)} · {tx(TX.take, lang)} <span dir="ltr">{resumable.takes.length + 1}</span>
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -241,7 +242,7 @@ export function RunCatcher({ lang, settings, saved, onSave, onExit, onResult, be
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-ng-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
               {tx(TX.start, lang)}
             </button>
           )}
@@ -308,12 +309,10 @@ export function RunCatcher({ lang, settings, saved, onSave, onExit, onResult, be
           {phase === 'sing' && armAt > 0 && <InputWatchdog lang={lang} mode="mic" arm={{ start: armAt, due: armAt }} />}
           <div className="g2-col">
             {phase === 'ready' && (
-              <button className="btn primary mega" onClick={() => void take()} data-rc-go>
-                {tx(TX.go, lang)}
-              </button>
+              <TakeButton state={{ k: 'play' }} lang={lang} label={tx(TX.go, lang)} onClick={() => void take()} data-rc-go />
             )}
             {phase === 'review' && (
-              <button className="btn primary mega" onClick={() => (done ? setPhase('over') : (setMarks(null), setLastPct(null), setPhase('ready')))} data-ng-next>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => (done ? setPhase('over') : (setMarks(null), setLastPct(null), setPhase('ready')))} data-ng-next>
                 {done ? tx(TX.finish, lang) : tx(TX.next, lang)}
               </button>
             )}

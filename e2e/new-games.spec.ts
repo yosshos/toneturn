@@ -52,7 +52,7 @@ const measure = (page: Page) =>
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
     const se = document.scrollingElement!;
-    const btns = [...document.querySelectorAll('main .btn.mega, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
+    const btns = [...document.querySelectorAll('main .btn.take-btn, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
@@ -127,7 +127,7 @@ const GAMES: Game[] = [
           await page.locator('main[data-phase="review"], [data-result-card]').first().waitFor({ timeout: 40_000 });
           continue;
         }
-        const next = page.locator('main[data-phase="review"] .btn.mega');
+        const next = page.locator('main[data-phase="review"] .btn.take-btn');
         if (await next.count()) await next.click();
         await page.waitForTimeout(300);
       }
@@ -198,7 +198,7 @@ for (const lang of ['en', 'he'] as const)
         if (l.length) bad.push(`setup latin: ${l.join(' | ')}`);
       }
       await shot(page, `${g.route}-${lang}-1setup`);
-      await page.locator('main .btn.mega:visible').last().click();
+      await page.locator('main .btn.take-btn:visible').last().click();
       await page.waitForTimeout(1500);
       const s2 = await measure(page);
       if (s2.over > 4 || s2.side > 1) bad.push(`play: over ${s2.over}, side ${s2.side}`);
@@ -245,7 +245,7 @@ for (const lang of ['en', 'he'] as const)
         { route, tier },
       );
       await open(page, lang, route, 'jazz');
-      const cont = page.locator('main .g2-col .btn.mega');
+      const cont = page.locator('main .g2-col .btn.take-btn');
       expect(await cont.count(), 'resume button').toBeGreaterThan(0);
       await cont.first().click();
       await page.waitForTimeout(1200);

@@ -179,7 +179,7 @@
   background: var(--bg);
 }
 /* Text on the accent is light (indigo accent), not the dark text the neon mint needed. */
-:root[data-theme='light'] :is(.btn.primary, .btn.mega, .rr-icon.rr-go, .wk-steps li.now .wk-n) {
+:root[data-theme='light'] :is(.btn.primary, .rr-icon.rr-go, .wk-steps li.now .wk-n) {
   color: #ffffff;
 }
 /* Selected chips, segments and switches: the accent with white text (they used light-on-dark ink). */
@@ -233,8 +233,7 @@
   background: #ffffff;
   color: var(--ink);
 }
-:root[data-theme='light'] .btn.primary,
-:root[data-theme='light'] .btn.mega {
+:root[data-theme='light'] .btn.primary {
   background: var(--mint);
   border-color: transparent;
 }
@@ -301,16 +300,9 @@
   transform: none;
   opacity: 0.85;
 }
-:root:is([data-theme='calm'], [data-theme='studio'], [data-theme='oled'], [data-theme='contrast']) :is(.btn.primary, .btn.mega) {
+:root:is([data-theme='calm'], [data-theme='studio'], [data-theme='oled'], [data-theme='contrast']) .btn.primary {
   border-color: transparent;
   color: #0f1416;
-}
-:root:is([data-theme='calm'], [data-theme='studio'], [data-theme='light'], [data-theme='oled'], [data-theme='contrast']) main:not(.lesson) .btn.mega {
-  min-height: 52px;
-  font-size: 1.1rem;
-  font-family: var(--font);
-  font-weight: 700;
-  border-radius: 14px;
 }
 :root:is([data-theme='calm'], [data-theme='studio'], [data-theme='light'], [data-theme='oled'], [data-theme='contrast']) .icon-btn {
   background: transparent;

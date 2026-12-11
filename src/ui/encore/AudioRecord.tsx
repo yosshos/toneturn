@@ -207,7 +207,7 @@ export function AudioRecordMode({ lang, head, inst, onMidi }: { lang: Lang; head
         </label>
       </div>
       <div className="enc-foot">
-        <button className="btn mega enc-full" onClick={() => void finish()} disabled={state !== 'listening'} data-rec-stop="1">
+        <button className="btn primary take-btn take-btn-lg enc-full" onClick={() => void finish()} disabled={state !== 'listening'} data-rec-stop="1">
           <span className="enc-stop" aria-hidden="true" />
           {he ? 'לעצור' : 'Stop'}
         </button>

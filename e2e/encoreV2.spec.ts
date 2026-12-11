@@ -180,7 +180,7 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await expect(page.locator('[data-run-stage="tempo"]')).toBeVisible();
     await check(page, lang, 'voice-run-tempo');
     await page.evaluate(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'clean'));
-    await page.locator('.drill-take button.btn.mega, .drill-take .btn.primary').first().click();
+    await page.locator('.drill-take button.btn.take-btn, .drill-take .btn.primary').first().click();
     await expect(page.locator('[data-review]')).toBeVisible({ timeout: 30_000 });
     await check(page, lang, 'voice-after-take');
     // the take was saved with the voice's item id (its own 12-key map)
@@ -210,7 +210,7 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await expect(page.locator('[data-run-stage="tempo"]')).toBeVisible();
     await check(page, lang, 'guitar-run-tempo');
     await page.evaluate(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'clean'));
-    await page.locator('.drill-take button.btn.mega, .drill-take .btn.primary').first().click();
+    await page.locator('.drill-take button.btn.take-btn, .drill-take .btn.primary').first().click();
     await expect(page.locator('[data-review]')).toBeVisible({ timeout: 30_000 });
     await check(page, lang, 'guitar-after-take');
     await page.locator('.enc-head .icon-btn').first().click();

@@ -176,7 +176,7 @@ export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDee
             {lesson.title[lang]}
           </p>
           <p className="mini-takeaway">{lesson.takeaway[lang]}</p>
-          <button className="btn mega" data-mini-go="1" onClick={() => (clearSlot(slotKey), onFinish(true))}>
+          <button className="btn primary take-btn take-btn-lg" data-mini-go="1" onClick={() => (clearSlot(slotKey), onFinish(true))}>
             {t.miniPractise} <Icon k="fwd" />
           </button>
           {canDeep && (

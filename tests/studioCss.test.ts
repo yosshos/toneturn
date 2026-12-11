@@ -83,7 +83,7 @@ describe('studio.css', () => {
     expect(disabled.some((r) => /border:\s*0/.test(r.body) && /border-style:\s*solid/.test(r.body))).toBe(true);
   });
 
-  it('keeps the hard shadow for the main action only (the lemon mega button)', () => {
+  it('keeps the hard shadow for the tap pads and play marks only (the yellow mega button is retired)', () => {
     const hard = all.filter((r) => /box-shadow:\s*0 3px 0 var\(--st-cta-edge\)/.test(r.body));
     expect(hard.length).toBeGreaterThan(0);
     for (const r of hard) expect(r.sel, r.sel).toMatch(/\.btn\.mega|\.bu-btn|\.tap-pad|\.mt-play|\.ex-play/);

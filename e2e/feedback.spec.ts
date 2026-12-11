@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // demand) — and an exercise cut off by a reload (the phone closing the tab) opens again where it stood.
 test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.locator('.streak-celebrate, [data-streak-sheet]'), async () => {
-    await page.locator('.streak-celebrate .btn.mega, [data-streak-continue]').first().click();
+    await page.locator('.streak-celebrate .btn.primary, [data-streak-continue]').first().click();
   });
 });
 

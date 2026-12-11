@@ -271,7 +271,7 @@ function FindPanel({ lang, learned, library, inst, dayKey, opts, seed, onSeed, o
         </p>
       )}
       {running ? (
-        <button className="btn primary mega ev-there" onPointerDown={tap} data-ev-there="1">
+        <button className="btn primary take-btn take-btn-lg ev-there" onPointerDown={tap} data-ev-there="1">
           {tx.there}
         </button>
       ) : (

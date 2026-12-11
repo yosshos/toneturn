@@ -32,13 +32,13 @@ for (const [w, h] of [
       for (const lv of TIME)
         test(`voice 2 time level ${lv} runs and fits one screen (${lang})`, async ({ page }) => {
           await page.goto(`/?sim=1&unlock=all&lang=${lang}&vlevel=${lv}#/vocal`);
-          const play = page.locator('.mini-gate .btn.mega, .gate-play, [data-gate-play]').first();
+          const play = page.locator('.mini-gate .btn.take-btn, .gate-play, [data-gate-play]').first();
           if (await play.isVisible({ timeout: 8000 }).catch(() => false)) await play.click();
-          const sing = page.locator('.vtimed .btn.mega').first();
+          const sing = page.locator('.vtimed .btn.take-btn').first();
           await expect(sing).toBeVisible({ timeout: 60_000 });
           expect(await problems(page), 'ready screen').toEqual([]);
           await sing.click();
-          const stop = '.vtimed .btn.mega.ghost';
+          const stop = '.vtimed .btn.take-btn.take-btn-stop';
           await expect(page.locator(stop).first()).toBeVisible({ timeout: 30_000 });
           expect(await problems(page, stop), 'during the take').toEqual([]);
           await expect(page.locator('.vt-result')).toBeVisible({ timeout: 90_000 });
@@ -48,13 +48,13 @@ for (const [w, h] of [
       for (const lv of HARMONY)
         test(`voice 2 harmony level ${lv} runs and fits one screen (${lang})`, async ({ page }) => {
           await page.goto(`/?sim=1&unlock=all&lang=${lang}&vlevel=${lv}#/vocal`);
-          const play = page.locator('.mini-gate .btn.mega, .gate-play, [data-gate-play]').first();
+          const play = page.locator('.mini-gate .btn.take-btn, .gate-play, [data-gate-play]').first();
           if (await play.isVisible({ timeout: 8000 }).catch(() => false)) await play.click();
-          const sing = page.locator('.vocal-actions .btn.mega').first();
+          const sing = page.locator('.vocal-actions .btn.take-btn').first();
           await expect(sing).toBeVisible({ timeout: 60_000 });
           expect(await problems(page), 'ready screen').toEqual([]);
           await sing.click();
-          const stop = '.vocal-actions .btn.mega.ghost';
+          const stop = '.vocal-actions .btn.take-btn.take-btn-stop';
           await expect(page.locator(stop).first()).toBeVisible({ timeout: 30_000 });
           expect(await problems(page, stop), 'during the take').toEqual([]);
           await expect(page.locator('.take-card')).toBeVisible({ timeout: 90_000 });

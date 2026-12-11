@@ -120,7 +120,7 @@ for (const lang of ['he', 'en'] as const) {
       await open(page, lang);
       await saveRun(page, { v: 1, game: 'mirror', seed: 11, level, i: 0, lives: 3, right: 0, wrong: 0, score: 0, streak: 0, bestStreak: 0 });
       await open(page, lang);
-      await page.locator('main[data-game="mirror"] .btn.primary.mega').first().click();
+      await page.locator('main[data-game="mirror"] .btn.primary.take-btn').first().click();
       await expect(page.locator('main[data-game="mirror"][data-phase="play"]')).toBeVisible();
       await expect(page.locator('[data-mg-choice]')).toHaveCount(4);
       await page.waitForTimeout(400);

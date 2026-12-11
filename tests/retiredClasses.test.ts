@@ -79,3 +79,21 @@ describe('retired chrome classes (SPEC-DESIGN-PASS §4, step 2 crawl)', () => {
     expect(over).toEqual([]);
   });
 });
+
+// 2026-12-11 (owner: the yellow button is "ugly and unrelated to the app's look"): the old `btn mega` is retired on every
+// screen, exercises and games included — their main actions wear the take card (TakeButton / .btn.take-btn), app chrome
+// the plain .btn.primary — and no stylesheet styles it any more.
+describe('the yellow mega button is retired everywhere', () => {
+  it('no screen uses it', () => {
+    const left = walk(UI).flatMap((f) => {
+      const src = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+      return (src.match(MEGA) ?? []).length ? [relative(ROOT, f)] : [];
+    });
+    expect(left).toEqual([]);
+  });
+  it('no stylesheet styles it', () => {
+    const SRC = join(ROOT, 'src');
+    const left = readdirSync(SRC).filter((n) => n.endsWith('.css')).filter((n) => /\.mega\b/.test(readFileSync(join(SRC, n), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')));
+    expect(left).toEqual([]);
+  });
+});

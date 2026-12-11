@@ -224,7 +224,7 @@ export function SingInterval({ lang, settings, saved, onSave, onExit, onResult, 
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => void begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => void begin(true)}>
                 {tx(TX.cont, lang)} · <span dir="ltr">{Math.ceil(resumable.timeLeftMs / 1000)}s</span>
               </button>
               <button className="btn ghost" onClick={() => void begin(false)}>
@@ -232,7 +232,7 @@ export function SingInterval({ lang, settings, saved, onSave, onExit, onResult, 
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => void begin(false)} data-si-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => void begin(false)} data-si-start>
               {tx(TX.start, lang)}
             </button>
           )}

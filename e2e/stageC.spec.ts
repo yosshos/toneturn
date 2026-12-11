@@ -88,7 +88,7 @@ for (const lang of ['en', 'he'] as const) {
     for (const lv of VOICE) {
       await page.goto('about:blank');
       await page.goto(`/?sim=1&unlock=all&lang=${lang}&vlevel=${lv}#/vocal`);
-      const play = page.locator('.mini-gate .btn.mega, .gate-play, [data-gate-play]').first();
+      const play = page.locator('.mini-gate .btn.take-btn, .gate-play, [data-gate-play]').first();
       if (await play.isVisible({ timeout: 8000 }).catch(() => false)) await play.click();
       await page.waitForTimeout(2500);
       const p = await problems(page);

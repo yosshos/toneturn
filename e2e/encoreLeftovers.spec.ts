@@ -108,7 +108,7 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await expect(page.locator('[data-run-stage="tempo"]')).toBeVisible();
     await check(page, lang, 'run-pickup');
     await page.evaluate(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'clean'));
-    await page.locator('.drill-take button.btn.mega, .drill-take .btn.primary').first().click();
+    await page.locator('.drill-take button.btn.take-btn, .drill-take .btn.primary').first().click();
     await expect(page.locator('[data-review]')).toBeVisible();
     await check(page, lang, 'after-pickup');
   });

@@ -226,7 +226,7 @@ export function ChangesCrossword({ lang, settings, saved, onSave, onExit, onResu
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {tx.cont(resumable.credits.length + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -234,7 +234,7 @@ export function ChangesCrossword({ lang, settings, saved, onSave, onExit, onResu
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-ng-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
               {tx.start}
             </button>
           )}
@@ -320,11 +320,11 @@ export function ChangesCrossword({ lang, settings, saved, onSave, onExit, onResu
       )}
       <WhyLine key={`${run.credits.length}-${stage}`} lang={lang} ok={done ? last!.credit >= 0.999 : stage === 'fix' ? false : null} line={line} why={done && last!.credit < 0.999 ? cwWhy(p, last!.grade, lang) : null} />
       {done ? (
-        <button className="btn primary mega" onClick={after} data-cw-next>
+        <button className="btn primary take-btn take-btn-lg" onClick={after} data-cw-next>
           {cwOver(run) ? tx.finish : tx.next}
         </button>
       ) : (
-        <button className="btn primary mega" onClick={check} disabled={!cwFilled(p, cells)} data-cw-check>
+        <button className="btn primary take-btn take-btn-lg" onClick={check} disabled={!cwFilled(p, cells)} data-cw-check>
           {stage === 'fix' ? tx.checkFix : tx.check}
         </button>
       )}

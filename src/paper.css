@@ -160,8 +160,8 @@
 :root[data-theme='light'] :is(.tabbar, .side-nav, .pp-on-dark) {
   --cl: #1e1033;
 }
-/* the lemon "now" buttons (both themes) and lemon chips in the dark theme: purple paper, the deep rose accent */
-:root[data-theme] :is(.btn.mega, .pp-on-lemon, .ex-play) {
+/* the lemon "now" marks (both themes) and lemon chips in the dark theme: purple paper, the deep rose accent */
+:root[data-theme] :is(.pp-on-lemon, .ex-play) {
   --cs: #6d28d9;
   --ce: #3b1a7a;
   --ca: #c42a62;
@@ -169,7 +169,7 @@
   --cl: var(--lemon);
 }
 /* purple fills (the primary button in light): white paper, lilac edge */
-:root[data-theme='light'] :is(.btn.primary:not(.mega), .pp-on-purple) {
+:root[data-theme='light'] :is(.btn.primary, .pp-on-purple) {
   --cs: #ffffff;
   --ce: #b9a3e8;
   --ca: #ffb3d4;
@@ -177,7 +177,7 @@
   --cl: var(--accent);
 }
 /* lilac fills (the primary button in dark): deep purple paper */
-:root[data-theme='dark'] .btn.primary:not(.mega) {
+:root[data-theme='dark'] .btn.primary {
   --cs: #4a1d9a;
   --ce: #1e1033;
   --ca: #8e2050;
@@ -192,9 +192,6 @@
   --ca: initial;
   --cae: initial;
   --cl: initial;
-}
-:root[data-theme] .btn.mega svg.pp-chrome {
-  fill: none;
 }
 /* back / forward mirror in Hebrew (flip-rtl), except inside a left-to-right island (pagers, number strips) */
 [dir='ltr'] .ico.flip-rtl {

@@ -152,7 +152,7 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await page.locator('[data-rubato-skip]').click();
     await expect(page.locator('[data-run-stage="tempo"]')).toBeVisible();
     await page.evaluate(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'clean'));
-    await page.locator('.drill-take button.btn.mega, .drill-take .btn.primary').first().click();
+    await page.locator('.drill-take button.btn.take-btn, .drill-take .btn.primary').first().click();
     await expect(page.locator('[data-review]')).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(800);
 

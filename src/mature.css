@@ -5,17 +5,6 @@
    measured type, calm motion. Exercises included — their colour is a tint, not a toy. */
 
 /* ---------------------------------------------------------------- buttons */
-:root:not([data-theme='violet']) .btn.mega {
-  min-height: 52px;
-  font-size: 1.08rem;
-  font-weight: 650;
-  border-radius: 12px;
-  background: var(--mint);
-  color: #0c2219;
-  box-shadow: none;
-  letter-spacing: 0;
-}
-:root:not([data-theme='violet']) .btn.mega:active { transform: scale(0.985); box-shadow: none; }
 :root:not([data-theme='violet']) .btn.primary { box-shadow: none; }
 
 /* ---------------------------------------------------------------- answer pads (exercises) */

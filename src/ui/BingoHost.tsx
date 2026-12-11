@@ -111,7 +111,7 @@ export function BingoHost({ lang, game, called, onCall, winners = [], onEnd, sou
       </div>
 
       <div className="bingo-host-actions">
-        <button className="btn mega" onClick={next} disabled={done || playing} data-bingo-next="1">
+        <button className="btn primary take-btn take-btn-lg" onClick={next} disabled={done || playing} data-bingo-next="1">
           <Icon k="play" /> {called === 0 ? tx(T.first) : tx(T.next)}
         </button>
         {cur >= 0 && (

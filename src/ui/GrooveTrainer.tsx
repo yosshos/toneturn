@@ -324,11 +324,11 @@ export function GrooveTrainerScreen({ settings, onBack, tier: tierInfo, onResult
         )}
       </button>
       {running ? (
-        <button className="btn mega" onClick={stop}>
+        <button className="btn primary take-btn take-btn-lg" onClick={stop}>
           <Icon k="stop" /> {tx.stop}
         </button>
       ) : (
-        <button className="btn mega" onClick={() => void (mode === 'fade' ? runFade() : mode === 'pocket' ? runPocket() : mode === 'level' ? runLevel() : runSwingTap())} data-groove-start="1">
+        <button className="btn primary take-btn take-btn-lg" onClick={() => void (mode === 'fade' ? runFade() : mode === 'pocket' ? runPocket() : mode === 'level' ? runLevel() : runSwingTap())} data-groove-start="1">
           <Icon k="play" /> {tx.start}
         </button>
       )}

@@ -32,7 +32,7 @@ for (const theme of ['light', 'dark'] as const) {
     await seed(page, theme);
     await page.goto('/?sim=1&unlock=all&lang=en#/rush-chord');
     await page.getByRole('radio', { name: 'Keys', exact: true }).first().click();
-    await page.locator('main .btn.primary, main .btn.mega').first().click();
+    await page.locator('main .btn.primary, main .btn.take-btn').first().click();
     const pad = page.locator('.rush-pic .keys-pad');
     await expect(pad).toBeVisible();
     // The chord sounds: keys pictures get the Play-again button (and are auto-played).

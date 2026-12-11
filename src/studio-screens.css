@@ -1307,20 +1307,6 @@
   padding: 8px 12px;
   font: 400 0.82rem/1.35 var(--font);
 }
-:root:root .drill-run .drill-take > .btn.mega,
-:root:root .drill-run .drill-take.rubato > .btn.mega {
-  position: sticky;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  z-index: 5;
-  width: 100%;
-  min-height: 52px;
-  border-radius: 16px;
-  border: 1.5px solid var(--ink-c);
-  background: var(--lemon);
-  color: var(--ink-c);
-  box-shadow: 0 3px 0 var(--ink-c);
-  font: 700 1.05rem/1.2 var(--font);
-}
 
 /* ================================================================ 6. Progress and Community: segmented tabs, quiet cards */
 :root:root .progress-tabs .ps-seg,

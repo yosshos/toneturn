@@ -46,7 +46,7 @@ const measure = (page: Page) =>
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
     const se = document.scrollingElement!;
-    const btns = [...document.querySelectorAll('main .btn.mega, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
+    const btns = [...document.querySelectorAll('main .btn.take-btn, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
@@ -85,7 +85,7 @@ test('tonnetz (he): setup and play fit one phone screen, a round at par reaches 
   // the last round of a two-move run (p): the target named and shown
   await saveRun(page, { v: 1, game: 'tonnetz', seed: 7, level: 2, i: 5, moves: [], right: 3, wrong: 2, score: 60 });
   await open(page, 'he', 'tonnetz');
-  await page.locator('main .g2-col .btn.mega').first().click();
+  await page.locator('main .g2-col .btn.take-btn').first().click();
   await expect(page.locator('main[data-game="tonnetz"][data-phase="play"]')).toBeVisible();
   await page.waitForTimeout(800);
   await check(page, 'play', bad);

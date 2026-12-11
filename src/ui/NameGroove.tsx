@@ -138,7 +138,7 @@ export function NameGroove({ lang, settings, saved, onSave, onExit, onResult, be
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {tx(TX.cont, lang)} · {tx(TX.round, lang)} {resumable.answers.length + 1}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -146,7 +146,7 @@ export function NameGroove({ lang, settings, saved, onSave, onExit, onResult, be
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-namegroove-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-namegroove-start>
               {tx(TX.start, lang)}
             </button>
           )}
