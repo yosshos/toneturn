@@ -11,7 +11,9 @@ test.beforeEach(async ({ page }) => {
 
 // Voice flows run in the labelled simulator (scripted answers: right, wrong, then right…).
 test.describe('placement, Skill Map, review, weekly puzzle', () => {
-  test.setTimeout(900_000);
+  // (2026-12-11: the placement walk takes about a minute since the remaining sections are left out whole; it took over
+  // 15 minutes question by question)
+  test.setTimeout(300_000);
 
   test('placement adapts, then the Skill Map shows measured skills and a recommendation; review appears', async ({ page }) => {
     await page.goto('/?sim=1');
@@ -41,23 +43,46 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
     await expect(page.locator('.topic-strip .ts.done').first()).toBeVisible({ timeout: 120_000 });
     // The meter at the side follows the climb.
     await expect(page.locator('.placement-meter')).toBeVisible();
-    // The rest: skip through (the simulator's scripted voice does not speak every new answer type).
+    // The rest (the simulator's scripted voice does not speak every new answer type). One section is skipped question by
+    // question ("Skip": the staircase moves on), Absolute pitch with "Skip this section" (left out, not measured), and every
+    // other section the same way. Until 2026-12-11 every section was skipped question by question: over 15 minutes.
     const done = page.getByRole('heading', { name: 'Lesson complete' });
-    // "Skip this section" leaves a whole section out (not measured): try it on Absolute pitch.
     let skippedSection = false;
+    let itemSkipped: string | null = null;
+    let itemSkips = 0;
     for (const end = Date.now() + 480_000; Date.now() < end && !(await done.isVisible()); ) {
-      const now = await page.locator('.topic-strip .ts.now').getAttribute('data-skill').catch(() => null);
+      // (no wait: between sections, and once the last one is left out, there is no current section)
+      const now = await page.locator('.topic-strip .ts.now').first().getAttribute('data-skill', { timeout: 300 }).catch(() => null);
+      if (!now) {
+        await page.waitForTimeout(200);
+        continue;
+      }
       if (now === 'absolute' && !skippedSection) {
         await page.getByRole('button', { name: /Skip this section/ }).click();
         skippedSection = true;
         await expect(page.locator('.topic-strip .ts.skipped[data-skill="absolute"]')).toBeVisible();
         continue;
       }
-      const skip = page.getByRole('button', { name: 'Skip', exact: true });
-      if (await skip.isVisible().catch(() => false)) await skip.click().catch(() => {});
-      await page.waitForTimeout(400);
+      if (now !== 'absolute' && (itemSkipped === null || itemSkipped === now)) {
+        itemSkipped = now;
+        const skip = page.getByRole('button', { name: 'Skip', exact: true });
+        if (await skip.isVisible().catch(() => false)) {
+          await skip.click().catch(() => {});
+          itemSkips++;
+        }
+        await page.waitForTimeout(400);
+        continue;
+      }
+      const sec = page.getByRole('button', { name: /Skip this section/ });
+      if (await sec.isVisible().catch(() => false)) {
+        await sec.click().catch(() => {});
+        await expect(page.locator(`.topic-strip .ts[data-skill="${now}"]`)).not.toHaveClass(/\bnow\b/, { timeout: 10_000 }).catch(() => {});
+      } else await page.waitForTimeout(200);
     }
     expect(skippedSection).toBe(true);
+    // the question-by-question section ended by itself (the staircase stops after its misses), not by a section skip
+    expect(itemSkips).toBeGreaterThan(1);
+    await expect(page.locator(`.topic-strip .ts.skipped[data-skill="${itemSkipped}"]`)).toHaveCount(0);
     await expect(done).toBeVisible({ timeout: 60_000 });
     expect(await page.locator('.recap-row').count()).toBeGreaterThanOrEqual(11);
     await page.getByRole('button', { name: /See my Skill Map/ }).click();
