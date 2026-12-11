@@ -1,5 +1,5 @@
 // The design pass's one component set (docs/SPEC-DESIGN-PASS.md §4.1–4.7, 4.10). Every chrome screen uses these; the
-// retired classes (set-card, pt-card, ov-card, ps-tile, pgt-tile, diag-card, ss-ic, mega outside exercises) are swept
+// retired classes (set-card, pt-card, ov-card, ps-tile, pgt-tile, diag-card, ss-ic, the retired yellow mega button) are swept
 // by tests/retiredClasses.test.ts. Styles live in src/kit.css (classes `k-*`), on the chrome's tokens.
 
 import { isTypingTarget } from '../typingTarget';

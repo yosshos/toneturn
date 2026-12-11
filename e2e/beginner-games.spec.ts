@@ -54,7 +54,7 @@ const measure = (page: Page) =>
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
     const se = document.scrollingElement!;
-    const btns = [...document.querySelectorAll('main .btn.mega, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
+    const btns = [...document.querySelectorAll('main .btn.take-btn, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
@@ -187,7 +187,7 @@ for (const lang of ['en', 'he'] as const)
         { route, lv },
       );
       await open(page, lang, route);
-      const cont = page.locator('main .g2-col .btn.mega');
+      const cont = page.locator('main .g2-col .btn.take-btn');
       expect(await cont.count(), 'resume button').toBeGreaterThan(0);
       await expect(cont.first()).toContainText('3');
       await cont.first().click();

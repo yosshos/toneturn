@@ -251,7 +251,7 @@ export function HoldTheNote({ lang, settings, saved, onSave, onExit, onResult, b
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {tx.cont(resumable.i + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -259,7 +259,7 @@ export function HoldTheNote({ lang, settings, saved, onSave, onExit, onResult, b
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-ng-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
               {tx.start}
             </button>
           )}
@@ -366,7 +366,7 @@ export function HoldTheNote({ lang, settings, saved, onSave, onExit, onResult, b
       )}
       <WhyLine key={`${run.i}-${phase}`} lang={lang} ok={verdict ? verdict.ok : null} line={verdict ? <IsoMix text={verdict.text} /> : ''} why={verdict && !verdict.ok && shownQ.kind !== 'ways' ? holdWhy(shownQ, lang) : null} />
       {answered && !verdict?.ok && (
-        <button className="btn primary mega" onClick={next} data-hn-next>
+        <button className="btn primary take-btn take-btn-lg" onClick={next} data-hn-next>
           {holdOver(run) ? tx.finish : tx.next}
         </button>
       )}

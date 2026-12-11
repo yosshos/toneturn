@@ -3,6 +3,7 @@
 // between, every note on the grid. Three takes per run; the engine is src/engine/bhInTime.ts. MIDI keyboards are
 // measured; the on-screen keys are for practice (detail.input = 'touch'). Keys and bars stay physical LTR.
 
+import { TakeButton } from './TakeButton';
 import { IsoMix } from './Iso';
 import '../bhtime.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -283,7 +284,7 @@ export function BhInTime({ lang, settings, saved, onSave, onExit, onResult, best
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {tx.cont(resumable.takes.length + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -291,7 +292,7 @@ export function BhInTime({ lang, settings, saved, onSave, onExit, onResult, best
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-bh-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-bh-start>
               {tx.play}
             </button>
           )}
@@ -338,16 +339,14 @@ export function BhInTime({ lang, settings, saved, onSave, onExit, onResult, best
                 <b dir="ltr">{grade.meanOffsetMs === null ? '—' : Math.abs(grade.meanOffsetMs) <= 10 ? tx.onTime : `${Math.abs(grade.meanOffsetMs)} ms ${grade.meanOffsetMs < 0 ? tx.early : tx.late}`}</b>
               </p>
               {run.input === 'touch' && <p className="g2-dim">{tx.practice}</p>}
-              <button className="btn primary mega" onClick={afterReview} data-bh-next>
+              <button className="btn primary take-btn take-btn-lg" onClick={afterReview} data-bh-next>
                 {run.takes.length < TAKES ? tx.next : tx.results}
               </button>
             </section>
           )}
 
           {phase === 'ready' && (
-            <button className="btn primary mega" onClick={() => void playTake()} data-bh-play>
-              {tx.play} · {tx.take} {takeNo}
-            </button>
+            <TakeButton state={{ k: 'play' }} lang={lang} label={<>{tx.play} · {tx.take} {takeNo}</>} onClick={() => void playTake()} data-bh-play />
           )}
 
           {phase !== 'review' && <Keys lo={LOW} hi={HIGH - 1} lit={lastKey} onKey={tapKey} label={tx.keys} />}

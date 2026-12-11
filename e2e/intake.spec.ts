@@ -9,7 +9,7 @@ test.describe('intake questionnaire', () => {
     await page.goto('/?sim=1&intake=1&lang=he');
     await expect(page.locator('main.intake[data-step="hello"]')).toBeVisible();
     await page.screenshot({ path: 'test-results/intake-1-hello.png' });
-    await page.locator('.intake .btn.mega').click();
+    await page.locator('.intake .btn.primary').click();
     // music · singing · theory · reading: the first answer of each (a curious listener)
     for (const step of ['music', 'singing', 'theory', 'reading']) {
       await expect(page.locator(`main.intake[data-step="${step}"]`)).toBeVisible();
@@ -18,7 +18,7 @@ test.describe('intake questionnaire', () => {
     }
     await expect(page.locator('main.intake[data-step="plays"]')).toBeVisible();
     await page.locator('[data-play="none"]').click();
-    await page.locator('.intake .btn.mega').click();
+    await page.locator('.intake .btn.primary').click();
     // 0.38: the goal shapes the path (spec AF D2)
     await expect(page.locator('main.intake[data-step="goal"]')).toBeVisible();
     await page.locator('.intake-opt[data-goal="general"]').click();
@@ -29,12 +29,12 @@ test.describe('intake questionnaire', () => {
     await expect(page.locator('[data-area="time"] .rank-n')).toHaveText('1');
     await expect(page.locator('[data-area="voice"] .rank-n')).toHaveText('5');
     await page.screenshot({ path: 'test-results/intake-3-rank.png' });
-    await page.locator('.intake-row .btn.mega').click();
+    await page.locator('.intake-row .btn.primary').click();
     // Extras and ways of answering: packs and modes only — topics cannot be left out (owner 2026-12-03)
     await expect(page.locator('main.intake[data-step="leave"]')).toBeVisible();
     await expect(page.locator('main.intake[data-step="leave"] [data-area]')).toHaveCount(0);
     await page.screenshot({ path: 'test-results/intake-3b-leave.png' });
-    await page.locator('main.intake[data-step="leave"] .btn.mega').click();
+    await page.locator('main.intake[data-step="leave"] .btn.primary').click();
     await page.locator('.intake-opt[data-v="learn"]').click();
     // minutes a day with days a week above them (SPEC-PRACTICE-SESSION §7): 4 days × 20 min
     await page.locator('.intake-days [data-days="4"]').click();

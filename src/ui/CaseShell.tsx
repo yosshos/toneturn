@@ -193,7 +193,7 @@ export function CaseShell<G extends string>({ cfg, lang, settings, saved, onSave
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)} data-ng-start>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)} data-ng-start>
                 {tx(TX.cont, lang)} · {tx(TX.caseN, lang)} <span dir="ltr">{resumable.i + 1}</span>
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -201,7 +201,7 @@ export function CaseShell<G extends string>({ cfg, lang, settings, saved, onSave
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-ng-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
               {tx(TX.start, lang)}
             </button>
           )}
@@ -248,7 +248,7 @@ export function CaseShell<G extends string>({ cfg, lang, settings, saved, onSave
               </details>
             )}
             {verdict && (
-              <button className="btn primary mega" onClick={next} data-ng-next>
+              <button className="btn primary take-btn take-btn-lg" onClick={next} data-ng-next>
                 {run.over ? tx(TX.finish, lang) : tx(TX.next, lang)}
               </button>
             )}

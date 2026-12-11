@@ -154,7 +154,7 @@ export function DroneScreen({ t, settings, onBack }: { t: Strings; settings: Set
           {err}
         </p>
       )}
-      <button className={`btn mega ${on ? 'ghost' : 'primary'}`} onClick={() => (on ? stop() : void start())}>
+      <button className={`btn take-btn take-btn-lg ${on ? 'take-btn-stop' : 'primary'}`} onClick={() => (on ? stop() : void start())}>
         {on ? t.stop : t.startDrone}
       </button>
     </main>

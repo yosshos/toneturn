@@ -70,7 +70,6 @@
   color: var(--ink);
 }
 :root[data-theme] .btn:disabled,
-:root[data-theme] .btn.mega:disabled,
 :root[data-theme] .btn.primary:disabled {
   opacity: 1;
   background: var(--card);

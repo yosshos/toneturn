@@ -197,7 +197,7 @@ for (const lang of ['en', 'he'] as const)
 
     // into the exercise: no icon animation at all
     await cur.locator('.node-btn').click();
-    const play = page.locator('[data-brief-play], .brief-play, button.mega').first();
+    const play = page.locator('[data-brief-play], .brief-play, button.take-btn').first();
     if (await play.isVisible().catch(() => false)) await play.click();
     await page.waitForFunction(() => document.documentElement.dataset.iconMotion === 'off', null, { timeout: 15000 });
     await page.waitForTimeout(400);

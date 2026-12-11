@@ -264,7 +264,7 @@ export function Tonnetz({ lang, settings, saved, onSave, onExit, onResult, best,
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {tx.cont(resumable.i + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -272,7 +272,7 @@ export function Tonnetz({ lang, settings, saved, onSave, onExit, onResult, best,
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-ng-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
               {tx.start}
             </button>
           )}
@@ -344,7 +344,7 @@ export function Tonnetz({ lang, settings, saved, onSave, onExit, onResult, best,
       {phase === 'play' ? (
         <div className="tz-ops" dir="ltr">
           {OPS.map((op) => (
-            <button key={op} type="button" className="btn primary mega tz-op-btn" onClick={() => move(op)} data-tz-op={op}>
+            <button key={op} type="button" className="btn primary take-btn take-btn-lg tz-op-btn" onClick={() => move(op)} data-tz-op={op}>
               {op}
             </button>
           ))}
@@ -352,7 +352,7 @@ export function Tonnetz({ lang, settings, saved, onSave, onExit, onResult, best,
       ) : null}
       <WhyLine key={`${roundI}-${phase}`} lang={lang} ok={answered ? last.ok : null} line={answered ? <IsoMix text={last.text} /> : ''} why={answered && !last.ok ? tzWhy(item, lang) : null} />
       {answered && !last.ok && (
-        <button className="btn primary mega" onClick={next} data-tz-next>
+        <button className="btn primary take-btn take-btn-lg" onClick={next} data-tz-next>
           {tzOver(run) ? tx.finish : tx.next}
         </button>
       )}

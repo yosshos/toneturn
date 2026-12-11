@@ -4,6 +4,7 @@
 // lap ("Why?" only after a miss) → the shared result card. The run is saved after every lap (resume after Back /
 // reload). Engine: src/engine/beginnerRun.ts and each game's module.
 
+import { TakeButton } from './TakeButton';
 import '../advgames.css';
 import '../newgames.css';
 import '../beginnergames.css';
@@ -281,7 +282,7 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {t(TX.cont)(resumable.lap + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -289,7 +290,7 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-bg-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-bg-start>
               {t(TX.start)}
             </button>
           )}
@@ -385,13 +386,11 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
         {(phase === 'ready' || phase === 'mic-error') && (
           <>
             {run.lap === 0 && <InputCheck key={input} mode={checkMode(input)} lang={lang} />}
-            <button className="btn primary mega" onClick={() => void playLap()} data-bg-play>
-              {t(TX.play)}
-            </button>
+            <TakeButton state={{ k: 'play' }} lang={lang} label={t(TX.play)} onClick={() => void playLap()} data-bg-play />
           </>
         )}
         {phase === 'review' && (
-          <button className="btn primary mega" onClick={() => ((autoStart.current = true), setPhase('ready'))} data-bg-next>
+          <button className="btn primary take-btn take-btn-lg" onClick={() => ((autoStart.current = true), setPhase('ready'))} data-bg-next>
             {t(TX.next)}
           </button>
         )}

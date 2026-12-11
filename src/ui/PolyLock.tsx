@@ -2,6 +2,7 @@
 // left). A count-in bar, two guide bars where both voices sound, then only the bar's 1 clicks — the hands keep the
 // polyrhythm alone. The engine is src/engine/polyLock.ts. The pads are physical (left pad = left hand) in both languages.
 
+import { TakeButton } from './TakeButton';
 import { IsoMix } from './Iso';
 import '../polylock.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -227,7 +228,7 @@ export function PolyLock({ lang, settings, saved, onSave, onExit, onResult, best
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {tx(TX.cont, lang)} · {tx(TX.round, lang)} {resumable.rounds.length + 1}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -235,7 +236,7 @@ export function PolyLock({ lang, settings, saved, onSave, onExit, onResult, best
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-poly-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-poly-start>
               {tx(TX.start, lang)}
             </button>
           )}
@@ -305,12 +306,10 @@ export function PolyLock({ lang, settings, saved, onSave, onExit, onResult, best
             })}
           </div>
           {phase === 'ready' && (
-            <button className="btn primary mega" onClick={() => void playRound()} data-poly-play>
-              {tx(TX.start, lang)}
-            </button>
+            <TakeButton state={{ k: 'play' }} lang={lang} label={tx(TX.start, lang)} onClick={() => void playRound()} data-poly-play />
           )}
           {phase === 'review' && (
-            <button className="btn primary mega" onClick={() => (final ? setPhase('over') : void playRound())}>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => (final ? setPhase('over') : void playRound())}>
               {final ? tx(TX.finish, lang) : tx(TX.next, lang)}
             </button>
           )}

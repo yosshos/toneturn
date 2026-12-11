@@ -641,7 +641,7 @@ export function Flight({ lang, settings, saved, onSave, onExit, onResult, best, 
           )}
           {cp ? (
             <div className="g2-col">
-              <button className="btn primary mega" data-resume-flight onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" data-resume-flight onClick={() => begin(true)}>
                 {tx.cont(cp.next)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -649,7 +649,7 @@ export function Flight({ lang, settings, saved, onSave, onExit, onResult, best, 
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)}>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
               {tx.start}
             </button>
           )}
@@ -691,7 +691,7 @@ export function Flight({ lang, settings, saved, onSave, onExit, onResult, best, 
           {phase === 'paused' && (
             <section className="g2-card g2-paused">
               <h2>{tx.paused}</h2>
-              <button className="btn mega" onClick={resume}>
+              <button className="btn primary take-btn take-btn-lg" onClick={resume}>
                 {tx.resume}
               </button>
               <button className="btn ghost" onClick={onExit}>
@@ -739,7 +739,7 @@ export function Flight({ lang, settings, saved, onSave, onExit, onResult, best, 
               {tx.lvl}: <b dir="ltr">{hud.level}</b>
             </li>
           </ul>
-          <button className="btn primary mega" onClick={() => begin(false)}>
+          <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
             {tx.again}
           </button>
           <button className="btn ghost" onClick={onExit}>

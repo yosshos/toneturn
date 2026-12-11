@@ -808,11 +808,11 @@ function RangeCalibration({ t, settings, onDone }: { t: Strings; settings: Setti
       )}
       {result && result !== 'unclear' && <p className="range-result">{fill(t.vocalRangeSaved, { low: noteLabel(result.low, settings), high: noteLabel(result.high, settings) })}</p>}
       {result && result !== 'unclear' ? (
-        <button className="btn mega" onClick={() => onDone(result)}>
+        <button className="btn primary take-btn take-btn-lg" onClick={() => onDone(result)}>
           ✓ {t.vocalDone}
         </button>
       ) : (
-        <button className={`btn mega ${on ? 'ghost' : ''}`} disabled={on} onClick={() => void start()}>
+        <button className={`btn take-btn take-btn-lg ${on ? 'take-btn-stop' : 'primary'}`} disabled={on} onClick={() => void start()}>
           {on ? '…' : <><Icon k="mic" /> {t.vocalRangeStart}</>}
         </button>
       )}
@@ -1503,7 +1503,7 @@ function VocalSession({
           <div className="big-score">{Math.round(summary.score * 100)}%</div>
           {level !== 'warmup' && <p>{summary.passed ? t.vocalLevelPassed : summary.oneMore ? t.vocalLevelOneMore : fill(t.vocalLevelNotYet, { need: Math.round(levelDef(level).pass * 100) })}</p>}
         </section>
-        <button className="btn mega" onClick={onExit}>
+        <button className="btn primary take-btn take-btn-lg" onClick={onExit}>
           {t.vocalDone}
         </button>
       </main>
@@ -1699,7 +1699,7 @@ function VocalSession({
       <VoiceCheck settings={settings} lang={lang} active={phase === 'ready' && !isInstrument(settings)} />
       <div className="vocal-actions">
         {phase === 'ready' && (
-          <button className="btn mega" onClick={() => void take()}>
+          <button className="btn primary take-btn take-btn-lg" onClick={() => void take()}>
             {isInstrument(settings) ? t.playNow : <><Icon k="mic" /> {t.vocalSing}</>}
           </button>
         )}
@@ -1724,7 +1724,7 @@ function VocalSession({
         )}
         {(phase === 'listening' || phase === 'singing' || phase === 'calibrating') && (
           <button
-            className="btn mega ghost"
+            className="btn take-btn-stop take-btn take-btn-lg"
             onClick={() => {
               stopped.current = phase === 'singing';
               ctl.current?.abort();
@@ -1740,7 +1740,7 @@ function VocalSession({
                 <Icon k="again" /> {t.vocalRetry}
               </button>
             )}
-            <button className="btn mega" onClick={() => test.onTake(!grade || grade.unclear ? 0 : grade.score, typeof level === 'number' ? levelDef(level).pass : 0.7)}>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => test.onTake(!grade || grade.unclear ? 0 : grade.score, typeof level === 'number' ? levelDef(level).pass : 0.7)}>
               {t.vocalNext} <Icon k="fwd" />
             </button>
           </>
@@ -1750,7 +1750,7 @@ function VocalSession({
             <button className="btn ghost" onClick={() => void take()}>
               <Icon k="again" /> {t.vocalRetry}
             </button>
-            <button className="btn mega" onClick={next}>
+            <button className="btn primary take-btn take-btn-lg" onClick={next}>
               {i === items.length - 1 && noteIdx === noteCount - 1 ? t.vocalDone : t.vocalNext} <Icon k="fwd" />
             </button>
           </>

@@ -668,7 +668,7 @@ function PlayAlong({ lang, settings, course, o, session, onSession, onFinish, on
           </button>
         )}
         {!plan.none && (
-          <button className="btn mega" onClick={() => void take()} disabled={busy || !hpOk} data-ms-take="1">
+          <button className="btn primary take-btn take-btn-lg" onClick={() => void take()} disabled={busy || !hpOk} data-ms-take="1">
             {phase === 'result' ? L(MS.again) : L(MS.playAlong)}
           </button>
         )}
@@ -829,7 +829,7 @@ function TranscribeMine({ lang, settings, course, o, session, onSession, onFinis
               {L(MS.undo)}
             </button>
             <button
-              className="btn mega"
+              className="btn primary take-btn take-btn-lg"
               disabled={written.length < phrase.notes.length}
               onClick={() => {
                 if (!res) return;
@@ -869,7 +869,7 @@ function TranscribeMine({ lang, settings, course, o, session, onSession, onFinis
           </button>
         )}
         {step !== 'back' && !(step === 'write' && !grade) && (
-          <button className="btn mega" onClick={() => (stop(), setRes(null), setTake((k) => k + 1), setStep('back'))} data-ms-take="1">
+          <button className="btn primary take-btn take-btn-lg" onClick={() => (stop(), setRes(null), setTake((k) => k + 1), setStep('back'))} data-ms-take="1">
             {step === 'result' || step === 'write' ? L(MS.again) : L(MS.singBack)}
           </button>
         )}
@@ -1002,7 +1002,7 @@ export function MySongScreen({ lang, settings, course, onBack, onResult, onSetti
             <p>{L(MS.noTakes)}</p>
           )}
         </section>
-        <button className="btn mega" onClick={() => (openId ? onBack() : setSummary(null))} data-ms-done="1">
+        <button className="btn primary take-btn take-btn-lg" onClick={() => (openId ? onBack() : setSummary(null))} data-ms-done="1">
           {L(MS.done)}
         </button>
       </main>

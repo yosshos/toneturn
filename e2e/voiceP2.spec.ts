@@ -21,7 +21,7 @@ for (const lang of ['he', 'en'] as const) {
   for (const lv of LEVELS) {
     test(`voice P2 level ${lv} runs and fits one screen (${lang})`, async ({ page }) => {
       await page.goto(`/?sim=1&unlock=all&lang=${lang}&vlevel=${lv}#/vocal`);
-      const sing = page.locator('.vtimed .btn.mega').first();
+      const sing = page.locator('.vtimed .btn.take-btn').first();
       await expect(sing).toBeVisible({ timeout: 60_000 });
       // The first timed take asks for the mic delay only outside the simulator.
       expect(await overflow(page), 'ready screen').toBeLessThanOrEqual(2);
@@ -38,12 +38,12 @@ for (const lang of ['he', 'en'] as const) {
   test(`voice P2 my song: the demo recording is analysed, then sung with (${lang})`, async ({ page }) => {
     await page.goto(`/?sim=1&unlock=all&lang=${lang}&vlevel=1308#/vocal`);
     await page.locator('[data-my-song-demo]').click({ timeout: 60_000 });
-    const next = page.locator('.vt-mine .btn.mega');
+    const next = page.locator('.vt-mine .btn.take-btn');
     await expect(next).toBeVisible({ timeout: 30_000 });
     await next.click();
     const hp = page.locator('.vt-hp input[type=checkbox]').first();
     await hp.check();
-    await page.locator('.vtimed .vocal-actions .btn.mega').first().click();
+    await page.locator('.vtimed .vocal-actions .btn.take-btn').first().click();
     await expect(page.locator('.vt-result')).toBeVisible({ timeout: 60_000 });
     expect(await overflow(page)).toBeLessThanOrEqual(2);
     await page.screenshot({ path: `test-results/voiceP2-1308-${lang}.png` });

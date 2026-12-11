@@ -45,7 +45,7 @@ const measure = (page: Page) =>
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
     const se = document.scrollingElement!;
-    const btns = [...document.querySelectorAll('main .btn.mega, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
+    const btns = [...document.querySelectorAll('main .btn.take-btn, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
@@ -139,7 +139,7 @@ for (const lang of ['en', 'he'] as const) {
       await open(page, lang, 'whichpair');
       await saveRun(page, 'whichpair', { v: 1, game: 'whichpair', seed: 7, level: lv, i: 0, lives: 3, right: 0, wrong: 0, score: 0, streak: 4, bestStreak: 4, input, takes: [] });
       await open(page, lang, 'whichpair');
-      await page.locator('main .g2-col .btn.mega').first().click();
+      await page.locator('main .g2-col .btn.take-btn').first().click();
       await page.waitForTimeout(800);
       await check(page, lang, `level ${lv}`, bad);
       if (input === 'touch') {

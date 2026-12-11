@@ -353,7 +353,7 @@ export function MelodyPuzzle({
           <p className="field-hint">{tx(T.howTo)}</p>
         </section>
         {resumable && (
-          <button className="btn primary mega" data-resume-puzzle="1" onClick={() => {
+          <button className="btn primary take-btn take-btn-lg" data-resume-puzzle="1" onClick={() => {
             setLabels(resumable.labels);
             begin(resumable);
           }}>
@@ -364,7 +364,7 @@ export function MelodyPuzzle({
           </button>
         )}
         <button
-          className={`btn ${resumable ? 'ghost' : 'primary mega'}`}
+          className={`btn ${resumable ? 'ghost' : 'primary take-btn take-btn-lg'}`}
           data-start-puzzle="1"
           onClick={() => {
             const s: PuzzleSaved = { ...fresh((Date.now() ^ (Math.random() * 1e9)) >>> 0, startLevel, labels), ...(tierInfo ? { tier } : {}) };
@@ -394,7 +394,7 @@ export function MelodyPuzzle({
         </p>
         <div className="recap-actions">
           <button
-            className="btn primary mega"
+            className="btn primary take-btn take-btn-lg"
             onClick={() => {
               const s = fresh((Date.now() ^ (Math.random() * 1e9)) >>> 0, st.topLevel, labels);
               begin(s);
@@ -452,7 +452,7 @@ export function MelodyPuzzle({
       </header>
 
       <div className="mp-listen">
-        <button className="btn mega" onClick={() => void play('puzzle')} disabled={playing} data-listen="1">
+        <button className="btn primary take-btn take-btn-lg" onClick={() => void play('puzzle')} disabled={playing} data-listen="1">
           <Icon k="play" /> {st.plays === 0 ? tx(T.listen) : tx(T.again)}
           {st.plays > 0 && !finished && <small className="mp-cost" dir="ltr">−10</small>}
         </button>
@@ -537,7 +537,7 @@ export function MelodyPuzzle({
       <div className="mp-actions">
         {!finished ? (
           <>
-            <button className="btn mega" onClick={check} disabled={!full}>
+            <button className="btn primary take-btn take-btn-lg" onClick={check} disabled={!full}>
               ✓ {tx(T.check)}
             </button>
             <button className="btn" onClick={() => void play('answer')} disabled={playing || !st.placed.some(Boolean)}>
@@ -551,7 +551,7 @@ export function MelodyPuzzle({
           </>
         ) : (
           <>
-            <button className="btn mega" onClick={next} data-next-puzzle="1">
+            <button className="btn primary take-btn take-btn-lg" onClick={next} data-next-puzzle="1">
               {st.index + 1 >= PUZZLES_PER_RUN ? tx(T.finish) : tx(T.next)} <Icon k="fwd" />
             </button>
             <button className="btn" onClick={() => void play('puzzle')} disabled={playing}>

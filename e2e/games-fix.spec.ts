@@ -54,7 +54,7 @@ const measure = (page: Page) =>
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
     const se = document.scrollingElement!;
-    const btns = [...document.querySelectorAll('main .btn.mega, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
+    const btns = [...document.querySelectorAll('main .btn.take-btn, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
@@ -147,7 +147,7 @@ for (const lang of ['en', 'he'] as const) {
       }
       await shot(page, `${id}-${lang}-1setup`);
       if (g.noPlay) continue;
-      const start = page.locator(g.start ?? 'main .btn.mega:visible, main [data-start-highway]:visible').last();
+      const start = page.locator(g.start ?? 'main .btn.take-btn:visible, main [data-start-highway]:visible').last();
       if (!(await start.count())) {
         bad.push(`${id}: no start button`);
         continue;

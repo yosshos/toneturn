@@ -85,9 +85,10 @@ describe('chrome ramps read on every button surface, both themes', () => {
     // [name, ramp, the surfaces it paints on, the cut-out colour there]
     ['light cards / outlined buttons', ramp(css, ":root,\n:root[data-theme='light'] {"), ['#ffffff', '#fbf7ff', '#f6f0ff', '#f3ecff'], CARD.light],
     ['dark cards / the dark bar', ramp(css, ":root[data-theme='dark'],"), ['#241540', '#140a24', '#2e1a4f', '#07030f', '#1e1033'], CARD.dark],
-    ['lemon (mega, the Play note head)', ramp(css, ':root[data-theme] :is(.btn.mega, .pp-on-lemon, .ex-play) {'), ['#ffd43b'], '#ffd43b'],
-    ['purple (primary, light)', ramp(css, ":root[data-theme='light'] :is(.btn.primary:not(.mega), .pp-on-purple) {"), ['#6d28d9'], '#6d28d9'],
-    ['lilac (primary, dark)', ramp(css, ":root[data-theme='dark'] .btn.primary:not(.mega) {"), ['#a78bfa'], '#a78bfa'],
+    ['lemon (the Play note head)', ramp(css, ':root[data-theme] :is(.pp-on-lemon, .ex-play) {'), ['#ffd43b'], '#ffd43b'],
+    // (the take card and every exercise main action are .btn.primary since the yellow mega retired, 2026-12-11)
+    ['purple (primary, light)', ramp(css, ":root[data-theme='light'] :is(.btn.primary, .pp-on-purple) {"), ['#6d28d9'], '#6d28d9'],
+    ['lilac (primary, dark)', ramp(css, ":root[data-theme='dark'] .btn.primary {"), ['#a78bfa'], '#a78bfa'],
   ];
   it.each(surfaces)('%s', (_n, r, bgs, cut) => {
     for (const k of ['cs', 'ce', 'ca', 'cae']) expect(r[k], k).toMatch(/^#[0-9a-f]{6}$/);

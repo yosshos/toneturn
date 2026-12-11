@@ -132,21 +132,6 @@ code {
   padding: 0 16px;
   font-size: 0.9rem;
 }
-.btn.mega {
-  width: 100%;
-  min-height: 72px;
-  font-size: 1.6rem;
-  font-weight: 800;
-  border-radius: 22px;
-  color: #2a1747;
-  background: linear-gradient(180deg, #ffd66b, #ffb43d);
-  box-shadow: 0 8px 0 #c9771c, 0 18px 40px rgba(255, 180, 61, 0.25);
-  letter-spacing: 0.01em;
-}
-.btn.mega:active {
-  box-shadow: 0 3px 0 #c9771c;
-  transform: translateY(5px);
-}
 .icon-btn {
   width: 48px;
   height: 48px;
@@ -2034,10 +2019,6 @@ p, h1, h2, h3, li, button, small, b, label { overflow-wrap: break-word; hyphens:
   }
   .singalong .vocal-actions {
     margin-top: 0;
-  }
-  .singalong .btn.mega {
-    min-height: clamp(50px, 8vh, 72px);
-    padding-block: 6px;
   }
 }
 

@@ -453,7 +453,7 @@ function RecordMode({ lang, head }: { lang: Lang; head: Head }) {
       </div>
       {!keysByMidi() && <p className="field-hint">{he ? 'חברו מקלדת MIDI והדליקו MIDI בהגדרות כדי להקליט.' : 'Connect a MIDI keyboard and turn MIDI on in Settings to record.'}</p>}
       <div className="enc-foot">
-        <button className="btn mega enc-full" onClick={finish} disabled={state !== 'listening'} data-rec-stop="1">
+        <button className="btn primary take-btn take-btn-lg enc-full" onClick={finish} disabled={state !== 'listening'} data-rec-stop="1">
           <span className="enc-stop" aria-hidden="true" />
           {he ? 'לעצור' : 'Stop'}
         </button>

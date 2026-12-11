@@ -255,12 +255,12 @@ export function GameSetup({
         </p>
       )}
       {resumeGame && (
-        <button className="btn primary mega" data-resume-game="1" onClick={() => onStart(resumeGame.data.setup)}>
+        <button className="btn primary take-btn take-btn-lg" data-resume-game="1" onClick={() => onStart(resumeGame.data.setup)}>
           {t.continueGame(resumeGame.data.match.players.map((p) => p.name).join(' · '))}
         </button>
       )}
       <button
-        className={`btn ${resumeGame ? 'ghost' : 'primary mega'}`}
+        className={`btn ${resumeGame ? 'ghost' : 'primary take-btn take-btn-lg'}`}
         onClick={() => {
           clearSlot(`game:${kind}`);
           const ps = names.slice(0, count).map((n, i) => n.trim() || `${t.playerN} ${i + 1}`);
@@ -444,7 +444,7 @@ export function GameScreen({
       ) : v.stage === 'paused' ? (
         <section className="paused-card">
           <h2>{t.paused}</h2>
-          <button className="btn mega" onClick={() => c.resume()}>
+          <button className="btn primary take-btn take-btn-lg" onClick={() => c.resume()}>
             {t.resume}
           </button>
           <button className="btn ghost" onClick={onExit}>
@@ -689,7 +689,7 @@ function Scoreboard({ t, v, onRematch, onChangePlayers, onHome }: { t: Strings; 
         </ol>
       )}
       <div className="recap-actions">
-        <button className="btn primary mega" onClick={onRematch}>
+        <button className="btn primary take-btn take-btn-lg" onClick={onRematch}>
           {t.rematch}
         </button>
         <button className="btn" onClick={onChangePlayers}>

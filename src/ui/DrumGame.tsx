@@ -165,7 +165,7 @@ export function DrumGame({ game, lang, settings, onExit, onResult, best, tier: t
               ) : null}
             </p>
           )}
-          <button className="btn primary mega" onClick={() => setPhase('play')} data-dg-start="1">
+          <button className="btn primary take-btn take-btn-lg" onClick={() => setPhase('play')} data-dg-start="1">
             {tx(TX.start)}
           </button>
         </section>

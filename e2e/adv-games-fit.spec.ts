@@ -72,13 +72,13 @@ for (const lang of ['en', 'he'] as const) {
       const setup = await page.evaluate(() => {
         const banner = document.querySelector('.sim-banner') as HTMLElement | null;
         if (banner) banner.style.display = 'none';
-        const btns = [...document.querySelectorAll('main .btn.primary, main .btn.mega')] as HTMLElement[];
+        const btns = [...document.querySelectorAll('main .btn.primary, main .btn.take-btn')] as HTMLElement[];
         const start = btns.find((b) => b.getBoundingClientRect().height > 0);
         return { over: document.scrollingElement!.scrollHeight - innerHeight, bottom: start ? start.getBoundingClientRect().bottom : 9999, h: innerHeight };
       });
       if (setup.over > 4 || setup.bottom > setup.h + 1) bad.push(`${route} setup: over ${setup.over}, start bottom ${Math.round(setup.bottom)}`);
       // Start and look at the play screen
-      const start = page.locator('main .btn.primary, main .btn.mega').filter({ visible: true }).first();
+      const start = page.locator('main .btn.primary, main .btn.take-btn').filter({ visible: true }).first();
       await start.click();
       await page.waitForTimeout(900);
       const play = await overflow(page);

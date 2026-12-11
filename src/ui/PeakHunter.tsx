@@ -312,7 +312,7 @@ export function PeakHunter({ lang, settings, saved, onSave, onExit, onResult, be
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" data-resume-peak onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" data-resume-peak onClick={() => begin(true)}>
                 {tx.cont(resumable.answers.length + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -320,7 +320,7 @@ export function PeakHunter({ lang, settings, saved, onSave, onExit, onResult, be
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)}>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
               {tx.start}
             </button>
           )}
@@ -426,7 +426,7 @@ export function PeakHunter({ lang, settings, saved, onSave, onExit, onResult, be
               </div>
             )}
             {phase === 'guess' ? (
-              <button className="btn mega" data-peak-submit onClick={submit} disabled={asksAmount(game.level) && amount === null}>
+              <button className="btn primary take-btn take-btn-lg" data-peak-submit onClick={submit} disabled={asksAmount(game.level) && amount === null}>
                 {asksAmount(game.level) && amount === null ? tx.amount : tx.submit}
               </button>
             ) : (
@@ -439,7 +439,7 @@ export function PeakHunter({ lang, settings, saved, onSave, onExit, onResult, be
                     <span dir="ltr">{formatHz(last.guess)}</span> → <span dir="ltr">{formatHz(round.freq)}</span> · {tx.off(last.octaves)}
                     {last.amountOk === false && <> · {tx.amountWrong(round.gain)}</>}
                   </p>
-                  <button className="btn mega" data-peak-next onClick={next} autoFocus>
+                  <button className="btn primary take-btn take-btn-lg" data-peak-next onClick={next} autoFocus>
                     {game.answers.length >= PEAK_ROUNDS ? tx.finish : tx.next}
                   </button>
                 </div>
@@ -477,7 +477,7 @@ export function PeakHunter({ lang, settings, saved, onSave, onExit, onResult, be
               </li>
             ))}
           </ol>
-          <button className="btn primary mega" onClick={() => begin(false)}>
+          <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
             {tx.again}
           </button>
           <button className="btn ghost" onClick={back}>

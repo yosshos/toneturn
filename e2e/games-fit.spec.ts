@@ -75,7 +75,7 @@ for (const lang of ['en', 'he'] as const) {
         const banner = document.querySelector('.sim-banner') as HTMLElement | null;
         if (banner) banner.style.display = 'none';
         const over = document.scrollingElement!.scrollHeight - innerHeight;
-        const btns = [...document.querySelectorAll('main .btn.primary, main .btn.mega')] as HTMLElement[];
+        const btns = [...document.querySelectorAll('main .btn.primary, main .btn.take-btn')] as HTMLElement[];
         const start = btns.find((b) => b.getBoundingClientRect().height > 0);
         const bottom = start ? start.getBoundingClientRect().bottom : 0;
         return { over, bottom, h: innerHeight };

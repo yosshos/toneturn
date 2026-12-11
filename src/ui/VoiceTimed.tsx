@@ -243,7 +243,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
           <p>{summary.passed ? L(VT.levelPassed) : summary.oneMore ? L(VT.levelOneMore) : fill(L(VT.levelNotYet), { need: Math.round(lvDef.pass * 100) })}</p>
           {summary.rest && <p className="care-note" data-rest-note="1">{summary.rest}</p>}
         </section>
-        <button className="btn mega" onClick={onExit}>
+        <button className="btn primary take-btn take-btn-lg" onClick={onExit}>
           {L(VT.done)}
         </button>
       </main>
@@ -433,12 +433,12 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
       <div className="vocal-actions">
         {phase === 'ready' && item.song?.mine && !headphones && <p className="field-hint">{L(VT.mineNeedsHp)}</p>}
         {phase === 'ready' && (
-          <button className="btn mega" disabled={!!item.song?.mine && !headphones} onClick={() => void run()}>
+          <button className="btn primary take-btn take-btn-lg" disabled={!!item.song?.mine && !headphones} onClick={() => void run()}>
             <Icon k="mic" /> {L(VT.sing)}
           </button>
         )}
         {busy && (
-          <button className="btn mega ghost" onClick={() => ((stopped.current = phase === 'singing'), ctl.current?.abort())}>
+          <button className="btn take-btn-stop take-btn take-btn-lg" onClick={() => ((stopped.current = phase === 'singing'), ctl.current?.abort())}>
             <Icon k="stop" /> {L(VT.stop)}
           </button>
         )}
@@ -449,7 +449,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
                 <Icon k="again" /> {L(VT.retry)}
               </button>
             )}
-            <button className="btn mega" onClick={() => test.onTake(take.grade.unclear ? 0 : take.grade.score, lvDef.pass)}>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => test.onTake(take.grade.unclear ? 0 : take.grade.score, lvDef.pass)}>
               {L(VT.next)} <Icon k="fwd" />
             </button>
           </>
@@ -477,7 +477,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
                 <Icon k="again" /> {L(VT.retry)}
               </button>
             )}
-            <button className="btn mega" onClick={next}>
+            <button className="btn primary take-btn take-btn-lg" onClick={next}>
               {i === items.length - 1 ? L(VT.done) : L(VT.next)} <Icon k="fwd" />
             </button>
           </>

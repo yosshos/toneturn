@@ -3,6 +3,7 @@
 // a take under 70 % costs one. The engine is src/engine/riffEcho.ts. The bar strip is physical (left = first) in both
 // languages.
 
+import { TakeButton } from './TakeButton';
 import { IsoMix } from './Iso';
 import '../riffecho.css';
 import { useEffect, useRef, useState } from 'react';
@@ -276,7 +277,7 @@ export function RiffEcho({ lang, settings, saved, onSave, onExit, onResult, best
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {tx(TX.cont, lang)} · {tx(TX.riff, lang)} {resumable.takes.length + 1}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -284,7 +285,7 @@ export function RiffEcho({ lang, settings, saved, onSave, onExit, onResult, best
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-riff-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-riff-start>
               {tx(TX.start, lang)}
             </button>
           )}
@@ -375,13 +376,11 @@ export function RiffEcho({ lang, settings, saved, onSave, onExit, onResult, best
                 <button className="btn" onClick={() => void hear()} data-riff-hear>
                   {tx(TX.listen, lang)}
                 </button>
-                <button className="btn primary mega" onClick={() => void take()} data-riff-play>
-                  {tx(TX.play, lang)}
-                </button>
+                <TakeButton state={{ k: 'play' }} lang={lang} label={tx(TX.play, lang)} onClick={() => void take()} data-riff-play />
               </>
             )}
             {phase === 'review' && (
-              <button className="btn primary mega" onClick={() => (final ? setPhase('over') : (setGrade(null), setPhase('ready')))}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => (final ? setPhase('over') : (setGrade(null), setPhase('ready')))}>
                 {final ? tx(TX.finish, lang) : tx(TX.next, lang)}
               </button>
             )}

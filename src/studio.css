@@ -280,7 +280,7 @@
   color: var(--danger-on);
 }
 /* THE main action: lemon, ink outline, the one hard shadow (straight down) */
-:root:root :is(.btn.mega, .tap-pad) {
+:root:root .tap-pad {
   border: 1.5px solid var(--st-cta-edge);
   border-radius: 16px;
   background: var(--lemon);
@@ -288,20 +288,20 @@
   font-weight: 700;
   box-shadow: 0 3px 0 var(--st-cta-edge);
 }
-:root:root :is(.btn.mega, .tap-pad):hover:not(:disabled) {
+:root:root .tap-pad:hover:not(:disabled) {
   background: color-mix(in srgb, var(--lemon) 92%, #ffffff);
 }
-:root:root :is(.btn.mega, .tap-pad):active:not(:disabled) {
+:root:root .tap-pad:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow: 0 0 0 var(--st-cta-edge);
 }
-:root:root[data-theme='contrast'] :is(.btn.mega, .tap-pad) {
+:root:root[data-theme='contrast'] .tap-pad {
   border-color: #ffffff;
   box-shadow: 0 3px 0 #ffffff;
 }
 /* disabled: faded, never dashed, never pale yellow */
-:root:root :is(.btn, .btn.mega, .btn.primary, .btn.ghost):disabled,
-:root:root[data-theme] :is(.btn, .btn.mega, .btn.primary):disabled {
+:root:root :is(.btn, .btn.primary, .btn.ghost):disabled,
+:root:root[data-theme] :is(.btn, .btn.primary):disabled {
   opacity: 1;
   background: var(--st-surface-2);
   color: color-mix(in srgb, var(--ink) 42%, transparent) !important;

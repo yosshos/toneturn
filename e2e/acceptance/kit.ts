@@ -77,7 +77,7 @@ export async function boot(page: Page, o: { real?: boolean } = {}) {
     await page.getByRole('button', { name: /No, play through the app|לא, לנגן דרך האפליקציה/ }).first().click();
   });
   await page.addLocatorHandler(page.locator('.streak-celebrate, [data-streak-sheet]'), async () => {
-    await page.locator('.streak-celebrate .btn.mega, [data-streak-continue]').first().click();
+    await page.locator('.streak-celebrate .btn.primary, [data-streak-continue]').first().click();
   });
   await page.addInitScript((real) => {
     const w = window as unknown as Record<string, unknown>;

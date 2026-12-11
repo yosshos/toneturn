@@ -68,7 +68,7 @@ for (const lang of ['en', 'he'] as const) {
     for (const lv of [2104, 2105, 2107, 2301, 2303, 2304, 2311, 2313, 2321, 2323, 2324]) {
       await page.goto('about:blank');
       await page.goto(`/?sim=1&unlock=all&lang=${lang}&vlevel=${lv}#/vocal`);
-      const play = page.locator('.mini-gate .btn.mega, .gate-play, [data-gate-play]').first();
+      const play = page.locator('.mini-gate .btn.take-btn, .gate-play, [data-gate-play]').first();
       if (await play.isVisible({ timeout: 8000 }).catch(() => false)) await play.click();
       await page.waitForTimeout(2500);
       if (lv === 2313) await expect(page.locator('[data-scale="1"]').first()).toBeVisible({ timeout: 15_000 });

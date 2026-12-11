@@ -343,7 +343,7 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
       )}
       <div className="recap-actions">
         {onNext && (
-          <button className="btn mega" onClick={onNext} data-recap-continue="1">
+          <button className="btn primary take-btn take-btn-lg" onClick={onNext} data-recap-continue="1">
             {nextLabel ?? t.nextLesson} <Icon k="fwd" />
           </button>
         )}
@@ -363,7 +363,7 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
             {drill.n === 1 ? (lang === 'he' ? 'לתרגל את זה שוב' : 'Drill this one') : lang === 'he' ? `לתרגל את ה־${drill.n} האלה` : `Drill these ${drill.n}`}
           </button>
         )}
-        <button className={onNext ? 'btn' : 'btn mega'} onClick={onAgain}>
+        <button className={onNext ? 'btn' : 'btn primary take-btn take-btn-lg'} onClick={onAgain}>
           {t.again}
         </button>
         <button className="btn ghost" onClick={onHome}>
@@ -379,7 +379,7 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
               <i key={k} className={k === page ? 'on' : ''} />
             ))}
           </span>
-          <button className="btn mega rp-next" onClick={() => go(page + 1)} data-recap-next="1">
+          <button className="btn primary take-btn take-btn-lg rp-next" onClick={() => go(page + 1)} data-recap-next="1">
             {lang === 'he' ? 'המשך' : 'Continue'} <Icon k="fwd" />
           </button>
         </div>

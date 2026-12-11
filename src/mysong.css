@@ -181,7 +181,7 @@
   align-items: center;
   margin-top: auto;
 }
-.ms-actions .btn.mega {
+:root:root .ms-actions .btn.take-btn {
   flex: 1 1 60%;
 }
 .ms-finish {

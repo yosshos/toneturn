@@ -129,7 +129,7 @@ export function StreakCelebration({ t, before, after, today, onDone }: { t: Stri
       <WeekStrip st={after} today={today} t={t} />
       {after.next && <p className="sc-next">{fmt(t.daysToMilestone, { n: after.next.left, m: after.next.days })}</p>}
       <p className="field-hint">{t.seeYouTomorrow}</p>
-      <button className="btn mega" onClick={onDone} autoFocus>
+      <button className="btn primary" onClick={onDone} autoFocus>
         {t.continue}
       </button>
     </div>

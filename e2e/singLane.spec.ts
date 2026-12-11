@@ -20,13 +20,13 @@ async function overflow(page: Page): Promise<number> {
 
 async function openLevel(page: Page, lang: string, lv: number, item = 0) {
   await page.goto(`/?sim=1&simrt=1&unlock=all&lang=${lang}&vlevel=${lv}#/vocal`);
-  const sing = page.locator('.vocal .vocal-actions .btn.mega').first();
+  const sing = page.locator('.vocal .vocal-actions .btn.take-btn').first();
   await expect(sing).toBeVisible({ timeout: 60_000 });
   for (let k = 0; k < item; k++) {
     // move on without singing: sing once, then Next
     await sing.click();
     await expect(page.locator('.take-card')).toBeVisible({ timeout: 60_000 });
-    await page.locator('.vocal .vocal-actions .btn.mega').first().click();
+    await page.locator('.vocal .vocal-actions .btn.take-btn').first().click();
   }
   return sing;
 }
@@ -92,7 +92,7 @@ for (const lang of ['en', 'he'] as const) {
 for (const lang of ['en', 'he'] as const) {
   test(`sing lane: song with the band, live + review (${lang})`, async ({ page }) => {
     await page.goto(`/?sim=1&simrt=1&unlock=all&lang=${lang}&vlevel=1303#/vocal`);
-    const sing = page.locator('.vtimed .vocal-actions .btn.mega').first();
+    const sing = page.locator('.vtimed .vocal-actions .btn.take-btn').first();
     await expect(sing).toBeVisible({ timeout: 60_000 });
     await sing.click();
     await expect(page.locator('.vtimed .sing-lane.is-live')).toBeVisible({ timeout: 30_000 });
@@ -111,7 +111,7 @@ for (const lang of ['en', 'he'] as const) {
   test(`sing lane: sing-along screen (${lang})`, async ({ page }) => {
     await page.goto(`/?sim=1&simrt=1&lang=${lang}#/singalong`);
     await page.locator('.song-list .tool-card').first().click({ timeout: 60_000 });
-    await page.locator('.singalong .vocal-actions .btn.mega').click();
+    await page.locator('.singalong .vocal-actions .btn.take-btn').click();
     await expect(page.locator('.singalong .sing-lane.is-live')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1500);
     await expect(page.locator('.singalong .sl-trail').first()).toHaveAttribute('d', /L/);
@@ -151,7 +151,7 @@ for (const lang of ['en', 'he'] as const) {
   for (const lv of [401, 405, 1902]) {
     test(`sight-singing ${lv} fits 320×720: ready, live, review (${lang})`, async ({ page }) => {
       await page.goto(`/?sim=1&simrt=1&unlock=all&lang=${lang}&vlevel=${lv}#/vocal`);
-      const sing = page.locator('.vocal .vocal-actions .btn.mega').first();
+      const sing = page.locator('.vocal .vocal-actions .btn.take-btn').first();
       await expect(sing).toBeVisible({ timeout: 60_000 });
       await expect(page.locator('.sight-score [data-sung-staff] svg').first()).toBeVisible();
       expect(await overflow(page), 'ready').toBeLessThanOrEqual(2);

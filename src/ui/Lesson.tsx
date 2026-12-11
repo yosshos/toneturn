@@ -604,7 +604,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         <section className="paused-card">
           <h2>{t.paused}</h2>
           <p>{t.pausedHint}</p>
-          <button className="btn mega" onClick={() => void ctrl.resume()}>
+          <button className="btn primary take-btn take-btn-lg" onClick={() => void ctrl.resume()}>
             {t.resume}
           </button>
           <button className="btn ghost" onClick={onExit}>
@@ -616,7 +616,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
       ) : v.stage === 'starting' ? (
         <section className="paused-card">
           <h2>{withNote(meta.title[lang], bb)}</h2>
-          <button className="btn mega" onClick={() => void ctrl.start()}>
+          <button className="btn primary take-btn take-btn-lg" onClick={() => void ctrl.start()}>
             {v.mode === 'voice' && <MicIcon />} {t.startLesson}
           </button>
         </section>

@@ -386,7 +386,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
             <h1>{q.helloTitle}</h1>
             <p className="intake-text">{q.helloText}</p>
             <button
-              className="btn mega"
+              className="btn primary"
               onClick={() => {
                 if (talk) wake();
                 go(1);
@@ -448,7 +448,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
                 );
               })}
             </div>
-            <button className="btn mega" onClick={() => go(1)}>
+            <button className="btn primary" onClick={() => go(1)}>
               {q.next}
             </button>
           </>
@@ -501,7 +501,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
                 <Icon k="mic" /><Icon k="close" size={12} /> {q.noMic}
               </button>
             </div>
-            <button className="btn mega" onClick={() => go(1)}>
+            <button className="btn primary" onClick={() => go(1)}>
               {q.next}
             </button>
           </>
@@ -563,7 +563,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
               <button className="btn ghost small" onClick={() => setRanked([])} disabled={!ranked.length || mixed}>
                 {q.rankReset}
               </button>
-              <button className="btn mega" onClick={() => go(1)} disabled={!mixed && ranked.length === 0}>
+              <button className="btn primary" onClick={() => go(1)} disabled={!mixed && ranked.length === 0}>
                 {q.next}
               </button>
             </div>
@@ -729,7 +729,7 @@ function RangeStep({ t, settings, range, onRange, onNext }: { t: Strings; settin
             <span className="rec-dot" aria-hidden="true" /> {q.rangeListening}
           </p>
           <div className="range-controls">
-            <button className="btn mega" onClick={stop} data-range-stop="1">
+            <button className="btn primary" onClick={stop} data-range-stop="1">
               <Icon k="stop" /> {q.rangeStop}
             </button>
             <button className="btn ghost" onClick={restart} data-range-restart="1">
@@ -739,7 +739,7 @@ function RangeStep({ t, settings, range, onRange, onNext }: { t: Strings; settin
         </>
       ) : range ? (
         <div className="range-controls">
-          <button className="btn mega" onClick={onNext} data-range-keep="1">
+          <button className="btn primary" onClick={onNext} data-range-keep="1">
             ✓ {q.rangeKeep}
           </button>
           <button className="btn ghost" onClick={() => void start()} data-range-start="1">
@@ -748,7 +748,7 @@ function RangeStep({ t, settings, range, onRange, onNext }: { t: Strings; settin
         </div>
       ) : (
         <div className="range-controls">
-          <button className="btn mega" onClick={() => void start()} data-range-start="1">
+          <button className="btn primary" onClick={() => void start()} data-range-start="1">
             <Icon k="mic" /> {unclear ? q.rangeAgain : q.rangeStart}
           </button>
           <button className="btn ghost small" onClick={onNext} data-range-skip="1">

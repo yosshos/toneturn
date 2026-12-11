@@ -155,7 +155,7 @@ test('a game run (MIDI) is kept as a game take', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto('/?unlock=all&lang=en#/voicingsprint');
   // the game's own run: Start, keys played on the (stub) MIDI keyboard, the run's clock runs out → its result
-  await page.locator('main .btn.mega:visible').last().click();
+  await page.locator('main .btn.take-btn:visible').last().click();
   await page.waitForTimeout(500);
   await page.evaluate(async () => {
     const inp = (window as unknown as { __midiIn: { onmidimessage: ((e: { data: Uint8Array; timeStamp: number }) => void) | null } }).__midiIn;

@@ -64,7 +64,7 @@ export function MySongPick({ lang, range, onReady }: { lang: Lang; range: VoiceR
           <button className="btn ghost" onClick={() => setFound(null)}>
             {L(VT.mineOther)}
           </button>
-          <button className="btn mega" onClick={() => onReady(found.plan, found.buffer, found.id)}>
+          <button className="btn primary take-btn take-btn-lg" onClick={() => onReady(found.plan, found.buffer, found.id)}>
             {L(VT.next)} <Icon k="fwd" />
           </button>
         </>

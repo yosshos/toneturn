@@ -641,7 +641,6 @@
   .hw-setup .seg button { min-height: 40px; padding-block: 4px; }
   .hw-setup .g3-chips button, .hw-setup .tier-row .tier-chip { min-height: 38px; }
   .hw-setup .field-hint { margin-block: 2px 0; }
-  .hw-setup .btn.mega { min-height: 46px; }
 }
 
 /* Games fix: the Highway setup's tap-delay note is ink, not mustard. */

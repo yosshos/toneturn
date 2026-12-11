@@ -18,12 +18,12 @@ const overflow = (page: import('@playwright/test').Page) =>
 for (const lv of [9, 7]) {
   test(`voice level ${lv}: notes light up in time, count-in, one screen`, async ({ page }) => {
     await page.goto(`/?sim=1&unlock=all&lang=he&vlevel=${lv}#/vocal`);
-    const play = page.locator('.mini-gate .btn.mega, .gate-play, [data-gate-play]').first();
+    const play = page.locator('.mini-gate .btn.take-btn, .gate-play, [data-gate-play]').first();
     if (await play.isVisible({ timeout: 15_000 }).catch(() => false)) await play.click();
     await expect(page.locator('.pulse-notes .pn-chip').first()).toBeVisible({ timeout: 60_000 });
     expect(await overflow(page)).toBeLessThanOrEqual(4);
     await page.screenshot({ path: `test-results/pulse-${lv}-ready.png` });
-    await page.locator('.vocal-actions .btn.mega').first().click();
+    await page.locator('.vocal-actions .btn.take-btn').first().click();
     // The reference lights its notes as they sound.
     await expect(page.locator('.pn-chip.now')).toBeVisible({ timeout: 10_000 });
     // Then the count-in shows numbers on the beat light.
@@ -35,11 +35,11 @@ for (const lv of [9, 7]) {
 
 test('sight-singing: the due note lights on the staff after the count-in', async ({ page }) => {
   await page.goto(`/?sim=1&unlock=all&lang=en&vlevel=401#/vocal`);
-  const play = page.locator('.mini-gate .btn.mega, .gate-play, [data-gate-play]').first();
+  const play = page.locator('.mini-gate .btn.take-btn, .gate-play, [data-gate-play]').first();
   if (await play.isVisible({ timeout: 15_000 }).catch(() => false)) await play.click();
   await expect(page.locator('.sight-score [data-sung-staff] svg').first()).toBeVisible({ timeout: 60_000 });
   expect(await overflow(page)).toBeLessThanOrEqual(4);
-  await page.locator('.vocal-actions .btn.mega').first().click();
+  await page.locator('.vocal-actions .btn.take-btn').first().click();
   await expect(page.locator('.pn-beat.count')).toBeVisible({ timeout: 15_000 });
   // SPEC-SUNG-TIME §4.6: the gliding cursor is the now-cue on the staff
   await expect(page.locator('.sight-score .score-cursor')).toBeVisible({ timeout: 15_000 });

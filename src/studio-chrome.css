@@ -127,7 +127,7 @@
 :root:root .c2-today .st-eyebrow { color: var(--c2-acc); font-weight: 500; letter-spacing: 0; text-transform: none; }
 :root:root:root:root .c2-today .wk-hero.st-plan .wk-start,
 :root:root:root:root .c2-today .st-cta {
-  /* !important: the base sheets pin .btn.mega's ink colour with !important (the lemon exercise button) */
+  /* !important: the base sheets pin the primary button's ink colour with !important */
   background: var(--c2-acc); color: var(--c2-acc-ink) !important; border: 0; box-shadow: none; border-radius: 14px; font: 500 1.0625rem/1.2 var(--font); min-height: 50px;
 }
 :root:root .c2-today .st-cta:active { transform: none; box-shadow: none; opacity: 0.9; }
@@ -140,7 +140,7 @@
 :root:root :is(.c2-today, .c2-week) :is(.st-bar, .tc-goal .st-bar) > * { background: var(--c2-acc); }
 /* one primary button per screen: everything after the plan's Start is secondary (and on Progress › Your week, the
    cards moved there from Today, 2026-12-08) */
-:root:root :is(.c2-today, .c2-week) :is(.taster-card, .st-news, .today-cards, .st-more, .assigned-card) .btn:is(.primary, .mega) { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
+:root:root :is(.c2-today, .c2-week) :is(.taster-card, .st-news, .today-cards, .st-more, .assigned-card) .btn.primary { background: var(--card); color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
 :root:root .c2-today .find-level-btn { color: var(--c2-acc); }
 :root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg { color: var(--c2-acc-ink); }
 :root:root:root:root .c2-today .wk-hero.st-plan .wk-start svg path { fill: currentColor !important; stroke: none !important; }

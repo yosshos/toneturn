@@ -150,7 +150,7 @@ export function DailyScreen({
           </>
         ) : (
           <button
-            className="btn primary mega"
+            className="btn primary take-btn take-btn-lg"
             onClick={() => {
               void piano.unlock();
               setPractice(false);
@@ -274,7 +274,7 @@ export function DuelSetup({ t, onBack, onStart, course = 'ear', tier: tierInfo, 
         </SetupSheet>
       </section>
       <button
-        className="btn primary mega"
+        className="btn primary take-btn take-btn-lg"
         onClick={() => {
           void piano.unlock();
           onStart(
@@ -395,7 +395,7 @@ export function GhostScreen({ t, settings, progress, onBack, onProgress }: { t: 
       </section>
       {savedRun && (
         <button
-          className="btn primary mega"
+          className="btn primary take-btn take-btn-lg"
           data-resume-ghost="1"
           onClick={() => {
             void piano.unlock();
@@ -408,7 +408,7 @@ export function GhostScreen({ t, settings, progress, onBack, onProgress }: { t: 
         </button>
       )}
       <button
-        className={`btn ${savedRun ? 'ghost' : 'primary mega'}`}
+        className={`btn ${savedRun ? 'ghost' : 'primary take-btn take-btn-lg'}`}
         onClick={() => {
           void piano.unlock();
           clearSlot('ghost');
@@ -527,7 +527,7 @@ export function TournamentPlay({
         )}
         <div className="recap-actions">
           {onRematch && (
-            <button className="btn primary mega" onClick={onRematch}>
+            <button className="btn primary take-btn take-btn-lg" onClick={onRematch}>
               {t.rematch}
             </button>
           )}

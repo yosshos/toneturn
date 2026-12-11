@@ -199,7 +199,7 @@ export function ReharmSpot({ lang, settings, saved, onSave, onExit, onResult, be
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {tx.cont(resumable.i + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -207,7 +207,7 @@ export function ReharmSpot({ lang, settings, saved, onSave, onExit, onResult, be
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)}>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
               {tx.start}
             </button>
           )}
@@ -323,7 +323,7 @@ export function ReharmSpot({ lang, settings, saved, onSave, onExit, onResult, be
         {line}
       </p>
       {done && (
-        <button className="btn primary mega" onClick={next} data-rh-next>
+        <button className="btn primary take-btn take-btn-lg" onClick={next} data-rh-next>
           {run.over ? tx.finish : tx.next}
         </button>
       )}

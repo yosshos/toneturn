@@ -232,7 +232,7 @@ export function ThirdJump({ lang, settings, saved, onSave, onExit, onResult, bes
           )}
           {resumable ? (
             <div className="g2-col">
-              <button className="btn primary mega" onClick={() => begin(true)}>
+              <button className="btn primary take-btn take-btn-lg" onClick={() => begin(true)}>
                 {tx.cont(resumable.i + 1)}
               </button>
               <button className="btn ghost" onClick={() => begin(false)}>
@@ -240,7 +240,7 @@ export function ThirdJump({ lang, settings, saved, onSave, onExit, onResult, bes
               </button>
             </div>
           ) : (
-            <button className="btn primary mega" onClick={() => begin(false)} data-ng-start>
+            <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)} data-ng-start>
               {tx.start}
             </button>
           )}
@@ -329,7 +329,7 @@ export function ThirdJump({ lang, settings, saved, onSave, onExit, onResult, bes
       )}
       <WhyLine key={`${run.i}-${phase}`} lang={lang} ok={verdict ? verdict.ok : null} line={verdict ? <IsoMix text={verdict.text} /> : ''} why={verdict && !verdict.ok ? jumpWhy(shownQ, lang) : null} />
       {answered && !verdict?.ok && (
-        <button className="btn primary mega" onClick={next} data-tj-next>
+        <button className="btn primary take-btn take-btn-lg" onClick={next} data-tj-next>
           {jumpOver(run) ? tx.finish : tx.next}
         </button>
       )}

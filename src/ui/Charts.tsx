@@ -758,7 +758,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
               )}
             </p>
           )}
-          <button className="btn mega" onClick={stop} data-chart-stop="1">
+          <button className="btn primary take-btn take-btn-lg" onClick={stop} data-chart-stop="1">
             <Icon k="stop" /> {tx.stop}
           </button>
         </>
@@ -781,7 +781,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
               </button>
             )}
           </div>
-          <button className="btn mega" onClick={() => (setPick(null), void play())} disabled={!parsed.chords.length} data-chart-play="1">
+          <button className="btn primary take-btn take-btn-lg" onClick={() => (setPick(null), void play())} disabled={!parsed.chords.length} data-chart-play="1">
             <Icon k="play" /> {tx.play}
           </button>
           <button className="btn ghost" onClick={() => void goImprov()} disabled={!parsed.chords.length} data-chart-improv="1" title={ix.hint}>

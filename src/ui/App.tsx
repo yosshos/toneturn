@@ -5510,7 +5510,7 @@ export function App() {
                 : 'The daily session, the menus and the screens changed, so every tester’s progress was cleared on purpose. Now you can try the app as a new player would: the first questions, choosing a course, the daily session and the menus.'}
             </p>
             <p className="muted">{s.uiLang === 'he' ? 'הסטריק, השפה, הכינוי, הכיול וההקלטות שלכם נשמרו.' : 'Your streak, language, nickname, calibration and recordings were kept.'}</p>
-            <button className="btn mega" autoFocus onClick={() => setFreshNotice(false)}>
+            <button className="btn primary" autoFocus onClick={() => setFreshNotice(false)}>
               {s.uiLang === 'he' ? 'מתחילים' : 'Start'}
             </button>
           </div>
@@ -5526,7 +5526,7 @@ export function App() {
               <ConsentBody lang={s.uiLang} />
             </p>
             <button
-              className="btn mega"
+              className="btn primary"
               autoFocus
               onClick={() => {
                 const go2 = consentThen;

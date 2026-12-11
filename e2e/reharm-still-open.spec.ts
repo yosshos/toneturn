@@ -46,7 +46,7 @@ const measure = (page: Page) =>
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
     const se = document.scrollingElement!;
-    const btns = [...document.querySelectorAll('main .btn.mega, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
+    const btns = [...document.querySelectorAll('main .btn.take-btn, main .btn.primary')].filter((b) => (b as HTMLElement).getBoundingClientRect().height > 0) as HTMLElement[];
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
@@ -136,7 +136,7 @@ for (const lang of ['en', 'he'] as const) {
       await open(page, lang, 'thirdjump');
       await saveRun(page, 'thirdjump', { v: 1, game: 'thirdjump', seed: 7, level: lv, i: 0, lives: 3, right: 0, wrong: 0, score: 0, streak: 4, bestStreak: 4, input, takes: [] });
       await open(page, lang, 'thirdjump');
-      await page.locator('main .g2-col .btn.mega').first().click();
+      await page.locator('main .g2-col .btn.take-btn').first().click();
       await page.waitForTimeout(800);
       await check(page, lang, `level ${lv}`, bad);
     }
@@ -153,7 +153,7 @@ for (const lang of ['en', 'he'] as const) {
     // the last two loops of a run at f (two or three borrowed chords, named in the key)
     await saveRun(page, 'darkside', { v: 1, game: 'darkside', seed: 7, level: 5, i: 6, right: 0, wrong: 0, score: 0, caught: 0, named: 0 });
     await open(page, lang, 'darkside');
-    await page.locator('main .g2-col .btn.mega').first().click();
+    await page.locator('main .g2-col .btn.take-btn').first().click();
     await expect(page.locator('main[data-game="darkside"][data-phase="listen"]')).toBeVisible();
     await page.waitForTimeout(3500);
     await check(page, lang, 'listen', bad);

@@ -432,7 +432,7 @@ export function Rush({ lang, settings, mode, saved, onSave, onExit, onResult, be
                 </button>
               </>
             ) : (
-              <button className="btn primary mega" onClick={startNew}>
+              <button className="btn primary take-btn take-btn-lg" onClick={startNew}>
                 {tx(T.start, lang)}
               </button>
             )}

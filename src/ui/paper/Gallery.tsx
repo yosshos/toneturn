@@ -289,7 +289,7 @@ export const CHROME_SURFACES: [string, string, string][] = [
   ['card', 'icon-btn', ''],
   ['outlined', 'btn small', ''],
   ['purple', 'btn primary', ''],
-  ['lemon', 'btn mega', ''],
+  ['take', 'btn primary take-btn take-btn-lg', ''],
   ['ink', 'chip on', ''],
   ['danger', 'btn danger', ''],
   ['dark bar', 'pg-bar-btn', 'pp-on-dark'],

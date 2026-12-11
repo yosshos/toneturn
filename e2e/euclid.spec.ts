@@ -61,7 +61,7 @@ test('Euclid (he): a round set by ear on the circle reaches the result card; one
   await saveRun(page, run);
   await page.goto('about:blank');
   await page.goto('/?unlock=all&lang=he#/euclid');
-  await page.locator('main .g2-col .btn.mega').first().click();
+  await page.locator('main .g2-col .btn.take-btn').first().click();
   const bad: string[] = [];
   let shot = false;
   for (let i = run.i; i < 8; i++) {
@@ -87,7 +87,7 @@ test('Euclid (he): the tap tier shows the pad with the count-in and the now-cue'
   await saveRun(page, { v: 1, game: 'euclid', seed: 3, level: 6, i: 0, right: 0, wrong: 0, score: 0 });
   await page.goto('about:blank');
   await page.goto('/?unlock=all&lang=he#/euclid');
-  await page.locator('main .g2-col .btn.mega').first().click();
+  await page.locator('main .g2-col .btn.take-btn').first().click();
   await expect(page.locator('main[data-game="euclid"][data-phase="listen"]')).toBeVisible();
   await expect(page.locator('.rc-now')).toBeVisible({ timeout: 8_000 });
   await expect(page.locator('main[data-game="euclid"][data-phase="tap"]')).toBeVisible({ timeout: 20_000 });
