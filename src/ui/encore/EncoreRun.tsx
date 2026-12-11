@@ -11,7 +11,7 @@ import { shadowDiag } from '../diagSite';
 import { defaultChannel } from '../../engine/drills/channel';
 import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../../engine/drills/ladder';
 import { applyListTake, listChalStart, listOpen, ownListTake, type ListChal } from '../../engine/drills/exerciseGroup';
-import { OwnTempo, useOwnSteps } from '../OwnTempo';
+import { OwnTempo, heldBy, useOwnSteps, useStepsAtTake } from '../OwnTempo';
 import { SESSION_MIN } from '../../engine/drills/coach';
 import { chalLabel } from '../../engine/challenge';
 import { QUARTERS_BPM, skipRubato, withStageTake } from '../../engine/drills/rubato';
@@ -103,6 +103,8 @@ export function EncoreRun({
   const [beat, setBeat] = useState(-1);
   const [live, setLive] = useState<LiveTake | null>(null);
   const [counting, setCounting] = useState(false);
+  const ownRunning = !res && (counting || beat >= 0);
+  const stepsAt = useStepsAtTake(ownSteps, ownRunning);
   const [loop, setLoop] = useState<{ bar: number; res: TakeMetrics | null } | null>(null);
   const session = useRef(Date.now().toString(36));
   // The new-best-tempo moment: a tempo take above the key's previous best; one tap closes it.
@@ -121,8 +123,10 @@ export function EncoreRun({
   const rungs = phraseRungs({ startBpm: drill.startBpm, goalBpm: plan.goalBpm });
   // §3.7: the take at the learner's own tempo (the one resolver; Encore's goal is the hard top) — faster arms a
   // self-announced challenge for the take
-  const ownOf = () => ownListTake(chal.current, { drill, ask: bpm, steps: ownSteps, target: plan.goalBpm, cap: plan.goalBpm, st: stateOf(), now: Date.now() });
+  const ownOf = (steps = stepsAt) => ownListTake(chal.current, { drill, ask: bpm, steps, target: plan.goalBpm, cap: plan.goalBpm, st: stateOf(), now: Date.now() });
   const ownNow = ownOf();
+  // the control shows the learner's current choice at once (owner 2026-12-11), the take keeps the marks it started with
+  const ownCtl = ownOf(ownSteps).plan;
   // SPEC-PRACTICE-LOOP P8 (Q7): a known key's first tempo take in a later session is the warm-up, then the measuring take
   // (exerciseGroup listOpen, the one rule of every list run; Encore's untimed first stage is keyStage)
   const open = stage ? null : listOpen(chal.current, stateOf(), drill, { now: Date.now(), ask: bpm, meet: false });
@@ -303,7 +307,8 @@ export function EncoreRun({
       )}
       {!res && !stage && strip}
       {/* SPEC-PRACTICE-LOOP §3.7: the own-tempo control on the tempo stage (between takes; disabled while one runs) */}
-      {!stage && !chalNext && <OwnTempo lang={he ? 'he' : 'en'} plan={ownNow.plan} coach={bpm} steps={ownSteps} onSteps={setOwnSteps} running={!res && (counting || beat >= 0)} className="enc-own" />}
+      {/* owner 2026-12-11: always there — the untimed stages and a coach's challenge say why the choice waits */}
+      <OwnTempo lang={he ? 'he' : 'en'} plan={stage ? { ...ownCtl, kind: 'coach', hold: 'untimed' } : heldBy(ownCtl, open)} coach={bpm} steps={ownSteps} onSteps={setOwnSteps} running={ownRunning} className="enc-own" />
       {/* Studio look: the next key and its finger (small), when the phrase shows fingering on the piano. */}
       {!res && stage !== 'free' && ds.showFingering && (inst ?? 'piano') === 'piano' && hasFingering(takeDrill) && <FingerKeys drill={takeDrill} beat={beat} lang={lang} />}
       {!res && stage && (

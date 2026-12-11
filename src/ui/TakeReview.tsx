@@ -28,6 +28,7 @@ import { RecLink } from './Recordings'; // My recordings: every take is kept (SP
 import { TouchLines } from './TouchLines';
 import { honestLines, UNCAL_LINE } from '../engine/drills/notMeasured';
 import { OutputLagLine } from './OutputLagLine';
+import { missWhy } from '../engine/diagnose/missWhy';
 import { inputSource } from '../speech/inputSource';
 
 type Lang = 'he' | 'en';
@@ -193,15 +194,19 @@ export function TakeReview({
         )}
       </p>
       {/* Owner 2026-12-05: the first fault named, where and what (takeSpots; the staff marks it) */}
-      {m.mistake && !voided && m.verdict !== 'clean' && (
-        <p className="tr-why-line drill-why" dir="auto" data-mistake-line="1">
-          <bdi>{m.mistake[lang]}</bdi>
+      {/* Owner rule 2026-12-11: a take that did not pass says what was measured and what it should have been, in one
+          line (engine/diagnose/missWhy.ts — the staff's first fault comes first there) */}
+      {!voided && m.verdict !== 'clean' ? (
+        <p className="tr-why-line drill-why" dir="auto" data-miss-why="1" data-mistake-line={m.mistake ? '1' : undefined}>
+          <bdi>{isoTempo(missWhy(m)[lang])}</bdi>
         </p>
-      )}
-      {m.why[lang] && !voided && (
-        <p className="tr-why-line drill-why" dir="auto">
-          {isoTempo(m.why[lang])}
-        </p>
+      ) : (
+        m.why[lang] &&
+        !voided && (
+          <p className="tr-why-line drill-why" dir="auto">
+            {isoTempo(m.why[lang])}
+          </p>
+        )
       )}
       {!r.soft && !voided && (
         <ul className="tr-chips" aria-label={lang === 'he' ? 'תוצאות' : 'results'}>

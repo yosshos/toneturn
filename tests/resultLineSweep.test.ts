@@ -18,6 +18,7 @@ import { RAW_TOKEN, RESULT_CHARS, RESULT_WORDS, wordCount } from '../src/engine/
 import { plainWhere, spotLine, takeSpots } from '../src/engine/drills/takeSpots';
 import { markOf, markWin } from '../src/engine/noteMarks';
 import { noTempoPenalty } from '../src/engine/drills/tempoRule';
+import { missWhy } from '../src/engine/diagnose/missWhy';
 import { cleanTake, practiseBars, weakSpots, type SummaryTake } from '../src/engine/piece/summary';
 import { takeFeedbackParts } from '../src/engine/piece/feedback';
 import type { FamilyDef } from '../src/engine/drills/generate';
@@ -98,7 +99,11 @@ describe('L-127 / L-128: the key session line after every take is one short line
       for (const [key, tier] of [[11, 1], [3, 4]] as const)
         for (const r of keySession(name, key, tier)) {
           if (r.end) continue; // the session's end debrief is the long one
-          const b = bad(r.line);
+          // owner rule 2026-12-11: a missed take's line leads with the measured diagnosis (what was measured; its aim),
+          // which never gives way — the diagnosis itself is held to one short line, and what comes next to 8 words more
+          const dg = r.m.verdict === 'clean' ? null : missWhy(r.m).en;
+          const rest = dg && r.line.startsWith(dg) ? r.line.slice(dg.length).replace(/^\.\s*/, '') : null;
+          const b = rest !== null ? bad(dg!) ?? (wordCount(rest) > 8 || RAW_TOKEN.test(rest) ? `next part ${wordCount(rest)} w: "${r.line}"` : null) : bad(r.line);
           if (b) over.push(`${r.t.stageInfo?.code} ${r.m.verdict}: ${b}`);
           if (RAW_TOKEN.test(r.he)) over.push(`he: ${r.he}`);
         }
@@ -213,7 +218,7 @@ describe('L-143: a rushed take with every note right names the rushing and holds
         if (m.verdict === 'clean') continue;
         if (!m.drift?.only) out.push(`${d.itemId} ${who}: no drift (${m.why.en})`);
         else {
-          if (!(who === 'rushing' ? /ran ahead of the click/ : /fell behind the click/).test(m.why.en)) out.push(`${d.itemId}: "${m.why.en}"`);
+          if (!(who === 'rushing' ? /ahead of the click/i : /behind the click/i).test(m.why.en)) out.push(`${d.itemId}: "${m.why.en}"`);
           if (!noTempoPenalty(m)) out.push(`${d.itemId}: tempo penalty`);
           if (!/click/.test(missLine(m).en)) out.push(`${d.itemId} missLine: "${missLine(m).en}"`);
         }

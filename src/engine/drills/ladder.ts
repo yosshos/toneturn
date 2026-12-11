@@ -10,6 +10,7 @@ import { hasDrawTable } from './switchLines';
 import { localDayOf } from '../localDay';
 import { COLD_GAP_MS, INDEP, independentCheck, isCold, sessionCounts, sessionsOf } from '../measureSession';
 import { LADDER_LINES } from './coachPhrases';
+import { missWhy } from '../diagnose/missWhy';
 import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
 import { reachedOf } from './reached';
 import { endTempo, isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
@@ -722,6 +723,15 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // an "almost" clears the misses in a row (tempoRule nextMissRun)
     s.fails = 0;
     message = LADDER_LINES.almost(again(goal0));
+  }
+  // owner rule 2026-12-11: a list run's line after a take that did not pass names the one diagnosis (what was measured
+  // and what it should have been) in place of the bare "Not yet" / "Almost", or before what the tempo does
+  if (!clean && metrics.verdict !== 'clean') {
+    const d = missWhy(metrics);
+    const head = (x: string, h: string) => (x.startsWith(h) ? x.slice(h.length) : null);
+    const en = head(message.en, 'Not yet') ?? head(message.en, 'Almost');
+    const he = head(message.he, 'עוד לא') ?? head(message.he, 'כמעט');
+    message = { en: en !== null ? `${d.en}${en}` : `${d.en}. ${message.en}`, he: he !== null ? `${d.he}${he}` : `${d.he}. ${message.he}` };
   }
 
   const dated = opts.test ? s : withItemDates(s, at, clean ? B : 0);

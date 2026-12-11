@@ -537,6 +537,8 @@ interface Factor {
   sev: number;
   en: string;
   he: string;
+  /** Owner 2026-12-11 (no bare "not yet"): what it should have been, a few words with its number ("under 30 ms"). */
+  aim?: { en: string; he: string };
 }
 
 /**
@@ -1067,6 +1069,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev,
       en: `${wrong} wrong, ${missing} missing`,
       he: `${wrong} שגויים, ${missing} חסרים`,
+      aim: { en: `all ${nExp} right`, he: `כל ${nExp} נכונים` },
     };
     F.push(noteF);
   }
@@ -1079,18 +1082,21 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
         sev: cv.R / th.cv,
         en: fretted ? `Uneven notes (${pct(cv.R)} %)` : `RH uneven (${pct(cv.R)} %)`,
         he: fretted ? `צלילים לא אחידים (${pct(cv.R)}%)` : `יד ימין לא אחידה (${pct(cv.R)}%)`,
+        aim: { en: `under ${pct(th.cv)} %`, he: `מתחת ל־${pct(th.cv)}%` },
       });
     if (cv.L !== null)
       F.push({
         sev: cv.L / th.cv,
         en: fretted ? `Uneven notes (${pct(cv.L)} %)` : `LH uneven (${pct(cv.L)} %)`,
         he: fretted ? `צלילים לא אחידים (${pct(cv.L)}%)` : `יד שמאל לא אחידה (${pct(cv.L)}%)`,
+        aim: { en: `under ${pct(th.cv)} %`, he: `מתחת ל־${pct(th.cv)}%` },
       });
     if (glitches.length >= 2)
       F.push({
         sev: 1.2,
         en: `Bumps at thumb crossings (${glitches.length})`,
         he: `קפיצות במעברי אגודל (${glitches.length})`,
+        aim: { en: `at most 1`, he: `לכל היותר 1` },
       });
   }
   if (timingSD !== null)
@@ -1098,12 +1104,14 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: timingSD / th.sd,
       en: `Timing unsteady (SD ${Math.round(timingSD)} ms)`,
       he: `תזמון לא יציב (סטיית תקן ${Math.round(timingSD)} ms)`,
+      aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` },
     });
   if (worstOnset !== null && worstOnset > 2.5 * th.sd)
     F.push({
       sev: worstOnset / (2.5 * th.sd),
       en: `One note far off the beat (${Math.round(worstOnset)} ms)`,
       he: `צליל אחד רחוק מהפעמה (${Math.round(worstOnset)} ms)`,
+      aim: { en: `under ${Math.round(2.5 * th.sd)} ms`, he: `מתחת ל־${Math.round(2.5 * th.sd)} ms` },
     });
   if (goal.hands && handsAbs !== null) {
     const lead = (handsMean ?? 0) > 0 ? 'LH' : 'RH';
@@ -1112,6 +1120,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: handsAbs / th.hands,
       en: `Hands not together (${Math.round(handsAbs)} ms, ${lead} first)`,
       he: `הידיים לא יחד (${Math.round(handsAbs)} ms, ${leadHe} מקדימה)`,
+      aim: { en: `under ${Math.round(th.hands)} ms`, he: `מתחת ל־${Math.round(th.hands)} ms` },
     });
   }
   const timing1 = F.length;
@@ -1122,6 +1131,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: chordSpread / 25,
       en: `Chord notes not together (${Math.round(chordSpread)} ms)`,
       he: `צלילי האקורד לא יחד (${Math.round(chordSpread)} ms)`,
+      aim: { en: `under 25 ms`, he: `מתחת ל־25 ms` },
     });
   if (lvl) {
     if (velSD !== null)
@@ -1129,16 +1139,20 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
         sev: velSD / th.vsd,
         en: `Uneven dynamics (velocity SD ${r1(velSD)})`,
         he: `עוצמה לא אחידה (סטיית תקן ${r1(velSD)})`,
+        aim: { en: `SD under ${r1(th.vsd)}`, he: `סטיית תקן מתחת ל־${r1(th.vsd)}` },
       });
     if (bandHit !== null) {
       // E4: which way it missed (getting faster by getting louder reads "too loud for p").
-      const [blo] = velocityBand(lvl, cal);
-      const loud = vel.length ? median(vel.map((x) => x.v)) >= blo : true;
+      const [blo, bhi] = velocityBand(lvl, cal);
+      const vMed = vel.length ? Math.round(median(vel.map((x) => x.v))) : null;
+      const loud = vMed !== null ? vMed >= blo : true;
       const txt = bandHit >= 0.85 ? MT.levelOk(lvl) : loud ? MT.tooLoud(lvl) : MT.tooSoft(lvl);
+      // owner 2026-12-11: the measured velocity and the band it should be in ("Too loud for p: velocity 78; aim 34–64")
       F.push({
         sev: (1 - bandHit) / 0.15,
-        en: `${txt.en} (${pct(bandHit)}% in band)`,
-        he: `${txt.he} (${pct(bandHit)}% בטווח)`,
+        en: vMed !== null ? `${txt.en}: velocity ${vMed}` : `${txt.en} (${pct(bandHit)}% in band)`,
+        he: vMed !== null ? `${txt.he}: עוצמה ${vMed}` : `${txt.he} (${pct(bandHit)}% בטווח)`,
+        aim: { en: `${Math.round(blo)}–${Math.round(bhi)}`, he: `${Math.round(blo)}–${Math.round(bhi)}` },
       });
     }
   }
@@ -1149,6 +1163,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: Math.max((1 - r2) / 0.2, 40 / Math.max(1, crescRange)),
       en: `Crescendo not smooth (R² ${r1(r2 * 10) / 10}, range ${Math.round(crescRange)})`,
       he: `הקרשנדו לא חלק (R² ${r1(r2 * 10) / 10}, טווח ${Math.round(crescRange)})`,
+      aim: { en: `R² 0.8+, range 40+`, he: `R² 0.8+, טווח 40+` },
     });
   }
   // G7: voicing graded per chord in touch.ts when the take has voiced chords; the take mean otherwise (a melody over Alberti).
@@ -1160,14 +1175,16 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       voicing
         ? {
             sev,
-            // L-128: plain words, never a raw "(+0)" velocity gap
-            en: 'Top voice not singing — bring it out',
-            he: 'הקול העליון לא בולט — להבליט אותו',
+            // L-128: plain words, never a raw "(+0)" velocity gap; owner 2026-12-11: the gap measured and its aim
+            en: `Top voice ${Math.max(0, Math.round(accentGap))} louder`,
+            he: `הקול העליון חזק ב־${Math.max(0, Math.round(accentGap))}`,
+            aim: { en: `${need} or more`, he: `${need} ומעלה` },
           }
         : {
             sev,
-            en: 'Accents too weak — play them louder',
-            he: 'ההטעמות חלשות מדי — לחזק אותן',
+            en: `Accents ${Math.max(0, Math.round(accentGap))} louder`,
+            he: `ההטעמות חזקות ב־${Math.max(0, Math.round(accentGap))}`,
+            aim: { en: `${need} or more`, he: `${need} ומעלה` },
           },
     );
   }
@@ -1182,12 +1199,14 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
           sev: -x.kot / 10,
           en: `${hn}Not legato (gaps ${Math.round(-x.kot)} ms)`,
           he: `${hh}לא לגאטו (רווחים של ${Math.round(-x.kot)} ms)`,
+          aim: { en: `gaps under 10 ms`, he: `רווחים מתחת ל־10 ms` },
         });
       else
         F.push({
           sev: x.kot / legatoOverlapLimit(x.ioi),
           en: `${hn}Legato smudged (overlap ${Math.round(x.kot)} ms)`,
           he: `${hh}לגאטו מרוח (חפיפה ${Math.round(x.kot)} ms)`,
+          aim: { en: `under ${Math.round(legatoOverlapLimit(x.ioi))} ms`, he: `מתחת ל־${Math.round(legatoOverlapLimit(x.ioi))} ms` },
         });
     }
     if (goal.articulation === 'staccato')
@@ -1195,6 +1214,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
         sev: x.kdr / 0.5,
         en: `${hn}Staccato too long (${pct(x.kdr)}% of the gap)`,
         he: `${hh}סטקטו ארוך מדי (${pct(x.kdr)}%)`,
+        aim: { en: `under 50%`, he: `מתחת ל־50%` },
       });
     if (goal.articulation === 'portato') {
       const off = x.kdr < 0.6 ? 0.6 - x.kdr : x.kdr > 0.8 ? x.kdr - 0.8 : 0;
@@ -1202,6 +1222,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
         sev: off === 0 ? 0.5 : 1 + off / 0.1,
         en: `${hn}Portato length off (${pct(x.kdr)}%)`,
         he: `${hh}אורך הפורטטו לא מדויק (${pct(x.kdr)}%)`,
+        aim: { en: `60–80%`, he: `60–80%` },
       });
     }
   }
@@ -1212,6 +1233,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: 1 + (holdShort / holdN) * 4,
       en: v !== undefined ? `${VOICE_EN[v]} didn't hold (${holdShort} of ${holdN} held notes let go early)` : `Held notes let go early (${holdShort} of ${holdN})`,
       he: v !== undefined ? `${VOICE_HE[v]} לא החזיק (${holdShort} מתוך ${holdN} צלילים מוחזקים שוחררו מוקדם)` : `צלילים מוחזקים שוחררו מוקדם (${holdShort} מתוך ${holdN})`,
+      aim: { en: `all ${holdN} held`, he: `כל ה־${holdN} מוחזקים` },
     });
   }
   // Borrowing: a borrowed or returning note missed — name the voice.
@@ -1223,20 +1245,22 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
         sev: 2,
         en: n.ret ? `${VOICE_EN[n.vox!]} didn't return` : `${VOICE_EN[n.vox!]} didn't move to the borrowed note`,
         he: n.ret ? `${VOICE_HE[n.vox!]} לא חזר` : `${VOICE_HE[n.vox!]} לא עבר לצליל המושאל`,
+        aim: { en: `the written note`, he: `הצליל הכתוב` },
       });
     }
   }
   for (const ha of handArt) {
     const hn = ha.hand === 'R' ? 'RH' : 'LH';
     const hh = ha.hand === 'R' ? 'יד ימין' : 'יד שמאל';
-    if (ha.art === 'legato' && ha.kot !== null && ha.kot < 0) F.push({ sev: -ha.kot / 10, en: `${hn} not legato (gaps ${Math.round(-ha.kot)} ms)`, he: `${hh} לא לגאטו (רווחים של ${Math.round(-ha.kot)} ms)` });
-    if (ha.art === 'staccato' && ha.kdr !== null) F.push({ sev: ha.kdr / 0.5, en: `${hn} staccato too long (${pct(ha.kdr)}%)`, he: `${hh}: סטקטו ארוך מדי (${pct(ha.kdr)}%)` });
+    if (ha.art === 'legato' && ha.kot !== null && ha.kot < 0) F.push({ sev: -ha.kot / 10, en: `${hn} not legato (gaps ${Math.round(-ha.kot)} ms)`, he: `${hh} לא לגאטו (רווחים של ${Math.round(-ha.kot)} ms)`, aim: { en: 'gaps under 10 ms', he: 'רווחים מתחת ל־10 ms' } });
+    if (ha.art === 'staccato' && ha.kdr !== null) F.push({ sev: ha.kdr / 0.5, en: `${hn} staccato too long (${pct(ha.kdr)}%)`, he: `${hh}: סטקטו ארוך מדי (${pct(ha.kdr)}%)`, aim: { en: 'under 50%', he: 'מתחת ל־50%' } });
   }
   if (chordToneOnBeats !== null)
     F.push({
       sev: chordToneOnBeats >= 1 ? 0 : 1 + (1 - chordToneOnBeats) * 4,
       en: `Chord tones missed on ${ctMiss} beat${ctMiss === 1 ? '' : 's'}`,
       he: `צלילי אקורד חסרים ב-${ctMiss} פעמות`,
+      aim: { en: `a chord tone on every beat`, he: `צליל אקורד בכל פעמה` },
     });
   if (voiceLeading !== null) {
     const lim = Math.max(1.5, expVL + 0.5);
@@ -1244,6 +1268,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: voiceLeading / lim,
       en: `Voice leading jumpy (${r1(voiceLeading)} semitones per voice)`,
       he: `הובלת קולות קופצנית (${r1(voiceLeading)} חצאי טון לקול)`,
+      aim: { en: `under ${r1(lim)}`, he: `מתחת ל־${r1(lim)}` },
     });
   }
   // PIANO_JAZZ: the free bars of a trade — inside the changes, and really played.
@@ -1254,12 +1279,14 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
         sev: 1 + fs.thinBars,
         en: `Too few notes in your bars (${fs.thinBars} bar${fs.thinBars === 1 ? '' : 's'} nearly empty)`,
         he: `מעט מדי צלילים בתיבות שלכם (${fs.thinBars} תיבות כמעט ריקות)`,
+        aim: { en: `every bar played`, he: `כל תיבה מנוגנת` },
       });
     if (fs.n >= 4 && fs.out > 0)
       F.push({
         sev: fs.out / fs.n / 0.15,
         en: `Notes outside the chords (${pct(fs.out / fs.n)}% of your line)`,
         he: `צלילים מחוץ לאקורדים (${pct(fs.out / fs.n)}% מהקו שלכם)`,
+        aim: { en: `under 15%`, he: `מתחת ל־15%` },
       });
   }
   // AUDIT-DEPTH-3 C5: the improvised notes kept the rule cards (each broken card is a factor, worse the further off).
@@ -1273,6 +1300,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: 1.2 + Math.max(0, need - share) * 6,
       en: `Rule broken: ${nm.en} (${c.ok}/${c.total})`,
       he: `כלל לא נשמר: ${nm.he} (${c.ok}/${c.total})`,
+      aim: { en: `${Math.round(need * 100)}% kept`, he: `${Math.round(need * 100)}% נשמרים` },
     });
   }
   // AUDIT-DEPTH-3 C8 (the whole tune): name the section whose written notes slipped (intro, head, head out, ending).
@@ -1286,6 +1314,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: 1 + (0.95 - sec.ok / sec.total) * 8,
       en: `${sec.name.en}: ${sec.total - sec.ok} of ${sec.total} notes missed`,
       he: `${sec.name.he}: ${sec.total - sec.ok} מתוך ${sec.total} צלילים הוחמצו`,
+      aim: { en: `under 5% missed`, he: `פחות מ־5% מוחמצים` },
     });
   }
   // Siskind / MTNA rubric (phraseOrg.ts): the phrasing of every improvised take is reported; goal.phrase and
@@ -1296,6 +1325,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: 1.4,
       en: `Phrasing ${PHRASE_BAND_NAME[po.report.band].en}: ${po.report.tip.en}`,
       he: `משפטים: ${PHRASE_BAND_NAME[po.report.band].he}. ${po.report.tip.he}`,
+      aim: { en: `${goal.phrase.pass.map((b) => PHRASE_BAND_NAME[b].en).join(' / ')}`, he: `${goal.phrase.pass.map((b) => PHRASE_BAND_NAME[b].he).join(' / ')}` },
     });
   if (po?.playRest) {
     const sh = po.playRest.total ? po.playRest.ok / po.playRest.total : 0;
@@ -1304,6 +1334,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
         sev: sh < 0.6 ? 2 : 1.4,
         en: `Play / rest pattern kept in ${po.playRest.ok} of ${po.playRest.total} bars`,
         he: `תבנית הנגינה והמנוחה נשמרה ב־${po.playRest.ok} מתוך ${po.playRest.total} תיבות`,
+        aim: { en: `85% of bars`, he: `85% מהתיבות` },
       });
   }
   // Siskind's registers (soloPiano.ts, [PSJP-A]): a written note missed but its pitch class played an octave or two
@@ -1323,6 +1354,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
         sev: 1.3,
         en: low >= high ? `Too low (${low} notes): muddy — keep the 3rd and 7th between C3 and G4` : `Too high (${high} notes): thin — keep the 3rd and 7th between C3 and G4`,
         he: low >= high ? `נמוך מדי (${low} צלילים): עכור — טרצה וספטימה בין C3 ל־G4` : `גבוה מדי (${high} צלילים): דק — טרצה וספטימה בין C3 ל־G4`,
+        aim: { en: `C3–G4`, he: `C3–G4` },
       });
   }
   // Triad-pair voicings (tpairDrills.ts): the named triad on top, the lower triad / the bass below.
@@ -1333,6 +1365,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
         sev: 1.6,
         en: `Voicing: ${bad === 1 ? 'one chord' : `${bad} chords`} with the wrong triad on top or the wrong note at the bottom`,
         he: `קול: ${bad === 1 ? 'אקורד אחד' : `${bad} אקורדים`} עם המשולש הלא נכון למעלה או הצליל הלא נכון למטה`,
+        aim: { en: `the named triad on top`, he: `המשולש הנקוב למעלה` },
       });
   }
   if (hesitations > 0)
@@ -1340,6 +1373,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: hesitations === 1 ? 1.4 : 2,
       en: `${hesitations} hesitation${hesitations === 1 ? '' : 's'}`,
       he: `${hesitations} היסוסים`,
+      aim: { en: `no stops`, he: `בלי עצירות` },
     });
   // SPEC-SCALE-SWITCHING §5.2–§5.4: the switch measure. A wrong note is read from the played notes within ½ slot of the
   // written beat: the extras, and also a note the alignment paired with a neighbour (pitch mode matches within ±½ beat,
@@ -1383,6 +1417,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       sev: 999,
       en: `Needs a MIDI keyboard: the microphone can't measure ${unmeasured.map((x) => ({ dynamics: 'loudness', articulation: 'key release', pedal: 'the pedal', voicing: 'which voicing you chose' })[x]).join(' or ')}`,
       he: `צריך מקלדת MIDI: המיקרופון לא מודד ${unmeasured.map((x) => ({ dynamics: 'עוצמה', articulation: 'שחרור קלידים', pedal: 'פדל', voicing: 'איזה קול בחרתם' })[x]).join(' או ')}`,
+      aim: { en: `a MIDI keyboard`, he: `מקלדת MIDI` },
     });
 
   const timingF = F.slice(timing0, timing1);
@@ -1398,7 +1433,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // A grace left out: soft (reported only), or — an item about graces — it keeps the take from clean.
   const graceMiss = ga.graces.total - ga.graces.ok;
   if (graceMiss > 0 && goal.graces === 'strict' && verdict === 'clean') verdict = 'almost';
-  let why: { en: string; he: string };
+  let why: { en: string; he: string } = { en: `Clean at ♩ = ${Math.round(bpm)}`, he: `נקי ב-♩ = ${Math.round(bpm)}` };
   if (verdict !== 'not' && graceMiss > 0 && (goal.graces === 'strict' || verdict === 'clean'))
     why = {
       en: `${verdict === 'clean' ? `Clean at ♩ = ${Math.round(bpm)} — ` : ''}${graceMiss === 1 ? 'a grace note was' : `${graceMiss} grace notes were`} left out: the small note just before the main one`,
@@ -1409,23 +1444,36 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       en: `Clean at ♩ = ${Math.round(bpm)}`,
       he: `נקי ב-♩ = ${Math.round(bpm)}`,
     };
-  else if (worst && worst.sev > 1) why = { en: worst.en, he: worst.he };
-  else if (!accClean)
+  // owner 2026-12-11 (no bare "not yet"): every non-pass why names what was measured, and `whyAim` what it should have
+  // been (missWhy composes the one line); an "almost" with nothing over its limit names its closest factor
+  let whyAim: { en: string; he: string } | undefined;
+  const allRight = { en: `all ${nExp} right`, he: `כל ${nExp} נכונים` };
+  if (verdict === 'clean' || (verdict !== 'not' && graceMiss > 0 && goal.graces === 'strict')) {
+    if (verdict !== 'clean') whyAim = { en: 'every grace note', he: 'כל צלילי החן' };
+  } else if (worst && worst.sev > 1) ((why = { en: worst.en, he: worst.he }), (whyAim = worst.aim));
+  else if (!accClean) {
     why = {
       en: `${wrong} wrong, ${missing} missing`,
       he: `${wrong} שגויים, ${missing} חסרים`,
     };
-  else why = { en: 'Almost — one more', he: 'כמעט — עוד אחד' };
+    whyAim = allRight;
+  } else if (worst && worst.sev > 0) ((why = { en: worst.en, he: worst.he }), (whyAim = worst.aim));
+  else ((why = { en: `${nExp - wrong - missing} of ${nExp} right`, he: `${nExp - wrong - missing} מתוך ${nExp} נכונים` }), (whyAim = allRight));
   // Owner 2026-12-06 (L-143: "a little slower" after a take that rushed): a take that ran steadily ahead of the click (or
   // fell behind it) is named so — and when that was its only fault (every note right, nothing else missed), the coaches
   // hold the tempo (tempoRule noTempoPenalty): slowing down is not the cure for rushing.
   const drift = verdict !== 'clean' && timingFail && !opts.rubato && !opts.voice && !goal.improv ? onsetDrift(exp, T, dev, th.sd, beatMs) : null;
   const driftOnly = !!drift && accClean && hesitations === 0 && graceMiss === 0 && others.every((f) => timingF.includes(f) || f.sev <= 1 || /^(Rushed|Dragged|Speeding|Slowing)/.test(f.en));
-  if (drift) why = drift.dir === 'rush' ? { en: 'You ran ahead of the click — stay with it', he: 'רצת לפני הקליק — להישאר איתו' } : { en: 'You fell behind the click — stay with it', he: 'נשארת מאחורי הקליק — להישאר איתו' };
+  if (drift) {
+    // owner 2026-12-11: how far, and the limit (the timing band's SD)
+    const dms = Math.round(Math.abs(drift.ms));
+    why = drift.dir === 'rush' ? { en: `Ahead of the click ${dms} ms`, he: `לפני הקליק ב־${dms} ms` } : { en: `Behind the click ${dms} ms`, he: `אחרי הקליק ב־${dms} ms` };
+    whyAim = { en: `±${Math.round(th.sd)} ms`, he: `±${Math.round(th.sd)} ms` };
+  }
   // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
   if (swm && verdict !== 'clean') {
     const sl = switchWhy(drill, swm);
-    if (sl) why = sl;
+    if (sl) ((why = sl), (whyAim = { en: 'as written', he: 'כמו שכתוב' }));
   }
 
   // An octave-shifted keyboard (small MIDI keyboards start an octave low or high): most expected notes have a played
@@ -1447,13 +1495,14 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     return hands.every((h) => offIn(h) >= 0.5 * exp.filter((e) => e.hand === h).length) ? best[0] : undefined;
   })();
   // L-127: one short line; the one-tap keyboard fix is the button under the staff (Drills OctaveFix)
-  if (octaveShift !== undefined) why = octaveLine({ shift: octaveShift, scope: 'all', hand: null, bar: 1 });
+  const octAim = { en: 'the written octave', he: 'האוקטבה הכתובה' };
+  if (octaveShift !== undefined) ((why = octaveLine({ shift: octaveShift, scope: 'all', hand: null, bar: 1 })), (whyAim = octAim));
   // FIXES-FROM-PRACTICE 13 (owner 2026-12-02): the right notes in another octave — one hand, a stretch, or a whole take
   // that is not a keyboard shift (accuracy above half) — get a line naming it instead of "n wrong". MIDI only: the piano
   // microphone's pitch tracker makes octave errors of its own. The verdict is unchanged.
   const usedOk = new Set(match.filter((j, i): j is number => j !== null && ok[i]));
   const octave = octaveShift === undefined && verdict !== 'clean' && !opts.mic && !opts.voice && !drill.goal.improv ? octaveOff(exp, ok, T, played, usedOk, beatMs, drill.meter || 4) : null;
-  if (octave) why = octave.line;
+  if (octave) ((why = octave.line), (whyAim = octAim));
   // Owner 2026-12-06 (B major thirds: the left hand right but an octave high, and the tempo fell ♩88 → ♩72): a take that is
   // right except for a whole-take octave displacement (one hand or every hand) is graded again with those notes moved back.
   // Right there (clean or almost): one line naming it and where to start; the take stays not clean, the counts are the
@@ -1476,7 +1525,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   const octOnly = keyShift && octaveShift !== undefined
     ? { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: octaveOnlyLine(octaveShift, null, startName(drill, exp[0].pitch)), only: true as const }
     : whole && regrade ? { shift: whole.shift, scope: whole.hand ? ('hand' as const) : ('all' as const), hand: whole.hand, bar: 1, line: octaveOnlyLine(whole.shift, whole.hand, startName(drill, exp[whole.first].pitch)), only: true as const } : null;
-  if (octOnly) why = octOnly.line;
+  if (octOnly) ((why = octOnly.line), (whyAim = octAim));
   // Owner 2026-12-06: not clean only on 1–2 wrong or missing notes, the rest of the take within "almost": no tempo penalty
   // (a wrong key is one wrong played note and one missing written note: the larger count is the number of slips)
   const slips = Math.max(wrong, missing);
@@ -1533,6 +1582,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     perNote,
     verdict,
     why,
+    ...(whyAim && verdict !== 'clean' ? { whyAim } : {}),
     ...(extras.length ? { extras } : {}),
     ...(ga.graces.total ? { graces: ga.graces } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
@@ -1553,6 +1603,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(po ? { phraseOrg: po.report } : {}),
     ...(po?.playRest ? { playRest: po.playRest } : {}),
     ...(touch.report.lines.length || touch.report.marks.length ? { touch: touch.report } : {}),
+    ...(touch.vel ? { vel: touch.vel } : {}),
     ...(pedalOut ? { pedal: pedalOut } : {}),
     ...(lvl && pianoTouch(drill, opts.mic) ? { vsdGraded: true } : {}),
     ...(swm ? { switch: swm } : {}),

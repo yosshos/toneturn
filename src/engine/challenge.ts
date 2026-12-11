@@ -741,7 +741,12 @@ export interface OwnIn {
   plain: boolean;
   /** A measuring take is due: the coach's tempo is used, and one line says so. */
   measuring?: boolean;
+  /** Owner 2026-12-11: why a take that is not plain keeps the coach's tempo (the control says it in one line; the
+   *  choice is kept and applies from the next plain take — never silently ignored). */
+  hold?: OwnHold;
 }
+/** Why the next take keeps the coach's tempo although the learner chose another (owner 2026-12-11: never silent). */
+export type OwnHold = 'untimed' | 'warm' | 'probe' | 'challenge' | 'variation' | 'review' | 'promotion' | 'measure';
 export interface OwnPlan {
   /** The take's tempo (♩). */
   bpm: number;
@@ -751,6 +756,10 @@ export interface OwnPlan {
   /** `+` and `−` can move (the control's buttons). */
   up: boolean;
   down: boolean;
+  /** Owner 2026-12-11: the learner's choice waits on this take (the reason the control shows); absent = it applies. */
+  hold?: OwnHold;
+  /** `+` stopped at the cap (120 % of the target, ♩): the control says so (never silently disabled). */
+  top?: number;
 }
 /** §3.7: the take's tempo and kind from the coach's ask and the learner's marks (every module). */
 export function ownResolve(o: OwnIn): OwnPlan {
@@ -764,11 +773,29 @@ export function ownResolve(o: OwnIn): OwnPlan {
   const up = at(o.steps + 1) > cur + 0.5;
   const down = at(o.steps - 1) < cur - 0.5;
   const capped = o.steps > 0 && ownMarks(o.coach, o.steps) > top + 1e-6;
-  if (!o.steps || !o.plain) return { bpm: o.coach, kind: 'coach', capped: false, up, down };
-  if (o.measuring) return { bpm: o.coach, kind: 'measure', capped: false, up, down };
+  const lim = !up && Number.isFinite(top) ? { top: Math.round(top) } : {};
+  if (!o.steps) return { bpm: o.coach, kind: 'coach', capped: false, up, down, ...lim };
+  if (!o.plain) return { bpm: o.coach, kind: 'coach', capped: false, up, down, hold: o.hold ?? 'review', ...lim };
+  if (o.measuring) return { bpm: o.coach, kind: 'measure', capped: false, up, down, hold: 'measure', ...lim };
   const kind: OwnKind = cur > o.coach + 0.5 ? 'fast' : cur < o.coach - 0.5 ? 'slow' : 'coach';
-  return { bpm: kind === 'coach' ? o.coach : cur, kind, capped, up, down };
+  return { bpm: kind === 'coach' ? o.coach : cur, kind, capped, up, down, ...lim };
 }
+/** The one short line of a held choice (owner 2026-12-11: the control is never silently locked). */
+export function ownHoldLine(h: OwnHold, lang: 'he' | 'en'): string {
+  const T: Record<OwnHold, [string, string]> = {
+    untimed: ['Untimed take: your tempo from the next timed one.', 'טייק חופשי: הקצב שלכם מהטייק הבא בקצב.'],
+    warm: ['Warm-up: your tempo from the next take.', 'חימום: הקצב שלכם מהטייק הבא.'],
+    probe: ["Quick check at the coach's tempo; yours next.", 'בדיקה קצרה בקצב המאמן; שלכם בטייק הבא.'],
+    challenge: ["Coach's challenge: your tempo after it.", 'אתגר של המאמן: הקצב שלכם אחריו.'],
+    variation: ["A variation at the coach's tempo; yours next.", 'וריאציה בקצב המאמן; שלכם בטייק הבא.'],
+    review: ["This take at the coach's tempo; yours next.", 'הטייק הזה בקצב המאמן; שלכם בטייק הבא.'],
+    promotion: ["Promotion round: the coach's tempo.", 'סבב קידום: בקצב המאמן.'],
+    measure: ["Measuring take: the coach's tempo.", 'טייק מדידה: בקצב של המאמן.'],
+  };
+  return T[h][lang === 'he' ? 1 : 0];
+}
+/** `+` at the cap: one short line (♩ = the cap). */
+export const ownTopLine = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `עד ♩${bpm} (120% מהיעד).` : `Up to ♩${bpm} (120% of the target).`);
 /** The note a measuring take shows when the learner's own tempo waits (one line). */
 export const ownMeasureLine = (lang: 'he' | 'en'): string => (lang === 'he' ? 'טייק מדידה: בקצב של המאמן.' : "Measuring take: the coach's tempo.");
 

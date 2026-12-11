@@ -161,6 +161,7 @@ import { drillEvents, drillXp } from '../engine/drills/events';
 import { ChartView, DrillStaff, DrillTab, DrillTake, EarCard, MarkLegend } from './DrillTake';
 import { BidiText, plainText } from './BidiText';
 import { OwnTempo, useOwnSteps } from './OwnTempo';
+import { missWhy } from '../engine/diagnose/missWhy';
 import { TakeReview } from './TakeReview'; // COURSE-FEEDBACK-UI slice 2: the one-screen review
 import { hasFingering, shownDrill, type OwnFingerings } from '../engine/drills/ownFingering';
 import { FingerKeys, OwnFingeringLink } from './OwnFingering';
@@ -1937,6 +1938,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     setOwnSteps0(n);
   };
   const withOwn = (t: CoachTake): CoachTake => (coachRef.current ? coachOwnTake(coachRef.current, t, ownRef.current, { ...items, ...local.current }).take : t);
+  /** The coach's ask for the take now on the screen, before the learner's tempo (the control's base while it runs). */
+  const cRaw = useRef<CoachTake | null>(null);
   // SPEC-CLIMB-SYNC §9.2a: `showMe` — a reset take: the bar OFFERS Show me (never played by itself; the next count-in skips it)
   const [cLine, setCLine] = useState<{ line: { en: string; he: string }; end: boolean; clean: boolean | null; showMe?: boolean; /** §9.2a the spot fix's bar (0-based): the loop on it follows the line by itself. */ spot?: number } | null>(null);
   // SPEC-KEY-SESSION-2 §6: the stage strip as it was when the take began (it never runs ahead of the score on the result)
@@ -2953,6 +2956,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       return;
     }
     const t0 = coachTake(coach, coachRef.current, { ...items, ...local.current }, ds.keyOrder, freeOk);
+    cRaw.current = t0;
     const t = withOwn(afterVoid.current === t0.drill.itemId ? { ...t0, afterVoid: true } : t0);
     setCTake(t);
     setBpm(t.bpm);
@@ -3355,6 +3359,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               // FIXES-FROM-PRACTICE 18: a demo heard minutes ago (the same exercise, a run opened again) is not replayed
               const demo = ((cTake.demo && !demoHeardRecently(cTake.drill.itemId)) || !!pres?.byEar) && hearable(cTake.drill);
               const go1 = () => {
+                // owner 2026-12-11: the session's first take goes through the one resolver too (the learner's own tempo
+                // was ignored until the second take)
+                if (cTake && !cTake.own && coachRef.current) {
+                  cRaw.current = cTake;
+                  const t = withOwn(cTake);
+                  if (t !== cTake) (setCTake(t), setBpm(t.bpm));
+                }
                 setCDemo(demo);
                 setAgain(!demo);
                 setTake((k) => k + 1);
@@ -3466,9 +3477,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     ) : null;
     // SPEC-PRACTICE-LOOP §3.7: the own-tempo control for the next take (between takes; disabled while one runs) — the
     // coach's next ask is read without moving the coach (coachTake is pure), then the one resolver
-    const ownRaw = cNextRaw;
+    // Owner 2026-12-11 (the control was locked most of a session): it is there before the first take, through the
+    // count-in, the take and the result — between takes it reads the coach's next ask; while a take runs (or before the
+    // start) the ask on the screen, and a tap shows "next ♩88" at once (it applies when the next take starts: coachGo)
+    const ownRaw = cNextRaw ?? (cLine?.end ? null : (cRaw.current && cTake?.drill.itemId === cRaw.current.drill.itemId ? cRaw.current : cTake?.own ? { ...cTake, bpm: cTake.own.ask, own: undefined } : cTake));
     const ownPlan = ownRaw && coachRef.current ? coachOwnTake(coachRef.current, ownRaw, ownSteps, { ...items, ...local.current }).plan : null;
-    const ownEl = ownRaw && ownPlan && !cDemo ? <OwnTempo lang={lang} plan={ownPlan} coach={ownRaw.play?.bpm ?? ownRaw.bpm} steps={ownSteps} onSteps={setOwnSteps} running={!cLine} className="coach-own" /> : null;
+    const ownEl = ownRaw && ownPlan ? <OwnTempo lang={lang} plan={ownPlan} coach={ownRaw.play?.bpm ?? ownRaw.bpm} steps={ownSteps} onSteps={setOwnSteps} running={!cLine && cStarted} className="coach-own" /> : null;
     const bar = (
       <div className={`coach-bar ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}${barText ? '' : ' no-line'}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
         {barText ? (
@@ -4378,7 +4392,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         </p>
         {last && (
           <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict}>
-            {last.verdict === 'clean' ? tx.clean : tx.not} · {last.why[lang]}
+            {last.verdict === 'clean' ? `${tx.clean} · ${last.why[lang]}` : missWhy(last)[lang]}
           </p>
         )}
         <ProbeTake key={`check:${c.kind}:${take}`} drill={c.drill} ds={ds} last={last} bpm={c.drill.startBpm} lang={lang} cal={cal} kit={kit} brief={cb} onDone={(m, p) => checkDone(m, p)} />
@@ -4400,7 +4414,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       </p>
       {last && (
         <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict} {...(last.diag && lineShown(last.diag) ? { 'data-diag-line': 'level' } : {})}>
-          {last.diag && lineShown(last.diag) ? last.diag.line[lang] : `${verdictLine} · ${last.why[lang]}`}
+          {last.diag && lineShown(last.diag) ? last.diag.line[lang] : last.verdict === 'clean' ? `${verdictLine} · ${last.why[lang]}` : `${verdictLine} · ${missWhy(last)[lang]}`}
         </p>
       )}
       {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}

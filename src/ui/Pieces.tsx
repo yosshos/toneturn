@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
 import { titleLen } from './titleFit';
-import { chalLabel, chalLine, ownAfterLine } from '../engine/challenge';
+import { chalLabel, chalLine, ownAfterLine, ownResolve } from '../engine/challenge';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
@@ -876,7 +876,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // never on an untimed pass, a memory take or the promotion round
   const [ownSteps, setOwnSteps] = useOwnSteps(`piece:${sp.id}`);
   const ownBase = ftRaw.task && !ftRaw.pre && !ftRaw.memory && !(round && roundGo) && isBalanced(plan) ? ftRaw.task : null;
-  const own = ownBase ? pieceOwnTask(plan, ownBase, ownSteps) : null;
+  // owner 2026-12-11: a tap while a take runs applies to the NEXT take — the running take keeps the marks it started with
+  const stepsAtTake = useRef(ownSteps);
+  if (!running) stepsAtTake.current = ownSteps;
+  const own = ownBase ? pieceOwnTask(plan, ownBase, stepsAtTake.current) : null;
+  // the control's view: the learner's current choice (shown at once, "next ♩88" while a take runs); a held stage (the
+  // promotion round, an untimed pass, a memory take) still shows the control with its reason — never hidden or locked
+  const ownCtl = ownBase ? pieceOwnTask(plan, ownBase, ownSteps).plan : ftRaw.task && isBalanced(plan) ? ownResolve({ coach: ftRaw.task.tempo, steps: ownSteps, target: plan.target, plain: false, hold: round && roundGo ? 'promotion' : ftRaw.pre ? 'untimed' : 'review' }) : null;
+  const ownCoach = ownBase?.tempo ?? ftRaw.task?.tempo ?? 0;
   const ftO: FlowTask = own && own.task !== ownBase ? { ...ftRaw, task: own.task } : ftRaw;
   // SPEC-REPERTOIRE-READING §2.8 (P7): a full run with or without the repeats both count — the learner's choice, on a run
   // of the whole piece only (not a probe, a hands-separate pass or a memory step); the click, the cursor and the judge
@@ -1779,8 +1786,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
               </Button>
             )}
           </div>
-          {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — between takes (disabled while one runs) */}
-          {own && ownBase && !paused && <OwnTempo lang={lang} plan={own.plan} coach={ownBase.tempo} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
+          {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — always there (owner 2026-12-11): a tap during a take shows
+              "next ♩88" and applies to the next take; a held stage says why */}
+          {ownCtl && ownCoach > 0 && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
           {startLine && !line && !paused && (
             <p className="field-hint" data-piece-prior={plan.prior!.basis} dir="auto">
               {startLine}

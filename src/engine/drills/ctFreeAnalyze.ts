@@ -137,7 +137,20 @@ export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedN
         ? { en: `Chord ${steps.indexOf(jumpy[0]) + 1}: the inner voices jump — move them by step`, he: `אקורד ${steps.indexOf(jumpy[0]) + 1}: הקולות הפנימיים קופצים — הזיזו אותם בצעדים` }
         : verdict === 'clean'
           ? { en: `Eight chords, ${heldName} on top`, he: `שמונה אקורדים, ${heldName} למעלה` }
-          : { en: 'Almost — one more', he: 'כמעט — עוד אחד' };
+          : extra > 0
+            ? { en: `${extra} extra note${extra === 1 ? '' : 's'}`, he: `${extra} צלילים מיותרים` }
+            : { en: `Timing spread ${Math.round(timingSD ?? 0)} ms`, he: `פיזור תזמון ${Math.round(timingSD ?? 0)} ms` };
+  // owner rule 2026-12-11: what it should have been (engine/diagnose/missWhy.ts)
+  const whyAim =
+    verdict === 'clean'
+      ? undefined
+      : bad >= 0
+        ? { en: `${heldName} held on top`, he: `${heldName} מוחזק למעלה` }
+        : jumpy.length
+          ? { en: `moves of ${g.tol} semitones or less`, he: `תנועה של עד ${g.tol} חצאי טון` }
+          : extra > 0
+            ? { en: 'no extra notes', he: 'בלי צלילים מיותרים' }
+            : { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` };
   const slotOf = new Map<number, number>();
   g.at.forEach((b, k) => slotOf.set(Math.round(b * 1e4), k));
   const perNote: NoteResult[] = drill.notes.map((e) => {
@@ -174,5 +187,6 @@ export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedN
     perNote,
     verdict,
     why,
+    ...(whyAim ? { whyAim } : {}),
   };
 }

@@ -466,7 +466,8 @@ const remaining = (st: BpsState) => Math.max(0, st.sess.budget - st.sess.elapsed
  */
 export function pieceOwnTask(s: PlanState, task: Task, steps: number): { task: Task; plan: OwnPlan } {
   const plain = !!s.bps && !!task.bps && task.spot !== 'free' && !task.bps?.chal && task.kind !== 'review';
-  const plan = ownResolve({ coach: task.tempo, steps, target: s.target, plain, measuring: !!s.bps && !s.bps.sess.firstVisitDone });
+  const hold = task.spot === 'free' ? ('untimed' as const) : task.bps?.chal ? ('challenge' as const) : ('review' as const);
+  const plan = ownResolve({ coach: task.tempo, steps, target: s.target, plain, measuring: !!s.bps && !s.bps.sess.firstVisitDone, hold });
   if (!s.bps || !task.bps || (plan.kind !== 'fast' && plan.kind !== 'slow')) return { task, plan };
   const [ef, et] = mspan(s.bps, task.from, task.to);
   const ep = plan.kind === 'fast' ? engineOf(cloneBps(s.bps)).ownEp({ from: ef, to: et, bpm: task.tempo, ctx: task.bps.ctx, zoom: task.bps.zoom, seg: task.bps.seg }, plan.bpm) : undefined;

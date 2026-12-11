@@ -16,7 +16,7 @@
 //   B4 / G7     chords: the share rolled (one rolled chord no longer fails a take) and the share top-voiced.
 // Microphone takes have no velocity or release: only the timing measures (drift, swing) run on them.
 
-import type { Drill, DrillCalibration, Dyn, ExpNote, Hand, NoteResult, PlayedNote, TouchLine, TouchMark, TouchReport } from './types';
+import type { Drill, DrillCalibration, Dyn, ExpNote, Hand, NoteResult, PlayedNote, TouchLine, TouchMark, TouchReport, VelDiag } from './types';
 import { MT, barsLabel, handTag, ratioText, type L } from '../../i18n/measureText';
 import { analyzePedal, transitions, type PedalEvent } from './pedal';
 import { analyzeMicTouch, type EnvFrame } from './micTouch';
@@ -27,6 +27,8 @@ export interface TouchFactor {
   sev: number;
   en: string;
   he: string;
+  /** Owner 2026-12-11: what it should have been (few words, with its number). */
+  aim?: { en: string; he: string };
 }
 export interface TouchOpts {
   mic?: boolean;
@@ -171,7 +173,10 @@ function half(os: On[], a: number, b: number, dir: 1 | -1, span: number, turnOff
   const tag = handTag(hand);
   const T = (x: L): L => ({ en: tag.en + x.en, he: tag.he + x.he });
   const need = 0.5 * span;
-  if (!f) return { fit: null, line: { id, ok: false, text: T(dir > 0 ? MT.crescNone : MT.dimNone), why: dir > 0 ? MT.whySmall : MT.whyDimEarly }, sev: 2, tag: `${id}-none`, mark: null };
+  // owner 2026-12-11: every shape line names what was measured (the change in velocity, its steadiness) and its aim
+  const M = (x: L, en: string, he: string): L => ({ en: `${x.en}: ${en}`, he: `${x.he}: ${he}` });
+  const needAim: L = { en: `change ${Math.round(need)}+`, he: `שינוי ${Math.round(need)}+` };
+  if (!f) return { fit: null, line: { id, ok: false, text: T(dir > 0 ? MT.crescNone : MT.dimNone), why: dir > 0 ? MT.whySmall : MT.whyDimEarly, aim: needAim }, sev: 2, tag: `${id}-none`, mark: null };
   const signed = dir * f.range;
   // the biggest step between neighbours (a terraced "crescendo" climbs in jumps)
   let jump = 0;
@@ -196,16 +201,16 @@ function half(os: On[], a: number, b: number, dir: 1 | -1, span: number, turnOff
   const sevShape = Math.max((1 - f.r2) / 0.2, signed > 0 ? need / signed : 3, jump / (0.2 * span));
   // first half's peak (cresc) / trough (dim-cresc) turning early: only for the half that leads to the turn
   if (signed <= 0.15 * span && f.r2 < 0.5)
-    return { fit: f, line: { id, ok: false, text: T(dir > 0 ? MT.crescNone : MT.dimNone), why: dir > 0 ? MT.whySmall : MT.whyDimEarly }, sev: Math.max(2, sevShape), tag: `${id}-none`, mark: null };
+    return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescNone : MT.dimNone, `change ${Math.round(signed)}`, `שינוי ${Math.round(signed)}`)), why: dir > 0 ? MT.whySmall : MT.whyDimEarly, aim: needAim }, sev: Math.max(2, sevShape), tag: `${id}-none`, mark: null };
   if (jump > 0.2 * span)
-    return { fit: f, line: { id, ok: false, text: T(dir > 0 ? MT.crescJump(a + jumpAt + 1) : MT.dimJump(a + jumpAt + 1)), why: MT.whyJump }, sev: Math.max(1.2, sevShape), tag: `${id}-jump`, mark: mk(jumpAt, 'jump') };
+    return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescJump(a + jumpAt + 1) : MT.dimJump(a + jumpAt + 1), `step ${Math.round(jump)}`, `קפיצה ${Math.round(jump)}`)), why: MT.whyJump, aim: { en: `steps under ${Math.round(0.2 * span)}`, he: `קפיצות מתחת ל־${Math.round(0.2 * span)}` } }, sev: Math.max(1.2, sevShape), tag: `${id}-jump`, mark: mk(jumpAt, 'jump') };
   if (turnOff < -allowed)
-    return { fit: f, line: { id, ok: false, text: T(dir > 0 ? MT.crescEarly(-turnOff) : MT.softEarly(-turnOff)), why: dir > 0 ? MT.whyPeak : MT.whySoftPeak }, sev: Math.max(1.2, 1 + (-turnOff - allowed) / (2 * allowed), sevShape), tag: `${id}-early`, mark: mk(seg.length - 1 + turnOff, 'peak') };
-  if (dir > 0 && flat && b > a + 4) return { fit: f, line: { id, ok: false, text: T(MT.crescFlat), why: MT.whyFlat }, sev: Math.max(1.2, sevShape), tag: 'cresc-flat', mark: null };
-  if (dir < 0 && lastShare > 0.5 && n >= 6) return { fit: f, line: { id, ok: false, text: T(MT.dimLate), why: MT.whyDimLate }, sev: Math.max(1.2, sevShape), tag: 'dim-late', mark: mk(n - 1 - q, 'jump') };
-  if (dir < 0 && firstShare > 0.5 && n >= 6) return { fit: f, line: { id, ok: false, text: T(MT.dimEarly), why: MT.whyDimEarly }, sev: Math.max(1.2, sevShape), tag: 'dim-early', mark: null };
-  if (signed < need) return { fit: f, line: { id, ok: false, text: T(dir > 0 ? MT.crescSmall : MT.dimSmall), why: MT.whySmall }, sev: Math.max(1.05, sevShape), tag: `${id}-small`, mark: null };
-  if (f.r2 < 0.8) return { fit: f, line: { id, ok: false, text: T(dir > 0 ? MT.crescUneven : MT.dimUneven), why: dir > 0 ? MT.whyUneven : MT.whyDimUneven }, sev: Math.max(1.05, sevShape), tag: `${id}-uneven`, mark: null };
+    return { fit: f, line: { id, ok: false, text: T(dir > 0 ? MT.crescEarly(-turnOff) : MT.softEarly(-turnOff)), why: dir > 0 ? MT.whyPeak : MT.whySoftPeak, aim: { en: 'at the turning note', he: 'בצליל המפנה' } }, sev: Math.max(1.2, 1 + (-turnOff - allowed) / (2 * allowed), sevShape), tag: `${id}-early`, mark: mk(seg.length - 1 + turnOff, 'peak') };
+  if (dir > 0 && flat && b > a + 4) return { fit: f, line: { id, ok: false, text: T(M(MT.crescFlat, `${Math.round(f2?.range ?? 0)} in the 2nd half`, `${Math.round(f2?.range ?? 0)} בחצי השני`)), why: MT.whyFlat, aim: { en: 'rising to the top', he: 'עולה עד השיא' } }, sev: Math.max(1.2, sevShape), tag: 'cresc-flat', mark: null };
+  if (dir < 0 && lastShare > 0.5 && n >= 6) return { fit: f, line: { id, ok: false, text: T(M(MT.dimLate, `${Math.round(lastShare * 100)}% in the last quarter`, `${Math.round(lastShare * 100)}% ברבע האחרון`)), why: MT.whyDimLate, aim: { en: 'spread evenly', he: 'פרוס באופן שווה' } }, sev: Math.max(1.2, sevShape), tag: 'dim-late', mark: mk(n - 1 - q, 'jump') };
+  if (dir < 0 && firstShare > 0.5 && n >= 6) return { fit: f, line: { id, ok: false, text: T(M(MT.dimEarly, `${Math.round(firstShare * 100)}% in the first quarter`, `${Math.round(firstShare * 100)}% ברבע הראשון`)), why: MT.whyDimEarly, aim: { en: 'spread evenly', he: 'פרוס באופן שווה' } }, sev: Math.max(1.2, sevShape), tag: 'dim-early', mark: null };
+  if (signed < need) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescSmall : MT.dimSmall, `change ${Math.round(signed)}`, `שינוי ${Math.round(signed)}`)), why: MT.whySmall, aim: needAim }, sev: Math.max(1.05, sevShape), tag: `${id}-small`, mark: null };
+  if (f.r2 < 0.8) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescUneven : MT.dimUneven, `R² ${f.r2.toFixed(2)}`, `R² ${f.r2.toFixed(2)}`)), why: dir > 0 ? MT.whyUneven : MT.whyDimUneven, aim: { en: 'R² 0.80+', he: 'R² 0.80+' } }, sev: Math.max(1.05, sevShape), tag: `${id}-uneven`, mark: null };
   return { fit: f, line: { id, ok: true, text: T(dir > 0 ? MT.crescOk : MT.dimOk) }, sev: sevShape, tag: null, mark: null };
 }
 
@@ -308,13 +313,13 @@ function zonesOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefi
     const [lo, hi] = dynBand(z.d, cal);
     const out = m < lo ? lo - m : m > hi ? m - hi : 0;
     const sev = out === 0 ? 0.5 : 1 + out / (0.1 * span);
-    if (out > 0 && (!worst || sev > worst.sev)) worst = { sev, line: { id: 'zones', ok: false, text: MT.zoneMiss(where(z), z.d, levelOfVel(m, cal)), why: MT.whyZone }, marks: [] };
+    if (out > 0 && (!worst || sev > worst.sev)) worst = { sev, line: { id: 'zones', ok: false, text: MT.zoneMiss(where(z), z.d, levelOfVel(m, cal)), why: MT.whyZone, aim: { en: `${Math.round(lo)}–${Math.round(hi)}`, he: `${Math.round(lo)}–${Math.round(hi)}` } }, marks: [] };
     // inside a zone: no crescendo of its own (terraced, not a ramp)
     if (drill.goal.dynamics === 'terraced' && vs.length >= 4) {
       const f = fit(vs.map((v, k) => [k, v] as [number, number]));
       if (f && Math.abs(f.range) > 0.25 * span) {
         const s = Math.abs(f.range) / (0.25 * span);
-        if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text: MT.zoneDrift, why: MT.whyZone }, marks: [] };
+        if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text: { en: `${MT.zoneDrift.en}: ${Math.round(Math.abs(f.range))}`, he: `${MT.zoneDrift.he}: ${Math.round(Math.abs(f.range))}` }, why: MT.whyZone, aim: { en: `under ${Math.round(0.25 * span)}`, he: `מתחת ל־${Math.round(0.25 * span)}` } }, marks: [] };
       }
     }
   }
@@ -329,8 +334,9 @@ function zonesOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefi
       const s = 1 + (0.1 * span - step) / (0.1 * span);
       // a piece (soft): where, and what against what ("Bar 5: the p was not softer than the f before it")
       const at = soft ? where(zones[k]) : null;
-      const text = at ? MT.zoneStep(at, zones[k].d, zones[k - 1].d, want < 0) : MT.zoneFlat;
-      if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text, why: MT.whyZone }, marks: [{ i: zones[k].idx[0], mark: 'jump' }] };
+      const text0 = at ? MT.zoneStep(at, zones[k].d, zones[k - 1].d, want < 0) : MT.zoneFlat;
+      const text = { en: `${text0.en} (step ${Math.round(step)})`, he: `${text0.he} (מדרגה ${Math.round(step)})` };
+      if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text, why: MT.whyZone, aim: { en: `step ${Math.round(0.1 * span)}+`, he: `מדרגה ${Math.round(0.1 * span)}+` } }, marks: [{ i: zones[k].idx[0], mark: 'jump' }] };
     }
   }
   if (worst) add(worst.line, soft ? Math.min(1.4, worst.sev) : worst.sev, 'zones', worst.marks);
@@ -365,7 +371,7 @@ function hairpinsOf(drill: Drill, per: NoteResult[], span: number, add: Adder): 
     }
   }
   if (!judged) return;
-  if (bad) add({ id: 'hair', ok: false, text: MT.hairMiss(barsLabel(base + Math.floor(bad.r.from / meter + 1e-6), base + Math.floor(bad.r.to / meter + 1e-6)), bad.r.dir === 'cresc'), why: MT.whyHair }, Math.min(1.4, bad.sev), 'hair', []);
+  if (bad) add({ id: 'hair', ok: false, text: MT.hairMiss(barsLabel(base + Math.floor(bad.r.from / meter + 1e-6), base + Math.floor(bad.r.to / meter + 1e-6)), bad.r.dir === 'cresc'), why: MT.whyHair, aim: { en: 'the written way', he: 'בכיוון הכתוב' } }, Math.min(1.4, bad.sev), 'hair', []);
   else add({ id: 'hair', ok: true, text: MT.hairOk }, 0.5, null, []);
 }
 
@@ -379,9 +385,12 @@ function levelOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefi
   // the take's own trend (velocity over the notes in order)
   const f = fit(vs.map((v, k) => [k, v] as [number, number]));
   const rise = f ? f.range : 0;
-  if (rise >= 0.15 * span && f && f.r2 >= 0.25) add({ id: 'creep', ok: false, text: MT.creep(Math.round(rise)), why: MT.whyCreep }, rise / (0.15 * span), 'creep', []);
-  if (m > hi) add({ id: 'level', ok: false, text: MT.tooLoud(lvl), why: MT.whyLevel(lvl) }, 0, 'level-loud', []);
-  else if (m < lo) add({ id: 'level', ok: false, text: MT.tooSoft(lvl), why: MT.whyLevel(lvl) }, 0, 'level-soft', []);
+  if (rise >= 0.15 * span && f && f.r2 >= 0.25) add({ id: 'creep', ok: false, text: MT.creep(Math.round(rise)), why: MT.whyCreep, aim: { en: `under ${Math.round(0.15 * span)}`, he: `מתחת ל־${Math.round(0.15 * span)}` } }, rise / (0.15 * span), 'creep', []);
+  // owner 2026-12-11: the measured velocity (the take's median) and the band it should sit in
+  const band: L = { en: `${Math.round(lo)}–${Math.round(hi)}`, he: `${Math.round(lo)}–${Math.round(hi)}` };
+  const at = (x: L): L => ({ en: `${x.en}: velocity ${Math.round(m)}`, he: `${x.he}: עוצמה ${Math.round(m)}` });
+  if (m > hi) add({ id: 'level', ok: false, text: at(MT.tooLoud(lvl)), why: MT.whyLevel(lvl), aim: band }, 0, 'level-loud', []);
+  else if (m < lo) add({ id: 'level', ok: false, text: at(MT.tooSoft(lvl)), why: MT.whyLevel(lvl), aim: band }, 0, 'level-soft', []);
   else add({ id: 'level', ok: true, text: MT.levelOk(lvl) }, 0, null, []);
 }
 
@@ -452,11 +461,11 @@ function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): T
     const nm = pcName(soft.pc, key);
     const text = soft.loud ? MT.noteLoud(both ? soft.h : null, nm, soft.pct) : MT.noteSoft(both ? soft.h : null, nm, soft.pct);
     const marks = drill.notes.map((n, i) => ({ n, i })).filter((x) => x.n.hand === soft!.h && ((x.n.pitch % 12) + 12) % 12 === soft!.pc && per[x.i]?.played).map((x) => ({ i: x.i, mark: 'soft' as TouchMark }));
-    add({ id: 'finger', ok: false, text, why: soft.loud ? MT.whyNoteLoud : MT.whyNoteSoft }, soft.sev, soft.loud ? `loud-note:${soft.h}${soft.pc}` : `soft-note:${soft.h}${soft.pc}`, marks);
+    add({ id: 'finger', ok: false, text, why: soft.loud ? MT.whyNoteLoud : MT.whyNoteSoft, aim: { en: 'within 12%', he: 'עד 12%' } }, soft.sev, soft.loud ? `loud-note:${soft.h}${soft.pc}` : `soft-note:${soft.h}${soft.pc}`, marks);
   } else if (out.length && !shaped) add({ id: 'finger', ok: true, text: MT.notesEven }, 0, null, []);
-  if (late) add({ id: 'late-finger', ok: false, text: MT.noteLate(both ? late.h : null, pcName(late.pc, key), late.ms), why: MT.whyLate }, 0.9, `late-note:${late.h}${late.pc}`, []);
-  if (bumps.length >= 2) add({ id: 'thumb', ok: false, text: MT.crossBump(bumps.length), why: MT.whyThumb }, even ? 1.2 : 0.9, 'thumb', bumps.map((i) => ({ i, mark: 'thumb' as TouchMark })));
-  if (lateCross.length >= 2) add({ id: 'late-finger', ok: false, text: MT.crossLate(lateCross.length), why: MT.whyThumb }, 0.9, 'cross-late', lateCross.map((i) => ({ i, mark: 'thumb' as TouchMark })));
+  if (late) add({ id: 'late-finger', ok: false, text: MT.noteLate(both ? late.h : null, pcName(late.pc, key), late.ms), why: MT.whyLate, aim: { en: 'under 15 ms', he: 'מתחת ל־15 ms' } }, 0.9, `late-note:${late.h}${late.pc}`, []);
+  if (bumps.length >= 2) add({ id: 'thumb', ok: false, text: MT.crossBump(bumps.length), why: MT.whyThumb, aim: { en: 'at most 1', he: 'לכל היותר 1' } }, even ? 1.2 : 0.9, 'thumb', bumps.map((i) => ({ i, mark: 'thumb' as TouchMark })));
+  if (lateCross.length >= 2) add({ id: 'late-finger', ok: false, text: MT.crossLate(lateCross.length), why: MT.whyThumb, aim: { en: 'at most 1', he: 'לכל היותר 1' } }, 0.9, 'cross-late', lateCross.map((i) => ({ i, mark: 'thumb' as TouchMark })));
   return out.length ? out : undefined;
 }
 
@@ -506,14 +515,14 @@ function lengthsOf(drill: Drill, bpm: number, per: NoteResult[], pedal: PedalEve
   if (long >= 2) {
     const share = held / long;
     const sev = (1 - share) / 0.15;
-    add(share >= 1 - 1e-9 ? { id: 'lengths', ok: true, text: MT.lengthsOk } : { id: 'lengths', ok: false, text: MT.lengthsShort(long - held), why: MT.whyLengths }, soft ? Math.min(1.4, sev) : sev, share < 1 ? 'lengths' : null, marks.filter((m) => m.mark === 'short'));
+    add(share >= 1 - 1e-9 ? { id: 'lengths', ok: true, text: MT.lengthsOk } : { id: 'lengths', ok: false, text: MT.lengthsShort(long - held), why: MT.whyLengths, aim: { en: `all ${long} held`, he: `כל ה־${long} מוחזקים` } }, soft ? Math.min(1.4, sev) : sev, share < 1 ? 'lengths' : null, marks.filter((m) => m.mark === 'short'));
   }
   if (rests >= 1) {
     const share = rel / rests;
     const sev = (1 - share) / 0.15;
     const h: Hand | null = ringBy.R && ringBy.L ? null : ringBy.L ? 'L' : ringBy.R ? 'R' : null;
     const both = handsOf(drill).length === 2;
-    add(share >= 1 - 1e-9 ? { id: 'release', ok: true, text: MT.releaseOk } : { id: 'release', ok: false, text: MT.releaseLong(both ? h : null, rests - rel), why: MT.whyRelease }, soft ? Math.min(1.4, sev) : sev, share < 1 ? 'release' : null, marks.filter((m) => m.mark === 'long'));
+    add(share >= 1 - 1e-9 ? { id: 'release', ok: true, text: MT.releaseOk } : { id: 'release', ok: false, text: MT.releaseLong(both ? h : null, rests - rel), why: MT.whyRelease, aim: { en: `all ${rests} clean`, he: `כל ה־${rests} נקיות` } }, soft ? Math.min(1.4, sev) : sev, share < 1 ? 'release' : null, marks.filter((m) => m.mark === 'long'));
   }
   return long + rests ? { held, long, rel, rests } : undefined;
 }
@@ -553,11 +562,11 @@ function articulationOf(drill: Drill, per: NoteResult[], add: Adder, cap = 1.4) 
   });
   if (sN >= 2) {
     const sh = sOk / sN;
-    add(sh >= 0.8 ? { id: 'stac', ok: true, text: MT.stacOk } : { id: 'stac', ok: false, text: MT.stacLong(sN - sOk), why: MT.whyStac }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'stac', sMarks);
+    add(sh >= 0.8 ? { id: 'stac', ok: true, text: MT.stacOk } : { id: 'stac', ok: false, text: MT.stacLong(sN - sOk), why: MT.whyStac, aim: { en: `80% of ${sN} short`, he: `80% מתוך ${sN} קצרים` } }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'stac', sMarks);
   }
   if (lN >= 2) {
     const sh = lOk / lN;
-    add(sh >= 0.8 ? { id: 'slur', ok: true, text: MT.slurOk } : { id: 'slur', ok: false, text: MT.slurGap(lN - lOk), why: MT.whySlur }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'slur', lMarks);
+    add(sh >= 0.8 ? { id: 'slur', ok: true, text: MT.slurOk } : { id: 'slur', ok: false, text: MT.slurGap(lN - lOk), why: MT.whySlur, aim: { en: `80% of ${lN} joined`, he: `80% מתוך ${lN} מחוברים` } }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'slur', lMarks);
   }
 }
 
@@ -640,7 +649,7 @@ function pedalOf(drill: Drill, bpm: number, events: PedalEvent[], add: Adder, ex
     const pr = analyzePedal(g, events, bpm);
     const per = pr.perChange.map((c) => ({ beat: c.beat, ok: c.ok, ...(c.why ? { why: c.why } : {}) }));
     const sev = pr.total ? (pr.pass ? 0.5 : 1.3 + (0.8 - pr.ok / pr.total) * 2) : 0;
-    add(pr.pass ? { id: 'pedal', ok: true, text: MT.pedalOk(pr.ok, pr.total) } : { id: 'pedal', ok: false, text: pr.why, why: MT.whyBlur }, sev, pr.pass ? null : 'pedal', per.filter((c) => !c.ok).flatMap((c) => markAt(c.beat)));
+    add(pr.pass ? { id: 'pedal', ok: true, text: MT.pedalOk(pr.ok, pr.total) } : { id: 'pedal', ok: false, text: pr.why, why: MT.whyBlur, aim: { en: '80% of the changes', he: '80% מההחלפות' } }, sev, pr.pass ? null : 'pedal', per.filter((c) => !c.ok).flatMap((c) => markAt(c.beat)));
     return per;
   }
   // soft information: the pedal held down through a harmony change
@@ -652,7 +661,7 @@ function pedalOf(drill: Drill, bpm: number, events: PedalEvent[], add: Adder, ex
     return pedalDownAt(ev, T - 150) && !ev.some((e) => !e.down && e.at >= T - 150 && e.at <= T + 250);
   });
   if (!changes.length) return undefined;
-  if (blurred.length) add({ id: 'blur', ok: false, text: MT.pedalBlur(blurred.length), why: MT.whyBlur }, 0.9, 'blur', blurred.flatMap(markAt));
+  if (blurred.length) add({ id: 'blur', ok: false, text: MT.pedalBlur(blurred.length), why: MT.whyBlur, aim: { en: 'none', he: 'אף אחד' } }, 0.9, 'blur', blurred.flatMap(markAt));
   return changes.map((b) => ({ beat: b, ok: !blurred.includes(b), ...(blurred.includes(b) ? { why: 'blur' } : {}) }));
 }
 
@@ -769,8 +778,8 @@ function accentsOf(drill: Drill, per: NoteResult[], span: number, add: Adder): T
   const cap = (s: number) => (graded ? s : Math.min(drill.goal.marks ? 1.4 : 0.9, s));
   const share = ok / total;
   const allowed = Math.max(1, Math.round(0.1 * plainN));
-  if (share < 0.8) add({ id: 'accents', ok: false, text: MT.accentsMissed(total - ok, total), why: MT.whyAccents }, cap(1 + (0.8 - share) / 0.2), 'accent-miss', missMarks);
-  if (extra > allowed) add({ id: 'accents', ok: false, text: MT.accentsExtra(extra), why: MT.whyAccents }, cap(1 + (extra - allowed) / Math.max(1, allowed)), 'accent-extra', extraMarks);
+  if (share < 0.8) add({ id: 'accents', ok: false, text: MT.accentsMissed(total - ok, total), why: MT.whyAccents, aim: { en: `80% of ${total}`, he: `80% מתוך ${total}` } }, cap(1 + (0.8 - share) / 0.2), 'accent-miss', missMarks);
+  if (extra > allowed) add({ id: 'accents', ok: false, text: MT.accentsExtra(extra), why: MT.whyAccents, aim: { en: `at most ${allowed}`, he: `לכל היותר ${allowed}` } }, cap(1 + (extra - allowed) / Math.max(1, allowed)), 'accent-extra', extraMarks);
   if (share >= 0.8 && extra <= allowed) add({ id: 'accents', ok: true, text: MT.accentsOk(ok, total) }, 0.5 * (1 - share) + 0.3, null, []);
   return { ok, total, extra };
 }
@@ -809,7 +818,7 @@ function trillOf(drill: Drill, per: NoteResult[], span: number, add: Adder, velO
         const d = m[1 - w] - m[w];
         if (d / Math.max(1, hv) >= 0.12 && d >= Math.max(6, 0.06 * span))
           add(
-            { id: 'trill', ok: false, text: { ...MT.trillPair(pcName(pcs[w], key), pcName(pcs[1 - w], key), Math.round((d / Math.max(1, m[1 - w])) * 100)) }, why: MT.whyTrillPair },
+            { id: 'trill', ok: false, text: { ...MT.trillPair(pcName(pcs[w], key), pcName(pcs[1 - w], key), Math.round((d / Math.max(1, m[1 - w])) * 100)) }, why: MT.whyTrillPair, aim: { en: 'within 12%', he: 'עד 12%' } },
             0.9,
             'trill-pair',
             xs.filter((x) => ((x.n.pitch % 12) + 12) % 12 === pcs[w]).map((x) => ({ i: x.i, mark: 'soft' as TouchMark })),
@@ -819,8 +828,8 @@ function trillOf(drill: Drill, per: NoteResult[], span: number, add: Adder, velO
   }
   if (!out) return undefined;
   add({ id: 'trill', ok: true, text: MT.trillSpeed(out.nps) }, 0, null, []);
-  if (out.slow >= 1.12) add({ id: 'trill', ok: false, text: MT.trillSlowed, why: MT.whyTrill }, drill.goal.evenness ? (out.slow - 1) / 0.12 : 0.9, 'trill-slow', []);
-  if (out.fade !== null && out.fade >= Math.max(8, 0.12 * span)) add({ id: 'trill', ok: false, text: MT.trillFaded, why: MT.whyTrill }, 0.9, 'trill-fade', []);
+  if (out.slow >= 1.12) add({ id: 'trill', ok: false, text: { en: `${MT.trillSlowed.en} (${Math.round((out.slow - 1) * 100)}%)`, he: `${MT.trillSlowed.he} (${Math.round((out.slow - 1) * 100)}%)` }, why: MT.whyTrill, aim: { en: 'under 12%', he: 'מתחת ל־12%' } }, drill.goal.evenness ? (out.slow - 1) / 0.12 : 0.9, 'trill-slow', []);
+  if (out.fade !== null && out.fade >= Math.max(8, 0.12 * span)) add({ id: 'trill', ok: false, text: MT.trillFaded, why: MT.whyTrill, aim: { en: 'one level', he: 'רמה אחת' } }, 0.9, 'trill-fade', []);
   return out;
 }
 
@@ -851,7 +860,7 @@ function leapsOf(drill: Drill, per: NoteResult[], add: Adder): TouchReport['leap
   if (ds.length < 3) return undefined;
   const md = med(ds);
   const graded = drill.spec.kind === 'leaps';
-  if (md >= 25) add({ id: 'leaps', ok: false, text: MT.leapsLate(Math.round(md), late.length), why: MT.whyLeaps }, graded ? md / 25 : 0.9, 'leap-late', late.map((i) => ({ i, mark: 'land' as TouchMark })));
+  if (md >= 25) add({ id: 'leaps', ok: false, text: MT.leapsLate(Math.round(md), late.length), why: MT.whyLeaps, aim: { en: 'under 25 ms', he: 'מתחת ל־25 ms' } }, graded ? md / 25 : 0.9, 'leap-late', late.map((i) => ({ i, mark: 'land' as TouchMark })));
   else add({ id: 'leaps', ok: true, text: MT.leapsOk }, graded ? Math.max(0, md) / 25 : 0, null, []);
   return { late: late.length, n: ds.length, median: Math.round(md) };
 }
@@ -885,7 +894,7 @@ function subitoOf(drill: Drill, per: NoteResult[], span: number, add: Adder): vo
   if (bad) {
     const b = bad as { i: number; kind: 'sf' | 'fp'; beat: number };
     const where = barsLabel(barOf(drill, b.beat), barOf(drill, b.beat));
-    add({ id: 'subito', ok: false, text: b.kind === 'sf' ? MT.sfMiss(where) : MT.fpMiss(where), why: b.kind === 'sf' ? MT.whySf : MT.whyFp }, Math.min(1.4, 1 + marks.length / n), 'subito', marks);
+    add({ id: 'subito', ok: false, text: b.kind === 'sf' ? MT.sfMiss(where) : MT.fpMiss(where), why: b.kind === 'sf' ? MT.whySf : MT.whyFp, aim: b.kind === 'sf' ? { en: 'louder than its neighbours', he: 'חזק משכניו' } : { en: 'loud, then soft at once', he: 'חזק ואז מיד חלש' } }, Math.min(1.4, 1 + marks.length / n), 'subito', marks);
   } else add({ id: 'subito', ok: true, text: MT.subitoOk(n) }, 0.5, null, []);
 }
 
@@ -915,8 +924,8 @@ function unaCordaOf(drill: Drill, per: NoteResult[], soft: PedalEvent[] | undefi
     }
   });
   if (ucN < 2) return;
-  if (ucDown / ucN < 0.8) add({ id: 'una-corda', ok: false, text: MT.ucMissing(ucN - ucDown, ucN), why: MT.whyUc }, 0.9, 'una-corda', []);
-  else if (afterN >= 2 && afterDown / afterN > 0.2) add({ id: 'una-corda', ok: false, text: MT.ucLeft, why: MT.whyUc }, 0.9, 'una-corda', []);
+  if (ucDown / ucN < 0.8) add({ id: 'una-corda', ok: false, text: MT.ucMissing(ucN - ucDown, ucN), why: MT.whyUc, aim: { en: `80% of ${ucN}`, he: `80% מתוך ${ucN}` } }, 0.9, 'una-corda', []);
+  else if (afterN >= 2 && afterDown / afterN > 0.2) add({ id: 'una-corda', ok: false, text: MT.ucLeft, why: MT.whyUc, aim: { en: 'off after the passage', he: 'מורם אחרי הקטע' } }, 0.9, 'una-corda', []);
   else add({ id: 'una-corda', ok: true, text: MT.ucOk }, 0, null, []);
 }
 
@@ -953,11 +962,11 @@ function modelOf(drill: Drill, per: NoteResult[], span: number, add: Adder): voi
   }
   if (!judged || !worst) return;
   const w = worst as { c: number };
-  if (w.c < 0.5) add({ id: 'model', ok: false, text: MT.modelApart, why: MT.whyModel }, 0.9, 'model-dyn', []);
+  if (w.c < 0.5) add({ id: 'model', ok: false, text: MT.modelApart, why: MT.whyModel, aim: { en: 'the model take', he: 'טייק הדוגמה' } }, 0.9, 'model-dyn', []);
   if (missed) {
     const ms = missed as { i: number; beat: number };
     const meter = drill.meter || 4;
-    add({ id: 'model', ok: false, text: MT.modelAccent(barOf(drill, ms.beat), Math.floor(ms.beat - Math.floor(ms.beat / meter + 1e-6) * meter + 1e-6) + 1), why: MT.whyModel }, 0.9, 'model-acc', marks);
+    add({ id: 'model', ok: false, text: MT.modelAccent(barOf(drill, ms.beat), Math.floor(ms.beat - Math.floor(ms.beat / meter + 1e-6) * meter + 1e-6) + 1), why: MT.whyModel, aim: { en: 'the model take', he: 'טייק הדוגמה' } }, 0.9, 'model-acc', marks);
   }
   if (w.c >= 0.5 && !missed) add({ id: 'model', ok: true, text: MT.modelOk }, 0, null, []);
 }
@@ -1039,6 +1048,8 @@ export interface TouchResult {
   factors: TouchFactor[];
   /** Chord spread: median (ms) and its severity (B4), null without chords. */
   chordMedian: number | null;
+  /** Owner 2026-12-11: the velocities for the graph under the staff (loudness goals, MIDI). */
+  vel?: VelDiag;
 }
 
 /**
@@ -1055,7 +1066,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     lines.push(line);
     marks.push(...ms);
     if (tag) tags.push(...(Array.isArray(tag) ? tag : [tag]));
-    if (sev > 0) factors.push({ sev, en: line.text.en, he: line.text.he });
+    if (sev > 0) factors.push({ sev, en: line.text.en, he: line.text.he, ...(line.aim ? { aim: line.aim } : {}) });
     if (['cresc', 'dim', 'hands-dyn', 'zones', 'hair', 'level', 'creep', 'lengths', 'release', 'stac', 'slur', 'pedal', 'voicing', 'accents', 'subito', 'una-corda', 'melody', 'legato'].includes(line.id)) control.push(line.ok ? 1 : Math.max(0, 1 - Math.max(0, sev - 0.5) / 1.5));
   };
   const report: TouchReport = { lines, marks };
@@ -1128,7 +1139,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
       const rel = d.to / d.from - 1;
       report.drift = { from: Math.round(d.from), to: Math.round(d.to) };
       const sev = Math.abs(rel) / 0.05;
-      if (Math.abs(rel) >= 0.04) add({ id: 'drift', ok: false, text: rel > 0 ? MT.rushed(report.drift.from, report.drift.to) : MT.dragged(report.drift.from, report.drift.to), why: MT.whyRush }, sev, rel > 0 ? 'rush' : 'drag', []);
+      if (Math.abs(rel) >= 0.04) add({ id: 'drift', ok: false, text: rel > 0 ? MT.rushed(report.drift.from, report.drift.to) : MT.dragged(report.drift.from, report.drift.to), why: MT.whyRush, aim: { en: `♩${report.drift.from} throughout`, he: `♩${report.drift.from} לאורך כל הדרך` } }, sev, rel > 0 ? 'rush' : 'drag', []);
       else add({ id: 'drift', ok: true, text: MT.driftOk }, sev, null, []);
     }
   }
@@ -1136,13 +1147,36 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     const { ratio, sd, band } = swing;
     report.swing = { ratio, target: band.target, lo: band.lo, hi: band.hi };
     const out = ratio < band.lo ? band.lo - ratio : ratio > band.hi ? ratio - band.hi : 0;
-    if (out > 0) add({ id: 'swing', ok: false, text: ratio < band.lo ? MT.swingStraight(ratioText(ratio)) : MT.swingHeavy(ratioText(ratio)), why: MT.whySwing(ratioText(band.target)) }, 1 + out / 0.05, ratio < band.lo ? 'swing-straight' : 'swing-heavy', []);
-    else if (sd > 0.06) add({ id: 'swing', ok: false, text: MT.swingUneven, why: MT.whySwingUneven }, sd / 0.06, 'swing-uneven', []);
+    if (out > 0) add({ id: 'swing', ok: false, text: ratio < band.lo ? MT.swingStraight(ratioText(ratio)) : MT.swingHeavy(ratioText(ratio)), why: MT.whySwing(ratioText(band.target)), aim: { en: `${ratioText(band.lo)}–${ratioText(band.hi)}`, he: `${ratioText(band.lo)}–${ratioText(band.hi)}` } }, 1 + out / 0.05, ratio < band.lo ? 'swing-straight' : 'swing-heavy', []);
+    else if (sd > 0.06) add({ id: 'swing', ok: false, text: { en: `${MT.swingUneven.en} (SD ${sd.toFixed(2)})`, he: `${MT.swingUneven.he} (סטיית תקן ${sd.toFixed(2)})` }, why: MT.whySwingUneven, aim: { en: 'SD under 0.06', he: 'סטיית תקן מתחת ל־0.06' } }, sd / 0.06, 'swing-uneven', []);
     else add({ id: 'swing', ok: true, text: MT.swingOk(ratioText(ratio)) }, 0, null, []);
   }
   if (control.length) report.control = mean(control);
   if (tags.length) report.tags = tags;
-  return { report, factors, chordMedian: ch.median };
+  return { report, factors, chordMedian: ch.median, ...(velOk ? velDiagOf(drill, per, cal, marks) : {}) };
+}
+
+/**
+ * Owner 2026-12-11 (a "not yet" on a dynamics scale named nothing): the take's velocities for the graph under the
+ * staff — every played note in onset order, the band an even level asks for (dynBand: calibrated shares of the player's
+ * span, else the notation defaults: p 34–64, f 84–112 …), the notes outside it, and the notes the diagnosis names (a note
+ * that bumps every time, a bump after a crossing, a jump in a shape). Loudness goals only (not the voicing goal). Pure.
+ */
+export function velDiagOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefined, marks: TouchReport['marks']): { vel?: VelDiag } {
+  const g = drill.goal.dynamics;
+  if (!g || g === 'voicing') return {};
+  const lvl = g.startsWith('even-') ? (g.slice(5) as Dyn) : null;
+  const band = lvl ? dynBand(lvl, cal) : null;
+  const flagged = new Set(marks.filter((m) => m.mark === 'soft' || m.mark === 'thumb' || m.mark === 'jump' || m.mark === 'peak').map((m) => m.i));
+  const notes: VelDiag['notes'] = [];
+  per.forEach((r, i) => {
+    if (!r.played) return;
+    const v = r.played.vel;
+    const off: -1 | 0 | 1 = band ? (v < band[0] ? -1 : v > band[1] ? 1 : 0) : 0;
+    notes.push({ i, hand: r.exp.hand === 'L' ? 'L' : 'R', vel: v, off, ...(flagged.has(i) ? { flag: true as const } : {}) });
+  });
+  notes.sort((a, b) => per[a.i].exp.beat - per[b.i].exp.beat || (a.hand === b.hand ? 0 : a.hand === 'R' ? -1 : 1));
+  return notes.length >= 2 ? { vel: { band: band ? [Math.round(band[0]), Math.round(band[1])] : null, notes, goal: g } } : {};
 }
 
 /** A note's played length (ms), for the views. */

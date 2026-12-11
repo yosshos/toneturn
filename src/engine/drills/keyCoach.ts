@@ -22,7 +22,7 @@ import { itemTargetBpm } from './plan';
 import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
-import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
+import { easyTake, missLine, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
@@ -2037,11 +2037,14 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   // L-127 (owner 2026-12-06): a take that was not clean says the single most useful diagnosis in place of the verdict word —
   // ran away from the click (its only fault), the octave (FIXES-FROM-PRACTICE 13), the first fault the staff marks (the
   // screen's takeSpots line, `m.mistake`), else a run-away with other faults; shown, said in English (Hebrew shown only)
-  const diag = clean ? null : m.drift?.only ? m.why : (m.octave?.line ?? m.mistake ?? (m.drift ? m.why : null));
+  // Owner rule 2026-12-11 (a dynamics take said "Not yet." with nothing named): every take that is not clean says the one
+  // diagnosis (engine/diagnose/missWhy.ts — what was measured and what it should have been), whatever its fault
+  const diag = clean ? null : missLine(m);
   const plainHead = line(headX ?? head);
   const verdictLine = diag ? diagPart(diag) : plainHead;
-  // its shorter form when a new stage's name and tempo need the room (the diagnosis stays marked on the staff)
-  const verdictAlt = diag ? line(m.verdict === 'almost' ? 'almost' : 'notYet') : headX ? line(clean ? PRAISE[c.takes % PRAISE.length] : head) : undefined;
+  // its shorter form when a new stage's name and tempo need the room: a clean take's praise only — a miss's diagnosis
+  // never gives way to a bare "Not yet." (the next task's words give way instead)
+  const verdictAlt = diag ? undefined : headX ? line(clean ? PRAISE[c.takes % PRAISE.length] : head) : undefined;
   // a missed take's verdict (or its diagnosis) always stays; a clean take's praise gives way to what comes next
   // ("That's your best for now." already says the take missed: the bare "Not yet." before it gives way too)
   const vPart: FitPart = clean || (limitLine && !m.drift?.only) ? { l: verdictLine, pri: 0.5, alt: verdictAlt } : { l: verdictLine, must: true, alt: verdictAlt };
@@ -2107,10 +2110,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   else if (t.stage === null && (tempo || (t.play && take.play && t.play.bpm !== take.play.bpm)))
     tempoPart = { bpm: t.play?.bpm ?? t.bpm, per: tail.some((p) => typeof p === 'string' && ([...Object.values(PER_PHRASE), 'tripletsAgain'] as string[]).includes(p)) ? undefined : t.play?.per };
   // L-127: one short line — the verdict (or the diagnosis) and the tempo always; what to do next while there is room
-  // (free time and a challenge first: they change how the next take is played)
+  // (free time, a challenge and "back to the tempo before" first: they change how the next take is played — owner rule
+  // 2026-12-11: with the measured diagnosis now always leading a miss, "back to" must not be the part that gives way)
   // ("Target reached." is the take's result: before the praise word)
-  const pri = (p: LinePart, k: number): number => (p === 'free' || p === 'challenge' || p === 'pulse' || p === 'target' ? 0 : 1 + k / 100);
-  const out = fitLine([vPart, { l: lim, must: true }, ...tail.map((p, k) => ({ l: line(p), ...(typeof p === 'string' && HOW_PHRASES.has(p as PhraseId) ? { must: true } : { pri: pri(p, k) }) })), { l: tempoPart ? line(tempoPart) : null, must: true }]);
+  const pri = (p: LinePart, k: number): number => (p === 'free' || p === 'challenge' || p === 'pulse' || p === 'target' || p === 'backTo' ? 0 : 1 + k / 100);
+  const out = fitLine([vPart, { l: lim, must: true }, ...tail.map((p, k) => ({ l: line(p), ...(typeof p === 'string' && (HOW_PHRASES.has(p as PhraseId) || p === 'backTo') ? { must: true } : { pri: pri(p, k) }) })), { l: tempoPart ? line(tempoPart) : null, must: true }]);
   return { state: c, line: out, end: false, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
 }
 

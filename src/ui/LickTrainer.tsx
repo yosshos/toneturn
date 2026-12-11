@@ -21,7 +21,7 @@ import { applyListTake, listChalStart, listOpen, ownListTake, type ListChal } fr
 import { QUARTERS_BPM, quartersDrill, withStageTake } from '../engine/drills/rubato';
 import { RubatoTake } from './RubatoTake';
 import { RUN_LINES } from '../engine/drills/coachPhrases';
-import { OwnTempo, useOwnSteps } from './OwnTempo';
+import { OwnTempo, heldBy, useOwnSteps, useStepsAtTake } from './OwnTempo';
 import { notesPerBeat } from '../engine/drills/analyze';
 import { SESSION_MIN } from '../engine/drills/coach';
 import { chalLabel } from '../engine/challenge';
@@ -178,6 +178,8 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   const [take, setTake] = useState(0);
   const [again, setAgain] = useState(false);
   const [beat, setBeat] = useState(-1);
+  const ownRunning = !res && beat >= 0;
+  const stepsAt = useStepsAtTake(ownSteps, ownRunning);
   const count = useRef({ takes: 0, clean: 0 });
   const reviews = useRef<{ lick: string; pass: boolean }[]>([]);
   const session = useRef(Date.now().toString(36));
@@ -186,7 +188,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   if (!drill) return null;
   const lick = l(drill);
   // §3.7: the take at the learner's own tempo — the one resolver; faster arms a self-announced challenge for the take
-  const ownOf = (d: Drill = drill, ask = bpm) => ownListTake(chal.current, { drill: d, ask, steps: ownSteps, target: lickTarget(l(d)), st: stateOf(d), now: Date.now() });
+  const ownOf = (d: Drill = drill, ask = bpm, steps = stepsAt) => ownListTake(chal.current, { drill: d, ask, steps, target: lickTarget(l(d)), st: stateOf(d), now: Date.now() });
   const ownNow = ownOf();
   // SPEC-PRACTICE-LOOP P8 (Q7): the one opening rule of every list run (exerciseGroup listOpen) — a lick never played
   // clean starts untimed (free time, then quarters), a known lick's first take in a later session is the warm-up, then the
@@ -201,7 +203,10 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   // hfShown, the one next-item preview of every list run) — its staff, its place in the list and its tempo, no old marks
   const sv = hfShown(drill, res ? queue[i + 1] : undefined, { ahead: hfx.ahead, same: (a, b) => a.itemId === b.itemId });
   const shown = sv.item;
-  const ownShown = sv.ahead ? ownOf(shown, stateOf(shown).goalBpm) : ownNow;
+  const ownShown = sv.ahead ? ownOf(shown, stateOf(shown).goalBpm, ownSteps) : ownNow;
+  // the control: the learner's current choice at once (owner 2026-12-11); the opening's untimed / warm-up / measuring
+  // take says why it keeps the coach's tempo
+  const ownCtl = sv.ahead ? ownShown.plan : heldBy(ownOf(drill, bpm, ownSteps).plan, open);
   const askShown = sv.ahead ? stateOf(shown).goalBpm : bpm;
   const bpmShown = ownShown.plan.kind === 'fast' || ownShown.plan.kind === 'slow' ? ownShown.plan.bpm : askShown;
   const earShown = ear[shown.itemId] ?? {};
@@ -290,7 +295,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
         {byEar && earShown.revealed && !earShown.taken && <small className="lk-voice-hint"> · {TX[lang].earLess}</small>}
       </p>
       {/* SPEC-PRACTICE-LOOP §3.7: the own-tempo control (between takes; disabled while one runs) */}
-      {(!chalNext || sv.ahead) && <OwnTempo lang={lang === 'he' ? 'he' : 'en'} plan={ownShown.plan} coach={askShown} steps={ownSteps} onSteps={setOwnSteps} running={!res && beat >= 0} className="lk-own" />}
+      <OwnTempo lang={lang === 'he' ? 'he' : 'en'} plan={ownCtl} coach={askShown} steps={ownSteps} onSteps={setOwnSteps} running={ownRunning} className="lk-own" />
       {hiddenShown ? <EarLick drill={shown} sound={hearFrom?.(shown)} note={earNote} bpm={bpmShown} lang={lang} onReveal={() => setEar((x) => ({ ...x, [shown.itemId]: { ...earShown, revealed: true } }))} /> : <DrillScore drill={shown} ds={ds} result={resShown?.m} beat={res ? -1 : beat} lang={lang} />}
       {resShown && !hiddenShown && <MarkLegend lang={lang} />}
       {!res && meet === 'free' && <RubatoTake key={`free:${drill.itemId}:${take}`} autoStart={again} drill={drill} lang={lang} cal={cal} onDone={(m) => (setBeat(-1), doneStage(m, 'free'))} onBeat={setBeat} help={theoryForLick(lick.ctx)} />}
