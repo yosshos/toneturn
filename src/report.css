@@ -144,6 +144,10 @@
   transition: opacity 0.2s;
   cursor: pointer;
 }
+/* the safe-area inset of the side the tab sits on (inline-end = left in Hebrew) */
+:root[dir='rtl'] .report-tab {
+  inset-inline-end: calc(env(safe-area-inset-left, 0px) + 6px);
+}
 .report-tab.on {
   opacity: 0.6;
   visibility: visible;

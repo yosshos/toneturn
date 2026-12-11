@@ -107,6 +107,27 @@ export function reportIdle(now = Date.now()): boolean {
 const rectsMeet = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const PLAY_AREA = 'button, a[href], input, select, textarea, [role="button"], [role="slider"], .keyboard, .piano, .kb, svg[data-keyboard], canvas';
 
+/** 2026-12-11 (Hebrew: the tab sat over the header's top-left corner): besides controls, the tab never covers a header's
+  *  content: any text, picture or icon under it. Sampled on a 3 × 3 grid of the tab's box (`elementsFromPoint`), a hit
+  *  is a visual element or an element whose OWN text lines meet the box (a wide empty row under it is not a hit). */
+function coversContent(el: HTMLElement, r: DOMRect): boolean {
+  const seen = new Set<Element>();
+  for (const fx of [0.1, 0.5, 0.9])
+    for (const fy of [0.1, 0.5, 0.9])
+      for (const x of document.elementsFromPoint(r.left + r.width * fx, r.top + r.height * fy)) {
+        if (x === el || el.contains(x) || seen.has(x) || x === document.body || x === document.documentElement) continue;
+        seen.add(x);
+        if (x.matches('img, svg, canvas, video, picture, input, select, textarea')) return true;
+        for (const n of x.childNodes) {
+          if (n.nodeType !== Node.TEXT_NODE || !n.textContent?.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          if ([...range.getClientRects()].some((q) => rectsMeet(r, q))) return true;
+        }
+      }
+  return false;
+}
+
 /**
  * Screens without a top bar of their own get a small tab in the top inline-end corner, shown only while idle, only
  * when the screen has no flag already, and never over a control or the keyboard (checked against the live layout).
@@ -128,7 +149,7 @@ export function ReportTab({ lang }: { lang: Lang }) {
       const el = ref.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      const hit = [...document.querySelectorAll(PLAY_AREA)].some((x) => x !== el && !el.contains(x) && !x.closest('.report-tab') && x.getClientRects().length > 0 && rectsMeet(r, x.getBoundingClientRect()));
+      const hit = [...document.querySelectorAll(PLAY_AREA)].some((x) => x !== el && !el.contains(x) && !x.closest('.report-tab') && x.getClientRects().length > 0 && rectsMeet(r, x.getBoundingClientRect())) || coversContent(el, r);
       clean = hit ? 0 : clean + 1;
       setShow(clean >= 2);
     };
