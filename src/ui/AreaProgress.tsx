@@ -252,14 +252,14 @@ export function useWeekMinutes(ledger: PracticeLedger, history: readonly { sessi
  * the nearest promotion ("<area> · 1 exercise to Level 3"; Ear "<area> · Level 3 ready · a short check is next"). Never a
  * drop, never a zero. The rows are built after the first paint (Today opens fast).
  */
-export function WeekLevelLine({ view, lang, today }: { view: CourseViewModel | null; lang: Lang; today: string }) {
+export function WeekLevelLine({ view, lang, today, frame = 'this' }: { view: CourseViewModel | null; lang: Lang; today: string; /** 'last': `today` is last week's last day (the Overview recap): a level-up reads "last week". */ frame?: 'this' | 'last' }) {
   if (!view) return null;
   const weekAgo = new Date(Date.parse(today + 'T12:00:00') - 6 * 86_400_000).toISOString().slice(0, 10);
   const up = view.levelUps.filter((r) => r.area !== '*' && r.to >= 1 && r.day >= weekAgo && r.day <= today).sort((a, b) => b.to - a.to)[0];
   if (up) {
     return (
       <p className="wk-level" data-week-level={`${up.area}:${up.to}`}>
-        <AxisName course={up.course} axis={up.area} /> · <LevelText k="level" lang={lang} vars={{ n: up.to }} /> {lang === 'he' ? 'השבוע' : 'this week'}
+        <AxisName course={up.course} axis={up.area} /> · <LevelText k="level" lang={lang} vars={{ n: up.to }} /> {frame === 'last' ? (lang === 'he' ? 'בשבוע שעבר' : 'last week') : lang === 'he' ? 'השבוע' : 'this week'}
       </p>
     );
   }

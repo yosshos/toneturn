@@ -70,11 +70,6 @@
 .pj-track i { display: block; height: 100%; border-radius: 3px; min-width: 2px; }
 .pt-share { display: flex; justify-content: flex-start; }
 /* Phase 8: the coach's weekly tilt and style taster (Insights). */
-.coach-tilt { display: grid; gap: 8px; }
-.coach-tilt h2 { margin: 0; }
-.ct-line { margin: 0; color: var(--ink); }
-.ct-reasons { margin: 0; padding-inline-start: 18px; font-size: 0.85rem; color: var(--ink-soft); }
-.ct-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ct-taster { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
 
 /* SPEC-PROGRESS-CHARTS §2 charts 4, 6–9: a few series on one axis, share bars, the mode × function grid. */
@@ -123,3 +118,13 @@
 .ih-tempo { margin-top: 6px; }
 .ih-tempo > summary { font-size: 0.82rem; color: var(--ink-soft); cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .ih-tempo .it-tempo { margin-top: 4px; }
+/* The coach's weekly suggestion (CoachTilt), in the kit's card (SPEC-DESIGN-PASS §4.2; owner 2026-12-11: no set-card) */
+.ct-card .ct-tilt, .ct-card .ct-taster { display: grid; gap: 8px; min-width: 0; }
+.ct-card .ct-taster { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ct-line { margin: 0; font-size: 0.9375rem; line-height: 1.45; color: var(--ink); overflow-wrap: break-word; }
+.ct-reasons { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.ct-reasons li { font-size: 0.8125rem; line-height: 1.45; color: var(--ink-soft, var(--ink)); padding-inline-start: 10px; border-inline-start: 2px solid var(--line); overflow-wrap: break-word; }
+.ct-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 2px; }
+.ct-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ct-hint { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--ink-dim); overflow-wrap: break-word; }
+.ct-card > .k-note { margin-top: 10px; }

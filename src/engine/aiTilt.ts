@@ -44,6 +44,8 @@ export interface TiltAnswer {
   week: string;
   improv: number;
   answer: 'yes' | 'no';
+  /** The measured facts the proposal gave when answered (the new daily plan's reason line names the first). */
+  reasons?: L[];
 }
 
 /** The ISO week of a local day ('2026-W48'). */

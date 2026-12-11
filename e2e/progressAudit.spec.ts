@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // SPEC-PROGRESS-CHARTS audit (2026-11-23): the Ear course's own areas, charts 4 and 6–9 on the Over time tab, the
-// weekly ring and summary in Today, the teacher's class charts (mock snapshot backend) — Hebrew, phone width.
+// weekly summary on Progress › Overview, the teacher's class charts (mock snapshot backend) — Hebrew, phone width.
 
 const noSideScroll = async (page: Page, what: string) => {
   const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
@@ -102,12 +102,30 @@ test('Over time: the Ear course shows its own areas (Hebrew phone)', async ({ pa
   await page.screenshot({ path: 'test-results/audit-overtime-ear-he-phone.png', fullPage: true });
 });
 
+/** Two weeks of practice in the ledger (the one week source of This week and the summary): every other day, 20 minutes. */
+async function seedLedger(page: Page) {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('toneturn.practice.v1')) return;
+    const days: Record<string, Record<string, number>> = {};
+    const now = new Date();
+    for (let i = 1; i <= 16; i += 2) {
+      const x = new Date(now.getTime() - i * 86400000);
+      const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+      days[d] = { 'keys|technique|scales|0|edge': 900000 + i * 30000, 'keys|improv|||run': 300000 };
+    }
+    localStorage.setItem('toneturn.practice.v1', JSON.stringify({ v: 1, since: '2026-01-01', days, items: {}, notes: [], booked: [] }));
+  });
+}
+
 // Chrome polish (d3d6ebc88) took the Today cards off Today and design pass step 4 (451a7bbe6) off Progress: the week now
 // reads in one place, Progress › Overview "This week" (minutes with the gain on last week, days, seven columns with the
-// daily goal dashed). The old weekly ring and weekly summary card have no screen any more.
-test('Progress › Overview: This week, where the Today weekly ring and summary went (Hebrew phone)', async ({ page }) => {
+// daily goal dashed). The old weekly ring has no screen any more.
+// Owner 2026-12-11: the weekly summary is back, as last week's recap on Overview under This week (once a week until
+// closed). Today keeps no weekly ring or summary.
+test('Progress › Overview: This week, and last week in summary once a week until closed (Hebrew phone)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSnaps(page);
+  await seedLedger(page);
   await seedPlayer(page);
   await page.goto('/?unlock&lang=he#/');
   await expect(page.locator('[data-today-week]')).toHaveCount(0);
@@ -115,10 +133,18 @@ test('Progress › Overview: This week, where the Today weekly ring and summary 
   await page.locator('.tab[data-tab="skills"]').click();
   const week = page.locator('.pv-week');
   await expect(week).toBeVisible({ timeout: 20_000 });
-  // its minutes come from the practice ledger (progressTime.weekMinutes), not the seeded snapshots: here only the card
+  const card = page.locator('[data-weekly-summary]');
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await expect(card.locator('[data-stat="min"]')).toBeVisible();
   await noSideScroll(page, 'progress overview');
-  await week.scrollIntoViewIfNeeded();
+  await card.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/audit-progress-week-he-phone.png', fullPage: true });
+  await card.locator('[data-k-close]').click();
+  await expect(card).toHaveCount(0);
+  // seen for this week: a reload keeps it closed
+  await page.reload();
+  await expect(page.locator('.pv-week')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[data-weekly-summary]')).toHaveCount(0);
 });
 
 test("teacher: the student's charts, the class median, one assignment across the class, the class radar (Hebrew phone)", async ({ page }) => {

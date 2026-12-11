@@ -27,6 +27,7 @@ import { studioText, sfill } from '../i18n/studioText';
 import { axisName } from './dailyPlan';
 import type { Pace, PaceLabel } from '../engine/dailyAllocation';
 import { isTypingTarget } from './typingTarget';
+import { BidiText } from './BidiText';
 
 type Lang = 'he' | 'en';
 const W = {
@@ -607,7 +608,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
         )}
         {!selB && reason && focus === 'plan' && (
           <p className="wk-reason" dir="auto" data-wk-reason="1">
-            {reason[lang]}
+            <BidiText text={reason[lang]} />
           </p>
         )}
       </div>

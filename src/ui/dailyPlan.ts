@@ -23,6 +23,9 @@ import {
   allocate,
   axesOf,
   belowMinimum,
+  daTiltOf,
+  daTiltPlan,
+  type DaTilt,
   daSupported,
   daysLeftOf,
   defaultHostOf,
@@ -100,6 +103,8 @@ export interface DaPlan {
   dose: { quota: DoseQuota; on: { time: boolean; touch: boolean } };
   /** The week start the plan counted its week with (DA §11.2: one week start everywhere). */
   weekStart: number;
+  /** The coach's accepted tilt this week, as applied to the areas' shares (null: none, or nothing to move). */
+  tilt: DaTilt | null;
 }
 
 /** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
@@ -569,7 +574,11 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const cands = src.candidates();
   const areaTier = src.areaTiers();
   const week = src.week;
+  // the coach's accepted tilt for this week (owner 2026-12-11): moves share between Technique and Improvisation, then
+  // expires with its week (daTiltOf → aiTilt.activeTilt)
   const axes = axesOf(c.course, group, also, (id) => src.hostOf(id));
+  const tw = daTiltOf(c.s.aiTilt, c.day);
+  const tp = daTiltPlan(axes.filter((a) => !a.dose), tw.tilt, tw.reason);
   const lag = lagOf(Object.fromEntries(axes.map((a) => [a.id, areaTier[a.id] ?? null])));
   const log = c.cover ?? loadCover();
   // DA §11.2 (v12): one week start everywhere — the streak's dated week start (absent: Monday, as before)
@@ -589,6 +598,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
     concept: !!concept,
     doses: { time: timeLv.length > 0, touch: touchLv.length > 0, reserved: quota.cls !== 'daily' },
     warmRotation: src.warmAxis,
+    tilt: tp ? { gain: tp.gain, give: tp.give, frac: tp.frac } : null,
     ...(src.vocalWarm ? { vocalWarm: true } : {}),
   });
   const side = ['improv', 'repertoire'];
@@ -692,7 +702,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws };
+  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), tilt: tp ? { ...tp.tilt, minutes: alloc.tilted } : null, dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level

@@ -253,7 +253,8 @@ describe('§2 the coach suggestion on Today', () => {
     const app = readFileSync(new URL('../src/ui/App.tsx', import.meta.url), 'utf8');
     expect(app).toMatch(/focusLabel=\{focusLabelOf\(wFocus\)\}\s*\/>(\s*\{weekStrip && <WeekStrip [^\n]*\/>\})?(\s*\{\/\*[^*]*\*\/\})+\s*\{wFocus === 'plan' && !todayEdits && !tmplRaw && s\.drills\?\.inWorkout !== false && !\(wrun && wrun\.day === today\) && <CoachTilt today_/);
     const ui = readFileSync(new URL('../src/ui/CoachTilt.tsx', import.meta.url), 'utf8');
-    expect(ui).toContain('if (today_ && (answered || !tilt)) return null;');
+    // owner 2026-12-11: also gone when the new daily plan has nothing to tilt (no Technique / Improvisation pair)
+    expect(ui).toContain('if (today_ && (answered || !tilt || !shown)) return null;');
     expect(ui).toContain('{nudge && !today_ && (');
   });
 });

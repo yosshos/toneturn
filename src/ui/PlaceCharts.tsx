@@ -2,8 +2,8 @@
 // snapshot data, compact —
 // - an item's page: its tempo over time with the target line and a ceiling marker where it plateaued;
 // - a key page: how much of the key is closed, over time;
-// - Today: the weekly ring (this week's minutes against last week's, ▲/▼) and, once a week, the weekly summary (the
-//   4 tiles, the chart where the change was largest, one sentence).
+// - the weekly ring (this week's minutes against last week's, ▲/▼);
+// - Progress › Overview, once a week: the weekly summary, last week's recap (owner 2026-12-11).
 // The §0 rules: one axis, a 2px line, names and numbers (never colour alone), hover / touch, LTR islands.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +15,8 @@ import { loadSnapshots } from '../storage/snapshots';
 import { areaColor } from '../engine/areaColors';
 import { SmallLine, useDark } from './ProgressOverTime';
 import { WeeklyRing } from './OverTimeCharts';
-import { Icon } from './icons';
+import { Card, Close, Stats, type StatItem } from './kit';
+import { rangeLabel } from './kit/charts/format';
 import '../progress-time.css';
 import { intlTag } from '../i18n/translate';
 import { localDayOf } from '../engine/localDay';
@@ -162,10 +163,6 @@ export function WeeklyRingTile({ lang, today = localDay(), snapshots, onOpen, re
 }
 
 const WEEK_KEY = 'tt.weekSummarySeen';
-const mondayOf = (day: string) => {
-  const d = new Date(day + 'T00:00:00Z');
-  return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
-};
 const seenWeek = (): string | null => {
   try {
     return localStorage.getItem(WEEK_KEY);
@@ -173,69 +170,78 @@ const seenWeek = (): string | null => {
     return null;
   }
 };
+/** The gain sentence: the area's name (English, Latin) in its own LTR isolate, the sentence in the UI's direction. */
+function SummaryLine({ sentence, name, he }: { sentence: string; name: string; he: boolean }) {
+  const lead = `${name}:`;
+  return (
+    <p className="pv-wsum-line" dir={he ? 'rtl' : 'ltr'}>
+      {sentence.startsWith(lead) ? (
+        <>
+          <bdi dir={/[A-Za-z]/.test(name) ? 'ltr' : 'auto'}>{name}</bdi>
+          {sentence.slice(name.length)}
+        </>
+      ) : (
+        sentence
+      )}
+    </p>
+  );
+}
+const shiftDay = (day: string, n: number) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+
+/** Last week's figures from the one week source (progressTime.learnerWeek on the day before this week's start). */
+export interface LastWeekFigures {
+  /** Total ms last week (in the app and away). */
+  ms: number;
+  /** Practice days last week. */
+  days: number;
+  /** The week before's total ms (the gain is shown only when up). */
+  prevMs: number;
+}
 
 /**
- * The weekly summary in Today (§5), once a week until closed: the 4 tiles with ▲/▼, one chart where the change was
- * largest, and one sentence. Shown from the second week of snapshots (a week to compare against).
+ * The weekly summary (SPEC-PROGRESS-CHARTS §5), restored on Progress › Overview under "This week" (owner 2026-12-11; it
+ * had been unrendered since the Today cards left). Once a week: the recap of LAST week, shown from the learner's week
+ * start until closed (the seen week is kept on the device, `tt.weekSummarySeen` = this week's start), and only after a
+ * week with practice (no discouraging zeros). In the kit's language (Card, Stats, Close): the week in levels first, then
+ * last week's Minutes / Days (from the same source as This week, so one number per fact; left out while This week is
+ * already showing last week) and Closed, then the one gain sentence (the largest change, never a drop). The 14-day line
+ * is gone: This week's columns and Time's charts draw the days.
  */
-export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshots, force = false, levelLine, resultMinutes }: { lang: Lang; areaName: (a: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** Tests: show regardless of the week already seen. */ force?: boolean; /** PM §6.22: the week in levels (a level-up, else the nearest promotion) — first on the card. */ levelLine?: React.ReactNode; /** The synced results' minutes per day and kind (as Progress reads them). */ resultMinutes?: Record<string, Record<string, number>> }) {
+export function WeeklySummaryCard({ lang, areaName, weekStart, last, planned, numbers = true, snapshots, force = false, levelLine, resultMinutes }: { lang: Lang; areaName: (a: string) => string; /** This week's first day (the learner's week start). */ weekStart: string; /** Last week's figures (null: none measured). */ last: LastWeekFigures | null; /** Planned practice days a week (the pace). */ planned?: number; /** Show Minutes / Days (false while This week already shows last week). */ numbers?: boolean; snapshots?: Record<string, Snapshot>; /** Tests: show regardless of the week already seen. */ force?: boolean; /** PM §6.22: the week in levels (a level-up, else the nearest promotion) — first on the card. */ levelLine?: React.ReactNode; /** The synced results' minutes per day and kind (as Progress reads them). */ resultMinutes?: Record<string, Record<string, number>> }) {
   const all = useSnaps(snapshots, resultMinutes);
-  const dark = useDark();
-  const week = mondayOf(today);
-  const [hidden, setHidden] = useState(() => !force && seenWeek() === week);
-  if (!all || hidden) return null;
-  const days = Object.keys(all).sort();
-  // a week to compare against: snapshots from before this week
-  if (!days.length || days[0] >= week) return null;
+  const [hidden, setHidden] = useState(() => !force && seenWeek() === weekStart);
+  if (!all || hidden || !last || last.ms < 60_000) return null;
   const he = lang === 'he';
-  const s = weeklySummary(all, today, areaName, lang);
-  // Zoom-out D #5: a week with no practice yet gets no card (never "0 minutes"); the comeback plan does the welcoming.
-  if ((s.tiles.find((t) => t.id === 'minutes')?.now ?? 0) <= 0) return null;
-  const TILE: Record<string, { en: string; he: string }> = { minutes: { en: 'Minutes', he: 'דקות' }, closed: { en: 'Closed', he: 'נסגרו' }, days: { en: 'Practice days', he: 'ימי אימון' } };
+  const end = shiftDay(weekStart, -1);
+  const s = weeklySummary(all, end, areaName, lang, 'last');
+  const closed = s.tiles.find((t) => t.id === 'closed')?.now ?? 0;
   const close = () => {
     setHidden(true);
     try {
-      localStorage.setItem(WEEK_KEY, week);
+      localStorage.setItem(WEEK_KEY, weekStart);
     } catch {
       /* not remembered: it shows again next visit this week */
     }
   };
+  const min = Math.max(1, Math.round(last.ms / 60000));
+  const up = last.prevMs > 0 ? min - Math.max(1, Math.round(last.prevMs / 60000)) : 0;
+  const items: StatItem[] = [
+    ...(numbers
+      ? [
+          { id: 'min', label: he ? 'דקות' : 'Minutes', value: <bdi dir="ltr">{min}</bdi>, delta: up > 0 ? (he ? <><bdi dir="ltr">+{up}</bdi> מול השבוע שלפניו</> : `+${up} vs the week before`) : undefined },
+          { id: 'days', label: he ? 'ימים' : 'Days', value: <bdi dir="ltr">{last.days}</bdi>, delta: planned ? (he ? `מתוך ${planned} מתוכננים` : `of ${planned} planned`) : undefined },
+        ]
+      : []),
+    // no discouraging zeros: a week that closed nothing leaves the figure out
+    ...(closed > 0 ? [{ id: 'closed', label: he ? 'נסגרו' : 'Closed', value: <bdi dir="ltr">{closed}</bdi> }] : []),
+  ];
   const c = s.change;
-  // 2026-12-05 (owner: "the chart shows very partial data"): the chart is the week's minutes a day, every kind, over the
-  // last 14 calendar days, under a caption — the one series the Minutes tile counts. (It drew one kind's minutes, on
-  // snapshot days only, with no name: a peak of 34 beside 209 minutes this week.) The sentence still names the gain.
-  const daily = dailyMinutes(all, today);
-  const color = areaColor('technique', dark ? 'dark' : 'light');
+  if (!items.length && !c && !levelLine) return null;
   return (
-    <section className="tc-card wk-summary" aria-label={he ? 'סיכום השבוע' : 'The week in summary'} data-weekly-summary={c ? `${c.kind}:${c.area}` : 'none'}>
-      <div className="wk-summary-head">
-        <h3>{he ? 'סיכום השבוע' : 'The week in summary'}</h3>
-        <button type="button" className="icon-btn" aria-label={he ? 'סגירה' : 'Close'} title={he ? 'סגירה' : 'Close'} onClick={close} data-weekly-close="1">
-          <Icon k="close" size={14} />
-        </button>
-      </div>
+    <Card className="pv-wsum" title={he ? 'סיכום השבוע שעבר' : 'Last week in summary'} caption={rangeLabel(shiftDay(weekStart, -7), end, lang)} trailing={<Close lang={lang} onClick={close} />} data-weekly-summary={c ? `${c.kind}:${c.area}` : 'none'}>
       {levelLine}
-      <div className="pgt-tiles">
-        {/* PM §6.3 / owner P5: the tempo index (it falls when items close) leaves; a delta shows only when it is a gain */}
-        {/* 2026-12-05 (no discouraging zeros): a tile at 0 after a week of practice ("Closed 0") is left out */}
-        {s.tiles.filter((t) => t.id !== 'tempo' && t.now > 0).map((t) => {
-          const d = t.now - t.prev;
-          return (
-            <div key={t.id} className="pgt-tile" data-tile={t.id}>
-              <span>{TILE[t.id][lang]}</span>
-              <b dir="ltr">{t.id === 'tempo' ? `${t.now}%` : t.now}</b>
-              <small dir="ltr">{d > 0 ? `▲ ${d}` : ''}</small>
-            </div>
-          );
-        })}
-      </div>
-      {daily.some((p) => p.v > 0) && (
-        <div className="wk-summary-chart" data-weekly-chart="minutes">
-          <small className="wk-summary-cap">{he ? 'דקות ביום · 14 ימים' : 'Minutes a day · 14 days'}</small>
-          <SmallLine pts={daily} color={color} name={he ? 'דקות ביום' : 'Minutes a day'} lang={lang} lo={0} />
-        </div>
-      )}
-      <p className="wk-line">{s.sentence}</p>
-    </section>
+      {items.length > 0 && <Stats items={items} />}
+      {c && <SummaryLine sentence={s.sentence} name={areaName(c.area)} he={he} />}
+    </Card>
   );
 }
