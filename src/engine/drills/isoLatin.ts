@@ -46,3 +46,8 @@ export const isoMeta = (he: string): string =>
     .split(' · ')
     .map((p) => (/[֐-׿]/.test(p) ? isoLatin(p) : p.trim() && !p.includes(FSI) ? `${FSI}${p}${PDI}` : p))
     .join(' · ');
+
+/** Number ranges and signed amounts in Hebrew text ("65–90", "±12", "-3") stay left-to-right: an RTL paragraph
+ *  otherwise flips "65–90" to "90–65". Already-isolated runs are left alone. */
+export const isoRanges = (he: string): string =>
+  he.replace(/(?<![⁦⁨\d])[±+\-−]?\d+(?:[.,]\d+)?(?:\s?[–\-−]\s?[±+\-−]?\d+(?:[.,]\d+)?)+%?/g, (m) => (/[–\-−]/.test(m.replace(/^[±+\-−]/, '')) ? `${LRI}${m}${PDI}` : m));

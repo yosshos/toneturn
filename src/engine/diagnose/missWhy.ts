@@ -5,6 +5,7 @@
 // their own words ("Bar 3: G♭ instead of G"). Pure.
 
 import type { TakeMetrics } from '../drills/types';
+import { isoRanges } from '../drills/isoLatin';
 
 type T2 = { en: string; he: string };
 
@@ -19,7 +20,7 @@ export interface MissWhy extends T2 {
 
 const strip = (s: string): string => s.trim().replace(/[.]$/, '');
 const T = (x: T2): T2 => ({ en: strip(x.en), he: strip(x.he) });
-const withAim = (got: T2, aim: T2): T2 => ({ en: `${got.en}; aim ${aim.en}`, he: `${got.he}; יעד: ${aim.he}` });
+const withAim = (got: T2, aim: T2): T2 => ({ en: `${got.en}; aim ${aim.en}`, he: isoRanges(`${got.he}; יעד: ${aim.he}`) });
 /** The analysis lines that already say the target in their own words (the staff's first fault, an octave). */
 const SAYS_TARGET = /instead of|missing|an octave|octaves?\b|במקום|חסר|אוקטבה/i;
 
