@@ -22,6 +22,7 @@ import type { LibraryItem } from './schema';
 import { XFER_WEIGHT, type AxisPass } from '../axisRank';
 import { RATE_TAGS, rateTier, type Figure } from '../piece/passageFigures';
 import { ARPEGGIO_FACTOR, type TierInst } from '../drills/tierBounds';
+import { fullRunsOf, type PlanState } from '../piece/coach';
 
 export interface EtudeTransfer {
   family: FamilyId;
@@ -34,7 +35,7 @@ export interface EtudeTransfer {
 
 export interface StoredLike {
   libId?: string;
-  plan: { fullRuns: string[]; done: boolean };
+  plan: Pick<PlanState, 'log' | 'target' | 'done'>;
 }
 
 /** The transfer records of the learner's études, by family. */
@@ -42,8 +43,9 @@ export function etudeTransfers(stored: StoredLike[], library: LibraryItem[]): Et
   const out: EtudeTransfer[] = [];
   for (const sp of stored) {
     const it = sp.libId ? library.find((x) => x.id === sp.libId) : undefined;
-    if (!it || it.type !== 'etude' || !it.etudeFamily || !sp.plan.fullRuns.length) continue;
-    out.push({ family: it.etudeFamily, etude: it.id, days: [...sp.plan.fullRuns].sort(), learned: sp.plan.done });
+    const days = fullRunsOf(sp.plan);
+    if (!it || it.type !== 'etude' || !it.etudeFamily || !days.length) continue;
+    out.push({ family: it.etudeFamily, etude: it.id, days, learned: sp.plan.done });
   }
   return out;
 }

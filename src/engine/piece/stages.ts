@@ -18,7 +18,7 @@
 // Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
 
 import { barKeys } from '../practice/material';
-import { floorOf, nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { floorOf, fullRunsOf, nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 import { balancedFirst, balancedStartAt, isBalanced } from './balanced';
 import { missBpm, typicalUpNps } from '../drills/tempoRule';
 import type { Piece } from './score';
@@ -258,7 +258,7 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
   }
   const whole = t.kind === 'join' && t.from === 0 && t.to === lastBarOf(plan);
   if (whole && t.tempo >= plan.target) return { stage: musicOn(plan, flow, t) ? 'music' : 'runs', task: t };
-  if (musicOn(plan, flow, t) && t.kind !== 'warm' && t.kind !== 'burst' && !t.spot) return { stage: 'music', task: t };
+  if (musicOn(plan, flow, t) && !t.spot) return { stage: 'music', task: t };
   if (t.kind === 'seam' || t.kind === 'join') return { stage: 'joins', task: t };
   return { stage: 'ladder', task: t };
 }
@@ -431,7 +431,7 @@ export function recordFlowRep(plan: PlanState, flow: FlowState, task: Task, res:
 // ---------------------------------------------------------------- memory (stage 8, an optional mark)
 
 /** The memory mark can be tried once the piece has had a clean full run at tempo. */
-export const memoryOpen = (plan: PlanState): boolean => plan.done || plan.fullRuns.length > 0;
+export const memoryOpen = (plan: PlanState): boolean => plan.done || fullRunsOf(plan).length > 0;
 
 /** Cue points: section starts and chunk starts (Chaffin's structural cues), first to last. */
 export function cuePoints(p: Piece, plan: PlanState): number[] {
@@ -467,7 +467,8 @@ export function practiseFirst(plan: PlanState, flow: FlowState, bars: number[], 
   // (the player's own choice comes before the coach's trouble spot; a balanced plan: those segments open the session)
   // (on the scheduler the untimed passes are the chosen visit's own: SPEC-PRACTICE-LOOP P5, Bps.choose)
   if (isBalanced(plan)) return { plan: balancedFirst(plan, bars, slowFirst.filter((b) => bars.includes(b))), flow: stopMemory(flow) };
-  return { plan: { ...plan, warm: [], troubleQueue: bars, spot: null }, flow: { ...stopMemory(flow), slow } };
+  // (a learned piece, the review state: no chosen visit — the flow's slow passes only)
+  return { plan, flow: { ...stopMemory(flow), slow } };
 }
 export const stopMemory = (flow: FlowState): FlowState => ({ ...flow, memory: { ...(flow.memory.earned ? { earned: flow.memory.earned } : {}) } });
 
@@ -522,7 +523,7 @@ export function stageOf(plan: PlanState | null | undefined, flow: FlowState | nu
   if (!plan) return null;
   if (plan.done) return 'review';
   if (flow && !flow.met && !plan.log.length) return 'meet';
-  if (plan.fullRuns.length) return 'runs';
+  if (fullRunsOf(plan).length) return 'runs';
   const chunks = Object.values(flow?.chunks ?? {});
   if (chunks.some((c) => c.music && (c.music.streak > 0 || c.music.done || c.music.focus))) return 'music';
   if (plan.chunks.some((c) => c.kind === 'seam' || c.kind === 'join')) return 'joins';

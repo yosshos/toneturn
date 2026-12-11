@@ -43,7 +43,7 @@ describe('every figure kind', () => {
     }
   });
   it.each(FIGURE_TAGS)('%s: links to a real drill level of its own family, a stage of its own line', (tag) => {
-    const [l] = pieceDrillLinks({ done: false, trouble: {} } as never, [fig(tag, 2)]);
+    const [l] = pieceDrillLinks({ done: false, log: [] } as never, [fig(tag, 2)]);
     expect(techLevel(l.levelId)).toBeTruthy();
     expect(familyOfLevel(l.levelId)).toBe(TAG_FAMILY[tag]);
     expect(FIGURE_LINE[tag].major).toContain(l.levelId);
@@ -61,7 +61,7 @@ describe('every figure kind', () => {
   it.each(FIGURE_TAGS)('%s: at every tier 0–8 and mode the stage is the closest at or below the tier (none that low: the lowest)', (tag) => {
     for (const minor of [false, true])
       for (let t = 0; t <= 8; t++) {
-        const [l] = pieceDrillLinks({ done: false, trouble: {} } as never, [{ ...fig(tag, 4), minor, tier: t }]);
+        const [l] = pieceDrillLinks({ done: false, log: [] } as never, [{ ...fig(tag, 4), minor, tier: t }]);
         expectClosest(l, 'piano');
       }
   });
@@ -86,7 +86,7 @@ describe('every library piece', () => {
     for (const [id, enc] of Object.entries(TECH_SPANS)) {
       const bars = PIECE_FACTS[id]?.b;
       const figs = decodeRows(enc).map((r) => figureOfRow(r, 'piano')).filter((f): f is Figure => !!f);
-      for (const l of pieceDrillLinks({ done: false, trouble: {} } as never, figs)) {
+      for (const l of pieceDrillLinks({ done: false, log: [] } as never, figs)) {
         n++;
         expect(techLevel(l.levelId), `${id} ${l.levelId}`).toBeTruthy();
         expect(l.key >= 0 && l.key < 12, id).toBe(true);
@@ -103,7 +103,7 @@ describe('every library piece', () => {
     let n = 0;
     for (const inst of ['piano', 'guitar'] as const)
       for (const [id, figs] of libraryFigs(inst))
-        for (const l of pieceDrillLinks({ done: false, trouble: {} } as never, figs, { instrument: inst })) {
+        for (const l of pieceDrillLinks({ done: false, log: [] } as never, figs, { instrument: inst })) {
           n++;
           expectClosest(l, inst, id);
           const lv = techLevel(l.levelId)!;
@@ -122,8 +122,8 @@ describe('every library piece', () => {
       for (const inst of ['piano', 'guitar'] as const) {
         const reach = drillReach({}, 'fifths-up', starts);
         for (const [id, figs] of libraryFigs(inst).slice(0, 60))
-          for (const l of pieceDrillLinks({ done: false, trouble: {} } as never, figs, { instrument: inst, reach })) {
-            const free = pieceDrillLinks({ done: false, trouble: {} } as never, [figs.find((f) => f.from === l.from && f.tag === l.tag && f.key === l.key)!], { instrument: inst })[0];
+          for (const l of pieceDrillLinks({ done: false, log: [] } as never, figs, { instrument: inst, reach })) {
+            const free = pieceDrillLinks({ done: false, log: [] } as never, [figs.find((f) => f.from === l.from && f.tag === l.tag && f.key === l.key)!], { instrument: inst })[0];
             const first = lineFirst(figureLine(l.tag, inst, l.minor, l.tier, l.key))!;
             const ok = reach.reached(l.levelId, l.key) || (l.levelId === first.id && reach.offered(first.id, l.key)) || l.levelId === reach.current(l.family);
             expect(ok, `${who} ${id} ${l.tag} T${l.tier} → ${l.levelId}`).toBe(true);
@@ -148,7 +148,7 @@ describe('every library piece', () => {
     let n = 0;
     for (const inst of ['piano', 'guitar'] as const)
       for (const [id, figs] of libraryFigs(inst))
-        for (const l of pieceDrillLinks({ done: false, trouble: {} } as never, figs, { instrument: inst, reach })) {
+        for (const l of pieceDrillLinks({ done: false, log: [] } as never, figs, { instrument: inst, reach })) {
           const line = figureLine(l.tag, inst, l.minor, l.tier, l.key);
           if (line.some((s) => s.id === l.levelId)) {
             n++;
@@ -162,16 +162,16 @@ describe('every library piece', () => {
     expect(n).toBeGreaterThan(1000);
     // K. 545 i: its leaps open the leaps stage, not Scales in octaves
     const k545 = libraryFigs('piano').find(([id]) => id === 'mozart-545-i')![1];
-    for (const l of pieceDrillLinks({ done: false, trouble: {} } as never, k545, { reach }).filter((x) => x.tag === 'leaps')) expect(FIGURE_LINE.leaps.major).toContain(l.levelId);
+    for (const l of pieceDrillLinks({ done: false, log: [] } as never, k545, { reach }).filter((x) => x.tag === 'leaps')) expect(FIGURE_LINE.leaps.major).toContain(l.levelId);
   });
   it('a learner who has reached every stage opens the passage’s own stage; one the gate offers nothing, the family’s current stage', () => {
     const all: DrillReach = { reached: () => true, offered: () => true, current: () => 'x' };
     const none: DrillReach = { reached: () => false, offered: () => false, current: (f) => `${f}-cur` };
     for (const inst of ['piano', 'guitar'] as const)
       for (const [id, figs] of libraryFigs(inst)) {
-        const free = pieceDrillLinks({ done: false, trouble: {} } as never, figs, { instrument: inst });
-        expect(pieceDrillLinks({ done: false, trouble: {} } as never, figs, { instrument: inst, reach: all }).map((l) => l.levelId), id).toEqual(free.map((l) => l.levelId));
-        for (const l of pieceDrillLinks({ done: false, trouble: {} } as never, figs, { instrument: inst, reach: none })) expect(l.levelId, id).toBe(`${l.family}-cur`);
+        const free = pieceDrillLinks({ done: false, log: [] } as never, figs, { instrument: inst });
+        expect(pieceDrillLinks({ done: false, log: [] } as never, figs, { instrument: inst, reach: all }).map((l) => l.levelId), id).toEqual(free.map((l) => l.levelId));
+        for (const l of pieceDrillLinks({ done: false, log: [] } as never, figs, { instrument: inst, reach: none })) expect(l.levelId, id).toBe(`${l.family}-cur`);
       }
   });
 });

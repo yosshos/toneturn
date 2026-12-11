@@ -17,7 +17,10 @@ import { DiagLine } from './DiagLine';
 import { lineShown } from '../engine/diagnose/cases';
 import type { RatingEvent } from '../engine/rating';
 import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../engine/drills/ladder';
-import { applyListTake, listChalStart, ownListTake, type ListChal } from '../engine/drills/exerciseGroup';
+import { applyListTake, listChalStart, listOpen, ownListTake, type ListChal } from '../engine/drills/exerciseGroup';
+import { QUARTERS_BPM, quartersDrill, withStageTake } from '../engine/drills/rubato';
+import { RubatoTake } from './RubatoTake';
+import { RUN_LINES } from '../engine/drills/coachPhrases';
 import { OwnTempo, useOwnSteps } from './OwnTempo';
 import { notesPerBeat } from '../engine/drills/analyze';
 import { SESSION_MIN } from '../engine/drills/coach';
@@ -185,7 +188,14 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   // §3.7: the take at the learner's own tempo — the one resolver; faster arms a self-announced challenge for the take
   const ownOf = (d: Drill = drill, ask = bpm) => ownListTake(chal.current, { drill: d, ask, steps: ownSteps, target: lickTarget(l(d)), st: stateOf(d), now: Date.now() });
   const ownNow = ownOf();
-  const playBpm = ownNow.plan.kind === 'fast' || ownNow.plan.kind === 'slow' ? ownNow.plan.bpm : bpm;
+  // SPEC-PRACTICE-LOOP P8 (Q7): the one opening rule of every list run (exerciseGroup listOpen) — a lick never played
+  // clean starts untimed (free time, then quarters), a known lick's first take in a later session is the warm-up, then the
+  // measuring take at last time's tempo (not in a review: one take a lick)
+  const open = review ? null : listOpen(chal.current, stateOf(drill), drill, { now: Date.now(), ask: bpm, meet: !drill.sung });
+  const meet = open?.kind === 'meet' ? open.stage : null;
+  const fixed = open && (open.kind === 'warm' || open.kind === 'measure') ? open.bpm : null;
+  const playBpm = meet === 'quarters' ? QUARTERS_BPM : fixed ?? (ownNow.plan.kind === 'fast' || ownNow.plan.kind === 'slow' ? ownNow.plan.bpm : bpm);
+  const takeDrill = meet === 'quarters' ? quartersDrill(drill) : drill;
   const earNow = ear[drill.itemId] ?? {};
   // owner 2026-12-10 (the screen matches the words): once the line says "Next: …" the next lick is on screen (handsFree
   // hfShown, the one next-item preview of every list run) — its staff, its place in the list and its tempo, no old marks
@@ -214,8 +224,20 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     setTake((t) => t + 1);
   };
   const hfOn = !HF_OFF && inst !== 'voice' && !drill.sung;
+  /** An untimed-first take (free time or quarters): the stage moves on by itself once it is clean (rubato.ts). */
+  const doneStage = (m: TakeMetrics, stage: 'free' | 'quarters') => {
+    const st1 = withStageTake(stateOf(drill), stage, m);
+    local.current[drill.itemId] = st1;
+    const n = count.current.takes++;
+    if (m.verdict === 'clean') count.current.clean++;
+    onTake(st1, lickEvents(lick, inst, m, playBpm, new Date().toISOString(), session.current, n, sub), lickXp(m), { verdict: m.verdict, hands: 'R', cv: null });
+    const lad: LadderResult = { state: st1, next: { bpm, action: 'again' }, message: m.verdict === 'clean' ? RUN_LINES.clean() : RUN_LINES.noRush() };
+    setRes({ m, lad, bpm: playBpm });
+    if (hfOn) hfx.schedule(lad.message, m.verdict === 'clean', () => (setRes(null), setAgain(true), setTake((t) => t + 1)));
+  };
   const done = (m: TakeMetrics, _p: PlayedNote[]) => {
     const st0 = stateOf(drill);
+    const opened = open && (open.kind === 'warm' || open.kind === 'measure') ? open : null;
     // the channel: by ear with the notes still hidden = ear (fresh on the item's first take); otherwise read from the page
     const ch = byEar && !earNow.revealed ? (st0.takes ? 'ear-known' : 'ear-fresh') : 'page-known';
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the take's diagnosis on `m.diag` and a DiagTrace; a by-ear take is an
@@ -223,7 +245,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     const dg = shadowDiag({ site: 'lick', drill, m, played: _p, clickBpm: playBpm, timed: true, channel: ch });
     const wasChal = chalNext;
     const arm = ownOf();
-    const r = applyListTake({ ...items, ...local.current }, st0, m, playBpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: playBpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, playBpm), vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER, ...(arm.plan.kind === 'slow' ? { own: 'slow' as const } : {}) }, arm.chal, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), drill, ask: bpm });
+    const r = applyListTake({ ...items, ...local.current }, st0, m, playBpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: playBpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, playBpm), vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER, ...(arm.plan.kind === 'slow' ? { own: 'slow' as const } : {}) }, arm.chal, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), drill, ask: bpm, ...(opened ? { open: opened } : {}) });
     chal.current = r.chal;
     setChalNext(r.next.challenge);
     const lad = r.lad;
@@ -237,7 +259,8 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     setRes({ m: withDiag(m, dg), lad, bpm: playBpm });
     setBpm(r.next.bpm);
     // (§3.7: a missed take at the learner's own tempo costs nothing either — the same lick again, the coach's ask kept)
-    if (hfOn && (r.next.challenge || wasChal || ((arm.plan.kind === 'fast' || arm.plan.kind === 'slow') && m.verdict !== 'clean'))) {
+    // (after the warm-up or the measuring take the next take is the one the rule sets: no slower redo)
+    if (hfOn && (opened || r.next.challenge || wasChal || ((arm.plan.kind === 'fast' || arm.plan.kind === 'slow') && m.verdict !== 'clean'))) {
       // a challenge comes next, or one was just played: the same lick at the tempo set above (a missed one costs nothing:
       // no slower redo)
       hfx.schedule(lad.message, m.verdict === 'clean', () => (setRes(null), setAgain(true), setTake((t) => t + 1)));
@@ -270,7 +293,8 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
       {(!chalNext || sv.ahead) && <OwnTempo lang={lang === 'he' ? 'he' : 'en'} plan={ownShown.plan} coach={askShown} steps={ownSteps} onSteps={setOwnSteps} running={!res && beat >= 0} className="lk-own" />}
       {hiddenShown ? <EarLick drill={shown} sound={hearFrom?.(shown)} note={earNote} bpm={bpmShown} lang={lang} onReveal={() => setEar((x) => ({ ...x, [shown.itemId]: { ...earShown, revealed: true } }))} /> : <DrillScore drill={shown} ds={ds} result={resShown?.m} beat={res ? -1 : beat} lang={lang} />}
       {resShown && !hiddenShown && <MarkLegend lang={lang} />}
-      {!res && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} drill={drill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), done(m, p))} onBeat={setBeat} drumsOk={settings.headphones} help={theoryForLick(lick.ctx)} />}
+      {!res && meet === 'free' && <RubatoTake key={`free:${drill.itemId}:${take}`} autoStart={again} drill={drill} lang={lang} cal={cal} onDone={(m) => (setBeat(-1), doneStage(m, 'free'))} onBeat={setBeat} help={theoryForLick(lick.ctx)} />}
+      {!res && meet !== 'free' && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), meet === 'quarters' ? doneStage(m, 'quarters') : done(m, p))} onBeat={setBeat} drumsOk={settings.headphones} help={theoryForLick(lick.ctx)} />}
       {res && (
         <div onClickCapture={hfx.takeOver} className="lk-review">
           {hfx.bar}

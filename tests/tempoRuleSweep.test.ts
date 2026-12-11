@@ -14,7 +14,6 @@ import { keySessionLadder } from '../src/engine/drills/stages';
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterMiss, dropNps, easierOffer, floorBpm, freeSlips, HOLDS_BACK, MIN_BPM, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, PRECISE_FROM, PRECISE_FULL, precisionOf, retryStep, slowerBpm, slowerOffer, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
-import { stepUpBpm, type PlanState } from '../src/engine/piece/coach';
 import { missDrop } from '../src/engine/drills/keyCoach';
 import { loopBpm } from '../src/engine/drills/slice';
 import { hfFresh, hfStep } from '../src/ui/handsFree';
@@ -726,15 +725,5 @@ describe('one tempo step for every coach (§9.2b)', () => {
       expect(lo!).toBeGreaterThan(1);
     });
 
-  it('the piece coach: the same step — larger with more margin, halved near the target, never past it, at least 1 ♩', () => {
-    const s = { target: 120, npb: 2 } as unknown as PlanState;
-    const big = stepUpBpm(s, 60, 1);
-    const small = stepUpBpm(s, 60, 0.1);
-    expect(big).toBeGreaterThan(small);
-    expect(small).toBeGreaterThanOrEqual(61);
-    expect(big).toBe(Math.round((upNps(2, 1, { target: 4 }) * 60) / 2));
-    expect(stepUpBpm(s, 118, 1)).toBe(120);
-    // near the target the share is halved
-    expect(stepUpBpm(s, 110, 1) - 110).toBeLessThan(Math.round(110 * stepCap((110 * 2) / 60)));
-  });
+
 });

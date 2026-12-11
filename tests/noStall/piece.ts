@@ -1,4 +1,5 @@
-// The piece coach never stalls (owner 2026-12-10, after three days on the Minuet and Behr "In May": "Practisers must never
+// SPEC-PRACTICE-LOOP P9: the piece driver of the one no-stall sweep (tests/practiceNoStall.test.ts registers its suites;
+// this file was tests/pieceNoStall.test.ts). The piece coach never stalls (owner 2026-12-10, after three days on the Minuet and Behr "In May": "Practisers must never
 // experience what I experienced today: the tempo that doesn't rise, and the bar that keeps rising"). A principle sweep
 // (memory principle-sweep-tests): simulated learners practise library pieces through the app's own entry points — initPlan
 // → adoptBalanced → startDay (a session ≥ 2 h after the last take) → nextTask (balancedTask) → recordRep / recordSpotFree,
@@ -34,21 +35,30 @@
 // (2) clean runs in a row — 3 + 1 + 2 takes is the longest a clean player may go before one of them moves something.
 // Same passage, same tempo: at most spotExit + 1 (the visit's cap grows by one take when the next would finish the streak).
 import { describe, expect, it } from 'vitest';
-import { libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';
-import type { LibraryItem } from '../src/engine/library/schema';
-import { libraryTarget } from '../src/engine/piece/libraryTarget';
-import type { Piece } from '../src/engine/piece/score';
-import { initPlan, nextTask, recordRep, recordSpotFree, repClean, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
-import { adoptBalanced, balancedFirst, balancedGate, canonMigrate, isBalanced, pieceDecision, pieceOwnTask } from '../src/engine/piece/balanced';
-import { Bps, BPS_TUNED, cloneBps, WHOLE, type BpsConfig, type BpsGate, type BpsTake, type RunLadder } from '../src/engine/piece/bps';
-import { gateLine } from '../src/ui/Pieces';
-import { mulberry32, type Rng } from '../src/engine/measure/sim/prng';
-import { chalMemSet, ownMarks } from '../src/engine/challenge';
-import { barKeys, canonOf } from '../src/engine/practice/material';
+
+/** The suites of this driver, registered by the one sweep (tests/practiceNoStall.test.ts). */
+const SUITES: (() => void)[] = [];
+export function pieceSuites(): void {
+  for (const s of SUITES) s();
+}
+import { libraryFor, loadLibraryPiece } from '../../src/content/classicalLibrary';
+import type { LibraryItem } from '../../src/engine/library/schema';
+import { libraryTarget } from '../../src/engine/piece/libraryTarget';
+import type { Piece } from '../../src/engine/piece/score';
+import { initPlan, nextTask, recordRep, recordSpotFree, repClean, startDay, type PlanState, type RepResult, type Task } from '../../src/engine/piece/coach';
+import { adoptBalanced, balancedFirst, balancedGate, canonMigrate, isBalanced, pieceDecision, pieceOwnTask } from '../../src/engine/piece/balanced';
+import { Bps, BPS_TUNED, cloneBps, WHOLE, type BpsConfig, type BpsGate, type BpsTake, type RunLadder } from '../../src/engine/piece/bps';
+import { gateLine } from '../../src/ui/Pieces';
+import { mulberry32, type Rng } from '../../src/engine/measure/sim/prng';
+import { chalMemSet, ownMarks } from '../../src/engine/challenge';
+import { barKeys, canonOf } from '../../src/engine/practice/material';
 
 /** 'expert' (I25, owner 2026-12-10 "never hold back an advanced player"): plays every take clean up to 5 % over the
  *  target from the very first take; above it the two hardest bars break. */
-export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert';
+/** P9 (SPEC-PRACTICE-LOOP §9, the union of the sweeps' learners): 'beginner' — clean only up to a reach that starts at
+ *  55 % of the target and rises 10 % a session (the hardest bar breaks above it); 'struggling' — the lucky-sloppy learner
+ *  at p = 0.5: half of the timed takes break on their first bar, at any tempo. */
+export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert' | 'beginner' | 'struggling';
 const K = BPS_TUNED.spotExit + 1 + BPS_TUNED.runStreak;
 const SAME_MAX = BPS_TUNED.spotExit + 1;
 
@@ -90,6 +100,10 @@ function play(c: Ctx, t: Task): RepResult {
       if (t.tempo > 1.05 * c.target) miss(c.hard.slice(0, 2));
     } else if (c.profile === 'returning') {
       if (c.session > 0 && c.sessTakes < 3 && t.tempo > 0.9 * c.prevBest) miss(c.hard.slice(0, 1));
+    } else if (c.profile === 'beginner') {
+      if (t.tempo > c.target * Math.min(1.05, 0.55 + 0.1 * c.session)) miss(c.hard.slice(0, 1));
+    } else if (c.profile === 'struggling') {
+      if (c.rng() < 0.5) miss([t.from]);
     }
   }
   let e = 0;
@@ -600,9 +614,10 @@ export function sample(): LibraryItem[] {
 const PRINT = !!process.env.NOSTALL_PRINT;
 const TRACE = process.env.NOSTALL_TRACE ?? '';
 const SEEDS = Number(process.env.NOSTALL_SEEDS ?? 1);
-const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
+const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning', 'beginner', 'struggling'];
 
-(process.env.NOSTALL_LIB ? describe.skip : describe)('the piece coach never stalls (principle sweep)', async () => {
+SUITES.push(() =>
+  (process.env.NOSTALL_LIB ? describe.skip : describe)('the piece coach never stalls (principle sweep)', async () => {
   const items = sample();
   const pieces = await Promise.all(items.map(async (it) => ({ it, p: await loadLibraryPiece(it) })));
   it('samples at least 12 pieces, every level, In May and the Minuet', () => {
@@ -724,13 +739,14 @@ const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
     if (PRINT) console.log(`'bar' lines after an earlier session's need for the same bar: ${needChecks}`);
     expect(needChecks).toBeGreaterThan(0);
   });
-});
+}));
 
 // The owner's "In May" morning, 2026-12-10 (target ♩96, musical floor ♩77 = the 80 % cap): 4 of its 8 parts open, 2 of
 // them opened that session, then 24 takes over bars 1–12, almost all clean, every one at ♩77 — the tempo never rose, and
 // the new-bars line asked one bar for ♩105, over the piece's own target. The plan as that session stood, the 24 takes
 // replayed through the coach as they were played, then the fixed engine schedules on.
-(process.env.NOSTALL_LIB ? describe.skip : describe)('replay: the owner’s In May morning (24 takes at ♩77)', async () => {
+SUITES.push(() =>
+  (process.env.NOSTALL_LIB ? describe.skip : describe)('replay: the owner’s In May morning (24 takes at ♩77)', async () => {
   const item = LIB.find((x) => x.id === 'behr-in-may')!;
   const p = await loadLibraryPiece(item);
   const target = libraryTarget(item, p);
@@ -786,13 +802,14 @@ const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
     if (PRINT) console.log(`In May after the morning: ${asked.map((x) => `♩${x}`).join(' ')}`);
     expect(Math.max(...asked)).toBeGreaterThan(77);
   });
-});
+}));
 
 // SPEC-PRACTICE-LOOP P1 (§5): Behr "In May" has no repeat sign, yet 20 of its 32 bars are literal copies (the owner's list
 // of 2026-12-10). One material map (practice/material.ts canonOf) replaces the repeat-sign map for learning: the copies
 // share their originals' evidence and open with them, so 5 openings do instead of 8. Old stored plans migrate on read
 // (BpsState.canonV), pooling estimates conservatively.
-(process.env.NOSTALL_LIB ? describe.skip : describe)('In May 2026-12-10: identical material (I13) and the plan migration', async () => {
+SUITES.push(() =>
+  (process.env.NOSTALL_LIB ? describe.skip : describe)('In May 2026-12-10: identical material (I13) and the plan migration', async () => {
   const item = LIB.find((x) => x.id === 'behr-in-may')!;
   const p = await loadLibraryPiece(item);
   const target = libraryTarget(item, p);
@@ -917,7 +934,7 @@ const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
     expect(t.tempo).toBeGreaterThan(0);
     expect(balancedGate(plan)).not.toBeNull();
   });
-});
+}));
 
 // SPEC-PRACTICE-LOOP P2 (§3.5): the owner's In May day of 2026-12-10, replayed from the spec's §0 data through the scheduler
 // (piece/bps.ts) — the logged spots and runs go in as played (all at the tempos logged; the 10:55 session's 12–15 visit
@@ -925,7 +942,8 @@ const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
 // parts first (each opening through the scheduler's own opening; the copies they bring open with them). Before each
 // logged whole run the scheduler is asked what tempo it would ask for it. The repeat-sign map with a ladder per bar range
 // (the engine of that day) against the one material map with the whole run's ladder carried across openings.
-(process.env.NOSTALL_LIB ? describe.skip : describe)('In May 2026-12-10, replayed: the run ladder survives an opening (I12), copies open with their originals', async () => {
+SUITES.push(() =>
+  (process.env.NOSTALL_LIB ? describe.skip : describe)('In May 2026-12-10, replayed: the run ladder survives an opening (I12), copies open with their originals', async () => {
   const item = LIB.find((x) => x.id === 'behr-in-may')!;
   const p = await loadLibraryPiece(item);
   const target = libraryTarget(item, p);
@@ -1015,7 +1033,7 @@ const PROFILES: Profile[] = ['clean', 'mostly', 'ceiling', 'returning'];
     // (and from there each clean run steps: the run ladder gallops once its streak holds — I25's fast track)
     expect(s2(after).map((a) => a.ask)).toEqual([77, 77, 80, 83]);
   });
-});
+}));
 
 // SPEC-PRACTICE-LOOP §3.7 (owner 2026-12-10): the learner's own tempo through the screen's one entry point
 // (pieceOwnTask → recordRep), learners who keep a choice of marks above / below the coach's ask:
@@ -1058,7 +1076,7 @@ export function runOwn(piece: Piece, target: number, profile: Profile, seed: num
       const k = own.plan.kind;
       if (t.tempo > top + 1) bad.push(`O3 ${where}: own tempo ♩${t.tempo} over 120 % of ♩${target}`);
       if (steps === 0 && t.tempo !== t0.tempo) bad.push(`O4 ${where}: steps 0 played ♩${t.tempo}, the coach asked ♩${t0.tempo}`);
-      const plain = !untimed && !t0.bps?.chal && t0.kind !== 'burst' && t0.kind !== 'warm' && t0.kind !== 'review';
+      const plain = !untimed && !t0.bps?.chal && t0.kind !== 'review';
       // (the coach already at the cap, or at the grid's floor: nothing further to choose)
       if (st !== 0 && plain && k === 'coach' && (steps > 0 ? t0.tempo < top - 8 : t0.tempo > 41)) bad.push(`O4 ${where}: the choice ${steps} was dropped on a plain take`);
       if (k === 'measure') out.measured++;
@@ -1101,7 +1119,8 @@ export function runOwn(piece: Piece, target: number, profile: Profile, seed: num
   return out;
 }
 
-(process.env.NOSTALL_LIB ? describe.skip : describe)('own tempo in the piece coach (SPEC-PRACTICE-LOOP §3.7)', async () => {
+SUITES.push(() =>
+  (process.env.NOSTALL_LIB ? describe.skip : describe)('own tempo in the piece coach (SPEC-PRACTICE-LOOP §3.7)', async () => {
   const items = sample().slice(0, 6);
   const pieces = await Promise.all(items.map(async (it) => ({ it, p: await loadLibraryPiece(it) })));
   const rows: { id: string; steps: number; prof: Profile; r: ReturnType<typeof runOwn> }[] = [];
@@ -1134,4 +1153,4 @@ export function runOwn(piece: Piece, target: number, profile: Profile, seed: num
     }
     expect(late).toEqual([]);
   });
-});
+}));

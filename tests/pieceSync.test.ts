@@ -92,7 +92,7 @@ function device(initial: StoredPiece[], libScore?: (id: string) => Promise<Piece
   };
 }
 
-const plan = (ups: number) => ({ target: 80, backward: false, chunks: [], order: [], cursor: 'c1', upsInRow: 0, repsOnCursor: 0, totalUps: ups, loop: null, burst: null, warm: [], day: '2026-12-10', fullRuns: [], done: false, log: Array.from({ length: ups }, (_, i) => ({ at: `2026-12-10T07:0${i}:00.000Z`, chunk: 'c1', tempo: 60 + i, acc: 1, clean: true })) }) as unknown as StoredPiece['plan'];
+const plan = (ups: number) => ({ target: 80, backward: false, chunks: [], order: [], day: '2026-12-10', done: false, log: Array.from({ length: ups }, (_, i) => ({ at: `2026-12-10T07:0${i}:00.000Z`, chunk: 'c1', tempo: 60 + i, acc: 1, clean: true })) }) as unknown as StoredPiece['plan'];
 const score = (title: string) => ({ title, bars: [{ beats: 3 }], notes: [{ midi: 67, start: 0, dur: 1, hand: 'R' }] }) as unknown as Piece;
 const own = (over: Partial<StoredPiece> = {}): StoredPiece => ({ id: 'u-1', piece: score('My tune'), plan: plan(2), addedAt: '2026-12-09T10:00:00.000Z', minutes: {}, ...over });
 const lib = (over: Partial<StoredPiece> = {}): StoredPiece => ({ id: 'lib:minuet-g', libId: 'minuet-g', piece: score('Minuet'), plan: plan(1), addedAt: '2026-12-01T10:00:00.000Z', minutes: {}, ...over });
@@ -141,7 +141,7 @@ describe('pull loss: a piece whose score is not on the server is never lost', ()
     expect(await pullPieces('me', B.io)).toBe(1);
     expect(asked).toEqual(['minuet-g']);
     expect(B.pieces()[0].piece.title).toBe('Minuet (bundle)');
-    expect(B.pieces()[0].plan.totalUps).toBe(1);
+    expect(B.pieces()[0].plan.log.length).toBe(1);
   });
 
   it('a score the server will not keep (too large) is sent once, not on every push', async () => {
@@ -228,7 +228,7 @@ describe('delete a piece: on this device and on the server, never back from a st
     const r = await pushPieces('me', A.io);
     expect(r.sent).toBe(1);
     expect(be.rows.get('lib:minuet-g')!.deleted_at).toBeNull();
-    expect((be.rows.get('lib:minuet-g')!.state as unknown as StoredPiece).plan.totalUps).toBe(0); // the deleted practice does not return
+    expect((be.rows.get('lib:minuet-g')!.state as unknown as StoredPiece).plan.log.length).toBe(0); // the deleted practice does not return
     expect(await pullPieces('me', B.io)).toBe(1);
     expect(B.pieces()[0].addedAt).toBe('2026-12-10T10:00:00.000Z');
   });

@@ -13,7 +13,7 @@ import { freshReadingAttempts } from '../src/engine/measure/readingRank';
 import { READING_PASS } from '../src/engine/measure/readingPass';
 import { courseAreas, readingArea, readingAttemptsOf } from '../src/engine/progressView';
 import { pianoReadingLevel } from '../src/ui/notationPrefs';
-import { initPlan, type PlanState } from '../src/engine/piece/coach';
+import { fullRunsOf, initPlan, type PlanState } from '../src/engine/piece/coach';
 import { flowTask, initFlow, meet, musicGates, recordFlowRep, recordPre, MUSIC_GATE_FROM_LEVEL, type FlowState } from '../src/engine/piece/stages';
 import { pdPiece, pdToPiece } from '../src/content/classicalPD';
 import type { Piece } from '../src/engine/piece/score';
@@ -239,7 +239,7 @@ function driveNoMusic(level: number | null, cap = 2500): PlanState {
   const p = piece();
   let plan = initPlan(p, { target: 112 }, 'd1');
   let flow: FlowState = initFlow(p, plan);
-  for (let i = 0; i < cap && !plan.fullRuns.length; i++) {
+  for (let i = 0; i < cap && !fullRunsOf(plan).length; i++) {
     const ft = flowTask(plan, flow, p);
     if (ft.stage === 'meet') {
       flow = meet(flow);
@@ -268,11 +268,11 @@ describe('rr-no-gate-low: a Level ≤ 3 piece becomes learned with no expression
   });
   for (const level of [0, 1, 2, 3, null]) {
     it(`level ${level}: the full run counts with every touch line missed`, () => {
-      expect(driveNoMusic(level).fullRuns).toEqual(['d1']);
+      expect(fullRunsOf(driveNoMusic(level))).toEqual(['d1']);
     });
   }
   it('level 5: the same takes wait for the music layer', () => {
-    expect(driveNoMusic(5, 1500).fullRuns).toEqual([]);
+    expect(fullRunsOf(driveNoMusic(5, 1500))).toEqual([]);
   });
 });
 

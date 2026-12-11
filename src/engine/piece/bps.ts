@@ -28,7 +28,7 @@
 //     of the run's reference tempo (they are visited on their own).
 //   - Frustration ladder: 2 misses → narrow to the failing bar and its entry; far under "almost" → untimed first; 3 misses
 //     → zoom out now; the 2nd stall today → half the bars; the 3rd (or 3 visits today) → parked, tomorrow's first visit.
-//   - No stall (owner 2026-12-10, tests/pieceNoStall.test.ts): the opening condition reads a session-fixed reference
+//   - No stall (owner 2026-12-10, tests/practiceNoStall.test.ts): the opening condition reads a session-fixed reference
 //     (frozen, only ever lowered, never above the goal the bars may be asked at) and each bar's smallest spread today;
 //     new bars open on the take that meets it; a miss never raises the next ask (visit or run); a visit with nothing to
 //     climb becomes a run over the bars the opening waits on; a clean take at the musical floor lifts the bar to it.
@@ -40,6 +40,7 @@
 // Pure: the whole state is one plain serializable record (BpsState, stored in the plan); the Bps class only wraps it.
 
 import { nextVisit, type VisitCand } from '../drills/select';
+import { frustration, FRUSTRATION } from '../drills/tempoRule';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
@@ -261,6 +262,8 @@ export interface BpsOutcome {
   notesOnly?: boolean;
   /** Stopped before the end. */
   stopped?: boolean;
+  /** Not clean, "almost" (the one verdict): a hold — the same tempo again until FRUSTRATION.list.holdsBack in a row. */
+  almost?: boolean;
 }
 
 /** What opens the next part or raises the run tempo (Bps.gate; the take screen's condition line). Tempos in ♩. */
@@ -306,6 +309,8 @@ interface Seg {
   copy?: boolean;
 }
 export interface BpsVisit {
+  /** "Almost" takes in a row (BpsOutcome.almost; P9). */
+  holds?: number;
   seg: string;
   from: number;
   to: number;
@@ -752,7 +757,7 @@ export class Bps {
   /** The level the open bars are balanced against. Owner 2026-12-10 (In May: "each clean take raises the bar the new
    *  bars wait for"): while parts are still locked, the reference is the level frozen at the session's first take, so a
    *  lagging bar's target is not pushed up by every clean run of the rest; once every part is open it is the current level. */
-  //  Owner 2026-12-10 (the no-stall sweep, tests/pieceNoStall.test.ts): the reference never rises within a session (record
+  //  Owner 2026-12-10 (the no-stall sweep, tests/practiceNoStall.test.ts): the reference never rises within a session (record
   //  lowers the frozen value with the level, never raises it), and it is never above the goal the open bars are asked at —
   //  clean takes at the 80 % cap carry the estimates past it (In May: "bar 21 at ♩105" on a ♩96 piece played at ♩77),
   //  and a target no take may be asked at is a gate with no exit.
@@ -978,7 +983,7 @@ export class Bps {
       // (in context too: nothing in context is asked under the floor either, so an isolated pass there lifts it as far)
       // Lifted to where the floor is the climb's own aim (its pClimb point), not to an even chance there: the climb asks at
       // μ − w·logit(pClimb), ~7 % under μ, so an estimate lifted only to the floor kept the ask pinned at the floor for
-      // three more clean takes (SPEC-PRACTICE-LOOP P3, the chorale's pieceNoStall I2: bars 4–5 at ♩60 three times while the
+      // three more clean takes (SPEC-PRACTICE-LOOP P3, the chorale's no-stall I2: bars 4–5 at ♩60 three times while the
       // estimate rose ♩57 → ♩63, then a passage at the 80 % cap — six clean takes, nothing moved)
       if (atFloor && y >= 1) e.mu = Math.max(e.mu, u + this.cfg.w * logit(this.knobs.pClimb));
       if (y >= 1) {
@@ -1174,7 +1179,16 @@ export class Bps {
       blk[0] = Math.min(blk[0], ...lag);
       blk[1] = Math.max(blk[1], ...lag);
     }
+    // P9 (the one sweep's beginner: whole runs at ♩77 missed ten times in a row): a run of a block that missed
+    // FRUSTRATION.segment.narrow times in a row at its musical floor has no slower ask — the one ladder's rule for a miss at
+    // the floor that cannot narrow is leave: no run of that block again this session, the visits (untimed, narrow) go on
+    if (this.runStuck(blk[0], blk[1])) return null;
     return { from: blk[0], to: blk[1], bpm: this.runBpm(blk[0], blk[1]), ctx: true, zoom: true, seg, why, around: [from, to] };
+  }
+  /** The run of lo..hi missed FRUSTRATION.segment.narrow times in a row this session at its musical floor (P9). */
+  private runStuck(lo: number, hi: number): boolean {
+    const lad = this.s.ladder?.[this.ladKey(lo, hi)];
+    return !!lad && (lad.miss ?? 0) >= FRUSTRATION.segment.narrow && lad.bpm <= this.floorOf(lo, hi) && (lad.to === undefined || lad.to === hi);
   }
   /** A zoom-out's tempo over bars lo..hi (the run ladder included): what the next run of that block is asked at. */
   runBpm(lo: number, hi: number): number {
@@ -1304,6 +1318,9 @@ export class Bps {
   private nextTake(remaining: number): BpsTake {
     const s = this.s;
     if (s.queue.length) return s.queue[0];
+    // "New bars: now" is true on the next take even inside an open visit (P9, I5: the one sweep's beginner was shown it
+    // after a clean take mid-visit, missed the next take of the visit, and nothing opened)
+    if (s.visit && this.gate().k === 'openNow') this.maybeOpen();
     // the learner's chosen bars ("Practise these bars", choose): each span a visit of its own, before the coach's pick
     if (!s.visit && s.chosen?.length) {
       // (an opening already due opens first — "New bars: now" stays true — and its bars wait for the next pick)
@@ -1373,7 +1390,7 @@ export class Bps {
         // whole run climbed ♩99 → 105 between them)
         const end = this.openEnd;
         const wb = end >= 3 ? this.runBpm(0, end) : null;
-        if (wb !== null && wb < this.bpm(this.goal(), 0, end)) {
+        if (wb !== null && wb < this.bpm(this.goal(), 0, end) && !this.runStuck(0, end)) {
           s.prevSeg = vs.id;
           s.visit = null;
           const w: BpsTake = { from: 0, to: end, bpm: wb, ctx: true, zoom: true, seg: vs.id, why: 'zoom', around: [vs.from, vs.to] };
@@ -1393,7 +1410,13 @@ export class Bps {
     if (!ctx) u -= Math.log(this.st.rho);
     u = Math.min(u, this.visitGoal(v, ctx));
     // a miss never raises the tempo (owner 2026-12-10 sweep: missed at ♩90 on bar 21, asked again at ♩91)
-    const bpm = v.missBpm !== undefined ? Math.min(this.bpm(u, v.from, v.to), Math.max(v.missBpm, this.floorOf(v.from, v.to))) : this.bpm(u, v.from, v.to);
+    // P9 (I4, the one sweep's struggling learner: one bar missed twice at ♩240, asked a third time there): 2 misses in a row
+    // on a span that cannot narrow (one bar, or narrowed already) step the ask down a run step under the miss — the one
+    // ladder's "lower" when "narrow" is not there (at the floor, frustration leaves instead)
+    // ("almost" holds: the step down waits for FRUSTRATION.list.holdsBack of them in a row, the one hold rule)
+    const cannot = v.missBpm !== undefined && v.misses >= FRUSTRATION.segment.narrow && (v.narrowed || v.to === v.from) && !((v.holds ?? 0) > 0 && (v.holds ?? 0) < FRUSTRATION.list.holdsBack);
+    const missCap = v.missBpm === undefined ? Infinity : cannot ? Math.min(v.missBpm - 1, Math.round(v.missBpm * Math.exp(-Math.max(0.04, this.cfg.runStep)))) : v.missBpm;
+    const bpm = v.missBpm !== undefined ? Math.min(this.bpm(u, v.from, v.to), Math.max(missCap, this.floorOf(v.from, v.to))) : this.bpm(u, v.from, v.to);
     return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why };
   }
 
@@ -1878,15 +1901,25 @@ export class Bps {
       v.streak = 0;
       v.misses++;
       v.missBpm = Math.min(v.missBpm ?? Infinity, t.bpm);
+      v.holds = o.almost ? (v.holds ?? 0) + 1 : 0;
       // far under "almost" → an untimed pass first (once per visit); and a miss AT the passage's musical floor (owner
       // 2026-12-09: no slower tempo below it — slower would be harder) → the untimed pass, not the same tempo again
       const atFloor = t.bpm !== null && t.bpm <= this.floorOf(t.from, t.to);
-      if (((short && spotAcc < 0.7) || atFloor) && v.freeTakes === 0) {
+      // (the one frustration ladder, drills/tempoRule.ts frustration: untimed → narrow → stall → park)
+      // (the failing bar and its entry bar: a span that is already those two bars cannot narrow — P9, the one sweep's
+      // beginner missed bars 2–3 at the floor three times; at the floor that is leave, frustration's rule)
+      let wb0 = v.from;
+      for (let b = v.from; b <= v.to; b++) if ((o.barErrors[b] ?? 0) > (o.barErrors[wb0] ?? 0)) wb0 = b;
+      const narrower = Math.max(v.from, wb0 - 1) !== v.from || Math.max(Math.max(v.from, wb0 - 1), wb0) !== v.to;
+      const fr = frustration('segment', { misses: v.misses, far: short && spotAcc < FRUSTRATION.segment.farAcc, atFloor, helped: v.freeTakes > 0, canNarrow: !v.narrowed && v.to > v.from && narrower, stalls: (s.stallsToday[v.seg] ?? 0) + 1 });
+      // (already the failing bar and its entry: nothing narrower exists — the span counts as narrowed, the ask steps down)
+      if (v.misses >= FRUSTRATION.segment.narrow && !narrower) v.narrowed = true;
+      if (fr.untimed) {
         v.freeLeft = true;
         v.free = 0;
       }
       // 2 misses in a row → narrow to the failing bar and its entry bar (once per visit)
-      if (v.misses === 2 && !v.narrowed && v.to > v.from) {
+      if (fr.narrow) {
         let wb = v.from;
         for (let b = v.from; b <= v.to; b++) if ((o.barErrors[b] ?? 0) > (o.barErrors[wb] ?? 0)) wb = b;
         v.from = Math.max(v.from, wb - 1);
@@ -1894,13 +1927,12 @@ export class Bps {
         v.narrowed = true;
       }
       // 3 misses in a row → zoom out now; the 2nd stall today narrows, the 3rd parks the segment (tomorrow first)
-      if (v.misses >= 3) {
-        const n = (s.stallsToday[v.seg] ?? 0) + 1;
-        s.stallsToday[v.seg] = n;
-        if (n >= 3) {
+      if (fr.leave) {
+        s.stallsToday[v.seg] = (s.stallsToday[v.seg] ?? 0) + 1;
+        if (fr.leave === 'park') {
           if (!s.parked.includes(v.seg)) s.parked.push(v.seg);
           st.stats.parks++;
-        } else if (n === 2 && !s.narrowNext.includes(v.seg)) s.narrowNext.push(v.seg);
+        } else if (fr.leave === 'narrowNext' && !s.narrowNext.includes(v.seg)) s.narrowNext.push(v.seg);
         end = true;
         zoomNow = true;
       }

@@ -70,7 +70,6 @@ describe('carrying excerpt progress into the full piece (engine/piece/excerpt.ts
     expect(inside.every((x) => x.status === 'done')).toBe(true);
     const nxt = base.find((x) => x.from >= ex.bars.length)!;
     expect(nxt.status).toBe('open');
-    expect(c.cursor).toBe(nxt.id);
     // the fresh plan itself is not changed
     expect(fresh.chunks.every((x) => x.status !== 'done')).toBe(true);
     // started: the excerpt's first chunk practised up a few steps → the full piece's first chunk starts at that tempo

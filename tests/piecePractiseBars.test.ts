@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { initPlan, type PlanState } from '../src/engine/piece/coach';
-import { flowTask, initFlow, meet, practiseFirst, recordFlowRep, recordPre, RUBATO_PASSES, type FlowState } from '../src/engine/piece/stages';
+import { flowTask, initFlow, meet, practiseFirst, recordFlowRep, recordPre, recordSpotPre, type FlowState } from '../src/engine/piece/stages';
 import { slowFirstBars, type SummaryTake, type WeakSpot } from '../src/engine/piece/summary';
 import { factText, setPieceTitles } from '../src/engine/badgeText';
 import { BADGE_DEFS } from '../src/engine/badgeCatalog';
@@ -14,7 +14,8 @@ import { pdPiece, pdToPiece } from '../src/content/classicalPD';
 const piece = (): Piece => pdToPiece(pdPiece('minuet-g')!);
 const now = new Date('2026-12-01T10:00:00Z');
 
-/** The first chunk on its ladder (read-through and rubato done), the plan with a warm-up queued. */
+/** The first chunk on its ladder (read-through and rubato done). (The classic coach's fixed warm-up queue is gone:
+ *  SPEC-PRACTICE-LOOP P5 — the loop's day opens on the highest-need segment, its cold take.) */
 function onLadder(p: Piece): { plan: PlanState; flow: FlowState } {
   let plan = initPlan(p, { target: 112 }, 'd1');
   let flow = meet(initFlow(p, plan));
@@ -26,27 +27,31 @@ function onLadder(p: Piece): { plan: PlanState; flow: FlowState } {
     flow = r.flow;
   }
   const r = recordFlowRep(plan, flow, flowTask(plan, flow, p).task!, { acc: 1, timingOk: true }, now);
-  return { plan: { ...r.plan, warm: [r.plan.chunks[0].id] }, flow: r.flow };
+  return { plan: r.plan, flow: r.flow };
 }
 
 describe('Practise these bars', () => {
   it('a bar that stopped goes untimed first (counted on the bar), then its ladder; no warm-up before it', () => {
     const p = piece();
     const { plan, flow } = onLadder(p);
-    expect(flowTask(plan, flow, p).task?.kind).toBe('warm');
+    // (SPEC-PRACTICE-LOOP P5: the choice is the loop's chosen visit — the bar with its entry bar, next, before anything
+    //  the session had planned; its untimed passes are the visit's own, Bps.choose)
     const x = practiseFirst(plan, flow, [2], [2]);
-    expect(x.plan.warm).toEqual([]);
     let ft = flowTask(x.plan, x.flow, p);
-    expect(ft.task?.kind).toBe('trouble');
-    expect(ft.task?.to).toBe(2);
+    expect(ft.task?.spot).toBe('free');
+    expect([ft.task?.from, ft.task?.to]).toEqual([1, 2]);
     expect(ft.pre).toBe('rubato');
-    // a miss does not count; clean untimed passes do, on the bar (the chunk's own stages untouched)
-    let f = recordPre(x.plan, x.flow, ft.task!.chunk, 'rubato', { acc: 1, stopped: true }, { bar: 2 }).flow;
-    expect(f.slow?.[2]).toBe(RUBATO_PASSES);
-    for (let i = 0; i < RUBATO_PASSES; i++) f = recordPre(x.plan, f, ft.task!.chunk, 'rubato', { acc: 1 }, { bar: 2 }).flow;
-    expect(f.chunks).toEqual(x.flow.chunks);
-    ft = flowTask(x.plan, f, p);
-    expect(ft.task?.kind).toBe('trouble');
+    // a stopped pass does not count; clean untimed passes do (the chunks' own stages untouched)
+    let pl = recordSpotPre(x.plan, x.flow, { acc: 1, stopped: true }).plan;
+    ft = flowTask(pl, x.flow, p);
+    expect(ft.pre).toBe('rubato');
+    for (let i = 0; i < 4 && ft.pre; i++) {
+      pl = recordSpotPre(pl, x.flow, { acc: 1 }).plan;
+      ft = flowTask(pl, x.flow, p);
+    }
+    expect(x.flow.chunks).toEqual(flow.chunks);
+    expect([ft.task?.from, ft.task?.to]).toEqual([1, 2]);
+    expect(ft.task?.bps?.why).toBe('chosen');
     expect(ft.pre).toBeUndefined();
     expect(ft.stage).toBe('ladder');
   });
@@ -57,7 +62,8 @@ describe('Practise these bars', () => {
     const x = practiseFirst(plan, withMemory, [2], []);
     expect(x.flow.memory.session).toBeUndefined();
     const ft = flowTask(x.plan, x.flow, p);
-    expect(ft.task?.kind).toBe('trouble');
+    expect(ft.task?.bps?.why).toBe('chosen');
+    expect([ft.task?.from, ft.task?.to]).toEqual([1, 2]);
     expect(ft.pre).toBeUndefined();
   });
   it('which bars go untimed first: a stop there, or no clean untimed pass over the bar this session', () => {

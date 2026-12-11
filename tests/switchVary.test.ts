@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog, drawVary, genSwitch, generate, hasDrawTable } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { applyTake, newItem, withStageVary } from '../src/engine/drills/ladder';
-import { comfortKey, comfortOfId } from '../src/engine/drills/stages';
+import { comfortKey, rawComfortKey, comfortOfId } from '../src/engine/drills/stages';
 import { sessionTendency, takeTrace, vyOf, type TakeTrace } from '../src/engine/drills/tendency';
 import { diagTraceOf, withDiagTrace } from '../src/storage/takeTraces';
 import { mergeItem } from '../src/storage/drillMerge';
@@ -148,15 +148,17 @@ describe('comfort keys with the option (§4.2)', () => {
         for (const perBeat of it.kind === 'sw-cycle' || it.kind === 'sw-pair' ? [undefined, 4] : [undefined])
           for (let key = 0; key < 12; key++) {
             const d = genSwitch(sp(it.kind, key, it.option, { hands, perBeat }));
-            const k = comfortKey(d);
-            expect(comfortOfId(d.itemId), d.itemId).toBe(k);
+            const k = rawComfortKey(d);
+            expect(comfortOfId(d.itemId), d.itemId).toBe(comfortKey(d));
             expect(k).toMatch(new RegExp(`:op${it.option ?? 0}$`));
             if (perBeat === 4) expect(k).toMatch(/:pb4:op\d+$/);
           }
     // the options climb apart: a 5th pair and a tritone pair, the 2-bar and the 1-bar cycle
     expect(comfortKey(genSwitch(sp('sw-pair', 0, 0)))).not.toBe(comfortKey(genSwitch(sp('sw-pair', 0, 3))));
     expect(comfortKey(genSwitch(sp('sw-cycle', 0, 0)))).not.toBe(comfortKey(genSwitch(sp('sw-cycle', 0, 2))));
-    expect(comfortKey(genSwitch(sp('sw-degree', 0)))).toBe('k-switch:sw-degree:R:op0');
+    expect(rawComfortKey(genSwitch(sp('sw-degree', 0)))).toBe('k-switch:sw-degree:R:op0');
+    // SPEC-PRACTICE-LOOP P7: the degree switch plays the scale note for note, so it reads the scale's one record
+    expect(comfortKey(genSwitch(sp('sw-degree', 0)))).toBe('scales:scale:R');
   });
 
   it('h16-chains items round-trip too (op0 when the spec has no option); other families keep their key', () => {

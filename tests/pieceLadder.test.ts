@@ -1,7 +1,8 @@
 // FIXES-FROM-PRACTICE-2026-12-02 items 1, 2, 14, 15: the piece coach's accuracy-adaptive ladder, the fair timing
 // tolerance, fatigue rotation, the one-line take feedback and the "Continue" list.
 import { describe, expect, it } from 'vitest';
-import { floorOf, initPlan, nextTask, recordRep, TAKE_CAP, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { floorOf, initPlan, nextTask, recordRep, recordSpotFree, writtenMap, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { BPS_TUNED } from '../src/engine/piece/bps';
 import { judgeTake, takeLine, timeTolerance, TOL_FLOOR_MS } from '../src/engine/piece/judge';
 import { continuePieces } from '../src/engine/piece/continue';
 import { recoveredWell, recoveryLine, recoveryOf, RECOVERY_CREDIT } from '../src/engine/piece/recovery';
@@ -29,77 +30,100 @@ function metrics(p: Piece, from: number, to: number, o: { dev?: (i: number, hand
   } as unknown as TakeMetrics;
 }
 
-describe('the ladder: rise on every clean take (owner rule), bigger steps with room to spare', () => {
+// SPEC-PRACTICE-LOOP P5: every plan runs on the one loop (the balanced scheduler) — the classic coach's rise-every-take
+// ladder, margin-sized steps, bar loops and TAKE_CAP rotation are retired; these are the loop's rules for the same asks.
+/** A take through the loop: an untimed pass of the trouble spot is recorded as one (recordSpotFree), the rest as `res`. */
+const take = (s: PlanState, t: Task, res: RepResult) => (t.spot === 'free' ? recordSpotFree(s, { acc: res.acc }) : recordRep(s, t, res, now));
+
+describe('the ladder: rise on every clean take (owner rule), the climb at the loop\'s aim', () => {
   it('a sequence of clean takes rises on every take, never the same take twice at one tempo', () => {
     let s: PlanState = initPlan(piece(), { target: 112 }, 'd1');
     let prev: Task | null = null;
+    let ups = 0;
     for (let i = 0; i < 40 && !s.done; i++) {
       const t = nextTask(s)!;
-      if (prev && prev.chunk === t.chunk && prev.kind === t.kind && t.tempo < s.target) expect(t.tempo, `take ${i}`).toBeGreaterThan(prev.tempo);
-      const r = recordRep(s, t, clean(0.6), now);
-      if (t.kind !== 'burst' && t.tempo < s.target) expect(r.events.some((e) => e.k === 'stepUp')).toBe(true);
+      // within a visit every clean take climbs (a challenge's follow-up returns to the climb below the challenge)
+      if (prev && !prev.bps?.chal && prev.from === t.from && prev.to === t.to && prev.kind === t.kind && t.tempo < s.target) expect(t.tempo, `take ${i}`).toBeGreaterThan(prev.tempo);
+      if (prev) expect(`${t.from}-${t.to}@${t.tempo}`, `take ${i}`).not.toBe(`${prev.from}-${prev.to}@${prev.tempo}`);
+      const r = take(s, t, clean(0.6));
+      if (r.events.some((e) => e.k === 'stepUp')) ups++;
       s = r.state;
       prev = t;
     }
+    expect(ups).toBeGreaterThan(10);
   });
 
-  it('a near-perfect take steps further than a just-clean one', () => {
+  it('the step after a clean take is the loop\'s climb (its 70 % aim), not sized by the take\'s margin', () => {
+    // (stepUpBpm's margin-sized steps are retired: the scheduler's estimate decides the next ask)
     const s0 = initPlan(piece(), { target: 112 }, 'd1');
     const t = nextTask(s0)!;
     const big = nextTask(recordRep(s0, t, clean(1), now).state)!.tempo;
     const small = nextTask(recordRep(s0, t, clean(0.05), now).state)!.tempo;
     expect(small).toBeGreaterThan(t.tempo);
-    expect(big).toBeGreaterThan(small);
-    expect(recordRep(s0, t, clean(1), now).events).toContainEqual(expect.objectContaining({ k: 'stepUp', big: true }));
+    expect(big).toBe(small);
+    expect(recordRep(s0, t, clean(1), now).events).toContainEqual(expect.objectContaining({ k: 'stepUp' }));
   });
 
-  it('weak takes: "almost" holds (the one verdict), a miss loops the bar or slows the passage', () => {
+  it('weak takes: "almost" and a time-only miss slow the same passage; a real miss goes untimed on it first', () => {
     const s0 = initPlan(piece(), { target: 112 }, 'd1');
     const t = nextTask(s0)!;
-    const a = recordRep(s0, t, { acc: 0.92, timingOk: true, errorBar: 1 }, now);
-    expect(a.events[0].k).toBe('hold');
-    const t2 = nextTask(a.state)!;
-    expect(t2.tempo).toBe(t.tempo);
-    // a time-only miss (no error bar) slows the whole passage instead of looping one bar
-    const b = recordRep(a.state, t2, { acc: 1, timingOk: false, errorBar: null }, now);
-    expect(b.events).toContainEqual(expect.objectContaining({ k: 'slower' }));
-    expect(nextTask(b.state)!.kind).toBe('chunk');
-    expect(nextTask(b.state)!.tempo).toBeLessThan(t2.tempo);
-    // a real miss with a wrong bar → the bar alone, slower; a missed loop take goes slower again; three at most
-    const c = recordRep(a.state, t2, { acc: 0.7, timingOk: true, errorBar: 1 }, now);
-    const l1 = nextTask(c.state)!;
-    expect(l1.kind).toBe('loop');
-    const c2 = recordRep(c.state, l1, { acc: 0.7, timingOk: true, errorBar: 1 }, now);
-    const l2 = nextTask(c2.state)!;
-    expect(l2.kind).toBe('loop');
-    // slower again — never under the bar's musical floor (owner 2026-12-09)
-    expect(l2.tempo).toBeLessThanOrEqual(l1.tempo);
-    expect(l2.tempo).toBeGreaterThanOrEqual(floorOf(c2.state, { from: 1, to: 1 }));
-    expect(l2.tempo < l1.tempo || l1.tempo === floorOf(c2.state, { from: 1, to: 1 })).toBe(true);
-    const c3 = recordRep(c2.state, l2, { acc: 0.7, timingOk: true, errorBar: 1 }, now);
-    const c4 = recordRep(c3.state, nextTask(c3.state)!, { acc: 0.7, timingOk: true, errorBar: 1 }, now);
-    expect(c4.events).toContainEqual({ k: 'loopDone', chunk: t.chunk });
+    // (the classic hold on "almost" and the bar loop are retired: the drop is sized by the miss — owner 2026-12-06)
+    for (const res of [{ acc: 0.92, timingOk: true, errorBar: 1 }, { acc: 1, timingOk: false, errorBar: null }] as RepResult[]) {
+      const a = recordRep(s0, t, res, now);
+      expect(a.events).toContainEqual(expect.objectContaining({ k: 'slower' }));
+      const n = nextTask(a.state)!;
+      expect([n.kind, n.from, n.to, n.spot]).toEqual([t.kind, t.from, t.to, undefined]);
+      expect(n.tempo).toBeLessThan(t.tempo);
+      expect(n.tempo).toBeGreaterThanOrEqual(floorOf(a.state, n));
+    }
+    // a real miss → the passage untimed (rubato then tempo); clean untimed passes bring it back timed, never under its floor
+    const c = recordRep(s0, t, { acc: 0.7, timingOk: true, errorBar: 1 }, now);
+    expect(c.events).toContainEqual(expect.objectContaining({ k: 'spotFree' }));
+    let s = c.state;
+    let n = nextTask(s)!;
+    expect(n.spot).toBe('free');
+    expect([n.from, n.to]).toEqual([t.from, t.to]);
+    for (let i = 0; i < 6 && n.spot === 'free'; i++) {
+      s = recordSpotFree(s, { acc: 1 }).state;
+      n = nextTask(s)!;
+    }
+    expect(n.spot).toBeUndefined();
+    expect([n.from, n.to]).toEqual([t.from, t.to]);
+    expect(n.tempo).toBeGreaterThanOrEqual(floorOf(s, n));
   });
 });
 
-describe('fatigue and interleaving: at most TAKE_CAP takes in a row on one passage', () => {
-  it('with one open chunk, after TAKE_CAP takes the next chunk opens and the coach moves there', () => {
+describe('fatigue and interleaving: a visit ends after 3 clean takes in a row or at its cap', () => {
+  // (TAKE_CAP rotation is retired: a visit ends after spotExit clean takes in a row, or after k takes — one more when the
+  //  next clean take would finish the streak — and the loop moves to another passage)
+  const CAP = BPS_TUNED.k + 1;
+  it('with one open chunk, after the visit ends the coach moves to another passage', () => {
     let s = initPlan(piece(), { target: 112 }, 'd1');
-    const first = nextTask(s)!.chunk;
+    const first = nextTask(s)!;
     const evs: string[] = [];
-    // one clean take, then near misses and easing — the old coach kept him here for good
-    for (let i = 0; i < TAKE_CAP; i++) {
+    // clean takes: three in a row end the visit
+    for (let i = 0; i < BPS_TUNED.spotExit; i++) {
       const t = nextTask(s)!;
-      expect(t.chunk).toBe(first);
-      const r = recordRep(s, t, i === 0 ? clean(0.3) : i % 2 ? { acc: 0.93, timingOk: true, errorBar: null } : clean(0.3), now);
+      expect([t.from, t.to]).toEqual([first.from, first.to]);
+      const r = recordRep(s, t, clean(0.3), now);
       evs.push(...r.events.map((e) => e.k));
       s = r.state;
     }
-    expect(evs).toContain('rotate');
-    expect(nextTask(s)!.chunk).not.toBe(first);
+    expect(evs.some((k) => k === 'rotate' || k === 'zoomOut')).toBe(true);
+    const nx = nextTask(s)!;
+    expect(`${nx.from}-${nx.to}`).not.toBe(`${first.from}-${first.to}`);
+    // near misses and clean takes in turn — the old coach kept him here for good: the cap ends the visit
+    s = initPlan(piece(), { target: 112 }, 'd1');
+    let left = false;
+    for (let i = 0; i < CAP + 1 && !left; i++) {
+      const t = nextTask(s)!;
+      if (t.from !== first.from || t.to !== first.to) left = true;
+      else s = take(s, t, i % 2 ? { acc: 0.93, timingOk: true, errorBar: null } : clean(0.3)).state;
+    }
+    expect(left).toBe(true);
   });
 
-  it('a long mixed session never keeps one passage more than TAKE_CAP takes while another is there to work', () => {
+  it('a long mixed session never keeps one passage more than the visit cap while another is there to work', () => {
     let s = initPlan(piece(), { target: 112 }, 'd1');
     let seed = 11;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -107,14 +131,16 @@ describe('fatigue and interleaving: at most TAKE_CAP takes in a row on one passa
     let last = '';
     for (let i = 0; i < 400 && !s.done; i++) {
       const t = nextTask(s)!;
-      if (t.kind !== 'loop' && t.kind !== 'burst' && t.kind !== 'warm') {
-        run = t.chunk === last ? run + 1 : 1;
-        last = t.chunk;
-        const others = s.chunks.some((c) => c.id !== t.chunk && c.status !== 'done' && (c.kind === 'chunk' || c.kind === 'spot' || c.status === 'open'));
-        if (others) expect(run, `take ${i} on ${t.chunk}`).toBeLessThanOrEqual(TAKE_CAP);
+      const key = `${t.from}-${t.to}`;
+      // timed takes on one passage in a row (its untimed passes and an announced challenge aside)
+      if (t.spot !== 'free' && !t.bps?.chal) {
+        run = key === last ? run + 1 : 1;
+        const others = s.chunks.some((c) => (c.from !== t.from || c.to !== t.to) && c.status !== 'done');
+        if (others) expect(run, `take ${i} on ${key}`).toBeLessThanOrEqual(CAP);
       }
+      last = key;
       const x = rnd();
-      s = recordRep(s, t, x < 0.6 ? clean(rnd()) : x < 0.85 ? { acc: 0.92, timingOk: true, errorBar: t.from } : { acc: 0.75, timingOk: false, errorBar: t.to }, now).state;
+      s = take(s, t, x < 0.6 ? clean(rnd()) : x < 0.85 ? { acc: 0.92, timingOk: true, errorBar: t.from } : { acc: 0.75, timingOk: false, errorBar: t.to }).state;
     }
   });
 });
@@ -183,7 +209,8 @@ describe('Continue: started pieces first, with their progress', () => {
     const base = initPlan(p, { target: 112 }, 'd1');
     const played = (at: string): PlanState => {
       let s = base;
-      for (let i = 0; i < 3; i++) s = recordRep(s, nextTask(s)!, clean(1), new Date(at)).state;
+      // (two clean takes: still on the first passage's climb — a third ends the visit, SPEC-PRACTICE-LOOP P5)
+      for (let i = 0; i < 2; i++) s = recordRep(s, nextTask(s)!, clean(1), new Date(at)).state;
       return s;
     };
     const rows = continuePieces([
@@ -193,7 +220,9 @@ describe('Continue: started pieces first, with their progress', () => {
       { id: 'done', piece: p, plan: { ...played('2026-12-02T09:00:00Z'), done: true }, addedAt: '2026-11-01T00:00:00Z' },
     ]);
     expect(rows.map((r) => r.id)).toEqual(['b', 'a']);
-    expect(rows[0].of).toBe(p.bars.length);
+    // written bars (owner 2026-12-09): the plan is on the loop from its first take, so a played-out repeat is not more bars
+    const w = writtenMap(played('2026-12-02T07:00:00Z'), p.bars.length);
+    expect(rows[0].of).toBe(w.filter((x, b) => x === b).length);
     expect(rows[0].bars).toBeGreaterThan(0);
     expect(rows[0].pct).toBeGreaterThan(0);
     expect(rows[0].stage).toBe('ladder');

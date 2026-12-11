@@ -1,7 +1,7 @@
 // AUDIT-UNIFY (owner 2026-12-06: "a split is a bug"): the SAME take gives the SAME verdict and the SAME tempo step in
 // every context — a key session (keyCoach: gradedUp / missDrop on the metronome marks), a Drills list run (the ladder's
 // climb, the hands-free redo), the daily workout (its blocks run the drill coach: coach.ts climbFrom / missBpm) and the
-// piece coach (stepUpBpm / repVerdict). Each context keeps only its grid (marks, whole ♩) and its smallest step; the
+// piece coach (repVerdict; its tempo is the loop's estimator since SPEC-PRACTICE-LOOP P5, no take-sized step). Each context keeps only its grid (marks, whole ♩) and its smallest step; the
 // size of the step, the hold and the drop come from tempoRule tempoStep / missGrade, the verdict from analyze verdictOf.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
@@ -12,7 +12,7 @@ import { ladderStep, ladderUp } from '../src/engine/drills/ladder';
 import { MAELZEL } from '../src/engine/drills/stages';
 import { missBpm, missGrade, stepVerdict, takeQuality, tempoStep } from '../src/engine/drills/tempoRule';
 import { verdictOf } from '../src/engine/drills/analyze';
-import { repVerdict, stepUpBpm, type PlanState } from '../src/engine/piece/coach';
+import { repVerdict } from '../src/engine/piece/coach';
 import { hfFresh, hfStep } from '../src/ui/handsFree';
 import type { Drill, TakeMetrics } from '../src/engine/drills/types';
 
@@ -40,10 +40,6 @@ describe('the same clean take climbs the same in every context (only the grid di
       // the daily workout's coach and a Drills list run's ladder: whole ♩ (each with its own smallest step)
       expect(climbFrom(BPM, m, D, 999)).toBe(Math.max(BPM + 2, Math.round(ref)));
       expect(ladderUp(BPM, m, BPM)).toBe(Math.max(BPM + ladderStep(BPM), Math.round(toBpm(tempoStep(m, { nps: NPS }).nps))));
-      // the piece coach: the margin is its quality factor — the same q gives the same step on whole ♩
-      const s = { target: 300, npb: NPB } as unknown as PlanState;
-      const margin = (q - 0.15) / 0.85;
-      expect(stepUpBpm(s, BPM, margin)).toBe(Math.max(BPM + 1, Math.round(toBpm(tempoStep({ verdict: 'clean', accuracy: 1, wrong: 0, missing: 0 }, { nps: NPS, q }).nps))));
     });
   }
   it('a tighter take climbs more in every context', () => {

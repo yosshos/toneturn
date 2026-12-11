@@ -7,8 +7,8 @@ import type { Chunk, PlanState } from '../src/engine/piece/coach';
 import { activeInc, activeMinutes, accuracyRise, closest, sparkOf } from '../src/engine/sessionSummary';
 import { addTake, ltrRuns, pieceSummary, practiseBars, sessionStartOf, smallLine, summaryWords, weakLine, type SessionStat, type SummaryTake } from '../src/engine/piece/summary';
 
-const ch = (id: string, from: number, to: number, best: number, o: Partial<Chunk> = {}): Chunk => ({ id, kind: 'chunk', from, to, tempo: best || 40, status: 'open', recent: [], fails: 0, downs: 0, best, ...o });
-const plan = (chunks: Chunk[], o: Partial<PlanState> = {}): PlanState => ({ target: 100, backward: false, chunks, order: chunks.map((c) => c.id), cursor: chunks[0].id, upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day: '2026-12-05', fullRuns: [], done: false, log: [], ...o });
+const ch = (id: string, from: number, to: number, best: number, o: Partial<Chunk> = {}): Chunk => ({ id, kind: 'chunk', from, to, tempo: best || 40, status: 'open', best, ...o });
+const plan = (chunks: Chunk[], o: Partial<PlanState> = {}): PlanState => ({ target: 100, backward: false, chunks, order: chunks.map((c) => c.id), day: '2026-12-05', done: false, log: [], ...o });
 const T0 = Date.parse('2026-12-05T10:00:00.000Z');
 let n = 0;
 const take = (o: Partial<SummaryTake>): SummaryTake => ({ at: new Date(T0 + ++n * 30_000).toISOString(), durMs: 20_000, src: 'midi', kind: 'rep', chunk: 'c0', from: 0, to: 3, tempo: 60, clean: false, acc: 0.9, ...o });
@@ -113,7 +113,9 @@ describe('the piece summary', () => {
     expect(mx.accuracy?.to).toBeCloseTo(0.9);
   });
   it('weak bars: wrong + 2 × stops ≥ 2, worst first, three at most, again today from the coach; time is the passage', () => {
-    const tb = plan([ch('c0', 0, 3, 56)], { trouble: { 2: { fails: 3, clean: 0, days: ['2026-12-04', '2026-12-05'] } } });
+    // (the trouble memory is derived from the log since SPEC-PRACTICE-LOOP P5: bar 3 broke in a missed take on two days)
+    const miss = (d: string) => ({ at: `${d}T09:00:00.000Z`, chunk: 'c0', tempo: 56, acc: 0.7, clean: false, bar: 2, be: { 2: 3 }, from: 0, to: 3 });
+    const tb = plan([ch('c0', 0, 3, 56)], { log: [miss('2026-12-04'), miss('2026-12-05')] });
     const ws = pieceSummary({
       bars: 12,
       start: s0,

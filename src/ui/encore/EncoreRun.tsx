@@ -10,7 +10,7 @@ import { withDiag } from '../../engine/diagnose';
 import { shadowDiag } from '../diagSite';
 import { defaultChannel } from '../../engine/drills/channel';
 import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../../engine/drills/ladder';
-import { applyListTake, listChalStart, ownListTake, type ListChal } from '../../engine/drills/exerciseGroup';
+import { applyListTake, listChalStart, listOpen, ownListTake, type ListChal } from '../../engine/drills/exerciseGroup';
 import { OwnTempo, useOwnSteps } from '../OwnTempo';
 import { SESSION_MIN } from '../../engine/drills/coach';
 import { chalLabel } from '../../engine/challenge';
@@ -123,7 +123,11 @@ export function EncoreRun({
   // self-announced challenge for the take
   const ownOf = () => ownListTake(chal.current, { drill, ask: bpm, steps: ownSteps, target: plan.goalBpm, cap: plan.goalBpm, st: stateOf(), now: Date.now() });
   const ownNow = ownOf();
-  const playBpm = ownNow.plan.kind === 'fast' || ownNow.plan.kind === 'slow' ? ownNow.plan.bpm : bpm;
+  // SPEC-PRACTICE-LOOP P8 (Q7): a known key's first tempo take in a later session is the warm-up, then the measuring take
+  // (exerciseGroup listOpen, the one rule of every list run; Encore's untimed first stage is keyStage)
+  const open = stage ? null : listOpen(chal.current, stateOf(), drill, { now: Date.now(), ask: bpm, meet: false });
+  const fixed = open && open.kind !== 'work' && open.kind !== 'meet' ? open.bpm : null;
+  const playBpm = fixed ?? (ownNow.plan.kind === 'fast' || ownNow.plan.kind === 'slow' ? ownNow.plan.bpm : bpm);
 
   const settle = (m: TakeMetrics, st: 'free' | 'quarters' | 'tempo', usedBpm: number, p: PlayedNote[]) => {
     played.current = p;
@@ -138,9 +142,10 @@ export function EncoreRun({
     let chalBpmNext: number | null = null;
     const wasChal = chalNext;
     const arm = st === 'tempo' ? ownOf() : null;
-    const ownKind = arm && (arm.plan.kind === 'fast' || arm.plan.kind === 'slow') ? arm.plan.kind : null;
+    const opened = st === 'tempo' && open && open.kind !== 'work' && open.kind !== 'meet' ? open : null;
+    const ownKind = !opened && arm && (arm.plan.kind === 'fast' || arm.plan.kind === 'slow') ? arm.plan.kind : null;
     if (st === 'tempo') {
-      const r = applyListTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER, ...(ownKind === 'slow' ? { own: 'slow' as const } : {}) }, arm!.chal, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), cap: plan.goalBpm, drill, ask: bpm });
+      const r = applyListTake(before, st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec), raiseAfter: LIST_RAISE_AFTER, ...(ownKind === 'slow' ? { own: 'slow' as const } : {}) }, arm!.chal, { npb: notesPerBeat(drill), minutes: SESSION_MIN, now: Date.now(), cap: plan.goalBpm, drill, ask: bpm, ...(opened ? { open: opened } : {}) });
       chal.current = r.chal;
       lad = r.lad;
       if (r.next.challenge) chalBpmNext = r.next.bpm;
@@ -164,7 +169,7 @@ export function EncoreRun({
         ? lad!.message[lang]
         : (m.verdict !== 'clean' ? RUN_LINES.noRushAgain() : ks === 'quarters' ? RUN_LINES.quartersNext() : ks === null ? RUN_LINES.readyForTempo(next.goalBpm || drill.startBpm) : RUN_LINES.oneMoreFree())[lang];
     setRes({ m: withDiag(m, dg), lad, out, stage: st, line: out.bonus || out.completion ? `${line} +${out.bonus + out.completion} XP` : line, bpm: usedBpm });
-    if (lad) setBpm(chalBpmNext ?? Math.max(drill.startBpm, Math.min(plan.goalBpm, lad.next.bpm)));
+    if (lad) setBpm(chalBpmNext ?? (opened?.kind === 'warm' ? lad.next.bpm : Math.max(drill.startBpm, Math.min(plan.goalBpm, lad.next.bpm))));
     if (hfOn && !out.yours) {
       // a slower redo at the graded drop (§9.2a, hfStep `bpm`)
       const redo = (slower = false, to?: number) => (setRes(null), setAgain(true), slower && to !== undefined && setBpm(to), setTake((t) => t + 1));
@@ -177,7 +182,8 @@ export function EncoreRun({
         // a challenge comes next, or one was just played: the next take at the tempo set above (a missed one costs nothing:
         // no slower redo); a clean one at the goal moves on like any clean take there (never held at the goal)
         // (§3.7: a missed take at the learner's own tempo costs nothing either — the same take again, the coach's ask kept)
-        if (chalBpmNext !== null || (wasChal && !atGoal) || (ownKind && m.verdict !== 'clean')) {
+        // (the warm-up and the measuring take: the next take is the one the rule sets — the measuring take, or the ladder)
+        if (opened || chalBpmNext !== null || (wasChal && !atGoal) || (ownKind && m.verdict !== 'clean')) {
           hfx.schedule(lad!.message, m.verdict === 'clean', () => redo());
           return;
         }

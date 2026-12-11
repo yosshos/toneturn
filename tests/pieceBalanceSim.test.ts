@@ -74,14 +74,20 @@ describe('the built Balanced Piece Spiral vs the classic coach (small sim)', () 
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const seeds = [1, 2, 3, 4].map((i) => (20261208 + 7919 * i) >>> 0);
 
-  it('B ≥ A on mastery (reach, minutes to even) and ≤ A on frustration, pooled over the six profiles', () => {
+  // SPEC-PRACTICE-LOOP P5: A is no longer the classic coach — it is the app's plan, which runs on the loop (the same
+  // scheduler B models). The classic-vs-B gate is retired; the check is now that the app (A) and the sim's model of its
+  // scheduler (B) agree, pooled over the six profiles (2026-12-11, 4 seeds: reach 1.00 / 1.00, 301 / 285 min, struggle
+  // 25.5 % / 23.9 %, longest miss run 3.6 / 3.6, longest spot 11.7 / 11.5). (The classic coach was 542 min here.)
+  it('A (the app, on the loop) agrees with B (the sim’s model of the scheduler) on mastery and frustration, pooled over the six profiles', () => {
     const A = PROFILES.flatMap((p) => seeds.map((s) => run(sh64, p, 'A', s).m));
     const B = PROFILES.flatMap((p) => seeds.map((s) => run(sh64, p, 'B', s, { bps: BPS_TUNED }).m));
-    expect(mean(B.map((m) => m.reached))).toBeGreaterThanOrEqual(mean(A.map((m) => m.reached)));
-    expect(mean(B.map((m) => m.minutes))).toBeLessThanOrEqual(mean(A.map((m) => m.minutes)));
-    expect(mean(B.map((m) => m.lowRateShare))).toBeLessThan(mean(A.map((m) => m.lowRateShare)));
-    expect(mean(B.map((m) => m.maxMissStreak))).toBeLessThan(mean(A.map((m) => m.maxMissStreak)));
-    expect(mean(B.map((m) => m.longestSpot))).toBeLessThan(mean(A.map((m) => m.longestSpot)));
+    const [a, b] = [A, B].map((ms) => ({ reached: mean(ms.map((m) => m.reached)), minutes: mean(ms.map((m) => m.minutes)), low: mean(ms.map((m) => m.lowRateShare)), miss: mean(ms.map((m) => m.maxMissStreak)), spot: mean(ms.map((m) => m.longestSpot)) }));
+    const msg = JSON.stringify({ a, b });
+    expect(a.reached, msg).toBeGreaterThanOrEqual(b.reached - 0.05);
+    expect(a.minutes, msg).toBeLessThanOrEqual(b.minutes * 1.1);
+    expect(a.low, msg).toBeLessThanOrEqual(b.low + 0.03);
+    expect(a.miss, msg).toBeLessThanOrEqual(b.miss + 0.5);
+    expect(a.spot, msg).toBeLessThanOrEqual(b.spot + 1.5);
   }, 120_000);
 
   it('fast learners: B is as fast as A, and the rate carried from an earlier piece keeps it there on the next piece', () => {

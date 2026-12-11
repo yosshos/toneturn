@@ -1,7 +1,9 @@
 // The balanced-piece-practice simulation (.claude/docs-src/pedagogy/balanced-piece-practice.md §4): synthetic learners
 // with per-bar difficulty, learning, forgetting, sleep consolidation, reactive inhibition and a context gap; three
-// schedulers on the same learner and seed — A the real piece coach (src/engine/piece/coach.ts, driven through
-// nextTask / recordRep / startDay), B the BPS prototype (pieceBps.ts), C = B without zoom-outs — and the §4.3 metrics.
+// schedulers on the same learner and seed — A the app's piece plan (src/engine/piece/coach.ts, driven through initPlan /
+// nextTask / recordRep / startDay: since SPEC-PRACTICE-LOOP P5 the one loop, the balanced scheduler as the screens run it;
+// before P5 it was the classic coach), B the scheduler driven directly (bps.ts), C = B without zoom-outs — and the §4.3
+// metrics.
 // Plus the replay of the owner's minuet log: a per-bar fit, the estimator's validity, the fitted learner for days 1–14.
 // Measurement only: nothing here is used by the app.
 
@@ -332,7 +334,7 @@ export function runPolicy(policy: Policy, shape: PieceShape, learner: PieceLearn
   if (plan && o.floors === false) {
     // before the musical floor: every bar at the raw ♩30, the start share as it was
     const p0 = plan;
-    plan = { ...p0, barFloor: p0.barFloor?.map(() => 30), chunks: p0.chunks.map((c) => ({ ...c, tempo: Math.max(30, Math.round(shape.target * (c.kind === 'spot' ? 0.4 : 0.55))) })) };
+    plan = { ...p0, barFloor: p0.barFloor?.map(() => 30), chunks: p0.chunks.map((c) => ({ ...c, tempo: Math.max(30, Math.round(shape.target * (c.kind === 'spot' ? 0.4 : 0.55))) })), ...(p0.bps ? { bps: { ...p0.bps, floor: p0.bps.nBars ? Array(p0.bps.nBars).fill(30) : p0.bps.floor } } : {}) };
   }
   const bps = policy === 'A' ? undefined : new Bps(shape.units, shape.sections, shape.target, { ...o.bps, ...(policy === 'C' ? { zoom: false } : {}) }, undefined, shape.canon);
   let rate: RateRecord | undefined = o.rate ? { ...o.rate, events: [...o.rate.events] } : undefined;

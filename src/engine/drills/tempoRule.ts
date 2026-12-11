@@ -351,11 +351,126 @@ export function easierOffer(bpm: number, npb: number, start: number | undefined,
   return freeOk ? { free: true } : null;
 }
 
+// ── SPEC-PRACTICE-LOOP P8 (§1.2 spot, §2.2 "Stall guards"): ONE frustration ladder for every module ─────────────────────
+// What a run of misses on one unit does — narrow → untimed → leave it (park / move on / today's limit) — is decided here,
+// once, parameterised by the unit kind; each module only carries the decision out on its own state:
+//   - 'segment' (the piece's visit, piece/bps.ts): far under "almost" (spot accuracy < 0.7) or a miss at the musical floor
+//     → an untimed pass first; 2 misses in a row → narrow to the failing bar and its entry; 3 → a stall (a zoom run now):
+//     the 2nd stall today narrows the segment's next visit, the 3rd parks it (tomorrow's first visit).
+//   - 'item' (the key session's stage, keyCoach.ts): STEP_TAKES takes on one step, or a step back that fails again → today's
+//     limit; at the lowest tempo FLOOR_MISSES misses → once untimed (hands separately, or free time), then today's limit.
+//   - 'lead' / 'key' (the family coach, coach.ts: a lead-in, a key of the step): MISSES_TO_PARK misses → leave it (parked
+//     as a weak spot to revisit).
+//   - 'list' (hands-free list runs: Drills, Licks, Encore; retryStep below): HOLDS_BACK holds at one tempo → one mark
+//     back; MOVE_ON not-clean takes in a row → on to the next item.
+// The counts are the modules' existing constants (none tuned); the tempo of each take stays the one tempo rule's (missBpm).
+
+/** The ladder's counts per unit kind (the modules' constants, re-exported under their old names). */
+export const FRUSTRATION = {
+  segment: { narrow: 2, stall: 3, narrowStall: 2, parkStall: 3, farAcc: 0.7 },
+  item: { stepTakes: 6, floorMisses: 4 },
+  key: { park: 3 },
+  list: { holdsBack: 3, moveOn: 3 },
+  /** A fixed tempo grid (the voice's run rungs): misses in a row at one step before it steps down. */
+  grid: { down: 2 },
+  /** Takes at one tempo with no climb before the unit counts as on a plateau (the family coach saves the best and moves
+   *  on; a list item's challenge hazard doubles: g_stuck) — one count for both. */
+  plateau: 3,
+} as const;
+export type FrustUnit = Exclude<keyof typeof FRUSTRATION, 'plateau' | 'grid'>;
+/** Where a miss puts the unit on the ladder (several can hold at once on a piece visit: untimed and narrow). */
+export interface FrustStep {
+  /** Owe an untimed pass before the next timed take. */
+  untimed?: true;
+  /** Narrow the span to the failing part (the piece: the worst bar and its entry). */
+  narrow?: true;
+  /** One mark back at the same unit (a list's run of holds). */
+  back?: true;
+  /** Leave the unit: 'stall' (a zoom run now; the piece), 'narrowNext' (the 2nd stall: its next visit narrowed), 'park'
+   *  (the 3rd stall, or the family coach's weak spot), 'next' (a list moves on), 'limit' (today's limit, key session). */
+  leave?: 'stall' | 'narrowNext' | 'park' | 'next' | 'limit';
+}
+/** The counts a unit's misses are read from (each module passes what it keeps). */
+export interface FrustIn {
+  /** Misses (not-clean takes) in a row on the unit — on a visit, a key, a step or a list item. */
+  misses: number;
+  /** Holds at one tempo in a row (lists). */
+  holds?: number;
+  /** Stalls today on this segment, this one included (piece). */
+  stalls?: number;
+  /** The take was far under "almost" (piece: spot accuracy under FRUSTRATION.segment.farAcc). */
+  far?: boolean;
+  /** The take was at the unit's floor (the musical floor; the key session's lowest tempo). */
+  atFloor?: boolean;
+  /** An untimed pass was already given on this visit / today (piece: freeTakes > 0; key session: floorHelp). */
+  helped?: boolean;
+  /** Takes on this step (key session). */
+  stepTakes?: number;
+  /** A step back that failed again (key session). */
+  backFailed?: boolean;
+  /** The span can be narrowed (more than one bar) and was not yet (piece). */
+  canNarrow?: boolean;
+  /** The list stays on the item (the last one, not at its target: `stay`). */
+  stay?: boolean;
+}
+/** The one frustration ladder (pure): the step a miss puts the unit on. */
+export function frustration(unit: FrustUnit, c: FrustIn): FrustStep {
+  const out: FrustStep = {};
+  switch (unit) {
+    case 'segment': {
+      const F = FRUSTRATION.segment;
+      if ((c.far || c.atFloor) && !c.helped) out.untimed = true;
+      if (c.misses === F.narrow && c.canNarrow) out.narrow = true;
+      // a miss at the floor that cannot narrow has no other move than leave (P9: no slower ask exists, I4)
+      if (c.misses >= F.stall || (c.atFloor && c.misses >= F.narrow && !c.canNarrow)) {
+        const n = c.stalls ?? 1;
+        out.leave = n >= F.parkStall ? 'park' : n === F.narrowStall ? 'narrowNext' : 'stall';
+      }
+      return out;
+    }
+    case 'item': {
+      const F = FRUSTRATION.item;
+      if (c.atFloor) {
+        // at the lowest tempo: FLOOR_MISSES misses, then once untimed, then today's limit
+        if (c.misses < F.floorMisses) return out;
+        if (!c.helped) return { untimed: true };
+        return { leave: 'limit' };
+      }
+      if (c.backFailed || (c.stepTakes ?? 0) >= F.stepTakes) out.leave = 'limit';
+      return out;
+    }
+    case 'key':
+      if (c.misses >= FRUSTRATION.key.park) out.leave = 'park';
+      return out;
+    case 'list': {
+      const F = FRUSTRATION.list;
+      if (c.misses >= F.moveOn && !c.stay) return { leave: 'next' };
+      if ((c.holds ?? 0) >= F.holdsBack) out.back = true;
+      return out;
+    }
+  }
+}
+
+/**
+ * The one ladder on a fixed tempo grid (SPEC-PRACTICE-LOOP P8, owner Q11: the voice's run rungs onto the shared rules; the
+ * grid is the voice's profile, the rules are these). One result per step a session: a pass climbs one grid step (the
+ * climb); a miss never climbs (I4) — at the grid's top it steps down at once (the top is the item's own tempo: a miss there
+ * is not held), below it the FRUSTRATION.grid.down-th miss in a row at one step steps down one (the frustration ladder's
+ * count); never under the grid's floor; 'none' leaves it. Pure.
+ */
+export function gridLadder<T extends number>(grid: readonly T[], at: T, result: 'pass' | 'miss' | 'none', misses: number): { at: T; misses: number } {
+  const i = Math.max(0, grid.indexOf(at));
+  if (result === 'none') return { at, misses };
+  if (result === 'pass') return { at: grid[Math.min(grid.length - 1, i + 1)], misses: 0 };
+  if (i === grid.length - 1) return { at: grid[Math.max(0, i - 1)], misses: 0 };
+  return misses + 1 >= FRUSTRATION.grid.down ? { at: grid[Math.max(0, i - 1)], misses: 0 } : { at, misses: misses + 1 };
+}
+
 /** "Almost" / hold takes at one tempo before the run steps back one mark (keyCoach ALMOSTS_BACK): never the same take
- *  twice at one tempo indefinitely (owner). */
-export const HOLDS_BACK = 3;
+ *  twice at one tempo indefinitely (owner). The one frustration ladder's count (FRUSTRATION.list). */
+export const HOLDS_BACK = FRUSTRATION.list.holdsBack;
 /** Takes in a row on one item that were not clean (holds included) before a list run moves on ("we'll come back to it"). */
-export const MOVE_ON = 3;
+export const MOVE_ON = FRUSTRATION.list.moveOn;
 /** A list run's retry memory per item (hands-free in Drills, Licks, Encore): not-clean takes in a row, holds at one tempo. */
 export interface RetryRun {
   id: string;
@@ -375,12 +490,12 @@ export function retryStep(prev: RetryRun | null | undefined, itemId: string, bpm
   if (verdict === 'clean') return { run: null, step: 'clean', bpm };
   const r: RetryRun = prev && prev.id === itemId ? { ...prev } : { id: itemId, misses: 0, holds: 0, bpm };
   r.misses += 1;
-  if (r.misses >= MOVE_ON && !o.stay) return { run: null, step: 'next', bpm };
+  if (frustration('list', { misses: r.misses, stay: o.stay }).leave === 'next') return { run: null, step: 'next', bpm };
   const hold = verdict === 'almost' || !g || g.grade === 'hold';
   if (hold) {
     r.holds = Math.abs(r.bpm - bpm) < 0.5 ? r.holds + 1 : 1;
     r.bpm = bpm;
-    if (r.holds < HOLDS_BACK) return { run: r, step: 'again', bpm };
+    if (!frustration('list', { misses: r.misses, holds: r.holds, stay: true }).back) return { run: r, step: 'again', bpm };
     const to = Math.max(floorBpm(bpm, o.start), missBpm(bpm, o.npb, { grade: 'one' }));
     return { run: { ...r, holds: 0, bpm: to }, step: to < bpm ? 'back' : 'again', bpm: to };
   }
