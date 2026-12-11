@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { RUN_TITLE_STEPS, titleLen } from './titleFit';
 import { Bar, Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
@@ -118,7 +119,7 @@ import { areaOf as itemAreaOf } from '../engine/snapshot';
 import { RULE_NAME } from '../engine/improvRules';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
-import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Component, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { theoryForDrill, useTheoryHelp } from './TheoryHelp';
 import { drillTakeMs } from './takeClock';
 import { bassTuningOf, type Settings } from '../storage/progress';
@@ -491,6 +492,26 @@ export interface DrillsProps {
   pieceLevels?: Map<string, string> | null;
 }
 
+/** The run header's details line ("I–IV–I6/4–V7–I · root on top · HT"): each part keeps together and moves to the next
+ *  line whole (2026-12-11 screenshot review: at 320 px the chord chain broke inside itself and, in Hebrew, its pieces
+ *  changed sides); a part wider than the line still wraps inside itself (studio-screens.css .st-part). */
+function RunSub({ text }: { text: string }) {
+  const parts = text.split(' · ');
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          <span className="st-part">
+            {/[֐-׿]/.test(p) ? <BidiText text={p} /> : <bdi dir="ltr">{p}</bdi>}
+            {i < parts.length - 1 && ' ·'}
+          </span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 /** Owner 2026-12-10 (jump between axes): the small text button on a By key session ("All 12 keys" → By topic) and on a
  *  By topic session ("Only in G major" → By key); `can`: the take has a place on the other axis. `label` is the full
  *  meaning (tooltip, screen reader); `short(t)` the button's own words (design review 2026-12-10: an unlabelled squiggle
@@ -795,10 +816,10 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       <button className="icon-btn" onClick={back} aria-label="Back">
         <Icon k="back" />
       </button>
-      <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title"><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub">{/[֐-׿]/.test(title.slice(title.indexOf(' · ') + 3)) ? <BidiText text={title.slice(title.indexOf(' · ') + 3)} /> : <bdi dir="ltr">{title.slice(title.indexOf(' · ') + 3)}</bdi>}</small></>) : view.k === 'run' && typeof title === 'string' ? (
+      <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title fit-title" data-title-len={titleLen(title.slice(0, title.indexOf(' · ')), RUN_TITLE_STEPS)}><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub"><RunSub text={title.slice(title.indexOf(' · ') + 3)} /></small></>) : view.k === 'run' && typeof title === 'string' ? (
         // one-screen fit: a run title with no subtitle is clamped to two lines too (the h1 is a flex column in the studio
         // look, so the h1's own line clamp never held — k-sharm-41's four-line name took 129 px at 320×720)
-        <span className="st-title"><BidiText text={title} /></span>
+        <span className="st-title fit-title" data-title-len={titleLen(title, RUN_TITLE_STEPS)}><BidiText text={title} /></span>
       ) : typeof title === 'string' ? <BidiText text={title} /> : title}</h1>
       {spark}
       {/* L-147 (acceptance 2026-12-08): reading mode at the top of a practice run, as in lessons and games */}
