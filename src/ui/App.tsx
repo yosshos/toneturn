@@ -220,7 +220,7 @@ import type { SheetData, SheetWhich } from './Workout';
 import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixTierOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
 import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
 import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
-import { axesOf, noteCover, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
+import { axesOf, daTiltLine, noteCover, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
 import { weekStripOf } from '../engine/weekStrip';
 import { WeekStrip } from './WeekStrip';
 import { logAreaDay, readAreaLog, readDayCtx, saveDayCtx, waitAsked, setWaitAsked, noteStepInWorkout, type DayCtx } from './workoutLog';
@@ -3840,7 +3840,8 @@ export function App() {
     if (daOn(s, course.id) && !tmpl) {
       try {
         const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ...(pieceLinks.length ? { pieceLinks } : {}), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}) });
-        if (da) return { blocks: withTeacher(da.blocks, teacherTp), reason: null, da };
+        // owner 2026-12-11: an accepted coach tilt is this week's one reason line (the change and its measured fact)
+        if (da) return { blocks: withTeacher(da.blocks, teacherTp), reason: da.tilt ? daTiltLine(da.tilt) : null, da };
       } catch (e) {
         console.warn('daily plan: falling back to the classic workout', e);
       }

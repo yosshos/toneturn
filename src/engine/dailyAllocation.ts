@@ -7,6 +7,7 @@
 import type { CourseId } from './courses';
 import { reviewMinutes, warmMinutes } from './workout2';
 import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } from './drills/select';
+import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 
 // ---------------------------------------------------------------- courses and style groups (DA §3.3)
 
@@ -221,6 +222,68 @@ export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = 
     .filter((a) => a.share > 0);
 }
 
+// ---------------------------------------------------------------- the coach's tilt in the new plan (aiTilt.ts)
+
+type TiltArea = 'improv' | 'technique';
+/**
+ * The coach's accepted weekly tilt as the new plan reads it (owner 2026-12-11; was out of scope in BUILD-DA-SLICE-1).
+ * The classic tilt moves the improvisation share of the drills + improvisation time by ±5 / ±10 points (aiTilt.ts,
+ * TILT_STEP / TILT_MAX); here the same: `area` gains `points` of the Technique + Improvisation time, `from` gives them.
+ * `share` = the gaining area's part of that pair before → after (%, from the areas' base shares). `minutes` = what
+ * today's allocation actually moved (0 when the giving area is not planned today or is at its floor). `reason` = the
+ * measured fact the learner accepted (when it was kept with the answer).
+ */
+export interface DaTilt {
+  area: TiltArea;
+  from: TiltArea;
+  points: number;
+  share: { before: number; after: number };
+  minutes: number;
+  reason: { en: string; he: string } | null;
+}
+/**
+ * The tilt over the course's areas (pure): null without a tilt or without both areas (classical piano has no
+ * Improvisation area), else the pair's shares before → after. `frac` is what `allocate` moves (≤ TILT_MAX).
+ */
+export function daTiltPlan(axes: readonly Pick<AxisDef, 'id' | 'share'>[], tilt: number, reason: { en: string; he: string } | null = null): { gain: TiltArea; give: TiltArea; frac: number; tilt: Omit<DaTilt, 'minutes'> } | null {
+  const t = Number.isFinite(tilt) ? Math.max(-TILT_MAX, Math.min(TILT_MAX, tilt)) : 0;
+  const imp = axes.find((a) => a.id === 'improv' && a.share > 0);
+  const tech = axes.find((a) => a.id === 'technique' && a.share > 0);
+  if (!t || !imp || !tech) return null;
+  const gain: TiltArea = t > 0 ? 'improv' : 'technique';
+  const give: TiltArea = t > 0 ? 'technique' : 'improv';
+  const base = (100 * (gain === 'improv' ? imp.share : tech.share)) / (imp.share + tech.share);
+  const frac = Math.abs(t);
+  const points = Math.round(frac * 100);
+  return { gain, give, frac, tilt: { area: gain, from: give, points, share: { before: Math.round(base), after: Math.round(Math.min(100, base + points)) }, reason } };
+}
+/**
+ * The tilt the new plan uses today: this ISO week's accepted answer only (aiTilt.activeTilt — a tilt expires with its
+ * week; a declined or a last week's answer is 0), with the measured reason the learner accepted.
+ */
+export function daTiltOf(a: TiltAnswer | null | undefined, today: string): { tilt: number; reason: { en: string; he: string } | null } {
+  const tilt = activeTilt(a, today);
+  return { tilt, reason: tilt && a?.reasons?.length ? a.reasons[0] : null };
+}
+const TILT_NAME: Record<TiltArea, string> = { improv: 'Improvisation', technique: 'Technique' };
+/** The suggestion's line (Today / Insights card): the gaining area's part of the Technique + Improvisation time. Area
+ *  names stay English (in an isolate in Hebrew). */
+export function daTiltShareLine(t: Pick<DaTilt, 'area' | 'share'>): { en: string; he: string } {
+  const n = TILT_NAME[t.area];
+  return {
+    en: `This week: ${n} ${t.share.before}% → ${t.share.after}% of the Technique and Improvisation time`,
+    he: `השבוע: ⁨${n}⁩ ⁦${t.share.before}% → ${t.share.after}%⁩ מזמן ה־\u2068Technique\u2069 וה־\u2068Improvisation\u2069`,
+  };
+}
+/** The plan card's reason line for an accepted tilt: the change today, then the measured fact behind it. */
+export function daTiltLine(t: DaTilt): { en: string; he: string } {
+  const n = TILT_NAME[t.area];
+  const en = `The coach's suggestion this week: ${n} +${t.points} points${t.minutes > 0 ? ` (+${t.minutes} min today)` : ''}.${t.reason ? ` ${t.reason.en}` : ''}`;
+  // Hebrew: no plus signs or brackets around the numbers (they flip in a right-to-left line)
+  const he = `הצעת המאמן לשבוע: \u2068${n}\u2069 מקבל עוד ${t.points} נקודות${t.minutes > 0 ? (t.minutes === 1 ? ', דקה נוספת היום' : `, עוד ${t.minutes} דק׳ היום`) : ''}.${t.reason ? ` ${t.reason.he}` : ''}`;
+  return { en, he };
+}
+
 // ---------------------------------------------------------------- the game-block rule (DA §4.2 rule 8)
 
 /**
@@ -349,6 +412,9 @@ export interface AllocInput {
    * set by the caller); when it is left out, a fixed 2-minute line in the day's fixed cost.
    */
   vocalWarm?: boolean;
+  /** The coach's accepted tilt this week (daTiltPlan): `gain` takes `frac` of the gain + give minutes from `give`, the
+   *  giving area keeping its floor. */
+  tilt?: { gain: string; give: string; frac: number } | null;
 }
 export interface Allocation {
   T: number;
@@ -360,6 +426,8 @@ export interface Allocation {
   segments: { axis: string; minutes: number }[];
   /** Coverable areas that did not fit today (the rotation gives them a later day). */
   waiting: string[];
+  /** Minutes the coach's tilt moved today (0: none). */
+  tilted: number;
 }
 export const DOSE_MIN = { time: 4, touch: 3 } as const;
 export const CONCEPT_MIN = 2;
@@ -446,6 +514,22 @@ export function allocate(inp: AllocInput): Allocation {
       mins.set(wAxis, mins.get(wAxis)! - w);
     }
   } else if (line && warmFirst) warm = { axis: warmFirst, minutes: line };
+  // the coach's accepted tilt (owner 2026-12-11): the gaining area takes `frac` of the pair's minutes today, the giving
+  // area keeps its floor; both must be planned today (a waiting area is never pulled in by the tilt)
+  let tilted = 0;
+  if (inp.tilt && inp.tilt.frac > 0) {
+    const g = mins.get(inp.tilt.gain);
+    const v = mins.get(inp.tilt.give);
+    const giver = planned.find((a) => a.id === inp.tilt!.give);
+    if (g !== undefined && v !== undefined && giver) {
+      const m = Math.max(0, Math.min(roundUp(Math.min(TILT_MAX, inp.tilt.frac) * (g + v)), v - giver.floor));
+      if (m > 0) {
+        mins.set(inp.tilt.gain, g + m);
+        mins.set(inp.tilt.give, v - m);
+        tilted = m;
+      }
+    }
+  }
   const segments = planned.map((a) => ({ axis: a.id, minutes: mins.get(a.id)! })).filter((s) => s.minutes > 0);
   const total = segments.reduce((s, x) => s + x.minutes, 0) + rv + concept + time + touch + (warm?.minutes ?? 0);
   // whole minutes always sum to T: a remainder goes to the largest segment
@@ -453,7 +537,7 @@ export function allocate(inp: AllocInput): Allocation {
     const big = segments.reduce((bi, s, i) => (s.minutes > segments[bi].minutes ? i : bi), 0);
     segments[big] = { ...segments[big], minutes: Math.max(1, segments[big].minutes + (T - total)) };
   }
-  return { T, review: rv, concept, doses: { time, touch }, warm, segments, waiting: cov.filter((a) => !mins.has(a.id)).map((a) => a.id) };
+  return { T, review: rv, concept, doses: { time, touch }, warm, segments, waiting: cov.filter((a) => !mins.has(a.id)).map((a) => a.id), tilted };
 }
 
 // ---------------------------------------------------------------- the session order (DA §1, §4.2 rule 3)

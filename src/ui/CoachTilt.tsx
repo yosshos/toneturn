@@ -1,6 +1,7 @@
 // The coach's weekly tilt and style taster suggestion (BUILD-PLAN-2026-11 phase 8; SPEC-RBI-ROTATION §7;
 // SPEC-STYLE-FOCUS §9.2). Computed on the device from the measured profile (aiTilt.ts); the player accepts or declines,
-// and only an accepted tilt changes the daily plan (workout2 SuggestInput.tilt). A card on the Insights page, beside
+// and only an accepted tilt changes the daily plan (classic: workout2 SuggestInput.tilt; the new daily plan:
+// dailyAllocation tiltAxes, the Technique / Improvisation shares for that ISO week, owner 2026-12-11). A card on the Insights page, beside
 // the weekly summary, and (SPEC-WEEK-PLAN-TILT §2) on Today under the workout card while this week's proposal is
 // unanswered — never inside an exercise, never a toast.
 
@@ -17,6 +18,10 @@ import { loadSnapshots } from '../storage/snapshots';
 import { setWeeklyExtra } from '../cloud/ai';
 import { matrixTierOf } from './todayTech';
 import { drillSettingsOf } from './drillSettings';
+import { daOn } from './dailyPlan';
+import { BidiText } from './BidiText';
+import { axesOf, daTiltPlan, daTiltShareLine, styleGroupOf } from '../engine/dailyAllocation';
+import { focusOf } from '../engine/styleFocus';
 import '../progress-time.css';
 
 type Lang = 'he' | 'en';
@@ -34,6 +39,19 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
   const nudge = useMemo(() => tasterNudge(s, course, today, weak), [s.styleTaste, s.styleFocus, course, today, weak]); // eslint-disable-line react-hooks/exhaustive-deps
   const tier = useMemo(() => (course === 'keys' || course === 'guitar' || course === 'bass' ? matrixTierOf(s, drillSettingsOf(s), {}, starts) : 2), [course, s.courseStart, starts]); // eslint-disable-line react-hooks/exhaustive-deps
   const base = 1 - (tier <= 1 ? DAY_SHARES.techBeginner : DAY_SHARES.tech);
+  // owner 2026-12-11: on the new daily plan the tilt moves the Technique / Improvisation time (dailyAllocation
+  // daTiltPlan / allocate); the card speaks of that pair's shares. A course style without both areas (classical piano) has nothing to tilt.
+  const da = daOn(s, course);
+  const daAxes = useMemo(() => {
+    if (!da) return null;
+    const f = focusOf(s, course);
+    return axesOf(course, styleGroupOf(f.main), (f.also ?? []).map(styleGroupOf)).filter((a) => !a.dose);
+  }, [da, course, s.styleFocus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const daLine = (improv: number): string | null => {
+    const t = daAxes ? daTiltPlan(daAxes, improv) : null;
+    return t ? daTiltShareLine(t.tilt)[lang] : null;
+  };
+  const lineOf = (improv: number): string | null => (da ? daLine(improv) : tiltLine({ improv }, base, lang));
   // the weekly summary may word the tilt and the taster (sent only once the server's prompt knows them, AI_TILT_SERVER)
   useEffect(() => {
     if (today_) return; // the Insights card feeds the weekly summary; the Today card only asks
@@ -42,15 +60,20 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
   }, [tilt, nudge, base, today_]);
   const coachTaster = s.styleTaste?.coach;
   const asked = !!coachTaster && coachTaster.course === course && coachTaster.style === nudge?.style;
-  if (today_ && (answered || !tilt)) return null;
-  if (!tilt && !answered && !nudge) return null;
-  const shown = answered ?? (tilt ? { week, improv: tilt.improv, answer: null as null | 'yes' | 'no' } : null);
+  const shown0 = answered ?? (tilt ? { week, improv: tilt.improv, answer: null as null | 'yes' | 'no' } : null);
+  // nothing the new plan can move (no Technique / Improvisation pair): no tilt to offer
+  const shownLine = shown0 ? lineOf(shown0.improv) : null;
+  const shown = shownLine ? shown0 : null;
+  // the points the plan moves this week
+  const ptsNow = Math.round(Math.abs(activeTilt(answered, today) * 100));
+  if (today_ && (answered || !tilt || !shown)) return null;
+  if (!shown && !nudge) return null;
   return (
     <section className={`set-card coach-tilt ${today_ ? 'today' : ''}`} data-coach-tilt={shown ? (shown.answer ?? 'open') : 'taster'} data-coach-tilt-today={today_ ? '1' : undefined}>
       <h2>{he ? 'הצעת המאמן לשבוע' : "The coach's suggestion for the week"}</h2>
       {shown && (
         <div className="ct-tilt" data-tilt={Math.round(shown.improv * 100)}>
-          <p className="ct-line">{tiltLine(shown, base, lang)}</p>
+          <p className="ct-line" dir="auto">{shownLine && <BidiText text={shownLine} />}</p>
           {tilt && tilt.reasons.length > 0 && !answered && (
             <ul className="ct-reasons">
               {tilt.reasons.map((r) => (
@@ -60,7 +83,7 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
           )}
           {!answered ? (
             <div className="ct-actions">
-              <button type="button" className="btn primary small" onClick={() => onSettings({ aiTilt: { week, improv: shown.improv, answer: 'yes' } })} data-tilt-accept="1">
+              <button type="button" className="btn primary small" onClick={() => onSettings({ aiTilt: { week, improv: shown.improv, answer: 'yes', ...(tilt?.reasons.length ? { reasons: tilt.reasons } : {}) } })} data-tilt-accept="1">
                 {he ? 'לקבל' : 'Accept'}
               </button>
               <button type="button" className="btn ghost small" onClick={() => onSettings({ aiTilt: { week, improv: shown.improv, answer: 'no' } })} data-tilt-decline="1">
@@ -69,7 +92,7 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
             </div>
           ) : (
             <p className="field-hint" data-tilt-answer={answered.answer}>
-              {answered.answer === 'yes' ? (he ? `התוכנית היומית של השבוע כבר כוללת את זה (${Math.round(activeTilt(answered, today) * 100)} נקודות).` : `This week's daily plan already includes it (${Math.round(activeTilt(answered, today) * 100)} points).`) : he ? 'התוכנית היומית נשארת כמו שהיא השבוע.' : 'The daily plan stays as it is this week.'}{' '}
+              {answered.answer === 'yes' ? (he ? `התוכנית היומית של השבוע כבר כוללת את זה (${ptsNow} נקודות).` : `This week's daily plan already includes it (${ptsNow} points).`) : he ? 'התוכנית היומית נשארת כמו שהיא השבוע.' : 'The daily plan stays as it is this week.'}{' '}
               <button type="button" className="link" onClick={() => onSettings({ aiTilt: { ...answered, answer: answered.answer === 'yes' ? 'no' : 'yes' } })} data-tilt-toggle="1">
                 {answered.answer === 'yes' ? (he ? 'לבטל' : 'Undo') : he ? 'בכל זאת לקבל' : 'Accept after all'}
               </button>
