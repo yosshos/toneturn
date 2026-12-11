@@ -312,7 +312,7 @@ export function EncoreRun({
       {/* Studio look: the next key and its finger (small), when the phrase shows fingering on the piano. */}
       {!res && stage !== 'free' && ds.showFingering && (inst ?? 'piano') === 'piano' && hasFingering(takeDrill) && <FingerKeys drill={takeDrill} beat={beat} lang={lang} />}
       {!res && stage && (
-        <p className="drill-stage enc-stage" data-rubato-stage={stage}>
+        <p className="drill-stage enc-run-stage" data-rubato-stage={stage}>
           <b>{stage === 'free' ? (he ? 'בלי קצב — הצלילים בלבד' : 'Free time — the notes only') : he ? 'ברבעים, ♩60' : 'Quarters at ♩60'}</b>
           <button
             className="link"

@@ -157,8 +157,10 @@ button.enc-card, button.enc-card-soft { cursor: pointer; width: 100%; }
 /* run */
 .enc-run { display: flex; flex-direction: column; gap: 4px; }
 .enc-screen[data-encore='run'] { gap: 4px; }
-.enc-run .enc-stage { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; font-size: 0.85rem; }
-.enc-run .enc-stage b { font-size: 0.9rem; }
+/* enc-run-stage, not enc-stage: that is the 28 px rank chip (bits.tsx), whose fixed height let "Skip to tempo" wrap out of
+   the line onto the take's hint, unclickable at 320 px (e2e encore, 2026-12-11) */
+.enc-run .enc-run-stage { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; margin: 0; font-size: 0.85rem; }
+.enc-run .enc-run-stage b { font-size: 0.9rem; }
 .enc-run .tab-pager { margin: 0; }
 .enc-run-head { display: flex; align-items: center; gap: 6px; }
 .enc-key { font-family: var(--display); font-weight: 400; }
