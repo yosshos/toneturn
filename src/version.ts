@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.200.1',
+    date: '2026-12-11',
+    en: ['Your course goal is back, on Progress', 'Encore runs fit a small phone and Skip to tempo works there', 'Hebrew screens keep MIDI and chord names in the right order'],
+    he: ['היעד שלך בקורס חזר, במסך ההתקדמות', 'מסך ההרצה ב־Encore מתאים לטלפון קטן, והכפתור לדילוג לטמפו עובד', 'במסכים בעברית MIDI ושמות אקורדים מוצגים בסדר הנכון'],
+  },
+  {
     version: '0.200.0',
     date: '2026-12-11',
     en: ['Exercise and game buttons share one clean take-button look', 'Your own tempo is never locked', 'Every missed take says what was measured and what the aim was', 'A span missed twice at its slowest tempo gets one untimed pass', 'Identical material counts as one pass'],
