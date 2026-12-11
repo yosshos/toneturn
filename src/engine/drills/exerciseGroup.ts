@@ -294,7 +294,7 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
  */
 export function ownListTake(chal: ListChal, o: { drill: Drill; ask: number; steps: number; target: number; cap?: number; st?: ItemState; now: number; pace?: number; measuring?: boolean }): { chal: ListChal; plan: OwnPlan } {
   const coachChal = !!chal.pending && chal.pending.itemId === o.drill.itemId;
-  const plan = ownResolve({ coach: o.ask, steps: o.steps, target: o.target, cap: o.cap, plain: !coachChal, measuring: o.measuring });
+  const plan = ownResolve({ coach: o.ask, steps: o.steps, target: o.target, cap: o.cap, plain: !coachChal, measuring: o.measuring, hold: 'challenge' });
   if (plan.kind !== 'fast') return { chal, plan };
   const ep = drillOwnEp(o.drill, { module: 'list', base: o.ask, bpm: plan.bpm, target: o.target, st: o.st, now: o.now, pace: o.pace });
   return { chal: { ...chal, pending: { itemId: o.drill.itemId, bpm: plan.bpm, back: o.ask, ep } }, plan };

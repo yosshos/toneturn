@@ -11,7 +11,7 @@ import { analyzeGuitarTake } from '../engine/drills/guitarAnalyze';
 import { analyzeDrumTake, drumWindow, type DrumTakeHit } from '../engine/drills/drumAnalyze';
 import { isDrumDrill, isGuitarDrill } from '../engine/drills/events';
 
-type Pattern = 'clean' | 'near' | 'mixed' | 'weak' | 'as';
+type Pattern = 'clean' | 'near' | 'mixed' | 'weak' | 'as' | 'loudNote' | 'loud';
 /** DEV ONLY (SPEC-DIAGNOSTIC-FEEDBACK smoke tests): with `__fakeTake = 'as'`, the take plays `__fakeAs` (a spec patch:
  *  `{ motion: 'contrary' }`) cleanly, in the take's note value — another known task, graded against the drill. */
 const fakeAs = (): Partial<DrillSpec> | null => (import.meta.env.DEV && typeof window !== 'undefined' ? ((window as unknown as { __fakeAs?: Partial<DrillSpec> }).__fakeAs ?? null) : null);
@@ -35,7 +35,7 @@ export const fakeLiveOn = (): number | null => {
 
 export function fakeTake(drill: Drill, bpm: number, cal: DrillCalibration, pattern: Pattern): { m: TakeMetrics; played: PlayedNote[]; /** Drums: the hits (for a live replay). */ hits?: DrumTakeHit[] } {
   const off = (i: number): { skip?: boolean; dPitch?: number; dt?: number } => {
-    if (pattern === 'clean') return { dt: ((i * 7) % 5) - 2 };
+    if (pattern === 'clean' || pattern === 'loudNote' || pattern === 'loud') return { dt: ((i * 7) % 5) - 2 };
     if (pattern === 'near') return i % 12 === 7 ? { dPitch: 1 } : { dt: ((i * 7) % 5) - 2 };
     if (pattern === 'weak') return i % 5 === 0 ? { dt: 10 } : i % 5 === 1 ? { dPitch: 2 } : { skip: true };
     if (i % 9 === 5) return { skip: true };
@@ -89,8 +89,12 @@ export function fakeTake(drill: Drill, bpm: number, cal: DrillCalibration, patte
     // 'clean' holds each note to just before the next (5 ms): a 40 ms early release read as "silence before the shifts"
     // on the bass shift items (shiftGap 40 / 60 ms). The other patterns keep the looser release.
     const durMs = (n.dur * 60000) / bpm;
-    const len = pattern === 'clean' ? Math.max(durMs * 0.85, durMs - 5) : Math.max(80, durMs - 40);
-    played.push({ pitch: n.pitch + (o.dPitch ?? 0), on, off: on + len, vel: 70 + ((i * 13) % 30) });
+    const len = pattern === 'clean' || pattern === 'loudNote' || pattern === 'loud' ? Math.max(durMs * 0.85, durMs - 5) : Math.max(80, durMs - 40);
+    // 'loudNote' (owner 2026-12-11 screenshots): p everywhere, the third note's pitch class 24 % louder every time;
+    // 'loud': every note forte
+    const third = drill.notes[Math.min(2, drill.notes.length - 1)];
+    const vel = pattern === 'loudNote' ? (((n.pitch - third.pitch) % 12 === 0 && n.hand === third.hand) ? 62 : 50 + ((i * 3) % 3)) : pattern === 'loud' ? 96 + ((i * 5) % 9) : 70 + ((i * 13) % 30);
+    played.push({ pitch: n.pitch + (o.dPitch ?? 0), on, off: on + len, vel });
   });
   return { m: isGuitarDrill(drill) ? analyzeGuitarTake(drill, bpm, played, cal) : analyzeTake(drill, bpm, played, cal), played };
 }

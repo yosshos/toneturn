@@ -1,0 +1,85 @@
+// Owner rule 2026-12-11 (a dynamics scale said "not yet" twice and named nothing): every verdict that is not a pass names
+// what was measured and what it should have been, in one short line — ONE function for every coach, list run and
+// screen (memory: diagnostic-feedback, compact-questions-feedback). The grader (analyze.ts, touch.ts) puts the measure in
+// `why` and its target in `whyAim`; the staff's first-fault line (takeSpots `mistake`) and the octave line carry both in
+// their own words ("Bar 3: G♭ instead of G"). Pure.
+
+import type { TakeMetrics } from '../drills/types';
+
+type T2 = { en: string; he: string };
+
+export interface MissWhy extends T2 {
+  /** What was measured (a number, a note, a level). */
+  got: T2;
+  /** What it should have been; null only when the grader gave no target (the principle sweep fails on it). */
+  aim: T2 | null;
+  /** Where the line came from (the order below). */
+  src: 'drift' | 'octave' | 'spot' | 'notes' | 'stops' | 'factor' | 'timing' | 'none';
+}
+
+const strip = (s: string): string => s.trim().replace(/[.]$/, '');
+const T = (x: T2): T2 => ({ en: strip(x.en), he: strip(x.he) });
+const withAim = (got: T2, aim: T2): T2 => ({ en: `${got.en}; aim ${aim.en}`, he: `${got.he}; יעד: ${aim.he}` });
+/** The analysis lines that already say the target in their own words (the staff's first fault, an octave). */
+const SAYS_TARGET = /instead of|missing|an octave|octaves?\b|במקום|חסר|אוקטבה/i;
+
+/**
+ * The one diagnosis of a take that did not pass (`clean`): the single most useful fault, measured against its target.
+ * Order (the coaches' own, L-127 / L-143): a run-away from the click when that is all, the octave, the staff's first
+ * fault, the note counts, stops, the grader's worst factor with its aim, the timing spread. Lines end without a full stop
+ * (callers join them).
+ */
+export function missWhy(m: TakeMetrics): MissWhy {
+  const n = m.perNote?.length ?? 0;
+  const aimOf = (): T2 | null => m.whyAim ?? null;
+  const factor = (): MissWhy | null => {
+    const w = m.why ? T(m.why) : null;
+    if (!w || !w.en || /^(Almost|Clean)\b/.test(w.en)) return null;
+    const a = aimOf();
+    if (a) return { ...withAim(w, a), got: w, aim: a, src: 'factor' };
+    if (SAYS_TARGET.test(w.en)) return { ...w, got: w, aim: { en: 'as written', he: 'כמו שכתוב' }, src: 'factor' };
+    return null;
+  };
+  // a take that ran away from the click (and nothing else)
+  if (m.drift?.only && m.why) {
+    const w = T(m.why);
+    const a = aimOf() ?? (m.sdLim ? { en: `within ${Math.round(m.sdLim)} ms`, he: `עד ${Math.round(m.sdLim)} ms` } : null);
+    return a ? { ...withAim(w, a), got: w, aim: a, src: 'drift' } : { ...w, got: w, aim: null, src: 'drift' };
+  }
+  // the right notes in another octave
+  if (m.octave) {
+    const w = T(m.octave.line);
+    return { ...w, got: w, aim: { en: 'the written octave', he: 'האוקטבה הכתובה' }, src: 'octave' };
+  }
+  // the staff's first fault: where and what against what ("Bar 3: G♭ instead of G", "Bar 2: E late")
+  if (m.mistake) {
+    const w = T(m.mistake);
+    return { ...w, got: w, aim: { en: 'the written note, on the beat', he: 'הצליל הכתוב, על הפעמה' }, src: 'spot' };
+  }
+  const bad = (m.wrong ?? 0) + (m.missing ?? 0);
+  if (bad > 0) {
+    const f = factor();
+    // a grader line that names the notes themselves (a voice that did not hold, a rule card) says more than a count
+    if (f && f.src === 'factor' && !/\bwrong\b.*\bmissing\b/.test(f.got.en)) return f;
+    // (a take with no per-note list — a summary only — says its counts)
+    const counted = n >= bad && n > 0;
+    const got: T2 = counted ? { en: `${n - bad} of ${n} notes right`, he: `${n - bad} מתוך ${n} צלילים נכונים` } : { en: `${m.wrong ?? 0} wrong, ${m.missing ?? 0} missing`, he: `${m.wrong ?? 0} שגויים, ${m.missing ?? 0} חסרים` };
+    const aim: T2 = counted ? { en: `all ${n}`, he: `כל ה־${n}` } : { en: 'none', he: 'אפס' };
+    return { ...withAim(got, aim), got, aim, src: 'notes' };
+  }
+  if ((m.hesitations ?? 0) > 0 && !(m.why && aimOf() && !/hesitation|היסוס/.test(m.why.en))) {
+    const h = m.hesitations!;
+    const got: T2 = { en: h === 1 ? 'One stop' : `${h} stops`, he: h === 1 ? 'עצירה אחת' : `${h} עצירות` };
+    const aim: T2 = { en: 'none', he: 'בלי' };
+    return { ...withAim(got, aim), got, aim, src: 'stops' };
+  }
+  const f = factor();
+  if (f) return f;
+  if (m.timingSD !== null && m.timingSD !== undefined && m.sdLim) {
+    const got: T2 = { en: `Timing spread ${Math.round(m.timingSD)} ms`, he: `פיזור תזמון ${Math.round(m.timingSD)} ms` };
+    const aim: T2 = { en: `under ${Math.round(m.sdLim)} ms`, he: `מתחת ל־${Math.round(m.sdLim)} ms` };
+    return { ...withAim(got, aim), got, aim, src: 'timing' };
+  }
+  const w = m.why ? T(m.why) : { en: 'Not measured', he: 'לא נמדד' };
+  return { ...w, got: w, aim: null, src: 'none' };
+}

@@ -113,7 +113,7 @@ describe('G3: notes and places, never a finger per take', () => {
     const m = analyzeTake(d, 70, take(d, 70, { vel: (n) => (n.pitch % 12 === 5 ? 54 : 72) }), CAL);
     const l = line(m, 'finger')!;
     expect(l.ok).toBe(false);
-    expect(l.text.en).toMatch(/^F soft every time/);
+    expect(l.text.en).toMatch(/^F \d+% softer every time/);
     expect(l.text.he).toContain('ה־F חלש');
     expect(l.text.en).not.toMatch(/finger/i);
     expect(m.touch!.marks.filter((x) => x.mark === 'soft').length).toBeGreaterThanOrEqual(3);
@@ -341,7 +341,7 @@ describe('G1: written dynamics in pieces', () => {
     const m = analyzeTake(d, 80, take(d, 80, { vel: (n) => (n.dynMark === 'p' ? 100 : 104 - n.beat) }), CAL);
     const z = line(m, 'zones')!;
     expect(z.ok).toBe(false);
-    expect(z.text.en).toMatch(/^Bar \d+: the \w+ was not (softer|louder) than the \w+ before it$/);
+    expect(z.text.en).toMatch(/^Bar \d+: the \w+ was not (softer|louder) than the \w+ before it( \(step -?\d+\))?$/);
     expect(line(m, 'hair')!.ok).toBe(false);
     expect(m.verdict).not.toBe('not');
   });

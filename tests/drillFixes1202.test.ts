@@ -137,11 +137,11 @@ describe('18 — two voices in one hand at ♩50: the miss line names what faile
     expect(missLine(m).en).toMatch(/let go early/);
     expect(missLine(m).en).not.toMatch(/time wavered/);
   });
-  it('a take that really missed on time still reads "The time wavered"', () => {
+  it('a take that really missed on time names the timing measured and its limit (owner rule 2026-12-11)', () => {
     const shaky = played(1).map((p, i) => ({ ...p, on: p.on + (i % 2 ? 70 : -70) }));
     const m = analyzeTake(d, 50, shaky);
     expect(m.verdict).not.toBe('clean');
-    expect(missLine(m).en).toBe('The time wavered');
+    expect(missLine(m).en).toMatch(/\d+(\.\d+)? ?(ms|%).*; aim (under|within) \d+ ?(ms|%)/);
   });
   it('slow tempi: the onset SD limit is a share of the interval, not a fixed 30 ms', () => {
     const q = byId('scales:scale:0:R:o1');

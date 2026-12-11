@@ -110,6 +110,8 @@ interface Factor {
   sev: number;
   en: string;
   he: string;
+  /** Owner rule 2026-12-11: what it should have been (missWhy). */
+  aim?: { en: string; he: string };
 }
 
 /**
@@ -153,22 +155,22 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
   const bad = steps.filter((s) => !s.cls.ok);
   if (bad.length || extra) {
     const line = bad.length ? stepLine(bad[0], g)! : { en: `${extra} extra note${extra === 1 ? '' : 's'}`, he: `${extra} צלילים מיותרים` };
-    F.push({ sev: 1 + ((bad.length + extra / 4) / Math.max(1, n)) * 20, ...line });
+    F.push({ sev: 1 + ((bad.length + extra / 4) / Math.max(1, n)) * 20, ...line, aim: { en: 'the written voicing', he: 'הקול הכתוב' } });
   }
   // The worst change (motion, a dropped common tone, 7 → 3), then a start off the written voicing.
   const lead = steps.filter((s) => s.cls.ok && s.verdict !== 'clean').sort((a, b) => (a.verdict === 'not' ? 0 : 1) - (b.verdict === 'not' ? 0 : 1) || (b.excess ?? 0) - (a.excess ?? 0))[0];
   if (lead) {
     const line = stepLine(lead, g);
-    if (line) F.push({ sev: lead.verdict === 'not' ? 2.2 : 1.3, ...line });
+    if (line) F.push({ sev: lead.verdict === 'not' ? 2.2 : 1.3, ...line, aim: { en: 'the nearest voicing', he: 'הקול הקרוב' } });
   }
   if (timingSD !== null)
-    F.push({ sev: timingSD / th.sd, en: `Timing unsteady (SD ${Math.round(timingSD)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(timingSD)} ms)` });
-  if (worst !== null && worst > 2.5 * th.sd) F.push({ sev: worst / (2.5 * th.sd), en: `One chord far off the beat (${Math.round(worst)} ms)`, he: `אקורד אחד רחוק מהפעמה (${Math.round(worst)} ms)` });
+    F.push({ sev: timingSD / th.sd, en: `Timing unsteady (SD ${Math.round(timingSD)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(timingSD)} ms)`, aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } });
+  if (worst !== null && worst > 2.5 * th.sd) F.push({ sev: worst / (2.5 * th.sd), en: `One chord far off the beat (${Math.round(worst)} ms)`, he: `אקורד אחד רחוק מהפעמה (${Math.round(worst)} ms)`, aim: { en: `under ${Math.round(2.5 * th.sd)} ms`, he: `מתחת ל־${Math.round(2.5 * th.sd)} ms` } });
   // Two hands and held tones: a chord's struck notes together within 40 ms.
   // Shared-hands voicings (Siskind): two hands, five to seven notes, the bass may come first ("not simultaneous" [PSJP-B]).
   const spreadLim = g.type === 'shared' ? 60 : 40;
-  if (chordSpread !== null) F.push({ sev: chordSpread / spreadLim, en: `Chord notes not together (${Math.round(chordSpread)} ms)`, he: `צלילי האקורד לא יחד (${Math.round(chordSpread)} ms)` });
-  if (hesitations > 0) F.push({ sev: hesitations === 1 ? 1.4 : 2, en: `${hesitations} hesitation${hesitations === 1 ? '' : 's'}`, he: `${hesitations} היסוסים` });
+  if (chordSpread !== null) F.push({ sev: chordSpread / spreadLim, en: `Chord notes not together (${Math.round(chordSpread)} ms)`, he: `צלילי האקורד לא יחד (${Math.round(chordSpread)} ms)`, aim: { en: `under ${spreadLim} ms`, he: `מתחת ל־${spreadLim} ms` } });
+  if (hesitations > 0) F.push({ sev: hesitations === 1 ? 1.4 : 2, en: `${hesitations} hesitation${hesitations === 1 ? '' : 's'}`, he: `${hesitations} היסוסים`, aim: { en: 'no stops', he: 'בלי עצירות' } });
 
   const worstF = F.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
   let verdict: Verdict;
@@ -180,9 +182,11 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
       ? rubato
         ? { en: 'Smooth voice leading', he: 'הובלת קולות חלקה' }
         : { en: `Clean at ♩ = ${Math.round(bpm)}`, he: `נקי ב-♩ = ${Math.round(bpm)}` }
-      : worstF && worstF.sev > 1
+      : worstF && worstF.sev > 0
         ? { en: worstF.en, he: worstF.he }
         : { en: 'Almost — one more', he: 'כמעט — עוד אחד' };
+  // owner rule 2026-12-11: the target of the measured line (engine/diagnose/missWhy.ts)
+  const whyAim = verdict !== 'clean' && worstF && worstF.sev > 0 ? worstF.aim : undefined;
 
   // Per written note: right when its chord was right; the played note of that pitch class nearest to it.
   const chordOf = new Map<number, number>();
@@ -225,6 +229,7 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
     perNote,
     verdict,
     why,
+    ...(whyAim ? { whyAim } : {}),
     vl: report,
   };
 }

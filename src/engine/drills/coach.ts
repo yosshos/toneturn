@@ -7,13 +7,14 @@
 import { tempoMark } from './isoLatin';
 import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
+import { missWhy } from '../diagnose/missWhy';
 import { firstSpecDrill, firstSpecDrillWarm, itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
 import { itemPass, ladderStep, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
-import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, type ChalEpisode, type ChalModule, type OwnPlan } from '../challenge';
+import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
@@ -1143,28 +1144,24 @@ export function easyTake(m: TakeMetrics, drill: Drill): boolean {
   return (m.wrong ?? 0) === 0 && (m.hesitations ?? 0) === 0 && m.timingSD <= 0.6 * th.sd && (m.handsAbs === null || m.handsAbs === undefined || m.handsAbs <= 0.6 * th.hands);
 }
 
-/** The analysis lines (analyze.ts factors) that are about the time: these read "the time wavered". */
-const TIMING_WHY = /^(Timing unsteady|One note far off the beat|RH uneven|LH uneven|Uneven notes|Bumps at thumb crossings|Hands not together|Rushed|Dragged|Speeding|Slowing)/;
-
-/** What a missed take missed, in a few words. */
+/** What a missed take missed, in a few words: owner rule 2026-12-11 — the one diagnosis (engine/diagnose/missWhy.ts),
+ *  what was measured and what it should have been (never "Not yet." or "The time wavered" alone). */
 export function missLine(m: TakeMetrics): T2 {
-  // L-143 (owner 2026-12-06): a take that ran away from the click (and nothing else) names the rushing / dragging
-  if (m.drift?.only && m.why) return { he: m.why.he.replace(/\.$/, ''), en: m.why.en.replace(/\.$/, '') };
-  // FIXES-FROM-PRACTICE 13: the right notes in another octave — say that, not "notes missed" (callers add the full stop)
-  if (m.octave) return { he: m.octave.line.he.replace(/\.$/, ''), en: m.octave.line.en.replace(/\.$/, '') };
-  // Owner 2026-12-05: the first fault named where and what (takeSpots.ts), never only a count
-  if (m.mistake) return { he: m.mistake.he.replace(/\.$/, ''), en: m.mistake.en.replace(/\.$/, '') };
-  const n = (m.wrong ?? 0) + (m.missing ?? 0);
-  if (n === 1) return { he: 'פספסת תו אחד', en: 'One note missed' };
-  if (n > 1 && n <= 3) return { he: `פספסת ${n} תווים`, en: `${n} notes missed` };
-  if (n > 3) return { he: 'עוד לא בידיים', en: 'Not in the fingers yet' };
-  if ((m.hesitations ?? 0) > 0) return { he: 'היו עצירות', en: 'A few stops' };
-  // FIXES-FROM-PRACTICE 18 (owner 2026-12-02): "the time wavered" was said for every take that missed on something other
-  // than the notes — held notes let go early, a touch, the dynamics — while his timing was well inside its limits. Only a
-  // timing factor says it; any other factor is named as the analysis found it.
-  const w = m.why?.en ?? '';
-  if (w && !TIMING_WHY.test(w) && !/^(Almost|Clean)\b/.test(w)) return { he: m.why.he, en: w };
-  return { he: 'הקצב לא יציב', en: 'The time wavered' };
+  const d = missWhy(m);
+  return { en: d.en, he: d.he };
+}
+/** A coach line whose head is the bare verdict word ("Not yet." / "Almost.") with the diagnosis in its place (shown,
+ *  said in English, Hebrew shown only — SPEC-DIAGNOSTIC-FEEDBACK §6.1); the rest of the line (what comes next) stays. */
+export function withDiag(l: CoachLine, m: TakeMetrics): CoachLine {
+  const d = missLine(m);
+  const heads = [PHRASES.notYet, PHRASES.almost];
+  const h = heads.find((x) => l.en.startsWith(x.en));
+  const dot = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
+  const en = h ? `${dot(d.en)}${l.en.slice(h.en.length)}` : `${dot(d.en)} ${l.en}`;
+  const he = h && l.he.startsWith(h.he) ? `${dot(d.he)}${l.he.slice(h.he.length)}` : `${dot(d.he)} ${l.he}`;
+  const say = l.say ? (h && l.say[0] === h.en ? [dot(d.en), ...l.say.slice(1)] : [dot(d.en), ...l.say]) : undefined;
+  const sayHe = l.sayHe ? (h && l.sayHe[0] === h.he ? l.sayHe.slice(1) : l.sayHe) : undefined;
+  return { ...l, en, he, ...(say ? { say } : {}), ...(sayHe ? { sayHe } : {}), quietHe: true };
 }
 
 const PRAISE: T2[] = [
@@ -1299,7 +1296,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     }
     // fix list 2026-12-02 item 7: the session's last line is the take's verdict and the summary — never a step forward
     // it will not take ("Faster.", "New step", "Same tempo, now …" announced, then another exercise)
-    if (timeUp) return { state: c, line: summary(fam0, c, clean ? praise : m.verdict === 'almost' ? { he: 'כמעט.', en: 'Almost.' } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` }), end: true };
+    if (timeUp) return { state: c, line: summary(fam0, c, clean ? praise : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` }), end: true };
     // a new key or level that needs its scale first: the lead-in (owner 2026-12-05)
     armLead(fam0, c, items, order);
     const t = coachTake(fam0, c, items, order, freeOk);
@@ -1332,7 +1329,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       return next(leadDone(L.arp));
     }
     L.misses++;
-    const ml = m.verdict === 'almost' ? { he: 'כמעט', en: 'Almost' } : missLine(m);
+    const ml = missLine(m);
     if (frustration('key', { misses: L.misses }).leave) {
       c.lead = undefined;
       c.leadTried = [...(c.leadTried ?? []), tag];
@@ -1934,11 +1931,13 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
   if (!clean && p.tries === 0) {
     const nps0 = m.verdict === 'almost' || noTempoPenalty(m) ? p.nps : dropNps(p.nps, { grade: 'one' });
     mem.pending = { ...p, ...varyTempo(p.drill, nps0, p.play?.per), tries: 1 };
-    return { state, line: line(m.verdict === 'almost' ? 'almost' : 'notYet', 'again', tempoPart(varyTake(mem.pending))), end: false };
+    // owner 2026-12-11 (a "soft and even" scale said "Not yet." twice): the diagnosis in place of the verdict word
+    return { state, line: withDiag(line(m.verdict === 'almost' ? 'almost' : 'notYet', 'again', tempoPart(varyTake(mem.pending))), m), end: false };
   }
   mem.pending = null;
   const next = coachTake(fam0, state, items, order, freeOk);
-  return { state, line: line(clean ? 'nice' : 'notYet', 'backStraight', tempoPart(next)), end: false };
+  const ln = line(clean ? 'nice' : 'notYet', 'backStraight', tempoPart(next));
+  return { state, line: clean ? ln : withDiag(ln, m), end: false };
 }
 
 export function summary(fam0: FamilyDef, c: CoachState, last: T2): CoachLine {
@@ -1992,7 +1991,8 @@ export function coachOwnTake(c: CoachState, t: CoachTake, steps: number, items: 
   const tgt = ownTargetBpm(c, t);
   const target = tgt > 0 ? (tgt * npb) / per : 0;
   const plain = t.stage === null && (t.kind === 'main' || t.kind === 'review') && !t.probe && !t.challenge && !t.follow && !t.warm && !t.variation;
-  const plan = ownResolve({ coach: played, steps, target, plain, measuring: !!t.coldCheck });
+  const hold: OwnHold = t.stage !== null ? 'untimed' : t.warm ? 'warm' : t.probe ? 'probe' : t.challenge || t.follow ? 'challenge' : t.variation ? 'variation' : 'review';
+  const plan = ownResolve({ coach: played, steps, target, plain, measuring: !!t.coldCheck, hold });
   if (plan.kind === 'measure') return { take: { ...t, ownWait: true }, plan };
   if (plan.kind !== 'fast' && plan.kind !== 'slow') return { take: t, plan };
   const nps = (plan.bpm * per) / 60;
@@ -2083,7 +2083,7 @@ function ownAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetri
   if (own.kind === 'slow') {
     // practice at that tempo: logged; the coach holds its ask (no climb from it, no drop, no counter)
     chalOwnLog({ at: now, mod, mat: id, ask: own.ask, bpm: take.bpm, k: 'slow', clean });
-    const ln0 = clean ? { he: 'נקי, בקצב שלכם.', en: 'Clean, at your tempo.' } : m.verdict === 'almost' ? { he: 'כמעט.', en: 'Almost.' } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` };
+    const ln0 = clean ? { he: 'נקי, בקצב שלכם.', en: 'Clean, at your tempo.' } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` };
     // the coach holds its ask while the learner practises slower: every OWN_SLOW_HINT takes in a row on one item the line
     // says how to move on (the choice itself stays the learner's: it changes only on their tap)
     const n = c0.ownSlow?.id === id ? c0.ownSlow.n + 1 : 1;

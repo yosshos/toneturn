@@ -243,7 +243,8 @@ describe('C — a drop is small, capped, and never for 1–2 wrong notes', () =>
     expect(Math.max(mm.wrong, mm.missing)).toBe(2);
     expect(mm.slip).toBe(true);
     expect(rows[k + 1].bpm).toBe(rows[k].bpm);
-    expect(rows[k].line).toMatch(/^Not yet\. Again\.$/);
+    // owner rule 2026-12-11: the measured diagnosis in place of the bare "Not yet."
+    expect(rows[k].line).toMatch(/^(?!Not yet)\S.*\. Again\.$/);
   });
   it('three wrong notes are a miss (the drop)', () => {
     let m: TakeMetrics | null = null;

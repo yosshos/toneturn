@@ -234,7 +234,8 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     const { rows } = run({ tier: 5, root: 4, jazz: true, player: p });
     const i = rows.findIndex((r) => r.click === '13' && r.grade === 'miss');
     expect(i).toBeGreaterThan(0);
-    expect(rows[i].line).toMatch(/Not yet\. The click only on 2 and 4\./);
+    // owner rule 2026-12-11: the measured diagnosis in place of the bare "Not yet."
+    expect(rows[i].line).toMatch(/^(?!Not yet).*\. The click only on 2 and 4\./);
     // one rung back, not tempo
     expect(rows[i + 1]).toMatchObject({ item: rows[i].item, bpm: rows[i].bpm, click: '24' });
     // the third thinned take (THIN_TAKES) done: the next form, the full click

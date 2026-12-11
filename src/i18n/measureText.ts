@@ -58,7 +58,7 @@ export const MT = {
   levelOk: (lvl: string): L => ({ en: `Held ${lvl}`, he: `${lvl} נשמר` }),
   tooLoud: (lvl: string): L => ({ en: `Too loud for ${lvl}`, he: `חזק מדי ל־${lvl}` }),
   tooSoft: (lvl: string): L => ({ en: `Too soft for ${lvl}`, he: `חלש מדי ל־${lvl}` }),
-  creep: (d: number): L => ({ en: `Got louder as you went (+${d})`, he: `התחזקתם לאורך הנגינה (+${d})` }),
+  creep: (d: number): L => ({ en: `Got louder as you went: rose ${d}`, he: `התחזקתם לאורך הנגינה: עלייה של ${d}` }),
   whyLevel: (lvl: string): L => ({ en: `Stay at ${lvl} from the first note to the last, at this tempo too.`, he: `להישאר ב־${lvl} מהצליל הראשון ועד האחרון, גם בטמפו הזה.` }),
   whyCreep: { en: 'Faster is not louder: keep the same touch as the tempo rises.', he: 'מהר יותר זה לא חזק יותר: אותה נגיעה גם כשהטמפו עולה.' },
   // ---- fingers (G3) ----
@@ -72,9 +72,9 @@ export const MT = {
   whyLate: { en: 'Prepare that note over its key before it plays.', he: 'להכין את הצליל מעל הקליד לפני שהוא מתנגן.' },
   whyThumb: { en: 'Prepare the crossing early, land softly and on time.', he: 'להכין את המעבר מוקדם, לנחות בעדינות ובזמן.' },
   // per take, what is observed (owner 2026-11-17: the fingering is a suggestion, so notes and places, not fingers)
-  noteSoft: (h: 'R' | 'L' | null, nm: string, pct: number): L => (h ? { en: `${HAND_EN[h]}: ${nm} soft every time (−${pct}%)`, he: `${HAND_HE[h]}: ה־${nm} חלש בכל פעם (−${pct}%)` } : { en: `${nm} soft every time (−${pct}%)`, he: `ה־${nm} חלש בכל פעם (−${pct}%)` }),
-  noteLoud: (h: 'R' | 'L' | null, nm: string, pct: number): L => (h ? { en: `${HAND_EN[h]}: ${nm} bumps every time (+${pct}%)`, he: `${HAND_HE[h]}: ה־${nm} בולט בכל פעם (+${pct}%)` } : { en: `${nm} bumps every time (+${pct}%)`, he: `ה־${nm} בולט בכל פעם (+${pct}%)` }),
-  noteLate: (h: 'R' | 'L' | null, nm: string, ms: number): L => (h ? { en: `${HAND_EN[h]}: ${nm} late (+${ms} ms)`, he: `${HAND_HE[h]}: ה־${nm} מאחר (+${ms} מ״ש)` } : { en: `${nm} late (+${ms} ms)`, he: `ה־${nm} מאחר (+${ms} מ״ש)` }),
+  noteSoft: (h: 'R' | 'L' | null, nm: string, pct: number): L => (h ? { en: `${HAND_EN[h]}: ${nm} ${pct}% softer every time`, he: `${HAND_HE[h]}: ה־${nm} חלש ב־${pct}% בכל פעם` } : { en: `${nm} ${pct}% softer every time`, he: `ה־${nm} חלש ב־${pct}% בכל פעם` }),
+  noteLoud: (h: 'R' | 'L' | null, nm: string, pct: number): L => (h ? { en: `${HAND_EN[h]}: ${nm} ${pct}% louder every time`, he: `${HAND_HE[h]}: ה־${nm} חזק ב־${pct}% בכל פעם` } : { en: `${nm} ${pct}% louder every time`, he: `ה־${nm} חזק ב־${pct}% בכל פעם` }),
+  noteLate: (h: 'R' | 'L' | null, nm: string, ms: number): L => (h ? { en: `${HAND_EN[h]}: ${nm} ${ms} ms late`, he: `${HAND_HE[h]}: ה־${nm} מאחר ב־${ms} מ״ש` } : { en: `${nm} ${ms} ms late`, he: `ה־${nm} מאחר ב־${ms} מ״ש` }),
   notesEven: { en: 'Notes even', he: 'הצלילים אחידים' },
   crossBump: (n: number): L => ({ en: `Bump after the crossing (${n})`, he: `בליטה אחרי המעבר (${n})` }),
   crossLate: (n: number): L => ({ en: `Late after the crossing (${n})`, he: `איחור אחרי המעבר (${n})` }),

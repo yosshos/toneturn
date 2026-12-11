@@ -961,6 +961,15 @@ export interface PlayedNote {
 
 /** MEASUREMENT-AUDIT: the touch of one take (touch.ts) — dynamics shape, fingers, lengths, tempo, swing, pedal, chords. */
 export type TouchMark = 'short' | 'long' | 'roll' | 'flat' | 'voiced' | 'soft' | 'thumb' | 'blur' | 'jump' | 'peak' | 'extra' | 'gap' | 'land';
+/** Owner 2026-12-11: a loudness take's velocities for the graph under the staff — per played note (onset order), the
+ *  written band it should sit in (null where the goal sets no level), and which notes the diagnosis names. */
+export interface VelDiag {
+  /** The take's target band (velocity), e.g. even-p's [34, 64]; null for shaped goals (the per-note target is `want`). */
+  band: [number, number] | null;
+  notes: { i: number; hand: 'R' | 'L'; vel: number; /** −1 under the band / its target, 1 over, 0 in. */ off: -1 | 0 | 1; /** Named by the diagnosis (a note that bumps every time, a crossing bump). */ flag?: true; /** A shaped goal's target velocity here. */ want?: number }[];
+  /** The goal's level ('p', 'f', …) or shape ('cresc', …). */
+  goal: string;
+}
 export interface TouchLine {
   /** What the line is about (also the profile's control kind). */
   id: 'cresc' | 'dim' | 'shape' | 'hands-dyn' | 'zones' | 'hair' | 'level' | 'creep' | 'finger' | 'late-finger' | 'thumb' | 'lengths' | 'release' | 'stac' | 'slur' | 'drift' | 'swing' | 'pedal' | 'blur' | 'roll' | 'voicing'
@@ -971,6 +980,8 @@ export interface TouchLine {
   text: { en: string; he: string };
   /** The "Why?" line, misses only. */
   why?: { en: string; he: string };
+  /** Owner 2026-12-11 (no bare "not yet"): what it should have been, a few words with its number. */
+  aim?: { en: string; he: string };
 }
 export interface TouchReport {
   lines: TouchLine[];
@@ -1095,6 +1106,11 @@ export interface TakeMetrics {
   nc?: boolean;
   /** The one-line reason (worst factor), EN / HE. */
   why: { en: string; he: string };
+  /** Owner 2026-12-11 (no bare "not yet"): what the `why` line's measure should have been ("under 30 ms", "34–64"), on a
+   *  take that is not clean — engine/diagnose/missWhy.ts composes the one line every verdict shows. */
+  whyAim?: { en: string; he: string };
+  /** Owner 2026-12-11: the velocity diagnosis of a loudness goal (the graph under the staff: per note, the band). */
+  vel?: VelDiag;
   /** Most notes were played exactly this many semitones off (±12, ±24): the keyboard is shifted by octaves. */
   octaveShift?: number;
   /** FIXES-FROM-PRACTICE 13: the right notes in another octave (one hand, a stretch, or the whole take when it is not a

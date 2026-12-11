@@ -59,6 +59,8 @@ import { UNCAL_LINE } from '../engine/drills/notMeasured';
 import { liveGrade, liveMarkable, pocketRowKeys, type LiveTake } from '../engine/drills/liveGrade';
 import { PocketMeter } from './PocketMeter';
 import { VelocityBars } from './VelocityBars';
+import { VelGraph } from './VelGraph';
+import { missWhy } from '../engine/diagnose/missWhy';
 import { velBars, velBarsShown } from '../engine/drills/velBars';
 import { ChordChart } from './ChordChart';
 import { chartCells, type ChartCell, type NoteRole } from '../engine/drills/chartCells';
@@ -1000,6 +1002,8 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
       {htPhone && (playing || result) ? <div ref={tailRef} className="ht-tail" aria-hidden="true" /> : null}
       {paged && win.pager}
       {drill.ornaments?.length ? <OrnamentLegend drill={drill} lang={lang} /> : null}
+      {/* owner rule 2026-12-11: a loudness take's velocities on the notes (the band, the notes outside it, the one named) */}
+      {result?.vel && result.src !== 'mic' ? <VelGraph vel={result.vel} lang={lang === 'he' ? 'he' : 'en'} /> : null}
     </div>
   );
 }
@@ -2079,7 +2083,8 @@ export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = 
   return (
     <section className={`drill-result v-${m.verdict}`} aria-live="polite">
       <h2>{verdictText}</h2>
-      <p className="drill-why">{m.why[lang]}</p>
+      {/* owner rule 2026-12-11: a take that did not pass names what was measured and its target (the one diagnosis) */}
+      <p className="drill-why" data-miss-why={m.verdict !== 'clean' ? '1' : undefined}>{m.verdict === 'clean' ? m.why[lang] : missWhy(m)[lang]}</p>
       {m.drum && (
         <p className="drum-limbs" dir="auto" data-drum-limbs="1">
           {drumLimbLine(m.drum, m.wrong, lang)}
