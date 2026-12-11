@@ -49,10 +49,10 @@ export const PHRASE_TEMPO: [number, number][] = [
 
 const ASK: T2 = t('Hear the phrase over the chords — then play it back', 'שמעו את המשפט מעל האקורדים — ואז נגנו אותו בחזרה');
 
-/** The phrase of a drill spec on an instrument (its seed: family, kind, key, option). */
+/** The phrase of a drill spec on an instrument (its seed: family, kind, key, option; a by-ear take's fresh salt, AUDIT-BY-EAR G1). */
 export function phraseOf(s: DrillSpec, inst: Inst): EarPhrase {
   const [lo, hi] = PHRASE_REG[inst];
-  return earPhrase(s.kind, mod12(s.key), s.option ?? 0, lo, hi, `${s.family}:${s.kind}:${mod12(s.key)}:${s.option ?? 0}`);
+  return earPhrase(s.kind, mod12(s.key), s.option ?? 0, lo, hi, `${s.family}:${s.kind}:${mod12(s.key)}:${s.option ?? 0}${s.salt ? `~${s.salt}` : ''}`);
 }
 
 /**

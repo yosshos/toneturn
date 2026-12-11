@@ -78,6 +78,7 @@ import { takeCounting, takePlaying } from './takeClock';
 import { holdPracticeScreen, holdTake } from './activity';
 import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut } from '../engine/staffLayout';
 import { specStoredAs } from '../engine/registry/owner';
+import { noteReplay } from '../storage/freshCall';
 
 /** The live marks of a running take, by note (slice 5): the same mark rule as the review, on the settled notes only. */
 function liveIndex(live: LiveTake | null | undefined): Map<string, NoteResult> | null {
@@ -339,6 +340,8 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
   const replay = async (rate: number, which: 'call' | 'slow') => {
     stopRef.current?.abort();
     if (playing === which) return setPlaying(null);
+    // AUDIT-BY-EAR G3: every hearing before the take is counted on the take's call (stored with the take; never a pass rule)
+    if (drill.spec.salt) noteReplay(drill.itemId);
     const ac = new AbortController();
     stopRef.current = ac;
     setPlaying(which);

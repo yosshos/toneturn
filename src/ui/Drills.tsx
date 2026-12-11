@@ -16,6 +16,7 @@ import { dailyMinutesOf } from '../engine/practiceSession';
 import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
 import { recordTakeAnalysis } from '../storage/analysis';
+import { consumeFreshCall, freshSaltFor, isFreshCall, newSalt, withFreshCall } from '../storage/freshCall';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
 import { labelAllowed, orderQuestions, poolable, rubatoOnlyDone, stampLate } from './diagPolicy';
 import { ASKS_PER_SESSION, clickBpmOf, diagnose, withDiag, type DiagResult, type DiagSite } from '../engine/diagnose';
@@ -2025,7 +2026,23 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     vyDrill.current = { base, vary: v, d };
     return d;
   };
-  const drill = coach ? withLens(withDraw(cTake!.drill), cLens, true) : (edited[i] ?? withDraw(queue[i]));
+  // AUDIT-BY-EAR G1 (no memorisable items): a by-ear item's call is generated afresh for every take — salted when the
+  // take is put on the screen (frozen with it, like the draw above: the result, replay and "Why?" show the call just
+  // heard). The salt is kept on the device until the take ends, so a reload inside the take replays the same call.
+  const freshRun = useRef(Date.now().toString(36));
+  const freshFreeze = useRef<{ k: string; base: Drill; d: Drill } | null>(null);
+  const withFresh = (base: Drill): Drill => {
+    if (!base || !isFreshCall(base.spec) || base.spec.salt) return base;
+    const k = `${base.itemId}|${take}`;
+    const same = freshFreeze.current?.k === k ? freshFreeze.current : null;
+    if (same && same.base === base) return same.d;
+    // the same take (the base rebuilt: a click or tempo change) keeps its call even after the take consumed the salt
+    const salt = same?.d.spec.salt ?? freshSaltFor(base.itemId, () => newSalt(freshRun.current, take));
+    const d = withFreshCall(base, salt, generate);
+    freshFreeze.current = { k, base, d };
+    return d;
+  };
+  const drill = coach ? withLens(withFresh(withDraw(cTake!.drill)), cLens, true) : (edited[i] ?? withFresh(withDraw(queue[i])));
   // L-142 (AUDIT-THEORY-HELP): the concept's "About" on the coach's result screen too (the take screen has its own) — on a
   // wide screen the result stays up while Toni speaks, and the help was missing there. Opening it pauses the run.
   const resHelp = useTheoryHelp(useMemo(() => (coach && drill ? theoryForDrill(drill) : null), [coach, drill?.itemId]), lang, () => {
@@ -2564,7 +2581,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   };
   /** The goal a take is "slower" against: under a fingering stop, never above one mark below the stop (§9.2.3). */
   const fgGoal = (id: string, goal: number) => (fgStops.current[id] ? Math.min(goal, resumeBpm(fgStops.current[id].stopBpm)) : goal);
-  const done = (m0: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
+  const done = (m00: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
+    // AUDIT-BY-EAR G1 / G3: the take used up its fresh call (the next take draws a new one) and keeps its hearings and salt
+    const fc = drill.spec.salt ? consumeFreshCall(drill.itemId) : null;
+    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1 } : m00;
     // SPEC-AREA-MEASURE §3.11: a take read at sight (its item's first contact) is judged by the sight profile, so the
     // fresh attempt the Sight-reading rank reads (ladder.ts c0) is REP §3.4's clean, not a drill's 100 %
     const sightTake = channelOf(drill, stateOf(drill)) === 'page-sight';
@@ -4193,7 +4213,9 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
             const fam = cat.find((f) => f.levels.some((l) => l.id === lv.id));
             if (noJazz && fam && isJazzStep({ ladder: { family: fam.id, ref: lv.id } as never })) return null;
             const key = Array.isArray(lv.keys) && !lv.keys.includes(r.key) ? lv.keys[0] : r.key;
-            const d0 = withBassTuning([generate({ ...(lv.specs[r.spec ?? 0] ?? lv.specs[0]), key })], bassTuning)[0];
+            // AUDIT-BY-EAR G1: a by-ear step's call is the day's own (never a call heard in practice or in an earlier test)
+            const sp0 = { ...(lv.specs[r.spec ?? 0] ?? lv.specs[0]), key };
+            const d0 = withBassTuning([generate(isFreshCall(sp0) ? { ...sp0, salt: `lt-${localDayOf()}` } : sp0)], bassTuning)[0];
             // one phone screen: a long one-hand scale (the touch steps by microphone) shows two lines at a time
             const drill = inst === 'piano' && d0.notes.length > 16 && !d0.paged ? { ...d0, paged: true } : d0;
             if (inst === 'piano' && byMic && micUnmeasurable(drill).length) return null;
