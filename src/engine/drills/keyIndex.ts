@@ -7,6 +7,7 @@ import type { Drill, DrillSettings, ItemState } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { itemTargetBpm, levelDone, specDrills } from './plan';
 import { coolingDown, itemStatus } from './itemStatus';
+import { itemStatusIn } from '../practice/passUnion';
 import { tpDec } from './tpairDrills';
 import { FACET_GROUPS, FAMILY_FACETS, keyFacet, type FacetGroup, type FacetRole } from './keyFacet';
 import { itemMastery, MIN_TAKES, STRONG_FROM, WEAK_BELOW, type KeyStatus } from '../analysis/keyMastery';
@@ -580,7 +581,7 @@ export function rungNeed(l: LevelDef, items: Record<string, ItemState>): { s: 0 
   if (!sts.length) return { s: 0, share: 0, last: '' };
   const share = Math.min(...ds.map((d) => (items[d.itemId]?.cleanBpm ?? 0) / Math.max(1, itemTargetBpm(d))));
   const last = sts.map((x) => x.last ?? '').sort()[0] ?? '';
-  const closed = ds.every((d) => itemStatus(items[d.itemId], d.startBpm, itemTargetBpm(d)) === 'closed');
+  const closed = ds.every((d) => itemStatusIn(items, d.itemId, d.startBpm, itemTargetBpm(d)) === 'closed');
   return { s: closed ? 2 : 1, share, last };
 }
 

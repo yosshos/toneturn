@@ -9,7 +9,7 @@
 import type { DrillSettings, Drill, ItemState } from './drills/types';
 import { families, itemTargetBpm, levelDrills, levelKeyProgress, levelKeys, planWithFocus } from './drills/plan';
 import type { LevelDef } from './drills/generate';
-import { itemStatus } from './drills/itemStatus';
+import { itemStatusIn } from './practice/passUnion';
 import { cellDue } from './drills/keyMatrix';
 import { rowAdmitsSpec, rungReady, type LadderRung, type PrereqMemo } from './drills/keyIndex';
 import { hasEdgesInto } from './offer/graph';
@@ -296,7 +296,7 @@ function strengthenGate(lv: LevelDef, ds: Drill[], ctx: MasteryCtx, memo: Prereq
     const target = itemTargetBpm(d);
     const k = d.spec.key;
     // C26: a closed drill whose review is due is E4 (i) — through the gate as 'retained' / 'due-closed' (stamped), whatever its edges
-    if (st && itemStatus(st, d.startBpm, target) === 'closed' && cellDue([{ itemId: d.itemId, target }], ctx.items, st.last ?? '') <= day) return !!rungReady(fams, k, rows[0]?.group ?? 'major', inst, { rung, lvl: lv }, ctx.items, memo, 'strengthen', 'due-closed');
+    if (st && itemStatusIn(ctx.items, d.itemId, d.startBpm, target) === 'closed' && cellDue([{ itemId: d.itemId, target }], ctx.items, st.last ?? '') <= day) return !!rungReady(fams, k, rows[0]?.group ?? 'major', inst, { rung, lvl: lv }, ctx.items, memo, 'strengthen', 'due-closed');
     if (!byKey.has(k)) {
       const ids = new Set<string>();
       for (const r of rows) {

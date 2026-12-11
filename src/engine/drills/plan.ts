@@ -4,7 +4,7 @@
 import type { CustomDrill, Drill, DrillSettings, FamilyId, ItemState } from './types';
 import { catalog, generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
 import { customIncluded, customKeys, customToDrill } from './custom';
-import { drillKeyOf, itemPass, PASS_TAKES, todaysItems, type TodayItem } from './ladder';
+import { drillKeyOf, PASS_TAKES, todaysItems, type TodayItem } from './ladder';
 import { MEASURE_TAKES } from './warmUp';
 import { micUnmeasurable } from './analyze';
 import { targetBpmOf } from './targetTempo';
@@ -16,6 +16,7 @@ import { kitLevels } from '../drumAcoustic';
 import { lickSpecDrill } from './lickRungs';
 import { focusRank, keyMastery, type SkillKeys } from '../analysis/keyMastery';
 import { BOUNDARY_DEFAULTS, familyPrefixIs } from '../registry/owner';
+import { itemPassIn, passTwins } from '../practice/passUnion';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
 const CAT = catalog();
@@ -370,7 +371,11 @@ export function itemKinds(items: Record<string, ItemState>): Set<string> {
   const ix = itemIndex(items);
   if (!ix.kinds) {
     const s = new Set<string>();
-    for (const id of ix.ids) addKindPrefixes(s, id);
+    // (Q12: a twin's pass reads as the item's own, so a level of the twin's kind counts as played — passUnion.ts)
+    for (const id of ix.ids) {
+      addKindPrefixes(s, id);
+      for (const t of passTwins(id)) addKindPrefixes(s, t);
+    }
     ix.kinds = s;
   }
   return ix.kinds;
@@ -400,7 +405,7 @@ export function levelStars(level: LevelDef, items: Record<string, ItemState>, or
   // level starts with its spec's family — tests/loadSpeedCaches.test.ts sweeps it; the path asks this of every level).
   const ds = levelDrillsIfPlayed(level, items, order);
   if (!ds?.length) return 0;
-  const ps = ds.map((d) => itemPass(items[d.itemId], d.startBpm, targetBpmOf(level, d)));
+  const ps = ds.map((d) => itemPassIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)));
   const n = ps.filter((p) => p.target).length;
   // 0.64 (owner): five stars. 5 = every key at the target tempo, 4 = half, 3 = three keys at target, 2 = a first key
   // at target. SPEC-PATH-ROLE §8 (owner 2026-11-14): 1 = three KEYS clean at the base tempo (every item of the key) —
@@ -425,7 +430,7 @@ export function levelKeyProgress(level: LevelDef, items: Record<string, ItemStat
   const ds = levelDrills(level, order);
   const by = new Map<number, { start: boolean; target: boolean }>();
   for (const d of ds) {
-    const p = itemPass(items[d.itemId], d.startBpm, targetBpmOf(level, d));
+    const p = itemPassIn(items, d.itemId, d.startBpm, targetBpmOf(level, d));
     const k = ((d.spec.key % 12) + 12) % 12;
     const cur = by.get(k) ?? { start: true, target: true };
     by.set(k, { start: cur.start && (p.start || p.target), target: cur.target && p.target });
@@ -454,7 +459,13 @@ const couldPass = (st: ItemState | undefined): boolean => {
  */
 export function passableKinds(items: Record<string, ItemState>): Set<string> {
   const out = new Set<string>();
-  for (const [id, st] of Object.entries(items)) if (couldPass(st)) addKindPrefixes(out, id);
+  for (const [id, st] of Object.entries(items)) {
+    // (Q12, passUnion.ts: a twin's pass is the item's, and pooled logs may pass where neither twin's alone could)
+    const tw = passTwins(id);
+    if (!couldPass(st) && !(tw.length && passLogOf(st).length)) continue;
+    addKindPrefixes(out, id);
+    for (const t of tw) addKindPrefixes(out, t);
+  }
   return out;
 }
 /**
@@ -483,8 +494,7 @@ export function levelDone(level: LevelDef, items: Record<string, ItemState>, ord
   const need = Math.min(Math.ceil(ds.length / 2), 3);
   let n = 0;
   for (const d of ds) {
-    const st = items[d.itemId];
-    if (st && itemPass(st, d.startBpm, targetBpmOf(level, d)).target && ++n >= need) return true;
+    if ((items[d.itemId] || passTwins(d.itemId).length) && itemPassIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)).target && ++n >= need) return true;
   }
   return false;
 }

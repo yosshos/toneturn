@@ -22,6 +22,7 @@
 import { entryCounts } from './credit';
 import { resultKind } from './resultKind';
 import { itemPass } from './drills/ladder';
+import { statePassIn } from './practice/passUnion';
 import type { ItemState } from './drills/types';
 import type { RatingEvent } from './rating';
 import { earTrialId, markCold, type EarArea, type EarRound, type EarRoundSummary, type EarTrial, type WarmEvidence, localDay, type DayOf } from './earLevel';
@@ -111,13 +112,14 @@ export type ExerciseResolver = (st: ItemState) => { exerciseId: string; tier: nu
  * that completed the pass. Entries tagged thinned-click, lens or band (credit.ts `entryCounts`) are left out; untagged ones
  * count as full click, no lens, MIDI.
  */
-export function stageAPasses(items: Record<string, ItemState>, resolve: ExerciseResolver, area?: string): AxisPass[] {
+/** `all`: every item (Q12, practice/passUnion.ts): an item passed by its identical twins' evidence counts as passed. */
+export function stageAPasses(items: Record<string, ItemState>, resolve: ExerciseResolver, area?: string, all: Record<string, ItemState> = items): AxisPass[] {
   const out = new Map<string, AxisPass>();
   for (const st0 of Object.values(items)) {
     // SPEC-AREA-MEASURE §3A: only full-click, lens-free, non-band (Touch: MIDI) entries count toward a rank pass, one gate
     const st = st0.passLog?.some((e) => !entryCounts(e, area)) ? { ...st0, passLog: st0.passLog.filter((e) => entryCounts(e, area)) } : st0;
     const r = resolve(st);
-    if (!r || !itemPass(st, r.startBpm, r.targetBpm).target) continue;
+    if (!r || !statePassIn(all, st, r.startBpm, r.targetBpm).target) continue;
     const log = [...(st.passLog ?? (st.history ?? []).map((h) => ({ at: h.at, bpm: h.bpm })))].sort((a, b) => (a.at < b.at ? -1 : 1));
     let done: string | null = null;
     for (let k = 1; k <= log.length && !done; k++) if (itemPass({ ...st, passLog: log.slice(0, k) }, r.startBpm, r.targetBpm).target) done = log[k - 1].at;

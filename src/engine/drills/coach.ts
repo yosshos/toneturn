@@ -22,7 +22,7 @@ import { axesFor, axisUse } from './variationAxes';
 import { itemTier } from './tiers';
 import { contentTier } from '../contentTier';
 import { lensesFor, nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
-import { itemStatus } from './itemStatus';
+import { itemStatusIn } from '../practice/passUnion';
 import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
@@ -801,8 +801,7 @@ function srcKeysOf(level: LevelDef, items: Record<string, ItemState>, order: Ord
   const all = levelKeys(level, order);
   const closed = (k: number) => level.specs.every((_, i) => {
     const d = drillOf(level, i, k, order);
-    const s = items[d.itemId];
-    return !!s && itemStatus(s, d.startBpm, targetBpmOf(level, d)) === 'closed';
+    return itemStatusIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)) === 'closed';
   });
   const earlier = (k: number) => level.specs.some((_, i) => {
     const d = drillOf(level, i, k, order);

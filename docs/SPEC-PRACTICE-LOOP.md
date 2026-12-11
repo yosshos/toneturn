@@ -759,7 +759,7 @@ Red team B5: today's migration fires only when `canon` is absent. Every stored p
   - a lick rung in the key session and the same lick in Licks (today they are the same item id);
   - a ii–V–I voicing in the cadence library and the same voicing in a chart drill;
   - a scale ladder in By key and By topic.
-- `achievement.comfortKey` becomes `matKey`-based: items with equal `matKey` share the **tempo memory** (`startBpm`, reached, the climb cap). The item id stays the storage key. **Pass records are not merged** (the frozen pass rule); whether identical items in two modules share a pass is **Q12** (recommendation: a pass on one counts for the other, the union, from the merge date on).
+- `achievement.comfortKey` becomes `matKey`-based: items with equal `matKey` share the **tempo memory** (`startBpm`, reached, the climb cap). The item id stays the storage key. **Q12, decided 2026-12-11 (built): one pass for identical items, the union.** Read time only (`practice/passUnion.ts` `itemPassIn` / `itemStatusIn`, one lookup every pass reader uses): an item reads passed when it, a twin, or the twins' pooled evidence (pass logs, cold record, checks and take times together, each rule date at its earliest) passes the frozen rule at the reader's target. Twins = the same material under one comfort record **and** the same marks (articulation, dynamics: a crescendo or legato copy keeps its own pass); the table `PASS_TWINS` is generated with `COMFORT_ALIAS`. No stored data changes.
 - This is the "one achievement memory" of memory `spiral-one-engine-two-axes`, made exact.
 
 **Related** (prior carry only; never pass or opening sharing):
@@ -1017,7 +1017,7 @@ One fresh-context round; its findings and the fixes are in §13.
 | 9 | Whole-run challenges for the lick 12-key run and a tune's form, after the piece | **Approved** |
 | 10 | Chord-change joins for progressions: later, after measuring | **Approved** |
 | 11 | Voice: no challenges; its run ladder onto the shared rules | **Approved** |
-| 12 | A pass on one identical item counts for the other (the union) | **Approved** |
+| 12 | A pass on one identical item counts for the other (the union) | **Approved**; built 2026-12-11 (§5.4, `practice/passUnion.ts`) |
 
 ### 11.2 New questions (the adaptive challenge; recommendations first)
 

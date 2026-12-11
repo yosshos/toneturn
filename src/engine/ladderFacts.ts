@@ -10,7 +10,7 @@ import { guitarAddOnsOf } from './drills/guitarMeta';
 import { drumFamilies } from './drills/drums';
 import { kitHiddenLevels } from './drumAcoustic';
 import { hiddenBassLevels, pianoMicHiddenLevels, type DrumMic, levelDrills, levelStars, shownFamilies, targetBpmOf } from './drills/plan';
-import { itemPass } from './drills/ladder';
+import { itemPassIn } from './practice/passUnion';
 import { gateDrills, instOfFamily } from './drills/offerLevel';
 import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
 import { ladderStepById, stepCatalogue, stepStars, VOCAL_PROGRAMS, type PathFacts } from './path';
@@ -224,7 +224,7 @@ export function techQueue(levelId: string, items: Record<string, ItemState>, ord
   const fam = String((lv.specs[0] as { family?: string } | undefined)?.family ?? levelId.replace(/-\d+$/, ''));
   const offered = gateDrills(ds0, 'drills.techQueue', instOfFamily(fam), items);
   const ds = offered.length ? offered : ds0;
-  const passed = (d: Drill) => itemPass(items[d.itemId], d.startBpm, targetBpmOf(lv, d)).target;
+  const passed = (d: Drill) => itemPassIn(items, d.itemId, d.startBpm, targetBpmOf(lv, d)).target;
   const open = ds.filter((d) => !passed(d));
   const started = open.filter((d) => (items[d.itemId]?.cleanBpm ?? 0) > 0);
   const fresh = open.filter((d) => !((items[d.itemId]?.cleanBpm ?? 0) > 0));
