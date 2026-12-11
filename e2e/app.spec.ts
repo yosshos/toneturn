@@ -14,7 +14,8 @@ async function correctDegree(page: Page): Promise<1 | 5> {
 }
 
 async function pill(page: Page, i: number) {
-  return page.locator('.pill').nth(i).getAttribute('class');
+  // a short read: inside expect.poll a missing pill (the recap already showing) must not block the poll
+  return page.locator('.pill').nth(i).getAttribute('class', { timeout: 1000 }).catch(() => null);
 }
 
 test.describe('home & language', () => {
@@ -36,7 +37,9 @@ test.describe('home & language', () => {
     await page.goto('/');
     // The language picker lives in Settings (menu → Settings).
     await page.goto('/#/settings/language');
-    await page.getByRole('radio', { name: 'עברית' }).first().click();
+    // SPEC-I18N: the screen language is one select of the offered locales (the radios named עברית below it are the
+    // answer languages, which do not turn the screen)
+    await page.locator('select[data-ui-locale]').selectOption('he');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^לשמוע מה קורה במוזיקה/);
@@ -59,7 +62,8 @@ test.describe('lesson', () => {
       await expect(btn).toBeEnabled();
       await btn.click();
       await btn.click({ force: true, trial: false }).catch(() => {}); // a double tap must not double-score
-      await expect.poll(() => pill(page, i), { timeout: 60_000 }).toMatch(/correct/); // real-time audio
+      // real-time audio; the last answer may move straight on to the recap (the pills are gone: it was right, 3/3 below)
+      await expect.poll(async () => ((await page.getByRole('heading', { name: 'Lesson complete' }).isVisible()) ? 'correct' : await pill(page, i)), { timeout: 60_000 }).toMatch(/correct/);
     }
     await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-cel-stats]')).toContainText('3/3');
@@ -68,23 +72,25 @@ test.describe('lesson', () => {
     await expect(page.locator('.star.won')).toHaveCount(3);
     await expect(page.getByRole('button', { name: /Replay 1/ })).toBeVisible();
     await page.getByRole('button', { name: 'Home' }).click();
-    // Zoom-out D #2c: the one daily goal is minutes (30 by default); real practice never reads 0, and no XP goal.
-    await expect(page.locator('.tc-goal[data-today-goal="minutes"]')).toContainText(/[1-9]\d*\/30/);
-    await expect(page.locator('.tc-goal')).not.toContainText('XP');
-    // Today (SPEC-TODAY): the workout and one small Find my level button — no topic list, no tools, no account card.
+    // Today (SPEC-TODAY; chrome polish d3d6ebc88): the workout card — no topic list, no tools, no account card; the
+    // daily goal, the week and Find my level moved off Today.
     await expect(page.locator('.tab[data-tab="home"]')).toContainText('Today');
     await expect(page.locator('.wk-card')).toBeVisible();
     await expect(page.locator('main.home [data-topic]')).toHaveCount(0);
     await expect(page.locator('main.home .tool-card, main.home .domain-tile, main.home .account-card')).toHaveCount(0);
-    await expect(page.locator('[data-find-level]')).toHaveCount(1);
-    await page.locator('[data-find-level]').click();
-    await expect(page.locator('.level-sheet [data-level-all]')).toBeVisible();
-    // Owner 2026-11-13: the ear course's own test — no voice or instrument. Since 82c3ac48 the Ear test also covers
-    // transposing and expression (the creative area), so it is COURSE_AREAS.ear's four plus creative.
-    await expect(page.locator('.level-sheet [data-domain]')).toHaveCount(5);
-    await expect(page.locator('.level-sheet [data-domain="creative"]')).toHaveCount(1);
-    await expect(page.locator('.level-sheet [data-domain="voice"], .level-sheet [data-domain="instrument"]')).toHaveCount(0);
-    await expect(page.locator('.level-sheet [data-level-all]')).toContainText('The whole course');
+    await expect(page.locator('.tc-goal')).toHaveCount(0);
+    // Zoom-out D #2c + design pass step 4 (451a7bbe6): the one daily goal is minutes, drawn dashed on Progress › This week;
+    // never an XP goal, never a discouraging zero.
+    await page.locator('.tab[data-tab="skills"]').click();
+    const week = page.locator('.pv-week');
+    await expect(week).toBeVisible();
+    await expect(week).not.toContainText('XP');
+    if (Number(await week.getAttribute('data-week-ms')) > 0) await expect(week.locator('.k-note')).toContainText('daily goal, 30 min');
+    // Find my level lives on Me (d3d6ebc88): one row that opens the course's own test at once (the area sheet is gone).
+    await page.locator('.tab[data-tab="me"]').click();
+    await expect(page.locator('[data-me="placement"]')).toHaveCount(1);
+    await page.locator('[data-me="placement"]').click();
+    await expect(page.locator('.topic-strip .ts').first().or(page.getByRole('button', { name: /Use my voice & start|Buttons instead|Skip intro/ }).first())).toBeVisible();
   });
 
   test('Voice mode (simulator): hands-free after one Start', async ({ page }) => {
@@ -235,7 +241,8 @@ test.describe('more lessons', () => {
     await expect(page.locator('.feedback')).toContainText(/Spot on|A little low/, { timeout: 60_000 });
     await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 120_000 });
     await expect(page.locator('[data-cel-stats]')).toContainText('2/3');
-    await expect(page.locator('.recap-row').nth(1)).toContainText('low');
+    // Ear course (owner 2026-12-02, controller.ts): past the in-tune band a sung miss is "other note", never "a little low"
+    await expect(page.locator('.recap-row').nth(1)).toContainText('other note');
   });
 });
 

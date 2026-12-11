@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 // Owner 2026-11-19: the Euclid game (a round set by ear on the circle, through to the result card) and the new topics'
 // question screens (Messiaen's modes, twelve-tone rows, Euclidean rhythms) on a 390-wide phone in Hebrew: one screen,
@@ -25,7 +26,7 @@ const seed = async (page: Page) => {
     });
   });
 };
-const problems = (page: Page) =>
+const problemsNow = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
@@ -35,6 +36,8 @@ const problems = (page: Page) =>
     if (over > 2) out.push(`taller by ${over}`);
     return out;
   });
+/** Measured once the layout has settled (settle.ts), never mid-build. */
+const problems = async (page: Page) => (await settled(page), problemsNow(page));
 /** A saved run resumes there (never-lose-progress): the last items of a run at a level. */
 const saveRun = (page: Page, data: unknown) =>
   page.evaluate(async (data) => {
@@ -97,7 +100,7 @@ test('Euclid (he): the tap tier shows the pad with the count-in and the now-cue'
 });
 
 test('the new topics (he): every level fits one screen; a twelve-tone question shot', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000); // 12 full page loads plus a settle each; 240 s ran out under a 3-worker load
   await page.addLocatorHandler(page.locator('.sheet-backdrop .sheet'), async () => {
     await page.locator('.sheet-backdrop .btn.ghost').first().click();
   });

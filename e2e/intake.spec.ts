@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPath } from './practice';
 
 // The intake questionnaire: a non-musician who ranks rhythm first and singing last gets a rhythm-first path.
 test.describe('intake questionnaire', () => {
@@ -56,9 +57,10 @@ test.describe('intake questionnaire', () => {
     await page.locator('[data-plan="home"]').click();
     // Home: the path follows the order (rhythm first); the hero starts the course (SPEC-COURSE-START).
     await expect(page.locator('.first-run-cta')).toContainText('להתחיל את הקורס');
-    await page.locator('.tab[data-tab="path"]').click();
-    // The spiral path: rhythm (ranked first) is in the first unit.
-    await expect(page.locator('.road .node').filter({ hasText: /קצב|פעמה/ }).first()).toBeVisible();
+    // IA 2026-12-07: the path road is gone; before the course starts Progress › What's next lists no steps (Today's hero
+    // owns the start), so the order shows on the plan above (rhythm first) and in What's next once the course runs.
+    await openPath(page);
+    await expect(page.locator('[data-progress-tab="overview"]')).toBeVisible();
     // Settings: take it again
     await page.goto('/?sim=1&lang=he#/settings/learning');
     await expect(page.locator('[data-intake-retake]')).toBeVisible();

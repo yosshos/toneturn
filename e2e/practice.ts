@@ -18,3 +18,14 @@ export async function switchCourse(page: Page, id: string) {
   if (!(await row.isVisible())) await page.locator('[data-course-add]').click();
   await row.click();
 }
+
+/**
+ * IA 2026-12-07: the Path tab is gone — the path's order (What's next, the course start, Find my level, the practice
+ * rooms and, under ?unlock=all, the numbered lesson list) lives on Progress › Overview. Opens it from the tab bar.
+ */
+export async function openPath(page: Page) {
+  await page.locator('.tab[data-tab="skills"]').click();
+  const overview = page.locator('#ps-tab-overview');
+  await overview.waitFor();
+  if ((await overview.getAttribute('aria-selected')) !== 'true') await overview.click();
+}

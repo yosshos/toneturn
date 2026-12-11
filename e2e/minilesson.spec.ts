@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPath } from './practice';
 
 test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.locator('.streak-celebrate, [data-streak-sheet]'), async () => {
@@ -40,7 +41,7 @@ test('music words are tappable chips; a skipped quick lesson does not come back'
   await expect(page.locator('[data-mini]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.locator('.paused-card').getByRole('button', { name: 'Exit' }).click();
-  await page.locator('.tab[data-tab="path"]').click();
+  await openPath(page);
   await page.locator('.all-lessons').getByRole('button', { name: /Home, third, fifth/ }).click();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(page.locator('[data-mini]')).toHaveCount(0);

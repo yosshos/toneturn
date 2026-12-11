@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPath } from './practice';
 
 // 0.50.2: Buttons mode answers quietly — the buttons are marked, a wrong final answer waits for Continue (Compare on
 // demand) — and an exercise cut off by a reload (the phone closing the tab) opens again where it stood.
@@ -11,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 test('Buttons mode: wrong answers are marked, Continue moves on, nothing is spoken', async ({ page }) => {
   await page.goto('/?unlock=all');
   await page.getByRole('radio', { name: 'Buttons' }).click();
-  await page.locator('.tab[data-tab="path"]').click();
+  await openPath(page);
   await page.getByRole('button', { name: /2\. / }).first().click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   // count speech from here on
@@ -49,7 +50,7 @@ test('Buttons mode: wrong answers are marked, Continue moves on, nothing is spok
 test('a reload inside an exercise opens it again where it stood', async ({ page }) => {
   await page.goto('/?unlock=all');
   await page.getByRole('radio', { name: 'Buttons' }).click();
-  await page.locator('.tab[data-tab="path"]').click();
+  await openPath(page);
   await page.getByRole('button', { name: /2\. / }).first().click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   // two items done (Skip resolves an item and saves the session)

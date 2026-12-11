@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 import { mkdirSync } from 'node:fs';
 
 // AUDIT-GAMES §4.2 new games (2026-11-15): Border Control, Which Brother?, Run Catcher, Comp Caller, Elevator — at a
@@ -42,7 +43,7 @@ const open = async (page: Page, lang: Lang, route: string, course: string) => {
   await page.locator('main').first().waitFor();
   await page.waitForTimeout(600);
 };
-const measure = (page: Page) =>
+const measureNow = (page: Page) =>
   page.evaluate(() => {
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
@@ -51,6 +52,8 @@ const measure = (page: Page) =>
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
+/** Measured once the layout has settled (settle.ts), never mid-build. */
+const measure = async (page: Page) => (await settled(page), measureNow(page));
 const latinOutsideBdi = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];

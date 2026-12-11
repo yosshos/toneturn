@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openGames } from './practice';
+import { openGames, openPath } from './practice';
 import { coursePlacementSkills } from '../src/engine/courses';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
@@ -15,10 +15,10 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
 
   test('placement adapts, then the Skill Map shows measured skills and a recommendation; review appears', async ({ page }) => {
     await page.goto('/?sim=1');
-    // SPEC-COURSE-START: the first visit starts the course; Find my level stays one tap away on the path.
+    // SPEC-COURSE-START: the first visit starts the course; Find my level is one tap away on Me (d3d6ebc88).
     await expect(page.locator('[data-course-hero]')).toBeVisible();
-    await page.locator('.tab[data-tab="path"]').click();
-    await page.getByRole('button', { name: 'Find my level' }).last().click();
+    await page.locator('.tab[data-tab="me"]').click();
+    await page.locator('[data-me="placement"]').click();
     await page.getByRole('button', { name: 'Use my voice & start' }).click();
     await expect(page.locator('.intro-card')).toHaveCount(0); // no intro for placement
     // Rhythm reading item: tap whatever rhythm is shown, on time (the simulator has no hands).
@@ -62,42 +62,38 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
     expect(await page.locator('.recap-row').count()).toBeGreaterThanOrEqual(11);
     await page.getByRole('button', { name: /See my Skill Map/ }).click();
 
-    await expect(page.getByRole('heading', { name: 'Skill Map', level: 1 })).toBeVisible();
-    await expect(page.locator('.radar.domains [data-domain]')).toHaveCount(7); // seven domains (0.38)
-    await expect(page.locator('.trend-detail svg')).not.toHaveCount(0); // the selected skill's trend (overall is on Activity, 0.42)
-    await expect(page.locator('.radar .area')).toHaveCount(1);
-    await expect(page.locator('main.skillmap')).toContainText('provisional');
-    await expect(page.locator('main.skillmap')).toContainText('not measured yet');
-    await expect(page.locator('.diag-panel')).toContainText('Recommended next');
+    // SPEC-PROGRESS-MODEL 6.5 (PM UI pass 1, 54294b440): the Skill Map is Progress › Skills — one radar on the course's
+    // v7 axes and one row per area (Level pill, bar, the way to the next level); the rating domains, the trend and
+    // "Recommended next" were retired on purpose.
+    await expect(page.locator('[data-skillmap-course="ear"]')).toBeVisible();
+    const rows = page.locator('[data-area-row]');
+    expect(await rows.count()).toBeGreaterThanOrEqual(4);
+    await expect(page.locator('[data-area-level]').first()).toBeAttached();
     await page.screenshot({ path: 'test-results/skill-map.png', fullPage: true });
+    // An area row opens its definition and sub-areas (one may already be open: the course's next area).
+    await rows.first().evaluate((d) => ((d as HTMLDetailsElement).open = true));
+    await expect(rows.first().locator('.sm-def').first()).toBeVisible();
 
-    // Selecting an axis from the accessible list opens its diagnosis.
-    // 0.42: areas are a list you open; the skill rows are inside.
-    await page.locator('[data-domain-list="pitch"]').evaluate((d) => ((d as HTMLDetailsElement).open = true)); // 0.64: may already be open (the course's weakest skill)
-    await page.locator('[data-domain-list="pitch"]').getByRole('button', { name: /Harmony & progressions/ }).first().click();
-    await expect(page.locator('.diag-panel h2')).toHaveText('Harmony & progressions');
-
-    // The scripted miss went into the review queue.
-    await page.getByRole('button', { name: 'Back' }).click();
-    // The scripted miss is in the review queue (Path → Practice rooms).
-    await page.locator('.tab[data-tab="path"]').click();
+    // The scripted miss is in the review queue (Progress › What's next › Practice rooms).
+    await openPath(page);
+    await page.locator('[data-next-rooms]').click();
     await page.locator('[data-px="rooms"] > summary').click();
     await expect(page.locator('[data-room="review"]')).toBeVisible();
-    // Find my level stays on Today after it was done (re-take): one small button → the sheet.
-    await page.locator('.tab[data-tab="home"]').click();
-    await page.locator('[data-find-level]').click();
-    await expect(page.locator('.level-sheet')).toContainText('Take it again');
+    // Find my level stays one tap away after it was done (re-take): since d3d6ebc88 it is a row on Me.
+    await page.locator('.tab[data-tab="me"]').click();
+    await expect(page.locator('[data-me="placement"]')).toBeVisible();
   });
 
-  test('measure one area: Memory runs only its three skills', async ({ page }) => {
-    // One area from the Skill Map (Progress tab) — on Today it is the Find my level sheet.
+  // SPEC-PROGRESS-MODEL 6.5 (PM UI pass 1, 54294b440): the rating-domain list and its per-area "measure this area"
+  // buttons left the Skill Map on purpose; one area is measured again only from the recalibration offer. The map keeps one
+  // Find my level row, which opens the course's own test.
+  test('Skill Map: the Find my level row opens the placement', async ({ page }) => {
     await page.goto('/?sim=1&unlock=all#/skills');
     await page.locator('#ps-tab-skills').click();
-    await page.locator('[data-domain-list="memory"] > summary').click();
-    await page.locator('[data-measure="memory"]').click();
+    await expect(page.locator('[data-domain-list]')).toHaveCount(0);
+    await page.locator('[data-sm-find]').click();
     await page.getByRole('button', { name: /Use my voice & start|Buttons instead/ }).first().click();
-    await expect(page.locator('.topic-strip .ts')).toHaveCount(3);
-    await expect(page.locator('.topic-strip .ts').first()).toHaveAttribute('data-skill', 'sequences');
+    await expect(page.locator('.topic-strip .ts').first()).toBeVisible();
     await expect(page.locator('.placement-meter')).toBeVisible();
   });
 
@@ -111,7 +107,7 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
     await page.getByRole('button', { name: 'Home' }).click();
     await page.locator('.tab[data-tab="arcade"]').click();
     await openGames(page);
-    await expect(page.getByRole('button', { name: /Weekly puzzle/ })).toContainText('Gold this week');
+    await expect(page.getByRole('button', { name: /Weekly puzzle/ })).toContainText('Solved first try this week');
   });
 
   test('weekly puzzle with the keypad (Buttons mode)', async ({ page }) => {

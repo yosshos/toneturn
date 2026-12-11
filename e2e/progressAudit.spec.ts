@@ -117,24 +117,33 @@ async function seedLedger(page: Page) {
   });
 }
 
-test('Progress › Overview: last week in summary, once a week until closed (Hebrew phone)', async ({ page }) => {
-  // owner 2026-12-11: the weekly summary is back, on Overview under This week (the Today cards that held it are gone)
+// Chrome polish (d3d6ebc88) took the Today cards off Today and design pass step 4 (451a7bbe6) off Progress: the week now
+// reads in one place, Progress › Overview "This week" (minutes with the gain on last week, days, seven columns with the
+// daily goal dashed). The old weekly ring has no screen any more.
+// Owner 2026-12-11: the weekly summary is back, as last week's recap on Overview under This week (once a week until
+// closed). Today keeps no weekly ring or summary.
+test('Progress › Overview: This week, and last week in summary once a week until closed (Hebrew phone)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSnaps(page);
   await seedLedger(page);
   await seedPlayer(page);
-  await page.goto('/?unlock&lang=he#/skills');
+  await page.goto('/?unlock&lang=he#/');
+  await expect(page.locator('[data-today-week]')).toHaveCount(0);
+  await expect(page.locator('[data-weekly-summary]')).toHaveCount(0);
+  await page.locator('.tab[data-tab="skills"]').click();
+  const week = page.locator('.pv-week');
+  await expect(week).toBeVisible({ timeout: 20_000 });
   const card = page.locator('[data-weekly-summary]');
   await expect(card).toBeVisible({ timeout: 20_000 });
   await expect(card.locator('[data-stat="min"]')).toBeVisible();
-  await noSideScroll(page, 'overview');
+  await noSideScroll(page, 'progress overview');
   await card.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'test-results/audit-overview-weekly-he-phone.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/audit-progress-week-he-phone.png', fullPage: true });
   await card.locator('[data-k-close]').click();
   await expect(card).toHaveCount(0);
   // seen for this week: a reload keeps it closed
   await page.reload();
-  await expect(page.locator('[data-week-ms]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.pv-week')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-weekly-summary]')).toHaveCount(0);
 });
 
@@ -145,13 +154,15 @@ test("teacher: the student's charts, the class median, one assignment across the
     localStorage.setItem('tt.mockSnapshots', '1');
   });
   await page.goto('/?lang=he#/classes');
+  // SPEC-TEACHER-CLASS v2: the charts sit in the class's settings page; Maya (s3) is a member of the demo class
+  await page.locator('[data-tv-settings="demo-class"]').click();
   const charts = page.locator('[data-class-charts="demo-class"]');
   await expect(charts).toBeVisible({ timeout: 20_000 });
-  await charts.locator('[data-student="s4"]').click();
+  await charts.locator('[data-student="s3"]').click();
   await expect(charts.locator('[data-minutes-asked]')).toBeVisible();
-  await expect(charts.locator('[data-student-over-time="s4"]')).toBeVisible();
-  await expect(charts.locator('[data-student-over-time="s4"] [data-median-line]').first()).toBeAttached();
+  await expect(charts.locator('[data-student-over-time="s3"]')).toBeVisible();
+  await expect(charts.locator('[data-student-over-time="s3"] [data-median-line]').first()).toBeAttached();
   await noSideScroll(page, 'class page');
-  await charts.locator('[data-student-over-time="s4"]').scrollIntoViewIfNeeded();
+  await charts.locator('[data-student-over-time="s3"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/audit-teacher-student-he-phone.png', fullPage: true });
 });

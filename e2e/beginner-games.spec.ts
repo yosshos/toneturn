@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 import { mkdirSync } from 'node:fs';
 
 // AUDIT-7 hole #14: the beginner game per instrument (Staff Runner, Root Catcher, Strum Changes, Rebound Ball, Sing It
@@ -49,7 +50,7 @@ const open = async (page: Page, lang: Lang, route: string) => {
   await page.waitForTimeout(600);
 };
 
-const measure = (page: Page) =>
+const measureNow = (page: Page) =>
   page.evaluate(() => {
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
     if (banner) banner.style.display = 'none';
@@ -58,6 +59,8 @@ const measure = (page: Page) =>
     const bottom = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().bottom)) : 0;
     return { over: se.scrollHeight - innerHeight, side: se.scrollWidth - innerWidth, bottom, h: innerHeight };
   });
+/** Measured once the layout has settled (settle.ts), never mid-build. */
+const measure = async (page: Page) => (await settled(page), measureNow(page));
 
 const latinOutsideBdi = (page: Page) =>
   page.evaluate(() => {
@@ -188,7 +191,8 @@ for (const lang of ['en', 'he'] as const)
       );
       await open(page, lang, route);
       const cont = page.locator('main .g2-col .btn.take-btn');
-      expect(await cont.count(), 'resume button').toBeGreaterThan(0);
+      // the game screen loads after the route opens: wait for its resume button, never count at a fixed delay
+      await expect(cont.first(), 'resume button').toBeVisible({ timeout: 15_000 });
       await expect(cont.first()).toContainText('3');
       await cont.first().click();
       // the run resumes at lap 3 of 6 with two lives

@@ -126,7 +126,9 @@ export function EncoreScreen(p: EncoreProps) {
         <Icon k="back" />
       </button>
       <h1>
-        {title}
+        {/* one inline box: the run's two-line clamp (drills.css, -webkit-box) made every <bdi> of the title its own line
+            at 320 px ("ii–V in F" / "·" / "recorded 11.12"), 2026-12-11 screenshot review */}
+        <span className="enc-title st-title">{title}</span>
         {sub && <small className="enc-sub">{sub}</small>}
       </h1>
       {extra}
