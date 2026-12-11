@@ -111,7 +111,7 @@ for (const lang of ['en', 'he'] as const) {
     await openScales(page, lang, async () => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50));
     const strip = page.locator('[data-input-check="midi"]');
     await expect(strip).toBeVisible();
-    await expect(strip.locator('.ic-dev bdi')).toHaveText('Test Keys');
+    await expect(strip.locator('.ic-dev[data-ic-dev] > bdi')).toHaveText('Test Keys');
     await expect(strip.locator('.ic-dev-label')).toHaveText('MIDI:');
     await expect(strip).toHaveAttribute('data-ic-state', 'listening');
     await expect(strip).toHaveAttribute('data-ic-notes', '0');
