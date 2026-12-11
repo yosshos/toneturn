@@ -294,7 +294,7 @@ export interface WeeklySummary {
  * The weekly summary (SPEC-PROGRESS-CHARTS §5): the 4 tiles, the chart where the change was largest (minutes per kind,
  * closed per area, the tempo index per area — the biggest relative move of a real size), and one sentence of fact.
  */
-export function weeklySummary(all: Record<string, Snapshot>, today: string, areaName: (a: string) => string, lang: 'he' | 'en'): WeeklySummary {
+export function weeklySummary(all: Record<string, Snapshot>, today: string, areaName: (a: string) => string, lang: 'he' | 'en', /** 'last': the 7 days ending `today` are last week (Progress › Overview's recap, owner 2026-12-11): worded "last week … the week before". */ frame: 'this' | 'last' = 'this'): WeeklySummary {
   const tiles = weekTiles(all, today);
   const s = sorted(all);
   const last14 = s.filter((x) => x.day > addDays(today, -14) && x.day <= today);
@@ -329,7 +329,11 @@ export function weeklySummary(all: Record<string, Snapshot>, today: string, area
   else {
     const name = areaName(change.area);
     const up = change.now > change.prev;
-    if (change.kind === 'minutes') sentence = he ? `${name}: ${change.now} דקות השבוע, ${up ? 'יותר' : 'פחות'} מ־${change.prev} בשבוע שעבר.` : `${name}: ${change.now} minutes this week, ${up ? 'up' : 'down'} from ${change.prev}.`;
+    if (frame === 'last') {
+      if (change.kind === 'minutes') sentence = he ? `${name}: ${change.now} דקות בשבוע שעבר, לעומת ${change.prev} בשבוע שלפניו.` : `${name}: ${change.now} minutes last week, up from ${change.prev} the week before.`;
+      else if (change.kind === 'closed') sentence = he ? `${name}: ${change.now} נסגרו בשבוע שעבר, לעומת ${change.prev} בשבוע שלפניו.` : `${name}: ${change.now} closed last week, against ${change.prev} the week before.`;
+      else sentence = he ? `${name}: ${change.now}% מטמפו היעד, לעומת ${change.prev}% שבוע קודם.` : `${name}: ${change.now}% of the target tempo, from ${change.prev}% the week before.`;
+    } else if (change.kind === 'minutes') sentence = he ? `${name}: ${change.now} דקות השבוע, ${up ? 'יותר' : 'פחות'} מ־${change.prev} בשבוע שעבר.` : `${name}: ${change.now} minutes this week, ${up ? 'up' : 'down'} from ${change.prev}.`;
     else if (change.kind === 'closed') sentence = he ? `${name}: ${change.now} נסגרו השבוע, לעומת ${change.prev} בשבוע שעבר.` : `${name}: ${change.now} closed this week, against ${change.prev} last week.`;
     else sentence = he ? `${name}: ${change.now}% מטמפו היעד, לעומת ${change.prev}% לפני שבוע.` : `${name}: ${change.now}% of the target tempo, from ${change.prev}% a week ago.`;
   }

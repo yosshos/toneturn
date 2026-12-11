@@ -25,6 +25,10 @@ import { AxisName } from './AxisName';
 import { LevelHint, courseBarOf } from './AreaProgress';
 import { LevelRadar, nextToWork, strongestArea } from './SkillMap';
 import { LineIcon } from './LineIcon';
+import { WeeklySummaryCard } from './PlaceCharts';
+import { WeekLevelLine } from './AreaProgress';
+import { resultMinutesByDay } from '../engine/resultMinutes';
+import { areaLabel } from './Stats';
 
 /** The learner's week start (Sunday for he / IL unless set). */
 export function weekStartOfSettings(s: Pick<Settings, 'weekStart' | 'weekStartLog' | 'uiLang'> | undefined, day: string): number {
@@ -188,6 +192,34 @@ export function ThisWeek({ lang, progress, settings, streak }: { lang: Lang; pro
   );
 }
 
+/** The weekly summary (owner 2026-12-11): last week's recap under This week, once a week until closed (PlaceCharts
+ *  WeeklySummaryCard). Its minutes and days come from the same week source as This week (learnerWeek); while This week
+ *  itself shows last week (the week's first day, nothing yet), the recap leaves those two figures out. */
+export function LastWeekSummary({ lang, progress, settings }: { lang: Lang; progress: Progress; settings?: Settings }) {
+  const ledger = useLedger();
+  const { active: course } = useCourse();
+  const view = useCourseView(course, progress);
+  const today = localDay(new Date());
+  const history = progress.history ?? [];
+  const cur = useMemo(() => learnerWeek(ledger, history, today, settings), [ledger, history, today, settings]);
+  const end = addDay(cur.start, -1);
+  const last = useMemo(() => learnerWeek(ledger, history, end, settings), [ledger, history, end, settings]);
+  const resMin = useMemo(() => resultMinutesByDay(history, (iso) => localDay(new Date(iso))), [history]);
+  const showLast = today === cur.start && cur.ms < 60_000 && cur.lastWeekMs >= 60_000;
+  return (
+    <WeeklySummaryCard
+      lang={lang}
+      areaName={(a) => areaLabel(a, lang)}
+      weekStart={cur.start}
+      last={{ ms: last.ms, days: last.days, prevMs: last.lastWeekMs }}
+      planned={settings ? practiceDaysOf(settings) : undefined}
+      numbers={!showLast}
+      resultMinutes={resMin}
+      levelLine={<WeekLevelLine view={view} lang={lang} today={end} frame="last" />}
+    />
+  );
+}
+
 export function ProgressOverview({ lang, progress, promotion, next, links, extra, settings, streak, onTab }: { lang: Lang; progress: Progress; promotion?: ReactNode; next?: ReactNode; links?: ReactNode; extra?: ReactNode; settings?: Settings; streak?: number; onTab: (t: 'skills' | 'time') => void }) {
   const he = lang === 'he';
   return (
@@ -204,6 +236,7 @@ export function ProgressOverview({ lang, progress, promotion, next, links, extra
       <div className="pv-col">
         <GroupLabel>{he ? 'השבוע' : 'This week'}</GroupLabel>
         <ThisWeek lang={lang} progress={progress} settings={settings} streak={streak} />
+        <LastWeekSummary lang={lang} progress={progress} settings={settings} />
         {extra}
         {links && <nav className="pv-links" aria-label={he ? 'עוד' : 'More'}>{links}</nav>}
       </div>

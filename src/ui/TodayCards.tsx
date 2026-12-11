@@ -23,13 +23,9 @@ import { courseHasLicks } from './courseRows';
 import '../encore.css';
 import { studioText, sfill } from '../i18n/studioText';
 import { Icon } from './icons';
-import { WeeklyRingTile, WeeklySummaryCard } from './PlaceCharts';
-import { WeekLevelLine } from './AreaProgress';
-import { courseView, type CourseViewModel } from '../engine/progressView';
-import { sourcesOf } from './courseProgress';
+import { WeeklyRingTile } from './PlaceCharts';
 import { MomentumTile } from './SessionEnd';
 import type { Momentum } from '../engine/momentum';
-import { areaLabel } from './Stats';
 import { intlTag } from '../i18n/translate';
 import { dailyMinutesOf } from '../engine/practiceSession';
 
@@ -154,12 +150,6 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
   const facts = settings.pathFacts?.steps ?? {};
   const stepsToday = Object.values(facts).filter((f) => f.at && localDay(new Date(f.at)) === day).length;
   const course = courseOf(settings);
-  // PM §6.22: the week in levels, built after the first paint (the area rows can take a moment on a phone)
-  const [levelView, setLevelView] = useState<CourseViewModel | null>(null);
-  useEffect(() => {
-    const id = setTimeout(() => setLevelView(courseView(course, sourcesOf(progress))), 0);
-    return () => clearTimeout(id);
-  }, [course, progress.drillItems, progress.vocal]);
   const examPrep = examPrepOf(course, settings);
   // Course separation (owner 2026-12-05): the licks cards only in a course that has Licks (not Ear, not Drums — their
   // instrument fell back to the piano and showed piano phrases there).
@@ -226,8 +216,7 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
       {examPrep && exam && <ExamPrepCard progress={progress} lang={lang} on={exam} />}
       {onEncore && !examPrep && place === 'today' && <TeacherPhraseTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} course={course} />}
       {onEncore && hasLicks && <EncoreTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} inst={encoreInstOf(settings)} range={settings.voiceRange ?? null} />}
-      {/* §5: the weekly summary, once a week (4 tiles, the largest change, one sentence) */}
-      <WeeklySummaryCard lang={lang} areaName={(a) => areaLabel(a, lang)} resultMinutes={resMin} levelLine={<WeekLevelLine view={levelView} lang={lang} today={day} />} />
+      {/* §5: the weekly summary lives on Progress › Overview (owner 2026-12-11, ProgressOverview LastWeekSummary) */}
       <section className="st-more" aria-label={sx.moreToday}>
         {onRepertoire && !examPrep && <RepGoalCard progress={progress} course={course} lang={lang} onOpen={onRepertoire} settings={settings} />}
         {onPitchMemory && !examPrep && PITCH_MEMORY_COURSES.includes(course) && <PitchMemoryCard progress={progress} lang={lang} onOpen={onPitchMemory} />}

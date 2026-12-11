@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // SPEC-PROGRESS-CHARTS audit (2026-11-23): the Ear course's own areas, charts 4 and 6–9 on the Over time tab, the
-// weekly ring and summary in Today, the teacher's class charts (mock snapshot backend) — Hebrew, phone width.
+// weekly summary on Progress › Overview, the teacher's class charts (mock snapshot backend) — Hebrew, phone width.
 
 const noSideScroll = async (page: Page, what: string) => {
   const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
@@ -102,18 +102,39 @@ test('Over time: the Ear course shows its own areas (Hebrew phone)', async ({ pa
   await page.screenshot({ path: 'test-results/audit-overtime-ear-he-phone.png', fullPage: true });
 });
 
-test('Today: the weekly ring and the weekly summary (Hebrew phone)', async ({ page }) => {
+/** Two weeks of practice in the ledger (the one week source of This week and the summary): every other day, 20 minutes. */
+async function seedLedger(page: Page) {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('toneturn.practice.v1')) return;
+    const days: Record<string, Record<string, number>> = {};
+    const now = new Date();
+    for (let i = 1; i <= 16; i += 2) {
+      const x = new Date(now.getTime() - i * 86400000);
+      const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+      days[d] = { 'keys|technique|scales|0|edge': 900000 + i * 30000, 'keys|improv|||run': 300000 };
+    }
+    localStorage.setItem('toneturn.practice.v1', JSON.stringify({ v: 1, since: '2026-01-01', days, items: {}, notes: [], booked: [] }));
+  });
+}
+
+test('Progress › Overview: last week in summary, once a week until closed (Hebrew phone)', async ({ page }) => {
+  // owner 2026-12-11: the weekly summary is back, on Overview under This week (the Today cards that held it are gone)
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSnaps(page);
+  await seedLedger(page);
   await seedPlayer(page);
-  await page.goto('/?unlock&lang=he#/');
-  await expect(page.locator('[data-today-week]')).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('[data-weekly-ring]')).toBeVisible();
-  await expect(page.locator('[data-weekly-summary]')).toBeVisible();
-  await noSideScroll(page, 'today');
-  await page.locator('[data-weekly-summary]').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'test-results/audit-today-weekly-he-phone.png', fullPage: true });
-  await page.locator('[data-weekly-close]').click();
+  await page.goto('/?unlock&lang=he#/skills');
+  const card = page.locator('[data-weekly-summary]');
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await expect(card.locator('[data-stat="min"]')).toBeVisible();
+  await noSideScroll(page, 'overview');
+  await card.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/audit-overview-weekly-he-phone.png', fullPage: true });
+  await card.locator('[data-k-close]').click();
+  await expect(card).toHaveCount(0);
+  // seen for this week: a reload keeps it closed
+  await page.reload();
+  await expect(page.locator('[data-week-ms]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-weekly-summary]')).toHaveCount(0);
 });
 

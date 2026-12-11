@@ -225,17 +225,33 @@ describe('the small charts in the places (§2, §5)', () => {
     const html = renderToStaticMarkup(createElement(KeyClosedLine, { root: 7, lang: 'en', name: 'G', snapshots: rich }));
     expect(html).toContain('data-key-line="7"');
   });
-  it('Today: the weekly ring with ▲/▼, and the weekly summary card', () => {
+  it('the weekly ring with ▲/▼, and the weekly summary card (Overview, last week\'s recap, owner 2026-12-11)', () => {
     const ring = renderToStaticMarkup(createElement(WeeklyRingTile, { lang: 'he', today, snapshots: rich }));
     expect(ring).toMatch(/data-weekly-ring="\d+\/\d+"/);
     expect(ring).toContain('▲');
-    const card = renderToStaticMarkup(createElement(WeeklySummaryCard, { lang: 'he', areaName: name, today, snapshots: rich, force: true }));
+    // the week that just ended is `today`'s: this week starts the day after
+    const weekStart = new Date(Date.parse(today + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+    const last = { ms: 200 * 60000, days: 5, prevMs: 120 * 60000 };
+    const card = renderToStaticMarkup(createElement(WeeklySummaryCard, { lang: 'he', areaName: name, weekStart, last, planned: 5, snapshots: rich, force: true }));
     expect(card).toContain('data-weekly-summary="minutes:technique"');
-    // PM §6.3 / owner P5: the tempo-index tile is gone
-    expect((card.match(/data-tile=/g) ?? []).length).toBeLessThanOrEqual(3);
-    // no discouraging zeros (2026-12-05): no tile reads 0
-    expect(card).not.toMatch(/data-tile="[a-z]+"><span>[^<]*<\/span><b dir="ltr">0<\/b>/);
-    expect(card).toContain('wk-line');
+    // the kit's card (no retired tile classes), a close button in the head
+    expect(card).toContain('k-card');
+    expect(card).not.toMatch(/tc-card|pgt-tile/);
+    expect(card).toContain('data-k-close="1"');
+    // last week's minutes and days from the one week source, the gain only when up
+    expect(card).toContain('data-stat="min"');
+    expect(card).toContain('>200<');
+    expect(card).toContain('+80');
+    // no discouraging zeros: no figure reads 0
+    expect(card).not.toMatch(/<b><bdi dir="ltr">0<\/bdi><\/b>/);
+    expect(card).toContain('pv-wsum-line');
+    // while This week already shows last week, the recap leaves its minutes and days out
+    const lean = renderToStaticMarkup(createElement(WeeklySummaryCard, { lang: 'en', areaName: name, weekStart, last, numbers: false, snapshots: rich, force: true }));
+    expect(lean).not.toContain('data-stat="min"');
+    expect(lean).toContain('last week');
+    // a week without practice: no card
+    expect(renderToStaticMarkup(createElement(WeeklySummaryCard, { lang: 'en', areaName: name, weekStart, last: { ms: 0, days: 0, prevMs: 0 }, snapshots: rich, force: true }))).toBe('');
+    expect(renderToStaticMarkup(createElement(WeeklySummaryCard, { lang: 'en', areaName: name, weekStart, last: null, snapshots: rich, force: true }))).toBe('');
   });
 });
 
