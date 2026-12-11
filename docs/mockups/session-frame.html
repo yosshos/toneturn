@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session frame: ENTRY and EXIT (SPEC-SESSION-FRAME mockup, 2026-12-11)</title>
+<style>
+/* Rubik, the app's face (node_modules path; system-ui is the fallback when the file is opened elsewhere) */
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+
+/* ---- viewer chrome ---- */
+html, body { margin: 0; height: 100%; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+.viewer { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button:hover { background: #44365f; }
+.stage { overflow: auto; padding: 18px 18px 40px; }
+.slide { display: none; }
+.slide.on { display: block; }
+.slide h1 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.slide .note { margin: 0 0 14px; font-size: 13.5px; color: #4b3d66; max-width: 1100px; line-height: 1.45; }
+.row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.cap { font-size: 12px; color: #4b3d66; margin: 0 0 6px; }
+.arrow { align-self: center; font-size: 22px; color: #66597d; }
+
+/* ---- app tokens (src/studio.css + src/v2.css) ---- */
+.scr { --bg: #fbf8ff; --card: #ffffff; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --accent: #6d28d9; --accent-ink: #ffffff; --tonal: #efe7ff; --tonal-ink: #6d28d9;
+  --soft: #9a7be2; /* 3.33:1 on #fff; target #6d28d9 keeps the tick */ --hatch: color-mix(in srgb, var(--accent) 80%, var(--card)); }
+.scr[data-theme='dark'] { --bg: #140c22; --card: #1f1533; --ink: #f3eeff; --ink-soft: #ddd3f5; --ink-dim: #b3a6cf; --line: #33274b; --line-strong: #5a4a7a;
+  --accent: #c4a8ff; --accent-ink: #1e1033; --tonal: #2f2250; --tonal-ink: #c4a8ff;
+  --soft: #7a63ad; /* 3.47:1 on #1f1533 */ --hatch: color-mix(in srgb, var(--accent) 85%, var(--card)); }
+
+/* ---- the phone ---- */
+.phone { position: relative; border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.scr { position: relative; overflow: hidden; border-radius: 19px; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; }
+.fold { position: absolute; left: -8px; right: -8px; border-top: 2px dashed #ff5fa2; pointer-events: none; z-index: 5; }
+.fold span { position: absolute; right: -2px; top: -18px; font-size: 11px; color: #ff5fa2; background: #e9e4f1; padding: 0 4px; border-radius: 4px; }
+.top { display: flex; align-items: center; gap: 8px; padding: 10px 12px 4px; }
+.ib { position: relative; width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.ib svg { width: 18px; height: 18px; }
+.ib::after { content: ''; position: absolute; inset: -4px; } /* 44 px hit area */
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl small { display: block; color: var(--ink-dim); font-size: 12.5px; }
+.scr.n320 .body { gap: 8px; }
+.scr.n320 .card { padding: 8px 10px; }
+.body { padding: 4px 12px 0; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+
+/* the lead line: ENTRY = today's plan (the brief), EXIT = today's gain */
+.lead { padding: 10px 12px; border-radius: 14px; background: var(--tonal); }
+.lead .k { font-size: 12px; font-weight: 600; color: var(--tonal-ink); letter-spacing: .02em; }
+.lead p { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
+.lead small { display: block; margin-top: 3px; color: var(--ink-dim); font-size: 12.5px; }
+bdi, .seg { white-space: nowrap; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
+.ch-head { display: flex; align-items: baseline; gap: 8px; }
+.ch-head h3 { margin: 0; flex: 1; font-size: 13.5px; font-weight: 600; min-width: 0; }
+.ch-val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ch-val small { font-size: 12.5px; font-weight: 500; color: var(--ink-dim); margin-inline-start: 4px; }
+.tabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); flex: none; }
+.tabs span { position: relative; font-size: 12px; padding: 5px 10px; border-radius: 7px; color: var(--ink-dim); }
+.tabs span::after { content: ''; position: absolute; inset: -9px 0; } /* 44 px hit height */
+.tabs span.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+svg.chart text { direction: ltr; unicode-bidi: isolate; }
+svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .tgt { stroke: var(--ink-dim); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.chart .tick { fill: var(--ink-dim); font-size: 10px; }
+.chart .tick.now { fill: var(--ink); font-weight: 600; }
+.chart .tick.cap { font-style: normal; font-weight: 500; }
+.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .pt { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.chart .pt.today { stroke-width: 2.5; }
+.chart .slot { fill: none; stroke: var(--ink-dim); stroke-width: 1.4; stroke-dasharray: 3 2.5; }
+.chart .acc-pt { fill: var(--card); stroke: var(--accent); stroke-width: 1.4; }
+.chart .acc-pt.on { fill: var(--accent); }
+.ch-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 12px; color: var(--ink-dim); }
+
+/* the unit map: four states by fill AND pattern, never by hue alone */
+.map-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.map-head h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 9px; font-size: 11.5px; color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.legend i { width: 11px; height: 13px; display: inline-block; border-radius: 2px; }
+.legend .c.target.tick { background-size: 8px 8px; }
+.legend i.mk { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+.c { position: relative; border-radius: 3px; }
+.c.none { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.c.learn { background: repeating-linear-gradient(135deg, var(--hatch) 0 1.6px, transparent 1.6px 4.2px); box-shadow: inset 0 0 0 1px var(--hatch); }
+.c.clean { background: linear-gradient(to top, var(--soft) var(--h), transparent var(--h)); box-shadow: inset 0 0 0 1.4px var(--accent); }
+.c.target { background: var(--accent); }
+.c.target.tick { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.3l2.3 2.3 4.6-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 9px 9px no-repeat; }
+.scr[data-theme='dark'] .c.target.tick { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.3l2.3 2.3 4.6-5' fill='none' stroke='%231e1033' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.c.focus::before { content: ''; position: absolute; left: -2px; right: -2px; top: -2px; bottom: -2px; border-radius: 4px; box-shadow: 0 0 0 1.5px var(--ink); }
+.c.up::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--ink); }
+.c.down::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 5px; height: 5px; margin-left: -3.5px; border-radius: 50%; border: 1px solid var(--ink); }
+.bars { display: grid; gap: 10px 0; }
+.bars.tight { gap: 7px 0; }
+.rn { width: 20px; flex: none; font-size: 10px; color: var(--ink-dim); align-self: center; text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.brow { display: flex; direction: ltr; }
+.brow .g { display: flex; gap: 2px; flex: 1; }
+.brow .g + .g { margin-left: 5px; }
+.brow .g .c { flex: 1; }
+.bnum { display: flex; direction: ltr; font-size: 9.5px; color: var(--ink-dim); margin-bottom: 2px; }
+.bnum span { flex: 1; }
+.bnum span + span { margin-left: 5px; }
+.kgrid { display: grid; gap: 9px 4px; align-items: center; }
+.kgrid .rl { font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kgrid .ch { font-size: 11px; color: var(--ink-dim); text-align: center; }
+.kgrid .c { height: var(--kh); }
+
+/* what's left (the future) */
+.left { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: baseline; padding: 0 2px; }
+.left .n { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.left .n b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.left .n span { font-size: 13px; color: var(--ink-soft); }
+.left .k { font-size: 12px; font-weight: 600; color: var(--ink-dim); }
+.goals { margin: 0; padding: 0 2px; display: grid; gap: 7px; }
+.goals h4 { margin: 0 0 1px; font-size: 12px; font-weight: 600; color: var(--ink-dim); }
+.goals .gr { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+.goals .gr span { flex: 1; min-width: 0; }
+.goals .gr b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.gi { width: 18px; height: 18px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-dim); display: grid; place-items: center; }
+.gi.met { background: var(--accent); box-shadow: none; color: var(--accent-ink); }
+.gi.met svg { width: 11px; height: 11px; }
+.gi.part { background: conic-gradient(var(--accent) 0 50%, transparent 50% 100%); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.next { margin: 0; font-size: 13.5px; color: var(--ink-soft); padding: 0 2px; }
+.next b { font-weight: 600; color: var(--ink); }
+.act { display: flex; gap: 8px; padding: 10px 12px 12px; margin-top: auto; background: var(--bg); border-top: 1px solid var(--line); }
+.btn { min-height: 44px; font: inherit; font-size: 15px; border-radius: 12px; padding: 10px 14px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); white-space: nowrap; }
+.btn.pri { flex: 1; background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.ghost { flex: 1; min-width: 0; white-space: normal; text-align: center; font-size: 14px; }
+.btn svg { width: 16px; height: 16px; }
+
+/* ---- selection tiles: a mini frame (the same readiness, the same states) ---- */
+.seg2 { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.seg2 span { flex: 1; text-align: center; font-size: 13px; padding: 6px 0; border-radius: 8px; color: var(--ink-dim); }
+.seg2 span.on { background: var(--tonal); color: var(--tonal-ink); font-weight: 600; }
+.ktiles { display: grid; gap: 8px; }
+.kt { position: relative; display: grid; gap: 5px; padding: 9px 10px 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: start; font: inherit; min-width: 0; }
+.kt.next { box-shadow: 0 0 0 1.5px var(--accent); border-color: transparent; }
+.kt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.kt-top b { font-size: 17px; font-weight: 650; }
+.kt.new .kt-top b { color: var(--ink-dim); font-weight: 500; }
+.kt-top span { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 3px; }
+.kt-top span svg { width: 11px; height: 11px; }
+.mbar { position: relative; height: 5px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
+.mbar i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 3px; background: var(--accent); }
+.kt small, .tr small { font-size: 11.5px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; display: flex; align-items: center; gap: 4px; }
+.kt small.st, .tr small.st { color: var(--ink); font-weight: 500; }
+.tag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--tonal); color: var(--tonal-ink); }
+.rdot { position: absolute; top: 6px; inset-inline-end: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+.tlist { display: grid; gap: 8px; }
+.tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 30%; align-items: center; gap: 4px 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.tr.next { box-shadow: 0 0 0 1.5px var(--accent); border-color: transparent; }
+.tr .nm { min-width: 0; display: grid; gap: 1px; }
+.tr .nm b { font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.tr.new .nm b { color: var(--ink-dim); font-weight: 500; }
+.tr .rv { display: grid; gap: 4px; }
+.tr .rv span { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.tr .rv span svg { width: 11px; height: 11px; }
+.scr.n320 .tr { padding: 7px 10px; }
+.scr.n320 .tlist { gap: 6px; }
+.tr small svg, .kt small svg, .tile-legend svg { width: 11px; height: 11px; flex: none; }
+.tile-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-soft); padding: 0 2px; }
+.tile-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.tile-legend .rdot { position: static; box-shadow: none; }
+</style>
+</head>
+<body>
+<div class="viewer">
+  <div class="bar">
+    <b>Session frame · ENTRY → EXIT</b><span id="ttl"></span><span class="sp"></span>
+    <button id="prev" aria-label="Back">‹ Back</button><span id="ctr"></span><button id="next" aria-label="Next">Next ›</button>
+    <button id="fs">Full screen</button>
+  </div>
+  <div class="stage" id="stage"></div>
+</div>
+<script>
+// ---------------------------------------------------------------- data (realistic, not invented trend: readiness is computed below)
+const MIN_TGT = 112; // library minuet-g (Anh. 114) tempo: 112, src/content/classicalPD.ts
+const DATES = ['2026-12-07','2026-12-08','2026-12-09','2026-12-09','2026-12-11','2026-12-12'];
+const range = (a, b, v) => Object.fromEntries(Array.from({ length: b - a + 1 }, (_, i) => [a + i, v]));
+// per written bar (1-based): best clean tempo by the end of each session; 'L' = opened, nothing clean timed yet
+const MIN_S = [
+  { ...range(1, 8, 56), ...range(9, 12, 'L') },
+  { ...range(1, 8, 64), ...range(9, 12, 56), ...range(13, 16, 'L') },
+  { ...range(1, 8, 72), ...range(9, 12, 64), ...range(13, 16, 56) },
+  { ...range(1, 12, 72), ...range(13, 16, 64), ...range(17, 20, 'L') },
+  { ...range(1, 8, 88), ...range(9, 12, 80), ...range(13, 16, 72), ...range(17, 20, 60), ...range(21, 24, 'L') },
+  { ...range(1, 8, 88), ...range(9, 12, 80), ...range(13, 16, 72), ...range(17, 20, 60), ...range(21, 24, 'L') },
+];
+const MIN_MIN = [18, 22, 25, 15, 26, 22];
+const share = (v, t) => (typeof v === 'number' ? Math.min(1, v / t) : 0);
+const unitsOf = (map, n, t) => Array.from({ length: n }, (_, i) => { const v = map[i + 1]; return { v, s: v === undefined ? 'none' : v === 'L' ? 'learn' : v >= t ? 'target' : 'clean', h: share(v, t) }; });
+const readiness = (units, done) => (done ? 1 : Math.min(0.99, units.reduce((a, u) => a + u.h, 0) / units.length));
+const series = (maps, n, t) => maps.map((m) => readiness(unitsOf(m, n, t)));
+
+// A major key session: exercise × hands, each item its own level target
+const KEY_ROWS = [['Scale', 'סולם'], ['Arpeggio', 'ארפג׳יו'], ['Broken chord', 'אקורד שבור'], ['Cadence', 'קדנצה'], ['Contrary', 'תנועה נגדית']];
+const KEY_COLS = [['R', 'ימין'], ['L', 'שמאל'], ['Both', 'יחד']];
+const KEY_TGT = [[104, 104, 96], [92, 92, 92], [96, 96, 88], [80, 80, 80], [96, 96, 96]];
+// best clean tempo per item, entry (after S4) and exit (S5)
+const KEY_ENTRY = [[104, 100, 88], [88, 84, 84], [92, 88, 72], [80, 80, 'L'], [72, undefined, undefined]];
+const KEY_EXIT = [[104, 104, 92], [92, 88, 92], [92, 92, 76], [80, 80, 64], [80, undefined, undefined]];
+const keyUnits = (m) => m.flatMap((r, i) => r.map((v, j) => ({ v, s: v === undefined ? 'none' : v === 'L' ? 'learn' : v >= KEY_TGT[i][j] ? 'target' : 'clean', h: share(v, KEY_TGT[i][j]) })));
+const KEY_HIST = [0.55, 0.63, 0.69];
+const KEY_DATES = ['2026-11-28', '2026-12-02', '2026-12-06', '2026-12-08', '2026-12-11'];
+
+// accuracy, take by take (the existing TakeLine, now behind the tab)
+const ACC = [0.86, 0.9, 0.93, 0.96, 0.97, 0.91, 0.95, 0.98, 1, 0.94, 0.97, 0.99, 0.92, 0.96, 1, 0.97, 0.98, 1, 0.99];
+
+// ---------------------------------------------------------------- words
+const W = {
+  en: { axis: 'Session', today: "Today's plan", gain: "Today's result", goals: "Today's goals", progress: 'Progress', accuracy: 'Accuracy', bars: 'Bars', items: 'A major items', notYet: 'Not yet', learning: 'Learning', clean: 'Clean', atTgt: 'Target', moved: 'moved', todayMk: 'today', sessions: (n, m) => `${n} ${n === 1 ? 'session' : 'sessions'} · ${m} min`, toLearn: 'bars to learn', below: (t) => `bars below ${t}`, start: 'Start', done: 'Done', accTitle: 'Accuracy, take by take', firstLine: 'Your line starts today', held: 'held', session: (n) => `Session ${n}` },
+  he: { axis: 'סשן', today: 'התוכנית להיום', gain: 'מה השתנה היום', goals: 'היעדים להיום', progress: 'התקדמות', accuracy: 'דיוק', bars: 'תיבות', items: 'תרגילים בלה מז׳ור', notYet: 'עוד לא', learning: 'בלמידה', clean: 'נקי', atTgt: 'ביעד', moved: 'התקדם', todayMk: 'היום', sessions: (n, m) => `${n === 1 ? 'סשן אחד' : `${n} סשנים`} · ${m} דק׳`, toLearn: 'תיבות ללמוד', below: (t) => `תיבות מתחת ל־${t}`, start: 'מתחילים', done: 'סיום', accTitle: 'דיוק, טייק אחר טייק', firstLine: 'הקו שלך מתחיל היום', held: 'נשמר', session: (n) => `סשן ${n}` },
+};
+// tempo and ranges as LTR isolates (summary.ts ltrRuns), rendered as <bdi dir="ltr">
+const iso = (s) => s.replace(/♩\s*\d+|\d+[–-]\d+|[+−]?\d+%|\+\d+/g, (m) => `<bdi dir="ltr">${m}</bdi>`);
+const pct = (v) => `${Math.round(v * 100)}%`;
+const dLabel = (d, lang) => { const [, m, day] = d.split('-').map(Number); return lang === 'he' ? `${day}.${m}` : `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${day}`; };
+
+// ---------------------------------------------------------------- pieces of the frame
+const ICON = {
+  back: (rtl) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${rtl ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'}"/></svg>`,
+  book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>`,
+};
+
+/** The one progress chart: readiness per session, the target line, today's slot (ENTRY) or point (EXIT). */
+function chart({ pts, dates, mode, lang, w }) {
+  const h = w > 300 ? 140 : 86, pl = 44, pr = 12, pt = 8, pb = 30;
+  const n = mode === 'entry' ? pts.length + 1 : pts.length; // ENTRY keeps a slot for today
+  const xs = (i) => (n <= 1 ? pl + (w - pl - pr) / 2 : pl + 6 + (i * (w - pl - pr - 12)) / (n - 1));
+  const ys = (v) => pt + (1 - v) * (h - pt - pb);
+  let s = `<svg class="chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="readiness per session" dir="ltr">`;
+  for (const g of [0, 0.5]) s += `<line class="grid" x1="${pl}" x2="${w - pr}" y1="${ys(g)}" y2="${ys(g)}"/>${g ? `<text class="tick" x="${pl - 5}" y="${ys(g) + 3.5}" text-anchor="end">50%</text>` : ''}`;
+  s += `<line class="tgt" x1="${pl}" x2="${w - pr}" y1="${ys(1)}" y2="${ys(1)}"/><text class="tick" x="${pl - 5}" y="${ys(1) + 3.5}" text-anchor="end">100%</text>`;
+  // session ticks: every index while ≤ 8, else every k-th + the last; dates under the first and the last only
+  const step = n <= 8 ? 1 : Math.ceil(n / 6);
+  for (let i = 0; i < n; i++) {
+    const last = i === n - 1;
+    if (i % step && !last) continue;
+    const today = last;
+    s += `<text class="tick${today ? ' now' : ''}" x="${xs(i)}" y="${h - pb + 13}" text-anchor="middle">${i + 1}</text>`;
+    if (i === 0 || last) s += `<text class="tick" x="${xs(i)}" y="${h - pb + 25}" text-anchor="middle">${today ? (lang === 'he' ? 'היום' : 'today') : dLabel(dates[i], lang)}</text>`;
+  }
+  s += `<text class="tick cap" x="${pl - 5}" y="${h - pb + 13}" text-anchor="end">${W[lang].axis}</text>`;
+  if (pts.length > 1) s += `<polyline class="ln" points="${pts.map((v, i) => `${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(' ')}"/>`;
+  if (mode === 'entry' && pts.length) s += `<line class="slot" x1="${xs(pts.length - 1)}" y1="${ys(pts[pts.length - 1])}" x2="${xs(n - 1)}" y2="${ys(pts[pts.length - 1])}" stroke-dasharray="2 3"/>`;
+  pts.forEach((v, i) => { s += `<circle class="pt${mode === 'exit' && i === pts.length - 1 ? ' today' : ''}" cx="${xs(i)}" cy="${ys(v)}" r="${mode === 'exit' && i === pts.length - 1 ? 5 : 4}"><title>${W[lang].session(i + 1)}: ${pct(v)}</title></circle>`; });
+  if (mode === 'entry') s += `<circle class="slot" cx="${xs(n - 1)}" cy="${ys(pts.length ? pts[pts.length - 1] : 0)}" r="5"/>`;
+  return s + '</svg>';
+}
+
+/** The secondary view: accuracy take by take, the clean mark at 95 %. */
+function accChart({ lang, w }) {
+  const h = w > 300 ? 140 : 86, pl = 44, pr = 12, pt = 8, pb = 30, lo = 0.8;
+  const xs = (i) => pl + 6 + (i * (w - pl - pr - 12)) / (ACC.length - 1);
+  const ys = (v) => pt + (1 - (v - lo) / (1 - lo)) * (h - pt - pb);
+  let s = `<svg class="chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" dir="ltr">`;
+  s += `<line class="grid" x1="${pl}" x2="${w - pr}" y1="${ys(0.8)}" y2="${ys(0.8)}"/><text class="tick" x="${pl - 5}" y="${ys(0.8) + 3.5}" text-anchor="end">80%</text>`;
+  s += `<line class="tgt" x1="${pl}" x2="${w - pr}" y1="${ys(0.95)}" y2="${ys(0.95)}"/><text class="tick" x="${pl - 5}" y="${ys(0.95) + 3.5}" text-anchor="end">95%</text>`;
+  s += `<polyline class="ln" style="stroke-width:1.5" points="${ACC.map((v, i) => `${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(' ')}"/>`;
+  ACC.forEach((v, i) => { s += `<circle class="acc-pt${v >= 0.95 ? ' on' : ''}" cx="${xs(i)}" cy="${ys(v)}" r="3"/>`; });
+  [0, 9, 18].forEach((i) => { s += `<text class="tick" x="${xs(i)}" y="${h - pb + 13}" text-anchor="middle">${lang === 'he' ? 'טייק' : 'take'} ${i + 1}</text>`; });
+  return s + '</svg>';
+}
+
+function legend(lang, mode, tgtWord) {
+  const t = W[lang];
+  return `<div class="legend">
+    <span><i class="c none"></i>${t.notYet}</span><span><i class="c learn"></i>${t.learning}</span>
+    <span><i class="c clean" style="--h:55%"></i>${t.clean}</span><span><i class="c target tick"></i>${iso(tgtWord)}</span>
+    ${mode === 'exit' ? `<span><i class="mk"></i>${t.moved}</span>` : `<span><i style="width:9px;height:11px;border-radius:2px;box-shadow:0 0 0 1.5px var(--ink);margin:0 1px"></i>${t.todayMk}</span>`}</div>`;
+}
+
+/** The bar map: all bars, rows of `per` (groups of 4), bar numbers over each group. */
+const fillH = (h) => Math.round(15 + 70 * h); // clean: never reads full below the target
+function barMap({ units, per, mark, focus, cellH }) {
+  let s = `<div class="bars${cellH < 16 ? ' tight' : ''}">`;
+  for (let r = 0; r < units.length; r += per) {
+    const row = units.slice(r, r + per);
+    let cells = `<div class="brow"><span class="rn">${r + 1}</span>`;
+    for (let g = 0; g < row.length; g += 4) {
+      cells += '<div class="g">' + row.slice(g, g + 4).map((u, k) => {
+        const b = r + g + k + 1;
+        return `<i class="c ${u.s}${u.s === 'target' && cellH >= 16 ? ' tick' : ''}${mark.has(b) ? ' up' : ''}${focus.has(b) ? ' focus' : ''}" style="height:${cellH}px;--h:${fillH(u.h)}%" title="bar ${b}"></i>`;
+      }).join('') + '</div>';
+    }
+    s += `${cells}</div>`;
+  }
+  return s + '</div>';
+}
+
+function keyMap({ units, lang, mark, focus, w }) {
+  const L = lang === 'he' ? 1 : 0;
+  let s = `<div class="kgrid" style="--kh:${w >= 390 ? 18 : 13}px;gap:${w >= 390 ? 8 : 4}px 4px;grid-template-columns: minmax(0,1.5fr) repeat(3, minmax(0,1fr))"><span></span>${KEY_COLS.map((c) => `<span class="ch">${c[L]}</span>`).join('')}`;
+  KEY_ROWS.forEach((r, i) => {
+    s += `<span class="rl">${r[L]}</span>`;
+    for (let j = 0; j < 3; j++) { const u = units[i * 3 + j], id = `${i}-${j}`; s += `<i class="c ${u.s}${u.s === 'target' ? ' tick' : ''}${mark.has(id) ? ' up' : ''}${focus.has(id) ? ' focus' : ''}" style="--h:${fillH(u.h)}%"></i>`; }
+  });
+  return s + '</div>';
+}
+
+// ---------------------------------------------------------------- one screen
+function screen(o) {
+  if (o.view) return tilesScreen(o);
+  const { lang, theme, w, mode } = o;
+  const t = W[lang], he = lang === 'he';
+  const inner = w - 16 - 24 - 26; // phone bezel, body padding, card padding + border
+  const val = o.value === null ? '' : `<span class="ch-val" dir="ltr">${pct(o.value)}${o.delta ? `<small>${o.delta}</small>` : ''}</span>`;
+  const plot = o.tab === 'acc' ? accChart({ lang, w: inner }) : o.empty ? emptyChart(lang, inner) : chart({ pts: o.pts, dates: o.dates, mode, lang, w: inner });
+  return `
+  <div class="phone" style="width:${w}px"><div class="scr${w < 390 ? ' n320' : ''}" data-theme="${theme}" dir="${he ? 'rtl' : 'ltr'}" lang="${lang}" style="height:${o.hgt}px">
+    <div class="top"><span class="ib">${ICON.back(he)}</span><div class="ttl"><h2>${o.title}</h2><small>${o.sub}</small></div></div>
+    <div class="body">
+      <div class="lead"><span class="k">${mode === 'entry' ? t.today : t.gain}</span><p>${o.lead.split(' · ').map((x) => `<span class="seg">${iso(x)}</span>`).join(' · ')}</p>${o.leadSmall ? `<small>${iso(o.leadSmall)}</small>` : ''}</div>
+      <div class="card">
+        <div class="ch-head"><h3>${o.tab === 'acc' ? t.accTitle : iso(o.chartTitle)}</h3>${o.tab === 'acc' ? '' : val}</div>
+        ${plot}
+        <div class="ch-foot"><span>${o.foot}${o.held ? ` · ${o.held}` : ''}</span><div class="tabs"><span class="${o.tab === 'acc' ? '' : 'on'}">${t.progress}</span><span class="${o.tab === 'acc' ? 'on' : ''}">${t.accuracy}</span></div></div>
+      </div>
+      <div class="card">
+        <div class="map-head">${legend(lang, mode, o.tgtWord)}</div>
+        ${o.map}
+      </div>
+      ${o.goals && w >= 390 ? `<div class="goals"><h4>${t.goals}</h4>${o.goals.map(([g, st, v]) => `<div class="gr"><i class="gi ${st}">${st === 'met' ? CHK : ''}</i><span>${iso(g)}</span>${v ? `<b>${iso(v)}</b>` : ''}</div>`).join('')}</div>` : ''}
+      ${o.left ? `<div class="left"><span class="k">${he ? 'נשארו' : 'Left'}</span>${o.left.map(([n, l]) => `<div class="n"><b dir="ltr">${n}</b><span>${iso(l)}</span></div>`).join('')}</div>` : ''}
+      ${o.next ? `<p class="next">${iso(o.next)}</p>` : ''}
+    </div>
+    <div class="act">${mode === 'entry'
+      ? `<button class="btn" aria-label="refresher" style="padding:10px 12px">${ICON.book}</button><button class="btn pri">${ICON.play}${t.start}</button>`
+      : `${o.practise ? `<button class="btn ghost">${iso(o.practise)}</button>` : ''}<button class="btn pri">${t.done}</button>`}</div>
+  </div>${o.fold ? `<div class="fold" style="top:${8 + o.fold}px"><span>fold ${o.fold}px</span></div>` : ''}</div>`;
+}
+function emptyChart(lang, w) {
+  const h = w > 300 ? 140 : 86, pl = 44, pr = 12, pt = 8, pb = 30, ys = (v) => pt + (1 - v) * (h - pt - pb), x = pl + (w - pl - pr) / 2;
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" dir="ltr">
+    <line class="grid" x1="${pl}" x2="${w - pr}" y1="${ys(0)}" y2="${ys(0)}"/>
+    <line class="tgt" x1="${pl}" x2="${w - pr}" y1="${ys(1)}" y2="${ys(1)}"/><text class="tick" x="${pl - 5}" y="${ys(1) + 3.5}" text-anchor="end">100%</text>
+    <circle class="slot" cx="${x}" cy="${ys(0)}" r="5"/><text class="tick now" x="${x}" y="${h - pb + 13}" text-anchor="middle">1</text><text class="tick cap" x="${pl - 5}" y="${h - pb + 13}" text-anchor="end">${W[lang].axis}</text>
+    <text class="tick" x="${x}" y="${h - pb + 25}" text-anchor="middle">${lang === 'he' ? 'היום' : 'today'}</text>
+    <text class="tick" x="${x}" y="${ys(0.5) + 4}" text-anchor="middle" style="font-size:11.5px">${W[lang].firstLine}</text></svg>`;
+}
+
+// ---------------------------------------------------------------- scenarios
+const set = (a) => new Set(a);
+const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const totalMin = (k) => MIN_MIN.slice(0, k).reduce((a, b) => a + b, 0);
+const minuetTitle = { en: 'Minuet in G', he: 'מינואט בסול מז׳ור' };
+const tw = (lang) => (lang === 'he' ? 'ב־♩112' : 'At ♩112');
+const perRow = (w) => 16;
+
+function minuet(mode, lang, theme, w, extra = {}) {
+  const he = lang === 'he', t = W[lang];
+  const k = mode === 'entry' ? 4 : 5;
+  const all = series(MIN_S, 32, MIN_TGT);
+  const units = unitsOf(MIN_S[k - 1], 32, MIN_TGT);
+  const o = {
+    lang, theme, w, mode, hgt: w >= 390 ? 800 : 640, fold: null,
+    title: minuetTitle[lang], sub: t.session(5),
+    chartTitle: he ? 'כל היצירה ב־♩112' : 'Whole piece at ♩112',
+    pts: all.slice(0, k), dates: DATES, value: all[k - 1], delta: mode === 'exit' ? `+${Math.round((all[4] - all[3]) * 100)}` : null,
+    foot: t.sessions(k, totalMin(k)), mapTitle: t.bars, tgtWord: tw(lang),
+    map: barMap({ units, per: perRow(w), mark: mode === 'exit' ? set(span(1, 20)) : set([]), focus: mode === 'entry' ? set(span(17, 20)) : set([]), cellH: w >= 390 ? 26 : 16 }),
+  };
+  if (mode === 'entry') Object.assign(o, {
+    lead: he ? 'תיבות 17–20 חדשות · אחר כך 1–16 עד ♩84' : 'Bars 17–20 new · then 1–16 to ♩84',
+    leadSmall: he ? 'קודם בלי טמפו, אחר כך עם קליק.' : 'Untimed first, then with the click.',
+    goals: [[he ? 'תיבות 17–20 נקיות' : 'Bars 17–20 clean', 'todo', ''], [he ? 'תיבות 1–16 ב־♩84' : 'Bars 1–16 at ♩84', 'todo', '']],
+    left: [['16', t.toLearn], ['16', t.below('♩112')]],
+  });
+  else Object.assign(o, {
+    lead: he ? '+4 תיבות · ♩72 ← ♩88 · האתגר עבר' : '+4 bars · ♩72 → ♩88 · challenge passed',
+    leadSmall: he ? '26 דק׳ · 19 טייקים · 12 נקיים' : '26 min · 19 takes · 12 clean',
+    goals: [[he ? 'תיבות 17–20 נקיות' : 'Bars 17–20 clean', 'met', '♩60'], [he ? 'תיבות 1–16 ב־♩84' : 'Bars 1–16 at ♩84', 'met', '♩88']],
+    left: [['12', t.toLearn], ['20', t.below('♩112')]],
+    next: he ? '<b>הבא:</b> תיבות 21–24, בלי טמפו' : '<b>Next:</b> bars 21–24, untimed',
+    practise: he ? 'לתרגל את תיבה 14' : 'Practise bar 14',
+  });
+  if (w < 390) o.fold = null;
+  return Object.assign(o, extra);
+}
+
+function keyA(mode, lang, theme, w) {
+  const he = lang === 'he', t = W[lang];
+  const units = keyUnits(mode === 'entry' ? KEY_ENTRY : KEY_EXIT);
+  const now = readiness(units), entryV = readiness(keyUnits(KEY_ENTRY));
+  const pts = mode === 'entry' ? [...KEY_HIST, entryV] : [...KEY_HIST, entryV, now];
+  const mins = [14, 18, 16, 20, 21];
+  const k = pts.length;
+  return {
+    lang, theme, w, mode, hgt: w >= 390 ? 800 : 640,
+    title: he ? 'לה מז׳ור' : 'A major', sub: mode === 'entry' ? (he ? 'סשן מפתח · רמה 3' : 'Key session · Level 3') : he ? 'רמה 3' : 'Level 3',
+    chartTitle: he ? 'לה מז׳ור ביעד הרמה' : 'A major at level target',
+    pts, dates: KEY_DATES, value: pts[k - 1], delta: mode === 'exit' ? `+${Math.round((now - entryV) * 100)}` : null,
+    foot: t.sessions(k, mins.slice(0, k).reduce((a, b) => a + b, 0)), mapTitle: t.items, tgtWord: t.atTgt,
+    map: keyMap({ units, lang, w, mark: mode === 'exit' ? set(['0-1', '0-2', '1-0', '1-1', '1-2', '2-1', '2-2', '3-2', '4-0']) : set([]), focus: mode === 'entry' ? set(['1-2', '3-2']) : set([]) }),
+    ...(mode === 'entry'
+      ? { lead: he ? 'ארפג׳יו וקדנצה בשתי ידיים · עד ♩92' : 'Arpeggio, cadence: both hands · to ♩92', leadSmall: he ? 'קודם חימום בסולם.' : 'A scale warm-up first.', goals: [[he ? 'ארפג׳יו בשתי ידיים' : 'Arpeggio, hands together', 'todo', '♩92'], [he ? 'קדנצה בשתי ידיים, נקייה' : 'Cadence, hands together, clean', 'todo', '']], left: [['10', he ? 'תרגילים מתחת ליעד' : 'items below target'], ['2', he ? 'שלא התחילו' : 'not started']] }
+      : { lead: he ? 'ארפג׳יו ♩84 ← ♩92 · +3 תרגילים ביעד' : 'Arpeggio ♩84 → ♩92 · +3 at target', leadSmall: he ? '21 דק׳ · 34 טייקים · 26 נקיים' : '21 min · 34 takes · 26 clean', goals: [[he ? 'ארפג׳יו בשתי ידיים' : 'Arpeggio, hands together', 'met', '♩92'], [he ? 'קדנצה בשתי ידיים, נקייה' : 'Cadence, hands together, clean', 'met', '♩64']], left: [['8', he ? 'תרגילים מתחת ליעד' : 'items below target'], ['2', he ? 'שלא התחילו' : 'not started']], next: he ? '<b>הבא:</b> תנועה נגדית ביד שמאל' : '<b>Next:</b> contrary motion, left hand', practise: he ? 'לתרגל קדנצה' : 'Practise cadence' }),
+  };
+}
+
+function stall(lang, theme, w) {
+  const he = lang === 'he', t = W[lang];
+  const all = series(MIN_S, 32, MIN_TGT);
+  const o = minuet('exit', lang, theme, w);
+  return Object.assign(o, {
+    sub: t.session(6),
+    pts: all, dates: DATES, value: all[5], delta: null, held: t.held, foot: t.sessions(6, totalMin(6)),
+    lead: he ? 'תיבות 21–24 נקיות, בלי טמפו · תיבה 14: צליל שגוי אחד (היו 5)' : 'Bars 21–24 clean, untimed · bar 14: 1 wrong note (was 5)',
+    leadSmall: he ? '22 דק׳ · 14 טייקים · 6 נקיים' : '22 min · 14 takes · 6 clean',
+    goals: [[he ? 'תיבות 21–24 ב־♩56' : 'Bars 21–24 at ♩56', 'part', he ? 'בלי טמפו' : 'untimed'], [he ? 'תיבה 14 נקייה' : 'Bar 14 clean', 'part', he ? '1 שגוי' : '1 wrong']],
+    map: barMap({ units: unitsOf(MIN_S[5], 32, MIN_TGT), per: 16, mark: set(span(21, 24)), focus: set([]), cellH: w >= 390 ? 26 : 16 }),
+    next: he ? '<b>הבא:</b> תיבות 21–24, ♩56' : '<b>Next:</b> bars 21–24, ♩56', practise: null,
+  });
+}
+
+function first(mode, lang, theme, w) {
+  const he = lang === 'he', t = W[lang];
+  const m = { ...range(1, 4, 52), ...range(5, 8, 'L') };
+  const units = mode === 'entry' ? unitsOf({}, 32, MIN_TGT) : unitsOf(m, 32, MIN_TGT);
+  const v = readiness(units);
+  return {
+    lang, theme, w, mode, hgt: w >= 390 ? 800 : 640,
+    title: minuetTitle[lang], sub: t.session(1),
+    chartTitle: he ? 'כל היצירה ב־♩112' : 'Whole piece at ♩112', empty: mode === 'entry',
+    pts: [v], dates: ['2026-12-07'], value: mode === 'entry' ? null : v, foot: mode === 'entry' ? (he ? '32 תיבות' : '32 bars') : t.sessions(1, 18),
+    mapTitle: t.bars, tgtWord: tw(lang),
+    map: barMap({ units, per: 16, mark: mode === 'exit' ? set(span(1, 8)) : set([]), focus: mode === 'entry' ? set(span(1, 4)) : set([]), cellH: w >= 390 ? 26 : 16 }),
+    ...(mode === 'entry'
+      ? { lead: he ? 'קריאה ראשונה: תיבות 1–4' : 'First read: bars 1–4', leadSmall: he ? 'בלי טמפו. אפשר לעצור.' : 'Untimed. Stopping is fine.', goals: [[he ? 'תיבות 1–4 נקיות' : 'Bars 1–4 clean', 'todo', '']], left: [['32', t.toLearn], ['♩112', he ? 'היעד' : 'the target']] }
+      : { lead: he ? '4 תיבות ראשונות נקיות · ב־♩52' : 'First 4 bars clean · at ♩52', leadSmall: he ? '18 דק׳ · 11 טייקים · 6 נקיים' : '18 min · 11 takes · 6 clean', goals: [[he ? 'תיבות 1–4 נקיות' : 'Bars 1–4 clean', 'met', '♩52']], left: [['28', t.toLearn], ['4', t.below('♩112')]], next: he ? '<b>הבא:</b> תיבות 5–8, בלי טמפו' : '<b>Next:</b> bars 5–8, untimed' }),
+  };
+}
+
+function longPiece(lang, theme, w) {
+  const he = lang === 'he', t = W[lang], T = 132, N = 120;
+  const m = {};
+  for (let b = 1; b <= 36; b++) m[b] = b <= 16 ? 132 : b <= 28 ? 100 : 76;
+  for (let b = 37; b <= 40; b++) m[b] = 'L';
+  const maps = [0.3, 0.5, 0.65, 0.8, 0.9, 1].map((f) => Object.fromEntries(Object.entries(m).filter(([b]) => +b <= Math.round(36 * f)).map(([b, v]) => [b, typeof v === 'number' ? Math.round(v * (0.7 + 0.3 * f)) : v])));
+  const pts = series(maps, N, T);
+  const units = unitsOf(m, N, T);
+  const per = 20;
+  return {
+    lang, theme, w, mode: 'exit', hgt: w >= 390 ? 800 : 640,
+    title: he ? 'יצירה ארוכה (נתוני בדיקה)' : 'A long piece (test data)', sub: `${t.session(6)} · ${he ? '120 תיבות' : '120 bars'}`,
+    chartTitle: he ? 'כל היצירה ב־♩132' : 'Whole piece at ♩132', pts, dates: ['2026-11-20', '', '', '', '', ''], value: pts[5], delta: `+${Math.round((pts[5] - pts[4]) * 100)}`,
+    foot: t.sessions(6, 141), mapTitle: t.bars, tgtWord: he ? 'ב־♩132' : 'At ♩132',
+    map: barMap({ units, per, mark: set(span(29, 36)), focus: set([]), cellH: w >= 390 ? 16 : 12 }),
+    lead: he ? '+4 תיבות · 16 תיבות ב־♩132' : '+4 bars · 16 bars at ♩132', leadSmall: he ? '24 דק׳ · 22 טייקים · 15 נקיים' : '24 min · 22 takes · 15 clean',
+    left: [['84', t.toLearn], ['20', t.below('♩132')]], next: he ? '<b>הבא:</b> תיבות 37–40, בלי טמפו' : '<b>Next:</b> bars 37–40, untimed',
+  };
+}
+
+function learned(lang, theme, w) {
+  const he = lang === 'he', t = W[lang];
+  const all = [...series(MIN_S.slice(0, 5), 32, MIN_TGT), 0.55, 0.68, 0.79, 0.9, 0.97, 1];
+  const units = unitsOf(range(1, 32, 112), 32, MIN_TGT);
+  return {
+    lang, theme, w, mode: 'exit', hgt: w >= 390 ? 800 : 640,
+    title: minuetTitle[lang], sub: t.session(11),
+    chartTitle: he ? 'כל היצירה ב־♩112' : 'Whole piece at ♩112', pts: all, dates: ['2026-12-07', ...Array(10).fill('')], value: 1, delta: null,
+    foot: t.sessions(11, 236), mapTitle: t.bars, tgtWord: tw(lang),
+    map: barMap({ units, per: 16, mark: set(span(25, 32)), focus: set([]), cellH: w >= 390 ? 26 : 16 }),
+    lead: he ? 'היצירה נלמדה · כולה נקייה ב־♩112' : 'Piece learned · all of it clean at ♩112', leadSmall: he ? '24 דק׳ · 9 טייקים · 8 נקיים' : '24 min · 9 takes · 8 clean', goals: [[he ? 'ריצה נקייה של כל היצירה' : 'A clean run of the whole piece', 'met', '♩112']],
+    left: null, next: he ? '<b>חזרה הבאה:</b> כל היצירה, מ־19.12' : '<b>Next review:</b> the whole piece, from Dec 19',
+  };
+}
+
+
+// ---------------------------------------------------------------- the third surface: selection tiles (By key, By topic)
+const CHK = `<svg viewBox="0 0 12 12"><path d="M2.6 6.3l2.3 2.3 4.6-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const REV = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9.8 6A3.8 3.8 0 1 1 8.7 3.3"/><path d="M9.4 1.6v2.2H7.2"/></svg>`;
+// A major's value equals its ENTRY value (one metric): readiness(keyUnits(KEY_ENTRY))
+const KEYS = () => [
+  ['C', 1, 'target'], ['G', 0.88], ['D', 0.79], ['A', readiness(keyUnits(KEY_ENTRY)), 'next'], ['E', 0.52, 'review', 7], ['B', 0.31],
+  ['F♯', 0.12], ['D♭', null], ['A♭', null], ['E♭', 0.45], ['B♭', 0.63], ['F', 0.94, 'round'],
+];
+const TW = {
+  en: { drills: 'Drills', byKey: 'By key', byTopic: 'By topic', major: 'Major keys', next: 'Next', newW: 'New', tgt: 'Target', review: 'Review', round: 'Promotion', ago: (n) => `${n} sessions ago`, level: (n) => `Level ${n}`, lg: ['readiness to target', 'promotion round waiting', 'review due'] },
+  he: { drills: 'תרגילים', byKey: 'לפי סולם', byTopic: 'לפי נושא', major: 'סולמות מז׳וריים', next: 'הבא', newW: 'חדש', tgt: 'ביעד', review: 'חזרה', round: 'סבב קידום', ago: (n) => `לפני ${n} סשנים`, level: (n) => `רמה ${n}`, lg: ['מוכנות ליעד', 'סבב קידום מחכה', 'חזרה מתוזמנת'] },
+};
+function tileState(v, flag, recency, t) {
+  if (v === null) return `<small>${t.newW}</small>`;
+  if (flag === 'next') return `<small><span class="tag">${t.next}</span></small>`;
+  if (flag === 'review') return `<small class="st">${REV}${t.review}</small>`;
+  if (flag === 'round') return `<small class="st">${t.round}</small>`;
+  if (flag === 'target') return `<small class="st">${t.tgt}</small>`;
+  return '<small></small>';
+}
+function tilesScreen(o) {
+  const { lang, theme, w, view } = o, he = lang === 'he', t = TW[lang];
+  let body = `<div class="seg2"><span class="${view === 'key' ? 'on' : ''}">${t.byKey}</span><span class="${view === 'topic' ? 'on' : ''}">${t.byTopic}</span></div>`;
+  if (view === 'key') {
+    const cols = w >= 390 ? 4 : 3;
+    body += `<div class="ktiles" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">` + KEYS().map(([k, v, flag, rec]) => {
+      const cls = v === null ? 'new' : flag === 'next' ? 'next' : '';
+      const val = v === null ? '' : flag === 'target' ? `<span aria-label="100%">${CHK}</span>` : `<span><bdi dir="ltr">${pct(v)}</bdi></span>`;
+      return `<div class="kt ${cls}">${flag === 'round' ? '<i class="rdot"></i>' : ''}<span class="kt-top"${flag === 'round' ? ' style="padding-inline-end:9px"' : ''}><b dir="ltr">${k}</b>${val}</span><span class="mbar"><i style="width:${v === null ? 0 : v * 100}%"></i></span>${tileState(v, flag, rec && t.ago(rec), t)}</div>`;
+    }).join('') + '</div>';
+  } else {
+    const TOP = [
+      [['Scales', 'סולמות'], 4, 0.81, 'round'], [['Arpeggios', 'ארפג׳יו'], 3, readiness(tUnits(T_ENTRY)), 'next'], [['Broken chords and inversions', 'אקורדים שבורים והיפוכים'], 3, 0.47],
+      [['Cadences', 'קדנצות'], 2, 0.66, 'review', 6], [['Contrary motion', 'תנועה נגדית'], 2, 0.22], [['Patterns', 'תבניות'], 1, 1, 'target'], [['Control, touch and dynamics', 'שליטה, מגע ודינמיקה'], 1, null],
+    ];
+    body += '<div class="tlist">' + TOP.map(([nm, lv, v, flag, rec]) => {
+      const cls = v === null ? 'new' : flag === 'next' ? 'next' : '';
+      const sub = v === null ? t.newW : flag === 'next' ? `${t.level(lv)} · <span class="tag">${t.next}</span>` : flag === 'review' ? `${t.level(lv)} · ${REV}${t.review}` : flag === 'round' ? `${t.level(lv)} · ${t.round}` : flag === 'target' ? `${t.level(lv)} · ${t.tgt}` : t.level(lv);
+      return `<div class="tr ${cls}">${flag === 'round' ? '<i class="rdot"></i>' : ''}<span class="nm"><b>${nm[he ? 1 : 0]}</b><small class="${flag && flag !== 'next' ? 'st' : ''}">${sub}</small></span><span class="rv"><span>${v === null ? '' : `<bdi dir="ltr">${pct(v)}</bdi>`}${flag === 'target' ? CHK : ''}</span><span class="mbar"><i style="width:${v === null ? 0 : v * 100}%"></i></span></span></div>`;
+    }).join('') + '</div>';
+  }
+  body += `<div class="tile-legend"><span><span class="mbar" style="width:22px;display:inline-block"><i style="width:60%"></i></span>${t.lg[0]}</span><span><i class="rdot"></i>${t.lg[1]}</span><span>${REV.replace('<svg', '<svg width="11" height="11"')}${t.lg[2]}</span></div>`;
+  return `<div class="phone" style="width:${w}px"><div class="scr${w < 390 ? ' n320' : ''}" data-theme="${theme}" dir="${he ? 'rtl' : 'ltr'}" lang="${lang}" style="height:${w >= 390 ? 800 : 640}px">
+    <div class="top"><span class="ib">${ICON.back(he)}</span><div class="ttl"><h2>${t.drills}</h2><small>${view === 'key' ? t.major : he ? 'פסנתר · רמה 3' : 'Piano · Level 3'}</small></div></div>
+    <div class="body">${body}</div></div></div>`;
+}
+
+// By topic ENTRY / EXIT: Arpeggios, level 3 — rows = hands, columns = the 12 keys (LTR, circle order)
+const TKEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F'];
+const T_TGT = 92;
+const T_ENTRY = [[92, 92, 88, 88, 84, 80, 72, 'L', undefined, 76, 84, 88], [92, 88, 84, 84, 80, 72, 'L', undefined, undefined, 72, 80, 84], [88, 84, 80, 84, 72, 64, undefined, undefined, undefined, 'L', 72, 80]];
+const T_EXIT = [[92, 92, 92, 88, 88, 80, 76, 64, 'L', 76, 84, 92], [92, 92, 84, 88, 80, 72, 64, 'L', undefined, 72, 80, 84], [92, 84, 84, 92, 76, 64, undefined, undefined, undefined, 'L', 72, 84]];
+const tUnits = (m) => m.flatMap((r) => r.map((v) => ({ v, s: v === undefined ? 'none' : v === 'L' ? 'learn' : v >= T_TGT ? 'target' : 'clean', h: share(v, T_TGT) })));
+function topicMap({ units, lang, mark, focus, w }) {
+  const L = lang === 'he' ? 1 : 0, kh = w >= 390 ? 22 : 14;
+  let s = `<div class="kgrid" dir="ltr" style="--kh:${kh}px;gap:${w >= 390 ? 10 : 6}px 2px;grid-template-columns: 34px repeat(12, minmax(0,1fr))"><span></span>${TKEYS.map((k) => `<span class="ch">${k}</span>`).join('')}`;
+  KEY_COLS.forEach((c, i) => {
+    s += `<span class="rl" style="font-size:11.5px">${c[L]}</span>`;
+    for (let j = 0; j < 12; j++) { const u = units[i * 12 + j], id = `${i}-${j}`; s += `<i class="c ${u.s}${u.s === 'target' && kh >= 16 && w >= 390 ? ' tick' : ''}${mark.has(id) ? ' up' : ''}${focus.has(id) ? ' focus' : ''}" style="--h:${fillH(u.h)}%"></i>`; }
+  });
+  return s + '</div>';
+}
+function topicA(mode, lang, theme, w) {
+  const he = lang === 'he', t = W[lang];
+  const units = tUnits(mode === 'entry' ? T_ENTRY : T_EXIT);
+  const entryV = readiness(tUnits(T_ENTRY)), now = readiness(units);
+  const pts = mode === 'entry' ? [0.31, 0.42, 0.5, entryV] : [0.31, 0.42, 0.5, entryV, now];
+  const mins = [12, 15, 14, 16, 17], k = pts.length;
+  const ex = mode === 'exit';
+  return {
+    lang, theme, w, mode, hgt: w >= 390 ? 800 : 640,
+    title: he ? 'ארפג׳יו' : 'Arpeggios', sub: ex ? (he ? 'רמה 3' : 'Level 3') : he ? 'לפי נושא · רמה 3' : 'By topic · Level 3',
+    chartTitle: he ? 'ארפג׳יו ב־12 הסולמות, ביעד הרמה' : 'Arpeggios in 12 keys at level target',
+    pts, dates: ['2026-11-30', '2026-12-03', '2026-12-06', '2026-12-09', '2026-12-11'], value: pts[k - 1], delta: ex ? `+${Math.round((now - entryV) * 100)}` : null,
+    foot: t.sessions(k, mins.slice(0, k).reduce((a, b) => a + b, 0)), tgtWord: t.atTgt,
+    map: topicMap({ units, lang, w, mark: ex ? set(['0-2', '0-6', '0-7', '0-11', '1-1', '1-6', '2-0', '2-3', '2-4', '2-11']) : set([]), focus: ex ? set([]) : set(['0-7', '1-6', '2-3']) }),
+    ...(ex
+      ? { lead: he ? '+2 סולמות · D♭ ב־♩64 · +4 תרגילים ביעד' : '+2 keys · D♭ at ♩64 · +4 items at target', leadSmall: he ? '17 דק׳ · 28 טייקים · 22 נקיים' : '17 min · 28 takes · 22 clean', goals: [[he ? 'סולמות D♭ ו־F♯ ביד ימין' : 'D♭ and F♯, right hand', 'met', '♩64'], [he ? 'לה מז׳ור בשתי ידיים' : 'A major, hands together', 'met', '♩92']], left: [['22', he ? 'תרגילים מתחת ליעד' : 'items below target'], ['7', he ? 'שלא התחילו' : 'not started']], next: he ? '<b>הבא:</b> A♭ ביד ימין, בלי טמפו' : '<b>Next:</b> A♭, right hand, untimed', practise: he ? 'לתרגל D♭' : 'Practise D♭' }
+      : { lead: he ? 'סולמות D♭ ו־F♯ חדשים · A בשתי ידיים עד ♩92' : 'New keys D♭, F♯ · A hands together to ♩92', leadSmall: he ? 'סבב סולמות: שלוש נגינות בכל סולם.' : 'A key rotation: three takes in each key.', goals: [[he ? 'סולמות D♭ ו־F♯ ביד ימין' : 'D♭ and F♯, right hand', 'todo', ''], [he ? 'לה מז׳ור בשתי ידיים' : 'A major, hands together', 'todo', '♩92']], left: [['24', he ? 'תרגילים מתחת ליעד' : 'items below target'], ['8', he ? 'שלא התחילו' : 'not started']] }),
+  };
+}
+
+const SLIDES = [
+  { t: 'Minuet · ENTRY → EXIT · English · light · 390', n: 'The pair: the same chart, map, axis and "what\'s left" in the same places. ENTRY holds a dashed slot for today on the chart and outlines today\'s bars on the map; the brief (plan + one line + refresher + Start) is the lead block, so there is no second gate page. EXIT fills the slot with today\'s point, marks the bars that moved with a dot, and the lead becomes the gain.', p: [minuet('entry', 'en', 'light', 390), minuet('exit', 'en', 'light', 390)] },
+  { t: 'Minuet · ENTRY → EXIT · Hebrew · dark · 390', n: 'RTL page; the chart, the session axis and the bar map stay left-to-right (bars read as the score does). Tempos and ranges are LTR isolates.', p: [minuet('entry', 'he', 'dark', 390), minuet('exit', 'he', 'dark', 390)] },
+  { t: 'Minuet · ENTRY → EXIT · Hebrew · light · 320', n: '320 × 640: everything above the action bar, no fold.', p: [minuet('entry', 'he', 'light', 320), minuet('exit', 'he', 'light', 320)] },
+  { t: 'Minuet · ENTRY → EXIT · English · dark · 320', n: '', p: [minuet('entry', 'en', 'dark', 320), minuet('exit', 'en', 'dark', 320)] },
+  { t: 'A major key session · ENTRY → EXIT · English · light · 390', n: 'Same frame, drills adapter: the unit map is exercises × hands; each item has its own level target, so the chart reads "A major at level target". Replaces the key page\'s closed-share line (days, binary) and the coach-end text block.', p: [keyA('entry', 'en', 'light', 390), keyA('exit', 'en', 'light', 390)] },
+  { t: 'A major key session · ENTRY → EXIT · Hebrew · dark · 390', n: '', p: [keyA('entry', 'he', 'dark', 390), keyA('exit', 'he', 'dark', 390)] },
+  { t: 'A major key session · ENTRY → EXIT · Hebrew · light · 320', n: '', p: [keyA('entry', 'he', 'light', 320), keyA('exit', 'he', 'light', 320)] },
+  { t: 'A major key session · ENTRY → EXIT · English · dark · 320', n: '', p: [keyA('entry', 'en', 'dark', 320), keyA('exit', 'en', 'dark', 320)] },
+  { t: 'EXIT, Accuracy tab · English light 390 · Hebrew dark 320', n: 'The old take-by-take accuracy line, kept as the second tab (filled dot = clean). It plateaus by nature; it is never the first view.', p: [minuet('exit', 'en', 'light', 390, { tab: 'acc' }), minuet('exit', 'he', 'dark', 320, { tab: 'acc' })] },
+  { t: 'Stall · EXIT · English light 390 · Hebrew dark 390', n: 'Readiness did not move: the line stays flat and says "held", never "+0". The lead names what the session did change (untimed clean pass, fewer wrong notes), and the map marks the bars worked.', p: [stall('en', 'light', 390), stall('he', 'dark', 390)] },
+  { t: 'First session · ENTRY → EXIT · English light 390', n: 'No history: ENTRY shows the empty frame with the target line and today\'s slot ("your line starts today"), not a 0 %. EXIT draws the first point.', p: [first('entry', 'en', 'light', 390), first('exit', 'en', 'light', 390)] },
+  { t: 'First session · ENTRY → EXIT · Hebrew dark 320', n: '', p: [first('entry', 'he', 'dark', 320), first('exit', 'he', 'dark', 320)] },
+  { t: 'A 120-bar piece · EXIT · English light 320 · Hebrew dark 390', n: 'Rows of 20 bars (groups of 4); the cells stay ≥ 10 px wide at 320. Beyond 160 bars a cell would be one 2-bar pair (the weaker state).', p: [longPiece('en', 'light', 320), longPiece('he', 'dark', 390)] },
+  { t: 'Piece learned · EXIT · English light 390 · Hebrew dark 320', n: 'The only place the line reaches 100 % (planProgress caps at 99 % until the plan is done). The "what\'s left" block gives way to the next review.', p: [learned('en', 'light', 390), learned('he', 'dark', 320)] },
+  { t: 'By key · 12 key tiles · English light 390 · Hebrew dark 320', n: 'The tile is a mini frame: the key, its readiness (the same number its ENTRY chart shows: A = 74 %) as a thin bar, and at most one state word. New = muted name and an empty bar; Target = check; Review = the refresh icon with the recency in sessions; a waiting promotion round = the same dot as the area rings (SPEC-SKILLS-FIX §7); the coach\'s next key = accent outline + "Next". No minutes, no dots per exercise.', p: [{ view: 'key', lang: 'en', theme: 'light', w: 390 }, { view: 'key', lang: 'he', theme: 'dark', w: 320 }] },
+  { t: 'By key · Hebrew light 390 · English dark 320', n: '', p: [{ view: 'key', lang: 'he', theme: 'light', w: 390 }, { view: 'key', lang: 'en', theme: 'dark', w: 320 }] },
+  { t: 'By key: tile → ENTRY → EXIT · English light 390', n: 'One family: the tile\'s 74 % is the ENTRY value; EXIT appends today\'s point.', p: [{ view: 'key', lang: 'en', theme: 'light', w: 390 }, keyA('entry', 'en', 'light', 390), keyA('exit', 'en', 'light', 390)] },
+  { t: 'By topic · list · English light 390 · Hebrew dark 320', n: 'One row per topic: name, the current level and one state, the readiness bar of that level in the 12 keys. The bar replaced the old "levels done" bar.', p: [{ view: 'topic', lang: 'en', theme: 'light', w: 390 }, { view: 'topic', lang: 'he', theme: 'dark', w: 320 }] },
+  { t: 'By topic · Hebrew light 390 · English dark 320', n: '', p: [{ view: 'topic', lang: 'he', theme: 'light', w: 390 }, { view: 'topic', lang: 'en', theme: 'dark', w: 320 }] },
+  { t: 'By topic: tile → ENTRY → EXIT · Arpeggios · English light 390', n: 'The topic adapter: rows = hands, columns = the 12 keys (LTR, the key order of the grid).', p: [{ view: 'topic', lang: 'en', theme: 'light', w: 390 }, topicA('entry', 'en', 'light', 390), topicA('exit', 'en', 'light', 390)] },
+  { t: 'By topic · ENTRY → EXIT · Hebrew dark 390', n: '', p: [topicA('entry', 'he', 'dark', 390), topicA('exit', 'he', 'dark', 390)] },
+  { t: 'By topic · ENTRY → EXIT · Hebrew light 320 · English dark 320', n: '', p: [topicA('entry', 'he', 'light', 320), topicA('exit', 'en', 'dark', 320)] },
+];
+
+// ---------------------------------------------------------------- viewer
+const stage = document.getElementById('stage');
+stage.innerHTML = SLIDES.map((s, i) => `<section class="slide" data-slide="${i + 1}"><h1>${i + 1}. ${s.t}</h1>${s.n ? `<p class="note">${s.n}</p>` : ''}<div class="row">${s.p.map((p, j) => `${j ? '<span class="arrow">→</span>' : ''}<div data-frame="${i + 1}-${j + 1}">${screen(p)}</div>`).join('')}</div></section>`).join('');
+let cur = Math.max(0, Math.min(SLIDES.length - 1, (+new URLSearchParams(location.search).get('slide') || 1) - 1));
+const show = (i) => { cur = (i + SLIDES.length) % SLIDES.length; document.querySelectorAll('.slide').forEach((el, k) => el.classList.toggle('on', k === cur)); document.getElementById('ctr').textContent = `${cur + 1} / ${SLIDES.length}`; document.getElementById('ttl').textContent = SLIDES[cur].t; };
+document.getElementById('prev').onclick = () => show(cur - 1);
+document.getElementById('next').onclick = () => show(cur + 1);
+document.getElementById('fs').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'PageDown') show(cur + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(cur - 1); });
+show(cur);
+</script>
+</body>
+</html>
