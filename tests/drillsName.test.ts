@@ -20,6 +20,7 @@ const WORD = /Technique|טכניק/;
  * a container or navigation label must say Drills / תרגילים instead.
  */
 const ALLOWED: Record<string, { n: number; why: string }> = {
+  'src/engine/dailyAllocation.ts': { n: 3, why: 'the coach tilt lines name the Technique and Improvisation areas (the narrow area)' },
   'src/engine/axes.ts': { n: 3, why: 'the narrow skill-map area name (SPEC-SKILL-MAP v7 axes)' },
   'src/engine/courseSections.ts': { n: 6, why: 'the narrow skill-map area name (keys, guitar, bass; drums call it Rudiments)' },
   'src/ui/ProgressOverTime.tsx': { n: 2, why: 'the Technique area series of the over-time chart' },

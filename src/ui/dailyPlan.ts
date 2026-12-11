@@ -104,7 +104,7 @@ export interface DaPlan {
   /** The week start the plan counted its week with (DA §11.2: one week start everywhere). */
   weekStart: number;
   /** The coach's accepted tilt this week, as applied to the areas' shares (null: none, or nothing to move). */
-  tilt: DaTilt | null;
+  tilt?: DaTilt | null;
 }
 
 /** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
@@ -702,7 +702,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), tilt: tp ? { ...tp.tilt, minutes: alloc.tilted } : null, dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws };
+  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level

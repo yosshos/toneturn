@@ -32,9 +32,9 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
     for (const T of [30, 45, 60, 90]) {
       const base = alloc(jazz, T);
       const up = alloc(jazz, T, { gain: 'improv', give: 'technique', frac: 0.1 });
-      expect(up.tilted, `T ${T}`).toBeGreaterThan(0);
-      expect(m(up, 'improv') - m(base, 'improv')).toBe(up.tilted);
-      expect(m(base, 'technique') - m(up, 'technique')).toBe(up.tilted);
+      expect((up.tilted ?? 0), `T ${T}`).toBeGreaterThan(0);
+      expect(m(up, 'improv') - m(base, 'improv')).toBe((up.tilted ?? 0));
+      expect(m(base, 'technique') - m(up, 'technique')).toBe((up.tilted ?? 0));
       expect(sum(up)).toBe(T);
       for (const a of jazz) if (a.id !== 'improv' && a.id !== 'technique') expect(m(up, a.id)).toBe(m(base, a.id));
     }
@@ -50,7 +50,7 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
             const base = alloc(ax, T);
             const r = alloc(ax, T, p);
             const pair = m(base, p.gain) + m(base, p.give);
-            expect(r.tilted, `${course} ${g} T${T} ${t}`).toBeLessThanOrEqual(Math.floor(TILT_MAX * pair + 0.5));
+            expect(r.tilted ?? 0, `${course} ${g} T${T} ${t}`).toBeLessThanOrEqual(Math.floor(TILT_MAX * pair + 0.5));
             if (r.tilted) expect(m(r, p.give)).toBeGreaterThanOrEqual(ax.find((a) => a.id === p.give)!.floor);
             expect(p.tilt.points).toBeLessThanOrEqual(TILT_MAX * 100);
             expect(sum(r)).toBe(T);
@@ -64,7 +64,7 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
     const base = short(null);
     expect(base.segments.some((s) => s.axis === 'technique')).toBe(false);
     const r = short({ gain: 'improv', give: 'technique', frac: 0.1 });
-    expect(r.tilted).toBe(0);
+    expect(r.tilted ?? 0).toBe(0);
     expect(r.segments).toEqual(base.segments);
   });
   it('no tilt, or no Technique / Improvisation pair (classical piano): nothing to tilt, the allocation unchanged', () => {
@@ -73,7 +73,7 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
     expect(classical.some((a) => a.id === 'improv')).toBe(false);
     expect(daTiltPlan(classical, 0.1)).toBeNull();
     expect(alloc(jazz, 30, null)).toEqual(alloc(jazz, 30));
-    expect(alloc(jazz, 30, null).tilted).toBe(0);
+    expect(alloc(jazz, 30, null).tilted ?? 0).toBe(0);
   });
   it('the lines: the share change on the card; the points, today\'s minutes and the measured fact on the plan; English area names', () => {
     const p = daTiltPlan(jazz, 0.05, REASON)!;
@@ -106,7 +106,7 @@ describe('daPlan with the coach tilt (piano, jazz)', () => {
   const mins = (p: ReturnType<typeof plan>, id: string) => p.blocks.filter((b) => b.id.startsWith(`da-${id}`)).reduce((n, b) => n + b.minutes, 0);
 
   it('no tilt: the plan carries none', () => {
-    expect(plan(settings()).tilt).toBeNull();
+    expect(plan(settings()).tilt ?? null).toBeNull();
   });
   it('accepted this week: the minutes shift, the reason rides along, the plan still sums to T', () => {
     const base = plan(settings());
@@ -120,12 +120,12 @@ describe('daPlan with the coach tilt (piano, jazz)', () => {
   it('expired: last week\'s accepted tilt changes nothing', () => {
     const base = plan(settings());
     const p = plan(settings({ aiTilt: { week: LAST_WEEK, improv: 0.1, answer: 'yes', reasons: [REASON] } }));
-    expect(p.tilt).toBeNull();
+    expect(p.tilt ?? null).toBeNull();
     expect(p.blocks).toEqual(base.blocks);
   });
   it('declined this week: nothing changes', () => {
     const p = plan(settings({ aiTilt: { week: WEEK, improv: 0.1, answer: 'no' } }));
-    expect(p.tilt).toBeNull();
+    expect(p.tilt ?? null).toBeNull();
     expect(p.blocks).toEqual(plan(settings()).blocks);
   });
 });

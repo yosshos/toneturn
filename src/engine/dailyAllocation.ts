@@ -427,7 +427,7 @@ export interface Allocation {
   /** Coverable areas that did not fit today (the rotation gives them a later day). */
   waiting: string[];
   /** Minutes the coach's tilt moved today (0: none). */
-  tilted: number;
+  tilted?: number;
 }
 export const DOSE_MIN = { time: 4, touch: 3 } as const;
 export const CONCEPT_MIN = 2;
@@ -537,7 +537,7 @@ export function allocate(inp: AllocInput): Allocation {
     const big = segments.reduce((bi, s, i) => (s.minutes > segments[bi].minutes ? i : bi), 0);
     segments[big] = { ...segments[big], minutes: Math.max(1, segments[big].minutes + (T - total)) };
   }
-  return { T, review: rv, concept, doses: { time, touch }, warm, segments, waiting: cov.filter((a) => !mins.has(a.id)).map((a) => a.id), tilted };
+  return { T, review: rv, concept, doses: { time, touch }, warm, segments, waiting: cov.filter((a) => !mins.has(a.id)).map((a) => a.id), ...(tilted ? { tilted } : {}) };
 }
 
 // ---------------------------------------------------------------- the session order (DA §1, §4.2 rule 3)

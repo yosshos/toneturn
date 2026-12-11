@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.200.3',
+    date: '2026-12-11',
+    en: ['Last week summary is back, on Progress', 'An accepted coach suggestion now changes your daily plan for that week, and says why'],
+    he: ['סיכום השבוע שעבר חזר, במסך ההתקדמות', 'הצעה של המאמן שאישרתם משנה עכשיו את התוכנית היומית לאותו שבוע, ומסבירה למה'],
+  },
+  {
     version: '0.200.2',
     date: '2026-12-11',
     en: ['Last week summary is back, on Progress', 'An accepted coach suggestion now changes your daily plan for that week, and says why'],
