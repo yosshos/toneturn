@@ -14,7 +14,8 @@
 
 import type { DrillSettings, ItemState } from './drills/types';
 import type { LevelDef } from './drills/generate';
-import { itemStatus, STATUS_ORDER, STATUS_WORD, unitStatus, type ItemStatus } from './drills/itemStatus';
+import { itemStatusIn } from './practice/passUnion';
+import { STATUS_ORDER, STATUS_WORD, unitStatus, type ItemStatus } from './drills/itemStatus';
 import { levelDrills, targetBpmOf } from './drills/plan';
 import { LICK_KEYS, lickItemId, lickTempos, type Lick, type LickInstrument } from './licks';
 
@@ -104,7 +105,7 @@ export function levelKeyRows(level: LevelDef, items: Record<string, ItemState>, 
     const k = ((d.spec.key % 12) + 12) % 12;
     const st = items[d.itemId];
     const cur = by.get(k) ?? { sts: [], mem: true };
-    cur.sts.push(itemStatus(st, d.startBpm, targetBpmOf(level, d)));
+    cur.sts.push(itemStatusIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)));
     cur.mem = cur.mem && memoryPassed(st);
     by.set(k, cur);
   }
@@ -122,7 +123,7 @@ export function lickLadder(l: Lick, inst: LickInstrument, items: Record<string, 
     'lick',
     LICK_KEYS.map((k) => {
       const st = items[lickItemId(l, inst, k)];
-      return { status: itemStatus(st, t[0], t[3]), memory: memoryPassed(st) };
+      return { status: itemStatusIn(items, lickItemId(l, inst, k), t[0], t[3]), memory: memoryPassed(st) };
     }),
     inMyLanguage,
   );

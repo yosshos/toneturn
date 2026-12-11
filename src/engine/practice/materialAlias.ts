@@ -4,9 +4,9 @@
 // another kind on the same instrument (practice/material.ts matKey: absolute pitch, onsets, written lengths, hands), the
 // kind reads and writes the other's record: the same lick in Licks and in a key session, the same voicing in a cadence
 // library and in a chart drill, a guitar line on its own fast track. Related material (another key, hand, octave or
-// string set) is not here: it keeps its prior carry only (memory all-12-keys). Pass records are never merged (frozen pass
-// rule; Q12). The item id stays the storage key; only the comfort record and the challenge's across-module gap read the
-// material identity (matItemId).
+// string set) is not here: it keeps its prior carry only (memory all-12-keys). Pass records are never merged in storage;
+// a pass is read with the identical items' (Q12, practice/passUnion.ts, the union at read time). The item id stays the
+// storage key; only the comfort record and the challenge's across-module gap read the material identity (matItemId).
 //
 // COMFORT_ALIAS is generated from every drill of every family (tests/materialAlias.test.ts; GEN_MAT_ALIAS=1 rewrites the
 // block) — building it takes about a minute, so the app never computes it at run time. Pure.

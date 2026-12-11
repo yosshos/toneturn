@@ -28,7 +28,8 @@ import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan
 import { contentTier } from './contentTier';
 import { rungBpm, rungId, rungTiersOf, techSubOf, TECH_SUBS } from './techniqueAreas';
 import { coldFreshSince, coldTakesOf, coldTakeTries } from './areaRound';
-import { itemPass, PASS_SHARE } from './drills/ladder';
+import { PASS_SHARE } from './drills/ladder';
+import { absentTwinStates, statePassIn } from './practice/passUnion';
 import type { CourseId } from './courses';
 import { D4_EAR_FAMILIES, READ_FAMILIES } from './drills/channel';
 import { pieceInstOfCourse, repAreaInputs, transferPasses, type RepPieceLike } from './repertoireArea';
@@ -199,7 +200,8 @@ function areaSessions(mine: readonly { st: ItemState }[]) {
 function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const items = src.items ?? {};
   const top = topOf(course);
-  const playedItems = Object.values(items).filter((st) => st && st.takes > 0);
+  // (Q12, practice/passUnion.ts: an identical twin of a played item reads as played, with the twins' pooled evidence)
+  const playedItems = [...Object.values(items), ...absentTwinStates(items)].filter((st) => st && st.takes > 0);
   // played items by axis (their level's LEVEL_HOME move included)
   const byAxis = new Map<string, { st: ItemState; levelId: string; drill: Drill }[]>();
   for (const st of playedItems) {
@@ -236,6 +238,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         return m ? { exerciseId: m.levelId, tier: m.tier, key: keyOf(m.drill), startBpm: m.drill.startBpm, targetBpm: itemTargetBpm(m.drill) } : null;
       },
       axis.id,
+      items,
     );
     for (const p of xferAll) if (axisOfFamily(course, xferFamily(p.exerciseId) ?? '') === axis.id) passes.push(p);
     // §3.3 rung exercises (Technique): a rung passes by itemPass at rungBpm on the level's items
@@ -250,6 +253,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
               return m && rungT.get(st.itemId)?.includes(t) ? { exerciseId: rungId(m.levelId, t), tier: t, key: keyOf(m.drill), startBpm: m.drill.startBpm, targetBpm: rungBpm(m.drill, t) } : null;
             },
             axis.id,
+            items,
           ),
         );
     }
@@ -303,7 +307,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
     const waiting = (mine ?? []).filter((m) => {
       const tgt = itemTargetBpm(m.drill);
-      if (itemPass(m.st, m.drill.startBpm, tgt).target) return false;
+      if (statePassIn(items, m.st, m.drill.startBpm, tgt).target) return false;
       return (m.st.passLog ?? []).some((x) => x.bpm >= PASS_SHARE * tgt - 1e-9);
     }).length;
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted

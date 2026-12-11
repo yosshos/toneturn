@@ -7,7 +7,7 @@
 // down" — none is copied from a book, a course or a recording.
 
 import type { Drill, DrillGoal, DrillSpec, ExpNote, ItemState, TakeMetrics } from './drills/types';
-import { itemPass } from './drills/ladder';
+import { itemPassIn } from './practice/passUnion';
 import { bestBpmOf, rungOf } from './drills/itemStatus';
 import { catalog, generate, keyName, type LevelDef } from './drills/generate';
 import { targetBpmOf } from './drills/targetTempo';
@@ -608,7 +608,7 @@ export function lickGrid(l: Lick, inst: LickInstrument, items: Record<string, It
     const st = items[lickItemId(l, inst, key)];
     // the one record model (itemStatus): the best clean tempo, a rung reached at the pass share of it
     const rung = rungOf(bestBpmOf(st), t.slice(0, 4));
-    return { key, rung, passed: itemPass(st, t[0], t[3]).target };
+    return { key, rung, passed: itemPassIn(items, lickItemId(l, inst, key), t[0], t[3]).target };
   });
 }
 
@@ -619,7 +619,7 @@ export function lickGrid(l: Lick, inst: LickInstrument, items: Record<string, It
  */
 export function lickStars(l: Lick, inst: LickInstrument, items: Record<string, ItemState>): number {
   const t = lickTempos(l);
-  const ps = LICK_KEYS.map((k) => itemPass(items[lickItemId(l, inst, k)], t[0], t[3]));
+  const ps = LICK_KEYS.map((k) => itemPassIn(items, lickItemId(l, inst, k), t[0], t[3]));
   const n = ps.filter((p) => p.target).length;
   if (n >= 12) return 5;
   if (n >= 6) return 4;

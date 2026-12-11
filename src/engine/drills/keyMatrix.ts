@@ -8,7 +8,8 @@ import type { FamilyDef, LevelDef } from './generate';
 import type { ItemState } from './types';
 import { itemTargetBpm, specDrills, specWarmSteps } from './plan';
 import { jazzFirst, openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
-import { coolingDown, itemStatus } from './itemStatus';
+import { coolingDown } from './itemStatus';
+import { itemStatusIn } from '../practice/passUnion';
 import { PASS_SHARE } from './ladder';
 import { reachedOf } from './reached';
 import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
@@ -209,7 +210,7 @@ function needOf(ds: CellDrill[], items: Record<string, ItemState>, day: string, 
   }
   if (!played) return { s: 0, share: 0, last: '' };
   // closed = every item closed by the one rule (BUILD-PLAN D1: 3 clean takes at ≥ 95 % of target on 2 days)
-  const open = sts.filter((st, i) => itemStatus(st, ds[i].startBpm, ds[i].target) !== 'closed');
+  const open = sts.filter((_st, i) => itemStatusIn(items, ds[i].itemId, ds[i].startBpm, ds[i].target) !== 'closed');
   // the plateau (BUILD-PLAN §0.2): every open item rests after the coach's limit rule
   const cool = open.length > 0 && open.every((st) => coolingDown(st, day));
   return { s: open.length ? 1 : 2, share, last, ...(cool ? { cool } : {}), ...(open.length ? {} : { due: cellDue(ds, items, last) }) };

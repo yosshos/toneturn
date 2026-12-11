@@ -13,6 +13,7 @@ import { comfortKey, comfortOfId, rawComfortKey } from '../src/engine/drills/sta
 import { drillInst } from '../src/engine/drills/tierBounds';
 import { matKey } from '../src/engine/practice/material';
 import { COMFORT_ALIAS, matItemId, rawComfortOfId } from '../src/engine/practice/materialAlias';
+import { PASS_TWINS } from '../src/engine/practice/passUnion';
 import { chalCountStart, chalDue, chalEnd, chalWhyNot } from '../src/engine/challenge';
 import type { Drill, DrillSettings } from '../src/engine/drills/types';
 
@@ -27,6 +28,8 @@ const drillMat = (d: Drill) => `${drillInst(d)}|${d.click ?? 'all'}|${d.gap?.joi
 /** Every comfort kind's materials, in curriculum order (the first kind met is the record identical kinds share). */
 function census() {
   const kinds = new Map<string, { mats: Set<string>; ids: string[] }>();
+  // Q12 (pass union): items by material plus their music-layer marks (§5.4), with their own comfort kind, curriculum order
+  const marks = new Map<string, { id: string; raw: string }[]>();
   const seen = new Set<string>();
   for (const inst of INSTS)
     for (const f of families(inst))
@@ -38,10 +41,47 @@ function census() {
             const k = rawComfortKey(d);
             if (!kinds.has(k)) kinds.set(k, { mats: new Set(), ids: [] });
             const e = kinds.get(k)!;
-            e.mats.add(drillMat(d));
+            const m = drillMat(d);
+            e.mats.add(m);
             if (e.ids.length < 3) e.ids.push(d.itemId);
+            const pm = `${m}|${passMarks(d)}`;
+            (marks.get(pm) ?? marks.set(pm, []).get(pm)!).push({ id: d.itemId, raw: k });
           }
-  return kinds;
+  return Object.assign(kinds, { marks });
+}
+
+/** The music-layer marks a pass is read under (§5.4: a copy with other marks keeps its own pass): the spec's and the goal's
+ *  articulation and dynamics, a hand's own touch, graded written marks. Advice-only goal fields (bass slap advice …) stay out. */
+const passMarks = (d: Drill): string => JSON.stringify([d.spec.articulation ?? null, d.spec.dynamics ?? null, d.goal?.articulation ?? null, d.goal?.dynamics ?? null, d.goal?.handArt ?? null, d.goal?.marks ?? null]);
+
+/**
+ * Q12: the pass twin groups — items of one material with one set of marks whose kinds share one comfort record (`alias`)
+ * and are not all one kind, as passUnion.ts PASS_TWINS entries: id templates (`{n}`: the key, n above the first id's key)
+ * and the keys held (hex digits; absent = all 12).
+ */
+function passTwinsOf(marks: Map<string, { id: string; raw: string }[]>, alias: Record<string, string>): [string[], string?][] {
+  const groups: string[][] = [];
+  for (const g of marks.values()) {
+    if (g.length < 2) continue;
+    const byRec = new Map<string, { id: string; raw: string }[]>();
+    for (const x of g) {
+      const r = alias[x.raw] ?? x.raw;
+      (byRec.get(r) ?? byRec.set(r, []).get(r)!).push(x);
+    }
+    for (const xs of byRec.values()) if (new Set(xs.map((x) => x.raw)).size > 1) groups.push(xs.map((x) => x.id));
+  }
+  const tpl = new Map<string, number[]>();
+  for (const ids of groups) {
+    const k0 = Number(ids[0].split(':')[2]);
+    const t = ids.map((id) => id.split(':').map((p, i) => (i === 2 ? `{${(((Number(p) - k0) % 12) + 12) % 12}}` : p)).join(':')).join(' ');
+    (tpl.get(t) ?? tpl.set(t, []).get(t)!).push(k0);
+  }
+  return [...tpl.entries()]
+    .map(([t, ks]): [string[], string?] => {
+      const keys = [...new Set(ks)].sort((a, b) => a - b);
+      return keys.length === 12 ? [t.split(' ')] : [t.split(' '), keys.map((k) => k.toString(16)).join('')];
+    })
+    .sort((a, b) => a[0].join(' ').localeCompare(b[0].join(' ')));
 }
 
 /** K2 → K1 when every material of K2 is one of K1's (K1 the first such kind in curriculum order); chains resolved. */
@@ -68,15 +108,22 @@ function aliasesOf(kinds: Map<string, { mats: Set<string> }>): Record<string, st
 
 describe('P7: identical material shares one comfort record across families and modules', () => {
   it('the alias table is the census of every drill (regenerate with GEN_MAT_ALIAS=1)', { timeout: 600_000 }, () => {
-    const want = aliasesOf(census());
+    const c = census();
+    const want = aliasesOf(c);
+    const twins = passTwinsOf(c.marks, want);
     if (process.env.GEN_MAT_ALIAS) {
-      const f = 'src/engine/practice/materialAlias.ts';
-      const src = readFileSync(f, 'utf8');
-      const body = Object.entries(want).map(([a, b]) => `  ${JSON.stringify(a)}: ${JSON.stringify(b)},`).join('\n');
-      writeFileSync(f, src.replace(/(\/\/ <generated>)[\s\S]*?(\r?\n\s*\/\/ <\/generated>)/, `$1\n${body}$2`));
+      const gen = (f: string, body: string) => {
+        const src = readFileSync(f, 'utf8');
+        writeFileSync(f, src.replace(/(\/\/ <generated>)[\s\S]*?(\r?\n\s*\/\/ <\/generated>)/, `$1\n${body}$2`));
+      };
+      gen('src/engine/practice/materialAlias.ts', Object.entries(want).map(([a, b]) => `  ${JSON.stringify(a)}: ${JSON.stringify(b)},`).join('\n'));
+      // Q12: the pass twins (passUnion.ts)
+      gen('src/engine/practice/passUnion.ts', twins.map((x) => `  ${JSON.stringify(x)},`).join('\n'));
       return;
     }
     expect(COMFORT_ALIAS).toEqual(want);
+    // Q12: the pass twins are the census too (one material, one set of marks, one comfort record)
+    expect(PASS_TWINS.map((x) => [...x[0], x[1] ?? ''])).toEqual(twins.map((x) => [...x[0], x[1] ?? '']));
   });
 
   it('an aliased kind reads and writes its original’s record (comfortKey and comfortOfId agree); other kinds unchanged', () => {

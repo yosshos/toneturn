@@ -21,7 +21,7 @@ import type { Drill, DrillSettings, ItemState } from './types';
 import type { LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
 import { levelKeys, specDrills, targetBpmOf } from './plan';
-import { itemStatus } from './itemStatus';
+import { itemStatusIn } from '../practice/passUnion';
 import { comfortKey, comfortOfId, stageDrill, stagePassed, targetNps } from './stages';
 import { cleanAt, reachedOf } from './reached';
 import { COURSE_SECTIONS } from '../courseSections';
@@ -186,7 +186,7 @@ export function keysInProgress(level: LevelDef, items: Record<string, ItemState>
       const d = specDrills(level, i, order).find((x) => mod12(x.spec.key) === mod12(k));
       if (!d) return;
       const s = items[d.itemId];
-      if (!s || itemStatus(s, d.startBpm, targetBpmOf(level, d)) !== 'closed') closed = false;
+      if (itemStatusIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)) !== 'closed') closed = false;
       // the item, or its kind in this key (another octave count, motion …)
       const t = newest.get(`${comfortKey(d)}|${mod12(k)}`);
       if (t !== undefined || touched(s)) played = true;

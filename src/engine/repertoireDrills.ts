@@ -5,7 +5,7 @@ import type { RepCourse } from './repertoire';
 import type { RepWay } from './repertoire';
 import type { Drill, DrillSettings, ItemState } from './drills/types';
 import { generate, keysInOrder } from './drills/generate';
-import { itemPass } from './drills/ladder';
+import { itemPassIn } from './practice/passUnion';
 import { itemTargetBpm } from './drills/plan';
 import { offsetsInOrder, standardHome, type Home } from './stdKey';
 import { isStraightStd } from './standards';
@@ -27,7 +27,7 @@ export const isDrillWay = (w: RepWay): boolean => w.k === 'song' || w.k === 'cha
  */
 function throughKeys(home: Home, build: (offset: number) => Drill, items: Record<string, ItemState>, keyOrder: DrillSettings['keyOrder']): Drill[] {
   const ds = offsetsInOrder(home, keysInOrder(keyOrder, !!home.minor)).map(build);
-  const passed = (d: Drill) => itemPass(items[d.itemId], d.startBpm, itemTargetBpm(d)).target;
+  const passed = (d: Drill) => itemPassIn(items, d.itemId, d.startBpm, itemTargetBpm(d)).target;
   if (!passed(ds[0])) return ds;
   const rest = ds.slice(1);
   return [...rest.filter((d) => !passed(d)), ...rest.filter(passed), ds[0]];
