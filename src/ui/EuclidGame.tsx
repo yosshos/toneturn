@@ -284,7 +284,10 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
           {tierInfo && <TierChips lang={lang} info={tierInfo} value={tier} onChange={setTier} game="euclid" />}
           {!!best && (
             <p className="g2-best">
-              {tx.best}: <b dir="ltr">{best}</b>
+              {tx.best}:{' '}
+              <b>
+                <bdi>{best}</bdi>
+              </b>
             </p>
           )}
           {resumable ? (
@@ -327,22 +330,32 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
   return (
     <main className={`panel-screen g2 ng eu eu-play ${calm ? 'g2-calm' : ''}`} data-game="euclid" data-phase={phase} data-mode={shown.mode}>
       <G2Head title={tx.title} backLabel={tx.back} onBack={back}>
-        <span className="g2-hud-mini" dir="ltr">
-          {Math.min(EUCLID_ITEMS, run.i + (answered ? 0 : 1))}/{EUCLID_ITEMS}
+        <span className="g2-hud-mini">
+          <bdi dir="ltr">
+            {Math.min(EUCLID_ITEMS, run.i + (answered ? 0 : 1))}/{EUCLID_ITEMS}
+          </bdi>
         </span>
       </G2Head>
       <div className="adv-hud">
         <span>
-          <small dir="ltr">E(k, n)</small>
-          <b dir="ltr">{shown.mode === 'spread' || answered ? `E(${shown.k},${shown.n})` : `E(?,${shown.n})`}</b>
+          <small>
+            <bdi dir="ltr">E(k, n)</bdi>
+          </small>
+          <b>
+            <bdi dir="ltr">{shown.mode === 'spread' || answered ? `E(${shown.k},${shown.n})` : `E(?,${shown.n})`}</bdi>
+          </b>
         </span>
         <span>
           <small>{tx.score}</small>
-          <b dir="ltr">{run.score}</b>
+          <b>
+            <bdi>{run.score}</bdi>
+          </b>
         </span>
         <span>
           <small>{lang === "he" ? "טמפו" : "Tempo"}</small>
-          <b dir="ltr">{ppm}</b>
+          <b>
+            <bdi>{ppm}</bdi>
+          </b>
         </span>
       </div>
       <div className="eu-stage">
@@ -355,7 +368,12 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
       {phase === 'tap' || (phase === 'listen' && shown.mode === 'tap') ? (
         <button type="button" className="btn primary take-btn take-btn-lg eu-pad" onPointerDown={tap} disabled={phase !== 'tap'} data-eu-pad>
           {tx.pad}
-          {taps > 0 && <small dir="ltr"> · {taps}</small>}
+          {taps > 0 && (
+            <small>
+              {' · '}
+              <bdi>{taps}</bdi>
+            </small>
+          )}
         </button>
       ) : phase === 'build' ? (
         <div className="eu-row">
@@ -366,7 +384,10 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
           )}
           <button type="button" className="btn primary take-btn take-btn-lg" disabled={!slots.length} onClick={check} data-eu-check>
             {tx.check}
-            <small dir="ltr"> · {slots.length}</small>
+            <small>
+              {' · '}
+              <bdi>{slots.length}</bdi>
+            </small>
           </button>
         </div>
       ) : null}
