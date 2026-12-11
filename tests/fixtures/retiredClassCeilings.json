@@ -26,9 +26,6 @@
   "src/ui/Classes.tsx": {
     "set-card": 8
   },
-  "src/ui/CoachTilt.tsx": {
-    "set-card": 1
-  },
   "src/ui/Community.tsx": {
     "set-card": 2
   },
@@ -118,8 +115,7 @@
   },
   "src/ui/PlaceCharts.tsx": {
     "pt-card": 2,
-    "tc-card": 2,
-    "pgt-tile": 1
+    "tc-card": 1
   },
   "src/ui/Plans.tsx": {
     "set-card": 4

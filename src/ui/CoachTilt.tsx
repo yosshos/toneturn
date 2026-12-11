@@ -20,6 +20,7 @@ import { matrixTierOf } from './todayTech';
 import { drillSettingsOf } from './drillSettings';
 import { daOn } from './dailyPlan';
 import { BidiText } from './BidiText';
+import { Button, Card } from './kit';
 import { axesOf, daTiltPlan, daTiltShareLine, styleGroupOf } from '../engine/dailyAllocation';
 import { focusOf } from '../engine/styleFocus';
 import '../progress-time.css';
@@ -69,34 +70,35 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
   if (today_ && (answered || !tilt || !shown)) return null;
   if (!shown && !nudge) return null;
   return (
-    <section className={`set-card coach-tilt ${today_ ? 'today' : ''}`} data-coach-tilt={shown ? (shown.answer ?? 'open') : 'taster'} data-coach-tilt-today={today_ ? '1' : undefined}>
-      <h2>{he ? 'הצעת המאמן לשבוע' : "The coach's suggestion for the week"}</h2>
+    <Card className={`ct-card${today_ ? ' ct-today' : ''}`} title={he ? 'הצעת המאמן לשבוע' : "The coach's suggestion for the week"} data-coach-tilt={shown ? (shown.answer ?? 'open') : 'taster'} data-coach-tilt-today={today_ ? '1' : undefined}>
       {shown && (
         <div className="ct-tilt" data-tilt={Math.round(shown.improv * 100)}>
           <p className="ct-line" dir="auto">{shownLine && <BidiText text={shownLine} />}</p>
           {tilt && tilt.reasons.length > 0 && !answered && (
             <ul className="ct-reasons">
               {tilt.reasons.map((r) => (
-                <li key={r.en}>{r[lang]}</li>
+                <li key={r.en} dir="auto">
+                  {r[lang]}
+                </li>
               ))}
             </ul>
           )}
           {!answered ? (
             <div className="ct-actions">
-              <button type="button" className="btn primary small" onClick={() => onSettings({ aiTilt: { week, improv: shown.improv, answer: 'yes', ...(tilt?.reasons.length ? { reasons: tilt.reasons } : {}) } })} data-tilt-accept="1">
+              <Button size="sm" variant="primary" onClick={() => onSettings({ aiTilt: { week, improv: shown.improv, answer: 'yes', ...(tilt?.reasons.length ? { reasons: tilt.reasons } : {}) } })} data-tilt-accept="1">
                 {he ? 'לקבל' : 'Accept'}
-              </button>
-              <button type="button" className="btn ghost small" onClick={() => onSettings({ aiTilt: { week, improv: shown.improv, answer: 'no' } })} data-tilt-decline="1">
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => onSettings({ aiTilt: { week, improv: shown.improv, answer: 'no' } })} data-tilt-decline="1">
                 {he ? 'לא השבוע' : 'Not this week'}
-              </button>
+              </Button>
             </div>
           ) : (
-            <p className="field-hint" data-tilt-answer={answered.answer}>
-              {answered.answer === 'yes' ? (he ? `התוכנית היומית של השבוע כבר כוללת את זה (${ptsNow} נקודות).` : `This week's daily plan already includes it (${ptsNow} points).`) : he ? 'התוכנית היומית נשארת כמו שהיא השבוע.' : 'The daily plan stays as it is this week.'}{' '}
-              <button type="button" className="link" onClick={() => onSettings({ aiTilt: { ...answered, answer: answered.answer === 'yes' ? 'no' : 'yes' } })} data-tilt-toggle="1">
+            <div className="ct-answer" data-tilt-answer={answered.answer}>
+              <p className="ct-hint">{answered.answer === 'yes' ? (he ? `התוכנית היומית של השבוע כבר כוללת את זה: עוד ${ptsNow} נקודות.` : `This week's daily plan already includes it: ${ptsNow} more points.`) : he ? 'התוכנית היומית נשארת כמו שהיא השבוע.' : 'The daily plan stays as it is this week.'}</p>
+              <Button size="sm" variant="ghost" onClick={() => onSettings({ aiTilt: { ...answered, answer: answered.answer === 'yes' ? 'no' : 'yes' } })} data-tilt-toggle="1">
                 {answered.answer === 'yes' ? (he ? 'לבטל' : 'Undo') : he ? 'בכל זאת לקבל' : 'Accept after all'}
-              </button>
-            </p>
+              </Button>
+            </div>
           )}
         </div>
       )}
@@ -106,17 +108,22 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
             {he ? 'טעימת סגנון: ' : 'A style taster: '}
             <b>{STYLE_TEXT[nudge.style][lang]}</b>
           </p>
-          <p className="field-hint">{nudge.reason[lang]}{he ? ' — סגנון שמאמן בדיוק את זה.' : ' — a style that trains exactly this.'}</p>
+          <p className="ct-hint">
+            {nudge.reason[lang]}
+            {he ? ' — סגנון שמאמן בדיוק את זה.' : ' — a style that trains exactly this.'}
+          </p>
           {asked ? (
-            <p className="field-hint" data-coach-taster-asked="1">{he ? 'הטעימה מחכה לכם במסך היום.' : 'The taster is waiting for you on Today.'}</p>
+            <p className="ct-hint" data-coach-taster-asked="1">
+              {he ? 'הטעימה מחכה לכם במסך היום.' : 'The taster is waiting for you on Today.'}
+            </p>
           ) : (
-            <button type="button" className="btn ghost small" onClick={() => onSettings({ styleTaste: { ...(s.styleTaste ?? {}), since: s.styleTaste?.since ?? today, coach: { style: nudge.style, course, day: today } } })} data-coach-taster-go="1">
+            <Button size="sm" variant="tonal" onClick={() => onSettings({ styleTaste: { ...(s.styleTaste ?? {}), since: s.styleTaste?.since ?? today, coach: { style: nudge.style, course, day: today } } })} data-coach-taster-go="1">
               {he ? 'להציג במסך היום' : 'Show it on Today'}
-            </button>
+            </Button>
           )}
         </div>
       )}
-      <small className="field-hint">{he ? 'מחושב במכשיר מתוך מה שנמדד.' : 'Computed on this device from what was measured.'}</small>
-    </section>
+      <p className="k-note">{he ? 'מחושב במכשיר מתוך מה שנמדד.' : 'Computed on this device from what was measured.'}</p>
+    </Card>
   );
 }

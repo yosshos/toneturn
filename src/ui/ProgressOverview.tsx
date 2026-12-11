@@ -173,7 +173,7 @@ export function ThisWeek({ lang, progress, settings, streak }: { lang: Lang; pro
     <Card className="pv-week" caption={showLast ? (he ? 'שבוע שעבר' : 'Last week') : undefined} data-week-ms={w.ms} data-week-days={w.days}>
       <Stats
         items={[
-          { id: 'min', label: he ? 'דקות' : 'Minutes', value: <bdi dir="ltr">{min}</bdi>, delta: up > 0 ? (he ? `‎+${up} מול שבוע שעבר` : `+${up} vs last week`) : undefined },
+          { id: 'min', label: he ? 'דקות' : 'Minutes', value: <bdi dir="ltr">{min}</bdi>, delta: up > 0 ? (he ? <><bdi dir="ltr">+{up}</bdi> מול שבוע שעבר</> : `+${up} vs last week`) : undefined },
           { id: 'days', label: he ? 'ימים' : 'Days', value: <bdi dir="ltr">{w.days}</bdi>, delta: planned ? (he ? `מתוך ${planned} מתוכננים` : `of ${planned} planned`) : undefined },
           ...(streak && streak > 0 ? [{ id: 'streak', label: he ? 'רצף' : 'Streak', value: <bdi dir="ltr">{streak}</bdi>, delta: he ? (streak === 1 ? 'יום' : 'ימים') : streak === 1 ? 'day' : 'days' }] : []),
         ]}
