@@ -197,7 +197,7 @@ import { noteBadgeMerge, takeBadgeOrigin } from '../storage/badgeOrigin';
 import { installFactsSender, syncBadgeFacts } from '../cloud/badgeFacts';
 import { friendsSinceOf, FRIENDS_SINCE_EVENT } from '../storage/friendsSince';
 import { cardPick, setPieceTitles } from '../engine/badgeText';
-import { badgeHostAt, type SessionBadges } from '../engine/badgeMoment';
+import { badgeCardShows, badgeHostAt, type SessionBadges } from '../engine/badgeMoment';
 import { pieceTitle, rememberPieceTitle } from '../storage/pieceTitles';
 import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
 import { useCoachQuiet } from './coachQuiet';
@@ -6183,7 +6183,7 @@ export function App() {
         <ChordBuilder lang={s.uiLang} settings={s} course={s.activeCourse === 'guitar' ? 'guitar' : 'keys'} onBack={() => go(toolFrom.current)} onResult={(r) => void store.recordGame2('cadence-builder', r.score, undefined, r.detail, { src: 'tool' }).then(setProgress)} />
       )}
       {route === 'metronome' && <Metronome lang={s.uiLang} settings={s} onChange={updateSettings} onBack={() => go(toolFrom.current)} />}
-      {badgeCard && !coachQuiet && (route !== 'lesson' || lessonResult) && <BadgeCard badge={badgeCard.badge} also={badgeCard.also} lang={s.uiLang} onDone={() => setBadgeCard(null)} />}
+      {badgeCard && !coachQuiet && badgeCardShows(route, { sessionEnd: sessionEnded, lessonResult, hold: badgeHold }) && <BadgeCard badge={badgeCard.badge} also={badgeCard.also} lang={s.uiLang} onDone={() => setBadgeCard(null)} />}
       {route === 'drills' && (
         <Drills
           starts={startsNow()}

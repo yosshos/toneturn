@@ -18,6 +18,14 @@ export function badgeHostAt(route: string, ctx: { sessionEnd: boolean; lessonRes
   return BADGE_CALM_ROUTES.includes(route) ? 'card' : null;
 }
 
+/** Whether a card already picked may be on screen now. It was picked on a calm route, but it stays in state, so it
+ *  must not follow the learner into a practice route: a promotion round (the Ear round, the Reading round in Drills) or
+ *  a run would sit under it (owner bug 2026-12-11). It waits, kept, until a host route comes back; `hold`: a round's
+ *  result line is still being read. */
+export function badgeCardShows(route: string, ctx: { sessionEnd: boolean; lessonResult: boolean; hold: boolean }): boolean {
+  return !ctx.hold && badgeHostAt(route, ctx) === 'card';
+}
+
 /** The badges on a session end: the picked card, its "Also" (≤ 2) and how many more went to the shelf. */
 export interface SessionBadges {
   badge: EarnedBadge;

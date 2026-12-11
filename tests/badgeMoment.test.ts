@@ -3,7 +3,7 @@
 // Principle sweep: every route of the app is classified; no practice route ever hosts the card mid-run.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BADGE_CALM_ROUTES, badgeHostAt, levelUpAlsoBadges, shelfRest, type SessionBadges } from '../src/engine/badgeMoment';
+import { BADGE_CALM_ROUTES, badgeCardShows, badgeHostAt, levelUpAlsoBadges, shelfRest, type SessionBadges } from '../src/engine/badgeMoment';
 import type { EarnedBadge } from '../src/engine/badgeTypes';
 
 const app = readFileSync('src/ui/App.tsx', 'utf8');
@@ -25,10 +25,21 @@ describe('where the badge moment shows', () => {
     }
   });
 
+  it('a card picked on a calm route waits through a promotion round (owner bug 2026-12-11): every non-host route hides it', () => {
+    const ctx = { sessionEnd: false, lessonResult: false, hold: false };
+    for (const r of ROUTES) expect(badgeCardShows(r, ctx), r).toBe(BADGE_CALM_ROUTES.includes(r));
+    // the Ear round, the Reading round (Drills), a workout run mid-run: hidden, kept for later
+    for (const r of ['earround', 'drills', 'workoutrun']) expect(badgeCardShows(r, ctx), r).toBe(false);
+    // back on the Skill map with the round's result line up: still held; then shown
+    expect(badgeCardShows('skills', { ...ctx, hold: true })).toBe(false);
+    expect(badgeCardShows('skills', ctx)).toBe(true);
+    expect(badgeCardShows('lesson', { ...ctx, lessonResult: true })).toBe(true);
+  });
+
   it('the session end hosts it (no longer only Home and friends), a lesson result shows it', () => {
     expect(app).toContain('badgeHostAt(route, { sessionEnd: sessionEnded, lessonResult })');
     expect(app).toContain('badges: s.cleanView ? null : sessionBadges');
-    expect(app).toContain("(route !== 'lesson' || lessonResult) && <BadgeCard");
+    expect(app).toContain('badgeCardShows(route, { sessionEnd: sessionEnded, lessonResult, hold: badgeHold }) && <BadgeCard');
     const se = readFileSync('src/ui/SessionEnd.tsx', 'utf8');
     expect(se).toContain('shelfLine(restBadges, lang)');
     expect(se).toContain('<BadgeCard badge={badges.badge}');
