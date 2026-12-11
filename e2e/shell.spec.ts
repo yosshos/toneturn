@@ -36,7 +36,8 @@ test.describe('menu, friends', () => {
   test('community screen asks to sign in when signed out', async ({ page }) => {
     await page.goto('/#/friends');
     await expect(page.getByRole('heading', { name: 'Community', level: 1 })).toBeVisible();
-    await expect(page.getByText('Add friends with their code')).toBeVisible();
+    // SPEC-DESIGN-PASS §6.8: one calm signed-out empty state with one way in
+    await expect(page.locator('[data-fr-empty]')).toContainText('Sign in to add friends and join the league');
   });
 
   test("what's new: a gift with a dot after an update, seen once opened", async ({ page }) => {

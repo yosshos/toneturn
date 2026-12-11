@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPath } from './practice';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
 test.beforeEach(async ({ page }) => {
@@ -66,7 +67,7 @@ test('MIDI keyboard (stub device): enable in Settings, answer a degree question 
   await page.getByRole("radiogroup", { name: "Touch response" }).getByRole("radio", { name: "Heavy" }).click();
   await page.goto('/?unlock=all');
   await page.getByRole('radio', { name: 'Buttons' }).click();
-  await page.locator('.tab[data-tab="path"]').click();
+  await openPath(page);
   await page.getByRole('button', { name: /2\. / }).first().click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await expect(page.locator('.answers .answer:not([disabled])').first()).toBeVisible({ timeout: 30_000 });

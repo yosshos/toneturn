@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPath } from './practice';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
 test.beforeEach(async ({ page }) => {
@@ -13,7 +14,7 @@ test.describe('rhythm reading & dictation', () => {
   test('Rhythm 1 in Buttons mode: notation renders, taps on the metronome are graded, dictation is played back', async ({ page }) => {
     await page.goto('/?unlock=all');
     await page.getByRole('radio', { name: 'Buttons' }).click();
-    await page.locator('.tab[data-tab="path"]').click();
+    await openPath(page);
     await page.locator('.all-lessons').getByRole('button', { name: /Rhythm 1: quarters and halves/ }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
 
@@ -36,7 +37,8 @@ test.describe('rhythm reading & dictation', () => {
     await expect(page.locator('.read-prompt .rhythm-staff svg')).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: 'test-results/rhythm-read.png' });
     await expect(page.locator('.feedback.correct')).toBeVisible({ timeout: 60_000 });
-    await expect(page.locator('.read-strip .rs')).not.toHaveCount(0);
+    // compact feedback (owner rule): a right answer is one line; the per-onset strip sits behind 'Why?' on a miss only
+    await expect(page.locator('.feedback.correct .read-strip')).toHaveCount(0);
 
     // Q2: dictation — four written bars, picked by tapping (owner 2026-11-19: never said as "ta ti-ti").
     await expect(page.locator('.answer.rhythm-opt')).toHaveCount(4, { timeout: 60_000 });
@@ -61,7 +63,7 @@ test.describe('rhythm R4–R8', () => {
   test('Rhythm 4 (sixteenths) to the end: read with taps, choose, then build the bar from blocks', async ({ page }) => {
     await page.goto('/?unlock=all');
     await page.getByRole('radio', { name: 'Buttons' }).click();
-    await page.locator('.tab[data-tab="path"]').click();
+    await openPath(page);
     await page.getByRole('button', { name: /Rhythm 4: sixteenths/ }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await page.evaluate(() => {

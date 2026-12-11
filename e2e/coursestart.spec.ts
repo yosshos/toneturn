@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPath } from './practice';
 
 // How a course starts (docs/SPEC-COURSE-START.md): onboarding → the first course's welcome card ("Where are you?")
 // → setup as a musical moment (simulated) → the taste lesson → the measured first win → what next. One phone screen
@@ -122,7 +123,8 @@ test.describe('course start', () => {
     await page.locator('[data-goal="ear-chords"]').click();
     await expect(page.locator('[data-personal-goal]')).toContainText('Your goal');
     await page.locator('[data-next="path"]').click();
-    await expect(page.locator('main.path2')).toBeVisible();
+    // IA 2026-12-07: "Continue the path" lands on Progress › Overview (What's next), the goal line at its head
+    await expect(page.locator('[data-progress-tab="overview"]')).toBeVisible();
     await expect(page.locator('[data-goal-line="ear-chords"]')).toBeVisible();
     await page.locator('.tab[data-tab="home"]').click();
     await expect(page.locator('[data-course-hero]')).toHaveCount(0);
@@ -156,7 +158,9 @@ test.describe('course start', () => {
     });
   }
 
-  test('keys: abandoning the taste keeps "Continue: <taste>" on Home and Path', async ({ page }) => {
+  // IA 2026-12-07: the path screen is gone; the course start lives on Today only (Progress › What's next lists steps
+  // once the course has started). Away and back, Today still offers "Continue: <taste>".
+  test('keys: abandoning the taste keeps "Continue: <taste>" on Home, also after a visit to Progress', async ({ page }) => {
     await onboard(page, 'keys');
     await welcome(page, 'keys', 'bit');
     await setup(page, 'keys');
@@ -164,9 +168,10 @@ test.describe('course start', () => {
     await page.locator('[data-drills="run"] .icon-btn').first().click();
     await expect(page.locator('[data-course-start-cta]')).toContainText('Continue: I–IV–V with both hands');
     await fits(page, 'Home hero');
-    await page.locator('.tab[data-tab="path"]').click();
-    await expect(page.locator('main.path2 [data-course-start-cta]')).toContainText('Continue');
-    await page.locator('main.path2 [data-course-start-cta]').click();
+    await openPath(page);
+    await page.locator('.tab[data-tab="home"]').click();
+    await expect(page.locator('[data-course-start-cta]')).toContainText('Continue');
+    await page.locator('[data-course-start-cta]').click();
     await expect(page.locator('[data-drills="run"]')).toBeVisible({ timeout: 15_000 });
   });
 

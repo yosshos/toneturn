@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 // STAGE C (AUDIT-6): one level of every new family fits one phone screen (320×720, English and Hebrew) — the guitar
 // above grade 8, the drums past 1400, the voice's top ladder, the advanced ear topics. E2E_BASE: another dev server.
@@ -28,7 +29,7 @@ const seed = async (page: Page, lang: 'en' | 'he', plays: 'keys' | 'guitar' | 'b
     { lang, plays },
   );
 };
-const problems = (page: Page) =>
+const problemsNow = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
     const banner = document.querySelector('.sim-banner') as HTMLElement | null;
@@ -38,6 +39,8 @@ const problems = (page: Page) =>
     if (over > 2) out.push(`taller by ${over}`);
     return out;
   });
+/** Measured once the layout has settled (settle.ts), never mid-build. */
+const problems = async (page: Page) => (await settled(page), problemsNow(page));
 
 
 const runLevel = async (page: Page, lang: string, family: string, level: string) => {
