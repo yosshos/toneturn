@@ -313,7 +313,9 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   // 2026-12-11 screenshot review: a coach stage's line 1 already names the hand and octaves ("Left hand, one octave.");
   // line 2 keeps only what line 1 doesn't say (one message, never the same words twice)
   const said = (l: 'en' | 'he') => what[l].toLowerCase();
-  const fresh = ctx.stage ? parts.filter((p) => !said('en').includes(p.en.toLowerCase()) || !said('he').includes(p.he)) : parts;
+  // (the motion stays on line 2 always: owner case A-5 contrary → A-6, B7 "hands together the motion is always named")
+  const motion = new Set(Object.values(MOTION).map((m) => m.en));
+  const fresh = ctx.stage ? parts.filter((p) => motion.has(p.en) || !said('en').includes(p.en.toLowerCase()) || !said('he').includes(p.he)) : parts;
   const how: T2 = { en: fresh.map((p) => p.en).join(' · '), he: fresh.map((p) => p.he).join(' · ') };
   const glyph = drill.sung ? undefined : glyphOf(drill.spec, ctx.prev, ctx.per);
   return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}) };
