@@ -47,7 +47,7 @@ import type { RepState } from './piece/repState';
 import type { AxisRankCore } from './axisRank';
 import { patternIdOf } from './channelPlan';
 import { generate } from './drills/generate';
-import { subOf as pianoSubOf, type PianoSubId } from './subAreas';
+import { SUB_AREAS, subOf as pianoSubOf, type PianoSubId } from './subAreas';
 import { alreadyDoneNext, hasKeySets, keyGatedReady, keysLeft, roundKeyOk, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
 import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { FIRST_TARGET } from './repLadder';
@@ -133,6 +133,9 @@ export interface AreaRow extends AreaLevel {
   /** Owner 2026-12-12 (docs/mock-level-progress.html): the segmented bar to the next level — one segment per required
    *  sub-area, one cell per key (practice/levelBar.ts). Courses with sub-area key sets (the piano); absent at the top. */
   levelBar?: AreaBar;
+  /** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3), the piano: the learner's level in each sub-area of this area (subCore over every
+   *  drill area's exercises and records; null = no level yet). The key session's gate reads it (practice/subGate.ts). */
+  subs?: Partial<Record<PianoSubId, number | null>>;
 }
 
 /** The level bar of a row (courses with key sets only): to the waiting round's tier, else the shown level + 1. */
@@ -301,6 +304,17 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const drillAxes = axesOf(course).filter((a) => a.id !== 'reading' && a.id !== 'byear' && !a.repertoire);
   let coursePasses: AxisPass[] | null = null;
   const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all));
+  // B3 §3.3: each piano sub-area's level over every drill area's exercises and records (a sub-area's steps can sit on
+  // another area's row until the promotion chunk moves the rank to sub-areas)
+  let subLv: Map<PianoSubId, number | null> | null = null;
+  const subLevelsOf = (): Map<PianoSubId, number | null> => {
+    if (subLv) return subLv;
+    const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs);
+    const passes = coursePassesOf();
+    subLv = new Map(SUB_AREAS.map((s) => [s.id, passes.length ? subCore({ exercises, passes }, s.id).rank : null]));
+    return subLv;
+  };
+  const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (course === 'keys' ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
   let courseEvidence: KeyEvidence[] | null = null;
   const courseEvidenceOf = (): KeyEvidence[] => (courseEvidence ??= keyEvidenceOf(drillAxes.flatMap((a) => evidenceOf(a).played)));
   function axisEvidence(axis: AxisDef) {
@@ -415,7 +429,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
     const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
-    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}) };
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
   });
 }
 

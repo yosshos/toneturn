@@ -362,16 +362,20 @@ describe('warm-up, jazz cap, prerequisites, style gate', () => {
         }
   });
 
-  it('the jazz focus opens rungs <= T5 early (+1, +2 only once +1 is passed), and T6–T8 rungs at their own tier', () => {
+  // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): on the piano the sub-area stretch (gate + 1) replaces the jazz early opening for
+  // every level; a jazz rung outside a jazz focus opens only at the gate itself (no stretch)
+  it('piano: the jazz focus opens a jazz rung one level early (the stretch), never two; outside a jazz focus at its own level', () => {
     const focus = { main: 'jazz' as const, also: [] };
     const ids = (t: number) => openKeyRungs(FAMS.piano, 0, 'major', t, { focus, items: {} }).built.map((b) => rungIdOf(b.rung));
-    expect(ids(4)).toContain('harris-1'); // T5 jazz rung at T4 (+1)
-    expect(ids(3)).not.toContain('harris-1'); // +2 needs every +1 exercise passed
-    expect(ids(5)).not.toContain('harris-26'); // T6 opens at T6 for everyone
+    expect(ids(4)).toContain('harris-1'); // L5 jazz rung at gate 4 (+1)
+    expect(ids(3)).not.toContain('harris-1'); // never + 2
+    expect(ids(4)).not.toContain('harris-26'); // L6 at gate 5 (+1), not 4
+    expect(ids(5)).toContain('harris-26');
     expect(ids(6)).not.toContain('k-hlfast-1');
-    expect(ids(8)).toContain('k-hlfast-1');
-    const plain = openKeyRungs(FAMS.piano, 0, 'major', 4, {}).built.map((b) => rungIdOf(b.rung));
-    expect(plain).not.toContain('harris-1');
+    expect(ids(7)).toContain('k-hlfast-1');
+    const plain = (t: number) => openKeyRungs(FAMS.piano, 0, 'major', t, {}).built.map((b) => rungIdOf(b.rung));
+    expect(plain(4)).not.toContain('harris-1');
+    expect(plain(5)).toContain('harris-1');
   });
 
   it('the Harris harmonisation waits for its scale (planner skip, never a lock: the rung stays open)', () => {

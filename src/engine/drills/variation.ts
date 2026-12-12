@@ -262,6 +262,9 @@ export interface VaryMemory {
   /** Variation takes played (a trace for the tests and the summary); plain takes since the last one. */
   takes?: number;
   since?: number;
+  /** (key session, SPEC-PRACTICE-LOOP I18) variation takes since the last plain take - the challenge's streak and slump
+   *  read them; folded into the session's challenge memory by the next plain take (the straight ladder stays untouched). */
+  chal?: { clean: boolean; rung?: string }[];
 }
 
 export interface VaryPending {

@@ -1417,6 +1417,9 @@ export interface DrillSettings {
   /** The player's left-handed neck (Settings): the drill's chord boxes are mirrored (the tab stays as it is). Derived, not stored. */
   leftHanded?: boolean;
   keyOrder: KeyOrder;
+  /** SPEC-PRACTICE-BY-SUBAREA §3.4 (B3): each key round's start (ms) by `<inst>:<key>` (practice/keyRound.ts) — the
+   *  only stored part of the round; synced with the drills settings so a reload never loses it. */
+  keyRound?: Record<string, number>;
   /** @deprecated Owner 2026-11-25: practice flows on its own everywhere — the old "continuous practice" switch is ignored
    *  (devices may still carry it; drillSettingsOf strips it). */
   continuous?: string;

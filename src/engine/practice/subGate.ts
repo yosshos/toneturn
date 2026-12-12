@@ -1,0 +1,95 @@
+// The key session's sub-area gate (docs/SPEC-PRACTICE-BY-SUBAREA.md v2 §3.3, chunk B3). Pure.
+//
+// A step opens in a session at the learner's level IN ITS SUB-AREA, not at one technique tier for every exercise:
+//   • gate level: the sub-area's level when it has evidence, else one under the area level or the placement, whichever
+//     is higher (`subGatesFrom`; the caller reads the levels from the progress view, progressView `subLevels` on the
+//     area rows). Without gates (tests, guitar, bass) every sub-area's gate is the caller's tier.
+//   • window: a step opens when its level ≤ gate + 1 (the stretch: the challenge keeps rising while the rank waits) and
+//     stays offered for review down to gate − 2. Empty levels are skipped (red team #15): when level gate + 1 has no
+//     content in the sub-area, the next level that has content is the top of the window. A sub-area below its first
+//     level opens once gate + 1 reaches the first level (the area level reaches first − 1).
+//   • a rung's level: its content tier, never below the rung's own `min` (an nps speed step of one level, a Harris
+//     view of a lower level: the rung's min is its real level). This replaces `rung.min` alone and `styleRungTier`.
+//   • `rungSubOf`: the rung's sub-area (STEP_SUB); the player's licks (block G) are vocabulary; a rung outside STEP_SUB
+//     (guitar, bass) groups by its block, so the one picker runs on every instrument.
+//   • Block R (the by-ear call in the key) is the fresh slot's place (B3b): it keeps its own tier rule and is never in
+//     the key round (fresh items keep their own rotation, §3.4) — `FRESH_GROUP`.
+
+import { contentTier } from '../contentTier';
+import { firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, type FocusLike, type PianoAreaId, type PianoSubId } from '../subAreas';
+import { stepsOfSub } from '../subAreaLevels';
+
+/** The gate level per sub-area (absent sub-areas: the caller's tier). */
+export type SubGates = Partial<Record<PianoSubId, number>>;
+
+/** §3.3: a step opens up to this many levels above the gate (the stretch) … */
+export const GATE_STRETCH = 1;
+/** … and stays offered for review down to this many below it. */
+export const GATE_REVIEW = 2;
+
+/** The gate level of a sub-area: the gates' value, else the caller's tier. */
+export const gateOf = (gates: SubGates | undefined, sub: PianoSubId, tier: number): number => Math.max(0, gates?.[sub] ?? tier);
+
+/** The content levels a sub-area has (0–8, 9 = beyond Level 8), ascending. */
+const LEVELS = new Map<PianoSubId, number[]>();
+export function contentLevelsOf(sub: PianoSubId): number[] {
+  let xs = LEVELS.get(sub);
+  if (!xs) LEVELS.set(sub, (xs = [...new Set(stepsOfSub(sub).map((id) => contentTier(id)).filter((t): t is number => t !== null))].sort((a, b) => a - b)));
+  return xs;
+}
+
+export interface SubWindow {
+  /** The lowest level still offered (review). */
+  lo: number;
+  /** The highest level open (gate + 1, or the next level with content past an empty one). */
+  hi: number;
+}
+
+/** The levels open in a sub-area at a gate level, or null while it waits below its first level. */
+export function subWindow(sub: PianoSubId, gate: number, focus?: FocusLike): SubWindow | null {
+  const first = firstLevelOf(sub, focus) ?? SUB_AREA[sub].first ?? 0;
+  let hi = gate + GATE_STRETCH;
+  if (hi < first) return null;
+  const levels = contentLevelsOf(sub);
+  if (levels.length && !levels.includes(hi)) {
+    const next = levels.find((l) => l > hi);
+    if (next !== undefined) hi = next;
+  }
+  return { lo: gate - GATE_REVIEW, hi };
+}
+
+/** A rung's level for the gate: its content tier, never below its own min. */
+export function rungLevelOf(r: { id: string; min: number }): number {
+  const ct = contentTier(r.id);
+  return Math.max(r.min, ct ?? r.min);
+}
+
+/** The group of block R (the by-ear call): the fresh slot's hook (B3b), never in the key round. */
+export const FRESH_GROUP = 'fresh';
+
+/** A rung's sub-area (piano), else its block as the group ('M' for a later rung's mode view). */
+export function rungSubOf(r: { id: string; block: string; mode?: string; fam?: string }): string {
+  if (r.block === 'R') return FRESH_GROUP;
+  if (r.block === 'G') return 'vocabulary';
+  return STEP_SUB[r.id] ?? `blk:${r.mode ? 'M' : r.block}`;
+}
+
+/** Is the group a key-based piano sub-area (it takes part in the key round, §3.1)? */
+export const isKeyBasedSub = (g: string): g is PianoSubId => g in SUB_AREA && SUB_AREA[g as PianoSubId].keyKind === 'key';
+
+/**
+ * The gate per sub-area from the progress view (§3.3): the sub-area's level when it has evidence, else one under its
+ * area's level or the placement, whichever is higher (0 at the least).
+ */
+export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null | undefined; areaLevel: (area: PianoAreaId) => number | null | undefined; placed?: number | null }): SubGates {
+  const out: SubGates = {};
+  for (const s of SUB_AREAS) {
+    const own = o.subLevel(s.id);
+    const area = o.areaLevel(s.area);
+    out[s.id] = own !== null && own !== undefined ? own : Math.max(0, (area ?? 0) - 1, o.placed ?? 0);
+  }
+  return out;
+}
+
+/** A short signature of the gates (cache keys). */
+export const gatesSig = (g: SubGates | undefined): string => (g ? SUB_AREAS.map((s) => g[s.id] ?? '-').join('') : '');

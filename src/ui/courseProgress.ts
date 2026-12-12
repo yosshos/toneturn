@@ -11,6 +11,10 @@ import type { AxisStore, EarRoundStore, EarTrialStore, LevelUpLog } from '../eng
 import type { CourseId } from '../engine/courses';
 import type { RepPieceLike } from '../engine/repertoireArea';
 import type { Progress } from '../storage/progress';
+import { subGatesFrom, type SubGates } from '../engine/practice/subGate';
+import { keySuggestRank } from '../engine/practice/keyRound';
+import type { KeysLeft } from '../engine/practice/keyState';
+import type { PianoAreaId, PianoSubId } from '../engine/subAreas';
 
 export interface ProgressStores {
   axis?: AxisStore | null;
@@ -77,4 +81,39 @@ export function courseLevelsPayloadOf(courses: CourseId[], progress: Pick<Progre
     rows.push({ course: c, level: v.level.level, lastUp: rise, areas: v.areas });
   }
   return courseLevelsPayload(rows);
+}
+
+/** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the piano key session's gate per sub-area — the learner's level in the sub-area,
+ *  else one under its area's level, never under the placement. Memoised on the items and the registered stores (the
+ *  key session, the matrix and the key page read the same gates). Null when the course view cannot be built. */
+let gatesMemo: { items: unknown; v: number; placed: number | null; g: SubGates | null; lefts: KeysLeft[] } | null = null;
+export function keySubGates(items: Progress['drillItems'], placed?: number | null): SubGates | undefined {
+  const p = placed ?? null;
+  if (gatesMemo && gatesMemo.items === items && gatesMemo.v === VERSION && gatesMemo.placed === p) return gatesMemo.g ?? undefined;
+  let g: SubGates | null = null;
+  const lefts: KeysLeft[] = [];
+  try {
+    const v = courseView('keys', sourcesOf({ drillItems: items, vocal: undefined }));
+    const sub = new Map<PianoSubId, number | null>();
+    const area = new Map<string, number | null>();
+    for (const r of v.areas) {
+      area.set(r.def.id, r.level);
+      if (r.keys) lefts.push(r.keys.left);
+      for (const [k, x] of Object.entries(r.subs ?? {})) sub.set(k as PianoSubId, x ?? null);
+    }
+    g = subGatesFrom({ subLevel: (s) => sub.get(s), areaLevel: (a: PianoAreaId) => area.get(a), placed: p });
+  } catch {
+    g = null;
+  }
+  gatesMemo = { items, v: VERSION, placed: p, g, lefts };
+  return g ?? undefined;
+}
+
+/** B3 §3.4 the piano's key suggestion rank for a row (major / minor) — keySuggestRank over the area rows' key lines
+ *  (required keys not passed yet first, then fading). Read with keySubGates' memo (one course view per items). */
+export function keyPreferOf(items: Progress['drillItems'], minor: boolean): (root: number) => number {
+  const m0 = gatesMemo as { items: unknown; placed: number | null } | null;
+  keySubGates(items, m0 && m0.items === items ? m0.placed : null);
+  const rank = keySuggestRank(gatesMemo?.lefts ?? []);
+  return (root) => rank({ pc: root, minor });
 }

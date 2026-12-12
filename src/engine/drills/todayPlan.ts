@@ -136,12 +136,13 @@ export function todayTechPlan(cells: MatrixCell[], o: TechPlanOpts): PlanCell[] 
  * The key of the week from the matrix (BUILD-PLAN §0.2: one per-key model): the key whose open cells are weakest (the
  * lowest mean share of target), the never-played counted as 0; ties by the player's key order. Null when nothing is open.
  */
-export function weekKeyFromMatrix(cells: MatrixCell[], group: MatrixGroup = 'major', keyOrder: number[] = DEFAULT_ORDER): number | null {
+export function weekKeyFromMatrix(cells: MatrixCell[], group: MatrixGroup = 'major', keyOrder: number[] = DEFAULT_ORDER, /** B3 §3.4: the key suggestion's rank by B7a key state (practice/keyRound keySuggestRank; lower first) — required keys not passed yet first, then fading, then the rest; absent = need only. */ prefer?: (root: number) => number): number | null {
   const rows = new Map<number, MatrixCell[]>();
   for (const c of cells) if (c.group === group && c.need.s < 2 && !c.need.cool) rows.set(c.root, [...(rows.get(c.root) ?? []), c]);
   if (!rows.size) return null;
   const mean = (cs: MatrixCell[]) => cs.reduce((n, c) => n + c.need.share, 0) / cs.length;
-  return [...rows.entries()].sort((a, b) => mean(a[1]) - mean(b[1]) || keyOrder.indexOf(a[0]) - keyOrder.indexOf(b[0]))[0][0];
+  const pr = (r: number) => (prefer ? prefer(r) : 0);
+  return [...rows.entries()].sort((a, b) => pr(a[0]) - pr(b[0]) || mean(a[1]) - mean(b[1]) || keyOrder.indexOf(a[0]) - keyOrder.indexOf(b[0]))[0][0];
 }
 
 /**

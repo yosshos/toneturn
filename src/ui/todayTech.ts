@@ -12,6 +12,7 @@ import { weekOf, type LadderInst } from '../engine/drills/keyIndex';
 import { playerTier, playerTierAcc } from '../engine/drills/tiers';
 import { keyMatrix, type MatrixCell, type MatrixGroup, type MatrixView } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
+import { keyPreferOf, keySubGates } from './courseProgress';
 import { focusOf, weightedFocus } from '../engine/styleFocus';
 import { freezePlan, openedByTier, resizePlan, thawPlan, todayTechPlan, weekGroupFor, weekKeyFromMatrix, type FrozenPlan, type PlanCell } from '../engine/drills/todayPlan';
 
@@ -89,6 +90,11 @@ export function matrixTierOf(settings: Pick<Settings, 'courseStart'>, ds: DrillS
   return priorTier(settings, ds, starts);
 }
 
+/** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the piano's key-session gate per sub-area (courseProgress keySubGates, never
+ *  under the placement); undefined off the piano (the guitar and the bass keep the tier rule). */
+export const pianoGatesOf = (settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts) =>
+  matrixInst(ds.instrument) === 'piano' ? keySubGates(items, priorTier(settings, ds, starts)) : undefined;
+
 /**
  * SPEC-KEY-SESSION-2 §4.1: the starting tier before any measured take — the course self-report (new T0, "a bit" T2,
  * "well" T4) or the level test (a start past the first levels: T2; the scales from level 8 on: T4), the higher.
@@ -161,10 +167,10 @@ export function ensureDayKey(settings: Pick<Settings, 'courseStart'> & Partial<P
   if (!inst) return null;
   const kept = dayKeyIfKept(inst, `${day}T12:00:00`);
   if (kept) return kept;
-  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: ds.emphasis === 'jazz', day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, inst === 'piano' ? 'keys' : inst) });
+  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: ds.emphasis === 'jazz', day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, inst === 'piano' ? 'keys' : inst) });
   const order = keysInOrder(ds.keyOrder, false);
   const group = keptWeekGroup(inst, () => weekGroupFor(cells, weekOf(`${day}T12:00:00`)), `${day}T12:00:00`);
-  const root = keptWeekKey(group, inst, () => weekKeyFromMatrix(cells, group, order), `${day}T12:00:00`);
+  const root = keptWeekKey(group, inst, () => weekKeyFromMatrix(cells, group, order, inst === 'piano' ? keyPreferOf(items, group === 'minor') : undefined), `${day}T12:00:00`);
   return root === null ? null : { root, group };
 }
 
@@ -264,11 +270,11 @@ export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial
   const view = readMatrixView();
   // SPEC-STYLE-FOCUS §4–5: block H by the course's focus (60/30/10 in the plan's style slice)
   const focus = focusOf(a.settings, inst === 'piano' ? 'keys' : inst);
-  const cells = a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items, a.starts), a.items, { jazz: a.ds.emphasis === 'jazz', day: a.day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(a.items, a.settings.lickBook) } : {}), focus });
+  const cells = a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items, a.starts), a.items, { jazz: a.ds.emphasis === 'jazz', day: a.day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(a.items, a.settings.lickBook), gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts) } : {}), focus });
   // D3: the key of the week — a major or (T2+, alternating weeks) a harmonic-minor row
   const group: MatrixGroup = keptWeekGroup(inst, () => weekGroupFor(cells, weekOf(`${a.day}T12:00:00`)), `${a.day}T12:00:00`);
   const order = keysInOrder(a.ds.keyOrder, false);
-  const weekRoot = keptWeekKey(group, inst, () => weekKeyFromMatrix(cells, group, order), `${a.day}T12:00:00`);
+  const weekRoot = keptWeekKey(group, inst, () => weekKeyFromMatrix(cells, group, order, inst === 'piano' ? keyPreferOf(a.items, group === 'minor') : undefined), `${a.day}T12:00:00`);
   const kept = keptPlan(a.day);
   const sameInst = !!kept && (kept.inst ?? 'piano') === inst;
   const keptCells = kept && sameInst ? thawPlan(kept, cells) : [];
@@ -290,7 +296,7 @@ export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial
 export function projectionInput(settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): { cells: MatrixCell[]; items: Record<string, ItemState>; weekRoot: number | null; weekGroup?: MatrixGroup } | null {
   const inst = matrixInst(ds.instrument);
   if (!inst) return null;
-  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, inst === 'piano' ? 'keys' : inst) });
+  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, inst === 'piano' ? 'keys' : inst) });
   const wk = dayKeyIfKept(inst);
   return { cells, items, weekRoot: wk?.root ?? null, ...(wk ? { weekGroup: wk.group } : {}) };
 }

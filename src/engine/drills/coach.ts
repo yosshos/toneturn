@@ -1894,6 +1894,8 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   const plainId = take.drill.itemId;
   const clean = m.verdict === 'clean';
   const mem = varyNote(c0.vary, plainId, clean && take.stage === null && take.kind === 'main' && !take.warm);
+  // (the plain take's ksAfter folded the variation takes into the challenge memory)
+  delete mem.chal;
   const done: CoachNext = { ...nx, state: { ...nx.state, vary: mem } };
   const e = mem.items[plainId];
   if (nx.end || nx.rest || !clean || e.dec) return done;
@@ -1936,6 +1938,9 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
   mem.since = 0;
   const clean = m.verdict === 'clean';
   const state: CoachState = { ...c0, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), vary: mem };
+  // (SPEC-PRACTICE-LOOP I18: a variation take is a timed take of the session — the challenge's streak and slump read it)
+  if (state.ks?.chal) mem.chal = [...(mem.chal ?? []), { clean, ...(take.stageInfo?.rung ? { rung: take.stageInfo.rung } : {}) }];
+  else if (state.chal) state.chal = { ...state.chal, ...(clean ? {} : { tidy: 0 }), recent: [...(state.chal.recent ?? []), clean].slice(-10) };
   if (!clean && p.tries === 0) {
     const nps0 = m.verdict === 'almost' || noTempoPenalty(m) ? p.nps : dropNps(p.nps, { grade: 'one' });
     mem.pending = { ...p, ...varyTempo(p.drill, nps0, p.play?.per), tries: 1 };

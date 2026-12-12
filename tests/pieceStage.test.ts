@@ -23,8 +23,8 @@ describe('the whole-piece tile', () => {
   it('without it the playable tile stays', () => {
     expect(render('en')).toContain('data-sum-tile="playable"');
   });
-  it('the hook is empty until the helper registers', () => {
-    const sp = { piece: {} as never, flow: {} as never };
+  it('a broken plan gives no line; the hook can be swapped', () => {
+    const sp = { piece: {} as never, plan: {} as never };
     expect(pieceStageOf(sp)).toBeNull();
     setPieceStageSummary(() => ({ stage: 'perform', final: true, tempo: 122, target: 140, remaining: null }));
     expect(pieceStageOf(sp)?.tempo).toBe(122);

@@ -831,7 +831,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
    *  the repeats out). */
   const pFull = sp.piece;
   const lib = sp.libId ? libraryItem(sp.libId) : undefined;
-  // owner 2026-12-12: the piece's last stage (ui/pieceStage.ts; nothing until the coach's pieceStageSummary is merged) —
+  // owner 2026-12-12: the piece's last stage (ui/pieceStage.ts, from the coach's pieceStageSummary) —
   // its line on entry, and the whole-piece tempo tile at the exit (start → now / target)
   const stageNow = pieceStageOf(sp);
   const stageAtStart = useRef(stageNow);

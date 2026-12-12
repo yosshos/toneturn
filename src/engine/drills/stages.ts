@@ -3,8 +3,9 @@
 // builds the stages of a key's session (the scale A-1…A-8, the harmonised scale B-1…B-6, guitar and bass positions),
 // lays the session out in visits (the scale → the next harmonised rung → one rotating block → the other rungs → the
 // closing return to the scale's speed stage), and holds the tempo rules in notes per second (comfort, subdivision, the
-// tier benchmarks). The coach walks it (keyCoach.ts). Pure, except that the rotation's stamps default to this device's
-// (storage/keyRotLast.ts) when the caller passes none (SPEC-SCALE-SWITCHING §6.1).
+// tier benchmarks). The coach walks it (keyCoach.ts). Pure. B3 (SPEC-PRACTICE-BY-SUBAREA §3): the visits after the
+// harmonised rungs are one candidate per sub-area (no block quotas, no day rotation: the key round's coverage term in
+// the coach's set replaced SPEC-SCALE-SWITCHING §6.1's rotation stamps).
 
 import type { Drill, DrillSpec, ItemState } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
@@ -13,8 +14,9 @@ import { notesPerBeat } from './analyze';
 import { hasQuarters } from './rubato';
 import { levelKeys, specDrills, targetBpmOf } from './plan';
 import { newItem } from './ladder';
-import { keyLadderPicks, type KeyLadderOpts, type LadderRung, type RotLast } from './keyIndex';
-import { readKeyRotLast } from '../../storage/keyRotLast';
+import { keyLadderPicks, type KeyLadderOpts } from './keyIndex';
+import { gateOf, isKeyBasedSub } from '../practice/subGate';
+import { keyRoundState, roundKeyOf } from '../practice/keyRound';
 import type { FacetGroup } from './keyFacet';
 import type { PhraseId, T2 } from './coachPhrases';
 import { drillInst, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS, type TierInst } from './tierBounds';
@@ -67,8 +69,11 @@ export interface StageInfo {
   closing?: boolean;
   /** Played in quarters below 2 notes a second (the nps subdivision rule); false = the item's own note values. */
   sub: boolean;
-  /** SPEC-SCALE-SWITCHING §6.1: the visit is the day's rotating block (visit 2): the UI stamps it when its take starts. */
-  rot?: keyof RotLast;
+  /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the visit's sub-area (piano; a block group `blk:<X>` elsewhere, `fresh` = the
+   *  by-ear call, the fresh slot's hook for B3b). */
+  area?: string;
+  /** B3 §3.4: a key-based sub-area not yet visited in this key's round — the coach's set adds the coverage term. */
+  roundDue?: true;
 }
 
 // ───────────────────────────── tempo in notes per second (§3) ─────────────────────────────
@@ -507,85 +512,49 @@ function frettedHarm(inst: 'guitar' | 'bass', lvl: LevelDef, fams: FamilyDef[], 
 
 // ───────────────────────────── the session's layout (§5) ─────────────────────────────
 
-/** Visit shares of the session (minutes): the scale, the harmonised rung, the rotating block, each other rung. */
-export const SHARE = { scale: 0.35, harm: 0.27, rot: 0.2, other: 0.12, closing: 0.1 } as const;
+/** Visit shares of the session (minutes): the scale, the harmonised rung, each sub-area's candidate, the closing. */
+export const SHARE = { scale: 0.35, harm: 0.27, other: 0.12, closing: 0.1 } as const;
 /** The closing visit's most minutes (§5.4). */
 export const CLOSING_MIN = 3;
-/**
- * The rotation of the third visit (§5.3): licks, fingers and independence, cadences and voicings, and (SPEC-SCALE-
- * SWITCHING §6.1) K, the key linked to its neighbours — one a day: the least recently served block that has an unused
- * candidate rung in this key (K only while it has an open rung: the link gate in keyIndex rungReady), fixed for the day.
- */
-export const ROTATION: (keyof RotLast)[] = ['C', 'D', 'E', 'K'];
-/** The blocks of the rotation before K (the day order that breaks ties between never-served blocks). */
-const ROT_DAY: (keyof RotLast)[] = ['C', 'D', 'E'];
 
-const levelOf = (root: number, rung: Rung, d: StageDef, visit: number, tier: number, share: number, closing = false): LevelDef => ({
+const levelOf = (root: number, rung: Rung, d: StageDef, visit: number, tier: number, share: number, closing = false, area?: string): LevelDef => ({
   id: `key-${root}-${rung.rung}~${d.code}${closing ? '~closing' : ''}`,
   level: 0,
   title: rung.title,
   specs: d.specs,
   keys: [((root % 12) + 12) % 12],
-  stage: { rung: rung.rung, title: rung.title, what: rung.what, visit, code: d.code, kind: d.kind, name: d.name, long: d.long, brief: d.brief, say: d.say, tier, share, sub: rung.sub, ...(d.after ? { after: d.after } : {}), ...(d.from ? { from: d.from } : {}), ...(d.target ? { target: r2(d.target) } : {}), ...(d.probe && !closing ? { probe: d.probe } : {}), ...(closing ? { closing: true } : {}) },
+  stage: { rung: rung.rung, title: rung.title, what: rung.what, visit, code: d.code, kind: d.kind, name: d.name, long: d.long, brief: d.brief, say: d.say, tier, share, sub: rung.sub, ...(d.after ? { after: d.after } : {}), ...(d.from ? { from: d.from } : {}), ...(d.target ? { target: r2(d.target) } : {}), ...(d.probe && !closing ? { probe: d.probe } : {}), ...(closing ? { closing: true } : {}), ...(area ? { area } : {}) },
 });
 
 /** A rung without stages (licks, fingers, cadences …): one visit, one climb to its own target. */
-function runLevel(l: LevelDef, visit: number, tier: number, share: number, minor = false): LevelDef {
+function runLevel(l: LevelDef, visit: number, tier: number, share: number, minor = false, area?: string): LevelDef {
   const what: RungWhat = 'other';
   // one key, one mode: "…, each hand: major, harmonic minor" loses the other mode's name
   const cut = (x: string, maj: RegExp, min: RegExp) => x.replace(minor ? min : maj, '').replace(/[,:]\s*$/, '');
   const title = { en: cut(l.title.en, /:\s*major(,\s*harmonic minor)?$/, /:\s*(major,\s*)?harmonic minor$/), he: cut(l.title.he, /:\s*מז׳ור(,\s*מינור הרמוני)?$/, /:\s*(מז׳ור,\s*)?מינור הרמוני$/) };
-  return { ...l, title, stage: { rung: l.id.replace(/^key-\d+-/, ''), title, what, visit, code: 'run', kind: 'speed', name: T('Speed', 'מהירות'), long: T('the speed', 'המהירות'), brief: T(`${title.en}.`, `${title.he}.`), say: [], tier, share, sub: false } };
+  return { ...l, title, stage: { rung: l.id.replace(/^key-\d+-/, ''), title, what, visit, code: 'run', kind: 'speed', name: T('Speed', 'מהירות'), long: T('the speed', 'המהירות'), brief: T(`${title.en}.`, `${title.he}.`), say: [], tier, share, sub: false, ...(area ? { area } : {}) } };
 }
 
-/** Day number (local), for the rotation (the stamps of storage/keyRotLast.ts are these numbers). */
-export const dayNo = (now: number | string): number => {
+/** A level's item ids in its key (every spec). */
+const itemIdsOf = (l: LevelDef): string[] => l.specs.flatMap((_, k) => specDrills(l, k, 'fifths-up').map((d) => d.itemId));
+
+/** The old rotation's day order (SPEC-SCALE-SWITCHING §6.1), now the key round slot's tie-break between never-played blocks. */
+const ROT_DAY = ['C', 'D', 'E'];
+/** The local day's number (days since 1970 by the local calendar date). */
+const dayIndex = (now: number | string): number => {
   const d = new Date(typeof now === 'number' ? now : Date.parse(now));
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
 };
 
-type RotPick = { i: number; rung: LadderRung; lvl: LevelDef };
-/** The local day ('YYYY-MM-DD') of a time. */
-const localDayOf = (at: number | string): string => {
-  const d = new Date(typeof at === 'number' ? at : Date.parse(at));
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 /**
- * SPEC-SCALE-SWITCHING §6.1 the rotation's rules:
- * (1) a block stamped today stays today's block while it has any rung in this key in `all` (mastered rungs and rungs
- *     passed today included): its fresh rung in `chosenR` if it has one, else the rung of it played today, else its first;
- * (2) two blocks stamped today (a two-device merge): the first of them in ROTATION order with a rung in `all`;
- * (3) otherwise the available block (an unused candidate rung in `chosenR`) with the oldest stamp; never-served blocks are
- *     the oldest, ties in the old day order (C / D / E by the day number, then K), so a device without stamps serves the
- *     same block as before this rule.
- */
-export function rotationPick(p: { chosenR: RotPick[]; all: RotPick[] }, used: ReadonlySet<string>, now: number | string, rl: RotLast, items: Record<string, ItemState>): { blk: keyof RotLast; lvl: LevelDef } | null {
-  const today = dayNo(now);
-  const ok = (x: RotPick, blk: string) => x.rung.block === blk && !x.rung.mode && !used.has(x.lvl.id);
-  const fresh = (blk: keyof RotLast) => p.chosenR.find((x) => ok(x, blk));
-  const stamped = ROTATION.filter((b) => rl[b] === today && p.all.some((x) => ok(x, b)));
-  if (stamped.length) {
-    const blk = stamped[0];
-    const inAll = p.all.filter((x) => ok(x, blk));
-    const day = localDayOf(now);
-    const playedToday = inAll.find((x) => x.lvl.specs.some((_, k) => specDrills(x.lvl, k, 'fifths-up').some((d) => !!items[d.itemId]?.last && localDayOf(items[d.itemId].last) === day)));
-    const r = fresh(blk) ?? playedToday ?? inAll[0];
-    return { blk, lvl: r.lvl };
-  }
-  const start = dayNo(now) % ROT_DAY.length;
-  const order: (keyof RotLast)[] = [...ROT_DAY.map((_, k) => ROT_DAY[(start + k) % ROT_DAY.length]), ...ROTATION.filter((b) => !ROT_DAY.includes(b))];
-  const avail = order.filter((b) => !!fresh(b));
-  if (!avail.length) return null;
-  // a stable sort: the day order breaks ties
-  const blk = [...avail].sort((a, b) => (rl[a] ?? -Infinity) - (rl[b] ?? -Infinity))[0];
-  return { blk, lvl: fresh(blk)!.lvl };
-}
-
-/**
- * The key session as a coach ladder of stages (SPEC-KEY-SESSION-2 §5): visit 0 the scale's stages, visit 1 the next
- * harmonised rung (3rds → triads → 7ths, the first with a stage still open in this key), visit 2 one rung of the day's
- * rotating block (C licks, D fingers and independence, E cadences), then the other rungs the key ladder picks, and last
- * the closing visit — the scale's speed stage. Falls back to null (no group / no scale).
+ * The key session as a coach ladder of stages (SPEC-KEY-SESSION-2 §5; SPEC-PRACTICE-BY-SUBAREA §3, chunk B3): visit 0
+ * the scale's stages (the Scales visit), visit 1 the next harmonised rung (3rds → triads → 7ths, the first with a stage
+ * still open in this key), visit 2 the key round's slot (the owed sub-area played longest ago in this key), the other
+ * harmonised rungs, then the rest of the candidates — ONE per sub-area open at the learner's level in it (keyLadderPicks:
+ * no block quotas) — and last the closing visit, the scale's speed stage. Every visit
+ * names its sub-area (`stage.area`); a key-based sub-area not yet visited in this key's round is `roundDue` (the coach's
+ * set adds the coverage term, keyCoach keySelect). The family carries the round (`keyRound`): the caller stores its
+ * start when a new round begins. Falls back to null (no group / no scale).
  */
 export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): FamilyDef | null {
   const p = keyLadderPicks(fams, root, group, tier, items, opts);
@@ -594,58 +563,84 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   const minor = group === 'minor';
   const t = Math.max(0, tier);
   const now = opts.now ?? Date.now();
+  const scaleArea = inst === 'piano' ? 'scales' : 'blk:A';
+  // the stage strip's tier: the Scales gate on the piano (the scale's speed stage is the learner's level in scales)
+  const st = inst === 'piano' ? gateOf(opts.gates, 'scales', t) : t;
   const levels: LevelDef[] = [];
   let visit = 0;
-  const push = (rung: Rung, share: number) => {
-    for (const d of rung.stages) levels.push(levelOf(root, rung, d, visit, t, share));
+  const push = (rung: Rung, share: number, area: string) => {
+    for (const d of rung.stages) levels.push(levelOf(root, rung, d, visit, st, share, false, area));
     visit++;
   };
   // 0: the scale
-  const scale = inst === 'piano' ? pianoScale(root, minor, t) : frettedScale(inst, fams, root, minor, t);
-  if (scale) push(scale, SHARE.scale);
-  else if (p.warm) levels.push(runLevel(p.warm, visit++, t, SHARE.scale, minor));
+  const scale = inst === 'piano' ? pianoScale(root, minor, st) : frettedScale(inst, fams, root, minor, st);
+  if (scale) push(scale, SHARE.scale, scaleArea);
+  else if (p.warm) levels.push(runLevel(p.warm, visit++, st, SHARE.scale, minor, scaleArea));
   const used = new Set<string>();
   // 1: the next harmonised rung (the spine, in teaching order): the first with a stage open in this key
   const spine = p.chosenR.filter((x) => x.rung.block === 'S' && !x.rung.mode);
-  const harmOf = (lvl: LevelDef) => (inst === 'piano' ? pianoHarm(lvl, t) : frettedHarm(inst, lvl, fams, t));
+  const harmOf = (lvl: LevelDef) => (inst === 'piano' ? pianoHarm(lvl, st) : frettedHarm(inst, lvl, fams, st));
   const staged = spine.map((x) => ({ x, r: harmOf(x.lvl) })).filter((y): y is { x: (typeof spine)[number]; r: Rung } => !!y.r);
-  const open = staged.find(({ r }) => r.stages.some((d) => !stageKnown(levelOf(root, r, d, 0, t, 0), items)));
+  const open = staged.find(({ r }) => r.stages.some((d) => !stageKnown(levelOf(root, r, d, 0, st, 0), items)));
   const next = open ?? staged[0];
+  // the sub-area candidates (B3 §3.3): one per sub-area — not the spine, not contrary motion (A-5 now), not the forms the
+  // B stages already play (U6: 3rds together, block triads, block 7ths in one hand = B-5)
+  const covered = (l: LevelDef) => l.specs.every((sp) => sp.family === 'k-sharm' && (sp.kind === 'hl-3t' || sp.kind === 'hl-tb' || (sp.kind === 'hl-7b' && sp.hands === 'R')));
+  const others = p.chosenR.filter((x) => !(x.rung.block === 'S' || (x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) || (!x.rung.mode && covered(x.lvl))));
+  // §3.4 the key round: the open key-based sub-areas of this key (every gated rung's items, and the session's spine
+  // stages' items), which of them this round has visited; the ones still waiting carry the coverage term
+  const ids = new Map<string, Set<string>>();
+  const addIds = (sub: string | undefined, xs: string[]) => {
+    if (!sub || !isKeyBasedSub(sub)) return;
+    const s = ids.get(sub) ?? ids.set(sub, new Set()).get(sub)!;
+    for (const x of xs) s.add(x);
+  };
+  for (const x of p.all) addIds(x.sub, itemIdsOf(x.lvl));
+  for (const y of staged) for (const d of y.r.stages) addIds(y.x.sub, itemIdsOf(levelOf(root, y.r, d, 0, st, 0)));
+  for (const x of others) addIds(x.sub, itemIdsOf(runLevel(x.lvl, 0, t, 0, minor, x.sub)));
+  const round = keyRoundState(opts.keyRound, roundKeyOf(inst, root, group), [...ids].map(([sub, s]) => ({ sub, itemIds: [...s] })), items, typeof now === 'number' ? now : Date.parse(now));
+  // the round's slot (it folds in the day rotation and its stamps, SPEC-SCALE-SWITCHING §6.1): right after the next
+  // harmonised rung, the sub-area this round still owes that was played longest ago in this key (never played = oldest);
+  // ties in the rotation's old day order (C / D / E by the day number, then K, then the rest in teaching order), so the
+  // stamps are the round's own takes now. The rest follow the other harmonised rungs.
+  const lastIn = (x: (typeof others)[number]) => Math.max(-Infinity, ...itemIdsOf(x.lvl).map((id) => (items[id]?.last ? Date.parse(items[id].last!) : -Infinity)));
+  const d0 = dayIndex(now) % ROT_DAY.length;
+  const rotOrder = [...ROT_DAY.map((_, k) => ROT_DAY[(d0 + k) % ROT_DAY.length]), 'K'];
+  const rotRank = (x: (typeof others)[number]) => (rotOrder.includes(x.rung.block) ? rotOrder.indexOf(x.rung.block) : rotOrder.length);
+  const owed = others.filter((x) => round.due.includes(x.sub));
+  const slot = [...owed].sort((x, y) => lastIn(x) - lastIn(y) || rotRank(x) - rotRank(y))[0];
+  const pushOther = (x: (typeof others)[number]) => levels.push(runLevel(x.lvl, visit++, t, SHARE.other, minor, x.sub));
   if (next) {
-    push(next.r, SHARE.harm);
+    push(next.r, SHARE.harm, next.x.sub);
     used.add(next.x.lvl.id);
   }
-  // 2: one rung of the day's block in rotation (SPEC-SCALE-SWITCHING §6.1: the least recently served available block,
-  // fixed for the day; it replaces the day modulo, which starves a block when the list's length changes by key)
-  const rot = rotationPick(p, used, now, opts.rotLast ?? readKeyRotLast(inst), items);
-  if (rot) {
-    const l = runLevel(rot.lvl, visit++, t, SHARE.rot, minor);
-    levels.push({ ...l, stage: { ...l.stage!, rot: rot.blk } });
-    used.add(rot.lvl.id);
-  }
-  // B1: a session longer than its plan goes on with the next harmonised rungs (triads after 3rds …) before more run rungs
+  if (slot) pushOther(slot);
+  // B1: a session longer than its plan goes on with the next harmonised rungs (triads after 3rds …)
   for (const y of staged) {
     if (used.has(y.x.lvl.id)) continue;
-    push(y.r, SHARE.harm);
+    push(y.r, SHARE.harm, y.x.sub);
     used.add(y.x.lvl.id);
   }
-  // 3…: the other rungs the ladder picked (long sessions reach them): not the spine, not contrary motion (A-5 now), not
-  // the forms the B stages already play (U6: 3rds together, block triads, block 7ths in one hand = B-5)
-  const covered = (l: LevelDef) => l.specs.every((sp) => sp.family === 'k-sharm' && (sp.kind === 'hl-3t' || sp.kind === 'hl-tb' || (sp.kind === 'hl-7b' && sp.hands === 'R')));
-  for (const x of p.chosenR) {
-    if (used.has(x.lvl.id) || x.rung.block === 'S' || (x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) || (!x.rung.mode && covered(x.lvl))) continue;
-    levels.push(runLevel(x.lvl, visit++, t, SHARE.other, minor));
-  }
+  for (const x of others) if (x !== slot && !used.has(x.lvl.id)) pushOther(x);
+  // B1: a session longer than one visit per sub-area goes on with each sub-area's next candidate
+  const moreV = new Set<number>();
+  for (const x of p.more)
+    if (others.some((o) => o.sub === x.sub) && !covered(x.lvl) && !(x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag)) {
+      moreV.add(visit);
+      pushOther(x);
+    }
   // last: the closing visit (U1) — the scale's speed stage (resumed where it stopped, or a short review at the target),
   // or 3–4 octaves once the speed stage has passed
   if (scale) {
     const cl = scale.stages.filter((d) => d.code === 'A-6' || d.code === 'G-S' || d.code === 'A-7');
-    for (const d of cl) levels.push(levelOf(root, scale, d, visit, t, SHARE.closing, true));
+    for (const d of cl) levels.push(levelOf(root, scale, d, visit, st, SHARE.closing, true, scaleArea));
     if (cl.length) visit++;
   }
   levels.forEach((l, k) => (l.level = k + 1));
   if (levels.length < 2) return null;
-  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, style: 'both', levels };
+  // (a sub-area's second candidate is no coverage: never `roundDue`)
+  for (const l of levels) if (l.stage?.area && round.due.includes(l.stage.area) && !l.stage.closing && !moreV.has(l.stage.visit)) l.stage = { ...l.stage, roundDue: true };
+  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, style: 'both', levels, keyRound: round };
 }
 
 /** The family is a key session of stages (the coach walks it with keyCoach.ts). */

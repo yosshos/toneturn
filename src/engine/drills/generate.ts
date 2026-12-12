@@ -6651,6 +6651,9 @@ export interface FamilyDef {
   levels: LevelDef[];
   /** SPEC-STYLE-FOCUS: the style the whole family belongs to (`style` above is the old classical / jazz emphasis). */
   styleId?: StyleId;
+  /** A key session (stages.keySessionLadder, SPEC-PRACTICE-BY-SUBAREA §3.4): its key round when it was built — the
+   *  caller stores `start` when `fresh` (DrillSettings.keyRound); ENTRY / EXIT read the rest (B8). */
+  keyRound?: import('../practice/keyRound').KeyRoundState;
 }
 
 /**

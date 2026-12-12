@@ -1,17 +1,17 @@
 // SPEC-SCALE-SWITCHING §6.1, §6.5, §6.6, §9 (P2): the piano's switching family placed — block K "link" in the key session
-// (the least-recently-served rotation with stored stamps, the link gate on the scales it links), the family's levels and
-// registries, the level-test row and its monotone placement, the prerequisite edges.
-import { describe, expect, it, beforeEach } from 'vitest';
+// (the link gate on the scales it links; since SPEC-PRACTICE-BY-SUBAREA B3 the day rotation and its stamps are gone: K is
+// a Technique · scales candidate like the rest), the family's levels and registries, the level-test row and its
+// monotone placement, the prerequisite edges.
+import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families } from '../src/engine/drills/plan';
 import type { FamilyDef } from '../src/engine/drills/generate';
-import { dayNo, keySessionLadder, ROTATION, rotationPick } from '../src/engine/drills/stages';
-import { keyLadderPicks, type LadderRung, type RotLast } from '../src/engine/drills/keyIndex';
+import { keySessionLadder } from '../src/engine/drills/stages';
+import { keyLadderPicks } from '../src/engine/drills/keyIndex';
 import { keyMatrix } from '../src/engine/drills/keyMatrix';
 import { linkOpenSides, linkReady, scaleItemId, SWITCH_TIER } from '../src/engine/drills/switchFamily';
 import { drawVary } from '../src/engine/drills/generate';
 import { drawTable } from '../src/engine/drills/switchLines';
-import { mergeRotLast, readKeyRotLast, stampKeyRotLast } from '../src/storage/keyRotLast';
 import { edgesInto, EXPLICIT_FAMILIES } from '../src/engine/offer/graph';
 import { topRungs } from '../src/engine/drills/topLadder';
 import { classifyOption } from '../src/engine/drills/tonality';
@@ -26,7 +26,6 @@ import type { DrillSpec, ItemState } from '../src/engine/drills/types';
 
 const FAMS = families('piano');
 const NOW = Date.parse('2026-12-01T09:00:00');
-const TODAY = dayNo(NOW);
 const st = (id: string, stages: string[], clean = 0): ItemState => ({ itemId: id, family: 'scales', key: 0, hands: 'R', cleanBpm: clean, goalBpm: 60, streak: 0, fails: 0, takes: 1, last: '2026-11-28T09:00:00', history: [] , stages }) as unknown as ItemState;
 /** The key's one-octave scales at their stages (A-1 right, A-2 left, A-3 together) in these keys. */
 const staged = (keys: number[], hands: ('R' | 'L' | 'RL')[] = ['R', 'L', 'RL']): Record<string, ItemState> => {
@@ -34,9 +33,7 @@ const staged = (keys: number[], hands: ('R' | 'L' | 'RL')[] = ['R', 'L', 'RL']):
   for (const k of keys) for (const h of hands) out[scaleItemId(k, h)] = st(scaleItemId(k, h), [h === 'R' ? 'A-1' : h === 'L' ? 'A-2' : 'A-3']);
   return out;
 };
-const ladder = (root: number, tier: number, items: Record<string, ItemState>, rotLast: RotLast = {}) =>
-  keySessionLadder(FAMS, root, 'major', tier, items, { instrument: 'piano', now: NOW, rotLast }) as FamilyDef;
-const visit2 = (fam: FamilyDef) => fam.levels.find((l) => l.stage?.rot);
+const ladder = (root: number, tier: number, items: Record<string, ItemState>) => keySessionLadder(FAMS, root, 'major', tier, items, { instrument: 'piano', now: NOW }) as FamilyDef;
 
 describe('the k-switch family (§2.1)', () => {
   const f = FAMS.find((x) => x.id === 'k-switch')!;
@@ -61,8 +58,7 @@ describe('the k-switch family (§2.1)', () => {
 });
 
 describe('block K in the ladder (§6.1)', () => {
-  it("'K' is in ROTATION; the K rows carry block 'K', in the scales area, major rows only", () => {
-    expect(ROTATION).toContain('K');
+  it("the K rows carry block 'K', in the scales area, major rows only", () => {
     const k = topRungs('piano').filter((r) => r.block === 'K');
     // canon wave 1's key change through the diminished (k-keys-7 / -8) sits in the harmony block E, not K (review 2026-12-07)
     expect(k.map((r) => r.id)).toEqual(['k-switch-1', 'k-switch-2', 'k-switch-3', 'k-switch-5']);
@@ -110,60 +106,18 @@ describe('block K in the ladder (§6.1)', () => {
   });
 });
 
-describe('the rotation: least recently served among the available blocks (§6.1)', () => {
-  const lvl = (id: string) => ({ id, level: 0, title: { en: id, he: id }, specs: [], keys: [0] });
-  const pick = (block: LadderRung['block'], id: string, i: number) => ({ i, rung: { fam: id.replace(/-\d+$/, ''), id, min: 0, block } as LadderRung, lvl: lvl(id) as never });
-  const C = pick('C', 'k-keylick-1', 1), D = pick('D', 'fingers-1', 2), E = pick('E', 'cadences-1', 3), K = pick('K', 'k-switch-1', 4);
-
-  it('no stamps: the old day order (C / D / E by the day number), K after them', () => {
-    const p = { chosenR: [C, D, E, K], all: [C, D, E, K] };
-    const order = ['C', 'D', 'E'];
-    expect(rotationPick(p, new Set(), NOW, {}, {})!.blk).toBe(order[TODAY % 3]);
-  });
-  it('the oldest stamp wins; a never-served block is the oldest', () => {
-    const p = { chosenR: [C, D, E, K], all: [C, D, E, K] };
-    expect(rotationPick(p, new Set(), NOW, { C: TODAY - 1, D: TODAY - 2, E: TODAY - 3 }, {})!.blk).toBe('K');
-    expect(rotationPick(p, new Set(), NOW, { C: TODAY - 1, D: TODAY - 4, E: TODAY - 3, K: TODAY - 2 }, {})!.blk).toBe('D');
-  });
-  it('a block without an unused candidate rung is never picked (no empty visit 2)', () => {
-    const p = { chosenR: [D, E], all: [D, E] };
-    expect(rotationPick(p, new Set(), NOW, { C: TODAY - 9, K: TODAY - 9 }, {})!.blk).not.toMatch(/C|K/);
-  });
-  it('today\'s stamped block stays visit 2 after its last fresh rung passed (it is still in `all`)', () => {
-    const p = { chosenR: [C, D, E], all: [C, D, E, K] };
-    expect(rotationPick(p, new Set(), NOW, { K: TODAY, C: TODAY - 1 }, {})).toEqual({ blk: 'K', lvl: K.lvl });
-  });
-  it('two blocks stamped today (a merge): the first in ROTATION order', () => {
-    const p = { chosenR: [C, D, E, K], all: [C, D, E, K] };
-    expect(rotationPick(p, new Set(), NOW, { E: TODAY, K: TODAY }, {})!.blk).toBe('E');
-  });
-  it('the key session: visit 2 is K when K is the oldest, and rebuilding gives the same block', () => {
+describe('block K in the key session (B3: a Technique · scales candidate, no rotation)', () => {
+  it('with its scales staged, k-switch-1 is a gated rung of the scales sub-area; a rebuild gives the same session', () => {
     const items = staged([0, 7]);
-    const rl = { C: TODAY - 1, D: TODAY - 2, E: TODAY - 3 };
-    const v = visit2(ladder(0, 3, items, rl))!;
-    expect(v.stage!.rot).toBe('K');
-    expect(v.id).toMatch(/k-switch-/);
-    expect(visit2(ladder(0, 3, items, { ...rl, K: TODAY }))!.id).toBe(v.id);
+    const p = keyLadderPicks(FAMS, 0, 'major', 3, items, { instrument: 'piano', now: NOW })!;
+    const k = p.all.find((x) => x.rung.block === 'K')!;
+    expect(k.sub).toBe('scales');
+    expect(p.chosenR.filter((x) => x.sub === 'scales' && x.rung.block !== 'S').length).toBe(1);
+    expect(ladder(0, 3, items).levels.map((l) => l.id)).toEqual(ladder(0, 3, items).levels.map((l) => l.id));
   });
-  it('without the scales K is linked to, the session is the one it was (no K anywhere)', () => {
-    const fam = ladder(0, 3, {}, { C: TODAY - 1, D: TODAY - 2, E: TODAY - 3 });
+  it('without the scales K is linked to, the session has no K anywhere', () => {
+    const fam = ladder(0, 3, {});
     expect(fam.levels.some((l) => /k-switch/.test(l.id))).toBe(false);
-  });
-});
-
-describe('the stamps (device-local, §6.1 write rule)', () => {
-  beforeEach(() => {
-    const mem = new Map<string, string>();
-    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
-  });
-  it('writes only if no block carries today; merges by max', () => {
-    expect(stampKeyRotLast('piano', 'K', TODAY)).toBe(true);
-    expect(stampKeyRotLast('piano', 'C', TODAY)).toBe(false);
-    expect(readKeyRotLast('piano')).toEqual({ K: TODAY });
-    expect(stampKeyRotLast('piano', 'C', TODAY + 1)).toBe(true);
-    expect(readKeyRotLast('piano')).toEqual({ K: TODAY, C: TODAY + 1 });
-    expect(readKeyRotLast('guitar')).toEqual({});
-    expect(mergeRotLast({ C: 3, D: 9 }, { C: 5, K: 1 })).toEqual({ C: 5, D: 9, K: 1 });
   });
 });
 

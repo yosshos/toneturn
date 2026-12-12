@@ -1,8 +1,9 @@
 // Owner 2026-12-12: the piece coach names its last stage ("Last stage: the whole piece to tempo, ♩122 of ♩140") on entry,
 // and the session exit shows the whole piece's tempo, start → now / target, in place of "playable 100% · same".
-// The numbers come from the piece coach's `pieceStageSummary(piece, state)` (built by another agent, not merged yet):
-// this file holds the shape it returns and one hook to it. Until the helper lands, nothing is shown.
+// The numbers come from the piece coach's `pieceStageSummary(piece, plan)` (engine/piece/stageSummary.ts), registered below;
+// tests may swap it through setPieceStageSummary.
 import type { StoredPiece } from '../storage/pieceStore';
+import { pieceStageSummary as coachStage } from '../engine/piece/stageSummary';
 
 /** What `pieceStageSummary(piece, state)` returns: the stage, the whole piece's current and target tempo, what is left. */
 export interface PieceStageSummary {
@@ -18,20 +19,23 @@ export interface PieceStageSummary {
   remaining: { en: string; he: string } | string | null;
 }
 
-type StageSummaryFn = (piece: StoredPiece['piece'], state: StoredPiece['flow']) => PieceStageSummary | null;
+type StageSummaryFn = (piece: StoredPiece['piece'], plan: StoredPiece['plan']) => PieceStageSummary | null;
 
-// TODO(pieceStageSummary): once the piece coach's helper is merged, register it here (setPieceStageSummary from its
-// module, or import it directly and drop this hook).
-let impl: StageSummaryFn | null = null;
+/** The piece coach's F5 helper (engine/piece/stageSummary.ts), mapped to the display's shape. */
+const coachImpl: StageSummaryFn = (piece, plan) => {
+  const c = coachStage(piece, plan);
+  return { stage: c.stage, final: c.stage === 'tempo', tempo: c.cur, target: c.target, remaining: c.stage === 'learned' ? null : c.cond };
+};
+let impl: StageSummaryFn | null = coachImpl;
 export function setPieceStageSummary(fn: StageSummaryFn | null): void {
   impl = fn;
 }
 
 /** The stored piece's stage summary, or null while the helper is not there (or it has nothing to say). */
-export function pieceStageOf(sp: Pick<StoredPiece, 'piece' | 'flow'>): PieceStageSummary | null {
+export function pieceStageOf(sp: Pick<StoredPiece, 'piece' | 'plan'>): PieceStageSummary | null {
   if (!impl) return null;
   try {
-    return impl(sp.piece, sp.flow);
+    return impl(sp.piece, sp.plan);
   } catch {
     return null;
   }
