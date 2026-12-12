@@ -1,0 +1,83 @@
+// SPEC-PRACTICE-BY-SUBAREA v2 §10 B3a: key-session rungs for the piano sub-areas the session could not build:
+// - Solo piano · melody with chords (no rung at any level);
+// - Solo piano · left hand at L0–L1 and L7–L8 (its rungs were the L2–L6 style rungs and k-cadlib-7 only);
+// - the native Touch / Time steps (§3.7: key-free; one a session). Pure data.
+//
+// These rungs sit outside the RESEARCH-TOP-TIERS area ladders (topLadder.ts): most of their families are not in the §1.5
+// area table (ladderAreas.ts). So, like the approach licks (block C), keyIndex.ts ladderRungsOf adds them to the key
+// ladder; they never feed contentTier's rung
+// step, the technique area ranks or the speed-credit rungs. Each rung's `min` is its level's content tier as built
+// (contentTier), so the sub-area gate (practice/subGate.ts rungLevelOf) reads the level the By topic tree shows. Every
+// level here runs in all 12 keys. They are key-session rungs only (`keyOnly`): the key matrix (daily workout, key grid)
+// keeps its cells.
+//
+// Not here yet: Technique · arpeggios L0–L2 (arpeggios-1, B10's -22 / -23). With them a Level 1 key round holds 9
+// key-based sub-areas, one owed visit a session and ROUND_MAX_SESSIONS 6 (practice/keyRound.ts), so comping drops out of
+// the first round (tests/keySessionSubArea.test.ts L1). They join when the round serves more than one owed sub-area a
+// beginner session (SPEC-PRACTICE-BY-SUBAREA §10, B3a note).
+//
+// Blocks: 'E' the solo-piano textures and left-hand patterns (they connect chords in the key), 'D'
+// Touch / Time (focusSheet's 'control' role). The session groups every key-free rung as ONE candidate (subGate.ts
+// rungSubOf, TOUCH_TIME_GROUP), so Touch / Time adds one slot a session, never one per sub-area (§3.7).
+
+/** [level id, home level (its content tier), block]. Teaching order inside each block = the order written here. */
+type SubRung = readonly [id: string, min: number, block: 'D' | 'E'];
+
+export const PIANO_SUB_RUNGS: readonly SubRung[] = [
+  // Solo piano · left hand: L0–L1 (bass register, Alberti, one chord in six places, the two-note shell) and L7–L8 (stride
+  // tenths, broken tenths, stride in all keys, stride-style comping)
+  ['k-lh-1', 0, 'E'],
+  ['accomp-1', 1, 'E'],
+  ['k-lh-2', 1, 'E'],
+  ['k-lh-3', 1, 'E'],
+  ['accomp-11', 7, 'E'],
+  ['accomp-12', 8, 'E'],
+  ['accomp-17', 8, 'E'],
+  ['k-lh-17', 8, 'E'],
+  // Solo piano · melody with chords, L2–L8: melody over bass → shells → stride → triads and four-note blocks under it
+  ['k-tex-1', 2, 'E'],
+  ['k-tex-2', 3, 'E'],
+  ['k-tex-3', 4, 'E'],
+  ['k-tex-4', 4, 'E'],
+  ['k-harm-13', 5, 'E'],
+  ['k-tex-5', 5, 'E'],
+  ['k-harm-2', 6, 'E'],
+  ['k-tex-6', 6, 'E'],
+  ['k-harm-3', 7, 'E'],
+  ['k-harm-4', 7, 'E'],
+  ['k-tex-7', 7, 'E'],
+  ['k-harm-5', 8, 'E'],
+  ['k-tex-10', 8, 'E'],
+  ['k-tex-13', 8, 'E'],
+  // Touch · dynamics / balance / articulation / pedal and Time · pulse / subdivision: the native steps, by level
+  ['control-17', 0, 'D'],
+  ['control-19', 0, 'D'],
+  ['control-2', 1, 'D'],
+  ['control-20', 1, 'D'],
+  ['control-3', 2, 'D'],
+  ['control-5', 2, 'D'],
+  ['control-10', 2, 'D'],
+  ['k-pedal-1', 2, 'D'],
+  ['k-vocab-1', 2, 'D'],
+  ['k-rhythm-1', 2, 'D'],
+  ['control-6', 3, 'D'],
+  ['control-8', 3, 'D'],
+  ['control-14', 3, 'D'],
+  ['control-7', 4, 'D'],
+  ['control-15', 4, 'D'],
+  ['control-18', 4, 'D'],
+  ['k-pedal-2', 4, 'D'],
+  ['k-rhythm-2', 4, 'D'],
+  ['k-rhythm-5', 4, 'D'],
+  ['control-1', 5, 'D'],
+  ['control-4', 5, 'D'],
+  ['control-16', 5, 'D'],
+  ['control-9', 6, 'D'],
+  ['control-13', 6, 'D'],
+  ['k-rhythm-3', 6, 'D'],
+  ['advanced-12', 7, 'D'],
+  ['control-21', 7, 'D'],
+  ['k-pedal-3', 7, 'D'],
+  ['advanced-13', 8, 'D'],
+  ['k-vocab-10', 8, 'D'],
+];
