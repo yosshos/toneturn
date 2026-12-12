@@ -352,6 +352,14 @@ export interface ExpNote {
   sub?: 'sf' | 'fp';
   /** MEASUREMENT-AUDIT G13: written under una corda (the soft pedal, CC67); "tre corde" ends it. */
   uc?: boolean;
+  /** Performance marks (owner 2026-12-12, one shared staff renderer): a tenuto line over / under the head. Drawn only. */
+  ten?: boolean;
+  /** A pause (fermata) over the note. Drawn only (the grader's fermata tolerance is SPEC-SIGHT-READING-LADDER §7). */
+  ferm?: boolean;
+  /** The clef this note is written in when it is not its staff's own (a clef change inside a line: LH up into the treble). */
+  clef?: 'treble' | 'bass';
+  /** Under an octave-shift line: semitones from the drawn head to the sounding pitch (8va +12, 8vb −12); `pitch` sounds. */
+  ott?: number;
   /** MEASUREMENT-AUDIT G14: the model take's velocity of this note (an Encore phrase from a recorded take); its shape is compared, never its level. */
   modelVel?: number;
   /**
@@ -517,6 +525,8 @@ export interface Drill {
   notes: ExpNote[];
   /** Length in beats (the take ends one beat after). */
   beats: number;
+  /** Written sustain pedal, drawn as "Ped." brackets: down … up spans in drill beats (a span ending where the next starts = a change). */
+  pedalMarks?: { start: number; end: number }[];
   /** Metronome after the count-in (bass time drills): every beat (default), only 2 and 4, only the off-beats, only beat 1, or a click that fades out. */
   click?: 'all' | '13' | '24' | 'and' | 'one' | 'fade' | 'gap';
   /** Drums time drills (click 'gap'): bars with the click, then bars without, repeating (e.g. [2, 2], [1, 3]). */

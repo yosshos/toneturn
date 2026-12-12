@@ -479,8 +479,17 @@ def build(tl, evs, tempo_qpm, title, staves=2):
                         arts += '<staccato/>'
                     if any(p[0] == 'art' and p[1] == 'accent' for p in e.posts):
                         arts += '<accent/>'
+                    if any(p[0] == 'art' and p[1] == 'tenuto' for p in e.posts):
+                        arts += '<tenuto/>'
                     if arts:
                         nots += f'<articulations>{arts}</articulations>'
+                    if any(p[0] == 'fermata' for p in e.posts):
+                        nots += '<fermata type="upright"/>'
+                    # slurs (the reader keeps a slur from its start to its stop, both notes included)
+                    if any(p == ('slur', '(') for p in e.posts):
+                        nots += '<slur type="start" number="1"/>'
+                    if any(p == ('slur', ')') for p in e.posts):
+                        nots += '<slur type="stop" number="1"/>'
                     if any(p[0] == 'arp' for p in e.posts):
                         nots += '<arpeggiate/>'
                     fg = [p[1] for p in e.posts if p[0] == 'fing' and 1 <= p[1] <= 5]

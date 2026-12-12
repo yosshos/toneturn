@@ -66,7 +66,7 @@ LANG_FILES = {'nederlands.ly': 'nederlands', 'english.ly': 'english', 'deutsch.l
 DYNAMICS = {'ppppp', 'pppp', 'ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'ffff', 'fffff', 'fp', 'sf', 'sff', 'sfz',
             'sp', 'spp', 'rfz', 'fz', 'sfp', 'rf', 'n', 'sfpp', 'ffp', 'pf'}
 ARTIC_CMDS = {'staccato': 'staccato', 'staccatissimo': 'staccato', 'accent': 'accent', 'marcato': 'accent',
-              'tenuto': None, 'portato': None, 'espressivo': None}
+              'tenuto': 'tenuto', 'portato': None, 'espressivo': None}
 POST_NOARG = {
     'fermata', 'shortfermata', 'longfermata', 'verylongfermata', 'fermataMarkup', 'trill', 'prall', 'mordent', 'turn',
     'reverseturn', 'prallprall', 'prallmordent', 'upprall', 'downprall', 'upmordent', 'downmordent', 'pralldown',
@@ -653,7 +653,9 @@ class Parser:
                 return [('art', 'staccato')]
             if t.v in ('>', '^'):
                 return [('art', 'accent')]
-            if t.v in ('-', '_', '+'):
+            if t.v == '-':
+                return [('art', 'tenuto')]
+            if t.v in ('_', '+'):
                 return [('art', None)]
             if t.v in ('(', ')', '[', ']'):
                 return [('slur' if t.v in '()' else 'beam', t.v)]
@@ -744,6 +746,8 @@ class Parser:
             return [('uc', 'off')]
         if v in ARTIC_CMDS:
             return [('art', ARTIC_CMDS[v])]
+        if v in ('fermata', 'shortfermata', 'longfermata', 'verylongfermata', 'veryshortfermata', 'henzeshortfermata', 'henzelongfermata', 'fermataMarkup'):
+            return [('fermata',)]
         if v in ('trill', 'startTrillSpan', 'prall', 'mordent', 'turn', 'reverseturn', 'prallprall', 'prallmordent',
                  'upprall', 'downprall', 'upmordent', 'downmordent', 'lineprall', 'pralldown', 'prallup'):
             return [('orn', v)]

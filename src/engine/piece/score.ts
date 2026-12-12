@@ -18,6 +18,12 @@ export interface PieceNote {
   /** Articulation marks on the note. */
   staccato?: boolean;
   accent?: boolean;
+  /** A tenuto line (MusicXML <tenuto>). */
+  tenuto?: boolean;
+  /** A pause (MusicXML <fermata>). */
+  fermata?: boolean;
+  /** The clef in force on the note's staff when it is not that hand's own (R treble, L bass): a clef change (MusicXML <clef>). */
+  clef?: 'treble' | 'bass';
   /** Under an arpeggio sign (MusicXML <arpeggiate>): the chord is rolled, as written — not played together. */
   arpeggiate?: boolean;
   /** Dynamic in force (pp … ff) when the score says so. */
@@ -115,6 +121,10 @@ interface RawNote {
   uc?: boolean;
   finger?: number;
   ott?: number;
+  tenuto?: boolean;
+  fermata?: boolean;
+  /** The clef in force on the note's staff (G = treble, F = bass) as read. */
+  clef?: 'treble' | 'bass';
 }
 interface RawBar {
   number: string;
@@ -391,6 +401,8 @@ function readPart(part: XNode, warnings: string[] = [], plan?: { skip: Set<numbe
   let subAt: { staff: number; at: number; kind: 'sf' | 'fp' } | null = null;
   // G13: una corda … tre corde (written as words)
   let uc = false;
+  // the clef in force per staff (a clef change inside a bar applies to the notes after it, in document order)
+  const clefOf = new Map<number, 'treble' | 'bass'>();
   // 0.178: octave-shift lines, per staff and number
   const spans: ShiftSpan[] = [];
   const openShift = new Map<string, ShiftSpan>();
@@ -413,6 +425,10 @@ function readPart(part: XNode, warnings: string[] = [], plan?: { skip: Set<numbe
         for (const tr of kids(el, 'transpose')) {
           const semis = (Number(txt(tr, 'chromatic')) || 0) + 12 * (Number(txt(tr, 'octave-change')) || 0);
           trans.set(Number(tr.attrs.number) || 0, semis);
+        }
+        for (const c of kids(el, 'clef')) {
+          const sg = (txt(c, 'sign') ?? '').toUpperCase();
+          if (sg === 'G' || sg === 'F') clefOf.set(Number(c.attrs.number) || 1, sg === 'G' ? 'treble' : 'bass');
         }
         const k = kid(el, 'key');
         if (k && txt(k, 'fifths') !== undefined) {
@@ -572,6 +588,9 @@ function readPart(part: XNode, warnings: string[] = [], plan?: { skip: Set<numbe
           tieStop: ties.some((t) => t.attrs.type === 'stop'),
           ...(kid(art, 'staccato') || kid(art, 'staccatissimo') ? { staccato: true } : {}),
           ...(kid(art, 'accent') || kid(art, 'strong-accent') ? { accent: true } : {}),
+          ...(kid(art, 'tenuto') ? { tenuto: true } : {}),
+          ...(kid(notations, 'fermata') ? { fermata: true } : {}),
+          ...(clefOf.get(staff) ? { clef: clefOf.get(staff) } : {}),
           ...(kid(notations, 'arpeggiate') ? { arpeggiate: true } : {}),
           ...(dyn ? { dyn } : {}),
           ...(fg >= 1 && fg <= 5 ? { finger: fg } : {}),
@@ -771,7 +790,7 @@ function expand(raw: RawBar[], title: string, composer?: string): { piece: Piece
         continue;
       }
       const vv = voiceOf(hand, n.voice);
-      const pn: PieceNote = { midi: n.midi, start: t + n.at, dur: n.dur, bar: k, hand, ...(n.finger ? { finger: n.finger } : {}), ...(n.ott ? { ott: n.ott } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.staccato ? { staccato: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.arpeggiate ? { arpeggiate: true } : {}), ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(vv ? { voice: vv } : {}) };
+      const pn: PieceNote = { midi: n.midi, start: t + n.at, dur: n.dur, bar: k, hand, ...(n.finger ? { finger: n.finger } : {}), ...(n.ott ? { ott: n.ott } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.staccato ? { staccato: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.tenuto ? { tenuto: true } : {}), ...(n.fermata ? { fermata: true } : {}), ...(n.clef && n.clef !== (hand === 'L' ? 'bass' : 'treble') ? { clef: n.clef } : {}), ...(n.arpeggiate ? { arpeggiate: true } : {}), ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(vv ? { voice: vv } : {}) };
       notes.push(pn);
       if (n.tieStart) open.set(key, pn);
       else open.delete(key);
@@ -788,7 +807,12 @@ function expand(raw: RawBar[], title: string, composer?: string): { piece: Piece
   });
   // One staff only: split by pitch around middle C so "hands" still mean something.
   const oneStaff = !notes.some((n) => n.hand === 'L');
-  if (oneStaff) for (const n of notes) n.hand = n.midi < 60 && notes.some((m) => m.midi >= 60) ? 'L' : 'R';
+  if (oneStaff)
+    for (const n of notes) {
+      n.hand = n.midi < 60 && notes.some((m) => m.midi >= 60) ? 'L' : 'R';
+      // a one-staff score's clef is the staff's, not a hand's: the split hands are drawn on their own staves
+      delete n.clef;
+    }
   notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
   if (pedDown !== null && t > pedDown) pedal.push({ start: pedDown, end: t });
   // the tempo: the first bar with a mark, <sound tempo> before a <metronome> of the same bar
