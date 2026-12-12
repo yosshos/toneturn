@@ -4,7 +4,7 @@
 //
 // API:
 //   • `SUB_AREAS` (ordered as SPEC §6), `SUB_AREA[id]`: area, first required level, key kind, whether it gates, names.
-//   • `STEP_SUB[levelId]`: every shown piano drill step → exactly ONE sub-area (807 steps; tests/subAreas.test.ts).
+//   • `STEP_SUB[levelId]`: every shown piano drill step → exactly ONE sub-area (823 steps; tests/subAreas.test.ts).
 //   • `subOf(stepOrExerciseId)`: a step's sub-area (a rung `<levelId>#r<t>` reads its level; an `xfer:<family>:<tier>`
 //     record reads its family when the whole family sits in one sub-area); undefined = not a piano drill step.
 //   • `firstLevelOf(sub, focus)`, `gatingSubs(level, focus)`: the sub-areas a promotion to `level` needs.
@@ -107,15 +107,15 @@ export const subsOfArea = (area: PianoAreaId): PianoSubId[] => SUB_AREAS.filter(
 
 /** Every shown piano step by family: sub-area → step numbers. Generated from the PIANO-SUBAREAS appendix (the §2 rule:
  *  level override → spec kind → family default), By ear split by content (AUDIT-BY-EAR §5: k-ear-1…4 and -9 and every
- *  k-phrase step = melodic; k-ear-5/6/7 and -10…16 = harmonic; k-ear-8 = transpose). Families are containers only. */
+ *  k-phrase step = melodic; k-ear-5/6/7 and -10…16 = harmonic; k-ear-8 and -17…23 = transpose). Families are containers only. */
 const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-first', { fingers: [1, 2, 5, 6], scales: [3, 4], reading: [7, 8], pieces: [9], build: [10], comping: [11] }],
   ['scales', { scales: range(1, 40) }],
-  ['arpeggios', { arpeggios: range(1, 21) }],
+  ['arpeggios', { arpeggios: range(1, 23) }],
   ['cadences', { connect: range(1, 16) }],
   ['fingers', { fingers: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], scales: [7, 8] }],
-  ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16], articulation: [1, 2, 9], balance: [6, 7, 8], reading: [11, 12], pedal: [10] }],
-  ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11] }],
+  ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16, 19, 20, 21], articulation: [1, 2, 9, 17, 18], balance: [6, 7, 8], reading: [11, 12], pedal: [10] }],
+  ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11], articulation: [12, 13] }],
   ['harris', { lines: [2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29], scales: [1, 25, 26], build: [9, 10], connect: [13] }],
   ['k-sixdim', { connect: [2, 3, 5, 8, 9, 10, 11, 12], build: [1, 4, 6, 7, 13, 14] }],
   ['voicings', { connect: [1, 5, 6, 10, 12, 13, 15], build: [2, 3, 4, 7, 8, 9, 16], comping: [11, 14, 17] }],
@@ -124,7 +124,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['jazz', { lines: [1, 6, 7], vocabulary: [2, 9, 10], scales: [3, 5], build: [4], melodychords: [8] }],
   ['k-bebop', { vocabulary: [1, 2, 3, 4, 5, 6, 9, 10], lines: [7, 8, 11] }],
   ['accomp', { lefthand: range(1, 17), melodychords: [18] }],
-  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8] }],
+  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
   ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7], oddmeter: [4] }],
   ['k-vl', { connect: range(1, 8) }],
   ['k-keys', { connect: range(1, 12) }],

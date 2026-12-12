@@ -73,11 +73,17 @@ export function rungLevelOf(r: { id: string; min: number; mode?: string }): numb
 /** The group of block R (the by-ear call): the fresh slot's hook (B3b), never in the key round. */
 export const FRESH_GROUP = 'fresh';
 
-/** A rung's sub-area (piano), else its block as the group ('M' for a later rung's mode view). */
+/** The one group of every key-free rung (Touch, Time: SPEC §3.7, one a session; B3a). */
+export const TOUCH_TIME_GROUP = 'touchtime';
+
+/** A rung's sub-area (piano), else its block as the group ('M' for a later rung's mode view). A key-free sub-area's
+ *  rung (Touch, Time) groups as TOUCH_TIME_GROUP: one candidate a session among them all, never one per sub-area. */
 export function rungSubOf(r: { id: string; block: string; mode?: string; fam?: string }): string {
   if (r.block === 'R') return FRESH_GROUP;
   if (r.block === 'G') return 'vocabulary';
-  return STEP_SUB[r.id] ?? `blk:${r.mode ? 'M' : r.block}`;
+  const sub = STEP_SUB[r.id];
+  if (sub && SUB_AREA[sub].keyKind === 'free') return TOUCH_TIME_GROUP;
+  return sub ?? `blk:${r.mode ? 'M' : r.block}`;
 }
 
 /** Is the group a key-based piano sub-area that takes part in the key round (§3.1)? The fresh ones (reading, by ear:

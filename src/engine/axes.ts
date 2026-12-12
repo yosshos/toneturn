@@ -115,6 +115,9 @@ export const LEVEL_HOME: Record<string, string> = {
   'harris-10': 'k-sixdim',
   'harris-13': 'k-sixdim',
   'jazz-8': 'k-tex',
+  // SPEC-PRACTICE-BY-SUBAREA §10 B10: staccato double notes are Touch · articulation (STEP_SUB), not finger work
+  'advanced-12': 'control',
+  'advanced-13': 'control',
   'd-first-5': 'd-rock',
   'd-first-7': 'd-read',
   'd-stick-6': 'd-chapin',

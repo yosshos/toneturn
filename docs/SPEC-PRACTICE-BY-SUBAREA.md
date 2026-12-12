@@ -682,6 +682,57 @@ v1 was 76–120 h for B1–B9. The increase is B3b (+12–18), B5 grown from a 4
 
 **Order:** B0 → B0a, then B1 → B2 and B3 → B3a / B3b / B7a in parallel, B4, then B5 → B5h, B7, B8, B6 (waits for VAR), B9 last. Max 3 heavy jobs at a time.
 
+### 10.1 B3a and B10 as built (2026-12-12)
+
+**B3a: key-session rungs** (`src/engine/drills/subRungs.ts`, added in `keyIndex.ts` `ladderRungsOf`; key-session only, `keyOnly`, so the key matrix, the daily workout and the key grid keep their cells):
+- **Left hand** L0–L1 (`k-lh-1`, `accomp-1`, `k-lh-2`, `k-lh-3`) and L7–L8 (`accomp-11`, `accomp-12`, `accomp-17`, `k-lh-17`): it now has a rung at every level.
+- **Melody with chords** L2–L8 (`k-tex-1…7`, `-10`, `-13`; `k-harm-2…5`, `-13`).
+  - It is a session candidate, but **not yet owed by the key round**.
+  - With it, a Level 3 round would hold 10 sub-areas. Beside the fresh slot it gets about 2 owed visits a session, so comping would miss the 4-session round (`tests/keySessionSubArea.test.ts`).
+  - **Open decision:** it joins the round when the round serves more owed sub-areas a session (`keyRound.ts` / `keyCoach.ts`), or when the round's size rule changes.
+- **Touch / Time:** the native control, pedal, rhythm and pulse steps L0–L8 are rungs.
+  - They group as **one** candidate a session (`subGate.ts` `TOUCH_TIME_GROUP`), never one per sub-area (§3.7).
+- **Not built:** the arpeggios each hand L0–L2 (`arpeggios-1`, `-22`, `-23`).
+  - With them, a Level 1 round holds 9 key-based sub-areas against `ROUND_MAX_SESSIONS` 6. They join under the same condition as melody with chords.
+
+**B10: cells filled** (new ids only; existing generator kinds; all 12 keys; tiers in `contentTier.ts` with their source):
+
+| Cell | Step | Content | Source |
+|---|---|---|---|
+| arpeggios@1 | `arpeggios-22` | minor triads, 1 octave, each hand; LH broken chords | ABRSM G1, Trinity G1, RCM L1 |
+| arpeggios@2 | `arpeggios-23` | minor triads, 2 octaves, each hand | ABRSM G2, Trinity G2 |
+| articulation@0 | `control-17` | five-finger staccato / legato | RCM Prep A; ABRSM Initial sight-reading |
+| articulation@4 | `control-18` | staccato harmonic minor, each hand | Trinity G4 |
+| articulation@7 | `advanced-12` | legato / staccato double 3rds, each hand, 2 octaves | ABRSM G7 |
+| articulation@8 | `advanced-13` | staccato double 6ths, each hand | ABRSM G8 |
+| dynamics@0 | `control-19` | five-finger f / p | ABRSM Initial sight-reading |
+| dynamics@1 | `control-20` | one octave mf / p, cresc / dim | ABRSM G1; Trinity scales at mf |
+| dynamics@7 | `control-21` | 4 octaves HT, cresc / dim | Trinity G7 |
+| transpose@1–3, @5–8 | `k-ear-17…23` | the generated `transpose-k` call at its level (TRANSPOSE_ROWS), major and harmonic minor | AUDIT-BY-EAR §4.4 (owner 2026-12-12: required from L1); no board grades transposition |
+
+- `KNOWN_EMPTY` drops from 46 to 30 cells.
+- The fresh slot's transposition take at level L counts on `TRANSPOSE_STEPS[L]` (L4 stays `k-ear-8`). A By topic take outside K_T(L) is practice (`progressView` `readLevelId`).
+- The pass rule is unchanged.
+
+**Awaiting verified content** (each cell stays in `KNOWN_EMPTY`; the source that would settle it):
+
+| Cell(s) | Why empty | What would settle it |
+|---|---|---|
+| pulse@0, 1, 3–7 | no pulse generator (`kr-pulse`) | the source is verified (ABRSM / Trinity Initial "clap the pulse"; ABRSM G1 strong beat; ABRSM Jazz G3–5 clap on a set beat). Needs a generator, not a source |
+| subdivision@3 | would split `k-rhythm-1` (moving existing content) | ABRSM G3 semiquaver patterns, as a new generator option |
+| subdivision@5, 7, 8 | no distinct generator | ABRSM G5 simple syncopation; G7–8 rhythm in the aural / sight-reading tests |
+| balance@1, 2, 5–8 | the boards assess balance only inside pieces | Trinity technical-work exercises (written pieces: not generable); ABRSM piece marking criteria |
+| pedal@5, 6, 8 | pedalling in reading / passages | Trinity G5 pedal exercise, ABRSM G6 sight-reading pedal marks |
+| articulation@2, 3 | no board demand at those grades | a board that asks for staccato / legato scales at G2–3 |
+| dynamics@8 | no board demand | a G8 dynamics requirement (none found) |
+| hands@1 | no board grades hand independence at G1 | an RCM / Trinity L1 independence exercise |
+| connect@1 | `cadences-1` already runs in all 12 keys at L0 (the same content again) | an L1 cadence form in a board (e.g. RCM L1 I–IV–V–I in more keys) |
+| melodic@3 | needs a k-ear note-count option | RCM L3 ear test: play back 5–6 notes |
+| harmonic@3, 4 | the bass line by ear is stricter in the boards | RCM L3–4 chord-progression ear tests |
+| transpose progressions | `transpose-k` plays melodies only; the §4.4 progression column (bass of I–V–I … 12-bar blues) has no generator | AUDIT-BY-EAR §4.4 progression column, as a generator |
+| transpose@6–8 forms | `TRANSPOSE_ROWS` is diatonic; approach notes (L6), a bebop line and 2 targets (L7), 4 bars (L8) are not generated | AUDIT-BY-EAR §4.4 rows L6–L8, as generator options |
+| pieces@8, memory@8 | by design (repertoire / run mode) | – |
+
 ## 11. Completeness check (spec-check)
 
 **Step 0, the resolution gate.** v2 changes **no pass threshold**: not the item pass rule, the cold rule, cross-key retention, the 120 % margin, readiness or the round's size. It changes:

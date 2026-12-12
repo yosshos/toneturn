@@ -43,6 +43,7 @@ import { colourPcs, keyName as progKeyName, voiceChords } from '../progGrid';
 import { genHeadPiano, pianoHarmFamily, pianoTuneFamily } from './headDrills';
 import { genKeysSolo, keysSoloFamily } from './soloDrills'; // AUDIT-DEPTH-3 C5–C7
 import { spansOfChart } from '../ruleCards';
+import { keySet } from '../practice/keySets'; // AUDIT-BY-EAR §6.1: the transposition key set K_T(L)
 import { genKeysCtx, keysCtxFamily } from './ctxDrills'; // AUDIT-DEPTH-3 #5, #6
 import { genKeysGig, keysGigFamily, keysTuneLeadSpans } from './gigDrills'; // AUDIT-DEPTH-3 #11, #12, C8
 // THEORY_PLAY: the k-theory family's music.
@@ -3866,6 +3867,40 @@ export const TRANSPOSE_ROWS: readonly { n: number; lo: number; hi: number; moves
   { n: 8, lo: -3, hi: 10, moves: [-4, -3, -1, 1, 3, 4], starts: [0, 2, 4, 7], rhythm: true },
 ];
 
+/** AUDIT-BY-EAR §4.4 `transpose`: start → target ♩ per level L1–L8 (guesses there, to calibrate). Index = level − 1. */
+export const TRANSPOSE_TEMPO: readonly [number, number][] = [
+  [60, 72],
+  [60, 76],
+  [66, 80],
+  [72, 84],
+  [72, 88],
+  [76, 96],
+  [80, 108],
+  [88, 120],
+];
+/** The By topic step of each transposition level (B10, SPEC-PRACTICE-BY-SUBAREA §10): k-ear-8 holds L4 (its own
+ *  up-a-5th / up-a-4th kind); the other levels are `transpose-k` steps, option = the level. Index = level − 1. */
+export const TRANSPOSE_STEPS: readonly string[] = ['k-ear-17', 'k-ear-18', 'k-ear-19', 'k-ear-8', 'k-ear-20', 'k-ear-21', 'k-ear-22', 'k-ear-23'];
+
+/** The circle-of-5ths position of a pitch class (C 0, G 1, D 2 …, F 11). */
+const fifthsPos = (pc: number) => (mod(pc, 12) * 7) % 12;
+/**
+ * A transposition's source key when the spec names none (By topic): the nearest other key of K_T(level) in the same mode
+ * on the circle of 5ths, ties to the flat side (the fresh slot's fallback, practice/freshSlot.ts transposeSource); a key
+ * outside K_T(level) keeps the old default, a 5th above (practice, AUDIT-BY-EAR §4.4).
+ */
+function transposeSrcDefault(key: number, minor: boolean, level: number): number {
+  const set = keySet('transpose', level, minor ? 'minor' : 'major').map((k) => mod(k, 12));
+  const others = set.filter((k) => k !== mod(key, 12));
+  if (!set.includes(mod(key, 12)) || !others.length) return mod(key + 7, 12);
+  const p = fifthsPos(key);
+  const dist = (k: number) => {
+    const d = (fifthsPos(k) - p + 12) % 12;
+    return { d: Math.min(d, 12 - d), flat: d > 6 || d === 0 ? 0 : 1 };
+  };
+  return [...others].sort((a, b) => dist(a).d - dist(b).d || dist(a).flat - dist(b).flat)[0];
+}
+
 /** The level's tempo for every k-ear item (♩): a calm call, the same pace to answer in. */
 export const KEYS_EAR_TEMPO: [number, number] = [72, 88];
 /** The placement probe for the pianist's ear: three notes by step, played back (ear L2), in C. */
@@ -4109,7 +4144,7 @@ function genKeysEar(s: DrillSpec): Drill {
       // cadence, then the melody), then the target key's cadence; play the melody in the target key — the item's key. The
       // material is the play-back material of the level below at about 2/3 of its length (TRANSPOSE_ROWS, op = the level).
       const row = TRANSPOSE_ROWS[Math.max(1, Math.min(8, op || 1)) - 1];
-      const src = mod(s.src ?? key + 7, 12);
+      const src = mod(s.src ?? transposeSrcDefault(key, !!s.minor, Math.max(1, Math.min(8, op || 1))), 12);
       const ints = s.minor ? SCALE_INTERVALS.harmonic : maj;
       const sT = pitchIn(src, 60);
       const tT = pitchIn(key, 60);
@@ -6740,6 +6775,12 @@ export function buildCatalog(): FamilyDef[] {
   const ke = (kind: string, option?: number): SpecTemplate => ({ family: 'k-ear', kind, hands: 'R', ...(option !== undefined ? { option } : {}) });
   // Progressions by ear: every key, up the cycle of 4ths from C.
   const ALL12 = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
+  // B10: a transposition level (AUDIT-BY-EAR §4.4) — `transpose-k` at its level, major and minor, at the row's tempo.
+  const ET = (level: number, L: number, en: string, he: string): LevelDef => {
+    const tempo = TRANSPOSE_TEMPO[L - 1];
+    const sp = { ...ke('transpose-k', L), tempo: tempo[0] };
+    return { id: `k-ear-${level}`, level, title: t(en, he), specs: [sp, { ...sp, minor: true }], keys: ALL12, tempo: [tempo[0], tempo[1]] };
+  };
   // PIANO_JAZZ: jazz-piano levels with a start → target tempo (♩) for every item (chords and swung 8ths alike).
   const JT = (fam: FamilyId, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number]): LevelDef => ({ id: `${fam}-${level}`, level, title: t(en, he), specs: specs.map((x) => ({ ...x, tempo: tempo[0] })), keys, tempo });
   const sd = (kind: string, o: Partial<SpecTemplate> = {}): SpecTemplate => ({ family: 'k-sixdim', kind, hands: 'R', ...o });
@@ -7132,6 +7173,23 @@ export function buildCatalog(): FamilyDef[] {
         L('arpeggios', 21, 'Skip arpeggios 1-5-3-8 through the inversions: each hand, then hands together (major and minor)', 'ארפג׳יו בדילוג 1-5-3-8 דרך ההיפוכים: כל יד, ואז ידיים יחד (מז׳ור ומינור)', [
           ...[false, true].flatMap((minor) => (['R', 'L', 'RL'] as const).map((hands) => ar({ kind: 'broken-alt', option: 0, hands, perBeat: 2, ...(minor ? { minor } : {}) }))),
         ], 'major', [AN[3], AN[5]]),
+        // B10 (SPEC-PRACTICE-BY-SUBAREA §10; CALIBRATION-PIANO-GRADES §3.2, the boards marked [V] there): the empty
+        // arpeggio cells L1 and L2, on the existing triad and broken-chord kinds, every key, major and minor.
+        // The major triads each hand (1 and 2 octaves) are arpeggios-1 (L0) and the right-hand broken chords are
+        // arpeggios-8 / -14: an item belongs to one level (unique item ids), so these steps hold the rest.
+        // - L1: minor triad arpeggios, 1 octave, each hand (ABRSM G1: A minor); broken chords in the left hand, major and
+        //   minor (Trinity G1 broken chords hands separately; RCM L1 tonic triads broken through the inversions);
+        // - L2: minor triad arpeggios, 2 octaves, each hand (ABRSM G2, Trinity G2: 2 octaves hands separately).
+        L('arpeggios', 22, 'Minor triads, 1 octave, each hand; left-hand broken chords', 'משולשים מינוריים, אוקטבה אחת, כל יד; אקורדים שבורים ביד שמאל', [
+          ar({ hands: 'R', octaves: 1, minor: true }),
+          ar({ hands: 'L', octaves: 1, minor: true }),
+          ar({ kind: 'broken', hands: 'L' }),
+          ar({ kind: 'broken', hands: 'L', minor: true }),
+        ], 'major', [AN[0] * 0.75, AN[0]]),
+        L('arpeggios', 23, 'Minor triads, 2 octaves, each hand', 'משולשים מינוריים, 2 אוקטבות, כל יד', [
+          ar({ hands: 'R', octaves: 2, minor: true }),
+          ar({ hands: 'L', octaves: 2, minor: true }),
+        ], 'major', [AN[0], AN[1]]),
       ],
     },
     {
@@ -7397,6 +7455,48 @@ export function buildCatalog(): FamilyDef[] {
           ALL12,
           [SN[2], SN[5]],
         ),
+        // B10 (SPEC-PRACTICE-BY-SUBAREA §10; CALIBRATION-PIANO-GRADES §3.5 / §3.7, the boards' requirements marked [V]
+        // there): the empty Touch cells, on the existing five-finger and scale kinds, every key, major and minor rows.
+        // - articulation L0: staccato and legato on the five-finger pattern, each hand (RCM Prep A staccato pentascales;
+        //   ABRSM Initial sight-reading staccato);
+        // - articulation L4: staccato harmonic minor scales, each hand, 2 octaves (Trinity G4 staccato scales; the major
+        //   staccato scale each hand is control-1, L5);
+        // - dynamics L0: the five-finger pattern at f, then at p (ABRSM Initial sight-reading f / p);
+        // - dynamics L1: one octave each hand at mf and at p, then a crescendo up / diminuendo down (ABRSM G1 mf / mp and
+        //   hairpins; Trinity scales at mf);
+        // - dynamics L7: hands together over 4 octaves, crescendo up / diminuendo down, major and harmonic minor (Trinity
+        //   G7 scales with crescendo / diminuendo; ABRSM G6–G7 four-octave scales).
+        L('control', 17, 'Staccato and legato: the five-finger pattern', 'סטקטו ולגאטו: תבנית חמש האצבעות', [
+          k({ kind: 'five', octaves: undefined, articulation: 'staccato' }),
+          k({ kind: 'five', octaves: undefined, articulation: 'legato' }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, articulation: 'staccato' }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, articulation: 'legato' }),
+          k({ kind: 'five', octaves: undefined, articulation: 'staccato', minor: true }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, articulation: 'staccato', minor: true }),
+        ], ALL12, [1.4, 1.8]),
+        L('control', 18, 'Staccato scales: harmonic minor, each hand', 'סולמות בסטקטו: מינור הרמוני, כל יד', [
+          k({ articulation: 'staccato', scale: 'harmonic', minor: true }),
+          k({ hands: 'L', articulation: 'staccato', scale: 'harmonic', minor: true }),
+        ], ALL12, [SN[2], SN[3]]),
+        L('control', 19, 'Loud and soft: the five-finger pattern at f, then at p', 'חזק וחלש: תבנית חמש האצבעות בפורטה ואז בפיאנו', [
+          k({ kind: 'five', octaves: undefined, dynamics: 'even-f' }),
+          k({ kind: 'five', octaves: undefined, dynamics: 'even-p' }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, dynamics: 'even-f' }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, dynamics: 'even-p' }),
+          k({ kind: 'five', octaves: undefined, dynamics: 'even-p', minor: true }),
+        ], ALL12, [1.4, 1.8]),
+        L('control', 20, 'One octave at mf and at p, then a crescendo and diminuendo', 'אוקטבה אחת במצו־פורטה ובפיאנו, ואז קרשנדו ודימינואנדו', [
+          k({ octaves: 1, dynamics: 'even-mf' }),
+          k({ octaves: 1, dynamics: 'even-p' }),
+          k({ hands: 'L', octaves: 1, dynamics: 'even-mf' }),
+          k({ hands: 'L', octaves: 1, dynamics: 'even-p' }),
+          k({ octaves: 1, dynamics: 'cresc' }),
+          k({ hands: 'L', octaves: 1, dynamics: 'cresc' }),
+        ], ALL12, [1.6, SN[0]]),
+        L('control', 21, 'Four octaves hands together: crescendo up, diminuendo down', 'ארבע אוקטבות בידיים יחד: קרשנדו למעלה, דימינואנדו למטה', [
+          k({ hands: 'RL', octaves: 4, dynamics: 'cresc', perBeat: 4 }),
+          k({ hands: 'RL', octaves: 4, dynamics: 'cresc', scale: 'harmonic', minor: true, perBeat: 4 }),
+        ], ALL12, [SN[5], SN[6]]),
       ],
     },
     {
@@ -7443,6 +7543,19 @@ export function buildCatalog(): FamilyDef[] {
         L('advanced', 10, 'The chromatic scale in octaves, hands together', 'הסולם הכרומטי באוקטבות, ידיים יחד', [x('octaves', { hands: 'RL', octaves: 2, scale: 'chromatic', perBeat: 4 })], 'major', [3.2, 5.33]),
         // Polyrhythm with moving figures (T8): a scale in 3 against a broken chord in 4, then the hands swapped.
         L('advanced', 11, 'Polyrhythm with moving figures: a scale in 3 against broken chords in 4', 'פוליריתמיקה עם דמויות נעות: סולם ב־3 מול אקורדים שבורים ב־4', [x('polyrhythm', { option: 4 }), x('polyrhythm', { option: 5 })], 'major'),
+        // B10 (SPEC-PRACTICE-BY-SUBAREA §10; CALIBRATION-PIANO-GRADES §3.1 / §3.7, ABRSM [V]): Touch · articulation at
+        // L7–L8 — ABRSM G7 legato and staccato double 3rds, each hand, 2 octaves; ABRSM G8 staccato double 6ths, each
+        // hand. The existing double-notes kind (diatonic, up and down), every major key.
+        L('advanced', 12, 'Double 3rds legato and staccato, each hand, 2 octaves', 'טרצות כפולות בלגאטו ובסטקטו, כל יד, 2 אוקטבות', [
+          x('double-notes', { hands: 'R', option: 0, octaves: 2, articulation: 'legato' }),
+          x('double-notes', { hands: 'R', option: 0, octaves: 2, articulation: 'staccato' }),
+          x('double-notes', { hands: 'L', option: 0, octaves: 2, articulation: 'legato' }),
+          x('double-notes', { hands: 'L', option: 0, octaves: 2, articulation: 'staccato' }),
+        ], 'major'),
+        L('advanced', 13, 'Double 6ths staccato, each hand', 'סקסטות כפולות בסטקטו, כל יד', [
+          x('double-notes', { hands: 'R', option: 1, articulation: 'staccato' }),
+          x('double-notes', { hands: 'L', option: 1, articulation: 'staccato' }),
+        ], 'major'),
       ],
     },
     {
@@ -7777,6 +7890,18 @@ export function buildCatalog(): FamilyDef[] {
         E(14, 'Altered dominants and upper structures', 'דומיננטות אלטרד ומבנים עליונים', [{ ...ke('prog-altered'), hands: 'RL' }, { ...ke('prog-altered', 1), hands: 'RL' }], ALL12),
         E(15, 'A 12-bar jazz blues by ear', 'בלוז ג׳אז של 12 תיבות בשמיעה', [{ ...ke('prog-blues'), hands: 'RL' }, { ...ke('prog-blues', 1), hands: 'RL' }], ALL12),
         E(16, 'An AABA bridge by ear', 'הגשר של שיר בצורת 32 תיבות, בשמיעה', [{ ...ke('prog-bridge'), hands: 'RL' }], ALL12),
+        // SPEC-PRACTICE-BY-SUBAREA §10 B10 / AUDIT-BY-EAR §4.4 `transpose` (owner 2026-12-12: required from L1): hear a
+        // melody in one key of the level's set, play it in another of the same mode — the generated `transpose-k` call
+        // (TRANSPOSE_ROWS, option = the level: the play-back material of the level below at about 2/3 of its length),
+        // major and harmonic minor. L4 stays k-ear-8. All 12 keys here; the key session keeps both keys in K_T(L) and a
+        // By topic take outside it is practice (progressView readLevelId).
+        ET(17, 1, 'Transpose three notes into a nearby key', 'טרנספוזיציה של שלושה צלילים לסולם קרוב'),
+        ET(18, 2, 'Transpose four notes in the five-finger scale', 'טרנספוזיציה של ארבעה צלילים בחמשת הצלילים'),
+        ET(19, 3, 'Transpose five notes with skips', 'טרנספוזיציה של חמישה צלילים עם דילוגים'),
+        ET(20, 5, 'Transpose a two-bar melody', 'טרנספוזיציה של מנגינה בת שתי תיבות'),
+        ET(21, 6, 'Transpose a two-bar melody with wider leaps', 'טרנספוזיציה של מנגינה בת שתי תיבות עם קפיצות רחבות'),
+        ET(22, 7, 'Transpose eight notes with leaps of a 5th', 'טרנספוזיציה של שמונה צלילים עם קפיצות של קווינטה'),
+        ET(23, 8, 'Transpose eight notes over a tenth', 'טרנספוזיציה של שמונה צלילים במרחב של דצימה'),
       ],
     },
     // AUDIT-CONTENT-THEORY R-1/R-2/R-5: rhythm & meter on the keys, for either emphasis (keysRhythm.ts).

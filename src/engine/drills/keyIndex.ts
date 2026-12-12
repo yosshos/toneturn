@@ -30,6 +30,7 @@ import { localDayOf } from '../localDay';
 import { contentTier } from '../contentTier';
 import { gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../practice/subGate';
 import { STEP_SUB, type PianoSubId } from '../subAreas';
+import { PIANO_SUB_RUNGS } from './subRungs';
 import type { KeyLeadMap, KeyRoundMap } from '../practice/keyRound';
 
 type Order = DrillSettings['keyOrder'];
@@ -398,6 +399,9 @@ export interface LadderRung {
   mode?: KeyMode;
   /** Makes the rung's id unique in the row (`aeolian:k-sharm-3`); a tag with a name (RUNG_TAG_NAME) starts the title. */
   tag?: string;
+  /** SPEC-PRACTICE-BY-SUBAREA §10 B3a (subRungs.ts): served by the key session only — not a key-matrix cell, so the
+   *  daily workout's Technique segment and the key grid keep their cells until they adopt the sub-areas. */
+  keyOnly?: true;
   /** The rung's tonic in semitones above the row's root (the Aeolian: 9, the major key's 6th degree). */
   off?: number;
   /** The rung's own title (after the mode's name); else the level's. */
@@ -630,7 +634,10 @@ function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[]
   // the owner's approach licks (k-keylick, SPEC-KEY-SESSION §C): lick 1, 2, 3 into the scale degrees, 3rds, triads and
   // 7ths (each hand), then hands together — block C, outside the area ladders (memorised material)
   const licks = ([[1, 0], [2, 1], [3, 1], [4, 2], [5, 2], [6, 3], [7, 3], [8, 3], [9, 4], [10, 4], [11, 4], [12, 4], [13, 5], [14, 5], [15, 6]] as const).map(([n, min]): LadderRung => ({ fam: 'k-keylick', id: `k-keylick-${n}`, min, pick: minor ? isMinor : notMinor, block: 'C' }));
-  return [...area, ...licks];
+  // SPEC-PRACTICE-BY-SUBAREA §10 B3a: the sub-areas outside the area ladders (melody with chords, left hand L0–L1 /
+  // L7–L8, the native Touch / Time steps) — subRungs.ts; both rows, the row filter admits each option by its tonality
+  const sub = PIANO_SUB_RUNGS.map(([id, min, block]): LadderRung => ({ fam: id.replace(/-\d+$/, ''), id, min, block, rows: 'b', keyOnly: true }));
+  return [...area, ...licks, ...sub];
 }
 
 /**

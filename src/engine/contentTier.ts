@@ -118,6 +118,22 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
   ...calib([['k-rhythm-6', BEYOND_L8, '5:4, 5:3, 7:4: no board at any grade (diploma)'], ['k-rhythm-7', BEYOND_L8, 'metric modulation: no board at any grade (diploma)']]),
   ...calib([['k-odd-3', 6, '9/8: ABRSM G6'], ['k-odd-4', 6, '9/8: ABRSM G6'], ['k-odd-1', 7, '7/8: ABRSM G7'], ['k-odd-2', 7, '7/8: ABRSM G7'], ['k-odd-5', 7, '7/8 and 9/8: G7'], ['k-odd-6', 7, 'G7'], ['k-odd-7', 8, 'the 9/8 cycle: G8']]),
   ...calib([['k-pedal-3', 7, 'half-pedal: Romantic G7–8 repertoire']]),
+  // SPEC-PRACTICE-BY-SUBAREA §10 B10: the empty sub-area × level cells filled from the boards' requirements
+  // (CALIBRATION-PIANO-GRADES §3, the [V] cells); each new step at the grade that asks for it.
+  ...([
+    ['arpeggios-22', 1, 'triad arpeggios 1 octave HS: ABRSM G1; broken chords HS: Trinity G1, RCM L1'],
+    ['arpeggios-23', 2, 'triad arpeggios 2 octaves HS: ABRSM G2, Trinity G2'],
+    ['control-17', 0, 'staccato pentascales: RCM Prep A; staccato in ABRSM Initial sight-reading'],
+    ['control-18', 4, 'staccato scales: Trinity G4 (ABRSM G5)'],
+    ['control-19', 0, 'f / p: ABRSM Initial sight-reading'],
+    ['control-20', 1, 'mf / p and hairpins: ABRSM G1; Trinity scales at mf'],
+    ['control-21', 7, 'scales with crescendo / diminuendo: Trinity G7; 4 octaves HT: ABRSM G6–G7'],
+    ['advanced-12', 7, 'legato and staccato double 3rds HS, 2 octaves: ABRSM G7'],
+    ['advanced-13', 8, 'staccato double 6ths HS: ABRSM G8'],
+    // the transposition ladder (AUDIT-BY-EAR §4.4 rows L1–L3, L5–L8; owner 2026-12-12: required from L1; no board
+    // grades transposition, CALIBRATION §3.20 — the level is the audit's row)
+    ...[1, 2, 3, 5, 6, 7, 8].map((L, i): [string, number, string] => [`k-ear-${17 + i}`, L, `transposition L${L}: AUDIT-BY-EAR §4.4`]),
+  ] as [string, number, string][]).map(([id, t, why]): [string, Ov] => [id, ov(t, 'SPEC-PRACTICE-BY-SUBAREA §10 B10', why)]),
   ...calib([['control-1', 5, 'staccato on a 2-octave scale: ABRSM staccato scales G5 (a five-finger L0 form is new content, a follow-up)'], ['control-4', 5, 'cresc / dim across a scale: Trinity G7, one level before'], ['control-13', 6, 'dim up / cresc down across a scale: Trinity G7']]),
   ...calib([['jazz-9', BEYOND_L8, 'Coltrane changes: diploma'], ['k-bebop-10', BEYOND_L8, 'Coltrane changes: diploma'], ['k-harrisline-30', BEYOND_L8, 'Coltrane changes: diploma (was the SM §4.1 anchor at T8)']]),
 ]);

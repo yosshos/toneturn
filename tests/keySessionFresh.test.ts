@@ -186,6 +186,8 @@ describe('B3b: the fresh slot in By key', () => {
     // L1 in C: source and target in K_T(1) majors (C, G, F), source ≠ C
     const t1 = transposePick({ root: 0, minor: false, tier: 1, gates: gatesAll(1), items })!;
     expect(t1.lvl).toBe(1);
+    // B10: the L1 take counts on its By topic step (k-ear-17)
+    expect(t1.stepId).toBe('k-ear-17');
     expect([7, 5]).toContain(t1.src);
     const d = stageDrill(t1.level, 0);
     expect(d.spec.key % 12).toBe(0);
