@@ -561,7 +561,7 @@ function earRungs(minor: boolean, inst: LadderInst): LadderRung[] {
   // AUDIT-BY-EAR G17 (difficulty rises with the learner): on the piano the call follows the tier — each k-phrase step
   // opens at its content tier (contentTier.ts) and closes when the next one opens, so the block serves one step that
   // fits; the first step (one bar of chord tones) stays the entry below its own tier, as before.
-  const out: LadderRung[] = inst === 'piano' ? phraseEarRungs(minor, ctOpt, title) : [{ fam, id: `${fam}-1`, min: 0, pick: ctOpt, block: 'R', title }];
+  const out: LadderRung[] = fam === 'k-phrase' ? phraseEarRungs(minor, ctOpt, title) : [{ fam, id: `${fam}-1`, min: 0, pick: ctOpt, block: 'R', title }];
   if (inst === 'piano') out.push({ fam: 'k-sharm', id: `k-sharm-${minor ? 8 : 7}`, min: 1, pick: optIs(minor ? 7 : 0), block: 'R', tag: 'hc', ear: 'continue' });
   return out;
 }

@@ -258,6 +258,9 @@ function gradedMiss(mod: Mod, g: MissGradeName): { prev: Row; a: Row; b: Row } |
     const prev = rows[k - 1];
     const b = rows[k + 1];
     if (!a || !b || !prev || a.v !== g) continue;
+    // (a stretch take past the goal has its own rule — owner 2026-12-09: a miss there goes back to the goal tempo with a
+    // thinner click, keySessionThin; met here once the Level 5 goal fell to the ABRSM speed, CALIBRATION-PIANO-GRADES)
+    if (a.t.stretch || b.t.stretch) continue;
     if (a.t.stage !== null || a.t.challenge || a.t.warm || a.t.held || a.t.thin || prev.v !== 'clean' || prev.t.stage !== null || prev.t.challenge) continue;
     if (prev.t.drill.itemId !== a.t.drill.itemId || b.t.drill.itemId !== a.t.drill.itemId || b.t.stage !== null || b.t.challenge) continue;
     return { prev, a, b };
@@ -708,10 +711,13 @@ describe('one tempo step for every coach (§9.2b)', () => {
           const m = metrics(t, 'clean');
           const th = thresholds(bandOfBpm(t.drill, t.bpm));
           return { ...m, timingSD: sd * th.sd } as TakeMetrics;
-        }, 24);
+        }, 40); // (40: with the stretch takes left out a near-perfect learner's first graded pair can come past take 24)
         for (let k = 1; k < rows.length; k++) {
           const a = rows[k - 1];
           const b = rows[k];
+          // (the stretch climb past the goal is one mark a clean take whatever its quality — owner 2026-12-09; not the graded
+          // climb this checks. Met once the Level 5 goal fell to the ABRSM speed, CALIBRATION-PIANO-GRADES)
+          if (b.t.stretch) continue;
           if (a.t.stage !== null || b.t.stage !== null || a.t.challenge || b.t.challenge || a.t.warm || a.t.held || b.t.thin || a.t.drill.itemId !== b.t.drill.itemId || !(a.nps > 0)) continue;
           return b.nps / a.nps;
         }
