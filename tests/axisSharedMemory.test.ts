@@ -169,7 +169,10 @@ describe('one achievement memory: By key → By topic (the same key)', () => {
       seen.add(id);
       n++;
       expect(x.t.stage, `${id}: the quarters stage again after By key`).toBeNull();
-      const floor = x.t.warm ? 0.75 * was : 0.85 * was;
+      // (a warm-up is 80 % of last time's finish (warmUp.ts warmUnder), and the stretch climb past the goal can lift the
+      // tempo reached up to STRETCH_MAX (1.25) over that finish: 0.8 / 1.25 = 0.64 of the reached tempo at the lowest. Met
+      // once By key reached its Level target and stretched, CALIBRATION-PIANO-GRADES; was 0.75)
+      const floor = x.t.warm ? 0.64 * was : 0.85 * was;
       expect(x.nps, `${id}: first By topic take ${x.nps.toFixed(2)} nps after ${was.toFixed(2)} reached By key`).toBeGreaterThanOrEqual(floor - 1e-6);
     }
     expect(n, 'no item of the key session met again By topic').toBeGreaterThan(0);

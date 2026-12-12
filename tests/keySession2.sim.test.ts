@@ -127,9 +127,11 @@ function maxJump(rows: Row[]): number {
 describe('key session 2: the simulator', () => {
   const tight: Player = () => 'tight';
 
+  // (these three run at Level 1: its target, 2.2 n/s, is the old T0 one; the new Level 0 target, 2.0 n/s = ABRSM Grade 1,
+  // sits one step over A-5's 1.8, so A-6 opens at the target and has no climb below it — CALIBRATION-PIANO-GRADES)
   it('fresh, every take clean: probe → A-3…A-5 at comfort → A-6 climbing (eighths / triplets) → B → … → closing', () => {
-    const { rows, ended } = run({ tier: 0, player: tight });
-    const head = `The key session, simulated (SPEC-KEY-SESSION-2 §8): C major, piano, a fresh player (T0), every take clean with tight timing,\n30 minutes. The real ladder and coach (tests/keySession2.sim.test.ts). One take per line: visit / rung, stage, hands, octaves, motion,\nnote value, ♩ as played, notes per second, the take, what the coach says (recorded phrases) and shows.\n\n`;
+    const { rows, ended } = run({ tier: 1, player: tight });
+    const head = `The key session, simulated (SPEC-KEY-SESSION-2 §8): C major, piano, a fresh player (Level 1 — the old T0 target, 2.2 n/s, since CALIBRATION-PIANO-GRADES), every take clean with tight timing,\n30 minutes. The real ladder and coach (tests/keySession2.sim.test.ts). One take per line: visit / rung, stage, hands, octaves, motion,\nnote value, ♩ as played, notes per second, the take, what the coach says (recorded phrases) and shows.\n\n`;
     writeFileSync('docs/key-session-trace.txt', head + rows.map(fmt).join('\n') + '\n');
     expect(ended).toBe(true);
     // the probe first: A-3 at 1.5 nps
@@ -184,7 +186,7 @@ describe('key session 2: the simulator', () => {
 
   it('fresh, limit at 2 nps: A-1…A-5 still done at ≤ 1.8 nps; A-6 stops at a limit ≥ its start; then B', () => {
     const lim: Player = (t) => (t.stage === 'free' || (t.nps ?? 0) <= 2.05 ? 'tight' : 'miss');
-    const { rows } = run({ tier: 0, player: lim });
+    const { rows } = run({ tier: 1, player: lim });
     const firstOther = rows.findIndex((r) => r.visit !== 0);
     const scale = rows.slice(0, firstOther);
     for (const r of scale.filter((x) => x.kind === 'coord')) expect(r.nps).toBeLessThanOrEqual(1.8);
@@ -270,10 +272,10 @@ describe('key session 2: the simulator', () => {
   it('every stage passed is saved per key: the next session resumes the rung at its first unpassed stage', () => {
     // the first session runs out of the scale's budget at the limit (2 nps) — the second starts where it stopped
     const lim: Player = (t) => (t.stage === 'free' || (t.nps ?? 0) <= 2.05 ? 'tight' : 'miss');
-    const one = run({ tier: 0, player: lim, maxTakes: 9 });
+    const one = run({ tier: 1, player: lim, maxTakes: 9 });
     const passed = one.fam.levels.filter((l) => l.stage?.visit === 0 && stagePassed(l, one.items)).map((l) => l.stage!.code);
     expect(passed).toEqual(expect.arrayContaining(['A-1', 'A-2', 'A-3']));
-    const two = run({ tier: 0, player: lim, items: one.items, maxTakes: 3, now: T0 + 86_400_000 });
+    const two = run({ tier: 1, player: lim, items: one.items, maxTakes: 3, now: T0 + 86_400_000 });
     expect(two.rows[0].probe).toBe(false);
     const open = one.fam.levels.find((l) => l.stage?.visit === 0 && !stagePassed(l, one.items))!;
     expect(two.rows[0].code).toBe(open.stage!.code);

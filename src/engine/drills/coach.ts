@@ -1287,11 +1287,14 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // A weak spot comes back every few takes (never over a new step's first take).
     if (!timeUp && !c.side && !c.lead && !c.demo && c.weak.length && c.sinceReview >= REVIEW_EVERY) {
       const w = c.weak[0];
-      c.side = { kind: 'review', step: w.step, key: w.key, spec: 0, ...(w.miss ? { miss: w.miss } : {}) };
-      c.sinceReview = 0;
-      if (c.thin) c.thin = { ...c.thin, hold: false };
       const lv = levelOf(fam, c.steps[w.step]);
       const d = drillOf(lv, 0, w.key, order);
+      // (the take just missed is this spot's own item, slower than the miss it was saved with: the review comes back no
+      // faster than that one — I4; the struggling learner missed G at ♩44 and its review came at the spot's older ♩48)
+      const miss = !clean && take.stage === null && take.drill.itemId === d.itemId && !(w.miss && w.miss.id === d.itemId && w.miss.bpm <= take.bpm) ? missOf(take).miss : w.miss;
+      c.side = { kind: 'review', step: w.step, key: w.key, spec: 0, ...(miss ? { miss } : {}) };
+      c.sinceReview = 0;
+      if (c.thin) c.thin = { ...c.thin, hold: false };
       return { state: c, line: { he: `${line.he} חוזרים לנקודה קשה: ${titleHead(d.title.he)}.`, en: `${line.en} Back to a hard spot: ${titleHead(d.title.en)}.` }, end: false };
     }
     // fix list 2026-12-02 item 7: the session's last line is the take's verdict and the summary — never a step forward
@@ -1502,7 +1505,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       c.up = 0;
       c.run = 0;
       c.slower = 0;
-      const said = { he: `השיא שלך כאן: ${tempoMark(best, 'he')}.`, en: `Best here so far: ♩${best}.` };
+      // (no tempo: the next take is another item or key, and a tempo named in a line is the next take's — no-stall I5)
+      const said = { he: 'זה השיא שלך כאן עד עכשיו.', en: 'Your best here so far.' };
       // "a ceiling for now" on the item (BUILD-PLAN §0.2): the screen saves it, the matrix rests the cell for a few days
       const ceiling = { itemId: take.drill.itemId, bpm: best };
       const withCeil = (n: CoachNext): CoachNext => ({ ...n, ceiling });
@@ -1635,7 +1639,9 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       // (the roof as above the target: OVER_MAX × the target, or 10 % over the best reached when that is higher — a measuring
       // take at last time's tempo can already be at OVER_MAX × the target, owner Q42)
       c.at = climbFrom(take.bpm, m, take.drill, Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target)), upCtx);
-      const past = { he: `${praise.he} עברת את היעד (${tempoMark(Math.round(target), 'he')}). ממשיכים מעליו.`, en: `${praise.en} Past the target (♩${Math.round(target)}). On above it.` };
+      // (no tempo in the line: the next take is above the target, and a tempo named in a line is the next take's — the no-stall
+      // sweep's I5, met once the workout's cadences reached their Level 4 target, CALIBRATION-PIANO-GRADES)
+      const past = { he: `${praise.he} עברת את היעד. ממשיכים מעליו.`, en: `${praise.en} Past the target. On above it.` };
       if (c.thin?.hold) {
         c.at = take.bpm;
         return next(holdLine(past));
