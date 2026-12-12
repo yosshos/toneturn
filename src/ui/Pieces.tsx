@@ -279,7 +279,8 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
-const COACH_PICK = ['challenge', 'chalDone', 'reviewRun', 'pieceDone', 'fullRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
+// (F3 'allOpen' first: it is said once a piece, so no other line may take its place)
+const COACH_PICK = ['allOpen', 'challenge', 'chalDone', 'reviewRun', 'pieceDone', 'fullRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
 /** Moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
 const SPOT_OWN = new Set<CoachEvent['k']>(['spotFree', 'zoomOut', 'park']);
 /** The coach's events, most important first (coachLine says the first). */
@@ -325,7 +326,19 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'spotFree': return SPOT_LINES.free(lbl(e.from, e.to), Math.round(e.acc * 100))[lang];
       case 'spotTimed': return SPOT_LINES.timed(e.tempo)[lang];
       // 2026-12-08: the balanced scheduler (piece/bps.ts) — a run around the work, a spot left for later
-      case 'zoomOut': return he ? `עכשיו ריצה: ${barLabel(p, e.from, e.to, lang)}, ${tempoMark(e.tempo, 'he', ' = ')}.` : `Now a run: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.`;
+      // F3 (owner 2026-12-12): once a piece, when the last part opens
+      case 'allOpen': return he ? `כל התיבות נלמדו. מעכשיו: כל היצירה ברצף, והקצב עולה עד ${tempoMark(e.target, 'he')}.` : `Every bar is in. From here: the whole piece, rising to ♩${e.target}.`;
+      case 'zoomOut':
+        // F1 (owner 2026-12-12): a run much slower than the passage just played says why — its weakest bars set it
+        if (e.prev && e.weak) {
+          const num = (b: number) => p.bars[b]?.number || String(b + 1);
+          const w = e.weak[0] === e.weak[1] ? num(e.weak[0]) : `${num(e.weak[0])}–${num(e.weak[1])}`;
+          const what = e.whole ? (he ? 'כל היצירה' : 'the whole piece') : barLabel(p, e.from, e.to, lang);
+          const one = e.prev.from === e.prev.to;
+          if (he) return ltrRuns(`עכשיו ${what} ב־${tempoMark(e.tempo, 'he')}. את הקצב קובעות התיבות החלשות (${w}); ${barLabel(p, e.prev.from, e.prev.to, 'he')} לבד ${one ? 'הגיעה' : 'הגיעו'} ל־${tempoMark(e.prev.tempo, 'he')}.`);
+          return `Now ${what} at ♩${e.tempo}. Its weakest bars (${w}) set the tempo; ${barLabel(p, e.prev.from, e.prev.to, 'en')} alone reached ♩${e.prev.tempo}.`;
+        }
+        return he ? `עכשיו ריצה: ${barLabel(p, e.from, e.to, lang)}, ${tempoMark(e.tempo, 'he', ' = ')}.` : `Now a run: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.`;
       case 'park': return he ? `${barLabel(p, e.from, e.to, lang)} נחות לעכשיו — נחזור אליהן. עכשיו ${barLabel(p, e.nextFrom, e.nextTo, lang)}.` : `${cap(barLabel(p, e.from, e.to, lang))} rest for now — we'll come back. Now ${barLabel(p, e.nextFrom, e.nextTo, lang)}.`;
       // owner 2026-12-10: the announced challenge (../engine/challenge.ts) — before it, and its outcome (a miss costs nothing)
       // (the drills' words; the reason line below carries the chip "Challenge: ♩N" — never the number twice)
@@ -362,6 +375,12 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
   const orig = b.copyOf ? barLabel(p, b.copyOf[0], b.copyOf[1], lang) : null;
   const bars = orig && orig !== label ? `${label} (${he ? 'כמו' : 'same as'} ${orig})` : label;
   const around = b.around ? barLabel(p, b.around[0], b.around[1], lang) : null;
+  // F6 (owner 2026-12-12, "80 % warm-up, then last tempo"): the session's first whole run is declared as the warm-up
+  if (b.warmTo && !b.chal) {
+    const whole = task.from === 0 && task.to === p.bars.length - 1;
+    const what = whole ? (he ? 'כל היצירה' : 'the whole piece') : label;
+    return he ? `ריצת חימום: ${what}. אחריה חוזרים ל־${tempoMark(b.warmTo, 'he')}.` : `Warm-up run: ${what}. Then back to ♩${b.warmTo}.`;
+  }
   switch (b.why) {
     // SPEC-PRACTICE-LOOP P5: the bars the learner chose ("Practise these bars"), a visit of the one scheduler
     // (the header says "Your choice" and the range line names the bars: the reason line says what happens around them)
@@ -411,6 +430,7 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he', why?: s
   // a tempo and a bar range read left to right inside the Hebrew line (Unicode isolates)
   // (isolated in English too, as the line always was: one string shape for both)
   const q = (n: number) => tempoMark(n, 'he');
+  const phaseOf = (cur: number, of: number) => (he ? `כל התיבות נלמדו · כל היצירה ${q(cur)} מתוך ${q(of)}` : `All bars in · whole piece ${q(cur)} of ${q(of)}`);
   // ("New bars", not "Next part": the task line above already names its passage "Next part")
   switch (g.k) {
     case 'bar': return he ? `תיבות חדשות: תיבה ${num(g.bar)} ב־${q(g.need)} (עכשיו ${g.now})` : `New bars when bar ${num(g.bar)} hits ${q(g.need)} (now ${g.now})`;
@@ -430,8 +450,15 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he', why?: s
       return he ? `עוד תיבות חדשות היום: תיבה ${num(g.bar)} ב־${q(g.need)} (עכשיו ${g.now}) ו־${runs}` : `More new bars today: bar ${num(g.bar)} at ${q(g.need)} (now ${g.now}) and ${runs}`;
     }
     case 'openNow': return he ? 'תיבות חדשות: עכשיו' : 'New bars: now';
-    case 'tempoRuns': return he ? `הקצב עולה אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `Tempo up after ${g.need} clean runs (${g.done} so far)`;
-    case 'tempoNext': return he ? `הקצב עולה: הריצה הבאה ב־${q(g.bpm)}` : `Tempo up: the next run at ${q(g.bpm)}`;
+    // F4 (owner 2026-12-12): every part open — the phase and the distance first, then the condition (one line)
+    case 'tempoRuns': {
+      const c = he ? `הקצב עולה אחרי ${g.need} ריצות נקיות (יש ${g.done})` : `Tempo up after ${g.need} clean runs (${g.done} so far)`;
+      return g.cur && g.of ? `${phaseOf(g.cur, g.of)} · ${he ? c : c.charAt(0).toLowerCase() + c.slice(1)}` : c;
+    }
+    case 'tempoNext': {
+      const c = he ? `הקצב עולה: הריצה הבאה ב־${q(g.bpm)}` : `Tempo up: the next run at ${q(g.bpm)}`;
+      return g.cur && g.of ? `${phaseOf(g.cur, g.of)} · ${he ? c : c.charAt(0).toLowerCase() + c.slice(1)}` : c;
+    }
     // SPEC-PRACTICE-LOOP §3.6.5: a whole-run challenge (or its follow-up) is the next take — the line names it
     case 'chalRun': {
       const what = g.all ? (he ? 'כל היצירה' : 'the whole piece') : he ? `תיבות ⁦${num(g.from ?? 0)}–${num(g.to)}⁩` : `bars ${num(g.from ?? 0)}–${num(g.to)}`;
