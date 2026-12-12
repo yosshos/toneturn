@@ -73,7 +73,7 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים'),
   // SPEC Q5: L2 in a jazz or pop focus (every non-classical main style), L5 in a classical focus
   S('comping', 'comping', 2, 'key', 'Comping', 'ליווי', { firstClassical: 5 }),
-  S('lefthand', 'solo', 0, 'key', 'Left hand', 'יד שמאל'),
+  S('lefthand', 'solo', 0, 'key', 'Left-hand patterns', 'דפוסי יד שמאל'),
   S('melodychords', 'solo', 2, 'key', 'Melody with chords', 'מנגינה עם אקורדים'),
   S('vocabulary', 'improv', 2, 'key', 'Vocabulary', 'אוצר מילים'),
   S('lines', 'improv', 0, 'key', 'Lines', 'בניית קווים'),
