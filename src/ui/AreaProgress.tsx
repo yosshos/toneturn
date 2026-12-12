@@ -8,7 +8,10 @@ import type { CourseId } from '../engine/courses';
 import { courseOf } from '../engine/courses';
 import { barView, BAR_DRAW_MAX } from '../engine/progressModel';
 import { levelHint, lw, HINT_TIP, type Lang } from '../engine/levelLabel';
-import type { AreaRow, CourseViewModel } from '../engine/progressView';
+import type { AreaKeys, AreaRow, CourseViewModel } from '../engine/progressView';
+import { keyLabel, type KeyRef } from '../engine/practice/keySets';
+import { SUB_AREA } from '../engine/subAreas';
+import { GAPS_SHOWN, gapsText, gapWords, keyGaps, type GapTarget, type KeyGap } from '../engine/practice/keyGaps';
 import { msByDay, type PracticeLedger } from '../engine/practiceTime';
 import { maxByDay, resultMsByDay } from '../engine/resultMinutes';
 import { intlTag } from '../i18n/translate';
@@ -54,6 +57,132 @@ function stateLine(r: AreaRow, lang: Lang): ReactNode {
   return null;
 }
 
+/** At most this many key names per sub-area in one line ("F♯, A♭, B, E +3"): the line must fit a phone row. */
+const KEYS_SHOWN = 4;
+function KeyList({ keys }: { keys: readonly KeyRef[] }) {
+  const shown = keys.slice(0, KEYS_SHOWN).map(keyLabel).join(', ');
+  return (
+    <bdi dir="ltr" className="ar-keys">
+      {keys.length > KEYS_SHOWN ? `${shown} +${keys.length - KEYS_SHOWN}` : shown}
+    </bdi>
+  );
+}
+const subName = (sub: string) => <bdi dir="ltr">{SUB_AREA[sub as keyof typeof SUB_AREA]?.name.en ?? sub}</bdi>;
+
+/** SPEC-PRACTICE-BY-SUBAREA §4.5 "Level 4 ready: 2 required keys left in Scales (F♯, A♭), 1 fading in Lines (E♭)".
+ *  Sub-area names stay English (§0); key names are Latin in an LTR isolate. Null when nothing is left or fading. */
+export function KeysLeftLine({ k, lang }: { k: AreaKeys; lang: Lang }) {
+  const he = lang === 'he';
+  const parts: ReactNode[] = [];
+  for (const s of k.left.subs) {
+    if (s.left.length)
+      parts.push(
+        <span key={`l-${s.sub}`} data-keys-left={s.sub}>
+          {he ? (s.left.length === 1 ? 'סולם חובה אחד ב־' : `${s.left.length} סולמות חובה ב־`) : `${s.left.length} required ${s.left.length === 1 ? 'key' : 'keys'} left in `}
+          {subName(s.sub)} (<KeyList keys={s.left} />)
+        </span>,
+      );
+    if (s.fading.length)
+      parts.push(
+        <span key={`f-${s.sub}`} data-keys-fading={s.sub}>
+          {he ? `${s.fading.length} ${s.fading.length === 1 ? 'דוהה' : 'דוהים'} ב־` : `${s.fading.length} fading in `}
+          {subName(s.sub)} (<KeyList keys={s.fading} />)
+        </span>,
+      );
+  }
+  if (!parts.length) return null;
+  return (
+    <span className="ar-keyline" data-keys-level={k.level}>
+      <LevelText k="keysLeftHead" lang={lang} vars={{ n: k.level }} />{' '}
+      {parts.map((p, i) => (
+        <span key={i}>
+          {i > 0 ? ', ' : ''}
+          {p}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Owner 2026-12-12: what is left for the next level, named exactly — a small mark and one short line, "Level 5:
+ * Arpeggios in G and D · Lines in F · +2 more", closest gap first, at most GAPS_SHOWN items. Each item opens that exact
+ * drill step in that key (`onOpen`, the app's existing drill-run path). Null when there is no key gap.
+ */
+export function NextGapsLine({ gaps, lang, onOpen }: { gaps: readonly KeyGap[]; lang: Lang; onOpen?: (t: GapTarget) => void }) {
+  if (!gaps.length) return null;
+  const he = lang === 'he';
+  const shown = gaps.slice(0, GAPS_SHOWN);
+  const lv = shown[0].level;
+  const rest = gaps.length - shown.length;
+  const item = (g: KeyGap) => {
+    const w = gapWords(g, he ? 'he' : 'en');
+    const keys = w.keys.map((k, i) => (
+      <span key={k}>
+        {i > 0 ? (i === w.keys.length - 1 ? (he ? ' ו' : ' and ') : ', ') : he ? '' : ' in '}
+        {he ? 'ב־' : ''}
+        <bdi dir="ltr">{k}</bdi>
+      </span>
+    ));
+    return (
+      <>
+        {w.sub}
+        {he ? ' ' : ''}
+        {keys}
+        {w.more > 0 && <bdi dir="ltr">{` +${w.more}`}</bdi>}
+        {g.level !== lv && (
+          <>
+            {' '}
+            <LevelText k="gapsAt" lang={lang} vars={{ n: g.level }} />
+          </>
+        )}
+      </>
+    );
+  };
+  return (
+    <span className="gap-line" data-gaps={gaps.length} data-gaps-level={lv} aria-label={gapsText(gaps, he ? 'he' : 'en')}>
+      <i className="gap-mark" aria-hidden="true" />
+      <span className="gap-tx">
+        <LevelText k="gapsHead" lang={lang} vars={{ n: lv }} />{' '}
+        {shown.map((g, i) => (
+          <span key={`${g.sub}-${g.minor}`}>
+            {i > 0 && ' · '}
+            {onOpen && g.target ? (
+              <button
+                type="button"
+                className="gap-item"
+                data-gap-target={`${g.target.levelId}@${g.target.key}${g.target.minor ? 'm' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onOpen(g.target!);
+                }}
+              >
+                {item(g)}
+              </button>
+            ) : (
+              <span className="gap-item">{item(g)}</span>
+            )}
+          </span>
+        ))}
+        {rest > 0 && (he ? ` · ועוד ${rest}` : ` · +${rest} more`)}
+      </span>
+    </span>
+  );
+}
+
+/** §4.5–§4.6 "Already done for Level 5: E, D♭" (only passes of that level's items count). Null when none. */
+export function KeysDoneLine({ k, lang }: { k: AreaKeys; lang: Lang }) {
+  const keys = [...new Map(k.done.flatMap((d) => d.keys.map((x) => [keyLabel(x.key), x.key] as const))).values()];
+  if (!keys.length) return null;
+  return (
+    <span className="ar-keydone" data-keys-done={k.level + 1}>
+      <LevelText k="keysDoneHead" lang={lang} vars={{ n: k.level + 1 }} />{' '}
+      <KeyList keys={keys} />
+    </span>
+  );
+}
+
 /** SPEC-AREA-MEASURE §3.3: the Technique sub-area that holds the rank back, before its count ("Independence: 2 of 3"). */
 export function SubName({ sub, lang }: { sub?: string; lang: Lang }) {
   const n = sub ? TECH_SUB_NAME[sub] : undefined;
@@ -78,6 +207,7 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
   const drawn = drawnOf(r.bar, r.level !== null && r.level >= r.top);
   const st = stateLine(r, lang);
   const left = r.bar ? Math.max(1, r.bar.need - r.bar.have) : 0;
+  const keyBar = !!r.bar?.missing.includes('key') && !!r.keys?.left.left;
   const facts = [r.played ? (he ? `${r.played} תרגילים` : `${r.played} ${r.played === 1 ? 'exercise' : 'exercises'}`) : '', r.passed ? (he ? `${r.passed} עברו` : `${r.passed} passed`) : ''].filter(Boolean);
   return (
     <li className="ar-row" data-area={r.area} data-area-level={r.level ?? ''} data-area-status={r.status}>
@@ -101,6 +231,11 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
           )}
           {st ? (
             <span className="ar-next">{st}</span>
+          ) : keyBar && r.keys ? (
+            // SPEC-PRACTICE-BY-SUBAREA §4.5: the bar waits for the level's keys, so the line names them (never "2 of 6 exercises")
+            <span className="ar-next">
+              <NextGapsLine gaps={keyGaps([r])} lang={lang} />
+            </span>
           ) : r.bar && r.level !== null ? (
             <span className="ar-next">
               {r.bar.have > 0 ? <LevelText k="nextLevel" lang={lang} vars={{ n: r.bar.next }} /> : <LevelText k={left === 1 ? 'nextLevelEx1' : 'nextLevelEx'} lang={lang} vars={{ n: r.bar.next, k: left }} />}
@@ -132,6 +267,8 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
           <span>{axisDef(r.course, r.area, lang)}</span>
           {facts.length > 0 && <span>{facts.join(' · ')}</span>}
           {r.provisional && r.level !== null && <LevelText k="provisional" lang={lang} />}
+          {r.keys && !keyBar && <KeysLeftLine k={r.keys} lang={lang} />}
+          {r.keys && <KeysDoneLine k={r.keys} lang={lang} />}
         </div>
       </details>
     </li>

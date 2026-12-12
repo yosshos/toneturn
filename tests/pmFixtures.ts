@@ -22,18 +22,22 @@ export function passItems(fam: string, lvN: number, keys: number, played = false
   return out;
 }
 
-/** A piano learner: Technique ranked (scales and arpeggios passed in 6 keys), Time and Harmony started. */
+/** A piano learner: Technique ranked (scales and arpeggios passed in every key and hand: since B7a, SPEC-PRACTICE-BY-SUBAREA Q13,
+ *  a level also needs one pass in every key of its key set, and 6 fifths-up keys miss F and the Level 2 minors), Time
+ *  and Harmony started. */
 // Content tiers (SPEC-AREA-MEASURE D5): scales-4/5/6 and arpeggios-4/5/7 are Level 2 material, so Technique's two
 // sub-areas Scales and Arpeggios each hold Level 2 (Technique = the 2nd best, §3.3), confirmed by a cold-takes round on
 // 2026-11-22 (3 exercises, 2 sub-areas, 2 keys, all clean).
+/** Every drill of the level (every key, every hand). */
+const ALL = 999;
 const COLD = (i: number, m: number) => ({ i, at: `2026-11-22T10:0${m}:00Z` });
 export const PIANO_ITEMS: Record<string, ItemState> = {
-  ...passItems('scales', 3, 6, false, COLD(0, 0)),
-  ...passItems('scales', 4, 6),
-  ...passItems('scales', 5, 6),
-  ...passItems('arpeggios', 3, 6, false, COLD(1, 1)),
-  ...passItems('arpeggios', 4, 6, false, COLD(2, 2)),
-  ...passItems('arpeggios', 6, 6),
+  ...passItems('scales', 3, ALL, false, COLD(0, 0)),
+  ...passItems('scales', 4, ALL),
+  ...passItems('scales', 5, ALL),
+  ...passItems('arpeggios', 3, ALL, false, COLD(1, 1)),
+  ...passItems('arpeggios', 4, ALL, false, COLD(2, 2)),
+  ...passItems('arpeggios', 6, ALL),
   ...passItems('cadences', 0, 4),
   ...passItems('k-rhythm', 0, 3),
 };

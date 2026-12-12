@@ -3,6 +3,7 @@
 // bands, tooltips, a table view, ▲/▼ never colour alone; time axes left → right in both languages,
 // numbers in LTR islands.
 
+import type { GapTarget } from '../engine/practice/keyGaps';
 import { useCourse } from './courseContext';
 import type { CourseId } from '../engine/courses';
 import { COURSE_SECTIONS } from '../engine/courseSections';
@@ -254,6 +255,8 @@ export interface ProgressTabsProps {
   momentum?: Momentum | null;
   /** The week's plan by area (WeekStrip), on Time under Where the minutes go. */
   plan?: ReactNode;
+  /** Owner 2026-12-12: a tap on a named next-level gap (Overview) opens that drill step in that key. */
+  onOpenGap?: (t: GapTarget) => void;
 }
 
 /** The over-time charts' names (PM §8.6, G2-i): a course section or an Ear area reads as its v7 area's English name
@@ -294,7 +297,7 @@ export function ProgressTabs(props: ProgressTabsProps) {
     <div className="progress-tabs k-progress" data-progress-tab={tab}>
       <Segmented role="tablist" idPrefix="ps" label={SX.progress[lang]} value={tab} options={TABS.map((x) => ({ id: x, label: SX.tabs[x][lang] }))} onChange={setTab} data-ps-tabs="1" />
       <div role="tabpanel" id={`ps-panel-${tab}`} aria-labelledby={`ps-tab-${tab}`} className="ps-panel">
-        {tab === 'overview' && <ProgressOverview lang={lang} progress={props.progress} promotion={props.promotion} next={props.next} links={props.links} extra={props.overview} settings={props.settings} streak={props.streak} onTab={setTab} />}
+        {tab === 'overview' && <ProgressOverview lang={lang} progress={props.progress} promotion={props.promotion} next={props.next} links={props.links} extra={props.overview} settings={props.settings} streak={props.streak} onTab={setTab} onOpenGap={props.onOpenGap} />}
         {tab === 'skills' && <SkillsTab lang={lang} progress={props.progress} course={courseId} map={props.map ?? props.children} settings={props.settings} />}
         {tab === 'time' && <ProgressTime t={props.t} lang={lang} progress={props.progress} settings={props.settings} momentum={props.momentum} plan={props.plan} onOpenSession={props.onOpenSession} />}
         {tab === 'badges' && props.badges}

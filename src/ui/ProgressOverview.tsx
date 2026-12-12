@@ -3,6 +3,8 @@
 // (progressTime.weekMinutes, the learner's own week, ledger + synced results), the same figures the session end and the
 // diary show. No "0" after real practice; an empty week is one line.
 
+import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
+import { NextGapsLine } from './AreaProgress';
 import { useMemo, type ReactNode } from 'react';
 import { useCourse } from './courseContext';
 import { useCourseView } from './courseProgress';
@@ -37,7 +39,7 @@ export function weekStartOfSettings(s: Pick<Settings, 'weekStart' | 'weekStartLo
 
 /** The level hero: the big number, the course and its exam hint, the ladder 0 … top, the way to the next level, and the
  *  promotion row when a level is ready. */
-function LevelHero({ lang, progress, promotion }: { lang: Lang; progress: Progress; promotion?: ReactNode }) {
+function LevelHero({ lang, progress, promotion, onOpenGap }: { lang: Lang; progress: Progress; promotion?: ReactNode; onOpenGap?: (t: GapTarget) => void }) {
   const { active: course } = useCourse();
   const view = useCourseView(course, progress);
   const c = courseOf(view.course);
@@ -45,6 +47,7 @@ function LevelHero({ lang, progress, promotion }: { lang: Lang; progress: Progre
   const shown = view.interim ? null : lv.level;
   const top = view.areas[0]?.top ?? 8;
   const bar = courseBarOf(view);
+  const gaps = useMemo(() => keyGaps(view.areas), [view]);
   return (
     <Card className="pv-hero" data-course-level={shown ?? ''} data-course-fallback={lv.fallback ?? ''}>
       <div className="pv-hero-top">
@@ -83,6 +86,12 @@ function LevelHero({ lang, progress, promotion }: { lang: Lang; progress: Progre
       {!view.interim && lv.fallback !== 'later' && bar && bar.have > 0 && (
         <p className="pv-why">
           <LevelText k="courseBar" lang={lang} vars={{ next: bar.next, have: bar.have, need: bar.need }} />
+        </p>
+      )}
+      {/* owner 2026-12-12: what is left for the next level, named exactly (sub-area, keys); a tap opens that drill */}
+      {!view.interim && gaps.length > 0 && (
+        <p className="pv-why pv-gaps">
+          <NextGapsLine gaps={gaps} lang={lang} onOpen={onOpenGap} />
         </p>
       )}
       {promotion && <div className="pv-ready">{promotion}</div>}
@@ -220,7 +229,7 @@ export function LastWeekSummary({ lang, progress, settings }: { lang: Lang; prog
   );
 }
 
-export function ProgressOverview({ lang, progress, promotion, next, links, extra, settings, streak, onTab }: { lang: Lang; progress: Progress; promotion?: ReactNode; next?: ReactNode; links?: ReactNode; extra?: ReactNode; settings?: Settings; streak?: number; onTab: (t: 'skills' | 'time') => void }) {
+export function ProgressOverview({ lang, progress, promotion, next, links, extra, settings, streak, onTab, onOpenGap }: { lang: Lang; progress: Progress; promotion?: ReactNode; next?: ReactNode; links?: ReactNode; extra?: ReactNode; settings?: Settings; streak?: number; onTab: (t: 'skills' | 'time') => void; onOpenGap?: (t: GapTarget) => void }) {
   const he = lang === 'he';
   return (
     <div className="ps-view pv-overview">
@@ -228,7 +237,7 @@ export function ProgressOverview({ lang, progress, promotion, next, links, extra
         <GroupLabel>
           <LevelText k="levelWord" lang={lang} />
         </GroupLabel>
-        <LevelHero lang={lang} progress={progress} promotion={promotion} />
+        <LevelHero lang={lang} progress={progress} promotion={promotion} onOpenGap={onOpenGap} />
         <GroupLabel>{he ? 'תחומים' : 'Areas'}</GroupLabel>
         <RadarCard lang={lang} progress={progress} onAll={() => onTab('skills')} />
         {next}

@@ -106,6 +106,11 @@ export const LEVEL_WORDS = {
   scaleTop: { en: 'Level {n} · the top of the scale', he: 'רמה {n} · ראש הסולם' },
   earReady: { en: 'Level {n} ready · a short check is next', he: 'רמה {n} מוכנה · בדיקה קצרה בהמשך' },
   noLevel: { en: 'No level yet', he: 'עוד אין רמה' },
+  // ---- SPEC-PRACTICE-BY-SUBAREA §4.5 (B7a): what is left for the next level, by sub-area and key
+  gapsHead: { en: 'Level {n}:', he: 'רמה {n}:' },
+  gapsAt: { en: '(Level {n})', he: '(רמה {n})' },
+  keysLeftHead: { en: 'Level {n} ready:', he: 'לרמה {n}:' },
+  keysDoneHead: { en: 'Already done for Level {n}:', he: 'כבר עשיתם לרמה {n}:' },
   areasEmpty: { en: 'After your first exercise, each area shows its level and the way to the next one here.', he: 'אחרי התרגיל הראשון יופיעו כאן הרמה והדרך לרמה הבאה בכל תחום.' },
   // ---- SPEC-DESIGN-PASS §5.4 / §5.8 (2026-12-08): the level hero, the area rows, the radar
   levelWord: { en: 'Level', he: 'רמה' },

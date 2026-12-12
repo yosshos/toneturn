@@ -66,6 +66,9 @@ export interface ColdRoundOpts {
   subOf?: (exerciseId: string) => string;
   needSubs?: readonly string[];
   sessions: readonly Session[];
+  /** SPEC-PRACTICE-BY-SUBAREA §4.3 (round composition): a take counts toward the tier-t round only in a key of its
+   *  sub-area's key set for t (practice/keyState.ts `roundKeyOk`); absent = any key. */
+  keyOk?: (exerciseId: string, t: number, key: number | null) => boolean;
 }
 
 /** §4 the cold-takes rounds for tier t after `after`: per session, the first takes of the first 3 qualifying exercises. */
@@ -73,6 +76,7 @@ export function coldTakeTries(takes: readonly ColdTake[], t: number, after: numb
   const bySess = new Map<number, ColdTake[]>();
   for (const x of takes) {
     if (!(x.at > after) || x.tier < t || (o.passed.get(x.exerciseId) ?? -1) < t) continue;
+    if (o.keyOk && !o.keyOk(x.exerciseId, t, x.key)) continue;
     const s = sessionIndex(o.sessions, x.at);
     (bySess.get(s) ?? bySess.set(s, []).get(s)!).push(x);
   }

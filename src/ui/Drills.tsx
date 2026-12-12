@@ -895,7 +895,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
 
   if (view.k === 'run')
     return (
-      <main className="drills-screen" data-drills="run">
+      <main className="drills-screen" data-drills="run" data-run-item={(runQueue[runIdx ?? view.i] ?? view.queue[view.i])?.itemId}>
         {head((view.coach ? (coachTitle ?? view.coach.title[lang]) : null) ?? runQueue[runIdx ?? view.i]?.title[lang] ?? view.queue[view.i]?.title[lang] ?? tx.title, () => (queue?.length || (startToday && view.today) || view.block ? onBack() : setView(view.from)))}
         {onFullPractice && !view.coach && (
           // SPEC-PATH-TODAY-PRACTICE §3.1: a technique step's full practice — the key page with this rung lit
