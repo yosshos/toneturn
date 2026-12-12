@@ -781,7 +781,7 @@
    "why": "block / target kind 'keys' (the key session), not the course"
   },
   {
-   "text": "if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst), keyRound: ds.keyRound });",
+   "text": "if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst), keyRound: ds.keyRound, keyLead: ds.keyLead });",
    "n": 1,
    "hits": 2,
    "check": "verbatim",
@@ -910,7 +910,7 @@
    "why": "drill origin 'keys' (the key session), not the course"
   },
   {
-   "text": "openDrillItem(q[0].itemId, 'keys');",
+   "text": "openDrillItem((g.hand ? q.find((d) => d.spec.hands === g.hand) : undefined)?.itemId ?? q[0].itemId, 'keys');",
    "n": 1,
    "hits": 0,
    "check": "not-course",

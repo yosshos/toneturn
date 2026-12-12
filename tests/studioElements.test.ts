@@ -10,7 +10,7 @@ describe('studio share card', () => {
     expect(svg.startsWith('<svg')).toBe(true);
     expect(svg).toContain(`viewBox="0 0 ${STUDIO_CARD.w} ${STUDIO_CARD.h}"`);
     expect(svg).toContain('החוש ה־7');
-    expect(svg).toContain('♩200 · 12 סולמות');
+    expect(svg.replace(/[⁦-⁩]/g, '')).toContain('♩200 · 12 סולמות'); // the tempo sits in an LTR isolate in Hebrew
     expect(svg).toContain('&lt;F&gt;'); // escaped
     expect(svg).toContain('tp-body'); // Toni is drawn in
     expect((svg.match(/<ellipse/g) ?? []).length).toBeGreaterThanOrEqual(8);

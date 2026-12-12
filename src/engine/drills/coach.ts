@@ -1958,9 +1958,11 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
 export const NO_TAKES_LINE: CoachLine = { en: 'Nothing played this time. The session picks up here next time.', he: 'הפעם לא נוגן כלום. בפעם הבאה ממשיכים מכאן.' };
 
 export function summary(fam0: FamilyDef, c: CoachState, last: T2): CoachLine {
-  if (!c.takes) return last.en.trim() ? { en: `${last.en.trim()} ${NO_TAKES_LINE.en}`, he: `${last.he.trim()} ${NO_TAKES_LINE.he}` } : NO_TAKES_LINE;
-  if (c.ks) return ksSummary(fam0, c, last);
+  if (!c.takes && !last.en.trim()) return NO_TAKES_LINE;
+  if (c.ks && c.takes) return ksSummary(fam0, c, last);
   const lv = levelOf(coachFamOf(fam0, c), c.steps[c.step]);
+  // only void takes (wrong exercise played, nothing counted): the diagnosis, then the place kept, no 0-of-0 count
+  if (!c.takes) return { he: `${last.he.trim()} זה הסשן. בפעם הבאה ממשיכים מ${lv.title.he}.`, en: `${last.en.trim()} That's the session. Next time from ${lv.title.en}.` };
   const up = c.promoted ? { he: ` עלית ${c.promoted === 1 ? 'שלב' : `${c.promoted} שלבים`}.`, en: ` ${c.promoted === 1 ? 'One step up' : `${c.promoted} steps up`}.` } : { he: '', en: '' };
   return {
     he: `${last.he} זה הסשן: ${c.clean} נקיים מתוך ${c.takes}.${up.he} בפעם הבאה ממשיכים מ${lv.title.he}.`,
