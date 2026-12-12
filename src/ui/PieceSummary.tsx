@@ -27,6 +27,8 @@ const T = {
   practise: { en: 'Practise these bars', he: 'לתרגל את התיבות האלה' },
   done: { en: 'Done', he: 'סיום' },
   carry: { en: 'Carry on', he: 'להמשיך' },
+  whole: { en: 'whole piece, of', he: 'כל היצירה, מתוך' },
+  wholeSame: { en: 'same as at the start', he: 'כמו בתחילת התרגול' },
 } as const;
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -130,9 +132,12 @@ export interface PieceSummaryProps {
   stale?: boolean;
   /** S-146: what the session books — XP and the day streak with today counted (absent: no line). */
   reward?: { xp: number; streak: number };
+  /** Owner 2026-12-12: the whole piece's clean tempo at the session's start and now, and its target (ui/pieceStage.ts);
+   *  present, its tile replaces the playable-share tile. */
+  whole?: { from: number | null; to: number; target: number } | null;
 }
 
-export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bars, onPractise, onDone, stale, reward }: PieceSummaryProps) {
+export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bars, onPractise, onDone, stale, reward, whole }: PieceSummaryProps) {
   const tempoTile = s.tempo ? (
       <Tile k="tempo" big={`♩ ${s.tempo.b}`} label={<Iso text={ltrRuns(bars(s.tempo.from, s.tempo.to))} />} sub={
           <>
@@ -150,8 +155,21 @@ export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bar
       />
     ) : null;
   const accTile = !s.tempo && s.accuracy?.rose ? <Tile k="accuracy" big={pct(s.accuracy.to)} label={T.accRep[lang]} sub={<>{T.was[lang]} <Num>{pct(s.accuracy.from)}</Num></>} /> : null;
-  const playTile =
-    s.playable.after > 0 ? (
+  const wholeTile = whole ? (
+    <Tile
+      k="whole"
+      big={whole.from !== null && whole.from !== whole.to ? `♩${whole.from} → ♩${whole.to}` : `♩${whole.to}`}
+      label={
+        <>
+          {T.whole[lang]} <Num>{`♩${whole.target}`}</Num>
+        </>
+      }
+      sub={whole.from === whole.to ? T.wholeSame[lang] : undefined}
+    />
+  ) : null;
+  const playTile = wholeTile
+    ? wholeTile
+    : s.playable.after > 0 ? (
       <Tile
         k="playable"
         big={pct(s.playable.after)}

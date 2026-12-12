@@ -7,6 +7,8 @@
 //   node, or "later in your path"), "why today", the main button by the way in, then only the actions this piece has.
 // On a wide screen the list and the piece sit side by side. One phone screen each, no emoji.
 
+import { RepertoireBar } from './LevelBarContexts';
+import { pieceNameOf } from './LevelBar';
 import { repGoalFor } from '../engine/repStyleGoal';
 import { TitleText } from './BidiText';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -292,16 +294,31 @@ export function RepertoireScreen(p: RepertoireProps) {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={he ? 'חיפוש יצירה' : 'Search a piece'} aria-label={he ? 'חיפוש יצירה' : 'Search a piece'} data-rep-search="1" />
       </label>
       {/* §6.1 the "Toward Level N" shelf, where learners look for it (owner 2026-12-09): the same card as the library's */}
+      {/* owner 2026-12-12 (docs/mock-level-progress.html): the Repertoire bar, 3 pieces per level, the nearly passed first;
+          the shelf card stays while a round waits and in courses without sub-area bars */}
       {!q.trim() && p.onClassical && p.onShelfPiece && (
-        <RepShelfTop
-          lang={lang}
+        <RepertoireBar
           course={course}
-          onOpenPiece={(libId, key) => void openShelfPiece(libId, key, lang).then((id) => id && p.onShelfPiece!(id))}
-          onFilter={() => {
+          lang={lang}
+          pieceName={(k) => pieceNameOf(k, lang)}
+          onPiece={(key) => {
+            if (key !== null) return void openShelfPiece(null, key, lang).then((id) => id && p.onShelfPiece!(id));
             const inst = pieceInstOfCourse(course);
             if (inst) libraryFillsView(inst);
             p.onClassical!();
           }}
+          fallback={
+            <RepShelfTop
+              lang={lang}
+              course={course}
+              onOpenPiece={(libId, key) => void openShelfPiece(libId, key, lang).then((id) => id && p.onShelfPiece!(id))}
+              onFilter={() => {
+                const inst = pieceInstOfCourse(course);
+                if (inst) libraryFillsView(inst);
+                p.onClassical!();
+              }}
+            />
+          }
         />
       )}
       {!q.trim() && tab !== 'mine' && (

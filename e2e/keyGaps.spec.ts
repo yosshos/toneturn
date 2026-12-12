@@ -51,15 +51,16 @@ for (const lang of ['en', 'he'] as const) {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/overview-${lang}.png`, fullPage: false });
     // the Skill map row of Technique carries the same line
     await page.locator('[data-pv-radar="keys"]').click();
-    const row = page.locator('[data-area-row="technique"], [data-area-row]').filter({ has: page.locator('.gap-line') }).first();
-    await expect(row.locator('.gap-line')).toBeVisible();
-    await expect(row.locator('.gap-line bdi')).toHaveText(['G', 'D']);
+    // owner 2026-12-12: the Skill map row is the level bar now — its one gap line names the same keys
+    const row = page.locator('[data-area-row="technique"]');
+    await expect(row.locator('.lb-gap')).toBeVisible();
+    await expect(row.locator('.lb-gap .lb-link').first().locator('.lb-keys')).toHaveText('G, D');
     if (SHOTS) {
       await row.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SHOTS}/skillmap-${lang}.png`, fullPage: false });
     }
     // one tap: that drill step in G major
-    const item = row.locator('.gap-item').first();
+    const item = row.locator('.lb-gap .lb-link').first();
     const target = (await item.getAttribute('data-gap-target'))!;
     expect(target).toMatch(/^arpeggios-\d+@7$/);
     await item.click();

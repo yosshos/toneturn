@@ -1,6 +1,7 @@
 // My pieces (SPEC-PIECE, phase B): bring a score (MusicXML or MIDI), set a target tempo, and the coach runs the
 // practice — chunk by chunk, tempo step by tempo step, joining as it goes. Pieces live on this device (IndexedDB).
 
+import { pieceStageOf, remainingText } from './pieceStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
 import { titleLen } from './titleFit';
@@ -59,6 +60,8 @@ import { LineIcon } from './LineIcon';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { performanceRuns, repStateOf } from '../engine/piece/repState';
+import { RepertoireBar } from './LevelBarContexts';
+import { pieceNameOf } from './LevelBar';
 import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
 import { timingOf } from '../engine/piece/teacherMarks';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
@@ -544,15 +547,32 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         <ReportButton />
       </header>
       {/* §6.1 the "Toward Level N" shelf where learners look for it (owner 2026-12-09); the library keeps the full one */}
+      {/* owner 2026-12-12 (docs/mock-level-progress.html): the Repertoire bar — 3 pieces per level, the nearly passed
+          first; a course without sub-area bars (or a round waiting) keeps the shelf card */}
       {courseOfInstrument(instId) && (
-        <RepShelfTop
-          lang={lang}
+        <RepertoireBar
           course={courseOfInstrument(instId)!}
-          onOpenPiece={(libId, key) => void openShelfPiece(libId, key, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined))}
-          onFilter={() => {
-            libraryFillsView(instId);
-            if (onLibrary) onLibrary();
+          lang={lang}
+          pieceName={(k) => pieceNameOf(k, lang, pieces ?? [])}
+          onPiece={(key) => {
+            if (key === null) {
+              libraryFillsView(instId);
+              if (onLibrary) onLibrary();
+              return;
+            }
+            void openShelfPiece(null, key, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined));
           }}
+          fallback={
+            <RepShelfTop
+              lang={lang}
+              course={courseOfInstrument(instId)!}
+              onOpenPiece={(libId, key) => void openShelfPiece(libId, key, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined))}
+              onFilter={() => {
+                libraryFillsView(instId);
+                if (onLibrary) onLibrary();
+              }}
+            />
+          }
         />
       )}
       <ContinueList rows={continuePieces((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
@@ -784,6 +804,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
    *  the repeats out). */
   const pFull = sp.piece;
   const lib = sp.libId ? libraryItem(sp.libId) : undefined;
+  // owner 2026-12-12: the piece's last stage (ui/pieceStage.ts; nothing until the coach's pieceStageSummary is merged) —
+  // its line on entry, and the whole-piece tempo tile at the exit (start → now / target)
+  const stageNow = pieceStageOf(sp);
+  const stageAtStart = useRef(stageNow);
   // the instrument adapter (piece/instrument.ts): input + grading, notation, its parts' names — the coach is shared
   const inst = pieceInstrument(sp.instrument ?? lib?.instrument);
   // 2026-12-08: the Balanced Piece Spiral schedules the plan (adopted as it is), at the learner's pace for pieces on this
@@ -1693,9 +1717,19 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           {task && !(task.from === 0 && task.to >= p.bars.length - 1) && <i className="pc-prog-now" style={{ left: `${((task.from / Math.max(1, p.bars.length)) * 100).toFixed(1)}%`, width: `${(((task.to - task.from + 1) / Math.max(1, p.bars.length)) * 100).toFixed(1)}%` }} />}
         </div>
       )}
+      {!summary && !running && stageNow && stageNow.tempo !== null && (
+        <p className="pc-stage-last field-hint" dir="auto" data-piece-last-stage={stageNow.stage}>
+          {he ? 'שלב אחרון: כל היצירה בטמפו, ' : 'Last stage: the whole piece to tempo, '}
+          <bdi dir="ltr">{`♩${stageNow.tempo}`}</bdi>
+          {he ? ' מתוך ' : ' of '}
+          <bdi dir="ltr">{`♩${stageNow.target}`}</bdi>
+          {remainingText(stageNow.remaining, lang) && <> · {remainingText(stageNow.remaining, lang)}</>}
+        </p>
+      )}
       {summary ? (
         // SPEC-SESSION-SUMMARY: the one summary, at the end of the session (or the last session, once, on opening)
         <PieceSummary
+          whole={!summary.stale && stageNow && stageNow.tempo !== null ? { from: stageAtStart.current?.tempo ?? null, to: stageNow.tempo, target: stageNow.target } : null}
           lang={lang}
           data={summary.data}
           words={summary.words}

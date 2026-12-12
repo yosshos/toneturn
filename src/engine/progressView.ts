@@ -49,6 +49,9 @@ import { patternIdOf } from './channelPlan';
 import { generate } from './drills/generate';
 import { subOf as pianoSubOf, type PianoSubId } from './subAreas';
 import { alreadyDoneNext, hasKeySets, keyGatedReady, keysLeft, roundKeyOk, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
+import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
+import { FIRST_TARGET } from './repLadder';
+import { REP_PREFIX } from './piece/repState';
 
 /** One sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes, high-water null (§3.3). The
  *  Technique sub-areas (courseAreas) and the piano sub-area level (subCore) both rank through it. */
@@ -127,6 +130,18 @@ export interface AreaRow extends AreaLevel {
   /** SPEC-PRACTICE-BY-SUBAREA §4.5–§4.6 (courses with key sets): the next level's keys still missing or fading in the
    *  area's key-based sub-areas, and the keys already passed with that level's next level's items. Absent when empty. */
   keys?: AreaKeys;
+  /** Owner 2026-12-12 (docs/mock-level-progress.html): the segmented bar to the next level — one segment per required
+   *  sub-area, one cell per key (practice/levelBar.ts). Courses with sub-area key sets (the piano); absent at the top. */
+  levelBar?: AreaBar;
+}
+
+/** The level bar of a row (courses with key sets only): to the waiting round's tier, else the shown level + 1. */
+function levelBarOf(course: CourseId, row: Pick<AreaRow, 'area' | 'level' | 'top' | 'status'>, waiting: number | null, learner: KeyLearner): AreaBar | undefined {
+  if (!hasKeySets(course) || row.status === 'not-measured' || (row.level !== null && row.level >= row.top)) return undefined;
+  const next = waiting ?? (row.level ?? -1) + 1;
+  if (next > 8) return undefined;
+  const b = areaBar({ area: row.area, level: row.level, next, learner, round: waiting !== null });
+  return b.segs.length ? b : undefined;
 }
 
 /** The key lines' data of an area row (practice/keyState.ts `keysLeft`, `alreadyDoneNext`). */
@@ -399,7 +414,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }).length;
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
-    return { ...row, status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}) };
+    const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}) };
   });
 }
 
@@ -503,7 +519,8 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
   const keys = hasKeySets(course) ? areaKeys(axis.id, pr.waiting ?? (core.rank ?? -1) + 1, { passes: all, now: src.now ?? Date.now() }) : undefined;
-  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}) };
+  const levelBar = levelBarOf(course, row, pr.waiting, { passes: all, now: src.now ?? Date.now() });
+  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}) };
 }
 
 /** The course's practice takes (every item's take log, else its last take; every piece take of the course's instrument):
@@ -649,7 +666,15 @@ function repertoireRow(course: CourseId, axis: AxisDef, src: ProgressSources, gi
     refresh: st.filter((s) => s.state === 'refresh').length,
     bestLearning: learningPieces.length ? { key: learningPieces[0].key, u: Math.round(learningPieces[0].state.bestU * 100) / 100 } : null,
   };
-  return { ...row, def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: meas.core.rankHW, passes: inp.measured, ...(inp.teacher ? { shown: meas.row.level } : {}) }, waiting: 0, rep, ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
+  // owner 2026-12-12: three pieces per level (ABRSM's three list pieces), the nearly passed first
+  const exTier = new Map(inp.exercises.map((e) => [e.id, e.tier]));
+  // the level it leads to is the shelf's (repLadder.ts shelfOf): the round's, else the bar's next, else Level 1 at the start
+  const repNext = pr.waiting ?? row.bar?.next ?? (row.level === null ? FIRST_TARGET : row.level + 1);
+  const levelBar =
+    hasKeySets(course) && !(row.level !== null && row.level >= row.top) && repNext <= 8
+      ? repertoireBar({ level: row.level, next: repNext, passes: all, round: pr.waiting !== null, learning: inp.pieces.filter((p) => p.state.state === 'learning').map((p) => ({ key: p.key, u: p.state.bestU, tier: exTier.get(REP_PREFIX + p.key) ?? null })) })
+      : undefined;
+  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: meas.core.rankHW, passes: inp.measured, ...(inp.teacher ? { shown: meas.row.level } : {}) }, waiting: 0, rep, ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

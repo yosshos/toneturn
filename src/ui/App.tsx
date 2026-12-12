@@ -6,6 +6,7 @@ import { TodayAssigned } from './TodayCards';
 import { TodayRefreshCard } from './RepShelf';
 import { readingRoundDrills } from '../engine/progressView';
 import type { GapTarget } from '../engine/practice/keyGaps';
+import { setGapOpener } from './gapOpen';
 import { drillMinorOf } from '../engine/drills/ladder';
 import { pieceInstOfCourse } from '../engine/registry';
 import { setReadRound } from './repRound';
@@ -5055,9 +5056,17 @@ export function App() {
       q = [];
     }
     if (!q.length) return go('drills');
+    // a gap tapped inside Drills (the level bar on a coach's intro): the screen mounts again on the new run
+    if (route === 'drills') {
+      setDrillsFamily(null);
+      setDrillsKey(null);
+      setDrillsNonce((n) => n + 1);
+    }
     openDrillItem(q[0].itemId, 'keys');
   };
-  const actOnPlateau = (f: PlateauFinding, from: 'diary' | 'keys') => {
+  // the level bars inside Drills and the piece coach take the same route (ui/gapOpen.ts hands it on)
+  setGapOpener(openGap);
+  const actOnPlateau =(f: PlateauFinding, from: 'diary' | 'keys') => {
     recordPlateauTry({ id: f.scope === 'skill' ? `skill:${f.id}` : f.id, how: f.how, base: f.now });
     const st = f.scope === 'item' ? progress.drillItems?.[f.id] : undefined;
     if (!st) return go('workout');
