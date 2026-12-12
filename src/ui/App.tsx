@@ -5066,7 +5066,7 @@ export function App() {
   };
   // the level bars inside Drills and the piece coach take the same route (ui/gapOpen.ts hands it on)
   setGapOpener(openGap);
-  const actOnPlateau =(f: PlateauFinding, from: 'diary' | 'keys') => {
+  const actOnPlateau = (f: PlateauFinding, from: 'diary' | 'keys') => {
     recordPlateauTry({ id: f.scope === 'skill' ? `skill:${f.id}` : f.id, how: f.how, base: f.now });
     const st = f.scope === 'item' ? progress.drillItems?.[f.id] : undefined;
     if (!st) return go('workout');

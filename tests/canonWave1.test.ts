@@ -16,6 +16,7 @@ import { topRungs, openUntil } from '../src/engine/drills/topLadder';
 import { edgesInto, pickMatches } from '../src/engine/offer/graph';
 import { contentTier } from '../src/engine/contentTier';
 import type { LevelDef } from '../src/engine/drills/generate';
+import { expectGateFloor } from './helpers/subGateFloor';
 
 const fams = families('piano');
 type Row = 'major' | 'minor';
@@ -82,11 +83,11 @@ describe('Harris 3rds and triads (owner 2026-12-07): skip one step of the 8-note
 });
 
 describe('every wired rung: at its tier, on its rows, closed where it ends', () => {
-  it('present from its home tier, absent the tier below, gone past its end', () => {
+  it('present from its home tier (and the gate stretch below it), absent below that, gone past its end', () => {
     for (const [rid, rows, min, until] of WIRED)
       for (const g of rows) {
-        expect(at(0, g, min, rid).length, `${rid} ${g} T${min}`).toBe(1);
-        if (min > 0) expect(at(0, g, min - 1, rid).length, `${rid} ${g} below T${min}`).toBe(0);
+        // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): present from the sub-area gate's reach (home − 1, the stretch), absent below
+        expectGateFloor(at, g, min, rid);
         if (until !== undefined && until < 8) expect(at(0, g, until + 1, rid).length, `${rid} ${g} past T${until}`).toBe(0);
         else expect(at(0, g, 8, rid).length, `${rid} ${g} T8`).toBe(1);
       }
@@ -248,16 +249,15 @@ describe('code review 2026-12-07', () => {
 });
 
 describe('the session does not bloat', () => {
-  it('per block the picks stay within the slots (E: 1, K: 1, A: 1) at T4 and T8, major and minor', () => {
+  // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): no block quotas any more — one candidate per sub-area (the spine aside), so the
+  // new rungs never add picks: at most one per sub-area, and the session's candidates stay bounded by the sub-areas
+  it('per sub-area the picks stay within one candidate (the spine aside) at T4 and T8, major and minor', () => {
     for (const g of ['major', 'minor'] as Row[])
       for (const t of [4, 8]) {
         const p = keyLadderPicks(fams, 2, g, t, {}, { now: '2026-12-07T10:00:00Z' })!;
         const by: Record<string, number> = {};
-        for (const x of p.chosenR) {
-          const b = x.rung.mode ? 'M' : x.rung.block;
-          by[b] = (by[b] ?? 0) + 1;
-        }
-        for (const b of ['E', 'K', 'A']) expect(by[b] ?? 0, `${g} T${t} ${b}`).toBeLessThanOrEqual(1);
+        for (const x of p.chosenR) if (!(x.rung.block === 'S' && !x.rung.mode)) by[x.sub] = (by[x.sub] ?? 0) + 1;
+        for (const [sub, n] of Object.entries(by)) expect(n, `${g} T${t} ${sub}`).toBe(1);
         expect(p.chosenR.length, `${g} T${t}`).toBeLessThanOrEqual(25);
       }
   });

@@ -4,7 +4,7 @@
 //   • Stored: only `keyRound[<inst>:<key>] = startedAt` (DrillSettings.keyRound, synced with the drills settings), so a
 //     reload or another device never loses the round. Everything else is derived from the items' take logs.
 //   • A visit = VISIT_TAKES takes of the sub-area's items in the key since the round started, or an acquisition
-//     (ACQUIRE_CLEAN clean takes); a single take fills nothing.
+//     (ACQUIRE_CLEAN clean takes of one item); a single take fills nothing.
 //   • The round closes when every open key-based sub-area has a visit, or after ROUND_MAX_SESSIONS sessions in the key
 //     (the missing sub-areas are dropped and named: a content gap to log). A stale round (ROUND_STALE_MS without a
 //     session in the key: a forgetting signal, so days are allowed) restarts. A closed or stale round restarts at the
@@ -83,7 +83,9 @@ function stateSince(start: number, subs: readonly RoundSub[], items: Record<stri
       const ts = takeTimes(items[id]).filter((t) => t >= start);
       takes += ts.length;
       all.push(...ts);
-      clean += cleanTimes(items[id]).filter((t) => t >= start).length;
+      // an acquisition is one item's (ACQUIRE_CLEAN clean takes of the same exercise, spiral.ts): two single passes on
+      // two items (licks met once as a variation on another visit) are no visit (§3.4: a single take fills nothing)
+      clean = Math.max(clean, cleanTimes(items[id]).filter((t) => t >= start).length);
     }
     if (takes >= VISIT_TAKES || clean >= ACQUIRE_CLEAN) visited.push(s.sub);
   }

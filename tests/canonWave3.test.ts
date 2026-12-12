@@ -15,6 +15,7 @@ import { edgesInto } from '../src/engine/offer/graph';
 import { contentTier } from '../src/engine/contentTier';
 import { areaOf } from '../src/engine/drills/ladderAreas';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
+import { expectGateFloor } from './helpers/subGateFloor';
 
 const fams = families('piano');
 const cad = fams.find((f) => f.id === 'cadences')!;
@@ -219,8 +220,8 @@ describe('the wiring: rows, tiers, edges', () => {
   it('each rung at its home tier on its rows, absent below, open as declared', () => {
     for (const [rid, rows, min, until] of WIRED)
       for (const g of rows) {
-        expect(at(0, g, min, rid).length, `${rid} ${g} T${min}`).toBe(1);
-        if (min > 0) expect(at(0, g, min - 1, rid).length, `${rid} ${g} below`).toBe(0);
+        // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): present from the sub-area gate's reach (home − 1, the stretch), absent below
+        expectGateFloor(at, g, min, rid);
         expect(at(0, g, 8, rid).length, `${rid} ${g} T8`).toBe(until === undefined ? 1 : 0);
       }
     for (const [rid, rows, min] of WIRED) for (const g of (['major', 'minor'] as Row[]).filter((x) => !rows.includes(x))) expect(at(0, g, min, rid).length, `${rid} ${g}`).toBe(0);

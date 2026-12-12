@@ -62,3 +62,5 @@ import './progress-levels.css';
 import './skeleton.css';
 // Report a problem (the sheet and its edge tab; ReportProblem.tsx)
 import './report.css';
+// the level-progress bars (LevelBar.tsx: Drills, the piece coach, session exit, Progress)
+import './level-bar.css';

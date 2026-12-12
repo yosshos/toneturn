@@ -15,6 +15,7 @@ import type { Lick } from '../licks';
 import { lickGroup, lickRungLevel } from './lickRungs';
 import { canOffer, offerSpecs, stamping, type OfferLearner } from '../offer/gate';
 import { closedIndexOf, hasEdgesInto, pickMatches } from '../offer/graph';
+import { SUB_SPEC_ROWS } from '../offer/subSpecs';
 import { styleOfLevel, type StyleId } from '../styles';
 import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
@@ -447,10 +448,27 @@ export function styleRungs(fams: FamilyDef[], tier: number, focus?: StyleFocus, 
       by.set(st, [...(by.get(st) ?? []), { f, l }]);
     }
   const out: LadderRung[] = [];
-  for (const [st, xs] of by)
-    for (const { f, l } of xs.sort((a, b) => a.l.level - b.l.level).slice(-STYLE_RUNGS_PER_STYLE))
-      out.push({ fam: f.id, id: l.id, min: styleRungTier(l), block: 'H', style: st, ...(focus ? { tier: styleTier(focus, st) } : {}) });
+  for (const [st, xs] of by) {
+    const sorted = xs.sort((a, b) => a.l.level - b.l.level);
+    const top = sorted.slice(-STYLE_RUNGS_PER_STYLE);
+    // B3 (the sub-area gate admits by level only): when every level at the top of the window waits on the plain ii–V–I
+    // (all its specs substitution charts, offer/subSpecs), the style also keeps its highest level that does not — so a
+    // learner without the ii–V–I yet still plays the style in the key (a focus style never vanishes from block H)
+    if (o.admit && top.every(({ l }) => subGated(l))) {
+      const open = sorted.filter(({ l }) => !subGated(l)).at(-1);
+      if (open) top.unshift(open);
+    }
+    for (const { f, l } of top) out.push({ fam: f.id, id: l.id, min: styleRungTier(l), block: 'H', style: st, ...(focus ? { tier: styleTier(focus, st) } : {}) });
+  }
   return out;
+}
+
+/** The (level, spec kind, option) keys of the substitution specs that wait on the plain ii–V–I (offer/subSpecs). */
+let SUB_KEYS: Set<string> | null = null;
+/** Does every spec of the level wait on the plain ii–V–I (a substitution chart)? */
+function subGated(l: LevelDef): boolean {
+  SUB_KEYS ??= new Set(SUB_SPEC_ROWS.map(([lv, kind, opt]) => `${lv}|${kind}|${opt ?? 0}`));
+  return l.specs.length > 0 && l.specs.every((sp) => SUB_KEYS!.has(`${l.id}|${String((sp as { kind: string }).kind)}|${(sp as { option?: number }).option ?? 0}`));
 }
 
 /** The instruments with a per-key ladder (drums have no keys: their 70/30 is technique / grooves, fills, trading). */
@@ -706,7 +724,11 @@ export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | und
   if (!w) return -1;
   const lvl = rungLevelOf(r);
   const until = openUntil(r);
-  const ok = lvl <= (r.jazz && !jazz ? g : w.hi) && (until === undefined || g <= until);
+  // no stretch (open at the gate itself): the later rungs (the Aeolian, melodic minor, the modes: owner, a beginner never
+  // gets melodic minor or the modes, the Aeolian from its own level, a focus never opens them earlier) and the spine (the
+  // harmonised 3rds / triads / 7ths, §3.3 "stays a special case": it is in every session, so never above the level)
+  const atGate = (r.jazz && !jazz) || !!r.mode || r.block === 'S';
+  const ok = lvl <= (atGate ? g : w.hi) && (until === undefined || g <= until);
   return ok ? g : -1;
 }
 
@@ -1241,7 +1263,11 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   // at its target in this key below its sub-area's gate − 2 is not reviewed any more (unless nothing else is left)
   const piano = inst === 'piano';
   const fresh = all.filter((b) => !justPassed(b.lvl, items, day) && !(piano && b.sc.s === 2 && belowReview(b.rung, tier, opts.gates, opts.focus)));
-  const ranked = (fresh.length ? fresh : all).sort((a, b) => a.sc.s - b.sc.s || tierRank(a.rung) - tierRank(b.rung) || a.wk - b.wk || a.sc.share - b.sc.share || a.sc.last.localeCompare(b.sc.last) || a.i - b.i);
+  // block G, the player's lick pool (SPEC-DAILY-WORKOUT §6, language in the key): at equal need the player's own
+  // chosen licks go before the catalogue's licks of Improvisation · vocabulary (one candidate per sub-area, B3), so the
+  // pool never starves behind the k-keylick ladder
+  const poolRank = (r: LadderRung) => (r.block === 'G' ? 0 : 1);
+  const ranked = (fresh.length ? fresh : all).sort((a, b) => a.sc.s - b.sc.s || tierRank(a.rung) - tierRank(b.rung) || poolRank(a.rung) - poolRank(b.rung) || a.wk - b.wk || a.sc.share - b.sc.share || a.sc.last.localeCompare(b.sc.last) || a.i - b.i);
   const bySub = new Map<string, typeof ranked>();
   for (const x of ranked) if (!spine(x.rung)) bySub.set(x.sub, [...(bySub.get(x.sub) ?? []), x]);
   const picked: typeof ranked = ranked.filter((x) => spine(x.rung));
@@ -1253,8 +1279,10 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
     if (pool[1]) second.push(pool[1].x);
   }
   const strip = ({ i, rung, lvl, sub }: KeyPick): KeyPick => ({ i, rung, lvl, sub });
-  // the neediest sub-areas first when the caller cuts (`rungs`), then back in teaching order
-  const byNeed = picked.map((x) => ({ x, r: ranked.indexOf(x) })).sort((a, b) => a.r - b.r).map((y) => y.x);
+  // the neediest sub-areas first when the caller cuts (`rungs`), then back in teaching order; §3 enforced across the
+  // sub-areas too: a candidate whose sub-area owes more week visits than days are left goes before the rest (late in the
+  // week a short rung takes the slot over a rung already visited twice — no open rung unvisited all week)
+  const byNeed = picked.map((x) => ({ x, r: ranked.indexOf(x), u: urgent(x) })).sort((a, b) => a.u - b.u || a.r - b.r).map((y) => y.x);
   const chosenR = byNeed.slice(0, opts.rungs ?? 99).sort((a, b) => a.i - b.i).map(strip);
   // B3: each sub-area's next candidate, for a session longer than one visit per sub-area (SPEC-KEY-SESSION-2 B1)
   const more = opts.rungs !== undefined ? [] : second.sort((a, b) => a.i - b.i).map(strip);

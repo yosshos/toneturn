@@ -17,6 +17,7 @@ import { contentTier } from '../src/engine/contentTier';
 import { areaOf } from '../src/engine/drills/ladderAreas';
 import type { DrillSpec } from '../src/engine/drills/types';
 import type { LevelDef } from '../src/engine/drills/generate';
+import { expectGateFloor } from './helpers/subGateFloor';
 
 const fams = families('piano');
 const sharm = fams.find((f) => f.id === 'k-sharm')!;
@@ -265,8 +266,8 @@ describe('the wiring: tiers, rows, edges', () => {
   it('each rung at its home tier on its rows, absent below, open for good', () => {
     for (const [rid, rows, min] of WIRED)
       for (const g of rows) {
-        expect(at(0, g, min, rid).length, `${rid} ${g} T${min}`).toBe(1);
-        expect(at(0, g, min - 1, rid).length, `${rid} ${g} below`).toBe(0);
+        // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): present from the sub-area gate's reach (home − 1, the stretch), absent below
+        expectGateFloor(at, g, min, rid);
         expect(at(0, g, 8, rid).length, `${rid} ${g} T8`).toBe(1);
       }
     for (const [rid, rows] of WIRED) for (const g of (['major', 'minor'] as Row[]).filter((x) => !rows.includes(x))) expect(at(0, g, 8, rid).length, `${rid} ${g}`).toBe(0);
@@ -344,7 +345,7 @@ describe('Harris oblique motion on the minor rows; oblique motion over a held ba
   const optsOf = (b: { lvl: LevelDef }) => b.lvl.specs.map((s) => (s as { option?: number }).option ?? 0);
   it('the minor rows carry the minor 6th-diminished borrowing options only, from their tier, in all 12 keys', () => {
     for (const [id, t, os] of MINOR_BW) {
-      expect(at(0, 'minor', t - 1, id).length, `${id} below`).toBe(0);
+      expectGateFloor(at, 'minor', t, id);
       for (let root = 0; root < 12; root++) {
         const b = at(root, 'minor', t, id);
         expect(b.length, `${id} ${root}`).toBe(1);
@@ -370,7 +371,7 @@ describe('Harris oblique motion on the minor rows; oblique motion over a held ba
     expect(topRungs('piano').some((r) => r.id === 'k-sharm-14' && r.tag === 'harris' && r.min <= 6 && openUntil(r) === undefined)).toBe(true);
   });
   it('k-sixdim-3 sits at T6 on the major rows only, in all 12 keys, waiting for k-sharm-19 or k-sixdim-1', () => {
-    expect(at(0, 'major', 5, 'k-sixdim-3').length).toBe(0);
+    expectGateFloor(at, 'major', 6, 'k-sixdim-3');
     expect(at(0, 'minor', 8, 'k-sixdim-3').length).toBe(0);
     for (let root = 0; root < 12; root++) {
       const b = at(root, 'major', 6, 'k-sixdim-3')[0];
@@ -390,16 +391,15 @@ describe('Harris oblique motion on the minor rows; oblique motion over a held ba
 });
 
 describe('the session does not bloat', () => {
-  it('per block the picks stay within the slots (E: 1, K: 1, A: 1) at T3–T8, major and minor', () => {
+  // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): no block quotas any more — one candidate per sub-area (the spine aside), so the
+  // new rungs never add picks: at most one per sub-area, and the session's candidates stay bounded by the sub-areas
+  it('per sub-area the picks stay within one candidate (the spine aside) at T3–T8, major and minor', () => {
     for (const g of ['major', 'minor'] as Row[])
       for (const t of [3, 5, 6, 8]) {
         const p = keyLadderPicks(fams, 2, g, t, {}, { now: '2026-12-07T10:00:00Z' })!;
         const by: Record<string, number> = {};
-        for (const x of p.chosenR) {
-          const b = x.rung.mode ? 'M' : x.rung.block;
-          by[b] = (by[b] ?? 0) + 1;
-        }
-        for (const b of ['E', 'K', 'A']) expect(by[b] ?? 0, `${g} T${t} ${b}`).toBeLessThanOrEqual(1);
+        for (const x of p.chosenR) if (!(x.rung.block === 'S' && !x.rung.mode)) by[x.sub] = (by[x.sub] ?? 0) + 1;
+        for (const [sub, n] of Object.entries(by)) expect(n, `${g} T${t} ${sub}`).toBe(1);
         expect(p.chosenR.length, `${g} T${t}`).toBeLessThanOrEqual(25);
       }
   });

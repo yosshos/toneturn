@@ -58,8 +58,14 @@ export function subWindow(sub: PianoSubId, gate: number, focus?: FocusLike): Sub
   return { lo: gate - GATE_REVIEW, hi };
 }
 
-/** A rung's level for the gate: its content tier, never below its own min. */
-export function rungLevelOf(r: { id: string; min: number }): number {
+/**
+ * A rung's level for the gate: its content tier, never below its own min. A later rung's view (the Aeolian, melodic
+ * minor, a mode: `mode`) is its own min — the view is another scale than the level's own, placed by SPEC-SCALE-SWITCHING's
+ * rung tables (LATER_MINS); the level's content tier does not describe it (the mode licks k-keylick-16…20 have only a
+ * derived T8 from their path rating, which would shut the Aeolian / mode lick cells below Level 8).
+ */
+export function rungLevelOf(r: { id: string; min: number; mode?: string }): number {
+  if (r.mode) return r.min;
   const ct = contentTier(r.id);
   return Math.max(r.min, ct ?? r.min);
 }

@@ -15,6 +15,7 @@ import { edgesInto } from '../src/engine/offer/graph';
 import { contentTier } from '../src/engine/contentTier';
 import { rubatoStage } from '../src/engine/drills/rubato';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
+import { expectGateFloor } from './helpers/subGateFloor';
 
 const fams = families('piano');
 const arps = fams.find((f) => f.id === 'arpeggios')!;
@@ -221,8 +222,8 @@ describe('the wiring: rows, tiers, nps rungs, edges', () => {
   it('each rung at its home tier on its rows, absent below, open as declared; each row its own spec, all 12 keys', () => {
     for (const [rid, rows, min, until] of WIRED)
       for (const g of rows) {
-        expect(at(0, g, min, rid).length, `${rid} ${g} T${min}`).toBe(1);
-        expect(at(0, g, min - 1, rid).length, `${rid} ${g} below`).toBe(0);
+        // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): present from the sub-area gate's reach (home − 1, the stretch), absent below
+        expectGateFloor(at, g, min, rid);
         expect(at(0, g, 8, rid).length, `${rid} ${g} T8`).toBe(until === 8 ? 1 : 0);
         for (let root = 0; root < 12; root++) {
           const b = at(root, g, min, rid)[0];

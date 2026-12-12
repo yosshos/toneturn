@@ -23,6 +23,7 @@ import { keyLabel, sameKey, type KeyRef } from '../engine/practice/keySets';
 import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
 import { courseOf } from '../engine/courses';
 import { AxisName } from './AxisName';
+import { Icon } from './icons';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
 import { courseBarOf } from './AreaProgress';
@@ -388,9 +389,7 @@ export function ByAreaRows({ rows, lang, since, defaultOpen = false }: { rows: r
           {open ? (he ? 'הקרוב ביותר קודם' : 'closest first') : he ? <><bdi>{list.length}</bdi> תחומים בסשן הזה</> : `${list.length} ${list.length === 1 ? 'area' : 'areas'} in this session`}
         </small>
         <span className="lb-chv" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d={open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
-          </svg>
+          <Icon k={open ? 'up' : 'down'} size={18} />
         </span>
       </button>
       {open && (

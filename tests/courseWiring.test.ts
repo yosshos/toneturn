@@ -677,7 +677,14 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 /** Reviewed raises above the base ceilings (empty: none). */
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'nullishDefault', file: 'ui/Drills.tsx', to: 29, why: "B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gates and key round exist for the piano only (STEP_SUB is the piano's map); the week key's prefer reads ds.instrument ?? 'piano' like the lines around it" },
+  { ratchet: 'courseCompare', file: 'engine/progressView.ts', to: 3, why: "B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gates and key round exist for the piano only (STEP_SUB is the piano's map); per-sub levels on the keys course's area rows only" },
+  { ratchet: 'instCompare', file: 'engine/drills/keyIndex.ts', to: 17, why: "B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gates and key round exist for the piano only (STEP_SUB is the piano's map); openKeyRungs / keyLadderPicks gate by sub-area on the piano, guitar and bass keep the rung tier" },
+  { ratchet: 'instCompare', file: 'engine/drills/stages.ts', to: 6, why: "B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gates and key round exist for the piano only (STEP_SUB is the piano's map); the key session's scale area and Scales gate on the piano" },
+  { ratchet: 'instCompare', file: 'ui/Drills.tsx', to: 40, why: "B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gates and key round exist for the piano only (STEP_SUB is the piano's map); the matrix options pass the piano's gates with its licks" },
+  { ratchet: 'instCompare', file: 'ui/todayTech.ts', to: 14, why: "B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gates and key round exist for the piano only (STEP_SUB is the piano's map); today's matrix passes the piano's gates and its required-keys preference" },
+];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];

@@ -1541,7 +1541,10 @@ export class Bps {
     // F2 (owner 2026-12-12): every part open — the visit stops at the whole run's check tempo (the learner's chosen bars
     // climb as asked)
     const chk = v.why === 'chosen' ? null : this.checkFor(v.from, v.to);
-    if (chk !== null) bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm, chk));
+    // (a ceiling on the climb, never a step down: a visit holding on "almost" keeps its ask until the HOLDS_BACK-th in a
+    // row — the one hold rule; the run's tempo dipping on that "almost" must not pull the passage under it)
+    const held = (v.holds ?? 0) > 0 && (v.holds ?? 0) < FRUSTRATION.list.holdsBack && v.missBpm !== undefined ? v.missBpm : 0;
+    if (chk !== null) bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm, Math.max(chk, held)));
     return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why };
   }
 

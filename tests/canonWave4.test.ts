@@ -16,6 +16,7 @@ import { topRungs, openUntil } from '../src/engine/drills/topLadder';
 import { edgesInto } from '../src/engine/offer/graph';
 import { contentTier } from '../src/engine/contentTier';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
+import { expectGateFloor } from './helpers/subGateFloor';
 
 const fams = families('piano');
 const cl = fams.find((f) => f.id === 'k-cadlib')!;
@@ -150,8 +151,8 @@ describe('the wiring: rows, tiers, edges', () => {
     for (const id of NEW) {
       const min = tierOf(id);
       for (const g of ['major', 'minor'] as Row[]) {
-        expect(at(0, g, min, id).length, `${id} ${g} T${min}`).toBe(1);
-        expect(at(0, g, min - 1, id).length, `${id} ${g} below`).toBe(0);
+        // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): present from the sub-area gate's reach (home − 1, the stretch), absent below
+        expectGateFloor(at, g, min, id);
         expect(at(0, g, 8, id).length, `${id} ${g} T8`).toBe(1);
         for (let root = 0; root < 12; root++) expect(at(root, g, min, id)[0].lvl.specs.every((s) => isMinorSpec(s) === (g === 'minor')), `${id} ${g} ${root}`).toBe(true);
       }

@@ -3,6 +3,7 @@ import { families, specDrills } from '../src/engine/drills/plan';
 import { drillKeyOf, newItem as blank } from '../src/engine/drills/ladder';
 import { FAMILY_FACETS, keyFacet, type FacetGroup } from '../src/engine/drills/keyFacet';
 import type { Drill, ItemState } from '../src/engine/drills/types';
+import { STEP_SUB } from '../src/engine/subAreas';
 
 /** Every drill of piano, guitar and bass in one key (C, or the level's first key). */
 function allAt(key = 0): Drill[] {
@@ -123,8 +124,9 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     // beyond the spine: contrary motion or balance, and Hanon / hand independence in the key
     expect(ids.some((i) => /^(scales-4|scales-11|control-8)$/.test(i))).toBe(true);
     expect(ids.filter((i) => /^(fingers|k-indep|k-keyx|advanced)-/.test(i)).length).toBe(2);
-    // the owner's approach licks come after the shapes they lead into
-    expect(ids.filter((i) => i.startsWith('k-keylick-')).length).toBe(2);
+    // the owner's approach licks come after the shapes they lead into (SPEC-PRACTICE-BY-SUBAREA §3.3: one candidate per
+    // sub-area — Improvisation · vocabulary gives one lick a session)
+    expect(ids.filter((i) => i.startsWith('k-keylick-')).length).toBe(1);
     expect(ids.findIndex((i) => i.startsWith('k-keylick-'))).toBeGreaterThan(ids.indexOf('k-sharm-11'));
     expect(new Set(ids).size).toBe(ids.length);
     // all in D — the one later rung a session (phase 7: the Aeolian, from D major's 6th degree) on B, with D major's signature
@@ -148,13 +150,16 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     const { itemTargetBpm } = await import('../src/engine/drills/plan');
     const base = keyLadder(families('piano'), 2, 'major', 4)!;
     // (AUDIT-KEY-SESSION-FLOW #5: in a fresh key the harmony slot opens on the plain ii–V–I)
-    const first = base.levels.find((l) => /k-sharm-(5|9|13)$|k-cadlib-27$/.test(l.id))!;
+    expect(base.levels.map((l) => l.id)).toContain('key-2-k-cadlib-27');
+    // SPEC-PRACTICE-BY-SUBAREA §3.3: one candidate per sub-area, the neediest in it — the harmonised form of Harmony ·
+    // building (beyond the spine) played clean at its target in D gives way to another form of the same sub-area
+    const first = base.levels.find((l) => /k-sharm-(5|9|13|15|43|47)$/.test(l.id) && STEP_SUB[l.id.replace(/^key-2-/, '')] === 'build')!;
     // the first harmonised form is played clean at its target in D: the next session picks another form
     const items: Record<string, ItemState> = {};
     for (let k = 0; k < first.specs.length; k++) for (const d of specDrills(first, k, 'fifths-up')) items[d.itemId] = { ...blank(d), takes: 4, cleanBpm: itemTargetBpm(d), last: '2026-11-20' };
     const next = keyLadder(families('piano'), 2, 'major', 4, items)!.levels.map((l) => l.id);
     expect(next).not.toContain(first.id);
-    expect(next.some((i) => /k-sharm-(5|9|13|43|45)$|k-cadlib-[1-6]$/.test(i))).toBe(true);
+    expect(next.some((i) => i !== first.id && /k-sharm-(9|13|15|43|47)$/.test(i))).toBe(true);
     // a minor key ladder stays in harmonic minor and has its own spine
     // (Level 4: the minor 7ths on every degree, k-sharm-12, moved there with the major ones — CALIBRATION-PIANO-GRADES §5.2)
     const am = keyLadder(families('piano'), 9, 'minor', 4)!.levels.map((l) => l.id);
