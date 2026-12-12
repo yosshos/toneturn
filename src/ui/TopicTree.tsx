@@ -25,14 +25,14 @@ export const treeText = (n: T2, lang: Lang): string => (lang === 'he' ? isoRuns(
 export const isoRuns = (he: string): string =>
   he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*)*/g, (m) => (/[A-Za-z]/.test(m) ? `${FSI}${m}${PDI}` : m));
 
-/** "L4–L8" / "דרגה 4–8"; beyond Level 8 reads "L8+" (SPEC §2.1). */
+/** "L4–L8" / "רמה 4–8"; beyond Level 8 reads "L8+" (SPEC §2.1). */
 export function levelRange(lo: number | null, hi: number | null, lang: Lang): ReactNode {
   if (lo === null || hi === null) return null;
   const n = (x: number) => (x >= BEYOND ? '8+' : String(x));
   const span = lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
   return lang === 'he' ? (
     <>
-      {'דרגה '}
+      {'רמה '}
       <bdi dir="ltr">{span}</bdi>
     </>
   ) : (
@@ -40,11 +40,11 @@ export function levelRange(lo: number | null, hi: number | null, lang: Lang): Re
   );
 }
 
-/** A step's level for the step list: "Level 4" / "דרגה 4"; beyond Level 8 → "L8+". */
+/** A step's level for the step list: "Level 4" / "רמה 4"; beyond Level 8 → "L8+". */
 export function stepLevel(level: number | null, lang: Lang): ReactNode {
   if (level === null) return null;
   if (level >= BEYOND) return <bdi dir="ltr">L8+</bdi>;
-  return lang === 'he' ? `דרגה ${level}` : `Level ${level}`;
+  return lang === 'he' ? `רמה ${level}` : `Level ${level}`;
 }
 
 export function keysLabel(keys: number | 'free', lang: Lang): string {
@@ -65,7 +65,7 @@ export type TreeMark = 'range' | 'above' | 'beyond';
 export function Tag({ k, lang }: { k: 'above' | 'beyond'; lang: Lang }) {
   return (
     <span className={`tt-tag ${k === 'above' ? 'tt-tag-above' : 'tt-tag-beyond'}`} data-tree-tag={k}>
-      {k === 'above' ? (lang === 'he' ? 'מעל הדרגה שלך' : 'above your level') : <bdi dir="ltr">L8+</bdi>}
+      {k === 'above' ? (lang === 'he' ? 'מעל הרמה שלך' : 'above your level') : <bdi dir="ltr">L8+</bdi>}
     </span>
   );
 }
@@ -83,7 +83,7 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
           <dt>
             <span className="lvl">{levelRange(2, 6, lang)}</span>
           </dt>
-          <dd>{he ? 'טווח הדרגות שהשלבים של התרגיל מכסים (כאן מדרגה 2 עד דרגה 6).' : "The levels the exercise's steps cover (here Level 2 to Level 6)."}</dd>
+          <dd>{he ? 'טווח הרמות שהשלבים של התרגיל מכסים (כאן מרמה 2 עד רמה 6).' : "The levels the exercise's steps cover (here Level 2 to Level 6)."}</dd>
         </div>
       )}
       {marks.has('above') && (
@@ -91,7 +91,7 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
           <dt>
             <Tag k="above" lang={lang} />
           </dt>
-          <dd>{he ? 'יותר מדרגה אחת מעל הדרגה שלך. פתוח תמיד, שום דבר לא נעול.' : 'More than one level above yours. Open any time; nothing is locked.'}</dd>
+          <dd>{he ? 'יותר מרמה אחת מעל הרמה שלך. פתוח תמיד, שום דבר לא נעול.' : 'More than one level above yours. Open any time; nothing is locked.'}</dd>
         </div>
       )}
       {marks.has('beyond') && (
@@ -99,7 +99,7 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
           <dt>
             <Tag k="beyond" lang={lang} />
           </dt>
-          <dd>{he ? 'מעבר לדרגה 8: העמקה. אף פעם לא נדרש לעלייה בדרגה.' : 'Beyond Level 8: extra depth. Never needed to move up a level.'}</dd>
+          <dd>{he ? 'מעבר לרמה 8: העמקה. אף פעם לא נדרש לעלייה ברמה.' : 'Beyond Level 8: extra depth. Never needed to move up a level.'}</dd>
         </div>
       )}
       </dl>
@@ -112,7 +112,7 @@ const EXTRA: Record<TreeExtra, { name: T2; hint: T2 }> = {
   phrases: { name: { en: 'My phrases', he: 'הפראזות שלי' }, hint: { en: 'What you captured in Encore, in every key', he: 'מה שתפסת בהדרן, בכל הסולמות' } },
   studio: { name: { en: 'Over a band', he: 'עם להקה' }, hint: { en: 'Phrasing, vary it, trading fours, over the band', he: 'פרייזינג, וריאציות וחילופי ארבע, עם הלהקה' } },
   // B5 (the improvisation ladder engine) adds the row; until then the source never lists it
-  stages: { name: { en: 'Improvisation stages', he: 'שלבי אלתור' }, hint: { en: 'Level by level', he: 'דרגה אחר דרגה' } },
+  stages: { name: { en: 'Improvisation stages', he: 'שלבי אלתור' }, hint: { en: 'Level by level', he: 'רמה אחר רמה' } },
 };
 
 export interface TopicTreeProps {
