@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.203.0',
+    date: '2026-12-12',
+    en: ['Piece coach: once every bar is in, it says so and the whole piece climbs to tempo; strong passages no longer race ahead, and each switch to a slower whole run is explained', 'Piece coach: the first whole run of a session is a warm-up, then straight back to your last clean tempo', 'By key now covers every sub-area of your level in the key within 3 to 4 sessions, required keys first', 'Level bars on Drills, the piece coach, session exits and Progress show exactly what is left for the next level, with a pace line', 'Faster drill and library screens'],
+    he: ['מאמן היצירות: כשכל התיבות בפנים הוא אומר את זה, וכל היצירה עולה לטמפו; קטעים חזקים לא טסים קדימה, וכל מעבר להרצה איטית יותר מוסבר', 'מאמן היצירות: ההרצה המלאה הראשונה בסשן היא חימום, ואז ישר לטמפו הנקי האחרון', 'By key מכסה עכשיו כל תת־תחום ברמה שלכם בסולם תוך 3 עד 4 סשנים, הסולמות הנדרשים קודם', 'פסי רמה בתרגילים, במאמן היצירות, בסיום סשן ובהתקדמות מראים בדיוק מה נשאר לרמה הבאה, עם שורת קצב', 'מסכי התרגילים והספרייה מהירים יותר'],
+  },
+  {
     version: '0.202.0',
     date: '2026-12-12',
     en: ['By topic is now a clear tree: area, then sub-area, then exercises named by what they train, with a legend', 'Each level now asks for its keys: you are ready only after one pass in every key of the set of that level, and the promotion round picks the keys you passed longest ago', 'A short line on Overview and the Skill map names exactly what is left for the next level, and one tap opens that drill', 'The first scales and finger drills aim at the speed of your level; play faster and the tempo keeps rising, and it counts toward the next level', 'Licks moved into Improvisation; the Play button fits small phones; Level is called רמה in Hebrew'],
