@@ -14,7 +14,7 @@ import { lineLicksSteps } from '../engine/licks';
 import { focusOf } from '../engine/styleFocus';
 import { courseOfInstrument } from '../engine/channelPlan';
 import { drumMicOf } from '../engine/drumKit';
-import { coreTierJob, matrixInst, matrixTierOf, priorTier } from './todayTech';
+import { coreTierJob, matrixInst, matrixTierOf, pianoGatesOf, priorTier } from './todayTech';
 import { drillSettingsOf } from './drillSettings';
 import { drillAreaOf, drillAreaOrder } from './drillAreas';
 import { runSliced, type IdleJob, type Step } from './idleWork';
@@ -53,7 +53,7 @@ export function* drillWarmSteps(settings: Settings, items: Record<string, ItemSt
     yield* lineLicksSteps();
     yield () => void (licks = lickPool(items, settings.lickBook));
   }
-  yield* matrixShapeSteps(families(mi), tier, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
+  yield* matrixShapeSteps(families(mi), tier, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks, gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
 }
 
 /**

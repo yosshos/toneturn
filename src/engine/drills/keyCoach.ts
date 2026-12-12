@@ -29,6 +29,7 @@ import { drillKnobs } from '../mastery/learnerRate';
 import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
+import { KEY_ROUND_BONUS } from '../practice/keyRound';
 import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
 /**
@@ -718,7 +719,10 @@ function slotOk(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>)
     const v = Number(id);
     if (v === closingV || ks.finished.includes(v) || (gated && isHarm(fam, v))) return false;
     // the session's element cap: a new element only while fewer than the cap were played
-    if (ks.cap !== undefined && !ks.visited.includes(v) && ks.visited.filter((x) => x !== closingV && x !== ks.warmV).length >= ks.cap) return false;
+    // (SPEC-KEY-SESSION-2 B1: once every element played is finished or done in the spiral, the session fills its length
+    // with the next one)
+    const played = ks.visited.filter((x) => x !== closingV && x !== ks.warmV);
+    if (ks.cap !== undefined && !ks.visited.includes(v) && played.length >= ks.cap && played.some((x) => !ks.finished.includes(x) && !ks.spiral?.slots.find((y) => y.id === String(x))?.done)) return false;
     const idx = visitSteps(fam, v);
     if (!idx.length) return false;
     return inf(fam.levels[idx[0]]).code === 'run' || idx.some((i) => playable(fam, c, fam.levels[i], items));
@@ -837,7 +841,16 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     if (!idx.length || c.ks!.finished.includes(v)) return false;
     return inf(fam.levels[idx[0]]).code === 'run' || idx.some((i) => playable(fam, c, fam.levels[i], items));
   };
-  const cands: SelectCand[] = info.map((x) => ({ id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}) }));
+  // SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the key round's coverage term (a key-based sub-area not yet visited in this
+  // key's round) and one slot per sub-area while others can fill the set; the harmonised spine stays outside the groups
+  const areaOf = (v: number) => {
+    const s = inf(fam.levels[visitSteps(fam, v)[0]]);
+    return { area: s.what === 'thirds' || s.what === 'triads' || s.what === 'sevenths' ? undefined : s.area, due: !!s.roundDue };
+  };
+  const cands: SelectCand[] = info.map((x) => {
+    const a = areaOf(x.v);
+    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(a.due ? { bonus: KEY_ROUND_BONUS, cover: true } : {}), ...(a.area ? { group: a.area } : {}) };
+  });
   const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax);
   const warm = scale && !r.set.includes(scale.id) ? scale.id : null;
   // the scale always opens the session: chosen, it leads the set; else it warms up first
@@ -1258,7 +1271,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
   const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil }, edge: { ...(ks0.chal.edge ?? {}) }, recent: [...(ks0.chal.recent ?? [])] } } : {}) };
-  const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed && !take.challenge ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars, take.nps ?? m.nps) } : {}) };
+  // (SPEC-PRACTICE-LOOP I18: the variation takes since the last plain take count in the challenge's streak and slump)
+  for (const v of c0.vary?.chal ?? []) if (ks.chal) {
+    ks.chal.recent = [...(ks.chal.recent ?? []), v.clean].slice(-10);
+    if (!v.clean && v.rung) ks.chal.tidy[v.rung] = 0;
+  }
+  const c: CoachState = { ...c0, ks, takes: c0.takes + 1, ...(c0.vary?.chal ? { vary: { ...c0.vary, chal: undefined } } : {}), clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed && !take.challenge ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars, take.nps ?? m.nps) } : {}) };
   // the item's miss memory (KsState.missAt): a timed take not clean holds every later ask of the item at or under it; a
   // clean take clears it (the raw verdict: a held "almost" or a held miss is not clean either)
   if (gTimed && (take.nps ?? m.nps) > 0 && !take.challenge) {
@@ -1514,6 +1532,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     return true;
   };
 
+  // (I18: a hands-separately or probe take is a timed take of the session too — the challenge's streak and slump read it)
+  if ((sepTake || ks.probe) && take.stage !== 'free' && ks.chal && !ks.chal.pending) {
+    ks.chal.recent = [...(ks.chal.recent ?? []), clean].slice(-10);
+    if (!clean) ks.chal.tidy[s.rung] = 0;
+  }
   if (sepTake) {
     // hands separately at the lowest tempo: right, then left, then together again
     ks.sep.shift();

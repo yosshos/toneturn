@@ -31,6 +31,12 @@ export interface SelectCand {
   must?: boolean;
   /** Extra need the caller adds (a carried spot, the at-the-goal penalty, the key of the week). */
   bonus?: number;
+  /** SPEC-PRACTICE-BY-SUBAREA §3.3 (5): the candidate's sub-area — no two from one group in the set while other groups
+   *  can fill it (the free slots then go by need as before). Absent = no group. */
+  group?: string;
+  /** §3.4 the key round's coverage term: a sub-area the round still owes — its first visit in this key is not held back
+   *  first among the free slots, before the review (the skill is the learner's level; only the key is new). */
+  cover?: boolean;
 }
 
 /** SPEC-KEY-SESSION §3: every open element at least twice a week. */
@@ -84,15 +90,23 @@ export function pickSet(cands: SelectCand[], slots: number, today: string, newMa
   const ranked = ready.map((c) => ({ c, n: needOf(c, today) + (c.bonus ?? 0) })).sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order);
   const set: SelectCand[] = [];
   let fresh = 0;
+  // §3.4: once the key has review material, a sub-area the round owes may be the set's second new element
+  // (a set of 3 or more: a beginner's 2-element set keeps its one new element)
+  const played = slots >= 3 && ranked.some((x) => !!x.c.last);
   for (const { c } of ranked) {
     if (set.length >= Math.max(1, slots)) break;
     const isNew = !c.last;
-    if (isNew && !c.must && fresh >= newMax) continue;
+    if (isNew && !c.must && fresh >= newMax + (c.cover && played ? 1 : 0)) continue;
+    if (c.group && !c.must && set.some((x) => x.group === c.group)) continue;
     if (isNew) fresh++;
     set.push(c);
   }
-  // slots still free: a played element first (review), a second new one only when nothing else is left
-  for (const { c } of [...ranked.filter((x) => !!x.c.last), ...ranked.filter((x) => !x.c.last)]) {
+  // slots still free: a played element first (review), a second new one only when nothing else is left (another group
+  // first, then any)
+  const others = (xs: typeof ranked) => [...xs.filter((x) => !x.c.group || !set.some((y) => y.group === x.c.group)), ...xs.filter((x) => x.c.group && set.some((y) => y.group === x.c.group))];
+  // (§3.4: a sub-area the key round still owes comes before the review — its first visit in this key; a fresh set is
+  // all new anyway)
+  for (const { c } of [...ranked.filter((x) => !x.c.last && x.c.cover), ...others(ranked.filter((x) => !!x.c.last)), ...ranked.filter((x) => !x.c.last && !x.c.cover)]) {
     if (set.length >= Math.max(1, slots)) break;
     if (!set.includes(c)) set.push(c);
   }

@@ -52,7 +52,7 @@ import {
   type StyleGroup,
 } from '../engine/dailyAllocation';
 import { weekStartOn } from '../engine/datedLog';
-import { matrixInst, matrixTierOf, dayKeyIfKept } from './todayTech';
+import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
 import { homeAxisOf } from '../engine/daHome';
 import { closedIndexOf, pickMatches } from '../engine/offer/graph';
 import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
@@ -337,7 +337,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   const tier = matrixTierOf(c.s, c.ds, c.items, startsOfCtx(c));
   const jazz = jazzFirst({ focus });
   const licks = inst === 'piano' ? lickPool(c.items, c.s.lickBook) : [];
-  const cells = keyMatrix(fams, tier, c.items, { jazz: c.ds.emphasis === 'jazz', day: c.day, instrument: inst, ...(inst === 'piano' ? { licks } : {}), focus });
+  const cells = keyMatrix(fams, tier, c.items, { jazz: c.ds.emphasis === 'jazz', day: c.day, instrument: inst, ...(inst === 'piano' ? { licks, gates: pianoGatesOf(c.s, c.ds, c.items, startsOfCtx(c)) } : {}), focus });
   const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
   const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape });
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });

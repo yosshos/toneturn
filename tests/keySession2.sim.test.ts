@@ -416,14 +416,19 @@ describe('key session 2: third review (2026-11-25)', () => {
 
   it('a step back that fails again is the limit; no more than six takes on one step', () => {
     const lim: Player = (t) => (t.stage === 'free' || (t.nps ?? 0) <= 1.6 + 1e-6 ? 'tight' : (t.nps ?? 0) <= 1.68 ? 'almost' : 'miss');
-    const { rows } = run({ tier: 0, player: lim });
+    // (B3: the session's visit 2 is the key round's slot — a key-based sub-area, here the ostinato — where the cadences-1
+    // run's long climb met the step back before; the next day's session plays on to the limit)
+    const one = run({ tier: 0, player: lim });
+    const two = run({ tier: 0, player: lim, items: one.items, now: T0 + 86_400_000 });
+    for (const { rows } of [one, two]) {
     let same = 1;
     for (let i = 1; i < rows.length; i++) {
       // the same item (a rotating rung meets each of its voicings once at the comfort tempo: different items)
       same = rows[i].item === rows[i - 1].item && rows[i].bpm === rows[i - 1].bpm ? same + 1 : 1;
       expect(same, `#${rows[i].n}`).toBeLessThanOrEqual(6);
     }
-    expect(rows.some((r) => /best for now/.test(r.line))).toBe(true);
+    }
+    expect([...one.rows, ...two.rows].some((r) => /best for now/.test(r.line))).toBe(true);
   });
 
   it('a missed thirds probe starts B-1 at no more than 0.9 × the probe (and 1.0 nps)', () => {

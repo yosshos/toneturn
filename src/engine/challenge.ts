@@ -288,6 +288,9 @@ export function chalDue(ch: ChalCount, o: ChalDueIn): boolean {
   }
   if (o.coldPending) return no('cold');
   if (o.tidy < 2) return no('streak');
+  // (I18: the streak is the session's last two timed takes too — a rung's own streak can span another visit's misses)
+  const last2 = (o.recent ?? []).slice(-2);
+  if (last2.length === 2 && !(last2[0] && last2[1])) return no('streak');
   if (o.takes - ch.lastAt < CHAL_GAP) return no('gap');
   if (o.fails >= CHAL_FAILS) return no('fails');
   const el = (o.now - o.startedAt) / 60_000;

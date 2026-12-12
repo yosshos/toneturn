@@ -31,6 +31,7 @@ import type { WayIn } from './practiceRoutes';
 import type { FocusTarget } from '../engine/workout2';
 import { StageName } from './StageName';
 import { KeysProjection } from './ExtraCharts';
+import { keySubGates } from './courseProgress';
 
 type Lang = 'he' | 'en';
 export type PracticeView = 'topic' | 'key';
@@ -314,11 +315,11 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
   const inst = ds.instrument ?? 'piano';
   const li = inst === 'piano' || inst === 'guitar' || inst === 'bass' ? inst : null;
   const lTier = tier >= 0 ? tier : prior ?? (advanced ? 2 : 0);
-  const lOpts = { jazz: ds.emphasis === 'jazz', instrument: li ?? undefined, ...(li === 'piano' ? { licks } : {}), ...(styleFocus ? { focus: styleFocus } : {}) };
+  const lOpts = { jazz: ds.emphasis === 'jazz', instrument: li ?? undefined, ...(li === 'piano' ? { licks, gates: keySubGates(items, prior ?? null) } : {}), ...(styleFocus ? { focus: styleFocus } : {}), keyRound: ds.keyRound };
   const ladder = li ? keyLadder(familiesOf(li), root, g, lTier, items, lOpts) : null;
   const focus = ladder ? ladderFocus(ladder, items) : null;
   // SPEC-KEY-SESSION §1c / §2: the ceilings for now in this key (where the coach's limit rule stopped a rung's climb)
-  const ceilings = li && (g === 'major' || g === 'minor') ? keyCeilings(familiesOf(li), root, g, tier >= 0 ? tier : advanced ? 2 : 0, items, { jazz: ds.emphasis === 'jazz', instrument: li, ...(styleFocus ? { focus: styleFocus } : {}) }) : [];
+  const ceilings = li && (g === 'major' || g === 'minor') ? keyCeilings(familiesOf(li), root, g, tier >= 0 ? tier : advanced ? 2 : 0, items, { jazz: ds.emphasis === 'jazz', instrument: li, ...(li === 'piano' ? { gates: keySubGates(items, prior ?? null) } : {}), ...(styleFocus ? { focus: styleFocus } : {}) }) : [];
   const mk = matrix?.byKey.find((k) => k.root === root && k.group === g);
   // Owner 2026-12-05: a key just picked → its page's main button has the focus (Enter / Space starts it; it is at the top)
   const pageRef = useRef<HTMLDivElement | null>(null);

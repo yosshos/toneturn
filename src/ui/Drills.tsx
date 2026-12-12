@@ -228,11 +228,11 @@ import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type Matrix
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { startBpm } from '../engine/drills/achievement';
 import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, slowerOffer, type MissGrade, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
-import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
+import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, pianoGatesOf, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
-import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
-import { stampKeyRotLast } from '../storage/keyRotLast';
-import { drillInst } from '../engine/drills/tierBounds';
+import { keySessionLadder, subDrill } from '../engine/drills/stages';
+import { withKeyRound } from '../engine/practice/keyRound';
+import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, stageView, startLine } from '../engine/drills/keyCoach';
 import { nextTail, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
@@ -694,7 +694,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
   // Phase 2: the hub's "part of today's workout" shows today's cells too — built a moment after the hub paints (planReady)
   // the matrix's options (block G (phase 4): the lick pool's licks are rungs of every key, piano)
   const matrixMi = matrixInst(ds.instrument);
-  const matrixOptsOf = () => (matrixMi ? { jazz: ds.emphasis === 'jazz', instrument: matrixMi, ...(matrixMi === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) } : null);
+  const matrixOptsOf = () => (matrixMi ? { jazz: ds.emphasis === 'jazz', instrument: matrixMi, ...(matrixMi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) } : null);
   const onHub = view.k === 'hub';
   useEffect(() => {
     // Drills perf (cold open): after the hub paints, between frames: the tier (the core levels, read level by level),
@@ -796,7 +796,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
     const mi = ri === 'piano' || ri === 'guitar' || ri === 'bass' ? ri : null;
     try {
       if (kind === 'fam') return familiesOf(ds.instrument ?? 'piano').find((f) => f.id === a) ?? null;
-      if (kind === 'key' && mi && (a === 'major' || a === 'minor')) return keySessionLadder(familiesOf(mi), Number(b), a, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
+      if (kind === 'key' && mi && (a === 'major' || a === 'minor')) return keySessionLadder(familiesOf(mi), Number(b), a, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound });
       if (kind === 'today' && today) {
         const v = todayView(todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day }), { k: 'hub' });
         return v && v.k === 'run' ? (v.coach ?? null) : null;
@@ -834,6 +834,16 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
     </header>
   );
   const setDs = (p: Partial<DrillSettings>) => onSettings({ drills: { ...ds, ...p } });
+  // SPEC-PRACTICE-BY-SUBAREA §3.4 (B3): a key session that opens a new key round stores the round's start in the drills
+  // settings (synced: a reload or another device keeps the round). A resumed run never moves a newer start back.
+  const runRound = view.k === 'run' ? view.coach?.keyRound : undefined;
+  useEffect(() => {
+    if (!runRound?.fresh) return;
+    const cur = ds.keyRound?.[runRound.key];
+    if (cur !== undefined && cur >= runRound.start) return;
+    setDs({ keyRound: withKeyRound(ds.keyRound, runRound) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runRound?.key, runRound?.start, runRound?.fresh]);
   // Owner 2026-12-10 (jump between axes): a By key session (rk key:…) offers its exercise in all 12 keys (By topic, that
   // key first); a By topic run (rk fam:…) offers more in its key (that key's By key session). Not on today's walk, a
   // block or a teacher's run. The run left is saved where it stopped; the new one carries a "Back to …" chip.
@@ -879,7 +889,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           if (!t) return;
           const root = ((drillKeyOf(t.drill) % 12) + 12) % 12;
           const g: FacetGroup = drillMinorOf(t.drill) ? 'minor' : 'major';
-          const lad = keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
+          const lad = keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound });
           if (!lad) return;
           setView({ k: 'run', queue: [], i: 0, from: left.from, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}`, back: back({ en: `Back to ${fam.title.en}`, he: `חזרה ל${isoLatin(fam.title.he)}` }) });
         },
@@ -1179,7 +1189,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       keyGrid={
         keyIdx ? (general: React.ReactNode) => <KeyGrid matrix={keyMatrixSum} today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
           const mi = matrixInst(ds.instrument);
-          const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) }) : null;
+          const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound }) : null;
           setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: keySession(keyIdx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0), i: 0, from: { k: 'hub' } });
         }} weekResumable={(root, g) => hasCoachRun(`key:${inst}:${g}:${root}`)} todayResumable={hasCoachRun(`today:${inst}`)} onToday={() => {
           // BUILD-PLAN phase 2: the same cells as today's workout technique block (one plan), resumed where it stopped;
@@ -1235,7 +1245,7 @@ const lsSet = (k: string, v: string) => {
  */
 function weekKey(idx: KeyIndex, g: FacetGroup, items: Record<string, ItemState>, ds: DrillSettings, cells?: MatrixCell[]): number | null {
   const order = keysInOrder(ds.keyOrder, g === 'minor');
-  return keptWeekKey(g, ds.instrument ?? 'piano', () => (cells && (g === 'major' || g === 'minor') ? weekKeyFromMatrix(cells, g, order) : pickWeekKey(idx, g, items, order, Date.now(), (d) => gateDrills([d], 'today.week', ds.instrument ?? 'piano', items).length > 0)));
+  return keptWeekKey(g, ds.instrument ?? 'piano', () => (cells && (g === 'major' || g === 'minor') ? weekKeyFromMatrix(cells, g, order, (ds.instrument ?? 'piano') === 'piano' ? keyPreferOf(items, g === 'minor') : undefined) : pickWeekKey(idx, g, items, order, Date.now(), (d) => gateDrills([d], 'today.week', ds.instrument ?? 'piano', items).length > 0)));
 }
 /** "C major" / "C minor" / "C: melodic & harmonic minor modes" / "C: symmetric". */
 function keyPageTitle(root: number, g: FacetGroup, lang: Lang): string {
@@ -2533,13 +2543,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const [live, setLive] = useState<LiveTake | null>(null);
   // Slice 5: the count-in is running (the first head pulses); slice 8: the improvised notes heard (note-role dots).
   const [counting, setCounting] = useState(false);
-  // SPEC-SCALE-SWITCHING §6.1 the rotation's write rule: the start of the visit-2 take (its count-in) stamps the day's
-  // block, only if no block carries today's stamp (storage/keyRotLast.ts); a rebuild then finds the same block
-  useEffect(() => {
-    const rot = counting && coach ? cTake?.level.stage?.rot : undefined;
-    if (rot && cTake) stampKeyRotLast(drillInst(cTake.drill), rot, dayNo(Date.now()));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [counting]);
   const [heard, setHeard] = useState<{ beat: number; midi: number }[] | null>(null);
   // Slice 5, take overlay: the previous take of the same item; "Last take" draws its ticks faded under this one's.
   const lastTake = useRef<{ id: string; m: TakeMetrics } | null>(null);

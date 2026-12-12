@@ -132,20 +132,21 @@ describe('the new levels: 12 keys, rubato first then the tempo ladder, a perfect
 
 describe('wired into the ladder of every key (piano, guitar, bass)', () => {
   const ids = (inst: LadderInst, g: 'major' | 'minor', tier: number, jazz = false) => openKeyRungs(families(inst), 5, g, tier, { jazz, instrument: inst }).built.map((b) => rungIdOf(b.rung));
-  it('piano major: B4 at T3, B2 at T4, B5 at T5; Hanon 17 / 18 at T5 / T6; two voices in one hand from T2', () => {
+  // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): a piano step opens one level under its own (gate + 1, the stretch)
+  it('piano major: B4 at T3, B2 at T4, B5 at T5; Hanon 17 / 18 at T5 / T6; two voices in one hand from T2 (each one level early: the stretch)', () => {
     expect(ids('piano', 'major', 2)).toEqual(expect.arrayContaining(['k-indep-3']));
-    expect(ids('piano', 'major', 2)).not.toContain('k-sharm-45');
-    expect(ids('piano', 'major', 3)).toContain('k-sharm-45');
-    expect(ids('piano', 'major', 3)).not.toContain('k-sharm-43');
-    expect(ids('piano', 'major', 4)).toEqual(expect.arrayContaining(['k-sharm-43', 'k-sharm-45']));
+    expect(ids('piano', 'major', 1)).not.toContain('k-sharm-45');
+    expect(ids('piano', 'major', 2)).toContain('k-sharm-45');
+    expect(ids('piano', 'major', 2)).not.toContain('k-sharm-43');
+    expect(ids('piano', 'major', 3)).toEqual(expect.arrayContaining(['k-sharm-43', 'k-sharm-45']));
     expect(ids('piano', 'major', 5)).toEqual(expect.arrayContaining(['k-sharm-47', 'fingers-17']));
-    expect(ids('piano', 'major', 5)).not.toContain('fingers-18');
-    expect(ids('piano', 'major', 6)).toContain('fingers-18');
+    expect(ids('piano', 'major', 4)).not.toContain('fingers-18');
+    expect(ids('piano', 'major', 5)).toContain('fingers-18');
     expect(ids('piano', 'minor', 5)).toEqual(expect.arrayContaining(['k-sharm-44', 'k-sharm-46', 'k-sharm-48']));
   });
   it('minor rows: held notes, two voices in one hand, a touch per hand, one hand loud — in the harmonic minor of the key', () => {
     expect(ids('piano', 'minor', 1)).toContain('k-indep-9');
-    expect(ids('piano', 'minor', 1)).not.toContain('k-indep-10');
+    expect(ids('piano', 'minor', 0)).not.toContain('k-indep-10');
     expect(ids('piano', 'minor', 2)).toEqual(expect.arrayContaining(['k-indep-9', 'k-indep-10']));
     expect(ids('piano', 'minor', 3)).toEqual(expect.arrayContaining(['k-indep-9', 'k-indep-10', 'k-indep-11', 'k-indep-12']));
     expect(ids('piano', 'minor', 3).filter((i) => /^k-indep-[1-8]$/.test(i))).toEqual([]);
@@ -177,7 +178,7 @@ describe('wired into the ladder of every key (piano, guitar, bass)', () => {
     expect(generate({ family: 'k-indep', kind: 'ind-hold', key: 0, hands: 'R', option: 0 } as DrillSpec).itemId).toBe('k-indep:ind-hold:0:R:op0');
   });
   it('E at T6+: So What (both variations) and Kenny Barron on the key’s ii–V–I; major rows only', () => {
-    expect(ids('piano', 'major', 5)).not.toContain('k-cadlib-23');
+    expect(ids('piano', 'major', 4)).not.toContain('k-cadlib-23');
     expect(ids('piano', 'major', 6)).toEqual(expect.arrayContaining(['k-cadlib-23', 'k-cadlib-24', 'k-cadlib-26']));
     expect(ids('piano', 'minor', 7)).not.toContain('k-cadlib-23');
     const b = openKeyRungs(families('piano'), 5, 'major', 6, {}).built.find((x) => x.rung.id === 'k-cadlib-26')!;

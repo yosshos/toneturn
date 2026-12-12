@@ -27,6 +27,9 @@ import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import type { IdsIn } from '../registry';
 import { localDayOf } from '../localDay';
 import { contentTier } from '../contentTier';
+import { gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../practice/subGate';
+import { STEP_SUB, type PianoSubId } from '../subAreas';
+import type { KeyRoundMap } from '../practice/keyRound';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -433,13 +436,13 @@ const keyable = (l: LevelDef, root?: number): boolean => l.keys === 'major' || l
  * be played in any key (tagged on the level / family, styles.ts), the two nearest the tier per style. With a focus,
  * each rung carries its tier; "rest" styles stay in (the workout's 10 % exposure) unless `focusOnly`.
  */
-export function styleRungs(fams: FamilyDef[], tier: number, focus?: StyleFocus, o: { focusOnly?: boolean; /** Only levels practised in this key. */ root?: number } = {}): LadderRung[] {
+export function styleRungs(fams: FamilyDef[], tier: number, focus?: StyleFocus, o: { focusOnly?: boolean; /** Only levels practised in this key. */ root?: number; /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gate decides instead of styleRungTier ≤ tier. */ admit?: (l: LevelDef) => boolean } = {}): LadderRung[] {
   const t = Math.max(0, tier);
   const by = new Map<StyleId, { f: FamilyDef; l: LevelDef }[]>();
   for (const f of fams)
     for (const l of f.levels) {
       const st = styleOfLevel(l, f);
-      if (!st || !keyable(l, o.root) || styleRungTier(l) > t) continue;
+      if (!st || !keyable(l, o.root) || (o.admit ? !o.admit(l) : styleRungTier(l) > t)) continue;
       if (focus && o.focusOnly && styleTier(focus, st) === 'rest') continue;
       by.set(st, [...(by.get(st) ?? []), { f, l }]);
     }
@@ -681,7 +684,39 @@ export type OpenKeyOpts = {
   focus?: StyleFocus;
   /** The player's items: the jazz focus opens a rung two tiers early only once every exercise one tier up is passed. */
   items?: Record<string, ItemState>;
+  /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3), piano: the gate level per sub-area (practice/subGate.ts); absent sub-areas
+   *  gate at `tier`. The piano always gates by sub-area; guitar and bass keep the rung's own tier. */
+  gates?: SubGates;
 };
+
+/**
+ * B3 §3.3: does a piano rung open at the learner's level in its sub-area — its level (content tier, never below its min)
+ * at most the top of the sub-area's window (gate + 1, the next content level past an empty one); a jazz rung outside a
+ * jazz focus only at the gate itself (no stretch); a form a later form replaces (`until` / `max`) closes past it. The
+ * window's floor (gate − 2) is the session's review rule (`belowReview`: a rung closed in the key below it is not
+ * reviewed) — never a gate here, so an unfinished lower step (a prerequisite of the next) stays reachable. Block R keeps
+ * the tier rule (the fresh slot, B3b), and so does a rung outside STEP_SUB. Returns the gate (the tier the rung's picks
+ * read), -1 when it stays shut, or null when the tier rule applies.
+ */
+export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | undefined, jazz: boolean, focus?: StyleFocus): number | null {
+  const sub = STEP_SUB[r.id] as PianoSubId | undefined;
+  if (r.block === 'R' || !sub) return null;
+  const g = gateOf(gates, sub, tier);
+  const w = subWindow(sub, g, focus);
+  if (!w) return -1;
+  const lvl = rungLevelOf(r);
+  const until = openUntil(r);
+  const ok = lvl <= (r.jazz && !jazz ? g : w.hi) && (until === undefined || g <= until);
+  return ok ? g : -1;
+}
+
+/** B3 §3.3 the review floor: a piano rung whose level (an nps span: its top) lies below its sub-area's gate − 2. */
+export function belowReview(r: LadderRung, tier: number, gates: SubGates | undefined, focus?: StyleFocus): boolean {
+  const sub = STEP_SUB[r.id] as PianoSubId | undefined;
+  if (r.block === 'R' || !sub || (r.block === 'S' && !r.mode)) return false;
+  const w = subWindow(sub, gateOf(gates, sub, tier), focus);
+  return !!w && Math.max(rungLevelOf(r), r.max ?? 0) < w.lo;
+}
 
 /**
  * The jazz early opening (RESEARCH-TOP-TIERS §1.3): with a jazz main style a `jazz` rung opens early only if its content
@@ -711,12 +746,22 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   const inst = opts.instrument ?? 'piano';
   const t = Math.max(0, tier);
   const byId = (fam: string, id: string) => fams.find((f) => f.id === fam)?.levels.find((l) => l.id === id);
-  const w = warmOf(inst, minor, t);
+  // B3: the piano warms up at its Scales gate (the warm-up is never above the learner's level in scales)
+  const piano = inst === 'piano';
+  const w = warmOf(inst, minor, piano ? gateOf(opts.gates, 'scales', t) : t);
+  const jazz = jazzFirst(opts);
+  /** The tier a rung's picks read: its sub-area gate on the piano (B3), else the tier. */
+  const tierOf = (r?: LadderRung): number => {
+    if (!piano || !r) return t;
+    const g = pianoRungGate(r, t, opts.gates, jazz, opts.focus);
+    return g === null || g < 0 ? t : g;
+  };
   const make = (fam: string, id: string, pick?: LadderRung['pick'], r?: LadderRung): LevelDef | null => {
     const l = byId(fam, id);
     if (!l) return null;
     // the rung's pick, then the row filter (only options whose tonality fits the row; mode views keep their pick)
-    const specs0 = (pick ? l.specs.filter(pick) : l.specs).filter((sp) => !r || ((!r.pickAt || r.pickAt(sp, t)) && rowAdmitsSpec(r, sp, group)));
+    const tr = tierOf(r);
+    const specs0 = (pick ? l.specs.filter(pick) : l.specs).filter((sp) => !r || ((!r.pickAt || r.pickAt(sp, tr)) && rowAdmitsSpec(r, sp, group)));
     // block R: the same exercise heard first and continued by ear (its own item ids); the bass standards: each option's
     // offset from its lead sheet, so the chart sounds in the row's key (the minor tunes from the row's minor tonic)
     const stdOf = (x: LevelDef['specs'][number]) => { const o = (x as { option?: number }).option ?? 0; return fam === 'b-std' ? STD_LADDER[o % STD_LADDER.length].key : BASS_STD[o % BASS_STD.length].key; };
@@ -734,12 +779,19 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   };
   const warm = make(w.fam, w.id, w.pick);
   const warmSig = warm ? JSON.stringify(warm.specs) : '';
-  const jazz = jazzFirst(opts);
   const all = [...ladderRungs(group, inst), ...laterRungs(group, inst)];
-  const opensAt = (r: LadderRung, plus2: boolean) => t >= r.min - jazzShift(r, jazz, plus2) && (openUntil(r) === undefined || t <= openUntil(r)!) && (!r.jazz || jazz || t >= r.min);
+  const tierOpens = (r: LadderRung, plus2: boolean) => t >= r.min - jazzShift(r, jazz, plus2) && (openUntil(r) === undefined || t <= openUntil(r)!) && (!r.jazz || jazz || t >= r.min);
+  // B3 §3.3: the piano gates each rung at the learner's level in its sub-area (the stretch replaces the jazz early
+  // opening: gate + 1 for everyone, the next content level past an empty one); block R and rungs outside STEP_SUB keep
+  // the tier rule
+  const opensAt = (r: LadderRung, plus2: boolean): boolean => {
+    if (!piano) return tierOpens(r, plus2);
+    const g = pianoRungGate(r, t, opts.gates, jazz, opts.focus);
+    return g === null ? tierOpens(r, false) : g >= 0;
+  };
   // + 2 for a jazz focus only once every rung one tier up that the focus opens is passed in this key (v15 entry)
   let plus2 = false;
-  if (jazz && opts.items) {
+  if (jazz && opts.items && !piano) {
     const up = all.filter((r) => r.min === t + 1 && opensAt(r, false)).map((r) => make(r.fam, r.id, r.pick, r)).filter((l): l is LevelDef => !!l);
     plus2 = up.length > 0 && up.every((l) => rungNeed(l, opts.items!).s === 2);
   }
@@ -753,11 +805,13 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   if (inst === 'piano')
     // Q-OG-5 (owner 2026-12-01, PM §15.4 licks.today block G): library licks under the tier's ceiling (the interim
     // LICK_TIER = the library level); the player's own captured licks are exempt (their own choice)
-    for (const l of (opts.licks ?? []).filter((x) => lickGroup(x) === group && (x.own || (x.level ?? 1) <= t)))
+    // B3: at the learner's level in Improvisation · vocabulary
+    for (const l of (opts.licks ?? []).filter((x) => lickGroup(x) === group && (x.own || (x.level ?? 1) <= gateOf(opts.gates, 'vocabulary', t))))
       built.push({ i: open.length + built.length, rung: { fam: 'licks', id: `lick-${l.id}`, min: 0, block: 'G' }, lvl: lickRungLevel(l, root) });
   // block H, the style block (SPEC-STYLE-FOCUS §5): comping patterns / grooves of the styles in this key (major rows)
   if (!minor)
-    for (const r of styleRungs(fams, t, opts.focus, { root })) {
+    // B3: the piano's style rungs open by their sub-area gate (comping, left hand, odd meters …), not styleRungTier
+    for (const r of styleRungs(fams, t, opts.focus, { root, ...(piano ? { admit: (l: LevelDef) => { const g = pianoRungGate({ fam: '', id: l.id, min: styleRungTier(l), block: 'H' }, t, opts.gates, true, opts.focus); return g === null ? styleRungTier(l) <= t : g >= 0; } } : {}) })) {
       const lvl = make(r.fam, r.id);
       if (lvl) built.push({ i: open.length + built.length, rung: r, lvl });
     }
@@ -1106,8 +1160,6 @@ export function keyCeilings(fams: FamilyDef[], root: number, group: 'major' | 'm
   return out;
 }
 
-/** SPEC-SCALE-SWITCHING §6.1: the day number (local) each rotating block was last served as the key session's visit 2. */
-export type RotLast = Partial<Record<'C' | 'D' | 'E' | 'K', number>>;
 export type KeyLadderOpts = {
   jazz?: boolean;
   rungs?: number;
@@ -1116,8 +1168,10 @@ export type KeyLadderOpts = {
   focus?: StyleFocus;
   /** The time now (the week's visits, "just passed" today); default now. */
   now?: number | string;
-  /** §6.1 the rotation's stamps (device-local, storage/keyRotLast.ts); absent = read from this device. */
-  rotLast?: RotLast;
+  /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3), piano: the learner's gate level per sub-area (practice/subGate.ts). */
+  gates?: SubGates;
+  /** B3 §3.4: the key rounds' starts (DrillSettings.keyRound, practice/keyRound.ts); absent = no round open yet. */
+  keyRound?: KeyRoundMap;
 };
 
 export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): FamilyDef | null {
@@ -1136,8 +1190,18 @@ export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, ti
   return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, style: 'both', levels: steps };
 }
 
-/** The key ladder's picks (keyLadder's rungs before they are laid out): the warm-up scale and the chosen rungs, in teaching order. */
-export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): { warm: LevelDef | null; chosenR: { i: number; rung: LadderRung; lvl: LevelDef }[]; /** §6.1: every gated rung before the `justPassed` filter and the `per` cut (the rotation's stamped block reads it). */ all: { i: number; rung: LadderRung; lvl: LevelDef }[] } | null {
+/** A gated rung of the key with its group (B3: its sub-area on the piano, its block elsewhere). */
+export type KeyPick = { i: number; rung: LadderRung; lvl: LevelDef; sub: string };
+
+/**
+ * The key ladder's picks (keyLadder's rungs before they are laid out): the warm-up scale and the chosen rungs, in
+ * teaching order. B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): ONE candidate per sub-area — the one it needs most (never played
+ * at this level, then the focus styles, then short of this week's visits, the lowest share of its target, the longest
+ * since played) — plus the spine (the harmonised 3rds, triads and 7ths: every session). No block quotas: which
+ * sub-areas a session plays is the coach's set (keyCoach keySelect, by need and the key round's coverage term).
+ * `all` = every gated rung (the round reads which sub-areas are open in the key).
+ */
+export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): { warm: LevelDef | null; chosenR: KeyPick[]; all: KeyPick[]; more: KeyPick[] } | null {
   if (group !== 'major' && group !== 'minor') return null;
   const { warm, built } = openKeyRungs(fams, root, group, tier, { ...opts, items });
   const now = opts.now ?? Date.now();
@@ -1160,37 +1224,39 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   const all = gated
     .filter((b) => !b.warm)
     .filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest')
-    .map((b) => ({ ...b, sc: score(b.lvl) }))
+    .map((b) => ({ ...b, sub: rungSubOf(b.rung), sc: score(b.lvl) }))
     .map((b) => ({ ...b, wk: weekShort(b.lvl, b.sc.s) }));
-  // the spine (3rds, triads, 7ths along the whole scale) every session; from each other block the one needed most
-  // (two from the harmonised forms and the fingers/hands block when the session is long); then back in teaching order.
-  // The later rungs (the Aeolian, melodic minor, the modes: phase 7) give one rung a session between them (M).
-  const per: Record<string, number> = { S: 9, B: 1, A: 1, C: 2, D: 2, E: 1, F: 1, G: 1, M: 1, H: 1, R: 1, K: 1 };
-  const blockOf = (r: LadderRung) => (r.mode ? 'M' : r.block);
-  // §3 enforced (keyWeekCoverage): every open rung twice a week — when a block's rungs still short of WEEK_VISITS need
-  // more visits than the block's daily slots left this week (today included), its short rungs go first, the most
-  // short first; otherwise need decides as before
+  const spine = (r: LadderRung) => r.block === 'S' && !r.mode;
+  // §3 enforced (keyWeekCoverage): every open rung twice a week — inside a sub-area, a rung short of WEEK_VISITS whose
+  // sub-area owes more visits than the days left this week goes first (the most short first)
   const cov = coverageOf(gated, items, now);
   const visits = new Map(cov.short.map((x) => [x.lvl.id, x.visits]));
   const dow = (new Date(typeof now === 'number' ? now : Date.parse(now)).getUTCDay() + 6) % 7;
   const daysLeft = 7 - dow;
   const owed: Record<string, number> = {};
-  for (const x of cov.short) owed[blockOf(x.rung)] = (owed[blockOf(x.rung)] ?? 0) + (WEEK_VISITS - x.visits);
-  const urgent = (b: { lvl: LevelDef; rung: LadderRung }) => (visits.has(b.lvl.id) && (owed[blockOf(b.rung)] ?? 0) >= daysLeft * (per[blockOf(b.rung)] ?? 1) ? 0 : 1);
+  for (const x of all) if (visits.has(x.lvl.id)) owed[x.sub] = (owed[x.sub] ?? 0) + (WEEK_VISITS - visits.get(x.lvl.id)!);
+  const urgent = (b: { lvl: LevelDef; sub: string }) => (visits.has(b.lvl.id) && (owed[b.sub] ?? 0) >= daysLeft ? 0 : 1);
   const owes = (b: { lvl: LevelDef }) => (visits.has(b.lvl.id) ? visits.get(b.lvl.id)! : WEEK_VISITS);
-  // §1c: the rung just passed today is not picked again (unless nothing else is open)
-  const fresh = all.filter((b) => !justPassed(b.lvl, items, day));
+  // §1c: the rung just passed today is not picked again (unless nothing else is open); B3 §3.3 the review floor: a rung
+  // at its target in this key below its sub-area's gate − 2 is not reviewed any more (unless nothing else is left)
+  const piano = inst === 'piano';
+  const fresh = all.filter((b) => !justPassed(b.lvl, items, day) && !(piano && b.sc.s === 2 && belowReview(b.rung, tier, opts.gates, opts.focus)));
   const ranked = (fresh.length ? fresh : all).sort((a, b) => a.sc.s - b.sc.s || tierRank(a.rung) - tierRank(b.rung) || a.wk - b.wk || a.sc.share - b.sc.share || a.sc.last.localeCompare(b.sc.last) || a.i - b.i);
-  // each block's slots: its urgent short rungs first (inside the block only — the blocks keep their places in the order)
-  const inBlock = new Map<string, typeof ranked>();
-  for (const x of ranked) inBlock.set(blockOf(x.rung), [...(inBlock.get(blockOf(x.rung)) ?? []), x]);
-  for (const [b, xs] of inBlock) inBlock.set(b, xs.map((x, k) => ({ x, k })).sort((p, q) => urgent(p.x) - urgent(q.x) || (urgent(p.x) === 0 ? owes(p.x) - owes(q.x) : 0) || p.k - q.k).map((p) => p.x));
-  const taken: Record<string, number> = {};
-  const pickd = ranked.flatMap((x) => {
-    const b = blockOf(x.rung);
-    const k = (taken[b] = (taken[b] ?? 0) + 1) - 1;
-    return k < (per[b] ?? 1) ? [inBlock.get(b)![k]] : [];
-  });
-  const chosenR = pickd.slice(0, opts.rungs ?? 99).sort((a, b) => a.i - b.i);
-  return { warm, chosenR, all: [...all].sort((a, b) => a.i - b.i).map(({ i, rung, lvl }) => ({ i, rung, lvl })) };
+  const bySub = new Map<string, typeof ranked>();
+  for (const x of ranked) if (!spine(x.rung)) bySub.set(x.sub, [...(bySub.get(x.sub) ?? []), x]);
+  const picked: typeof ranked = ranked.filter((x) => spine(x.rung));
+  const second: typeof ranked = [];
+  for (const xs of bySub.values()) {
+    const pool = xs.map((x, k) => ({ x, k }));
+    pool.sort((p, q) => urgent(p.x) - urgent(q.x) || (urgent(p.x) === 0 ? owes(p.x) - owes(q.x) : 0) || p.k - q.k);
+    picked.push(pool[0].x);
+    if (pool[1]) second.push(pool[1].x);
+  }
+  const strip = ({ i, rung, lvl, sub }: KeyPick): KeyPick => ({ i, rung, lvl, sub });
+  // the neediest sub-areas first when the caller cuts (`rungs`), then back in teaching order
+  const byNeed = picked.map((x) => ({ x, r: ranked.indexOf(x) })).sort((a, b) => a.r - b.r).map((y) => y.x);
+  const chosenR = byNeed.slice(0, opts.rungs ?? 99).sort((a, b) => a.i - b.i).map(strip);
+  // B3: each sub-area's next candidate, for a session longer than one visit per sub-area (SPEC-KEY-SESSION-2 B1)
+  const more = opts.rungs !== undefined ? [] : second.sort((a, b) => a.i - b.i).map(strip);
+  return { warm, chosenR, all: [...all].sort((a, b) => a.i - b.i).map(strip), more };
 }
