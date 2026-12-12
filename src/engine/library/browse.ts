@@ -43,10 +43,13 @@ const hayOf = (x: LibraryItem): string => {
 };
 
 export function matches(x: LibraryItem, q: string): boolean {
-  const n = norm(q);
+  return matchWords(x, norm(q));
+}
+/** `matches` on an already-normalised query (browseLibrary normalises it once, not per item). */
+function matchWords(x: LibraryItem, n: string, words: string[] = n.split(' ')): boolean {
   if (!n) return true;
   const hay = hayOf(x);
-  return n.split(' ').every((w) => hay.includes(w));
+  return words.every((w) => hay.includes(w));
 }
 
 /** A level filter that finds nothing (an empty level, or no match there with the other filters): the nearest level
@@ -60,16 +63,25 @@ export function nearestLevel(items: LibraryItem[], f: LibFilter, lang: 'en' | 'h
 }
 
 export function browseLibrary(items: LibraryItem[], f: LibFilter, lang: 'en' | 'he'): LibraryItem[] {
+  const n = norm(f.q ?? '');
+  const words = n.split(' ');
   return items
-    .filter((x) => (f.level === undefined || x.level === f.level) && (!f.composer || x.composerKey === f.composer) && (!f.type || x.type === f.type) && (!f.technique || x.technique.includes(f.technique)) && (!f.style || x.style === f.style) && (!f.period || x.period === f.period) && (!f.essential || x.essential) && matches(x, f.q ?? ''))
+    .filter((x) => (f.level === undefined || x.level === f.level) && (!f.composer || x.composerKey === f.composer) && (!f.type || x.type === f.type) && (!f.technique || x.technique.includes(f.technique)) && (!f.style || x.style === f.style) && (!f.period || x.period === f.period) && (!f.essential || x.essential) && matchWords(x, n, words))
     .sort((a, b) => libraryOrder(a, b, lang));
 }
 
 const NAT = { numeric: true, sensitivity: 'base' } as const;
+// (perf: one collator per locale — String#localeCompare with options builds one on every comparison; same order)
+const COLL = new Map<string, Intl.Collator>();
+const coll = (lang: string): Intl.Collator => {
+  let c = COLL.get(lang);
+  if (!c) COLL.set(lang, (c = new Intl.Collator(lang, NAT)));
+  return c;
+};
 /** SPEC-DESIGN-PASS §8.2 sort: level, essential first, composer, then the catalogue and title in natural order
  *  (`numeric`: "No. 2" before "No. 10", not "No. 1, 10, 13 … 2"). */
 export function libraryOrder(a: LibraryItem, b: LibraryItem, lang: 'en' | 'he'): number {
-  return a.level - b.level || Number(b.essential) - Number(a.essential) || a.composerKey.localeCompare(b.composerKey, 'en', NAT) || a.catalogue.localeCompare(b.catalogue, 'en', NAT) || a.title[lang].localeCompare(b.title[lang], lang, NAT);
+  return a.level - b.level || Number(b.essential) - Number(a.essential) || coll('en').compare(a.composerKey, b.composerKey) || coll('en').compare(a.catalogue, b.catalogue) || coll(lang).compare(a.title[lang], b.title[lang]);
 }
 
 /** The values present (the filter chips show only what the library holds). */
