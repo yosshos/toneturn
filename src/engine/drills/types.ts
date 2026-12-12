@@ -1420,6 +1420,9 @@ export interface DrillSettings {
   /** SPEC-PRACTICE-BY-SUBAREA §3.4 (B3): each key round's start (ms) by `<inst>:<key>` (practice/keyRound.ts) — the
    *  only stored part of the round; synced with the drills settings so a reload never loses it. */
   keyRound?: Record<string, number>;
+  /** Owner 2026-12-12 (lead rotation): the exercise that led the last session in each key, by `<inst>:<key>`
+   *  (practice/keyRound.ts KeyLeadMap) — the next session in the key starts with a different one. Synced like keyRound. */
+  keyLead?: Record<string, { r: string; at: number }>;
   /** @deprecated Owner 2026-11-25: practice flows on its own everywhere — the old "continuous practice" switch is ignored
    *  (devices may still carry it; drillSettingsOf strips it). */
   continuous?: string;

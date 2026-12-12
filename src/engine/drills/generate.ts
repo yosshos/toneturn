@@ -3399,7 +3399,7 @@ function genVelocity(s: DrillSpec): Drill {
 function genReading(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const op = opOf(s, 2);
-  const rnd = rng(itemIdOf(s));
+  const rnd = rng(saltedId(s));
   const ints = s.minor ? SCALE_INTERVALS.natural : SCALE_INTERVALS.major;
   const hand: Hand = s.hands === 'L' ? 'L' : 'R';
   const base = hand === 'L' ? rhBase(key) - 12 : rhBase(key);
@@ -3862,6 +3862,11 @@ export const KEYS_EAR_PROBE: DrillSpec = { family: 'k-ear', kind: 'echo-motif', 
  */
 /** AUDIT-BY-EAR G1: a by-ear take's fresh-call salt on the seed (DrillSpec.salt; none = the item's fixed call). */
 const saltOf = (s: DrillSpec): string => (s.salt ? `~${s.salt}` : '');
+/** B3b (SPEC-SIGHT-READING-LADDER §3.2): a fresh item's seed — the item id plus this take's salt (unsalted: the item id, so
+ *  every stored passage is unchanged). */
+export function saltedId(s: DrillSpec): string {
+  return itemIdOf(s) + saltOf(s);
+}
 
 function genKeysProgEar(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
@@ -6654,6 +6659,8 @@ export interface FamilyDef {
   /** A key session (stages.keySessionLadder, SPEC-PRACTICE-BY-SUBAREA §3.4): its key round when it was built — the
    *  caller stores `start` when `fresh` (DrillSettings.keyRound); ENTRY / EXIT read the rest (B8). */
   keyRound?: import('../practice/keyRound').KeyRoundState;
+  /** Lead rotation (owner 2026-12-12): the exercise that led the last session in this key (DrillSettings.keyLead). */
+  lastLead?: import('../practice/keyRound').KeyLead;
 }
 
 /**

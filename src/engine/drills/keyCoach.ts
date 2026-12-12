@@ -30,6 +30,7 @@ import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGrade
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { KEY_ROUND_BONUS } from '../practice/keyRound';
+import { COLD_GAP_MS } from '../measure/sessionsAdapter';
 import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
 /**
@@ -194,6 +195,10 @@ export interface KsState {
    *  item entered last — the brief's one line when a new exercise starts under the one just played. */
   why?: Record<string, StartWhy>;
   startWhy?: StartWhy | null;
+  /** Lead rotation (owner 2026-12-12): the rung planned to lead this session (the first exercise after the scale) and
+   *  why (keySelect leadRotate); the screen stores it as the key's last lead once it is played (DrillSettings.keyLead). */
+  lead?: string;
+  leadWhy?: LeadWhy;
 }
 
 /** The best clean nps per comfort kind of the ladder's stages, in any key, now. */
@@ -854,8 +859,53 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax);
   const warm = scale && !r.set.includes(scale.id) ? scale.id : null;
   // the scale always opens the session: chosen, it leads the set; else it warms up first
-  const set = scale && r.set.includes(scale.id) ? [scale.id, ...r.set.filter((id) => id !== scale.id)] : warm ? [warm, ...r.set] : r.set;
+  let set = scale && r.set.includes(scale.id) ? [scale.id, ...r.set.filter((id) => id !== scale.id)] : warm ? [warm, ...r.set] : r.set;
+  // lead rotation (owner 2026-12-12): the first exercise after the scale changes from session to session
+  set = leadRotate(fam, c, set, r.order, scale?.id ?? null, gapOf, (v) => {
+    const l = fam.levels[speedOf(v)];
+    return l.specs.some((_, k) => (items[stageDrill(l, k).itemId]?.cleanBpm ?? 0) > 0);
+  });
   return { set, order: [...set, ...r.order.filter((id) => !set.includes(id))], warm };
+}
+
+/** Lead rotation's tempo-build window: the last lead may lead again while its speed stage is started and within this
+ *  share of its target (one visit's climb finishes it: the one tempo rule climbs at most 10 % a take). */
+export const LEAD_TEMPO_GAP = 0.1;
+/** Why the session's lead is what it is: rotated away from the last lead; the last lead again for its tempo build (1) or
+ *  because nothing else useful is open (2: the hierarchy gate); the first session in the key (or the same one started
+ *  over); another exercise anyway. */
+export type LeadWhy = 'rotated' | 'tempo' | 'gate' | 'first' | 'other';
+
+/**
+ * Lead rotation (owner 2026-12-12, memory lead-rotation-rule): the session's lead — the first exercise after the scale —
+ * is not the last session's lead in this key, even when that one still has stages to finish; it comes back after another
+ * exercise. Exceptions: (1) the tempo build — the last lead's speed stage is part-way through its climb and within
+ * LEAD_TEMPO_GAP of its target, so leading again finishes it; (2) the hierarchy gate — no other open exercise is useful
+ * (the rest wait for a stage of this one). The new lead is the next exercise of the set in teaching order, else the
+ * neediest open exercise outside it (it joins the set in front of the last lead). The scale is never a lead (it opens
+ * every session). Records `ks.lead` (the rung) and `ks.leadWhy`.
+ */
+function leadRotate(fam: FamilyDef, c: CoachState, set0: string[], order: string[], scaleId: string | null, gapOf: (v: number) => number, started: (v: number) => boolean): string[] {
+  const ks = c.ks!;
+  const rungOf = (id: string) => inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung;
+  const rest = set0.filter((id) => id !== scaleId);
+  const head = set0.filter((id) => id === scaleId);
+  const last = fam.lastLead;
+  const done = (id: string, why: LeadWhy, set = set0): string[] => {
+    ks.lead = rungOf(id);
+    ks.leadWhy = why;
+    return set;
+  };
+  if (!rest.length) return set0;
+  // no last lead in this key, or it led this same session (started over within the cold gap): nothing to rotate
+  if (!last || last.at > c.startedAt - COLD_GAP_MS) return done(rest[0], 'first');
+  if (rungOf(rest[0]) !== last.r) return done(rest[0], 'other');
+  const v = Number(rest[0]);
+  const gap = gapOf(v);
+  if (gap > 0 && gap <= LEAD_TEMPO_GAP + 1e-9 && started(v)) return done(rest[0], 'tempo');
+  const alt = rest.slice(1).find((id) => rungOf(id) !== last.r) ?? order.find((id) => id !== scaleId && !set0.includes(id) && rungOf(id) !== last.r);
+  if (alt === undefined) return done(rest[0], 'gate');
+  return done(alt, 'rotated', [...head, alt, ...rest.filter((id) => id !== alt)]);
 }
 
 /** The visit's minute budget (coordination stages only: SPEC-SPIRAL-PRACTICE §3; speed visits end by the spiral's takes). */

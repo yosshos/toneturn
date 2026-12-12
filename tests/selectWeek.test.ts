@@ -17,6 +17,7 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { needOf, pickSet, sessionSlots } from '../src/engine/drills/select';
+import { withKeyLead, type KeyLead, type KeyLeadMap } from '../src/engine/practice/keyRound';
 
 const fams = families('piano');
 
@@ -27,13 +28,16 @@ function metrics(t: CoachTake, clean: boolean): TakeMetrics {
 
 /** One session; returns the rungs played (in order of first appearance), take counts per rung, and the rungs that joined
  *  as the session fill (every element played before them finished or done in the spiral). */
-function session(items: Record<string, ItemState>, start: number, minutes: number, tier = 4) {
-  const fam = keySessionLadder(fams, 8, 'major', tier, items, { instrument: 'piano', now: start }) as FamilyDef;
+function session(items: Record<string, ItemState>, start: number, minutes: number, tier = 4, keyLead: KeyLeadMap = {}) {
+  const fam = keySessionLadder(fams, 8, 'major', tier, items, { instrument: 'piano', now: start, keyLead }) as FamilyDef;
   let now = start;
   let c = coachStart(fam, items, 'fifths-up', now, { noProbe: true, minutes });
   const takes: Record<string, number> = {};
   const order: string[] = [];
   const fills: string[] = [];
+  // the screen's rule (Drills.tsx): the planned lead is stored as the key's last lead once it is played
+  const plan = { lead: c.ks?.lead, why: c.ks?.leadWhy, alts: 0 };
+  let led: KeyLead | null = null;
   for (let n = 1; n <= 400; n++) {
     const t = coachTake(fam, c, items, 'fifths-up', () => true);
     const s = t.stageInfo!;
@@ -47,6 +51,7 @@ function session(items: Record<string, ItemState>, start: number, minutes: numbe
       order.push(rung);
     }
     takes[rung] = (takes[rung] ?? 0) + 1;
+    if (!led && plan.lead && s.rung === plan.lead && !s.closing) led = { r: plan.lead, at: start };
     const clean = n % 5 !== 0;
     const m = metrics(t, clean);
     const d = t.drill;
@@ -64,7 +69,7 @@ function session(items: Record<string, ItemState>, start: number, minutes: numbe
     c = nx.state;
     if (nx.end) break;
   }
-  return { order, takes, fills };
+  return { order, takes, fills, plan, led, key: fam.keyRound!.key, fam };
 }
 
 describe('select: the one selection function', () => {
@@ -92,10 +97,16 @@ describe('select: the one selection function', () => {
 
   it('a week of daily A♭ key sessions reaches the triads, opens the 7ths only after them, and rotates what leads', () => {
     const items: Record<string, ItemState> = {};
-    const days: { order: string[]; takes: Record<string, number>; fills: string[] }[] = [];
+    const days: ReturnType<typeof session>[] = [];
     const lens = [15, 30, 15, 30, 15, 30, 15];
-    for (let d = 0; d < 7; d++) days.push(session(items, Date.parse(`2026-12-${String(7 + d).padStart(2, '0')}T08:00:00`), lens[d]));
-    const log = days.map((x, i) => `day ${i + 1} (${lens[i]} min): ${x.order.map((r) => `${r}×${x.takes[r]}${x.fills.includes(r) ? ' (fill)' : ''}`).join(' ')}`).join('\n');
+    let keyLead: KeyLeadMap = {};
+    for (let d = 0; d < 7; d++) {
+      const x = session(items, Date.parse(`2026-12-${String(7 + d).padStart(2, '0')}T08:00:00`), lens[d], 4, keyLead);
+      if (x.led) keyLead = withKeyLead(keyLead, x.key, x.led);
+      days.push(x);
+    }
+    const leadOf = (x: (typeof days)[number]) => x.order.find((r) => r !== 'scale' && r !== 'closing');
+    const log = days.map((x, i) => `day ${i + 1} (${lens[i]} min, lead ${leadOf(x)} ${x.plan.why}): ${x.order.map((r) => `${r}×${x.takes[r]}${x.fills.includes(r) ? ' (fill)' : ''}`).join(' ')}`).join('\n');
     console.log(log);
     const all = days.flatMap((x) => x.order);
     expect(all).toContain('k-sharm-7');
@@ -108,5 +119,29 @@ describe('select: the one selection function', () => {
     // not the same elements every day
     const sets = new Set(days.map((x) => x.order.filter((r) => r !== 'scale' && r !== 'closing').join(',')));
     expect(sets.size).toBeGreaterThanOrEqual(3);
+    // lead rotation (owner 2026-12-12, the A♭ week where the 3rds led 3 days running): no element leads 2 sessions
+    // running while another is open, unless it is finishing its tempo build (1) or the hierarchy gate leaves nothing else (2)
+    for (let i = 1; i < days.length; i++) {
+      const [a, b] = [leadOf(days[i - 1]), leadOf(days[i])];
+      expect(b, `day ${i + 1}: the planned lead is played first`).toBe(days[i].plan.lead);
+      if (a && a === b) expect(['tempo', 'gate'], `day ${i + 1}: ${b} led again (${days[i].plan.why})`).toContain(days[i].plan.why);
+    }
+    expect(days.filter((x) => x.plan.why === 'rotated').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('the lead rotates even when the last lead still has stages left, and comes back after another exercise', () => {
+    const items: Record<string, ItemState> = {};
+    const d1 = session(items, Date.parse('2026-12-07T08:00:00'), 30);
+    const keyLead = withKeyLead({}, d1.key, d1.led!);
+    const d2 = session(items, Date.parse('2026-12-08T08:00:00'), 30, 4, keyLead);
+    const lead1 = d1.order.find((r) => r !== 'scale' && r !== 'closing');
+    const lead2 = d2.order.find((r) => r !== 'scale' && r !== 'closing');
+    expect(d2.plan.why).toBe('rotated');
+    expect(lead2).not.toBe(lead1);
+    // the last lead still has stages left and comes back in the same session, after the new lead
+    expect(d2.order.indexOf(lead1!)).toBeGreaterThan(d2.order.indexOf(lead2!));
+    // the same session started over (within the cold gap) keeps its lead
+    const again = session(items, Date.parse('2026-12-08T08:30:00'), 30, 4, withKeyLead(keyLead, d2.key, d2.led!));
+    expect(again.plan.why).toBe('first');
   });
 });
