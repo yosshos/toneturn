@@ -18,6 +18,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf, saltedId } from './generate';
 import { all12 } from './keys12';
 import { genRead2, READ2_KINDS } from './keysRead2'; // AUDIT-7 #4: k-read 11–15 (grades 7–8, the quick study)
+import { K_READ_LEVEL, phraseMarks } from '../reading/phraseMarks';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -377,9 +378,17 @@ function genRead(s: DrillSpec): Drill {
 
 /** Build a k-first (levels 4–11) or k-read item. */
 export function genKeysFirst(s: DrillSpec): Drill {
-  if (s.family === 'k-read' && READ2_KINDS.has(s.kind)) return genRead2(s);
-  return s.family === 'k-read' ? genRead(s) : genFirst(s);
+  if (s.family === 'k-read' && READ2_KINDS.has(s.kind)) return withReadMarks(genRead2(s), s.kind);
+  return s.family === 'k-read' ? withReadMarks(genRead(s), s.kind) : genFirst(s);
 }
+/** The k-read step of each generated kind (the lead sheet and the written-out ornaments carry their own notation). */
+const READ_STEP: Record<string, number> = { 'kr-five': 1, 'kr-five8': 2, 'kr-shift': 3, 'kr-held': 4, 'kr-bass': 5, 'kr-acc': 6, 'kr-minor': 7, 'kr-lhchords': 8, 'kr-rhchords': 9, 'kr-quick': 10, 'kr-four': 11, 'kr-meter': 13, 'kr-quick2': 15 };
+/**
+ * SPEC-SIGHT-READING-LADDER §6 (owner 2026-12-12): the passage gets its level's performance marks by phrase rules —
+ * dynamics at phrase starts, hairpins over rising / falling lines, slurs over stepwise groups, staccato on repeated short
+ * notes, the pedal per harmony, clef changes and 8va — each only from the level that introduces it (drawn, not graded).
+ */
+const withReadMarks = (d: Drill, kind: string): Drill => (READ_STEP[kind] === undefined ? d : phraseMarks(d, K_READ_LEVEL[READ_STEP[kind]], { salt: '' }));
 /** k-first kinds made here (levels 1–3 are generate.ts's five-finger and thumb-under kinds). */
 export const KEYS_FIRST_KINDS = new Set(['kf-black', 'kf-pos', 'kf-tog', 'kf-read', 'kf-piece', 'kf-block', 'kf-pop']);
 

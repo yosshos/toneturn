@@ -30,7 +30,7 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
     if (same && !groups.has(key)) groups.set(key, gid++);
     // MEASUREMENT-AUDIT G1: the written dynamics, hairpins, staccato dots and slurs reach the take (graded per passage).
     const dm = dynMarkOf(n.dyn);
-    return { pitch: n.midi, beat: n.start, dur: n.dur, hand: n.hand, ...(dm ? { dynMark: dm } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.staccato ? { stac: true } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(same ? { chordId: groups.get(key) } : {}), ...(n.accent ? { accent: true } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(n.voice ? { staffVoice: n.voice } : {}), ...(n.arpeggiate ? { arp: true } : {}) };
+    return { pitch: n.midi, beat: n.start, dur: n.dur, hand: n.hand, ...(dm ? { dynMark: dm } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.staccato ? { stac: true } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(same ? { chordId: groups.get(key) } : {}), ...(n.accent ? { accent: true } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(n.voice ? { staffVoice: n.voice } : {}), ...(n.arpeggiate ? { arp: true } : {}), ...perfOf(n) };
   });
   const sig = p.bars[from]?.sig ?? [4, 4];
   const meter = Math.max(1, Math.round((sig[0] * 4) / sig[1]));
@@ -39,6 +39,8 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
   const t0 = p.bars[from]?.start ?? 0;
   const len = beatsIn(p, from, to);
   const changes = (p.pedal ?? []).map((x) => x.start - t0).filter((b) => b >= -1e-6 && b < len - 1e-6);
+  // the written pedal as drawn (Ped. brackets on the staff), cut to the range
+  const pedalMarks = (p.pedal ?? []).map((x) => ({ start: Math.max(0, x.start - t0), end: Math.min(len, x.end - t0) })).filter((x) => x.end > x.start + 1e-6);
   return {
     spec: { family: 'custom', kind: `piece:${pieceId}:${from}-${to}${o.hand ? `:${o.hand}` : ''}`, key: 0, hands: both ? 'RL' : notes.some((n) => n.hand === 'L') ? 'L' : 'R' },
     itemId: `piece:${pieceId}:${from}-${to}${o.hand ? `:${o.hand}` : ''}`,
@@ -54,8 +56,12 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
     ...(o.hand ? { along: notesIn(p, from, to).filter((n) => n.hand !== o.hand).map((n) => ({ beat: n.start, pitch: n.midi })) } : {}),
     startBpm: bpm,
     barBase: Number(p.bars[from]?.number) || from + 1,
+    ...(pedalMarks.length && !o.hand ? { pedalMarks } : {}),
   };
 }
+
+/** The drawn-only performance marks of a score note (tenuto, pause, a clef change, an octave-shift line) as the staff reads them. */
+export const perfOf = (n: Pick<import('./score').PieceNote, 'tenuto' | 'fermata' | 'clef' | 'ott'>): Partial<ExpNote> => ({ ...(n.tenuto ? { ten: true } : {}), ...(n.fermata ? { ferm: true } : {}), ...(n.clef ? { clef: n.clef } : {}), ...(n.ott ? { ott: n.ott } : {}) });
 
 export const barLabel = (p: Piece, from: number, to: number, lang: 'en' | 'he' = 'en') => {
   // owner 2026-12-05: a passage across a repeat is named in playing order ("bars 13–16, then back to 1–5"), a later
