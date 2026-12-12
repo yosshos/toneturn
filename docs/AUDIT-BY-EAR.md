@@ -284,7 +284,7 @@ Each level has three stages. This follows the owner's "rubato then tempo" and "t
 |---|---|---|---|
 | **a. Free** | after the call, in your own time (the click stops; graded on your own pulse) | the level's maximum | the level's start tempo |
 | **b. In time** | call and response: count-in, call, answer in the next bars on the click, no stop | the level's maximum | start tempo |
-| **c. At tempo** | as b, at the level's target tempo | one fewer than the maximum (minimum 1) | target tempo |
+| **c. At tempo** | as b, at the level's target tempo | max(1, H − 1) | target tempo |
 
 **Hearings rule.**
 - Extra hearings ("Hear again", "Slower") stay available.
@@ -310,7 +310,8 @@ Each level has three stages. This follows the owner's "rubato then tempo" and "t
 - **Len** = the measured item length; the mimic span may exceed it.
 - **H** = maximum hearings for a measuring take (stage c uses one fewer).
 - **Tempo** = start → target, in ♩.
-- **Keys** = keys in rotation. 12 means all keys; the by-key session supplies its own key.
+- **Keys** = keys in rotation. 12 means all keys; the by-key session supplies its own key. `melodic`, `harmonic` and `sing` are **key-free** (§4.9): this column is only the by-topic rotation, and a take in any key counts.
+- **Stage c hearings** = max(1, H − 1) in every ladder of this doc (§4.2).
 - **Grade** = the board anchor. "App" marks a demand the boards do not make: jazz-ear content at an honest difficulty, labelled as such.
 
 #### `melodic`
@@ -349,7 +350,7 @@ Each level has three stages. This follows the owner's "rubato then tempo" and "t
 - **Stages:**
   - **a. Free.** Hear the call in A. Then the target key B is named, and B's cadence plays. Answer in your own time.
   - **b. In time.** B is named at the count-in, and only B's tonic sounds. Answer on the click, in the next bars.
-  - **c. At tempo.** B is named only. Target tempo, H − 1 hearings.
+  - **c. At tempo.** B is named only. Target tempo, max(1, H − 1) hearings.
 - **Measurement** (§4.5): graded against the call moved to B, with the comparer of the material (melody or progression). A take outside the key rule is practice.
 
 | L | K_T(L) (source and target) | Melody material | Progression material | Len | H | Tempo |
@@ -385,12 +386,14 @@ Each level has three stages. This follows the owner's "rubato then tempo" and "t
   - `harmonic` uses `harmonyGrade` as now: per chord root, colour and bass, with any voicing of the required notes.
   - `transpose` grades the answer against the call moved to the named key, with the same comparers.
 - **Rhythm:** on the player's own pulse (the existing least-squares fit). In stages b and c it is also **against the click**, so the answer must start in its window. The owner's Bluetooth latency (about 170 ms) is a constant offset, and the device calibration already removes it.
-- **Hearings:** a new per-take count, `hearings`, stored on the take. It decides measuring vs practice (§4.2).
+- **Hearings:** a new per-take count, `hearings`, stored on the take. It decides measuring vs practice (§4.2): ≤ H in stages a–b, ≤ max(1, H − 1) in stage c. In a sing-first pair a "Hear again" between the halves counts too.
 - **Clean:** the current clean definition of each grader, with no new threshold (pass-rule-freeze).
 - **Pass:** the frozen rule, applied per step. Freshness is a precondition: a measuring take must be on a **newly generated call**.
   - The generator salt becomes `session × take`, no longer `key × option`. The key stays part of the item id, so key mastery keeps working.
   - The "item" becomes the *stage in a key*, not the seeded call.
-  - Every take is fresh by construction, so `ear-known` then means only "hearings over the stage's allowance" or "after Show me".
+  - **Fresh means a content hash not served recently, not merely a new seed.** Each cell (stage × key) must yield **≥ 50 distinct content hashes**, checked by the §5 sweep on hashes, not seeds.
+  - **Small pools (L0–L1, and any cell under 50).** The cell's minimum is its full pool. The same hash may not come back within the last **5 takes** of that cell (**guess**, harness-checked). **L0–L1 accept repeats:** remembering a 1–3-note call gives nothing the test does not already ask (as SPEC-PRACTICE-BY-SUBAREA v2 §3.5).
+  - `ear-known` then means "a hash repeated inside the window", "hearings over the stage's allowance" or "after Show me".
 - **Generators** (no Claude-composed music; everything comes from rules, as today):
   - `melodic`: one rule-based line generator parameterised by the axes (degree set, leap limit, rhythm cells, meter, mode, chromatic devices, length, parts). It folds `echo-melody`, `two-part` and the `phraseEar.ts` devices into one parameter table.
   - `harmonic`: `progEar.ts` plus `EAR_PROGS` behind one vocabulary table per level.
@@ -401,7 +404,11 @@ Each level has three stages. This follows the owner's "rubato then tempo" and "t
 
 - **By key** (spiral-one-engine: rotate exercises, key fixed).
   - Block R serves the learner's **current stage** of `melodic`, and of `harmonic` from L3, *in the session key*. This replaces today's fixed `k-phrase-1`.
-  - `transpose`: today's key is the target when it is in K_T(L). The call is in another key of the same mode in K_T(L), the most recently practised one. A target outside K_T(L) is practice only.
+    - For these key-free sub-areas the session key is a **content key** only (§4.9).
+  - `transpose` is **not** served by Block R. In the key session it is **only** the fresh slot's transposition kind (SPEC-PRACTICE-BY-SUBAREA v2 §3.5, rotation reading → play back → transposition), so one owner serves it and nothing counts twice.
+    - That slot follows this audit's rule. Today's key K is the **target** when K ∈ K_T(L).
+    - The **source** is the most recently practised key in K_T(L) of K's mode, other than K. If there is none, it is the nearest key of that mode in K_T(L) on the circle of 5ths (ties: the flat side).
+    - When K ∉ K_T(L), the item is practice only.
   - "Hear and continue" stays as the L1–L3 inner-hearing warm-up.
 - **By topic** (topic fixed, keys rotate).
   - The topic is a by-ear stage, and keys rotate around the cycle of 4ths.
@@ -475,6 +482,15 @@ This follows the owner correction:
 - `roundOffer` gets the seed.
 - A new `byEarReady(level, subArea)` reads Ear levels.
 
+### 4.9 Key sets for By ear (key-based vs key-free)
+
+| Sub-area | Kind | Key set for promotion | Content keys (by topic, workout) | Cross-key condition of the frozen rule |
+|---|---|---|---|---|
+| `melodic` | **key-free** (as v2 §4.2: play back) | none | §4.4 Keys column; by key: the session key | the 2 measuring takes are in **2 different keys** (any of 12) |
+| `harmonic` | key-free | none | K_H(L) of v2 §4.2 as the rotation default; by key: the session key | 2 different keys |
+| `sing` (§7) | key-free | none | as `melodic` (as `harmonic` for the bass and guide-tone variants) | 2 different keys |
+| `transpose` | **key-based** | **K_T(L)**: target and source both in it, same mode (§6.1) | K_T(L) | v2 key coverage: one pass per target key of K_T(L); the round samples 2–3 of them |
+
 ---
 
 ## 5. Summary of changes to today's steps
@@ -542,7 +558,7 @@ That is about 10–14 agent-hours, plus a sweep test that **every by-ear stage y
 - **After the allowance is used:** one calm line, shown once on the take screen. It does not repeat on later hearings of the same take.
   - en: "This take counts as practice. That's fine."
   - he: "הטייק הזה נספר כתרגול. זה בסדר."
-- The count follows the stage's allowance (§4.2; stage c = H − 1), and it includes a "Hear again" between the sung and the played half (§7.5).
+- The count follows the stage's allowance (§4.2; stage c = max(1, H − 1)), and it includes a "Hear again" between the sung and the played half (§7.5).
 - Display gate as §7.6: Hebrew and English screenshots at 390 px and 320 px.
 
 **Transposition starts early (owner, 2026-12-12). It overrides the L4 default of §4.1 / Q2, CALIBRATION-PIANO-GRADES §8.5 (`transpose@5`) and the "first level L2, source key any" rows of SPEC-PRACTICE-BY-SUBAREA v2 (§3.5, §4.2).**
@@ -569,7 +585,7 @@ That is about 10–14 agent-hours, plus a sweep test that **every by-ear stage y
 5. **המדידה בלי כללים חדשים.** הצליל המושר נמדד לפי הכלל הקיים של קורס Ear: ±65 סנט, כל אוקטבה, עם הכיוון של הטייק עצמו, וחצי מהצלילים לפחות בזמן. הנגינה נמדדת כמו היום. כלל המעבר הקפוא לא משתנה.
 6. **איפה זה חי.** בסשן לפי סולם, בתרגול לפי נושא, באימון היומי ובקורס Ear.
 7. **בלי מיקרופון או בלי שירה, שום דבר לא נחסם.** השירה היא **תת־תחום נפרד, "Sing & play", שנותן קרדיט ולא חוסם**. הוא לא נכנס לשער של דרגה. מי שבלי מיקרופון מקבל במקומו שלב "לשמוע בפנים", וכל ההתקדמות שלו בנגינה נשמרת.
-8. **קרדיט בין קורסים (מודל A).** טייק מושר וטרי נספר ל־Ear Melody. כשהמקשים שקטים בזמן השירה, הוא נספר גם ל־Voice Pitch, לפי הכלל של קורס Voice.
+8. **קרדיט בין קורסים (מודל A).** רק טייק מושר שנמדד, טרי, ובלי זליגה מהרמקול, נספר ל־Ear Melody. Voice יקבל קרדיט רק אחרי שיהיה גלאי שמזהה שירה (לא שריקה ולא כלי), וזה עוד לא קיים בקוד. חיקוי שמתארך כותב רק את הטווח.
 9. **המשוב** אומר מה קרה בפועל. למשל: "שרת נכון, האצבעות פספסו את הצליל החמישי", או "ניגנת נכון אבל לא שרת".
 10. בסוף יש 9 שאלות פתוחות, לכל אחת ברירת מחדל. §7b מסביר איך מנוע החיקוי רץ בתוך הסשן לפי סולם.
 
@@ -609,15 +625,20 @@ Status labels:
 **The pair, piano By ear (MIDI keyboard, mic on).** Every step is on the click and hands-free (hands-free-practice, timing-cue-always). No button is pressed between the parts.
 
 1. **Brief** (brief-before-task): "Sing it back, then play it." It appears only when the task kind changes.
-2. **Cadence and call.** The call ends with at least 1 beat of rest (`CALL_TAIL_REST`, **guess**), so the call's last note has died before the sung window opens.
+2. **Cadence and call.** The call ends with a rest of **max(1 beat, 1.2 s)** (`CALL_TAIL_REST`, **guess**), so the call's last note has died before the sung window opens. On the owner's Bluetooth path to the ES920 (about 170 ms) the 1.2 s floor applies at every tempo above ♩50.
 3. **Sing.**
    - The singing comes in the next bars, on the click: the window is as long as the call, plus 1 beat.
    - There is always a count-in and a click, even in stage a. Owner 2026-12-03: no rubato stage in singing.
-   - The capture uses `pitchCapture.sing` with click blanking (SPEC-SUNG-TIME §4.4). `blankLatMs` and `ignoreFirstMs` take the device's **calibrated output latency** (about 170 ms on the owner's Bluetooth path), not the 70 ms default.
-   - Any MIDI note-on, or a tap on the on-screen keys, inside the sung window **voids the sung take**: "Keys were played: sing alone first". The pair goes on as a plain play-back take.
-4. **The bridge line**: "Sung 7/8 · now play".
-   - It gives a count only: no note names, no staff, no replay of the call.
-   - The count-in for the play part continues straight away.
+   - The capture uses `pitchCapture.sing` with click blanking (SPEC-SUNG-TIME §4.4).
+     - `blankLatMs` and `ignoreFirstMs` take the **calibrated output latency of the current output device**, keyed by its output tag (`audio/outputDevice.ts defaultOutputTag`), not the 70 ms default.
+     - If the output tag changed since calibration, or no value is stored, blanking falls back to the **longer** of the stored value and 250 ms (**guess**) until the next calibration.
+   - **Bleed guard** (the correct answer equals the call, so speaker bleed must never pass a silent learner):
+     - **(i) Bleed self-test at mic set-up**, once per output tag. The app plays a short call and captures with nobody singing. If the tracker reads back ≥ 2 of the call's pitches, the route is marked **"bleeds"**. On a bleeding route every sung take is **practice only** (no `sing` credit, no Ear or Voice credit), and the brief suggests headphones. The test is re-run when the output tag changes.
+     - **(ii) Keys up, pedal up.** At the window's opening the MIDI state must show no held note (every note-on has its note-off) and CC64 < 64. Otherwise the sung take is void: "Lift the keys and the pedal before singing". Any note-on, CC64 ≥ 64, or a tap on the on-screen keys inside the window also voids it: "Keys were played: sing alone first". The pair goes on as a plain play-back take.
+     - **(iii) Onsets must rise from silence.** A sung note counts only if its frames rise from below the silence floor (the tracker's existing `rms` gate). Frames at the window's start whose energy only decays, and whose pitch matches a call note, are dropped before grading. This is capture hygiene, not a pass threshold. Its constants are **guesses**, to calibrate with a synthetic bleed test and the owner's ES920 route.
+4. **No bridge verdict.** Between the halves the screen shows only the phase mark "Play", and the count-in goes straight on.
+   - **Decision:** "Sung n/m" is shown **after the played half**, inside the verdict line, never before.
+   - **Why:** even a bare count tells the learner whether to reconsider before playing, which makes the played half easier. Moving the count costs nothing (the verdict line is shown anyway) and keeps the played half honest.
 5. **Play.**
    - Stage a: free time (graded on your own pulse).
    - Stages b and c: on the click, in the next bars.
@@ -640,6 +661,7 @@ Status labels:
 - otherwise the on-screen keys, the neck or the staff (`answerSurface`).
 - In stage a the play part is untimed placement. In stages b and c it is timed on the on-screen keys.
 - After the Transcription coach's pattern (`transcribe.ts`: play back, then write degrees), a third part, "write the degrees", is optional at L4+.
+- **No mic, or a void or bleeding sung half:** the item is a **plain placement trial**, scored on the placement alone. A missing sung half is never scored 0 and never averaged in.
 
 ### 7.3 Where it lives, and the no-mic decision
 
@@ -696,6 +718,7 @@ Required only when the mic is on was weighed against this and rejected, because:
 |---|---|
 | MIDI + mic | full pair |
 | MIDI, no mic | Inside stage; `sing` shows **"not measured · turn on the mic to sing first"** (never 0, never a guessed level) |
+| Any input, route marked "bleeds" (§7.2 step 3) | sung takes practice only; a one-time headphone hint |
 | Mic only (acoustic piano, no MIDI) | The sung take is **practice only**: the app cannot prove the keys were silent. The pair still runs, and the played take is judged as the piano course judges mic input today. |
 | No MIDI, no mic | Inside stage with the on-screen keys |
 
@@ -707,8 +730,8 @@ Required only when the mic is on was weighed against this and rejected, because:
 |---|---|---|---|
 | **a. Sing, then play free** | on the click at the start tempo | free time | the level's H |
 | **b. In time** | on the click | on the click, next bars, no stop | H |
-| **c. At tempo** | on the click at the target tempo | on the click at the target tempo | H − 1 (minimum 1) |
-| **Inside** | silence of the same length, on the click | on the click | H − 1. It is practice for `sing`, and a normal `melodic` take for By ear. |
+| **c. At tempo** | on the click at the target tempo | on the click at the target tempo | max(1, H − 1) |
+| **Inside** | silence of the same length, on the click | on the click | max(1, H − 1). It is practice for `sing`, and a normal `melodic` take for By ear. |
 
 **Columns:**
 - **Len**: the sung (and played) span of one measured pair. Longer calls are sung **in chunks**, and each chunk is a pair.
@@ -737,7 +760,7 @@ Required only when the mic is on was weighed against this and rejected, because:
 - The item is clean when every chunk-pair is clean and the closing play is clean.
 
 **Mimic in pairs** (§4.3, adapted). In by topic and in Block R, the call grows one unit per clean pair (the §4.3 units) and shrinks one unit after a miss. A pair counts as a miss if either half misses.
-- **Span** = the longest clean **pair**, recorded per stage. It is shared by every module (spiral-one-engine), and it is shown, never a pass rule.
+- **Span** = the longest clean **pair**, recorded per stage. It is shared by every module (spiral-one-engine), and it is shown, never a pass rule. Mimic pairs write **span only**: no measuring take and no cross-course credit (§7.5).
 - A sung span beyond the level's Len is fine. Beyond 2 bars the growth is chunked like the table.
 
 ### 7.5 Measurement
@@ -746,7 +769,7 @@ Required only when the mic is on was weighed against this and rejected, because:
 
 | Half | Grader | Clean means (existing rules only) |
 |---|---|---|
-| Sung | `gradeSungWindows` (the SPEC-SUNG-TIME window grader) when a grid exists, else `gradeSungSequence`, with `sungRule('ear')` | every note right by name (±65¢ `EAR_PASS_CENTS`, or the nearest semitone after the take's own tuning `EAR_NEAREST_CENTS` 50¢), octave-free, no extra notes, **and** in-time share ≥ 0.5 in stages a–c. This is the Ear lesson pass in `game/controller.ts:1147`. |
+| Sung | `gradeSungWindows` (the SPEC-SUNG-TIME §4.3 window grader). The sung part is always on a grid (§7.2), so `gradeSungSequence` is never used here. | **One boolean:** `clean = allNotesByName && inTimeShare ≥ 0.5`. Checks in order:<br>(0) not void, route not "bleeds", ≥ 1 voiced window, else `unclear`;<br>(1) bleed frames dropped (§7.2 iii);<br>(2) the take's own tuning (median offset of the clearly-right windows, 2+) removed;<br>(3) per written note's window: ≥ 35 % voiced and ≥ 50 % of voiced frames within ±65¢ (`EAR_PASS_CENTS`) of the note **by name**, any octave, after (2) the nearest semitone (`EAR_NEAREST_CENTS` 50¢);<br>(4) no extra note;<br>(5) in time: the first in-band frame within max(120 ms, ⅓ beat) of the window start, share ≥ 0.5.<br>**Repeated notes** are separate windows (SPEC-SUNG-TIME §4.3), so the segment grader's "merge a re-attack under 100 ms" (`memory.ts:603-605`) never applies. Same rule as the Ear lesson pass (`game/controller.ts:1147`). |
 | Played | the by-ear stage's grader (§4.5: `comparePhrase` / `harmonyGrade` / `transpose` wrapper) | that grader's clean, unchanged |
 
 **Pair → evidence:**
@@ -780,14 +803,46 @@ When *fingers lead* holds 3 pairs in a row (**guess**), the coach adds one Insid
 
 **Freshness and hearings.**
 - Every pair is on a newly generated call (§4.5 salting). So a sung take can never be a remembered take.
+- Small pools (L0–L1) follow §4.5: no repeated hash within 5 takes, and repeats are accepted at L0–L1.
 - A "Hear again" between the sung and the played half counts as a hearing (§4.2). Over the stage's allowance, the whole pair is practice (`ear-known`) for `sing` and for By ear.
-- The bridge line shows a count only, so the sung verdict cannot hand the played take its answer.
+- No sung result is shown before the played half (§7.2 step 4).
 
-**Credit across courses (model A, shared concept ids).** Only from **fresh, measuring, non-void** sung takes.
+**A paired played half is easier, so composition limits it.**
+- The played half of a pair is tagged `pair = true`.
+- Of the **2 measuring takes** the frozen rule needs for a By ear pass (`melodic` / `harmonic` / `transpose`), **at least one must be a plain take** (`pair = false`).
+- This is a **composition rule, not a threshold change**: the clean definition, the number of takes, the sessions and the cold gap are unchanged. It is the same kind of condition as v2's key coverage.
+- The `sing` sub-area's own pass counts pairs only.
+
+**Mimic pairs write span only.**
+- In any module (by key, by topic, games), a mimic call or pair writes **span only**: no `sing` or By ear measuring take, and no Ear or Voice credit.
+- Cross-course credit comes only from a **measuring pair**: the fixed-length item, fresh, within the allowance, not void, on a non-bleeding route. In Block R that is the **one** measuring pair per block (§7b.5).
+
+**Stopping the sung half for a learner it does not suit.**
+- After **6 sung misses in a row across at least 2 sessions** at one stage (**guess**; `unclear` takes do not count), the sung half is **dropped for that stage**.
+- The `sing` line shows **"Sing & play: not now"**, never 0. The played takes go on as plain takes.
+- The sung half comes back at the next stage, or when the learner turns Sing first on again.
+
+**Credit across courses (model A, shared concept ids).** Only from **measuring** pairs (above): fresh, non-void, non-bleeding.
+
+**Limits on cross-course credit:**
+- **One trial per call per concept id** in each receiving course: one Ear trial and at most one Voice trial per concept.
+- **Daily cap:** at most **10 cross-course trials per receiving course per day** from By ear, played and sung together (**guess**). Ear readiness needs ≥ 20 cold trials over ≥ 3 days, so 10 a day keeps the "3 days" part meaningful. Further takes still count in their own course.
+
+**Voice credit needs voicedness, and that is not in the code.**
+- A grep of `src/engine` and `src/speech` finds no formant, harmonicity or phonation detector. SPEC-VOICE-PHONATION.he.md / vowel-detection is a spec in shadow mode, not built.
+- So **Voice credit from By ear stays off** until that detector is built and calibrated. Then a take must also be classed as a voiced sound (sung vowel or hum, not whistle, not an instrument).
+- Until then, every sung take gives **Ear credit only**.
+
+| Sound | Ear | Voice |
+|---|---|---|
+| Sung (any syllable) | yes | only after the voicedness detector, plus the Voice rule |
+| Hum | yes | the same (hum is a voiced phonation) |
+| Whistle | yes | **never** |
+| A pitched instrument into the mic (no MIDI piano) | yes (Ear accepts instrument answers: `instrument` setting) | **never** |
 
 | Sung evidence | Ear | Voice |
 |---|---|---|
-| Line / transposed line | **Ear Melody**: `sequences/melody`, `degrees/*`, `dictation/melody` by the stage's degree set. **One Ear trial per call**: the sung take's score. The played take then sends no second Ear trial for that call. This keeps the "≥ 20 cold trials" readiness honest. | **Voice Pitch** (`v-ear` concepts), only when the take also passes the **Voice rule** against the range-placed target: `passCents` 65 / 60 by rating, octave as placed (`sungRule('voice')`). A folded note (see above) gives Ear credit only. |
+| Line / transposed line | **Ear Melody**: `sequences/melody`, `degrees/*`, `dictation/melody` by the stage's degree set. **One Ear trial per call**: the sung take's score. The played take then sends no second Ear trial for that call. This keeps the "≥ 20 cold trials" readiness honest. | (once voicedness exists) **Voice Pitch** (`v-ear` concepts), only when the take also passes the **Voice rule** against the range-placed target: `passCents` 65 / 60 by rating, octave as placed (`sungRule('voice')`). A folded note (see above) gives Ear credit only. |
 | Bass line | Ear Melody `dictation/bass` (a line). Harmony credit only through the played take (§4.8). | Voice Pitch, under the same Voice-rule condition |
 | Chord tones bottom-up | Ear Harmony `chords/*` quality, through the SPEC-EAR-SUNG-CHORD concept ids | Voice Pitch (`sing-intervals` arpeggio concept) |
 | Guide tones over changes | Ear Harmony `cadences/progression` (guide-line concept) | **Voice Harmony** (`v-part`: holding a line against other voices), under the same Voice-rule condition |
@@ -796,10 +851,11 @@ When *fingers lead* holds 3 pairs in a row (**guess**), the coach adds one Insid
 **Voice credit needs proof the voice sang alone:**
 - MIDI connected and silent in the window, or the Ear course with no instrument sounding.
 - Mic-only pianists give no Voice or Ear sung credit (§7.3 table).
+- A voiced-sound class from the phonation detector (above).
 - Evidence gives **"Level N ready"** in Ear or Voice, and that course's own 2-minute round confirms it (§4.8). A level is never copied.
 
 **In the Ear course.**
-- The `sing-play` trial score is the mean of the sung score and the placement score.
+- The `sing-play` trial score is the mean of the sung score and the placement score. With no valid sung half it is the placement score alone (§7.2).
 - The Ear readiness rule is unchanged (P(score ≥ 0.70) ≥ 0.8 / 0.9, ≥ 20 cold trials over ≥ 3 days, `earLevel.ts`). Ear keeps its own rule, which is not the piano's frozen pass rule.
 - "Days" there is Ear's existing rule. It is not touched here (sessions-not-days applies to new measurement only).
 
@@ -827,9 +883,9 @@ This follows the take-screen language: one screen, no scroll (exercise-fits-one-
   - a live trace of **your own** pitch, with no target lanes, so it cannot be followed by eye;
   - the now-cue on the click.
   - Text: "Sing it back".
-- **Bridge:** one line, "Sung 7/8 · now play". The count-in goes on.
+- **Between the halves:** the phase strip moves to "Play". No result is shown, and the count-in goes on.
 - **Play:** the keyboard lights the keys played (MIDI). The notes stay hidden.
-- **Verdict:** one line (the §7.5 table), then the next count-in.
+- **Verdict:** one line (the §7.5 table), which now includes "Sung n/m". Then the next count-in.
 - **"Why?"** after a miss only: three rows on one staff (the call, what you sang as the continuous sung line, what you played), with the first difference marked.
 - **Icons (small):**
   - Hear again, with the Q4 caption under it ("1 hearing left for a scored take", §6.1).
@@ -859,13 +915,13 @@ This follows the take-screen language: one screen, no scroll (exercise-fits-one-
   - singing during the call: it is not captured, because the window opens after the call;
   - a remembered call: impossible, the calls are fresh;
   - replays: the allowance;
-  - reading the answer off the bridge: a count only;
+  - reading the answer off a bridge: no result is shown before the played half;
   - farming Ear trials with pairs: one trial per call.
 - **16. Wrongly held back:**
   - the sub-area never gates;
   - a weak voice can still pass By ear through the played half;
   - the strict Ear all-notes rule on long lines is chunked to ≤ 2 bars per pair. It is still the strictest point (§7.8 Q4).
-- **17. Constants:** the new ones are `CALL_TAIL_REST` 1 beat, the L6+ sung tempos, the span caps L0–L3, the "3 in a row" coaching counts, and 1 pair-block a workout. All carry the **guess** flag. Calibration: the two calibration accounts, plus a sim of chunked L7–L8 pass times against the plain `melodic` L7–L8.
+- **17. Constants:** the new ones are `CALL_TAIL_REST` max(1 beat, 1.2 s), the 250 ms blanking fallback, the bleed-test and decay-filter constants, the 5-take hash window, the 6-miss sung stop, the daily cap of 10 cross-course trials, the L6+ sung tempos, the span caps L0–L3, the "3 in a row" coaching counts, and 1 pair-block a workout. All carry the **guess** flag. Calibration: the two calibration accounts, plus a sim of chunked L7–L8 pass times against the plain `melodic` L7–L8.
 - **20. No two layers:**
   - §4.7's "Sing first (optional stage a′)" bullet is replaced by a pointer here.
   - The Transcription coach's sung play-back uses `comparePhrase` at ±40¢ (`transcribe.ts`, `pitchTol` 0.4). That is stricter than the Ear rule. For one hearing rule across the app, the coach's sung path should move to `sungRule('ear')`. It is listed for the build, not changed here.
@@ -903,7 +959,7 @@ This follows the take-screen language: one screen, no scroll (exercise-fits-one-
 
 | Finding | Fix |
 |---|---|
-| (a) The sung verdict would reveal the answer to the played take | Bridge shows a count only |
+| (a) The sung verdict would reveal the answer to the played take | No result before the played half (reworked as R6 below) |
 | (b) Two Ear trials per call would inflate readiness | One trial per call |
 | (c) Required-when-mic rewards switching the mic off | Credit-only sub-area |
 | (d) Owner's no-rubato-in-singing decision conflicts with stage a's free answer | Sung part always on the click; only the played part is free in stage a |
@@ -912,6 +968,38 @@ This follows the take-screen language: one screen, no scroll (exercise-fits-one-
 | (g) Chunked singing could avoid ever joining the line | Closing whole-call Inside play at L7+ |
 
 **Left open:** Q4 and Q9 in §7.8.
+
+**Fresh red team, round 1 (2026-12-12): 15 findings, all fixed.**
+
+| # | Severity | Finding | Fix (where) |
+|---|---|---|---|
+| R1 | blocker | Speaker bleed (owner: Bluetooth into the ES920, about 170 ms) can pass a silent learner, because the right answer equals the call | Bleed self-test per output tag at mic set-up: a bleeding route makes sung takes practice only. Tail rest max(1 beat, 1.2 s). Keys and pedal up when the window opens (note-offs, CC64). Onsets must rise from silence, and decaying call-pitch frames are dropped (§7.2 step 3) |
+| R2 | blocker | Mimic pairs farm cross-course credit (§7b.5 against §7.5) | Mimic calls and pairs write span only. Only the one measuring pair per block, within the allowance, writes Ear or Voice credit (§7.4, §7.5, §7b.5) |
+| R3 | blocker | Transposition has two owners and two key rules (v2 §3.5 / §4.2 against this audit) | The audit rule is adopted: both keys in K_T(L), same mode. Source = the most recent key of that mode in K_T(L), else the nearest in the set on the circle of 5ths. In the key session, transposition is only the fresh slot's kind; Block R does not serve it (§4.6, §7b.1). The v2 amendments are listed below |
+| R4 | major | Stage c hearings were written three ways | max(1, H − 1) everywhere (§4.2, §4.4 columns and the transpose stages, §4.5, §6.1, §7.4) |
+| R5 | major | "Fresh by construction" is false for the tiny L0–L1 pools | ≥ 50 distinct content hashes per cell, checked on hashes. Small pools: no repeated hash within 5 takes. L0–L1 accept repeats (§4.5, §7.5) |
+| R6 | major | A paired played half is easier but feeds the same pass rule | `pair = true` tag. At least one of the 2 measuring By ear takes must be plain: a composition rule, not a threshold change. "Sung n/m" moved to after the played half, because any count before it informs the played half (§7.2 step 4, §7.5, §7.6) |
+| R7 | major | Hum, whistle and instruments could earn Voice credit | No voicedness detector exists in the code (grep: no formant, harmonicity or phonation). So Voice credit from By ear is off until SPEC-VOICE-PHONATION is built. Whistle and instruments give Ear credit only (§7.5 sound table) |
+| R8 | major | The sung clean rule was not one boolean, and repeated notes were unclear | One row: `allNotesByName && inTimeShare ≥ 0.5`, with the order of checks (0)–(5). The window grader is always used, so repeated notes are separate windows and the 100 ms re-attack merge never applies (§7.5) |
+| R9 | major | Block R used the session key without saying which sub-areas are key-based | New §4.9: only `transpose` is key-based (K_T(L)). `melodic`, `harmonic` and `sing` are key-free, so the session key is a content key, and their cross-key condition is "2 different keys" |
+| R10 | major | No rule for a measuring item longer than the block | The block becomes the measuring item only. A partial item is discarded as practice, never a miss (§7b.4) |
+| R11 | minor | The latency and blanking setting was per device, not per output route | Keyed by the output tag. A changed or unknown route falls back to the longer blanking (max(stored, 250 ms)) (§7.2 step 3) |
+| R12 | minor | No exit for a learner whose sung half keeps failing | 6 sung misses in a row across ≥ 2 sessions drop the sung half for that stage, with "Sing & play: not now", never 0 (§7.5) |
+| R13 | minor | Credit could pile up from one call, or in one day | One trial per call per concept id in each receiving course. Daily cap of 10 cross-course trials per receiving course from By ear (§7.5) |
+| R14 | minor | The strings in §7 had no full copy table | §7.9: every string in en and he, with keys |
+| R15 | minor | An Ear item with no mic could score the missing sung half as 0 | It becomes a plain placement trial. A missing sung half is never scored 0 (§7.2, §7.5) |
+
+**Exact amendments to SPEC-PRACTICE-BY-SUBAREA v2** (from R3 and the owner's 2026-12-12 decision):
+1. **Header decisions table, the "Transposition gate" row:** "required from L2" → "required from L1 (first level with two keys of one mode), source and target in K_T(L), same mode".
+2. **§3.5, the "Transpose into K" row.**
+   - Source: "the most recent other key the learner practised, else a random key at least a whole tone from K" → "the most recently practised key of K's mode in K_T(L), else the nearest such key on the circle of 5ths. If K ∉ K_T(L), practice only."
+   - Content: "the by-ear kind of the level below" → "AUDIT-BY-EAR §4.4 `transpose` row of the level: the level below's play-back material at about ⅔ length".
+   - First level: "L2" → "L1".
+3. **§3.5, "Content gap":** "one step per level L2–L8 (7 steps)" → "L1–L8 × 3 stages (24 rows)". "Offered from L5 only" → "offered from L1 once the rows exist".
+4. **§4.2, the Transposition bullet:** "uses K_T(L) as the target keys … the source key is any" → "source and target both in K_T(L), same mode, different keys".
+5. **§5, row 20, and the §6.2 counts row:** first level L2 → L1.
+6. **B3b:** "7 transposition steps (L2–L8)" → "24 transposition stage rows (L1–L8)". **The amendments line on "CALIBRATION-PIANO-GRADES §6 Q3":** add "first level L1 (owner 2026-12-12)".
+7. **Block R** (v2's by-ear work in the key session) **never** serves transposition. It stays the fresh slot's kind only.
 
 ### 7.8 Open questions (each with my default)
 
@@ -923,7 +1011,7 @@ This follows the take-screen language: one screen, no scroll (exercise-fits-one-
    - Default: **one Ear Melody trial per call, from the sung take.** The played take sends none for that call.
 4. **The sung tempos below `melodic` from L6** (108 / 116 / 126 against 112 / 126 / 144) and **2-bar chunks** at L5+.
    - Default: **yes, flagged guess.** Calibrate on the two accounts before the first review.
-5. **Voice credit only when the keys are proven silent** (MIDI) or in the Ear course.
+5. **Voice credit only when the keys are proven silent** (MIDI) or in the Ear course, **and** only after the voicedness detector exists (R7). Until then: Ear credit only.
    - Default: **yes**. Mic-only pianists get practice only for the sung half.
 6. **Where the variants open:** chord tones L2 (triads) / L4 (7ths), bass L2 practice / L3 credit, transpose L1 (owner's early-transposition rule), guide tones L5, the lower part L7.
    - Default: **as the ladder**, tied to the `harmonic` and `transpose` gates.
@@ -934,6 +1022,59 @@ This follows the take-screen language: one screen, no scroll (exercise-fits-one-
 9. **Whistling.**
    - Default: **accepted if the tracker reads it, not promised in the copy**. A 10-minute check of the tracker's upper limit at build.
 
+### 7.9 Copy (every string of §7)
+
+Short lines (compact-questions-feedback). In the Hebrew, plural address follows the app's existing style. `{n}`, `{m}`, `{k}`, `{a}`, `{b}`, `{x}`, `{y}` are filled in at run time.
+
+| Key | en | he |
+|---|---|---|
+| `sing.brief` | Sing it back, then play it. | שירו את זה בחזרה, ואז נגנו. |
+| `sing.brief.inside` | Hear it inside, then play it. | שמעו את זה בפנים, ואז נגנו. |
+| `sing.brief.headphones` | Headphones help: the mic hears the speaker. | עדיף אוזניות: המיקרופון שומע את הרמקול. |
+| `sing.phase.hear` | Hear | שומעים |
+| `sing.phase.sing` | Sing | שרים |
+| `sing.phase.inside` | Inside | בפנים |
+| `sing.phase.play` | Play | מנגנים |
+| `sing.prompt.sing` | Sing it back | שירו בחזרה |
+| `sing.prompt.inside` | Hear it inside | שמעו בפנים |
+| `sing.verdict.both` | Sung {n}/{m} · played ✓ | שרתם {n}/{m} · ניגנתם ✓ |
+| `sing.verdict.fingers` | You sang it right; the fingers missed note {k} (played {a}, sang {b}). | שרתם נכון; האצבעות פספסו את צליל {k} (ניגנתם {a}, שרתם {b}). |
+| `sing.verdict.voice` | Played ✓ · sung {n}/{m}: note {k} went astray. | ניגנתם ✓ · שרתם {n}/{m}: צליל {k} סטה. |
+| `sing.verdict.same` | Note {k} went to {a} in both. | צליל {k} יצא {a} בשניהם. |
+| `sing.verdict.first` | Sung {n}/{m}, played ✗: first miss at note {k}. | שרתם {n}/{m}, ניגנתם ✗: הטעות הראשונה בצליל {k}. |
+| `sing.void.keys` | Keys were played: sing alone first. | נוגנו מקשים: קודם שרים לבד. |
+| `sing.void.held` | Lift the keys and the pedal before singing. | הרימו את הידיים ואת הפדל לפני השירה. |
+| `sing.unclear` | No voice heard. | לא נשמע קול. |
+| `sing.louder` | Sing a little louder. | שירו קצת יותר חזק. |
+| `sing.octave` | Right note: an octave {higher/lower}. | הצליל הנכון: אוקטבה {מעל/מתחת}. |
+| `sing.bleeds` | The mic hears the speaker: singing counts as practice. | המיקרופון שומע את הרמקול: השירה נספרת כתרגול. |
+| `sing.offer.inside` | Switch to Hear it inside? | לעבור ל"שמיעה בפנים"? |
+| `sing.toggle` | Sing first | קודם שרים |
+| `sing.toggle.auto` | Auto | אוטומטי |
+| `sing.toggle.on` | On | פועל |
+| `sing.toggle.off` | Off | כבוי |
+| `sing.area` | Sing & play | Sing & play |
+| `sing.area.level` | Sing & play · Level {n} | Sing & play · דרגה {n} |
+| `sing.area.start` | Start: sing one note back | להתחיל: לשיר צליל אחד בחזרה |
+| `sing.area.notMeasured` | Not measured · turn on the mic to sing first | לא נמדד · הפעילו מיקרופון כדי לשיר קודם |
+| `sing.area.notNow` | Sing & play: not now | Sing & play: לא עכשיו |
+| `sing.hint.mic` | Turn on the mic to sing first | הפעילו מיקרופון כדי לשיר קודם |
+| `sing.span` | Span today: {x} notes (best {y}) | הטווח היום: {x} צלילים (שיא {y}) |
+| `sing.span.bars` | Span today: {x} bars (best {y}) | הטווח היום: {x} תיבות (שיא {y}) |
+| `sing.coach.fingersLead` | Your fingers lead: one round of Hear it inside. | האצבעות מובילות: סבב אחד של שמיעה בפנים. |
+| `sing.teacher.hears` | Hears it, fingers miss: {n} of the last {m} | שומע, האצבעות מפספסות: {n} מתוך {m} האחרונים |
+| `sing.teacher.leads` | Fingers lead: {n} of the last {m} | האצבעות מובילות: {n} מתוך {m} האחרונים |
+| `hear.left.n` | {n} hearings left for a scored take | נשארו {n} השמעות לטייק נמדד |
+| `hear.left.1` | 1 hearing left for a scored take | נשארה השמעה אחת לטייק נמדד |
+| `hear.left.0` | Another hearing makes this a practice take | השמעה נוספת תהפוך את הטייק לתרגול |
+| `hear.practice` | This take counts as practice. That's fine. | הטייק הזה נספר כתרגול. זה בסדר. |
+| `transpose.target` | Now in {key} | עכשיו ב־{key} |
+
+**Notes on the copy:**
+- Area names stay in English (owner vocabulary): "Sing & play" is not translated.
+- The Hebrew teacher strings use the masculine singular, the app's default for a learner. Gender-neutral forms go to i18n review.
+- The display gate of §7.6 applies to every row.
+
 ---
 
 ## 7b. The mimic engine inside by key (owner Q5)
@@ -941,7 +1082,8 @@ This follows the take-screen language: one screen, no scroll (exercise-fits-one-
 1. **The key.**
    - Every call in Block R is generated **in the session key**: the major row in a major session, the harmonic-minor row in a minor session, the mode row when the session is on a mode.
    - The material and the complexity come from the learner's **current by-ear stage** (§4.4), not a fixed step (G17).
-   - `transpose` follows §4.6. Today's key is the **target** when it is in K_T(L). The source is another key of the same mode in K_T(L), the one practised most recently.
+   - `transpose` is not in Block R. It runs only as the key session's fresh-slot transposition kind (§4.6), so one item serves it and nothing counts twice.
+   - The session key is a **content key** for the key-free sub-areas (`melodic`, `harmonic`, `sing`). Their cross-key condition is "2 different keys" (§4.9).
    - Growth never leaves the key. The extension unit is drawn from the same key, the same chords and the same rhythm cells (§4.3).
 2. **The shape of the block.**
    - First, **one measuring item** at the stage's fixed length: cold, fresh, in the key. It feeds the frozen pass rule and its cross-key condition.
@@ -955,8 +1097,9 @@ This follows the take-screen language: one screen, no scroll (exercise-fits-one-
 4. **Time per session** (**guess**, calibrate):
    - 10 % of the session's minutes, at least 2 and at most 5. At the default 30 minutes that is **3 minutes**, about 8–12 calls at L0–L4 and 4–6 at L7–L8.
    - The plain-call hearings and the count-ins sit inside that time. The run finishes the current call when time is up.
+   - **If the measuring item cannot finish inside the block's time** (a long L7–L8 item in a short session), the block is **the measuring item only**, with no mimic run. A partial measuring item, cut off by time, a Stop or a reload, is **discarded as practice**, never a miss.
    - A pair run takes about 1.5× as long per call, so it gets the same minutes with fewer calls.
 5. **What it writes.**
    - The measuring item: a normal take (By ear sub-area and key).
    - Every mimic call: practice (`ear-fresh`, span only), never a pass.
-   - Cross-course credit only from the measuring item (§4.8) and from fresh sung takes (§7.5).
+   - Cross-course credit comes **only from the one measuring item or pair per block**, with hearings within the allowance (§4.8, §7.5). Mimic calls and pairs write span only.
