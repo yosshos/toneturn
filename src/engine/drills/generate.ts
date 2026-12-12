@@ -43,6 +43,7 @@ import { colourPcs, keyName as progKeyName, voiceChords } from '../progGrid';
 import { genHeadPiano, pianoHarmFamily, pianoTuneFamily } from './headDrills';
 import { genKeysSolo, keysSoloFamily } from './soloDrills'; // AUDIT-DEPTH-3 C5–C7
 import { spansOfChart } from '../ruleCards';
+import { keySet } from '../practice/keySets'; // AUDIT-BY-EAR §6.1: the transposition key set K_T(L)
 import { genKeysCtx, keysCtxFamily } from './ctxDrills'; // AUDIT-DEPTH-3 #5, #6
 import { genKeysGig, keysGigFamily, keysTuneLeadSpans } from './gigDrills'; // AUDIT-DEPTH-3 #11, #12, C8
 // THEORY_PLAY: the k-theory family's music.
@@ -3866,6 +3867,40 @@ export const TRANSPOSE_ROWS: readonly { n: number; lo: number; hi: number; moves
   { n: 8, lo: -3, hi: 10, moves: [-4, -3, -1, 1, 3, 4], starts: [0, 2, 4, 7], rhythm: true },
 ];
 
+/** AUDIT-BY-EAR §4.4 `transpose`: start → target ♩ per level L1–L8 (guesses there, to calibrate). Index = level − 1. */
+export const TRANSPOSE_TEMPO: readonly [number, number][] = [
+  [60, 72],
+  [60, 76],
+  [66, 80],
+  [72, 84],
+  [72, 88],
+  [76, 96],
+  [80, 108],
+  [88, 120],
+];
+/** The By topic step of each transposition level (B10, SPEC-PRACTICE-BY-SUBAREA §10): k-ear-8 holds L4 (its own
+ *  up-a-5th / up-a-4th kind); the other levels are `transpose-k` steps, option = the level. Index = level − 1. */
+export const TRANSPOSE_STEPS: readonly string[] = ['k-ear-17', 'k-ear-18', 'k-ear-19', 'k-ear-8', 'k-ear-20', 'k-ear-21', 'k-ear-22', 'k-ear-23'];
+
+/** The circle-of-5ths position of a pitch class (C 0, G 1, D 2 …, F 11). */
+const fifthsPos = (pc: number) => (mod(pc, 12) * 7) % 12;
+/**
+ * A transposition's source key when the spec names none (By topic): the nearest other key of K_T(level) in the same mode
+ * on the circle of 5ths, ties to the flat side (the fresh slot's fallback, practice/freshSlot.ts transposeSource); a key
+ * outside K_T(level) keeps the old default, a 5th above (practice, AUDIT-BY-EAR §4.4).
+ */
+function transposeSrcDefault(key: number, minor: boolean, level: number): number {
+  const set = keySet('transpose', level, minor ? 'minor' : 'major').map((k) => mod(k, 12));
+  const others = set.filter((k) => k !== mod(key, 12));
+  if (!set.includes(mod(key, 12)) || !others.length) return mod(key + 7, 12);
+  const p = fifthsPos(key);
+  const dist = (k: number) => {
+    const d = (fifthsPos(k) - p + 12) % 12;
+    return { d: Math.min(d, 12 - d), flat: d > 6 || d === 0 ? 0 : 1 };
+  };
+  return [...others].sort((a, b) => dist(a).d - dist(b).d || dist(a).flat - dist(b).flat)[0];
+}
+
 /** The level's tempo for every k-ear item (♩): a calm call, the same pace to answer in. */
 export const KEYS_EAR_TEMPO: [number, number] = [72, 88];
 /** The placement probe for the pianist's ear: three notes by step, played back (ear L2), in C. */
@@ -4109,7 +4144,7 @@ function genKeysEar(s: DrillSpec): Drill {
       // cadence, then the melody), then the target key's cadence; play the melody in the target key — the item's key. The
       // material is the play-back material of the level below at about 2/3 of its length (TRANSPOSE_ROWS, op = the level).
       const row = TRANSPOSE_ROWS[Math.max(1, Math.min(8, op || 1)) - 1];
-      const src = mod(s.src ?? key + 7, 12);
+      const src = mod(s.src ?? transposeSrcDefault(key, !!s.minor, Math.max(1, Math.min(8, op || 1))), 12);
       const ints = s.minor ? SCALE_INTERVALS.harmonic : maj;
       const sT = pitchIn(src, 60);
       const tT = pitchIn(key, 60);
@@ -6740,6 +6775,12 @@ export function buildCatalog(): FamilyDef[] {
   const ke = (kind: string, option?: number): SpecTemplate => ({ family: 'k-ear', kind, hands: 'R', ...(option !== undefined ? { option } : {}) });
   // Progressions by ear: every key, up the cycle of 4ths from C.
   const ALL12 = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
+  // B10: a transposition level (AUDIT-BY-EAR §4.4) — `transpose-k` at its level, major and minor, at the row's tempo.
+  const ET = (level: number, L: number, en: string, he: string): LevelDef => {
+    const tempo = TRANSPOSE_TEMPO[L - 1];
+    const sp = { ...ke('transpose-k', L), tempo: tempo[0] };
+    return { id: `k-ear-${level}`, level, title: t(en, he), specs: [sp, { ...sp, minor: true }], keys: ALL12, tempo: [tempo[0], tempo[1]] };
+  };
   // PIANO_JAZZ: jazz-piano levels with a start → target tempo (♩) for every item (chords and swung 8ths alike).
   const JT = (fam: FamilyId, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number]): LevelDef => ({ id: `${fam}-${level}`, level, title: t(en, he), specs: specs.map((x) => ({ ...x, tempo: tempo[0] })), keys, tempo });
   const sd = (kind: string, o: Partial<SpecTemplate> = {}): SpecTemplate => ({ family: 'k-sixdim', kind, hands: 'R', ...o });
@@ -7849,6 +7890,18 @@ export function buildCatalog(): FamilyDef[] {
         E(14, 'Altered dominants and upper structures', 'דומיננטות אלטרד ומבנים עליונים', [{ ...ke('prog-altered'), hands: 'RL' }, { ...ke('prog-altered', 1), hands: 'RL' }], ALL12),
         E(15, 'A 12-bar jazz blues by ear', 'בלוז ג׳אז של 12 תיבות בשמיעה', [{ ...ke('prog-blues'), hands: 'RL' }, { ...ke('prog-blues', 1), hands: 'RL' }], ALL12),
         E(16, 'An AABA bridge by ear', 'הגשר של שיר בצורת 32 תיבות, בשמיעה', [{ ...ke('prog-bridge'), hands: 'RL' }], ALL12),
+        // SPEC-PRACTICE-BY-SUBAREA §10 B10 / AUDIT-BY-EAR §4.4 `transpose` (owner 2026-12-12: required from L1): hear a
+        // melody in one key of the level's set, play it in another of the same mode — the generated `transpose-k` call
+        // (TRANSPOSE_ROWS, option = the level: the play-back material of the level below at about 2/3 of its length),
+        // major and harmonic minor. L4 stays k-ear-8. All 12 keys here; the key session keeps both keys in K_T(L) and a
+        // By topic take outside it is practice (progressView readLevelId).
+        ET(17, 1, 'Transpose three notes into a nearby key', 'טרנספוזיציה של שלושה צלילים לסולם קרוב'),
+        ET(18, 2, 'Transpose four notes in the five-finger scale', 'טרנספוזיציה של ארבעה צלילים בחמשת הצלילים'),
+        ET(19, 3, 'Transpose five notes with skips', 'טרנספוזיציה של חמישה צלילים עם דילוגים'),
+        ET(20, 5, 'Transpose a two-bar melody', 'טרנספוזיציה של מנגינה בת שתי תיבות'),
+        ET(21, 6, 'Transpose a two-bar melody with wider leaps', 'טרנספוזיציה של מנגינה בת שתי תיבות עם קפיצות רחבות'),
+        ET(22, 7, 'Transpose eight notes with leaps of a 5th', 'טרנספוזיציה של שמונה צלילים עם קפיצות של קווינטה'),
+        ET(23, 8, 'Transpose eight notes over a tenth', 'טרנספוזיציה של שמונה צלילים במרחב של דצימה'),
       ],
     },
     // AUDIT-CONTENT-THEORY R-1/R-2/R-5: rhythm & meter on the keys, for either emphasis (keysRhythm.ts).

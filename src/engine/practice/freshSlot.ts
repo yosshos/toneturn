@@ -23,7 +23,7 @@
 import { contentTier } from '../contentTier';
 import { familyById } from '../drills/plan';
 import { itemPass } from '../drills/ladder';
-import type { LevelDef, SpecTemplate } from '../drills/generate';
+import { TRANSPOSE_STEPS, TRANSPOSE_TEMPO, type LevelDef, type SpecTemplate } from '../drills/generate';
 import type { FamilyId, ItemState } from '../drills/types';
 import { PHRASE_EAR_STEPS } from '../drills/keyIndex';
 import { STEP_SUB, type PianoSubId } from '../subAreas';
@@ -38,17 +38,8 @@ export const FRESH_MIN_MINUTES = 20;
 /** The rotation's order (ties: never played, or played at the same time). */
 export const FRESH_ORDER: readonly FreshKind[] = ['reading', 'playback', 'transpose'];
 
-/** AUDIT-BY-EAR §4.4 `transpose`: start → target ♩ per level L1–L8 (guesses there, to calibrate). Index = level − 1. */
-export const TRANSPOSE_TEMPO: readonly [number, number][] = [
-  [60, 72],
-  [60, 76],
-  [66, 80],
-  [72, 84],
-  [72, 88],
-  [76, 96],
-  [80, 108],
-  [88, 120],
-];
+/** AUDIT-BY-EAR §4.4 `transpose`: start → target ♩ per level L1–L8 (now beside the catalogue's transposition steps). */
+export { TRANSPOSE_TEMPO } from '../drills/generate';
 
 const mod12 = (k: number) => ((k % 12) + 12) % 12;
 const T = (en: string, he: string) => ({ en, he });
@@ -323,8 +314,8 @@ export function transposePick(o: FreshOpts): FreshPick | null {
   const tempo = TRANSPOSE_TEMPO[L - 1];
   const sp: SpecTemplate = { family: 'k-ear', kind: 'transpose-k', hands: 'R', option: L, tempo: tempo[0], ...(o.minor ? { minor: true } : {}) } as SpecTemplate;
   const level: LevelDef = { ...base, id: `key-${mod12(o.root)}-fresh-k-ear-t${L}`, title: T('By ear: transpose into the key', 'בשמיעה: טרנספוזיציה לסולם'), specs: [{ ...sp, src } as SpecTemplate], keys: [mod12(o.root)], tempo };
-  // (a level-4 transposition is k-ear-8's; the other levels have no catalogue step yet: B10 content, practice records)
-  return { kind: 'transpose', level, stepId: L === (contentTier('k-ear-8') ?? 4) ? 'k-ear-8' : null, sub: 'transpose', lvl: L, src };
+  // the level's By topic step (B10: k-ear-17…23, L4 k-ear-8)
+  return { kind: 'transpose', level, stepId: TRANSPOSE_STEPS[L - 1] ?? null, sub: 'transpose', lvl: L, src };
 }
 
 const PICK: Record<FreshKind, (o: FreshOpts) => FreshPick | null> = { reading: readingPick, playback: playbackPick, transpose: transposePick };

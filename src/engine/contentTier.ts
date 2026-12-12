@@ -130,6 +130,9 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['control-21', 7, 'scales with crescendo / diminuendo: Trinity G7; 4 octaves HT: ABRSM G6–G7'],
     ['advanced-12', 7, 'legato and staccato double 3rds HS, 2 octaves: ABRSM G7'],
     ['advanced-13', 8, 'staccato double 6ths HS: ABRSM G8'],
+    // the transposition ladder (AUDIT-BY-EAR §4.4 rows L1–L3, L5–L8; owner 2026-12-12: required from L1; no board
+    // grades transposition, CALIBRATION §3.20 — the level is the audit's row)
+    ...[1, 2, 3, 5, 6, 7, 8].map((L, i): [string, number, string] => [`k-ear-${17 + i}`, L, `transposition L${L}: AUDIT-BY-EAR §4.4`]),
   ] as [string, number, string][]).map(([id, t, why]): [string, Ov] => [id, ov(t, 'SPEC-PRACTICE-BY-SUBAREA §10 B10', why)]),
   ...calib([['control-1', 5, 'staccato on a 2-octave scale: ABRSM staccato scales G5 (a five-finger L0 form is new content, a follow-up)'], ['control-4', 5, 'cresc / dim across a scale: Trinity G7, one level before'], ['control-13', 6, 'dim up / cresc down across a scale: Trinity G7']]),
   ...calib([['jazz-9', BEYOND_L8, 'Coltrane changes: diploma'], ['k-bebop-10', BEYOND_L8, 'Coltrane changes: diploma'], ['k-harrisline-30', BEYOND_L8, 'Coltrane changes: diploma (was the SM §4.1 anchor at T8)']]),

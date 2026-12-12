@@ -25,7 +25,7 @@ const BEFORE: Record<string, number[]> = {
 const EMPTIED: Record<string, string> = {
   'harmony@1': 'k-sharm-11 / -12 (7th chords on every degree) → L4: RCM L5, Trinity G6',
   // touch@0 (control-1 → L5) was refilled by SPEC-PRACTICE-BY-SUBAREA §10 B10: control-17 / -19 (five-finger staccato, f / p)
-  'byear@3': 'k-ear-7 (harmonise a melody by ear) → L8: RCM L10',
+  // byear@3 (k-ear-7 → L8) is refilled at the area by B10's transposition L3 (k-ear-19); harmonic@3 itself stays empty
   'time@3': 'k-rhythm-4 (5/4 and 7/8) → L6: ABRSM 5/4 G6, 7/8 G7',
   'time@5': 'k-rhythm-6 (5:4, 7:4) → beyond L8: no board at any grade',
 };
@@ -63,8 +63,11 @@ describe('piano sub-area × level cells', () => {
   it("the calibration's emptied area cells are listed, seen per sub-area", () => {
     // byear@3 → harmonic@3, time@5 → subdivision@5; harmony@1 is refilled by k-first-10 (block chords, Harmony · building)
     // and time@3 (k-rhythm-4) is odd meters below their first level L6; touch@0 → articulation@0 was refilled by B10
-    const perSub: Record<string, string | null> = { 'byear@3': 'harmonic@3', 'time@5': 'subdivision@5', 'harmony@1': null, 'time@3': null };
+    const perSub: Record<string, string | null> = { 'time@5': 'subdivision@5', 'harmony@1': null, 'time@3': null };
     expect(Object.keys(perSub).sort()).toEqual(Object.keys(EMPTIED).sort());
+    // (byear@3 is refilled at the area by transposition L3, k-ear-19, B10; its harmonic@3 stays the §5.2 move's)
+    expect(KNOWN_EMPTY['harmonic@3']).toMatch(/CALIBRATION/);
+    expect(stepsOfSub('transpose', 3)).toEqual(['k-ear-19']);
     for (const cell of Object.values(perSub)) if (cell) expect(KNOWN_EMPTY[cell], cell).toMatch(/CALIBRATION/);
     expect(stepsOfSub('build', 1)).toContain('k-first-10');
   });

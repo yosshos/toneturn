@@ -40,7 +40,7 @@ describe('sub-area ids', () => {
 
 describe('STEP_SUB', () => {
   it('every shown piano step has exactly one sub-area, and every row is a shown step', () => {
-    expect(shown).toHaveLength(816);
+    expect(shown).toHaveLength(823);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());
@@ -51,7 +51,7 @@ describe('STEP_SUB', () => {
     expect(stepsOfSub('memory')).toEqual([]);
   });
   it('By ear splits by content (AUDIT-BY-EAR §5)', () => {
-    expect(stepsOfSub('transpose')).toEqual(['k-ear-8']);
+    expect(stepsOfSub('transpose')).toEqual(['k-ear-17', 'k-ear-18', 'k-ear-19', 'k-ear-8', 'k-ear-20', 'k-ear-21', 'k-ear-22', 'k-ear-23']);
     expect(fam({ 'k-ear': [5, 6, 7, 10, 11, 12, 13, 14, 15, 16] }).every((id) => STEP_SUB[id] === 'harmonic')).toBe(true);
     expect(fam({ 'k-ear': [1, 2, 3, 4, 9], 'k-phrase': [1, 2, 3, 4, 5, 6, 7, 8] }).every((id) => STEP_SUB[id] === 'melodic')).toBe(true);
   });

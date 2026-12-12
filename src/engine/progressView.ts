@@ -46,7 +46,8 @@ import { pieceInstrument } from './piece/instrument';
 import type { RepState } from './piece/repState';
 import type { AxisRankCore } from './axisRank';
 import { patternIdOf } from './channelPlan';
-import { generate } from './drills/generate';
+import { generate, TRANSPOSE_STEPS } from './drills/generate';
+import { keySet } from './practice/keySets';
 import { SUB_AREAS, subOf as pianoSubOf, type PianoSubId } from './subAreas';
 import { alreadyDoneNext, hasKeySets, keyGatedReady, keysLeft, roundKeyOk, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
 import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
@@ -459,9 +460,14 @@ export const READ_PREFIX = 'read:';
 const READ_LEVEL = new Map<string, string | null>();
 function readLevelId(family: string, itemId: string): string | null {
   const [, kind, , hands] = itemId.split(':');
-  // B3b: the fresh slot's transposition into the key (k-ear transpose-k, option = its level) is k-ear-8's at its level;
-  // the other levels have no catalogue step yet (AUDIT-BY-EAR §4.4 content gap): no record
-  if (family === 'k-ear' && kind === 'transpose-k') return /:op4(:|$)/.test(itemId) ? 'k-ear-8' : null;
+  // B3b / B10: a transposition into the key (k-ear transpose-k, option = its level) is its level's step (TRANSPOSE_STEPS:
+  // k-ear-17…23, L4 k-ear-8) when the key is in K_T(level) of its mode; outside the key rule it is practice: no record
+  if (family === 'k-ear' && kind === 'transpose-k') {
+    const L = Number(/:op(\d+)(:|$)/.exec(itemId)?.[1] ?? NaN);
+    const key = Number(itemId.split(':')[2]);
+    const minor = itemId.split(':').includes('m');
+    return L >= 1 && L <= 8 && keySet('transpose', L, minor ? 'minor' : 'major').includes(key) ? TRANSPOSE_STEPS[L - 1] : null;
+  }
   const tag = `${family}|${kind}|${hands}`;
   if (READ_LEVEL.has(tag)) return READ_LEVEL.get(tag)!;
   const lvs = familyById(family as FamilyId)?.levels ?? [];

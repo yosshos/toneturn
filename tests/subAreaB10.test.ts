@@ -14,6 +14,8 @@ import { rungSubOf, rungLevelOf, TOUCH_TIME_GROUP, type SubGates } from '../src/
 import { STEP_SUB, SUB_AREA, SUB_AREAS, type PianoSubId } from '../src/engine/subAreas';
 import { KNOWN_EMPTY, stepsOfSub } from '../src/engine/subAreaLevels';
 import { PIANO_SUB_RUNGS } from '../src/engine/drills/subRungs';
+import { TRANSPOSE_ROWS, TRANSPOSE_STEPS } from '../src/engine/drills/generate';
+import { keySet } from '../src/engine/practice/keySets';
 
 const P = families('piano');
 const level = (id: string) => P.flatMap((f) => f.levels).find((l) => l.id === id)!;
@@ -29,6 +31,14 @@ const FILLED: Record<string, string[]> = {
   'dynamics@0': ['control-19'],
   'dynamics@1': ['control-20'],
   'dynamics@7': ['control-21'],
+  // the transposition ladder (AUDIT-BY-EAR §4.4; coordinator 2026-12-12 after B3b)
+  'transpose@1': ['k-ear-17'],
+  'transpose@2': ['k-ear-18'],
+  'transpose@3': ['k-ear-19'],
+  'transpose@5': ['k-ear-20'],
+  'transpose@6': ['k-ear-21'],
+  'transpose@7': ['k-ear-22'],
+  'transpose@8': ['k-ear-23'],
 };
 /** KNOWN_EMPTY before B10 (0.203.0): 46 cells (45 content gaps + memory@8, a run mode by design). */
 const EMPTY_BEFORE = 46;
@@ -68,6 +78,34 @@ describe('B10: the filled cells', () => {
     expect(Object.keys(KNOWN_EMPTY)).toHaveLength(EMPTY_BEFORE - Object.keys(FILLED).length);
     for (const cell of Object.keys(FILLED)) expect(KNOWN_EMPTY[cell], cell).toBeUndefined();
   });
+});
+
+describe('B10: the transposition steps (AUDIT-BY-EAR §4.4)', () => {
+  it("each level L has one step; its call has the row's note count (≤ n), the answer is the call moved to the item's key", () => {
+    for (let L = 1; L <= 8; L++) {
+      const id = TRANSPOSE_STEPS[L - 1];
+      expect(contentTier(id), id).toBe(L);
+      expect(STEP_SUB[id]).toBe('transpose');
+      if (L === 4) continue; // k-ear-8, its own kind
+      for (const minor of [false, true])
+        for (const key of ALL12) {
+          const d = generate({ family: 'k-ear', kind: 'transpose-k', key, hands: 'R', option: L, ...(minor ? { minor: true } : {}) } as DrillSpec);
+          // (a rhythm row takes the first n onsets of a fixed rhythm; the shortest rhythm has 7)
+          expect(d.notes.length, `${id} ${key}`).toBeLessThanOrEqual(TRANSPOSE_ROWS[L - 1].n);
+          expect(d.notes.length, `${id} ${key}`).toBeGreaterThanOrEqual(Math.min(TRANSPOSE_ROWS[L - 1].n, 7));
+          // By topic, no source named: in K_T(L) the source is another key of the set, same mode
+          const set = keySet('transpose', L, minor ? 'minor' : 'major');
+          if (set.includes(key) && set.length > 1) {
+            const calls = d.listen!.notes.filter((n) => n.beat >= 4 && n.beat < 4 + (TRANSPOSE_ROWS[L - 1].rhythm ? 8 : TRANSPOSE_ROWS[L - 1].n + 1));
+            const shift = (((d.notes[0].pitch - calls[0].midi[0]) % 12) + 12) % 12;
+            const src = (((key - shift) % 12) + 12) % 12;
+            expect(set, `${id} key ${key}${minor ? 'm' : ''}: source ${src}`).toContain(src);
+            expect(src).not.toBe(key);
+          }
+        }
+    }
+  });
+  // (the fresh slot's L1 take → k-ear-17: tests/keySessionFresh.test.ts)
 });
 
 describe('STEP_SUB after B10', () => {
