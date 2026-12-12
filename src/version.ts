@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.201.0',
+    date: '2026-12-12',
+    en: ['Piano levels now match the exam grades: Level N equals Grade N, with speeds from the current ABRSM syllabus', 'About 50 drill steps moved to their right level; diploma material now sits beyond Level 8', 'By ear: a new phrase every take (the same one after a reload), and the key session picks the phrase step for your level', 'Badges wait until you are back on a calm screen', 'Small fixes: sight-reading title, MIDI device name on small phones, the report tab never covers the header, Euclid and Truth or Bluff on small screens'],
+    he: ['דרגות הפסנתר תואמות עכשיו את כיתות הבחינה: דרגה N היא כיתה N, עם מהירויות מהסילבוס העדכני של ABRSM', 'כ־50 שלבי תרגיל עברו לדרגה הנכונה; חומר ברמת דיפלומה נמצא מעבר לדרגה 8', 'נגינה משמיעה: משפט חדש בכל טייק (אותו משפט אחרי רענון), וסשן הסולם בוחר שלב שמתאים לדרגה שלך', 'תגים מחכים עד שחוזרים למסך רגוע', 'תיקונים קטנים: כותרת הקריאה, שם התקן ה־MIDI בטלפון קטן, לשונית הדיווח לא מכסה את הכותרת, Euclid ו־Truth or Bluff במסך קטן'],
+  },
+  {
     version: '0.200.3',
     date: '2026-12-11',
     en: ['Last week summary is back, on Progress', 'An accepted coach suggestion now changes your daily plan for that week, and says why'],
