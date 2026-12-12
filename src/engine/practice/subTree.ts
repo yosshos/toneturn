@@ -1,0 +1,173 @@
+// The By topic tree (SPEC-PRACTICE-BY-SUBAREA v2 §2.1-§2.3, chunk B1): area → sub-area → exercise row → drill step.
+// Pure. Generic: a course plugs in a `TreeSource` (its ordered sub-areas, step → sub-area, step → level, row names, the
+// non-step rows, and which families it owns); only the piano has one today (B0's STEP_SUB). Sources are found by the
+// families shown, never by a course table (the course-wiring ratchet): shown families no source owns have no tree
+// (`subTree` → null) and their hub keeps the family view until their course gets a source (SPEC §9).
+//
+// One layer: the tree is built from the shown families' levels and STEP_SUB only. A family is a library container: it
+// never decides where a step sits, and its title never names a row (EXERCISE_NAME does). A shown step with no sub-area
+// is never dropped: it lands in `loose` (one row per family, in an "other" area) so it stays reachable.
+//
+// Levels are the content tiers as built (contentTier: 0-8, 9 = beyond Level 8), as subAreaLevels.ts reads them; the
+// CALIBRATION remap (B0a) changes the numbers, not this model.
+
+import type { FamilyDef, LevelDef } from '../drills/generate';
+import { axisName } from '../axes';
+import { contentTier } from '../contentTier';
+import { familySubs, STEP_SUB, SUB_AREAS, type PianoSubId, type SubKeyKind } from '../subAreas';
+import { EXERCISE_NAME, type ExerciseName } from './exerciseNames';
+
+export type T2 = ExerciseName;
+/** Beyond Level 8 (SPEC §0: "L8+", practice and badges only). */
+export const BEYOND = 9;
+
+export interface TreeStep {
+  id: string;
+  /** 0-8; 9 = beyond Level 8; null = no content tier yet (shown as no level). */
+  level: number | null;
+  /** How many keys the step runs in ('free' in a key-free sub-area). */
+  keys: number | 'free';
+  title: T2;
+  /** The step as the catalogue holds it (the screens run it). */
+  def: LevelDef;
+}
+
+/** The non-step rows a sub-area holds (SPEC §2.3): the licks library, My phrases, the improvisation stages (B5), the
+ *  Over-a-band studio. Each course's screen decides where each one opens. */
+export type TreeExtra = 'licks' | 'phrases' | 'stages' | 'studio';
+
+export interface TreeExercise {
+  /** `${family}@${sub}` (a loose row: `${family}@`). */
+  id: string;
+  family: string;
+  sub: string;
+  name: T2;
+  /** Lowest and highest step level (null when no step has one). */
+  lo: number | null;
+  hi: number | null;
+  /** The most keys any step runs in ('free' in a key-free sub-area). */
+  keys: number | 'free';
+  steps: TreeStep[];
+}
+
+export interface TreeSub {
+  id: string;
+  area: string;
+  keyKind: SubKeyKind;
+  name: T2;
+  exercises: TreeExercise[];
+  extra: TreeExtra[];
+}
+
+export interface TreeArea {
+  id: string;
+  /** English in every UI language (owner 2026-11-29). */
+  name: string;
+  subs: TreeSub[];
+}
+
+export interface Tree {
+  areas: TreeArea[];
+  /** Shown steps with no sub-area, one row per family (named by the family: there is no sub-area to name them by). */
+  loose: TreeExercise[];
+}
+
+/** What a course plugs in. */
+export interface TreeSource {
+  /** The families whose steps this source places (a course's drill families). */
+  owns: (family: string) => boolean;
+  subs: readonly { id: string; area: string; keyKind: SubKeyKind; name: T2 }[];
+  areaName: (area: string) => string;
+  stepSub: (levelId: string) => string | undefined;
+  stepLevel: (levelId: string) => number | null;
+  rowName: (family: string, sub: string) => T2 | undefined;
+  extra?: Readonly<Record<string, readonly TreeExtra[]>>;
+}
+
+const keyCount = (l: LevelDef): number => (Array.isArray(l.keys) ? l.keys.length : 12);
+
+/** Build the tree of the shown families (their order = the menu order). Rows sort by lowest level, then menu order;
+ *  steps by level, then their place in the family. A sub-area with no row and no extra is left out; so is an area. */
+export function buildTree(src: TreeSource, shown: readonly FamilyDef[]): Tree {
+  const kind = new Map(src.subs.map((s) => [s.id, s.keyKind]));
+  const rows = new Map<string, TreeExercise & { order: number }>();
+  const loose = new Map<string, TreeExercise & { order: number }>();
+  shown.forEach((f, fi) => {
+    f.levels.forEach((l) => {
+      const sub = src.stepSub(l.id);
+      const level = src.stepLevel(l.id);
+      // key-free and fresh sub-areas take no key; a piece (outside) keeps its own key count
+      const k = sub === undefined ? undefined : kind.get(sub);
+      const free = k === 'free' || k === 'fresh';
+      const step: TreeStep = { id: l.id, level, keys: free ? 'free' : keyCount(l), title: l.title, def: l };
+      const map = sub === undefined ? loose : rows;
+      const id = `${f.id}@${sub ?? ''}`;
+      let row = map.get(id);
+      if (!row) {
+        const name = sub === undefined ? f.title : (src.rowName(f.id, sub) ?? f.title);
+        row = { id, family: f.id, sub: sub ?? '', name, lo: null, hi: null, keys: free ? 'free' : 0, steps: [], order: fi };
+        map.set(id, row);
+      }
+      row.steps.push(step);
+    });
+  });
+  const finish = (r: TreeExercise & { order: number }): TreeExercise & { order: number } => {
+    const lv = r.steps.map((s) => s.level).filter((x): x is number => x !== null);
+    const pos = new Map(r.steps.map((s, i) => [s.id, i]));
+    r.steps.sort((a, b) => (a.level ?? 99) - (b.level ?? 99) || pos.get(a.id)! - pos.get(b.id)!);
+    r.lo = lv.length ? Math.min(...lv) : null;
+    r.hi = lv.length ? Math.max(...lv) : null;
+    if (r.keys !== 'free') r.keys = Math.max(0, ...r.steps.map((s) => (s.keys === 'free' ? 0 : s.keys)));
+    return r;
+  };
+  const strip = ({ order: _o, ...r }: TreeExercise & { order: number }): TreeExercise => r;
+  const byOrder = (a: TreeExercise & { order: number }, b: TreeExercise & { order: number }) => (a.lo ?? 99) - (b.lo ?? 99) || a.order - b.order;
+  const all = [...rows.values()].map(finish);
+  const areas: TreeArea[] = [];
+  for (const s of src.subs) {
+    const exercises = all.filter((r) => r.sub === s.id).sort(byOrder).map(strip);
+    const extra = [...(src.extra?.[s.id] ?? [])];
+    if (!exercises.length && !extra.length) continue;
+    let a = areas.find((x) => x.id === s.area);
+    if (!a) areas.push((a = { id: s.area, name: src.areaName(s.area), subs: [] }));
+    a.subs.push({ id: s.id, area: s.area, keyKind: s.keyKind, name: s.name, exercises, extra });
+  }
+  return { areas, loose: [...loose.values()].map(finish).sort((a, b) => a.order - b.order).map(strip) };
+}
+
+// ------------------------------------------------------------------------------------------------ piano
+
+/** SPEC §2.3 (owner Q2): the licks library and My phrases sit in Improvisation · vocabulary, the Over-a-band studio in
+ *  lines. "Improvisation stages" (the §5 ladder) joins lines when its engine exists (B5); nothing stands in for it. */
+const PIANO_EXTRA: Partial<Record<PianoSubId, TreeExtra[]>> = { vocabulary: ['licks', 'phrases'], lines: ['studio'] };
+
+export const PIANO_TREE: TreeSource = {
+  owns: (family) => familySubs(family).length > 0,
+  subs: SUB_AREAS.map((s) => ({ id: s.id, area: s.area, keyKind: s.keyKind, name: s.name })),
+  // axes.ts AXES.keys names, English in every language
+  areaName: (a) => axisName('keys', a),
+  stepSub: (id) => STEP_SUB[id],
+  stepLevel: (id) => contentTier(id),
+  rowName: (family, sub) => EXERCISE_NAME[`${family}@${sub}`],
+  extra: PIANO_EXTRA,
+};
+
+/** Every course's tree source (a new course adds its own here). */
+const SOURCES: readonly TreeSource[] = [PIANO_TREE];
+/** The source owning the shown families (most of them: a stray family lands in `loose`); null = none. */
+export function treeSourceOf(shown: readonly FamilyDef[]): TreeSource | null {
+  if (!shown.length) return null;
+  return SOURCES.find((s) => shown.filter((f) => s.owns(f.id)).length * 2 > shown.length) ?? null;
+}
+
+/** The tree of the shown families (one course's menu); null = their course has no tree source yet. */
+export function subTree(shown: readonly FamilyDef[]): Tree | null {
+  const src = treeSourceOf(shown);
+  return src ? buildTree(src, shown) : null;
+}
+
+/** The tree steps of a row given as a family (the step list of a By topic row), in the row's order; null = no source. */
+export function rowSteps(f: FamilyDef): TreeStep[] | null {
+  const t = subTree([f]);
+  return t ? [...t.areas.flatMap((a) => a.subs.flatMap((s) => s.exercises)), ...t.loose].flatMap((r) => r.steps) : null;
+}
