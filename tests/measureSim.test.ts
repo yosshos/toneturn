@@ -1084,13 +1084,15 @@ describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness i
     expect(counts).toEqual({
       // SPEC-SCALE-SWITCHING §6.1 (P2): + block K's rows in the scales area (SW0 T2, SW1 / SW2 T3, SW4's pairs T4)
       // canon wave 1 (2026-12-07): + scales-7/28 T2, scales-29 T3, scales-9 T5; harmony + cadences, cad-lib 7/10/14, turnarounds, k-vl-5, voicings-8, k-keys-7/8, Harris 3rds/triads
-      'piano/scales': '0 1 5 6 8 7 7 7 7',
+      // CALIBRATION-PIANO-GRADES 2026-12-12 (Level N = Grade N): the piano rows after the §5.2 moves and the nps spans one up — the
+      // v20 real-catalogue sections are not re-run (the report is history; the measure rounds read the catalogue live)
+      'piano/scales': '0 1 5 6 6 5 8 7 11',
       // technique gaps 2026-12-07: + one-hand inversions, hand-over-hand, skip arpeggios (T4), inversions HT (T6 / T7), both rows; line-jazz + the minor 6 from the 5th (T6)
-      'piano/arpeggios': '0 0 0 4 14 14 15 9 8', // 0 0 0 4 8 8 7 5 4 before
+      'piano/arpeggios': '0 0 0 2 9 9 14 16 9', // 0 0 0 4 8 8 7 5 4 before
       // canon wave 2 (2026-12-07): + 7th-chord inversions, open triads, drop 2&4, shells, quartal 3/4, two-hand A/B, rootless A/B, block 9ths; Harris borrowing on the minor rows, k-sixdim-3; guitar g-harm-17
-      'piano/harmony': '7 5 7 19 22 31 44 36 13', // canon waves 3–4 (2026-12-07): 6 5 5 19 20 20 32 27 13 before
-      'piano/independence': '0 2 4 9 4 3 4 6 3',
-      'piano/line-jazz': '0 0 0 0 0 12 15 16 26', // canon wave 6 (2026-12-08): scales-38 (T6), scales-39 / -40 both rows (T7); 12 14 12 26 before
+      'piano/harmony': '6 2 5 17 30 31 44 36 13', // canon waves 3–4 (2026-12-07): 6 5 5 19 20 20 32 27 13 before
+      'piano/independence': '0 2 4 7 4 3 4 6 5',
+      'piano/line-jazz': '0 0 0 0 0 12 14 15 28', // canon wave 6 (2026-12-08): scales-38 (T6), scales-39 / -40 both rows (T7); 12 14 12 26 before
       'guitar/scales': '0 2 4 6 8 12 16 17 15',
       'guitar/arpeggios': '0 0 2 3 5 4 3 3 5',
       'guitar/harmony': '0 0 5 5 11 9 19 14 10',

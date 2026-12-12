@@ -23,6 +23,7 @@
     - לעדכן את טבלאות המהירות לתוכנית ABRSM הנוכחית.
 11. **אחר כך:** להעביר כ־30 **שלבי תרגיל** לדרגה הנכונה, ולהוריד שלושה שערים לרמת "תרגול בלבד".
 12. **שאלות לבעלים:** ארבע, ב־§6.
+13. **נבנה (2026-12-12), §8.** טבלת מהירות אחת לפי ABRSM הנוכחית לכל הפסנתר (סולם המפתחות ותפריט התרגילים קוראים אותה); כ־50 **שלבי תרגיל** הועברו לדרגה שלהם; 5 שלבים עברו ל"מעבר לדרגה 8". התקרה לכל רמה בתפריט התרגילים נבנתה אך לא נכנסה (שברה שש בדיקות עיקרון; סבב נפרד). גיטרה לא שונתה: ב־§9 מה היה משתנה.
 
 ---
 
@@ -510,3 +511,97 @@ Scales and arpeggios are played from memory on every board [V]. Every technique 
 - AMEB: the syllabus PDF was not reachable (403). The FAQ (UWA AMEB notes) is the only source used [unverified].
 - Berklee audition guidelines: college.berklee.edu, from search excerpts only [unverified].
 - App: src/engine/contentTier.ts, src/engine/drills/{tiers,tierBounds,stages,targetTempo,generate,topLadder}.ts; docs/PIANO-SUBAREAS.md (appendix); docs/CLASSICAL-CATALOGUE-2026-12-01.md.
+
+## 8. Built (2026-12-12)
+
+**Owner decisions applied (2026-12-11).** Level N = ABRSM Grade N; diploma content goes beyond Level 8; ABRSM breaks ties; memory optional until L7, required at L8; transposition stays a required By ear gate (the §5.4 "no gate" default is overruled).
+
+### 8.1 What "remap" means in the build, and why the content tiers did not shift by one
+
+§5.1 item 2 reads "T3 … T7 become L4 … L8". The build applies that shift **to everything that was tiered by speed**, and **not** to the hand-placed content tiers. The reason is §3's own measurement:
+- §3 compared each content tier at its number with the grade of the same number, and found the content **matching** at L3–L8 almost everywhere: blues and Dorian at L3 = ABRSM G3; 4-octave scales at L6 = ABRSM G6 ("content match"); arpeggios hands together at L3 = G3; the k-classic excerpts at L1–L7 (Invention 8 at L5 = ABRSM G5). What was one grade high was the **speed** (§1.2: "too strict +24 % … +11 %") and the tier **names**.
+- Shifting the hand-placed tiers too would correct the same offset twice: the 4-octave scales would sit at L7 on Grade-6 material, and a Grade-6 pianist would be credited Level 7 for Grade-6 work (the opposite error).
+- So **Level 3 keeps its steps**: nothing of the old T2 moves to L3 and nothing of the old T3 moves to L4. The coordinator's guard (no area × level cell empties) is `tests/calibCells.test.ts`; the only empty cells are the five that §5.2's own moves empty (8.4).
+
+What did move:
+| Piece | Before | After | File |
+|---|---|---|---|
+| The speed of each level | `BENCH_NPS` [1.8, 2.0, 2.5, 3.3, 4.0, 4.8, 5.3, 5.9, 7.0] | **`PIANO_GRADE_NPS`** [1.8, 2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9] (Initial ♩54; ABRSM 2021–2028 G1–G8, to 0.1) | tierBounds.ts; stages.ts reads it |
+| Speed stage | [2.2, 2.67, 3.47, 4.2, 5.07, 5.33, 5.87, 6.5, 7.5] | the next level's speed: [2.0 … 5.9, 7.0]; L8 → the diploma 7.0 (beyond L8) | stages.ts `SPEED_NPS` |
+| `EXAM_NPS` (the Drills levels) | pre-2021 (G4 3.47, G5 4.2, G6 5.07); arpeggios ABRSM | scales = `PIANO_GRADE_NPS` G1–G8; arpeggios = the same × 0.78 (the rung's own target); diploma 7.0 / 5.46 | generate.ts |
+| `BOUNDS.piano` | [1.9, 2.1, 2.8, 3.6, 4.4, 5.0, 5.6, 6.5] | midpoints [1.9, 2.1, 2.45, 3.0, 3.65, 4.4, 5.05, 5.6] | tierBounds.ts |
+| nps rung spans | `max` = the old tier's speed | `max` ≥ 3 → one level up, capped at 8, so a span's top keeps its speed (old T3…T7 speed = L4…L8) | topLadder.ts `calibratePiano` |
+| `T_TIER_NAME` | T2 "Grades 2–3", T3 "Grade 4" … T8 "Diploma" | one grade per level, L8 "Grade 8"; index 9 "Beyond Level 8 (diploma)" | tiers.ts |
+| `tierOfRating` | | **numbers kept.** The path ratings it reads were set against the app's content: the levels it derives already match (k-classic, §3.22); the r′ − 1 → r′ change would put Invention 8 at L6 and the C-minor prelude at L8. Comment rewritten | tiers.ts |
+| `tierOfGrade` | | **unchanged**: its only reader is the guitar's Appendix B `G` cells (see §9) | contentTier.ts |
+
+### 8.2 One source for the speeds; the Drills-menu caps are a follow-up
+
+- **One table.** `PIANO_GRADE_NPS` (tierBounds.ts) feeds the key-ladder rungs (`BENCH_NPS`, `SPEED_NPS`), the tier bounds and the Drills levels' exam speeds (`EXAM_NPS`, so every level written with `SN[g]` / `SA[g]` reads the new table). Arpeggios are the scale speed × 0.78, the rung's own factor, so a Drills arpeggio level and its rung agree (ABRSM's own arpeggio speeds sit nearer the scale speed at G1–G3; a follow-up if the owner wants those instead).
+- **Rounded to 0.1 n/s**, as the old table was (G3 2.67 → 2.7, G4 3.33 → 3.3, G7 5.33 → 5.3, G8 5.87 → 5.9). With 2.67 a stage's goal was ♩80 in 8ths (2.67) but ♩53 in triplets (2.65): the key session's goal moved when the note value changed, and the no-stall sweep's I1 failed. `stages.ts targetNps` now reads a level's exam speed itself (never above the item's whole-♩ target), so 3.3 n/s is 3.3 in 8ths, triplets and 16ths alike.
+- **Not shipped: the per-level cap** (a scale-like level never targets more than its own level's speed, and a level with no stated speed takes its level's speed: the doc's `scales-1/2` 2.77 → 1.8, `scales-6/7/15/16/18` → 2.2, `scales-10` 5.87 → 4.8). Built and unit-tested (`gradeSpeeds.ts`), it broke four principle sweep checks (achievement memory topic ↔ key twice, the spiral's return notch, the no-stall I4 after a quarters miss), all on the A♭ / C / G scale both hands (`scales-3`) once its target fell from ♩83 to ♩66 with a ♩53 start. Each is a coach edge reached by the new numbers, not a wrong cap; fixing them is engine work for its own round. The patch is kept for that round.
+- Levels with no stated speed keep start × 1.25 (unchanged).
+
+### 8.3 Step moves (§5.2), as built
+
+Each at its ABRSM grade. Rung levels move in `topLadder.ts PIANO_RUNG_MOVES` (a rung never moves down); the others are `TIER_OVERRIDE` rows tagged `CALIBRATION-PIANO-GRADES §5.2` with the reason.
+
+| Step | Before → after |
+|---|---|
+| `arpeggios-5` dim 7th / `-4` dom 7th / `-7` 7th chords | 2 → 5 / 6 / 4 |
+| `arpeggios-11` / `-10` from every note / chord tone | 3 → 6 / 7 |
+| `arpeggios-6`, `-16` 4 octaves HT; `-15` contrary; `-17` alternate notes | 4 → 6; 4 → 7; 6 → 8 |
+| `scales-3` HT 2 octaves | 1 → 2 |
+| `scales-8`, `-13`, `-35`, `-39`, `-14` apart | the 3rd-apart forms → 7, the 6th / 10th → 8 (split by spec) |
+| `advanced-1/-9` octave scales; `k-keyx-1/-6` broken octaves | 5 → 8; 3 → 5 |
+| `k-sharm-11/12` 7th chords on every degree; `voicings-4`, `k-sharm-57/58` | 1 → 4; 3 → 4 |
+| `cadences-2/-6/-7`; `cadences-3` (minor, 12 keys) | 2 → 4; 0 → 2 |
+| `accomp-3`, `k-nola-1/2` octave stride; `accomp-4`; `k-nola-4` | 2 → 4; 2 → 6; 3 → 7 |
+| `k-ear-5` / `-6` / `-7` / `-9` | 2 → 5 / 2 → 6 / 3 → 8 / 5 → 6 |
+| `k-rhythm-1` triplets option; `-3` hemiola; `-4` 5/4 + 7/8 | option 1 → 5; 2 → 6; 3 → 6 |
+| `k-odd-3/-4` (9/8) / `-1/-2/-5/-6` (7/8) / `-7` | → 6 / → 7 / 8 |
+| `k-pedal-3` half pedal; `control-1` staccato scale; `control-4` / `-13` | 5 → 7; 0 → 5; 2 → 5 / 3 → 6 |
+| `k-bebop-5` rhythm changes (`-4` blues stays 6) | 6 → 7 |
+| **Beyond L8:** `k-rhythm-6` (5:4, 7:4), `k-rhythm-7` (metric modulation), `jazz-9`, `k-bebop-10`, `k-harrisline-30` (Coltrane) | → `BEYOND_L8` (9): playable, never an exercise of Level 0–8 (progressView, the level test) |
+
+Not moved: `fingers-6/-15` stay at L2 (their speed comes down with the cap, follow-up); `k-classic-6` (the BWV 846 excerpt) stays L4 until the excerpt is checked; `arpeggios-6` is one level, so its contrary form moves with it to L6.
+
+### 8.4 Cells the moves empty (the guard lists them)
+
+`harmony@1` (`k-sharm-11/12` → L4), `touch@0` (`control-1` → L5), `byear@3` (`k-ear-7` → L8), `time@3` (`k-rhythm-4` → L6), `time@5` (`k-rhythm-6` → beyond). The area ranks past an empty level by its lower levels (axisRank `rankRange`), as it already did for comping L0–L1 and time L0–L1. Refilling them is new content (follow-up, below).
+
+### 8.5 The unsupported gates (sub-areas are not built yet: recorded in PIANO-SUBAREAS §1)
+
+| Sub-area | Decision | Reason |
+|---|---|---|
+| memory | optional credit L1–L7, **required at L8** (`memory@8`) | owner 2026-12-11; RCM: optional to L8, expected L9–10 |
+| transposition | **required gate from L5** (`transpose@5`); `k-ear-8` (L4) stays practice credit | owner: a gate. No board requires it at any grade, so the data's first anchor is ABRSM's first **played** melody playback (G4); transposing that melody is one step later. §5.4's "if kept as a gate, start at L5" |
+| odd meters | from **L6** (`oddmeter@6`): 5/4, 5/8, 9/8 at L6, 7/8 at L7 | ABRSM sight-reading G6 / G7 |
+| comping | from **L2** in a jazz or pop style focus, from **L5** in a classical focus | §5.4: no board before G5–G6; RCM lead-sheet option L5 |
+
+### 8.5b What the sweeps needed
+The new numbers reached coach paths the old ones never did; fixed at the source, no threshold touched (the pass rule is frozen):
+- `stages.ts targetNps`: a level's exam speed itself (see 8.2), so a stage's goal is the same in every note value (no-stall I1).
+- `coach.ts`: "Past the target (♩75). On above it." and "Best here so far: ♩66." named a tempo that was not the next take's (I5): the lines no longer carry a tempo. A weak-spot review entered right after a slower miss on its own item now comes back no faster than that miss (I4).
+- The no-stall harness: a strip is its rung's title plus its codes (thirds and triads both read B-1 … B-6, so moving on from the thirds' speed stage looked like 6 stages lost).
+- I17 runs its clean learner at T4, the 3.3 n/s learner T3 named before (same takes and episodes as before). Open note: at the new T3 (2.7 n/s) a 60-minute key session meets 4 challenge episodes like a 30-minute one (its last 40 takes are on a cadence rung with none).
+- The key-session warm-up (`keyIndex warmOf`): Levels 4–5 warmed up on scales-8 / scales-13 (a 3rd, 6th and 10th apart), now Level 7–8; they warm up on the 2-octave hands-together scale (scales-3, harmonic minor scales-5). A warm-up is never above the learner's level. This is the daily-plan golden's whole technique diff (261 cases: scales-8 → scales-3).
+- The piece links (`drillLink FIGURE_LINE`): the a-3rd-apart stages (scales-8, -13, -35) left the scales line — a passage's scale run is one motion, and at Level 7 it opened the hands-a-3rd-apart stage instead of 4 octaves (Mozart K. 545 i).
+- The key session's lines: after a miss with a click change, the tempo is not repeated (it shows on screen; the diagnosis leads — L-127, 9 words with it). After the stretch climb with no thinning (a 3/4 drill, a teacher's "!") the stage ends with "Target reached." — the stretch now starts at the stage's exact goal, where that line used to come from.
+- Sweep harness pins moved to the level whose target is the old one: key session 2 sim at Level 1 (2.2 n/s = the old T0 target; the new Level 0 target, 2.0 n/s, is one step over A-5's 1.8, so A-6 has no climb below it).
+
+### 8.6 Follow-ups (not built here)
+- **The Drills-menu cap** (8.2): the patch plus the four coach edges it reaches; then `scales-1/2`, `fingers-1/2` 1.8, `scales-6/7/15/16/18` 2.2, `scales-10` 4.8 as the doc asks.
+- New steps: arpeggios at L1 (1 octave HS triads, broken chords), staccato scales at L5, a 2-octave double-3rds scale at L7, a five-finger staccato at L0, dynamics steps at L0–L1.
+- Sight-reading (§5.3): the `k-read` generator has no meter / pedal / clef parameter today (its pieces are written phrases), so 3/8, 6/8, anacrusis, pedal marks, odd metres, clef changes and tempo changes are new content, not a parameter change. Nothing was invented.
+- The key-session spine: with `k-sharm-11/12` at L4, the L1 spine is the triads and the ii–V flow.
+
+## 9. Guitar: same offset? (not changed)
+
+**Yes, the evidence says guitar carries the same one-grade offset.** Nothing was changed; this is what would change.
+
+- `tierOfGrade` maps a guitar grade to a tier as the old piano rule did: G2–3 → T2, G4 → T3 … G8 → T7. Its readers are the Appendix B `G` cells: **236 guitar levels, 191 of them would move up one level** (G3 17, G4 30, G5 38, G6 37, G7 37, G8 32), in 28 families.
+- The guitar speed tables use the same offset. `EXAM_NPS_INST.guitar` (ABRSM Guitar 2019) gives G4 2.67, G5 3.2 … G8 4.8, and `GUITAR_BENCH_NPS` puts exactly these at T3 … T7 ([1.3, 1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8]). So a Grade-5 guitarist's scale speed reads T4.
+- `LATER_MINS.guitar` is written as "Dorian G6 → T5, Lydian G7 → T6, Locrian G8 → T7".
+
+What a guitar build would change: `tierOfGrade` → G N = L N (diploma beyond L8); `GUITAR_BENCH_NPS` → [1.3, 1.6, 1.87, 2.2, 2.67, 3.2, 3.73, 4.2, 4.8] (diploma 5.76 beyond L8); `GUITAR_SPEED_NPS` one up; `BOUNDS.guitar` at their midpoints; the guitar nps spans' `max` one up; `LATER_MINS.guitar` +1; a `gradeSpeeds` pass for the guitar scale families. Before building it, audit the guitar content tiers the way §3 audited the piano's: unlike the piano's `r` cells, the guitar `G` cells are grades, so their content would really move.

@@ -99,15 +99,17 @@ describe('the one selection engine: a piece in progress makes its figures’ dri
   });
   it('pickCells: the cell of the passage’s stage comes before the family’s other cells in the key', () => {
     const at = (key: string, level: string, i: number): CandCell => ({ ...cell(key, 'scales', 0, i), level, rung: level });
-    const cands = [at('s1', 'scales-1', 1), at('s12', 'scales-12', 2), at('s8', 'scales-8', 3)];
+    // (the passage's stage scales-9; scales-8 — a 3rd apart, Level 7 since CALIBRATION-PIANO-GRADES — left the line)
+    const cands = [at('s1', 'scales-1', 1), at('s12', 'scales-12', 2), at('s9', 'scales-9', 3)];
     const links = pieceDrillLinks(plan(), [fig({ tag: 'scales', family: 'scales', key: 0, tier: 5 })]);
     expect(links[0].stages[0]).toBe('scales-9');
     expect(pickCells(cands, 'solo', 5, { day: '2026-12-10' })[0]).toBe('s1');
-    expect(pickCells(cands, 'solo', 5, { day: '2026-12-10', pieceLinks: links })[0]).toBe('s8');
+    expect(pickCells(cands, 'solo', 5, { day: '2026-12-10', pieceLinks: links })[0]).toBe('s9');
   });
   it('Mozart K. 545 i: the Level-7 scale run opens the 4-octave scales stage, a fresh learner the first stage (the gate)', () => {
     const figs = figuresOfLibrary(libraryItem('mozart-545-i')!);
-    const run = pieceDrillLinks(plan(), figs).find((l) => l.tag === 'scales' && l.tier === 7 && !l.minor)!;
+    // (the run rates Level 7–8 on the ABRSM speed table since CALIBRATION-PIANO-GRADES — techSpans regenerated)
+    const run = pieceDrillLinks(plan(), figs).find((l) => l.tag === 'scales' && l.tier >= 7 && !l.minor)!;
     expect(run.levelId).toBe('scales-10');
     const fresh = pieceDrillLinks(plan(), figs, { reach: drillReach({}, 'fifths-up', {}) }).find((l) => l.from === run.from && l.tag === 'scales')!;
     expect(fresh.levelId).toBe('scales-1');

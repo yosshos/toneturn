@@ -11,7 +11,7 @@ import { axesOf, axisOfFamily } from './axes';
 import type { CourseId } from './courses';
 import type { FamilyId } from './drills/types';
 import { families, familyById } from './drills/plan';
-import { contentTier } from './contentTier';
+import { contentTier, countsTowardLevels } from './contentTier';
 import { defaultStart, MIC_BLIND_FAMILIES, testedLevelIds, type Strand, type StrandState, type Verdict } from './drills/levelTest';
 import { techDifficulty } from './ladderFacts';
 import type { VoiceStrand } from './voiceLevelTest';
@@ -39,7 +39,9 @@ export const familyOfLevel = (levelId: string): FamilyId | undefined => LEVEL_FA
  * and a rank are on one scale. One value per level (every spec index), as the area rank's exercise.
  */
 export function levelTierOf(levelId: string, _spec = 0): number | null {
-  return contentTier(levelId);
+  const t = contentTier(levelId);
+  // CALIBRATION-PIANO-GRADES §5.1: beyond Level 8 never places a level
+  return t !== null && countsTowardLevels(t) ? t : null;
 }
 
 /** SPEC-VOICE-2 §4.2: a vocal level's content tier (cap T7), never null (voiceTier.ts: verified basis, else the interim

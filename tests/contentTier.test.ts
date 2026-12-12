@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { COURSE_IDS } from '../src/engine/courses';
 import { families } from '../src/engine/drills/plan';
-import { appendixB, contentTier, contentTierOf, earContentTiers, JUSTIFIED_CONFLICTS, legacyLevelTier, levelContentTiers, rungHomeTier, TIER_OVERRIDE, tierOfGrade, voiceContentTiers } from '../src/engine/contentTier';
+import { appendixB, BEYOND_L8, CALIBRATED_LEVELS, contentTier, contentTierOf, earContentTiers, JUSTIFIED_CONFLICTS, legacyLevelTier, levelContentTiers, rungHomeTier, TIER_OVERRIDE, tierOfGrade, voiceContentTiers } from '../src/engine/contentTier';
 import { instrumentOfCourse } from '../src/engine/testPlacement';
 import type { CourseId } from '../src/engine/courses';
 
@@ -28,7 +28,8 @@ describe('coverage (SM-MAP-3)', () => {
       const xs = courseContentTiers(c);
       expect(xs.length).toBeGreaterThan(0);
       const top = c === 'voice' ? 7 : 8;
-      const bad = xs.filter((x) => !x.entry || !Number.isInteger(x.entry.tier) || x.entry.tier < 0 || x.entry.tier > top);
+      // CALIBRATION-PIANO-GRADES §5.1: beyond Level 8 (BEYOND_L8) only where the calibration places a level there
+      const bad = xs.filter((x) => !x.entry || !Number.isInteger(x.entry.tier) || x.entry.tier < 0 || (x.entry.tier > top && !(x.entry.tier === BEYOND_L8 && CALIBRATED_LEVELS.has(x.id))));
       expect(bad.map((x) => x.id)).toEqual([]);
       // a range always holds its tier; a derived entry always says why
       for (const x of xs) {
@@ -62,12 +63,12 @@ describe('the spec tables match the module', () => {
   it('SM §4.2 single values', () => {
     const rows = parseSection42(SM);
     expect(rows.size).toBeGreaterThan(30);
-    for (const [id, t] of rows) if (LEVEL_IDS.has(id)) expect(contentTier(id), id).toBe(t);
+    for (const [id, t] of rows) if (LEVEL_IDS.has(id) && !CALIBRATED_LEVELS.has(id)) expect(contentTier(id), id).toBe(t);
   });
   it('SM §4.1 content anchors (k-sharm-12: its Harris options)', () => {
     const rows = parseAnchors(SM);
     expect(rows.size).toBeGreaterThan(15);
-    for (const [id, t] of rows) expect(id === 'k-sharm-12' ? contentTier(id, 9) : contentTier(id), id).toBe(t);
+    for (const [id, t] of rows) if (!CALIBRATED_LEVELS.has(id) || id === 'k-sharm-12') expect(id === 'k-sharm-12' ? contentTier(id, 9) : contentTier(id), id).toBe(t);
   });
   it('SPEC-SCALE-SWITCHING §2 rung tables (levels that exist)', () => {
     const rows = parseSwitching(SW);
@@ -107,7 +108,7 @@ describe('disagreements between spec sources', () => {
       if (cell && cell.hi === undefined) vals.add(cell.kind === 'G' ? tierOfGrade(cell.v) : cell.v);
       if (vals.size > 1) found.push(id);
     }
-    expect(found.filter((id) => !JUSTIFIED_CONFLICTS[id]).sort()).toEqual([]);
+    expect(found.filter((id) => !JUSTIFIED_CONFLICTS[id] && !CALIBRATED_LEVELS.has(id)).sort()).toEqual([]);
     expect(Object.keys(JUSTIFIED_CONFLICTS).filter((id) => !found.includes(id))).toEqual([]);
   });
 });

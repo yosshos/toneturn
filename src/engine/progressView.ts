@@ -25,7 +25,7 @@ import { EAR_TIER, roundEligible } from '../content/earTier';
 import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type LevelUpLog } from './progressSources';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
-import { contentTier } from './contentTier';
+import { contentTier, countsTowardLevels } from './contentTier';
 import { rungBpm, rungId, rungTiersOf, techSubOf, TECH_SUBS } from './techniqueAreas';
 import { coldFreshSince, coldTakesOf, coldTakeTries } from './areaRound';
 import { PASS_SHARE } from './drills/ladder';
@@ -143,6 +143,8 @@ function familyExercises(family: string): ExerciseInfo[] {
       UNTIERED.add(lv.id);
       continue;
     }
+    // CALIBRATION-PIANO-GRADES §5.1: beyond Level 8 (diploma content) is playable but never an exercise of Level 0–8
+    if (!countsTowardLevels(tier)) continue;
     out.push({ ex: { id: lv.id, available: true, tier, keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined }, family });
   }
   LEVEL_EX.set(family, out);
@@ -223,7 +225,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // an untiered level's records count for nothing until it has a tier (v1.3 RT11)
     const played = (mine ?? []).flatMap((m) => {
       const tier = contentTier(m.levelId);
-      return tier === null ? [] : [{ ...m, tier }];
+      return tier === null || !countsTowardLevels(tier) ? [] : [{ ...m, tier }];
     });
     const homes = new Map(played.map((m) => [m.st.itemId, m]));
     const keyOf = (d: Drill) => {

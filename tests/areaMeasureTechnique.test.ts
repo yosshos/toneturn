@@ -8,6 +8,7 @@ import type { CourseId } from '../src/engine/courses';
 import { courseAreas, instrumentExercises, nextLevelLine, readingArea, untieredAudit } from '../src/engine/progressView';
 import { COURSES } from '../src/engine/courses';
 import { techSubOf, rungTiersOf, rungBpm, TECH_SUBS } from '../src/engine/techniqueAreas';
+import { contentTier } from '../src/engine/contentTier';
 import { coldTakeTries, type ColdTake } from '../src/engine/areaRound';
 import { sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { familyById, itemTargetBpm, levelDrills } from '../src/engine/drills/plan';
@@ -99,9 +100,11 @@ describe('am-tiered (v1.3 RT11): no counted exercise is untiered; an untiered on
 
 describe('rung exercises (§3.3): an nps rung is its own exercise at rungBpm', () => {
   it('a Technique scale row with rungs gets one exercise per rung above its home tier', () => {
-    const ts = rungTiersOf('keys', 'scales-8', 4);
+    // (scales-8's home tier is Level 7 since CALIBRATION-PIANO-GRADES §5.2, 2026-12-12 — was 4: read it, do not pin it)
+    const home = contentTier('scales-8') ?? 0;
+    const ts = rungTiersOf('keys', 'scales-8', home);
     expect(ts.length).toBeGreaterThan(0);
-    expect(ts.every((t) => t > 4)).toBe(true);
+    expect(ts.every((t) => t > home)).toBe(true);
     const ex = instrumentExercises('keys', techOf('keys')).find((e) => e.id === `scales-8#r${ts[0]}`);
     expect(ex?.tier).toBe(ts[0]);
   });

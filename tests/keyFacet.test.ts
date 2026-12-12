@@ -111,7 +111,11 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     const ids = fam.levels.map((l) => l.id.replace(/^key-2-/, ''));
     expect(ids[0]).toBe('scales-3');
     // the spine every session, in order: 3rds, triads, 7ths along the whole scale; a cadence; a closing visit to the 3rds
-    expect(ids.filter((i) => ['k-sharm-3', 'k-sharm-7', 'k-sharm-11'].includes(i))).toEqual(['k-sharm-3', 'k-sharm-7', 'k-sharm-11']);
+    // (CALIBRATION-PIANO-GRADES §5.2, 2026-12-12: 7th chords on every degree are Level 4 — ABRSM / Trinity G4 — so a Level 3
+    // session's spine is the 3rds and the triads; from Level 4 the 7ths close it)
+    expect(ids.filter((i) => ['k-sharm-3', 'k-sharm-7', 'k-sharm-11'].includes(i))).toEqual(['k-sharm-3', 'k-sharm-7']);
+    const ids4 = keyLadder(families('piano'), 2, 'major', 4)!.levels.map((l) => l.id.replace(/^key-2-/, ''));
+    expect(ids4.filter((i) => ['k-sharm-3', 'k-sharm-7', 'k-sharm-11'].includes(i))).toEqual(['k-sharm-3', 'k-sharm-7', 'k-sharm-11']);
     // AUDIT-KEY-SESSION-FLOW #5: the cadence is the plain ii–V–I first (I–IV–I6/4–V7–I waits for it or for I–IV–V–I)
     expect(ids).toContain('k-cadlib-27');
     expect(ids).not.toContain('cadences-2');
@@ -133,7 +137,9 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     const { keyLadder } = await import('../src/engine/drills/keyIndex');
     const adv = keyLadder(families('piano'), 0, 'major', 5)!.levels.map((l) => l.id);
     // RESEARCH-TOP-TIERS §1.5: the harmonised forms are harmony now (one slot a session among the voicings and cadences)
-    expect(adv).toContain('key-0-scales-8');
+    // (the Level 5 warm-up is the 2-octave scale: scales-8, a 3rd apart, is Level 7 since CALIBRATION-PIANO-GRADES)
+    expect(adv).toContain('key-0-scales-3');
+    expect(adv).not.toContain('key-0-scales-8');
     expect(adv.some((i) => /k-sharm-(5|9|13|15|43|45|47)$|k-cadlib-\d+$/.test(i))).toBe(true);
     expect(keyLadder(families('piano'), 0, 'major', 0)!.levels[0].id).toBe('key-0-scales-1');
   });
@@ -150,7 +156,8 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     expect(next).not.toContain(first.id);
     expect(next.some((i) => /k-sharm-(5|9|13|43|45)$|k-cadlib-[1-6]$/.test(i))).toBe(true);
     // a minor key ladder stays in harmonic minor and has its own spine
-    const am = keyLadder(families('piano'), 9, 'minor', 2)!.levels.map((l) => l.id);
+    // (Level 4: the minor 7ths on every degree, k-sharm-12, moved there with the major ones — CALIBRATION-PIANO-GRADES §5.2)
+    const am = keyLadder(families('piano'), 9, 'minor', 4)!.levels.map((l) => l.id);
     expect(am).toEqual(expect.arrayContaining(['key-9-k-sharm-4', 'key-9-k-sharm-8', 'key-9-k-sharm-12']));
   });
 });

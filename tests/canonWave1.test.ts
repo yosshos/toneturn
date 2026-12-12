@@ -22,10 +22,11 @@ type Row = 'major' | 'minor';
 /** [rung id in the row (tag:id), rows, home tier, open until (undefined = for good)] */
 const WIRED: [string, Row[], number, number | undefined][] = [
   ['cadences-1', ['major'], 0, 3],
-  ['cadences-2', ['major'], 2, 4],
-  ['cadences-6', ['major'], 2, 4],
-  ['cadences-3', ['minor'], 0, 4],
-  ['cadences-7', ['minor'], 2, 4],
+  // CALIBRATION-PIANO-GRADES §5.2 (2026-12-12): cadences-2 / -6 / -7 at Level 4 (ABRSM G4), cadences-3 at Level 2
+  ['cadences-2', ['major'], 4, 4],
+  ['cadences-6', ['major'], 4, 4],
+  ['cadences-3', ['minor'], 2, 4],
+  ['cadences-7', ['minor'], 4, 4],
   ['cadences-4', ['major'], 4, undefined],
   ['cadences-5', ['minor'], 6, undefined],
   ['aug6:cadences-5', ['minor'], 7, undefined],
@@ -242,7 +243,7 @@ describe('code review 2026-12-07', () => {
     // closing only the minor 6/4 opens cadences-7 on the minor row
     const items: Record<string, ItemState> = {};
     close(l3, items, (sp) => !!(sp as { minor?: boolean }).minor);
-    expect(offered('minor', 3, items)).toContain('cadences-7');
+    expect(offered('minor', 4, items)).toContain('cadences-7');
   });
 });
 

@@ -81,19 +81,19 @@ The mapping rules, the counts and the scenarios come from a scratch script over 
 | 8 | Touch · pedal (`pedal`) | **L4** (approved) | pedal down, change and lift against marks or harmony changes |
 | 9 | Time · pulse with less click (`pulse`) | **L0** | steady time as the click thins: every beat, 1 and 3, 2 and 4, 1 only, a bar in 2, a bar in 4 |
 | 10 | Time · subdivision & syncopation (`subdivision`) | **L2** | 8ths, triplets, 16ths, hemiola, displacement, swing, syncopation |
-| 11 | Time · odd meters (`oddmeter`) | **L4** | 5/4, 7/8, 9/8 groupings and changes on group boundaries |
+| 11 | Time · odd meters (`oddmeter`) | **L6** (CALIBRATION §8.5; was L4) | 5/4, 7/8, 9/8 groupings and changes on group boundaries |
 | 12 | Harmony · building a chord (`build`) | L0 | the right chord or voicing from a symbol or a degree: triads → shells → rootless → drop 2 → 6th-diminished, colours |
 | 13 | Harmony · connecting chords (`connect`) | L0 | cadences, progressions, voice leading, borrowing, key changes, reharmonisation devices |
-| 14 | Comping (`comping`) | L0 | chords in rhythm behind a melody or soloist; every style is variety inside it |
+| 14 | Comping (`comping`) | **L2** in a jazz / pop focus, **L5** in a classical focus (CALIBRATION §8.5) | chords in rhythm behind a melody or soloist; every style is variety inside it |
 | 15 | Solo piano · left-hand patterns (`lh`) | L0 | root, waltz, Alberti, stride, 10ths, walking, boogie |
 | 16 | Solo piano · melody with chords (`melchords`) | **L2** (first step: `k-tex-1`) | the melody on top with chords or bass under it: textures, harmonising a melody, chord-melody |
 | 17 | Improvisation · vocabulary (`vocab`) | **L2** (first step: `jazz-2`) | learned licks, bebop lines, digital patterns, approach licks, played in time |
 | 18 | Improvisation · building lines (`lines`) | L0 | choosing notes by rules over changes, guide tones, enclosures, triad pairs, unseen changes; at L0–L1 the drone and play-rest habits |
 | 19 | By ear · play back (`playback`) | L0 | hear it, play it back in the same key |
-| 20 | By ear · transposition (`transpose`) | **L2** (approved) | hear it in one key, play it in another |
+| 20 | By ear · transposition (`transpose`) | **L5** (a required gate, owner 2026-12-11; level from CALIBRATION §8.5; was L2) | hear it in one key, play it in another |
 | 21 | Sight-reading (`reading`) | L0 | an unseen passage: notes, no stops, tempo |
 | 22 | Repertoire · pieces (`pieces`) | L0 | a cold whole run of a learned piece |
-| 23 | Repertoire · memory (`memory`) | **L1** (approved) | the same run with the score hidden |
+| 23 | Repertoire · memory (`memory`) | optional credit L1–L7, **required at L8** (owner 2026-12-11) | the same run with the score hidden |
 
 **Time first levels: why.**
 - **Pulse at L0.** It is the first Time skill. The owner's rule makes strict-piece passages with a sparse click count at L0–L2: 29 / 46 / 50 pieces.
@@ -320,14 +320,14 @@ The numbers above assume the first.
 ```ts
 technique: ['scales', 'arpeggios', 'fingers', 'hands@1']
 touch:     ['dynamics', 'balance@1', 'articulation', 'pedal@4']
-time:      ['pulse', 'subdivision@2', 'oddmeter@4']
+time:      ['pulse', 'subdivision@2', 'oddmeter@6']
 harmony:   ['build', 'connect']
-comping:   ['comping']
+comping:   ['comping@2']          // classical focus: @5 (CALIBRATION §8.5)
 solo:      ['lh', 'melchords@2']
 improv:    ['vocab@2', 'lines']
-byear:     ['playback', 'transpose@2']
+byear:     ['playback', 'transpose@5']
 reading:   ['reading']
-repertoire:['pieces', 'memory@1']
+repertoire:['pieces', 'memory@8']   // optional credit from L1
 ```
 
 **What changes in the code** (names only):

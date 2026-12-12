@@ -52,7 +52,8 @@ describe('§3 the start', () => {
   it('lt-prior-out-of-order-section: piano comp tiers', () => {
     const tiers = strand('comp').rungs.map((_, i) => rungTier(strand('comp'), i)!);
     // the one content-tier table (2026-12-09): two comp rungs at T3 / T4 where the interim note-rate rule said T8
-    expect(tiers).toEqual([1, 4, 3, 5, 3, 2, 6, 3, 4, 2, 4, 4, 3, 3, 2, 4]);
+    // (CALIBRATION-PIANO-GRADES §5.2, 2026-12-12: the plagal / deceptive cadence rungs 2 → 4)
+    expect(tiers).toEqual([1, 4, 3, 5, 3, 4, 6, 3, 4, 2, 4, 4, 3, 3, 4, 4]);
     expect(tiers[sectionStart(tiers, 2)]).toBe(1);
     expect(tiers[sectionStart(tiers, 4)]).toBe(3);
   });
@@ -89,11 +90,11 @@ describe('§3 the start', () => {
 });
 
 describe('§4 placedTier', () => {
-  const chords = strand('chords'); // harmony 0,2,2,3,6,6,7,7,7,8
+  const chords = strand('chords'); // harmony 0,2,2,4,6,6,6,7,7,8 (CALIBRATION-PIANO-GRADES §5.2: was 0,2,2,3,6,6,7,7,7,8)
   const reading = strand('reading'); // reading 1,2,3,3,5,6,8,8
   it('lt-placed-tier-median: lower median over the sections that proved something', () => {
-    // one section proving T3 → 3
-    expect(areaResult('keys', 'harmony', [run(chords, [[1, 'clean'], [3, 'clean'], [4, 'not']])], MIDI)).toEqual({ t: 3, steps: 3 });
+    // one section proving T4 → 4 (its 4th step: Level 4 since the calibration, was 3)
+    expect(areaResult('keys', 'harmony', [run(chords, [[1, 'clean'], [3, 'clean'], [4, 'not']])], MIDI)).toEqual({ t: 4, steps: 3 });
     // an "almost" edge at T6 (no clean) → 5
     expect(areaResult('keys', 'harmony', [run(chords, [[4, 'almost'], [4, 'almost']])], MIDI)?.t).toBe(5);
     // nothing proven and the first-tier step missed → 0
@@ -152,7 +153,8 @@ describe('§4 placedTier', () => {
     const o: Record<string, Record<string, number>> = {};
     for (const c of ['keys', 'guitar', 'bass', 'drums', 'voice'] as const) o[c] = Object.fromEntries(axesOf(c).filter((a) => !a.repertoire).map((a) => [a.id, areaFirstTier(c, a.id)]));
     expect(o).toEqual({
-      keys: { technique: 0, touch: 0, time: 2, harmony: 0, comping: 2, solo: 0, improv: 0, byear: 0, reading: 0 },
+      // (touch@0 emptied by CALIBRATION-PIANO-GRADES §5.2 — tests/calibCells.test.ts)
+      keys: { technique: 0, touch: 1, time: 2, harmony: 0, comping: 2, solo: 0, improv: 0, byear: 0, reading: 0 },
       guitar: { technique: 0, time: 1, harmony: 0, comping: 0, chordmelody: 5, improv: 2, byear: 1, reading: 1 },
       bass: { technique: 0, time: 0, lines: 0, improv: 2, byear: 0, reading: 0 },
       drums: { technique: 0, coord: 1, grooves: 0, form: 2, byear: 1, reading: 1 },

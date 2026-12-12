@@ -268,6 +268,8 @@ describe('chart-tune walking offset (the standards ladder b-std, which replaced 
 describe('§4 catalogue (realCatalogue, the harness input)', () => {
   // §4 table counts; bass scales T7 is 11, not 10: b-scale-13 is two rungs (Locrian + dim W–H on the row; the bebop
   // dominant on V with off 7), which §1.5's split requires — the plan's prop.ts counted one.
+  // CALIBRATION-PIANO-GRADES (owner 2026-12-11, built 2026-12-12): the piano rows re-counted after the §5.2 step moves, the
+  // apart scales split by motion, the nps spans one level up (Level N = Grade N) and five steps beyond Level 8
   const PLAN: Record<string, number[]> = {
     // SPEC-SCALE-SWITCHING §6.1 (P2): + block K's rows in the scales area (SW0 T2, SW1 / SW2 T3, SW4's pairs T4)
     // canon wave 1 (2026-12-07): scales + scales-7 / -28 (T2), -29 (T3), -9 (T5); harmony + cadences-6 (T2), the minor
@@ -285,7 +287,7 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
     // rootless (T6), the four in two hands (T7). Technique gaps 2026-12-07: the one-hand inversions, hand-over-hand and the
     // skip arpeggio (T4, nps rungs to T6 / T8), the inversions hands together (T6 / T7, to T8), both rows; the minor 6 from
     // the 5th of the V (line-jazz T6)
-    'piano/scales': [0, 1, 5, 6, 8, 7, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 14, 14, 15, 9, 8], 'piano/harmony': [7, 5, 7, 19, 22, 31, 44, 36, 13], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 15, 16, 26] /* canon wave 6: scales-38 (T6), scales-39 / -40 both rows (T7) */,
+    'piano/scales': [0, 1, 5, 6, 6, 5, 8, 7, 11], 'piano/arpeggios': [0, 0, 0, 2, 9, 9, 14, 16, 9], 'piano/harmony': [6, 2, 5, 17, 30, 31, 44, 36, 13], 'piano/independence': [0, 2, 4, 7, 4, 3, 4, 6, 5], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 14, 15, 28] /* canon wave 6: scales-38 (T6), scales-39 / -40 both rows (T7) */,
     'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 5, 5, 11, 9, 19, 14, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
     'bass/scales': [5, 4, 8, 9, 5, 13, 10, 11, 13], 'bass/arpeggios': [4, 3, 5, 6, 5, 8, 5, 4, 8], 'bass/walking': [3, 3, 4, 3, 4, 4, 5, 5, 3],
   };
@@ -310,7 +312,8 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
     // on the guitar g-cadlib 11 at T2, 12 at T3, 13 at T4, major and minor: guitar/harmony T2 3 → 5, T3 3 → 5, T4 9 → 11)
     // §4 lists the five plan tiers at the floor; guitar scales T1 and piano scales T2 (2 each) sit there too (§4's own
     // counts: the list omits them)
-    expect(below3.sort()).toEqual(['guitar/arpeggios T2', 'guitar/independence T1', 'guitar/independence T6', 'piano/independence T1', 'guitar/scales T1'].sort());
+    // (CALIBRATION-PIANO-GRADES 2026-12-12: the §5.2 moves leave piano/harmony T1 the minor cadence pair and piano/arpeggios T3 two)
+    expect(below3.sort()).toEqual(['guitar/arpeggios T2', 'guitar/independence T1', 'guitar/independence T6', 'piano/independence T1', 'guitar/scales T1', 'piano/harmony T1', 'piano/arpeggios T3'].sort());
   });
   it('every area reaches T8; every exercise is core and in 12 keys', () => {
     for (const c of cats) {
