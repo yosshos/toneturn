@@ -1,4 +1,4 @@
-// Piano sub-areas, the parts that read the catalogue and the rank engine (SPEC-PRACTICE-BY-SUBAREA v2 chunk B0;
+// Piano sub-areas, the parts that read the catalogue (SPEC-PRACTICE-BY-SUBAREA v2 chunk B0;
 // PIANO-SUBAREAS §6). Pure.
 //
 // API:
@@ -7,13 +7,12 @@
 //     content tiers kept their level; SPEC Appendix B's remapped levels were not applied).
 //   • `KNOWN_EMPTY`: the gating sub-area × level cells with no drill step today, each with its reason. SPEC Q15: such a
 //     cell is not required for that promotion until content exists (tests/calibCells.test.ts keeps the list exact).
-//   • `subCore(data, sub)`, `subLevel(data, sub)`: the learner's level in a sub-area through the one area-rank engine
-//     (axisRankStageA → rankRange), on the area's exercises and passes filtered to the sub-area, high-water null, exactly
-//     as the Technique sub-areas are ranked today (progressView `techniqueCore` inputs). No second engine.
+//   • The learner's level in a sub-area is NOT here: `subCore` / `subLevel` live in progressView.ts (the one place that
+//     calls the area-rank engine, tests/repertoireReading.test.ts rr-one-engine), sharing `subAreaCore` with the
+//     Technique sub-areas.
 
-import { axisRankStageA, type AxisExercise, type AxisPass, type AxisRankCore } from './axisRank';
 import { contentTier } from './contentTier';
-import { STEP_SUB, subOf, type PianoSubId } from './subAreas';
+import { STEP_SUB, type PianoSubId } from './subAreas';
 
 const BY_SUB = new Map<PianoSubId, { id: string; level: number | null }[]>();
 function stepsWithLevel(sub: PianoSubId): { id: string; level: number | null }[] {
@@ -90,22 +89,3 @@ export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'pieces@8': 'the k-classic drill set ends at L7; the library has L8 pieces (CLASSICAL-CATALOGUE)',
   'memory@8': 'a run mode of pieces: no drill steps by design (SPEC §6.2)',
 };
-
-/** What subCore reads: the area's exercises and pass records (as progressView builds them), plus placement. */
-export interface SubLearnerData {
-  exercises: readonly AxisExercise[];
-  passes: readonly AxisPass[];
-  placedTier?: number | null;
-  courseTop?: number;
-  started?: boolean;
-}
-
-/** The sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes. */
-export function subCore(d: SubLearnerData, sub: PianoSubId): AxisRankCore {
-  const exercises = d.exercises.filter((e) => subOf(e.id) === sub);
-  const passes = d.passes.filter((p) => subOf(p.exerciseId) === sub);
-  return axisRankStageA({ exercises, passes, rankHW: null, placedTier: d.placedTier ?? null, courseTop: d.courseTop ?? 8, started: d.started ?? passes.length > 0, barHW: null });
-}
-
-/** The learner's level in a sub-area (null = none yet). */
-export const subLevel = (d: SubLearnerData, sub: PianoSubId): number | null => subCore(d, sub).rank;

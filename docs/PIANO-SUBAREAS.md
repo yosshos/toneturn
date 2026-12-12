@@ -346,7 +346,7 @@ repertoire:['pieces', 'memory@8']   // optional credit from L1
 - **Levels** are the content tiers as built (`contentTier`). CALIBRATION §8.1 kept them, so SPEC Appendix B's remapped levels are not used.
 - **Empty gating cells**: 45, listed with reasons in `subAreaLevels.ts KNOWN_EMPTY`. `tests/calibCells.test.ts` keeps the list exact both ways (SPEC Q15).
 - **No two layers, the choice.** `STEP_SUB` is the only step → sub-area table, and the area of a step is `SUB_AREA[sub].area`. The live area rank still reads `axes.ts` (`AXES` families + `LEVEL_HOME`) and `techSubOf` until the promotion chunk switches it. Switching in B0 would move 125 steps between areas and change every golden. The 125 steps (this doc's moves, plus `k-switch`, which has no area today) are pinned one by one in `tests/subAreas.test.ts`, so the two maps cannot drift apart. The promotion chunk deletes that list, `LEVEL_HOME` for keys, and the piano rows of `FAM_SUB`.
-- **Helpers**: `subOf`, `gatingSubs(level, focus)`, `firstLevelOf` (`subAreas.ts`); `stepsOfSub(sub, level?)`, `subCore` / `subLevel` (`subAreaLevels.ts`). `subLevel` is `axisRankStageA` run on the sub-area's own exercises and passes, exactly as the Technique sub-areas are ranked today.
+- **Helpers**: `subOf`, `gatingSubs(level, focus)`, `firstLevelOf` (`subAreas.ts`); `stepsOfSub(sub, level?)` (`subAreaLevels.ts`); `subCore` / `subLevel` (`progressView.ts`, the one caller of the rank engine). `subLevel` is `axisRankStageA` run on the sub-area's own exercises and passes through `subAreaCore`, the same function that ranks the Technique sub-areas.
 
 ## 7. Owner questions (each with my default)
 

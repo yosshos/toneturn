@@ -23,7 +23,7 @@ describe('TopicTree marks and legend', () => {
       const h = html(lang, 0);
       expect(h).toContain('data-tree-tag="above"');
       expect(h).toMatch(/data-tree-legend="[^"]*above/);
-      expect(h).toContain(lang === 'he' ? 'מעל הדרגה שלך' : 'above your level');
+      expect(h).toContain(lang === 'he' ? 'מעל הרמה שלך' : 'above your level');
       expect(h).toContain(lang === 'he' ? 'מה הסימנים אומרים' : 'What the marks mean');
       const none = html(lang, null);
       expect(none).not.toContain('data-tree-tag="above"');

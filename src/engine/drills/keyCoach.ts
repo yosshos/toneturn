@@ -496,13 +496,15 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   // a review at a tempo already played (the target reached) is not a jump: no 10 % cap
   // (a tempo the item itself already reached is not a jump either: no 10 % cap from the slower form played before it)
   setPulse(fam, c, at?.nps ?? comfort, at?.per, !!at?.known || (!at && ownStart > 0 && comfort <= ownStart + 1e-9));
+  // ("since this session began" = its seed, the first start: startedAt moves by the time away when a saved run resumes,
+  // and items played before the save would then read as never played this session — coachRun.test resume)
   // CALIBRATION-PIANO-GRADES §8.6 (the shared memory): an item not played since this session began whose own tempo reached
   // (another module, an earlier session) is under the flow enters
   // no more than FLOW_JUMP above the clean take the flow came from — the flow's climb step is over 10 % under ~3.6 n/s, and
   // By topic's parallel scale left at ♩70 was opened at ♩80 after contrary motion clean at ♩72
   const fk0 = flowKey(fam, s, d);
   const flowSrc = !at && s.code !== 'run' ? ks.flowFrom?.[fk0] : undefined;
-  if (flowSrc !== undefined && ownR > 0 && !!st?.last && Date.parse(st.last) < (c.startedAt ?? Infinity) && (ks.flow?.[fk0] ?? 0) > ownR + 1e-9 && comfort > ownStart + 1e-9) {
+  if (flowSrc !== undefined && ownR > 0 && !!st?.last && Date.parse(st.last) < (c.seed ?? c.startedAt ?? Infinity) && (ks.flow?.[fk0] ?? 0) > ownR + 1e-9 && comfort > ownStart + 1e-9) {
     const top = Math.max(ownR, flowSrc * (1 + FLOW_JUMP));
     while (ks.nps > top + 1e-9 && gridBelow(ks.bpm) >= MIN_BPM) {
       ks.bpm = gridBelow(ks.bpm);

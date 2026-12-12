@@ -26,7 +26,7 @@ export const T_TIER_NAME: { en: string; he: string }[] = [
   { en: 'Grade 6', he: 'כיתה 6' },
   { en: 'Grade 7', he: 'כיתה 7' },
   { en: 'Grade 8', he: 'כיתה 8' },
-  { en: 'Beyond Level 8 (diploma)', he: 'מעבר לדרגה 8 (דיפלומה)' },
+  { en: 'Beyond Level 8 (diploma)', he: 'מעבר לרמה 8 (דיפלומה)' },
 ];
 
 /**

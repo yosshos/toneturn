@@ -84,7 +84,11 @@ describe('a timed one-key assignment on the old coach (owner 2026-11-27)', () =>
     expect(second.some((r) => r.stage === 'quarters')).toBe(false);
     expect(second.filter((r) => r.stage === 'free').length).toBeLessThanOrEqual(1);
     const firstTempo = second.find((r) => r.stage === null)!;
-    expect(firstTempo.bpm).toBeGreaterThanOrEqual(70);
+    // near the other key = the level's target (the coach opens a new key at the target; the other key went past it),
+    // never the ♩60 quarters restart. Was a fixed ♩70 while scales-3's target was ♩83 (it opened at ♩82); the Drills
+    // speed cap (CALIBRATION-PIANO-GRADES §8.2) set the target to ♩66, and the key opens at ♩66.
+    expect(firstTempo.bpm).toBeGreaterThan(60);
+    expect(firstTempo.bpm).toBeGreaterThanOrEqual(firstTempo.target - 1);
   });
 
   it('with forms (owner 2026-11-27, boring): after the target the session moves on to other forms of the scale', () => {
