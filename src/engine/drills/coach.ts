@@ -1032,7 +1032,7 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     const r0 = reachedOf(s0);
     const comfy = r0 > 0 ? Math.max(drill.startBpm, Math.round(r0 * LEAD_EASE)) : drill.startBpm;
     // (a miss never raises the tempo: the item's miss today in another module caps it too — achievement.ts missCap)
-    const bpm = Math.max(30, Math.round(Math.min(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy), missCap(s0, c.startedAt ?? Date.now()))));
+    const bpm = Math.max(30, Math.round(Math.min(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy), missCap(s0, c.seed ?? c.startedAt ?? Date.now()))));
     return { drill, level: L.level, stage: null, bpm, demo: false, kind: 'lead', spec: L.spec, ...(L.first ? { leadLine: leadLineOf(L, drill) } : {}) };
   }
   if (c.side) {
@@ -1121,7 +1121,7 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   const npb = notesPerBeat(drill);
   const carry = c.skilled && c.carry && here > 0 ? Math.min(target, afterMiss(Math.round(target * c.carry), npb)) : 0;
   // (a miss never raises the tempo: the item's miss today, in this module or another, caps its first take here — missCap)
-  let b = Math.min(cap, Math.max(start, carry), missCap(items[drill.itemId], c.startedAt ?? Date.now()));
+  let b = Math.min(cap, Math.max(start, carry), missCap(items[drill.itemId], c.seed ?? c.startedAt ?? Date.now()));
   // each "a little slower" (after a few "almost"s) is the one rule's single drop (§9.2b, tempoRule missBpm "one")
   for (let k = 0; k < c.slower; k++) b = missBpm(b, npb, { grade: 'one' });
   return Math.max(30, Math.min(cap, Math.round(b)));
