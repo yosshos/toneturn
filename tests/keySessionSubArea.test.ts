@@ -16,7 +16,7 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { chalMemSet } from '../src/engine/challenge';
 import { isKeyBasedSub, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../src/engine/practice/subGate';
-import { keyRoundState, keySuggestRank, ROUND_MAX_SESSIONS, ROUND_STALE_MS, roundKeyOf, suggestKeys, withKeyRound, type KeyRoundMap } from '../src/engine/practice/keyRound';
+import { keyRoundState, keySuggestRank, ROUND_MAX_SESSIONS, ROUND_STALE_MS, roundKeyOf, roundQuota, roundWindow, suggestKeys, withKeyRound, type KeyRoundMap } from '../src/engine/practice/keyRound';
 import { weekKeyFromMatrix } from '../src/engine/drills/todayPlan';
 import { SUB_AREAS, STEP_SUB, type PianoSubId } from '../src/engine/subAreas';
 import type { KeysLeft } from '../src/engine/practice/keyState';
@@ -102,6 +102,39 @@ describe('the key round (§3.4): every open key-based sub-area practised in the 
         }
       }
     }, 240000);
+});
+
+// §10.2 the round's capacity (2026-12-13): melody with chords and the arpeggios each hand L0–L2 are owed too; the round
+// window (4 sessions from 20 minutes, 6 under) and each session's quota of owed sub-areas (short visits past the set's own)
+describe('the round capacity (§10.2): every key-based sub-area within the round window, at L1 / L3 / L5 / L7, 15 / 20 / 30 minutes', () => {
+  for (const tier of [1, 3, 5, 7])
+    for (const minutes of [15, 20, 30])
+      it(`L${tier}, ${minutes} min`, () => {
+        const W = roundWindow(minutes);
+        const runs = walk({ tier, gates: gatesAll(tier), minutes, sessions: 2 * W + 2 });
+        const open = runs[0].round.open;
+        expect(open, 'melody with chords is owed by the round').toContain('melodychords');
+        if (tier <= 2) expect(open, 'the arpeggios each hand (L0–L2) are owed by the round').toContain('arpeggios');
+        const seen = new Set<string>();
+        runs.slice(0, W).forEach((r) => r.areas.forEach((a) => seen.add(a)));
+        expect(open.filter((s) => !seen.has(s)), `L${tier} ${minutes} min: not visited in ${W} sessions`).toEqual([]);
+        // the rounds close: the first (the first key ever, every rung new, no short visits in a round's first session) by
+        // ROUND_MAX_SESSIONS; every later one within the window
+        const starts = runs.map((r, i) => (r.round.fresh ? i : -1)).filter((i) => i >= 0);
+        expect(starts.length, `L${tier} ${minutes} min: a third round started`).toBeGreaterThan(2);
+        expect(starts[1], `L${tier} ${minutes} min: the first round's length`).toBeLessThanOrEqual(ROUND_MAX_SESSIONS);
+        for (let k = 2; k < starts.length; k++) expect(starts[k] - starts[k - 1], `L${tier} ${minutes} min: round ${k}`).toBeLessThanOrEqual(W);
+      }, 240000);
+  it('the quota spreads the owed sub-areas over the window but its last session (slack); the window by minutes', () => {
+    expect(roundWindow(15)).toBe(6);
+    expect(roundWindow(20)).toBe(4);
+    expect(roundWindow(30)).toBe(4);
+    expect(roundQuota({ due: Array(10).fill('x'), sessions: 0 }, 4)).toBe(4);
+    expect(roundQuota({ due: Array(5).fill('x'), sessions: 1 }, 4)).toBe(3);
+    expect(roundQuota({ due: Array(3).fill('x'), sessions: 3 }, 4)).toBe(3);
+    expect(roundQuota({ due: Array(10).fill('x'), sessions: 0 }, 6)).toBe(2);
+    expect(roundQuota({ due: [], sessions: 0 }, 4)).toBe(0);
+  });
 });
 
 describe('the round state (§3.4) and its store', () => {

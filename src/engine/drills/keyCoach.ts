@@ -28,11 +28,11 @@ import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
 import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
-import { pickSet, sessionSlots, type SelectCand } from './select';
-import { KEY_ROUND_BONUS } from '../practice/keyRound';
+import { needOf, pickSet, sessionSlots, type SelectCand } from './select';
+import { KEY_ROUND_BONUS, roundQuota, roundWindow } from '../practice/keyRound';
 import { COLD_GAP_MS } from '../measure/sessionsAdapter';
 import { FRESH_MIN_MINUTES } from '../practice/freshSlot';
-import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
+import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, VISIT_TAKES, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
 /**
  * The pulse (notes per second) after a miss at `nps`, played at note value `per`: the one tempo rule's measured drop
@@ -200,6 +200,9 @@ export interface KsState {
    *  why (keySelect leadRotate); the screen stores it as the key's last lead once it is played (DrillSettings.keyLead). */
   lead?: string;
   leadWhy?: LeadWhy;
+  /** SPEC-PRACTICE-BY-SUBAREA §10.2 (the round's capacity): the visits played as SHORT VISITS this session — sub-areas the
+   *  key round owes past the set's own, one visit each (keySelect roundShort), then out of the rotation. */
+  short?: number[];
 }
 
 /** The best clean nps per comfort kind of the ladder's stages, in any key, now. */
@@ -757,6 +760,9 @@ function keySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   const sel = keySelect(fam, c, items, ids);
   const sp = spiralStart('key', [...sel.order, ...ids.filter((id) => !sel.order.includes(id))], known, sel.set.length, drillKnobs(c.pace));
   sp.set = sel.set.filter((id) => id !== sel.warm);
+  // (§10.2 the short visits ride in the set for their one visit: the rotation's size counts them until they leave)
+  sp.size = Math.max(sp.size, sp.set.length);
+  if (sel.short.length) c.ks!.short = sel.short.map(Number);
   c.ks!.cap = sp.set.length + (minutesOf(c) >= 30 ? 1 : 0);
   if (sel.warm !== null) c.ks!.warmV = Number(sel.warm);
   // the scale only warms up (known, not among the most needed): one visit, then it leaves the rotation
@@ -791,7 +797,7 @@ const localDayOf = (now: number) => {
  * week's days; the session's minutes set the slots. The scale is the first visit: a must while its coordination stages are
  * open, else a candidate like the rest — not chosen, it is a short warm-up (`warm`) and leaves.
  */
-function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, ids: string[]): { set: string[]; order: string[]; warm: string | null } {
+function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, ids: string[]): { set: string[]; order: string[]; warm: string | null; short: string[] } {
   const today = localDayOf(c.startedAt);
   const weekAgo = c.startedAt - 7 * 86_400_000;
   const drillsOf = (v: number) => visitSteps(fam, v).flatMap((i) => fam.levels[i].specs.map((_, k) => stageDrill(fam.levels[i], k)));
@@ -878,8 +884,49 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const l = fam.levels[speedOf(v)];
     return l.specs.some((_, k) => (items[stageDrill(l, k).itemId]?.cleanBpm ?? 0) > 0);
   });
-  return { set, order: [...set, ...r.order.filter((id) => !set.includes(id))], warm };
+  // §10.2 the round's quota: owed sub-areas past the set's own come in as short visits, right after the lead
+  const short = roundShort(fam, c, set, cands, today);
+  if (short.length) {
+    const at = Math.min(set.length, (scale && set[0] === scale.id ? 1 : 0) + 1);
+    set = [...set.slice(0, at), ...short, ...set.slice(at)];
+  }
+  return { set, order: [...set, ...r.order.filter((id) => !set.includes(id))], warm, short };
 }
+
+/**
+ * SPEC-PRACTICE-BY-SUBAREA §10.2 (the round's capacity, 2026-12-13): the short visits of this session — the key round's
+ * quota (practice/keyRound.ts roundQuota over roundWindow of the session's minutes) less the owed sub-areas the set
+ * already visits (the warm-up scale and the harmonised spine count: their visits fill the round too); the neediest owed
+ * candidate of each other owed sub-area, one per sub-area, ready ones only (the hierarchy gate holds), in need order.
+ */
+function roundShort(fam: FamilyDef, c: CoachState, set: readonly string[], cands: readonly SelectCand[], today: string): string[] {
+  const round = fam.keyRound;
+  // (the round's first session plays its set as before: the scale, the lead and its tempo build; the quota starts with
+  // the second session, over the window's sessions left)
+  if (!round?.due.length || round.fresh) return [];
+  const q = roundQuota(round, roundWindow(minutesOf(c)));
+  const owedOf = (id: string): string | undefined => {
+    const s = inf(fam.levels[visitSteps(fam, Number(id))[0]]);
+    return s.roundDue && s.area && round.due.includes(s.area) ? s.area : undefined;
+  };
+  const covered = new Set(set.map(owedOf).filter((a): a is string => !!a));
+  let n = q - covered.size;
+  if (n <= 0) return [];
+  const out: string[] = [];
+  const ranked = cands.filter((x) => x.ready && !set.includes(x.id) && owedOf(x.id)).sort((a, b) => needOf(b, today) + (b.bonus ?? 0) - (needOf(a, today) + (a.bonus ?? 0)) || a.order - b.order);
+  for (const x of ranked) {
+    if (n <= 0) break;
+    const a = owedOf(x.id)!;
+    if (covered.has(a)) continue;
+    covered.add(a);
+    out.push(x.id);
+    n--;
+  }
+  return out;
+}
+
+/** §10.2 the time a short visit of the key round is given (its VISIT_TAKES takes and the brief between). */
+export const SHORT_VISIT_MS = 2 * 60_000;
 
 /** Lead rotation's tempo-build window: the last lead may lead again while its speed stage is started and within this
  *  share of its target (one visit's climb finishes it: the one tempo rule climbs at most 10 % a take). */
@@ -2101,6 +2148,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     else leave = 'budget';
   }
   if (!leave && !ks.closing && newStage && blocked && now + 2 * takeMs(fam, c) > ks.visitAt + ks.visitBudget) leave = 'budget';
+  // §10.2 the round's owed visits keep their time: a visit of the set that has had its takes gives way once the time left
+  // before the fresh item and the closing is all that the owed visits not yet opened this session need (the short visits
+  // and the set's own owed sub-areas; it resumes after them, a notch under where it left)
+  const owedLeft = (ks.spiral?.set ?? []).map(Number).filter((v) => v !== s.visit && !ks.visited.includes(v) && !ks.finished.includes(v) && !!inf(fam.levels[visitSteps(fam, v)[0]] ?? fam.levels[0]).roundDue).length;
+  if (ks.short?.length && !leave && !ks.closing && !s.closing && !s.fresh && owedLeft && s.rung !== 'scale' && ks.visitTakes >= VISIT_TAKES && total - elapsed - closingMs(c) - (minutesOf(c) >= FRESH_MIN_MINUTES ? freshMs(c) : 0) <= owedLeft * SHORT_VISIT_MS) leave = 'budget';
   if ((leave === 'done' || ks.limited.includes(baseId(level))) && s.code === 'run' && !ks.finished.includes(s.visit)) ks.finished.push(s.visit);
   // Owner 2026-12-05 (one engine, two axes): the key axis of the spiral — every working take at a pulse past the
   // coordination stages counts in the visit (warm-ups, probes, free time and hands apart never do); 3 takes (up to 5 to
@@ -2130,6 +2182,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       sp = r.s;
       if (r.move) mv = r;
     }
+    // §10.2 a short visit is one visit: over (its takes, or its coordination budget), it leaves the rotation for today
+    if (ks.short?.includes(s.visit) && (mv || leave === 'budget') && !ks.finished.includes(s.visit)) ks.finished.push(s.visit);
     // (a warm-up-only visit — the scale known, not in today's set — keeps its declared warm-up's measuring take: it leaves
     // after it, not after the warm-up)
     if (leave === 'done' || (!ok(id) && !c.thin?.hold && !ks.warmTo && !ks.stretchRun && !(ks.coldCheck && !ks.coldCheck.stay))) {

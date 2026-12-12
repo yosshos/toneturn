@@ -601,14 +601,16 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
     const s = ids.get(sub) ?? ids.set(sub, new Set()).get(sub)!;
     for (const x of xs) s.add(x);
   };
-  // SPEC-PRACTICE-BY-SUBAREA §10 B3a: a sub-area served only by the key-session sub-rungs (subRungs.ts, `keyOnly`: melody
-  // with chords) is a session candidate but not yet owed by the round — at L3 the round would hold 10 sub-areas against
-  // ~2 owed visits a session beside the fresh slot, and one would miss the 4-session round (tests/keySessionSubArea L3);
-  // it joins when the round serves more owed sub-areas a session (an open decision, spec §10)
-  const roundOnly = new Set(p.all.filter((x) => !x.rung.keyOnly).map((x) => x.sub));
-  for (const x of p.all) if (roundOnly.has(x.sub)) addIds(x.sub, itemIdsOf(x.lvl));
+  // (SPEC-PRACTICE-BY-SUBAREA §10.2: every key-based sub-area is owed, melody with chords and the key-session sub-rungs
+  // too — the coach's round quota and short visits serve the larger round: keyCoach keySelect, practice/keyRound.ts)
+  for (const x of p.all) addIds(x.sub, itemIdsOf(x.lvl));
   for (const y of staged) for (const d of y.r.stages) addIds(y.x.sub, itemIdsOf(levelOf(root, y.r, d, 0, st, 0)));
-  for (const x of others) if (roundOnly.has(x.sub)) addIds(x.sub, itemIdsOf(runLevel(x.lvl, 0, t, 0, minor, x.sub)));
+  for (const x of others) addIds(x.sub, itemIdsOf(runLevel(x.lvl, 0, t, 0, minor, x.sub)));
+  // (a sub-area the session cannot visit is not owed: its only rungs the harmonised spine with every stage known in this
+  // key — the coach plays a staged rung only while a stage is open — so the round never waits on it; §10.2)
+  const reach = new Set<string>([scaleArea, ...others.map((x) => x.sub)]);
+  for (const y of staged) if (y.r.stages.some((d) => !stageKnown(levelOf(root, y.r, d, 0, st, 0), items))) reach.add(y.x.sub);
+  for (const k of [...ids.keys()]) if (!reach.has(k)) ids.delete(k);
   const round = keyRoundState(opts.keyRound, roundKeyOf(inst, root, group), [...ids].map(([sub, s]) => ({ sub, itemIds: [...s] })), items, typeof now === 'number' ? now : Date.parse(now));
   // the round's slot (it folds in the day rotation and its stamps, SPEC-SCALE-SWITCHING §6.1): right after the next
   // harmonised rung, the sub-area this round still owes that was played longest ago in this key (never played = oldest);

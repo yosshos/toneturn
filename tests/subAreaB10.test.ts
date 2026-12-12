@@ -148,7 +148,7 @@ describe('B3a: key-session rungs for the sub-areas the session could not build',
       expect(contentTier(id), id).toBe(min);
       expect(l.keys === 'major' || l.keys === 'minor' || (Array.isArray(l.keys) && new Set(l.keys).size === 12), id).toBe(true);
       const sub = STEP_SUB[id];
-      expect(block === 'D' ? SUB_AREA[sub].keyKind === 'free' : ['lefthand', 'melodychords'].includes(sub), `${id} (${sub})`).toBe(true);
+      expect(block === 'D' ? SUB_AREA[sub].keyKind === 'free' : block === 'B' ? sub === 'arpeggios' : ['lefthand', 'melodychords'].includes(sub), `${id} (${sub})`).toBe(true);
     }
   });
   it('a session takes at most one Touch / Time candidate', () => {

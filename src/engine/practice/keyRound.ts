@@ -29,6 +29,33 @@ export const ROUND_STALE_MS = 14 * 86_400_000;
 /** §3.4 a round that cannot close in this many sessions drops the missing sub-areas. */
 export const ROUND_MAX_SESSIONS = 6;
 
+// §10.2 the round's capacity (2026-12-13). With B10's content and B3b's fresh slot a Level 3 round holds ~10 key-based
+// sub-areas (melody with chords and the arpeggios each hand L0–L2 included), while the session's set rotates only 2–4
+// of them. The round now has a WINDOW (sessions) and each session a QUOTA of owed sub-areas:
+//   quota = ⌈ owed sub-areas left ÷ sessions left in the window but its last (slack) ⌉;
+// the set's own owed sub-areas count toward it (the warm-up scale and the harmonised spine too), and the rest of the
+// quota are SHORT VISITS — one visit each (VISIT_TAKES takes, or a new element's coordination budget), right after the
+// session's lead, then out of the rotation. The set keeps its rotation (the tempo build, the challenge rising); a short
+// visit opens where the exercise left off like any return (tempo never resets on switching).
+
+/** §10.2 the window for a skilled learner's session of ROUND_SHORT_MINUTES or more (owner Q3: 3–4 sessions). */
+export const ROUND_WINDOW = 4;
+/** §10.2 the window for a shorter session (the harness's L0 bound). */
+export const ROUND_WINDOW_LONG = 6;
+/** Sessions under this many minutes get the longer window. */
+export const ROUND_SHORT_MINUTES = 20;
+
+/** §10.2 the sessions a key round should take at this session length (never past ROUND_MAX_SESSIONS). */
+export const roundWindow = (minutes: number): number => (minutes < ROUND_SHORT_MINUTES ? ROUND_WINDOW_LONG : ROUND_WINDOW);
+
+/** §10.2 the owed sub-areas this session should visit: the owed ones left spread over the window's sessions left but
+ *  its last (that one is slack: a long first exposure or a short session that falls behind catches up there), at least
+ *  one a session while any is owed; all of them once only the last session is left. */
+export function roundQuota(r: Pick<KeyRoundState, 'due' | 'sessions'>, window: number): number {
+  if (!r.due.length) return 0;
+  return Math.ceil(r.due.length / Math.max(1, Math.min(window, ROUND_MAX_SESSIONS) - 1 - r.sessions));
+}
+
 const mod12 = (k: number) => ((k % 12) + 12) % 12;
 /** The round's key in the map. */
 export const roundKeyOf = (inst: string, root: number, group: string): string => `${inst}:${mod12(root)}${group === 'minor' ? 'm' : ''}`;
@@ -73,19 +100,20 @@ const sessionCount = (ts: number[]): number => {
   return n;
 };
 
-function stateSince(start: number, subs: readonly RoundSub[], items: Record<string, ItemState>) {
+function stateSince(start: number, subs: readonly RoundSub[], items: Record<string, ItemState>, now = Infinity) {
   const visited: string[] = [];
   const all: number[] = [];
   for (const s of subs) {
     let takes = 0;
     let clean = 0;
     for (const id of new Set(s.itemIds)) {
-      const ts = takeTimes(items[id]).filter((t) => t >= start);
+      // (a take stamped after now — another device's clock — is not counted: it would hold a closed round open)
+      const ts = takeTimes(items[id]).filter((t) => t >= start && t <= now);
       takes += ts.length;
       all.push(...ts);
       // an acquisition is one item's (ACQUIRE_CLEAN clean takes of the same exercise, spiral.ts): two single passes on
       // two items (licks met once as a variation on another visit) are no visit (§3.4: a single take fills nothing)
-      clean = Math.max(clean, cleanTimes(items[id]).filter((t) => t >= start).length);
+      clean = Math.max(clean, cleanTimes(items[id]).filter((t) => t >= start && t <= now).length);
     }
     if (takes >= VISIT_TAKES || clean >= ACQUIRE_CLEAN) visited.push(s.sub);
   }
@@ -98,7 +126,7 @@ export function keyRoundState(map: KeyRoundMap | undefined, key: string, subs: r
   const stored = map?.[key];
   const fresh = (): KeyRoundState => ({ key, start: now, fresh: true, open, visited: [], due: [...open], sessions: 0, dropped: [] });
   if (stored === undefined || !Number.isFinite(stored) || stored > now) return fresh();
-  const st = stateSince(stored, subs, items);
+  const st = stateSince(stored, subs, items, now);
   // stale: no session in the key for ROUND_STALE_MS (or none since a start that long ago)
   if (now - (st.last ?? stored) >= ROUND_STALE_MS) return fresh();
   const due = open.filter((s) => !st.visited.includes(s));
