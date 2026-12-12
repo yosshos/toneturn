@@ -6,7 +6,7 @@
 // (STRETCH_RUN takes, each a step faster), then the thinned click runs back at the goal tempo, one rung per clean take
 // (a miss: one rung back, not tempo), at most THIN_TAKES takes or to the last rung, then the next form.
 // The REAL ladder (keySessionLadder) and the REAL coach (coachStart / coachTake / coachAfter) with scripted players.
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'fs';
 import '../src/engine/topics';
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
@@ -26,6 +26,16 @@ import type { FamilyDef } from '../src/engine/drills/generate';
 
 const fams = families('piano');
 const T0 = Date.parse('2026-11-29T10:00:00');
+// Date-safe (failed locally just after midnight): the wall clock follows the scripted session's own clock, so code that
+// stamps a take with the real time (rubato.ts withStageTake, the coach's Date.now() defaults) sees the same day and
+// hour as the takes' `at`, whatever the machine's date, time of day or time zone.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(T0);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 type Grade = 'perfect' | 'tight' | 'almost' | 'miss';
 type Player = (t: CoachTake, n: number) => Grade;
 
@@ -59,6 +69,7 @@ function run(o: { tier: number; root: number; player: Player; jazz?: boolean; ex
   const items: Record<string, ItemState> = {};
   const fam = keySessionLadder(fams, o.root, 'major', o.tier, items, { instrument: 'piano', now: T0, ...(o.jazz ? { jazz: true } : {}) } as never) as FamilyDef;
   let now = T0;
+  vi.setSystemTime(now);
   let c: CoachState = coachStart(fam, items, 'fifths-up', now, { noProbe: true, ...(o.jazz ? { jazz: true } : {}), ...(o.exact ? { exact: true } : {}), ...(o.minutes ? { minutes: o.minutes } : {}) });
   const rows: Row[] = [];
   for (let n = 1; n <= (o.maxTakes ?? 400); n++) {
@@ -71,6 +82,7 @@ function run(o: { tier: number; root: number; player: Player; jazz?: boolean; ex
     else items[d.itemId] = applyTake(st0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d) }).state;
     const played = t.play ? subDrill(d, t.play.per) : d;
     now += ((t.stage === 'free' ? played.beats * 1.1 : ((played.beats + 4) * 60) / (t.play?.bpm ?? t.bpm)) + 6) * 1000;
+    vi.setSystemTime(now);
     const probe = !!c.ks?.probe;
     const nx = coachAfter(fam, c, t, m, items, 'fifths-up', now, () => true);
     for (const x of nx.items ?? []) {
