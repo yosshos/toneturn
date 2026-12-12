@@ -153,8 +153,9 @@ describe('§4 placedTier', () => {
     const o: Record<string, Record<string, number>> = {};
     for (const c of ['keys', 'guitar', 'bass', 'drums', 'voice'] as const) o[c] = Object.fromEntries(axesOf(c).filter((a) => !a.repertoire).map((a) => [a.id, areaFirstTier(c, a.id)]));
     expect(o).toEqual({
-      // (touch@0 emptied by CALIBRATION-PIANO-GRADES §5.2 — tests/calibCells.test.ts)
-      keys: { technique: 0, touch: 1, time: 2, harmony: 0, comping: 2, solo: 0, improv: 0, byear: 0, reading: 0 },
+      // (touch@0 emptied by CALIBRATION-PIANO-GRADES §5.2, then refilled by SPEC-PRACTICE-BY-SUBAREA §10 B10: control-17
+      // staccato pentascales and control-19 f / p sit at L0 in the content-tier table — tests/calibCells.test.ts)
+      keys: { technique: 0, touch: 0, time: 2, harmony: 0, comping: 2, solo: 0, improv: 0, byear: 0, reading: 0 },
       guitar: { technique: 0, time: 1, harmony: 0, comping: 0, chordmelody: 5, improv: 2, byear: 1, reading: 1 },
       bass: { technique: 0, time: 0, lines: 0, improv: 2, byear: 0, reading: 0 },
       drums: { technique: 0, coord: 1, grooves: 0, form: 2, byear: 1, reading: 1 },

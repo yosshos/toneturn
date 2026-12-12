@@ -6,6 +6,7 @@ import '../src/engine/topics';
 import { FOUR_KEYS, K_H, K_I, K_T, keyLabel, keySet, keyTableOf, roundKeyCount, type KeyRef } from '../src/engine/practice/keySets';
 import { alreadyDoneNext, hasKeySets, keyCoverage, keyGatedReady, keyGrid, keyState, keysLeft, requiredKeys, roundKeyOk, roundKeys, spreadKeys, type KeyLearner, type PassLike } from '../src/engine/practice/keyState';
 import { STEP_SUB, SUB_AREAS, type PianoSubId } from '../src/engine/subAreas';
+import { KNOWN_EMPTY } from '../src/engine/subAreaLevels';
 import { gapsText, keyGaps } from '../src/engine/practice/keyGaps';
 import { KEY_GAP_HW, KEY_GAP_PASSES } from './fixtures/keyGapLearner';
 import { courseAreas } from '../src/engine/progressView';
@@ -67,7 +68,13 @@ describe('required keys follow the level content (Q15)', () => {
     expect(requiredKeys('connect', 0)).toEqual([maj(C), maj(G), maj(F)]);
   });
   it('a cell with no content requires nothing', () => {
-    expect(requiredKeys('transpose', 1)).toEqual([]); // KNOWN_EMPTY transpose@1
+    // B10 filled transpose@1 (k-ear-17), so the sample is now connect@1 (a key-based sub-area still KNOWN_EMPTY), plus
+    // every cell KNOWN_EMPTY lists today
+    expect(requiredKeys('connect', 1)).toEqual([]);
+    for (const tag of Object.keys(KNOWN_EMPTY)) {
+      const [sub, level] = tag.split('@');
+      expect(requiredKeys(sub as PianoSubId, Number(level)), tag).toEqual([]);
+    }
   });
 });
 
