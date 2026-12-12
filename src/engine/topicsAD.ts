@@ -3,6 +3,7 @@
 // downbeat, hemiola, syncopation, voice count, musical terms, time signatures, voice leading, rhythmic and
 // melodic transformations, Nashville numbers, and expression (dynamics, articulation, mood). Pure, seeded.
 
+import { tempoMark } from './drills/isoLatin';
 import type { ChoiceQuestion, NoteEvent, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm, pcName, pcNameHe, pcNameKey } from './topicKit';
 
@@ -824,7 +825,7 @@ TOPIC_GEN['rhythm-transform'] = {
     const others = shuffleR(rnd, [...new Set([Math.round((2 / 3) * T), Math.round(2 * T), Math.round(1.5 * T), Math.round(T / 2), T])].filter((x) => x !== right)).slice(0, 3);
     const opts = shuffleR(rnd, [right, ...others]);
     for (const o of opts) names[`t${o}`] = nm(`${o} BPM`, `${o} BPM`, String(o));
-    return choiceQ({ id, topic: 'rhythm-transform', level, seed, skill: 'transpose', difficulty: 1750, ask: { en: `♩ = ${T}. Then: ${rules[k][1]}. The new tempo is…`, he: `♩ = ${T}. ואז: ${rules[k][2]}. הטמפו החדש הוא…` }, text: { en: `♩ = ${T} → ${rules[k][1]}`, he: `♩ = ${T} → ${rules[k][2]}` }, names, answer: `t${right}`, choices: opts.map((o) => `t${o}`), stimulus: [] });
+    return choiceQ({ id, topic: 'rhythm-transform', level, seed, skill: 'transpose', difficulty: 1750, ask: { en: `♩ = ${T}. Then: ${rules[k][1]}. The new tempo is…`, he: `${tempoMark(T, 'he', ' = ')}. ואז: ${rules[k][2]}. הטמפו החדש הוא…` }, text: { en: `♩ = ${T} → ${rules[k][1]}`, he: `${tempoMark(T, 'he', ' = ')} → ${rules[k][2]}` }, names, answer: `t${right}`, choices: opts.map((o) => `t${o}`), stimulus: [] });
   },
 };
 

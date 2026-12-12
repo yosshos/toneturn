@@ -50,6 +50,7 @@ import { generate } from './drills/generate';
 import { SUB_AREAS, subOf as pianoSubOf, type PianoSubId } from './subAreas';
 import { alreadyDoneNext, hasKeySets, keyGatedReady, keysLeft, roundKeyOk, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
 import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
+import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
 
@@ -364,14 +365,27 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const exs = !axis.repertoire && (passes.length || storedRaw.length) ? instrumentExercises(course, axis) : [];
     // stored records written under the tempo tier are re-tiered by their exercise's content tier (ids never change)
     const exTier = new Map(exs.map((e) => [e.id, e.tier]));
-    const storedPasses = storedRaw.map((p) => (exTier.has(p.exerciseId) && exTier.get(p.exerciseId) !== p.tier ? { ...p, tier: exTier.get(p.exerciseId)! } : p));
+    const retiered = storedRaw.map((p) => (exTier.has(p.exerciseId) && exTier.get(p.exerciseId) !== p.tier ? { ...p, tier: exTier.get(p.exerciseId)! } : p));
+    // owner 2026-12-12 per-hand tracking: a stored record written before the hand field takes the hand of the item that
+    // passed it (practice/passHand.ts tagPassHands); the session write then stores it tagged
+    const playedHands = new Map<string, Set<PassHand>>();
+    for (const m of played) {
+      const h = m.st.hands ?? itemHandOf(m.st.itemId);
+      if (!h) continue;
+      const k = `${m.levelId}|${keyOf(m.drill)}`;
+      (playedHands.get(k) ?? playedHands.set(k, new Set()).get(k)!).add(h);
+    }
+    const storedPasses = tagPassHands(retiered, passes, playedHands);
     const all = mergePassRecords(storedPasses, passes);
-    return { mine, played, passes, exs, all };
+    // what the session write stores: the derived records and the old ones tagged now (at their stored tier)
+    const retagged = storedPasses === retiered ? [] : storedRaw.flatMap((p, i) => (storedPasses[i] !== retiered[i] && storedPasses[i].hand ? [{ ...p, hand: storedPasses[i].hand }] : []));
+    const persistPasses = retagged.length ? mergePassRecords(retagged, passes) : passes;
+    return { mine, played, passes, exs, all, persistPasses };
   }
   return axesOf(course).map((axis): AreaRow => {
     if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
     if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
-    const { mine, played, passes, exs, all } = evidenceOf(axis);
+    const { mine, played, passes, exs, all, persistPasses } = evidenceOf(axis);
     const started = !!mine;
     const isTech = axis.id === 'technique';
     const placed = stored?.placedTier(course, axis.id) ?? null;
@@ -429,7 +443,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
     const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
-    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
   });
 }
 
@@ -445,6 +459,9 @@ export const READ_PREFIX = 'read:';
 const READ_LEVEL = new Map<string, string | null>();
 function readLevelId(family: string, itemId: string): string | null {
   const [, kind, , hands] = itemId.split(':');
+  // B3b: the fresh slot's transposition into the key (k-ear transpose-k, option = its level) is k-ear-8's at its level;
+  // the other levels have no catalogue step yet (AUDIT-BY-EAR §4.4 content gap): no record
+  if (family === 'k-ear' && kind === 'transpose-k') return /:op4(:|$)/.test(itemId) ? 'k-ear-8' : null;
   const tag = `${family}|${kind}|${hands}`;
   if (READ_LEVEL.has(tag)) return READ_LEVEL.get(tag)!;
   const lvs = familyById(family as FamilyId)?.levels ?? [];

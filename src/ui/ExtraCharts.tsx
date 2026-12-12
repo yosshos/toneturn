@@ -5,6 +5,7 @@
 // The §0 rules: one y-axis; colour follows the entity (areaColors.ts); names beside the marks, a legend for two series;
 // touch / hover tooltips; the time axis reads left → right (an LTR island); thin lines, no glow, no gradients.
 
+import { tempoMark } from '../engine/drills/isoLatin';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { projection } from '../engine/projection';
 import type { MatrixCell } from '../engine/drills/keyMatrix';
@@ -127,7 +128,7 @@ export function AlertCards({ alerts, lang, who, itemName = (id) => id }: { alert
                 {he ? `תקוע/ה בגבול 3 אימונים: ${itemName(a.item.id)}` : `Stuck at the limit for 3 sessions: ${itemName(a.item.id)}`}
               </span>
               <SmallLine pts={a.item.pts.map((p) => ({ day: p.day, v: p.bpm }))} color={areaColor(a.item.area, dark ? 'dark' : 'light')} name={itemName(a.item.id)} lang={lang} fmt={(v) => `♩${Math.round(v)}`} target={a.item.ceiling} />
-              <small className="pt-sub">{he ? `הקו המקווקו: התקרה ♩${a.item.ceiling} · היעד ♩${a.item.target}` : `Dashed line: the ceiling ♩${a.item.ceiling} · target ♩${a.item.target}`}</small>
+              <small className="pt-sub">{he ? `הקו המקווקו: התקרה ${tempoMark(a.item.ceiling, 'he')} · היעד ${tempoMark(a.item.target, 'he')}` : `Dashed line: the ceiling ♩${a.item.ceiling} · target ♩${a.item.target}`}</small>
             </div>
           ),
         )}

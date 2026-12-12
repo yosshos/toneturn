@@ -1,6 +1,7 @@
 // "Your song" (DRUMS_NICHE_PLAN §2.3 d-song L8): the player types a chord-only chart — one section a line, "= 96" for
 // the tempo — and drums its form while the band plays the chords. Chord progressions are not protected, so any real
 // song's changes may be typed (no recording is used). The text stays on this device (a convenience, not progress).
+import { tempoMark } from '../engine/drills/isoLatin';
 import { useState } from 'react';
 import type { Drill } from '../engine/drills/types';
 import { generate } from '../engine/drills/generate';
@@ -54,7 +55,7 @@ export function DrumSongCard({ lang, onRun }: { lang: Lang; onRun: (q: Drill[]) 
       />
       <p className="field-hint" data-drum-song-parse={parsed ? 'ok' : 'none'}>
         {parsed
-          ? `${parsed.sections.map((s) => `${sectionName(s.name, lang)} ${s.bars}`).join(' · ')} · ${bars} ${he ? 'תיבות' : 'bars'}${parsed.bpm ? ` · ♩ ${parsed.bpm}` : ''}`
+          ? `${parsed.sections.map((s) => `${sectionName(s.name, lang)} ${s.bars}`).join(' · ')} · ${bars} ${he ? 'תיבות' : 'bars'}${parsed.bpm ? ` · ${tempoMark(parsed.bpm, lang, ' ')}` : ''}`
           : he
             ? 'לדוגמה: בית 8: Am F C G · פזמון 8: F G C Am · = 92'
             : 'For example: Verse 8: Am F C G · Chorus 8: F G C Am · = 92'}

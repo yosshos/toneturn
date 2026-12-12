@@ -172,7 +172,7 @@ function time(s: DrillSpec, lv: number): Drill {
       // Slow time at ♩50: the hardest tempo to keep even.
       const nm = [t('8ths', 'שמיניות'), t('quarters', 'רבעים'), t('8ths, click on 2 and 4 only', 'שמיניות, קליק רק על 2 ו-4')][op];
       const hits = op === 1 ? line('R', 16, 1) : line('RL', 32, 0.5);
-      return finish(s, hits, { title: t(`Slow time, ♩ 50 · ${nm.en}`, `זמן איטי, ♩ 50 · ${nm.he}`), bpm: 50, bars: 4, mic: true, ...(op === 2 ? { click: '24' as const } : {}) });
+      return finish(s, hits, { title: t(`Slow time, ♩ 50 · ${nm.en}`, `זמן איטי, ⁦♩ 50⁩ · ${nm.he}`), bpm: 50, bars: 4, mic: true, ...(op === 2 ? { click: '24' as const } : {}) });
     }
     case 8: {
       // The pocket: 8ths 10 ms behind the click, 10 ms ahead, or two bars each of behind / on / ahead.

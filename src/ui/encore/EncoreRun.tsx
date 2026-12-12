@@ -3,6 +3,7 @@
 // (TakeReview), the worst bar looped at 90 %, the ladder strip of this key. Each take is measured and handed to the
 // app (XP with the phrase's own difficulty and daily cap, the rating event, the diary).
 
+import { tempoMark } from '../../engine/drills/isoLatin';
 import { useRef, useState } from 'react';
 import { hasDrawTable } from '../../engine/drills/switchLines';
 import type { Drill, ItemState, PlayedNote, TakeMetrics } from '../../engine/drills/types';
@@ -46,6 +47,9 @@ import { hasFingering } from '../../engine/drills/ownFingering';
 import { FingerKeys } from '../OwnFingering';
 import { NewBestTempo, newBestOf } from '../studio/NewBestTempo';
 import { HF_OFF, hfShown, hfStep, useHandsFree } from '../handsFree';
+import { sumTakeOf } from '../SessionExit';
+import type { DrillSumTake } from '../../engine/drills/sessionEnd';
+import { T } from './bits';
 
 export type EncoreTakeFn = (st: ItemState, evs: RatingEvent[], xp: number, m: { verdict: string; hands: string; cv: number | null }) => void;
 
@@ -61,7 +65,10 @@ export function EncoreRun({
   onBook,
   onYours,
   onNextKey,
+  onSum,
 }: {
+  /** The session's end screen (SessionExit): each take as the shared summary keeps it, with its XP. */
+  onSum?: (t: DrillSumTake, xp: number) => void;
   lang: Lang;
   settings: Settings;
   l: Lick;
@@ -165,6 +172,8 @@ export function EncoreRun({
     const out = phraseTake({ l, key: keyPc, hand, inst, stage: st, m, bpm: usedBpm, before, after, book: book.current, now: new Date().toISOString(), sessionId: session.current, index: n.current++ });
     book.current = out.book;
     onTake(next, out.events, out.xp, { verdict: m.verdict, hands: hand, cv: null });
+    const kn = kName(keyPc, !!l.minor);
+    onSum?.(sumTakeOf({ drill: st === 'quarters' ? takeDrill : drill, m, bpm: usedBpm, before: st0, after: next, target: plan.goalBpm, title: { en: `${T(l.name, 'en')} · ${kn}`, he: `${T(l.name, 'he')} · ${kn}` }, untimed: st !== 'tempo' }), out.xp);
     onBook(out.book);
     // the one phrase source (coachPhrases RUN_LINES)
     const ks = st === 'tempo' || m.verdict !== 'clean' ? undefined : keyStage(l, after, keyPc, inst, hand, phraseHasQuarters(drill));
@@ -313,7 +322,7 @@ export function EncoreRun({
       {!res && stage !== 'free' && ds.showFingering && (inst ?? 'piano') === 'piano' && hasFingering(takeDrill) && <FingerKeys drill={takeDrill} beat={beat} lang={lang} />}
       {!res && stage && (
         <p className="drill-stage enc-run-stage" data-rubato-stage={stage}>
-          <b>{stage === 'free' ? (he ? 'בלי קצב — הצלילים בלבד' : 'Free time — the notes only') : he ? 'ברבעים, ♩60' : 'Quarters at ♩60'}</b>
+          <b>{stage === 'free' ? (he ? 'בלי קצב — הצלילים בלבד' : 'Free time — the notes only') : he ? `ברבעים, ${tempoMark(60, 'he')}` : 'Quarters at ♩60'}</b>
           <button
             className="link"
             onClick={() => {

@@ -4560,7 +4560,7 @@ export function App() {
         if (q.length) queue = q.slice(0, 1);
       }
     } else if (tg.kind === 'key') {
-      if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst), keyRound: ds.keyRound });
+      if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst), keyRound: ds.keyRound, keyLead: ds.keyLead });
     } else if (tg.kind === 'rung' && tg.cells?.length) {
       // the new daily workout's segment: the cells the offer gate allowed, in the picked order, walked as long as the block
       const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
@@ -5062,7 +5062,8 @@ export function App() {
       setDrillsKey(null);
       setDrillsNonce((n) => n + 1);
     }
-    openDrillItem(q[0].itemId, 'keys');
+    // per-hand tracking: a gap naming the missing hand opens that hand's item
+    openDrillItem((g.hand ? q.find((d) => d.spec.hands === g.hand) : undefined)?.itemId ?? q[0].itemId, 'keys');
   };
   // the level bars inside Drills and the piece coach take the same route (ui/gapOpen.ts hands it on)
   setGapOpener(openGap);

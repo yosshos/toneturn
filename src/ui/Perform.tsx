@@ -547,7 +547,7 @@ function GuitarTabDrill({ t, settings, ctl, onProgress: _onProgress }: { t: Stri
         <NotesView midis={targets} keyPc={pc(sightKeyName(item, targets[0]))} settings={{ ...settings, noteViews: views }} durs={item.durs} now={now.glide} />
         <div className="pulse-wrap">
           <PulseNotes clock={clock} labels={null} count={targets.length} />
-          <small className="field-hint">♩ = {item.bpm ?? 72}</small>
+          <small className="field-hint" dir="ltr">♩ = {item.bpm ?? 72}</small>
           <button className={`chip pn-click${clickOn ? ' on' : ''}`} aria-pressed={clickOn} onClick={() => (setClickOn(!clickOn), saveClick(!clickOn))}>
             <Icon k="metronome" /> {settings.uiLang === 'en' ? 'Click' : 'קליק'}
           </button>

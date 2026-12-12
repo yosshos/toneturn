@@ -116,7 +116,7 @@ function ChangeBoard({ item, save, phase, outcome, cell, lang }: { item: Chord[]
         <span>
           {item[0]?.beats ?? 4} {lang === 'he' ? 'פעמות לאקורד' : 'beats a chord'}
         </span>
-        <span>♩ = {save.bpm}</span>
+        <bdi dir="ltr">♩ = {save.bpm}</bdi>
       </p>
       <div className="inst-cells change-cells" dir="ltr">
         {item.map((ch, i) => (

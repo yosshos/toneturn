@@ -195,8 +195,8 @@ export const LICKS: Lick[] = [
   L('maj-enclose', 'major-251', 3, 'Enclose every 3rd', 'להקיף כל טרצה', II_V_I, '7 4 5q 12 10 9q | 12 10 11q 9 7 5 3 | 4q 7q 11h'),
   L('maj-barry', 'major-251', 4, 'Down the scales, half step on the root', 'במורד הסולמות, חצי טון על השורש', II_V_I, '14 12 11 9 7 5 4 2 | 7 6 5 4 2 0 -1 -3 | -1 0 4 7 11h'),
   // ── minor ii–V–i ──
-  L('min-arp', 'minor-251', 1, 'Minor arpeggios with the ♭9', 'ארפג׳ים במינור עם ה-♭9', MINOR_II_V_I, '2q 5q 8q 12q | 11q 8q 5q 2q | 3w'),
-  L('min-line', 'minor-251', 2, 'Down from the 7th, into the ♭13', 'מהספטימה למטה, אל ה-♭13', MINOR_II_V_I, '12 10 8 7 5 4 2 0 | -1 2 5 8 7 5 3 2 | 3q 7q 9h'),
+  L('min-arp', 'minor-251', 1, 'Minor arpeggios with the ♭9', 'ארפג׳ים במינור עם ה-⁦♭9⁩', MINOR_II_V_I, '2q 5q 8q 12q | 11q 8q 5q 2q | 3w'),
+  L('min-line', 'minor-251', 2, 'Down from the 7th, into the ♭13', 'מהספטימה למטה, אל ה-⁦♭13⁩', MINOR_II_V_I, '12 10 8 7 5 4 2 0 | -1 2 5 8 7 5 3 2 | 3q 7q 9h'),
   L('min-enclose', 'minor-251', 3, 'Enclose the 3rd of V', 'להקיף את הטרצה של V', MINOR_II_V_I, '8 7 5 2 0 2 5 8 | 12 10 11q 8 7 5 4 | 3q 2q 0h'),
   // ── dominant ──
   L('dom-arp9', 'dominant', 1, 'Up to the 9th, down to the 3rd', 'עד הנונה, ובחזרה לטרצה', V_I, '-1 2 5 9 7 5 2 -1 | 0w'),
@@ -208,8 +208,8 @@ export const LICKS: Lick[] = [
   L('alt-251', 'altered', 4, 'ii, then the altered scale up', 'ii, ואז הסולם האלטרד למעלה', II_ALT_I, '2 5 9 12 14 12 9 5 | -1 1 3 5 8 10 11 8 | 7q 4q 0h'),
   // ── blues ──
   L('blues-grace', 'blues', 1, 'The blue 3rd bends up', 'הטרצה הכחולה עולה', BLUES_I, '3 4 7q 10q 7q | 0w'),
-  L('blues-down', 'blues', 2, 'Down through the ♭5', 'למטה דרך ה-♭5', BLUES_I_IV, '12 10 7 6 5 3 0q | 3q 2q 0h'),
-  L('blues-trip', 'blues', 3, 'Triplet into the ♭7', 'טריולה אל ה-♭7', BLUES_I_IV, '3t 4t 7t 10q 12 10 7q | 9q 8q 5h'),
+  L('blues-down', 'blues', 2, 'Down through the ♭5', 'למטה דרך ה-⁦♭5⁩', BLUES_I_IV, '12 10 7 6 5 3 0q | 3q 2q 0h'),
+  L('blues-trip', 'blues', 3, 'Triplet into the ♭7', 'טריולה אל ה-⁦♭7⁩', BLUES_I_IV, '3t 4t 7t 10q 12 10 7q | 9q 8q 5h'),
   // ── Barry Harris ──
   L('barry-arp-scale', 'barry', 2, 'Arpeggio up from the 3rd, scale down', 'ארפג׳ מהטרצה למעלה, סולם למטה', V6, '-1 2 5 9 7 6 5 4 | 2 0 -1 -3 -5h'),
   L('barry-pivot', 'barry', 3, 'Up to the 9th, the pivot back down', 'עד הנונה, ומשם חזרה למטה', V6, '-5 -1 2 5 9 7 5 2 | 4q 0q 9h'),
@@ -238,7 +238,7 @@ export const LICKS: Lick[] = [
   L('dev-penta5', 'dominant', 2, 'Minor pentatonic a 5th above V', 'פנטטוני מינורי קווינטה מעל ה־V', V_I, '14 12 9 7 5 2 5 7 | 4w'),
   // The half step up into the altered: the altered scale of V is the melodic minor a half step above its root (A♭ melodic
   // minor over G7alt: ♭9, ♯9, 3, ♭5, ♭13, ♭7, 1), up the scale, the ♭7 resolving a half step to the 3rd of I.
-  L('dev-alt-up', 'altered', 3, 'A half step up into the altered: melodic minor from the ♭9', 'חצי טון למעלה אל האלטרד: מינור מלודי מה־♭9', ALT_I, '8 10 11 13 15 17 19 17 | 16w'),
+  L('dev-alt-up', 'altered', 3, 'A half step up into the altered: melodic minor from the ♭9', 'חצי טון למעלה אל האלטרד: מינור מלודי מה־⁦♭9⁩', ALT_I, '8 10 11 13 15 17 19 17 | 16w'),
   // ── the style devices (2026-11-23, the same rule as the known devices above): generic, widely documented vocabulary of
   //    the app's styles, each written out as the device itself — a scale, an ornament, a chromatic line — never a
   //    transcription and never a composed melody. Each is tagged with its style (styles.ts), so style focus surfaces it
@@ -261,19 +261,19 @@ export const LICKS: Lick[] = [
   // Sources: Loudlands, "How to play gospel piano" ("the most common lick is to play the 2, the flat 3, and the 3 in
   // order so quickly that it sounds like a single note"); Pianote, "Gospel piano 101" (two chromatic grace notes into the
   // target, "this works well for the thirds in your chords").
-  ST('sty-gos-grace', 'soul', 2, '2–♭3–3 into the 3rd, on IV and on I', '2–♭3–3 אל הטרצה, על IV ועל I', [[5, '6', 4], [0, '6', 4]], '7s 8s 9d rh | 2s 3s 4d rh'),
+  ST('sty-gos-grace', 'soul', 2, '2–♭3–3 into the 3rd, on IV and on I', '2–⁦♭3⁩–3 אל הטרצה, על IV ועל I', [[5, '6', 4], [0, '6', 4]], '7s 8s 9d rh | 2s 3s 4d rh'),
   // The chromatic line 3–♭3–2–1 (the top of the New Orleans chromatic 6ths), moved with the chords: on I7 E E♭ D C, on
   // IV7 A A♭ G F.
   // Sources: Piano With Jonny, "New Orleans blues piano: the complete guide" ("descends melodically from the 3rd of the
   // chord to the root … 3→♭3→2→1", "must move with the chord changes"); Paddy Milner, "Descending 3rds riff" (Music
   // Gurus: descending 3rds / 6ths with a chromatic passing note).
-  ST('sty-nola-line', 'neworleans', 2, 'The chromatic line 3–♭3–2–1, with the chords', 'הקו הכרומטי 3–♭3–2–1, עם האקורדים', BLUES_I_IV, '4q 3q 2q 0q | 9q 8q 7q 5q'),
+  ST('sty-nola-line', 'neworleans', 2, 'The chromatic line 3–♭3–2–1, with the chords', 'הקו הכרומטי 3–⁦♭3⁩–2–1, עם האקורדים', BLUES_I_IV, '4q 3q 2q 0q | 9q 8q 7q 5q'),
   // Jobim's inner-voice chromatic line over III7–VI7 into II7: the 13th falls to the ♯5, the 9th to the ♭9, then the 5th
   // of II (C♯ C B B♭ A in C) — "something of a cliché of bossa nova harmony", in 15 of 40 Jobim songs.
   // Sources: Cosgrove, "Chromatic Devices in the Songs of Antônio Carlos Jobim" (Joshibi University bulletin 50: the
   // |iii13 iii7♯5 | vi9 vi7(♭9)| inner-voice device); the Wave chart (Guitar Composer's Toolbox, "Wave in B": D♯13 D♯7♭13 |
   // G♯9 G♯7♭9 | C♯9).
-  { ...ST('sty-br-inner', 'brazil', 3, 'Jobim\'s inner line: 13–♯5, 9–♭9', 'הקו הפנימי של ז׳ובים: 13–♯5, 9–♭9', [[4, '7', 2], [9, '7', 2], [2, '7', 4]], '13q 12q 11q 10q | 9w'), straight: true },
+  { ...ST('sty-br-inner', 'brazil', 3, 'Jobim\'s inner line: 13–♯5, 9–♭9', 'הקו הפנימי של ז׳ובים: 13–⁦♯5⁩, 9–⁦♭9⁩', [[4, '7', 2], [9, '7', 2], [2, '7', 4]], '13q 12q 11q 10q | 9w'), straight: true },
 ];
 
 /** Licks met while building the key ladder (the player's own included), so a lick drill can be made from its id. */

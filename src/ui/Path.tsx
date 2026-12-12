@@ -124,7 +124,7 @@ const TX = {
     missingTitle: 'מה חסר',
     practiceNow: 'לתרגל',
     checked: 'נבדק בסולמות בנקודת הביקורת',
-    keysAt: 'סולמות ב־♩{b}',
+    keysAt: 'סולמות ב־\u2066♩{b}\u2069',
     opened: 'נפתח',
   },
 };

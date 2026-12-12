@@ -24,6 +24,12 @@
 //     `spreadKeys(n, keys)` spreads them over the round's unchanged item count; `roundKeyOk` is the round's filter.
 //   • `keysLeftLine(...)`, `alreadyDoneNext(...)`: the display data for "what's left" and "already done for Level N+1"
 //     (§4.5–§4.6). Only passes of level-(N+1) items count toward the second.
+//
+// Per hand (owner 2026-12-12, REQUIRED): a pass counts for the hand that played it (practice/passHand.ts: the record's
+// `hand`, else the item / the step's declared hands / the instruction, else together). A key of a sub-area NEEDS EACH
+// HAND when a step of the level's content that offers the key has items for the right and the left hand on their own
+// (scales "each hand"); such a key is covered once both hands are (a hands-together pass covers each hand). Other keys
+// read any hand, as before. `keyHandsLeft` / `keyMissingHand` name the hand a key still misses (gap line, bar cells).
 
 import { familyById, levelKeys } from '../drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../drills/types';
@@ -37,7 +43,9 @@ import { familySubs, firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subOf, type Fo
 import { axesOf } from '../axes';
 import type { CourseId } from '../courses';
 import { stepsOfSub } from '../subAreaLevels';
+import { D4_EAR_FAMILIES, READ_FAMILIES } from '../drills/channel';
 import { FORM_NEW_AT, keyId, keySet, keyRefs, roundKeyCount, type FormId, type KeyRef } from './keySets';
+import { declaredHands, handCovers, passHands, type OneHand, type PassHand } from './passHand';
 
 /** A pass record as the rank keeps it (`AxisPass` fits). */
 export interface PassLike {
@@ -48,6 +56,8 @@ export interface PassLike {
   transfer?: true;
   countsForRank?: boolean;
   fullClick?: boolean;
+  /** The hand that played it (absent on older records: passHand.ts `passHands`). */
+  hand?: PassHand;
 }
 
 /** One played cell (an item's exercise in a key) for the review state: its passing takes and its cold takes. */
@@ -85,6 +95,8 @@ export interface StepInfo {
   forms: FormId[];
   keys: number[];
   newAt?: 6 | 7 | 8;
+  /** The step has items for each hand on its own (right and left): its keys need both hands (per-hand tracking). */
+  eachHand?: true;
 }
 const STEP_INFO = new Map<string, StepInfo | null>();
 const levelDefOf = (levelId: string) => familyById(levelId.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === levelId);
@@ -105,7 +117,9 @@ export function stepInfo(exerciseId: string): StepInfo | null {
     const minors = specs.filter((s) => s.minor).length;
     const forms: FormId[] = lv.keys === 'minor' || (specs.length > 0 && minors === specs.length) ? ['minor'] : minors > 0 ? ['major', 'minor'] : ['major'];
     const keys = [...new Set(levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder).map(mod12))];
-    out = { id: base, sub, tier, forms, keys, ...(FORM_NEW_AT[base] ? { newAt: FORM_NEW_AT[base] } : {}) };
+    const dh = declaredHands(base);
+    const eachHand = !!dh && dh.via === 'exercise' && dh.hands.includes('R') && dh.hands.includes('L');
+    out = { id: base, sub, tier, forms, keys, ...(FORM_NEW_AT[base] ? { newAt: FORM_NEW_AT[base] } : {}), ...(eachHand ? { eachHand: true as const } : {}) };
   }
   STEP_INFO.set(id, out);
   return out;
@@ -139,13 +153,33 @@ export function requiredKeys(sub: PianoSubId, level: number): KeyRef[] {
 }
 function requiredKeysOf(sub: PianoSubId, level: number): KeyRef[] {
   const out = new Map<string, KeyRef>();
+  // B3b: a fresh sub-area (reading, by ear) requires only keys its MEASURED content offers — the steps whose takes can be
+  // fresh attempts (readingRow's families); a key no measured step offers is never required (Q15: no content = none)
+  const feed = SUB_AREA[sub].fresh ? (sub === 'reading' ? READ_FAMILIES : D4_EAR_FAMILIES) : null;
   for (const s of contentAt(sub, level))
-    for (const f of s.forms) {
+    for (const f of feed && !feed.has(s.id.replace(/-\d+$/, '')) ? [] : s.forms) {
       const set = new Set(keySet(sub, level, f, s.newAt === level ? s.newAt : undefined));
       for (const pc of s.keys) if (set.has(pc)) out.set(keyId({ pc, minor: f === 'minor' }), { pc, minor: f === 'minor' });
     }
   // in the set's order (majors then minors, ABRSM order)
   return keyRefs(sub, level).filter((k) => out.has(keyId(k)));
+}
+
+/** Per-hand tracking: the hands a key needs on their own at level L — ['L', 'R'] when a step of the level's content that
+ *  offers the key (in its form) has items for each hand, else [] (any hand's pass covers the key). */
+const NEEDS = new Map<string, readonly OneHand[]>();
+const NO_HANDS: readonly OneHand[] = [];
+const EACH: readonly OneHand[] = ['L', 'R'];
+export function keyNeedsHands(sub: PianoSubId, key: KeyRef, level: number): readonly OneHand[] {
+  const tag = `${sub}@${level}@${keyId(key)}`;
+  let r = NEEDS.get(tag);
+  if (!r) {
+    const f: FormId = key.minor ? 'minor' : 'major';
+    const pc = mod12(key.pc);
+    r = contentAt(sub, level).some((s) => s.eachHand && s.forms.includes(f) && s.keys.includes(pc) && keySet(sub, level, f, s.newAt === level ? s.newAt : undefined).includes(pc)) ? EACH : NO_HANDS;
+    NEEDS.set(tag, r);
+  }
+  return r;
 }
 
 // ------------------------------------------------------------------------------------------------ passes
@@ -159,6 +193,8 @@ interface Rec {
   major: boolean;
   minor: boolean;
   at: number;
+  /** The hands it counts for (passHand.ts). */
+  hands: readonly PassHand[];
 }
 /** The counted records by sub-area, built once per records array (the rows call the gate many times per view). */
 const BY_SUB = new WeakMap<readonly PassLike[], Map<PianoSubId, Rec[]>>();
@@ -172,7 +208,7 @@ function recsOf(passes: readonly PassLike[], sub: PianoSubId): Rec[] {
       const sb = s?.sub ?? subOf(stripPrefix(p.exerciseId));
       if (!sb) continue;
       // a record whose step is unknown here counts by sub-area only (both modes)
-      const r: Rec = { tier: p.tier, pc: mod12(p.key!), major: s ? s.forms.includes('major') : true, minor: s ? s.forms.includes('minor') : true, at: p.at };
+      const r: Rec = { tier: p.tier, pc: mod12(p.key!), major: s ? s.forms.includes('major') : true, minor: s ? s.forms.includes('minor') : true, at: p.at, hands: passHands(p).hands };
       (m.get(sb) ?? m.set(sb, []).get(sb)!).push(r);
     }
     BY_SUB.set(passes, m);
@@ -181,11 +217,48 @@ function recsOf(passes: readonly PassLike[], sub: PianoSubId): Rec[] {
 }
 const recCovers = (r: Rec, key: KeyRef, level: number): boolean => r.tier >= level && r.pc === mod12(key.pc) && (key.minor ? r.minor : r.major);
 
-/** The earliest record passing the sub-area in this key at level ≥ L (ms), or null. */
+const recHas = (r: Rec, need: OneHand): boolean => r.hands.some((h) => handCovers(h, need));
+
+/** The earliest record covering this key at level ≥ L for any hand and for each hand on its own (ms; null = not yet). */
+function keyHandAts(sub: PianoSubId, key: KeyRef, level: number, passes: readonly PassLike[]): { any: number | null; L: number | null; R: number | null } {
+  const o: { any: number | null; L: number | null; R: number | null } = { any: null, L: null, R: null };
+  for (const r of recsOf(passes, sub)) {
+    if (!recCovers(r, key, level)) continue;
+    if (o.any === null || r.at < o.any) o.any = r.at;
+    for (const h of EACH) if (recHas(r, h) && (o[h] === null || r.at < o[h]!)) o[h] = r.at;
+  }
+  return o;
+}
+
+/** When the sub-area was passed in this key at level ≥ L (ms), or null: the earliest record, or — for a key that needs
+ *  each hand (`keyNeedsHands`) — when its second hand was covered. */
 export function keyPassedAt(sub: PianoSubId, key: KeyRef, level: number, passes: readonly PassLike[]): number | null {
-  let at: number | null = null;
-  for (const r of recsOf(passes, sub)) if (recCovers(r, key, level) && (at === null || r.at < at)) at = r.at;
+  const a = keyHandAts(sub, key, level, passes);
+  const need = keyNeedsHands(sub, key, level);
+  if (!need.length) return a.any;
+  let at = 0;
+  for (const h of need) {
+    if (a[h] === null) return null;
+    at = Math.max(at, a[h]!);
+  }
   return at;
+}
+
+/**
+ * The hands a key still misses at level L (per-hand tracking): [] when it is passed or needs no hand on its own; the one
+ * hand still missing (`['L']`) when the other is covered; both when the key needs each hand and neither is covered yet.
+ */
+export function keyHandsLeft(sub: PianoSubId, key: KeyRef, level: number, passes: readonly PassLike[]): OneHand[] {
+  const need = keyNeedsHands(sub, key, level);
+  if (!need.length) return [];
+  const a = keyHandAts(sub, key, level, passes);
+  return need.filter((h) => a[h] === null);
+}
+
+/** The one hand a key still misses (the other covered), or null: what the gap line and the bar's cell name. */
+export function keyMissingHand(sub: PianoSubId, key: KeyRef, level: number, passes: readonly PassLike[]): OneHand | null {
+  const left = keyHandsLeft(sub, key, level, passes);
+  return left.length === 1 ? left[0] : null;
 }
 
 /** The latest record in this key at level ≥ L (ms): the round's staleness (§4.3 `lastPass(key)`). */
@@ -208,6 +281,8 @@ export interface SubCoverage {
   required: KeyRef[];
   passed: KeyRef[];
   missing: KeyRef[];
+  /** Per-hand tracking: the missing keys whose other hand is covered, by key id → the hand still missing. */
+  hand?: Record<string, OneHand>;
   /** When the last required key was covered (ms); null while any is missing. */
   at: number | null;
 }
@@ -228,16 +303,20 @@ export function keyCoverage(area: PianoAreaId | string, level: number, passes: r
     if (!required.length) continue;
     const passed: KeyRef[] = [];
     const missing: KeyRef[] = [];
+    const hand: Record<string, OneHand> = {};
     let at = 0;
     for (const k of required) {
       const a = keyPassedAt(sub, k, level, passes);
-      if (a === null) missing.push(k);
-      else {
+      if (a === null) {
+        missing.push(k);
+        const h = keyMissingHand(sub, k, level, passes);
+        if (h) hand[keyId(k)] = h;
+      } else {
         passed.push(k);
         at = Math.max(at, a);
       }
     }
-    subs.push({ sub, required, passed, missing, at: missing.length ? null : at });
+    subs.push({ sub, required, passed, missing, ...(Object.keys(hand).length ? { hand } : {}), at: missing.length ? null : at });
   }
   const ok = subs.every((s) => !s.missing.length);
   const at = ok && subs.length ? Math.max(...subs.map((s) => s.at!)) : null;
@@ -395,7 +474,8 @@ export function roundKeyOk(exerciseId: string, level: number, key: number | null
 export interface KeysLeft {
   /** The level the lines are about (the learner's next level). */
   level: number;
-  subs: { sub: PianoSubId; left: KeyRef[]; fading: KeyRef[] }[];
+  /** `hand`: the left keys whose other hand is covered, by key id → the hand still missing (per-hand tracking). */
+  subs: { sub: PianoSubId; left: KeyRef[]; fading: KeyRef[]; hand?: Record<string, OneHand> }[];
   /** Total required keys left and fading over the sub-areas. */
   left: number;
   fading: number;
@@ -406,7 +486,7 @@ export interface KeysLeft {
 export function keysLeft(area: PianoAreaId | string, level: number, learner: KeyLearner, focus?: FocusLike): KeysLeft {
   const cov = keyCoverage(area, level, learner.passes, focus);
   const subs = cov.subs
-    .map((s) => ({ sub: s.sub, left: s.missing, fading: s.passed.filter((k) => keyFading(s.sub, k, level, learner)) }))
+    .map((s) => ({ sub: s.sub, left: s.missing, fading: s.passed.filter((k) => keyFading(s.sub, k, level, learner)), ...(s.hand ? { hand: s.hand } : {}) }))
     .filter((s) => s.left.length || s.fading.length);
   return { level, subs, left: subs.reduce((n, s) => n + s.left.length, 0), fading: subs.reduce((n, s) => n + s.fading.length, 0) };
 }

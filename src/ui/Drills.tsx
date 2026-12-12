@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { tempoMark } from '../engine/drills/isoLatin';
 import { RUN_TITLE_STEPS, titleLen } from './titleFit';
 import { Bar, Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
@@ -231,7 +232,8 @@ import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, ret
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, pianoGatesOf, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { keySessionLadder, subDrill } from '../engine/drills/stages';
-import { withKeyRound } from '../engine/practice/keyRound';
+import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
+import { hearingAllowance, overHearings } from '../engine/practice/hearings';
 import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, stageView, startLine } from '../engine/drills/keyCoach';
@@ -807,7 +809,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
     const mi = ri === 'piano' || ri === 'guitar' || ri === 'bass' ? ri : null;
     try {
       if (kind === 'fam') return familiesOf(ds.instrument ?? 'piano').find((f) => f.id === a) ?? null;
-      if (kind === 'key' && mi && (a === 'major' || a === 'minor')) return keySessionLadder(familiesOf(mi), Number(b), a, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound });
+      if (kind === 'key' && mi && (a === 'major' || a === 'minor')) return keySessionLadder(familiesOf(mi), Number(b), a, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead });
       if (kind === 'today' && today) {
         const v = todayView(todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day }), { k: 'hub' });
         return v && v.k === 'run' ? (v.coach ?? null) : null;
@@ -900,7 +902,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           if (!t) return;
           const root = ((drillKeyOf(t.drill) % 12) + 12) % 12;
           const g: FacetGroup = drillMinorOf(t.drill) ? 'minor' : 'major';
-          const lad = keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound });
+          const lad = keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead });
           if (!lad) return;
           setView({ k: 'run', queue: [], i: 0, from: left.from, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}`, back: back({ en: `Back to ${fam.title.en}`, he: `חזרה ל${isoLatin(fam.title.he)}` }) });
         },
@@ -957,6 +959,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           onItem={onItem}
           onDiag={onDiag}
           onKeyOrder={(keyOrder) => setDs({ keyOrder })}
+          onKeyLead={view.coach?.keyRound ? (r, at) => { const kr = view.coach?.keyRound; if (!kr) return; const next = withKeyLead(ds.keyLead, kr.key, { r, at }); if (next !== ds.keyLead) setDs({ keyLead: next }); } : undefined}
           onTitle={setCoachTitle}
           onIndex={setRunIdx}
           chan={chan}
@@ -1200,7 +1203,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       keyGrid={
         keyIdx ? (general: React.ReactNode) => <KeyGrid matrix={keyMatrixSum} today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
           const mi = matrixInst(ds.instrument);
-          const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound }) : null;
+          const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead }) : null;
           setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: keySession(keyIdx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0), i: 0, from: { k: 'hub' } });
         }} weekResumable={(root, g) => hasCoachRun(`key:${inst}:${g}:${root}`)} todayResumable={hasCoachRun(`today:${inst}`)} onToday={() => {
           // BUILD-PLAN phase 2: the same cells as today's workout technique block (one plan), resumed where it stopped;
@@ -1980,7 +1983,7 @@ function CoachClock({ startedAt, minutes, takes, clean, lang }: { startedAt: num
   );
 }
 
-function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo }: { /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
+function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, onKeyLead }: { /** Lead rotation (owner 2026-12-12): a key session's planned lead was played — the screen stores it as the key's last lead. */ onKeyLead?: (rung: string, at: number) => void; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
    *  axis for the take's exercise / key (the session left is kept where it stopped). */ jump?: DrillJump; /** The session
    *  this one was jumped to from: the "Back to …" chip resumes it exactly. */ backTo?: { label: { en: string; he: string }; go: () => void }; /** SPEC-FINGERING (0.182): Settings → Fingering coach → Suggest fingering work (the in-run stop and train run). */ fgOffer?: boolean; /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: the store's diagnosis writes. */ onDiag?: (op: DiagOp) => void; /** A teacher's assignment note (owner 2026-11-27: the homework's instructions were nowhere in the session). */ teacherNote?: string; /** Owner 2026-11-25 (storage/coachRun.ts): the run's place kept for the day — the coach's state after every take, a list's item; opening it again the same day continues it. */ resumeKey?: string; queueKey?: string; /** The run's ladder built afresh (a run reopened after a reload holds the saved one): Start over, or a save that can no longer be played. */ freshCoach?: () => FamilyDef | null; /** Inside the daily session: the coach's natural end goes back to the session by itself (no tap; the between-blocks card follows). */ autoEnd?: boolean; /** BUILD-PLAN phase 6: presentation by mastery (channelPlan.ts) — the strong channel, this week's mix, the day. */ chan?: RunChan; /** The coach moved to a step (today's plan keeps it: resume at the cell). */ onCoachStep?: (step: number) => void; /** An item changed without a take (the plateau's ceiling). */ onItem?: (st: ItemState) => void; /** The order of keys in a topic session (owner 2026-11-21: chromatic, or the circle of fifths up / down). */ onKeyOrder?: (o: KeyOrder) => void; /** SPEC-COACH-2 §3: where the player stands (self-report, level test) — the coach's start. */ coachBg?: CoachBackground; /** The practice coach (coach.ts): one family as a continuous, climbing, hands-free session; `queue` is unused. */ coach?: FamilyDef; /** The coach reports the item being played (the screen's title). */ onTitle?: (t: string) => void; /** "I use a different fingering": the player's own numbers per item, and the change. */ own?: OwnFingerings; onOwn?: (o: OwnFingerings) => void; /** B7: the velocity range widened from a real MIDI take. */ onCalRefine?: (c: DrillCalibration) => void; atTarget?: boolean; onIndex?: (i: number) => void; lang: Lang; ds: DrillSettings; cal: DrillCalibration; queue: Drill[]; start: number; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; onEnd: (takes: number, clean: number) => void; headphones?: boolean; onHeadphones?: (h: boolean) => void; kit?: Settings['drumKit'] }) {
   const [beat, setBeat] = useState(-1);
@@ -2824,8 +2827,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // the one take path (owner 2026-12-08 retention across keys: exerciseGroup.ts applyDrillTake stamps retainFrom)
     // SPEC-REPERTOIRE-READING §3.3 (P5): a fresh reading take stores its excerpt's tier and the credited R (tempo factor)
     const chNow = channelOf(drill, st0);
+    // AUDIT-BY-EAR §6.1 Q4 (owner 2026-12-12): a by-ear take over its stage's hearings allowance is practice, never measuring
+    const hearOver = !!drill.spec.salt && overHearings(m.hearings, hearingAllowance(drill.spec));
     const readF = chNow === 'page-sight' && READ_FAMILIES.has(String(drill.spec.family)) ? { read: readFactsOf(drill, ds.instrument ?? 'piano') } : {};
-    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { ...readF, targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: chNow, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}) });
+    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { ...readF, targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: chNow, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}), ...(hearOver ? { own: 'slow' as const, channel: 'ear-known' as const } : {}) });
     notePresented(drill, m.verdict === 'clean');
     // Studio look: a ladder step cleared above the previous best tempo is the moment (one tap continues).
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');
@@ -2980,6 +2985,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const mk = ks && dl?.gradedLine && !dl.voidLine ? { ...m, mistake: { en: dl.gradedLine.en, he: dl.gradedLine.he } } : m;
     const nx0 = coachAfter(coach, coachRef.current, { ...cTake, stage }, mk, after, ds.keyOrder, Date.now(), freeOk, dl?.voidLine ? { line: { en: dl.voidLine.en, he: dl.voidLine.he, ...(dl.voidLine.say ? { say: dl.voidLine.say } : {}), quietHe: true } } : undefined);
     const nx = !ks && dl?.gradedLine && !dl.voidLine ? { ...nx0, line: diagHead(nx0.line, dl.gradedLine) } : nx0;
+    // lead rotation (owner 2026-12-12): the session's planned lead, once played, is the key's last lead (synced)
+    const ksNow = coachRef.current.ks;
+    if (ksNow?.lead && cTake.stageInfo?.rung === ksNow.lead && !cTake.stageInfo.closing) onKeyLead?.(ksNow.lead, coachRef.current.startedAt);
     coachRef.current = nx.state;
     onCoachStep?.(nx.state.step);
     // The limit rule fired (BUILD-PLAN §0.2): "a ceiling for now" on the item — the matrix rests it for a few days.
@@ -3192,7 +3200,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const fingerKeysOn = pianoFingered && ds.showFingering && stage !== 'free' && drill.show !== 'none' && !fadedOn && pianoViewOf(ds) === 'staff';
   const freeN = Math.min(RUBATO_CLEAN, (stateOf(drill).rubato?.free ?? 0) + 1);
   const he = lang === 'he';
-  const stageTx = rubatoOnly ? (he ? 'רובאטו: אקורד, עצירה, ואז המנגינה — בלי קצב' : 'Rubato: a chord, a stop, then the melody — no pulse') : stage === 'free' ? (he ? `בלי קצב — הצלילים בלבד (${freeN}/${RUBATO_CLEAN})` : `Free time — the notes only (${freeN}/${RUBATO_CLEAN})`) : stage === 'quarters' ? (he ? 'ברבעים, ♩60 — צליל על כל פעמה' : 'In quarters, ♩60 — a note on every beat') : null;
+  const stageTx = rubatoOnly ? (he ? 'רובאטו: אקורד, עצירה, ואז המנגינה — בלי קצב' : 'Rubato: a chord, a stop, then the melody — no pulse') : stage === 'free' ? (he ? `בלי קצב — הצלילים בלבד (${freeN}/${RUBATO_CLEAN})` : `Free time — the notes only (${freeN}/${RUBATO_CLEAN})`) : stage === 'quarters' ? (he ? `ברבעים, ${tempoMark(60, 'he')} — צליל על כל פעמה` : 'In quarters, ♩60 — a note on every beat') : null;
   // The hands-free bar over a review: the line, and pause / resume. Any other button of the review takes over.
   const hfBar = hf ? (
     <div className={`coach-bar ${hf.clean ? 'ok' : hf.clean === null ? 'void' : 'miss'}`} data-hf-bar="1">
@@ -3256,7 +3264,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         const label = loop.from === loop.to ? `${loop.from + 1}` : `${loop.from + 1}–${loop.to + 1}`;
         const whole = coach ? (he ? 'חזרה לסשן' : 'Back to the session') : he ? 'כל התרגיל' : 'Whole item';
         const passed = loop.passes >= LOOP_PASSES;
-        const nextTx = passed ? (he ? `${LOOP_PASSES} נקיים — בחזרה לכל התרגיל` : `${LOOP_PASSES} clean — back to the whole item`) : he ? `נקי ${loop.passes}/${LOOP_PASSES} ב־♩ ${lb}` : `Clean ${loop.passes}/${LOOP_PASSES} at ♩ ${lb}`;
+        const nextTx = passed ? (he ? `${LOOP_PASSES} נקיים — בחזרה לכל התרגיל` : `${LOOP_PASSES} clean — back to the whole item`) : he ? `נקי ${loop.passes}/${LOOP_PASSES} ב־${tempoMark(lb, 'he', ' ')}` : `Clean ${loop.passes}/${LOOP_PASSES} at ♩ ${lb}`;
         return (
           <div className="drill-run" data-drill={drill.itemId} data-loop={label} data-loop-passes={loop.passes} {...(coach ? { 'data-coach-loop-run': '1' } : {})}>
             <p className="loop-bar" data-loop-bar="1">
@@ -3401,8 +3409,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             </>
           )}
           {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level */}
-          {!autoEnd && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
-          {coachRef.current && coach && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
+          {/* (no take: the neutral line only — no bar of what "advanced", no AI card about zero takes) */}
+          {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
+          {coachRef.current && coach && cs.takes > 0 && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
           {revEl}
           {autoEnd && !cStopped.current && (
             <p className="muted" data-coach-auto="1">

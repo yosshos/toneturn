@@ -30,6 +30,8 @@ import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGrade
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { KEY_ROUND_BONUS } from '../practice/keyRound';
+import { COLD_GAP_MS } from '../measure/sessionsAdapter';
+import { FRESH_MIN_MINUTES } from '../practice/freshSlot';
 import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
 /**
@@ -194,6 +196,10 @@ export interface KsState {
    *  item entered last — the brief's one line when a new exercise starts under the one just played. */
   why?: Record<string, StartWhy>;
   startWhy?: StartWhy | null;
+  /** Lead rotation (owner 2026-12-12): the rung planned to lead this session (the first exercise after the scale) and
+   *  why (keySelect leadRotate); the screen stores it as the key's last lead once it is played (DrillSettings.keyLead). */
+  lead?: string;
+  leadWhy?: LeadWhy;
 }
 
 /** The best clean nps per comfort kind of the ladder's stages, in any key, now. */
@@ -318,6 +324,13 @@ const minutesOf = (c: CoachState) => c.minutes ?? KS_MINUTES;
 /** The key session's time budget is spent (SPEC-DIAGNOSTIC-FEEDBACK §5.3: a void then falls through to the summary). */
 export const ksTimeUp = (c: CoachState, now: number): boolean => now - c.startedAt >= minutesOf(c) * 60_000;
 const closingMs = (c: CoachState) => Math.min(CLOSING_MIN, minutesOf(c) * SHARE.closing) * 60_000;
+/** B3b (§3.5): the fresh item's share of the session (its visit's budget, ≥ 2 minutes). */
+const freshMs = (c: CoachState) => Math.max(2, minutesOf(c) * SHARE.other) * 60_000;
+/** B3b: the ladder's fresh visit (stages.ts keySessionLadder), -1 when none. */
+function freshVisitOf(fam: FamilyDef): number {
+  const l = fam.levels.find((x) => x.stage?.fresh);
+  return l?.stage ? l.stage.visit : -1;
+}
 const npsOf = (bpm: number, per: number) => (bpm * per) / 60;
 const gridBelow = (bpm: number) => {
   const xs = MAELZEL.filter((m) => m < bpm - 1e-6);
@@ -725,6 +738,8 @@ function slotOk(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>)
     if (ks.cap !== undefined && !ks.visited.includes(v) && played.length >= ks.cap && played.some((x) => !ks.finished.includes(x) && !ks.spiral?.slots.find((y) => y.id === String(x))?.done)) return false;
     const idx = visitSteps(fam, v);
     if (!idx.length) return false;
+    // B3b (§3.5): no fresh item under FRESH_MIN_MINUTES (By topic and the workout carry them)
+    if (inf(fam.levels[idx[0]]).fresh && minutesOf(c) < FRESH_MIN_MINUTES) return false;
     return inf(fam.levels[idx[0]]).code === 'run' || idx.some((i) => playable(fam, c, fam.levels[i], items));
   };
 }
@@ -733,7 +748,8 @@ function slotOk(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>)
  *  a rung played on an earlier day is acquired from the start; the set by the session's minutes (beginners 2). */
 function keySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>): Spiral {
   const closingV = closingVisitOf(fam);
-  const ids = [...Array(visits(fam)).keys()].filter((v) => v !== closingV && visitSteps(fam, v).length).map(String);
+  const fv = freshVisitOf(fam);
+  const ids = [...Array(visits(fam)).keys()].filter((v) => v !== closingV && v !== fv && visitSteps(fam, v).length).map(String);
   const known = (id: string) => {
     const idx = visitSteps(fam, Number(id));
     return rungKinds(fam, inf(fam.levels[idx[0]]).rung).some((k) => kindPlayed(items, k));
@@ -847,15 +863,62 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const s = inf(fam.levels[visitSteps(fam, v)[0]]);
     return { area: s.what === 'thirds' || s.what === 'triads' || s.what === 'sevenths' ? undefined : s.area, due: !!s.roundDue };
   };
-  const cands: SelectCand[] = info.map((x) => {
+  // B3b (§3.5): the fresh item is no candidate — the coach plays it once, before the closing (freshVisitOf)
+  const freshV = info.filter((x) => !!inf(fam.levels[visitSteps(fam, x.v)[0]]).fresh);
+  const cands: SelectCand[] = info.filter((x) => !freshV.includes(x)).map((x) => {
     const a = areaOf(x.v);
     return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(a.due ? { bonus: KEY_ROUND_BONUS, cover: true } : {}), ...(a.area ? { group: a.area } : {}) };
   });
   const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax);
   const warm = scale && !r.set.includes(scale.id) ? scale.id : null;
   // the scale always opens the session: chosen, it leads the set; else it warms up first
-  const set = scale && r.set.includes(scale.id) ? [scale.id, ...r.set.filter((id) => id !== scale.id)] : warm ? [warm, ...r.set] : r.set;
+  let set = scale && r.set.includes(scale.id) ? [scale.id, ...r.set.filter((id) => id !== scale.id)] : warm ? [warm, ...r.set] : r.set;
+  // lead rotation (owner 2026-12-12): the first exercise after the scale changes from session to session
+  set = leadRotate(fam, c, set, r.order, scale?.id ?? null, gapOf, (v) => {
+    const l = fam.levels[speedOf(v)];
+    return l.specs.some((_, k) => (items[stageDrill(l, k).itemId]?.cleanBpm ?? 0) > 0);
+  });
   return { set, order: [...set, ...r.order.filter((id) => !set.includes(id))], warm };
+}
+
+/** Lead rotation's tempo-build window: the last lead may lead again while its speed stage is started and within this
+ *  share of its target (one visit's climb finishes it: the one tempo rule climbs at most 10 % a take). */
+export const LEAD_TEMPO_GAP = 0.1;
+/** Why the session's lead is what it is: rotated away from the last lead; the last lead again for its tempo build (1) or
+ *  because nothing else useful is open (2: the hierarchy gate); the first session in the key (or the same one started
+ *  over); another exercise anyway. */
+export type LeadWhy = 'rotated' | 'tempo' | 'gate' | 'first' | 'other';
+
+/**
+ * Lead rotation (owner 2026-12-12, memory lead-rotation-rule): the session's lead — the first exercise after the scale —
+ * is not the last session's lead in this key, even when that one still has stages to finish; it comes back after another
+ * exercise. Exceptions: (1) the tempo build — the last lead's speed stage is part-way through its climb and within
+ * LEAD_TEMPO_GAP of its target, so leading again finishes it; (2) the hierarchy gate — no other open exercise is useful
+ * (the rest wait for a stage of this one). The new lead is the next exercise of the set in teaching order, else the
+ * neediest open exercise outside it (it joins the set in front of the last lead). The scale is never a lead (it opens
+ * every session). Records `ks.lead` (the rung) and `ks.leadWhy`.
+ */
+function leadRotate(fam: FamilyDef, c: CoachState, set0: string[], order: string[], scaleId: string | null, gapOf: (v: number) => number, started: (v: number) => boolean): string[] {
+  const ks = c.ks!;
+  const rungOf = (id: string) => inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung;
+  const rest = set0.filter((id) => id !== scaleId);
+  const head = set0.filter((id) => id === scaleId);
+  const last = fam.lastLead;
+  const done = (id: string, why: LeadWhy, set = set0): string[] => {
+    ks.lead = rungOf(id);
+    ks.leadWhy = why;
+    return set;
+  };
+  if (!rest.length) return set0;
+  // no last lead in this key, or it led this same session (started over within the cold gap): nothing to rotate
+  if (!last || last.at > c.startedAt - COLD_GAP_MS) return done(rest[0], 'first');
+  if (rungOf(rest[0]) !== last.r) return done(rest[0], 'other');
+  const v = Number(rest[0]);
+  const gap = gapOf(v);
+  if (gap > 0 && gap <= LEAD_TEMPO_GAP + 1e-9 && started(v)) return done(rest[0], 'tempo');
+  const alt = rest.slice(1).find((id) => rungOf(id) !== last.r) ?? order.find((id) => id !== scaleId && !set0.includes(id) && rungOf(id) !== last.r);
+  if (alt === undefined) return done(rest[0], 'gate');
+  return done(alt, 'rotated', [...head, alt, ...rest.filter((id) => id !== alt)]);
 }
 
 /** The visit's minute budget (coordination stages only: SPEC-SPIRAL-PRACTICE §3; speed visits end by the spiral's takes). */
@@ -2044,7 +2107,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   // end on a clean one; a missed challenge is no miss) and the visit moves to the next rung of the set; a rung finished
   // or out for today leaves the set and the next one joins.
   let mv: SpiralMove | null = null;
-  if (!ks.closing && !s.closing) {
+  // B3b (§3.5): the fresh visit is outside the spiral — over when its item is done or its budget used up, once a session
+  if (s.fresh && leave && !ks.finished.includes(s.visit)) ks.finished.push(s.visit);
+  if (!ks.closing && !s.closing && !s.fresh) {
     const ok = slotOk(fam, c, items);
     const id = String(s.visit);
     let sp = ks.spiral ?? keySpiral(fam, c, items);
@@ -2083,6 +2148,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   // §9.2a: the grade and what the screen offers (Show me after a reset, a break, the spot fix's bar)
   const gx = mg ? { grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}), ...(mg.rest ? { rest: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : {};
   const closingDue = closingV >= 0 && !ks.closing && total - elapsed <= closingMs(c);
+  // B3b (§3.5): the fresh item comes after the slots, before the closing — once its share of the session is all that is
+  // left before the closing (a session of FRESH_MIN_MINUTES or more; once)
+  const freshV = freshVisitOf(fam);
+  const freshDue = freshV >= 0 && !ks.closing && !s.fresh && !ks.finished.includes(freshV) && !ks.visited.includes(freshV) && minutesOf(c) >= FRESH_MIN_MINUTES && total - elapsed - closingMs(c) <= freshMs(c);
   const timeUp = elapsed >= total;
   // L-127 (owner 2026-12-06): a take that was not clean says the single most useful diagnosis in place of the verdict word —
   // ran away from the click (its only fault), the octave (FIXES-FROM-PRACTICE 13), the first fault the staff marks (the
@@ -2107,13 +2176,16 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const fin = ks.closing ? null : visitLine(fam, c, leave === 'done', now);
     return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
   }
-  if (leave || closingDue) {
+  if (leave || closingDue || freshDue) {
     // (the visit's sum-up is the end screen's; in the one line after a take only when there is room)
     const fin = visitLine(fam, c, leave === 'done', now);
     // the next visit is the spiral's; nothing else open: the same rung goes on (a coordination budget used up) or the
     // closing; under 90 s before the closing: the closing
     const spare = total - elapsed - closingMs(c);
-    const nv = closingDue || spare < 90_000 ? closingV : mv?.move ? Number(mv.move) : leave !== 'done' && slotOk(fam, c, items)(String(s.visit)) ? s.visit : closingV;
+    const nv0 = closingDue || spare < 90_000 ? closingV : mv?.move ? Number(mv.move) : leave !== 'done' && slotOk(fam, c, items)(String(s.visit)) ? s.visit : closingV;
+    // (the fresh item before the closing: when due, or when nothing else is open before it)
+    const freshOpen = freshV >= 0 && !s.fresh && !ks.finished.includes(freshV) && !ks.visited.includes(freshV) && minutesOf(c) >= FRESH_MIN_MINUTES && spare > 60_000;
+    const nv = freshOpen && (freshDue || nv0 === closingV) ? freshV : nv0;
     if (nv < 0) return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
     const again = ks.visited.includes(nv);
     // a return re-enters a notch under where it left (no warm-up again); a first visit opens as before

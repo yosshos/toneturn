@@ -18,7 +18,7 @@ import { sessionsOf } from '../engine/measure/sessionsAdapter';
 import type { ItemState } from '../engine/drills/types';
 import type { RepPieceLike } from '../engine/repertoireArea';
 import { barGaps, closedSince, courseBar, levelSteps, sessionsPerLevel, sessionsToNext, type AreaBar, type BarCell, type BarGap, type BarSeg } from '../engine/practice/levelBar';
-import type { GapTarget } from '../engine/practice/keyGaps';
+import { HAND_WORDS, subWithHand, type GapTarget } from '../engine/practice/keyGaps';
 import { keyLabel, sameKey, type KeyRef } from '../engine/practice/keySets';
 import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
 import { courseOf } from '../engine/courses';
@@ -84,7 +84,7 @@ export function BarSegs({ bar, cur, lang, closed = new Set<string>(), merge = fa
             <div className="lb-cells">
               {run > 0 && <i className="lb-c s-ready lb-run" style={{ flexGrow: run }} data-lb-run={run} />}
               {rest.map((c) => (
-                <i key={c.id} className={`lb-c s-${c.mark}${run ? ' fix' : ''}${closed.has(cellKey(seg, c)) ? ' now' : ''}`} data-lb-cell={c.id} data-lb-mark={c.mark} title={c.key ? keyLabel(c.key) : undefined} />
+                <i key={c.id} className={`lb-c s-${c.mark}${c.hand ? ` h-${c.hand}` : ''}${run ? ' fix' : ''}${closed.has(cellKey(seg, c)) ? ' now' : ''}`} data-lb-cell={c.id} data-lb-mark={c.mark} data-lb-hand={c.hand} title={c.key ? `${keyLabel(c.key)}${c.hand ? ` · ${HAND_WORDS[c.hand][lg(lang)]}` : ''}` : undefined} />
               ))}
             </div>
             {labels && (
@@ -100,7 +100,7 @@ export function BarSegs({ bar, cur, lang, closed = new Set<string>(), merge = fa
 }
 
 /** The legend: the three marks (and the session's triangle), and what a block and a cell are. */
-export function BarLegend({ lang, now = false, unit }: { lang: Lang; now?: boolean; unit?: ReactNode }) {
+export function BarLegend({ lang, now = false, unit, hand = false }: { lang: Lang; now?: boolean; unit?: ReactNode; /** Some cell misses one hand only (per-hand tracking). */ hand?: boolean }) {
   const he = lang === 'he';
   return (
     <div className="lb-lg" data-lb-legend="1">
@@ -116,6 +116,12 @@ export function BarLegend({ lang, now = false, unit }: { lang: Lang; now?: boole
         <i className="lb-c s-fading" />
         {he ? 'דוהה' : 'fading'}
       </span>
+      {hand && (
+        <span data-lb-legend-hand="1">
+          <i className="lb-c s-left h-L" />
+          {he ? 'נשארה יד אחת' : 'one hand left'}
+        </span>
+      )}
       {now && (
         <span>
           <i className="lb-tri" />
@@ -162,6 +168,15 @@ function gapWords(g: BarGap, bar: AreaBar, lang: Lang, pieceName?: (key: string)
         {seg.kind === 'keys' && <> {keyList(g.fading.map((c) => c.key!))}</>}
       </>
     );
+  if (seg.kind === 'keys' && g.hand)
+    return (
+      <>
+        <bdi translate="no" data-axis={`sub:${seg.sub}`} data-lb-hand={g.hand}>
+          {subWithHand(subText(seg.sub, lang), g.hand, lg(lang))}
+        </bdi>{' '}
+        {keyList(g.left.map((c) => c.key!))}
+      </>
+    );
   return seg.kind === 'keys' ? (
     <>
       {name} {keyList(g.left.map((c) => c.key!))}
@@ -198,7 +213,7 @@ export function GapLine({ bar, cur, lang, open, pieceName, max = GAPS_ON_LINE }:
         const go = act(g);
         const words = gapWords(g, bar, lang, pieceName);
         return (
-          <span key={`${g.seg.id}-${g.piece ?? i}`}>
+          <span key={`${g.seg.id}-${g.piece ?? i}-${g.hand ?? ''}`}>
             {i > 0 && ' · '}
             {go ? (
               <button
@@ -257,6 +272,9 @@ export function BarHead({ course, bar, lang, end }: { course: CourseId; bar: Are
   );
 }
 
+/** Does a bar hold a cell that misses one hand only (the legend then shows that mark)? */
+export const barHasHand = (bar: AreaBar | undefined): boolean => !!bar && bar.segs.some((s) => s.cells.some((c) => !!c.hand));
+
 /** The closed cells of a row since a session start (`seg:cell` keys). */
 export const closedKeys = (bar: AreaBar | undefined, since: number | null | undefined): Set<string> => new Set(bar && since ? closedSince(bar, since).map((x) => cellKey(x.seg, x.cell)) : []);
 
@@ -271,7 +289,7 @@ export function AreaBarCard({ row, lang, cur, since, open, pieceName, gap = true
       {big}
       <BarSegs bar={bar} cur={cur} lang={lang} closed={closed} labels={bar.segs.length > 1 || bar.segs[0]?.kind !== 'pieces'} />
       {gap && <GapLine bar={bar} cur={cur} lang={lang} open={open} pieceName={pieceName} />}
-      {legend && <BarLegend lang={lang} now={closed.size > 0} unit={unit} />}
+      {legend && <BarLegend lang={lang} now={closed.size > 0} unit={unit} hand={barHasHand(bar)} />}
       {below}
     </section>
   );
@@ -411,7 +429,7 @@ export function ByAreaRows({ rows, lang, since, defaultOpen = false }: { rows: r
               </div>
             );
           })}
-          <BarLegend lang={lang} now={anyNow} unit={he ? 'רצף מלא = סולמות מוכנים, כל משבצת ריקה = סולם אחד' : 'solid run = keys ready, each open cell = one key'} />
+          <BarLegend lang={lang} now={anyNow} hand={list.some((r) => barHasHand(r.levelBar))} unit={he ? 'רצף מלא = סולמות מוכנים, כל משבצת ריקה = סולם אחד' : 'solid run = keys ready, each open cell = one key'} />
         </div>
       )}
     </div>

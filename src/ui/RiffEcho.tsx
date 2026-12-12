@@ -328,7 +328,7 @@ export function RiffEcho({ lang, settings, saved, onSave, onExit, onResult, best
                 {grouping && <small>{b.groups.join('+')}</small>}
               </span>
             ))}
-            <small className="riff-bpm">♩ {run.bpm}</small>
+            <small className="riff-bpm" dir="ltr">♩ {run.bpm}</small>
           </div>
           <div className="riff-strip" dir="ltr" aria-hidden="true">
             {(() => {

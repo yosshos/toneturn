@@ -78,7 +78,8 @@ import { takeCounting, takePlaying } from './takeClock';
 import { holdPracticeScreen, holdTake } from './activity';
 import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut } from '../engine/staffLayout';
 import { specStoredAs } from '../engine/registry/owner';
-import { noteReplay } from '../storage/freshCall';
+import { noteReplay, pendingCall } from '../storage/freshCall';
+import { hearingAllowance, hearingLine } from '../engine/practice/hearings';
 
 /** The live marks of a running take, by note (slice 5): the same mark rule as the review, on the settled notes only. */
 function liveIndex(live: LiveTake | null | undefined): Map<string, NoteResult> | null {
@@ -337,11 +338,19 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
   const [playing, setPlaying] = useState<null | 'call' | 'slow'>(null);
   const stopRef = useRef<AbortController | null>(null);
   useEffect(() => () => stopRef.current?.abort(), []);
+  // AUDIT-BY-EAR §6.1 Q4 (owner 2026-12-12): the hearings allowance, shown before and after "Hear again" (a reload keeps
+  // the count: it lives on the pending call)
+  const allow = drill.spec.salt ? hearingAllowance(drill.spec) : null;
+  const [replays, setReplays] = useState(() => (drill.spec.salt ? (pendingCall(drill.itemId)?.replays ?? 0) : 0));
+  const hear = allow !== null ? hearingLine(allow, replays) : null;
   const replay = async (rate: number, which: 'call' | 'slow') => {
     stopRef.current?.abort();
     if (playing === which) return setPlaying(null);
     // AUDIT-BY-EAR G3: every hearing before the take is counted on the take's call (stored with the take; never a pass rule)
-    if (drill.spec.salt) noteReplay(drill.itemId);
+    if (drill.spec.salt) {
+      noteReplay(drill.itemId);
+      setReplays((n) => n + 1);
+    }
     const ac = new AbortController();
     stopRef.current = ac;
     setPlaying(which);
@@ -357,7 +366,7 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
   return (
     <div className="ear-card" data-ear-card="1">
       <p className="ear-ask">{drill.listen?.ask[lang]}</p>
-      {drill.phrase && beat < 0 && (
+      {(drill.phrase || allow !== null) && beat < 0 && (
         <div className="ear-replay" data-phrase-replay="1">
           <button className={`btn small ${playing === 'call' ? 'primary' : 'ghost'}`} onClick={() => void replay(1, 'call')} data-replay="call">
             {lang === 'he' ? 'לשמוע שוב' : 'Hear again'}
@@ -366,6 +375,11 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
             {lang === 'he' ? 'לאט יותר' : 'Slower'}
           </button>
         </div>
+      )}
+      {hear && beat < 0 && (
+        <p className={`ear-hear-left${hear.practice ? ' practice' : ''}`} data-hear-left={allow! - 1 - replays} role="status">
+          {hear.line[lang === 'he' ? 'he' : 'en']}
+        </p>
       )}
       {/* Long phrases (8 bars of a form: 16 bars in all): one line per bar — the chord only, Listen / You by colour. */}
       {dense && (

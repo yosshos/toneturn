@@ -3399,7 +3399,7 @@ function genVelocity(s: DrillSpec): Drill {
 function genReading(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const op = opOf(s, 2);
-  const rnd = rng(itemIdOf(s));
+  const rnd = rng(saltedId(s));
   const ints = s.minor ? SCALE_INTERVALS.natural : SCALE_INTERVALS.major;
   const hand: Hand = s.hands === 'L' ? 'L' : 'R';
   const base = hand === 'L' ? rhBase(key) - 12 : rhBase(key);
@@ -3850,6 +3850,22 @@ const EAR_RHYTHMS = [
   [0, 1, 2, 3, 4, 5, 5.5, 6],
 ];
 
+/**
+ * B3b / AUDIT-BY-EAR §4.4 `transpose` rows L1–L8 (index = level − 1): the play-back material of the level below, at
+ * about 2/3 of its length — notes, degree range (0 = tonic), steps and skips, the start degrees, 8th rhythms (two bars)
+ * from L4 on. Practice-sized: shorter and simpler than play-back at the same level (owner 2026-12-12).
+ */
+export const TRANSPOSE_ROWS: readonly { n: number; lo: number; hi: number; moves: readonly number[]; starts: readonly number[]; rhythm?: true }[] = [
+  { n: 3, lo: 0, hi: 2, moves: [-1, 1], starts: [0, 2] },
+  { n: 4, lo: 0, hi: 4, moves: [-1, 1], starts: [0, 2, 4] },
+  { n: 5, lo: 0, hi: 4, moves: [-2, -1, 1, 2], starts: [0, 2, 4] },
+  { n: 6, lo: 0, hi: 7, moves: [-2, -1, 1, 2], starts: [0, 2, 4], rhythm: true },
+  { n: 7, lo: -1, hi: 8, moves: [-2, -1, 1, 2, 3], starts: [0, 2, 4], rhythm: true },
+  { n: 7, lo: -2, hi: 9, moves: [-3, -2, -1, 1, 2, 3], starts: [0, 2, 4, 7], rhythm: true },
+  { n: 8, lo: -2, hi: 9, moves: [-4, -2, -1, 1, 2, 4], starts: [0, 2, 4, 7], rhythm: true },
+  { n: 8, lo: -3, hi: 10, moves: [-4, -3, -1, 1, 3, 4], starts: [0, 2, 4, 7], rhythm: true },
+];
+
 /** The level's tempo for every k-ear item (♩): a calm call, the same pace to answer in. */
 export const KEYS_EAR_TEMPO: [number, number] = [72, 88];
 /** The placement probe for the pianist's ear: three notes by step, played back (ear L2), in C. */
@@ -3862,6 +3878,11 @@ export const KEYS_EAR_PROBE: DrillSpec = { family: 'k-ear', kind: 'echo-motif', 
  */
 /** AUDIT-BY-EAR G1: a by-ear take's fresh-call salt on the seed (DrillSpec.salt; none = the item's fixed call). */
 const saltOf = (s: DrillSpec): string => (s.salt ? `~${s.salt}` : '');
+/** B3b (SPEC-SIGHT-READING-LADDER §3.2): a fresh item's seed — the item id plus this take's salt (unsalted: the item id, so
+ *  every stored passage is unchanged). */
+export function saltedId(s: DrillSpec): string {
+  return itemIdOf(s) + saltOf(s);
+}
 
 function genKeysProgEar(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
@@ -3901,7 +3922,8 @@ function genKeysEar(s: DrillSpec): Drill {
   const rnd = rng(`k-ear:${s.kind}:${key}:${op}${saltOf(s)}`);
   const pick = <X,>(xs: X[]): X => xs[Math.floor(rnd() * xs.length)];
   const tonic = pitchIn(key, 60);
-  const maj = SCALE_INTERVALS.major;
+  // B3b: a minor key session's by-ear call in the key (harmonic minor; no stored item sets `minor`, so their calls stay)
+  const maj = s.minor ? SCALE_INTERVALS.harmonic : SCALE_INTERVALS.major;
   const deg = (d: number) => degPitch(tonic, maj, d);
   /** A diatonic triad (degree 0–6) in close position around middle C, and its bass an octave and more below. */
   const triad = (d: number) => [0, 2, 4].map((x) => deg(d + x)).map((p) => pitchIn(p, 55)).sort((a, b) => a - b);
@@ -4078,8 +4100,43 @@ function genKeysEar(s: DrillSpec): Drill {
       });
       windows.push([4, 12]);
       const first = keyName(to);
-      ask = t(`Hear two bars in ${keyName(key)} — play them in ${first}, from ${first}`, `שמעו שתי תיבות ב-${keyName(key)} — נגנו אותן ב-${first}, מ-${first}`);
+      ask = t(`Hear two bars in ${keyName(key)} — play them in ${first}, from ${first}`, isoLatin(`שמעו שתי תיבות ב-${keyName(key)} — נגנו אותן ב-${first}, מ-${first}`));
       name = op === 1 ? t('Transpose a melody up a 4th', 'טרנספוזיציה של מנגינה קוורטה למעלה') : t('Transpose a melody up a 5th', 'טרנספוזיציה של מנגינה קווינטה למעלה');
+      break;
+    }
+    case 'transpose-k': {
+      // B3b / AUDIT-BY-EAR §4.4 `transpose` (owner 2026-12-12, from L1): hear a melody in the source key (`src`: its
+      // cadence, then the melody), then the target key's cadence; play the melody in the target key — the item's key. The
+      // material is the play-back material of the level below at about 2/3 of its length (TRANSPOSE_ROWS, op = the level).
+      const row = TRANSPOSE_ROWS[Math.max(1, Math.min(8, op || 1)) - 1];
+      const src = mod(s.src ?? key + 7, 12);
+      const ints = s.minor ? SCALE_INTERVALS.harmonic : maj;
+      const sT = pitchIn(src, 60);
+      const tT = pitchIn(key, 60);
+      const triOf = (tonic: number, d: number) => [0, 2, 4].map((x) => pitchIn(degPitch(tonic, ints, d + x), 55)).sort((a, b) => a - b);
+      const cad = (tonic: number, b0: number) => {
+        [0, 3, 4, 0].forEach((d, i) => call(b0 + i, 0.9, [pitchIn(degPitch(tonic, ints, d), 40), ...triOf(tonic, d)]));
+        windows.push([b0, b0 + 4]);
+      };
+      const onsets = row.rhythm ? pick(EAR_RHYTHMS).slice(0, row.n) : Array.from({ length: row.n }, (_, i) => i);
+      const span = row.rhythm ? 8 : row.n + 1;
+      let d = pick([...row.starts]);
+      const ds = onsets.map((_, i) => {
+        if (i > 0) d = Math.max(row.lo, Math.min(row.hi, d + pick([...row.moves])));
+        return d;
+      });
+      cad(src, 0);
+      const ans0 = 8 + span;
+      onsets.forEach((at, i) => {
+        const dur = (onsets[i + 1] ?? span) - at;
+        call(4 + at, Math.min(dur, 2) * 0.9, [degPitch(sT, ints, ds[i])]);
+        ans(ans0 + at, dur, [degPitch(tT, ints, ds[i])]);
+      });
+      windows.push([4, 4 + span]);
+      cad(tT, 4 + span);
+      const [from, to] = [keyName(src, !!s.minor), keyName(key, !!s.minor)];
+      ask = t(`Hear it in ${from}, then play it in ${to}`, isoLatin(`שמעו ב-${from}, ואז נגנו ב-${to}`));
+      name = t(`Transpose ${onsets.length} notes: ${from} to ${to}`, isoLatin(`טרנספוזיציה של ${onsets.length} צלילים: מ-${from} ל-${to}`));
       break;
     }
     case 'two-part': {
@@ -4138,7 +4195,8 @@ function genKeysEar(s: DrillSpec): Drill {
     default:
       throw new Error(`Unknown k-ear kind ${s.kind}`);
   }
-  const ttl = { en: `${name.en} · ${keyName(key)}`, he: `${name.he} · ${keyName(key)}` };
+  // (a transposition names both keys in its own title)
+  const ttl = s.kind === 'transpose-k' ? name : { en: `${name.en} · ${keyName(key)}`, he: `${name.he} · ${keyName(key)}` };
   const d = chordDrill({ ...s, key }, evs, ttl, KEYS_EAR_TEMPO[0], {}, SIG[key]);
   return { ...d, show: 'none', listen: { notes, windows, ask } };
 }
@@ -6654,6 +6712,8 @@ export interface FamilyDef {
   /** A key session (stages.keySessionLadder, SPEC-PRACTICE-BY-SUBAREA §3.4): its key round when it was built — the
    *  caller stores `start` when `fresh` (DrillSettings.keyRound); ENTRY / EXIT read the rest (B8). */
   keyRound?: import('../practice/keyRound').KeyRoundState;
+  /** Lead rotation (owner 2026-12-12): the exercise that led the last session in this key (DrillSettings.keyLead). */
+  lastLead?: import('../practice/keyRound').KeyLead;
 }
 
 /**

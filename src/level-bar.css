@@ -27,6 +27,10 @@
 .lb-c.s-left { background: var(--card); box-shadow: inset 0 0 0 1.4px var(--c2-acc); }
 /* fading: a 60 % fill under a light accent tint, ringed (the mockup's 50 % on white was too faint) */
 .lb-c.s-fading { background: linear-gradient(to top, var(--c2-acc) 60%, color-mix(in srgb, var(--c2-acc) 22%, var(--card)) 60%); box-shadow: inset 0 0 0 1.4px var(--c2-acc); }
+/* one hand left (per-hand tracking): the passed hand's half filled, physical sides in every UI direction (the left hand
+   is the left half), ringed like a left cell */
+.lb-c.s-left.h-L { background: linear-gradient(to right, var(--card) 50%, var(--c2-acc) 50%); }
+.lb-c.s-left.h-R { background: linear-gradient(to right, var(--c2-acc) 50%, var(--card) 50%); }
 .lb-c.now::before { content: ''; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); border: 4px solid transparent; border-top: 5px solid var(--ink); border-bottom: 0; }
 .lb-sl { font-size: 11.5px; color: var(--ink-dim); line-height: 1.2; text-align: start; }
 .lb-seg.cur .lb-sl { color: var(--c2-acc); font-weight: 600; }

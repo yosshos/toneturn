@@ -3,6 +3,7 @@
 // faster (count-in every lap). MIDI or the microphone. The run is saved after every clean lap (resume after Back /
 // reload). Engine: src/engine/guideTone.ts.
 
+import { tempoMark } from '../engine/drills/isoLatin';
 import { TakeButton } from './TakeButton';
 import { useEffect, useRef, useState } from 'react';
 import { gtCountIn, gtHints, gtJudge, gtLap, gtLapDone, gtLevel, gtMissed, gtResult, guideNames, isGtSave, lapBpm, newGtSave, type GtLap, type GtSave } from '../engine/guideTone';
@@ -342,7 +343,7 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
         ))}
       </div>
       <p className="adv-line" aria-live="polite">
-        {phase === 'open' ? tx.opening : phase === 'play' ? (beatInLap < 0 ? tx.countIn : tx.go) : phase === 'clean' ? `${tx.clean} · ♩ ${bpm}` : ''}
+        {phase === 'open' ? tx.opening : phase === 'play' ? (beatInLap < 0 ? tx.countIn : tx.go) : phase === 'clean' ? `${tx.clean} · ${tempoMark(bpm, lang, ' ')}` : ''}
       </p>
       {phase === 'play' && armAt > 0 && <InputWatchdog lang={lang} mode={input} arm={{ start: armAt, due: armAt + countN * (60000 / bpm) }} />}
       {notice && (phase === 'ready' || phase === 'open' || (phase === 'play' && beatInLap < 0)) && (

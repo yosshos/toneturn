@@ -15,7 +15,7 @@
 
 import { variantTag, type Drill, type DrillGoal, type DrillSpec, type ExpNote, type FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
-import { itemIdOf } from './generate';
+import { itemIdOf, saltedId } from './generate';
 import { all12 } from './keys12';
 import { genRead2, READ2_KINDS } from './keysRead2'; // AUDIT-7 #4: k-read 11–15 (grades 7–8, the quick study)
 
@@ -184,7 +184,7 @@ function genFirst(s: DrillSpec): Drill {
     }
     case 'kf-read': {
       // Reading one clef in the five-finger position: steps only, quarters and halves (8 bars).
-      const r = seeded(`${itemIdOf(s)}:first`);
+      const r = seeded(`${saltedId(s)}:first`);
       const h = s.hands === 'L' ? 'L' : 'R';
       let d = 0;
       let b = 0;
@@ -332,7 +332,7 @@ function genRead(s: DrillSpec): Drill {
   // The quick study's odd variants are in 6/8, written in 8ths (one drill beat = an 8th, pulse 8).
   const six = s.kind === 'kr-quick' && (s.option ?? 0) % 2 === 1;
   const meter = six ? 6 : rc.meter ?? 4;
-  const r = seeded(itemIdOf(s));
+  const r = seeded(saltedId(s));
   const ints = s.minor ? HARM : MAJ;
   const rh = s.hands === 'L' ? 'L' : 'R';
   const T = rh === 'L' ? rhTonic(key) - 12 : rhTonic(key);

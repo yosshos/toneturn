@@ -798,7 +798,7 @@ export function ownHoldLine(h: OwnHold, lang: 'he' | 'en'): string {
   return T[h][lang === 'he' ? 1 : 0];
 }
 /** `+` at the cap: one short line (♩ = the cap). */
-export const ownTopLine = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `עד ♩${bpm} (120% מהיעד).` : `Up to ♩${bpm} (120% of the target).`);
+export const ownTopLine = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `עד ⁦♩${bpm}⁩ (120% מהיעד).` : `Up to ♩${bpm} (120% of the target).`);
 /** The note a measuring take shows when the learner's own tempo waits (one line). */
 export const ownMeasureLine = (lang: 'he' | 'en'): string => (lang === 'he' ? 'טייק מדידה: בקצב של המאמן.' : "Measuring take: the coach's tempo.");
 

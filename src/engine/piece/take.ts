@@ -5,6 +5,7 @@
 // (stages.ts) and the ladder (coach.ts). The piece screen only adds what is seen and heard (marks, Toni, the server
 // row). A new rule in the coach reaches piano and guitar alike because both call this.
 
+import { tempoMark } from '../drills/isoLatin';
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../drills/types';
 import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } from './coach';
 import { barCounts, judgeTake, takeLine, worstBar } from './judge';
@@ -29,8 +30,8 @@ export function flexWhy(fx: FlexResult, errorBar: number | null, p: Piece, lang:
   switch (fx.why) {
     case 'hesitation': return he ? `${where ? `${where}: ` : ''}עצרתם — המשיכו לזרום, גם עם טעות.` : `${where ? `${where}: ` : ''}you stopped — keep it flowing, even through a slip.`;
     case 'jitter': return he ? 'הצלילים לא אחידים — תנו לפעמה לשאת אתכם.' : 'The notes were uneven — let the pulse carry you.';
-    case 'slow': return he ? `לאט מהמשימה (♩ = ${fx.reachedBpm}).` : `Slower than the task (♩ = ${fx.reachedBpm}).`;
-    case 'fast': return he ? `מהר מהמשימה (♩ = ${fx.reachedBpm}).` : `Faster than the task (♩ = ${fx.reachedBpm}).`;
+    case 'slow': return he ? `לאט מהמשימה (${tempoMark(fx.reachedBpm, 'he', ' = ')}).` : `Slower than the task (♩ = ${fx.reachedBpm}).`;
+    case 'fast': return he ? `מהר מהמשימה (${tempoMark(fx.reachedBpm, 'he', ' = ')}).` : `Faster than the task (♩ = ${fx.reachedBpm}).`;
   }
   return he ? 'עוד לא נקי.' : 'Not clean yet.';
 }

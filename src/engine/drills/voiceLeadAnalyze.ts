@@ -5,6 +5,7 @@
 // middle of the chord. Timed take: a voicing per bar / half bar on the click (struck within a window of its beat).
 // Rubato take (opts.rubato): each voicing when ready — the struck notes are grouped by onset (150 ms) in order; no timing.
 
+import { tempoMark } from './isoLatin';
 import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import { expTimeMs, npsOf, tempoBand, thresholds } from './analyze';
 import { gradeVoicings, stepLine, type VLGoal, type VLStep } from './voiceLead';
@@ -181,7 +182,7 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
     verdict === 'clean'
       ? rubato
         ? { en: 'Smooth voice leading', he: 'הובלת קולות חלקה' }
-        : { en: `Clean at ♩ = ${Math.round(bpm)}`, he: `נקי ב-♩ = ${Math.round(bpm)}` }
+        : { en: `Clean at ♩ = ${Math.round(bpm)}`, he: `נקי ב־${tempoMark(bpm, 'he', ' = ')}` }
       : worstF && worstF.sev > 0
         ? { en: worstF.en, he: worstF.he }
         : { en: 'Almost — one more', he: 'כמעט — עוד אחד' };

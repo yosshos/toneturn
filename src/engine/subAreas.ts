@@ -49,6 +49,10 @@ export interface SubAreaDef {
   keyKind: SubKeyKind;
   /** False = credit only at every level, never part of a gate (`sing`, AUDIT-BY-EAR §7.3). */
   gates: boolean;
+  /** B3b (owner 2026-12-12, SPEC-SIGHT-READING-LADDER §1.3 / §9.2): a key-based sub-area with FRESH content on every
+   *  take (Sight-reading, melody and harmony by ear): promotion needs its key set like a scale, but it keeps its own
+   *  rotation in By key (the session's fresh slot) and never holds a key round open (SPEC-PRACTICE-BY-SUBAREA §3.4). */
+  fresh?: boolean;
   /** Display name (the area name stays English; the sub-area name is translated). */
   name: { en: string; he: string };
 }
@@ -73,18 +77,22 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים'),
   // SPEC Q5: L2 in a jazz or pop focus (every non-classical main style), L5 in a classical focus
   S('comping', 'comping', 2, 'key', 'Comping', 'ליווי', { firstClassical: 5 }),
-  S('lefthand', 'solo', 0, 'key', 'Left hand', 'יד שמאל'),
+  S('lefthand', 'solo', 0, 'key', 'Left-hand patterns', 'דפוסי יד שמאל'),
   S('melodychords', 'solo', 2, 'key', 'Melody with chords', 'מנגינה עם אקורדים'),
   S('vocabulary', 'improv', 2, 'key', 'Vocabulary', 'אוצר מילים'),
   S('lines', 'improv', 0, 'key', 'Lines', 'בניית קווים'),
   // AUDIT-BY-EAR §4.1 / §6.1 (owner 2026-12-12): melodic L0; harmonic L3 (credit only L0–L2); transpose from L1, the
   // first level whose key set holds two keys of one mode, source and target both in K_T(L)
-  S('melodic', 'byear', 0, 'fresh', 'Melody by ear', 'מנגינה מהשמיעה'),
-  S('harmonic', 'byear', 3, 'fresh', 'Harmony by ear', 'הרמוניה מהשמיעה'),
+  // B3b (owner 2026-12-12): melody and harmony by ear are measured like scales — item = stage × key, fresh content, the
+  // key set K_E(L) = K_H(L) (SPEC-SIGHT-READING-LADDER §9.2)
+  S('melodic', 'byear', 0, 'key', 'Melody by ear', 'מנגינה מהשמיעה', { fresh: true }),
+  S('harmonic', 'byear', 3, 'key', 'Harmony by ear', 'הרמוניה מהשמיעה', { fresh: true }),
   S('transpose', 'byear', 1, 'key', 'Transposition', 'טרנספוזיציה'),
   // AUDIT-BY-EAR §7.3: "Sing & play", credit only at every level, never in a gate, outside the By ear area level
   S('sing', 'byear', null, 'fresh', 'Sing & play', 'לשיר ולנגן'),
-  S('reading', 'reading', 0, 'fresh', 'Sight-reading', 'קריאה מהדף'),
+  // B3b (owner 2026-12-12): Sight-reading is measured like scales — item = stage × key, fresh passages, the reading key
+  // set K_R(L) (SPEC-SIGHT-READING-LADDER §3.4)
+  S('reading', 'reading', 0, 'key', 'Sight-reading', 'קריאה מהדף', { fresh: true }),
   S('pieces', 'repertoire', 0, 'outside', 'Pieces', 'יצירות'),
   // owner 2026-12-11: optional credit L1–L7, required at L8 (a run mode of pieces: no drill steps by design)
   S('memory', 'repertoire', 8, 'outside', 'From memory', 'מהזיכרון'),

@@ -1,0 +1,341 @@
+// The By key session's fresh slot (docs/SPEC-PRACTICE-BY-SUBAREA.md v2 §3.5, chunk B3b; owner 2026-12-12). Pure.
+//
+// Every key session of ≥ FRESH_MIN_MINUTES has ONE fresh item, in the session's key K, after the slots and before the
+// closer: reading → play back → transposition, rotating across sessions and keys (its own rotation: the kind played
+// longest ago goes next; it never holds a key round open, §3.4). Measured like scales (owner 2026-12-12): the item is
+// the step (one stage for now) × key, the content is new on every take (storage/freshCall.ts salts it; a reload replays
+// the pending one), the frozen pass rule (`itemPass`) and engine are the scale's, and promotion needs the level's key set
+// (keySets.ts K_R / K_E / K_T, keyState's coverage).
+//
+//   • Reading in K: a rule-based passage (k-read, control reading, k-first clef reading: no written passages) at the
+//     learner's Sight-reading level. K outside K_R(L): one level lower (it counts there; SIGHT-READING-LADDER §3.4); at
+//     L0 a five-finger passage in K's position, practice (K is an extra key). Library excerpts are the next source
+//     (SIGHT-READING-LADDER §3.2, R3): not ready, so the generator serves.
+//   • Play back in K: the learner's melody-by-ear level (harmony by ear from its gate, L3, alternating). PREREQUISITE
+//     (owner): the call only uses material already practised well — the key's scale acquired for scale-degree calls, a
+//     voicing PASSED in Harmony for calls over that harmony, the previous phrase step played back clean for the next.
+//   • Transpose into K: from L1 (the first level whose K_T holds two keys of one mode, AUDIT-BY-EAR §6.1), only when K
+//     and the source are both in K_T(L), same mode; source = the most recently practised other key of K_T(L) in K's mode,
+//     else the nearest on the circle of 5ths (ties: the flat side). Material = the play-back material of the level below,
+//     and only once the learner has played that material back cleanly (owner).
+//   • Hearings: the stage's allowance (practice/hearings.ts); a take over it is practice.
+
+import { contentTier } from '../contentTier';
+import { familyById } from '../drills/plan';
+import { itemPass } from '../drills/ladder';
+import type { LevelDef, SpecTemplate } from '../drills/generate';
+import type { FamilyId, ItemState } from '../drills/types';
+import { PHRASE_EAR_STEPS } from '../drills/keyIndex';
+import { STEP_SUB, type PianoSubId } from '../subAreas';
+import { stepsOfSub } from '../subAreaLevels';
+import { gateOf, type SubGates } from './subGate';
+import { keySet } from './keySets';
+import { READ_FAMILIES } from '../drills/channel';
+
+export type FreshKind = 'reading' | 'playback' | 'transpose';
+/** §3.5: under this many minutes there is no fresh slot (By topic and the workout carry them). */
+export const FRESH_MIN_MINUTES = 20;
+/** The rotation's order (ties: never played, or played at the same time). */
+export const FRESH_ORDER: readonly FreshKind[] = ['reading', 'playback', 'transpose'];
+
+/** AUDIT-BY-EAR §4.4 `transpose`: start → target ♩ per level L1–L8 (guesses there, to calibrate). Index = level − 1. */
+export const TRANSPOSE_TEMPO: readonly [number, number][] = [
+  [60, 72],
+  [60, 76],
+  [66, 80],
+  [72, 84],
+  [72, 88],
+  [76, 96],
+  [80, 108],
+  [88, 120],
+];
+
+const mod12 = (k: number) => ((k % 12) + 12) % 12;
+const T = (en: string, he: string) => ({ en, he });
+const lastOf = (st: ItemState | undefined): number => {
+  const t = st?.last ? Date.parse(st.last) : NaN;
+  return Number.isFinite(t) ? t : -Infinity;
+};
+const kindOfId = (itemId: string): string => itemId.split(':')[1] ?? '';
+const keyOfId = (itemId: string): number => Number(itemId.split(':')[2]);
+const minorOfId = (itemId: string): boolean => itemId.split(':').slice(4).includes('m');
+
+// ------------------------------------------------------------------------------------------------ item classes
+
+const TRANSPOSE_KINDS = new Set(['transpose', 'transpose-k']);
+/** Is an item a reading take (a fresh-capable reading kind)? */
+const isReadingItem = (st: ItemState): boolean => st.family === 'k-read' || (st.family === 'control' && kindOfId(st.itemId) === 'reading') || (st.family === 'k-first' && kindOfId(st.itemId) === 'kf-read');
+const isTransposeItem = (st: ItemState): boolean => st.family === 'k-ear' && TRANSPOSE_KINDS.has(kindOfId(st.itemId));
+const isPlaybackItem = (st: ItemState): boolean => (st.family === 'k-phrase' || st.family === 'k-ear') && !isTransposeItem(st) && !st.itemId.endsWith(':hc');
+const KIND_OF: Record<FreshKind, (st: ItemState) => boolean> = { reading: isReadingItem, playback: isPlaybackItem, transpose: isTransposeItem };
+
+/** When a fresh kind was last played (any key), -Infinity never. */
+export function freshLastAt(kind: FreshKind, items: Record<string, ItemState>): number {
+  let at = -Infinity;
+  for (const st of Object.values(items)) if (st && st.takes > 0 && KIND_OF[kind](st)) at = Math.max(at, lastOf(st));
+  return at;
+}
+
+// ------------------------------------------------------------------------------------------------ "practised well"
+
+const STEP_KINDS = new Map<string, { fam: string; kinds: Set<string> } | null>();
+/** A step's family and the kinds its items carry. */
+function stepKinds(stepId: string): { fam: string; kinds: Set<string> } | null {
+  if (STEP_KINDS.has(stepId)) return STEP_KINDS.get(stepId)!;
+  const fam = stepId.replace(/-\d+$/, '');
+  const lv = familyById(fam as FamilyId)?.levels.find((l) => l.id === stepId);
+  const out = lv ? { fam, kinds: new Set(lv.specs.map((s) => s.kind)) } : null;
+  STEP_KINDS.set(stepId, out);
+  return out;
+}
+/** The items of a step (any key): its family and one of its kinds. */
+const stepItems = (stepId: string, items: Record<string, ItemState>): ItemState[] => {
+  const k = stepKinds(stepId);
+  return k ? Object.values(items).filter((st) => !!st && st.family === k.fam && k.kinds.has(kindOfId(st.itemId))) : [];
+};
+/** Passed at its target (the frozen rule, read only). */
+const passed = (st: ItemState): boolean => !!st.targetBpm && st.targetBpm > 0 && itemPass(st, st.goalBpm || st.targetBpm, st.targetBpm).target;
+/** Played back clean at least once (a by-ear step's material "played back cleanly"). */
+const playedClean = (st: ItemState): boolean => st.cleanBpm > 0 || (st.channels?.['ear-fresh']?.clean ?? 0) > 0 || (st.channels?.['ear-known']?.clean ?? 0) > 0;
+/** Acquired (2 clean working takes, rateEvents) or passed. */
+const acquired = (st: ItemState): boolean => !!st.acq || passed(st);
+
+/**
+ * The by-ear steps' prerequisites (owner 2026-12-12: a call only uses material already practised well). Each entry is a
+ * list of conditions, all needed; a condition is alternatives split by `|`. `@scale` = the session key's scale acquired;
+ * a Harmony step (voicings, the harmonised k-sharm rows) = passed at its target in any key; a by-ear step = played back
+ * clean in any key.
+ */
+export const EAR_PREREQ: Readonly<Record<string, readonly string[]>> = {
+  'k-ear-1': ['@scale'],
+  'k-ear-2': ['@scale'],
+  'k-ear-3': ['@scale'],
+  'k-ear-4': ['@scale'],
+  'k-ear-9': ['@scale', 'voicings-1|k-sharm-7'],
+  'k-ear-5': ['voicings-1|k-sharm-7'],
+  'k-ear-6': ['voicings-1|k-sharm-7'],
+  'k-ear-7': ['voicings-1|k-sharm-7'],
+  'k-ear-10': ['voicings-3'],
+  'k-ear-11': ['voicings-13'],
+  'k-ear-12': ['voicings-2|k-sharm-11'],
+  'k-ear-13': ['voicings-10'],
+  'k-ear-14': ['voicings-16'],
+  'k-ear-15': ['voicings-6'],
+  'k-ear-16': ['voicings-3'],
+  'k-phrase-1': ['voicings-2|k-sharm-11'],
+  'k-phrase-2': ['k-phrase-1'],
+  'k-phrase-3': ['k-phrase-2'],
+  'k-phrase-4': ['k-phrase-3'],
+  'k-phrase-5': ['k-phrase-4', 'voicings-3'],
+  'k-phrase-6': ['k-phrase-5'],
+};
+const EAR_FAMS = new Set(['k-ear', 'k-phrase']);
+
+/** Is one condition met (see EAR_PREREQ)? */
+function condMet(cond: string, root: number, minor: boolean, items: Record<string, ItemState>): boolean {
+  return cond.split('|').some((c) => {
+    if (c === '@scale') return Object.values(items).some((st) => !!st && st.family === 'scales' && mod12(st.key) === mod12(root) && minorOfId(st.itemId) === minor && acquired(st));
+    const xs = stepItems(c, items);
+    return EAR_FAMS.has(c.replace(/-\d+$/, '')) ? xs.some(playedClean) : xs.some(passed);
+  });
+}
+/** Every prerequisite of a by-ear step met (a step without an entry has none). */
+export function earPrereqMet(stepId: string, root: number, minor: boolean, items: Record<string, ItemState>): boolean {
+  return (EAR_PREREQ[stepId] ?? []).every((c) => condMet(c, root, minor, items));
+}
+
+// ------------------------------------------------------------------------------------------------ the pick
+
+export interface FreshOpts {
+  root: number;
+  minor: boolean;
+  /** The caller's tier (the gate of a sub-area without gates). */
+  tier: number;
+  gates?: SubGates;
+  items: Record<string, ItemState>;
+}
+
+export interface FreshPick {
+  kind: FreshKind;
+  /** The visit's level: one key, one spec (the item), its own title. */
+  level: LevelDef;
+  /** The step it belongs to (its records, its level), or null (a transposition level the catalogue has no step for). */
+  stepId: string | null;
+  /** The sub-area it measures. */
+  sub: PianoSubId;
+  /** The level it is played (and counted) at. */
+  lvl: number;
+  /** K outside the level's set: set one level lower (reading), or practice in an extra key (reading at L0). */
+  lower?: true;
+  extra?: true;
+  /** Transposition: the source key (pitch class). */
+  src?: number;
+}
+
+/** The highest content tier ≤ `top` among steps, with the steps at it (empty when none). */
+function topSteps(ids: readonly string[], top: number): string[] {
+  const tiered = ids.map((id) => ({ id, t: contentTier(id) })).filter((x): x is { id: string; t: number } => x.t !== null && x.t <= top);
+  if (!tiered.length) return [];
+  const best = Math.max(...tiered.map((x) => x.t));
+  return tiered.filter((x) => x.t === best).map((x) => x.id);
+}
+/** The spec of a step played longest ago in this key (never played first), then catalogue order. */
+function stalestSpec(lv: LevelDef, root: number, minor: boolean, items: Record<string, ItemState>, specs = lv.specs): SpecTemplate | null {
+  let best: SpecTemplate | null = null;
+  let at = Infinity;
+  for (const sp of specs) {
+    const id = [sp.family, sp.kind, String(mod12(root)), sp.hands].join(':');
+    let t = -Infinity;
+    for (const st of Object.values(items)) if (st && st.itemId.startsWith(id + ':') && minorOfId(st.itemId) === minor) t = Math.max(t, lastOf(st));
+    for (const st of [items[id]]) if (st) t = Math.max(t, lastOf(st));
+    if (t < at) {
+      at = t;
+      best = sp;
+    }
+  }
+  return best;
+}
+const levelOf = (stepId: string): LevelDef | undefined => familyById(stepId.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === stepId);
+/** The step of a list played longest ago (any key). */
+const stalestStep = (ids: readonly string[], items: Record<string, ItemState>): string | undefined =>
+  ids.map((id) => ({ id, t: Math.max(-Infinity, ...stepItems(id, items).map(lastOf)) })).sort((a, b) => a.t - b.t || ids.indexOf(a.id) - ids.indexOf(b.id))[0]?.id;
+
+/** The fresh visit's level: the step's level in K with one spec, its id under the key session's prefix. */
+function oneSpecLevel(lv: LevelDef, root: number, sp: SpecTemplate, title: { en: string; he: string }, extra: Partial<SpecTemplate> = {}): LevelDef {
+  return { ...lv, id: `key-${mod12(root)}-fresh-${lv.id}`, title, specs: [{ ...sp, ...extra }], keys: [mod12(root)] };
+}
+
+/** Reading families the generator salts (no written pieces). */
+const READ_OK = (sp: SpecTemplate): boolean => sp.family === 'k-read' || (sp.family === 'control' && sp.kind === 'reading') || (sp.family === 'k-first' && sp.kind === 'kf-read');
+
+/** Reading in K (§3.5 row 1). */
+export function readingPick(o: FreshOpts): FreshPick | null {
+  const mode = o.minor ? 'minor' : 'major';
+  let L = gateOf(o.gates, 'reading', o.tier);
+  let lower = false;
+  let extra = false;
+  if (!keySet('reading', L, mode).includes(mod12(o.root))) {
+    if (L > 0) {
+      L -= 1;
+      lower = true;
+    } else extra = true;
+  }
+  const all = stepsOfSub('reading').filter((id) => (levelOf(id)?.specs ?? []).some(READ_OK));
+  // the measured reading steps first (their fresh takes feed the Sight-reading level: READ_FAMILIES); below the first
+  // of them (L0) the clef-reading and five-finger steps, practice
+  const measured = all.filter((id) => READ_FAMILIES.has(id.replace(/-\d+$/, '')) && (contentTier(id) ?? 99) <= L);
+  const steps = measured.length ? measured : all;
+  for (let top = L; top >= 0; top--) {
+    const at = topSteps(steps, top);
+    if (!at.length) continue;
+    const id = stalestStep(at, o.items)!;
+    const lv = levelOf(id)!;
+    const sp = stalestSpec(lv, o.root, o.minor, o.items, lv.specs.filter(READ_OK));
+    if (!sp) continue;
+    // a minor session reads in the minor (the generators that have it; the clef-reading pieces stay in the position)
+    const minorOk = o.minor && (sp.family === 'k-read' || sp.family === 'control');
+    return { kind: 'reading', level: oneSpecLevel(lv, o.root, sp, T('Read in the key', 'קריאה בסולם'), minorOk ? { minor: true } : {}), stepId: id, sub: 'reading', lvl: contentTier(id) ?? top, ...(lower ? { lower: true as const } : {}), ...(extra ? { extra: true as const } : {}) };
+  }
+  return null;
+}
+
+/** The by-ear steps a key session can play (the long 4- and 8-bar phrases stay in Drills). */
+const PLAYABLE_PHRASE = new Set(PHRASE_EAR_STEPS.major.map((s) => `k-phrase-${s.n}`));
+/** A minor session: the k-phrase steps with minor options (and their options). */
+const MINOR_PHRASE = new Map<string, readonly number[]>(PHRASE_EAR_STEPS.minor.map((s) => [`k-phrase-${s.n}`, s.opts]));
+
+/** Play back in K (§3.5 row 2): melody by ear, and harmony by ear from its gate (alternating, the staler first). */
+export function playbackPick(o: FreshOpts): FreshPick | null {
+  const subs: PianoSubId[] = ['melodic'];
+  if (gateOf(o.gates, 'harmonic', o.tier) + 1 >= 3) subs.push('harmonic');
+  const cands = subs
+    .map((sub) => {
+      const L = gateOf(o.gates, sub, o.tier) + 1;
+      const steps = stepsOfSub(sub).filter((id) => {
+        const fam = id.replace(/-\d+$/, '');
+        if (fam === 'k-phrase') return PLAYABLE_PHRASE.has(id) && (!o.minor || MINOR_PHRASE.has(id));
+        // the k-ear calls: harmonic kinds are major-key progressions (a minor session plays melody only)
+        return fam === 'k-ear' && STEP_SUB[id] === sub && id !== 'k-ear-8' && (!o.minor || sub === 'melodic');
+      });
+      const ok = steps.filter((id) => earPrereqMet(id, o.root, o.minor, o.items));
+      for (let top = L; top >= 0; top--) {
+        const at = topSteps(ok, top);
+        if (at.length) return { sub, id: stalestStep(at, o.items)!, t: Math.max(-Infinity, ...steps.flatMap((s) => stepItems(s, o.items)).map(lastOf)) };
+      }
+      return null;
+    })
+    .filter((x): x is { sub: PianoSubId; id: string; t: number } => !!x)
+    .sort((a, b) => a.t - b.t);
+  const c = cands[0];
+  if (!c) return null;
+  const lv = levelOf(c.id)!;
+  const mOpts = o.minor ? MINOR_PHRASE.get(c.id) : undefined;
+  const pool = mOpts ? lv.specs.filter((sp) => mOpts.includes((sp as { option?: number }).option ?? 0)) : lv.specs;
+  const sp = stalestSpec(lv, o.root, o.minor, o.items, pool.length ? pool : lv.specs);
+  if (!sp) return null;
+  // a minor session's k-ear call is in the minor (harmonic minor); a k-phrase minor option is minor by its option
+  const extra: Partial<SpecTemplate> = o.minor && sp.family === 'k-ear' ? { minor: true } : {};
+  return { kind: 'playback', level: oneSpecLevel(lv, o.root, sp, T('By ear: play it back in the key', 'בשמיעה: לנגן בחזרה בסולם'), extra), stepId: c.id, sub: c.sub, lvl: contentTier(c.id) ?? 0 };
+}
+
+/** The circle-of-5ths position of a pitch class (C 0, G 1, D 2 …, F 11). */
+const fifths = (pc: number) => (mod12(pc) * 7) % 12;
+/**
+ * The transposition's source key (AUDIT-BY-EAR §4.6): the most recently practised key of `set` other than K in K's mode
+ * (any item in that key and mode), else the nearest on the circle of 5ths, ties to the flat side. Null: no other key.
+ */
+export function transposeSource(root: number, minor: boolean, set: readonly number[], items: Record<string, ItemState>): number | null {
+  const others = set.map(mod12).filter((k) => k !== mod12(root));
+  if (!others.length) return null;
+  let best: number | null = null;
+  let at = -Infinity;
+  for (const st of Object.values(items)) {
+    if (!st || !st.takes) continue;
+    const k = keyOfId(st.itemId);
+    if (!others.includes(k) || minorOfId(st.itemId) !== minor) continue;
+    const t = lastOf(st);
+    if (t > at) {
+      at = t;
+      best = k;
+    }
+  }
+  if (best !== null) return best;
+  const p = fifths(root);
+  const dist = (k: number) => {
+    const d = (fifths(k) - p + 12) % 12;
+    return { d: Math.min(d, 12 - d), flat: d > 6 || d === 0 ? 0 : 1 };
+  };
+  return [...others].sort((a, b) => dist(a).d - dist(b).d || dist(a).flat - dist(b).flat)[0];
+}
+
+/** Transpose into K (§3.5 row 3; AUDIT-BY-EAR §6.1: from L1, both keys in K_T(L), same mode). */
+export function transposePick(o: FreshOpts): FreshPick | null {
+  const L = Math.max(1, Math.min(8, gateOf(o.gates, 'transpose', o.tier)));
+  const set = keySet('transpose', L, o.minor ? 'minor' : 'major');
+  if (!set.includes(mod12(o.root)) || set.length < 2) return null;
+  // the material: play back of the level below — only once the learner has played that back cleanly (owner)
+  const below = stepsOfSub('melodic').filter((id) => (contentTier(id) ?? 99) <= L - 1);
+  if (!below.some((id) => stepItems(id, o.items).some(playedClean))) return null;
+  const src = transposeSource(o.root, o.minor, set, o.items);
+  if (src === null) return null;
+  const base = levelOf('k-ear-8');
+  if (!base) return null;
+  const tempo = TRANSPOSE_TEMPO[L - 1];
+  const sp: SpecTemplate = { family: 'k-ear', kind: 'transpose-k', hands: 'R', option: L, tempo: tempo[0], ...(o.minor ? { minor: true } : {}) } as SpecTemplate;
+  const level: LevelDef = { ...base, id: `key-${mod12(o.root)}-fresh-k-ear-t${L}`, title: T('By ear: transpose into the key', 'בשמיעה: טרנספוזיציה לסולם'), specs: [{ ...sp, src } as SpecTemplate], keys: [mod12(o.root)], tempo };
+  // (a level-4 transposition is k-ear-8's; the other levels have no catalogue step yet: B10 content, practice records)
+  return { kind: 'transpose', level, stepId: L === (contentTier('k-ear-8') ?? 4) ? 'k-ear-8' : null, sub: 'transpose', lvl: L, src };
+}
+
+const PICK: Record<FreshKind, (o: FreshOpts) => FreshPick | null> = { reading: readingPick, playback: playbackPick, transpose: transposePick };
+
+/** The open kinds in K now, each with its pick. */
+export function freshOpen(o: FreshOpts): FreshPick[] {
+  return FRESH_ORDER.map((k) => PICK[k](o)).filter((x): x is FreshPick => !!x);
+}
+
+/** The session's fresh item: the open kind played longest ago (any key), ties in FRESH_ORDER; null when none is open. */
+export function freshPick(o: FreshOpts): FreshPick | null {
+  const open = freshOpen(o);
+  return open.map((p, i) => ({ p, i, t: freshLastAt(p.kind, o.items) })).sort((a, b) => a.t - b.t || a.i - b.i)[0]?.p ?? null;
+}

@@ -242,7 +242,7 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
               {m.takes > 0 && (line.includes(' · ') || m.bestBpm > 0) && (
                 <small className="kc-best" data-kc-best={m.bestBpm || undefined}>
                   {[line.split(' · ')[1], m.bestBpm > 0 ? `♩${m.bestBpm}` : ''].filter(Boolean).map((x, i) => (
-                    <bdi key={i}>{i ? ` · ${x}` : x}</bdi>
+                    <bdi key={i} dir={x.startsWith('♩') ? 'ltr' : undefined}>{i ? ` · ${x}` : x}</bdi>
                   ))}
                 </small>
               )}
@@ -315,7 +315,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
   const inst = ds.instrument ?? 'piano';
   const li = inst === 'piano' || inst === 'guitar' || inst === 'bass' ? inst : null;
   const lTier = tier >= 0 ? tier : prior ?? (advanced ? 2 : 0);
-  const lOpts = { jazz: ds.emphasis === 'jazz', instrument: li ?? undefined, ...(li === 'piano' ? { licks, gates: keySubGates(items, prior ?? null) } : {}), ...(styleFocus ? { focus: styleFocus } : {}), keyRound: ds.keyRound };
+  const lOpts = { jazz: ds.emphasis === 'jazz', instrument: li ?? undefined, ...(li === 'piano' ? { licks, gates: keySubGates(items, prior ?? null) } : {}), ...(styleFocus ? { focus: styleFocus } : {}), keyRound: ds.keyRound, keyLead: ds.keyLead };
   const ladder = li ? keyLadder(familiesOf(li), root, g, lTier, items, lOpts) : null;
   const focus = ladder ? ladderFocus(ladder, items) : null;
   // SPEC-KEY-SESSION §1c / §2: the ceilings for now in this key (where the coach's limit rule stopped a rung's climb)

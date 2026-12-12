@@ -13,9 +13,13 @@ export const FRESH_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_PENDING = 40;
 
 /** The by-ear families whose generator takes the salt (generate.ts genKeysEar / genKeysProgEar, phraseDrills.ts phraseOf). */
-export const FRESH_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase']);
-/** Is this a by-ear item served with a fresh call per take? (Hear-and-continue items replay known material: not salted.) */
-export const isFreshCall = (s: Pick<DrillSpec, 'family' | 'ear'>): boolean => FRESH_FAMILIES.has(String(s.family)) && !s.ear;
+export const FRESH_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase', 'k-read']);
+/** B3b (SPEC-SIGHT-READING-LADDER §1.3): the reading kinds of other families whose generator takes the salt too — the
+ *  rule-based passages of `control` (reading) and `k-first` (treble / bass clef reading); their written pieces are not. */
+export const FRESH_KINDS: ReadonlySet<string> = new Set(['control|reading', 'k-first|kf-read']);
+/** Is this an item served with fresh content per take (a by-ear call, a reading passage)? Hear-and-continue items replay
+ *  known material: not salted. */
+export const isFreshCall = (s: Pick<DrillSpec, 'family' | 'ear'> & { kind?: string }): boolean => (FRESH_FAMILIES.has(String(s.family)) || FRESH_KINDS.has(`${s.family}|${s.kind ?? ''}`)) && !s.ear;
 
 export interface PendingCall {
   salt: string;

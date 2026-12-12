@@ -496,7 +496,7 @@ export function findings(model: PlayerModel, minN = 30): Finding[] {
   if (fast && mid && fast.n >= minN && eff(fast, fast.n) >= 3 && fast.err >= Math.max(0.1, mid.err * 2))
     out.push({
       kind: 'fast-tempo', ctx: 'bpm:fast', size: Math.round((fast.err / Math.max(0.01, mid.err)) * 10) / 10, confidence: takeConf(fast, fast.n),
-      text: { en: `Above ♩=120 your misses jump to ${Math.round(fast.err * 100)}% (from ${Math.round(mid.err * 100)}%)`, he: `מעל ♩=120 ההחטאות קופצות ל־${Math.round(fast.err * 100)}% (מ־${Math.round(mid.err * 100)}%)` },
+      text: { en: `Above ♩=120 your misses jump to ${Math.round(fast.err * 100)}% (from ${Math.round(mid.err * 100)}%)`, he: `מעל ⁦♩=120⁩ ההחטאות קופצות ל־${Math.round(fast.err * 100)}% (מ־${Math.round(mid.err * 100)}%)` },
       prescribe: { note: { en: 'Short bursts at tempo, then back to a clean tempo (the tempo ladder)', he: 'פרצים קצרים בטמפו, ואז חזרה לטמפו נקי (סולם הטמפו)' } },
     });
   return out.sort((a, b) => b.confidence - a.confidence || Math.abs(b.size) - Math.abs(a.size));

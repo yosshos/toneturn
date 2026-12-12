@@ -11,8 +11,10 @@
 //     whose drill target `rungTargetNps(t, inst, factor)` ≤ the played notes a second (the figure's nps × u);
 //   • shape figures (octaves, double notes, leaps, crossing, voicing, independence …): the figure's window tier at the
 //     target, less the piece model's drop at u (no credit below the model's floor);
-//   • the record: `xfer:<family>:<tier>`, the figure's local key, `transfer: true`, `src: 'piece'`. ONE cell per family
-//     per tier (ten Alberti sonatinas are one Solo piano exercise per tier); keys stay apart for the keys union;
+//   • the record: `xfer:<family>:<tier>`, the figure's local key, `transfer: true`, `src: 'piece'`, and the figure's hand
+//     (owner 2026-12-12 per-hand tracking: a left-hand Alberti passage is a left-hand pass, a passage in both hands is
+//     'RL'). ONE cell per family per tier and hand (ten Alberti sonatinas are one Solo piano exercise per tier); keys stay
+//     apart for the keys union;
 //   • the caps live in the one rank (axisRank.ts tierTest): a transfer cell counts XFER_WEIGHT (0.5) of a drill pass in
 //     the breadth rule, never stands alone at a tier (`atT` needs a drill or a second family), and a tier needs at least
 //     one drill pass — a transfer cell alone never makes a rank.
@@ -88,7 +90,7 @@ export function passageTier(f: Pick<Figure, 'tag' | 'nps' | 'tier'>, u: number, 
 export type XferPass = AxisPass & { transfer: true };
 
 /** §2.9 (b) the transfer records of one piece's takes (see the file head). Pure; at most one record per (family, tier,
- *  key), the earliest. */
+ *  key, hand), the earliest. */
 export function passageTransfers(figs: readonly Figure[], takes: readonly PassageTake[], o: { inst?: TierInst; dropAt?: (u: number) => number | null } = {}): XferPass[] {
   const inst = o.inst ?? 'piano';
   const out = new Map<string, XferPass>();
@@ -102,8 +104,8 @@ export function passageTransfers(figs: readonly Figure[], takes: readonly Passag
       const tier = passageTier(f, e.u, inst, o.dropAt);
       if (tier === null) continue;
       const at = Date.parse(e.at);
-      const rec: XferPass = { exerciseId: xferId(f.family, tier), tier, key: f.key, at, transfer: true, src: 'piece' };
-      const k = `${rec.exerciseId}|${rec.key}`;
+      const rec: XferPass = { exerciseId: xferId(f.family, tier), tier, key: f.key, at, transfer: true, src: 'piece', hand: f.hand };
+      const k = `${rec.exerciseId}|${rec.key}|${rec.hand}`;
       const cur = out.get(k);
       if (!cur || at < cur.at) out.set(k, rec);
     }
