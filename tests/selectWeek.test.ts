@@ -3,7 +3,9 @@
 // one session a day of 15 or 30 minutes. Owner's complaint (2026-12-06): over a week, only the scale and 3rds; never
 // triads or 7th chords. The week must: never end with an open element at 0 takes once its prerequisite partly passed;
 // reach the triads within the week; open the 7th chords only after the triads; a 15-minute session plays at most the
-// warm-up + 2 elements; a session after one that played the scale and 3rds leads with something else.
+// warm-up + 2 elements at a time (SPEC-KEY-SESSION-2 review 3, B3 "session fill": once every element played is finished
+// or done in the spiral, spare time goes to the next one, so a third element may join only then); not the same elements
+// every day.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
@@ -23,18 +25,27 @@ function metrics(t: CoachTake, clean: boolean): TakeMetrics {
   return { verdict: clean ? 'clean' : 'not', bpm: t.bpm, nps: t.nps ?? 0, accuracy: clean ? 1 : 0.7, wrong: clean ? 0 : 4, missing: 0, timingMean: 0, timingSD: t.stage === 'free' ? null : 0.6 * th.sd, cvR: null, cvL: null, handsMean: null, handsAbs: null, chordSpread: null, velSD: null, velMean: null, bandHit: null, slope: null, r2: null, accentGap: null, hesitations: 0 } as unknown as TakeMetrics;
 }
 
-/** One session; returns the rungs played (in order of first appearance) and take counts per rung. */
+/** One session; returns the rungs played (in order of first appearance), take counts per rung, and the rungs that joined
+ *  as the session fill (every element played before them finished or done in the spiral). */
 function session(items: Record<string, ItemState>, start: number, minutes: number, tier = 4) {
   const fam = keySessionLadder(fams, 8, 'major', tier, items, { instrument: 'piano', now: start }) as FamilyDef;
   let now = start;
   let c = coachStart(fam, items, 'fifths-up', now, { noProbe: true, minutes });
   const takes: Record<string, number> = {};
   const order: string[] = [];
+  const fills: string[] = [];
   for (let n = 1; n <= 400; n++) {
     const t = coachTake(fam, c, items, 'fifths-up', () => true);
     const s = t.stageInfo!;
     const rung = s.closing ? 'closing' : s.rung;
-    if (!order.includes(rung)) order.push(rung);
+    if (!order.includes(rung)) {
+      // (the coach has already added the new element to ks.visited: the ones before it are the rest)
+      const ks = c.ks;
+      const before = ks ? ks.visited.slice(0, -1).filter((v) => v !== ks.warmV) : [];
+      const open = ks ? before.filter((v) => !ks.finished.includes(v) && !ks.spiral?.slots.find((y) => y.id === String(v))?.done) : [];
+      if (ks?.cap !== undefined && rung !== 'scale' && rung !== 'closing' && before.length >= ks.cap && open.length === 0) fills.push(rung);
+      order.push(rung);
+    }
     takes[rung] = (takes[rung] ?? 0) + 1;
     const clean = n % 5 !== 0;
     const m = metrics(t, clean);
@@ -53,7 +64,7 @@ function session(items: Record<string, ItemState>, start: number, minutes: numbe
     c = nx.state;
     if (nx.end) break;
   }
-  return { order, takes };
+  return { order, takes, fills };
 }
 
 describe('select: the one selection function', () => {
@@ -81,18 +92,19 @@ describe('select: the one selection function', () => {
 
   it('a week of daily A♭ key sessions reaches the triads, opens the 7ths only after them, and rotates what leads', () => {
     const items: Record<string, ItemState> = {};
-    const days: { order: string[]; takes: Record<string, number> }[] = [];
+    const days: { order: string[]; takes: Record<string, number>; fills: string[] }[] = [];
     const lens = [15, 30, 15, 30, 15, 30, 15];
     for (let d = 0; d < 7; d++) days.push(session(items, Date.parse(`2026-12-${String(7 + d).padStart(2, '0')}T08:00:00`), lens[d]));
-    const log = days.map((x, i) => `day ${i + 1} (${lens[i]} min): ${x.order.map((r) => `${r}×${x.takes[r]}`).join(' ')}`).join('\n');
+    const log = days.map((x, i) => `day ${i + 1} (${lens[i]} min): ${x.order.map((r) => `${r}×${x.takes[r]}${x.fills.includes(r) ? ' (fill)' : ''}`).join(' ')}`).join('\n');
     console.log(log);
     const all = days.flatMap((x) => x.order);
     expect(all).toContain('k-sharm-7');
     const firstTri = days.findIndex((x) => x.order.includes('k-sharm-7'));
     const first7 = days.findIndex((x) => x.order.includes('k-sharm-11'));
     if (first7 >= 0) expect(first7).toBeGreaterThanOrEqual(firstTri);
-    // a 15-minute session: the scale (warm-up or element) + at most 2 more elements (+ the closing)
-    for (let i = 0; i < 7; i += 2) expect(days[i].order.filter((r) => r !== 'scale' && r !== 'closing').length).toBeLessThanOrEqual(2);
+    // a 15-minute session: the scale (warm-up or element) + at most 2 more elements (+ the closing); a further element
+    // only as the session fill, after the ones before it finished
+    for (let i = 0; i < 7; i += 2) expect(days[i].order.filter((r) => r !== 'scale' && r !== 'closing' && !days[i].fills.includes(r)).length).toBeLessThanOrEqual(2);
     // not the same elements every day
     const sets = new Set(days.map((x) => x.order.filter((r) => r !== 'scale' && r !== 'closing').join(',')));
     expect(sets.size).toBeGreaterThanOrEqual(3);

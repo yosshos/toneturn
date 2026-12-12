@@ -12,7 +12,8 @@ import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
 import { homeAxisOf } from '../src/engine/daHome';
 import { cellAxis, cellFam, daPlan } from '../src/ui/dailyPlan';
-import { matrixTierOf } from '../src/ui/todayTech';
+import { matrixTierOf, pianoGatesOf } from '../src/ui/todayTech';
+import { drillStartOf } from '../src/storage/drillStarts';
 
 const DAY = '2026-11-30';
 const view: PathView = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {} as PathView['sections'], freeze: null };
@@ -70,7 +71,9 @@ describe('every block picks only items homed in its area; nothing twice in a ses
         expect(p, `${course} #${i}`).toBeTruthy();
         expect(p!.blocks.reduce((n, b) => n + b.minutes, 0)).toBe(T);
         const tier = matrixTierOf(s, ds, items, {});
-        const cells = new Map<string, MatrixCell>(keyMatrix(fams, tier, items, { day: DAY, instrument: inst, focus: { main, also: [] } }).map((c) => [cellKey(c), c]));
+        // (B3: the same matrix daPlan reads — on the piano gated per sub-area, keyMatrix opts.gates)
+        const gates = pianoGatesOf(s, ds, items, drillStartOf(null, s));
+        const cells = new Map<string, MatrixCell>(keyMatrix(fams, tier, items, { day: DAY, instrument: inst, focus: { main, also: [] }, ...(gates ? { gates } : {}) }).map((c) => [cellKey(c), c]));
         const famBlock = new Map<string, string>();
         const rungBlock = new Map<string, string>();
         for (const b of p!.blocks) {
