@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { families } from '../src/engine/drills/plan';
 import { axisOfFamily } from '../src/engine/axes';
 import { contentTier } from '../src/engine/contentTier';
+import { firstLevelOf, SUB_AREAS } from '../src/engine/subAreas';
+import { KNOWN_EMPTY, stepsOfSub } from '../src/engine/subAreaLevels';
 
 const BEFORE: Record<string, number[]> = {
   technique: [12, 8, 20, 18, 18, 11, 15, 11, 46],
@@ -42,5 +44,28 @@ describe('piano area × level cells after the grade calibration', () => {
     expect(emptied.sort()).toEqual(Object.keys(EMPTIED).sort());
     // the old Level 2 never empties Level 3: the content tiers keep their level (only the speed tables move)
     for (const ax of Object.keys(BEFORE)) if (BEFORE[ax][3] > 0 && !EMPTIED[`${ax}@3`]) expect(now[ax][3], ax).toBeGreaterThan(0);
+  });
+});
+
+// SPEC-PRACTICE-BY-SUBAREA v2 B0 / Q15: every sub-area that gates at level L (in a jazz or a classical focus) has a drill
+// step at L, or its cell is in KNOWN_EMPTY with the reason (an empty cell is not required until content exists). The
+// list is exact both ways: a cell that gains a step must leave it, so the list never hides a filled cell.
+describe('piano sub-area × level cells', () => {
+  it('every gating cell has a step or is a listed known-empty cell', () => {
+    const empty: string[] = [];
+    for (const s of SUB_AREAS) {
+      const firsts = [firstLevelOf(s.id, 'jazz'), firstLevelOf(s.id, 'classical')].filter((x): x is number => x !== null);
+      if (!firsts.length) continue;
+      for (let l = Math.min(...firsts); l <= 8; l++) if (stepsOfSub(s.id, l).length === 0) empty.push(`${s.id}@${l}`);
+    }
+    expect(empty.sort()).toEqual(Object.keys(KNOWN_EMPTY).sort());
+  });
+  it("the calibration's emptied area cells are listed, seen per sub-area", () => {
+    // touch@0 → articulation@0, byear@3 → harmonic@3, time@5 → subdivision@5; harmony@1 is refilled by k-first-10 (block
+    // chords, Harmony · building) and time@3 (k-rhythm-4) is odd meters below their first level L6
+    const perSub: Record<string, string | null> = { 'touch@0': 'articulation@0', 'byear@3': 'harmonic@3', 'time@5': 'subdivision@5', 'harmony@1': null, 'time@3': null };
+    expect(Object.keys(perSub).sort()).toEqual(Object.keys(EMPTIED).sort());
+    for (const cell of Object.values(perSub)) if (cell) expect(KNOWN_EMPTY[cell], cell).toMatch(/CALIBRATION/);
+    expect(stepsOfSub('build', 1)).toContain('k-first-10');
   });
 });

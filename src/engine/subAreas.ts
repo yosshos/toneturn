@@ -1,0 +1,214 @@
+// Piano sub-areas (docs/SPEC-PRACTICE-BY-SUBAREA.md v2 §3.1, §6.1, chunk B0; docs/PIANO-SUBAREAS.md §1, §6 and its
+// appendix; docs/AUDIT-BY-EAR.md §4.1, §6.1 and §7.3 for By ear). Pure data plus lookups, no engine imports, so the key
+// session, the level test and the promotion code can read it later without an import cycle.
+//
+// API:
+//   • `SUB_AREAS` (ordered as SPEC §6), `SUB_AREA[id]`: area, first required level, key kind, whether it gates, names.
+//   • `STEP_SUB[levelId]`: every shown piano drill step → exactly ONE sub-area (807 steps; tests/subAreas.test.ts).
+//   • `subOf(stepOrExerciseId)`: a step's sub-area (a rung `<levelId>#r<t>` reads its level; an `xfer:<family>:<tier>`
+//     record reads its family when the whole family sits in one sub-area); undefined = not a piano drill step.
+//   • `firstLevelOf(sub, focus)`, `gatingSubs(level, focus)`: the sub-areas a promotion to `level` needs.
+// The step lists and the learner's level in a sub-area are in subAreaLevels.ts (they read contentTier and axisRank).
+//
+// No two layers (B0 decision). STEP_SUB is the one step → sub-area table; a step's area is SUB_AREA[sub].area. The live
+// area rank still reads axes.ts (AXES families + LEVEL_HOME, axisOfFamily) and techniqueAreas.ts (techSubOf) until the
+// promotion chunk switches it to sub-areas: switching here would move 125 steps between areas and change every golden.
+// tests/subAreas.test.ts pins the difference step by step (the PIANO-SUBAREAS moves), so the two cannot drift apart:
+// a new step must agree with axisOfFamily or be added to that list on purpose; the promotion chunk deletes the list.
+// The family is a Drills-menu container only: it never decides a sub-area (a step not in STEP_SUB has none).
+
+import type { StyleFocus } from './styleFocus';
+import type { StyleId } from './styles';
+
+/** The ten piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName). */
+export type PianoAreaId = 'technique' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
+
+export type PianoSubId =
+  | 'scales' | 'arpeggios' | 'fingers' | 'hands'
+  | 'dynamics' | 'balance' | 'articulation' | 'pedal'
+  | 'pulse' | 'subdivision' | 'oddmeter'
+  | 'build' | 'connect'
+  | 'comping'
+  | 'lefthand' | 'melodychords'
+  | 'vocabulary' | 'lines'
+  | 'melodic' | 'harmonic' | 'transpose' | 'sing'
+  | 'reading'
+  | 'pieces' | 'memory';
+
+/** SPEC §3.1: key-based (a pass counts per key, promotion needs K(L)); key-free (Touch, Time: the key is not tested);
+ *  fresh (a new item each take: sight-reading, play back, sing); outside (Repertoire: a piece has its own key). */
+export type SubKeyKind = 'key' | 'free' | 'fresh' | 'outside';
+
+export interface SubAreaDef {
+  id: PianoSubId;
+  area: PianoAreaId;
+  /** The first level whose promotion needs it (null: never required). Below it the steps are practice and credit. */
+  first: number | null;
+  /** The first level in a classical style focus, where it differs (comping: CALIBRATION-PIANO-GRADES §8.5, SPEC Q5). */
+  firstClassical?: number;
+  keyKind: SubKeyKind;
+  /** False = credit only at every level, never part of a gate (`sing`, AUDIT-BY-EAR §7.3). */
+  gates: boolean;
+  /** Display name (the area name stays English; the sub-area name is translated). */
+  name: { en: string; he: string };
+}
+
+const S = (id: PianoSubId, area: PianoAreaId, first: number | null, keyKind: SubKeyKind, en: string, he: string, extra: Partial<SubAreaDef> = {}): SubAreaDef => ({ id, area, first, keyKind, gates: first !== null, name: { en, he }, ...extra });
+
+/** Ordered as SPEC-PRACTICE-BY-SUBAREA §6.1 (By topic shows the sub-areas in this order). */
+export const SUB_AREAS: readonly SubAreaDef[] = [
+  S('scales', 'technique', 0, 'key', 'Scales', 'סולמות'),
+  S('arpeggios', 'technique', 0, 'key', 'Arpeggios', 'ארפג׳יו'),
+  S('fingers', 'technique', 0, 'key', 'Fingers', 'אצבעות'),
+  S('hands', 'technique', 1, 'key', 'Hands apart', 'עצמאות ידיים'),
+  S('dynamics', 'touch', 0, 'free', 'Dynamics', 'דינמיקה'),
+  S('balance', 'touch', 1, 'free', 'Balance', 'איזון'),
+  S('articulation', 'touch', 0, 'free', 'Articulation', 'ארטיקולציה'),
+  S('pedal', 'touch', 4, 'free', 'Pedal', 'פדל'),
+  S('pulse', 'time', 0, 'free', 'Pulse', 'דופק'),
+  S('subdivision', 'time', 2, 'free', 'Subdivision', 'חלוקה וסינקופה'),
+  // CALIBRATION-PIANO-GRADES §8.5: 5/4, 5/8, 9/8 at L6, 7/8 at L7 (was L4)
+  S('oddmeter', 'time', 6, 'free', 'Odd meters', 'משקלים אי־זוגיים'),
+  S('build', 'harmony', 0, 'key', 'Building chords', 'בניית אקורדים'),
+  S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים'),
+  // SPEC Q5: L2 in a jazz or pop focus (every non-classical main style), L5 in a classical focus
+  S('comping', 'comping', 2, 'key', 'Comping', 'ליווי', { firstClassical: 5 }),
+  S('lefthand', 'solo', 0, 'key', 'Left hand', 'יד שמאל'),
+  S('melodychords', 'solo', 2, 'key', 'Melody with chords', 'מנגינה עם אקורדים'),
+  S('vocabulary', 'improv', 2, 'key', 'Vocabulary', 'אוצר מילים'),
+  S('lines', 'improv', 0, 'key', 'Lines', 'בניית קווים'),
+  // AUDIT-BY-EAR §4.1 / §6.1 (owner 2026-12-12): melodic L0; harmonic L3 (credit only L0–L2); transpose from L1, the
+  // first level whose key set holds two keys of one mode, source and target both in K_T(L)
+  S('melodic', 'byear', 0, 'fresh', 'Melody by ear', 'מנגינה מהשמיעה'),
+  S('harmonic', 'byear', 3, 'fresh', 'Harmony by ear', 'הרמוניה מהשמיעה'),
+  S('transpose', 'byear', 1, 'key', 'Transposition', 'טרנספוזיציה'),
+  // AUDIT-BY-EAR §7.3: "Sing & play", credit only at every level, never in a gate, outside the By ear area level
+  S('sing', 'byear', null, 'fresh', 'Sing & play', 'לשיר ולנגן'),
+  S('reading', 'reading', 0, 'fresh', 'Sight-reading', 'קריאה מהדף'),
+  S('pieces', 'repertoire', 0, 'outside', 'Pieces', 'יצירות'),
+  // owner 2026-12-11: optional credit L1–L7, required at L8 (a run mode of pieces: no drill steps by design)
+  S('memory', 'repertoire', 8, 'outside', 'From memory', 'מהזיכרון'),
+];
+
+export const SUB_AREA: Readonly<Record<PianoSubId, SubAreaDef>> = Object.fromEntries(SUB_AREAS.map((s) => [s.id, s])) as Record<PianoSubId, SubAreaDef>;
+export const isPianoSub = (x: unknown): x is PianoSubId => typeof x === 'string' && x in SUB_AREA;
+/** The sub-areas of an area, in order. */
+export const subsOfArea = (area: PianoAreaId): PianoSubId[] => SUB_AREAS.filter((s) => s.area === area).map((s) => s.id);
+
+// ------------------------------------------------------------------------------------------------ STEP_SUB
+
+/** Every shown piano step by family: sub-area → step numbers. Generated from the PIANO-SUBAREAS appendix (the §2 rule:
+ *  level override → spec kind → family default), By ear split by content (AUDIT-BY-EAR §5: k-ear-1…4 and -9 and every
+ *  k-phrase step = melodic; k-ear-5/6/7 and -10…16 = harmonic; k-ear-8 = transpose). Families are containers only. */
+const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
+  ['k-first', { fingers: [1, 2, 5, 6], scales: [3, 4], reading: [7, 8], pieces: [9], build: [10], comping: [11] }],
+  ['scales', { scales: range(1, 40) }],
+  ['arpeggios', { arpeggios: range(1, 21) }],
+  ['cadences', { connect: range(1, 16) }],
+  ['fingers', { fingers: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], scales: [7, 8] }],
+  ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16], articulation: [1, 2, 9], balance: [6, 7, 8], reading: [11, 12], pedal: [10] }],
+  ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11] }],
+  ['harris', { lines: [2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29], scales: [1, 25, 26], build: [9, 10], connect: [13] }],
+  ['k-sixdim', { connect: [2, 3, 5, 8, 9, 10, 11, 12], build: [1, 4, 6, 7, 13, 14] }],
+  ['voicings', { connect: [1, 5, 6, 10, 12, 13, 15], build: [2, 3, 4, 7, 8, 9, 16], comping: [11, 14, 17] }],
+  ['k-reharm', { connect: [2, 4, 6, 9, 11, 12, 13, 14, 15, 16, 17, 19, 20, 23, 24], build: [1, 3, 8, 10, 22], comping: [5, 21], lefthand: [7], melodychords: [18] }],
+  ['k-theory', { lines: [1, 4, 6, 7], vocabulary: [8, 9, 10], build: [2, 3], connect: [5] }],
+  ['jazz', { lines: [1, 6, 7], vocabulary: [2, 9, 10], scales: [3, 5], build: [4], melodychords: [8] }],
+  ['k-bebop', { vocabulary: [1, 2, 3, 4, 5, 6, 9, 10], lines: [7, 8, 11] }],
+  ['accomp', { lefthand: range(1, 17), melodychords: [18] }],
+  ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8] }],
+  ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7], oddmeter: [4] }],
+  ['k-vl', { connect: range(1, 8) }],
+  ['k-keys', { connect: range(1, 12) }],
+  ['k-vocab', { lines: [2, 3, 4, 5, 6, 7, 8, 9], pulse: [1, 10] }],
+  ['k-indep', { hands: [4, 5, 6, 8, 11, 13], fingers: [1, 2, 3, 9, 10], balance: [7, 12] }],
+  ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64)], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
+  ['k-phrase', { melodic: range(1, 8) }],
+  ['k-harm', { melodychords: range(1, 13) }],
+  ['k-tune', { comping: [1, 2, 3, 4, 5], lines: [11, 12, 13, 14, 15], connect: [7, 8, 9, 10], melodychords: [6] }],
+  ['k-solo', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13], vocabulary: [9] }],
+  ['k-ctx', { lines: [1, 2, 4, 5, 6, 8, 9, 10], connect: [7, 11, 12], comping: [3, 13] }],
+  ['k-harrisline', { lines: [2, 3, 4, 6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 25, 28, 30, 33, 34, 35], comping: [8, 9] }],
+  ['k-hlfast', { lines: range(1, 4) }],
+  ['k-ctone', { build: [1, 2, 3, 4, 7], connect: [5, 6] }],
+  ['k-mediant', { connect: range(1, 8) }],
+  ['k-organ', { comping: range(1, 11) }],
+  ['k-tpair', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15, 16], connect: [17, 18], melodychords: [10], comping: [12] }],
+  ['k-dimcol', { build: range(1, 7) }],
+  ['k-keylick', { vocabulary: range(1, 20) }],
+  ['k-keyx', { fingers: [1, 2, 4, 6], hands: [3, 5, 7, 8] }],
+  ['k-lh', { lefthand: [...range(1, 10), 17] }],
+  ['k-tex', { melodychords: [...range(1, 10), 12, 13, 14, 15, 16, 17, 19, 20] }],
+  ['k-comp', { comping: [1, 2, 6, 7, 8] }],
+  ['k-impro', { lines: range(1, 7) }],
+  ['k-read', { reading: range(1, 15) }],
+  ['k-pop', { comping: range(1, 6) }],
+  ['k-brazil', { comping: range(1, 14) }],
+  ['k-montuno', { comping: range(1, 20) }],
+  ['k-gospel', { comping: [...range(1, 11), 13, 14], scales: [12] }],
+  ['k-souljazz', { comping: range(1, 7) }],
+  ['k-nola', { lefthand: range(1, 9) }],
+  ['k-odd', { oddmeter: range(1, 7) }],
+  ['k-pedal', { pedal: range(1, 3) }],
+  ['k-classic', { pieces: range(1, 9) }],
+  ['k-gig', { connect: [1, 3, 5, 7, 9, 10, 11, 12], melodychords: [4, 6, 8], lefthand: [2] }],
+  ['k-modes', { scales: range(1, 11) }],
+  ['k-mmhm', { scales: range(1, 26) }],
+  ['k-switch', { scales: range(1, 7) }],
+  ['k-cadlib', { connect: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41], lefthand: [7, 11, 13, 19] }],
+];
+
+function range(a: number, b: number): number[] {
+  return Array.from({ length: b - a + 1 }, (_, i) => a + i);
+}
+
+/** Step → sub-area, one row per shown piano drill step. A step listed twice throws at load (tests catch it too). */
+export const STEP_SUB: Readonly<Record<string, PianoSubId>> = (() => {
+  const out: Record<string, PianoSubId> = {};
+  for (const [fam, bySub] of ROWS)
+    for (const [sub, ns] of Object.entries(bySub) as [PianoSubId, number[]][])
+      for (const n of ns) {
+        const id = `${fam}-${n}`;
+        if (out[id]) throw new Error(`STEP_SUB: ${id} listed twice (${out[id]}, ${sub})`);
+        out[id] = sub;
+      }
+  return out;
+})();
+
+/** The sub-areas a family's steps sit in (a family is a container; it may span several). */
+export const familySubs = (family: string): PianoSubId[] => Object.keys(ROWS.find(([f]) => f === family)?.[1] ?? {}) as PianoSubId[];
+
+/** A step's sub-area. Accepts a level id, a rung exercise `<levelId>#r<t>` or a transfer record `xfer:<family>:<tier>`
+ *  (its family's sub-area when the family sits in one; else undefined, never a guess). */
+export function subOf(id: string): PianoSubId | undefined {
+  if (id.startsWith('xfer:')) {
+    const subs = familySubs(id.slice(5).split(':')[0]);
+    return subs.length === 1 ? subs[0] : undefined;
+  }
+  const r = id.indexOf('#r');
+  return STEP_SUB[r < 0 ? id : id.slice(0, r)];
+}
+
+// ------------------------------------------------------------------------------------------------ gates
+
+/** A style focus, or its main style. Classical = the main style is classical. */
+export type FocusLike = StyleFocus | StyleId | null | undefined;
+const isClassical = (f: FocusLike): boolean => (typeof f === 'string' ? f : f?.main) === 'classical';
+
+/** The first level whose promotion needs the sub-area in this focus (null = never required). */
+export function firstLevelOf(sub: PianoSubId, focus?: FocusLike): number | null {
+  const d = SUB_AREA[sub];
+  if (!d.gates) return null;
+  return isClassical(focus) && d.firstClassical !== undefined ? d.firstClassical : d.first;
+}
+
+/** The sub-areas a promotion to `level` needs (gating, first level ≤ level), in SUB_AREAS order. Comping from L2 (L5 in a
+ *  classical focus), odd meters from L6, transposition from L1, harmonic by ear from L3, memory at L8; `sing` never.
+ *  SPEC Q15 (an empty sub-area × level cell is not required until content exists) is the promotion chunk's filter: it
+ *  knows the non-drill content (passages, variants, improvisation stages, memory runs); subAreaLevels.ts KNOWN_EMPTY. */
+export function gatingSubs(level: number, focus?: FocusLike): PianoSubId[] {
+  return SUB_AREAS.filter((s) => {
+    const f = firstLevelOf(s.id, focus);
+    return f !== null && f <= level;
+  }).map((s) => s.id);
+}

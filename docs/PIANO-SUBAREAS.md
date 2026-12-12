@@ -339,6 +339,15 @@ repertoire:['pieces', 'memory@8']   // optional credit from L1
 - `tests/areaMap.test.ts` family-registry check → a step-registry check: every generated level has a `STEP_SUB` row. `SKILLS-REFERENCE` counts per sub-area.
 - VAR's cap is a parameter; this doc's scenarios are its values. VAR's tier formula needs the fix in §4 before variants can supply anything at L6–L8.
 
+### 6.1 Built: chunk B0 (2026-12-12, SPEC-PRACTICE-BY-SUBAREA v2 §10)
+
+- **Ids** (`src/engine/subAreas.ts`, `SUB_AREAS`): the list above with three changes from the owner's 2026-12-12 decisions. By ear is `melodic` (L0), `harmonic` (L3, credit only below) and `transpose` (**L1**, AUDIT-BY-EAR §6.1; supersedes `playback` / `transpose@5`), plus `sing` (credit only, never gates, AUDIT-BY-EAR §7.3). Solo and Improvisation use `lefthand`, `melodychords` and `vocabulary`. Harmony uses `build` and `connect`. Each sub-area records its area, first required level (comping 2, classical focus 5), key kind (SPEC §3.1) and en / he name.
+- **`STEP_SUB`**: one explicit row for each of the 807 shown steps. It follows this doc's appendix, and By ear is split by content (AUDIT-BY-EAR §5): `k-ear-1…4`, `-9` and all `k-phrase` are melodic; `k-ear-5/6/7`, `-10…16` are harmonic; `k-ear-8` is transpose. A step without a row has no sub-area, and the family default is not applied at run time. Guard: `tests/subAreas.test.ts`.
+- **Levels** are the content tiers as built (`contentTier`). CALIBRATION §8.1 kept them, so SPEC Appendix B's remapped levels are not used.
+- **Empty gating cells**: 45, listed with reasons in `subAreaLevels.ts KNOWN_EMPTY`. `tests/calibCells.test.ts` keeps the list exact both ways (SPEC Q15).
+- **No two layers, the choice.** `STEP_SUB` is the only step → sub-area table, and the area of a step is `SUB_AREA[sub].area`. The live area rank still reads `axes.ts` (`AXES` families + `LEVEL_HOME`) and `techSubOf` until the promotion chunk switches it. Switching in B0 would move 125 steps between areas and change every golden. The 125 steps (this doc's moves, plus `k-switch`, which has no area today) are pinned one by one in `tests/subAreas.test.ts`, so the two maps cannot drift apart. The promotion chunk deletes that list, `LEVEL_HOME` for keys, and the piano rows of `FAM_SUB`.
+- **Helpers**: `subOf`, `gatingSubs(level, focus)`, `firstLevelOf` (`subAreas.ts`); `stepsOfSub(sub, level?)`, `subCore` / `subLevel` (`subAreaLevels.ts`). `subLevel` is `axisRankStageA` run on the sub-area's own exercises and passes, exactly as the Technique sub-areas are ranked today.
+
 ## 7. Owner questions (each with my default)
 
 1. **Variant cap: A, B or C?**
