@@ -996,6 +996,15 @@ function levelIndexOf(fams: FamilyDef[]): Map<string, LevelDef> {
   }
   return m;
 }
+/** perf (keyMatrix warm): is a node in this catalogue (keyLearner's `available`), per catalogue array and node. */
+const IN_CATALOGUE = new WeakMap<FamilyDef[], Map<string, boolean>>();
+function inCatalogue(fams: FamilyDef[], node: string): boolean {
+  let m = IN_CATALOGUE.get(fams);
+  if (!m) IN_CATALOGUE.set(fams, (m = new Map()));
+  let v = m.get(node);
+  if (v === undefined) m.set(node, (v = !node.startsWith('tech:') || levelIndexOf(fams).has(node.slice(5))));
+  return v;
+}
 /** A source level's item ids by key (its pick's specs only): catalogue data, cached once per level and pick. */
 const SRC_IDS = new Map<string, Map<number, string[]>>();
 function srcIdsByKey(l: LevelDef, pick?: string): Map<number, string[]> {
@@ -1028,7 +1037,7 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
     areas: {},
     items,
     ticked: new Set(),
-    available: (n) => !n.startsWith('tech:') || !!levelOf(n),
+    available: (n) => inCatalogue(fams, n),
     memo: opts.stamp ? new Map(m) : m,
     tierOf: () => 0,
     areaOf: () => '',

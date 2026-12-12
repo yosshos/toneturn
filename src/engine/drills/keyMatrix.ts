@@ -19,6 +19,8 @@ import type { StyleFocus, StyleTier } from '../styleFocus';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { localDayOf } from '../localDay';
 import { gatesSig, type SubGates } from '../practice/subGate';
+import { hasEdgesInto } from '../offer/graph';
+import { stamping } from '../offer/gate';
 
 export type MatrixGroup = 'major' | 'minor';
 export type MatrixView = 'weak' | 'key' | 'exercise';
@@ -238,24 +240,63 @@ export function cellDue(ds: { itemId: string; target: number }[], items: Record<
 /** The local day ('YYYY-MM-DD'). */
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/** perf (keyMatrix warm, B3's larger matrix): does a rung's cell need the offer gate at all (rungReady's own fast "no
+ *  edge" path: no explicit edge into it and not a block-K link item)? Pure data, kept per rung. */
+const GATED = new WeakMap<LadderRung, boolean>();
+const needsGate = (r: LadderRung): boolean => {
+  let v = GATED.get(r);
+  if (v === undefined) GATED.set(r, (v = r.block === 'K' || hasEdgesInto(`tech:${r.id}`)));
+  return v;
+};
+
+/** perf (keyMatrix warm): the shape's cells per item id (built once per shape), so a build looks up only the cells
+ *  holding one of the player's items; every other cell has no state (never played: need 0, its minutes fixed). */
+const CELLS_BY_ITEM = new WeakMap<readonly CellShape[], Map<string, number[]>>();
+function touchedCells(shape: readonly CellShape[], items: Record<string, ItemState>): Set<number> {
+  let ix = CELLS_BY_ITEM.get(shape);
+  if (!ix) {
+    ix = new Map();
+    shape.forEach((c, i) => {
+      for (const d of c.drills) {
+        const xs = ix!.get(d.itemId);
+        if (!xs) ix!.set(d.itemId, [i]);
+        else if (xs[xs.length - 1] !== i) xs.push(i);
+      }
+    });
+    CELLS_BY_ITEM.set(shape, ix);
+  }
+  const out = new Set<number>();
+  for (const id in items) for (const i of ix.get(id) ?? []) out.add(i);
+  return out;
+}
+const unplayed = (): MatrixCell['need'] => ({ s: 0, share: 0, last: '' });
+/** An unplayed cell's minutes (its full drills), kept per shape cell. */
+const FRESH_MINUTES = new WeakMap<CellShape, number>();
+
 export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string, ItemState>, opts: { jazz?: boolean; groups?: MatrixGroup[]; /** The local day for the cooldowns (default today). */ day?: string; /** The player's lick pool (vocab.lickPool): block G, language in the key. */ licks?: Lick[]; /** The instrument's ladder (phase 7: guitar and bass; default the piano). */ instrument?: LadderInst; /** SPEC-STYLE-FOCUS: the course's focus — block H's tiers. */ focus?: StyleFocus; /** PM §15.4: the registered selector the verdicts are stamped under (default key.matrix). */ selector?: KeySelector; /** B3: the piano's gate per sub-area (the same gate as the key session, keyIndex openKeyRungs). */ gates?: SubGates } = {}): MatrixCell[] {
   const day = opts.day ?? today();
   const inst = opts.instrument ?? 'piano';
   const memo: PrereqMemo = new Map();
-  return matrixShape(fams, tier, opts).flatMap(({ drills: ds0, src, ...c0 }) => {
+  const shape = matrixShape(fams, tier, opts);
+  const touched = touchedCells(shape, items);
+  const stamps = stamping({});
+  return shape.flatMap((cell, idx) => {
+    const { drills: ds0, src, ...c0 } = cell;
+    const played = touched.has(idx);
     // the key session's prerequisites (keyIndex rungReady): a cadence rung waits for the step before it in the harmony
     // flow (plain ii–V–I first), Harris / HS options for their scales — not offered until then
     let c = c0;
     let drills = ds0;
     // round 17: a due review of a cell the learner has closed is served whatever its edges (proven) — the prerequisites
     // keep holding back only cells that aren't closed (new ones and practice still in progress)
-    const sts0 = statesOf(ds0, items);
-    const need0 = src ? needOf(ds0, items, day, sts0) : null;
+    const sts0 = played ? statesOf(ds0, items) : new Array<undefined>(ds0.length);
+    const need0 = src ? (played ? needOf(ds0, items, day, sts0) : unplayed()) : null;
     // C21: a cell closed on its full drills is never removed by the edges — due, it is an E4 (i) review; not due, it
     // stays a listed, non-offered cell (closed cells sort last and fill no minutes), so the summary counts it every day
     const closed = !!need0 && need0.s === 2;
-    if (src && closed && !!need0!.due && need0!.due <= day) rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo, 'key.matrix', 'due-closed');
-    if (src && !closed) {
+    // (the due-closed call only writes the verdict stamp: skipped when no learner stamps)
+    if (src && closed && stamps && !!need0!.due && need0!.due <= day) rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo, 'key.matrix', 'due-closed');
+    if (src && !closed && (stamps || needsGate(src))) {
       const lvl = rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo, opts.selector ?? 'key.matrix');
       if (!lvl) return [];
       if (lvl !== c0.level) {
@@ -263,6 +304,15 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
         c = { ...c0, level: lvl };
         drills = ds0.filter((d) => keep.has(d.spec)).map((d) => ({ ...d, spec: lvl.specs.indexOf(c0.level.specs[d.spec]) }));
       }
+    }
+    if (!played) {
+      // never played: need 0; the full cell's minutes are fixed (kept), a narrowed one's are counted
+      let minutes = drills === ds0 ? FRESH_MINUTES.get(cell) : undefined;
+      if (minutes === undefined) {
+        minutes = minutesOf(drills, items, new Array<undefined>(drills.length));
+        if (drills === ds0) FRESH_MINUTES.set(cell, minutes);
+      }
+      return [{ ...c, need: need0 ?? unplayed(), minutes }];
     }
     const sts = drills === ds0 ? sts0 : statesOf(drills, items);
     return [{ ...c, need: need0 && drills === ds0 ? need0 : needOf(drills, items, day, sts), minutes: minutesOf(drills, items, sts) }];

@@ -1,7 +1,9 @@
 // 0.151.1 (coordinator): warm keyMatrix on piano with a realistic history must stay fast — Today, the key page and the
 // drill hub all call it. ~300 items (closed and learning, across scales, the harmonised spine, the cadence flow, the
 // Harris scales), the shape cache warm. Target 50 ms; asserted at 60 ms per median (measured 8 / 18 / 22 ms at T4 / T6 / T8
-// on the dev machine after the closed index, against 28 / 47 / 65 ms before).
+// on the dev machine after the closed index, against 28 / 47 / 65 ms before); after B3 grew the T6 matrix 3,552 → 4,464 cells,
+// 2026-12-12: the gate's per-level edge cache, unplayed cells skipped by an item → cell index and the fixed rungs left
+// out of rungReady took the warm medians from 31 / 63 / 69 to 10 / 25 / 27 ms back to back on a ~40 %-loaded machine).
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';

@@ -246,15 +246,16 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
   return v;
 }
 
-/** canOffer's `ok` in mode 'plan' (no stamps): available ∧ tier ≤ ceiling ∧ every edge met (the default chain too). */
-function planOk(item: OfferItem, learner: OfferLearner): boolean {
-  const node = nodeOf(item);
-  if (!learner.available(node)) return false;
+/** canOffer's `ok` in mode 'plan' (no stamps): available ∧ tier ≤ ceiling ∧ every edge met (the default chain too).
+ *  `pre`: the node already found available and its edges (offerSpecs' per-level cache). */
+function planOk(item: OfferItem, learner: OfferLearner, pre?: { node: NodeId; edges: readonly PrereqEdge[] }): boolean {
+  const node = pre?.node ?? nodeOf(item);
+  if (!pre && !learner.available(node)) return false;
   const a = learner.areas[learner.areaOf(item)];
   const ceiling = item.kind === 'lick' && item.own ? Infinity : (a?.ceiling ?? Infinity);
   if (learner.tierOf(item) > ceiling) return false;
   const key = keyOf(item);
-  for (const e of edgesOf(node, ctxOf(item, learner))) if (!metIn(e, learner, key)) return false;
+  for (const e of pre?.edges ?? edgesOf(node, ctxOf(item, learner))) if (!metIn(e, learner, key)) return false;
   const fam = item.kind === 'rung' || item.kind === 'level' ? item.fam : null;
   if (learner.chainOf && fam && familyOrderMode(fam) === 'default-chain') {
     const src = learner.chainOf(item);
@@ -277,12 +278,33 @@ export function offerFilter<T>(xs: readonly T[], toItem: (x: T) => OfferItem, le
 /** Compares two ranks (easier first), for a selector's ties. */
 export const compareRank = (a: OfferRank, b: OfferRank): number => cmpRank(a, b);
 /** The rungReady shape: a level narrowed to its offered options (null when none is offered). */
+/** perf (keyMatrix warm): a level's spec items' edges per row and tag — pure data (edgesInto over the item's context),
+ *  kept per level object (the matrix shape's levels live as long as the shape cache). */
+const SPEC_EDGES = new WeakMap<LevelDef, Map<string, Map<string, PrereqEdge[][]>>>();
+const specItemOf = (base: Omit<Extract<OfferItem, { kind: 'rung' }>, 'option' | 'specIdx' | 'specKind'>, sp: LevelDef['specs'][number], k: number): Extract<OfferItem, { kind: 'rung' }> => ({ ...base, specIdx: k, option: (sp as { option?: number }).option ?? 0, specKind: String((sp as { kind?: string }).kind ?? '') });
 export function offerSpecs(level: LevelDef, base: Omit<Extract<OfferItem, { kind: 'rung' }>, 'option' | 'specIdx' | 'specKind'>, learner: OfferLearner, ctx: OfferCtx): LevelDef | null {
   // perf (keyMatrix warm, B3's larger matrix): a plain plan check without stamps needs only canOffer's `ok` — the same
-  // rule (available, under the ceiling, every edge met, the default chain), without building the verdict per spec
+  // rule (available, under the ceiling, every edge met, the default chain), without building the verdict per spec; the
+  // node (one per level) is checked available once and the specs' edges come from the per-level cache (the path's steps
+  // are caller data: never cached)
   const fast = ctx.mode === 'plan' && !stamping(learner);
+  if (fast && !learner.steps) {
+    const node: NodeId = `tech:${base.levelId}`;
+    if (!learner.available(node)) return null;
+    let byId = SPEC_EDGES.get(level);
+    if (!byId) SPEC_EDGES.set(level, (byId = new Map()));
+    let m = byId.get(base.levelId);
+    if (!m) byId.set(base.levelId, (m = new Map()));
+    // (per level object and node; the row and the tag tell its items apart — no string built on the common path)
+    const mk = base.tag === undefined ? (base.group ?? '') : `${base.group ?? ''}|${base.tag}`;
+    let edges = m.get(mk);
+    if (!edges) m.set(mk, (edges = level.specs.map((sp, k) => edgesOf(node, ctxOf(specItemOf(base, sp, k), learner)))));
+    const es = edges;
+    const specs = level.specs.filter((sp, k) => planOk(specItemOf(base, sp, k), learner, { node, edges: es[k] }));
+    return specs.length === level.specs.length ? level : specs.length ? { ...level, specs } : null;
+  }
   const specs = level.specs.filter((sp, k) => {
-    const item = { ...base, specIdx: k, option: (sp as { option?: number }).option ?? 0, specKind: String((sp as { kind?: string }).kind ?? '') };
+    const item = specItemOf(base, sp, k);
     return fast ? planOk(item, learner) : canOffer(item, learner, ctx).ok;
   });
   return specs.length === level.specs.length ? level : specs.length ? { ...level, specs } : null;
