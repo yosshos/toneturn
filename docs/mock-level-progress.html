@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: level progress in context (2026-12-12)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+button { font: inherit; }
+
+/* ── page chrome (not app UI) */
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar .grp { display: flex; gap: 4px; }
+.bar button { color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.bar button.go { background: #f3eeff; color: #1e1033; border-color: #f3eeff; font-weight: 600; }
+.stage { padding: 18px; }
+.ctx { margin: 0 0 30px; }
+.ctx h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.ctx .why { font-size: 13px; color: #4b3d66; margin: 0 0 12px; max-width: 1100px; line-height: 1.45; }
+.thumbs { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.thumb { cursor: pointer; }
+.thumb .lab { font-size: 12px; color: #4b3d66; margin: 0 0 5px; }
+.thumb .box { overflow: hidden; border-radius: 12px; }
+.thumb:hover .box { outline: 3px solid #6d28d9; outline-offset: 2px; }
+.thumb .sc { transform-origin: 0 0; }
+
+/* viewer (artifact-slideshow) */
+#viewer { position: fixed; inset: 0; background: #17102a; z-index: 50; display: none; flex-direction: column; color: #f3eeff; }
+#viewer.open { display: flex; }
+.vtop { display: flex; align-items: center; gap: 12px; padding: 10px 16px; font-size: 14px; min-height: 40px; }
+.vtop .cnt { font-variant-numeric: tabular-nums; color: #cbbfe6; flex: none; }
+.vtop .tt { font-weight: 600; flex: none; }
+.vtop .nt { color: #cbbfe6; font-size: 13px; line-height: 1.4; flex: 1; min-width: 0; }
+.vbtn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #44365f; background: #2a2040; color: #f3eeff; display: grid; place-items: center; cursor: pointer; flex: none; }
+.vbtn:hover { background: #3a2d58; }
+.vmid { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 0; padding: 0 12px 14px; }
+.vframe { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vframe .sc { transform-origin: center center; flex: none; }
+
+/* ── app tokens: src/studio.css + src/studio-chrome.css (c2), as in mock-practice-by-subarea.html */
+.scr { --bg: #fbf8ff; --card: #ffffff; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --c2-acc: #6d28d9; --c2-acc-ink: #ffffff; --c2-soft: #efe7ff;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; text-align: start; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+bdi { unicode-bidi: isolate; }
+.en { direction: ltr; unicode-bidi: isolate; }
+.nw { white-space: nowrap; }
+
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; }
+.scr[dir='rtl'] .ib.flip svg { transform: scaleX(-1); }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.ttl small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+.body { padding: 4px 14px 12px; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.c2-title { font-size: 24px; font-weight: 500; line-height: 1.15; margin: 6px 4px 10px; }
+.c2-gt { font-size: 13px; font-weight: 500; color: var(--ink-dim); margin: 14px 4px 8px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0 0 10px; }
+.rows { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 12px; margin: 0 0 10px; }
+.r { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); min-height: 44px; box-sizing: border-box; }
+.r:last-child { border-bottom: 0; }
+.r .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.r .t b { font-weight: 500; font-size: 14.5px; line-height: 1.3; }
+.r .t small { color: var(--ink-dim); font-size: 12.5px; }
+.r .n { width: 22px; height: 22px; border-radius: 50%; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+.r .min { font-size: 12.5px; color: var(--ink-dim); flex: none; font-variant-numeric: tabular-nums; }
+.r .sa { direction: ltr; unicode-bidi: isolate; display: inline-block; white-space: nowrap; }
+.plan .r { min-height: 40px; padding: 5px 0; }
+.plan .r .t b { font-size: 14px; }
+.plan .r .t small { font-size: 12px; }
+.c2-chev { margin-inline-start: auto; color: var(--ink-dim); flex: none; }
+.scr[dir='ltr'] .c2-chev { transform: scaleX(-1); }
+.tag { font-size: 11px; font-weight: 600; border-radius: 99px; padding: 1px 7px; white-space: nowrap; border: 1px solid currentColor; color: var(--c2-acc); margin-inline-start: 6px; vertical-align: 1px; }
+.tag.soft { background: var(--c2-soft); border-color: var(--c2-soft); }
+.btn { display: flex; justify-content: center; align-items: center; border-radius: 14px; background: var(--c2-acc); color: #fff; font-size: 16px; font-weight: 500; padding: 12px; min-height: 48px; box-sizing: border-box; }
+.btn.alt { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.btns { display: flex; gap: 8px; margin-top: auto; }
+.btns .btn { flex: 1; }
+.c2-tabs { display: flex; background: var(--c2-soft); border-radius: 12px; padding: 4px; gap: 4px; margin: 2px 0 10px; }
+.c2-tabs span { flex: 1; text-align: center; border-radius: 9px; padding: 7px; font-size: 14.5px; font-weight: 500; color: var(--ink-dim); }
+.c2-tabs span.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.nav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--card); flex: none; }
+.nav div { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; font-size: 12px; color: var(--ink-dim); }
+.nav div.on { color: var(--c2-acc); font-weight: 700; }
+
+/* ── the level bar (the new component) */
+.lv-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 8px; min-width: 0; }
+.lv-h .an { font-size: 15.5px; font-weight: 600; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.lv-h .lvl { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
+.lv-h .end { margin-inline-start: auto; font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.segs { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.seg { display: flex; flex-direction: column; gap: 4px; }
+.ba .seg { min-width: 0; }
+.c.fix { flex: 0 0 6px; }
+.seg.br { flex-basis: 100% !important; height: 0; padding: 0; margin: -4px 0 0; }
+.cells { display: flex; gap: 1.5px; height: 14px; position: relative; }
+.segs.has-now .cells { margin-top: 6px; }
+.c { flex: 1 1 0; min-width: 3px; border-radius: 2.5px; position: relative; box-sizing: border-box; }
+.c.s-r { background: var(--c2-acc); }
+.c.s-l { background: var(--card); box-shadow: inset 0 0 0 1.4px var(--c2-acc); }
+.c.s-f { background: linear-gradient(to top, var(--c2-acc) 50%, var(--card) 50%); box-shadow: inset 0 0 0 1.4px var(--c2-acc); }
+.c.now::before { content: ''; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); border: 3.5px solid transparent; border-top: 4.5px solid var(--ink); border-bottom: 0; }
+.seg .sl { font-size: 11.5px; color: var(--ink-dim); white-space: nowrap; line-height: 1.2; }
+.seg.cur .sl { color: var(--c2-acc); font-weight: 600; }
+.seg.cur .cells { outline: 1.5px solid var(--c2-acc); outline-offset: 2px; border-radius: 3px; }
+.seg.thr { border-inline-start: 1.5px dashed var(--ink-dim); padding-inline-start: 6px; }
+.gap { margin: 8px 0 0; font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
+.gap b { color: var(--ink); font-weight: 600; }
+.gap a { color: var(--c2-acc); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.gap .dim { color: var(--ink-dim); }
+.lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-soft); margin: 8px 0 0; }
+.lg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.lg span.u { white-space: normal; color: var(--ink-dim); }
+.lg .c { display: inline-block; width: 7px; height: 12px; flex: none; }
+.lg .tri { width: 0; height: 0; border: 3.5px solid transparent; border-top: 4.5px solid var(--ink); border-bottom: 0; }
+.course { font-size: 12.5px; color: var(--ink-dim); margin: 8px 0 0; display: flex; gap: 6px; align-items: center; }
+.course b { color: var(--ink-soft); font-weight: 600; }
+.course .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c2-acc); flex: none; }
+/* compact rows: "By area" */
+.ba { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+.ba + .ba { border-top: 1px solid var(--line); }
+.ba .nm { width: 126px; flex: none; display: flex; flex-direction: column; line-height: 1.2; }
+.ba .nm b { font-size: 13px; font-weight: 600; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.ba .nm small { font-size: 11.5px; color: var(--ink-dim); white-space: nowrap; }
+.ba .segs { flex: 1; min-width: 0; padding: 7px 0; flex-wrap: nowrap; gap: 4px; }
+.ba .cells { height: 10px; }
+.ba .seg { flex: 1 1 0; }
+.ba .left { width: 60px; flex: none; text-align: end; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ba.top1 .nm b { color: var(--c2-acc); }
+.disc { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 10px; font-size: 14px; }
+.disc b { font-weight: 500; }
+.disc small { color: var(--ink-dim); font-size: 12.5px; }
+.disc .chv { margin-inline-start: auto; color: var(--ink-dim); display: grid; }
+.stats { display: flex; gap: 8px; margin: 0 0 10px; }
+.stats div { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px; min-width: 0; }
+.stats b { display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats small { display: block; font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
+.adv { font-size: 15px; font-weight: 500; margin: 2px 2px 10px; line-height: 1.4; }
+.adv a { color: var(--c2-acc); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.adv small { display: block; font-size: 12.5px; color: var(--ink-dim); font-weight: 400; margin-top: 2px; }
+.pace { font-size: 13px; color: var(--ink-soft); margin: 8px 0 0; line-height: 1.4; }
+.pace small { display: block; color: var(--ink-dim); font-size: 12px; }
+.pr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pr:last-child { border-bottom: 0; }
+.pr .lv-h { margin-bottom: 6px; align-items: center; }
+.pr .gap { margin-top: 5px; font-size: 12.5px; }
+.spark { display: block; flex: none; }
+.pc { display: flex; flex-direction: column; gap: 6px; }
+.piece .mk { width: 9px; height: 14px; border-radius: 2.5px; flex: none; box-sizing: border-box; }
+.piece .mk.s-r { background: var(--c2-acc); }
+.piece .mk.s-l { box-shadow: inset 0 0 0 1.4px var(--c2-acc); }
+.big { font-size: 22px; font-weight: 600; line-height: 1.2; margin: 0 0 8px; }
+.big small { font-size: 13px; color: var(--ink-dim); font-weight: 400; margin-inline-start: 6px; }
+.hl { color: var(--ink-soft); font-size: 13px; margin: 0 0 4px; }
+
+/* desktop */
+.side { width: 220px; flex: none; background: var(--card); border-inline-end: 1px solid var(--line); padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; }
+.side .brand { font-weight: 600; font-size: 15px; margin: 0 6px 14px; }
+.side .it { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; color: var(--ink-soft); font-size: 14.5px; }
+.side .it.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.side .it svg { color: var(--ink-dim); }
+.side .it.on svg { color: var(--c2-acc); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 18px 26px; box-sizing: border-box; overflow: hidden; }
+.main .c2-title { margin-top: 0; }
+.cols2 { display: grid; gap: 20px; flex: 1; min-height: 0; }
+.cols2 > div { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.tree .grp { padding-top: 8px; }
+.tree .a { font-size: 12.5px; font-weight: 500; color: var(--ink-dim); margin: 0 4px 3px; direction: ltr; unicode-bidi: isolate; }
+.scr[dir='rtl'] .tree .a { text-align: right; }
+.tree .s { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 9px; font-size: 14px; }
+.tree .s.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.tree .s small { margin-inline-start: auto; color: var(--ink-dim); font-size: 12px; white-space: nowrap; }
+.tree .s.on small { color: var(--c2-acc); }
+.tree .cols { columns: 2; column-gap: 14px; }
+.tree .grp { break-inside: avoid; }
+.dpr { display: grid; grid-template-columns: 124px minmax(0, 1fr) 96px; gap: 14px; align-items: start; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.dpr:last-child { border-bottom: 0; }
+.dpr .nm b { display: block; font-size: 14.5px; font-weight: 600; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.scr[dir='rtl'] .dpr .nm b { text-align: right; }
+.dpr .nm small { font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
+.dpr .gap { margin-top: 4px; font-size: 12.5px; }
+.dpr .spark { margin-top: 2px; }
+.sheet { max-width: 620px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="bar"><b>Level progress in context: mockup</b><span>owner requests 2026-12-12 · sample piano learner, jazz focus</span><span class="sp"></span>
+  <span class="grp" id="fLang"><button data-v="both">Both</button><button data-v="he">עברית</button><button data-v="en">English</button></span>
+  <span class="grp" id="fDev"><button data-v="both">Both</button><button data-v="phone">Phone 390</button><button data-v="desk">Desktop 1280</button></span>
+  <button class="go" id="present">Present</button></div>
+<div class="stage" id="stage"></div>
+<div id="viewer"><div class="vtop"><span class="cnt" id="vc"></span><span class="tt" id="vt"></span><span class="nt" id="vn"></span><button class="vbtn" id="vx" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="vmid"><button class="vbtn" id="vp" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="vframe" id="vf"></div><button class="vbtn" id="vnx" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+<script>
+// ───────────────────────────────── language
+let he = false;
+const T = (en, h) => (he ? h : en);
+const N = (x) => (he ? `<bdi>${x}</bdi>` : `${x}`);
+const LV = (n) => (he ? `דרגה <bdi>${n}</bdi>` : `Level ${n}`);
+const A = (name) => `<bdi class="en" dir="ltr">${name}</bdi>`;
+const K = (k) => `<bdi dir="ltr" class="nw">${k}</bdi>`;
+const KS = (ks) => `<bdi dir="ltr" class="nw">${ks.join(', ')}</bdi>`;
+
+// ───────────────────────────────── icons (from mock-practice-by-subarea.html)
+const ICON = {
+  rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><circle cx="10.5" cy="16.5" r="1.8" fill="currentColor"/><path d="M12.3 16.5V10l3 1"/>',
+  drills: '<circle cx="4.5" cy="19" r="2" fill="currentColor"/><circle cx="9.5" cy="14.7" r="2" fill="currentColor"/><circle cx="14.5" cy="10.4" r="2" fill="currentColor"/><circle cx="19.5" cy="6" r="2" fill="currentColor"/><path d="M3 22h18"/>',
+  games: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
+  today: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  chev: '<path d="M15 6l-6 6 6 6"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  up: '<path d="M6 15l6-6 6 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  encore: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M17.8 3v3.8H14"/><circle cx="10.8" cy="15" r="1.9" fill="currentColor"/><path d="M12.7 15V8.8"/>',
+  metronome: '<path d="M9 3h6l3 18H6z"/><path d="M12 16l5-9M8.5 16h7"/>',
+};
+const svg = (k, s = 24, cls = '') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const backI = () => `<span class="ib flip">${svg('back', 18)}</span>`;
+
+// ───────────────────────────────── the sample learner (subAreas.ts names, SPEC-PRACTICE-BY-SUBAREA §4.2 key sets)
+const MAJ = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F'];
+const MIN = ['Am', 'Em', 'Bm', 'F♯m', 'C♯m', 'G♯m', 'E♭m', 'B♭m', 'Fm', 'Cm', 'Gm', 'Dm'];
+const ord = (set) => [...MAJ, ...MIN].filter((k) => set.includes(k));
+const KT = [...MAJ, ...MIN];                                                       // K_T(5): all 12 + 12
+const KH5 = ord(['C', 'G', 'F', 'D', 'A', 'B♭', 'E♭', 'B', 'F♯', 'A♭', 'Dm', 'Am', 'Em', 'Gm', 'Bm', 'Cm', 'F♯m', 'Fm']); // 10 + 8
+const KH4 = ord(['C', 'G', 'F', 'D', 'A', 'B♭', 'E♭', 'Dm', 'Am', 'Em', 'Gm', 'Bm', 'Cm']);                             // 7 + 6
+const KI4 = ord(['C', 'G', 'F', 'D', 'A', 'Dm', 'Am', 'Em', 'Gm', 'Bm']);                                               // 5 + 5
+const KI3 = ord(['C', 'F', 'G']);                                                                                       // 3 + 0
+const KT4 = ord(['C', 'G', 'F', 'D', 'A', 'B♭', 'E♭', 'B', 'F♯', 'A♭', 'Dm', 'Am', 'Em', 'Gm', 'Bm', 'Cm', 'F♯m', 'Fm']); // 10 + 8
+const SUBN = { scales: ['scales', 'סולמות'], arpeggios: ['arpeggios', 'ארפג׳יו'], fingers: ['fingers', 'אצבעות'], hands: ['hands apart', 'עצמאות ידיים'],
+  dynamics: ['dynamics', 'דינמיקה'], balance: ['balance', 'איזון'], articulation: ['articulation', 'ארטיקולציה'], pedal: ['pedal', 'פדל'],
+  pulse: ['pulse', 'דופק'], subdivision: ['subdivision', 'חלוקה וסינקופה'], build: ['building chords', 'בניית אקורדים'], connect: ['connecting chords', 'חיבור אקורדים'],
+  comping: ['comping', 'ליווי'], lefthand: ['left hand', 'יד שמאל'], melodychords: ['melody with chords', 'מנגינה עם אקורדים'], vocabulary: ['vocabulary', 'אוצר מילים'], lines: ['lines', 'בניית קווים'],
+  melodic: ['melody by ear', 'מנגינה מהשמיעה'], harmonic: ['harmony by ear', 'הרמוניה מהשמיעה'], transpose: ['transposition', 'טרנספוזיציה'], reading: ['sight-reading', 'קריאה מהדף'], pieces: ['pieces', 'יצירות'] };
+const SN = (id) => T(SUBN[id][0], SUBN[id][1]);
+const SNcap = (id) => { const s = SN(id); return he ? s : s[0].toUpperCase() + s.slice(1); };
+
+// one cell per key (or one per key-free sub-area, one per piece); r = ready, l = left, f = fading; now = closed this session
+function S(id, keys, left = [], fading = [], now = []) {
+  const ks = keys || ['·'];
+  return { id, cells: ks.map((k) => ({ k, s: left.includes(k) ? 'l' : fading.includes(k) ? 'f' : 'r', now: now.includes(k) })) };
+}
+const free = (id, s) => ({ id, cells: [{ k: '·', s }] });
+// fresh sub-areas (sight-reading, by ear): one cell per fresh item the level asks for (sample: 3)
+const fresh = (id, ss) => ({ id, cells: ss.map((s, i) => ({ k: `#${i + 1}`, s })) });
+function learner(o = {}) {
+  const F = o.f; // after the By key session in F major
+  return [
+    { id: 'technique', name: 'Technique', lvl: 4, subs: [S('scales', KT, ['D♭'], ['B♭m']), S('arpeggios', KT, o.arp ? ['E♭m'] : ['G♯m', 'E♭m'], [], o.arp ? ['G♯m'] : []), S('fingers', KT, [], ['F♯']), S('hands', KT, F ? ['C♯m'] : ['F', 'C♯m'], [], F ? ['F'] : [])] },
+    { id: 'touch', name: 'Touch', lvl: 4, subs: [free('dynamics', 'r'), free('balance', 'r'), free('articulation', 'f'), free('pedal', 'l')] },
+    { id: 'time', name: 'Time', lvl: 4, subs: [free('pulse', 'r'), free('subdivision', 'l')] },
+    { id: 'harmony', name: 'Harmony', lvl: 4, subs: [S('build', KH5, ['F♯', 'A♭', 'F♯m', 'Fm']), S('connect', KH5, F ? ['B', 'F♯', 'A♭', 'F♯m', 'Fm'] : ['B', 'F♯', 'A♭', 'F', 'F♯m', 'Fm'], ['E♭'], F ? ['F'] : [])] },
+    { id: 'comping', name: 'Comping', lvl: 3, subs: [S('comping', KI4, F ? ['D', 'Bm', 'Gm'] : ['F', 'D', 'Bm', 'Gm'], ['A'], F ? ['F'] : [])] },
+    { id: 'solo', name: 'Solo piano', lvl: 3, subs: [S('lefthand', KH4, F ? ['E♭', 'Cm'] : ['F', 'E♭', 'Cm'], [], F ? ['F'] : []), S('melodychords', KH4, ['B♭', 'E♭', 'F', 'Bm', 'Cm', 'Gm'])] },
+    { id: 'improv', name: 'Improvisation', lvl: 2, subs: [S('vocabulary', KI3, F ? [] : ['F'], [], F ? ['F'] : []), S('lines', KI3, F ? [] : ['F'], ['G'], F ? ['F'] : [])] },
+    { id: 'byear', name: 'By ear', lvl: 3, subs: [fresh('melodic', ['r', 'r', 'r']), fresh('harmonic', ['r', 'l', 'l']), S('transpose', KT4, ['A♭', 'F', 'F♯m', 'Fm'])] },
+    { id: 'reading', name: 'Sight-reading', lvl: 3, subs: [fresh('reading', ['r', 'l', 'l'])] },
+    { id: 'repertoire', name: 'Repertoire', lvl: 3, subs: [{ id: 'pieces', cells: [{ k: 'BWV 939', s: 'r' }, { k: 'Op. 68/10', s: 'r' }, { k: 'Arabesque', s: 'l' }, { k: 'Sonatina', s: 'l' }] }] },
+  ];
+}
+const remaining = (a) => a.subs.reduce((t, s) => t + s.cells.filter((c) => c.s !== 'r').length, 0);
+const nowCount = (a) => a.subs.reduce((t, s) => t + s.cells.filter((c) => c.now).length, 0);
+const COURSE_LVL = 3;
+// per area, level over sessions (x = session number, 58 = now); SPEC sessions-not-days
+const HIST = { technique: [[0, 2], [9, 3], [31, 4]], touch: [[0, 2], [14, 3], [40, 4]], time: [[0, 3], [22, 4]], harmony: [[0, 2], [12, 3], [44, 4]], comping: [[0, 1], [6, 2], [38, 3]], solo: [[0, 2], [27, 3]], improv: [[0, 1], [30, 2]], byear: [[0, 2], [25, 3]], reading: [[0, 2], [19, 3]], repertoire: [[0, 2], [35, 3]] };
+
+// ───────────────────────────────── the bar
+// opts: cur = highlighted sub-area id, lines = 1|2 (2 = break after half the segments), labels, compact
+function segsHTML(a, opts = {}) {
+  const subs = a.subs;
+  const hasNow = subs.some((s) => s.cells.some((c) => c.now));
+  const order = { r: 0, f: 1, l: 2 };
+  let out = '';
+  subs.forEach((s, i) => {
+    if (opts.lines === 2 && i === Math.ceil(subs.length / 2)) out += '<div class="seg br"></div>';
+    // ready first, then fading, then left: each segment reads as its own progress bar; this session's closes sit at the end of the ready run
+    const cells = [...s.cells].sort((x, y) => order[x.s] - order[y.s] || (x.now - y.now));
+    const grow = opts.equal ? 1 : Math.max(cells.length, 3);
+    let inner;
+    if (opts.merge && cells.length > 6) {
+      // compact rows: the ready keys merge into one solid run (its length still counts keys); each key not ready stays its own cell
+      const run = cells.filter((c) => c.s === 'r' && !c.now).length;
+      inner = (run ? `<i class="c s-r" style="flex:${run} 1 0"></i>` : '') + cells.filter((c) => c.s !== 'r' || c.now).map((c) => `<i class="c fix s-${c.s}${c.now ? ' now' : ''}"></i>`).join('');
+    } else inner = cells.map((c) => `<i class="c s-${c.s}${c.now ? ' now' : ''}"></i>`).join('');
+    out += `<div class="seg${opts.cur === s.id ? ' cur' : ''}" style="flex:${grow} 1 0"><div class="cells">${inner}</div>${opts.labels === false ? '' : `<span class="sl">${SNcap(s.id)}</span>`}</div>`;
+  });
+  return `<div class="segs${hasNow ? ' has-now' : ''}">${out}</div>`;
+}
+// the course bar: one segment per area, one cell per required sub-area for the next course level
+function courseSegs(areas, opts = {}) {
+  const next = COURSE_LVL + 1;
+  // an area two levels below needs its next level first: every cell is still "left"
+  const list = areas.map((a) => ({ a, there: a.lvl >= next, cells: a.subs.map((s) => (a.lvl >= next ? 'r' : a.lvl < next - 1 ? 'l' : s.cells.every((c) => c.s === 'r') ? 'r' : s.cells.some((c) => c.s === 'l') ? 'l' : 'f')) }));
+  list.sort((x, y) => (y.there - x.there) || (x.cells.filter((c) => c !== 'r').length - y.cells.filter((c) => c !== 'r').length) || (x.a.lvl < next - 1) - (y.a.lvl < next - 1) || remaining(x.a) - remaining(y.a));
+  // two even lines of five areas on every device (a lone segment on a wrapped line would stretch across it)
+  return `<div class="segs">${list.map((x, i) => `${i === 5 ? '<div class="seg br"></div>' : ''}<div class="seg${i === 6 ? ' thr' : ''}" style="flex:${Math.max(x.cells.length, 2)} 1 auto"><div class="cells">${x.cells.map((c) => `<i class="c s-${c}"></i>`).join('')}</div><span class="sl"><bdi class="en">${x.a.name}</bdi></span></div>`).join('')}</div>`;
+}
+function legend(o = {}) {
+  const it = [['r', T('ready', 'מוכן')], ['l', T('left', 'נשאר')], ['f', T('fading', 'דוהה')]].map(([c, t]) => `<span><i class="c s-${c}"></i>${t}</span>`).join('');
+  const now = o.now ? `<span><i class="tri"></i>${T('closed this session', 'נסגר בסשן הזה')}</span>` : '';
+  const unit = o.unit === false ? '' : `<span class="u">${o.unit || T('block = sub-area, cell = key', 'בלוק = תת־תחום, משבצת = סולם')}</span>`;
+  return `<div class="lg">${it}${now}${unit}</div>`;
+}
+const toNext = (a) => `${LV(a.lvl)} · ${T('to', 'לקראת')} ${LV(a.lvl + 1)}`;
+const lvHead = (a, end = '') => `<div class="lv-h"><span class="an">${a.name}</span><span class="lvl">${toNext(a)}</span>${end ? `<span class="end">${end}</span>` : ''}</div>`;
+const leftCount = (n) => (n === 1 ? T('1 left', 'נשאר <bdi>1</bdi>') : T(`${n} left`, `נשארו <bdi>${n}</bdi>`));
+const courseLine = (areas) => { const there = areas.filter((a) => a.lvl >= COURSE_LVL + 1).length; return `<div class="course"><span class="dot"></span><span>${T('Piano course', 'קורס פסנתר')} · <b>${LV(COURSE_LVL)}</b> · ${T(`${there} of 6 areas for Level ${COURSE_LVL + 1}`, `<bdi>${there}</bdi> מתוך <bdi>6</bdi> תחומים לדרגה <bdi>${COURSE_LVL + 1}</bdi>`)}</span></div>`; };
+
+// mini step chart: level over sessions, LTR like every chart (SPEC-REDESIGN §9)
+function spark(id, lvl, w = 96, h = 30) {
+  const pts = HIST[id], X = 58, Y0 = 0, Y1 = 5, px = (x) => 2 + (x / X) * (w - 8), py = (y) => h - 3 - ((y - Y0) / (Y1 - Y0)) * (h - 7);
+  let d = `M${px(pts[0][0])},${py(pts[0][1])}`;
+  for (let i = 1; i < pts.length; i++) d += ` H${px(pts[i][0])} V${py(pts[i][1])}`;
+  d += ` H${px(X)}`;
+  const ny = py(lvl + 1);
+  return `<svg class="spark" dir="ltr" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="2" x2="${w - 2}" y1="${ny}" y2="${ny}" stroke="#a99bc2" stroke-width="1" stroke-dasharray="2 3"/><path d="${d}" fill="none" stroke="#66597d" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${px(X)}" cy="${py(lvl)}" r="2.6" fill="#6d28d9"/></svg>`;
+}
+
+// gap lines (one short line, closest gaps first, each a link)
+const L_ = (t) => `<a>${t}</a>`;
+const GAP = {
+  technique: (cur) => { const arp = L_(`${SN('arpeggios')} ${KS(['G♯m', 'E♭m'])}`), hands = L_(`${SN('hands')} ${KS(['F', 'C♯m'])}`); return `<b>${T('Left:', 'נשאר:')}</b> ${cur === 'arpeggios' ? arp + ' · ' + hands : hands + ' · ' + arp} · ${L_(T('+3', `ועוד <bdi>3</bdi>`))}`; },
+  technique_after_arp: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(`${SN('arpeggios')} ${K('E♭m')}`)} · ${L_(`${SN('hands')} ${KS(['F', 'C♯m'])}`)} · ${L_(T('+3', `ועוד <bdi>3</bdi>`))}`,
+  technique_after_f: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(`${SN('arpeggios')} ${KS(['G♯m', 'E♭m'])}`)} · ${L_(`${SN('hands')} ${K('C♯m')}`)} · ${L_(T('+3', `ועוד <bdi>3</bdi>`))}`,
+  touch: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(SN('pedal'))} · ${T('one take keeps', 'ניסיון אחד שומר על')} ${L_(SN('articulation'))}`,
+  time: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(SN('subdivision'))}`,
+  harmony: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(`${SN('build')} ${KS(['F♯', 'A♭'])}`)} · ${L_(`${SN('connect')} ${KS(['B', 'F'])}`)} · ${L_(T('+7', `ועוד <bdi>7</bdi>`))}`,
+  comping: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(`${SN('comping')} ${KS(['F', 'D', 'Bm', 'Gm'])}`)} · ${T('one take in ', 'ניסיון אחד ב־')}${L_(K('A'))}`,
+  solo: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(`${SN('lefthand')} ${KS(['F', 'E♭', 'Cm'])}`)} · ${L_(T('+6 in melody with chords', `עוד <bdi>6</bdi> במנגינה עם אקורדים`))}`,
+  improv: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(`${SN('vocabulary')} ${K('F')}`)} · ${L_(`${SN('lines')} ${K('F')}`)} · ${T('one take in ', 'ניסיון אחד ב־')}${L_(K('G'))}`,
+  byear: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(`${SN('transpose')} ${KS(['A♭', 'F', 'F♯m', 'Fm'])}`)} · ${L_(T('2 more harmony by ear', 'עוד <bdi>2</bdi> בהרמוניה מהשמיעה'))}`,
+  reading: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(T('2 more fresh passages', 'עוד <bdi>2</bdi> קטעים חדשים'))}`,
+  repertoire: () => `<b>${T('Left:', 'נשאר:')}</b> ${L_(T('Arabesque', 'ערבסקה'))} ${T('(almost)', '(כמעט)')} · ${L_(T('Sonatina in G', 'סונטינה בסול'))}`,
+};
+
+// ───────────────────────────────── shared bits
+const nav = (on) => `<div class="nav">${[['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['progress', 'Progress', 'התקדמות'], ['me', 'Me', 'אני']].map(([k, e, h]) => `<div class="${k === on ? 'on' : ''}">${svg(k, 22)}<span>${T(e, h)}</span></div>`).join('')}</div>`;
+function side(on) {
+  const it = [['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['drills', 'Drills', 'תרגילים'], ['rep', 'Repertoire', 'רפרטואר'], ['games', 'Games', 'משחקים'], ['progress', 'Progress', 'התקדמות'], ['me', 'Me', 'אני']];
+  return `<div class="side"><div class="brand"><bdi class="en">The 7th Sense</bdi></div>${it.map(([k, e, h]) => `<div class="it${k === on ? ' on' : ''}">${svg(k, 20)}<span>${T(e, h)}</span></div>`).join('')}<div class="c2-gt" style="margin-top:16px">${T('Tools', 'כלים')}</div><div class="it">${svg('encore', 20)}<span>${T('Encore', 'הדרן')}</span></div><div class="it">${svg('metronome', 20)}<span>${T('Metronome', 'מטרונום')}</span></div></div>`;
+}
+const AREA = (areas, id) => areas.find((a) => a.id === id);
+
+// ───────────────────────────────── 1 · Drills › By topic › Technique · arpeggios (entry)
+const ARP_ROWS = [
+  ['Triads, hands together, 2 octaves', 'משולשים, שתי ידיים, 2 אוקטבות', 'L5', '23 / 24'],
+  ['Dominant 7th arpeggios', 'ארפג׳יו של ספטאקורד דומיננטי', 'L5', '24 / 24'],
+  ['Diminished 7th arpeggios', 'ארפג׳יו של ספטאקורד מוקטן', 'L5', '22 / 24'],
+  ['Triads, contrary motion', 'משולשים, תנועה נגדית', 'L6', ''],
+];
+function arpRows() {
+  return `<div class="rows">${ARP_ROWS.map(([e, h, l, k], i) => `<div class="r"><span class="t"><b>${T(e, h)}${i === 2 ? `<span class="tag soft">${T('Next', 'הבא')}</span>` : ''}</b><small>${LV(l.slice(1))}${k ? ` · ${T(`${k.split(' / ')[0]} of 24 keys ready`, `<bdi>${k.split(' / ')[0]}</bdi> מתוך <bdi>24</bdi> סולמות מוכנים`)}` :` · ${T('above your level', 'מעל הדרגה שלך')}`}</small></span>${svg('chev', 16, 'c2-chev')}</div>`).join('')}</div>`;
+}
+function drillsCard(areas, desk) {
+  const a = AREA(areas, 'technique');
+  return `<div class="card">${lvHead(a, leftCount(remaining(a)))}${segsHTML(a, { cur: 'arpeggios', lines: desk ? 1 : 2 })}<p class="gap">${GAP.technique('arpeggios')}</p>${legend()}${courseLine(areas)}</div>`;
+}
+function p_drills() {
+  const ar = learner();
+  return `<div class="top">${backI()}<div class="ttl"><h2>${A('Technique')} · ${SN('arpeggios')}</h2><small>${T('Drills · By topic', 'תרגילים · לפי נושא')}</small></div></div><div class="body">${drillsCard(ar, false)}<div class="c2-gt">${T('Exercises', 'תרגילים')}</div>${arpRows()}<div class="btn" style="margin-top:auto">${T('Practise arpeggios', 'לתרגל ארפג׳יו')}</div></div>`;
+}
+function d_drills() {
+  const ar = learner();
+  const TREE = [['Technique', [['scales', 4], ['arpeggios', 4], ['fingers', 4], ['hands', 4]]], ['Touch', [['dynamics', 4], ['balance', 4], ['articulation', 4], ['pedal', 4]]], ['Time', [['pulse', 4], ['subdivision', 4]]], ['Harmony', [['build', 4], ['connect', 4]]], ['Comping', [['comping', 3]]], ['Solo piano', [['lefthand', 3], ['melodychords', 3]]], ['Improvisation', [['vocabulary', 2], ['lines', 2]]], ['By ear', [['melodic', 3], ['harmonic', 3], ['transpose', 3]]], ['Sight-reading', [['reading', 3]]]];
+  const tree = `<div class="tree"><div class="cols">${TREE.map(([a, subs]) => `<div class="grp"><div class="a">${a}</div>${subs.map(([s, l]) => `<div class="s${s === 'arpeggios' ? ' on' : ''}"><span>${SNcap(s)}</span><small>${LV(l)}</small></div>`).join('')}</div>`).join('')}</div></div>`;
+  return `${side('drills')}<div class="main"><div class="c2-title">${T('Drills', 'תרגילים')}</div><div class="c2-tabs" style="max-width:420px"><span>${T('By key', 'לפי סולם')}</span><span class="on">${T('By topic', 'לפי נושא')}</span></div><div class="cols2" style="grid-template-columns:360px 1fr"><div>${tree}</div><div><div style="font-size:18px;font-weight:500;margin:2px 4px 10px">${A('Technique')} · ${SN('arpeggios')}</div>${drillsCard(ar, true)}<div class="c2-gt">${T('Exercises', 'תרגילים')}</div>${arpRows()}<div class="btn" style="max-width:260px">${T('Practise arpeggios', 'לתרגל ארפג׳יו')}</div></div></div></div>`;
+}
+
+// ───────────────────────────────── 2 · Piece coach entry (Repertoire)
+const PIECES = [
+  { en: 'Arabesque, Op. 100 No. 2', he: 'ערבסקה, אופ׳ 100 מס׳ 2', by: 'Burgmüller', s: 'l', st: ['1 clean run at ♩ 132 left', 'נשארה ריצה נקייה אחת ב־<bdi dir="ltr">♩ 132</bdi>'], almost: true },
+  { en: 'Sonatina in G, Op. 36 No. 2, 1st mvt', he: 'סונטינה בסול, אופ׳ 36 מס׳ 2, פרק 1', by: 'Clementi', s: 'l', st: ['Bars 17–32 still below tempo', 'תיבות <bdi dir="ltr">17–32</bdi> עוד מתחת לטמפו'] },
+  { en: 'Little Prelude in C, BWV 939', he: 'פרלוד קטן בדו, <bdi dir="ltr">BWV 939</bdi>', by: 'J. S. Bach', s: 'r', st: ['Passed for Level 4', 'עבר לדרגה <bdi>4</bdi>'] },
+  { en: 'The Happy Farmer, Op. 68 No. 10', he: 'האיכר העליז, אופ׳ 68 מס׳ 10', by: 'Schumann', s: 'r', st: ['Passed for Level 4', 'עבר לדרגה <bdi>4</bdi>'] },
+];
+function repCard(areas) {
+  const a = AREA(areas, 'repertoire');
+  return `<div class="card">${lvHead(a)}<div class="big">${T('2 more pieces for Level 4', 'עוד <bdi>2</bdi> יצירות לדרגה <bdi>4</bdi>')}</div>${segsHTML(a, { labels: false })}<p class="gap">${GAP.repertoire()}</p>${legend({ unit: T('one cell per Level 4 piece', 'משבצת לכל יצירה של דרגה 4') })}</div>`;
+}
+function pieceRows() {
+  return `<div class="rows piece">${PIECES.map((p, i) => `<div class="r"><i class="mk s-${p.s}"></i><span class="t"><b>${T(p.en, p.he)}${p.almost ? `<span class="tag soft">${T('Almost', 'כמעט')}</span>` : ''}</b><small><bdi class="en">${p.by}</bdi> · ${T(p.st[0], p.st[1])}</small></span>${svg('chev', 16, 'c2-chev')}</div>`).join('')}</div>`;
+}
+function p_piece() {
+  const ar = learner();
+  return `<div class="top">${backI()}<div class="ttl"><h2>${T('Pieces', 'יצירות')}</h2><small>${T('Repertoire · piece coach', 'רפרטואר · מאמן היצירות')}</small></div></div><div class="body">${repCard(ar)}<div class="c2-gt">${T('Closest first', 'הקרובה ביותר קודם')}</div>${pieceRows()}<div style="font-size:13.5px;color:var(--c2-acc);font-weight:500;margin:2px 4px">${T('Add a Level 4 piece from the library', 'להוסיף יצירה של דרגה 4 מהספרייה')}</div><div class="btn" style="margin-top:auto">${T('Continue Arabesque', 'להמשיך בערבסקה')}</div></div>`;
+}
+function d_piece() {
+  const ar = learner();
+  const lib = [['Für Elise, WoO 59', 'לאליזה, <bdi dir="ltr">WoO 59</bdi>', 'Beethoven'], ['Invention No. 1 in C, BWV 772', 'אינוונציה מס׳ 1 בדו, <bdi dir="ltr">BWV 772</bdi>', 'J. S. Bach'], ['Ballade, Op. 100 No. 15', 'בלדה, אופ׳ 100 מס׳ 15', 'Burgmüller'], ['Sonatina in C, Op. 36 No. 1', 'סונטינה בדו, אופ׳ 36 מס׳ 1', 'Clementi']];
+  return `${side('rep')}<div class="main"><div class="c2-title">${T('Pieces', 'יצירות')}</div><div class="cols2" style="grid-template-columns:minmax(0,1fr) 340px"><div>${repCard(ar)}<div class="c2-gt">${T('Closest first', 'הקרובה ביותר קודם')}</div>${pieceRows()}<div class="btn" style="max-width:260px">${T('Continue Arabesque', 'להמשיך בערבסקה')}</div></div><div><div class="c2-gt" style="margin-top:2px">${T('More Level 4 pieces', 'עוד יצירות לדרגה 4')}</div><div class="rows">${lib.map(([e, h, by]) => `<div class="r"><span class="t"><b>${T(e, h)}</b><small><bdi class="en">${by}</bdi> · ${LV(4)}</small></span>${svg('chev', 16, 'c2-chev')}</div>`).join('')}</div><div style="font-size:12.5px;color:var(--ink-dim);margin:2px 4px;line-height:1.4">${T('Any Level 4 piece counts. The bar never asks for a specific one.', 'כל יצירה של דרגה 4 נספרת. הפס לא דורש יצירה מסוימת.')}</div></div></div></div>`;
+}
+
+// ───────────────────────────────── 3 · Session exit (By topic, arpeggios)
+function exitStats(items) { return `<div class="stats">${items.map(([b, s]) => `<div><b>${b}</b><small>${s}</small></div>`).join('')}</div>`; }
+function exitBody(desk) {
+  const ar = learner({ arp: true });
+  const a = AREA(ar, 'technique');
+  const stats = exitStats([[`<bdi>14</bdi> ${T('min', 'דק׳')}`, T('practised', 'תרגול')], [T('9 of 11', '<bdi>9</bdi> מתוך <bdi>11</bdi>'), T('clean takes', 'ניסיונות נקיים')], [`<bdi dir="ltr">♩ 92→104</bdi>`, T('tempo', 'טמפו')]]);
+  const line = `<div class="adv">${T(`You closed ${K('G♯m')}. ${L_(K('E♭m'))} left.`, `סגרת את ${K('G♯m')}. נשאר ${L_(K('E♭m'))}.`)}<small>${T('Toward', 'לקראת')} ${LV(5)} ${T('in ', 'ב־')}${A('Technique')} · ${SN('arpeggios')}</small></div>`;
+  const card = `<div class="card">${lvHead(a, leftCount(remaining(a)))}${segsHTML(a, { cur: 'arpeggios', lines: desk ? 1 : 2 })}${legend({ now: true })}</div>`;
+  return `<div class="c2-title">${T('Session done', 'הסשן הסתיים')}</div><div style="font-size:13px;color:var(--ink-dim);margin:-6px 4px 12px">${A('Technique')} · ${SN('arpeggios')} · ${T('Diminished 7th arpeggios', 'ארפג׳יו של ספטאקורד מוקטן')}</div>${stats}${line}${card}<div class="btns"${desk ? ' style="margin-top:8px"' : ''}><div class="btn alt">${T('Again', 'שוב')}</div><div class="btn">${T('Done', 'סיום')}</div></div>`;
+}
+const p_exit = () => `<div class="top"><span class="ib">${svg('close', 18)}</span><div class="ttl"></div></div><div class="body">${exitBody(false)}</div>`;
+const d_exit = () => `${side('drills')}<div class="main"><div class="sheet" style="padding-top:30px">${exitBody(true)}</div></div>`;
+
+// ───────────────────────────────── 4 · By key entry (F major), 5 · By key exit
+const PLAN = [
+  ['Warm-up: the scale, hands together', 'חימום: הסולם, שתי ידיים', 'Technique · scales', '2′'],
+  ['Left hand legato, right hand staccato', 'יד שמאל לגטו, יד ימין סטקטו', 'Technique · hands apart', '4′'],
+  ['Shells through ii–V–I', 'שלדים דרך <bdi dir="ltr">ii–V–I</bdi>', 'Harmony · connecting chords', '4′'],
+  ['Charleston comping on a blues', 'ליווי צ׳רלסטון על בלוז', 'Comping', '4′'],
+  ['Walking 10ths', 'דסימות מהלכות', 'Solo piano · left hand', '3′'],
+  ['Approach lick 2 into the chords', 'ליק גישה 2 אל האקורדים', 'Improvisation · vocabulary', '3′'],
+  ['Read 8 new bars', 'לקרוא 8 תיבות חדשות', 'Sight-reading', '3′'],
+  ['Improvise on the blues, use lick 2', 'לאלתר על הבלוז, עם ליק 2', 'Improvisation · lines', '4′'],
+];
+const KEYF = `<bdi class="en">F</bdi> ${'' }`;
+const SA_SUB = { scales: 'scales', 'hands apart': 'hands', 'connecting chords': 'connect', 'left hand': 'lefthand', vocabulary: 'vocabulary', lines: 'lines' };
+const saLabel = (sa) => { const [ar, sub] = sa.split(' · '); return `${A(ar)}${sub ? ` · ${SN(SA_SUB[sub])}` : ''}`; };
+function planRows() { return `<div class="rows plan">${PLAN.map(([e, h, sa, m], i) => `<div class="r"><span class="n"><bdi>${i + 1}</bdi></span><span class="t"><b>${T(e, h)}</b><small>${saLabel(sa)}</small></span><span class="min"><bdi>${m}</bdi></span></div>`).join('')}</div>`; }
+function courseCard(areas, o = {}) {
+  const there = areas.filter((a) => a.lvl >= COURSE_LVL + 1).length;
+  return `<div class="card">${COURSE_HEAD(4)}${courseSegs(areas)}${COURSE_GAP(there)}${legend({ unit: COURSE_UNIT() })}</div>`;
+}
+const COURSE_HEAD = (there) => `<div class="lv-h"><span class="an" style="direction:inherit">${T('Piano course', 'קורס פסנתר')}</span><span class="lvl">${LV(COURSE_LVL)} · ${T('to', 'לקראת')} ${LV(COURSE_LVL + 1)}</span><span class="end">${T(`${there} of 6 areas`, `<bdi>${there}</bdi> מתוך <bdi>6</bdi> תחומים`)}</span></div>`;
+const COURSE_GAP = () => `<p class="gap">${T('<b>Closest:</b>', '<b>הכי קרובים:</b>')} ${L_(A('Sight-reading'))}, ${L_(A('Repertoire'))}</p>`;
+const COURSE_UNIT = () => T('block = area, cell = sub-area · dashed: 6 areas needed', 'בלוק = תחום, משבצת = תת־תחום · קו מקווקו: צריך 6 תחומים');
+const TOUCHED =['technique', 'harmony', 'comping', 'solo', 'improv', 'reading'];
+function byArea(areas, open) {
+  const list = areas.filter((a) => TOUCHED.includes(a.id)).sort((x, y) => remaining(x) - remaining(y));
+  const head = `<div class="disc"><b>${T('By area', 'לפי תחום')}</b><small>· ${T(`${list.length} areas in this session`, `<bdi>${list.length}</bdi> תחומים בסשן הזה`)}</small><span class="chv">${svg(open ? 'up' : 'down', 18)}</span></div>`;
+  if (!open) return head;
+  const rows = list.map((a, i) => `<div class="ba${i === 0 ? ' top1' : ''}"><span class="nm"><b>${a.name}</b><small>${T('to', 'לקראת')} ${LV(a.lvl + 1)}</small></span>${segsHTML(a, { labels: false, merge: true })}<span class="left">${leftCount(remaining(a))}</span></div>`).join('');
+  return `<div class="disc" style="margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0"><b>${T('By area', 'לפי תחום')}</b><small>· ${T('closest first', 'הקרוב ביותר קודם')}</small><span class="chv">${svg('up', 18)}</span></div><div class="card" style="border-top-left-radius:0;border-top-right-radius:0;padding-top:2px">${rows}${legend({ now: true, unit: T('solid run = keys ready, each open cell = one key', 'רצף מלא = סולמות מוכנים, כל משבצת ריקה = סולם אחד') })}</div>`;
+}
+function p_keyIn() {
+  const ar = learner();
+  return `<div class="top">${backI()}<div class="ttl"><h2><bdi class="en">F</bdi> ${T('major', 'מז׳ור')}</h2><small>${T('Key session · 27 min', 'סשן סולם · <bdi>27</bdi> דק׳')}</small></div></div><div class="body">${courseCard(ar)}${byArea(ar, false)}${planRows()}<div class="btn" style="margin-top:auto">${T('Start', 'להתחיל')}</div></div>`;
+}
+function d_keyIn() {
+  const ar = learner();
+  return `${side('drills')}<div class="main"><div class="c2-tabs" style="max-width:420px"><span class="on">${T('By key', 'לפי סולם')}</span><span>${T('By topic', 'לפי נושא')}</span></div><div class="cols2" style="grid-template-columns:430px 1fr"><div><div class="c2-title" style="font-size:20px"><bdi class="en">F</bdi> ${T('major', 'מז׳ור')} <span style="font-size:13px;color:var(--ink-dim);font-weight:400">· ${T('27 min', '<bdi>27</bdi> דק׳')}</span></div>${planRows()}<div class="btn">${T('Start', 'להתחיל')}</div></div><div><div class="c2-gt" style="margin-top:6px">${T('Your next level', 'הדרגה הבאה שלך')}</div>${courseCard(ar)}${byArea(ar, false)}</div></div></div>`;
+}
+function keyExitTop() {
+  const stats = exitStats([[`<bdi>27</bdi> ${T('min', 'דק׳')}`, T('practised', 'תרגול')], [`<bdi>8</bdi>`, T('exercises', 'תרגילים')], [T('24 of 31', '<bdi>24</bdi> מתוך <bdi>31</bdi>'), T('clean takes', 'ניסיונות נקיים')]]);
+  const line = `<div class="adv">${T('You closed <bdi class="en">F</bdi> in 6 sub-areas.', 'סגרת את <bdi class="en">F</bdi> ב־<bdi>6</bdi> תתי־תחומים.')}<small>${T('Still left in <bdi class="en">F</bdi>:', 'עוד נשאר ב־<bdi class="en">F</bdi>:')} ${L_(SN('melodychords'))}</small></div>`;
+  return stats + line;
+}
+function p_keyOut() {
+  const ar = learner({ f: true });
+  return `<div class="top"><span class="ib">${svg('close', 18)}</span><div class="ttl"><h2><bdi class="en">F</bdi> ${T('major · done', 'מז׳ור · הסתיים')}</h2></div></div><div class="body">${keyExitTop()}${courseCardCompact(ar)}${byArea(ar, true)}<div class="btns"><div class="btn alt">${T('Next key', 'הסולם הבא')}</div><div class="btn">${T('Done', 'סיום')}</div></div></div>`;
+}
+function courseCardCompact(areas) {
+  const there = areas.filter((a) => a.lvl >= COURSE_LVL + 1).length;
+  return `<div class="card"><div class="lv-h"><span class="an" style="direction:inherit">${T('Piano course', 'קורס פסנתר')}</span><span class="lvl">${LV(COURSE_LVL)} · ${T('to', 'לקראת')} ${LV(COURSE_LVL + 1)}</span><span class="end">${T(`${there} of 6 areas`, `<bdi>${there}</bdi> מתוך <bdi>6</bdi> תחומים`)}</span></div>${courseSegs(areas)}</div>`;
+}
+function d_keyOut() {
+  const ar = learner({ f: true });
+  return `${side('drills')}<div class="main"><div class="cols2" style="grid-template-columns:430px 1fr"><div><div class="c2-title"><bdi class="en">F</bdi> ${T('major · done', 'מז׳ור · הסתיים')}</div>${keyExitTop()}<div class="btns" style="margin-top:6px"><div class="btn alt">${T('Next key', 'הסולם הבא')}</div><div class="btn">${T('Done', 'סיום')}</div></div></div><div><div class="c2-gt" style="margin-top:6px">${T('Your next level', 'הדרגה הבאה שלך')}</div>${courseCard(ar)}${byArea(ar, true)}</div></div></div>`;
+}
+
+// ───────────────────────────────── 6 · Progress
+const PACE = () => `<p class="pace">${T('At your pace, about', 'בקצב שלך, בערך עוד')} <b>${T('3 sessions', '<bdi>3</bdi> סשנים')}</b> ${T('to ', 'ל')}${LV(3)} ${T('in ', 'ב־')}${A('Improvisation')}, ${T('about', 'ובערך')} <b>${T('6', '<bdi>6</bdi>')}</b> ${T('to ', 'ל')}${LV(5)} ${T('in ', 'ב־')}${A('Technique')}.<small>${T('From your last 12 sessions. No dates: it moves with your practice.', 'לפי <bdi>12</bdi> הסשנים האחרונים. בלי תאריכים: זה זז עם התרגול שלך.')}</small></p>`;
+const gapFor = (a) => GAP[a.id]();
+function progRow(a, w) {
+  const tech = a.id === 'technique';
+  return `<div class="pr"><div class="lv-h"><span class="an">${a.name}</span><span class="lvl">${toNext(a)}</span><span class="end" style="display:flex">${spark(a.id, a.lvl, 72, 24)}</span></div>${segsHTML(a, { lines: tech ? 2 : 1 })}<p class="gap">${gapFor(a)}</p></div>`;
+}
+function progHero(areas, desk) {
+  return `<div class="card">${COURSE_HEAD(4)}${courseSegs(areas)}${COURSE_GAP(4)}${PACE()}</div>`;
+}
+const progLegend = () => `<div class="lg" style="margin:0 4px 8px">${['r', 'l', 'f'].map((c) => `<span><i class="c s-${c}"></i>${{ r: T('ready', 'מוכן'), l: T('left', 'נשאר'), f: T('fading', 'דוהה') }[c]}</span>`).join('')}<span class="u">${T('block = sub-area · cell = key, piece or fresh item', 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש')}</span><span style="color:var(--ink-dim)"><svg width="22" height="10" viewBox="0 0 22 10" dir="ltr" aria-hidden="true"><path d="M1 8H8V4H15V2" fill="none" stroke="#66597d" stroke-width="1.6"/><circle cx="17" cy="2" r="2" fill="#6d28d9"/></svg>${T('level over your sessions', 'הדרגה לאורך הסשנים')}</span></div>`;
+function p_prog1() {
+  const ar = learner();
+  return `<div class="body"><div class="c2-title">${T('Progress', 'התקדמות')}</div>${progHero(ar)}${progLegend()}<div class="card" style="padding-top:0;padding-bottom:0">${ar.slice(0, 3).map((a) => progRow(a)).join('')}</div></div>${nav('progress')}`;
+}
+function p_prog2() {
+  const ar = learner();
+  return `<div class="body" style="padding-top:12px"><div class="card" style="padding-top:0;padding-bottom:0">${ar.slice(3).map((a) => progRow(a)).join('')}</div></div>${nav('progress')}`;
+}
+function d_prog() {
+  const ar = learner();
+  const rows = ar.map((a) => `<div class="dpr"><div class="nm"><b>${a.name}</b><small>${toNext(a)}</small></div><div>${segsHTML(a, { lines: a.id === 'technique' ? 2 : 1 })}<p class="gap">${gapFor(a)}</p></div><div>${spark(a.id, a.lvl, 96, 32)}</div></div>`).join('');
+  return `${side('progress')}<div class="main"><div class="c2-title">${T('Progress', 'התקדמות')}</div><div class="cols2" style="grid-template-columns:350px 1fr"><div>${progHero(ar, true)}${progLegend()}</div><div><div class="card" style="padding:0 14px;margin:0">${rows}</div></div></div></div>`;
+}
+
+// ───────────────────────────────── frames
+const CTX = [
+  { id: 'drills', t: ['Drills entry · By topic', 'כניסה לתרגילים · לפי נושא'], why: ['The bar is the whole area (Technique), with the open sub-area outlined. One line names the closest gaps, the current sub-area first. A small line under it gives the course level.', 'הפס הוא התחום כולו (Technique), ותת־התחום הפתוח מסומן במסגרת. שורה אחת מונה את הפערים הקרובים, של תת־התחום הנוכחי קודם. שורה קטנה מתחת: דרגת הקורס.'], phone: p_drills, desk: d_drills },
+  { id: 'piece', t: ['Piece coach entry', 'כניסה למאמן היצירות'], why: ['The Repertoire bar has one cell per Level 4 piece: "2 more pieces for Level 4". The pieces in progress are listed, the nearly passed one first. Any Level 4 piece counts.', 'בפס של Repertoire יש משבצת לכל יצירה של דרגה 4: "עוד 2 יצירות לדרגה 4". היצירות שבעבודה מופיעות ברשימה, והקרובה ביותר לעבור ראשונה. כל יצירה של דרגה 4 נספרת.'], phone: p_piece, desk: d_piece },
+  { id: 'exit', t: ['Session exit', 'יציאה מסשן'], why: ['First the session\'s own data, in three short numbers. Then one line on what it advanced: "You closed G♯m. E♭m left." The cell closed today has a small mark above it.', 'קודם הנתונים של הסשן עצמו, בשלושה מספרים קצרים. אחר כך שורה אחת על מה שהוא קידם: "סגרת את G♯m. נשאר E♭m". מעל המשבצת שנסגרה היום יש סימון קטן.'], phone: p_exit, desk: d_exit },
+  { id: 'keyin', t: ['By key · entry', 'לפי סולם · כניסה'], why: ['The headline is the course bar: one block per area, one cell per required sub-area, with a dashed line where 6 of 10 areas are reached. "By area" starts closed.', 'הכותרת היא פס הקורס: בלוק לכל תחום, משבצת לכל תת־תחום נדרש, וקו מקווקו במקום שבו מגיעים ל־6 מתוך 10 תחומים. "לפי תחום" סגור בהתחלה.'], phone: p_keyIn, desk: d_keyIn },
+  { id: 'keyout', t: ['By key · exit', 'לפי סולם · יציאה'], why: ['The session data, then one line: "You closed F in 6 sub-areas." "By area" is open here. It shows a short bar for each area the session touched, closest to its next level first. A mark sits on each cell closed today.', 'נתוני הסשן, ואחריהם שורה אחת: "סגרת את F ב־6 תתי־תחומים". כאן "לפי תחום" פתוח. הוא מציג פס קצר לכל תחום שהסשן נגע בו, הקרוב ביותר לדרגה הבאה שלו ראשון. על כל משבצת שנסגרה היום יש סימון.'], phone: p_keyOut, desk: d_keyOut },
+  { id: 'prog', t: ['Progress', 'התקדמות'], why: ['Every area bar, each with a small step chart of its level over sessions. One honest pace line, in sessions, never a date. On the phone the page scrolls (shown in 2 frames).', 'כל פסי התחומים, ולכל אחד גרף מדרגות קטן של הדרגה לאורך הסשנים. שורת קצב כנה אחת, בסשנים ולא בתאריכים. בטלפון הדף נגלל (מוצג בשני מסכים).'], phone: [p_prog1, p_prog2], desk: d_prog },
+];
+// Hebrew captions: isolate every Latin or numeric run
+const heCap = (s) => s.replace(/[A-Za-z0-9][A-Za-z0-9♯♭ .-]*[A-Za-z0-9♯♭]|[A-Za-z0-9]/g, (m) => `<bdi>${m}</bdi>`);
+const FR = [];
+for (const c of CTX) for (const dev of ['phone', 'desk']) for (const lang of ['he', 'en']) {
+  const fns = Array.isArray(c[dev]) ? c[dev] : [c[dev]];
+  fns.forEach((fn, j) => FR.push({ c, dev, lang, fn, part: fns.length > 1 ? j + 1 : 0, n: fns.length }));
+}
+FR.forEach((f, i) => (f.i = i));
+function frameHTML(f) {
+  he = f.lang === 'he';
+  const inner = f.fn();
+  return `<div class="${f.dev === 'phone' ? 'phone' : 'desk'}"><div class="scr" dir="${he ? 'rtl' : 'ltr'}" lang="${f.lang}">${inner}</div></div>`;
+}
+const W = (f) => (f.dev === 'phone' ? 406 : 1292), H = (f) => (f.dev === 'phone' ? 860 : 812);
+const label = (f) => `${f.dev === 'phone' ? 'Phone 390' : 'Desktop 1280'} · ${f.lang === 'he' ? 'עברית' : 'English'}${f.part ? ` · ${f.part}/${f.n}` : ''}`;
+
+const q = new URLSearchParams(location.search);
+const stage = document.getElementById('stage');
+if (q.has('shot')) {
+  document.querySelector('.bar').remove();
+  document.body.style.background = '#e9e4f1';
+  stage.style.padding = '10px';
+  stage.innerHTML = `<div id="shot" style="width:max-content">${frameHTML(FR[+q.get('shot')])}</div>`;
+} else {
+  let fl = q.get('lang') || 'both', fd = q.get('dev') || 'both';
+  const sel = () => FR.filter((f) => (fl === 'both' || f.lang === fl) && (fd === 'both' || f.dev === fd));
+  const mark = () => { document.querySelectorAll('#fLang button').forEach((b) => b.classList.toggle('on', b.dataset.v === fl)); document.querySelectorAll('#fDev button').forEach((b) => b.classList.toggle('on', b.dataset.v === fd)); };
+  function draw() {
+    mark();
+    const list = sel();
+    stage.innerHTML = CTX.map((c) => {
+      const fs = list.filter((f) => f.c === c);
+      if (!fs.length) return '';
+      return `<div class="ctx"><h2>${c.t[0]} · <span dir="rtl">${c.t[1]}</span></h2><p class="why">${c.why[0]}</p><p class="why" dir="rtl" style="text-align:right">${heCap(c.why[1])}</p><div class="thumbs">${fs.map((f) => { const s = f.dev === 'phone' ? 0.5 : 0.36; return `<div class="thumb" data-i="${f.i}"><p class="lab">${label(f)}</p><div class="box" style="width:${W(f) * s}px;height:${H(f) * s}px"><div class="sc" style="transform:scale(${s})">${frameHTML(f)}</div></div></div>`; }).join('')}</div></div>`;
+    }).join('');
+    stage.querySelectorAll('.thumb').forEach((t) => (t.onclick = () => open(+t.dataset.i)));
+  }
+  document.querySelectorAll('#fLang button').forEach((b) => (b.onclick = () => { fl = b.dataset.v; draw(); }));
+  document.querySelectorAll('#fDev button').forEach((b) => (b.onclick = () => { fd = b.dataset.v; draw(); }));
+  // viewer
+  const V = document.getElementById('viewer'), vf = document.getElementById('vf');
+  let cur = 0;
+  function show() {
+    const list = sel();
+    const f = list[cur];
+    document.getElementById('vc').textContent = `${cur + 1} / ${list.length}`;
+    document.getElementById('vt').textContent = `${f.lang === 'he' ? f.c.t[1] : f.c.t[0]} · ${label(f)}`;
+    const vn = document.getElementById('vn');
+    vn.innerHTML = f.lang === "he" ? heCap(f.c.why[1]) : f.c.why[0];
+    vn.dir = f.lang === 'he' ? 'rtl' : 'ltr';
+    const r = vf.getBoundingClientRect();
+    const s = Math.min(r.width / W(f), r.height / H(f), 1.4);
+    vf.innerHTML = `<div class="sc" style="width:${W(f)}px;height:${H(f)}px;transform:scale(${s})">${frameHTML(f)}</div>`;
+  }
+  function open(i) {
+    const list = sel();
+    cur = Math.max(0, list.findIndex((f) => f.i === i));
+    V.classList.add('open');
+    if (document.documentElement.requestFullscreen && !q.has('nofs')) document.documentElement.requestFullscreen().catch(() => {});
+    requestAnimationFrame(show);
+  }
+  const step = (d) => { const n = sel().length; cur = (cur + d + n) % n; show(); };
+  function close() { V.classList.remove('open'); if (document.fullscreenElement) document.exitFullscreen(); }
+  document.getElementById('vp').onclick = () => step(-1);
+  document.getElementById('vnx').onclick = () => step(1);
+  document.getElementById('vx').onclick = close;
+  document.getElementById('present').onclick = () => open(sel()[0].i);
+  addEventListener('keydown', (e) => { if (!V.classList.contains('open')) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'Escape') close(); });
+  addEventListener('resize', () => V.classList.contains('open') && show());
+  draw();
+  if (q.has('view')) open(+q.get('view'));
+}
+</script>
+</body>
+</html>
