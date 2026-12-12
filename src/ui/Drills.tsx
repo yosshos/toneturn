@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { tempoMark } from '../engine/drills/isoLatin';
 import { RUN_TITLE_STEPS, titleLen } from './titleFit';
 import { Bar, Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
@@ -3192,7 +3193,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const fingerKeysOn = pianoFingered && ds.showFingering && stage !== 'free' && drill.show !== 'none' && !fadedOn && pianoViewOf(ds) === 'staff';
   const freeN = Math.min(RUBATO_CLEAN, (stateOf(drill).rubato?.free ?? 0) + 1);
   const he = lang === 'he';
-  const stageTx = rubatoOnly ? (he ? 'רובאטו: אקורד, עצירה, ואז המנגינה — בלי קצב' : 'Rubato: a chord, a stop, then the melody — no pulse') : stage === 'free' ? (he ? `בלי קצב — הצלילים בלבד (${freeN}/${RUBATO_CLEAN})` : `Free time — the notes only (${freeN}/${RUBATO_CLEAN})`) : stage === 'quarters' ? (he ? 'ברבעים, ♩60 — צליל על כל פעמה' : 'In quarters, ♩60 — a note on every beat') : null;
+  const stageTx = rubatoOnly ? (he ? 'רובאטו: אקורד, עצירה, ואז המנגינה — בלי קצב' : 'Rubato: a chord, a stop, then the melody — no pulse') : stage === 'free' ? (he ? `בלי קצב — הצלילים בלבד (${freeN}/${RUBATO_CLEAN})` : `Free time — the notes only (${freeN}/${RUBATO_CLEAN})`) : stage === 'quarters' ? (he ? `ברבעים, ${tempoMark(60, 'he')} — צליל על כל פעמה` : 'In quarters, ♩60 — a note on every beat') : null;
   // The hands-free bar over a review: the line, and pause / resume. Any other button of the review takes over.
   const hfBar = hf ? (
     <div className={`coach-bar ${hf.clean ? 'ok' : hf.clean === null ? 'void' : 'miss'}`} data-hf-bar="1">
@@ -3256,7 +3257,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         const label = loop.from === loop.to ? `${loop.from + 1}` : `${loop.from + 1}–${loop.to + 1}`;
         const whole = coach ? (he ? 'חזרה לסשן' : 'Back to the session') : he ? 'כל התרגיל' : 'Whole item';
         const passed = loop.passes >= LOOP_PASSES;
-        const nextTx = passed ? (he ? `${LOOP_PASSES} נקיים — בחזרה לכל התרגיל` : `${LOOP_PASSES} clean — back to the whole item`) : he ? `נקי ${loop.passes}/${LOOP_PASSES} ב־♩ ${lb}` : `Clean ${loop.passes}/${LOOP_PASSES} at ♩ ${lb}`;
+        const nextTx = passed ? (he ? `${LOOP_PASSES} נקיים — בחזרה לכל התרגיל` : `${LOOP_PASSES} clean — back to the whole item`) : he ? `נקי ${loop.passes}/${LOOP_PASSES} ב־${tempoMark(lb, 'he', ' ')}` : `Clean ${loop.passes}/${LOOP_PASSES} at ♩ ${lb}`;
         return (
           <div className="drill-run" data-drill={drill.itemId} data-loop={label} data-loop-passes={loop.passes} {...(coach ? { 'data-coach-loop-run': '1' } : {})}>
             <p className="loop-bar" data-loop-bar="1">

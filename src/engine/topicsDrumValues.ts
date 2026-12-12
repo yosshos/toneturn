@@ -120,7 +120,7 @@ TOPIC_GEN['drum-values'] = {
       const choices = [v.beats, ...pool.slice(0, 3)].sort((a, z) => a - z);
       return choiceQ({
         id, topic: 'drum-values', level: L, seed, skill: 'rhythm-reading', difficulty,
-        ask: { en: 'How many beats? (♩ = 1)', he: 'כמה פעמות? (♩ = 1)' },
+        ask: { en: 'How many beats? (♩ = 1)', he: 'כמה פעמות? (⁦♩ = 1⁩)' },
         text: { en: v.sym, he: v.sym },
         names: Object.fromEntries(choices.map((c) => [beatKey(c), beatName(c)])),
         answer: beatKey(v.beats), choices: choices.map(beatKey), stimulus: [],

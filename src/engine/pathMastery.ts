@@ -186,16 +186,16 @@ export function missingFor(x: UnitStep, ctx: MasteryCtx): Missing {
       const keys = kp.keys.filter((k) => !k.target).map((k) => k.key).sort((a, b) => rank(a) - rank(b));
       const keysDone = kp.keys.filter((k) => k.target).map((k) => k.key).sort((a, b) => rank(a) - rank(b));
       const names = keys.map((k) => KEY_LABEL[k]).join(', ');
-      if (x.fade) return { kind: 'refresh', keys: kp.keys.map((k) => k.key), keysDone, bpm: kp.targetBpm, text: { en: `Refresh: play it again at ♩${kp.targetBpm}.`, he: `רענון: לנגן שוב ב־♩${kp.targetBpm}.` } };
+      if (x.fade) return { kind: 'refresh', keys: kp.keys.map((k) => k.key), keysDone, bpm: kp.targetBpm, text: { en: `Refresh: play it again at ♩${kp.targetBpm}.`, he: `רענון: לנגן שוב ב־⁦♩${kp.targetBpm}⁩.` } };
       // D1: every key at the target once is not yet mastered — each key closes after clean takes on two days
       const rows = levelKeyRows(lv, ctx.items, ctx.order);
       const open = kp.keys.map((k) => k.key).filter((k) => rows.get(k)?.status !== 'closed').sort((a, b) => rank(a) - rank(b));
       if (!keys.length && open.length) {
         const on = open.map((k) => KEY_LABEL[k]).join(', ');
-        return { kind: 'tech', keys: open, keysDone: keysDone.filter((k) => !open.includes(k)), bpm: kp.targetBpm, text: { en: `Missing: ${on} closed — clean at ♩${kp.targetBpm} on another day`, he: `חסר: ${on} סגורים — נקי ב־♩${kp.targetBpm} ביום אחר` } };
+        return { kind: 'tech', keys: open, keysDone: keysDone.filter((k) => !open.includes(k)), bpm: kp.targetBpm, text: { en: `Missing: ${on} closed — clean at ♩${kp.targetBpm} on another day`, he: `חסר: ${on} סגורים — נקי ב־⁦♩${kp.targetBpm}⁩ ביום אחר` } };
       }
       if (!keys.length) return { kind: 'mastered', keys, keysDone, bpm: kp.targetBpm, text: { en: 'Closed: every key closed at the target tempo.', he: 'סגור: כל הסולמות סגורים בטמפו היעד.' } };
-      return { kind: 'tech', keys, keysDone, bpm: kp.targetBpm, text: { en: `Missing: ${names} at ♩${kp.targetBpm}`, he: `חסר: ${names} ב־♩${kp.targetBpm}` } };
+      return { kind: 'tech', keys, keysDone, bpm: kp.targetBpm, text: { en: `Missing: ${names} at ♩${kp.targetBpm}`, he: `חסר: ${names} ב־⁦♩${kp.targetBpm}⁩` } };
     }
   }
   if (x.fade) return { kind: 'refresh', text: { en: 'Refresh: one clean run brings it back.', he: 'רענון: ריצה נקייה אחת מחזירה אותו.' } };

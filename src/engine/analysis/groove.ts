@@ -118,7 +118,7 @@ const CTX: Record<string, { en: string; he: string }> = {
   'sub:trip': { en: 'on triplets', he: 'בטריולות' },
   'bpm:slow': { en: 'at slow tempi', he: 'בטמפו איטי' },
   'bpm:mid': { en: 'at medium tempi', he: 'בטמפו בינוני' },
-  'bpm:fast': { en: 'above ♩=120', he: 'מעל ♩=120' },
+  'bpm:fast': { en: 'above ♩=120', he: 'מעל ⁦♩=120⁩' },
   'after-rest': { en: 'right after a rest', he: 'מיד אחרי הפסקה' },
   'late-phrase': { en: 'in the second half of a phrase', he: 'בחצי השני של משפט' },
   'pos:1': { en: 'on beat 1', he: 'בפעמה 1' },

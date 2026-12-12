@@ -95,8 +95,8 @@ export const MT = {
   whySlur: { en: 'Hold each key until the next one sounds.', he: 'להחזיק כל קליד עד שהבא נשמע.' },
   // ---- tempo and swing (G5, B2) ----
   driftOk: { en: 'Tempo steady', he: 'הטמפו יציב' },
-  rushed: (a: number, b: number): L => ({ en: `Rushed: ♩${a} → ♩${b}`, he: `האצתם: ♩${a} → ♩${b}` }),
-  dragged: (a: number, b: number): L => ({ en: `Dragged: ♩${a} → ♩${b}`, he: `האטתם: ♩${a} → ♩${b}` }),
+  rushed: (a: number, b: number): L => ({ en: `Rushed: ♩${a} → ♩${b}`, he: `האצתם: ⁦♩${a} → ♩${b}⁩` }),
+  dragged: (a: number, b: number): L => ({ en: `Dragged: ♩${a} → ♩${b}`, he: `האטתם: ⁦♩${a} → ♩${b}⁩` }),
   whyRush: { en: 'Listen for the click at the end as much as at the start.', he: 'להקשיב לקליק בסוף כמו בהתחלה.' },
   swingOk: (r: string): L => ({ en: `Swing steady (${r})`, he: `סווינג יציב (${r})` }),
   swingStraight: (r: string): L => ({ en: `Swing too straight (${r})`, he: `סווינג ישר מדי (${r})` }),

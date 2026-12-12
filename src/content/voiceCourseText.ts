@@ -71,7 +71,7 @@ export const VT = {
   turnsLine: { en: 'Notes in your turns: {n}', he: 'צלילים בתורות שלכם: {n}' },
   followLine: { en: 'The band followed {p}% of your notes', he: 'הלהקה הלכה אחרי {p}% מהצלילים שלכם' },
   fallsLine: { en: 'Falls at the phrase ends: {k} of {n}', he: 'נפילות בסופי המשפטים: {k} מתוך {n}' },
-  readTempo: { en: 'Read it — the melody is not played. ♩ = {bpm}', he: 'קראו — המנגינה לא מתנגנת. ♩ = {bpm}' },
+  readTempo: { en: 'Read it — the melody is not played. ♩ = {bpm}', he: 'קראו — המנגינה לא מתנגנת. ⁦♩ = {bpm}⁩' },
   rubatoGo: { en: 'Start when you are ready — the band waits for you', he: 'התחילו כשאתם מוכנים — הלהקה מחכה לכם' },
   mineTitle: { en: 'Your own recording', he: 'ההקלטה שלכם' },
   minePick: { en: 'Open an audio file', he: 'לפתוח קובץ שמע' },

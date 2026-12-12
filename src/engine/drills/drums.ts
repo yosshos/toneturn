@@ -992,7 +992,7 @@ export function allDrumFamilies(): DrumFamilyDef[] {
       L('d-time', 4, 'Gap click: 2 bars on, 2 off', 'קליק עם חורים: 2 תיבות עם, 2 בלי', 'gap22', 3, [70, 100], '1/8', true),
       L('d-time', 5, 'Gap click: 1 bar on, 3 off', 'קליק עם חורים: תיבה עם, 3 בלי', 'gap13', 3, [70, 100], '1/8', true),
       L('d-time', 6, 'Click on the "&" only', 'קליק רק על ה"וְ"', 'offclick', 3, [70, 110], '1/8', true),
-      L('d-time', 7, 'Slow time, ♩ 50', 'זמן איטי, ♩ 50', 'slow', 3, [50, 50], '1/8', true),
+      L('d-time', 7, 'Slow time, ♩ 50', 'זמן איטי, ⁦♩ 50⁩', 'slow', 3, [50, 50], '1/8', true),
       L('d-time', 8, 'The pocket: behind, on, ahead', 'הכיס: מאחור, בדיוק, מלפנים', 'pocket', 3, [90, 90], '1/8', true),
       L('d-time', 9, 'The click on 1 only', 'קליק רק על 1', 'one', 3, [80, 120], '1/16', true),
     ]),

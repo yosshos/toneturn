@@ -2,6 +2,7 @@
 // logo and "החוש ה־7", Toni listening, who challenges you, the phrase on a light staff panel, the tempo, and a lemon
 // CTA. An SVG string (an <img> / PNG source), 540×675. The classic card stays in engine/encore/community.ts.
 
+import { tempoMark } from '../../engine/drills/isoLatin';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Logo } from '../brand/Logo';
 import { ToniPaper } from '../ToniPaper';
@@ -77,7 +78,7 @@ export function studioShareCardSvg(o: { title: string; by: string; bpm: number; 
   const brand = he ? 'החוש ה־7' : 'The 7th Sense';
   const kind = o.words?.kind ?? (he ? 'אתגר ליקים' : 'Lick challenge');
   const who = o.words?.who ?? (he ? `${o.by} מאתגר/ת אותך` : `${o.by} challenges you`);
-  const tempo = o.words?.tempo ?? (he ? `♩${o.bpm} · ${o.keys} סולמות` : `♩${o.bpm} · ${o.keys} keys`);
+  const tempo = o.words?.tempo ?? (he ? `${tempoMark(o.bpm, 'he')} · ${o.keys} סולמות` : `♩${o.bpm} · ${o.keys} keys`);
   const foot = o.words?.foot ?? (he ? `שלב ${o.level}` : `Stage ${o.level}`);
   const cta = o.words?.cta ?? (he ? 'לנסות את המשפט' : 'Try the phrase');
   const ctaW = 190;

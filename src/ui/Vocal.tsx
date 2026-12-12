@@ -1580,7 +1580,7 @@ function VocalSession({
           {vocalStaff ?? <NotesView midis={shownTargets} keyPc={pc(sightKeyName(item, shownTargets[0]))} settings={settings} durs={item.durs} clef={item.more?.clef ?? (range.low <= 45 ? 'bass' : undefined)} now={pulseNow} />}
           <div className="pulse-wrap compact">
             <PulseNotes clock={pulseClock} count={0} labels={null} beatOnly />
-            <small className="field-hint">♩ = {item.bpm ?? 72}</small>
+            <small className="field-hint" dir="ltr">♩ = {item.bpm ?? 72}</small>
             <button className={`chip pn-click${clickOn ? ' on' : ''}`} aria-pressed={clickOn} onClick={() => (setClickOn(!clickOn), saveClick(!clickOn))}>
             <Icon k="metronome" /> {settings.uiLang === 'en' ? 'Click' : 'קליק'}
           </button>

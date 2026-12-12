@@ -1,6 +1,7 @@
 // Technique drills: one take → metrics + verdict (spec AI §6, research §5.2). Pure.
 // Thresholds are the research's starting numbers (⚙, not yet calibrated with the owner's playing).
 
+import { tempoMark } from './isoLatin';
 import { absorbGraces, type GraceAbsorb } from './grace';
 import type { Drill, DrillCalibration, DynamicsGoal, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import { vlDistance } from './generate';
@@ -1433,16 +1434,16 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // A grace left out: soft (reported only), or — an item about graces — it keeps the take from clean.
   const graceMiss = ga.graces.total - ga.graces.ok;
   if (graceMiss > 0 && goal.graces === 'strict' && verdict === 'clean') verdict = 'almost';
-  let why: { en: string; he: string } = { en: `Clean at ♩ = ${Math.round(bpm)}`, he: `נקי ב-♩ = ${Math.round(bpm)}` };
+  let why: { en: string; he: string } = { en: `Clean at ♩ = ${Math.round(bpm)}`, he: `נקי ב־${tempoMark(bpm, 'he', ' = ')}` };
   if (verdict !== 'not' && graceMiss > 0 && (goal.graces === 'strict' || verdict === 'clean'))
     why = {
       en: `${verdict === 'clean' ? `Clean at ♩ = ${Math.round(bpm)} — ` : ''}${graceMiss === 1 ? 'a grace note was' : `${graceMiss} grace notes were`} left out: the small note just before the main one`,
-      he: `${verdict === 'clean' ? `נקי ב-♩ = ${Math.round(bpm)} — ` : ''}${graceMiss === 1 ? 'צליל חן אחד חסר' : `${graceMiss} צלילי חן חסרים`}: הצליל הקטן שלפני הצליל הראשי`,
+      he: `${verdict === 'clean' ? `נקי ב־${tempoMark(bpm, 'he', ' = ')} — ` : ''}${graceMiss === 1 ? 'צליל חן אחד חסר' : `${graceMiss} צלילי חן חסרים`}: הצליל הקטן שלפני הצליל הראשי`,
     };
   else if (verdict === 'clean')
     why = {
       en: `Clean at ♩ = ${Math.round(bpm)}`,
-      he: `נקי ב-♩ = ${Math.round(bpm)}`,
+      he: `נקי ב־${tempoMark(bpm, 'he', ' = ')}`,
     };
   // owner 2026-12-11 (no bare "not yet"): every non-pass why names what was measured, and `whyAim` what it should have
   // been (missWhy composes the one line); an "almost" with nothing over its limit names its closest factor

@@ -2,6 +2,7 @@
 // offers a small share action. It makes the studio share card (studio/shareCard.tsx) naming the lick, the key and the
 // tempo (♩N), and sends it through the device's share sheet with the link back into the app (engine/shareLinks.ts).
 
+import { tempoMark } from '../engine/drills/isoLatin';
 import { useState } from 'react';
 import type { Drill } from '../engine/drills/types';
 import { appHome, inviteTail, shareOut } from '../engine/shareLinks';
@@ -27,7 +28,7 @@ export interface LickShareInfo {
 
 /** The share text: the lick, the key and the tempo, then the invitation (the link follows). */
 export function lickShareText(i: Pick<LickShareInfo, 'title' | 'key' | 'bpm'>, lang: Lang): string {
-  const line = lang === 'he' ? `ניגנתי נקי את "${i.title}" ב־${i.key}, ♩${i.bpm}` : `Played "${i.title}" clean in ${i.key} at ♩${i.bpm}`;
+  const line = lang === 'he' ? `ניגנתי נקי את "${i.title}" ב־${i.key}, ${tempoMark(i.bpm, 'he')}` : `Played "${i.title}" clean in ${i.key} at ♩${i.bpm}`;
   return `${line}\n\n${inviteTail(lang)}`;
 }
 
@@ -49,7 +50,7 @@ export function lickShareCard(i: LickShareInfo, lang: Lang): string {
     words: {
       kind: i.what === 'exercise' ? (he ? 'תרגיל בטמפו היעד' : 'Exercise at target tempo') : he ? 'ליק בטמפו' : 'Lick at tempo',
       who: he ? `${by} ניגן/ה נקי` : `${by} played it clean`,
-      tempo: `${i.key} · ♩${i.bpm}`,
+      tempo: he ? `${i.key} · ${tempoMark(i.bpm, 'he')}` : `${i.key} · ♩${i.bpm}`,
       foot: i.level ? (he ? `שלב ${i.level}` : `Stage ${i.level}`) : '',
       cta: he ? 'לנסות גם' : 'Try it too',
     },
@@ -72,7 +73,7 @@ export function LickShareButton({ lang, info, compact = false }: { lang: Lang; i
     const r = await shareOut(lickShareText(info, lang), appHome(), file ? [file] : undefined);
     setState(r === 'copied' ? 'copied' : r === 'shared' ? 'shared' : 'idle');
   };
-  const label = state === 'copied' ? (he ? 'הקישור הועתק' : 'Link copied') : he ? `לשתף · ♩${info.bpm}` : `Share · ♩${info.bpm}`;
+  const label = state === 'copied' ? (he ? 'הקישור הועתק' : 'Link copied') : he ? `לשתף · ${tempoMark(info.bpm, 'he')}` : `Share · ♩${info.bpm}`;
   if (compact)
     return (
       <button type="button" className="btn ghost lk-share compact" disabled={state === 'busy'} onClick={() => void share()} aria-label={label} title={label} data-lick-share={info.bpm} data-lick-share-key={info.key}>
