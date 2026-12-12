@@ -457,6 +457,22 @@ Order: R1 → R2 → R6 → R3 → R7 → R8 → R9 first, which gives L0–L5 c
 
 Until R4 lands, L6–L8 passages omit pedal marks, clef changes, 8va and tempo words. The rows are marked "partial" on the level's what's-left line, not hidden.
 
+**Build status (2026-12-13).**
+
+- **R2 rank switch: built.**
+  - Sight-reading and By ear read the frozen `itemPass` at the item's target (stage c). It runs over measuring takes only (`measure/freshItemPass.ts`): salted fresh takes within the hearings allowance, or the item's first fresh-channel take.
+  - The key gate is `keyGatedReady` with K_R, K_E and K_T.
+  - Record ids are unchanged (`read:` / `ear:` + level id). Stored ones stay sticky.
+  - `READING_PASS` now gates only the key-free secondary pool (a piece's first read, library excerpts). Those records add breadth at their R tier but cover no key.
+- **Promotion round: interim.** It reads 4 stage-c measuring takes in one sitting, ≥ 3 clean, each in the step's key set for the tier (`roundKeyOk`). The one PROGRESS-MODEL round screen (2–3 sampled keys) is still to build.
+- **Excerpt step: wired.**
+  - It is wired into salted reading takes (`reading/itemPassage.ts`) and keeps the item's id, start tempo and target.
+  - The stage is the longest that fits the item's own passage length.
+  - A one-hand item reads its hand's part of the excerpt.
+  - Sources seen are kept per salt (`storage/readingSeen.ts`).
+- **Listen:** Listen, Show me and Listen first are off on sight-reading items.
+- **Still to build:** item = level stage × key (stages a / b / c as separate items) and R3 onward.
+
 ## 12. Open questions for the owner (each with my default)
 
 | Q | Question | Default |

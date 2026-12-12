@@ -18,6 +18,9 @@ import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { consumeFreshCall, freshSaltFor, isFreshCall, newSalt, withFreshCall } from '../storage/freshCall';
+import { noteSeen, seenSources } from '../storage/readingSeen';
+import { readingItemPassage } from '../engine/reading/itemPassage';
+import { readingExercises, useReadingSources } from './useReadingSources';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
 import { labelAllowed, orderQuestions, poolable, rubatoOnlyDone, stampLate } from './diagPolicy';
 import { ASKS_PER_SESSION, clickBpmOf, diagnose, withDiag, type DiagResult, type DiagSite } from '../engine/diagnose';
@@ -2122,6 +2125,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // heard). The salt is kept on the device until the take ends, so a reload inside the take replays the same call.
   const freshRun = useRef(Date.now().toString(36));
   const freshFreeze = useRef<{ k: string; base: Drill; d: Drill } | null>(null);
+  // SPEC-SIGHT-READING-LADDER §1.3: a salted reading take shows a library excerpt in its key when one is left (never an
+  // own piece or a source seen before), else its own generated passage (engine/reading/itemPassage.ts)
+  const readSrc = useReadingSources((ds.instrument ?? 'piano') === 'piano', lang === 'he' ? 'he' : 'en');
   const withFresh = (base: Drill): Drill => {
     if (!base || !isFreshCall(base.spec) || base.spec.salt) return base;
     const k = `${base.itemId}|${take}`;
@@ -2129,7 +2135,15 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (same && same.base === base) return same.d;
     // the same take (the base rebuilt: a click or tempo change) keeps its call even after the take consumed the salt
     const salt = same?.d.spec.salt ?? freshSaltFor(base.itemId, () => newSalt(freshRun.current, take));
-    const d = withFreshCall(base, salt, generate);
+    let d = withFreshCall(base, salt, generate);
+    if (readSrc && READ_FAMILIES.has(String(d.spec.family))) {
+      // (an exercise the learner has played is seen: its notes are known)
+      const seen = seenSources(salt);
+      for (const [id, st] of Object.entries(items)) if (st && st.takes > 0 && READ_FAMILIES.has(String(st.family))) seen.add(`ex:${id}`);
+      const rp = readingItemPassage(d, { ...readSrc, exercises: readingExercises(), seen });
+      if (rp.source) noteSeen(rp.source, salt);
+      d = rp.drill;
+    }
     freshFreeze.current = { k, base, d };
     return d;
   };

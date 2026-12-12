@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { barColumns, noteY, staffUnitsFor, evenBars, fitBars, lineUnits, stackSystem, staffBox, widestLine, PLAIN_BOX, STAFF_BOTTOM, STAFF_TOP, WIDE_FIT_SS, WIDE_MAX_BARS, WIDE_MAX_SS } from '../src/engine/staffLayout';
-import { staffSpaceForHeight } from '../src/ui/DrillTake';
+import { marksFitPx, staffSpaceForHeight } from '../src/ui/DrillTake';
 
 // Owner 2026-12-01: on a wide screen the staff was a narrow centred strip (two bars a line, a height cap). The fit puts
 // as many bars on a line as read at a comfortable staff space, fills the width, and keeps the lines in one screen.
@@ -142,5 +142,16 @@ describe('staffBox: the gap between the staves grows with the music', () => {
     const b = staffBox({ y: 50, height: 40 }, true);
     expect(b.y).toBeLessThanOrEqual(STAFF_TOP - 14);
     expect(b.y + b.height).toBeGreaterThanOrEqual(STAFF_BOTTOM + 6);
+  });
+});
+
+describe('marksFitPx: performance marks count in the one-screen fit (busy L7-8 items never scroll)', () => {
+  it('no marks add nothing; words, pedal and slurs each add room, per staff where they are per staff', () => {
+    expect(marksFitPx([], 2)).toBe(0);
+    expect(marksFitPx(['stac', 'accent'], 2)).toBe(0);
+    expect(marksFitPx(['mf'], 2)).toBeGreaterThan(marksFitPx(['mf'], 1));
+    expect(marksFitPx(['mf', 'ped', 'slur'], 2)).toBeGreaterThan(marksFitPx(['mf'], 2));
+    // the fit shrinks the staff for the room the marks take
+    expect(staffSpaceForHeight(400 - marksFitPx(['f', 'ped', '8va'], 2), [80, 80], 2)).toBeLessThan(staffSpaceForHeight(400, [80, 80], 2));
   });
 });
