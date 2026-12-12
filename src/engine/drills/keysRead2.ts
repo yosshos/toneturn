@@ -13,7 +13,7 @@
 // All 12 keys (the first three listed), rubato first, then the tempo ladder (rubato.ts), as every piano item. Pure.
 
 import { variantTag, type Drill, type DrillGoal, type DrillSpec, type ExpNote } from './types';
-import { itemIdOf } from './generate';
+import { itemIdOf, saltedId } from './generate';
 import { readMelody, seeded, type ReadRecipe } from './keysFirst';
 import { withBarPlan } from './timeline';
 import type { Ornament } from '../ornaments';
@@ -85,7 +85,7 @@ const CHORALE: number[][] = [
 
 function genFour(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
-  const r = seeded(itemIdOf(s));
+  const r = seeded(saltedId(s));
   const ints = s.minor ? HARM : MAJ;
   const prog = CHORALE[(s.option ?? 0) % CHORALE.length];
   const n = new Notes();
@@ -145,7 +145,7 @@ const ORN_RC: ReadRecipe = { range: [0, 9], moves: [-2, -1, -1, 1, 1, 2], durs: 
 
 function genOrn(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
-  const r = seeded(itemIdOf(s));
+  const r = seeded(saltedId(s));
   const ints = s.minor ? HARM : MAJ;
   const meter = (s.option ?? 0) % 2 ? 3 : 4;
   const T = rhTonic(key);
@@ -219,7 +219,7 @@ const METER_PLANS: string[][] = [
 
 function genMeter(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
-  const r = seeded(itemIdOf(s));
+  const r = seeded(saltedId(s));
   const ints = s.minor ? HARM : MAJ;
   const plan = METER_PLANS[(s.option ?? 0) % METER_PLANS.length];
   const lens = plan.map((m) => Number(m.split('/')[0]));
@@ -272,7 +272,7 @@ const HITS: number[][] = [[0], [0, 2.5], [1.5], [0, 3.5], [2], [0, 1.5]];
 
 function genLead(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
-  const r = seeded(itemIdOf(s));
+  const r = seeded(saltedId(s));
   const prog = LEAD_PROGS[(s.option ?? 0) % LEAD_PROGS.length];
   const n = new Notes();
   let prev = 72;
@@ -322,7 +322,7 @@ const QUICK2: ReadRecipe = { range: [0, 11], moves: [-3, -2, -1, -1, 1, 1, 2, 3,
 
 function genQuick2(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
-  const r = seeded(itemIdOf(s));
+  const r = seeded(saltedId(s));
   const ints = s.minor ? HARM : MAJ;
   const T = rhTonic(key);
   const mel = readMelody(r, QUICK2, 4);

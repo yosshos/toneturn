@@ -424,6 +424,9 @@ export interface DrillSpec {
    * by the item.
    */
   salt?: string;
+  /** B3b (AUDIT-BY-EAR §4.4 `transpose`): a transposition call's source key (pitch class); the item's `key` is the
+   *  target — the key the learner plays in. Not part of the item id: the item is the stage in its target key. */
+  src?: number;
 }
 
 /** SPEC-SCALE-SWITCHING §4.4: a scale switch (the pitch-class set changes) or a chord change that keeps the set. */
@@ -1297,7 +1300,7 @@ export interface ItemState {
   firstTargetAt?: string;
   /** Owner 2026-12-09: every take of the item (any kind, misses too) — its time and the active ms it added; newest last,
    *  at most 300. Sessions are derived from these times on read (measureSession.ts; never stored, so merges stay right). */
-  takeLog?: { at: string; ms?: number; /** the practice session so far (measureSession.ts TakeStamp) */ r?: number; rms?: number; /** AUDIT-BY-EAR G3: a by-ear take's hearings of the call (TakeMetrics.hearings) */ h?: number; /** AUDIT-BY-EAR G1: its fresh-call salt (DrillSpec.salt) */ sd?: string }[];
+  takeLog?: { at: string; ms?: number; /** the practice session so far (measureSession.ts TakeStamp) */ r?: number; rms?: number; /** AUDIT-BY-EAR G3: a by-ear take's hearings of the call (TakeMetrics.hearings) */ h?: number; /** AUDIT-BY-EAR G1: its fresh-call salt (DrillSpec.salt) */ sd?: string; /** B3b: a salted take met fresh (page-sight / ear-fresh): clean 1 / not 0 — one fresh attempt per salt (readingRank.ts) */ fc?: 0 | 1; /** its ♩ */ fb?: number; /** its credited reading tier (readingTier.ts) */ fr?: number }[];
   /** Owner 2026-12-08 retention across keys: when another key of this exercise in the same fingering group passed by
    *  the normal rule (exerciseGroup.ts; a take time since 2026-12-09, a local day on older states). From then one session
    *  of clean takes at target, its cold take clean, passes the item (ladder.ts). */

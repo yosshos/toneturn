@@ -12,7 +12,9 @@
 //     minor key before L4, all 12 at L7 (owner Q4).
 //   • A technique form new at L6–L8 (ABRSM): at its first level only that grade's four keys, all 12 from the next level
 //     (`FORM_NEW_AT`, `fourKeys`). Forms of the app that ABRSM has earlier keep the ordinary set.
-// Key-free sub-areas (Time, Touch, Sight-reading, melody / harmony by ear, sing) and Repertoire have no key set.
+//   • B3b (owner 2026-12-12, SPEC-SIGHT-READING-LADDER §3.4 / §9.2): Sight-reading K_R(L) = ABRSM's sight-reading keys,
+//     cumulative (C♯ and F minor at G6, corrected); melody and harmony by ear K_E(L) = K_H(L) (the spec's default, Q10).
+// Key-free sub-areas (Time, Touch, sing) and Repertoire have no key set.
 //
 // API: `keySet(sub, level, form, newAt?)` → pitch classes; `keyRefs(sub, level)` → the union with modes;
 // `roundKeyCount(n)` (Q9); `keyId` / `keyLabel` for display data.
@@ -69,6 +71,19 @@ export const K_I: readonly { maj: readonly number[]; min: readonly number[] }[] 
   { maj: ALL, min: ALL },
 ];
 
+/** K_R(L): the reading keys (SPEC-SIGHT-READING-LADDER §3.4 table; F♯ major and G♯, E♭, B♭ minor are never required). */
+export const K_R: readonly { maj: readonly number[]; min: readonly number[] }[] = [
+  { maj: [C], min: [D] },
+  { maj: [C, G, F], min: [D, A] },
+  { maj: [C, G, F, D], min: [D, A, E, G] },
+  { maj: [C, G, F, D, A, Bb, Eb], min: [D, A, E, G, B] },
+  { maj: [C, G, F, D, A, Bb, Eb], min: [D, A, E, G, B] },
+  { maj: [C, G, F, D, A, Bb, Eb, E, Ab], min: [D, A, E, G, B, Fs, C] },
+  { maj: [C, G, F, D, A, Bb, Eb, E, Ab], min: [D, A, E, G, B, Fs, C, Db, F] },
+  { maj: [C, G, F, D, A, Bb, Eb, E, Ab], min: [D, A, E, G, B, Fs, C, Db, F] },
+  { maj: [C, G, F, D, A, Bb, Eb, E, Ab, B, Db], min: [D, A, E, G, B, Fs, C, Db, F] },
+];
+
 /** ABRSM's four keys of a grade for a form new at that grade (SPEC §4.2, first bullet under the technique table). */
 export const FOUR_KEYS: Readonly<Record<6 | 7 | 8, { maj: readonly number[]; min: readonly number[] }>> = {
   6: { maj: [D, F, Ab, B], min: [D, F, Ab /* G♯ */, B] },
@@ -93,7 +108,7 @@ export const FORM_NEW_AT: Readonly<Record<string, 6 | 7 | 8>> = {
   'k-mmhm-21': 8, // whole-tone
 };
 
-type KeyKind = 'T' | 'H' | 'I';
+type KeyKind = 'T' | 'H' | 'I' | 'R';
 /** Which table a key-based sub-area reads (SPEC §4.2); null = key-free (no key set). */
 export function keyTableOf(sub: PianoSubId): KeyKind | null {
   if (SUB_AREA[sub].keyKind !== 'key') return null;
@@ -102,7 +117,11 @@ export function keyTableOf(sub: PianoSubId): KeyKind | null {
     case 'connect':
     case 'lefthand':
     case 'melodychords':
+    case 'melodic':
+    case 'harmonic':
       return 'H';
+    case 'reading':
+      return 'R';
     case 'comping':
     case 'vocabulary':
     case 'lines':
@@ -112,7 +131,7 @@ export function keyTableOf(sub: PianoSubId): KeyKind | null {
   }
 }
 
-const TABLE: Record<KeyKind, typeof K_T> = { T: K_T, H: K_H, I: K_I };
+const TABLE: Record<KeyKind, typeof K_T> = { T: K_T, H: K_H, I: K_I, R: K_R };
 /** Levels past 8 (beyond Level 8) read L8's set. */
 const clampL = (level: number): number => Math.max(0, Math.min(8, Math.floor(level)));
 

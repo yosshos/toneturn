@@ -78,6 +78,17 @@ export function freshReadingAttempts(items: Record<string, ItemState>, families:
     const cur = byPattern.get(pattern);
     if (!cur || a.at < cur.at) byPattern.set(pattern, a);
   }
+  // B3b (owner 2026-12-12): every salted take met fresh is its own attempt (new material each time: the fresh slot)
+  for (const st of Object.values(items)) {
+    if (!st || !families.has(String(st.family)) || !st.takeLog) continue;
+    const f0 = firstSight(st, channel)?.at;
+    for (const x of st.takeLog) {
+      if (x.fc === undefined || !x.sd || x.at === f0) continue;
+      const pattern = `${patternIdOf(st.itemId)}~${mod12(st.key ?? 0)}~${x.sd}`;
+      if (byPattern.has(pattern)) continue;
+      byPattern.set(pattern, { itemId: st.itemId, pattern, family: String(st.family), key: mod12(st.key ?? 0), at: x.at, day: localDayOf(x.at), clean: x.fc === 1, bpm: x.fb ?? 0, ...(typeof x.fr === 'number' ? { R: x.fr } : {}) });
+    }
+  }
   return [...byPattern.values()].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : x.itemId < y.itemId ? -1 : 1));
 }
 

@@ -534,7 +534,13 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     const p = opts.practice;
     // AUDIT-BY-EAR G1 / G3: a by-ear take keeps its hearings and its call's salt with it (recorded only)
     const ear = { ...(metrics.hearings ? { h: metrics.hearings } : {}), ...(metrics.salt ? { sd: metrics.salt } : {}) };
-    s.takeLog = [...(s.takeLog ?? []), { at, ...(ms ? { ms } : {}), ...(p ? { r: p.takes + 1, rms: p.ms + ms } : {}), ...ear }].slice(-TAKE_CAP);
+    // B3b (owner 2026-12-12): a salted take met fresh is new material every time — its own fresh attempt (readingRank.ts
+    // freshReadingAttempts), so reading and by ear count every fresh-slot take, not only the item's first
+    const fch = opts.channel === 'page-sight' || opts.channel === 'ear-fresh';
+    const rdF = opts.channel === 'page-sight' ? opts.read : undefined;
+    const fr = rdF ? creditedReadingTier(rdF.tier, bpm > 0 ? (bpm * rdF.npb) / 60 : null, rdF.timed, rdF.inst) : undefined;
+    const fresh = metrics.salt && fch && opts.own !== 'slow' && !opts.test ? { fc: (metrics.verdict === 'clean' ? 1 : 0) as 0 | 1, fb: Math.round(bpm), ...(typeof fr === 'number' ? { fr } : {}) } : {};
+    s.takeLog = [...(s.takeLog ?? []), { at, ...(ms ? { ms } : {}), ...(p ? { r: p.takes + 1, rms: p.ms + ms } : {}), ...ear, ...fresh }].slice(-TAKE_CAP);
   }
   // SPEC-SCALE-SWITCHING §4.2: the next take draws the next line (one of exactly two places that advance it)
   if (opts.vary) s.vyN = (s.vyN ?? 0) + 1;

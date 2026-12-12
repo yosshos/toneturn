@@ -23,7 +23,9 @@ export const READ_FAMILIES: ReadonlySet<string> = new Set(['k-read', 'g-reading'
  */
 export function defaultChannel(drill: Pick<Drill, 'spec'> & Partial<Pick<Drill, 'show' | 'listen' | 'phrase'>>, st: ItemState | undefined, looked = false): Channel {
   // SPEC-DIAGNOSTIC-FEEDBACK §6.1: a void, Show me or Listen first (the looked mark) makes the next take never fresh
-  const first = (!st || !st.takes) && !looked && !st?.lookedAt;
+  // B3b: a salted take (storage/freshCall.ts) is new material every time — fresh unless looked at since the last take
+  const salted = !!(drill.spec as { salt?: string }).salt;
+  const first = salted ? !looked && !(st?.lookedAt && st.lookedAt > (st.last ?? '')) : (!st || !st.takes) && !looked && !st?.lookedAt;
   const fam = drill.spec.family as string;
   if (EAR_FAMILIES.has(fam)) return first ? 'ear-fresh' : 'ear-known';
   // a drill heard first with its notation hidden (a melody by ear, hear and continue — repMelody.ts) is an ear take
