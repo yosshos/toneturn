@@ -1,6 +1,6 @@
 # SPEC — Sight-reading ladder: length and complexity per level and stage, measured like scales (v1, 2026-12-12)
 
-Doc status: proposal v1 for owner review (piano). Not built. It applies the owner's rule of 2026-12-12 (revised the same day): **reading and by-ear are practised and measured the way technique scales are.** That revised rule **replaces** the earlier "3 fresh items passed per level", which appears nowhere below except in §3.0. The rule covers Sight-reading **and** By ear · melodic, harmonic and transpose (§9). Reads with SPEC-PRACTICE-BY-SUBAREA v2 (§3.5, §4), CALIBRATION-PIANO-GRADES (§3.21, §5.3, §8.6), AUDIT-BY-EAR (§4.2–§4.6, §6.1), SPEC-REPERTOIRE-READING v1 (§3), SPEC-AREA-MEASURE v1.3, `src/engine/practice/keySets.ts` (B7a), `src/storage/freshCall.ts`.
+Doc status: canonical — proposal v1 for owner review (piano). Not built. It applies the owner's rule of 2026-12-12 (revised the same day): **reading and by-ear are practised and measured the way technique scales are.** That revised rule **replaces** the earlier "3 fresh items passed per level", which appears nowhere below except in §3.0. The rule covers Sight-reading **and** By ear · melodic, harmonic and transpose (§9). Reads with SPEC-PRACTICE-BY-SUBAREA v2 (§3.5, §4), CALIBRATION-PIANO-GRADES (§3.21, §5.3, §8.6), AUDIT-BY-EAR (§4.2–§4.6, §6.1), SPEC-REPERTOIRE-READING v1 (§3), SPEC-AREA-MEASURE v1.3, `src/engine/practice/keySets.ts` (B7a), `src/storage/freshCall.ts`. (2026-12-12)
 
 ## תקציר בעברית
 
