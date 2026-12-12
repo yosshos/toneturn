@@ -80,17 +80,21 @@ test.describe('keys course', () => {
     await expect(page.locator('[data-drill-play]')).toBeEnabled();
   });
 
+  // a family's levels in chunks of at most 7 (each level reloads the app: 14-15 levels in one test outran 10 min on a
+  // loaded machine)
+  const CHUNK = 7;
   for (const lang of ['he', 'en'] as const)
     for (const [f, n] of FAMS)
-      test(`every ${f} level's run screen fits 390 × 844 (${lang})`, async ({ page, context }) => {
+      for (let from = 1; from <= n; from += CHUNK)
+      test(`every ${f} level's run screen fits 390 × 844 (${lang})${n > CHUNK ? ` ${from}–${Math.min(n, from + CHUNK - 1)}` : ''}`, async ({ page, context }) => {
         test.setTimeout(600_000); // scales / arpeggios run every level in all 12 keys (0.91)
         await seed(page, lang);
         const bad: string[] = [];
         // Each level in a fresh tab: reloading the app 15+ times in one tab piles up the renderer's audio memory (the
         // sampled piano, several GB) until the machine runs out; a player never reloads like that.
         let tab = page;
-        for (let i = 1; i <= n; i++) {
-          if (i > 1) {
+        for (let i = from; i <= Math.min(n, from + CHUNK - 1); i++) {
+          if (i > from) {
             const next = await context.newPage();
             await tab.close();
             tab = next;
