@@ -207,6 +207,24 @@
 @media (max-width: 699px) { :root:root:root .c2-drills .drill-topic.c2-folded .drill-families > :nth-child(4) { display: none; } }
 :root:root:root .c2-drills .drill-songs-link { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
 :root:root:root .c2-drills .drill-songs-link b { -webkit-line-clamp: 1; }
+/* By topic as the tree (SPEC-PRACTICE-BY-SUBAREA v2 §2, B2): area label → sub-area heading → named rows; the marks and their legend */
+:root:root:root .c2-drills .tt-sub { margin: 0 0 4px; }
+:root:root:root .c2-drills .tt-sub-h { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; font: 600 0.9375rem/1.3 var(--font); color: var(--ink); margin: 14px 4px 8px; }
+:root:root:root .c2-drills .tt-sub-h small { font: 400 0.8125rem/1.3 var(--font); color: var(--ink-dim); }
+:root:root:root .c2-drills .tt-area > h2.c2-gt + .tt-sub > .tt-sub-h { margin-top: 4px; }
+:root:root:root .c2-drills .tt-keyline { margin: -4px 4px 8px; }
+.tt-tag { display: inline-block; font-size: 0.6875rem; font-weight: 600; line-height: 1.35; border-radius: 99px; padding: 0 7px; white-space: nowrap; border: 1px solid currentColor; margin-inline-start: 6px; vertical-align: 1px; }
+.tt-tag-above { color: var(--ink-soft, var(--ink-dim)); font-weight: 500; }
+.tt-tag-beyond { color: var(--c2-acc); }
+.tt-step-meta { display: block; color: var(--ink-dim); font-size: 0.8125rem; line-height: 1.35; margin-top: 2px; }
+.tt-legend { display: grid; gap: 6px; margin: 14px 4px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 0.8125rem; color: var(--ink-dim); }
+.tt-legend-h { margin: 0; font-weight: 600; color: var(--ink-soft, var(--ink)); }
+.tt-legend dl { display: grid; gap: 6px; margin: 0; }
+.tt-legend dl > div { display: flex; align-items: baseline; gap: 8px; }
+.tt-legend dt { flex: none; margin: 0; }
+.tt-legend dt .tt-tag { margin-inline-start: 0; }
+.tt-legend dt .lvl { font-weight: 600; color: var(--ink-soft, var(--ink)); }
+.tt-legend dd { margin: 0; flex: 1; min-width: 0; }
 :root:root:root .c2-drills h2.c2-mine { font: 500 0.8125rem/1.3 var(--font); color: var(--ink-dim); margin: 18px 4px 8px; }
 /* Progress › the rows at the end of Overview (polish 2026-12-08): thin line icons in the soft square, a quiet chevron */
 :root:root:root:root[data-theme] .c2-progress .pv-links .in-entry-n { background: var(--c2-soft); color: var(--c2-acc); }

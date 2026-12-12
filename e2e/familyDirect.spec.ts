@@ -25,7 +25,7 @@ for (const lang of ['en', 'he'] as const) {
 test('a family with its own extra content still opens its page', async ({ page }) => {
   await page.goto('/?unlock=all#/drills');
   await page.locator('[data-topic="all"]').click().catch(() => {});
-  const tune = page.locator('[data-family="k-tune"]');
+  const tune = page.locator('[data-family="k-tune"]').first();
   if (await tune.count()) {
     await expect(tune).not.toHaveAttribute('data-family-direct', '1');
     await tune.click();

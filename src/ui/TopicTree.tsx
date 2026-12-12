@@ -1,0 +1,306 @@
+// Drills › By topic as the tree (SPEC-PRACTICE-BY-SUBAREA v2 §2, chunk B2): area → sub-area heading → named exercise
+// rows (and the non-step rows: Licks, My phrases, Over a band) → the step list (Drills.tsx FamilyView on the row's steps).
+// The model is engine/practice/subTree.ts; this file only draws it. Area names stay English in every language (<bdi>);
+// sub-area and row names follow the UI language, their Latin runs in <bdi>. Every mark shown has its legend (owner rule):
+// the level range, "above your level" and "L8+".
+
+import type { ReactNode } from 'react';
+import { FSI, PDI } from '../engine/drills/isoLatin';
+import { BEYOND, type Tree, type TreeExercise, type TreeExtra, type TreeStep, type TreeSub } from '../engine/practice/subTree';
+import { BidiText } from './BidiText';
+import { LineIcon } from './LineIcon';
+import { subKeyLine } from './subKeyLine';
+import type { ItemState } from '../engine/drills/types';
+
+type Lang = 'en' | 'he';
+type T2 = { en: string; he: string };
+
+/** Rows shown per sub-area in the "All" view before "N more exercises". */
+export const TREE_ROWS_SHOWN = 3;
+
+/** A name in the UI language: Hebrew with its Latin runs isolated (rendered through BidiText). */
+export const treeText = (n: T2, lang: Lang): string => (lang === 'he' ? isoRuns(n.he) : n.en);
+/** Hebrew: each run of Latin words with its dashes and digits ("ii–V–I", "drop 2", "V–I") is ONE isolate — isoLatin
+ *  isolates "ii" and "V" apart, and the RTL line then reads "V–ii". Hebrew-only text is left as it is. */
+export const isoRuns = (he: string): string =>
+  he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*)*/g, (m) => (/[A-Za-z]/.test(m) ? `${FSI}${m}${PDI}` : m));
+
+/** "L4–L8" / "דרגה 4–8"; beyond Level 8 reads "L8+" (SPEC §2.1). */
+export function levelRange(lo: number | null, hi: number | null, lang: Lang): ReactNode {
+  if (lo === null || hi === null) return null;
+  const n = (x: number) => (x >= BEYOND ? '8+' : String(x));
+  const span = lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
+  return lang === 'he' ? (
+    <>
+      {'דרגה '}
+      <bdi dir="ltr">{span}</bdi>
+    </>
+  ) : (
+    <bdi dir="ltr">{`L${lo === hi ? n(lo) : `${n(lo)}–L${n(hi)}`}`}</bdi>
+  );
+}
+
+/** A step's level for the step list: "Level 4" / "דרגה 4"; beyond Level 8 → "L8+". */
+export function stepLevel(level: number | null, lang: Lang): ReactNode {
+  if (level === null) return null;
+  if (level >= BEYOND) return <bdi dir="ltr">L8+</bdi>;
+  return lang === 'he' ? `דרגה ${level}` : `Level ${level}`;
+}
+
+export function keysLabel(keys: number | 'free', lang: Lang): string {
+  if (keys === 'free') return lang === 'he' ? 'בלי סולם' : 'no key';
+  if (keys === 1) return lang === 'he' ? 'סולם אחד' : '1 key';
+  return lang === 'he' ? `${keys} סולמות` : `${keys} keys`;
+}
+
+const stepsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ? 'שלב אחד' : `${n} שלבים`) : n === 1 ? '1 step' : `${n} steps`);
+const rowsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ? 'תרגיל אחד' : `${n} תרגילים`) : n === 1 ? '1 exercise' : `${n} exercises`);
+
+/** "Above your level": more than one level above the learner's (the next level is where they are heading, SPEC §3.3:
+ *  a step opens at gate level + 1). Unknown level = no claim. Beyond Level 8 has its own mark instead. */
+export const isAbove = (level: number | null, learner: number | null): boolean => level !== null && learner !== null && level < BEYOND && level > learner + 1;
+
+export type TreeMark = 'range' | 'above' | 'beyond';
+
+export function Tag({ k, lang }: { k: 'above' | 'beyond'; lang: Lang }) {
+  return (
+    <span className={`tt-tag ${k === 'above' ? 'tt-tag-above' : 'tt-tag-beyond'}`} data-tree-tag={k}>
+      {k === 'above' ? (lang === 'he' ? 'מעל הדרגה שלך' : 'above your level') : <bdi dir="ltr">L8+</bdi>}
+    </span>
+  );
+}
+
+/** The legend of the marks on screen (owner: every set of marks gets a clear legend, he + en). */
+export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang: Lang }) {
+  if (!marks.size) return null;
+  const he = lang === 'he';
+  return (
+    <div className="tt-legend" data-tree-legend={[...marks].join(',')}>
+      <p className="tt-legend-h">{he ? 'מה הסימנים אומרים' : 'What the marks mean'}</p>
+      <dl>
+      {marks.has('range') && (
+        <div>
+          <dt>
+            <span className="lvl">{levelRange(2, 6, lang)}</span>
+          </dt>
+          <dd>{he ? 'טווח הדרגות שהשלבים של התרגיל מכסים (כאן מדרגה 2 עד דרגה 6).' : "The levels the exercise's steps cover (here Level 2 to Level 6)."}</dd>
+        </div>
+      )}
+      {marks.has('above') && (
+        <div>
+          <dt>
+            <Tag k="above" lang={lang} />
+          </dt>
+          <dd>{he ? 'יותר מדרגה אחת מעל הדרגה שלך. פתוח תמיד, שום דבר לא נעול.' : 'More than one level above yours. Open any time; nothing is locked.'}</dd>
+        </div>
+      )}
+      {marks.has('beyond') && (
+        <div>
+          <dt>
+            <Tag k="beyond" lang={lang} />
+          </dt>
+          <dd>{he ? 'מעבר לדרגה 8: העמקה. אף פעם לא נדרש לעלייה בדרגה.' : 'Beyond Level 8: extra depth. Never needed to move up a level.'}</dd>
+        </div>
+      )}
+      </dl>
+    </div>
+  );
+}
+
+const EXTRA: Record<TreeExtra, { name: T2; hint: T2 }> = {
+  licks: { name: { en: 'Licks', he: 'ליקים' }, hint: { en: 'Approach licks, enclosures, licks over ii–V', he: 'ליקי גישה, כיתורים, ליקים על ii–V' } },
+  phrases: { name: { en: 'My phrases', he: 'הפראזות שלי' }, hint: { en: 'What you captured in Encore, in every key', he: 'מה שתפסת בהדרן, בכל הסולמות' } },
+  studio: { name: { en: 'Over a band', he: 'עם להקה' }, hint: { en: 'Phrasing, vary it, trading fours, over the band', he: 'פרייזינג, וריאציות וחילופי ארבע, עם הלהקה' } },
+  // B5 (the improvisation ladder engine) adds the row; until then the source never lists it
+  stages: { name: { en: 'Improvisation stages', he: 'שלבי אלתור' }, hint: { en: 'Level by level', he: 'דרגה אחר דרגה' } },
+};
+
+export interface TopicTreeProps {
+  tree: Tree;
+  lang: Lang;
+  /** 'all', an area id, or 'other' (the loose rows). */
+  topic: string;
+  items: Record<string, ItemState>;
+  /** The learner's level in an area (null = none yet). */
+  areaLevel: (area: string) => number | null;
+  /** A row's steps done (by the row's own step order), or undefined while its card is being read. */
+  doneOf: (row: TreeExercise) => boolean[] | undefined;
+  /** The row starts practice at once (undefined while being read). */
+  directOf: (row: TreeExercise) => boolean | undefined;
+  /** Rows with a level of today's workout. */
+  todayOf?: (row: TreeExercise) => boolean;
+  todayMark?: ReactNode;
+  openSubs: readonly string[];
+  onOpenSub: (sub: string) => void;
+  /** Tap a row: practise it (or open its page when it cannot start at once); `steps` = open the step list. */
+  onRow: (row: TreeExercise, steps: boolean) => void;
+  onExtra: (k: TreeExtra) => void;
+  /** Extra content after an area's sub-areas (the études under Technique). */
+  afterArea?: (area: string) => ReactNode;
+}
+
+export function TopicTree(p: TopicTreeProps) {
+  const { tree, lang, topic } = p;
+  const he = lang === 'he';
+  const marks = new Set<TreeMark>();
+  const all = topic === 'all';
+  const areas = topic === 'other' ? [] : tree.areas.filter((a) => all || a.id === topic);
+  const row = (r: TreeExercise, learner: number | null) => {
+    const done = p.doneOf(r);
+    const direct = p.directOf(r);
+    const doneN = (done ?? []).filter(Boolean).length;
+    const above = isAbove(r.lo, learner);
+    const beyond = r.lo !== null && r.lo >= BEYOND;
+    if (r.lo !== null) marks.add('range');
+    if (above) marks.add('above');
+    if (beyond) marks.add('beyond');
+    const name = treeText(r.name, lang);
+    const card = (
+      <button
+        key={r.id}
+        type="button"
+        className="drill-family c2-fam tt-row"
+        onClick={() => p.onRow(r, false)}
+        data-family={r.family}
+        data-exercise={r.id}
+        data-steps={r.steps.map((s) => s.id).join(' ')}
+        data-family-direct={direct ? '1' : direct === undefined ? 'pending' : undefined}
+        aria-busy={direct === undefined || undefined}
+      >
+        <span className="c2-txt">
+          <b dir="auto">
+            <BidiText text={name} />
+            {p.todayOf?.(r) && p.todayMark}
+          </b>
+          <small>
+            {r.lo !== null && (
+              <>
+                <span className="lvl">{levelRange(r.lo, r.hi, lang)}</span>
+                {' · '}
+              </>
+            )}
+            {keysLabel(r.keys, lang)}
+            {' · '}
+            {stepsLabel(r.steps.length, lang)}
+            {above && <Tag k="above" lang={lang} />}
+            {beyond && <Tag k="beyond" lang={lang} />}
+          </small>
+          <span className="c2-bar c2-fam-bar" aria-hidden="true">
+            <i style={{ width: `${Math.min(92, (100 * doneN) / Math.max(1, r.steps.length))}%` }} />
+          </span>
+        </span>
+        {direct && <span className="sr-only">{he ? 'מתחיל תרגול' : 'Starts practice'}</span>}
+        {!direct && <LineIcon k="chev" size={16} className="c2-chev" />}
+      </button>
+    );
+    if (!direct) return card;
+    return (
+      <div key={r.id} className="drill-family-wrap c2-fam-wrap">
+        {card}
+        <button type="button" className="drill-family-levels c2-fam-levels" onClick={() => p.onRow(r, true)} aria-label={he ? `השלבים: ${r.name.he}` : `${r.name.en}: steps`} title={he ? 'השלבים' : 'Steps'} data-family-levels={r.family} data-exercise-steps={r.id} data-steps={r.steps.map((s) => s.id).join(' ')}>
+          <LineIcon k="level" size={18} />
+        </button>
+      </div>
+    );
+  };
+  const extraRow = (k: TreeExtra) => (
+    <button key={k} type="button" className="drill-family drill-songs-link tt-extra" onClick={() => p.onExtra(k)} data-topic-link={k} data-tree-extra={k}>
+      <b dir="auto">
+        <BidiText text={treeText(EXTRA[k].name, lang)} />
+      </b>
+      <small dir="auto">
+        <BidiText text={treeText(EXTRA[k].hint, lang)} />
+      </small>
+    </button>
+  );
+  const subBlock = (s: TreeSub, only: boolean) => {
+    const learner = p.areaLevel(s.area);
+    const folded = all && !p.openSubs.includes(s.id) && s.exercises.length > TREE_ROWS_SHOWN + 1;
+    const shown = folded ? s.exercises.slice(0, TREE_ROWS_SHOWN) : s.exercises;
+    const keyLine = s.keyKind === 'key' ? subKeyLine({ sub: s.id, level: learner, items: p.items, lang }) : null;
+    return (
+      <section key={s.id} className="tt-sub" data-tree-sub={s.id} aria-labelledby={`tt-sub-${s.id}`}>
+        <h3 className="tt-sub-h" id={`tt-sub-${s.id}`}>
+          {/* an area with one sub-area (Comping, Sight-reading, Pieces) does not repeat its name */}
+          {!only && (
+            <span dir="auto">
+              <BidiText text={treeText(s.name, lang)} />
+            </span>
+          )}
+          {s.exercises.length > 0 && <small>{rowsLabel(s.exercises.length, lang)}</small>}
+        </h3>
+        {keyLine && (
+          <p className="tt-keyline c2-note" dir="auto" data-tree-keyline={s.id}>
+            <BidiText text={keyLine} />
+          </p>
+        )}
+        <div className="drill-families">
+          {s.extra.filter((k) => k !== 'stages').map(extraRow)}
+          {shown.map((r) => row(r, learner))}
+        </div>
+        {folded && (
+          <button type="button" className="c2-link c2-more" onClick={() => p.onOpenSub(s.id)} data-tree-more={s.id}>
+            {he ? `עוד ${s.exercises.length - shown.length} תרגילים` : `${s.exercises.length - shown.length} more exercises`}
+          </button>
+        )}
+      </section>
+    );
+  };
+  const body = (
+    <>
+      {areas.map((a) => (
+        <section key={a.id} className="drill-topic tt-area" data-drill-topic={a.id}>
+          {all && (
+            <h2 className="c2-gt">
+              <bdi translate="no" data-axis="1">
+                {a.name}
+              </bdi>
+            </h2>
+          )}
+          {a.subs.map((s) => subBlock(s, a.subs.length === 1))}
+          {p.afterArea?.(a.id)}
+        </section>
+      ))}
+      {(all || topic === 'other') && tree.loose.length > 0 && (
+        <section className="drill-topic tt-area" data-drill-topic="other">
+          {all && <h2 className="c2-gt">{he ? 'עוד' : 'More'}</h2>}
+          <div className="drill-families">{tree.loose.map((r) => row(r, null))}</div>
+        </section>
+      )}
+    </>
+  );
+  return (
+    <div className="tt-tree" data-topic-tree={topic}>
+      {body}
+      <TreeLegend marks={marks} lang={lang} />
+    </div>
+  );
+}
+
+/** The step list's line for one step: its level, its keys, and the marks (SPEC §2.1: shown and playable, never locked). */
+export function StepMeta({ step, learner, lang }: { step: TreeStep; learner: number | null; lang: Lang }) {
+  const above = isAbove(step.level, learner);
+  const beyond = step.level !== null && step.level >= BEYOND;
+  return (
+    <small className="tt-step-meta" data-step-level={step.level ?? ''}>
+      {step.level !== null && step.level < BEYOND && (
+        <>
+          {stepLevel(step.level, lang)}
+          {' · '}
+        </>
+      )}
+      {keysLabel(step.keys, lang)}
+      {above && <Tag k="above" lang={lang} />}
+      {beyond && <Tag k="beyond" lang={lang} />}
+    </small>
+  );
+}
+/** The marks a step list shows (for its legend). */
+export const stepMarks = (steps: readonly TreeStep[], learner: number | null): Set<TreeMark> => {
+  const m = new Set<TreeMark>();
+  for (const s of steps) {
+    if (isAbove(s.level, learner)) m.add('above');
+    if (s.level !== null && s.level >= BEYOND) m.add('beyond');
+  }
+  return m;
+};

@@ -8,8 +8,8 @@ test.describe.configure({ timeout: 300_000 });
 
 /** The hub's folded groups opened the way a learner does: tap each "Show all (N)" (an opened group stays open). */
 async function openGroups(page: Page) {
-  for (let guard = 0; guard < 20; guard++) {
-    const more = page.locator('[data-topic-more]:visible').first();
+  for (let guard = 0; guard < 40; guard++) {
+    const more = page.locator('[data-topic-more]:visible, [data-tree-more]:visible').first();
     if (!(await more.count())) return;
     await more.click();
   }
@@ -19,13 +19,20 @@ async function catalogue(page: Page) {
   await page.goto('/#/drills');
   await page.locator('[data-practice-view="topic"]').click();
   await page.locator('[data-topic="all"]').click().catch(() => {});
-  await page.locator('[data-family-levels]').first().waitFor();
+  await page.locator('[data-family]').first().waitFor();
   await openGroups(page);
-  const fams = await page.locator('[data-family-levels]').evaluateAll((els) => els.map((e) => e.getAttribute('data-family-levels')!));
+  // SPEC-PRACTICE-BY-SUBAREA (B2): the piano's By topic is a tree of named rows (data-exercise), each opening its step
+  // list (the small steps button on a row that starts practice, else the row); other courses keep family cards
+  const tree = (await page.locator('[data-exercise]').count()) > 0;
+  const fams = tree
+    ? await page.locator('[data-exercise]').evaluateAll((els) => els.map((e) => e.getAttribute('data-exercise')!))
+    : await page.locator('[data-family-levels]').evaluateAll((els) => els.map((e) => e.getAttribute('data-family-levels')!));
   const hub = await page.locator('body').innerText();
   const per: Record<string, string> = {};
   for (const f of fams) {
-    await page.locator(`[data-family-levels="${f}"]`).first().click();
+    if (!tree) await page.locator(`[data-family-levels="${f}"]`).first().click();
+    else if (await page.locator(`[data-exercise-steps="${f}"]`).count()) await page.locator(`[data-exercise-steps="${f}"]`).click();
+    else await page.locator(`[data-exercise="${f}"]`).click();
     await page.locator('[data-drills="family"]').waitFor({ timeout: 15_000 }).catch(() => {});
     per[f] = await page.locator('[data-drills="family"]').innerText().catch(() => '');
     await page.locator('.screen-head .icon-btn').first().click();
@@ -36,6 +43,7 @@ async function catalogue(page: Page) {
 }
 
 test('drills catalogue: families, stages and the C major key page', async ({ page }) => {
+  test.setTimeout(600_000); // B2: the crawl opens each of the ~110 named By topic rows (was ~60 families)
   await boot(page);
   await seed(page);
   // warm app (home), then open Drills from the menu route: the time to a usable hub. ACC-HARNESS (2026-12-08): the dev
@@ -111,10 +119,10 @@ ${keyTx}`);
   judge('L-018', [[`every key page has the lick row ("Language in the key", ${licks} licks for a learner with none practised)`, rows.includes('lang') && /lick you have played/i.test(keyTx)], ['licks listed in technique', has(/lick/i)], [`a lick practised in C only appears in F's ladder (the key session's language block): ${inF}; closed in C it offers "now improvise with it" (${offer}) with the today's-lick rule (${rule || 'none'})`, inF && offer && rule === 'todays-lick']]);
   judge('L-020, L-012, S-025', [['10ths / offset intervals', has(/10ths|tenths/i, A + keyTx)], ['register jumps', has(/register|jump/i, A + keyTx)], ['two-hand arpeggios (split / hand over hand / interlocking)', has(/hand over hand|hand-over-hand|two-hand arpeggio|interlock/i, A + keyTx)], [`key page complete (rows: ${rows.join(',')})`, rows.length >= 6]]);
   judge('L-022', [[`triad pairs covered deeply (${count(/triad pair/i)} mentions)`, count(/triad pair/i) >= 3], ['voicings / spread / voice-leading', has(/triad pair[^\n]*(spread|voic|lead)/i)]]);
-  judge('L-023', [['a touch / control family', has(/control/i, cat.hub)], ['dynamics or evenness stages', has(/dynamic|even|crescendo|legato|staccato/i)]]);
+  judge('L-023', [['a touch / control family (the Touch area, By topic tree)', has(/control|Touch/i, cat.hub)], ['dynamics or evenness stages', has(/dynamic|even|crescendo|legato|staccato/i)]]);
   judge('L-025', [['contrary motion in scales', has(/contrary/i, A + keyTx)], // Philipp-style independence = the k-indep family "Hand independence" (docs/AUDIT-SCALES.md §3: our own patterns in
     // his style, so the app never names him on them)
-    ['Philipp-style independence exercises (Hand independence)', has(/Hand independence|עצמאות הידיים/i)], ['melodic / harmonic minor', has(/melodic minor/i) && has(/harmonic minor/i)]]);
+    ['Philipp-style independence exercises (Hand independence)', has(/Hand independence|Hands apart|A different touch or rhythm in each hand|עצמאות (ה)?ידיים/i)], ['melodic / harmonic minor', has(/melodic minor/i) && has(/harmonic minor/i)]]);
   judge('L-029', [['the container is called "Drills" (hub heading)', /Drills/.test(cat.hub)]]);
   judge('L-030', [['switching scales mid-run', has(/switch/i)]]);
   judge('L-032', [['hand-over-hand two-hand arpeggio', has(/hand over hand|hand-over-hand/i, A + keyTx)]]);
@@ -196,7 +204,7 @@ test('drills: settings page, key order, creator; By topic / By key; 12 keys; min
   // topic session: key order + lens
   await page.locator('.screen-head .icon-btn').first().click();
   await page.locator('[data-practice-view="topic"]').click();
-  await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').first().click();
+  await page.locator('[data-family-levels="scales"][data-steps~="scales-1"], [data-family="scales"][data-steps~="scales-1"]:not([data-family-direct])').first().click();
   await page.locator('[data-coach-open="scales"]').click();
   await page.locator('[data-coach-intro]').waitFor({ timeout: 30_000 });
   const orders = await page.locator('[data-coach-order]').evaluateAll((e) => e.map((x) => x.getAttribute('data-coach-order')));

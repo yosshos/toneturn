@@ -39,14 +39,15 @@ const seed = async (page: Page, inst: Inst, lang: 'en' | 'he') => {
 };
 const overflow = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollHeight - window.innerHeight);
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const openFamily = async (page: Page, family: string) => {
+const openFamily = async (page: Page, family: string, level?: string) => {
+  const st = level ? `[data-steps~="${level}"]` : '';
   await page.goto('about:blank');
   await page.goto('/?unlock#/drills');
   await page.locator('[data-topic="all"]').click();
-  await page.locator(`[data-family-levels="${family}"], [data-family="${family}"]:not([data-family-direct])`).click();
+  await page.locator(`[data-family-levels="${family}"]${st}, [data-family="${family}"]${st}:not([data-family-direct])`).first().click();
 };
 const openLevel = async (page: Page, family: string, level: string) => {
-  await openFamily(page, family);
+  await openFamily(page, family, level);
   const card = page.locator(`[data-level="${level}"]`);
   if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
   await page.locator(`[data-level-start="${level}"]`).click();

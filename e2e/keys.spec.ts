@@ -30,7 +30,7 @@ const openLevel = async (page: Page, family: string, level: string) => {
   await page.goto('about:blank');
   await page.goto('/?unlock#/drills');
   await page.locator('[data-topic="all"]').click();
-  await page.locator(`[data-family-levels="${family}"], [data-family="${family}"]:not([data-family-direct])`).click();
+  await page.locator(`[data-family-levels="${family}"][data-steps~="${level}"], [data-family="${family}"][data-steps~="${level}"]:not([data-family-direct])`).click();
   const card = page.locator(`[data-level="${level}"]`);
   if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
   await page.locator(`[data-level-start="${level}"]`).click();
@@ -52,7 +52,7 @@ test.describe('keys course', () => {
     await seed(page);
     await page.goto('/?unlock#/drills');
     await expect(page.locator('[data-topic="byear"]')).toContainText('By ear');
-    await expect(page.locator('[data-family="k-ear"]')).toBeVisible();
+    await expect(page.locator('[data-family="k-ear"]').first()).toBeVisible();
     await openLevel(page, 'k-ear', 'k-ear-4');
     await expect(page.locator('[data-ear-card]')).toBeVisible();
     await expect(page.locator('.drill-staff, svg.staff')).toHaveCount(0);

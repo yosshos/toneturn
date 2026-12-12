@@ -12,7 +12,7 @@ type Shot = { t: number; beat: number; x: number; line: number; lastLine: number
 async function sampleTake(page: Page, level: string, family: string, bpm: number, mode: 'take' | 'listen' = 'take') {
   await page.addInitScript((b) => ((window as unknown as { __bpm: number }).__bpm = b), bpm);
   await page.goto('/?sim=1&unlock=all#/drills');
-  await page.locator(`[data-family-levels="${family}"], [data-family="${family}"]:not([data-family-direct])`).click();
+  await page.locator(`[data-family-levels="${family}"][data-steps~="${level}"], [data-family="${family}"][data-steps~="${level}"]:not([data-family-direct])`).click();
   const row = page.locator(`[data-level="${level}"]`);
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
   await page.locator(`[data-level-start="${level}"]`).click();

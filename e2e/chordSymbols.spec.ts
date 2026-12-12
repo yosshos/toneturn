@@ -35,7 +35,7 @@ const open = async (page: Page, lang: 'en' | 'he') => {
   await page.goto('about:blank');
   await page.goto(`/?unlock=all&lang=${lang}#/drills`);
   await page.locator('[data-topic="all"]').click();
-  await page.locator('[data-family-levels="k-cadlib"], [data-family="k-cadlib"]:not([data-family-direct])').click();
+  await page.locator('[data-family-levels="k-cadlib"][data-steps~="k-cadlib-27"], [data-family="k-cadlib"][data-steps~="k-cadlib-27"]:not([data-family-direct])').click();
   const card = page.locator('[data-level="k-cadlib-27"]');
   await card.scrollIntoViewIfNeeded();
   if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();

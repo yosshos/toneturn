@@ -1,7 +1,8 @@
 // The By topic tree (SPEC-PRACTICE-BY-SUBAREA v2 §2.1-§2.3, chunk B1): area → sub-area → exercise row → drill step.
 // Pure. Generic: a course plugs in a `TreeSource` (its ordered sub-areas, step → sub-area, step → level, row names, the
-// non-step rows); only the piano has one today (B0's STEP_SUB). A course without a source has no tree (`subTree` → null)
-// and its hub keeps the family view until it gets one (SPEC §9).
+// non-step rows, and which families it owns); only the piano has one today (B0's STEP_SUB). Sources are found by the
+// families shown, never by a course table (the course-wiring ratchet): shown families no source owns have no tree
+// (`subTree` → null) and their hub keeps the family view until their course gets a source (SPEC §9).
 //
 // One layer: the tree is built from the shown families' levels and STEP_SUB only. A family is a library container: it
 // never decides where a step sits, and its title never names a row (EXERCISE_NAME does). A shown step with no sub-area
@@ -10,11 +11,10 @@
 // Levels are the content tiers as built (contentTier: 0-8, 9 = beyond Level 8), as subAreaLevels.ts reads them; the
 // CALIBRATION remap (B0a) changes the numbers, not this model.
 
-import type { CourseId } from '../courses';
 import type { FamilyDef, LevelDef } from '../drills/generate';
 import { axisName } from '../axes';
 import { contentTier } from '../contentTier';
-import { STEP_SUB, SUB_AREAS, type PianoSubId, type SubKeyKind } from '../subAreas';
+import { familySubs, STEP_SUB, SUB_AREAS, type PianoSubId, type SubKeyKind } from '../subAreas';
 import { EXERCISE_NAME, type ExerciseName } from './exerciseNames';
 
 export type T2 = ExerciseName;
@@ -74,6 +74,8 @@ export interface Tree {
 
 /** What a course plugs in. */
 export interface TreeSource {
+  /** The families whose steps this source places (a course's drill families). */
+  owns: (family: string) => boolean;
   subs: readonly { id: string; area: string; keyKind: SubKeyKind; name: T2 }[];
   areaName: (area: string) => string;
   stepSub: (levelId: string) => string | undefined;
@@ -94,7 +96,9 @@ export function buildTree(src: TreeSource, shown: readonly FamilyDef[]): Tree {
     f.levels.forEach((l) => {
       const sub = src.stepSub(l.id);
       const level = src.stepLevel(l.id);
-      const free = sub !== undefined && kind.get(sub) !== 'key';
+      // key-free and fresh sub-areas take no key; a piece (outside) keeps its own key count
+      const k = sub === undefined ? undefined : kind.get(sub);
+      const free = k === 'free' || k === 'fresh';
       const step: TreeStep = { id: l.id, level, keys: free ? 'free' : keyCount(l), title: l.title, def: l };
       const map = sub === undefined ? loose : rows;
       const id = `${f.id}@${sub ?? ''}`;
@@ -138,6 +142,7 @@ export function buildTree(src: TreeSource, shown: readonly FamilyDef[]): Tree {
 const PIANO_EXTRA: Partial<Record<PianoSubId, TreeExtra[]>> = { vocabulary: ['licks', 'phrases'], lines: ['studio'] };
 
 export const PIANO_TREE: TreeSource = {
+  owns: (family) => familySubs(family).length > 0,
   subs: SUB_AREAS.map((s) => ({ id: s.id, area: s.area, keyKind: s.keyKind, name: s.name })),
   // axes.ts AXES.keys names, English in every language
   areaName: (a) => axisName('keys', a),
@@ -147,11 +152,22 @@ export const PIANO_TREE: TreeSource = {
   extra: PIANO_EXTRA,
 };
 
-const SOURCES: Partial<Record<CourseId, TreeSource>> = { keys: PIANO_TREE };
+/** Every course's tree source (a new course adds its own here). */
+const SOURCES: readonly TreeSource[] = [PIANO_TREE];
+/** The source owning the shown families (most of them: a stray family lands in `loose`); null = none. */
+export function treeSourceOf(shown: readonly FamilyDef[]): TreeSource | null {
+  if (!shown.length) return null;
+  return SOURCES.find((s) => shown.filter((f) => s.owns(f.id)).length * 2 > shown.length) ?? null;
+}
 
-/** The course's tree over its shown families; null = the course has no tree source yet. */
-export function subTree(course: CourseId, shown: readonly FamilyDef[]): Tree | null {
-  const src = SOURCES[course];
+/** The tree of the shown families (one course's menu); null = their course has no tree source yet. */
+export function subTree(shown: readonly FamilyDef[]): Tree | null {
+  const src = treeSourceOf(shown);
   return src ? buildTree(src, shown) : null;
 }
-export const hasSubTree = (course: CourseId): boolean => !!SOURCES[course];
+
+/** The tree steps of a row given as a family (the step list of a By topic row), in the row's order; null = no source. */
+export function rowSteps(f: FamilyDef): TreeStep[] | null {
+  const t = subTree([f]);
+  return t ? [...t.areas.flatMap((a) => a.subs.flatMap((s) => s.exercises)), ...t.loose].flatMap((r) => r.steps) : null;
+}

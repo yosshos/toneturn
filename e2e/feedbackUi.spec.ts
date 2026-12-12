@@ -36,11 +36,12 @@ export const seed = async (page: Page, lang: 'en' | 'he', plays: Plays, extra: R
   );
 };
 
-const openFamily = async (page: Page, lang: 'en' | 'he', family: string) => {
+const openFamily = async (page: Page, lang: 'en' | 'he', family: string, level?: string) => {
+  const st = level ? `[data-steps~="${level}"]` : '';
   await page.goto('about:blank');
   await page.goto(`/?unlock=all&lang=${lang}#/drills`);
   await page.locator('[data-topic="all"]').click();
-  await page.locator(`[data-family-levels="${family}"], [data-family="${family}"]:not([data-family-direct])`).click();
+  await page.locator(`[data-family-levels="${family}"]${st}, [data-family="${family}"]${st}:not([data-family-direct])`).first().click();
 };
 
 for (const lang of ['en', 'he'] as const) {
@@ -94,7 +95,7 @@ for (const lang of ['en', 'he'] as const) {
 }
 
 const openLevel = async (page: Page, lang: 'en' | 'he', family: string, level: string) => {
-  await openFamily(page, lang, family);
+  await openFamily(page, lang, family, level);
   const card = page.locator(`[data-level="${level}"]`);
   await card.scrollIntoViewIfNeeded();
   if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
@@ -621,7 +622,7 @@ for (const lang of ['en', 'he'] as const)
         const fam = page.locator(`[data-family="${family}"]`);
         // (a family hidden in this build, e.g. by the verified-content gate, is skipped)
         if (!(await fam.isVisible({ timeout: 3000 }).catch(() => false))) continue;
-        await page.locator(`[data-family-levels="${family}"], [data-family="${family}"]:not([data-family-direct])`).click();
+        await page.locator(`[data-family-levels="${family}"][data-steps~="${level}"], [data-family="${family}"][data-steps~="${level}"]:not([data-family-direct])`).click();
         const card = page.locator(`[data-level="${level}"]`);
         if (!(await card.count())) continue;
         await card.scrollIntoViewIfNeeded();

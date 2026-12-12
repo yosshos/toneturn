@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { shownFamilies } from '../src/engine/drills/plan';
 import { STEP_SUB, SUB_AREA, type PianoSubId } from '../src/engine/subAreas';
 import { EXERCISE_NAME } from '../src/engine/practice/exerciseNames';
-import { buildTree, hasSubTree, subTree, BEYOND, type Tree } from '../src/engine/practice/subTree';
+import { buildTree, subTree, BEYOND, type Tree } from '../src/engine/practice/subTree';
 
 const SETTINGS = [
   { emphasis: 'both', instrument: 'piano' },
@@ -18,7 +18,7 @@ const rowsOf = (t: Tree) => t.areas.flatMap((a) => a.subs.flatMap((s) => s.exerc
 describe('subTree (piano)', () => {
   for (const ds of SETTINGS) {
     const shown = shownFamilies(ds);
-    const tree = subTree('keys', shown)!;
+    const tree = subTree(shown)!;
     const rows = rowsOf(tree);
     it(`${ds.emphasis}: every shown step exactly once, nothing loose`, () => {
       const ids = rows.flatMap((r) => r.steps.map((s) => s.id));
@@ -57,7 +57,8 @@ describe('subTree (piano)', () => {
         for (const r of s.exercises) {
           const lv = r.steps.map((x) => x.level ?? 99);
           expect(lv, r.id).toEqual([...lv].sort((x, y) => x - y));
-          if (s.keyKind !== 'key') expect(r.keys, r.id).toBe('free');
+          if (s.keyKind === 'free' || s.keyKind === 'fresh') expect(r.keys, r.id).toBe('free');
+          else expect(r.keys, r.id).not.toBe('free');
         }
       }
     });
@@ -71,7 +72,7 @@ describe('subTree (piano)', () => {
   });
 
   it('licks and My phrases sit in vocabulary, the band studio in lines; Repertoire is its own area', () => {
-    const tree = subTree('keys', shownFamilies({ emphasis: 'both', instrument: 'piano' }))!;
+    const tree = subTree(shownFamilies({ emphasis: 'both', instrument: 'piano' }))!;
     const sub = (id: string) => tree.areas.flatMap((a) => a.subs).find((s) => s.id === id)!;
     expect(sub('vocabulary').extra).toEqual(['licks', 'phrases']);
     expect(sub('lines').extra).toEqual(['studio']);
@@ -82,11 +83,12 @@ describe('subTree (piano)', () => {
 
   it('a step with no sub-area stays reachable (loose row), and other courses have no source yet', () => {
     const f = shownFamilies({ emphasis: 'both', instrument: 'piano' })[0];
-    const t = buildTree({ subs: [], areaName: (a) => a, stepSub: () => undefined, stepLevel: () => 0, rowName: () => undefined }, [f]);
+    const t = buildTree({ owns: () => true, subs: [], areaName: (a) => a, stepSub: () => undefined, stepLevel: () => 0, rowName: () => undefined }, [f]);
     expect(t.areas).toEqual([]);
     expect(t.loose).toHaveLength(1);
     expect(t.loose[0].steps).toHaveLength(f.levels.length);
-    expect(hasSubTree('keys')).toBe(true);
-    expect(subTree('guitar', [])).toBeNull();
+    expect(subTree(shownFamilies({ emphasis: 'both', instrument: 'guitar' }))).toBeNull();
+    expect(subTree(shownFamilies({ emphasis: 'both', instrument: 'bass' }))).toBeNull();
+    expect(subTree([])).toBeNull();
   });
 });
