@@ -84,7 +84,9 @@ describe('§1.5 area guard', () => {
             const a = areaOf(e.fam, s.kind, s.option ?? 0, s.scale);
             if (!a) { bad.push(`${inst} ${r.id} ${s.kind}: unlisted`); continue; }
             if (instAreaOf(inst, a) !== instAreaOf(inst, r.area)) bad.push(`${inst} ${rungIdOf(r)} ${s.kind}:${s.option ?? ''} is ${a}, rung says ${r.area}`);
-            if ((r.max !== undefined || r.steps) && !tempoRowsAllow(a) && !TEMPO_EXCEPTION_LEVELS.has(r.id)) bad.push(`${inst} ${rungIdOf(r)}: tempo rungs on ${a}`);
+            // speed-credit rungs (CALIBRATION-PIANO-GRADES §8.2) are never shown or built as key-ladder rungs: their nps span
+            // only credits a fast take toward the next levels, so §1.5's shown-tempo-row rule does not apply to them
+            if (!r.credit && (r.max !== undefined || r.steps) && !tempoRowsAllow(a) && !TEMPO_EXCEPTION_LEVELS.has(r.id)) bad.push(`${inst} ${rungIdOf(r)}: tempo rungs on ${a}`);
           }
         }
         if (!shown) bad.push(`${inst} ${rungIdOf(r)}: shows nothing on its rows`);
@@ -100,6 +102,7 @@ describe('§1.5 area guard', () => {
     for (const inst of INSTS)
       for (const r of topRungs(inst)) {
         if (RETIRED_BASS_LEVELS.includes(r.id)) bad.push(`${inst} ${r.id}: retired`);
+        if (r.credit) continue; // speed credit only: never built (the next test checks it never is)
         let ok = false;
         for (const g of ROWS) {
           if (!onRow(r, g) || ok) continue;
@@ -109,6 +112,22 @@ describe('§1.5 area guard', () => {
         if (!ok) bad.push(`${inst} ${rungIdOf(r)}: does not build`);
       }
     expect(bad).toEqual([]);
+  });
+
+  it('speed-credit rungs: piano only, on shown levels with nps spans, and never built as key-ladder rungs', () => {
+    // (keyIndex's asRung spreads the TopRung, so a credit rung that slipped through would carry its flag into `built`)
+    const credit = INSTS.flatMap((inst) => topRungs(inst).filter((r) => r.credit).map((r) => ({ inst, r })));
+    expect(credit.length).toBeGreaterThan(0);
+    const bad: string[] = [];
+    for (const { inst, r } of credit) {
+      if (inst !== 'piano') bad.push(`${inst} ${r.id}: credit rung off piano`);
+      if (!levelOf(inst, r.id)) bad.push(`${inst} ${r.id}: no level`);
+      if (r.max === undefined || r.max <= r.min) bad.push(`${inst} ${r.id}: no nps span`);
+      for (const g of ROWS)
+        for (const t of [r.min, r.max ?? r.min, 8])
+          if (openKeyRungs(FAMS[inst], 0, g, t, { instrument: inst, jazz: true }).built.some((x) => (x.rung as { credit?: true } | undefined)?.credit)) bad.push(`${inst} ${r.id}: built at ${g} ${t}`);
+    }
+    expect([...new Set(bad)]).toEqual([]);
   });
 
   it('g-harm-1: each scale opens with its scale (§4.2), never the Harris options 9–12', () => {
