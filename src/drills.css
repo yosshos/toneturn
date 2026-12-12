@@ -869,3 +869,14 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 .keys-loading { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; max-width: 420px; }
 .keys-loading-l { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.875rem; color: var(--ink-soft, var(--ink)); }
 .keys-loading-pct { font-variant-numeric: tabular-nums; color: var(--ink-dim, var(--ink-soft)); }
+
+/* Performance marks' key (owner 2026-12-12, symbol-legend rule): a small "Marks" chip by the score; open, the marks this
+   score shows float over the screen (never a taller page: the one-screen rule). Icons are LTR like the music. */
+.perf-legend { position: relative; display: flex; justify-content: flex-end; margin: 2px 0 0; font-size: 12px; line-height: 1.2; }
+.perf-legend-chip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line, rgb(0 0 0 / 0.14)); background: var(--card, #fff); color: var(--ink); font: 600 12px/1.2 var(--font); cursor: pointer; }
+.perf-legend-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.perf-legend-count { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--card-2, #eee); color: var(--ink-soft); font-size: 11px; font-variant-numeric: tabular-nums; }
+.perf-legend-list { position: absolute; bottom: calc(100% + 4px); inset-inline-end: 0; z-index: 30; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; width: min(340px, calc(100vw - 32px)); margin: 0; padding: 8px 10px; list-style: none; border-radius: 12px; border: 1px solid var(--line, rgb(0 0 0 / 0.14)); background: var(--card, #fff); color: var(--ink); box-shadow: 0 6px 20px rgb(0 0 0 / 0.16); }
+.perf-legend-item { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.perf-legend-item > span { overflow-wrap: anywhere; }
+.perf-legend .perf-icon { flex: none; color: var(--ink); }

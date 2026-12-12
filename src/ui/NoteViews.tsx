@@ -321,6 +321,8 @@ export type { NoteMark };
 import { drawCue, drawExtras, drawLit, drawMarks, drawTouch, type MarkSpot } from './markLayer';
 import type { TouchMark } from '../engine/drills/types';
 import { graceGroup, markVoice2, onsetColumns, signAfterGrace } from './vfGrace';
+import { layoutPerf, perfSpans, type ItemPerf } from '../engine/perfMarks';
+import { drawPerf, vfItemGeo } from './vfMarks';
 import type { Grace } from '../engine/drills/types';
 /** Marks while a take runs (slice 5): one per drawn item (undefined = not settled yet), with the offset for the tick. */
 /** A chord head's result (NoteStaff `heads`): its mark, the note played in its place (a ghost head) and its offset. */
@@ -399,7 +401,7 @@ function useExtraLayer(ref: React.RefObject<HTMLDivElement | null>, extras: numb
 }
 /** A ghost head's key: the note really played, spelled in the staff's key. */
 
-export function NoteStaff({ lit, chords, heads, spells, touch, notes, chord, keyPc, labels, clef = 'treble', durs, marks, rests, meter, timeSig, sig, bars, ties, tieIn = false, tieIns, extra, orns, arps, graces, vox, sharps, now, devs, win = 40, ghosts, spacing = 44, minWidth, ahead = false, live, cue, prior, fit = false, extras, boxW, onWidth, tightLabels = false, tups, ratios }: { /** SPEC-PLAYBACK-VISUAL: the items sounding in a preview (lit in the hand's tone). */ lit?: LitItems; /** Chord symbols over this line, each over the onset it names (StaffChord). */ chords?: StaffChord[]; /** Tuplets other than 3:2, per item: [n, m] = n in the time of m (5:4, 7:4, 5:3). */ ratios?: ([number, number] | undefined)[]; /** Triplets: per item, the start of its triplet group (staffItems `tup`); `durs` holds the real length (⅓), written 3:2 under a "3". */ tups?: (number | undefined)[]; /** A drill's staff: the labels under the heads never widen the line (only the music does), so a dense bar keeps its head size after a take and Hebrew labels draw at English's size. */ tightLabels?: boolean; /** Hands together on a phone: the staff's drawn width (SVG units) once laid out, a dense line's widening included — the host draws the system's other staff as wide, so both line up bar for bar. */ onWidth?: (width: number) => void; /** A wide screen (DrillStaff's fitBars): the drawn width (px) of the music — the card is that wide (centred), not stretched to the row; both staves of a system get the same, so their bar lines align. */ boxW?: number; /** The written name per item where the drill spells it itself (ExpNote.spell). */ spells?: (string | undefined)[]; /** MEASUREMENT-AUDIT: a touch mark per item (drawn small under / beside the head after a take). */ touch?: (TouchMark | undefined)[]; /** Played notes not in the score: where (a fractional item index, 2.5 = halfway from item 2 to 3) — a small ✕ above the staff. */ extras?: number[]; /** Crop the box to the drawn music top and bottom (hands together on a phone: bigger heads in the same height). */ fit?: boolean; /** Grace notes drawn small before an item's head (per item; never graded notes of their own). */ graces?: (Grace[] | undefined)[]; /** Two voices on the staff (per item): 2 = the lower voice (stems down, its own rests), else voice 1 (stems up). Items are in time order; each voice must fill the line. */ vox?: (1 | 2 | undefined)[]; /** Tie-ins per item (two voices: a held note of either voice tied in from the line before). */ tieIns?: boolean[]; /** Pitch classes the score writes as sharps (a piece: G♯ in A minor), not flats. */ sharps?: readonly number[]; /** A tie into the first item from the line before (drawn from the staff's start). */ tieIn?: boolean; /** More heads on an item (a chord: the other notes of the same hand at the same time). */ extra?: (number[] | undefined)[]; /** An ornament sign over an item (a VexFlow ornament code: ornaments.ts VF_ORNAMENT). */ orns?: (string | undefined)[]; /** An arpeggio sign (the wavy roll line) before an item's chord (a piece's <arpeggiate>). */ arps?: boolean[]; /** Slice 5: marks while the take runs, per item (an overlay; the music is not redrawn). */ live?: LiveMarks; /** The count-in: this item's head pulses once (index into notes). */ cue?: number; /** The last take's ticks, faded, under this take's marks (per item). */ prior?: LiveMarks; /** px per note before scaling (phones: tighter, so heads come out bigger). */ spacing?: number; /** At least this drawn width (a grand staff's two lines drawn alike, so they line up). */ minWidth?: number; /** Look-ahead: a line not being played, drawn faded. */ ahead?: boolean; /** ms off the click per item (− early, + late): the length of the timing tick. */ devs?: (number | null | undefined)[]; /** The timing window (ms) the ticks are measured against. */ win?: number; /** The note really played under a wrong-pitch mark (a ghost head there). */ ghosts?: (number | null | undefined)[]; /** The due note (index into notes, −1 none): a now-cue column behind it. */ now?: number; notes: number[]; chord: boolean; keyPc: PitchClass | null; labels?: string[]; clef?: 'treble' | 'bass' | 'alto' | 'tenor'; durs?: number[]; marks?: NoteMark[]; /** Rests: true where the item is a rest of durs[i] (its note value is ignored). */ rests?: boolean[]; /** Beats per bar: draws bar lines between bars (with durs). */ meter?: number; /** Show the time signature (first line of a passage). */ timeSig?: boolean; /** The time signature text when it is not meter/4 (eighth-note meters: '7/8'). */ sig?: string; /** Mixed meters (prog timeline): the line's bars in quarter notes; a bar with `sig` writes its new time signature after the bar line. Overrides `meter` for the bar lines. */ bars?: { len: number; sig?: string }[]; /** Ties: true where a note is tied to the next one (lead sheets). */ ties?: boolean[]; /** Owner 2026-12-05: a chord's result mark per head (lowest first, as the heads are drawn), so the wrong / missing note of a chord is marked itself, not the chord's lowest head. */ heads?: (HeadMark[] | undefined)[] }) {
+export function NoteStaff({ perf, perfOpen, lit, chords, heads, spells, touch, notes, chord, keyPc, labels, clef = 'treble', durs, marks, rests, meter, timeSig, sig, bars, ties, tieIn = false, tieIns, extra, orns, arps, graces, vox, sharps, now, devs, win = 40, ghosts, spacing = 44, minWidth, ahead = false, live, cue, prior, fit = false, extras, boxW, onWidth, tightLabels = false, tups, ratios }: { /** Performance marks per item (engine/perfMarks.ts): dynamics, hairpins, articulations, slurs, pedal, octave lines and clef changes — drawn by ui/vfMarks.tsx. An item's `ott` draws its heads that many semitones below `notes`; its `clef` writes it in that clef. */ perf?: (ItemPerf | undefined)[]; /** A hairpin / the pedal under the line's last item goes on into the next line (drawn to the staff's end). */ perfOpen?: { hair?: boolean; ped?: boolean }; /** SPEC-PLAYBACK-VISUAL: the items sounding in a preview (lit in the hand's tone). */ lit?: LitItems; /** Chord symbols over this line, each over the onset it names (StaffChord). */ chords?: StaffChord[]; /** Tuplets other than 3:2, per item: [n, m] = n in the time of m (5:4, 7:4, 5:3). */ ratios?: ([number, number] | undefined)[]; /** Triplets: per item, the start of its triplet group (staffItems `tup`); `durs` holds the real length (⅓), written 3:2 under a "3". */ tups?: (number | undefined)[]; /** A drill's staff: the labels under the heads never widen the line (only the music does), so a dense bar keeps its head size after a take and Hebrew labels draw at English's size. */ tightLabels?: boolean; /** Hands together on a phone: the staff's drawn width (SVG units) once laid out, a dense line's widening included — the host draws the system's other staff as wide, so both line up bar for bar. */ onWidth?: (width: number) => void; /** A wide screen (DrillStaff's fitBars): the drawn width (px) of the music — the card is that wide (centred), not stretched to the row; both staves of a system get the same, so their bar lines align. */ boxW?: number; /** The written name per item where the drill spells it itself (ExpNote.spell). */ spells?: (string | undefined)[]; /** MEASUREMENT-AUDIT: a touch mark per item (drawn small under / beside the head after a take). */ touch?: (TouchMark | undefined)[]; /** Played notes not in the score: where (a fractional item index, 2.5 = halfway from item 2 to 3) — a small ✕ above the staff. */ extras?: number[]; /** Crop the box to the drawn music top and bottom (hands together on a phone: bigger heads in the same height). */ fit?: boolean; /** Grace notes drawn small before an item's head (per item; never graded notes of their own). */ graces?: (Grace[] | undefined)[]; /** Two voices on the staff (per item): 2 = the lower voice (stems down, its own rests), else voice 1 (stems up). Items are in time order; each voice must fill the line. */ vox?: (1 | 2 | undefined)[]; /** Tie-ins per item (two voices: a held note of either voice tied in from the line before). */ tieIns?: boolean[]; /** Pitch classes the score writes as sharps (a piece: G♯ in A minor), not flats. */ sharps?: readonly number[]; /** A tie into the first item from the line before (drawn from the staff's start). */ tieIn?: boolean; /** More heads on an item (a chord: the other notes of the same hand at the same time). */ extra?: (number[] | undefined)[]; /** An ornament sign over an item (a VexFlow ornament code: ornaments.ts VF_ORNAMENT). */ orns?: (string | undefined)[]; /** An arpeggio sign (the wavy roll line) before an item's chord (a piece's <arpeggiate>). */ arps?: boolean[]; /** Slice 5: marks while the take runs, per item (an overlay; the music is not redrawn). */ live?: LiveMarks; /** The count-in: this item's head pulses once (index into notes). */ cue?: number; /** The last take's ticks, faded, under this take's marks (per item). */ prior?: LiveMarks; /** px per note before scaling (phones: tighter, so heads come out bigger). */ spacing?: number; /** At least this drawn width (a grand staff's two lines drawn alike, so they line up). */ minWidth?: number; /** Look-ahead: a line not being played, drawn faded. */ ahead?: boolean; /** ms off the click per item (− early, + late): the length of the timing tick. */ devs?: (number | null | undefined)[]; /** The timing window (ms) the ticks are measured against. */ win?: number; /** The note really played under a wrong-pitch mark (a ghost head there). */ ghosts?: (number | null | undefined)[]; /** The due note (index into notes, −1 none): a now-cue column behind it. */ now?: number; notes: number[]; chord: boolean; keyPc: PitchClass | null; labels?: string[]; clef?: 'treble' | 'bass' | 'alto' | 'tenor'; durs?: number[]; marks?: NoteMark[]; /** Rests: true where the item is a rest of durs[i] (its note value is ignored). */ rests?: boolean[]; /** Beats per bar: draws bar lines between bars (with durs). */ meter?: number; /** Show the time signature (first line of a passage). */ timeSig?: boolean; /** The time signature text when it is not meter/4 (eighth-note meters: '7/8'). */ sig?: string; /** Mixed meters (prog timeline): the line's bars in quarter notes; a bar with `sig` writes its new time signature after the bar line. Overrides `meter` for the bar lines. */ bars?: { len: number; sig?: string }[]; /** Ties: true where a note is tied to the next one (lead sheets). */ ties?: boolean[]; /** Owner 2026-12-05: a chord's result mark per head (lowest first, as the heads are drawn), so the wrong / missing note of a chord is marked itself, not the chord's lowest head. */ heads?: (HeadMark[] | undefined)[] }) {
   const geo = useRef<MarkGeo[][]>([]);
   /** Every head of each item (a chord's too): the preview lights them all. */
   const heads3 = useRef<MarkGeo[][]>([]);
@@ -420,22 +422,40 @@ export function NoteStaff({ lit, chords, heads, spells, touch, notes, chord, key
       renderer.resize(width, 120);
       const ctx = renderer.getContext();
       const stave = new VF.Stave(4, 10, width - 8);
-      stave.addClef(clef).addKeySignature(keySpec(keyPc));
+      // performance marks: the clef each item is written in (a change inside the line draws a small clef before it)
+      const perfOn = !chord && !!perf?.some(Boolean);
+      const lineClef = (perfOn ? perf!.find((p) => p?.clef)?.clef : undefined) ?? clef;
+      const clefs: (typeof clef)[] = notes.map(() => lineClef);
+      if (perfOn) {
+        let c: typeof clef = lineClef;
+        notes.forEach((_, i) => {
+          c = perf![i]?.clef ?? c;
+          clefs[i] = c;
+        });
+      }
+      const ottOf = (i: number) => (perfOn ? perf![i]?.ott ?? 0 : 0);
+      const spans = perfOn ? perfSpans(perf!, { lineClef: lineClef === 'treble' || lineClef === 'bass' ? lineClef : undefined, openEnd: perfOpen }) : null;
+      stave.addClef(lineClef).addKeySignature(keySpec(keyPc));
       if (timeSig && meter && durs) stave.addTimeSignature(sig ?? `${meter}/4`);
       // Ledger lines as strong as the notes (VexFlow's default #444 at 1.4 px read faint once the staff is scaled down,
       // e.g. Note Rush's C4 above the bass staff).
       stave.setDefaultLedgerLineStyle({ strokeStyle: '#1f1f24', lineWidth: 2.2 });
       // (the stave is drawn once its width is final: below, before the notes)
       // Two voices (0.99): voice 1 stems up, voice 2 stems down, each with its rests above / below the middle line.
-      const restKey = (i: number) => (!two ? (clef === 'bass' ? 'd/3' : clef === 'tenor' ? 'a/3' : 'b/4') : vOf(i) === 1 ? (clef === 'bass' ? 'f/3' : clef === 'tenor' ? 'c/4' : 'd/5') : clef === 'bass' ? 'f/2' : clef === 'tenor' ? 'e/3' : 'f/4');
+      const restKey = (i: number) => {
+        const clef = clefs[i];
+        return !two ? (clef === 'bass' ? 'd/3' : clef === 'tenor' ? 'a/3' : 'b/4') : vOf(i) === 1 ? (clef === 'bass' ? 'f/3' : clef === 'tenor' ? 'c/4' : 'd/5') : clef === 'bass' ? 'f/2' : clef === 'tenor' ? 'e/3' : 'f/4';
+      };
       const sn = chord
         ? [new VF.StaveNote({ keys: notes.map((m) => vfKey(m, keyPc, sharps)), duration: 'w', clef })]
         : notes.map((m, i) => {
             // a triplet's written value: 3 in the time of 2 (⅓ → an 8th, ⅔ → a quarter, ⅙ → a 16th)
             const b = tups?.[i] !== undefined ? Math.round(((durs?.[i] ?? 1) * (ratios?.[i] ? ratios[i]![0] / ratios[i]![1] : 1.5)) * 1e6) / 1e6 : (durs?.[i] ?? 1);
             const rest = !!rests?.[i];
-            const heads = rest ? [restKey(i)] : spells?.[i] && !extra?.[i]?.length ? [vfSpelled(m, spells[i], keyPc, sharps)] : [m, ...(extra?.[i] ?? [])].sort((x, y) => x - y).map((x) => vfKey(x, keyPc, sharps));
-            const s = new VF.StaveNote({ keys: heads, duration: (b >= 4 ? 'w' : b >= 2 ? 'h' : b >= 1 ? 'q' : b >= 0.5 ? '8' : b >= 0.25 ? '16' : b >= 0.125 ? '32' : '64') + (rest ? 'r' : ''), clef, ...(two ? { stem_direction: vOf(i) === 2 ? -1 : 1 } : {}) });
+            // under an octave line the heads are drawn where they are written (ott semitones from the sound)
+            const ot = ottOf(i);
+            const heads = rest ? [restKey(i)] : spells?.[i] && !extra?.[i]?.length ? [vfSpelled(m - ot, spells[i], keyPc, sharps)] : [m, ...(extra?.[i] ?? [])].sort((x, y) => x - y).map((x) => vfKey(x - ot, keyPc, sharps));
+            const s = new VF.StaveNote({ keys: heads, duration: (b >= 4 ? 'w' : b >= 2 ? 'h' : b >= 1 ? 'q' : b >= 0.5 ? '8' : b >= 0.25 ? '16' : b >= 0.125 ? '32' : '64') + (rest ? 'r' : ''), clef: clefs[i], ...(two ? { stem_direction: vOf(i) === 2 ? -1 : 1 } : {}) });
             if (vOf(i) === 2) markVoice2(s);
             // grace notes, small, before the head (0.99)
             const gr = graces?.[i];
@@ -481,6 +501,9 @@ export function NoteStaff({ lit, chords, heads, spells, touch, notes, chord, key
         let acc = 0;
         idxs.forEach((i, k) => {
           const x = sn[i];
+          // a clef change inside the line: a small clef before the item (voice 1 carries it; voice 2 only takes the clef)
+          const cc = spans?.clef.find((c) => c.i === i);
+          if (cc && groupsV[0] === idxs) ticks.push(new VF.ClefNote(cc.clef, 'small') as unknown as InstanceType<typeof VF.BarNote>);
           ticks.push(x);
           if (chord || !durs || (!meter && !ends)) return;
           acc += durs[i] ?? 1;
@@ -541,6 +564,13 @@ export function NoteStaff({ lit, chords, heads, spells, touch, notes, chord, key
         });
       if (!chord && tieIn && sn[0] && !rests?.[0]) new VF.StaveTie({ last_note: sn[0], first_indices: tieIdx(0), last_indices: tieIdx(0) }).setContext(ctx).draw();
       if (!chord && tieIns) tieIns.forEach((t, i) => t && !(i === 0 && tieIn) && sn[i] && !rests?.[i] && new VF.StaveTie({ last_note: sn[i], first_indices: tieIdx(i), last_indices: tieIdx(i) }).setContext(ctx).draw());
+      // Performance marks (owner 2026-12-12): laid out against the drawn heads and stems (engine/perfMarks.ts), drawn into
+      // this SVG (ui/vfMarks.tsx) — so they scale with the staff and the box below grows to hold them.
+      if (spans) {
+        const staffG = { top: stave.getYForLine(0), bottom: stave.getYForLine(4), sp: stave.getSpacingBetweenLines(), x0: stave.getNoteStartX(), x1: stave.getNoteEndX() };
+        const geoP = sn.map((x, i) => vfItemGeo(x, { rest: !!rests?.[i], v2: vOf(i) === 2, labelled: !!labels?.[i], staff: staffG }));
+        drawPerf(el.querySelector('svg'), layoutPerf(geoP, staffG, spans), staffG.sp);
+      }
       // Each head's place, for the live marks drawn over it while the take runs.
       heads3.current = chord
         ? []
@@ -586,7 +616,7 @@ export function NoteStaff({ lit, chords, heads, spells, touch, notes, chord, key
           const ghostAt = (g: number | null | undefined): number | undefined => {
             if (g === null || g === undefined) return undefined;
             try {
-              const gn = new VF.StaveNote({ keys: [vfKey(g, keyPc, sharps)], duration: 'q', clef });
+              const gn = new VF.StaveNote({ keys: [vfKey(g - ottOf(i), keyPc, sharps)], duration: 'q', clef: clefs[i] });
               gn.setStave(stave);
               return gn.getYs()[0];
             } catch {
@@ -623,7 +653,7 @@ export function NoteStaff({ lit, chords, heads, spells, touch, notes, chord, key
       onWidthRef.current?.(width);
       return [...sn.map((x) => headX(x) / width), stave.getNoteEndX() / width];
     },
-    [(heads ?? []).map((h) => (h ?? []).map((x) => `${x.mark ?? ''}${x.ghost ?? ''}${Math.round(x.dev ?? 0)}`).join('+')).join(','), notes.join(','), chord, spacing, keySpec(keyPc), (labels ?? []).join(','), clef, (durs ?? []).join(','), (marks ?? []).join(','), (touch ?? []).join(','), (devs ?? []).join(','), (ghosts ?? []).join(','), win, sig, (bars ?? []).map((b) => `${b.len}${b.sig ?? ''}`).join(','), (ties ?? []).join(','), tieIn, (sharps ?? []).join(','), (extra ?? []).map((x) => (x ?? []).join('+')).join(','), (orns ?? []).join(','), (arps ?? []).join(','), (graces ?? []).map((g) => (g ?? []).map((x) => `${x.pitch}${x.slash ? '/' : ''}`).join('+')).join(','), (vox ?? []).join(','), (tieIns ?? []).join(','), fit, (spells ?? []).join(','), minWidth ?? 0, tightLabels, (tups ?? []).join(','), (ratios ?? []).map((x) => x?.join(':') ?? '').join(',')],
+    [(heads ?? []).map((h) => (h ?? []).map((x) => `${x.mark ?? ''}${x.ghost ?? ''}${Math.round(x.dev ?? 0)}`).join('+')).join(','), notes.join(','), chord, spacing, keySpec(keyPc), (labels ?? []).join(','), clef, (durs ?? []).join(','), (marks ?? []).join(','), (touch ?? []).join(','), (devs ?? []).join(','), (ghosts ?? []).join(','), win, sig, (bars ?? []).map((b) => `${b.len}${b.sig ?? ''}`).join(','), (ties ?? []).join(','), tieIn, (sharps ?? []).join(','), (extra ?? []).map((x) => (x ?? []).join('+')).join(','), (orns ?? []).join(','), (arps ?? []).join(','), (graces ?? []).map((g) => (g ?? []).map((x) => `${x.pitch}${x.slash ? '/' : ''}`).join('+')).join(','), (vox ?? []).join(','), (tieIns ?? []).join(','), fit, (spells ?? []).join(','), minWidth ?? 0, tightLabels, (tups ?? []).join(','), (ratios ?? []).map((x) => x?.join(':') ?? '').join(','), (perf ?? []).map((p) => (p ? JSON.stringify(p) : '')).join('|'), perfOpen?.hair, perfOpen?.ped],
     fit,
     true,
   );

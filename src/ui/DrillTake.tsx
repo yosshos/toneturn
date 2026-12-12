@@ -7,10 +7,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from 'react-dom';
 import { TakeButton, type TakeBtnState } from './TakeButton';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
-import { drawnBarColumns, inferVoices, lineItems as staffLineItems, longerThan8Bars } from '../engine/staffItems';
+import { drawnBarColumns, inferVoices, lineItems as staffLineItems, longerThan8Bars, type StaffItem } from '../engine/staffItems';
+import { drillPerfKinds, itemPerf, pedalAt, shownDynamics, type Clef2, type ItemPerf } from '../engine/perfMarks';
+import { PerfLegend } from './vfMarks';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
 import { analyzeTake, improvNotes, micUnmeasurable, verdictOf } from '../engine/drills/analyze';
-import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
+import type { Dyn, ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
 import { chartChords, lineChordSpots } from '../engine/chordSpots';
@@ -812,6 +814,44 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const rowChart = drill.chart?.length ? drill.chart : paged || tl ? drill.lane : drill.lane?.slice(0, 8);
   const chords = rowChart?.length ? chartChords(rowChart, (k) => barStarts?.[k]?.from ?? k * meter, (k) => barStarts?.[k]?.len ?? meter).filter((c) => upTo === undefined || c.q < upTo * qk - 1e-6) : null;
   const topStaff = rh.length ? rh : lh;
+  // Performance marks (owner 2026-12-12, one shared staff renderer): dynamics, hairpins, articulations, slurs, pedal,
+  // octave lines and clef changes, per drawn item (engine/perfMarks.ts); the "Marks" legend lists exactly the kinds shown.
+  const perfShown = drill.notes.filter((n) => (upTo === undefined || n.beat < upTo - 1e-6) && (drill.chart || paged || n.beat * qk < meter * 8));
+  const perfKindsAll = drillPerfKinds(perfShown, drill.pedalMarks);
+  const perfOn = perfKindsAll.length > 0;
+  const dynOf = new Map<ExpNote[], Map<ExpNote, Dyn>>();
+  const linePerf = (items: StaffItem[], ns: ExpNote[], staffClef: string, lineStart: number, lineEnd: number): { perf: ItemPerf[]; open: { hair: boolean; ped: boolean } } => {
+    let dm = dynOf.get(ns);
+    if (!dm) dynOf.set(ns, (dm = shownDynamics(ns)));
+    const def: Clef2 | undefined = staffClef === 'bass' ? 'bass' : staffClef === 'treble' ? 'treble' : undefined;
+    const sorted = [...ns].sort((a, b) => a.beat - b.beat);
+    // the clef in force where the line starts (a clef change on an earlier line holds)
+    let c: Clef2 | undefined = def;
+    for (const n of sorted) {
+      if (bq(n) > lineStart + 1e-6) break;
+      c = def ? (n.clef ?? def) : undefined;
+    }
+    // hands together: the pedal is written once, under the bass staff; a dynamic or hairpin the right hand already shows
+    // at the same beat is not written again under the left hand
+    const lower = ht && ns === lh;
+    const upper = ht && ns === rh;
+    // the right hand's dynamic in force at a beat (its latest note there or before)
+    const rhDyn = (beat: number) => [...rh].filter((m) => m.beat <= beat + 1e-6 && m.dynMark).sort((a, b) => b.beat - a.beat)[0]?.dynMark;
+    const rhAt = (beat: number) => (lower ? rh.filter((m) => Math.abs(m.beat - beat) < 1e-6) : []);
+    const perf = items.map((x) => {
+      if (x.n && def) c = x.n.clef ?? def;
+      const under = !x.n && x.p !== undefined ? [...sorted].reverse().find((m) => m.pitch + shift === x.p && bq(m) < x.at - 1e-6) : undefined;
+      let dyn = x.n ? groupOf(x.n, ns).map((g) => dm!.get(g)).find(Boolean) : undefined;
+      if (dyn && x.n && lower && rhDyn(x.n.beat) === dyn) dyn = undefined;
+      const p = itemPerf(x.n, { dyn, ped: upper ? undefined : pedalAt(drill.pedalMarks, x.at / qk), clef: c, under });
+      if (p.hair && x.n && rhAt(x.n.beat).some((m) => m.hair === p.hair)) delete p.hair;
+      return p;
+    });
+    const lastP = perf[perf.length - 1];
+    const nextNote = sorted.find((m) => bq(m) >= lineEnd - 1e-6);
+    const pk = pedalAt(drill.pedalMarks, lineEnd / qk - 1e-3);
+    return { perf, open: { hair: !!(lastP?.hair && nextNote?.hair === lastP.hair), ped: !upper && pk !== undefined && drill.pedalMarks![pk].end > lineEnd / qk + 1e-6 } };
+  };
   const draw = (ns: typeof rh, clef: 'treble' | 'bass' | 'tenor', windowed: boolean, sysWidth?: (li: number) => number | undefined) => {
     const all = shown(ns);
     const lines: (typeof all)[] = [];
@@ -849,6 +889,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
       const lineEnd = sl ? sl[li].to : lineStart + per;
       const barEnd = (q: number) => (sl ? (sl[li].bars.find((b) => q < b.from + b.len - 1e-6) ?? sl[li].bars[sl[li].bars.length - 1]).from + (sl[li].bars.find((b) => q < b.from + b.len - 1e-6) ?? sl[li].bars[sl[li].bars.length - 1]).len : Math.ceil(q / meter - 1e-6) * meter);
       const { items, tins, carry, two } = staffLineItems({ xs, all, ns, lineStart, lineEnd, barEnd, qk, shift, ornCode });
+      const lp = perfOn ? linePerf(items, ns, clef, lineStart, lineEnd) : null;
       const idx = (n: ExpNote) => xs.indexOf(n);
       // The now-cue: the item (note or rest) the running take is on, in this line.
       const cur = beat >= 0 && !result ? beat * qk : -1;
@@ -873,6 +914,8 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
         .filter((f): f is number => f !== null);
       return (
         <NoteStaff
+          perf={lp?.perf}
+          perfOpen={lp?.open}
           chords={lineChords}
           extras={exIdx?.length ? exIdx : undefined}
           now={now}
@@ -975,6 +1018,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     box.scrollTop = Math.max(0, Math.min(y, box.scrollHeight - box.clientHeight));
   });
   return (
+    <>
     <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''} ${wideFit ? 'fitted' : ''}`} data-bars-per-line={wideFit ? (sl ? sl.map((l) => l.bars.length).join(',') : wideFit.bars) : undefined} data-staff-ss={wideFit ? wideFit.ss.toFixed(1) : undefined} data-staff-room={room ? `${room.w}x${room.h}` : undefined} style={wideFit && room ? { maxHeight: `${Math.max(140, room.h + 20)}px` } : phoneFit ? ({ maxHeight: `${phoneFit.h}px`, '--ht-svg': `${phoneFit.svg}px` } as React.CSSProperties) : undefined} data-ht-fit={phoneFit ? phoneFit.svg : undefined} data-fit-tight={phoneFit?.tight || room?.tight ? 1 : undefined} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined} data-song-chart={drill.chart?.length || undefined}>
       <PlayProgress itemId={drill.itemId} />
       {/* The chords over the staff: each line's symbols are drawn by its top staff, over the onsets they name (lineChords). */}
@@ -1008,6 +1052,9 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
       {/* owner rule 2026-12-11: a loudness take's velocities on the notes (the band, the notes outside it, the one named) */}
       {result?.vel && result.src !== 'mic' ? <VelGraph vel={result.vel} lang={lang === 'he' ? 'he' : 'en'} /> : null}
     </div>
+    {/* the marks' key: outside the scrolling score box, so its list floats over the staff and is never cut */}
+    {perfOn ? <PerfLegend kinds={perfKindsAll} lang={lang} /> : null}
+    </>
   );
 }
 

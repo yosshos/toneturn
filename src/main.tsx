@@ -95,6 +95,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/phrase')) {
   // Dev-only: the by-ear phrase strip (L-086) on real drills, for screenshots.
   void import('./ui/dev/PhraseGallery').then(({ PhraseGallery }) => createRoot(document.getElementById('root')!).render(<PhraseGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/marks')) {
+  // Dev-only: the performance marks on the shared staff with their legend (#/dev/marks), for screenshots.
+  void import('./ui/dev/MarksGallery').then(({ MarksGallery }) => createRoot(document.getElementById('root')!).render(<MarksGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/elements')) {
   // Dev-only: the studio design elements (#/dev/elements), for screenshots.
   void import('./ui/studio/ElementsGallery').then(({ ElementsGallery }) => createRoot(document.getElementById('root')!).render(<ElementsGallery />));

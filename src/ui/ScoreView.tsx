@@ -44,6 +44,9 @@ export interface SungOverlay {
 
 // SPEC-EAR-SUNG-CHORD §3.2.1: the shared load (a failed load is retried by the next question's staff)
 import { loadVF, type VF } from './vexflowLoad';
+import { itemPerf, layoutPerf, pedalAt, perfSpans, piecePerfKinds, type Clef2, type ItemPerf } from '../engine/perfMarks';
+import { drawPerf, PerfLegend, vfItemGeo } from './vfMarks';
+import type { Dyn, ExpNote } from '../engine/drills/types';
 
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 const keyPcOf = (fifths: number): PitchClass => {
@@ -141,6 +144,8 @@ export function ScoreView({
   // A phone: one bar a system, so the grand staff's heads draw at 9 px or more (COURSE-FEEDBACK-UI follow-up).
   const perLine = barsPerLine ?? (typeof window === 'undefined' ? 4 : window.innerWidth < 400 ? 1 : window.innerWidth < 560 ? 2 : 4);
   const markKey = marks ? [...marks.entries()].map(([k, v]) => `${k}${v}`).join(',') : '';
+  // owner 2026-12-12: the performance marks this score shows, for the "Marks" legend by it (not on a sung staff)
+  const perfKinds = useMemo(() => (sung ? [] : piecePerfKinds(piece, from, last)), [piece, from, last, !!sung]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let cancelled = false;
@@ -293,6 +298,7 @@ export function ScoreView({
   }, [focusKey, rangeFrom, geo, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
+    <>
     <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined}>
       <div className="score-inner" style={fitW ? { width: fitW, marginInline: 'auto' } : undefined} data-score-fit={fitW ?? undefined}>
         {geo && sung && <SungLayer geo={geo} bars={bars} piece={piece} sung={sung} marks={marks} />}
@@ -326,6 +332,8 @@ export function ScoreView({
       </div>
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
+    {perfKinds.length && !hideNotes ? <PerfLegend kinds={perfKinds} lang={lang} /> : null}
+    </>
   );
 }
 
@@ -644,6 +652,60 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null }[] = [];
   const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, boolean][] = [];
   let pendingTie: Record<string, InstanceType<VF['StaveNote']> | null> = {};
+  // Performance marks (owner 2026-12-12, the shared layer ui/vfMarks.tsx): per system and staff, the drawn items with
+  // their marks; laid out and drawn when the system's notes are placed. A clef change draws a small clef before its note.
+  const pn = piece.notes;
+  const dynShown = new Map<number, Dyn>();
+  for (const h of ['R', 'L'] as const) {
+    let cur: string | undefined;
+    pn.forEach((n, i) => {
+      if (n.hand !== h || n.bar < (bars[0]?.index ?? 0) || !n.dyn || n.dyn === cur || !['pp', 'p', 'mp', 'mf', 'f', 'ff'].includes(n.dyn)) return;
+      dynShown.set(i, n.dyn as Dyn);
+      cur = n.dyn;
+    });
+  }
+  const defClef = (h: 'R' | 'L'): Clef2 => (h === 'L' ? 'bass' : 'treble');
+  const clefOfEv = (e: LayoutEv, h: 'R' | 'L'): Clef2 | undefined => (e.refs.length ? (pn[e.refs[0]].clef ?? defClef(h)) : undefined);
+  const clefNow: Record<'R' | 'L', Clef2> = { R: 'treble', L: 'bass' };
+  type PerfItem = { sn: InstanceType<VF['StaveNote']>; perf: ItemPerf; rest: boolean };
+  let sysPerf: Record<'R' | 'L', PerfItem[]> = { R: [], L: [] };
+  let sysStaves: Record<'R' | 'L', InstanceType<VF['Stave']>[]> = { R: [], L: [] };
+  // a grand staff: the pedal is written once, under the bass staff; a dynamic or hairpin the right hand shows at the same
+  // beat is not written again under the left hand
+  const rhDynAt = (start: number): string | undefined => {
+    let d: string | undefined;
+    for (const n of pn) {
+      if (n.start > start + 1e-6) break;
+      if (n.hand === 'R' && n.dyn) d = n.dyn;
+    }
+    return d;
+  };
+  const rhAt = (start: number) => pn.map((n, i) => [n, i] as const).filter(([n]) => n.hand === 'R' && Math.abs(n.start - start) < 1e-6);
+  const perfOfEv = (e: LayoutEv, abs: number, prev: ItemPerf | undefined, hand: 'R' | 'L'): ItemPerf => {
+    const n0 = e.refs.length ? pn[e.refs[0]] : undefined;
+    const asExp = n0 ? ({ stac: n0.staccato, accent: n0.accent, ten: n0.tenuto, ferm: n0.fermata, hair: n0.hair, slur: n0.slur } as Partial<ExpNote> as ExpNote) : null;
+    let dyn = e.refs.map((r) => dynShown.get(r)).find(Boolean);
+    if (dyn && hand === 'L' && n0 && rhDynAt(n0.start) === dyn) dyn = undefined;
+    const cont = !e.midis.length ? null : e.cont && prev ? { hair: prev.hair, slur: prev.slur } : null;
+    const p = itemPerf(asExp, { dyn, ped: hand === 'R' && hasL ? undefined : pedalAt(piece.pedal, abs), ...(cont ? { under: cont } : {}) });
+    if (p.hair && hand === 'L' && n0 && rhAt(n0.start).some(([n]) => n.hair === p.hair)) delete p.hair;
+    if (!e.midis.length) p.rest = true;
+    return p;
+  };
+  const flushPerf = () => {
+    for (const h of ['R', 'L'] as const) {
+      const its = sysPerf[h];
+      const sts = sysStaves[h];
+      if (!its.length || !sts.length || !its.some((x) => Object.keys(x.perf).some((k) => k !== 'rest' && k !== 'ped') || x.perf.ped !== undefined)) continue;
+      const st = sts[0];
+      const staffG = { top: st.getYForLine(0), bottom: st.getYForLine(4), sp: st.getSpacingBetweenLines(), x0: st.getNoteStartX(), x1: sts[sts.length - 1].getNoteEndX() };
+      const geoP = its.map((x) => vfItemGeo(x.sn, { rest: x.rest, staff: staffG }));
+      const svg = el.querySelector('svg');
+      drawPerf(svg, layoutPerf(geoP, staffG, perfSpans(its.map((x) => x.perf))), staffG.sp, `perf-${h}-${sysPerf.R.length}-${geo.bars.length}`);
+    }
+    sysPerf = { R: [], L: [] };
+    sysStaves = { R: [], L: [] };
+  };
   // 0.178: octave-shift lines — per staff, a run of drawn notes under one mark (rests inside keep it open); drawn as
   // VexFlow's 8va / 8vb / 15ma / 15mb bracket once the system's notes are placed, and cut at the system's end
   type OttRun = { ott: number; notes: InstanceType<VF['StaveNote']>[]; cut?: boolean };
@@ -665,9 +727,17 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const w = (avail * b.beats) / totalBeats + (k === 0 ? firstExtra : 0);
       const top = new VF.Stave(x, y, w);
       const bot = hasL ? new VF.Stave(x, y + 100, w) : null;
+      // the clef each staff starts the bar in (a clef change on an earlier bar holds; one at the bar's first beat counts)
+      const startClef = (h: 'R' | 'L'): Clef2 => {
+        const f = b.hands[h].find((e) => e.refs.length);
+        return f && f.at < 1e-6 ? (clefOfEv(f, h) ?? clefNow[h]) : clefNow[h];
+      };
+      const sysClef = { R: k === 0 ? startClef('R') : clefNow.R, L: k === 0 ? startClef('L') : clefNow.L };
       if (k === 0) {
-        top.addClef('treble', 'default', octaveClef ? '8vb' : undefined).addKeySignature(keySpec);
-        bot?.addClef('bass').addKeySignature(keySpec);
+        clefNow.R = sysClef.R;
+        clefNow.L = sysClef.L;
+        top.addClef(sysClef.R, 'default', octaveClef && sysClef.R === 'treble' ? '8vb' : undefined).addKeySignature(keySpec);
+        bot?.addClef(sysClef.L).addKeySignature(keySpec);
         const prev = bars[li * perLine - 1];
         if (!prev || prev.sig.join() !== b.sig.join() || li === 0) {
           top.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
@@ -696,6 +766,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       }
       top.setContext(ctx).draw();
       bot?.setContext(ctx).draw();
+      sysStaves.R.push(top);
+      if (bot) sysStaves.L.push(bot);
       if (k === 0 && bot) {
         new VF.StaveConnector(top, bot).setType(VF.StaveConnector.type.BRACE).setContext(ctx).draw();
         new VF.StaveConnector(top, bot).setType(VF.StaveConnector.type.SINGLE_LEFT).setContext(ctx).draw();
@@ -703,10 +775,20 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       if (bot) new VF.StaveConnector(top, bot).setType(VF.StaveConnector.type.SINGLE_RIGHT).setContext(ctx).draw();
       const voices: InstanceType<VF['Voice']>[] = [];
       // stem: 0 = the staff's only voice (VexFlow decides), 1 = voice 1 of two (stems up), -1 = voice 2 (stems down)
-      const make = (evs: LayoutEv[], clef: 'treble' | 'bass', hand: 'R' | 'L', stem: 0 | 1 | -1 = 0) => {
-        // rests of two voices sit above / below the middle so they don't collide with the other voice
-        const restKey = stem === 1 ? (clef === 'bass' ? 'f/3' : 'd/5') : stem === -1 ? (clef === 'bass' ? 'f/2' : 'f/4') : clef === 'bass' ? 'd/3' : 'b/4';
+      const make = (evs: LayoutEv[], staffClef: 'treble' | 'bass', hand: 'R' | 'L', stem: 0 | 1 | -1 = 0) => {
+        void staffClef;
+        const ticks: InstanceType<VF['StaveNote']>[] = [];
+        let curClef: Clef2 = clefNow[hand];
+        const barStart = piece.bars[b.index]?.start ?? 0;
+        let prevPerf: ItemPerf | undefined;
         const notes = evs.map((e) => {
+          // a clef change (voice 1 draws it; voice 2 follows the staff's clef)
+          const ec = clefOfEv(e, hand) ?? curClef;
+          if (ec !== curClef && stem !== -1) ticks.push(new VF.ClefNote(ec, 'small') as unknown as InstanceType<VF['StaveNote']>);
+          curClef = ec;
+          const clef = ec;
+          // rests of two voices sit above / below the middle so they don't collide with the other voice
+          const restKey = stem === 1 ? (clef === 'bass' ? 'f/3' : 'd/5') : stem === -1 ? (clef === 'bass' ? 'f/2' : 'f/4') : clef === 'bass' ? 'd/3' : 'b/4';
           const vd = VF_DUR[e.dur] ?? { d: 'q', dots: 0 };
           const rest = !e.midis.length;
           // under an octave-shift line the head is drawn where it is written (ott semitones from the sound)
@@ -721,7 +803,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           // the arpeggio sign: a wavy vertical line before the chord (rolled, as written; no direction arrow)
           if (e.arpeggiate && !rest) sn.addModifier(new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS), 0);
           if (!rest) {
-            tagged.push([sn, e.refs, clef === 'bass' && bot ? bot : top, clef === 'bass']);
+            tagged.push([sn, e.refs, hand === 'L' && bot ? bot : top, clef === 'bass']);
             // by voice, not stem: a bar of one voice and a bar of two keep voice 1's ties
             const tk = `${hand}${stem === -1 ? 2 : 1}`;
             if (pendingTie[tk] && e.cont) ties.push({ a: pendingTie[tk]!, b: sn });
@@ -734,10 +816,16 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
               if (e.ott) ottOpen[hand] = { ott: e.ott, notes: [sn] };
             }
           }
+          ticks.push(sn);
+          if (stem !== -1) {
+            prevPerf = perfOfEv(e, barStart + e.at, prevPerf, hand);
+            sysPerf[hand].push({ sn, perf: prevPerf, rest: !e.midis.length });
+          }
           return sn;
         });
+        if (stem !== -1) clefNow[hand] = curClef;
         const v = new VF.Voice({ num_beats: Math.max(1, Math.round(b.beats * 4)), beat_value: 16 }).setMode(VF.Voice.Mode.SOFT);
-        v.addTickables(notes);
+        v.addTickables(ticks);
         return { v, notes, stem, evs };
       };
       // each staff: its one voice, or two (voice 1 stems up, voice 2 stems down), formatted together
@@ -781,6 +869,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     ottEnd('R', true);
     ottEnd('L', true);
     for (const r of ottDone.splice(0)) drawOttava(VF, ctx, r.ott, r.notes, !r.cut);
+    flushPerf();
   }
   for (const tie of ties) {
     try {
