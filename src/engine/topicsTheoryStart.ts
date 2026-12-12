@@ -87,7 +87,7 @@ TOPIC_GEN['note-values'] = {
       for (const c of choices) names[beatKey(c)] = beatName(c);
       return choiceQ({
         id, topic: 'note-values', level, seed, skill: 'theory', difficulty,
-        ask: { en: `How many beats? (♩ = 1)`, he: `כמה פעמות? (♩ = 1)` },
+        ask: { en: `How many beats? (♩ = 1)`, he: `כמה פעמות? (⁦♩ = 1⁩)` },
         text: { en: v.sym, he: v.sym },
         names, answer: beatKey(v.beats), choices: choices.map(beatKey), stimulus: [],
       });
@@ -107,7 +107,7 @@ TOPIC_GEN['note-values'] = {
     }
     return choiceQ({
       id, topic: 'note-values', level, seed, skill: 'theory', difficulty,
-      ask: { en: 'How many beats in all? (♩ = 1)', he: 'כמה פעמות בסך הכול? (♩ = 1)' },
+      ask: { en: 'How many beats in all? (♩ = 1)', he: 'כמה פעמות בסך הכול? (⁦♩ = 1⁩)' },
       text: { en: line, he: line },
       names, answer: beatKey(sum), choices: choices.map(beatKey), stimulus: [eventsStim(events, sum * beat + 0.3)],
     });

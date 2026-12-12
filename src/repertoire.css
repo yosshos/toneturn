@@ -64,6 +64,13 @@
   .rep-screen .screen-head, .lb-head { gap: 8px; }
 }
 .rep-add-btn { flex: none; }
+/* the add action with its word ("+ Add" / "+ הוספה"): a small labelled chrome button, never a bare "+" */
+.rep-screen .screen-head .rep-add-btn.rep-add-l { width: auto; min-width: 0; padding-inline: 8px 12px; gap: 4px; display: inline-flex; align-items: center; font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
+@media (max-width: 360px) {
+  .rep-screen .screen-head .place-spark { display: none; }
+  :root:root .rep-screen .screen-head h1.rep-title { font-size: 1.2rem; }
+  .rep-screen .screen-head .rep-add-btn.rep-add-l { padding-inline: 6px 8px; gap: 2px; }
+}
 .rep-mine-f { display: flex; flex-wrap: wrap; gap: 6px; }
 .rep-row.on { border-color: var(--outline, #2b2140); background: var(--card-2, #eee8f5); }
 .rep-mark { padding: 0 8px; }

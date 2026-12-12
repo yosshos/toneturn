@@ -235,7 +235,7 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
       chalClose(g.ep, g, o.now);
       if (g.ep.own) chalOwnLog({ at: o.now, mod: 'list', mat: id, ask: P.back, bpm, k: 'fast', clean: false });
       const spot = g.g === 'local' && g.win ? (g.win as [number, number]) : undefined;
-      const lad: LadderResult = { state, next: { bpm: P.back, action: 'again' }, message: g.ep.own ? { en: ownAfterLine(false, bpm, P.back, 'en'), he: ownAfterLine(false, bpm, P.back, 'he') } : spot ? { en: `Bars ${spot[0] + 1}–${spot[1] + 1} broke, the rest held — nothing lost. Back to ♩${P.back}.`, he: `תיבות ${spot[0] + 1}–${spot[1] + 1} נשברו, השאר החזיק — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } : { en: `Too fast for now — nothing lost. Back to ♩${P.back}.`, he: `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־♩${P.back}.` } };
+      const lad: LadderResult = { state, next: { bpm: P.back, action: 'again' }, message: g.ep.own ? { en: ownAfterLine(false, bpm, P.back, 'en'), he: ownAfterLine(false, bpm, P.back, 'he') } : spot ? { en: `Bars ${spot[0] + 1}–${spot[1] + 1} broke, the rest held — nothing lost. Back to ♩${P.back}.`, he: `תיבות ${spot[0] + 1}–${spot[1] + 1} נשברו, השאר החזיק — שום דבר לא ירד. חוזרים ל־⁦♩${P.back}⁩.` } : { en: `Too fast for now — nothing lost. Back to ♩${P.back}.`, he: `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־⁦♩${P.back}⁩.` } };
       return { lad, chal: ch, next: { bpm: P.back, challenge: false, ...(spot ? { spot } : {}) } };
     }
     chalEndEp(g.ep, ch, ch.takes, o.now, id, 'list');
@@ -251,7 +251,7 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
     }
     // "That's your level now": the next take stays at the challenge's tempo at least (never back under it)
     const at = Math.min(o.cap ?? Infinity, Math.max(lad.next.bpm, bpm));
-    const message = P.ep?.own ? { en: ownAfterLine(true, bpm, at, 'en'), he: ownAfterLine(true, bpm, at, 'he') } : { en: `Challenge passed — clean at ♩${at}. That's your level now.`, he: `האתגר עבר — ♩${at} נקי. זו הרמה שלכם עכשיו.` };
+    const message = P.ep?.own ? { en: ownAfterLine(true, bpm, at, 'en'), he: ownAfterLine(true, bpm, at, 'he') } : { en: `Challenge passed — clean at ♩${at}. That's your level now.`, he: `האתגר עבר — ⁦♩${at}⁩ נקי. זו הרמה שלכם עכשיו.` };
     return { lad: { ...lad, message, next: { ...lad.next, bpm: at } }, chal: ch, next: { bpm: at, challenge: false } };
   }
   ch.takes++;

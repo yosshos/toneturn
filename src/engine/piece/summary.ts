@@ -395,7 +395,7 @@ export function summaryWords(s: PieceSummaryData, lang: Lang, bars: Bars, o: { s
   const add = (k: LineKey, text: string) => progress.push({ k, text });
   if (s.tempo) {
     const b = cap(bars(s.tempo.from, s.tempo.to));
-    const since = s.tempo.first ? (he ? ` (התחלת ב־♩ ${s.tempo.first})` : ` (you started at ♩ ${s.tempo.first})`) : '';
+    const since = s.tempo.first ? (he ? ` (התחלת ב־⁦♩ ${s.tempo.first}⁩)` : ` (you started at ♩ ${s.tempo.first})`) : '';
     add('tempo', he ? `${b}: \u2066♩ ${s.tempo.a}\u2069 ← \u2066♩ ${s.tempo.b}\u2069${since}` : `${b}: ♩ ${s.tempo.a} → ♩ ${s.tempo.b}${since}`);
   }
   if (s.newBars.length) add('newBars', he ? (s.newBars.length === 1 ? 'תיבה חדשה אחת' : `${s.newBars.length} תיבות חדשות`) : s.newBars.length === 1 ? '1 new bar' : `${s.newBars.length} new bars`);

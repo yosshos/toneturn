@@ -185,6 +185,8 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await check(page, lang, 'voice-after-take');
     // the take was saved with the voice's item id (its own 12-key map)
     await page.locator('.enc-head .icon-btn').first().click();
+    // the session's end screen (SessionExit) after the run's takes, then the way back
+    await page.locator('[data-session-exit-done]').click({ timeout: 5000 }).catch(() => {});
     await expect(page.locator('[data-encore="phrase"]')).toBeVisible();
     await check(page, lang, 'voice-map');
   });
@@ -214,6 +216,8 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await expect(page.locator('[data-review]')).toBeVisible({ timeout: 30_000 });
     await check(page, lang, 'guitar-after-take');
     await page.locator('.enc-head .icon-btn').first().click();
+    // the session's end screen (SessionExit) after the run's takes, then the way back
+    await page.locator('[data-session-exit-done]').click({ timeout: 5000 }).catch(() => {});
     await expect(page.locator('[data-encore="phrase"]')).toBeVisible();
     await expect(page.locator('.enc-map thead th.k')).toHaveCount(12);
     await check(page, lang, 'guitar-map');

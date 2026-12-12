@@ -345,7 +345,7 @@ export function TeachPhraseSheet({ lang, classId, settings, onBack, onDone }: { 
             <button className="icon-btn small" onClick={() => stepGoal(-1)} aria-label="−" data-teach-goal-minus="1">
               <Icon k="minus" />
             </button>
-            <b data-teach-goal={goal}>♩{goal}</b>
+            <b data-teach-goal={goal} dir="ltr">♩{goal}</b>
             <button className="icon-btn small" onClick={() => stepGoal(1)} aria-label="+" data-teach-goal-plus="1">
               <Icon k="plus" />
             </button>

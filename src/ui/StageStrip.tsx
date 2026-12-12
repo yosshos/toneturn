@@ -53,7 +53,7 @@ export function StageStrip({ view, lang }: { view: StageView; lang: Lang }) {
         </ol>
       )}
       {t && (
-        <div className="ss-tempo" data-stage-tempo={t.now} role="img" aria-label={he ? `טמפו ♩${t.now} ${unit}, יעד ♩${t.target} ${tUnit}` : `Tempo ♩${t.now} ${unit}, target ♩${t.target} ${tUnit}`}>
+        <div className="ss-tempo" data-stage-tempo={t.now} role="img" aria-label={he ? `טמפו ⁦♩${t.now}⁩ ${unit}, יעד ⁦♩${t.target}⁩ ${tUnit}` : `Tempo ♩${t.now} ${unit}, target ♩${t.target} ${tUnit}`}>
           {view.challenge && (
             <span className="ss-chal" data-stage-challenge="1">
               {he ? 'אתגר' : 'Challenge'}
@@ -64,7 +64,7 @@ export function StageStrip({ view, lang }: { view: StageView; lang: Lang }) {
           </span>
           <span className="ss-bar">
             <i className="ss-fill" style={{ width: `${pct(t.nowNps)}%` }} />
-            {t.bestNps > 0 && <i className="ss-best" style={{ insetInlineStart: `${pct(t.bestNps)}%` }} title={he ? `הכי טוב ♩${t.best} ${unit}` : `Best ♩${t.best} ${unit}`} />}
+            {t.bestNps > 0 && <i className="ss-best" style={{ insetInlineStart: `${pct(t.bestNps)}%` }} title={he ? `הכי טוב ⁦♩${t.best}⁩ ${unit}` : `Best ♩${t.best} ${unit}`} />}
           </span>
           <span className="ss-target">
             {he ? 'יעד' : 'target'} <bdi dir="ltr">♩{t.target}</bdi>

@@ -242,7 +242,7 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
               {m.takes > 0 && (line.includes(' · ') || m.bestBpm > 0) && (
                 <small className="kc-best" data-kc-best={m.bestBpm || undefined}>
                   {[line.split(' · ')[1], m.bestBpm > 0 ? `♩${m.bestBpm}` : ''].filter(Boolean).map((x, i) => (
-                    <bdi key={i}>{i ? ` · ${x}` : x}</bdi>
+                    <bdi key={i} dir={x.startsWith('♩') ? 'ltr' : undefined}>{i ? ` · ${x}` : x}</bdi>
                   ))}
                 </small>
               )}

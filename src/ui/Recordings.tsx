@@ -5,6 +5,7 @@
 // the band" for MIDI takes with a known backing, and "Practice this span" into Encore. Listening is not practice:
 // the route is outside the practice clock (practiceTime.ts NOT_PRACTICE).
 
+import { tempoMark } from '../engine/drills/isoLatin';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EmptyState } from './EmptyState';
 import { RIcon, type IconName } from './RecIcon';
@@ -115,7 +116,7 @@ function resultLine(t: RecTake, lang: Lang): string {
   if (!r) return '';
   const parts: string[] = [];
   if (r.verdict) parts.push(RX.verdict[r.verdict]?.[lang] ?? '');
-  if (r.bpm) parts.push(`♩${r.bpm}`);
+  if (r.bpm) parts.push(tempoMark(r.bpm, lang));
   if (r.acc !== undefined) parts.push(`${Math.round(r.acc * 100)}%`);
   else if (r.score !== undefined) parts.push(`${Math.round(r.score * 100)}%`);
   return parts.filter(Boolean).join(' · ');

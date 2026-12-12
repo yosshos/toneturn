@@ -105,7 +105,7 @@ export const DX = {
   // plateau cards
   plateau: { en: 'Flat for 3 weeks', he: 'ללא שיפור 3 שבועות' },
   fading: { en: 'Slipping', he: 'נשחק' },
-  bpmLine: { en: 'Clean ♩ {now} · best before ♩ {best}', he: 'נקי ♩ {now} · שיא קודם ♩ {best}' },
+  bpmLine: { en: 'Clean ♩ {now} · best before ♩ {best}', he: 'נקי \u2066♩ {now}\u2069 · שיא קודם \u2066♩ {best}\u2069' },
   shareLine: { en: 'Clean {now}% · before {best}%', he: 'נקי {now}% · קודם {best}%' },
   how: {
     slower: { en: 'Step back on the tempo ladder: 85 % of your clean tempo, then climb.', he: 'צעד אחורה בסולם הטמפו: 85% מהטמפו הנקי, ואז לטפס.' },

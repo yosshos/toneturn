@@ -646,7 +646,7 @@ export function MyAssignmentsList({ items, lang, t, onOpen, fresh }: { items: As
                 {st === 'again' && <small className="ma-again" data-again="1">{he ? 'המורה ביקש לנגן שוב. ההגשה הבאה נבדקת מחדש.' : 'Your teacher asked for another take. The next one is checked again.'}</small>}
                 <small>
                   {a.className}
-                  {a.targetBpm ? ` · ♩=${a.targetBpm}` : ''}
+                  {a.targetBpm ? <> · <bdi dir="ltr">♩={a.targetBpm}</bdi></> : ''}
                   {a.dueOn ? ` · ${t.dueLabel} ${a.dueOn}` : ''}
                   {last && st !== 'again' && !sectionLine(last.metrics, lang) ? ` · ${tx.sent} ${Math.round((last.score ?? 0) * 100)}% (${ok ? tx.pass : tx.try})` : ''}
                 </small>

@@ -80,6 +80,8 @@ import { lickImprovChart, lickInRepertoire, TODAYS_LICK_RULES } from '../engine/
 import { STANDARD_CHANGES } from '../engine/standards';
 import type { MyChart, VocabCtx } from './Charts';
 import { ReportButton } from './ReportProblem';
+import { SessionExit, exitLog, sumTakeOf, type ExitLog } from './SessionExit';
+import type { DrillSumTake } from '../engine/drills/sessionEnd';
 import { localDayOf } from '../engine/localDay';
 
 type Lang = 'he' | 'en';
@@ -154,7 +156,13 @@ export function LickGrid({ l, inst, items, lang }: { l: Lick; inst: LickInstrume
  * A measured run of lick drills (also the transcription coach's "12 keys"): the drill's notes and chart, the take, the
  * result with ✓ / ✗ marks, and the tempo ladder climbing toward the lick's target. Review mode = one take per drill.
  */
-export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, review, sub = 'vocab', byEar = false, hearFrom, earNote, debrief, noShare = false }: { lang: Lang; settings: Settings; l: (d: Drill) => Lick; inst: LickInstrument; queue: Drill[]; items: Record<string, ItemState>; onTake: TakeFn; onEnd: (takes: number, clean: number, reviews: { lick: string; pass: boolean }[]) => void; review?: boolean; sub?: 'vocab' | 'transcribe'; /** By ear (owner 2026-11-14): the notes hidden until the first take; revealing them early gives less credit. */ byEar?: boolean; /** Phase 8, transpose by ear: what "Listen" plays (the lick in another key) instead of the drill itself. */ hearFrom?: (d: Drill) => Drill; /** A line over the hidden notes ("heard in E♭ — play it in A♭"). */ earNote?: React.ReactNode; /** Phase 8, the combined sentence: the debrief under the result (which part was recognised). */ debrief?: (m: TakeMetrics) => React.ReactNode; /** No share (a generated sentence is not a lick of the player's). */ noShare?: boolean }) {
+/** A lick take's line in the session summary: the lick and its key ("Bebop enclosure · F"). */
+const lickTitle = (l: Lick, d: Drill) => {
+  const k = kName(d.spec.key as number, isMinorLick(l));
+  return { en: `${l.name.en} · ${k}`, he: `${l.name.he} · ${k}` };
+};
+
+export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, review, sub = 'vocab', byEar = false, hearFrom, earNote, debrief, noShare = false, onSum }: { /** The session's end screen (SessionExit): each take as the shared summary keeps it, with its XP. */ onSum?: (t: DrillSumTake, xp: number) => void; lang: Lang; settings: Settings; l: (d: Drill) => Lick; inst: LickInstrument; queue: Drill[]; items: Record<string, ItemState>; onTake: TakeFn; onEnd: (takes: number, clean: number, reviews: { lick: string; pass: boolean }[]) => void; review?: boolean; sub?: 'vocab' | 'transcribe'; /** By ear (owner 2026-11-14): the notes hidden until the first take; revealing them early gives less credit. */ byEar?: boolean; /** Phase 8, transpose by ear: what "Listen" plays (the lick in another key) instead of the drill itself. */ hearFrom?: (d: Drill) => Drill; /** A line over the hidden notes ("heard in E♭ — play it in A♭"). */ earNote?: React.ReactNode; /** Phase 8, the combined sentence: the debrief under the result (which part was recognised). */ debrief?: (m: TakeMetrics) => React.ReactNode; /** No share (a generated sentence is not a lick of the player's). */ noShare?: boolean }) {
   const ds = drillSettingsOf(settings);
   const cal = calOf(settings);
   // owner 2026-11-25: the list's place is kept for the day (the same licks opened again continue at this one)
@@ -231,11 +239,13 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   const hfOn = !HF_OFF && inst !== 'voice' && !drill.sung;
   /** An untimed-first take (free time or quarters): the stage moves on by itself once it is clean (rubato.ts). */
   const doneStage = (m: TakeMetrics, stage: 'free' | 'quarters') => {
-    const st1 = withStageTake(stateOf(drill), stage, m);
+    const stB = stateOf(drill);
+    const st1 = withStageTake(stB, stage, m);
     local.current[drill.itemId] = st1;
     const n = count.current.takes++;
     if (m.verdict === 'clean') count.current.clean++;
     onTake(st1, lickEvents(lick, inst, m, playBpm, new Date().toISOString(), session.current, n, sub), lickXp(m), { verdict: m.verdict, hands: 'R', cv: null });
+    onSum?.(sumTakeOf({ drill, m, bpm: playBpm, before: stB, after: st1, target: lickTarget(lick), title: lickTitle(lick, drill), untimed: true }), lickXp(m));
     const lad: LadderResult = { state: st1, next: { bpm, action: 'again' }, message: m.verdict === 'clean' ? RUN_LINES.clean() : RUN_LINES.noRush() };
     setRes({ m, lad, bpm: playBpm });
     if (hfOn) hfx.schedule(lad.message, m.verdict === 'clean', () => (setRes(null), setAgain(true), setTake((t) => t + 1)));
@@ -260,6 +270,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     if (review) reviews.current.push({ lick: lick.id, pass: m.verdict === 'clean' });
     const by = byEar ? { byEar: true, revealed: !!earNow.revealed } : undefined;
     onTake(lad.state, lickEvents(lick, inst, m, playBpm, new Date().toISOString(), session.current, n, sub, by), by ? byEarXp(m, by) : lickXp(m), { verdict: m.verdict, hands: 'R', cv: null });
+    onSum?.(sumTakeOf({ drill, m, bpm: playBpm, before: st0, after: lad.state, target: lickTarget(lick), title: lickTitle(lick, drill) }), by ? byEarXp(m, by) : lickXp(m));
     if (byEar && m.verdict === 'clean') setEar((x) => ({ ...x, [drill.itemId]: { ...earNow, taken: true } }));
     setRes({ m: withDiag(m, dg), lad, bpm: playBpm });
     setBpm(r.next.bpm);
@@ -572,6 +583,19 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
   const [view, setView] = useState<View>(() => (firstLick && (lickById(firstLick, own) || all.some((l) => l.id === firstLick)) ? { k: 'lick', id: firstLick } : { k: 'lib' }));
   const [live, setLive] = useState<Record<string, ItemState>>({});
   const itemsNow = { ...items, ...live };
+  // the session's end screen (owner 2026-12-11, SPEC-SESSION-FRAME): the run's takes, then "Session done" before the
+  // way back — on the run's own end and on Back alike; a run left before its first take goes straight back
+  const exit = useRef<ExitLog | null>(null);
+  const [ending, setEnding] = useState<{ title: string; after: () => void } | null>(null);
+  const onSum = (key: string) => (t: DrillSumTake, xp: number) => {
+    if (!exit.current || exit.current.id !== key) exit.current = exitLog(key);
+    exit.current.takes.push(t);
+    exit.current.xp += xp;
+  };
+  const endRun = (title: string, after: () => void) => {
+    if (exit.current?.takes.length) setEnding({ title, after });
+    else (exit.current = null, after());
+  };
   // the one item page (SPEC-PATH-TODAY-PRACTICE §2): the way in, today's licks (today's lick, the due reviews), assignments
   const wayIn: WayIn = wayInProp ?? (pathLevel ? 'path' : startReview ? 'today' : 'practice');
   const todayIds = new Set([...(vocab?.today ? [vocab.today.id] : []), ...due]);
@@ -614,12 +638,27 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
     return (order.length ? order : LICK_KEYS).map((k) => lickDrill(l, k, inst, opts));
   };
 
+  if (ending && exit.current) {
+    const done = () => {
+      const a = ending.after;
+      exit.current = null;
+      setEnding(null);
+      a();
+    };
+    return (
+      <main className="drills-screen lk-screen" data-licks="end">
+        {head(ending.title, done)}
+        <SessionExit lang={lang} log={exit.current} course={inst === 'piano' ? 'keys' : null} items={itemsNow} sub={inst === 'piano' ? 'vocabulary' : null} onDone={done} module="lick" />
+      </main>
+    );
+  }
   if (view.k === 'earRun') {
     const r = view.run;
-    const back = () => (setView({ k: 'lib' }), setTab('ear'));
+    const title = r.kind === 'sentence' ? tx.sentence : `${tx.transpose} · ${r.lick.name[lang]}`;
+    const back = () => endRun(title, () => (setView({ k: 'lib' }), setTab('ear')));
     return (
       <main className="drills-screen lk-screen" data-licks="ear-run" data-ear-run={r.kind}>
-        {head(r.kind === 'sentence' ? tx.sentence : `${tx.transpose} · ${r.lick.name[lang]}`, back)}
+        {head(title, back)}
         <LickRun
           lang={lang}
           settings={settings}
@@ -641,15 +680,17 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
             ) : undefined
           }
           debrief={r.kind === 'sentence' ? (m) => <SentenceDebrief sections={m.sections} lang={lang} /> : undefined}
+          onSum={onSum(`ear:${r.kind}:${r.lick.id}`)}
           onEnd={back}
         />
       </main>
     );
   }
-  if (view.k === 'run' || view.k === 'reviewRun')
+  if (view.k === 'run' || view.k === 'reviewRun') {
+    const title = view.k === 'run' ? (lickById(view.id, own)?.name[lang] ?? tx.title) : tx.review;
     return (
       <main className="drills-screen lk-screen" data-licks="run">
-        {head(view.k === 'run' ? (lickById(view.id, own)?.name[lang] ?? tx.title) : tx.review, () => setView(view.k === 'run' ? { k: 'lick', id: view.id } : { k: 'lib' }))}
+        {head(title, () => endRun(title, () => setView(view.k === 'run' ? { k: 'lick', id: view.id } : { k: 'lib' })))}
         <LickRun
           lang={lang}
           settings={settings}
@@ -660,18 +701,20 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
           onTake={take}
           review={view.k === 'reviewRun' || view.review}
           byEar={view.k === 'run' && !!view.byEar}
+          onSum={onSum(view.k === 'run' ? `run:${view.id}` : `review:${view.ids.join(',')}`)}
           onEnd={(_t, _c, reviews) => {
             if (view.k === 'run') {
               finishLick(view.id, reviews);
-              setView({ k: 'lick', id: view.id });
+              endRun(title, () => setView({ k: 'lick', id: view.id }));
             } else {
               finishLick(view.ids[0], reviews);
-              setView({ k: 'lib' });
+              endRun(title, () => setView({ k: 'lib' }));
             }
           }}
         />
       </main>
     );
+  }
   if (view.k === 'useit') {
     const l = lickById(view.id, own)!;
     return (

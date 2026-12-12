@@ -249,7 +249,7 @@ export function PolyLock({ lang, settings, saved, onSave, onExit, onResult, best
             <b>{shown.fast}</b>
             <span>:</span>
             <b>{shown.slow}</b>
-            <small>♩ {bpm}</small>
+            <small dir="ltr">♩ {bpm}</small>
           </div>
           <div className="poly-bars" dir="ltr" aria-hidden="true">
             {Array.from({ length: POLY_BARS }, (_, i) => (
