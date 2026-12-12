@@ -9,6 +9,7 @@ import { genVoiceLead, pianoVoiceLeadFamily } from './voiceLeadDrills';
 // AUDIT-GAPS-2 #5/#6/#12: key changes and turnarounds (keyMoveDrills.ts).
 import { genKeyMovePiano, pianoKeyMoveFamily } from './keyMoveDrills';
 import { pianoCadenceFamily } from './cadenceLibrary';
+import { ARPEGGIO_FACTOR, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS } from './tierBounds';
 import { widenFamilies } from './keys12';
 import { chartDrillData, chartIsStraight, roles } from './chartDrills';
 import { applyForm, type FormPlan, type FormSection } from './roadmap';
@@ -6612,21 +6613,26 @@ export interface LevelDef {
   stage?: import('./stages').StageInfo;
 }
 
-/** The ABRSM recommended minimum speeds, in notes per second (scales / arpeggios, Grades 1–8; ♩ in 8ths to G3, 16ths from G4). */
-export const EXAM_NPS = {
-  scales: [2.0, 2.2, 2.67, 3.47, 4.2, 5.07, 5.33, 5.87],
-  arpeggios: [2.3, 2.1, 2.3, 2.53, 2.93, 3.33, 3.73, 4.4],
-} as const;
+/**
+ * The exam speeds of Grades 1–8, notes per second (index g − 1), from the one piano speed table (tierBounds.ts
+ * PIANO_GRADE_NPS, CALIBRATION-PIANO-GRADES §5.1): scales = the ABRSM 2021–2028 speeds (G4 3.3, G5 4.0, G6 4.8; the
+ * pre-2021 3.47 / 4.2 / 5.07 are gone); arpeggios = the scale speed × the piano arpeggio factor 0.78 — the key-ladder
+ * rung's own target (stages.ts rungTargetNps), so the Drills menu and the key ladder read one table (no two layers).
+ */
+export const EXAM_NPS: { scales: readonly number[]; arpeggios: readonly number[] } = {
+  scales: PIANO_GRADE_NPS.slice(1),
+  arpeggios: PIANO_GRADE_NPS.slice(1).map((x) => Math.round(x * ARPEGGIO_FACTOR.piano * 100) / 100),
+};
 /**
  * RESEARCH-TOP-TIERS §2.4: exam speeds per instrument, Grades 1–8 then the diploma entry (index 8), notes per second.
- * - piano: ABRSM as EXAM_NPS, + the diploma (7.5 speed; RCM L10 ♩120 16ths = 8.0 [V]); arpeggios ABRSM, diploma 7.5 × 0.78;
+ * - piano: EXAM_NPS, + the diploma (PIANO_DIPLOMA_NPS 7.0, beyond Level 8); arpeggios × 0.78;
  * - guitar: ABRSM Guitar 2019 p. 11 in quavers (scales ♩48/56/66/80/96, G6–G8 ♩112/126/144; arpeggios G6–G8 ♩96/104/116,
  *   below G6 scales × 0.8 [E]); the diploma = grade 8 × 1.2 [E];
  * - bass: RSL Bass 2018 (70/70/80/90 quarters, 80/80 8ths, 100 8ths G6–G8; arpeggios at scale tempo, × 1.0); diploma ♩120 8ths [E].
  * The plain EXAM_NPS stays the piano's 8 grades (the piano levels' speeds are built from it).
  */
 export const EXAM_NPS_INST: Record<'piano' | 'guitar' | 'bass', { scales: readonly number[]; arpeggios: readonly number[] }> = {
-  piano: { scales: [...EXAM_NPS.scales, 7.5], arpeggios: [...EXAM_NPS.arpeggios, 5.85] },
+  piano: { scales: [...EXAM_NPS.scales, PIANO_DIPLOMA_NPS], arpeggios: [...EXAM_NPS.arpeggios, Math.round(PIANO_DIPLOMA_NPS * ARPEGGIO_FACTOR.piano * 100) / 100] },
   guitar: { scales: [1.6, 1.87, 2.2, 2.67, 3.2, 3.73, 4.2, 4.8, 5.76], arpeggios: [1.28, 1.49, 1.76, 2.13, 2.56, 3.2, 3.47, 3.87, 4.61] },
   bass: { scales: [1.17, 1.33, 1.5, 2.67, 2.67, 3.33, 3.33, 3.33, 4.0], arpeggios: [1.17, 1.33, 1.5, 2.67, 2.67, 3.33, 3.33, 3.33, 4.0] },
 };

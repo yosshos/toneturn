@@ -17,7 +17,7 @@ import { keyLadderPicks, type KeyLadderOpts, type LadderRung, type RotLast } fro
 import { readKeyRotLast } from '../../storage/keyRotLast';
 import type { FacetGroup } from './keyFacet';
 import type { PhraseId, T2 } from './coachPhrases';
-import { drillInst, type TierInst } from './tierBounds';
+import { drillInst, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS, type TierInst } from './tierBounds';
 import { stretchSwitches } from './switchMeasure';
 import { stageKnown } from './achievement';
 import { cleanAt, reachedOf } from './reached';
@@ -73,10 +73,11 @@ export interface StageInfo {
 
 // ───────────────────────────── tempo in notes per second (§3) ─────────────────────────────
 
-/** The tier benchmarks (ABRSM scale speeds, tierBounds.ts): a comfort tempo never starts above its tier's. Piano. */
-export const BENCH_NPS = [1.8, 2.0, 2.5, 3.3, 4.0, 4.8, 5.3, 5.9, 7.0];
-/** The speed stage's target: the next grade's exam speed (EXAM_NPS.scales one grade up; T7+ the diploma speeds). Piano. */
-export const SPEED_NPS = [2.2, 2.67, 3.47, 4.2, 5.07, 5.33, 5.87, 6.5, 7.5];
+/** The tier benchmarks: Level N = ABRSM Grade N's scale speed (tierBounds.ts PIANO_GRADE_NPS, CALIBRATION-PIANO-GRADES
+ *  §5.1): a comfort tempo never starts above its tier's. Piano. */
+export const BENCH_NPS: number[] = [...PIANO_GRADE_NPS];
+/** The speed stage's target: the next grade's exam speed (one level up; L8 the diploma speed, beyond Level 8). Piano. */
+export const SPEED_NPS: number[] = [...PIANO_GRADE_NPS.slice(1), PIANO_DIPLOMA_NPS];
 /** Guitar (RESEARCH-TOP-TIERS §2.2): ABRSM Guitar 2019 scale speeds in quavers; T0 and T2 blends and T8 (G8 × 1.2) are [E]. */
 export const GUITAR_BENCH_NPS = [1.3, 1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8];
 /** Guitar speed targets: the next bench; T8 × 1.1. */
@@ -102,7 +103,7 @@ export const speedNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instru
 export const probeNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => Math.max(PROBE_NPS, Math.round(0.6 * benchNps(tier, inst) * 100) / 100);
 /**
  * §2.5: an nps rung's target at tier t = the instrument's bench at t × the material's factor (arpeggios: piano 0.78,
- * guitar 0.8, bass 1.0; blocked octaves: piano 0.63). Piano arpeggios: T3 2.57 … T8 5.46; octaves: T5 3.0 … T8 4.41.
+ * guitar 0.8, bass 1.0; blocked octaves: piano 0.63). Piano arpeggios: L3 2.11 … L8 4.6; octaves: L5 2.52 … L8 3.72.
  */
 export const rungTargetNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault, factor = 1): number => r2(benchNps(tier, inst) * factor);
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -352,7 +353,11 @@ export function subDrill(drill: Drill, per: number): Drill {
 export function targetNps(level: LevelDef, drill: Drill): number {
   const t = level.stage?.target;
   const own = (targetBpmOf(level, drill) * notesPerBeat(drill)) / 60;
-  return r2(t ? t : own);
+  // A level with an exam speed (nps): the speed itself, whatever the note value — its whole-♩ target in 16ths can sit a
+  // hair above it (3.3 n/s = ♩49.5 → ♩50 = 3.33 n/s, but ♩66 in triplets = 3.3), and the stage's goal moved when the
+  // key session changed the note value (no-stall I1, CALIBRATION-PIANO-GRADES). Never above the item's own target tempo.
+  const nps = level.nps && drill.spec.target === undefined && !drill.untimed && !(level as { tempo?: unknown }).tempo ? level.nps[1] : 0;
+  return r2(t ? t : nps > 0 ? Math.min(nps, own) : own);
 }
 
 // ───────────────────────────── passed stages, per key (§4.3) ─────────────────────────────

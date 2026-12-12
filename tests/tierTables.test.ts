@@ -11,10 +11,10 @@ import type { Drill } from '../src/engine/drills/types';
 const d = (family: string, kind: string, instrument?: string) => ({ spec: { family, kind, ...(instrument ? { instrument } : {}) } }) as unknown as Pick<Drill, 'spec'>;
 
 describe('tierOfNps per instrument (§2.1–§2.3)', () => {
-  it('piano is unchanged', () => {
-    expect(tierBounds('piano')).toEqual([1.9, 2.1, 2.8, 3.6, 4.4, 5.0, 5.6, 6.5]);
-    expect([1.8, 2.0, 2.5, 3.3, 4.0, 4.8, 5.3, 5.9, 7.0].map((x) => tierOfNps(x))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(tierOfNps(6.5)).toBe(8);
+  it('piano: Level N = ABRSM Grade N (CALIBRATION-PIANO-GRADES §5.1)', () => {
+    expect(tierBounds('piano')).toEqual([1.9, 2.1, 2.45, 3.0, 3.65, 4.4, 5.05, 5.6]);
+    expect([1.8, 2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9].map((x) => tierOfNps(x))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(tierOfNps(7.0)).toBe(8);
   });
   it('guitar has its own bounds and its benches sit in their tiers', () => {
     expect(tierBounds('guitar')).toEqual([1.45, 1.8, 2.35, 2.93, 3.47, 3.97, 4.5, 5.3]);
@@ -50,7 +50,7 @@ describe('bench and speed tables (§2.2–§2.3)', () => {
   });
   it('exam speeds per instrument: the piano gains its diploma entry; guitar and bass by their syllabi', () => {
     expect(EXAM_NPS_INST.piano.scales.slice(0, 8)).toEqual([...EXAM_NPS.scales]);
-    expect(EXAM_NPS_INST.piano.scales[8]).toBe(7.5);
+    expect(EXAM_NPS_INST.piano.scales[8]).toBe(7.0);
     expect(EXAM_NPS_INST.guitar.scales[7]).toBe(4.8);
     expect(EXAM_NPS_INST.guitar.scales[8]).toBeCloseTo(4.8 * 1.2, 2);
     for (let g = 0; g < 9; g++) expect(EXAM_NPS_INST.bass.arpeggios[g]).toBe(EXAM_NPS_INST.bass.scales[g]);
@@ -78,30 +78,31 @@ describe('scale-equivalent factors (§2.5)', () => {
     expect(materialFactor(d('b-chord', 'triad'))).toBe(1);
     expect(materialFactor(d('advanced', 'octaves'))).toBe(0.63);
   });
-  it('piano arpeggio targets: T3 2.57 … T8 5.46 n/s (T7 = 16ths ♩69, T8 = 16ths ♩82)', () => {
+  it('piano arpeggio targets: L3 2.11 … L8 4.6 n/s (L8 = 16ths ♩69, ABRSM G8 arpeggios 4.4)', () => {
     const t = [3, 4, 5, 6, 7, 8].map((x) => rungTargetNps(x, 'piano', ARPEGGIO_FACTOR.piano));
-    expect(t).toEqual([2.57, 3.12, 3.74, 4.13, 4.6, 5.46]);
-    expect(Math.round((t[4] * 60) / 4)).toBe(69);
-    expect(Math.round((t[5] * 60) / 4)).toBe(82);
+    expect(t).toEqual([2.11, 2.57, 3.12, 3.74, 4.13, 4.6]);
+    expect(Math.round((t[5] * 60) / 4)).toBe(69);
   });
-  it('piano octave targets: T5 3.0 … T8 4.41 n/s', () => {
-    expect([5, 6, 7, 8].map((x) => rungTargetNps(x, 'piano', OCTAVE_FACTOR.piano))).toEqual([3.02, 3.34, 3.72, 4.41]);
+  it('piano octave targets: L5 2.52 … L8 3.72 n/s', () => {
+    expect([5, 6, 7, 8].map((x) => rungTargetNps(x, 'piano', OCTAVE_FACTOR.piano))).toEqual([2.52, 3.02, 3.34, 3.72]);
   });
-  it('RCM checks: L8 arpeggios 4.6 → T7; L9 5.6 and L10 6.1 → T8; L9 octaves 4.0 → T7; L10 octaves 8.5 scale-equivalent → T8', () => {
-    expect(tierOfNps(4.6 / 0.78)).toBe(7);
+  it('RCM checks: L7 arpeggios 4.0 → L7; L8 4.6, L9 5.6 and L10 6.1 → L8 (the top); L9 octaves 4.0 → L8; L10 octaves 8.5 → L8', () => {
+    expect(tierOfNps(4.0 / 0.78)).toBe(7);
+    expect(tierOfNps(4.6 / 0.78)).toBe(8);
     expect(tierOfNps(5.6 / 0.78)).toBe(8);
     expect(tierOfNps(6.1 / 0.78)).toBe(8);
-    expect(tierOfNps(4.0 / 0.63)).toBe(7);
+    expect(tierOfNps(4.0 / 0.63)).toBe(8);
     expect(tierOfNps(8.5)).toBe(8);
   });
 });
 
 describe('T-scale names, top tier and course DYN (§1.10, §7)', () => {
   it('the T scale is T_TIER_NAME, distinct from the badge ranks', () => {
-    expect(T_TIER_NAME).toHaveLength(9);
-    expect(T_TIER_NAME[7].en).toBe('Grade 8');
-    expect(T_TIER_NAME[8].en).toBe('Diploma');
-    expect(tTierLabel(8, 'en')).toBe('T8 (Diploma)');
+    // CALIBRATION-PIANO-GRADES §5.1: one grade per level, L8 = Grade 8, index 9 beyond Level 8
+    expect(T_TIER_NAME).toHaveLength(10);
+    for (let g = 1; g <= 8; g++) expect(T_TIER_NAME[g].en).toBe(`Grade ${g}`);
+    expect(T_TIER_NAME[9].en).toBe('Beyond Level 8 (diploma)');
+    expect(tTierLabel(8, 'en')).toBe('T8 (Grade 8)');
     expect(Object.values(BADGE_TIER_NAME).map((x) => x.en)).not.toContain('Diploma');
   });
   it('top tier: T8, voice T7; the bar may show full only there', () => {

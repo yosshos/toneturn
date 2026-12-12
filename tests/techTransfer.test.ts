@@ -17,7 +17,7 @@ const take = (o: Partial<PassageTake> = {}): PassageTake => ({ at: '2026-12-01T1
 describe('passageTransfers: a clean passage inside a clean run', () => {
   it('gives one record of its family at the tier its played speed reaches, in its key', () => {
     const r = passageTransfers([fig({ key: 7 })], [take()]);
-    expect(r).toEqual([{ exerciseId: 'xfer:accomp:3', tier: rateTier(3.33, 'piano'), key: 7, at: Date.parse('2026-12-01T10:00:00Z'), transfer: true, src: 'piece' }]);
+    expect(r).toEqual([{ exerciseId: 'xfer:accomp:4', tier: rateTier(3.33, 'piano') /* 3.33 n/s = Level 4 on the ABRSM table (was 3), CALIBRATION-PIANO-GRADES */, key: 7, at: Date.parse('2026-12-01T10:00:00Z'), transfer: true, src: 'piece' }]);
   });
   it('slower takes reach a lower tier (rate figures by the drills’ own speed table)', () => {
     expect(passageTransfers([fig()], [take({ u: 0.6 })])[0].tier).toBe(rateTier(3.33 * 0.6, 'piano'));

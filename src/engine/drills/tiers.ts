@@ -11,19 +11,22 @@ import { drillInst, materialFactor, tierOfNps } from './tierBounds';
 export { tierOfNps };
 
 /**
- * The T scale's names (RESEARCH-TOP-TIERS §7): named T_TIER_NAME so it never reads as the badge ranks (ranks.ts
- * TIER_NAME: Bronze … Master). T7 "Grade 8", T8 "Diploma"; a label reads "T8 (Diploma)" (tTierLabel).
+ * The level scale's names (RESEARCH-TOP-TIERS §7; CALIBRATION-PIANO-GRADES §5.1, owner 2026-12-11: Level N = ABRSM
+ * Grade N): named T_TIER_NAME so it never reads as the badge ranks (ranks.ts TIER_NAME: Bronze … Master). One grade per
+ * level, L8 "Grade 8"; index 9 is beyond Level 8 (diploma content: playable, never counted). A label reads "T8 (Grade 8)"
+ * (tTierLabel). Guitar keeps its own grade mapping (contentTier.ts tierOfGrade; the doc's "Guitar: same offset?").
  */
 export const T_TIER_NAME: { en: string; he: string }[] = [
   { en: 'First steps', he: 'צעדים ראשונים' },
   { en: 'Grade 1', he: 'כיתה 1' },
-  { en: 'Grades 2–3', he: 'כיתות 2–3' },
+  { en: 'Grade 2', he: 'כיתה 2' },
+  { en: 'Grade 3', he: 'כיתה 3' },
   { en: 'Grade 4', he: 'כיתה 4' },
   { en: 'Grade 5', he: 'כיתה 5' },
   { en: 'Grade 6', he: 'כיתה 6' },
   { en: 'Grade 7', he: 'כיתה 7' },
   { en: 'Grade 8', he: 'כיתה 8' },
-  { en: 'Diploma', he: 'דיפלומה' },
+  { en: 'Beyond Level 8 (diploma)', he: 'מעבר לדרגה 8 (דיפלומה)' },
 ];
 
 /**
@@ -41,8 +44,13 @@ export function courseDyn(t: number, course = 'keys'): 'pp' | 'p' | 'mp' | 'mf' 
 }
 
 /**
- * RESEARCH-TOP-TIERS §1.2 steps 2–3: a path rating's T — grade = ⌊(r − 700) / 90⌋, then Debut → T0, G1 → T1, G2–3 → T2,
- * G4 → T3 … G8 → T7, grade ≥ 9 → T8; capped at the course's top tier (voice T7). The skill map's axis runs to T8.
+ * RESEARCH-TOP-TIERS §1.2 steps 2–3: a path rating's level — r' = ⌊(r − 700) / 90⌋, then r' ≤ 0 → 0, 1 → 1, 2–3 → 2,
+ * r' − 1 above, ≥ 9 → 8; capped at the course's top tier (voice T7). The skill map's axis runs to 8.
+ * CALIBRATION-PIANO-GRADES §5.1 (2026-12-11): the output is already Level ≈ Grade and is kept as it is. The path ratings it
+ * reads were set against the app's content, not against exam grades: the levels it derives match the boards as they are
+ * (§3.22: Petzold L1, La Candeur L2, Clementi Op. 36/1 L3, Invention 8 L5 = ABRSM G5, Prelude in C minor L7), and the
+ * "grade" mapping (r' − 1) would push each of them a level above its grade. The one-grade offset the doc found sits in the
+ * speed tables (tierBounds.ts PIANO_GRADE_NPS) and the level names (T_TIER_NAME), both fixed there.
  */
 export function tierOfRating(r: number, course = 'keys'): number {
   const g = Math.floor((r - 700) / 90);
@@ -50,9 +58,9 @@ export function tierOfRating(r: number, course = 'keys'): number {
   return Math.min(courseTopTier(course), t);
 }
 
-/** "T8 (Diploma)", "T7 (Grade 8)": a T tier with its syllabus name (§1.10). */
+/** "T8 (Grade 8)", "T9 (Beyond Level 8 (diploma))": a level with its syllabus name (§1.10). */
 export const tTierLabel = (t: number, lang: 'en' | 'he'): string => {
-  const i = Math.max(0, Math.min(8, Math.round(t)));
+  const i = Math.max(0, Math.min(9, Math.round(t)));
   return `T${i} (${T_TIER_NAME[i][lang]})`;
 };
 
