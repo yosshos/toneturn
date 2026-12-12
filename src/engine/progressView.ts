@@ -14,7 +14,9 @@
 // drill area rises through the cold-takes round (areaRound.ts) and the one `promote()`. Voice (SPEC-VOICE-2 §4.3): real levels like the instruments —
 // one exercise per built level (`vocal:<ref>`, voiceTier.ts), the sticky `legacy` / `warm` records (voicePasses.ts).
 //
-// API: `courseAreas(course, src)`, `courseView(course, src)`, `instrumentExercises(course, axis)`.
+// API: `courseAreas(course, src)`, `courseView(course, src)`, `instrumentExercises(course, axis)`; `subAreaCore`, and the
+// piano sub-area level `subCore(data, sub)` / `subLevel(data, sub)` (SPEC-PRACTICE-BY-SUBAREA B0: the same rule as the
+// Technique sub-areas, high-water null).
 
 import { axesOf, axisOfFamily, LEVEL_HOME, type AxisDef } from './axes';
 import { axisRankStageA, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisExercise, type AxisPass } from './axisRank';
@@ -45,7 +47,32 @@ import type { RepState } from './piece/repState';
 import type { AxisRankCore } from './axisRank';
 import { patternIdOf } from './channelPlan';
 import { generate } from './drills/generate';
+import { subOf as pianoSubOf, type PianoSubId } from './subAreas';
 import { alreadyDoneNext, hasKeySets, keyGatedReady, keysLeft, roundKeyOk, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
+
+/** One sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes, high-water null (§3.3). The
+ *  Technique sub-areas (courseAreas) and the piano sub-area level (subCore) both rank through it. */
+export function subAreaCore(exercises: readonly AxisExercise[], passes: readonly AxisPass[], inSub: (id: string) => boolean, o: { placedTier: number | null; courseTop: number; started: boolean }): AxisRankCore {
+  return axisRankStageA({ exercises: exercises.filter((e) => inSub(e.id)), passes: passes.filter((p) => inSub(p.exerciseId)), rankHW: null, placedTier: o.placedTier, courseTop: o.courseTop, started: o.started, barHW: null });
+}
+
+/** What subCore reads: the area's exercises and pass records (as courseAreas builds them), plus placement. */
+export interface SubLearnerData {
+  exercises: readonly AxisExercise[];
+  passes: readonly AxisPass[];
+  placedTier?: number | null;
+  courseTop?: number;
+  started?: boolean;
+}
+
+/** A piano sub-area's Stage A core (PIANO-SUBAREAS §6, SPEC-PRACTICE-BY-SUBAREA B0). */
+export function subCore(d: SubLearnerData, sub: PianoSubId): AxisRankCore {
+  const inSub = (id: string) => pianoSubOf(id) === sub;
+  return subAreaCore(d.exercises, d.passes, inSub, { placedTier: d.placedTier ?? null, courseTop: d.courseTop ?? 8, started: d.started ?? d.passes.some((p) => inSub(p.exerciseId)) });
+}
+
+/** The learner's level in a piano sub-area (null = none yet). */
+export const subLevel = (d: SubLearnerData, sub: PianoSubId): number | null => subCore(d, sub).rank;
 
 /** Everything a progress screen can pass; every store is optional (the fallbacks above). */
 export interface ProgressSources {
@@ -329,9 +356,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     if (isTech && subs.length) {
       // §3.3 each sub-area ranked on its own; Technique = the 2nd-best sub-area (techniqueRank)
       const subCores = subs.map((sub) => {
-        const sx = exs.filter((e) => subOf(e.id) === sub);
-        const sp = all.filter((p) => subOf(p.exerciseId) === sub);
-        return { sub, core: axisRankStageA({ exercises: sx, passes: sp, rankHW: null, placedTier: placed, courseTop: top, started, barHW: null }), sp };
+        const inSub = (id: string) => subOf(id) === sub;
+        return { sub, core: subAreaCore(exs, all, inSub, { placedTier: placed, courseTop: top, started }), sp: all.filter((p) => inSub(p.exerciseId)) };
       });
       ready = techniqueCore(subCores, hw, top, started);
       // §3.3 the round takes ≥ 1 from each of the two highest sub-areas (the second is the one holding the rank)

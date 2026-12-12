@@ -1415,7 +1415,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   const onScreen = keyView ? fams.filter((f) => GENERAL_FAMILY(f.id)) : tree ? [...new Set(treeRows.map((r) => r.family))].map((id) => famById.get(id as FamilyId)!).filter(Boolean) : famTopics.filter((k) => topic === 'all' || topic === k).flatMap(shownOf);
   const cards = useHubCards(fams, onScreen, items, ds, ds.instrument ?? 'piano', starts, drums, !!onFamilyPractise);
   // the learner's level per area ("above your level"): the Progress area rows (one engine). The promotion chunk swaps
-  // in the sub-area's own level (subAreaLevels.ts subLevel) once progressView ranks sub-areas.
+  // in the sub-area's own level (progressView.ts subLevel) once progressView ranks sub-areas.
   const cview = useCourseView((tree ? drillCourseOf(ds.instrument) : 'keys') as CourseId, { drillItems: tree ? items : undefined, vocal: undefined });
   const areaLevel = (area: string): number | null => (tree ? (cview.areas.find((r) => r.def.id === area)?.level ?? null) : null);
   /** A row as a family the screens already run: the family's id (its lessons, its coach), the row's name, its steps. */

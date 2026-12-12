@@ -7,7 +7,8 @@ import { AXES, axisOfFamily } from '../src/engine/axes';
 import { techSubOf } from '../src/engine/techniqueAreas';
 import { axisRankStageA, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
 import { familySubs, firstLevelOf, gatingSubs, isPianoSub, STEP_SUB, SUB_AREA, SUB_AREAS, subOf, subsOfArea, type PianoSubId } from '../src/engine/subAreas';
-import { stepsOfSub, subCore, subLevel } from '../src/engine/subAreaLevels';
+import { stepsOfSub } from '../src/engine/subAreaLevels';
+import { subCore, subLevel } from '../src/engine/progressView';
 
 const shown = shownFamilies({ emphasis: 'both', instrument: 'piano' }).flatMap((f) => f.levels.map((l) => ({ id: l.id, fam: f.id })));
 const fam = (ns: Record<string, number[]>): string[] => Object.entries(ns).flatMap(([f, xs]) => xs.map((n) => `${f}-${n}`));
