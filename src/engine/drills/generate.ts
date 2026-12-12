@@ -4100,7 +4100,7 @@ function genKeysEar(s: DrillSpec): Drill {
       });
       windows.push([4, 12]);
       const first = keyName(to);
-      ask = t(`Hear two bars in ${keyName(key)} — play them in ${first}, from ${first}`, `שמעו שתי תיבות ב-${keyName(key)} — נגנו אותן ב-${first}, מ-${first}`);
+      ask = t(`Hear two bars in ${keyName(key)} — play them in ${first}, from ${first}`, isoLatin(`שמעו שתי תיבות ב-${keyName(key)} — נגנו אותן ב-${first}, מ-${first}`));
       name = op === 1 ? t('Transpose a melody up a 4th', 'טרנספוזיציה של מנגינה קוורטה למעלה') : t('Transpose a melody up a 5th', 'טרנספוזיציה של מנגינה קווינטה למעלה');
       break;
     }
@@ -4135,8 +4135,8 @@ function genKeysEar(s: DrillSpec): Drill {
       windows.push([4, 4 + span]);
       cad(tT, 4 + span);
       const [from, to] = [keyName(src, !!s.minor), keyName(key, !!s.minor)];
-      ask = t(`Hear it in ${from}, then play it in ${to}`, `שמעו ב-${from}, ואז נגנו ב-${to}`);
-      name = t(`Transpose ${onsets.length} notes: ${from} to ${to}`, `טרנספוזיציה של ${onsets.length} צלילים: מ-${from} ל-${to}`);
+      ask = t(`Hear it in ${from}, then play it in ${to}`, isoLatin(`שמעו ב-${from}, ואז נגנו ב-${to}`));
+      name = t(`Transpose ${onsets.length} notes: ${from} to ${to}`, isoLatin(`טרנספוזיציה של ${onsets.length} צלילים: מ-${from} ל-${to}`));
       break;
     }
     case 'two-part': {
