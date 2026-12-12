@@ -286,9 +286,10 @@ describe('B3b: the fresh slot in By key', () => {
       const st = items[d.itemId] ?? newItem(d);
       const ch = defaultChannel(d, items[d.itemId]);
       expect(ch).toBe('page-sight');
-      const m = { ...metrics({ drill: d, bpm: d.startBpm, stage: null } as unknown as CoachTake), salt: `s${i}` } as TakeMetrics;
+      // (owner 2026-12-12: measured like scales — the pass is at the item's target)
+      const m = { ...metrics({ drill: d, bpm: itemTargetBpm(d), stage: null } as unknown as CoachTake), salt: `s${i}` } as TakeMetrics;
       const at = new Date(T0 + Math.floor(i / 3) * DAY + (i % 3) * 600_000).toISOString();
-      items[d.itemId] = applyTake(st, m, d.startBpm, at, DEFAULT_DRILL_SETTINGS, { channel: ch }).state;
+      items[d.itemId] = applyTake(st, m, itemTargetBpm(d), at, DEFAULT_DRILL_SETTINGS, { channel: ch, targetBpm: itemTargetBpm(d) }).state;
     }
     expect(Object.keys(items)).toHaveLength(1);
     expect(readingAttemptsOf('keys', items).length).toBe(9);

@@ -51,12 +51,14 @@ describe('am-byear (§3.4): By ear is ranked on fresh first-hearing attempts onl
     expect(r.level).toBeNull();
     expect(r.fresh?.n).toBe(3);
   });
-  it('8 fresh clean phrases in 3 sessions pass a level under the ear: prefix; reading attempts never feed By ear', () => {
+  // (owner 2026-12-12: By ear measured like scales — first hearings at the start tempo are the stat, never a pass;
+  // the pass per key at the target: tests/readingLikeScales.test.ts)
+  it('fresh phrases at the start tempo no longer pass By ear; reading attempts never feed By ear', () => {
     const items: Record<string, ItemState> = {};
     freshTakes(items, 'k-ear', 0, 9, 3);
     const rows = courseAreas('keys', { items });
     const by = rows.find((a) => a.area === 'byear')!;
-    expect(by.passed).toBe(1);
+    expect(by.passed).toBe(0);
     expect(by.persist?.passes?.every((p) => p.exerciseId.startsWith(EAR_PREFIX))).toBe(true);
     expect(readingAttemptsOf('keys', items, 'reading').length).toBe(0);
   });

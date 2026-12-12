@@ -110,11 +110,13 @@ function dailyDose(days: number, practice: boolean): Record<string, ItemState> {
 }
 
 describe('one fresh read a session counts when the practice session qualifies (the daily sight dose)', () => {
-  it('the same 10 daily reads: inside practice sessions they reach a Reading pass; alone (tiny logins) they never do', () => {
+  // (owner 2026-12-12: reading measured like scales — a pass is the item's frozen pass at its target, so the daily dose at
+  // the start tempo is the "new music read" stat, never a pass; tests/readingLikeScales.test.ts)
+  it('the same 10 daily reads: inside practice sessions they count as new music read; alone (tiny logins) they never do', () => {
     const inside = readingArea('keys', { items: dailyDose(10, true) })!;
     const alone = readingArea('keys', { items: dailyDose(10, false) })!;
     expect(inside.fresh?.days).toBe(10);
-    expect(inside.persist?.passes.length).toBeGreaterThan(0);
+    expect(inside.persist?.passes.length).toBe(0);
     // RT1 kept: one read in a session with nothing else is not a qualifying session
     expect(alone.fresh?.days).toBe(0);
     expect(alone.persist?.passes.length).toBe(0);
