@@ -175,6 +175,8 @@ export interface KsState {
   /** Owner 2026-11-26: per rung, the next stage's lowest pulse (nps) — one metronome mark above the last clean take, so the
    *  challenge rises a little after every clean take and carries from stage to stage (absent in runs saved before it). */
   flow?: Record<string, number>;
+  /** CALIBRATION-PIANO-GRADES §8.6: per flow key, the clean take (nps) the flow was last raised from. */
+  flowFrom?: Record<string, number>;
   /** SPEC-CLIMB-SYNC §1: the first pulsed take of each rung today (nps): the climb slows once 25 % above it. */
   dayStart?: Record<string, number>;
   /** §9.2a: the first timed take of each item today (nps) — a "reset" with no clean take today goes back to it (per item,
@@ -353,6 +355,8 @@ function thinAt(c: CoachState, d: Drill): number {
  * under MIN_BPM, and no faster than upLimit(last) - the step limit above the last take of the same exercise, never under
  * one mark (a limit under one mark pulled every rise back to the same mark at fast tempi). `noCap`: no step limit.
  */
+/** The flow into another item above that item's own tempo reached is never more than this share above its source take. */
+export const FLOW_JUMP = 0.1;
 export function pulseBpm(nps: number, p: number, last: number, noCap = false): number {
   let bpm = Math.max(MIN_BPM, snapDown((nps * 60) / p + 0.5));
   if (last > 0 && !noCap) while (npsOf(bpm, p) > upLimit(last, p) + 1e-9 && gridBelow(bpm) >= MIN_BPM) bpm = gridBelow(bpm);
@@ -492,6 +496,19 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   // a review at a tempo already played (the target reached) is not a jump: no 10 % cap
   // (a tempo the item itself already reached is not a jump either: no 10 % cap from the slower form played before it)
   setPulse(fam, c, at?.nps ?? comfort, at?.per, !!at?.known || (!at && ownStart > 0 && comfort <= ownStart + 1e-9));
+  // CALIBRATION-PIANO-GRADES §8.6 (the shared memory): an item not played since this session began whose own tempo reached
+  // (another module, an earlier session) is under the flow enters
+  // no more than FLOW_JUMP above the clean take the flow came from — the flow's climb step is over 10 % under ~3.6 n/s, and
+  // By topic's parallel scale left at ♩70 was opened at ♩80 after contrary motion clean at ♩72
+  const fk0 = flowKey(fam, s, d);
+  const flowSrc = !at && s.code !== 'run' ? ks.flowFrom?.[fk0] : undefined;
+  if (flowSrc !== undefined && ownR > 0 && !!st?.last && Date.parse(st.last) < (c.startedAt ?? Infinity) && (ks.flow?.[fk0] ?? 0) > ownR + 1e-9 && comfort > ownStart + 1e-9) {
+    const top = Math.max(ownR, flowSrc * (1 + FLOW_JUMP));
+    while (ks.nps > top + 1e-9 && gridBelow(ks.bpm) >= MIN_BPM) {
+      ks.bpm = gridBelow(ks.bpm);
+      ks.nps = npsOf(ks.bpm, ks.per);
+    }
+  }
   if (s.what === 'scale' && !at) ks.scaleComfort = ks.nps;
   if (fromPulse && fromPulse.nps > ks.nps) setPulse(fam, c, fromPulse.nps, fromPulse.per);
   ks.free = !ks.probe && hasRubato(d) && !ks.cleanRungs.includes(s.rung) && !rungKinds(fam, s.rung).some((k) => kindClean(items, k));
@@ -1670,7 +1687,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     }
     if (clean) {
       if (!ks.cleanRungs.includes(s.rung)) ks.cleanRungs.push(s.rung);
-      if (s.code !== 'run') ks.flow = { ...(ks.flow ?? {}), [flowKey(fam, s, d)]: Math.max(ks.flow?.[flowKey(fam, s, d)] ?? 0, upFrom(at, per)) };
+      if (s.code !== 'run') {
+        const fk = flowKey(fam, s, d);
+        const up = upFrom(at, per);
+        if (up > (ks.flow?.[fk] ?? 0)) ks.flowFrom = { ...(ks.flowFrom ?? {}), [fk]: at };
+        ks.flow = { ...(ks.flow ?? {}), [fk]: Math.max(ks.flow?.[fk] ?? 0, up) };
+      }
       ks.bestBy[d.itemId] = Math.max(ks.bestBy[d.itemId] ?? 0, at);
       ks.sessionBest = Math.max(ks.sessionBest, at);
       ks.lastGood[d.itemId] = here;

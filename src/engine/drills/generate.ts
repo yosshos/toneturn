@@ -11,6 +11,7 @@ import { genKeyMovePiano, pianoKeyMoveFamily } from './keyMoveDrills';
 import { pianoCadenceFamily } from './cadenceLibrary';
 import { ARPEGGIO_FACTOR, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS } from './tierBounds';
 import { widenFamilies } from './keys12';
+import { applyGradeSpeeds } from './gradeSpeeds'; // CALIBRATION-PIANO-GRADES §8.2: the Drills-menu speed caps
 import { chartDrillData, chartIsStraight, roles } from './chartDrills';
 import { applyForm, type FormPlan, type FormSection } from './roadmap';
 import { parseChart } from '../charts';
@@ -6779,7 +6780,8 @@ export function buildCatalog(): FamilyDef[] {
   const FOURS = [10, 3, 8, 1, 6, 11, 4, 9, 2, 7, 0, 5].reverse(); // C F B♭ … up the cycle of 4ths
   const cyc4 = FOURS.slice(FOURS.indexOf(0)).concat(FOURS.slice(0, FOURS.indexOf(0)));
   // The owner's rule: jazz / theory families in all 12 keys (keys12.ts), the listed keys first.
-  return gateFamilies(widenFamilies([
+  // CALIBRATION-PIANO-GRADES §8.2: a scale-like level never targets more than its own level's speed (gradeSpeeds.ts).
+  return applyGradeSpeeds(gateFamilies(widenFamilies([
     // AUDIT-6 Stage B: the first steps at the piano grew to 11 levels (keysFirst.ts; levels 1–3 unchanged).
     keysFirstFamily(),
     {
@@ -7780,7 +7782,7 @@ export function buildCatalog(): FamilyDef[] {
     keysSwitchFamily(),
     // The jazz cadence chart library (JAZZ-CADENCE-INVENTORY gap list 1–7): every cadence in nine voicings, 12 keys.
     pianoCadenceFamily(),
-  ]));
+  ])));
 }
 
 // For harrisLineDrills.ts: the k-harrisline family builds its drills with the same line / chord / free-bar machinery.

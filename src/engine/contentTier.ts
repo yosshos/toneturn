@@ -352,7 +352,7 @@ let RUNGS: Map<string, TopRung[]> | null = null;
 function rungIndex(): Map<string, TopRung[]> {
   if (RUNGS) return RUNGS;
   RUNGS = new Map();
-  for (const inst of Object.keys(LATER_MINS) as (keyof typeof LATER_MINS)[]) for (const r of topRungs(inst)) RUNGS.set(r.id, [...(RUNGS.get(r.id) ?? []), r]);
+  for (const inst of Object.keys(LATER_MINS) as (keyof typeof LATER_MINS)[]) for (const r of topRungs(inst)) if (!r.credit) RUNGS.set(r.id, [...(RUNGS.get(r.id) ?? []), r]);
   return RUNGS;
 }
 

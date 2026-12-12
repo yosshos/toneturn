@@ -37,7 +37,7 @@ export function realCatalogues(inst: LadderInst, allTempo = false): AreaCatalogu
   const by = new Map<string, Map<string, Exercise>>(AREAS_OF[inst].map((a) => [a, new Map<string, Exercise>()]));
   for (const r of topRungs(inst)) {
     // only what builds: a view is counted in its own row; a retired level never builds (its rung would be empty)
-    if (r.view || RETIRED_BASS_LEVELS.includes(r.id)) continue;
+    if (r.view || r.credit || RETIRED_BASS_LEVELS.includes(r.id)) continue;
     const area = instAreaOf(inst, r.area);
     const m = by.get(area);
     if (!m) continue;

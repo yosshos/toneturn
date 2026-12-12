@@ -5,7 +5,7 @@
 // modules that play technique items: By key (the key session), By topic (the family coach from the hub), today's plan
 // (the coach walking cells), a teacher's timed assignment, a list run, and the level test (a writer only: it measures at
 // its own tempo).
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
@@ -17,6 +17,12 @@ import { achieved, keysInProgress, reachedBpm, startBpm } from '../src/engine/dr
 import { WARM_SHARE } from '../src/engine/drills/tempoRule';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
+import { chalMemSet } from '../src/engine/challenge';
+
+// each case is its own learner: the shared challenge memory (challenge.ts chalMem: β, the cross-module gap, the log) starts
+// empty, as spiralSweep and the no-stall harness do — it leaked from case to case (key → key's challenge log and β moved
+// key → topic's key session off its path, in local time only: the takes' wall clock vs the fixtures' local T0)
+beforeEach(() => chalMemSet(null));
 
 const order = 'fifths-up' as const;
 const P = families('piano');
@@ -179,8 +185,12 @@ describe('shared achievement memory: the rules', () => {
     // another key played before: the warm-up is still on this item (owner Q42: the same item as the take after it); then its
     // measuring take at last time's tempo
     const C = specDrills(scales3, 0, order).find((d) => d.spec.key === 0)!;
+    // (C well under its target: ♩60 of ♩83 (72 %) when the target was the old Grade-3 speed; CALIBRATION-PIANO-GRADES §8.6
+    // moved scales-3 to Level 2's speed, ♩66, where ♩60 is 91 % — C clean, the level solid in two keys, a run that rightly
+    // moves on to the next level: another scenario. The fixture keeps its share, not its number; nothing asserted changes)
+    const cBpm = Math.round(tgt * 0.72);
     // (a fresh copy: the run above warmed X up today, and a warmed-up item is not cold)
-    const both = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] }, [C.itemId]: { ...newItem(C), takes: 4, cleanBpm: 60, last: '2026-12-03T10:00:00Z', history: [{ at: '2026-12-03T10:00:00Z', bpm: 60, cv: 0 }] } };
+    const both = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] }, [C.itemId]: { ...newItem(C), takes: 4, cleanBpm: cBpm, last: '2026-12-03T10:00:00Z', history: [{ at: '2026-12-03T10:00:00Z', bpm: cBpm, cv: 0 }] } };
     const two = runCoach(fam('scales'), both, topicBg, 2, T0);
     expect(two[0].warm && two[0].declared).toBe(true);
     expect(two[0].drill.itemId).toBe(X.itemId);

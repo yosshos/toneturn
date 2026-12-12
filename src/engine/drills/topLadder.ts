@@ -43,6 +43,9 @@ export interface TopRung {
   view?: true;
   /** The bass standards: the key is an offset from the lead sheet, so the rung passes (row tonic − std.key) mod 12. */
   std?: true;
+  /** Speed credit only (CALIBRATION-PIANO-GRADES §8.2, owner 2026-12-12): the row's nps rungs count a take above the
+   *  level's capped speed toward the next levels (techniqueAreas rungTiersOf); not a key-ladder rung, never built. */
+  credit?: true;
   /** Picks that depend on the tier (g-harm-1: each scale's options open with that scale, §4.2). */
   pickAt?: (sp: Spec, tier: number) => boolean;
 }
@@ -566,8 +569,31 @@ const bassWalking = (): TopRung[] => {
 export function topRungs(inst: 'piano' | 'guitar' | 'bass'): TopRung[] {
   if (inst === 'guitar') return [...guitarScales(), ...guitarHarmony(), ...guitarArps(), ...guitarIndep(), ...guitarLines()];
   if (inst === 'bass') return [...bassScales(), ...bassArps(), ...bassWalking()];
-  return calibratePiano([...pianoScales(), ...pianoHarmony(), ...pianoArps(), ...pianoIndep(), ...pianoLines(), ...pianoLink()]);
+  return [...calibratePiano([...pianoScales(), ...pianoHarmony(), ...pianoArps(), ...pianoIndep(), ...pianoLines(), ...pianoLink()]), ...pianoSpeedCredit()];
 }
+
+/**
+ * CALIBRATION-PIANO-GRADES §8.2 (owner 2026-12-12: "playing faster than your level counts toward the next level"): the
+ * Drills levels the speed cap lowered to their level's speed, with no nps rungs of their own, get speed-credit rungs —
+ * the level's own items at the next levels' speeds (rungBpm), each its own exercise `<levelId>#r<t>` through the one
+ * rungTiersOf path, as scales-18 and scales-10 have. Written on the new table (after calibratePiano). The one-octave and
+ * five-finger rows (Level 0) up to Level 2, where the 2-octave hands-together scale takes over; the 2-octave rows
+ * (Level 2) up to Level 5, under the 4-octave scale (scales-10, Level 6). Not key-ladder rungs (`credit`).
+ */
+export const PIANO_SPEED_CREDIT: Readonly<Record<string, readonly [area: LadderArea, min: number, max: number]>> = {
+  'scales-1': ['scales', 0, 2],
+  'scales-2': ['scales', 0, 2],
+  'fingers-1': ['independence', 0, 2],
+  'fingers-2': ['independence', 0, 2],
+  'scales-3': ['scales', 2, 5],
+  'scales-4': ['scales', 2, 5],
+  'scales-6': ['scales', 2, 5],
+  'scales-7': ['scales', 2, 5],
+  'scales-15': ['scales', 2, 5],
+  'scales-16': ['scales', 2, 5],
+};
+const pianoSpeedCredit = (): TopRung[] =>
+  Object.entries(PIANO_SPEED_CREDIT).map(([id, [area, min, max]]) => ({ rows: 'b' as const, fam: famOf(id), id, min, max, area, block: BLOCK_OF[area], credit: true as const }));
 
 /**
  * docs/CALIBRATION-PIANO-GRADES.md §5.2 (owner 2026-12-11: piano Level N = ABRSM Grade N): the rung moves, each to its
