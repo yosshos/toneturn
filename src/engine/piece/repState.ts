@@ -421,12 +421,15 @@ export interface RepPassIn {
   cls?: CharClass;
   period?: string;
   src?: 'piece' | 'teacher' | 'std';
+  /** Owner 2026-12-12 per-hand tracking: the hand(s) the piece's parts play (repertoireArea `piecePartsHand`); default
+   *  'RL' (a piece is played hands together). */
+  hand?: 'R' | 'L' | 'RL';
 }
 
 /** The sticky record of a learned (or ≥ half learned) piece; null while nothing counts. */
 export function repPassOf(i: RepPassIn): AxisPass | null {
   if (i.tierHW === null || !i.at) return null;
-  return { exerciseId: REP_PREFIX + i.pieceKey, tier: i.tierHW, key: i.tonic, at: t(i.at), ...(i.cls ? { cls: i.cls } : {}), ...(i.period ? { period: i.period } : {}), src: i.src ?? 'piece' };
+  return { exerciseId: REP_PREFIX + i.pieceKey, tier: i.tierHW, key: i.tonic, at: t(i.at), ...(i.cls ? { cls: i.cls } : {}), ...(i.period ? { period: i.period } : {}), src: i.src ?? 'piece', hand: i.hand ?? 'RL' };
 }
 
 /** The Repertoire record / exercise prefix. */

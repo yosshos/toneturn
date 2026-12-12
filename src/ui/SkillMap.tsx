@@ -39,7 +39,7 @@ import { LevelText } from './LevelText';
 import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords, SubName } from './AreaProgress';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
-import { BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
+import { barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
 import { progressStores } from './courseProgress';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
@@ -171,7 +171,7 @@ export function SkillMap({
         <div className="sm-lb" data-sm-level-bars="1">
           <CourseBarCard view={view} lang={lang} legend={false} />
           <PaceLine view={view} lang={lang} sessionStarts={starts} />
-          <BarLegend lang={lang} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
+          <BarLegend lang={lang} hand={areas.some((a) => barHasHand(a.levelBar))} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
         </div>
       )}
       <GroupLabel>{he ? 'תחומים' : 'Areas'}</GroupLabel>

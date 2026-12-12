@@ -11,7 +11,8 @@ import { levelHint, lw, HINT_TIP, type Lang } from '../engine/levelLabel';
 import type { AreaKeys, AreaRow, CourseViewModel } from '../engine/progressView';
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { SUB_AREA } from '../engine/subAreas';
-import { GAPS_SHOWN, gapsText, gapWords, keyGaps, type GapTarget, type KeyGap } from '../engine/practice/keyGaps';
+import { GAPS_SHOWN, gapsText, gapWords, HAND_WORDS, keyGaps, type GapTarget, type KeyGap } from '../engine/practice/keyGaps';
+import type { OneHand } from '../engine/practice/passHand';
 import { msByDay, type PracticeLedger } from '../engine/practiceTime';
 import { maxByDay, resultMsByDay } from '../engine/resultMinutes';
 import { intlTag } from '../i18n/translate';
@@ -59,13 +60,31 @@ function stateLine(r: AreaRow, lang: Lang): ReactNode {
 
 /** At most this many key names per sub-area in one line ("F♯, A♭, B, E +3"): the line must fit a phone row. */
 const KEYS_SHOWN = 4;
-function KeyList({ keys }: { keys: readonly KeyRef[] }) {
-  const shown = keys.slice(0, KEYS_SHOWN).map(keyLabel).join(', ');
-  return (
-    <bdi dir="ltr" className="ar-keys">
-      {keys.length > KEYS_SHOWN ? `${shown} +${keys.length - KEYS_SHOWN}` : shown}
-    </bdi>
-  );
+function KeyList({ keys, hand, lang = 'en' }: { keys: readonly KeyRef[]; hand?: Record<string, OneHand>; lang?: Lang }) {
+  const list = (ks: readonly KeyRef[]) => {
+    const shown = ks.slice(0, KEYS_SHOWN).map(keyLabel).join(', ');
+    return (
+      <bdi dir="ltr" className="ar-keys">
+        {ks.length > KEYS_SHOWN ? `${shown} +${ks.length - KEYS_SHOWN}` : shown}
+      </bdi>
+    );
+  };
+  if (!hand) return list(keys);
+  // per-hand tracking: the keys missing whole, then "left hand: D" for the keys whose other hand passed
+  const id = (k: KeyRef) => `${((k.pc % 12) + 12) % 12}${k.minor ? 'm' : ''}`;
+  const whole = keys.filter((k) => !hand[id(k)]);
+  const parts: ReactNode[] = whole.length ? [<span key="w">{list(whole)}</span>] : [];
+  for (const h of ['L', 'R'] as const) {
+    const ks = keys.filter((k) => hand[id(k)] === h);
+    if (ks.length)
+      parts.push(
+        <span key={h} data-keys-hand={h}>
+          {parts.length ? '; ' : ''}
+          {HAND_WORDS[h][lang === 'he' ? 'he' : 'en']}: {list(ks)}
+        </span>,
+      );
+  }
+  return <>{parts}</>;
 }
 const subName = (sub: string) => <bdi dir="ltr">{SUB_AREA[sub as keyof typeof SUB_AREA]?.name.en ?? sub}</bdi>;
 
@@ -79,7 +98,7 @@ export function KeysLeftLine({ k, lang }: { k: AreaKeys; lang: Lang }) {
       parts.push(
         <span key={`l-${s.sub}`} data-keys-left={s.sub}>
           {he ? (s.left.length === 1 ? 'סולם חובה אחד ב־' : `${s.left.length} סולמות חובה ב־`) : `${s.left.length} required ${s.left.length === 1 ? 'key' : 'keys'} left in `}
-          {subName(s.sub)} (<KeyList keys={s.left} />)
+          {subName(s.sub)} (<KeyList keys={s.left} hand={s.hand} lang={lang} />)
         </span>,
       );
     if (s.fading.length)
@@ -145,13 +164,14 @@ export function NextGapsLine({ gaps, lang, onOpen }: { gaps: readonly KeyGap[]; 
       <span className="gap-tx">
         <LevelText k="gapsHead" lang={lang} vars={{ n: lv }} />{' '}
         {shown.map((g, i) => (
-          <span key={`${g.sub}-${g.minor}`}>
+          <span key={`${g.sub}-${g.minor}-${g.hand ?? ''}`}>
             {i > 0 && ' · '}
             {onOpen && g.target ? (
               <button
                 type="button"
                 className="gap-item"
                 data-gap-target={`${g.target.levelId}@${g.target.key}${g.target.minor ? 'm' : ''}`}
+                data-gap-hand={g.hand}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();

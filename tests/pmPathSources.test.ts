@@ -132,6 +132,7 @@ describe('adapters: result kinds, the source rule, trials, Stage A passes', () =
       { at: '2026-12-01T09:00:00Z', bpm: 100 }, { at: '2026-12-01T09:05:00Z', bpm: 100 }, { at: '2026-12-01T09:10:00Z', bpm: 80 }, { at: '2026-12-02T09:00:00Z', bpm: 101 }, { at: '2026-12-03T09:00:00Z', bpm: 100 },
     ], history: [], last: '2026-12-03T09:00:00Z' } as unknown as ItemState;
     const out = stageAPasses({ a: st, b: { ...st, passLog: st.passLog!.slice(0, 2) } as ItemState }, (s) => ({ exerciseId: 'scales-1', tier: 1, key: s.key, startBpm: 60, targetBpm: 100 }));
-    expect(out).toEqual([{ exerciseId: 'scales-1', tier: 1, key: 0, at: Date.parse('2026-12-02T09:00:00Z') }]);
+    // owner 2026-12-12 per-hand tracking: an item with no hands (and none in its id) is credited as together
+    expect(out).toEqual([{ exerciseId: 'scales-1', tier: 1, key: 0, at: Date.parse('2026-12-02T09:00:00Z'), hand: 'RL' }]);
   });
 });

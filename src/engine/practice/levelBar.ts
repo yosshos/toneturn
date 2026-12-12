@@ -13,12 +13,15 @@
 //   • A key-free or fresh sub-area's one cell is ready once it has a counted pass at the next level (it takes part,
 //     keyState `takesPart`): the same "takes part" the key coverage reads.
 //   • `barGaps`: the gap line's items, closest first (fewest open cells), each with what a tap opens.
+//   • Per hand (owner 2026-12-12): a key that needs each hand (keyState `keyNeedsHands`) is ready once both hands passed;
+//     a left cell whose other hand passed carries `hand` (the one still missing) and its gap item names it.
 //   • `courseBar`: one segment per area, one cell per required sub-area, for the next course level.
 //   • `paceLine`: sessions to the next level from the learner's own level-ups (median sessions per level, see there).
 
 import { firstLevelOf, SUB_AREA, SUB_AREAS, type FocusLike, type PianoSubId } from '../subAreas';
 import { KNOWN_EMPTY } from '../subAreaLevels';
-import { contentAt, keyPassedAt, keyState, requiredKeys, stepInfo, type KeyLearner, type PassLike } from './keyState';
+import { contentAt, keyMissingHand, keyPassedAt, keyState, requiredKeys, stepInfo, type KeyLearner, type PassLike } from './keyState';
+import type { OneHand } from './passHand';
 import { gapTarget, type GapTarget } from './keyGaps';
 import { keyId, type KeyRef } from './keySets';
 
@@ -37,6 +40,8 @@ export interface BarCell {
   u?: number;
   /** What a tap opens (a drill step in a key); null when no step offers it. */
   target?: GapTarget | null;
+  /** Per-hand tracking (owner 2026-12-12): a left key whose other hand passed — the one hand it still misses. */
+  hand?: OneHand;
 }
 
 export type SegKind = 'keys' | 'one' | 'pieces' | 'check';
@@ -113,7 +118,10 @@ export function areaBar(o: { area: string; level: number | null; next: number; l
     if (SUB_AREA[sub].keyKind === 'key') {
       const cells = requiredKeys(sub, L).map((key): BarCell => {
         const st = keyState(sub, key, o.learner, L);
-        return { id: keyId(key), key, mark: st === 'req-passed' ? 'ready' : st === 'req-fading' ? 'fading' : 'left', at: keyPassedAt(sub, key, L, o.learner.passes), target: gapTarget(sub, L, key) };
+        const mark: BarMark = st === 'req-passed' ? 'ready' : st === 'req-fading' ? 'fading' : 'left';
+        // per-hand tracking: a left key whose other hand passed names the hand it still misses
+        const hand = mark === 'left' ? keyMissingHand(sub, key, L, o.learner.passes) : null;
+        return { id: keyId(key), key, mark, at: keyPassedAt(sub, key, L, o.learner.passes), target: gapTarget(sub, L, key, hand), ...(hand ? { hand } : {}) };
       });
       segs.push({ id: sub, sub, kind: 'keys', cells });
     } else {
@@ -159,6 +167,8 @@ export interface BarGap {
   /** What a tap opens: the first open cell's target (a piece gap opens its piece: `piece`). */
   target: GapTarget | null;
   piece?: string;
+  /** Per-hand tracking: the one hand every left cell of this item still misses ("Left-hand arpeggios D"). */
+  hand?: OneHand;
 }
 
 /** The gap line's items, closest first: fewest left cells (a fading-only item after every left one), `cur` first. */
@@ -175,8 +185,17 @@ export function barGaps(bar: AreaBar, cur?: string | null): BarGap[] {
       if (empty.length) out.push({ seg, left: empty, fading: [], target: null });
       continue;
     }
-    const first = left[0] ?? fading[0];
-    out.push({ seg, left, fading, target: first.target ?? null });
+    // per-hand tracking: keys missing whole, then the keys missing only the left hand, then only the right — one item
+    // each, so the line names the hand ("Left-hand arpeggios D"); the fading keys ride with the first item
+    let withFading = false;
+    for (const hand of [undefined, 'L', 'R'] as const) {
+      const l = left.filter((c) => c.hand === hand);
+      if (!l.length) continue;
+      const f = withFading ? [] : fading;
+      withFading = true;
+      out.push({ seg, left: l, fading: f, target: l[0].target ?? null, ...(hand ? { hand } : {}) });
+    }
+    if (!withFading) out.push({ seg, left: [], fading, target: fading[0].target ?? null });
   }
   const rank = (g: BarGap) => (g.left.length ? g.left.length : 1000 + g.fading.length);
   return out.sort((a, b) => Number(b.seg.id === cur) - Number(a.seg.id === cur) || (a.seg.kind === 'pieces' && b.seg.kind === 'pieces' ? 0 : rank(a) - rank(b)));

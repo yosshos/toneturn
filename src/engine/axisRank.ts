@@ -304,7 +304,9 @@ export function mergeRepPasses<P extends PassRecord>(a: readonly P[], b: readonl
   return [...m.values()];
 }
 
-/** SM §4.8: the sticky pass store, union by (exerciseId, key) keeping the earliest `at`; Repertoire records (`rep:`) by
+/** SM §4.8: the sticky pass store, union by (exerciseId, key, hand) keeping the earliest `at` (owner 2026-12-12: a pass
+ *  is credited to the hand that played it, so a right-hand and a left-hand pass of one step in one key are two records;
+ *  an untagged record written before the hand field keeps its own slot); Repertoire records (`rep:`) by
  *  `mergeRepPasses` (max tier). Idempotent and order-free. */
 export function mergePassRecords<P extends PassRecord>(a: readonly P[], b: readonly P[]): P[] {
   const m = new Map<string, P>();
@@ -312,14 +314,19 @@ export function mergePassRecords<P extends PassRecord>(a: readonly P[], b: reado
   for (const p of mergeRepPasses([...a, ...b].filter(isRep), [])) m.set(p.exerciseId, p);
   for (const p of [...a, ...b]) {
     if (isRep(p)) continue;
-    const k = `${p.exerciseId}|${p.key}`;
+    const k = `${p.exerciseId}|${p.key}|${p.hand ?? ''}`;
     const cur = m.get(k);
     // SPEC-REPERTOIRE-READING §3.3 (P5): a Sight-reading level's record carries the tier its attempts were read at (the
     // tempo factor); a later, higher one stands (a high-water, never lowered), else the earliest
     const readHigher = cur && p.exerciseId.startsWith('read:') && p.tier !== cur.tier;
     if (!cur || (readHigher ? p.tier > cur.tier : p.at < cur.at)) m.set(k, p);
   }
-  return [...m.values()].sort((x, y) => x.at - y.at || (x.exerciseId < y.exerciseId ? -1 : 1));
+  // the migration of untagged records (practice/passHand.ts tagPassHands): an untagged record is the same pass as a
+  // tagged one of its (exercise, key) dated at or before it, so it goes once that tagged record is stored
+  const tagged = new Map<string, number>();
+  for (const p of m.values()) if (p.hand && !isRep(p)) tagged.set(`${p.exerciseId}|${p.key}`, Math.min(tagged.get(`${p.exerciseId}|${p.key}`) ?? Infinity, p.at));
+  if (tagged.size) for (const [k, p] of m) if (!p.hand && !isRep(p) && (tagged.get(`${p.exerciseId}|${p.key}`) ?? Infinity) <= p.at) m.delete(k);
+  return [...m.values()].sort((x, y) => x.at - y.at || (x.exerciseId < y.exerciseId ? -1 : x.exerciseId > y.exerciseId ? 1 : (x.hand ?? '') < (y.hand ?? '') ? -1 : 1));
 }
 
 /**
