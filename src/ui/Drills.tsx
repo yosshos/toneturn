@@ -3401,8 +3401,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             </>
           )}
           {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level */}
-          {!autoEnd && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
-          {coachRef.current && coach && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
+          {/* (no take: the neutral line only — no bar of what "advanced", no AI card about zero takes) */}
+          {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
+          {coachRef.current && coach && cs.takes > 0 && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
           {revEl}
           {autoEnd && !cStopped.current && (
             <p className="muted" data-coach-auto="1">

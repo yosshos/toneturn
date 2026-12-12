@@ -1953,7 +1953,12 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
   return { state, line: clean ? ln : withDiag(ln, m), end: false };
 }
 
+/** The session's closing line after no take at all (stopped before the first one): never "0 clean of 0" (owner
+ *  2026-11-29, no discouraging zeros) — a neutral line, the place kept. */
+export const NO_TAKES_LINE: CoachLine = { en: 'Nothing played this time. The session picks up here next time.', he: 'הפעם לא נוגן כלום. בפעם הבאה ממשיכים מכאן.' };
+
 export function summary(fam0: FamilyDef, c: CoachState, last: T2): CoachLine {
+  if (!c.takes) return last.en.trim() ? { en: `${last.en.trim()} ${NO_TAKES_LINE.en}`, he: `${last.he.trim()} ${NO_TAKES_LINE.he}` } : NO_TAKES_LINE;
   if (c.ks) return ksSummary(fam0, c, last);
   const lv = levelOf(coachFamOf(fam0, c), c.steps[c.step]);
   const up = c.promoted ? { he: ` עלית ${c.promoted === 1 ? 'שלב' : `${c.promoted} שלבים`}.`, en: ` ${c.promoted === 1 ? 'One step up' : `${c.promoted} steps up`}.` } : { he: '', en: '' };
