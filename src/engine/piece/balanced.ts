@@ -451,7 +451,7 @@ function taskOf(s: PlanState, t0: BpsTake): Task {
   const tempo = t.bpm ?? Math.max(floorOf(s, t), Math.round(s.target * 0.4));
   const ce = copyOfSpan(st, t0.from, t0.to);
   const copy = ce ? mspan(st, ce[0], ce[1]) : null;
-  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}) };
+  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
 }
@@ -551,6 +551,20 @@ function syncChunks(s: PlanState): PlanState {
   return s;
 }
 
+/** F1 (owner 2026-12-12): the next take is a run (`nx0`, scheduler bars; `nt` the task) more than 10 % slower than the
+ *  passage just played clean — the passage, the bars that set the run's tempo (Bps.runWeak, piece bars) and whether the run
+ *  is the whole piece, for the switch line; else nothing (the plain "Now a run" line; a warm-up run says so itself). */
+function switchWhy(s: PlanState, st: Stored, eng: Bps, task: Task, clean: boolean, nx0: BpsTake, nt: Task): { prev?: { from: number; to: number; tempo: number }; weak?: [number, number]; whole?: boolean } {
+  if (!clean || task.spot === 'free' || task.bps?.zoom || task.bps?.chal || task.kind === 'review' || nx0.bpm === null || nx0.warmTo || nt.tempo >= 0.9 * task.tempo) return {};
+  const w = eng.runWeak(nx0.from, nx0.to);
+  if (!w) return {};
+  const [wf, wt] = mspan(st, w[0], w[1]);
+  // (the passage itself among the bars that set the run: the slower run is its own tempo, nothing to explain)
+  if (wf <= task.to && wt >= task.from) return {};
+  const end = Math.max(...bases(s).map((c) => c.to));
+  return { prev: { from: task.from, to: task.to, tempo: task.tempo }, weak: [wf, wt], whole: nt.from === 0 && nt.to === end };
+}
+
 /**
  * One take on a balanced plan (mutates `s`, a clone of the plan). The scheduler is asked for its take again (the same as
  * the task, unless the task came from elsewhere — then the take is evidence only).
@@ -588,6 +602,12 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
     const c = base[unitBase(st, i)];
     if (c && !eng.isCopyUnit(i)) ev.push({ k: 'newChunk', chunk: c.id });
   }
+  // F3 (owner 2026-12-12): the last part is in — said once a piece (kept on the plan: a plan already in this phase hears it
+  // after its next take)
+  if (st.opened >= st.units.length && st.units.length >= 2 && !st.allOpenSaid) {
+    st.allOpenSaid = true;
+    ev.push({ k: 'allOpen', target: s.target });
+  }
   // what comes next, in one line (the screen's coach line)
   const nx0 = engineOf(cloneBps(st)).next(remaining(st));
   const nt = taskOf(s, nx0);
@@ -616,7 +636,7 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   if (nx.zoom || nt.chunk !== task.chunk || nt.from !== task.from || nt.to !== task.to) {
     const c = nt.chunk;
     ensureChunk(s, c, nt.kind, nt.from, nt.to, nt.tempo);
-    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo });
+    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo, ...switchWhy(s, st, eng, task, clean, nx0, nt) });
     else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
     else if ((st.sess.parked.length && st.sess.parked.includes(t.seg)) || nx.why === 'narrow') ev.push({ k: 'park', from: tp.from, to: tp.to, nextFrom: nx.from, nextTo: nx.to });
     else ev.push({ k: 'rotate', chunk: c });

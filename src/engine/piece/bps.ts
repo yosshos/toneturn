@@ -41,6 +41,7 @@
 
 import { nextVisit, type VisitCand } from '../drills/select';
 import { floorRescue, frustration, FRUSTRATION } from '../drills/tempoRule';
+import { warmUnder } from '../drills/warmUp';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
@@ -144,6 +145,15 @@ export interface BpsConfig {
    *  keeps its tempo, holds the next run there (streak at most 1: never a step up over brand-new bars) and starts the
    *  earned part's run count again. False: a ladder per bar range (the new whole is a new block). */
   wholeLadder: boolean;
+  /** Owner 2026-12-12 (F2, the Minuet: bars 1–4 climbed to ♩130 while the whole run was asked at ♩99; memory piece-spot-fix
+   *  rule 3 "a passage loop stops at the piece's run tempo"): once every part is open, a passage visit is a check, not a
+   *  climb — its asks stop at `checkOver` × the whole run's current tempo, and a clean take there ends the visit (the
+   *  takes saved go to the weak bars and the whole runs; the whole-run ladder keeps rising). 0 = off. */
+  checkOver: number;
+  /** Owner 2026-12-12 (F6; the drills' rule "80 % warm-up, then last tempo", owner Q42): when the last session's last whole
+   *  run was clean, this session's first whole run is a declared warm-up (drills warmUnder of that tempo), and once it is
+   *  clean the next whole run goes straight back to that tempo (under the run ladder's cap) — never a climb again. */
+  warmResume: boolean;
 }
 
 /** §2.8 exactly as written (the simulation's B-doc). */
@@ -191,6 +201,8 @@ export const BPS_DOC: BpsConfig = {
   earnRuns: Infinity,
   challenge: false,
   wholeLadder: false,
+  checkOver: 0,
+  warmResume: false,
 };
 
 /** The tuned defaults (§6.5) + the owner's defaults of 2026-12-08 (§5: the cap at ~80 % of the target until every phrase
@@ -226,6 +238,10 @@ export const BPS_TUNED: BpsConfig = {
   challenge: true,
   // SPEC-PRACTICE-LOOP §3.5 (2026-12-10): one whole-run ladder per session, carried across openings
   wholeLadder: true,
+  // owner 2026-12-12 (F2): every part open → a visit stops at 1.10 × the whole run's tempo
+  checkOver: 1.1,
+  // owner 2026-12-12 (F6): the session's first whole run a warm-up, then straight back to last session's clean tempo
+  warmResume: true,
 };
 
 /** Why this take (the one reason line on the piece screen). */
@@ -247,6 +263,8 @@ export interface BpsTake {
   /** SPEC-PRACTICE-LOOP §3.7: played at the learner's own tempo (`bpm` is it; `ask` the scheduler's ♩) — faster: a
    *  self-announced challenge with its episode; slower: practice only (no evidence, the visit holds its ask). */
   own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode };
+  /** F6 (owner 2026-12-12): the session's declared warm-up run; the tempo the next whole run goes back to (♩). */
+  warmTo?: number;
 }
 /** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
 export interface BpsOutcome {
@@ -282,10 +300,11 @@ export type BpsGate =
   | { k: 'earn'; bar: number | null; need: number; now: number; from: number; to: number; runs: number; done: number }
   /** The level is reached and this session may still open a part: the next take brings the new bars. */
   | { k: 'openNow' }
-  /** Every part open: the run tempo rises after `need` clean runs in a row (`done` so far) … */
-  | { k: 'tempoRuns'; need: number; done: number }
+  /** Every part open: the run tempo rises after `need` clean runs in a row (`done` so far) … (F4, owner 2026-12-12: `cur`
+   *  the whole run's tempo now — its last clean run, else the next ask — of the target `of`) */
+  | { k: 'tempoRuns'; need: number; done: number; cur?: number; of?: number }
   /** … and the next clean run is played at `bpm`. */
-  | { k: 'tempoNext'; bpm: number }
+  | { k: 'tempoNext'; bpm: number; cur?: number; of?: number }
   /** A challenge on the whole open part (bars 0–`to`; `all`: every part open) is the next take, at `bpm`; `follow`: it is
    *  a follow-up of a missed one (SPEC-PRACTICE-LOOP §3.6.5). */
   | { k: 'chalRun'; bpm: number; follow?: boolean; all: boolean; to: number; /** The run's first bar (absent = 0; a backward-chaining plan's open part ends on the last bar). */ from?: number };
@@ -380,6 +399,10 @@ interface BpsSession {
   copyNoted?: string[];
   /** "Practise these bars" (Bps.choose): the learner's chosen spans still to visit, in order (`free`: untimed first). */
   chosen?: { from: number; to: number; free?: boolean }[];
+  /** F6 (owner 2026-12-12; BpsConfig.warmResume): the last session's last whole run was clean at `bpm` over bars 0–`to`:
+   *  this session's first whole run is the warm-up, and the run after a clean warm-up goes back to `bpm`. Carried through
+   *  sessions that played no whole run. */
+  resume?: { bpm: number; to: number };
 }
 /** One block's run ladder this session (BpsSession.ladder). */
 export interface RunLadder {
@@ -482,6 +505,8 @@ export interface BpsState {
   rateEvents: RateEvent[];
   /** The element id prefix of those events (e.g. `piece:<id>`). */
   rateItem: string;
+  /** F3 (owner 2026-12-12): the one-time "every bar is in" line was given (balanced.ts: once a piece, kept with the plan). */
+  allOpenSaid?: boolean;
 }
 
 const median = (xs: number[]) => {
@@ -911,8 +936,13 @@ export class Bps {
       const streak = lad?.streak ?? 0;
       // the next whole run's own tempo (zoomTake's), not a step computed apart from it (owner 2026-12-10 sweep: the line
       // said ♩78, the run came at ♩80)
-      if (this.cfg.runStep > 0 && lad && streak >= this.cfg.runStreak) return { k: 'tempoNext', bpm: this.runBpm(0, this.openEnd) };
-      return { k: 'tempoRuns', need: this.cfg.runStreak, done: Math.min(streak, this.cfg.runStreak - 1) };
+      // F4 (owner 2026-12-12): the whole run's tempo now — its last clean run this session, else the tempo it goes back to
+      // (F6), else its next ask — of the target
+      const R = this.resumeOf(0, this.openEnd);
+      const cur = lad && lad.streak >= 1 && !(lad.miss ?? 0) ? lad.bpm : !lad && R !== null ? R : this.runBpm(0, this.openEnd);
+      const where = { cur, of: st.target };
+      if (this.cfg.runStep > 0 && lad && streak >= this.cfg.runStreak) return { k: 'tempoNext', bpm: this.runBpm(0, this.openEnd), ...where };
+      return { k: 'tempoRuns', need: this.cfg.runStreak, done: Math.min(streak, this.cfg.runStreak - 1), ...where };
     }
     // this session opened its share of new parts: nothing opens before the next session, whatever the bars do (a lagging
     // bar's line here named a condition that decided nothing today, and a clean run with one slip in it turned "next
@@ -1042,7 +1072,12 @@ export class Bps {
     const st = this.st;
     if (day !== st.day || st.takeNo === 0) for (const e of st.est) decayEst(e, day, this.estCfg);
     st.day = day;
+    // F6 (owner 2026-12-12): the last session's last whole run, when clean, is where this session's runs go back to after
+    // the warm-up (a session without a whole run carries the one before it on)
+    const W0 = st.sess.ladder?.[WHOLE];
+    const resume = !this.cfg.warmResume || !this.cfg.wholeLadder ? undefined : W0 ? (W0.streak >= 1 && !(W0.miss ?? 0) && W0.to !== undefined ? { bpm: W0.bpm, to: W0.to } : undefined) : st.sess.resume;
     st.sess = freshSession(budgetSec);
+    if (resume) st.sess.resume = resume;
     this.syncRepeats();
     // the balancing cap (§2.5): unbalanced for balSessions sessions and balSec of practice since the last opening
     if (st.opened < st.units.length && st.unbalancedSessions >= this.cfg.balSessions && st.secsSinceOpen >= this.cfg.balSec) {
@@ -1116,7 +1151,9 @@ export class Bps {
   }
 
   private gapOf(s: Seg): number {
-    const g = this.goal();
+    // F2: every part open, a strong passage's goal is the whole run's check tempo (at it: nothing to climb — a run instead)
+    const chk = this.checkFor(s.from, s.to);
+    const g = chk !== null ? Math.min(this.goal(), Math.log(chk / this.st.target)) : this.goal();
     return Math.max(0, Math.min(1, (g - this.M(s.from, s.to)) / (g - this.cfg.uFloor)));
   }
   /** The candidates of the one engine's re-pick (select.ts nextVisit). */
@@ -1210,7 +1247,7 @@ export class Bps {
     this.s.queue.unshift({ from: t.from, to: t.to, bpm: null, ctx: true, zoom: true, seg: t.seg, why: 'untimed', ...(t.around ? { around: t.around } : {}) });
   }
   /** A zoom-out's tempo over bars lo..hi (the run ladder included): what the next run of that block is asked at. */
-  runBpm(lo: number, hi: number): number {
+  runBpm(lo: number, hi: number, warm = true): number {
     const blk = [lo, hi];
     const p = this.s.slump ? Math.min(0.97, this.cfg.pZoom + 0.05) : this.cfg.pZoom;
     const mus = this.runMus(lo, hi);
@@ -1229,7 +1266,69 @@ export class Bps {
       const lu = lad.streak >= this.cfg.runStreak ? last + this.cfg.runStep * 2 ** Math.min(2, lad.streak - this.cfg.runStreak) : last;
       u = Math.max(u, Math.min(lu, this.ladderCap(lo, hi)));
     }
+    // F6 (owner 2026-12-12, "80 % warm-up, then last tempo"): last session's whole run was clean at R — this session's first
+    // whole run is the declared warm-up (drills warmUnder: 80 % of R, a mark under it), and after a clean warm-up the run
+    // goes straight back to R (under the ladder's cap: the median bar, the goal); a missed run here leaves both to the miss
+    // rules (never above a missed run, I7)
+    // (`warm` false: the run's own tempo as if the warm-up were played — F2's check reads it)
+    const R = this.resumeOf(lo, hi);
+    if (R !== null && !lad && warm) u = Math.min(u, Math.log(warmUnder(R, R) / this.st.target));
+    else if (R !== null && (!lad || (lad.streak >= 1 && !(lad.miss ?? 0) && lad.bpm < R))) u = Math.max(u, Math.min(Math.log(R / this.st.target), this.ladderCap(lo, hi)));
     return this.runAfterMiss(u, lad, blk);
+  }
+  /** F6: the tempo the whole run of bars lo..hi goes back to after this session's warm-up (♩), or null (parts still to
+   *  open, not the whole piece, or no clean whole run of it last session). */
+  private resumeOf(lo: number, hi: number): number | null {
+    const r = this.s.resume;
+    // (the last stage only — every part open, the whole piece to tempo: before it each opening changes the open part's run)
+    return r && this.st.opened >= this.st.units.length && this.ladKey(lo, hi) === WHOLE && r.to === hi ? r.bpm : null;
+  }
+  /** F6: the whole run of bars lo..hi asked now is the session's declared warm-up — the tempo after it (♩), else null. */
+  warmOf(lo: number, hi: number): number | null {
+    const R = this.resumeOf(lo, hi);
+    return R !== null && !this.s.ladder?.[WHOLE] ? R : null;
+  }
+  /**
+   * F2 (owner 2026-12-12): with every part open, the tempo a passage visit stops at — `checkOver` × the whole run's current
+   * tempo (its ask without the warm-up, and never under the tempo the session goes back to); null while parts are locked
+   * (a visit climbs to the open part's goal then), while the whole run is in trouble, or with the rule off.
+   */
+  checkBpm(): number | null {
+    const end = this.openEnd;
+    if (!(this.cfg.checkOver > 0) || this.st.opened < this.st.units.length || end < 3) return null;
+    // (the whole run in trouble — missed last time this session, or left for the session by the floor rule: its tempo is no
+    // place to stop at, the passages climb as before; a beginner's checks circled at 1.10 × a stuck run, the no-stall sweep)
+    if ((this.s.ladder?.[WHOLE]?.miss ?? 0) > 0 || this.runStuck(0, end)) return null;
+    return Math.min(this.st.target, Math.round(this.cfg.checkOver * this.runBpm(0, end, false)));
+  }
+  /** F2: the check tempo for a passage over bars from..to — only a strong one: every bar of it above the bars that set the
+   *  whole run (its lower-quartile reference); the weak bars climb as before (they are what the run waits on). */
+  checkFor(from: number, to: number): number | null {
+    const chk = this.checkBpm();
+    if (chk === null) return null;
+    const mus = this.runMus(0, this.openEnd);
+    const ref = mus[Math.floor(this.cfg.zoomQ * (mus.length - 1))];
+    return this.muMin(from, to) > ref + 1e-9 ? chk : null;
+  }
+  /**
+   * F1 (owner 2026-12-12): the bars that set the run's tempo over lo..hi — the written bars at or under its reference (the
+   * lower-quartile bar), their biggest cluster (gaps of up to 2 bars joined): [first, last], or null.
+   */
+  runWeak(lo: number, hi: number): [number, number] | null {
+    const mus = this.runMus(lo, hi);
+    if (!mus.length) return null;
+    const ref = mus[Math.floor(this.cfg.zoomQ * (mus.length - 1))];
+    const weak: number[] = [];
+    for (let b = lo; b <= hi; b++) if (this.c(b) === b && this.E(b).mu <= ref + 1e-9) weak.push(b);
+    if (!weak.length) return null;
+    let best: number[] = [];
+    let cur: number[] = [];
+    for (const b of weak) {
+      if (cur.length && b - cur[cur.length - 1] > 3) cur = [];
+      cur.push(b);
+      if (cur.length > best.length) best = [...cur];
+    }
+    return [best[0], best[best.length - 1]];
   }
   /** The run ladder's ceiling over bars lo..hi (log units): the block's median bar (an even chance there), never over the
    *  goal's cap (SPEC-PRACTICE-LOOP I12 reads it). */
@@ -1330,7 +1429,10 @@ export class Bps {
     const queued = s.queue.length > 0;
     const chosen = !queued && !s.visit && !!s.chosen?.length;
     const open = !!s.visit;
-    const t = this.nextTake(remaining);
+    const t0 = this.nextTake(remaining);
+    // F6: the session's first whole run is the declared warm-up — the take names the tempo the next run goes back to
+    const w = t0.zoom && t0.bpm !== null && !t0.chal ? this.warmOf(t0.from, t0.to) : null;
+    const t = w !== null ? { ...t0, warmTo: w } : t0;
     this.branch = queued ? 'N1' : chosen ? 'N0' : !open && t.why === 'end' ? 'N2' : !open ? 'N3' : t.bpm === null ? 'N4' : 'N5';
     return t;
   }
@@ -1435,7 +1537,11 @@ export class Bps {
     // ("almost" holds: the step down waits for FRUSTRATION.list.holdsBack of them in a row, the one hold rule)
     const cannot = v.missBpm !== undefined && v.misses >= FRUSTRATION.segment.narrow && (v.narrowed || v.to === v.from) && !((v.holds ?? 0) > 0 && (v.holds ?? 0) < FRUSTRATION.list.holdsBack);
     const missCap = v.missBpm === undefined ? Infinity : cannot ? Math.min(v.missBpm - 1, Math.round(v.missBpm * Math.exp(-Math.max(0.04, this.cfg.runStep)))) : v.missBpm;
-    const bpm = v.missBpm !== undefined ? Math.min(this.bpm(u, v.from, v.to), Math.max(missCap, this.floorOf(v.from, v.to))) : this.bpm(u, v.from, v.to);
+    let bpm = v.missBpm !== undefined ? Math.min(this.bpm(u, v.from, v.to), Math.max(missCap, this.floorOf(v.from, v.to))) : this.bpm(u, v.from, v.to);
+    // F2 (owner 2026-12-12): every part open — the visit stops at the whole run's check tempo (the learner's chosen bars
+    // climb as asked)
+    const chk = v.why === 'chosen' ? null : this.checkFor(v.from, v.to);
+    if (chk !== null) bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm, chk));
     return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why };
   }
 
@@ -1649,6 +1755,12 @@ export class Bps {
     if (why === 'new' || why === 'untimed' || why === 'narrow' || why === 'stall' || why === 'carried' || why === 'end') return;
     // a visit already at its cap of takes (a struggle: misses and untimed passes) is not stretched by one more ask on its bars
     if (!t.zoom && (s.visit ? s.visit.takes : (s.endedTakes ?? 0)) >= this.knobs.visitTakes) return;
+    // F2 (owner 2026-12-12): every part open, a passage already at the whole run's check tempo is not raised further — a
+    // challenge there is the climb F2 stops (the whole run's own challenges stay)
+    if (!t.zoom && why !== 'chosen') {
+      const chk = this.checkFor(t.from, t.to);
+      if (chk !== null && t.bpm >= chk - 1) return;
+    }
     const span = this.chalSpan(t.from, t.to, t.zoom);
     if (!span) return;
     const [from, to] = span;
@@ -1827,6 +1939,8 @@ export class Bps {
       chalOwnLog({ at: tw, mod: 'piece', mat: `${st.rateItem}:${t.from}-${t.to}`, ask: t.own!.ask, bpm: t.bpm ?? 0, k: 'slow', clean: o.clean });
       if (s.chal) chalOwnEnd(s.chal, st.takeNo);
     }
+    // F2: the check tempo as the take was asked (before its evidence moves the run's ask)
+    const chk = !t.zoom && s.visit && s.visit.why !== 'chosen' ? this.checkFor(s.visit.from, s.visit.to) : null;
     if (!ownSlow) this.observe(t, o);
     if (t.bpm !== null && !ownSlow) {
       s.recent = [...s.recent, o.clean].slice(-10);
@@ -1955,6 +2069,7 @@ export class Bps {
     const atGoal = Math.log((t.bpm ?? 0) / st.target) >= goal - 0.005;
     let end = false;
     let zoomNow = false;
+    let checked = false;
     if (ownSlow) {
       // (practice at the learner's slower tempo: the visit's streak and misses hold — only its takes and time count)
     } else if (o.clean) {
@@ -1965,6 +2080,12 @@ export class Bps {
       // I25: clean at the target itself — the take is never asked faster (bpm() caps it), so the visit has nothing left to
       // climb; the same take again was the expert's plateau (three clean takes at ♩105 a visit, visit after visit)
       if (t.bpm !== null && t.bpm >= st.target) end = true;
+      // F2 (owner 2026-12-12; piece-spot-fix rule 3): every part open — clean at the whole run's check tempo, the passage
+      // is checked: the visit ends (its first take, or where its climb meets the run), the takes saved go elsewhere
+      if (chk !== null && t.bpm !== null && t.bpm >= chk) {
+        end = true;
+        checked = true;
+      }
       // I25: a visit that keeps coming back clean gallops like the run ladder — after its second clean take in a row the
       // bars' climb point moves a runStep further each clean take (the next ask at least 4 %, then 8 % over this one),
       // never past the goal; a miss and the visit's miss rules take over (an expert's spots had climbed 2–3 % a take)
@@ -2029,6 +2150,12 @@ export class Bps {
     if (v.rescue !== 'owed' && (v.takes >= this.knobs.visitTakes + (finishing ? 1 : 0) || v.secs >= this.cfg.tVisit)) end = true;
     if (!end) return;
     this.endVisit(v, zoomNow);
+    // F2: a checked passage is ready — the whole piece is what is left to play: its run next (in place of a run around the
+    // passage the visit's end may have queued), unless the run is left for the session (the floor rule)
+    const wEnd = this.openEnd;
+    if (checked && !this.runStuck(0, wEnd) && !s.queue.some((q) => q.chal || q.bpm === null)) {
+      s.queue = [{ from: 0, to: wEnd, bpm: this.runBpm(0, wEnd), ctx: true, zoom: true, seg: v.seg, why: 'zoom', around: [v.from, v.to] }];
+    }
   }
   /** The visit is over (its cap, its exit streak, or the frustration ladder's leave: `zoomNow`, a run around it now). */
   private endVisit(v: BpsVisit, zoomNow: boolean): void {

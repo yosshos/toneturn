@@ -152,12 +152,12 @@ describe('replay: the owner’s Minuet on 12-09', () => {
     eng.startSession(0, 1500);
     const notes = Object.fromEntries(Array.from({ length: 16 }, (_, b) => [b, 4]));
     const runs: number[] = [];
-    expect(eng.gate()).toEqual({ k: 'tempoRuns', need: 2, done: 0 });
+    expect(eng.gate()).toMatchObject({ k: 'tempoRuns', need: 2, done: 0 });
     for (let n = 0; n < 80 && runs.length < 3; n++) {
       const t = eng.next(1500);
       if (t.zoom && t.from === 0 && t.to === 15) runs.push(t.bpm!);
       eng.record(t, { barErrors: {}, barNotes: notes, acc: 1, clean: true, dur: 20 });
-      if (runs.length === 2 && t.zoom) expect(eng.gate()).toEqual({ k: 'tempoNext', bpm: Math.round(runs[1] * Math.exp(BPS_TUNED.runStep)) });
+      if (runs.length === 2 && t.zoom) expect(eng.gate()).toMatchObject({ k: 'tempoNext', bpm: Math.round(runs[1] * Math.exp(BPS_TUNED.runStep)) });
     }
     expect(runs.length).toBe(3);
     expect(runs[1]).toBeGreaterThanOrEqual(runs[0]);

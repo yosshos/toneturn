@@ -221,7 +221,9 @@ export type CoachEvent =
   /** The untimed passes are through: the visit in time at `tempo`. */
   | { k: 'spotTimed'; tempo: number }
   /** A run of the surrounding bars `from`–`to` at `tempo`, a likely success, then back. */
-  | { k: 'zoomOut'; from: number; to: number; tempo: number }
+  | { k: 'zoomOut'; from: number; to: number; tempo: number; /** F1 (owner 2026-12-12): the run is much slower than the passage just played clean — that passage (`prev`, its last ♩), the bars that set the run's tempo (`weak`, written bars) and whether the run is the whole piece. */ prev?: { from: number; to: number; tempo: number }; weak?: [number, number]; whole?: boolean }
+  /** F3 (owner 2026-12-12): the last part just opened (or a plan already there, once): from here the whole piece rises to ♩`target`. Once a piece (BpsState.allOpenSaid). */
+  | { k: 'allOpen'; target: number }
   /** Bars `from`–`to` rest for now (they open tomorrow's session, or come back after other work); next `nextFrom`–`nextTo`. */
   | { k: 'park'; from: number; to: number; nextFrom: number; nextTo: number };
 
@@ -237,7 +239,7 @@ export interface Task {
   /** An untimed pass (no click). */
   spot?: SpotStage;
   /** The loop's take — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode } };
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode }; /** F6 (owner 2026-12-12): the session's declared warm-up run — the tempo the next whole run goes back to. */ warmTo?: number };
 }
 
 // ---------------------------------------------------------------- the verdict
