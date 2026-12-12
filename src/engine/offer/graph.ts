@@ -169,7 +169,12 @@ for (const e of PREREQ_EDGES) {
   (m.get(k) ?? m.set(k, []).get(k)!).push(e);
 }
 /** Any explicit key-ladder edge into this node (a fast "no" for the many rungs without one). */
-export const hasEdgesInto = (n: NodeId): boolean => EXACT.has(n) || (WILD.has(famOf(n)) && (WILD.get(famOf(n)) ?? []).some((e) => matches(e, n)));
+const HAS_EDGES = new Map<NodeId, boolean>();
+export const hasEdgesInto = (n: NodeId): boolean => {
+  let v = HAS_EDGES.get(n);
+  if (v === undefined) HAS_EDGES.set(n, (v = EXACT.has(n) || (WILD.has(famOf(n)) && (WILD.get(famOf(n)) ?? []).some((e) => matches(e, n)))));
+  return v;
+};
 
 /** The edges into a node (explicit data; a path step also gets its STEP_PREREQ list, one edge per listed id). */
 export function edgesInto(n: NodeId, ctx: { group?: 'major' | 'minor'; option?: number; kind?: string; tag?: string; steps?: Readonly<Record<string, readonly string[]>> } = {}): PrereqEdge[] {

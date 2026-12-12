@@ -21,6 +21,9 @@
 // paces, a second day (another week key), and (piano classical) the current library piece. The advanced learner's plans
 // take seconds each, so it runs a subset (two styles, six lengths, the dose / week variants, the paces).
 //
+// Re-recorded 2026-12-12 with the B3 regression fixes (later rungs and the spine open at the sub-area gate, mode views at
+// their own min, the style block keeps a level free of the ii–V–I wait, the week-shortage cut): only the keys block's
+// .target.cells moved (351 cells, 115 lengths), 100 of 1,270 cases, all `gen` on keys; no guitar / bass case moved.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

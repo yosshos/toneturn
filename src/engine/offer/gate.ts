@@ -246,6 +246,23 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
   return v;
 }
 
+/** canOffer's `ok` in mode 'plan' (no stamps): available ∧ tier ≤ ceiling ∧ every edge met (the default chain too). */
+function planOk(item: OfferItem, learner: OfferLearner): boolean {
+  const node = nodeOf(item);
+  if (!learner.available(node)) return false;
+  const a = learner.areas[learner.areaOf(item)];
+  const ceiling = item.kind === 'lick' && item.own ? Infinity : (a?.ceiling ?? Infinity);
+  if (learner.tierOf(item) > ceiling) return false;
+  const key = keyOf(item);
+  for (const e of edgesOf(node, ctxOf(item, learner))) if (!metIn(e, learner, key)) return false;
+  const fam = item.kind === 'rung' || item.kind === 'level' ? item.fam : null;
+  if (learner.chainOf && fam && familyOrderMode(fam) === 'default-chain') {
+    const src = learner.chainOf(item);
+    if (src && !edgeMet({ to: node, from: [{ node: src.node }], kind: 'default-chain', class: 'flow', keys: 'same-or-transfer', source: 'default-chain', reason: 'the level before it first' }, learner, key)) return false;
+  }
+  return true;
+}
+
 const cmpRank = (a: OfferRank, b: OfferRank) => {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
   return 0;
@@ -261,7 +278,13 @@ export function offerFilter<T>(xs: readonly T[], toItem: (x: T) => OfferItem, le
 export const compareRank = (a: OfferRank, b: OfferRank): number => cmpRank(a, b);
 /** The rungReady shape: a level narrowed to its offered options (null when none is offered). */
 export function offerSpecs(level: LevelDef, base: Omit<Extract<OfferItem, { kind: 'rung' }>, 'option' | 'specIdx' | 'specKind'>, learner: OfferLearner, ctx: OfferCtx): LevelDef | null {
-  const specs = level.specs.filter((sp, k) => canOffer({ ...base, specIdx: k, option: (sp as { option?: number }).option ?? 0, specKind: String((sp as { kind?: string }).kind ?? '') }, learner, ctx).ok);
+  // perf (keyMatrix warm, B3's larger matrix): a plain plan check without stamps needs only canOffer's `ok` — the same
+  // rule (available, under the ceiling, every edge met, the default chain), without building the verdict per spec
+  const fast = ctx.mode === 'plan' && !stamping(learner);
+  const specs = level.specs.filter((sp, k) => {
+    const item = { ...base, specIdx: k, option: (sp as { option?: number }).option ?? 0, specKind: String((sp as { kind?: string }).kind ?? '') };
+    return fast ? planOk(item, learner) : canOffer(item, learner, ctx).ok;
+  });
   return specs.length === level.specs.length ? level : specs.length ? { ...level, specs } : null;
 }
 /**
