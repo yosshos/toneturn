@@ -148,6 +148,18 @@ export const LEVEL_WORDS = {
   toLevelEx1: { en: '{area} · 1 exercise to Level {n}', he: '{area} · תרגיל אחד לרמה {n}' },
   // ---- §6.18 / §6.21 moved up
   movedUp: { en: 'Moved up: {area} to Level {n}', he: 'עליתם: {area} לרמה {n}' },
+  // ---- owner 2026-12-12 (docs/mock-level-progress.html): the level bar in context
+  toLevel: { en: 'to Level {n}', he: 'לקראת רמה {n}' },
+  piecesFor: { en: '{k} more pieces for Level {n}', he: 'עוד {k} יצירות לרמה {n}' },
+  piecesFor1: { en: '1 more piece for Level {n}', he: 'עוד יצירה אחת לרמה {n}' },
+  areasFor: { en: '{have} of {need} areas for Level {n}', he: '{have} מתוך {need} תחומים לרמה {n}' },
+  areasNeed: { en: '{need} areas needed for Level {n}', he: 'צריך {need} תחומים לרמה {n}' },
+  levelCheck: { en: 'Level {n} check', he: 'בדיקה לרמה {n}' },
+  paceTo: { en: 'about {k} sessions to Level {n} in', he: 'בערך עוד {k} סשנים לרמה {n} ב־' },
+  paceTo1: { en: 'about 1 session to Level {n} in', he: 'בערך עוד סשן אחד לרמה {n} ב־' },
+  towardIn: { en: 'Toward Level {n} in', he: 'לקראת רמה {n} ב־' },
+  pieceLevel: { en: 'one cell per Level {n} piece', he: 'משבצת לכל יצירה של רמה {n}' },
+  addPiece: { en: 'Add a Level {n} piece', he: 'להוסיף יצירה של רמה {n}' },
 } as const satisfies Record<string, { en: string; he: string }>;
 
 export type LevelWordKey = keyof typeof LEVEL_WORDS;

@@ -254,6 +254,17 @@ import { hubItemInput } from '../engine/registry/owner';
 import { rowSteps, subTree, type TreeExercise } from '../engine/practice/subTree';
 import { isoRuns, StepMeta, stepMarks, TopicTree, TreeLegend, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
 import { useCourseView } from './courseProgress';
+import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
+import { subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
+/** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
+const mainSubOf = (f: FamilyDef | undefined): PianoSubId | null => {
+  const n = new Map<PianoSubId, number>();
+  for (const l of f?.levels ?? []) {
+    const s = subOfStep(l.id);
+    if (s) n.set(s, (n.get(s) ?? 0) + 1);
+  }
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+};
 /** Key-neutral families (rhythm, independence, mechanics): General technique under the key cards. */
 const GENERAL_FAMILY = (id: string): boolean => FAMILY_FACETS[id]?.scope === 'neutral';
 /** Polish 2026-12-08 (the approved chrome preview): a hub group shows its first families (4 on a computer's two columns,
@@ -3386,6 +3397,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               )}
             </>
           )}
+          {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level */}
+          {!autoEnd && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
           {coachRef.current && coach && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
           {revEl}
           {autoEnd && !cStopped.current && (
@@ -3508,6 +3521,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             </button>
           )}
           {/* Owner 2026-12-05: Start sits right under the brief (focused: Enter / Space / a note starts); the options below */}
+          {/* owner 2026-12-12: the bar to the next level (By topic: this sub-area's area; By key: the course) */}
+          {!autoEnd && <DrillEntryBar course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} byKey={!!cs.ks} />}
           <div className="coach-intro-more">
             <p className="muted">{he ? 'הידיים נשארות על הכלי: אחרי כל נגינה ממשיכים לבד, עם הערה קצרה. אפשר לעצור בכל רגע ולהמשיך היום מאותה נקודה.' : 'Hands stay on the instrument: after each take the session moves on by itself, with a short note. Stop any time and carry on from the same spot later today.'}</p>
             {onKeyOrder && !cs.ks && !saved0 && (

@@ -39,6 +39,8 @@ import { LevelText } from './LevelText';
 import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords, SubName } from './AreaProgress';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
+import { BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
+import { progressStores } from './courseProgress';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
  *  labels and levels (distance from the centre = the measured level, radarValue), then one card of area rows (the
@@ -91,6 +93,10 @@ export function SkillMap({
   const voiceDoneRefs = useMemo(() => (course === 'voice' ? new Set([...(vocal?.passed ?? []), ...voiceStickyRefs(axisRows)]) : null), [course, vocal, axisRows]);
   const played = areas.filter((a) => a.status !== 'not-started');
   const next = nextToWork(view, areas);
+  // owner 2026-12-12 (docs/mock-level-progress.html): the piano's segmented bars, a step chart per area, the pace line
+  const barred = areas.some((a) => a.levelBar);
+  const starts = useMemo(() => (barred ? sessionStartsOf(view, items, progressStores().pieces ?? []) : []), [barred, view, items]);
+  const steps = useMemo(() => (barred ? stepsOf(view, starts) : null), [barred, view, starts]);
   // §4.2 the Reading promotion round: offered while the row waits for it (not in a retry wait) and four unseen excerpts
   // exist at the tier; the gate page, then the run; back here the row's round state is the result line
   const readRow = areas.find((a) => a.area === 'reading');
@@ -161,6 +167,13 @@ export function SkillMap({
           <AxisName course={course} axis={next.area} />
         </p>
       )}
+      {barred && (
+        <div className="sm-lb" data-sm-level-bars="1">
+          <CourseBarCard view={view} lang={lang} legend={false} />
+          <PaceLine view={view} lang={lang} sessionStarts={starts} />
+          <BarLegend lang={lang} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
+        </div>
+      )}
       <GroupLabel>{he ? 'תחומים' : 'Areas'}</GroupLabel>
       <div className="k-rows sm-areas" role="list" aria-label={t.skillMap}>
         {areas.map((a) => {
@@ -168,7 +181,7 @@ export function SkillMap({
           return (
             <details key={a.area} className="sm-area" role="listitem" data-section={a.area} data-area-row={a.area} open={open === a.area} onToggle={(e) => ((e.target as HTMLDetailsElement).open ? setOpen(a.area) : open === a.area && setOpen(null))}>
               <summary>
-                <AreaLine a={a} lang={lang} onOpenGap={onOpenGap} />
+                <AreaLine a={a} lang={lang} onOpenGap={onOpenGap} steps={steps?.get(a.area)} sessions={starts.length} />
               </summary>
               <div className="sm-more">
                 <p className="sm-def">{axisDef(course, a.area, lang)}</p>
@@ -290,7 +303,17 @@ export function SkillMap({
 
 /** One area row's line: the English name, a Level pill (or "Not started" once, dim), a bar to the next level, and the
  *  way there in words ("2 of 3 exercises to Level 3"). Never "0 of N", never a full bar below the top. */
-export function AreaLine({ a, lang, onOpenGap }: { a: AreaRow; lang: Lang; onOpenGap?: (t: GapTarget) => void }) {
+export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0 }: { a: AreaRow; lang: Lang; onOpenGap?: (t: GapTarget) => void; steps?: [number, number][]; sessions?: number }) {
+  // owner 2026-12-12: an area with sub-areas (the piano) shows its segmented bar to the next level, one gap line and its
+  // level over sessions; the plain bar and the key lines below stay for every other course (one layer per course)
+  if (a.levelBar)
+    return (
+      <span className="sm-line sm-line-lb" data-area-level={a.level ?? ''} data-area-status={a.status}>
+        <BarHead course={a.course} bar={a.levelBar} lang={lang} end={steps ? <span className="lb-end">{<LevelSteps pts={steps} sessions={sessions} level={a.level} />}</span> : undefined} />
+        <BarSegs bar={a.levelBar} lang={lang} labels={a.levelBar.segs.length > 1} />
+        <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap } : undefined} />
+      </span>
+    );
   const drawn = drawnOf(a.bar, a.level !== null && a.level >= a.top);
   const st = a.level === null ? startedWords(a, lang) : null;
   const b = a.bar;
