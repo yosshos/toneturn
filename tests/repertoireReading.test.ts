@@ -105,59 +105,15 @@ describe('W1: the Sight-reading rank counts fresh first-contact takes only (READ
     expect(r.fresh?.n).toBeLessThanOrEqual(3);
   });
 
-  it('8 fresh clean excerpts in 3 sessions pass a level; three levels in two keys give a rank', () => {
-    const items: Record<string, ItemState> = {};
-    readSalted(items, 0, 9, 3);
-    let r = readingArea('keys', { items })!;
-    expect(r.passed).toBe(1);
-    readSalted(items, 1, 9, 3, 1, 3);
-    readSalted(items, 2, 9, 3, 1, 6);
-    r = readingArea('keys', { items })!;
-    expect(r.passed).toBe(3);
-    expect(r.persist?.passes.every((p) => p.exerciseId.startsWith('read:'))).toBe(true);
-    // SPEC-AREA-MEASURE §2.4: Level 0 needs no round
-    expect(r.level).toBe(0);
-    // a third level at the higher tier makes it READY; the promotion round (4 unseen excerpts in one session, ≥ 3 clean)
-    // promotes it
-    readSalted(items, 3, 9, 3, 1, 9);
-    r = readingArea('keys', { items })!;
-    expect(r.level).toBe(0);
-    expect(r.round?.kind).toBe('fresh-items');
-    const t = r.round!.tier;
-    expect(t).toBeGreaterThan(0);
-    readSalted(items, 2, 4, 4, 1, 13, 50);
-    r = readingArea('keys', { items })!;
-    // the row names the ready tier (owner 2026-12-09); the round promotes to it
-    expect(r.level).toBe(t);
-    expect(r.level).toBe(r.persist?.rankHW);
-    expect(r.round).toBeUndefined();
-  });
-
-  it('§4.2 a failed reading round is no loss; a retry counts after 3 more practice sessions', () => {
+  // (owner 2026-12-12, SPEC-SIGHT-READING-LADDER §1.3: the rank walk by READING_PASS over first contacts is superseded —
+  // reading is measured like scales, tests/readingLikeScales.test.ts; first contacts below the target never pass)
+  it('first contacts at the start tempo, however many and clean, no longer pass (READING_PASS stopped gating)', () => {
     const items: Record<string, ItemState> = {};
     readSalted(items, 0, 9, 3);
     readSalted(items, 1, 9, 3, 1, 3);
-    readSalted(items, 2, 9, 3, 1, 6);
-    readSalted(items, 3, 9, 3, 1, 9);
-    readSalted(items, 2, 4, 4, 0.5, 13, 50); // 2 of 4 clean
-    let r = readingArea('keys', { items })!;
-    expect(r.level).toBe(0);
-    expect(r.round?.retryIn).toBe(3);
-    const failedTier = r.round!.tier;
-    // too soon: no try at the failed tier (it still waits); the failed round counts only at the tier it tried (P8
-    // finding B, promotion.ts triedTier), so this clean round is the round of the lower ready tier
-    readSalted(items, 2, 4, 4, 1, 14, 60);
-    r = readingArea('keys', { items })!;
-    expect(r.level).toBe(failedTier - 1);
-    expect(r.round?.tier).toBe(failedTier);
-    expect(r.round?.retryIn).toBeGreaterThan(0);
-    // qualifying sessions (≥ 3 takes, SPEC-AREA-MEASURE v1.3 RT1)
-    readSalted(items, 1, 3, 3, 1, 15, 70);
-    readSalted(items, 1, 3, 3, 1, 16, 80);
-    readSalted(items, 2, 4, 4, 1, 18, 90); // after 3 qualifying practice sessions (14, 15, 16) and ≥ 20 h
-    r = readingArea('keys', { items })!;
-    expect(r.level).toBe(r.persist?.rankHW);
-    expect(r.level).toBe(failedTier);
+    const r = readingArea('keys', { items })!;
+    expect(r.passed).toBe(0);
+    expect(r.fresh?.n).toBe(18);
   });
 
   it('fewer than READING_PASS.minAttempts, or a low clean share, never passes', () => {

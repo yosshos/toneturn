@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { TakeButton, type TakeBtnState } from './TakeButton';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { drawnBarColumns, inferVoices, lineItems as staffLineItems, longerThan8Bars, type StaffItem } from '../engine/staffItems';
-import { drillPerfKinds, itemPerf, pedalAt, shownDynamics, type Clef2, type ItemPerf } from '../engine/perfMarks';
+import { drillPerfKinds, itemPerf, pedalAt, shownDynamics, type Clef2, type ItemPerf, type PerfKind } from '../engine/perfMarks';
 import { PerfLegend } from './vfMarks';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
 import { analyzeTake, improvNotes, micUnmeasurable, verdictOf } from '../engine/drills/analyze';
@@ -415,6 +415,20 @@ const FIT_SYSTEM_PX = 22;
 const FIT_PAGER_PX = 44;
 /** A line's chord symbols over its staff (StaffChord): the room they take above each line. */
 const FIT_CHORDS_PX = 24;
+/**
+ * Performance marks (owner 2026-12-12): the room they take outside a staff's written range, per staff and line — words
+ * and hairpins under it, the pedal line under the lowest staff, slurs, fermatas and octave lines over it. The cropped
+ * staff height (staffUnitsFor) holds only the notes, so a busy L7–8 item would run past the screen without these.
+ */
+const FIT_MARK_BELOW_PX = 18;
+const FIT_MARK_PEDAL_PX = 18;
+const FIT_MARK_ABOVE_PX = 14;
+export function marksFitPx(kinds: readonly PerfKind[], staves: number): number {
+  const has = (ks: readonly PerfKind[]) => ks.some((k) => kinds.includes(k));
+  const below = has(['pp', 'p', 'mp', 'mf', 'f', 'ff', 'cresc', 'dim']) ? FIT_MARK_BELOW_PX * staves : 0;
+  const above = has(['slur', 'ferm', '8va']) ? FIT_MARK_ABOVE_PX * staves : 0;
+  return below + above + (has(['ped', '8vb']) ? FIT_MARK_PEDAL_PX : 0);
+}
 /** The largest staff space at which `lines` lines (systems) of staves `units` tall each (cropped, SVG units) fit `h` px. */
 export const staffSpaceForHeight = (h: number, units: number[], lines: number): number => {
   const per = units.reduce((a, u) => a + u, 0);
@@ -779,11 +793,13 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     // lines in view (a paged score shows its window)
     const labelled = fingering && drill.notes.some((n) => n.finger);
     const units = [rh.length ? staffUnitsFor(rh.map((n) => n.pitch + shift), rhClef, labelled) : 0, lh.length ? staffUnitsFor(lh.map((n) => n.pitch + shift), 'bass', labelled) : 0].filter((u) => u > 0);
+    // the marks' room per line (all the item's marks: a page that has fewer only gets a little air)
+    const marksPx = marksFitPx(drillPerfKinds(drill.notes, drill.pedalMarks), units.length);
     // (an unpaged score's further lines scroll in its box, as before: the height fits two at most)
     const fitWith = (win: number) => {
       const linesFor = (b: number) => Math.min(win, Math.ceil(shownBars.length / b));
       // the score box also holds the pager (more lines than in view) and a song's chord chart
-      const extra = (b: number) => (paged && Math.ceil(shownBars.length / b) > win ? FIT_PAGER_PX : 0) + (drill.chart || drill.lane ? FIT_CHORDS_PX * linesFor(b) : 0);
+      const extra = (b: number) => (paged && Math.ceil(shownBars.length / b) > win ? FIT_PAGER_PX : 0) + (drill.chart || drill.lane ? FIT_CHORDS_PX * linesFor(b) : 0) + marksPx * linesFor(b);
       return fitBars({ width: room.w, barCols, spacing: FIT_SPACING, heightSS: (b) => staffSpaceForHeight((room.h - extra(b)) * 0.92, units, linesFor(b)) });
     };
     // A paged score whose two systems would only fit tiny (a wide-range scale, hands together): one system at a time
@@ -830,8 +846,12 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const topStaff = rh.length ? rh : lh;
   // Performance marks (owner 2026-12-12, one shared staff renderer): dynamics, hairpins, articulations, slurs, pedal,
   // octave lines and clef changes, per drawn item (engine/perfMarks.ts); the "Marks" legend lists exactly the kinds shown.
-  const perfShown = drill.notes.filter((n) => (upTo === undefined || n.beat < upTo - 1e-6) && (drill.chart || paged || n.beat * qk < meter * 8));
-  const perfKindsAll = drillPerfKinds(perfShown, drill.pedalMarks);
+  // (a paged item: only the marks on the page in view — the legend follows the ‹ › pages and the take's moving window)
+  const onPage = (n: ExpNote) => !paged || nLines <= winN || (lineOf(n) >= win.from && lineOf(n) < win.from + winN);
+  const perfShown = drill.notes.filter((n) => (upTo === undefined || n.beat < upTo - 1e-6) && (drill.chart || paged || n.beat * qk < meter * 8) && onPage(n));
+  const pageQ = !paged || nLines <= winN ? null : sl ? [sl[win.from]?.from ?? 0, sl[Math.min(sl.length, win.from + winN) - 1]?.to ?? Infinity] : [win.from * per, (win.from + winN) * per];
+  const pedShown = pageQ && drill.pedalMarks ? drill.pedalMarks.filter((m) => m.end * qk > pageQ[0] + 1e-6 && m.start * qk < pageQ[1] - 1e-6) : drill.pedalMarks;
+  const perfKindsAll = drillPerfKinds(perfShown, pedShown);
   const perfOn = perfKindsAll.length > 0;
   const dynOf = new Map<ExpNote[], Map<ExpNote, Dyn>>();
   const linePerf = (items: StaffItem[], ns: ExpNote[], staffClef: string, lineStart: number, lineEnd: number): { perf: ItemPerf[]; open: { hair: boolean; ped: boolean } } => {

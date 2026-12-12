@@ -37,7 +37,9 @@ import { D4_EAR_FAMILIES, READ_FAMILIES } from './drills/channel';
 import { pieceInstOfCourse, repAreaInputs, transferPasses, type RepPieceLike } from './repertoireArea';
 import { xferFamily } from './library/transfer';
 import { mergeRepPasses } from './axisRank';
-import { attemptTier, freshCount, freshReadingAttempts, readingPassRecords, type FreshChannel, type ReadingAttempt } from './measure/readingRank';
+import { freshCount, freshReadingAttempts, readingPassRecords, type FreshChannel, type ReadingAttempt } from './measure/readingRank';
+import { measuringItem, measuringTakes } from './measure/freshItemPass';
+import { hearingAllowance } from './practice/hearings';
 import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
 import { READ_INST_OF_FAMILY, readingTierOfDrill } from './measure/readingTier';
 import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
@@ -487,13 +489,62 @@ const FRESH_SPEC = {
 } as const satisfies Record<string, { channel: FreshChannel; prefix: string; families: ReadonlySet<string> }>;
 type FreshArea = keyof typeof FRESH_SPEC;
 
+/** The families of a course's Sight-reading (or By-ear) axis, LEVEL_HOME moves included. */
+function freshFamiliesOf(axis: AxisDef): Set<string> {
+  const fams = new Set(axis.families);
+  for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
+  return fams;
+}
+
 /** The fresh attempts of a course's Sight-reading (or By-ear) axis (its families, LEVEL_HOME moves included). */
 export function readingAttemptsOf(course: CourseId, items: Record<string, ItemState>, area: FreshArea = 'reading'): ReadingAttempt[] {
   const axis = axesOf(course).find((a) => a.id === area);
   if (!axis) return [];
-  const fams = new Set(axis.families);
-  for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
-  return freshReadingAttempts(items, fams, FRESH_SPEC[area].channel);
+  return freshReadingAttempts(items, freshFamiliesOf(axis), FRESH_SPEC[area].channel);
+}
+
+/**
+ * SPEC-SIGHT-READING-LADDER §1.2 / §3.3 / §9 (owner 2026-12-12: reading and by-ear are measured LIKE SCALES): the item
+ * passes of a Sight-reading or By-ear axis by the frozen scale rule (`itemPass` via stageAPasses) at the item's target
+ * (the at-tempo stage c), over its measuring takes only (new content, within the hearings allowance:
+ * measure/freshItemPass.ts). Each record is the item's reading (by-ear) step in its key, under the area's record prefix
+ * (the exercise ids the area always had); a transposition outside its key rule is practice (readLevelId: no step).
+ */
+export function freshItemPasses(axis: AxisDef, items: Record<string, ItemState>, levelTier: ReadonlyMap<string, number>, prefix: string): AxisPass[] {
+  return freshItemEvidence(axis, items, levelTier, prefix).passes;
+}
+
+/** A measuring take as promotion-round evidence: its step (record id), key, and the tier it stands for — the step's tier
+ *  when played at ≥ PASS_SHARE of the item's target (stage c), else −1 (stages a and b never count). */
+export interface FreshRoundTake {
+  at: string;
+  clean: boolean;
+  tier: number;
+  exerciseId: string;
+  key: number;
+}
+
+/** freshItemPasses, with the measuring takes the promotion round reads (SPEC-SIGHT-READING-LADDER §3.4). */
+export function freshItemEvidence(axis: AxisDef, items: Record<string, ItemState>, levelTier: ReadonlyMap<string, number>, prefix: string): { passes: AxisPass[]; takes: FreshRoundTake[] } {
+  const fams = freshFamiliesOf(axis);
+  const homes = new Map<string, { exerciseId: string; tier: number; key: number; startBpm: number; targetBpm: number }>();
+  const measured: Record<string, ItemState> = {};
+  const takes: FreshRoundTake[] = [];
+  for (const st of Object.values(items)) {
+    if (!st || !(st.takes > 0) || !fams.has(String(st.family))) continue;
+    const lid = readLevelId(String(st.family), st.itemId);
+    const tier = lid ? levelTier.get(lid) : undefined;
+    const home = tier === undefined ? null : itemHome(st);
+    if (!home || tier === undefined) continue;
+    const k = home.drill.tonic ? home.drill.tonic.key : home.drill.spec.key;
+    const h = { exerciseId: prefix + lid, tier, key: ((k % 12) + 12) % 12, startBpm: home.drill.startBpm, targetBpm: itemTargetBpm(home.drill) };
+    homes.set(st.itemId, h);
+    const allow = hearingAllowance(home.drill.spec);
+    measured[st.itemId] = measuringItem(st, allow);
+    for (const x of measuringTakes(st, allow)) takes.push({ at: x.at, clean: x.clean, tier: x.bpm >= PASS_SHARE * h.targetBpm - 1e-9 ? tier : -1, exerciseId: h.exerciseId, key: h.key });
+  }
+  takes.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return { passes: stageAPasses(measured, (st) => homes.get(st.itemId) ?? null, axis.id, measured), takes };
 }
 
 /** The Sight-reading row alone (the one level every reader shows: Settings, the cursor hint, the skill map). */
@@ -506,9 +557,13 @@ export function readingArea(course: CourseId, src: ProgressSources): AreaRow | n
   return nextLevelLine(readingRow(course, axis, items, src, played));
 }
 
-/** The Sight-reading and By-ear rows (§3.4, §3.11; REP §3.3): the same engine fed ONLY by fresh first-contact attempts,
- *  the exercises the axis's levels of the fresh families under the area's record prefix; item-tempo passes stored before
- *  (plain level ids) stop feeding the rank while the stored high-water stays (§5 migration). */
+/** The Sight-reading and By-ear rows (SPEC-SIGHT-READING-LADDER §1.2, §3, §9; owner 2026-12-12): measured like scales —
+ *  the item (the step in a key, new content every take) passes by the frozen `itemPass` at its target over its measuring
+ *  takes (freshItemPasses), the level is ready when the axis rank holds AND every key of the level's key set (K_R, K_E,
+ *  K_T) has a pass (keyGatedReady), the exercises the axis's levels of the fresh families under the area's record prefix.
+ *  Stored records keep counting: the READING_PASS records written before (same ids, sticky); item-tempo passes stored
+ *  before the prefix (plain level ids, the fixed-content era) stay ignored. The promotion round and the "new music read"
+ *  stat still read the fresh first-contact attempts. */
 function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemState>, src: ProgressSources, played: boolean): AreaRow {
   const top = topOf(course);
   const spec = FRESH_SPEC[axis.id as FreshArea] ?? FRESH_SPEC.reading;
@@ -526,32 +581,34 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
     const e = id ? byLevel.get(id) : undefined;
     return e && id ? { levelId: PREFIX + id, tier: e.tier, keyed: e.keys > 1 } : null;
   };
-  // P8 (2026-12-10): a session of fresh reads qualifies by the practice session it lies in (every item and piece take of
-  // the course), the item pass's rule: the daily sight dose is ONE excerpt, which alone never made a qualifying session
+  // the practice sessions the fresh attempts lie in (P8: the round's sessions and the "new music read" stat)
   const practice = practiceTakesOf(course, items, src.pieces ?? []);
-  const passes = readingPassRecords(attempts, levelOfAttempt, undefined, practice);
+  // owner 2026-12-12 (measured like scales): the item passes by the frozen rule over its measuring takes
+  const ev = freshItemEvidence(axis, items, new Map(levels.map((e) => [e.id, e.tier])), PREFIX);
+  // the secondary pool (REP §3.1 sources 2-3: a piece's first read, library excerpts) keeps its key-free records: they add
+  // breadth at their R tier, never a key of the key gate (a key-free record covers no key, keyState.ts)
+  const passes = [...ev.passes, ...readingPassRecords(attempts.filter(isPoolAttempt), levelOfAttempt, undefined, practice)];
   const stored = src.axis ?? null;
-  // only fresh-attempt records count; an item-tempo pass stored before (a plain level id) is ignored
+  // only the area's records count (the prefix: READING_PASS ones written before stay, sticky); an item-tempo pass stored
+  // before the prefix (a plain level id) is ignored
   const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith(PREFIX));
   const all = mergePassRecords(storedPasses, passes);
   // the secondary pool is an exercise at a tier once the learner has its record there (it never widens an empty tier)
   const poolEx: AxisExercise[] = [...new Set(all.filter((p) => p.exerciseId.startsWith(PREFIX + POOL_ID + '-')).map((p) => p.tier))].map((t) => ({ id: `${PREFIX}${POOL_ID}-${t}`, tier: t, keys: 0, available: true }));
   const exs: AxisExercise[] = all.length ? [...levels.map((e) => ({ ...e, id: PREFIX + e.id })), ...poolEx] : [];
-  const started = played || attempts.length > 0;
+  const started = played || attempts.length > 0 || passes.length > 0;
   const hw = stored?.rankHW(course, axis.id) ?? null;
   const ready0 = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
-  // SPEC-PRACTICE-BY-SUBAREA Q13 / AUDIT-BY-EAR §4.9: By ear · transposition is key-based (the same gate as every area;
-  // Sight-reading has no key-based sub-area, so it passes through)
+  // SPEC-PRACTICE-BY-SUBAREA Q13 / SPEC-SIGHT-READING-LADDER §3.4 / §9.2: the key gate of every key-based sub-area —
+  // reading K_R(L), melody and harmony by ear K_E(L), transposition K_T(L)
   const gated = keyGatedReady({ course, area: axis.id, ready: ready0, hw, readyAt: (t) => readyAtOf(all, t), passes: all });
   const ready = gated.ready;
-  // §4.2 the promotion round: 4 unseen excerpts at ≥ the ready tier in one sitting, ≥ 3 clean
-  // (P5) the tier an attempt counts at: its credited R (the tempo factor), else its level's tier
-  const tierOfAttempt = (a: ReadingAttempt) => {
-    const lv = levelOfAttempt(a);
-    return lv ? Math.floor(attemptTier(a, lv.tier) + 1e-9) : -1;
-  };
-  const tiered = attempts.map((a) => ({ at: a.at, clean: a.clean, tier: tierOfAttempt(a) }));
-  const pr = promote({ ready: ready.rank, hw, readyAt: gated.readyAt, tries: (t, after) => readingTries(tiered, t, after), sessions: sessionsIn(attempts, practice), fresh: freshItemsSince(tiered) });
+  // §4.2 / SPEC-SIGHT-READING-LADDER §3.4 the promotion round: READ_ROUND_SIZE measuring takes on new content at the ready
+  // tier's target (stage c) in one sitting, ≥ 3 clean — each in a key of the step's key set for that tier (roundKeyOk, the
+  // round composition of every key-based sub-area). Build note: the one PROGRESS-MODEL round (2–3 sampled keys, one take
+  // each) needs a round screen of its own; this reads the same evidence from practice, like the drill areas' cold round.
+  const roundTakes = (t: number) => ev.takes.filter((x) => !hasKeySets(course) || roundKeyOk(x.exerciseId.slice(PREFIX.length), t, x.key));
+  const pr = promote({ ready: ready.rank, hw, readyAt: gated.readyAt, tries: (t, after) => readingTries(roundTakes(t), t, after), sessions: sessionsIn(ev.takes, practice), fresh: freshItemsSince(ev.takes) });
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));

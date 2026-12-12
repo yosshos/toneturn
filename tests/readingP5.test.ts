@@ -92,21 +92,15 @@ describe('§3.3 the tempo factor in the pass records (readingPassRecords)', () =
 });
 
 describe('§3.3 the Sight-reading area through the one engine with the tempo factor', () => {
-  it('the same excerpts read at the reference speed rank at least as high as read at a quarter of it', () => {
-    const fast: Record<string, ItemState> = {};
+  // SPEC-SIGHT-READING-LADDER §1.3 (owner 2026-12-12, measured like scales): the tempo ladder does R's job — first reads
+  // at a quarter of the speed never reach the item's target, so they never pass (they stay in the stats, R kept there)
+  it('first reads at a quarter of the reference speed never pass: the R factor no longer gates (the tempo ladder does)', () => {
     const slow: Record<string, ItemState> = {};
-    for (const [items, sp] of [[fast, 1], [slow, 0.25]] as const) {
-      readAt(items, 4, 9, 3, sp);
-      readAt(items, 5, 9, 3, sp, 3);
-      readAt(items, 8, 9, 3, sp, 6);
-    }
-    const f = readingArea('keys', { items: fast })!;
+    readAt(slow, 4, 9, 3, 0.25);
+    readAt(slow, 5, 9, 3, 0.25, 3);
     const s = readingArea('keys', { items: slow })!;
-    const tiersOf = (r: typeof f) => (r.persist?.passes ?? []).map((p) => p.tier).sort();
-    const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-    expect(sum(tiersOf(f))).toBeGreaterThan(sum(tiersOf(s)));
-    // rr-no-zero: the slow reader still has every pass (at lower tiers), never a lost attempt
-    expect(s.persist?.passes.length).toBe(f.persist?.passes.length);
+    expect(s.persist?.passes ?? []).toEqual([]);
+    expect(s.fresh?.n).toBe(18);
   });
 });
 

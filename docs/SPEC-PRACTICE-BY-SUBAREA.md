@@ -689,10 +689,10 @@ v1 was 76–120 h for B1–B9. The increase is B3b (+12–18), B5 grown from a 4
 - **Melody with chords** L2–L8 (`k-tex-1…7`, `-10`, `-13`; `k-harm-2…5`, `-13`).
   - It is a session candidate, but **not yet owed by the key round**.
   - With it, a Level 3 round would hold 10 sub-areas. Beside the fresh slot it gets about 2 owed visits a session, so comping would miss the 4-session round (`tests/keySessionSubArea.test.ts`).
-  - **Open decision:** it joins the round when the round serves more owed sub-areas a session (`keyRound.ts` / `keyCoach.ts`), or when the round's size rule changes.
+  - **Settled in §10.2 (2026-12-13):** it is owed by the round; the round's quota and short visits serve the larger round.
 - **Touch / Time:** the native control, pedal, rhythm and pulse steps L0–L8 are rungs.
   - They group as **one** candidate a session (`subGate.ts` `TOUCH_TIME_GROUP`), never one per sub-area (§3.7).
-- **Not built:** the arpeggios each hand L0–L2 (`arpeggios-1`, `-22`, `-23`).
+- **Built in §10.2 (2026-12-13):** the arpeggios each hand L0–L2 (`arpeggios-1`, `-22`, `-23`), block B, owed by the round.
   - With them, a Level 1 round holds 9 key-based sub-areas against `ROUND_MAX_SESSIONS` 6. They join under the same condition as melody with chords.
 
 **B10: cells filled** (new ids only; existing generator kinds; all 12 keys; tiers in `contentTier.ts` with their source):
@@ -732,6 +732,28 @@ v1 was 76–120 h for B1–B9. The increase is B3b (+12–18), B5 grown from a 4
 | transpose progressions | `transpose-k` plays melodies only; the §4.4 progression column (bass of I–V–I … 12-bar blues) has no generator | AUDIT-BY-EAR §4.4 progression column, as a generator |
 | transpose@6–8 forms | `TRANSPOSE_ROWS` is diatonic; approach notes (L6), a bebop line and 2 targets (L7), 4 bars (L8) are not generated | AUDIT-BY-EAR §4.4 rows L6–L8, as generator options |
 | pieces@8, memory@8 | by design (repertoire / run mode) | – |
+
+### 10.2 The round's capacity (2026-12-13)
+
+With B10's content and B3b's fresh slot, a Level 3 round holds about 10 key-based sub-areas and a Level 1 round 9, while the session's set rotates only 2–4 of them. The fix gives the round a window and each session a quota; it lets a session clear more sub-areas without thinning the set's tempo build.
+
+- **Window** (`keyRound.ts` `roundWindow`): **4 sessions** for a session of 20 minutes or more (owner Q3: 3–4), **6** under 20 minutes. `ROUND_MAX_SESSIONS` stays 6.
+- **Quota** (`roundQuota`): ⌈ owed sub-areas left ÷ (window − 1 − sessions already in the round) ⌉. The window's last session is slack: a long first exposure or a short session that falls behind catches up there.
+- **Short visits** (`keyCoach.ts` `roundShort`): the set's own owed sub-areas count toward the quota (the warm-up scale and the harmonised spine too). The rest come in as **short visits**: the neediest ready candidate of each other owed sub-area, one per sub-area, placed right after the session's lead. A short visit is **one visit** (`VISIT_TAKES` takes, or a new element's coordination budget), then it leaves the rotation for the day.
+- **Time for them:** in a session with short visits, a set visit that has had its `VISIT_TAKES` takes gives way once the time left before the fresh item and the closing is what the owed visits not yet opened need (`SHORT_VISIT_MS` = 2 min each). It resumes after them a notch under where it left (tempo never resets on switching).
+- **The round's first session** plays its set as before: the scale, the lead and its tempo build. The quota starts with the second session.
+- **Owed = visitable:** a sub-area whose only rungs are harmonised-spine rungs with every stage known in the key is not owed (the coach plays a staged rung only while a stage is open), so the round never waits on it. A take stamped after `now` (another device's clock) is not counted.
+- **Kept:** the lead rotation (the planned lead still plays first after the scale), the fresh slot (after the set, before the closing), the one tempo rule and the pass rule (frozen).
+
+**Measured** (always-clean sim, first key ever, `tests/keySessionSubArea.test.ts`). Every open key-based sub-area, melody with chords included, appears within the window at L1, L3, L5 and L7 in 15-, 20- and 30-minute sessions.
+
+| Minutes | Sessions per round (first round, then the next ones) |
+|---|---|
+| 30 | L1: 3, 4, 3 · L3 / L5 / L7: 3, 3, 3, 3 |
+| 20 | L1: 4, 4, 3 · L3: 4, 3, 3 · L5: 5, 4, 3 · L7: 6, 3, 3 |
+| 15 | 5, 5 at every level |
+
+The first round of a first key ever may take up to `ROUND_MAX_SESSIONS`, as §3.4 allows ("first key ever: about 5–8"). Every later round closes within its window.
 
 ## 11. Completeness check (spec-check)
 

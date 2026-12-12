@@ -1,5 +1,5 @@
 // SPEC-PRACTICE-BY-SUBAREA v2 §10 B3a: key-session rungs for the piano sub-areas the session could not build:
-// - Solo piano · melody with chords (no rung at any level);
+// - Solo piano · melody with chords (no rung at any level; owed by the key round since §10.2);
 // - Solo piano · left hand at L0–L1 and L7–L8 (its rungs were the L2–L6 style rungs and k-cadlib-7 only);
 // - the native Touch / Time steps (§3.7: key-free; one a session). Pure data.
 //
@@ -11,19 +11,22 @@
 // level here runs in all 12 keys. They are key-session rungs only (`keyOnly`): the key matrix (daily workout, key grid)
 // keeps its cells.
 //
-// Not here yet: Technique · arpeggios L0–L2 (arpeggios-1, B10's -22 / -23). With them a Level 1 key round holds 9
-// key-based sub-areas, one owed visit a session and ROUND_MAX_SESSIONS 6 (practice/keyRound.ts), so comping drops out of
-// the first round (tests/keySessionSubArea.test.ts L1). They join when the round serves more than one owed sub-area a
-// beginner session (SPEC-PRACTICE-BY-SUBAREA §10, B3a note).
+// - Technique · arpeggios each hand L0–L2 (arpeggios-1, B10's -22 / -23; §10.2, 2026-12-13: with the round's quota and
+//   short visits a Level 1 round of 9 key-based sub-areas closes in its window, tests/keySessionSubArea.test.ts).
 //
-// Blocks: 'E' the solo-piano textures and left-hand patterns (they connect chords in the key), 'D'
+// Blocks: 'B' the arpeggios (BLOCK_OF in topLadder.ts), 'E' the solo-piano textures and left-hand patterns (they connect chords in the key), 'D'
 // Touch / Time (focusSheet's 'control' role). The session groups every key-free rung as ONE candidate (subGate.ts
 // rungSubOf, TOUCH_TIME_GROUP), so Touch / Time adds one slot a session, never one per sub-area (§3.7).
 
 /** [level id, home level (its content tier), block]. Teaching order inside each block = the order written here. */
-type SubRung = readonly [id: string, min: number, block: 'D' | 'E'];
+type SubRung = readonly [id: string, min: number, block: 'B' | 'D' | 'E'];
 
 export const PIANO_SUB_RUNGS: readonly SubRung[] = [
+  // Technique · arpeggios L0–L2, each hand: major triads 1–2 octaves (L0), minor triads 1 octave and the left-hand broken
+  // chords (L1, B10), minor triads 2 octaves (L2, B10) — the area ladder's arpeggios start at hands together (L3)
+  ['arpeggios-1', 0, 'B'],
+  ['arpeggios-22', 1, 'B'],
+  ['arpeggios-23', 2, 'B'],
   // Solo piano · left hand: L0–L1 (bass register, Alberti, one chord in six places, the two-note shell) and L7–L8 (stride
   // tenths, broken tenths, stride in all keys, stride-style comping)
   ['k-lh-1', 0, 'E'],
