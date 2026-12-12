@@ -45,7 +45,7 @@ export interface SpiralSlot {
   /** Owner 2026-12-10 (rec 4, flat items): per item of the slot (its spec), the visits with a clean take at its target
    *  (`v`: the visit counted last) and the tempo one step above that target — from the second such visit on, a return to
    *  that item opens there. */
-  tgt?: Record<number, { n: number; v: number; over: number }>;
+  tgt?: Record<number, { n: number; v: number; over: number; /** the target itself (♩) */ tg?: number }>;
 }
 
 export interface Spiral {
@@ -95,12 +95,19 @@ export function returnBpm(at: number, _npb = 1, step?: number): number {
 }
 
 /** The tempo a return to slot `x` opens at: a notch under where it left (returnBpm, the notch no bigger than its climb
- *  step); a slot clean at its target on two visits (and not missed since) opens one step above that target (rec 4). */
+ *  step); a slot clean at its target on two visits (and not missed since) opens one step above that target (rec 4).
+ *  CALIBRATION-PIANO-GRADES §8.6: with a level's own speed as its target, a key passed its target within one session and
+ *  left at ♩68 past a ♩66 target; "one step above the target" (♩69) then opened the return above where the key left off.
+ *  A key left past its target but under that raised tempo comes back one ♩ under where it left (still over the target). */
 export function slotReturnBpm(x: SpiralSlot): number | undefined {
   if (x.at === undefined) return undefined;
   const back = returnBpm(x.at, x.npb ?? 1, x.step);
   const t = x.tgt?.[x.spec ?? 0];
-  return t && t.n >= 2 && !x.missed ? Math.max(back, t.over) : back;
+  if (!t || t.n < 2 || x.missed) return back;
+  // (left past the target but under that raised tempo: one ♩ under where it left off, still over the target; left at the
+  // target itself, rec 4 stands — the next visit opens above it)
+  if (t.over < x.at - 1e-9 || t.tg === undefined || x.at < t.tg + 1.5) return Math.max(back, t.over);
+  return Math.max(back, Math.round(x.at) - 1);
 }
 
 /**
@@ -108,14 +115,14 @@ export function slotReturnBpm(x: SpiralSlot): number | undefined {
  * just made (♩, 0 = none), whether the timed take was clean, and — clean at the slot's target — the tempo one step above
  * that target (`over`). Counted once per visit.
  */
-export function spiralNote(s0: Spiral, id: string, o: { timed: boolean; clean: boolean; spec: number; step?: number; over?: number }): Spiral {
+export function spiralNote(s0: Spiral, id: string, o: { timed: boolean; clean: boolean; spec: number; step?: number; over?: number; tg?: number }): Spiral {
   const s = copy(s0);
   const x = slotOf(s, id);
   if (!x || !o.timed) return s;
   x.missed = !o.clean;
   if (o.step !== undefined && o.step > 0) x.step = o.step;
   const t = x.tgt?.[o.spec];
-  if (o.clean && o.over !== undefined && t?.v !== x.visits) x.tgt = { ...x.tgt, [o.spec]: { n: (t?.n ?? 0) + 1, v: x.visits, over: o.over } };
+  if (o.clean && o.over !== undefined && t?.v !== x.visits) x.tgt = { ...x.tgt, [o.spec]: { n: (t?.n ?? 0) + 1, v: x.visits, over: o.over, ...(o.tg !== undefined ? { tg: o.tg } : {}) } };
   return s;
 }
 

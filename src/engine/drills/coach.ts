@@ -27,7 +27,7 @@ import { itemStatusIn } from '../practice/passUnion';
 import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
-import { achieved, climbCap, keysInProgress, reachedBpm, startBpm, touched } from './achievement';
+import { achieved, climbCap, keysInProgress, missCap, reachedBpm, startBpm, touched } from './achievement';
 import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
@@ -632,7 +632,7 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
  * step it made (`stay`: its next tempo on the same slot, Infinity = it moved on) and, clean at the level's target, the
  * tempo one step above that target.
  */
-function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: number): { timed: boolean; clean: boolean; spec: number; step?: number; over?: number } {
+function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: number): { timed: boolean; clean: boolean; spec: number; step?: number; over?: number; tg?: number } {
   const clean = m.verdict === 'clean';
   const target = targetBpmOf(level, take.drill);
   return {
@@ -640,7 +640,7 @@ function slotNoteOf(level: LevelDef, take: CoachTake, m: TakeMetrics, stay: numb
     clean,
     spec: take.spec,
     ...(clean && Number.isFinite(stay) && stay > take.bpm + 0.5 ? { step: Math.round(stay - take.bpm) } : {}),
-    ...(clean && target > 0 && take.bpm >= target - 0.5 ? { over: Math.round(target) + ladderStep(target) } : {}),
+    ...(clean && target > 0 && take.bpm >= target - 0.5 ? { over: Math.round(target) + ladderStep(target), tg: Math.round(target) } : {}),
   };
 }
 
@@ -1031,7 +1031,8 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     const s0 = st(items, drill);
     const r0 = reachedOf(s0);
     const comfy = r0 > 0 ? Math.max(drill.startBpm, Math.round(r0 * LEAD_EASE)) : drill.startBpm;
-    const bpm = Math.max(30, Math.round(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy)));
+    // (a miss never raises the tempo: the item's miss today in another module caps it too — achievement.ts missCap)
+    const bpm = Math.max(30, Math.round(Math.min(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy), missCap(s0, c.startedAt ?? Date.now()))));
     return { drill, level: L.level, stage: null, bpm, demo: false, kind: 'lead', spec: L.spec, ...(L.first ? { leadLine: leadLineOf(L, drill) } : {}) };
   }
   if (c.side) {
@@ -1119,7 +1120,8 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   // (a notch under the share carried: the one rule's single drop, §9.2b)
   const npb = notesPerBeat(drill);
   const carry = c.skilled && c.carry && here > 0 ? Math.min(target, afterMiss(Math.round(target * c.carry), npb)) : 0;
-  let b = Math.min(cap, Math.max(start, carry));
+  // (a miss never raises the tempo: the item's miss today, in this module or another, caps its first take here — missCap)
+  let b = Math.min(cap, Math.max(start, carry), missCap(items[drill.itemId], c.startedAt ?? Date.now()));
   // each "a little slower" (after a few "almost"s) is the one rule's single drop (§9.2b, tempoRule missBpm "one")
   for (let k = 0; k < c.slower; k++) b = missBpm(b, npb, { grade: 'one' });
   return Math.max(30, Math.min(cap, Math.round(b)));

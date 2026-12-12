@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { catalog, EXAM_NPS, generate, parallelsBetween, type LevelDef } from '../src/engine/drills/generate';
 import { analyzeTake, micUnmeasurable, notesPerBeat, npsOf, tempoBand, thresholds } from '../src/engine/drills/analyze';
 import { levelDrills, targetBpmOf } from '../src/engine/drills/plan';
+import { rungTargetNps } from '../src/engine/drills/stages';
+import { topRungs } from '../src/engine/drills/topLadder';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { humanTake, steadySd } from './pianoTake';
 // Sweeps the whole catalogue: slower than the 30 s default on a loaded machine or CI.
@@ -74,10 +76,16 @@ describe('C2 cadence voice leading', () => {
 });
 
 describe('T1 exam-grade tempos', () => {
-  it('the top scale level reaches ABRSM Grade 8 (5.87 notes/s) and the top arpeggio level Grade 8 (4.4)', () => {
+  // CALIBRATION-PIANO-GRADES §5.1: a Drills level targets its own level's grade speed (4 octaves at L6 = ABRSM G6 4.8);
+  // Grade 8 is reached on the key ladder's L8 rung of the same rows (one table, no two layers)
+  it('the 4-octave levels target their level’s grade (L6 = ABRSM G6) and their key-ladder rungs reach Grade 8', () => {
     const top = (id: string) => Math.max(...levelDrills(lvl(id), 'fifths-up').map((d) => npsOf(d, targetBpmOf(lvl(id), d))));
-    expect(top('scales-10')).toBeGreaterThanOrEqual(EXAM_NPS.scales[7] - 0.05);
-    expect(top('arpeggios-6')).toBeGreaterThanOrEqual(EXAM_NPS.arpeggios[7] - 0.05);
+    expect(top('scales-10')).toBeCloseTo(EXAM_NPS.scales[5], 1);
+    expect(top('arpeggios-6')).toBeCloseTo(EXAM_NPS.arpeggios[5], 1);
+    expect(rungTargetNps(8, 'piano')).toBe(EXAM_NPS.scales[7]);
+    expect(rungTargetNps(8, 'piano', 0.78)).toBeGreaterThanOrEqual(4.4);
+    expect(topRungs('piano').some((r) => r.id === 'scales-10' && r.max === 8)).toBe(true);
+    expect(topRungs('piano').some((r) => r.id === 'arpeggios-6' && r.max === 8)).toBe(true);
   });
   it('a level with an exam speed starts every item at its start speed (whatever the note value) and targets the second', () => {
     for (const lv of CAT.flatMap((f) => f.levels).filter((l) => l.nps))
@@ -87,9 +95,9 @@ describe('T1 exam-grade tempos', () => {
         expect(Math.abs(npsOf(d, t) - lv.nps![1])).toBeLessThan(0.1);
       }
   });
-  it('levels without an exam speed keep the old rule (start × 1.25)', () => {
-    const d = levelDrills(lvl('scales-1'), 'fifths-up')[0];
-    expect(targetBpmOf(lvl('scales-1'), d)).toBe(Math.round(d.startBpm * 1.25));
+  it('levels without an exam speed keep the old rule (start × 1.25), unless the grade table caps them (gradeSpeeds.ts)', () => {
+    const d = levelDrills(lvl('fingers-3'), 'fifths-up')[0];
+    expect(targetBpmOf(lvl('fingers-3'), d)).toBe(Math.round(d.startBpm * 1.25));
   });
 });
 

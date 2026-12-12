@@ -25,6 +25,7 @@ import { itemStatusIn } from '../practice/passUnion';
 import { comfortKey, comfortOfId, stageDrill, stagePassed, targetNps } from './stages';
 import { cleanAt, reachedOf } from './reached';
 import { COURSE_SECTIONS } from '../courseSections';
+import { localDayOf } from '../localDay';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -137,6 +138,17 @@ export function startBpm(items: Record<string, ItemState>, d: Drill, target = In
   return Math.max(30, Math.round(s && s.goalBpm > 0 ? s.goalBpm : d.startBpm));
 }
 
+/**
+ * A miss never raises the tempo (the drills no-stall I4), across modules too: the item's last counted miss today with no
+ * clean take since (ladder.ts failsAt, ♩ in the item's own note value) caps its next take in any module; Infinity = no cap.
+ * CALIBRATION-PIANO-GRADES §8.6: a key session's quarter-note take of the 2-octave scale missed at ♩66 (1.1 n/s), then
+ * By topic opened the same scale as its lead-in at the item's own start, ♩53 in eighths (1.8 n/s).
+ */
+export function missCap(st: ItemState | undefined, now: number): number {
+  const f = st?.failsAt;
+  return f && f.bpm > 0 && f.day === localDayOf(new Date(now).toISOString()) ? Math.max(30, f.bpm) : Infinity;
+}
+
 /** How high a climb may go on this exercise in this key: the level target, or 10 % above the best reached here. */
 export function climbCap(items: Record<string, ItemState>, d: Drill, target: number): number {
   const a = achieved(items, d);
@@ -200,7 +212,14 @@ export function keysInProgress(level: LevelDef, items: Record<string, ItemState>
     const j = rest.indexOf(cur);
     if (j > 0) rest.unshift(...rest.splice(j, 1));
   }
-  return [...prog, ...rest, ...info.filter((x) => x.closed).map((x) => x.k)];
+  const closed = info.filter((x) => x.closed).map((x) => x.k);
+  // where the learner left off leads even when that key just closed (CALIBRATION-PIANO-GRADES §8.6: with a level's own speed
+  // as its target, a key session at a higher level closes the key by the margin rule in one session; By topic opened right
+  // after it then started in C — the owner's 2026-12-05 "A♭ comes first, don't restart from C"): the newest technique take
+  // anywhere was this exercise in this key
+  const left = info.find((x) => x.closed && cur !== undefined && mod12(x.k) === mod12(cur) && x.at !== '' && x.at >= curAt);
+  if (left) return [left.k, ...prog, ...rest, ...closed.filter((k) => k !== left.k)];
+  return [...prog, ...rest, ...closed];
 }
 
 /**

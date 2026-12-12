@@ -684,6 +684,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     });
   if (clean) {
     s.fails = 0;
+    // (a clean take answers the misses: failsAt then marks only a miss with no clean take since — achievement.ts missCap)
+    delete s.failsAt;
     if (atGoal) {
       s.streak += 1;
       const need = Math.max(1, opts.raiseAfter ?? CLEAN_IN_A_ROW);
