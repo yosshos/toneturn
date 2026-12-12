@@ -37,17 +37,14 @@ export function stepsOfSub(sub: PianoSubId, level?: number): string[] {
 const CALIB = 'CALIBRATION-PIANO-GRADES §8.3 move';
 const GAP = 'content gap, PIANO-SUBAREAS §5';
 const TRANSPOSE = 'content gap: the transpose ladder L1–L8 (AUDIT-BY-EAR §4.4); k-ear-8 is its only step (L4)';
-/** Gating cells (first level ≤ L ≤ 8, in a jazz or a classical focus) that hold no drill step, with the reason. The five
- *  CALIBRATION moves are §8.4's emptied area cells seen per sub-area: touch@0 = articulation@0, byear@3 = harmonic@3,
- *  time@5 = subdivision@5, plus arpeggios@2 and pedal@5 that the area view hid. Its harmony@1 is not empty here
- *  (`k-first-10` block chords count in Harmony · building), and its time@3 (`k-rhythm-4`) is odd meters below L6. */
+/** Gating cells (first level ≤ L ≤ 8, in a jazz or a classical focus) that hold no drill step, with the reason. The
+ *  CALIBRATION moves left are §8.4's emptied area cells seen per sub-area: byear@3 = harmonic@3, time@5 = subdivision@5,
+ *  plus pedal@5 that the area view hid. Its harmony@1 is not empty here (`k-first-10` block chords count in Harmony ·
+ *  building), and its time@3 (`k-rhythm-4`) is odd meters below L6. SPEC-PRACTICE-BY-SUBAREA §10 B10 filled 9 cells
+ *  (arpeggios@1–2, articulation@0 / 4 / 7 / 8, dynamics@0 / 1 / 7: arpeggios-22 / -23, control-17…21, advanced-12 / -13);
+ *  the spec's §10 "awaiting verified content" list names the source that would settle each cell left here. */
 export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
-  'arpeggios@1': `${GAP} (arpeggios at L1, CALIBRATION §8.6)`,
-  'arpeggios@2': `${CALIB}: arpeggios-4 / -5 / -7 → L6 / L5 / L4`,
   'hands@1': GAP,
-  'dynamics@0': `${GAP} (f / p on a five-finger figure, CALIBRATION §8.6)`,
-  'dynamics@1': `${GAP} (CALIBRATION §8.6)`,
-  'dynamics@7': GAP,
   'dynamics@8': GAP,
   'balance@1': GAP,
   'balance@2': GAP,
@@ -55,12 +52,8 @@ export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'balance@6': GAP,
   'balance@7': GAP,
   'balance@8': GAP,
-  'articulation@0': `${CALIB}: control-1 (staccato scale) → L5; the five-finger staccato is new content`,
   'articulation@2': GAP,
   'articulation@3': GAP,
-  'articulation@4': GAP,
-  'articulation@7': GAP,
-  'articulation@8': GAP,
   'pedal@5': `${CALIB}: k-pedal-3 (half pedal) → L7`,
   'pedal@6': GAP,
   'pedal@8': GAP,

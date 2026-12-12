@@ -7072,6 +7072,23 @@ export function buildCatalog(): FamilyDef[] {
         L('arpeggios', 21, 'Skip arpeggios 1-5-3-8 through the inversions: each hand, then hands together (major and minor)', 'ארפג׳יו בדילוג 1-5-3-8 דרך ההיפוכים: כל יד, ואז ידיים יחד (מז׳ור ומינור)', [
           ...[false, true].flatMap((minor) => (['R', 'L', 'RL'] as const).map((hands) => ar({ kind: 'broken-alt', option: 0, hands, perBeat: 2, ...(minor ? { minor } : {}) }))),
         ], 'major', [AN[3], AN[5]]),
+        // B10 (SPEC-PRACTICE-BY-SUBAREA §10; CALIBRATION-PIANO-GRADES §3.2, the boards marked [V] there): the empty
+        // arpeggio cells L1 and L2, on the existing triad and broken-chord kinds, every key, major and minor.
+        // The major triads each hand (1 and 2 octaves) are arpeggios-1 (L0) and the right-hand broken chords are
+        // arpeggios-8 / -14: an item belongs to one level (unique item ids), so these steps hold the rest.
+        // - L1: minor triad arpeggios, 1 octave, each hand (ABRSM G1: A minor); broken chords in the left hand, major and
+        //   minor (Trinity G1 broken chords hands separately; RCM L1 tonic triads broken through the inversions);
+        // - L2: minor triad arpeggios, 2 octaves, each hand (ABRSM G2, Trinity G2: 2 octaves hands separately).
+        L('arpeggios', 22, 'Minor triads, 1 octave, each hand; left-hand broken chords', 'משולשים מינוריים, אוקטבה אחת, כל יד; אקורדים שבורים ביד שמאל', [
+          ar({ hands: 'R', octaves: 1, minor: true }),
+          ar({ hands: 'L', octaves: 1, minor: true }),
+          ar({ kind: 'broken', hands: 'L' }),
+          ar({ kind: 'broken', hands: 'L', minor: true }),
+        ], 'major', [AN[0] * 0.75, AN[0]]),
+        L('arpeggios', 23, 'Minor triads, 2 octaves, each hand', 'משולשים מינוריים, 2 אוקטבות, כל יד', [
+          ar({ hands: 'R', octaves: 2, minor: true }),
+          ar({ hands: 'L', octaves: 2, minor: true }),
+        ], 'major', [AN[0], AN[1]]),
       ],
     },
     {
@@ -7337,6 +7354,48 @@ export function buildCatalog(): FamilyDef[] {
           ALL12,
           [SN[2], SN[5]],
         ),
+        // B10 (SPEC-PRACTICE-BY-SUBAREA §10; CALIBRATION-PIANO-GRADES §3.5 / §3.7, the boards' requirements marked [V]
+        // there): the empty Touch cells, on the existing five-finger and scale kinds, every key, major and minor rows.
+        // - articulation L0: staccato and legato on the five-finger pattern, each hand (RCM Prep A staccato pentascales;
+        //   ABRSM Initial sight-reading staccato);
+        // - articulation L4: staccato harmonic minor scales, each hand, 2 octaves (Trinity G4 staccato scales; the major
+        //   staccato scale each hand is control-1, L5);
+        // - dynamics L0: the five-finger pattern at f, then at p (ABRSM Initial sight-reading f / p);
+        // - dynamics L1: one octave each hand at mf and at p, then a crescendo up / diminuendo down (ABRSM G1 mf / mp and
+        //   hairpins; Trinity scales at mf);
+        // - dynamics L7: hands together over 4 octaves, crescendo up / diminuendo down, major and harmonic minor (Trinity
+        //   G7 scales with crescendo / diminuendo; ABRSM G6–G7 four-octave scales).
+        L('control', 17, 'Staccato and legato: the five-finger pattern', 'סטקטו ולגאטו: תבנית חמש האצבעות', [
+          k({ kind: 'five', octaves: undefined, articulation: 'staccato' }),
+          k({ kind: 'five', octaves: undefined, articulation: 'legato' }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, articulation: 'staccato' }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, articulation: 'legato' }),
+          k({ kind: 'five', octaves: undefined, articulation: 'staccato', minor: true }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, articulation: 'staccato', minor: true }),
+        ], ALL12, [1.4, 1.8]),
+        L('control', 18, 'Staccato scales: harmonic minor, each hand', 'סולמות בסטקטו: מינור הרמוני, כל יד', [
+          k({ articulation: 'staccato', scale: 'harmonic', minor: true }),
+          k({ hands: 'L', articulation: 'staccato', scale: 'harmonic', minor: true }),
+        ], ALL12, [SN[2], SN[3]]),
+        L('control', 19, 'Loud and soft: the five-finger pattern at f, then at p', 'חזק וחלש: תבנית חמש האצבעות בפורטה ואז בפיאנו', [
+          k({ kind: 'five', octaves: undefined, dynamics: 'even-f' }),
+          k({ kind: 'five', octaves: undefined, dynamics: 'even-p' }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, dynamics: 'even-f' }),
+          k({ kind: 'five', hands: 'L', octaves: undefined, dynamics: 'even-p' }),
+          k({ kind: 'five', octaves: undefined, dynamics: 'even-p', minor: true }),
+        ], ALL12, [1.4, 1.8]),
+        L('control', 20, 'One octave at mf and at p, then a crescendo and diminuendo', 'אוקטבה אחת במצו־פורטה ובפיאנו, ואז קרשנדו ודימינואנדו', [
+          k({ octaves: 1, dynamics: 'even-mf' }),
+          k({ octaves: 1, dynamics: 'even-p' }),
+          k({ hands: 'L', octaves: 1, dynamics: 'even-mf' }),
+          k({ hands: 'L', octaves: 1, dynamics: 'even-p' }),
+          k({ octaves: 1, dynamics: 'cresc' }),
+          k({ hands: 'L', octaves: 1, dynamics: 'cresc' }),
+        ], ALL12, [1.6, SN[0]]),
+        L('control', 21, 'Four octaves hands together: crescendo up, diminuendo down', 'ארבע אוקטבות בידיים יחד: קרשנדו למעלה, דימינואנדו למטה', [
+          k({ hands: 'RL', octaves: 4, dynamics: 'cresc', perBeat: 4 }),
+          k({ hands: 'RL', octaves: 4, dynamics: 'cresc', scale: 'harmonic', minor: true, perBeat: 4 }),
+        ], ALL12, [SN[5], SN[6]]),
       ],
     },
     {
@@ -7383,6 +7442,19 @@ export function buildCatalog(): FamilyDef[] {
         L('advanced', 10, 'The chromatic scale in octaves, hands together', 'הסולם הכרומטי באוקטבות, ידיים יחד', [x('octaves', { hands: 'RL', octaves: 2, scale: 'chromatic', perBeat: 4 })], 'major', [3.2, 5.33]),
         // Polyrhythm with moving figures (T8): a scale in 3 against a broken chord in 4, then the hands swapped.
         L('advanced', 11, 'Polyrhythm with moving figures: a scale in 3 against broken chords in 4', 'פוליריתמיקה עם דמויות נעות: סולם ב־3 מול אקורדים שבורים ב־4', [x('polyrhythm', { option: 4 }), x('polyrhythm', { option: 5 })], 'major'),
+        // B10 (SPEC-PRACTICE-BY-SUBAREA §10; CALIBRATION-PIANO-GRADES §3.1 / §3.7, ABRSM [V]): Touch · articulation at
+        // L7–L8 — ABRSM G7 legato and staccato double 3rds, each hand, 2 octaves; ABRSM G8 staccato double 6ths, each
+        // hand. The existing double-notes kind (diatonic, up and down), every major key.
+        L('advanced', 12, 'Double 3rds legato and staccato, each hand, 2 octaves', 'טרצות כפולות בלגאטו ובסטקטו, כל יד, 2 אוקטבות', [
+          x('double-notes', { hands: 'R', option: 0, octaves: 2, articulation: 'legato' }),
+          x('double-notes', { hands: 'R', option: 0, octaves: 2, articulation: 'staccato' }),
+          x('double-notes', { hands: 'L', option: 0, octaves: 2, articulation: 'legato' }),
+          x('double-notes', { hands: 'L', option: 0, octaves: 2, articulation: 'staccato' }),
+        ], 'major'),
+        L('advanced', 13, 'Double 6ths staccato, each hand', 'סקסטות כפולות בסטקטו, כל יד', [
+          x('double-notes', { hands: 'R', option: 1, articulation: 'staccato' }),
+          x('double-notes', { hands: 'L', option: 1, articulation: 'staccato' }),
+        ], 'major'),
       ],
     },
     {

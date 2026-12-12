@@ -38,7 +38,7 @@ describe('sub-area ids', () => {
 
 describe('STEP_SUB', () => {
   it('every shown piano step has exactly one sub-area, and every row is a shown step', () => {
-    expect(shown).toHaveLength(807);
+    expect(shown).toHaveLength(816);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());

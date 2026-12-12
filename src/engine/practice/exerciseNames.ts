@@ -37,6 +37,7 @@ export const EXERCISE_NAME: Readonly<Record<string, ExerciseName>> = {
   'control@balance': N('Top note and one hand louder', 'הצליל העליון ויד אחת חזקה יותר'),
   'k-indep@balance': N('One hand loud, the other soft', 'יד אחת חזקה, השנייה חלשה'),
   'control@articulation': N('Legato, staccato and portato', 'לגטו, סטקטו ופורטטו'),
+  'advanced@articulation': N('Staccato double 3rds and 6ths', 'טרצות וסקסטות כפולות בסטקטו'),
   'k-pedal@pedal': N('Legato, syncopated and half pedal', 'פדל לגטו, פדל מסונכרן וחצי פדל'),
   'control@pedal': N('Direct and legato pedal', 'פדל ישיר ופדל לגטו'),
   'k-vocab@pulse': N('Time with the click on 2 and 4 only', 'זמן עם קליק רק על 2 ו־4'),
