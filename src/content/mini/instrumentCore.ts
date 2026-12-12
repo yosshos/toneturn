@@ -421,8 +421,8 @@ export const LESSONS: MiniLesson[] = [
         play: [notes([36, 43, 48, 43, 41, 48, 53, 48], 0.25)],
       },
       {
-        say: { en: 'The common mistake is a left hand as loud as the melody. Play the left hand alone, then bring it one level down under the right.', he: 'הטעות הנפוצה היא יד שמאל חזקה כמו המנגינה. מנגנים את יד שמאל לבד, ואז מורידים אותה דרגה אחת מתחת לימנית.' },
-        show: { text: { en: 'left hand: one level softer', he: 'יד שמאל: דרגה אחת שקטה יותר' } },
+        say: { en: 'The common mistake is a left hand as loud as the melody. Play the left hand alone, then bring it one level down under the right.', he: 'הטעות הנפוצה היא יד שמאל חזקה כמו המנגינה. מנגנים את יד שמאל לבד, ואז מורידים אותה רמה אחת מתחת לימנית.' },
+        show: { text: { en: 'left hand: one level softer', he: 'יד שמאל: רמה אחת שקטה יותר' } },
       },
       {
         say: { en: 'Practice the left hand alone until it runs without thought, then add the melody one bar at a time. Every style here goes into all twelve keys.', he: 'מתרגלים את יד שמאל לבד עד שהיא רצה בלי מחשבה, ואז מוסיפים את המנגינה תיבה אחרי תיבה. כל סגנון כאן עובר לכל שנים־עשר הסולמות.' },

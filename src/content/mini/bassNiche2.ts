@@ -13,22 +13,22 @@ export const LESSONS: MiniLesson[] = [
     area: 'jazz',
     emoji: '𝄢',
     title: { en: 'The standards ladder', he: 'סולם הסטנדרטים' },
-    takeaway: { en: 'Five tiers of tunes, from blues forms to Coltrane changes: walk a whole chorus from the chart, at the tier’s tempo, without losing the form.', he: 'חמש דרגות של שירים, מצורות בלוז ועד קולטריין צ׳יינג׳ס: בס מהלך של סבב שלם מהצ׳ארט, בטמפו של הדרגה, בלי לאבד את הצורה.' },
+    takeaway: { en: 'Five tiers of tunes, from blues forms to Coltrane changes: walk a whole chorus from the chart, at the tier’s tempo, without losing the form.', he: 'חמש רמות של שירים, מצורות בלוז ועד קולטריין צ׳יינג׳ס: בס מהלך של סבב שלם מהצ׳ארט, בטמפו של הרמה, בלי לאבד את הצורה.' },
     steps: [
       {
-        say: { en: 'Hi {name}! A working jazz bassist knows tunes, not exercises. This ladder sorts the tunes into five tiers.', he: 'היי {name}! בסיסט ג׳אז שעובד מכיר שירים, לא תרגילים. הסולם הזה מסדר את השירים בחמש דרגות.' },
+        say: { en: 'Hi {name}! A working jazz bassist knows tunes, not exercises. This ladder sorts the tunes into five tiers.', he: 'היי {name}! בסיסט ג׳אז שעובד מכיר שירים, לא תרגילים. הסולם הזה מסדר את השירים בחמש רמות.' },
         play: [notes([29, 33, 36, 39, 34, 38, 41, 44], 0.45)],
       },
       {
-        say: { en: 'Tier one is the blues and modal tunes: few chords, long forms, time first.', he: 'דרגה אחת היא בלוזים ושירים מודאליים: מעט אקורדים, צורות ארוכות, קודם כל הזמן.' },
+        say: { en: 'Tier one is the blues and modal tunes: few chords, long forms, time first.', he: 'רמה אחת היא בלוזים ושירים מודאליים: מעט אקורדים, צורות ארוכות, קודם כל הזמן.' },
         play: [chord([41, 45, 48, 51]), chord([46, 50, 53, 56])],
       },
       {
-        say: { en: 'Tier two is rhythm changes and the ii–V tunes. Tier three is minor tunes, bossas and ballads, where the feel changes.', he: 'דרגה שתיים היא ריתם צ׳יינג׳ס ושירי ii–V. דרגה שלוש היא שירים במינור, בוסות ובלדות, שבהם התחושה משתנה.' },
+        say: { en: 'Tier two is rhythm changes and the ii–V tunes. Tier three is minor tunes, bossas and ballads, where the feel changes.', he: 'רמה שתיים היא ריתם צ׳יינג׳ס ושירי ii–V. רמה שלוש היא שירים במינור, בוסות ובלדות, שבהם התחושה משתנה.' },
         play: [notes([38, 41, 43, 47, 36, 40, 43, 45], 0.4)],
       },
       {
-        say: { en: 'Tier four is bebop up-tempo, two hundred and more. Tier five is Coltrane changes: in Giant Steps the key moves every two beats to a bar, then every two bars.', he: 'דרגה ארבע היא ביבופ בטמפו מהיר, מאתיים ומעלה. דרגה חמש היא קולטריין צ׳יינג׳ס: ב־Giant Steps הסולם זז בהתחלה כל שתי פעמות עד תיבה, ואחר כך כל שתי תיבות.' },
+        say: { en: 'Tier four is bebop up-tempo, two hundred and more. Tier five is Coltrane changes: in Giant Steps the key moves every two beats to a bar, then every two bars.', he: 'רמה ארבע היא ביבופ בטמפו מהיר, מאתיים ומעלה. רמה חמש היא קולטריין צ׳יינג׳ס: ב־Giant Steps הסולם זז בהתחלה כל שתי פעמות עד תיבה, ואחר כך כל שתי תיבות.' },
         show: { text: { en: 'B – G – E♭', he: 'B – G – E♭' } },
       },
       {
@@ -38,10 +38,10 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'Why tiers? A tune is hard for a reason: speed, harmony that moves, or a feel that is not swing. Each tier adds one of those.', he: 'למה דרגות? שיר קשה מסיבה: מהירות, הרמוניה שזזה, או תחושה שאינה סווינג. כל דרגה מוסיפה אחת מהן.' },
+        say: { en: 'Why tiers? A tune is hard for a reason: speed, harmony that moves, or a feel that is not swing. Each tier adds one of those.', he: 'למה רמות? שיר קשה מסיבה: מהירות, הרמוניה שזזה, או תחושה שאינה סווינג. כל רמה מוסיפה אחת מהן.' },
       },
       {
-        say: { en: 'In tier three the ballads are in two: a root on one, a fifth or a passing note on three, and the notes ring their full length.', he: 'בדרגה שלוש הבלדות בשתיים: שורש על אחת, קווינטה או צליל עובר על שלוש, והצלילים מצלצלים באורך מלא.' },
+        say: { en: 'In tier three the ballads are in two: a root on one, a fifth or a passing note on three, and the notes ring their full length.', he: 'ברמה שלוש הבלדות בשתיים: שורש על אחת, קווינטה או צליל עובר על שלוש, והצלילים מצלצלים באורך מלא.' },
         play: [notes([39, 46, 41, 48], 1)],
       },
       {
@@ -59,7 +59,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'The usual mistake is losing the form in the bridge. Sing the melody in your head while you walk; it tells you where you are.', he: 'הטעות הנפוצה היא לאבד את הצורה בגשר. שרים את המנגינה בראש בזמן הבס המהלך; היא אומרת לכם איפה אתם.' },
       },
       {
-        say: { en: 'To keep: tier by tier, a whole chorus, from the chart. When every tier is done, the set list badge is yours.', he: 'מה לזכור: דרגה אחרי דרגה, סבב שלם, מהצ׳ארט. כשכל הדרגות הושלמו, תג רשימת השירים שלכם.' },
+        say: { en: 'To keep: tier by tier, a whole chorus, from the chart. When every tier is done, the set list badge is yours.', he: 'מה לזכור: רמה אחרי רמה, סבב שלם, מהצ׳ארט. כשכל הרמות הושלמו, תג רשימת השירים שלכם.' },
         show: { text: { en: '1 · 2 · 3 · 4 · 5', he: '1 · 2 · 3 · 4 · 5' } },
       },
     ],

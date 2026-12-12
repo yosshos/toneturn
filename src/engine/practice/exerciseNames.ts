@@ -123,7 +123,7 @@ export const EXERCISE_NAME: Readonly<Record<string, ExerciseName>> = {
   'control@reading': N('Five-finger and wider-range reading', 'קריאה בחמש אצבעות ובטווח רחב'),
   'k-first@reading': N('Treble and bass clef', 'מפתח סול ומפתח פה'),
   'k-read@reading': N('Unseen passages, both hands', 'קטעים שלא נראו, שתי ידיים'),
-  'k-classic@pieces': N('Classical pieces by level', 'יצירות קלאסיות לפי דרגה'),
+  'k-classic@pieces': N('Classical pieces by level', 'יצירות קלאסיות לפי רמה'),
   'k-first@pieces': N('A first piece, both hands', 'יצירה ראשונה, שתי ידיים'),
 };
 

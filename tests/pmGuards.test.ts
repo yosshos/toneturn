@@ -123,7 +123,7 @@ describe('G2: words, over the converted screens', () => {
         if (s.key && BAND_KEYS.test(s.key) && BAND_WORDS.test(t)) bad.push(`band: ${t}`);
         if (GRADE.test(t.replace(/⟨x⟩/g, '0')) && !BOARD.test(t)) bad.push(`grade: ${t}`);
         if (RATING.test(t)) bad.push(`rating: ${t}`);
-        if (DEGREE_PROGRESS.test(t) && !/\d|סולם|מדרגה|בהדרגה|הדרגתי/.test(t)) bad.push(`degree: ${t}`);
+        if (DEGREE_PROGRESS.test(t) && !DEGREE_OK_TEXT.test(t)) bad.push(`degree: ${t}`);
         // G2-k: "First steps" only as LEVEL_WORDS.first (rendered by levelLabel / placedLabel)
         if ((/first steps/i.test(t) || /צעדים\s+ה?ראשונים/.test(t)) && !f.endsWith('levelLabel.ts')) bad.push(`first steps: ${t}`);
         // G2-h: "almost" as an item-status word in quotes
@@ -276,15 +276,20 @@ const uiFiles = (d: string): string[] =>
     const f = `${d}/${n}`;
     return statSync(join(ROOT, f)).isDirectory() ? uiFiles(f) : /\.tsx?$/.test(n) ? [f] : [];
   });
-const UI_FILES = [...uiFiles('src/ui'), ...uiFiles('src/i18n')];
+// + the practice engine's screen copy (key-state gaps, exercise names: B7a / B2 write UI lines there)
+const UI_FILES = [...uiFiles('src/ui'), ...uiFiles('src/i18n'), ...uiFiles('src/engine/practice')];
 const RANK_WORD = /\b(rank(s|ed|ing)?|unranked)\b/i;
-/** Scale-degree and stairs senses of דרגה (G2-e AL): a degree beside a number, a key, a mode or notes. */
-const DEGREE_OK_TEXT = /\d|סולם|מז׳ור|מינור|ג׳אז|טוניקה|תווים|מרווחים|מדרג|בהדרגה|הדרגתי/;
+/** Owner 2026-12-12: רמה = the 0–8 level; דרגה = scale degree only (and the stairs words מדרגה / בהדרגה / הדרגתי).
+ *  A דרגה string passes only beside a scale word (a key, a mode, notes, intervals, the tonic, a chord). A bare number is
+ *  no longer enough: "דרגה 4" with no scale word around it is the Level, which is רמה 4 (it let keyGaps' "דרגה 4:" and
+ *  the tree's "דרגה 2–6" through). */
+const DEGREE_OK_TEXT = /סולם|מז׳ור|מינור|ג׳אז|טוניקה|תווים|מרווחים|אקורד|מדרג|בהדרגה|הדרגתי/;
 const DEGREE_OK_KEYS = /^(degrees|whichDegree|droneLadder|droneAll|droneBlurb|midiHint|topicNames|skillNames|areaHints|barryLevelNames|previewText|recReview)$/;
 /** By text (§9.2 AL): people ("the masters"), the scale-degree chip of the melody puzzle. */
 const UI_AL: { file?: string; key?: string; text: RegExp }[] = [
   { text: /licks of the masters/ },
   { file: 'src/ui/MelodyPuzzle.tsx', key: 'he', text: /^דרגות$/ },
+  { file: 'src/engine/practice/exerciseNames.ts', text: /^ליקי גישה אל כל דרגה$/ }, // approach licks into every scale degree
 ];
 const allowed = (f: string, key: string | null, t: string) => UI_AL.some((a) => (!a.file || a.file === f) && (!a.key || a.key === key) && a.text.test(t));
 
