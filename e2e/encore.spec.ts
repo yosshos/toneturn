@@ -147,8 +147,12 @@ for (const lang of ['en', 'he'] as Lang[]) {
     await expect(page.locator('[data-review]')).toBeVisible();
     await expect(page.locator('[data-after-line]')).toBeVisible();
     await check(page, lang, 'after-take');
-    // the map
+    // the session's end (SessionExit: "Session done", the shared summary), then the map
     await page.locator('.enc-head .icon-btn').first().click();
+    await expect(page.locator('[data-encore="end"] [data-session-exit="encore"]')).toBeVisible();
+    await expect(page.locator('[data-drill-summary="1"]')).toBeVisible();
+    await check(page, lang, 'session-end');
+    await page.locator('[data-session-exit-done]').click();
     await expect(page.locator('[data-encore="phrase"]')).toBeVisible();
     await expect(page.locator('.enc-map thead th.k')).toHaveCount(12);
     await expect(page.locator('[data-cell$=":clean"], [data-cell$=":current"]').first()).toBeVisible();

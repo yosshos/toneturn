@@ -5,6 +5,7 @@
 // practice (owner 2026-11-29). Pure: the core parts (minutes, "closest", the per-take line) are engine/sessionSummary.ts.
 
 import { activeInc, activeMinutes, closest, sparkOf, type CoreTake, type SparkPoint } from '../sessionSummary';
+import { FSI, LRI, PDI, isoTitle } from './isoLatin';
 
 type T2 = { en: string; he: string };
 type Lang = 'en' | 'he';
@@ -93,15 +94,22 @@ export function drillSummary(takes: readonly DrillSumTake[]): DrillSummary {
 }
 
 const q = (b: number) => `♩${Math.round(b)}`;
-const withPer = (title: T2, per: T2 | undefined, lang: Lang) => (per ? `${title[lang]} (${per[lang]})` : title[lang]);
+// Hebrew (2026-12-12 screenshot review, the Encore end): the item's Latin runs ("ii–V", "F") and every tempo are isolates,
+// so "♩83" never reads "83♩" and "♩72 → ♩76" stays one left-to-right run inside the right-to-left line
+const heTitle = (t: string) => (/[֐-׿]/.test(t) ? isoTitle(t) : `${FSI}${t}${PDI}`);
+const ltr = (t: string, lang: Lang) => (lang === 'he' ? `${LRI}${t}${PDI}` : t);
+const withPer = (title: T2, per: T2 | undefined, lang: Lang) => {
+  const t = per ? `${title[lang]} (${per[lang]})` : title[lang];
+  return lang === 'he' ? heTitle(t) : t;
+};
 
 /** The summary in words: its lines (what rose, what is new, what passed), the small line and the "next time" list. */
 export function drillSummaryWords(s: DrillSummary, lang: Lang): { lines: { k: string; text: string }[]; small: string; work: string[] } {
   const he = lang === 'he';
   const lines: { k: string; text: string }[] = [];
-  s.rose.forEach((r, i) => lines.push({ k: `rose-${i}`, text: `${withPer(r.title, r.per, lang)}: ${q(r.from)} → ${q(r.to)}` }));
-  s.fresh.forEach((r, i) => lines.push({ k: `fresh-${i}`, text: he ? `${withPer(r.title, r.per, lang)}: נקי ראשון ב־${q(r.to)}` : `${withPer(r.title, r.per, lang)}: first clean at ${q(r.to)}` }));
-  if (s.passed.length) lines.push({ k: 'passed', text: (he ? 'עבר את היעד: ' : 'Passed: ') + s.passed.map((t) => t[lang]).join(', ') });
+  s.rose.forEach((r, i) => lines.push({ k: `rose-${i}`, text: `${withPer(r.title, r.per, lang)}: ${ltr(`${q(r.from)} → ${q(r.to)}`, lang)}` }));
+  s.fresh.forEach((r, i) => lines.push({ k: `fresh-${i}`, text: he ? `${withPer(r.title, r.per, lang)}: נקי ראשון ב־${ltr(q(r.to), lang)}` : `${withPer(r.title, r.per, lang)}: first clean at ${q(r.to)}` }));
+  if (s.passed.length) lines.push({ k: 'passed', text: (he ? 'עבר את היעד: ' : 'Passed: ') + s.passed.map((t) => (he ? heTitle(t.he) : t.en)).join(', ') });
   // no zeros (owner 2026-11-29): minutes ≥ 1 once anything was played; "N clean" only when there is one, else the closest
   const parts = [he ? `${s.minutes} דק׳` : `${s.minutes} min`, he ? `${s.takes} נגינות` : `${s.takes} ${s.takes === 1 ? 'take' : 'takes'}`];
   if (s.clean > 0) parts.push(he ? `${s.clean} נקיות` : `${s.clean} clean`);

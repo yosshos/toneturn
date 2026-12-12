@@ -40,6 +40,7 @@ import { inputState, keysByMidi } from '../../speech/inputSource';
 import { saveTake } from '../../storage/recordings';
 import { PianoRoll, type RollNote } from './PianoRoll';
 import { EncoreRun, type EncoreTakeFn } from './EncoreRun';
+import { SessionExit, exitLog, type ExitLog } from '../SessionExit';
 import { isTeacherPhrase, phraseInstOf } from '../../engine/encore/assign';
 import { ShareButton } from './Challenge';
 import { CHALLENGES_ON } from '../../cloud/challenges';
@@ -102,6 +103,10 @@ export function EncoreScreen(p: EncoreProps) {
   };
   const [live, setLive] = useState<Record<string, ItemState>>({});
   const items = useMemo(() => ({ ...p.items, ...live }), [p.items, live]);
+  // the session's end screen (owner 2026-12-11, SPEC-SESSION-FRAME): a phrase's takes across its keys, then "Session done"
+  // before the way back; a run left before its first take goes straight back
+  const exit = useRef<ExitLog | null>(null);
+  const [ending, setEnding] = useState<{ id: string; after: () => void } | null>(null);
   const onTake: EncoreTakeFn = (st, evs, xp, m) => {
     setLive((x) => ({ ...x, [st.itemId]: st }));
     if (m.verdict === 'skip') return p.onTake(st, [], 0, { ...m, verdict: 'not' });
@@ -152,15 +157,35 @@ export function EncoreScreen(p: EncoreProps) {
     const l = byId(r.id);
     if (l) return <PhraseView lang={lang} head={head} l={l} items={items} book={bookRef.current} onDelete={() => (deletePhrase(l.id), nav('library'))} />;
   }
+  // (left another way — the browser's Back: the next run starts a new log)
+  if (r.view !== 'run' && exit.current && !ending) exit.current = null;
   if (r.view === 'run' && r.id) {
     const [id, k, h] = r.id.split('~');
     const l = byId(id);
+    if (l && ending && ending.id === l.id && exit.current?.takes.length) {
+      const done = () => {
+        const a = ending.after;
+        exit.current = null;
+        setEnding(null);
+        a();
+      };
+      return (
+        <main className="drills-screen enc-screen" data-encore="end" data-phrase={l.id}>
+          {head(<Bi text={T(l.name, lang)} />, undefined, done)}
+          <SessionExit lang={lang} log={exit.current} course={INST === 'piano' ? 'keys' : null} items={items} sub={INST === 'piano' ? 'vocabulary' : null} onDone={done} module="encore" />
+        </main>
+      );
+    }
     if (l) {
+      const leave = () => {
+        if (exit.current?.id === l.id && exit.current.takes.length) setEnding({ id: l.id, after: () => nav(`phrase/${l.id}`) });
+        else (exit.current = null, nav(`phrase/${l.id}`));
+      };
       const key = Number.isFinite(Number(k)) ? mod(Number(k)) : nextKey(l, items, INST);
       const hand = (['R', 'L', 'RL'].includes(h) ? h : handsOf(l)[0]) as Hand;
       return (
         <main className="drills-screen enc-screen" data-encore="run" data-drills="run" data-phrase={l.id}>
-          {head(<Bi text={T(l.name, lang)} />, <>{he ? 'בסולם' : 'in'} <KeyB k={key} minor={!!l.minor} /></>, () => nav(`phrase/${l.id}`))}
+          {head(<Bi text={T(l.name, lang)} />, <>{he ? 'בסולם' : 'in'} <KeyB k={key} minor={!!l.minor} /></>, leave)}
           <EncoreRun
             key={`${l.id}:${key}:${hand}`}
             lang={lang}
@@ -174,7 +199,12 @@ export function EncoreScreen(p: EncoreProps) {
             onBook={setBook}
             onYours={() => nav(`yours/${l.id}`)}
             onNextKey={(nk, nh) => nav(`run/${l.id}~${nk}~${nh}`)}
-            onClose={() => nav(`phrase/${l.id}`)}
+            onSum={(t, xp) => {
+              if (!exit.current || exit.current.id !== l.id) exit.current = exitLog(l.id);
+              exit.current.takes.push(t);
+              exit.current.xp += xp;
+            }}
+            onClose={leave}
           />
         </main>
       );
