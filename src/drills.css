@@ -437,6 +437,11 @@ button.heat-cell {
     max-height: clamp(70px, 15vh, 160px);
   }
 }
+/* The level test's title on a phone: two lines at most. "Find my playing level" took three lines (107 px) at 320 px in
+   English and the microphone take overflowed by 49 px (no vertical scroll during an exercise). */
+@media (max-width: 420px) {
+  :root:root .drills-screen[data-drills='test'] > .screen-head h1 { font-size: 1.2rem; line-height: 1.15; }
+}
 
 /* Songs in the technique hub. */
 .drill-songs {
