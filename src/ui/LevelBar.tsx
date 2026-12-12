@@ -67,18 +67,19 @@ function segLabel(seg: BarSeg, bar: AreaBar, lang: Lang): ReactNode {
 /** The segmented bar. `closed`: cell keys (`seg:cell`) closed this session (a triangle above each). */
 export function BarSegs({ bar, cur, lang, closed = new Set<string>(), merge = false, labels = true, compact = false }: { bar: AreaBar; cur?: string | null; lang: Lang; closed?: ReadonlySet<string>; merge?: boolean; labels?: boolean; compact?: boolean }) {
   const hasNow = closed.size > 0 && bar.segs.some((s) => s.cells.some((c) => closed.has(cellKey(s, c))));
-  const many = bar.segs.length >= 3 && bar.cells > 40;
+  const many = !compact && bar.segs.length >= 3 && bar.cells > 40;
   return (
     <div className={`lb-segs${hasNow ? ' has-now' : ''}${compact ? ' lb-compact' : ''}${many ? ' lb-many' : ''}`} data-lb-segs={bar.segs.length}>
       {bar.segs.map((seg, i) => {
         const cells = sorted(seg, closed);
-        const grow = Math.max(cells.length, compact ? 1 : 3);
+        // the round's check sits beside the bar at its own size (it is one step, not a share of the work)
+        const grow = seg.kind === 'check' ? 0 : Math.max(cells.length, compact ? 1 : 3);
         const run = merge && cells.length > 6 ? cells.filter((c) => c.mark === 'ready' && !closed.has(cellKey(seg, c))).length : 0;
         const rest = run ? cells.filter((c) => !(c.mark === 'ready' && !closed.has(cellKey(seg, c)))) : cells;
         const half = many && i === Math.ceil(bar.segs.length / 2);
         return [
           half ? <i key={`br-${seg.id}`} className="lb-br" aria-hidden="true" /> : null,
-          <div key={seg.id} className={`lb-seg${cur === seg.id ? ' cur' : ''}${seg.kind === 'check' ? ' check' : ''}`} style={{ flexGrow: grow, minWidth: compact ? undefined : `${Math.max(56, cells.length * 5)}px` }} data-lb-seg={seg.id} data-lb-left={seg.cells.filter((c) => c.mark === 'left').length}>
+          <div key={seg.id} className={`lb-seg${cur === seg.id ? ' cur' : ''}${seg.kind === 'check' ? ' lb-check' : ''}`} style={{ flexGrow: grow, minWidth: compact ? undefined : `${Math.max(56, cells.length * 5)}px` }} data-lb-seg={seg.id} data-lb-left={seg.cells.filter((c) => c.mark === 'left').length}>
             <div className="lb-cells">
               {run > 0 && <i className="lb-c s-ready lb-run" style={{ flexGrow: run }} data-lb-run={run} />}
               {rest.map((c) => (
