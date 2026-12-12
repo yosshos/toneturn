@@ -181,7 +181,7 @@ describe('owner 2026-12-12: what is left for the next level, named exactly, with
     expect(t).toMatchObject({ key: G, minor: false });
     expect(STEP_SUB[t.levelId]).toBe('arpeggios');
     expect(gapsText(gaps, 'en')).toBe('Level 4: Arpeggios in G and D');
-    expect(gapsText(gaps, 'he')).toBe('רמה 4: ארפג׳יו ב־G וב־D');
+    expect(gapsText(gaps, 'he')).toBe('דרגה 4: ארפג׳יו ב־G וב־D');
   });
   it('through the one area row: Technique stays at Level 3 and its row carries the gap', () => {
     const stub = { passes: (_c: string, area: string) => (area === 'technique' ? KEY_GAP_PASSES : []), rankHW: (_c: string, a: string) => (a === 'technique' ? KEY_GAP_HW : null), shownHW: () => null, barHW: () => null, placedTier: () => null, courseHW: () => null } as never;

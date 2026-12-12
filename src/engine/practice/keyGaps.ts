@@ -83,8 +83,8 @@ export function gapsText(gaps: readonly KeyGap[], lang: 'en' | 'he'): string {
   };
   const shown = gaps.slice(0, GAPS_SHOWN);
   const lv = shown[0].level;
-  const head = he ? `רמה ${lv}: ` : `Level ${lv}: `;
-  const body = shown.map((g) => (g.level === lv ? item(g) : `${item(g)} (${he ? 'רמה' : 'Level'} ${g.level})`)).join(' · ');
+  const head = he ? `דרגה ${lv}: ` : `Level ${lv}: `;
+  const body = shown.map((g) => (g.level === lv ? item(g) : `${item(g)} (${he ? 'דרגה' : 'Level'} ${g.level})`)).join(' · ');
   const rest = gaps.length - shown.length;
   return head + body + (rest > 0 ? (he ? ` · ועוד ${rest}` : ` · +${rest} more`) : '');
 }
