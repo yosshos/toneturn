@@ -114,6 +114,11 @@ export function drillSummaryWords(s: DrillSummary, lang: Lang): { lines: { k: st
   const parts = [he ? `${s.minutes} דק׳` : `${s.minutes} min`, he ? `${s.takes} נגינות` : `${s.takes} ${s.takes === 1 ? 'take' : 'takes'}`];
   if (s.clean > 0) parts.push(he ? `${s.clean} נקיות` : `${s.clean} clean`);
   else if (s.closest !== null && s.closest > 0) parts.push(he ? `הכי קרוב: ${Math.round(s.closest * 100)}%` : `closest ${Math.round(s.closest * 100)}%`);
-  const work = s.work.map((w) => (w.why ? `${w.title[lang]}: ${w.why[lang]}` : w.title[lang]));
+  // Hebrew: the title's Latin runs isolated, and a right-to-left mark after the colon so the reason's leading number
+  // ("8 מתוך 9") stays after the colon instead of jumping beside the key name
+  const work = s.work.map((w) => {
+    const t = he ? heTitle(w.title.he) : w.title.en;
+    return w.why ? (he ? `${t}:‏ ${w.why.he}` : `${t}: ${w.why.en}`) : t;
+  });
   return { lines, small: s.takes ? parts.join(' · ') : '', work };
 }

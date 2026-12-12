@@ -5,7 +5,6 @@
 import { drillSummary, drillSummaryWords, type DrillSumTake } from '../engine/drills/sessionEnd';
 import { TakeLine } from './PieceSummary';
 import { BidiText } from './BidiText';
-import { isoTitle } from '../engine/drills/isoLatin';
 
 type Lang = 'en' | 'he';
 const T = {
@@ -46,7 +45,7 @@ export function DrillSummaryBlock({ takes, lang, xp }: { takes: readonly DrillSu
           <ul>
             {w.work.map((x) => (
               <li key={x} dir={dir}>
-                {lang === 'he' && !x.includes('⁨') ? <BidiText text={isoTitle(x)} /> : <BidiText text={x} />}
+                <BidiText text={x} />
               </li>
             ))}
           </ul>
