@@ -28,7 +28,7 @@ import type { FamilyDef, LevelDef } from './drills/generate';
 import { families, familyById, specDrills } from './drills/plan';
 import { guitarCatalog } from './drills/guitar';
 import { itemTier, tierOfRating } from './drills/tiers';
-import { LATER_MINS, topRungs, type TopRung } from './drills/topLadder';
+import { APART_MOVES, LATER_MINS, PIANO_RUNG_MOVES, topRungs, type TopRung } from './drills/topLadder';
 import { techDifficulty } from './ladderFacts';
 import { stepCatalogue } from './path';
 import { VOICE_FAMILIES } from './voiceFamilies';
@@ -53,6 +53,11 @@ type Ov = { t: number; range?: [number, number]; ref: string; reason: string };
 const ov = (t: number, ref: string, reason: string, range?: [number, number]): Ov => ({ t, ref, reason, ...(range ? { range } : {}) });
 const many = (ids: string[], o: Ov): [string, Ov][] => ids.map((id) => [id, o]);
 const nums = (fam: string, a: number, b: number): string[] => Array.from({ length: b - a + 1 }, (_, i) => `${fam}-${a + i}`);
+/** Beyond Level 8 (CALIBRATION-PIANO-GRADES §5.1, owner Q1): diploma content — playable, never counted toward Level 0–8. */
+export const BEYOND_L8 = 9;
+/** The level counts toward Level 0–8 (anything above the course's top level is beyond it). */
+export const countsTowardLevels = (tier: number): boolean => tier <= 8;
+const calib = (xs: [string, number, string][]): [string, Ov][] => xs.map(([id, t, why]) => [id, ov(t, 'CALIBRATION-PIANO-GRADES §5.2', why)]);
 
 /** Spec-set tiers; a key `level:option` wins over `level`. */
 export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov>([
@@ -101,6 +106,31 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
   ['k-switch-6', ov(5, 'SCALE-SWITCHING §2.1 SW5', 'owner:SW-T')],
   ['k-switch-7', ov(6, 'SCALE-SWITCHING §2.1 SW6', 'nps rungs T6–T8: the home tier is T6', [6, 8])],
   ...many(['harris-27', 'harris-28', 'harris-29'], ov(8, 'SCALE-SWITCHING §2.1 HS1–HS3 (V2)', 'beside harris-16/-17/-18, -21…-24 at T8')),
+  // docs/CALIBRATION-PIANO-GRADES.md §5.2 (owner 2026-12-11: piano Level N = ABRSM Grade N; ABRSM breaks ties). The
+  // rung levels move in topLadder.ts PIANO_RUNG_MOVES; these are the levels without a rung. BEYOND_L8 = diploma content:
+  // playable, never counted toward Level 0–8.
+  ...calib([['arpeggios-5', 5, 'dim 7th arpeggios: ABRSM G5 (HS), Trinity G5'], ['arpeggios-4', 6, 'dom 7th arpeggios: ABRSM / Trinity G6, RCM L6'], ['arpeggios-7', 4, 'maj7 / m7 / ø7 broken: ABRSM Jazz G4–5']]),
+  ...calib([['scales-3', 2, 'hands together, 2 octaves: ABRSM G2 (G1 = 1 octave)']]),
+  ...calib([['voicings-4', 4, 'rootless A / B beside the SM anchor k-cadlib-6 (L4)']]),
+  ...calib([['accomp-3', 4, 'octave stride'], ['k-nola-1', 4, 'octave stride'], ['k-nola-2', 4, 'octave stride'], ['accomp-4', 6, 'stride with 10ths (advanced, G7+ [unverified])'], ['k-nola-4', 7, 'stride tenths']]),
+  ...calib([['k-ear-5', 5, 'a bass line by ear: ABRSM G7 chord naming / RCM L8, one level before'], ['k-ear-6', 6, 'a progression by ear: RCM L8 naming, ABRSM G6–8 cadences'], ['k-ear-7', 8, 'harmonise a melody by ear: RCM L10'], ['k-ear-9', 6, 'two parts by ear: ABRSM G6 upper part (G7 lower)']]),
+  ...calib([['k-rhythm-1:1', 5, 'triplets: ABRSM sight-reading G6, one level early for the drill'], ['k-rhythm-3', 6, 'hemiola: L6'], ['k-rhythm-4', 6, 'odd meters 5/4 (ABRSM G6) and 7/8 (G7): the odd-meter level starts at L6']]),
+  ...calib([['k-rhythm-6', BEYOND_L8, '5:4, 5:3, 7:4: no board at any grade (diploma)'], ['k-rhythm-7', BEYOND_L8, 'metric modulation: no board at any grade (diploma)']]),
+  ...calib([['k-odd-3', 6, '9/8: ABRSM G6'], ['k-odd-4', 6, '9/8: ABRSM G6'], ['k-odd-1', 7, '7/8: ABRSM G7'], ['k-odd-2', 7, '7/8: ABRSM G7'], ['k-odd-5', 7, '7/8 and 9/8: G7'], ['k-odd-6', 7, 'G7'], ['k-odd-7', 8, 'the 9/8 cycle: G8']]),
+  ...calib([['k-pedal-3', 7, 'half-pedal: Romantic G7–8 repertoire']]),
+  ...calib([['control-1', 5, 'staccato on a 2-octave scale: ABRSM staccato scales G5 (a five-finger L0 form is new content, a follow-up)'], ['control-4', 5, 'cresc / dim across a scale: Trinity G7, one level before'], ['control-13', 6, 'dim up / cresc down across a scale: Trinity G7']]),
+  ...calib([['jazz-9', BEYOND_L8, 'Coltrane changes: diploma'], ['k-bebop-10', BEYOND_L8, 'Coltrane changes: diploma'], ['k-harrisline-30', BEYOND_L8, 'Coltrane changes: diploma (was the SM §4.1 anchor at T8)']]),
+]);
+
+/**
+ * The levels CALIBRATION-PIANO-GRADES §5.2 (owner 2026-12-11) places: its overrides above and its rung moves
+ * (topLadder.ts PIANO_RUNG_MOVES, APART_MOVES). The calibration is the newer owner decision, so it stands over the older
+ * spec cells (SM §4.1 / §4.2 / Appendix B) for these levels; the coverage tests read this set.
+ */
+export const CALIBRATED_LEVELS: ReadonlySet<string> = new Set([
+  ...Object.entries(TIER_OVERRIDE).filter(([, o]) => o.ref === 'CALIBRATION-PIANO-GRADES §5.2').map(([id]) => id.replace(/:\d+$/, '')),
+  ...Object.keys(PIANO_RUNG_MOVES),
+  ...Object.keys(APART_MOVES),
 ]);
 
 /**

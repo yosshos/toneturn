@@ -12,9 +12,11 @@ describe('technique tiers (SPEC-COACH-2 §1, §5)', () => {
     expect(tierOfNps(1.8)).toBe(0);
     expect(tierOfNps(2.0)).toBe(1);
     expect(tierOfNps(2.2)).toBe(2);
-    expect(tierOfNps(3.3)).toBe(3);
-    expect(tierOfNps(4.0)).toBe(4);
-    expect(tierOfNps(5.9)).toBe(7);
+    // CALIBRATION-PIANO-GRADES (owner 2026-12-11): Level N = ABRSM Grade N — G3 2.7, G4 3.3, G5 4.0, G8 5.9
+    expect(tierOfNps(2.7)).toBe(3);
+    expect(tierOfNps(3.3)).toBe(4);
+    expect(tierOfNps(4.0)).toBe(5);
+    expect(tierOfNps(5.9)).toBe(8);
     expect(tierOfNps(8)).toBe(8);
   });
   it('the player tier needs two keys clean at the target; unknown is −1', () => {

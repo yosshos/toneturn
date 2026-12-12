@@ -566,7 +566,61 @@ const bassWalking = (): TopRung[] => {
 export function topRungs(inst: 'piano' | 'guitar' | 'bass'): TopRung[] {
   if (inst === 'guitar') return [...guitarScales(), ...guitarHarmony(), ...guitarArps(), ...guitarIndep(), ...guitarLines()];
   if (inst === 'bass') return [...bassScales(), ...bassArps(), ...bassWalking()];
-  return [...pianoScales(), ...pianoHarmony(), ...pianoArps(), ...pianoIndep(), ...pianoLines(), ...pianoLink()];
+  return calibratePiano([...pianoScales(), ...pianoHarmony(), ...pianoArps(), ...pianoIndep(), ...pianoLines(), ...pianoLink()]);
+}
+
+/**
+ * docs/CALIBRATION-PIANO-GRADES.md §5.2 (owner 2026-12-11: piano Level N = ABRSM Grade N): the rung moves, each to its
+ * level on the grade scale (a rung never moves down: its min becomes max(min, move)). ABRSM breaks ties between boards.
+ */
+export const PIANO_RUNG_MOVES: Readonly<Record<string, number>> = {
+  // arpeggios: dim 7th HS ABRSM G5 → from every note L6; dom 7th from every chord tone after the dom 7th (G6) → L7;
+  // 4 octaves hands together (ABRSM G6) and the dom / dim 7ths over 4 octaves → L6; contrary dom / dim (Trinity G7) → L7;
+  // alternate-note four-note chords (RCM L10) → L8
+  'arpeggios-11': 6, 'arpeggios-10': 7, 'arpeggios-6': 6, 'arpeggios-16': 6, 'arpeggios-15': 7, 'arpeggios-17': 8,
+  // scales in octaves (RCM L9) → L8; broken octaves (the octave span) → L5
+  'advanced-1': 8, 'advanced-9': 8, 'k-keyx-1': 5, 'k-keyx-6': 5,
+  // 7th chords on every degree (RCM L5, Trinity G6) → L4; rootless (the SM anchor k-cadlib-6, L4) and the shells on every
+  // degree beside it → L4
+  'k-sharm-11': 4, 'k-sharm-12': 4, 'k-sharm-57': 4, 'k-sharm-58': 4,
+  // the cadential 6/4, plagal and deceptive (keyboard-harmony tradition ≈ G5; RCM L9 for the 6/4) → L4; the minor
+  // perfect cadence in all 12 keys → L2 (L0 keeps C, G, F major)
+  'cadences-2': 4, 'cadences-6': 4, 'cadences-7': 4, 'cadences-3': 2,
+  // rhythm changes (ABRSM Jazz Performance G7–8) → L7; the blues (k-bebop-4) stays at L6
+  'k-bebop-5': 7,
+};
+/** §5.2: scales with the hands a 3rd apart → L7 (ABRSM G7), a 6th / 10th apart → L8 (ABRSM G8, RCM L10). */
+export const APART_MOVES: Readonly<Record<string, true>> = { 'scales-8': true, 'scales-13': true, 'scales-35': true, 'scales-39': true, 'scales-14': true };
+const motionOf = (sp: Spec) => (sp as { motion?: string }).motion;
+
+/**
+ * The calibration pass over the piano rungs (CALIBRATION-PIANO-GRADES §5.1–§5.2):
+ *  • an nps span's top keeps its speed on the new table: `max` ≥ 3 moves one level up (old T3 … T7 speed = L4 … L8),
+ *    capped at L8 (the old T8 diploma speed is beyond Level 8: the speed stage at L8 only);
+ *  • PIANO_RUNG_MOVES and the a-3rd / a-6th-apart split, each at its grade.
+ */
+function calibratePiano(rs: TopRung[]): TopRung[] {
+  const out: TopRung[] = [];
+  for (const r0 of rs) {
+    const max0 = r0.max !== undefined && r0.max >= 3 ? Math.min(8, r0.max + 1) : r0.max;
+    const mv = PIANO_RUNG_MOVES[r0.id];
+    const r: TopRung = { ...r0, min: mv !== undefined ? Math.max(r0.min, mv) : r0.min, ...(max0 !== undefined ? { max: max0 } : {}) };
+    if (r.max !== undefined) r.max = Math.max(r.max, r.min);
+    if (r.until !== undefined && r.until < r.min) r.until = r.min;
+    if (APART_MOVES[r.id]) {
+      const p0 = r.pick ?? (() => true);
+      const third = (sp: Spec) => p0(sp) && motionOf(sp) === 'third';
+      const wide = (sp: Spec) => p0(sp) && (motionOf(sp) === 'sixth' || motionOf(sp) === 'tenth');
+      const at = (min: number) => ({ min: Math.max(r.min, min), ...(r.max !== undefined ? { max: Math.max(r.max, min) } : {}) });
+      out.push({ ...r, ...at(7), pick: third });
+      out.push({ ...r, ...at(8), pick: wide });
+      // the level's other forms (scales-14 only: 3 octaves, major and harmonic minor) keep the rung's own level
+      if (r.id === 'scales-14') out.push({ ...r, pick: (sp: Spec) => p0(sp) && !['third', 'sixth', 'tenth'].includes(String(motionOf(sp))) });
+      continue;
+    }
+    out.push(r);
+  }
+  return out;
 }
 
 /**

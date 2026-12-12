@@ -1,47 +1,47 @@
 {
  "nps|piano|-1": {
   "bench": 1.8,
-  "speed": 2.2
+  "speed": 2
  },
  "nps|piano|0": {
   "bench": 1.8,
-  "speed": 2.2
+  "speed": 2
  },
  "nps|piano|1": {
   "bench": 2,
-  "speed": 2.67
+  "speed": 2.2
  },
  "nps|piano|2": {
-  "bench": 2.5,
-  "speed": 3.47
+  "bench": 2.2,
+  "speed": 2.7
  },
  "nps|piano|3": {
-  "bench": 3.3,
-  "speed": 4.2
+  "bench": 2.7,
+  "speed": 3.3
  },
  "nps|piano|4": {
-  "bench": 4,
-  "speed": 5.07
+  "bench": 3.3,
+  "speed": 4
  },
  "nps|piano|5": {
-  "bench": 4.8,
-  "speed": 5.33
+  "bench": 4,
+  "speed": 4.8
  },
  "nps|piano|6": {
-  "bench": 5.3,
-  "speed": 5.87
+  "bench": 4.8,
+  "speed": 5.3
  },
  "nps|piano|7": {
-  "bench": 5.9,
-  "speed": 6.5
+  "bench": 5.3,
+  "speed": 5.9
  },
  "nps|piano|8": {
-  "bench": 7,
-  "speed": 7.5
+  "bench": 5.9,
+  "speed": 7
  },
  "nps|piano|9": {
-  "bench": 7,
-  "speed": 7.5
+  "bench": 5.9,
+  "speed": 7
  },
  "nps|guitar|-1": {
   "bench": 1.3,
@@ -134,12 +134,12 @@
  "tierBounds|piano": [
   1.9,
   2.1,
-  2.8,
-  3.6,
+  2.45,
+  3,
+  3.65,
   4.4,
-  5,
-  5.6,
-  6.5
+  5.05,
+  5.6
  ],
  "tierBounds|guitar": [
   1.45,

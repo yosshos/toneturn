@@ -268,6 +268,7 @@ export { chalDraw, chalTarget } from '../challenge';
  * clean), the item moves on as it did at its target. The count-in stays full (timeline.ts clickPlan).
  */
 export const CLICK_PHRASE: Record<ThinClick, PhraseId> = { all: 'clickAll', '13': 'click13', '24': 'click24', one: 'clickOne', gap: 'clickGap' };
+const CLICK_PHRASES: ReadonlySet<string> = new Set<string>(Object.values(CLICK_PHRASE));
 /** The spoken click line, as coach.ts says it (thinSay), sentence-cased: the recorded phrase's text. */
 export const clickLine = (k: ThinClick): T2 => {
   const s = thinSay(k);
@@ -1705,7 +1706,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         ks.stretchRun = null;
         // owner 2026-12-09: the climb done — the thinned click at the goal tempo, one rung per clean take, then on
         if (r.then === 'reach') {
-          if (!(r.goal && thinStart(r.goal))) reachDone(false);
+          // (no thinning here — a 3/4 drill, a teacher's "!": the stage is done at its target, said so; the stretch now
+          // starts at the stage's exact goal, so this is where "Target reached" is met — CALIBRATION-PIANO-GRADES)
+          if (!(r.goal && thinStart(r.goal))) reachDone(true);
         } else if (r.then >= 0) enterAnnounce(r.then);
         else leave = 'done';
       }
@@ -2107,7 +2110,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   let tempoPart: LinePart = null;
   if (t.stage === 'free' && take.stage !== 'free' && !tail.includes('free')) tail.push('free');
   // the tempo once, with its note value — unless "Now in eighths." / "Triplets." just said it
-  else if (t.stage === null && (tempo || (t.play && take.play && t.play.bpm !== take.play.bpm)))
+  // (after a miss, a click change says how the next take is played; its tempo shows on screen — the diagnosis leads, the
+  // line kept to one short line, L-127; met once Level 4 sessions reached their grade target, CALIBRATION-PIANO-GRADES)
+  else if (t.stage === null && (clean || !tail.some((p) => typeof p === 'string' && CLICK_PHRASES.has(p))) && (tempo || (t.play && take.play && t.play.bpm !== take.play.bpm)))
     tempoPart = { bpm: t.play?.bpm ?? t.bpm, per: tail.some((p) => typeof p === 'string' && ([...Object.values(PER_PHRASE), 'tripletsAgain'] as string[]).includes(p)) ? undefined : t.play?.per };
   // L-127: one short line — the verdict (or the diagnosis) and the tempo always; what to do next while there is room
   // (free time, a challenge and "back to the tempo before" first: they change how the next take is played — owner rule

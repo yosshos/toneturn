@@ -36,7 +36,8 @@ const handsOf = (e: HEv) => ({ L: names(e.ps.slice(0, e.lh ?? 0)), R: names(e.ps
 type Row = 'major' | 'minor';
 /** [rung id (tag:id), rows, home tier] — every wave-2 rung, open for good. */
 const WIRED: [string, Row[], number][] = [
-  ['k-sharm-57', ['major'], 3], ['k-sharm-58', ['minor'], 3],
+  // (k-sharm-57 / -58 at Level 4 since CALIBRATION-PIANO-GRADES §5.2, 2026-12-12)
+  ['k-sharm-57', ['major'], 4], ['k-sharm-58', ['minor'], 4],
   ['k-sharm-53', ['major'], 4], ['k-sharm-54', ['minor'], 4],
   ['k-sharm-49', ['major'], 5], ['k-sharm-50', ['minor'], 5], ['k-sharm-51', ['major'], 5], ['k-sharm-52', ['minor'], 5],
   ['k-sharm-62', ['major'], 5], ['k-sharm-59', ['major'], 5],

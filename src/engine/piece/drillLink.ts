@@ -33,8 +33,10 @@ export interface FigureLine {
 }
 const ids = (fam: string, ...xs: number[]): string[] => xs.map((x) => `${fam}-${x}`);
 export const FIGURE_LINE: Readonly<Record<FigureTag, FigureLine>> = {
-  // the classical major scale: 1 and 2 octaves, hands together, contrary, rhythms, a 3rd/6th/10th apart, formula, 4 octaves
-  scales: { major: ids('scales', 1, 2, 3, 4, 11, 8, 9, 10), minor: ids('scales', 17, 5, 6, 15, 18, 13, 35, 36) },
+  // the classical major scale: 1 and 2 octaves, hands together, contrary, rhythms, formula, 4 octaves (the a-3rd / 6th /
+  // 10th-apart stages left the line: Level 7–8 since CALIBRATION-PIANO-GRADES §5.2, and a passage's scale run is one
+  // motion — a Level-7 run opens the 4-octave stage, not the hands a 3rd apart)
+  scales: { major: ids('scales', 1, 2, 3, 4, 11, 9, 10), minor: ids('scales', 17, 5, 6, 15, 18, 36) },
   // triad arpeggios (no chord-type levels: a passage's tag names no chord type)
   arpeggios: { major: ids('arpeggios', 1, 3, 2, 18, 19), minor: ids('arpeggios', 3, 9, 18, 19) },
   'broken-chords': { major: ids('arpeggios', 8, 21, 17), minor: ids('arpeggios', 14) },

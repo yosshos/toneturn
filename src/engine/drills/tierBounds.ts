@@ -1,6 +1,6 @@
 // The tier of a speed (SPEC-COACH-2 §1; docs/RESEARCH-TOP-TIERS.md §2): per instrument, each by its own syllabus (Q2).
 // Its own module: analyze.ts, tiers.ts and stages.ts share it. Pure.
-//   piano  ABRSM / RCM grade scale speeds 1.8 / 2.0 / 2.2–2.7 / 3.3 / 4.0 / 4.8 / 5.3 / 5.9 (unchanged)
+//   piano  Level N = ABRSM Grade N (CALIBRATION-PIANO-GRADES §5.1): 1.8 / 2.0 / 2.2 / 2.7 / 3.3 / 4.0 / 4.8 / 5.3 / 5.9
 //   guitar ABRSM Guitar 2019 speed table (quavers), T8 = grade 8 × 1.2 [E] (§2.2)
 //   bass   RSL Bass 2018: flat 100 bpm 8ths from G6 to G8, so the bands are the RSL tempo steps only (§2.3)
 import type { Drill } from './types';
@@ -9,9 +9,21 @@ import type { IdsIn } from '../registry';
 
 export type TierInst = IdsIn<'inLadderInst'>;
 
-/** Upper bounds (notes per second) of T0 … T7; at or above the last is T8. */
+/**
+ * Piano: Level N = ABRSM Grade N (docs/CALIBRATION-PIANO-GRADES.md §5.1, owner 2026-12-11). The scale speed of each level,
+ * notes per second: L0 = Initial ♩54, L1–L8 = the ABRSM 2021–2028 scale speeds (Grade 1 ♩60 … Grade 8 𝅗𝅥88, four-quaver
+ * groups). The one source of every piano speed: the key-ladder rungs (stages.ts BENCH_NPS), the exam speeds of the
+ * Drills levels (generate.ts EXAM_NPS) and the tier bounds below. Rounded to 0.1 n/s as the old table was (G3 ♩80 =
+ * 2.67 → 2.7, G4 ♩100 = 3.33 → 3.3, G7 ♩80 in 16ths = 5.33 → 5.3, G8 = 5.87 → 5.9): with 2.67 a stage's goal was ♩80
+ * in 8ths = 2.67 but ♩53 in triplets = 2.65, and the key session's goal moved when the note value changed (no-stall I1).
+ */
+export const PIANO_GRADE_NPS: readonly number[] = [1.8, 2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9];
+/** Beyond Level 8: the diploma speed (RCM L9–10 territory). Playable as the speed stage at L8, never a level's target. */
+export const PIANO_DIPLOMA_NPS = 7.0;
+
+/** Upper bounds (notes per second) of T0 … T7; at or above the last is T8. Piano: the midpoints of PIANO_GRADE_NPS. */
 const BOUNDS: Record<'piano' | 'guitar', number[]> = {
-  piano: [1.9, 2.1, 2.8, 3.6, 4.4, 5.0, 5.6, 6.5],
+  piano: [1.9, 2.1, 2.45, 3.0, 3.65, 4.4, 5.05, 5.6],
   guitar: [1.45, 1.8, 2.35, 2.93, 3.47, 3.97, 4.5, 5.3],
 };
 /**

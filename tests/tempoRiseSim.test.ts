@@ -18,10 +18,12 @@ describe('the stretch goal past a reached target', () => {
   const scale = generate({ family: 'scales', kind: 'scale', hands: 'RL', octaves: 2, key: 0, tempo: 60 } as DrillSpec);
   it('the next tier speed when it is a modest step, else +8 %; never past the top tier', () => {
     expect(STRETCH.on).toBe(true);
-    expect(nextStretch(2.0, scale)).toBe(2.2); // the T0 speed (2.2 nps) is 10 % up
-    expect(nextStretch(2.67, scale)).toBe(Math.round(2.67 * STRETCH_STEP * 100) / 100); // T2's 3.47 is 30 % up: +8 %
-    expect(nextStretch(7.5, scale)).toBe(7.5); // the top tier
-    expect(nextStretch(7.2, scale)).toBe(7.5);
+    // (speeds = the ABRSM grade table, CALIBRATION-PIANO-GRADES 2026-12-12: 2.0 2.2 2.7 3.3 4.0 4.8 5.3 5.9, diploma 7.0)
+    expect(nextStretch(2.0, scale)).toBe(2.2); // the next grade speed (2.2 nps) is 10 % up
+    expect(nextStretch(2.67, scale)).toBe(3.3); // 2.7 is under +8 %; 3.3 is 24 % up, within STRETCH_MAX
+    expect(nextStretch(1.5, scale)).toBe(Math.round(1.5 * STRETCH_STEP * 100) / 100); // 2.0 is 33 % up: +8 %
+    expect(nextStretch(7.0, scale)).toBe(7.0); // the top tier
+    expect(nextStretch(6.8, scale)).toBe(7.0);
   });
 });
 

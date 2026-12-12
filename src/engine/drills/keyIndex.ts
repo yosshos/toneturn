@@ -501,7 +501,9 @@ export function warmOf(inst: LadderInst, minor: boolean, t: number): { fam: stri
     if (t <= 6) return { fam: 'b-scale', id: 'b-scale-7', pick: optIs(7) };
     return { fam: 'b-scale', id: 'b-scale-12', pick: optIs(0) };
   }
-  const id = minor ? (t <= 1 ? 'scales-17' : t <= 3 ? 'scales-5' : t <= 5 ? 'scales-13' : 'scales-33') : t <= 1 ? 'scales-1' : t <= 3 ? 'scales-3' : t <= 5 ? 'scales-8' : 'scales-10';
+  // (Levels 4–5 warm up on the 2-octave hands-together scale: the a-3rd / a-6th-apart scales (scales-8, scales-13) are
+  // Level 7–8 since CALIBRATION-PIANO-GRADES §5.2, and a warm-up is never above the learner's level)
+  const id = minor ? (t <= 1 ? 'scales-17' : t <= 5 ? 'scales-5' : 'scales-33') : t <= 1 ? 'scales-1' : t <= 5 ? 'scales-3' : 'scales-10';
   return { fam: 'scales', id, pick: minor ? undefined : (sp) => !isMinorSp(sp) };
 }
 
