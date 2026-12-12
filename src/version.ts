@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.202.0',
+    date: '2026-12-12',
+    en: ['By topic is now a clear tree: area, then sub-area, then exercises named by what they train, with a legend', 'Each level now asks for its keys: you are ready only after one pass in every key of the set of that level, and the promotion round picks the keys you passed longest ago', 'A short line on Overview and the Skill map names exactly what is left for the next level, and one tap opens that drill', 'The first scales and finger drills aim at the speed of your level; play faster and the tempo keeps rising, and it counts toward the next level', 'Licks moved into Improvisation; the Play button fits small phones; Level is called רמה in Hebrew'],
+    he: ['By topic הוא עכשיו עץ ברור: תחום, תת־תחום ותרגילים שנקראים לפי מה שהם מאמנים, עם מקרא', 'כל רמה דורשת את הסולמות שלה: מוכנים רק אחרי מעבר בכל סולם בסט של הרמה, וסבב הקידום בוחר את הסולמות שעברתם מזמן', 'שורה קצרה במסך ההתקדמות ובמפת הסקילס אומרת בדיוק מה נשאר לרמה הבאה, ונגיעה אחת פותחת את התרגיל', 'הסולמות ותרגילי האצבעות הראשונים מכוונים למהירות של הרמה שלכם; מי שמנגן מהר יותר ממשיך לעלות בטמפו, וזה נספר לרמה הבאה', 'הליקים עברו לאלתור; כפתור הנגינה נכנס בטלפון קטן; בעברית קוראים לרמה רמה'],
+  },
+  {
     version: '0.201.0',
     date: '2026-12-12',
     en: ['Piano levels now match the exam grades: Level N equals Grade N, with speeds from the current ABRSM syllabus', 'About 50 drill steps moved to their right level; diploma material now sits beyond Level 8', 'By ear: a new phrase every take (the same one after a reload), and the key session picks the phrase step for your level', 'Badges wait until you are back on a calm screen', 'Small fixes: sight-reading title, MIDI device name on small phones, the report tab never covers the header, Euclid and Truth or Bluff on small screens'],
