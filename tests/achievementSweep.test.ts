@@ -5,7 +5,7 @@
 // modules that play technique items: By key (the key session), By topic (the family coach from the hub), today's plan
 // (the coach walking cells), a teacher's timed assignment, a list run, and the level test (a writer only: it measures at
 // its own tempo).
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
@@ -17,6 +17,12 @@ import { achieved, keysInProgress, reachedBpm, startBpm } from '../src/engine/dr
 import { WARM_SHARE } from '../src/engine/drills/tempoRule';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
+import { chalMemSet } from '../src/engine/challenge';
+
+// each case is its own learner: the shared challenge memory (challenge.ts chalMem: β, the cross-module gap, the log) starts
+// empty, as spiralSweep and the no-stall harness do — it leaked from case to case (key → key's challenge log and β moved
+// key → topic's key session off its path, in local time only: the takes' wall clock vs the fixtures' local T0)
+beforeEach(() => chalMemSet(null));
 
 const order = 'fifths-up' as const;
 const P = families('piano');
