@@ -17,6 +17,8 @@ import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
+import { rungBpm, rungId, rungTiersOf } from '../src/engine/techniqueAreas';
+import { stageAPasses } from '../src/engine/progressSources';
 
 const order = DEFAULT_DRILL_SETTINGS.keyOrder;
 const capFams = () => families('piano').filter((f) => SPEED_CAP_FAMILIES.has(f.id));
@@ -126,5 +128,25 @@ describe('the cap is a target, never a ceiling (owner 2026-12-12)', () => {
     const best = climb(4, {});
     expect(best[0], best.join(' → ')).toBeGreaterThan(1.8);
     for (let k = 1; k < best.length; k++) expect(best[k], best.join(' → ')).toBeGreaterThan(best[k - 1]);
+  });
+  // owner 2026-12-12 "playing faster than your level counts toward the next level": the takes above the capped target
+  // pass scales-1's speed-credit rungs (topLadder PIANO_SPEED_CREDIT), Level 1 and Level 2, through the one rung path
+  // progressView reads (rungTiersOf → stageAPasses at rungBpm)
+  it('their passes register at the higher levels (scales-1#r1, #r2)', () => {
+    const lv = s1();
+    expect(rungTiersOf('keys', 'scales-1', 0)).toEqual([1, 2]);
+    const items: Record<string, ItemState> = {};
+    const best = climb(6, items);
+    const ds = new Map(specDrills(lv, 0, order).map((d) => [d.itemId, d]));
+    const passed = (t: number) =>
+      stageAPasses(items, (st) => {
+        const d = ds.get(st.itemId);
+        return d ? { exerciseId: rungId('scales-1', t), tier: t, key: d.spec.key, startBpm: d.startBpm, targetBpm: rungBpm(d, t) } : null;
+      }).map((p) => p.exerciseId);
+    for (const t of [1, 2]) {
+      const d0 = specDrills(lv, 0, order).find((d) => d.spec.key === 0)!;
+      expect(nps(rungBpm(d0, t), notesPerBeat(d0)), `rung ${t} speed`).toBeGreaterThan(1.8);
+      expect(passed(t), `best ${best.join(' → ')}`).toContain(rungId('scales-1', t));
+    }
   });
 });

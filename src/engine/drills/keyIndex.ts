@@ -526,7 +526,7 @@ export const tpairOver = (ids: string[]) => (sp: LevelDef['specs'][number]): boo
  * take counts once for the cell, the level, the path and the level test.
  */
 export function laterRungs(group: 'major' | 'minor', inst: LadderInst = BOUNDARY_DEFAULTS.instrumentDefault): LadderRung[] {
-  const views = topRungs(inst).filter((r) => r.mode && onRow(r, group)).map(asRung);
+  const views = topRungs(inst).filter((r) => r.mode && !r.credit && onRow(r, group)).map(asRung);
   if (inst !== 'piano') return views;
   // the piano's approach licks into the later rows (block C: the owner's licks, not an area ladder)
   const L = LATER_MINS.piano;
@@ -601,7 +601,7 @@ function phraseEarRungs(minor: boolean, ctOpt: (sp: Spec) => boolean, title: { e
 }
 
 function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[] {
-  const area = topRungs(inst).filter((r) => !r.mode && onRow(r, group)).map(asRung);
+  const area = topRungs(inst).filter((r) => !r.mode && !r.credit && onRow(r, group)).map(asRung);
   if (inst !== 'piano') return area;
   const minor = group === 'minor';
   const notMinor = (sp: LevelDef['specs'][number]) => !(sp as { minor?: boolean }).minor;
