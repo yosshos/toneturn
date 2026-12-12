@@ -23,6 +23,7 @@ import { entryCounts } from './credit';
 import { resultKind } from './resultKind';
 import { itemPass } from './drills/ladder';
 import { statePassIn } from './practice/passUnion';
+import { itemHandOf } from './practice/passHand';
 import type { ItemState } from './drills/types';
 import type { RatingEvent } from './rating';
 import { earTrialId, markCold, type EarArea, type EarRound, type EarRoundSummary, type EarTrial, type WarmEvidence, localDay, type DayOf } from './earLevel';
@@ -124,9 +125,11 @@ export function stageAPasses(items: Record<string, ItemState>, resolve: Exercise
     let done: string | null = null;
     for (let k = 1; k <= log.length && !done; k++) if (itemPass({ ...st, passLog: log.slice(0, k) }, r.startBpm, r.targetBpm).target) done = log[k - 1].at;
     const at = Date.parse(done ?? st.last);
-    const key = `${r.exerciseId}|${r.key}`;
+    // owner 2026-12-12: the pass is credited to the hand that played it (the item's hands; together = 'RL')
+    const hand = st.hands ?? itemHandOf(st.itemId) ?? 'RL';
+    const key = `${r.exerciseId}|${r.key}|${hand}`;
     const cur = out.get(key);
-    if (!cur || at < cur.at) out.set(key, { exerciseId: r.exerciseId, tier: r.tier, key: r.key, at });
+    if (!cur || at < cur.at) out.set(key, { exerciseId: r.exerciseId, tier: r.tier, key: r.key, at, hand });
   }
   return [...out.values()].sort((a, b) => a.at - b.at);
 }

@@ -115,6 +115,20 @@ export function pieceFigures(sp: Pick<RepPieceLike, 'id' | 'libId' | 'instrument
   return figs;
 }
 
+/** Per-hand tracking: the hand(s) a piece's written parts play — both = 'RL' (together), one part = that hand; no notes
+ *  (a library piece not loaded) = 'RL' (a piece is played hands together). */
+export function piecePartsHand(notes: readonly { hand?: 'R' | 'L' }[] | undefined): 'R' | 'L' | 'RL' {
+  if (!notes?.length) return 'RL';
+  let r = false;
+  let l = false;
+  for (const n of notes) {
+    if (n.hand === 'L') l = true;
+    else r = true;
+    if (r && l) return 'RL';
+  }
+  return l ? 'L' : 'R';
+}
+
 /** §2.9 (b) the transfer records of the learner's pieces on one course (every axis; the caller keeps its own axis's by
  *  `axisOfFamily`). The takes: every logged take that is not a first contact, with its bars and u; clean by runOk. */
 export function transferPasses(course: CourseId, pieces: readonly RepPieceLike[], now?: string): XferPass[] {
@@ -136,10 +150,10 @@ export function transferPasses(course: CourseId, pieces: readonly RepPieceLike[]
     }
     out.push(...passageTransfers(figs, takes, { inst: inst === 'guitar' ? 'guitar' : 'piano', dropAt: ctx.model ? (u) => ctx.model!.dropAt(u) : undefined }));
   }
-  // one cell per (family, tier, key) over all pieces: the earliest
+  // one cell per (family, tier, key, hand) over all pieces: the earliest
   const m = new Map<string, XferPass>();
   for (const p of out) {
-    const k = `${p.exerciseId}|${p.key}`;
+    const k = `${p.exerciseId}|${p.key}|${p.hand ?? ''}`;
     const cur = m.get(k);
     if (!cur || p.at < cur.at) m.set(k, p);
   }
@@ -181,11 +195,14 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
     out.push({ key, ...(sp.libId ? { libId: sp.libId } : {}), state, perf: performanceRuns(sp.plan, ctx, state.u ?? (state.sections.length ? Math.min(...state.sections.map((x) => x.u)) : null)) });
     // an own piece is an exercise at its credited estimate (a library excerpt kept under its own id: its record only)
     if (!libIds.has(REP_PREFIX + key) && !sp.libId && ctx.level !== null) own.push({ id: REP_PREFIX + key, tier: clampTier(ctx.level - (ctx.verified ? 0 : DELTA)), available: true, keys: ctx.tonic === null ? 0 : 1, ...(ctx.tonic === null ? {} : { keySet: [ctx.tonic] }), cls: ctx.cls });
-    const rec = repPassOf({ pieceKey: key, tierHW: state.tierHW, tonic: ctx.tonic, at: state.at, cls: ctx.cls, ...(ctx.period ? { period: ctx.period } : {}), src: sp.plan.rep?.teacher?.tier !== undefined ? 'teacher' : 'piece' });
+    // owner 2026-12-12 per-hand tracking: a piece's run plays its written parts, so its record is credited to them
+    // (both hands = 'RL', together; a one-hand piece to that hand)
+    const hand = piecePartsHand(sp.piece?.notes);
+    const rec = repPassOf({ pieceKey: key, tierHW: state.tierHW, tonic: ctx.tonic, at: state.at, cls: ctx.cls, ...(ctx.period ? { period: ctx.period } : {}), src: sp.plan.rep?.teacher?.tier !== undefined ? 'teacher' : 'piece', hand });
     if (rec) passes.push(rec);
     // the measured record: the tier the runs alone give (a teacher's mark is read live, never stored, §2.10)
     if (state.byTeacher) teacher = true;
-    const m = state.byTeacher ? repPassOf({ pieceKey: key, tierHW: state.hwMeasured ?? null, tonic: ctx.tonic, at: state.hwMeasured === null || state.hwMeasured === undefined ? null : sp.plan.rep?.learned?.at ?? state.at, cls: ctx.cls, ...(ctx.period ? { period: ctx.period } : {}), src: 'piece' }) : rec;
+    const m = state.byTeacher ? repPassOf({ pieceKey: key, tierHW: state.hwMeasured ?? null, tonic: ctx.tonic, at: state.hwMeasured === null || state.hwMeasured === undefined ? null : sp.plan.rep?.learned?.at ?? state.at, cls: ctx.cls, ...(ctx.period ? { period: ctx.period } : {}), src: 'piece', hand }) : rec;
     if (m) measured.push(m);
   }
   const days = [...new Set(mine.flatMap((sp) => (sp.plan.log ?? []).map((e) => localDayOf(e.at))))].sort();

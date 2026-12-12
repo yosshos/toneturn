@@ -25,6 +25,9 @@ export interface PassRecord {
   at: number;
   /** §1.7 teacher targets / voice bands: false = coverage only (never counts for rank). Default true. */
   countsForRank?: boolean;
+  /** Owner 2026-12-12 per-hand tracking: the hand that played the pass ('RL' = hands together). Absent on records written
+   *  before it: read by practice/passHand.ts `passHands` (the item, else the step's declared hands, else together). */
+  hand?: 'R' | 'L' | 'RL';
 }
 
 /** A counting cold check of a working cell (§1.6), logged for the rank tier guard. */
