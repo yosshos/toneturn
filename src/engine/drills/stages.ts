@@ -17,6 +17,7 @@ import { newItem } from './ladder';
 import { keyLadderPicks, type KeyLadderOpts } from './keyIndex';
 import { gateOf, isKeyBasedSub } from '../practice/subGate';
 import { keyRoundState, roundKeyOf } from '../practice/keyRound';
+import { freshPick, type FreshKind } from '../practice/freshSlot';
 import type { FacetGroup } from './keyFacet';
 import type { PhraseId, T2 } from './coachPhrases';
 import { drillInst, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS, type TierInst } from './tierBounds';
@@ -74,6 +75,9 @@ export interface StageInfo {
   area?: string;
   /** B3 §3.4: a key-based sub-area not yet visited in this key's round — the coach's set adds the coverage term. */
   roundDue?: true;
+  /** B3b (§3.5): the session's fresh item — reading, play back or transposition in the key; the coach plays it once,
+   *  after the set and before the closing, in sessions of FRESH_MIN_MINUTES or more. */
+  fresh?: FreshKind;
 }
 
 // ───────────────────────────── tempo in notes per second (§3) ─────────────────────────────
@@ -586,7 +590,9 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   // the sub-area candidates (B3 §3.3): one per sub-area — not the spine, not contrary motion (A-5 now), not the forms the
   // B stages already play (U6: 3rds together, block triads, block 7ths in one hand = B-5)
   const covered = (l: LevelDef) => l.specs.every((sp) => sp.family === 'k-sharm' && (sp.kind === 'hl-3t' || sp.kind === 'hl-tb' || (sp.kind === 'hl-7b' && sp.hands === 'R')));
-  const others = p.chosenR.filter((x) => !(x.rung.block === 'S' || (x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) || (!x.rung.mode && covered(x.lvl))));
+  // B3b: the by-ear call in the key is the fresh slot's (one owner, nothing counts twice); hear-and-continue stays a rung
+  const earCall = (r: { block: string; ear?: string }) => r.block === 'R' && !r.ear && inst === 'piano';
+  const others = p.chosenR.filter((x) => !(x.rung.block === 'S' || (x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) || (!x.rung.mode && covered(x.lvl)) || earCall(x.rung)));
   // §3.4 the key round: the open key-based sub-areas of this key (every gated rung's items, and the session's spine
   // stages' items), which of them this round has visited; the ones still waiting carry the coverage term
   const ids = new Map<string, Set<string>>();
@@ -625,10 +631,17 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   // B1: a session longer than one visit per sub-area goes on with each sub-area's next candidate
   const moreV = new Set<number>();
   for (const x of p.more)
-    if (others.some((o) => o.sub === x.sub) && !covered(x.lvl) && !(x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag)) {
+    if (others.some((o) => o.sub === x.sub) && !covered(x.lvl) && !(x.rung.block === 'A' && x.rung.id === 'scales-4' && !x.rung.tag) && !earCall(x.rung)) {
       moreV.add(visit);
       pushOther(x);
     }
+  // B3b (§3.5): the fresh item — reading, play back or transposition in the key (the piano; the coach plays it once,
+  // after the set, in a session of 20 minutes or more)
+  const fresh = inst === 'piano' ? freshPick({ root, minor, tier: t, gates: opts.gates, items }) : null;
+  if (fresh) {
+    const fl = runLevel(fresh.level, visit++, t, SHARE.other, minor, fresh.sub);
+    levels.push({ ...fl, stage: { ...fl.stage!, fresh: fresh.kind } });
+  }
   // last: the closing visit (U1) — the scale's speed stage (resumed where it stopped, or a short review at the target),
   // or 3–4 octaves once the speed stage has passed
   if (scale) {
@@ -640,7 +653,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   if (levels.length < 2) return null;
   // (a sub-area's second candidate is no coverage: never `roundDue`)
   for (const l of levels) if (l.stage?.area && round.due.includes(l.stage.area) && !l.stage.closing && !moreV.has(l.stage.visit)) l.stage = { ...l.stage, roundDue: true };
-  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, style: 'both', levels, keyRound: round };
+  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, style: 'both', levels, keyRound: round, ...(opts.keyLead?.[round.key] ? { lastLead: opts.keyLead[round.key] } : {}) };
 }
 
 /** The family is a key session of stages (the coach walks it with keyCoach.ts). */

@@ -43,6 +43,7 @@ import { familySubs, firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subOf, type Fo
 import { axesOf } from '../axes';
 import type { CourseId } from '../courses';
 import { stepsOfSub } from '../subAreaLevels';
+import { D4_EAR_FAMILIES, READ_FAMILIES } from '../drills/channel';
 import { FORM_NEW_AT, keyId, keySet, keyRefs, roundKeyCount, type FormId, type KeyRef } from './keySets';
 import { declaredHands, handCovers, passHands, type OneHand, type PassHand } from './passHand';
 
@@ -152,8 +153,11 @@ export function requiredKeys(sub: PianoSubId, level: number): KeyRef[] {
 }
 function requiredKeysOf(sub: PianoSubId, level: number): KeyRef[] {
   const out = new Map<string, KeyRef>();
+  // B3b: a fresh sub-area (reading, by ear) requires only keys its MEASURED content offers — the steps whose takes can be
+  // fresh attempts (readingRow's families); a key no measured step offers is never required (Q15: no content = none)
+  const feed = SUB_AREA[sub].fresh ? (sub === 'reading' ? READ_FAMILIES : D4_EAR_FAMILIES) : null;
   for (const s of contentAt(sub, level))
-    for (const f of s.forms) {
+    for (const f of feed && !feed.has(s.id.replace(/-\d+$/, '')) ? [] : s.forms) {
       const set = new Set(keySet(sub, level, f, s.newAt === level ? s.newAt : undefined));
       for (const pc of s.keys) if (set.has(pc)) out.set(keyId({ pc, minor: f === 'minor' }), { pc, minor: f === 'minor' });
     }

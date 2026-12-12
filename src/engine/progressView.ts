@@ -459,6 +459,9 @@ export const READ_PREFIX = 'read:';
 const READ_LEVEL = new Map<string, string | null>();
 function readLevelId(family: string, itemId: string): string | null {
   const [, kind, , hands] = itemId.split(':');
+  // B3b: the fresh slot's transposition into the key (k-ear transpose-k, option = its level) is k-ear-8's at its level;
+  // the other levels have no catalogue step yet (AUDIT-BY-EAR §4.4 content gap): no record
+  if (family === 'k-ear' && kind === 'transpose-k') return /:op4(:|$)/.test(itemId) ? 'k-ear-8' : null;
   const tag = `${family}|${kind}|${hands}`;
   if (READ_LEVEL.has(tag)) return READ_LEVEL.get(tag)!;
   const lvs = familyById(family as FamilyId)?.levels ?? [];

@@ -30,7 +30,7 @@ import { localDayOf } from '../localDay';
 import { contentTier } from '../contentTier';
 import { gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../practice/subGate';
 import { STEP_SUB, type PianoSubId } from '../subAreas';
-import type { KeyRoundMap } from '../practice/keyRound';
+import type { KeyLeadMap, KeyRoundMap } from '../practice/keyRound';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -1203,6 +1203,8 @@ export type KeyLadderOpts = {
   gates?: SubGates;
   /** B3 §3.4: the key rounds' starts (DrillSettings.keyRound, practice/keyRound.ts); absent = no round open yet. */
   keyRound?: KeyRoundMap;
+  /** Lead rotation (owner 2026-12-12): the last session's lead per key (DrillSettings.keyLead). */
+  keyLead?: KeyLeadMap;
 };
 
 export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): FamilyDef | null {

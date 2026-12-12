@@ -29,9 +29,11 @@ describe('sub-area ids', () => {
   });
   it('key kinds follow SPEC §3.1 (transpose key-based, AUDIT-BY-EAR §4.9)', () => {
     const kind = (k: string) => SUB_AREAS.filter((s) => s.keyKind === k).map((s) => s.id);
-    expect(kind('key')).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'comping', 'lefthand', 'melodychords', 'vocabulary', 'lines', 'transpose']);
+    // B3b (owner 2026-12-12): Sight-reading and melody / harmony by ear are key-based with fresh content (`fresh`)
+    expect(kind('key')).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'comping', 'lefthand', 'melodychords', 'vocabulary', 'lines', 'melodic', 'harmonic', 'transpose', 'reading']);
+    expect(SUB_AREAS.filter((s) => s.fresh).map((s) => s.id)).toEqual(['melodic', 'harmonic', 'reading']);
     expect(kind('free')).toEqual(['dynamics', 'balance', 'articulation', 'pedal', 'pulse', 'subdivision', 'oddmeter']);
-    expect(kind('fresh')).toEqual(['melodic', 'harmonic', 'sing', 'reading']);
+    expect(kind('fresh')).toEqual(['sing']);
     expect(kind('outside')).toEqual(['pieces', 'memory']);
   });
 });

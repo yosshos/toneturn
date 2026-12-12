@@ -507,6 +507,9 @@ button.heat-cell {
 /* Phrases by ear: replay the call (as written, slower) before the take. */
 .ear-replay { display: flex; gap: 8px; flex-wrap: wrap; }
 .ear-replay .btn { flex: 1 1 0; min-width: 0; }
+/* AUDIT-BY-EAR §6.1 Q4: the hearings allowance, a caption under Hear again (never inside the button) */
+.ear-hear-left { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted, #6b6b6b); text-align: start; }
+.ear-hear-left.practice { color: var(--ink, inherit); }
 .ear-bars.dense li { flex: 1 0 calc(25% - 4px); padding: 3px 2px; }
 .ear-bars.dense li .ear-chord { font-size: 0.72rem; }
 .ear-legend { display: flex; gap: 6px; margin: 0; font-size: 0.75rem; }

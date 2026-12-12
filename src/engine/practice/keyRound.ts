@@ -111,6 +111,30 @@ export function keyRoundState(map: KeyRoundMap | undefined, key: string, subs: r
   return { key, start: stored, fresh: false, open, visited: st.visited, due, sessions: st.sessions, dropped: [] };
 }
 
+// ------------------------------------------------------------------------------------------------ the session lead
+
+/**
+ * Lead rotation (owner 2026-12-12, memory lead-rotation-rule): the exercise that led the last session in a key (its rung
+ * id: stable across sessions, unlike a visit index) and when that session began (ms). Stored like the round's start
+ * (`DrillSettings.keyLead[<inst>:<key>]`, synced), so a reload or another device never loses it. The coach (keyCoach
+ * keySelect) starts the next session in the key with a different open exercise unless the last lead is mid-way through a
+ * tempo build that leading again would finish, or nothing else useful is open (the hierarchy gate).
+ */
+export interface KeyLead {
+  /** The rung id of the exercise that led (the first exercise after the scale). */
+  r: string;
+  /** The start of the session it led (ms). */
+  at: number;
+}
+export type KeyLeadMap = Record<string, KeyLead>;
+
+/** The map with a session's lead stored (a newer stored lead is kept: a resumed older run never moves it back). */
+export function withKeyLead(map: KeyLeadMap | undefined, key: string, lead: KeyLead): KeyLeadMap {
+  const cur = map?.[key];
+  if (cur && (cur.at > lead.at || (cur.at === lead.at && cur.r === lead.r))) return map ?? {};
+  return { ...(map ?? {}), [key]: lead };
+}
+
 /** The map with this round's start stored (unchanged when the round is not fresh). */
 export function withKeyRound(map: KeyRoundMap | undefined, s: Pick<KeyRoundState, 'key' | 'start' | 'fresh'>): KeyRoundMap {
   if (!s.fresh && map?.[s.key] === s.start) return map ?? {};
