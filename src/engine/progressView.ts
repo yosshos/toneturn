@@ -39,12 +39,13 @@ import { attemptTier, freshCount, freshReadingAttempts, readingPassRecords, type
 import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
 import { READ_INST_OF_FAMILY, readingTierOfDrill } from './measure/readingTier';
 import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
-import { sessionsIn, sessionsOf, type PracticeTake } from './measure/sessionsAdapter';
+import { COLD_GAP_MS, sessionsIn, sessionsOf, type PracticeTake } from './measure/sessionsAdapter';
 import { pieceInstrument } from './piece/instrument';
 import type { RepState } from './piece/repState';
 import type { AxisRankCore } from './axisRank';
 import { patternIdOf } from './channelPlan';
 import { generate } from './drills/generate';
+import { alreadyDoneNext, hasKeySets, keyGatedReady, keysLeft, roundKeyOk, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
 
 /** Everything a progress screen can pass; every store is optional (the fallbacks above). */
 export interface ProgressSources {
@@ -96,6 +97,41 @@ export interface AreaRow extends AreaLevel {
   /** SPEC-AREA-MEASURE §2.4 a ready tier waiting for its promotion round, of the area's round kind (promotion.ts
    *  `roundKindOf`); `retryIn` = practice sessions still needed after a failed round (0 / null = it counts now). */
   round?: { tier: number; kind: RoundKind; retryIn: number | null };
+  /** SPEC-PRACTICE-BY-SUBAREA §4.5–§4.6 (courses with key sets): the next level's keys still missing or fading in the
+   *  area's key-based sub-areas, and the keys already passed with that level's next level's items. Absent when empty. */
+  keys?: AreaKeys;
+}
+
+/** The key lines' data of an area row (practice/keyState.ts `keysLeft`, `alreadyDoneNext`). */
+export interface AreaKeys {
+  /** The level the learner works towards (the waiting round's tier, else level + 1). */
+  level: number;
+  left: KeysLeft;
+  /** Keys of Level `level + 1` already passed with its items. */
+  done: ReturnType<typeof alreadyDoneNext>;
+}
+
+/** The key lines of an area for its next level, or undefined when there is nothing to say. */
+function areaKeys(area: string, target: number, learner: KeyLearner): AreaKeys | undefined {
+  if (target > 8) return undefined;
+  const left = keysLeft(area, target, learner);
+  const done = target < 8 ? alreadyDoneNext(area, target, learner.passes) : [];
+  return left.subs.length || done.length ? { level: target, left, done } : undefined;
+}
+
+/** The review evidence of played items (keyState `keyFading`): passing takes and cold takes per exercise and key. */
+function keyEvidenceOf(played: readonly { st: ItemState; levelId: string; drill: Drill; tier: number }[]): KeyEvidence[] {
+  return played.map((m) => {
+    const tgt = itemTargetBpm(m.drill);
+    const k = m.drill.tonic ? m.drill.tonic.key : m.drill.spec.key;
+    return {
+      exerciseId: m.levelId,
+      tier: m.tier,
+      key: ((k % 12) + 12) % 12,
+      passAts: (m.st.passLog ?? []).filter((x) => x.bpm >= PASS_SHARE * tgt - 1e-9).map((x) => Date.parse(x.at)),
+      cold: (m.st.cold ?? []).filter((c) => c.gap === null || c.gap >= COLD_GAP_MS).map((c) => ({ at: Date.parse(c.at), clean: c.clean })),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -215,11 +251,18 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   }
   // SPEC-REPERTOIRE-READING §2.9 (b): clean technique passages inside piece runs, as transfer records on their family's axis
   const xferAll = transferPasses(course, src.pieces ?? [], new Date(src.now ?? Date.now()).toISOString());
-  return axesOf(course).map((axis): AreaRow => {
-    if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
-    if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
+  const stored = src.axis ?? null;
+  // the drill areas' evidence (memoised: SPEC-PRACTICE-BY-SUBAREA Q13 key coverage reads every area's records, since a
+  // sub-area's steps can sit on another area's row until the promotion chunk moves the rank to sub-areas)
+  const evidence = new Map<string, ReturnType<typeof axisEvidence>>();
+  const evidenceOf = (axis: AxisDef) => evidence.get(axis.id) ?? evidence.set(axis.id, axisEvidence(axis)).get(axis.id)!;
+  const drillAxes = axesOf(course).filter((a) => a.id !== 'reading' && a.id !== 'byear' && !a.repertoire);
+  let coursePasses: AxisPass[] | null = null;
+  const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all));
+  let courseEvidence: KeyEvidence[] | null = null;
+  const courseEvidenceOf = (): KeyEvidence[] => (courseEvidence ??= keyEvidenceOf(drillAxes.flatMap((a) => evidenceOf(a).played)));
+  function axisEvidence(axis: AxisDef) {
     const mine = byAxis.get(axis.id);
-    const started = !!mine;
     const isTech = axis.id === 'technique';
     // SPEC-AREA-MEASURE D5 / §3.3: every exercise's tier is its content tier (contentTierOf), never a tempo tier
     // an untiered level's records count for nothing until it has a tier (v1.3 RT11)
@@ -259,7 +302,6 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
           ),
         );
     }
-    const stored = src.axis ?? null;
     const storedRaw = stored?.passes(course, axis.id) ?? [];
     // the axis's whole exercise list only when something can rank on it (the breadth rule needs |E(t)|); a started axis
     // with no pass shows "started" and no bar (never "0 of N")
@@ -268,6 +310,14 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const exTier = new Map(exs.map((e) => [e.id, e.tier]));
     const storedPasses = storedRaw.map((p) => (exTier.has(p.exerciseId) && exTier.get(p.exerciseId) !== p.tier ? { ...p, tier: exTier.get(p.exerciseId)! } : p));
     const all = mergePassRecords(storedPasses, passes);
+    return { mine, played, passes, exs, all };
+  }
+  return axesOf(course).map((axis): AreaRow => {
+    if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
+    if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
+    const { mine, played, passes, exs, all } = evidenceOf(axis);
+    const started = !!mine;
+    const isTech = axis.id === 'technique';
     const placed = stored?.placedTier(course, axis.id) ?? null;
     const hw = stored?.rankHW(course, axis.id) ?? null;
     const barHW = stored?.barHW(course, axis.id) ?? null;
@@ -291,6 +341,13 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         return subCores.length === 1 ? (ats[0] ?? null) : (ats[1] ?? null);
       };
     } else ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW });
+    // SPEC-PRACTICE-BY-SUBAREA §4.3 / Q13: "Level N ready" also needs one pass in every key of the level's key set in
+    // each key-based sub-area that takes part (practice/keyState.ts, the one gate; courses without key sets pass through)
+    const gated = hasKeySets(course) ? keyGatedReady({ course, area: axis.id, ready, hw, readyAt, passes: coursePassesOf() }) : null;
+    if (gated) {
+      ready = gated.ready;
+      readyAt = gated.readyAt;
+    }
     // §2.4 ready → round → level through the one promote(); an area whose round kind is not wired yet keeps the tier test
     const pending = roundPending(course, axis.id);
     let core = ready;
@@ -301,11 +358,13 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       const passed = new Map<string, number>();
       for (const p of all) passed.set(p.exerciseId, Math.max(passed.get(p.exerciseId) ?? -1, p.tier));
       const keyed = exs.some((e) => e.keys > 1);
-      pr = promote({ ready: ready.rank, hw, readyAt, tries: (t, after) => coldTakeTries(takes, t, after, { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], sessions }), sessions, fresh: coldFreshSince(takes, sessions) });
+      pr = promote({ ready: ready.rank, hw, readyAt, tries: (t, after) => coldTakeTries(takes, t, after, { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], sessions, ...(gated ? { keyOk: roundKeyOk } : {}) }), sessions, fresh: coldFreshSince(takes, sessions) });
       core = promotedCore(ready, pr);
     }
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
+    // §4.5–§4.6 the key lines for the level the learner works towards (the same coverage the gate read)
+    const keys = gated && !axis.repertoire ? areaKeys(axis.id, pr?.waiting ?? (core.rank ?? -1) + 1, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() }) : undefined;
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
     const waiting = (mine ?? []).filter((m) => {
       const tgt = itemTargetBpm(m.drill);
@@ -314,7 +373,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }).length;
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
-    return { ...row, status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
+    return { ...row, status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}) };
   });
 }
 
@@ -401,7 +460,11 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
   const exs: AxisExercise[] = all.length ? [...levels.map((e) => ({ ...e, id: PREFIX + e.id })), ...poolEx] : [];
   const started = played || attempts.length > 0;
   const hw = stored?.rankHW(course, axis.id) ?? null;
-  const ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
+  const ready0 = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
+  // SPEC-PRACTICE-BY-SUBAREA Q13 / AUDIT-BY-EAR §4.9: By ear · transposition is key-based (the same gate as every area;
+  // Sight-reading has no key-based sub-area, so it passes through)
+  const gated = keyGatedReady({ course, area: axis.id, ready: ready0, hw, readyAt: (t) => readyAtOf(all, t), passes: all });
+  const ready = gated.ready;
   // §4.2 the promotion round: 4 unseen excerpts at ≥ the ready tier in one sitting, ≥ 3 clean
   // (P5) the tier an attempt counts at: its credited R (the tempo factor), else its level's tier
   const tierOfAttempt = (a: ReadingAttempt) => {
@@ -409,11 +472,12 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
     return lv ? Math.floor(attemptTier(a, lv.tier) + 1e-9) : -1;
   };
   const tiered = attempts.map((a) => ({ at: a.at, clean: a.clean, tier: tierOfAttempt(a) }));
-  const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: (t, after) => readingTries(tiered, t, after), sessions: sessionsIn(attempts, practice), fresh: freshItemsSince(tiered) });
+  const pr = promote({ ready: ready.rank, hw, readyAt: gated.readyAt, tries: (t, after) => readingTries(tiered, t, after), sessions: sessionsIn(attempts, practice), fresh: freshItemsSince(tiered) });
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
-  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
+  const keys = hasKeySets(course) ? areaKeys(axis.id, pr.waiting ?? (core.rank ?? -1) + 1, { passes: all, now: src.now ?? Date.now() }) : undefined;
+  return { ...row, def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}) };
 }
 
 /** The course's practice takes (every item's take log, else its last take; every piece take of the course's instrument):

@@ -36,7 +36,8 @@ import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
-import { drawnOf, noLevelWords, SubName } from './AreaProgress';
+import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords, SubName } from './AreaProgress';
+import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
@@ -54,6 +55,7 @@ export function SkillMap({
   rotationStats,
   vocabUse,
   onReadingRound,
+  onOpenGap,
 }: {
   t: Strings;
   lang: Lang;
@@ -72,6 +74,8 @@ export function SkillMap({
   vocabUse?: { learned: number; inLanguage: number; share: number } | null;
   /** SPEC-REPERTOIRE-READING §4.2: the Reading promotion round's four excerpts (after its gate page here). */
   onReadingRound?: (course: CourseId, tier: number) => void;
+  /** Owner 2026-12-12: a tap on a named next-level gap opens that drill step in that key (the app's drill-run path). */
+  onOpenGap?: (t: GapTarget) => void;
 }) {
   const { active: course, jazzOn } = useCourse();
   const he = lang === 'he';
@@ -164,7 +168,7 @@ export function SkillMap({
           return (
             <details key={a.area} className="sm-area" role="listitem" data-section={a.area} data-area-row={a.area} open={open === a.area} onToggle={(e) => ((e.target as HTMLDetailsElement).open ? setOpen(a.area) : open === a.area && setOpen(null))}>
               <summary>
-                <AreaLine a={a} lang={lang} />
+                <AreaLine a={a} lang={lang} onOpenGap={onOpenGap} />
               </summary>
               <div className="sm-more">
                 <p className="sm-def">{axisDef(course, a.area, lang)}</p>
@@ -182,6 +186,16 @@ export function SkillMap({
                 {a.round && a.level !== null && !(a.area === 'reading' && readResult) && (
                   <p className="sm-def" data-section-round={a.area}>
                     {roundWords(a.round, a.round.tier, lang)}
+                  </p>
+                )}
+                {a.keys && !(a.bar?.missing.includes('key') && a.keys.left.left > 0) && a.keys.left.subs.length > 0 && (
+                  <p className="sm-def" data-section-keys={a.area}>
+                    <KeysLeftLine k={a.keys} lang={lang} />
+                  </p>
+                )}
+                {a.keys && a.keys.done.length > 0 && (
+                  <p className="sm-def" data-section-keys-done={a.area}>
+                    <KeysDoneLine k={a.keys} lang={lang} />
                   </p>
                 )}
                 {a.level === null && a.status === 'started' && toLevelHint(a, lang) && (
@@ -276,11 +290,15 @@ export function SkillMap({
 
 /** One area row's line: the English name, a Level pill (or "Not started" once, dim), a bar to the next level, and the
  *  way there in words ("2 of 3 exercises to Level 3"). Never "0 of N", never a full bar below the top. */
-export function AreaLine({ a, lang }: { a: AreaRow; lang: Lang }) {
+export function AreaLine({ a, lang, onOpenGap }: { a: AreaRow; lang: Lang; onOpenGap?: (t: GapTarget) => void }) {
   const drawn = drawnOf(a.bar, a.level !== null && a.level >= a.top);
   const st = a.level === null ? startedWords(a, lang) : null;
   const b = a.bar;
   const left = b ? Math.max(1, b.need - b.have) : 0;
+  // owner 2026-12-12: the keys the next level still needs, named: the whole hint when only keys hold the level, else
+  // a second line under the exercise hint
+  const gaps = a.keys && a.keys.left.left > 0 ? keyGaps([a]) : [];
+  const keyHeld = !!b && gaps.length > 0 && b.missing.includes('key') && !b.missing.includes('exercise');
   return (
     <span className="sm-line" data-area-level={a.level ?? ''} data-area-status={a.status}>
       <span className="sm-line-hd">
@@ -300,6 +318,11 @@ export function AreaLine({ a, lang }: { a: AreaRow; lang: Lang }) {
         <small className="sm-hint" data-area-round={a.round.tier}>
           {a.round.retryIn ? <LevelText k="roundRetry" lang={lang} /> : <LevelText k="roundReady" lang={lang} vars={{ n: a.round.tier }} />}
         </small>
+      ) : keyHeld ? (
+        // SPEC-PRACTICE-BY-SUBAREA §4.5: the next level waits for its keys; the line names them
+        <small className="sm-hint">
+          <NextGapsLine gaps={gaps} lang={lang} onOpen={onOpenGap} />
+        </small>
       ) : (
         b &&
         a.status !== 'not-started' &&
@@ -310,6 +333,11 @@ export function AreaLine({ a, lang }: { a: AreaRow; lang: Lang }) {
             {b.have > 0 ? <LevelText k="toNext" lang={lang} vars={{ have: b.have, need: b.need, n: b.next }} /> : <LevelText k={left === 1 ? 'toNext1' : 'toNextK'} lang={lang} vars={{ k: left, n: b.next }} />}
           </small>
         )
+      )}
+      {!a.round && !keyHeld && gaps.length > 0 && (
+        <small className="sm-hint sm-gaps">
+          <NextGapsLine gaps={gaps} lang={lang} onOpen={onOpenGap} />
+        </small>
       )}
       {a.level !== null && a.level >= a.top && (
         <small className="sm-hint">

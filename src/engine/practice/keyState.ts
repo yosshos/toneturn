@@ -1,0 +1,428 @@
+// Per-key state, key coverage for readiness, the promotion round's keys and the key lines (docs/SPEC-PRACTICE-BY-SUBAREA
+// v2 §4.3–§4.6, chunk B7a; owner 2026-12-12 Q9, Q10, Q13). One module for every screen and for the one readiness path
+// (progressView `instrumentRows` / `readingRow` call `keyGatedReady`; nothing else decides key coverage). Pure.
+//
+// Evidence is the area rank's own sticky pass records (`AxisPass`: exercise, content tier, key, time; cross-key retention
+// and the margin are already inside them, ladder.ts `itemPass`), so a key counts the same from By key, By topic, the
+// workout and the level test. A record is a pass of the sub-area in key K at level L when its exercise sits in the
+// sub-area (STEP_SUB; a rung `<levelId>#r<t>` reads its level), its tier is ≥ L, its key is K and its exercise has K's
+// mode (a step with major and minor items counts for both: the record keeps the pitch class only). Transfer records
+// and records that do not count for rank never cover a key.
+//
+//   • `requiredKeys(sub, L)`: the keys of K_sub(L) that the sub-area's level-L content offers (a step offers its own key
+//     list; a fixed-key tune offers its key). No level-L content = nothing required (SPEC Q15).
+//   • `keyCoverage(area, L, passes)` (Q13): for every key-based sub-area of the area that gates at L and TAKES PART at L
+//     (has a pass at ≥ L, so the round could ask for it), one pass in every required key. Sub-areas with no pass at L
+//     stay under the existing breadth rule. Adds a coverage condition only: no threshold, check count or pass constant.
+//   • `keyGatedReady(...)`: the ready tier capped to the highest tier whose coverage holds, and readyAt(t) moved to the
+//     time the last required key was covered (the round still has to come in a later session).
+//   • `keyState(sub, key, learner, L)`: req-passed / req-not-yet / req-fading / opt-passed / opt-not-yet (§4.4).
+//     Fading = passed, and its review is due (the existing FSRS review over the SESSIONS that held a pass of the key,
+//     one "good" review per session; the forgetting interval itself is calendar time, the owner's forgetting
+//     exception) or its last cold take (the first take of a session) was not clean.
+//   • `roundKeys(...)` (§4.3, Q9): 2 keys when the set has ≤ 3, else 3, from the COVERED keys, stalest first;
+//     `spreadKeys(n, keys)` spreads them over the round's unchanged item count; `roundKeyOk` is the round's filter.
+//   • `keysLeftLine(...)`, `alreadyDoneNext(...)`: the display data for "what's left" and "already done for Level N+1"
+//     (§4.5–§4.6). Only passes of level-(N+1) items count toward the second.
+
+import { familyById, levelKeys } from '../drills/plan';
+import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../drills/types';
+import { contentTier } from '../contentTier';
+import { rungTiersOf } from '../techniqueAreas';
+import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
+import { localDayOf } from '../localDay';
+import { COLD_GAP_MS } from '../measure/sessionsAdapter';
+import type { AxisRankCore } from '../axisRank';
+import { familySubs, firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subOf, type FocusLike, type PianoAreaId, type PianoSubId } from '../subAreas';
+import { axesOf } from '../axes';
+import type { CourseId } from '../courses';
+import { stepsOfSub } from '../subAreaLevels';
+import { FORM_NEW_AT, keyId, keySet, keyRefs, roundKeyCount, type FormId, type KeyRef } from './keySets';
+
+/** A pass record as the rank keeps it (`AxisPass` fits). */
+export interface PassLike {
+  exerciseId: string;
+  tier: number;
+  key: number | null;
+  at: number;
+  transfer?: true;
+  countsForRank?: boolean;
+  fullClick?: boolean;
+}
+
+/** One played cell (an item's exercise in a key) for the review state: its passing takes and its cold takes. */
+export interface KeyEvidence {
+  exerciseId: string;
+  tier: number;
+  key: number;
+  /** Times (ms) of the takes that passed at the target. */
+  passAts: readonly number[];
+  /** The cold takes (first take of a session), oldest first. */
+  cold: readonly { at: number; clean: boolean }[];
+}
+
+export interface KeyLearner {
+  passes: readonly PassLike[];
+  evidence?: readonly KeyEvidence[];
+  now: number;
+}
+
+export type KeyState = 'req-passed' | 'req-not-yet' | 'req-fading' | 'opt-passed' | 'opt-not-yet';
+
+/** Record prefixes of the fresh areas (By ear `ear:`, Sight-reading `read:`): the step id follows. */
+const stripPrefix = (id: string): string => (id.startsWith('ear:') ? id.slice(4) : id.startsWith('read:') ? id.slice(5) : id);
+const mod12 = (k: number): number => ((k % 12) + 12) % 12;
+
+// ------------------------------------------------------------------------------------------------ steps
+
+export interface StepInfo {
+  /** The step (level id) whose items carry it (a rung: its level). */
+  id: string;
+  /** In `contentAt`: the exercise id at that level (the step, or its rung `<levelId>#r<t>`). */
+  ex?: string;
+  sub: PianoSubId;
+  tier: number;
+  forms: FormId[];
+  keys: number[];
+  newAt?: 6 | 7 | 8;
+}
+const STEP_INFO = new Map<string, StepInfo | null>();
+const levelDefOf = (levelId: string) => familyById(levelId.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === levelId);
+
+/** A step's (or rung's) sub-area, level, forms and offered keys; null when it is no piano drill step with a level. */
+export function stepInfo(exerciseId: string): StepInfo | null {
+  const id = stripPrefix(exerciseId);
+  if (STEP_INFO.has(id)) return STEP_INFO.get(id)!;
+  const r = id.indexOf('#r');
+  const base = r < 0 ? id : id.slice(0, r);
+  const sub = STEP_SUB[base];
+  const lv = sub ? levelDefOf(base) : undefined;
+  const home = contentTier(base);
+  let out: StepInfo | null = null;
+  if (sub && lv && home !== null) {
+    const tier = r < 0 ? home : Number(id.slice(r + 2));
+    const specs = lv.specs as { minor?: boolean }[];
+    const minors = specs.filter((s) => s.minor).length;
+    const forms: FormId[] = lv.keys === 'minor' || (specs.length > 0 && minors === specs.length) ? ['minor'] : minors > 0 ? ['major', 'minor'] : ['major'];
+    const keys = [...new Set(levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder).map(mod12))];
+    out = { id: base, sub, tier, forms, keys, ...(FORM_NEW_AT[base] ? { newAt: FORM_NEW_AT[base] } : {}) };
+  }
+  STEP_INFO.set(id, out);
+  return out;
+}
+
+/** The sub-area's content at exactly level L: its steps and the rungs of its steps (Technique) at tier L. */
+const CONTENT = new Map<string, StepInfo[]>();
+export function contentAt(sub: PianoSubId, level: number): StepInfo[] {
+  const tag = `${sub}@${level}`;
+  let xs = CONTENT.get(tag);
+  if (!xs) {
+    xs = [];
+    for (const id of stepsOfSub(sub)) {
+      const s = stepInfo(id);
+      if (!s) continue;
+      if (s.tier === level) xs.push({ ...s, ex: id });
+      if (rungTiersOf('keys', id, s.tier).includes(level)) xs.push({ ...s, ex: `${id}#r${level}`, tier: level, newAt: undefined });
+    }
+    CONTENT.set(tag, xs);
+  }
+  return xs;
+}
+
+/** The keys of K_sub(L) that the sub-area's level-L content offers (SPEC §4.2 per form; Q15: no content = none). */
+const REQUIRED = new Map<string, KeyRef[]>();
+export function requiredKeys(sub: PianoSubId, level: number): KeyRef[] {
+  const tag = `${sub}@${level}`;
+  let r = REQUIRED.get(tag);
+  if (!r) REQUIRED.set(tag, (r = requiredKeysOf(sub, level)));
+  return r;
+}
+function requiredKeysOf(sub: PianoSubId, level: number): KeyRef[] {
+  const out = new Map<string, KeyRef>();
+  for (const s of contentAt(sub, level))
+    for (const f of s.forms) {
+      const set = new Set(keySet(sub, level, f, s.newAt === level ? s.newAt : undefined));
+      for (const pc of s.keys) if (set.has(pc)) out.set(keyId({ pc, minor: f === 'minor' }), { pc, minor: f === 'minor' });
+    }
+  // in the set's order (majors then minors, ABRSM order)
+  return keyRefs(sub, level).filter((k) => out.has(keyId(k)));
+}
+
+// ------------------------------------------------------------------------------------------------ passes
+
+const counts = (p: PassLike): boolean => !p.transfer && p.countsForRank !== false && p.fullClick !== false && p.key !== null;
+
+/** A counted record resolved once: its sub-area, pitch class and the modes its step has. */
+interface Rec {
+  tier: number;
+  pc: number;
+  major: boolean;
+  minor: boolean;
+  at: number;
+}
+/** The counted records by sub-area, built once per records array (the rows call the gate many times per view). */
+const BY_SUB = new WeakMap<readonly PassLike[], Map<PianoSubId, Rec[]>>();
+function recsOf(passes: readonly PassLike[], sub: PianoSubId): Rec[] {
+  let m = BY_SUB.get(passes);
+  if (!m) {
+    m = new Map();
+    for (const p of passes) {
+      if (!counts(p)) continue;
+      const s = stepInfo(p.exerciseId);
+      const sb = s?.sub ?? subOf(stripPrefix(p.exerciseId));
+      if (!sb) continue;
+      // a record whose step is unknown here counts by sub-area only (both modes)
+      const r: Rec = { tier: p.tier, pc: mod12(p.key!), major: s ? s.forms.includes('major') : true, minor: s ? s.forms.includes('minor') : true, at: p.at };
+      (m.get(sb) ?? m.set(sb, []).get(sb)!).push(r);
+    }
+    BY_SUB.set(passes, m);
+  }
+  return m.get(sub) ?? [];
+}
+const recCovers = (r: Rec, key: KeyRef, level: number): boolean => r.tier >= level && r.pc === mod12(key.pc) && (key.minor ? r.minor : r.major);
+
+/** The earliest record passing the sub-area in this key at level ≥ L (ms), or null. */
+export function keyPassedAt(sub: PianoSubId, key: KeyRef, level: number, passes: readonly PassLike[]): number | null {
+  let at: number | null = null;
+  for (const r of recsOf(passes, sub)) if (recCovers(r, key, level) && (at === null || r.at < at)) at = r.at;
+  return at;
+}
+
+/** The latest record in this key at level ≥ L (ms): the round's staleness (§4.3 `lastPass(key)`). */
+function keyLastAt(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): number | null {
+  let at: number | null = null;
+  for (const r of recsOf(l.passes, sub)) if (recCovers(r, key, level) && (at === null || r.at > at)) at = r.at;
+  for (const e of cellsOf(sub, key, level, l)) for (const x of e.passAts) if (at === null || x > at) at = x;
+  return at;
+}
+
+/** Does the sub-area take part at L: a counted pass of its content at ≥ L (the round could ask for it)? */
+export const takesPart = (sub: PianoSubId, level: number, passes: readonly PassLike[]): boolean => recsOf(passes, sub).some((r) => r.tier >= level);
+
+/** The key-based sub-areas of an area that a promotion to L can need (gating, first level ≤ L). */
+export const keySubsOf = (area: PianoAreaId | string, level: number, focus?: FocusLike): PianoSubId[] =>
+  SUB_AREAS.filter((s) => s.area === area && s.keyKind === 'key' && (firstLevelOf(s.id, focus) ?? 99) <= level).map((s) => s.id);
+
+export interface SubCoverage {
+  sub: PianoSubId;
+  required: KeyRef[];
+  passed: KeyRef[];
+  missing: KeyRef[];
+  /** When the last required key was covered (ms); null while any is missing. */
+  at: number | null;
+}
+export interface Coverage {
+  ok: boolean;
+  /** When coverage was complete (ms): the latest key cover over the sub-areas that need one; null when not ok or when no
+   *  sub-area needs coverage. */
+  at: number | null;
+  subs: SubCoverage[];
+}
+
+/** Q13: one pass in every required key of every key-based sub-area of the area that takes part at L. */
+export function keyCoverage(area: PianoAreaId | string, level: number, passes: readonly PassLike[], focus?: FocusLike): Coverage {
+  const subs: SubCoverage[] = [];
+  for (const sub of keySubsOf(area, level, focus)) {
+    if (!takesPart(sub, level, passes)) continue;
+    const required = requiredKeys(sub, level);
+    if (!required.length) continue;
+    const passed: KeyRef[] = [];
+    const missing: KeyRef[] = [];
+    let at = 0;
+    for (const k of required) {
+      const a = keyPassedAt(sub, k, level, passes);
+      if (a === null) missing.push(k);
+      else {
+        passed.push(k);
+        at = Math.max(at, a);
+      }
+    }
+    subs.push({ sub, required, passed, missing, at: missing.length ? null : at });
+  }
+  const ok = subs.every((s) => !s.missing.length);
+  const at = ok && subs.length ? Math.max(...subs.map((s) => s.at!)) : null;
+  return { ok, at, subs };
+}
+
+/** Is the course one whose areas have sub-area key sets: its area families have steps in STEP_SUB (the piano today; SPEC
+ *  §9: the other courses when their sub-area tables exist). Data, never a course id check. */
+const HAS_KEY_SETS = new Map<string, boolean>();
+export function hasKeySets(course: CourseId): boolean {
+  let v = HAS_KEY_SETS.get(course);
+  if (v === undefined) {
+    v = axesOf(course).some((a) => a.families.some((f) => familySubs(f).length > 0));
+    HAS_KEY_SETS.set(course, v);
+  }
+  return v;
+}
+
+/**
+ * The one readiness gate (Q13), used by every instrument area row: the tier test's ready tier capped to the highest tier
+ * above the stored high-water whose key coverage holds, and readyAt(t) moved to when coverage completed. A capped core
+ * shows the key bar ("keys left": missing 'key'). The stored high-water never falls.
+ */
+export function keyGatedReady(o: { course: CourseId; area: string; ready: AxisRankCore; hw: number | null; readyAt(t: number): number | null; passes: readonly PassLike[]; focus?: FocusLike }): { ready: AxisRankCore; readyAt(t: number): number | null; blocked: Coverage | null } {
+  if (!hasKeySets(o.course) || o.ready.rank === null) return { ready: o.ready, readyAt: o.readyAt, blocked: null };
+  const memo = new Map<number, Coverage>();
+  const cov = (t: number): Coverage => memo.get(t) ?? memo.set(t, keyCoverage(o.area, t, o.passes, o.focus)).get(t)!;
+  const readyAt = (t: number): number | null => {
+    const r = o.readyAt(t);
+    if (r === null || (o.hw !== null && t <= o.hw)) return r;
+    const c = cov(t);
+    if (!c.ok) return null;
+    return c.at === null ? r : Math.max(r, c.at);
+  };
+  const hw = o.hw ?? -1;
+  let rank: number | null = o.ready.rank;
+  while (rank !== null && rank > hw && !cov(rank).ok) rank = rank - 1 > hw ? rank - 1 : o.hw;
+  if (rank === o.ready.rank) return { ready: o.ready, readyAt, blocked: null };
+  // the next tier is one the loop found uncovered: the bar names its keys
+  const next = rank === null ? 0 : rank + 1;
+  const b = cov(next);
+  const need = b.subs.reduce((s, x) => s + x.required.length, 0);
+  const have = b.subs.reduce((s, x) => s + x.passed.length, 0);
+  const into = need ? Math.min(0.9, (0.9 * have) / need) : 0;
+  const bar = { next, have, need, into, drawn: have ? into : null, barHW: { next, into }, missing: ['key' as const] };
+  const status = rank === null && o.ready.status === 'ranked' ? 'started' : o.ready.status;
+  return { ready: { ...o.ready, status, rank, shownRank: rank, rankHW: o.hw ?? rank, bar }, readyAt, blocked: b };
+}
+
+// ------------------------------------------------------------------------------------------------ key state
+
+const EV_BY_SUB = new WeakMap<readonly KeyEvidence[], Map<PianoSubId, KeyEvidence[]>>();
+function cellsOf(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): KeyEvidence[] {
+  const ev = l.evidence;
+  if (!ev?.length) return [];
+  let m = EV_BY_SUB.get(ev);
+  if (!m) {
+    m = new Map();
+    for (const e of ev) {
+      const s = stepInfo(e.exerciseId);
+      if (s) (m.get(s.sub) ?? m.set(s.sub, []).get(s.sub)!).push(e);
+    }
+    EV_BY_SUB.set(ev, m);
+  }
+  return (m.get(sub) ?? []).filter((e) => e.tier >= level && mod12(e.key) === mod12(key.pc) && stepInfo(e.exerciseId)!.forms.includes(key.minor ? 'minor' : 'major'));
+}
+
+/** The review state of a passed key: due (FSRS over the sessions that held a pass) or its last cold take failed. */
+export function keyFading(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): boolean {
+  const cells = cellsOf(sub, key, level, l);
+  if (!cells.length) return false;
+  const cold = cells.flatMap((c) => c.cold).sort((a, b) => a.at - b.at);
+  if (cold.length && !cold[cold.length - 1].clean) return true;
+  // one "good" review per session that held a passing take (sessions ≥ 2 h apart, not calendar days)
+  const ats = cells.flatMap((c) => c.passAts).sort((a, b) => a - b);
+  if (!ats.length) return false;
+  const sessionStarts: number[] = [];
+  for (let i = 0; i < ats.length; i++) if (i === 0 || ats[i] - ats[i - 1] >= COLD_GAP_MS) sessionStarts.push(ats[i]);
+  let c = fsrsInit(3, localDayOf(sessionStarts[0]));
+  for (const s of sessionStarts.slice(1)) c = fsrsReview(c, 3, localDayOf(s));
+  return fsrsDue(c) <= localDayOf(l.now);
+}
+
+/**
+ * §4.4 the state of one key of a sub-area for a learner working towards Level L (the level whose set is "required").
+ * Required = the key is in K_sub(L) and L's content offers it (requiredKeys). Passed = a pass of the sub-area's level-L
+ * (or higher) items in that key, any route. A key-free sub-area has no required keys.
+ */
+export function keyState(sub: PianoSubId, key: KeyRef, learner: KeyLearner, level: number): KeyState {
+  const req = requiredKeys(sub, level).some((k) => keyId(k) === keyId(key));
+  const passed = keyPassedAt(sub, key, level, learner.passes) !== null;
+  if (!req) return passed ? 'opt-passed' : 'opt-not-yet';
+  if (!passed) return 'req-not-yet';
+  return keyFading(sub, key, level, learner) ? 'req-fading' : 'req-passed';
+}
+
+/** All 24 keys of a sub-area with their states (the key grid's data, chunk B8), majors then minors, C upward. */
+export function keyGrid(sub: PianoSubId, learner: KeyLearner, level: number): { key: KeyRef; state: KeyState }[] {
+  const out: { key: KeyRef; state: KeyState }[] = [];
+  for (const minor of [false, true]) for (let pc = 0; pc < 12; pc++) out.push({ key: { pc, minor }, state: keyState(sub, { pc, minor }, learner, level) });
+  return out;
+}
+
+/** The weakest required sub-area state of a key across sub-areas (the key page header, §4.4). */
+const REQ = new Set<KeyState>(['req-passed', 'req-not-yet', 'req-fading']);
+export function keyStateOver(subs: readonly PianoSubId[], key: KeyRef, learner: KeyLearner, level: number): KeyState {
+  const order: KeyState[] = ['req-not-yet', 'req-fading', 'req-passed', 'opt-passed', 'opt-not-yet'];
+  const xs = subs.map((s) => keyState(s, key, learner, level));
+  const req = xs.filter((x) => REQ.has(x));
+  if (req.length) return order.find((o) => req.includes(o))!;
+  return xs.includes('opt-passed') ? 'opt-passed' : 'opt-not-yet';
+}
+
+// ------------------------------------------------------------------------------------------------ the round's keys
+
+/**
+ * §4.3 / Q9 the round's keys for a sub-area at Level L: 2 when its required set has ≤ 3 keys, else 3, drawn from the
+ * COVERED required keys, stalest first (oldest last pass). With `rand` (0 ≤ x < 1) they are drawn without replacement
+ * with weight 1 + days since the last pass (a forgetting signal); without it, deterministically by staleness.
+ */
+export function roundKeys(sub: PianoSubId, level: number, learner: KeyLearner, rand?: () => number): KeyRef[] {
+  const req = requiredKeys(sub, level);
+  const n = roundKeyCount(req.length);
+  const covered = req.map((k) => ({ k, last: keyLastAt(sub, k, level, learner) })).filter((x) => x.last !== null) as { k: KeyRef; last: number }[];
+  covered.sort((a, b) => a.last - b.last || a.k.pc - b.k.pc || Number(a.k.minor) - Number(b.k.minor));
+  if (!rand) return covered.slice(0, n).map((x) => x.k);
+  const pool = covered.map((x) => ({ k: x.k, w: 1 + Math.max(0, (learner.now - x.last) / 86_400_000) }));
+  const out: KeyRef[] = [];
+  while (out.length < n && pool.length) {
+    const sum = pool.reduce((s, x) => s + x.w, 0);
+    let r = rand() * sum;
+    let i = 0;
+    while (i < pool.length - 1 && r >= pool[i].w) r -= pool[i++].w;
+    out.push(pool.splice(i, 1)[0].k);
+  }
+  return out;
+}
+
+/** §4.3 the keys spread over the round's item count (unchanged): item i plays keys[i mod n]; no keys → nulls. */
+export const spreadKeys = <K>(items: number, keys: readonly K[]): (K | null)[] => Array.from({ length: items }, (_, i) => (keys.length ? keys[i % keys.length] : null));
+
+/**
+ * §4.3 the round's filter on a take: a key-based sub-area's take counts toward the Level-L round only in a key of its
+ * set for L (the step's form). A take whose sub-area is key-free or unknown, or with no key, is not filtered.
+ */
+export function roundKeyOk(exerciseId: string, level: number, key: number | null): boolean {
+  if (key === null) return true;
+  const s = stepInfo(exerciseId);
+  if (!s || SUB_AREA[s.sub].keyKind !== 'key') return true;
+  return s.forms.some((f) => keySet(s.sub, level, f, s.newAt === level ? s.newAt : undefined).includes(mod12(key)));
+}
+
+// ------------------------------------------------------------------------------------------------ the key lines
+
+export interface KeysLeft {
+  /** The level the lines are about (the learner's next level). */
+  level: number;
+  subs: { sub: PianoSubId; left: KeyRef[]; fading: KeyRef[] }[];
+  /** Total required keys left and fading over the sub-areas. */
+  left: number;
+  fading: number;
+}
+
+/** §4.5 "Level N ready: 2 required keys left in scales (F♯, A♭), 1 fading in lines (E♭)" — the data, for the sub-areas
+ *  of the area that take part at N (exactly the ones the readiness gate reads). */
+export function keysLeft(area: PianoAreaId | string, level: number, learner: KeyLearner, focus?: FocusLike): KeysLeft {
+  const cov = keyCoverage(area, level, learner.passes, focus);
+  const subs = cov.subs
+    .map((s) => ({ sub: s.sub, left: s.missing, fading: s.passed.filter((k) => keyFading(s.sub, k, level, learner)) }))
+    .filter((s) => s.left.length || s.fading.length);
+  return { level, subs, left: subs.reduce((n, s) => n + s.left.length, 0), fading: subs.reduce((n, s) => n + s.fading.length, 0) };
+}
+
+/** §4.5–§4.6 "Already done for Level N+1: E major, D♭ major": the keys of K_sub(N+1) with a pass of a level-(N+1) (or
+ *  higher) item, per key-based sub-area of the area; `extra` = the key is not required for Level N. Level-N items never
+ *  count here (their content differs). */
+export function alreadyDoneNext(area: PianoAreaId | string, level: number, passes: readonly PassLike[], focus?: FocusLike): { sub: PianoSubId; keys: { key: KeyRef; extra: boolean }[] }[] {
+  const next = level + 1;
+  const out: { sub: PianoSubId; keys: { key: KeyRef; extra: boolean }[] }[] = [];
+  for (const sub of keySubsOf(area, next, focus)) {
+    const now = new Set(requiredKeys(sub, level).map(keyId));
+    const keys = requiredKeys(sub, next)
+      .filter((k) => keyPassedAt(sub, k, next, passes) !== null)
+      .map((k) => ({ key: k, extra: !now.has(keyId(k)) }));
+    if (keys.length) out.push({ sub, keys });
+  }
+  return out;
+}

@@ -103,3 +103,11 @@
 .se-level-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.86rem; }
 /* SPEC-BADGES §6.2: "+N badges on the shelf" on the session end */
 .se-badge-line { margin: 0; font-size: 0.86rem; }
+/* owner 2026-12-12 (SPEC-PRACTICE-BY-SUBAREA B7a): what is left for the next level, a small ring mark + one line; each
+   named gap is a quiet text button that opens that drill step in that key */
+.gap-line { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+.gap-mark { flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--purple); box-sizing: border-box; transform: translateY(-1px); }
+.gap-tx { min-width: 0; overflow-wrap: anywhere; }
+.gap-item { font: inherit; color: var(--tonal-ink, var(--purple)); background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; text-align: start; }
+.gap-item:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; border-radius: 3px; }
+span.gap-item { cursor: default; text-decoration: none; color: inherit; }

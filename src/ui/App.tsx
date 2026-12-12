@@ -5,6 +5,8 @@ import { SoundBlocked } from './SoundBlocked';
 import { TodayAssigned } from './TodayCards';
 import { TodayRefreshCard } from './RepShelf';
 import { readingRoundDrills } from '../engine/progressView';
+import type { GapTarget } from '../engine/practice/keyGaps';
+import { drillMinorOf } from '../engine/drills/ladder';
 import { pieceInstOfCourse } from '../engine/registry';
 import { setReadRound } from './repRound';
 import { GrooveEchoModes } from './lazyScreens';
@@ -5042,6 +5044,19 @@ export function App() {
     beginRun({ origin: 'drills', label: 'technique', drillFrom: from, chartQueue: [d] });
     go('drills');
   };
+  /** Owner 2026-12-12: a named next-level gap (practice/keyGaps.ts) opens that drill step in that key, through the same
+   *  drill run as openDrillItem (no second router). */
+  const openGap = (g: GapTarget) => {
+    const lv = familyById(g.levelId.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === g.levelId);
+    let q: Drill[] = [];
+    try {
+      q = lv ? levelDrills({ ...lv, keys: [g.key] }, drillSettingsOf(s).keyOrder).filter((d) => drillMinorOf(d) === g.minor) : [];
+    } catch {
+      q = [];
+    }
+    if (!q.length) return go('drills');
+    openDrillItem(q[0].itemId, 'keys');
+  };
   const actOnPlateau = (f: PlateauFinding, from: 'diary' | 'keys') => {
     recordPlateauTry({ id: f.scope === 'skill' ? `skill:${f.id}` : f.id, how: f.how, base: f.now });
     const st = f.scope === 'item' ? progress.drillItems?.[f.id] : undefined;
@@ -5492,8 +5507,9 @@ export function App() {
           settings={s}
           streak={gems.streak.count}
           momentum={momentumNow.now}
+          onOpenGap={openGap}
           plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} onReadingRound={openReadingRound} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} onReadingRound={openReadingRound} onOpenGap={openGap} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
         )}</WithActivity>
