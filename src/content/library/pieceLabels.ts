@@ -340,6 +340,14 @@ export const VERIFIED_LABELS: Readonly<Record<string, VerifiedLabel>> = {
   'mendelssohn-19-1': again(abrsm(7, 'B11 (Mendelssohn, Song without Words, Op. 19 No. 1)')),
   'bach-french-suite-3-gigue': again(abrsm(7, 'A5 (J. S. Bach, Gigue, 7th movt from French Suite No. 3 in B minor, BWV 814)')),
   'mozart-331-iii-alla-turca': again(abrsm(8, 'A1 (Mozart, Alla Turca, 3rd movt from Sonata in A, K. 331)')),
+  // Research pass 2026-12-13, label conflicts (REPERTOIRE-GAPS-2026-12-13 §8): the checked board listing replaces an unchecked hint
+  'clementi-36-2-i': again(trinity(4, 'Clementi, Allegretto (1st movt from Sonatina in G, op. 36 no. 2)')),
+  'bach-little-prelude-bwv934': again(rcm('L6', 'Bach, Little Prelude in C Minor, BWV 934')),
+  'bach-little-prelude-bwv941': again(rcm('L6', 'Bach, Little Prelude in E Minor, BWV 941')),
+  'bach-little-prelude-bwv927': again(rcm('L7', 'Bach, Little Prelude in F Major, BWV 927')),
+  'bach-little-prelude-bwv933': again(rcm('L7', 'Bach, Little Prelude in C Major, BWV 933')),
+  'bach-little-prelude-bwv935': again(rcm('L7', 'Bach, Little Prelude in D Minor, BWV 935')),
+  'bach-little-prelude-bwv942': again(rcm('L7', 'Bach, Little Prelude in A Minor, BWV 942')),
 };
 
 /** A library item's label: the checked one when it exists, else the record's hint level. */
