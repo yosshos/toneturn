@@ -120,18 +120,25 @@ describe('A — the start of a new exercise and of each hand comes from the play
     for (const r of rows) {
       if (r.code !== 'B-6' || !r.bpm) continue;
       const last = visits[visits.length - 1];
-      if (last && rows.indexOf(r) === rows.indexOf(last[last.length - 1]) + 1) last.push(r);
+      if (last && rows.indexOf(r) === rows.indexOf(last[last.length - 1]) + 1 && last[0].item === r.item) last.push(r);
       else visits.push([r]);
     }
     expect(visits.length).toBeGreaterThan(2);
+    // (owner 2026-12-13: the stage plays the owed hand, so a return may be the other hand's item: each hand's own tempo is
+    // where it comes back — compared with the last visit of the same item)
     for (let k = 1; k < visits.length; k++) {
-      const left = visits[k - 1][visits[k - 1].length - 1];
+      const prev = visits.slice(0, k).reverse().find((v) => v[0].item === visits[k][0].item);
+      if (!prev) continue;
+      const left = prev[prev.length - 1];
       const back = visits[k][0];
       const marks = MAELZEL.filter((m) => m < left.bpm! && m >= back.bpm!).length;
       expect(marks, `B-6 left at ♩${left.bpm}, back at ♩${back.bpm}`).toBeLessThanOrEqual(1);
     }
     // and over the session the speed stage climbs (before: ♩40 → ♩44 every round)
-    expect(visits[visits.length - 1][0].bpm!).toBeGreaterThan(visits[0][0].bpm! + 4);
+    // (each hand's item on its own: the item with the most visits)
+    const byItem = [...new Set(visits.map((v) => v[0].item))].map((it) => visits.filter((v) => v[0].item === it)).sort((a, b) => b.length - a.length)[0];
+    expect(byItem.length).toBeGreaterThan(1);
+    expect(byItem[byItem.length - 1][0].bpm!).toBeGreaterThan(byItem[0][0].bpm! + 4);
   });
 });
 

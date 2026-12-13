@@ -80,6 +80,8 @@ const SAME_COACH = THIN_TAKES + 1;
 const K_LIST = LIST_RAISE_AFTER + 1;
 const SAME_LIST = LIST_RAISE_AFTER;
 const PRINT = !!process.env.NOSTALL_PRINT;
+// owner 2026-12-13: a hand-split stage moves to the other hand's item (its own target): not the same goal moved
+const otherHand = (a: string, b: string): boolean => a !== b && a.replace(/:[RL]:/, ':H:') === b.replace(/:[RL]:/, ':H:');
 const TRACE = process.env.NOSTALL_TRACE ?? '';
 
 /** One take as the learner saw it. */
@@ -499,7 +501,7 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
       if (named.length && nx && !r.end && nx.shown !== null && !named.includes(nx.shown)) bad('I5', nx, `the line "${r.line}" after ${r.item} ♩${r.shown}, the next take ${nx.item} at ♩${nx.shown}`);
       // I1: the strip's target for the stage just played clean never rises before it is reached; stages passed never fall
       if (r.v === 'clean' && nx && nx.s === r.s) {
-        if (r.stage && nx.stage === r.stage && r.target !== undefined && nx.target !== undefined && nx.target > r.target + 1e-6 && r.nps < r.target - 1e-6) bad('I1', nx, `stage ${r.stage}: target ${r.target.toFixed(2)} → ${nx.target.toFixed(2)} nps after a clean take at ${r.nps.toFixed(2)}`);
+        if (r.stage && nx.stage === r.stage && !otherHand(r.item, nx.item) && r.target !== undefined && nx.target !== undefined && nx.target > r.target + 1e-6 && r.nps < r.target - 1e-6) bad('I1', nx, `stage ${r.stage}: target ${r.target.toFixed(2)} → ${nx.target.toFixed(2)} nps after a clean take at ${r.nps.toFixed(2)}`);
         // (the strip is the rung's title and its stage codes: thirds and triads both read B-1 … B-6, so a move from the thirds'
         // speed stage to the triads' first stages is a new strip, not stages lost — seen once the piano speeds moved, 2026-12-12)
         if (r.done !== undefined && nx.done !== undefined && nx.done < r.done && nx.strip === r.strip) bad('I1', nx, `stages passed ${r.done} → ${nx.done} after a clean take`);
@@ -549,7 +551,9 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
         if (vs.slice(1).every((v, k) => top(v) < top(vs[k]) - 1e-6)) bad('I2', vs[vs.length - 1][0], `${item}: ${vs.length} visits, all clean, tops ${tops} — falling`);
         // flat: never past the first visit's top — reported (TREADMILL), an owner question (items at their target: the
         // stretch is STRETCH_RUN takes a session), not a failure
-        else if (lastTop <= first + 1e-6 && Math.max(...vs.slice(1).map(top)) <= first + 1e-6) V.push({ inv: 'TREADMILL', mod, profile, s: vs[0][0].s, n: vs[vs.length - 1][0].n, msg: `${item}: ${vs.length} visits, all clean, tops ${tops}` });
+        // (owner 2026-12-13: an item at the stretch ceiling — 120 % of its own target, I24; that target, e.g. ♩80 eighths,
+        // may sit a little under the level's speed `tn`, hence 1.15 — has nowhere to climb: by design)
+        else if (lastTop <= first + 1e-6 && Math.max(...vs.slice(1).map(top)) <= first + 1e-6 && !(vs[0][0].tn !== undefined && first >= 1.15 * vs[0][0].tn)) V.push({ inv: 'TREADMILL', mod, profile, s: vs[0][0].s, n: vs[vs.length - 1][0].n, msg: `${item}: ${vs.length} visits, all clean, tops ${tops}` });
       }
       // rec 4 (owner 2026-12-10, flat items): a key clean at its target on two visits opens its next visit (its last take
       // before it clean) one step above the target — never back under it
