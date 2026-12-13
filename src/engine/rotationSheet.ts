@@ -166,7 +166,7 @@ export function buildRotationSheet(chart: string | ParsedChart, o: { tier: numbe
   const bars = p.bars;
   const choruses = o.choruses ?? (bars >= 16 ? 1 : Math.max(2, Math.ceil(8 / bars)));
   const spans = spansOfChart(p, meter, bars);
-  const h = insertSubs(harmonyOf(spans, tonic), o.tier, tonic, meter);
+  const h = insertSubs(harmonyOf(spans, tonic, meter), o.tier, tonic, meter);
   const plan = assignScales(h, o.tier, meter, bars, choruses, o.stats ?? {}, o.seed ?? 1);
   const symAt = (beat: number): string => {
     const b = beat % (bars * meter);
@@ -321,6 +321,9 @@ export const FN_NAME: Record<Fn, L> = {
   'V-sub': { en: 'a substitute V', he: 'דומיננטה מחליפה' },
   dim: { en: 'a passing dim', he: 'מוקטן עובר' },
   sus: { en: 'sus', he: 'אקורד מושהה' },
+  I7: { en: 'a dominant tonic (I7)', he: 'טוניקה דומיננטית' },
+  IV7: { en: 'a dominant IV (IV7)', he: 'רביעית דומיננטית' },
+  V7: { en: 'the blues V7', he: 'דומיננטה של בלוז' },
 };
 
 /** The skill map's line from the mode × function map: the weakest scale with colour notes still to cover, or null. */

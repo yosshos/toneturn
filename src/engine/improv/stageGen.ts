@@ -21,7 +21,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
 import { itemIdOf } from '../drills/generate';
 import { parseChart } from '../charts';
 import { STANDARD_CHANGES } from '../standards';
-import { assignScales, chordPcs, harmonyOf, insertSubs, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
+import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, insertSubs, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
 import { cardsFor, STAGES, STAGE_FAMILY, STD_TONIC, stageStepId, type ImprovStage, type StageFeel } from './stageLadder';
@@ -366,18 +366,20 @@ export function genImprovStage(s: DrillSpec): Drill {
   const harris = cards.includes('harris');
   // logical substitutions (given stages from Level 5, never on a Harris stage), then the scale per chord
   const tier = rotTierOf(st.level);
-  let h: HarmonySpan[] = harmonyOf(form.spans, key);
+  const formClass = classifyForm(form.spans, meter);
+  let h: HarmonySpan[] = harmonyOf(form.spans, key, meter);
   if (st.given && !harris && st.level >= 5 && st.form.kind !== 'std') h = insertSubs(h, tier, key, meter);
   const sounding = h.map((x) => ({ at: x.at, beats: x.beats, root: x.sub ? x.sub.root : x.root, iv: x.sub ? x.sub.iv : x.iv }));
   const plan = assignScales(h, harris ? 0 : tier, meter, form.bars, st.choruses, turnStats(harris ? 0 : tier, turn), (turn % 997) + 1);
-  const blues = /blues/i.test(st.name.en) || st.code === '2a' || st.code === 'v2' || st.code === '3a' || st.code === '4d';
-  const bluesPcs = [0, 3, 5, 6, 7, 10].map((x) => mod12(key + x));
+  // a blues form (classified from its chords, never its name): the blues scale's notes are in scale on the form's own
+  // I7, IV7 and V7 (a minor blues: its i and iv), not on its ii–Vs, secondary dominants or substitutions
+  const bluesPcs = [0, 3, 5, 6, 7, 10].map((x) => mod12(formClass.tonic + x));
   const scales = plan.map((p) => {
     const root = p.span.sub ? p.span.sub.root : p.span.root;
     const cts = chordPcs(p.span);
     // a Harris stage: the chord's own tones plus the steps between them (no mode named); else the rotated scale
     const mode: ModeId = p.mode;
-    const pcs = [...new Set([...cts, ...scalePcs(mode, root), ...(blues ? bluesPcs : [])])];
+    const pcs = [...new Set([...cts, ...scalePcs(mode, root), ...(bluesSpan(p.span, formClass) ? bluesPcs : [])])];
     return { at: p.span.at, beats: p.span.beats, root, pcs, cts, sym: chordSym(root, p.span.sub ? p.span.sub.iv : p.span.iv, home), mode: harris ? '' : mode };
   });
   // the whole take: choruses × the form

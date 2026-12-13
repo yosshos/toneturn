@@ -27,9 +27,11 @@ export type Quality = 'maj' | 'm7' | 'mtonic' | 'hd7' | 'dom' | 'dim7' | 'sus';
  * The chord functions the menus are keyed by. `i` = tonic minor m6 (or a plain minor triad), `iM7` = tonic mMaj7,
  * `i7` = a tonic minor played as m7 (Dorian); `iv` = the borrowed minor iv (m6), `iv7` = a minor iv m7 (the backdoor's iv, the iv of a minor key);
  * `V-sec` = a dominant resolving a fifth down to another dominant (D7 → G7); `V-sub` = a non-resolving dominant
- * brought in by a sub (the tritone sub, the backdoor ♭VII7).
+ * brought in by a sub (the tritone sub, the backdoor ♭VII7). `I7` / `IV7` / `V7` = the blues' own dominants (tonic,
+ * subdominant and dominant colour, classifyForm), `I7` also a held dominant of a modal vamp (Mixolydian) and `IV7` the
+ * dorian vamp's IV7.
  */
-export type Fn = 'I' | 'IV' | 'ii' | 'iii' | 'vi' | 'i' | 'iM7' | 'i7' | 'iv' | 'iv7' | 'iiø' | 'V-maj' | 'V-min' | 'V-sec' | 'V-free' | 'V-sub' | 'dim' | 'sus';
+export type Fn = 'I' | 'IV' | 'ii' | 'iii' | 'vi' | 'i' | 'iM7' | 'i7' | 'iv' | 'iv7' | 'iiø' | 'V-maj' | 'V-min' | 'V-sec' | 'V-free' | 'V-sub' | 'dim' | 'sus' | 'I7' | 'IV7' | 'V7';
 
 export interface HarmonySpan extends ChordSpan {
   q: Quality;
@@ -59,6 +61,15 @@ export function qualityOf(iv: number[]): Quality {
 }
 
 const sameChord = (a: ChordSpan, b: ChordSpan) => a.root === b.root && a.iv.length === b.iv.length && a.iv.every((x, k) => x === b.iv[k]);
+
+/** The previous span with a different chord; the form wraps. */
+function prevOther(spans: ChordSpan[], i: number): ChordSpan | undefined {
+  for (let k = 1; k < spans.length; k++) {
+    const p = spans[(((i - k) % spans.length) + spans.length) % spans.length];
+    if (!sameChord(p, spans[i])) return p;
+  }
+  return undefined;
+}
 
 /** The next span with a different chord (a chord held over several spans looks past itself); the form wraps. */
 function nextOther(spans: ChordSpan[], i: number): ChordSpan | undefined {
@@ -171,6 +182,90 @@ export function keyAreas(chords: { root: number; iv: number[] }[]): (KeyCentre |
 }
 
 /**
+ * The harmonic class of one chorus (REVIEW-IMPROV-LADDER B7, AUDIT-IMPROV-FINAL item 2), read from the chords alone
+ * (a chart's name is never the rule):
+ *   - `blues`: the 12-bar form with a dominant IV7 (Levine, The Jazz Theory Book ch. 10; Aebersold Vol. 2): bar 1 on
+ *     the tonic with a major 3rd (I7, or the Imaj7 of a Bird blues), bar 5 the dominant IV7, bar 7 back on I (or its
+ *     iii, Bird blues), a V7 in bar 9 or 10, bar 11 on I (or iii). The I7 and IV7 are tonic and subdominant colour,
+ *     never non-resolving dominants;
+ *   - `minor-blues`: the same 12 bars on minor chords: i (bar 1), iv (bar 5), i (bar 7), V7 or ♭VI7 in bar 9 or 10,
+ *     i (bar 11);
+ *   - `modal`: a vamp — every chord held 4 bars or more (So What, Maiden Voyage, a one-chord vamp), or two seventh
+ *     chords of one parent scale alternating with no cadence between them (the dorian i7–IV7 vamp: D dorian holds
+ *     G7's notes; Cmaj7–Dm7);
+ *   - `functional`: a chart with a cadence (keyAreas), a ii–V or a dominant falling a fifth;
+ *   - `other`: none of these (triad charts, pop loops): the chords are read one by one as before.
+ * `tonic`: the blues' bar-1 root, the vamp's first chord; else the first chord's root.
+ */
+export type FormClass = 'blues' | 'minor-blues' | 'modal' | 'functional' | 'other';
+export function classifyForm(spans: ChordSpan[], meter = 4): { kind: FormClass; tonic: number } {
+  if (!spans.length) return { kind: 'other', tonic: 0 };
+  const tonic = spans[0].root;
+  const end = spans.reduce((a, s) => Math.max(a, s.at + s.beats), 0);
+  const bars = Math.round(end / meter);
+  const at = (bar: number) => spans.find((s) => s.at <= bar * meter + 1e-6 && s.at + s.beats > bar * meter + 1e-6);
+  const Q = (s: ChordSpan | undefined) => (s ? qualityOf(s.iv) : undefined);
+  const MAJ3: Quality[] = ['dom', 'maj'], MIN: Quality[] = ['m7', 'mtonic'];
+  const is = (bar: number, rel: number, qs: Quality[]) => {
+    const s = at(bar);
+    return !!s && s.root === mod(tonic + rel) && qs.includes(Q(s)!);
+  };
+  /** A dominant on `rel` sounding anywhere in bars 9–10 (indexes 8–9). */
+  const domIn910 = (rel: number) => spans.some((s) => s.at < 10 * meter - 1e-6 && s.at + s.beats > 8 * meter + 1e-6 && s.root === mod(tonic + rel) && Q(s) === 'dom');
+  if (bars === 12 && Math.abs(end - 12 * meter) < 1e-6) {
+    if (is(0, 0, MAJ3) && is(4, 5, ['dom']) && (is(6, 0, MAJ3) || is(6, 4, ['m7'])) && domIn910(7) && (is(10, 0, MAJ3) || is(10, 4, ['m7']))) return { kind: 'blues', tonic };
+    if (is(0, 0, MIN) && is(4, 5, MIN) && is(6, 0, MIN) && (domIn910(7) || domIn910(8)) && is(10, 0, MIN)) return { kind: 'minor-blues', tonic };
+  }
+  // the chord events (a chord held over several spans is one event; the form wraps, so a last event equal to the
+  // first joins it)
+  const ev: { c: ChordSpan; beats: number }[] = [];
+  for (const s of spans) {
+    const last = ev[ev.length - 1];
+    if (last && sameChord(last.c, s)) last.beats += s.beats;
+    else ev.push({ c: s, beats: s.beats });
+  }
+  if (ev.length > 1 && sameChord(ev[0].c, ev[ev.length - 1].c)) ev[0].beats += ev.pop()!.beats;
+  if (ev.every((e) => e.beats >= 4 * meter - 1e-6)) return { kind: 'modal', tonic };
+  const distinct = ev.filter((e, k) => ev.findIndex((x) => sameChord(x.c, e.c)) === k).map((e) => e.c);
+  const cadences = keyAreas(spans).some(Boolean);
+  // two seventh chords that are one mode: each chord's own scale (m7 Dorian, 7 Mixolydian, maj7 Ionian) has the same
+  // notes (D dorian = G mixolydian; C ionian = D dorian), so the vamp never leaves its parent scale. Cmaj7–Fmaj7 is
+  // not one (F ionian has B♭): it stays a I–IV.
+  const own = (c: ChordSpan) => {
+    const q = qualityOf(c.iv);
+    const m: ModeId | null = q === 'm7' ? 'dorian' : q === 'dom' ? 'mixolydian' : q === 'maj' ? 'ionian' : null;
+    return m ? scalePcs(m, c.root).sort((a, b) => a - b).join() : null;
+  };
+  if (distinct.length === 2 && !cadences && distinct.every((c) => c.iv.length >= 4) && own(distinct[0]) !== null && own(distinct[0]) === own(distinct[1])) return { kind: 'modal', tonic };
+  // a ii–V, or a dominant falling a fifth (a chain of secondary dominants: the rhythm-changes bridge)
+  const iiV = spans.some((s, i) => {
+    const n = nextOther(spans, i);
+    return !!n && mod(n.root - s.root) === 5 && ((['m7', 'hd7'].includes(Q(s)!) && Q(n) === 'dom') || Q(s) === 'dom');
+  });
+  return { kind: cadences || iiV ? 'functional' : 'other', tonic };
+}
+
+/**
+ * A chord of a modal vamp is its own centre (a held chord is a mode, not a degree of a key): a minor 7th is Dorian
+ * (i7), a dominant Mixolydian (I7) — the IV7 of a dorian vamp when it sits a 4th above the vamp's first chord — a
+ * major chord a I (its written ♯11 still asks for Lydian), the rest by quality.
+ */
+function modalSpan(s: ChordSpan, centre: number): HarmonySpan {
+  const q = qualityOf(s.iv);
+  const fn: Fn = q === 'm7' ? 'i7' : q === 'dom' ? (s.root === mod(centre + 5) ? 'IV7' : 'I7') : q === 'mtonic' ? (has(s.iv, 11) ? 'iM7' : 'i') : q === 'hd7' ? 'iiø' : q === 'dim7' ? 'dim' : q === 'sus' ? 'sus' : 'I';
+  return { ...s, q, fn, key: { tonic: s.root, minor: q === 'm7' || q === 'mtonic' || q === 'hd7' } };
+}
+
+/** The spans of a blues that take the blues scale's notes as in-scale (the key's ♭3 and ♭5): the form's own I7, IV7
+ *  and V7 (a minor blues: its i and iv), never a ii–V or a secondary dominant inside the form, never a substitution. */
+export function bluesSpan(s: HarmonySpan, form: { kind: FormClass; tonic: number }): boolean {
+  if (s.sub) return false;
+  if (form.kind === 'blues') return s.fn === 'I7' || s.fn === 'IV7' || s.fn === 'V7';
+  if (form.kind === 'minor-blues') return (s.root === form.tonic || s.root === mod(form.tonic + 5)) && (s.q === 'm7' || s.q === 'mtonic');
+  return false;
+}
+
+/**
  * The function of each chord from its neighbours and its local key (SPEC-RBI-ROTATION §1; keyAreas). A dominant is
  * filtered by the quality of the chord it resolves to a fifth down: a major target → V-maj, a minor or
  * half-diminished one → V-min, another dominant (a secondary dominant, D7 → G7) → V-sec; any other dominant is
@@ -181,11 +276,18 @@ export function keyAreas(chords: { root: number; iv: number[] }[]): (KeyCentre |
  * quality (m6 → i, mMaj7 → iM7); a minor 6th on the 4th degree is the borrowed iv. A major chord on the local 4th
  * degree, or on the ♭6 of a minor key (Levine: ♭VImaj7 → Lydian), is a IV; else a I. `tonic` is the fallback
  * key when the chart has no cadence at all (minor when the chord on it is minor).
+ * The chart's class comes first (classifyForm, from the chords; `meter` lays out its bars): a modal vamp's chords are
+ * each their own centre (modalSpan); in a blues the form's own I7, IV7 and V7 (outside a ii–V) are I7 / IV7 / V7 and a
+ * dominant falling a fifth into the blues I7 is a V→I; a blues has its bar-1 tonic as the fallback key.
  */
-export function harmonyOf(spans: ChordSpan[], tonic: number): HarmonySpan[] {
+export function harmonyOf(spans: ChordSpan[], tonic: number, meter = 4): HarmonySpan[] {
+  const form = classifyForm(spans, meter);
+  if (form.kind === 'modal') return spans.map((s) => modalSpan(s, form.tonic));
+  const blues = form.kind === 'blues' || form.kind === 'minor-blues';
   const areas = keyAreas(spans);
   const onTonic = spans.find((s) => s.root === mod(tonic));
-  const fallback: KeyCentre = { tonic: mod(tonic), minor: !!onTonic && ['m7', 'mtonic'].includes(qualityOf(onTonic.iv)) };
+  // a blues has its own tonic (bar 1) whatever the caller passed; elsewhere the chart's tonic is the fallback key
+  const fallback: KeyCentre = blues ? { tonic: form.tonic, minor: form.kind === 'minor-blues' } : { tonic: mod(tonic), minor: !!onTonic && ['m7', 'mtonic'].includes(qualityOf(onTonic.iv)) };
   return spans.map((s, i) => {
     const q = qualityOf(s.iv);
     const next = nextOther(spans, i);
@@ -195,7 +297,13 @@ export function harmonyOf(spans: ChordSpan[], tonic: number): HarmonySpan[] {
     const toNext = next ? mod(next.root - s.root) : -1;
     let fn: Fn;
     if (q === 'dom') {
-      if (toNext === 5) fn = nq === 'm7' || nq === 'mtonic' || nq === 'hd7' ? 'V-min' : nq === 'dom' || nq === 'sus' ? 'V-sec' : nq === 'maj' ? 'V-maj' : 'V-free';
+      const prev = prevOther(spans, i);
+      const inIIV = !!prev && ['m7', 'hd7'].includes(qualityOf(prev.iv)) && mod(s.root - prev.root) === 5;
+      const rel = mod(s.root - form.tonic);
+      if (form.kind === 'blues' && !inIIV && (rel === 0 || rel === 5 || rel === 7)) fn = rel === 0 ? 'I7' : rel === 5 ? 'IV7' : 'V7';
+      // a blues: a dominant falling a fifth into the blues I7 resolves to the tonic (V → I), not to "another dominant"
+      else if (form.kind === 'blues' && toNext === 5 && next!.root === form.tonic && (nq === 'dom' || nq === 'maj')) fn = 'V-maj';
+      else if (toNext === 5) fn = nq === 'm7' || nq === 'mtonic' || nq === 'hd7' ? 'V-min' : nq === 'dom' || nq === 'sus' ? 'V-sec' : nq === 'maj' ? 'V-maj' : 'V-free';
       else fn = 'V-free';
     } else if (q === 'm7') {
       if (toNext === 5 && nq === 'dom') fn = 'ii';
@@ -247,6 +355,13 @@ export const MENUS: Record<Fn, MenuEntry[]> = {
   dim: [{ mode: 'whole-half', min: 0 }],
   // (the pentatonic on the ♭7 has Mixolydian's notes: no colour notes, so it is not a rotation choice)
   sus: [{ mode: 'mixolydian', min: 0 }],
+  // the blues' I7, IV7 and V7 (research §1.5: Mixolydian "IV7 and I7 in blues", Aebersold's dominant order: then the
+  // bebop dominant); never Lydian dominant: they are tonic and subdominant colour, not non-resolving dominants. A
+  // modal vamp's held dominant and the dorian vamp's IV7 take the same menu. (The blues scale's notes are allowed on
+  // a blues form's own chords by the stage, bluesSpan.)
+  I7: [{ mode: 'mixolydian', min: 0 }, { mode: 'bebop-dominant', min: 1 }],
+  IV7: [{ mode: 'mixolydian', min: 0 }, { mode: 'bebop-dominant', min: 1 }],
+  V7: [{ mode: 'mixolydian', min: 0 }, { mode: 'bebop-dominant', min: 1 }],
 };
 
 /**
