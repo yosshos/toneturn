@@ -5,6 +5,7 @@
 // (early), purple on the right (late), longer the further off. Drawn as plain SVG over the engraved music (no redraw).
 
 import { softTick, tickLen, type NoteMark } from '../engine/noteMarks';
+import { ghostLayout } from '../engine/notation/signPlace';
 import '../measure.css';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -70,10 +71,11 @@ export function drawMarks(svg: SVGSVGElement | null, spots: MarkSpot[], kind: 's
       // the note played instead: a red head at its own pitch, just after the written one (on the same line — an
       // enharmonic neighbour such as F♯ for F — with its accidental in front, a little further on)
       if (s.mark === 'wrong' && s.ghostY !== undefined) {
+        // (the geometry is shared with NoteStaff, which keeps this much room after the item: engine/notation/signPlace)
         const same = Math.abs(s.ghostY - s.y) <= 1;
-        const gx = s.x + rx * (same ? 3.2 : 2.3);
-        if (same && s.ghostAcc) {
-          const t = el('text', { x: gx - rx * 1.6, y: s.ghostY + ry * 0.9, 'text-anchor': 'middle' }, 'mk-ghost-acc');
+        const { gx, accX } = ghostLayout(s.x, rx, same, !!s.ghostAcc);
+        if (accX !== null && s.ghostAcc) {
+          const t = el('text', { x: accX, y: s.ghostY + ry * 0.9, 'text-anchor': 'middle' }, 'mk-ghost-acc');
           t.textContent = s.ghostAcc;
           one.appendChild(t);
         }

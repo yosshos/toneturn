@@ -1,11 +1,13 @@
 // A content string whose Latin runs are wrapped in Unicode isolates (FSI … PDI, generate.ts isoLatin) rendered with
 // each isolated run as a <bdi dir="ltr"> element: the same isolation, and the screens' "no Latin outside <bdi>" check
 // can see it.
-import { isoTitle } from '../engine/drills/isoLatin';
+import { isoKeyNames, isoTitle } from '../engine/drills/isoLatin';
 
 const RUN = /⁨([^⁩]*)⁩/g;
 
-export function BidiText({ text }: { text: string }) {
+export function BidiText({ text: raw }: { text: string }) {
+  // a key name with its sign ("G♭") in a Hebrew text is one LTR run wherever it comes from (isoKeyNames)
+  const text = isoKeyNames(raw);
   if (!text.includes('⁨')) return <>{text}</>;
   const out: React.ReactNode[] = [];
   let at = 0;

@@ -2344,17 +2344,21 @@ button.chip.on {
 @keyframes score-rep-pulse { from { box-shadow: 0 0 0 0 rgba(91, 26, 143, 0.5); } to { box-shadow: 0 0 0 5px rgba(91, 26, 143, 0); } }
 @media (prefers-reduced-motion: reduce) { .score-rep.soon { animation: none; } }
 .score-cursor { position: absolute; width: 3px; margin-left: -1px; background: #ff3b6b; border-radius: 2px; pointer-events: none; transition: left 0.12s linear; }
-/* the take's marks (owner 2026-12-04): painted on the drawn notes, no redraw of the score per note played; live marks win */
-.score-view [data-mark='ok'] path { fill: #0b7a6d; stroke: #0b7a6d; }
-.score-view [data-mark='early'] path { fill: #c25a12; stroke: #c25a12; }
-.score-view [data-mark='late'] path { fill: #6d28d9; stroke: #6d28d9; }
-.score-view [data-mark='wrong'] path, .score-view [data-mark='missed'] path { fill: #d6337a; stroke: #d6337a; }
-.score-view [data-mark='extra'] path { fill: #1e1033; stroke: #1e1033; }
+/* the take's marks (owner 2026-12-04): painted on the drawn notes, no redraw of the score per note played; live marks win.
+   Notation polish 2026-12-13: the mark colours the notehead only — stems, flags, ledger lines, accidentals and signs stay
+   ink, as on the drills' staff. A chord's stem is shared by heads with different marks, and a beamed note's stem is drawn
+   by its beam: one rule (every stem black) reads the same everywhere. A one-head note carries the mark on its group, a
+   chord's head on the head itself. */
+.score-view [data-mark='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='ok'] > path:first-of-type { fill: #0b7a6d; stroke: #0b7a6d; }
+.score-view [data-mark='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='early'] > path:first-of-type { fill: #c25a12; stroke: #c25a12; }
+.score-view [data-mark='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='late'] > path:first-of-type { fill: #6d28d9; stroke: #6d28d9; }
+.score-view [data-mark='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='wrong'] > path:first-of-type, .score-view [data-mark='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='missed'] > path:first-of-type { fill: #d6337a; stroke: #d6337a; }
+.score-view [data-mark='extra'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='extra'] > path:first-of-type { fill: #1e1033; stroke: #1e1033; }
 /* live marks while the take runs (owner 2026-12-03): painted on the drawn notes, the same colours as after the take */
-.score-view [data-live='ok'] path { fill: #0b7a6d; stroke: #0b7a6d; }
-.score-view [data-live='early'] path { fill: #c25a12; stroke: #c25a12; }
-.score-view [data-live='late'] path { fill: #6d28d9; stroke: #6d28d9; }
-.score-view [data-live='wrong'] path, .score-view [data-live='missed'] path { fill: #d6337a; stroke: #d6337a; }
+.score-view [data-live='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='ok'] > path:first-of-type { fill: #0b7a6d; stroke: #0b7a6d; }
+.score-view [data-live='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='early'] > path:first-of-type { fill: #c25a12; stroke: #c25a12; }
+.score-view [data-live='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='late'] > path:first-of-type { fill: #6d28d9; stroke: #6d28d9; }
+.score-view [data-live='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='wrong'] > path:first-of-type, .score-view [data-live='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='missed'] > path:first-of-type { fill: #d6337a; stroke: #d6337a; }
 /* the note played instead of the written one (owner 2026-12-03, as in Piano Marvel) */
 .score-view .score-played { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 /* SPEC-SUNG-TIME §4.6: the sung line and the window bars sit under the notes; ear items hide the notes while singing */

@@ -14,7 +14,13 @@ export interface ScoreGeometry {
   height: number;
   /** Per drawn note (Piece.notes index): its head's x, its staff's top line y and line gap (SVG units), and the clef. */
   heads?: Map<number, { x: number; top: number; sp: number; bass: boolean }>;
+  /** Per system: the highest ink of its ornament signs where it reaches above the system's top (y0) — the follow scroll
+   *  keeps it in view (notation polish 2026-12-13). */
+  sysTop?: number[];
 }
+
+/** Where the follow scroll puts a system (SVG units): its top, or higher where a sign reaches over it. */
+export const sysScrollTop = (geo: ScoreGeometry, sys: number, y0: number): number => Math.min(y0, geo.sysTop?.[sys] ?? y0);
 
 export interface CursorPlace {
   /** Percent of the drawing's width / height. */

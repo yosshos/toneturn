@@ -21,6 +21,7 @@ import type { PlayedNote, TakeMetrics } from '../../engine/drills/types';
 import type { LiveTake } from '../../engine/drills/liveGrade';
 import type { NoteMark } from '../../engine/noteMarks';
 import { WaitJudge } from '../WaitMode';
+import { BidiText } from '../BidiText';
 
 const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
 const lang = (q.get('lang') === 'en' ? 'en' : 'he') as 'he' | 'en';
@@ -102,7 +103,7 @@ function TakePart() {
   const [t] = useState(() => takeItem(q.get('kind') ?? 'hl-3t', Number(q.get('key') ?? 6), q.get('wrong') === '1'));
   return (
     <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
-      <h2 style={{ margin: 0, fontSize: 17 }}>{t.drill.title[lang]} · {part === 'live' ? (lang === 'he' ? 'בזמן הנגינה' : 'live') : lang === 'he' ? 'אחרי הנגינה' : 'review'}</h2>
+      <h2 style={{ margin: 0, fontSize: 17 }}><BidiText text={t.drill.title[lang]} /> · {part === 'live' ? (lang === 'he' ? 'בזמן הנגינה' : 'live') : lang === 'he' ? 'אחרי הנגינה' : 'review'}</h2>
       {part === 'live' ? <DrillStaff drill={t.drill} lang={lang} live={t.live} /> : <DrillStaff drill={t.drill} lang={lang} result={t.result} />}
     </div>
   );
