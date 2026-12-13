@@ -113,3 +113,28 @@
 .pc-prog > i { position: absolute; top: 0; bottom: 0; }
 .pc-prog-fill { left: 0; background: color-mix(in srgb, var(--c2-acc, #6250d6) 35%, var(--card, #fff)); }
 .pc-prog-now { min-width: 6px; border-radius: 3px; background: var(--c2-acc, #6250d6); }
+/* owner 2026-12-13: on-demand Listen in the piece coach (ui/PieceListen.tsx) — one small row in the app's chrome size */
+.pl-row { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 2px; }
+.pl-row .pl-go { flex: none; }
+.pl-opts { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--line, rgba(30, 16, 51, 0.14)); border-radius: 15px; background: none; color: var(--ink-soft); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.pl-opts:disabled { opacity: 0.5; cursor: default; }
+.pl-sum { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pl-note { margin: 0 0 4px; font-size: 0.8125rem; }
+.pl-h { margin: 12px 0 6px; font-size: 0.8125rem; font-weight: 500; color: var(--ink-soft); }
+.pl-h:first-child { margin-top: 0; }
+.pl-bars { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
+.pl-bar { position: relative; height: 36px; border: 1px solid var(--line, rgba(30, 16, 51, 0.14)); border-radius: 8px; background: var(--card, #fff); color: inherit; font: inherit; font-size: 0.875rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.pl-bar.task { border-color: var(--c2-acc, #6250d6); }
+.pl-bar.on { background: color-mix(in srgb, var(--c2-acc, #6250d6) 16%, var(--card, #fff)); color: var(--ink, #1e1033); font-weight: 600; }
+.pl-bar.rep { border-style: dashed; }
+.pl-key.rep { border: 1px dashed var(--ink-soft, #6b6380); }
+.pl-heard, .pl-key.heard { position: absolute; top: 4px; inset-inline-end: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft, #6b6380); }
+.pl-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.pl-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 8px 0 0; font-size: 0.75rem; }
+.pl-leg { display: inline-flex; align-items: center; gap: 6px; }
+.pl-key { position: relative; display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 4px; }
+.pl-key.task { border: 1px solid var(--c2-acc, #6250d6); }
+.pl-key.heard { position: static; width: 6px; height: 6px; margin-inline-start: 8px; }
+.pl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; margin: 0 0 4px; }
+.pl-line > .pc-own { margin: 0; }
+.pl-line > .pl-row { margin: 0; flex: 1 1 auto; justify-content: flex-end; }

@@ -91,6 +91,11 @@ export interface FlowState {
   /** §3.1 forfeit per passage (2026-12-10): bar ranges listened to between takes before their first read-through — a
    *  read-through touching one of them is no Sight-reading attempt (the take screen's Listen). */
   heardBars?: [number, number][];
+  /** Owner 2026-12-13 (on-demand Listen, piece/listen.ts): every bar range listened to — the map's "heard" mark. Never
+   *  read by the stages, the ladder, the pass rule or the learned rule (listening never moves piece progress). */
+  listened?: [number, number][];
+  /** The one-time line "You listened to bars …, so playing them now counts as practice" was shown for this piece. */
+  listenNote?: true;
 }
 
 export type FlowEvent =

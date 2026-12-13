@@ -185,7 +185,7 @@ describe('wiring (Pieces.tsx)', () => {
   const p = readFileSync('src/ui/Pieces.tsx', 'utf8');
   it('the take line goes through BetweenTakes, the take holds while paused and is not mounted', () => {
     expect(p).toMatch(/between\.current\?\.after\(\[\.\.\.parts/);
-    expect(p).toMatch(/hold=\{waiting \|\| talking \|\| paused \|\| restHolds\(rest\)\}/);
+    expect(p).toMatch(/hold=\{waiting \|\| talking \|\| paused \|\| listening \|\| restHolds\(rest\)\}/); // (2026-12-13: and while Listen plays)
     expect(p).toMatch(/\{paused \? \(/);
     expect(p).toMatch(/data-piece-pause/);
     expect(p).toMatch(/data-piece-resume/);
