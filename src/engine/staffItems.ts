@@ -492,6 +492,20 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
 export const longerThan8Bars = (d: Pick<Drill, 'notes' | 'meter'>): boolean => d.notes.some((n) => n.beat >= (d.meter || 4) * 8 - 1e-6);
 
 /**
+ * The written notes one drawn item stands for (its heads), as lineItems draws them — so each head is marked with its own
+ * note. Two voices: a chord (chordId), or the notes of one voice starting together with one length. One voice: every
+ * note of the hand starting at the item's onset, a chord's and loose ones alike (lineItems draws them as one head group:
+ * a graced note over a chord, a held note beside a short one). Owner 2026-12-13: a gospel grace into a chord's middle
+ * marked only one head of the chord.
+ */
+export function itemGroup(n: ExpNote, ns: readonly ExpNote[]): ExpNote[] {
+  const two = ns.some((x) => x.staffVoice === 2);
+  if (!two) return ns.filter((x) => x === n || (n.chordId !== undefined && x.chordId === n.chordId) || (x.hand === n.hand && Math.abs(x.beat - n.beat) < 1e-6));
+  if (n.chordId !== undefined) return ns.filter((x) => x.chordId === n.chordId);
+  return ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && (x.staffVoice ?? 1) === (n.staffVoice ?? 1) && Math.abs(x.beat - n.beat) < 1e-6 && Math.abs(x.dur - n.dur) < 1e-6));
+}
+
+/**
  * FIXES-FROM-PRACTICE 12 (owner 2026-12-02): a hand whose notes overlap — a note held while others of the same hand start
  * under it (a held finger, a held bass, a sustained top) — is two voices on its staff: the held notes one voice, the rest
  * the other (the higher group stems up). Written as one voice, each held head took a column of its own and the bar ran
