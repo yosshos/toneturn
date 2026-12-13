@@ -57,7 +57,18 @@ const subBdi = (sub: string, full = false) => (
     {full ? subChipName(sub) : subShortName(sub)}
   </bdi>
 );
-const keyList = (ks: readonly KeyRef[]) => <bdi dir="ltr">{ks.map((k) => keyLabel(k)).join(', ')}</bdi>;
+/** Keys as a list: each key its own isolate, the separators outside (Hebrew: "A, B ו־C"). */
+const keyList = (ks: readonly KeyRef[], lang: Lang = 'en') => joinList(ks.map((k) => <bdi dir="ltr" key={keyLabel(k)}>{keyLabel(k)}</bdi>), lang);
+/** A list read in the line's own language (owner review 2026-12-13, bidi): every English name or key is its own
+ *  isolate; the commas and the Hebrew "ו־" sit between the isolates, never inside one. */
+function joinList(items: readonly ReactNode[], lang: Lang): ReactNode {
+  return items.map((x, i) => (
+    <Fragment key={i}>
+      {i > 0 && (i === items.length - 1 ? (lang === 'he' ? ' ו־' : items.length > 2 ? ', and ' : ' and ') : ', ')}
+      {x}
+    </Fragment>
+  ));
+}
 
 // ------------------------------------------------------------------------------------------------ the marks
 
@@ -122,7 +133,7 @@ export function LevelLine({ tiles, level, minor, lang }: { tiles: readonly GridT
 }
 
 /** "Left for Level 4: scales in F♯, A♭; one take in E♭" and "Already done for Level 5: E major" (§4.5–§4.6). */
-function LeftBox({ row, lang }: { row: AreaRow | undefined; lang: Lang }) {
+export function LeftBox({ row, lang }: { row: AreaRow | undefined; lang: Lang }) {
   const k = row?.keys;
   if (!k) return null;
   const subs = k.left.subs.slice(0, 3);
@@ -140,18 +151,24 @@ function LeftBox({ row, lang }: { row: AreaRow | undefined; lang: Lang }) {
           {subs.map((s, i) => (
             <Fragment key={s.sub}>
               {i > 0 && '; '}
-              {s.left.length > 0 && <>{subBdi(s.sub)} {T(lang, 'in ', 'ב־')}{keyList(s.left)}</>}
+              {s.left.length > 0 && <>{subBdi(s.sub)} {T(lang, 'in ', 'ב־')}{keyList(s.left, lang)}</>}
               {s.left.length > 0 && s.fading.length > 0 && '; '}
-              {s.fading.length > 0 && <>{T(lang, 'one take in ', 'ניסיון אחד ב־')}{keyList(s.fading)}{!s.left.length && <> ({subBdi(s.sub)})</>}</>}
+              {s.fading.length > 0 && (
+                <>
+                  {T(lang, 'one take in ', 'ניסיון אחד ב־')}
+                  {keyList(s.fading, lang)}
+                  {!s.left.length && (lang === 'he' ? <> של {subBdi(s.sub)}</> : <> ({subBdi(s.sub)})</>)}
+                </>
+              )}
             </Fragment>
           ))}
         </p>
       )}
       {doneKeys.length > 0 && (
         <p>
-          <b>{T(lang, <>Already done for {N}:</>, <>כבר עשית ל{N}:</>)}</b> {majors.length > 0 && <><bdi dir="ltr">{majors.map((x) => keyLabel(x)).join(', ')}</bdi> {T(lang, 'major', 'מז׳ור')}</>}
-          {majors.length > 0 && minors.length > 0 && ', '}
-          {minors.length > 0 && <><bdi dir="ltr">{minors.map((x) => keyLabel(x).replace(/m$/, '')).join(', ')}</bdi> {T(lang, 'minor', 'מינור')}</>}
+          <b>{T(lang, <>Already done for {N}:</>, <>כבר עשית ל{N}:</>)}</b> {majors.length > 0 && <>{keyList(majors, lang)} {T(lang, 'major', 'מז׳ור')}</>}
+          {majors.length > 0 && minors.length > 0 && T(lang, ', ', '; ')}
+          {minors.length > 0 && <>{keyList(minors.map((x) => ({ ...x, minor: false })), lang)} {T(lang, 'minor', 'מינור')}</>}
         </p>
       )}
     </div>
@@ -238,17 +255,8 @@ export function EntryStatusLine({ st, lang }: { st: EntryStatus; lang: Lang }) {
   const L = <LevelName n={st.level} lang={lang} />;
   const names = (xs: readonly string[]) => {
     const shown = xs.slice(0, 2);
-    return (
-      <>
-        {shown.map((s, i) => (
-          <Fragment key={s}>
-            {i > 0 && ', '}
-            {subBdi(s)}
-          </Fragment>
-        ))}
-        {xs.length > shown.length && <bdi dir="ltr"> +{xs.length - shown.length}</bdi>}
-      </>
-    );
+    const more = xs.length - shown.length;
+    return joinList([...shown.map((s) => subBdi(s)), ...(more > 0 ? [T(lang, `${more} more`, `עוד ${more}`)] : [])], lang);
   };
   const parts: ReactNode[] = [];
   if (st.passed.length) parts.push(<>{names(st.passed)} {T(lang, 'passed', 'עבר')}</>);

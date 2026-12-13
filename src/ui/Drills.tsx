@@ -1210,7 +1210,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       pView={pView}
       onPView={setPView}
       keyGrid={
-        keyIdx ? (general: React.ReactNode) => <KeyGrid matrix={keyMatrixSum} today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
+        keyIdx ? (general: React.ReactNode) => <KeyGrid today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
           const mi = matrixInst(ds.instrument);
           const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead }) : null;
           setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: keySession(keyIdx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0), i: 0, from: { k: 'hub' } });
@@ -3559,6 +3559,24 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       // what the key means for the learner's level; Start under it
       const kEntry = !!cs.ks && !!coach.keyRound;
       const kRef = { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) };
+      // the dynamics lens applies to the session's takes from the first, so it is picked here (on the key entry: one
+      // compact row above Start, mockup p4 has nothing else between the round and Start)
+      const lensRow = (
+        <div className={`chips coach-order${kEntry ? ' bk-lens' : ''}`} role="radiogroup" aria-label={he ? 'עדשת דינמיקה' : 'Dynamics lens'}>
+          {LENSES.map((l) => (
+            <button key={l} type="button" role="radio" aria-checked={cLens === l} className={`chip ${cLens === l ? 'on' : ''}`} onClick={() => setCLens(l)} data-coach-lens={l} title={LENS_NAME[l][lang]}>
+              {LENS_SHORT[l][lang]}
+            </button>
+          ))}
+        </div>
+      );
+      const probeRow =
+        !saved0 && (coachRef.current?.probe || noProbe) ? (
+          <label className="check coach-probe" data-coach-probe={noProbe ? 'off' : 'on'}>
+            <input type="checkbox" checked={!noProbe} onChange={(e) => setNoProbe(!e.target.checked)} />
+            <span>{he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'}</span>
+          </label>
+        ) : null;
       return (
         <section className={`coach-intro${kEntry ? ' bk-intro' : ''}`} data-coach-intro="1" data-coach-key-entry={kEntry ? '1' : undefined} data-coach-resume={saved0 ? '1' : undefined} data-coach-at={atTx}>
           {kEntry ? (
@@ -3585,6 +3603,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
                       {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
                     </p>
                   )}
+                  {probeRow}
+                  {lensRow}
                   {startBtn}
                   {freshBtn}
                 </>
@@ -3617,7 +3637,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           )}
           {/* Owner 2026-12-05: Start sits right under the brief (focused: Enter / Space / a note starts); the options below */}
           {/* owner 2026-12-12: the bar to the next level (By topic: this sub-area's area; By key: the course) */}
-          {!autoEnd && <DrillEntryBar course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} byKey={!!cs.ks} />}
+          {/* B8 (owner review 2026-12-13): the key entry is p4 exactly (plan, round, Start); the level bar and the options stay off it */}
+          {!autoEnd && !kEntry && <DrillEntryBar course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} byKey={!!cs.ks} />}
+          {!kEntry && (
           <div className="coach-intro-more">
             <p className="muted">{he ? 'הידיים נשארות על הכלי: אחרי כל נגינה ממשיכים לבד, עם הערה קצרה. אפשר לעצור בכל רגע ולהמשיך היום מאותה נקודה.' : 'Hands stay on the instrument: after each take the session moves on by itself, with a short note. Stop any time and carry on from the same spot later today.'}</p>
             {onKeyOrder && !cs.ks && !saved0 && (
@@ -3629,20 +3651,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
                 ))}
               </div>
             )}
-            {!saved0 && (coachRef.current?.probe || noProbe) && (
-              <label className="check coach-probe" data-coach-probe={noProbe ? 'off' : 'on'}>
-                <input type="checkbox" checked={!noProbe} onChange={(e) => setNoProbe(!e.target.checked)} />
-                <span>{he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'}</span>
-              </label>
-            )}
-            <div className="chips coach-order" role="radiogroup" aria-label={he ? 'עדשת דינמיקה' : 'Dynamics lens'}>
-              {LENSES.map((l) => (
-                <button key={l} type="button" role="radio" aria-checked={cLens === l} className={`chip ${cLens === l ? 'on' : ''}`} onClick={() => setCLens(l)} data-coach-lens={l} title={LENS_NAME[l][lang]}>
-                  {LENS_SHORT[l][lang]}
-                </button>
-              ))}
-            </div>
+            {probeRow}
+            {lensRow}
           </div>
+          )}
         </section>
       );
     }

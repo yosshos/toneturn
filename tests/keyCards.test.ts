@@ -7,7 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import '../src/engine/topics';
 import { contentAt, keyState, requiredKeys, type KeyEvidence, type KeyLearner } from '../src/engine/practice/keyState';
 import { GRID_ORDER, keyEntryStatus, keyGridTiles, levelLineCounts, MARK_OF, nextLevelCredit, roundChips, roundFilled } from '../src/engine/practice/keyGridView';
-import { EntryStatusLine, KeyLegend, KeyPlan, KeyRoundBlock, KeyTiles, LevelLine } from '../src/ui/ByKey';
+import { EntryStatusLine, KeyLegend, KeyPlan, KeyRoundBlock, KeyTiles, LeftBox, LevelLine } from '../src/ui/ByKey';
+import { alreadyDoneNext, keysLeft } from '../src/engine/practice/keyState';
 import { families } from '../src/engine/drills/plan';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { ksPlan, ksStart } from '../src/engine/drills/keyCoach';
@@ -120,7 +121,8 @@ describe('the entry status line (p4) from the key\'s real state', () => {
     expect(text(B_FLAT, 'he')).toBe('B♭ מז׳ור הוא חובה לרמה 4 · scales עבר, arpeggios עוד לא');
   });
   it('A♭ major: neither passed; E♭: scales fading; E: an extra key already done for Level 5; D♭: not needed', () => {
-    expect(text(A_FLAT)).toBe('A♭ major is required for Level 4 · scales, arpeggios not yet');
+    expect(text(A_FLAT)).toBe('A♭ major is required for Level 4 · scales and arpeggios not yet');
+    expect(text(A_FLAT, 'he')).toBe('A♭ מז׳ור הוא חובה לרמה 4 · scales ו־arpeggios עוד לא');
     expect(text(E_FLAT)).toBe('E♭ major is required for Level 4 · arpeggios passed, scales fading');
     expect(text(E)).toBe('E major is an extra key for Level 4 · already done for Level 5');
     expect(text(1)).toBe('D♭ major is an extra key for Level 4 · not needed now, open any time');
@@ -171,5 +173,42 @@ describe('the exit (B8)', () => {
     expect(nextLevelCredit({ pc: E, minor: false }, [{ sub: 'scales', level: 4 }], later, since)).toEqual([{ sub: 'scales', level: 5 }]);
     // a key already required at Level 4 never says it
     expect(nextLevelCredit({ pc: 0, minor: false }, [{ sub: 'scales', level: 4 }], later, since)).toEqual([]);
+  });
+});
+
+/** Owner review 2026-12-13 (bidi): in a Hebrew line every Latin run (a sub-area, a key) is inside its own <bdi>; the
+ *  separators and the connecting words are outside. */
+const latinOutsideBdi = (html: string): string[] => {
+  const outside = html.replace(/<bdi[^>]*>.*?<\/bdi>/g, '\u2063').replace(/<[^>]+>/g, '');
+  // and no isolate holds a list: one name or key (or one "Area · sub" pair) per <bdi>, its separators outside
+  const lists = [...html.matchAll(/<bdi[^>]*>(.*?)<\/bdi>/g)].map((m) => m[1]).filter((t) => /[,;()]/.test(t));
+  return [...(outside.match(/[A-Za-z][A-Za-z♭♯ ·]*/g) ?? []), ...lists];
+};
+
+describe('Hebrew lines: no Latin run outside a <bdi>', () => {
+  const l = learner();
+  const subs = [
+    { sub: 'scales' as const, level: 4 },
+    { sub: 'arpeggios' as const, level: 4 },
+  ];
+  it('the entry status line, for every kind of key', () => {
+    for (const pc of [0, 1, E, E_FLAT, A_FLAT, B_FLAT, F_SHARP]) {
+      const html = renderToStaticMarkup(createElement(EntryStatusLine, { st: keyEntryStatus({ pc, minor: false }, subs, l)!, lang: 'he' }));
+      expect(latinOutsideBdi(html), `key ${pc}: ${html}`).toEqual([]);
+    }
+  });
+  it("what's left / already done, the level line, the legend, the round", () => {
+    const left = keysLeft('technique', 4, l);
+    expect(left.subs.length).toBeGreaterThan(1);
+    const row = { area: 'technique', keys: { level: 4, left, done: alreadyDoneNext('technique', 4, l.passes) } } as never;
+    const box = renderToStaticMarkup(createElement(LeftBox, { row, lang: 'he' }));
+    expect(box).toContain('ב־');
+    expect(latinOutsideBdi(box), box).toEqual([]);
+    const tiles = keyGridTiles('scales', l, 4, false);
+    expect(latinOutsideBdi(renderToStaticMarkup(createElement(LevelLine, { tiles, level: 4, minor: false, lang: 'he' })))).toEqual([]);
+    expect(latinOutsideBdi(renderToStaticMarkup(createElement(KeyLegend, { level: 4, lang: 'he' })))).toEqual([]);
+    const fam = keySessionLadder(families('piano'), A_FLAT, 'major', 3, {}, { instrument: 'piano', now: NOW })!;
+    const ch = roundChips(fam.keyRound!, ['scales']);
+    expect(latinOutsideBdi(renderToStaticMarkup(createElement(KeyRoundBlock, { chips: ch, keyRef: { pc: A_FLAT, minor: false }, lang: 'he', minutes: 26 })))).toEqual([]);
   });
 });

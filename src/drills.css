@@ -758,6 +758,9 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .bk-chip-sw.waiting { box-shadow: inset 0 0 0 1px var(--line-strong); }
 .bk-credit { margin: 8px 0 0; font-size: 13px; color: var(--ink); }
 .bk-start { width: 100%; }
+/* the dynamics lens on the key entry: one compact row above Start (owner review 2026-12-13) */
+.chips.bk-lens { flex-wrap: wrap; gap: 4px; margin: 0; justify-content: flex-start; }
+.chips.bk-lens .chip { min-height: 30px; padding: 3px 10px; font-size: 13px; }
 .kp-bar { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
 .kp-bar i { display: block; height: 100%; background: var(--purple); border-radius: 2px; }
 .key-page { display: grid; gap: 8px; }

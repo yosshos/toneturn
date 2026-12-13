@@ -31,7 +31,6 @@ import { useAssignFor, useTeaching } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
 import type { FocusTarget } from '../engine/workout2';
 import { StageName } from './StageName';
-import { KeysProjection } from './ExtraCharts';
 import { KeyPageLine, KeysForLevel } from './ByKey';
 import { drillCourseOf } from './drillAreas';
 import { hasKeySets } from '../engine/practice/keyState';
@@ -167,7 +166,7 @@ function TodayKeys({ today, lang, onToday, resumable }: { today: TodayInfo; lang
   );
 }
 
-export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, onGroup, onKey, general, advanced = true, weekRoot = null, onWeek, weekResumable, todayResumable }: { /** Today's technique stopped earlier today. */ todayResumable?: boolean; /** Owner 2026-11-25: the key's session stopped earlier today — its button continues it. */ weekResumable?: (root: number, group: FacetGroup) => boolean; matrix?: MatrixInfo; /** BUILD-PLAN phase 2: today's technique cells (the workout's block) and their marks. */ today?: TodayInfo; /** Run today's technique cells. */ onToday?: () => void; /** The key of the week (owner 2026-11-21) and its session. */ weekRoot?: number | null; onWeek?: (root: number, group: FacetGroup) => void; /** Past the basics (SPEC-COACH-2 §3): the advanced tabs show. */ advanced?: boolean; idx: KeyIndex; items: Record<string, ItemState>; lang: Lang; ds: DrillSettings; group: FacetGroup; onGroup: (g: FacetGroup) => void; onKey: (root: number) => void; general: ReactNode }) {
+export function KeyGrid({ today, onToday, idx, items, lang, ds, group, onGroup, onKey, general, advanced = true, weekRoot = null, onWeek, weekResumable, todayResumable }: { /** Today's technique stopped earlier today. */ todayResumable?: boolean; /** Owner 2026-11-25: the key's session stopped earlier today — its button continues it. */ weekResumable?: (root: number, group: FacetGroup) => boolean; /** BUILD-PLAN phase 2: today's technique cells (the workout's block) and their marks. */ today?: TodayInfo; /** Run today's technique cells. */ onToday?: () => void; /** The key of the week (owner 2026-11-21) and its session. */ weekRoot?: number | null; onWeek?: (root: number, group: FacetGroup) => void; /** Past the basics (SPEC-COACH-2 §3): the advanced tabs show. */ advanced?: boolean; idx: KeyIndex; items: Record<string, ItemState>; lang: Lang; ds: DrillSettings; group: FacetGroup; onGroup: (g: FacetGroup) => void; onKey: (root: number) => void; general: ReactNode }) {
   const he = lang === 'he';
   // the approved grid where the course's areas carry key sets (hasKeySets: the piano today), plain tiles elsewhere
   const course = drillCourseOf(ds.instrument) as CourseId;
@@ -209,8 +208,6 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
           </span>
         </button>
       )}
-      {/* PM §6.3 (owner P6): the completion estimate lives here, not on Progress */}
-      {matrix?.cellsList?.length ? <KeysProjection cells={matrix.cellsList} items={items} weekRoot={weekRoot} lang={lang} /> : null}
       {general && (
         <section className="drill-topic" data-key-general="1">
           <h2>{he ? 'תרגילים נוספים' : 'Other drills'}</h2>
