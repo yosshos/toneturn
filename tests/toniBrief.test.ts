@@ -60,11 +60,10 @@ describe('the voice is ready for a session’s first line (item 9)', () => {
 describe('the coach speaks the session’s brief on Start (source guard, item 9)', () => {
   const src = readFileSync('src/ui/Drills.tsx', 'utf8');
   it('Start speaks the first take’s announce line before the first take; the intro warms the voice', () => {
-    // B8 (ca843a9ec): the Start button is one element (startBtn) shown by both entries, the key session's (KeyEntry's
-    // start slot) and the plain coach intro, so the guard reads its definition and checks both entries render it
-    const start = src.slice(src.indexOf('const startBtn = ('), src.indexOf('data-coach-start="1"'));
-    const intro = src.slice(src.indexOf('data-coach-intro="1"'));
-    expect(intro.slice(0, intro.indexOf('</section>')).match(/\{startBtn\}/g)?.length).toBe(2);
+    // SPEC-SESSION-FRAME chunk 3: the session's ENTRY is the one frame for By key and By topic; its Start runs the one
+    // start handler (startSession), so the guard reads that handler and checks the frame's Start is wired to it
+    const start = src.slice(src.indexOf('const startSession = () => {'), src.indexOf("startData={{ 'data-coach-start': '1' }}"));
+    expect(start).toContain('onStart={startSession}');
     // Q47 (owner 2026-12-06): one English utterance (tts.speakOne), then the first take
     expect(start).toMatch(/tts[\s\S]{0,20}\.speakOne\(startBrief\(announce\(cTake, 'en'\)\), sp\.signal\)[\s\S]*go1\(\)/);
     expect(src).toMatch(/useEffect\(\(\) => void \(coach && tts\.warm\(lang\)\), \[coach, lang\]\)/);

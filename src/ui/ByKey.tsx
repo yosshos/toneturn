@@ -4,8 +4,8 @@
 //   • `KeysForLevel` (p5): 12 key tiles with a major / minor switch, ONE small mark per key by shape in the one accent
 //     (filled dot, ring, half dot, small check in dim ink, nothing on a dashed dim tile), the one level line, the
 //     five-row legend and the "left for Level N / already done for Level N+1" box. No card colours, no counters.
-//   • `KeyEntry` (p4): the key, the session's length, the one status line, the numbered plan (the coach's own: ksPlan),
-//     the key round block; the caller renders Start under it.
+//   • `KeyEntryBlocks`: inside the session frame's ENTRY (SPEC-SESSION-FRAME chunk 3), the one status line and the key
+//     round block under the chart; the plan is the frame's lead (the numbered p4 plan list is gone: one layer).
 //   • `KeyRoundBlock`: the round's chips done / today / waiting with their legend (the entry); at the EXIT the chips the
 //     session filled and "counts for Level N+1" (`KeyExit`).
 //
@@ -17,7 +17,7 @@ import { Fragment, useMemo, type ReactNode } from 'react';
 import type { ItemState } from '../engine/drills/types';
 import type { FamilyDef } from '../engine/drills/generate';
 import type { CoachState } from '../engine/drills/coach';
-import { ksPlan, type KsPlanRow } from '../engine/drills/keyCoach';
+import { ksPlan } from '../engine/drills/keyCoach';
 import { stageDrill } from '../engine/drills/stages';
 import { keyLearnerOf, type AreaRow } from '../engine/progressView';
 import { isOptional, GRID_ORDER, keyEntryStatus, keyGridTiles, levelLineCounts, MARK_OF, nextLevelCredit, roundChips, roundFilled, subChipName, subShortName, type ChipState, type EntryStatus, type GridTile, type KeyMarkKind } from '../engine/practice/keyGridView';
@@ -313,44 +313,6 @@ export function KeyPageLine({ course, items, keyRef, lang }: { /** The course wh
   );
 }
 
-/** A plan row's name: the warm-up and the closing say what they are; the rest the rung's own name. */
-function rowTitle(r: KsPlanRow, lang: Lang): ReactNode {
-  if (r.kind === 'warm') return T(lang, <>Warm-up: {r.title.en}</>, <>חימום: {r.title.he}</>);
-  if (r.kind === 'closing') return T(lang, 'Back to the scale, faster', 'חזרה לסולם, מהר יותר');
-  return r.title[lang];
-}
-
-/** The numbered plan (mockup p4): name, the sub-area in English, minutes; "New" and "Fresh" tags. */
-export function KeyPlan({ rows, lang }: { rows: readonly KsPlanRow[]; lang: Lang }) {
-  return (
-    <ol className="bk-plan" data-bk-plan={rows.length}>
-      {rows.map((r, i) => (
-        <li key={`${r.v}:${r.kind}`} data-bk-row={r.kind} data-bk-area={r.area}>
-          <span className="bk-n">{i + 1}</span>
-          <span className="bk-t">
-            <b>
-              <span dir="auto">{rowTitle(r, lang)}</span>
-              {r.fresh ? (
-                <span className="bk-tag" data-bk-tag="fresh">
-                  {T(lang, 'Fresh', 'טרי')}
-                </span>
-              ) : r.isNew && r.kind !== 'closing' ? (
-                <span className="bk-tag" data-bk-tag="new">
-                  {T(lang, 'New', 'חדש')}
-                </span>
-              ) : null}
-            </b>
-            {r.area && <small>{subBdi(r.area, true)}</small>}
-          </span>
-          <span className="bk-min">
-            <bdi dir="ltr">{r.minutes}′</bdi>
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 /** The round's chips with their legend: done / today / waiting at the entry; `filled` (the exit) marks this session's. */
 export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = false, credit }: { chips: ReturnType<typeof roundChips>; keyRef: KeyRef; lang: Lang; minutes: number; filled?: readonly string[]; exit?: boolean; /** EXIT: "counts for Level N+1" (§3.8). */ credit?: { sub: string; level: number }[] }) {
   const about = Math.max(roundWindow(minutes), chips.session);
@@ -407,34 +369,19 @@ export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = fal
 /** The session's key-based sub-areas (the round's open ones) with the level each works towards. */
 const subsWithLevel = (round: Pick<KeyRoundState, 'open'>, levelOf: (s: PianoSubId) => number) => round.open.filter(isPianoSub).map((sub) => ({ sub, level: levelOf(sub) }));
 
-/** The key session's ENTRY (p4): header, the status line, the plan and the key round; Start comes from the caller. */
-export function KeyEntry({ course, fam, c, items, lang, keyRef, minutes, back, start, aside }: { /** The course whose areas carry key sets (hasKeySets): its learner and levels. */ course: CourseId; fam: FamilyDef; c: CoachState; items: Record<string, ItemState>; lang: Lang; keyRef: KeyRef; minutes: number; back?: ReactNode; /** The Start button (and what goes with it), under the plan. */ start: ReactNode; /** The desktop pane's extra (the keys grid). */ aside?: ReactNode }) {
+/** The key session's blocks in the session frame's ENTRY (SPEC-PRACTICE-BY-SUBAREA §3.8: under the chart, the one status
+ *  line for this key at the learner's level and the key round's chips). The plan itself is the frame's lead. */
+export function KeyEntryBlocks({ course, fam, c, items, lang, keyRef, minutes }: { /** The course whose areas carry key sets (hasKeySets): its learner and levels. */ course: CourseId; fam: FamilyDef; c: CoachState; items: Record<string, ItemState>; lang: Lang; keyRef: KeyRef; minutes: number }) {
   const m = useKeyModel(course, items);
   const round = fam.keyRound;
   const plan = useMemo(() => ksPlan(fam, c, items), [fam, c, items]);
   const st = m && round ? keyEntryStatus(keyRef, subsWithLevel(round, m.levelOf), m.learner) : null;
   const chips = round ? roundChips(round, plan.map((r) => r.area ?? '').filter(Boolean)) : null;
+  if (!st && !(chips && chips.total > 0)) return null;
   return (
-    <div className="bk-entry" data-bk-entry={keyLabel(keyRef)}>
-      <div className="bk-entry-main">
-        {/* the screen's own header already names the key (and holds Back): the entry adds the session's length only */}
-        {back}
-        <p className="bk-entry-sub" data-bk-minutes={minutes}>
-          {T(lang, `Key session · ${minutes} min`, `סשן סולם · ${minutes} דק׳`)}
-        </p>
-        {st && <EntryStatusLine st={st} lang={lang} />}
-        <KeyPlan rows={plan} lang={lang} />
-        {chips && chips.total > 0 && (
-          <div className="bk-entry-round-phone">
-            <KeyRoundBlock chips={chips} keyRef={keyRef} lang={lang} minutes={minutes} />
-          </div>
-        )}
-        {start}
-      </div>
-      <div className="bk-entry-side">
-        {chips && chips.total > 0 && <KeyRoundBlock chips={chips} keyRef={keyRef} lang={lang} minutes={minutes} />}
-        {aside}
-      </div>
+    <div className="bk-entry-blocks" data-bk-entry={keyLabel(keyRef)}>
+      {st && <EntryStatusLine st={st} lang={lang} />}
+      {chips && chips.total > 0 && <KeyRoundBlock chips={chips} keyRef={keyRef} lang={lang} minutes={minutes} />}
     </div>
   );
 }

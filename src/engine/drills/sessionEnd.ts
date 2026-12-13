@@ -22,6 +22,8 @@ export interface DrillSumTake extends CoreTake {
   passed?: boolean;
   /** A missed take: what went wrong, in a few words. */
   why?: T2;
+  /** SPEC-SESSION-FRAME §3.2: a challenge take (the frame names only a clean one: "challenge passed"). */
+  chal?: boolean;
 }
 
 export interface DrillSummary {

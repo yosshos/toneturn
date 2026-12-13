@@ -1,0 +1,294 @@
+// SPEC-SESSION-FRAME §3.2: the drills adapter — the key session (By key) and the family coach (By topic) in the one
+// frame. A unit is a cell of the map: By key = a sub-area of the key's ladder × hands (R / L / both), By topic = a spec
+// of the current level × a key. A cell's share is the mean of its items' min(best ÷ target, 1), best = bestBpmOf (the
+// one record model), target = itemTargetBpm. Readiness per session is replayed from the items' own records (history
+// without warm / lead points, passLog; takeLog for the session split and the minutes), split with sessionsOf (the 2 h
+// rule). Today's result comes from the session's summary takes (engine/drills/sessionEnd.ts). Words never show a zero.
+// Pure.
+
+import { stageDrill } from '../drills/stages';
+import { itemTargetBpm, specDrills } from '../drills/plan';
+import { bestBpmOf, reachedAt, tempoShare } from '../drills/itemStatus';
+import { drillSummary, type DrillSumTake } from '../drills/sessionEnd';
+import { keyName } from '../drills/generate';
+import type { Drill, ItemState } from '../drills/types';
+import type { FamilyDef, LevelDef } from '../drills/generate';
+import { subShortName } from '../practice/keyGridView';
+import { sessionsOf } from '../measureSession';
+import { isNewSession, type Bi, type Frame, type FrameGoal, type FrameSession, type FrameToday, type FrameUnit, type UnitState } from './model';
+
+/** At most this many sessions are drawn (§4.3); the numbers and the footer count all of them. */
+export const DRAWN_SESSIONS = 30;
+
+/** One cell of the map: its items with their level targets. */
+export interface DrillCell {
+  id: string;
+  row: string;
+  col: string;
+  items: { id: string; target: number }[];
+}
+
+const HANDS: { k: 'R' | 'L' | 'RL'; label: Bi }[] = [
+  { k: 'R', label: { en: 'R', he: 'ימין' } },
+  { k: 'L', label: { en: 'L', he: 'שמאל' } },
+  { k: 'RL', label: { en: 'Both', he: 'יחד' } },
+];
+const handsOf = (d: Drill): 'R' | 'L' | 'RL' => (d.spec.hands === 'R' || d.spec.hands === 'L' ? d.spec.hands : 'RL');
+
+/** A key's name: "A major" / "A מז׳ור" (the letter stays Latin in Hebrew, as the app names keys). */
+export const keyTitle = (root: number, minor: boolean): Bi => {
+  const k = keyName(root, minor);
+  return minor ? { en: `${k} minor`, he: `${k} מינור` } : { en: `${k} major`, he: `${k} מז׳ור` };
+};
+
+// ---------------------------------------------------------------- the cells
+
+/** By key: the key ladder's items by sub-area (rows, in the ladder's order) × hands (columns that occur). */
+export function keyCells(fam: FamilyDef): { cells: DrillCell[]; rows: string[]; rowLabels: Bi[]; cols: string[]; colLabels: Bi[]; drillOf: Map<string, Drill> } {
+  const byCell = new Map<string, DrillCell>();
+  const rows: string[] = [];
+  const cols = new Set<string>();
+  const seen = new Set<string>();
+  const drillOf = new Map<string, Drill>();
+  for (const l of fam.levels) {
+    const area = l.stage?.area ?? 'other';
+    for (let k = 0; k < l.specs.length; k++) {
+      const d = stageDrill(l, k);
+      if (seen.has(d.itemId)) continue;
+      seen.add(d.itemId);
+      drillOf.set(d.itemId, d);
+      const h = handsOf(d);
+      if (!rows.includes(area)) rows.push(area);
+      cols.add(h);
+      const id = `${area}|${h}`;
+      const c = byCell.get(id) ?? byCell.set(id, { id, row: area, col: h, items: [] }).get(id)!;
+      c.items.push({ id: d.itemId, target: itemTargetBpm(d) });
+    }
+  }
+  const hs = HANDS.filter((x) => cols.has(x.k));
+  const name = (a: string): Bi => {
+    // the sub-area's short English name (owner rule: area names stay English, in an isolate in Hebrew)
+    const short = a === 'other' ? 'other' : a === 'touchtime' ? 'touch and time' : subShortName(a);
+    const n = short.charAt(0).toUpperCase() + short.slice(1);
+    return { en: n, he: n };
+  };
+  return { cells: [...byCell.values()], rows, rowLabels: rows.map(name), cols: hs.map((x) => x.k), colLabels: hs.map((x) => x.label), drillOf };
+}
+
+/** By topic: the current level's specs (rows, named by hands) × its keys (columns, in the circle of fifths). */
+export function topicCells(level: LevelDef): { cells: DrillCell[]; rows: string[]; rowLabels: Bi[]; cols: string[]; colLabels: Bi[]; drillOf: Map<string, Drill> } {
+  const cells: DrillCell[] = [];
+  const rows: string[] = [];
+  const rowLabels: Bi[] = [];
+  const cols: string[] = [];
+  const colLabels: Bi[] = [];
+  const drillOf = new Map<string, Drill>();
+  const handsSeen = new Map<string, number>();
+  level.specs.forEach((_, k) => {
+    const ds = specDrills(level, k, 'fifths-up');
+    if (!ds.length) return;
+    const h = handsOf(ds[0]);
+    const n = (handsSeen.get(h) ?? 0) + 1;
+    handsSeen.set(h, n);
+    const lb = HANDS.find((x) => x.k === h)!.label;
+    const row = `s${k}`;
+    rows.push(row);
+    rowLabels.push(n > 1 ? { en: `${lb.en} ${n}`, he: `${lb.he} ${n}` } : lb);
+    for (const d of ds) {
+      const col = keyName(d.spec.key, !!d.spec.minor);
+      if (!cols.includes(col)) (cols.push(col), colLabels.push({ en: col, he: col }));
+      drillOf.set(d.itemId, d);
+      cells.push({ id: `${row}|${col}`, row, col, items: [{ id: d.itemId, target: itemTargetBpm(d) }] });
+    }
+  });
+  return { cells, rows, rowLabels, cols, colLabels, drillOf };
+}
+
+// ---------------------------------------------------------------- shares and states
+
+const cellShare = (c: DrillCell, best: (id: string) => number): number => c.items.reduce((a, it) => a + (best(it.id) > 0 ? tempoShare(best(it.id), it.target) : 0), 0) / Math.max(1, c.items.length);
+
+function cellState(c: DrillCell, best: (id: string) => number, takes: (id: string) => number): UnitState {
+  if (c.items.every((it) => best(it.id) > 0 && reachedAt(best(it.id), it.target))) return 'target';
+  if (c.items.some((it) => best(it.id) > 0)) return 'clean';
+  return c.items.some((it) => takes(it.id) > 0) ? 'learning' : 'none';
+}
+
+/** §2.1 over cells: the mean cell share, 1 only when every cell is at its target (else ≤ 0.99). */
+export function cellReadiness(cells: readonly DrillCell[], best: (id: string) => number): number {
+  if (!cells.length) return 0;
+  if (cells.every((c) => c.items.every((it) => best(it.id) > 0 && reachedAt(best(it.id), it.target)))) return 1;
+  return Math.min(0.99, cells.reduce((a, c) => a + cellShare(c, best), 0) / cells.length);
+}
+
+// ---------------------------------------------------------------- the replay
+
+interface Ev {
+  at: string;
+  id: string;
+  bpm?: number;
+  ms?: number;
+}
+
+/** §3.2: the sessions replayed from the items' records, oldest first; `before`: each item's best before `since`. */
+export function replayDrillSessions(cells: readonly DrillCell[], items: Record<string, ItemState>, since: number | null = null): { sessions: FrameSession[]; minutesAll: number; before: Map<string, number>; lastAt: string | null } {
+  const ids = [...new Set(cells.flatMap((c) => c.items.map((it) => it.id)))];
+  const evs: Ev[] = [];
+  for (const id of ids) {
+    const st = items[id];
+    if (!st) continue;
+    for (const h of st.history ?? []) if (!h.kind && h.bpm > 0) evs.push({ at: h.at, id, bpm: h.bpm });
+    for (const p of st.passLog ?? []) if (p.bpm > 0) evs.push({ at: p.at, id, bpm: p.bpm });
+    for (const t of st.takeLog ?? []) evs.push({ at: t.at, id, ms: t.ms ?? 0 });
+  }
+  const groups = sessionsOf(evs.filter((e) => Number.isFinite(Date.parse(e.at))));
+  const best = new Map<string, number>();
+  const before = new Map<string, number>();
+  const out: FrameSession[] = [];
+  let minutesAll = 0;
+  let lastAt: string | null = null;
+  for (const g of groups) {
+    let ms = 0;
+    for (const e of g) {
+      if (since !== null && Date.parse(e.at) < since && e.bpm) before.set(e.id, Math.max(before.get(e.id) ?? 0, e.bpm));
+      if (e.bpm) best.set(e.id, Math.max(best.get(e.id) ?? 0, e.bpm));
+      if (e.ms) ms += e.ms;
+      lastAt = e.at;
+    }
+    const minutes = ms > 0 ? Math.max(1, Math.round(ms / 60_000)) : 0;
+    minutesAll += minutes;
+    out.push({ i: out.length + 1, at: g[0].at, ready: cellReadiness(cells, (id) => best.get(id) ?? 0), minutes });
+  }
+  return { sessions: out, minutesAll, before, lastAt };
+}
+
+// ---------------------------------------------------------------- the frame
+
+export interface DrillFrameInput {
+  module: 'key' | 'topic';
+  mode: 'entry' | 'exit';
+  title: Bi;
+  /** The chart's scope words ("A major at level target"). */
+  scope: Bi;
+  grid: ReturnType<typeof keyCells>;
+  items: Record<string, ItemState>;
+  now: number;
+  /** EXIT: the session's summary takes and its start (ms). */
+  takes?: readonly DrillSumTake[];
+  since?: number;
+  /** ENTRY: the plan (lead) and its brief (the small line). */
+  plan?: { text: Bi; brief: Bi } | null;
+  /** The item(s) today's plan starts on: the outline at ENTRY and today's goal row. */
+  focus?: readonly string[];
+  /** No goal rows (By key: the key round's chips are the session's plan in that band). */
+  noGoals?: boolean;
+}
+
+/** An item title's head ("A major scale · 1 oct · RH" → "A major scale"): one headline segment, never split. */
+const head = (t: { en: string; he: string }): Bi => ({ en: t.en.split(' · ')[0], he: t.he.split(' · ')[0] });
+
+/** The drills frame (key or topic), ENTRY or EXIT. */
+export function drillFrame(o: DrillFrameInput): Frame {
+  const { grid, items } = o;
+  const exit = o.mode === 'exit';
+  const since = exit ? (o.since ?? null) : null;
+  const rep = replayDrillSessions(grid.cells, items, since);
+  const bestNow = (id: string) => bestBpmOf(items[id]);
+  const takesOf = (id: string) => items[id]?.takes ?? 0;
+  const bestPrev = (id: string) => (since === null ? bestNow(id) : (rep.before.get(id) ?? 0));
+  const focus = new Set(o.focus ?? []);
+  const summary = exit && o.takes?.length ? drillSummary(o.takes) : null;
+  const playedNow = new Set((o.takes ?? []).map((t) => t.unit));
+  const units: FrameUnit[] = grid.cells.map((c) => {
+    const share = cellShare(c, bestNow);
+    const target = Math.max(...c.items.map((it) => it.target));
+    const u: FrameUnit = { id: c.id, row: c.row, col: c.col, best: share > 0 ? share * target : 0, target, state: cellState(c, bestNow, takesOf) };
+    if (exit && since !== null) {
+      const wasClean = c.items.some((it) => bestPrev(it.id) > 0);
+      const nowClean = c.items.some((it) => bestNow(it.id) > 0);
+      if (!wasClean && nowClean) u.today = 'new';
+      else if (c.items.some((it) => playedNow.has(it.id) && bestNow(it.id) > bestPrev(it.id))) u.today = 'up';
+    } else if (!exit && c.items.some((it) => focus.has(it.id))) u.today = 'focus';
+    return u;
+  });
+  const done = units.length > 0 && units.every((u) => u.state === 'target');
+  const sessions = rep.sessions;
+  const drawn = sessions.slice(-DRAWN_SESSIONS);
+  const lastAt = rep.lastAt;
+  const newSession = isNewSession(lastAt, o.now);
+  const session = exit ? Math.max(1, sessions.length) : sessions.length + (newSession ? 1 : 0) || 1;
+  const toLearn = units.filter((u) => u.state === 'none' || u.state === 'learning').length;
+  const below = units.filter((u) => u.state === 'clean').length;
+  // goals: the cells today's plan starts on (at most 2)
+  const goalCells = o.noGoals ? [] : grid.cells.filter((c) => c.items.some((it) => focus.has(it.id))).slice(0, 2);
+  const goals: FrameGoal[] = goalCells.map((c) => {
+    const lbl = cellLabel(grid, c);
+    const target = Math.max(...c.items.map((it) => it.target));
+    if (!exit) return { text: lbl, state: 'todo', value: { en: `♩${target}`, he: `♩${target}` } };
+    const met = c.items.every((it) => bestNow(it.id) > 0 && reachedAt(bestNow(it.id), it.target));
+    const moved = c.items.some((it) => bestNow(it.id) > bestPrev(it.id));
+    const top = Math.max(0, ...(o.takes ?? []).filter((t) => c.items.some((it) => it.id === t.unit) && t.clean && t.tempo > 0).map((t) => t.tempo));
+    return { text: lbl, state: met ? 'met' : moved ? 'part' : 'todo', ...(top > 0 ? { value: { en: `♩${top}`, he: `♩${top}` } } : {}) };
+  });
+  let today: FrameToday | null = null;
+  if (exit && summary) {
+    const newUnits = units.filter((u) => u.today === 'new').length;
+    const reached = grid.cells.filter((c) => c.items.every((it) => bestNow(it.id) > 0 && reachedAt(bestNow(it.id), it.target)) && !c.items.every((it) => bestPrev(it.id) > 0 && reachedAt(bestPrev(it.id), it.target))).length;
+    const r = summary.rose[0];
+    const chal = (o.takes ?? []).find((t) => t.chal && t.clean);
+    const first = sessions.length <= 1 && newUnits > 0 ? { bpm: Math.min(...(o.takes ?? []).filter((t) => t.clean && t.tempo > 0).map((t) => t.tempo)) } : null;
+    today = {
+      newUnits,
+      tempo: r ? { label: head(r.title), from: r.from, to: r.to } : null,
+      reached,
+      chal: chal ? { bpm: chal.tempo } : null,
+      effort: { minutes: summary.minutes, takes: summary.takes, clean: summary.clean, closest: summary.closest },
+      fallback: fallbackOf(o.takes ?? []),
+      slower: null,
+      ...(first && Number.isFinite(first.bpm) ? { first } : {}),
+    };
+  }
+  const work = summary?.work[0];
+  const next: Bi | null = exit && work ? { en: `Next: ${head(work.title).en}`, he: `הבא: ${head(work.title).he}` } : null;
+  return {
+    module: o.module,
+    mode: o.mode,
+    title: o.title,
+    scope: o.scope,
+    target: null,
+    layout: { kind: 'grid', rows: grid.rows, cols: grid.cols, rowLabels: grid.rowLabels, colLabels: grid.colLabels, ltr: o.module === 'topic' },
+    units,
+    sessions: drawn,
+    totals: { sessions: sessions.length, minutes: rep.minutesAll },
+    session,
+    left: done ? null : { toLearn, belowTarget: below },
+    plan: exit ? null : (o.plan ?? null),
+    goals,
+    today,
+    next,
+    done,
+    spark: summary?.spark ?? null,
+  };
+}
+
+/** A cell's words: "Scales, both hands" / "D♭, right hand". */
+function cellLabel(grid: ReturnType<typeof keyCells>, c: DrillCell): Bi {
+  const r = grid.rowLabels[grid.rows.indexOf(c.row)] ?? { en: c.row, he: c.row };
+  const k = grid.colLabels[grid.cols.indexOf(c.col)] ?? { en: c.col, he: c.col };
+  const hands: Record<string, Bi> = { R: { en: 'right hand', he: 'יד ימין' }, L: { en: 'left hand', he: 'יד שמאל' }, RL: { en: 'hands together', he: 'בשתי ידיים' } };
+  const h = hands[c.col];
+  if (h) return { en: `${r.en}, ${h.en}`, he: `${r.he}, ${h.he}` };
+  // By topic: the key and the row's hands in words ("A, right hand"); a second spec of the same hands keeps its number
+  const m = /^(R|L|Both|ימין|שמאל|יחד)( \d+)?$/.exec(r.en);
+  const hw = m ? hands[m[1] === 'Both' ? 'RL' : m[1]] : null;
+  return hw ? { en: `${k.en}, ${hw.en}${m![2] ?? ''}`, he: `${k.he}, ${hw.he}${m![2] ?? ''}` } : { en: `${k.en}, ${r.en}`, he: `${k.he}, ${r.he}` };
+}
+
+/** §6 fallback for drills when nothing rose: a clean untimed item, else a clean item at its tempo (never a zero). */
+function fallbackOf(takes: readonly DrillSumTake[]): Bi | null {
+  const untimed = takes.find((t) => t.clean && t.tempo <= 0);
+  const timed = [...takes].filter((t) => t.clean && t.tempo > 0).sort((a, b) => b.tempo - a.tempo)[0];
+  if (timed) return { en: `${head(timed.title).en} clean at ♩${timed.tempo}`, he: `${head(timed.title).he} נקי ב־♩${timed.tempo}` };
+  if (untimed) return { en: `${head(untimed.title).en} clean, untimed`, he: `${head(untimed.title).he} נקי, בלי טמפו` };
+  return null;
+}

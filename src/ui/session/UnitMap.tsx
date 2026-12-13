@@ -86,20 +86,24 @@ export function UnitMap({ frame, lang }: { frame: Frame; lang: Lang }) {
   const w = useWidth(box);
   const wide = w >= 300;
   if (frame.layout.kind === 'grid') {
-    const { rows, cols } = frame.layout;
-    const kh = wide ? 18 : 13;
+    const { rows, cols, rowLabels, colLabels, ltr } = frame.layout;
+    // §4.1 grid sizes (18 / 13 px, gaps 8 / 4); a tall ladder (> 6 rows) packs tighter so the frame keeps to one screen
+    const many = rows.length > 6;
+    const kh = ltr ? (wide ? 22 : 14) : many ? (wide ? 11 : 9) : wide ? 18 : 13;
+    const gapY = ltr ? (wide ? 10 : 6) : many ? 3 : wide ? 8 : 4;
+    const tpl = ltr ? `34px repeat(${cols.length}, minmax(0,1fr))` : `minmax(0,1.5fr) repeat(${cols.length}, minmax(0,1fr))`;
     return (
       <div ref={box} className="sf-card" data-sf-map="grid">
         <Legend frame={frame} lang={lang} />
-        <div className="sf-kgrid" dir={lang === 'he' ? 'rtl' : 'ltr'} style={{ ['--kh' as string]: `${kh}px`, gap: `${wide ? 8 : 4}px 4px`, gridTemplateColumns: `minmax(0,1.5fr) repeat(${cols.length}, minmax(0,1fr))` }}>
+        <div className={`sf-kgrid${ltr ? ' keys' : ''}${many ? ' many' : ''}`} dir={ltr || lang !== 'he' ? 'ltr' : 'rtl'} role="img" aria-label={mapLabel(frame, lang)} style={{ ['--kh' as string]: `${kh}px`, gap: `${gapY}px ${ltr ? 2 : 4}px`, gridTemplateColumns: tpl }}>
           <span />
-          {cols.map((c) => (
+          {cols.map((c, i) => (
             <span key={c} className="chd">
-              {c}
+              <Iso text={colLabels?.[i]?.[lang] ?? c} latin={lang === 'he'} />
             </span>
           ))}
-          {rows.map((r) => (
-            <RowCells key={r} r={r} cols={cols} units={frame.units} />
+          {rows.map((r, i) => (
+            <RowCells key={r} r={r} label={rowLabels?.[i]?.[lang] ?? r} cols={cols} units={frame.units} tick={kh >= 16} he={lang === 'he'} />
           ))}
         </div>
       </div>
@@ -143,13 +147,15 @@ export function UnitMap({ frame, lang }: { frame: Frame; lang: Lang }) {
   );
 }
 
-function RowCells({ r, cols, units }: { r: string; cols: string[]; units: readonly FrameUnit[] }) {
+function RowCells({ r, label, cols, units, tick, he }: { r: string; label: string; cols: string[]; units: readonly FrameUnit[]; tick: boolean; he: boolean }) {
   return (
     <>
-      <span className="rl">{r}</span>
+      <span className="rl" title={label}>
+        <Iso text={label} latin={he} />
+      </span>
       {cols.map((c) => {
         const u = units.find((x) => x.row === r && x.col === c);
-        return u ? <i key={c} className={cls(u, true)} style={fillVar(u)} data-sf-cell={u.state} data-sf-today={u.today} /> : <i key={c} />;
+        return u ? <i key={c} className={cls(u, tick)} style={fillVar(u)} data-sf-cell={u.state} data-sf-today={u.today} /> : <i key={c} className="sf-c void" aria-hidden="true" />;
       })}
     </>
   );
@@ -157,5 +163,6 @@ function RowCells({ r, cols, units }: { r: string; cols: string[]; units: readon
 
 const mapLabel = (f: Frame, lang: Lang): string => {
   const n = (s: UnitState) => f.units.filter((u) => u.state === s).length;
+  if (f.layout.kind === 'grid') return lang === 'he' ? `תרגילים: ${n('target')} ביעד, ${n('clean')} נקיים, ${n('learning')} בלמידה, ${n('none')} עוד לא` : `Items: ${n('target')} at target, ${n('clean')} clean, ${n('learning')} learning, ${n('none')} not yet`;
   return lang === 'he' ? `תיבות: ${n('target')} ביעד, ${n('clean')} נקיות, ${n('learning')} בלמידה, ${n('none')} עוד לא` : `Bars: ${n('target')} at target, ${n('clean')} clean, ${n('learning')} learning, ${n('none')} not yet`;
 };

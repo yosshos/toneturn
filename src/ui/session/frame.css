@@ -12,6 +12,10 @@
 
 .sf {
   --sf-hatch: color-mix(in srgb, var(--accent) 80%, var(--card));
+  /* inside another screen (Drills): never wider than it, whatever a long title asks */
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -550,4 +554,74 @@ svg.sf-chart text {
   .sf-card {
     padding: 8px 10px;
   }
+}
+
+/* SPEC-SESSION-FRAME chunk 3, drills: the frame is the run's whole screen (its own Back and title), so the Drills
+   screen's header steps aside while the ENTRY or EXIT shows */
+.drills-screen:has(.sf) > .screen-head {
+  display: none;
+}
+/* a long segment (an exercise's full name) may wrap; short ones stay whole */
+.sf .sf-seg.wrap {
+  white-space: normal;
+}
+/* the grid map: an empty slot keeps its place; By topic's keys read small */
+.sf-kgrid .sf-c.void {
+  visibility: hidden;
+}
+.sf-kgrid.keys .rl {
+  font-size: 11.5px;
+}
+.sf-kgrid.keys .chd {
+  font-size: 10.5px;
+}
+/* a module's own blocks under the map (drills: the key round, the teacher's note, the session's options) */
+.sf-extra {
+  display: grid;
+  gap: 8px;
+}
+.sf-extra .coach-teacher-note,
+.sf-extra .coach-resume-line {
+  margin: 0;
+  font-size: 13.5px;
+}
+.sf-extra .coach-teacher-note {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.sf-extra .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.sf-extra .coach-probe,
+.sf-note {
+  margin: 0;
+  font-size: 13.5px;
+}
+/* EXIT: the coach's diagnostics behind "Details" (§5 item 3) */
+.sf-details {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.sf-more {
+  background: none;
+  border: 0;
+  padding: 10px 2px;
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sf-details .coach-end-line {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
 }
