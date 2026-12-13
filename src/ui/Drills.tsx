@@ -3616,6 +3616,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               )}
               {saved0 && (
                 <p className="coach-resume-line" data-coach-resume-takes={saved0.takes}>
+                  {/* a run stopped earlier today (owner 2026-11-25): where it stands and the time left; Start over stays small */}
+                  <b>{he ? 'ממשיכים מאיפה שעצרתם' : 'Continue where you stopped'}</b>
+                  {' · '}
                   {he ? `${saved0.takes} נגינות כבר היום` : `${saved0.takes} ${saved0.takes === 1 ? 'take' : 'takes'} so far today`}
                   {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
                   {freshBtn && ' · '}
