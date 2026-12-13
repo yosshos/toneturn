@@ -1190,6 +1190,66 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
   return c;
 }
 
+/** One row of the key session's plan (the ENTRY, SPEC-PRACTICE-BY-SUBAREA §3.8, mockup p4). */
+export interface KsPlanRow {
+  /** The visit (stages.ts StageInfo.visit). */
+  v: number;
+  /** warm: the scale only warms up; set: the session's rotation; short: a key round's short visit; fresh: the fresh
+   *  item (reading / play back / transposition in the key); closing: the scale again, at the end. */
+  kind: 'warm' | 'set' | 'short' | 'fresh' | 'closing';
+  /** The rung's name (the scale, a harmonised rung, the exercise level). */
+  title: T2;
+  /** The visit's sub-area (stage.area). */
+  area?: string;
+  /** Its minutes in the plan: the engine's own budgets (closing, fresh, a short visit, the warm-up), the rest of the
+   *  session shared over the set by its visits' shares. */
+  minutes: number;
+  /** Never played (no take on any of its items). */
+  isNew: boolean;
+  fresh?: StageInfo['fresh'];
+}
+
+/**
+ * The key session's plan as the coach starts it (ksStart's state: the spiral's set, the warm-up, the short visits, the
+ * fresh item and the closing) — what the ENTRY lists before Start. Pure; reads the state, changes nothing. The order is
+ * the coach's: the warm-up (or the scale leading the set), the set with the short visits after the lead, the fresh item
+ * (sessions of FRESH_MIN_MINUTES or more), the closing.
+ */
+export function ksPlan(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>): KsPlanRow[] {
+  const ks = c.ks;
+  if (!ks?.spiral) return [];
+  const minutes = minutesOf(c);
+  const first = (v: number): LevelDef | undefined => fam.levels[visitSteps(fam, v)[0]];
+  const isNew = (v: number) => visitSteps(fam, v).every((i) => fam.levels[i].specs.every((_, k) => !(items[stageDrill(fam.levels[i], k).itemId]?.takes ?? 0)));
+  const shortMin = SHORT_VISIT_MS / 60_000;
+  const rows: KsPlanRow[] = [];
+  const add = (v: number, kind: KsPlanRow['kind'], min: number) => {
+    const l = first(v);
+    if (!l?.stage) return;
+    rows.push({ v, kind, title: l.stage.title, ...(l.stage.area ? { area: l.stage.area } : {}), minutes: min, isNew: isNew(v), ...(l.stage.fresh ? { fresh: l.stage.fresh } : {}) });
+  };
+  if (ks.warmV !== undefined) add(ks.warmV, 'warm', shortMin);
+  const short = new Set(ks.short ?? []);
+  const set = ks.spiral.set.map(Number).filter((v) => v !== ks.warmV);
+  const fv = freshVisitOf(fam);
+  const cv = closingVisitOf(fam);
+  const withFresh = fv >= 0 && minutes >= FRESH_MIN_MINUTES;
+  const fixed = (ks.warmV !== undefined ? shortMin : 0) + short.size * shortMin + (withFresh ? freshMs(c) / 60_000 : 0) + (cv >= 0 ? closingMs(c) / 60_000 : 0);
+  const shareOf = (v: number) => first(v)?.stage?.share ?? SHARE.other;
+  const open = set.filter((v) => !short.has(v));
+  const shares = open.reduce((s, v) => s + shareOf(v), 0);
+  const left = Math.max(open.length, minutes - fixed);
+  for (const v of set) add(v, short.has(v) ? 'short' : 'set', short.has(v) ? shortMin : shares > 0 ? (left * shareOf(v)) / shares : left / Math.max(1, open.length));
+  if (withFresh) add(fv, 'fresh', freshMs(c) / 60_000);
+  if (cv >= 0) add(cv, 'closing', closingMs(c) / 60_000);
+  // whole minutes that add up to the session (largest remainder), at least 1 each
+  const floor = rows.map((r) => Math.max(1, Math.floor(r.minutes)));
+  let rest = Math.round(minutes) - floor.reduce((s, x) => s + x, 0);
+  const byFrac = rows.map((r, i) => ({ i, f: r.minutes - Math.floor(r.minutes) })).sort((a, b) => b.f - a.f);
+  for (let k = 0; rest > 0 && byFrac.length; k = (k + 1) % byFrac.length, rest--) floor[byFrac[k].i]++;
+  return rows.map((r, i) => ({ ...r, minutes: floor[i] }));
+}
+
 /** The take the coach asks for now: free time, or the pulse at its note value and ♩ (§3). */
 export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, ItemState>, _order: Order, freeOk: FreeOk = () => true): CoachTake {
   const ks = c.ks!;

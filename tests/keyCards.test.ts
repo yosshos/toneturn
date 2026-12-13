@@ -1,101 +1,175 @@
-// Owner 2026-12-13 (By key cards: colours and dots unclear): 3 card states, 5 fixed dot slots in CORE order on every card
-// (a faint dash where the row has nothing at this level), 3 dot fills from the one pass rule, and a legend under the grid.
+// B8 By key (SPEC-PRACTICE-BY-SUBAREA §3.8, §4.4–§4.6; owner Q10; mockups p4 / p5 / d3): the key grid's ONE mark per key
+// by shape (filled dot, ring, half dot, small check, nothing) straight from keyState, the one level line, the entry's
+// status line from the key's real state, the plan the coach starts, the key round's chips, and the exit's lines.
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import '../src/engine/topics';
-import { families, itemTargetBpm } from '../src/engine/drills/plan';
-import { buildKeyIndex, cleanAt, type KeyEntry } from '../src/engine/drills/keyIndex';
-import { keyMatrix } from '../src/engine/drills/keyMatrix';
-import { CORE, KeyCardLegend, KeyGrid, keyCardView, slotsText } from '../src/ui/PracticeKeys';
-import type { Drill, DrillSettings, ItemState } from '../src/engine/drills/types';
-import type { FacetRole } from '../src/engine/drills/keyFacet';
+import { contentAt, keyState, requiredKeys, type KeyEvidence, type KeyLearner } from '../src/engine/practice/keyState';
+import { GRID_ORDER, keyEntryStatus, keyGridTiles, levelLineCounts, MARK_OF, nextLevelCredit, roundChips, roundFilled } from '../src/engine/practice/keyGridView';
+import { EntryStatusLine, KeyLegend, KeyPlan, KeyRoundBlock, KeyTiles, LevelLine } from '../src/ui/ByKey';
+import { families } from '../src/engine/drills/plan';
+import { keySessionLadder } from '../src/engine/drills/stages';
+import { ksPlan, ksStart } from '../src/engine/drills/keyCoach';
+import type { AxisPass } from '../src/engine/axisRank';
+import type { PianoSubId } from '../src/engine/subAreas';
 
-const fams = families('piano');
-const idx = buildKeyIndex(fams, 'fifths-up');
-const ds = { instrument: 'piano', keyOrder: 'fifths-up' } as unknown as DrillSettings;
+const DAY = 86_400_000;
+const NOW = Date.UTC(2026, 11, 13, 10);
+const T0 = NOW - 30 * DAY;
+const F_SHARP = 6, A_FLAT = 8, E_FLAT = 3, B_FLAT = 10, E = 4;
 
-/** An item played (2 takes, under the target) or closed by the one rule (as topTiers / harrisHS close an item). */
-function played(d: Drill, how: 'tried' | 'closed'): ItemState {
-  const bpm = Math.ceil(itemTargetBpm(d));
-  if (how === 'tried') return { itemId: d.itemId, family: d.spec.family, key: 0, hands: d.spec.hands, cleanBpm: Math.round(bpm * 0.7), goalBpm: bpm, streak: 0, fails: 1, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 0.9 }, takes: 2, last: '2026-12-12T10:00:00Z', history: [], passLog: [], activeMs: 90000 } as unknown as ItemState;
-  return { itemId: d.itemId, family: d.spec.family, key: 0, hands: d.spec.hands, cleanBpm: bpm, goalBpm: bpm, streak: 3, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 1 }, takes: 3, last: '2026-11-02T10:00:00Z', history: [], passLog: ['2026-11-01T10:00:00Z', '2026-11-01T11:00:00Z', '2026-11-02T10:00:00Z'].map((at) => ({ at, bpm })), activeMs: 240000 } as unknown as ItemState;
+/** One record per required key of the sub-area at the level, but the keys `skip` names. */
+function cover(sub: PianoSubId, level: number, at: number, skip: number[] = []): AxisPass[] {
+  return requiredKeys(sub, level)
+    .filter((k) => !k.minor && !skip.includes(k.pc))
+    .flatMap((k, i) => {
+      const s = contentAt(sub, level).find((x) => x.forms.includes('major') && x.keys.includes(k.pc));
+      return s ? [{ exerciseId: s.ex ?? s.id, tier: level, key: k.pc, at: at + i * 60_000 }] : [];
+    });
+}
+/** A record of a level-L step of the sub-area in key pc (major). */
+function one(sub: PianoSubId, level: number, pc: number, at: number): AxisPass {
+  const s = contentAt(sub, level).find((x) => x.forms.includes('major') && x.keys.includes(pc))!;
+  return { exerciseId: s.ex ?? s.id, tier: level, key: pc, at };
 }
 
-describe('keyCardView: 3 states, fixed slots', () => {
-  it('every key and tab has exactly CORE.length slots, in CORE order', () => {
-    for (const root of Object.keys(idx.pages).map(Number))
-      for (const g of ['major', 'minor'] as const) {
-        const v = keyCardView(idx.pages[root][g], {});
-        expect(v.slots.map((x) => x.role)).toEqual(CORE);
-        expect(v.card).toBe('none');
-      }
+/** Level 4 scales: every required major key passed but F♯ and A♭; E♭'s last cold take slipped (fading); E (not required
+ *  at Level 4) passed with a Level 5 scale; D♭ untouched. Arpeggios: B♭ not passed. */
+function learner(): KeyLearner {
+  const passes = [...cover('scales', 4, T0, [F_SHARP, A_FLAT]), one('scales', 5, E, T0 + 2 * DAY), ...cover('arpeggios', 4, T0, [B_FLAT, A_FLAT])];
+  const fade = one('scales', 4, E_FLAT, T0);
+  const evidence: KeyEvidence[] = [{ exerciseId: fade.exerciseId, tier: 4, key: E_FLAT, passAts: [T0], cold: [{ at: NOW - 3 * 3600_000, clean: false }] }];
+  return { passes, evidence, now: NOW };
+}
+
+describe('the key grid (p5): one mark per key, by shape, from keyState', () => {
+  const l = learner();
+  const tiles = keyGridTiles('scales', l, 4, false);
+
+  it('12 tiles in the mockup order, each state = keyState', () => {
+    expect(tiles.map((t) => t.key.pc)).toEqual(GRID_ORDER);
+    for (const t of tiles) expect(t.state).toBe(keyState('scales', t.key, l, 4));
   });
 
-  it('a row with no content is a dash; a played row is in progress; a row all closed is passed', () => {
-    const rows = idx.pages[0].major;
-    const scale = (rows.scale ?? []) as KeyEntry[];
-    const items: Record<string, ItemState> = {};
-    for (const d of scale.flatMap((e) => e.drills)) items[d.itemId] = played(d, 'closed');
-    const someArp = (rows.arpeggio ?? [])[0]?.drills[0];
-    if (someArp) items[someArp.itemId] = played(someArp, 'tried');
-    // (the fixture's closed items really are closed by the one rule)
-    expect(scale.flatMap((e) => e.drills).every((d) => cleanAt(items[d.itemId], d))).toBe(true);
-    const v = keyCardView({ ...rows, cadence: [] }, items);
-    const by = Object.fromEntries(v.slots.map((x) => [x.role, x.state])) as Record<FacetRole, string>;
-    expect(by.scale).toBe('passed');
-    if (someArp) expect(by.arpeggio).toBe('progress');
-    expect(by.cadence).toBe('empty');
-    expect(v.card).toBe('progress');
-    expect(slotsText(v.slots, 'en')).toMatch(/^Scales: passed at your level; Arpeggios: (in progress|not started); Cadences: nothing at your level/);
+  it('the fixture shows all five kinds', () => {
+    const st = (pc: number) => tiles.find((t) => t.key.pc === pc)!.state;
+    expect(st(0)).toBe('req-passed');
+    expect(st(F_SHARP)).toBe('req-not-yet');
+    expect(st(A_FLAT)).toBe('req-not-yet');
+    expect(st(E_FLAT)).toBe('req-fading');
+    expect(st(E)).toBe('opt-passed');
+    expect(st(1)).toBe('opt-not-yet');
   });
 
-  it('with the key matrix: the cells at the player’s level decide (closed = passed), a row with no cell there is a dash', () => {
-    const rows = idx.pages[0].major;
-    const scaleIds = (rows.scale ?? []).map((e) => e.level);
-    const cells = [{ rung: scaleIds[0].id, need: { s: 2 as const, share: 1, last: '' } }];
-    const v = keyCardView(rows, {}, cells);
-    expect(v.slots[0]).toEqual({ role: 'scale', state: 'passed' });
-    for (const x of v.slots.slice(1)) expect(x.state).toBe('empty');
-    expect(v.card).toBe('passed');
-    // the real matrix at tier 1: no arpeggio rung at that level — its slot is a dash, the others are there
-    const real = keyMatrix(fams, 1, {}, { groups: ['major'] }).filter((c) => c.root === 9 && c.group === 'major');
-    const r = keyCardView(idx.pages[9].major, {}, real);
-    expect(r.slots.map((x) => x.state)).toEqual(['none', 'empty', 'none', 'none', 'none']);
-    expect(r.card).toBe('none');
+  it('renders exactly one mark per tile, its shape the state\'s, optional tiles dashed; nothing of the old cards', () => {
+    const html = renderToStaticMarkup(createElement(KeyTiles, { tiles, minor: false, lang: 'en', onKey: () => {} }));
+    const tileHtml = [...html.matchAll(/<button[^>]*>.*?<\/button>/g)].map((m) => m[0]);
+    expect(tileHtml).toHaveLength(12);
+    for (const t of tiles) {
+      const h = tileHtml.find((x) => x.includes(`data-key-card="${t.key.pc}"`))!;
+      const marks = [...h.matchAll(/class="bk-mk (dot|ring|half|check|none)/g)].map((m) => m[1]);
+      expect(marks, `key ${t.key.pc}`).toEqual([MARK_OF[t.state]]);
+      expect(h.includes('bk-tile opt'), `key ${t.key.pc}`).toBe(t.state.startsWith('opt-'));
+      expect(h).toContain(`data-key-state="${t.state}"`);
+    }
+    // no card colours, no per-row dots, no badges or counters, no minutes or tempo on a tile
+    expect(html).not.toMatch(/st-(none|progress|passed)|kc-dots|kd-|kc-today|kc-best|♩|\bmin\b/);
+  });
+
+  it('the legend names the five marks, Level words through LevelName; Hebrew uses רמה, never דרגה', () => {
+    const en = renderToStaticMarkup(createElement(KeyLegend, { level: 4, lang: 'en' }));
+    expect((en.match(/data-bk-legend-row=/g) ?? []).length).toBe(5);
+    for (const k of ['dot', 'ring', 'half', 'check', 'none']) expect(en).toContain(`data-bk-legend-row="${k}"`);
+    expect(en).toMatch(/Required, passed<\/b> · counts for your <span[^>]*data-level="4"[^>]*>Level 4<\/span> round/);
+    expect(en).toMatch(/Extra key, passed<\/b> · already done for <span[^>]*data-level="5"/);
+    const he = renderToStaticMarkup(createElement(KeyLegend, { level: 4, lang: 'he' }));
+    expect(he).toContain('רמה 4');
+    expect(he).not.toContain('דרגה');
   });
 });
 
-describe('KeyGrid renders the same number of dot slots on every card, and the legend', () => {
-  const items: Record<string, ItemState> = {};
-  // real-looking progress: C major scales closed, G major half played, nothing elsewhere
-  for (const d of (idx.pages[0].major.scale ?? []).flatMap((e) => e.drills)) items[d.itemId] = played(d, 'closed');
-  for (const d of (idx.pages[7].major.arpeggio ?? []).slice(0, 1).flatMap((e) => e.drills)) items[d.itemId] = played(d, 'tried');
-  const cellsList = keyMatrix(fams, 1, items, { groups: ['major'] });
-
-  for (const lang of ['en', 'he'] as const)
-    it(lang, () => {
-      const html = renderToStaticMarkup(createElement(KeyGrid, { idx, items, lang, ds, group: 'major', onGroup: () => {}, onKey: () => {}, general: null, matrix: { cells: cellsList.length, closed: 0, minutesLeft: 0, byKey: [], byRung: [], cellsList, perDay: 10, days: null } }));
-      const cards = html.match(/data-key-card="\d+"/g) ?? [];
-      expect(cards.length).toBe(12);
-      const slots = [...html.matchAll(/data-kc-slots="(\d+)"/g)].map((m) => Number(m[1]));
-      expect(slots.length).toBe(12);
-      for (const n of slots) expect(n).toBe(CORE.length);
-      expect((html.match(/data-kc-slot="/g) ?? []).length).toBe(12 * CORE.length);
-      // only the 3 card states
-      for (const m of html.matchAll(/class="key-card st-(\w+)/g)) expect(['none', 'progress', 'passed']).toContain(m[1]);
-      expect(html).toContain('data-kc-legend="1"');
-      // the old hint ("control and dynamics") is gone; the legend names the real rows, in English
-      expect(html).not.toMatch(/dynamics|דינמיקה/);
-      expect(html).toContain('Scales · Arpeggios · Cadences · Patterns · Control');
-    });
+describe('the level line (p5)', () => {
+  it('counts the required keys, the passed ones (fading included) and the fading ones', () => {
+    const l = learner();
+    const tiles = keyGridTiles('scales', l, 4, false);
+    const req = requiredKeys('scales', 4).filter((k) => !k.minor).length;
+    const c = levelLineCounts(tiles);
+    expect(c).toEqual({ required: req, passed: req - 2, fading: 1 });
+    const html = renderToStaticMarkup(createElement(LevelLine, { tiles, level: 4, minor: false, lang: 'en' }));
+    expect(html).toContain(`data-bk-line="${req - 2}/${req}/1"`);
+    expect(html.replace(/<[^>]+>/g, '')).toBe(`Level 4 keys: ${req - 2} of ${req} major passed · 1 fading`);
+    const he = renderToStaticMarkup(createElement(LevelLine, { tiles, level: 4, minor: false, lang: 'he' })).replace(/<[^>]+>/g, '');
+    expect(he).toBe(`סולמות רמה 4: ${req - 2} מתוך ${req} במז׳ור עברו · אחד דוהה`);
+  });
 });
 
-describe('the legend', () => {
-  it('names the 3 card colours and the 3 dot fills + the dash, in he and en', () => {
-    const en = renderToStaticMarkup(createElement(KeyCardLegend, { lang: 'en' }));
-    for (const w of ['Card:', 'not started', 'in progress', 'passed at your level', 'nothing at your level', 'Dots, in order:']) expect(en).toContain(w);
-    const he = renderToStaticMarkup(createElement(KeyCardLegend, { lang: 'he' }));
-    for (const w of ['כרטיס:', 'לא התחלתם', 'בתהליך', 'עבר ברמה שלכם', 'אין ברמה שלכם', '<bdi dir="ltr"']) expect(he).toContain(w);
+describe('the entry status line (p4) from the key\'s real state', () => {
+  const l = learner();
+  const subs = [
+    { sub: 'scales' as const, level: 4 },
+    { sub: 'arpeggios' as const, level: 4 },
+  ];
+  const text = (pc: number, lang: 'en' | 'he' = 'en') => renderToStaticMarkup(createElement(EntryStatusLine, { st: keyEntryStatus({ pc, minor: false }, subs, l)!, lang })).replace(/<[^>]+>/g, '');
+
+  it('B♭ major: scales passed, arpeggios not yet', () => {
+    const st = keyEntryStatus({ pc: B_FLAT, minor: false }, subs, l)!;
+    expect(st).toMatchObject({ required: true, level: 4, passed: ['scales'], notYet: ['arpeggios'] });
+    expect(st.passed.map((s) => keyState(s, { pc: B_FLAT, minor: false }, l, 4))).toEqual(['req-passed']);
+    expect(text(B_FLAT)).toBe('B♭ major is required for Level 4 · scales passed, arpeggios not yet');
+    expect(text(B_FLAT, 'he')).toBe('B♭ מז׳ור הוא חובה לרמה 4 · scales עבר, arpeggios עוד לא');
+  });
+  it('A♭ major: neither passed; E♭: scales fading; E: an extra key already done for Level 5; D♭: not needed', () => {
+    expect(text(A_FLAT)).toBe('A♭ major is required for Level 4 · scales, arpeggios not yet');
+    expect(text(E_FLAT)).toBe('E♭ major is required for Level 4 · arpeggios passed, scales fading');
+    expect(text(E)).toBe('E major is an extra key for Level 4 · already done for Level 5');
+    expect(text(1)).toBe('D♭ major is an extra key for Level 4 · not needed now, open any time');
+  });
+});
+
+describe('the plan and the key round (p4) are the coach\'s own', () => {
+  const fam = keySessionLadder(families('piano'), A_FLAT, 'major', 3, {}, { instrument: 'piano', now: NOW })!;
+  const c = ksStart(fam, {}, NOW, { minutes: 26, skilled: true });
+  const plan = ksPlan(fam, c, {});
+
+  it('rows in the coach\'s order: the set (from its spiral), then the closing; minutes add up to the session', () => {
+    expect(plan.length).toBeGreaterThan(2);
+    expect(plan.reduce((s, r) => s + r.minutes, 0)).toBe(26);
+    expect(plan.at(-1)!.kind).toBe('closing');
+    const setV = c.ks!.spiral!.set.map(Number).filter((v) => v !== c.ks!.warmV);
+    expect(plan.filter((r) => r.kind === 'set' || r.kind === 'short').map((r) => r.v)).toEqual(setV);
+    // a learner with no takes: every row but the closing is new
+    expect(plan.filter((r) => r.kind !== 'closing').every((r) => r.isNew)).toBe(true);
+    const html = renderToStaticMarkup(createElement(KeyPlan, { rows: plan, lang: 'en' }));
+    expect((html.match(/<li /g) ?? []).length).toBe(plan.length);
+    expect(html).toContain('Technique · scales');
+  });
+
+  it('the round: every open sub-area a chip, today = the plan\'s owed sub-areas, the rest waiting', () => {
+    const round = fam.keyRound!;
+    const ch = roundChips(round, plan.map((r) => r.area ?? ''));
+    expect(ch.total).toBe(round.open.length);
+    expect(ch.session).toBe(1);
+    for (const x of ch.chips) expect(x.state).toBe(round.visited.includes(x.sub) ? 'done' : plan.some((r) => r.area === x.sub) ? 'today' : 'waiting');
+    const html = renderToStaticMarkup(createElement(KeyRoundBlock, { chips: ch, keyRef: { pc: A_FLAT, minor: false }, lang: 'en', minutes: 26 }));
+    expect(html.replace(/<[^>]+>/g, '')).toContain(`Key round in A♭ major`);
+    expect(html.replace(/<[^>]+>/g, '')).toContain(`Session 1 of about 4 · ${ch.total} sub-areas, ${ch.today} today`);
+    expect((html.match(/data-bk-chip=/g) ?? []).length).toBe(ch.total);
+  });
+});
+
+describe('the exit (B8)', () => {
+  it('the chips this session filled: owed before, visited now', () => {
+    expect(roundFilled({ due: ['arpeggios', 'connect', 'lines'] }, { visited: ['scales', 'connect'] })).toEqual(['connect']);
+  });
+  it('"counts for Level N+1": a level-(N+1) pass this session in a key required at N+1 but not at N', () => {
+    const l = learner();
+    const since = NOW - 3600_000;
+    // E major is not in the Level 4 scale set but is in Level 5's; its Level 5 pass was earlier → nothing this session
+    expect(nextLevelCredit({ pc: E, minor: false }, [{ sub: 'scales', level: 4 }], l, since)).toEqual([]);
+    const later = { ...l, passes: [...l.passes.filter((p) => !(p.key === E && p.tier === 5)), one('scales', 5, E, NOW - 60_000)] };
+    expect(nextLevelCredit({ pc: E, minor: false }, [{ sub: 'scales', level: 4 }], later, since)).toEqual([{ sub: 'scales', level: 5 }]);
+    // a key already required at Level 4 never says it
+    expect(nextLevelCredit({ pc: 0, minor: false }, [{ sub: 'scales', level: 4 }], later, since)).toEqual([]);
   });
 });

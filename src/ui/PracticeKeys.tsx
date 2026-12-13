@@ -1,11 +1,12 @@
-// Practice by key (owner 2026-11-21, docs/SPEC-PRACTICE-KEYS.md + SPEC-COACH-2 §6): the 12 keys as cards with their
-// mastery, a tab per scale family (major · minor · melodic/harmonic-minor modes · symmetric), and a key page whose
-// first button practises the key (its session, flowing from take to take); under it one row per kind of exercise (scale, arpeggio, cadence …,
-// control & dynamics), each with its levels in this key and their numbers: best clean tempo, accuracy, timing spread.
-// The key-neutral families (rhythm, independence, mechanics) sit under the cards as General technique.
+// Practice by key (owner 2026-11-21, docs/SPEC-PRACTICE-KEYS.md + SPEC-COACH-2 §6). The piano's key grid is the approved
+// B8 design (SPEC-PRACTICE-BY-SUBAREA §4.5, mockup p5: ByKey.tsx KeysForLevel — one mark per key by shape, the level
+// line, the legend, what's left); the other instruments keep a plain tile per key and their scale-family tabs. A key opens
+// its page: practising the key first (its session, flowing from take to take), then one row per kind of exercise (scale,
+// arpeggio, cadence …, control & dynamics), each with its levels in this key and their numbers: best clean tempo,
+// accuracy, timing spread. The key-neutral families (rhythm, independence, mechanics) sit under the grid.
 
 import type { StyleFocus } from '../engine/styleFocus';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { FacetGroup, FacetRole } from '../engine/drills/keyFacet';
 import { families as familiesOf, itemTargetBpm } from '../engine/drills/plan';
@@ -15,7 +16,7 @@ import { itemStatus, STATUS_WORD } from '../engine/drills/itemStatus';
 import type { FamilyDef } from '../engine/drills/generate';
 import type { MatrixCell, MatrixSummary, MatrixView } from '../engine/drills/keyMatrix';
 import { whyCounts, type PlanCell } from '../engine/drills/todayPlan';
-import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, keyLine, ladderFocus, keySession, LENS_NAME, LENS_SHORT, LENSES, measure, ROLE_ORDER, withLens, type KeyEntry, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, ladderFocus, keySession, LENS_NAME, LENS_SHORT, LENSES, measure, ROLE_ORDER, withLens, type KeyEntry, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
 import { keyName, keysInOrder } from '../engine/drills/generate';
 import { Icon } from './icons';
 import { keyFacts, keyQuiz, minorModesOn } from '../engine/keyTheory';
@@ -31,6 +32,7 @@ import type { WayIn } from './practiceRoutes';
 import type { FocusTarget } from '../engine/workout2';
 import { StageName } from './StageName';
 import { KeysProjection } from './ExtraCharts';
+import { KeyPageLine, KeysForLevel } from './ByKey';
 import { keySubGates } from './courseProgress';
 
 type Lang = 'he' | 'en';
@@ -102,104 +104,6 @@ export function shownGroups(idx: KeyIndex, ds: DrillSettings, advanced = true, i
   return (['major', 'minor', 'mmhm', 'symmetric'] as FacetGroup[]).filter((g) => all.has(g) && (g !== 'mmhm' || (ds.emphasis !== 'classical' && (advanced || ds.emphasis === 'jazz' || triedModes()))));
 }
 
-/** The circle of fifths on a wide screen (owner 2026-11-21); the grid on a phone. */
-function useWide(min = 900): boolean {
-  const q = () => typeof window !== 'undefined' && !!window.matchMedia?.(`(min-width: ${min}px)`).matches;
-  const [wide, setWide] = useState(q);
-  useEffect(() => {
-    const m = window.matchMedia?.(`(min-width: ${min}px)`);
-    if (!m) return;
-    const on = () => setWide(m.matches);
-    m.addEventListener?.('change', on);
-    return () => m.removeEventListener?.('change', on);
-  }, [min]);
-  return wide;
-}
-/** The circle, clockwise from C at the top. */
-const CIRCLE = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
-
-/** The core rows a key card shows as dots, in this order on every card (the control row carries dynamics). */
-export const CORE: FacetRole[] = ['scale', 'arpeggio', 'cadence', 'pattern', 'control'];
-/** The dots' row names (English on both screens, in <bdi>: the course's area and row names stay English). */
-export const CORE_SHORT: Record<string, string> = { scale: 'Scales', arpeggio: 'Arpeggios', cadence: 'Cadences', pattern: 'Patterns', control: 'Control' };
-
-/**
- * Owner 2026-12-13 (By key cards unclear: 4 card colours, a varying number of dots, 6 dot fills, no legend): a card and
- * its dots in 3 states each, from the one pass rule (itemStatus 'closed', via the key matrix's cells at the player's
- * level when it has them) — never from minutes.
- *   'none'     — nothing played there yet
- *   'progress' — played, not all passed
- *   'passed'   — every exercise there passed at the player's level
- *   'empty'    — (a dot) the row has nothing at this level in this key: a faint dash, the slot kept
- * Every card has the same CORE.length slots in the same order. Pure.
- */
-export type KeyMark = 'none' | 'progress' | 'passed';
-export type KeySlot = KeyMark | 'empty';
-export function keyCardView(rows: Partial<Record<FacetRole, KeyEntry[]>>, items: Record<string, ItemState>, cells?: readonly Pick<MatrixCell, 'rung' | 'need'>[] | null): { card: KeyMark; slots: { role: FacetRole; state: KeySlot }[] } {
-  const atLevel = cells && cells.length ? cells : null;
-  const slots = CORE.map((role) => {
-    const es = rows[role] ?? [];
-    if (!es.length) return { role, state: 'empty' as const };
-    if (atLevel) {
-      const ids = new Set(es.map((e) => e.level.id));
-      // (a cell's rung is its source level id — scales-4, k-cadlib-27 — the row's level ids; a mode's rung, 'aeolian:…',
-      //  belongs to another row)
-      const cs = atLevel.filter((c) => ids.has(c.rung));
-      // (a row played on another of its levels is in progress too: a card's minutes never sit over empty dots)
-      if (cs.length) return { role, state: (cs.every((c) => c.need.s === 2) ? 'passed' : cs.some((c) => c.need.s > 0) || measure(dedupe(es.flatMap((e) => e.drills)), items).takes > 0 ? 'progress' : 'none') as KeySlot };
-      // (the matrix has nothing of this row at the player's level: the row's own levels decide — played or not)
-    }
-    const m = measure(dedupe(es.flatMap((e) => e.drills)), items);
-    return { role, state: (m.total > 0 && m.clean === m.total ? 'passed' : m.takes > 0 ? 'progress' : atLevel ? 'empty' : 'none') as KeySlot };
-  });
-  const live = slots.filter((x) => x.state !== 'empty');
-  const card: KeyMark = live.length && live.every((x) => x.state === 'passed') ? 'passed' : live.some((x) => x.state !== 'none') ? 'progress' : 'none';
-  return { card, slots };
-}
-const MARK_WORD: Record<KeySlot, { en: string; he: string }> = {
-  none: { en: 'not started', he: 'לא התחלתם' },
-  progress: { en: 'in progress', he: 'בתהליך' },
-  passed: { en: 'passed at your level', he: 'עבר ברמה שלכם' },
-  empty: { en: 'nothing at your level', he: 'אין ברמה שלכם' },
-};
-/** A card's rows in words (its tooltip and aria-label): "Scales: passed at your level; Arpeggios: in progress; …". */
-export const slotsText = (slots: { role: FacetRole; state: KeySlot }[], lang: Lang): string => slots.map((x) => `${CORE_SHORT[x.role]}: ${MARK_WORD[x.state][lang]}`).join('; ');
-
-/** The grid's legend (symbol-legend rule): the card's 3 colours, then the dots — their fixed order and 3 fills + the dash. */
-export function KeyCardLegend({ lang }: { lang: Lang }) {
-  const he = lang === 'he';
-  const marks: KeyMark[] = ['none', 'progress', 'passed'];
-  return (
-    <div className="kc-legend" data-kc-legend="1">
-      <p className="kc-legend-row">
-        <span className="kc-legend-h">{he ? 'כרטיס:' : 'Card:'}</span>
-        {marks.map((k) => (
-          <span key={k} className="kc-legend-i">
-            <i className={`kc-sw st-${k}`} aria-hidden="true" />
-            {MARK_WORD[k][lang]}
-          </span>
-        ))}
-      </p>
-      <p className="kc-legend-row">
-        <span className="kc-legend-h">{he ? 'נקודות, לפי הסדר:' : 'Dots, in order:'}</span>
-        <bdi dir="ltr" className="kc-legend-order">
-          {CORE.map((r) => CORE_SHORT[r]).join(' · ')}
-        </bdi>
-      </p>
-      <p className="kc-legend-row">
-        {(['none', 'progress', 'passed', 'empty'] as KeySlot[]).map((k) => (
-          <span key={k} className="kc-legend-i">
-            <span className="kc-dots" aria-hidden="true">
-              <i className={`kd-${k}`} />
-            </span>
-            {MARK_WORD[k][lang]}
-          </span>
-        ))}
-      </p>
-    </div>
-  );
-}
-
 /** A row's level: the level worked on (its place among the row's levels) — promotion, never a "full" bar by count. */
 function rowLevel(entries: KeyEntry[], items: Record<string, ItemState>): { at: number; of: number; done: number; cur: KeyEntry | null } {
   const sorted = [...entries].sort((a, b) => a.level.level - b.level.level);
@@ -216,21 +120,9 @@ function LevelBar({ done, of }: { done: number; of: number }) {
   );
 }
 
-/** The 12 key cards of a tab, in the player's key order, and General technique under them. */
 /** The matrix as the player reads it (SPEC-DAILY-WORKOUT §2, §5): exercises, closed, time left, and the projection. */
 type MatrixInfo = (MatrixSummary & { cellsList?: MatrixCell[]; perDay: number; days: number | null }) | null | undefined;
 const hrs = (m: number, he: boolean): string => (m < 90 ? (he ? `כ־${Math.round(m)} דקות` : `about ${Math.round(m)} min`) : he ? `כ־${Math.round(m / 60)} שעות` : `about ${Math.round(m / 60)} h`);
-function MatrixLine({ m, lang }: { m: MatrixInfo; lang: Lang }) {
-  if (!m || !m.cells) return null;
-  const he = lang === 'he';
-  return (
-    <p className="key-matrix-line" data-key-matrix={m.cells} data-key-matrix-closed={m.closed}>
-      {he ? `כל התרגילים בכל הסולמות ברמה שלכם: ${m.cells}${m.closed ? ` · עברו ${m.closed}` : ''} · נשארו ${hrs(m.minutesLeft, true)}` : `Every exercise in every key at your level: ${m.cells}${m.closed ? ` · passed ${m.closed}` : ''} · ${hrs(m.minutesLeft, false)} left`}
-      {/* D5 (BUILD-PLAN-2026-11 §3): the projection lives on the Progress page only (measured time, phase 8) */}
-    </p>
-  );
-}
-
 /** Today's technique (BUILD-PLAN phase 2): the cells of the plan, the view of its rest, and the marks per key. */
 export interface TodayInfo {
   plan: PlanCell[];
@@ -274,14 +166,31 @@ function TodayKeys({ today, lang, onToday, resumable }: { today: TodayInfo; lang
 
 export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, onGroup, onKey, general, advanced = true, weekRoot = null, onWeek, weekResumable, todayResumable }: { /** Today's technique stopped earlier today. */ todayResumable?: boolean; /** Owner 2026-11-25: the key's session stopped earlier today — its button continues it. */ weekResumable?: (root: number, group: FacetGroup) => boolean; matrix?: MatrixInfo; /** BUILD-PLAN phase 2: today's technique cells (the workout's block) and their marks. */ today?: TodayInfo; /** Run today's technique cells. */ onToday?: () => void; /** The key of the week (owner 2026-11-21) and its session. */ weekRoot?: number | null; onWeek?: (root: number, group: FacetGroup) => void; /** Past the basics (SPEC-COACH-2 §3): the advanced tabs show. */ advanced?: boolean; idx: KeyIndex; items: Record<string, ItemState>; lang: Lang; ds: DrillSettings; group: FacetGroup; onGroup: (g: FacetGroup) => void; onKey: (root: number) => void; general: ReactNode }) {
   const he = lang === 'he';
+  const piano = (ds.instrument ?? 'piano') === 'piano';
   const groups = shownGroups(idx, ds, advanced, items);
-  const g = groups.includes(group) ? group : groups[0] ?? 'major';
-  const wide = useWide();
-  const order = wide ? CIRCLE : keysInOrder(ds.keyOrder, false);
+  // owner 2026-12-13 (B8, mockup p5): the piano's By key is the key grid of the approved design — a major / minor switch,
+  // one mark per key by shape (ByKey.tsx KeysForLevel); the other instruments keep their scale-family tabs and plain tiles
+  const g = piano ? (group === 'minor' ? 'minor' : 'major') : groups.includes(group) ? group : groups[0] ?? 'major';
   return (
-    <section className="key-grid-wrap" data-key-grid={g}>
-      <GroupTabs groups={groups} group={g} onGroup={onGroup} lang={lang} />
-      <MatrixLine m={matrix} lang={lang} />
+    <section className="key-grid-wrap" data-key-grid-wrap={g}>
+      {piano ? (
+        <KeysForLevel items={items} lang={lang} minor={g === 'minor'} onMinor={(m) => onGroup(m ? 'minor' : 'major')} onKey={onKey} cur={weekRoot} today={today?.byKey} />
+      ) : (
+        <>
+          <GroupTabs groups={groups} group={g} onGroup={onGroup} lang={lang} />
+          <div className="key-grid bk-grid" dir="ltr" data-key-grid={g}>
+            {keysInOrder(ds.keyOrder, false).map((root) => {
+              const rows = idx.pages[root][g];
+              if (!ROLE_ORDER.some((r) => (rows[r] ?? []).length)) return null;
+              return (
+                <button key={root} type="button" className={`key-card bk-tile${root === weekRoot ? ' week cur' : ''}`} onClick={() => onKey(root)} data-key-card={root} data-today={today?.byKey?.get(`${g}-${root}`) || undefined}>
+                  <bdi>{nameOf(root, g)}</bdi>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
       {today && onToday && <TodayKeys today={today} lang={lang} onToday={onToday} resumable={todayResumable} />}
       {weekRoot !== null && onWeek && (
         <button className="coach-entry" onClick={() => onWeek(weekRoot, g)} data-week-key={weekRoot} data-coach-resume={weekResumable?.(weekRoot, g) ? '1' : undefined}>
@@ -295,50 +204,6 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
           </span>
         </button>
       )}
-      <div className={`key-grid ${wide ? 'circle' : ''}`} data-key-layout={wide ? 'circle' : 'grid'}>
-        {wide && <span className="kc-centre" aria-hidden="true">{he ? 'מעגל הקווינטות' : 'Circle of fifths'}</span>}
-        {order.map((root, ci) => {
-          const rows = idx.pages[root][g];
-          const drills = ROLE_ORDER.filter((r) => r !== 'apply').flatMap((r) => (rows[r] ?? []).flatMap((e) => e.drills));
-          if (!drills.length) return null;
-          const m = measure(dedupe(drills), items);
-          // owner rule 2026-11-29: a practised key shows its work (clean takes, minutes, best tempo), never "0 clean"
-          const line = keyLine(m, lang);
-          // owner 2026-12-13: 3 card states and 5 fixed dots from the one pass rule (keyCardView)
-          const cells = matrix?.cellsList?.filter((c) => c.root === root && c.group === g && c.tier !== 'rest');
-          const view = keyCardView(rows, items, cells);
-          const st = m.takes > 0 && view.card === 'none' ? 'progress' : view.card;
-          const rowsTx = slotsText(view.slots, lang);
-          // a key with cells in today's plan carries a small mark (BUILD-PLAN phase 2)
-          const nToday = today?.byKey?.get(`${g}-${root}`) ?? 0;
-          const todayTx = nToday ? (he ? `, ${nToday} באימון של היום` : `, ${nToday} in today's workout`) : '';
-          return (
-            <button key={root} type="button" className={`key-card st-${st} ${root === weekRoot ? 'week' : ''}`} style={wide ? circlePos(ci) : undefined} onClick={() => onKey(root)} data-key-card={root} data-today={nToday || undefined} aria-label={`${nameOf(root, g)}: ${line}${todayTx}. ${rowsTx}`} title={rowsTx}>
-              {nToday > 0 && (
-                <span className="kc-today" aria-hidden="true">
-                  {he ? 'היום' : 'Today'}
-                </span>
-              )}
-              <b dir="ltr">{nameOf(root, g)}</b>
-              {/* two short lines (the circle's cards stay small): the count, then minutes and the best tempo */}
-              <small>{line.split(' · ')[0]}</small>
-              {m.takes > 0 && (line.includes(' · ') || m.bestBpm > 0) && (
-                <small className="kc-best" data-kc-best={m.bestBpm || undefined}>
-                  {[line.split(' · ')[1], m.bestBpm > 0 ? `♩${m.bestBpm}` : ''].filter(Boolean).map((x, i) => (
-                    <bdi key={i} dir={x.startsWith('♩') ? 'ltr' : undefined}>{i ? ` · ${x}` : x}</bdi>
-                  ))}
-                </small>
-              )}
-              <span className="kc-dots" aria-hidden="true" data-kc-slots={view.slots.length}>
-                {view.slots.map((x) => (
-                  <i key={x.role} className={`kd-${x.state}`} data-kc-slot={x.role} />
-                ))}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <KeyCardLegend lang={lang} />
       {/* PM §6.3 (owner P6): the completion estimate lives here, not on Progress */}
       {matrix?.cellsList?.length ? <KeysProjection cells={matrix.cellsList} items={items} weekRoot={weekRoot} lang={lang} /> : null}
       {general && (
@@ -350,17 +215,6 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
     </section>
   );
 }
-
-/** A card's place on the circle (percent of the square), clockwise from the top. */
-const circlePos = (i: number): CSSProperties => {
-  const a = (i / 12) * 2 * Math.PI;
-  return { left: `${50 + 41 * Math.sin(a)}%`, top: `${50 - 41 * Math.cos(a)}%` };
-};
-
-const dedupe = (ds: Drill[]): Drill[] => {
-  const seen = new Set<string>();
-  return ds.filter((d) => (seen.has(d.itemId) ? false : (seen.add(d.itemId), true)));
-};
 
 const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%`);
 
@@ -409,6 +263,8 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
   return (
     <div className="key-page" data-key-page={root} data-key-group-shown={g} ref={pageRef}>
       {rung && <RungCard rung={rung} idx={idx} root={root} items={items} lang={lang} ds={ds} today={today} onRun={run} onPractise={onPractise} practiseMin={practiseMin} />}
+      {/* §4.5 (B8): what this key means for the learner's level, in one line (the piano's major and minor keys) */}
+      {(ds.instrument ?? 'piano') === 'piano' && (g === 'major' || g === 'minor') && <KeyPageLine items={items} keyRef={{ pc: root, minor: g === 'minor' }} lang={lang} />}
       <GroupTabs groups={groups} group={g} onGroup={onGroup} lang={lang} />
       <KnowTheKey root={root} group={g} lang={lang} onOpenKey={onOpenKey} />
       {/* SPEC-PROGRESS-CHARTS §2: the key's line — how much of it is closed, over time (the daily snapshots) */}
