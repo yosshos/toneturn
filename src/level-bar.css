@@ -92,6 +92,8 @@
 .lb-pace { font-size: 13px; color: var(--ink-soft); margin: 8px 0 0; line-height: 1.45; }
 .lb-pace b { color: var(--ink); font-weight: 600; }
 .lb-pace small { display: block; color: var(--ink-dim); font-size: 12px; margin-top: 2px; }
+/* SPEC-DAILY-WORKOUT §5: "+N new exercises opened" under the pace line (Progress) */
+.sm-gained { font-size: 13px; font-weight: 600; color: var(--ink); margin: 4px 0 0; }
 .lb-pr { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .lb-pr:last-child { border-bottom: 0; }
 .lb-pr .lb-h { margin-bottom: 6px; align-items: center; }

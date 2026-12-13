@@ -228,9 +228,12 @@ describe('guitar by microphone, guided by the score', () => {
 
   it('a late take is late (the time comes from the attack, not the written grid)', () => {
     // 40 ms late: inside the search window even for the written-out turn (16th triplets at ♩ = 72)
+    // 2026-12-13 (cce7ec9bd, owner's G♭ session): a take late by the same amount from its first note is a steady offset
+    // (a sound delay), graded with it removed and carried as `steadyOffset`; the raw lateness is timingMean + its ms.
     const m = judge(guitarFrames(drill, bpm, { late: 40 }));
     expect(m.accuracy).toBe(1);
-    expect(m.timingMean ?? 0).toBeGreaterThan(25);
+    expect(m.steadyOffset?.ms ?? 0).toBeGreaterThan(25);
+    expect((m.timingMean ?? 0) + (m.steadyOffset?.ms ?? 0)).toBeGreaterThan(25);
   });
 
   it('the adapter keeps a MIDI guitar take as played, and the input / "not measured" flags of a mic take', () => {

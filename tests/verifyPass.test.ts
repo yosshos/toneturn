@@ -145,7 +145,9 @@ describe('7. "+N new exercises opened" on the Progress page and the key page', (
     expect(noteMatrixSeen('piano', 2, 70, DAY)).toBe(30);
     expect(matrixGained(DAY)).toBe(30);
     expect(matrixGained('2026-11-27')).toBe(0);
-    expect(src('src/ui/ExtraCharts.tsx')).toMatch(/new exercises opened/);
+    // the keys projection panel (ExtraCharts) left on 2026-12-13 (2c4b451b2, no two layers): Progress shows the line by its
+    // pace line (SkillMap, SPEC-DAILY-WORKOUT §5 "the Progress page and the key page")
+    expect(src('src/ui/SkillMap.tsx')).toMatch(/matrixGained\(today[\s\S]*<PaceLine[\s\S]{0,600}new exercises opened/);
     expect(src('src/ui/PracticeKeys.tsx')).toMatch(/new exercises opened/);
   });
 });
