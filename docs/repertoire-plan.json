@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-13T20:15:55Z",
- "note": "עדכון: 58 הצעות עם תווית ו-320 יצירות פסנתר מקוריות ללא דרגה (282 מ-PDMX, 38 מ-Mutopia), עם טווח רמות. הן לא נספרות כמכסות צעד.",
+ "updated": "2026-12-13T20:53:52Z",
+ "note": "עדכון: 63 הצעות עם תווית ו-146 יצירות פסנתר מקוריות ללא דרגה, עם טווח רמות. לכל הצעה יש זיהוי מדויק (מלחין ומספר קטלוג). הצעות כפולות לספרייה הוצאו. ללא דרגה לא נספרות כמכסות צעד.",
  "levels": [
   {
    "level": 0,
@@ -18,7 +18,7 @@
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 3,
@@ -87,7 +87,7 @@
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 6
+       "ungraded": 1
       },
       {
        "now": 1,
@@ -122,7 +122,7 @@
        "now": 0,
        "plan": 1,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -267,13 +267,13 @@
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 6
+       "ungraded": 2
       },
       {
        "now": 1,
@@ -289,7 +289,7 @@
       },
       {
        "now": 0,
-       "plan": 1,
+       "plan": 0,
        "etude": 0,
        "ungraded": 0
       }
@@ -302,13 +302,13 @@
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 0
       },
       {
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -337,13 +337,13 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       },
       {
        "now": 1,
@@ -378,7 +378,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -448,7 +448,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -477,7 +477,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -591,7 +591,7 @@
       },
       {
        "now": 1,
-       "plan": 1,
+       "plan": 0,
        "etude": 0,
        "ungraded": 2
       },
@@ -599,13 +599,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 1
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 0
       },
       {
        "now": 2,
@@ -640,7 +640,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       },
       {
        "now": 1,
@@ -663,13 +663,13 @@
        "now": 1,
        "plan": 1,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 1,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       },
       {
        "now": 0,
@@ -704,13 +704,13 @@
        "now": 0,
        "plan": 1,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -739,7 +739,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -774,7 +774,7 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -854,7 +854,7 @@
       },
       {
        "now": 0,
-       "plan": 2,
+       "plan": 1,
        "etude": 0,
        "ungraded": 0
       }
@@ -879,13 +879,13 @@
        "now": 0,
        "plan": 1,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       },
       {
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -949,13 +949,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 1,
@@ -1059,13 +1059,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 8
+       "ungraded": 6
       },
       {
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 6
+       "ungraded": 1
       },
       {
        "now": 1,
@@ -1094,7 +1094,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 1
       },
       {
        "now": 0,
@@ -1129,13 +1129,13 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       },
       {
        "now": 0,
@@ -1170,7 +1170,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       },
       {
        "now": 1,
@@ -1199,13 +1199,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 3
       },
       {
        "now": 0,
@@ -1234,7 +1234,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       },
       {
        "now": 0,
@@ -1409,7 +1409,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 2
       },
       {
        "now": 0,
@@ -1444,13 +1444,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 1
       },
       {
        "now": 0,
@@ -1479,13 +1479,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 2
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       },
       {
        "now": 2,
@@ -1514,13 +1514,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -1555,7 +1555,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -1590,7 +1590,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -1680,7 +1680,7 @@
      "steps": [
       {
        "now": 3,
-       "plan": 0,
+       "plan": 1,
        "etude": 0,
        "ungraded": 0
       },
@@ -1700,7 +1700,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       },
       {
        "now": 2,
@@ -1770,7 +1770,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       },
       {
        "now": 0,
@@ -1805,11 +1805,11 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 1,
-       "plan": 0,
+       "plan": 1,
        "etude": 0,
        "ungraded": 1
       }
@@ -1844,7 +1844,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 2,
        "etude": 0,
        "ungraded": 1
       }
@@ -1855,7 +1855,7 @@
      "steps": [
       {
        "now": 1,
-       "plan": 0,
+       "plan": 1,
        "etude": 0,
        "ungraded": 0
       },
@@ -1881,7 +1881,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       }
      ]
     },
@@ -1945,7 +1945,7 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       },
       {
        "now": 1,
@@ -2015,13 +2015,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       },
       {
        "now": 1,
-       "plan": 0,
+       "plan": 1,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       }
      ]
     },
@@ -2030,7 +2030,7 @@
      "steps": [
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0,
        "ungraded": 0
       },
@@ -2056,7 +2056,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       }
      ]
     },
@@ -2190,7 +2190,7 @@
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       },
       {
        "now": 0,
@@ -2260,7 +2260,7 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       },
       {
        "now": 0,
@@ -2357,7 +2357,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0,
        "ungraded": 0
       },
@@ -2365,13 +2365,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       }
      ]
     },
@@ -2421,7 +2421,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0,
        "ungraded": 0
       },
@@ -2435,13 +2435,13 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       }
      ]
     },
@@ -2545,13 +2545,13 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       }
      ]
     },
@@ -2609,13 +2609,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -2644,17 +2644,17 @@
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       },
       {
        "now": 0,
-       "plan": 1,
+       "plan": 0,
        "etude": 0,
        "ungraded": 1
       }
@@ -2714,13 +2714,13 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       },
       {
        "now": 0,
@@ -2790,13 +2790,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       },
       {
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       }
      ]
     },
@@ -2825,7 +2825,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -2860,7 +2860,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       },
       {
        "now": 1,
@@ -2895,7 +2895,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       },
       {
        "now": 1,
@@ -3035,7 +3035,7 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 2
       },
       {
        "now": 0,
@@ -3105,13 +3105,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 3
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       }
      ]
     },
@@ -3146,7 +3146,7 @@
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       }
      ]
     },
@@ -3204,19 +3204,19 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 5
+       "ungraded": 3
       },
       {
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       }
      ]
     },
@@ -3280,7 +3280,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       },
       {
        "now": 0,
@@ -3396,7 +3396,7 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       }
      ]
     },
@@ -3501,7 +3501,7 @@
        "now": 0,
        "plan": 1,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       }
      ]
     },
@@ -3536,7 +3536,7 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 3
       }
      ]
     },
@@ -3606,7 +3606,7 @@
        "now": 0,
        "plan": 1,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       }
      ]
     },
@@ -3676,7 +3676,7 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       }
      ]
     },
@@ -3711,7 +3711,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 5
+       "ungraded": 0
       }
      ]
     },
@@ -3746,7 +3746,7 @@
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       }
      ]
     },
@@ -3816,7 +3816,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       }
      ]
     },
@@ -3851,7 +3851,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       }
      ]
     },
@@ -3886,7 +3886,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       }
      ]
     },
@@ -3985,13 +3985,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 1,
        "etude": 0,
-       "ungraded": 5
+       "ungraded": 2
       }
      ]
     },
@@ -4131,7 +4131,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       }
      ]
     },
@@ -4201,7 +4201,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       }
      ]
     }
@@ -4241,7 +4241,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 2
       }
      ]
     },
@@ -4270,13 +4270,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       },
       {
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 2
       }
      ]
     },
@@ -4305,7 +4305,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
@@ -4340,7 +4340,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       },
       {
        "now": 0,
@@ -4375,13 +4375,13 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 3
+       "ungraded": 1
       }
      ]
     },
@@ -4416,7 +4416,7 @@
        "now": 0,
        "plan": 0,
        "etude": 1,
-       "ungraded": 2
+       "ungraded": 0
       }
      ]
     },
@@ -4451,7 +4451,7 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       }
      ]
     },
@@ -4486,7 +4486,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       }
      ]
     },
@@ -4515,13 +4515,13 @@
        "now": 2,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       },
       {
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 4
+       "ungraded": 2
       }
      ]
     },
@@ -4556,7 +4556,7 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       }
      ]
     },
@@ -4591,7 +4591,7 @@
        "now": 0,
        "plan": 1,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       }
      ]
     },
@@ -4655,13 +4655,13 @@
        "now": 1,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       },
       {
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 0
       }
      ]
     },
@@ -4801,7 +4801,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       }
      ]
     },
@@ -4906,7 +4906,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 1
+       "ungraded": 0
       }
      ]
     },
@@ -4970,7 +4970,7 @@
        "now": 0,
        "plan": 0,
        "etude": 0,
-       "ungraded": 2
+       "ungraded": 1
       },
       {
        "now": 0,
@@ -5055,310 +5055,156 @@
  ],
  "proposals": [
   {
-   "level": 6,
-   "key": "F♯",
+   "level": 5,
+   "key": "E",
    "step": 5,
-   "piece": "Bach, BWV 858 - Prelude",
+   "piece": "Bach, French Suite No. 6 in E, Menuet (BWV 817)",
    "kind": "piece",
    "source": "PDMX (MuseScore.com)",
    "licence": "CC0",
-   "evidence": "Henle HN 14 level 4: WTC I Prelude BWV 858",
-   "id": "p2531",
-   "d": 1290,
-   "bars": 30,
-   "url": "https://musescore.com/score/5830763",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 4,
+   "evidence": "RCM Piano Syllabus 2022 Level 5: Bach, Menuet in E Major from French Suite No. 6, BWV 817",
+   "id": "r45-bach-fs6-menuet",
+   "d": 1228,
+   "bars": 48,
+   "url": "https://musescore.com/score/130213",
+   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
+   "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Bach BWV 817 Menuet"
   },
   {
-   "level": 7,
-   "key": "E♭",
+   "level": 5,
+   "key": "E",
+   "step": 5,
+   "piece": "Bach, French Suite No. 6 in E, Polonaise (BWV 817)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "RCM Piano Syllabus 2022 Level 7: Bach, Polonaise in E Major from French Suite No. 6, BWV 817 (app Level 5 by RCM_TO_LEVEL)",
+   "id": "r45-bach-fs6-polonaise",
+   "d": 1165,
+   "bars": 48,
+   "url": "https://musescore.com/score/130212",
+   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
+   "henle": null,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 817 Polonaise"
+  },
+  {
+   "level": 5,
+   "key": "g",
    "step": 3,
-   "piece": "Bach, J.S. Bach Sinfonia No. 5 in E flat Major (3-part Invention)",
+   "piece": "Bach, Minuet in G minor (BWV 842)",
    "kind": "piece",
    "source": "PDMX (MuseScore.com)",
    "licence": "CC0",
-   "evidence": "Henle HN 1589 level 5: Sinfonia 5",
-   "id": "p0107",
-   "d": 1204,
-   "bars": 38,
-   "url": "https://musescore.com/score/6407904",
-   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
-   "henle": 5,
-   "uploads": 3,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "F♯",
-   "step": 5,
-   "piece": "Bach, BWV 858 The Well-Tempered Clavier Part I Fuga XIII",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 858",
-   "id": "p2477",
-   "d": 1338,
-   "bars": 35,
-   "url": "https://musescore.com/score/130865",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 5,
+   "evidence": "RCM Piano Syllabus 2022 Level 5: Bach, Minuet in G Minor, BWV 842 (in Klavierbüchlein für Wilhelm Friedemann Bach)",
+   "id": "r45-bach-menuet-842",
+   "d": 1095,
+   "bars": 18,
+   "url": "https://musescore.com/score/29850",
+   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
+   "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Bach BWV 842"
   },
   {
-   "level": 7,
-   "key": "b♭",
-   "step": 5,
-   "piece": "Bach, BWV 867 The Well-Tempered Clavier Part I Fuga XXII",
+   "level": 5,
+   "key": "C",
+   "step": 1,
+   "piece": "Schumann, Humming Song (Album for the Young, Op. 68 No. 3)",
    "kind": "piece",
    "source": "PDMX (MuseScore.com)",
    "licence": "CC0",
-   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 867",
-   "id": "p1471",
-   "d": 1364,
-   "bars": 75,
-   "url": "https://musescore.com/score/130883",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 5,
+   "evidence": "RCM Piano Syllabus 2022 Level 6: Schumann, Trällerliedchen (no. 3), Album für die Jungend, op. 68 (app Level 5 by RCM_TO_LEVEL; Henle level 2 gives 3: board kept)",
+   "id": "r45-schumann-68-03",
+   "d": 944,
+   "bars": 24,
+   "url": "https://musescore.com/score/5931641",
+   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
+   "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Schumann Op. 68 No. 3"
   },
   {
-   "level": 7,
-   "key": "f",
-   "step": 5,
-   "piece": "Bach, BWV 795 Sinfonia IX",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 1589 level 5: Sinfonia 9",
-   "id": "p0740",
-   "d": 1376,
-   "bars": 35,
-   "url": "https://musescore.com/score/130032",
-   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
-   "henle": 5,
-   "uploads": 2,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "f♯",
-   "step": 5,
-   "piece": "Bach, BWV 859 The Well-Tempered Clavier Part I Fuga XIV",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 859",
-   "id": "p2763",
-   "d": 1307,
-   "bars": 40,
-   "url": "https://musescore.com/score/130867",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 5,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "g♯",
-   "step": 5,
-   "piece": "Bach, BWV 863 The Well-Tempered Clavier Part I Fuga XVIII",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 863",
-   "id": "p2847",
-   "d": 1424,
-   "bars": 41,
-   "url": "https://musescore.com/score/130875",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 5,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "B",
-   "step": 2,
-   "piece": "Chopin, Frédéric Chopin: Prelude in B major Op.28 No.11",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 883 level 7: Prelude Op. 28 No. 11",
-   "id": "p0116",
-   "d": 1287,
-   "bars": 27,
-   "url": "https://musescore.com/score/6271427",
-   "labelUrl": "https://www.henle.de/Preludes/HN-883",
-   "henle": 7,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
+   "level": 5,
    "key": "F",
    "step": 1,
-   "piece": "Chopin, Frédéric Chopin: Prelude in F major Op.28 No.23",
+   "piece": "Schumann, The Little Hunter's Song (Album for the Young, Op. 68 No. 7)",
    "kind": "piece",
    "source": "PDMX (MuseScore.com)",
    "licence": "CC0",
-   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 23",
-   "id": "p0471",
-   "d": 936,
-   "bars": 22,
-   "url": "https://musescore.com/score/6279915",
-   "labelUrl": "https://www.henle.de/Preludes/HN-883",
-   "henle": 6,
+   "evidence": "RCM Piano Syllabus 2022 Level 5: Schumann, Hunting Song (no. 7), Album für die Jugend, op. 68; Henle HN 45 level 3 agrees",
+   "id": "r45-schumann-68-07",
+   "d": 948,
+   "bars": 30,
+   "url": "https://musescore.com/score/5911122",
+   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
+   "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Schumann Op. 68 No. 7"
   },
   {
-   "level": 8,
-   "key": "b♭",
-   "step": 3,
-   "piece": "Chopin, Frédéric Chopin: Prelude in B-flat minor Op.28 No.16",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 883 level 8: Prelude Op. 28 No. 16",
-   "id": "p0246",
-   "d": 1315,
-   "bars": 46,
-   "url": "https://musescore.com/score/6254698",
-   "labelUrl": "https://www.henle.de/Preludes/HN-883",
-   "henle": 8,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "e♭",
-   "step": 4,
-   "piece": "Bach, BWV 853 The Well-Tempered Clavier Part I Fuga VIII",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 14 level 6: WTC I Fugue BWV 853",
-   "id": "p2671",
-   "d": 1395,
-   "bars": 87,
-   "url": "https://musescore.com/score/130846",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 6,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "f",
-   "step": 3,
-   "piece": "Bach, BWV 857 The Well-Tempered Clavier Part I Fuga XII",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 14 level 6: WTC I Fugue BWV 857",
-   "id": "p1704",
-   "d": 1352,
-   "bars": 58,
-   "url": "https://musescore.com/score/130863",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 6,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "g♯",
-   "step": 5,
-   "piece": "Chopin, Frédéric Chopin: Prelude in G-sharp minor Op.28 No.12",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 883 level 8: Prelude Op. 28 No. 12",
-   "id": "p2788",
-   "d": 1489,
-   "bars": 81,
-   "url": "https://musescore.com/score/6272693",
-   "labelUrl": "https://www.henle.de/Preludes/HN-883",
-   "henle": 8,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 6,
-   "key": "E♭",
-   "step": 5,
-   "piece": "Grieg, Arietta from Lyric Pieces. Op. 12 No. 1 by Edvard Grieg",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 1636 level 4: Lyric Pieces Op. 12 No. 1",
-   "id": "p1410",
-   "d": 1292,
-   "bars": 23,
-   "url": "https://musescore.com/score/5595942",
-   "labelUrl": "https://www.henle.de/Complete-Lyric-Pieces/HN-1636",
-   "henle": 4,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "A",
-   "step": 3,
-   "piece": "Bach, BWV 798: Sinfonia XII (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 1589 level 5: Sinfonia 12",
-   "id": "p0274",
-   "d": 1217,
-   "bars": 31,
-   "url": "https://musescore.com/score/752251",
-   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
-   "henle": 5,
-   "uploads": 2,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "B",
-   "step": 5,
-   "piece": "Bach, BWV 868 The Well-Tempered Clavier Part I Fuga XXIII",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 868",
-   "id": "p1118",
-   "d": 1377,
-   "bars": 34,
-   "url": "https://musescore.com/score/130886",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 5,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "C",
+   "level": 5,
+   "key": "a",
    "step": 2,
-   "piece": "Bach, Bach: Fugue in C major BWV 870",
+   "piece": "Schumann, A Little Romance (Album for the Young, Op. 68 No. 19)",
    "kind": "piece",
    "source": "PDMX (MuseScore.com)",
    "licence": "CC0",
-   "evidence": "Henle HN 16 level 5: WTC II Fugue BWV 870",
-   "id": "p1593",
-   "d": 1142,
-   "bars": 83,
-   "url": "https://musescore.com/score/6234562",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
-   "henle": 5,
-   "uploads": 2,
-   "graded": true
+   "evidence": "RCM Piano Syllabus 2022 Level 5: Schumann, A Little Romance (no. 19), Album für die Jugend, op. 68",
+   "id": "r45-schumann-68-19",
+   "d": 1028,
+   "bars": 22,
+   "url": "https://musescore.com/score/5971576",
+   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
+   "henle": null,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Schumann Op. 68 No. 19"
+  },
+  {
+   "level": 5,
+   "key": "A",
+   "step": 5,
+   "piece": "Hummel, Scherzo in A major (Anweisung zum Piano-Forte-Spiel, no. 45)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "RCM Piano Syllabus 2022 Level 7: Hummel, Anweisung zum Piano-Forte-Spiel, Scherzo in A Major (no. 45)",
+   "id": "r45-hummel-scherzo-a",
+   "d": 1191,
+   "bars": 74,
+   "url": "https://musescore.com/score/5394838",
+   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
+   "henle": null,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Hummel Anweisung No. 45"
+  },
+  {
+   "level": 5,
+   "key": "B♭",
+   "step": 1,
+   "piece": "Handel, Sonatina in B-flat major (HWV 585)",
+   "kind": "piece",
+   "source": "Mutopia",
+   "licence": "PD",
+   "evidence": "RCM Piano Syllabus 2022 Level 5: Handel, Sonatina in B flat Major, HWV 585",
+   "id": "r45-handel-585",
+   "d": 971,
+   "bars": 19,
+   "url": "https://www.mutopiaproject.org/ftp/HandelGF/HWV585/sonatina-in-b-flat-major/sonatina-in-b-flat-major.ly",
+   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
+   "henle": null,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Handel HWV 585"
   },
   {
    "level": 7,
@@ -5376,313 +5222,27 @@
    "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
    "henle": 5,
    "uploads": 4,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "E",
-   "step": 3,
-   "piece": "Schumann, Schumann - Album for the Young Op. 68 No. 13 May Lovely May",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 45 level 5: Album for the Young Op. 68 No. 13",
-   "id": "p0738",
-   "d": 1188,
-   "bars": 54,
-   "url": "https://musescore.com/score/5935743",
-   "labelUrl": "https://www.henle.de/Album-for-the-Young-op.-68/HN-45",
-   "henle": 5,
-   "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Bach BWV 789"
   },
   {
    "level": 7,
    "key": "E♭",
-   "step": 5,
-   "piece": "Mendelssohn, Songs without Words No.7 Op.30 No.1",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 1669 level 5: Song without Words Op. 30 No. 1",
-   "id": "p2620",
-   "d": 1563,
-   "bars": 68,
-   "url": "https://musescore.com/score/5911734",
-   "labelUrl": "https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669",
-   "henle": 5,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "B",
-   "step": 4,
-   "piece": "Bach, BWV 892 The Well-Tempered Clavier Part II Fuga XXIII",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 892",
-   "id": "p1679",
-   "d": 1431,
-   "bars": 104,
-   "url": "https://musescore.com/score/131095",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
-   "henle": 7,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "C",
    "step": 3,
-   "piece": "Chopin, Chopin Prelude in C Major Op. 28 No. 1 (Piano solo)",
+   "piece": "Bach, J.S. Bach Sinfonia No. 5 in E flat Major (3-part Invention)",
    "kind": "piece",
    "source": "PDMX (MuseScore.com)",
    "licence": "CC0",
-   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 1",
-   "id": "p1206",
-   "d": 1360,
-   "bars": 34,
-   "url": "https://musescore.com/score/865356",
-   "labelUrl": "https://www.henle.de/Preludes/HN-883",
-   "henle": 6,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "D",
-   "step": 1,
-   "piece": "Bach, BWV 874 The Well-Tempered Clavier Part II Fuga V",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 16 level 6: WTC II Fugue BWV 874",
-   "id": "p0157",
-   "d": 1148,
-   "bars": 50,
-   "url": "https://musescore.com/score/130950",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
-   "henle": 6,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "F♯",
-   "step": 2,
-   "piece": "Chopin, Frédéric Chopin: Prelude in F-sharp major Op.28 No.13",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 13",
-   "id": "p2428",
-   "d": 1284,
+   "evidence": "Henle HN 1589 level 5: Sinfonia 5",
+   "id": "p0107",
+   "d": 1204,
    "bars": 38,
-   "url": "https://musescore.com/score/6273002",
-   "labelUrl": "https://www.henle.de/Preludes/HN-883",
-   "henle": 6,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "b",
-   "step": 5,
-   "piece": "Chopin, Mazurka in B minor Op.33 No.4 Chopin",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 264 level 6: Chopin Mazurka Op. 33 No. 4",
-   "id": "p0482",
-   "d": 1631,
-   "bars": 225,
-   "url": "https://musescore.com/score/4894057",
-   "labelUrl": "https://www.henle.de/Mazurkas/HN-264",
-   "henle": 6,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "b♭",
-   "step": 4,
-   "piece": "Bach, BWV 891 The Well-Tempered Clavier Part II Fuga XXII",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 891",
-   "id": "p0409",
-   "d": 1403,
-   "bars": 101,
-   "url": "https://musescore.com/score/131093",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
-   "henle": 7,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "c♯",
-   "step": 4,
-   "piece": "Bach, BWV 873 The Well-Tempered Clavier Part II Fuga IV",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 873",
-   "id": "p2895",
-   "d": 1406,
-   "bars": 71,
-   "url": "https://musescore.com/score/130948",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
-   "henle": 7,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "e",
-   "step": 3,
-   "piece": "Bach, BWV 879 The Well-Tempered Clavier Part II Fuga X",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 879",
-   "id": "p1866",
-   "d": 1370,
-   "bars": 87,
-   "url": "https://musescore.com/score/131068",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
-   "henle": 7,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "e♭",
-   "step": 5,
-   "piece": "Bach, BWV 877 The Well-Tempered Clavier Part II Fuga VIII",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 877",
-   "id": "p1022",
-   "d": 1438,
-   "bars": 46,
-   "url": "https://musescore.com/score/131064",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
-   "henle": 7,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 8,
-   "key": "f♯",
-   "step": 3,
-   "piece": "Bach, BWV 883 The Well-Tempered Clavier Part II Fuga XIV",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 883",
-   "id": "p2796",
-   "d": 1367,
-   "bars": 70,
-   "url": "https://musescore.com/score/131077",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
-   "henle": 7,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 2,
-   "key": "C",
-   "step": 5,
-   "piece": "Bach, Prelude I in C major BWV 846 - Well Tempered Clavier [First Book]",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "Henle HN 14 level 1: WTC I Prelude BWV 846",
-   "id": "p0052",
-   "d": 1055,
-   "bars": 34,
-   "url": "https://musescore.com/score/117279",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 1,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 6,
-   "key": "a",
-   "step": 3,
-   "piece": "Schumann, Schumann - Album for the Young Op. 68 No. 12 Santa Claus",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 45 level 4: Album for the Young Op. 68 No. 12",
-   "id": "p0036",
-   "d": 1206,
-   "bars": 112,
-   "url": "https://musescore.com/score/5934183",
-   "labelUrl": "https://www.henle.de/Album-for-the-Young-op.-68/HN-45",
-   "henle": 4,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "C",
-   "step": 1,
-   "piece": "Mendelssohn, Song without Words Op. 102 No. 3",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "Henle HN 1669 (appendix) level 5: Song without Words Op. 102 No. 3",
-   "id": "plan-mendelssohn-102-3",
-   "d": 1118,
-   "bars": 95,
-   "url": "https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O102/SongWW_opus102no3",
-   "labelUrl": "https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669",
+   "url": "https://musescore.com/score/6407904",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
    "henle": 5,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "D",
-   "step": 1,
-   "piece": "Bach, BWV 850 The Well-Tempered Clavier Part I Fuga V",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 850",
-   "id": "p1793",
-   "d": 1125,
-   "bars": 27,
-   "url": "https://musescore.com/score/130838",
-   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
-   "henle": 5,
-   "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 7,
-   "key": "F",
-   "step": 4,
-   "piece": "Mendelssohn, Song without Words Op. 85 No. 1",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "Henle HN 1669 (appendix) level 5: Song without Words Op. 85 No. 1",
-   "id": "plan-mendelssohn-85-1",
-   "d": 1273,
-   "bars": 50,
-   "url": "https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O85/LiederOhneWorte_-_Op85_No1",
-   "labelUrl": "https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669",
-   "henle": 5,
-   "uploads": 1,
-   "graded": true
+   "uploads": 3,
+   "graded": true,
+   "identity": "Bach BWV 791"
   },
   {
    "level": 7,
@@ -5700,7 +5260,8 @@
    "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
    "henle": 5,
    "uploads": 3,
-   "graded": true
+   "graded": true,
+   "identity": "Bach BWV 801"
   },
   {
    "level": 7,
@@ -5718,7 +5279,65 @@
    "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
    "henle": 5,
    "uploads": 3,
-   "graded": true
+   "graded": true,
+   "identity": "Bach BWV 790"
+  },
+  {
+   "level": 7,
+   "key": "f",
+   "step": 5,
+   "piece": "Bach, BWV 795 Sinfonia IX",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1589 level 5: Sinfonia 9",
+   "id": "p0740",
+   "d": 1376,
+   "bars": 35,
+   "url": "https://musescore.com/score/130032",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
+   "henle": 5,
+   "uploads": 2,
+   "graded": true,
+   "identity": "Bach BWV 795"
+  },
+  {
+   "level": 7,
+   "key": "A",
+   "step": 3,
+   "piece": "Bach, BWV 798: Sinfonia XII (A = 415 Hz)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1589 level 5: Sinfonia 12",
+   "id": "p0274",
+   "d": 1217,
+   "bars": 31,
+   "url": "https://musescore.com/score/752251",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
+   "henle": 5,
+   "uploads": 2,
+   "graded": true,
+   "identity": "Bach BWV 798"
+  },
+  {
+   "level": 7,
+   "key": "C",
+   "step": 2,
+   "piece": "Bach, Bach: Fugue in C major BWV 870",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 5: WTC II Fugue BWV 870",
+   "id": "p1593",
+   "d": 1142,
+   "bars": 83,
+   "url": "https://musescore.com/score/6234562",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 5,
+   "uploads": 2,
+   "graded": true,
+   "identity": "Bach BWV 870 Fugue"
   },
   {
    "level": 7,
@@ -5736,7 +5355,559 @@
    "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
    "henle": 5,
    "uploads": 2,
-   "graded": true
+   "graded": true,
+   "identity": "Bach BWV 793"
+  },
+  {
+   "level": 6,
+   "key": "F♯",
+   "step": 5,
+   "piece": "Bach, BWV 858 - Prelude",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 4: WTC I Prelude BWV 858",
+   "id": "p2531",
+   "d": 1290,
+   "bars": 30,
+   "url": "https://musescore.com/score/5830763",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 4,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 858 Prelude"
+  },
+  {
+   "level": 7,
+   "key": "F♯",
+   "step": 5,
+   "piece": "Bach, BWV 858 The Well-Tempered Clavier Part I Fuga XIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 858",
+   "id": "p2477",
+   "d": 1338,
+   "bars": 35,
+   "url": "https://musescore.com/score/130865",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 858 Fugue"
+  },
+  {
+   "level": 7,
+   "key": "b♭",
+   "step": 5,
+   "piece": "Bach, BWV 867 The Well-Tempered Clavier Part I Fuga XXII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 867",
+   "id": "p1471",
+   "d": 1364,
+   "bars": 75,
+   "url": "https://musescore.com/score/130883",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 867 Fugue"
+  },
+  {
+   "level": 7,
+   "key": "f♯",
+   "step": 5,
+   "piece": "Bach, BWV 859 The Well-Tempered Clavier Part I Fuga XIV",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 859",
+   "id": "p2763",
+   "d": 1307,
+   "bars": 40,
+   "url": "https://musescore.com/score/130867",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 859 Fugue"
+  },
+  {
+   "level": 7,
+   "key": "g♯",
+   "step": 5,
+   "piece": "Bach, BWV 863 The Well-Tempered Clavier Part I Fuga XVIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 863",
+   "id": "p2847",
+   "d": 1424,
+   "bars": 41,
+   "url": "https://musescore.com/score/130875",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 863 Fugue"
+  },
+  {
+   "level": 8,
+   "key": "B",
+   "step": 2,
+   "piece": "Chopin, Frédéric Chopin: Prelude in B major Op.28 No.11",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 7: Prelude Op. 28 No. 11",
+   "id": "p0116",
+   "d": 1287,
+   "bars": 27,
+   "url": "https://musescore.com/score/6271427",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 7,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Chopin Op. 28 No. 11"
+  },
+  {
+   "level": 8,
+   "key": "F",
+   "step": 1,
+   "piece": "Chopin, Frédéric Chopin: Prelude in F major Op.28 No.23",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 23",
+   "id": "p0471",
+   "d": 936,
+   "bars": 22,
+   "url": "https://musescore.com/score/6279915",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 6,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Chopin Op. 28 No. 23"
+  },
+  {
+   "level": 8,
+   "key": "b♭",
+   "step": 3,
+   "piece": "Chopin, Frédéric Chopin: Prelude in B-flat minor Op.28 No.16",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 8: Prelude Op. 28 No. 16",
+   "id": "p0246",
+   "d": 1315,
+   "bars": 46,
+   "url": "https://musescore.com/score/6254698",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 8,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Chopin Op. 28 No. 16"
+  },
+  {
+   "level": 8,
+   "key": "e♭",
+   "step": 4,
+   "piece": "Bach, BWV 853 The Well-Tempered Clavier Part I Fuga VIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 6: WTC I Fugue BWV 853",
+   "id": "p2671",
+   "d": 1395,
+   "bars": 87,
+   "url": "https://musescore.com/score/130846",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 6,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 853 Fugue"
+  },
+  {
+   "level": 8,
+   "key": "f",
+   "step": 3,
+   "piece": "Bach, BWV 857 The Well-Tempered Clavier Part I Fuga XII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 6: WTC I Fugue BWV 857",
+   "id": "p1704",
+   "d": 1352,
+   "bars": 58,
+   "url": "https://musescore.com/score/130863",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 6,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 857 Fugue"
+  },
+  {
+   "level": 8,
+   "key": "g♯",
+   "step": 5,
+   "piece": "Chopin, Frédéric Chopin: Prelude in G-sharp minor Op.28 No.12",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 8: Prelude Op. 28 No. 12",
+   "id": "p2788",
+   "d": 1489,
+   "bars": 81,
+   "url": "https://musescore.com/score/6272693",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 8,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Chopin Op. 28 No. 12"
+  },
+  {
+   "level": 5,
+   "key": "E♭",
+   "step": 5,
+   "piece": "Grieg, Arietta from Lyric Pieces. Op. 12 No. 1 by Edvard Grieg",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "RCM Piano Syllabus 2022 Level 6: Grieg, Lyric Pieces op. 12, Arietta (no. 1) (app Level 5 by RCM_TO_LEVEL); Henle HN 1636 level 4 gives 6: board kept. The library reader reports 2 unison errors in bar 23 (the same note written twice): to be fixed before any import",
+   "id": "p1410",
+   "d": 1287,
+   "bars": 23,
+   "url": "https://musescore.com/score/5595942",
+   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
+   "henle": null,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Grieg Op. 12 No. 1"
+  },
+  {
+   "level": 7,
+   "key": "B",
+   "step": 5,
+   "piece": "Bach, BWV 868 The Well-Tempered Clavier Part I Fuga XXIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 868",
+   "id": "p1118",
+   "d": 1377,
+   "bars": 34,
+   "url": "https://musescore.com/score/130886",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 868 Fugue"
+  },
+  {
+   "level": 7,
+   "key": "E",
+   "step": 3,
+   "piece": "Schumann, Schumann - Album for the Young Op. 68 No. 13 May Lovely May",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 45 level 5: Album for the Young Op. 68 No. 13",
+   "id": "p0738",
+   "d": 1188,
+   "bars": 54,
+   "url": "https://musescore.com/score/5935743",
+   "labelUrl": "https://www.henle.de/Album-for-the-Young-op.-68/HN-45",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Schumann Op. 68 No. 13"
+  },
+  {
+   "level": 7,
+   "key": "E♭",
+   "step": 5,
+   "piece": "Mendelssohn, Songs without Words No.7 Op.30 No.1",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1669 level 5: Song without Words Op. 30 No. 1",
+   "id": "p2620",
+   "d": 1563,
+   "bars": 68,
+   "url": "https://musescore.com/score/5911734",
+   "labelUrl": "https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Mendelssohn Op. 30 No. 1"
+  },
+  {
+   "level": 8,
+   "key": "B",
+   "step": 4,
+   "piece": "Bach, BWV 892 The Well-Tempered Clavier Part II Fuga XXIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 892",
+   "id": "p1679",
+   "d": 1431,
+   "bars": 104,
+   "url": "https://musescore.com/score/131095",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 892 Fugue"
+  },
+  {
+   "level": 8,
+   "key": "C",
+   "step": 3,
+   "piece": "Chopin, Chopin Prelude in C Major Op. 28 No. 1 (Piano solo)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 1",
+   "id": "p1206",
+   "d": 1360,
+   "bars": 34,
+   "url": "https://musescore.com/score/865356",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 6,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Chopin Op. 28 No. 1"
+  },
+  {
+   "level": 8,
+   "key": "D",
+   "step": 1,
+   "piece": "Bach, BWV 874 The Well-Tempered Clavier Part II Fuga V",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 6: WTC II Fugue BWV 874",
+   "id": "p0157",
+   "d": 1148,
+   "bars": 50,
+   "url": "https://musescore.com/score/130950",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 6,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 874 Fugue"
+  },
+  {
+   "level": 8,
+   "key": "F♯",
+   "step": 2,
+   "piece": "Chopin, Frédéric Chopin: Prelude in F-sharp major Op.28 No.13",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 13",
+   "id": "p2428",
+   "d": 1284,
+   "bars": 38,
+   "url": "https://musescore.com/score/6273002",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 6,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Chopin Op. 28 No. 13"
+  },
+  {
+   "level": 8,
+   "key": "b",
+   "step": 5,
+   "piece": "Chopin, Mazurka in B minor Op.33 No.4 Chopin",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 264 level 6: Chopin Mazurka Op. 33 No. 4",
+   "id": "p0482",
+   "d": 1631,
+   "bars": 225,
+   "url": "https://musescore.com/score/4894057",
+   "labelUrl": "https://www.henle.de/Mazurkas/HN-264",
+   "henle": 6,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Chopin Op. 33 No. 4"
+  },
+  {
+   "level": 8,
+   "key": "b♭",
+   "step": 4,
+   "piece": "Bach, BWV 891 The Well-Tempered Clavier Part II Fuga XXII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 891",
+   "id": "p0409",
+   "d": 1403,
+   "bars": 101,
+   "url": "https://musescore.com/score/131093",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 891 Fugue"
+  },
+  {
+   "level": 8,
+   "key": "c♯",
+   "step": 4,
+   "piece": "Bach, BWV 873 The Well-Tempered Clavier Part II Fuga IV",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 873",
+   "id": "p2895",
+   "d": 1406,
+   "bars": 71,
+   "url": "https://musescore.com/score/130948",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 873 Fugue"
+  },
+  {
+   "level": 8,
+   "key": "e",
+   "step": 3,
+   "piece": "Bach, BWV 879 The Well-Tempered Clavier Part II Fuga X",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 879",
+   "id": "p1866",
+   "d": 1370,
+   "bars": 87,
+   "url": "https://musescore.com/score/131068",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 879 Fugue"
+  },
+  {
+   "level": 8,
+   "key": "e♭",
+   "step": 5,
+   "piece": "Bach, BWV 877 The Well-Tempered Clavier Part II Fuga VIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 877",
+   "id": "p1022",
+   "d": 1438,
+   "bars": 46,
+   "url": "https://musescore.com/score/131064",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 877 Fugue"
+  },
+  {
+   "level": 8,
+   "key": "f♯",
+   "step": 3,
+   "piece": "Bach, BWV 883 The Well-Tempered Clavier Part II Fuga XIV",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 883",
+   "id": "p2796",
+   "d": 1367,
+   "bars": 70,
+   "url": "https://musescore.com/score/131077",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 883 Fugue"
+  },
+  {
+   "level": 6,
+   "key": "a",
+   "step": 3,
+   "piece": "Schumann, Schumann - Album for the Young Op. 68 No. 12 Santa Claus",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 45 level 4: Album for the Young Op. 68 No. 12",
+   "id": "p0036",
+   "d": 1206,
+   "bars": 112,
+   "url": "https://musescore.com/score/5934183",
+   "labelUrl": "https://www.henle.de/Album-for-the-Young-op.-68/HN-45",
+   "henle": 4,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Schumann Op. 68 No. 12"
+  },
+  {
+   "level": 7,
+   "key": "C",
+   "step": 1,
+   "piece": "Mendelssohn, Song without Words Op. 102 No. 3",
+   "kind": "piece",
+   "source": "Mutopia",
+   "licence": "PD",
+   "evidence": "Henle HN 1669 (appendix) level 5: Song without Words Op. 102 No. 3",
+   "id": "plan-mendelssohn-102-3",
+   "d": 1118,
+   "bars": 95,
+   "url": "https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O102/SongWW_opus102no3",
+   "labelUrl": "https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Mendelssohn Op. 102 No. 3"
+  },
+  {
+   "level": 7,
+   "key": "D",
+   "step": 1,
+   "piece": "Bach, BWV 850 The Well-Tempered Clavier Part I Fuga V",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 850",
+   "id": "p1793",
+   "d": 1125,
+   "bars": 27,
+   "url": "https://musescore.com/score/130838",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Bach BWV 850 Fugue"
+  },
+  {
+   "level": 7,
+   "key": "F",
+   "step": 4,
+   "piece": "Mendelssohn, Song without Words Op. 85 No. 1",
+   "kind": "piece",
+   "source": "Mutopia",
+   "licence": "PD",
+   "evidence": "Henle HN 1669 (appendix) level 5: Song without Words Op. 85 No. 1",
+   "id": "plan-mendelssohn-85-1",
+   "d": 1273,
+   "bars": 50,
+   "url": "https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O85/LiederOhneWorte_-_Op85_No1",
+   "labelUrl": "https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669",
+   "henle": 5,
+   "uploads": 1,
+   "graded": true,
+   "identity": "Mendelssohn Op. 85 No. 1"
   },
   {
    "level": 8,
@@ -5754,7 +5925,8 @@
    "labelUrl": "https://www.henle.de/Preludes/HN-883",
    "henle": 6,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Chopin Op. 28 No. 21"
   },
   {
    "level": 8,
@@ -5772,7 +5944,8 @@
    "labelUrl": "https://www.henle.de/Complete-Lyric-Pieces/HN-1636",
    "henle": 6,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Grieg Op. 65 No. 6"
   },
   {
    "level": 8,
@@ -5790,7 +5963,8 @@
    "labelUrl": "https://www.henle.de/Preludes/HN-883",
    "henle": 7,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Chopin Op. 28 No. 19"
   },
   {
    "level": 8,
@@ -5808,7 +5982,8 @@
    "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
    "henle": 7,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Bach BWV 882 Fugue"
   },
   {
    "level": 8,
@@ -5826,7 +6001,8 @@
    "labelUrl": "https://www.henle.de/Preludes/HN-883",
    "henle": 8,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Chopin Op. 28 No. 8"
   },
   {
    "level": 8,
@@ -5844,7 +6020,8 @@
    "labelUrl": "https://www.henle.de/Etudes/HN-124",
    "henle": 7,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Chopin Op. 25 No. 3"
   },
   {
    "level": 8,
@@ -5862,25 +6039,8 @@
    "labelUrl": "https://www.henle.de/Etudes/HN-124",
    "henle": 8,
    "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 3,
-   "key": "d",
-   "step": 5,
-   "piece": "Anonymous (Notebook for Anna Magdalena Bach), Minuet in D minor",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "RCM Piano Syllabus 2022 Level 4 (Minuet in D Minor, BWV Anh. 132, with repeats) -> app level 3",
-   "id": "p2-anh132",
-   "d": 1047,
-   "bars": 32,
-   "url": "https://musescore.com/score/4355521",
-   "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
-   "henle": null,
-   "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Chopin Op. 25 No. 4"
   },
   {
    "level": 3,
@@ -5898,7 +6058,8 @@
    "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Bach BWV Anh. 122"
   },
   {
    "level": 3,
@@ -5916,7 +6077,8 @@
    "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Scarlatti K. 32"
   },
   {
    "level": 1,
@@ -5934,7 +6096,8 @@
    "labelUrl": "https://caswells-strings.co.uk/wp-content/uploads/2025/07/ABRSM-Piano-syllabus-2025-2026.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Spindler Song without Words (ABRSM 2025-26 Grade 1 B15)"
   },
   {
    "level": 1,
@@ -5952,7 +6115,8 @@
    "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Beethoven Op. 107 No. 3"
   },
   {
    "level": 3,
@@ -5970,7 +6134,8 @@
    "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Schumann Op. 68 No. 10"
   },
   {
    "level": 3,
@@ -5988,7 +6153,8 @@
    "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Schumann Op. 68 No. 14"
   },
   {
    "level": 3,
@@ -6006,7 +6172,8 @@
    "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Diabelli Op. 168 No. 1 i"
   },
   {
    "level": 3,
@@ -6024,7 +6191,8 @@
    "labelUrl": "https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Reinecke Op. 136 No. 4 i"
   },
   {
    "level": 2,
@@ -6042,7 +6210,8 @@
    "labelUrl": "https://caswells-strings.co.uk/wp-content/uploads/2025/07/ABRSM-Piano-syllabus-2025-2026.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Mozart K. 7 Minuet"
   },
   {
    "level": 1,
@@ -6060,25 +6229,8 @@
    "labelUrl": "https://caswells-strings.co.uk/wp-content/uploads/2025/07/ABRSM-Piano-syllabus-2025-2026.pdf",
    "henle": null,
    "uploads": 1,
-   "graded": true
-  },
-  {
-   "level": 3,
-   "key": "C",
-   "step": 2,
-   "piece": "Robert Schumann, Humming Song (Album for the Young, No. 3)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "Henle HN 45 level 2 (-> app level 3): Op. 68 No. 3",
-   "id": "p2-schumann-68-03",
-   "d": 944,
-   "bars": 24,
-   "url": "https://musescore.com/score/5931641",
-   "labelUrl": "https://www.henle.de/Album-for-the-Young-op.-68/HN-45",
-   "henle": 2,
-   "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "L. Mozart Notebook for Nannerl No. 6"
   },
   {
    "level": 3,
@@ -6096,7 +6248,8 @@
    "labelUrl": "https://www.henle.de/Album-for-the-Young-op.-68/HN-45",
    "henle": 2,
    "uploads": 1,
-   "graded": true
+   "graded": true,
+   "identity": "Schumann Op. 68 No. 5"
   },
   {
    "level": 4,
@@ -6117,7 +6270,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Satie Gymnopédie No. 1"
   },
   {
    "level": 5,
@@ -6138,7 +6292,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 323"
   },
   {
    "level": 4,
@@ -6159,7 +6314,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bertini Op. 29 No. 1"
   },
   {
    "level": 7,
@@ -6180,49 +6336,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 2
-  },
-  {
-   "level": 7,
-   "key": "A",
-   "step": 5,
-   "piece": "Debussy, Mazurka Claude Debussy",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0022",
-   "d": 1302,
-   "bars": 138,
-   "url": "https://musescore.com/score/5699433",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 3
-  },
-  {
-   "level": 6,
-   "key": "B♭",
-   "step": 4,
-   "piece": "Bach, BWV 890: The Well-tempered Clavier Book II - XXI (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0028",
-   "d": 1213,
-   "bars": 268,
-   "url": "https://musescore.com/score/728611",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 5
+   "importErrors": 2,
+   "identity": "Bach BWV 792"
   },
   {
    "level": 8,
@@ -6243,7 +6358,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 86
+   "importErrors": 86,
+   "identity": "Debussy Suite bergamasque No. 3 Clair de lune"
   },
   {
    "level": 6,
@@ -6264,7 +6380,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 17
+   "importErrors": 17,
+   "identity": "Bach BWV 944"
   },
   {
    "level": 8,
@@ -6285,28 +6402,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "F♯",
-   "step": 5,
-   "piece": "Debussy, Debussy Claude - La plus que lente",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0067",
-   "d": 1474,
-   "bars": 148,
-   "url": "https://musescore.com/score/5663924",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Liszt Valse oubliee No. 1 S. 215"
   },
   {
    "level": 4,
@@ -6327,7 +6424,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bach BWV 938"
   },
   {
    "level": 5,
@@ -6348,28 +6446,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "G",
-   "step": 2,
-   "piece": "Czerny, Czerny - Air napolitain Santa Lucia",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-3",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0118",
-   "d": 921,
-   "bars": 33,
-   "url": "https://musescore.com/score/5119177",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Handel HWV 432"
   },
   {
    "level": 3,
@@ -6390,28 +6468,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "D",
-   "step": 4,
-   "piece": "Satie, Gymnopédie 1",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-6",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0121",
-   "d": 1138,
-   "bars": 78,
-   "url": "https://musescore.com/score/5534546",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Schubert D. 841"
   },
   {
    "level": 5,
@@ -6432,28 +6490,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "F",
-   "step": 2,
-   "piece": "Mozart, Menuett F-Dur (Komponiert 1762)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-5",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0141",
-   "d": 904,
-   "bars": 33,
-   "url": "https://musescore.com/score/4788153",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bertini Op. 29 No. 3"
   },
   {
    "level": 6,
@@ -6474,49 +6512,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 8
-  },
-  {
-   "level": 3,
-   "key": "C",
-   "step": 4,
-   "piece": "Czerny, School Of Velocity op. 299 no.1 Czerny",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0165",
-   "d": 993,
-   "bars": 22,
-   "url": "https://musescore.com/score/5683860",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "g",
-   "step": 4,
-   "piece": "Handel, Impertinence HWV 494 - Haendel",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-7",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0167",
-   "d": 998,
-   "bars": 44,
-   "url": "https://musescore.com/score/103943",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 8,
+   "identity": "Handel HWV 605"
   },
   {
    "level": 6,
@@ -6537,7 +6534,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bach BWV 800"
   },
   {
    "level": 6,
@@ -6558,7 +6556,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 2
+   "importErrors": 2,
+   "identity": "Beethoven Op. 81a i"
   },
   {
    "level": 6,
@@ -6579,7 +6578,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 740 No. 3"
   },
   {
    "level": 2,
@@ -6600,7 +6600,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Mozart K. 265 Var. 1"
   },
   {
    "level": 7,
@@ -6621,7 +6622,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 74
+   "importErrors": 74,
+   "identity": "Schubert D. 664 i"
   },
   {
    "level": 4,
@@ -6642,7 +6644,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 15"
   },
   {
    "level": 5,
@@ -6663,70 +6666,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 8
-  },
-  {
-   "level": 7,
-   "key": "f",
-   "step": 5,
-   "piece": "Bach, BWV 881: The Well-tempered Clavier Book II - XII (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0217",
-   "d": 1317,
-   "bars": 227,
-   "url": "https://musescore.com/score/726111",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 3
-  },
-  {
-   "level": 8,
-   "key": "F",
-   "step": 5,
-   "piece": "Liszt, Paysage from Transcendental Études",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0222",
-   "d": 1574,
-   "bars": 98,
-   "url": "https://musescore.com/score/2204471",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 27
-  },
-  {
-   "level": 2,
-   "key": "D",
-   "step": 2,
-   "piece": "Handel, March from Scipio",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-6",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0230",
-   "d": 922,
-   "bars": 33,
-   "url": "https://musescore.com/score/5887309",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 8,
+   "identity": "Czerny Op. 740 No. 2"
   },
   {
    "level": 8,
@@ -6747,28 +6688,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 1,
-   "key": "C",
-   "step": 1,
-   "piece": "Beyer, Beyer - No. 38",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "0-2",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0232",
-   "d": 771,
-   "bars": 24,
-   "url": "https://musescore.com/score/5965808",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Grieg Op. 43 No. 1"
   },
   {
    "level": 8,
@@ -6789,7 +6710,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 4
+   "importErrors": 4,
+   "identity": "Lyadov Op. 11 No. 1"
   },
   {
    "level": 4,
@@ -6810,49 +6732,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "A",
-   "step": 4,
-   "piece": "Bach, BWV 864: The Well-tempered Clavier Book I - XIX (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0259",
-   "d": 1256,
-   "bars": 79,
-   "url": "https://musescore.com/score/723621",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 5
-  },
-  {
-   "level": 6,
-   "key": "F",
-   "step": 3,
-   "piece": "Bach, BWV 880: The Well-tempered Clavier Book II - XI (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0269",
-   "d": 1204,
-   "bars": 172,
-   "url": "https://musescore.com/score/726106",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 8
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 12"
   },
   {
    "level": 7,
@@ -6873,28 +6754,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 20
-  },
-  {
-   "level": 7,
-   "key": "b",
-   "step": 5,
-   "piece": "Bach, BWV 893: The Well-tempered Clavier Book II - XXIV (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0278",
-   "d": 1361,
-   "bars": 167,
-   "url": "https://musescore.com/score/728661",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 20,
+   "identity": "Debussy Deux arabesques No. 1"
   },
   {
    "level": 8,
@@ -6915,7 +6776,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 9
+   "importErrors": 9,
+   "identity": "Schumann Op. 46 No. 4"
   },
   {
    "level": 3,
@@ -6936,7 +6798,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 740 No. 1"
   },
   {
    "level": 7,
@@ -6957,7 +6820,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 12
+   "importErrors": 12,
+   "identity": "Mozart K. 265 Var. 2"
   },
   {
    "level": 6,
@@ -6978,49 +6842,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 24
-  },
-  {
-   "level": 6,
-   "key": "G",
-   "step": 5,
-   "piece": "Bach, BWV 860: The Well-tempered Clavier Book I - XV (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0326",
-   "d": 1276,
-   "bars": 106,
-   "url": "https://musescore.com/score/721946",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 8
-  },
-  {
-   "level": 8,
-   "key": "A♭",
-   "step": 5,
-   "piece": "Beethoven, Pathetique Sonata op 13 mvt 2",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "8-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0338",
-   "d": 1465,
-   "bars": 99,
-   "url": "https://musescore.com/score/1674336",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 29
+   "importErrors": 24,
+   "identity": "Bach BWV 810 Prelude"
   },
   {
    "level": 8,
@@ -7041,7 +6864,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 365 No. 3"
   },
   {
    "level": 4,
@@ -7062,28 +6886,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "a",
-   "step": 1,
-   "piece": "Chopin, Marche funèbre",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-3",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0362",
-   "d": 879,
-   "bars": 108,
-   "url": "https://musescore.com/score/4707606",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 599 No. 63"
   },
   {
    "level": 5,
@@ -7104,7 +6908,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 3
+   "importErrors": 3,
+   "identity": "Bach BWV 794"
   },
   {
    "level": 5,
@@ -7125,7 +6930,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 1
+   "importErrors": 1,
+   "identity": "Bach BWV 799"
   },
   {
    "level": 4,
@@ -7146,28 +6952,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "E♭",
-   "step": 4,
-   "piece": "Bach, BWV 852: The Well-tempered Clavier Book I - VII (A = 415 Hz) - Haprsichord sound",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0396",
-   "d": 1235,
-   "bars": 108,
-   "url": "https://musescore.com/score/1179606",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 30
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 7"
   },
   {
    "level": 3,
@@ -7188,7 +6974,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Schubert D. 969"
   },
   {
    "level": 4,
@@ -7209,49 +6996,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "e",
-   "step": 4,
-   "piece": "Chopin, Frédéric Chopin - Prélude n4 Opus 28 en Mi mineur 'Suffocation'",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-6",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0407",
-   "d": 1117,
-   "bars": 26,
-   "url": "https://musescore.com/score/5621003",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "f",
-   "step": 4,
-   "piece": "Scarlatti, Scarlatti 24",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0410",
-   "d": 1287,
-   "bars": 174,
-   "url": "https://musescore.com/score/2715201",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 5"
   },
   {
    "level": 5,
@@ -7272,28 +7018,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 4
-  },
-  {
-   "level": 5,
-   "key": "e",
-   "step": 4,
-   "piece": "Burgmuller, Agitato by Burgmuller",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-6",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0413",
-   "d": 1137,
-   "bars": 54,
-   "url": "https://musescore.com/score/402716",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 4,
+   "identity": "Bach BWV 809 Allemande"
   },
   {
    "level": 2,
@@ -7314,7 +7040,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 10
+   "importErrors": 10,
+   "identity": "Satie Gymnopédie No. 3"
   },
   {
    "level": 4,
@@ -7335,28 +7062,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "d",
-   "step": 2,
-   "piece": "Chopin, Warschauer Mazurka",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-3",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0448",
-   "d": 918,
-   "bars": 16,
-   "url": "https://musescore.com/score/5911172",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Field Nocturne No. 10"
   },
   {
    "level": 7,
@@ -7377,7 +7084,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 18
+   "importErrors": 18,
+   "identity": "Bach BWV 811 Gigue"
   },
   {
    "level": 4,
@@ -7398,7 +7106,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 16
+   "importErrors": 16,
+   "identity": "Mozart K. 330 i"
   },
   {
    "level": 1,
@@ -7419,28 +7128,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "a",
-   "step": 4,
-   "piece": "Mozart, Török induló",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0481",
-   "d": 1126,
-   "bars": 70,
-   "url": "https://musescore.com/score/5301966",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 139 No. 2"
   },
   {
    "level": 6,
@@ -7461,28 +7150,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 1
-  },
-  {
-   "level": 6,
-   "key": "g",
-   "step": 5,
-   "piece": "Telemann, Telemann's Enharmonic Modulation",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0500",
-   "d": 1283,
-   "bars": 11,
-   "url": "https://musescore.com/score/5970868",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 1,
+   "identity": "Chopin Op. 30 No. 1"
   },
   {
    "level": 5,
@@ -7503,7 +7172,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 335"
   },
   {
    "level": 6,
@@ -7524,7 +7194,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 2
+   "importErrors": 2,
+   "identity": "Bach BWV 797"
   },
   {
    "level": 5,
@@ -7545,28 +7216,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 3
-  },
-  {
-   "level": 7,
-   "key": "C",
-   "step": 5,
-   "piece": "Czerny, Czerny Carl. Etude from op. 335",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0516",
-   "d": 1305,
-   "bars": 48,
-   "url": "https://musescore.com/score/5586556",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 3,
+   "identity": "Bach BWV 787"
   },
   {
    "level": 8,
@@ -7587,91 +7238,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "C",
-   "step": 2,
-   "piece": "Czerny, School Of Velocity op.299 no.2 Czerny",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-3",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0550",
-   "d": 909,
-   "bars": 21,
-   "url": "https://musescore.com/score/5683865",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 1,
-   "key": "G",
-   "step": 1,
-   "piece": "Haydn, ÐÐ¾ÐÐµ ÐÐÐÐ²ÐÐ¼ ÐÑ ÐÐµÐÑ",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-4",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0552",
-   "d": 787,
-   "bars": 24,
-   "url": "https://musescore.com/score/6321108",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "G",
-   "step": 1,
-   "piece": "Beethoven, Sonatina - Beethoven",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-5",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0557",
-   "d": 835,
-   "bars": 8,
-   "url": "https://musescore.com/score/5983158",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 1,
-   "key": "C",
-   "step": 1,
-   "piece": "Beethoven, Rondó en Do major - Beethoven",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-4",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0562",
-   "d": 805,
-   "bars": 24,
-   "url": "https://musescore.com/score/5983162",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 531"
   },
   {
    "level": 8,
@@ -7692,7 +7260,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 8
+   "importErrors": 8,
+   "identity": "Chopin Op. 10 No. 4"
   },
   {
    "level": 4,
@@ -7713,7 +7282,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 32 No. 2"
   },
   {
    "level": 2,
@@ -7734,49 +7304,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "c",
-   "step": 4,
-   "piece": "Chopin, Prélude in C Minor Opus 28 No. 20",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-5",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0574",
-   "d": 1089,
-   "bars": 13,
-   "url": "https://musescore.com/score/5898962",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "a",
-   "step": 4,
-   "piece": "Gurlitt, Cornelius Gurlitt - Op 82",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0578",
-   "d": 1013,
-   "bars": 32,
-   "url": "https://musescore.com/score/5996532",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 139 No. 1"
   },
   {
    "level": 8,
@@ -7797,7 +7326,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 9
+   "importErrors": 9,
+   "identity": "Liszt S. 139 No. 2"
   },
   {
    "level": 8,
@@ -7818,7 +7348,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Schumann Op. 15 No. 12"
   },
   {
    "level": 5,
@@ -7839,7 +7370,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 20
+   "importErrors": 20,
+   "identity": "Bach BWV 816 Gigue"
   },
   {
    "level": 5,
@@ -7860,28 +7392,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 17
-  },
-  {
-   "level": 3,
-   "key": "C",
-   "step": 3,
-   "piece": "Mozart, Sonata n. 16 in C Major",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-6",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0605",
-   "d": 980,
-   "bars": 146,
-   "url": "https://musescore.com/score/5954948",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 17,
+   "identity": "Chopin Op. 10 No. 8"
   },
   {
    "level": 6,
@@ -7902,28 +7414,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "F",
-   "step": 4,
-   "piece": "Debussy, I. Prélude",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-7",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0650",
-   "d": 1220,
-   "bars": 89,
-   "url": "https://musescore.com/score/1395801",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 7
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 38"
   },
   {
    "level": 5,
@@ -7944,91 +7436,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 1
-  },
-  {
-   "level": 6,
-   "key": "A♭",
-   "step": 4,
-   "piece": "Bach, BWV 862: The Well-tempered Clavier Book I - XVII (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0656",
-   "d": 1261,
-   "bars": 79,
-   "url": "https://musescore.com/score/723176",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 6
-  },
-  {
-   "level": 7,
-   "key": "c",
-   "step": 5,
-   "piece": "Chopin, F. Chopin - Marche funèbre in C Minor Op. 72",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0658",
-   "d": 1364,
-   "bars": 76,
-   "url": "https://musescore.com/score/6346491",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "A",
-   "step": 5,
-   "piece": "Bach, BWV 888: The Well-tempered Clavier Book II - XIX (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0669",
-   "d": 1308,
-   "bars": 63,
-   "url": "https://musescore.com/score/728591",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "E♭",
-   "step": 4,
-   "piece": "Chopin, Nocturnes Op.9 - Frédéric Chopin",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-6",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0683",
-   "d": 1119,
-   "bars": 9,
-   "url": "https://musescore.com/score/4971147",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 1,
+   "identity": "Bach BWV 940"
   },
   {
    "level": 8,
@@ -8049,7 +7458,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 11
+   "importErrors": 11,
+   "identity": "Brahms Op. 79 No. 1"
   },
   {
    "level": 4,
@@ -8070,7 +7480,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 2
+   "importErrors": 2,
+   "identity": "Mozart K. 310 i"
   },
   {
    "level": 6,
@@ -8091,7 +7502,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 3
+   "importErrors": 3,
+   "identity": "Chopin Op. 10 No. 3"
   },
   {
    "level": 6,
@@ -8112,7 +7524,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 6
+   "importErrors": 6,
+   "identity": "Bach BWV 930"
   },
   {
    "level": 8,
@@ -8133,28 +7546,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "e",
-   "step": 5,
-   "piece": "Alkan, Alkan Prelude No 24",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0750",
-   "d": 1608,
-   "bars": 86,
-   "url": "https://musescore.com/score/2558661",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Chopin Op. 10 No. 10"
   },
   {
    "level": 8,
@@ -8175,49 +7568,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 11
-  },
-  {
-   "level": 4,
-   "key": "b",
-   "step": 4,
-   "piece": "Schubert, ØØªØØ¹ÙÙ ÙÙ ØÙ ØÙØÙØØ - Franz Schubert",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-5",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0753",
-   "d": 1085,
-   "bars": 9,
-   "url": "https://musescore.com/score/5786518",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "C",
-   "step": 4,
-   "piece": "Mozart, sonate mozart n7 C M",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-6",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0789",
-   "d": 1012,
-   "bars": 213,
-   "url": "https://musescore.com/score/5835054",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 11,
+   "identity": "Schubert Op. 142 No. 2"
   },
   {
    "level": 6,
@@ -8238,7 +7590,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 111"
   },
   {
    "level": 6,
@@ -8259,7 +7612,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 96
+   "importErrors": 96,
+   "identity": "Scarlatti K. 138"
   },
   {
    "level": 5,
@@ -8280,196 +7634,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 16
-  },
-  {
-   "level": 5,
-   "key": "g",
-   "step": 4,
-   "piece": "Rameau, J.P. Rameau Suite en Sol Les Sauvages",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0822",
-   "d": 1133,
-   "bars": 80,
-   "url": "https://musescore.com/score/5969465",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 4
-  },
-  {
-   "level": 8,
-   "key": "G",
-   "step": 5,
-   "piece": "Debussy, Debussy - Préludes - Book I - XII",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0828",
-   "d": 1549,
-   "bars": 89,
-   "url": "https://musescore.com/score/86943",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 19
-  },
-  {
-   "level": 4,
-   "key": "g",
-   "step": 4,
-   "piece": "Scarlatti, Sonata in G minor",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0839",
-   "d": 1071,
-   "bars": 42,
-   "url": "https://musescore.com/score/5955813",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "E",
-   "step": 5,
-   "piece": "Debussy, Debussy Première Arabesque L. 66 No. 1",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0844",
-   "d": 1333,
-   "bars": 107,
-   "url": "https://musescore.com/score/5077352",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 17
-  },
-  {
-   "level": 7,
-   "key": "d",
-   "step": 5,
-   "piece": "Beethoven, Moonlight sonata",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0847",
-   "d": 1333,
-   "bars": 264,
-   "url": "https://musescore.com/score/6318698",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 46
-  },
-  {
-   "level": 8,
-   "key": "D",
-   "step": 4,
-   "piece": "Tchaikovsky, The Seasons Op. 37a February Carnival",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0861",
-   "d": 1392,
-   "bars": 182,
-   "url": "https://musescore.com/score/3448281",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "E♭",
-   "step": 5,
-   "piece": "Field, John Field Nocturne No. 11",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0867",
-   "d": 1325,
-   "bars": 128,
-   "url": "https://musescore.com/score/5899996",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "E♭",
-   "step": 4,
-   "piece": "Bach, BWV 876: The Well-tempered Clavier Book II - VII (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "8-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0869",
-   "d": 1432,
-   "bars": 141,
-   "url": "https://musescore.com/score/725676",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 8
-  },
-  {
-   "level": 5,
-   "key": "A",
-   "step": 5,
-   "piece": "Hummel, Scherzo in A Major - J. N. Hummel",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0879",
-   "d": 1191,
-   "bars": 74,
-   "url": "https://musescore.com/score/5394838",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 16,
+   "identity": "Satie Gymnopédie No. 2"
   },
   {
    "level": 6,
@@ -8490,28 +7656,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 19
-  },
-  {
-   "level": 7,
-   "key": "E♭",
-   "step": 5,
-   "piece": "Schumann, Robert-Schumann-Album-fuer-die-Jugend-Nr-35-Mignon",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0900",
-   "d": 1368,
-   "bars": 61,
-   "url": "https://musescore.com/score/5842187",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 19,
+   "identity": "Czerny Op. 740 No. 50"
   },
   {
    "level": 8,
@@ -8532,154 +7678,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 7
-  },
-  {
-   "level": 8,
-   "key": "C",
-   "step": 5,
-   "piece": "Weber, Perpetuum Mobile By C.M.v.Weber",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "8-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0914",
-   "d": 1580,
-   "bars": 171,
-   "url": "https://musescore.com/score/895256",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 13
-  },
-  {
-   "level": 2,
-   "key": "C",
-   "step": 2,
-   "piece": "Czerny, A Study in Double Notes (Thirds) by Carl Czerny",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-3",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0917",
-   "d": 910,
-   "bars": 64,
-   "url": "https://musescore.com/score/152418",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "d",
-   "step": 3,
-   "piece": "Czerny, March in D Minor by Carl Czerny",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-5",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0923",
-   "d": 1035,
-   "bars": 32,
-   "url": "https://musescore.com/score/3545081",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "C",
-   "step": 3,
-   "piece": "Clementi, Sonate en UT Majeur - Muzio CLEMENTI",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-6",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0924",
-   "d": 960,
-   "bars": 76,
-   "url": "https://musescore.com/score/443356",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "C",
-   "step": 5,
-   "piece": "Weber, Piano Sonata No. 1 IV- Rondo Presto (Carl Maria von Weber)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "8-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0930",
-   "d": 1475,
-   "bars": 332,
-   "url": "https://musescore.com/score/6329399",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 16
-  },
-  {
-   "level": 8,
-   "key": "E",
-   "step": 5,
-   "piece": "Debussy, Deux arabesques",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0934",
-   "d": 1494,
-   "bars": 217,
-   "url": "https://musescore.com/score/4242556",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 25
-  },
-  {
-   "level": 4,
-   "key": "C",
-   "step": 4,
-   "piece": "Joplin, The Entertainer 2020",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-5",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0938",
-   "d": 1063,
-   "bars": 104,
-   "url": "https://musescore.com/score/5966560",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 7,
+   "identity": "Brahms Op. 10 No. 3"
   },
   {
    "level": 5,
@@ -8700,7 +7700,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 740 No. 5"
   },
   {
    "level": 7,
@@ -8721,70 +7722,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "G",
-   "step": 3,
-   "piece": "Rameau, J.P. Rameau Suite en Sol Les tricotets",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p0972",
-   "d": 1053,
-   "bars": 88,
-   "url": "https://musescore.com/score/5965414",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 6
-  },
-  {
-   "level": 8,
-   "key": "D♭",
-   "step": 5,
-   "piece": "Mussorgsky, The Seamstress by Mussorgsky",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p0973",
-   "d": 1508,
-   "bars": 72,
-   "url": "https://musescore.com/score/5656519",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "c♯",
-   "step": 5,
-   "piece": "Beethoven, Sonata No. 14 Moonlight Beethoven",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p0980",
-   "d": 1327,
-   "bars": 69,
-   "url": "https://musescore.com/score/1639956",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Chopin Op. 30 No. 3"
   },
   {
    "level": 5,
@@ -8805,7 +7744,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bach BWV 936"
   },
   {
    "level": 6,
@@ -8826,28 +7766,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "A",
-   "step": 4,
-   "piece": "Schubert, Deutscher Tanz No. 2 in A Major",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-5",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1026",
-   "d": 1089,
-   "bars": 36,
-   "url": "https://musescore.com/score/6311941",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bertini Op. 29 No. 4"
   },
   {
    "level": 4,
@@ -8868,7 +7788,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 28"
   },
   {
    "level": 6,
@@ -8889,28 +7810,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "E♭",
-   "step": 3,
-   "piece": "Field, John Field - Nocturne in E flat major Molto moderato",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-7",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1055",
-   "d": 1202,
-   "bars": 67,
-   "url": "https://musescore.com/score/5685852",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Brahms Op. 116 No. 2"
   },
   {
    "level": 5,
@@ -8931,49 +7832,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 5
-  },
-  {
-   "level": 8,
-   "key": "E",
-   "step": 5,
-   "piece": "Debussy, 2 Arabesques (C.Debussy)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1082",
-   "d": 1512,
-   "bars": 217,
-   "url": "https://musescore.com/score/5804230",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 22
-  },
-  {
-   "level": 6,
-   "key": "g",
-   "step": 4,
-   "piece": "Scarlatti, Scarlaltti 36",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1084",
-   "d": 1264,
-   "bars": 152,
-   "url": "https://musescore.com/score/2715181",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 5,
+   "identity": "Handel HWV 428"
   },
   {
    "level": 5,
@@ -8994,133 +7854,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "g",
-   "step": 3,
-   "piece": "Bach, minueto (v)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-7",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1091",
-   "d": 988,
-   "bars": 64,
-   "url": "https://musescore.com/score/1260921",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "a",
-   "step": 4,
-   "piece": "Rameau, Rameau Jean-Philippe Premier Livre de Pièces de Clavecin - 8. Gavotte",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1097",
-   "d": 1120,
-   "bars": 67,
-   "url": "https://musescore.com/score/5627576",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "D",
-   "step": 3,
-   "piece": "Bach, BWV 789: Sinfonia III (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1113",
-   "d": 1198,
-   "bars": 25,
-   "url": "https://musescore.com/score/743881",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "A",
-   "step": 5,
-   "piece": "Schubert, Five German Dances Landler",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1122",
-   "d": 1311,
-   "bars": 177,
-   "url": "https://musescore.com/score/1104476",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 14
-  },
-  {
-   "level": 6,
-   "key": "E♭",
-   "step": 4,
-   "piece": "Bach, BWV 791: Sinfonia V (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1128",
-   "d": 1242,
-   "bars": 38,
-   "url": "https://musescore.com/score/743891",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "A♭",
-   "step": 5,
-   "piece": "Bach, BWV 886: The Well-tempered Clavier Book II - XVII (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1133",
-   "d": 1367,
-   "bars": 127,
-   "url": "https://musescore.com/score/728301",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 9
+   "importErrors": 0,
+   "identity": "Haydn Hob. XVI:34 i"
   },
   {
    "level": 6,
@@ -9141,49 +7876,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "a",
-   "step": 5,
-   "piece": "Beethoven, Fur Elise",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1156",
-   "d": 1176,
-   "bars": 127,
-   "url": "https://musescore.com/score/5036717",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "d",
-   "step": 4,
-   "piece": "Bach, BWV 790: Sinfonia IV (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1157",
-   "d": 1254,
-   "bars": 23,
-   "url": "https://musescore.com/score/743886",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 3
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 34"
   },
   {
    "level": 8,
@@ -9204,7 +7898,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 50"
   },
   {
    "level": 5,
@@ -9225,7 +7920,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 1
+   "importErrors": 1,
+   "identity": "Czerny Op. 300 No. 8"
   },
   {
    "level": 5,
@@ -9246,70 +7942,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "A",
-   "step": 3,
-   "piece": "Telemann, Georg Philipp Telemann - Fantaisie 8 - Vite - TWV 33",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1189",
-   "d": 1036,
-   "bars": 60,
-   "url": "https://musescore.com/score/6281176",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "C",
-   "step": 4,
-   "piece": "Mozart, Sonata no 16 in C Major",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-6",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1194",
-   "d": 991,
-   "bars": 146,
-   "url": "https://musescore.com/score/6112246",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "G",
-   "step": 1,
-   "piece": "Beethoven, Sonatina in G major Ahn. 5",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-5",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1195",
-   "d": 845,
-   "bars": 50,
-   "url": "https://musescore.com/score/5907036",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 346"
   },
   {
    "level": 7,
@@ -9330,28 +7964,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 3
-  },
-  {
-   "level": 4,
-   "key": "e",
-   "step": 4,
-   "piece": "Telemann, Georg Philipp Telemann: Fantaisie 9 - Flateusement - TWV 33",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1218",
-   "d": 1092,
-   "bars": 29,
-   "url": "https://musescore.com/score/6281761",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 3,
+   "identity": "Beethoven Op. 27 No. 2 i"
   },
   {
    "level": 6,
@@ -9372,28 +7986,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "D",
-   "step": 4,
-   "piece": "Mozart, Mozart - Piano Sonata No. 18 in D: Allegretto",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1235",
-   "d": 1255,
-   "bars": 189,
-   "url": "https://musescore.com/score/5911457",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 466"
   },
   {
    "level": 5,
@@ -9414,7 +8008,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 158"
   },
   {
    "level": 8,
@@ -9435,49 +8030,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 20
-  },
-  {
-   "level": 7,
-   "key": "b",
-   "step": 5,
-   "piece": "Bach, Fugue on a Theme by Albinoni",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1255",
-   "d": 1325,
-   "bars": 112,
-   "url": "https://musescore.com/score/2069976",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 26
-  },
-  {
-   "level": 8,
-   "key": "E",
-   "step": 4,
-   "piece": "Bach, BWV 878: The Well-tempered Clavier Book II - IX (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "8-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1280",
-   "d": 1421,
-   "bars": 152,
-   "url": "https://musescore.com/score/725716",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 9
+   "importErrors": 20,
+   "identity": "Brahms Op. 10 No. 1"
   },
   {
    "level": 4,
@@ -9498,7 +8052,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Schubert D. 531"
   },
   {
    "level": 8,
@@ -9519,28 +8074,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 338
-  },
-  {
-   "level": 6,
-   "key": "d",
-   "step": 4,
-   "piece": "Alkan, Alkan- Character Piece No. 10",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-7",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1291",
-   "d": 1221,
-   "bars": 52,
-   "url": "https://musescore.com/score/2567431",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 2
+   "importErrors": 338,
+   "identity": "Beethoven Op. 31 No. 17 iii"
   },
   {
    "level": 8,
@@ -9561,7 +8096,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 740 No. 6"
   },
   {
    "level": 3,
@@ -9582,49 +8118,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "F♯",
-   "step": 5,
-   "piece": "Chopin, 12 ÉTUDES NO 10 OP 5",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1300",
-   "d": 1681,
-   "bars": 85,
-   "url": "https://musescore.com/score/4628891",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 3
-  },
-  {
-   "level": 8,
-   "key": "F",
-   "step": 5,
-   "piece": "Debussy, Ballade (C.Debussy)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1311",
-   "d": 1731,
-   "bars": 105,
-   "url": "https://musescore.com/score/5825949",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 122
+   "importErrors": 0,
+   "identity": "Bach Two-part Invention No. 1"
   },
   {
    "level": 4,
@@ -9645,28 +8140,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "G",
-   "step": 4,
-   "piece": "Rameau, J.P. Rameau Suite en Sol Menuet I et II",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1322",
-   "d": 1221,
-   "bars": 96,
-   "url": "https://musescore.com/score/5967817",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 8
+   "importErrors": 0,
+   "identity": "Handel HWV 361"
   },
   {
    "level": 6,
@@ -9687,70 +8162,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 12
-  },
-  {
-   "level": 3,
-   "key": "A",
-   "step": 3,
-   "piece": "Haydn, Minuet in A. Hob:IX:8 Nº 6 by Joseph Haydn",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-6",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1356",
-   "d": 970,
-   "bars": 36,
-   "url": "https://musescore.com/score/5491192",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "a",
-   "step": 3,
-   "piece": "Rameau, Rameau Jean-Philippe Premier Livre de Pièces de Clavecin - 9. Menuet",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-7",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1359",
-   "d": 963,
-   "bars": 52,
-   "url": "https://musescore.com/score/5627760",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "C",
-   "step": 1,
-   "piece": "Lemoine, Etudes Enfantines",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-3",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1376",
-   "d": 843,
-   "bars": 16,
-   "url": "https://musescore.com/score/5128396",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 12,
+   "identity": "Debussy Rêverie L. 76"
   },
   {
    "level": 5,
@@ -9771,7 +8184,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 740 No. 7"
   },
   {
    "level": 6,
@@ -9792,7 +8206,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 43"
   },
   {
    "level": 7,
@@ -9813,49 +8228,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "B♭",
-   "step": 5,
-   "piece": "Brahms, Brahms - Intermezzo in Bb",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1390",
-   "d": 1598,
-   "bars": 78,
-   "url": "https://musescore.com/score/6108828",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 3
-  },
-  {
-   "level": 6,
-   "key": "G",
-   "step": 4,
-   "piece": "Debussy, Claude Debussy Hommage à Haydn",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-7",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1395",
-   "d": 1245,
-   "bars": 119,
-   "url": "https://musescore.com/score/6147545",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 12
+   "importErrors": 0,
+   "identity": "Czerny Op. 399 No. 1"
   },
   {
    "level": 6,
@@ -9876,49 +8250,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "A",
-   "step": 5,
-   "piece": "Liszt, Liszt: Gnomenreigen",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1400",
-   "d": 1609,
-   "bars": 168,
-   "url": "https://musescore.com/score/6286567",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "f",
-   "step": 5,
-   "piece": "Debussy, Valse romantique Claude Debussy",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1405",
-   "d": 1358,
-   "bars": 151,
-   "url": "https://musescore.com/score/5696215",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 1
+   "importErrors": 0,
+   "identity": "Chopin Op. 10 No. 11"
   },
   {
    "level": 5,
@@ -9939,28 +8272,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "A",
-   "step": 4,
-   "piece": "Rameau, Rameau Jean-Philippe Premier Livre de Pièces de Clavecin - 7. Vénitienne",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1449",
-   "d": 1134,
-   "bars": 85,
-   "url": "https://musescore.com/score/5625741",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 16"
   },
   {
    "level": 4,
@@ -9981,7 +8294,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 23"
   },
   {
    "level": 6,
@@ -10002,7 +8316,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 2
+   "importErrors": 2,
+   "identity": "Scarlatti K. 98"
   },
   {
    "level": 4,
@@ -10023,7 +8338,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bach BWV 943"
   },
   {
    "level": 7,
@@ -10044,28 +8360,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "c",
-   "step": 5,
-   "piece": "Chopin, Marche funebre",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1517",
-   "d": 1447,
-   "bars": 76,
-   "url": "https://musescore.com/score/5658254",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 4
+   "importErrors": 0,
+   "identity": "Czerny Op. 740 No. 8"
   },
   {
    "level": 7,
@@ -10086,7 +8382,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 21
+   "importErrors": 21,
+   "identity": "Brahms Op. 116 No. 4"
   },
   {
    "level": 3,
@@ -10107,91 +8404,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "B♭",
-   "step": 3,
-   "piece": "Gurlitt, Traumereï",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1525",
-   "d": 987,
-   "bars": 45,
-   "url": "https://musescore.com/score/26659",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "A♭",
-   "step": 5,
-   "piece": "Schumann, Schumann Carnival op.9 Pause",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1526",
-   "d": 1523,
-   "bars": 28,
-   "url": "https://musescore.com/score/5461563",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 16
-  },
-  {
-   "level": 7,
-   "key": "d",
-   "step": 5,
-   "piece": "Mozart, Fantasy in D minor by Mozart",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1538",
-   "d": 1325,
-   "bars": 139,
-   "url": "https://musescore.com/score/5920311",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 1
-  },
-  {
-   "level": 4,
-   "key": "C",
-   "step": 3,
-   "piece": "Kuhlau, Kuhlau Sonatina op. 20 Nr. 1 C Major - Allegro",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-7",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1548",
-   "d": 1059,
-   "bars": 111,
-   "url": "https://musescore.com/score/6091038",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 4"
   },
   {
    "level": 4,
@@ -10212,28 +8426,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "C",
-   "step": 4,
-   "piece": "Mozart, Allegro Molto in C Major - W.A. Mozart",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-7",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1589",
-   "d": 1076,
-   "bars": 169,
-   "url": "https://musescore.com/score/5912763",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 4
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 30"
   },
   {
    "level": 5,
@@ -10254,7 +8448,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 12
+   "importErrors": 12,
+   "identity": "Bach BWV 812 Gigue"
   },
   {
    "level": 3,
@@ -10275,49 +8470,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "A♭",
-   "step": 5,
-   "piece": "Beethoven, Adagio cantabile",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1608",
-   "d": 1374,
-   "bars": 73,
-   "url": "https://musescore.com/score/46274",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "F",
-   "step": 1,
-   "piece": "Mozart, W.A. Mozart: Menuet",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-5",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1617",
-   "d": 885,
-   "bars": 32,
-   "url": "https://musescore.com/score/2932906",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Schumann Op. 68 No. 6"
   },
   {
    "level": 7,
@@ -10338,28 +8492,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 18
-  },
-  {
-   "level": 8,
-   "key": "c",
-   "step": 4,
-   "piece": "Schubert, Impromptu in C minor n 1 Op. 90 Franz Schubert",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1642",
-   "d": 1385,
-   "bars": 204,
-   "url": "https://musescore.com/score/5556151",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 2
+   "importErrors": 18,
+   "identity": "Brahms Op. 10 No. 2"
   },
   {
    "level": 8,
@@ -10380,7 +8514,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Chopin Op. 64 No. 1"
   },
   {
    "level": 7,
@@ -10401,7 +8536,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 4
+   "importErrors": 4,
+   "identity": "Chopin Op. 30 No. 4"
   },
   {
    "level": 6,
@@ -10422,49 +8558,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 7
-  },
-  {
-   "level": 8,
-   "key": "g",
-   "step": 5,
-   "piece": "Czerny, Etude in G minor No. 26",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1653",
-   "d": 1481,
-   "bars": 72,
-   "url": "https://musescore.com/score/1565001",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "C",
-   "step": 4,
-   "piece": "Bach, Prelude and Fugue 1 - OpenWTC",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1654",
-   "d": 1085,
-   "bars": 62,
-   "url": "https://musescore.com/score/719631",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 7
+   "importErrors": 7,
+   "identity": "Debussy Suite bergamasque No. 1"
   },
   {
    "level": 5,
@@ -10485,70 +8580,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "D",
-   "step": 3,
-   "piece": "Schubert, Deutscher Tanz No. 9 in D Major",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1693",
-   "d": 965,
-   "bars": 36,
-   "url": "https://musescore.com/score/6312301",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "D♭",
-   "step": 4,
-   "piece": "Liszt, Franz Liszt: Consolation No.4 in D-flat major",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1695",
-   "d": 1425,
-   "bars": 35,
-   "url": "https://musescore.com/score/6346858",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "a",
-   "step": 4,
-   "piece": "Burgmuller, Burgmüller: Arabesque - Op. 100 No. 2",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "p1716",
-   "d": 994,
-   "bars": 47,
-   "url": "https://musescore.com/score/5849868",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bach BWV 796"
   },
   {
    "level": 8,
@@ -10569,7 +8602,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 7
+   "importErrors": 7,
+   "identity": "Chopin Op. 25 No. 8"
   },
   {
    "level": 3,
@@ -10590,7 +8624,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Chopin Op. 28 No. 3"
   },
   {
    "level": 5,
@@ -10611,28 +8646,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "C",
-   "step": 4,
-   "piece": "Joplin, Stoptime Rag",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-5",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1744",
-   "d": 1066,
-   "bars": 152,
-   "url": "https://musescore.com/score/69479",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bach BWV 817 Allemande"
   },
   {
    "level": 7,
@@ -10653,7 +8668,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bach BWV 813 Courante"
   },
   {
    "level": 8,
@@ -10674,28 +8690,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 12
-  },
-  {
-   "level": 7,
-   "key": "A",
-   "step": 5,
-   "piece": "Debussy, Children's Corner - The Little Shepherd",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1753",
-   "d": 1362,
-   "bars": 31,
-   "url": "https://musescore.com/score/29517",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 12,
+   "identity": "Debussy Suite bergamasque No. 4"
   },
   {
    "level": 4,
@@ -10716,70 +8712,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "C",
-   "step": 4,
-   "piece": "Mozart, Mozart Piano Sonata No. 10 in C major- 3rd Movement",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-6",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1760",
-   "d": 999,
-   "bars": 239,
-   "url": "https://musescore.com/score/6320864",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "a",
-   "step": 3,
-   "piece": "Burgmuller, L'arabesque",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1768",
-   "d": 960,
-   "bars": 55,
-   "url": "https://musescore.com/score/5891761",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "A",
-   "step": 5,
-   "piece": "Mozart, Mozart - Piano Sonata No. 18 in D: Adagio",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1776",
-   "d": 1303,
-   "bars": 67,
-   "url": "https://musescore.com/score/5911448",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 4
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 49"
   },
   {
    "level": 3,
@@ -10800,28 +8734,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "B♭",
-   "step": 4,
-   "piece": "Bach, BWV 885: The Well-tempered Clavier Book II - XVI (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1785",
-   "d": 1231,
-   "bars": 105,
-   "url": "https://musescore.com/score/728296",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 17
+   "importErrors": 0,
+   "identity": "Alkan Op. 31 No. 15"
   },
   {
    "level": 6,
@@ -10842,28 +8756,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "D♭",
-   "step": 4,
-   "piece": "Chopin, Minute Waltz",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1790",
-   "d": 1409,
-   "bars": 140,
-   "url": "https://musescore.com/score/6305063",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 11
+   "importErrors": 0,
+   "identity": "Satie Gnossienne No. 3"
   },
   {
    "level": 4,
@@ -10884,28 +8778,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "F",
-   "step": 3,
-   "piece": "Beethoven, Sonatine In F Major WoO Anh. 5 Beethoven",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-7",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1794",
-   "d": 1045,
-   "bars": 71,
-   "url": "https://musescore.com/score/1635126",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scriabin Op. 11 No. 1"
   },
   {
    "level": 4,
@@ -10926,7 +8800,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 22"
   },
   {
    "level": 6,
@@ -10947,28 +8822,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "a",
-   "step": 4,
-   "piece": "Liszt, Études d'exécution transcendante S.139/2 Molto Vivace",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1831",
-   "d": 1403,
-   "bars": 103,
-   "url": "https://musescore.com/score/2198946",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 10
+   "importErrors": 0,
+   "identity": "Scarlatti K. 87"
   },
   {
    "level": 5,
@@ -10989,49 +8844,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "a",
-   "step": 3,
-   "piece": "Schumann, Schumann - Album for the Young Op. 68 No. 19 A Little Romance",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-6",
-   "rangeWhy": "Album for the Young: Henle labels of siblings run from level 2 to 4 (app 3 to 6); title: for beginners",
-   "id": "p1846",
-   "d": 1028,
-   "bars": 22,
-   "url": "https://musescore.com/score/5971576",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "a",
-   "step": 4,
-   "piece": "Satie, Four Ogives (Erik Satie)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-5",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1848",
-   "d": 1073,
-   "bars": 16,
-   "url": "https://musescore.com/score/4245351",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 1
+   "importErrors": 0,
+   "identity": "Mozart K. 570 i"
   },
   {
    "level": 6,
@@ -11052,28 +8866,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 3
-  },
-  {
-   "level": 0,
-   "key": "C",
-   "step": 2,
-   "piece": "Telemann, Georg Philipp Telemann: Menuet",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "0-4",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1856",
-   "d": 743,
-   "bars": 30,
-   "url": "https://musescore.com/score/157683",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 3,
+   "identity": "Lyadov Op. 40 No. 3"
   },
   {
    "level": 3,
@@ -11094,28 +8888,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "e",
-   "step": 5,
-   "piece": "Chopin, Prélude Opus 28 No. 4 in E Minor",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-7",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1898",
-   "d": 1280,
-   "bars": 26,
-   "url": "https://musescore.com/score/6113583",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 3
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 1"
   },
   {
    "level": 5,
@@ -11136,7 +8910,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bach BWV 937"
   },
   {
    "level": 5,
@@ -11157,49 +8932,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "F",
-   "step": 5,
-   "piece": "Liszt, Franz Liszt - Nocturne n3 Rêve d'Amour",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-6",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1925",
-   "d": 1173,
-   "bars": 36,
-   "url": "https://musescore.com/score/4467446",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "C",
-   "step": 5,
-   "piece": "Bach, BWV 889: The Well-tempered Clavier Book II - XX (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1931",
-   "d": 1281,
-   "bars": 93,
-   "url": "https://musescore.com/score/728606",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 4
+   "importErrors": 0,
+   "identity": "Czerny Op. 740 No. 4"
   },
   {
    "level": 4,
@@ -11220,70 +8954,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "B♭",
-   "step": 5,
-   "piece": "Bach, BWV 866: The Well-tempered Clavier Book I - XXI (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1941",
-   "d": 1171,
-   "bars": 69,
-   "url": "https://musescore.com/score/723821",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 5
-  },
-  {
-   "level": 7,
-   "key": "B♭",
-   "step": 5,
-   "piece": "Joplin, Scott Joplin - Pineapple Rag",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p1946",
-   "d": 1350,
-   "bars": 146,
-   "url": "https://musescore.com/score/332671",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 2
-  },
-  {
-   "level": 1,
-   "key": "C",
-   "step": 1,
-   "piece": "Clementi, Minuet in c major",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-4",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1958",
-   "d": 758,
-   "bars": 76,
-   "url": "https://musescore.com/score/5954943",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 19"
   },
   {
    "level": 7,
@@ -11304,28 +8976,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "G",
-   "step": 4,
-   "piece": "Haydn, minuet G major",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-6",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p1960",
-   "d": 997,
-   "bars": 39,
-   "url": "https://musescore.com/score/2152536",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 161"
   },
   {
    "level": 2,
@@ -11346,154 +8998,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "g",
-   "step": 4,
-   "piece": "Couperin, L'Auguste François Couperin",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p1987",
-   "d": 1212,
-   "bars": 37,
-   "url": "https://musescore.com/score/5635537",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "e",
-   "step": 3,
-   "piece": "Chopin, Prélude e-moll",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-5",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p2001",
-   "d": 1033,
-   "bars": 25,
-   "url": "https://musescore.com/score/5975689",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 3
-  },
-  {
-   "level": 7,
-   "key": "a",
-   "step": 5,
-   "piece": "Rameau, Rameau Jean-Philippe Premier Livre de Pièces de Clavecin - 4. Courante",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p2017",
-   "d": 1360,
-   "bars": 45,
-   "url": "https://musescore.com/score/5609869",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "C",
-   "step": 2,
-   "piece": "Czerny, Czerny - The School of Velocity (Op.299) - no. 1",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "Op. 299 is titled School of Velocity",
-   "id": "p2027",
-   "d": 915,
-   "bars": 44,
-   "url": "https://musescore.com/score/5982316",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "F",
-   "step": 5,
-   "piece": "Joplin, Solace",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-6",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p2028",
-   "d": 1174,
-   "bars": 64,
-   "url": "https://musescore.com/score/2039191",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "a",
-   "step": 4,
-   "piece": "Chopin, Chopin Fugue in A minor; B.144",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-7",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p2031",
-   "d": 1211,
-   "bars": 70,
-   "url": "https://musescore.com/score/3201791",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "A♭",
-   "step": 4,
-   "piece": "Beethoven, Beethoven Piano Sonata in A-flat major op. 110 iii",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "8-8",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p2034",
-   "d": 1387,
-   "bars": 11,
-   "url": "https://musescore.com/score/5894874",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 4
+   "importErrors": 0,
+   "identity": "Lemoine Op. 37 No. 2"
   },
   {
    "level": 6,
@@ -11514,28 +9020,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 8,
-   "key": "c",
-   "step": 5,
-   "piece": "Chopin, Revolutionary Etude",
-   "kind": "etude",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p2071",
-   "d": 1489,
-   "bars": 84,
-   "url": "https://musescore.com/score/6275940",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 4
+   "importErrors": 0,
+   "identity": "Scarlatti K. 208"
   },
   {
    "level": 7,
@@ -11556,49 +9042,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "C",
-   "step": 4,
-   "piece": "Joplin, The Entertainer (full)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-6",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p2108",
-   "d": 1136,
-   "bars": 152,
-   "url": "https://musescore.com/score/1809426",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "G",
-   "step": 4,
-   "piece": "Bach, BWV 884: The Well-tempered Clavier Book II - XV (A = 415 Hz)",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p2109",
-   "d": 1115,
-   "bars": 169,
-   "url": "https://musescore.com/score/728246",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 7
+   "importErrors": 0,
+   "identity": "Beethoven Op. 2 No. 1 i"
   },
   {
    "level": 5,
@@ -11619,70 +9064,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "C",
-   "step": 4,
-   "piece": "Chopin, Valse N 17 op. KKIVb11",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-7",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p2134",
-   "d": 1239,
-   "bars": 81,
-   "url": "https://musescore.com/score/3560366",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "g",
-   "step": 3,
-   "piece": "Rameau, J.P. Rameau Suite en Sol L'Indifférente",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p2149",
-   "d": 1195,
-   "bars": 52,
-   "url": "https://musescore.com/score/5966202",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 6
-  },
-  {
-   "level": 5,
-   "key": "B♭",
-   "step": 5,
-   "piece": "Handel, Fugue in Bâ Major",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p2164",
-   "d": 1157,
-   "bars": 78,
-   "url": "https://musescore.com/score/3802126",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 1
+   "importErrors": 0,
+   "identity": "Scarlatti K. 213"
   },
   {
    "level": 6,
@@ -11703,7 +9086,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 1
+   "importErrors": 1,
+   "identity": "Scarlatti K. 58"
   },
   {
    "level": 5,
@@ -11724,28 +9108,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "D",
-   "step": 4,
-   "piece": "Telemann, Georg Philipp Telemann: Fantasia 10 - Allegro / TWV 33",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p2190",
-   "d": 1066,
-   "bars": 36,
-   "url": "https://musescore.com/score/6281302",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Bach BWV 929"
   },
   {
    "level": 4,
@@ -11766,7 +9130,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Mozart K. 54"
   },
   {
    "level": 6,
@@ -11787,28 +9152,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "G",
-   "step": 1,
-   "piece": "Bach, Menuett G dur BWV .Anh. 144",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-6",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p2228",
-   "d": 893,
-   "bars": 64,
-   "url": "https://musescore.com/score/5904567",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 306"
   },
   {
    "level": 7,
@@ -11829,7 +9174,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Scarlatti K. 160"
   },
   {
    "level": 6,
@@ -11850,28 +9196,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 4
-  },
-  {
-   "level": 1,
-   "key": "C",
-   "step": 1,
-   "piece": "Beethoven, Sonatina en Sol major - Beethoven",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-4",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p2242",
-   "d": 811,
-   "bars": 24,
-   "url": "https://musescore.com/score/5983164",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 4,
+   "identity": "Bach BWV 788"
   },
   {
    "level": 7,
@@ -11892,49 +9218,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 10
-  },
-  {
-   "level": 5,
-   "key": "g",
-   "step": 5,
-   "piece": "Handel, Handel - Passacaille Suite 7 - HWV 432",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-8",
-   "rangeWhy": "counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4)",
-   "id": "p2253",
-   "d": 1171,
-   "bars": 130,
-   "url": "https://musescore.com/score/5912365",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "C",
-   "step": 3,
-   "piece": "Mozart, Mozart - Piano Sonata No. 16 - Allegro",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-7",
-   "rangeWhy": "Classical movement: the model reads these low by up to 3 levels (section 1.4)",
-   "id": "p2271",
-   "d": 1019,
-   "bars": 146,
-   "url": "https://musescore.com/score/539",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 4
+   "importErrors": 10,
+   "identity": "Debussy Préludes Book I No. 8"
   },
   {
    "level": 6,
@@ -11955,7 +9240,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 8
+   "importErrors": 8,
+   "identity": "Scarlatti K. 27"
   },
   {
    "level": 7,
@@ -11976,7 +9262,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Schubert Op. 94 No. 3"
   },
   {
    "level": 4,
@@ -11997,70 +9284,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "A",
-   "step": 4,
-   "piece": "Chopin, Valse de Chopin en La majeur / Chopin Waltz but in A Major",
-   "kind": "piece",
-   "source": "PDMX (MuseScore.com)",
-   "licence": "CC0",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "5-7",
-   "rangeWhy": "model estimate; Romantic and later genres: model error about one level (section 1.4)",
-   "id": "p2296",
-   "d": 1242,
-   "bars": 81,
-   "url": "https://musescore.com/score/6158563",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "F",
-   "step": 2,
-   "piece": "Bach, Polonaise in F major (BWV Anh. 117a)",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Anna Magdalena notebook polonaise: siblings Anh. 119 and 128 sit at levels 2 to 3",
-   "id": "ung-anon-bwv-117a",
-   "d": 904,
-   "bars": 32,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1013",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "f",
-   "step": 5,
-   "piece": "Beethoven, Sonata No. 1 (1st Movement: Allegro) (Op. 2, No. 1)",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6)",
-   "id": "ung-beet-lvb-sonate-02no1-1",
-   "d": 1309,
-   "bars": 201,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1211",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Czerny Op. 32 No. 1"
   },
   {
    "level": 6,
@@ -12081,7 +9306,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Beethoven Op. 2 No. 1 iii"
   },
   {
    "level": 6,
@@ -12102,7 +9328,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Beethoven Op. 2 No. 1 iv"
   },
   {
    "level": 7,
@@ -12123,7 +9350,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Beethoven Op. 10 No. 2 i"
   },
   {
    "level": 6,
@@ -12144,7 +9372,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Beethoven Op. 10 No. 2 ii"
   },
   {
    "level": 7,
@@ -12165,595 +9394,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 7,
-   "key": "F♯",
-   "step": 5,
-   "piece": "Beethoven, Sonata No. 24 (1st Movement: Adagio cantabile) (Op. 78)",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "7-8",
-   "rangeWhy": "Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6)",
-   "id": "ung-beet-lvb-sonate-78-1",
-   "d": 1306,
-   "bars": 207,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1137",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "e",
-   "step": 4,
-   "piece": "Beethoven, Sonata No. 27 (1st Movement: Mit Lebhaftigkeit) (Op. 90)",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6)",
-   "id": "ung-beet-lvb-sonate-90-1",
-   "d": 1227,
-   "bars": 246,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=906",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 6,
-   "key": "f",
-   "step": 5,
-   "piece": "Beethoven, Prelude Op. WoO 55 (WoO 55)",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "6-8",
-   "rangeWhy": "Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6)",
-   "id": "ung-beet-prelude-woo55",
-   "d": 1277,
-   "bars": 48,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=939",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 1,
-   "key": "C",
-   "step": 1,
-   "piece": "Burgmüller, La Petite Réunion (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-04",
-   "d": 803,
-   "bars": 54,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=219",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "C",
-   "step": 1,
-   "piece": "Burgmüller, Progrès (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-06",
-   "d": 855,
-   "bars": 24,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=215",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "G",
-   "step": 3,
-   "piece": "Burgmüller, Le Courant Limpide (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-07",
-   "d": 1050,
-   "bars": 24,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=216",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "F",
-   "step": 4,
-   "piece": "Burgmüller, La Gracieuse (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-08",
-   "d": 1064,
-   "bars": 24,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=217",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "C",
-   "step": 4,
-   "piece": "Burgmüller, La Chasse (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-09",
-   "d": 1096,
-   "bars": 65,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=220",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "D",
-   "step": 4,
-   "piece": "Burgmüller, Tendre Fleur (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-10",
-   "d": 1002,
-   "bars": 48,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=221",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "C",
-   "step": 2,
-   "piece": "Burgmüller, La Bergeronnette (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-11",
-   "d": 916,
-   "bars": 45,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=222",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "a",
-   "step": 4,
-   "piece": "Burgmüller, L'Adieu (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-12",
-   "d": 1066,
-   "bars": 42,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=223",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "C",
-   "step": 3,
-   "piece": "Burgmüller, Consolation (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-13",
-   "d": 963,
-   "bars": 42,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=224",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "G",
-   "step": 3,
-   "piece": "Burgmüller, La Styrienne (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-14",
-   "d": 1022,
-   "bars": 70,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=225",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "g",
-   "step": 4,
-   "piece": "Burgmüller, Douce Plainte (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-16",
-   "d": 1066,
-   "bars": 32,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=228",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "F",
-   "step": 3,
-   "piece": "Burgmüller, La Babillarde (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-17",
-   "d": 1031,
-   "bars": 58,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=229",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "e",
-   "step": 3,
-   "piece": "Burgmüller, Inquiétude (Opus 100.)",
-   "kind": "etude",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-4",
-   "rangeWhy": "Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3",
-   "id": "ung-burg-25ef-18",
-   "d": 1055,
-   "bars": 46,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=230",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "G",
-   "step": 4,
-   "piece": "Handel, Gavotte",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-6",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-03-gavotte",
-   "d": 1002,
-   "bars": 41,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=151",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "g",
-   "step": 3,
-   "piece": "Handel, Toccata",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-7",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-04-toccata",
-   "d": 1026,
-   "bars": 21,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=152",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 2,
-   "key": "G",
-   "step": 2,
-   "piece": "Handel, Fuga",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "1-5",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-05-fuga",
-   "d": 913,
-   "bars": 19,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=153",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "d",
-   "step": 4,
-   "piece": "Handel, Preludio",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-8",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-08-preludio",
-   "d": 1129,
-   "bars": 22,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=156",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "d",
-   "step": 3,
-   "piece": "Handel, Allegro",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-7",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-11-allegro",
-   "d": 1026,
-   "bars": 38,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=160",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "B♭",
-   "step": 3,
-   "piece": "Handel, Air",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-7",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-13-air",
-   "d": 1047,
-   "bars": 56,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=162",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "F",
-   "step": 2,
-   "piece": "Handel, Menuet I",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-6",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-14-menueti",
-   "d": 936,
-   "bars": 34,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=163",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "F",
-   "step": 3,
-   "piece": "Handel, Air",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-6",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-16-airmitvar",
-   "d": 954,
-   "bars": 75,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=165",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "a",
-   "step": 3,
-   "piece": "Handel, Allemande",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-7",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-17-allemande",
-   "d": 1028,
-   "bars": 37,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=166",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 5,
-   "key": "A",
-   "step": 5,
-   "piece": "Handel, Passepied (et Menuet)",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "4-8",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-18-passepied",
-   "d": 1165,
-   "bars": 33,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=167",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 4,
-   "key": "a",
-   "step": 4,
-   "piece": "Handel, Sonatina",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "3-7",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-20-sonatina",
-   "d": 1062,
-   "bars": 114,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=169",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
-  },
-  {
-   "level": 3,
-   "key": "B♭",
-   "step": 3,
-   "piece": "Handel, Sonatina in B-flat Major (HWV 585)",
-   "kind": "piece",
-   "source": "Mutopia",
-   "licence": "PD",
-   "evidence": "model estimate",
-   "graded": false,
-   "range": "2-6",
-   "rangeWhy": "Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3",
-   "id": "ung-hand-sonatina-in-b-flat-major",
-   "d": 971,
-   "bars": 19,
-   "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=98",
-   "labelUrl": "",
-   "henle": null,
-   "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Beethoven Op. 10 No. 2 iii"
   },
   {
    "level": 7,
@@ -12774,7 +9416,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Schubert Op. 90 No. 1"
   },
   {
    "level": 8,
@@ -12795,7 +9438,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Schubert Op. 90 No. 2"
   },
   {
    "level": 8,
@@ -12816,7 +9460,8 @@
    "labelUrl": "",
    "henle": null,
    "uploads": 1,
-   "importErrors": 0
+   "importErrors": 0,
+   "identity": "Schubert Op. 142 No. 1"
   }
  ]
 }
