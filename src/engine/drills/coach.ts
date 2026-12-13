@@ -227,7 +227,8 @@ const THIN_LADDER_JAZZ: ThinClick[] = ['all', '24', '13', 'one', 'gap'];
 export const THIN_EVERY = 3;
 export const thinLadder = (t: CoachState['thin']): ThinClick[] => (t?.jazz ? THIN_LADDER_JAZZ : THIN_LADDER);
 /** A drill the click can thin on: 4/4 on a constant grid, with no click mode of its own. */
-export const thinnable = (d: Drill): boolean => (!d.click || d.click === 'all') && d.meter === 4 && !d.meters?.length && !d.tempoMap?.length && !d.groups;
+// (a free-time drill, rubatoOnly / untimed: no click to thin — a reading stage a, 2026-12-13)
+export const thinnable = (d: Drill): boolean => !d.rubatoOnly && !d.untimed && (!d.click || d.click === 'all') && d.meter === 4 && !d.meters?.length && !d.tempoMap?.length && !d.groups;
 /** The click level on this drill now (another item than the one it reached starts one lower). */
 export function thinLv(c: CoachState, d: Drill): number {
   if (!c.thin || !thinnable(d)) return 0;
