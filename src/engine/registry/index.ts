@@ -192,6 +192,17 @@ export function keyboardPiecesIn(course: CourseId): boolean {
   return !!inst && INSTRUMENT_DEFS[inst].kind === 'keyboard' && INSTRUMENT_DEFS[inst].piece !== null;
 }
 
+/** A stored piece's instrument: pieces saved before the instrument field are piano pieces (one default, here). */
+export function pieceInstOf(sp: { readonly instrument?: string | null }): string {
+  return sp.instrument ? sp.instrument : 'piano';
+}
+
+/** The piece instrument an instrument plays (null = no piece source). */
+export function pieceInstOfInstrument(inst: string): PieceInstrumentId | null {
+  const d = (INSTRUMENT_DEFS as Record<string, { piece: string | null } | undefined>)[inst];
+  return (d?.piece as PieceInstrumentId | null | undefined) ?? null;
+}
+
 /** SPEC-REPERTOIRE-READING Q1: the piece instrument of a course's main mode (keys → piano, guitar → guitar); null = the
  *  course has no piece source yet (its Repertoire stays beside rank). */
 export function pieceInstOfCourse(course: CourseId): PieceInstrumentId | null {
