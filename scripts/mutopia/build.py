@@ -32,7 +32,8 @@ from lylex import LyError
 from lyparse import Parser
 from manifest import C, ITEMS
 if os.environ.get('MUTOPIA_PLAN'):  # proposal round (docs/REPERTOIRE-GAPS-2026-12-13.md §8): rows of manifest_plan.py instead of the library rows
-    import manifest_plan
+    import importlib
+    manifest_plan = importlib.import_module('manifest_plan' if os.environ['MUTOPIA_PLAN'] == '1' else os.environ['MUTOPIA_PLAN'])  # '1' or a module name (manifest_ungraded)
     ITEMS = manifest_plan.ITEMS
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
