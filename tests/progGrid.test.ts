@@ -252,8 +252,9 @@ describe('instrument playback ladders: every new level in all 12 keys', () => {
     for (const n of [2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) expect(new Set(levelDrills(level('b-ear', n), 'fifths-up').map((d) => pcOf(d.spec.key))).size, `b-ear-${n}`).toBe(12);
     expect(new Set(levelDrills(level('b-ear', 5), 'fifths-up').map((d) => pcOf(d.spec.key))).size).toBeLessThan(12);
   });
-  it('updated counts: k-ear 16 levels, g-ear 13, b-ear 24 (+ borrowed chords by ear)', () => {
-    expect(fam('k-ear').levels).toHaveLength(16);
+  it('updated counts: k-ear 23 levels, g-ear 13, b-ear 24 (+ borrowed chords by ear)', () => {
+    // B10 (AUDIT-BY-EAR §4.4): k-ear-17…23 (the transposition ladder) took k-ear from 16 to 23
+    expect(fam('k-ear').levels).toHaveLength(23);
     expect(fam('g-ear').levels).toHaveLength(13);
     expect(fam('b-ear').levels).toHaveLength(24);
   });

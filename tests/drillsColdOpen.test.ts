@@ -114,7 +114,9 @@ function oldShape(fams: FamilyDef[], tier: number, opts: NonNullable<Parameters<
       const { warm, built } = openKeyRungs(fams, root, group, tier, opts);
       const cell = (level: LevelDef, rung: string, block: string, i: number, mode?: string) => ({ root, group, rung, block, i, level: level.id, specs: JSON.stringify(level.specs), keys: level.keys, ...(mode ? { mode } : {}), drills: oldCellDrills(level) });
       if (warm) out.push(cell(warm, warm.id.replace(`key-${root}-`, ''), 'W', -1));
-      for (const b of built.filter((x) => !x.warm && x.rung.block !== 'K')) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: `${b.rung.fam}/${b.rung.id}`, ...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
+      // SPEC-PRACTICE-BY-SUBAREA §10 B3a (after the freeze, by design): the sub-area rungs (`keyOnly`, subRungs.ts) are
+      // the key session's only and never join the matrix — the frozen build leaves them out the same way
+      for (const b of built.filter((x) => !x.warm && x.rung.block !== 'K' && !x.rung.keyOnly)) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: `${b.rung.fam}/${b.rung.id}`, ...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
     }
   return out;
 }

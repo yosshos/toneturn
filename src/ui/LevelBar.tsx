@@ -33,12 +33,14 @@ import '../level-bar.css';
 
 type L = 'en' | 'he';
 const lg = (lang: Lang): L => (lang === 'he' ? 'he' : 'en');
-const subText = (sub: PianoSubId | null, lang: Lang): string => (sub ? SUB_AREA[sub].name[lg(lang)] : '');
+/** SPEC-PRACTICE-BY-SUBAREA §1: area and sub-area names stay English in every UI language (the Hebrew name was shown
+ *  here; B10's Touch L0 cells made "דינמיקה" visible to the G6 guard). */
+const subText = (sub: PianoSubId | null): string => (sub ? SUB_AREA[sub].name.en : '');
 /** A sub-area's name as an area name is shown (G6: never translated, isolated): "Sight-reading" is both. */
-const subName = (sub: PianoSubId | null, lang: Lang): ReactNode =>
+const subName = (sub: PianoSubId | null, _lang?: Lang): ReactNode =>
   sub ? (
     <bdi translate="no" data-axis={`sub:${sub}`}>
-      {subText(sub, lang)}
+      {subText(sub)}
     </bdi>
   ) : null;
 const cellKey = (seg: BarSeg, c: BarCell) => `${seg.id}:${c.id}`;
@@ -171,9 +173,19 @@ function gapWords(g: BarGap, bar: AreaBar, lang: Lang, pieceName?: (key: string)
   if (seg.kind === 'keys' && g.hand)
     return (
       <>
-        <bdi translate="no" data-axis={`sub:${seg.sub}`} data-lb-hand={g.hand}>
-          {subWithHand(subText(seg.sub, lang), g.hand, lg(lang))}
-        </bdi>{' '}
+        {he ? (
+          // the English name isolated, the hand in Hebrew after it ("Scales ביד שמאל")
+          <>
+            <bdi translate="no" data-axis={`sub:${seg.sub}`} data-lb-hand={g.hand}>
+              {subText(seg.sub)}
+            </bdi>{' '}
+            ב{HAND_WORDS[g.hand].he}
+          </>
+        ) : (
+          <bdi translate="no" data-axis={`sub:${seg.sub}`} data-lb-hand={g.hand}>
+            {subWithHand(subText(seg.sub), g.hand, 'en')}
+          </bdi>
+        )}{' '}
         {keyList(g.left.map((c) => c.key!))}
       </>
     );

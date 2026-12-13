@@ -1,7 +1,7 @@
 // PIANO_AUDIT §3–§4: the pianist's ear (k-ear), the piano's own path topics, and how they are wired (path symbols and
 // order, badges, rating, placement, hub).
 import { describe, expect, it } from 'vitest';
-import { catalog, generate, KEYS_EAR_PROBE, KEYS_EAR_TEMPO } from '../src/engine/drills/generate';
+import { catalog, generate, KEYS_EAR_PROBE, KEYS_EAR_TEMPO, TRANSPOSE_TEMPO } from '../src/engine/drills/generate';
 import { analyzeTake } from '../src/engine/drills/analyze';
 import { activeFamilies, levelDrills, shownFamilies, targetBpmOf } from '../src/engine/drills/plan';
 import { drillEvents } from '../src/engine/drills/events';
@@ -22,12 +22,14 @@ const pc = (m: number) => ((m % 12) + 12) % 12;
 const inWin = (d: Drill, beat: number) => d.listen!.windows.some(([a, b]) => beat >= a - 1e-6 && beat < b - 1e-6);
 
 describe("the pianist's ear: content", () => {
-  it('has 16 levels (10–16: progressions by ear) and 28 items (kind × option), each with a call, hidden answers and calm tempo', () => {
-    expect(EAR.levels.length).toBe(16);
+  it('has 23 levels (10–16: progressions by ear, 17–23: transposition) and its items (kind × option), each with a call, hidden answers and calm tempo', () => {
+    // B10 (AUDIT-BY-EAR §4.4) added the transposition ladder k-ear-17…23 (transpose L1–L3, L5–L8): 16 → 23
+    expect(EAR.levels.length).toBe(23);
     for (const d of ear()) {
       expect(d.show).toBe('none');
       expect(d.listen!.notes.length).toBeGreaterThan(0);
-      expect(d.startBpm).toBe(KEYS_EAR_TEMPO[0]);
+      // the transposition levels (B10) start at their own row's tempo (AUDIT-BY-EAR §4.4 TRANSPOSE_TEMPO); the rest at the calm k-ear tempo
+      expect(d.startBpm, d.itemId).toBe(d.spec.kind === 'transpose-k' ? TRANSPOSE_TEMPO[(d.spec.option ?? 1) - 1][0] : KEYS_EAR_TEMPO[0]);
       expect(d.title.he).not.toMatch(/[A-Za-z]{3,}/);
     }
   });
