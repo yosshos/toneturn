@@ -197,7 +197,10 @@ describe('calibration against the built-in levels (§10.8)', () => {
     // two hands and block chords are placed above what their notes show), scales 0.36 / 85, control 0.50 / 59.
     const locked: [string, number, number][] = [
       ['k-classic', 0.9, 115],
-      ['k-read', 0.8, 170],
+      // k-read 0.70 / 160 since the reading stages (SPEC-SIGHT-READING-LADDER R1, 2026-12-13): stage c is the level's exam
+      // length, capped at 8 bars until the paged staff (R4), so the low levels grew and the high ones are capped: length
+      // no longer orders them. Re-lock when R4 lifts the cap (the content changed by spec; the estimator did not)
+      ['k-read', 0.65, 170],
       ['k-pop', 0.65, 130],
       ['k-first', 0.6, 140],
       ['k-tpair', -0.35, 140],

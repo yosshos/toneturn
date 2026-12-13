@@ -3,9 +3,9 @@
 // tier (measure/readingTier.ts) at their start tempo; empty tiers from their neighbours; never falling. Refitted
 // from the calibration accounts later (§7.3); voice reads the piano's until it has its own.
 export const READING_NPS_REF: Readonly<Record<'piano' | 'guitar' | 'bass' | 'drums' | 'voice', readonly number[]>> = {
-  piano: [0.58, 0.82, 0.88, 1.05, 1.34, 1.34, 1.34, 1.42, 1.42],
+  piano: [0.7, 0.7, 0.87, 1.08, 1.55, 1.55, 1.55, 1.55, 1.55],
   guitar: [1, 1.04, 1.04, 1.08, 1.09, 1.09, 1.09, 1.09, 1.09],
   bass: [1.06, 1.06, 1.06, 1.06, 1.33, 1.33, 1.33, 1.33, 1.33],
   drums: [1.31, 1.31, 1.88, 2.69, 2.69, 2.69, 2.69, 2.69, 2.69],
-  voice: [0.58, 0.82, 0.88, 1.05, 1.34, 1.34, 1.34, 1.42, 1.42],
+  voice: [0.7, 0.7, 0.87, 1.08, 1.55, 1.55, 1.55, 1.55, 1.55],
 };
