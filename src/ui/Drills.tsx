@@ -264,6 +264,7 @@ import { rowSteps, subTree, type TreeExercise } from '../engine/practice/subTree
 import { isoRuns, StepMeta, stepMarks, TopicTree, TreeLegend, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
 import { useCourseView } from './courseProgress';
 import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
+import { KeyEntry, KeyExit, KeysForLevel } from './ByKey';
 import { subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
 /** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
 const mainSubOf = (f: FamilyDef | undefined): PianoSubId | null => {
@@ -1209,7 +1210,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       pView={pView}
       onPView={setPView}
       keyGrid={
-        keyIdx ? (general: React.ReactNode) => <KeyGrid matrix={keyMatrixSum} today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
+        keyIdx ? (general: React.ReactNode) => <KeyGrid today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
           const mi = matrixInst(ds.instrument);
           const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)), keyRound: ds.keyRound, keyLead: ds.keyLead }) : null;
           setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: keySession(keyIdx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0), i: 0, from: { k: 'hub' } });
@@ -3448,6 +3449,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           )}
           {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level */}
           {/* (no take: the neutral line only — no bar of what "advanced", no AI card about zero takes) */}
+          {/* B8 (SPEC-PRACTICE-BY-SUBAREA §3.8): the key round's chips this session filled, and "counts for Level N+1" */}
+          {cs.ks && coach.keyRound && cs.takes > 0 && <KeyExit course={drillCourseOf(ds.instrument) as CourseId} fam={coach} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} keyRef={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} minutes={Math.round(cs.minutes ?? KS_MINUTES)} since={cs.seed ?? cs.startedAt} />}
           {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
           {coachRef.current && coach && cs.takes > 0 && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
           {revEl}
@@ -3465,114 +3468,178 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // opens the sound. A run stopped earlier today continues where it stopped (owner 2026-11-25), its time left named.
     if (!cStarted) {
       const leftMin = saved0 && cs.minutes ? Math.max(1, Math.round((cs.minutes * 60_000 - Math.max(0, saved0.savedAt - saved0.state.startedAt)) / 60_000)) : null;
-      return (
-        <section className="coach-intro" data-coach-intro="1" data-coach-resume={saved0 ? '1' : undefined} data-coach-at={atTx}>
-          {backEl}
-          <p className="coach-step">
-            {ksInfo ? stepTx : [stepTx, cTake.level.title[lang]].filter(Boolean).join(' · ')}
-          </p>
-          <h2>{saved0 ? (he ? 'ממשיכים מאיפה שעצרתם' : 'Continue where you stopped') : cTake.kind === 'warmup' ? (he ? 'חימום' : 'Warm-up') : he ? 'מתחילים מאיפה שאתם' : 'Starting where you are'}</h2>
-          <p>{announce(cTake, lang)}</p>
-          {teacherNote && (
-            <p className="coach-teacher-note" data-coach-teacher-note="1">
-              <b>{he ? 'מהמורה: ' : 'From your teacher: '}</b>
-              {teacherNote}
-            </p>
-          )}
-          {saved0 && (
-            <p className="coach-resume-line" data-coach-resume-takes={saved0.takes}>
-              {he ? `${saved0.takes} נגינות כבר היום` : `${saved0.takes} ${saved0.takes === 1 ? 'take' : 'takes'} so far today`}
-              {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
-            </p>
-          )}
-          <button
-            className="btn primary take-btn take-btn-lg"
-            autoFocus
-            // review 28a65dab nit: an Enter held on the previous screen ("Practise A♭") repeats into this focused
-            // button — only a fresh press starts
-            onKeyDown={(e) => {
-              if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
-            }}
-            onClick={() => {
-              void piano.unlock();
-              tts.unlock();
-              // a resumed run: the time on the intro is not counted either (its clocks move on to now)
-              if (saved0) coachRef.current = resumedState(saved0);
-              setCStarted(true);
-              // the intro named the first take: it counts as its brief
-              const kind0 = taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) });
-              // FIXES-FROM-PRACTICE 18: briefed minutes ago (a run the daily session opened again for the same exercise):
-              // not read out again. A run the player opened (a key, a family, a level) is a session start: its brief is
-              // always said (owner 2026-12-05, "brief before task": Toni gave no instructions and the click started)
-              const briefedAlready = !!autoEnd && recalledBriefs().seen.has(kind0);
-              gate.seen(kind0);
-              // FIXES-FROM-PRACTICE 18: a demo heard minutes ago (the same exercise, a run opened again) is not replayed
-              const demo = ((cTake.demo && !demoHeardRecently(cTake.drill.itemId)) || !!pres?.byEar) && hearable(cTake.drill);
-              const go1 = () => {
-                // owner 2026-12-11: the session's first take goes through the one resolver too (the learner's own tempo
-                // was ignored until the second take)
-                if (cTake && !cTake.own && coachRef.current) {
-                  cRaw.current = cTake;
-                  const t = withOwn(cTake);
-                  if (t !== cTake) (setCTake(t), setBpm(t.bpm));
-                }
-                setCDemo(demo);
-                setAgain(!demo);
-                setTake((k) => k + 1);
-              };
-              // fix list 2026-12-02 item 9 (owner: "an exercise often starts with no speech"): the session's brief is
-              // spoken on Start, as every later change of task is in the coach's line; the first take (its demo or its
-              // count-in) waits for it. Reading mode: it starts at once.
-              // Owner 2026-12-05: the brief was skipped whenever the voice had not finished loading at the press
-              // (`speaking` is false until then) — the click started at once. A wanted voice is waited for (speak()
-              // waits a moment for a loading voice, and reads the line when none comes); the count-in holds meanwhile.
-              cSpeech.current?.abort();
-              if (!tts.wantsVoice('en') || briefedAlready) return go1();
-              const sp = new AbortController();
-              cSpeech.current = sp;
-              // review 28a65dab B1: the hold ends on every path — an abort (Play/Ready during the brief, a later line,
-              // End, unmount) clears it at once, so no later take of the run stays held
-              sp.signal.addEventListener('abort', () => setCBriefing(false), { once: true });
-              setCBriefing(true);
-              // Q47: the brief is one English utterance too
-              void tts
-                .speakOne(startBrief(announce(cTake, 'en')), sp.signal)
-                .catch(() => {})
-                .then(() => {
-                  setCBriefing(false);
-                  // aborted = the take was started by hand (Play/Ready) or the run moved on: no second count-in
-                  if (sp.signal.aborted) return;
-                  go1();
-                });
-            }}
-            data-coach-start="1"
-          >
-            <Icon k="play" /> {saved0 ? (he ? 'להמשיך' : 'Continue') : he ? 'מתחילים' : 'Start'}
-          </button>
-          {saved0 && (
-            <button
-              type="button"
-              className="link coach-fresh"
-              onClick={() => {
-                // start over today: a new session from where the player stands now (the stages passed stay on their items)
-                if (resumeKey) clearCoachRun(resumeKey);
-                const fam = freshCoach?.() ?? coachIn ?? saved0.fam;
-                const c0 = coachStart(fam, { ...items, ...local.current }, ds.keyOrder, Date.now(), coachBg);
-                coachRef.current = c0;
-                cXp.current = 0;
-                cBests.current = [];
-                count.current = { takes: 0, clean: 0, voids: 0 };
-                setSaved0(null);
-                setCTake(coachTake(fam, c0, { ...items, ...local.current }, ds.keyOrder, freeOk));
-              }}
-              data-coach-fresh="1"
-            >
-              {he ? 'להתחיל מחדש' : 'Start over'}
+      const startBtn = (
+      <button
+        className="btn primary take-btn take-btn-lg"
+        autoFocus
+        // review 28a65dab nit: an Enter held on the previous screen ("Practise A♭") repeats into this focused
+        // button — only a fresh press starts
+        onKeyDown={(e) => {
+          if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+        }}
+        onClick={() => {
+          void piano.unlock();
+          tts.unlock();
+          // a resumed run: the time on the intro is not counted either (its clocks move on to now)
+          if (saved0) coachRef.current = resumedState(saved0);
+          setCStarted(true);
+          // the intro named the first take: it counts as its brief
+          const kind0 = taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) });
+          // FIXES-FROM-PRACTICE 18: briefed minutes ago (a run the daily session opened again for the same exercise):
+          // not read out again. A run the player opened (a key, a family, a level) is a session start: its brief is
+          // always said (owner 2026-12-05, "brief before task": Toni gave no instructions and the click started)
+          const briefedAlready = !!autoEnd && recalledBriefs().seen.has(kind0);
+          gate.seen(kind0);
+          // FIXES-FROM-PRACTICE 18: a demo heard minutes ago (the same exercise, a run opened again) is not replayed
+          const demo = ((cTake.demo && !demoHeardRecently(cTake.drill.itemId)) || !!pres?.byEar) && hearable(cTake.drill);
+          const go1 = () => {
+            // owner 2026-12-11: the session's first take goes through the one resolver too (the learner's own tempo
+            // was ignored until the second take)
+            if (cTake && !cTake.own && coachRef.current) {
+              cRaw.current = cTake;
+              const t = withOwn(cTake);
+              if (t !== cTake) (setCTake(t), setBpm(t.bpm));
+            }
+            setCDemo(demo);
+            setAgain(!demo);
+            setTake((k) => k + 1);
+          };
+          // fix list 2026-12-02 item 9 (owner: "an exercise often starts with no speech"): the session's brief is
+          // spoken on Start, as every later change of task is in the coach's line; the first take (its demo or its
+          // count-in) waits for it. Reading mode: it starts at once.
+          // Owner 2026-12-05: the brief was skipped whenever the voice had not finished loading at the press
+          // (`speaking` is false until then) — the click started at once. A wanted voice is waited for (speak()
+          // waits a moment for a loading voice, and reads the line when none comes); the count-in holds meanwhile.
+          cSpeech.current?.abort();
+          if (!tts.wantsVoice('en') || briefedAlready) return go1();
+          const sp = new AbortController();
+          cSpeech.current = sp;
+          // review 28a65dab B1: the hold ends on every path — an abort (Play/Ready during the brief, a later line,
+          // End, unmount) clears it at once, so no later take of the run stays held
+          sp.signal.addEventListener('abort', () => setCBriefing(false), { once: true });
+          setCBriefing(true);
+          // Q47: the brief is one English utterance too
+          void tts
+            .speakOne(startBrief(announce(cTake, 'en')), sp.signal)
+            .catch(() => {})
+            .then(() => {
+              setCBriefing(false);
+              // aborted = the take was started by hand (Play/Ready) or the run moved on: no second count-in
+              if (sp.signal.aborted) return;
+              go1();
+            });
+        }}
+        data-coach-start="1"
+      >
+        <Icon k="play" /> {saved0 ? (he ? 'להמשיך' : 'Continue') : he ? 'מתחילים' : 'Start'}
+      </button>
+      );
+      const freshBtn = saved0 ? (
+  <button
+          type="button"
+          className="link coach-fresh"
+          onClick={() => {
+            // start over today: a new session from where the player stands now (the stages passed stay on their items)
+            if (resumeKey) clearCoachRun(resumeKey);
+            const fam = freshCoach?.() ?? coachIn ?? saved0.fam;
+            const c0 = coachStart(fam, { ...items, ...local.current }, ds.keyOrder, Date.now(), coachBg);
+            coachRef.current = c0;
+            cXp.current = 0;
+            cBests.current = [];
+            count.current = { takes: 0, clean: 0, voids: 0 };
+            setSaved0(null);
+            setCTake(coachTake(fam, c0, { ...items, ...local.current }, ds.keyOrder, freeOk));
+          }}
+          data-coach-fresh="1"
+        >
+          {he ? 'להתחיל מחדש' : 'Start over'}
+        </button>
+      ) : null;
+      // B8 (SPEC-PRACTICE-BY-SUBAREA §3.8, mockups p4 / d3): a key session's entry lists its plan, the key round and
+      // what the key means for the learner's level; Start under it
+      const kEntry = !!cs.ks && !!coach.keyRound;
+      const kRef = { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) };
+      // the dynamics lens applies to the session's takes from the first, so it is picked here (on the key entry: one
+      // compact row above Start, mockup p4 has nothing else between the round and Start)
+      const lensRow = (
+        <div className={`chips coach-order${kEntry ? ' bk-lens' : ''}`} role="radiogroup" aria-label={he ? 'עדשת דינמיקה' : 'Dynamics lens'}>
+          {LENSES.map((l) => (
+            <button key={l} type="button" role="radio" aria-checked={cLens === l} className={`chip ${cLens === l ? 'on' : ''}`} onClick={() => setCLens(l)} data-coach-lens={l} title={LENS_NAME[l][lang]}>
+              {LENS_SHORT[l][lang]}
             </button>
+          ))}
+        </div>
+      );
+      const probeRow =
+        !saved0 && (coachRef.current?.probe || noProbe) ? (
+          <label className="check coach-probe" data-coach-probe={noProbe ? 'off' : 'on'}>
+            <input type="checkbox" checked={!noProbe} onChange={(e) => setNoProbe(!e.target.checked)} />
+            <span>{he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'}</span>
+          </label>
+        ) : null;
+      return (
+        <section className={`coach-intro${kEntry ? ' bk-intro' : ''}`} data-coach-intro="1" data-coach-key-entry={kEntry ? '1' : undefined} data-coach-resume={saved0 ? '1' : undefined} data-coach-at={atTx}>
+          {kEntry ? (
+            <KeyEntry
+              course={drillCourseOf(ds.instrument) as CourseId}
+              fam={coach}
+              c={cs}
+              items={items}
+              lang={lang}
+              keyRef={kRef}
+              minutes={Math.round(cs.minutes ?? KS_MINUTES)}
+              back={backEl}
+              start={
+                <>
+                  {teacherNote && (
+                    <p className="coach-teacher-note" data-coach-teacher-note="1">
+                      <b>{he ? 'מהמורה: ' : 'From your teacher: '}</b>
+                      {teacherNote}
+                    </p>
+                  )}
+                  {saved0 && (
+                    <p className="coach-resume-line" data-coach-resume-takes={saved0.takes}>
+                      {he ? `${saved0.takes} נגינות כבר היום` : `${saved0.takes} ${saved0.takes === 1 ? 'take' : 'takes'} so far today`}
+                      {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
+                    </p>
+                  )}
+                  {probeRow}
+                  {lensRow}
+                  {startBtn}
+                  {freshBtn}
+                </>
+              }
+              aside={<KeysForLevel course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} minor={kRef.minor} cur={kRef.pc} head={false} />}
+            />
+          ) : (
+            <>
+            {backEl}
+            <p className="coach-step">
+              {ksInfo ? stepTx : [stepTx, cTake.level.title[lang]].filter(Boolean).join(' · ')}
+            </p>
+            <h2>{saved0 ? (he ? 'ממשיכים מאיפה שעצרתם' : 'Continue where you stopped') : cTake.kind === 'warmup' ? (he ? 'חימום' : 'Warm-up') : he ? 'מתחילים מאיפה שאתם' : 'Starting where you are'}</h2>
+            <p>{announce(cTake, lang)}</p>
+            {teacherNote && (
+              <p className="coach-teacher-note" data-coach-teacher-note="1">
+                <b>{he ? 'מהמורה: ' : 'From your teacher: '}</b>
+                {teacherNote}
+              </p>
+            )}
+            {saved0 && (
+              <p className="coach-resume-line" data-coach-resume-takes={saved0.takes}>
+                {he ? `${saved0.takes} נגינות כבר היום` : `${saved0.takes} ${saved0.takes === 1 ? 'take' : 'takes'} so far today`}
+                {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
+              </p>
+            )}
+              {startBtn}
+              {freshBtn}
+            </>
           )}
           {/* Owner 2026-12-05: Start sits right under the brief (focused: Enter / Space / a note starts); the options below */}
           {/* owner 2026-12-12: the bar to the next level (By topic: this sub-area's area; By key: the course) */}
-          {!autoEnd && <DrillEntryBar course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} byKey={!!cs.ks} />}
+          {/* B8 (owner review 2026-12-13): the key entry is p4 exactly (plan, round, Start); the level bar and the options stay off it */}
+          {!autoEnd && !kEntry && <DrillEntryBar course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} byKey={!!cs.ks} />}
+          {!kEntry && (
           <div className="coach-intro-more">
             <p className="muted">{he ? 'הידיים נשארות על הכלי: אחרי כל נגינה ממשיכים לבד, עם הערה קצרה. אפשר לעצור בכל רגע ולהמשיך היום מאותה נקודה.' : 'Hands stay on the instrument: after each take the session moves on by itself, with a short note. Stop any time and carry on from the same spot later today.'}</p>
             {onKeyOrder && !cs.ks && !saved0 && (
@@ -3584,20 +3651,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
                 ))}
               </div>
             )}
-            {!saved0 && (coachRef.current?.probe || noProbe) && (
-              <label className="check coach-probe" data-coach-probe={noProbe ? 'off' : 'on'}>
-                <input type="checkbox" checked={!noProbe} onChange={(e) => setNoProbe(!e.target.checked)} />
-                <span>{he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'}</span>
-              </label>
-            )}
-            <div className="chips coach-order" role="radiogroup" aria-label={he ? 'עדשת דינמיקה' : 'Dynamics lens'}>
-              {LENSES.map((l) => (
-                <button key={l} type="button" role="radio" aria-checked={cLens === l} className={`chip ${cLens === l ? 'on' : ''}`} onClick={() => setCLens(l)} data-coach-lens={l} title={LENS_NAME[l][lang]}>
-                  {LENS_SHORT[l][lang]}
-                </button>
-              ))}
-            </div>
+            {probeRow}
+            {lensRow}
           </div>
+          )}
         </section>
       );
     }

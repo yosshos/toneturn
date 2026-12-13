@@ -387,7 +387,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const persistPasses = retagged.length ? mergePassRecords(retagged, passes) : passes;
     return { mine, played, passes, exs, all, persistPasses };
   }
-  return axesOf(course).map((axis): AreaRow => {
+  const rows = axesOf(course).map((axis): AreaRow => {
     if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
     if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
     const { mine, played, passes, exs, all, persistPasses } = evidenceOf(axis);
@@ -450,6 +450,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
     return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
   });
+  // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
+  if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
+  return rows;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -886,10 +889,20 @@ function earRows(src: ProgressSources): AreaRow[] {
 // The course
 
 /** Every area of a course, in the axis table's order. */
+/** B8 (SPEC-PRACTICE-BY-SUBAREA §4.4–§4.6): the course's key learner (its pass records and review evidence), kept beside
+ *  the rows it was read for (courses with sub-area key sets only). */
+const ROWS_LEARNER = new WeakMap<readonly AreaRow[], KeyLearner>();
+
 export function courseAreas(course: CourseId, src: ProgressSources): AreaRow[] {
   const k = rowsOf(course);
-  return (k === 'ear' ? earRows(src) : k === 'voice' ? voiceRows(src) : instrumentRows(course, src)).map(nextLevelLine);
+  const raw = k === 'ear' ? earRows(src) : k === 'voice' ? voiceRows(src) : instrumentRows(course, src);
+  const out = raw.map(nextLevelLine);
+  const l = ROWS_LEARNER.get(raw);
+  if (l) ROWS_LEARNER.set(out, l);
+  return out;
 }
+/** The key learner the rows were read with (B8: the key grid, the key entry and exit); undefined without key sets. */
+export const keyLearnerOf = (areas: readonly AreaRow[]): KeyLearner | undefined => ROWS_LEARNER.get(areas);
 
 /**
  * SPEC-AREA-MEASURE §2.3 / §2.4, the one next-level line of every area row (owner 2026-12-09): it names the tier the

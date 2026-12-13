@@ -84,9 +84,9 @@ describe('measured time and the projection (D5: the Progress page only)', () => 
     expect(src('ui/ProgressOverTime.tsx')).not.toContain('<ProjectionCard');
     expect(src('ui/Stats.tsx')).not.toContain('props.matrix');
     expect(src('ui/App.tsx')).not.toContain('matrix={() => projectionInput(');
-    // its home: the technique key page, with no zero per key (measured time or the estimate)
-    expect(src('ui/PracticeKeys.tsx')).toContain('<KeysProjection cells={matrix.cellsList}');
-    expect(src('ui/ExtraCharts.tsx')).not.toContain('`0/${r.cells}`');
+    // owner review 2026-12-13 (B8, no two layers): not on the By key grid either; the one forecast is Progress's pace line
+    expect(src('ui/PracticeKeys.tsx')).not.toContain('KeysProjection');
+    expect(src('ui/ExtraCharts.tsx')).not.toContain('ProjectionCard');
   });
 });
 
@@ -151,7 +151,7 @@ describe("the teacher's alerts with their small charts (§4.1)", () => {
     const ui = src('ui/ExtraCharts.tsx');
     expect(ui).toContain("from '../engine/areaColors'");
     expect(ui).toContain('className="tg-tip"');
-    expect(ui).toContain('pt-legend');
+    // (the two-series legend was the keys projection's; it left with the panel, owner review 2026-12-13)
     expect(ui).toContain('dir="ltr"');
     expect(ui).not.toMatch(/linearGradient|radialGradient|drop-shadow|[\u{1F300}-\u{1FAFF}]/u);
     expect(src('ui/ClassCharts.tsx')).toContain('<AlertCards alerts={alertsOf(st.snaps, today)}');

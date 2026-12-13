@@ -85,18 +85,14 @@ test('Progress › Over time: measured time and the projection, the share of the
   await page.locator('#ps-tab-skills').click();
   await page.locator('[data-seg="charts"]').click();
   await expect(page.locator('[data-progress-share]')).toBeVisible({ timeout: 30_000 });
-  // SPEC-PROGRESS-MODEL §6.3 (owner P6, 2026-12-05): the completion estimate moved off Progress to the technique key grid
+  // SPEC-PROGRESS-MODEL §6.3: no completion estimate on Progress's charts; owner review 2026-12-13 (B8, no two layers):
+  // none on the By key grid either (the one forecast is the level bars' pace line)
   await expect(page.locator('[data-projection]')).toHaveCount(0);
   await fits(page);
   await page.goto('/?unlock=all&lang=he#/drills');
   await page.locator('[data-practice-view="key"]').click();
-  const card = page.locator('[data-keys-projection] [data-projection]');
-  await expect(card).toBeVisible({ timeout: 30_000 });
-  await expect(card).not.toHaveAttribute('data-projection', 'none');
-  await expect(page.locator('.pj-row').first()).toBeVisible();
-  await fits(page);
-  await card.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'test-results/phase8-projection-he.png' });
+  await expect(page.locator('[data-key-grid] [data-key-card]').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('[data-keys-projection], .pj-row')).toHaveCount(0);
 });
 
 test('Insights: the coach proposes a tilt with its measured reason; accept (he)', async ({ page }) => {
