@@ -219,29 +219,32 @@ const EAR: Rung[] = [
   r('k-phrase-5', 8, { 'k-ear': 9, 'k-phrase': 6 }),
 ];
 // AUDIT-GAPS-2: bebop vocabulary (k-vocab) is placed by the lines steps, and its enclosures are a step of their own.
+// B5 improvisation ladder (k-istage, Improvisation · lines): placed by the lines steps one Level below the step's own
+// (level-test decisions 2026-11-30: start one step below what is measured): a T5 lines step opens the stages from 4a
+// (21), a T6 step from 5a (27), a T7–T8 step from 7a (39); the vocabulary stages (52–58) stay on their own takes.
 const LINES: Rung[] = [
-  r('harris-1', 0, { 'k-first': 11, harris: 2, jazz: 1, 'k-vocab': 2, 'k-harrisline': 3 }),
-  r('harris-7', 5, { 'k-first': 11, harris: 8, jazz: 2, 'k-vocab': 4, 'k-harrisline': 6 }),
-  r('k-vocab-5', 8, { 'k-first': 11, harris: 8, jazz: 2, 'k-vocab': 6, 'k-harrisline': 10 }),
+  r('harris-1', 0, { 'k-first': 11, harris: 2, jazz: 1, 'k-vocab': 2, 'k-harrisline': 3 , 'k-istage': 21}),
+  r('harris-7', 5, { 'k-first': 11, harris: 8, jazz: 2, 'k-vocab': 4, 'k-harrisline': 6 , 'k-istage': 21}),
+  r('k-vocab-5', 8, { 'k-first': 11, harris: 8, jazz: 2, 'k-vocab': 6, 'k-harrisline': 10 , 'k-istage': 21}),
   // Barry Harris lines (Part D): the 5-4-3-2 phrases on the dominant (~1420) are a step of their own.
-  r('k-harrisline-17', 3, { 'k-first': 11, harris: 8, jazz: 2, 'k-vocab': 6, 'k-harrisline': 18 }),
-  r('k-bebop-1', 10, { 'k-first': 11, harris: 10, jazz: 4, 'k-bebop': 2, 'k-vocab': 6, 'k-harrisline': 18 }),
-  r('k-bebop-4', 0, { 'k-first': 11, harris: 12, jazz: 6, 'k-bebop': 5, 'k-theory': 2, 'k-vocab': 8, 'k-harrisline': 22 }),
+  r('k-harrisline-17', 3, { 'k-first': 11, harris: 8, jazz: 2, 'k-vocab': 6, 'k-harrisline': 18 , 'k-istage': 21}),
+  r('k-bebop-1', 10, { 'k-first': 11, harris: 10, jazz: 4, 'k-bebop': 2, 'k-vocab': 6, 'k-harrisline': 18 , 'k-istage': 21}),
+  r('k-bebop-4', 0, { 'k-first': 11, harris: 12, jazz: 6, 'k-bebop': 5, 'k-theory': 2, 'k-vocab': 8, 'k-harrisline': 22 , 'k-istage': 27}),
   // AUDIT-DEPTH-3: a brother for the V (jazz in context), then improvising with enclosures under the rule cards.
-  r('k-ctx-2', 5, { 'k-first': 11, harris: 14, jazz: 6, 'k-bebop': 5, 'k-theory': 2, 'k-vocab': 8, 'k-ctx': 3, 'k-harrisline': 22 }),
-  r('k-solo-4', 10, { 'k-first': 11, harris: 15, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-harrisline': 22, 'k-gig': 1 }),
+  r('k-ctx-2', 5, { 'k-first': 11, harris: 14, jazz: 6, 'k-bebop': 5, 'k-theory': 2, 'k-vocab': 8, 'k-ctx': 3, 'k-harrisline': 22 , 'k-istage': 27}),
+  r('k-solo-4', 10, { 'k-first': 11, harris: 15, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-harrisline': 22, 'k-gig': 1 , 'k-istage': 27}),
   // Triad pairs, deep: the hexatonic scale over two and three octaves (~1540) places the triad-pair family.
-  r('k-tpair-6', 3, { 'k-first': 11, harris: 15, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-harrisline': 22, 'k-gig': 1, 'k-tpair': 7 }),
+  r('k-tpair-6', 3, { 'k-first': 11, harris: 15, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-harrisline': 22, 'k-gig': 1, 'k-tpair': 7 , 'k-istage': 39}),
   // SPEC-PRACTICE-KEYS §6: dorian ♭2 each hand and hands together (~1640) places the melodic / harmonic minor modes
   // (and the symmetric scales hands together below it, 1600–1630).
-  r('k-mmhm-1', 7, { 'k-first': 11, harris: 15, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-harrisline': 22, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2 }),
+  r('k-mmhm-1', 7, { 'k-first': 11, harris: 15, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-harrisline': 22, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2 , 'k-istage': 39}),
   // RESEARCH-TOP-TIERS §7: line-jazz T7 (the triplet rules) and T8 (Harris lines at bebop tempo, as guitar's g-hlfast).
-  r('k-harrisline-25', 2, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 26, harris: 20 }),
-  r('k-hlfast-1', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 22, 'k-hlfast': 2 }),
+  r('k-harrisline-25', 2, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 26, harris: 20 , 'k-istage': 39}),
+  r('k-hlfast-1', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 22, 'k-hlfast': 2 , 'k-istage': 39}),
   // SPEC-SCALE-SWITCHING §6.5 (P4): HS2 (op 4, descending) and HS3 (op 0) at T8 after k-hlfast-1, each with its full
   // cumulative map; harris-29 is the top harris level, so both place harris 29 (testStart caps a start above the top)
-  r('harris-28', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 29, 'k-hlfast': 2 }, 0),
-  r('harris-29', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 29, 'k-hlfast': 2 }, 0),
+  r('harris-28', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 29, 'k-hlfast': 2 , 'k-istage': 39}, 0),
+  r('harris-29', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 29, 'k-hlfast': 2 , 'k-istage': 39}, 0),
 ];
 
 // Owner 2026-11-19: rhythm & meter (k-rhythm) is a course family of every emphasis that no other step measured —

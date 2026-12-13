@@ -14,7 +14,7 @@
 //     every key-based sub-area has (practice/keyState.ts keyGatedReady); nothing here.
 //
 // READING_PASS and the per-pattern first-contact attempts (measure/readingRank.ts) stop gating: they stay for the "new
-// music read" stat, the promotion round's fresh excerpts and the harness comparison.
+// music read" stat and the harness comparison. The promotion round is practice/freshRound.ts (2–3 sampled keys).
 
 import type { ItemState } from '../drills/types';
 import { overHearings } from '../practice/hearings';
@@ -53,6 +53,8 @@ export interface MeasuringTake {
   at: string;
   clean: boolean;
   bpm: number;
+  /** Its salt (a promotion round take carries `rd<tier>-…`, practice/freshRound.ts). */
+  sd?: string;
 }
 
 /** The item's measuring takes with their verdict and tempo: the salted fresh takes (`fc` / `fb`) within the hearings
@@ -68,7 +70,7 @@ export function measuringTakes(st: ItemState, allowance: number | null = null): 
       continue;
     }
     seen.add(t);
-    out.push({ at: x.at, clean: x.fc === 1, bpm: x.fb ?? 0 });
+    out.push({ at: x.at, clean: x.fc === 1, bpm: x.fb ?? 0, ...(x.sd ? { sd: x.sd } : {}) });
   }
   for (const ch of FRESH_CHANNELS) {
     const c = st.channels?.[ch];

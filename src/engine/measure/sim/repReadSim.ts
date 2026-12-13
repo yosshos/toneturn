@@ -10,7 +10,7 @@
 //   • the axis store persists what the session-end writer persists (rankHW, the sticky passes, shownHW, barHW).
 // Measurement only: nothing here is used by the app, and nothing here tunes a constant (the pass rule is frozen).
 
-import { courseAreas, readingArea, readingRoundDrills, repertoireArea, instrumentExercises, type AreaRow, type ProgressSources } from '../../progressView';
+import { courseAreas, readingArea, freshRoundDrills, repertoireArea, instrumentExercises, type AreaRow, type ProgressSources } from '../../progressView';
 import { sightDrill } from '../../channelPlan';
 import { axesOf } from '../../axes';
 import type { AxisStore } from '../../progressSources';
@@ -447,7 +447,7 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
     //    pass it; with none yet, a tier below the k-read drill level — `drills` models a learner who also drills reading,
     //    else the ladder never leaves level 1); a fast reader's longer dose (§4.3: the dose length rises with the reading
     //    pace) is more excerpts from the same dose, each the next fresh one; and the promotion round when offered
-    //    (`readingRoundDrills`). The memoriser re-reads the same few excerpts and nothing else.
+    //    (`freshRoundDrills`: one fresh take in each sampled key). The memoriser re-reads the same few excerpts and nothing else.
     const rl = readLevels();
     const read = (d: Drill) => {
       const tx = readingTierOfDrill(d, 'piano');
@@ -475,7 +475,7 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
         read(dose);
       }
       const rr = S.readRow;
-      if (rr?.round) for (const d of readingRoundDrills(COURSE, items, rr.round.tier, DEFAULT_DRILL_SETTINGS.keyOrder, dayStr)) read(d);
+      if (rr?.round) for (const d of freshRoundDrills(COURSE, 'reading', rr.round.tier, rr.round.keys ?? [], dayStr)) read(d);
     }
     // 5. the teacher (§2.10, §7.2): on the first practice day ≥ 56 a teacher confirms up to 3 learned pieces two levels
     //    above the area's rank; the learner opens the app for a week with the marks in effect (every session end writes

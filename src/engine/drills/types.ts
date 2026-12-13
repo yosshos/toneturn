@@ -434,6 +434,13 @@ export interface DrillSpec {
    * by the item.
    */
   salt?: string;
+  /**
+   * SPEC-SIGHT-READING-LADDER §4 (R1): the reading stage of a staged reading item — 'a' read it through (untimed, the
+   * level's short length), 'b' on the click (short length, up to 75 % of the target). Absent = stage c (at tempo, the
+   * exam length): the item as it always was, so every stored id stays the stage-c item. Part of the item id (`:sta` /
+   * `:stb` at the end; reading/stages.ts).
+   */
+  stage?: 'a' | 'b';
   /** B3b (AUDIT-BY-EAR §4.4 `transpose`): a transposition call's source key (pitch class); the item's `key` is the
    *  target — the key the learner plays in. Not part of the item id: the item is the stage in its target key. */
   src?: number;
