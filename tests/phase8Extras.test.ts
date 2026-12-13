@@ -151,7 +151,7 @@ describe("the teacher's alerts with their small charts (§4.1)", () => {
     const ui = src('ui/ExtraCharts.tsx');
     expect(ui).toContain("from '../engine/areaColors'");
     expect(ui).toContain('className="tg-tip"');
-    expect(ui).toContain('pt-legend');
+    // (the two-series legend was the keys projection's; it left with the panel, owner review 2026-12-13)
     expect(ui).toContain('dir="ltr"');
     expect(ui).not.toMatch(/linearGradient|radialGradient|drop-shadow|[\u{1F300}-\u{1FAFF}]/u);
     expect(src('ui/ClassCharts.tsx')).toContain('<AlertCards alerts={alertsOf(st.snaps, today)}');
