@@ -711,7 +711,7 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 **Not used, and why.** KernScores, DCML: CC BY-NC-SA (§5c). OpenScore: no solo piano. IMSLP: automated downloads blocked by the human-verification page, not bypassed. Mutopia: read again in the third round with full pagination (29 composers, 445 rows): the licence field must be public domain or CC BY, so Schumann Op. 68, Diabelli Op. 149 and Op. 163 and Dussek (CC BY-SA) are out. Études are proposed only where no labelled piece was found for the slot (owner rule), marked as études.
 
 
-**Counts (after the third round).** 340 proposals: 58 graded (45 kept from the earlier round, 13 new PDMX files for Levels 1 to 3) and 282 ungraded (original keyboard works, model estimate, range and reason). Of 657 model-level files that passed the key, bar-sum and round-trip checks, 375 were dropped: 83 title marks hymn/song/vocal/orchestral/arranged, 49 composer field names an arranger or harmoniser, 74 no composer named in the record or composer field does not name him, 115 title marks an arrangement/excerpt/analysis or is too generic to identify the work, 36 Bach not a keyboard work or no keyboard form, 24 first publication not shown as 1929 or earlier (Satie, Debussy, Grieg, Scriabin and others), 16 duplicates of graded proposals or library works. Mutopia ungraded rows: see the Third round notes.
+**Counts (after the third round).** 378 proposals: 58 graded (45 kept from the earlier round, 13 new PDMX files for Levels 1 to 3) and 320 ungraded (282 PDMX + 38 Mutopia; original keyboard works, model estimate, range and reason). Of 657 model-level files that passed the key, bar-sum and round-trip checks, 375 were dropped: 83 title marks hymn/song/vocal/orchestral/arranged, 49 composer field names an arranger or harmoniser, 74 no composer named in the record or composer field does not name him, 115 title marks an arrangement/excerpt/analysis or is too generic to identify the work, 36 Bach not a keyboard work or no keyboard form, 24 first publication not shown as 1929 or earlier (Satie, Debussy, Grieg, Scriabin and others), 16 duplicates of graded proposals or library works. Mutopia: 53 rows (PD or CC BY, named edition 1930 or earlier, not in the library) were built with the library converter (`MUTOPIA_PLAN=manifest_ungraded`, `scripts/mutopia/manifest_ungraded.py`): 38 passed header, MIDI cross-check and round trip and are listed as ungraded; 15 skipped (cadenza without time grid: Beethoven Op. 10/1 iii, Op. 31/2, Op. 78 ii, Mozart K. 309; MIDI mismatch: Beethoven Op. 10/1 i, Rameau Les Sauvages; header title mismatch: Rameau Les Tendres Plaintes, Tambourin; converter limits: Beethoven Op. 90 ii, Schubert D. 899 No. 4 and D. 935 Nos. 3, 4). Wholly excluded: CC BY-SA files, editions dated after 1930 or undated (128 rows), songs and chamber works (55), works already in the library.
 
 **Ungraded works.** A work is ungraded when no checked label exists (ABRSM, Trinity, RCM, Henle). The step and level are the model's estimate (`tests/gapMatrix.test.ts`, D at the target tempo inside the estimated level's band); the model reads Bach-style counterpoint 2 to 4 levels low and Classical movements up to 3 levels low (section 1.4), Romantic and later genres about one level, so each entry carries a level range (`range`) and the reason (`rangeWhy`), widened from the estimate by that error or narrowed by a collection hint (the collection's stated purpose, siblings labelled in the library or by RCM). In the plan JSON each step has a separate `ungraded` number beside `now`, `plan` and `etude`; ungraded works are never in `plan`. They are listed in their own table per level and key below.
 Filters applied to the ungraded set (original keyboard works only; every drop is counted in the Third round notes): the composer field of the MuseScore record must name the composer (a record with no composer must name him in the title); no arranger, harmoniser or attribution in that field; no hymn, song, vocal, orchestral, chamber, organ, transcription or simplified version by title; Bach only if a keyboard work (BWV 772 to 994, the Anh. minuets 113 to 132, or a keyboard form in the title with no number); titles too generic to identify a work are dropped; composers who died after 1925 are out, and for those who died between 1900 and 1925 (Grieg, Debussy, Satie, Scriabin, Joplin and similar) only works shown to be published by 1929 (opus numbers to 71 for Grieg and to 74 for Scriabin, a list of known early sets for Debussy and Satie). Each file passed the bar-sum check and the round trip through the library reader; the number of library import errors is in `importErrors` in the plan JSON. Some works here do have a Henle label that the earlier round did not use for a slot (WTC, Sinfonias, Op. 28 and others); they could be moved to graded later.
@@ -744,7 +744,7 @@ Ungraded works at Level 0 (model estimate, 1; not counted as covering a step):
 
 | Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
 |---|---|---|---|---|---|---|
-| C | 2 (+5 ungraded) | 1 | · | · | · | 2 | **under 3**
+| C | 2 (+6 ungraded) | 1 | · | · | · | 2 | **under 3**
 | G | · +1 planned (+1 ungraded) | · | · | · | · | 1 | **under 3**
 | F | · +1 planned | 2 | · | · | · | 2 | **under 3**
 | d | · | 1 | · | · | 1 | 2 | **under 3**
@@ -758,13 +758,14 @@ Proposed for Level 1 (3):
 | G | 1 | Ludwig van Beethoven, Russian (Ukrainian) Folk Song, Op. 107 No. 3, theme | piece | [PDMX](https://musescore.com/score/5914916) (CC0) | [RCM Piano Syllabus 2022 Level 1 (Ukrainian Folk Song, op. 107, no. 3 [theme]) -> app level 1](https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf) | 866 | 32 | 1 |
 | a | 4 | Fritz Spindler, Song without Words | piece | [PDMX](https://musescore.com/score/3969921) (CC0) | [ABRSM Piano 2025 & 2026 Grade 1: B15 (Spindler, Song without Words, from Easy Concert Pieces for Piano, Vol. 1)](https://caswells-strings.co.uk/wp-content/uploads/2025/07/ABRSM-Piano-syllabus-2025-2026.pdf) | 982 | 49 | 1 |
 
-Ungraded works at Level 1 (model estimate, 6; not counted as covering a step):
+Ungraded works at Level 1 (model estimate, 7; not counted as covering a step):
 
 | Key | Work | Kind | Source (licence) | Model estimate (step, D) | Level range | Why this range | Bars |
 |---|---|---|---|---|---|---|---|
 | C | Beethoven, Rondó en Do major - Beethoven | piece | [PDMX](https://musescore.com/score/5983162) (CC0) | step 1, D 805 | 1-4 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 24 |
 | C | Beethoven, Sonatina en Sol major - Beethoven | piece | [PDMX](https://musescore.com/score/5983164) (CC0) | step 1, D 811 | 1-4 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 24 |
 | C | Beyer, Beyer - No. 38 | piece | [PDMX](https://musescore.com/score/5965808) (CC0) | step 1, D 771 | 0-2 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 24 |
+| C | Burgmüller, La Petite Réunion (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=219) (PD) | step 1, D 803 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 54 |
 | C | Clementi, Minuet in c major | piece | [PDMX](https://musescore.com/score/5954943) (CC0) | step 1, D 758 | 1-4 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 76 |
 | C | Czerny, Carl Czerny Op. 139 No. 2 | étude | [PDMX](https://musescore.com/score/5655877) (CC0) | step 1, D 786 | 1-4 | Op. 139 is titled 100 progressive studies | 32 |
 | G | Haydn, ÐÐ¾ÐÐµ ÐÐÐÐ²ÐÐ¼ ÐÑ ÐÐµÐÑ | piece | [PDMX](https://musescore.com/score/6321108) (CC0) | step 1, D 787 | 1-4 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 24 |
@@ -773,9 +774,9 @@ Ungraded works at Level 1 (model estimate, 6; not counted as covering a step):
 
 | Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
 |---|---|---|---|---|---|---|
-| C | 2 (+2 ungraded) | · (+5 ungraded) | 1 | · | · +1 planned | 3 |
-| G | 2 (+3 ungraded) | 1 (+1 ungraded) | · | 1 | · | 3 |
-| F | 1 (+1 ungraded) | · (+1 ungraded) | 1 | · | · | 2 | **under 3**
+| C | 2 (+3 ungraded) | · (+6 ungraded) | 1 | · | · +1 planned | 3 |
+| G | 2 (+3 ungraded) | 1 (+2 ungraded) | · | 1 | · | 3 |
+| F | 1 (+1 ungraded) | · (+2 ungraded) | 1 | · | · | 2 | **under 3**
 | D | · | · (+1 ungraded) | · +1 planned | · | 2 | 2 | **under 3**
 | A | · | · | · | · | · | 0 | **under 3**
 | d | · | · (+1 ungraded) | · | · | · | 0 | **under 3**
@@ -790,12 +791,14 @@ Proposed for Level 2 (2):
 | C | 5 | Bach, Prelude I in C major BWV 846 - Well Tempered Clavier [First Book] | piece | [PDMX](https://musescore.com/score/117279) (PD) | [Henle HN 14 level 1: WTC I Prelude BWV 846](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1055 | 34 | 1 |
 | D | 3 | Wolfgang Amadeus Mozart, Minuet in D, K. 7 | piece | [PDMX](https://musescore.com/score/5974823) (CC0) | [ABRSM Piano 2025 & 2026 Grade 2: A11 (Mozart, Minuet in D, K. 7); RCM 2022 Level 3 agrees (-> 2)](https://caswells-strings.co.uk/wp-content/uploads/2025/07/ABRSM-Piano-syllabus-2025-2026.pdf) | 960 | 44 | 1 |
 
-Ungraded works at Level 2 (model estimate, 17; not counted as covering a step):
+Ungraded works at Level 2 (model estimate, 21; not counted as covering a step):
 
 | Key | Work | Kind | Source (licence) | Model estimate (step, D) | Level range | Why this range | Bars |
 |---|---|---|---|---|---|---|---|
+| C | Burgmüller, Progrès (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=215) (PD) | step 1, D 855 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 24 |
 | C | Czerny, Carl Czerny Op. 139 No. 1 | étude | [PDMX](https://musescore.com/score/5655842) (CC0) | step 1, D 860 | 1-4 | Op. 139 is titled 100 progressive studies | 32 |
 | C | Lemoine, Etudes Enfantines | étude | [PDMX](https://musescore.com/score/5128396) (CC0) | step 1, D 843 | 1-3 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 16 |
+| C | Burgmüller, La Bergeronnette (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=222) (PD) | step 2, D 916 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 45 |
 | C | Czerny, A Study in Double Notes (Thirds) by Carl Czerny | étude | [PDMX](https://musescore.com/score/152418) (CC0) | step 2, D 910 | 1-3 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 64 |
 | C | Czerny, Czerny - The School of Velocity (Op.299) - no. 1 | étude | [PDMX](https://musescore.com/score/5982316) (CC0) | step 2, D 915 | 5-8 | Op. 299 is titled School of Velocity | 44 |
 | C | Czerny, School Of Velocity op.299 no.2 Czerny | étude | [PDMX](https://musescore.com/score/5683865) (CC0) | step 2, D 909 | 1-3 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 21 |
@@ -803,11 +806,13 @@ Ungraded works at Level 2 (model estimate, 17; not counted as covering a step):
 | C | Mozart, Ah vous dirai-je Maman 1 var | piece | [PDMX](https://musescore.com/score/6323680) (CC0) | step 2, D 922 | 2-5 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 48 |
 | D | Handel, March from Scipio | piece | [PDMX](https://musescore.com/score/5887309) (CC0) | step 2, D 922 | 2-6 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 33 |
 | F | Mozart, W.A. Mozart: Menuet | piece | [PDMX](https://musescore.com/score/2932906) (CC0) | step 1, D 885 | 2-5 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 32 |
+| F | Bach, Polonaise in F major (BWV Anh. 117a) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1013) (PD) | step 2, D 904 | 2-4 | Anna Magdalena notebook polonaise: siblings Anh. 119 and 128 sit at levels 2 to 3 | 32 |
 | F | Mozart, Menuett F-Dur (Komponiert 1762) | piece | [PDMX](https://musescore.com/score/4788153) (CC0) | step 2, D 904 | 2-5 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 33 |
 | G | Bach, Menuett G dur BWV .Anh. 144 | piece | [PDMX](https://musescore.com/score/5904567) (CC0) | step 1, D 893 | 2-6 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 64 |
 | G | Beethoven, Sonatina - Beethoven | piece | [PDMX](https://musescore.com/score/5983158) (CC0) | step 1, D 835 | 2-5 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 8 |
 | G | Beethoven, Sonatina in G major Ahn. 5 | piece | [PDMX](https://musescore.com/score/5907036) (CC0) | step 1, D 845 | 2-5 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 50 |
 | G | Czerny, Czerny - Air napolitain Santa Lucia | piece | [PDMX](https://musescore.com/score/5119177) (CC0) | step 2, D 921 | 1-3 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 33 |
+| G | Handel, Fuga | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=153) (PD) | step 2, D 913 | 1-5 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 19 |
 | a | Chopin, Marche funèbre | piece | [PDMX](https://musescore.com/score/4707606) (PD) | step 1, D 879 | 1-3 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 108 |
 | a | Satie, Troisième Gymnopèdie | piece | [PDMX](https://musescore.com/score/6319493) (CC0) | step 2, D 920 | 1-3 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 60 |
 | d | Chopin, Warschauer Mazurka | piece | [PDMX](https://musescore.com/score/5911172) (CC0) | step 2, D 918 | 1-3 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 16 |
@@ -816,12 +821,12 @@ Ungraded works at Level 2 (model estimate, 17; not counted as covering a step):
 
 | Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
 |---|---|---|---|---|---|---|
-| C | 1 +1 planned | 1 +1 planned (+2 ungraded) | · (+3 ungraded) | · (+4 ungraded) | 2 | 3 |
-| G | · | 1 (+1 ungraded) | 1 (+1 ungraded) | · (+2 ungraded) | 1 +1 planned | 3 |
-| F | 2 | 1 +1 planned | · +1 planned (+1 ungraded) | · | 1 | 4 |
-| D | · | · | · +1 planned (+1 ungraded) | · | · | 1 | **under 3**
+| C | 1 +1 planned | 1 +1 planned (+2 ungraded) | · (+4 ungraded) | · (+4 ungraded) | 2 | 3 |
+| G | · | 1 (+1 ungraded) | 1 (+1 ungraded) | · (+3 ungraded) | 1 +1 planned | 3 |
+| F | 2 | 1 +1 planned (+1 ungraded) | · +1 planned (+2 ungraded) | · | 1 | 4 |
+| D | · | · | · +1 planned (+1 ungraded) | · (+1 ungraded) | · | 1 | **under 3**
 | A | · | · | · (+1 ungraded) | · | 2 | 1 | **under 3**
-| B♭ | · | · | 1 (+1 ungraded) | · | · | 1 | **under 3**
+| B♭ | · | · | 1 (+2 ungraded) | · | · | 1 | **under 3**
 | E♭ | · | · | · | · | 1 | 1 | **under 3**
 | d | 1 | · | · | 1 | · +2 planned | 3 |
 | a | · | 1 (+1 ungraded) | · +1 planned (+3 ungraded) | 1 (+2 ungraded) | · | 3 |
@@ -844,14 +849,16 @@ Proposed for Level 3 (9):
 | d | 5 | Anonymous (Notebook for Anna Magdalena Bach), Minuet in D minor | piece | [PDMX](https://musescore.com/score/4355521) (CC0) | [RCM Piano Syllabus 2022 Level 4 (Minuet in D Minor, BWV Anh. 132, with repeats) -> app level 3](https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf) | 1047 | 32 | 1 |
 | d | 5 | Domenico Scarlatti, Sonata in D minor (Aria) | piece | [PDMX](https://musescore.com/score/5918309) (CC0) | [RCM Piano Syllabus 2022 Level 4 (Sonata in D Minor, K 32) -> app level 3](https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf) | 1061 | 48 | 1 |
 
-Ungraded works at Level 3 (model estimate, 25; not counted as covering a step):
+Ungraded works at Level 3 (model estimate, 31; not counted as covering a step):
 
 | Key | Work | Kind | Source (licence) | Model estimate (step, D) | Level range | Why this range | Bars |
 |---|---|---|---|---|---|---|---|
 | A | Haydn, Minuet in A. Hob:IX:8 Nº 6 by Joseph Haydn | piece | [PDMX](https://musescore.com/score/5491192) (CC0) | step 3, D 970 | 3-6 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 36 |
 | B♭ | Gurlitt, Traumereï | piece | [PDMX](https://musescore.com/score/26659) (CC0) | step 3, D 987 | 2-4 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 45 |
+| B♭ | Handel, Sonatina in B-flat Major (HWV 585) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=98) (PD) | step 3, D 971 | 2-6 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 19 |
 | C | Bach, Invention No 1 in C Major | piece | [PDMX](https://musescore.com/score/6320274) (CC0) | step 2, D 925 | 3-7 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 22 |
 | C | Lemoine, Lemoine: Études enfantines op. 37 no. 1 | étude | [PDMX](https://musescore.com/score/6187781) (CC0) | step 2, D 930 | 2-4 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 16 |
+| C | Burgmüller, Consolation (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=224) (PD) | step 3, D 963 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 42 |
 | C | Clementi, Sonate en UT Majeur - Muzio CLEMENTI | piece | [PDMX](https://musescore.com/score/443356) (CC0) | step 3, D 960 | 3-6 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 76 |
 | C | Czerny, Czerny - The Art Of Finger Dexterity (Op. 740) - No. 1 | étude | [PDMX](https://musescore.com/score/5982358) (CC0) | step 3, D 966 | 6-8 | Op. 740 is titled Art of Finger Dexterity | 83 |
 | C | Mozart, Sonata n. 16 in C Major | piece | [PDMX](https://musescore.com/score/5954948) (CC0) | step 3, D 980 | 3-6 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 146 |
@@ -860,10 +867,14 @@ Ungraded works at Level 3 (model estimate, 25; not counted as covering a step):
 | C | Mozart, Sonata no 16 in C Major | piece | [PDMX](https://musescore.com/score/6112246) (CC0) | step 4, D 991 | 3-6 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 146 |
 | C | Mozart, sonate mozart n7 C M | piece | [PDMX](https://musescore.com/score/5835054) (CC0) | step 4, D 1012 | 3-6 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 213 |
 | D | Schubert, Deutscher Tanz No. 9 in D Major | piece | [PDMX](https://musescore.com/score/6312301) (CC0) | step 3, D 965 | 2-4 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 36 |
+| D | Burgmüller, Tendre Fleur (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=221) (PD) | step 4, D 1002 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 48 |
+| F | Handel, Menuet I | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=163) (PD) | step 2, D 936 | 2-6 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 34 |
+| F | Handel, Air | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=165) (PD) | step 3, D 954 | 2-6 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 75 |
 | F | Schubert, D. 841 Zwei Deutsche Tänze (Two German Dances no. 1) | piece | [PDMX](https://musescore.com/score/5983232) (CC0) | step 3, D 986 | 2-4 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 36 |
 | G | Alkan, Prelude op. 31 No 15 (Dans le Genre Gothique) | piece | [PDMX](https://musescore.com/score/5980004) (CC0) | step 2, D 933 | 2-4 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 81 |
 | G | Lemoine, Lemoine: Études enfantines op. 37 no. 4 | étude | [PDMX](https://musescore.com/score/6187835) (CC0) | step 3, D 985 | 2-4 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 22 |
 | G | Chopin, Frédéric Chopin: Prelude in G major Op.28 No.3 | piece | [PDMX](https://musescore.com/score/6260040) (CC0) | step 4, D 997 | 2-4 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 33 |
+| G | Handel, Gavotte | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=151) (PD) | step 4, D 1002 | 2-6 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 41 |
 | G | Haydn, minuet G major | piece | [PDMX](https://musescore.com/score/2152536) (PD) | step 4, D 997 | 3-6 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 39 |
 | a | Schumann, Schumann - Album for the Young Op. 68 No. 6 The Poor Orphan-Child | piece | [PDMX](https://musescore.com/score/5891528) (CC0) | step 2, D 946 | 2-6 | Album for the Young: Henle labels of siblings run from level 2 to 4 (app 3 to 6); title: for beginners | 34 |
 | a | Burgmuller, L'arabesque | piece | [PDMX](https://musescore.com/score/5891761) (CC0) | step 3, D 960 | 2-4 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 55 |
@@ -878,20 +889,20 @@ Ungraded works at Level 3 (model estimate, 25; not counted as covering a step):
 
 | Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
 |---|---|---|---|---|---|---|
-| C | · | · | · (+8 ungraded) | 1 (+5 ungraded) | 1 | 2 | **under 3**
-| G | · | · | · (+2 ungraded) | · (+1 ungraded) | · | 0 | **under 3**
-| F | · | 1 | 1 (+2 ungraded) | · (+1 ungraded) | · | 2 | **under 3**
+| C | · | · | · (+8 ungraded) | 1 (+6 ungraded) | 1 | 2 | **under 3**
+| G | · | · | · (+4 ungraded) | · (+1 ungraded) | · | 0 | **under 3**
+| F | · | 1 | 1 (+3 ungraded) | · (+2 ungraded) | · | 2 | **under 3**
 | D | · | · | · (+1 ungraded) | · (+3 ungraded) | 1 | 1 | **under 3**
 | A | · | · | · (+1 ungraded) | · (+4 ungraded) | · | 0 | **under 3**
-| B♭ | · | · | · (+1 ungraded) | · | · | 0 | **under 3**
+| B♭ | · | · | · (+2 ungraded) | · | · | 0 | **under 3**
 | E♭ | · | · | · | · | · | 0 | **under 3**
 | B | · | · | · | · | · | 0 | **under 3**
 | F♯ | · | · | · | · | · | 0 | **under 3**
 | A♭ | · | · | · | · | · | 0 | **under 3**
-| d | · | · | · (+3 ungraded) | · | · | 0 | **under 3**
-| a | · | · | · (+1 ungraded) | · (+2 ungraded) | · | 0 | **under 3**
-| e | · | · | · (+3 ungraded) | · (+2 ungraded) | 2 | 1 | **under 3**
-| g | · | · | · | · (+1 ungraded) | · | 0 | **under 3**
+| d | · | · | · (+4 ungraded) | · | · | 0 | **under 3**
+| a | · | · | · (+2 ungraded) | · (+4 ungraded) | · | 0 | **under 3**
+| e | · | · | · (+4 ungraded) | · (+2 ungraded) | 2 | 1 | **under 3**
+| g | · | · | · (+1 ungraded) | · (+2 ungraded) | · | 0 | **under 3**
 | b | · | · | · | · (+1 ungraded) | · | 0 | **under 3**
 | c | · | · | · | · (+1 ungraded) | · | 0 | **under 3**
 | f♯ | · | · | · | · | · | 0 | **under 3**
@@ -901,7 +912,7 @@ Proposed for Level 4 (0):
 
 None.
 
-Ungraded works at Level 4 (model estimate, 43; not counted as covering a step):
+Ungraded works at Level 4 (model estimate, 56; not counted as covering a step):
 
 | Key | Work | Kind | Source (licence) | Model estimate (step, D) | Level range | Why this range | Bars |
 |---|---|---|---|---|---|---|---|
@@ -910,6 +921,7 @@ Ungraded works at Level 4 (model estimate, 43; not counted as covering a step):
 | A | Czerny, Carl Czerny - Waltz Op. 32 No. 2 | piece | [PDMX](https://musescore.com/score/6249649) (CC0) | step 4, D 1103 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 36 |
 | A | Handel, Sonata 3 (HWV 361) | piece | [PDMX](https://musescore.com/score/2770526) (CC0) | step 4, D 1095 | 4-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 151 |
 | A | Schubert, Deutscher Tanz No. 2 in A Major | piece | [PDMX](https://musescore.com/score/6311941) (CC0) | step 4, D 1089 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 36 |
+| B♭ | Handel, Air | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=162) (PD) | step 3, D 1047 | 3-7 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 56 |
 | B♭ | Lemoine, Lemoine: Études enfantines op. 37 no. 30 | étude | [PDMX](https://musescore.com/score/6312358) (CC0) | step 3, D 1049 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 32 |
 | C | Bach, BWV 943: Prelude in C major (A = 415 Hz) | piece | [PDMX](https://musescore.com/score/804831) (CC0) | step 3, D 1033 | 4-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 58 |
 | C | Bertini, Bertini Etude Op.29 No.1 in C major. | étude | [PDMX](https://musescore.com/score/6249350) (CC0) | step 3, D 1035 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 41 |
@@ -920,6 +932,7 @@ Ungraded works at Level 4 (model estimate, 43; not counted as covering a step):
 | C | Mozart, Mozart - Piano Sonata No. 16 - Allegro | piece | [PDMX](https://musescore.com/score/539) (CC0) | step 3, D 1019 | 4-7 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 146 |
 | C | Mozart, Sonate in C KV 330-1.Allegro moderato | piece | [PDMX](https://musescore.com/score/5642220) (CC0) | step 3, D 1023 | 4-7 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 300 |
 | C | Bach, Prelude and Fugue 1 - OpenWTC | piece | [PDMX](https://musescore.com/score/719631) (CC0) | step 4, D 1085 | 4-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 62 |
+| C | Burgmüller, La Chasse (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=220) (PD) | step 4, D 1096 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 65 |
 | C | Joplin, Stoptime Rag | piece | [PDMX](https://musescore.com/score/69479) (PD) | step 4, D 1066 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 152 |
 | C | Joplin, The Entertainer 2020 | piece | [PDMX](https://musescore.com/score/5966560) (CC0) | step 4, D 1063 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 104 |
 | C | Mozart, Allegro Molto in C Major - W.A. Mozart | piece | [PDMX](https://musescore.com/score/5912763) (CC0) | step 4, D 1076 | 4-7 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 169 |
@@ -929,24 +942,35 @@ Ungraded works at Level 4 (model estimate, 43; not counted as covering a step):
 | D | Satie, Gymnopedie 1 | piece | [PDMX](https://musescore.com/score/5245660) (CC0) | step 4, D 1061 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 78 |
 | D | Telemann, Georg Philipp Telemann: Fantasia 10 - Allegro / TWV 33 | piece | [PDMX](https://musescore.com/score/6281302) (CC0) | step 4, D 1066 | 4-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 36 |
 | F | Beethoven, Sonatine In F Major WoO Anh. 5 Beethoven | piece | [PDMX](https://musescore.com/score/1635126) (CC0) | step 3, D 1045 | 4-7 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 71 |
+| F | Burgmüller, La Babillarde (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=229) (PD) | step 3, D 1031 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 58 |
 | F | Lemoine, Lemoine: Études enfantines op. 37 no. 19 | étude | [PDMX](https://musescore.com/score/6221578) (CC0) | step 3, D 1026 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 56 |
+| F | Burgmüller, La Gracieuse (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=217) (PD) | step 4, D 1064 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 24 |
 | F | Mozart, W.A. Mozart - 6 Variations in F Major K.54 | piece | [PDMX](https://musescore.com/score/3605111) (CC0) | step 4, D 1103 | 4-7 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 263 |
+| G | Burgmüller, La Styrienne (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=225) (PD) | step 3, D 1022 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 70 |
+| G | Burgmüller, Le Courant Limpide (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=216) (PD) | step 3, D 1050 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 24 |
 | G | Lemoine, Lemoine: Études enfantines op. 37 no. 49 | étude | [PDMX](https://musescore.com/score/6410998) (CC0) | step 3, D 1018 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 32 |
 | G | Rameau, J.P. Rameau Suite en Sol Les tricotets | piece | [PDMX](https://musescore.com/score/5965414) (CC0) | step 3, D 1053 | 4-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 88 |
 | G | Lemoine, Lemoine: Études enfantines op. 37 no. 7 | étude | [PDMX](https://musescore.com/score/6218109) (CC0) | step 4, D 1077 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 54 |
+| a | Handel, Allemande | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=166) (PD) | step 3, D 1028 | 3-7 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 37 |
 | a | Schumann, Schumann - Album for the Young Op. 68 No. 19 A Little Romance | piece | [PDMX](https://musescore.com/score/5971576) (CC0) | step 3, D 1028 | 2-6 | Album for the Young: Henle labels of siblings run from level 2 to 4 (app 3 to 6); title: for beginners | 22 |
+| a | Burgmüller, L'Adieu (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=223) (PD) | step 4, D 1066 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 42 |
+| a | Handel, Sonatina | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=169) (PD) | step 4, D 1062 | 3-7 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 114 |
 | a | Mozart, Mozart Sonata No.8 KV.310 1st | piece | [PDMX](https://musescore.com/score/5979450) (CC0) | step 4, D 1086 | 4-7 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 266 |
 | a | Satie, Four Ogives (Erik Satie) | piece | [PDMX](https://musescore.com/score/4245351) (CC0) | step 4, D 1073 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 16 |
 | b | Schubert, ØØªØØ¹ÙÙ ÙÙ ØÙ ØÙØÙØØ - Franz Schubert | piece | [PDMX](https://musescore.com/score/5786518) (PD) | step 4, D 1085 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 9 |
 | c | Chopin, Prélude in C Minor Opus 28 No. 20 | piece | [PDMX](https://musescore.com/score/5898962) (CC0) | step 4, D 1089 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 13 |
 | d | Czerny, March in D Minor by Carl Czerny | piece | [PDMX](https://musescore.com/score/3545081) (CC0) | step 3, D 1035 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 32 |
+| d | Handel, Allegro | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=160) (PD) | step 3, D 1026 | 3-7 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 38 |
 | d | Scarlatti, Sonata L. 423 / K. 23 | piece | [PDMX](https://musescore.com/score/1887836) (PD) | step 3, D 1037 | 4-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 48 |
 | d | Schubert, Der Tod und das Mädchen D.531 | piece | [PDMX](https://musescore.com/score/6318699) (CC0) | step 3, D 1048 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 43 |
 | e | Bach, BWV 938 Little Prelude in E minor | piece | [PDMX](https://musescore.com/score/131308) (CC0) | step 3, D 1055 | 4-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 96 |
+| e | Burgmüller, Inquiétude (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=230) (PD) | step 3, D 1055 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 46 |
 | e | Chopin, Prélude e-moll | piece | [PDMX](https://musescore.com/score/5975689) (CC0) | step 3, D 1033 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 25 |
 | e | Lemoine, Lemoine: Études enfantines op. 37 no. 22 | étude | [PDMX](https://musescore.com/score/6272314) (CC0) | step 3, D 1057 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 28 |
 | e | Field, John Field Nocturne No. 10 | piece | [PDMX](https://musescore.com/score/5691777) (CC0) | step 4, D 1091 | 3-5 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 37 |
 | e | Telemann, Georg Philipp Telemann: Fantaisie 9 - Flateusement - TWV 33 | piece | [PDMX](https://musescore.com/score/6281761) (CC0) | step 4, D 1092 | 4-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 29 |
+| g | Handel, Toccata | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=152) (PD) | step 3, D 1026 | 3-7 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 21 |
+| g | Burgmüller, Douce Plainte (Opus 100.) | étude | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=228) (PD) | step 4, D 1066 | 2-4 | Op. 100 is the easy set; library labels: Arabesque 2, Ballade 3 | 32 |
 | g | Scarlatti, Sonata in G minor | piece | [PDMX](https://musescore.com/score/5955813) (CC0) | step 4, D 1071 | 4-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 42 |
 
 #### Level 5: existing and planned, by key and step
@@ -962,12 +986,12 @@ Ungraded works at Level 4 (model estimate, 43; not counted as covering a step):
 | F♯ | · | · | · | · | · | 0 | **under 3**
 | G | 2 | · | · | 1 (+3 ungraded) | 1 (+2 ungraded) | 3 |
 | A♭ | · | · | · | · | · | 0 | **under 3**
-| A | · | 1 | · | · (+2 ungraded) | 1 (+2 ungraded) | 2 | **under 3**
+| A | · | 1 | · | · (+2 ungraded) | 1 (+3 ungraded) | 2 | **under 3**
 | B♭ | · | · | · | · (+1 ungraded) | · (+3 ungraded) | 0 | **under 3**
 | B | · | · | · | · | · | 0 | **under 3**
 | c | · | · | · | · (+1 ungraded) | · | 0 | **under 3**
 | c♯ | · | · | · | · | · | 0 | **under 3**
-| d | · | · | 1 | 2 (+2 ungraded) | · (+1 ungraded) | 2 | **under 3**
+| d | · | · | 1 | 2 (+3 ungraded) | · (+1 ungraded) | 2 | **under 3**
 | e♭ | · | · | · | · | · | 0 | **under 3**
 | e | 1 | · | · | 1 (+3 ungraded) | · | 2 | **under 3**
 | f | · | · | 1 | · | · | 1 | **under 3**
@@ -982,12 +1006,13 @@ Proposed for Level 5 (0):
 
 None.
 
-Ungraded works at Level 5 (model estimate, 47; not counted as covering a step):
+Ungraded works at Level 5 (model estimate, 49; not counted as covering a step):
 
 | Key | Work | Kind | Source (licence) | Model estimate (step, D) | Level range | Why this range | Bars |
 |---|---|---|---|---|---|---|---|
 | A | Czerny, The Art of Preluding (Op. 300 - N 8) - Carl Czerny | étude | [PDMX](https://musescore.com/score/6174683) (CC0) | step 4, D 1143 | 4-6 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 12 |
 | A | Rameau, Rameau Jean-Philippe Premier Livre de Pièces de Clavecin - 7. Vénitienne | piece | [PDMX](https://musescore.com/score/5625741) (CC0) | step 4, D 1134 | 5-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 85 |
+| A | Handel, Passepied (et Menuet) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=167) (PD) | step 5, D 1165 | 4-8 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 33 |
 | A | Hummel, Scherzo in A Major - J. N. Hummel | piece | [PDMX](https://musescore.com/score/5394838) (CC0) | step 5, D 1191 | 5-8 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 74 |
 | A | Scarlatti, D. Scarlatti - Sonata A Major K. 323 | piece | [PDMX](https://musescore.com/score/6036800) (CC0) | step 5, D 1186 | 5-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 128 |
 | B♭ | Mozart, Mozart - Sonata in Bb K 570 Movement I | piece | [PDMX](https://musescore.com/score/6110797) (CC0) | step 4, D 1106 | 5-8 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 418 |
@@ -1023,6 +1048,7 @@ Ungraded works at Level 5 (model estimate, 47; not counted as covering a step):
 | a | Beethoven, Fur Elise | piece | [PDMX](https://musescore.com/score/5036717) (CC0) | step 5, D 1176 | 5-8 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 127 |
 | c | Scarlatti, D. Scarlatti Sonata in C minor (K158) | piece | [PDMX](https://musescore.com/score/5909167) (CC0) | step 4, D 1137 | 5-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 204 |
 | d | Handel, Allegro (Fuga à 4) from Suite No 3 HWV 428 | piece | [PDMX](https://musescore.com/score/5702677) (CC0) | step 4, D 1142 | 5-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 47 |
+| d | Handel, Preludio | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=156) (PD) | step 4, D 1129 | 4-8 | Aylesford piece: counterpoint reads 2 to 4 levels low (section 1.4); siblings in the library sit at levels 1 to 3 | 22 |
 | d | Scarlatti, Sonata in D Minor K.213 (The Lover) Domenico Scarlatti | piece | [PDMX](https://musescore.com/score/6362494) (CC0) | step 4, D 1125 | 5-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 100 |
 | d | Bach, BWV 940: Prelude in D minor (A = 415 Hz) | piece | [PDMX](https://musescore.com/score/804816) (CC0) | step 5, D 1152 | 5-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 10 |
 | e | Burgmuller, Agitato by Burgmuller | piece | [PDMX](https://musescore.com/score/402716) (CC0) | step 4, D 1137 | 4-6 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 54 |
@@ -1054,8 +1080,8 @@ Ungraded works at Level 5 (model estimate, 47; not counted as covering a step):
 | c♯ | · | · | · | · | · | 0 | **under 3**
 | d | · | · | · | 1 (+4 ungraded) | · | 1 | **under 3**
 | e♭ | · | · | · | · | 1 | 1 | **under 3**
-| e | 1 | · | 1 | · (+3 ungraded) | · (+1 ungraded) | 2 | **under 3**
-| f | · | · | · (+1 ungraded) | · | 2 | 1 | **under 3**
+| e | 1 | · | 1 | · (+4 ungraded) | · (+1 ungraded) | 2 | **under 3**
+| f | · | · | · (+1 ungraded) | · (+1 ungraded) | 2 (+3 ungraded) | 1 | **under 3**
 | f♯ | · | · | · | · | · | 0 | **under 3**
 | g | 1 | · | 1 (+1 ungraded) | · (+5 ungraded) | 1 (+3 ungraded) | 3 |
 | g♯ | · | · | · | · | · | 0 | **under 3**
@@ -1071,7 +1097,7 @@ Proposed for Level 6 (3):
 | F♯ | 5 | Bach, BWV 858 - Prelude | piece | [PDMX](https://musescore.com/score/5830763) (CC0) | [Henle HN 14 level 4: WTC I Prelude BWV 858](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1290 | 30 | 1 |
 | a | 3 | Schumann, Schumann - Album for the Young Op. 68 No. 12 Santa Claus | piece | [PDMX](https://musescore.com/score/5934183) (CC0) | [Henle HN 45 level 4: Album for the Young Op. 68 No. 12](https://www.henle.de/Album-for-the-Young-op.-68/HN-45) | 1206 | 112 | 1 |
 
-Ungraded works at Level 6 (model estimate, 56; not counted as covering a step):
+Ungraded works at Level 6 (model estimate, 61; not counted as covering a step):
 
 | Key | Work | Kind | Source (licence) | Model estimate (step, D) | Level range | Why this range | Bars |
 |---|---|---|---|---|---|---|---|
@@ -1118,10 +1144,15 @@ Ungraded works at Level 6 (model estimate, 56; not counted as covering a step):
 | d | Lyadov, Anatoliy Lyadov - Prelude Op. 40 No 3 | piece | [PDMX](https://musescore.com/score/5827322) (CC0) | step 4, D 1259 | 5-7 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 23 |
 | d | Scarlatti, Domenico Scarlatti - Sonata K. 138 | piece | [PDMX](https://musescore.com/score/5123126) (CC0) | step 4, D 1218 | 6-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 246 |
 | e | Bach, BWV 810 English Suite V Prelude | piece | [PDMX](https://musescore.com/score/130412) (CC0) | step 4, D 1245 | 6-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 156 |
+| e | Beethoven, Sonata No. 27 (1st Movement: Mit Lebhaftigkeit) (Op. 90) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=906) (PD) | step 4, D 1227 | 6-8 | Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6) | 246 |
 | e | Lemoine, Lemoine: Études enfantines op. 37 no. 34 | étude | [PDMX](https://musescore.com/score/6351684) (CC0) | step 4, D 1244 | 5-7 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 76 |
 | e | Scarlatti, Domenico Scarlatti - Sonata K. 98 | piece | [PDMX](https://musescore.com/score/5123119) (CC0) | step 4, D 1211 | 6-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 226 |
 | e | Chopin, Prélude Opus 28 No. 4 in E Minor | piece | [PDMX](https://musescore.com/score/6113583) (CC0) | step 5, D 1280 | 5-7 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 26 |
 | f | Scarlatti, Sonata in F minor K.466 | piece | [PDMX](https://musescore.com/score/6218482) (CC0) | step 3, D 1209 | 6-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 152 |
+| f | Beethoven, Sonata No. 6 (2nd Movement: Allegretto) (Op. 10, No. 2) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=993) (PD) | step 4, D 1252 | 6-8 | Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6) | 210 |
+| f | Beethoven, Prelude Op. WoO 55 (WoO 55) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=939) (PD) | step 5, D 1277 | 6-8 | Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6) | 48 |
+| f | Beethoven, Sonata No. 1 (3rd Movement: Allegretto) (Op. 2, No. 1) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1276) (PD) | step 5, D 1283 | 6-8 | Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6) | 149 |
+| f | Beethoven, Sonata No. 1 (4th Movement: Prestissimo) (Op. 2, No. 1) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1277) (PD) | step 5, D 1280 | 6-8 | Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6) | 392 |
 | g | Rameau, J.P. Rameau Suite en Sol L'Indifférente | piece | [PDMX](https://musescore.com/score/5966202) (CC0) | step 3, D 1195 | 6-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 52 |
 | g | Bach, BWV 930 Little Prelude in G minor | piece | [PDMX](https://musescore.com/score/131315) (CC0) | step 4, D 1240 | 6-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 84 |
 | g | Couperin, L'Auguste François Couperin | piece | [PDMX](https://musescore.com/score/5635537) (CC0) | step 4, D 1212 | 6-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 37 |
@@ -1141,19 +1172,19 @@ Ungraded works at Level 6 (model estimate, 56; not counted as covering a step):
 | D | · +1 planned | · +1 planned | 1 | · | · (+3 ungraded) | 3 |
 | E♭ | · | · | · +1 planned | · | · +1 planned (+2 ungraded) | 2 | **under 3**
 | E | · | · | · +1 planned | · | 1 (+4 ungraded) | 2 | **under 3**
-| F | 1 | 1 | · | · +1 planned | · | 3 |
-| F♯ | · | · | · | · | · +1 planned (+1 ungraded) | 1 | **under 3**
+| F | 1 | 1 | · | · +1 planned (+1 ungraded) | · (+1 ungraded) | 3 |
+| F♯ | · | · | · | · | · +1 planned (+2 ungraded) | 1 | **under 3**
 | G | 3 | · | 1 | 2 | 1 | 4 |
 | A♭ | · | · | · | · | 1 (+2 ungraded) | 1 | **under 3**
 | A | 1 | · | · +1 planned | · (+1 ungraded) | · (+5 ungraded) | 2 | **under 3**
 | B♭ | · | 1 | 2 | 1 | 2 (+1 ungraded) | 4 |
 | B | · | · | · | 1 | · +1 planned | 2 | **under 3**
-| c | · | 1 | · | · | · (+2 ungraded) | 1 | **under 3**
+| c | · | 1 | · | · | · (+3 ungraded) | 1 | **under 3**
 | c♯ | · | · | · | · | · (+3 ungraded) | 0 | **under 3**
 | d | 1 | 1 | · +1 planned | · | · (+3 ungraded) | 3 |
 | e♭ | · | · | · | · | · | 0 | **under 3**
 | e | 1 | · | · +1 planned | 1 | · | 3 |
-| f | · | · | · | · (+1 ungraded) | · +1 planned (+4 ungraded) | 1 | **under 3**
+| f | · | · | · | · (+1 ungraded) | · +1 planned (+5 ungraded) | 1 | **under 3**
 | f♯ | · | · | · | · | · +1 planned | 1 | **under 3**
 | g | · | · | · | · | · | 0 | **under 3**
 | g♯ | · | · | · | · | · +1 planned | 1 | **under 3**
@@ -1184,7 +1215,7 @@ Proposed for Level 7 (18):
 | f♯ | 5 | Bach, BWV 859 The Well-Tempered Clavier Part I Fuga XIV | piece | [PDMX](https://musescore.com/score/130867) (CC0) | [Henle HN 14 level 5: WTC I Fugue BWV 859](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1307 | 40 | 1 |
 | g♯ | 5 | Bach, BWV 863 The Well-Tempered Clavier Part I Fuga XVIII | piece | [PDMX](https://musescore.com/score/130875) (CC0) | [Henle HN 14 level 5: WTC I Fugue BWV 863](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1424 | 41 | 1 |
 
-Ungraded works at Level 7 (model estimate, 40; not counted as covering a step):
+Ungraded works at Level 7 (model estimate, 45; not counted as covering a step):
 
 | Key | Work | Kind | Source (licence) | Model estimate (step, D) | Level range | Why this range | Bars |
 |---|---|---|---|---|---|---|---|
@@ -1210,6 +1241,9 @@ Ungraded works at Level 7 (model estimate, 40; not counted as covering a step):
 | E | Debussy, Debussy Première Arabesque L. 66 No. 1 | piece | [PDMX](https://musescore.com/score/5077352) (CC0) | step 5, D 1333 | 6-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 107 |
 | E♭ | Field, John Field Nocturne No. 11 | piece | [PDMX](https://musescore.com/score/5899996) (CC0) | step 5, D 1325 | 6-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 128 |
 | E♭ | Schumann, Robert-Schumann-Album-fuer-die-Jugend-Nr-35-Mignon | piece | [PDMX](https://musescore.com/score/5842187) (CC0) | step 5, D 1368 | 6-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 61 |
+| F | Beethoven, Sonata No. 6 (1st Movement: Allegro) (Op. 10, No. 2) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=992) (PD) | step 4, D 1286 | 7-8 | Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6) | 406 |
+| F | Beethoven, Sonata No. 6 (3rd Movement: Presto) (Op. 10, No. 2) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=994) (PD) | step 5, D 1364 | 7-8 | Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6) | 301 |
+| F♯ | Beethoven, Sonata No. 24 (1st Movement: Adagio cantabile) (Op. 78) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1137) (PD) | step 5, D 1306 | 7-8 | Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6) | 207 |
 | F♯ | Debussy, Debussy - La fille aux cheveux de lin | piece | [PDMX](https://musescore.com/score/5125937) (CC0) | step 5, D 1373 | 6-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 39 |
 | a | Czerny, Czerny - The Art Of Finger Dexterity (Op. 740) - No. 8 | étude | [PDMX](https://musescore.com/score/5982433) (CC0) | step 5, D 1344 | 6-8 | Op. 740 is titled Art of Finger Dexterity | 66 |
 | a | Rameau, Rameau Jean-Philippe Premier Livre de Pièces de Clavecin - 4. Courante | piece | [PDMX](https://musescore.com/score/5609869) (CC0) | step 5, D 1360 | 7-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 45 |
@@ -1217,6 +1251,7 @@ Ungraded works at Level 7 (model estimate, 40; not counted as covering a step):
 | b | Bach, Fugue on a Theme by Albinoni | piece | [PDMX](https://musescore.com/score/2069976) (PD) | step 5, D 1325 | 7-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 112 |
 | c | Bach, BWV 813 French Suite II Courante | piece | [PDMX](https://musescore.com/score/130149) (CC0) | step 5, D 1294 | 7-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 115 |
 | c | Chopin, F. Chopin - Marche funèbre in C Minor Op. 72 | piece | [PDMX](https://musescore.com/score/6346491) (CC0) | step 5, D 1364 | 6-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 76 |
+| c | Schubert, Impromptu in c-moll (D.899 (Op. 90, No. 1)) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1192) (PD) | step 5, D 1300 | 5-8 | Impromptu: model error about one level; siblings D. 899 No. 3 and D. 935 No. 2 are labelled at levels 5 to 8 | 204 |
 | c♯ | Beethoven, Moonlight Sonata 1st movement | piece | [PDMX](https://musescore.com/score/5300478) (CC0) | step 5, D 1364 | 7-8 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 69 |
 | c♯ | Beethoven, Sonata No. 14 Moonlight Beethoven | piece | [PDMX](https://musescore.com/score/1639956) (PD) | step 5, D 1327 | 7-8 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 69 |
 | c♯ | Chopin, F. Chopin - Mazurka in C Minor Op. 30: No. 4 | piece | [PDMX](https://musescore.com/score/6206596) (CC0) | step 5, D 1355 | 6-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 139 |
@@ -1226,6 +1261,7 @@ Ungraded works at Level 7 (model estimate, 40; not counted as covering a step):
 | f | Scarlatti, Scarlatti 24 | piece | [PDMX](https://musescore.com/score/2715201) (PD) | step 4, D 1287 | 7-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 174 |
 | f | Bach, BWV 881: The Well-tempered Clavier Book II - XII (A = 415 Hz) | piece | [PDMX](https://musescore.com/score/726111) (CC0) | step 5, D 1317 | 7-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 227 |
 | f | Beethoven, Beethoven - Sonata in F minor Op.2 No.1 Movement I | piece | [PDMX](https://musescore.com/score/6115101) (CC0) | step 5, D 1303 | 7-8 | Classical movement: the model reads these low by up to 3 levels (section 1.4) | 308 |
+| f | Beethoven, Sonata No. 1 (1st Movement: Allegro) (Op. 2, No. 1) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1211) (PD) | step 5, D 1309 | 7-8 | Classical sonata movement: the model reads these low by up to 3 levels (section 1.4); Henle puts early sonata movements at levels 3 to 4 (app 5 to 6) | 201 |
 | f | Debussy, Valse romantique Claude Debussy | piece | [PDMX](https://musescore.com/score/5696215) (CC0) | step 5, D 1358 | 6-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 151 |
 | f | Schubert, Moments Musicaux Opus 94 No. 3 in F minor - Franz Schubert | piece | [PDMX](https://musescore.com/score/6089660) (CC0) | step 5, D 1345 | 6-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 78 |
 
@@ -1236,7 +1272,7 @@ Ungraded works at Level 7 (model estimate, 40; not counted as covering a step):
 | C | 3 | · | · +1 planned | · | · (+4 ungraded) | 2 | **under 3**
 | D♭ | · | 1 | 1 | · (+3 ungraded) | 2 (+3 ungraded) | 3 |
 | D | · +1 planned | 1 | · | · (+1 ungraded) | · +1 planned (+1 ungraded) | 3 |
-| E♭ | 2 | 1 | · | · (+2 ungraded) | · +1 planned | 3 |
+| E♭ | 2 | 1 | · | · (+2 ungraded) | · +1 planned (+1 ungraded) | 3 |
 | E | · | 1 | 1 | · (+1 ungraded) | · (+3 ungraded) | 2 | **under 3**
 | F | · +1 planned | · | · | · | · +1 planned étude (+2 ungraded) | 2 | **under 3**
 | F♯ | · | · +1 planned | · | · +1 planned | 1 (+2 ungraded) | 3 |
@@ -1250,7 +1286,7 @@ Ungraded works at Level 7 (model estimate, 40; not counted as covering a step):
 | d | · | 1 | · | · (+1 ungraded) | · (+1 ungraded) | 1 | **under 3**
 | e♭ | · | · | · | · +1 planned | · +1 planned (+1 ungraded) | 2 | **under 3**
 | e | 2 | · | · +1 planned | · | · (+1 ungraded) | 2 | **under 3**
-| f | · | · | · +1 planned | · | · | 1 | **under 3**
+| f | · | · | · +1 planned | · | · (+1 ungraded) | 1 | **under 3**
 | f♯ | · | · | · +1 planned | 1 | · +1 planned (+1 ungraded) | 3 |
 | g | 2 | · | · | · | · (+1 ungraded) | 1 | **under 3**
 | g♯ | · | · | · | · | · +1 planned | 1 | **under 3**
@@ -1286,7 +1322,7 @@ Proposed for Level 8 (23):
 | f♯ | 5 | Chopin, Frédéric Chopin: Prelude in F-sharp minor Op.28 No.8 | piece | [PDMX](https://musescore.com/score/6264429) (CC0) | [Henle HN 883 level 8: Prelude Op. 28 No. 8](https://www.henle.de/Preludes/HN-883) | 1828 | 34 | 1 |
 | g♯ | 5 | Chopin, Frédéric Chopin: Prelude in G-sharp minor Op.28 No.12 | piece | [PDMX](https://musescore.com/score/6272693) (CC0) | [Henle HN 883 level 8: Prelude Op. 28 No. 12](https://www.henle.de/Preludes/HN-883) | 1489 | 81 | 1 |
 
-Ungraded works at Level 8 (model estimate, 47; not counted as covering a step):
+Ungraded works at Level 8 (model estimate, 49; not counted as covering a step):
 
 | Key | Work | Kind | Source (licence) | Model estimate (step, D) | Level range | Why this range | Bars |
 |---|---|---|---|---|---|---|---|
@@ -1317,6 +1353,7 @@ Ungraded works at Level 8 (model estimate, 47; not counted as covering a step):
 | E | Scarlatti, Scarlatti Sonate en mi majeur K531-L430 | piece | [PDMX](https://musescore.com/score/2149496) (CC0) | step 5, D 1454 | 8-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 230 |
 | E♭ | Bach, BWV 876: The Well-tempered Clavier Book II - VII (A = 415 Hz) | piece | [PDMX](https://musescore.com/score/725676) (CC0) | step 4, D 1432 | 8-8 | counterpoint: the model reads Bach-style writing 2 to 4 levels low (section 1.4) | 141 |
 | E♭ | Lemoine, Lemoine: Études enfantines op. 37 no. 50 | étude | [PDMX](https://musescore.com/score/6411337) (CC0) | step 4, D 1383 | 7-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 24 |
+| E♭ | Schubert, Impromptu in Es-dur (D.899 (Op. 90, No. 2)) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1551) (PD) | step 5, D 1814 | 5-8 | Impromptu: model error about one level; siblings D. 899 No. 3 and D. 935 No. 2 are labelled at levels 5 to 8 | 284 |
 | F | Debussy, Ballade (C.Debussy) | piece | [PDMX](https://musescore.com/score/5825949) (CC0) | step 5, D 1731 | 7-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 105 |
 | F | Liszt, Paysage from Transcendental Études | étude | [PDMX](https://musescore.com/score/2204471) (CC0) | step 5, D 1574 | 7-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 98 |
 | F♯ | Chopin, 12 ÉTUDES NO 10 OP 5 | étude | [PDMX](https://musescore.com/score/4628891) (CC0) | step 5, D 1681 | 7-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 85 |
@@ -1335,6 +1372,7 @@ Ungraded works at Level 8 (model estimate, 47; not counted as covering a step):
 | d | Brahms, Brahms - Ballade Op 10 No 1 | étude | [PDMX](https://musescore.com/score/6348501) (CC0) | step 5, D 1469 | 7-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 73 |
 | e | Alkan, Alkan Prelude No 24 | piece | [PDMX](https://musescore.com/score/2558661) (PD) | step 5, D 1608 | 7-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 86 |
 | e♭ | Schumann, Intermezzo op 46 no 4 Schumann Faschingsschwank | étude | [PDMX](https://musescore.com/score/5608925) (CC0) | step 5, D 1617 | 7-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 45 |
+| f | Schubert, Impromptu in f-moll (D.935 (Op. 142, No. 1)) | piece | [Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1194) (PD) | step 5, D 1476 | 5-8 | Impromptu: model error about one level; siblings D. 899 No. 3 and D. 935 No. 2 are labelled at levels 5 to 8 | 249 |
 | f♯ | Debussy, Debussy - Suite Bergamasque - IV. Passpied | piece | [PDMX](https://musescore.com/score/4794869) (CC0) | step 5, D 1475 | 7-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 156 |
 | g | Czerny, Etude in G minor No. 26 | étude | [PDMX](https://musescore.com/score/1565001) (CC0) | step 5, D 1481 | 7-8 | model estimate; Romantic and later genres: model error about one level (section 1.4) | 72 |
 
