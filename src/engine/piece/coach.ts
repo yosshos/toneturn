@@ -656,7 +656,10 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   // the whole-run check (logged on the take: fullRunsOf derives the full runs from it)
   // (owner 2026-12-13, In May: a clean challenge at ♩96 and a clean own run at ♩112, target ♩96, counted for nothing —
   //  a clean take is evidence at the tempo played, whoever chose the tempo)
-  const atTarget = task.kind !== 'review' && !!s.bps && !s.done && task.from === 0 && task.to === end && clean && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res);
+  // (owner 2026-12-13, the one-performance rule: the one run that learns the piece has no wrong bar — a take clean by the
+  //  share with a wrong note in a bar is practice, never the performance)
+  const wrongBar = !!res.barErrors && Object.values(res.barErrors).some((n) => n > 0);
+  const atTarget = task.kind !== 'review' && !!s.bps && !s.done && task.from === 0 && task.to === end && clean && !wrongBar && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res);
   const runsBefore = fullRunsOf(s);
   const full = atTarget && !runsBefore.includes(s.day);
   s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}) }].slice(-2000);

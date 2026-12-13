@@ -227,15 +227,15 @@ describe('F1 on the owner’s Minuet: bars 1–4 clean at ♩130, then the whole
 });
 
 describe('F5: pieceStageSummary', () => {
-  it('the owner’s Minuet: the last stage, the whole piece at its latest session’s best clean run, learned after 2 runs', () => {
+  it('the owner’s Minuet: the last stage, the whole piece at its latest session’s best clean run, learned after 1 run (owner 2026-12-13)', () => {
     const s = pieceStageSummary(minuet, opening());
     expect(s.stage).toBe('tempo');
     expect(s.opened).toBe(s.parts);
     expect(s.cur).toBe(108);
     expect(s.target).toBe(140);
-    expect(s.runsLeft).toBe(2);
-    expect(s.cond.en).toBe('learned after 2 clean runs at ♩140 in two sessions');
-    expect(s.cond.he).toBe('נלמדת אחרי 2 ריצות נקיות ב־⁦♩140⁩, בשני אימונים');
+    expect(s.runsLeft).toBe(1);
+    expect(s.cond.en).toBe('one clean run of the whole piece at ♩140');
+    expect(s.cond.he).toBe('ריצה נקייה אחת של כל היצירה ב־⁦♩140⁩');
   });
   it('a new piece: new bars first; a learned one: learned', () => {
     const p = initPlan(minuet, { target: 140 }, '2026-12-12', 'piece:lib:minuet-g-anh114');
@@ -245,11 +245,12 @@ describe('F5: pieceStageSummary', () => {
     expect(s.cur).toBeNull();
     expect(pieceStageSummary(minuet, { ...p, done: true }).stage).toBe('learned');
   });
-  it('one clean full run at the target in: one more, in another session', () => {
+  it('one clean full run at the target in: learned (the one-performance rule, owner 2026-12-13; a stored plan not yet promoted)', () => {
     const o = opening();
     const s = pieceStageSummary(minuet, { ...o, log: [...o.log, { at: '2026-12-12T11:00:00Z', chunk: 'j0-63', tempo: 140, acc: 1, clean: true, bar: null, from: 0, to: 63, full: '2026-12-12' }] });
-    expect(s.runsLeft).toBe(1);
+    expect(s.stage).toBe('learned');
+    expect(s.runsLeft).toBe(0);
     expect(s.cur).toBe(140);
-    expect(s.cond.en).toBe('learned after 1 more clean run at ♩140, in another session');
+    expect(s.cond.en).toBe('learned: one clean run of the whole piece at ♩140');
   });
 });

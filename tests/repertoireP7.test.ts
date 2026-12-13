@@ -70,7 +70,8 @@ describe('teacher marks (§2.10, §6.1)', () => {
   });
 
   it('Mark learned: a piece with no qualifying runs counts as learned at its best clean tempo, undone → learning again', () => {
-    const plan = planOf([run(0, 0.6, { cold: false })]);
+    // (a clean take with a stop: no qualifying run — one clean continuous run would learn it, owner 2026-12-13)
+    const plan = planOf([run(0, 0.6, { cold: false, stops: 1 })]);
     const ctx = { level: 3, verified: true, now: DAY(2) };
     expect(repStateOf(plan, ctx).state).toBe('learning');
     const marked = withTeacher(plan, teacherOf([mark({ kind: 'learned' })], 'p1'));

@@ -63,7 +63,8 @@ export function pieceStageSummary(piece: Piece, s: PlanState): PieceStageSummary
   }
   const cur = wholeNow(s, last);
   const T = { en: `♩${target}`, he: tempoMark(target, 'he') };
-  if (s.done) return { stage: 'learned', opened: parts, parts, cur, target, runsLeft: 0, cond: { en: `learned: one clean run of the whole piece at ${T.en}`, he: `נלמדה: ריצה נקייה אחת של כל היצירה ב־${T.he}` } };
+  // (a stored plan with its clean whole run in, not yet promoted: coach.ts promoteLearned learns it on open)
+  if (s.done || fullRunsOf(s).length >= LEARN_RUNS) return { stage: 'learned', opened: parts, parts, cur, target, runsLeft: 0, cond: { en: `learned: one clean run of the whole piece at ${T.en}`, he: `נלמדה: ריצה נקייה אחת של כל היצירה ב־${T.he}` } };
   const runsLeft = Math.max(0, LEARN_RUNS - fullRunsOf(s).length);
   if (opened < parts)
     return { stage: 'parts', opened, parts, cur, target, runsLeft, cond: { en: `new bars first: ${opened} of ${parts} parts in, then the whole piece to ${T.en}`, he: `קודם תיבות חדשות: ${opened} מתוך ${parts} חלקים, ואז כל היצירה עד ${T.he}` } };
