@@ -1710,6 +1710,22 @@ export class Bps {
     }
     return m;
   }
+  /** Each lagging bar's lowest need so far (the next session's line never shows it higher; owner 2026-12-10, approved).
+   *  Kept as the line showed it (before a take's evidence moves the reference too: a bar the line named right after an
+   *  opening, whose need fell away with the first take's miss, once left no trace and the next session named it higher —
+   *  the sweep's I8, 2026-12-14) and again after the take. */
+  private keepNeeds(): void {
+    const st = this.st;
+    if (st.opened < st.units.length && st.sess.openedThisSession < this.knobs.newMax) {
+      const ref = this.balRef();
+      const lag = this.laggingBars(ref, true);
+      if (lag.length) {
+        const low = { ...(st.barNeed ?? {}) };
+        for (const b of lag) low[b] = this.gateNeed(b, ref);
+        st.barNeed = low;
+      }
+    }
+  }
   /** After a take's evidence: the spreads, the session's reference and each lagging bar's need; an opening. */
   private afterTake(): void {
     const st = this.st;
@@ -1719,16 +1735,7 @@ export class Bps {
     // the session's balance reference only ever falls (a miss may lower the level; the clean takes after it must not
     // carry the target back up — owner 2026-12-10, "the bar that keeps rising")
     if (sess.balRef !== undefined) sess.balRef = Math.min(sess.balRef, this.level());
-    // each lagging bar's lowest need so far (the next session's line never shows it higher; owner 2026-12-10, approved)
-    if (st.opened < st.units.length && sess.openedThisSession < this.knobs.newMax) {
-      const ref = this.balRef();
-      const lag = this.laggingBars(ref, true);
-      if (lag.length) {
-        const low = { ...(st.barNeed ?? {}) };
-        for (const b of lag) low[b] = this.gateNeed(b, ref);
-        st.barNeed = low;
-      }
-    }
+    this.keepNeeds();
     // new bars open as soon as their condition holds (the take screen's "New bars: now" is the next take, not the end of
     // the visit; owner 2026-12-10 sweep)
     this.maybeOpen();
@@ -2005,15 +2012,21 @@ export class Bps {
   /** The visit a localized miss leaves (§3.6.4): printed bars a..b of their segment, a spot at its own climb ask. */
   private spotVisit(a: number, b: number): void {
     const s = this.s;
-    const sg = this.segOver(a, b);
-    const lo = Math.max(sg.from, Math.min(a, b));
-    const hi = Math.min(sg.to, Math.max(a, b));
+    // identical material is one material (I13): a miss on a copy's printed bars is a spot on its original's segment, the
+    // visit still plays the printed bars (as a chosen span does) — never a visit of a copy segment of its own
+    const ca = this.c(Math.min(a, b));
+    const cz = this.c(Math.max(a, b));
+    const own = cz - ca === Math.max(a, b) - Math.min(a, b) && (ca !== Math.min(a, b) || cz !== Math.max(a, b));
+    const sg = own ? this.segOver(ca, cz) : this.segOver(a, b);
+    const lo = own ? Math.min(a, b) : Math.max(sg.from, Math.min(a, b));
+    const hi = own ? Math.max(a, b) : Math.min(sg.to, Math.max(a, b));
     s.visit = { seg: sg.id, from: lo, to: Math.max(lo, hi), takes: 0, secs: 0, streak: 0, misses: 0, narrowed: false, free: 0, freeTakes: 0, freeLeft: false, why: 'spot' };
   }
 
   private recordTake(t: BpsTake, o: BpsOutcome): void {
     const st = this.st;
     const s = this.s;
+    this.keepNeeds();
     if (st.sess.balRef === undefined) st.sess.balRef = this.level();
     st.takeNo++;
     s.elapsed += o.dur;
