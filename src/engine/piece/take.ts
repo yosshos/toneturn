@@ -14,7 +14,7 @@ import { acceptFlex, acceptWritten, type BarVariant } from './accept';
 import { continuityOf } from './continuity';
 import { flexJudge, type FlexResult } from './rubato';
 import { withRep, type RepCtx } from './repState';
-import { recordFlowRep, recordMemory, recordPre, recordSpotPre, type FlowEvent, type FlowState, type FlowTask } from './stages';
+import { recordFlowRep, recordMemory, recordPre, recordSpotPre, withNextUp, type FlowEvent, type FlowState, type FlowTask } from './stages';
 import { barLabel } from './toDrill';
 import type { Piece } from './score';
 import type { PieceInstrument, TakeSrc } from './instrument';
@@ -148,7 +148,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   if (ft.pre) {
     const stopped = m.hesitations > 1;
     const r = recordPre(plan, flow, task.chunk, ft.pre, { acc: m.accuracy, stopped });
-    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: r.events, res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }), why: null, whyEn: m.why?.en ?? null };
+    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, task) as FlowEvent[], res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }), why: null, whyEn: m.why?.en ?? null };
   }
   // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
   // a performance-style take (a joined block, a review run): a slip recovered at once is credited (judge.ts)
@@ -203,5 +203,6 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const r = recordFlowRep(plan, flow, runTask, res, x.now, touch, x.level);
   const logged = r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : ok;
   const repPlan = x.repCtx ? withRep(r.plan, { ...x.repCtx, now: x.now.toISOString() }) : r.plan;
-  return { ...base, kind: 'rep', plan: repPlan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn, issue, recovery };
+  // owner 2026-12-13: announced = marked = graded (stages.ts withNextUp)
+  return { ...base, kind: 'rep', plan: repPlan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, runTask), res, clean: logged, why, whyEn, issue, recovery };
 }

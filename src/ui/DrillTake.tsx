@@ -1482,6 +1482,10 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     }
     await piano.unlock();
     if (!mounted.current) return;
+    // owner 2026-12-13 (count-in cut / bar 1 not played at a session's first take and after Resume): the output is woken
+    // after a silence before the count-in is scheduled (audio/takeStart.ts)
+    await piano.wakeOutput();
+    if (!mounted.current) return;
     const abort = new AbortController();
     ac.current = abort;
     const beatS = 60 / bpm;

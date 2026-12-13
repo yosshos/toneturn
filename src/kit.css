@@ -513,4 +513,7 @@
 :root:root .own-btn:disabled { opacity: 0.35; cursor: default; background: none; }
 .own-bpm { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; white-space: nowrap; }
 .own-fast .own-bpm, .own-slow .own-bpm { color: var(--c2-acc); }
+/* owner 2026-12-13: the number is tappable (type a tempo); it looks like the number, with a dotted underline */
+.own-bpm-tap { background: none; border: 0; padding: 2px 4px; color: inherit; font: inherit; font-weight: 600; cursor: text; text-decoration: underline dotted; text-underline-offset: 3px; }
+.own-type { width: 64px; padding: 2px 4px; border: 1px solid var(--c2-line, currentColor); border-radius: 6px; background: transparent; color: inherit; }
 .own-note { font-size: 12px; color: var(--ink-soft, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

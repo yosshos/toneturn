@@ -21,6 +21,7 @@ import { autoPan, epKey } from './epiano';
 import { damperTau, layerFor, nearestLoaded, NO_DAMPER_FROM, releaseNoiseGain, releaseResGain, targetDb, vel127, type GrandLayer } from './grand';
 import { bufferBytes, fadeGain, grandLayerSet, grandLoadOrder, latencyHintOf, liveStart, MemoryLedger, tailCut, TIERS, tierOf, type LatencyMode, type SoundQuality, type SoundTier } from './quality';
 import { guitarVoiceSamples, type GuitarVoice } from './pluck';
+import { heardAtOf, wakeLead } from './takeStart';
 
 interface Voice {
   out: GainNode;
@@ -1698,6 +1699,7 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     const ctx = this.ctx!;
     let fxI = 0;
     const t0 = ctx.currentTime + 0.06;
+    this.soundUntil(t0 + Math.max(0, length));
     onStart?.(this.heardAt(t0), t0);
     if (this.outLog && events.length) {
       const h = this.heardAt(t0);
@@ -2330,12 +2332,41 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   /** performance.now() time at which audio scheduled for context time `t` is heard. */
   private heardAt(t: number): number {
     const ctx = this.ctx!;
-    const ts = ctx.getOutputTimestamp?.();
-    if (ts && ts.contextTime !== undefined && ts.performanceTime !== undefined && ts.performanceTime > 0) {
-      return ts.performanceTime + (t - ts.contextTime) * 1000;
+    // owner 2026-12-13 (count-in lost after Resume / at a session's start): a stale output timestamp (from before a
+    // silence or a resume) is never carried on — takeStart.heardAtOf
+    return heardAtOf(ctx as AudioContext & { outputLatency?: number }, ctx.getOutputTimestamp?.(), performance.now(), t);
+  }
+  /** performance.now() of the last sound a take or a playback scheduled to end (null: none yet). */
+  private lastSoundPerf: number | null = null;
+  private soundUntil(ctxT: number): void {
+    if (!this.ctx) return;
+    const at = performance.now() + Math.max(0, ctxT - this.ctx.currentTime) * 1000;
+    this.lastSoundPerf = Math.max(this.lastSoundPerf ?? 0, at);
+  }
+  /**
+   * Owner 2026-12-13 (the count-in cut at a session's first take and after Resume; his output is Bluetooth): after a
+   * silence (takeStart.WAKE_IDLE_MS) the output is woken before a take — a near-silent keep-alive for WAKE_LEAD_S, then
+   * the caller schedules its count-in. No wait when sound played recently. The one take path (DrillTake) calls it.
+   */
+  async wakeOutput(): Promise<void> {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !this.master) return;
+    const lead = wakeLead(performance.now(), this.lastSoundPerf);
+    if (!(lead > 0)) return;
+    try {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = 40;
+      g.gain.value = 0.0008;
+      o.connect(g).connect(this.master);
+      const t = ctx.currentTime;
+      o.start(t);
+      o.stop(t + lead + 0.3);
+      this.soundUntil(t + lead + 0.3);
+    } catch {
+      /* no keep-alive: the wait still lets the output open */
     }
-    const lat = (ctx.baseLatency ?? 0) + ((ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0);
-    return performance.now() + (t - ctx.currentTime + lat) * 1000;
+    await new Promise((r) => setTimeout(r, lead * 1000));
   }
 
   playTimeline(
@@ -2349,6 +2380,7 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     if (!ctx) return Promise.reject(new Error('Audio not unlocked'));
     if (signal.aborted) return Promise.reject(new Cancelled());
     const t0 = ctx.currentTime + 0.12;
+    this.soundUntil(t0 + tl.responseEnd);
     // A silent click still counts the beat (score cursor) but is not heard (bass click-displacement drills).
     // 0.66 (owner): the count-in sounds different from the clicks that follow (a woodblock), so you know when to start.
     // SPEC-SUNG-TIME §4.2: under a sung take every click is the pitchless 'tick' at full volume (the count-in too).

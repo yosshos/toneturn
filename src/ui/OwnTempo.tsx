@@ -9,7 +9,7 @@
 
 import { Icon } from './icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { chalMem, ownHoldLine, ownMarks, ownTopLine, type OwnPlan } from '../engine/challenge';
+import { chalMem, ownHoldLine, ownMarks, ownStepsTo, ownTopLine, type OwnPlan } from '../engine/challenge';
 import { tempoMark } from '../engine/drills/isoLatin';
 import { BidiText } from './BidiText';
 
@@ -45,11 +45,14 @@ export function anchoredSteps(steps: number, at: string | undefined, anchor: str
 /** The learner's marks for one screen (`scope`), kept on this device (never-lose-progress): until "Coach's tempo", or —
  *  with an `anchor` — until the coach picks a new step (anchoredSteps). A tap during a take (`running`) is anchored to the
  *  next take the coach serves. */
+/** The most marks kept (owner 2026-12-13: the fine stops near the target take more taps — a typed ♩140 over a ♩78 ask is
+ *  ~15 stops; the 120 % cap stops + long before this). */
+export const OWN_STEPS_MAX = 40;
 export function useOwnSteps(scope: string, anchor?: string | null, running = false): [number, (n: number) => void] {
   const read = (): { steps: number; at: string | undefined } => {
     try {
       const v = Number(localStorage.getItem(KEY + scope));
-      return { steps: Number.isFinite(v) ? Math.max(-12, Math.min(12, Math.round(v))) : 0, at: localStorage.getItem(KEY + scope + '.at') ?? undefined };
+      return { steps: Number.isFinite(v) ? Math.max(-OWN_STEPS_MAX, Math.min(OWN_STEPS_MAX, Math.round(v))) : 0, at: localStorage.getItem(KEY + scope + '.at') ?? undefined };
     } catch {
       return { steps: 0, at: undefined };
     }
@@ -87,7 +90,7 @@ export function useOwnSteps(scope: string, anchor?: string | null, running = fal
   runRef.current = running;
   const set = useCallback(
     (n: number) => {
-      const v = Math.max(-12, Math.min(12, Math.round(n)));
+      const v = Math.max(-OWN_STEPS_MAX, Math.min(OWN_STEPS_MAX, Math.round(n)));
       const a = anchorRef.current;
       // (no anchor given: the screen-wide choice of the other modules; a tap while a take runs, or on a held take with no
       // ask of its own, waits for the next take's anchor)
@@ -138,7 +141,7 @@ export function ownView(plan: OwnPlan, coach: number, steps: number, lang: 'he' 
 }
 /** The learner's marks off the coach's ask, never over the cap the plan carries. */
 function ownMarksCapped(plan: OwnPlan, coach: number, steps: number): number {
-  const b = ownMarks(coach, steps);
+  const b = ownMarks(coach, steps, plan.target, plan.npb);
   return plan.top && b > plan.top ? Math.max(coach, plan.top) : b;
 }
 
@@ -148,6 +151,13 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
   const v = ownView(plan, coach, steps, lang, running);
   const shown = v.bpm;
   const own = plan.kind === 'fast' || plan.kind === 'slow';
+  // owner 2026-12-13: tap the number to type a tempo (it lands on the nearest stop: the target is one)
+  const [typing, setTyping] = useState(false);
+  const commit = (raw: string) => {
+    setTyping(false);
+    const n = Number(raw.replace(/[^0-9.]/g, ''));
+    if (raw.trim() && Number.isFinite(n) && n > 0) onSteps(ownStepsTo(coach, n, plan.target, plan.npb));
+  };
   return (
     <div className={`own-tempo${own ? ` own-${plan.kind}` : ''}${className ? ` ${className}` : ''}`} data-own-tempo={plan.kind} data-own-steps={steps} data-own-bpm={Math.round(shown)} data-own-next={v.next ? '1' : undefined} data-own-reason={v.reason ? '1' : undefined}>
       <div className="own-row">
@@ -155,10 +165,28 @@ export function OwnTempo({ lang, plan, coach, steps, onSteps, running, className
           <button type="button" className="k-ib own-btn" aria-label={he ? 'לאט יותר' : 'Slower'} title={!v.down && v.reason ? v.reason : he ? 'לאט יותר' : 'Slower'} disabled={!v.down} onClick={() => onSteps(steps - 1)} data-own-down="1">
             <Icon k="minus" size={14} />
           </button>
-          <span className="own-bpm" aria-live="polite">
-            {v.next && <small className="own-next">{he ? 'הבא ' : 'next '}</small>}
-            <BidiText text={tempoMark(shown, lang)} />
-          </span>
+          {typing ? (
+            <input
+              className="own-bpm own-type"
+              type="number"
+              inputMode="numeric"
+              autoFocus
+              dir="ltr"
+              defaultValue={Math.round(shown)}
+              aria-label={he ? 'קצב (♩)' : 'Tempo (♩)'}
+              onBlur={(e) => commit(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commit(e.currentTarget.value);
+                else if (e.key === 'Escape') setTyping(false);
+              }}
+              data-own-type="1"
+            />
+          ) : (
+            <button type="button" className="own-bpm own-bpm-tap" aria-live="polite" title={he ? 'הקלידו קצב' : 'Type a tempo'} onClick={() => setTyping(true)} data-own-tap="1">
+              {v.next && <small className="own-next">{he ? 'הבא ' : 'next '}</small>}
+              <BidiText text={tempoMark(shown, lang)} />
+            </button>
+          )}
           <button type="button" className="k-ib own-btn" aria-label={he ? 'מהר יותר' : 'Faster'} title={!v.up && v.reason ? v.reason : he ? 'מהר יותר' : 'Faster'} disabled={!v.up} onClick={() => onSteps(steps + 1)} data-own-up="1">
             <Icon k="plus" size={14} />
           </button>

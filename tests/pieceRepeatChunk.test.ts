@@ -42,8 +42,12 @@ describe('a repeat is not new material', () => {
     expect(preStageOf(plan, flow, minuet, r.id)).toBeNull();
     // the loop's next take is no untimed stage of the repeat: it climbs (the ladder)
     const ft = flowTask(plan, flow, minuet);
-    expect(ft.pre).toBeUndefined();
-    expect(['ladder', 'joins', 'runs']).toContain(ft.stage);
+    // (owner 2026-12-13, Melody in F: the scheduler may open the next unit here — new material, still "locked" on the
+    // plan — and that one does go untimed first; the repeat itself never does)
+    if (ft.pre) expect(ft.task!.to < rc.from || ft.task!.from > rc.to).toBe(true);
+    else expect(['ladder', 'joins', 'runs']).toContain(ft.stage);
+    // the repeat's own task: no untimed stage
+    expect(preStageOf(plan, flow, minuet, r.id)).toBeNull();
   });
 
   it('"start from the end": a repeat met before its (locked) first time goes through the untimed stages (review B1)', () => {

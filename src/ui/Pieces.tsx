@@ -6,7 +6,7 @@ import { pieceStageOf, remainingText } from './pieceStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
 import { titleLen } from './titleFit';
-import { chalLabel, chalLine, ownAfterLine, ownResolve } from '../engine/challenge';
+import { chalLabel, chalLine, overTargetLine, ownAfterLine, ownReachedLine, ownResolve } from '../engine/challenge';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
@@ -79,7 +79,7 @@ import { Button, Card, Chip } from './kit';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
-import { flowFor, flowTask, heardOnMeet, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { flowFor, flowTask, heardOnMeet, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, withNextUp, type FlowEvent, type FlowState, type FlowTask, type PreStage, type StageId } from '../engine/piece/stages';
 import { ComposerPortrait } from './ComposerPortrait';
 import { excerptOf, fullPieceOf, libraryFor, libraryIdOf, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
@@ -354,7 +354,8 @@ const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, la
 
 // (F3 'allOpen' first: it is said once a piece, so no other line may take its place)
 // (owner 2026-12-13, In May: the whole piece clean over the target first — before a challenge's outcome or its next move)
-const COACH_PICK = ['allOpen', 'pieceDone', 'fullRun', 'challenge', 'chalDone', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
+// (owner 2026-12-13: the learner's own tempo is answered — 'own' was missing here, so its line was never said)
+const COACH_PICK = ['allOpen', 'pieceDone', 'fullRun', 'challenge', 'chalDone', 'own', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
 /** Moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
 const SPOT_OWN = new Set<CoachEvent['k']>(['spotFree', 'zoomOut', 'park']);
 /** The coach's events, most important first (coachLine says the first). */
@@ -425,6 +426,12 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       // F3 (owner 2026-12-12): once a piece, when the last part opens
       case 'allOpen': return he ? `כל התיבות נלמדו. מעכשיו: כל היצירה ברצף, והקצב עולה עד ${tempoMark(e.target, 'he')}.` : `Every bar is in. From here: the whole piece, rising to ♩${e.target}.`;
       case 'zoomOut':
+        // owner 2026-12-13 (the Minuet: "a run at ♩110" after bars 9–12 clean at ♩140, no reason given): the session's
+        // declared warm-up run (F6) says it is one, and where the runs go back to
+        if (e.warmTo) {
+          const what = e.from === 0 && e.to >= p.bars.length - 1 ? (he ? 'כל היצירה' : 'the whole piece') : barLabel(p, e.from, e.to, lang);
+          return he ? `חימום אחרי ההפסקה: ${what} ב־${tempoMark(e.tempo, 'he')}, ואחר כך חזרה ל־${tempoMark(e.warmTo, 'he')}.` : `Warm-up after the break: ${what} at ♩${e.tempo}, then back to ♩${e.warmTo}.`;
+        }
         // F1 (owner 2026-12-12): a run much slower than the passage just played says why — its weakest bars set it
         if (e.prev && e.weak) {
           const num = (b: number) => p.bars[b]?.number || String(b + 1);
@@ -444,11 +451,21 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'chalDone':
         // a localized miss (§3.6.4): the bars that broke are the next visit; the rest held at the challenge's tempo
         if (!e.clean && e.spot) return he ? `רוב הקטע החזיק. ${barLabel(p, e.spot[0], e.spot[1], lang)} עכשיו, בקצב שלהן.` : `Most of it held. ${cap(barLabel(p, e.spot[0], e.spot[1], lang))} now, at their own tempo.`;
+        // owner 2026-12-13: above the target a passed challenge is a bonus, never the level (the next ask is the target)
+        if (e.clean && e.tempo > plan.target) return (he ? 'האתגר עבר. ' : 'Challenge passed. ') + overTargetLine(e.tempo, plan.target, lang);
+        // (the next ask on other bars, or lower: the level line is not said beside a lower ask — the brief names the next take)
+        if (e.clean && e.back < e.tempo) return he ? `האתגר עבר — ${tempoMark(e.tempo, 'he', ' = ')} נקי.` : `Challenge passed — clean at ♩ = ${e.tempo}.`;
         return e.clean
           ? he ? `האתגר עבר — ${tempoMark(e.tempo, 'he', ' = ')} נקי. זו הרמה שלכם עכשיו.` : `Challenge passed — clean at ♩ = ${e.tempo}. That's your level now.`
           : he ? `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־${tempoMark(e.back, 'he', ' = ')}.` : `Too fast for now — nothing lost. Back to ♩ = ${e.back}.`;
       // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo (faster: a self-announced challenge; slower: practice)
       case 'own':
+        if (e.kind === 'fast' && e.clean && e.reached && e.ask !== undefined && e.tempo > e.ask) {
+          // the next take elsewhere (a run): named after the acknowledgement (no brief beside a line that names bars)
+          const z = evs.find((x) => x.k === 'zoomOut');
+          const zl = z ? coachLine([z], lang, p, plan, wrong) : null;
+          return ownReachedLine(e.tempo, e.ask, e.same ? e.back : e.tempo, lang, plan.target) + (zl ? ` ${zl}` : '');
+        }
         if (e.kind === 'fast') return ownAfterLine(e.clean, e.tempo, e.back, lang);
         return e.clean ? (he ? 'נקי, בקצב שלכם.' : 'Clean, at your tempo.') : he ? 'שוב, בקצב שלכם.' : 'Again, at your tempo.';
       case 'rest': return he ? 'הדיוק יורד — זה זמן טוב להפסקה קצרה.' : 'Accuracy is slipping — a good moment for a short break.';
@@ -847,7 +864,7 @@ function EstLevel({ est, lang }: { est: { level: number; why: string[] }; lang: 
 /** A flexible piece's take, in one line (now with the one take path, piece/take.ts). */
 export { flexWhy } from '../engine/piece/take';
 
-const FLOW_KINDS = new Set<string>(['probe', 'handDone', 'rubatoDone', 'prePass', 'preMiss', 'musicOn', 'musicDone', 'musicFirst', 'memoryStart', 'memoryRun', 'memoryEarned', 'memoryWarm', 'memoryRetry']);
+const FLOW_KINDS = new Set<string>(['newFirst', 'probe', 'handDone', 'rubatoDone', 'prePass', 'preMiss', 'musicOn', 'musicDone', 'musicFirst', 'memoryStart', 'memoryRun', 'memoryEarned', 'memoryWarm', 'memoryRetry']);
 
 export const STAGE_NAME: Record<StageId, { en: string; he: string }> = {
   meet: { en: 'Meet the piece', he: 'היכרות עם היצירה' },
@@ -863,6 +880,15 @@ export const STAGE_NAME: Record<StageId, { en: string; he: string }> = {
 };
 
 /** The flow's words for what just happened (one line; null when the coach's own line says it). */
+/** The line of a `newFirst` (stages.ts withNextUp): the bars, and the untimed stage they need first. */
+export function newFirstLine(e: { from: number; to: number; pre: PreStage }, p: Piece, lang: 'en' | 'he', inst: PieceInstrument = PIANO): string {
+  const he = lang === 'he';
+  const bars = barLabel(p, e.from, e.to, lang);
+  if (e.pre === 'probe') return he ? ltrRuns(`${bars} חדשות: קודם קריאה ראשונה, בלי טמפו.`) : `${cap(bars)} are new: first a read-through, no tempo.`;
+  if (e.pre === 'rubato') return he ? ltrRuns(`${bars}: קודם לאט, ${together(inst, lang)}, בלי טמפו — ואז עם קליק.`) : `${cap(bars)}: slowly first, ${together(inst, lang).toLowerCase()}, no tempo — then with the click.`;
+  const hand = partAlone(inst, e.pre === 'hands-R' ? 'R' : 'L', lang);
+  return he ? ltrRuns(`${bars}: קודם ${hand}, בלי טמפו.`) : `${cap(bars)}: first ${hand.toLowerCase()}, no tempo.`;
+}
 export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0, p?: Piece): string | null {
   const he = lang === 'he';
   const other = inst.id !== 'piano';
@@ -876,6 +902,10 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrum
   }
   if (fs && evs.some((x) => x.k === 'rubatoDone'))
     return he ? `ניגנתם את זה חופשי ב־⁦♩${fs.free}⁩; ממשיכים עם קליק מ־⁦♩${fs.tempo}⁩.` : `You played it at ♩${fs.free} free; timed from ♩${fs.tempo}.`;
+  // owner 2026-12-13 (Melody in F): the next take is new material's untimed stage on other bars — the line names those
+  // bars and says why (never "now with tempo" over bars never read)
+  const nf = evs.find((x): x is Extract<FlowEvent, { k: 'newFirst' }> => x.k === 'newFirst');
+  if (nf && p) return newFirstLine(nf, p, lang, inst);
   for (const k of order) {
     const e = evs.find((x) => x.k === k);
     if (!e) continue;
@@ -1603,7 +1633,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     record({ durMs: log?.durMs ?? takeMs(task.from, task.to, slow), kind: 'pre', chunk: task.chunk, from: task.from, to: task.to, tempo: 0, clean: ok, acc, wrongBars, ...(log?.stopBars?.length ? { stopBars: log.stopBars } : {}) }, 'midi');
     // a missed untimed pass has no step to name ("not clean yet — again" only repeats the count's "again")
     if (sr) return after(sr.plan, sr.flow, coachLine(sr.events, lang, p, sr.plan, wrong), { take: true, issue, wrong, clean: ok });
-    after(r.plan, r.flow, ok ? flowLine(r.events as FlowEvent[], lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok });
+    // (announced = marked: the next bars named when the next take is new material elsewhere — stages.ts withNextUp)
+    after(r.plan, r.flow, ok ? flowLine(withNextUp(r.plan, r.flow, p, r.events as FlowEvent[], task) as FlowEvent[], lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok });
   };
   /**
    * A wait pass begun and left before its end (coordinator 2026-12-13: the owner's Applicatio passes were graded on

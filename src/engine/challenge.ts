@@ -24,7 +24,7 @@
 // writes it back — mastery/chalBook.ts), chalTrace (which module asked: tests/challengeEverywhere.test.ts) and the sweep's
 // switch chalOff.
 
-import { MAELZEL, stepCap } from './drills/tempoRule';
+import { MAELZEL, stepCap, typicalUpNps } from './drills/tempoRule';
 import { tempoMark } from './drills/isoLatin';
 import { matItemId } from './practice/materialAlias';
 import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, type InstrumentId } from './registry';
@@ -719,11 +719,29 @@ export const OWN_MIN = MAELZEL[0];
 /** The own-tempo grid: the metronome's marks, carried on past ♩208 in eighths' steps of 8 (fast pieces and the key
  *  session's note values ask over the dial's top: 216, 224, … — about 4 % a step, as the dial's top marks). */
 export const OWN_GRID: readonly number[] = [...MAELZEL, ...Array.from({ length: 30 }, (_, i) => 216 + 8 * i)];
-/** `steps` metronome marks away from `bpm` (+ above, − below; off the grid the first mark past it counts as one). */
-export function ownMarks(bpm: number, steps: number): number {
+/**
+ * Owner 2026-12-13 (the Minuet, target ♩140: + jumped 138 → 144, the target could not be set): the one tempo stepper's
+ * stops — the metronome marks, the target itself, and fine stops (1 ♩ under ♩100, else 2 ♩) in the last typical clean
+ * step under the target. That window comes from the base tempo and the density (tempoRule.typicalUpNps at the target's
+ * notes per second, npb = notes per beat; memory tempo-step-inputs: never a flat %), at least 4 ♩.
+ */
+export function ownGrid(target?: number, npb = 2): readonly number[] {
+  if (!target || !(target > 0)) return OWN_GRID;
+  const T = Math.round(target);
+  const n = Math.max(0.25, npb);
+  const w = Math.max(4, (typicalUpNps((T * n) / 60) * 60) / n - T);
+  const f = T < 100 ? 1 : 2;
+  const fine: number[] = [T];
+  for (let x = T - f; x >= T - w - 1e-6; x -= f) fine.push(x);
+  return [...new Set([...OWN_GRID, ...fine])].sort((a, b) => a - b);
+}
+/** `steps` stops away from `bpm` (+ above, − below; off the grid the first stop past it counts as one); with a target,
+ *  the stops are ownGrid's (the target and fine stops near it). */
+export function ownMarks(bpm: number, steps: number, target?: number, npb?: number): number {
+  const G = ownGrid(target, npb);
   let b = bpm;
   for (let i = 0; i < Math.abs(steps); i++) {
-    const m = steps > 0 ? OWN_GRID.find((x) => x > b + 0.5) : [...OWN_GRID].reverse().find((x) => x < b - 0.5);
+    const m = steps > 0 ? G.find((x) => x > b + 0.5) : [...G].reverse().find((x) => x < b - 0.5);
     if (m === undefined) break;
     b = m;
   }
@@ -739,6 +757,8 @@ export interface OwnIn {
   steps: number;
   /** The module's one target (♩, in the played note value) and its hard top (Encore's goal). */
   target: number;
+  /** Notes per beat of the material (the fine stops' window; default 2). */
+  npb?: number;
   cap?: number;
   /** A plain working take (timed, not a probe, warm-up, challenge, follow-up or variation): only these take an own tempo. */
   plain: boolean;
@@ -763,25 +783,50 @@ export interface OwnPlan {
   hold?: OwnHold;
   /** `+` stopped at the cap (120 % of the target, ♩): the control says so (never silently disabled). */
   top?: number;
+  /** The stepper's stops (ownGrid): the target and its fine stops, for the control's own marks and typed entry. */
+  target?: number;
+  npb?: number;
 }
 /** §3.7: the take's tempo and kind from the coach's ask and the learner's marks (every module). */
 export function ownResolve(o: OwnIn): OwnPlan {
   const top = ownTop(o.target, o.cap);
   const at = (k: number): number => {
-    let b = ownMarks(o.coach, k);
-    if (k > 0 && b > top + 1e-6) b = Math.max(o.coach, [...OWN_GRID].reverse().find((x) => x <= top + 1e-6) ?? o.coach);
+    let b = ownMarks(o.coach, k, o.target, o.npb);
+    if (k > 0 && b > top + 1e-6) b = Math.max(o.coach, [...ownGrid(o.target, o.npb)].reverse().find((x) => x <= top + 1e-6) ?? o.coach);
     return b;
   };
   const cur = at(o.steps);
   const up = at(o.steps + 1) > cur + 0.5;
   const down = at(o.steps - 1) < cur - 0.5;
-  const capped = o.steps > 0 && ownMarks(o.coach, o.steps) > top + 1e-6;
-  const lim = !up && Number.isFinite(top) ? { top: Math.round(top) } : {};
+  const capped = o.steps > 0 && ownMarks(o.coach, o.steps, o.target, o.npb) > top + 1e-6;
+  const lim = { ...(!up && Number.isFinite(top) ? { top: Math.round(top) } : {}), ...(o.target > 0 ? { target: o.target } : {}), ...(o.npb ? { npb: o.npb } : {}) };
   if (!o.steps) return { bpm: o.coach, kind: 'coach', capped: false, up, down, ...lim };
   if (!o.plain) return { bpm: o.coach, kind: 'coach', capped: false, up, down, hold: o.hold ?? 'review', ...lim };
   if (o.measuring) return { bpm: o.coach, kind: 'measure', capped: false, up, down, hold: 'measure', ...lim };
   const kind: OwnKind = cur > o.coach + 0.5 ? 'fast' : cur < o.coach - 0.5 ? 'slow' : 'coach';
   return { bpm: kind === 'coach' ? o.coach : cur, kind, capped, up, down, ...lim };
+}
+/** Typed entry (owner 2026-12-13: tap the number, type ♩140): the stops from the coach's ask to the stop nearest the typed
+ *  tempo (within OWN_MIN and the cap), as the stepper's marks — the one stepper keeps marks, so a typed tempo is a mark. */
+export function ownStepsTo(coach: number, bpm: number, target?: number, npb?: number): number {
+  if (!Number.isFinite(bpm)) return 0;
+  const top = ownTop(target ?? 0);
+  const want = Math.max(OWN_MIN, Math.min(bpm, Number.isFinite(top) ? top : bpm));
+  const G = ownGrid(target, npb);
+  let best = 0;
+  let gap = Math.abs(coach - want);
+  for (const dir of [1, -1]) {
+    for (let k = 1; k <= G.length; k++) {
+      const b = ownMarks(coach, dir * k, target, npb);
+      const g = Math.abs(b - want);
+      if (g < gap - 1e-6) {
+        gap = g;
+        best = dir * k;
+      }
+      if (dir > 0 ? b >= want : b <= want) break;
+    }
+  }
+  return best;
 }
 /** The one short line of a held choice (owner 2026-12-11: the control is never silently locked). */
 export function ownHoldLine(h: OwnHold, lang: 'he' | 'en'): string {
@@ -836,6 +881,27 @@ export function chalOwnLog(e: OwnLogEntry): void {
 }
 /** The own tempo's lines: the chip before the take and the line after a faster one. */
 export const ownLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `הקצב שלכם: ${tempoMark(bpm, lang)}` : `Your tempo: ${tempoMark(bpm, lang)}`);
+/**
+ * Owner 2026-12-13 (Melody in F: asked ♩110, his own ♩120 clean; the Minuet: asked ♩110, his own ♩138 clean run): a clean
+ * take at the learner's own tempo above the ask is acknowledged in one line, and it is the reached tempo from now on —
+ * the next ask (`next`, never under it, capped at the target) is named.
+ */
+export const ownReachedLine = (bpm: number, ask: number, next: number, lang: 'he' | 'en', target?: number): string => {
+  // above the target: a bonus, never the level (owner 2026-12-13) — the next ask is the target, and the line says why
+  if (target !== undefined && bpm > target) return overTargetLine(bpm, target, lang);
+  const more = next > bpm ? (lang === 'he' ? ` הבא: ${tempoMark(next, lang)}.` : ` Next: ${tempoMark(next, lang)}.`) : '';
+  return lang === 'he'
+    ? `נקי ב־${tempoMark(bpm, lang)}, בקצב שלכם — מעל ${tempoMark(ask, lang)} שביקשתי. זו הרמה שלכם כאן עכשיו.${more}`
+    : `Clean at ${tempoMark(bpm, lang)}, your own tempo, above the ${tempoMark(ask, lang)} asked. That's your level here now.${more}`;
+};
+/**
+ * Owner 2026-12-13 (Melody in F, target ♩120: a challenge passed at ♩144, "that's your level now", then "now ♩120"): a clean
+ * take above the piece's target is a bonus — said so, and the level stays the target, which the next ask returns to.
+ */
+export const overTargetLine = (bpm: number, target: number, lang: 'he' | 'en'): string =>
+  lang === 'he'
+    ? `נקי ב־${tempoMark(bpm, lang)}, מעל היעד ${tempoMark(target, lang)} — בונוס. הרמה שלכם כאן היא היעד: ממשיכים ב־${tempoMark(target, lang)}.`
+    : `Clean at ${tempoMark(bpm, lang)}, above the ${tempoMark(target, lang)} target — a bonus. Your level here is the target: on at ${tempoMark(target, lang)}.`;
 export const ownAfterLine = (clean: boolean, bpm: number, back: number, lang: 'he' | 'en'): string =>
   clean
     ? lang === 'he'

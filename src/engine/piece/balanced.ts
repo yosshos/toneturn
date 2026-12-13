@@ -451,7 +451,7 @@ function taskOf(s: PlanState, t0: BpsTake): Task {
   const tempo = t.bpm ?? Math.max(floorOf(s, t), Math.round(s.target * 0.4));
   const ce = copyOfSpan(st, t0.from, t0.to);
   const copy = ce ? mspan(st, ce[0], ce[1]) : null;
-  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}) };
+  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}), ...(t.ownFrom ? { ownFrom: t.ownFrom } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
 }
@@ -598,9 +598,18 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   }
   syncChunks(s);
   // (a unit of later passes is not new material: it opens with its originals, no "next part" line)
+  // owner 2026-12-13 (Melody in F: "adding the next part, bars 17–20" while the next take marked other bars): the opening
+  // is said only when the next take is that part (announced = marked = graded); else its first visit says "New material"
+  const nxs = engineOf(cloneBps(st)).next(remaining(st));
+  const [nf0, nt0] = mspan(st, nxs.from, nxs.to);
   for (let i = openedBefore; i < st.opened; i++) {
     const c = base[unitBase(st, i)];
-    if (c && !eng.isCopyUnit(i)) ev.push({ k: 'newChunk', chunk: c.id });
+    if (c && !eng.isCopyUnit(i) && c.from === nf0 && c.to === nt0) ev.push({ k: 'newChunk', chunk: c.id });
+  }
+  // ...and a part opened earlier is announced when its first visit comes (the take it names is the next one)
+  if (nxs.why === 'new' && nxs.bpm !== null && !ev.some((e) => e.k === 'newChunk')) {
+    const c = base.find((x) => x.from === nf0 && x.to === nt0);
+    if (c && !(c.from === task.from && c.to === task.to)) ev.push({ k: 'newChunk', chunk: c.id });
   }
   // F3 (owner 2026-12-12): the last part is in — said once a piece (kept on the plan: a plan already in this phase hears it
   // after its next take)
@@ -623,20 +632,20 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   if (own) {
     // §3.7: the own take's line (never "slower" after it: the planned take resumes at the coach's ask)
     ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
-    ev.push({ k: 'own', kind: own.kind, clean, tempo: task.tempo, back: nt.tempo });
-    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo });
+    ev.push({ k: 'own', kind: own.kind, clean, tempo: task.tempo, back: nt.tempo, ask: own.ask, ...(clean && own.kind === 'fast' ? { reached: true } : {}), ...(nt.from === task.from && nt.to === task.to ? { same: true } : {}) });
+    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo, ...(nx0.warmTo ? { warmTo: nx0.warmTo } : {}) });
     return;
   }
   if (task.bps?.chal) {
     ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
     ev.push({ k: 'chalDone', clean, tempo: task.tempo, back: nt.tempo, ...(!clean && nx.why === 'spot' ? { spot: [nx.from, nx.to] as [number, number] } : {}) });
-    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo });
+    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo, ...(nx0.warmTo ? { warmTo: nx0.warmTo } : {}) });
     return;
   }
   if (nx.zoom || nt.chunk !== task.chunk || nt.from !== task.from || nt.to !== task.to) {
     const c = nt.chunk;
     ensureChunk(s, c, nt.kind, nt.from, nt.to, nt.tempo);
-    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo, ...switchWhy(s, st, eng, task, clean, nx0, nt) });
+    if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo, ...(nx0.warmTo ? { warmTo: nx0.warmTo } : {}), ...switchWhy(s, st, eng, task, clean, nx0, nt) });
     else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
     else if ((st.sess.parked.length && st.sess.parked.includes(t.seg)) || nx.why === 'narrow') ev.push({ k: 'park', from: tp.from, to: tp.to, nextFrom: nx.from, nextTo: nx.to });
     else ev.push({ k: 'rotate', chunk: c });

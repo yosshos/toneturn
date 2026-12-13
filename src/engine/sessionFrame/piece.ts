@@ -323,7 +323,14 @@ export function pieceFrame(x: PieceFrameInput): Frame {
   };
   // the goals the session started with (SessionStart.goals), answered
   const untimedClean = (b: number) => cleanPreBars.has(b);
-  const goals = (start?.goals ?? []).slice(0, 2).map((g) => goalOutcome(piece, g, (b) => byBar.get(b)?.best ?? 0, untimedClean, wm));
+  // owner 2026-12-13 (the Minuet: a whole run played clean at ♩138, the goal answered "♩137" — the estimate): a goal's
+  // value is the tempo played clean over its bars this session; a bar not played today keeps its estimate
+  const played = new Map<number, number>();
+  for (const l of sessLog) {
+    if (!evidence(l)) continue;
+    for (let x = Math.max(0, l.from ?? 0); x <= (l.to ?? -1) && x < n; x++) played.set(wm[x], Math.max(played.get(wm[x]) ?? 0, l.tempo));
+  }
+  const goals = (start?.goals ?? []).slice(0, 2).map((g) => goalOutcome(piece, g, (b) => played.get(b) ?? byBar.get(b)?.best ?? 0, untimedClean, wm));
   let next: Bi | null = null;
   if (plan.done) {
     const m = maintOf(plan);

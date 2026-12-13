@@ -213,7 +213,7 @@ export type CoachEvent =
   /** The challenge take's outcome; `back`: the ask the next take returns to. */
   | { k: 'chalDone'; clean: boolean; tempo: number; back: number; /** A localized miss: the bars that broke (the next visit). */ spot?: [number, number] }
   /** SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo; `back`: the coach's ask now. */
-  | { k: 'own'; kind: 'fast' | 'slow'; clean: boolean; tempo: number; back: number }
+  | { k: 'own'; kind: 'fast' | 'slow'; clean: boolean; tempo: number; back: number; /** the coach's ask the own tempo was set over */ ask?: number; /** owner 2026-12-13: a clean own faster take — the next ask on the same bars starts from it (`back` ≥ tempo, capped at the target) */ reached?: boolean; /** the next take is on the same bars */ same?: boolean }
   /** A clean whole-piece run at ♩`tempo` ≥ the target (a challenge or the learner's own faster tempo included: owner
    *  2026-12-13, In May). Since the one-performance rule (owner 2026-12-13, LEARN_RUNS = 1) it always learns the piece:
    *  `first` is true and a `pieceDone` follows it. `again` is kept for the type only (no event carries it any more). */
@@ -228,7 +228,7 @@ export type CoachEvent =
   /** The untimed passes are through: the visit in time at `tempo`. */
   | { k: 'spotTimed'; tempo: number }
   /** A run of the surrounding bars `from`–`to` at `tempo`, a likely success, then back. */
-  | { k: 'zoomOut'; from: number; to: number; tempo: number; /** F1 (owner 2026-12-12): the run is much slower than the passage just played clean — that passage (`prev`, its last ♩), the bars that set the run's tempo (`weak`, written bars) and whether the run is the whole piece. */ prev?: { from: number; to: number; tempo: number }; weak?: [number, number]; whole?: boolean }
+  | { k: 'zoomOut'; from: number; to: number; tempo: number; /** F1 (owner 2026-12-12): the run is much slower than the passage just played clean — that passage (`prev`, its last ♩), the bars that set the run's tempo (`weak`, written bars) and whether the run is the whole piece. */ prev?: { from: number; to: number; tempo: number }; weak?: [number, number]; whole?: boolean; /** Owner 2026-12-13 (the Minuet: a run at ♩110 after ♩140 with no reason): the run is this session's declared warm-up (F6) — the tempo the next run goes back to. */ warmTo?: number }
   /** F3 (owner 2026-12-12): the last part just opened (or a plan already there, once): from here the whole piece rises to ♩`target`. Once a piece (BpsState.allOpenSaid). */
   | { k: 'allOpen'; target: number }
   /** Bars `from`–`to` rest for now (they open tomorrow's session, or come back after other work); next `nextFrom`–`nextTo`. */
@@ -246,7 +246,7 @@ export interface Task {
   /** An untimed pass (no click). */
   spot?: SpotStage;
   /** The loop's take — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode }; /** F6 (owner 2026-12-12): the session's declared warm-up run — the tempo the next whole run goes back to. */ warmTo?: number };
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode }; /** F6 (owner 2026-12-12): the session's declared warm-up run — the tempo the next whole run goes back to. */ warmTo?: number; /** Owner 2026-12-13: asked from the learner's own clean tempo on these bars this session (♩). */ ownFrom?: number };
 }
 
 // ---------------------------------------------------------------- the verdict
