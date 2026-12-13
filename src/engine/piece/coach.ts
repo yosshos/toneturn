@@ -162,7 +162,9 @@ export interface PlanState {
    * spaced review run. `step` indexes MAINT_DAYS; a clean run moves it on, a run that breaks down brings the piece back
    * tomorrow one step lower.
    */
-  maint?: { step: number; due: string; runs: number };
+  maint?: { step: number; due: string; runs: number; /** Owner 2026-12-13: learned under the one-performance rule and not
+   *  (yet) kept in the repertoire — no review run is offered until the learner taps "Keep it in my repertoire"
+   *  (keepPiece). Absent on plans learned before: they keep their reviews. */ off?: boolean };
   /** The one practice loop's state (piece/bps.ts, piece/balanced.ts): every plan carries it (adopted on read). */
   bps?: BpsState;
   /** SPEC-REPERTOIRE-READING §5: the repertoire state derived from the log and cached; piece/repState.ts. */
@@ -213,10 +215,12 @@ export type CoachEvent =
   /** SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo; `back`: the coach's ask now. */
   | { k: 'own'; kind: 'fast' | 'slow'; clean: boolean; tempo: number; back: number }
   /** A clean whole-piece run at ♩`tempo` ≥ the target (a challenge or the learner's own faster tempo included: owner
-   *  2026-12-13, In May). `first`: the piece's first such run (the one-time celebration); `again`: today already had one
-   *  (it counts once a session: the next one in another session learns the piece). */
+   *  2026-12-13, In May). Since the one-performance rule (owner 2026-12-13, LEARN_RUNS = 1) it always learns the piece:
+   *  `first` is true and a `pieceDone` follows it. `again` is kept for the type only (no event carries it any more). */
   | { k: 'fullRun'; tempo: number; target: number; first: boolean; again?: boolean }
-  | { k: 'pieceDone' }
+  /** The piece learned (the one-performance rule): ♩`tempo` the run played, ♩`target` the piece's target (absent on an
+   *  event made before 2026-12-13). */
+  | { k: 'pieceDone'; tempo?: number; target?: number }
   /** A review run: clean → the next review in `days`; not clean → tomorrow. */
   | { k: 'reviewRun'; clean: boolean; days: number }
   /** The next take is untimed (bars `from`–`to`): a timed take there was far under "almost" (`acc`). */
@@ -502,18 +506,37 @@ const addDay = (day: string, n: number) => {
   return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
 };
 /** The maintenance state of a done plan (a plan finished before maintenance existed starts at step 0). */
-export function maintOf(s: PlanState): { step: number; due: string; runs: number } | null {
+export function maintOf(s: PlanState): NonNullable<PlanState['maint']> | null {
   if (!s.done) return null;
   if (s.maint) return s.maint;
   const lastRun = fullRunsOf(s).pop() ?? s.day;
   return { step: 0, due: addDay(lastRun, MAINT_DAYS[0]), runs: 0 };
 }
-/** A learned piece whose review run is due on `day`. */
+/** A learned piece whose review run is due on `day` (never one left out of the repertoire: `maint.off`). */
 export const reviewDue = (s: PlanState, day: string): boolean => {
   const m = maintOf(s);
-  return !!m && m.due <= day;
+  return !!m && !m.off && m.due <= day;
 };
+/** Owner 2026-12-13: the first review of a piece kept in the repertoire after the one-performance rule — light, a week on. */
+export const KEEP_FIRST_DAYS = 7;
+/**
+ * Owner 2026-12-13 ("keep it in my repertoire", the what-next panel's quiet link): a learned piece joins the light
+ * maintenance list — one cold review run of the whole piece offered a week on, then spaced (MAINT_DAYS). It is never a
+ * gate: a review run that breaks only brings the next review closer; the piece stays learned. Not learned, or already
+ * kept: the plan as it is. Pure.
+ */
+export function keepPiece(st: PlanState, day: string): PlanState {
+  const m = maintOf(st);
+  if (!st.done || !m || !m.off) return st;
+  return { ...st, maint: { step: Math.min(2, MAINT_DAYS.length - 1), due: addDay(day, KEEP_FIRST_DAYS), runs: m.runs } };
+}
+/** A learned piece kept in the repertoire (its review runs are offered): every piece learned before 2026-12-13 too. */
+export const keptInRepertoire = (s: PlanState): boolean => !!maintOf(s) && !maintOf(s)!.off;
 
+
+/** Clean whole-piece runs at or above the target that learn a piece (owner 2026-12-13: one, as an exam passes a piece on
+ *  one performance; it was 2, in two sessions, plus a 120 % first-take exception). */
+export const LEARN_RUNS = 1;
 
 /** The days with a clean full run at the target (SPEC-PRACTICE-LOOP P5: derived from the log — the takes that held the
  *  whole-run check, RepLog.full — never stored; runs at an earlier, different target do not count). Sorted. */
@@ -521,6 +544,21 @@ export function fullRunsOf(s: Pick<PlanState, 'log' | 'target'>): string[] {
   const days = new Set<string>();
   for (const x of s.log) if (x.full && x.tempo >= s.target) days.add(x.full);
   return [...days].sort();
+}
+
+/**
+ * Owner 2026-12-13 (the one-performance rule) for a plan stored before it: a plan that already holds a clean whole run
+ * at the target (RepLog.full, the old rule's first of two) but is not learned is learned now — the rule changed, the
+ * evidence did not. Returns the learned plan and the `pieceDone` event (the screen's one-time celebration), or the plan
+ * as it is with no event. A learned plan, a plan with no such run and a plan off the loop are left alone. Pure.
+ */
+export function promoteLearned(st: PlanState): { state: PlanState; events: CoachEvent[] } {
+  if (st.done || !st.bps || fullRunsOf(st).length < LEARN_RUNS) return { state: st, events: [] };
+  const run = [...st.log].reverse().find((x) => x.full && x.tempo >= st.target);
+  const s = clone(st);
+  s.done = true;
+  s.maint = { step: 0, due: addDay(run?.full ?? s.day, MAINT_DAYS[0]), runs: 0, off: true };
+  return { state: s, events: [{ k: 'pieceDone', tempo: run?.tempo ?? s.target, target: s.target }] };
 }
 
 // ---------------------------------------------------------------- the entry points (the one loop)
@@ -592,7 +630,8 @@ function weakPart(s: PlanState, task: Pick<Task, 'from' | 'to'>, res: RepResult)
  * One take: logged (the source of truth), then the loop's evidence and its next move (balanced.ts balancedRep); a review
  * run moves the review schedule. The whole-run check — a clean run of the whole piece at or above the target (a clean
  * challenge or own faster run too: owner 2026-12-13, In May), no part under WEAK_PART_ACC, the music gate (`gate.fullRun`)
- * passed — is logged on the take (RepLog.full); two such days learn the piece (the review state).
+ * passed — is logged on the take (RepLog.full); one such run learns the piece (the review state; owner 2026-12-13, the
+ * one-performance rule: LEARN_RUNS).
  */
 export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, gate?: { fullRun?: boolean }): { state: PlanState; events: CoachEvent[] } {
   const s = clone(st);
@@ -617,7 +656,10 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   // the whole-run check (logged on the take: fullRunsOf derives the full runs from it)
   // (owner 2026-12-13, In May: a clean challenge at ♩96 and a clean own run at ♩112, target ♩96, counted for nothing —
   //  a clean take is evidence at the tempo played, whoever chose the tempo)
-  const atTarget = task.kind !== 'review' && !!s.bps && !s.done && task.from === 0 && task.to === end && clean && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res);
+  // (owner 2026-12-13, the one-performance rule: the one run that learns the piece has no wrong bar — a take clean by the
+  //  share with a wrong note in a bar is practice, never the performance)
+  const wrongBar = !!res.barErrors && Object.values(res.barErrors).some((n) => n > 0);
+  const atTarget = task.kind !== 'review' && !!s.bps && !s.done && task.from === 0 && task.to === end && clean && !wrongBar && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res);
   const runsBefore = fullRunsOf(s);
   const full = atTarget && !runsBefore.includes(s.day);
   s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}) }].slice(-2000);
@@ -634,12 +676,17 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   }
   if (s.done) return { state: s, events: ev };
   balancedRep(s, task, res, clean, ev);
-  if (atTarget) ev.push({ k: 'fullRun', tempo: task.tempo, target: s.target, first: full && runsBefore.length === 0, ...(full ? {} : { again: true }) });
-  if (full) {
-    if (fullRunsOf(s).length >= 2) {
+  // owner 2026-12-13 (the one-performance rule, as music exams judge a piece): ONE clean whole-piece run at or above the
+  // target learns the piece — one continuous take of bars 0..last (never sections stitched together), whoever set the
+  // tempo. It replaces "two clean runs at the target in two sessions" and the 120 % first-take exception. From here the
+  // piece is in the review state: nextTask offers its review run at the target only, so nothing climbs above it.
+  if (atTarget) {
+    ev.push({ k: 'fullRun', tempo: task.tempo, target: s.target, first: runsBefore.length === 0 });
+    if (fullRunsOf(s).length >= LEARN_RUNS) {
       s.done = true;
-      s.maint = { step: 0, due: addDay(s.day, MAINT_DAYS[0]), runs: 0 };
-      ev.push({ k: 'pieceDone' });
+      // (no review run until the learner keeps it in the repertoire: keepPiece)
+      s.maint = { step: 0, due: addDay(s.day, MAINT_DAYS[0]), runs: 0, off: true };
+      ev.push({ k: 'pieceDone', tempo: task.tempo, target: s.target });
     }
   }
   // fatigue: the last 9 takes in 3 blocks, each block worse than the one before → suggest a break

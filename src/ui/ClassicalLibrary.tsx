@@ -13,7 +13,7 @@ import { browseLibrary, facetsOf, type LibFilter } from '../engine/library/brows
 import { collectionOf, composerIndex, groupByCollection, type ComposerEntry } from '../engine/library/collections';
 import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type TechniqueTag } from '../engine/library/schema';
 import { gradeHint } from '../engine/progressModel';
-import { continuePieces, libraryProgress, loadPieces, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
+import { continueCards, continuePieces, ContinueList, libraryProgress, loadPieces, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { Button, Card, Chip, GroupLabel, IconButton, Pill, Row, Rows, Sheet } from './kit';
@@ -529,35 +529,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       : noResults;
   }
 
-  // Continue (§8.2.5): the pieces under way, one row each with its stage
-  const continueCard = !q && !composerEntry && continuing.length > 0 && (
-    <Card flush title={he ? 'ממשיכים' : 'Continue'} className="lb-continue" data-piece-continue={continuing.length}>
-      <Rows className="lb-rows">
-        {continuing.map((r) => {
-          const it = libraryItem(stored.find((s) => s.id === r.id)?.libId ?? '');
-          return (
-            <Row
-              key={r.id}
-              className="lb-row"
-              icon={<ComposerPortrait k={it?.composerKey ?? ''} size={40} />}
-              name={<span dir="auto"><TitleText text={r.title} /></span>}
-              hint={
-                it ? (
-                  <>
-                    <bdi>{surname(it.composer[lang])}</bdi> · <bdi dir="ltr">{catalogueText(it, lang)}</bdi>
-                  </>
-                ) : undefined
-              }
-              end={r.stage ? <Pill>{stageName(r.stage, lang, inst)}</Pill> : undefined}
-              chevron={false}
-              onClick={() => onOpen(r.id)}
-              data-piece-continue-row={r.id}
-            />
-          );
-        })}
-      </Rows>
-    </Card>
-  );
+  // Continue (owner 2026-12-13): the one Continue block (Pieces.tsx ContinueList), first under the header
+  const continueCard = !q && !composerEntry && <ContinueList rows={continueCards((allPieces ?? []).filter((x) => (x.instrument ?? 'piano') === instrument), lang)} lang={lang} onOpen={onOpen} />;
 
   const stripEl = !q && !composerEntry && !wide && strip.length > 1 && (
     <div className="lb-strip" role="list" aria-label={he ? 'מלחינים' : 'Composers'} data-library-strip="1">
@@ -686,11 +659,11 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   );
   const main = (
     <>
+      {continueCard}
       {filterBar}
       {activeRow}
       {shelfEl}
       {stripEl}
-      {continueCard}
       {body}
     </>
   );

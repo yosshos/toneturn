@@ -3,18 +3,19 @@
 //   stage 'parts'   — parts still opening (new bars to come): `opened` of `parts` (written material; later passes and
 //                     written-out copies open with their originals and are not counted)
 //   stage 'tempo'   — every bar is in: the whole piece rises to the target; `cur` the whole run's tempo now (the best clean
-//                     whole run of its latest session), `runsLeft` the clean runs at the target still needed, each in
-//                     another session (coach.ts fullRunsOf / pieceDone)
-//   stage 'learned' — learned (the review state)
+//                     whole run of its latest session), `runsLeft` the clean runs at the target still needed (owner
+//                     2026-12-13, the one-performance rule: one clean run of the whole piece at the target, so 1 until
+//                     it is learned; coach.ts LEARN_RUNS / pieceDone)
+//   stage 'learned' — learned (the review state): one clean whole run at or above the target
 // `cond` is the remaining condition in one short phrase (lower case, no full stop: the display puts it in its sentence).
 import { Bps, BPS_TUNED } from './bps';
-import { fullRunsOf, type PlanState } from './coach';
+import { fullRunsOf, LEARN_RUNS, type PlanState } from './coach';
 import type { Piece } from './score';
 import { sameSession } from '../measureSession';
 import { tempoMark } from '../drills/isoLatin';
 
-/** Clean whole-piece runs at the target needed to learn a piece, each in a different session (coach.ts pieceDone). */
-export const LEARN_RUNS = 2;
+/** Clean whole-piece runs at the target needed to learn a piece (coach.ts LEARN_RUNS: one, owner 2026-12-13). */
+export { LEARN_RUNS };
 
 export interface PieceStageSummary {
   stage: 'parts' | 'tempo' | 'learned';
@@ -26,7 +27,7 @@ export interface PieceStageSummary {
   target: number;
   /** Clean whole runs at the target still needed (0 once learned). */
   runsLeft: number;
-  /** The remaining condition, e.g. "learned after 2 clean runs at ♩140 in two sessions". */
+  /** The remaining condition, e.g. "one clean run of the whole piece at ♩140". */
   cond: { en: string; he: string };
 }
 
@@ -62,13 +63,12 @@ export function pieceStageSummary(piece: Piece, s: PlanState): PieceStageSummary
   }
   const cur = wholeNow(s, last);
   const T = { en: `♩${target}`, he: tempoMark(target, 'he') };
-  if (s.done) return { stage: 'learned', opened: parts, parts, cur, target, runsLeft: 0, cond: { en: 'learned: review runs keep it fresh', he: 'נלמדה: ריצות חזרה שומרות עליה' } };
+  // (a stored plan with its clean whole run in, not yet promoted: coach.ts promoteLearned learns it on open)
+  if (s.done || fullRunsOf(s).length >= LEARN_RUNS) return { stage: 'learned', opened: parts, parts, cur, target, runsLeft: 0, cond: { en: `learned: one clean run of the whole piece at ${T.en}`, he: `נלמדה: ריצה נקייה אחת של כל היצירה ב־${T.he}` } };
   const runsLeft = Math.max(0, LEARN_RUNS - fullRunsOf(s).length);
   if (opened < parts)
     return { stage: 'parts', opened, parts, cur, target, runsLeft, cond: { en: `new bars first: ${opened} of ${parts} parts in, then the whole piece to ${T.en}`, he: `קודם תיבות חדשות: ${opened} מתוך ${parts} חלקים, ואז כל היצירה עד ${T.he}` } };
-  const cond =
-    runsLeft >= LEARN_RUNS
-      ? { en: `learned after ${LEARN_RUNS} clean runs at ${T.en} in two sessions`, he: `נלמדת אחרי ${LEARN_RUNS} ריצות נקיות ב־${T.he}, בשני אימונים` }
-      : { en: `learned after 1 more clean run at ${T.en}, in another session`, he: `נלמדת אחרי עוד ריצה נקייה אחת ב־${T.he}, באימון אחר` };
+  // owner 2026-12-13: the one-performance rule — what is left is always the one run
+  const cond = { en: `one clean run of the whole piece at ${T.en}`, he: `ריצה נקייה אחת של כל היצירה ב־${T.he}` };
   return { stage: 'tempo', opened, parts, cur, target, runsLeft, cond };
 }

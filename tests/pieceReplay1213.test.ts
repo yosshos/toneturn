@@ -17,6 +17,7 @@ import { nextTask, planSeed, recordRep, startDay, type Chunk, type CoachEvent, t
 import { adoptBalanced, pieceOwnTask } from '../src/engine/piece/balanced';
 import { cloneBps } from '../src/engine/piece/bps';
 import { anchoredSteps, ownAnchor } from '../src/ui/OwnTempo';
+import { pieceStageSummary } from '../src/engine/piece/stageSummary';
 
 const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
 type LogX = PlanState['log'][number] & { be?: Record<string, number>; chal?: boolean; own?: 'fast' | 'slow'; detail?: { task: string; timingOk: boolean | null } };
@@ -148,6 +149,14 @@ describe('replay: the owner’s Minuet on 12-13 (a hand-raised tempo carried int
     }
     // the first take after the raised run: the coach's own tempo
     expect(rows[run1 + 1].anchoredTempo).toBe(rows[run1 + 1].ask);
+  });
+
+  it('owner 2026-12-13 (the one-performance rule): the whole piece reached ♩137 clean, under the ♩140 target — not learned yet', () => {
+    expect(plan.done).toBe(false);
+    const s = pieceStageSummary(minuet, plan);
+    expect([s.stage, s.runsLeft]).toEqual(['tempo', 1]);
+    expect(s.cur).toBeGreaterThanOrEqual(137);
+    expect(s.cur).toBeLessThan(140);
   });
 
   it('the raised clean takes still count: evidence at the tempo played (the whole piece’s best and the seams’ bests)', () => {

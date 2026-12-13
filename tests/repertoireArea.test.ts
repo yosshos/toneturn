@@ -42,24 +42,28 @@ const run = (d: number, u: number, o: Partial<RepLog> = {}, h = 10): RepLog => (
 const planOf = (log: RepLog[], extra: Record<string, unknown> = {}) =>
   ({ target: 100, chunks: [{ id: 'all', kind: 'chunk', from: 0, to: 15, tempo: 60, status: 'open', recent: [], fails: 0, downs: 0, best: 0 }], order: ['all'], cursor: 'all', upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day: '2026-11-01', fullRuns: [], done: false, log, ...extra }) as unknown as PlanState;
 
-describe('D3: one "learned" definition (2 clean continuous runs on 2 days, one cold, at u)', () => {
+describe('D3: one "learned" definition (owner 2026-12-13: ONE clean continuous run of the whole piece, at u)', () => {
   const ctx = { level: 2, verified: true, now: DAY(10) };
-  it('2 days, one cold → learned at the lower u', () => {
+  it('one clean run learns it at its u; the best single run counts', () => {
+    expect(repStateOf(planOf([run(0, 0.7, { cold: false })]), ctx).u).toBeCloseTo(0.7);
     const r = repStateOf(planOf([run(0, 0.8, { cold: true }), run(1, 0.7, { cold: false })]), ctx);
-    expect(r.u).toBeCloseTo(0.7);
+    expect(r.u).toBeCloseTo(0.8);
     expect(r.state).toBe('learned');
   });
-  it('the same day counts only through the 120 % margin; neither cold, or a stop → not learned', () => {
-    expect(repStateOf(planOf([run(0, 0.8, { cold: true }), run(0, 0.8, { cold: false }, 15)]), ctx).u).toBeCloseTo(0.8 / 1.2);
-    expect(repStateOf(planOf([run(0, 0.8, { cold: false }), run(1, 0.8, { cold: false })]), ctx).u).toBeNull();
-    expect(repStateOf(planOf([run(0, 0.8, { cold: true, stops: 1 }), run(1, 0.8, { cold: false })]), ctx).u).toBeNull();
+  it('no 120 % margin and no cold rule any more; a stop, or a part of the piece only → not learned', () => {
+    expect(repStateOf(planOf([run(0, 0.8, { cold: true }), run(0, 0.8, { cold: false }, 15)]), ctx).u).toBeCloseTo(0.8);
+    expect(repStateOf(planOf([run(0, 0.8, { cold: false })]), ctx).u).toBeCloseTo(0.8);
+    expect(repStateOf(planOf([run(0, 0.8, { cold: true, stops: 1 })]), ctx).u).toBeNull();
+    // sections played as separate takes never make the whole piece's run
+    expect(repStateOf(planOf([run(0, 1, { to: 7 }), run(0, 1, { from: 8 }, 11)]), ctx).u).toBeNull();
   });
   it('cold is derived from the log for older takes (first take of the day, ≥ 8 h after the last)', () => {
     const r = repStateOf(planOf([run(0, 0.9), run(1, 0.9)]), ctx);
     expect(r.u).toBeCloseTo(0.9);
   });
-  it('D11: one cold run at ≥ 1.2 u counts as both days for u only', () => {
-    expect(learnedU([{ day: '2026-11-01', at: DAY(0), u: 0.96, cold: true }])?.u).toBeCloseTo(0.8);
+  it('D11 retired (2026-12-13): one run counts at its own u', () => {
+    expect(learnedU([{ day: '2026-11-01', at: DAY(0), u: 0.96, cold: true }])?.u).toBeCloseTo(0.96);
+    expect(learnedU([{ day: '2026-11-01', at: DAY(0), u: 0.9, cold: false }, { day: '2026-11-02', at: DAY(1), u: 0.9, cold: true }])?.at).toBe(DAY(0));
   });
   it('§2.5.1 the clean bar rises with the level (97 % from Level 6)', () => {
     const log = [run(0, 1, { cold: true, acc: 0.965 }), run(1, 1, { cold: true, acc: 0.965 })];
@@ -124,7 +128,8 @@ describe('mergeRepPasses: a piece learned again higher upgrades its one record (
 const libPieces = (level: number) => libraryFor('piano').filter((it) => labelOf(it).level === level && PIECE_FACTS[it.id] && PIECE_FACTS[it.id].t !== null);
 /** A piece learned on days d0, d0 + 1 (cold), and — unless `perf` is false — played once more, cold and whole, on d0 + 3
  *  (a performance run: the §4.2 promotion round's evidence). */
-const learnedPiece = (libId: string, u = 1, d0 = 0, perf = true): RepPieceLike => ({ id: libraryPieceId(libId), libId, instrument: 'piano', plan: planOf([run(d0, u, { cold: true }), run(d0 + 1, u, { cold: true }), ...(perf ? [run(d0 + 3, u, { cold: true })] : [])]) });
+// (owner 2026-12-13, the one-performance rule: one clean run learns a piece; `perf` adds a later cold run, the round)
+const learnedPiece = (libId: string, u = 1, d0 = 0, perf = true): RepPieceLike => ({ id: libraryPieceId(libId), libId, instrument: 'piano', plan: planOf([run(d0, u, { cold: true }), ...(perf ? [run(d0 + 3, u, { cold: true })] : [])]) });
 const repRow = (pieces: RepPieceLike[], c: CourseId = 'keys') => courseAreas(c, { items: {}, pieces, now: Date.parse(DAY(5)) }).find((a) => a.area === 'repertoire')!;
 
 /** Up to n pieces of a level meeting the wanted spread of keys and classes. */
@@ -215,7 +220,8 @@ describe('§2.6 the character condition in the one engine (pure)', () => {
 
 describe('§2.7 refresh, the retention trigger (R < 0.7, bps per-bar, lower quartile)', () => {
   const est = (t: number, S: number) => ({ mu: 0, v: 0.01, S, t, R: 1, cold: false, iso: 0, isoDay: -1, ctxBest: 0, ctxDay: -1 });
-  const learned = [run(0, 1, { cold: true }), run(1, 1, { cold: true })];
+  // (one clean run learns it, owner 2026-12-13: a second cold run would make it "kept")
+  const learned = [run(1, 1, { cold: true })];
   const d1 = dayNumber(DAY(1));
   const withBps = (S: number[]) => planOf(learned, { bps: { est: S.map((s) => est(d1, s)) } });
   it('retentionOf: the lower quartile of the bars; null without a per-bar model', () => {

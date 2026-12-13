@@ -52,9 +52,22 @@
 .cl-stage { flex: none; font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: var(--card-2, #eee8f5); }
 .cl-stage.learned { background: var(--teal, #12c9b4); color: #08332d; }
 /* FIXES 2026-12-02 item 14: "Continue" — the pieces under way first, each with its progress */
-.pc-continue { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-.pc-continue .cl-level { margin: 0; }
-.pc-cont-bar { display: block; width: 100%; max-width: 260px; height: 6px; margin: 4px 0 2px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ink, #1d1530) 10%, transparent); }
+.pc-continue { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; min-width: 0; container-type: inline-size; }
+/* owner 2026-12-13: Continue, the first block of every repertoire entry — compact cards, 3 side by side when wide */
+.pc-cont-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pc-cont-title { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+.pc-cont-all { font-size: 0.8125rem; }
+.pc-cont-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+/* side by side only where the block itself is wide (Repertoire's list column stays a list beside the piece pane) */
+@container (min-width: 600px) { .pc-cont-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pc-cont-grid > li { min-width: 0; display: flex; }
+.pc-cont-card { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 10px 12px; text-align: start; border: 1px solid var(--line, rgba(30, 16, 51, 0.14)); border-radius: 14px; background: var(--card, #fff); color: inherit; font: inherit; cursor: pointer; }
+.pc-cont-card:hover { border-color: color-mix(in srgb, var(--accent, #6b4bd8) 45%, transparent); }
+.pc-cont-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.pc-cont-name { flex: 1; min-width: 0; font-weight: 500; font-size: 0.9375rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-cont-mark { flex: none; font-size: 0.75rem; color: var(--ink-dim, #6b6380); }
+.pc-cont-comp, .pc-cont-line { font-size: 0.8125rem; line-height: 1.35; color: var(--ink-dim, #6b6380); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-cont-bar { display: block; width: 100%; height: 6px; margin: 4px 0 2px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ink, #1d1530) 10%, transparent); }
 .pc-cont-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent, var(--mint, #12c9b4)); }
 
 /* Practice: the library's slim entry under the places; Drills: the études of a technique family */

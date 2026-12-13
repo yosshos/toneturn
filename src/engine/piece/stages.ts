@@ -11,7 +11,7 @@
 //   5 joins, sections  — coach.ts (built)
 //   6 music layer      — from 80 % of the target: 2 reps (not necessarily in a row) with every touch line passed (dynamics, articulation,
 //                        pedal, graded on MIDI); a chunk without written marks has nothing to pass
-//   7 performance runs — 2 clean full runs on different days (coach.ts); they count only once the music layer is passed
+//   7 performance runs — 1 clean full run at or above the target (coach.ts LEARN_RUNS, owner 2026-12-13); they count only once the music layer is passed
 //   8 memory           — an optional mark, never a gate: cold (8 h since the last practice), score hidden, 3 random
 //                        cue starts clean + 1 full run from memory
 //   9 review           — coach.ts maintenance (built)

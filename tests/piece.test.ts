@@ -209,7 +209,8 @@ describe('piece coach (SPEC-PIECE §2)', () => {
     expect(s.done).toBe(true);
     expect(planProgress(s, p.bars.length)).toBe(1);
     for (const k of ['stepUp', 'newChunk', 'rotate', 'zoomOut', 'fullRun', 'pieceDone']) expect(seen.has(k), k).toBe(true);
-    expect(fullRunsOf(s).length).toBeGreaterThanOrEqual(2);
+    // owner 2026-12-13, the one-performance rule: one clean whole run at the target learns it
+    expect(fullRunsOf(s).length).toBe(1);
     expect(barMastery(s, p.bars.length).every((x) => x === 1)).toBe(true);
   });
 

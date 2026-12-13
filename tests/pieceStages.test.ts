@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { floorOf, fullRunsOf, initPlan, nextTask, type PlanState } from '../src/engine/piece/coach';
+import { floorOf, fullRunsOf, initPlan, type PlanState } from '../src/engine/piece/coach';
 import { cuePoints, flowFor, flowTask, initFlow, meet, MEMORY_STARTS, musicReady, recordFlowRep, recordMemory, recordPre, stageOf, startMemory, type FlowState } from '../src/engine/piece/stages';
 import type { Piece } from '../src/engine/piece/score';
 import { pdPiece, pdToPiece } from '../src/content/classicalPD';
@@ -93,14 +93,15 @@ describe('the staged flow (stages 0–3 before the ladder)', () => {
 });
 
 describe('the music layer and the full runs (stages 6–7)', () => {
-  it('an unmarked piece needs no music layer and finishes on two days', () => {
+  it('an unmarked piece needs no music layer and finishes on its one clean whole run (owner 2026-12-13)', () => {
     const p = piece();
     let plan = initPlan(p, { target: 112 }, 'd1');
     let flow = initFlow(p, plan);
     expect(flow.marked).toEqual([]);
     ({ plan, flow } = drive(p, plan, flow, (_t, pl) => fullRunsOf(pl).length > 0));
     expect(fullRunsOf(plan)).toEqual(['d1']);
-    expect(stageOf(plan, flow)).toBe('runs');
+    expect(plan.done).toBe(true);
+    expect(stageOf(plan, flow)).toBe('review');
   });
 
   it('full runs wait for the music layer from Level 4 (W6): a clean run at tempo without the touch passed does not count', () => {
@@ -196,8 +197,9 @@ describe('memory (stage 8): an optional mark, never a gate', () => {
   });
 
   it('the piece is learned without the memory mark', () => {
-    const { plan } = learned();
-    expect(nextTask(plan)).not.toBeNull();
-    expect(plan.done).toBe(false); // one full run; the second comes on another day — memory never blocks it
+    const { plan, flow } = learned();
+    // owner 2026-12-13, the one-performance rule: the one clean whole run learned it — memory never blocks it
+    expect(plan.done).toBe(true);
+    expect(flow.memory.earned).toBeUndefined();
   });
 });

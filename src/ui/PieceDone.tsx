@@ -1,0 +1,128 @@
+// Owner 2026-12-13 (the one-performance rule): the moment a piece is learned — one clean run of the whole piece at or
+// above its target — and what comes next. One screen: the celebration (the games' and lesson recap's barline + Toni,
+// no emoji, no confetti) naming the piece, the tempo played and the target; then "What next": 2–3 library pieces at the
+// learner's level or one step up, each with why it fits (engine/piece/whatNext.ts over the Repertoire ladder's shelf);
+// a quiet "Keep it in my repertoire" (a light review now and then, never a gate); and "Continue practice". Design kit.
+
+import { TitleText } from './BidiText';
+import { GameCeleArt } from './GameCele';
+import { ComposerPortrait } from './ComposerPortrait';
+import { Button, Card, Row, Rows } from './kit';
+import { levelWord } from './RepShelf';
+import { TECHNIQUE_NAME, type Bi } from '../engine/library/schema';
+import type { NextWhy } from '../engine/piece/whatNext';
+
+type Lang = 'en' | 'he';
+
+export interface PieceDoneNext {
+  id: string;
+  title: Bi;
+  composer: Bi;
+  composerKey: string;
+  level: number;
+  why: NextWhy;
+}
+
+/** A Latin name in a Hebrew line: an isolated LTR run (the piece's title and composer may be Latin in either language). */
+const latin = (s: string) => /^[^֐-׿]*$/.test(s);
+const Name = ({ text }: { text: string }) => (latin(text) ? <bdi dir="ltr">{text}</bdi> : <bdi>{text}</bdi>);
+const surname = (c: string) => c.replace(/\s*\(.*\)\s*$/, '');
+
+/** Why a pick fits, in a few words: what the learned piece trained that it builds on, and the step. */
+export function nextWhyText(w: NextWhy, lang: Lang): string {
+  const he = lang === 'he';
+  const step = w.step >= 1 ? (he ? 'צעד אחד מעל' : 'one step up') : w.step === 0 ? (he ? 'באותה רמה' : 'same level') : he ? 'רמה קלה יותר' : 'a level easier';
+  if (w.shared.length) {
+    const t = w.shared.map((x) => TECHNIQUE_NAME[x][lang]).join(he ? ' ו' : ' and ');
+    return he ? `ממשיכה את ${t} · ${step}` : `Builds on ${t.toLowerCase()} · ${step}`;
+  }
+  if (w.fills.length) return he ? `משלימה את הרמה הבאה ברפרטואר · ${step}` : `Fills your next Repertoire level · ${step}`;
+  return he ? `מוסיפה צבע חדש · ${step}` : `Something new · ${step}`;
+}
+
+export function PieceDone({ lang, title, composer, tempo, target, next, kept, onOpen, onKeep, onContinue, onSummary }: {
+  lang: Lang;
+  title: string;
+  composer?: string;
+  /** The tempo the run played, and the piece's target (♩). */
+  tempo: number;
+  target: number;
+  next: PieceDoneNext[];
+  /** The piece is in the repertoire's maintenance list (kept). */
+  kept: boolean;
+  onOpen: (libId: string) => void;
+  onKeep: () => void;
+  onContinue: () => void;
+  /** The session's summary (minutes, XP), when the session played anything. */
+  onSummary?: () => void;
+}) {
+  const he = lang === 'he';
+  const played = tempo > target ? (he ? <>נוגנה ב־<bdi dir="ltr">♩{tempo}</bdi>, מעל היעד <bdi dir="ltr">♩{target}</bdi></> : <>Played at ♩{tempo}, above the ♩{target} target</>) : he ? <>נוגנה ביעד, <bdi dir="ltr">♩{target}</bdi></> : <>Played at the ♩{target} target</>;
+  return (
+    <section className="pd-done" data-piece-done="1" dir={he ? 'rtl' : 'ltr'}>
+      <div className="pd-cele" role="status" data-piece-cele="learned">
+        <GameCeleArt good best />
+        <h2 className="pd-cele-title">{he ? 'היצירה נלמדה' : 'Piece learned'}</h2>
+        <p className="pd-cele-piece" dir="auto">
+          <Name text={title} />
+          {composer && (
+            <>
+              {' · '}
+              <Name text={surname(composer)} />
+            </>
+          )}
+        </p>
+        <p className="pd-cele-line field-hint" data-piece-done-tempo={tempo}>
+          {played}. {he ? 'ריצה נקייה אחת של כל היצירה.' : 'One clean run of the whole piece.'}
+        </p>
+      </div>
+      {next.length > 0 && (
+        <Card flush title={he ? 'מה הלאה' : 'What next'} caption={he ? 'ברמה שלכם או צעד אחד מעל' : 'At your level or one step up'} className="pd-next" data-piece-next={next.length}>
+          <Rows>
+            {next.map((n) => (
+              <Row
+                key={n.id}
+                icon={<ComposerPortrait k={n.composerKey} size={40} />}
+                name={
+                  <span dir="auto">
+                    <TitleText text={n.title[lang]} />
+                  </span>
+                }
+                hint={
+                  <>
+                    <Name text={surname(n.composer[lang])} /> · {levelWord(n.level, lang)}
+                    <span className="rs-fills" data-piece-next-why={n.id}>
+                      {nextWhyText(n.why, lang)}
+                    </span>
+                  </>
+                }
+                onClick={() => onOpen(n.id)}
+                className="lb-row"
+                data-piece-next-pick={n.id}
+              />
+            ))}
+          </Rows>
+        </Card>
+      )}
+      <div className="pd-more">
+        {kept ? (
+          <p className="field-hint pd-kept" data-piece-kept="1">
+            {he ? 'ברפרטואר שלכם · ריצת חזרה קלה מדי פעם' : 'In your repertoire · a light review run now and then'}
+          </p>
+        ) : (
+          <Button size="sm" variant="ghost" onClick={onKeep} data-piece-keep="1">
+            {he ? 'לשמור ברפרטואר שלי' : 'Keep it in my repertoire'}
+          </Button>
+        )}
+        <Button size="md" variant="tonal" block onClick={onContinue} data-piece-continue="1">
+          {he ? 'להמשיך באימון' : 'Continue practice'}
+        </Button>
+        {onSummary && (
+          <button type="button" className="link pd-summary" onClick={onSummary} data-piece-done-summary="1">
+            {he ? 'סיכום האימון' : 'Session summary'}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

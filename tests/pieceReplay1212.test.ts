@@ -20,6 +20,7 @@ import { nextTask, planSeed, recordRep, startDay, type Chunk, type CoachEvent, t
 import { adoptBalanced, balancedGate } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps, type BpsTake } from '../src/engine/piece/bps';
 import { gateLine } from '../src/ui/Pieces';
+import { pieceStageSummary } from '../src/engine/piece/stageSummary';
 
 const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
 type LogX = PlanState['log'][number] & { be?: Record<string, number>; chal?: boolean; detail?: { task: string; timingOk: boolean | null } };
@@ -174,6 +175,13 @@ const dropsOf = (rows: { bars: string; tempo: number; chal?: boolean }[]): numbe
 describe('replay: the owner’s Minuet on 12-12 (all bars open, whole runs ♩99 → ♩122)', () => {
   const { rows, plan0, events, plan: endPlan } = replay();
   if (PRINT) console.table(rows);
+
+  it('owner 2026-12-13 (the one-performance rule): no clean whole run at ♩140 yet (best ♩122), so not learned; one run left', () => {
+    expect(endPlan.done).toBe(false);
+    const s = pieceStageSummary(minuet, endPlan);
+    expect([s.stage, s.runsLeft, s.cur]).toEqual(['tempo', 1, 122]);
+    expect(s.cond.en).toBe('one clean run of the whole piece at ♩140');
+  });
 
   it('every part was open before the session: there were no new bars left to add', () => {
     expect(plan0.bps!.opened).toBe(plan0.bps!.units.length);
