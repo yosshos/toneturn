@@ -40,7 +40,7 @@
 // Pure: the whole state is one plain serializable record (BpsState, stored in the plan); the Bps class only wraps it.
 
 import { nextVisit, type VisitCand } from '../drills/select';
-import { floorRescue, frustration, FRUSTRATION, typicalUpNps } from '../drills/tempoRule';
+import { floorRescue, frustration, FRUSTRATION, missBpm, typicalUpNps } from '../drills/tempoRule';
 import { warmUnder } from '../drills/warmUp';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
@@ -784,6 +784,20 @@ export class Bps {
     let m = Infinity;
     for (let b = from; b <= to; b++) m = Math.min(m, this.L(b));
     return m;
+  }
+  /** The bars' own recorded clean tempo (♩): the slowest bar's best clean take in the last week (in context or alone),
+   *  or null when a bar has none. */
+  recordedBpm(from: number, to: number): number | null {
+    let m = Infinity;
+    for (let b = from; b <= to; b++) {
+      const e = this.E(b);
+      const ctx = this.st.day - e.ctxDay <= 7 ? e.ctxBest : -Infinity;
+      const iso = this.st.day - e.isoDay <= 7 ? e.iso : -Infinity;
+      const u = Math.max(ctx, iso);
+      if (!(u > -9)) return null;
+      m = Math.min(m, u);
+    }
+    return Number.isFinite(m) ? Math.min(this.st.target, Math.round(this.st.target * Math.exp(m))) : null;
   }
   private muMin(from: number, to: number): number {
     let m = Infinity;
@@ -1550,6 +1564,14 @@ export class Bps {
     const cannot = v.missBpm !== undefined && v.misses >= FRUSTRATION.segment.narrow && (v.narrowed || v.to === v.from) && !((v.holds ?? 0) > 0 && (v.holds ?? 0) < FRUSTRATION.list.holdsBack);
     const missCap = v.missBpm === undefined ? Infinity : cannot ? Math.min(v.missBpm - 1, Math.round(v.missBpm * Math.exp(-Math.max(0.04, this.cfg.runStep)))) : v.missBpm;
     let bpm = v.missBpm !== undefined ? Math.min(this.bpm(u, v.from, v.to), Math.max(missCap, this.floorOf(v.from, v.to))) : this.bpm(u, v.from, v.to);
+    // owner 2026-12-13 (the Minuet: "Practise these bars" opened bars 11–12 at ♩84 while he played them clean at ♩140 and
+    // ran the whole piece at ♩138 that session): a spot the learner chose is asked from the bars'
+    // own recorded clean tempo — one tempo step under it (the miss rule's one step at that speed and density) — never
+    // from an estimate a stale or copied bar pulled down; a miss on the visit still never raises it
+    if (v.why === 'chosen' && v.missBpm === undefined) {
+      const rec = this.recordedBpm(v.from, v.to);
+      if (rec !== null) bpm = Math.max(bpm, Math.min(this.st.target, missBpm(rec, this.npbOf(v.from, v.to), { grade: 'one' })));
+    }
     // F2 (owner 2026-12-12): every part open — the visit stops at the whole run's check tempo (the learner's chosen bars
     // climb as asked)
     const chk = v.why === 'chosen' ? null : this.checkFor(v.from, v.to);
