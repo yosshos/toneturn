@@ -185,6 +185,9 @@
 /* B5: the improvisation stage's scale per chord (one line under the rules) and its measures after the take */
 .stage-scales { margin: 2px 0 0; font-size: 0.78rem; color: var(--ink-2, var(--ink)); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
 .stage-chips .miss { font-weight: 700; }
+/* the shadow measures: a trial mark, neutral (a dotted line, never the pink of a miss) */
+.take-review .drill-rh.stage-shadow .trial { color: var(--ink); text-decoration: underline dotted 2px var(--line-strong); text-underline-offset: 3px; }
+.stage-shadow-legend, .stage-shadow-why { color: var(--ink-soft); }
 /* 8-bar forms read as 4 bars a row (was 3 + 3 + 2) */
 .ear-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ear-bars li, .ear-bars.dense li { flex: none; min-width: 0; }

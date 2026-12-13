@@ -17,7 +17,7 @@
 // The constants marked "guess" are §11 #17's: calibrated on recorded takes later (B5h), never pass-rule constants.
 
 import type { PlayedNote } from '../drills/types';
-import { isoLatin, tempoMark } from '../drills/isoLatin';
+import { isoLatin, tempoMark, LRI, PDI } from '../drills/isoLatin';
 
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const EPS = 1e-6;
@@ -75,6 +75,17 @@ export interface StageMeasure {
   steadiness: number | null;
   /** Median swing ratio of on-beat / off-beat eighth pairs (null under 3 pairs). */
   swing: number | null;
+  /**
+   * SHADOW (docs/REVIEW-IMPROV-LADDER-2026-12-13.md §3, B2 / B3): onsets of the top line per beat of the windows (allowed rest
+   * bars left out); the share of onsets on an eighth (beat fraction 0.35–0.65, swung eighths straightened); the longest
+   * silence with the allowed rest bars taken out; bars under the LEVEL's minPerBar (the table's, not the stage's); and
+   * the items checked against the level's row. Nothing here is a factor: it never changes a verdict (until the 2027-01-08 review).
+   */
+  npb: number | null;
+  eighthShare: number | null;
+  gapShadow: number;
+  thinShadow: number;
+  shadow: ShadowItem[];
   /** Share of chorus 2's 4-note interval patterns already in chorus 1 (null with one chorus or too few notes). */
   repeatShare: number | null;
   /** Worst beats from a window's start to its first note (quick study, calls). */
@@ -89,8 +100,49 @@ export interface StageMeasure {
   novelty: number | null;
 }
 
+/** One level's density row (REVIEW-IMPROV-LADDER §3.2; guesses [I], calibrated in B15 on the owner's takes). */
+export interface LevelRow {
+  /** Onsets of the top line per beat. */
+  npb: number;
+  /** Share of onsets on an eighth (null: not asked at this level). */
+  eighth: number | null;
+  /** The longest silence, beats. */
+  gap: number;
+  /** Notes in every bar (the pass rule's floor is the stage's own `minPerBar`, which stays as it was: pass rules are frozen). */
+  minPerBar: number;
+}
+/** What a shadow measure checks: id, the value played, the target and whether it was met. */
+export interface ShadowItem {
+  id: 'npb' | 'eighth' | 'gap' | 'bars' | 'swing';
+  value: number;
+  target: number;
+  ok: boolean;
+  /** npb only: the target was eased for a tempo above ♩180. */
+  eased?: true;
+}
+const BY_LEVEL: readonly LevelRow[] = [
+  { npb: 0.25, eighth: null, gap: 8, minPerBar: 1 },
+  { npb: 0.5, eighth: null, gap: 4, minPerBar: 2 },
+  { npb: 0.75, eighth: null, gap: 3, minPerBar: 3 },
+  { npb: 1.0, eighth: null, gap: 2, minPerBar: 4 },
+  { npb: 1.25, eighth: 0.25, gap: 2, minPerBar: 4 },
+  { npb: 1.5, eighth: 0.35, gap: 2, minPerBar: 5 },
+  { npb: 1.5, eighth: 0.45, gap: 1.5, minPerBar: 6 },
+  { npb: 1.6, eighth: 0.5, gap: 1.5, minPerBar: 6 },
+  { npb: 1.75, eighth: 0.55, gap: 1.5, minPerBar: 7 },
+];
+
 /** §5.2 / §11 #17 constants (guesses; calibrated in B5h). */
 export const STAGE_LIMITS = {
+  /** The §3.2 table by level (shadow only). */
+  byLevel: BY_LEVEL,
+  /** Above this tempo the npb target is scaled by 180/♩ and never goes under `npbFloor` (a physical limit). */
+  npbReliefAbove: 180,
+  npbFloor: 1.25,
+  /** A beat fraction inside this band is an eighth. */
+  eighthBand: [0.35, 0.65] as readonly [number, number],
+  /** The swing ratio is asked on swing stages from this level (B3, shadow; lower bound only). */
+  swingFrom: 3,
   inScale: 0.85,
   strongCt: 0.5,
   strongCtStrict: 0.8,
@@ -111,6 +163,16 @@ export const STAGE_LIMITS = {
 } as const;
 
 type N = { beat: number; raw: number; dur: number; midi: number };
+
+/** The level's row (levels past the table use the top row). */
+export const levelRow = (level: number): LevelRow => BY_LEVEL[Math.max(0, Math.min(BY_LEVEL.length - 1, Math.round(level)))];
+/** The npb target at a tempo: the row's, eased above ♩180 by 180/♩ (never under 1.25, and never raised above the row's own). */
+export function npbTarget(level: number, bpm: number): { target: number; eased: boolean } {
+  const row = levelRow(level).npb;
+  if (!(bpm > STAGE_LIMITS.npbReliefAbove)) return { target: row, eased: false };
+  const scaled = Math.max(Math.min(row, STAGE_LIMITS.npbFloor), (row * STAGE_LIMITS.npbReliefAbove) / bpm);
+  return { target: Math.round(scaled * 100) / 100, eased: scaled < row - EPS };
+}
 
 const inWin = (wins: [number, number][], b: number): boolean => wins.some(([a, z]) => b >= a - 0.25 && b < z - 0.25 + EPS);
 
@@ -232,7 +294,12 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
   const worstChord = [...outBy].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   // continuity
   let thinBars = 0;
+  let thinShadow = 0;
   let longestGap = 0;
+  let gapShadow = 0;
+  const row = levelRow(g.level);
+  const shadowMin = Math.max(row.minPerBar, g.minPerBar);
+  const restStarts: number[] = [];
   const allBars = g.windows.reduce((s, [a, z]) => s + Math.ceil((z - a - EPS) / meter), 0);
   let restLeft = g.restBars ? Math.floor(allBars / 4) : 0;
   let prevCnt = -1;
@@ -241,21 +308,28 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     if (Math.abs(a - prevEnd0) > EPS) prevCnt = -1;
     for (let b = a; b < z - EPS; b += meter) {
       const cnt = ns.filter((n) => n.beat >= b - 0.25 && n.beat < b + meter - 0.25).length;
+      // a rest bar: fully silent, right after a phrase (a bar with notes), within the 1-in-4 allowance
+      const rest = cnt === 0 && cnt < g.minPerBar && prevCnt > 0 && restLeft > 0;
       if (cnt < g.minPerBar) {
-        // a rest bar: fully silent, right after a phrase (a bar with notes), within the 1-in-4 allowance
-        if (cnt === 0 && prevCnt > 0 && restLeft > 0) restLeft--;
+        if (rest) restLeft--;
         else thinBars++;
       }
+      if (rest) restStarts.push(b);
+      else if (cnt < shadowMin) thinShadow++;
       prevCnt = cnt;
     }
     prevEnd0 = z;
     const inside = line.filter((n) => n.beat >= a - 0.25 && n.beat < z);
     let prevEnd = a;
+    /** A gap with the allowed rest bars inside it taken out (the shadow gap). */
+    const net = (from: number, to: number) => Math.max(0, to - from - meter * restStarts.filter((s) => s >= from - 0.25 && s + meter <= to + 0.25).length);
     for (const n of inside) {
       longestGap = Math.max(longestGap, n.beat - prevEnd);
+      gapShadow = Math.max(gapShadow, net(prevEnd, n.beat));
       prevEnd = Math.max(prevEnd, n.beat + n.dur);
     }
     longestGap = Math.max(longestGap, z - prevEnd);
+    gapShadow = Math.max(gapShadow, net(prevEnd, z));
   }
   // time feel
   const fit = tempoFit(line.map((n) => n.raw));
@@ -273,6 +347,27 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
   }
   pairs.sort((a, b) => a - b);
   const swing = pairs.length >= 3 ? pairs[Math.floor(pairs.length / 2)] : null;
+  // SHADOW (B2, B3): density, eighth share, gap and bars against the level's row; the swing ratio's lower bound
+  const winBeats = g.windows.reduce((s, [a, z]) => s + (z - a), 0) - restStarts.length * meter;
+  const npb = line.length && winBeats > EPS ? line.length / winBeats : null;
+  const eighthN = line.filter((n) => {
+    const f = n.beat - Math.floor(n.beat + 1e-9);
+    return f >= STAGE_LIMITS.eighthBand[0] - EPS && f <= STAGE_LIMITS.eighthBand[1] + EPS;
+  }).length;
+  const eighthShare = line.length >= 4 ? eighthN / line.length : null;
+  const shadow: ShadowItem[] = [];
+  // the play / rest stage (0a) has its own pattern of silence: the density measures skip it
+  if (line.length && !g.checks.includes('playRest')) {
+    if (npb !== null) {
+      const t = npbTarget(g.level, bpm);
+      shadow.push({ id: 'npb', value: Math.round(npb * 100) / 100, target: t.target, ok: npb >= t.target - EPS, ...(t.eased ? { eased: true as const } : {}) });
+    }
+    if (eighthShare !== null && row.eighth !== null) shadow.push({ id: 'eighth', value: Math.round(eighthShare * 100) / 100, target: row.eighth, ok: eighthShare >= row.eighth - EPS });
+    shadow.push({ id: 'gap', value: Math.round(gapShadow * 10) / 10, target: row.gap, ok: gapShadow <= row.gap + EPS });
+    shadow.push({ id: 'bars', value: thinShadow, target: shadowMin, ok: thinShadow === 0 });
+  }
+  // B3: swing stages from L3 that do not already check the feel (1a, 4d, 5c do, and keep their own pass rule)
+  if (line.length && g.feel === 'swing' && g.level >= STAGE_LIMITS.swingFrom && !g.checks.includes('feel') && swing !== null) shadow.push({ id: 'swing', value: Math.round(swing * 100) / 100, target: STAGE_LIMITS.swingLo, ok: swing >= STAGE_LIMITS.swingLo - EPS });
   // chorus variety
   let repeatShare: number | null = null;
   if (g.choruses >= 2) {
@@ -350,6 +445,11 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     tempoRatio: fit ? Math.round(fit.k * 1000) / 1000 : null,
     steadiness: fit ? Math.round(fit.sd * 1000) / 1000 : null,
     swing: swing === null ? null : Math.round(swing * 100) / 100,
+    npb: npb === null ? null : Math.round(npb * 100) / 100,
+    eighthShare: eighthShare === null ? null : Math.round(eighthShare * 100) / 100,
+    gapShadow: Math.round(gapShadow * 10) / 10,
+    thinShadow,
+    shadow,
     repeatShare,
     contGap: contGap === Infinity ? 99 : contGap,
     answers,
@@ -442,6 +542,85 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
     F.push({ sev: 1.2, en: `${pct(m.novelty)}% the same as a line you played before. Improvise a new one`, he: `${pct(m.novelty)}% זהה לקו שניגנתם קודם. אלתרו קו חדש`, aim: { en: `under ${pct(L.novelty)}%`, he: `מתחת ל־${pct(L.novelty)}%` } });
   return F;
 }
+
+const num = (x: number) => String(Math.round(x * 100) / 100);
+const ltr = (s: string) => `${LRI}${s}${PDI}`;
+
+/** The shadow chips' legend: they are measured and shown, and never change the result. */
+export const SHADOW_LEGEND = { en: 'Trial, not graded:', he: 'מדידת ניסיון, לא משפיעה על התוצאה:' };
+
+/**
+ * The debrief's shadow chips (B2, B3): each says what was measured against the level's target. A miss is a `trial` mark
+ * (neutral, never "not yet"); `why` is the worst miss with the fix, one line.
+ */
+export function shadowChips(m: StageMeasure, bpm: number): { id: string; en: string; he: string; ok: boolean }[] {
+  const out: { id: string; en: string; he: string; ok: boolean }[] = [];
+  for (const s of m.shadow ?? []) {
+    switch (s.id) {
+      case 'npb': out.push({ id: s.id, ok: s.ok, en: `Notes a beat ${num(s.value)} of ${num(s.target)}${s.eased ? ` at ${tempoMark(bpm, 'en')}` : ''}`, he: `צלילים בפעמה ${num(s.value)} מתוך ${num(s.target)}${s.eased ? ` ב־${tempoMark(bpm, 'he')}` : ''}` }); break;
+      case 'eighth': out.push({ id: s.id, ok: s.ok, en: `Eighths ${pct(s.value)}% of ${pct(s.target)}%`, he: `שמיניות ${pct(s.value)}% מתוך ${pct(s.target)}%` }); break;
+      case 'gap': out.push({ id: s.id, ok: s.ok, en: `Longest gap ${num(s.value)} beats, up to ${num(s.target)}`, he: `הפסקה ארוכה ${num(s.value)} פעמות, עד ${num(s.target)}` }); break;
+      case 'bars': out.push({ id: s.id, ok: s.ok, en: s.ok ? `Every bar ${s.target}+ notes` : `Thin bars ${s.value} (under ${s.target} notes)`, he: s.ok ? `בכל תיבה ${s.target}+ צלילים` : `תיבות דלילות ${s.value} (פחות מ־${s.target} צלילים)` }); break;
+      case 'swing': out.push({ id: s.id, ok: s.ok, en: `Swing ${num(s.value)} : 1, aim ${num(s.target)}+`, he: `סווינג ${ltr(`${num(s.value)} : 1`)}, יעד ${ltr(`${num(s.target)}+`)}` }); break;
+    }
+  }
+  return out;
+}
+
+/** How to fix each, one imperative (the why line's second half). */
+const FIX: Record<ShadowItem['id'], { en: string; he: string }> = {
+  npb: { en: 'Fill more beats with eighths', he: 'מלאו יותר פעמות בשמיניות' },
+  eighth: { en: 'Add eighth-note runs between the beats', he: 'הוסיפו ריצות שמיניות בין הפעמות' },
+  gap: { en: 'Keep the line going', he: 'המשיכו את הקו' },
+  bars: { en: 'Put more notes in every bar', he: 'הכניסו יותר צלילים בכל תיבה' },
+  swing: { en: 'Play the eighths long–short', he: 'נגנו שמיניות ארוך–קצר' },
+};
+/** How far a missed item is from its target, as a share (to name the worst first). */
+const far = (s: ShadowItem) => (s.id === 'gap' ? (s.value - s.target) / Math.max(1, s.target) : s.id === 'bars' ? Math.min(1, s.value / 8) : (s.target - s.value) / Math.max(0.01, s.target));
+const worstFirst = (m: StageMeasure): ShadowItem[] => (m.shadow ?? []).filter((s) => !s.ok).sort((a, b) => far(b) - far(a));
+
+/**
+ * What the debrief shows, kept to one short paragraph (an exercise fits one screen): the two worst misses as chips with
+ * the value against the target, and the fix for the worst; or "all met" when none missed.
+ */
+export function shadowShown(m: StageMeasure, bpm: number): { chips: { id: string; en: string; he: string; ok: boolean }[]; fix: { en: string; he: string } | null; met: boolean } | null {
+  if (!m.shadow?.length) return null;
+  const bad = worstFirst(m);
+  if (!bad.length) return { chips: [], fix: null, met: true };
+  const all = shadowChips(m, bpm);
+  return { chips: bad.slice(0, 2).map((s) => all.find((c) => c.id === s.id)!), fix: FIX[bad[0].id], met: false };
+}
+export const SHADOW_MET = { en: 'all met', he: 'הכול התקיים' };
+
+/** The worst shadow miss as one line (what was measured, the target, how to fix it); null when every shadow item was met. */
+export function shadowWhy(m: StageMeasure, bpm: number): { en: string; he: string } | null {
+  const s = worstFirst(m)[0];
+  if (!s) return null;
+  switch (s.id) {
+    case 'npb': {
+      const at = s.eased ? { en: ` at ${tempoMark(bpm, 'en')}`, he: ` ב־${tempoMark(bpm, 'he')}` } : { en: '', he: '' };
+      return { en: `Density: ${num(s.value)} notes a beat, aim ${num(s.target)}${at.en}. Fill more beats with eighths`, he: `צפיפות: ${num(s.value)} צלילים בפעמה, היעד ${num(s.target)}${at.he}. מלאו יותר פעמות בשמיניות` };
+    }
+    case 'eighth': return { en: `Eighths: ${pct(s.value)}% of your notes, aim ${pct(s.target)}%. Add eighth-note runs between the beats`, he: `שמיניות: ${pct(s.value)}% מהצלילים, היעד ${pct(s.target)}%. הוסיפו ריצות שמיניות בין הפעמות` };
+    case 'gap': return { en: `Longest silence ${num(s.value)} beats, aim ${num(s.target)} or less. Keep the line going`, he: `השקט הארוך ביותר ${num(s.value)} פעמות, היעד ${num(s.target)} ופחות. המשיכו את הקו` };
+    case 'bars': return { en: `${s.value} bar${s.value === 1 ? '' : 's'} under ${s.target} notes. Put more notes in every bar`, he: `${s.value} תיבות עם פחות מ־${s.target} צלילים. הכניסו יותר צלילים בכל תיבה` };
+    case 'swing': return { en: `Swing ratio ${num(s.value)} : 1, aim ${num(s.target)} : 1 or more. Play the eighths long–short`, he: `יחס הסווינג ${ltr(`${num(s.value)} : 1`)}, היעד ${ltr(`${num(s.target)} : 1`)} ומעלה. נגנו שמיניות ארוך–קצר` };
+  }
+}
+
+/** One compact record per stage take for the shadow log (device only; the 2027-01-08 review reads it). */
+export interface StageShadowRecord {
+  at: string;
+  code: string;
+  level: number;
+  bpm: number;
+  feel: StageGoal['feel'];
+  /** The take's real verdict (the shadow never moves it). */
+  verdict: string;
+  items: { id: ShadowItem['id']; v: number; t: number; ok: boolean }[];
+}
+export const stageShadowRecord = (m: StageMeasure, g: StageGoal, bpm: number, verdict: string, at: string): StageShadowRecord | null =>
+  m.shadow?.length ? { at, code: g.code, level: g.level, bpm: Math.round(bpm), feel: g.feel, verdict, items: m.shadow.map((s) => ({ id: s.id, v: s.value, t: s.target, ok: s.ok })) } : null;
 
 /** The debrief's measure chips: what was played against each target (shown on every take, clean or not). */
 /**
