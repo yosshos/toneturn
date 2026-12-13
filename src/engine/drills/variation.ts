@@ -49,15 +49,18 @@ export const LICK_STEPS: Record<Exclude<Shape, '1'>, Partial<Record<ScaleRow, Li
 let LICK_FAM: ReturnType<typeof keyLickFamily> | null = null;
 const lickLevel = (id: string): LevelDef | undefined => (LICK_FAM ??= keyLickFamily()).levels.find((l) => l.id === id);
 
-/** The lick steps that fit a plain drill (a k-sharm arpeggiated 3rds / triads / 7ths item in one hand), else []. */
+/** The lick steps that fit a plain drill (a k-sharm arpeggiated 3rds / triads / 7ths item in one hand), else [].
+ *  Either hand (2026-12-13): since the key session plays a hand-split speed stage on the owed hand (keyCoach handFirst,
+ *  usually the left), a right-hand-only lick met the right hand's item on its first visit only (always straight), so the
+ *  lick never entered; the catalogue has every lick in both hands, so the lick goes into the shape in the hand played. */
 export function lickStepsFor(d: Pick<Drill, 'spec'>): LickStep[] {
-  if (d.spec.family !== 'k-sharm' || d.spec.hands !== 'R') return [];
+  if (d.spec.family !== 'k-sharm' || (d.spec.hands !== 'R' && d.spec.hands !== 'L')) return [];
   const shape = SHAPE_OF_KIND[d.spec.kind];
   const row = ROW_OF_OPTION[(d.spec.option ?? 0) % 100];
   return (shape && row && LICK_STEPS[shape][row]) || [];
 }
 
-/** The lick drill of a step for the plain drill (same key, same scale, the right hand; `dir` up or down, `order` which
+/** The lick drill of a step for the plain drill (same key, same scale, the same hand; `dir` up or down, `order` which
  *  of lick 2's orders), with its level; undefined when the catalogue has no such item. */
 export function lickDrill(d: Pick<Drill, 'spec'>, step: LickStep, dir: 'up' | 'down', order = 0): { drill: Drill; level: LevelDef; spec: number } | undefined {
   const shape = SHAPE_OF_KIND[d.spec.kind];
@@ -65,7 +68,7 @@ export function lickDrill(d: Pick<Drill, 'spec'>, step: LickStep, dir: 'up' | 'd
   if (!shape || !level) return undefined;
   const opt = (d.spec.option ?? 0) % 100;
   const lick = step.licks[order % step.licks.length];
-  const k = level.specs.findIndex((sp) => sp.kind === `kl-${lick}-${shape}-${dir}` && ((sp.option ?? 0) % 100) === opt && sp.hands === 'R');
+  const k = level.specs.findIndex((sp) => sp.kind === `kl-${lick}-${shape}-${dir}` && ((sp.option ?? 0) % 100) === opt && sp.hands === (d.spec.hands === 'L' ? 'L' : 'R'));
   if (k < 0) return undefined;
   return { drill: generate({ ...(level.specs[k] as DrillSpec), key: d.spec.key }), level, spec: k };
 }
