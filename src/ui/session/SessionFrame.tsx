@@ -108,8 +108,12 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
             <h3>{tab === 'acc' && spark ? accTitle(spark.kind, lang) : <Iso text={f.scope[lang]} />}</h3>
             {tab === 'progress' && last && (
               <span className="sf-val" dir="ltr" data-sf-value={Math.round(last.ready * 100)}>
-                {pct(last.ready)}
-                {delta !== null && <small>+{delta}</small>}
+                <bdi dir="ltr">{pct(last.ready)}</bdi>
+                {delta !== null && (
+                  <small>
+                    <bdi dir="ltr">+{delta}</bdi>
+                  </small>
+                )}
               </span>
             )}
           </div>

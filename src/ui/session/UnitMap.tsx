@@ -2,6 +2,7 @@
 // check), today's markers (EXIT: a dot = moved, a ring = slower; ENTRY: an outline = today's plan) and the legend, which
 // always shows. The bars map reads LTR in both languages, like a score; the legend reads in the page direction; the grid
 // map (exercises × hands) follows the page. Props only.
+import { Iso } from './Lead';
 import { useRef, type CSSProperties, type ReactElement } from 'react';
 import { fillShare, type Frame, type FrameUnit, type Lang, type UnitState } from '../../engine/sessionFrame/model';
 import { tempoShare } from '../../engine/drills/itemStatus';
@@ -49,7 +50,7 @@ export function Legend({ frame, lang }: { frame: Frame; lang: Lang }) {
       </span>
       <span>
         <i className="sf-c target tick" />
-        {grid ? tgt : <bdi dir={he ? undefined : 'ltr'}>{tgt}</bdi>}
+        <Iso text={tgt} />
       </span>
       {frame.mode === 'exit' ? (
         <span>
