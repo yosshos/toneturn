@@ -5,7 +5,7 @@
 
 import { parseChart, type ChartStyle, type ParsedChart } from './charts';
 import { spansOfChart } from './ruleCards';
-import { assignScales, avoidPcs, classifyNotes, colourNotes, harmonyOf, insertSubs, keyAreas, qualityOf, rotationMetrics, spanColours, updateModeStats, type Fn, type HarmonySpan, type KeyCentre, type ModeStats, type PlayedNote, type RotationMetrics } from './rotation';
+import { assignScales, avoidPcs, classifyNotes, colourNotes, harmonyOf, insertSubs, keyAreas, subRootName, qualityOf, rotationMetrics, spanColours, updateModeStats, type Fn, type HarmonySpan, type KeyCentre, type ModeStats, type PlayedNote, type RotationMetrics } from './rotation';
 import { MODE_FAMILY, MODE_NAMES, MODE_STEPS, type ModeId } from './modes';
 import type { RatingEvent } from './rating';
 
@@ -56,9 +56,9 @@ export function scaleShort(m: ModeId, lang: 'en' | 'he'): string {
 
 /** The rotation tiers. T4: scales every 2 bars and half-whole over V7 → minor (§1 item 2); T5: a scale per chord. */
 export type RbiTier = 1 | 2 | 3 | 4 | 5;
-/** T4/T5 open only once their substitution content exists (SPEC-RBI-ROTATION §3: insertSubs has no T4/T5 subs yet), so
- *  no learner jumps to a tier that silently reuses the T3 subs. The owner is answering question 34 on the mapping. */
-export const RBI_SUBS_T45 = false;
+/** T4/T5 open now that their substitution content exists (insertSubs: the T4 related ii, ♭VI7, tritone turnaround and
+ *  minor-key subs, the T5 Coltrane cycle, under the density cap; REVIEW-IMPROV-LADDER B8, AUDIT-IMPROV-FINAL item 4). */
+export const RBI_SUBS_T45 = true;
 export const RBI_TOP: RbiTier = RBI_SUBS_T45 ? 5 : 3;
 export const RBI_TIERS: readonly RbiTier[] = ([1, 2, 3, 4, 5] as const).filter((t) => t <= RBI_TOP);
 /** The tier mapping kept for when T4/T5 open: the player's choice, else from the technique tier (≤1 → T1, 2 → T2,
@@ -68,7 +68,7 @@ export function rbiTierMapped(techTier: number | undefined, chosen?: number | nu
   const t = techTier ?? 1;
   return t <= 1 ? 1 : t === 2 ? 2 : t === 3 ? 3 : t <= 5 ? 4 : 5;
 }
-/** The rotation tier in use: the mapping, capped at the top tier whose content exists (T3 for now). */
+/** The rotation tier in use: the mapping, capped at the top tier whose content exists. */
 export function rbiTier(techTier: number | undefined, chosen?: number | null): RbiTier {
   return Math.min(rbiTierMapped(techTier, chosen), RBI_TOP) as RbiTier;
 }
@@ -175,6 +175,11 @@ export function buildRotationSheet(chart: string | ParsedChart, o: { tier: numbe
     return cur.sym;
   };
   const sharpChart = p.chords.some((c) => /^[A-G](#|♯)/.test(c.sym));
+  /** A pitch class as the chart spells it (a chord on that root), else by the chart's side (sharps or flats). */
+  const chartName = (pc: number): string => {
+    const c = p.chords.find((x) => mod(x.root) === mod(pc));
+    return (c && rootOfSym(c.sym)) || (sharpChart ? SHARP : FLAT)[mod(pc)];
+  };
   const cells: SheetCell[] = plan.map((x) => {
     const s = x.span;
     const inChorus = s.at % (bars * meter);
@@ -183,10 +188,9 @@ export function buildRotationSheet(chart: string | ParsedChart, o: { tier: numbe
     let rootName = rootOfSym(sym) ?? FLAT[mod(s.root)];
     let same: SheetCell['same'];
     if (s.sub) {
-      // the passing diminished is spelled as a raised root; the tritone sub and the backdoor's chords with flats;
-      // the rest as the chart spells (sharps in a chart written with sharps)
-      const flatSide = s.fn === 'V-sub' || s.fn === 'iv7';
-      const name = s.sub.iv.includes(9) && s.sub.iv.includes(6) ? SHARP[mod(s.sub.root)] : mod(s.sub.root) === mod(s.root) ? rootName : !flatSide && sharpChart ? SHARP[mod(s.sub.root)] : FLAT[mod(s.sub.root)];
+      // a sub's root by its letter from the chord it leads to (insertSubs' SubSpell: the passing ♯I°7 raised, the
+      // tritone sub a ♭II, the backdoor's ♭VII7), that chord spelled as the chart spells it
+      const name = mod(s.sub.root) === mod(s.root) ? rootName : subRootName(s.sub, chartName);
       sub = { sym: `${name}${subSuffix(s.sub.iv)}`, label: s.sub.label };
       if (s.fn === 'V-sub' && x.mode === 'lydian-dominant' && mod(s.sub.root - s.root) === 6) same = { rootName, mode: 'altered' };
       rootName = name;
@@ -199,7 +203,7 @@ export function buildRotationSheet(chart: string | ParsedChart, o: { tier: numbe
 /** A sub chord's suffix from its intervals. */
 function subSuffix(iv: number[]): string {
   const k = iv.join();
-  return k === '0,3,6,9' ? '°7' : k === '0,3,6,10' ? 'm7♭5' : k === '0,3,7,10' ? 'm7' : k === '0,3,7,9' ? 'm6' : k === '0,5,7,10' ? '7sus4' : '7';
+  return k === '0,3,6,9' ? '°7' : k === '0,3,6,10' ? 'm7♭5' : k === '0,3,7,10' ? 'm7' : k === '0,3,7,9' ? 'm6' : k === '0,5,7,10' ? '7sus4' : k === '0,4,7,11' ? 'maj7' : '7';
 }
 
 /** The cell sounding at a beat (null before the first beat / after the end). */

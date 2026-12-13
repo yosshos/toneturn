@@ -5,7 +5,7 @@
 // visual cue are the drill runner's — with an improvisation goal:
 //   • the lead sheet: the stage's form transposed to the key (Roman-numeral charts, Trinity's chord lists for unseen
 //     charts, a standard's changes only), repeated for the choruses, with logical half-bar substitutions from Level 5
-//     (rotation.ts insertSubs) and a scale per chord that rotates take by take (rotation.ts assignScales; never on a
+//     (rotation.ts insertSubs; solo choruses only, standards included: subsAllowed) and a scale per chord that rotates take by take (rotation.ts assignScales; never on a
 //     Barry Harris stage: Harris rejected modes, memory rbi-rotation);
 //   • the left hand's part written and graded by chord sets (drone, root, shells, rootless, Charleston, a bass line);
 //   • the right hand improvises under the stage's rule cards (analyze.improvChecks) and its measures (stageMeasure.ts);
@@ -21,7 +21,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
 import { itemIdOf } from '../drills/generate';
 import { parseChart } from '../charts';
 import { STANDARD_CHANGES } from '../standards';
-import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, insertSubs, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
+import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, insertSubs, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
 import { cardsFor, STAGES, STAGE_FAMILY, STD_TONIC, stageStepId, type ImprovStage, type StageFeel } from './stageLadder';
@@ -65,12 +65,25 @@ const QSYM: Record<string, string> = {
   '0,4,7,10,18': '7♯11', '0,4,7,10,15': '7♯9', '0,4,7,10,14,20': '9♭13', '0,4,7,10,13,20': '7♭9♭13', '0,4,7,9,14': '6/9',
 };
 /** A chord's symbol, its root spelled for the key (`home` = the major tonic; a minor key passes its relative major). */
-export function chordSym(root: number, iv: number[], home: number): string {
+export function chordSym(root: number, iv: number[], home: number, rootName?: string): string {
   const names = SHARP_HOMES.includes(mod12(home)) ? SHARPS : FLATS;
   const q = QSYM[[...iv].sort((a, b) => a - b).join(',')];
   const t = tonesOf(iv);
   const fallback = t.third === 3 ? (t.seventh === 10 ? 'm7' : 'm') : t.seventh === 10 ? '7' : t.seventh === 11 ? 'maj7' : '';
-  return names[mod12(root)] + (q ?? fallback);
+  return (rootName ?? names[mod12(root)]) + (q ?? fallback);
+}
+/** A substitution's root as the key spells it, from the chord it leads to (rotation.subRootName: D♭7 in D, never C♯7). */
+const subName = (sub: HarmonySpan['sub'], home: number): string | undefined => (sub ? subRootName(sub, (pc) => (SHARP_HOMES.includes(mod12(home)) ? SHARPS : FLATS)[mod12(pc)]) : undefined);
+
+/**
+ * May this take carry substitutions (owner 2026-12-13, AUDIT-IMPROV-FINAL items 1–3)? Only in a solo chorus, from
+ * Improvisation Level 5, on a given form, never on a Barry Harris stage (he took no modes, and the subs bring their
+ * scales). A head (a tune's melody chorus) never takes subs: the melody check reads the written changes. Every chorus of
+ * a stage is a solo chorus (a stage's standard is its changes only, no melody: stageLadder §5.7), so a standard's
+ * stage takes subs from Level 5 like any chart.
+ */
+export function subsAllowed(o: { level: number; given: boolean; harris: boolean; part: 'head' | 'solo' }): boolean {
+  return o.part === 'solo' && o.given && !o.harris && o.level >= 5;
 }
 
 // ───────────────────────────── the form ─────────────────────────────
@@ -231,10 +244,15 @@ function leftHand(st: ImprovStage, spans: Span[], meter: number): { notes: ExpNo
       case 'shell':
       case 'charleston': {
         // shells 1–3 / 1–7: the guide tone nearest the last one (voice leading by default)
-        const cands = [third, sev].filter((x): x is number => x !== undefined).map((x) => under(x, r));
-        const g = cands.sort((a, b) => Math.abs(a - prevTop) - Math.abs(b - prevTop))[0] ?? under(fifth, r);
-        prevTop = g;
-        ps = [r, g];
+        // the root may drop an octave (E1–E♭2) when that lets the guide tone stay near the last one: a high root
+        // would push both guide tones up an octave (B♭7 → E7: the D stays, over E1). Low down only the wide shell
+        // (root and 7th, a 6th or wider) stays clear; a 3rd sits over B♭1 or higher
+        const roots = r - 12 >= 28 ? [r, r - 12] : [r];
+        // (a guide tone folded under middle C may land below its root: never a shell with the root on top)
+        const opts = roots.flatMap((root) => [third, sev].filter((x): x is number => x !== undefined).map((x) => ({ root, g: under(x, root) }))).filter((o) => o.g > o.root && (o.root >= 34 || o.g - o.root >= 9));
+        const best = opts.sort((a, b) => Math.abs(a.g - prevTop) - Math.abs(b.g - prevTop) || b.root - a.root)[0] ?? { root: r, g: under(fifth, r) };
+        prevTop = best.g;
+        ps = [best.root, best.g];
         break;
       }
       case 'rootless': {
@@ -350,6 +368,14 @@ export function turnStats(tier: number, turn: number): ModeStats {
   return out;
 }
 
+/** One chorus's harmony for a take: the form's class, the functions, and the substitutions where they are allowed. */
+export function stageHarmony(st: ImprovStage, form: { spans: Span[]; meter: number }, key: number, harris: boolean): { formClass: ReturnType<typeof classifyForm>; h: HarmonySpan[] } {
+  const formClass = classifyForm(form.spans, form.meter);
+  let h: HarmonySpan[] = harmonyOf(form.spans, key, form.meter);
+  if (subsAllowed({ level: st.level, given: st.given, harris, part: 'solo' })) h = insertSubs(h, rotTierOf(st.level), key, form.meter);
+  return { formClass, h };
+}
+
 /** Build one take of a stage (spec.option = the stage index, spec.salt = the take's fresh content). */
 export function genImprovStage(s: DrillSpec): Drill {
   const i = (s.option ?? 0) % STAGES.length;
@@ -366,10 +392,8 @@ export function genImprovStage(s: DrillSpec): Drill {
   const harris = cards.includes('harris');
   // logical substitutions (given stages from Level 5, never on a Harris stage), then the scale per chord
   const tier = rotTierOf(st.level);
-  const formClass = classifyForm(form.spans, meter);
-  let h: HarmonySpan[] = harmonyOf(form.spans, key, meter);
-  if (st.given && !harris && st.level >= 5 && st.form.kind !== 'std') h = insertSubs(h, tier, key, meter);
-  const sounding = h.map((x) => ({ at: x.at, beats: x.beats, root: x.sub ? x.sub.root : x.root, iv: x.sub ? x.sub.iv : x.iv }));
+  const { formClass, h } = stageHarmony(st, form, key, harris);
+  const sounding = h.map((x) => ({ at: x.at, beats: x.beats, root: x.sub ? x.sub.root : x.root, iv: x.sub ? x.sub.iv : x.iv, name: subName(x.sub, home) }));
   const plan = assignScales(h, harris ? 0 : tier, meter, form.bars, st.choruses, turnStats(harris ? 0 : tier, turn), (turn % 997) + 1);
   // a blues form (classified from its chords, never its name): the blues scale's notes are in scale on the form's own
   // I7, IV7 and V7 (a minor blues: its i and iv), not on its ii–Vs, secondary dominants or substitutions
@@ -380,11 +404,11 @@ export function genImprovStage(s: DrillSpec): Drill {
     // a Harris stage: the chord's own tones plus the steps between them (no mode named); else the rotated scale
     const mode: ModeId = p.mode;
     const pcs = [...new Set([...cts, ...scalePcs(mode, root), ...(bluesSpan(p.span, formClass) ? bluesPcs : [])])];
-    return { at: p.span.at, beats: p.span.beats, root, pcs, cts, sym: chordSym(root, p.span.sub ? p.span.sub.iv : p.span.iv, home), mode: harris ? '' : mode };
+    return { at: p.span.at, beats: p.span.beats, root, pcs, cts, sym: chordSym(root, p.span.sub ? p.span.sub.iv : p.span.iv, home, subName(p.span.sub, home)), mode: harris ? '' : mode };
   });
   // the whole take: choruses × the form
   const all: Span[] = [];
-  for (let c = 0; c < st.choruses; c++) for (const x of sounding) all.push({ ...x, at: r6(x.at + c * chorusBeats), sym: chordSym(x.root, x.iv, home) });
+  for (let c = 0; c < st.choruses; c++) for (const { name, ...x } of sounding) all.push({ ...x, at: r6(x.at + c * chorusBeats), sym: chordSym(x.root, x.iv, home, name) });
   const beats = chorusBeats * st.choruses;
   // the chart: one entry per bar (a sustained chord's name again in its next bars)
   const chart: string[] = [];

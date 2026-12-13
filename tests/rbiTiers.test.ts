@@ -15,13 +15,19 @@ describe('scale rotation tiers 1–5', () => {
     expect(rbiTierMapped(8, 7)).toBe(5); // an unknown stored value falls back to the technique tier
   });
 
-  it('review: T4/T5 stay gated until their substitution content exists — the tier in use caps at T3, no silent jump', () => {
-    expect(RBI_SUBS_T45).toBe(false);
-    expect([0, 1, 2, 3, 4, 5, 6, 8].map((t) => rbiTier(t))).toEqual([1, 1, 2, 3, 3, 3, 3, 3]);
-    expect(rbiTier(1, 5)).toBe(3);
-    expect(rbiTier(8, 4)).toBe(3);
+  it('B8: T4/T5 open now that their substitution content exists (AUDIT-IMPROV-FINAL item 4) — the tier in use is the mapping', () => {
+    expect(RBI_SUBS_T45).toBe(true);
+    expect([0, 1, 2, 3, 4, 5, 6, 8].map((t) => rbiTier(t))).toEqual([1, 1, 2, 3, 4, 4, 5, 5]);
+    expect(rbiTier(1, 5)).toBe(5);
+    expect(rbiTier(8, 4)).toBe(4);
     expect(rbiTier(5, 1)).toBe(1);
-    expect(RBI_TIERS).toEqual([1, 2, 3]);
+    expect(RBI_TIERS).toEqual([1, 2, 3, 4, 5]);
+  });
+  it('B8: the studio sheet at T4 and T5 carries the tier\'s own subs', () => {
+    const t4 = buildRotationSheet('Dm7b5 | G7 | Cm6 | Cm6', { tier: 4, seed: 1, choruses: 1 })!;
+    expect(t4.cells.some((c) => c.sub?.sym === 'A♭7')).toBe(true);
+    const t5 = buildRotationSheet('Dm7 | G7 | Cmaj7 | Cmaj7', { tier: 5, seed: 1, choruses: 1 })!;
+    expect(t5.cells.filter((c) => c.sub).map((c) => c.sub!.sym)).toEqual(['E♭7', 'A♭maj7', 'B7', 'Emaj7', 'G7']);
   });
 
   it('the picker and the props use the tier list (not a hard-coded 1 | 2 | 3)', () => {
