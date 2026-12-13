@@ -42,12 +42,14 @@ export function clearRoundIntent(): void {
   }
 }
 
-// The Reading promotion round under way (§4.2): set when its four excerpts open, read back on the Skill map after the run
+// The Sight-reading / By ear promotion round under way (SPEC-SIGHT-READING-LADDER §3.4): set when its takes open, read back on the Skill map after the run
 // (the reading row's own round state then says Promoted or Not this time). sessionStorage: a reload keeps it.
 
 export interface ReadRound {
   course: string;
   tier: number;
+  /** Sight-reading or By ear (absent on a round stored before: Sight-reading). */
+  area?: 'reading' | 'byear';
 }
 
 const READ_KEY = 'toneturn.readRound';
@@ -64,6 +66,15 @@ export function peekReadRound(course: string): ReadRound | null {
   try {
     const r = JSON.parse(sessionStorage.getItem(READ_KEY) ?? 'null') as ReadRound | null;
     return r && r.course === course ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The round under way, any course (its area: where the run returns to). */
+export function peekAnyReadRound(): ReadRound | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(READ_KEY) ?? 'null') as ReadRound | null;
   } catch {
     return null;
   }

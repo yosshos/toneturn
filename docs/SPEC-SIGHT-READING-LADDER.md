@@ -464,14 +464,15 @@ Until R4 lands, L6–L8 passages omit pedal marks, clef changes, 8va and tempo w
   - The key gate is `keyGatedReady` with K_R, K_E and K_T.
   - Record ids are unchanged (`read:` / `ear:` + level id). Stored ones stay sticky.
   - `READING_PASS` now gates only the key-free secondary pool (a piece's first read, library excerpts). Those records add breadth at their R tier but cover no key.
-- **Promotion round: interim.** It reads 4 stage-c measuring takes in one sitting, ≥ 3 clean, each in the step's key set for the tier (`roundKeyOk`). The one PROGRESS-MODEL round screen (2–3 sampled keys) is still to build.
+- **Promotion round: built (2026-12-13).** The interim rule (4 stage-c measuring takes in one sitting, ≥ 3 clean) is removed. `practice/freshRound.ts`: the round samples `roundKeyCount` keys of the level's set (K_R; By ear K_E, harmony after it), the covered keys stalest first (`keyState.roundKeys`); one fresh stage-c take per key, salted `rd<tier>-…` so the take log marks it; the frozen rule decides each take (clean at ≥ 95 % of the target); 2 keys need both clean, 3 need 2. A round left before its last key is no try. The Skill map shows a short brief (keys, ♩ with count-in / click / moving cue, what passes, about how long) and after it one diagnostic line (each key's tempo against the target, the next step, when the check returns). Courses without key sets sample the round step's own keys.
 - **Excerpt step: wired.**
   - It is wired into salted reading takes (`reading/itemPassage.ts`) and keeps the item's id, start tempo and target.
   - The stage is the longest that fits the item's own passage length.
   - A one-hand item reads its hand's part of the excerpt.
   - Sources seen are kept per salt (`storage/readingSeen.ts`).
 - **Listen:** Listen, Show me and Listen first are off on sight-reading items.
-- **Still to build:** item = level stage × key (stages a / b / c as separate items) and R3 onward.
+- **Item = stage × key: built (2026-12-13)** for `k-read`. Stage c keeps every stored id (`family:kind:key:hands:op…`); stages a / b add `:sta` / `:stb` (`DrillSpec.stage`). a = untimed (`rubatoOnly`, target = start), b = on the click from 60 % to 75 % of the stage-c target, both at the level's short length; c = the exam length, capped at 8 bars until the paged staff (R4), paged above 4 bars. Gating as §4 (`reading/stages.ts`), plus: a key whose stage-c item already has takes stays at c (old records). Only stage c counts. By key's fresh slot and By topic / list runs serve the current stage; the round always serves c. `control` reading and `k-first` clef reading stay single-stage (L0 practice).
+- **Still to build:** R3 onward; the look timer per stage.
 
 ## 12. Open questions for the owner (each with my default)
 

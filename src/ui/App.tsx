@@ -4,12 +4,14 @@ import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayAssigned } from './TodayCards';
 import { TodayRefreshCard } from './RepShelf';
-import { readingRoundDrills } from '../engine/progressView';
+import { freshRoundDrills } from '../engine/progressView';
+import type { FreshRoundArea } from '../engine/practice/freshRound';
+import type { KeyRef } from '../engine/practice/keySets';
 import type { GapTarget } from '../engine/practice/keyGaps';
 import { setGapOpener } from './gapOpen';
 import { drillMinorOf } from '../engine/drills/ladder';
 import { pieceInstOfCourse } from '../engine/registry';
-import { setReadRound } from './repRound';
+import { peekAnyReadRound, setReadRound } from './repRound';
 import { GrooveEchoModes } from './lazyScreens';
 import { qualityOf } from '../audio/quality';
 import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts';
@@ -3334,15 +3336,14 @@ export function App() {
     beginRun({ origin: 'drills', label: 'technique', drillFrom: 'depth', chartQueue: levelDrills(lv, drillSettingsOf(settings).keyOrder) });
     go('drills');
   };
-  /** §4.2 the Reading promotion round (its gate page is on the Skill map): four unseen excerpts at the tier, at sight,
-   *  each titled as a round take; none to read = nothing opens. */
-  const openReadingRound = (course: CourseId, tier: number) => {
+  /** SPEC-SIGHT-READING-LADDER §3.4 the Sight-reading / By ear promotion round (its brief is on the Skill map): one fresh
+   *  stage-c passage (call) in each sampled key, at the target with count-in and click, each titled as the round;
+   *  nothing to play = nothing opens. */
+  const openReadingRound = (course: CourseId, area: FreshRoundArea, tier: number, keys: readonly KeyRef[]) => {
     if (!settings || !progress) return;
-    const q = readingRoundDrills(course, progress.drillItems ?? {}, tier, drillSettingsOf(settings).keyOrder, localDay(new Date()));
-    if (!q.length) return;
-    setReadRound({ course, tier });
-    const n = q.length;
-    const queue = q.map((d, i) => ({ ...d, title: { en: `Round · Level ${tier} · ${i + 1} of ${n}`, he: `סבב · רמה ${tier} · ${i + 1} מתוך ${n}` } }));
+    const queue = freshRoundDrills(course, area, tier, keys, localDay(new Date()));
+    if (!queue.length) return;
+    setReadRound({ course, tier, area });
     beginRun({ origin: 'drills', label: 'technique', drillFrom: 'readround', chartQueue: queue });
     go('drills');
   };
@@ -3399,13 +3400,12 @@ export function App() {
       }
     }
     if (from === 'readround') {
-      // SPEC-REPERTOIRE-READING §4.2 the Reading promotion round: its takes were fresh first-contact attempts (the day's
-      // first four at the tier form the round, promotion.ts readingTries); the row is written, then the Skill map's
-      // Sight-reading row says Promoted / Not this time from its own round state
+      // SPEC-SIGHT-READING-LADDER §3.4 the promotion round: its takes are salted round takes (practice/freshRound.ts); the
+      // row is written, then the Skill map's row says what the round measured against the target, and what next
       const done = run ? writeRunRow(run, takes, clean) : null;
       if (done) void done.then(setProgress);
       setBadgeHold(true);
-      return openSkillArea('reading');
+      return openSkillArea(peekAnyReadRound()?.area ?? 'reading');
     }
     if (from === 'repertoire') {
       // A repertoire item practiced as drills: one result for the item (score = clean takes / takes), with the course;
@@ -6307,7 +6307,7 @@ export function App() {
             const { run, step } = detach();
             drillQueueDone(run, step, takes, clean);
           }}
-          atTarget={drillFrom.current === 'check'}
+          atTarget={drillFrom.current === 'check' || drillFrom.current === 'readround'}
           startTest={drillFrom.current === 'test'}
           onTestDone={() => {
             // TV §4.2 step 5: the test's row is written by onTestEnd (its unmount); practice takes after it (none here:

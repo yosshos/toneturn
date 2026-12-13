@@ -28,10 +28,13 @@ import type { ModeStats } from '../engine/rotation';
 import { EAR_AXIS_SKILLS } from '../engine/axes';
 import { BAR_DRAW_MAX } from '../engine/progressModel';
 import { lw, type Lang } from '../engine/levelLabel';
-import { readingRoundDrills, type AreaRow, type CourseViewModel } from '../engine/progressView';
+import { freshRoundDrills, type AreaRow, type CourseViewModel } from '../engine/progressView';
+import type { FreshRoundArea } from '../engine/practice/freshRound';
+import type { KeyRef } from '../engine/practice/keySets';
+import type { Drill } from '../engine/drills/types';
+import { RoundBrief, RoundResultLine } from './FreshRound';
 import { localDay } from '../storage/progress';
 import { clearReadRound, peekReadRound } from './repRound';
-import { levelWord } from './RepShelf';
 import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
@@ -74,8 +77,9 @@ export function SkillMap({
   rotationStats?: ModeStats;
   /** SPEC-LICKS-IN-IMPROV §4: "vocabulary in use", in the improvisation area. */
   vocabUse?: { learned: number; inLanguage: number; share: number } | null;
-  /** SPEC-REPERTOIRE-READING §4.2: the Reading promotion round's four excerpts (after its gate page here). */
-  onReadingRound?: (course: CourseId, tier: number) => void;
+  /** SPEC-SIGHT-READING-LADDER §3.4: the Sight-reading / By ear promotion round — one fresh take in each sampled key
+   *  (after its brief here). */
+  onReadingRound?: (course: CourseId, area: FreshRoundArea, tier: number, keys: readonly KeyRef[]) => void;
   /** Owner 2026-12-12: a tap on a named next-level gap opens that drill step in that key (the app's drill-run path). */
   onOpenGap?: (t: GapTarget) => void;
 }) {
@@ -97,15 +101,24 @@ export function SkillMap({
   const barred = areas.some((a) => a.levelBar);
   const starts = useMemo(() => (barred ? sessionStartsOf(view, items, progressStores().pieces ?? []) : []), [barred, view, items]);
   const steps = useMemo(() => (barred ? stepsOf(view, starts) : null), [barred, view, starts]);
-  // §4.2 the Reading promotion round: offered while the row waits for it (not in a retry wait) and four unseen excerpts
-  // exist at the tier; the gate page, then the run; back here the row's round state is the result line
-  const readRow = areas.find((a) => a.area === 'reading');
-  const readTier = readRow?.round?.kind === 'fresh-items' && !readRow.round.retryIn ? readRow.round.tier : null;
+  // SPEC-SIGHT-READING-LADDER §3.4 the Sight-reading / By ear promotion round: offered while the row waits for it (not in a
+  // retry wait) with its sampled keys; the brief, then the run; back here the row's last round is the result line
   const today = localDay(new Date());
-  const canRead = useMemo(() => onReadingRound != null && readTier !== null && readingRoundDrills(course, items, readTier, DEFAULT_DRILL_SETTINGS.keyOrder, today).length > 0, [onReadingRound, readTier, course, items, today]);
-  const [gate, setGate] = useState<number | null>(null);
+  const roundOf = (a: AreaRow) => ((a.area === 'reading' || a.area === 'byear') && a.round?.kind === 'fresh-items' && !a.round.retryIn && a.round.keys?.length ? { area: a.area as FreshRoundArea, tier: a.round.tier, keys: a.round.keys } : null);
+  const roundDrills = useMemo(() => {
+    const m = new Map<string, Drill[]>();
+    if (onReadingRound)
+      for (const a of areas) {
+        const r = roundOf(a);
+        if (r) m.set(a.area, freshRoundDrills(course, r.area, r.tier, r.keys, today));
+      }
+    return m;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onReadingRound, areas, course, today]);
+  const [gate, setGate] = useState<{ area: FreshRoundArea; tier: number; keys: KeyRef[] } | null>(null);
   const [readAsked] = useState(() => peekReadRound(course));
-  const readResult = !readAsked || !readRow ? null : readRow.level !== null && readRow.level >= readAsked.tier ? 'pass' : readRow.round?.retryIn ? 'fail' : null;
+  const askedRow = readAsked ? areas.find((a) => a.area === (readAsked.area ?? 'reading')) : undefined;
+  const readResult = !readAsked || !askedRow ? null : askedRow.level !== null && askedRow.level >= readAsked.tier ? 'pass' : askedRow.roundLast && askedRow.roundLast.t === readAsked.tier && !askedRow.roundLast.pass ? 'fail' : null;
   useEffect(() => {
     if (readResult) clearReadRound();
   }, [readResult]);
@@ -132,22 +145,8 @@ export function SkillMap({
     course === 'ear' ? () => onPractice((EAR_AXIS_SKILLS[a.area]?.[0] ?? 'intervals') as SkillId) : course !== 'voice' ? () => (location.hash = '/drills') : onPracticeVocal ? () => onPracticeVocal(a.area) : null;
   if (gate !== null)
     return (
-      <div className="skillmap k-skills" data-skillmap-course={course} data-read-gate={gate}>
-        <Card title={he ? 'סבב עלייה' : 'Promotion round'} caption={levelWord(gate, lang)} className="rs-gate">
-          <ul>
-            <li>{he ? '4 קטעים חדשים, ברצף.' : '4 new excerpts in a row.'}</li>
-            <li>{he ? 'כל קטע פעם אחת, בלי האזנה קודם.' : 'Each once, no listening first.'}</li>
-            <li>{he ? '3 נקיים מעבירים. כ־5 דקות.' : '3 clean pass. About 5 min.'}</li>
-          </ul>
-          <div className="rs-gate-act">
-            <Button size="lg" variant="primary" block onClick={() => (setGate(null), onReadingRound?.(course, gate))} data-read-gate-start="1">
-              {he ? 'להתחיל' : 'Start'}
-            </Button>
-            <Button size="md" variant="ghost" block onClick={() => setGate(null)} data-read-gate-skip="1">
-              {he ? 'לא עכשיו' : 'Not now'}
-            </Button>
-          </div>
-        </Card>
+      <div className="skillmap k-skills" data-skillmap-course={course} data-read-gate={gate.tier}>
+        <RoundBrief area={gate.area} tier={gate.tier} keys={gate.keys} drills={roundDrills.get(gate.area) ?? []} lang={lang} onStart={() => (setGate(null), onReadingRound?.(course, gate.area, gate.tier, gate.keys))} onSkip={() => setGate(null)} />
       </div>
     );
   return (
@@ -185,18 +184,8 @@ export function SkillMap({
               </summary>
               <div className="sm-more">
                 <p className="sm-def">{axisDef(course, a.area, lang)}</p>
-                {a.area === 'reading' && readResult && readAsked && (
-                  <p className="sm-def pc-rep" data-read-result={readResult}>
-                    {readResult === 'pass'
-                      ? he
-                        ? `עליתם ל${levelWord(readAsked.tier, lang)}`
-                        : `Promoted to ${levelWord(readAsked.tier, lang)}`
-                      : he
-                        ? `לא הפעם — אפשר לנסות שוב אחרי עוד ${(a.round?.retryIn ?? 3) === 1 ? 'סשן תרגול אחד' : `${a.round?.retryIn ?? 3} סשני תרגול`}`
-                        : `Not this time — try again after ${a.round?.retryIn ?? 3} more practice ${(a.round?.retryIn ?? 3) === 1 ? 'session' : 'sessions'}`}
-                  </p>
-                )}
-                {a.round && a.level !== null && !(a.area === 'reading' && readResult) && (
+                {a === askedRow && readResult && readAsked && <RoundResultLine last={a.roundLast} tier={readAsked.tier} promoted={readResult === 'pass'} retryIn={a.round?.retryIn ?? null} lang={lang} />}
+                {a.round && a.level !== null && !(a === askedRow && readResult) && (
                   <p className="sm-def" data-section-round={a.area}>
                     {roundWords(a.round, a.round.tier, lang)}
                   </p>
@@ -216,9 +205,9 @@ export function SkillMap({
                     {toLevelHint(a, lang)}
                   </p>
                 )}
-                {a.area === 'reading' && canRead && readTier !== null && (
-                  <Button size="md" variant="primary" onClick={() => setGate(readTier)} data-read-round-go={readTier}>
-                    {he ? 'לקרוא את הסבב' : 'Take the round'}
+                {roundOf(a) && (roundDrills.get(a.area)?.length ?? 0) > 0 && (
+                  <Button size="md" variant="primary" onClick={() => setGate(roundOf(a))} data-read-round-go={a.round?.tier}>
+                    {he ? 'לבדיקת הרמה' : 'Take the check'}
                   </Button>
                 )}
                 {a.area === 'improv' && <WeakestScale stats={rotationStats} lang={lang} />}
@@ -417,7 +406,7 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
   // SPEC-AREA-MEASURE §2.4: never "failed", never a count of days; the check comes back after more practice sessions
   if (r?.retryIn) return he ? 'לא הפעם. ממשיכים להתאמן והבדיקה תחזור.' : 'Not this time. Keep practising and the check comes back.';
   if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: 3 תרגילים שעברתם, בלי חימום, באימון הבא.` : `Level ${tier} ready · a 2-minute check confirms it: 3 passed exercises, cold, next session.`;
-  if (kind === 'fresh-items') return he ? `מוכנים לרמה ${tier}: קראו 4 קטעים חדשים ברצף, 3 נקיים מעבירים.` : `Ready for Level ${tier}: read 4 new excerpts in one session; 3 clean pass.`;
+  if (kind === 'fresh-items') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: קטע חדש אחד בכל אחד מ־2–3 סולמות, בטמפו היעד.` : `Level ${tier} ready · a 2-minute check confirms it: one new passage in each of 2–3 keys, at the target tempo.`;
   return he ? `מוכנים לרמה ${tier}: נגנו יצירה שלמדתם פעם אחת מההתחלה עד הסוף, בלי חימום.` : `Ready for Level ${tier}: play one learned piece once, start to finish, cold.`;
 }
 

@@ -24,13 +24,14 @@ import { contentTier } from '../contentTier';
 import { familyById } from '../drills/plan';
 import { itemPass } from '../drills/ladder';
 import { TRANSPOSE_STEPS, TRANSPOSE_TEMPO, type LevelDef, type SpecTemplate } from '../drills/generate';
-import type { FamilyId, ItemState } from '../drills/types';
+import type { DrillSpec, FamilyId, ItemState } from '../drills/types';
 import { PHRASE_EAR_STEPS } from '../drills/keyIndex';
 import { STEP_SUB, type PianoSubId } from '../subAreas';
 import { stepsOfSub } from '../subAreaLevels';
 import { gateOf, type SubGates } from './subGate';
 import { keySet } from './keySets';
 import { READ_FAMILIES } from '../drills/channel';
+import { stagedSpec } from '../reading/stages';
 
 export type FreshKind = 'reading' | 'playback' | 'transpose';
 /** §3.5: under this many minutes there is no fresh slot (By topic and the workout carry them). */
@@ -225,7 +226,9 @@ export function readingPick(o: FreshOpts): FreshPick | null {
     if (!sp) continue;
     // a minor session reads in the minor (the generators that have it; the clef-reading pieces stay in the position)
     const minorOk = o.minor && (sp.family === 'k-read' || sp.family === 'control');
-    return { kind: 'reading', level: oneSpecLevel(lv, o.root, sp, T('Read in the key', 'קריאה בסולם'), minorOk ? { minor: true } : {}), stepId: id, sub: 'reading', lvl: contentTier(id) ?? top, ...(lower ? { lower: true as const } : {}), ...(extra ? { extra: true as const } : {}) };
+    // SPEC-SIGHT-READING-LADDER §4 / §8: the learner's current stage of the step in K (a, b, then c; reading/stages.ts)
+    const st = stagedSpec({ ...sp, key: mod12(o.root), ...(minorOk ? { minor: true } : {}) } as DrillSpec, o.items).stage;
+    return { kind: 'reading', level: oneSpecLevel(lv, o.root, sp, T('Read in the key', 'קריאה בסולם'), { ...(minorOk ? { minor: true } : {}), ...(st ? { stage: st } : {}) }), stepId: id, sub: 'reading', lvl: contentTier(id) ?? top, ...(lower ? { lower: true as const } : {}), ...(extra ? { extra: true as const } : {}) };
   }
   return null;
 }
