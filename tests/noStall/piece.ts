@@ -52,6 +52,7 @@ import type { LibraryItem } from '../../src/engine/library/schema';
 import { libraryTarget } from '../../src/engine/piece/libraryTarget';
 import type { Piece } from '../../src/engine/piece/score';
 import { initPlan, nextTask, recordRep, recordSpotFree, repClean, startDay, type PlanState, type RepResult, type Task } from '../../src/engine/piece/coach';
+import { flowTask, initFlow, recordPre } from '../../src/engine/piece/stages';
 import { adoptBalanced, balancedFirst, balancedGate, canonMigrate, isBalanced, pieceDecision, pieceOwnTask } from '../../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps, WHOLE, type BpsConfig, type BpsGate, type BpsTake, type RunLadder } from '../../src/engine/piece/bps';
 import { gateLine } from '../../src/ui/Pieces';
@@ -83,6 +84,12 @@ interface Ctx {
   sessBest: number;
   sessTakes: number;
   session: number;
+}
+
+/** The tempo (♩) the expert plays an untimed pass at, as the wait mode would measure it (Pieces.tsx onPre → recordPre's `bpm`):
+ *  the tempo it plays cleanly, 5 % over the target. */
+function freeBpm(c: Ctx): number {
+  return Math.round(1.05 * c.target);
 }
 
 /** The learner's take: per-bar wrong notes. */
@@ -187,6 +194,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
   let plan = adoptBalanced(initPlan(piece, { target }, dayStr(0)), piece, `piece:${id}`);
   const floorMax = Math.max(...(plan.barFloor ?? [30]));
   const c: Ctx = { piece, target, notes, beats, hard, rng, profile, ceiling: Math.max(Math.round(0.85 * target), floorMax + 3), prevBest: 0, sessBest: 0, sessTakes: 0, session: 0 };
+  let flow = initFlow(piece, plan, 'strict', true);
   const V: Violation[] = [];
   const out: RunOut = { violations: V, sessions: 0, reachedAt: null, takes: 0, topRun: 0, opened: 0, units: plan.bps?.units.length ?? 0, earned: 0, carried: 0, needChecks: 0, chalClean: 0, chalMissed: 0, noChal: [], chalSessions: 0, copyTakes: 0, copyOpens: 0, ladderHolds: 0, rescues: { visit: 0, run: 0, left: 0 } };
   const bad = (inv: string, take: number, msg: string) => {
@@ -267,6 +275,24 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     const rescuesOf = new Map<string, number>();
     while (secs < budget) {
       if (!isBalanced(plan)) break;
+      // I25: the expert takes the app's own route (Pieces.tsx onPre / piece/take.ts): new material is played untimed first
+      // (stages.ts flowTask: probe, hands, rubato) and the clean pass's measured tempo seeds the timed start (recordPre →
+      // freeFrom → freeStartBpm), so a short piece is not held a session by a start the app would never have used. The other
+      // profiles keep their path (their sweeps were tuned without these passes).
+      const fp = profile === 'expert' ? flowTask(plan, flow, piece) : null;
+      if (fp && fp.pre && fp.task && fp.task.spot !== 'free' && !fp.memory) {
+        const pt = fp.task;
+        let beatsP = 0;
+        for (let b = pt.from; b <= pt.to; b++) beatsP += beats[b];
+        const durP = (beatsP * 60) / 45 + 8;
+        clock += durP * 1000;
+        secs += durP;
+        totalSecs += durP;
+        const rp = recordPre(plan, flow, pt.chunk, fp.pre, { acc: 1, stopped: false, bpm: freeBpm(c) });
+        plan = rp.plan;
+        flow = rp.flow;
+        continue;
+      }
       const g0 = balancedGate(plan)!;
       // I14 (SPEC-PRACTICE-LOOP P6): the branch that decided the take is the first of §1.4's that applies — read here from
       // the stored state with the sweep's own predicates, never from the engine's label alone
@@ -814,7 +840,6 @@ SUITES.push(() =>
   // (≤ 80 s at the target in the library) the opening and some 6–8 whole runs fit in 25 minutes; up to 64 bars it takes
   // two sessions; longer pieces (the L6–L8 suites, 108–150 bars, 1½–3½ minutes a run) are bounded by run time, not by a
   // gate: reached within 5 sessions. Every invariant of the sweep holds for the expert too.
-  const I25_KNOWN_GAP = new Set(['bach-little-prelude-bwv927']);
 
   it('I25: an expert reaches the target in one session on a piece of ≤ 32 bars, two up to 64, five beyond, and nothing holds them back', () => {
     const rows: string[] = [];
@@ -825,11 +850,7 @@ SUITES.push(() =>
       const bars = p.bars.length;
       const bound = bars <= 32 ? 1 : bars <= 64 ? 2 : 5;
       rows.push(`${item.id} (${bars} bars): session ${r.reachedAt}, minute ${r.reachedMin ?? '-'}, bound ${bound}`);
-      // KNOWN GAP 2026-12-13 (owner OK, separate task): the sim expert skips the untimed pass that seeds the timed start in
-      // the app (freeStartBpm), so ~41 short pieces reach in session 2. Allowed only for the listed ids, one session late;
-      // remove the list when the expert follows the app's real path (WIP patch saved for that task).
-      const known = I25_KNOWN_GAP.has(item.id) && r.reachedAt !== null && r.reachedAt <= bound + 1;
-      if (!known && (r.reachedAt === null || r.reachedAt > bound)) bad.push(`${item.id}: ${bars} bars reached in session ${r.reachedAt} (bound ${bound})`);
+      if (r.reachedAt === null || r.reachedAt > bound) bad.push(`${item.id}: ${bars} bars reached in session ${r.reachedAt} (bound ${bound})`);
       for (const v of r.violations) bad.push(`${item.id}: ${v.inv} ${v.msg}`);
     }
     if (PRINT) console.log(`I25 expert: ${rows.join(' · ')}`);
