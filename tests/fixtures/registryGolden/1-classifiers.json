@@ -2907,6 +2907,25 @@
    "itemIdVerified": true,
    "itemIdVerifiedPlain": true
   },
+  "k-istage": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
   "k-keylick": {
    "courseOfFamily": "keys",
    "itemCourse": "keys",
@@ -4597,6 +4616,7 @@
   "k-tex": "instrument/piano-tech@0.7 + chords/voicing@0.3",
   "k-comp": "instrument/piano-tech@0.7 + timing/backbeat@0.3",
   "k-impro": "instrument/piano-tech@0.6 + improv/play@0.4",
+  "k-istage": "instrument/piano-tech@0.6 + improv/play@0.4",
   "k-read": "instrument/piano-tech@0.6 + sight/read@0.4",
   "k-pop": "instrument/piano-tech@0.7 + cadences/progression@0.3",
   "k-brazil": "instrument/piano-tech@0.8 + timing/subdivide@0.25",
