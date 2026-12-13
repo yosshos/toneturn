@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תוכנית הרפרטואר לפסנתר</title>
+<meta name="claude:search" content="A live plan of the piano repertoire: for each level and each key, how many pieces exist at each of five difficulty steps, and which are planned. A grid per level with filled, planned and étude cells, progress toward three steps per key, and the list of proposed pieces. Updates as the plan grows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#15161c);--card:light-dark(#ffffff,#1f2029);--ink:light-dark(#1b1c22,#ecebe6);--mut:light-dark(#62646e,#a3a4ad);--line:light-dark(#e2ddd2,#33343f);--now:light-dark(#2f5d50,#6fbfa6);--plan:light-dark(#c5641c,#f0a060);--et:light-dark(#6b4fa8,#b9a2ec);--ok:light-dark(#2f5d50,#6fbfa6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 8px;font-weight:700}
+.sub{color:var(--mut);margin:0 0 20px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:stretch;margin-bottom:20px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.big b{display:block;font-size:56px;line-height:1;color:var(--now)}
+.big span{color:var(--mut)}
+.bars{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.br{display:grid;grid-template-columns:64px minmax(0,1fr) 72px;gap:10px;align-items:center;font-size:14px;padding:3px 0;cursor:pointer;background:none;border:0;color:inherit;width:100%;text-align:start;font-family:inherit}
+.br:focus-visible{outline:2px solid var(--plan);border-radius:4px}
+.track{height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin:6px 0 18px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:18px;height:18px;border-radius:4px;display:inline-block}
+.s-now{background:var(--now)}.s-plan{background:var(--plan)}.s-et{background:var(--et)}.s-none{border:1px dashed var(--mut)}
+.status{font-size:14px;color:var(--mut);margin-bottom:6px}
+section.lv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;scroll-margin-top:16px}
+section.lv h2{font-size:22px;margin:0 0 2px}
+.lvsub{color:var(--mut);font-size:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.key{border:1px solid var(--line);border-radius:10px;padding:8px}
+.key.done{border-color:var(--ok)}
+.kh{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:6px}
+.kh b{font-size:18px}
+.kh small{color:var(--mut)}
+.key.done .kh small{color:var(--ok);font-weight:500}
+.cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.c{height:30px;border-radius:5px;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1;color:#fff;font-weight:500}
+.c.now{background:var(--now);border:0}.c.plan{background:var(--plan);border:0}.c.et{background:var(--et);border:0}
+.c em{font-style:normal;color:var(--mut);font-weight:400}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;font-size:10px;color:var(--mut);text-align:center;margin-top:2px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--mut);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--mut);font-weight:500}
+.scroll{overflow-x:auto}
+.tabs{display:flex;gap:6px;margin:0 0 14px}
+.tabs button{font:inherit;font-size:15px;padding:10px 16px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--plan);outline-offset:2px}
+.kt{border-collapse:separate;border-spacing:3px;width:100%;min-width:560px}
+.kt th{font-size:13px;color:var(--mut);font-weight:500;text-align:center;padding:4px}
+.kt th.k{position:sticky;inset-inline-start:0;z-index:1;background:var(--card);text-align:start;color:var(--ink);font-size:16px;font-weight:700}
+.kt td{height:38px;border-radius:6px;text-align:center;font-size:13px;font-weight:500;border:0;padding:0}
+.f3{background:var(--now);color:#fff}.f3p{background:var(--plan);color:#fff}.f2{background:light-dark(#f3d9c4,#5a3a24);color:var(--ink)}.f1{background:light-dark(#f8e9dc,#3e2b20);color:var(--ink)}.f0{border:1.5px dashed var(--plan)!important;color:var(--plan)}.tot{font-weight:700;font-size:14px;color:#fff;min-width:56px}
+.na{color:var(--mut);background:light-dark(#efebe3,#24252e)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>תוכנית הרפרטואר לפסנתר</h1>
+<p class="sub">היעד: בכל רמה, לכל סולם, יצירות בלפחות 3 מדרגות קושי שונות. הדף מתעדכן כשנוספות הצעות.</p>
+<div class="status" id="status">טוען נתונים…</div>
+<div class="hero">
+  <div class="big"><b id="pct">–</b><span id="pctTxt">מהסלוטים מלאים</span></div>
+  <div class="bars" id="bars"></div>
+</div>
+<div class="legend">
+  <span><i class="sw s-now"></i>קיים באפליקציה</span>
+  <span><i class="sw s-plan"></i>יצירה מתוכננת</span>
+  <span><i class="sw s-et"></i>אטיוד מתוכנן (רק כשאין יצירה בסולם)</span>
+  <span><i class="sw s-none"></i>ריק</span>
+  <span>מספר בתא = כמה יצירות במדרגה; מדרגה 1 קלה, 5 קשה</span>
+  <span><em style="font-style:normal;color:var(--mut)">?3</em> = יצירות חוקיות ברמה משוערת, עוד לא מאומתת (לא נספרות במילוי)</span>
+</div>
+<div class="tabs" role="tablist"><button role="tab" id="t-lv" aria-selected="true">לפי רמה</button><button role="tab" id="t-key" aria-selected="false">לפי סולם</button></div>
+<div id="levels"></div>
+<div id="keys" hidden><section class="lv"><h2>כל הסולמות, כל הרמות</h2><p class="lvsub">בכל תא: בכמה מדרגות קושי יש יצירה (היעד 3). סך הכל (עמודה): אחוז המילוי של הסולם. כל רמה (שורה עליונה): אחוז המילוי של הרמה מתוך הסולמות שנדרשים בה. אדום: מתחת ל־30%, כתום כהה: 30–49%, כתום: 50–69%, ירוק בהיר: 70–89%, ירוק: 90% ומעלה. ירוק = מלא בקיים, כתום = מלא עם הצעות, גוון בהיר = חסר, מקווקו = אין כלום, אפור = הסולם לא נדרש ברמה הזו.</p><div class="scroll"><table class="kt" id="kt"></table></div></section></div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NEED=3;
+const band=pc=>pc>=90?'#2f7d5b':pc>=70?'#6aa84f':pc>=50?'#d9922e':pc>=30?'#d0602a':'#b8321f';
+function stepsFilled(k){return k.steps.filter(s=>(s.now+s.plan+s.etude)>0).length}
+function render(d){
+  const lv=(d.levels||[]).map(L=>({...L,keys:L.keys.map(k=>({...k,steps:k.steps.map(s=>Array.isArray(s)?{now:s[0],plan:s[1],etude:s[2],ungraded:s[3]||0}:{ungraded:0,...s})}))}));
+  let slots=0,full=0,bars='',html='';
+  for(const L of lv){
+    let ls=0,lnow=0,lplan=0;
+    for(const k of L.keys){
+      const f=Math.min(NEED,stepsFilled(k));
+      const fn=Math.min(NEED,k.steps.filter(s=>s.now>0).length);
+      ls+=NEED;lnow+=fn;lplan+=f-fn;
+    }
+    slots+=ls;full+=lnow+lplan;
+    const pn=ls?lnow/ls*100:0,pp=ls?lplan/ls*100:0;
+    bars+=`<button class="br" data-l="${L.level}"><span>רמה ${L.level}</span><span class="track"><i style="width:${pn}%;background:var(--now)"></i><i style="width:${pp}%;background:var(--plan)"></i></span><span>${lnow+lplan}/${ls}</span></button>`;
+    const keys=L.keys.map(k=>{
+      const f=stepsFilled(k),done=f>=NEED;
+      const cells=k.steps.map(s=>{
+        if(s.now) return `<div class="c now" title="קיים">${s.now}${s.plan||s.etude?`<span>+${s.plan+s.etude}</span>`:''}</div>`;
+        if(s.plan) return `<div class="c plan" title="מתוכנן">${s.plan}${s.ungraded?`<span>?${s.ungraded}</span>`:''}</div>`;
+        if(s.etude) return `<div class="c et" title="אטיוד מתוכנן">${s.etude}</div>`;
+        return `<div class="c">${s.ungraded?`<em>?${s.ungraded}</em>`:''}</div>`;
+      }).join('');
+      return `<div class="key${done?' done':''}"><div class="kh"><b dir="ltr"><bdi>${esc(k.key)}</bdi></b><small>${done?'מלא':`${f} מתוך ${NEED} מדרגות`}</small></div><div class="cells">${cells}</div><div class="steps"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>`;
+    }).join('');
+    const props=(d.proposals||[]).filter(p=>p.level===L.level);
+    const rows=props.map(p=>`<tr><td><bdi>${esc(p.key)}</bdi></td><td>${esc(p.step)}</td><td dir="ltr"><bdi>${esc(p.piece)}</bdi></td><td>${p.kind==='etude'?'אטיוד':'יצירה'}${p.graded===false?` · רמה משוערת${p.range?`, כנראה <bdi dir="ltr">${esc(p.range)}</bdi>`:''}${p.rangeWhy?` (${esc(p.rangeWhy)})`:''}`:''}</td><td dir="ltr"><bdi>${esc(p.source)}</bdi> · <bdi>${esc(p.licence)}</bdi></td><td dir="ltr"><bdi>${esc(p.evidence)}</bdi></td></tr>`).join('');
+    const doneKeys=L.keys.filter(k=>stepsFilled(k)>=NEED).length;
+    html+=`<section class="lv" id="level-${L.level}"><h2>רמה ${L.level}</h2><p class="lvsub">${doneKeys} מתוך ${L.keys.length} סולמות מלאים · ${props.length} הצעות</p><div class="grid">${keys}</div>${props.length?`<details><summary>ההצעות לרמה ${L.level} (${props.length})</summary><div class="scroll"><table class="stack"><thead><tr><th>סולם</th><th>מדרגה</th><th>יצירה</th><th>סוג</th><th>מקור ורישיון</th><th>ראיה לרמה</th></tr></thead><tbody>${rows}</tbody></table></div></details>`:''}</section>`;
+  }
+  $('#bars').innerHTML=bars;
+  $('#levels').innerHTML=html;
+  const order=['C','G','D','A','E','B','F♯','D♭','A♭','E♭','B♭','F','a','e','b','f♯','c♯','g♯','e♭','b♭','f','c','g','d'];
+  const byKey={};for(const L of lv)for(const k of L.keys)(byKey[k.key]??={})[L.level]=k;
+  const keys=order.filter(k=>byKey[k]).concat(Object.keys(byKey).filter(k=>!order.includes(k)));
+  let tb='<thead><tr><th class="k">סולם</th><th>סך הכל</th>'+lv.map(L=>`<th>רמה ${L.level}</th>`).join('')+'</tr>';
+  {let ag=0,an=0;const cells=lv.map(L=>{let g=0;for(const k of L.keys)g+=Math.min(NEED,stepsFilled(k));const n=L.keys.length*NEED;ag+=g;an+=n;const pc=n?Math.round(g/n*100):0;return `<td class="tot" title="${g} מתוך ${n}" style="background:${band(pc)}">${pc}%</td>`}).join('');const apc=an?Math.round(ag/an*100):0;tb+=`<tr><th class="k">כל רמה</th><td class="tot" title="${ag} מתוך ${an}" style="background:${band(apc)}">${apc}%</td>${cells}</tr>`}
+  tb+='</thead><tbody>';
+  for(const key of keys){
+    let got=0,need=0;
+    let row='';
+    for(const L of lv){
+      const k=byKey[key][L.level];
+      if(!k){row+='<td class="na">–</td>';continue}
+      const f=stepsFilled(k),fn=k.steps.filter(s=>s.now>0).length;
+      got+=Math.min(f,NEED);need+=NEED;
+      const cls=fn>=NEED?'f3':f>=NEED?'f3p':f===2?'f2':f===1?'f1':'f0';
+      const ug=k.steps.reduce((a,s)=>a+(s.ungraded||0),0);
+      row+=`<td class="${cls}" title="${f} מדרגות עם יצירה${ug?`, ועוד ${ug} ברמה משוערת`:''}">${Math.min(f,NEED)}/${NEED}${ug?`<small style="display:block;font-weight:400;opacity:.8">?${ug}</small>`:''}</td>`;
+    }
+    const pc=need?Math.round(got/need*100):0;
+    tb+=`<tr><th class="k" dir="ltr"><bdi>${esc(key)}</bdi></th><td class="tot" title="${got} מתוך ${need}" style="background:${band(pc)}">${pc}%</td>${row}</tr>`;
+  }
+  $('#kt').innerHTML=tb+'</tbody>';
+  $('#pct').textContent=slots?Math.round(full/slots*100)+'%':'–';
+  $('#pctTxt').textContent=`מהסלוטים מלאים (${full} מתוך ${slots}: לכל סולם 3 מדרגות)`;
+  const t=d.updated?new Date(d.updated):null;
+  $('#status').textContent=(t&&!isNaN(t)?`עודכן ${t.toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}`:'')+(d.note?` · ${d.note}`:'');
+}
+function tab(which){const k=which==='key';$('#keys').hidden=!k;$('#levels').hidden=k;$('#t-key').setAttribute('aria-selected',k);$('#t-lv').setAttribute('aria-selected',!k);try{localStorage.setItem('tab',which)}catch(e){}}
+$('#t-lv').onclick=()=>tab('lv');$('#t-key').onclick=()=>tab('key');
+try{if(localStorage.getItem('tab')==='key')tab('key')}catch(e){}
+document.addEventListener('click',e=>{const b=e.target.closest('.br');if(b){tab('lv');document.getElementById('level-'+b.dataset.l)?.scrollIntoView({behavior:'smooth'})}});
+let last='';
+async function load(){
+  try{
+    const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw 0;
+    const txt=await r.text();
+    if(txt!==last){last=txt;render(JSON.parse(txt))}
+  }catch(e){if(!last)$('#status').textContent='הנתונים לא נטענו. נסה לרענן בעוד רגע.'}
+}
+load();setInterval(load,60000);
+}
+</script>
+</body>
+</html>
