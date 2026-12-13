@@ -315,30 +315,53 @@ export function handSplitSpeed(l: LevelDef): boolean {
   const hs = (l.specs as { hands?: string }[]).map((x) => x.hands);
   return hs.includes('R') && hs.includes('L');
 }
-/** The spec a hand-split stage plays now: the hand with fewer takes on its item in this key (a tie: see below), never
- *  one already done this session (`done`: item ids). Any other stage: `spec`. */
+/** The hand of a stage's spec (a spec without one plays both). */
+const handOfSpec = (l: LevelDef, k: number): string => (l.specs[k] as { hands?: string }).hands ?? 'RL';
+/**
+ * The spec a hand-split stage plays now: the hand with fewer takes in this key (all its items together; a tie: see below),
+ * and in it the first item not done this session (`spec` itself when it is that hand's) — never one already done. A stage
+ * with several items per hand (up and down, two forms: the vocabulary, the arpeggios) serves each hand, not the first
+ * hand's items one after another. Any other stage: `spec`.
+ */
 export function handFirst(l: LevelDef, spec: number, items: Record<string, ItemState>, done: readonly string[] = []): number {
   if (!handSplitSpeed(l)) return spec;
   const n = (k: number) => {
     const st = items[stageDrill(l, k).itemId];
     return st?.takeLog?.length ?? st?.takes ?? 0;
   };
-  const hands = (l.specs as { hands?: string }[]).map((x) => x.hands);
-  const open = [hands.indexOf('L'), hands.indexOf('R')].filter((k) => !done.includes(stageDrill(l, k).itemId));
+  const idx = l.specs.map((_, k) => k);
+  const takesOf = (h: string) => idx.filter((k) => handOfSpec(l, k) === h).reduce((a, k) => a + n(k), 0);
+  const openOf = (h: string) => idx.filter((k) => handOfSpec(l, k) === h && !done.includes(stageDrill(l, k).itemId));
+  const open = ['L', 'R'].filter((h) => openOf(h).length);
   if (!open.length) return spec;
-  // a tie: the ladder's own order (the right hand first) while the stage is new — each hand has had at most its one
-  // coordination take (B-3 / B-4) — and the left hand after that (the hand usually owed)
-  const kl = hands.indexOf('L');
-  const first = open.includes(kl) && open.every((k) => n(k) > 1) ? kl : open.includes(spec) ? spec : open[0];
-  return open.reduce((a, k) => (n(k) < n(a) ? k : a), first);
+  // a tie: the ladder's own order (the right hand first) while a speed stage is new — each hand has had at most its one
+  // coordination take (B-3 / B-4) — and the left hand after that (the hand usually owed); a rotating run stage has no
+  // coordination takes before it (its first visit is short, the first hand gets one take more): the left hand leads
+  const mine = handOfSpec(l, spec);
+  const first = open.includes('L') && (open.every((h) => takesOf(h) > 1) || l.stage!.code === 'run') ? 'L' : open.includes(mine) ? mine : open[0];
+  const hand = open.reduce((a, h) => (takesOf(h) < takesOf(a) ? h : a), first);
+  const of = openOf(hand);
+  return of.includes(spec) ? spec : of[0];
 }
-/** After one hand of a hand-split stage passed or met its limit: the other hand's spec when it is still open this session
- *  (not done, not marked with the stage), else null. */
+/** After one hand's item of a hand-split stage passed or met its limit: the other hand's next open item (the same hand's
+ *  next one only when the other has none), when it is still open this session (not done, not marked with the stage), else null. */
 function splitNext(l: LevelDef, from: number, items: Record<string, ItemState>, done: readonly string[]): number | null {
   if (!handSplitSpeed(l)) return null;
   const code = l.stage!.code;
-  const k = l.specs.map((_, i) => i).find((i) => i !== from && !done.includes(stageDrill(l, i).itemId) && !(items[stageDrill(l, i).itemId]?.stages ?? []).includes(code));
-  return k ?? null;
+  const open = l.specs.map((_, i) => i).filter((i) => i !== from && !done.includes(stageDrill(l, i).itemId) && !(items[stageDrill(l, i).itemId]?.stages ?? []).includes(code));
+  const h = handOfSpec(l, from);
+  return open.find((i) => handOfSpec(l, i) !== h) ?? open[0] ?? null;
+}
+/**
+ * The next item of a rotating stage (`dflt`: the ladder's own next, the one after `from` among the open `cands`). In a stage
+ * with each hand's items (hand-split) the other hand's next open item goes first, so a visit that ends early has served each
+ * hand, not the first hand's up and down forms and nothing else (owner 2026-12-13: the left hand practised alone).
+ */
+function nextItem(l: LevelDef, from: number, cands: readonly number[], dflt: number): number {
+  if (!handSplitSpeed(l) || cands.length < 2) return dflt;
+  const h = handOfSpec(l, from);
+  const other = cands.filter((k) => k !== from && handOfSpec(l, k) !== h && (handOfSpec(l, k) === 'R' || handOfSpec(l, k) === 'L'));
+  return other.length ? (other.find((k) => k > from) ?? other[0]) : dflt;
 }
 const visitSteps = (fam: FamilyDef, v: number): number[] => fam.levels.map((l, i) => (l.stage?.visit === v ? i : -1)).filter((i) => i >= 0);
 const visits = (fam: FamilyDef): number => Math.max(...fam.levels.map((l) => l.stage?.visit ?? 0)) + 1;
@@ -1083,7 +1106,10 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
   const played = ks.lastBy[capKeyOf(stageDrill(fam.levels[step], spec), inf(fam.levels[step]))] || L.nps;
   // (left in triplets: their ♩ in eighths falls between marks — the mark under it is already the step back)
   const eq = ((handNps ?? Math.min(L.nps, played)) * 60) / per;
-  const nps = ((L.per === 3 ? snapDown(eq + 0.5) : gridBelow(snapNear(eq))) * per) / 60;
+  // (a return never starts above the take it left: the eighths mark that a triplet take rounds to — 103.5 → 104 — can be
+  // over it, then the mark under)
+  const mk = L.per === 3 ? snapDown(eq + 0.5) : gridBelow(snapNear(eq));
+  const nps = ((mk * per) / 60 > (handNps ?? Math.min(L.nps, played)) + 1e-6 ? (gridBelow(mk) * per) / 60 : (mk * per) / 60);
   enter(fam, c, step, items, spec, { nps, per, known: true });
   ks.free = false;
   // (its first step goes up in the same note value: a triplet step there cost the mark the return took, and a 3-take
@@ -1612,7 +1638,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         nextStage();
       } else {
         const from = c.spec;
-        switchSpec(fam, c, rest.find((k) => k > c.spec) ?? rest[0], items);
+        switchSpec(fam, c, nextItem(level, from, rest, rest.find((k) => k > c.spec) ?? rest[0]), items);
         dir = [...tgt, ...itemSwitch(level, from, c.spec)];
         tempo = true;
       }
@@ -1692,7 +1718,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       const rest = level.specs.map((_, k) => k).filter((k) => !ks.itemDone.includes(stageDrill(level, k).itemId));
       if (rest.length) {
         const from = c.spec;
-        switchSpec(fam, c, rest[0], items);
+        switchSpec(fam, c, nextItem(level, from, rest, rest[0]), items);
         dir = itemSwitch(level, from, c.spec);
         tempo = true;
         ks.limited = ks.limited.filter((x) => x !== baseId(level));
@@ -2130,7 +2156,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           const from = c.spec;
           ks.meet++;
           ks.itemPulse[d.itemId] = here;
-          switchSpec(fam, c, (c.spec + 1) % level.specs.length, items);
+          const unmet = level.specs.map((_, k) => k).filter((k) => k !== from && !ks.itemPulse[stageDrill(level, k).itemId] && !ks.itemDone.includes(stageDrill(level, k).itemId));
+          switchSpec(fam, c, nextItem(level, from, unmet, (c.spec + 1) % level.specs.length), items);
           dir = itemSwitch(level, from, c.spec);
           tempo = true;
         } else if ((here.bpm >= targetBpm || at >= ks.target - 1e-6) && !rotating && stretchFrom('reach')) {
@@ -2154,7 +2181,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
             setPulse(fam, c, nps, nextPer);
             ks.itemPulse[d.itemId] = { nps: ks.nps, per: ks.per, bpm: ks.bpm };
             const rest = level.specs.map((_, k) => k).filter((k) => !ks.itemDone.includes(stageDrill(level, k).itemId));
-            const nk = rest.find((k) => k > c.spec) ?? rest[0];
+            const nk = nextItem(level, from, rest, rest.find((k) => k > c.spec) ?? rest[0]);
             if (nk !== c.spec) switchSpec(fam, c, nk, items);
             // the raise is this item's (heard next round); the next item plays at its own tempo
             dir = c.spec !== from ? itemSwitch(level, from, c.spec) : ['faster'];
