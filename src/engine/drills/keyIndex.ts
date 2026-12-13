@@ -653,6 +653,18 @@ function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[]
   return STAGE_KEY_RUNGS.on ? [...area, ...licks, ...sub, ...stages] : [...area, ...licks, ...sub];
 }
 
+/** A rung's takes in this key by hand (the By key map's R / L / Both columns): the hands its items offer, 0 when unplayed. */
+export function rungHandTakes(l: LevelDef, items: Record<string, ItemState>): Map<string, number> {
+  const out = new Map<string, number>();
+  for (let k = 0; k < l.specs.length; k++)
+    for (const d of specDrills(l, k, 'fifths-up')) {
+      const h = (d.spec as { hands?: string }).hands;
+      const hand = h === 'R' || h === 'L' ? h : 'RL';
+      out.set(hand, (out.get(hand) ?? 0) + (items[d.itemId]?.takes ?? 0));
+    }
+  return out;
+}
+
 /**
  * How much a rung of the key needs work: s 0 never played in this key, 1 played below its target, 2 at its target;
  * share = the slowest item's best clean tempo over its target; last = when it was last played.
@@ -1252,7 +1264,9 @@ export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, ti
 }
 
 /** A gated rung of the key with its group (B3: its sub-area on the piano, its block elsewhere). */
-export type KeyPick = { i: number; rung: LadderRung; lvl: LevelDef; sub: string };
+/** `base`: the rung the need ranking alone would have picked, when the owed-hand tie-break swapped another equally needy one
+ *  in — the key round (stages.ts) orders and slots the sub-area by it, so the round's promise never moves. */
+export type KeyPick = { i: number; rung: LadderRung; lvl: LevelDef; sub: string; base?: { rung: LadderRung; lvl: LevelDef } };
 
 /**
  * The key ladder's picks (keyLadder's rungs before they are laid out): the warm-up scale and the chosen rungs, in
@@ -1311,18 +1325,45 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   for (const x of ranked) if (!spine(x.rung)) bySub.set(x.sub, [...(bySub.get(x.sub) ?? []), x]);
   const picked: typeof ranked = ranked.filter((x) => spine(x.rung));
   const second: typeof ranked = [];
+  // Owner rule (hand-split-axis, 2026-12-13 G-flat session): a sub-area serves each hand, the left hand alone too. Among
+  // candidates equally in need (the same state, focus, pool and week standing) the one that serves the sub-area's owed
+  // hand goes first — the hand (R / L / both) the sub-area's rungs offer with the fewest takes in this key (a tie: the
+  // left hand, then the right). One shared selector, never per sub-area (the arpeggios, sight-reading, vocabulary, …).
+  const handTakes = new Map<string, Map<string, number>>();
+  for (const x of all) {
+    const m = handTakes.get(x.sub) ?? handTakes.set(x.sub, new Map()).get(x.sub)!;
+    for (const [h, n] of rungHandTakes(x.lvl, items)) m.set(h, (m.get(h) ?? 0) + n);
+  }
+  const handDebt = (b: { lvl: LevelDef; sub: string }): number => {
+    const m = handTakes.get(b.sub);
+    const hs = [...rungHandTakes(b.lvl, items).keys()];
+    return m && hs.length ? Math.min(...hs.map((h) => (m.get(h) ?? 0))) : 0;
+  };
+  // (a tie in the sense of `ranked`'s own keys — state, focus, pool, week standing, share of target, last played — so the
+  // candidate swapped in has the need the coach and the key round already read for the sub-area: the round's promise, which
+  // sub-areas a session serves, never moves; this only chooses among rungs equally in need)
+  const needKey = (b: (typeof ranked)[number]) => [b.sc.s, tierRank(b.rung), poolRank(b.rung), b.wk, b.sc.share];
+  const sameFirst = (p: (typeof ranked)[number], q: (typeof ranked)[number]) => needKey(p).reduce((d, v, i) => d || v - needKey(q)[i], 0) || p.sc.last.localeCompare(q.sc.last);
+  const swapped = new Map<(typeof ranked)[number], (typeof ranked)[number]>();
   for (const xs of bySub.values()) {
     const pool = xs.map((x, k) => ({ x, k }));
-    pool.sort((p, q) => urgent(p.x) - urgent(q.x) || (urgent(p.x) === 0 ? owes(p.x) - owes(q.x) : 0) || p.k - q.k);
+    const ahead = (p: { x: (typeof ranked)[number]; k: number }, q: typeof p) => urgent(p.x) - urgent(q.x) || (urgent(p.x) === 0 ? owes(p.x) - owes(q.x) : 0) || sameFirst(p.x, q.x);
+    const base = [...pool].sort((p, q) => ahead(p, q) || p.k - q.k)[0];
+    pool.sort((p, q) => ahead(p, q) || handDebt(p.x) - handDebt(q.x) || p.k - q.k);
     picked.push(pool[0].x);
+    if (pool[0].x !== base.x) swapped.set(pool[0].x, base.x);
     if (pool[1]) second.push(pool[1].x);
   }
-  const strip = ({ i, rung, lvl, sub }: KeyPick): KeyPick => ({ i, rung, lvl, sub });
+  // (a swapped-in candidate keeps the place, the standing and the need of the one it replaces)
+  const strip = (x: (typeof ranked)[number]): KeyPick => {
+    const b = swapped.get(x);
+    return b ? { i: b.i, rung: x.rung, lvl: x.lvl, sub: x.sub, base: { rung: b.rung, lvl: b.lvl } } : { i: x.i, rung: x.rung, lvl: x.lvl, sub: x.sub };
+  };
   // the neediest sub-areas first when the caller cuts (`rungs`), then back in teaching order; §3 enforced across the
   // sub-areas too: a candidate whose sub-area owes more week visits than days are left goes before the rest (late in the
   // week a short rung takes the slot over a rung already visited twice — no open rung unvisited all week)
-  const byNeed = picked.map((x) => ({ x, r: ranked.indexOf(x), u: urgent(x) })).sort((a, b) => a.u - b.u || a.r - b.r).map((y) => y.x);
-  const chosenR = byNeed.slice(0, opts.rungs ?? 99).sort((a, b) => a.i - b.i).map(strip);
+  const byNeed = picked.map((x) => ({ x, r: ranked.indexOf(swapped.get(x) ?? x), u: urgent(swapped.get(x) ?? x) })).sort((a, b) => a.u - b.u || a.r - b.r).map((y) => y.x);
+  const chosenR = byNeed.slice(0, opts.rungs ?? 99).sort((a, b) => (swapped.get(a) ?? a).i - (swapped.get(b) ?? b).i).map(strip);
   // B3: each sub-area's next candidate, for a session longer than one visit per sub-area (SPEC-KEY-SESSION-2 B1)
   const more = opts.rungs !== undefined ? [] : second.sort((a, b) => a.i - b.i).map(strip);
   return { warm, chosenR, all: [...all].sort((a, b) => a.i - b.i).map(strip), more };

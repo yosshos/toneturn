@@ -616,10 +616,10 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   // harmonised rung, the sub-area this round still owes that was played longest ago in this key (never played = oldest);
   // ties in the rotation's old day order (C / D / E by the day number, then K, then the rest in teaching order), so the
   // stamps are the round's own takes now. The rest follow the other harmonised rungs.
-  const lastIn = (x: (typeof others)[number]) => Math.max(-Infinity, ...itemIdsOf(x.lvl).map((id) => (items[id]?.last ? Date.parse(items[id].last!) : -Infinity)));
+  const lastIn = (x: (typeof others)[number]) => Math.max(-Infinity, ...itemIdsOf((x.base ?? x).lvl).map((id) => (items[id]?.last ? Date.parse(items[id].last!) : -Infinity)));
   const d0 = dayIndex(now) % ROT_DAY.length;
   const rotOrder = [...ROT_DAY.map((_, k) => ROT_DAY[(d0 + k) % ROT_DAY.length]), 'K'];
-  const rotRank = (x: (typeof others)[number]) => (rotOrder.includes(x.rung.block) ? rotOrder.indexOf(x.rung.block) : rotOrder.length);
+  const rotRank = (x: (typeof others)[number]) => (rotOrder.includes((x.base ?? x).rung.block) ? rotOrder.indexOf((x.base ?? x).rung.block) : rotOrder.length);
   const owed = others.filter((x) => round.due.includes(x.sub));
   const slot = [...owed].sort((x, y) => lastIn(x) - lastIn(y) || rotRank(x) - rotRank(y))[0];
   const pushOther = (x: (typeof others)[number]) => levels.push(runLevel(x.lvl, visit++, t, SHARE.other, minor, x.sub));

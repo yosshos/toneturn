@@ -188,6 +188,26 @@ function stalestSpec(lv: LevelDef, root: number, minor: boolean, items: Record<s
   return best;
 }
 const levelOf = (stepId: string): LevelDef | undefined => familyById(stepId.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === stepId);
+/** The hand a spec plays (a spec without a single hand plays both). */
+const handOfSp = (sp: SpecTemplate): string => (sp.hands === 'R' || sp.hands === 'L' ? sp.hands : 'RL');
+/** A spec's takes in this key and mode (its items by id prefix, as stalestSpec reads them). */
+function takesOfSpec(sp: SpecTemplate, root: number, minor: boolean, items: Record<string, ItemState>): number {
+  const id = [sp.family, sp.kind, String(mod12(root)), sp.hands].join(':');
+  let n = items[id]?.takes ?? 0;
+  for (const st of Object.values(items)) if (st && st.itemId.startsWith(id + ':') && minorOfId(st.itemId) === minor) n += st.takes ?? 0;
+  return n;
+}
+/**
+ * The hand the specs owe (owner rule hand-split-axis: each hand is served, the left hand alone too): the hand they offer
+ * with the fewest takes in this key (a tie: the left hand, then the right, then both); null when they offer one hand only.
+ */
+export function owedHand(specs: readonly SpecTemplate[], root: number, minor: boolean, items: Record<string, ItemState>): string | null {
+  const taken = new Map<string, number>();
+  for (const sp of specs) taken.set(handOfSp(sp), (taken.get(handOfSp(sp)) ?? 0) + takesOfSpec(sp, root, minor, items));
+  if (taken.size < 2) return null;
+  const order = ['L', 'R', 'RL'];
+  return [...taken.keys()].sort((a, b) => taken.get(a)! - taken.get(b)! || order.indexOf(a) - order.indexOf(b))[0];
+}
 /** The step of a list played longest ago (any key). */
 const stalestStep = (ids: readonly string[], items: Record<string, ItemState>): string | undefined =>
   ids.map((id) => ({ id, t: Math.max(-Infinity, ...stepItems(id, items).map(lastOf)) })).sort((a, b) => a.t - b.t || ids.indexOf(a.id) - ids.indexOf(b.id))[0]?.id;
@@ -220,9 +240,15 @@ export function readingPick(o: FreshOpts): FreshPick | null {
   for (let top = L; top >= 0; top--) {
     const at = topSteps(steps, top);
     if (!at.length) continue;
-    const id = stalestStep(at, o.items)!;
+    // the owed hand first (each hand of the reading steps is served, not the right hand of every new step first), then the
+    // step and the spec played longest ago
+    const readOf = (sid: string) => (levelOf(sid)?.specs ?? []).filter(READ_OK);
+    const owed = owedHand(at.flatMap(readOf), o.root, o.minor, o.items);
+    const owing = owed ? at.filter((sid) => readOf(sid).some((x) => handOfSp(x) === owed)) : [];
+    const id = stalestStep(owing.length ? owing : at, o.items)!;
     const lv = levelOf(id)!;
-    const sp = stalestSpec(lv, o.root, o.minor, o.items, lv.specs.filter(READ_OK));
+    const ofHand = owed ? readOf(id).filter((x) => handOfSp(x) === owed) : [];
+    const sp = stalestSpec(lv, o.root, o.minor, o.items, ofHand.length ? ofHand : readOf(id));
     if (!sp) continue;
     // a minor session reads in the minor (the generators that have it; the clef-reading pieces stay in the position)
     const minorOk = o.minor && (sp.family === 'k-read' || sp.family === 'control');
