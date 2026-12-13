@@ -410,6 +410,12 @@ interface BpsSession {
    *  from it (one tempo step up, never over the target) and never fall under it without a stated reason (a miss there
    *  clears it — the miss line says why). */
   ownAt?: Record<string, number>;
+  /** Owner 2026-12-13 ("a lower ask after a challenge"): per passage (`from-to` → ♩) the tempo of its last clean timed take
+   *  this session that a clean CHALLENGE played (a missed challenge clears nothing; a missed ordinary take over any of its
+   *  bars clears it). The F2 check cap never asks a passage under it (cleanOver). Only challenges note it: an ordinary clean
+   *  take is asked inside the cap already, and holding every clean take's tempo as a floor lifted the cold estimates — and
+   *  so the learner rate — of a slow learner (pieceBalanceSim "no false fast") */
+  cleanAt?: Record<string, number>;
 }
 /** One block's run ladder this session (BpsSession.ladder). */
 export interface RunLadder {
@@ -1578,7 +1584,14 @@ export class Bps {
     // (a ceiling on the climb, never a step down: a visit holding on "almost" keeps its ask until the HOLDS_BACK-th in a
     // row — the one hold rule; the run's tempo dipping on that "almost" must not pull the passage under it)
     const held = (v.holds ?? 0) > 0 && (v.holds ?? 0) < FRUSTRATION.list.holdsBack && v.missBpm !== undefined ? v.missBpm : 0;
-    if (chk !== null) bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm, Math.max(chk, held)));
+    // (owner 2026-12-13, "a lower ask after a challenge"; sweep I9: a clean challenge at ♩80 on a base of ♩68, the next visit
+    // asked ♩66 — the check under both): the check holds back a passage the whole run has not proved, never one that has
+    // proved itself. The cap is the higher of the check tempo and the tempo of the passage's last clean challenge this session
+    // (`cleanAt`: never under that challenge's base either; a miss over the passage clears it). F2's purpose holds: the ask is still
+    // `min(climb ask, cap)`, so it never goes above a tempo the passage has itself just played clean (nor above the check
+    // where nothing clean stands over it), and a clean take at or over the check still ends the visit (no climb on top)
+    const proved = chk !== null ? this.cleanOver(v.from, v.to) : 0;
+    if (chk !== null) bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm, Math.max(chk, held, proved)));
     return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why };
   }
 
@@ -1663,9 +1676,39 @@ export class Bps {
     } else if (t.chal) {
       // the challenge take: a missed one costs nothing (nothing below runs)
       if (!this.recordChallenge(t, o)) return;
-    } else this.recordTake(t, o);
+      this.noteClean(t, true);
+    } else {
+      this.recordTake(t, o);
+      if (!o.clean) this.noteClean(t, false);
+    }
     this.afterTake();
     if (!t.chal && !t.own) this.maybeChallenge(t, o);
+  }
+  /** BpsSession.cleanAt: a clean challenge's tempo is its passage's last clean tempo (`clean` true); a missed ordinary take
+   *  over any of its bars clears the passages it touches (`clean` false). */
+  private noteClean(t: BpsTake, clean: boolean): void {
+    if (t.bpm === null || t.zoom || t.own) return;
+    const s = this.s;
+    if (clean) {
+      s.cleanAt = { ...(s.cleanAt ?? {}), [`${t.from}-${t.to}`]: t.bpm };
+      return;
+    }
+    if (!s.cleanAt) return;
+    const rest = Object.fromEntries(Object.entries(s.cleanAt).filter(([k]) => {
+      const [a, b] = k.split('-').map(Number);
+      return b < t.from || a > t.to;
+    }));
+    if (Object.keys(rest).length) s.cleanAt = rest;
+    else delete s.cleanAt;
+  }
+  /** The last clean tempo this session of a passage covering bars from..to (0 when none). */
+  private cleanOver(from: number, to: number): number {
+    let m = 0;
+    for (const [k, v] of Object.entries(this.s.cleanAt ?? {})) {
+      const [a, b] = k.split('-').map(Number);
+      if (a <= from && b >= to) m = Math.max(m, v);
+    }
+    return m;
   }
   /** After a take's evidence: the spreads, the session's reference and each lagging bar's need; an opening. */
   private afterTake(): void {

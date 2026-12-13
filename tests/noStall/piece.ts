@@ -86,10 +86,23 @@ interface Ctx {
   session: number;
 }
 
-/** The tempo (♩) the expert plays an untimed pass at, as the wait mode would measure it (Pieces.tsx onPre → recordPre's `bpm`):
- *  the tempo it plays cleanly, 5 % over the target. */
+/** The tempo (♩) a learner plays an untimed pass at, as the wait mode would measure it (Pieces.tsx onPre → recordPre's `bpm`):
+ *  the tempo the profile plays cleanly (the same reach `play` uses for its timed takes). Expert, clean, mostly and a
+ *  returning learner's first session: 5 % over the target; ceiling: its ceiling; returning later: 90 % of its best;
+ *  beginner: its reach this session; struggling (clean at no tempo): 80 % of the target. */
 function freeBpm(c: Ctx): number {
-  return Math.round(1.05 * c.target);
+  switch (c.profile) {
+    case 'ceiling':
+      return c.ceiling;
+    case 'returning':
+      return c.session > 0 && c.prevBest > 0 ? Math.round(0.9 * c.prevBest) : Math.round(1.05 * c.target);
+    case 'beginner':
+      return Math.round(c.target * Math.min(1.05, 0.55 + 0.1 * c.session));
+    case 'struggling':
+      return Math.round(0.8 * c.target);
+    default:
+      return Math.round(1.05 * c.target);
+  }
 }
 
 /** The learner's take: per-bar wrong notes. */
@@ -275,11 +288,11 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     const rescuesOf = new Map<string, number>();
     while (secs < budget) {
       if (!isBalanced(plan)) break;
-      // I25: the expert takes the app's own route (Pieces.tsx onPre / piece/take.ts): new material is played untimed first
+      // I25: every learner takes the app's own route (Pieces.tsx onPre / piece/take.ts): new material is played untimed first
       // (stages.ts flowTask: probe, hands, rubato) and the clean pass's measured tempo seeds the timed start (recordPre →
-      // freeFrom → freeStartBpm), so a short piece is not held a session by a start the app would never have used. The other
-      // profiles keep their path (their sweeps were tuned without these passes).
-      const fp = profile === 'expert' ? flowTask(plan, flow, piece) : null;
+      // freeFrom → freeStartBpm → balancedStartAt), so a short piece is not held a session by a start the app would never
+      // have used, and a slower learner's new bars start where their free pass measured them (I12 / I9 edge cases).
+      const fp = flowTask(plan, flow, piece);
       if (fp && fp.pre && fp.task && fp.task.spot !== 'free' && !fp.memory) {
         const pt = fp.task;
         let beatsP = 0;
@@ -288,7 +301,9 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
         clock += durP * 1000;
         secs += durP;
         totalSecs += durP;
-        const rp = recordPre(plan, flow, pt.chunk, fp.pre, { acc: 1, stopped: false, bpm: freeBpm(c) });
+        // (the struggling learner breaks half of the untimed passes, as `play` does: a missed pass measures nothing)
+        const accP = profile === 'struggling' && rng() < 0.5 ? 0.7 : 1;
+        const rp = recordPre(plan, flow, pt.chunk, fp.pre, { acc: accP, stopped: false, bpm: freeBpm(c) });
         plan = rp.plan;
         flow = rp.flow;
         continue;

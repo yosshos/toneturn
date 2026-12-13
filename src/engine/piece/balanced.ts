@@ -749,7 +749,16 @@ export function balancedStartAt(s: PlanState, from: number, to: number, bpm: num
       moved = true;
     }
   }
-  return moved ? { ...s, bps: st } : s;
+  if (!moved) return s;
+  // A whole run queued when a part opened (the visit's end, §1.4 N1) was asked from the estimates as they were; the bars
+  // just seeded lower make that ask too high. Re-ask each queued timed run from the estimates now, only ever downward
+  // (a seed never raises an ask already given; a challenge keeps the base it was queued at).
+  st.sess.queue = st.sess.queue.map((q) => {
+    if (!q.zoom || q.chal || q.bpm === null || q.bpm === undefined) return q;
+    const now = eng.runBpm(q.from, q.to);
+    return now < q.bpm ? { ...q, bpm: now } : q;
+  });
+  return { ...s, bps: st };
 }
 
 /** Learner-rate events the plan holds, taken out (the caller adds them to the device's rate record). */

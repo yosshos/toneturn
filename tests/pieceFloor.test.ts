@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { parseMusicXml, type Piece } from '../src/engine/piece/score';
 import { FLOOR_NPS, musicalFloor, passageNoteValue } from '../src/engine/drills/tempoRule';
 import { floorOf, initPlan, nextTask, recordRep, retarget, withFloors, type PlanState } from '../src/engine/piece/coach';
-import { adoptBalanced, balancedTask } from '../src/engine/piece/balanced';
+import { adoptBalanced, balancedStartAt, balancedTask } from '../src/engine/piece/balanced';
+import { Bps, BPS_TUNED } from '../src/engine/piece/bps';
 import { flowTask, freeStartBpm, initFlow, meet, recordPre } from '../src/engine/piece/stages';
 import { freeTempo } from '../src/engine/piece/waitTake';
 import { derivedTarget, isDefaultTempo, libraryTarget, markTarget } from '../src/engine/piece/libraryTarget';
@@ -174,5 +175,25 @@ describe('the timed start comes from the free pass', () => {
     // and the scheduler's next take (wherever it goes) is never under its passage's floor
     const t = balancedTask(r.plan);
     expect(t.tempo).toBeGreaterThanOrEqual(floorOf(r.plan, t));
+  });
+  // sweep I12 (beginner, bach-chorale-001: the whole run was asked ♩62 against a held ♩61 after a part opened): a whole run
+  // queued when a part opens was asked from the estimates as they were; the free pass of the new bars then seeds them lower.
+  // balancedStartAt re-asks the queued run from the estimates now — only ever downward.
+  it('a whole run queued before the free pass seeded the new bars is re-asked from them, never raised', () => {
+    const s0 = adoptBalanced(plan, p, 'piece:t');
+    balancedTask(s0);
+    const asks = (plan0: PlanState, bpm: number) => {
+      const st = JSON.parse(JSON.stringify(plan0.bps)) as NonNullable<PlanState['bps']>;
+      st.sess.queue = [{ from: 0, to: 3, bpm, ctx: true, zoom: true, seg: 'U0', why: 'zoom' }];
+      return { ...plan0, bps: st };
+    };
+    const seeded = (q: PlanState) => balancedStartAt(q, 0, 3, 60).bps!.sess.queue[0].bpm;
+    const high = seeded(asks(s0, 120));
+    expect(high).toBeLessThan(120);
+    // (the ask is the run's own from the seeded bars)
+    const eng = Bps.of(balancedStartAt(asks(s0, 120), 0, 3, 60).bps!, BPS_TUNED);
+    expect(high).toBe(eng.runBpm(0, 3));
+    // a lower ask already given stays (only ever downward)
+    expect(seeded(asks(s0, 40))).toBe(40);
   });
 });
