@@ -64,3 +64,4 @@ import './skeleton.css';
 import './report.css';
 // the level-progress bars (LevelBar.tsx: Drills, the piece coach, session exit, Progress)
 import './level-bar.css';
+import './ui/session/frame.css';
