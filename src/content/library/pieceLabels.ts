@@ -159,6 +159,8 @@ const rcm = (lv: keyof typeof RCM_TO_LEVEL & string, what: string, conflict?: st
 const henle = (h: number, word: string, hn: number, slug: string, what: string): Row => ({
   kind: 'henle', ref: `Henle HN ${hn} level ${h}: ${what}`, checked: CHECKED, level: HENLE_TO_LEVEL[h], henle: h, given: `${h} ${word}`, url: henleUrl(slug, hn),
 });
+/** A row read in a later pass (its own date). */
+const again = (r: Row): Row => ({ ...r, checked: '2026-12-13' });
 const H_AMB = [349, 'Notebook-for-Anna-Magdalena-Bach'] as const;
 const H_LP = [106, 'Little-Preludes-and-Fughettas'] as const;
 const H_WTC1 = [14, 'The-Well-Tempered-Clavier-Part-I-BWV-846-869'] as const;
@@ -261,7 +263,8 @@ export const VERIFIED_LABELS: Readonly<Record<string, VerifiedLabel>> = {
   'burgmuller-100-12': hBurg(2, 'easy', '12. The Farewell'),
   'burgmuller-100-13': hBurg(2, 'easy', '13. Consolation'),
   'burgmuller-100-14': hBurg(2, 'easy', '14. Styrian Dance'),
-  'burgmuller-100-15': rcm('L4', 'Burgmüller, Ballade, op. 100, no. 15', 'Henle HN 1726 level 2 (→ 3, agrees)'),
+  // 2026-12-13: ABRSM 2025–26 lists it at Grade 4 (A7); ABRSM is preferred over RCM (header rule), so 3 → 4
+  'burgmuller-100-15': again(abrsm(4, 'A7 (Ballade, Op. 100 No. 15)', 'RCM 2022 Level 4 (→ 3); Henle HN 1726 level 2 (→ 3)')),
   'burgmuller-100-16': hBurg(1, 'easy', '16. Soft Complaint'),
   'burgmuller-100-17': hBurg(2, 'easy', '17. Chatterbox'),
   'burgmuller-100-18': hBurg(2, 'easy', '18. Anxiety'),
@@ -323,7 +326,14 @@ export const VERIFIED_LABELS: Readonly<Record<string, VerifiedLabel>> = {
   'joplin-entertainer': henle(4, 'medium', 1727, 'The-Entertainer', 'Joplin, The Entertainer'),
   'grieg-54-3': henle(6, 'medium', 681, 'Lyric-Pieces-Volume-V-op.-54', 'Grieg, March of the Dwarfs op. 54,3'),
   'scriabin-2-1': henle(4, 'medium', 1594, 'Etude-c-sharp-minor-op.-2-no.-1', 'Scriabin, Etude c-sharp minor op. 2 no. 1'),
-  'bartok-romanian-dance-2': henle(2, 'easy', 1402, 'Romanian-Folk-Dances', 'Bartók, Sash Dance BB 68,2'),
+  'bartok-romanian-dance-2': henle(2, 'easy', 1402, 'Romanian-Folk-Dances', 'Bartók, Sash Dance BB 68,2'),
+  // Research pass 2026-12-13 (REPERTOIRE-GAPS-2026-12-13 §1): ABRSM 2025–26 rows for library pieces that were hints,
+  // read off the same specification (ABRSM_URL), each row matched to the library record's own work and number
+  'beyer-101-39': again({ ...abrsm(0, 'B1 (Melody in G, No. 39 from École préliminaire, Op. 101)'), ref: 'ABRSM Piano 2025 & 2026 Initial Grade B1 (Melody in G, No. 39 from École préliminaire, Op. 101)', given: 'Initial Grade B1' }),
+  'kohler-190-27': again(abrsm(1, 'A2 (Melody in F, Op. 190 No. 27)', 'RCM 2022 Level 2 (→ 1, agrees)')),
+  'gurlitt-117-15': again(abrsm(1, 'A7 (The Chase/The Hunt, No. 15 from First Lessons, Op. 117)')),
+  'schumann-68-08': again(abrsm(3, 'A14 (Wilder Reiter, No. 8 from Album für die Jugend, Op. 68)', 'RCM 2022 Level 4 (→ 3, agrees)')),
+  'heller-47-15': again(abrsm(5, 'B8 (Study in E minor, Op. 47 No. 15)')),
 };
 
 /** A library item's label: the checked one when it exists, else the record's hint level. */

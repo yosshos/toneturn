@@ -2,13 +2,16 @@
 // next pieces from the library. Nothing here is a new picker: the candidates are the library's own records, ranked first
 // by the Repertoire ladder's shelf (engine/repLadder.ts shelfOf — the pieces that fill the learner's next level, already
 // ranked there), then by what the learned piece trained (shared technique tags), the style focus's weight
-// (styleFocus.ts styleWeight: focus weighs, never locks), the canon's essential mark and the library's own order.
+// (styleFocus.ts styleWeight: focus weighs, never locks), the next step up in difficulty (owner 2026-12-13: the piece a
+// little harder than the one just learned, engine/library/levelStep.ts), the canon's essential mark and the library's
+// own order.
 // Level fit: at the learner's level or one step up (the learned piece's level, or the ladder's when higher); widened by a
 // step on each side only when fewer than 2 fit. A learned piece, the piece itself and its excerpt/full twin are never
 // offered. Pure.
 
 import type { LibraryItem, TechniqueTag } from '../library/schema';
 import type { StyleId } from '../styles';
+import { difficultyOf } from '../library/levelStep';
 
 /** Why a pick fits, as data (the screen words it): the technique the learned piece trained that it builds on, whether it
  *  is a step up, and the ladder conditions it fills (repLadder Fill ids). */
@@ -27,7 +30,7 @@ export interface NextPick {
 
 export interface WhatNextIn {
   /** The learned piece (a library record; null for an upload). */
-  just: Pick<LibraryItem, 'id' | 'level' | 'technique' | 'type' | 'composerKey'> | null;
+  just: Pick<LibraryItem, 'id' | 'level' | 'technique' | 'type' | 'composerKey'> & Partial<Pick<LibraryItem, 'instrument'>> | null;
   /** The upload's credited level, or the ladder's level (Repertoire area), when known. */
   level: number | null;
   /** The library on the piece's instrument. */
@@ -49,6 +52,10 @@ export function whatNextPieces(o: WhatNextIn): NextPick[] {
   const shelf = new Map((o.shelf ?? []).map((x, i) => [x.id, { i, fills: [...x.fills] }]));
   const trained = new Set(o.just?.technique ?? []);
   const kind = o.just?.type ?? 'piece';
+  // owner 2026-12-13: the next step up — a quarter of a level above the learned piece's place (an upload: the bottom of
+  // its level); a pick a full level away from that gets nothing from this part
+  const from = o.just?.instrument ? difficultyOf({ id: o.just.id, level: o.just.level, instrument: o.just.instrument }) : base;
+  const stepUp = (x: LibraryItem) => 8 * Math.max(0, 1 - Math.abs(difficultyOf(x) - from - 0.25));
   const pool = o.library.filter((x) => x.id !== o.just?.id && !o.learned.has(x.id) && (x.type === kind || shelf.has(x.id)));
   const pick = (lo: number, hi: number): NextPick[] => {
     const fit = pool.filter((x) => x.level >= base + lo && x.level <= base + hi);
@@ -57,7 +64,7 @@ export function whatNextPieces(o: WhatNextIn): NextPick[] {
       const sh = shelf.get(x.id);
       const w = o.weight ? o.weight(x.style) : 1;
       // the ladder's shelf first (its own order), then what this piece trained, then focus, the canon, the level nearest
-      const score = (sh ? 100 - sh.i : 0) + 4 * Math.min(3, shared.length) + 6 * w + (x.essential ? 2 : 0) - Math.abs(x.level - base - 0.5);
+      const score = (sh ? 100 - sh.i : 0) + 4 * Math.min(3, shared.length) + 6 * w + stepUp(x) + (x.essential ? 2 : 0) - Math.abs(x.level - base - 0.5);
       return { x, shared, sh, score };
     });
     scored.sort((a, b) => b.score - a.score || a.x.level - b.x.level || (a.x.id < b.x.id ? -1 : 1));

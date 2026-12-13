@@ -7,6 +7,7 @@ import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { MAIN_STYLES, STYLE_COURSES } from '../src/engine/styles';
 import { focusFromPicks, togglePick } from '../src/engine/styleFocus';
 import { browseLibrary, nearestLevel } from '../src/engine/library/browse';
+import { posInLevel } from '../src/engine/library/levelStep';
 import { libraryTarget, markTarget } from '../src/engine/piece/libraryTarget';
 
 const base = (): LibraryMeta => ({ ...LIBRARY_META[0], id: 'test-piece' });
@@ -134,7 +135,7 @@ describe('classical in the style focus (no locks)', () => {
 });
 
 describe('the library browser (pure)', () => {
-  it('filters by level, composer, type and technique, searches, and puts essentials first', () => {
+  it('filters by level, composer, type and technique, searches, and orders each level easiest first', () => {
     const all = browseLibrary(LIBRARY, {}, 'en');
     expect(all.length).toBe(LIBRARY.length);
     expect(browseLibrary(LIBRARY, { level: 1 }, 'en').every((x) => x.level === 1)).toBe(true);
@@ -147,9 +148,11 @@ describe('the library browser (pure)', () => {
     expect(browseLibrary(LIBRARY, { q: 'invention' }, 'en').map((x) => x.id).sort()).toEqual(inventions);
     expect(browseLibrary(LIBRARY, { q: 'BWV 846' }, 'en').map((x) => x.id)).toEqual(['wtc1-prelude-c']);
     expect(browseLibrary(LIBRARY, { q: 'אינוונציה' }, 'he').length).toBe(inventions.length);
-    // within a level, the essential pieces come first
-    const l1 = browseLibrary(LIBRARY, { level: 1 }, 'en');
-    expect(l1[0].essential).toBe(true);
+    // owner 2026-12-13: within a level, easiest first (the step never falls along the list)
+    for (let lv = 0; lv <= 8; lv++) {
+      const steps = browseLibrary(LIBRARY, { level: lv }, 'en').map((x) => posInLevel(x));
+      expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    }
   });
   it('the essential filter and every level filter work on the full set; an empty level falls back to the nearest', () => {
     const ess = browseLibrary(LIBRARY, { essential: true }, 'en');

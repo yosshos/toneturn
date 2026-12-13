@@ -1,9 +1,10 @@
 // Browsing the classical library (pure): filters by level, composer, type, technique and style, a search over titles,
-// composers, catalogue numbers and techniques (both languages), and the order — by level, essential pieces first, then
-// composer and the catalogue in natural order.
+// composers, catalogue numbers and techniques (both languages), and the order — by level, then easiest first inside the
+// level (owner 2026-12-13, engine/library/levelStep.ts), then essential, composer and the catalogue in natural order.
 
 import type { StyleId } from '../styles';
 import { collectionOf } from './collections';
+import { byDifficulty } from './levelStep';
 import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type Period, type TechniqueTag } from './schema';
 
 export interface LibFilter {
@@ -67,8 +68,11 @@ export function browseLibrary(items: LibraryItem[], f: LibFilter, lang: 'en' | '
   const words = n.split(' ');
   return items
     .filter((x) => (f.level === undefined || x.level === f.level) && (!f.composer || x.composerKey === f.composer) && (!f.type || x.type === f.type) && (!f.technique || x.technique.includes(f.technique)) && (!f.style || x.style === f.style) && (!f.period || x.period === f.period) && (!f.essential || x.essential) && matchWords(x, n, words))
-    .sort((a, b) => libraryOrder(a, b, lang));
+    .sort(difficultyOrder(lang));
 }
+
+/** The lists' order (owner 2026-12-13): level, easiest first inside it, then the catalogue order. */
+export const difficultyOrder = (lang: 'en' | 'he') => byDifficulty<LibraryItem>((a, b) => libraryOrder(a, b, lang));
 
 const NAT = { numeric: true, sensitivity: 'base' } as const;
 // (perf: one collator per locale — String#localeCompare with options builds one on every comparison; same order)

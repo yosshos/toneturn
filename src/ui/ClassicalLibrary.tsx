@@ -19,6 +19,8 @@ import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { Button, Card, Chip, GroupLabel, IconButton, Pill, Row, Rows, Sheet } from './kit';
 import { ComposerPortrait } from './ComposerPortrait';
+import { StepLegend, StepMark } from './StepMark';
+import { stepOf } from '../engine/library/levelStep';
 import { courseLevelsOf } from './courseProgress';
 import { store } from './services';
 import '../classical.css';
@@ -267,6 +269,11 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         }
         hint={
           <>
+            {ctx !== 'composer' && (
+              <>
+                <StepMark n={stepOf(it)} lang={lang} />{' '}
+              </>
+            )}
             {ctx === 'composer' ? <span>{T.level(it.level)}</span> : <bdi>{surname(it.composer[lang])}</bdi>}
             {' · '}
             <bdi dir="ltr">{catalogueText(it, lang)}</bdi>
@@ -640,6 +647,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         <Sheet title={he ? 'על הספרייה' : 'About the library'} onClose={() => setSheet(null)} lang={lang} data-library-info-sheet="1">
           <p className="lb-info">{foot}</p>
           {essentialNote}
+          <StepLegend lang={lang} />
         </Sheet>
       )}
     </>
@@ -665,6 +673,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       {activeRow}
       {shelfEl}
       {stripEl}
+      {!composerEntry && !empty && <StepLegend lang={lang} />}
       {body}
     </>
   );
