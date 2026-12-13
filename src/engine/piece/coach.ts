@@ -212,7 +212,10 @@ export type CoachEvent =
   | { k: 'chalDone'; clean: boolean; tempo: number; back: number; /** A localized miss: the bars that broke (the next visit). */ spot?: [number, number] }
   /** SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo; `back`: the coach's ask now. */
   | { k: 'own'; kind: 'fast' | 'slow'; clean: boolean; tempo: number; back: number }
-  | { k: 'fullRun' }
+  /** A clean whole-piece run at ♩`tempo` ≥ the target (a challenge or the learner's own faster tempo included: owner
+   *  2026-12-13, In May). `first`: the piece's first such run (the one-time celebration); `again`: today already had one
+   *  (it counts once a session: the next one in another session learns the piece). */
+  | { k: 'fullRun'; tempo: number; target: number; first: boolean; again?: boolean }
   | { k: 'pieceDone' }
   /** A review run: clean → the next review in `days`; not clean → tomorrow. */
   | { k: 'reviewRun'; clean: boolean; days: number }
@@ -587,9 +590,9 @@ function weakPart(s: PlanState, task: Pick<Task, 'from' | 'to'>, res: RepResult)
 
 /**
  * One take: logged (the source of truth), then the loop's evidence and its next move (balanced.ts balancedRep); a review
- * run moves the review schedule. The whole-run check — a clean run of the whole piece at the target, no challenge, no own
- * tempo, no part under WEAK_PART_ACC, the music gate (`gate.fullRun`) passed — is logged on the take (RepLog.full); two
- * such days learn the piece (the review state).
+ * run moves the review schedule. The whole-run check — a clean run of the whole piece at or above the target (a clean
+ * challenge or own faster run too: owner 2026-12-13, In May), no part under WEAK_PART_ACC, the music gate (`gate.fullRun`)
+ * passed — is logged on the take (RepLog.full); two such days learn the piece (the review state).
  */
 export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, gate?: { fullRun?: boolean }): { state: PlanState; events: CoachEvent[] } {
   const s = clone(st);
@@ -612,7 +615,11 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const runBpm = res.reachedBpm && res.reachedBpm > 0 ? Math.min(task.tempo, res.reachedBpm) : task.tempo;
   const end = lastBar(s);
   // the whole-run check (logged on the take: fullRunsOf derives the full runs from it)
-  const full = task.kind !== 'review' && !!s.bps && !s.done && !chal && !own && task.from === 0 && task.to === end && clean && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res) && !fullRunsOf(s).includes(s.day);
+  // (owner 2026-12-13, In May: a clean challenge at ♩96 and a clean own run at ♩112, target ♩96, counted for nothing —
+  //  a clean take is evidence at the tempo played, whoever chose the tempo)
+  const atTarget = task.kind !== 'review' && !!s.bps && !s.done && task.from === 0 && task.to === end && clean && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res);
+  const runsBefore = fullRunsOf(s);
+  const full = atTarget && !runsBefore.includes(s.day);
   s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}) }].slice(-2000);
   if (!s.bps) return { state: s, events: ev };
   if (task.kind === 'review') {
@@ -627,8 +634,8 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   }
   if (s.done) return { state: s, events: ev };
   balancedRep(s, task, res, clean, ev);
+  if (atTarget) ev.push({ k: 'fullRun', tempo: task.tempo, target: s.target, first: full && runsBefore.length === 0, ...(full ? {} : { again: true }) });
   if (full) {
-    ev.push({ k: 'fullRun' });
     if (fullRunsOf(s).length >= 2) {
       s.done = true;
       s.maint = { step: 0, due: addDay(s.day, MAINT_DAYS[0]), runs: 0 };

@@ -688,22 +688,23 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 .key-card { all: unset; box-sizing: border-box; display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--outline); background: var(--card); color: var(--ink); cursor: pointer; min-width: 0; }
 .key-card b { font: 400 22px/1 var(--display); }
 .key-card small { color: var(--ink-soft); font-size: 12px; }
-.key-card.st-untried { border-style: dashed; border-color: var(--line-strong); }
-.key-card.st-ok { background: color-mix(in srgb, var(--lilac) 35%, var(--card)); }
-.key-card.st-strong { background: var(--purple); border-color: var(--purple); color: var(--paper); }
-.key-card.st-strong small { color: color-mix(in srgb, var(--paper) 80%, transparent); }
+/* owner 2026-12-13: 3 card states (PracticeKeys keyCardView), named by the legend under the grid */
+.key-card.st-none { border-style: dashed; border-color: color-mix(in srgb, var(--ink) 30%, transparent); background: transparent; }
+.key-card.st-progress { background: color-mix(in srgb, var(--lilac) 35%, var(--card)); }
+.key-card.st-passed { background: var(--purple); border-color: var(--purple); color: var(--paper); }
+.key-card.st-passed small { color: color-mix(in srgb, var(--paper) 85%, transparent); }
 .key-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .kp-bar { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
 .kp-bar i { display: block; height: 100%; background: var(--purple); border-radius: 2px; }
-.key-card.st-strong .kp-bar { background: color-mix(in srgb, var(--paper) 30%, transparent); }
-.key-card.st-strong .kp-bar i { background: var(--paper); }
+.key-card.st-passed .kp-bar { background: color-mix(in srgb, var(--paper) 30%, transparent); }
+.key-card.st-passed .kp-bar i { background: var(--paper); }
 .key-page { display: grid; gap: 8px; }
 .key-matrix-line { margin: 2px 0; font-size: 0.82rem; color: var(--ink-dim); line-height: 1.4; }
 .key-today { display: grid; gap: 8px; }
 /* BUILD-PLAN phase 2: items in today's plan carry a small, quiet mark (the key grid, the key page). */
 .key-card { position: relative; }
 .kc-today { position: absolute; inset-block-start: 6px; right: 8px; /* physical: the key name (dir=ltr) sits on the left in both directions */ font-size: 10px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: color-mix(in srgb, var(--purple) 14%, var(--card)); color: var(--ink); border: 1px solid color-mix(in srgb, var(--purple) 40%, transparent); }
-.key-card.st-strong .kc-today { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.key-card.st-passed .kc-today { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .today-chip { display: inline-block; margin-inline-start: 6px; font-size: 11px; line-height: 1.2; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--purple) 12%, transparent); color: var(--ink); border: 1px solid color-mix(in srgb, var(--purple) 35%, transparent); vertical-align: middle; }
 .kp-today { margin: 2px 0; font-size: 0.85rem; color: var(--ink-dim); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .kp-today .today-chip { margin-inline-start: 0; }
@@ -721,19 +722,29 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 .kp-name small { color: var(--ink-soft); font-size: 11px; }
 .kp-nums { color: var(--ink-soft); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .kp-entry:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.kc-dots { display: flex; gap: 4px; }
-.kc-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line-strong); }
-.kc-dots i.tried { border-color: var(--purple); }
-/* 2026-11-29: played clean / almost at the target fill part of the dot (a practised key never shows empty dots) */
-.kc-dots i.played { background: color-mix(in srgb, var(--purple) 22%, var(--card)); border-color: var(--purple); }
-.kc-dots i.almost { background: color-mix(in srgb, var(--purple) 40%, var(--card)); border-color: var(--purple); }
+/* owner 2026-12-13: 5 fixed dot slots in CORE order on every card; 3 fills + a faint dash where the row has nothing at
+   the player's level (never a missing dot) */
+.kc-dots { display: flex; align-items: center; gap: 4px; direction: ltr; /* the legend's order (English row names) reads left to right on both screens */ }
+.kc-dots i { box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--purple); flex: none; }
+.kc-dots i.kd-none { background: transparent; }
+.kc-dots i.kd-progress { background: linear-gradient(90deg, var(--purple) 50%, transparent 50%); }
+.kc-dots i.kd-passed { background: var(--purple); }
+.kc-dots i.kd-empty { height: 2px; border: 0; border-radius: 1px; background: color-mix(in srgb, var(--ink) 25%, transparent); }
 .key-card .kc-best { font-variant-numeric: tabular-nums; }
-.key-card.st-strong .kc-dots i.played { background: color-mix(in srgb, var(--paper) 40%, transparent); }
-.key-card.st-strong .kc-dots i.almost { background: color-mix(in srgb, var(--paper) 70%, transparent); }
-.kc-dots i.some { background: color-mix(in srgb, var(--purple) 55%, var(--card)); border-color: var(--purple); }
-.kc-dots i.strong { background: var(--purple); border-color: var(--purple); }
-.key-card.st-strong .kc-dots i { border-color: var(--paper); }
-.key-card.st-strong .kc-dots i.some, .key-card.st-strong .kc-dots i.strong { background: var(--paper); }
+.key-card.st-passed .kc-dots i { border-color: var(--paper); }
+.key-card.st-passed .kc-dots i.kd-progress { background: linear-gradient(90deg, var(--paper) 50%, transparent 50%); }
+.key-card.st-passed .kc-dots i.kd-passed { background: var(--paper); }
+.key-card.st-passed .kc-dots i.kd-empty { background: color-mix(in srgb, var(--paper) 45%, transparent); }
+/* the legend under the grid (symbol-legend rule): small, wraps on a phone */
+.kc-legend { display: grid; gap: 4px; margin: 6px 0 2px; font-size: 12px; color: var(--ink-soft); line-height: 1.35; }
+.kc-legend-row { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.kc-legend-h { color: var(--ink); font-weight: 600; }
+.kc-legend-i { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.kc-legend-order { color: var(--ink); }
+.kc-sw { box-sizing: border-box; display: inline-block; width: 16px; height: 12px; border-radius: 4px; border: 1.5px solid var(--outline); background: var(--card); }
+.kc-sw.st-none { border-style: dashed; border-color: color-mix(in srgb, var(--ink) 45%, transparent); background: transparent; }
+.kc-sw.st-progress { background: color-mix(in srgb, var(--lilac) 55%, var(--card)); border-color: color-mix(in srgb, var(--purple) 45%, transparent); }
+.kc-sw.st-passed { background: var(--purple); border-color: var(--purple); }
 /* the circle of fifths (wide screens): the 12 cards around a square, C at the top, clockwise */
 .key-grid.circle { position: relative; display: block; width: min(100%, 620px, 74vh); aspect-ratio: 1; margin: 12px auto 4px; }
 .key-grid.circle .key-card { position: absolute; width: 100px; padding: 8px 10px; transform: translate(-50%, -50%); }

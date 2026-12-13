@@ -98,6 +98,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/marks')) {
   // Dev-only: the performance marks on the shared staff with their legend (#/dev/marks), for screenshots.
   void import('./ui/dev/MarksGallery').then(({ MarksGallery }) => createRoot(document.getElementById('root')!).render(<MarksGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/keycards')) {
+  // Dev-only: the By key cards with real-looking progress and their legend (#/dev/keycards), for screenshots.
+  void import('./ui/dev/KeyCardsGallery').then(({ KeyCardsGallery }) => createRoot(document.getElementById('root')!).render(<KeyCardsGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/elements')) {
   // Dev-only: the studio design elements (#/dev/elements), for screenshots.
   void import('./ui/studio/ElementsGallery').then(({ ElementsGallery }) => createRoot(document.getElementById('root')!).render(<ElementsGallery />));

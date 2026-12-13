@@ -30,14 +30,15 @@ export interface PieceStageSummary {
   cond: { en: string; he: string };
 }
 
-/** The best clean whole-piece run (no challenge counted twice: any clean take of bars 0..last) in the latest session. */
+/** The best clean whole-piece run (any clean take of bars 0..last — a challenge or the learner's own tempo too: owner
+ *  2026-12-13, In May) in the latest session. */
 function wholeNow(s: PlanState, last: number): number | null {
   const L = s.log;
   let i = L.length - 1;
-  while (i >= 0 && !(L[i].clean && L[i].from === 0 && L[i].to === last && L[i].tempo > 0 && !L[i].own)) i--;
+  while (i >= 0 && !(L[i].clean && L[i].from === 0 && L[i].to === last && L[i].tempo > 0)) i--;
   if (i < 0) return null;
   let best = L[i].tempo;
-  for (let j = i - 1; j >= 0 && sameSession(L[j].at, L[j + 1].at); j--) if (L[j].clean && L[j].from === 0 && L[j].to === last && !L[j].own) best = Math.max(best, L[j].tempo);
+  for (let j = i - 1; j >= 0 && sameSession(L[j].at, L[j + 1].at); j--) if (L[j].clean && L[j].from === 0 && L[j].to === last) best = Math.max(best, L[j].tempo);
   return best;
 }
 
