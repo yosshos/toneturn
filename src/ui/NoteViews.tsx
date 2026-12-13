@@ -311,7 +311,7 @@ export const headX = (x: any): number => {
 };
 
 /** Per-note result colours on the staff (after an answer / a take). */
-import type { NoteMark } from '../engine/noteMarks';
+import { marksPerHead, type HeadResult, type NoteMark } from '../engine/noteMarks';
 import { glidePos, nowX, shareToPx } from '../engine/playhead';
 import { shareAtItem } from '../engine/chordSpots';
 import { ChordSymbol } from './ChordChart';
@@ -326,27 +326,30 @@ import { drawPerf, vfItemGeo } from './vfMarks';
 import type { Grace } from '../engine/drills/types';
 /** Marks while a take runs (slice 5): one per drawn item (undefined = not settled yet), with the offset for the tick. */
 /** A chord head's result (NoteStaff `heads`): its mark, the note played in its place (a ghost head) and its offset. */
-export interface HeadMark {
-  mark: NoteMark;
-  ghost: number | null;
-  dev: number | null;
-}
+export type HeadMark = HeadResult;
 export interface LiveMarks {
   marks: NoteMark[];
   devs: (number | null)[];
+  /** A chord's marks per head (lowest first), as the review's `heads`: each head settles and is marked on its own. */
+  heads?: (HeadMark[] | undefined)[];
 }
 /** A drawn head (or tab digit): its centre and half-width in the SVG's units. */
 type MarkGeo = { x: number; y: number; hw: number; text?: string };
 /** Draw the live marks over the engraved music (their own layer), again after every redraw of the music. */
 function useLiveLayer(ref: React.RefObject<HTMLDivElement | null>, geo: React.RefObject<MarkGeo[][]>, live: LiveMarks | undefined, win: number, xs: number[], kind: 'staff' | 'tab', layer: 'mk-live' | 'mk-prior' = 'mk-live') {
-  const key = live ? live.marks.map((m, i) => (m ? `${m}${Math.round(live.devs[i] ?? 0)}` : '')).join(',') : '';
+  const key = live ? live.marks.map((m, i) => `${m ?? ''}${Math.round(live.devs[i] ?? 0)}${(live.heads?.[i] ?? []).map((h) => h.mark ?? '').join('+')}`).join(',') : '';
   useEffect(() => {
     const svg = ref.current?.querySelector('svg') ?? null;
     if (!svg) return;
     const spots: MarkSpot[] = [];
     live?.marks.forEach((mk, i) => {
-      if (!mk) return;
-      for (const g of geo.current?.[i] ?? []) spots.push({ mark: mk, x: g.x, y: g.y, hw: g.hw, dev: live.devs[i] ?? null, win, ...(g.text !== undefined ? { text: g.text } : {}) });
+      const gs = geo.current?.[i] ?? [];
+      // every head of a chord (owner 2026-12-13: the upper note of each third stayed plain black after the take)
+      const per = marksPerHead(gs.length, { mark: mk, dev: live.devs[i] ?? null }, live.heads?.[i]);
+      gs.forEach((g, k) => {
+        const h = per[k];
+        if (h?.mark) spots.push({ mark: h.mark, x: g.x, y: g.y, hw: g.hw, dev: h.dev, win, ...(g.text !== undefined ? { text: g.text } : {}) });
+      });
     });
     drawMarks(svg, spots, kind, layer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -583,16 +586,8 @@ export function NoteStaff({ perf, perfOpen, lit, chords, heads, spells, touch, n
               return [];
             }
           });
-      geo.current = chord
-        ? []
-        : sn.map((x, i) => {
-            if (rests?.[i]) return [];
-            try {
-              return [{ x: (x.getNoteHeadEndX() + x.getNoteHeadBeginX()) / 2, y: x.getYs()[0], hw: Math.max(4, (x.getNoteHeadEndX() - x.getNoteHeadBeginX()) / 2) }];
-            } catch {
-              return [];
-            }
-          });
+      // (every head, a chord's too: the live marks and the last take's ticks go on each head, never the lowest alone)
+      geo.current = heads3.current;
       // COURSE-FEEDBACK-UI §4.1: the result marks over the heads (pitch on the head, timing as a tick beside it).
       if (!chord && marks?.some(Boolean)) {
         const spots: MarkSpot[] = [];
@@ -624,16 +619,9 @@ export function NoteStaff({ perf, perfOpen, lit, chords, heads, spells, touch, n
             }
           };
           // a chord with a mark per head: each head marked where it is (its own y), its own ghost and tick
-          const hs = heads?.[i];
-          const ys = x.getYs();
-          if (hs && hs.length === ys.length) {
-            hs.forEach((h, k) => h.mark && spots.push({ mark: h.mark, x: cx, y: ys[k], hw, dev: h.dev, win, ghostY: h.mark === 'wrong' ? ghostAt(h.ghost) : undefined, ghostAcc: h.mark === 'wrong' ? accOf(h.ghost) : undefined }));
-            return;
-          }
-          const y = ys[0];
-          const g = ghosts?.[i];
-          const ghostY = mk === 'wrong' ? ghostAt(g) : undefined;
-          spots.push({ mark: mk, x: cx, y, hw, dev: devs?.[i] ?? null, win, ghostY, ghostAcc: mk === 'wrong' ? accOf(g) : undefined });
+          // every head marked where it is (its own y): a chord's own mark per head, else the item's on each head
+          const ys = x.getYs() as number[];
+          marksPerHead(ys.length, { mark: mk, dev: devs?.[i] ?? null, ghost: ghosts?.[i] ?? null }, heads?.[i]).forEach((h, k) => h.mark && spots.push({ mark: h.mark, x: cx, y: ys[k], hw, dev: h.dev, win, ghostY: h.mark === 'wrong' ? ghostAt(h.ghost) : undefined, ghostAcc: h.mark === 'wrong' ? accOf(h.ghost) : undefined }));
         });
         drawMarks(el.querySelector('svg'), spots, 'staff');
       }

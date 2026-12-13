@@ -23,6 +23,41 @@ export function markOf(r: NoteResult | undefined, timingMs: number): NoteMark {
   return 'ok';
 }
 
+/** One drawn head's result (a chord's heads lowest first): its mark, the note played in its place (a ghost head), its offset. */
+export interface HeadResult {
+  mark: NoteMark;
+  ghost: number | null;
+  dev: number | null;
+}
+
+/**
+ * A drawn item's heads, lowest first (`drawn`: the written pitches as drawn, `shift` above the sound), each with the
+ * result of ITS OWN written note in `group` (the notes the item stands for). A unison's two heads take a note each.
+ * Undefined when a drawn head has no note in the group (the caller then marks every head with the item's mark).
+ */
+export function headResults<N extends { pitch: number }>(drawn: readonly number[], group: readonly N[], shift: number, resOf: (n: N) => NoteResult | undefined, timingMs: number): HeadResult[] | undefined {
+  const used = new Set<N>();
+  const out: HeadResult[] = [];
+  for (const p of [...drawn].sort((a, b) => a - b)) {
+    const g = group.find((y) => y.pitch + shift === p && !used.has(y));
+    if (!g) return undefined;
+    used.add(g);
+    const r = resOf(g);
+    out.push({ mark: markOf(r, timingMs), ghost: r?.played && r.played.pitch !== g.pitch ? r.played.pitch + shift : null, dev: r?.dev ?? null });
+  }
+  return out;
+}
+
+/**
+ * Owner 2026-12-13 (G♭ double thirds; Applicatio bar 4): every drawn head of an item gets a mark — its own when the item
+ * has one per head (`heads`, as many as drawn), else the item's mark on each head (its ghost on the first). Never only
+ * the lowest head, the others left plain black.
+ */
+export function marksPerHead(nHeads: number, item: { mark: NoteMark; dev: number | null; ghost?: number | null }, heads?: readonly HeadResult[]): HeadResult[] {
+  if (heads && heads.length === nHeads) return heads.slice();
+  return Array.from({ length: nHeads }, (_, k) => ({ mark: item.mark, dev: item.dev, ghost: k === 0 ? (item.ghost ?? null) : null }));
+}
+
 /**
  * The marks' timing window (ms) for a graded take — the same number the verdict used (owner 2026-12-06, L-153: "every
  * head green, yet Not yet"). A take that passed on time: twice its SD limit (B15: only the big misses are coloured). A

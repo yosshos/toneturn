@@ -228,7 +228,8 @@ describe('wiring: the result view and the coach line read the spots', () => {
   });
   it('a chord is marked per head (the wrong note itself, not the chord\'s lowest head)', () => {
     expect(src('src/ui/DrillTake.tsx')).toMatch(/heads=\{result \? headMarks\(items, ns\) : undefined\}/);
-    expect(src('src/ui/NoteViews.tsx')).toMatch(/hs\.forEach\(\(h, k\) => h\.mark && spots\.push\(\{ mark: h\.mark, x: cx, y: ys\[k\]/);
+    // (2026-12-13: every head gets a mark — its own, or the item's; tests/chordHeadMarks.test.ts)
+    expect(src('src/ui/NoteViews.tsx')).toMatch(/marksPerHead\(ys\.length, \{ mark: mk, dev: devs\?\.\[i\] \?\? null, ghost: ghosts\?\.\[i\] \?\? null \}, heads\?\.\[i\]\)\.forEach\(\(h, k\) => h\.mark && spots\.push\(\{ mark: h\.mark, x: cx, y: ys\[k\]/);
   });
 });
 
@@ -270,6 +271,7 @@ describe('review fixes: only what the grade reads is marked', () => {
     expect(chordAt(d, 10)).toBe(null);
   });
   it('unison heads each take their own written note', () => {
-    expect(src('src/ui/DrillTake.tsx')).toMatch(/group\.find\(\(y\) => y\.pitch \+ shift === p && !used\.has\(y\)\)/);
+    expect(src('src/engine/noteMarks.ts')).toMatch(/group\.find\(\(y\) => y\.pitch \+ shift === p && !used\.has\(y\)\)/);
+    expect(src('src/ui/DrillTake.tsx')).toMatch(/headResults\(\[x\.n\.pitch \+ shift, \.\.\.x\.extra\], groupOf\(x\.n, ns\)/);
   });
 });

@@ -5,7 +5,7 @@
 //   red head beside it. Both are red (filled) only when both were played together (A written, A and A♭ played).
 // Pure.
 import type { NoteResult, TakeMetrics } from '../drills/types';
-import type { NoteMark } from '../noteMarks';
+import { worstMark, type NoteMark } from '../noteMarks';
 import type { Piece } from './score';
 
 /**
@@ -61,4 +61,39 @@ export function scoreTake(p: Piece, from: number, perNote: readonly NoteResult[]
 /** The marks only. */
 export function scoreMarks(p: Piece, from: number, perNote: readonly NoteResult[]): Map<number, NoteMark> {
   return scoreTake(p, from, perNote).marks;
+}
+
+/**
+ * Owner 2026-12-13 (Applicatio bar 4: A4 + C5 over a held F♯4): a drawn chord's heads each carry the Piece.notes
+ * indexes of THEIR note, so each head is painted with its own mark (a wrong / missed note of a chord on its own head,
+ * the right ones green), never the whole chord in one note's colour. `midis`: the drawn heads (sounding, in the order
+ * VexFlow's keys were given); `refs`: the notes that start at this event. A head held on (tied) from before takes the
+ * note it continues (`origin`), so a held note keeps its mark along its whole length — no head is left plain black.
+ * Null when one head starts its own note (the whole note is painted as before), or the refs do not all fall on a head
+ * (an ornament's written-out notes).
+ */
+export function headRefs(midis: readonly number[], refs: readonly number[], notes: readonly { midi: number }[], origin?: (midi: number) => number | undefined): number[][] | null {
+  if (midis.length === 1 && refs.length) return null;
+  const left = [...refs];
+  const out = midis.map((m) => {
+    const k = left.findIndex((r) => notes[r]?.midi === m);
+    if (k >= 0) return left.splice(k, 1);
+    const o = origin?.(m);
+    return o === undefined ? [] : [o];
+  });
+  return left.length || !out.some((x) => x.length) ? null : out;
+}
+
+/** A painted head's (or note's) mark: the worst of its notes' marks. */
+export function paintMark(refs: readonly number[], marks: ReadonlyMap<number, NoteMark> | undefined): NoteMark {
+  return worstMark(refs.map((r) => marks?.get(r)));
+}
+
+/** The note a head tied on at `at` continues: the latest note of the hand at that pitch sounding through `at`. */
+export function heldOrigin(notes: readonly { midi: number; hand: string; start: number; dur: number }[], hand: string, at: number, midi: number): number | undefined {
+  let best: number | undefined;
+  notes.forEach((n, i) => {
+    if (n.hand === hand && n.midi === midi && n.start < at - 1e-6 && n.start + n.dur > at + 1e-6 && (best === undefined || n.start > notes[best].start)) best = i;
+  });
+  return best;
 }

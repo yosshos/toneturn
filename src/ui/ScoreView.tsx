@@ -8,6 +8,7 @@ import { layoutPiece, VF_DUR, type LayoutBar, type LayoutEv } from '../engine/pi
 import { spellIn } from '../engine/aids';
 import type { PitchClass } from '../engine/pitch';
 import type { NoteMark } from '../engine/noteMarks';
+import { headRefs, heldOrigin, paintMark } from '../engine/piece/scoreMarks';
 import { headX } from './NoteViews';
 import { VF_ORNAMENT } from '../engine/ornaments';
 import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
@@ -266,16 +267,15 @@ export function ScoreView({
   useEffect(() => {
     const el = ref.current;
     if (!el || !geo) return;
+    // a chord's heads are painted one by one (data-hi: the head's own notes); a one-head note as a whole (data-ni)
     const paint = (n: SVGElement, attr: string, m: Map<number, NoteMark> | undefined) => {
-      const mk = (n.dataset.ni ?? '')
-        .split(' ')
-        .map((r) => m?.get(Number(r)))
-        .find(Boolean);
+      const own = n.dataset.hi ?? (n.dataset.niHeads ? '' : (n.dataset.ni ?? ''));
+      const mk = paintMark(own.split(' ').filter(Boolean).map(Number), m);
       if (mk) {
         if (n.getAttribute(attr) !== mk) n.setAttribute(attr, mk);
       } else if (n.hasAttribute(attr)) n.removeAttribute(attr);
     };
-    el.querySelectorAll<SVGElement>('[data-ni]').forEach((n) => {
+    el.querySelectorAll<SVGElement>('[data-ni], [data-hi]').forEach((n) => {
       paint(n, 'data-mark', marks);
       paint(n, 'data-live', live);
     });
@@ -651,7 +651,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   };
   // a tie joins the lowest heads, or (a note held on in its voice while the others move) the heads `ix` names
   const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null; ix?: [number[], number[]] }[] = [];
-  const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, boolean][] = [];
+  const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, boolean, { midis: readonly number[]; hand: 'R' | 'L'; at: number }][] = [];
   let pendingTie: Record<string, { sn: InstanceType<VF['StaveNote']>; midis: number[]; only?: number[] } | null> = {};
   // Performance marks (owner 2026-12-12, the shared layer ui/vfMarks.tsx): per system and staff, the drawn items with
   // their marks; laid out and drawn when the system's notes are placed. A clef change draws a small clef before its note.
@@ -804,7 +804,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           // the arpeggio sign: a wavy vertical line before the chord (rolled, as written; no direction arrow)
           if (e.arpeggiate && !rest) sn.addModifier(new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS), 0);
           if (!rest) {
-            tagged.push([sn, e.refs, hand === 'L' && bot ? bot : top, clef === 'bass']);
+            tagged.push([sn, e.refs, hand === 'L' && bot ? bot : top, clef === 'bass', { midis: e.midis, hand, at: barStart + e.at }]);
             // by voice, not stem: a bar of one voice and a bar of two keep voice 1's ties
             const tk = `${hand}${stem === -1 ? 2 : 1}`;
             const pt = pendingTie[tk];
@@ -891,8 +891,19 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   pendingTie = {};
   // each drawn note carries its Piece.notes indexes, for the live marks
   geo.heads = new Map();
-  for (const [sn, refs, st, bass] of tagged) {
-    sn.getSVGElement()?.setAttribute('data-ni', refs.join(' '));
+  for (const [sn, refs, st, bass, ev] of tagged) {
+    const g = sn.getSVGElement();
+    g?.setAttribute('data-ni', refs.join(' '));
+    // owner 2026-12-13: each head of a chord carries its own notes, so each is painted with its own mark; a head tied on
+    // from before carries the note it continues (the held F♯4 under Applicatio bar 4's moving voices)
+    const per = headRefs(ev.midis, refs, piece.notes, (m) => heldOrigin(piece.notes, ev.hand, ev.at, m));
+    if (g && per) {
+      g.setAttribute('data-ni-heads', '1');
+      sn.noteHeads.forEach((h, k) => {
+        const he = h.getSVGElement();
+        if (he && per[k]?.length) he.setAttribute('data-hi', per[k].join(' '));
+      });
+    }
     const h = { x: headX(sn), top: st.getYForLine(0), sp: st.getSpacingBetweenLines(), bass };
     for (const r of refs) geo.heads.set(r, h);
   }

@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from 'react-dom';
 import { TakeButton, type TakeBtnState } from './TakeButton';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
-import { drawnBarColumns, inferVoices, lineItems as staffLineItems, longerThan8Bars, type StaffItem } from '../engine/staffItems';
+import { drawnBarColumns, inferVoices, itemGroup, lineItems as staffLineItems, longerThan8Bars, type StaffItem } from '../engine/staffItems';
 import { drillPerfKinds, itemPerf, pedalAt, shownDynamics, type Clef2, type ItemPerf, type PerfKind } from '../engine/perfMarks';
 import { PerfLegend } from './vfMarks';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
@@ -16,7 +16,7 @@ import type { Dyn, ExpNote, NoteResult, TouchMark } from '../engine/drills/types
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
 import { chartChords, lineChordSpots } from '../engine/chordSpots';
-import { extraIndex, markOf, markWin, worstMark } from '../engine/noteMarks';
+import { extraIndex, headResults, markOf, markWin, worstMark } from '../engine/noteMarks';
 import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
 import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '../engine/midiGuitar';
@@ -657,7 +657,8 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   };
   /** The notes a drawn head stands for: an ornament's realisation, a chord's notes, or itself. */
   // (two voices: notes of one voice starting together with one length are drawn as one head group — staffItems.ts)
-  const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? (n.chordId !== undefined ? ns.filter((x) => x.chordId === n.chordId) : n.staffVoice ? ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && (x.staffVoice ?? 1) === (n.staffVoice ?? 1) && Math.abs(x.beat - n.beat) < 1e-6 && Math.abs(x.dur - n.dur) < 1e-6)) : ns.some((x) => x.staffVoice === 2) ? [n] : ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && Math.abs(x.beat - n.beat) < 1e-6)));
+  // (staffItems.itemGroup: exactly the heads lineItems draws for the item — one voice, every note of its onset)
+  const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? itemGroup(n, ns);
   // FIXES-FROM-PRACTICE 12: held notes over / under a moving line of the same hand are drawn as two voices (staffItems)
   const voiced = inferVoices(drill.notes);
   const noteIndex = new Map(drill.notes.map((n, i) => [noteKey(n), i] as [string, number]));
@@ -677,26 +678,17 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     return worstMark(ms);
   };
   /** Owner 2026-12-05: a chord's marks per head (the wrong / missing note itself), in the drawn heads' order. */
+  // (a unison — two written notes of one pitch — has two heads: each takes its own written note and its own mark)
   const headMarks = (items: { n: ExpNote | null; extra?: number[] }[], ns: ExpNote[]): (HeadMark[] | undefined)[] | undefined => {
     if (!result || !items.some((x) => x.n && x.extra?.length)) return undefined;
-    return items.map((x) => {
-      if (!x.n || !x.extra?.length) return undefined;
-      const group = groupOf(x.n, ns);
-      const drawn = [x.n.pitch + shift, ...x.extra].sort((a, b) => a - b);
-      const out: HeadMark[] = [];
-      // a unison (two written notes of one pitch) has two heads: each takes its own written note and its own mark
-      const used = new Set<ExpNote>();
-      for (const p of drawn) {
-        const g = group.find((y) => y.pitch + shift === p && !used.has(y));
-        if (!g) return undefined;
-        used.add(g);
-        const r = byExp.get(g) ?? byKey.get(noteKey(g));
-        out.push({ mark: markOf(r, timingMs), ghost: r?.played && r.played.pitch !== g.pitch ? r.played.pitch + shift : null, dev: r?.dev ?? null });
-      }
-      return out;
-    });
+    return items.map((x) => (x.n && x.extra?.length ? headResults([x.n.pitch + shift, ...x.extra], groupOf(x.n, ns), shift, (g) => byExp.get(g) ?? byKey.get(noteKey(g)), timingMs) : undefined));
   };
   const lv = result ? null : liveIndex(live);
+  /** Live: a chord's heads, each marked once its own note is settled (owner 2026-12-13: never the lowest head alone). */
+  const liveHeads = (items: { n: ExpNote | null; extra?: number[] }[], ns: ExpNote[]): (HeadMark[] | undefined)[] | undefined => {
+    if (!lv || !items.some((x) => x.n && x.extra?.length)) return undefined;
+    return items.map((x) => (x.n && x.extra?.length ? headResults([x.n.pitch + shift, ...x.extra], groupOf(x.n, ns), shift, (g) => lv.get(noteKey(g)), live!.win) : undefined));
+  };
   /** Live: a chord shows once all its notes are settled, with its worst note's mark. */
   const liveFor = (n: ExpNote, ns: ExpNote[]): { mk: NoteMark; dev: number | null } => {
     if (!lv) return { mk: undefined, dev: null };
@@ -989,7 +981,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           devs={devs ? items.map((x) => (x.n ? devs[idx(x.n)] : null)) : undefined}
           ghosts={ghosts ? items.map((x) => (x.n ? ghosts[idx(x.n)] : null)) : undefined}
           win={result ? timingMs : (live?.win ?? timingMs)}
-          live={lives ? { marks: items.map((x) => (x.n ? lives[idx(x.n)].mk : undefined)), devs: items.map((x) => (x.n ? lives[idx(x.n)].dev : null)) } : undefined}
+          live={lives ? { marks: items.map((x) => (x.n ? lives[idx(x.n)].mk : undefined)), devs: items.map((x) => (x.n ? lives[idx(x.n)].dev : null)), heads: liveHeads(items, ns) } : undefined}
           prior={priors ? { marks: items.map((x) => (x.n ? priors[idx(x.n)].mk : undefined)), devs: items.map((x) => (x.n ? priors[idx(x.n)].dev : null)) } : undefined}
           lit={soundKeys ? items.map((x) => (x.n && groupOf(x.n, ns).some((g) => soundKeys.has(`${g.pitch}@${g.beat.toFixed(4)}`)) ? x.n.hand : undefined)) : undefined}
           cue={firstBeat !== null ? (() => { const c = items.findIndex((x) => x.n && Math.abs(x.n.beat - firstBeat) < 1e-6); return c >= 0 ? c : undefined; })() : undefined}
