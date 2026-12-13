@@ -91,6 +91,32 @@ describe('F2: every part open — a strong passage gets a check, not a climb', (
     const t = e.next(600);
     expect(t.bpm!).toBeGreaterThan(e.checkBpm()!);
   });
+  // owner 2026-12-13 ("a lower ask after a challenge"; sweep I9, struggling learner on bach-chorale-001): a strong passage
+  // (♩95 on a run that sits near ♩60) was played clean at a challenge ♩80 on a base of ♩68, and the next visit of it was
+  // asked ♩66 — F2's check cap (1.10 × the whole run) under both the base and the clean take. The cap holds the unproven
+  // passage; it never goes under what the passage itself has played clean.
+  it('a clean challenge never lowers the next ask of its passage: the check cap stops under what the passage played clean', () => {
+    const lowRun = Array.from({ length: 16 }, (_, b) => (b < 4 ? 0.95 : 0.6));
+    const e = engine(lowRun);
+    const chk = e.checkBpm()!;
+    expect(chk).toBeLessThan(68);
+    visitOn(e, 0);
+    const ch: BpsTake = { from: 0, to: 3, bpm: 80, ctx: true, zoom: false, seg: 'U0', why: 'challenge', chal: { base: 68 } };
+    e.st.sess.queue = [ch];
+    e.record(ch, clean(ch));
+    visitOn(e, 0);
+    const t = e.next(600);
+    expect(t.zoom).toBe(false);
+    expect(t.bpm!).toBeGreaterThanOrEqual(68);
+    // (F2's purpose holds: never above what the passage has itself played clean)
+    expect(t.bpm!).toBeLessThanOrEqual(80);
+  });
+  it('an unproven strong passage is still held at the check tempo (nothing clean over it yet)', () => {
+    const lowRun = Array.from({ length: 16 }, (_, b) => (b < 4 ? 0.95 : 0.6));
+    const e = engine(lowRun);
+    visitOn(e, 0);
+    expect(e.next(600).bpm).toBe(e.checkBpm());
+  });
 });
 
 describe('F6: the session’s first whole run is a warm-up, then straight back to last session’s clean run', () => {
