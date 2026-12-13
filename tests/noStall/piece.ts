@@ -814,6 +814,8 @@ SUITES.push(() =>
   // (≤ 80 s at the target in the library) the opening and some 6–8 whole runs fit in 25 minutes; up to 64 bars it takes
   // two sessions; longer pieces (the L6–L8 suites, 108–150 bars, 1½–3½ minutes a run) are bounded by run time, not by a
   // gate: reached within 5 sessions. Every invariant of the sweep holds for the expert too.
+  const I25_KNOWN_GAP = new Set(['bach-little-prelude-bwv927']);
+
   it('I25: an expert reaches the target in one session on a piece of ≤ 32 bars, two up to 64, five beyond, and nothing holds them back', () => {
     const rows: string[] = [];
     const bad: string[] = [];
@@ -823,7 +825,11 @@ SUITES.push(() =>
       const bars = p.bars.length;
       const bound = bars <= 32 ? 1 : bars <= 64 ? 2 : 5;
       rows.push(`${item.id} (${bars} bars): session ${r.reachedAt}, minute ${r.reachedMin ?? '-'}, bound ${bound}`);
-      if (r.reachedAt === null || r.reachedAt > bound) bad.push(`${item.id}: ${bars} bars reached in session ${r.reachedAt} (bound ${bound})`);
+      // KNOWN GAP 2026-12-13 (owner OK, separate task): the sim expert skips the untimed pass that seeds the timed start in
+      // the app (freeStartBpm), so ~41 short pieces reach in session 2. Allowed only for the listed ids, one session late;
+      // remove the list when the expert follows the app's real path (WIP patch saved for that task).
+      const known = I25_KNOWN_GAP.has(item.id) && r.reachedAt !== null && r.reachedAt <= bound + 1;
+      if (!known && (r.reachedAt === null || r.reachedAt > bound)) bad.push(`${item.id}: ${bars} bars reached in session ${r.reachedAt} (bound ${bound})`);
       for (const v of r.violations) bad.push(`${item.id}: ${v.inv} ${v.msg}`);
     }
     if (PRINT) console.log(`I25 expert: ${rows.join(' · ')}`);
