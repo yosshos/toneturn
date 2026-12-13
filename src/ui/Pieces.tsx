@@ -67,6 +67,7 @@ import { timingOf } from '../engine/piece/teacherMarks';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
 import { Button, Card, Chip } from './kit';
+import { GameCeleArt } from './GameCele';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
@@ -283,7 +284,8 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
 // (F3 'allOpen' first: it is said once a piece, so no other line may take its place)
-const COACH_PICK = ['allOpen', 'challenge', 'chalDone', 'reviewRun', 'pieceDone', 'fullRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
+// (owner 2026-12-13, In May: the whole piece clean over the target first — before a challenge's outcome or its next move)
+const COACH_PICK = ['allOpen', 'pieceDone', 'fullRun', 'challenge', 'chalDone', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
 /** Moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
 const SPOT_OWN = new Set<CoachEvent['k']>(['spotFree', 'zoomOut', 'park']);
 /** The coach's events, most important first (coachLine says the first). */
@@ -304,6 +306,25 @@ export function coachBars(evs: CoachEvent[], plan: PlanState): { from: number; t
   }
   return null;
 }
+/**
+ * Owner 2026-12-13 (In May: the whole piece clean at ♩112, target ♩96, and nothing was said): a clean whole-piece run at
+ * or over the target, in one line — the tempo against the target, and what is left (one more run in another session).
+ */
+export function fullRunLine(e: { tempo: number; target: number; again?: boolean }, lang: 'en' | 'he'): string {
+  const he = lang === 'he';
+  const over = e.tempo > e.target;
+  if (e.again) return he ? `שוב כל היצירה נקייה, ב־${tempoMark(e.tempo, 'he')}. הריצה הבאה שנספרת: באימון אחר.` : `The whole piece clean again, at ♩${e.tempo}. The next one that counts: in another session.`;
+  const at = he ? (over ? `ב־${tempoMark(e.tempo, 'he')}, מעל היעד ${tempoMark(e.target, 'he')}` : `ביעד, ${tempoMark(e.target, 'he')}`) : over ? `at ♩${e.tempo}, above the ♩${e.target} target` : `at the ♩${e.target} target`;
+  return he ? `כל היצירה נקייה ${at}. עוד ריצה נקייה אחת באימון אחר, והיא נלמדת.` : `The whole piece clean ${at}. One more clean run in another session and it is learned.`;
+}
+/** The one-time celebration of a piece's first clean full run at the target, and of the piece learned (owner 2026-12-13). */
+export function pieceCele(evs: CoachEvent[], lang: 'en' | 'he'): { k: 'first' | 'learned'; title: string; line: string } | null {
+  const he = lang === 'he';
+  if (evs.some((e) => e.k === 'pieceDone')) return { k: 'learned', title: he ? 'היצירה נלמדה' : 'Piece learned', line: he ? 'שתי ריצות נקיות בטמפו, בשני אימונים. מעכשיו: ריצות חזרה מדי פעם.' : 'Two clean runs at tempo, in two sessions. From here: a review run now and then.' };
+  const f = evs.find((e): e is Extract<CoachEvent, { k: 'fullRun' }> => e.k === 'fullRun' && e.first);
+  if (!f) return null;
+  return { k: 'first', title: he ? `כל היצירה, נקייה, ב־${tempoMark(f.tempo, 'he')}` : `The whole piece, clean, at ♩${f.tempo}`, line: fullRunLine(f, lang) };
+}
 /** The coach's words for what just happened (one line, the most important event). */
 export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: PlanState, wrong = 0): string | null {
   const he = lang === 'he';
@@ -318,7 +339,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         if (!e.clean) return he ? 'הניגון נשבר — מחר עוד ניגון חזרה, והתיבות החלשות קודם.' : 'The run broke down — another review run tomorrow, weak bars first.';
         return he ? `ניגון חזרה נקי. החזרה הבאה בעוד ${e.days} ימים.` : `A clean review run. Next review in ${e.days} days.`;
       case 'pieceDone': return he ? 'היצירה נלמדה! שני ניגונים נקיים בטמפו, בשני ימים שונים.' : 'Piece learned: two clean full runs at tempo, on two different days.';
-      case 'fullRun': return he ? 'ניגון מלא ונקי בטמפו היעד. עוד אחד בסשן אחר — וסיימתם.' : 'A clean full run at target tempo. One more in another session and it is yours.';
+      case 'fullRun': return fullRunLine(e, lang);
       case 'newChunk': return he ? `מוסיפים קטע חדש: ${range(e.chunk)}.` : `Adding the next part: ${range(e.chunk)}.`;
       case 'slower': return he ? `קצת יותר לאט: ${tempoMark(e.tempo, 'he', ' = ')}.` : `A little slower: ♩ = ${e.tempo}.`; // one short line (S-102)
       case 'hold': return he ? `כמעט. שוב באותו טמפו: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Nearly. Again at the same tempo: ♩ = ${e.tempo}.`;
@@ -855,6 +876,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [flow, setFlow] = useState<FlowState>(() => flowFor(pFull, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
+  /** Owner 2026-12-13: the one-time celebration (the piece's first clean full run at the target; the piece learned). */
+  const [cele, setCele] = useState<ReturnType<typeof pieceCele>>(null);
   /** What the last take did against the score (one line; null on a clean take). */
   const [issue, setIssue] = useState<string | null>(null);
   const [last, setLast] = useState<TakeMetrics | null>(null);
@@ -1507,6 +1530,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
     const fl0 = flowLine(flowEvs, lang, inst, w.wrong, p);
+    const c = pieceCele(coachEvs, lang);
+    if (c) setCele(c);
     if (round && roundGo) {
       // §4.2 the round's take: logged as a performance run; the result in one line (no zero, no loss)
       const L = out.plan.log;
@@ -1895,6 +1920,22 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           )}
           {/* the result line, and "Next" beside it while the result waits on screen (2026-12-09: under Play it fell
               below a 320 px screen) */}
+          {cele && (
+            <div className="pc-cele" role="status" data-piece-cele={cele.k}>
+              <GameCeleArt good best />
+              <div className="pc-cele-text">
+                <h3 className="pc-cele-title" dir="auto">
+                  <bdi>{cele.title}</bdi>
+                </h3>
+                <p className="field-hint" dir="auto">
+                  {cele.line}
+                </p>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => setCele(null)} data-piece-cele-ok="1">
+                {he ? 'המשך' : 'Continue'}
+              </Button>
+            </div>
+          )}
           {(line || (waiting && rest === 'closed' && !paused)) && (
             <div className="pc-coach-row">
               {line && (
