@@ -13,7 +13,7 @@ import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
-import { OwnTempo, useOwnSteps } from './OwnTempo';
+import { OwnTempo, ownAnchor, useOwnSteps } from './OwnTempo';
 import type { BpsGate } from '../engine/piece/bps';
 import { isDefaultTempo, libraryTarget, LILYPOND_DEFAULT_QPM } from '../engine/piece/libraryTarget';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
@@ -925,8 +925,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const ftRaw: FlowTask = round && roundGo && roundTask ? { stage: 'review', task: roundTask } : ft0;
   // SPEC-PRACTICE-LOOP §3.7: the learner's own tempo (the one control, the one resolver) on the scheduler's timed takes;
   // never on an untimed pass, a memory take or the promotion round
-  const [ownSteps, setOwnSteps] = useOwnSteps(`piece:${sp.id}`);
   const ownBase = ftRaw.task && !ftRaw.pre && !ftRaw.memory && !(round && roundGo) && isBalanced(plan) ? ftRaw.task : null;
+  // owner 2026-12-13 (the Minuet: ♩126 by hand on a run, then the coach's ♩140 on bars 8–9 ran at ♩168): the choice is
+  // anchored to the coach's ask it was made on (its bars and ♩) — it holds for that take and its repeats at the same step,
+  // and drops when the coach names a new step, so every take the coach announces starts at exactly the announced tempo
+  const [ownSteps, setOwnSteps] = useOwnSteps(`piece:${sp.id}`, ownAnchor(ownBase), running);
   // owner 2026-12-11: a tap while a take runs applies to the NEXT take — the running take keeps the marks it started with
   const stepsAtTake = useRef(ownSteps);
   if (!running) stepsAtTake.current = ownSteps;

@@ -8,7 +8,7 @@
 // left, + right, like the numbers); the measuring take's note is one short line under it.
 
 import { Icon } from './icons';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { chalMem, ownHoldLine, ownMarks, ownTopLine, type OwnPlan } from '../engine/challenge';
 import { tempoMark } from '../engine/drills/isoLatin';
 import { BidiText } from './BidiText';
@@ -23,29 +23,77 @@ export function ownMissRun(): boolean {
   return xs.length === OWN_MISS_HINT && xs.every((e) => e.k === 'fast' && !e.clean);
 }
 
-/** The learner's marks for one screen (`scope`), kept on this device until "Coach's tempo" (never-lose-progress). */
-export function useOwnSteps(scope: string): [number, (n: number) => void] {
-  const read = (): number => {
+/** The anchor of a coach's ask: its bars and its ♩ (a new step = a new anchor). Null: no ask of its own (held). */
+export const ownAnchor = (t: { from: number; to: number; tempo: number } | null | undefined): string | null => (t ? `${t.from}-${t.to}@${Math.round(t.tempo)}` : null);
+/** A tap during a take: "~" + the ask it was tapped on (applies to the next take served). */
+const PENDING = '~';
+/**
+ * Owner 2026-12-13 (the Minuet: a hand-raised tempo rode on into the coach's next step — the coach said ♩140, the take
+ * ran at ♩168): with an `anchor` (the coach's ask the choice was made against: its bars and ♩), the choice holds only
+ * while the coach keeps that ask — the take it was made for, and its repeats at the same step. When the coach names a new
+ * step the anchor changes and the choice drops back to 0: the take starts at exactly the tempo the coach said.
+ * Pure: the steps that apply (the hook below and its test read it).
+ */
+export function anchoredSteps(steps: number, at: string | undefined, anchor: string | null | undefined): number {
+  if (!steps || !anchor) return steps;
+  // a tap during a take ("~" + the ask it was tapped on): it applies to the next take served
+  if (at?.startsWith(PENDING)) return steps;
+  // (a choice kept without an anchor — before 2026-12-13 — is the carried-over offset this rule ends)
+  return at === anchor ? steps : 0;
+}
+
+/** The learner's marks for one screen (`scope`), kept on this device (never-lose-progress): until "Coach's tempo", or —
+ *  with an `anchor` — until the coach picks a new step (anchoredSteps). A tap during a take (`running`) is anchored to the
+ *  next take the coach serves. */
+export function useOwnSteps(scope: string, anchor?: string | null, running = false): [number, (n: number) => void] {
+  const read = (): { steps: number; at: string | undefined } => {
     try {
       const v = Number(localStorage.getItem(KEY + scope));
-      return Number.isFinite(v) ? Math.max(-12, Math.min(12, Math.round(v))) : 0;
+      return { steps: Number.isFinite(v) ? Math.max(-12, Math.min(12, Math.round(v))) : 0, at: localStorage.getItem(KEY + scope + '.at') ?? undefined };
     } catch {
-      return 0;
+      return { steps: 0, at: undefined };
     }
   };
-  const [steps, setSteps] = useState<number>(read);
-  const set = useCallback(
-    (n: number) => {
-      const v = Math.max(-12, Math.min(12, Math.round(n)));
-      setSteps(v);
+  const [st, setSt] = useState(read);
+  const write = useCallback(
+    (v: number, at: string | undefined) => {
+      setSt({ steps: v, at });
       try {
         if (v) localStorage.setItem(KEY + scope, String(v));
         else localStorage.removeItem(KEY + scope);
+        if (v && at !== undefined) localStorage.setItem(KEY + scope + '.at', at);
+        else localStorage.removeItem(KEY + scope + '.at');
       } catch {
         /* storage off: the choice holds for this visit */
       }
     },
     [scope],
+  );
+  const steps = anchoredSteps(st.steps, st.at, anchor);
+  // the coach named a new step: the choice is spent (off storage too: a reload starts at the coach's ask). A choice tapped
+  // during a take takes the anchor of the next take served — a new ask, or the same ask once its next take starts
+  const wasRunning = useRef(running);
+  useEffect(() => {
+    const started = running && !wasRunning.current;
+    wasRunning.current = running;
+    if (!anchor || !st.steps) return;
+    if (st.at?.startsWith(PENDING)) {
+      if (st.at.slice(1) !== anchor || started) write(st.steps, anchor);
+    } else if (st.at !== anchor) write(0, undefined);
+  }, [anchor, running, st.steps, st.at, write]);
+  const anchorRef = useRef(anchor);
+  anchorRef.current = anchor;
+  const runRef = useRef(running);
+  runRef.current = running;
+  const set = useCallback(
+    (n: number) => {
+      const v = Math.max(-12, Math.min(12, Math.round(n)));
+      const a = anchorRef.current;
+      // (no anchor given: the screen-wide choice of the other modules; a tap while a take runs, or on a held take with no
+      // ask of its own, waits for the next take's anchor)
+      write(v, a === undefined ? undefined : runRef.current || a === null ? PENDING + (a ?? '') : a);
+    },
+    [write],
   );
   return [steps, set];
 }
