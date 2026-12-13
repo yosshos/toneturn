@@ -96,6 +96,15 @@ describe('2. stems stay ink: the mark is on the notehead', () => {
   });
 });
 
+describe('2b. "not played" reads apart from a played half note by shape, not colour alone', () => {
+  it('the hollow ring of a written note not played is dashed on the score and in its legend, as on the drills staff', () => {
+    const sv = src('src/ui/ScoreView.tsx');
+    expect(sv).toMatch(/stroke="#d6337a" strokeWidth=\{1\.5\} strokeDasharray=\{`\$\{\(h\.sp \* 0\.3\)/);
+    expect(sv).toMatch(/strokeDasharray=\{stroke \? '2\.2 1\.8' : undefined\}/);
+    expect(src('src/feedback.css')).toMatch(/\.mk\.missed \.mk-head \{[^}]*stroke-dasharray/);
+  });
+});
+
 describe('3. a played-instead head gets room before the next item', () => {
   const rx = 5.6;
   const head = (x: number): Box => ({ x: x - rx, y: -rx * 0.74, w: 2 * rx, h: 2 * rx * 0.74 });

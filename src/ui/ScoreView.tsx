@@ -528,14 +528,15 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
     return { sp, step, topStep, y: h.top + ((topStep - step) * h.sp) / 2 };
   };
   const out: ReactElement[] = [];
-  // the written notes not played: hollow
+  // the written notes not played: hollow and dashed, as on the drills' staff (2026-12-13: a played half note is a
+  // hollow head in its mark's colour — the dashed outline tells "not played" apart by shape, not by colour alone)
   for (const [i, mk] of marks ?? []) {
     if (mk !== 'missed') continue;
     const h = geo.heads?.get(i);
     const n = piece.notes[i];
     if (!h || !n) continue;
     const { y } = place(h, n.midi - (n.ott ?? 0));
-    out.push(<ellipse key={`r${i}`} cx={h.x} cy={y} rx={h.sp * 0.74} ry={h.sp * 0.54} transform={`rotate(-20 ${h.x} ${y})`} fill="#fff" stroke="#d6337a" strokeWidth={1.5} data-missed-head={i} />);
+    out.push(<ellipse key={`r${i}`} cx={h.x} cy={y} rx={h.sp * 0.74} ry={h.sp * 0.54} transform={`rotate(-20 ${h.x} ${y})`} fill="#fff" stroke="#d6337a" strokeWidth={1.5} strokeDasharray={`${(h.sp * 0.3).toFixed(2)} ${(h.sp * 0.22).toFixed(2)}`} data-missed-head={i} />);
   }
   // the keys played instead / beside: filled, beside the written note
   for (const [i, ms] of played ?? []) {
@@ -579,7 +580,7 @@ export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
   const he = lang === 'he';
   const head = (fill: string, stroke?: string) => (
     <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
-      <ellipse cx="8" cy="6" rx="6" ry="4" transform="rotate(-20 8 6)" fill={fill} stroke={stroke ?? 'none'} strokeWidth={stroke ? 1.6 : 0} />
+      <ellipse cx="8" cy="6" rx="6" ry="4" transform="rotate(-20 8 6)" fill={fill} stroke={stroke ?? 'none'} strokeWidth={stroke ? 1.6 : 0} strokeDasharray={stroke ? '2.2 1.8' : undefined} />
     </svg>
   );
   const items: [ReactElement, string][] = [
