@@ -84,7 +84,8 @@ export function layoutPiece(p: Piece): LayoutBar[] {
   const hidden = new Set<number>();
   const extra: VN[] = [];
   for (const o of p.ornaments ?? []) {
-    const refs = p.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.hand === o.hand && n.start >= o.beat - 1e-6 && n.start < o.beat + o.dur - 1e-6).map(({ i }) => i);
+    // a sign alone (`only`): its one written note; a written-out realisation: every note of the hand inside the sign
+    const refs = p.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.hand === o.hand && (o.only ? n.midi === o.pitch && Math.abs(n.start - o.beat) < 1e-6 : n.start >= o.beat - 1e-6 && n.start < o.beat + o.dur - 1e-6)).map(({ i }) => i);
     if (!refs.length) continue;
     for (const i of refs) hidden.add(i);
     const v = p.notes[refs[0]].voice;

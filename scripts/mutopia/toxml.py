@@ -9,6 +9,12 @@ from math import gcd
 from lylex import LyError
 
 STEPS = 'CDEFGAB'
+# LilyPond ornament commands -> MusicXML: \prall (short trill, upper) = inverted-mordent, \mordent (lower, stroked) =
+# mordent, \turn = turn, \trill = trill-mark
+ORN_XML = {'trill': '<trill-mark/>', 'startTrillSpan': '<trill-mark/>', 'prall': '<inverted-mordent/>', 'prallprall': '<inverted-mordent/>',
+           'prallmordent': '<inverted-mordent/>', 'upprall': '<inverted-mordent/>', 'downprall': '<inverted-mordent/>',
+           'lineprall': '<inverted-mordent/>', 'pralldown': '<inverted-mordent/>', 'prallup': '<inverted-mordent/>',
+           'mordent': '<mordent/>', 'upmordent': '<mordent/>', 'downmordent': '<mordent/>', 'turn': '<turn/>', 'reverseturn': '<turn/>'}
 DYN_OK = {'ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'pppp', 'ffff', 'sf', 'sfz', 'sffz', 'fz', 'rf', 'rfz', 'fp',
           'sfp', 'sfpp'}
 
@@ -490,6 +496,13 @@ def build(tl, evs, tempo_qpm, title, staves=2):
                         nots += '<slur type="start" number="1"/>'
                     if any(p == ('slur', ')') for p in e.posts):
                         nots += '<slur type="stop" number="1"/>'
+                    # ornament signs (owner 2026-12-13: the Applicatio's mordents were dropped): the sign on the main
+                    # note, never written-out notes; the app accepts the ornament played and never requires it
+                    orn = next((ORN_XML[p[1]] for p in e.posts if p[0] == 'orn' and p[1] in ORN_XML), None)
+                    # a sign on the whole chord goes on its first note; a sign on one note of a chord stays on it
+                    whole = all(any(p[0] == 'orn' for p in x.posts) for x in c['notes'])
+                    if orn and (ni == 0 or not whole):
+                        nots += f'<ornaments>{orn}</ornaments>'
                     if any(p[0] == 'arp' for p in e.posts):
                         nots += '<arpeggiate/>'
                     fg = [p[1] for p in e.posts if p[0] == 'fing' and 1 <= p[1] <= 5]

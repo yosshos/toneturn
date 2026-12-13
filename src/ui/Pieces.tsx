@@ -86,6 +86,7 @@ import { linksOfPiece } from './pieceLinks';
 import { keyName as chordKeyName } from '../engine/songChords';
 import { BarCompareButton, HearButton } from './HearDrill';
 import { PieceListen } from './PieceListen';
+import { withLibraryOrnaments } from '../engine/ornaments';
 import { heardBar, listenNoteDue, listenNoteLine, listenNoteShown, recordListen } from '../engine/piece/listen';
 import '../classical.css';
 import { isTypingTarget } from './typingTarget';
@@ -587,8 +588,24 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     void deleteStoredPiece(sp.id).then(() => loadPieces().then(setPieces));
   };
   useEffect(() => {
-    void loadPieces().then(setPieces);
-  }, []);
+    void loadPieces().then(async (ps) => {
+      setPieces(ps);
+      // owner 2026-12-13: library scores now carry their ornament signs; a piece stored before gets them once (the same
+      // notes only — plan, flow and progress untouched)
+      const upd: StoredPiece[] = [];
+      for (const sp of ps) {
+        const it = sp.libId && !sp.piece.ornaments ? libraryItem(sp.libId) : undefined;
+        if (!it) continue;
+        const fresh = await loadLibraryPiece(it, lang).catch(() => null);
+        const next = fresh ? withLibraryOrnaments(sp.piece, fresh) : null;
+        if (next) upd.push({ ...sp, piece: next });
+      }
+      if (upd.length) {
+        await savePieces(upd);
+        setPieces(await loadPieces());
+      }
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const libProg = useMemo(() => libraryProgress(pieces ?? []), [pieces]);
   const update = (sp: StoredPiece) =>
     setPieces((ps) => {

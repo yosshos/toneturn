@@ -35,7 +35,7 @@ export const K_READ_LEVEL: Readonly<Record<number, number>> = { 1: 1, 2: 1, 3: 2
 export type Stage = 'a' | 'b' | 'c';
 
 /** The level each mark is introduced at (SPEC-SIGHT-READING-LADDER §5). */
-export const MARK_LEVEL: Readonly<Record<PerfKind, number>> = { stac: 0, slur: 0, f: 0, p: 0, accent: 1, mf: 1, mp: 1, cresc: 1, dim: 1, pp: 2, ferm: 4, ten: 4, ff: 5, ped: 6, clef: 6, '8va': 7, '8vb': 7 };
+export const MARK_LEVEL: Readonly<Record<PerfKind, number>> = { stac: 0, slur: 0, f: 0, p: 0, accent: 1, mf: 1, mp: 1, cresc: 1, dim: 1, pp: 2, ferm: 4, ten: 4, ff: 5, ped: 6, clef: 6, '8va': 7, '8vb': 7, prall: 4, mordent: 4, turn: 5, trill: 5 };
 export const markAllowed = (k: PerfKind, level: number): boolean => level >= MARK_LEVEL[k];
 
 /** §5 lengths: [stages a / b, stage c] bars per level. */

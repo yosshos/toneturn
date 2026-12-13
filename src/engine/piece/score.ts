@@ -100,6 +100,16 @@ const octaveOf = (o: string | undefined) => (o !== undefined && o.trim() !== '' 
 
 // ---------------------------------------------------------------- MusicXML
 
+/** A note's ornament sign: <inverted-mordent> (the short trill, upper) = prall, <mordent> = mordent (lower), the turns, the trill. */
+function ornOfXml(o: XNode | undefined): import('../ornaments').OrnKind | undefined {
+  if (!o) return undefined;
+  if (kid(o, 'trill-mark')) return 'trill';
+  if (kid(o, 'inverted-mordent')) return 'prall';
+  if (kid(o, 'mordent')) return 'mordent';
+  if (kid(o, 'turn') || kid(o, 'inverted-turn') || kid(o, 'delayed-turn')) return 'turn';
+  return undefined;
+}
+
 interface RawNote {
   midi: number;
   at: number; // within the bar, quarter beats
@@ -125,6 +135,8 @@ interface RawNote {
   fermata?: boolean;
   /** The clef in force on the note's staff (G = treble, F = bass) as read. */
   clef?: 'treble' | 'bass';
+  /** An ornament sign on the note (MusicXML <ornaments>): the sign only, the realisation not written out. */
+  orn?: import('../ornaments').OrnKind;
 }
 interface RawBar {
   number: string;
@@ -594,6 +606,7 @@ function readPart(part: XNode, warnings: string[] = [], plan?: { skip: Set<numbe
           ...(kid(notations, 'arpeggiate') ? { arpeggiate: true } : {}),
           ...(dyn ? { dyn } : {}),
           ...(fg >= 1 && fg <= 5 ? { finger: fg } : {}),
+          ...(ornOfXml(kid(notations, 'ornaments')) ? { orn: ornOfXml(kid(notations, 'ornaments'))! } : {}),
         });
       }
     }
@@ -766,6 +779,7 @@ function expand(raw: RawBar[], title: string, composer?: string): { piece: Piece
   const notes: PieceNote[] = [];
   let t = 0;
   const open = new Map<string, PieceNote>(); // tied notes: "midi:hand"
+  const ornOf = new Map<PieceNote, import('../ornaments').OrnKind>();
   const pedal: { start: number; end: number }[] = [];
   let pedDown: number | null = null;
   // Two voices on a staff (0.99): its first voice number is voice 1 (stems up), any other voice 2 (stems down).
@@ -792,6 +806,7 @@ function expand(raw: RawBar[], title: string, composer?: string): { piece: Piece
       const vv = voiceOf(hand, n.voice);
       const pn: PieceNote = { midi: n.midi, start: t + n.at, dur: n.dur, bar: k, hand, ...(n.finger ? { finger: n.finger } : {}), ...(n.ott ? { ott: n.ott } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.staccato ? { staccato: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.tenuto ? { tenuto: true } : {}), ...(n.fermata ? { fermata: true } : {}), ...(n.clef && n.clef !== (hand === 'L' ? 'bass' : 'treble') ? { clef: n.clef } : {}), ...(n.arpeggiate ? { arpeggiate: true } : {}), ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(vv ? { voice: vv } : {}) };
       notes.push(pn);
+      if (n.orn) ornOf.set(pn, n.orn);
       if (n.tieStart) open.set(key, pn);
       else open.delete(key);
     }
@@ -814,11 +829,13 @@ function expand(raw: RawBar[], title: string, composer?: string): { piece: Piece
       delete n.clef;
     }
   notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
+  // owner 2026-12-13 (the Applicatio's mordents): each sign on its main note, the realisation not written out (`only`)
+  const ornaments = [...ornOf].map(([n, kind]) => ({ beat: n.start, dur: n.dur, hand: n.hand, pitch: n.midi, kind, only: true as const }));
   if (pedDown !== null && t > pedDown) pedal.push({ start: pedDown, end: t });
   // the tempo: the first bar with a mark, <sound tempo> before a <metronome> of the same bar
   const marked = raw.find((b) => b.tempo || b.metro);
   const tempo = marked ? marked.tempo || marked.metro : undefined;
-  const piece: Piece = { title, ...(composer ? { composer } : {}), bars, notes, tempo, fifths: raw[0].fifths ?? 0, source: 'musicxml', ...(pedal.length ? { pedal } : {}), ...(oneStaff ? { oneStaff: true as const } : {}) };
+  const piece: Piece = { title, ...(composer ? { composer } : {}), bars, notes, tempo, fifths: raw[0].fifths ?? 0, source: 'musicxml', ...(pedal.length ? { pedal } : {}), ...(oneStaff ? { oneStaff: true as const } : {}), ...(ornaments.length ? { ornaments } : {}) };
   return { piece, unresolved };
 }
 

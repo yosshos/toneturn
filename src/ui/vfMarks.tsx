@@ -162,6 +162,11 @@ const LABEL: Record<PerfKind, { en: string; he: string }> = {
   clef: { en: 'clef change', he: 'החלפת מפתח' },
   '8va': { en: 'an octave higher', he: 'אוקטבה גבוה יותר' },
   '8vb': { en: 'an octave lower', he: 'אוקטבה נמוך יותר' },
+  // owner 2026-12-13: the ornament signs (engine/ornaments.ts ORN_HOW); played or left out, both count
+  prall: { en: 'upper mordent: note, step up, note (optional)', he: 'מורדנט עליון: צליל, צעד למעלה, צליל (רשות)' },
+  mordent: { en: 'mordent: note, step down, note (optional)', he: 'מורדנט: צליל, צעד למטה, צליל (רשות)' },
+  turn: { en: 'turn: above, note, below, note (optional)', he: 'גרופטו: מעל, צליל, מתחת, צליל (רשות)' },
+  trill: { en: 'trill: alternate with the note above (optional)', he: 'טריל: לסירוגין עם הצליל שמעל (רשות)' },
 };
 
 /** A small picture of each mark (the shape the staff draws), always left-to-right. */
@@ -215,6 +220,15 @@ function PerfIcon({ k }: { k: PerfKind }) {
         return word('8va', 11);
       case '8vb':
         return word('8vb', 11);
+      // the ornament signs as the staff draws them: the short zigzag, with a stroke through it for the mordent
+      case 'prall':
+        return <path d="M5 11L9 6L13 11L17 6L21 11" {...s} />;
+      case 'mordent':
+        return <path d="M5 11L9 6L13 11L17 6L21 11M13 3V15" {...s} />;
+      case 'turn':
+        return <path d="M5 9C5 4 11 4 14 9C17 14 23 14 23 9" {...s} />;
+      case 'trill':
+        return word('tr', 13, 7);
       default:
         return word(k, 13, k.length > 1 ? 3 : 8);
     }

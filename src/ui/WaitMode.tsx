@@ -9,6 +9,7 @@ import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/prac
 import { Icon } from './icons';
 import { freeTempo, stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
 import type { WaitLog } from '../engine/takeDetail';
+import { ORN_STEP } from '../engine/piece/accept';
 
 export { WAIT_STOP_MS };
 
@@ -20,6 +21,8 @@ export interface WaitGroup {
   refs: number[];
   /** Grace notes before this onset (0.99): pressed before the chord, they are neither wrong nor needed. */
   graces?: number[];
+  /** Notes here under an ornament sign alone (owner 2026-12-13): the ornament played around them is never wrong. */
+  orns?: number[];
 }
 
 /** Onset groups of a bar range (both hands together; a chord = notes starting together). */
@@ -35,9 +38,9 @@ export function waitGroups(p: Piece, from: number, to: number, hand?: 'R' | 'L')
     g.midis.push(n.midi);
     g.refs.push(abs[k].i);
     if (n.graces?.length) g.graces = [...(g.graces ?? []), ...n.graces.map((x) => x.pitch)];
+    if ((p.ornaments ?? []).some((o) => o.only && o.hand === n.hand && o.pitch === n.midi && Math.abs(o.beat - (n.start + t0)) < 1e-6)) g.orns = [...(g.orns ?? []), n.midi];
     map.set(key, g);
   });
-  void t0;
   return [...map.values()].sort((a, b) => a.at - b.at);
 }
 
@@ -123,6 +126,11 @@ export class WaitJudge {
     }
     // a grace note before the onset: accepted, never wrong (and not needed)
     if (!g.midis.includes(m) && g.graces?.includes(m) && !g.midis.some((x) => this.down.has(x))) return 'grace';
+    // an ornament sign alone: its notes played around the main note (a step away, or the main note again), at the
+    // main note or before the next onset, are neither wrong nor needed
+    const before = this.groups[this.i - 1];
+    const ornNear = (o?: number[]) => (o ?? []).some((x) => x === m || ORN_STEP.includes(Math.abs(m - x)));
+    if (!g.midis.includes(m) && (ornNear(g.orns) || (ornNear(before?.orns) && !g.midis.some((x) => this.down.has(x))))) return 'grace';
     // hands separate: the other hand is not judged — its keys are neither wrong nor drawn
     if (this.side[this.i]?.(m)) return 'other';
     this.t0 ??= now;
