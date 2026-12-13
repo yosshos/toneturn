@@ -36,7 +36,7 @@ for L in range(9):
     if lp:
         out.append('| Key | Step | Piece | Kind | Source (licence) | Level evidence (checked label) | D(1) | Bars | Uploads of the work |\n|---|---|---|---|---|---|---|---|---|')
         for p in sorted(lp, key=lambda p: (p['key'], p['step'])):
-            out.append(f"| {p['key']} | {p['step']} | {p['piece'].replace('|', '/')} | {'étude' if p['kind'] == 'etude' else 'piece'} | [PDMX]({p['url']}) ({p['licence']}) | [{p['evidence']}]({p['labelUrl']}) | {p['d']} | {p['bars']} | {p['uploads']} |")
+            out.append(f"| {p['key']} | {p['step']} | {p['piece'].replace('|', '/')} | {'étude' if p['kind'] == 'etude' else 'piece'} | [{p['source'].split(' ')[0]}]({p['url']}) ({p['licence']}) | {('[' + p['evidence'] + '](' + p['labelUrl'] + ')') if p['labelUrl'] else '**' + p['evidence'] + '**'} | {p['d']} | {p['bars']} | {p['uploads']} |")
     else:
         out.append('None.')
     out.append('')

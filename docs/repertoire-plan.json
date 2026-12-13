@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-13T19:12:10Z",
- "note": "כותב את סעיף 8: 42 הצעות, כולן עם רמה מאומתת של Henle",
+ "updated": "2026-12-13T19:20:10Z",
+ "note": "נשארו 99 משבצות בלי 3 דרגות. אין עוד מקור חוקי עם תווים מוכנים. כותב את הדוח",
  "levels": [
   {
    "level": 0,
@@ -755,7 +755,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       },
       {
@@ -911,7 +911,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       },
       {
        "now": 1,
@@ -1001,7 +1001,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       },
       {
        "now": 0,
@@ -1035,7 +1035,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       },
       {
@@ -1550,7 +1550,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       },
       {
@@ -1731,7 +1731,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       },
       {
        "now": 1,
@@ -1766,7 +1766,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       }
      ]
     },
@@ -2031,7 +2031,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       },
       {
        "now": 0,
@@ -2481,7 +2481,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       },
       {
        "now": 0,
@@ -2895,7 +2895,7 @@
      "steps": [
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       },
       {
@@ -3001,7 +3001,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       },
       {
        "now": 0,
@@ -3060,7 +3060,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       },
       {
@@ -3180,7 +3180,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       },
       {
@@ -3275,7 +3275,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       }
      ]
@@ -3305,7 +3305,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       }
      ]
@@ -3640,7 +3640,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       }
      ]
@@ -3700,7 +3700,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       }
      ]
@@ -3761,7 +3761,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       }
      ]
     },
@@ -4061,7 +4061,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       }
      ]
     },
@@ -4121,7 +4121,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       }
      ]
     },
@@ -4206,12 +4206,12 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       },
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       }
      ]
     },
@@ -4885,6 +4885,23 @@
   },
   {
    "level": 7,
+   "key": "C",
+   "step": 1,
+   "piece": "Mendelssohn, Song without Words Op. 102 No. 3",
+   "kind": "piece",
+   "source": "Mutopia",
+   "licence": "PD",
+   "evidence": "Henle HN 1669 (appendix) level 5: Song without Words Op. 102 No. 3",
+   "id": "plan-mendelssohn-102-3",
+   "d": 1118,
+   "bars": 95,
+   "url": "https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O102/SongWW_opus102no3",
+   "labelUrl": "https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
+   "level": 7,
    "key": "D",
    "step": 1,
    "piece": "Bach, BWV 850 The Well-Tempered Clavier Part I Fuga V",
@@ -4897,6 +4914,23 @@
    "bars": 27,
    "url": "https://musescore.com/score/130838",
    "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "F",
+   "step": 4,
+   "piece": "Mendelssohn, Song without Words Op. 85 No. 1",
+   "kind": "piece",
+   "source": "Mutopia",
+   "licence": "PD",
+   "evidence": "Henle HN 1669 (appendix) level 5: Song without Words Op. 85 No. 1",
+   "id": "plan-mendelssohn-85-1",
+   "d": 1273,
+   "bars": 50,
+   "url": "https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O85/LiederOhneWorte_-_Op85_No1",
+   "labelUrl": "https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669",
    "henle": 5,
    "uploads": 1
   },
@@ -4965,6 +4999,23 @@
    "bars": 59,
    "url": "https://musescore.com/score/6279607",
    "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 6,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "D",
+   "step": 5,
+   "piece": "Grieg, Wedding Day at Troldhaugen",
+   "kind": "piece",
+   "source": "Mutopia",
+   "licence": "PD",
+   "evidence": "Henle HN 1636 level 6: Lyric Pieces Op. 65 No. 6",
+   "id": "plan-grieg-65-6",
+   "d": 1729,
+   "bars": 211,
+   "url": "https://www.mutopiaproject.org/ftp/GriegE/O65/troldhaugen/troldhaugen.ly",
+   "labelUrl": "https://www.henle.de/Complete-Lyric-Pieces/HN-1636",
    "henle": 6,
    "uploads": 1
   },
@@ -5051,6 +5102,329 @@
    "url": "https://musescore.com/score/5678534",
    "labelUrl": "https://www.henle.de/Etudes/HN-124",
    "henle": 8,
+   "uploads": 1
+  },
+  {
+   "level": 4,
+   "key": "A",
+   "step": 4,
+   "piece": "Czerny, Carl Czerny - Waltz Op. 32 No. 2",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0569",
+   "d": 1103,
+   "bars": 36,
+   "url": "https://musescore.com/score/6249649",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "c♯",
+   "step": 5,
+   "piece": "Chopin, F. Chopin - Mazurka in C Minor Op. 30: No. 4",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p1650",
+   "d": 1355,
+   "bars": 139,
+   "url": "https://musescore.com/score/6206596",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "c",
+   "step": 5,
+   "piece": "Chopin, F. Chopin - Marche funèbre in C Minor Op. 72",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0658",
+   "d": 1364,
+   "bars": 76,
+   "url": "https://musescore.com/score/6346491",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 3,
+   "key": "a",
+   "step": 3,
+   "piece": "Schubert, Vals nº 9 D. 969",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "PD",
+   "evidence": "model, unchecked",
+   "id": "p0400",
+   "d": 978,
+   "bars": 37,
+   "url": "https://musescore.com/score/2941086",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 5,
+   "key": "E♭",
+   "step": 4,
+   "piece": "Chopin, Nocturnes Op.9 - Frédéric Chopin",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0683",
+   "d": 1119,
+   "bars": 9,
+   "url": "https://musescore.com/score/4971147",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "A",
+   "step": 4,
+   "piece": "Schubert, Schubert - Sonata in A Op.120 D.664 Movement I",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0190",
+   "d": 1285,
+   "bars": 264,
+   "url": "https://musescore.com/score/6114669",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "C",
+   "step": 5,
+   "piece": "Scriabin, Aleksandr Scriabin - Piano Sonata No. 6 Op. 62 (abandoned)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p3046",
+   "d": 1622,
+   "bars": 62,
+   "url": "https://musescore.com/score/5592492",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 5,
+   "key": "B♭",
+   "step": 5,
+   "piece": "Czerny, Czerny - The Art Of Finger Dexterity (Op. 740) - No. 4",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p1915",
+   "d": 1184,
+   "bars": 114,
+   "url": "https://musescore.com/score/5982382",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 5,
+   "key": "g",
+   "step": 4,
+   "piece": "Bertini, Bertini Etude Op.29 No.3 in G Minor.",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0123",
+   "d": 1124,
+   "bars": 30,
+   "url": "https://musescore.com/score/6249393",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 4,
+   "key": "D",
+   "step": 3,
+   "piece": "Czerny, Czerny Op.599 n.63",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0348",
+   "d": 1035,
+   "bars": 32,
+   "url": "https://musescore.com/score/6080531",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "d",
+   "step": 5,
+   "piece": "Brahms, Brahms - Ballade Op 10 No 1",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p1246",
+   "d": 1469,
+   "bars": 73,
+   "url": "https://musescore.com/score/6348501",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "g",
+   "step": 4,
+   "piece": "Schumann, Étude after Paganini's 16th Caprice - R. Schumann Op. 3 No. 6",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p2120",
+   "d": 1390,
+   "bars": 61,
+   "url": "https://musescore.com/score/5640508",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 4,
+   "key": "C",
+   "step": 3,
+   "piece": "Bertini, Bertini Etude Op.29 No.1 in C major.",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0015",
+   "d": 1035,
+   "bars": 41,
+   "url": "https://musescore.com/score/6249350",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 5,
+   "key": "A",
+   "step": 4,
+   "piece": "Czerny, The Art of Preluding (Op. 300 - N 8) - Carl Czerny",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p1180",
+   "d": 1143,
+   "bars": 12,
+   "url": "https://musescore.com/score/6174683",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 6,
+   "key": "B♭",
+   "step": 3,
+   "piece": "Bertini, Bertini Etude Op.29 No.4 in B-flat major",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p1014",
+   "d": 1197,
+   "bars": 43,
+   "url": "https://musescore.com/score/6249403",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "E♭",
+   "step": 4,
+   "piece": "Schumann, Étude after Paganini's 19th Caprice - R. Schumann Op. 3 No. 5",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0965",
+   "d": 1288,
+   "bars": 90,
+   "url": "https://musescore.com/score/5625517",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "E",
+   "step": 5,
+   "piece": "Schumann, Étude after Paganini's 9th Caprice - R. Schumann Op. 3 No. 2",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p1666",
+   "d": 1480,
+   "bars": 112,
+   "url": "https://musescore.com/score/5600416",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "e",
+   "step": 5,
+   "piece": "Schumann, Concert Étude after Paganini's 3rd Caprice - R. Schumann Op. 10 No. 6",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0403",
+   "d": 1495,
+   "bars": 154,
+   "url": "https://musescore.com/score/5693333",
+   "labelUrl": "",
+   "henle": null,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "g",
+   "step": 5,
+   "piece": "Schumann, Concert Étude after Paganini's 10th Caprice - R. Schumann Op. 10 No. 3",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "model, unchecked",
+   "id": "p0083",
+   "d": 1588,
+   "bars": 106,
+   "url": "https://musescore.com/score/5666533",
+   "labelUrl": "",
+   "henle": null,
    "uploads": 1
   }
  ]

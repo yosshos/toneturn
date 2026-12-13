@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from collections import defaultdict
 
 sys.stdout.reconfigure(encoding='utf-8')
@@ -134,11 +135,79 @@ def work_of(composer, t):
     return None
 
 
+ABRSM_RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '.claude', 'downloads', 'abrsm-2026-12-13', 'raw.txt')
+ABRSM_URL = 'https://caswells-strings.co.uk/wp-content/uploads/2025/07/ABRSM-Piano-syllabus-2025-2026.pdf'
+SURNAME = {'Kohler': 'K.hler', 'Burgmuller': 'Burgm.ller', 'Czerny': 'Czerny', 'Mussorgsky': 'Mussorgsky', 'Faure': 'Faur.'}
+_ROWS = None
+
+
+def abrsm_work(composer, t):
+    """A pool file whose designator (op/no, K, BWV, Hob, D) equals that of an ABRSM 2025-26 row of the same composer. Level = the grade."""
+    global _ROWS
+    if _ROWS is None:
+        import abrsm_rows
+        _ROWS = abrsm_rows.rows(ABRSM_RAW) if os.path.exists(ABRSM_RAW) else []
+    import abrsm_rows
+    des = abrsm_rows.designators(t)
+    if not des or any(d[0] == 'k' and int(re.sub(r'\D', '', d[1])) <= 20 for d in des):  # K. 1-20: first publication not established (§5c rows 11, 21)
+        return None
+    sn = re.compile(SURNAME.get(composer, composer), re.I)
+    for i, r in enumerate(_ROWS):
+        if not sn.search(r['text']):
+            continue
+        hit = [d for d in des for e in r['des'] if d[0] == e[0] and d[1] == e[1] and d[2] == e[2]]
+        if not hit or (re.search(r'and Fugue', r['text']) and not re.search(r'fug', t, re.I)):
+            continue
+        if re.search(r'movt|movement', r['text'], re.I):  # a movement row: the title must name the movement (tempo word of the row)
+            w = re.search(r'\d+ [^,(]*?\b([A-Z][a-z]+)(?: [^(]*)?\((?:\d|1st|2nd|3rd|4th)', r['text'])
+            tw = re.search(r'([A-Z][a-z]+(?: [a-z]+)?) \((\d(?:st|nd|rd|th)) movt', r['text'])
+            if not tw or tw.group(1).split()[0].lower() not in t.lower():
+                continue
+        if re.search(r'arr\.|duet', r['text'], re.I) and not re.search(r'attrib', r['text']):
+            continue
+        km = re.search(r'\bin ([A-G])(?:-flat| flat|-sharp| sharp|-|♭|♯)? ?(major|minor)?', r['text'])
+        return (('abrsm', i), (None, r['grade']), None, f"ABRSM Piano 2025 & 2026 Grade {r['grade']}: {r['text'][:80]}", ABRSM_URL, 'piece')
+    return None
+
+
+RCM_TXT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '.claude', 'downloads', 'rcm-2026-12-13', 'rcm.txt')
+RCM_URL = 'https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf'
+RCM_TO_LEVEL = {1: 1, 2: 1, 3: 2, 4: 3, 5: 5, 6: 5, 7: 5, 8: 6, 9: 7, 10: 8}  # as src/content/library/pieceLabels.ts
+_RCM = None
+
+
+def rcm_work(composer, t):
+    """A pool file with the designator of an RCM 2022 repertoire line of the same composer (three-line window). Level = RCM_TO_LEVEL."""
+    global _RCM
+    import abrsm_rows
+    import rcm_rows
+    if _RCM is None:
+        _RCM = rcm_rows.level_windows(RCM_TXT) if os.path.exists(RCM_TXT) else []
+    des = abrsm_rows.designators(t)
+    if not des or any(d[0] == 'k' and int(re.sub(r'\D', '', d[1])) <= 20 for d in des):
+        return None
+    sn = re.compile(SURNAME.get(composer, composer), re.I)
+    for lv, i, win in _RCM:
+        if not sn.search(win):
+            continue
+        wd = abrsm_rows.designators(win)
+        if not any(d[0] == e[0] and d[1] == e[1] and d[2] == e[2] for d in des for e in wd):
+            continue
+        if re.search(r': (?:I|II|III|IV)\b', win) and not re.search(r'mov|1st|first|\bI\b', t, re.I):
+            continue
+        return (('rcm', composer, tuple(sorted(map(str, des)))), (None, RCM_TO_LEVEL[lv]), None, f"RCM Piano Syllabus 2022 Level {lv}: {win[:80]}", RCM_URL, 'etude' if re.search(r'[EÉe]tude|Study', t) else 'piece')
+    return None
+
+
 def any_work(composer, t):
     w = work_of(composer, t)
     if w:
         return w + ('piece',)
-    return generic_work(composer, t)
+    w = generic_work(composer, t)
+    if w:
+        return w
+    # rcm_work is OFF: the pdftotext layout of the RCM list is two columns, a 3-line window mixes neighbouring entries (false matches seen)
+    return abrsm_work(composer, t)
 
 
 def have_keys(ex):
@@ -168,7 +237,10 @@ if __name__ == '__main__':
     os.makedirs(out, exist_ok=True)
     pool = json.load(open(poolf, encoding='utf-8'))
     raw = json.load(open(rawf, encoding='utf-8'))
-    have = have_keys(json.load(open(mf, encoding='utf-8'))['existing'])
+    exj = json.load(open(mf, encoding='utf-8'))['existing']
+    have = have_keys(exj)
+    import abrsm_rows
+    exdes = [(x['ck'].lower(), d) for x in exj for d in abrsm_rows.designators((x['cat'] or '') + ' ' + x['title'])]
     best = {}
     skipped = defaultdict(int)
     for q in pool:
@@ -176,6 +248,9 @@ if __name__ == '__main__':
         if not w:
             continue
         wk, h, key, ref, url, kind = w
+        if wk[0] in ('abrsm', 'rcm') and any(c == q['composer'].lower() and d[0] == e[0] and d[1] == e[1] and d[2] == e[2] for d in abrsm_rows.designators(q['title']) for c, e in exdes):
+            skipped['already in the library'] += 1
+            continue
         if wk in have:
             skipped['already in the library'] += 1
             continue
@@ -186,7 +261,7 @@ if __name__ == '__main__':
             skipped['arrangement or annotated'] += 1
             continue
         mm = re.search(r'(\d+)\.json', r['metadata'])
-        rec = dict(id=q['id'], work=list(wk), henle=h, level=HENLE_TO_LEVEL[h], ref=ref, labelUrl=url, key=list(key) if key else None, title=q['title'],
+        rec = dict(id=q['id'], work=list(wk), henle=None if isinstance(h, tuple) else h, level=h[1] if isinstance(h, tuple) else HENLE_TO_LEVEL[h], ref=ref, labelUrl=url, key=list(key) if key else None, title=q['title'],
                    kind=kind, composer=q['composer'], ratings=q['ratings'], bars=q['bars'], licence=r['license'], url='https://musescore.com/score/' + mm.group(1))
         best.setdefault(tuple(wk), []).append(rec)
     works = {}
