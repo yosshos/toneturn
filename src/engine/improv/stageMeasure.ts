@@ -17,7 +17,7 @@
 // The constants marked "guess" are §11 #17's: calibrated on recorded takes later (B5h), never pass-rule constants.
 
 import type { PlayedNote } from '../drills/types';
-import { isoLatin, tempoMark, LRI, PDI } from '../drills/isoLatin';
+import { isoLatin, tempoMark, FSI, LRI, PDI } from '../drills/isoLatin';
 
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const EPS = 1e-6;
@@ -117,6 +117,8 @@ export interface ShadowItem {
   value: number;
   target: number;
   ok: boolean;
+  /** bars only: the bars of the windows (rest bars the stage allows left out), so the count reads as a share. */
+  of?: number;
   /** npb only: the target was eased for a tempo above ♩180. */
   eased?: true;
 }
@@ -364,7 +366,7 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     }
     if (eighthShare !== null && row.eighth !== null) shadow.push({ id: 'eighth', value: Math.round(eighthShare * 100) / 100, target: row.eighth, ok: eighthShare >= row.eighth - EPS });
     shadow.push({ id: 'gap', value: Math.round(gapShadow * 10) / 10, target: row.gap, ok: gapShadow <= row.gap + EPS });
-    shadow.push({ id: 'bars', value: thinShadow, target: shadowMin, ok: thinShadow === 0 });
+    shadow.push({ id: 'bars', value: thinShadow, target: shadowMin, ok: thinShadow === 0, of: Math.max(0, allBars - restStarts.length) });
   }
   // B3: swing stages from L3 that do not already check the feel (1a, 4d, 5c do, and keep their own pass rule)
   if (line.length && g.feel === 'swing' && g.level >= STAGE_LIMITS.swingFrom && !g.checks.includes('feel') && swing !== null) shadow.push({ id: 'swing', value: Math.round(swing * 100) / 100, target: STAGE_LIMITS.swingLo, ok: swing >= STAGE_LIMITS.swingLo - EPS });
@@ -545,67 +547,84 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
 
 const num = (x: number) => String(Math.round(x * 100) / 100);
 const ltr = (s: string) => `${LRI}${s}${PDI}`;
+/** A figure as its own isolate in Hebrew (the plain-text form of <bdi>: "33%" never turns into "%33" in a right-to-left line). */
+const bdi = (x: string | number) => `${FSI}${x}${PDI}`;
 
-/** The shadow chips' legend: they are measured and shown, and never change the result. */
+/** The shadow lines' legend: they are measured and shown, and never change the result. */
 export const SHADOW_LEGEND = { en: 'Trial, not graded:', he: 'מדידת ניסיון, לא משפיעה על התוצאה:' };
+export const SHADOW_MET = { en: 'all met', he: 'הכול התקיים' };
+
+type T2 = { en: string; he: string };
 
 /**
- * The debrief's shadow chips (B2, B3): each says what was measured against the level's target. A miss is a `trial` mark
- * (neutral, never "not yet"); `why` is the worst miss with the fix, one line.
+ * One item as a line: what was measured, then the target ("Eighths 33% · target 55%"; he "שמיניות: 33%, יעד 55%", each figure
+ * in its own isolate). Never a zero: a measured 0 (no eighths at all) says only the target. A count of bars is a share
+ * of the bars played.
  */
-export function shadowChips(m: StageMeasure, bpm: number): { id: string; en: string; he: string; ok: boolean }[] {
-  const out: { id: string; en: string; he: string; ok: boolean }[] = [];
-  for (const s of m.shadow ?? []) {
-    switch (s.id) {
-      case 'npb': out.push({ id: s.id, ok: s.ok, en: `Notes a beat ${num(s.value)} of ${num(s.target)}${s.eased ? ` at ${tempoMark(bpm, 'en')}` : ''}`, he: `צלילים בפעמה ${num(s.value)} מתוך ${num(s.target)}${s.eased ? ` ב־${tempoMark(bpm, 'he')}` : ''}` }); break;
-      case 'eighth': out.push({ id: s.id, ok: s.ok, en: `Eighths ${pct(s.value)}% of ${pct(s.target)}%`, he: `שמיניות ${pct(s.value)}% מתוך ${pct(s.target)}%` }); break;
-      case 'gap': out.push({ id: s.id, ok: s.ok, en: `Longest gap ${num(s.value)} beats, up to ${num(s.target)}`, he: `הפסקה ארוכה ${num(s.value)} פעמות, עד ${num(s.target)}` }); break;
-      case 'bars': out.push({ id: s.id, ok: s.ok, en: s.ok ? `Every bar ${s.target}+ notes` : `Thin bars ${s.value} (under ${s.target} notes)`, he: s.ok ? `בכל תיבה ${s.target}+ צלילים` : `תיבות דלילות ${s.value} (פחות מ־${s.target} צלילים)` }); break;
-      case 'swing': out.push({ id: s.id, ok: s.ok, en: `Swing ${num(s.value)} : 1, aim ${num(s.target)}+`, he: `סווינג ${ltr(`${num(s.value)} : 1`)}, יעד ${ltr(`${num(s.target)}+`)}` }); break;
-    }
+function itemText(s: ShadowItem, bpm: number): { measured: T2; target: T2; zero: boolean } {
+  const at = (l: 'en' | 'he') => (s.eased ? (l === 'en' ? ` at ${tempoMark(bpm, 'en')}` : ` ב־${tempoMark(bpm, 'he')}`) : '');
+  switch (s.id) {
+    case 'npb':
+      return {
+        measured: { en: `Notes a beat ${num(s.value)} · target ${num(s.target)}${at('en')}`, he: `צלילים בפעמה: ${bdi(num(s.value))}, יעד ${bdi(num(s.target))}${at('he')}` },
+        target: { en: `Target ${num(s.target)} notes a beat${at('en')}`, he: `יעד: ${bdi(num(s.target))} צלילים בפעמה${at('he')}` },
+        zero: num(s.value) === '0',
+      };
+    case 'eighth':
+      return {
+        measured: { en: `Eighths ${pct(s.value)}% · target ${pct(s.target)}%`, he: `שמיניות: ${bdi(`${pct(s.value)}%`)}, יעד ${bdi(`${pct(s.target)}%`)}` },
+        target: { en: `Target ${pct(s.target)}% eighths`, he: `יעד: ${bdi(`${pct(s.target)}%`)} שמיניות` },
+        zero: pct(s.value) === 0,
+      };
+    case 'gap':
+      return {
+        measured: { en: `Longest gap ${num(s.value)} beats · target up to ${num(s.target)}`, he: `הפסקה ארוכה: ${bdi(num(s.value))} פעמות, יעד עד ${bdi(num(s.target))}` },
+        target: { en: `Target: gaps up to ${num(s.target)} beats`, he: `יעד: הפסקות עד ${bdi(num(s.target))} פעמות` },
+        zero: false,
+      };
+    case 'bars':
+      return {
+        measured: { en: `Thin bars ${s.value} of ${s.of ?? s.value} · target ${s.target}+ notes a bar`, he: `תיבות דלילות: ${bdi(s.value)} מתוך ${bdi(s.of ?? s.value)}, יעד ${bdi(`${s.target}+`)} צלילים בתיבה` },
+        target: { en: `Target ${s.target}+ notes in every bar`, he: `יעד: ${bdi(`${s.target}+`)} צלילים בכל תיבה` },
+        zero: s.value === 0 && !s.ok,
+      };
+    case 'swing':
+      return {
+        measured: { en: `Swing ${num(s.value)} : 1 · target ${num(s.target)} : 1 or more`, he: `סווינג: ${ltr(`${num(s.value)} : 1`)}, יעד ${ltr(`${num(s.target)} : 1`)} ומעלה` },
+        target: { en: `Target swing ${num(s.target)} : 1 or more`, he: `יעד: סווינג ${ltr(`${num(s.target)} : 1`)} ומעלה` },
+        zero: num(s.value) === '0',
+      };
   }
-  return out;
 }
 
-/** How to fix each, one imperative (the why line's second half). */
-const FIX: Record<ShadowItem['id'], { en: string; he: string }> = {
+/** How to fix each, one imperative. */
+const FIX: Record<ShadowItem['id'], T2> = {
   npb: { en: 'Fill more beats with eighths', he: 'מלאו יותר פעמות בשמיניות' },
-  eighth: { en: 'Add eighth-note runs between the beats', he: 'הוסיפו ריצות שמיניות בין הפעמות' },
+  eighth: { en: 'Add eighth runs between beats', he: 'הוסיפו ריצות שמיניות בין הפעמות' },
   gap: { en: 'Keep the line going', he: 'המשיכו את הקו' },
   bars: { en: 'Put more notes in every bar', he: 'הכניסו יותר צלילים בכל תיבה' },
   swing: { en: 'Play the eighths long–short', he: 'נגנו שמיניות ארוך–קצר' },
 };
 /** How far a missed item is from its target, as a share (to name the worst first). */
-const far = (s: ShadowItem) => (s.id === 'gap' ? (s.value - s.target) / Math.max(1, s.target) : s.id === 'bars' ? Math.min(1, s.value / 8) : (s.target - s.value) / Math.max(0.01, s.target));
+const far = (s: ShadowItem) => (s.id === 'gap' ? (s.value - s.target) / Math.max(1, s.target) : s.id === 'bars' ? s.value / Math.max(1, s.of ?? s.value) : (s.target - s.value) / Math.max(0.01, s.target));
 const worstFirst = (m: StageMeasure): ShadowItem[] => (m.shadow ?? []).filter((s) => !s.ok).sort((a, b) => far(b) - far(a));
 
 /**
- * What the debrief shows, kept to one short paragraph (an exercise fits one screen): the two worst misses as chips with
- * the value against the target, and the fix for the worst; or "all met" when none missed.
+ * What the debrief shows, one miss per line and short (an exercise fits one screen): the two worst misses, the first with
+ * its fix ("Eighths 33% · target 55% — Add eighth runs between beats"; a measured zero reads "Target 55% eighths: add eighth
+ * runs between beats"), or `met` when none missed; null without items.
  */
-export function shadowShown(m: StageMeasure, bpm: number): { chips: { id: string; en: string; he: string; ok: boolean }[]; fix: { en: string; he: string } | null; met: boolean } | null {
+export function shadowShown(m: StageMeasure, bpm: number): { lines: (T2 & { id: string })[]; met: boolean } | null {
   if (!m.shadow?.length) return null;
   const bad = worstFirst(m);
-  if (!bad.length) return { chips: [], fix: null, met: true };
-  const all = shadowChips(m, bpm);
-  return { chips: bad.slice(0, 2).map((s) => all.find((c) => c.id === s.id)!), fix: FIX[bad[0].id], met: false };
-}
-export const SHADOW_MET = { en: 'all met', he: 'הכול התקיים' };
-
-/** The worst shadow miss as one line (what was measured, the target, how to fix it); null when every shadow item was met. */
-export function shadowWhy(m: StageMeasure, bpm: number): { en: string; he: string } | null {
-  const s = worstFirst(m)[0];
-  if (!s) return null;
-  switch (s.id) {
-    case 'npb': {
-      const at = s.eased ? { en: ` at ${tempoMark(bpm, 'en')}`, he: ` ב־${tempoMark(bpm, 'he')}` } : { en: '', he: '' };
-      return { en: `Density: ${num(s.value)} notes a beat, aim ${num(s.target)}${at.en}. Fill more beats with eighths`, he: `צפיפות: ${num(s.value)} צלילים בפעמה, היעד ${num(s.target)}${at.he}. מלאו יותר פעמות בשמיניות` };
-    }
-    case 'eighth': return { en: `Eighths: ${pct(s.value)}% of your notes, aim ${pct(s.target)}%. Add eighth-note runs between the beats`, he: `שמיניות: ${pct(s.value)}% מהצלילים, היעד ${pct(s.target)}%. הוסיפו ריצות שמיניות בין הפעמות` };
-    case 'gap': return { en: `Longest silence ${num(s.value)} beats, aim ${num(s.target)} or less. Keep the line going`, he: `השקט הארוך ביותר ${num(s.value)} פעמות, היעד ${num(s.target)} ופחות. המשיכו את הקו` };
-    case 'bars': return { en: `${s.value} bar${s.value === 1 ? '' : 's'} under ${s.target} notes. Put more notes in every bar`, he: `${s.value} תיבות עם פחות מ־${s.target} צלילים. הכניסו יותר צלילים בכל תיבה` };
-    case 'swing': return { en: `Swing ratio ${num(s.value)} : 1, aim ${num(s.target)} : 1 or more. Play the eighths long–short`, he: `יחס הסווינג ${ltr(`${num(s.value)} : 1`)}, היעד ${ltr(`${num(s.target)} : 1`)} ומעלה. נגנו שמיניות ארוך–קצר` };
-  }
+  if (!bad.length) return { lines: [], met: true };
+  const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+  const lines = bad.slice(0, 2).map((s, k) => {
+    const t = itemText(s, bpm);
+    if (t.zero) return { id: s.id, en: k === 0 ? `${t.target.en}: ${lower(FIX[s.id].en)}` : t.target.en, he: k === 0 ? `${t.target.he}. ${FIX[s.id].he}` : t.target.he };
+    return { id: s.id, en: k === 0 ? `${t.measured.en} — ${FIX[s.id].en}` : t.measured.en, he: k === 0 ? `${t.measured.he} — ${FIX[s.id].he}` : t.measured.he };
+  });
+  return { lines, met: false };
 }
 
 /** One compact record per stage take for the shadow log (device only; the 2027-01-08 review reads it). */
@@ -617,10 +636,10 @@ export interface StageShadowRecord {
   feel: StageGoal['feel'];
   /** The take's real verdict (the shadow never moves it). */
   verdict: string;
-  items: { id: ShadowItem['id']; v: number; t: number; ok: boolean }[];
+  items: { id: ShadowItem['id']; v: number; t: number; ok: boolean; /** bars: of this many */ of?: number }[];
 }
 export const stageShadowRecord = (m: StageMeasure, g: StageGoal, bpm: number, verdict: string, at: string): StageShadowRecord | null =>
-  m.shadow?.length ? { at, code: g.code, level: g.level, bpm: Math.round(bpm), feel: g.feel, verdict, items: m.shadow.map((s) => ({ id: s.id, v: s.value, t: s.target, ok: s.ok })) } : null;
+  m.shadow?.length ? { at, code: g.code, level: g.level, bpm: Math.round(bpm), feel: g.feel, verdict, items: m.shadow.map((s) => ({ id: s.id, v: s.value, t: s.target, ok: s.ok, ...(s.of !== undefined ? { of: s.of } : {}) })) } : null;
 
 /** The debrief's measure chips: what was played against each target (shown on every take, clean or not). */
 /**

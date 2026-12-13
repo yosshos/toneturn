@@ -1,7 +1,7 @@
 // B2 / B3 (docs/REVIEW-IMPROV-LADDER-2026-12-13.md §3.1, §3.2, §6): the shadow measures on takes built beat by beat.
 // SHADOW (owner: until the 2027-01-08 review): shown in the debrief and logged, never a factor, never a pass rule.
 import { describe, expect, it, beforeEach } from 'vitest';
-import { STAGE_LIMITS, levelRow, npbTarget, measureStage, stageFactors, shadowChips, shadowShown, shadowWhy, stageShadowRecord, SHADOW_LEGEND, type StageGoal } from '../src/engine/improv/stageMeasure';
+import { STAGE_LIMITS, levelRow, npbTarget, measureStage, stageFactors, shadowShown, stageShadowRecord, SHADOW_LEGEND, type StageGoal } from '../src/engine/improv/stageMeasure';
 import { loadStageShadow, logStageShadow } from '../src/storage/stageShadow';
 import type { PlayedNote } from '../src/engine/drills/types';
 
@@ -172,63 +172,72 @@ describe('B3: the swing ratio, lower bound 1.3, swing stages from L3', () => {
   });
 });
 
-describe('what the debrief says: the value against the target, never a bare not-yet', () => {
-  const g = goal({ level: 8, feel: 'swing' });
-  const m = measureStage(g, 100, take(range(0, 16)));
-  it('a chip per item, with the value and the target, in English and Hebrew', () => {
-    const chips = shadowChips(m, 100);
-    expect(chips.map((c) => c.id)).toEqual(['npb', 'eighth', 'gap', 'bars']);
-    const npb = chips.find((c) => c.id === 'npb')!;
-    expect(npb.en).toBe('Notes a beat 1 of 1.75');
-    expect(npb.he).toBe('צלילים בפעמה 1 מתוך 1.75');
-    for (const c of chips) {
-      expect(c.en).toMatch(/\d/);
-      expect(c.he).toMatch(/\d/);
-      expect(c.en + c.he).not.toMatch(/not yet|עדיין לא|\b0 clean/i);
-    }
-    expect(SHADOW_LEGEND.en).toMatch(/not graded/);
-    expect(SHADOW_LEGEND.he).toMatch(/לא משפיעה/);
+describe('what the debrief says: measured, then target; one miss a line; never a zero', () => {
+  const FSI = '⁨', PDI = '⁩', LRI = '⁦';
+  const bdi = (x: string) => `${FSI}${x}${PDI}`;
+  /** Eighths on every third beat (27 % of the onsets) at L8 (target 55 %), straight: a miss with a value. */
+  const third = take(range(0, 16).flatMap((b, i) => (i % 3 === 0 ? [b, b + 0.5] : [b])));
+  it('a miss reads measured then target, each figure in its own isolate in Hebrew', () => {
+    const m = measureStage(goal({ level: 8 }), 100, third);
+    const eighth = shadowShown(m, 100)!.lines.find((l) => l.id === 'eighth')!;
+    // (the first line carries the fix; the eighth line may be second)
+    const all = shadowShown({ ...m, shadow: m.shadow.filter((s) => s.id === 'eighth') }, 100)!.lines[0];
+    expect(all.en).toBe('Eighths 27% · target 55% — Add eighth runs between beats');
+    expect(all.he).toBe(`שמיניות: ${bdi('27%')}, יעד ${bdi('55%')} — הוסיפו ריצות שמיניות בין הפעמות`);
+    expect(eighth.en).toMatch(/target 55%/);
+    expect(all.he).not.toMatch(/מתוך/);
   });
-  it('the why line is the worst miss: what was measured, the target, the fix; the eased tempo and the swing ratio sit in isolates (Hebrew)', () => {
-    const w = shadowWhy(m, 100)!;
-    expect(w.en).toMatch(/\d/);
-    expect(w.en).toMatch(/aim/);
-    const eased = measureStage(goal({ level: 8 }), 200, take(range(0, 16), 200));
-    const ew = shadowWhy({ ...eased, shadow: eased.shadow.filter((s) => s.id === 'npb') }, 200)!;
-    expect(ew.en).toBe('Density: 1 notes a beat, aim 1.58 at ♩200. Fill more beats with eighths');
-    expect(ew.he).toContain('⁦♩200⁩');
-    const sw = measureStage(goal({ level: 4, feel: 'swing' }), 100, take(range(0, 16).flatMap((b) => [b, b + 0.5])));
-    const swChip = shadowChips(sw, 100).find((c) => c.id === 'swing')!;
-    expect(swChip.he).toContain('⁦1 : 1⁩');
-    expect(shadowWhy({ ...sw, shadow: sw.shadow.filter((s) => s.id === 'swing') }, 100)!.he).toContain('⁦1.3 : 1⁩');
+  it('a measured zero says only the target and the fix: no "0%" in either language', () => {
+    const m = measureStage(goal({ level: 8 }), 100, take(range(0, 16)));
+    expect(item(m, 'eighth')?.value).toBe(0);
+    const one = shadowShown({ ...m, shadow: m.shadow.filter((s) => s.id === 'eighth') }, 100)!.lines[0];
+    expect(one.en).toBe('Target 55% eighths: add eighth runs between beats');
+    expect(one.he).toBe(`יעד: ${bdi('55%')} שמיניות. הוסיפו ריצות שמיניות בין הפעמות`);
+    for (const l of shadowShown(m, 100)!.lines) expect(l.en + l.he).not.toMatch(/(^|[^\d.])0%/);
   });
-  it('a take that meets every row has chips and no why line', () => {
-    const ok = measureStage(goal({ level: 3 }), 100, take(range(0, 16, 0.5)));
-    expect(shadowChips(ok, 100).every((c) => c.ok)).toBe(true);
-    expect(shadowWhy(ok, 100)).toBeNull();
+  it('a count of bars is a share of the bars played, never more than them', () => {
+    // 3 notes a bar at L5 (target 5 a bar): every one of the 4 bars is thin: "4 of 4"
+    const m = measureStage(goal({ level: 5, minPerBar: 2 }), 100, take(range(0, 16).filter((b) => b % 4 < 3)));
+    const bars = item(m, 'bars')!;
+    expect(bars).toMatchObject({ value: 4, of: 4, ok: false });
+    // a rest bar the stage allows is not a bar played
+    const rest = measureStage(goal({ level: 2, restBars: true }), 100, take([...range(0, 4), ...range(8, 16)]));
+    expect(item(rest, 'bars')?.of).toBe(3);
+    for (const st of [m, rest]) expect(item(st, 'bars')!.value).toBeLessThanOrEqual(item(st, 'bars')!.of!);
+    const line = shadowShown({ ...m, shadow: m.shadow.filter((s) => s.id === 'bars') }, 100)!.lines[0];
+    expect(line.en).toBe('Thin bars 4 of 4 · target 5+ notes a bar — Put more notes in every bar');
+    expect(line.he).toBe(`תיבות דלילות: ${bdi('4')} מתוך ${bdi('4')}, יעד ${bdi('5+')} צלילים בתיבה — הכניסו יותר צלילים בכל תיבה`);
   });
-  it('the debrief shows the two worst misses and the fix of the worst; "all met" when none missed; nothing without items', () => {
+  it('npb, gap and swing read measured then target; the eased tempo sits in an isolate', () => {
+    const only = (m: ReturnType<typeof measureStage>, id: string, bpm = 100) => shadowShown({ ...m, shadow: m.shadow.filter((s) => s.id === id) }, bpm)!.lines[0];
+    const npb = only(measureStage(goal({ level: 3 }), 100, take(range(0, 16, 2))), 'npb');
+    expect(npb.en).toBe('Notes a beat 0.5 · target 1 — Fill more beats with eighths');
+    expect(npb.he).toBe(`צלילים בפעמה: ${bdi('0.5')}, יעד ${bdi('1')} — מלאו יותר פעמות בשמיניות`);
+    const eased = only(measureStage(goal({ level: 8 }), 200, take(range(0, 16), 200)), 'npb', 200);
+    expect(eased.en).toBe('Notes a beat 1 · target 1.58 at ♩200 — Fill more beats with eighths');
+    expect(eased.he).toContain(`${LRI}♩200${PDI}`);
+    const gap = only(measureStage(goal({ level: 3 }), 100, take([...range(0, 4), 7.5, ...range(8, 16)])), 'gap');
+    expect(gap.en).toBe('Longest gap 4.2 beats · target up to 2 — Keep the line going');
+    expect(gap.he).toBe(`הפסקה ארוכה: ${bdi('4.2')} פעמות, יעד עד ${bdi('2')} — המשיכו את הקו`);
+    const sw = only(measureStage(goal({ level: 4, feel: 'swing' }), 100, take(range(0, 16).flatMap((b) => [b, b + 0.5]))), 'swing');
+    expect(sw.en).toBe('Swing 1 : 1 · target 1.3 : 1 or more — Play the eighths long–short');
+    expect(sw.he).toContain(`${LRI}1 : 1${PDI}`);
+    expect(sw.he).toContain(`${LRI}1.3 : 1${PDI}`);
+  });
+  it('each of the two worst misses has its own line, the first with the fix; none joined with a bullet; "all met" when none missed', () => {
+    const m = measureStage(goal({ level: 8 }), 100, take(range(0, 16)));
     const shown = shadowShown(m, 100)!;
     expect(shown.met).toBe(false);
-    expect(shown.chips).toHaveLength(2);
-    // quarters at L8: the eighth share (0 of 55 %) is the furthest from its target
-    expect(shown.chips[0].id).toBe('eighth');
-    expect(shown.fix?.en).toBe('Add eighth-note runs between the beats');
-    expect(shown.fix?.he).toBeTruthy();
+    expect(shown.lines).toHaveLength(2);
+    expect(shown.lines[0].id).toBe('eighth');
+    expect(shown.lines[0].en).toMatch(/add eighth runs/);
+    expect(shown.lines[1].en).not.toMatch(/ — /);
+    for (const l of shown.lines) expect(l.en + l.he).not.toMatch(/•|not yet|עדיין לא/);
     const ok = measureStage(goal({ level: 3 }), 100, take(range(0, 16, 0.5)));
-    expect(shadowShown(ok, 100)).toEqual({ chips: [], fix: null, met: true });
+    expect(shadowShown(ok, 100)).toEqual({ lines: [], met: true });
     expect(shadowShown(measureStage(goal(), 100, []), 100)).toBeNull();
-  });
-  it('the eased npb chip names its tempo (in an isolate in Hebrew)', () => {
-    const eased = measureStage(goal({ level: 8 }), 200, take(range(0, 16), 200));
-    const c = shadowChips(eased, 200).find((x) => x.id === 'npb')!;
-    expect(c.en).toBe('Notes a beat 1 of 1.58 at ♩200');
-    expect(c.he).toContain('⁦♩200⁩');
-  });
-  it('a take with no shadow items has neither', () => {
-    const none = measureStage(goal(), 100, []);
-    expect(shadowChips(none, 100)).toEqual([]);
-    expect(shadowWhy(none, 100)).toBeNull();
+    expect(SHADOW_LEGEND.en).toMatch(/not graded/);
+    expect(SHADOW_LEGEND.he).toMatch(/לא משפיעה/);
   });
 });
 
@@ -254,5 +263,34 @@ describe('the shadow log', () => {
     expect(all[299].at).toBe('304');
     logStageShadow(null);
     expect(loadStageShadow()).toHaveLength(300);
+  });
+});
+
+describe('the server row: the shadow items travel in the stage take\'s detail (toneturn_take_details, `d.ss`), no migration', () => {
+  it('a stage take carries ss with each item and its target; a take of another drill does not; the row stays within the size cap', async () => {
+    const { STAGES } = await import('../src/engine/improv/stageLadder');
+    const { genImprovStage } = await import('../src/engine/improv/stageGen');
+    const { analyzeTake } = await import('../src/engine/drills/analyze');
+    const { drillDetailOf, DETAIL_MAX_CHARS } = await import('../src/engine/takeDetail');
+    await import('../src/engine/topics');
+    const i = STAGES.findIndex((s) => s.code === '5a');
+    const d = genImprovStage({ family: 'k-istage', kind: 'is-stage', key: 0, hands: 'RL', option: i, swing: true });
+    const bpm = d.startBpm;
+    const g = d.goal.stage!;
+    const line: PlayedNote[] = [];
+    for (let b = 0; b < d.beats; b++) line.push({ pitch: 72, on: (b * 60000) / bpm, off: ((b + 0.4) * 60000) / bpm, vel: 70 });
+    const m = analyzeTake(d, bpm, line);
+    const row = drillDetailOf(d, m, line, { bpm, at: '2026-12-13T10:00:00Z' })!;
+    const ss = row.d.ss as { code: string; level: number; feel: string; items: { id: string; v: number; t: number; ok: boolean; of?: number }[] };
+    expect(ss.code).toBe('5a');
+    expect(ss.level).toBe(g.level);
+    expect(ss.items.map((x) => x.id)).toEqual(expect.arrayContaining(['npb', 'eighth', 'gap', 'bars']));
+    expect(ss.items.find((x) => x.id === 'bars')!.of).toBeGreaterThan(0);
+    expect(JSON.stringify(row.d).length).toBeLessThan(DETAIL_MAX_CHARS);
+    // the row's own verdict is the real one (the shadow never moves it)
+    expect(row.verdict).toBe(m.verdict);
+    // a drill that is not a stage take: no ss
+    const plain = { ...d, goal: { ...d.goal, stage: undefined } };
+    expect(drillDetailOf(plain, { ...m, stage: undefined }, line, { bpm })!.d.ss).toBeUndefined();
   });
 });
