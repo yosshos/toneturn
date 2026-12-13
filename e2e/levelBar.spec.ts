@@ -10,6 +10,7 @@ import { levelBarLearner } from '../tests/fixtures/levelBarLearner';
 const SHOTS = process.env.LEVELBAR_SHOTS;
 
 const seed = async (page: Page, lang: 'en' | 'he') => {
+  await page.addInitScript(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'clean'));
   await page.goto('/manifest.webmanifest');
   const now = Date.now();
   // the session's closes are stamped a few minutes ahead (after the session's start): already counted on entry, they
@@ -43,6 +44,27 @@ const shot = async (page: Page, name: string, el?: string) => {
   if (!SHOTS) return;
   if (el) await page.locator(el).first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: false });
+};
+
+/**
+ * One real take before Stop: a session stopped before its first take closes with the neutral line and no bar of what it
+ * advanced (e9170e32e, "never 0 clean of 0"), so the exit's bar is only read after a take. The take is graded clean by the
+ * fake-take hook; demos and a brief's Ready are keep-moving taps.
+ */
+const oneTakeThenStop = async (page: Page) => {
+  await expect
+    .poll(
+      async () => {
+        const demo = page.locator('[data-coach-skip-demo]');
+        if (await demo.isVisible().catch(() => false)) await demo.click().catch(() => {});
+        const ready = page.locator('[data-brief-ready]');
+        if (await ready.isVisible().catch(() => false)) await ready.click().catch(() => {});
+        return Number((await page.locator('[data-coach-bar]').getAttribute('data-coach-takes').catch(() => null)) ?? 0);
+      },
+      { timeout: 90_000, intervals: [250] },
+    )
+    .toBeGreaterThanOrEqual(1);
+  await page.locator('[data-coach-stop]').click({ timeout: 30_000 });
 };
 
 /** Drills › By topic › Technique, the arpeggios row: the coach's intro (it starts practice at once). */
@@ -87,7 +109,7 @@ for (const lang of ['en', 'he'] as const) {
         await shot(page, `1-topic-entry-${tag}`, '[data-lb-ctx="topic-entry"]');
         // exit: start, stop; the session closed G (a record landed during it), D is left
         await page.locator('[data-coach-start]').click();
-        await page.locator('[data-coach-stop]').click({ timeout: 30_000 });
+        await oneTakeThenStop(page);
         const exit = page.locator('[data-lb-ctx="topic-exit"]');
         await expect(exit).toBeVisible({ timeout: 30_000 });
         await expect(exit.locator('.lb-adv')).toContainText(lang === 'he' ? 'סגרת את' : 'You closed');
@@ -117,7 +139,9 @@ for (const lang of ['en', 'he'] as const) {
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
         await seed(page, lang);
-        await page.goto(`/?unlock=all&rubato=1&lang=${lang}#/drills`);
+        // no `rubato=1` here: under it a new item opens in free time, a take the fake-take hook cannot play (it listens for
+        // real notes), and the exit needs one take (see oneTakeThenStop)
+        await page.goto(`/?unlock=all&lang=${lang}#/drills`);
         await page.locator('[data-practice-view="key"]').click();
         await page.locator('[data-key-card="5"]').click();
         await page.locator('[data-key-session="5"]').click();
@@ -128,7 +152,7 @@ for (const lang of ['en', 'he'] as const) {
         await shot(page, `3-key-entry-${tag}`, '[data-coach-key-entry]');
         // exit: "By area" open, the area this session advanced marked
         await page.locator('[data-coach-start]').click();
-        await page.locator('[data-coach-stop]').click({ timeout: 30_000 });
+        await oneTakeThenStop(page);
         const exit = page.locator('[data-lb-ctx="key-exit"]');
         await expect(exit).toBeVisible({ timeout: 30_000 });
         await expect(exit.locator('.lb-adv')).toContainText(lang === 'he' ? 'סגרת את' : 'You closed');

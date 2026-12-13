@@ -20,6 +20,7 @@ import { LIST_RAISE_AFTER, newItem, type LadderResult } from '../engine/drills/l
 import { applyListTake, listChalStart, listOpen, ownListTake, type ListChal } from '../engine/drills/exerciseGroup';
 import { QUARTERS_BPM, quartersDrill, withStageTake } from '../engine/drills/rubato';
 import { RubatoTake } from './RubatoTake';
+import { RUBATO_OFF } from './rubatoOff';
 import { RUN_LINES } from '../engine/drills/coachPhrases';
 import { OwnTempo, heldBy, useOwnSteps, useStepsAtTake } from './OwnTempo';
 import { notesPerBeat } from '../engine/drills/analyze';
@@ -201,7 +202,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   // SPEC-PRACTICE-LOOP P8 (Q7): the one opening rule of every list run (exerciseGroup listOpen) — a lick never played
   // clean starts untimed (free time, then quarters), a known lick's first take in a later session is the warm-up, then the
   // measuring take at last time's tempo (not in a review: one take a lick)
-  const open = review ? null : listOpen(chal.current, stateOf(drill), drill, { now: Date.now(), ask: bpm, meet: !drill.sung });
+  const open = review ? null : listOpen(chal.current, stateOf(drill), drill, { now: Date.now(), ask: bpm, meet: !drill.sung && !RUBATO_OFF });
   const meet = open?.kind === 'meet' ? open.stage : null;
   const fixed = open && (open.kind === 'warm' || open.kind === 'measure') ? open.bpm : null;
   const playBpm = meet === 'quarters' ? QUARTERS_BPM : fixed ?? (ownNow.plan.kind === 'fast' || ownNow.plan.kind === 'slow' ? ownNow.plan.bpm : bpm);
