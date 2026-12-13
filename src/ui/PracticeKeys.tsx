@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { FacetGroup, FacetRole } from '../engine/drills/keyFacet';
 import { families as familiesOf, itemTargetBpm } from '../engine/drills/plan';
+import { estimateWords } from '../engine/estimateWords';
 import { lickDrill, type Lick } from '../engine/licks';
 import { lickGroup, lickKeyDrill } from '../engine/drills/lickRungs';
 import { itemStatus, STATUS_WORD } from '../engine/drills/itemStatus';
@@ -122,9 +123,24 @@ function LevelBar({ done, of }: { done: number; of: number }) {
   );
 }
 
-/** The matrix as the player reads it (SPEC-DAILY-WORKOUT §2, §5): exercises, closed, time left, and the projection. */
-type MatrixInfo = (MatrixSummary & { cellsList?: MatrixCell[]; perDay: number; days: number | null }) | null | undefined;
-const hrs = (m: number, he: boolean): string => (m < 90 ? (he ? `כ־${Math.round(m)} דקות` : `about ${Math.round(m)} min`) : he ? `כ־${Math.round(m / 60)} שעות` : `about ${Math.round(m / 60)} h`);
+/** The matrix as the player reads it (SPEC-DAILY-WORKOUT §2): exercises, closed and the time left. */
+type MatrixInfo = (MatrixSummary & { cellsList?: MatrixCell[] }) | null | undefined;
+/**
+ * The key's line (SPEC-DAILY-WORKOUT §2): every exercise in the key at the player's level, how many are closed (named only
+ * once one is) and the time LEFT in the open ones, in the one estimate wording (engine/estimateWords). Both figures come
+ * from matrixSummary's byKey row, the same minutes its total and the exercise rows add up.
+ */
+export function KeyMatrixLine({ row, lang }: { row: MatrixSummary['byKey'][number]; lang: Lang }) {
+  const he = lang === 'he';
+  const left = row.minutes >= 1 ? estimateWords(row.minutes, lang) : '';
+  return (
+    <p className="key-matrix-line" data-key-matrix-key={row.cells}>
+      {he ? `כל התרגילים בסולם הזה ברמה שלכם: ${row.cells}` : `Every exercise in this key at your level: ${row.cells}`}
+      {row.closed > 0 && (he ? ` · סגורים ${row.closed}` : ` · closed ${row.closed}`)}
+      {left && <span className="kml-left">{he ? `נשארו ${left}` : `${left} left`}</span>}
+    </p>
+  );
+}
 /** Today's technique (BUILD-PLAN phase 2): the cells of the plan, the view of its rest, and the marks per key. */
 export interface TodayInfo {
   plan: PlanCell[];
@@ -277,11 +293,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
           {he ? `${today.n} תרגילים בסולם הזה` : `${today.n} ${today.n === 1 ? 'exercise' : 'exercises'} in this key`}
         </p>
       )}
-      {mk && (
-        <p className="key-matrix-line" data-key-matrix-key={mk.cells}>
-          {he ? `כל התרגילים בסולם הזה ברמה שלכם: ${mk.cells} · סגורים ${mk.closed} · ${hrs(mk.minutes, true)}` : `Every exercise in this key at your level: ${mk.cells} · closed ${mk.closed} · ${hrs(mk.minutes, false)}`}
-        </p>
-      )}
+      {mk && <KeyMatrixLine row={mk} lang={lang} />}
       {gained > 0 && (
         <p className="field-hint today-gained" dir="auto" data-gained={gained}>
           {he ? `+${gained} תרגילים חדשים נפתחו` : `+${gained} new exercises opened`}

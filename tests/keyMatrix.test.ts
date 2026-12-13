@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
 import type { ItemState } from '../src/engine/drills/types';
-import { cellMinutes, fillMinutes, keyMatrix, matrixOrder, matrixSummary, projectionDays, type MatrixCell } from '../src/engine/drills/keyMatrix';
+import { cellMinutes, fillMinutes, keyMatrix, matrixOrder, matrixSummary, type MatrixCell } from '../src/engine/drills/keyMatrix';
 
 const fams = families('piano');
 const close = (c: MatrixCell, items: Record<string, ItemState>) => {
@@ -52,7 +52,7 @@ describe('the key × exercise matrix (SPEC-DAILY-WORKOUT)', () => {
     expect(new Set(byEx.slice(0, 3).map((c) => c.rung)).size).toBe(1);
     expect(byEx[3].rung).not.toBe(byEx[0].rung);
   });
-  it('fill today’s minutes, the summary and the projection', () => {
+  it('fill today’s minutes and the summary', () => {
     const cells = keyMatrix(fams, 3, {});
     const today = fillMinutes(matrixOrder(cells, 'key'), 30);
     const m = today.reduce((n, c) => n + c.minutes, 0);
@@ -62,9 +62,5 @@ describe('the key × exercise matrix (SPEC-DAILY-WORKOUT)', () => {
     expect(sum.cells).toBe(cells.length);
     expect(sum.closed).toBe(0);
     expect(sum.byKey.length).toBe(24);
-    const days30 = projectionDays(sum, 30)!;
-    const days90 = projectionDays(sum, 90)!;
-    expect(days30).toBeGreaterThan(days90);
-    expect(projectionDays(sum, 0)).toBeNull();
   });
 });

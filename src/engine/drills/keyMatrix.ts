@@ -374,6 +374,7 @@ export interface MatrixSummary {
   closed: number;
   /** Minutes of work left in the open cells. */
   minutesLeft: number;
+  /** `minutes`: the time left in the key's open cells, the same figure as `minutesLeft` and `byRung` (closed and resting cells add none), so the keys add up to the whole. */
   byKey: { root: number; group: MatrixGroup; cells: number; closed: number; minutes: number }[];
   byRung: { rung: string; group: MatrixGroup; title: { en: string; he: string }; cells: number; closed: number; minutes: number }[];
 }
@@ -393,17 +394,7 @@ export function matrixSummary(all: MatrixCell[]): MatrixSummary {
     cells: cells.length,
     closed: cells.filter((c) => c.need.s === 2).length,
     minutesLeft: left(cells),
-    byKey: [...byKey.values()].map((cs) => ({ root: cs[0].root, group: cs[0].group, cells: cs.length, closed: cs.filter((c) => c.need.s === 2).length, minutes: cs.reduce((n, c) => n + c.minutes, 0) })),
+    byKey: [...byKey.values()].map((cs) => ({ root: cs[0].root, group: cs[0].group, cells: cs.length, closed: cs.filter((c) => c.need.s === 2).length, minutes: left(cs) })),
     byRung: [...byRung.values()].map((cs) => ({ rung: cs[0].rung, group: cs[0].group, title: cs[0].level.title, cells: cs.length, closed: cs.filter((c) => c.need.s === 2).length, minutes: left(cs) })),
   };
-}
-
-/**
- * Days to close everything open (SPEC-DAILY-WORKOUT §5): the minutes left over the technique minutes a day, less the
- * maintenance share (closed cells revisited). Null without a window.
- */
-export function projectionDays(summary: MatrixSummary, minutesPerDay: number, techShare = 0.7, maintenance = 0.15): number | null {
-  const perDay = minutesPerDay * techShare * (1 - maintenance);
-  if (perDay <= 0) return null;
-  return Math.ceil(summary.minutesLeft / perDay);
 }

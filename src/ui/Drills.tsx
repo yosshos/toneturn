@@ -232,7 +232,7 @@ import { defaultChannel, READ_FAMILIES } from '../engine/drills/channel';
 import { courseOfInstrument, EAR_FAMILY, earCheckDrill, inFingersShare, mixForWeek, weekShares, profileOf, READING_FAMILY, sightCheckDrill, rhythmDrill, runPresentation, sightForToday, strongOf, takeChannel, weekOfDay, type RunPresentation } from '../engine/channelPlan'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
-import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
+import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { startBpm } from '../engine/drills/achievement';
 import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, slowerOffer, type MissGrade, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
@@ -752,12 +752,9 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
     const mi = matrixMi;
     if (!mi || !(pView === 'key' || view.k === 'keypage' || (planReady && !!today && view.k === 'hub'))) return null;
     const cells = keyMatrix(familiesOf(mi), matrixTier, items, { ...matrixOptsOf()!, ...(today ? { day: today.day } : {}) });
-    const sum = matrixSummary(cells);
-    // SPEC-PRACTICE-SESSION §7: the daily practice setting (it replaced the intake's minutes)
-    const perDay = dailyMinutesOf(settings);
-    return { ...sum, cellsList: cells, perDay, days: projectionDays(sum, perDay) };
+    return { ...matrixSummary(cells), cellsList: cells };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, matrixTier, ds.instrument, ds.emphasis, settings.dailyMinutes, settings.lickBook, settings.styleFocus, pView, view.k, today?.day, planReady]);
+  }, [items, matrixTier, ds.instrument, ds.emphasis, settings.lickBook, settings.styleFocus, pView, view.k, today?.day, planReady]);
   // SPEC-DAILY-WORKOUT §5: "+N new exercises opened" when the tier rose (kept per instrument, shown for 3 days)
   const gainedCells = useMemo(() => {
     const mi = matrixInst(ds.instrument);

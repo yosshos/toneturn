@@ -765,6 +765,8 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .kp-bar i { display: block; height: 100%; background: var(--purple); border-radius: 2px; }
 .key-page { display: grid; gap: 8px; }
 .key-matrix-line { margin: 2px 0; font-size: 0.82rem; color: var(--ink-dim); line-height: 1.4; }
+/* the time left is its own line, in one piece: "about 49 min left" never breaks and no separator is left dangling */
+.key-matrix-line .kml-left { display: block; white-space: nowrap; }
 .key-today { display: grid; gap: 8px; }
 .today-chip { display: inline-block; margin-inline-start: 6px; font-size: 11px; line-height: 1.2; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--purple) 12%, transparent); color: var(--ink); border: 1px solid color-mix(in srgb, var(--purple) 35%, transparent); vertical-align: middle; }
 .kp-today { margin: 2px 0; font-size: 0.85rem; color: var(--ink-dim); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
