@@ -12,6 +12,7 @@ import type { Piece } from '../engine/piece/score';
 import { parseMusicXml } from '../engine/piece/score';
 import { pdPiece, pdToPiece, PD_PIECES } from './classicalPD';
 import { MUTOPIA_META } from './library/mutopia';
+import { VERIFIED_LABELS } from './library/pieceLabels';
 import { GUITAR_META } from './guitarLibrary';
 import { IMSLP_OMR_META } from './library/imslpOmr';
 import { CHORALE_META } from './library/chorales';
@@ -93,8 +94,15 @@ export const FULL_PIECE_EXCERPT: Readonly<Record<string, string>> = {
 };
 const EXCERPT_FULL: Record<string, string> = Object.fromEntries(Object.entries(FULL_PIECE_EXCERPT).map(([full, ex]) => [ex, full]));
 
-/** Every admitted record (lookups: stored progress may point at a record that is not listed). */
-export const LIBRARY_ALL: LibraryItem[] = admit(LIBRARY_META);
+/** Every admitted record (lookups: stored progress may point at a record that is not listed). A record whose level is
+ *  checked (content/library/pieceLabels.ts VERIFIED_LABELS: a board listing or a Henle level) carries that level, so the
+ *  library lists, filters and orders it where the engine credits it (REPERTOIRE-GAPS-2026-12-13 §1: 68 records listed
+ *  one or more levels away from their checked label, e.g. BWV Anh. 114 at Level 1 beside Köhler op. 190 no. 27, though
+ *  RCM lists it a level higher). */
+export const LIBRARY_ALL: LibraryItem[] = admit(LIBRARY_META).map((x) => {
+  const v = VERIFIED_LABELS[x.id];
+  return v && v.level !== x.level ? { ...x, level: v.level, levelBasis: `${v.ref} (checked ${v.checked}); record hint was Level ${x.level}` } : x;
+});
 /** The full piece that lists an excerpt in the library (when it is admitted). */
 export const fullPieceOf = (excerptId: string): string | null => (EXCERPT_FULL[excerptId] && LIBRARY_ALL.some((x) => x.id === EXCERPT_FULL[excerptId]) ? EXCERPT_FULL[excerptId] : null);
 /** The engraved excerpt of a full piece, if there is one. */

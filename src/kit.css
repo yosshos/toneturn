@@ -326,6 +326,9 @@
 .lb-row[data-busy] { opacity: 0.6; }
 .lb-ess { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c2-acc); margin-inline-end: 6px; vertical-align: 2px; flex: none; }
 .lb-legend { display: flex; align-items: center; margin: 2px 0 6px; }
+/* owner 2026-12-13: the step inside a level (StepMark.tsx), five rising bars; outline vs filled carries it */
+.step-mark { display: inline-block; vertical-align: -1px; flex: none; color: var(--ink); }
+.step-legend { gap: 8px; }
 .lb-radios { display: flex; flex-direction: column; min-width: 0; }
 :root:root .lb-radio { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 2px; margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 0.9375rem/1.3 var(--font, inherit); text-align: start; cursor: pointer; box-shadow: none; }
 :root:root .lb-radio:last-child { border-bottom: 0; }

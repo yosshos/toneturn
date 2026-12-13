@@ -6,6 +6,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { TitleText } from './BidiText';
 import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
+import { posInLevel } from '../engine/library/levelStep';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { repertoireArea } from '../engine/progressView';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
@@ -102,6 +103,11 @@ export interface Ladder {
 }
 
 const essentialOrder = (exId: string): number => (libraryItem(libraryIdOf(exId.replace(/^rep:/, '')) ?? '')?.essential ? 0 : 1);
+/** Owner 2026-12-13: the easier piece of a level first (engine/library/levelStep.ts), 0 … 1; 0.5 for an own piece. */
+const placeOrder = (exId: string): number => {
+  const it = libraryItem(libraryIdOf(exId.replace(/^rep:/, '')) ?? '');
+  return it ? posInLevel(it) : 0.5;
+};
 
 /** The ladder of a course from the stored pieces (the one engine; the synced records from the axis store). */
 export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now = Date.now()): Ladder | null {
@@ -110,9 +116,9 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   const lastAt = new Map(pieces.map((sp) => [pieceKeyOf(sp), sp.plan.log?.length ? sp.plan.log[sp.plan.log.length - 1].at : null]));
   const lp: LadderPiece[] = a.inp.pieces.map((p) => ({ key: p.key, ...(p.libId ? { libId: p.libId } : {}), state: p.state, lastAt: lastAt.get(p.key) ?? null }));
   // the caller's order (§6.1 ranking, after fills and nearness): a piece the learner is already learning first (it is
-  // the one that will fill the slot), then the essential pieces
+  // the one that will fill the slot), then the easier piece of its level (owner 2026-12-13), then the essential ones
   const learning = new Set(lp.filter((p) => p.state.state === 'learning').map((p) => `rep:${p.key}`));
-  const order = (exId: string) => (learning.has(exId) ? 0 : 1 + essentialOrder(exId));
+  const order = (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId));
   const shelf = shelfOf(a.row, a.inp.exercises, a.passes, order, now, learning);
   const present = new Set<CharClass>(a.passes.filter((p) => shelf && p.tier >= shelf.target).flatMap((p) => (p.cls ? [p.cls as CharClass] : [])));
   return { course, level: a.row.level, shelf, round: roundOfferOf(a.row, a.passes, lp, now), refresh: refreshList(lp), pieces: lp, present };

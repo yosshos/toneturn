@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { browseLibrary, libraryOrder } from '../src/engine/library/browse';
 import { libraryFor } from '../src/content/classicalLibrary';
+import { dAtTarget, posInLevel } from '../src/engine/library/levelStep';
 import type { LibraryItem } from '../src/engine/library/schema';
 
 const item = (id: string, catalogue: string, title: string, extra: Partial<LibraryItem> = {}): LibraryItem => ({ id, composerKey: 'Czerny', catalogue, title: { en: title, he: title }, level: 0, essential: false, ...extra }) as LibraryItem;
@@ -22,14 +23,16 @@ describe('library natural order (§8.2)', () => {
     expect([...xs].sort((a, b) => libraryOrder(a, b, 'en')).map((x) => x.id)).toEqual(['c', 'd', 'b', 'a']);
   });
 
-  it('the real Czerny Op. 599 rows of one level come in number order', () => {
+  // owner 2026-12-13: the lists run easiest first inside a level (levelStep.ts); the number order decides only between
+  // pieces the model places alike, so a set (Czerny Op. 599) is in number order where its numbers sit at one place
+  it('the real Czerny Op. 599 rows of one level and one place come in number order', () => {
     for (const lang of ['en', 'he'] as const) {
       const rows = browseLibrary(libraryFor('piano'), {}, lang);
       const byLevel = new Map<string, number[]>();
       for (const x of rows) {
         const m = /^Op\. 599 No\. (\d+)$/.exec(x.catalogue);
         if (x.composerKey !== 'Czerny' || !m) continue;
-        const k = `${x.level}|${x.essential}`;
+        const k = `${x.level}|${posInLevel(x)}|${dAtTarget(x.id)}|${x.essential}`;
         byLevel.set(k, [...(byLevel.get(k) ?? []), +m[1]]);
       }
       expect(byLevel.size).toBeGreaterThan(0);

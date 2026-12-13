@@ -134,7 +134,7 @@ describe('what next: 2–3 level-fit library pieces, never a learned one', () =>
     const next = whatNextPieces({ just, level: null, library: piano, learned });
     expect(next.length).toBeGreaterThanOrEqual(2);
     for (const p of next) expect(learned.has(p.id)).toBe(false);
-    const shelfId = piano.find((x) => x.level === 3 && !learned.has(x.id))!.id;
+    const shelfId = piano.find((x) => x.level === 3 && !learned.has(x.id) && x.composerKey !== just.composerKey)!.id;
     const withShelf = whatNextPieces({ just, level: null, library: piano, learned, shelf: [{ id: shelfId, fills: ['level'] }] });
     expect(withShelf[0]).toMatchObject({ id: shelfId, why: { fills: ['level'] } });
   });
