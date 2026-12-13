@@ -5,7 +5,7 @@
 // Without App (component tests, isolated screens) the gate is off: no environment → every route counts as calibrated.
 
 import { routeKey, routeMs, routeStatus, seedLegacyRoutes, withCalibrated, withSkipped, type LatencyRoutes, type RouteParts, type RouteStatus } from '../engine/latencyRoute';
-import type { LatencySource } from '../engine/latency';
+import { adaptStep, type LatencySource, type SteadyTake } from '../engine/latency';
 import { piano } from './services';
 import { defaultOutputNow, onDefaultOutput } from '../audio/outputDevice';
 import { useEffect, useState } from 'react';
@@ -91,6 +91,26 @@ export function saveRouteCalibration(source: LatencySource, midiName: string | n
   env = { ...env, routes };
   env.patch({ latencyRoutes: routes, [FLAT[source]]: ms });
   subs.forEach((f) => f());
+}
+
+/** Owner 2026-12-13 (adaptive calibration): each route's last steady take (this visit only). */
+const lastSteady = new Map<string, SteadyTake>();
+
+/**
+ * After every graded timed take (DrillTake: drills, the piece coach, licks, guitar): two takes in a row at the same
+ * steady offset move this route's stored latency by it (latency.ts adaptStep; never from wrong notes or stops). Returns
+ * the change to show once, or null. `latencyMs`: the delay the take was graded with.
+ */
+export function adaptRouteCalibration(source: LatencySource, midiName: string | null | undefined, m: Parameters<typeof adaptStep>[1], latencyMs: number): { ms: number; from: number; to: number } | null {
+  const p = liveRoute(source, midiName);
+  if (!p || !env) return null;
+  const k = routeKey(p);
+  const st = adaptStep(lastSteady.get(k) ?? null, m, latencyMs);
+  if (st.keep) lastSteady.set(k, st.keep);
+  else lastSteady.delete(k);
+  if (st.latencyMs === null) return null;
+  saveRouteCalibration(source, midiName, st.latencyMs);
+  return { ms: st.latencyMs - Math.round(latencyMs), from: Math.round(latencyMs), to: st.latencyMs };
 }
 
 /** "Skip": the route is graded leniently ("timing may be off") until calibrated. */

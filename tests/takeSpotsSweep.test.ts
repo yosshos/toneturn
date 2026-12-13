@@ -198,7 +198,10 @@ describe('one miss stays one miss: the read follows the take, in every piano dri
     const bpm = 72;
     const clean = takeOf(d, bpm, {});
     const say = (p: PlayedNote[]) => spotLine(d, takeSpots(d, analyzeTake(d, bpm, p), p, bpm).spots, bpm)!.en;
-    expect(say(shift(clean, (on) => on + 250))).toBe('Every note came late (about 250 ms)');
+    // owner 2026-12-13: a steady offset all through is a sound delay, not a fault — judged with it removed (steadyOffset)
+    const late = analyzeTake(d, bpm, shift(clean, (on) => on + 250));
+    expect(late.steadyOffset?.ms).toBe(250);
+    expect(late.verdict).toBe('clean');
     expect(say(shift(clean, (on) => on / 0.85))).toMatch(/^You fell behind the click by bar \d$/);
     expect(say(shift(clean, (on) => on / 1.15))).toMatch(/^You ran ahead of the click/);
     expect(say(shift(clean, (on) => on + 60000 / bpm))).toBe('You started a beat late, then kept the tempo');

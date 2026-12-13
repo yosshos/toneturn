@@ -266,7 +266,10 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
   const stepBeats = steps.length ? median(steps) : 0.5;
   const ioi = r1(stepBeats * msPerBeat);
   // the global baseline: the click (the mean lead)
-  const lead = r1(mean(all.map((p) => p.dev)));
+  // (owner 2026-12-13: a take graded with its steady offset removed keeps the raw lead in the trace; the per-note log is
+  // relative to the judged one)
+  const leadJ = r1(mean(all.map((p) => p.dev)));
+  const lead = r1(leadJ + (m.steadyOffset?.ms ?? 0));
   const tonic = (((drill.tonic?.key ?? drill.spec.key) % 12) + 12) % 12; // fallback for an empty line
   const swing = isSwing(drill);
   // P1 measures straight, even scales and arpeggios only (review round 3): a dotted / grouped / accent-shift item has its
@@ -515,7 +518,7 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
   });
   if (ups.length >= 3 || downs.length >= 3) sync = { up: ups.length >= 3 ? r1(mean(ups)) : null, down: downs.length >= 3 ? r1(mean(downs)) : null };
   // v3: the per-note log — MIDI keys takes only (a piano take, comparable); never a microphone, guitar / bass or nc take
-  const full = o.src === 'midi' && o.piano !== false && !o.nc ? noteLog(per, lead, o.ownFingering ? (o.ownFingers ?? []) : null, Infinity) : undefined;
+  const full = o.src === 'midi' && o.piano !== false && !o.nc ? noteLog(per, leadJ, o.ownFingering ? (o.ownFingers ?? []) : null, Infinity) : undefined;
   const nl = full && full.h.length > NOTE_LOG_MAX ? truncLog(full, NOTE_LOG_MAX) : full;
   // v4 (SPEC-FINGERING F1b): the crossing residuals from the FULL log (the stored log may be truncated)
   const xs = full && classed ? crossingXs(full, { notesPerBeat }) : null;

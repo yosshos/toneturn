@@ -17,6 +17,7 @@ import { phraseOrg, playRestCheck, PHRASE_BAND_NAME, type PhraseOrgReport } from
 import { analyzeTouch, measureSwing, pianoTouch, swingBand } from './touch';
 import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
+import { steadyOffset } from '../latency';
 import { MT } from '../../i18n/measureText';
 import { measureSwitches, switchFactors, switchWhy } from './switchMeasure';
 import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
@@ -703,7 +704,45 @@ export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: r
   return { ms: move, dir: move < 0 ? 'rush' : 'drag' };
 }
 
-export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null } = {}): TakeMetrics {
+export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null };
+
+/**
+ * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
+ * steady ~130 ms before the click, the Bluetooth link faster than calibrated): a take at a steady offset from the click
+ * (latency.ts steadyOffset: low spread, there from the first notes, no trend) is graded again with that offset removed —
+ * the timing input changes, never the pass rule — and carries `steadyOffset`. A growing offset (rushing) is untouched.
+ */
+export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: AnalyzeOpts = {}): TakeMetrics {
+  const m = analyzeTakeCore(drill, bpm, played0, cal, opts);
+  if (opts.octaveRegrade || opts.offsetDone || opts.rubato || opts.voice || drill.untimed || !m.perNote?.length) return m;
+  const so = steadyOffset(onsetPts(m.perNote), 60000 / bpm);
+  if (!so) return m;
+  const sh = so.ms;
+  const shifted = played0.map((p) => ({ ...p, on: p.on - sh, off: p.off === null || p.off === undefined ? p.off : p.off - sh }));
+  const m2 = analyzeTakeCore(drill, bpm, shifted, cal, {
+    ...opts,
+    offsetDone: true,
+    ...(opts.pedal ? { pedal: opts.pedal.map((e) => ({ ...e, at: e.at - sh })) } : {}),
+    ...(opts.softPedal ? { softPedal: opts.softPedal.map((e) => ({ ...e, at: e.at - sh })) } : {}),
+    ...(opts.frames ? { frames: opts.frames.map((f) => ({ ...f, t: f.t - sh })) } : {}),
+  });
+  return { ...m2, steadyOffset: so };
+}
+
+/** The right notes' onsets (a chord once, at its mean offset) in written order, for steadyOffset. */
+function onsetPts(per: readonly NoteResult[]): { t: number; d: number }[] {
+  const by = new Map<number, { t: number; d: number[] }>();
+  for (const r of per) {
+    if (!r.played || r.dev === null || r.played.pitch !== r.exp.pitch) continue;
+    const k = Math.round(r.exp.beat * 1e4);
+    const e = by.get(k) ?? { t: r.exp.beat, d: [] };
+    e.d.push(r.dev);
+    by.set(k, e);
+  }
+  return [...by.values()].map((e) => ({ t: e.t, d: mean(e.d) }));
+}
+
+function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: DrillCalibration | undefined, opts: AnalyzeOpts): TakeMetrics {
   // Voice leading (k-vl / g-vl): the voicing chosen at each chord, graded by type + smallest motion (voiceLeadAnalyze.ts).
   // By microphone the piano can't tell which voicing was played: the take is not measured (below, like loudness goals).
   if (drill.goal.vl && !opts.mic) return analyzeVoiceLeadTake(drill, bpm, played0, { rubato: opts.rubato });

@@ -302,6 +302,44 @@ export { CHAL_FAILS, CHAL_GAP, CHAL_TAIL_MIN, CHAL_TAU0, chalHazard, chalTau } f
 const lv = (fam: FamilyDef, c: CoachState): LevelDef => fam.levels[c.step];
 const inf = (l: LevelDef): StageInfo => l.stage!;
 const baseId = (l: LevelDef) => l.id.replace(/~closing$/, '');
+/**
+ * Owner session 2026-12-13 (G♭, "the left hand was neglected"): a speed stage whose items are the same exercise in each
+ * hand (B-6 "two octaves, each hand") climbed the first item (the right hand) on every visit — the left hand's item came
+ * only after the right reached its target or its limit, i.e. never. Such a stage is now entered and resumed on the OWED
+ * hand (handFirst: fewer takes on its item in this key), each hand at its own tempo; when one hand passes or meets its
+ * limit the other hand follows in the same visit (splitNext). Inside the visit the climb is unchanged (the tempo build,
+ * the thinned click, the challenge), so the spiral's lead rotation and no-stall rules hold as before.
+ */
+export function handSplitSpeed(l: LevelDef): boolean {
+  if (!l.stage || l.stage.kind !== 'speed' || l.specs.length < 2) return false;
+  const hs = (l.specs as { hands?: string }[]).map((x) => x.hands);
+  return hs.includes('R') && hs.includes('L');
+}
+/** The spec a hand-split stage plays now: the hand with fewer takes on its item in this key (a tie: see below), never
+ *  one already done this session (`done`: item ids). Any other stage: `spec`. */
+export function handFirst(l: LevelDef, spec: number, items: Record<string, ItemState>, done: readonly string[] = []): number {
+  if (!handSplitSpeed(l)) return spec;
+  const n = (k: number) => {
+    const st = items[stageDrill(l, k).itemId];
+    return st?.takeLog?.length ?? st?.takes ?? 0;
+  };
+  const hands = (l.specs as { hands?: string }[]).map((x) => x.hands);
+  const open = [hands.indexOf('L'), hands.indexOf('R')].filter((k) => !done.includes(stageDrill(l, k).itemId));
+  if (!open.length) return spec;
+  // a tie: the ladder's own order (the right hand first) while the stage is new — each hand has had at most its one
+  // coordination take (B-3 / B-4) — and the left hand after that (the hand usually owed)
+  const kl = hands.indexOf('L');
+  const first = open.includes(kl) && open.every((k) => n(k) > 1) ? kl : open.includes(spec) ? spec : open[0];
+  return open.reduce((a, k) => (n(k) < n(a) ? k : a), first);
+}
+/** After one hand of a hand-split stage passed or met its limit: the other hand's spec when it is still open this session
+ *  (not done, not marked with the stage), else null. */
+function splitNext(l: LevelDef, from: number, items: Record<string, ItemState>, done: readonly string[]): number | null {
+  if (!handSplitSpeed(l)) return null;
+  const code = l.stage!.code;
+  const k = l.specs.map((_, i) => i).find((i) => i !== from && !done.includes(stageDrill(l, i).itemId) && !(items[stageDrill(l, i).itemId]?.stages ?? []).includes(code));
+  return k ?? null;
+}
 const visitSteps = (fam: FamilyDef, v: number): number[] => fam.levels.map((l, i) => (l.stage?.visit === v ? i : -1)).filter((i) => i >= 0);
 const visits = (fam: FamilyDef): number => Math.max(...fam.levels.map((l) => l.stage?.visit ?? 0)) + 1;
 const passedNow = (c: CoachState, l: LevelDef, items: Record<string, ItemState>) => c.ks!.passed.includes(baseId(l)) || c.ks!.known.includes(baseId(l)) || stagePassed({ ...l, stage: { ...inf(l), closing: false } }, items);
@@ -454,8 +492,12 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
 }
 
 /** Begin a stage (or the next item of one): its counters and pulse; free time only on a rung never played clean. */
-function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string, ItemState>, spec = 0, at?: { nps: number; per?: number; known?: boolean }): void {
+function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string, ItemState>, spec0 = 0, at0?: { nps: number; per?: number; known?: boolean }): void {
   const ks = c.ks!;
+  // owner 2026-12-13: a hand-split speed stage plays the owed hand; switched to it, the tempo handed over (the other
+  // hand's) is not its own — it starts from its own comfort
+  const spec = handFirst(fam.levels[step], spec0, items, ks.itemDone);
+  const at = spec === spec0 ? at0 : undefined;
   c.step = step;
   c.spec = spec;
   // another stage or item: the click is full again (the level reached stays: the next item enters one below it)
@@ -1000,7 +1042,22 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
   ks.probeRH = false;
   ks.visitBudget = budgetOf(fam, c, v, now);
   c.demo = false;
-  const spec = step === L.step ? L.spec : 0;
+  let spec = step === L.step ? L.spec : 0;
+  // owner 2026-12-13: a hand-split speed stage resumes on the owed hand — the other hand at one mark under its own last
+  // tempo this session (tempo never resets on switching), else its own comfort
+  let handNps: number | null = null;
+  if (step === L.step && handSplitSpeed(fam.levels[step])) {
+    const o = handFirst(fam.levels[step], spec, items, ks.itemDone);
+    if (o !== spec) {
+      spec = o;
+      handNps = ks.lastBy[capKeyOf(stageDrill(fam.levels[step], o), inf(fam.levels[step]))] || 0;
+      if (!handNps) {
+        enter(fam, c, step, items, spec);
+        ks.free = false;
+        return;
+      }
+    }
+  }
   if (inf(fam.levels[step]).kind === 'coord' || step !== L.step) {
     enter(fam, c, step, items, spec);
     ks.free = false;
@@ -1025,7 +1082,7 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
   const per = L.per === 3 ? 2 : L.per;
   const played = ks.lastBy[capKeyOf(stageDrill(fam.levels[step], spec), inf(fam.levels[step]))] || L.nps;
   // (left in triplets: their ♩ in eighths falls between marks — the mark under it is already the step back)
-  const eq = (Math.min(L.nps, played) * 60) / per;
+  const eq = ((handNps ?? Math.min(L.nps, played)) * 60) / per;
   const nps = ((L.per === 3 ? snapDown(eq + 0.5) : gridBelow(snapNear(eq))) * per) / 60;
   enter(fam, c, step, items, spec, { nps, per, known: true });
   ks.free = false;
@@ -1417,6 +1474,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const s = inf(level);
   const d = take.drill;
   const easy = clean && take.stage === null && easyTake(m, d);
+  const split = handSplitSpeed(level);
   const rotating = s.code === 'run' && level.specs.length > 1;
   const sepTake = ks.sep.length > 0;
   ks.visitTakes++;
@@ -1437,6 +1495,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     // SPEC-DIAGNOSTIC-FEEDBACK F2 / rule B1: a new stage says its fixed phrases, plus every variant axis on which it differs
     // from the item just played (back to parallel after contrary, straight after swing) — compared at run time
     if (!say) for (const p of specSwitch(d.spec, lv(fam, c).specs[c.spec] as SwitchSpec)) if (VARIANT_PHRASES.has(p) && !dir.includes(p)) dir.push(p);
+    // owner 2026-12-13: a hand-split speed stage names the hand it starts on (the owed one)
+    if (handSplitSpeed(lv(fam, c))) {
+      const hp: PhraseId = (lv(fam, c).specs[c.spec] as { hands?: string }).hands === 'L' ? 'left' : 'right';
+      if (!dir.includes(hp)) dir.push(hp);
+    }
     tempo = true;
     if (fam.levels[step] !== take.level) newStage = true;
     // AUDIT-KEY-SESSION-FLOW #3: more octaves on the same rung is intended (the range stage after a passed one) - the coach
@@ -1459,7 +1522,16 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const specPassed = (): void => {
     // the stage item passed: its code on the item (per key); the next item of the stage, or the stage is passed
     if (s.code !== 'run') saveMark(withStage(items[d.itemId] ?? newItem(d), s.code));
-    if (c.spec + 1 < level.specs.length) {
+    if (split) {
+      // owner 2026-12-13: the other hand next (it may have been the first one: the owed hand leads)
+      ks.itemDone.push(d.itemId);
+      const nk = splitNext(level, c.spec, items, ks.itemDone);
+      if (nk !== null) {
+        const from = c.spec;
+        enterAnnounce(c.step, nk, undefined, itemSwitch(level, from, nk));
+        return;
+      }
+    } else if (c.spec + 1 < level.specs.length) {
       const from = c.spec;
       enterAnnounce(c.step, c.spec + 1, undefined, itemSwitch(level, from, c.spec + 1));
       return;
@@ -1567,7 +1639,13 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         return;
       }
     }
+    const nk = split && bpm !== null ? (ks.itemDone.push(d.itemId), splitNext(level, c.spec, items, ks.itemDone)) : null;
     if (bpm === null && s.code === 'run') leave = 'done';
+    else if (nk !== null) {
+      // owner 2026-12-13: one hand's limit for today — the other hand of the stage next
+      ks.limited = ks.limited.filter((x) => x !== baseId(level));
+      enterAnnounce(c.step, nk, undefined, itemSwitch(level, c.spec, nk));
+    } else if (split && s.kind === 'speed') nextStage();
     else if (s.kind === 'speed' && c.spec + 1 < level.specs.length && !rotating) {
       ks.limited = ks.limited.filter((x) => x !== baseId(level));
       enterAnnounce(c.step, c.spec + 1, undefined, itemSwitch(level, c.spec, c.spec + 1));
@@ -2263,6 +2341,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       { l: keptDir.length ? line(...keptDir) : null, pri: 3 },
       { l: fin, pri: 7 },
       { l: line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what]), must: true },
+      // owner 2026-12-13: a hand-split speed stage names the hand it plays now (the owed one)
+      { l: handSplitSpeed(lv(fam, c)) && !ks.closing ? line(t.drill.spec.hands === 'L' ? 'left' : 'right') : null, must: true },
       { l: t.probe ? line('check') : null, pri: 1 },
       { l: extraIntro ? line(extraIntro) : null, pri: 1 },
       ...ns.say.map((p, k) => ({ l: line(p), ...(HOW_PHRASES.has(p) ? { must: true } : { pri: 2 + k / 100 }) })),
