@@ -6,7 +6,7 @@ Owner request, 2026-12-13: inside each level the library's pieces were listed in
 - (b) the gaps between difficulty steps inside each level;
 - (c) the gaps in keys, since higher levels need more keys.
 
-This document covers the model audit (§1), the ordering (§2), the gap report (§3) and a proposal for filling the gaps (§4). §4 is for the owner to decide: no piece has been added.
+This document covers the model audit (§1), the ordering (§2), the gap report (§3) and a proposal for filling the gaps (§4). §4 was the owner's list (approved 2026-12-13); §5 reports what the fill pass could add, §6 the key by step matrices after it, §7 the next round (a list only).
 
 Data: the library as of this branch, with 352 piano items and 64 guitar items, études included.
 
@@ -112,6 +112,7 @@ Each of these hint records sits three or more levels from where the model reads 
 5. **Bach Little Prelude BWV 999** is a hint at 3, but the model reads 8, because of the broken-chord rate at the target tempo. Check the target tempo.
 6. **Gurlitt Op. 117 No. 6** sits at 0, model 5. **Tchaikovsky Op. 39 No. 5** sits at 2, model 6. **Joplin School of Ragtime Nos. 1, 4 and 6** sit at 4, model 1.
 7. **The level-name hint is off by one.** The library's level sheet shows "Level 3 · ≈ ABRSM 4", "Level 4 · ≈ ABRSM 5" and so on (`progressModel.gradeHint`). The label table maps ABRSM Grade N to Level N. One of the two should change. I recommend the hint follow the labels (Level N ≈ Grade N), as CALIBRATION-PIANO-GRADES says.
+   **Fixed 2026-12-13 (owner):** `gradeHint` for piano and guitar now reads Level N as "≈ ABRSM N" (Level 8 = "≈ ABRSM 8"). Bass, drums, voice and the Ear aural line keep their own tables.
 
 ## 2. Order inside a level (built)
 
@@ -303,3 +304,319 @@ This pass did not research guitar syllabi, so there is no fill list yet. The gui
 - RCM 2022, Trinity from 2023, Henle: as recorded per row in `pieceLabels.ts` (research pass 2026-12-10).
 - Mutopia: the composer listings at `https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=…`, read 2026-12-13.
 - IMSLP: work-page titles confirmed through the IMSLP API, 2026-12-13.
+
+## 5. Fill pass 2026-12-13: result
+
+Owner decisions: all 46 approved; Bartók *For Children* from the original 1909–11 edition with its own numbering (the ABRSM item is a cross-reference only); the library level hint fixed (§1.5 item 7). Rules: published 1929 or earlier and the edition itself public domain; machine-readable source only (Mutopia LilyPond + MIDI through `scripts/mutopia`; IMSLP only with MusicXML); no hand-entered notes.
+
+**Added: 0 of 46. Library before and after: 352 piano and 64 guitar items, unchanged.** The step and key tables of §3 therefore stand as they were; §6 is the same data cut the new way.
+
+**Sources checked** (each downloaded one file at a time into `.claude/downloads/mutopia-2026-12-13/`, nothing run): the Mutopia piano catalogue by composer and by search for every composer of §4.1; the Mutopia folders of Benda, Rameau, Schumann Op. 28, Mozart K. 331 and Bach BWV 814; the IMSLP work pages (API) of about 20 rows for MusicXML.
+
+**Skipped, with the reason:**
+
+| # | Piece | Reason |
+|---|---|---|
+| 14 | Benda, Sonata in G, iii | Mutopia source line "Editio Supraphon Praha": a modern edition, not a PD edition |
+| 39 | Rameau, Les sauvages | Header passes (Durand 1895, PD), but the MIDI cross-check fails: 1 MIDI note is not in the score. Rejected again; not patched by hand |
+| 44 | Schumann, Romanze Op. 28 No. 2 | Mutopia source "Ed. Peters", no year: the edition rule needs one of 1930 or earlier |
+| 43 | Mozart, K. 331 iii | Mutopia source "IMSLP", no edition named: same rule |
+| 45 | Bach, French Suite 3 Gigue | Mutopia licence CC BY-SA 4.0: only PD or CC BY is allowed |
+| 42 | Debussy, La fille aux cheveux de lin | Not on Mutopia (its Préludes book file holds Nos. 1–4 only), so the "whole book" note in §4.1 was wrong |
+| 41, 46 | Debussy Rêverie; Satie Menus propos | No Mutopia file; no IMSLP MusicXML |
+| 1–13, 15–38, 40 | All other rows | No Mutopia file for the composer's work (Hook, Alcock, Heller, Hummel, Kirchner, Steibelt, Cimarosa, Spindler, Lyadov, Rubinstein, Pachulski, Köhler, Türk, L. Mozart; Haydn only Hob. XVI:27, 28 and Op. 1/76; Liszt Consolations 1, 3, 4 only; Mendelssohn Op. 19 only Nos. 5, 6; Scarlatti only K. 11, 455, 491; Grieg Op. 12 only No. 3; Clementi Op. 36 only No. 1; Kuhlau Op. 20 only; no Beethoven Op. 119 or Anh. 5; no Mozart K. 3, 7, 15), and the IMSLP pages checked list scans or performance MIDI, no MusicXML |
+| – | Bartók *For Children* (1909–11) | No Mutopia file; scans only. Cross-reference: ABRSM G2–G3 rows (1945 numbering) |
+
+These rows stay open for an owner decision: either a scan route with hand reading (the old IMSLP-OMR pipeline, which this task forbade), or a machine-readable source we have not found. Nothing about them has been entered.
+
+## 6. Piano after the pass: key by step matrices
+
+Pieces only (type "piece", listed items), counted by the step of §2. Études are listed under each level, not in the matrix. Rows are the keys of K(L) (technique key set); capitals are major, lower case minor; "·" = none. Pieces whose key lies outside K(L) are counted in the last row but one of each table. The matrix counts pieces only, so a key can read 0 here where §3.2 (which counted études too) read covered.
+
+#### Level 0 (16 pieces, 15 études; K(L) = 2 keys)
+
+| Key | 1 | 2 | 3 | 4 | 5 | Total |
+|---|---|---|---|---|---|---|
+| C | 5 | 2 | 3 | 3 | 2 | 15 |
+| d | · | · | · | · | · | 0 |
+| outside K(L): a 1 | | | | | | |
+| **All pieces** | 5 | 2 | 3 | 3 | 3 | 16 |
+
+- Empty keys (1): d
+- Single-step keys (0): none
+- Steps under 2 pieces: none
+- Études, listed separately (steps 1-5): 1·1·5·3·5, 15 in all
+
+#### Level 1 (9 pieces, 30 études; K(L) = 5 keys)
+
+| Key | 1 | 2 | 3 | 4 | 5 | Total |
+|---|---|---|---|---|---|---|
+| C | 2 | 1 | · | · | · | 3 |
+| G | · | · | · | · | · | 0 |
+| F | · | 2 | · | · | · | 2 |
+| d | · | 1 | · | · | 1 | 2 |
+| a | · | · | · | · | · | 0 |
+| outside K(L): D 1, g 1 | | | | | | |
+| **All pieces** | 2 | 4 | 0 | 2 | 1 | 9 |
+
+- Empty keys (2): G a
+- Single-step keys (1): F (step 2, 2)
+- Steps under 2 pieces: 3, 5
+- Études, listed separately (steps 1-5): 11·6·8·1·4, 30 in all
+
+#### Level 2 (14 pieces, 35 études; K(L) = 9 keys)
+
+| Key | 1 | 2 | 3 | 4 | 5 | Total |
+|---|---|---|---|---|---|---|
+| C | 2 | 1 | · | · | · | 3 |
+| G | 2 | · | · | 1 | · | 3 |
+| F | 1 | · | 1 | · | · | 2 |
+| D | · | · | · | · | 2 | 2 |
+| A | · | · | · | · | · | 0 |
+| d | · | · | · | · | · | 0 |
+| a | · | · | · | · | 1 | 1 |
+| e | · | · | · | 1 | · | 1 |
+| g | · | · | 1 | 1 | · | 2 |
+| **All pieces** | 5 | 1 | 2 | 3 | 3 | 14 |
+
+- Empty keys (2): A d
+- Single-step keys (3): D (step 5, 2), a (step 5, 1), e (step 4, 1)
+- Steps under 2 pieces: 2
+- Études, listed separately (steps 1-5): 17·2·0·4·12, 35 in all
+
+#### Level 3 (23 pieces, 27 études; K(L) = 13 keys)
+
+| Key | 1 | 2 | 3 | 4 | 5 | Total |
+|---|---|---|---|---|---|---|
+| C | 1 | 1 | · | · | 2 | 4 |
+| G | · | 1 | 1 | · | 1 | 3 |
+| F | 2 | 1 | · | · | 1 | 4 |
+| D | · | · | · | · | · | 0 |
+| A | · | · | · | · | 2 | 2 |
+| B♭ | · | · | 1 | · | · | 1 |
+| E♭ | · | · | · | · | 1 | 1 |
+| d | 1 | · | · | 1 | · | 2 |
+| a | · | 1 | · | 1 | · | 2 |
+| e | · | · | · | · | · | 0 |
+| g | · | · | · | · | 1 | 1 |
+| b | · | · | · | · | 1 | 1 |
+| c | · | · | · | · | 2 | 2 |
+| **All pieces** | 4 | 4 | 2 | 2 | 11 | 23 |
+
+- Empty keys (2): D e
+- Single-step keys (6): A (step 5, 2), B♭ (step 3, 1), E♭ (step 5, 1), g (step 5, 1), b (step 5, 1), c (step 5, 2)
+- Steps under 2 pieces: none
+- Études, listed separately (steps 1-5): 12·1·1·3·10, 27 in all
+
+#### Level 4 (6 pieces, 9 études; K(L) = 18 keys)
+
+| Key | 1 | 2 | 3 | 4 | 5 | Total |
+|---|---|---|---|---|---|---|
+| C | · | · | · | 1 | 1 | 2 |
+| G | · | · | · | · | · | 0 |
+| F | · | 1 | · | · | · | 1 |
+| D | · | · | · | · | 1 | 1 |
+| A | · | · | · | · | · | 0 |
+| B♭ | · | · | · | · | · | 0 |
+| E♭ | · | · | · | · | · | 0 |
+| B | · | · | · | · | · | 0 |
+| F♯ | · | · | · | · | · | 0 |
+| A♭ | · | · | · | · | · | 0 |
+| d | · | · | · | · | · | 0 |
+| a | · | · | · | · | · | 0 |
+| e | · | · | · | · | 2 | 2 |
+| g | · | · | · | · | · | 0 |
+| b | · | · | · | · | · | 0 |
+| c | · | · | · | · | · | 0 |
+| f♯ | · | · | · | · | · | 0 |
+| f | · | · | · | · | · | 0 |
+| **All pieces** | 0 | 1 | 0 | 1 | 4 | 6 |
+
+- Empty keys (14): G A B♭ E♭ B F♯ A♭ d a g b c f♯ f
+- Single-step keys (3): F (step 2, 1), D (step 5, 1), e (step 5, 2)
+- Steps under 2 pieces: 1, 2, 3, 4
+- Études, listed separately (steps 1-5): 4·1·2·1·1, 9 in all
+
+#### Level 5 (26 pieces, 1 études; K(L) = 24 keys)
+
+| Key | 1 | 2 | 3 | 4 | 5 | Total |
+|---|---|---|---|---|---|---|
+| C | 3 | 3 | · | · | 2 | 8 |
+| D♭ | · | · | · | · | · | 0 |
+| D | · | · | · | · | · | 0 |
+| E♭ | · | · | 1 | · | 1 | 2 |
+| E | · | · | · | · | · | 0 |
+| F | 1 | · | · | · | · | 1 |
+| F♯ | · | · | · | · | · | 0 |
+| G | 2 | · | · | 1 | 1 | 4 |
+| A♭ | · | · | · | · | · | 0 |
+| A | · | 1 | · | · | 1 | 2 |
+| B♭ | · | · | · | · | · | 0 |
+| B | · | · | · | · | · | 0 |
+| c | · | · | · | · | · | 0 |
+| c♯ | · | · | · | · | · | 0 |
+| d | · | · | 1 | 2 | · | 3 |
+| e♭ | · | · | · | · | · | 0 |
+| e | 1 | · | · | 1 | · | 2 |
+| f | · | · | 1 | · | · | 1 |
+| f♯ | · | · | · | · | 1 | 1 |
+| g | · | · | · | · | · | 0 |
+| g♯ | · | · | · | · | · | 0 |
+| a | 1 | · | · | 1 | · | 2 |
+| b♭ | · | · | · | · | · | 0 |
+| b | · | · | · | · | · | 0 |
+| **All pieces** | 8 | 4 | 3 | 5 | 6 | 26 |
+
+- Empty keys (14): D♭ D E F♯ A♭ B♭ B c c♯ e♭ g g♯ b♭ b
+- Single-step keys (3): F (step 1, 1), f (step 3, 1), f♯ (step 5, 1)
+- Steps under 2 pieces: none
+- Études, listed separately (steps 1-5): 0·0·0·0·1, 1 in all
+
+#### Level 6 (48 pieces, 4 études; K(L) = 24 keys)
+
+| Key | 1 | 2 | 3 | 4 | 5 | Total |
+|---|---|---|---|---|---|---|
+| C | 2 | 1 | 2 | 1 | · | 6 |
+| D♭ | · | · | · | · | · | 0 |
+| D | 2 | 1 | · | 1 | · | 4 |
+| E♭ | · | · | 2 | · | · | 2 |
+| E | · | · | · | 3 | · | 3 |
+| F | 1 | · | 1 | 1 | · | 3 |
+| F♯ | · | · | · | · | · | 0 |
+| G | 5 | · | · | · | 1 | 6 |
+| A♭ | · | · | · | · | · | 0 |
+| A | 2 | · | 1 | · | 1 | 4 |
+| B♭ | 2 | · | · | · | 1 | 3 |
+| B | · | · | · | · | · | 0 |
+| c | 1 | 1 | 1 | · | · | 3 |
+| c♯ | · | · | · | · | · | 0 |
+| d | · | · | · | 1 | · | 1 |
+| e♭ | · | · | · | · | 1 | 1 |
+| e | 1 | · | 1 | · | · | 2 |
+| f | · | · | · | · | 2 | 2 |
+| f♯ | · | · | · | · | · | 0 |
+| g | 1 | · | 1 | · | 1 | 3 |
+| g♯ | · | · | · | · | · | 0 |
+| a | 2 | 1 | · | · | · | 3 |
+| b♭ | · | · | · | · | · | 0 |
+| b | · | · | 1 | · | 1 | 2 |
+| **All pieces** | 19 | 4 | 10 | 7 | 8 | 48 |
+
+- Empty keys (8): D♭ F♯ A♭ B c♯ f♯ g♯ b♭
+- Single-step keys (5): E♭ (step 3, 2), E (step 4, 3), d (step 4, 1), e♭ (step 5, 1), f (step 5, 2)
+- Steps under 2 pieces: none
+- Études, listed separately (steps 1-5): 3·0·0·0·1, 4 in all
+
+#### Level 7 (32 pieces, 0 études; K(L) = 24 keys)
+
+| Key | 1 | 2 | 3 | 4 | 5 | Total |
+|---|---|---|---|---|---|---|
+| C | · | · | · | 1 | · | 1 |
+| D♭ | · | · | · | · | 2 | 2 |
+| D | · | · | 1 | · | · | 1 |
+| E♭ | · | · | · | · | · | 0 |
+| E | · | · | · | · | · | 0 |
+| F | 1 | 1 | · | · | · | 2 |
+| F♯ | · | · | · | · | · | 0 |
+| G | 3 | · | 1 | 2 | 1 | 7 |
+| A♭ | · | · | · | · | 1 | 1 |
+| A | 1 | · | · | · | · | 1 |
+| B♭ | · | 2 | 1 | 1 | 2 | 6 |
+| B | · | · | · | 1 | · | 1 |
+| c | · | 1 | · | · | · | 1 |
+| c♯ | · | · | · | · | · | 0 |
+| d | 1 | 1 | · | · | · | 2 |
+| e♭ | · | · | · | · | · | 0 |
+| e | 1 | · | 1 | · | · | 2 |
+| f | · | · | · | · | · | 0 |
+| f♯ | · | · | · | · | · | 0 |
+| g | · | · | · | · | · | 0 |
+| g♯ | · | · | · | · | · | 0 |
+| a | 1 | 2 | · | 1 | · | 4 |
+| b♭ | · | · | · | · | · | 0 |
+| b | · | · | · | 1 | · | 1 |
+| **All pieces** | 8 | 7 | 4 | 7 | 6 | 32 |
+
+- Empty keys (10): E♭ E F♯ c♯ e♭ f f♯ g g♯ b♭
+- Single-step keys (8): C (step 4, 1), D♭ (step 5, 2), D (step 3, 1), A♭ (step 5, 1), A (step 1, 1), B (step 4, 1), c (step 2, 1), b (step 4, 1)
+- Steps under 2 pieces: none
+- Études, listed separately (steps 1-5): 0·0·0·0·0, 0 in all
+
+#### Level 8 (51 pieces, 6 études; K(L) = 24 keys)
+
+| Key | 1 | 2 | 3 | 4 | 5 | Total |
+|---|---|---|---|---|---|---|
+| C | 3 | · | · | · | · | 3 |
+| D♭ | · | 1 | 1 | · | 2 | 4 |
+| D | · | 1 | · | · | · | 1 |
+| E♭ | 2 | 1 | · | · | · | 3 |
+| E | · | 1 | 1 | · | · | 2 |
+| F | · | · | · | · | · | 0 |
+| F♯ | · | · | · | · | 1 | 1 |
+| G | 3 | 2 | · | · | · | 5 |
+| A♭ | · | · | · | 2 | 1 | 3 |
+| A | 4 | 2 | 1 | · | 1 | 8 |
+| B♭ | 1 | · | 1 | · | · | 2 |
+| B | · | · | · | · | · | 0 |
+| c | 4 | 1 | 1 | 1 | · | 7 |
+| c♯ | · | · | · | · | 1 | 1 |
+| d | · | 1 | · | · | · | 1 |
+| e♭ | · | · | · | · | · | 0 |
+| e | 2 | · | · | · | · | 2 |
+| f | · | · | · | · | · | 0 |
+| f♯ | · | · | · | 1 | · | 1 |
+| g | 2 | · | · | · | · | 2 |
+| g♯ | · | · | · | · | · | 0 |
+| a | 4 | · | · | · | · | 4 |
+| b♭ | · | · | · | · | · | 0 |
+| b | · | · | 1 | · | · | 1 |
+| **All pieces** | 25 | 10 | 6 | 4 | 6 | 51 |
+
+- Empty keys (6): F B e♭ f g♯ b♭
+- Single-step keys (10): C (step 1, 3), D (step 2, 1), F♯ (step 5, 1), c♯ (step 5, 1), d (step 2, 1), e (step 1, 2), f♯ (step 4, 1), g (step 1, 2), a (step 1, 4), b (step 3, 1)
+- Steps under 2 pieces: none
+- Études, listed separately (steps 1-5): 1·0·2·2·1, 6 in all
+
+## 7. Next fill round (proposal, a list only; nothing added)
+
+**Target:** every key of K(L) has at least 1 piece, and every step of the level has at least 2 pieces (pieces only). From §6 that is 59 empty keys in all (Level 0: 1, 1: 2, 2: 2, 3: 2, 4: 14, 5: 14, 6: 8, 7: 10, 8: 6 ; plus the thin steps of Levels 1, 2 and 4). A step can be filled only after a piece is scored, so each list names the key and the likely step by simplicity, to be confirmed.
+
+**Evidence:** the 139 rows of the ABRSM 2025 & 2026 extraction (`scratchpad/pdf/raw.txt`), those not already in §4.1 and not already in the library (Inventions 6, 8 and 14, Schubert D. 780/3 and D. 935/2, Beethoven Op. 13 ii, Schumann Op. 15 Nos. 1–7 are in). PD test: published 1929 or earlier, edition PD. Keys marked (m) are from memory and need checking on the score. Where ABRSM has no PD row for a key, the line says so; those keys need a Trinity, RCM or Henle pass, and none is named here because none has been checked.
+
+**Level 0** (key d; steps fine)
+- No ABRSM Initial PD row in d. Needs a Trinity or RCM pass.
+
+**Level 1** (keys G, a; steps 3 and 5 thin)
+- G: Handel, Gavotte in C (G1 A8; the row is in C, not G, so it does not fill G); Mozart, Allegro from 12 Duos K. 487 (G1 A12; key (m) F, arranged for piano: check the arrangement is PD).
+- Steps 3 and 5: Handel, Minuet from the Fireworks Music (G1 A1; D (m)); Spindler, Song without Words (G1 B15; key (m)); Grechaninov, Fairy Tale Op. 98 No. 1 (G1 B8; published 1920s, year to check); Dunhill, A Song of Erin (G1 B1; publication year to check).
+- Key a: no further ABRSM G1 PD row.
+
+**Level 2** (keys A, d; step 2 thin; a and e single-step)
+- a: Goedicke, Étude in A minor Op. 36 No. 13 (G2 A6; Goedicke d. 1957, Op. 36 about 1900: year to check).
+- A, d: no further ABRSM G2 PD row. Candidates for the step: Daquin, Gavotte en rondeau from Suite de la réjouissance (G2 A3; key (m)); Anon., Corranto (Fitzwilliam Virginal Book, G2 A4); Grechaninov, Farewell Op. 98 No. 4 (G2 B8).
+
+**Level 3** (keys D, e; A, B♭, E♭, g, b, c at one step)
+- Haslinger, 2nd movement of Sonatina in C (G3 A6; C); Reinecke, Vivace from Sonatina in A minor (G3 A13; a); Weber, Scherzo (G3 A16; key (m)); L. Mozart, Angloise (G3 A9; key (m)); Gurlitt, Song Op. 172 No. 1 (G3 B9; key (m)); H. Hofmann, Melodie Op. 77 No. 5 (G3 B11) and Waldvöglein Op. 77 No. 15 (G3 C10); Mendelssohn, Romance (G3 B12; key (m)).
+- Keys D and e: no ABRSM G3 PD row known to be in them; Bartók, For Children (1909–11, G3, original numbering) is open for the key check.
+
+**Level 4** (14 empty keys: G A B♭ E♭ B F♯ A♭ d a g b c f♯ f; steps 1–4 each under 2)
+- Haydn, Allegro scherzando in F (G4 A12; F: no new key, fills a step); Gurlitt, Allegretto scherzando from Sonatina (G4 A11; key (m)); Buxtehude, Saraband in E minor BuxWV 236 (G4 A8; e); Granados, Dedicatoria Op. 1 (G4 B9; key (m), 1890s); Maikapar, At the Smithy Op. 8 No. 5 (G4 C7; key (m)); Liszt, La cloche sonne S. 238 (G4 B13; key (m)); Grieg, In the Hall of the Mountain King (G4 C5; b or the simplified a (m)).
+- ABRSM G4 has no further PD row in G (beyond Benda and Cimarosa, §4.1), A, B♭, E♭, B, F♯, A♭, d, g, c, f♯ or f. This is the thinnest level: it needs a Trinity, RCM or Henle pass for about 12 keys, and a decision on whether Level 4 should hold études in those keys.
+
+**Level 5** (14 empty keys: D♭ D E F♯ A♭ B♭ B c c♯ e♭ g g♯ b♭ b)
+- Heller, Study in E minor Op. 46 No. 7 (G5 A10; e, not a gap, fills steps); Krebs, Toccata in E♭ (G5 A12; E♭ is not in the gap list; fills steps); Chaminade, Gavotte Op. 123 No. 5 (G5 A6; key (m)); Gade, Ringeltanz (G5 A8; key (m)); Fiocco, Andante (G5 A7; key (m)); Massenet, Mélodie Op. 10 No. 5 (G5 B11; key (m)); Glière, Evening Op. 43 No. 5 (G5 B6; key (m)); Granados, La huérfana (G5 B7; key (m)); Mozart, Theme and Vars. 1 and 5 (G5 A15; C (m)).
+- No ABRSM G5 PD row known for D♭, D, E, F♯, A♭, B♭, B, c, c♯, e♭, g, g♯, b♭ (the G5 rows of §4.1 give g, b, B♭, c). Needs a Trinity, RCM or Henle pass.
+
+**Level 6** (8 empty keys: D♭ F♯ A♭ B c♯ f♯ g♯ b♭)
+- Glière, Prelude in D♭ Op. 43 No. 1 (G6 B9; D♭); Glière, Esquisse in D Op. 47 No. 9 (G6 B2; D, not a gap); Albéniz, Tango Op. 165 No. 2 (G6 B4; key (m)); Schumann, Einsame Blumen Op. 82 No. 3 (G6 B15; key (m)); Hummel, Rondo in C Op. 52 No. 6 (G6 A10; C); Handel, Fantasia in A (G6 A8; A); Cimarosa, Allegro from Sonata No. 6 in G (G6 A7); Marcello, Presto from Sonata in G (G6 A13); Scarlatti, Sonata in A K. 208 (G6 A14); Telemann, Allegro from Fantasia No. 1 in D (G6 A16); Knowles Paine, Village Dance Op. 26 No. 5 (G6 A11; key (m)).
+- D♭ is covered by Glière. F♯, A♭, B, c♯, f♯, g♯, b♭: no ABRSM G6 PD row known.
+
+**Level 7** (10 empty keys: E♭ E F♯ c♯ e♭ f f♯ g g♯ b♭)
+- Mendelssohn, Musical Sketch in B♭ (G7 B3; B♭, not a gap); Hensel, Mélodie Op. 4 No. 2 (G7 B7; key (m)); Ilyinsky, Berceuse Op. 13 (G7 B8; key (m)); Schumann, Kind im Einschlummern Op. 15 No. 12 (G7 B15; key (m)); Grieg, Butterfly Op. 43 No. 1 (G7 C7; A♭); Grieg, Rigaudon Op. 40 (G7 A7; key (m)); Bartók, Bagpipers (G7 C4; 1919, original edition: key (m)); Beethoven, Scherzo Op. 2 No. 2 (G7 A1; A); Beethoven, Menuetto and Trio Op. 10 No. 3 (G7 A6; D); Daquin, Le coucou (G7 A3; key (m)); Paradies, Allegro Sonata No. 6 (G7 A12; A); Kuhlau, Sonatina in A (G7 A10; A).
+- The key gaps E♭ E F♯ f f♯ g are covered by the §4.1 rows (the sources are missing, not the pieces); c♯, e♭, g♯, b♭ have no ABRSM G7 PD row.
+
+**Level 8** (6 empty keys: F B e♭ f g♯ b♭)
+- Janáček, In the Mists No. 1 (G8 B10; b♭ (m); published 1913, composer d. 1928); Moszkowski, Scherzino Op. 77 No. 2 (G8 A12; key (m)); Beach, A Hermit Thrush at Morn Op. 92 No. 2 (G8 B5; 1922: key (m)); Chaminade, Pierrette Op. 41 (G8 C6; key (m)); Arensky, Nocturne Op. 36 No. 3 (G8 B4; D♭); Rachmaninoff, Moment musical Op. 16 No. 5 (G8 B11; D♭); Chopin, Mazurka in A minor Op. 17 No. 4 (G8 B7; a); Tchaikovsky, The Seasons: January (G8 B15; key (m)); Beethoven, Sonata Op. 14 No. 1 i (G8 A6; E); Bach, Prelude and Fugue in G BWV 884 (G8 A4; G); Haydn, Sonatas in D and E♭ (G8 A8, A9); Scarlatti, K. 513 in C and K. 443 in D (G8 A3, A15); Handel, Prelude and Allegro (G8 A7); Rameau, Les cyclopes (G8 B14; key (m) a/A).
+- F and B come from §4.1 (Debussy Rêverie, F). e♭, f, g♯: no ABRSM G8 PD row known.
+
+**Open from this pass:** every row above still needs a machine-readable PD source before it can be added; the Mutopia catalogue and IMSLP (§5) gave none for most of them.

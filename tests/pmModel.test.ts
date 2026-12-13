@@ -132,8 +132,9 @@ describe('bar to next (SM §4.5, D3: promotion, not full bars)', () => {
 describe('§2.4 grade hint; §2.10 AreaRec', () => {
   it('hints', () => {
     expect(gradeHint('keys', 0)).toBeNull();
-    expect(gradeHint('keys', 2)).toEqual({ board: 'ABRSM', grade: '2–3', covers: false });
-    expect(gradeHint('keys', 8)?.grade).toBe('Diploma');
+    expect(gradeHint('keys', 2)).toEqual({ board: 'ABRSM', grade: '2', covers: false });
+    expect(gradeHint('keys', 3)?.grade).toBe('3');
+    expect(gradeHint('keys', 8)?.grade).toBe('8');
     expect(gradeHint('bass', 8)?.grade).toBe('8+');
     expect(gradeHint('voice', 7)?.board).toBe('RSL Vocals');
     expect(gradeHint('ear', 3)).toBeNull();

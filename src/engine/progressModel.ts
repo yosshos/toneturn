@@ -346,7 +346,7 @@ export interface GradeHint {
 const HINT_GRADES = ['', '1', '2–3', '4', '5', '6', '7', '8'];
 
 /**
- * §2.4: L1 ≈ 1, L2 ≈ 2–3, L3 ≈ 4 … L7 ≈ 8, L8 = diploma or beyond; Level 0 has no hint. The Ear hint is hidden until both
+ * §2.4 (piano and guitar, owner 2026-12-13): Level N ≈ ABRSM N, Level 1–8; the other boards keep their table; Level 0 has no hint. The Ear hint is hidden until both
  * the tier's [S] syllabus basis and the EI reliability gate hold (A-EI-3, m18); pass `ear.syllabus` and `ear.reliable`.
  */
 export function gradeHint(course: CourseId, level: number | null, ear?: { syllabus: boolean; reliable: boolean }): GradeHint | null {
@@ -357,7 +357,8 @@ export function gradeHint(course: CourseId, level: number | null, ear?: { syllab
   }
   if (course === 'voice') return level > VOICE_TOP ? null : { board: 'RSL Vocals', grade: HINT_GRADES[level], covers: false };
   if (course === 'bass' || course === 'drums') return { board: 'RSL', grade: level >= 8 ? '8+' : HINT_GRADES[level], covers: false };
-  return { board: 'ABRSM', grade: level >= 8 ? 'Diploma' : HINT_GRADES[level], covers: false };
+  // owner 2026-12-13: Level N reads "≈ ABRSM N", as the checked piece labels (pieceLabels.ts) already map Grade N to Level N
+  return { board: 'ABRSM', grade: level > 8 ? 'Diploma' : String(Math.floor(level)), covers: false };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
