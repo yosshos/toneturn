@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { STAGES, ladderOf, stageOfStep, stageRunsIn, cardsFor } from '../src/engine/improv/stageLadder';
 import { genImprovStage, improvStageFamily, stageForm, unseenChart, stream, degreeWalk } from '../src/engine/improv/stageGen';
 import { measureStage, stageFactors, stageChips, sharedShare, STAGE_LIMITS } from '../src/engine/improv/stageMeasure';
-import { analyzeTake } from '../src/engine/drills/analyze';
+import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { RULE_CARDS } from '../src/engine/ruleCards';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 import '../src/engine/topics';
@@ -55,7 +55,8 @@ function goodLine(d: Drill, bpm: number, o: { k?: number; swing?: boolean; wrong
   return out;
 }
 /** The written left hand, played exactly. */
-const lhOf = (d: Drill, bpm: number): PlayedNote[] => d.notes.filter((n) => n.hand === 'L').map((n) => ({ pitch: n.pitch, on: (n.beat * 60000) / bpm, off: ((n.beat + n.dur * 0.9) * 60000) / bpm, vel: 60 }));
+// the written part as written: a swung stage's offbeats (the LH's Charleston and anticipations) land swung (expTimeMs)
+const lhOf = (d: Drill, bpm: number): PlayedNote[] => d.notes.filter((n) => n.hand === 'L').map((n) => ({ pitch: n.pitch, on: expTimeMs(d, n.beat, bpm), off: expTimeMs(d, n.beat, bpm) + (n.dur * 0.9 * 60000) / bpm, vel: 60 }));
 
 describe('the stage table (§5.3, §5.4)', () => {
   it('has lines stages at every level L0–L8, 4–7 a level, with given and unseen stages', () => {
@@ -111,7 +112,7 @@ describe('the stage table (§5.3, §5.4)', () => {
 });
 
 describe('the generator (every stage, every key, both modes)', () => {
-  it('builds a drill for every stage in all 12 keys, with a chart, spans, windows and the LH under middle C', () => {
+  it('builds a drill for every stage in all 12 keys, with a chart, spans, windows and the LH under middle C (rootless: under the split)', () => {
     for (let i = 0; i < STAGES.length; i++)
       for (let key = 0; key < 12; key++)
         for (const minor of [false, true]) {
@@ -123,7 +124,10 @@ describe('the generator (every stage, every key, both modes)', () => {
           expect(d.goal.improv?.spans.length).toBeGreaterThan(0);
           expect(d.goal.stage!.windows.length).toBeGreaterThan(0);
           expect(d.goal.stage!.scales.length).toBeGreaterThan(0);
-          for (const n of d.notes) if (n.hand === 'L') expect(n.pitch).toBeLessThan(60);
+          // rootless A / B voicings reach over middle C (top G4 at most): the soloing right hand starts above their top
+          const lhCeil = STAGES[i].lh === 'rootless' ? Math.min(68, d.goal.stage!.split ?? 60) : 60;
+          for (const n of d.notes) if (n.hand === 'L') expect(n.pitch, STAGES[i].code).toBeLessThan(lhCeil);
+          if (STAGES[i].lh !== 'rootless' && STAGES[i].lh !== 'none' && STAGES[i].lh !== 'bassline') expect(d.goal.stage!.split, STAGES[i].code).toBe(60);
           expect(d.startBpm).toBe(STAGES[i].tempo[0]);
         }
   });
@@ -312,7 +316,7 @@ describe('every stage, played: the written part exactly plus a line in its free 
         if (!stageRunsIn(st, minor)) continue;
         const d = genImprovStage(spec(i, 0, minor));
         const bpm = d.startBpm;
-        const written = d.notes.map((n) => ({ pitch: n.pitch, on: (n.beat * 60000) / bpm, off: ((n.beat + n.dur * 0.9) * 60000) / bpm, vel: 60 }));
+        const written = d.notes.map((n) => ({ pitch: n.pitch, on: expTimeMs(d, n.beat, bpm), off: expTimeMs(d, n.beat, bpm) + (n.dur * 0.9 * 60000) / bpm, vel: 60 }));
         const m = analyzeTake(d, bpm, [...written, ...goodLine(d, bpm, { swing: d.goal.stage!.feel === 'swing' })].sort((a, b) => a.on - b.on));
         if (m.missing || m.wrong || !m.stage) bad.push(`${st.code}${minor ? 'm' : ''}: ${m.missing} missing, ${m.wrong} wrong`);
       }

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { STAGES, stageRunsIn } from '../src/engine/improv/stageLadder';
 import { genImprovStage } from '../src/engine/improv/stageGen';
-import { analyzeTake } from '../src/engine/drills/analyze';
+import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { stageFactors, measureStage } from '../src/engine/improv/stageMeasure';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 import '../src/engine/topics';
@@ -62,7 +62,8 @@ function sweep(): Record<string, Rec> {
       for (const key of [0, 7]) {
         const d = genImprovStage(spec(i, key, minor));
         const bpm = d.startBpm;
-        const written = d.notes.map((n) => ({ pitch: n.pitch, on: (n.beat * 60000) / bpm, off: ((n.beat + n.dur * 0.9) * 60000) / bpm, vel: 60 }));
+        // the written part as written: a swung stage's offbeats (the LH's Charleston, anticipations) land swung
+        const written = d.notes.map((n) => ({ pitch: n.pitch, on: expTimeMs(d, n.beat, bpm), off: expTimeMs(d, n.beat, bpm) + (n.dur * 0.9 * 60000) / bpm, vel: 60 }));
         for (const [name, mk] of Object.entries(VARIANTS)) {
           const m = analyzeTake(d, bpm, [...written, ...mk(d, bpm)].sort((a, b) => a.on - b.on));
           out[`${st.code}${minor ? 'm' : ''}@${key}|${name}`] = { v: m.verdict, why: m.why.en, f: stageFactors(m.stage!, d.goal.stage!, bpm).filter((x) => x.sev >= 1).map((x) => x.en) };
