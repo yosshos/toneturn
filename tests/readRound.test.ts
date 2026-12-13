@@ -153,7 +153,7 @@ describe('the promotion round (§3.4)', () => {
     expect([roundCleanNeed(2), roundCleanNeed(3)]).toEqual([2, 2]);
     const at = (m: number) => new Date(T0 + m * 60_000).toISOString();
     const x = (m: number, key: number, o: Partial<RoundTakeIn> = {}): RoundTakeIn => ({ at: at(m), clean: true, bpm: 84, target: 84, tier: 1, key, rd: 1, exerciseId: 'read:k-read-1', ...o });
-    const sessions = sessionsOf([{ at: at(0) }]);
+    const sessions = sessionsOf([0, 1, 2, 4].map((m) => ({ at: at(m) })));
     const tries = (xs: RoundTakeIn[], n: number) => freshRoundTries(xs, 1, -Infinity, { sessions, keyCount: n });
     expect(tries([x(0, 0), x(2, 7)], 2)[0].pass).toBe(true);
     expect(tries([x(0, 0), x(2, 7, { bpm: 76 })], 2)[0].pass).toBe(false); // 90 % of the target: not the rule's take

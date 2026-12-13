@@ -24,13 +24,13 @@ export function RoundBrief({ area, tier, keys, drills, lang, onStart, onSkip }: 
   const what = area === 'byear' ? (he ? 'קריאה חדשה לנגינה בחזרה' : 'new call to play back') : he ? 'קטע חדש' : 'new passage';
   const ks = join(keys.map((k, i) => <Key key={i} k={k} />), ' · ');
   return (
-    <Card title={he ? 'סבב עלייה' : 'Promotion round'} caption={levelWord(tier, lang)} className="rs-gate" data-fresh-round-brief={area}>
+    <Card title={he ? 'סבב עלייה' : 'Promotion round'} caption={`${area === 'byear' ? (he ? 'בשמיעה' : 'By ear') : he ? 'קריאה מהדף' : 'Sight-reading'} · ${levelWord(tier, lang)}`} className="rs-gate" data-fresh-round-brief={area}>
       <ul>
         <li>{he ? <>{`${what} אחד בכל סולם: `}{ks}</> : <>{`One ${what} in each key: `}{ks}</>}</li>
         <li>
           {tempos.length === 1 ? (he ? <>{'ב־'}<Tempo bpm={tempos[0]} />{', עם ספירה, קליק וסמן נע.'}</> : <>{'At '}<Tempo bpm={tempos[0]} />{', with count-in, click and a moving cue.'}</>) : he ? 'בטמפו היעד, עם ספירה, קליק וסמן נע.' : 'At the target tempo, with count-in, click and a moving cue.'}
         </li>
-        <li>{he ? (need === n ? (n === 2 ? 'שניהם נקיים מעבירים. כל אחד פעם אחת.' : 'נקי מעביר. פעם אחת.') : `${need} מתוך ${n} נקיים מעבירים. כל אחד פעם אחת.`) : need === n ? (n === 2 ? 'Both clean pass. Each once.' : 'Clean passes. Once.') : `${need} of ${n} clean pass. Each once.`}</li>
+        <li>{he ? (need === n ? (n === 2 ? 'עוברים כששניהם נקיים. כל אחד פעם אחת.' : 'עוברים כשהוא נקי. פעם אחת.') : `עוברים עם ${need} נקיים מתוך ${n}. כל אחד פעם אחת.`) : need === n ? (n === 2 ? 'Pass: both clean. Each once.' : 'Pass: clean. Once.') : `Pass: ${need} of ${n} clean. Each once.`}</li>
         <li>{he ? `כ־${Math.max(1, n)} דקות. בלי האזנה קודם.` : `About ${Math.max(1, n)} min. No listening first.`}</li>
       </ul>
       <div className="rs-gate-act">

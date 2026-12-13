@@ -374,6 +374,8 @@ function genRead(s: DrillSpec): Drill {
   const sp: DrillSpec = rc.lh ? { ...s, hands: 'RL' } : s;
   const extra: Partial<Drill> = six ? { meter: 6, pulse: 8, groups: [3, 3] } : meter === 3 ? { meter: 3 } : {};
   if (rc.prep) extra.prep = rc.prep;
+  // a passage longer than two lines of the drill staff pages two lines at a time (one phone screen, §5 H6)
+  if (readBars(s, rc) > 4) extra.paged = true;
   const title = kt(`Sight-reading: ${six ? nm.en.replace('3/4', '6/8') : nm.en}${variantTag(s.option)}`, `קריאה מהדף: ${six ? nm.he.replace('3/4', '6/8') : nm.he}${variantTag(s.option)}`, sp);
   return done(s, n, title, 60, { hands: s.hands === 'RL' }, extra);
 }
