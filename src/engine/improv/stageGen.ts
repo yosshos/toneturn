@@ -194,6 +194,7 @@ function leftHand(st: ImprovStage, spans: Span[], meter: number): { notes: ExpNo
   if (st.lh === 'none') return { notes, sets };
   let id = 0;
   let prevTop = 52;
+  let prevQuart: number[] | null = null;
   // hits: one per chord, a long chord re-struck every 2 bars (a drone every 4); Charleston: 1 and 2-and of every bar
   const hits: { at: number; beats: number; s: Span }[] = [];
   for (const s of spans) {
@@ -246,9 +247,17 @@ function leftHand(st: ImprovStage, spans: Span[], meter: number): { notes: ExpNo
         ps = top.length ? top.sort((a, b) => a - b) : [r];
         break;
       }
-      case 'quartal':
-        ps = [r, r + 5, r + 10].map((x) => (x >= 60 ? x - 12 : x)).sort((a, b) => a - b);
+      case 'quartal': {
+        // a block of 4ths on the root (So What, sus) in the octave nearest the last one, its top folded under middle C
+        // when it would cross it (voice leading by default, owner 2026-12-07: no register jump when the root moves)
+        const base = [r, r + 5, r + 10];
+        const opts = [-12, 0, 12].map((o) => base.map((x) => x + o).map((x) => (x >= 60 ? x - 12 : x)).sort((a, z) => a - z)).filter((xs) => xs[0] >= 36 && xs[2] < 60);
+        const last = prevQuart;
+        const cost = (xs: number[]) => (last ? xs.reduce((a, x, i) => a + Math.abs(x - last[i]), 0) : 0);
+        ps = last && opts.length ? [...opts].sort((a, z) => cost(a) - cost(z))[0] : base.map((x) => (x >= 60 ? x - 12 : x)).sort((a, z) => a - z);
+        prevQuart = ps;
         break;
+      }
       default:
         ps = [r];
     }
@@ -424,15 +433,31 @@ export function genImprovStage(s: DrillSpec): Drill {
     // continuation in strict time without a pause
     const givenBeats = f.given * meter;
     const w = degreeWalk(key, minor, f.range, f.given, meter, rand, 67, ctsAt(givenBeats - meter));
-    for (const n of w) {
-      notes.push({ pitch: n.midi, beat: n.beat, dur: n.dur, hand: 'R' });
-      // 5q: RH two-note chords on the beats (a 3rd or 6th below, in the scale)
-      if (f.dyads && Math.abs(n.beat - Math.round(n.beat)) < 1e-6) {
-        const below = scalePitches(key, minor, n.midi - 9, n.midi - 3);
-        const d = below.find((p) => [3, 4, 8, 9].includes(n.midi - p));
-        if (d !== undefined) notes.push({ pitch: d, beat: n.beat, dur: n.dur, hand: 'R' });
+    let last: [lo: number, hi: number] | null = null;
+    const scaleRange = f.dyads ? scalePitches(key, minor, 67 - Math.floor(f.range / 2), 67 - Math.floor(f.range / 2) + f.range) : []; // the walk's own range
+    w.forEach((n, k) => {
+      const onBeat = Math.abs(n.beat - Math.round(n.beat)) < 1e-6;
+      // 5q: the two-note chords move by at most a 3rd from one beat to the next (voice leading by default, owner
+      // 2026-12-07): a beat note a 4th or more from the last chord's top takes the scale note nearest it within a 3rd
+      // (never the passage's last note: it ends on a chord tone)
+      if (f.dyads && onBeat && last && k < w.length - 1 && Math.abs(n.midi - last[1]) >= 5) {
+        const top = last[1];
+        const near = scaleRange.filter((p) => Math.abs(p - top) <= 4 && p !== top);
+        if (near.length) n.midi = near.reduce((a, z) => (Math.abs(z - n.midi) < Math.abs(a - n.midi) ? z : a), near[0]);
       }
-    }
+      notes.push({ pitch: n.midi, beat: n.beat, dur: n.dur, hand: 'R' });
+      // 5q: RH two-note chords on the beats (a 3rd or 6th below, in the scale): of the 3rd and the 6th, the lower note
+      // nearest the last one; a chord that would still move a 4th or more (the last note) stays a single note
+      if (f.dyads && onBeat) {
+        const below = scalePitches(key, minor, n.midi - 9, n.midi - 3).filter((p) => [3, 4, 8, 9].includes(n.midi - p));
+        const prev = last;
+        const d = prev === null ? below[0] : [...below].sort((a, z) => Math.abs(a - prev[0]) - Math.abs(z - prev[0]) || a - z)[0];
+        if (d !== undefined && (prev === null || Math.max(Math.abs(d - prev[0]), Math.abs(n.midi - prev[1])) < 5)) {
+          notes.push({ pitch: d, beat: n.beat, dur: n.dur, hand: 'R' });
+          last = [d, n.midi];
+        }
+      }
+    });
     windows = [[givenBeats, beats]];
     show = 'staff';
   } else if (f.kind === 'trade') {

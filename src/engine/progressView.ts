@@ -25,7 +25,7 @@ import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type Cour
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
 import { EAR_TIER, roundEligible } from '../content/earTier';
 import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type LevelUpLog } from './progressSources';
-import { DEFAULT_DRILL_SETTINGS, type Drill, type FamilyId, type ItemState } from './drills/types';
+import { DEFAULT_DRILL_SETTINGS, type Drill, type DrillSpec, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
 import { rungBpm, rungId, rungTiersOf, techSubOf, TECH_SUBS } from './techniqueAreas';
@@ -39,19 +39,19 @@ import { xferFamily } from './library/transfer';
 import { mergeRepPasses } from './axisRank';
 import { freshCount, freshReadingAttempts, readingPassRecords, type FreshChannel, type ReadingAttempt } from './measure/readingRank';
 import { measuringItem, measuringTakes } from './measure/freshItemPass';
+import { stageOfItemId } from './reading/stages';
 import { hearingAllowance } from './practice/hearings';
 import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
-import { READ_INST_OF_FAMILY, readingTierOfDrill } from './measure/readingTier';
-import { freshItemsSince, promote, readingTries, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
+import { freshItemsSince, promote, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
+import { freshRoundKeyCount, freshRoundTries, roundSalt, roundTierOfSalt, stalestKeys, type FreshRoundArea, type FreshRoundTry, type RoundTakeIn } from './practice/freshRound';
 import { COLD_GAP_MS, sessionsIn, sessionsOf, type PracticeTake } from './measure/sessionsAdapter';
 import { pieceInstrument } from './piece/instrument';
 import type { RepState } from './piece/repState';
 import type { AxisRankCore } from './axisRank';
-import { patternIdOf } from './channelPlan';
-import { generate, TRANSPOSE_STEPS } from './drills/generate';
-import { keySet } from './practice/keySets';
+import { generate, TRANSPOSE_STEPS, type LevelDef, type SpecTemplate } from './drills/generate';
+import { keySet, type KeyRef } from './practice/keySets';
 import { SUB_AREAS, subOf as pianoSubOf, type PianoSubId } from './subAreas';
-import { alreadyDoneNext, hasKeySets, keyGatedReady, keysLeft, roundKeyOk, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
+import { alreadyDoneNext, contentAt, hasKeySets, keyGatedReady, keysLeft, requiredKeys, roundKeyOk, roundKeys, type KeyEvidence, type KeyLearner, type KeysLeft } from './practice/keyState';
 import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
@@ -130,7 +130,9 @@ export interface AreaRow extends AreaLevel {
   rep?: { learning: number; learned: number; kept: number; refresh: number; bestLearning: { key: string; u: number } | null };
   /** SPEC-AREA-MEASURE §2.4 a ready tier waiting for its promotion round, of the area's round kind (promotion.ts
    *  `roundKindOf`); `retryIn` = practice sessions still needed after a failed round (0 / null = it counts now). */
-  round?: { tier: number; kind: RoundKind; retryIn: number | null };
+  round?: { tier: number; kind: RoundKind; retryIn: number | null; /** Sight-reading / By ear: the keys the round samples (practice/freshRound.ts). */ keys?: KeyRef[] };
+  /** Sight-reading / By ear: the last promotion round taken (its takes against the target), for the result line. */
+  roundLast?: FreshRoundTry;
   /** SPEC-PRACTICE-BY-SUBAREA §4.5–§4.6 (courses with key sets): the next level's keys still missing or fading in the
    *  area's key-based sub-areas, and the keys already passed with that level's next level's items. Absent when empty. */
   keys?: AreaKeys;
@@ -522,6 +524,15 @@ export interface FreshRoundTake {
   tier: number;
   exerciseId: string;
   key: number;
+  /** The item is in the minor (its id's `m`). */
+  minor: boolean;
+  /** Its tempo and the item's target (stage c): the round's frozen-rule check (practice/freshRound.ts). */
+  bpm: number;
+  target: number;
+  /** The tier its round salt asked (null: a practice take). */
+  rd: number | null;
+  /** The step's content tier (whatever the tempo). */
+  stepTier: number;
 }
 
 /** freshItemPasses, with the measuring takes the promotion round reads (SPEC-SIGHT-READING-LADDER §3.4). */
@@ -532,6 +543,8 @@ export function freshItemEvidence(axis: AxisDef, items: Record<string, ItemState
   const takes: FreshRoundTake[] = [];
   for (const st of Object.values(items)) {
     if (!st || !(st.takes > 0) || !fams.has(String(st.family))) continue;
+    // SPEC-SIGHT-READING-LADDER §3.4 / §4: only stage c counts toward the level (stages a / b are its practice rungs)
+    if (stageOfItemId(st.itemId) !== 'c') continue;
     const lid = readLevelId(String(st.family), st.itemId);
     const tier = lid ? levelTier.get(lid) : undefined;
     const home = tier === undefined ? null : itemHome(st);
@@ -541,7 +554,8 @@ export function freshItemEvidence(axis: AxisDef, items: Record<string, ItemState
     homes.set(st.itemId, h);
     const allow = hearingAllowance(home.drill.spec);
     measured[st.itemId] = measuringItem(st, allow);
-    for (const x of measuringTakes(st, allow)) takes.push({ at: x.at, clean: x.clean, tier: x.bpm >= PASS_SHARE * h.targetBpm - 1e-9 ? tier : -1, exerciseId: h.exerciseId, key: h.key });
+    const minor = st.itemId.split(':').slice(4).includes('m');
+    for (const x of measuringTakes(st, allow)) takes.push({ at: x.at, clean: x.clean, tier: x.bpm >= PASS_SHARE * h.targetBpm - 1e-9 ? tier : -1, exerciseId: h.exerciseId, key: h.key, minor, bpm: x.bpm, target: h.targetBpm, rd: roundTierOfSalt(x.sd), stepTier: tier });
   }
   takes.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   return { passes: stageAPasses(measured, (st) => homes.get(st.itemId) ?? null, axis.id, measured), takes };
@@ -603,18 +617,23 @@ function readingRow(course: CourseId, axis: AxisDef, items: Record<string, ItemS
   // reading K_R(L), melody and harmony by ear K_E(L), transposition K_T(L)
   const gated = keyGatedReady({ course, area: axis.id, ready: ready0, hw, readyAt: (t) => readyAtOf(all, t), passes: all });
   const ready = gated.ready;
-  // §4.2 / SPEC-SIGHT-READING-LADDER §3.4 the promotion round: READ_ROUND_SIZE measuring takes on new content at the ready
-  // tier's target (stage c) in one sitting, ≥ 3 clean — each in a key of the step's key set for that tier (roundKeyOk, the
-  // round composition of every key-based sub-area). Build note: the one PROGRESS-MODEL round (2–3 sampled keys, one take
-  // each) needs a round screen of its own; this reads the same evidence from practice, like the drill areas' cold round.
-  const roundTakes = (t: number) => ev.takes.filter((x) => !hasKeySets(course) || roundKeyOk(x.exerciseId.slice(PREFIX.length), t, x.key));
-  const pr = promote({ ready: ready.rank, hw, readyAt: gated.readyAt, tries: (t, after) => readingTries(roundTakes(t), t, after), sessions: sessionsIn(ev.takes, practice), fresh: freshItemsSince(ev.takes) });
+  // SPEC-SIGHT-READING-LADDER §3.4 / AUDIT-BY-EAR §4.8 the promotion round (practice/freshRound.ts; the interim "4 fresh
+  // takes in one sitting, ≥ 3 clean" is gone): 2–3 keys sampled from the level's set, stalest first, one fresh stage-c take
+  // each (salted as round takes), the frozen rule on each take — each in a key of the step's set for the tier (roundKeyOk)
+  const sessions = sessionsIn(ev.takes, practice);
+  const area = axis.id === 'byear' ? 'byear' : 'reading';
+  const rtakes: RoundTakeIn[] = ev.takes.map((x) => ({ at: x.at, clean: x.clean, bpm: x.bpm, target: x.target, tier: x.stepTier, key: x.key, minor: x.minor, rd: x.rd, exerciseId: x.exerciseId }));
+  const roundOpts = (t: number) => ({ sessions, keyCount: freshRoundKeyCount(roundSetSize(course, area, t)), keyOk: (x: RoundTakeIn, tt: number) => !hasKeySets(course) || roundKeyOk(x.exerciseId.slice(PREFIX.length), tt, x.key) });
+  const pr = promote({ ready: ready.rank, hw, readyAt: gated.readyAt, tries: (t, after) => freshRoundTries(rtakes, t, after, roundOpts(t)), sessions, fresh: freshItemsSince(ev.takes) });
+  // the last round taken (the Skill map's result line names what it measured against the target)
+  const lastRd = rtakes.reduce<RoundTakeIn | null>((b, x) => (x.rd !== null && (!b || x.at > b.at) ? x : b), null);
+  const roundLast = lastRd ? freshRoundTries(rtakes, lastRd.rd!, -Infinity, roundOpts(lastRd.rd!)).pop() : undefined;
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
   const keys = hasKeySets(course) ? areaKeys(axis.id, pr.waiting ?? (core.rank ?? -1) + 1, { passes: all, now: src.now ?? Date.now() }) : undefined;
   const levelBar = levelBarOf(course, row, pr.waiting, { passes: all, now: src.now ?? Date.now() });
-  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}) };
+  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn, keys: freshRoundKeys(course, area, pr.waiting, all, items, src.now ?? Date.now()) } } : {}), ...(roundLast ? { roundLast } : {}), ...(keys ? { keys } : {}) };
 }
 
 /** The course's practice takes (every item's take log, else its last take; every piece take of the course's instrument):
@@ -638,59 +657,108 @@ export function readingTierOf(course: CourseId, family: string, itemId: string):
   return home ? (instrumentExercises(course, axis!).find((e) => e.id === home)?.tier ?? -1) : -1;
 }
 
-/** §4.2 the Reading promotion round's size (promotion.ts READ_ROUND_N: the day's first 4 fresh attempts at ≥ the tier). */
-export const READ_ROUND_SIZE = 4;
+/** The sub-areas whose keys a fresh area's round samples (piano): Sight-reading K_R; By ear melody K_E, then harmony. */
+const ROUND_SUBS: Readonly<Record<FreshRoundArea, readonly PianoSubId[]>> = { reading: ['reading'], byear: ['melodic', 'harmonic'] };
+const roundSubOf = (area: FreshRoundArea, t: number): PianoSubId | null => ROUND_SUBS[area].find((sub) => requiredKeys(sub, t).length > 0) ?? null;
 
-type KeyOrder = (typeof DEFAULT_DRILL_SETTINGS)['keyOrder'];
+/** A fresh area's measured steps at tier ≥ t outside the key-set courses (the lowest tier first). */
+function freshStepsAtLeast(course: CourseId, area: FreshRoundArea, t: number): LevelDef[] {
+  const axis = axesOf(course).find((a) => a.id === area);
+  if (!axis) return [];
+  const fams = FRESH_SPEC[area].families;
+  return instrumentExercises(course, axis)
+    .filter((e) => fams.has(e.id.replace(/-\d+$/, '')) && e.tier >= t)
+    .sort((a, b) => a.tier - b.tier)
+    .map((e) => familyById(e.id.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === e.id))
+    .filter((l): l is LevelDef => !!l && l.specs.length > 0);
+}
+
+/** The size of the key set a tier-t round samples from (piano: the sub-area's required keys; else the round step's keys). */
+function roundSetSize(course: CourseId, area: FreshRoundArea, t: number): number {
+  if (hasKeySets(course)) {
+    const sub = roundSubOf(area, t);
+    return sub ? requiredKeys(sub, t).length : 0;
+  }
+  const lv = freshStepsAtLeast(course, area, t)[0];
+  return lv ? new Set(levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder).map((k) => ((k % 12) + 12) % 12)).size : 0;
+}
 
 /**
- * §4.2 the Reading promotion round's excerpts: READ_ROUND_SIZE never-seen patterns of the course's reading levels at
- * ≥ `tier` (the lowest such level first). The piano's graded reading takes a new generator seed (the sight dose's rule,
- * channelPlan.ts `sightDrill`, on its own seed range so the two never meet); the other instruments take the level's
- * items whose pattern was never played. Fewer than READ_ROUND_SIZE = no round to offer. Pure (`day` seeds the pick).
+ * SPEC-SIGHT-READING-LADDER §3.4 the round's keys at tier t: `freshRoundKeyCount` of the level's set, stalest first —
+ * the piano draws them like every key-based sub-area (keyState.ts `roundKeys`: covered keys, oldest last pass); a course
+ * without key sets takes the round step's keys, the one played longest ago in the area first.
  */
-export function readingRoundDrills(course: CourseId, items: Record<string, ItemState>, tier: number, order: KeyOrder, day: string): Drill[] {
-  const axis = axesOf(course).find((a) => a.id === 'reading');
-  if (!axis) return [];
-  const all = instrumentExercises(course, axis).filter((e) => READ_FAMILIES.has(e.id.replace(/-\d+$/, '')));
-  const tierOf = new Map(all.map((e) => [e.id, e.tier]));
-  const levels = all.filter((e) => e.tier >= tier).sort((a, b) => a.tier - b.tier);
-  const seen = new Set(Object.values(items).filter((st) => st && st.takes > 0).map((st) => patternIdOf(st.itemId)));
+export function freshRoundKeys(course: CourseId, area: FreshRoundArea, t: number, passes: readonly KeyLearner['passes'][number][], items: Record<string, ItemState>, now: number): KeyRef[] {
+  if (hasKeySets(course)) {
+    const sub = roundSubOf(area, t);
+    if (!sub) return [];
+    const req = requiredKeys(sub, t);
+    const n = freshRoundKeyCount(req.length);
+    const got = roundKeys(sub, t, { passes, now });
+    // (a key-gated ready tier has every key covered; a stored high-water may not: the rest, stalest by any take)
+    if (got.length >= n) return got.slice(0, n);
+    const rest = req.filter((k) => !got.some((g) => g.pc === k.pc && g.minor === k.minor));
+    return [...got, ...stalestKeys(rest, (k) => areaKeyLast(course, area, k, items))].slice(0, n);
+  }
+  const lv = freshStepsAtLeast(course, area, t)[0];
+  if (!lv) return [];
+  const minor = (lv.specs as { minor?: boolean }[]).every((x) => x.minor);
+  const keys = [...new Set(levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder).map((k) => ((k % 12) + 12) % 12))].map((pc) => ({ pc, minor }));
+  return stalestKeys(keys, (k) => areaKeyLast(course, area, k, items)).slice(0, freshRoundKeyCount(keys.length));
+}
+
+/** The last take (ms) of the area's items in a key (null: never). */
+function areaKeyLast(course: CourseId, area: FreshRoundArea, k: KeyRef, items: Record<string, ItemState>): number | null {
+  const axis = axesOf(course).find((a) => a.id === area);
+  if (!axis) return null;
+  const fams = freshFamiliesOf(axis);
+  let at: number | null = null;
+  for (const st of Object.values(items)) {
+    if (!st || !(st.takes > 0) || !fams.has(String(st.family)) || !st.last) continue;
+    const parts = st.itemId.split(':');
+    if (((Number(parts[2]) % 12) + 12) % 12 !== k.pc || parts.slice(4).includes('m') !== k.minor) continue;
+    const t = Date.parse(st.last);
+    if (Number.isFinite(t) && (at === null || t > at)) at = t;
+  }
+  return at;
+}
+
+/** The round step for one key at tier t: piano — the sub-area's measured content at exactly t offering the key in its
+ *  form (as `requiredKeys` reads it); elsewhere the lowest measured step at ≥ t. `pick` chooses among several. */
+function roundStepFor(course: CourseId, area: FreshRoundArea, t: number, k: KeyRef, pick: number): LevelDef | null {
+  if (hasKeySets(course)) {
+    const sub = roundSubOf(area, t);
+    if (!sub) return null;
+    const feed = FRESH_SPEC[area].families;
+    const cands = contentAt(sub, t).filter((s) => !s.ex?.includes('#r') && feed.has(s.id.replace(/-\d+$/, '')) && s.forms.includes(k.minor ? 'minor' : 'major') && s.keys.includes(k.pc));
+    const s = cands.length ? cands[pick % cands.length] : null;
+    return s ? familyById(s.id.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === s.id) ?? null : null;
+  }
+  return freshStepsAtLeast(course, area, t)[0] ?? null;
+}
+
+/**
+ * The round's takes (SPEC-SIGHT-READING-LADDER §3.4): one fresh stage-c passage (call) per sampled key, salted as a round
+ * take (`roundSalt`: the same passage on a reload the same day), titled as the round. Empty when a key has no step.
+ */
+export function freshRoundDrills(course: CourseId, area: FreshRoundArea, tier: number, keys: readonly KeyRef[], day: string): Drill[] {
   const di = Math.floor(Date.parse(`${day}T12:00:00Z`) / 86_400_000) || 0;
   const out: Drill[] = [];
-  const pats = new Set<string>();
-  const take = (d: Drill) => {
-    const pt = patternIdOf(d.itemId);
-    if (seen.has(pt) || pats.has(pt) || items[d.itemId]?.takes) return;
-    // the round counts an attempt at its reading level's tier (readLevelId: the first level holding its kind and hands)
-    const home = readLevelId(String(d.spec.family), d.itemId);
-    if ((home ? tierOf.get(home) ?? -1 : -1) < tier) return;
-    // P5 §3.3: the excerpt itself reads at the round's tier or above (its own reading tier, not only its level's)
-    // a reading family always names its instrument; a family outside the table is not filtered here (no guessed default)
-    const readInst = READ_INST_OF_FAMILY[String(d.spec.family)];
-    if (readInst && readingTierOfDrill(d, readInst) < tier) return;
-    pats.add(pt);
-    out.push(d);
-  };
-  for (const e of levels) {
-    const fam = e.id.replace(/-\d+$/, '');
-    const lv = familyById(fam as FamilyId)?.levels.find((l) => l.id === e.id);
-    if (!lv || !lv.specs.length) continue;
-    const keys = levelKeys(lv, order);
-    if (fam === 'k-read' && keys.length) {
-      for (let j = 0; out.length < READ_ROUND_SIZE && j < 3 * READ_ROUND_SIZE; j++) {
-        const spec = lv.specs[(di + j) % lv.specs.length];
-        // an even step keeps the option's parity (the quick study's metre); 12 000+ is past the sight dose's range
-        try {
-          take(generate({ ...spec, key: keys[(di + j) % keys.length], option: (spec.option ?? 0) + 2 * (6000 + (di % 5000) * 12 + j) }));
-        } catch {
-          /* a spec this seed can't build: the next */
-        }
-      }
-    } else for (const d of levelDrills(lv, order)) if (out.length < READ_ROUND_SIZE) take(d);
-    if (out.length >= READ_ROUND_SIZE) break;
-  }
-  return out.length >= READ_ROUND_SIZE ? out : [];
+  keys.forEach((k, i) => {
+    const lv = roundStepFor(course, area, tier, k, di + i);
+    if (!lv) return;
+    const forms = (lv.specs as { minor?: boolean }[]).filter((x) => !!x.minor === k.minor);
+    const pool = forms.length ? forms : lv.specs;
+    const spec = pool[(di + i) % pool.length] as SpecTemplate;
+    try {
+      out.push(generate({ ...spec, key: k.pc, salt: roundSalt(area, tier, k, day) } as DrillSpec));
+    } catch {
+      /* a spec that cannot build in this key: the key has no take */
+    }
+  });
+  if (out.length < keys.length) return [];
+  const n = out.length;
+  return out.map((d, i) => ({ ...d, title: { en: `Level ${tier} check · ${i + 1} of ${n}`, he: `בדיקת רמה ${tier} · ${i + 1} מתוך ${n}` } }));
 }
 
 /**

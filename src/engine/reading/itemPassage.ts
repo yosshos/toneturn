@@ -16,7 +16,8 @@ const LEVEL_OF_KIND = new Map<string, number | null>();
 /** The reading level (content tier) of a k-read kind; null = not a graded reading step. */
 export function readingLevelOfKind(kind: string): number | null {
   if (LEVEL_OF_KIND.has(kind)) return LEVEL_OF_KIND.get(kind)!;
-  const lv = kind.startsWith('kr-') ? familyById('k-read')?.levels.find((l) => l.specs.some((s) => s.kind === kind)) : undefined;
+  // looked up in the k-read family itself (no kind-prefix check: courseWiring CR-PREFIX-2); memoized per kind
+  const lv = familyById('k-read')?.levels.find((l) => l.specs.some((s) => s.kind === kind));
   const t = lv ? contentTier(lv.id) : null;
   LEVEL_OF_KIND.set(kind, t);
   return t;

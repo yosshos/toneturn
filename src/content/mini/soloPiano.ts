@@ -248,6 +248,9 @@ export const UNITS: Record<string, string> = {
   'tech:k-tex': 'sp-mango',
   'tech:k-comp': 'sp-comping',
   'tech:k-impro': 'sp-phrasing',
+  // B5: the improvisation ladder opens where k-impro did (stage 0a "play two bars, rest two" comes from k-impro 1–2):
+  // the same phrasing page, no new content
+  'tech:k-istage': 'sp-phrasing',
   ...Object.fromEntries(LH_ROWS.map((r, i) => [`tech:k-lh-${i + 1}`, LH_LESSON(r.kind)])),
   ...Object.fromEntries(TEX_ROWS.map((r, i) => [`tech:k-tex-${i + 1}`, TEX_LESSON(r.kind)])),
   ...Object.fromEntries(COMP_ROWS.map((_, i) => [`tech:k-comp-${i + 1}`, 'sp-comping'])),

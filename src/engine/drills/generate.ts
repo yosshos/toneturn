@@ -418,6 +418,8 @@ export function itemIdOf(s: DrillSpec): string {
   if (s.option !== undefined) p.push('op' + s.option);
   if (s.seed !== undefined) p.push('sd' + s.seed);
   if (s.ear === 'continue') p.push('hc');
+  // SPEC-SIGHT-READING-LADDER R1: a reading stage a / b item; stage c keeps the id it always had
+  if (s.stage) p.push('st' + s.stage);
   return p.join(':');
 }
 

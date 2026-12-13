@@ -1569,7 +1569,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
    */
   const thinStart = (goal?: Pulse): boolean => {
     const t = c.thin;
-    if (!t || s.closing || ks.closing || ks.review || ks.warmLeft > 0 || take.probe || (!goal && ks.stepTakes >= STEP_TAKES) || !thinnable(stageDrill(level, c.spec))) return false;
+    if (!t || s.closing || ks.closing || ks.review || ks.warmLeft > 0 || take.probe || (!goal && ks.stepTakes >= STEP_TAKES) || !thinnable(stageDrill(level, c.spec)) || !thinnable(d)) return false;
     const lad = thinLadder(t);
     const ent = Math.max(1, Math.min(lad.length - 1, t.id === d.itemId ? t.lv : t.lv - 1));
     c.thin = { ...t, id: d.itemId, lv: ent, run: 0, n: 0, hold: true };
@@ -1914,6 +1914,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     // a stretch climb of STRETCH_RUN takes (each a step faster) before the visit moves on to the next form
     const stretchFrom = (then: number | 'reach'): boolean => {
       if (!STRETCH.on || !clean || s.closing || ks.closing || take.probe || take.challenge) return false;
+      // a free-time take (a reading stage a: rubatoOnly, its target = its start) has no tempo to stretch
+      if (d.rubatoOnly || d.untimed) return false;
       if (!(take.bpm >= itemTargetBpm(d) - 0.5 || at >= targetNps(level, d) - 1e-6)) return false;
       const up = upFrom(at, per);
       if (up <= at + 1e-9) return false;

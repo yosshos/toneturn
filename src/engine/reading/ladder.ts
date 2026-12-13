@@ -15,6 +15,13 @@ import type { LibraryItem } from '../library/schema';
 import { chunkDrill } from '../piece/toDrill';
 import { windowsOf } from '../library/excerpts';
 import { LEVEL_TARGET, phraseMarks, stageBars, stripMarks, type Stage } from './phraseMarks';
+import { familyOwner } from '../registry/owner';
+
+/** The instrument whose library pieces the reading ladder excerpts: the owner of the k-read family, from the registry
+ *  (today the piano), never an instrument literal (courseWiring ratchets). */
+export const READING_INST: string | null = familyOwner({ family: 'k-read' })?.instrument ?? null;
+/** The reading sources load on this Drill hub (unset = the default hub, the keys course's piano). */
+export const readsLibraryOn = (inst: string | undefined): boolean => inst === undefined || inst === READING_INST;
 
 export { LEVEL_BARS, LEVEL_TARGET, MARK_LEVEL, markAllowed, phraseMarks, stageBars, stripMarks, type Stage } from './phraseMarks';
 
@@ -97,7 +104,7 @@ export function pickLadderExcerpt(o: LadderIn): LadderPick | null {
   const want = stageBars(o.level, o.stage);
   const cands: ExcerptSource[] = [];
   for (const { item, piece } of o.library ?? []) {
-    if (item.instrument !== 'piano' || o.own.has(item.id) || o.seen.has(`lib:${item.id}`)) continue;
+    if (item.instrument !== READING_INST || o.own.has(item.id) || o.seen.has(`lib:${item.id}`)) continue;
     // the piece's reading window at this level (§3.3 tier = level), as long as the stage asks (the bars after it)
     const w = windowsOf(item.id).find((x) => x.tier === o.level);
     if (!w) continue;

@@ -9,7 +9,7 @@ import '../src/engine/topics';
 import { daAreaTiers, daLearner, daPlan } from '../src/ui/dailyPlan';
 import { registerProgressStores } from '../src/ui/courseProgress';
 import type { PathView } from '../src/engine/path';
-import { promote, readingTries, readyAtOf, retryWait } from '../src/engine/promotion';
+import { promote, readyAtOf, retryWait } from '../src/engine/promotion';
 import { COLD_GAP_H, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { courseAreas } from '../src/engine/progressView';
 import { COURSE_SECTIONS } from '../src/engine/courseSections';
@@ -155,18 +155,10 @@ describe('rr-one-structure (§4.2, D5): Repertoire and Reading promote through t
     const early = (t: number) => [{ at: D(2), pass: false, t: 5 }, { at: D(3), pass: true, t: 2 }].filter((x) => x.t >= t);
     expect(promote({ ...ladder, tries: early }).level).toBe(1);
   });
-  it('readyAtOf / readingTries', () => {
+  it('readyAtOf (the interim readingTries is gone: practice/freshRound.ts, tests/readRound.test.ts)', () => {
     const ps = [1, 2, 3, 4].map((i) => ({ exerciseId: `e${i}`, tier: i, at: D(i) }));
     expect(readyAtOf(ps, 2)).toBe(D(4));
     expect(readyAtOf(ps, 4)).toBe(D(4));
     expect(readyAtOf(ps, 5)).toBeNull();
-    const at = (d: number, h: number) => new Date(Date.UTC(2026, 10, 1 + d, h)).toISOString();
-    const xs = [9, 10, 11, 12, 13].map((h, i) => ({ at: at(3, h), clean: i !== 1, tier: 3 }));
-    expect(readingTries(xs, 3, D(1))).toEqual([{ at: Date.parse(at(3, 12)), pass: true, t: 3 }]);
-    // two sessions the same day (≥ 2 h apart): each holds its own first 4
-    const two = [8, 8.2, 8.4, 8.6, 13, 13.2, 13.4, 13.6].map((h) => ({ at: new Date(Date.UTC(2026, 10, 4, 0) + h * H).toISOString(), clean: true, tier: 3 }));
-    expect(readingTries(two, 3, D(1)).length).toBe(2);
-    expect(readingTries(xs, 4, D(1))).toEqual([]);
-    expect(readingTries(xs.slice(0, 3), 3, D(1))).toEqual([]);
   });
 });

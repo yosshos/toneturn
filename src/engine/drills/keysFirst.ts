@@ -18,7 +18,8 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf, saltedId } from './generate';
 import { all12 } from './keys12';
 import { genRead2, READ2_KINDS } from './keysRead2'; // AUDIT-7 #4: k-read 11–15 (grades 7–8, the quick study)
-import { K_READ_LEVEL, phraseMarks } from '../reading/phraseMarks';
+import { K_READ_LEVEL, phraseMarks, stageBars } from '../reading/phraseMarks';
+import { targetBpmOf } from './targetTempo';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -337,7 +338,7 @@ function genRead(s: DrillSpec): Drill {
   const ints = s.minor ? HARM : MAJ;
   const rh = s.hands === 'L' ? 'L' : 'R';
   const T = rh === 'L' ? rhTonic(key) - 12 : rhTonic(key);
-  const mel = readMelody(r, six ? { ...rc, durs: [1, 1, 2, 3] } : rc, meter, six ? 3 : undefined);
+  const mel = readMelody(r, six ? { ...rc, bars: readBars(s, rc), durs: [1, 1, 2, 3] } : { ...rc, bars: readBars(s, rc) }, meter, six ? 3 : undefined);
   const n = new Notes();
   const pitchOf = (x: { d: number; acc?: 1 | -1 }) => deg(T, x.d, ints) + (x.acc ?? 0);
   const k = 1;
@@ -348,9 +349,10 @@ function genRead(s: DrillSpec): Drill {
   }
   if (rc.lh && s.hands === 'RL') {
     const L = T - 12;
-    for (let bar = 0; bar < rc.bars; bar++) {
+    const bars = readBars(s, rc);
+    for (let bar = 0; bar < bars; bar++) {
       const inBar = mel.filter((x) => x.beat >= bar * meter && x.beat < (bar + 1) * meter).map((x) => x.d);
-      const last = bar === rc.bars - 1;
+      const last = bar === bars - 1;
       const c = last ? 0 : harmonyOf(inBar);
       const b0 = bar * meter * k;
       if (rc.lh === 'held') n.add(b0, meter * k, [{ p: deg(L, c === 3 ? -4 : c, ints), hand: 'L' }]);
@@ -372,14 +374,59 @@ function genRead(s: DrillSpec): Drill {
   const sp: DrillSpec = rc.lh ? { ...s, hands: 'RL' } : s;
   const extra: Partial<Drill> = six ? { meter: 6, pulse: 8, groups: [3, 3] } : meter === 3 ? { meter: 3 } : {};
   if (rc.prep) extra.prep = rc.prep;
+  // a passage longer than two lines of the drill staff pages two lines at a time (one phone screen, §5 H6)
+  if (readBars(s, rc) > 4) extra.paged = true;
   const title = kt(`Sight-reading: ${six ? nm.en.replace('3/4', '6/8') : nm.en}${variantTag(s.option)}`, `קריאה מהדף: ${six ? nm.he.replace('3/4', '6/8') : nm.he}${variantTag(s.option)}`, sp);
   return done(s, n, title, 60, { hands: s.hands === 'RL' }, extra);
 }
 
 /** Build a k-first (levels 4–11) or k-read item. */
 export function genKeysFirst(s: DrillSpec): Drill {
-  if (s.family === 'k-read' && READ2_KINDS.has(s.kind)) return withReadMarks(genRead2(s), s.kind);
-  return s.family === 'k-read' ? withReadMarks(genRead(s), s.kind) : genFirst(s);
+  if (s.family === 'k-read' && READ2_KINDS.has(s.kind)) return readStaged(withReadMarks(genRead2(s), s.kind), s);
+  return s.family === 'k-read' ? readStaged(withReadMarks(genRead(s), s.kind), s) : genFirst(s);
+}
+
+// ───────────────────────────── reading stages (SPEC-SIGHT-READING-LADDER §4, R1) ─────────────────────────────
+
+/** Until the paged drill staff (R4) the generated passage is at most this many bars (§5's L5+ exam lengths wait). */
+export const READ_BARS_CAP = 8;
+/**
+ * §5 lengths of a generated reading passage: stage c = the level's exam length, stages a / b = its short length (capped
+ * at READ_BARS_CAP; never shorter than the kind's own recipe at stage c). Kinds outside the ladder keep their recipe.
+ */
+function readBars(s: DrillSpec, rc: ReadRecipe): number {
+  const step = READ_STEP[s.kind];
+  if (step === undefined) return rc.bars;
+  const lv = K_READ_LEVEL[step];
+  const c = Math.max(rc.bars, Math.min(READ_BARS_CAP, stageBars(lv, 'c')));
+  return s.stage ? Math.min(c, stageBars(lv, 'a')) : c;
+}
+/** The stages' names (§4): a read it through, b on the click, c at tempo (Hebrew א / ב / ג). */
+export const READ_STAGE_NAME: Readonly<Record<'a' | 'b' | 'c', T2>> = {
+  a: t('a. Read it through', 'א. קריאה רצופה'),
+  b: t('b. On the click', 'ב. על הקליק'),
+  c: t('c. At tempo', 'ג. בטמפו'),
+};
+/** A reading item's title with its stage. */
+export const stageTitle = (title: T2, stage: 'a' | 'b' | 'c'): T2 => t(`${title.en} · ${READ_STAGE_NAME[stage].en}`, `${title.he} · ${READ_STAGE_NAME[stage].he}`);
+let READ_FAM: FamilyDef | null = null;
+const readLevelOfKind = (kind: string): LevelDef | undefined => (READ_FAM ??= keysReadFamily()).levels.find((l) => l.specs.some((x) => x.kind === kind));
+/** §4 stage b climbs from this share of the stage-c target up to STAGE_B_TOP of it. */
+export const STAGE_B_FROM = 0.6;
+export const STAGE_B_TOP = 0.75;
+/**
+ * §4 the stage of a staged reading item (DrillSpec.stage; absent = stage c, the item as it always was):
+ *   a. untimed (`rubatoOnly`: free time, graded on the notes and continuity; its target = its start, off the ladder);
+ *   b. on the click, its own ladder from STAGE_B_FROM up to STAGE_B_TOP of the stage-c target.
+ * Same musical rules as stage c (the level's recipe); only the length, the clock and the tempo differ.
+ */
+function readStaged(d: Drill, s: DrillSpec): Drill {
+  if (!s.stage) return d;
+  if (s.stage === 'a') return { ...d, rubatoOnly: true, spec: { ...d.spec, tempo: d.startBpm, target: d.startBpm }, title: stageTitle(d.title, 'a') };
+  const tc = targetBpmOf(readLevelOfKind(s.kind), { ...d, spec: { ...d.spec, stage: undefined, target: undefined } });
+  const top = Math.max(30, Math.round(STAGE_B_TOP * tc));
+  const from = Math.min(top, Math.max(30, Math.round(STAGE_B_FROM * tc)));
+  return { ...d, startBpm: from, spec: { ...d.spec, tempo: from, target: top }, title: stageTitle(d.title, 'b') };
 }
 /** The k-read step of each generated kind (the lead sheet and the written-out ornaments carry their own notation). */
 const READ_STEP: Record<string, number> = { 'kr-five': 1, 'kr-five8': 2, 'kr-shift': 3, 'kr-held': 4, 'kr-bass': 5, 'kr-acc': 6, 'kr-minor': 7, 'kr-lhchords': 8, 'kr-rhchords': 9, 'kr-quick': 10, 'kr-four': 11, 'kr-meter': 13, 'kr-quick2': 15 };
