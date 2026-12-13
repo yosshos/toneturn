@@ -20,6 +20,7 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { consumeFreshCall, freshSaltFor, isFreshCall, newSalt, withFreshCall } from '../storage/freshCall';
 import { noteSeen, seenSources } from '../storage/readingSeen';
 import { readingItemPassage } from '../engine/reading/itemPassage';
+import { servedReadingDrill } from '../engine/reading/stages';
 import { readingExercises, useReadingSources } from './useReadingSources';
 import { stageScaleLine, withLickPool } from '../engine/improv/stageGen';
 import { stageChips } from '../engine/improv/stageMeasure';
@@ -2135,6 +2136,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     poolFreeze.current = { base, d };
     return d;
   };
+  // SPEC-SIGHT-READING-LADDER §4 / §8: a reading item is served as the learner's current stage in its key (a, b, then c;
+  // reading/stages.ts) — never in a round (its takes are salted stage-c takes) or at the target (a checkpoint)
+  const staged = (d: Drill): Drill => (atTarget || !d ? d : servedReadingDrill(d, { ...items, ...local.current }));
   const freshRun = useRef(Date.now().toString(36));
   const freshFreeze = useRef<{ k: string; base: Drill; d: Drill } | null>(null);
   // SPEC-SIGHT-READING-LADDER §1.3: a salted reading take shows a library excerpt in its key when one is left (never an
@@ -2159,7 +2163,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     freshFreeze.current = { k, base, d };
     return d;
   };
-  const drill = withPool(coach ? withLens(withFresh(withDraw(cTake!.drill)), cLens, true) : (edited[i] ?? withFresh(withDraw(queue[i]))));
+  const drill = withPool(coach ? withLens(withFresh(withDraw(cTake!.drill)), cLens, true) : (edited[i] ?? withFresh(staged(withDraw(queue[i])))));
   // L-142 (AUDIT-THEORY-HELP): the concept's "About" on the coach's result screen too (the take screen has its own) — on a
   // wide screen the result stays up while Toni speaks, and the help was missing there. Opening it pauses the run.
   const resHelp = useTheoryHelp(useMemo(() => (coach && drill ? theoryForDrill(drill) : null), [coach, drill?.itemId]), lang, () => {
@@ -2479,7 +2483,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // A checkpoint's technique part plays every item at its level's target tempo (SPEC-PATH-ROLE §4).
   // Owner 2026-12-05 (one shared achievement memory): a list run opens an item a notch under the tempo reached on it in
   // ANY module (achievement.ts startBpm) — never the ladder's own goal, which another module's takes leave behind
-  const bpmOf = (d: Drill) => (atTarget ? itemTargetBpm(d) : startBpm({ ...items, ...local.current }, d, itemTargetBpm(d)));
+  const bpmOf = (d0: Drill) => {
+    const d = staged(d0);
+    return atTarget ? itemTargetBpm(d) : startBpm({ ...items, ...local.current }, d, itemTargetBpm(d));
+  };
   const [bpm, setBpm] = useState(() => devBpm() ?? (coach && cTake ? cTake.bpm : drill ? bpmOf(drill) : 60));
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[]; /** Owner 2026-12-05: the result view's marks (takeSpots: where and what; the grade is `m`). */ shown?: TakeMetrics } | null>(null);
   const session = useRef(Date.now().toString(36));
@@ -3228,7 +3235,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const fingerKeysOn = pianoFingered && ds.showFingering && stage !== 'free' && drill.show !== 'none' && !fadedOn && pianoViewOf(ds) === 'staff';
   const freeN = Math.min(RUBATO_CLEAN, (stateOf(drill).rubato?.free ?? 0) + 1);
   const he = lang === 'he';
-  const stageTx = rubatoOnly ? (he ? 'רובאטו: אקורד, עצירה, ואז המנגינה — בלי קצב' : 'Rubato: a chord, a stop, then the melody — no pulse') : stage === 'free' ? (he ? `בלי קצב — הצלילים בלבד (${freeN}/${RUBATO_CLEAN})` : `Free time — the notes only (${freeN}/${RUBATO_CLEAN})`) : stage === 'quarters' ? (he ? `ברבעים, ${tempoMark(60, 'he')} — צליל על כל פעמה` : 'In quarters, ♩60 — a note on every beat') : null;
+  // SPEC-SIGHT-READING-LADDER §4 stage a (a reading item in free time): read it through, no click
+  const readA = rubatoOnly && drill.spec.stage === 'a';
+  const stageTx = readA ? (he ? 'בלי קליק — קוראים ברצף, בקצב שלכם' : 'No click — read it through at your own pace') : rubatoOnly ? (he ? 'רובאטו: אקורד, עצירה, ואז המנגינה — בלי קצב' : 'Rubato: a chord, a stop, then the melody — no pulse') : stage === 'free' ? (he ? `בלי קצב — הצלילים בלבד (${freeN}/${RUBATO_CLEAN})` : `Free time — the notes only (${freeN}/${RUBATO_CLEAN})`) : stage === 'quarters' ? (he ? `ברבעים, ${tempoMark(60, 'he')} — צליל על כל פעמה` : 'In quarters, ♩60 — a note on every beat') : null;
   // The hands-free bar over a review: the line, and pause / resume. Any other button of the review takes over.
   const hfBar = hf ? (
     <div className={`coach-bar ${hf.clean ? 'ok' : hf.clean === null ? 'void' : 'miss'}`} data-hf-bar="1">
@@ -3834,7 +3843,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               <li key={k} className={`tl-chip ${cur ? 'cur' : ''} ${passed ? 'passed' : ''}`} aria-current={cur ? 'step' : undefined} data-step={k}>
                 {passed && <span aria-hidden="true">✓ </span>}
                 {k === 'free' ? (
-                  he ? (rubatoOnly ? 'רובאטו' : 'חופשי') : rubatoOnly ? 'Rubato' : 'Free'
+                  he ? (rubatoOnly && !readA ? 'רובאטו' : 'חופשי') : rubatoOnly && !readA ? 'Rubato' : 'Free'
                 ) : (
                   <bdi dir="ltr">
                     {k === 'tempo' && drill.pulse === 8 ? '♪' : '♩'} {k === 'quarters' ? QUARTERS_BPM : bpm}

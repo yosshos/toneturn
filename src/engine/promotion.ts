@@ -4,7 +4,8 @@
 // registry of five round kinds (`roundKindOf`):
 //   • cold-takes (Technique, the drill-content areas, Comping, Time, Touch; voice in M5): 3 takes of 3 different passed
 //     exercises at tiers ≥ t, each its first take of a session, ≥ 2 clean (areaRound.ts `coldTakeTries`);
-//   • fresh-items (Sight-reading; By ear in M2): the first 4 fresh attempts of a session at ≥ t, ≥ 3 clean;
+//   • fresh-items (Sight-reading, By ear): 2–3 keys sampled from the level's set, one fresh stage-c take each, the frozen
+//     rule on each take (practice/freshRound.ts `freshRoundTries`);
 //   • performance (Repertoire): one cold whole-piece run of a learned piece credited at ≥ t;
 //   • unseen-blocks (Improvisation, M3) and ear-sprt (Ear, earLevel.ts until M6) are registered, not wired here yet.
 // Level 0 needs no round (the first level is never held behind a check). The round counts only in a LATER SESSION than
@@ -21,7 +22,7 @@
 import type { CourseId } from './courses';
 import { COURSE_DEFS } from './registry';
 import type { Verdict } from './drills/types';
-import { qualifies, sessionIndex, sessionsOf, type Session } from './measure/sessionsAdapter';
+import { qualifies, sessionIndex, type Session } from './measure/sessionsAdapter';
 
 /** §2.4 the five round kinds. */
 export type RoundKind = 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'performance' | 'ear-sprt';
@@ -69,9 +70,10 @@ export const retryWait = (k: number): number => (k <= 0 ? 0 : 3 * Math.pow(2, k 
 export const RETRY_FLOOR_H = 20;
 const RETRY_FLOOR_MS = RETRY_FLOOR_H * 3600_000;
 
-/** Reading round: this many unseen excerpts, this many clean (§4, ABRSM-style). */
+/** §2.5 fresh evidence for a Sight-reading / By ear retry: this many new measuring takes at ≥ t since the failed round.
+ *  (The round itself is practice/freshRound.ts: 2–3 sampled keys, one fresh take each; the interim "4 in one sitting,
+ *  ≥ 3 clean" rule is gone.) */
 export const READ_ROUND_N = 4;
-export const READ_ROUND_PASS = 3;
 
 /** One round taken (or the takes that stand as one), at the time of its last counted take. */
 export interface RoundTry {
@@ -189,26 +191,6 @@ export function readyAtOf(passes: readonly { exerciseId: string; tier: number; a
   const ats = [...first.values()].sort((a, b) => a - b);
   if (!ats.length) return null;
   return ats[Math.min(need, ats.length) - 1];
-}
-
-/** Reading (§4 fresh-items): per session after `after`, the first READ_ROUND_N fresh attempts at ≥ t form one round. The
- *  sessions are those of every fresh attempt (any tier). */
-export function readingTries(attempts: readonly { at: string; clean: boolean; tier: number }[], t: number, after: number): RoundTry[] {
-  const sessions = sessionsOf(attempts);
-  const bySess = new Map<number, { at: number; clean: boolean; tier: number }[]>();
-  for (const a of attempts) {
-    const at = Date.parse(a.at);
-    if (a.tier < t || !(at > after)) continue;
-    const s = sessionIndex(sessions, at);
-    (bySess.get(s) ?? bySess.set(s, []).get(s)!).push({ at, clean: a.clean, tier: a.tier });
-  }
-  const out: RoundTry[] = [];
-  for (const [, xs] of [...bySess].sort((a, b) => a[0] - b[0])) {
-    if (xs.length < READ_ROUND_N) continue;
-    const four = xs.sort((a, b) => a.at - b.at).slice(0, READ_ROUND_N);
-    out.push({ at: four[READ_ROUND_N - 1].at, pass: four.filter((x) => x.clean).length >= READ_ROUND_PASS, t: Math.min(...four.map((x) => x.tier)) });
-  }
-  return out;
 }
 
 /** §2.5 fresh evidence for a fresh-items retry: ≥ 4 new fresh attempts at tier ≥ t between the failed round and the next. */
