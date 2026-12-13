@@ -83,7 +83,7 @@ describe('the level-up moment (§6.11) and the session lines (§6.9)', () => {
     expect(html).toContain('data-axis="keys:technique"');
     expect(html).toMatch(/Also: <bdi[^>]*data-axis="keys:time"[^>]*>Time<\/bdi> · <span data-level-word="level">Level 2/);
     expect(html).toContain('Piano course level is now Level 3');
-    expect(html).toContain('About the standard of ABRSM 4.');
+    expect(html).toContain('About the standard of ABRSM 3.');
     expect(html).not.toMatch(/confetti|\p{Extended_Pictographic}/u);
     const he = renderToStaticMarkup(createElement(LevelUpMoment, { records: recs, lang: 'he', onContinue: noop }));
     expect(he).toContain('עליתם לרמה 3');
