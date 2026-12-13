@@ -714,7 +714,7 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .bk-legend b { color: var(--ink); font-weight: 500; }
 .bk-legend .bk-mk { margin-top: 4px; }
 /* the level is named in the sentence (mockups p4 / p5): plain words, not the pill */
-.bk-keys .level-name, .bk-round .level-name, .bk-page-line .level-name, .bk-status .level-name { background: none; padding: 0; color: inherit; font: inherit; border-radius: 0; }
+.bk-keys .level-name, .bk-entry-blocks .level-name, .bk-round .level-name, .bk-page-line .level-name, .bk-status .level-name { background: none; padding: 0; color: inherit; font: inherit; border-radius: 0; }
 .bk-left { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13.5px; color: var(--ink-soft); margin-bottom: 8px; }
 .bk-left b { color: var(--ink); font-weight: 600; }
 .bk-left p { margin: 0 0 4px; }

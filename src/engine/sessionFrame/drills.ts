@@ -232,7 +232,10 @@ export function drillFrame(o: DrillFrameInput): Frame {
   });
   let today: FrameToday | null = null;
   if (exit && summary) {
-    const newUnits = units.filter((u) => u.today === 'new').length;
+    // §3.2 newUnits = the items played clean at a tempo for the first time (a new item inside a cell already clean counts
+    // too), at least the cells that turned clean
+    const freshItems = new Set((o.takes ?? []).filter((t) => t.clean && t.tempo > 0 && bestPrev(t.unit) <= 0).map((t) => t.unit)).size;
+    const newUnits = Math.max(freshItems, units.filter((u) => u.today === 'new').length);
     const reached = grid.cells.filter((c) => c.items.every((it) => bestNow(it.id) > 0 && reachedAt(bestNow(it.id), it.target)) && !c.items.every((it) => bestPrev(it.id) > 0 && reachedAt(bestPrev(it.id), it.target))).length;
     const r = summary.rose[0];
     const chal = (o.takes ?? []).find((t) => t.chal && t.clean);
