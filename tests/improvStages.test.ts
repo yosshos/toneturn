@@ -357,3 +357,64 @@ describe('sub-area credit and the key session', () => {
     expect(openKeyRungs(P, 0, 'major', 2, { instrument: 'piano', gates }).built.some((b) => b.rung.fam === 'k-istage')).toBe(false);
   });
 });
+
+describe('B1: a rest bar is not a thin bar (docs/REVIEW-IMPROV-LADDER-2026-12-13.md I1)', () => {
+  const bpm = 90;
+  /** The bars a correct rest-bar take leaves silent: the third bar of every four, inside the windows (after a phrase of 2 bars). */
+  const restBarsOf = (d: Drill): number[] => {
+    const g = d.goal.stage!;
+    const meter = d.meter || 4;
+    const out: number[] = [];
+    let n = 0;
+    for (const [a, z] of g.windows) for (let b = a; b < z - 1e-6; b += meter, n++) if (n % 4 === 2) out.push(Math.round(b / meter));
+    return out;
+  };
+  for (const code of ['1a', '2b', '3a']) {
+    it(`${code}: a take with a whole silent bar between phrases has no thin bar, no gap factor, and keeps the rest-bar card`, () => {
+      expect(STAGES[idx(code)].cards).toContain('rest-bar');
+      for (let k = 0; k < 4; k++) {
+        const d = genImprovStage(spec(idx(code), 0, false, `rb${k}`));
+        const g = d.goal.stage!;
+        expect(g.restBars, code).toBe(true);
+        const skip = restBarsOf(d);
+        expect(skip.length).toBeGreaterThan(0);
+        const played = goodLine(d, bpm, { swing: g.feel === 'swing', skipBars: skip });
+        const m = measureStage(g, bpm, played, d.meter || 4);
+        expect(m.thinBars, `${code} thin`).toBe(0);
+        expect(stageFactors(m, g, bpm).filter((f) => /^Gaps|stopped/.test(f.en)), code).toEqual([]);
+        expect(stageChips(m, g, bpm).find((c) => c.id === 'line')!.ok).toBe(true);
+        // the same silent bars on a stage without the card are still thin (the exemption is the card's, not general)
+        const thin = measureStage({ ...g, restBars: undefined } as typeof g, bpm, played, d.meter || 4);
+        expect(thin.thinBars, `${code} without the card`).toBe(skip.length);
+      }
+    });
+    it(`${code}: a take full of empty bars still faults (two in a row, a bar at the start, more than 1 in 4)`, () => {
+      const d = genImprovStage(spec(idx(code), 0, false, 'rbx'));
+      const g = d.goal.stage!;
+      const meter = d.meter || 4;
+      const first = Math.round(g.windows[0][0] / meter);
+      const bars = g.windows.reduce((s, [a, z]) => s + Math.round((z - a) / meter), 0);
+      const sw = g.feel === 'swing';
+      // the first bar silent: no phrase before it
+      const m1 = measureStage(g, bpm, goodLine(d, bpm, { swing: sw, skipBars: [first] }), meter);
+      expect(m1.thinBars).toBe(1);
+      expect(stageFactors(m1, g, bpm).some((f) => f.en.startsWith('Gaps: 1 bar'))).toBe(true);
+      // two silent bars in a row: the second is not a rest after a phrase
+      const m2 = measureStage(g, bpm, goodLine(d, bpm, { swing: sw, skipBars: [first + 2, first + 3] }), meter);
+      expect(m2.thinBars).toBe(1);
+      // every other bar silent: far more than 1 in 4
+      const every = Array.from({ length: bars }, (_, i) => first + i).filter((b) => (b - first) % 2 === 1);
+      const m3 = measureStage(g, bpm, goodLine(d, bpm, { swing: sw, skipBars: every }), meter);
+      expect(m3.thinBars).toBe(every.length - Math.floor(bars / 4));
+      expect(stageFactors(m3, g, bpm).some((f) => f.en.startsWith('Gaps:'))).toBe(true);
+      // nothing played at all
+      expect(stageFactors(measureStage(g, bpm, [], meter), g, bpm).length).toBeGreaterThan(0);
+    });
+  }
+  it('the whole take goes through analyzeTake: a rest-bar take on 2b is not named as gaps', () => {
+    const d = genImprovStage(spec(idx('2b'), 0, false, 'an'));
+    const played = [...goodLine(d, bpm, { skipBars: restBarsOf(d) }), ...lhOf(d, bpm)];
+    const m = analyzeTake(d, bpm, played);
+    expect(m.why.en).not.toMatch(/Gaps/);
+  });
+});

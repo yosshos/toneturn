@@ -32,6 +32,12 @@ export interface StageGoal {
   /** The take's feel (a rotating stage: this take's). */
   feel: 'swing' | 'straight' | 'rock' | 'latin' | 'waltz';
   minPerBar: number;
+  /**
+   * The `rest-bar` card is in force (1a, 2b, 3a): a bar with no note at all, right after a bar with notes (a phrase end),
+   * is the rest the card asks for, not a thin bar. At most 1 bar in 4 of the windows (more silence is still thin), and
+   * never two in a row. (0a's `playRest` check exempts its own play / rest pattern wholesale.)
+   */
+  restBars?: true;
   /** The improvised line is the notes at or above this pitch (the LH comps below); absent = every note in the windows. */
   split?: number;
   /** Where the learner improvises (beats). */
@@ -227,11 +233,22 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
   // continuity
   let thinBars = 0;
   let longestGap = 0;
+  const allBars = g.windows.reduce((s, [a, z]) => s + Math.ceil((z - a - EPS) / meter), 0);
+  let restLeft = g.restBars ? Math.floor(allBars / 4) : 0;
+  let prevCnt = -1;
+  let prevEnd0 = -1;
   for (const [a, z] of g.windows) {
+    if (Math.abs(a - prevEnd0) > EPS) prevCnt = -1;
     for (let b = a; b < z - EPS; b += meter) {
       const cnt = ns.filter((n) => n.beat >= b - 0.25 && n.beat < b + meter - 0.25).length;
-      if (cnt < g.minPerBar) thinBars++;
+      if (cnt < g.minPerBar) {
+        // a rest bar: fully silent, right after a phrase (a bar with notes), within the 1-in-4 allowance
+        if (cnt === 0 && prevCnt > 0 && restLeft > 0) restLeft--;
+        else thinBars++;
+      }
+      prevCnt = cnt;
     }
+    prevEnd0 = z;
     const inside = line.filter((n) => n.beat >= a - 0.25 && n.beat < z);
     let prevEnd = a;
     for (const n of inside) {
