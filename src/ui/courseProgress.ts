@@ -86,14 +86,17 @@ export function courseLevelsPayloadOf(courses: CourseId[], progress: Pick<Progre
 /** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the piano key session's gate per sub-area — the learner's level in the sub-area,
  *  else one under its area's level, never under the placement. Memoised on the items and the registered stores (the
  *  key session, the matrix and the key page read the same gates). Null when the course view cannot be built. */
-let gatesMemo: { items: unknown; v: number; placed: number | null; g: SubGates | null; lefts: KeysLeft[] } | null = null;
-export function keySubGates(items: Progress['drillItems'], placed?: number | null): SubGates | undefined {
+let gatesMemo: { items: unknown; v: number; placed: number | null; now: number | null; g: SubGates | null; lefts: KeysLeft[] } | null = null;
+/** `now` (ms) is the caller's clock for the idle decay of the reached tempos (the daily plan passes its day's noon, so a
+ *  fixed day gives the same gates whatever the wall clock reads); absent = the wall clock. */
+export function keySubGates(items: Progress['drillItems'], placed?: number | null, now?: number): SubGates | undefined {
   const p = placed ?? null;
-  if (gatesMemo && gatesMemo.items === items && gatesMemo.v === VERSION && gatesMemo.placed === p) return gatesMemo.g ?? undefined;
+  const n = now ?? null;
+  if (gatesMemo && gatesMemo.items === items && gatesMemo.v === VERSION && gatesMemo.placed === p && gatesMemo.now === n) return gatesMemo.g ?? undefined;
   let g: SubGates | null = null;
   const lefts: KeysLeft[] = [];
   try {
-    const v = courseView('keys', sourcesOf({ drillItems: items, vocal: undefined }));
+    const v = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), ...(now !== undefined ? { now } : {}) });
     const sub = new Map<PianoSubId, number | null>();
     const area = new Map<string, number | null>();
     for (const r of v.areas) {
@@ -105,15 +108,15 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
   } catch {
     g = null;
   }
-  gatesMemo = { items, v: VERSION, placed: p, g, lefts };
+  gatesMemo = { items, v: VERSION, placed: p, now: n, g, lefts };
   return g ?? undefined;
 }
 
 /** B3 §3.4 the piano's key suggestion rank for a row (major / minor) — keySuggestRank over the area rows' key lines
  *  (required keys not passed yet first, then fading). Read with keySubGates' memo (one course view per items). */
 export function keyPreferOf(items: Progress['drillItems'], minor: boolean): (root: number) => number {
-  const m0 = gatesMemo as { items: unknown; placed: number | null } | null;
-  keySubGates(items, m0 && m0.items === items ? m0.placed : null);
+  const m0 = gatesMemo as { items: unknown; placed: number | null; now: number | null } | null;
+  keySubGates(items, m0 && m0.items === items ? m0.placed : null, m0 && m0.items === items ? m0.now ?? undefined : undefined);
   const rank = keySuggestRank(gatesMemo?.lefts ?? []);
   return (root) => rank({ pc: root, minor });
 }

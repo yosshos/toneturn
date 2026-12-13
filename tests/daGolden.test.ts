@@ -25,7 +25,7 @@
 // their own min, the style block keeps a level free of the ii–V–I wait, the week-shortage cut): only the keys block's
 // .target.cells moved (351 cells, 115 lengths), 100 of 1,270 cases, all `gen` on keys; no guitar / bass case moved.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import '../src/engine/topics';
@@ -168,12 +168,9 @@ interface Golden {
 }
 
 describe('V2-DA-1: golden daily plans (keys, guitar, bass)', () => {
-  afterEach(() => vi.useRealTimers());
   it('every case of the matrix reproduces its recorded plan', () => {
-    // The plans must not depend on the wall clock: a guitar classical case (T75 due20) read the real date and drifted
-    // on 2026-12-13 with no code change. The clock is pinned to the recording day; the leak itself is a separate fix.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-12T12:00:00Z'));
+    // The plans do not depend on the wall clock (a guitar classical case, T75 due20, once read the real date through the
+    // cell minutes and drifted on 2026-12-13): the clock is left real here, and daClock.test.ts moves it on purpose.
     const t0 = Date.now();
     const cs = cases();
     const got: Record<string, string> = {};
