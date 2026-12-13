@@ -82,6 +82,105 @@ export function outputLagMs(devs: readonly (number | null | undefined)[]): numbe
 /** A habit worth naming: at least this far from the click (ms). */
 export const HABIT_MS = 10;
 
+/**
+ * Owner session 2026-12-13 (G♭, Bluetooth into the ES920): every take sat a steady ~130 ms BEFORE the click — the stored
+ * output delay was larger than the link's delay that day. A constant offset is the route, not rushing. ⚙ the gates.
+ */
+export const STEADY = {
+  /** Smaller offsets are a player's habit (people anticipate a click by 10–30 ms): left as they are. */
+  MIN_MS: 40,
+  /** Beyond this share of a beat it is a beat offset (diagnose/rhythm.ts), not a delay. */
+  MAX_BEAT: 0.45,
+  /** The onsets' spread around the offset (ms): only a steady take. */
+  SD_MAX: 30,
+  /** The first quarter of the take sits within this of the offset (present from the first notes). */
+  HEAD_MS: 35,
+  /** The last quarter against the first: no trend (a growing offset is rushing / dragging, named as before). */
+  TREND_MS: 40,
+  /** At least this many onsets. */
+  MIN_N: 6,
+} as const;
+
+export interface SteadyOffset {
+  /** The take's constant offset (ms, − = before the click). */
+  ms: number;
+  /** The onsets' spread around it (ms). */
+  sd: number;
+}
+
+/**
+ * The ONE timing-input rule for every timed module (drills, the piece coach, licks, guitar — all through analyzeTake): a
+ * take whose onsets sit at a steady offset from the click (low spread, there from the first notes, no trend) is judged
+ * with that offset removed — a sound delay the calibration does not cover. `pts`: the onsets (a chord once) in written
+ * order, `t` the written time (ms) and `d` the offset (ms, + = late). Null when the offset is small, noisy, grows over
+ * the take, or is a whole beat. Pure.
+ */
+export function steadyOffset(pts: readonly { t: number; d: number }[], beatMs: number): SteadyOffset | null {
+  const ps = pts.filter((p) => Number.isFinite(p.d)).sort((a, b) => a.t - b.t);
+  if (ps.length < STEADY.MIN_N) return null;
+  const ds = ps.map((p) => p.d);
+  const sorted = [...ds].sort((a, b) => a - b);
+  const med = sorted[Math.floor(sorted.length / 2)];
+  if (Math.abs(med) < STEADY.MIN_MS || Math.abs(med) > STEADY.MAX_BEAT * beatMs) return null;
+  const sd = Math.sqrt(ds.reduce((a, d) => a + (d - med) ** 2, 0) / ds.length);
+  if (sd > STEADY.SD_MAX) return null;
+  const q = Math.max(2, Math.floor(ps.length / 4));
+  const avg = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
+  const head = avg(ds.slice(0, q));
+  const tail = avg(ds.slice(-q));
+  if (Math.abs(head - med) > STEADY.HEAD_MS || Math.abs(tail - head) > STEADY.TREND_MS) return null;
+  return { ms: Math.round(med), sd: Math.round(sd * 10) / 10 };
+}
+
+/** ⚙ Adaptive calibration (owner 2026-12-13, decision b). */
+export const NUDGE = {
+  /** Two takes in a row agree within this (ms). */
+  AGREE_MS: 25,
+  /** Each take's spread at most this (ms). */
+  SD_MAX: 25,
+  /** One adjustment at most this (ms). */
+  CAP_MS: 250,
+} as const;
+
+/** One take's steady offset as the adaptive calibration sees it (`clean`: no wrong note, missing note or hesitation). */
+export interface SteadyTake {
+  ms: number;
+  sd: number;
+  clean: boolean;
+}
+
+/**
+ * Two takes in a row with the same steady offset (within NUDGE.AGREE_MS, both with a low spread, both with every note
+ * right and no hesitation): the amount to ADD to the route's stored latency (− = the stored delay was too large), capped
+ * at NUDGE.CAP_MS. Null otherwise — never from a take with wrong notes or stops. Pure.
+ */
+export function latencyNudge(prev: SteadyTake | null | undefined, cur: SteadyTake | null | undefined): number | null {
+  if (!prev || !cur || !prev.clean || !cur.clean) return null;
+  if (prev.sd > NUDGE.SD_MAX || cur.sd > NUDGE.SD_MAX) return null;
+  if (Math.sign(prev.ms) !== Math.sign(cur.ms) || Math.abs(prev.ms - cur.ms) > NUDGE.AGREE_MS) return null;
+  const ms = Math.round((prev.ms + cur.ms) / 2);
+  return Math.max(-NUDGE.CAP_MS, Math.min(NUDGE.CAP_MS, ms));
+}
+
+/**
+ * One step of the adaptive calibration for a route: the last take's record and this take → the record to keep and the
+ * new stored latency (null: unchanged). After an adjustment the record is cleared (the next pair starts afresh), so two
+ * agreeing takes move the calibration once. `latencyMs`: the route's stored latency now. Pure.
+ */
+export function adaptStep(prev: SteadyTake | null, m: Parameters<typeof steadyTakeOf>[0], latencyMs: number): { keep: SteadyTake | null; latencyMs: number | null } {
+  const cur = steadyTakeOf(m);
+  const n = latencyNudge(prev, cur);
+  if (n === null) return { keep: cur, latencyMs: null };
+  const to = Math.max(0, Math.round(latencyMs + n));
+  return { keep: null, latencyMs: to === Math.round(latencyMs) ? null : to };
+}
+
+/** The take's steady offset as the adaptive calibration reads it (null: none, or a take with wrong notes / stops). */
+export function steadyTakeOf(m: { steadyOffset?: SteadyOffset; wrong: number; missing: number; hesitations: number; latUncal?: boolean; unmeasured?: unknown[] }): SteadyTake | null {
+  if (!m.steadyOffset || m.latUncal) return null;
+  return { ms: m.steadyOffset.ms, sd: m.steadyOffset.sd, clean: m.wrong === 0 && m.missing === 0 && m.hesitations === 0 };
+}
+
 /** The latency to subtract for an input (settings), with the built-in defaults when not calibrated. */
 export function inputLatency(s: { tapLatencyMs?: number; midiLatencyMs?: number; micLatencyMs?: number }, source: LatencySource): number {
   if (source === 'tap') return s.tapLatencyMs ?? 0;

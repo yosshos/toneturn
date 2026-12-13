@@ -56,7 +56,7 @@ import { acousticHits, acousticOk, acousticOnsets, drillAcousticVoices } from '.
 import type { NoteEvent } from '../engine/lesson';
 import { fakeTake, fakeTakeOn, fakeLiveOn } from './fakeTake';
 import { LatencyGateCard } from './LatencyCalibrate';
-import { liveRouteMs, reopenRouteCalibration, saveRouteCalibration, skipRouteCalibration, useRouteStatus } from './latencyGate';
+import { adaptRouteCalibration, liveRouteMs, reopenRouteCalibration, saveRouteCalibration, skipRouteCalibration, useRouteStatus } from './latencyGate';
 import { UNCAL_LINE } from '../engine/drills/notMeasured';
 import { liveGrade, liveMarkable, pocketRowKeys, type LiveTake } from '../engine/drills/liveGrade';
 import { PocketMeter } from './PocketMeter';
@@ -1514,7 +1514,10 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
       setSilent(false);
       // R5 / R6: the input is part of the record; a microphone take where MIDI is expected is not comparable
       // SPEC-DIAGNOSTIC-FEEDBACK §3.1: the raw frames ride along (a microphone take; empty on MIDI)
-      const mu = cal.uncal ? { ...m, latUncal: true } : m;
+      const mu0 = cal.uncal ? { ...m, latUncal: true } : m;
+      // owner 2026-12-13: two takes in a row at the same steady offset move this route's stored delay (shown once)
+      const nudge = !cal.uncal && !fakeTakeOn() && (input.src === 'midi' || input.src === 'mic') ? adaptRouteCalibration(input.src, input.device, mu0, cal.latencyMs) : null;
+      const mu = nudge ? { ...mu0, latNudge: nudge } : mu0;
       onDone(withSource(withHarmony(withProg(mu, drill, bpm, played), drill, bpm, played, harmonyFrames), input.src, input.notComparable), played, frames.length ? frames : undefined);
     };
     const inBand = (ms: number) => (drill.listen?.windows ?? []).some(([a, b]) => ms >= bms(a) - 40 && ms < bms(b) + 120);

@@ -159,7 +159,9 @@ export function takeDurMs(played: readonly PlayedNote[], beats: number, bpm: num
 /** The timing numbers every played take shares (ms; null = not measured). */
 function timing(m: TakeMetrics) {
   return {
-    mean: num(m.timingMean),
+    // the raw mean against the click (a steady offset removed from the grade is added back: the calibration history)
+    mean: num(m.timingMean === null ? null : m.timingMean + (m.steadyOffset?.ms ?? 0)),
+    ...(m.steadyOffset ? { so: m.steadyOffset.ms } : {}),
     sd: num(m.timingSD),
     hMean: num(m.handsMean),
     hAbs: num(m.handsAbs),
