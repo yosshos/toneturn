@@ -15,6 +15,20 @@ export const tempoMark = (bpm: number, lang: 'en' | 'he', form: '' | ' ' | ' = '
   const t = `♩${form}${Math.round(bpm)}`;
   return lang === 'he' ? `${LRI}${t}${PDI}` : t;
 };
+/**
+ * Notation polish 2026-12-13 (the G♭ double-thirds title read "♭G מז׳ור"): in a right-to-left line the accidental after a
+ * key name is a neutral character, so it took the Hebrew side and showed in front of the letter. Every key / note name
+ * that carries such a sign (♭ ♯ 𝄫 𝄪 ° ø: "G♭", "F♯m", "B♭–E♭", "C°7") becomes one isolate, a whole Latin run at once
+ * (so "E♭ A♭" keeps its order); runs already isolated are left alone, and runs without such a sign ("ii–V–I", "C7")
+ * are not touched (their order already holds). The one helper for this: <BidiText> applies it to every Hebrew text.
+ */
+export const isoKeyNames = (he: string): string =>
+  /[֐-׿]/.test(he)
+    ? he
+        .split(/([⁦⁧⁨][^⁩]*⁩)/)
+        .map((part, i) => (i % 2 ? part : part.replace(/(?<![A-Za-z0-9♭♯#°ø+/])[A-Za-z][A-Za-z0-9♭♯#°ø+/𝄫𝄪]*(?:[ –][A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/𝄫𝄪]*)*/gu, (m) => (/[♭♯°ø𝄫𝄪]/u.test(m) ? `${FSI}${m}${PDI}` : m))))
+        .join('')
+    : he;
 export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?: [A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*/g, (m) => `${FSI}${m}${PDI}`);
 
 /**

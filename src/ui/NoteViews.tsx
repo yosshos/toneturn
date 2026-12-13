@@ -79,6 +79,10 @@ const vfAnnotation = (VF: VF, text: string) => {
   return new VF.Annotation(text);
 };
 
+/** The room (SVG units) an item keeps on its right for a played-instead head beside it: how far that head (and its sign)
+ *  reach past the written head's own right edge, plus a third of a head of air before the next item. */
+export const ghostRoom0 = (rx: number, same: boolean): number => ghostLayout(0, rx, same, same).right - rx + rx * 0.35;
+
 type Box = { x: number; y: number; width: number; height: number };
 /** A box (SVG units) sticks out of the visible box (the viewBox) — it would be drawn cut. */
 export const outsideBox = (b: Box, v: Box, tol = 0.5): boolean => b.width > 0 && b.height > 0 && (b.y < v.y - tol || b.y + b.height > v.y + v.height + tol || b.x < v.x - tol || b.x + b.width > v.x + v.width + tol);
@@ -317,6 +321,8 @@ import { shareAtItem } from '../engine/chordSpots';
 import { ChordSymbol } from './ChordChart';
 import type { NoteRole } from '../engine/drills/chartCells';
 import { staffBox } from '../engine/staffLayout';
+import { ghostLayout } from '../engine/notation/signPlace';
+import { roomOf } from './vfRoom';
 export type { NoteMark };
 import { drawCue, drawExtras, drawLit, drawMarks, drawTouch, type MarkSpot } from './markLayer';
 import type { TouchMark } from '../engine/drills/types';
@@ -474,6 +480,28 @@ export function NoteStaff({ perf, perfOpen, lit, chords, heads, spells, touch, n
             if (lab && !tightLabels) s.addModifier(vfAnnotation(VF, lab).setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
             return s;
           });
+      // Notation polish 2026-12-13 (G♭ double thirds at 390 px: the red "played instead" head and its ♮ sat against the
+      // next chord's lower head): an item whose review shows a played-instead head keeps that much room on its right —
+      // only where a mark needs it, so an unmarked line is laid out as before.
+      const ghostRoom = (s: InstanceType<typeof VF.StaveNote>, i: number): number => {
+        if (rests?.[i] || !marks?.[i]) return 0;
+        const ks = s.getKeys();
+        const rx = Math.max(4, (s.getGlyphWidth?.() ?? 11) / 2);
+        const place = (k: string) => k.replace(/^([a-g])[#bn]*\//, '$1/');
+        let r = 0;
+        marksPerHead(ks.length, { mark: marks[i], dev: null, ghost: ghosts?.[i] ?? null }, heads?.[i]).forEach((h, k) => {
+          if (h.mark !== 'wrong' || h.ghost === null || h.ghost === undefined) return;
+          // on the written head's own line, the played note shows its sign between the two heads (markLayer)
+          const same = place(vfKey(h.ghost - ottOf(i), keyPc, sharps)) === place(ks[k] ?? '');
+          r = Math.max(r, ghostRoom0(rx, same));
+        });
+        return r;
+      };
+      if (!chord && marks?.some(Boolean))
+        sn.forEach((s, i) => {
+          const r = ghostRoom(s, i);
+          if (r > 0) s.addModifier(roomOf(VF, r), 0);
+        });
       // Triplet groups (3 in the time of 2, a "3" over each): made before the voices count their ticks.
       const tuplets: { tp: InstanceType<typeof VF.Tuplet>; notes: InstanceType<typeof VF.StaveNote>[] }[] = [];
       if (tups && !chord) {

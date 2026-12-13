@@ -139,7 +139,8 @@ describe('wiring', () => {
     expect(sv).toMatch(/\}, \[piece, from, last, perLine, octaveClef, units, repeats\]\);/);
     expect(sv).not.toMatch(/sn\.setStyle\(\{ fillStyle: MARK/);
     expect(sv).toMatch(/paint\(n, 'data-mark', marks\)/);
-    expect(src('src/path.css')).toMatch(/\[data-mark='ok'\] path/);
+    // (2026-12-13: the notehead only — every stem stays ink, as on the drills' staff)
+    expect(src('src/path.css')).toMatch(/\[data-mark='ok'\] > \.vf-notehead > path:first-of-type/);
   });
 });
 

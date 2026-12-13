@@ -14,7 +14,8 @@ import { VF_ORNAMENT } from '../engine/ornaments';
 import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
 import { ARROW_MIN_SEC, BLIND_REF, diatonicPos, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
-import { cursorPos, scoreFitWidth, type ScoreGeometry } from '../engine/piece/scoreCursor';
+import { cursorPos, scoreFitWidth, sysScrollTop, type ScoreGeometry } from '../engine/piece/scoreCursor';
+import { placeSign, type Box } from '../engine/notation/signPlace';
 import { ordEn, passOf, repeatBarlines, repeatCueAt, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
 
 export { cursorPos, type ScoreGeometry };
@@ -218,7 +219,10 @@ export function ScoreView({
     sysRef.current = c.sys;
     const box = wrap.current;
     const inner = box.firstElementChild as HTMLElement | null;
-    const y = (c.top / 100) * (inner?.offsetHeight || box.scrollHeight);
+    // (a sign over the system's top line stays in view: the scroll stops above it)
+    const g = geo ? geo.bars.find((b) => b.sys === c.sys) : undefined;
+    const t = g && geo ? (sysScrollTop(geo, c.sys, g.y0) / geo.height) * 100 : c.top;
+    const y = (t / 100) * (inner?.offsetHeight || box.scrollHeight);
     scrollBox(box, Math.max(0, y - 8));
   };
   useEffect(() => {
@@ -292,7 +296,7 @@ export function ScoreView({
     const g = geo.bars[i];
     if (!g) return;
     const inner = box.firstElementChild as HTMLElement | null;
-    const y = (g.y0 / geo.height) * (inner?.offsetHeight || box.scrollHeight);
+    const y = (sysScrollTop(geo, g.sys, g.y0) / geo.height) * (inner?.offsetHeight || box.scrollHeight);
     scrollBox(box, Math.max(0, y - 8), true);
     // review 2 N2: again once the score narrows to fit (the y above was taken on the full-width height)
   }, [focusKey, rangeFrom, geo, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -524,14 +528,15 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
     return { sp, step, topStep, y: h.top + ((topStep - step) * h.sp) / 2 };
   };
   const out: ReactElement[] = [];
-  // the written notes not played: hollow
+  // the written notes not played: hollow and dashed, as on the drills' staff (2026-12-13: a played half note is a
+  // hollow head in its mark's colour — the dashed outline tells "not played" apart by shape, not by colour alone)
   for (const [i, mk] of marks ?? []) {
     if (mk !== 'missed') continue;
     const h = geo.heads?.get(i);
     const n = piece.notes[i];
     if (!h || !n) continue;
     const { y } = place(h, n.midi - (n.ott ?? 0));
-    out.push(<ellipse key={`r${i}`} cx={h.x} cy={y} rx={h.sp * 0.74} ry={h.sp * 0.54} transform={`rotate(-20 ${h.x} ${y})`} fill="#fff" stroke="#d6337a" strokeWidth={1.5} data-missed-head={i} />);
+    out.push(<ellipse key={`r${i}`} cx={h.x} cy={y} rx={h.sp * 0.74} ry={h.sp * 0.54} transform={`rotate(-20 ${h.x} ${y})`} fill="#fff" stroke="#d6337a" strokeWidth={1.5} strokeDasharray={`${(h.sp * 0.3).toFixed(2)} ${(h.sp * 0.22).toFixed(2)}`} data-missed-head={i} />);
   }
   // the keys played instead / beside: filled, beside the written note
   for (const [i, ms] of played ?? []) {
@@ -575,7 +580,7 @@ export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
   const he = lang === 'he';
   const head = (fill: string, stroke?: string) => (
     <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
-      <ellipse cx="8" cy="6" rx="6" ry="4" transform="rotate(-20 8 6)" fill={fill} stroke={stroke ?? 'none'} strokeWidth={stroke ? 1.6 : 0} />
+      <ellipse cx="8" cy="6" rx="6" ry="4" transform="rotate(-20 8 6)" fill={fill} stroke={stroke ?? 'none'} strokeWidth={stroke ? 1.6 : 0} strokeDasharray={stroke ? '2.2 1.8' : undefined} />
     </svg>
   );
   const items: [ReactElement, string][] = [
@@ -622,6 +627,70 @@ function drawOttava(VF: VF, ctx: ReturnType<InstanceType<VF['Renderer']>['getCon
   }
 }
 
+/** An ornament sign drawn on a note: VexFlow writes it above the note; placeSigns moves it clear. */
+type ScoreSign = { o: InstanceType<VF['Ornament']>; sn: InstanceType<VF['StaveNote']>; lower: boolean; sys: number };
+
+/**
+ * Notation polish 2026-12-13 (Applicatio bar 4: the left hand's mordent on D4 drawn inside the right hand's chord, and on
+ * a phone a sign cut at the top of the scrolled box). Each sign is measured as drawn and moved where it touches no head,
+ * accidental, ledger line, stem, beam or other sign (engine/notation/signPlace: above as drawn; the lower staff below its
+ * note; else nudged). Returns the room needed above the drawing for a sign over its top (the geometry is moved down by
+ * it), and records each system's highest sign for the follow scroll.
+ */
+function placeSigns(svg: SVGSVGElement, signs: readonly ScoreSign[], geo: ScoreGeometry): number {
+  if (!signs.length || typeof (svg as SVGGraphicsElement).getBBox !== 'function') return 0;
+  const box = (e: Element): Box | null => {
+    try {
+      const b = (e as SVGGraphicsElement).getBBox();
+      return b.width > 0 || b.height > 0 ? { x: b.x, y: b.y, w: b.width, h: b.height } : null;
+    } catch {
+      return null;
+    }
+  };
+  const boxes = (root: ParentNode, sel: string) => [...root.querySelectorAll(sel)].map(box).filter((b): b is Box => !!b);
+  // heads with their accidentals and dots, ledger lines and flags, stems, beams (grace notes' too)
+  const ink = boxes(svg, '.vf-notehead > path, .vf-stavenote > path, .vf-stem, .vf-beam');
+  const placed: Box[] = [];
+  const sysTop: number[] = [];
+  for (const s of signs) {
+    const el = s.o.getSVGElement?.();
+    const g = s.sn.getSVGElement?.();
+    const sign = el ? box(el) : null;
+    if (!el || !sign || !g) continue;
+    let sp = 10;
+    try {
+      sp = s.sn.checkStave().getSpacingBetweenLines();
+    } catch {
+      /* the default staff space */
+    }
+    const own = boxes(g, ':scope > .vf-notehead > path:first-of-type, :scope > .vf-stem');
+    const near = [...ink, ...placed].filter((b) => b.x < sign.x + sign.w + sp && sign.x < b.x + b.w + sp);
+    const p = placeSign({ sign, own, obstacles: near, lower: s.lower, sp });
+    if (p.dy) el.setAttribute('transform', `translate(0 ${p.dy.toFixed(2)})`);
+    el.setAttribute('data-sign-side', p.side);
+    const at = { ...sign, y: sign.y + p.dy };
+    placed.push(at);
+    sysTop[s.sys] = Math.min(sysTop[s.sys] ?? Infinity, at.y - 2);
+  }
+  // only where a sign reaches over its system's top
+  geo.sysTop = geo.bars.length ? sysTop.map((t, i) => (Number.isFinite(t) && t < (geo.bars.find((b) => b.sys === i)?.y0 ?? t) ? t : undefined) as number) : [];
+  const top = Math.max(0, -Math.min(0, ...sysTop.filter(Number.isFinite)));
+  if (top > 0) {
+    // the drawing's top moves up by `top`: every y the overlays read moves down by it
+    const t = Math.ceil(top);
+    geo.height += t;
+    for (const b of geo.bars) {
+      b.y0 += t;
+      b.y1 += t;
+    }
+    geo.sysTop = geo.sysTop.map((y) => (y === undefined ? y : y + t));
+    const seen = new Set<object>();
+    for (const h of geo.heads?.values() ?? []) if (!seen.has(h)) (seen.add(h), (h.top += t));
+    return t;
+  }
+  return 0;
+}
+
 /** Scroll the score's own box (smooth where the browser supports it). */
 function scrollBox(box: HTMLElement, top: number, instant = false) {
   if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
@@ -653,6 +722,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null; ix?: [number[], number[]] }[] = [];
   const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, boolean, { midis: readonly number[]; hand: 'R' | 'L'; at: number }][] = [];
   let pendingTie: Record<string, { sn: InstanceType<VF['StaveNote']>; midis: number[]; only?: number[] } | null> = {};
+  // the ornament signs drawn, for their collision-free place (notation polish 2026-12-13)
+  const ornSigns: ScoreSign[] = [];
   // Performance marks (owner 2026-12-12, the shared layer ui/vfMarks.tsx): per system and staff, the drawn items with
   // their marks; laid out and drawn when the system's notes are placed. A clef change draws a small clef before its note.
   const pn = piece.notes;
@@ -797,7 +868,12 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(ek), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem ? { stem_direction: stem } : {}) });
           if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
           // an ornament sign (the notes it stands for are the take's notes)
-          if (e.orn && !rest) sn.addModifier(new VF.Ornament(VF_ORNAMENT[e.orn]), 0);
+          if (e.orn && !rest) {
+            const o = new VF.Ornament(VF_ORNAMENT[e.orn]);
+            sn.addModifier(o, 0);
+            // placed clear of the other staff's notes once everything is drawn (placeSigns)
+            ornSigns.push({ o, sn, lower: hand === 'L' && !!bot, sys: li });
+          }
           if (stem === -1) markVoice2(sn);
           // grace notes, small, before the head (never graded notes of their own)
           if (e.graces?.length && !rest) sn.addModifier(graceGroup(VF, e.graces, ek, clef, keySpec, stem === -1), 0);
@@ -908,8 +984,11 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     for (const r of refs) geo.heads.set(r, h);
   }
   const svg = el.querySelector('svg');
+  // each ornament sign clear of every head, stem and beam (the other staff's too); then room above the drawing for a
+  // sign that now reaches over its top
+  const top = svg ? placeSigns(svg, ornSigns, geo) : 0;
   if (svg) {
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('viewBox', `0 ${-top} ${W} ${H + top}`);
     svg.setAttribute('width', '100%');
     svg.removeAttribute('height');
     svg.removeAttribute('style'); // VexFlow sets a fixed pixel size; let the viewBox scale it
