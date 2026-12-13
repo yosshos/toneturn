@@ -82,6 +82,11 @@ const subName = (sub: HarmonySpan['sub'], home: number): string | undefined => (
  * a stage is a solo chorus (a stage's standard is its changes only, no melody: stageLadder §5.7), so a standard's
  * stage takes subs from Level 5 like any chart.
  */
+/** Blue notes on a blues form's own chords: never on a Harris stage (owner rule: no modes or scale overlays). */
+export function blueNotesAllowed(o: { harris: boolean }): boolean {
+  return !o.harris;
+}
+
 export function subsAllowed(o: { level: number; given: boolean; harris: boolean; part: 'head' | 'solo' }): boolean {
   return o.part === 'solo' && o.given && !o.harris && o.level >= 5;
 }
@@ -396,14 +401,15 @@ export function genImprovStage(s: DrillSpec): Drill {
   const sounding = h.map((x) => ({ at: x.at, beats: x.beats, root: x.sub ? x.sub.root : x.root, iv: x.sub ? x.sub.iv : x.iv, name: subName(x.sub, home) }));
   const plan = assignScales(h, harris ? 0 : tier, meter, form.bars, st.choruses, turnStats(harris ? 0 : tier, turn), (turn % 997) + 1);
   // a blues form (classified from its chords, never its name): the blues scale's notes are in scale on the form's own
-  // I7, IV7 and V7 (a minor blues: its i and iv), not on its ii–Vs, secondary dominants or substitutions
+  // I7, IV7 and V7 (a minor blues: its i and iv), not on its ii–Vs, secondary dominants or substitutions. Never on a
+  // Harris stage: Harris material takes no modes or scale overlays (owner rule, as with the subs)
   const bluesPcs = [0, 3, 5, 6, 7, 10].map((x) => mod12(formClass.tonic + x));
   const scales = plan.map((p) => {
     const root = p.span.sub ? p.span.sub.root : p.span.root;
     const cts = chordPcs(p.span);
     // a Harris stage: the chord's own tones plus the steps between them (no mode named); else the rotated scale
     const mode: ModeId = p.mode;
-    const pcs = [...new Set([...cts, ...scalePcs(mode, root), ...(bluesSpan(p.span, formClass) ? bluesPcs : [])])];
+    const pcs = [...new Set([...cts, ...scalePcs(mode, root), ...(blueNotesAllowed({ harris }) && bluesSpan(p.span, formClass) ? bluesPcs : [])])];
     return { at: p.span.at, beats: p.span.beats, root, pcs, cts, sym: chordSym(root, p.span.sub ? p.span.sub.iv : p.span.iv, home, subName(p.span.sub, home)), mode: harris ? '' : mode };
   });
   // the whole take: choruses × the form

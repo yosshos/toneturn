@@ -130,7 +130,7 @@ describe('the rotation over the take: the window, the next chip, the now-cue', (
     expect(ui).toContain('const countN = countInBeats(sheet.meter, beatS);');
     expect(ui).toContain('<BeatDots countIn={countN}');
     expect(ui).toContain("i === now ? ' now' : ''");
-    expect(ui).toContain('<bdi dir="ltr">{c.sym}</bdi>');
+    expect(ui).toMatch(/function ChordSym[\s\S]{0,200}<bdi dir="ltr">/); // one chord name a cell, isolated LTR
     expect(ui).toContain('<bdi dir="ltr">{c.rootName}</bdi>');
     expect(ui).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });

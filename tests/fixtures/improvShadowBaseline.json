@@ -3669,7 +3669,7 @@
  },
  "7d@0|wrong": {
   "v": "not",
-  "why": "Rule broken: Barry Harris rules (68/192)",
+  "why": "Rule broken: Barry Harris rules (96/192)",
   "f": [
    "Strong beats: 0 of 48 chord tones, aim 24. Land a chord tone on each strong beat"
   ]
@@ -3683,7 +3683,7 @@
  },
  "7d@0|rush": {
   "v": "not",
-  "why": "Rule broken: Barry Harris rules (123/192)",
+  "why": "Rule broken: Barry Harris rules (129/192)",
   "f": [
    "Strong beats: 13 of 28 chord tones, aim 14. Land a chord tone on each strong beat",
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
@@ -3702,7 +3702,7 @@
  },
  "7d@7|wrong": {
   "v": "not",
-  "why": "Rule broken: Barry Harris rules (76/192)",
+  "why": "Rule broken: Barry Harris rules (96/192)",
   "f": [
    "Strong beats: 0 of 48 chord tones, aim 24. Land a chord tone on each strong beat"
   ]
@@ -3716,7 +3716,7 @@
  },
  "7d@7|rush": {
   "v": "not",
-  "why": "Rule broken: Barry Harris rules (132/192)",
+  "why": "Rule broken: Barry Harris rules (135/192)",
   "f": [
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩141, the click ♩132. Lock to the click"
@@ -3950,7 +3950,7 @@
   "v": "not",
   "why": "Rule broken: The bebop enclosure (0/9)",
   "f": [
-   "Strong beats: 16 of 43 chord tones, aim 22. Land a chord tone on each strong beat",
+   "Strong beats: 18 of 43 chord tones, aim 22. Land a chord tone on each strong beat",
    "Gaps: 2 bars under 3 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩171, the click ♩160. Lock to the click",
    "Chorus 2 repeats chorus 1 (100% the same shapes). Develop new ideas"
@@ -4931,7 +4931,7 @@
   "v": "not",
   "why": "Rule broken: Three different licks (0/3)",
   "f": [
-   "Strong beats: 16 of 43 chord tones, aim 22. Land a chord tone on each strong beat",
+   "Strong beats: 18 of 43 chord tones, aim 22. Land a chord tone on each strong beat",
    "Gaps: 2 bars under 3 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩171, the click ♩160. Lock to the click"
   ]

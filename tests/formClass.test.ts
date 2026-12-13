@@ -6,7 +6,7 @@ import { classifyForm, harmonyOf, menuFor, type FormClass } from '../src/engine/
 import { parseChart, transposeChart, CHART_TEMPLATES, IMPROV_LEVELS } from '../src/engine/charts';
 import { STANDARD_CHANGES } from '../src/engine/standards';
 import { STAGES } from '../src/engine/improv/stageLadder';
-import { genImprovStage } from '../src/engine/improv/stageGen';
+import { blueNotesAllowed, genImprovStage } from '../src/engine/improv/stageGen';
 import { spansOfChart } from '../src/engine/ruleCards';
 import type { DrillSpec } from '../src/engine/drills/types';
 
@@ -153,7 +153,7 @@ describe('stageGen: the blues notes follow the chords, not the stage name', () =
       expect(ii.some((x) => x.pcs.includes(b3))).toBe(false);
     }
   });
-  it('stages on the same blues changes get the same blue notes whatever their name (7d, 8a, v6 as 6b)', () => {
+  it('a blues take gets its blue notes from the chords, not the stage name; Harris stages (7d, 8a, v8) get none; v6 is not Harris and keeps them', () => {
     // the take whose rotating standard is the F blues (in C here)
     const at0 = (code: string) => {
       for (let k = 0; k < 40; k++) {
@@ -162,7 +162,18 @@ describe('stageGen: the blues notes follow the chords, not the stage name', () =
       }
       throw new Error(`no blues take for ${code}`);
     };
-    for (const code of ['6b', '7d', '8a', 'v6', 'v8']) expect(at0(code).pcs).toEqual(expect.arrayContaining([3, 6]));
+    for (const code of ['6b', 'v6']) {
+      expect(STAGES.find((s) => s.code === code)!.cards.includes('harris'), code).toBe(false);
+      expect(at0(code).pcs, code).toEqual(expect.arrayContaining([3, 6]));
+    }
+    // owner rule: Harris material takes no modes or scale overlays, so no blue notes (the same gate as the subs)
+    for (const code of ['7d', '8a', 'v8']) {
+      expect(STAGES.find((s) => s.code === code)!.cards.includes('harris'), code).toBe(true);
+      const sc = at0(code);
+      expect(sc.pcs.includes(3) || sc.pcs.includes(6), code).toBe(false);
+    }
+    expect(blueNotesAllowed({ harris: true })).toBe(false);
+    expect(blueNotesAllowed({ harris: false })).toBe(true);
   });
   it('a ii–V–I stage gets no blue notes', () => {
     const g = genImprovStage(spec('4c')).goal.stage!;
