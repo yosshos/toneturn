@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import '../src/engine/topics';
 import { contentAt, keyState, requiredKeys, type KeyEvidence, type KeyLearner } from '../src/engine/practice/keyState';
 import { GRID_ORDER, keyEntryStatus, keyGridTiles, levelLineCounts, MARK_OF, nextLevelCredit, roundChips, roundFilled } from '../src/engine/practice/keyGridView';
-import { EntryStatusLine, KeyLegend, KeyPlan, KeyRoundBlock, KeyTiles, LeftBox, LevelLine } from '../src/ui/ByKey';
+import { EntryStatusLine, KeyLegend, KeyRoundBlock, KeyTiles, LeftBox, LevelLine } from '../src/ui/ByKey';
 import { alreadyDoneNext, keysLeft } from '../src/engine/practice/keyState';
 import { families } from '../src/engine/drills/plan';
 import { keySessionLadder } from '../src/engine/drills/stages';
@@ -142,9 +142,7 @@ describe('the plan and the key round (p4) are the coach\'s own', () => {
     expect(plan.filter((r) => r.kind === 'set' || r.kind === 'short').map((r) => r.v)).toEqual(setV);
     // a learner with no takes: every row but the closing is new
     expect(plan.filter((r) => r.kind !== 'closing').every((r) => r.isNew)).toBe(true);
-    const html = renderToStaticMarkup(createElement(KeyPlan, { rows: plan, lang: 'en' }));
-    expect((html.match(/<li /g) ?? []).length).toBe(plan.length);
-    expect(html).toContain('Technique · scales');
+    // (the numbered p4 list is gone: the session frame's lead names the plan, SPEC-SESSION-FRAME chunk 3)
   });
 
   it('the round: every open sub-area a chip, today = the plan\'s owed sub-areas, the rest waiting', () => {

@@ -68,7 +68,7 @@ describe('§9.3 end-of-session review: who sees it', () => {
     // two places: the coach session's end page and the list run's end page — never on a take or a review mid-run
     expect(src.match(/\{revEl\}/g)?.length).toBe(1);
     expect(src.match(/\{listEnd && revEl\}/g)?.length).toBe(1);
-    const coachEnd = src.slice(src.indexOf('data-coach-end="1"'), src.indexOf('data-coach-back="1"'));
+    const coachEnd = src.slice(src.indexOf("'data-coach-end': '1'"), src.indexOf('details={'));
     expect(coachEnd).toContain('{revEl}');
   });
 });

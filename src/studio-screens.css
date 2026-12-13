@@ -2172,7 +2172,6 @@ html[data-motion='reduced'] .se-big {
    switched off beside the white coach line). These are actions: the ink on the card, at the chip rule's weight. */
 :root:root .chip.coach-back-to, :root:root .chip.coach-jump { color: var(--ink); background: var(--card); }
 .coach-back-to:disabled, .coach-jump:disabled { opacity: 0.45; cursor: default; }
-.coach-intro .coach-back-to { margin: 0 auto 8px; }
 .coach-bar .coach-nav { display: flex; flex: 1 1 auto; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .coach-bar .coach-back-to { flex: 0 1 auto; }
 .coach-bar .coach-jump { flex: none; }

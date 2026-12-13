@@ -79,7 +79,9 @@ export interface Frame {
   scope: Bi;
   /** One tempo when every unit shares it (pieces), else null ("level target"). */
   target: number | null;
-  layout: { kind: 'bars'; per: number } | { kind: 'grid'; rows: string[]; cols: string[] };
+  /** Grid: row / column keys with their words (absent: the key itself); `ltr` = the columns read left to right in both
+   *  languages (By topic's keys, in the circle of fifths), else the grid follows the page (By key's hands). */
+  layout: { kind: 'bars'; per: number } | { kind: 'grid'; rows: string[]; cols: string[]; rowLabels?: Bi[]; colLabels?: Bi[]; ltr?: boolean };
   units: FrameUnit[];
   /** Past sessions, oldest first (EXIT includes today), the last 30 at most (numbers continue). */
   sessions: FrameSession[];

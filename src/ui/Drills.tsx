@@ -142,7 +142,6 @@ import { isoLatin } from '../engine/drills/isoLatin';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import { drillKeyOf, drillMinorOf, itemPass, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
 import { shortTitle, type DrillSumTake } from '../engine/drills/sessionEnd';
-import { DrillSummaryBlock } from './DrillSummary';
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
@@ -243,7 +242,7 @@ import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
 import { hearingAllowance, overHearings } from '../engine/practice/hearings';
 import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
-import { KS_MINUTES, stageView, startLine } from '../engine/drills/keyCoach';
+import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCoach';
 import { nextTail, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
@@ -264,7 +263,9 @@ import { rowSteps, subTree, type TreeExercise } from '../engine/practice/subTree
 import { isoRuns, StepMeta, stepMarks, TopicTree, TreeLegend, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
 import { useCourseView } from './courseProgress';
 import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
-import { KeyEntry, KeyExit, KeysForLevel } from './ByKey';
+import { KeyEntryBlocks, KeyExit } from './ByKey';
+import { SessionFrame } from './session/SessionFrame';
+import { drillFrame, keyCells, keyTitle, topicCells } from '../engine/sessionFrame/drills';
 import { subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
 /** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
 const mainSubOf = (f: FamilyDef | undefined): PianoSubId | null => {
@@ -951,6 +952,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
         >
         <DrillRun
           lickIds={lickPool(items, settings.lickBook).map((l) => l.id)}
+          onLeave={() => (queue?.length || (startToday && view.today) || view.block ? onBack() : setView(view.from))}
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
@@ -1989,7 +1991,7 @@ function CoachClock({ startedAt, minutes, takes, clean, lang }: { startedAt: num
   );
 }
 
-function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, onKeyLead, lickIds }: { /** Lead rotation (owner 2026-12-12): a key session's planned lead was played — the screen stores it as the key's last lead. */ onKeyLead?: (rung: string, at: number) => void; /** B5 W5: the learner's lick pool (ids) for the improvisation stages' lick cards. */ lickIds?: readonly string[]; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
+function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, onKeyLead, lickIds, onLeave }: { /** SPEC-SESSION-FRAME: the frame's Back before the first take (the screen's own Back: its header is hidden under the frame). */ onLeave?: () => void; /** Lead rotation (owner 2026-12-12): a key session's planned lead was played — the screen stores it as the key's last lead. */ onKeyLead?: (rung: string, at: number) => void; /** B5 W5: the learner's lick pool (ids) for the improvisation stages' lick cards. */ lickIds?: readonly string[]; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
    *  axis for the take's exercise / key (the session left is kept where it stopped). */ jump?: DrillJump; /** The session
    *  this one was jumped to from: the "Back to …" chip resumes it exactly. */ backTo?: { label: { en: string; he: string }; go: () => void }; /** SPEC-FINGERING (0.182): Settings → Fingering coach → Suggest fingering work (the in-run stop and train run). */ fgOffer?: boolean; /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: the store's diagnosis writes. */ onDiag?: (op: DiagOp) => void; /** A teacher's assignment note (owner 2026-11-27: the homework's instructions were nowhere in the session). */ teacherNote?: string; /** Owner 2026-11-25 (storage/coachRun.ts): the run's place kept for the day — the coach's state after every take, a list's item; opening it again the same day continues it. */ resumeKey?: string; queueKey?: string; /** The run's ladder built afresh (a run reopened after a reload holds the saved one): Start over, or a save that can no longer be played. */ freshCoach?: () => FamilyDef | null; /** Inside the daily session: the coach's natural end goes back to the session by itself (no tap; the between-blocks card follows). */ autoEnd?: boolean; /** BUILD-PLAN phase 6: presentation by mastery (channelPlan.ts) — the strong channel, this week's mix, the day. */ chan?: RunChan; /** The coach moved to a step (today's plan keeps it: resume at the cell). */ onCoachStep?: (step: number) => void; /** An item changed without a take (the plateau's ceiling). */ onItem?: (st: ItemState) => void; /** The order of keys in a topic session (owner 2026-11-21: chromatic, or the circle of fifths up / down). */ onKeyOrder?: (o: KeyOrder) => void; /** SPEC-COACH-2 §3: where the player stands (self-report, level test) — the coach's start. */ coachBg?: CoachBackground; /** The practice coach (coach.ts): one family as a continuous, climbing, hands-free session; `queue` is unused. */ coach?: FamilyDef; /** The coach reports the item being played (the screen's title). */ onTitle?: (t: string) => void; /** "I use a different fingering": the player's own numbers per item, and the change. */ own?: OwnFingerings; onOwn?: (o: OwnFingerings) => void; /** B7: the velocity range widened from a real MIDI take. */ onCalRefine?: (c: DrillCalibration) => void; atTarget?: boolean; onIndex?: (i: number) => void; lang: Lang; ds: DrillSettings; cal: DrillCalibration; queue: Drill[]; start: number; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; onEnd: (takes: number, clean: number) => void; headphones?: boolean; onHeadphones?: (h: boolean) => void; kit?: Settings['drumKit'] }) {
   const [beat, setBeat] = useState(-1);
@@ -2067,6 +2069,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // S-151: the session's takes for the shared end-of-session summary, and each item's state when the session first met it
   const cSum = useRef<DrillSumTake[]>(saved0?.sum ?? []);
   const cStartSt = useRef<Record<string, ItemState>>({});
+  /** SPEC-SESSION-FRAME: the item the session's plan started on (ENTRY's outline and goal row; EXIT answers the same). */
+  const cFocus = useRef<string[] | null>(null);
   /** The run ended by itself (time up / all done): nothing left to continue. Stopped by the player: kept for the day. */
   const cEnded = useRef(false);
   const cStopped = useRef(false);
@@ -2888,6 +2892,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         before: Math.round(s0.cleanBpm * kq),
         ...(passedNow ? { passed: true as const } : {}),
         ...(m.verdict !== 'clean' ? { why: missLine(mLine) } : {}),
+        ...(cTake?.challenge ? { chal: true } : {}),
       });
     }
     if (nb && coach) {
@@ -3405,81 +3410,101 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       setCLine({ line: coachSummary(coach, cs, { he: '', en: '' }), end: true, clean: true });
       setLastCoachLine(coachSummary(coach, cs, { he: '', en: '' }));
     };
-    // The session's end: what happened, the XP, and back.
-    if (cLine?.end)
+    // SPEC-SESSION-FRAME chunk 3: the drills adapter in the one frame — By key = the key's ladder (sub-areas × hands), By
+    // topic = the current level (specs × keys); the same chart, map and "left" at the session's ENTRY and its EXIT
+    const frameOf = (mode: 'entry' | 'exit') => {
+      const all = { ...items, ...local.current };
+      const kr = { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) };
+      const lvl = coach.levels.find((l) => l.id === cs.steps[cs.step]) ?? cTake.level;
+      const grid = cs.ks ? keyCells(coach) : topicCells(lvl);
+      const title = cs.ks ? keyTitle(kr.pc, kr.minor) : coach.title;
+      const scope = { en: `${title.en} at level target`, he: `${title.he} ביעד הרמה` };
+      const focus = cFocus.current ?? (cSum.current[0] ? [cSum.current[0].unit] : [cTake.drill.itemId]);
+      return drillFrame({ module: cs.ks ? 'key' : 'topic', mode, title, scope, grid, items: all, now: Date.now(), takes: cSum.current, since: cs.seed ?? cs.startedAt, plan: mode === 'entry' ? entryPlan(all) : null, focus, noGoals: !!cs.ks && !!coach.keyRound });
+    };
+    /** ENTRY's lead: By key = the session's lead exercise (it rotates, owner 2026-12-12) and how many follow, and the
+     *  session's length; By topic = the first item and its level tempo, and where the session stands. */
+    const entryPlan = (all: Record<string, ItemState>): { text: { en: string; he: string }; brief: { en: string; he: string } } => {
+      if (cs.ks) {
+        const rows = ksPlan(coach, cs, all).filter((r) => r.kind !== 'closing');
+        const lead = rows.find((r) => r.kind !== 'warm') ?? rows[0];
+        const more = rows.filter((r) => r !== lead && r.kind !== 'warm').length;
+        const min = Math.round(cs.minutes ?? KS_MINUTES);
+        const t = lead ? lead.title : cTake.drill.title;
+        return {
+          text: { en: more ? `${t.en} · then ${more === 1 ? 'one more exercise' : `${more} more exercises`}` : t.en, he: more ? `${t.he} · ${more === 1 ? 'ועוד תרגיל אחד' : `ועוד ${more} תרגילים`}` : t.he },
+          brief: { en: `Key session · ${min} min`, he: `סשן סולם · ${min} דק׳` },
+        };
+      }
+      const head = (x: string) => x.split(' · ')[0];
+      const tgt = itemTargetBpm(cTake.drill);
+      const warm = cTake.kind === 'warmup';
+      const lvTitle = cTake.level.title;
+      const step = cs.steps.length < 2 ? null : { en: countLabel(cs.step + 1, cs.steps.length, 'en'), he: countLabel(cs.step + 1, cs.steps.length, 'he') };
+      return {
+        text: { en: `${warm ? 'Warm-up: ' : ''}${head(cTake.drill.title.en)} · to ♩${tgt}`, he: `${warm ? 'חימום: ' : ''}${head(cTake.drill.title.he)} · עד ♩${tgt}` },
+        brief: { en: [step?.en, lvTitle.en].filter(Boolean).join(' · '), he: [step?.he, lvTitle.he].filter(Boolean).join(' · ') },
+      };
+    };
+    // The session's end: the frame's EXIT (today's point on the same chart, the map's moved cells); the coach's own line,
+    // the tendency and the debrief behind "Details" (§5 item 3); the key round's filled chips and the level bar under it
+    if (cLine?.end) {
+      const st = sessionTendency(cTraces.current);
+      const done = () => onEnd(count.current.takes, count.current.clean);
       return (
-        <section className="drill-result v-clean coach-end" data-coach-end="1">
-          <h2>{he ? 'סוף הסשן' : 'Session done'}</h2>
-          <p>{cLine.line[lang].trim()}</p>
-          {(() => {
-            // SPEC-PRACTICE-INTELLIGENCE §4.3 (P1): the strongest tendency over ≥ 10 takes, or "nothing consistent"
-            const st = sessionTendency(cTraces.current);
-            if (!st.enough) return null;
-            return (
-              <p className="coach-tendency" data-coach-tendency={st.top?.cell ?? 'none'}>
-                {(st.top?.line ?? NOTHING)[lang]}
-              </p>
-            );
-          })()}
-          {/* S-151: the shared end-of-session summary (what rose, what passed, minutes, accuracy take by take, next time) —
-              the same block for the key session, By topic and the workout's drill blocks; it names the new bests too */}
-          {cSum.current.length > 0 ? (
-            <DrillSummaryBlock takes={cSum.current} lang={lang} xp={cXp.current} />
-          ) : (
+        <SessionFrame
+          mode="exit"
+          frame={frameOf('exit')}
+          lang={lang}
+          onBack={done}
+          onDone={done}
+          data={{ 'data-coach-end': '1', 'data-coach-xp': String(cXp.current) }}
+          doneData={{ 'data-coach-back': '1' }}
+          extra={
             <>
-              {cBests.current.length > 0 && (
-                <ul className="coach-bests" data-coach-bests={cBests.current.length}>
-                  {cBests.current.map((b) => (
-                    <li key={b.title}>
-                      {he ? 'שיא חדש: ' : 'New best: '}
-                      {b.title} · <bdi dir="ltr">♩{b.bpm}</bdi> {b.unit}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {cXp.current > 0 && (
-                <p className="coach-xp" data-coach-xp={cXp.current}>
-                  <bdi dir="ltr">+{cXp.current} XP</bdi>
+              {/* B8 (SPEC-PRACTICE-BY-SUBAREA §3.8): the key round's chips this session filled, and "counts for Level N+1" */}
+              {cs.ks && coach.keyRound && cs.takes > 0 && <KeyExit course={drillCourseOf(ds.instrument) as CourseId} fam={coach} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} keyRef={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} minutes={Math.round(cs.minutes ?? KS_MINUTES)} since={cs.seed ?? cs.startedAt} />}
+              {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level */}
+              {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
+              {revEl}
+              {autoEnd && !cStopped.current && (
+                <p className="muted sf-note" data-coach-auto="1">
+                  {he ? 'האימון של היום ממשיך מיד…' : "Today's session goes on in a moment…"}
                 </p>
               )}
             </>
-          )}
-          {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level */}
-          {/* (no take: the neutral line only — no bar of what "advanced", no AI card about zero takes) */}
-          {/* B8 (SPEC-PRACTICE-BY-SUBAREA §3.8): the key round's chips this session filled, and "counts for Level N+1" */}
-          {cs.ks && coach.keyRound && cs.takes > 0 && <KeyExit course={drillCourseOf(ds.instrument) as CourseId} fam={coach} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} keyRef={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} minutes={Math.round(cs.minutes ?? KS_MINUTES)} since={cs.seed ?? cs.startedAt} />}
-          {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
-          {coachRef.current && coach && cs.takes > 0 && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
-          {revEl}
-          {autoEnd && !cStopped.current && (
-            <p className="muted" data-coach-auto="1">
-              {he ? 'האימון של היום ממשיך מיד…' : "Today's session goes on in a moment…"}
-            </p>
-          )}
-          <button className="btn primary" onClick={() => onEnd(count.current.takes, count.current.clean)} data-coach-back="1">
-            {tx.backToLevel}
-          </button>
-        </section>
+          }
+          details={
+            cs.takes > 0 ? (
+              <>
+                <p className="coach-end-line" data-coach-end-line="1">
+                  <BidiText text={cLine.line[lang].trim()} />
+                </p>
+                {/* SPEC-PRACTICE-INTELLIGENCE §4.3 (P1): the strongest tendency over ≥ 10 takes, or "nothing consistent" */}
+                {st.enough && (
+                  <p className="coach-tendency" data-coach-tendency={st.top?.cell ?? 'none'}>
+                    {(st.top?.line ?? NOTHING)[lang]}
+                  </p>
+                )}
+                {coachRef.current && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
+              </>
+            ) : null
+          }
+        />
       );
+    }
     // Before the first take: the one press (or any note) that starts the session — it is the session's brief, and it
     // opens the sound. A run stopped earlier today continues where it stopped (owner 2026-11-25), its time left named.
     if (!cStarted) {
       const leftMin = saved0 && cs.minutes ? Math.max(1, Math.round((cs.minutes * 60_000 - Math.max(0, saved0.savedAt - saved0.state.startedAt)) / 60_000)) : null;
-      const startBtn = (
-      <button
-        className="btn primary take-btn take-btn-lg"
-        autoFocus
-        // review 28a65dab nit: an Enter held on the previous screen ("Practise A♭") repeats into this focused
-        // button — only a fresh press starts
-        onKeyDown={(e) => {
-          if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
-        }}
-        onClick={() => {
+      const startSession = () => {
           void piano.unlock();
           tts.unlock();
           // a resumed run: the time on the intro is not counted either (its clocks move on to now)
           if (saved0) coachRef.current = resumedState(saved0);
           setCStarted(true);
+          // the frame's ENTRY: the item the plan starts on (EXIT's goal row answers it)
+          cFocus.current = [cTake.drill.itemId];
           // the intro named the first take: it counts as its brief
           const kind0 = taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) });
           // FIXES-FROM-PRACTICE 18: briefed minutes ago (a run the daily session opened again for the same exercise):
@@ -3525,12 +3550,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               if (sp.signal.aborted) return;
               go1();
             });
-        }}
-        data-coach-start="1"
-      >
-        <Icon k="play" /> {saved0 ? (he ? 'להמשיך' : 'Continue') : he ? 'מתחילים' : 'Start'}
-      </button>
-      );
+      };
       const freshBtn = saved0 ? (
   <button
           type="button"
@@ -3574,85 +3594,55 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             <span>{he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'}</span>
           </label>
         ) : null;
+      // SPEC-SESSION-FRAME chunk 3: the session's ENTRY is the frame (its lead is the brief gate: nothing plays until
+      // Start, or a note after 2.5 s); the key round (B8) and the session's options sit under the map
       return (
-        <section className={`coach-intro${kEntry ? ' bk-intro' : ''}`} data-coach-intro="1" data-coach-key-entry={kEntry ? '1' : undefined} data-coach-resume={saved0 ? '1' : undefined} data-coach-at={atTx}>
-          {kEntry ? (
-            <KeyEntry
-              course={drillCourseOf(ds.instrument) as CourseId}
-              fam={coach}
-              c={cs}
-              items={items}
-              lang={lang}
-              keyRef={kRef}
-              minutes={Math.round(cs.minutes ?? KS_MINUTES)}
-              back={backEl}
-              start={
-                <>
-                  {teacherNote && (
-                    <p className="coach-teacher-note" data-coach-teacher-note="1">
-                      <b>{he ? 'מהמורה: ' : 'From your teacher: '}</b>
-                      {teacherNote}
-                    </p>
-                  )}
-                  {saved0 && (
-                    <p className="coach-resume-line" data-coach-resume-takes={saved0.takes}>
-                      {he ? `${saved0.takes} נגינות כבר היום` : `${saved0.takes} ${saved0.takes === 1 ? 'take' : 'takes'} so far today`}
-                      {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
-                    </p>
-                  )}
-                  {probeRow}
-                  {lensRow}
-                  {startBtn}
+        <SessionFrame
+          mode="entry"
+          frame={frameOf('entry')}
+          lang={lang}
+          onBack={() => (backTo ? leaveFor(backTo.go) : onLeave ? onLeave() : onEnd(0, 0))}
+          onStart={startSession}
+          startLabel={saved0 ? { en: 'Continue', he: 'להמשיך' } : undefined}
+          data={{ 'data-coach-intro': '1', 'data-coach-key-entry': kEntry ? '1' : undefined, 'data-coach-resume': saved0 ? '1' : undefined, 'data-coach-at': atTx }}
+          startData={{ 'data-coach-start': '1' }}
+          extra={
+            <div className="sf-extra">
+              {teacherNote && (
+                <p className="coach-teacher-note" data-coach-teacher-note="1">
+                  <b>{he ? 'מהמורה: ' : 'From your teacher: '}</b>
+                  {teacherNote}
+                </p>
+              )}
+              {saved0 && (
+                <p className="coach-resume-line" data-coach-resume-takes={saved0.takes}>
+                  {/* a run stopped earlier today (owner 2026-11-25): where it stands and the time left; Start over stays small */}
+                  <b>{he ? 'ממשיכים מאיפה שעצרתם' : 'Continue where you stopped'}</b>
+                  {' · '}
+                  {he ? `${saved0.takes} נגינות כבר היום` : `${saved0.takes} ${saved0.takes === 1 ? 'take' : 'takes'} so far today`}
+                  {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
+                  {freshBtn && ' · '}
                   {freshBtn}
-                </>
-              }
-              aside={<KeysForLevel course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} minor={kRef.minor} cur={kRef.pc} head={false} />}
-            />
-          ) : (
-            <>
-            {backEl}
-            <p className="coach-step">
-              {ksInfo ? stepTx : [stepTx, cTake.level.title[lang]].filter(Boolean).join(' · ')}
-            </p>
-            <h2>{saved0 ? (he ? 'ממשיכים מאיפה שעצרתם' : 'Continue where you stopped') : cTake.kind === 'warmup' ? (he ? 'חימום' : 'Warm-up') : he ? 'מתחילים מאיפה שאתם' : 'Starting where you are'}</h2>
-            <p>{announce(cTake, lang)}</p>
-            {teacherNote && (
-              <p className="coach-teacher-note" data-coach-teacher-note="1">
-                <b>{he ? 'מהמורה: ' : 'From your teacher: '}</b>
-                {teacherNote}
-              </p>
-            )}
-            {saved0 && (
-              <p className="coach-resume-line" data-coach-resume-takes={saved0.takes}>
-                {he ? `${saved0.takes} נגינות כבר היום` : `${saved0.takes} ${saved0.takes === 1 ? 'take' : 'takes'} so far today`}
-                {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
-              </p>
-            )}
-              {startBtn}
-              {freshBtn}
-            </>
-          )}
-          {/* Owner 2026-12-05: Start sits right under the brief (focused: Enter / Space / a note starts); the options below */}
-          {/* owner 2026-12-12: the bar to the next level (By topic: this sub-area's area; By key: the course) */}
-          {/* B8 (owner review 2026-12-13): the key entry is p4 exactly (plan, round, Start); the level bar and the options stay off it */}
-          {!autoEnd && !kEntry && <DrillEntryBar course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} byKey={!!cs.ks} />}
-          {!kEntry && (
-          <div className="coach-intro-more">
-            <p className="muted">{he ? 'הידיים נשארות על הכלי: אחרי כל נגינה ממשיכים לבד, עם הערה קצרה. אפשר לעצור בכל רגע ולהמשיך היום מאותה נקודה.' : 'Hands stay on the instrument: after each take the session moves on by itself, with a short note. Stop any time and carry on from the same spot later today.'}</p>
-            {onKeyOrder && !cs.ks && !saved0 && (
-              <div className="chips coach-order" role="radiogroup" aria-label={he ? 'סדר הסולמות' : 'Key order'}>
-                {(['fifths-up', 'fifths-down', 'chromatic-up', 'chromatic-down', 'fingering'] as KeyOrder[]).map((o) => (
-                  <button key={o} type="button" role="radio" aria-checked={ds.keyOrder === o} className={`chip ${ds.keyOrder === o ? 'on' : ''}`} onClick={() => onKeyOrder(o)} data-coach-order={o}>
-                    {tx.orders[o]}
-                  </button>
-                ))}
-              </div>
-            )}
-            {probeRow}
-            {lensRow}
-          </div>
-          )}
-        </section>
+                </p>
+              )}
+              {/* B8 (SPEC-PRACTICE-BY-SUBAREA §3.8): this key for the learner's level and the key round */}
+              {kEntry && <KeyEntryBlocks course={drillCourseOf(ds.instrument) as CourseId} fam={coach} c={cs} items={items} lang={lang} keyRef={kRef} minutes={Math.round(cs.minutes ?? KS_MINUTES)} />}
+              {/* owner 2026-12-12: the bar to the next level (By topic: this sub-area's area) */}
+              {!autoEnd && !kEntry && <DrillEntryBar course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} byKey={!!cs.ks} />}
+              {onKeyOrder && !cs.ks && !saved0 && (
+                <div className="chips coach-order" role="radiogroup" aria-label={he ? 'סדר הסולמות' : 'Key order'}>
+                  {(['fifths-up', 'fifths-down', 'chromatic-up', 'chromatic-down', 'fingering'] as KeyOrder[]).map((o) => (
+                    <button key={o} type="button" role="radio" aria-checked={ds.keyOrder === o} className={`chip ${ds.keyOrder === o ? 'on' : ''}`} onClick={() => onKeyOrder(o)} data-coach-order={o}>
+                      {tx.orders[o]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {probeRow}
+              {lensRow}
+            </div>
+          }
+        />
       );
     }
     const shownRes = res?.m ?? stageRes?.m ?? null;
