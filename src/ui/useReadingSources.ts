@@ -7,6 +7,7 @@ import { windowsOf } from '../engine/library/excerpts';
 import { familyById, levelDrills } from '../engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type Drill } from '../engine/drills/types';
 import type { PassageSources } from '../engine/reading/itemPassage';
+import { READING_INST } from '../engine/reading/ladder';
 import { loadPieces } from '../storage/pieceStore';
 import { seenSources } from '../storage/readingSeen';
 
@@ -38,7 +39,7 @@ export function useReadingSources(on: boolean, lang: 'en' | 'he'): PassageSource
       if (!live) return;
       setOwn(mine);
       const seen = seenSources('');
-      const cands = LIBRARY.filter((x) => x.instrument === 'piano' && !mine.has(x.id) && !seen.has(`lib:${x.id}`) && windowsOf(x.id).length > 0).slice(0, LIB_MAX);
+      const cands = LIBRARY.filter((x) => x.instrument === READING_INST &&!mine.has(x.id) && !seen.has(`lib:${x.id}`) && windowsOf(x.id).length > 0).slice(0, LIB_MAX);
       const out: NonNullable<PassageSources['library']>[number][] = [];
       for (const item of cands) {
         try {

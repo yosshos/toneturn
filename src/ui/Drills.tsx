@@ -20,6 +20,7 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { consumeFreshCall, freshSaltFor, isFreshCall, newSalt, withFreshCall } from '../storage/freshCall';
 import { noteSeen, seenSources } from '../storage/readingSeen';
 import { readingItemPassage } from '../engine/reading/itemPassage';
+import { readsLibraryOn } from '../engine/reading/ladder';
 import { servedReadingDrill } from '../engine/reading/stages';
 import { readingExercises, useReadingSources } from './useReadingSources';
 import { stageScaleLine, withLickPool } from '../engine/improv/stageGen';
@@ -2143,7 +2144,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const freshFreeze = useRef<{ k: string; base: Drill; d: Drill } | null>(null);
   // SPEC-SIGHT-READING-LADDER §1.3: a salted reading take shows a library excerpt in its key when one is left (never an
   // own piece or a source seen before), else its own generated passage (engine/reading/itemPassage.ts)
-  const readSrc = useReadingSources((ds.instrument ?? 'piano') === 'piano', lang === 'he' ? 'he' : 'en');
+  const readSrc = useReadingSources(readsLibraryOn(ds.instrument), lang === 'he' ? 'he' : 'en');
   const withFresh = (base: Drill): Drill => {
     if (!base || !isFreshCall(base.spec) || base.spec.salt) return base;
     const k = `${base.itemId}|${take}`;
