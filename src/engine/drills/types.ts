@@ -49,6 +49,8 @@ export type FamilyId =
   | 'k-tex'
   | 'k-comp'
   | 'k-impro'
+  // SPEC-PRACTICE-BY-SUBAREA §5 (B5): the improvisation ladder's stages (engine/improv/stageGen.ts).
+  | 'k-istage'
   // AUDIT-CONTENT-THEORY §ז.2: first steps at the piano — posture, finger numbers, C position, the thumb passing under.
   | 'k-first'
   // AUDIT-6 Stage B: graded sight-reading at the piano (keysFirst.ts); the guitar's first steps and riffs per grade.
@@ -743,12 +745,14 @@ export interface DrillGoal {
   phrase?: { pass: import('../phraseOrg').PhraseBand[] };
   /** Play one / rest one (play 1, rest 1), play two / rest two (2, 2): bars of playing, then bars of rest (phraseOrg.ts playRestCheck). */
   playRest?: { play: number; rest: number };
-  improv?: { cards: string[]; spans: { at: number; beats: number; root: number; iv: number[] }[]; /** Mastered lick ids for the use-a-lick card (empty = the whole library). */ licks?: string[]; /** A line that keeps the cards (the improvised part only; tests and the result's model). */ model?: { beat: number; dur: number; pitch: number }[]; /** AUDIT-DEPTH-3 C8: the tune's melody for the quote-head card (beats, MIDI). */ melody?: { beat: number; midi: number }[] };
+  improv?: { cards: string[]; spans: { at: number; beats: number; root: number; iv: number[] }[]; /** Mastered lick ids for the use-a-lick card (absent = the whole library; empty = none, B5 W5). */ licks?: string[]; /** A line that keeps the cards (the improvised part only; tests and the result's model). */ model?: { beat: number; dur: number; pitch: number }[]; /** AUDIT-DEPTH-3 C8: the tune's melody for the quote-head card (beats, MIDI). */ melody?: { beat: number; midi: number }[] };
   /**
    * AUDIT-DEPTH-3 C8 (the whole tune, gigDrills.ts): the take's sections on the beat line (intro, head, solo chorus, head
    * out, ending). Each is graded by its own checker as before; a section whose written notes slipped is named in the "Why".
    */
   sections?: { from: number; to: number; name: { en: string; he: string } }[];
+  /** SPEC-PRACTICE-BY-SUBAREA §5.2 (B5): an improvisation stage's own measures (engine/improv/stageMeasure.ts). */
+  stage?: import('../improv/stageMeasure').StageGoal;
 }
 
 /** Prog pass rules (PROG_ENGINE.md): metric modulation, unison lock, the road map. Absent fields are not checked. */
@@ -1061,6 +1065,8 @@ export interface TakeMetrics {
   phraseOrg?: import('../phraseOrg').PhraseOrgReport;
   /** Play one / rest one (goal.playRest): bars that kept the pattern / bars. */
   playRest?: { ok: number; total: number };
+  /** SPEC-PRACTICE-BY-SUBAREA §5.2 (B5): an improvisation stage's measures — what was played against the target. */
+  stage?: import('../improv/stageMeasure').StageMeasure;
   /** Piano by microphone (PIANO_AUDIT A2): what the goal needs that the mic can't measure — the take doesn't count. */
   unmeasured?: ('dynamics' | 'articulation' | 'pedal' | 'voicing')[];
   bpm: number;

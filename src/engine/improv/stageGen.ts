@@ -1,0 +1,561 @@
+// The improvisation ladder's engine (docs/SPEC-PRACTICE-BY-SUBAREA.md v2 §5, chunk B5): one family, `k-istage`, one
+// step per stage of stageLadder.ts, every step in all 12 keys (practice is open everywhere; the key sets only say
+// which keys a promotion needs). A stage's take is an ordinary drill of the unified practice engine — the item pass
+// rule, tempo memory (one item id from By key, By topic, the workout and the level test), count-in, click and the
+// visual cue are the drill runner's — with an improvisation goal:
+//   • the lead sheet: the stage's form transposed to the key (Roman-numeral charts, Trinity's chord lists for unseen
+//     charts, a standard's changes only), repeated for the choruses, with logical half-bar substitutions from Level 5
+//     (rotation.ts insertSubs) and a scale per chord that rotates take by take (rotation.ts assignScales; never on a
+//     Barry Harris stage: Harris rejected modes, memory rbi-rotation);
+//   • the left hand's part written and graded by chord sets (drone, root, shells, rootless, Charleston, a bass line);
+//   • the right hand improvises under the stage's rule cards (analyze.improvChecks) and its measures (stageMeasure.ts);
+//   • calls, motifs and quick-study bars from degree-walk generators: the app's rules, never composed tunes; unseen
+//     content (charts, calls, motifs, passages) is drawn from the take's fresh salt (storage/freshCall.ts).
+// Backing: the band's own comping / bass / drums generators over the chart (never a composed track, §5.7).
+//
+// NOTE: generate.ts imports this module and it imports generate.ts (itemIdOf): nothing here may call generate's exports
+// at module top level.
+
+import type { Drill, DrillSpec, ExpNote, FamilyId } from '../drills/types';
+import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
+import { itemIdOf } from '../drills/generate';
+import { parseChart } from '../charts';
+import { STANDARD_CHANGES } from '../standards';
+import { assignScales, chordPcs, harmonyOf, insertSubs, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
+import { MODE_NAMES, type ModeId } from '../modes';
+import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
+import { cardsFor, STAGES, STAGE_FAMILY, STD_TONIC, stageStepId, type ImprovStage, type StageFeel } from './stageLadder';
+import type { StageGoal } from './stageMeasure';
+import { isoLatin } from '../drills/isoLatin';
+import type { BandStyle } from '../band';
+
+type T2 = { en: string; he: string };
+const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
+const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
+const ALL12 = [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6];
+
+// ───────────────────────────── seeds ─────────────────────────────
+
+/** A small deterministic stream from a string (the take's salt; '' = the catalogue's fixed content). */
+export function stream(seed: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  let s = h >>> 0 || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/** The take's turn (rotations: which chart, card, feel): 0 without a salt. */
+export const turnOf = (salt: string | undefined): number => (salt ? Math.floor(stream(`turn:${salt}`)() * 1e6) : 0);
+
+// ───────────────────────────── chord names ─────────────────────────────
+
+const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+const SHARPS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const SHARP_HOMES = [7, 2, 9, 4, 11, 6];
+const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const QSYM: Record<string, string> = {
+  '0,4,7': '', '0,3,7': 'm', '0,4,7,11': 'maj7', '0,4,7,9': '6', '0,3,7,10': 'm7', '0,3,7,9': 'm6', '0,4,7,10': '7',
+  '0,4,7,10,13': '7♭9', '0,4,10,13,15,20': '7alt', '0,3,6,10': 'm7♭5', '0,3,6,9': '°7', '0,3,6': '°', '0,5,7,10': '7sus4',
+  '0,5,7': 'sus4', '0,4,7,11,18': 'maj7♯11', '0,3,7,11': 'm(maj7)', '0,4,8,10': '7♯5', '0,4,7,10,14': '9', '0,5,7,10,14': '9sus4',
+  '0,4,7,10,18': '7♯11', '0,4,7,10,15': '7♯9', '0,4,7,10,14,20': '9♭13', '0,4,7,10,13,20': '7♭9♭13', '0,4,7,9,14': '6/9',
+};
+/** A chord's symbol, its root spelled for the key (`home` = the major tonic; a minor key passes its relative major). */
+export function chordSym(root: number, iv: number[], home: number): string {
+  const names = SHARP_HOMES.includes(mod12(home)) ? SHARPS : FLATS;
+  const q = QSYM[[...iv].sort((a, b) => a - b).join(',')];
+  const t = tonesOf(iv);
+  const fallback = t.third === 3 ? (t.seventh === 10 ? 'm7' : 'm') : t.seventh === 10 ? '7' : t.seventh === 11 ? 'maj7' : '';
+  return names[mod12(root)] + (q ?? fallback);
+}
+
+// ───────────────────────────── the form ─────────────────────────────
+
+export interface Span {
+  at: number;
+  beats: number;
+  root: number;
+  iv: number[];
+  sym: string;
+}
+
+/** Spans of a chart text (any key), shifted by `n` semitones. */
+function spansOfText(text: string, meter: number, n: number): Span[] {
+  const p = parseChart(text, meter);
+  return p.chords.map((c) => ({ at: r6(c.bar * meter + c.at), beats: r6(c.beats), root: mod12(c.root + n), iv: c.iv, sym: '' }));
+}
+
+/** Roman degrees of the unseen charts (in C major / C minor). */
+const DEG: Record<string, [number, string]> = {
+  I: [0, 'C'], ii: [2, 'Dm'], iii: [4, 'Em'], IV: [5, 'F'], V: [7, 'G'], vi: [9, 'Am'],
+  Imaj7: [0, 'Cmaj7'], ii7: [2, 'Dm7'], iii7: [4, 'Em7'], IVmaj7: [5, 'Fmaj7'], V7: [7, 'G7'], vi7: [9, 'Am7'],
+  'V7/ii': [9, 'A7'], 'V7/vi': [4, 'E7'], V7sus: [7, 'G7sus4'], bVII7: [10, 'Bb7'], iv6: [5, 'Fm6'],
+  i: [0, 'Cm'], iv: [5, 'Fm'], VI: [8, 'Ab'], i7: [0, 'Cm7'], 'iiø7': [2, 'Dm7b5'], iv7: [5, 'Fm7'], VImaj7: [8, 'Abmaj7'], V7b9: [7, 'G7b9'],
+};
+/** What a secondary dominant must resolve to. */
+const RESOLVES: Record<string, string> = { 'V7/ii': 'ii7', 'V7/vi': 'vi7' };
+
+/**
+ * An unseen chart (Trinity's harmonic stimulus: a fresh order of the grade's chords): starts and ends on the tonic,
+ * the bar before the end a dominant when the pool has one, a secondary dominant always followed by its target, no chord
+ * twice in a row except the tonic's whole bars. In C (major or minor); the caller transposes.
+ */
+export function unseenChart(pool: string[], bars: number, perBar: 1 | 2, rand: () => number): string {
+  const tonic = pool[0];
+  const dom = pool.find((d) => d === 'V' || d === 'V7' || d === 'V7b9');
+  const slots = bars * perBar;
+  const seq: string[] = Array(slots).fill('');
+  seq[0] = tonic;
+  seq[slots - 1] = tonic;
+  if (dom && slots >= 3) seq[slots - 2] = dom;
+  for (let i = 1; i < slots - 1; i++) {
+    if (seq[i]) continue;
+    const prev = seq[i - 1];
+    if (RESOLVES[prev] && pool.includes(RESOLVES[prev])) {
+      seq[i] = RESOLVES[prev];
+      continue;
+    }
+    const opts = pool.filter((d) => d !== prev && !(RESOLVES[d] && (i + 1 >= slots - 1 || seq[i + 1])));
+    seq[i] = opts.length ? opts[Math.floor(rand() * opts.length)] : tonic;
+  }
+  const out: string[] = [];
+  for (let b = 0; b < bars; b++) out.push(seq.slice(b * perBar, b * perBar + perBar).map((d) => DEG[d]?.[1] ?? 'C').join(' '));
+  return out.join(' | ');
+}
+
+const QUICK_CHART = { 2: 'C | G', 4: 'C | F | G | C' } as const;
+const QUICK_CHART_MIN = { 2: 'Cm | G7', 4: 'Cm | Fm | G7 | Cm' } as const;
+
+/** The take's feel. */
+export function feelOf(st: ImprovStage, turn: number): StageFeel {
+  if (st.feel !== 'rotate') return st.feel;
+  // 1a: straight and swing (ABRSM Jazz G1); 4d: swing, rock, Latin, a 3/4 blues (ABRSM Jazz G4 grooves)
+  const feels: StageFeel[] = st.level >= 4 ? ['swing', 'rock', 'latin', 'waltz'] : ['straight', 'swing'];
+  return feels[turn % feels.length];
+}
+
+/** One chorus of a stage's form in the key, the meter and the chart's major home (spelling). */
+export function stageForm(st: ImprovStage, key: number, minor: boolean, salt?: string): { spans: Span[]; meter: number; bars: number; std?: string } {
+  const turn = turnOf(salt);
+  const rand = stream(`form:${salt ?? ''}:${st.code}:${key}`);
+  let meter = st.meter ?? 4;
+  const f = st.form;
+  let text: string;
+  let shift = key;
+  let std: string | undefined;
+  if (f.kind === 'chart' || f.kind === 'calls' || f.kind === 'motif' || f.kind === 'trade') text = minor && 'minorText' in f && f.minorText ? f.minorText : f.text;
+  else if (f.kind === 'rotate') {
+    const xs = minor && f.minorTexts?.length ? f.minorTexts : f.texts;
+    text = xs[turn % xs.length];
+  } else if (f.kind === 'std') {
+    const fit = f.ids.filter((id) => !!STD_TONIC[id]?.minor === minor);
+    const ids = fit.length ? fit : f.ids;
+    std = ids[turn % ids.length];
+    const s = STANDARD_CHANGES.find((x) => x.id === std)!;
+    text = s.text;
+    if (s.style === 'waltz') meter = 3;
+    shift = key - (STD_TONIC[std]?.pc ?? 0);
+  } else if (f.kind === 'quick') {
+    const base = (minor ? QUICK_CHART_MIN : QUICK_CHART)[f.given];
+    text = `${base} | ${(minor ? QUICK_CHART_MIN : QUICK_CHART)[f.free]}`;
+  } else {
+    const pool = minor && f.minorPool?.length ? f.minorPool : f.pool;
+    text = unseenChart(pool, f.bars, f.perBar ?? 1, rand);
+  }
+  // the 4d feels: the 3/4 turn plays the blues as a waltz (one bar of 3 per bar of 4)
+  if (st.feel === 'rotate' && st.level >= 4 && feelOf(st, turn) === 'waltz') meter = 3;
+  const spans = spansOfText(text, meter, shift);
+  const bars = Math.max(1, Math.round(spans.reduce((a, s) => Math.max(a, s.at + s.beats), 0) / meter));
+  return { spans, meter, bars, ...(std ? { std } : {}) };
+}
+
+// ───────────────────────────── the left hand ─────────────────────────────
+
+const lowRoot = (pc: number): number => {
+  const m = 36 + mod12(pc);
+  return m < 40 ? m + 12 : m;
+};
+/** Under middle C: every LH note below the improvising right hand's split. */
+const under = (p: number, root: number): number => {
+  let x = p;
+  while (x <= root) x += 12;
+  while (x >= 60) x -= 12;
+  return x;
+};
+
+/** The LH notes and chord sets of a stage over its spans (comp hits: on each chord, Charleston: 1 and the "and" of 2). */
+function leftHand(st: ImprovStage, spans: Span[], meter: number): { notes: ExpNote[]; sets: NonNullable<Drill['goal']['chordSets']> } {
+  const notes: ExpNote[] = [];
+  const sets: NonNullable<Drill['goal']['chordSets']> = [];
+  if (st.lh === 'none') return { notes, sets };
+  let id = 0;
+  let prevTop = 52;
+  // hits: one per chord, a long chord re-struck every 2 bars (a drone every 4); Charleston: 1 and 2-and of every bar
+  const hits: { at: number; beats: number; s: Span }[] = [];
+  for (const s of spans) {
+    const every = st.lh === 'fifth' ? meter * 4 : st.lh === 'charleston' || st.lh === 'bassline' ? meter : meter * 2;
+    for (let b = s.at; b < s.at + s.beats - 1e-6; b += every) {
+      const len = Math.min(every, s.at + s.beats - b);
+      if (st.lh === 'charleston') {
+        for (let bb = b; bb < b + len - 1e-6; bb += meter) {
+          hits.push({ at: bb, beats: Math.min(1, s.at + s.beats - bb), s });
+          if (bb + 1.5 < s.at + s.beats - 1e-6) hits.push({ at: bb + 1.5, beats: Math.min(1, s.at + s.beats - bb - 1.5), s });
+        }
+      } else hits.push({ at: b, beats: len, s });
+    }
+  }
+  for (const h of hits) {
+    const t = tonesOf(h.s.iv);
+    const r = lowRoot(h.s.root);
+    const third = t.third !== undefined ? h.s.root + t.third : undefined;
+    const fifth = h.s.root + (t.fifth ?? 7);
+    const sev = t.seventh !== undefined ? h.s.root + t.seventh : undefined;
+    let ps: number[];
+    switch (st.lh) {
+      case 'fifth':
+      case 'root5':
+        ps = [r, under(fifth, r)];
+        break;
+      case 'root':
+      case 'bassline':
+        ps = [r];
+        break;
+      case 'root7':
+        ps = [r, under(sev ?? fifth, r)];
+        break;
+      case 'shell':
+      case 'charleston': {
+        // shells 1–3 / 1–7: the guide tone nearest the last one (voice leading by default)
+        const cands = [third, sev].filter((x): x is number => x !== undefined).map((x) => under(x, r));
+        const g = cands.sort((a, b) => Math.abs(a - prevTop) - Math.abs(b - prevTop))[0] ?? under(fifth, r);
+        prevTop = g;
+        ps = [r, g];
+        break;
+      }
+      case 'rootless': {
+        const guide = [third, sev].filter((x): x is number => x !== undefined).map((x) => mod12(x));
+        const top = guide.map((pc) => {
+          let x = 48 + ((pc - 48) % 12 + 12) % 12;
+          if (x < 48) x += 12;
+          return x;
+        });
+        ps = top.length ? top.sort((a, b) => a - b) : [r];
+        break;
+      }
+      case 'quartal':
+        ps = [r, r + 5, r + 10].map((x) => (x >= 60 ? x - 12 : x)).sort((a, b) => a - b);
+        break;
+      default:
+        ps = [r];
+    }
+    ps = [...new Set(ps)].filter((p) => p < 60);
+    id++;
+    for (const p of ps) notes.push({ pitch: p, beat: r6(h.at), dur: r6(h.beats), hand: 'L', chordId: id, chordTone: true });
+    const req = [...new Set(ps.map(mod12))].sort((a, b) => a - b);
+    const tones = [...new Set(h.s.iv.map((x) => mod12(h.s.root + x)))];
+    sets.push({ chordId: id, required: req, allowed: [...new Set([...req, ...tones])].sort((a, b) => a - b) });
+  }
+  return { notes, sets };
+}
+
+// ───────────────────────────── generated material ─────────────────────────────
+
+const MAJ = [0, 2, 4, 5, 7, 9, 11];
+const MIN = [0, 2, 3, 5, 7, 8, 11];
+/** Scale pitches within lo–hi. */
+const scalePitches = (key: number, minor: boolean, lo: number, hi: number): number[] => {
+  const pcs = (minor ? MIN : MAJ).map((x) => mod12(key + x));
+  const out: number[] = [];
+  for (let p = lo; p <= hi; p++) if (pcs.includes(mod12(p))) out.push(p);
+  return out;
+};
+/** Rhythm cells of one bar (beats of the onsets, the last note's length): quarters, 8th pairs, a dotted figure. */
+const CELLS: [number[], number][] = [
+  [[0, 1, 2], 2],
+  [[0, 0.5, 1, 2], 2],
+  [[0, 1, 1.5, 2], 2],
+  [[0, 1.5, 2], 2],
+  [[0, 0.5, 1, 1.5, 2], 1],
+];
+/**
+ * A degree walk (calls, motifs, quick-study bars): steps and 3rds inside `range` semitones from a start near `center`,
+ * one rhythm cell a bar, ending on a chord tone of `endPcs` when given. Rules only (no composed tune).
+ */
+export function degreeWalk(key: number, minor: boolean, range: number, bars: number, meter: number, rand: () => number, center = 67, endPcs?: number[]): { beat: number; midi: number; dur: number }[] {
+  const lo = center - Math.floor(range / 2);
+  const ps = scalePitches(key, minor, lo, lo + range);
+  if (!ps.length) return [];
+  let i = Math.floor(rand() * ps.length);
+  const out: { beat: number; midi: number; dur: number }[] = [];
+  for (let b = 0; b < bars; b++) {
+    const [ons, last] = CELLS[Math.floor(rand() * CELLS.length)];
+    const fit = ons.filter((o) => o < meter - 0.25);
+    fit.forEach((o, k) => {
+      const nxt = k + 1 < fit.length ? fit[k + 1] : Math.min(meter, o + last);
+      out.push({ beat: r6(b * meter + o), midi: ps[i], dur: r6(Math.max(0.5, nxt - o)) });
+      const step = [1, 1, 1, 2, -1, -1, -1, -2][Math.floor(rand() * 8)];
+      i = Math.max(0, Math.min(ps.length - 1, i + step));
+    });
+  }
+  if (endPcs?.length && out.length) {
+    const lastN = out[out.length - 1];
+    const cands = ps.filter((p) => endPcs.includes(mod12(p)));
+    if (cands.length) lastN.midi = cands.reduce((a, b) => (Math.abs(b - lastN.midi) < Math.abs(a - lastN.midi) ? b : a), cands[0]);
+  }
+  return out;
+}
+
+// ───────────────────────────── the band ─────────────────────────────
+
+function bandOf(feel: StageFeel, drone: boolean): Pick<Drill, 'band' | 'drums'> {
+  if (drone) return { band: { style: 'hold' as BandStyle, bass: true } };
+  const m: Record<StageFeel, [BandStyle, string]> = { swing: ['swing', 'swing'], straight: ['pop', 'rock-8'], rock: ['rock', 'rock-8'], latin: ['bossa', 'bossa'], waltz: ['waltz', 'waltz'] };
+  const [style, groove] = m[feel];
+  return { band: { style, bass: true }, drums: { groove } };
+}
+
+// ───────────────────────────── the drill ─────────────────────────────
+
+const KEY_NAME = (key: number, minor: boolean) => (minor ? `${SHARPS[mod12(key)].replace('D♯', 'E♭').replace('A♯', 'B♭')}m` : (SHARP_HOMES.includes(mod12(key)) ? SHARPS : FLATS)[mod12(key)]);
+
+/** The rotation tier of a level: the default scale per chord through Level 3, then the menus open (Level 5: altered over V). */
+export const rotTierOf = (level: number): number => Math.max(0, Math.min(5, level - 3));
+
+/**
+ * The rotation's need order for one take (rotation.ts pickScale picks the never-played scale first): every function's
+ * open scales count as played except the take's turn, so the scale over each chord rotates take by take through the
+ * menu open at the tier (the learner's own per-scale stats can replace this once stored per learner).
+ */
+export function turnStats(tier: number, turn: number): ModeStats {
+  const out: ModeStats = {};
+  for (const fn of Object.keys(MENUS) as Fn[]) {
+    const open = MENUS[fn].filter((e) => tier >= e.min).map((e) => e.mode);
+    open.forEach((m, j) => {
+      if (j !== turn % open.length) out[modeKey(fn, m)] = { n: 1, cov: 0.5, last: String(j) };
+    });
+  }
+  return out;
+}
+
+/** Build one take of a stage (spec.option = the stage index, spec.salt = the take's fresh content). */
+export function genImprovStage(s: DrillSpec): Drill {
+  const i = (s.option ?? 0) % STAGES.length;
+  const st = STAGES[i];
+  const key = mod12(s.key);
+  const minor = st.mode === 'minor' || (st.mode === 'either' && !!s.minor);
+  const turn = turnOf(s.salt);
+  const feel = feelOf(st, turn);
+  const form = stageForm(st, key, minor, s.salt);
+  const meter = form.meter;
+  const home = minor ? key + 3 : key;
+  const chorusBeats = form.bars * meter;
+  const cards = cardsFor(st, turn);
+  const harris = cards.includes('harris');
+  // logical substitutions (given stages from Level 5, never on a Harris stage), then the scale per chord
+  const tier = rotTierOf(st.level);
+  let h: HarmonySpan[] = harmonyOf(form.spans, key);
+  if (st.given && !harris && st.level >= 5 && st.form.kind !== 'std') h = insertSubs(h, tier, key, meter);
+  const sounding = h.map((x) => ({ at: x.at, beats: x.beats, root: x.sub ? x.sub.root : x.root, iv: x.sub ? x.sub.iv : x.iv }));
+  const plan = assignScales(h, harris ? 0 : tier, meter, form.bars, st.choruses, turnStats(harris ? 0 : tier, turn), (turn % 997) + 1);
+  const blues = /blues/i.test(st.name.en) || st.code === '2a' || st.code === 'v2' || st.code === '3a' || st.code === '4d';
+  const bluesPcs = [0, 3, 5, 6, 7, 10].map((x) => mod12(key + x));
+  const scales = plan.map((p) => {
+    const root = p.span.sub ? p.span.sub.root : p.span.root;
+    const cts = chordPcs(p.span);
+    // a Harris stage: the chord's own tones plus the steps between them (no mode named); else the rotated scale
+    const mode: ModeId = p.mode;
+    const pcs = [...new Set([...cts, ...scalePcs(mode, root), ...(blues ? bluesPcs : [])])];
+    return { at: p.span.at, beats: p.span.beats, root, pcs, cts, sym: chordSym(root, p.span.sub ? p.span.sub.iv : p.span.iv, home), mode: harris ? '' : mode };
+  });
+  // the whole take: choruses × the form
+  const all: Span[] = [];
+  for (let c = 0; c < st.choruses; c++) for (const x of sounding) all.push({ ...x, at: r6(x.at + c * chorusBeats), sym: chordSym(x.root, x.iv, home) });
+  const beats = chorusBeats * st.choruses;
+  // the chart: one entry per bar (a sustained chord's name again in its next bars)
+  const chart: string[] = [];
+  for (let b = 0; b < beats / meter - 1e-6; b++) {
+    const inBar = all.filter((x) => x.at >= b * meter - 1e-6 && x.at < (b + 1) * meter - 1e-6).map((x) => x.sym);
+    chart.push(inBar.length ? inBar.join(' ') : all.filter((x) => x.at < b * meter).pop()?.sym ?? '%');
+  }
+  const spans = all.map((x) => ({ at: x.at, beats: x.beats, root: x.root, iv: x.iv }));
+  const rand = stream(`mat:${s.salt ?? ''}:${st.code}:${key}`);
+  const f = st.form;
+  // free-window forms (calls, motif, quick study, trading) grade every note in time, both hands: the left hand is written
+  // out exactly there (chord sets would accept a right-hand chord tone as the left hand's chord)
+  const freeForm = f.kind === 'calls' || f.kind === 'motif' || f.kind === 'quick' || f.kind === 'trade';
+  const lh0 = leftHand(st, all, meter);
+  const lhPart = freeForm ? { notes: lh0.notes.map(({ chordId: _c, ...n }) => n), sets: [] as typeof lh0.sets } : lh0;
+  const notes: ExpNote[] = [...lhPart.notes];
+  let windows: [number, number][] = [[0, beats]];
+  let listen: Drill['listen'] | undefined;
+  let calls: StageGoal['calls'];
+  let motif: StageGoal['motif'];
+  let show: Drill['show'] = 'none';
+  const ctsAt = (b: number) => scales.find((x) => b >= x.at - 1e-6 && b < x.at + x.beats - 1e-6)?.cts ?? [key];
+  if (f.kind === 'calls') {
+    // four 2-bar calls (the app plays them), each answered in the next 2 bars
+    calls = [];
+    const callNotes: NonNullable<Drill['listen']>['notes'] = [];
+    const callWins: [number, number][] = [];
+    windows = [];
+    for (let c = 0; c < f.n; c++) {
+      const at = c * 4 * meter;
+      const w = degreeWalk(key, minor, f.range, 1, meter, rand, 67, ctsAt(at + meter)).map((n) => ({ ...n, beat: r6(n.beat + at) }));
+      // the call's second bar: its last note held (a 2-bar call: one bar of notes, one held)
+      if (w.length) w[w.length - 1].dur = r6(at + 2 * meter - 0.5 - w[w.length - 1].beat);
+      for (const n of w) callNotes.push({ beat: n.beat, dur: n.dur, midi: [n.midi], inst: 'piano' });
+      callWins.push([at, at + 2 * meter]);
+      windows.push([at + 2 * meter, at + 4 * meter]);
+      calls.push({ notes: w.map((n) => ({ beat: n.beat, midi: n.midi })), answer: [at + 2 * meter, at + 4 * meter] });
+    }
+    listen = { notes: callNotes, windows: callWins, ask: { en: 'Answer each call', he: 'ענו לכל קריאה' } };
+  } else if (f.kind === 'motif') {
+    // the motif: 3–5 notes, steps and 3rds, a dotted rhythm (Trinity's motivic stimulus), played and shown first
+    const m0 = degreeWalk(key, minor, 7, f.motifBars, meter, rand, 67, ctsAt(0)).slice(0, f.motifBars === 2 ? 6 : 4);
+    motif = m0;
+    listen = { notes: m0.map((n) => ({ beat: n.beat, dur: n.dur, midi: [n.midi], inst: 'piano' as const })), windows: [[0, f.motifBars * meter]], ask: { en: 'Develop the motif', he: 'פתחו את המוטיב' } };
+    windows = [[f.motifBars * meter, beats]];
+  } else if (f.kind === 'quick') {
+    // the given bars, written (read at sight): one hand in range, both hands from 4q (a simple bass line); then the
+    // continuation in strict time without a pause
+    const givenBeats = f.given * meter;
+    const w = degreeWalk(key, minor, f.range, f.given, meter, rand, 67, ctsAt(givenBeats - meter));
+    for (const n of w) {
+      notes.push({ pitch: n.midi, beat: n.beat, dur: n.dur, hand: 'R' });
+      // 5q: RH two-note chords on the beats (a 3rd or 6th below, in the scale)
+      if (f.dyads && Math.abs(n.beat - Math.round(n.beat)) < 1e-6) {
+        const below = scalePitches(key, minor, n.midi - 9, n.midi - 3);
+        const d = below.find((p) => [3, 4, 8, 9].includes(n.midi - p));
+        if (d !== undefined) notes.push({ pitch: d, beat: n.beat, dur: n.dur, hand: 'R' });
+      }
+    }
+    windows = [[givenBeats, beats]];
+    show = 'staff';
+  } else if (f.kind === 'trade') {
+    // trading fours: the band's 4 bars, then yours
+    windows = [];
+    for (let b = 4 * meter; b < beats - 1e-6; b += 8 * meter) windows.push([b, Math.min(beats, b + 4 * meter)]);
+  }
+  // the play / rest pattern's rest bars are the learner's too (0a): windows stay whole, the pattern is the check
+  const free = freeForm;
+  const split = st.lh === 'none' || st.lh === 'bassline' ? (f.kind === 'quick' && f.hands === 'RL' ? 60 : undefined) : 60;
+  // targets for the target card at every change of chord
+  const want = cards.map((c) => TARGET_CARDS[c]).find(Boolean) ?? (cards.includes('target-ct') ? null : undefined);
+  const targets: StageGoal['targets'] = [];
+  if (want !== undefined) {
+    spans.forEach((x, k) => {
+      const prev = spans[k - 1];
+      if (prev && prev.root === x.root && prev.iv.join() === x.iv.join()) return;
+      if (!windows.some(([a, z]) => x.at >= a - 1e-6 && x.at < z - 1e-6)) return;
+      targets.push({ at: x.at, pcs: want ? targetPcs(x, want) : [...new Set(x.iv.slice(0, 4).map((v) => mod12(x.root + v)))] });
+    });
+  }
+  const stage: StageGoal = {
+    code: st.code,
+    level: st.level,
+    checks: st.checks,
+    feel,
+    minPerBar: st.minPerBar,
+    ...(split !== undefined ? { split } : {}),
+    windows,
+    scales: scales.map((x) => ({ ...x, at: r6(x.at), beats: r6(x.beats) })),
+    chorusBeats,
+    choruses: st.choruses,
+    ...(calls ? { calls } : {}),
+    ...(motif ? { motif } : {}),
+    ...(targets.length ? { targets } : {}),
+  };
+  const phrase = st.checks.includes('phrase') ? { phrase: { pass: st.level >= 8 ? (['varied'] as const).slice() : st.level >= 3 ? (['organized', 'varied'] as const).slice() : (['monotonous', 'organized', 'varied'] as const).slice() } } : {};
+  // a numeral progression never breaks at its dashes ("ii–V–" / "i" on a phone): word joiners around each en dash
+  const nb = (x: string) => x.replace(/–/g, '⁠–⁠');
+  const title: T2 = { en: `${nb(st.name.en)} · ${KEY_NAME(key, minor)}`, he: `${nb(st.name.he)} · ${KEY_NAME(key, minor)}` };
+  notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
+  return {
+    spec: { ...s, key, ...(minor && st.mode !== 'major' ? { minor: true } : {}) },
+    itemId: itemIdOf({ ...s, key }),
+    title,
+    notes,
+    beats,
+    meter,
+    keySig: SIG[mod12(home)],
+    goal: {
+      evenness: false,
+      hands: false,
+      ...(lhPart.sets.length ? { chordSets: lhPart.sets } : {}),
+      ...(free ? { free: { windows, scale: scales.map((x) => ({ from: x.at, to: x.at + x.beats, pcs: x.pcs })), minPerBar: st.minPerBar, model: [] } } : {}),
+      improv: { cards, spans },
+      ...(st.playRest ? { playRest: { play: st.playRest[0], rest: st.playRest[1] } } : {}),
+      ...phrase,
+      stage,
+    },
+    startBpm: s.tempo ?? st.tempo[0],
+    chart,
+    show,
+    ...(split !== undefined && !free ? { freeAbove: split } : {}),
+    ...(listen ? { listen } : {}),
+    ...bandOf(feel, st.code === '0a'),
+  };
+}
+
+// ───────────────────────────── the family ─────────────────────────────
+
+/** The spec template of a stage in a mode (an "either" stage has a major and a minor twin). */
+function specsOf(st: ImprovStage, i: number): SpecTemplate[] {
+  const base = { family: STAGE_FAMILY as FamilyId, kind: 'is-stage', hands: (st.lh === 'none' ? 'R' : 'RL') as 'R' | 'RL', option: i, tempo: st.tempo[0], ...(st.feel === 'swing' ? { swing: true } : {}) };
+  if (st.mode === 'major') return [base];
+  if (st.mode === 'minor') return [{ ...base, minor: true }];
+  return [base, { ...base, minor: true }];
+}
+
+/** The family: one step per stage (`k-istage-<n>`), all 12 keys, the stage's tempo band as the step's tempo. */
+export function improvStageFamily(): FamilyDef {
+  return {
+    id: STAGE_FAMILY as FamilyId,
+    title: { en: 'The improvisation ladder', he: 'סולם האלתור' },
+    style: 'both',
+    levels: STAGES.map((st, i): LevelDef => ({ id: stageStepId(i), level: i + 1, title: st.name, specs: specsOf(st, i), keys: ALL12, tempo: st.tempo })),
+  };
+}
+
+/**
+ * W5 (§5.4): a stage's lick cards count the learner's own pool only — the licks played at all or chosen (vocab.lickPool),
+ * by id; an empty pool counts none (never the whole library). Other drills are returned as they are.
+ */
+export function withLickPool(d: Drill, poolIds: readonly string[]): Drill {
+  if (d.spec.family !== STAGE_FAMILY || !d.goal.improv) return d;
+  if (!d.goal.improv.cards.some((c) => /lick/.test(c))) return d;
+  return { ...d, goal: { ...d.goal, improv: { ...d.goal.improv, licks: [...poolIds] } } };
+}
+
+/** Is this an unseen / fresh-content stage (its take draws new material from the salt)? */
+export const isFreshStage = (option: number | undefined): boolean => !STAGES[(option ?? 0) % STAGES.length]?.given;
+
+/**
+ * The take's scale line (the lead sheet's "which scale over which chord"): the first chorus's distinct chords with their
+ * scale, [G7, Mixolydian], [Cmaj7, Lydian]; empty on a Harris stage, below Level 5 (the default scale needs no naming).
+ */
+export function stageScaleLine(g: StageGoal, lang: 'en' | 'he'): { sym: string; name: string }[] {
+  if (g.level < 5) return [];
+  const seen = new Set<string>();
+  const out: { sym: string; name: string }[] = [];
+  for (const x of g.scales) {
+    if (x.at >= g.chorusBeats - 1e-6 || !x.mode) continue;
+    const k = `${x.sym}|${x.mode}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const name = scaleName(x.mode, lang);
+    if (name) out.push({ sym: x.sym, name });
+  }
+  return out.slice(0, 4);
+}
+
+/** The mode name of a scale (the lead sheet's scale line; empty on a Harris stage). */
+export const scaleName = (mode: string, lang: 'en' | 'he'): string => {
+  const n = (MODE_NAMES as Record<string, { en: string; he: string }>)[mode]?.[lang] ?? '';
+  // Hebrew: an alteration with its degree ("♮2", "♭9") is one left-to-right unit inside the right-to-left name
+  return lang === 'he' ? isoLatin(n).replace(/[♮♭♯]\d+/g, (m) => `⁦${m}⁩`) : n;
+};

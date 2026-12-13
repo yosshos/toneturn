@@ -1,0 +1,453 @@
+// What an improvisation take actually played against its stage's target (docs/SPEC-PRACTICE-BY-SUBAREA.md v2 §5.2,
+// chunk B5). Pure: the analyzer (analyze.ts) calls `measureStage` on every take of a stage and turns `stageFactors`
+// into the take's factors; the one-line "why" is the worst factor (diagnostic feedback, owner 2026-11-29 / 2026-12-11:
+// every non-pass names what was measured, the target and how to fix it).
+//
+// Measures (each on the improvised line: the right hand above the left hand's comp, inside the learner's windows):
+//   • strong beats: chord tones on beats 1 and 3 (1 in 3/4; 1 and 4 in 6/8 and 5/4 groupings: 1 and 3 of 5);
+//   • target hits: the note landed on at each change against the targets of the stage's target card (a guide tone,
+//     the 3rd, a chord tone) — the cards themselves stay the rule-card checks (analyze.improvChecks);
+//   • in scale: the share of the line's time in the scale shown over each chord (the lead sheet's rotating scale per
+//     chord, rotation.ts assignScales; a half step into the next note counts as inside, as freeStats does);
+//   • continuity: thin bars (fewer notes than the stage's minPerBar) and the longest silence inside the windows;
+//   • time feel: the tempo the line ran at against the click (rushing / dragging), its steadiness on the eighth grid,
+//     and the swing ratio against the stage's feel;
+//   • chorus variety (≥ 2 choruses), continuation gap (quick study, call and response), answer-the-call, motif
+//     recurrence, ends on a chord tone, novelty against reference lines.
+// The constants marked "guess" are §11 #17's: calibrated on recorded takes later (B5h), never pass-rule constants.
+
+import type { PlayedNote } from '../drills/types';
+import { isoLatin, tempoMark } from '../drills/isoLatin';
+
+const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
+const EPS = 1e-6;
+
+export type StageCheckId = 'playRest' | 'phrase' | 'endsCt' | 'contGap' | 'variety' | 'feel' | 'answerCall' | 'motif' | 'given' | 'strongCt';
+
+/** What the generator writes into drill.goal.stage. */
+export interface StageGoal {
+  code: string;
+  level: number;
+  checks: StageCheckId[];
+  /** The take's feel (a rotating stage: this take's). */
+  feel: 'swing' | 'straight' | 'rock' | 'latin' | 'waltz';
+  minPerBar: number;
+  /** The improvised line is the notes at or above this pitch (the LH comps below); absent = every note in the windows. */
+  split?: number;
+  /** Where the learner improvises (beats). */
+  windows: [number, number][];
+  /** The scale shown over each chord (the lead sheet; rotation.ts), with the chord's tones. */
+  scales: { at: number; beats: number; root: number; pcs: number[]; cts: number[]; sym: string; mode: string }[];
+  /** Beats per chorus and the number of choruses (chorus variety). */
+  chorusBeats: number;
+  choruses: number;
+  /** App calls (0b, 1c): the call's notes and the answer window that follows. */
+  calls?: { notes: { beat: number; midi: number }[]; answer: [number, number] }[];
+  /** The motif to develop (2c, 6d). */
+  motif?: { beat: number; midi: number; dur: number }[];
+  /** Targets per change for the target card (pitch classes), from the stage's cards. */
+  targets?: { at: number; pcs: number[] }[];
+  /** Reference lines for the novelty check (the model and recent clean takes, as MIDI sequences). */
+  refs?: number[][];
+}
+
+export interface StageMeasure {
+  /** Notes in the improvised line. */
+  notes: number;
+  /** Chord tones on the strong beats / strong-beat notes. */
+  strong: { ok: number; of: number };
+  /** Changes landed on a target / changes with a note (target cards only). */
+  targets: { hit: number; of: number } | null;
+  /** Share of the line's time inside the scale shown over each chord (0..1); worst chord by notes outside. */
+  inScale: number;
+  worstChord: string | null;
+  /** Bars below minPerBar; the longest silence inside the windows (beats). */
+  thinBars: number;
+  longestGap: number;
+  /** Tempo the line ran at ÷ the click (1 = with it); steadiness on the eighth grid (beat SD); null under 6 notes. */
+  tempoRatio: number | null;
+  steadiness: number | null;
+  /** Median swing ratio of on-beat / off-beat eighth pairs (null under 3 pairs). */
+  swing: number | null;
+  /** Share of chorus 2's 4-note interval patterns already in chorus 1 (null with one chorus or too few notes). */
+  repeatShare: number | null;
+  /** Worst beats from a window's start to its first note (quick study, calls). */
+  contGap: number | null;
+  /** Answers that answered the call / calls. */
+  answers: { ok: number; of: number } | null;
+  /** Times the motif's interval or rhythm cell came back. */
+  motifBack: number | null;
+  /** The line ends on a chord tone of the last chord. */
+  endsCt: boolean | null;
+  /** Highest share of the line's 4-note patterns found in one reference line (null without references). */
+  novelty: number | null;
+}
+
+/** §5.2 / §11 #17 constants (guesses; calibrated in B5h). */
+export const STAGE_LIMITS = {
+  inScale: 0.85,
+  strongCt: 0.5,
+  strongCtStrict: 0.8,
+  tempoRush: 0.04,
+  steadiness: 0.12,
+  swingLo: 1.3,
+  swingHi: 3.2,
+  straightHi: 1.25,
+  repeatShare: 0.6,
+  contGap: 1,
+  answerShare: 0.75,
+  echo: 0.7,
+  answerNotes: 3,
+  motifBack: 2,
+  novelty: 0.7,
+  /** The longest silence (bars) before it reads as a broken line (rest bars of the stage excepted). */
+  gapBars: 3,
+} as const;
+
+type N = { beat: number; raw: number; dur: number; midi: number };
+
+const inWin = (wins: [number, number][], b: number): boolean => wins.some(([a, z]) => b >= a - 0.25 && b < z - 0.25 + EPS);
+
+/** The improvised line in beats: raw (as played) and straight (swung 8ths straightened when the feel swings). */
+export function stageLine(g: StageGoal, bpm: number, played: readonly PlayedNote[]): N[] {
+  const beatMs = 60000 / bpm;
+  const swing = g.feel === 'swing';
+  const straight = (b: number) => {
+    if (!swing) return b;
+    const f = b - Math.floor(b);
+    return Math.floor(b) + (f <= 2 / 3 ? f * 0.75 : 0.5 + (f - 2 / 3) * 1.5);
+  };
+  return played
+    .filter((p) => g.split === undefined || p.pitch >= g.split)
+    .map((p) => {
+      const raw = p.on / beatMs;
+      const end = p.off !== null && p.off > p.on ? p.off / beatMs : raw + 0.45;
+      return { raw, beat: straight(raw), dur: Math.max(0.05, straight(end) - straight(raw)), midi: p.pitch };
+    })
+    .filter((n) => inWin(g.windows, n.beat))
+    .sort((a, b) => a.beat - b.beat || a.midi - b.midi);
+}
+
+const scaleAt = (g: StageGoal, b: number) => g.scales.find((s) => b >= s.at - EPS && b < s.at + s.beats - EPS) ?? null;
+/** The chord a note belongs to (an anticipation up to an eighth early belongs to the next chord when it fits it). */
+function chordOfNote(g: StageGoal, n: N) {
+  const here = scaleAt(g, n.beat);
+  const ahead = scaleAt(g, n.beat + 0.5);
+  if (ahead && ahead !== here && ahead.pcs.includes(mod12(n.midi)) && !(here?.pcs.includes(mod12(n.midi)) ?? false)) return ahead;
+  return here;
+}
+
+/** One line per onset (the top note of a chord): the line's shape. */
+function topLine(ns: N[]): N[] {
+  const out: N[] = [];
+  for (const n of ns) {
+    const last = out[out.length - 1];
+    if (last && Math.abs(last.beat - n.beat) < 0.08) {
+      if (n.midi > last.midi) out[out.length - 1] = n;
+    } else out.push(n);
+  }
+  return out;
+}
+
+const grams = (ms: number[]): string[] => {
+  const iv = ms.slice(1).map((m, i) => m - ms[i]);
+  const out: string[] = [];
+  for (let i = 0; i + 3 <= iv.length; i++) out.push(iv.slice(i, i + 3).join(','));
+  return out;
+};
+/** Share of a line's 4-note interval patterns that appear in another (0 when the line has none). */
+export function sharedShare(line: number[], ref: number[]): number {
+  const a = grams(line);
+  if (!a.length) return 0;
+  const b = new Set(grams(ref));
+  return a.filter((x) => b.has(x)).length / a.length;
+}
+
+/** The tempo ratio that puts the onsets best on the eighth grid (0.85–1.15), and the steadiness there. */
+function tempoFit(raws: number[]): { k: number; sd: number } | null {
+  if (raws.length < 6) return null;
+  const t0 = raws[0];
+  let best = { k: 1, cost: Infinity, sd: 0 };
+  for (let k = 0.85; k <= 1.15 + EPS; k += 0.0025) {
+    const devs = raws.map((r) => {
+      const x = (r - t0) * k * 2;
+      return (x - Math.round(x)) / 2;
+    });
+    const mean = devs.reduce((a, b) => a + b, 0) / devs.length;
+    const cost = devs.reduce((a, d) => a + (d - mean) ** 2, 0);
+    // ties keep the ratio nearest 1 (a line exactly on the click is never called rushed)
+    if (cost < best.cost - 1e-9 || (Math.abs(cost - best.cost) < 1e-9 && Math.abs(k - 1) < Math.abs(best.k - 1))) best = { k, cost, sd: Math.sqrt(cost / devs.length) };
+  }
+  return { k: best.k, sd: best.sd };
+}
+
+/** Measure one take of a stage. `played` = the take's notes (ms from beat 0). */
+export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedNote[], meter = 4): StageMeasure {
+  const ns = stageLine(g, bpm, played);
+  const line = topLine(ns);
+  // strong beats: 1 and 3 in 4/4; 1 in 3/4; 1 and 4 in 5/4 (3+2)
+  const strongIn = meter === 4 ? [0, 2] : meter === 5 ? [0, 3] : [0];
+  let sOk = 0, sOf = 0;
+  for (const n of line) {
+    const inBar = ((n.beat % meter) + meter) % meter;
+    if (!strongIn.some((x) => Math.abs(inBar - x) < 0.15 || Math.abs(inBar - meter - x) < 0.15)) continue;
+    const c = chordOfNote(g, n);
+    if (!c) continue;
+    sOf++;
+    if (c.cts.includes(mod12(n.midi))) sOk++;
+  }
+  // targets at each change
+  let targets: StageMeasure['targets'] = null;
+  if (g.targets?.length) {
+    let hit = 0, of = 0;
+    for (const t of g.targets) {
+      const near = line.filter((n) => Math.abs(n.beat - t.at) <= 0.25).sort((a, b) => Math.abs(a.beat - t.at) - Math.abs(b.beat - t.at))[0] ?? line.find((n) => n.beat < t.at && n.beat + n.dur > t.at + 0.1);
+      if (!near) continue;
+      of++;
+      if (t.pcs.includes(mod12(near.midi))) hit++;
+    }
+    targets = { hit, of };
+  }
+  // in scale (by time), a half step into the next note inside
+  let dur = 0, ok = 0;
+  const outBy = new Map<string, number>();
+  ns.forEach((n, k) => {
+    const c = chordOfNote(g, n);
+    const d = Math.min(n.dur, 2);
+    dur += d;
+    if (c && c.pcs.includes(mod12(n.midi))) return void (ok += d);
+    const nx = ns[k + 1];
+    if (nx && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1) {
+      const c2 = chordOfNote(g, nx);
+      if (c2 && c2.pcs.includes(mod12(nx.midi))) return void (ok += d);
+    }
+    if (c) outBy.set(c.sym, (outBy.get(c.sym) ?? 0) + 1);
+  });
+  const worstChord = [...outBy].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  // continuity
+  let thinBars = 0;
+  let longestGap = 0;
+  for (const [a, z] of g.windows) {
+    for (let b = a; b < z - EPS; b += meter) {
+      const cnt = ns.filter((n) => n.beat >= b - 0.25 && n.beat < b + meter - 0.25).length;
+      if (cnt < g.minPerBar) thinBars++;
+    }
+    const inside = line.filter((n) => n.beat >= a - 0.25 && n.beat < z);
+    let prevEnd = a;
+    for (const n of inside) {
+      longestGap = Math.max(longestGap, n.beat - prevEnd);
+      prevEnd = Math.max(prevEnd, n.beat + n.dur);
+    }
+    longestGap = Math.max(longestGap, z - prevEnd);
+  }
+  // time feel
+  const fit = tempoFit(line.map((n) => n.raw));
+  const pairs: number[] = [];
+  for (let i = 0; i + 1 < line.length; i++) {
+    const a = line[i], b = line[i + 1];
+    const fa = a.raw - Math.round(a.raw);
+    if (Math.abs(fa) > 0.12) continue;
+    const off = b.raw - Math.round(a.raw);
+    if (off < 0.35 || off > 0.85) continue;
+    const c = line[i + 2];
+    const next = c && c.raw - Math.round(a.raw) <= 1.12 && c.raw - Math.round(a.raw) >= 0.88 ? c.raw : null;
+    if (next === null) continue;
+    pairs.push((b.raw - a.raw) / Math.max(0.05, next - b.raw));
+  }
+  pairs.sort((a, b) => a - b);
+  const swing = pairs.length >= 3 ? pairs[Math.floor(pairs.length / 2)] : null;
+  // chorus variety
+  let repeatShare: number | null = null;
+  if (g.choruses >= 2) {
+    const ch = (c: number) => line.filter((n) => n.beat >= c * g.chorusBeats - 0.25 && n.beat < (c + 1) * g.chorusBeats - 0.25).map((n) => n.midi);
+    const shares: number[] = [];
+    for (let c = 1; c < g.choruses; c++) {
+      const cur = ch(c);
+      if (grams(cur).length >= 3) shares.push(Math.max(...Array.from({ length: c }, (_, p) => sharedShare(cur, ch(p)))));
+    }
+    if (shares.length) repeatShare = Math.max(...shares);
+  }
+  // continuation gap: from each window's start to its first note (only where the stage checks it)
+  let contGap: number | null = null;
+  if (g.checks.includes('contGap')) {
+    const wins = g.calls ? g.calls.map((c) => c.answer) : g.windows;
+    for (const [a] of wins) {
+      const first = line.find((n) => n.beat >= a - 0.25);
+      const gap = first ? Math.max(0, first.beat - a) : Infinity;
+      contGap = Math.max(contGap ?? 0, gap);
+    }
+  }
+  // answer the call: starts within a beat, ≥ 1 bar, ≥ 3 notes, not an echo
+  let answers: StageMeasure['answers'] = null;
+  if (g.calls?.length) {
+    let okA = 0;
+    for (const c of g.calls) {
+      const [a, z] = c.answer;
+      const ans = line.filter((n) => n.beat >= a - 0.25 && n.beat < z - 0.25);
+      if (ans.length < STAGE_LIMITS.answerNotes) continue;
+      if (ans[0].beat - a > STAGE_LIMITS.contGap + EPS) continue;
+      const span = ans[ans.length - 1].beat + ans[ans.length - 1].dur - ans[0].beat;
+      if (span < meter - 0.5) continue;
+      const callPcs = c.notes.map((n) => n.midi);
+      const same = ans.slice(0, callPcs.length).filter((n, i) => n.midi === callPcs[i]).length / Math.max(1, Math.min(callPcs.length, ans.length));
+      if (same >= STAGE_LIMITS.echo) continue;
+      okA++;
+    }
+    answers = { ok: okA, of: g.calls.length };
+  }
+  // motif recurrence: its interval cell (any transposition) or its rhythm cell, in the learner's bars
+  let motifBack: number | null = null;
+  if (g.motif && g.motif.length >= 3) {
+    const mIv = g.motif.slice(1, 3).map((n, i) => n.midi - g.motif![i].midi);
+    const mRh = g.motif.slice(1, 3).map((n, i) => Math.round((n.beat - g.motif![i].beat) * 4));
+    let back = 0;
+    for (let i = 0; i + 2 < line.length; i++) {
+      const iv = [line[i + 1].midi - line[i].midi, line[i + 2].midi - line[i + 1].midi];
+      const rh = [Math.round((line[i + 1].beat - line[i].beat) * 4), Math.round((line[i + 2].beat - line[i + 1].beat) * 4)];
+      const ivSame = iv[0] === mIv[0] && iv[1] === mIv[1];
+      const ivInv = iv[0] === -mIv[0] && iv[1] === -mIv[1];
+      const rhSame = rh[0] === mRh[0] && rh[1] === mRh[1];
+      if (ivSame || ivInv || rhSame) {
+        back++;
+        i += 2;
+      }
+    }
+    motifBack = back;
+  }
+  // ends on a chord tone of the chord under the last note
+  let endsCt: boolean | null = null;
+  if (g.checks.includes('endsCt') && line.length) {
+    const last = line[line.length - 1];
+    const c = chordOfNote(g, last);
+    endsCt = !!c && c.cts.includes(mod12(last.midi));
+  }
+  const novelty = g.refs?.length ? Math.max(...g.refs.map((r) => sharedShare(line.map((n) => n.midi), r))) : null;
+  return {
+    notes: ns.length,
+    strong: { ok: sOk, of: sOf },
+    targets,
+    inScale: dur ? ok / dur : 0,
+    worstChord,
+    thinBars,
+    longestGap,
+    tempoRatio: fit ? Math.round(fit.k * 1000) / 1000 : null,
+    steadiness: fit ? Math.round(fit.sd * 1000) / 1000 : null,
+    swing: swing === null ? null : Math.round(swing * 100) / 100,
+    repeatShare,
+    contGap: contGap === Infinity ? 99 : contGap,
+    answers,
+    motifBack,
+    endsCt,
+    novelty,
+  };
+}
+
+/** A take factor (analyze.ts Factor): severity ≥ 1 keeps the take from clean; `aim` = the target. */
+export interface StageFactor {
+  sev: number;
+  en: string;
+  he: string;
+  aim: { en: string; he: string };
+}
+
+const pct = (x: number) => Math.round(x * 100);
+const he = (s: string) => isoLatin(s);
+
+/** The take's factors from a stage's measures: each says what was played, the target and how to fix it. */
+export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageFactor[] {
+  const F: StageFactor[] = [];
+  const L = STAGE_LIMITS;
+  if (m.notes === 0) {
+    F.push({ sev: 3, en: 'No improvised notes heard: play your own line in your bars', he: 'לא נשמעו צלילים מאולתרים: נגנו קו משלכם בתיבות שלכם', aim: { en: 'a line in every bar', he: 'קו בכל תיבה' } });
+    return F;
+  }
+  if (m.notes >= 4 && m.inScale < L.inScale) {
+    const over = m.worstChord ? { en: ` (most over ${m.worstChord})`, he: ` (רובם מעל ${he(m.worstChord)})` } : { en: '', he: '' };
+    F.push({
+      sev: 1 + (L.inScale - m.inScale) / 0.15,
+      en: `In the scales: ${pct(m.inScale)}% of your line${over.en}, aim ${pct(L.inScale)}%. Stay in the scale shown over each chord`,
+      he: `בתוך הסולמות: ${pct(m.inScale)}% מהקו שלכם${over.he}, היעד ${pct(L.inScale)}%. הישארו בסולם שמעל כל אקורד`,
+      aim: { en: `${pct(L.inScale)}% inside`, he: `${pct(L.inScale)}% בפנים` },
+    });
+  }
+  const strict = g.checks.includes('strongCt');
+  if ((strict || g.level >= 3) && m.strong.of >= 4) {
+    const need = strict ? L.strongCtStrict : L.strongCt;
+    const share = m.strong.ok / m.strong.of;
+    if (share < need) {
+      const want = Math.ceil(need * m.strong.of);
+      F.push({
+        sev: 1 + (need - share) * 4,
+        en: `Strong beats: ${m.strong.ok} of ${m.strong.of} chord tones, aim ${want}. Land a chord tone on each strong beat`,
+        he: `פעמות חזקות: ${m.strong.ok} מתוך ${m.strong.of} צלילי אקורד, היעד ${want}. נחתו על צליל אקורד בכל פעמה חזקה`,
+        aim: { en: `${pct(need)}% chord tones`, he: `${pct(need)}% צלילי אקורד` },
+      });
+    }
+  }
+  if (m.thinBars > 0 && !g.checks.includes('playRest'))
+    F.push({
+      sev: 1 + m.thinBars * 0.5,
+      en: `Gaps: ${m.thinBars} bar${m.thinBars === 1 ? '' : 's'} under ${g.minPerBar} note${g.minPerBar === 1 ? '' : 's'}. Keep the line going in every bar`,
+      he: `חורים: ${m.thinBars} תיבות עם פחות מ־${g.minPerBar} צלילים. המשיכו את הקו בכל תיבה`,
+      aim: { en: `${g.minPerBar}+ notes a bar`, he: `${g.minPerBar}+ צלילים בתיבה` },
+    });
+  else if (m.longestGap >= L.gapBars * (g.scales.length ? 4 : 4) && !g.checks.includes('playRest'))
+    F.push({ sev: 1.1, en: `The line stopped for ${Math.round(m.longestGap)} beats. Keep it going`, he: `הקו נעצר ל־${Math.round(m.longestGap)} פעמות. המשיכו לנגן`, aim: { en: `under ${L.gapBars} bars of silence`, he: `פחות מ־${L.gapBars} תיבות שקט` } });
+  if (m.tempoRatio !== null && Math.abs(m.tempoRatio - 1) >= L.tempoRush) {
+    const ran = Math.round(bpm * m.tempoRatio);
+    const rush = m.tempoRatio > 1;
+    F.push({
+      sev: 1 + (Math.abs(m.tempoRatio - 1) - L.tempoRush) * 20,
+      en: `${rush ? 'Rushing' : 'Dragging'}: your line ran at ${tempoMark(ran, 'en')}, the click ${tempoMark(bpm, 'en')}. Lock to the click`,
+      he: `${rush ? 'ממהרים' : 'נגררים'}: הקו שלכם רץ ב־${tempoMark(ran, 'he')}, המטרונום ב־${tempoMark(bpm, 'he')}. היצמדו למטרונום`,
+      aim: { en: `${tempoMark(bpm, 'en')} ±${pct(L.tempoRush)}%`, he: `${tempoMark(bpm, 'he')} ±${pct(L.tempoRush)}%` },
+    });
+  } else if (m.steadiness !== null && m.steadiness > L.steadiness)
+    F.push({ sev: 1 + (m.steadiness - L.steadiness) * 8, en: `Uneven time: your eighths wander ${Math.round(m.steadiness * 60000 / bpm)} ms off the grid. Feel the click`, he: `זמן לא יציב: השמיניות סוטות ${Math.round(m.steadiness * 60000 / bpm)} מילישניות מהרשת. הרגישו את המטרונום`, aim: { en: `under ${Math.round(L.steadiness * 60000 / bpm)} ms`, he: `מתחת ל־${Math.round(L.steadiness * 60000 / bpm)} מילישניות` } });
+  if (g.checks.includes('feel') && m.swing !== null) {
+    const swingFeel = g.feel === 'swing';
+    if (swingFeel && m.swing < L.swingLo)
+      F.push({ sev: 1.3, en: `Straight eighths (${m.swing.toFixed(1)} : 1) in a swing feel. Swing them long–short`, he: `שמיניות ישרות (${m.swing.toFixed(1)} : 1) בפיל של סווינג. נגנו ארוך–קצר`, aim: { en: `${L.swingLo} : 1 or more`, he: `${L.swingLo} : 1 ומעלה` } });
+    if (!swingFeel && m.swing > L.straightHi)
+      F.push({ sev: 1.3, en: `Swung eighths (${m.swing.toFixed(1)} : 1) in a ${g.feel} feel. Play them even`, he: `שמיניות מסווינגות (${m.swing.toFixed(1)} : 1) בפיל ${g.feel === 'latin' ? 'לטיני' : g.feel === 'rock' ? 'רוק' : 'ישר'}. נגנו אותן שוות`, aim: { en: `under ${L.straightHi} : 1`, he: `מתחת ל־${L.straightHi} : 1` } });
+  }
+  if (g.checks.includes('variety') && m.repeatShare !== null && m.repeatShare >= L.repeatShare)
+    F.push({ sev: 1.2 + (m.repeatShare - L.repeatShare) * 3, en: `Chorus 2 repeats chorus 1 (${pct(m.repeatShare)}% the same shapes). Develop new ideas`, he: `הסבב השני חוזר על הראשון (${pct(m.repeatShare)}% אותן צורות). פתחו רעיונות חדשים`, aim: { en: `under ${pct(L.repeatShare)}%`, he: `מתחת ל־${pct(L.repeatShare)}%` } });
+  if (m.contGap !== null && m.contGap > L.contGap + EPS)
+    F.push({ sev: 1.2, en: m.contGap >= 99 ? 'A continuation was missing. Go on without a pause' : `A pause of ${Math.round(m.contGap * 10) / 10} beats before your bars. Go on without a pause`, he: m.contGap >= 99 ? 'חסר המשך. המשיכו בלי הפסקה' : `הפסקה של ${Math.round(m.contGap * 10) / 10} פעמות לפני התיבות שלכם. המשיכו בלי הפסקה`, aim: { en: 'within 1 beat', he: 'תוך פעמה אחת' } });
+  if (m.answers && m.answers.ok / Math.max(1, m.answers.of) < L.answerShare)
+    F.push({ sev: 1.3, en: `Answered ${m.answers.ok} of ${m.answers.of} calls. Answer each in time: a bar or more, 3+ notes, your own notes`, he: `עניתם ל־${m.answers.ok} מתוך ${m.answers.of} קריאות. ענו לכל אחת בזמן: תיבה או יותר, 3 צלילים ומעלה, צלילים שלכם`, aim: { en: `${Math.ceil(L.answerShare * m.answers.of)} of ${m.answers.of}`, he: `${Math.ceil(L.answerShare * m.answers.of)} מתוך ${m.answers.of}` } });
+  if (g.checks.includes('motif') && m.motifBack !== null && m.motifBack < L.motifBack)
+    F.push({ sev: 1.2, en: `The motif came back ${m.motifBack} time${m.motifBack === 1 ? '' : 's'}, aim ${L.motifBack}. Bring its shape or rhythm back, varied`, he: `המוטיב חזר ${m.motifBack} פעמים, היעד ${L.motifBack}. החזירו את הצורה או הקצב שלו, בווריאציה`, aim: { en: `${L.motifBack}+ times`, he: `${L.motifBack}+ פעמים` } });
+  if (m.endsCt === false)
+    F.push({ sev: 1.1, en: 'The line ended off the chord. End on a chord tone', he: 'הקו נגמר מחוץ לאקורד. סיימו על צליל אקורד', aim: { en: 'a chord tone last', he: 'צליל אקורד בסוף' } });
+  if (m.novelty !== null && m.novelty >= L.novelty)
+    F.push({ sev: 1.2, en: `${pct(m.novelty)}% the same as a line you played before. Improvise a new one`, he: `${pct(m.novelty)}% זהה לקו שניגנתם קודם. אלתרו קו חדש`, aim: { en: `under ${pct(L.novelty)}%`, he: `מתחת ל־${pct(L.novelty)}%` } });
+  return F;
+}
+
+/** The debrief's measure chips: what was played against each target (shown on every take, clean or not). */
+/**
+ * The debrief's chips. `cards`: the take's rule cards, already counted on their own line — a chip they repeat is left
+ * out (the targets under a target card, the in-scale share under "Inside the changes" / Harris's rules).
+ */
+export function stageChips(m: StageMeasure, g: StageGoal, bpm: number, cards: readonly string[] = []): { id: string; en: string; he: string; ok: boolean }[] {
+  const L = STAGE_LIMITS;
+  const out: { id: string; en: string; he: string; ok: boolean }[] = [];
+  if (m.strong.of) {
+    const need = g.checks.includes('strongCt') ? L.strongCtStrict : L.strongCt;
+    out.push({ id: 'strong', en: `Strong beats ${m.strong.ok}/${m.strong.of}`, he: `פעמות חזקות ${m.strong.ok}/${m.strong.of}`, ok: m.strong.ok / m.strong.of >= need || (g.level < 3 && !g.checks.includes('strongCt')) });
+  }
+  if (m.targets?.of && !cards.length) out.push({ id: 'targets', en: `Targets ${m.targets.hit}/${m.targets.of}`, he: `יעדים ${m.targets.hit}/${m.targets.of}`, ok: m.targets.hit / m.targets.of >= 0.8 });
+  if (!cards.some((c) => c === 'inside' || c === 'harris')) out.push({ id: 'scale', en: `In scale ${pct(m.inScale)}%`, he: `בסולם ${pct(m.inScale)}%`, ok: m.inScale >= L.inScale });
+  out.push({ id: 'line', en: m.thinBars ? `Gaps ${m.thinBars}` : 'Line unbroken', he: m.thinBars ? `חורים ${m.thinBars}` : 'קו רציף', ok: m.thinBars === 0 || g.checks.includes('playRest') });
+  if (m.tempoRatio !== null) {
+    const ran = Math.round(bpm * m.tempoRatio);
+    const ok = Math.abs(m.tempoRatio - 1) < L.tempoRush;
+    out.push({ id: 'time', en: ok ? `Time ${tempoMark(bpm, 'en')}` : `Time ${tempoMark(ran, 'en')} of ${tempoMark(bpm, 'en')}`, he: ok ? `זמן ${tempoMark(bpm, 'he')}` : `זמן ${tempoMark(ran, 'he')} מתוך ${tempoMark(bpm, 'he')}`, ok });
+  }
+  if (m.repeatShare !== null && g.checks.includes('variety')) out.push({ id: 'variety', en: `New ideas ${100 - pct(m.repeatShare)}%`, he: `רעיונות חדשים ${100 - pct(m.repeatShare)}%`, ok: m.repeatShare < L.repeatShare });
+  if (m.answers) out.push({ id: 'answers', en: `Answers ${m.answers.ok}/${m.answers.of}`, he: `תשובות ${m.answers.ok}/${m.answers.of}`, ok: m.answers.ok / Math.max(1, m.answers.of) >= L.answerShare });
+  if (m.motifBack !== null) out.push({ id: 'motif', en: `Motif back ×${m.motifBack}`, he: `המוטיב חזר ×${m.motifBack}`, ok: m.motifBack >= L.motifBack });
+  return out;
+}

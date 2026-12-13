@@ -9,6 +9,7 @@ import { axisRankStageA, type AxisExercise, type AxisPass } from '../src/engine/
 import { familySubs, firstLevelOf, gatingSubs, isPianoSub, STEP_SUB, SUB_AREA, SUB_AREAS, subOf, subsOfArea, type PianoSubId } from '../src/engine/subAreas';
 import { stepsOfSub } from '../src/engine/subAreaLevels';
 import { subCore, subLevel } from '../src/engine/progressView';
+import { STAGES } from '../src/engine/improv/stageLadder';
 
 const shown = shownFamilies({ emphasis: 'both', instrument: 'piano' }).flatMap((f) => f.levels.map((l) => ({ id: l.id, fam: f.id })));
 const fam = (ns: Record<string, number[]>): string[] => Object.entries(ns).flatMap(([f, xs]) => xs.map((n) => `${f}-${n}`));
@@ -38,7 +39,8 @@ describe('sub-area ids', () => {
 
 describe('STEP_SUB', () => {
   it('every shown piano step has exactly one sub-area, and every row is a shown step', () => {
-    expect(shown).toHaveLength(807);
+    // 807 drill steps + the improvisation stages (B5: SPEC §5.2, stages come on top of §6.2's drill steps)
+    expect(shown).toHaveLength(807 + STAGES.length);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());

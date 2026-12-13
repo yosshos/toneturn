@@ -34,6 +34,7 @@ import { stepCatalogue } from './path';
 import { VOICE_FAMILIES } from './voiceFamilies';
 import { voiceBasisTier, voiceTierOf, VOICE_TIER } from './voiceTier';
 import { EAR_TIER } from '../content/earTier';
+import { STAGES, stageStepId } from './improv/stageLadder';
 
 export type TierSource = 'spec:override' | 'spec:rung' | 'spec:table' | 'spec:voice' | 'spec:ear' | 'derived';
 export interface ContentTier {
@@ -61,6 +62,8 @@ const calib = (xs: [string, number, string][]): [string, Ov][] => xs.map(([id, t
 
 /** Spec-set tiers; a key `level:option` wins over `level`. */
 export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov>([
+  // SPEC-PRACTICE-BY-SUBAREA §5.3–§5.4 (B5): every improvisation stage at its ladder level (ABRSM Jazz / Trinity grade)
+  ...STAGES.map((st, i): [string, Ov] => [stageStepId(i), ov(st.level, 'SPEC-PRACTICE-BY-SUBAREA §5.3', `improvisation stage ${st.code}`)]),
   // SM §4.1 content anchors (each from an audited ladder placement)
   ...many(['k-cadlib-1', 'k-cadlib-2'], ov(3, 'SM §4.1 anchor', 'shells / guide tones over cadences (piano)')),
   ['k-cadlib-6', ov(4, 'SM §4.1 anchor', 'rootless voicings over ii–V–I')],

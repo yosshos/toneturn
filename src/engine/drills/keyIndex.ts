@@ -12,6 +12,7 @@ import { tpDec } from './tpairDrills';
 import { FACET_GROUPS, FAMILY_FACETS, keyFacet, type FacetGroup, type FacetRole } from './keyFacet';
 import { itemMastery, MIN_TAKES, STRONG_FROM, WEAK_BELOW, type KeyStatus } from '../analysis/keyMastery';
 import type { Lick } from '../licks';
+import { STAGES, STAGE_FAMILY, stageRunsIn, stageStepId } from '../improv/stageLadder';
 import { lickGroup, lickRungLevel } from './lickRungs';
 import { canOffer, offerSpecs, stamping, type OfferLearner } from '../offer/gate';
 import { closedIndexOf, hasEdgesInto, pickMatches } from '../offer/graph';
@@ -621,6 +622,13 @@ function phraseEarRungs(minor: boolean, ctOpt: (sp: Spec) => boolean, title: { e
   });
 }
 
+/**
+ * B5: the improvisation ladder's lines stages as key-session rungs. OFF until the key round's capacity work lands
+ * (another chunk): with them on, Improvisation · lines joins the key round's open sub-areas (stages.ts counts every open
+ * rung's sub-area), and at Level 1 / Level 3 a 30-minute session no longer visits all ten sub-areas within the round's
+ * 4–6 sessions (keySessionSubArea). The stages are fully playable from By topic meanwhile. Mutable for tests only.
+ */
+export const STAGE_KEY_RUNGS = { on: false };
 function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[] {
   const area = topRungs(inst).filter((r) => !r.mode && !r.credit && onRow(r, group)).map(asRung);
   if (inst !== 'piano') return area;
@@ -630,7 +638,12 @@ function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[]
   // the owner's approach licks (k-keylick, SPEC-KEY-SESSION §C): lick 1, 2, 3 into the scale degrees, 3rds, triads and
   // 7ths (each hand), then hands together — block C, outside the area ladders (memorised material)
   const licks = ([[1, 0], [2, 1], [3, 1], [4, 2], [5, 2], [6, 3], [7, 3], [8, 3], [9, 4], [10, 4], [11, 4], [12, 4], [13, 5], [14, 5], [15, 6]] as const).map(([n, min]): LadderRung => ({ fam: 'k-keylick', id: `k-keylick-${n}`, min, pick: minor ? isMinor : notMinor, block: 'C' }));
-  return [...area, ...licks];
+  // B5 (SPEC-PRACTICE-BY-SUBAREA §5): the improvisation ladder's lines stages in the key — block F, opened by the
+  // Improvisation · lines gate (pianoRungGate: the stage's content tier against the sub-area's window); the row picks the
+  // stage's mode (an "either" stage plays its minor twin in a minor row). The vocabulary "use it" stages stay in By topic
+  // (they need the learner's own lick pool, which the key rungs do not see).
+  const stages = STAGES.flatMap((st, i): LadderRung[] => (st.sub === 'lines' && stageRunsIn(st, minor) ? [{ fam: STAGE_FAMILY, id: stageStepId(i), min: st.level, pick: minor ? isMinor : notMinor, block: 'F' }] : []));
+  return STAGE_KEY_RUNGS.on ? [...area, ...licks, ...stages] : [...area, ...licks];
 }
 
 /**
@@ -823,6 +836,14 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     .filter((x): x is { i: number; rung: LadderRung; lvl: LevelDef } => !!x.lvl)
     // the warm-up's own rung stays (rank and coverage count it) but is marked so it is not played twice
     .map((x) => (warm && x.rung.fam === w.fam && x.rung.id === w.id && x.lvl.keys[0] === warm.keys[0] && JSON.stringify(x.lvl.specs) === warmSig ? { ...x, warm: true as const } : x));
+  // B5 (SPEC-PRACTICE-BY-SUBAREA §5.5): the improvisation ladder offers its frontier only — the first open stage not yet
+  // at its target in this key (a, b, c … then the next level's), else the last; the stages are one climb, not a rung each
+  // (each would owe its own week visits and crowd the other sub-areas out of the session)
+  const stageAt = built.map((b, k) => (b.rung.fam === STAGE_FAMILY ? k : -1)).filter((k) => k >= 0);
+  if (stageAt.length > 1) {
+    const front = stageAt.find((k) => rungNeed(built[k].lvl, opts.items ?? {}).s !== 2) ?? stageAt[stageAt.length - 1];
+    for (const k of [...stageAt].reverse()) if (k !== front) built.splice(k, 1);
+  }
   // block G, language in the key (SPEC-DAILY-WORKOUT §6, phase 4): every lick of the pool in this key, after the ladder (piano)
   if (inst === 'piano')
     // Q-OG-5 (owner 2026-12-01, PM §15.4 licks.today block G): library licks under the tier's ceiling (the interim

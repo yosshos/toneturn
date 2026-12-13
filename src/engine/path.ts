@@ -668,7 +668,9 @@ const KEYS_JAZZ_LATER: Record<string, number> = { 'k-sixdim': 9, 'k-bebop': 6, '
   // Barry Harris lines: every level is placed by KEYS_LEVEL_DIFF; this is only the fallback.
   'k-harrisline': 6,
   // Solo jazz piano (Siskind): every level is placed by KEYS_LEVEL_DIFF; these are only the fallbacks.
-  'k-lh': 1, 'k-tex': 4, 'k-comp': 8, 'k-impro': 1 };
+  'k-lh': 1, 'k-tex': 4, 'k-comp': 8, 'k-impro': 1,
+  // B5: the improvisation ladder's stages (placed by their content tier; this is only the fallback).
+  'k-istage': 1 };
 /**
  * PIANO_AUDIT I2: every piano family's level 1 sat at the same difficulty as scales L1 — octaves (advanced L1), Barry
  * Harris lines and rootless voicings came in the first unit. Now the basics lead (scales, five-finger, the pianist's
@@ -797,6 +799,8 @@ export const NON_MONOTONE_FAMILIES = [
   // 2026-12-08 content gaps: k-tpair-17/18 (voicing strand) sit at 1460 / 1650, below the line-jazz levels 13–16.
   'k-tpair',
   'harris', 'scales', 'k-mmhm', 'k-sharm', 'k-harrisline', 'b-harrisline', 'g-harrisline', 'k-reharm', 'k-tune', 'k-harm', 'b-tune', 'g-tune', 'k-lh', 'k-tex', 'k-comp', 'k-impro',
+  // B5: the improvisation ladder — lines L0–L8 then vocabulary's "use it" stages L2–L8 (one family, two ladders).
+  'k-istage',
   // AUDIT-6 (levelPlacement.ts): a level whose number came after harder ones moved to its grade; ids stay, so the number
   // can't follow (control-11 sight-reading, arpeggios-9, cadences-5/6, k-rhythm-2; the bass stylistic studies,
   // pentatonic one by one, the jazz waltz, the 3–7 shells; the drum rudiments, 7/8 and the unseen reading).

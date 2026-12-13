@@ -68,7 +68,7 @@ export const FAMILY_GLYPH: Record<string, GlyphKind> = {
   'k-modes': 'modesroot', 'k-mmhm': 'modesmm', 'k-switch': 'switch',
   // Solo jazz piano (Siskind): a bass note under a two-note shell; three mangos over two hands; a comping hit on the
   // "and"; phrases with rests between them.
-  'k-lh': 'lhshell', 'k-tex': 'mango', 'k-comp': 'compvoc', 'k-impro': 'phrasing',
+  'k-lh': 'lhshell', 'k-tex': 'mango', 'k-comp': 'compvoc', 'k-impro': 'phrasing', 'k-istage': 'istage',
   // AUDIT-6 Stage B: the first steps on guitar, bass and drums, graded sight-reading, riffs by grade.
   'g-first': 'gfirst', 'b-first': 'bfirst', 'd-first': 'dfirst', 'k-read': 'kread', 'g-riff': 'griff',
   // STAGE C (AUDIT-6): the advanced endings — guitar above grade 8, drums past 1400, the voice's top ladder.

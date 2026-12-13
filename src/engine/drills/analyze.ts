@@ -22,6 +22,7 @@ import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
+import { measureStage, stageFactors } from '../improv/stageMeasure';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 /** Borrowing feedback: the voices of a 4-note chord, top to bottom. */
@@ -436,7 +437,7 @@ export function improvChecks(drill: Drill, bpm: number, played0: PlayedNote[]): 
   const g = drill.goal.improv;
   if (!g) return [];
   const notes = improvNotes(drill, bpm, played0);
-  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { ...(g.licks?.length ? { lickIds: g.licks } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
+  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { ...(g.licks ? { lickIds: g.licks } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
   const out: NonNullable<TakeMetrics['improv']> = [];
   for (const card of g.cards) {
     const c = ruleCheck(card, ctx);
@@ -1273,7 +1274,8 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   }
   // PIANO_JAZZ: the free bars of a trade — inside the changes, and really played.
   const fs = freeStats(drill, bpm, played);
-  if (fs) {
+  // B5: an improvisation stage measures its own free bars (stageMeasure: in scale, gaps), so the trade's basics stay out
+  if (fs && !goal.stage) {
     if (fs.thinBars > 0)
       F.push({
         sev: 1 + fs.thinBars,
@@ -1303,6 +1305,9 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       aim: { en: `${Math.round(need * 100)}% kept`, he: `${Math.round(need * 100)}% נשמרים` },
     });
   }
+  // SPEC-PRACTICE-BY-SUBAREA §5.2 (B5): an improvisation stage's measures — what was played against the target
+  const stageM = goal.stage ? measureStage(goal.stage, bpm, played0, drill.meter || 4) : null;
+  if (stageM && goal.stage) for (const f of stageFactors(stageM, goal.stage, bpm)) F.push(f);
   // AUDIT-DEPTH-3 C8 (the whole tune): name the section whose written notes slipped (intro, head, head out, ending).
   const sections = goal.sections?.map((sec) => {
     const idx = exp.map((_, i) => i).filter((i) => exp[i].land === undefined && exp[i].beat >= sec.from - 1e-6 && exp[i].beat < sec.to - 1e-6);
@@ -1597,6 +1602,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(unmeasured.length ? { unmeasured } : {}),
     ...(sections ? { sections } : {}),
     ...(drill.goal.improv ? { improv } : {}),
+    ...(stageM ? { stage: stageM } : {}),
     // SPEC-LICKS-IN-IMPROV §3: the improvised line, for the lick search at the take boundary (not kept)
     ...(drill.goal.improv ? { improvLine: improvLineOf(drill, bpm, played0) } : {}),
     ...(drill.goal.improv ? (() => { const l = improvLandings(drill, bpm, played0); return l.length ? { landings: l } : {}; })() : {}),

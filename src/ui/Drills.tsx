@@ -17,6 +17,8 @@ import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { consumeFreshCall, freshSaltFor, isFreshCall, newSalt, withFreshCall } from '../storage/freshCall';
+import { stageScaleLine, withLickPool } from '../engine/improv/stageGen';
+import { stageChips } from '../engine/improv/stageMeasure';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
 import { labelAllowed, orderQuestions, poolable, rubatoOnlyDone, stampLate } from './diagPolicy';
 import { ASKS_PER_SESSION, clickBpmOf, diagnose, withDiag, type DiagResult, type DiagSite } from '../engine/diagnose';
@@ -943,6 +945,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           }}
         >
         <DrillRun
+          lickIds={lickPool(items, settings.lickBook).map((l) => l.id)}
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
@@ -1980,7 +1983,7 @@ function CoachClock({ startedAt, minutes, takes, clean, lang }: { startedAt: num
   );
 }
 
-function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo }: { /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
+function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, lickIds }: { /** B5 W5: the learner's lick pool (ids) for the improvisation stages' lick cards. */ lickIds?: readonly string[]; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
    *  axis for the take's exercise / key (the session left is kept where it stopped). */ jump?: DrillJump; /** The session
    *  this one was jumped to from: the "Back to …" chip resumes it exactly. */ backTo?: { label: { en: string; he: string }; go: () => void }; /** SPEC-FINGERING (0.182): Settings → Fingering coach → Suggest fingering work (the in-run stop and train run). */ fgOffer?: boolean; /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: the store's diagnosis writes. */ onDiag?: (op: DiagOp) => void; /** A teacher's assignment note (owner 2026-11-27: the homework's instructions were nowhere in the session). */ teacherNote?: string; /** Owner 2026-11-25 (storage/coachRun.ts): the run's place kept for the day — the coach's state after every take, a list's item; opening it again the same day continues it. */ resumeKey?: string; queueKey?: string; /** The run's ladder built afresh (a run reopened after a reload holds the saved one): Start over, or a save that can no longer be played. */ freshCoach?: () => FamilyDef | null; /** Inside the daily session: the coach's natural end goes back to the session by itself (no tap; the between-blocks card follows). */ autoEnd?: boolean; /** BUILD-PLAN phase 6: presentation by mastery (channelPlan.ts) — the strong channel, this week's mix, the day. */ chan?: RunChan; /** The coach moved to a step (today's plan keeps it: resume at the cell). */ onCoachStep?: (step: number) => void; /** An item changed without a take (the plateau's ceiling). */ onItem?: (st: ItemState) => void; /** The order of keys in a topic session (owner 2026-11-21: chromatic, or the circle of fifths up / down). */ onKeyOrder?: (o: KeyOrder) => void; /** SPEC-COACH-2 §3: where the player stands (self-report, level test) — the coach's start. */ coachBg?: CoachBackground; /** The practice coach (coach.ts): one family as a continuous, climbing, hands-free session; `queue` is unused. */ coach?: FamilyDef; /** The coach reports the item being played (the screen's title). */ onTitle?: (t: string) => void; /** "I use a different fingering": the player's own numbers per item, and the change. */ own?: OwnFingerings; onOwn?: (o: OwnFingerings) => void; /** B7: the velocity range widened from a real MIDI take. */ onCalRefine?: (c: DrillCalibration) => void; atTarget?: boolean; onIndex?: (i: number) => void; lang: Lang; ds: DrillSettings; cal: DrillCalibration; queue: Drill[]; start: number; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; onEnd: (takes: number, clean: number) => void; headphones?: boolean; onHeadphones?: (h: boolean) => void; kit?: Settings['drumKit'] }) {
   const [beat, setBeat] = useState(-1);
@@ -2117,6 +2120,15 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // AUDIT-BY-EAR G1 (no memorisable items): a by-ear item's call is generated afresh for every take — salted when the
   // take is put on the screen (frozen with it, like the draw above: the result, replay and "Why?" show the call just
   // heard). The salt is kept on the device until the take ends, so a reload inside the take replays the same call.
+  // B5 W5: an improvisation stage's lick cards count the learner's own pool (frozen per drill: the result and replay agree)
+  const poolFreeze = useRef<{ base: Drill; d: Drill } | null>(null);
+  const withPool = (base: Drill): Drill => {
+    if (!base || base.spec.family !== 'k-istage') return base;
+    if (poolFreeze.current?.base === base) return poolFreeze.current.d;
+    const d = withLickPool(base, lickIds ?? []);
+    poolFreeze.current = { base, d };
+    return d;
+  };
   const freshRun = useRef(Date.now().toString(36));
   const freshFreeze = useRef<{ k: string; base: Drill; d: Drill } | null>(null);
   const withFresh = (base: Drill): Drill => {
@@ -2130,7 +2142,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     freshFreeze.current = { k, base, d };
     return d;
   };
-  const drill = coach ? withLens(withFresh(withDraw(cTake!.drill)), cLens, true) : (edited[i] ?? withFresh(withDraw(queue[i])));
+  const drill = withPool(coach ? withLens(withFresh(withDraw(cTake!.drill)), cLens, true) : (edited[i] ?? withFresh(withDraw(queue[i]))));
   // L-142 (AUDIT-THEORY-HELP): the concept's "About" on the coach's result screen too (the take screen has its own) — on a
   // wide screen the result stays up while Toni speaks, and the help was missing there. Opening it pauses the run.
   const resHelp = useTheoryHelp(useMemo(() => (coach && drill ? theoryForDrill(drill) : null), [coach, drill?.itemId]), lang, () => {
@@ -3820,6 +3832,21 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           ))}
         </ul>
       ) : null}
+      {/* B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take — the rotation's choice, named; never on a
+          Barry Harris stage (no mode names). One line, the first chorus's distinct chords. */}
+      {(() => {
+        const line = drill.goal.stage ? stageScaleLine(drill.goal.stage, lang) : [];
+        return line.length ? (
+          <p className="stage-scales" data-stage-scales={line.length}>
+            {line.map((x, k) => (
+              <span key={x.sym + x.name}>
+                {k > 0 ? ' · ' : ''}
+                <bdi dir="ltr">{x.sym}</bdi> {x.name}
+              </span>
+            ))}
+          </p>
+        ) : null;
+      })()}
       {std && <ListenOriginal id={std.ref.id} lang={lang} practiceKey={std.key} compact />}
       {/* BASS_NICHE_PLAN J4: a drill with a form shows its road map (sections, the bar being played, a cue a bar ahead). */}
       {drill.form && <RoadMapStrip drill={drill} beat={res ? -1 : beat} bpm={bpm} lang={lang} />}
@@ -3931,6 +3958,18 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
                 </p>
               );
             })()}
+          {/* B5 (SPEC-PRACTICE-BY-SUBAREA §5.2): an improvisation stage's measures, one compact line of chips — what was
+              played against the target (the worst one is the result's own "why" line above). */}
+          {res.m.stage && drill.goal.stage && (
+            <p className="drill-rh stage-chips" data-stage-chips={drill.goal.stage.code}>
+              {stageChips(res.m.stage, drill.goal.stage, res.m.bpm || bpm, drill.goal.improv?.cards ?? []).map((c, k) => (
+                <span key={c.id} className={c.ok ? 'ok' : 'miss'} data-stage-chip={c.id} data-chip-ok={c.ok ? '1' : '0'}>
+                  {k > 0 ? ' · ' : ''}
+                  {c[lang]}
+                </span>
+              ))}
+            </p>
+          )}
           {/* Siskind / MTNA rubric (phraseOrg.ts): phrasing and note choice of an improvised take, one line; the tip only at the two unacceptable ends. */}
           {res.m.phraseOrg && (
             <p className="drill-rh" data-phrase-band={res.m.phraseOrg.band} data-note-band={res.m.phraseOrg.noteBand ?? undefined}>

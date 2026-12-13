@@ -19,6 +19,7 @@
 
 import type { StyleFocus } from './styleFocus';
 import type { StyleId } from './styles';
+import { stageNumsOf } from './improv/stageLadder';
 
 /** The ten piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName). */
 export type PianoAreaId = 'technique' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
@@ -141,6 +142,8 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-tex', { melodychords: [...range(1, 10), 12, 13, 14, 15, 16, 17, 19, 20] }],
   ['k-comp', { comping: [1, 2, 6, 7, 8] }],
   ['k-impro', { lines: range(1, 7) }],
+  // B5 (SPEC-PRACTICE-BY-SUBAREA §5.2): the improvisation stages, on top of the 807 drill steps (§6.2 counts drill steps)
+  ['k-istage', { lines: stageNumsOf('lines'), vocabulary: stageNumsOf('vocabulary') }],
   ['k-read', { reading: range(1, 15) }],
   ['k-pop', { comping: range(1, 6) }],
   ['k-brazil', { comping: range(1, 14) }],

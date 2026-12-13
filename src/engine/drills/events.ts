@@ -58,6 +58,8 @@ function secondTag(drill: Drill): Tags[number] | null {
   // Solo jazz piano (Siskind, soloPianoDrills.ts): the improvisation habits rate improvising, the comping vocabulary the
   // backbeat time, the left hand and the textures voicings (shared hands and four voices: voice leading).
   if (f === 'k-impro') return { skill: 'improv', sub: 'improv/play', w: 0.4 };
+  // B5: the improvisation ladder — lines stages rate improvising, the "use it" stages the vocabulary
+  if (f === 'k-istage') return { skill: 'improv', sub: drill.goal.stage?.code.startsWith('v') ? 'improv/vocab' : 'improv/play', w: 0.4 };
   if (f === 'k-comp') return { skill: 'timing', sub: 'timing/backbeat', w: 0.3 };
   if (f === 'k-lh') return { skill: 'chords', sub: 'chords/voicing', w: 0.3 };
   if (f === 'k-tex') return /^tx-(shared|4v|inner)/.test(drill.spec.kind) ? { skill: 'theory', sub: 'theory/voice-leading', w: 0.3 } : { skill: 'chords', sub: 'chords/voicing', w: 0.3 };

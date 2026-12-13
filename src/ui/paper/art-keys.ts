@@ -657,6 +657,18 @@ export const ART_KEYS: Record<string, Art> = {
     R(3, 40, 42, 5, 2.5, 'light'),
     det(R(6.4, 41, 2, 3, 0.8, 'ink'), R(18.4, 41, 2, 3, 0.8, 'ink'), R(30.4, 41, 2, 3, 0.8, 'ink'), R(42, 41, 2, 3, 0.8, 'ink')),
   ),
+  /** The improvisation ladder (B5): a line climbing a staircase of stages. */
+  istage: art(
+    'purple',
+    'teal',
+    R(3, 34, 12, 10, 1.5, 'light'),
+    R(15, 26, 12, 18, 1.5, 'light'),
+    R(27, 18, 12, 26, 1.5, 'light'),
+    P('M5 28 Q12 16 19 20 T33 10 T44 4', 'accentline', 2.4),
+    H(19, 20, 3.4, 'body'),
+    H(33, 10, 3.4, 'body'),
+    H(43, 5, 3.4, 'accent'),
+  ),
   /** Graded sight-reading at the piano: notes on a staff with a reading arrow. */
   kread: art(
     'purple',

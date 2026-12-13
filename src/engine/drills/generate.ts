@@ -42,6 +42,7 @@ import { colourPcs, keyName as progKeyName, voiceChords } from '../progGrid';
 // AUDIT-DEPTH-3 #2–#4, C1/C3/C4: heads — harmonise a melody, comp a head, reharmonise it (headDrills.ts).
 import { genHeadPiano, pianoHarmFamily, pianoTuneFamily } from './headDrills';
 import { genKeysSolo, keysSoloFamily } from './soloDrills'; // AUDIT-DEPTH-3 C5–C7
+import { genImprovStage, improvStageFamily } from '../improv/stageGen'; // SPEC-PRACTICE-BY-SUBAREA §5 (B5): the improvisation ladder
 import { spansOfChart } from '../ruleCards';
 import { genKeysCtx, keysCtxFamily } from './ctxDrills'; // AUDIT-DEPTH-3 #5, #6
 import { genKeysGig, keysGigFamily, keysTuneLeadSpans } from './gigDrills'; // AUDIT-DEPTH-3 #11, #12, C8
@@ -6442,6 +6443,7 @@ function generateRaw(spec: DrillSpec): Drill {
   if (s.family === 'k-phrase') return genKeysPhrase(s);
   if (s.family === 'k-harm' || s.family === 'k-tune') return genHeadPiano(s);
   if (s.family === 'k-solo') return genKeysSolo(s);
+  if (s.family === 'k-istage') return genImprovStage(s);
   if (s.family === 'k-ctx') return genKeysCtx(s);
   if (s.family === 'k-gig') return genKeysGig(s);
   if (s.family === 'k-harrisline') return genHarrisLine(s);
@@ -7762,6 +7764,8 @@ export function buildCatalog(): FamilyDef[] {
     soloTexFamily(),
     compVocabFamily(),
     improHabitsFamily(),
+    // SPEC-PRACTICE-BY-SUBAREA §5 (B5): the improvisation ladder — Improvisation · lines L0–L8 and vocabulary's "use it" stages.
+    improvStageFamily(),
     // AUDIT-6 Stage B: graded sight-reading, ~800–1400 (keysFirst.ts).
     keysReadFamily(),
     // AUDIT-7 #10, #11: pop accompaniment (k-pop), pedal levels 2–4 (k-pedal), graded public-domain pieces (k-classic).

@@ -28,7 +28,7 @@ export const COURSE_SECTIONS: Record<CourseId, CourseSection[] | null> = {
     S('time', 'Time', 'זמן', 'Steady time in every take, subdivision, meters, polyrhythm', 'זמן יציב בכל נגינה, חלוקה, משקלים, פוליריתמיקה', ['k-rhythm', 'k-odd'], true),
     S('harmony', 'Harmony', 'הרמוניה', 'Chords, voicings, voice leading, cadences', 'אקורדים, ווייסינגים, הובלת קולות, קדנצות', ['cadences', 'voicings', 'k-vl', 'k-theory', 'k-keys', 'k-sharm', 'k-harm', 'k-sixdim', 'k-reharm', 'k-ctone', 'k-mediant', 'k-cadlib', 'k-dimcol']),
     S('comping', 'Comping', 'ליווי', 'Playing a song: accompaniment, textures, with a band', 'לנגן שיר: ליווי, מרקמים, עם להקה', ['accomp', 'k-pop', 'k-tune', 'k-comp', 'k-organ', 'k-lh', 'k-tex', 'k-gig', 'k-brazil', 'k-montuno', 'k-gospel', 'k-souljazz', 'k-nola']),
-    S('improv', 'Improvisation', 'אלתור', 'Lines, vocabulary, solos', 'קווים, אוצר מילים, סולו', ['harris', 'jazz', 'k-bebop', 'k-vocab', 'k-harrisline', 'k-hlfast', 'k-ctx', 'k-solo', 'k-impro', 'k-tpair']),
+    S('improv', 'Improvisation', 'אלתור', 'Lines, vocabulary, solos', 'קווים, אוצר מילים, סולו', ['harris', 'jazz', 'k-bebop', 'k-vocab', 'k-harrisline', 'k-hlfast', 'k-ctx', 'k-solo', 'k-impro', 'k-istage', 'k-tpair']),
     S('byear', 'By ear', 'משמיעה', 'Hear it and play it: melodies, bass lines, progressions', 'שומעים ומנגנים: מנגינות, קווי בס, מהלכים', ['k-ear', 'k-phrase']),
     S('reading', 'Reading', 'קריאה', 'Playing at sight', 'לנגן מתווים שלא ראיתם', ['k-read']),
   ],

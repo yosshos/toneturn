@@ -152,6 +152,9 @@ describe('drills: generate', () => {
         for (const tpl of lvl.specs)
           for (const key of Array.isArray(lvl.keys) ? lvl.keys : keysInOrder('fifths-up', lvl.keys === 'minor')) {
           const d = generate({ ...tpl, key } as DrillSpec);
+          // B5: an improvisation stage writes no right hand (the line is the player's): tests/improvStages.test.ts
+          // plays a line that keeps each stage instead
+          if (d.goal.stage) continue;
           let vel: ((n: ExpNote, i: number) => number) | undefined;
           if (d.goal.dynamics === 'cresc' || d.goal.dynamics === 'dim-cresc') {
             // a perfect shape: 45 velocity units out to the turning beat and back, by the beat (both hands alike)

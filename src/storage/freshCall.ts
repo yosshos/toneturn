@@ -12,8 +12,9 @@ export const FRESH_TTL_MS = 2 * 60 * 60 * 1000;
 /** At most this many pending calls are kept (the oldest go first). */
 const MAX_PENDING = 40;
 
-/** The by-ear families whose generator takes the salt (generate.ts genKeysEar / genKeysProgEar, phraseDrills.ts phraseOf). */
-export const FRESH_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase']);
+/** The families whose generator takes the salt (generate.ts genKeysEar / genKeysProgEar, phraseDrills.ts phraseOf; B5:
+ *  improv/stageGen.ts — unseen charts, calls, motifs and quick-study bars, the chart / card / feel / scale rotation). */
+export const FRESH_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase', 'k-istage']);
 /** Is this a by-ear item served with a fresh call per take? (Hear-and-continue items replay known material: not salted.) */
 export const isFreshCall = (s: Pick<DrillSpec, 'family' | 'ear'>): boolean => FRESH_FAMILIES.has(String(s.family)) && !s.ear;
 

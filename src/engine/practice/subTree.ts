@@ -138,7 +138,7 @@ export function buildTree(src: TreeSource, shown: readonly FamilyDef[]): Tree {
 // ------------------------------------------------------------------------------------------------ piano
 
 /** SPEC §2.3 (owner Q2): the licks library and My phrases sit in Improvisation · vocabulary, the Over-a-band studio in
- *  lines. "Improvisation stages" (the §5 ladder) joins lines when its engine exists (B5); nothing stands in for it. */
+ *  lines. "Improvisation stages" (the §5 ladder, B5) is an ordinary row of lines: the k-istage steps, by level. */
 const PIANO_EXTRA: Partial<Record<PianoSubId, TreeExtra[]>> = { vocabulary: ['licks', 'phrases'], lines: ['studio'] };
 
 export const PIANO_TREE: TreeSource = {
