@@ -485,6 +485,7 @@ export function genImprovStage(s: DrillSpec): Drill {
     checks: st.checks,
     feel,
     minPerBar: st.minPerBar,
+    ...(cards.includes('rest-bar') ? { restBars: true as const } : {}),
     ...(split !== undefined ? { split } : {}),
     windows,
     scales: scales.map((x) => ({ ...x, at: r6(x.at), beats: r6(x.beats) })),
