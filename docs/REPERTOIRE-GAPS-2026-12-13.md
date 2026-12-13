@@ -346,7 +346,57 @@ Route tried: scan, then Audiveris 5.11 (the owner's install, batch mode), then M
 
 **Added: 0 of 46.** Library, pieceFacts, techSpans and the §6 matrices are unchanged. Skipped: all 46, the four above with the reason in the table, the other 42 for no scan obtained.
 
+## 5c. Source check and PDMX import 2026-12-13 (second round)
+
+Task: for each of the 46 approved rows, look for another machine-readable source whose licence allows our use (CC0, PD or CC BY). Nothing from a blocked site (IMSLP downloads) was fetched.
+
+**Sources checked, and the result**
+
+| Source | Licence as stated | Result |
+|---|---|---|
+| OpenScore (GitHub org: `Lieder`, `StringQuartets`; musescore.com/openscore) | CC0 (Lieder repo) | Songs and string quartets only: no row. No OpenScore solo-piano corpus exists in the org. |
+| KernScores / Humdrum (craigsapp: haydn-piano-sonatas, mozart-piano-sonatas, scarlatti-keyboard-sonatas, joplin; each `LICENSE.txt`) | CC BY-NC-SA 4.0 | **Rejected: NC and SA.** (Beethoven sonatas, Hummel, Chopin preludes: no row.) |
+| DCML corpora (grieg_lyric_pieces, scarlatti_sonatas, mozart_piano_sonatas, debussy_preludes, debussy_other_piano_pieces, romantic_piano_corpus; README / LICENSE) | CC BY-NC-SA 4.0 | **Rejected: NC and SA.** |
+| music21 corpus (directory list: bach, beethoven, chopin, haydn, joplin, mozart, schumann_clara, schumann_robert, schubert …) | per file | No row of the 46 is in it (no piano work of the list). |
+| ELVIS / CCARH / MuseData; "Classical Archives"-style MIDI sites | not read this pass | Not used (CCARH and MIDI-site terms are non-commercial or unclear; not opened). |
+| **PDMX** (Zenodo 15571083, v9, 2025-06-01: 254,077 public-domain / CC0 MusicXML scores from MuseScore.com; dataset CC BY 4.0; each record carries the uploader's licence and a `license_conflict` flag) | per file: `cc-zero` or `publicdomain`, shown in `PDMX.csv` and in the MuseScore metadata | **The one usable source.** Rows with `license_conflict = True` were skipped (the uploader's internal licence differs from the public one). |
+
+PDMX was downloaded as three single files, one at a time, into `.claude/downloads/pdmx-2026-12-13/` (PDMX.csv 225 MB, metadata.tar.gz 159 MB, mxl.tar.gz 1.9 GB); only the chosen scores were read out of the archive (`scripts/pdmx/extract.py`); nothing was executed.
+
+**Checks.** Licence stated per file and no conflict flag; opens (`scripts/omr/mxl.py` reader); bar-sum check for a MuseScore export (`scripts/pdmx/analyse.py`: every staff covered, no voice past its bar, a short bar allowed only at the start, the end, or beside its other half); identity (title, catalogue, key, time signature, bar count agree with the work); publication year 1929 or earlier supported by a source; the library import (`scripts/mutopia/verify.ts`: the MusicXML round trip through `parseMusicXml` and `importLibraryScore`); a second reading by another uploader where one exists (`scripts/pdmx/compare.py`).
+
+**Weakness, stated plainly.** Every PDMX file is one user's transcription. The edition it copied is not named, so the notes were NOT compared with a pre-1930 print (`editionCheck: 'unverified-edition'`, the same fallback as the chorales). Where a second uploader's file exists it differed (Rêverie, K. 3), so a single file can hold wrong notes. The five imported pieces have no second reading; they are listed, qa stays "unchecked", and a check against a scan or a second file is the next step before they are trusted.
+
+| # | Piece | Source and licence | Format | Opens and bar sums | Result |
+|---|---|---|---|---|---|
+| 1 | Purcell, Minuet Z. 649 | PDMX "Henry Purcell - Minuet", PD, 3 single-staff parts | MusicXML | not opened (not a piano score; Z. number not stated) | skipped |
+| 2 | Hook, Gavotte in C Op. 81 No. 3 | PDMX "Gavotte" James Hook, PD, 16 bars in C | MusicXML | passes | skipped: Op. 81 No. 3 not stated in the file, identity not proven |
+| 3, 4, 7, 8, 9, 12, 16, 17, 19, 23, 24, 25, 27, 28, 32, 33, 34, 35, 37, 38, 40, 44, 46 | L. Mozart Minuet; Türk; Mozart K. 7 and K. 15a; Spindler; Steibelt; Haydn XVI:1 and XVI:31; Alcock; Berg; Hummel; Köhler Sledging Party; Beethoven Op. 119; Kirchner; Burgmüller Op. 100 No. 20; Pachulski; Scarlatti K. 380; Liszt Consolation 5; C. P. E. Bach; Lyadov Op. 57; Rubinstein; Schumann Op. 28 No. 2; Satie Menus propos | PDMX searched by composer and title (CSV, all 254,077 rows) | – | – | no file of that piece (a title that is only an arrangement, a song or another work by the composer does not count) |
+| 5 | Purcell, Air Z. T676 | PDMX "Air in A Minor", CC0, one staff, 32 bars | MusicXML | passes | skipped: key A minor, not D minor, one staff |
+| 6 | Beethoven, Sonatina in G Anh. 5 No. 1, i | PDMX, CC0 (MuseScore, araulorn) | MusicXML | passes, 34 bars | **imported** `beethoven-sonatina-g-anh5-1-i` |
+| 10 | Köhler Op. 300 No. 93 | PDMX "Sonatina Op. 300 No. 1" | MusicXML | – | skipped: another number |
+| 11 | Mozart, Allegro in B♭ K. 3 | PDMX, CC0, two uploads (two uploaders) | MusicXML | both pass, 32 bars | skipped: the two uploads differ in 2 bars, and the first publication of the K. 1–15 pieces was not found |
+| 13 | Tchaikovsky, Chanson italienne Op. 39 No. 15 | PDMX, whole Children's Album, CC0, 1,076 bars in one file | MusicXML | 2 bars fail the sum test | skipped: the 24 pieces cannot be told apart in the file (no titles), identity not proven |
+| 14 | Benda Sonata in G, iii | PDMX "Veta ze sonaty G dur" | MusicXML | – | skipped: licence conflict flag |
+| 15 | Cimarosa Sonata in G | PDMX "sonata no1" in E♭ | MusicXML | passes | skipped: another sonata |
+| 18 | Beethoven, Sonatina in F Anh. 5 No. 2, i | PDMX, CC0 (MuseScore, patzly) | MusicXML | passes, 71 bars | **imported** `beethoven-sonatina-f-anh5-2-i` |
+| 20, 22, 29, 30, 31 | Heller Op. 45 No. 2; Grieg Op. 12 No. 2; Haydn XVI:G1; Kuhlau Op. 55 No. 3 (only Op. 20 No. 1 exists); Clementi Op. 36 No. 3 | PDMX, CC0 | MusicXML | – | skipped: `license_conflict = True` (and Kuhlau: another work) |
+| 21 | Mozart, Rondo in F K. 15hh | PDMX, CC0, one upload | MusicXML | passes, 62 bars | skipped: first publication year not found (the London Sketchbook's early editions are not dated by the sources read) |
+| 26 | Schubert Waltz in B minor D. 145 No. 6 | PDMX holds only an Écossaise D. 145 | MusicXML | – | skipped: another piece |
+| 36 | Mendelssohn, Song without Words Op. 19 No. 1 | PDMX, CC0 (MuseScore, hmscomp) | MusicXML | passes, 50 bars | **imported** `mendelssohn-19-1` |
+| 39 | Rameau, Les sauvages | PDMX, CC0, one matching upload (another is L'Indifférente) | MusicXML | passes, 48 bars | skipped: the library round trip differs in 162 of 444 notes (the file's D.C. / Fine jumps against the app's order); not patched |
+| 41 | Debussy, Rêverie | PDMX, CC0 and PD, 5 uploads | MusicXML | pass, 101 bars | skipped: two independent uploaders disagree in 16 of 101 bars |
+| 42 | Debussy, La fille aux cheveux de lin | PDMX: ensemble arrangements only | – | – | skipped: no piano score |
+| 43 | Mozart, Alla Turca K. 331 iii | PDMX, CC0 (MuseScore, Traume), two staves, 136 bars | MusicXML | passes | **imported** `mozart-331-iii-alla-turca` |
+| 45 | Bach, French Suite 3, Gigue BWV 814 | PDMX, CC0 (MuseScore, verits99), 137 bars | MusicXML | passes | **imported** `bach-french-suite-3-gigue` |
+
+**Added: 5 of 46** (rows 6, 18, 36, 43, 45). Library 352 → 357 piano pieces. Each record carries the checked ABRSM label (`pieceLabels.ts`, 2026-12-13), its key and tempo as the file gives them (the printed words Andante con moto and Allegretto where the file prints them; metronome numbers are the uploader's), its ornaments as the file carries them (listed in `sourceEdition`), the MuseScore source URL, the licence (CC0) and the Zenodo record. The model's own level from D: Anh. 5 No. 1 about 1.6 (label 2), Anh. 5 No. 2 3.8 (4), Op. 19 No. 1 6.8 (7), Gigue 4.8 (7: the model reads it low), K. 331 iii 7.3 (8). `pieceFacts.ts` and `techSpans.ts` were regenerated (5 new rows each, no other line changed).
+
+Tools: `scripts/pdmx/` (extract.py, analyse.py, compare.py, build.py, rows.py, install.py, vsmidi.py), `scripts/mutopia/catalogue.py`, `tests/gapMatrix.test.ts` + `scripts/gapMatrix.py` (the matrices). Guard: `tests/classicalMutopia.test.ts` (PDMX block).
+
 ## 6. Piano after the pass: key by step matrices
+
+*Regenerated after §5c (357 pieces and études; five PDMX pieces added). Generated by `GAP_MATRIX=… npx vitest run tests/gapMatrix.test.ts` and `python -I scripts/gapMatrix.py <json> --sec6`.*
 
 Pieces only (type "piece", listed items), counted by the step of §2. Études are listed under each level, not in the matrix. Rows are the keys of K(L) (technique key set); capitals are major, lower case minor; "·" = none. Pieces whose key lies outside K(L) are counted in the last row but one of each table. The matrix counts pieces only, so a key can read 0 here where §3.2 (which counted études too) read covered.
 
@@ -381,25 +431,25 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 - Steps under 2 pieces: 3, 5
 - Études, listed separately (steps 1-5): 11·6·8·1·4, 30 in all
 
-#### Level 2 (14 pieces, 35 études; K(L) = 9 keys)
+#### Level 2 (15 pieces, 35 études; K(L) = 9 keys)
 
 | Key | 1 | 2 | 3 | 4 | 5 | Total |
 |---|---|---|---|---|---|---|
-| C | 2 | 1 | · | · | · | 3 |
-| G | 2 | · | · | 1 | · | 3 |
+| C | 2 | · | 1 | · | · | 3 |
+| G | 2 | 1 | · | 1 | · | 4 |
 | F | 1 | · | 1 | · | · | 2 |
 | D | · | · | · | · | 2 | 2 |
 | A | · | · | · | · | · | 0 |
 | d | · | · | · | · | · | 0 |
 | a | · | · | · | · | 1 | 1 |
 | e | · | · | · | 1 | · | 1 |
-| g | · | · | 1 | 1 | · | 2 |
-| **All pieces** | 5 | 1 | 2 | 3 | 3 | 14 |
+| g | · | · | · | 1 | 1 | 2 |
+| **All pieces** | 5 | 1 | 2 | 3 | 4 | 15 |
 
 - Empty keys (2): A d
 - Single-step keys (3): D (step 5, 2), a (step 5, 1), e (step 4, 1)
 - Steps under 2 pieces: 2
-- Études, listed separately (steps 1-5): 17·2·0·4·12, 35 in all
+- Études, listed separately (steps 1-5): 15·2·2·3·13, 35 in all
 
 #### Level 3 (23 pieces, 27 études; K(L) = 13 keys)
 
@@ -425,13 +475,13 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 - Steps under 2 pieces: none
 - Études, listed separately (steps 1-5): 12·1·1·3·10, 27 in all
 
-#### Level 4 (6 pieces, 9 études; K(L) = 18 keys)
+#### Level 4 (7 pieces, 9 études; K(L) = 18 keys)
 
 | Key | 1 | 2 | 3 | 4 | 5 | Total |
 |---|---|---|---|---|---|---|
 | C | · | · | · | 1 | 1 | 2 |
 | G | · | · | · | · | · | 0 |
-| F | · | 1 | · | · | · | 1 |
+| F | · | 1 | 1 | · | · | 2 |
 | D | · | · | · | · | 1 | 1 |
 | A | · | · | · | · | · | 0 |
 | B♭ | · | · | · | · | · | 0 |
@@ -447,10 +497,10 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 | c | · | · | · | · | · | 0 |
 | f♯ | · | · | · | · | · | 0 |
 | f | · | · | · | · | · | 0 |
-| **All pieces** | 0 | 1 | 0 | 1 | 4 | 6 |
+| **All pieces** | 0 | 1 | 1 | 1 | 4 | 7 |
 
 - Empty keys (14): G A B♭ E♭ B F♯ A♭ d a g b c f♯ f
-- Single-step keys (3): F (step 2, 1), D (step 5, 1), e (step 5, 2)
+- Single-step keys (2): D (step 5, 1), e (step 5, 2)
 - Steps under 2 pieces: 1, 2, 3, 4
 - Études, listed separately (steps 1-5): 4·1·2·1·1, 9 in all
 
@@ -524,42 +574,42 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 - Steps under 2 pieces: none
 - Études, listed separately (steps 1-5): 3·0·0·0·1, 4 in all
 
-#### Level 7 (32 pieces, 0 études; K(L) = 24 keys)
+#### Level 7 (34 pieces, 0 études; K(L) = 24 keys)
 
 | Key | 1 | 2 | 3 | 4 | 5 | Total |
 |---|---|---|---|---|---|---|
-| C | · | · | · | 1 | · | 1 |
+| C | · | · | · | · | 1 | 1 |
 | D♭ | · | · | · | · | 2 | 2 |
 | D | · | · | 1 | · | · | 1 |
 | E♭ | · | · | · | · | · | 0 |
-| E | · | · | · | · | · | 0 |
+| E | · | · | · | · | 1 | 1 |
 | F | 1 | 1 | · | · | · | 2 |
 | F♯ | · | · | · | · | · | 0 |
 | G | 3 | · | 1 | 2 | 1 | 7 |
 | A♭ | · | · | · | · | 1 | 1 |
 | A | 1 | · | · | · | · | 1 |
-| B♭ | · | 2 | 1 | 1 | 2 | 6 |
+| B♭ | · | 1 | 2 | 1 | 2 | 6 |
 | B | · | · | · | 1 | · | 1 |
 | c | · | 1 | · | · | · | 1 |
 | c♯ | · | · | · | · | · | 0 |
 | d | 1 | 1 | · | · | · | 2 |
 | e♭ | · | · | · | · | · | 0 |
-| e | 1 | · | 1 | · | · | 2 |
+| e | 1 | · | · | 1 | · | 2 |
 | f | · | · | · | · | · | 0 |
 | f♯ | · | · | · | · | · | 0 |
 | g | · | · | · | · | · | 0 |
 | g♯ | · | · | · | · | · | 0 |
 | a | 1 | 2 | · | 1 | · | 4 |
 | b♭ | · | · | · | · | · | 0 |
-| b | · | · | · | 1 | · | 1 |
-| **All pieces** | 8 | 7 | 4 | 7 | 6 | 32 |
+| b | · | 1 | · | 1 | · | 2 |
+| **All pieces** | 8 | 7 | 4 | 7 | 8 | 34 |
 
-- Empty keys (10): E♭ E F♯ c♯ e♭ f f♯ g g♯ b♭
-- Single-step keys (8): C (step 4, 1), D♭ (step 5, 2), D (step 3, 1), A♭ (step 5, 1), A (step 1, 1), B (step 4, 1), c (step 2, 1), b (step 4, 1)
+- Empty keys (9): E♭ F♯ c♯ e♭ f f♯ g g♯ b♭
+- Single-step keys (8): C (step 5, 1), D♭ (step 5, 2), D (step 3, 1), E (step 5, 1), A♭ (step 5, 1), A (step 1, 1), B (step 4, 1), c (step 2, 1)
 - Steps under 2 pieces: none
 - Études, listed separately (steps 1-5): 0·0·0·0·0, 0 in all
 
-#### Level 8 (51 pieces, 6 études; K(L) = 24 keys)
+#### Level 8 (52 pieces, 6 études; K(L) = 24 keys)
 
 | Key | 1 | 2 | 3 | 4 | 5 | Total |
 |---|---|---|---|---|---|---|
@@ -584,15 +634,16 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 | f♯ | · | · | · | 1 | · | 1 |
 | g | 2 | · | · | · | · | 2 |
 | g♯ | · | · | · | · | · | 0 |
-| a | 4 | · | · | · | · | 4 |
+| a | 4 | · | 1 | · | · | 5 |
 | b♭ | · | · | · | · | · | 0 |
-| b | · | · | 1 | · | · | 1 |
-| **All pieces** | 25 | 10 | 6 | 4 | 6 | 51 |
+| b | · | · | · | 1 | · | 1 |
+| **All pieces** | 25 | 10 | 6 | 5 | 6 | 52 |
 
 - Empty keys (6): F B e♭ f g♯ b♭
-- Single-step keys (10): C (step 1, 3), D (step 2, 1), F♯ (step 5, 1), c♯ (step 5, 1), d (step 2, 1), e (step 1, 2), f♯ (step 4, 1), g (step 1, 2), a (step 1, 4), b (step 3, 1)
+- Single-step keys (9): C (step 1, 3), D (step 2, 1), F♯ (step 5, 1), c♯ (step 5, 1), d (step 2, 1), e (step 1, 2), f♯ (step 4, 1), g (step 1, 2), b (step 4, 1)
 - Steps under 2 pieces: none
-- Études, listed separately (steps 1-5): 1·0·2·2·1, 6 in all
+- Études, listed separately (steps 1-5): 1·0·1·3·1, 6 in all
+
 
 ## 7. Next fill round (proposal, a list only; nothing added)
 
@@ -637,3 +688,327 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 - F and B come from §4.1 (Debussy Rêverie, F). e♭, f, g♯: no ABRSM G8 PD row known.
 
 **Open from this pass:** every row above still needs a machine-readable PD source before it can be added; the Mutopia catalogue and IMSLP (§5) gave none for most of them.
+
+## 8. Key by step coverage: what exists, what is planned (proposals only; nothing here is in the library)
+
+**Goal.** Every level and every key of K(L) has pieces at 3 different steps. Existing pieces are as in §6 (357 pieces after §5c). A proposal is a piece that could be added later; the only pieces added in this round are the 5 PDMX rows of §5c.
+
+**First version withdrawn.** An earlier draft of this section used the model's own level and took many arrangements and wrong works from the pool. The coordinator's review found it wrong (the model reads Bach counterpoint two to four levels low, §1.4). It was discarded; this version replaces it.
+
+**Rules for a proposal (all must hold).**
+1. **Level from a checked label.** Henle's per-piece levels, read from henle.de on 2026-12-13 and mapped with the library's own `HENLE_TO_LEVEL` (1 to 2, 2 to 3, 3 to 5, 4 to 6, 5 to 7, 6 or more to 8): Well-Tempered Clavier I (HN 14) and II (HN 16), Inventions and Sinfonias (HN 1589), Chopin Preludes Op. 28 (HN 883), Chopin Mazurkas (HN 264), Études Op. 10 and 25 (HN 124) and the waltzes, nocturnes and polonaises of the Selected Piano Works (HN 348), Grieg Complete Lyric Pieces (HN 1636), Mendelssohn Songs without Words Op. 19 to 67 (HN 1669), Schumann Album for the Young Op. 68 (HN 45). Only works with such a label are proposed; no row uses the bare model level ("model, unchecked" is not used in this round). The step is then computed by the model inside that level's fixed band (`tests/gapMatrix.test.ts`, GAP_PROPOSALS: D(1) at the target tempo of `libraryTarget`, position in the existing band).
+2. **Work rights.** The work is US-PD by composer and first publication: Bach (d. 1750; WTC, Inventions and Sinfonias first printed 1801), Chopin (d. 1849; all opus numbers used here published by 1846 or posthumously before 1855), Schumann (d. 1856; Op. 68 published 1849), Mendelssohn (d. 1847; Op. 19 to 67 published 1832 to 1845), Grieg (d. 1907; Lyric Pieces Op. 12 to 71 published 1867 to 1901). The CC0 or PD flag of the PDMX file covers the transcription only.
+3. **Identity and dedupe.** The title must name the work (BWV and prelude or fugue, Invention or Sinfonia number, Op. 28 or Op. 68 number); a pair file whose part cannot be told is dropped; arrangements, covers and annotated files are dropped. The file's key must equal the work's catalogue key (where the label table has it: WTC, Inventions, Sinfonias, Op. 28; Op. 68 not checked). A work is proposed once (best rated upload), and not if the library already holds it (the 75 already-held works were found by id: this removed Invention 1 and the double BWV 858).
+4. **File checks.** The bar-sum check of §5c passed (every staff covered, no voice past its bar, a short bar only at the start, the end or beside its other half). Not done: a time-signature check against an edition (no edition in hand), and a check that the file cites a public-domain source edition (the PDMX record of these uploads names none; the notes are one uploader's reading, as in §5c). The last column counts the uploads of the work in the pool; with 1 there is no second reading.
+
+**Second pass (after the review): what was tried for the rest.**
+- **More Henle labels** were read for the sonata and suite collections (Beethoven HN 33, Mozart HN 1, Haydn HN 1336, French Suites HN 593), but Henle labels whole sonatas and whole suites, and the pool files are single movements. A whole-work label is not a label for one movement, so they are not used. Not fetched: Scarlatti, English Suites, Partitas, Heller, Burgmüller, Czerny, Kirchner, Tchaikovsky, Clementi, Kuhlau, Hummel, Field, Liszt, Brahms, Fauré, Satie, Debussy, Scriabin (no per-piece Henle table found for them in the time).
+- **ABRSM 2025 and 2026 rows** (385 piece rows, grades 1 to 8, from the syllabus PDF) were matched to the pool by composer and opus, K., BWV or D. number (`scripts/pdmx/abrsm_rows.py`, `labelled.py`): one match (Schubert Op. 142 No. 2), the rest are not in the pool or already in the library. K. 1 to 20 are excluded (first publication not established, §5c rows 11 and 21).
+- **RCM 2022 syllabus** was downloaded (3.9 MB PDF, one file) and its repertoire lists read with pdftotext. The two-column layout mixes neighbouring entries, and a trial match gave false hits (a Goldberg aria matched to a Chromatic Fantasia line), so no RCM label is used. A cleaner extraction is needed first.
+- **Mutopia**: the 80 PD rows not in the library were read (`catalogue.tsv`). Most are songs, whole-sonata movements without a per-movement label, or have no edition year (the library rule needs a named edition of 1930 or earlier). Six had a checked Henle label and a dated edition; they were downloaded one file at a time and put through the library converter (`MUTOPIA_PLAN=1 scripts/mutopia/build.py`, header check, MIDI cross-check, round trip): 4 passed (Mendelssohn Op. 53 No. 5, Op. 85 No. 1, Op. 102 No. 3, Grieg Op. 65 No. 6; 3 of them fill a slot); Op. 19 No. 5 and Chopin Mazurka Op. 6 No. 1 are not readable by the converter (a bracket error, a cadenza without a time grid). Others without a label were not downloaded (Brahms Op. 39 No. 10, Chopin Nouvelle Étude No. 1, Gottschalk: no label).
+- **"model, unchecked" rows** (bold in the tables): used only for slots that no labelled work could fill, and only for Romantic genres (Chopin, Schumann, Grieg, Mendelssohn, Brahms, Tchaikovsky, Field, Liszt, Czerny, Burgmüller, Alkan, Scriabin, Schubert dances, Gurlitt, Köhler and similar), where §1.4 does not show the large model errors (those are Bach counterpoint and Classical sonata movements, which are excluded). The level of these rows is the model's, error about one level; the owner should treat each as a candidate to label before adding.
+
+**Not used, and why.** KernScores, DCML: CC BY-NC-SA (§5c). OpenScore: no solo piano. IMSLP: automated downloads blocked by the human-verification page, not bypassed. Mutopia: its PD rows not yet in the library (about 80) need a hand-written catalogue row and MIDI cross-check each; not computed, so none is a proposal here. Études are proposed only where no labelled piece was found for the slot (owner rule), marked as études; the pool held few.
+
+
+**Counts.** 101 labelled works found, 99 with a reading that passes the key check; 61 further candidates in Romantic genres at the model's level. 64 proposals chosen: 45 with a checked label (42 PDMX files, 3 Mutopia pieces) and 19 "model, unchecked". The shortfall is a shortage of legal machine-readable files, not of repertoire.
+
+#### Level 0: existing and planned, by key and step
+
+| Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
+|---|---|---|---|---|---|---|
+| C | 5 | 2 | 3 | 3 | 2 | 5 |
+| d | · | · | · | · | · | 0 | **under 3**
+
+Proposed for Level 0 (0):
+
+None.
+
+#### Level 1: existing and planned, by key and step
+
+| Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
+|---|---|---|---|---|---|---|
+| C | 2 | 1 | · | · | · | 2 | **under 3**
+| G | · | · | · | · | · | 0 | **under 3**
+| F | · | 2 | · | · | · | 1 | **under 3**
+| d | · | 1 | · | · | 1 | 2 | **under 3**
+| a | · | · | · | · | · | 0 | **under 3**
+
+Proposed for Level 1 (0):
+
+None.
+
+#### Level 2: existing and planned, by key and step
+
+| Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
+|---|---|---|---|---|---|---|
+| C | 2 | · | 1 | · | · +1 planned | 3 |
+| G | 2 | 1 | · | 1 | · | 3 |
+| F | 1 | · | 1 | · | · | 2 | **under 3**
+| D | · | · | · | · | 2 | 1 | **under 3**
+| A | · | · | · | · | · | 0 | **under 3**
+| d | · | · | · | · | · | 0 | **under 3**
+| a | · | · | · | · | 1 | 1 | **under 3**
+| e | · | · | · | 1 | · | 1 | **under 3**
+| g | · | · | · | 1 | 1 | 2 | **under 3**
+
+Proposed for Level 2 (1):
+
+| Key | Step | Piece | Kind | Source (licence) | Level evidence (checked label) | D(1) | Bars | Uploads of the work |
+|---|---|---|---|---|---|---|---|---|
+| C | 5 | Bach, Prelude I in C major BWV 846 - Well Tempered Clavier [First Book] | piece | [PDMX](https://musescore.com/score/117279) (PD) | [Henle HN 14 level 1: WTC I Prelude BWV 846](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1055 | 34 | 1 |
+
+#### Level 3: existing and planned, by key and step
+
+| Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
+|---|---|---|---|---|---|---|
+| C | 1 | 1 | · | · | 2 | 3 |
+| G | · | 1 | 1 | · | 1 | 3 |
+| F | 2 | 1 | · | · | 1 | 3 |
+| D | · | · | · | · | · | 0 | **under 3**
+| A | · | · | · | · | 2 | 1 | **under 3**
+| B♭ | · | · | 1 | · | · | 1 | **under 3**
+| E♭ | · | · | · | · | 1 | 1 | **under 3**
+| d | 1 | · | · | 1 | · | 2 | **under 3**
+| a | · | 1 | · +1 planned | 1 | · | 3 |
+| e | · | · | · | · | · | 0 | **under 3**
+| g | · | · | · | · | 1 | 1 | **under 3**
+| b | · | · | · | · | 1 | 1 | **under 3**
+| c | · | · | · | · | 2 | 1 | **under 3**
+
+Proposed for Level 3 (1):
+
+| Key | Step | Piece | Kind | Source (licence) | Level evidence (checked label) | D(1) | Bars | Uploads of the work |
+|---|---|---|---|---|---|---|---|---|
+| a | 3 | Schubert, Vals nº 9 D. 969 | piece | [PDMX](https://musescore.com/score/2941086) (PD) | **model, unchecked** | 978 | 37 | 1 |
+
+#### Level 4: existing and planned, by key and step
+
+| Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
+|---|---|---|---|---|---|---|
+| C | · | · | · +1 planned étude | 1 | 1 | 3 |
+| G | · | · | · | · | · | 0 | **under 3**
+| F | · | 1 | 1 | · | · | 2 | **under 3**
+| D | · | · | · +1 planned étude | · | 1 | 2 | **under 3**
+| A | · | · | · | · +1 planned | · | 1 | **under 3**
+| B♭ | · | · | · | · | · | 0 | **under 3**
+| E♭ | · | · | · | · | · | 0 | **under 3**
+| B | · | · | · | · | · | 0 | **under 3**
+| F♯ | · | · | · | · | · | 0 | **under 3**
+| A♭ | · | · | · | · | · | 0 | **under 3**
+| d | · | · | · | · | · | 0 | **under 3**
+| a | · | · | · | · | · | 0 | **under 3**
+| e | · | · | · | · | 2 | 1 | **under 3**
+| g | · | · | · | · | · | 0 | **under 3**
+| b | · | · | · | · | · | 0 | **under 3**
+| c | · | · | · | · | · | 0 | **under 3**
+| f♯ | · | · | · | · | · | 0 | **under 3**
+| f | · | · | · | · | · | 0 | **under 3**
+
+Proposed for Level 4 (3):
+
+| Key | Step | Piece | Kind | Source (licence) | Level evidence (checked label) | D(1) | Bars | Uploads of the work |
+|---|---|---|---|---|---|---|---|---|
+| A | 4 | Czerny, Carl Czerny - Waltz Op. 32 No. 2 | piece | [PDMX](https://musescore.com/score/6249649) (CC0) | **model, unchecked** | 1103 | 36 | 1 |
+| C | 3 | Bertini, Bertini Etude Op.29 No.1 in C major. | étude | [PDMX](https://musescore.com/score/6249350) (CC0) | **model, unchecked** | 1035 | 41 | 1 |
+| D | 3 | Czerny, Czerny Op.599 n.63 | étude | [PDMX](https://musescore.com/score/6080531) (CC0) | **model, unchecked** | 1035 | 32 | 1 |
+
+#### Level 5: existing and planned, by key and step
+
+| Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
+|---|---|---|---|---|---|---|
+| C | 3 | 3 | · | · | 2 | 3 |
+| D♭ | · | · | · | · | · | 0 | **under 3**
+| D | · | · | · | · | · | 0 | **under 3**
+| E♭ | · | · | 1 | · +1 planned | 1 | 3 |
+| E | · | · | · | · | · | 0 | **under 3**
+| F | 1 | · | · | · | · | 1 | **under 3**
+| F♯ | · | · | · | · | · | 0 | **under 3**
+| G | 2 | · | · | 1 | 1 | 3 |
+| A♭ | · | · | · | · | · | 0 | **under 3**
+| A | · | 1 | · | · +1 planned étude | 1 | 3 |
+| B♭ | · | · | · | · | · +1 planned étude | 1 | **under 3**
+| B | · | · | · | · | · | 0 | **under 3**
+| c | · | · | · | · | · | 0 | **under 3**
+| c♯ | · | · | · | · | · | 0 | **under 3**
+| d | · | · | 1 | 2 | · | 2 | **under 3**
+| e♭ | · | · | · | · | · | 0 | **under 3**
+| e | 1 | · | · | 1 | · | 2 | **under 3**
+| f | · | · | 1 | · | · | 1 | **under 3**
+| f♯ | · | · | · | · | 1 | 1 | **under 3**
+| g | · | · | · | · +1 planned étude | · | 1 | **under 3**
+| g♯ | · | · | · | · | · | 0 | **under 3**
+| a | 1 | · | · | 1 | · | 2 | **under 3**
+| b♭ | · | · | · | · | · | 0 | **under 3**
+| b | · | · | · | · | · | 0 | **under 3**
+
+Proposed for Level 5 (4):
+
+| Key | Step | Piece | Kind | Source (licence) | Level evidence (checked label) | D(1) | Bars | Uploads of the work |
+|---|---|---|---|---|---|---|---|---|
+| A | 4 | Czerny, The Art of Preluding (Op. 300 - N 8) - Carl Czerny | étude | [PDMX](https://musescore.com/score/6174683) (CC0) | **model, unchecked** | 1143 | 12 | 1 |
+| B♭ | 5 | Czerny, Czerny - The Art Of Finger Dexterity (Op. 740) - No. 4 | étude | [PDMX](https://musescore.com/score/5982382) (CC0) | **model, unchecked** | 1184 | 114 | 1 |
+| E♭ | 4 | Chopin, Nocturnes Op.9 - Frédéric Chopin | piece | [PDMX](https://musescore.com/score/4971147) (CC0) | **model, unchecked** | 1119 | 9 | 1 |
+| g | 4 | Bertini, Bertini Etude Op.29 No.3 in G Minor. | étude | [PDMX](https://musescore.com/score/6249393) (CC0) | **model, unchecked** | 1124 | 30 | 1 |
+
+#### Level 6: existing and planned, by key and step
+
+| Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
+|---|---|---|---|---|---|---|
+| C | 2 | 1 | 2 | 1 | · | 4 |
+| D♭ | · | · | · | · | · | 0 | **under 3**
+| D | 2 | 1 | · | 1 | · | 3 |
+| E♭ | · | · | 2 | · | · +1 planned | 2 | **under 3**
+| E | · | · | · | 3 | · | 1 | **under 3**
+| F | 1 | · | 1 | 1 | · | 3 |
+| F♯ | · | · | · | · | · +1 planned | 1 | **under 3**
+| G | 5 | · | · | · | 1 | 2 | **under 3**
+| A♭ | · | · | · | · | · | 0 | **under 3**
+| A | 2 | · | 1 | · | 1 | 3 |
+| B♭ | 2 | · | · +1 planned étude | · | 1 | 3 |
+| B | · | · | · | · | · | 0 | **under 3**
+| c | 1 | 1 | 1 | · | · | 3 |
+| c♯ | · | · | · | · | · | 0 | **under 3**
+| d | · | · | · | 1 | · | 1 | **under 3**
+| e♭ | · | · | · | · | 1 | 1 | **under 3**
+| e | 1 | · | 1 | · | · | 2 | **under 3**
+| f | · | · | · | · | 2 | 1 | **under 3**
+| f♯ | · | · | · | · | · | 0 | **under 3**
+| g | 1 | · | 1 | · | 1 | 3 |
+| g♯ | · | · | · | · | · | 0 | **under 3**
+| a | 2 | 1 | · +1 planned | · | · | 3 |
+| b♭ | · | · | · | · | · | 0 | **under 3**
+| b | · | · | 1 | · | 1 | 2 | **under 3**
+
+Proposed for Level 6 (4):
+
+| Key | Step | Piece | Kind | Source (licence) | Level evidence (checked label) | D(1) | Bars | Uploads of the work |
+|---|---|---|---|---|---|---|---|---|
+| B♭ | 3 | Bertini, Bertini Etude Op.29 No.4 in B-flat major | étude | [PDMX](https://musescore.com/score/6249403) (CC0) | **model, unchecked** | 1197 | 43 | 1 |
+| E♭ | 5 | Grieg, Arietta from Lyric Pieces. Op. 12 No. 1 by Edvard Grieg | piece | [PDMX](https://musescore.com/score/5595942) (CC0) | [Henle HN 1636 level 4: Lyric Pieces Op. 12 No. 1](https://www.henle.de/Complete-Lyric-Pieces/HN-1636) | 1292 | 23 | 1 |
+| F♯ | 5 | Bach, BWV 858 - Prelude | piece | [PDMX](https://musescore.com/score/5830763) (CC0) | [Henle HN 14 level 4: WTC I Prelude BWV 858](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1290 | 30 | 1 |
+| a | 3 | Schumann, Schumann - Album for the Young Op. 68 No. 12 Santa Claus | piece | [PDMX](https://musescore.com/score/5934183) (CC0) | [Henle HN 45 level 4: Album for the Young Op. 68 No. 12](https://www.henle.de/Album-for-the-Young-op.-68/HN-45) | 1206 | 112 | 1 |
+
+#### Level 7: existing and planned, by key and step
+
+| Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
+|---|---|---|---|---|---|---|
+| C | · +1 planned | · +1 planned | · | · | 1 | 3 |
+| D♭ | · | · | · | · | 2 | 1 | **under 3**
+| D | · +1 planned | · +1 planned | 1 | · | · | 3 |
+| E♭ | · | · | · +1 planned | · +1 planned étude | · +1 planned | 3 |
+| E | · | · | · +1 planned | · | 1 | 2 | **under 3**
+| F | 1 | 1 | · | · +1 planned | · | 3 |
+| F♯ | · | · | · | · | · +1 planned | 1 | **under 3**
+| G | 3 | · | 1 | 2 | 1 | 4 |
+| A♭ | · | · | · | · | 1 | 1 | **under 3**
+| A | 1 | · | · +1 planned | · +1 planned | · | 3 |
+| B♭ | · | 1 | 2 | 1 | 2 | 4 |
+| B | · | · | · | 1 | · +1 planned | 2 | **under 3**
+| c | · | 1 | · | · | · +1 planned | 2 | **under 3**
+| c♯ | · | · | · | · | · +1 planned | 1 | **under 3**
+| d | 1 | 1 | · +1 planned | · | · | 3 |
+| e♭ | · | · | · | · | · | 0 | **under 3**
+| e | 1 | · | · +1 planned | 1 | · | 3 |
+| f | · | · | · | · | · +1 planned | 1 | **under 3**
+| f♯ | · | · | · | · | · +1 planned | 1 | **under 3**
+| g | · | · | · | · | · | 0 | **under 3**
+| g♯ | · | · | · | · | · +1 planned | 1 | **under 3**
+| a | 1 | 2 | · | 1 | · | 3 |
+| b♭ | · | · | · | · | · +1 planned | 1 | **under 3**
+| b | · | 1 | · +1 planned | 1 | · | 3 |
+
+Proposed for Level 7 (22):
+
+| Key | Step | Piece | Kind | Source (licence) | Level evidence (checked label) | D(1) | Bars | Uploads of the work |
+|---|---|---|---|---|---|---|---|---|
+| A | 3 | Bach, BWV 798: Sinfonia XII (A = 415 Hz) | piece | [PDMX](https://musescore.com/score/752251) (CC0) | [Henle HN 1589 level 5: Sinfonia 12](https://www.henle.de/Inventions-and-Sinfonias/HN-1589) | 1217 | 31 | 2 |
+| A | 4 | Schubert, Schubert - Sonata in A Op.120 D.664 Movement I | piece | [PDMX](https://musescore.com/score/6114669) (CC0) | **model, unchecked** | 1285 | 264 | 1 |
+| B | 5 | Bach, BWV 868 The Well-Tempered Clavier Part I Fuga XXIII | piece | [PDMX](https://musescore.com/score/130886) (CC0) | [Henle HN 14 level 5: WTC I Fugue BWV 868](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1377 | 34 | 1 |
+| C | 1 | Mendelssohn, Song without Words Op. 102 No. 3 | piece | [Mutopia](https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O102/SongWW_opus102no3) (PD) | [Henle HN 1669 (appendix) level 5: Song without Words Op. 102 No. 3](https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669) | 1118 | 95 | 1 |
+| C | 2 | Bach, Bach: Fugue in C major BWV 870 | piece | [PDMX](https://musescore.com/score/6234562) (CC0) | [Henle HN 16 level 5: WTC II Fugue BWV 870](https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16) | 1142 | 83 | 2 |
+| D | 1 | Bach, BWV 850 The Well-Tempered Clavier Part I Fuga V | piece | [PDMX](https://musescore.com/score/130838) (CC0) | [Henle HN 14 level 5: WTC I Fugue BWV 850](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1125 | 27 | 1 |
+| D | 2 | Bach, J.S. Bach Sinfonia No. 3 in D Major (3-part Invention) | piece | [PDMX](https://musescore.com/score/4863284) (CC0) | [Henle HN 1589 level 5: Sinfonia 3](https://www.henle.de/Inventions-and-Sinfonias/HN-1589) | 1176 | 25 | 4 |
+| E | 3 | Schumann, Schumann - Album for the Young Op. 68 No. 13 May Lovely May | piece | [PDMX](https://musescore.com/score/5935743) (CC0) | [Henle HN 45 level 5: Album for the Young Op. 68 No. 13](https://www.henle.de/Album-for-the-Young-op.-68/HN-45) | 1188 | 54 | 1 |
+| E♭ | 3 | Bach, J.S. Bach Sinfonia No. 5 in E flat Major (3-part Invention) | piece | [PDMX](https://musescore.com/score/6407904) (CC0) | [Henle HN 1589 level 5: Sinfonia 5](https://www.henle.de/Inventions-and-Sinfonias/HN-1589) | 1204 | 38 | 3 |
+| E♭ | 4 | Schumann, Étude after Paganini's 19th Caprice - R. Schumann Op. 3 No. 5 | étude | [PDMX](https://musescore.com/score/5625517) (CC0) | **model, unchecked** | 1288 | 90 | 1 |
+| E♭ | 5 | Mendelssohn, Songs without Words No.7 Op.30 No.1 | piece | [PDMX](https://musescore.com/score/5911734) (CC0) | [Henle HN 1669 level 5: Song without Words Op. 30 No. 1](https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669) | 1563 | 68 | 1 |
+| F | 4 | Mendelssohn, Song without Words Op. 85 No. 1 | piece | [Mutopia](https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O85/LiederOhneWorte_-_Op85_No1) (PD) | [Henle HN 1669 (appendix) level 5: Song without Words Op. 85 No. 1](https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669) | 1273 | 50 | 1 |
+| F♯ | 5 | Bach, BWV 858 The Well-Tempered Clavier Part I Fuga XIII | piece | [PDMX](https://musescore.com/score/130865) (CC0) | [Henle HN 14 level 5: WTC I Fugue BWV 858](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1338 | 35 | 1 |
+| b | 3 | Bach, Bach Sinfonia 15 BWV 801 in B minor | piece | [PDMX](https://musescore.com/score/5509058) (CC0) | [Henle HN 1589 level 5: Sinfonia 15](https://www.henle.de/Inventions-and-Sinfonias/HN-1589) | 1189 | 38 | 3 |
+| b♭ | 5 | Bach, BWV 867 The Well-Tempered Clavier Part I Fuga XXII | piece | [PDMX](https://musescore.com/score/130883) (CC0) | [Henle HN 14 level 5: WTC I Fugue BWV 867](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1364 | 75 | 1 |
+| c | 5 | Chopin, F. Chopin - Marche funèbre in C Minor Op. 72 | piece | [PDMX](https://musescore.com/score/6346491) (CC0) | **model, unchecked** | 1364 | 76 | 1 |
+| c♯ | 5 | Chopin, F. Chopin - Mazurka in C Minor Op. 30: No. 4 | piece | [PDMX](https://musescore.com/score/6206596) (CC0) | **model, unchecked** | 1355 | 139 | 1 |
+| d | 3 | Bach, J.S. Bach Sinfonia No. 4 in D Minor (3-part Invention) | piece | [PDMX](https://musescore.com/score/6407858) (CC0) | [Henle HN 1589 level 5: Sinfonia 4](https://www.henle.de/Inventions-and-Sinfonias/HN-1589) | 1189 | 23 | 3 |
+| e | 3 | Bach, BWV 793: Sinfonia VII (A = 415 Hz) | piece | [PDMX](https://musescore.com/score/747266) (CC0) | [Henle HN 1589 level 5: Sinfonia 7](https://www.henle.de/Inventions-and-Sinfonias/HN-1589) | 1227 | 44 | 2 |
+| f | 5 | Bach, BWV 795 Sinfonia IX | piece | [PDMX](https://musescore.com/score/130032) (CC0) | [Henle HN 1589 level 5: Sinfonia 9](https://www.henle.de/Inventions-and-Sinfonias/HN-1589) | 1376 | 35 | 2 |
+| f♯ | 5 | Bach, BWV 859 The Well-Tempered Clavier Part I Fuga XIV | piece | [PDMX](https://musescore.com/score/130867) (CC0) | [Henle HN 14 level 5: WTC I Fugue BWV 859](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1307 | 40 | 1 |
+| g♯ | 5 | Bach, BWV 863 The Well-Tempered Clavier Part I Fuga XVIII | piece | [PDMX](https://musescore.com/score/130875) (CC0) | [Henle HN 14 level 5: WTC I Fugue BWV 863](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1424 | 41 | 1 |
+
+#### Level 8: existing and planned, by key and step
+
+| Key | 1 | 2 | 3 | 4 | 5 | Steps covered |
+|---|---|---|---|---|---|---|
+| C | 3 | · | · +1 planned | · | · +1 planned | 3 |
+| D♭ | · | 1 | 1 | · | 2 | 3 |
+| D | · +1 planned | 1 | · | · | · +1 planned | 3 |
+| E♭ | 2 | 1 | · | · | · +1 planned | 3 |
+| E | · | 1 | 1 | · | · +1 planned étude | 3 |
+| F | · +1 planned | · | · | · | · +1 planned étude | 2 | **under 3**
+| F♯ | · | · +1 planned | · | · +1 planned | 1 | 3 |
+| G | 3 | 2 | · | · | · | 2 | **under 3**
+| A♭ | · | · | · | 2 | 1 | 2 | **under 3**
+| A | 4 | 2 | 1 | · | 1 | 4 |
+| B♭ | 1 | · | 1 | · | · +1 planned | 3 |
+| B | · | · +1 planned | · | · +1 planned | · | 2 | **under 3**
+| c | 4 | 1 | 1 | 1 | · | 4 |
+| c♯ | · | · | · | · +1 planned | 1 | 2 | **under 3**
+| d | · | 1 | · | · | · +1 planned étude | 2 | **under 3**
+| e♭ | · | · | · | · +1 planned | · +1 planned | 2 | **under 3**
+| e | 2 | · | · +1 planned | · | · +1 planned étude | 3 |
+| f | · | · | · +1 planned | · | · | 1 | **under 3**
+| f♯ | · | · | · +1 planned | 1 | · +1 planned | 3 |
+| g | 2 | · | · | · +1 planned étude | · +1 planned étude | 3 |
+| g♯ | · | · | · | · | · +1 planned | 1 | **under 3**
+| a | 4 | · | 1 | · | · +1 planned étude | 3 |
+| b♭ | · | · | · +1 planned | · +1 planned | · | 2 | **under 3**
+| b | · | · | · | 1 | · +1 planned | 2 | **under 3**
+
+Proposed for Level 8 (29):
+
+| Key | Step | Piece | Kind | Source (licence) | Level evidence (checked label) | D(1) | Bars | Uploads of the work |
+|---|---|---|---|---|---|---|---|---|
+| B | 2 | Chopin, Frédéric Chopin: Prelude in B major Op.28 No.11 | piece | [PDMX](https://musescore.com/score/6271427) (CC0) | [Henle HN 883 level 7: Prelude Op. 28 No. 11](https://www.henle.de/Preludes/HN-883) | 1287 | 27 | 1 |
+| B | 4 | Bach, BWV 892 The Well-Tempered Clavier Part II Fuga XXIII | piece | [PDMX](https://musescore.com/score/131095) (CC0) | [Henle HN 16 level 7: WTC II Fugue BWV 892](https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16) | 1431 | 104 | 1 |
+| B♭ | 5 | Chopin, Frédéric Chopin: Prelude in B-flat major Op.28 No.21 | piece | [PDMX](https://musescore.com/score/6279607) (CC0) | [Henle HN 883 level 6: Prelude Op. 28 No. 21](https://www.henle.de/Preludes/HN-883) | 1699 | 59 | 1 |
+| C | 3 | Chopin, Chopin Prelude in C Major Op. 28 No. 1 (Piano solo) | piece | [PDMX](https://musescore.com/score/865356) (CC0) | [Henle HN 883 level 6: Prelude Op. 28 No. 1](https://www.henle.de/Preludes/HN-883) | 1360 | 34 | 1 |
+| C | 5 | Scriabin, Aleksandr Scriabin - Piano Sonata No. 6 Op. 62 (abandoned) | piece | [PDMX](https://musescore.com/score/5592492) (CC0) | **model, unchecked** | 1622 | 62 | 1 |
+| D | 1 | Bach, BWV 874 The Well-Tempered Clavier Part II Fuga V | piece | [PDMX](https://musescore.com/score/130950) (CC0) | [Henle HN 16 level 6: WTC II Fugue BWV 874](https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16) | 1148 | 50 | 1 |
+| D | 5 | Grieg, Wedding Day at Troldhaugen | piece | [Mutopia](https://www.mutopiaproject.org/ftp/GriegE/O65/troldhaugen/troldhaugen.ly) (PD) | [Henle HN 1636 level 6: Lyric Pieces Op. 65 No. 6](https://www.henle.de/Complete-Lyric-Pieces/HN-1636) | 1729 | 211 | 1 |
+| E | 5 | Schumann, Étude after Paganini's 9th Caprice - R. Schumann Op. 3 No. 2 | étude | [PDMX](https://musescore.com/score/5600416) (CC0) | **model, unchecked** | 1480 | 112 | 1 |
+| E♭ | 5 | Chopin, Frédéric Chopin: Prelude in E-flat major Op.28 No.19 | piece | [PDMX](https://musescore.com/score/6278519) (CC0) | [Henle HN 883 level 7: Prelude Op. 28 No. 19](https://www.henle.de/Preludes/HN-883) | 1491 | 68 | 1 |
+| F | 1 | Chopin, Frédéric Chopin: Prelude in F major Op.28 No.23 | piece | [PDMX](https://musescore.com/score/6279915) (CC0) | [Henle HN 883 level 6: Prelude Op. 28 No. 23](https://www.henle.de/Preludes/HN-883) | 936 | 22 | 1 |
+| F | 5 | Chopin, Frédéric Chopin: Étude in F major Op.25 No.3 The Horseman | étude | [PDMX](https://musescore.com/score/6071170) (CC0) | [Henle HN 124 level 7: Chopin Etude Op. 25 No. 3](https://www.henle.de/Etudes/HN-124) | 1843 | 73 | 1 |
+| F♯ | 2 | Chopin, Frédéric Chopin: Prelude in F-sharp major Op.28 No.13 | piece | [PDMX](https://musescore.com/score/6273002) (CC0) | [Henle HN 883 level 6: Prelude Op. 28 No. 13](https://www.henle.de/Preludes/HN-883) | 1284 | 38 | 1 |
+| F♯ | 4 | Bach, BWV 882 The Well-Tempered Clavier Part II Fuga XIII | piece | [PDMX](https://musescore.com/score/131075) (CC0) | [Henle HN 16 level 7: WTC II Fugue BWV 882](https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16) | 1419 | 85 | 1 |
+| a | 5 | Chopin, Etude Op. 25 No. 4 | étude | [PDMX](https://musescore.com/score/5678534) (CC0) | [Henle HN 124 level 8: Chopin Etude Op. 25 No. 4](https://www.henle.de/Etudes/HN-124) | 1464 | 66 | 1 |
+| b | 5 | Chopin, Mazurka in B minor Op.33 No.4 Chopin | piece | [PDMX](https://musescore.com/score/4894057) (CC0) | [Henle HN 264 level 6: Chopin Mazurka Op. 33 No. 4](https://www.henle.de/Mazurkas/HN-264) | 1631 | 225 | 1 |
+| b♭ | 3 | Chopin, Frédéric Chopin: Prelude in B-flat minor Op.28 No.16 | piece | [PDMX](https://musescore.com/score/6254698) (CC0) | [Henle HN 883 level 8: Prelude Op. 28 No. 16](https://www.henle.de/Preludes/HN-883) | 1315 | 46 | 1 |
+| b♭ | 4 | Bach, BWV 891 The Well-Tempered Clavier Part II Fuga XXII | piece | [PDMX](https://musescore.com/score/131093) (CC0) | [Henle HN 16 level 7: WTC II Fugue BWV 891](https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16) | 1403 | 101 | 1 |
+| c♯ | 4 | Bach, BWV 873 The Well-Tempered Clavier Part II Fuga IV | piece | [PDMX](https://musescore.com/score/130948) (CC0) | [Henle HN 16 level 7: WTC II Fugue BWV 873](https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16) | 1406 | 71 | 1 |
+| d | 5 | Brahms, Brahms - Ballade Op 10 No 1 | étude | [PDMX](https://musescore.com/score/6348501) (CC0) | **model, unchecked** | 1469 | 73 | 1 |
+| e | 3 | Bach, BWV 879 The Well-Tempered Clavier Part II Fuga X | piece | [PDMX](https://musescore.com/score/131068) (CC0) | [Henle HN 16 level 7: WTC II Fugue BWV 879](https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16) | 1370 | 87 | 1 |
+| e | 5 | Schumann, Concert Étude after Paganini's 3rd Caprice - R. Schumann Op. 10 No. 6 | étude | [PDMX](https://musescore.com/score/5693333) (CC0) | **model, unchecked** | 1495 | 154 | 1 |
+| e♭ | 4 | Bach, BWV 853 The Well-Tempered Clavier Part I Fuga VIII | piece | [PDMX](https://musescore.com/score/130846) (CC0) | [Henle HN 14 level 6: WTC I Fugue BWV 853](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1395 | 87 | 1 |
+| e♭ | 5 | Bach, BWV 877 The Well-Tempered Clavier Part II Fuga VIII | piece | [PDMX](https://musescore.com/score/131064) (CC0) | [Henle HN 16 level 7: WTC II Fugue BWV 877](https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16) | 1438 | 46 | 1 |
+| f | 3 | Bach, BWV 857 The Well-Tempered Clavier Part I Fuga XII | piece | [PDMX](https://musescore.com/score/130863) (CC0) | [Henle HN 14 level 6: WTC I Fugue BWV 857](https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14) | 1352 | 58 | 1 |
+| f♯ | 3 | Bach, BWV 883 The Well-Tempered Clavier Part II Fuga XIV | piece | [PDMX](https://musescore.com/score/131077) (CC0) | [Henle HN 16 level 7: WTC II Fugue BWV 883](https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16) | 1367 | 70 | 1 |
+| f♯ | 5 | Chopin, Frédéric Chopin: Prelude in F-sharp minor Op.28 No.8 | piece | [PDMX](https://musescore.com/score/6264429) (CC0) | [Henle HN 883 level 8: Prelude Op. 28 No. 8](https://www.henle.de/Preludes/HN-883) | 1828 | 34 | 1 |
+| g | 4 | Schumann, Étude after Paganini's 16th Caprice - R. Schumann Op. 3 No. 6 | étude | [PDMX](https://musescore.com/score/5640508) (CC0) | **model, unchecked** | 1390 | 61 | 1 |
+| g | 5 | Schumann, Concert Étude after Paganini's 10th Caprice - R. Schumann Op. 10 No. 3 | étude | [PDMX](https://musescore.com/score/5666533) (CC0) | **model, unchecked** | 1588 | 106 | 1 |
+| g♯ | 5 | Chopin, Frédéric Chopin: Prelude in G-sharp minor Op.28 No.12 | piece | [PDMX](https://musescore.com/score/6272693) (CC0) | [Henle HN 883 level 8: Prelude Op. 28 No. 12](https://www.henle.de/Preludes/HN-883) | 1489 | 81 | 1 |
+
+**Slots still under 3 steps after the proposals: 99 of 143.** Per level: L0 1, L1 5, L2 7, L3 9, L4 17, L5 20, L6 16, L7 13, L8 11.
+
+Exact list (level key, steps covered): L0 d (0); L1 C (2); L1 G (0); L1 F (1); L1 d (2); L1 a (0); L2 F (2); L2 D (1); L2 A (0); L2 d (0); L2 a (1); L2 e (1); L2 g (2); L3 D (0); L3 A (1); L3 B♭ (1); L3 E♭ (1); L3 d (2); L3 e (0); L3 g (1); L3 b (1); L3 c (1); L4 G (0); L4 F (2); L4 D (2); L4 A (1); L4 B♭ (0); L4 E♭ (0); L4 B (0); L4 F♯ (0); L4 A♭ (0); L4 d (0); L4 a (0); L4 e (1); L4 g (0); L4 b (0); L4 c (0); L4 f♯ (0); L4 f (0); L5 D♭ (0); L5 D (0); L5 E (0); L5 F (1); L5 F♯ (0); L5 A♭ (0); L5 B♭ (1); L5 B (0); L5 c (0); L5 c♯ (0); L5 d (2); L5 e♭ (0); L5 e (2); L5 f (1); L5 f♯ (1); L5 g (1); L5 g♯ (0); L5 a (2); L5 b♭ (0); L5 b (0); L6 D♭ (0); L6 E♭ (2); L6 E (1); L6 F♯ (1); L6 G (2); L6 A♭ (0); L6 B (0); L6 c♯ (0); L6 d (1); L6 e♭ (1); L6 e (2); L6 f (1); L6 f♯ (0); L6 g♯ (0); L6 b♭ (0); L6 b (2); L7 D♭ (1); L7 E (2); L7 F♯ (1); L7 A♭ (1); L7 B (2); L7 c (2); L7 c♯ (1); L7 e♭ (0); L7 f (1); L7 f♯ (1); L7 g (0); L7 g♯ (1); L7 b♭ (1); L8 F (2); L8 G (2); L8 A♭ (2); L8 B (2); L8 c♯ (2); L8 d (2); L8 e♭ (2); L8 f (1); L8 g♯ (1); L8 b♭ (2); L8 b (2).
+

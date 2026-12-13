@@ -15,6 +15,7 @@ import { MUTOPIA_META } from './library/mutopia';
 import { VERIFIED_LABELS } from './library/pieceLabels';
 import { GUITAR_META } from './guitarLibrary';
 import { IMSLP_OMR_META } from './library/imslpOmr';
+import { PDMX_META } from './library/pdmx';
 import { CHORALE_META } from './library/chorales';
 import { SCAN_META } from './library/scanChecked';
 import { SCAN_CLASSICAL_META } from './library/scanClassical';
@@ -63,6 +64,8 @@ export const LIBRARY_META: LibraryMeta[] = [
   ...MUTOPIA_META,
   // études read by optical music recognition from typeset IMSLP editions, cross-checked (content/library/imslpOmr.ts)
   ...IMSLP_OMR_META,
+  // MuseScore.com CC0 scores from the PDMX dataset, 'unverified-edition' (content/library/pdmx.ts)
+  ...PDMX_META,
   // Bach chorale starter set: DCML notes, semitone spots checked on the Breitkopf scan, 'unverified-edition' (content/library/chorales.ts)
   ...CHORALE_META,
   // transcribed from public-domain scans and checked bar by bar against them by hand (content/library/scanChecked.ts)

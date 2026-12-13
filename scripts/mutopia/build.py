@@ -31,6 +31,9 @@ import toxml
 from lylex import LyError
 from lyparse import Parser
 from manifest import C, ITEMS
+if os.environ.get('MUTOPIA_PLAN'):  # proposal round (docs/REPERTOIRE-GAPS-2026-12-13.md §8): rows of manifest_plan.py instead of the library rows
+    import manifest_plan
+    ITEMS = manifest_plan.ITEMS
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 INSTRUMENT = 'guitar' if '--instrument' in sys.argv and sys.argv[sys.argv.index('--instrument') + 1] == 'guitar' else 'piano'
