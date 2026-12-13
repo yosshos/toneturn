@@ -53,6 +53,17 @@ export interface SessionStart {
   mastery: number[];
   best: Record<string, number>;
   playable: number;
+  /** SPEC-SESSION-FRAME §3.1: the written bars in an opened part at the start (learning → new); absent = derived. */
+  opened?: number[];
+  /** SPEC-SESSION-FRAME §4.4: the goals ENTRY showed (the coach's first task and its gate), answered on EXIT. */
+  goals?: GoalSpec[];
+}
+
+/** One of a session's goals: bars from–to (piece indexes) clean (`bpm` null) or at ♩bpm. */
+export interface GoalSpec {
+  from: number;
+  to: number;
+  bpm: number | null;
 }
 
 /** The open session, kept in the stored piece after every take (a reload resumes it). */
@@ -99,9 +110,12 @@ export const playableOf = (mastery: readonly number[], written?: readonly number
 };
 
 /** The snapshot a session starts from. */
-export function sessionStartOf(plan: PlanState, bars: number): SessionStart {
+export function sessionStartOf(plan: PlanState, bars: number, goals?: GoalSpec[]): SessionStart {
   const mastery = barMastery(plan, bars);
-  return { mastery, best: Object.fromEntries(plan.chunks.map((c) => [c.id, c.best])), playable: playableOf(mastery, writtenMap(plan, bars)) };
+  const wm = writtenMap(plan, bars);
+  const opened = new Set<number>();
+  for (const c of plan.chunks) if ((c.kind === 'chunk' || c.kind === 'spot') && c.status !== 'locked') for (let b = c.from; b <= c.to && b < bars; b++) opened.add(wm[b]);
+  return { mastery, best: Object.fromEntries(plan.chunks.map((c) => [c.id, c.best])), playable: playableOf(mastery, wm), opened: [...opened].sort((a, b) => a - b), ...(goals?.length ? { goals } : {}) };
 }
 
 /** The open session with one more take: its active time grows by the take's share (never a break or a pause). */
