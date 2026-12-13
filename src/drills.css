@@ -706,13 +706,15 @@ button.key-card.bk-tile { cursor: pointer; }
 .bk-mk.dot { background: var(--c2-acc); }
 .bk-mk.ring { box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
 .bk-mk.half { background: linear-gradient(90deg, var(--c2-acc) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
-.bk-mk.check { width: 11px; height: 11px; border-radius: 0; color: var(--ink-dim); }
+svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; color: var(--ink-dim); flex: none; }
 .bk-mk.none { visibility: hidden; }
 .bk-mk.none.lg { visibility: visible; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .bk-legend { display: grid; gap: 7px; margin: 10px 0 8px; }
-.bk-legend > div { display: flex; gap: 9px; align-items: baseline; font-size: 13px; color: var(--ink-soft); line-height: 1.35; }
+.bk-legend > div { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; color: var(--ink-soft); line-height: 1.35; }
 .bk-legend b { color: var(--ink); font-weight: 500; }
-.bk-legend .bk-mk { position: relative; top: 1px; }
+.bk-legend .bk-mk { margin-top: 4px; }
+/* the level is named in the sentence (mockups p4 / p5): plain words, not the pill */
+.bk-keys .level-name, .bk-entry .level-name, .bk-round .level-name, .bk-page-line .level-name, .bk-status .level-name { background: none; padding: 0; color: inherit; font: inherit; border-radius: 0; }
 .bk-left { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13.5px; color: var(--ink-soft); margin-bottom: 8px; }
 .bk-left b { color: var(--ink); font-weight: 600; }
 .bk-left p { margin: 0 0 4px; }
@@ -728,9 +730,7 @@ button.key-card.bk-tile { cursor: pointer; }
   .bk-entry-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
   .bk-entry-round-phone { display: none; }
 }
-.bk-entry-h { display: flex; align-items: center; gap: 8px; }
-.bk-entry-h h2 { margin: 0; font-size: 20px; font-weight: 500; }
-.bk-entry-h small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+.bk-entry-sub { margin: 0 2px; color: var(--ink-dim); font-size: 13px; }
 .bk-status { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--c2-soft); color: var(--ink); font-size: 13.5px; line-height: 1.4; }
 .bk-plan { list-style: none; margin: 0; padding: 0 12px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
 .bk-plan li { display: flex; align-items: center; gap: 10px; padding: 7px 0; min-height: 44px; box-sizing: border-box; border-bottom: 1px solid var(--line); }

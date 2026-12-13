@@ -409,13 +409,11 @@ export function KeyEntry({ course, fam, c, items, lang, keyRef, minutes, back, s
   return (
     <div className="bk-entry" data-bk-entry={keyLabel(keyRef)}>
       <div className="bk-entry-main">
-        <header className="bk-entry-h">
-          {back}
-          <div>
-            <h2>{keyWord(keyRef, lang)}</h2>
-            <small>{T(lang, `Key session · ${minutes} min`, `סשן סולם · ${minutes} דק׳`)}</small>
-          </div>
-        </header>
+        {/* the screen's own header already names the key (and holds Back): the entry adds the session's length only */}
+        {back}
+        <p className="bk-entry-sub" data-bk-minutes={minutes}>
+          {T(lang, `Key session · ${minutes} min`, `סשן סולם · ${minutes} דק׳`)}
+        </p>
         {st && <EntryStatusLine st={st} lang={lang} />}
         <KeyPlan rows={plan} lang={lang} />
         {chips && chips.total > 0 && (
