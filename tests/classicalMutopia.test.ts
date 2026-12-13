@@ -4,6 +4,7 @@ import { LIBRARY, libraryItem, loadLibraryPiece } from '../src/content/classical
 import { MUTOPIA_META } from '../src/content/library/mutopia';
 import { IMSLP_OMR_META } from '../src/content/library/imslpOmr';
 import { CHORALE_META } from '../src/content/library/chorales';
+import { PDMX_META } from '../src/content/library/pdmx';
 import { SCAN_META as SCAN_META_BASE } from '../src/content/library/scanChecked';
 import { SCAN_CLASSICAL_META } from '../src/content/library/scanClassical';
 import { SCAN_JAZZROOTS_META } from '../src/content/library/scanJazzRoots';
@@ -12,6 +13,7 @@ import { SCAN_JAZZROOTS_META } from '../src/content/library/scanJazzRoots';
 const SCAN_META = [...SCAN_META_BASE, ...SCAN_CLASSICAL_META, ...SCAN_JAZZROOTS_META];
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { licenceOf, rightsCheck } from '../src/engine/library/schema';
+import { VERIFIED_LABELS } from '../src/content/library/pieceLabels';
 import { errorsOf } from '../src/engine/library/validate';
 
 // The Mutopia pieces (docs/CLASSICAL-CATALOGUE-2026-12-01.md §6, owner OK 2026-12-01): converted from LilyPond + MIDI
@@ -38,7 +40,7 @@ describe('GUARD: every Mutopia piece has a full rights record', () => {
   it('the score files and the records match one to one', () => {
     const files = readdirSync(DIR).filter((f) => f.endsWith('.musicxml')).sort();
     // the IMSLP OMR etudes and the chorales share the folder; they have their own guards (classicalLibrary)
-    expect([...MUTOPIA_META, ...IMSLP_OMR_META, ...CHORALE_META, ...SCAN_META].map((m) => (m.notes.kind === 'score' ? m.notes.file : '')).sort()).toEqual(files);
+    expect([...MUTOPIA_META, ...IMSLP_OMR_META, ...PDMX_META, ...CHORALE_META, ...SCAN_META].map((m) => (m.notes.kind === 'score' ? m.notes.file : '')).sort()).toEqual(files);
   });
 });
 
@@ -134,5 +136,23 @@ describe('GUARD: pieces transcribed from a scan and checked bar by bar against i
     expect(r.piece!.notes.some((n) => n.hand === 'R') && r.piece!.notes.some((n) => n.hand === 'L')).toBe(true);
     const loaded = await loadLibraryPiece(libraryItem(m.id)!);
     expect(loaded.notes.length).toBe(r.piece!.notes.length);
+  });
+});
+
+describe('GUARD: the PDMX pieces (MuseScore.com CC0 scores, fallback route, scripts/pdmx/)', () => {
+  it.each(PDMX_META.map((m) => [m.id, m] as const))('%s: CC0 stated per file, unverified edition, checked ABRSM label, imports', (_id, m) => {
+    expect(rightsCheck(m, 2026).errors, m.id).toEqual([]);
+    expect(licenceOf(m.licence), m.id).toBe('CC0');
+    expect(m.editionCheck, m.id).toBe('unverified-edition');
+    expect(m.sourceEdition, m.id).toMatch(/UNVERIFIED EDITION/);
+    expect(m.sourceUrl, m.id).toMatch(/^https:\/\/musescore\.com\/user\/\d+\/scores\/\d+$/);
+    expect(m.sourceEdition, m.id).toMatch(/zenodo\.org\/records\/15571083/);
+    expect(m.qa, m.id).toBe('unchecked');
+    expect(VERIFIED_LABELS[m.id]?.kind, m.id).toBe('abrsm');
+    expect(libraryItem(m.id)?.level, m.id).toBe(VERIFIED_LABELS[m.id].level);
+    const r = importLibraryScore({ xml: xmlOf(scoreFile(m)) }, m, 2026);
+    expect(r.error).toBeUndefined();
+    expect(errorsOf(r.issues).map((i) => `${i.code} bar ${i.bar}: ${i.detail}`)).toEqual([]);
+    expect(r.ok).toBe(true);
   });
 });

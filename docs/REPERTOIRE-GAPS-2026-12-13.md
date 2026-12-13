@@ -346,7 +346,57 @@ Route tried: scan, then Audiveris 5.11 (the owner's install, batch mode), then M
 
 **Added: 0 of 46.** Library, pieceFacts, techSpans and the §6 matrices are unchanged. Skipped: all 46, the four above with the reason in the table, the other 42 for no scan obtained.
 
+## 5c. Source check and PDMX import 2026-12-13 (second round)
+
+Task: for each of the 46 approved rows, look for another machine-readable source whose licence allows our use (CC0, PD or CC BY). Nothing from a blocked site (IMSLP downloads) was fetched.
+
+**Sources checked, and the result**
+
+| Source | Licence as stated | Result |
+|---|---|---|
+| OpenScore (GitHub org: `Lieder`, `StringQuartets`; musescore.com/openscore) | CC0 (Lieder repo) | Songs and string quartets only: no row. No OpenScore solo-piano corpus exists in the org. |
+| KernScores / Humdrum (craigsapp: haydn-piano-sonatas, mozart-piano-sonatas, scarlatti-keyboard-sonatas, joplin; each `LICENSE.txt`) | CC BY-NC-SA 4.0 | **Rejected: NC and SA.** (Beethoven sonatas, Hummel, Chopin preludes: no row.) |
+| DCML corpora (grieg_lyric_pieces, scarlatti_sonatas, mozart_piano_sonatas, debussy_preludes, debussy_other_piano_pieces, romantic_piano_corpus; README / LICENSE) | CC BY-NC-SA 4.0 | **Rejected: NC and SA.** |
+| music21 corpus (directory list: bach, beethoven, chopin, haydn, joplin, mozart, schumann_clara, schumann_robert, schubert …) | per file | No row of the 46 is in it (no piano work of the list). |
+| ELVIS / CCARH / MuseData; "Classical Archives"-style MIDI sites | not read this pass | Not used (CCARH and MIDI-site terms are non-commercial or unclear; not opened). |
+| **PDMX** (Zenodo 15571083, v9, 2025-06-01: 254,077 public-domain / CC0 MusicXML scores from MuseScore.com; dataset CC BY 4.0; each record carries the uploader's licence and a `license_conflict` flag) | per file: `cc-zero` or `publicdomain`, shown in `PDMX.csv` and in the MuseScore metadata | **The one usable source.** Rows with `license_conflict = True` were skipped (the uploader's internal licence differs from the public one). |
+
+PDMX was downloaded as three single files, one at a time, into `.claude/downloads/pdmx-2026-12-13/` (PDMX.csv 225 MB, metadata.tar.gz 159 MB, mxl.tar.gz 1.9 GB); only the chosen scores were read out of the archive (`scripts/pdmx/extract.py`); nothing was executed.
+
+**Checks.** Licence stated per file and no conflict flag; opens (`scripts/omr/mxl.py` reader); bar-sum check for a MuseScore export (`scripts/pdmx/analyse.py`: every staff covered, no voice past its bar, a short bar allowed only at the start, the end, or beside its other half); identity (title, catalogue, key, time signature, bar count agree with the work); publication year 1929 or earlier supported by a source; the library import (`scripts/mutopia/verify.ts`: the MusicXML round trip through `parseMusicXml` and `importLibraryScore`); a second reading by another uploader where one exists (`scripts/pdmx/compare.py`).
+
+**Weakness, stated plainly.** Every PDMX file is one user's transcription. The edition it copied is not named, so the notes were NOT compared with a pre-1930 print (`editionCheck: 'unverified-edition'`, the same fallback as the chorales). Where a second uploader's file exists it differed (Rêverie, K. 3), so a single file can hold wrong notes. The five imported pieces have no second reading; they are listed, qa stays "unchecked", and a check against a scan or a second file is the next step before they are trusted.
+
+| # | Piece | Source and licence | Format | Opens and bar sums | Result |
+|---|---|---|---|---|---|
+| 1 | Purcell, Minuet Z. 649 | PDMX "Henry Purcell - Minuet", PD, 3 single-staff parts | MusicXML | not opened (not a piano score; Z. number not stated) | skipped |
+| 2 | Hook, Gavotte in C Op. 81 No. 3 | PDMX "Gavotte" James Hook, PD, 16 bars in C | MusicXML | passes | skipped: Op. 81 No. 3 not stated in the file, identity not proven |
+| 3, 4, 7, 8, 9, 12, 16, 17, 19, 23, 24, 25, 27, 28, 32, 33, 34, 35, 37, 38, 40, 44, 46 | L. Mozart Minuet; Türk; Mozart K. 7 and K. 15a; Spindler; Steibelt; Haydn XVI:1 and XVI:31; Alcock; Berg; Hummel; Köhler Sledging Party; Beethoven Op. 119; Kirchner; Burgmüller Op. 100 No. 20; Pachulski; Scarlatti K. 380; Liszt Consolation 5; C. P. E. Bach; Lyadov Op. 57; Rubinstein; Schumann Op. 28 No. 2; Satie Menus propos | PDMX searched by composer and title (CSV, all 254,077 rows) | – | – | no file of that piece (a title that is only an arrangement, a song or another work by the composer does not count) |
+| 5 | Purcell, Air Z. T676 | PDMX "Air in A Minor", CC0, one staff, 32 bars | MusicXML | passes | skipped: key A minor, not D minor, one staff |
+| 6 | Beethoven, Sonatina in G Anh. 5 No. 1, i | PDMX, CC0 (MuseScore, araulorn) | MusicXML | passes, 34 bars | **imported** `beethoven-sonatina-g-anh5-1-i` |
+| 10 | Köhler Op. 300 No. 93 | PDMX "Sonatina Op. 300 No. 1" | MusicXML | – | skipped: another number |
+| 11 | Mozart, Allegro in B♭ K. 3 | PDMX, CC0, two uploads (two uploaders) | MusicXML | both pass, 32 bars | skipped: the two uploads differ in 2 bars, and the first publication of the K. 1–15 pieces was not found |
+| 13 | Tchaikovsky, Chanson italienne Op. 39 No. 15 | PDMX, whole Children's Album, CC0, 1,076 bars in one file | MusicXML | 2 bars fail the sum test | skipped: the 24 pieces cannot be told apart in the file (no titles), identity not proven |
+| 14 | Benda Sonata in G, iii | PDMX "Veta ze sonaty G dur" | MusicXML | – | skipped: licence conflict flag |
+| 15 | Cimarosa Sonata in G | PDMX "sonata no1" in E♭ | MusicXML | passes | skipped: another sonata |
+| 18 | Beethoven, Sonatina in F Anh. 5 No. 2, i | PDMX, CC0 (MuseScore, patzly) | MusicXML | passes, 71 bars | **imported** `beethoven-sonatina-f-anh5-2-i` |
+| 20, 22, 29, 30, 31 | Heller Op. 45 No. 2; Grieg Op. 12 No. 2; Haydn XVI:G1; Kuhlau Op. 55 No. 3 (only Op. 20 No. 1 exists); Clementi Op. 36 No. 3 | PDMX, CC0 | MusicXML | – | skipped: `license_conflict = True` (and Kuhlau: another work) |
+| 21 | Mozart, Rondo in F K. 15hh | PDMX, CC0, one upload | MusicXML | passes, 62 bars | skipped: first publication year not found (the London Sketchbook's early editions are not dated by the sources read) |
+| 26 | Schubert Waltz in B minor D. 145 No. 6 | PDMX holds only an Écossaise D. 145 | MusicXML | – | skipped: another piece |
+| 36 | Mendelssohn, Song without Words Op. 19 No. 1 | PDMX, CC0 (MuseScore, hmscomp) | MusicXML | passes, 50 bars | **imported** `mendelssohn-19-1` |
+| 39 | Rameau, Les sauvages | PDMX, CC0, one matching upload (another is L'Indifférente) | MusicXML | passes, 48 bars | skipped: the library round trip differs in 162 of 444 notes (the file's D.C. / Fine jumps against the app's order); not patched |
+| 41 | Debussy, Rêverie | PDMX, CC0 and PD, 5 uploads | MusicXML | pass, 101 bars | skipped: two independent uploaders disagree in 16 of 101 bars |
+| 42 | Debussy, La fille aux cheveux de lin | PDMX: ensemble arrangements only | – | – | skipped: no piano score |
+| 43 | Mozart, Alla Turca K. 331 iii | PDMX, CC0 (MuseScore, Traume), two staves, 136 bars | MusicXML | passes | **imported** `mozart-331-iii-alla-turca` |
+| 45 | Bach, French Suite 3, Gigue BWV 814 | PDMX, CC0 (MuseScore, verits99), 137 bars | MusicXML | passes | **imported** `bach-french-suite-3-gigue` |
+
+**Added: 5 of 46** (rows 6, 18, 36, 43, 45). Library 352 → 357 piano pieces. Each record carries the checked ABRSM label (`pieceLabels.ts`, 2026-12-13), its key and tempo as the file gives them (the printed words Andante con moto and Allegretto where the file prints them; metronome numbers are the uploader's), its ornaments as the file carries them (listed in `sourceEdition`), the MuseScore source URL, the licence (CC0) and the Zenodo record. The model's own level from D: Anh. 5 No. 1 about 1.6 (label 2), Anh. 5 No. 2 3.8 (4), Op. 19 No. 1 6.8 (7), Gigue 4.8 (7: the model reads it low), K. 331 iii 7.3 (8). `pieceFacts.ts` and `techSpans.ts` were regenerated (5 new rows each, no other line changed).
+
+Tools: `scripts/pdmx/` (extract.py, analyse.py, compare.py, build.py, rows.py, install.py, vsmidi.py), `scripts/mutopia/catalogue.py`, `tests/gapMatrix.test.ts` + `scripts/gapMatrix.py` (the matrices). Guard: `tests/classicalMutopia.test.ts` (PDMX block).
+
 ## 6. Piano after the pass: key by step matrices
+
+*Regenerated after §5c (357 pieces and études; five PDMX pieces added). Generated by `GAP_MATRIX=… npx vitest run tests/gapMatrix.test.ts` and `python -I scripts/gapMatrix.py <json> --sec6`.*
 
 Pieces only (type "piece", listed items), counted by the step of §2. Études are listed under each level, not in the matrix. Rows are the keys of K(L) (technique key set); capitals are major, lower case minor; "·" = none. Pieces whose key lies outside K(L) are counted in the last row but one of each table. The matrix counts pieces only, so a key can read 0 here where §3.2 (which counted études too) read covered.
 
@@ -381,25 +431,25 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 - Steps under 2 pieces: 3, 5
 - Études, listed separately (steps 1-5): 11·6·8·1·4, 30 in all
 
-#### Level 2 (14 pieces, 35 études; K(L) = 9 keys)
+#### Level 2 (15 pieces, 35 études; K(L) = 9 keys)
 
 | Key | 1 | 2 | 3 | 4 | 5 | Total |
 |---|---|---|---|---|---|---|
-| C | 2 | 1 | · | · | · | 3 |
-| G | 2 | · | · | 1 | · | 3 |
+| C | 2 | · | 1 | · | · | 3 |
+| G | 2 | 1 | · | 1 | · | 4 |
 | F | 1 | · | 1 | · | · | 2 |
 | D | · | · | · | · | 2 | 2 |
 | A | · | · | · | · | · | 0 |
 | d | · | · | · | · | · | 0 |
 | a | · | · | · | · | 1 | 1 |
 | e | · | · | · | 1 | · | 1 |
-| g | · | · | 1 | 1 | · | 2 |
-| **All pieces** | 5 | 1 | 2 | 3 | 3 | 14 |
+| g | · | · | · | 1 | 1 | 2 |
+| **All pieces** | 5 | 1 | 2 | 3 | 4 | 15 |
 
 - Empty keys (2): A d
 - Single-step keys (3): D (step 5, 2), a (step 5, 1), e (step 4, 1)
 - Steps under 2 pieces: 2
-- Études, listed separately (steps 1-5): 17·2·0·4·12, 35 in all
+- Études, listed separately (steps 1-5): 15·2·2·3·13, 35 in all
 
 #### Level 3 (23 pieces, 27 études; K(L) = 13 keys)
 
@@ -425,13 +475,13 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 - Steps under 2 pieces: none
 - Études, listed separately (steps 1-5): 12·1·1·3·10, 27 in all
 
-#### Level 4 (6 pieces, 9 études; K(L) = 18 keys)
+#### Level 4 (7 pieces, 9 études; K(L) = 18 keys)
 
 | Key | 1 | 2 | 3 | 4 | 5 | Total |
 |---|---|---|---|---|---|---|
 | C | · | · | · | 1 | 1 | 2 |
 | G | · | · | · | · | · | 0 |
-| F | · | 1 | · | · | · | 1 |
+| F | · | 1 | 1 | · | · | 2 |
 | D | · | · | · | · | 1 | 1 |
 | A | · | · | · | · | · | 0 |
 | B♭ | · | · | · | · | · | 0 |
@@ -447,10 +497,10 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 | c | · | · | · | · | · | 0 |
 | f♯ | · | · | · | · | · | 0 |
 | f | · | · | · | · | · | 0 |
-| **All pieces** | 0 | 1 | 0 | 1 | 4 | 6 |
+| **All pieces** | 0 | 1 | 1 | 1 | 4 | 7 |
 
 - Empty keys (14): G A B♭ E♭ B F♯ A♭ d a g b c f♯ f
-- Single-step keys (3): F (step 2, 1), D (step 5, 1), e (step 5, 2)
+- Single-step keys (2): D (step 5, 1), e (step 5, 2)
 - Steps under 2 pieces: 1, 2, 3, 4
 - Études, listed separately (steps 1-5): 4·1·2·1·1, 9 in all
 
@@ -524,42 +574,42 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 - Steps under 2 pieces: none
 - Études, listed separately (steps 1-5): 3·0·0·0·1, 4 in all
 
-#### Level 7 (32 pieces, 0 études; K(L) = 24 keys)
+#### Level 7 (34 pieces, 0 études; K(L) = 24 keys)
 
 | Key | 1 | 2 | 3 | 4 | 5 | Total |
 |---|---|---|---|---|---|---|
-| C | · | · | · | 1 | · | 1 |
+| C | · | · | · | · | 1 | 1 |
 | D♭ | · | · | · | · | 2 | 2 |
 | D | · | · | 1 | · | · | 1 |
 | E♭ | · | · | · | · | · | 0 |
-| E | · | · | · | · | · | 0 |
+| E | · | · | · | · | 1 | 1 |
 | F | 1 | 1 | · | · | · | 2 |
 | F♯ | · | · | · | · | · | 0 |
 | G | 3 | · | 1 | 2 | 1 | 7 |
 | A♭ | · | · | · | · | 1 | 1 |
 | A | 1 | · | · | · | · | 1 |
-| B♭ | · | 2 | 1 | 1 | 2 | 6 |
+| B♭ | · | 1 | 2 | 1 | 2 | 6 |
 | B | · | · | · | 1 | · | 1 |
 | c | · | 1 | · | · | · | 1 |
 | c♯ | · | · | · | · | · | 0 |
 | d | 1 | 1 | · | · | · | 2 |
 | e♭ | · | · | · | · | · | 0 |
-| e | 1 | · | 1 | · | · | 2 |
+| e | 1 | · | · | 1 | · | 2 |
 | f | · | · | · | · | · | 0 |
 | f♯ | · | · | · | · | · | 0 |
 | g | · | · | · | · | · | 0 |
 | g♯ | · | · | · | · | · | 0 |
 | a | 1 | 2 | · | 1 | · | 4 |
 | b♭ | · | · | · | · | · | 0 |
-| b | · | · | · | 1 | · | 1 |
-| **All pieces** | 8 | 7 | 4 | 7 | 6 | 32 |
+| b | · | 1 | · | 1 | · | 2 |
+| **All pieces** | 8 | 7 | 4 | 7 | 8 | 34 |
 
-- Empty keys (10): E♭ E F♯ c♯ e♭ f f♯ g g♯ b♭
-- Single-step keys (8): C (step 4, 1), D♭ (step 5, 2), D (step 3, 1), A♭ (step 5, 1), A (step 1, 1), B (step 4, 1), c (step 2, 1), b (step 4, 1)
+- Empty keys (9): E♭ F♯ c♯ e♭ f f♯ g g♯ b♭
+- Single-step keys (8): C (step 5, 1), D♭ (step 5, 2), D (step 3, 1), E (step 5, 1), A♭ (step 5, 1), A (step 1, 1), B (step 4, 1), c (step 2, 1)
 - Steps under 2 pieces: none
 - Études, listed separately (steps 1-5): 0·0·0·0·0, 0 in all
 
-#### Level 8 (51 pieces, 6 études; K(L) = 24 keys)
+#### Level 8 (52 pieces, 6 études; K(L) = 24 keys)
 
 | Key | 1 | 2 | 3 | 4 | 5 | Total |
 |---|---|---|---|---|---|---|
@@ -584,15 +634,16 @@ Pieces only (type "piece", listed items), counted by the step of §2. Études ar
 | f♯ | · | · | · | 1 | · | 1 |
 | g | 2 | · | · | · | · | 2 |
 | g♯ | · | · | · | · | · | 0 |
-| a | 4 | · | · | · | · | 4 |
+| a | 4 | · | 1 | · | · | 5 |
 | b♭ | · | · | · | · | · | 0 |
-| b | · | · | 1 | · | · | 1 |
-| **All pieces** | 25 | 10 | 6 | 4 | 6 | 51 |
+| b | · | · | · | 1 | · | 1 |
+| **All pieces** | 25 | 10 | 6 | 5 | 6 | 52 |
 
 - Empty keys (6): F B e♭ f g♯ b♭
-- Single-step keys (10): C (step 1, 3), D (step 2, 1), F♯ (step 5, 1), c♯ (step 5, 1), d (step 2, 1), e (step 1, 2), f♯ (step 4, 1), g (step 1, 2), a (step 1, 4), b (step 3, 1)
+- Single-step keys (9): C (step 1, 3), D (step 2, 1), F♯ (step 5, 1), c♯ (step 5, 1), d (step 2, 1), e (step 1, 2), f♯ (step 4, 1), g (step 1, 2), b (step 4, 1)
 - Steps under 2 pieces: none
-- Études, listed separately (steps 1-5): 1·0·2·2·1, 6 in all
+- Études, listed separately (steps 1-5): 1·0·1·3·1, 6 in all
+
 
 ## 7. Next fill round (proposal, a list only; nothing added)
 
