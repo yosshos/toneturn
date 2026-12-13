@@ -29,7 +29,12 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
-  if (e.data && e.data.type === 'VERSION') e.source && e.source.postMessage({ type: 'VERSION', version: VERSION, build: BUILD });
+  if (e.data && e.data.type === 'VERSION') {
+    const msg = { type: 'VERSION', version: VERSION, build: BUILD };
+    // a page asking over a message channel (pwa.ts workerBuild) gets the answer on its port
+    if (e.ports && e.ports[0]) e.ports[0].postMessage(msg);
+    else if (e.source) e.source.postMessage(msg);
+  }
 });
 
 self.addEventListener('activate', (e) => {

@@ -18,7 +18,8 @@ export interface PwaState {
   lastChecked: number | null;
   swSupported: boolean;
 }
-
+
+import { APP_COMMIT } from './version';
 let deferred: BeforeInstallPromptEvent | null = null;
 let reg: ServiceWorkerRegistration | null = null;
 /** Set only when the player chose "Update now"; first-time activation must not reload. */
@@ -55,6 +56,39 @@ export const pwa = {
   get: () => state,
 };
 
+/** The build a worker carries ("<commit>-<time>"), asked over a message channel; null when it does not answer. */
+function workerBuild(w: ServiceWorker): Promise<string | null> {
+  return new Promise((res) => {
+    const ch = new MessageChannel();
+    const t = setTimeout(() => res(null), 3000);
+    ch.port1.onmessage = (e) => {
+      clearTimeout(t);
+      res(e.data && e.data.type === 'VERSION' ? String(e.data.build ?? '') : null);
+    };
+    try {
+      w.postMessage({ type: 'VERSION' }, [ch.port2]);
+    } catch {
+      clearTimeout(t);
+      res(null);
+    }
+  });
+}
+
+/** The waiting worker holds the build this page already runs (the page came from the network after a refresh):
+ *  nothing new to offer, so the worker takes over quietly with no button and no reload. */
+export const sameBuild = (pageCommit: string, workerBuildId: string | null): boolean =>
+  !!workerBuildId && pageCommit !== 'dev' && workerBuildId.split('-')[0] === pageCommit;
+
+async function offerOrAdopt(w: ServiceWorker | null) {
+  if (!w || !navigator.serviceWorker.controller) return;
+  if (sameBuild(APP_COMMIT, await workerBuild(w))) {
+    w.postMessage({ type: 'SKIP_WAITING' }); // updateRequested stays false: controllerchange does not reload
+    set({ updateReady: false });
+    return;
+  }
+  set({ updateReady: true });
+}
+
 export function initPwa(register: boolean) {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -78,10 +112,10 @@ export function initPwa(register: boolean) {
     const watch = (w: ServiceWorker | null) => {
       if (!w) return;
       w.addEventListener('statechange', () => {
-        if (w.state === 'installed' && navigator.serviceWorker.controller) set({ updateReady: true });
+        if (w.state === 'installed') void offerOrAdopt(w);
       });
     };
-    if (r.waiting && navigator.serviceWorker.controller) set({ updateReady: true });
+    if (r.waiting) void offerOrAdopt(r.waiting);
     // 0.63: a new version found right after opening the app is applied at once (nothing started yet, so nothing is
     // lost); later in the session the player still chooses when ("Update now").
     const freshStart = () => Date.now() - bootAt < 20000 && /^(#\/?(home)?)?$/.test(location.hash);
