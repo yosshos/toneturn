@@ -13,6 +13,9 @@ import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { whatNextPieces } from '../engine/piece/whatNext';
+import { pieceStageSummary as coachStageSummary } from '../engine/piece/stageSummary';
+const LRI = '\u2066';
+const PDI = '\u2069';
 import { PieceDone, type PieceDoneNext } from './PieceDone';
 import { styleWeight } from '../engine/styleFocus';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
@@ -155,38 +158,96 @@ export function continueWords(r: Pick<ContinueRow, 'pct' | 'bars' | 'of'>, lang:
   const word = he ? 'תיבות' : 'bars';
   return { mark: pc > 0 ? `${pc}%` : he ? 'התחלתם' : 'Started', bars: r.bars > 0 ? `${r.bars}/${r.of} ${word}` : `${r.of} ${word}` };
 }
-/** "Continue": the started pieces at the top of the library and My pieces, each with its progress bar. */
-export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
+/** A Continue card's extra words: the composer, the stage line ("Parts 5/8", "Tempo ♩126 → ♩140") and when it was last
+ *  practised. */
+export type ContinueCardRow = ContinueRow & { composer?: string; line?: string };
+/** "Last practised": today / yesterday / N days ago (by local day). */
+export function practisedAgo(iso: string, lang: 'en' | 'he', today = localDay(new Date())): string {
+  const he = lang === 'he';
+  const d = Math.max(0, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${localDay(new Date(iso))}T12:00:00Z`)) / 86_400_000));
+  if (d === 0) return he ? 'היום' : 'Today';
+  if (d === 1) return he ? 'אתמול' : 'Yesterday';
+  return he ? `לפני ${d} ימים` : `${d} days ago`;
+}
+/** The stage line of a piece under way (engine/piece/stageSummary.ts): new parts opening, or the whole piece to tempo. */
+export function continueStageLine(sp: Pick<StoredPiece, 'piece' | 'plan'>, lang: 'en' | 'he'): string | null {
+  try {
+    const s = coachStageSummary(sp.piece, sp.plan);
+    const he = lang === 'he';
+    if (s.stage === 'parts') return he ? `חלקים ${LRI}${s.opened}/${s.parts}${PDI}` : `Parts ${s.opened}/${s.parts}`;
+    if (s.stage === 'tempo') return he ? `טמפו ${LRI}${s.cur ? `♩${s.cur} → ` : ''}♩${s.target}${PDI}` : `Tempo ${s.cur ? `♩${s.cur} → ` : ''}♩${s.target}`;
+    return null;
+  } catch {
+    return null;
+  }
+}
+/** The Continue cards of these stored pieces (the one source: continuePieces), with composer and stage line. */
+export function continueCards(ps: StoredPiece[], lang: 'en' | 'he'): ContinueCardRow[] {
+  const by = new Map(ps.map((sp) => [sp.id, sp]));
+  return continuePieces(ps, lang).map((r) => {
+    const sp = by.get(r.id)!;
+    const it = sp.libId ? libraryItem(sp.libId) : undefined;
+    const composer = (it ? it.composer[lang] : sp.piece.composer)?.replace(/\s*\(.*\)\s*$/, '');
+    const line = continueStageLine(sp, lang);
+    return { ...r, ...(composer ? { composer } : {}), ...(line ? { line } : {}) };
+  });
+}
+/** Up to this many Continue cards before "All N". */
+export const CONTINUE_MAX = 3;
+/**
+ * "Continue" (owner 2026-12-13): the FIRST block on every repertoire entry (Repertoire, My pieces, the library), right
+ * under the header — the pieces under way, most recently practised first, each a compact card (title, composer, stage
+ * line, progress bar, last practised) that opens the piece. Up to 3 (side by side on a wide screen, a list on a phone),
+ * then "All N". Learned pieces are not here (they are in the repertoire). Nothing under way: no block at all.
+ */
+export function ContinueList({ rows, lang, onOpen }: { rows: ContinueCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
+  const [all, setAll] = useState(false);
   if (!rows.length) return null;
   const he = lang === 'he';
+  const shown = all ? rows : rows.slice(0, CONTINUE_MAX);
   return (
-    <section className="pc-continue" data-piece-continue={rows.length}>
-      <h2 className="cl-level">{he ? 'להמשיך' : 'Continue'}</h2>
-      <ul className="cl-list">
-        {rows.map((r) => (
+    <section className="pc-continue" data-piece-continue={rows.length} aria-labelledby="pc-continue-h">
+      <div className="pc-cont-hd">
+        <h2 className="pc-cont-title" id="pc-continue-h">
+          {he ? 'להמשיך' : 'Continue'}
+        </h2>
+        {rows.length > CONTINUE_MAX && (
+          <button type="button" className="link pc-cont-all" onClick={() => setAll((x) => !x)} aria-expanded={all} data-piece-continue-all={rows.length}>
+            {all ? (he ? 'פחות' : 'Fewer') : he ? `הכול (${rows.length})` : `All ${rows.length}`}
+          </button>
+        )}
+      </div>
+      <ul className="pc-cont-grid">
+        {shown.map((r) => (
           <li key={r.id}>
-            <button className="cl-row" onClick={() => onOpen(r.id)} data-piece-continue-row={r.id}>
-              <span className="cl-row-text">
-                <b dir="auto">
+            <button type="button" className="pc-cont-card" onClick={() => onOpen(r.id)} data-piece-continue-row={r.id}>
+              <span className="pc-cont-top">
+                <b dir="auto" className="pc-cont-name">
                   <TitleText text={r.title} />
                 </b>
-                <span className="pc-cont-bar" aria-hidden="true">
-                  <span style={{ width: `${Math.max(2, Math.round(r.pct * 100))}%` }} />
+                <span className="pc-cont-mark" data-continue-mark>
+                  {continueWords(r, lang).mark}
                 </span>
-                <small dir="auto">
-                  {r.stage ? `${STAGE_NAME[r.stage][lang]} · ` : ''}
-                  <bdi>{continueWords(r, lang).bars}</bdi>
-                  {r.run ? (
-                    <span className="pc-run" data-piece-run={r.run}>
-                      {' · '}
-                      {he ? `${r.run} ימים ברצף` : `${r.run} days in a row`}
-                    </span>
-                  ) : null}
+              </span>
+              {r.composer && (
+                <small className="pc-cont-comp" dir="auto">
+                  <bdi>{r.composer}</bdi>
                 </small>
+              )}
+              <span className="pc-cont-bar" aria-hidden="true">
+                <span style={{ width: `${Math.max(2, Math.round(r.pct * 100))}%` }} />
               </span>
-              <span className="cl-stage" dir="auto" data-continue-mark>
-                {continueWords(r, lang).mark}
-              </span>
+              <small className="pc-cont-line" dir="auto">
+                {r.line ? r.line : r.stage ? STAGE_NAME[r.stage][lang] : <bdi>{continueWords(r, lang).bars}</bdi>}
+                {' · '}
+                {practisedAgo(r.at, lang)}
+                {r.run ? (
+                  <span className="pc-run" data-piece-run={r.run}>
+                    {' · '}
+                    {he ? `${r.run} ימים ברצף` : `${r.run} days in a row`}
+                  </span>
+                ) : null}
+              </small>
             </button>
           </li>
         ))}
@@ -600,6 +661,8 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         <h1>{tx.title}</h1>
         <ReportButton />
       </header>
+      {/* owner 2026-12-13: Continue is the first block, under the header (the shelf and the bar below it) */}
+      <ContinueList rows={continueCards((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
       {/* §6.1 the "Toward Level N" shelf where learners look for it (owner 2026-12-09); the library keeps the full one */}
       {/* owner 2026-12-12 (docs/mock-level-progress.html): the Repertoire bar — 3 pieces per level, the nearly passed
           first; a course without sub-area bars (or a round waiting) keeps the shelf card */}
@@ -629,7 +692,6 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
           }
         />
       )}
-      <ContinueList rows={continuePieces((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
       {/* SPEC-MYSONG-IMPORT P2 (owner answer 4): the learner's own scores live in My song, with its one import button */}
       {onMySong && (
         <div className="pc-mine" data-pieces-mysong="1">

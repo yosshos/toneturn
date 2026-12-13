@@ -27,7 +27,7 @@ import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
-import { DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece } from './Pieces';
+import { continueCards, ContinueList, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
 import { libraryFillsView, RepShelfTop } from './RepShelf';
 import { pieceInstOfCourse } from '../engine/repertoireArea';
 import { planProgress } from '../engine/piece/coach';
@@ -150,10 +150,20 @@ export function RepertoireScreen(p: RepertoireProps) {
   const [recs, setRecs] = useState<{ id: string; name: string; best?: number }[]>([]);
   // a deleted score (SPEC-MYSONG-IMPORT P1) reloads the list
   const [scoresRev, setScoresRev] = useState(0);
+  /** Owner 2026-12-13: the stored pieces, for the Continue block (the one source, Pieces.tsx continueCards). */
+  const [stored, setStored] = useState<StoredPiece[]>([]);
+  // owner 2026-12-13: entering Repertoire lands at the top (never at the scroll of the screen before it)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  }, []);
   useEffect(() => {
     let alive = true;
     void loadPieces()
-      .then((ps) => alive && setScores(ps.map((x) => ({ id: x.id, title: x.piece.title, composer: x.piece.composer, progress: planProgress(x.plan, x.piece.bars.length), done: !!x.plan.done }))))
+      .then((ps) => {
+        if (!alive) return;
+        setStored(ps);
+        setScores(ps.map((x) => ({ id: x.id, title: x.piece.title, composer: x.piece.composer, progress: planProgress(x.plan, x.piece.bars.length), done: !!x.plan.done })));
+      })
       .catch(() => undefined);
     void songs
       .list()
@@ -291,6 +301,10 @@ export function RepertoireScreen(p: RepertoireProps) {
         <ReportButton />
       </header>
       {p.tabs}
+      {/* owner 2026-12-13: Continue first, under the header — above the search, the bar and the shelf */}
+      {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
+        <ContinueList rows={continueCards(stored.filter((x) => (x.instrument ?? 'piano') === pieceInstOfCourse(course)), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
+      )}
       <label className="lb-search">
         <LineIcon k="search" size={18} />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={he ? 'חיפוש יצירה' : 'Search a piece'} aria-label={he ? 'חיפוש יצירה' : 'Search a piece'} data-rep-search="1" />
