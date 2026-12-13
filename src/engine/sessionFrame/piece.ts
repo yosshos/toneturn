@@ -53,8 +53,10 @@ interface Ev {
 }
 
 const msOfSid = (sid: string | undefined): number | null => {
-  const m = /^s-(\d+)$/.exec(sid ?? '');
-  return m ? Number(m[1]) : null;
+  // A session id is 's-<ms>' (not a course prefix).
+  if (!sid || sid.slice(0, 2) !== 's-') return null;
+  const ms = sid.slice(2);
+  return /^\d+$/.test(ms) ? Number(ms) : null;
 };
 
 /** §3.1: the sessions replayed from the log (and the sessions the stats know without a timed take), oldest first. */

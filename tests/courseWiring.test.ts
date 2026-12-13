@@ -678,8 +678,6 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'instCompare', file: 'engine/drills/stages.ts', to: 8, why: "B3 (SPEC-PRACTICE-BY-SUBAREA §3.3) + B3b fresh slot / lead rotation: the sub-area gates, key round, fresh slot and lead rule exist for the piano only (STEP_SUB is the piano's map); the key session's scale area and Scales gate on the piano" },
-  { ratchet: 'instCompare', file: 'ui/LickTrainer.tsx', to: 13, why: "Licks end on the shared session exit (2026-12-12): the level-bar line applies to piano licks only (Improvisation · Vocabulary is a piano sub-area)" },
 ];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
