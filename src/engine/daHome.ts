@@ -17,7 +17,7 @@ const FAMILY_HOME: Record<CourseId, Home | null> = {
     time: W('k-rhythm k-odd'),
     harmony: W('cadences voicings k-vl k-theory k-keys k-sharm k-harm k-sixdim k-reharm k-ctone k-mediant k-cadlib k-dimcol'),
     comping: W('k-comp k-brazil k-montuno k-gospel k-souljazz k-organ accomp k-lh k-tex k-nola'),
-    improv: W('harris jazz k-bebop k-vocab k-harrisline k-hlfast k-ctx k-solo k-impro k-tpair licks'),
+    improv: W('harris jazz k-bebop k-vocab k-harrisline k-hlfast k-ctx k-solo k-impro k-istage k-tpair licks'),
     byear: W('k-ear k-phrase'),
     reading: W('k-read'),
   },

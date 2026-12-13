@@ -1,0 +1,359 @@
+// B5 (docs/SPEC-PRACTICE-BY-SUBAREA.md v2 §5): the improvisation ladder — the stage table per level, the generator in
+// every key and mode, and the measures on synthetic takes (a good line, wrong chord tones, rushed time, a broken line,
+// a repeated chorus, calls, the motif, swung eighths in a straight feel).
+import { describe, expect, it } from 'vitest';
+import { STAGES, ladderOf, stageOfStep, stageRunsIn, cardsFor } from '../src/engine/improv/stageLadder';
+import { genImprovStage, improvStageFamily, stageForm, unseenChart, stream, degreeWalk } from '../src/engine/improv/stageGen';
+import { measureStage, stageFactors, stageChips, sharedShare, STAGE_LIMITS } from '../src/engine/improv/stageMeasure';
+import { analyzeTake } from '../src/engine/drills/analyze';
+import { RULE_CARDS } from '../src/engine/ruleCards';
+import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
+import '../src/engine/topics';
+import { stageStepId } from '../src/engine/improv/stageLadder';
+import { areaBar } from '../src/engine/practice/levelBar';
+import { requiredKeys, stepInfo } from '../src/engine/practice/keyState';
+import { families } from '../src/engine/drills/plan';
+import { openKeyRungs, STAGE_KEY_RUNGS } from '../src/engine/drills/keyIndex';
+import { SUB_AREAS } from '../src/engine/subAreas';
+import type { SubGates } from '../src/engine/practice/subGate';
+
+const spec = (i: number, key = 0, minor = false, salt?: string): DrillSpec => ({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, ...(minor ? { minor: true } : {}), ...(STAGES[i].feel === 'swing' ? { swing: true } : {}), ...(salt ? { salt } : {}) });
+const idx = (code: string) => STAGES.findIndex((s) => s.code === code);
+
+/** A line that keeps a stage: on every beat a chord tone of the chord there, eighths between from the scale. */
+function goodLine(d: Drill, bpm: number, o: { k?: number; swing?: boolean; wrongCt?: boolean; offset?: number; perBeat?: number; skipBars?: number[]; transpose?: (bar: number) => number } = {}): PlayedNote[] {
+  const g = d.goal.stage!;
+  const beatMs = 60000 / bpm;
+  const k = o.k ?? 1;
+  const out: PlayedNote[] = [];
+  const meter = d.meter || 4;
+  let prev = 72;
+  for (const [a, z] of g.windows) {
+    for (let b = a; b < z - 1e-6; b += 1) {
+      const bar = Math.floor(b / meter);
+      if (o.skipBars?.includes(bar)) continue;
+      const sc = g.scales.find((s) => b >= s.at - 1e-6 && b < s.at + s.beats - 1e-6)!;
+      const pick = (pcs: number[], near: number) => {
+        let best = near;
+        let dist = 99;
+        for (let p = 62; p <= 84; p++) if (pcs.includes(((p % 12) + 12) % 12) && Math.abs(p - near) < dist && p !== near) (best = p), (dist = Math.abs(p - near));
+        return best;
+      };
+      const nonCt = sc.pcs.filter((x) => !sc.cts.includes(x));
+      const tgt = g.targets?.find((t) => Math.abs(t.at - b) < 1e-6)?.pcs;
+      const onPcs = o.wrongCt && nonCt.length ? nonCt : tgt ?? sc.cts;
+      const p1 = pick(onPcs, prev) + (o.transpose ? o.transpose(bar) : 0);
+      const p2 = pick(sc.pcs, p1);
+      prev = p2;
+      const sw = o.swing ? 2 / 3 : 0.5;
+      const t1 = (b * beatMs) / k + (o.offset ?? 0);
+      const t2 = ((b + sw) * beatMs) / k + (o.offset ?? 0);
+      out.push({ pitch: p1, on: t1, off: t1 + beatMs * 0.45, vel: 70 });
+      if ((o.perBeat ?? 2) >= 2) out.push({ pitch: p2, on: t2, off: t2 + beatMs * 0.3, vel: 64 });
+    }
+  }
+  return out;
+}
+/** The written left hand, played exactly. */
+const lhOf = (d: Drill, bpm: number): PlayedNote[] => d.notes.filter((n) => n.hand === 'L').map((n) => ({ pitch: n.pitch, on: (n.beat * 60000) / bpm, off: ((n.beat + n.dur * 0.9) * 60000) / bpm, vel: 60 }));
+
+describe('the stage table (§5.3, §5.4)', () => {
+  it('has lines stages at every level L0–L8, 4–7 a level, with given and unseen stages', () => {
+    for (let L = 0; L <= 8; L++) {
+      const xs = ladderOf(L, 'lines');
+      expect(xs.length, `L${L}`).toBeGreaterThanOrEqual(4);
+      expect(xs.length, `L${L}`).toBeLessThanOrEqual(7);
+      expect(xs.some((x) => x.stage.given), `L${L} given`).toBe(true);
+      expect(xs.some((x) => !x.stage.given), `L${L} unseen`).toBe(true);
+      // an unseen chart at every level (Q8, W1)
+      expect(xs.some((x) => x.stage.form.kind === 'unseen'), `L${L} unseen chart`).toBe(true);
+    }
+  });
+  it('vocabulary "use it" stages L2–L8 carry the use-card ladder (todays-lick → lick-three)', () => {
+    const v = STAGES.filter((s) => s.sub === 'vocabulary');
+    expect(v.map((s) => s.level)).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(v.map((s) => s.cards[0])).toEqual(['todays-lick', 'todays-lick', 'use-lick', 'lick-every-4', 'lick-new-key', 'lick-varied', 'lick-three']);
+  });
+  it('the challenge rises inside the ladder: tempo targets and notes a bar never fall level to level', () => {
+    for (let L = 1; L <= 8; L++) {
+      const top = (l: number) => Math.max(...ladderOf(l).filter((x) => x.stage.form.kind !== 'std' || x.stage.code !== '8c').map((x) => x.stage.tempo[1]));
+      expect(top(L), `L${L}`).toBeGreaterThanOrEqual(top(L - 1));
+      expect(Math.min(...ladderOf(L).map((x) => x.stage.minPerBar))).toBeGreaterThanOrEqual(Math.min(...ladderOf(L - 1).map((x) => x.stage.minPerBar)));
+    }
+    // choruses grow 1 → 2 → 3 (W2)
+    expect(Math.max(...ladderOf(2).map((x) => x.stage.choruses))).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...ladderOf(8).map((x) => x.stage.choruses))).toBe(3);
+    // every stage starts below its target (a tempo ladder; the ballad is its own band)
+    for (const s of STAGES) expect(s.tempo[0], s.code).toBeLessThan(s.tempo[1]);
+  });
+  it('every card is a real rule card with an English and a Hebrew name (rule ids never render)', () => {
+    for (const s of STAGES) for (const c of s.cards.flatMap((x) => x.split('|'))) {
+      expect(RULE_CARDS[c], `${s.code} ${c}`).toBeTruthy();
+      expect(RULE_CARDS[c].name.en && RULE_CARDS[c].name.he).toBeTruthy();
+    }
+  });
+  it('no minor stage before Level 4 (Trinity) and modes follow §5.6', () => {
+    for (const s of STAGES) if (s.mode === 'minor') expect(s.level, s.code).toBeGreaterThanOrEqual(4);
+    expect(stageRunsIn(STAGES[idx('4b')], true)).toBe(true);
+    expect(stageRunsIn(STAGES[idx('4b')], false)).toBe(false);
+    expect(stageRunsIn(STAGES[idx('0a')], true)).toBe(true);
+  });
+  it('step ids are k-istage-<n> and round-trip', () => {
+    const fam = improvStageFamily();
+    expect(fam.levels.length).toBe(STAGES.length);
+    fam.levels.forEach((l, i) => expect(stageOfStep(l.id)?.i).toBe(i));
+  });
+  it('a | card rotates take by take', () => {
+    const s = STAGES[idx('5a')];
+    expect(cardsFor(s, 0)).toContain('enc-ab');
+    expect(cardsFor(s, 1)).toContain('enc-ba');
+  });
+});
+
+describe('the generator (every stage, every key, both modes)', () => {
+  it('builds a drill for every stage in all 12 keys, with a chart, spans, windows and the LH under middle C', () => {
+    for (let i = 0; i < STAGES.length; i++)
+      for (let key = 0; key < 12; key++)
+        for (const minor of [false, true]) {
+          if (!stageRunsIn(STAGES[i], minor)) continue;
+          const d = genImprovStage(spec(i, key, minor, 'abc'));
+          expect(d.beats, STAGES[i].code).toBeGreaterThan(0);
+          expect(d.chart?.length).toBe(Math.round(d.beats / (d.meter || 4)));
+          expect(d.chart!.every((c) => c && !c.includes('undefined'))).toBe(true);
+          expect(d.goal.improv?.spans.length).toBeGreaterThan(0);
+          expect(d.goal.stage!.windows.length).toBeGreaterThan(0);
+          expect(d.goal.stage!.scales.length).toBeGreaterThan(0);
+          for (const n of d.notes) if (n.hand === 'L') expect(n.pitch).toBeLessThan(60);
+          expect(d.startBpm).toBe(STAGES[i].tempo[0]);
+        }
+  });
+  it('the item id never depends on the salt (fresh content keeps one item: tempo memory and passes)', () => {
+    for (const code of ['0u', '1b', '1c', '2c', '3u', '4d', '1a']) {
+      const i = idx(code);
+      expect(genImprovStage(spec(i, 2, false, 'x1')).itemId).toBe(genImprovStage(spec(i, 2, false, 'y2')).itemId);
+    }
+  });
+  it('unseen charts are fresh per salt, start and end on the tonic, a dominant before the end, secondaries resolve', () => {
+    const charts = new Set<string>();
+    for (let k = 0; k < 20; k++) {
+      const c = unseenChart(['Imaj7', 'ii7', 'iii7', 'IVmaj7', 'V7', 'vi7', 'V7/ii', 'V7/vi'], 16, 1, stream(`s${k}`));
+      charts.add(c);
+      const bars = c.split(' | ');
+      expect(bars[0]).toBe('Cmaj7');
+      expect(bars[15]).toBe('Cmaj7');
+      expect(bars[14]).toBe('G7');
+      bars.forEach((b, j) => {
+        if (b === 'A7') expect(bars[j + 1]).toBe('Dm7');
+        if (b === 'E7') expect(bars[j + 1]).toBe('Am7');
+      });
+    }
+    expect(charts.size).toBeGreaterThan(10);
+  });
+  it('forms transpose: the ii–V–I in F, the blues in B♭, a standard (changes only) in E', () => {
+    expect(genImprovStage(spec(idx('3d'), 5)).chart!.slice(0, 4)).toEqual(['Gm7', 'C7', 'Fmaj7', 'Fmaj7']);
+    expect(genImprovStage(spec(idx('2a'), 10)).chart![0]).toBe('B♭7');
+    const f = stageForm(STAGES[idx('5b')], 4, false);
+    expect(f.std).toBe('rhythm-a');
+    expect(f.spans[0].root).toBe(4);
+  });
+  it('the scale per chord rotates take by take from Level 5 (never on a Harris stage)', () => {
+    const modes = new Set<string>();
+    for (let k = 0; k < 12; k++) modes.add(genImprovStage(spec(idx('7e'), 0, false, `r${k}`)).goal.stage!.scales.find((s) => s.sym.startsWith('G7'))!.mode);
+    expect(modes.size).toBeGreaterThan(1);
+    for (const s of genImprovStage(spec(idx('7d'), 0, false, 'r1')).goal.stage!.scales) expect(s.mode).toBe('');
+  });
+  it('calls: four 2-bar calls played by the band, answer windows after each; the motif and the quick study', () => {
+    const d = genImprovStage(spec(idx('1c'), 0, false, 'q'));
+    expect(d.listen!.windows.length).toBe(4);
+    expect(d.goal.stage!.calls!.length).toBe(4);
+    expect(d.goal.stage!.calls!.every((c) => c.notes.length >= 3)).toBe(true);
+    const m = genImprovStage(spec(idx('2c'), 0, false, 'q'));
+    expect(m.goal.stage!.motif!.length).toBeGreaterThanOrEqual(3);
+    const q = genImprovStage(spec(idx('3q'), 0, false, 'q'));
+    expect(q.notes.filter((n) => n.hand === 'R').length).toBeGreaterThan(4);
+    expect(q.goal.stage!.windows[0][0]).toBe(16);
+    expect(q.show).toBe('staff');
+    // range of a 6th (9 semitones) in 3q's given bars
+    const ps = q.notes.filter((n) => n.hand === 'R').map((n) => n.pitch);
+    expect(Math.max(...ps) - Math.min(...ps)).toBeLessThanOrEqual(9);
+  });
+  it('degree walks stay in the scale and in range', () => {
+    const w = degreeWalk(2, false, 5, 2, 4, stream('w'));
+    const D = [2, 4, 6, 7, 9, 11, 1];
+    for (const n of w) expect(D).toContain(n.midi % 12);
+    expect(Math.max(...w.map((n) => n.midi)) - Math.min(...w.map((n) => n.midi))).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('the measures on synthetic takes', () => {
+  const bpm = 100;
+  it('a good line on 3d: chord tones on the strong beats, in scale, unbroken, in time: no stage factor, chips all ok', () => {
+    const d = genImprovStage(spec(idx('3d'), 0, false));
+    const played = goodLine(d, bpm, { swing: true });
+    const m = measureStage(d.goal.stage!, bpm, played, 4);
+    expect(m.strong.ok).toBe(m.strong.of);
+    expect(m.inScale).toBeGreaterThan(0.95);
+    expect(m.thinBars).toBe(0);
+    expect(Math.abs(m.tempoRatio! - 1)).toBeLessThan(0.01);
+    expect(m.swing!).toBeGreaterThan(1.6);
+    expect(stageFactors(m, d.goal.stage!, bpm)).toEqual([]);
+    expect(stageChips(m, d.goal.stage!, bpm).filter((c) => !c.ok)).toEqual([]);
+  });
+  it('wrong chord tones: the strong beats miss, and the factor names the count against the target', () => {
+    const d = genImprovStage(spec(idx('3d'), 0, false));
+    const m = measureStage(d.goal.stage!, bpm, goodLine(d, bpm, { swing: true, wrongCt: true }), 4);
+    expect(m.strong.ok / m.strong.of).toBeLessThan(STAGE_LIMITS.strongCt);
+    const f = stageFactors(m, d.goal.stage!, bpm);
+    const s = f.find((x) => x.en.startsWith('Strong beats'))!;
+    expect(s.sev).toBeGreaterThanOrEqual(1);
+    expect(s.en).toMatch(/Strong beats: \d+ of \d+ chord tones, aim \d+/);
+    expect(s.he).toMatch(/פעמות חזקות/);
+  });
+  it('rushed time: a line 6% fast reads as rushing, with both tempos named', () => {
+    const d = genImprovStage(spec(idx('3d'), 0, false));
+    const m = measureStage(d.goal.stage!, bpm, goodLine(d, bpm, { swing: true, k: 1.06 }), 4);
+    expect(m.tempoRatio!).toBeGreaterThan(1.04);
+    const f = stageFactors(m, d.goal.stage!, bpm).find((x) => x.en.startsWith('Rushing'))!;
+    expect(f.en).toContain('♩106');
+    expect(f.en).toContain('♩100');
+    const slow = measureStage(d.goal.stage!, bpm, goodLine(d, bpm, { swing: true, k: 0.94 }), 4);
+    expect(stageFactors(slow, d.goal.stage!, bpm).some((x) => x.en.startsWith('Dragging'))).toBe(true);
+  });
+  it('a constant latency offset is not rushing', () => {
+    const d = genImprovStage(spec(idx('3d'), 0, false));
+    const m = measureStage(d.goal.stage!, bpm, goodLine(d, bpm, { swing: true, offset: 40 }), 4);
+    expect(Math.abs(m.tempoRatio! - 1)).toBeLessThan(STAGE_LIMITS.tempoRush);
+  });
+  it('a broken line: empty bars are named', () => {
+    const d = genImprovStage(spec(idx('4c'), 0, false));
+    const m = measureStage(d.goal.stage!, bpm, goodLine(d, bpm, { swing: true, skipBars: [2, 3, 9] }), 4);
+    expect(m.thinBars).toBe(3);
+    expect(stageFactors(m, d.goal.stage!, bpm).some((x) => x.en.startsWith('Gaps: 3 bars'))).toBe(true);
+  });
+  it('chorus variety: two identical choruses fail, a transposed second chorus too (same shapes), a new line passes', () => {
+    const d = genImprovStage(spec(idx('3a'), 0, false));
+    const g = d.goal.stage!;
+    const one = goodLine(d, bpm, { swing: true });
+    const half = one.filter((n) => (n.on * bpm) / 60000 < g.chorusBeats - 0.25);
+    const copy = [...half, ...half.map((n) => ({ ...n, on: n.on + (g.chorusBeats * 60000) / bpm, off: (n.off ?? n.on) + (g.chorusBeats * 60000) / bpm }))];
+    const m = measureStage(g, bpm, copy, 4);
+    expect(m.repeatShare!).toBeGreaterThanOrEqual(STAGE_LIMITS.repeatShare);
+    expect(stageFactors(m, g, bpm).some((x) => x.en.startsWith('Chorus 2 repeats chorus 1'))).toBe(true);
+    // a second chorus of other shapes: quarter notes on chord tones only
+    const other = [...half, ...goodLine(d, bpm, { swing: true, perBeat: 1 }).filter((n) => (n.on * bpm) / 60000 >= g.chorusBeats - 0.25)];
+    expect(measureStage(g, bpm, other, 4).repeatShare!).toBeLessThan(STAGE_LIMITS.repeatShare);
+  });
+  it('swung eighths in a straight feel are named on a feel stage (1a straight turn)', () => {
+    let i = 0;
+    let d: Drill;
+    do d = genImprovStage(spec(idx('1a'), 0, false, `f${i++}`));
+    while (d.goal.stage!.feel !== 'straight');
+    const m = measureStage(d.goal.stage!, 90, goodLine(d, 90, { swing: true }), 4);
+    expect(m.swing!).toBeGreaterThan(STAGE_LIMITS.straightHi);
+    expect(stageFactors(m, d.goal.stage!, 90).some((x) => x.en.startsWith('Swung eighths'))).toBe(true);
+    const ok = measureStage(d.goal.stage!, 90, goodLine(d, 90), 4);
+    expect(stageFactors(ok, d.goal.stage!, 90).some((x) => x.en.startsWith('Swung'))).toBe(false);
+  });
+  it('calls: answers in time count; an echo or silence does not', () => {
+    const d = genImprovStage(spec(idx('1c'), 0, false, 'c'));
+    const g = d.goal.stage!;
+    const good = measureStage(g, 80, goodLine(d, 80, { swing: true }), 4);
+    expect(good.answers!.ok).toBe(4);
+    expect(good.contGap!).toBeLessThanOrEqual(STAGE_LIMITS.contGap);
+    // echo: the call's notes again, in the answer bars
+    const echo: PlayedNote[] = g.calls!.flatMap((c) => c.notes.map((n) => ({ pitch: n.midi, on: ((n.beat + 8) * 60000) / 80, off: ((n.beat + 8.4) * 60000) / 80, vel: 64 })));
+    const me = measureStage(g, 80, echo, 4);
+    expect(me.answers!.ok).toBe(0);
+    expect(stageFactors(me, g, 80).some((x) => x.en.startsWith('Answered 0 of 4'))).toBe(true);
+  });
+  it('the motif: brought back by shape counts', () => {
+    const d = genImprovStage(spec(idx('2c'), 0, false, 'm'));
+    const g = d.goal.stage!;
+    const mo = g.motif!;
+    // the motif's first three notes again, transposed, in bars 3, 5 and 7
+    const played: PlayedNote[] = [];
+    for (const bar of [2, 4, 6]) mo.slice(0, 3).forEach((n) => played.push({ pitch: n.midi + 2, on: ((n.beat + bar * 4) * 60000) / 90, off: ((n.beat + bar * 4 + 0.4) * 60000) / 90, vel: 64 }));
+    expect(measureStage(g, 90, played, 4).motifBack!).toBeGreaterThanOrEqual(2);
+    expect(measureStage(g, 90, [], 4).motifBack).toBe(0);
+  });
+  it('novelty: a line equal to a reference is named (a memorised line is practice only)', () => {
+    const d = genImprovStage(spec(idx('3d'), 0, false));
+    const line = goodLine(d, bpm, { swing: true });
+    const g = { ...d.goal.stage!, refs: [line.map((n) => n.pitch)] };
+    const m = measureStage(g, bpm, line, 4);
+    expect(m.novelty!).toBeGreaterThanOrEqual(STAGE_LIMITS.novelty);
+    expect(stageFactors(m, g, bpm).some((x) => /the same as a line you played before/.test(x.en))).toBe(true);
+    expect(sharedShare([60, 62, 64, 65, 67], [70, 72, 74, 75, 77])).toBe(1);
+  });
+  it('analyzeTake: the stage measures ride on the take, a good line with the written LH is clean, rushing is not', () => {
+    const d = genImprovStage(spec(idx('3d'), 0, false));
+    const played = [...goodLine(d, bpm, { swing: true }), ...lhOf(d, bpm)];
+    const m = analyzeTake(d, bpm, played);
+    expect(m.stage).toBeTruthy();
+    if (m.verdict !== 'clean') console.log(m.why, m.improv, m.accuracy, m.wrong, m.missing, m.stage);
+    expect(m.verdict).toBe('clean');
+    const rushed = [...goodLine(d, bpm, { swing: true, k: 1.07 }), ...lhOf(d, bpm)];
+    const r = analyzeTake(d, bpm, rushed);
+    expect(r.verdict).not.toBe('clean');
+    expect(r.why.en).not.toBe('');
+  });
+  it('analyzeTake: wrong chord tones on a 0c I–V take name what was played', () => {
+    const d = genImprovStage(spec(idx('3b'), 0, false));
+    const r = analyzeTake(d, bpm, [...goodLine(d, bpm, { wrongCt: true }), ...lhOf(d, bpm)]);
+    expect(r.verdict).not.toBe('clean');
+  });
+});
+
+describe('every stage, played: the written part exactly plus a line in its free bars', () => {
+  it('never a written note missing or a note wrong (the left hand, the given bars, the call bars), the measures ride on the take', () => {
+    const bad: string[] = [];
+    STAGES.forEach((st, i) => {
+      for (const minor of [false, true]) {
+        if (!stageRunsIn(st, minor)) continue;
+        const d = genImprovStage(spec(i, 0, minor));
+        const bpm = d.startBpm;
+        const written = d.notes.map((n) => ({ pitch: n.pitch, on: (n.beat * 60000) / bpm, off: ((n.beat + n.dur * 0.9) * 60000) / bpm, vel: 60 }));
+        const m = analyzeTake(d, bpm, [...written, ...goodLine(d, bpm, { swing: d.goal.stage!.feel === 'swing' })].sort((a, b) => a.on - b.on));
+        if (m.missing || m.wrong || !m.stage) bad.push(`${st.code}${minor ? 'm' : ''}: ${m.missing} missing, ${m.wrong} wrong`);
+      }
+    });
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('sub-area credit and the key session', () => {
+  it('a passed stage lands in the Improvisation level bar: Lines cells fill key by key', () => {
+    const T = Date.UTC(2026, 11, 1, 9);
+    const at = STAGES.findIndex((s) => s.sub === 'lines' && s.level === 1 && s.mode !== 'minor' && s.given);
+    const keys = requiredKeys('lines', 1);
+    expect(keys.length).toBeGreaterThan(0);
+    const before = areaBar({ area: 'improv', level: 0, next: 1, learner: { passes: [], now: T } });
+    expect(before.segs.find((s) => s.id === 'lines')!.cells.every((c) => c.mark === 'left')).toBe(true);
+    const step = stageStepId(at);
+    expect(stepInfo(step)?.sub).toBe('lines');
+    expect(stepInfo(step)?.tier).toBe(1);
+    const passes = keys.filter((k) => !k.minor).map((k, j) => ({ exerciseId: step, tier: 1, key: k.pc, at: T - (j + 1) * 3_600_000 }));
+    const after = areaBar({ area: 'improv', level: 0, next: 1, learner: { passes, now: T } });
+    const lines = after.segs.find((s) => s.id === 'lines')!;
+    expect(lines.cells.filter((c) => c.mark === 'ready').length).toBe(passes.length);
+  });
+  it('key session: with the stage rungs on, the frontier stage opens in the key at the Lines gate, one at a time', () => {
+    const P = families('piano');
+    const gates = Object.fromEntries(SUB_AREAS.map((s) => [s.id, 2])) as SubGates;
+    STAGE_KEY_RUNGS.on = true;
+    try {
+      const maj = openKeyRungs(P, 0, 'major', 2, { instrument: 'piano', gates }).built.filter((b) => b.rung.fam === 'k-istage');
+      expect(maj.length).toBe(1);
+      expect(maj[0].rung.id).toBe(stageStepId(0));
+      expect(maj[0].lvl.specs.every((sp) => !(sp as { minor?: boolean }).minor)).toBe(true);
+      // a minor row plays only stages that run in minor, as their minor twins
+      const g5 = Object.fromEntries(SUB_AREAS.map((s) => [s.id, 5])) as SubGates;
+      const mi = openKeyRungs(P, 9, 'minor', 5, { instrument: 'piano', gates: g5 }).built.filter((b) => b.rung.fam === 'k-istage');
+      expect(mi.length).toBe(1);
+      expect(mi[0].lvl.specs.every((sp) => (sp as { minor?: boolean }).minor)).toBe(true);
+    } finally {
+      STAGE_KEY_RUNGS.on = false;
+    }
+    expect(openKeyRungs(P, 0, 'major', 2, { instrument: 'piano', gates }).built.some((b) => b.rung.fam === 'k-istage')).toBe(false);
+  });
+});

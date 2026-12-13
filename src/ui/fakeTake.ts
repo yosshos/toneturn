@@ -96,5 +96,39 @@ export function fakeTake(drill: Drill, bpm: number, cal: DrillCalibration, patte
     const vel = pattern === 'loudNote' ? (((n.pitch - third.pitch) % 12 === 0 && n.hand === third.hand) ? 62 : 50 + ((i * 3) % 3)) : pattern === 'loud' ? 96 + ((i * 5) % 9) : 70 + ((i * 13) % 30);
     played.push({ pitch: n.pitch + (o.dPitch ?? 0), on, off: on + len, vel });
   });
+  // B5: an improvisation stage's free bars get a synthesized line (a chord tone on each beat, a scale tone between);
+  // 'mixed' plays it 6% fast with a non-chord tone on every third beat, 'weak' leaves bars empty (dev screenshots only)
+  if (drill.goal.stage) played.push(...fakeStageLine(drill, bpm, pattern));
+  played.sort((a, b) => a.on - b.on);
   return { m: isGuitarDrill(drill) ? analyzeGuitarTake(drill, bpm, played, cal) : analyzeTake(drill, bpm, played, cal), played };
+}
+
+function fakeStageLine(drill: Drill, bpm: number, pattern: Pattern): PlayedNote[] {
+  const g = drill.goal.stage!;
+  const k = pattern === 'mixed' ? 1.06 : 1;
+  const beatMs = 60000 / bpm / k;
+  const meter = drill.meter || 4;
+  const out: PlayedNote[] = [];
+  const near = (pcs: number[], from: number) => {
+    let best = from;
+    let dist = 99;
+    for (let p = 62; p <= 82; p++) if (pcs.includes(((p % 12) + 12) % 12) && p !== from && Math.abs(p - from) < dist) (best = p), (dist = Math.abs(p - from));
+    return best;
+  };
+  let prev = 70;
+  let n = 0;
+  for (const [a, z] of g.windows)
+    for (let b = a; b < z - 1e-6; b++) {
+      if (pattern === 'weak' && Math.floor(b / meter) % 2 === 1) continue;
+      const sc = g.scales.find((x) => b >= x.at - 1e-6 && b < x.at + x.beats - 1e-6);
+      if (!sc) continue;
+      const nonCt = sc.pcs.filter((x) => !sc.cts.includes(x));
+      const p1 = near(pattern === 'mixed' && n++ % 3 === 2 && nonCt.length ? nonCt : sc.cts, prev);
+      const p2 = near(sc.pcs, p1);
+      prev = p2;
+      const t1 = b * beatMs;
+      const t2 = (b + (g.feel === 'swing' ? 2 / 3 : 0.5)) * beatMs;
+      out.push({ pitch: p1, on: t1, off: t1 + beatMs * 0.45, vel: 72 }, { pitch: p2, on: t2, off: t2 + beatMs * 0.3, vel: 64 });
+    }
+  return out;
 }

@@ -318,9 +318,12 @@ const CARDS: CardDef[] = [
           const s = spanOfNote(ctx, n);
           if (!s) return { ok: false, beat: n.beat };
           if (onBeat(n.beat)) return { ok: isChordTone(ctx, n), beat: n.beat };
+          // B5 W3 (SPEC-PRACTICE-BY-SUBAREA §5.3, Harris: no modes): off the beat a chord tone, or a note that moves by a
+          // step or a half step into the next chord tone — never a scale tone on its own (no mode basis)
+          if (isChordTone(ctx, n)) return { ok: true, beat: n.beat };
           const nx = ns[i + 1];
-          const half = !!nx && linked(n, nx) && Math.abs(Math.round(nx.midi) - Math.round(n.midi)) === 1;
-          return { ok: scaleOf(s.iv).includes(relOf(n, s)) || half, beat: n.beat };
+          const gap = nx ? Math.abs(Math.round(nx.midi) - Math.round(n.midi)) : 0;
+          return { ok: !!nx && linked(n, nx) && (gap === 1 || gap === 2) && isChordTone(ctx, nx), beat: n.beat };
         }),
       );
     },
@@ -1371,11 +1374,13 @@ export function ctxOfSeconds(played: { start: number; end: number; midi: number;
 }
 
 /** The licks a lick card counts: the player's pool, else the listed library licks, else the whole library. Approach
- *  cells never count (a half step into a chord tone is not "a lick of mine"). */
+ *  cells never count (a half step into a chord tone is not "a lick of mine"). B5 (SPEC-PRACTICE-BY-SUBAREA §5 W5): an
+ *  explicitly empty list means none — a learner with no licks yet has no lick to use (never the whole library). */
 function poolOf(ctx: CardCtx): Lick[] {
   const own = (ctx.opt?.licks ?? []).filter((l) => !l.cell);
   if (own.length) return own;
-  return ctx.opt?.lickIds?.length ? LICKS.filter((l) => ctx.opt!.lickIds!.includes(l.id)) : LICKS;
+  if (ctx.opt?.lickIds) return LICKS.filter((l) => ctx.opt!.lickIds!.includes(l.id));
+  return LICKS;
 }
 /** Clean uses of any of the licks over their chords (exact or varied, in time; one per occurrence). */
 export function lickHits(ctx: CardCtx, pool: Lick[]): LickHit[] {

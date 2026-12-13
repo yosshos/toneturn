@@ -38,7 +38,7 @@ export const AXES: Record<CourseId, AxisDef[]> = {
     A('harmony', 'Harmony & voicings', 'Building and connecting chords: shells to rootless, drop 2, 6th-diminished', 'בניית אקורדים וחיבורם: משלדים ועד rootless, drop 2 ו־6th-diminished', ['cadences', 'voicings', 'k-vl', 'k-theory', 'k-keys', 'k-sharm', 'k-harm', 'k-sixdim', 'k-reharm', 'k-ctone', 'k-mediant', 'k-cadlib', 'k-dimcol']),
     A('comping', 'Comping', 'Voicings in rhythm behind a melody or a soloist', 'voicings בקצב, מאחורי מנגינה או סולן', ['k-comp', 'k-brazil', 'k-montuno', 'k-gospel', 'k-souljazz', 'k-organ']),
     A('solo', 'Solo piano', 'Both hands alone: left-hand patterns, stride, melody with chords', 'שתי הידיים לבד: דפוסי יד שמאל, stride, מנגינה עם אקורדים', ['accomp', 'k-lh', 'k-tex', 'k-nola']),
-    A('improv', 'Improvisation', IMPROV_EN, IMPROV_HE, ['harris', 'jazz', 'k-bebop', 'k-vocab', 'k-harrisline', 'k-hlfast', 'k-ctx', 'k-solo', 'k-impro', 'k-tpair']),
+    A('improv', 'Improvisation', IMPROV_EN, IMPROV_HE, ['harris', 'jazz', 'k-bebop', 'k-vocab', 'k-harrisline', 'k-hlfast', 'k-ctx', 'k-solo', 'k-impro', 'k-istage', 'k-tpair']),
     A('byear', 'By ear', 'Hear a phrase and play it back, up to transcribing a chorus', 'לשמוע משפט ולנגן אותו, עד תמלול של כורוס', ['k-ear', 'k-phrase']),
     A('reading', 'Sight-reading', 'Play new music from the page at first sight; quick study at the top', 'לנגן מהדף מוזיקה שלא ראיתם; לימוד מהיר בשלבים העליונים', ['k-read']),
     A('repertoire', 'Repertoire', REP_EN, REP_HE, ['k-tune', 'k-gig', 'k-pop', 'k-classic', 'k-keylick'], { repertoire: true }),

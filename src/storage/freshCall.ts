@@ -12,8 +12,9 @@ export const FRESH_TTL_MS = 2 * 60 * 60 * 1000;
 /** At most this many pending calls are kept (the oldest go first). */
 const MAX_PENDING = 40;
 
-/** The by-ear families whose generator takes the salt (generate.ts genKeysEar / genKeysProgEar, phraseDrills.ts phraseOf). */
-export const FRESH_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase', 'k-read']);
+/** The families whose generator takes the salt (generate.ts genKeysEar / genKeysProgEar, phraseDrills.ts phraseOf; B5:
+ *  improv/stageGen.ts — unseen charts, calls, motifs and quick-study bars, the chart / card / feel / scale rotation). */
+export const FRESH_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase', 'k-read', 'k-istage']);
 /** B3b (SPEC-SIGHT-READING-LADDER §1.3): the reading kinds of other families whose generator takes the salt too — the
  *  rule-based passages of `control` (reading) and `k-first` (treble / bass clef reading); their written pieces are not. */
 export const FRESH_KINDS: ReadonlySet<string> = new Set(['control|reading', 'k-first|kf-read']);

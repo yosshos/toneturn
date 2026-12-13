@@ -1541,6 +1541,14 @@ Object.assign(GLYPHS, {
       <path d="M-24 20 V14 M-6 20 V14 M12 20 V14" stroke={I} strokeWidth={2} />
     </>
   ),
+  // B5: the improvisation ladder — a line climbing a staircase of stages
+  istage: (
+    <>
+      <path d="M-26 22 H-12 V10 H2 V-2 H16 V-14 H26" fill="none" stroke={I} strokeWidth={2.6} />
+      <path d="M-24 12 Q-16 -2 -8 2 T8 -12 T24 -26" {...sw} strokeWidth={3} />
+      {head(24, -24, 4.6, 3.4)}
+    </>
+  ),
 });
 // AUDIT-6 Stage B: the first steps on the guitar (a pick over one open string), the bass (a strap across four strings),
 // the drums (a drum head under one stick), graded sight-reading at the piano (notes on a staff with a reading arrow)

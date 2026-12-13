@@ -76,6 +76,8 @@ export const FAMILY_FACETS: Record<string, Fam> = {
   'k-tex': { scope: 'apply', role: 'apply' },
   'k-comp': { role: 'comping' },
   'k-impro': { scope: 'apply', role: 'apply' },
+  // B5: the improvisation ladder's stages (improvising in the key, under the technique rows)
+  'k-istage': { scope: 'apply', role: 'apply' },
   'k-read': { scope: 'apply', role: 'apply' },
   'k-pop': { role: 'comping' },
   // SPEC-JAZZ-NEIGHBOURS §2, §3: bossa / samba comping and the montuno.
