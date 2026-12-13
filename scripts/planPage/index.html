@@ -44,6 +44,8 @@ section.lv h2{font-size:22px;margin:0 0 2px}
 .c{height:30px;border-radius:5px;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1;color:#fff;font-weight:500}
 .c.now{background:var(--now);border:0}.c.plan{background:var(--plan);border:0}.c.et{background:var(--et);border:0}
 .c em{font-style:normal;color:var(--mut);font-weight:400}
+.ug{display:inline-block;min-width:18px;padding:0 4px;border:1.5px dotted var(--mut);border-radius:9px;color:var(--mut);font-size:11px;font-weight:500;line-height:15px;text-align:center;font-style:normal;margin-inline-start:3px;background:#fff;color:#555;border-color:#777}
+.legend b{color:var(--ink,#222);font-weight:600}
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;font-size:10px;color:var(--mut);text-align:center;margin-top:2px}
 details{margin-top:12px}summary{cursor:pointer;color:var(--mut);font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
@@ -74,12 +76,12 @@ th{color:var(--mut);font-weight:500}
   <div class="bars" id="bars"></div>
 </div>
 <div class="legend">
-  <span><i class="sw s-now"></i>קיים באפליקציה</span>
-  <span><i class="sw s-plan"></i>יצירה מתוכננת</span>
-  <span><i class="sw s-et"></i>אטיוד מתוכנן (רק כשאין יצירה בסולם)</span>
+  <span><i class="sw s-now"></i>קיים באפליקציה: <b id="n-now">–</b></span>
+  <span><i class="sw s-plan"></i>יצירה מתוכננת: <b id="n-plan">–</b></span>
+  <span><i class="sw s-et"></i>אטיוד מתוכנן (רק כשאין יצירה בסולם): <b id="n-et">–</b></span>
+  <span><i class="ug">3</i>יצירה שהרמה שלה עוד לא מאומתת: <b id="n-ug">–</b> (מוצגת לפי רמה משוערת, לא נספרת באחוזים)</span>
   <span><i class="sw s-none"></i>ריק</span>
   <span>מספר בתא = כמה יצירות במדרגה; מדרגה 1 קלה, 5 קשה</span>
-  <span><em style="font-style:normal;color:var(--mut)">?3</em> = יצירות חוקיות ברמה משוערת, עוד לא מאומתת (לא נספרות במילוי)</span>
 </div>
 <div class="tabs" role="tablist"><button role="tab" id="t-lv" aria-selected="true">לפי רמה</button><button role="tab" id="t-key" aria-selected="false">לפי סולם</button></div>
 <div id="levels"></div>
@@ -108,10 +110,10 @@ function render(d){
     const keys=L.keys.map(k=>{
       const f=stepsFilled(k),done=f>=NEED;
       const cells=k.steps.map(s=>{
-        if(s.now) return `<div class="c now" title="קיים">${s.now}${s.plan||s.etude?`<span>+${s.plan+s.etude}</span>`:''}</div>`;
-        if(s.plan) return `<div class="c plan" title="מתוכנן">${s.plan}${s.ungraded?`<span>?${s.ungraded}</span>`:''}</div>`;
-        if(s.etude) return `<div class="c et" title="אטיוד מתוכנן">${s.etude}</div>`;
-        return `<div class="c">${s.ungraded?`<em>?${s.ungraded}</em>`:''}</div>`;
+        if(s.now) return `<div class="c now" title="קיים">${s.now}${s.plan||s.etude?`<span>+${s.plan+s.etude}</span>`:''}${s.ungraded?`<i class="ug" title="${s.ungraded} ברמה לא מאומתת">${s.ungraded}</i>`:''}</div>`;
+        if(s.plan) return `<div class="c plan" title="מתוכנן">${s.plan}${s.ungraded?`<i class="ug" title="${s.ungraded} ברמה לא מאומתת">${s.ungraded}</i>`:''}</div>`;
+        if(s.etude) return `<div class="c et" title="אטיוד מתוכנן">${s.etude}${s.ungraded?`<i class="ug" title="${s.ungraded} ברמה לא מאומתת">${s.ungraded}</i>`:''}</div>`;
+        return `<div class="c">${s.ungraded?`<i class="ug" title="${s.ungraded} ברמה לא מאומתת">${s.ungraded}</i>`:''}</div>`;
       }).join('');
       return `<div class="key${done?' done':''}"><div class="kh"><b dir="ltr"><bdi>${esc(k.key)}</bdi></b><small>${done?'מלא':`${f} מתוך ${NEED} מדרגות`}</small></div><div class="cells">${cells}</div><div class="steps"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>`;
     }).join('');
@@ -138,12 +140,14 @@ function render(d){
       got+=Math.min(f,NEED);need+=NEED;
       const cls=fn>=NEED?'f3':f>=NEED?'f3p':f===2?'f2':f===1?'f1':'f0';
       const ug=k.steps.reduce((a,s)=>a+(s.ungraded||0),0);
-      row+=`<td class="${cls}" title="${f} מדרגות עם יצירה${ug?`, ועוד ${ug} ברמה משוערת`:''}">${Math.min(f,NEED)}/${NEED}${ug?`<small style="display:block;font-weight:400;opacity:.8">?${ug}</small>`:''}</td>`;
+      row+=`<td class="${cls}" title="${f} מדרגות עם יצירה${ug?`, ועוד ${ug} ברמה לא מאומתת`:''}">${Math.min(f,NEED)}/${NEED}${ug?`<i class="ug" style="display:block;margin:2px auto 0;width:max-content">${ug}</i>`:''}</td>`;
     }
     const pc=need?Math.round(got/need*100):0;
     tb+=`<tr><th class="k" dir="ltr"><bdi>${esc(key)}</bdi></th><td class="tot" title="${got} מתוך ${need}" style="background:${band(pc)}">${pc}%</td>${row}</tr>`;
   }
   $('#kt').innerHTML=tb+'</tbody>';
+  {let a=0,b=0,c=0,e=0;for(const L of lv)for(const k of L.keys)for(const x of k.steps){a+=x.now;b+=x.plan;c+=x.etude;e+=x.ungraded||0}
+   $('#n-now').textContent=a;$('#n-plan').textContent=b;$('#n-et').textContent=c;$('#n-ug').textContent=e;}
   $('#pct').textContent=slots?Math.round(full/slots*100)+'%':'–';
   $('#pctTxt').textContent=`מהסלוטים מלאים (${full} מתוך ${slots}: לכל סולם 3 מדרגות)`;
   const t=d.updated?new Date(d.updated):null;
