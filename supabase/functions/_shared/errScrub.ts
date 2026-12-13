@@ -5,7 +5,9 @@
 // the kind and a count. Never tokens, emails, notes, user ids, query strings or URL fragments.
 
 export const LIMITS = { message: 500, stack: 4000, route: 60, ua: 200, version: 40, device: 40, kind: 20 } as const;
-export const KINDS = ['error', 'rejection', 'boundary', 'manual'] as const;
+// 'upload' (2026-12-13): a background upload that failed (cloud/uploadGuard.ts); a server without migration
+// 20270115000000 stores it as 'error' (the message still starts with "upload ")
+export const KINDS = ['error', 'rejection', 'boundary', 'manual', 'upload'] as const;
 export type ErrKind = (typeof KINDS)[number];
 
 export interface ErrReport {

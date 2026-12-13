@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { capDetail, centsOctave, DETAIL_MAX_CHARS, drillDetailOf, emitDetail, MAX_EXTRA, MAX_RELEASE, MAX_SUNG_NOTES, MAX_WRONG, pieceDetailOf, pitchDetail, releaseDetail, setDetailSink, sungDetailOf, sungNotes, type TakeDetail } from '../src/engine/takeDetail';
 import { clearTraces, DETAIL_QUEUE_MAX, detailKey, pendingDetails, queueDetail, withQueued } from '../src/storage/takeTraces';
-import { DETAIL_BATCH, detailCols, detailRow, setDetailBackend, syncTakeDetails, TAKE_DETAIL_ALL_USERS, type DetailBackend } from '../src/cloud/calibUpload';
+import { DETAIL_BATCH, detailCols, detailRow, resetDetailUpload, setDetailBackend, syncTakeDetails, TAKE_DETAIL_ALL_USERS, type DetailBackend } from '../src/cloud/calibUpload';
 import { gradeSungSequence } from '../src/engine/memory';
 import { sungRule } from '../src/engine/sungRule';
 import { makeLesson } from '../src/engine/lesson';
@@ -168,6 +168,7 @@ describe('the upload', () => {
   };
   afterEach(async () => {
     setDetailBackend(null);
+    resetDetailUpload();
     await clearTraces();
   });
 

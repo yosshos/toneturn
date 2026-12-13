@@ -1,25 +1,14 @@
 // Phase 8 charts (docs/SPEC-PROGRESS-CHARTS.md §0, §3, §4.1; BUILD-PLAN-2026-11 phase 8):
 // - the burn-up per assignment: items closed out of the assignment's items, against a due-date marker;
 // - the teacher's alerts with their small charts (a minutes line; a tempo line with the ceiling);
-// - measured time and the projection (Progress page only, D5): how long until the keys are closed at the measured pace.
 // The §0 rules: one y-axis; colour follows the entity (areaColors.ts); names beside the marks, a legend for two series;
 // touch / hover tooltips; the time axis reads left → right (an LTR island); thin lines, no glow, no gradients.
 
 import { tempoMark } from '../engine/drills/isoLatin';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { projection } from '../engine/projection';
-import type { MatrixCell } from '../engine/drills/keyMatrix';
-import type { ItemState } from '../engine/drills/types';
-import type { Snapshot } from '../engine/snapshot';
-import { loadSnapshots } from '../storage/snapshots';
-import { areaColor, NEUTRAL } from '../engine/areaColors';
+import { useRef, useState } from 'react';
+import { areaColor } from '../engine/areaColors';
 import type { Burnup, Alert } from '../engine/burnup';
-import type { Projection } from '../engine/projection';
-import { spanWords } from '../engine/projection';
 import { Card, SmallLine, useDark } from './ProgressOverTime';
-import { kName } from './encore/bits';
-import { matrixGained } from './todayTech';
-import { localDay } from '../engine/stats';
 import { intlTag } from '../i18n/translate';
 
 type Lang = 'he' | 'en';
@@ -133,120 +122,6 @@ export function AlertCards({ alerts, lang, who, itemName = (id) => id }: { alert
           ),
         )}
       </div>
-    </Card>
-  );
-}
-
-/** SPEC-PROGRESS-MODEL §6.3 (owner P6, 2026-12-05): the projection lives on the technique key page only, labelled an
- *  estimate — measured minutes per key and the time left, never "0/23". Reads the device's snapshots (the pace). */
-export function KeysProjection({ cells, items, weekRoot, lang }: { cells: MatrixCell[]; items: Record<string, ItemState>; weekRoot: number | null; lang: Lang }) {
-  const [snaps, setSnaps] = useState<Record<string, Snapshot> | null>(null);
-  useEffect(() => {
-    let live = true;
-    void loadSnapshots().then((s) => live && setSnaps(s));
-    return () => {
-      live = false;
-    };
-  }, []);
-  const p = useMemo(() => (snaps && cells.length ? projection(cells, items, snaps, localDay(new Date()), weekRoot) : null), [snaps, cells, items, weekRoot]);
-  return p ? (
-    <div data-keys-projection="1">
-      <ProjectionCard p={p} lang={lang} />
-    </div>
-  ) : null;
-}
-
-/** Measured time and the projection (the technique key page: KeysProjection). */
-export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection; lang: Lang; /** §5: "+N new exercises opened" (default: what the technique screen kept for the last instrument seen). */ gained?: number }) {
-  const he = lang === 'he';
-  const gained = gainedProp ?? matrixGained(localDay(new Date()));
-  const dark = useDark();
-  const groups = [...new Set(p.keys.map((k) => k.group))];
-  const [group, setGroup] = useState<'major' | 'minor'>('major');
-  const g = groups.includes(group) ? group : (groups[0] ?? 'major');
-  const rows = useMemo(() => p.keys.filter((k) => k.group === g).sort((a, b) => a.root - b.root), [p.keys, g]);
-  const [hover, setHover] = useState<number | null>(null);
-  const hrs = (m: number) => (m < 90 ? (he ? `${Math.round(m)} דק׳` : `${Math.round(m)} min`) : he ? `${Math.round(m / 6) / 10} שע׳` : `${Math.round(m / 6) / 10} h`);
-  const doneC = areaColor('technique', dark ? 'dark' : 'light');
-  const leftC = NEUTRAL[dark ? 'dark' : 'light'];
-  const max = Math.max(1, ...rows.map((r) => r.measured + r.left));
-  const pace = p.pace;
-  const paceLine = pace
-    ? he
-      ? `נמדד: ${Math.round(pace.perDay)} דקות ביום, מהן ${Math.round(pace.techPerDay)} בתרגילים (${pace.days} הימים האחרונים)`
-      : `Measured: ${Math.round(pace.perDay)} min a day, ${Math.round(pace.techPerDay)} of them drills (the last ${pace.days} days)`
-    : he
-      ? 'עוד אין דקות מדודות.'
-      : 'No measured minutes yet.';
-  const keyLabel = (r: { root: number; group: string }) => kName(r.root, r.group === 'minor');
-  return (
-    <Card
-      lang={lang}
-      title={he ? 'כמה זמן עד שהסולמות נסגרים' : 'How long until the keys are closed'}
-      sub={paceLine}
-      table={rows.map((r) => [keyLabel(r), [r.measured > 0 ? (he ? `נמדד ${hrs(r.measured)}` : `measured ${hrs(r.measured)}`) : '', he ? `נשאר ${hrs(r.left)}` : `left ${hrs(r.left)}`, r.closed > 0 ? `${r.closed}/${r.cells}` : ''].filter(Boolean).join(' · ')])}
-    >
-      <div className="pj-lines" data-projection={p.all.days ?? 'none'}>
-        <p>
-          {/* 2026-11-29: "0 of 456 closed" after a week of practice reads as nothing done — the closed count shows once there is one */}
-          {he ? `כל התרגילים בכל הסולמות ברמה שלכם: ${p.all.cells}${p.all.closed ? ` · סגורים ${p.all.closed}` : ''} · נשארו ${hrs(p.all.left)}` : `Every exercise in every key at your level: ${p.all.cells}${p.all.closed ? ` · ${p.all.closed} closed` : ''} · ${hrs(p.all.left)} left`}
-          {p.all.days !== null ? (he ? ` · בקצב שלכם: כ־${spanWords(p.all.days, 'he')}` : ` · at your pace: about ${spanWords(p.all.days, 'en')}`) : ''}
-        </p>
-        {p.week && (
-          <p data-projection-week={p.week.root}>
-            {he ? 'סולם השבוע ' : 'The key of the week, '}
-            <bdi dir="ltr">{keyLabel(p.week)}</bdi>
-            {he ? `: נשארו ${hrs(p.week.left)}` : `: ${hrs(p.week.left)} left`}
-            {p.week.days !== null ? (he ? ` · כ־${spanWords(p.week.days, 'he')}` : ` · about ${spanWords(p.week.days, 'en')}`) : ''}
-          </p>
-        )}
-        {gained > 0 && (
-          <p className="today-gained" data-gained={gained}>
-            {he ? `+${gained} תרגילים חדשים נפתחו` : `+${gained} new exercises opened`}
-          </p>
-        )}
-        {p.all.days === null && <p className="pt-sub">{he ? 'התחזית מופיעה אחרי שלושה ימי תרגילים לפחות.' : 'The projection appears after at least three days with drills.'}</p>}
-      </div>
-      {groups.length > 1 && (
-        <div className="chips" role="radiogroup" aria-label={he ? 'מז׳ור או מינור' : 'Major or minor'}>
-          {(['major', 'minor'] as const).filter((x) => groups.includes(x)).map((x) => (
-            <button key={x} type="button" role="radio" aria-checked={g === x} className={`chip ${g === x ? 'on' : ''}`} onClick={() => setGroup(x)}>
-              {x === 'major' ? (he ? 'מז׳ור' : 'Major') : he ? 'מינור' : 'Minor'}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="pt-legend">
-        <span>
-          <i style={{ background: doneC }} />
-          {he ? 'נמדד עד עכשיו' : 'Measured so far'}
-        </span>
-        <span>
-          <i style={{ background: leftC }} />
-          {he ? 'נשאר (הערכה)' : 'Left (estimate)'}
-        </span>
-      </div>
-      <div className="pj-bars" dir="ltr" role="img" aria-label={he ? 'זמן לפי סולם' : 'Time per key'} onPointerLeave={() => setHover(null)}>
-        {rows.map((r, i) => (
-          <div key={`${r.group}-${r.root}`} className="pj-row" onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} data-pj-key={r.root}>
-            <span className="pj-key">{keyLabel(r)}</span>
-            <span className="pj-track">
-              {r.measured > 0 && <i style={{ width: `${(r.measured / max) * 100}%`, background: doneC }} />}
-              {r.left > 0 && <i style={{ width: `${(r.left / max) * 100}%`, background: leftC }} />}
-            </span>
-            {/* owner 2026-12-05: never "0/23" — the closed count once there is one, else the measured time, else the estimate */}
-            <span className="pj-n" data-pj-left={r.closed || r.measured > 0 ? undefined : '1'}>{r.closed ? `${r.closed}/${r.cells}` : r.measured > 0 ? hrs(r.measured) : `~${hrs(r.left)}`}</span>
-          </div>
-        ))}
-      </div>
-      {hover !== null && rows[hover] && (
-        <div className="pt-hovertable" role="status">
-          <b dir="ltr">{keyLabel(rows[hover])}</b>
-          {rows[hover].measured > 0 && <span>{he ? `נמדד ${hrs(rows[hover].measured)}` : `measured ${hrs(rows[hover].measured)}`}</span>}
-          <span>{he ? `נשאר ${hrs(rows[hover].left)}` : `left ${hrs(rows[hover].left)}`}</span>
-          {rows[hover].closed > 0 && <span>{he ? `סגורים ${rows[hover].closed}/${rows[hover].cells}` : `closed ${rows[hover].closed}/${rows[hover].cells}`}</span>}
-        </div>
-      )}
     </Card>
   );
 }

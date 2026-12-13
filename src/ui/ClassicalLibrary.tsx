@@ -5,6 +5,7 @@
 // Each row: portrait, title (2 lines), "Composer · catalogue", the stage it reached. A piece opens in the piece coach.
 // Wide: a filter column (search, Level, composers) beside the sections, rows in two columns. No emoji.
 
+import { pieceInstOf } from '../engine/registry';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TitleText } from './BidiText';
 import { libraryFor, libraryItem } from '../content/classicalLibrary';
@@ -124,7 +125,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         if (!alive) return;
         setProg(libraryProgress(ps));
         setAllPieces(ps);
-        setStored(ps.filter((x) => !!x.libId && (x.instrument ?? 'piano') === instrument));
+        setStored(ps.filter((x) => !!x.libId && pieceInstOf(x) === instrument));
       })
       .catch(() => undefined);
     // §8.2: "Your level" = the course's shown level (the same source as Progress), on this device's synced progress
@@ -530,7 +531,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   }
 
   // Continue (owner 2026-12-13): the one Continue block (Pieces.tsx ContinueList), first under the header
-  const continueCard = !q && !composerEntry && <ContinueList rows={continueCards((allPieces ?? []).filter((x) => (x.instrument ?? 'piano') === instrument), lang)} lang={lang} onOpen={onOpen} />;
+  const continueCard = !q && !composerEntry && <ContinueList rows={continueCards((allPieces ?? []).filter((x) => pieceInstOf(x) === instrument), lang)} lang={lang} onOpen={onOpen} />;
 
   const stripEl = !q && !composerEntry && !wide && strip.length > 1 && (
     <div className="lb-strip" role="list" aria-label={he ? 'מלחינים' : 'Composers'} data-library-strip="1">

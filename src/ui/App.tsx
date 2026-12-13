@@ -69,7 +69,7 @@ import { drumMicOf, VOICE_PERC } from '../engine/drumKit';
 import { guitarCatalog } from '../engine/drills/guitar';
 import { levelDrills, levelKeys } from '../engine/drills/plan';
 import { listenCard, tuneSlotLevels } from '../engine/practiceMethod';
-import { noteTakeDetail, resetCalibUpload, syncCalibTraces, syncTakeDetails } from '../cloud/calibUpload';
+import { installTakeUpload, noteTakeDetail, resetCalibUpload } from '../cloud/calibUpload';
 import { setDetailSink } from '../engine/takeDetail';
 import { takeLastCoachLine } from '../storage/lastCoachLine';
 import { currentLibraryPiece, loadPieces as loadStoredPieces, piecesDue, type StoredPiece } from '../storage/pieceStore';
@@ -1021,12 +1021,9 @@ export function App() {
   useEffect(() => {
     resetCalibUpload();
     if (!user) return;
-    void syncCalibTraces();
-    // the per-take detail queue (cloud/calibUpload.ts): now, and whenever the connection comes back
-    void syncTakeDetails();
-    const online = () => void syncTakeDetails();
-    window.addEventListener('online', online);
-    return () => window.removeEventListener('online', online);
+    // the take traces and the per-take detail queue (cloud/calibUpload.ts): now, when the connection comes back, when
+    // the page is hidden or shown, and every few minutes while rows wait (failed rounds retry with back-off)
+    return installTakeUpload();
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The cloud copy is merged only once this device's own settings have loaded (else the local load replaced the merge,

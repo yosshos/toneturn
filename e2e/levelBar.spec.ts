@@ -112,7 +112,7 @@ for (const lang of ['en', 'he'] as const) {
         await expect(run).toHaveAttribute('data-run-item', /^arpeggios:[^:]+:2:/);
       });
 
-      test(`${tag}: By key entry and exit — the course bar, "By area" opens and closes, the session's closes marked`, async ({ page }) => {
+      test(`${tag}: By key: no bar on the entry (p4); the exit's course bar, "By area" open, the session's closes marked`, async ({ page }) => {
         test.setTimeout(240_000);
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
@@ -122,20 +122,10 @@ for (const lang of ['en', 'he'] as const) {
         await page.locator('[data-key-card="5"]').click();
         await page.locator('[data-key-session="5"]').click();
         await expect(page.locator('[data-coach-intro]')).toBeVisible({ timeout: 60_000 });
-        const ctx = page.locator('[data-lb-ctx="key-entry"]');
-        await expect(ctx.locator('[data-course-bar]')).toBeVisible();
-        await expect(ctx.locator('[data-lb-legend]').first()).toBeVisible();
-        const by = ctx.locator('[data-lb-by]');
-        await expect(by).toHaveAttribute('data-lb-by', 'closed');
-        await shot(page, `3-key-entry-${tag}`, '[data-lb-ctx="key-entry"]');
-        await by.locator('[data-lb-by-toggle]').click();
-        await expect(by).toHaveAttribute('data-lb-by', 'open');
-        await expect(by.locator('[data-lb-row]').first()).toBeVisible();
-        await expect(by.locator('[data-lb-run]').first()).toBeVisible();
-        await shot(page, `3b-key-entry-open-${tag}`, '[data-lb-ctx="key-entry"] [data-lb-by]');
-        await by.locator('[data-lb-by-toggle]').click();
-        await expect(by).toHaveAttribute('data-lb-by', 'closed');
-        await expect(by.locator('[data-lb-row]')).toHaveCount(0);
+        // owner review 2026-12-13 (B8, mockup p4): the key entry is the plan, the round and Start; no level bar on it
+        await expect(page.locator('[data-coach-key-entry]')).toBeVisible();
+        await expect(page.locator('[data-lb-ctx="key-entry"]')).toHaveCount(0);
+        await shot(page, `3-key-entry-${tag}`, '[data-coach-key-entry]');
         // exit: "By area" open, the area this session advanced marked
         await page.locator('[data-coach-start]').click();
         await page.locator('[data-coach-stop]').click({ timeout: 30_000 });

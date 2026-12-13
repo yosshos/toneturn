@@ -7,6 +7,7 @@
 //   node, or "later in your path"), "why today", the main button by the way in, then only the actions this piece has.
 // On a wide screen the list and the piece sit side by side. One phone screen each, no emoji.
 
+import { pieceInstOf } from '../engine/registry';
 import { RepertoireBar } from './LevelBarContexts';
 import { pieceNameOf } from './LevelBar';
 import { repGoalFor } from '../engine/repStyleGoal';
@@ -303,7 +304,7 @@ export function RepertoireScreen(p: RepertoireProps) {
       {p.tabs}
       {/* owner 2026-12-13: Continue first, under the header — above the search, the bar and the shelf */}
       {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
-        <ContinueList rows={continueCards(stored.filter((x) => (x.instrument ?? 'piano') === pieceInstOfCourse(course)), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
+        <ContinueList rows={continueCards(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
       )}
       <label className="lb-search">
         <LineIcon k="search" size={18} />

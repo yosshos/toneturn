@@ -1,6 +1,7 @@
 // My pieces (SPEC-PIECE, phase B): bring a score (MusicXML or MIDI), set a target tempo, and the coach runs the
 // practice — chunk by chunk, tempo step by tempo step, joining as it goes. Pieces live on this device (IndexedDB).
 
+import { pieceInstOf, pieceInstOfInstrument } from '../engine/registry';
 import { pieceStageOf, remainingText } from './pieceStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
@@ -681,7 +682,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         <ReportButton />
       </header>
       {/* owner 2026-12-13: Continue is the first block, under the header (the shelf and the bar below it) */}
-      <ContinueList rows={continueCards((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
+      <ContinueList rows={continueCards((pieces ?? []).filter((sp) => pieceInstOf(sp) === instId), lang)} lang={lang} onOpen={setOpen} />
       {/* §6.1 the "Toward Level N" shelf where learners look for it (owner 2026-12-09); the library keeps the full one */}
       {/* owner 2026-12-12 (docs/mock-level-progress.html): the Repertoire bar — 3 pieces per level, the nearly passed
           first; a course without sub-area bars (or a round waiting) keeps the shelf card */}
@@ -722,7 +723,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
       )}
       {pieces && !pieces.some((sp) => !isImport(sp) && pieceInstrument(sp.instrument).id === instId) && <p className="field-hint">{tx.none}</p>}
       <ul className="ch-list pc-list">
-        {(pieces ?? []).filter((sp) => !isImport(sp) && (sp.instrument ?? 'piano') === instId).map((sp) => {
+        {(pieces ?? []).filter((sp) => !isImport(sp) && pieceInstOf(sp) === instId).map((sp) => {
           const pr = planProgress(sp.plan, sp.piece.bars.length);
           if (ask === sp.id)
             return (
@@ -1092,7 +1093,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const nextPicks = useMemo((): PieceDoneNext[] => {
     if (!doneNow) return [];
     const course = courseOfInstrument(sp.instrument ?? lib?.instrument);
-    const libInst = lib?.instrument ?? (inst.id === 'guitar' ? 'guitar' : inst.id === 'piano' ? 'piano' : null);
+    const libInst = lib?.instrument ?? pieceInstOfInstrument(inst.id);
     if (!libInst) return [];
     const all = progressStores().pieces ?? [];
     const pieces = [...all.filter((x) => pieceKeyOf(x) !== pieceKeyOf(sp)), { ...sp, plan }];

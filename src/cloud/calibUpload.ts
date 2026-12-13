@@ -7,10 +7,12 @@ import { loadTraces } from '../storage/takeTraces';
 import type { TakeTrace } from '../engine/drills/tendency';
 import { DETAIL_MAX_CHARS, type TakeDetail } from '../engine/takeDetail';
 import { detailKey, dropDetails, pendingDetails, queueDetail } from '../storage/takeTraces';
+import { backoffMs, FLUSH_EVERY_MS, freshSession, isAuthError, isRowError, refreshNow, reportUpload, UPLOAD_TIMEOUT_MS, withTimeout } from './uploadGuard';
 
 const SENT_KEY = 'tt.calibSentAt';
 const BATCH = 200;
-let enabled: Promise<boolean> | null = null;
+/** The server's calibration flag, asked once a session (null = could not tell: asked again). */
+let enabled: Promise<boolean | null> | null = null;
 let running: Promise<number> | null = null;
 
 const sentAt = (): string => {
@@ -68,28 +70,61 @@ export function markAfter(prev: string, last: string, heldAts: Iterable<string>)
   return mark > prev ? mark : prev;
 }
 
+// 2026-12-13: every step has a time limit (a request that never answers no longer wedges `running` for the page's
+// life), a failed round is reported (errlog kind 'upload') and retried with back-off, and an expired session is
+// refreshed before the round gives up. The traces stay on the device (after the watermark) until the server took them.
+let calibFails = 0;
+let calibRetry: ReturnType<typeof setTimeout> | null = null;
+function retryCalib(): void {
+  if (calibRetry !== null) return;
+  calibFails++;
+  calibRetry = setTimeout(() => {
+    calibRetry = null;
+    void syncCalibTraces();
+  }, backoffMs(calibFails));
+}
 /** Send the traces not sent yet (a calibration account only). Resolves to how many the server took. */
 export function syncCalibTraces(): Promise<number> {
   if (running) return running;
   running = (async () => {
     const sb = supabase();
     if (!sb) return 0;
-    const { data: s } = await sb.auth.getSession();
-    if (!s.session) return 0;
-    if (!enabled) enabled = Promise.resolve(sb.rpc('toneturn_calib_enabled')).then((r) => r.data === true, () => false);
-    if (!(await enabled)) return 0;
+    const s = await freshSession().catch(() => null);
+    if (!s) return 0;
+    if (!enabled) enabled = withTimeout(Promise.resolve(sb.rpc('toneturn_calib_enabled')), UPLOAD_TIMEOUT_MS, 'calib_enabled').then((r) => (r.error ? null : r.data === true), () => null);
+    const on = await enabled;
+    if (on === null) enabled = null; // offline: ask again next round
+    if (!on) return 0;
     const todo = unsent(await loadTraces(), sentAt(), new Set(held.keys()));
     let took = 0;
+    let refreshed = false;
     for (let i = 0; i < todo.length; i += BATCH) {
       const part = todo.slice(i, i + BATCH);
-      const { data, error } = await sb.rpc('toneturn_calib_upload', { p_traces: part });
-      if (error) break;
+      const { data, error } = await withTimeout(Promise.resolve(sb.rpc('toneturn_calib_upload', { p_traces: part })), UPLOAD_TIMEOUT_MS, 'calib_upload').then(
+        (r) => r,
+        (e: unknown) => ({ data: null, error: e }),
+      );
+      if (error) {
+        if (!refreshed && isAuthError(error) && (await refreshNow())) {
+          refreshed = true;
+          i -= BATCH;
+          continue;
+        }
+        reportUpload('traces', 'rpc', error);
+        retryCalib();
+        return took;
+      }
       took += typeof data === 'number' ? data : 0;
       markSent(markAfter(sentAt(), part[part.length - 1].at, held.values()));
     }
+    calibFails = 0;
     return took;
   })()
-    .catch(() => 0)
+    .catch((e: unknown) => {
+      reportUpload('traces', 'round', e);
+      retryCalib();
+      return 0;
+    })
     .finally(() => {
       running = null;
     });
@@ -107,10 +142,12 @@ export function calibEnabled(): Promise<boolean> {
   return (async () => {
     const sb = supabase();
     if (!sb) return false;
-    const { data: s } = await sb.auth.getSession();
+    const { data: s } = await withTimeout(sb.auth.getSession(), UPLOAD_TIMEOUT_MS, 'getSession');
     if (!s.session) return false;
-    if (!enabled) enabled = Promise.resolve(sb.rpc('toneturn_calib_enabled')).then((r) => r.data === true, () => false);
-    return enabled;
+    if (!enabled) enabled = withTimeout(Promise.resolve(sb.rpc('toneturn_calib_enabled')), UPLOAD_TIMEOUT_MS, 'calib_enabled').then((r) => (r.error ? null : r.data === true), () => null);
+    const on = await enabled;
+    if (on === null) enabled = null;
+    return on === true;
   })().catch(() => false);
 }
 
@@ -118,6 +155,11 @@ export function calibEnabled(): Promise<boolean> {
 export function resetCalibUpload(): void {
   enabled = null;
   detailAllowed = null;
+  // a retry waiting for the previous account stops (the new account's flush starts at once)
+  if (detailRetry !== null) clearTimeout(detailRetry);
+  if (calibRetry !== null) clearTimeout(calibRetry);
+  detailRetry = calibRetry = null;
+  detailFails = calibFails = 0;
 }
 
 // ───────────────────────────── per-take detail (owner 2026-12-02) ─────────────────────────────
@@ -153,6 +195,8 @@ export interface DetailBackend {
   allowed(): Promise<boolean | null>;
   /** Insert the rows (repeats ignored). Throws on failure (the rows stay queued). */
   insert(rows: ReturnType<typeof detailRow>[]): Promise<void>;
+  /** Refresh the session (after a 401, or when there was none): true when a session is live again. */
+  refresh?(): Promise<boolean>;
 }
 let detailBackend: DetailBackend | null = null;
 let detailAllowed: boolean | null = null;
@@ -166,53 +210,134 @@ function detailServer(): DetailBackend | null {
   if (!sb) return null;
   return {
     async allowed() {
-      const { data: s } = await sb.auth.getSession();
-      if (!s.session) return null;
+      // an expired session is refreshed here (a null getSession used to return 0 forever, silently)
+      if (!(await freshSession())) return null;
       if (TAKE_DETAIL_ALL_USERS) return true;
       if (detailAllowed !== null) return detailAllowed;
       // a definite answer is kept for the session; an error (offline) asks again next round
-      const r = await Promise.resolve(sb.rpc('toneturn_calib_enabled')).then((x) => (x.error ? null : x.data === true), () => null);
+      const r = await withTimeout(Promise.resolve(sb.rpc('toneturn_calib_enabled')), UPLOAD_TIMEOUT_MS, 'calib_enabled').then((x) => (x.error ? null : x.data === true), () => null);
       detailAllowed = r;
       return r;
     },
     async insert(rows) {
-      const user = (await sb.auth.getSession()).data.session?.user;
+      const user = await freshSession();
       if (!user) throw new Error('signed out');
-      const { error } = await sb.from('toneturn_take_details').upsert(rows.map((r) => ({ ...r, user_id: user.id })), { onConflict: 'user_id,kind,item_id,at', ignoreDuplicates: true });
-      if (error) throw error;
+      const { error, status } = await withTimeout(
+        Promise.resolve(sb.from('toneturn_take_details').upsert(rows.map((r) => ({ ...r, user_id: user.id })), { onConflict: 'user_id,kind,item_id,at', ignoreDuplicates: true })),
+        UPLOAD_TIMEOUT_MS,
+        'take_details',
+      );
+      if (error) throw Object.assign(new Error('insert refused'), { status, code: error.code });
+    },
+    async refresh() {
+      return !!(await refreshNow());
     },
   };
 }
 
 let detailRunning: Promise<number> | null = null;
-/** Send the queued detail rows. Resolves to how many left the queue (sent; or dropped when this player sends none). */
+let detailFails = 0;
+let detailRetry: ReturnType<typeof setTimeout> | null = null;
+/** After a failed round: the next one after the back-off (15 s, 30 s, 1 min, 2 min, then every 5 min). */
+function retryDetails(): void {
+  if (detailRetry !== null) return;
+  detailFails++;
+  detailRetry = setTimeout(() => {
+    detailRetry = null;
+    void syncTakeDetails();
+  }, backoffMs(detailFails));
+}
+/** Tests: is a retry waiting, and after how many failed rounds. */
+export const detailRetryState = (): { waiting: boolean; fails: number } => ({ waiting: detailRetry !== null, fails: detailFails });
+
+type Row = ReturnType<typeof detailRow>;
+/**
+ * Send one batch. A batch the server refuses for its rows (a check, a size: 400 / 22xxx / 23xxx) is split in halves
+ * until the refused row is alone; that row leaves the queue (reported, it can never be stored) and every other row
+ * goes up — one bad row never holds the queue back again. Resolves to the keys that left the queue; throws on any other
+ * failure (offline, timeout, 5xx, auth after a refresh): those rows stay queued.
+ */
+async function sendPart(s: DetailBackend, part: TakeDetail[], auth: { refreshed: boolean }): Promise<string[]> {
+  try {
+    await withTimeout(s.insert(part.map(detailRow) as Row[]), UPLOAD_TIMEOUT_MS, 'take_details');
+    return part.map(detailKey);
+  } catch (e) {
+    if (isAuthError(e) && !auth.refreshed && s.refresh) {
+      auth.refreshed = true;
+      if (await s.refresh().catch(() => false)) return sendPart(s, part, auth);
+    }
+    if (!isRowError(e)) throw e;
+    if (part.length === 1) {
+      reportUpload('take_details', 'row refused', e);
+      return [detailKey(part[0])];
+    }
+    const mid = Math.ceil(part.length / 2);
+    const a = await sendPart(s, part.slice(0, mid), auth);
+    const b = await sendPart(s, part.slice(mid), auth);
+    return [...a, ...b];
+  }
+}
+
+/** Send the queued detail rows. Resolves to how many left the queue (sent; or dropped when this player sends none).
+ *  Never wedged (every request has a time limit); a failed round is reported and retried with back-off; the rows stay
+ *  on the device (IndexedDB) until the server has them. */
 export function syncTakeDetails(): Promise<number> {
   if (detailRunning) return detailRunning;
   detailRunning = (async () => {
     const s = detailServer();
     if (!s) return 0;
-    const ok = await s.allowed();
-    if (ok === null) return 0;
-    const todo = (await pendingDetails()).slice();
-    if (!todo.length) return 0;
+    const todo = (await withTimeout(pendingDetails(), UPLOAD_TIMEOUT_MS, 'queue read')).slice();
+    if (!todo.length) {
+      detailFails = 0;
+      return 0;
+    }
+    let ok = await withTimeout(s.allowed(), UPLOAD_TIMEOUT_MS, 'allowed').catch((e: unknown) => {
+      reportUpload('take_details', 'allowed', e);
+      return null;
+    });
+    if (ok === null && s.refresh && (await s.refresh().catch(() => false))) ok = await withTimeout(s.allowed(), UPLOAD_TIMEOUT_MS, 'allowed').catch(() => null);
+    if (ok === null) {
+      // signed out, offline or the session could not be refreshed: the queue stays, the next round is scheduled
+      retryDetails();
+      return 0;
+    }
     if (!ok) {
       await dropDetails(new Set(todo.map(detailKey)));
       return todo.length;
     }
     let sent = 0;
-    for (let i = 0, round = 0; i < todo.length && round < DETAIL_ROUNDS; i += DETAIL_BATCH, round++) {
-      const part = todo.slice(i, i + DETAIL_BATCH).filter((t) => JSON.stringify(t.d).length <= DETAIL_MAX_CHARS * 2);
+    let failed = false;
+    const auth = { refreshed: false };
+    let i = 0;
+    for (let round = 0; i < todo.length && round < DETAIL_ROUNDS; i += DETAIL_BATCH, round++) {
+      const all = todo.slice(i, i + DETAIL_BATCH);
+      // a row too large for the server's check never goes (it leaves the queue with its batch)
+      const part = all.filter((t) => JSON.stringify(t.d).length <= DETAIL_MAX_CHARS * 2);
+      let gone: string[];
       try {
-        if (part.length) await s.insert(part.map(detailRow));
-      } catch {
-        break; // offline or refused: the rest waits for the next round
+        gone = part.length ? await sendPart(s, part, auth) : [];
+      } catch (e) {
+        reportUpload('take_details', 'insert', e);
+        failed = true;
+        break; // offline, refused or timed out: the rest waits for the retry
       }
-      await dropDetails(new Set(todo.slice(i, i + DETAIL_BATCH).map(detailKey)));
-      sent += part.length;
+      const left = new Set([...gone, ...all.filter((t) => !part.includes(t)).map(detailKey)]);
+      await dropDetails(left);
+      sent += gone.length;
+    }
+    if (failed) retryDetails();
+    else {
+      detailFails = 0;
+      // more than one round's worth: the rest goes in the next round, soon
+      if (i < todo.length && detailRetry === null) detailRetry = setTimeout(() => ((detailRetry = null), void syncTakeDetails()), DETAIL_SEND_MS);
     }
     return sent;
   })()
-    .catch(() => 0)
+    .catch((e: unknown) => {
+      reportUpload('take_details', 'round', e);
+      retryDetails();
+      return 0;
+    })
     .finally(() => {
       detailRunning = null;
     });
@@ -226,14 +351,51 @@ let detailTimer: ReturnType<typeof setTimeout> | null = null;
 export function noteTakeDetail(t: TakeDetail | null): void {
   if (!t) return;
   try {
-    void queueDetail(t).then(() => {
-      if (detailTimer !== null) return;
-      detailTimer = setTimeout(() => {
-        detailTimer = null;
-        void syncTakeDetails();
-      }, DETAIL_SEND_MS);
-    });
+    // the send is scheduled whether or not the device write has finished (a slow IndexedDB never holds it back)
+    const queued = queueDetail(t);
+    if (detailTimer !== null) return;
+    detailTimer = setTimeout(() => {
+      detailTimer = null;
+      void queued.then(() => syncTakeDetails());
+    }, DETAIL_SEND_MS);
   } catch {
     /* never in the way of the take */
   }
+}
+
+/** Tests: forget the retry and the failure count. */
+export function resetDetailUpload(): void {
+  if (detailRetry !== null) clearTimeout(detailRetry);
+  if (calibRetry !== null) clearTimeout(calibRetry);
+  if (detailTimer !== null) clearTimeout(detailTimer);
+  detailRetry = calibRetry = detailTimer = null;
+  detailFails = calibFails = 0;
+}
+
+/**
+ * The app's flushes of the take queues for a signed-in player (2026-12-13): now; when the connection comes back; when
+ * the page is hidden (the player leaves the tab or the laptop sleeps) or shown again; and every FLUSH_EVERY_MS while
+ * rows wait. Returns the stop.
+ */
+export function installTakeUpload(every = FLUSH_EVERY_MS): () => void {
+  const flush = () => {
+    void syncTakeDetails();
+    void syncCalibTraces();
+  };
+  const tick = () => {
+    void pendingDetails().then((q) => {
+      if (q.length) void syncTakeDetails();
+    });
+    void syncCalibTraces();
+  };
+  flush();
+  const onVis = () => flush();
+  if (typeof window !== 'undefined') window.addEventListener('online', flush);
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
+  const iv = setInterval(tick, every);
+  return () => {
+    if (typeof window !== 'undefined') window.removeEventListener('online', flush);
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
+    clearInterval(iv);
+  };
 }

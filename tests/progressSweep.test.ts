@@ -10,7 +10,6 @@
 //      "0 / N"), and no row reads "0 of N".
 
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { historyRows } from '../src/engine/stats';
@@ -33,7 +32,6 @@ import { courseView } from '../src/engine/progressView';
 import { AreaProgressCard } from '../src/ui/AreaProgress';
 import { SkillMap } from '../src/ui/SkillMap';
 import { CourseContext } from '../src/ui/courseContext';
-import { ProjectionCard } from '../src/ui/ExtraCharts';
 import { KeysCount } from '../src/ui/Drills';
 
 // now (the screens read the real today): every session below is within the last two days
@@ -183,27 +181,6 @@ const AREAS = axesOf('keys')
   .filter((a) => !a.repertoire && a.families.length)
   .map((a) => ({ area: a.id, family: a.families.find((f) => cleanItemOf(f)) ?? null }))
   .filter((x): x is { area: string; family: string } => !!x.family);
-
-describe('the projection on the key page shows no zero per key', () => {
-  it('a key with nothing closed or measured shows the estimate, never "0/23"', () => {
-    const k = (root: number, measured: number, closed: number) => ({ root, group: 'major', cells: 23, closed, measured, left: 120 }) as never;
-    const p = { pace: null, keys: [k(0, 0, 0), k(2, 30, 0), k(8, 40, 1)], all: { cells: 69, closed: 1, left: 360, measured: 70, days: null }, week: null };
-    for (const lang of ['en', 'he'] as const) {
-      const html = renderToStaticMarkup(createElement(ProjectionCard, { p, lang, gained: 0 }));
-      expect(html).not.toMatch(/>0\/\d+</);
-      expect(html).toContain(lang === 'en' ? '~2 h' : '~2 שע׳');
-      expect(html).toContain('1/23');
-    }
-  });
-});
-
-describe('the per-key estimate label stays on one line', () => {
-  it('nowrap, in a column that grows with its label (fits at 320 px)', () => {
-    const css = readFileSync(new URL('../src/progress-time.css', import.meta.url), 'utf8');
-    expect(css).toMatch(/\.pj-n \{[^}]*white-space: nowrap/);
-    expect(css).toMatch(/\.pj-row \{[^}]*minmax\(40px, auto\)/);
-  });
-});
 
 describe('the Drills topic cards show no zero keys', () => {
   it('Hand independence and every family card: before the first key is played well, never "0 / 12"', () => {
