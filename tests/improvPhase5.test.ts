@@ -130,7 +130,7 @@ describe('the rotation over the take: the window, the next chip, the now-cue', (
     expect(ui).toContain('const countN = countInBeats(sheet.meter, beatS);');
     expect(ui).toContain('<BeatDots countIn={countN}');
     expect(ui).toContain("i === now ? ' now' : ''");
-    expect(ui).toContain('<bdi dir="ltr">{c.sym}</bdi>');
+    expect(ui).toMatch(/function ChordSym[\s\S]{0,200}<bdi dir="ltr">/); // one chord name a cell, isolated LTR
     expect(ui).toContain('<bdi dir="ltr">{c.rootName}</bdi>');
     expect(ui).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });
@@ -199,7 +199,7 @@ describe('Phrase / Vary / Trade record results (one rated result each)', () => {
     expect(app).toContain('onTier={(t) => updateSettings({ rotationTier: t })}');
     expect(rbiTier(0)).toBe(1);
     expect(rbiTier(2)).toBe(2);
-    expect(rbiTier(5)).toBe(3); // 0.179: T4–T5 gated until their substitution content exists (RBI_SUBS_T45)
+    expect(rbiTier(5)).toBe(4); // B8: T4–T5 open once their substitution content exists (RBI_SUBS_T45)
     expect(rbiTier(5, 1)).toBe(1);
   });
 });

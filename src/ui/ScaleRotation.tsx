@@ -47,34 +47,64 @@ export function ScaleTag({ c, lang, full = true }: { c: Pick<SheetCell, 'fam' | 
   );
 }
 
-/** The lead sheet: 8 bars of one chorus (2 rows of 4), the chord large, the scale small above it, a sub above that. */
-export function LeadSheet({ sheet, chorus, now, hits, lang, hidden = false }: { sheet: RotationSheet; chorus: number; now: number; hits?: (boolean | null)[]; lang: Lang; /** SPEC-EAR-AND-READING §3.4: from memory — the bars and the now-cue stay, the chords and scales are hidden. */ hidden?: boolean }) {
-  const cur = now >= 0 ? sheet.cells[now] : null;
-  const page = Math.floor((cur && cur.chorus === chorus ? cur.bar : 0) / 8);
-  const bars = Array.from({ length: Math.min(8, sheet.bars - page * 8) }, (_, i) => page * 8 + i);
+/** A chord symbol that may wrap between its root and its quality (A♭ | maj7) in a narrow cell, never cut. */
+function ChordSym({ sym }: { sym: string }) {
+  const root = sym.match(/^[A-G][♭♯]?/)?.[0] ?? '';
   return (
-    <div className={`rs-sheet${hidden ? ' hidden-sheet' : ''}`} dir="ltr" role="table" aria-label={lang === 'he' ? 'דף אקורדים' : 'Lead sheet'} data-rs-sheet={chorus} data-rs-hidden={hidden ? '1' : undefined}>
+    <bdi dir="ltr">
+      {root}
+      {root && root.length < sym.length ? <wbr /> : null}
+      {sym.slice(root.length)}
+    </bdi>
+  );
+}
+
+/** The sheet's own width (a ResizeObserver), for the phone page of 4 bars. */
+function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((es) => setW(es[0]?.contentRect.width ?? 0));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w];
+}
+
+/** Bars a page: 8 (2 rows of 4); on a narrow sheet with split bars 4 (2 rows of 2), so each chord keeps a readable
+ *  name and its scale on the line below — never cut short (screen rule: text fits its box). */
+export function sheetPage(width: number, cells: { chorus: number; bar: number }[]): { bars: number; cols: number } {
+  const per = new Map<string, number>();
+  for (const c of cells) per.set(`${c.chorus}|${c.bar}`, (per.get(`${c.chorus}|${c.bar}`) ?? 0) + 1);
+  const split = [...per.values()].some((n) => n > 1);
+  return width > 0 && width < 520 && split ? { bars: 4, cols: 2 } : { bars: 8, cols: 4 };
+}
+
+/** The lead sheet: one chord name a cell (the chord that sounds: a substitution replaces the original, its kind in
+ *  the tooltip) with its scale below; bars run left to right in every language. */
+export function LeadSheet({ sheet, chorus, now, hits, lang, hidden = false }: { sheet: RotationSheet; chorus: number; now: number; hits?: (boolean | null)[]; lang: Lang; /** SPEC-EAR-AND-READING §3.4: from memory — the bars and the now-cue stay, the chords and scales are hidden. */ hidden?: boolean }) {
+  const [ref, width] = useWidth();
+  const { bars: perPage, cols } = sheetPage(width, sheet.cells);
+  const cur = now >= 0 ? sheet.cells[now] : null;
+  const page = Math.floor((cur && cur.chorus === chorus ? cur.bar : 0) / perPage);
+  const bars = Array.from({ length: Math.max(0, Math.min(perPage, sheet.bars - page * perPage)) }, (_, i) => page * perPage + i);
+  const cellsOf = (b: number) => sheet.cells.filter((c) => c.chorus === chorus && c.bar === b).length;
+  return (
+    <div ref={ref} className={`rs-sheet${cols === 2 ? ' two' : ''}${hidden ? ' hidden-sheet' : ''}`} dir="ltr" role="table" aria-label={lang === 'he' ? 'דף אקורדים' : 'Lead sheet'} data-rs-sheet={chorus} data-rs-cols={cols} data-rs-hidden={hidden ? '1' : undefined}>
       {bars.map((b) => (
         <div className="rs-bar" role="row" key={b} data-rs-bar={b}>
           {sheet.cells.map((c, i) =>
             c.chorus === chorus && c.bar === b ? (
-              <div key={i} role="cell" className={`rs-cell ${hidden ? 'fam-none' : `fam-${c.fam}`}${i === now ? ' now' : ''}${hits?.[i] === true ? ' hit' : hits?.[i] === false ? ' miss' : ''}`} style={{ flexGrow: c.beats }} data-rs-cell={i} data-now={i === now ? '1' : undefined}>
+              <div key={i} role="cell" className={`rs-cell ${hidden ? 'fam-none' : `fam-${c.fam}`}${cellsOf(b) > 1 ? (cellsOf(b) > 2 ? ' split tiny' : ' split') : ''}${i === now ? ' now' : ''}${hits?.[i] === true ? ' hit' : hits?.[i] === false ? ' miss' : ''}`} style={{ flexGrow: c.beats }} data-rs-cell={i} data-now={i === now ? '1' : undefined}>
                 {hidden ? (
                   <b className="rs-sym" aria-label={lang === 'he' ? 'מהזיכרון' : 'from memory'}>
                     {'·'}
                   </b>
-                ) : c.sub ? (
-                  <small className="rs-sub" title={c.same ? `${c.sub.label[lang]} · ${TX[lang].sameNotes} ${c.same.rootName} ${scaleShort(c.same.mode, lang)}` : c.sub.label[lang]}>
-                    <bdi dir="ltr">{c.sub.sym}</bdi>
-                  </small>
                 ) : (
-                  <small className="rs-sub" aria-hidden="true">
-                    {' '}
-                  </small>
-                )}
-                {!hidden && (
-                  <b className="rs-sym">
-                    <bdi dir="ltr">{c.sym}</bdi>
+                  <b className="rs-sym" data-rs-subbed={c.sub ? '1' : undefined} title={c.sub ? (c.same ? `${c.sub.label[lang]} · ${TX[lang].sameNotes} ${c.same.rootName} ${scaleShort(c.same.mode, lang)}` : c.sub.label[lang]) : undefined}>
+                    <ChordSym sym={c.sub ? c.sub.sym : c.sym} />
                   </b>
                 )}
                 {!hidden && <ScaleTag c={c} lang={lang} />}

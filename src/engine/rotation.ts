@@ -27,9 +27,11 @@ export type Quality = 'maj' | 'm7' | 'mtonic' | 'hd7' | 'dom' | 'dim7' | 'sus';
  * The chord functions the menus are keyed by. `i` = tonic minor m6 (or a plain minor triad), `iM7` = tonic mMaj7,
  * `i7` = a tonic minor played as m7 (Dorian); `iv` = the borrowed minor iv (m6), `iv7` = a minor iv m7 (the backdoor's iv, the iv of a minor key);
  * `V-sec` = a dominant resolving a fifth down to another dominant (D7 → G7); `V-sub` = a non-resolving dominant
- * brought in by a sub (the tritone sub, the backdoor ♭VII7).
+ * brought in by a sub (the tritone sub, the backdoor ♭VII7). `I7` / `IV7` / `V7` = the blues' own dominants (tonic,
+ * subdominant and dominant colour, classifyForm), `I7` also a held dominant of a modal vamp (Mixolydian) and `IV7` the
+ * dorian vamp's IV7.
  */
-export type Fn = 'I' | 'IV' | 'ii' | 'iii' | 'vi' | 'i' | 'iM7' | 'i7' | 'iv' | 'iv7' | 'iiø' | 'V-maj' | 'V-min' | 'V-sec' | 'V-free' | 'V-sub' | 'dim' | 'sus';
+export type Fn = 'I' | 'IV' | 'ii' | 'iii' | 'vi' | 'i' | 'iM7' | 'i7' | 'iv' | 'iv7' | 'iiø' | 'V-maj' | 'V-min' | 'V-sec' | 'V-free' | 'V-sub' | 'dim' | 'sus' | 'I7' | 'IV7' | 'V7';
 
 export interface HarmonySpan extends ChordSpan {
   q: Quality;
@@ -37,7 +39,7 @@ export interface HarmonySpan extends ChordSpan {
   /** The local key centre the chord sits in (keyAreas). */
   key?: KeyCentre;
   /** A substitution inserted by the rotation (shown above the original). */
-  sub?: { root: number; iv: number[]; label: { en: string; he: string } };
+  sub?: { root: number; iv: number[]; label: { en: string; he: string }; spell?: SubSpell };
 }
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -59,6 +61,15 @@ export function qualityOf(iv: number[]): Quality {
 }
 
 const sameChord = (a: ChordSpan, b: ChordSpan) => a.root === b.root && a.iv.length === b.iv.length && a.iv.every((x, k) => x === b.iv[k]);
+
+/** The previous span with a different chord; the form wraps. */
+function prevOther(spans: ChordSpan[], i: number): ChordSpan | undefined {
+  for (let k = 1; k < spans.length; k++) {
+    const p = spans[(((i - k) % spans.length) + spans.length) % spans.length];
+    if (!sameChord(p, spans[i])) return p;
+  }
+  return undefined;
+}
 
 /** The next span with a different chord (a chord held over several spans looks past itself); the form wraps. */
 function nextOther(spans: ChordSpan[], i: number): ChordSpan | undefined {
@@ -171,6 +182,90 @@ export function keyAreas(chords: { root: number; iv: number[] }[]): (KeyCentre |
 }
 
 /**
+ * The harmonic class of one chorus (REVIEW-IMPROV-LADDER B7, AUDIT-IMPROV-FINAL item 2), read from the chords alone
+ * (a chart's name is never the rule):
+ *   - `blues`: the 12-bar form with a dominant IV7 (Levine, The Jazz Theory Book ch. 10; Aebersold Vol. 2): bar 1 on
+ *     the tonic with a major 3rd (I7, or the Imaj7 of a Bird blues), bar 5 the dominant IV7, bar 7 back on I (or its
+ *     iii, Bird blues), a V7 in bar 9 or 10, bar 11 on I (or iii). The I7 and IV7 are tonic and subdominant colour,
+ *     never non-resolving dominants;
+ *   - `minor-blues`: the same 12 bars on minor chords: i (bar 1), iv (bar 5), i (bar 7), V7 or ♭VI7 in bar 9 or 10,
+ *     i (bar 11);
+ *   - `modal`: a vamp — every chord held 4 bars or more (So What, Maiden Voyage, a one-chord vamp), or two seventh
+ *     chords of one parent scale alternating with no cadence between them (the dorian i7–IV7 vamp: D dorian holds
+ *     G7's notes; Cmaj7–Dm7);
+ *   - `functional`: a chart with a cadence (keyAreas), a ii–V or a dominant falling a fifth;
+ *   - `other`: none of these (triad charts, pop loops): the chords are read one by one as before.
+ * `tonic`: the blues' bar-1 root, the vamp's first chord; else the first chord's root.
+ */
+export type FormClass = 'blues' | 'minor-blues' | 'modal' | 'functional' | 'other';
+export function classifyForm(spans: ChordSpan[], meter = 4): { kind: FormClass; tonic: number } {
+  if (!spans.length) return { kind: 'other', tonic: 0 };
+  const tonic = spans[0].root;
+  const end = spans.reduce((a, s) => Math.max(a, s.at + s.beats), 0);
+  const bars = Math.round(end / meter);
+  const at = (bar: number) => spans.find((s) => s.at <= bar * meter + 1e-6 && s.at + s.beats > bar * meter + 1e-6);
+  const Q = (s: ChordSpan | undefined) => (s ? qualityOf(s.iv) : undefined);
+  const MAJ3: Quality[] = ['dom', 'maj'], MIN: Quality[] = ['m7', 'mtonic'];
+  const is = (bar: number, rel: number, qs: Quality[]) => {
+    const s = at(bar);
+    return !!s && s.root === mod(tonic + rel) && qs.includes(Q(s)!);
+  };
+  /** A dominant on `rel` sounding anywhere in bars 9–10 (indexes 8–9). */
+  const domIn910 = (rel: number) => spans.some((s) => s.at < 10 * meter - 1e-6 && s.at + s.beats > 8 * meter + 1e-6 && s.root === mod(tonic + rel) && Q(s) === 'dom');
+  if (bars === 12 && Math.abs(end - 12 * meter) < 1e-6) {
+    if (is(0, 0, MAJ3) && is(4, 5, ['dom']) && (is(6, 0, MAJ3) || is(6, 4, ['m7'])) && domIn910(7) && (is(10, 0, MAJ3) || is(10, 4, ['m7']))) return { kind: 'blues', tonic };
+    if (is(0, 0, MIN) && is(4, 5, MIN) && is(6, 0, MIN) && (domIn910(7) || domIn910(8)) && is(10, 0, MIN)) return { kind: 'minor-blues', tonic };
+  }
+  // the chord events (a chord held over several spans is one event; the form wraps, so a last event equal to the
+  // first joins it)
+  const ev: { c: ChordSpan; beats: number }[] = [];
+  for (const s of spans) {
+    const last = ev[ev.length - 1];
+    if (last && sameChord(last.c, s)) last.beats += s.beats;
+    else ev.push({ c: s, beats: s.beats });
+  }
+  if (ev.length > 1 && sameChord(ev[0].c, ev[ev.length - 1].c)) ev[0].beats += ev.pop()!.beats;
+  if (ev.every((e) => e.beats >= 4 * meter - 1e-6)) return { kind: 'modal', tonic };
+  const distinct = ev.filter((e, k) => ev.findIndex((x) => sameChord(x.c, e.c)) === k).map((e) => e.c);
+  const cadences = keyAreas(spans).some(Boolean);
+  // two seventh chords that are one mode: each chord's own scale (m7 Dorian, 7 Mixolydian, maj7 Ionian) has the same
+  // notes (D dorian = G mixolydian; C ionian = D dorian), so the vamp never leaves its parent scale. Cmaj7–Fmaj7 is
+  // not one (F ionian has B♭): it stays a I–IV.
+  const own = (c: ChordSpan) => {
+    const q = qualityOf(c.iv);
+    const m: ModeId | null = q === 'm7' ? 'dorian' : q === 'dom' ? 'mixolydian' : q === 'maj' ? 'ionian' : null;
+    return m ? scalePcs(m, c.root).sort((a, b) => a - b).join() : null;
+  };
+  if (distinct.length === 2 && !cadences && distinct.every((c) => c.iv.length >= 4) && own(distinct[0]) !== null && own(distinct[0]) === own(distinct[1])) return { kind: 'modal', tonic };
+  // a ii–V, or a dominant falling a fifth (a chain of secondary dominants: the rhythm-changes bridge)
+  const iiV = spans.some((s, i) => {
+    const n = nextOther(spans, i);
+    return !!n && mod(n.root - s.root) === 5 && ((['m7', 'hd7'].includes(Q(s)!) && Q(n) === 'dom') || Q(s) === 'dom');
+  });
+  return { kind: cadences || iiV ? 'functional' : 'other', tonic };
+}
+
+/**
+ * A chord of a modal vamp is its own centre (a held chord is a mode, not a degree of a key): a minor 7th is Dorian
+ * (i7), a dominant Mixolydian (I7) — the IV7 of a dorian vamp when it sits a 4th above the vamp's first chord — a
+ * major chord a I (its written ♯11 still asks for Lydian), the rest by quality.
+ */
+function modalSpan(s: ChordSpan, centre: number): HarmonySpan {
+  const q = qualityOf(s.iv);
+  const fn: Fn = q === 'm7' ? 'i7' : q === 'dom' ? (s.root === mod(centre + 5) ? 'IV7' : 'I7') : q === 'mtonic' ? (has(s.iv, 11) ? 'iM7' : 'i') : q === 'hd7' ? 'iiø' : q === 'dim7' ? 'dim' : q === 'sus' ? 'sus' : 'I';
+  return { ...s, q, fn, key: { tonic: s.root, minor: q === 'm7' || q === 'mtonic' || q === 'hd7' } };
+}
+
+/** The spans of a blues that take the blues scale's notes as in-scale (the key's ♭3 and ♭5): the form's own I7, IV7
+ *  and V7 (a minor blues: its i and iv), never a ii–V or a secondary dominant inside the form, never a substitution. */
+export function bluesSpan(s: HarmonySpan, form: { kind: FormClass; tonic: number }): boolean {
+  if (s.sub) return false;
+  if (form.kind === 'blues') return s.fn === 'I7' || s.fn === 'IV7' || s.fn === 'V7';
+  if (form.kind === 'minor-blues') return (s.root === form.tonic || s.root === mod(form.tonic + 5)) && (s.q === 'm7' || s.q === 'mtonic');
+  return false;
+}
+
+/**
  * The function of each chord from its neighbours and its local key (SPEC-RBI-ROTATION §1; keyAreas). A dominant is
  * filtered by the quality of the chord it resolves to a fifth down: a major target → V-maj, a minor or
  * half-diminished one → V-min, another dominant (a secondary dominant, D7 → G7) → V-sec; any other dominant is
@@ -181,11 +276,18 @@ export function keyAreas(chords: { root: number; iv: number[] }[]): (KeyCentre |
  * quality (m6 → i, mMaj7 → iM7); a minor 6th on the 4th degree is the borrowed iv. A major chord on the local 4th
  * degree, or on the ♭6 of a minor key (Levine: ♭VImaj7 → Lydian), is a IV; else a I. `tonic` is the fallback
  * key when the chart has no cadence at all (minor when the chord on it is minor).
+ * The chart's class comes first (classifyForm, from the chords; `meter` lays out its bars): a modal vamp's chords are
+ * each their own centre (modalSpan); in a blues the form's own I7, IV7 and V7 (outside a ii–V) are I7 / IV7 / V7 and a
+ * dominant falling a fifth into the blues I7 is a V→I; a blues has its bar-1 tonic as the fallback key.
  */
-export function harmonyOf(spans: ChordSpan[], tonic: number): HarmonySpan[] {
+export function harmonyOf(spans: ChordSpan[], tonic: number, meter = 4): HarmonySpan[] {
+  const form = classifyForm(spans, meter);
+  if (form.kind === 'modal') return spans.map((s) => modalSpan(s, form.tonic));
+  const blues = form.kind === 'blues' || form.kind === 'minor-blues';
   const areas = keyAreas(spans);
   const onTonic = spans.find((s) => s.root === mod(tonic));
-  const fallback: KeyCentre = { tonic: mod(tonic), minor: !!onTonic && ['m7', 'mtonic'].includes(qualityOf(onTonic.iv)) };
+  // a blues has its own tonic (bar 1) whatever the caller passed; elsewhere the chart's tonic is the fallback key
+  const fallback: KeyCentre = blues ? { tonic: form.tonic, minor: form.kind === 'minor-blues' } : { tonic: mod(tonic), minor: !!onTonic && ['m7', 'mtonic'].includes(qualityOf(onTonic.iv)) };
   return spans.map((s, i) => {
     const q = qualityOf(s.iv);
     const next = nextOther(spans, i);
@@ -195,7 +297,13 @@ export function harmonyOf(spans: ChordSpan[], tonic: number): HarmonySpan[] {
     const toNext = next ? mod(next.root - s.root) : -1;
     let fn: Fn;
     if (q === 'dom') {
-      if (toNext === 5) fn = nq === 'm7' || nq === 'mtonic' || nq === 'hd7' ? 'V-min' : nq === 'dom' || nq === 'sus' ? 'V-sec' : nq === 'maj' ? 'V-maj' : 'V-free';
+      const prev = prevOther(spans, i);
+      const inIIV = !!prev && ['m7', 'hd7'].includes(qualityOf(prev.iv)) && mod(s.root - prev.root) === 5;
+      const rel = mod(s.root - form.tonic);
+      if (form.kind === 'blues' && !inIIV && (rel === 0 || rel === 5 || rel === 7)) fn = rel === 0 ? 'I7' : rel === 5 ? 'IV7' : 'V7';
+      // a blues: a dominant falling a fifth into the blues I7 resolves to the tonic (V → I), not to "another dominant"
+      else if (form.kind === 'blues' && toNext === 5 && next!.root === form.tonic && (nq === 'dom' || nq === 'maj')) fn = 'V-maj';
+      else if (toNext === 5) fn = nq === 'm7' || nq === 'mtonic' || nq === 'hd7' ? 'V-min' : nq === 'dom' || nq === 'sus' ? 'V-sec' : nq === 'maj' ? 'V-maj' : 'V-free';
       else fn = 'V-free';
     } else if (q === 'm7') {
       if (toNext === 5 && nq === 'dom') fn = 'ii';
@@ -247,6 +355,13 @@ export const MENUS: Record<Fn, MenuEntry[]> = {
   dim: [{ mode: 'whole-half', min: 0 }],
   // (the pentatonic on the ♭7 has Mixolydian's notes: no colour notes, so it is not a rotation choice)
   sus: [{ mode: 'mixolydian', min: 0 }],
+  // the blues' I7, IV7 and V7 (research §1.5: Mixolydian "IV7 and I7 in blues", Aebersold's dominant order: then the
+  // bebop dominant); never Lydian dominant: they are tonic and subdominant colour, not non-resolving dominants. A
+  // modal vamp's held dominant and the dorian vamp's IV7 take the same menu. (The blues scale's notes are allowed on
+  // a blues form's own chords by the stage, bluesSpan.)
+  I7: [{ mode: 'mixolydian', min: 0 }, { mode: 'bebop-dominant', min: 1 }],
+  IV7: [{ mode: 'mixolydian', min: 0 }, { mode: 'bebop-dominant', min: 1 }],
+  V7: [{ mode: 'mixolydian', min: 0 }, { mode: 'bebop-dominant', min: 1 }],
 };
 
 /**
@@ -435,9 +550,9 @@ export function subFits(s: HarmonySpan, next: HarmonySpan | undefined): boolean 
   return leads && step && bassOk;
 }
 
-const DOM7 = [0, 4, 7, 10], M7 = [0, 3, 7, 10], HD7 = [0, 3, 6, 10], M6 = [0, 3, 7, 9], SUS7 = [0, 5, 7, 10], DIM7 = [0, 3, 6, 9];
+const DOM7 = [0, 4, 7, 10], M7 = [0, 3, 7, 10], HD7 = [0, 3, 6, 10], M6 = [0, 3, 7, 9], SUS7 = [0, 5, 7, 10], DIM7 = [0, 3, 6, 9], MAJ7 = [0, 4, 7, 11];
 type SubLabel = { en: string; he: string };
-const LBL: Record<'vi7' | 'sus' | 'iii' | 'iv' | 'dim' | 'tt' | 'bd' | 'tmp', SubLabel> = {
+const LBL: Record<'vi7' | 'sus' | 'iii' | 'iv' | 'dim' | 'tt' | 'bd' | 'tmp' | 'rii' | 'bvi' | 'col', SubLabel> = {
   vi7: { en: 'VI7 for vi (V of ii)', he: 'VI7 במקום vi (הדומיננטה של ii)' },
   sus: { en: 'Sus before V', he: 'sus לפני V' },
   iii: { en: 'iii for I', he: 'iii במקום I' },
@@ -446,47 +561,157 @@ const LBL: Record<'vi7' | 'sus' | 'iii' | 'iv' | 'dim' | 'tt' | 'bd' | 'tmp', Su
   tt: { en: 'Tritone sub', he: 'תחליף טריטון' },
   bd: { en: 'Backdoor ii–V', he: 'ii–V של הדלת האחורית' },
   tmp: { en: 'Temporary ii–V', he: 'ii–V זמני' },
+  rii: { en: 'Related ii of the tritone sub', he: 'ה־ii הקשור לתחליף הטריטון' },
+  bvi: { en: '♭VI7 before V', he: '♭VI7 לפני V' },
+  col: { en: 'Coltrane cycle', he: 'מחזור קולטריין' },
 };
 
+/** A sub's root spelled from a reference chord: its letter `steps` letters above the reference's (♭II of C = D♭,
+ *  never C♯; the passing ♯I°7 = C♯, never D♭). */
+export interface SubSpell {
+  ref: number;
+  steps: number;
+}
+const LETTERS = 'CDEFGAB';
+const NATURAL = [0, 2, 4, 5, 7, 9, 11];
 /**
- * Logical half-bar substitutions by tier, as SPEC-RBI-ROTATION §2 lists them (research §2.2 gives each one's form;
- * at most one per 4 bars below T4; every one checked by subFits). The highest tier's subs are placed first, so a
- * player meets the subs of their own tier. Below T4 only:
+ * The sub's root name: the reference's letter moved by `steps`, with the ♭ / ♯ the pitch needs (`nameOf` spells the
+ * reference as the chart does). A spelling that would need a double accidental (♭II of D♭ = E𝄫), or a C♭ / F♭ / E♯ /
+ * B♯, falls back to the plain name (D, E), as lead sheets write it: the same sound is never a different answer (memory
+ * enharmonic-same-note).
+ */
+export function subRootName(sub: { root: number; spell?: SubSpell }, nameOf: (pc: number) => string): string {
+  if (!sub.spell) return nameOf(sub.root);
+  const li = LETTERS.indexOf(nameOf(sub.spell.ref)[0]);
+  if (li < 0) return nameOf(sub.root);
+  const L = (li + (((sub.spell.steps % 7) + 7) % 7)) % 7;
+  let acc = mod(sub.root - NATURAL[L]);
+  if (acc > 6) acc -= 12;
+  const name = LETTERS[L] + (acc === 1 ? '♯' : acc === -1 ? '♭' : '');
+  // lead sheets write the plain note for C♭, F♭, E♯, B♯ (E7, not F♭7, for the tritone sub in E♭)
+  if (Math.abs(acc) > 1 || ['C♭', 'F♭', 'E♯', 'B♯'].includes(name)) return nameOf(sub.root);
+  return name;
+}
+
+/**
+ * How many subs a chorus takes at most (REVIEW-IMPROV-LADDER §4 [guess, to calibrate]): a quarter of its bars at
+ * T1–3, a third at T4, half at T5 (never under one), halved again when more than half its bars already hold two
+ * chords. A sub here is one insertion (the backdoor's two chords, the Coltrane cycle's five, count once).
+ */
+export function subCap(h: { at: number; beats: number }[], tier: number, meter = 4): number {
+  const end = h.reduce((a, s) => Math.max(a, s.at + s.beats), 0);
+  const bars = Math.max(1, Math.round(end / meter));
+  let busy = 0;
+  for (let b = 0; b < bars; b++) if (h.filter((s) => s.at >= b * meter - 1e-6 && s.at < (b + 1) * meter - 1e-6).length >= 2) busy++;
+  const share = tier <= 3 ? 4 : tier === 4 ? 3 : 2;
+  return Math.max(1, Math.floor(bars / share / (busy * 2 > bars ? 2 : 1)));
+}
+
+/**
+ * Logical half-bar substitutions by tier, as SPEC-RBI-ROTATION §2 lists them (research §2.2–§2.3 gives each one's
+ * form; every one checked by subFits). The highest tier's subs are placed first, so a player meets the subs of their
+ * own tier:
  *   T1+ VI7 for a vi going to ii (S7);
  *   T2+ sus before a whole-bar V→major, | G7sus4 G7 | (S11); iii for a half-bar I before VI7, | Em7 A7 | (S10); the
  *       minor iv on the second half of a whole-bar IV going to I, | F Fm6 | C (S4); a passing ♯I°7 on the second half
  *       of a I going up to ii (S5);
- *   T3+ the tritone sub (♭II7) on the second half of a whole-bar V→major (S1; on V→minor it is a minor-key sub, T4);
- *       the backdoor ii–V for a one-bar ii–V into I, | Fm7 B♭7 | C (S3); the temporary ii–V into a minor target on
- *       the second half of a whole-bar major chord in 4/4, | Cmaj7 Em7♭5 A7 | Dm7 (S6).
- * A whole bar is a span that starts on a bar line and lasts at least a bar in the meter; a half bar needs an even
- * meter (no half-bar subs in 3/4).
+ *   T3+ the tritone sub (♭II7) on the second half of a whole-bar V→major (S1); the backdoor ii–V for a one-bar ii–V
+ *       into I, | Fm7 B♭7 | C (S3); the temporary ii–V into a minor target on the second half of a whole-bar major
+ *       chord in 4/4, | Cmaj7 Em7♭5 A7 | Dm7 (S6);
+ *   T4+ the related ii of the tritone sub for a one-bar ii–V into I or i, | A♭m7 D♭7 | C (S2; §2.3 in minor); the
+ *       ♭VI7–V cadence in a whole-bar V going to the minor tonic, | A♭7 G7 | Cm (§2.3); the tritone sub of a
+ *       secondary dominant or of a V going to minor (S8 the turnaround's E♭7 for A7, S9 A♭7 for D7 → G7 = ♭VI7, §2.3
+ *       | Dø D♭7 | Cm), on its half bar or the second half of its whole bar;
+ *   T5  the Coltrane cycle on a whole-bar ii | V | and a I of two bars or more in 4/4,
+ *       | Dm7 E♭7 | A♭maj7 B7 | Emaj7 G7 | Cmaj7 (S12; Countdown over Tune Up; Levine ch. 15).
+ * Density (REVIEW-IMPROV-LADDER §4): at most subCap subs a chorus; at T1–3 one per 4 bars, from T4 no two subs in
+ * neighbouring bars. A whole bar is a span that starts on a bar line and lasts at least a bar in the meter; a half bar
+ * needs an even meter (no half-bar subs in 3/4). Each sub carries its spelling (SubSpell) from the chord it leads to.
  */
 export function insertSubs(h: HarmonySpan[], tier: number, tonic: number, meter = 4): HarmonySpan[] {
   const half = meter / 2;
   /** The local tonic a span sits in (keyAreas), else the chart's. */
   const tk = (x: HarmonySpan) => x.key?.tonic ?? tonic;
   const even = meter % 2 === 0;
-  const gap = tier >= 4 ? 1 : 4;
   const onBar = (at: number) => Math.abs(at / meter - Math.round(at / meter)) < 1e-6;
   const wholeBar = (s: HarmonySpan) => even && onBar(s.at) && s.beats >= meter - 1e-6;
+  const isHalf = (s: HarmonySpan) => even && Math.abs(s.beats - half) < 1e-6 && Math.abs(((s.at % half) + half) % half) < 1e-6;
+  const cap = subCap(h, tier, meter);
   /** Spans of h replaced: the first index → its replacement and how many spans of h it consumes. */
   const chosen = new Map<number, { spans: HarmonySpan[]; n: number }>();
   const taken = new Set<number>();
+  /** T1–3: the start bars of the spans given a sub (one per 4 bars); T4+: every bar a sub chord sounds in. */
   const subBars: number[] = [];
   /** How many spans of h the last candidate replaces (the backdoor takes the ii and the V). */
   let consumed = 1;
-  /** The spans, if every sub among them leads logically into what follows. */
-  const fit = (spans: HarmonySpan[], after: HarmonySpan | undefined) => (spans.every((x, k) => !x.sub || subFits(x, spans[k + 1] ?? after)) ? spans : null);
+  /** The spans, if every sub among them leads logically into what follows (a Coltrane maj7 is an arrival: the
+   *  dominant before it is what leads, and is checked). */
+  const fit = (spans: HarmonySpan[], after: HarmonySpan | undefined) => (spans.every((x, k) => !x.sub || x.q === 'maj' || subFits(x, spans[k + 1] ?? after)) ? spans : null);
+  const sp = (root: number, iv: number[], label: SubLabel, ref: number, steps: number) => ({ root: mod(root), iv, label, spell: { ref: mod(ref), steps } });
   const candidate = (i: number, level: number): HarmonySpan[] | null => {
     const s = h[i], prev = h[i - 1], next = h[i + 1];
+    if (level === 5 && meter === 4) {
+      // the Coltrane cycle (S12): | ii | V | I I | → | ii ♭III7 | ♭VImaj7 VII7 | IIImaj7 V7 | I |
+      const v = next, one = h[i + 2];
+      // the I held two bars or more (over one span or several of the same chord)
+      let held = one?.beats ?? 0;
+      for (let k = i + 3; one && k < h.length && sameChord(h[k], one) && Math.abs(h[k].at - (h[k - 1].at + h[k - 1].beats)) < 1e-6; k++) held += h[k].beats;
+      if (s.fn === 'ii' && onBar(s.at) && Math.abs(s.beats - meter) < 1e-6 && v?.fn === 'V-maj' && !taken.has(i + 1) && !taken.has(i + 2) && Math.abs(v.beats - meter) < 1e-6 && mod(v.root - s.root) === 5 && one?.q === 'maj' && one.fn === 'I' && onBar(one.at) && one.beats >= meter - 1e-6 && mod(one.root - v.root) === 5 && held >= 2 * meter - 1e-6) {
+        const T = one.root;
+        const rest = one.beats - meter > 1e-6 ? [{ ...one, at: one.at + meter, beats: one.beats - meter }] : [];
+        const r = fit(
+          [
+            { ...s, beats: half },
+            { ...s, at: s.at + half, beats: half, sub: sp(T + 3, DOM7, LBL.col, T, 2), q: 'dom', fn: 'V-maj' },
+            { ...v, beats: half, sub: sp(T + 8, MAJ7, LBL.col, T, 5), q: 'maj', fn: 'I', key: { tonic: mod(T + 8), minor: false } },
+            { ...v, at: v.at + half, beats: half, sub: sp(T + 11, DOM7, LBL.col, T, 6), q: 'dom', fn: 'V-maj' },
+            { ...one, beats: half, sub: sp(T + 4, MAJ7, LBL.col, T, 2), q: 'maj', fn: 'I', key: { tonic: mod(T + 4), minor: false } },
+            { ...one, at: one.at + half, beats: half, sub: sp(T + 7, DOM7, LBL.col, T, 4), q: 'dom', fn: 'V-maj' },
+            ...rest,
+          ],
+          rest.length ? h[i + 3] : (h[i + 3] ?? h[0]),
+        );
+        if (r) return (consumed = 3), r;
+      }
+    }
+    if (level === 4) {
+      // the related ii of the tritone sub (S2; §2.3): a one-bar ii–V into I or i → the ii–V a half step above the target
+      if ((s.fn === 'ii' || s.fn === 'iiø') && onBar(s.at) && isHalf(s) && next && (next.fn === 'V-maj' || next.fn === 'V-min') && !taken.has(i + 1) && isHalf(next) && mod(next.root - s.root) === 5) {
+        const t = mod(next.root + 5);
+        const r = fit(
+          [
+            { ...s, sub: sp(next.root + 1, M7, LBL.rii, t, 5), q: 'm7', fn: 'ii' },
+            { ...next, sub: sp(next.root + 6, DOM7, LBL.rii, t, 1), q: 'dom', fn: 'V-sub' },
+          ],
+          h[i + 2],
+        );
+        if (r) return (consumed = 2), r;
+      }
+      // the ♭VI7–V cadence (§2.3) on the first half of a whole-bar V going to the minor tonic
+      if (s.fn === 'V-min' && wholeBar(s) && next && next.root === mod(s.root + 5) && next.root === tk(next) && next.key?.minor && (next.q === 'mtonic' || next.q === 'm7') && !(prev && sameChord(prev, s))) {
+        const r = fit([{ ...s, beats: half, sub: sp(s.root + 1, DOM7, LBL.bvi, next.root, 5), q: 'dom', fn: 'V-sub' }, { ...s, at: s.at + half, beats: s.beats - half }], next);
+        if (r) return r;
+      }
+      // the tritone sub of a secondary dominant or of a V going to minor (S8, S9, §2.3): its half bar, or the second
+      // half of its last whole bar
+      if ((s.fn === 'V-sec' || s.fn === 'V-min') && next && !sameChord(next, s) && mod(next.root - s.root) === 5) {
+        const sub = sp(s.root + 6, DOM7, LBL.tt, next.root, 1);
+        if (isHalf(s)) {
+          const r = fit([{ ...s, sub, q: 'dom', fn: 'V-sub' }], next);
+          if (r) return r;
+        } else if (wholeBar(s)) {
+          const r = fit([{ ...s, beats: s.beats - half }, { ...s, at: s.at + s.beats - half, beats: half, sub, q: 'dom', fn: 'V-sub' }], next);
+          if (r) return r;
+        }
+      }
+    }
     if (level === 3) {
       // the backdoor ii–V (S3): a ii–V filling one bar and resolving to I
       if (s.fn === 'ii' && next?.fn === 'V-maj' && !taken.has(i + 1) && mod(next.root - s.root) === 5 && mod(next.root + 5) === tk(next) && onBar(s.at) && Math.abs(s.beats + next.beats - meter) < 1e-6) {
         const r = fit(
           [
-            { ...s, sub: { root: mod(tk(next) + 5), iv: M7, label: LBL.bd }, q: 'm7', fn: 'iv7' },
-            { ...next, sub: { root: mod(tk(next) + 10), iv: DOM7, label: LBL.bd }, q: 'dom', fn: 'V-sub' },
+            { ...s, sub: sp(tk(next) + 5, M7, LBL.bd, tk(next), 3), q: 'm7', fn: 'iv7' },
+            { ...next, sub: sp(tk(next) + 10, DOM7, LBL.bd, tk(next), 6), q: 'dom', fn: 'V-sub' },
           ],
           h[i + 2],
         );
@@ -494,7 +719,7 @@ export function insertSubs(h: HarmonySpan[], tier: number, tonic: number, meter 
       }
       // the tritone sub (S1) on the second half of the last whole bar of a V going to major
       if (s.fn === 'V-maj' && wholeBar(s) && next && !sameChord(next, s)) {
-        const r = fit([{ ...s, beats: s.beats - half }, { ...s, at: s.at + s.beats - half, beats: half, sub: { root: mod(s.root + 6), iv: DOM7, label: LBL.tt }, q: 'dom', fn: 'V-sub' }], next);
+        const r = fit([{ ...s, beats: s.beats - half }, { ...s, at: s.at + s.beats - half, beats: half, sub: sp(s.root + 6, DOM7, LBL.tt, next.root, 1), q: 'dom', fn: 'V-sub' }], next);
         if (r) return r;
       }
       // a temporary ii–V into a minor target (S6) on the second half of a whole-bar major chord (4/4)
@@ -503,8 +728,8 @@ export function insertSubs(h: HarmonySpan[], tier: number, tonic: number, meter 
         const r = fit(
           [
             { ...s, beats: half },
-            { ...s, at: s.at + half, beats: q4, sub: { root: mod(next.root + 2), iv: HD7, label: LBL.tmp }, q: 'hd7', fn: 'iiø' },
-            { ...s, at: s.at + half + q4, beats: q4, sub: { root: mod(next.root + 7), iv: DOM7, label: LBL.tmp }, q: 'dom', fn: 'V-min' },
+            { ...s, at: s.at + half, beats: q4, sub: sp(next.root + 2, HD7, LBL.tmp, next.root, 1), q: 'hd7', fn: 'iiø' },
+            { ...s, at: s.at + half + q4, beats: q4, sub: sp(next.root + 7, DOM7, LBL.tmp, next.root, 4), q: 'dom', fn: 'V-min' },
           ],
           next,
         );
@@ -514,42 +739,47 @@ export function insertSubs(h: HarmonySpan[], tier: number, tonic: number, meter 
     if (level === 2) {
       // sus before V (S11) on the first half of the first whole bar of a V going to major
       if (s.fn === 'V-maj' && wholeBar(s) && !(prev && sameChord(prev, s))) {
-        const r = fit([{ ...s, beats: half, sub: { root: s.root, iv: SUS7, label: LBL.sus }, q: 'sus', fn: 'sus' }, { ...s, at: s.at + half, beats: s.beats - half }], next);
+        const r = fit([{ ...s, beats: half, sub: sp(s.root, SUS7, LBL.sus, s.root, 0), q: 'sus', fn: 'sus' }, { ...s, at: s.at + half, beats: s.beats - half }], next);
         if (r) return r;
       }
       // iii for I (S10): a half-bar I before VI7
       if (even && s.fn === 'I' && s.root === tk(s) && Math.abs(s.beats - half) < 1e-6 && next?.q === 'dom' && next.root === mod(tk(s) + 9)) {
-        const r = fit([{ ...s, sub: { root: mod(tk(s) + 4), iv: M7, label: LBL.iii }, q: 'm7', fn: 'iii' }], next);
+        const r = fit([{ ...s, sub: sp(tk(s) + 4, M7, LBL.iii, tk(s), 2), q: 'm7', fn: 'iii' }], next);
         if (r) return r;
       }
       // the minor iv (S4) on the second half of the last whole bar of a IV going to I
       if (s.fn === 'IV' && wholeBar(s) && next?.q === 'maj' && next.root === tk(s)) {
-        const r = fit([{ ...s, beats: s.beats - half }, { ...s, at: s.at + s.beats - half, beats: half, sub: { root: s.root, iv: M6, label: LBL.iv }, q: 'mtonic', fn: 'iv' }], next);
+        const r = fit([{ ...s, beats: s.beats - half }, { ...s, at: s.at + s.beats - half, beats: half, sub: sp(s.root, M6, LBL.iv, s.root, 0), q: 'mtonic', fn: 'iv' }], next);
         if (r) return r;
       }
       // a passing diminished (S5) on the second half of a I going up a whole step to ii
       if (s.fn === 'I' && next?.fn === 'ii' && mod(next.root - s.root) === 2 && s.beats >= 2) {
         const hb = s.beats / 2;
-        const r = fit([{ ...s, beats: hb }, { ...s, at: s.at + hb, beats: hb, sub: { root: mod(s.root + 1), iv: DIM7, label: LBL.dim }, q: 'dim7', fn: 'dim' }], next);
+        const r = fit([{ ...s, beats: hb }, { ...s, at: s.at + hb, beats: hb, sub: sp(s.root + 1, DIM7, LBL.dim, next.root, -1), q: 'dim7', fn: 'dim' }], next);
         if (r) return r;
       }
     }
-    if (level === 1 && s.fn === 'vi' && next?.fn === 'ii') return fit([{ ...s, sub: { root: s.root, iv: DOM7, label: LBL.vi7 }, q: 'dom', fn: 'V-min' }], next);
+    if (level === 1 && s.fn === 'vi' && next?.fn === 'ii') return fit([{ ...s, sub: sp(s.root, DOM7, LBL.vi7, s.root, 0), q: 'dom', fn: 'V-min' }], next);
     return null;
   };
-  for (const level of [3, 2, 1])
+  /** The bars a replacement's sub chords sound in. */
+  const barsOf = (spans: HarmonySpan[]) => spans.filter((x) => x.sub).map((x) => Math.floor(x.at / meter + 1e-6));
+  for (const level of [5, 4, 3, 2, 1])
     if (tier >= level)
-      for (let i = 0; i < h.length; i++) {
+      for (let i = 0; i < h.length && chosen.size < cap; i++) {
         if (taken.has(i)) continue;
         const bar = Math.floor(h[i].at / meter);
-        if (subBars.some((b) => Math.abs(b - bar) < gap)) continue;
+        // T1–3: one sub per 4 bars (by the span's first bar); T4+: checked on the sub chords' own bars below
+        if (tier <= 3 && subBars.some((b) => Math.abs(b - bar) < 4)) continue;
         consumed = 1;
         const r = candidate(i, level);
         if (!r) continue;
+        const own = tier <= 3 ? [bar] : barsOf(r);
+        if (tier >= 4 && own.some((b) => subBars.some((x) => Math.abs(x - b) < 2))) continue;
         const n = consumed;
         chosen.set(i, { spans: r, n });
         for (let k = 0; k < n; k++) taken.add(i + k);
-        subBars.push(bar);
+        subBars.push(...own);
       }
   const out: HarmonySpan[] = [];
   for (let i = 0; i < h.length; i++) {
