@@ -66,6 +66,20 @@ export function Legend({ frame, lang }: { frame: Frame; lang: Lang }) {
   );
 }
 
+/** The ring under a bar (EXIT: played today below its best tempo, not reached again) keyed under the map card, so the
+ *  card keeps the ENTRY height (A7) — the legend row has room for five keys on a phone. */
+export function DownKey({ frame, lang }: { frame: Frame; lang: Lang }) {
+  if (frame.mode !== 'exit' || !frame.units.some((u) => u.today === 'down')) return null;
+  return (
+    <div className="sf-legend sf-dnkey" dir={lang === 'he' ? 'rtl' : 'ltr'} data-sf-legend-down="1">
+      <span>
+        <i className="sf-mk dn" />
+        {lang === 'he' ? 'היום מתחת לשיא שלה' : 'today below its best'}
+      </span>
+    </div>
+  );
+}
+
 export function UnitMap({ frame, lang }: { frame: Frame; lang: Lang }) {
   const box = useRef<HTMLDivElement>(null);
   const w = useWidth(box);

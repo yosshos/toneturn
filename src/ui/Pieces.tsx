@@ -1080,8 +1080,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const p = nrOn ? nr!.piece : pFull;
   const ft: FlowTask = nrOn ? { ...ftO, task: { ...ftO.task!, from: 0, to: nr!.piece.bars.length - 1 } } : ftO;
   const task = ft.task;
-  // SPEC-SESSION-FRAME D1: ENTRY before the practice screen at a new session only (≥ 2 h since the last take) — never over
-  // the last session's summary (it is shown first, Carry on goes on), the meet page, the promotion round's gate or a piece
+  // SPEC-SESSION-FRAME D1: ENTRY before the practice screen at a new session only (≥ 2 h since the last take) — after
+  // the last session's summary when there is one (its Carry on opens it), never over the meet page, the promotion round's gate or a piece
   // learned on opening; within a session Back → open goes straight to practice
   const [entry, setEntry] = useState<boolean>(() => !stale && flow.met && !round && !promoted.current && !!ft0.task && pieceNewSession(plan, sp.session?.takes[sp.session.takes.length - 1]?.at, new Date()));
   const entryFrame = useMemo(() => (entry ? pieceFrame({ mode: 'entry', plan, piece: pFull, title: frameTitle, now: new Date(), stats: extra.current.sessions, flow }) : null), [entry, lang]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1391,7 +1391,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** Done on the last session shown at opening: practice goes on (the session is already booked). */
   const carryOn = () => {
     setSummary(null);
-    if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
+    // SPEC-SESSION-FRAME D1: the last session summed up, a new session starts with its ENTRY (today's plan); within the
+    // 2 h of the last take, practice goes on
+    if (ft.stage !== 'meet' && task && !round && pieceNewSession(plan, stale?.takes[stale.takes.length - 1]?.at, new Date())) setEntry(true);
+    else if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
   };
   /** ENTRY's Start (or a MIDI note after 2.5 s): the practice screen, its first task's brief counted as given — Toni says
    *  it once, it is not shown again (A10). */

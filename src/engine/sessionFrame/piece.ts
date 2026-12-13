@@ -135,7 +135,8 @@ function goalOutcome(p: Piece, g: GoalSpec, best: (b: number) => number, untimed
   for (let b = g.from; b <= g.to && b < wm.length; b++) if (!bars.includes(wm[b])) bars.push(wm[b]);
   const bs = bars.map(best);
   const min = bs.length ? Math.min(...bs) : 0;
-  const ok = (v: number) => (g.bpm === null ? v > 0 : reachedAt(v, g.bpm));
+  // (met = the goal's own tempo reached, never "met" beside a lower value)
+  const ok = (v: number) => (g.bpm === null ? v > 0 : v >= g.bpm);
   const met = bs.length > 0 && bs.every(ok);
   const some = bs.some((v) => v > 0) || bars.some(untimedClean);
   const value: Bi | undefined = min > 0 ? { en: `♩${Math.round(min)}`, he: `♩${Math.round(min)}` } : bars.some(untimedClean) ? { en: 'untimed', he: 'בלי טמפו' } : undefined;
@@ -268,8 +269,11 @@ export function pieceFrame(x: PieceFrameInput): Frame {
     if (u.state === 'target' && !(was > 0 && reachedAt(was, T))) reached++;
     // §4.2 slower today: played timed, its best clean this session < 0.9 × the record, nothing clean at ≥ 0.95 × it
     if (!u.today && was > 0) {
-      const cover = sessLog.filter((l) => l.tempo > 0 && (l.from ?? 0) <= b && b <= (l.to ?? -1));
-      const cl = cover.filter(evidence).map((l) => l.tempo);
+      // (asked near the record — a run the coach set slower is no regression: only takes at ≥ 0.9 × the record count as
+      //  trying it again)
+      const timed = sessLog.filter((l) => l.tempo > 0 && (l.from ?? 0) <= b && b <= (l.to ?? -1));
+      const cover = timed.filter((l) => l.tempo >= 0.9 * was);
+      const cl = timed.filter(evidence).map((l) => l.tempo);
       const bestNow = cl.length ? Math.max(...cl) : 0;
       if (cover.length && bestNow > 0 && bestNow < 0.9 * was && !cl.some((v) => v >= 0.95 * was)) {
         u.today = 'down';

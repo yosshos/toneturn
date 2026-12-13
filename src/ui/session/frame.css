@@ -270,6 +270,13 @@ svg.sf-chart text {
   border-radius: 50%;
   background: var(--ink);
 }
+.sf-legend i.sf-mk.dn {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.sf-dnkey {
+  margin: -4px 4px 0;
+}
 .sf-legend i.sf-fk {
   width: 9px;
   height: 11px;
@@ -525,6 +532,12 @@ svg.sf-chart text {
   white-space: normal;
   text-align: center;
   font-size: 14px;
+}
+/* the play symbol on the lilac primary in dark: the primary button's own ramp (paper.css .btn.primary) */
+:root[data-theme='dark'] .sf-btn.pri {
+  --cs: #4a1d9a;
+  --ce: #1e1033;
+  --cl: var(--accent);
 }
 .sf-btn.ref {
   padding: 10px 12px;

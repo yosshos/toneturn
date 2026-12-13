@@ -10,7 +10,7 @@ import { AccuracyChart, accTitle } from './AccuracyTab';
 import { Goals } from './Goals';
 import { Iso, Lead } from './Lead';
 import { ProgressChart } from './ProgressChart';
-import { UnitMap } from './UnitMap';
+import { DownKey, UnitMap } from './UnitMap';
 import './frame.css';
 
 /** ENTRY: a note on the keys starts the session only after this long (a note still sounding from before is not a "go"). */
@@ -130,6 +130,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
           </div>
         </section>
         <UnitMap frame={f} lang={lang} />
+        <DownKey frame={f} lang={lang} />
         <Goals goals={f.goals} lang={lang} />
         {left.length > 0 && (
           <div className="sf-left" data-sf-left="1">
@@ -159,7 +160,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
                 <Icon k="book" size={18} />
               </button>
             )}
-            <button type="button" className="sf-btn pri" onClick={onStart} data-sf-start="1" autoFocus>
+            <button type="button" className="sf-btn pri pp-on-purple" onClick={onStart} data-sf-start="1">
               <Icon k="play" size={16} />
               {T.start[lang]}
             </button>
@@ -171,7 +172,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
                 <Iso text={practise.label[lang]} />
               </button>
             )}
-            <button type="button" className="sf-btn pri" onClick={onDone} data-debrief-done="1" autoFocus>
+            <button type="button" className="sf-btn pri pp-on-purple" onClick={onDone} data-debrief-done="1">
               {stale ? T.carry[lang] : T.done[lang]}
             </button>
           </>
