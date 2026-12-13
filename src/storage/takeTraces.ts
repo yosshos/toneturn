@@ -20,6 +20,19 @@ const kv: KV = (() => {
 })();
 let cache: TakeTrace[] | null = null;
 let chain: Promise<unknown> = Promise.resolve();
+/** One step of the serialised writes may take at most this long (2026-12-13): a device write that never answers must not
+ *  hold every later take, the upload queue and the upload's own bookkeeping behind it for the page's life. */
+export const STEP_MS = 15_000;
+/** Run `f` after the writes before it, never longer than STEP_MS; never rejects (the cache keeps what it changed). */
+function step(f: () => Promise<void>): Promise<unknown> {
+  chain = chain
+    .then(() => {
+      const h: { t?: ReturnType<typeof setTimeout> } = {};
+      return Promise.race([f(), new Promise<void>((res) => (h.t = setTimeout(res, STEP_MS)))]).finally(() => clearTimeout(h.t));
+    })
+    .catch(() => {});
+  return chain;
+}
 
 export async function loadTraces(): Promise<TakeTrace[]> {
   if (cache) return cache;
@@ -45,30 +58,24 @@ export function trimNoteLogs(list: TakeTrace[], keep = NOTE_LOG_KEEP): TakeTrace
 /** Keep one take's trace (serialised; the oldest drop beyond MAX). */
 export function recordTrace(t: TakeTrace | null): Promise<unknown> {
   if (!t) return chain;
-  chain = chain
-    .then(async () => {
-      const cur = await loadTraces();
-      const cutoff = new Date(Date.parse(t.at) - KEEP_DAYS * 86_400_000).toISOString();
-      const next = trimNoteLogs([...cur.filter((x) => x.at >= cutoff), t]);
-      cache = next.length > MAX ? next.slice(next.length - MAX) : next;
-      await kv.set('list', cache);
-    })
-    .catch(() => {});
-  return chain;
+  return step(async () => {
+    const cur = await loadTraces();
+    const cutoff = new Date(Date.parse(t.at) - KEEP_DAYS * 86_400_000).toISOString();
+    const next = trimNoteLogs([...cur.filter((x) => x.at >= cutoff), t]);
+    cache = next.length > MAX ? next.slice(next.length - MAX) : next;
+    await kv.set('list', cache);
+  });
 }
 
 /** SPEC-FINGERING §3.4: change one kept trace (the slip mark's Undo removes its label). Serialised with the writes. */
 export function patchTrace(at: string, id: string, fn: (t: TakeTrace) => TakeTrace): Promise<unknown> {
-  chain = chain
-    .then(async () => {
-      const cur = await loadTraces();
-      const k = cur.findIndex((t) => t.at === at && t.id === id);
-      if (k < 0) return;
-      cache = cur.map((t, i) => (i === k ? fn(t) : t));
-      await kv.set('list', cache);
-    })
-    .catch(() => {});
-  return chain;
+  return step(async () => {
+    const cur = await loadTraces();
+    const k = cur.findIndex((t) => t.at === at && t.id === id);
+    if (k < 0) return;
+    cache = cur.map((t, i) => (i === k ? fn(t) : t));
+    await kv.set('list', cache);
+  });
 }
 
 /** All kept traces as a JSON text (calibration sessions; the owner's export), with the diagnosis traces. */
@@ -118,27 +125,21 @@ export async function loadDiagTraces(): Promise<DiagTrace[]> {
 /** Keep one diagnosis record (serialised with the take traces; the oldest drop beyond DIAG_MAX and KEEP_DAYS). */
 export function recordDiagTrace(t: DiagTrace | null): Promise<unknown> {
   if (!t || (!t.wv && !t.wvN)) return chain;
-  chain = chain
-    .then(async () => {
-      const cur = await loadDiagTraces();
-      const cutoff = new Date(Date.parse(t.at) - KEEP_DAYS * 86_400_000).toISOString();
-      const next = [...cur.filter((x) => x.at >= cutoff), t];
-      diagCache = next.length > DIAG_MAX ? next.slice(next.length - DIAG_MAX) : next;
-      await kv.set('diag', diagCache);
-    })
-    .catch(() => {});
-  return chain;
+  return step(async () => {
+    const cur = await loadDiagTraces();
+    const cutoff = new Date(Date.parse(t.at) - KEEP_DAYS * 86_400_000).toISOString();
+    const next = [...cur.filter((x) => x.at >= cutoff), t];
+    diagCache = next.length > DIAG_MAX ? next.slice(next.length - DIAG_MAX) : next;
+    await kv.set('diag', diagCache);
+  });
 }
 /** §9.3: the calibration label on a kept diagnosis record. */
 export function labelDiagTrace(at: string, id: string, label: 'right' | 'wrong'): Promise<unknown> {
-  chain = chain
-    .then(async () => {
-      const cur = await loadDiagTraces();
-      diagCache = cur.map((t) => (t.at === at && t.id === id ? withLabel(t, label) : t));
-      await kv.set('diag', diagCache);
-    })
-    .catch(() => {});
-  return chain;
+  return step(async () => {
+    const cur = await loadDiagTraces();
+    diagCache = cur.map((t) => (t.at === at && t.id === id ? withLabel(t, label) : t));
+    await kv.set('diag', diagCache);
+  });
 }
 /** §9.3: the label written on whichever of `wv` / `wvN` the trace carries. Pure. */
 export function withLabel<T extends { wv?: Wv; wvN?: WvN }>(t: T, label: 'right' | 'wrong'): T {
@@ -173,25 +174,19 @@ export function withQueued(cur: readonly TakeDetail[], t: TakeDetail, max = DETA
 /** Queue one take's detail (serialised with the trace writes; never throws). */
 export function queueDetail(t: TakeDetail | null): Promise<unknown> {
   if (!t) return chain;
-  chain = chain
-    .then(async () => {
-      detailCache = withQueued(await pendingDetails(), t);
-      await kv.set('detail', detailCache);
-    })
-    .catch(() => {});
-  return chain;
+  return step(async () => {
+    detailCache = withQueued(await pendingDetails(), t);
+    await kv.set('detail', detailCache);
+  });
 }
 
 /** The server took these rows: they leave the queue. */
 export function dropDetails(keys: ReadonlySet<string>): Promise<unknown> {
   if (!keys.size) return chain;
-  chain = chain
-    .then(async () => {
-      detailCache = (await pendingDetails()).filter((x) => !keys.has(detailKey(x)));
-      await kv.set('detail', detailCache);
-    })
-    .catch(() => {});
-  return chain;
+  return step(async () => {
+    detailCache = (await pendingDetails()).filter((x) => !keys.has(detailKey(x)));
+    await kv.set('detail', detailCache);
+  });
 }
 
 /** Tests / the fresh start. */

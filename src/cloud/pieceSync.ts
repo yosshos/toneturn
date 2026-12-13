@@ -16,6 +16,7 @@ import { deletePieces, loadPieces, loadPieceSyncState, loadPieceTombs, markPiece
 import { mergeStoredPiece, pieceState, pieceSyncKey, type PieceState } from '../engine/piece/pieceMerge';
 import { stableJson } from '../storage/axisRows';
 import type { Piece } from '../engine/piece/score';
+import { backoffMs, isAuthError, refreshNow, reportUpload, UPLOAD_TIMEOUT_MS, withTimeout } from './uploadGuard';
 
 export const PIECE_PUSH_MS = 8_000;
 const BATCH = 50;
@@ -27,13 +28,17 @@ let backend: Backend | null = null;
 export function setPieceBackend(b: Backend | null) {
   backend = b;
 }
+/** One RPC: a time limit (a request that never answers no longer wedges the sync's queue), and a 401 / expired token
+ *  refreshes the session and asks once more (2026-12-13). Throws on failure. */
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
-  if (backend) return ((await backend(fn, args)) ?? null) as T | null;
+  if (backend) return ((await withTimeout(backend(fn, args), UPLOAD_TIMEOUT_MS, fn)) ?? null) as T | null;
   const sb = supabase();
   if (!sb) return null;
-  const { data, error } = await sb.rpc(fn, args);
-  if (error) throw new Error(error.message);
-  return data as T;
+  const call = () => withTimeout(Promise.resolve(sb.rpc(fn, args)), UPLOAD_TIMEOUT_MS, fn);
+  let r = await call();
+  if (r.error && (r.status === 401 || isAuthError(r.error)) && (await refreshNow())) r = await call();
+  if (r.error) throw Object.assign(new Error(`${fn} failed`), { status: r.status, code: r.error.code });
+  return r.data as T;
 }
 
 /** The pieces and the sync's bookkeeping (tests pass memory copies). */
@@ -212,7 +217,8 @@ export async function pushPieces(uid: string, io: PieceIO = appIO, retry = true)
       }
       // a key the server never had (a piece never synced) has nothing to delete there
       await io.tombsSent?.(part);
-    } catch {
+    } catch (e) {
+      reportUpload('piece_state', 'delete', e);
       ok = false;
       part.forEach((k) => stillPending.add(k));
     }
@@ -248,7 +254,8 @@ export async function pushPieces(uid: string, io: PieceIO = appIO, retry = true)
           sent++;
         } else refused++;
       }
-    } catch {
+    } catch (e) {
+      reportUpload('piece_state', 'put', e);
       ok = false;
     }
   }
@@ -272,10 +279,22 @@ export function installPieceSync(uid: string, io: PieceIO = appIO): { stop: () =
     chain = p.catch(() => undefined);
     return p;
   };
+  // a failed put is tried again after the back-off (15 s … 5 min; 2026-12-13: a failure used to wait for the next save
+  // or the next time the page was hidden)
+  let fails = 0;
+  let retry: ReturnType<typeof setTimeout> | null = null;
   const push = () => {
     if (t !== null) clearTimeout(t);
     t = null;
-    if (!stopped) void queue(() => pushPieces(uid, io)).catch(() => undefined);
+    if (retry !== null) clearTimeout(retry);
+    retry = null;
+    if (stopped) return;
+    void queue(() => pushPieces(uid, io))
+      .then((r) => r.ok, () => false)
+      .then((ok) => {
+        if (ok) fails = 0;
+        else if (!stopped && retry === null) retry = setTimeout(push, backoffMs(++fails));
+      });
   };
   const pullNow = () => (stopped ? Promise.resolve(0) : queue(() => pullPieces(uid, io)).catch(() => 0));
   const off = onPiecesSaved(() => {
@@ -293,6 +312,7 @@ export function installPieceSync(uid: string, io: PieceIO = appIO): { stop: () =
       stopped = true;
       off();
       if (t !== null) clearTimeout(t);
+      if (retry !== null) clearTimeout(retry);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
       if (typeof window !== 'undefined') window.removeEventListener('pagehide', push);
     },
