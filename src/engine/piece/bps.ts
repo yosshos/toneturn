@@ -40,7 +40,7 @@
 // Pure: the whole state is one plain serializable record (BpsState, stored in the plan); the Bps class only wraps it.
 
 import { nextVisit, type VisitCand } from '../drills/select';
-import { floorRescue, frustration, FRUSTRATION } from '../drills/tempoRule';
+import { floorRescue, frustration, FRUSTRATION, typicalUpNps } from '../drills/tempoRule';
 import { warmUnder } from '../drills/warmUp';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
@@ -265,6 +265,8 @@ export interface BpsTake {
   own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode };
   /** F6 (owner 2026-12-12): the session's declared warm-up run; the tempo the next whole run goes back to (♩). */
   warmTo?: number;
+  /** Owner 2026-12-13: the ask starts from the learner's own clean tempo on this span this session (BpsSession.ownAt, ♩). */
+  ownFrom?: number;
 }
 /** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
 export interface BpsOutcome {
@@ -403,6 +405,11 @@ interface BpsSession {
    *  this session's first whole run is the warm-up, and the run after a clean warm-up goes back to `bpm`. Carried through
    *  sessions that played no whole run. */
   resume?: { bpm: number; to: number };
+  /** Owner 2026-12-13 (Melody in F ♩110 → his ♩120 clean; the Minuet ♩110 → his ♩138 clean run): a clean take at the
+   *  learner's own faster tempo is that span's reached tempo this session (`from-to` → ♩). The next asks on the span start
+   *  from it (one tempo step up, never over the target) and never fall under it without a stated reason (a miss there
+   *  clears it — the miss line says why). */
+  ownAt?: Record<string, number>;
 }
 /** One block's run ladder this session (BpsSession.ladder). */
 export interface RunLadder {
@@ -1429,9 +1436,14 @@ export class Bps {
     const queued = s.queue.length > 0;
     const chosen = !queued && !s.visit && !!s.chosen?.length;
     const open = !!s.visit;
-    const t0 = this.nextTake(remaining);
+    const t1 = this.nextTake(remaining);
+    // owner 2026-12-13: a span cleared at the learner's own faster tempo this session is asked from there — one tempo step
+    // up (tempoRule's typical clean step at that speed and density), never over the target
+    const own = t1.bpm !== null && !t1.chal ? s.ownAt?.[`${t1.from}-${t1.to}`] : undefined;
+    const t0 = own !== undefined && t1.bpm !== null ? { ...t1, bpm: Math.max(t1.bpm, this.ownStep(own, t1.from, t1.to)), ownFrom: own } : t1;
     // F6: the session's first whole run is the declared warm-up — the take names the tempo the next run goes back to
-    const w = t0.zoom && t0.bpm !== null && !t0.chal ? this.warmOf(t0.from, t0.to) : null;
+    // (never after an own clean run of it: that run is the warm-up, played)
+    const w = t0.zoom && t0.bpm !== null && !t0.chal && own === undefined ? this.warmOf(t0.from, t0.to) : null;
     const t = w !== null ? { ...t0, warmTo: w } : t0;
     this.branch = queued ? 'N1' : chosen ? 'N0' : !open && t.why === 'end' ? 'N2' : !open ? 'N3' : t.bpm === null ? 'N4' : 'N5';
     return t;
@@ -1662,6 +1674,12 @@ export class Bps {
   //      — no evidence, no drop, no step-down, no carried run miss, no miss in the visit or the streaks; the lowest missed
   //      challenge on the passage sizes the next one only.
   /** The passage's notes a beat (its written notes over its beats; 2 when the state does not know them). */
+  /** The ask after a clean own take at ♩`bpm` on bars from..to: one typical clean step up at that speed and density
+   *  (tempoRule typicalUpNps — the step depends on the base speed and the passage's notes a beat), never over the target. */
+  ownStep(bpm: number, from: number, to: number): number {
+    const npb = Math.max(0.25, this.npbOf(from, to));
+    return Math.min(this.st.target, Math.max(Math.round(bpm), Math.round((typicalUpNps((bpm * npb) / 60) * 60) / npb)));
+  }
   private npbOf(from: number, to: number): number {
     const n = this.st.notes;
     const bt = this.st.beats;
@@ -1900,6 +1918,8 @@ export class Bps {
     chalOwnLog({ at: wall, mod: 'piece', mat: `${st.rateItem}:${key}`, ask, bpm: t.bpm ?? T, k: 'fast', clean: o.clean });
     const { own: _o, ...plain } = t;
     if (o.clean) {
+      // owner 2026-12-13: the span's reached tempo this session (the next asks on it start from here, capped at the target)
+      if (t.bpm !== null) s.ownAt = { ...(s.ownAt ?? {}), [key]: Math.max(s.ownAt?.[key] ?? 0, Math.min(T, t.bpm)) };
       this.recordTake(plain, o);
       return true;
     }
@@ -1941,6 +1961,12 @@ export class Bps {
       const tw = st.day * 86_400_000 + s.elapsed * 1000;
       chalOwnLog({ at: tw, mod: 'piece', mat: `${st.rateItem}:${t.from}-${t.to}`, ask: t.own!.ask, bpm: t.bpm ?? 0, k: 'slow', clean: o.clean });
       if (s.chal) chalOwnEnd(s.chal, st.takeNo);
+    }
+    // owner 2026-12-13: a miss on a span asked from the learner's own reached tempo clears it (the miss line says why)
+    if (t.bpm !== null && !o.clean && s.ownAt?.[`${t.from}-${t.to}`] !== undefined) {
+      const { [`${t.from}-${t.to}`]: _gone, ...oa } = s.ownAt;
+      if (Object.keys(oa).length) s.ownAt = oa;
+      else delete s.ownAt;
     }
     // F2: the check tempo as the take was asked (before its evidence moves the run's ask)
     const chk = !t.zoom && s.visit && s.visit.why !== 'chosen' ? this.checkFor(s.visit.from, s.visit.to) : null;

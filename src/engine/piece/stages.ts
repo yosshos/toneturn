@@ -113,7 +113,10 @@ export type FlowEvent =
   | { k: 'memoryRun'; clean: boolean }
   | { k: 'memoryEarned' }
   | { k: 'memoryWarm' }
-  | { k: 'memoryRetry' };
+  | { k: 'memoryRetry' }
+  /** Owner 2026-12-13 (Melody in F): the next take is new material's untimed stage, on other bars than the coach's own move
+   *  — said in place of that move, so the line names the bars the screen marks and grades. */
+  | { k: 'newFirst'; chunk: string; from: number; to: number; pre: PreStage };
 
 export interface FlowTask {
   stage: StageId;
@@ -162,7 +165,9 @@ const bothHands = (p: Piece, from: number, to: number) => {
 /** The pre-ladder stage a base chunk still needs (null = its ladder may run). */
 export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: string): PreStage | null {
   const c = plan.chunks.find((x) => x.id === chunkId);
-  if (!c || !isBase(plan, c.id) || c.best > 0 || c.status !== 'open') return null;
+  // (a locked chunk the scheduler serves is new material too: the plan's statuses follow the scheduler only after a timed
+  // take — owner 2026-12-13, Melody in F: bars 5–8 were asked with the click while still "locked", never read untimed)
+  if (!c || !isBase(plan, c.id) || c.best > 0 || c.status === 'done') return null;
   // Owner 2026-12-04 (the Minuet, "at bar 16 it sent me back to bars 1–4, no tempo"): the repeat is played out in
   // performance order, so bars 17–20 are bars 1–4 again — a new chunk with no flow of its own, back to the untimed
   // stages. Music already learned is not new material: its untimed stages are the first time's.
@@ -257,6 +262,11 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
   // a bar chosen from the summary that stopped (or was never clean slowly): untimed first, then its ladder (review S3)
   if (t.kind === 'trouble' && (flow.slow?.[t.to] ?? 0) > 0) return { stage: 'rubato', task: t, pre: 'rubato' };
   if (t.kind === 'review' || (plan.done && t.kind === 'trouble')) return { stage: 'review', task: t };
+  // owner 2026-12-13 (Melody in F: bars 5–8 with the click after only bars 1–4 were read, then "from the start" over bars
+  // 1–16, half of them never played): new material always goes untimed first — no timed take, join or run covers a bar
+  // whose untimed stages are still owed; those stages come first, and a passage whose stages began finishes them in a row
+  const owed = unmetFirst(plan, flow, p, t);
+  if (owed) return owed;
   if (t.kind === 'chunk' || t.kind === 'spot') {
     const pre = preStageOf(plan, flow, p, t.chunk);
     if (pre) return { stage: pre === 'probe' ? 'probe' : pre === 'rubato' ? 'rubato' : 'hands', task: t, pre };
@@ -266,6 +276,42 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
   if (musicOn(plan, flow, t) && !t.spot) return { stage: 'music', task: t };
   if (t.kind === 'seam' || t.kind === 'join') return { stage: 'joins', task: t };
   return { stage: 'ladder', task: t };
+}
+
+/** The base chunks in bar order. */
+const basesOf = (plan: PlanState) => plan.order.map((id) => plan.chunks.find((c) => c.id === id)).filter((c): c is PlanState['chunks'][number] => !!c).sort((a, b) => a.from - b.from);
+/**
+ * The untimed stage owed before the coach's timed task `t` (owner 2026-12-13, rubato then tempo, piece-spot-fix): a base
+ * chunk whose untimed stages began and are not done (they run in a row), else the first chunk inside `t`'s bars still owed
+ * them — or null (the task may run). The chunk's own task is left to the normal path (its stage is the same). Pure.
+ */
+export function unmetFirst(plan: PlanState, flow: FlowState, p: Piece, t: Pick<Task, 'chunk' | 'kind' | 'from' | 'to' | 'bps'>): FlowTask | null {
+  if (plan.done) return null;
+  const bs = basesOf(plan);
+  const owedOf = (c: PlanState['chunks'][number]) => preStageOf(plan, flow, p, c.id);
+  const started = bs.find((c) => cf(flow, c.id).probe !== undefined && owedOf(c) !== null);
+  const c = started ?? bs.find((x) => x.from <= t.to && x.to >= t.from && owedOf(x) !== null);
+  if (!c) return null;
+  if (c.id === t.chunk && (t.kind === 'chunk' || t.kind === 'spot')) return null;
+  const pre = owedOf(c)!;
+  const seg = `U${bs.indexOf(c)}`;
+  const task: Task = { chunk: c.id, kind: c.kind === 'spot' ? 'spot' : 'chunk', from: c.from, to: c.to, tempo: c.tempo, ...(t.bps ? { bps: { seg, why: 'new' as const, zoom: false, ctx: false } } : {}) };
+  return { stage: pre === 'probe' ? 'probe' : pre === 'rubato' ? 'rubato' : 'hands', task, pre };
+}
+
+/**
+ * Owner 2026-12-13 (Melody in F, "now I'll add measures 17–20" while other bars were marked): announced = marked = graded.
+ * After a take, when the next flow task is an untimed stage on other bars than the bars just played and than the coach's
+ * own next move, the events get a `newFirst` naming them (its line goes first). Pure.
+ */
+export function withNextUp<E extends { k: string }>(plan: PlanState, flow: FlowState, p: Piece, events: E[], played: { from: number; to: number }): (E | FlowEvent)[] {
+  const ft = flowTask(plan, flow, p);
+  const t = ft.task;
+  if (!t || !ft.pre || ft.memory || t.spot === 'free') return events;
+  if (t.from === played.from && t.to === played.to) return events;
+  const own = nextTask(plan);
+  if (own && own.from === t.from && own.to === t.to) return events;
+  return [...events, { k: 'newFirst', chunk: t.chunk, from: t.from, to: t.to, pre: ft.pre }];
 }
 
 // ---------------------------------------------------------------- recording

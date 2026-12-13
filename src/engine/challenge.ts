@@ -836,6 +836,17 @@ export function chalOwnLog(e: OwnLogEntry): void {
 }
 /** The own tempo's lines: the chip before the take and the line after a faster one. */
 export const ownLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'he' ? `הקצב שלכם: ${tempoMark(bpm, lang)}` : `Your tempo: ${tempoMark(bpm, lang)}`);
+/**
+ * Owner 2026-12-13 (Melody in F: asked ♩110, his own ♩120 clean; the Minuet: asked ♩110, his own ♩138 clean run): a clean
+ * take at the learner's own tempo above the ask is acknowledged in one line, and it is the reached tempo from now on —
+ * the next ask (`next`, never under it, capped at the target) is named.
+ */
+export const ownReachedLine = (bpm: number, ask: number, next: number, lang: 'he' | 'en'): string => {
+  const more = next > bpm ? (lang === 'he' ? ` הבא: ${tempoMark(next, lang)}.` : ` Next: ${tempoMark(next, lang)}.`) : '';
+  return lang === 'he'
+    ? `נקי ב־${tempoMark(bpm, lang)}, בקצב שלכם — מעל ${tempoMark(ask, lang)} שביקשתי. זו הרמה שלכם כאן עכשיו.${more}`
+    : `Clean at ${tempoMark(bpm, lang)}, your own tempo, above the ${tempoMark(ask, lang)} asked. That's your level here now.${more}`;
+};
 export const ownAfterLine = (clean: boolean, bpm: number, back: number, lang: 'he' | 'en'): string =>
   clean
     ? lang === 'he'
