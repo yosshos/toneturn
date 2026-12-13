@@ -92,8 +92,8 @@ export function matrixTierOf(settings: Pick<Settings, 'courseStart'>, ds: DrillS
 
 /** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the piano's key-session gate per sub-area (courseProgress keySubGates, never
  *  under the placement); undefined off the piano (the guitar and the bass keep the tier rule). */
-export const pianoGatesOf = (settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts) =>
-  matrixInst(ds.instrument) === 'piano' ? keySubGates(items, priorTier(settings, ds, starts)) : undefined;
+export const pianoGatesOf = (settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts, now?: number) =>
+  matrixInst(ds.instrument) === 'piano' ? keySubGates(items, priorTier(settings, ds, starts), now) : undefined;
 
 /**
  * SPEC-KEY-SESSION-2 §4.1: the starting tier before any measured take — the course self-report (new T0, "a bit" T2,

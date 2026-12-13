@@ -65,8 +65,8 @@ const CLIMB_MEAN = 1.1;
  * Minutes a cell needs now: for each of its items, the take length (beats at the tempo it would be played at) plus the
  * gap, times the takes it is expected to need. A played item's tempo is its best clean one; a new one starts at its own.
  */
-export function cellMinutes(level: LevelDef, items: Record<string, ItemState>): number {
-  return minutesOf(cellDrills(level), items);
+export function cellMinutes(level: LevelDef, items: Record<string, ItemState>, now?: number): number {
+  return minutesOf(cellDrills(level), items, undefined, now);
 }
 
 /** A cell's items, each with its target tempo (computed once: generating and finding targets is the slow part). */
@@ -96,7 +96,7 @@ export function takeSeconds(beats: number, bpm: number, st?: Pick<ItemState, 'ta
   return (1 - w) * model + w * (st.activeMs / 1000 / st.takes);
 }
 
-function minutesOf(ds: CellDrill[], items: Record<string, ItemState>, sts?: (ItemState | undefined)[]): number {
+function minutesOf(ds: CellDrill[], items: Record<string, ItemState>, sts?: (ItemState | undefined)[], now?: number): number {
   let s = 0;
   let firstNew = true;
   for (let i = 0; i < ds.length; i++) {
@@ -105,7 +105,8 @@ function minutesOf(ds: CellDrill[], items: Record<string, ItemState>, sts?: (Ite
     const target = d.target;
     const played = !!st && st.takes > 0;
     // the tempo the cell will be played at: the reached tempo (reached.ts), never a stale best
-    const bpm = Math.max(30, played && reachedOf(st) ? reachedOf(st) : (d.startBpm || 60) * CLIMB_MEAN);
+    const reached = played ? reachedOf(st, now) : 0;
+    const bpm = Math.max(30, reached ? reached : (d.startBpm || 60) * CLIMB_MEAN);
     const takeS = takeSeconds(d.beats, bpm, played ? st : undefined) + GAP_S;
     let takes: number;
     if (!played) {
@@ -276,6 +277,8 @@ const FRESH_MINUTES = new WeakMap<CellShape, number>();
 
 export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string, ItemState>, opts: { jazz?: boolean; groups?: MatrixGroup[]; /** The local day for the cooldowns (default today). */ day?: string; /** The player's lick pool (vocab.lickPool): block G, language in the key. */ licks?: Lick[]; /** The instrument's ladder (phase 7: guitar and bass; default the piano). */ instrument?: LadderInst; /** SPEC-STYLE-FOCUS: the course's focus — block H's tiers. */ focus?: StyleFocus; /** PM §15.4: the registered selector the verdicts are stamped under (default key.matrix). */ selector?: KeySelector; /** B3: the piano's gate per sub-area (the same gate as the key session, keyIndex openKeyRungs). */ gates?: SubGates } = {}): MatrixCell[] {
   const day = opts.day ?? today();
+  // the idle decay of a played item's tempo is read at the caller's day (noon UTC, as the plan reads it), never the wall clock
+  const now = opts.day ? Date.parse(`${opts.day}T12:00:00Z`) : undefined;
   const inst = opts.instrument ?? 'piano';
   const memo: PrereqMemo = new Map();
   const shape = matrixShape(fams, tier, opts);
@@ -316,7 +319,7 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
       return [{ ...c, need: need0 ?? unplayed(), minutes }];
     }
     const sts = drills === ds0 ? sts0 : statesOf(drills, items);
-    return [{ ...c, need: need0 && drills === ds0 ? need0 : needOf(drills, items, day, sts), minutes: minutesOf(drills, items, sts) }];
+    return [{ ...c, need: need0 && drills === ds0 ? need0 : needOf(drills, items, day, sts), minutes: minutesOf(drills, items, sts, now) }];
   });
 }
 
