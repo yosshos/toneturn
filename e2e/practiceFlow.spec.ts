@@ -129,7 +129,10 @@ test('key session: takes flow with no tap between takes of one task; stopped and
   // Back: the key page offers to continue (the primary button), and opening it continues again
   await page.locator('.screen-head .icon-btn').first().click();
   const entry = page.locator('[data-key-session="0"]');
-  await expect(entry).toHaveAttribute('data-coach-resume', '1');
+  // after the reload the run opened straight on its intro, so no key index was built yet: the key page builds it cold behind
+  // its "Getting the 12 keys ready" bar (keyIndexStore.ts, L-024: ~13 s cold in a production build, ~20 s in dev), then shows
+  // the page with its resume button — the wait is that build, the assertion is unchanged
+  await expect(entry).toHaveAttribute('data-coach-resume', '1', { timeout: 90_000 });
   await expect(entry).toContainText('Continue where you stopped');
   await entry.click();
   await expect(page.locator('[data-coach-intro]')).toHaveAttribute('data-coach-at', after.at!);

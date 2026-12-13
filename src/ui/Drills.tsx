@@ -77,6 +77,7 @@ import { chartCells, noteRoles, rulesKept } from '../engine/drills/chartCells';
 import { ChordChart } from './ChordChart';
 import { BACK_TO_RUBATO, hasRubato, QUARTERS_BPM, quartersDrill, RUBATO_CLEAN, rubatoStage, skipRubato, withStageTake, type RubatoStage } from '../engine/drills/rubato';
 import { RubatoTake } from './RubatoTake';
+import { RUBATO_OFF } from './rubatoOff';
 import { hearable, playDrill } from './HearDrill';
 import { devBpm } from './fakeTake';
 import { useAnyNote } from './anyNote';
@@ -123,7 +124,6 @@ export function coachBackground(settings: Settings, ds: DrillSettings, fam: Fami
   if (from === undefined && tested) return { skilled: report === 'bit' || report === 'well' || tier >= 2, from: 1, noProbe: true };
   return { skilled: report === 'bit' || report === 'well' || tier >= 2, from };
 }
-const RUBATO_OFF = typeof navigator !== 'undefined' && navigator.webdriver && !new URLSearchParams(typeof location !== 'undefined' ? location.search : '').has('rubato');
 import { levelRecord } from '../engine/drumRecords';
 import { drillPaceOf } from '../engine/mastery/rateEvents';
 import { areaOf as itemAreaOf } from '../engine/snapshot';

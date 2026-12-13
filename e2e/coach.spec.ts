@@ -81,7 +81,7 @@ test('listen: a reading take has Listen beside Play', async ({ page }) => {
   await expect(page.locator('[data-hear="off"]')).toBeVisible();
 });
 
-test('hands-free: a level run moves on after a take with no button (again, slower, then the next item)', async ({ page }) => {
+test('hands-free: a level run moves on after a take with no button (a graded retry, then the next item)', async ({ page }) => {
   await page.addInitScript(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'weak'));
   await page.goto('/?unlock=all&handsfree=1#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
@@ -89,8 +89,10 @@ test('hands-free: a level run moves on after a take with no button (again, slowe
   const first = await page.locator('.drill-run').getAttribute('data-drill');
   await page.locator('[data-drill-play]').click();
   await expect(page.locator('[data-hf-bar]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('[data-hf-bar]')).toContainText(/again/i);
-  // Misses: again, slower, then on to the next item — all by itself, no click.
+  // The 'weak' take gets under half the notes right: the miss is graded "reset" (SPEC-CLIMB-SYNC 9.2a, tempoRule missGrade,
+  // 2026-12-06), whose line names the drop ("Last clean tempo") where a plain hold said "again".
+  await expect(page.locator('[data-hf-bar]')).toContainText(/last clean tempo/i);
+  // Misses, then on to the next item (the retry rule gives up on a third not-clean take) — all by itself, no click.
   // a brief may open on the next kind of take: Ready keeps it moving (the hands-free flow itself needs no click)
   await expect
     .poll(
