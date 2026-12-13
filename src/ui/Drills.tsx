@@ -24,7 +24,9 @@ import { readsLibraryOn } from '../engine/reading/ladder';
 import { servedReadingDrill } from '../engine/reading/stages';
 import { readingExercises, useReadingSources } from './useReadingSources';
 import { stageScaleLine, withLickPool } from '../engine/improv/stageGen';
-import { stageChips } from '../engine/improv/stageMeasure';
+import { stageChips, stageShadowRecord } from '../engine/improv/stageMeasure';
+import { StageShadowChips } from './StageShadowChips';
+import { logStageShadow } from '../storage/stageShadow';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
 import { labelAllowed, orderQuestions, poolable, rubatoOnlyDone, stampLate } from './diagPolicy';
 import { ASKS_PER_SESSION, clickBpmOf, diagnose, withDiag, type DiagResult, type DiagSite } from '../engine/diagnose';
@@ -2738,6 +2740,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     }
     // The take also moves the player profile's timeline (SPEC-AI §8). A void is no take of the item (§5.5).
     if (sk.recordTakeAnalysis) void recordTakeAnalysis(drill, m, bpm, own).then(() => refreshProfile(undefined, undefined, { ...items, ...local.current })).catch(() => {});
+    // B2 / B3 (shadow): an improvisation stage's new measures, logged for the 2027-01-08 review; they never touch the verdict
+    if (sk.recordTakeAnalysis && m.stage && drill.goal.stage) logStageShadow(stageShadowRecord(m.stage, drill.goal.stage, m.bpm || bpm, m.verdict, new Date().toISOString()));
     // SPEC-PRACTICE-INTELLIGENCE P1 (shadow mode): the take's tendencies, kept on the device; a coach session pools them
     // §5.3: a known rung's first takes of the day are its cold open (no tendencies); a review at a reached tempo counts
     const ksNow = coachRef.current?.ks;
@@ -4049,6 +4053,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               ))}
             </p>
           )}
+          {/* B2 / B3 (shadow until the 2027-01-08 review): density, eighths, gap, bars and swing against the level's row. A miss is a
+              neutral trial mark with its fix, never a result; the legend is the first words of the line. */}
+          {res.m.stage && drill.goal.stage && <StageShadowChips m={res.m.stage} g={drill.goal.stage} bpm={res.m.bpm || bpm} lang={lang} />}
           {/* Siskind / MTNA rubric (phraseOrg.ts): phrasing and note choice of an improvised take, one line; the tip only at the two unacceptable ends. */}
           {res.m.phraseOrg && (
             <p className="drill-rh" data-phrase-band={res.m.phraseOrg.band} data-note-band={res.m.phraseOrg.noteBand ?? undefined}>

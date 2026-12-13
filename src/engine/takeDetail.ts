@@ -10,6 +10,7 @@
 // Queued on the device (storage/takeTraces.ts detail queue) and sent in batches by cloud/calibUpload.ts. Pure.
 
 import type { Drill, PlayedNote, TakeMetrics } from './drills/types';
+import { stageShadowRecord } from './improv/stageMeasure';
 
 export type DetailKind = 'piece' | 'sung' | 'drill';
 
@@ -181,6 +182,13 @@ export interface DrillCtx {
 }
 
 /** A DrillTake take as a detail row (null: a piece chunk — the piece coach keeps its own row). Pure. */
+/** The stage's shadow items for the take's detail (`ss`), or nothing (not a stage take, or nothing measured). */
+function stageShadowDetail(drill: Drill, m: TakeMetrics): { ss?: { code: string; level: number; feel: string; items: { id: string; v: number; t: number; ok: boolean; of?: number }[] } } {
+  const g = drill.goal?.stage;
+  const r = g && m.stage ? stageShadowRecord(m.stage, g, m.bpm || 0, m.verdict, '') : null;
+  return r ? { ss: { code: r.code, level: r.level, feel: r.feel, items: r.items } } : {};
+}
+
 export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly PlayedNote[], c: DrillCtx): TakeDetail | null {
   if (!drill?.itemId || drill.itemId.startsWith('piece:')) return null;
   const rel = releaseDetail(drill, m, c.bpm);
@@ -201,6 +209,9 @@ export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly Pla
     why: line(m.why?.en),
     ...(m.octave ? { octLine: line(m.octave.line.en) } : {}),
     ...(m.diag ? { diag: m.diag.case } : {}),
+    // B2 / B3 (shadow until the 2027-01-08 review): an improvisation stage's density / eighths / gap / bars / swing against
+    // the level's targets: `ss` = { code, level, feel, items: [{ id, v, t, ok, of? }] } (the row's verdict and tempo are its own)
+    ...stageShadowDetail(drill, m),
     ...pitchDetail(m),
     ...(rel ? { rel } : {}),
   };
