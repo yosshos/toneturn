@@ -26,7 +26,7 @@ python -I .claude/tools/bump.py <X.Y.Z> $S/notes.json
 ## 3. Checks, in this order
 - `npx tsc -b` must pass.
 - `npm run -s test:gate > $S/gate.log 2>&1`. The only failures allowed are in `specsIndex`, and only those caused by untracked or WIP spec drafts.
-- Full suite in the background, **in UTC** (CI's zone; 0.192.0 went red only there): `TZ=UTC npx vitest run > $S/full.log 2>&1`. Never run two full suites at the same time.
+- **No local full suite** (owner 2026-12-13): CI runs the same full suite in UTC on `release` and promotes only on green, so a local run duplicates it. Locally: `npx tsc -b`, the gate above, and the related tests each merged branch already ran. Run a local full suite only when CI is down or a CI failure needs a local repro (`TZ=UTC npx vitest run <files>`). A test that fails alone in CI is real.
 - Coach phrases changed? Re-record the voice lines first (`npm run -s voice:lines` then `node scripts/voice/render.mjs --src coach`) and commit `public/voice/en`; `voiceFiles` fails otherwise.
   - If something fails, rerun only the failing files on their own.
   - Perf budgets and timeouts (badgesGuard, keyMatrixPerf, placementSim, switchGen, tendency, drills, bassContent, pieceInstrument) are known to be load-sensitive. They count as passing if the change does not touch their code.
