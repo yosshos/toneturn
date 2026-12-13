@@ -15,7 +15,7 @@ import { itemStatus, STATUS_WORD } from '../engine/drills/itemStatus';
 import type { FamilyDef } from '../engine/drills/generate';
 import type { MatrixCell, MatrixSummary, MatrixView } from '../engine/drills/keyMatrix';
 import { whyCounts, type PlanCell } from '../engine/drills/todayPlan';
-import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, keyLine, ladderFocus, keySession, LENS_NAME, LENS_SHORT, LENSES, measure, ROLE_ORDER, shownStatus, withLens, type KeyEntry, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, keyLine, ladderFocus, keySession, LENS_NAME, LENS_SHORT, LENSES, measure, ROLE_ORDER, withLens, type KeyEntry, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
 import { keyName, keysInOrder } from '../engine/drills/generate';
 import { Icon } from './icons';
 import { keyFacts, keyQuiz, minorModesOn } from '../engine/keyTheory';
@@ -118,8 +118,87 @@ function useWide(min = 900): boolean {
 /** The circle, clockwise from C at the top. */
 const CIRCLE = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
 
-/** The core rows a key card shows as dots (owner 2026-11-21: dynamics included). */
-const CORE: FacetRole[] = ['scale', 'arpeggio', 'cadence', 'pattern', 'control'];
+/** The core rows a key card shows as dots, in this order on every card (the control row carries dynamics). */
+export const CORE: FacetRole[] = ['scale', 'arpeggio', 'cadence', 'pattern', 'control'];
+/** The dots' row names (English on both screens, in <bdi>: the course's area and row names stay English). */
+export const CORE_SHORT: Record<string, string> = { scale: 'Scales', arpeggio: 'Arpeggios', cadence: 'Cadences', pattern: 'Patterns', control: 'Control' };
+
+/**
+ * Owner 2026-12-13 (By key cards unclear: 4 card colours, a varying number of dots, 6 dot fills, no legend): a card and
+ * its dots in 3 states each, from the one pass rule (itemStatus 'closed', via the key matrix's cells at the player's
+ * level when it has them) — never from minutes.
+ *   'none'     — nothing played there yet
+ *   'progress' — played, not all passed
+ *   'passed'   — every exercise there passed at the player's level
+ *   'empty'    — (a dot) the row has nothing at this level in this key: a faint dash, the slot kept
+ * Every card has the same CORE.length slots in the same order. Pure.
+ */
+export type KeyMark = 'none' | 'progress' | 'passed';
+export type KeySlot = KeyMark | 'empty';
+export function keyCardView(rows: Partial<Record<FacetRole, KeyEntry[]>>, items: Record<string, ItemState>, cells?: readonly Pick<MatrixCell, 'rung' | 'need'>[] | null): { card: KeyMark; slots: { role: FacetRole; state: KeySlot }[] } {
+  const atLevel = cells && cells.length ? cells : null;
+  const slots = CORE.map((role) => {
+    const es = rows[role] ?? [];
+    if (!es.length) return { role, state: 'empty' as const };
+    if (atLevel) {
+      const ids = new Set(es.map((e) => e.level.id));
+      // (a cell's rung is its source level id — scales-4, k-cadlib-27 — the row's level ids; a mode's rung, 'aeolian:…',
+      //  belongs to another row)
+      const cs = atLevel.filter((c) => ids.has(c.rung));
+      // (a row played on another of its levels is in progress too: a card's minutes never sit over empty dots)
+      if (cs.length) return { role, state: (cs.every((c) => c.need.s === 2) ? 'passed' : cs.some((c) => c.need.s > 0) || measure(dedupe(es.flatMap((e) => e.drills)), items).takes > 0 ? 'progress' : 'none') as KeySlot };
+      // (the matrix has nothing of this row at the player's level: the row's own levels decide — played or not)
+    }
+    const m = measure(dedupe(es.flatMap((e) => e.drills)), items);
+    return { role, state: (m.total > 0 && m.clean === m.total ? 'passed' : m.takes > 0 ? 'progress' : atLevel ? 'empty' : 'none') as KeySlot };
+  });
+  const live = slots.filter((x) => x.state !== 'empty');
+  const card: KeyMark = live.length && live.every((x) => x.state === 'passed') ? 'passed' : live.some((x) => x.state !== 'none') ? 'progress' : 'none';
+  return { card, slots };
+}
+const MARK_WORD: Record<KeySlot, { en: string; he: string }> = {
+  none: { en: 'not started', he: 'לא התחלתם' },
+  progress: { en: 'in progress', he: 'בתהליך' },
+  passed: { en: 'passed at your level', he: 'עבר ברמה שלכם' },
+  empty: { en: 'nothing at your level', he: 'אין ברמה שלכם' },
+};
+/** A card's rows in words (its tooltip and aria-label): "Scales: passed at your level; Arpeggios: in progress; …". */
+export const slotsText = (slots: { role: FacetRole; state: KeySlot }[], lang: Lang): string => slots.map((x) => `${CORE_SHORT[x.role]}: ${MARK_WORD[x.state][lang]}`).join('; ');
+
+/** The grid's legend (symbol-legend rule): the card's 3 colours, then the dots — their fixed order and 3 fills + the dash. */
+export function KeyCardLegend({ lang }: { lang: Lang }) {
+  const he = lang === 'he';
+  const marks: KeyMark[] = ['none', 'progress', 'passed'];
+  return (
+    <div className="kc-legend" data-kc-legend="1">
+      <p className="kc-legend-row">
+        <span className="kc-legend-h">{he ? 'כרטיס:' : 'Card:'}</span>
+        {marks.map((k) => (
+          <span key={k} className="kc-legend-i">
+            <i className={`kc-sw st-${k}`} aria-hidden="true" />
+            {MARK_WORD[k][lang]}
+          </span>
+        ))}
+      </p>
+      <p className="kc-legend-row">
+        <span className="kc-legend-h">{he ? 'נקודות, לפי הסדר:' : 'Dots, in order:'}</span>
+        <bdi dir="ltr" className="kc-legend-order">
+          {CORE.map((r) => CORE_SHORT[r]).join(' · ')}
+        </bdi>
+      </p>
+      <p className="kc-legend-row">
+        {(['none', 'progress', 'passed', 'empty'] as KeySlot[]).map((k) => (
+          <span key={k} className="kc-legend-i">
+            <span className="kc-dots" aria-hidden="true">
+              <i className={`kd-${k}`} />
+            </span>
+            {MARK_WORD[k][lang]}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
 
 /** A row's level: the level worked on (its place among the row's levels) — promotion, never a "full" bar by count. */
 function rowLevel(entries: KeyEntry[], items: Record<string, ItemState>): { at: number; of: number; done: number; cur: KeyEntry | null } {
@@ -225,12 +304,16 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
           const m = measure(dedupe(drills), items);
           // owner rule 2026-11-29: a practised key shows its work (clean takes, minutes, best tempo), never "0 clean"
           const line = keyLine(m, lang);
-          const st = shownStatus(m);
+          // owner 2026-12-13: 3 card states and 5 fixed dots from the one pass rule (keyCardView)
+          const cells = matrix?.cellsList?.filter((c) => c.root === root && c.group === g && c.tier !== 'rest');
+          const view = keyCardView(rows, items, cells);
+          const st = m.takes > 0 && view.card === 'none' ? 'progress' : view.card;
+          const rowsTx = slotsText(view.slots, lang);
           // a key with cells in today's plan carries a small mark (BUILD-PLAN phase 2)
           const nToday = today?.byKey?.get(`${g}-${root}`) ?? 0;
           const todayTx = nToday ? (he ? `, ${nToday} באימון של היום` : `, ${nToday} in today's workout`) : '';
           return (
-            <button key={root} type="button" className={`key-card st-${st} ${root === weekRoot ? 'week' : ''}`} style={wide ? circlePos(ci) : undefined} onClick={() => onKey(root)} data-key-card={root} data-today={nToday || undefined} aria-label={`${nameOf(root, g)}: ${line}${todayTx}`}>
+            <button key={root} type="button" className={`key-card st-${st} ${root === weekRoot ? 'week' : ''}`} style={wide ? circlePos(ci) : undefined} onClick={() => onKey(root)} data-key-card={root} data-today={nToday || undefined} aria-label={`${nameOf(root, g)}: ${line}${todayTx}. ${rowsTx}`} title={rowsTx}>
               {nToday > 0 && (
                 <span className="kc-today" aria-hidden="true">
                   {he ? 'היום' : 'Today'}
@@ -246,19 +329,16 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
                   ))}
                 </small>
               )}
-              <span className="kc-dots" aria-hidden="true">
-                {CORE.map((r) => {
-                  const es = rows[r] ?? [];
-                  if (!es.length) return null;
-                  const rm = measure(dedupe(es.flatMap((e) => e.drills)), items);
-                  return <i key={r} className={rm.clean ? (rm.status === 'strong' ? 'strong' : 'some') : rm.almost ? 'almost' : rm.cleanTakes ? 'played' : rm.tried ? 'tried' : ''} title={ROLE_NAME[r][lang]} />;
-                })}
+              <span className="kc-dots" aria-hidden="true" data-kc-slots={view.slots.length}>
+                {view.slots.map((x) => (
+                  <i key={x.role} className={`kd-${x.state}`} data-kc-slot={x.role} />
+                ))}
               </span>
             </button>
           );
         })}
       </div>
-      <p className="field-hint">{he ? 'הנקודות בכל כרטיס: סולמות, ארפג׳יו, קדנצות, תבניות, שליטה ודינמיקה.' : 'The dots on each card: scales, arpeggios, cadences, patterns, control and dynamics.'}</p>
+      <KeyCardLegend lang={lang} />
       {/* PM §6.3 (owner P6): the completion estimate lives here, not on Progress */}
       {matrix?.cellsList?.length ? <KeysProjection cells={matrix.cellsList} items={items} weekRoot={weekRoot} lang={lang} /> : null}
       {general && (
