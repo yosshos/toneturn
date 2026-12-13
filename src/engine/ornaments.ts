@@ -19,6 +19,9 @@ export interface Ornament {
   /** The written (main) note. */
   pitch: number;
   kind: OrnKind;
+  /** The sign alone (a library score's sign, owner 2026-12-13): the main note is the only written note; the realisation is
+   *  not written out — the ornament played is accepted (never a wrong note) and never required. */
+  only?: true;
 }
 
 /** VexFlow 4 ornament codes by the glyph drawn: 'mordent' is the plain short trill (no stroke), 'mordent_inverted' the stroked one. */
@@ -103,4 +106,16 @@ export function ornamentGroups<N extends { beat: number; hand: 'R' | 'L' }>(orns
   const m = new Map<Ornament, N[]>();
   for (const o of orns) m.set(o, notes.filter((n) => n.hand === o.hand && n.beat >= o.beat - 1e-6 && n.beat < o.beat + o.dur - 1e-6));
   return m;
+}
+
+/** A stored library piece parsed before the scores carried their ornament signs (owner 2026-12-13): the fresh parse's
+ *  signs, only when both hold the very same notes (pitch, onset, length, hand); else null (nothing to add, or the
+ *  score changed otherwise and stays as stored). */
+export function withLibraryOrnaments<P extends { notes: readonly { midi: number; start: number; dur: number; hand: string }[]; ornaments?: Ornament[] }>(stored: P, fresh: P): P | null {
+  if (stored.ornaments?.length || !fresh.ornaments?.length || stored.notes.length !== fresh.notes.length) return null;
+  const same = stored.notes.every((n, i) => {
+    const m = fresh.notes[i];
+    return n.midi === m.midi && n.hand === m.hand && Math.abs(n.start - m.start) < 1e-6 && Math.abs(n.dur - m.dur) < 1e-6;
+  });
+  return same ? { ...stored, ornaments: fresh.ornaments } : null;
 }

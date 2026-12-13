@@ -19,6 +19,10 @@ export interface LayoutEv {
   tie: boolean;
   /** This event continues a tie (no new attack). */
   cont?: boolean;
+  /** Only these heads are tied into the next event (a note held on in its voice while others move; `tie` is false). */
+  tieHeads?: number[];
+  /** Heads of this event held on, tied, from the event before (it has new attacks too, so it is not `cont`). */
+  heldIn?: number[];
   /** An ornament sign over the head (Piece.ornaments): `refs` are its written-out notes. */
   orn?: OrnKind;
   /** Grace notes drawn small before the head (they are not in `refs`: never a graded note of their own). */
@@ -80,7 +84,8 @@ export function layoutPiece(p: Piece): LayoutBar[] {
   const hidden = new Set<number>();
   const extra: VN[] = [];
   for (const o of p.ornaments ?? []) {
-    const refs = p.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.hand === o.hand && n.start >= o.beat - 1e-6 && n.start < o.beat + o.dur - 1e-6).map(({ i }) => i);
+    // a sign alone (`only`): its one written note; a written-out realisation: every note of the hand inside the sign
+    const refs = p.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.hand === o.hand && (o.only ? n.midi === o.pitch && Math.abs(n.start - o.beat) < 1e-6 : n.start >= o.beat - 1e-6 && n.start < o.beat + o.dur - 1e-6)).map(({ i }) => i);
     if (!refs.length) continue;
     for (const i of refs) hidden.add(i);
     const v = p.notes[refs[0]].voice;
@@ -135,19 +140,57 @@ function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; 
       from += v;
     }
   };
+  // the heads still held when the next onset comes (owner 2026-12-13, Applicatio bar 4: a third voice folded into voice
+  // 2 — F♯ held a half under the alto's A, G held a dotted quarter under the D — was cut to an eighth at the next onset,
+  // so the staff showed eighths where the score holds the notes, and a take played as drawn lost "long notes cut short").
+  // A held head goes on in the next chord of its voice, tied, as an engraver writes one voice with overlapping notes.
+  let carry: { midi: number; end: number }[] = [];
+  const endOf = new Map<number, number>();
+  for (const { n } of idx) {
+    if (n.start < b.start - 1e-6) continue;
+    const a = Math.max(0, Math.min(b.beats - Q, q(n.start - b.start)));
+    const e = q(n.start + n.dur - b.start);
+    endOf.set(a * 1000 + n.midi, Math.max(endOf.get(a * 1000 + n.midi) ?? 0, e));
+  }
   starts.forEach((at, k) => {
     if (at < pos - 1e-6) return; // overlapping onset inside a held chord: drawn with the earlier one
-    if (at > pos + 1e-6) pushRest(pos, at);
+    // held heads that end before this onset leave a gap (a rest) as before; a re-struck pitch is a new attack
     const g = groups.get(at)!;
+    const held = carry.filter((c) => c.end > at + 1e-6 && !g.midis.includes(c.midi));
+    if (at > pos + 1e-6) {
+      pushRest(pos, at);
+      held.length = 0;
+    }
     const next = starts.slice(k + 1).find((s) => s > at + 1e-6) ?? b.beats;
-    const end = Math.max(at + Q, Math.min(g.end, next));
-    const crossesBar = idx.some(({ n }) => g.midis.includes(n.midi) && n.start + n.dur > b.start + b.beats + 1e-6 && Math.abs(q(n.start - b.start) - at) < 1e-6) && end >= b.beats - 1e-6;
+    const heads = [...g.midis.map((m) => ({ midi: m, end: g.cont ? g.end : endOf.get(at * 1000 + m) ?? g.end })), ...held];
+    const end = Math.max(at + Q, Math.min(Math.max(g.end, ...held.map((c) => c.end)), next));
+    // the heads that sound past this event: tied into the next chord (this bar), or across the bar line
+    const goesOn = heads.filter((c) => c.end > end + 1e-6);
+    const crossesBar = end >= b.beats - 1e-6 && idx.some(({ n }) => g.midis.includes(n.midi) && n.start + n.dur > b.start + b.beats + 1e-6 && Math.abs(q(n.start - b.start) - at) < 1e-6);
+    const midis = [...new Set(heads.map((c) => c.midi))].sort((x, y) => x - y);
+    const outTie = crossesBar ? midis : goesOn.map((c) => c.midi);
+    const allTie = outTie.length > 0 && midis.every((m) => outTie.includes(m));
     const parts = splitDur(at, end - at);
     let p0 = at;
     parts.forEach((v, j) => {
-      evs.push({ at: p0, dur: v, midis: g.midis.slice().sort((x, y) => x - y), refs: j === 0 ? g.refs : [], tie: j < parts.length - 1 || crossesBar, ...(j > 0 || g.cont ? { cont: true } : {}), ...(j === 0 && g.orn ? { orn: g.orn } : {}), ...(j === 0 && g.graces ? { graces: g.graces } : {}), ...(j === 0 && g.arp && !g.cont && g.midis.length > 1 ? { arpeggiate: true } : {}), ...(g.ott ? { ott: g.ott } : {}) });
+      const last = j === parts.length - 1;
+      evs.push({
+        at: p0,
+        dur: v,
+        midis,
+        refs: j === 0 ? g.refs : [],
+        tie: !last || allTie,
+        ...(last && !allTie && outTie.length ? { tieHeads: [...outTie].sort((x, y) => x - y) } : {}),
+        ...(j > 0 || g.cont ? { cont: true } : {}),
+        ...(j === 0 && !g.cont && held.length ? { heldIn: held.map((c) => c.midi).sort((x, y) => x - y) } : {}),
+        ...(j === 0 && g.orn ? { orn: g.orn } : {}),
+        ...(j === 0 && g.graces ? { graces: g.graces } : {}),
+        ...(j === 0 && g.arp && !g.cont && g.midis.length > 1 ? { arpeggiate: true } : {}),
+        ...(g.ott ? { ott: g.ott } : {}),
+      });
       p0 += v;
     });
+    carry = goesOn.filter((c) => c.end > end + 1e-6 && end < b.beats - 1e-6);
     pos = end;
   });
   if (pos < b.beats - 1e-6) pushRest(pos, b.beats);

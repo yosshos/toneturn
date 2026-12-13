@@ -649,9 +649,10 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     const s = spellIn(m, keyPc, piece.sharps);
     return `${s.letter.toLowerCase()}${s.acc === -1 ? 'b' : s.acc === 1 ? '#' : ''}/${s.octave}`;
   };
-  const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null }[] = [];
+  // a tie joins the lowest heads, or (a note held on in its voice while the others move) the heads `ix` names
+  const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null; ix?: [number[], number[]] }[] = [];
   const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, boolean][] = [];
-  let pendingTie: Record<string, InstanceType<VF['StaveNote']> | null> = {};
+  let pendingTie: Record<string, { sn: InstanceType<VF['StaveNote']>; midis: number[]; only?: number[] } | null> = {};
   // Performance marks (owner 2026-12-12, the shared layer ui/vfMarks.tsx): per system and staff, the drawn items with
   // their marks; laid out and drawn when the system's notes are placed. A clef change draws a small clef before its note.
   const pn = piece.notes;
@@ -806,8 +807,17 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
             tagged.push([sn, e.refs, hand === 'L' && bot ? bot : top, clef === 'bass']);
             // by voice, not stem: a bar of one voice and a bar of two keep voice 1's ties
             const tk = `${hand}${stem === -1 ? 2 : 1}`;
-            if (pendingTie[tk] && e.cont) ties.push({ a: pendingTie[tk]!, b: sn });
-            pendingTie[tk] = e.tie ? sn : null;
+            const pt = pendingTie[tk];
+            if (pt && (e.cont || e.heldIn?.length)) {
+              // which heads go on: all (a plain tie, the lowest head drawn as before) or only the held ones
+              const held = pt.only ?? (e.cont ? null : e.heldIn!);
+              if (!held) ties.push({ a: pt.sn, b: sn });
+              else {
+                const both = held.filter((m) => e.midis.includes(m) && pt.midis.includes(m));
+                if (both.length) ties.push({ a: pt.sn, b: sn, ix: [both.map((m) => pt.midis.indexOf(m)), both.map((m) => e.midis.indexOf(m))] });
+              }
+            }
+            pendingTie[tk] = e.tie ? { sn, midis: e.midis } : e.tieHeads?.length ? { sn, midis: e.midis, only: e.tieHeads } : null;
             // the octave-shift run of this staff: voice 1 opens and closes it, voice 2 only extends an open one
             const run = ottOpen[hand];
             if (run && run.ott === (e.ott ?? 0)) run.notes.push(sn);
@@ -873,7 +883,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   }
   for (const tie of ties) {
     try {
-      new VF.StaveTie({ first_note: tie.a, last_note: tie.b, first_indices: [0], last_indices: [0] }).setContext(ctx).draw();
+      new VF.StaveTie({ first_note: tie.a, last_note: tie.b, first_indices: tie.ix?.[0] ?? [0], last_indices: tie.ix?.[1] ?? [0] }).setContext(ctx).draw();
     } catch {
       /* a tie across systems can fail to draw — skip it */
     }

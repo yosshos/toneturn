@@ -13,6 +13,7 @@
 //   • `perfKinds(spans)`: the marks a line shows, in the legend's order (the legend lists exactly these).
 // The drawing (SVG, text kept Latin and left-to-right inside right-to-left screens) is ui/vfMarks.ts.
 
+import type { OrnKind } from './ornaments';
 import type { Dyn, ExpNote } from './drills/types';
 
 export type Clef2 = 'treble' | 'bass';
@@ -39,9 +40,9 @@ export interface ItemPerf {
   rest?: boolean;
 }
 
-export type PerfKind = Dyn | 'cresc' | 'dim' | 'stac' | 'accent' | 'ten' | 'ferm' | 'slur' | 'ped' | 'clef' | '8va' | '8vb';
+export type PerfKind = Dyn | 'cresc' | 'dim' | 'stac' | 'accent' | 'ten' | 'ferm' | 'slur' | 'ped' | 'clef' | '8va' | '8vb' | OrnKind;
 /** The legend's order: dynamics soft to loud, hairpins, articulations, slur, pedal, clef, octave lines. */
-export const PERF_ORDER: readonly PerfKind[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff', 'cresc', 'dim', 'stac', 'accent', 'ten', 'ferm', 'slur', 'ped', 'clef', '8va', '8vb'];
+export const PERF_ORDER: readonly PerfKind[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff', 'cresc', 'dim', 'stac', 'accent', 'ten', 'ferm', 'slur', 'ped', 'clef', '8va', '8vb', 'prall', 'mordent', 'turn', 'trill'];
 
 export interface PerfSpans {
   dyn: { i: number; text: Dyn }[];
@@ -199,13 +200,16 @@ export function drillPerfKinds(notes: readonly ExpNote[], pedalMarks?: readonly 
 }
 
 /** The kinds a piece's bars show (ScoreView's legend): its notes as the staff reads them, its pedal inside the bars. */
-export function piecePerfKinds(p: { notes: readonly import('./piece/score').PieceNote[]; bars: readonly { start: number; beats: number }[]; pedal?: readonly { start: number; end: number }[] }, from: number, to: number): PerfKind[] {
+export function piecePerfKinds(p: { notes: readonly import('./piece/score').PieceNote[]; bars: readonly { start: number; beats: number }[]; pedal?: readonly { start: number; end: number }[]; ornaments?: readonly { beat: number; kind: OrnKind }[] }, from: number, to: number): PerfKind[] {
   const ns = p.notes.filter((n) => n.bar >= from && n.bar <= to);
   const t0 = p.bars[from]?.start ?? 0;
   const t1 = (p.bars[to]?.start ?? t0) + (p.bars[to]?.beats ?? 0);
   const asExp = ns.map((n) => ({ pitch: n.midi, beat: n.start, dur: n.dur, hand: n.hand, ...(DYN_SET.has(n.dyn ?? '') ? { dynMark: n.dyn as Dyn } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.staccato ? { stac: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.tenuto ? { ten: true } : {}), ...(n.fermata ? { ferm: true } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.clef ? { clef: n.clef } : {}), ...(n.ott ? { ott: n.ott } : {}) }) as ExpNote);
   const ped = (p.pedal ?? []).filter((s) => s.end > t0 + 1e-6 && s.start < t1 - 1e-6);
-  return drillPerfKinds(asExp, ped);
+  // the ornament signs in the range (owner 2026-12-13: each sign gets its legend entry)
+  const orn = new Set((p.ornaments ?? []).filter((o) => o.beat >= t0 - 1e-6 && o.beat < t1 - 1e-6).map((o) => o.kind));
+  const got = new Set<PerfKind>([...drillPerfKinds(asExp, ped), ...orn]);
+  return PERF_ORDER.filter((k) => got.has(k));
 }
 const DYN_SET = new Set(['pp', 'p', 'mp', 'mf', 'f', 'ff']);
 

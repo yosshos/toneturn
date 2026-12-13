@@ -281,6 +281,8 @@ export interface WaitLog {
   stopBars?: number[];
   /** The tempo the pass was played at (waitTake freeTempo; ♩), when it could be measured — on this device only. */
   bpm?: number;
+  /** A pass left before its end (2026-12-13): the groups played of `notes`. */
+  left?: number;
 }
 
 /** A wait-mode pass as a detail row. Pure. */
@@ -296,6 +298,7 @@ export function waitDetailOf(c: PieceCtx, w: WaitLog): TakeDetail {
     target: c.target,
     slow: c.tempo,
     notes: w.notes,
+    ...(w.left !== undefined ? { left: w.left } : {}),
     wrong: w.wrongs.length,
     stops: w.waits.filter((x) => x.stop).length,
     dur: Math.round(w.durMs),

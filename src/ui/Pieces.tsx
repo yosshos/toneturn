@@ -55,7 +55,7 @@ import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTak
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
-import { activeMinutes, addTake, dayMinutes, cleanTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
+import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
 import { PieceSummary } from './PieceSummary';
 import { BetweenTakes } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
@@ -77,7 +77,7 @@ import { Button, Card, Chip } from './kit';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
-import { flowFor, flowTask, heardOnMeet, heardPassage, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { flowFor, flowTask, heardOnMeet, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
 import { ComposerPortrait } from './ComposerPortrait';
 import { excerptOf, fullPieceOf, libraryFor, libraryIdOf, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
@@ -86,6 +86,9 @@ import { linkLines, type DrillReach } from '../engine/piece/drillLink';
 import { linksOfPiece } from './pieceLinks';
 import { keyName as chordKeyName } from '../engine/songChords';
 import { BarCompareButton, HearButton } from './HearDrill';
+import { PieceListen } from './PieceListen';
+import { withLibraryOrnaments } from '../engine/ornaments';
+import { heardBar, listenNoteDue, listenNoteLine, listenNoteShown, recordListen } from '../engine/piece/listen';
 import '../classical.css';
 import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
@@ -586,8 +589,24 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     void deleteStoredPiece(sp.id).then(() => loadPieces().then(setPieces));
   };
   useEffect(() => {
-    void loadPieces().then(setPieces);
-  }, []);
+    void loadPieces().then(async (ps) => {
+      setPieces(ps);
+      // owner 2026-12-13: library scores now carry their ornament signs; a piece stored before gets them once (the same
+      // notes only — plan, flow and progress untouched)
+      const upd: StoredPiece[] = [];
+      for (const sp of ps) {
+        const it = sp.libId && !sp.piece.ornaments ? libraryItem(sp.libId) : undefined;
+        if (!it) continue;
+        const fresh = await loadLibraryPiece(it, lang).catch(() => null);
+        const next = fresh ? withLibraryOrnaments(sp.piece, fresh) : null;
+        if (next) upd.push({ ...sp, piece: next });
+      }
+      if (upd.length) {
+        await savePieces(upd);
+        setPieces(await loadPieces());
+      }
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const libProg = useMemo(() => libraryProgress(pieces ?? []), [pieces]);
   const update = (sp: StoredPiece) =>
     setPieces((ps) => {
@@ -972,6 +991,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const [talking, setTalking] = useState(false);
   /** Owner 2026-12-03: while Toni briefs the next passage the score is already there (its range, scrolled to its start). */
   const [preview, setPreview] = useState<{ from: number; to: number } | null>(null);
+  // owner 2026-12-13 (on-demand Listen): another range on the staff while it plays, the take held, the one-time line
+  const [listenRange, setListenRange] = useState<{ from: number; to: number } | null>(null);
+  const [listening, setListening] = useState(false);
+  const [listenLine, setListenLine] = useState<string | null>(null);
+  /** The listen's playhead (the piece's absolute beat, from the audio clock every frame); null when none plays. */
+  const listenBeat = useRef<number | null>(null);
   const pending = useRef<{ pl: PlanState; fl: FlowState; auto: boolean; brief?: string | null; ahead?: { from: number; to: number } | null } | null>(null);
   /** The wait pass's marks as they are now (the pass's end reads them in the same event, before React renders). */
   const waitMarks = useRef<Map<number, NoteMark>>(new Map());
@@ -1116,6 +1141,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   fromStart.current = task ? (p.bars[task.from]?.start ?? 0) : 0;
   const cursorSource = useMemo(
     () => () => {
+      if (listenBeat.current !== null) return listenBeat.current;
       const b = carriedBeat(beatAt.current, performance.now(), bpmRef.current);
       return b === null ? null : b + fromStart.current;
     },
@@ -1569,6 +1595,21 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (sr) return after(sr.plan, sr.flow, coachLine(sr.events, lang, p, sr.plan, wrong), { take: true, issue, wrong, clean: ok });
     after(r.plan, r.flow, ok ? flowLine(r.events as FlowEvent[], lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok });
   };
+  /**
+   * A wait pass begun and left before its end (coordinator 2026-12-13: the owner's Applicatio passes were graded on
+   * screen and never recorded). Still a take, never clean: the session's take (minutes, streak, the activity record),
+   * its detail row, the save — the coach's state (stage, passes, tempo) is not moved by a pass that did not end.
+   */
+  const onPreLeft = (acc: number, log: WaitLog) => {
+    if (!task || !ft.pre) return;
+    try {
+      emitDetail(waitDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre, ...(hand ? { hand } : {}), tempo: slow, target: plan.target, flexible, res: { acc, timingOk: true, stopped: true }, clean: false, why: 'left before the end' }, log));
+    } catch {
+      /* never in the way */
+    }
+    record(preLeftTake(p, task, log, waitMarks.current), 'midi');
+    save(plan, flow);
+  };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
     const t = scoreTake(p, from, m.perNote, m.extras);
@@ -2018,9 +2059,58 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
               </Button>
             )}
           </div>
-          {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — always there (owner 2026-12-11): a tap during a take shows
+          {/* one row: the learner's own tempo and Listen (2026-12-13: the take screen keeps its height) */}
+          <div className="pl-line">
+            {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — always there (owner 2026-12-11): a tap during a take shows
               "next ♩88" and applies to the next take; a held stage says why */}
-          {ownCtl && ownCoach > 0 && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
+            {ownCtl && ownCoach > 0 && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
+            {/* owner 2026-12-13: Listen to the task's bars (or any range / the whole piece, from the bar picker), at the
+              task's tempo or slower, a hand or both, once or looped — always there between takes */}
+            {!ft.memory && !paused && (
+              <PieceListen
+                piece={p}
+                pieceId={sp.id}
+                from={task.from}
+                to={task.to}
+                bpm={untimed && wait ? slow : bpm}
+                lang={lang}
+                heard={(b) => heardBar(flow, b)}
+                busy={running}
+                onPlaying={setListening}
+                onRange={setListenRange}
+                onBeat={(b) => {
+                  listenBeat.current = b;
+                  tint(b === null ? null : b - fromStart.current);
+                }}
+                onListen={(a, z) => {
+                  // SPEC-REPERTOIRE-READING §3.1: a heard passage's next take is practice, not a reading attempt (and never
+                  // by ear: the score is on screen); piece progress is untouched (piece/listen.ts)
+                  let fl = recordListen(plan, flow, a, z);
+                  if (listenNoteDue(fl)) {
+                    setListenLine(listenNoteLine(barLabel(p, a, z, lang), lang, a === z));
+                    fl = listenNoteShown(fl);
+                  }
+                  setFlow(fl);
+                  save(plan, fl);
+                }}
+              />
+            )}
+          </div>
+          {listenLine && !running ? (
+            <p className="field-hint pl-note" data-piece-listen-note="1" dir="auto">
+              {he ? ltrRuns(listenLine) : listenLine}
+            </p>
+          ) : (
+            !ft.memory &&
+            !paused &&
+            listenCostsRead(plan, flow, task.from, task.to) && (
+              // SPEC-REPERTOIRE-READING §3.1: Listen before a passage's first read-through costs its reading credit
+              <p className="field-hint pl-note" data-piece-listen-cost="1" dir="auto">
+                {he ? 'האזנה קודם: הקטע לא ייספר לקריאה' : 'Listening first: this passage won’t count for reading'}
+              </p>
+            )
+          )}
+
           {startLine && !line && !paused && (
             <p className="field-hint" data-piece-prior={plan.prior!.basis} dir="auto">
               {startLine}
@@ -2119,8 +2209,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
               octaveClef={inst.notation.octaveClef}
               cursorBeat={cursor === null ? null : cursor + (p.bars[task.from]?.start ?? 0)}
               activeBar={cursor === null ? null : Math.min(task.to, p.bars.findIndex((b) => b.start + b.beats > cursor + (p.bars[task.from]?.start ?? 0)))}
-              rangeFrom={preview?.from ?? task.from}
-              rangeTo={preview?.to ?? task.to}
+              rangeFrom={listenRange?.from ?? preview?.from ?? task.from}
+              rangeTo={listenRange?.to ?? preview?.to ?? task.to}
               marks={untimed && wait ? marks : !running && last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? marks : undefined}
               focusKey={gen}
               live={untimed ? undefined : live}
@@ -2161,6 +2251,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 tint(null);
                 onPre(acc, (stops ?? 0) > 0, miss, log);
               }}
+              onLeft={(acc, _stops, _miss, log) => onPreLeft(acc, log)}
             />
           ) : (
             <div className={waiting ? 'pc-take wait' : 'pc-take'} aria-busy={waiting}>
@@ -2170,19 +2261,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 bpm={bpm}
                 lang={lang}
                 cal={cal}
-                hear={!ft.memory}
-                // SPEC-REPERTOIRE-READING §3.1: Listen before a passage's first read-through costs its reading credit
-                // (said under the button; after the first read-through listening is free and the note is gone)
-                {...(listenCostsRead(plan, flow, task.from, task.to) ? { hearNote: he ? 'האזנה קודם: הקטע לא ייספר לקריאה' : 'Listening first: this passage won’t count for reading' } : {})}
-                onHear={() => {
-                  const fl = heardPassage(plan, flow, task.from, task.to);
-                  if (fl === flow) return;
-                  setFlow(fl);
-                  save(plan, fl);
-                }}
+                // owner 2026-12-13: the piece coach's own Listen (PieceListen, above the staff) replaces the take's
+                hear={false}
                 tempoShown
                 autoStart={auto}
-                hold={waiting || talking || paused || restHolds(rest)}
+                hold={waiting || talking || paused || listening || restHolds(rest)}
                 onCount={(on) => {
                   if (on) setRunning(true);
                   // Play pressed while Toni speaks (a brief): the take wins, Toni stops

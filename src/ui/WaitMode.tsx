@@ -1,7 +1,7 @@
 // Wait mode (0.49): no tempo — the cursor waits on each chord / note until the player has pressed all of it (MIDI),
 // then moves on. Wrong notes are counted and coloured; for beginners and for learning a new passage by heart.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { notesIn, type Piece } from '../engine/piece/score';
 import type { NoteMark } from '../engine/noteMarks';
 import { midi } from '../speech/midi';
@@ -9,6 +9,7 @@ import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/prac
 import { Icon } from './icons';
 import { freeTempo, stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
 import type { WaitLog } from '../engine/takeDetail';
+import { ORN_STEP } from '../engine/piece/accept';
 
 export { WAIT_STOP_MS };
 
@@ -20,6 +21,8 @@ export interface WaitGroup {
   refs: number[];
   /** Grace notes before this onset (0.99): pressed before the chord, they are neither wrong nor needed. */
   graces?: number[];
+  /** Notes here under an ornament sign alone (owner 2026-12-13): the ornament played around them is never wrong. */
+  orns?: number[];
 }
 
 /** Onset groups of a bar range (both hands together; a chord = notes starting together). */
@@ -35,9 +38,9 @@ export function waitGroups(p: Piece, from: number, to: number, hand?: 'R' | 'L')
     g.midis.push(n.midi);
     g.refs.push(abs[k].i);
     if (n.graces?.length) g.graces = [...(g.graces ?? []), ...n.graces.map((x) => x.pitch)];
+    if ((p.ornaments ?? []).some((o) => o.only && o.hand === n.hand && o.pitch === n.midi && Math.abs(o.beat - (n.start + t0)) < 1e-6)) g.orns = [...(g.orns ?? []), n.midi];
     map.set(key, g);
   });
-  void t0;
   return [...map.values()].sort((a, b) => a.at - b.at);
 }
 
@@ -123,6 +126,11 @@ export class WaitJudge {
     }
     // a grace note before the onset: accepted, never wrong (and not needed)
     if (!g.midis.includes(m) && g.graces?.includes(m) && !g.midis.some((x) => this.down.has(x))) return 'grace';
+    // an ornament sign alone: its notes played around the main note (a step away, or the main note again), at the
+    // main note or before the next onset, are neither wrong nor needed
+    const before = this.groups[this.i - 1];
+    const ornNear = (o?: number[]) => (o ?? []).some((x) => x === m || ORN_STEP.includes(Math.abs(m - x)));
+    if (!g.midis.includes(m) && (ornNear(g.orns) || (ornNear(before?.orns) && !g.midis.some((x) => this.down.has(x))))) return 'grace';
     // hands separate: the other hand is not judged — its keys are neither wrong nor drawn
     if (this.side[this.i]?.(m)) return 'other';
     this.t0 ??= now;
@@ -160,12 +168,27 @@ export class WaitJudge {
   }
 }
 
-export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
+/**
+ * A pass left before its end (coordinator 2026-12-13: the owner's Applicatio passes, graded on screen with wrong notes
+ * marked, were never recorded — a wait pass reported only when it reached its last note). Once a key was played the
+ * pass is a take: its accuracy over the whole passage (the groups not reached count as not played) and its log; null
+ * when nothing was played (a pass that never began is no take). Pure.
+ */
+export function waitPartial(j: WaitJudge, now: number): { acc: number; stops: number; miss: WaitMiss; log: WaitLog } | null {
+  if (j.t0 === null || j.i >= j.groups.length) return null;
+  const total = j.groups.length;
+  const acc = total ? Math.max(0, (j.i - Math.min(j.i, j.wrongs)) / total) : 0;
+  return { acc, stops: j.stops, miss: j.miss, log: { acc, notes: total, durMs: Math.max(0, now - j.t0), ...j.log, left: j.i } };
+}
+
+export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone, onLeft }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void; /** A pass begun and left before its end (unmounted: pause, a new task, leaving): still a take. */ onLeft?: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
   const judge = useMemo(() => new WaitJudge(piece, from, to, hand, bpm), [piece, from, to, hand, bpm]);
   const groups = judge.groups;
   const [i, setI] = useState(0);
   const [wrong, setWrong] = useState(0);
   const hasMidi = midi.devices.length > 0;
+  const leftRef = useRef(onLeft);
+  leftRef.current = onLeft;
   useEffect(() => {
     // owner 2026-12-04: the next pass follows at once, so the last pass's marks stay on the staff until its first key
     onCursor(groups[0]?.at ?? null);
@@ -209,6 +232,8 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
       gone = true;
       off();
       cap?.end('aborted');
+      const left = waitPartial(judge, performance.now());
+      if (left) leftRef.current?.(left.acc, left.stops, left.miss, left.log);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [judge]);
