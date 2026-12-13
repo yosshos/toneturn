@@ -1744,7 +1744,10 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.at = mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill));
     c.up = 0;
     c.slower = 0;
-    if (mg?.grade === 'reset') return graded(next({ he: `${ml.he}. חוזרים לטמפו הנקי האחרון.`, en: `${ml.en}. Last clean tempo.` }));
+    // the one reset line (tempoRule missGradeLine): today's last clean tempo when there is one, else the start tempo and the
+    // next step (the next take's tempo follows the line, so the line carries no number of its own here)
+    const rl = mg?.grade === 'reset' ? missGradeLine(mg) : null;
+    if (rl) return graded(next(RUN_LINES.graded(ml, rl)));
     return graded(next(c.misses === 1 && mg?.grade !== 'two' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml)));
   }
   if (c.misses === 1) return next(RUN_LINES.again(ml));

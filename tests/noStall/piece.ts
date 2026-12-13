@@ -65,8 +65,10 @@ import { barKeys, canonOf } from '../../src/engine/practice/material';
 /** P9 (SPEC-PRACTICE-LOOP §9, the union of the sweeps' learners): 'beginner' — clean only up to a reach that starts at
  *  55 % of the target and rises 10 % a session (the hardest bar breaks above it); 'struggling' — the lucky-sloppy learner
  *  at p = 0.5: half of the timed takes break on their first bar, at any tempo — and half of the untimed passes (the floor
- *  rule's "untimed fails twice", I26). */
-export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert' | 'beginner' | 'struggling';
+ *  rule's "untimed fails twice", I26). 'struggling-free' (2026-12-14): the same timed takes, but every untimed pass is
+ *  clean (the draw is still taken, so a seed plays the same timed luck) — the variant that showed I13 and I8 on the Minuet
+ *  (the test 'struggling-free on the Minuet'). */
+export type Profile = 'clean' | 'mostly' | 'ceiling' | 'returning' | 'expert' | 'beginner' | 'struggling' | 'struggling-free';
 const K = BPS_TUNED.spotExit + 1 + BPS_TUNED.runStreak;
 const SAME_MAX = BPS_TUNED.spotExit + 1;
 
@@ -99,6 +101,7 @@ function freeBpm(c: Ctx): number {
     case 'beginner':
       return Math.round(c.target * Math.min(1.05, 0.55 + 0.1 * c.session));
     case 'struggling':
+    case 'struggling-free':
       return Math.round(0.8 * c.target);
     default:
       return Math.round(1.05 * c.target);
@@ -119,7 +122,7 @@ function play(c: Ctx, t: Task): RepResult {
     for (const b of bars) if (b >= t.from && b <= t.to && c.notes[b] > 0) barErrors[b] = Math.max(2, Math.ceil(c.notes[b] * 0.6));
   };
   if (untimed) {
-    if (c.profile === 'struggling' && c.rng() < 0.5) miss([t.from]);
+    if ((c.profile === 'struggling' || c.profile === 'struggling-free') && c.rng() < 0.5 && c.profile === 'struggling') miss([t.from]);
   } else {
     if (c.profile === 'mostly') {
       if (t.from <= c.hard[0] && c.hard[0] <= t.to && c.rng() < 0.3) miss([c.hard[0]]);
@@ -131,7 +134,7 @@ function play(c: Ctx, t: Task): RepResult {
       if (c.session > 0 && c.sessTakes < 3 && t.tempo > 0.9 * c.prevBest) miss(c.hard.slice(0, 1));
     } else if (c.profile === 'beginner') {
       if (t.tempo > c.target * Math.min(1.05, 0.55 + 0.1 * c.session)) miss(c.hard.slice(0, 1));
-    } else if (c.profile === 'struggling') {
+    } else if (c.profile === 'struggling' || c.profile === 'struggling-free') {
       if (c.rng() < 0.5) miss([t.from]);
     }
   }
@@ -302,7 +305,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
         secs += durP;
         totalSecs += durP;
         // (the struggling learner breaks half of the untimed passes, as `play` does: a missed pass measures nothing)
-        const accP = profile === 'struggling' && rng() < 0.5 ? 0.7 : 1;
+        const accP = (profile === 'struggling' || profile === 'struggling-free') && rng() < 0.5 && profile === 'struggling' ? 0.7 : 1;
         const rp = recordPre(plan, flow, pt.chunk, fp.pre, { acc: accP, stopped: false, bpm: freeBpm(c) });
         plan = rp.plan;
         flow = rp.flow;
@@ -855,8 +858,7 @@ SUITES.push(() =>
   // (≤ 80 s at the target in the library) the opening and some 6–8 whole runs fit in 25 minutes; up to 64 bars it takes
   // two sessions; longer pieces (the L6–L8 suites, 108–150 bars, 1½–3½ minutes a run) are bounded by run time, not by a
   // gate: reached within 5 sessions. Every invariant of the sweep holds for the expert too.
-
-  it('I25: an expert reaches the target in one session on a piece of ≤ 32 bars, two up to 64, five beyond, and nothing holds them back', () => {
+  it('I25: an expert reaches the target in one session on a piece of ≤ 32 bars, two up to 64, five beyond, and nothing holds them back', () => {
     const rows: string[] = [];
     const bad: string[] = [];
     for (const { it: item, p } of pieces) {
@@ -889,6 +891,18 @@ SUITES.push(() =>
     expect(rescues.visit).toBeGreaterThan(0);
     expect(rescues.run).toBeGreaterThan(0);
     expect(rescues.left).toBeGreaterThan(0);
+  });
+  // 2026-12-14: the 'struggling' learner whose untimed passes never fail. Two real engine edges the 140-seed sweep of the
+  // Minuet showed with it, both fixed in the shared engine (piece/bps.ts): I13 — a localized miss in a challenge run over
+  // copy bars made a spot visit on the copy's own segment (seed 20483413); I8 — a bar the line named right after an opening,
+  // whose need fell away with the first take's miss, left no kept need and the next session named it higher (seed 20974391).
+  it('struggling-free on the Minuet: a spot after a missed challenge is on the original of a copy (I13), a need shown is a need kept (I8)', () => {
+    const mi = pieces.find((x) => x.it.id === 'minuet-g-anh114')!;
+    const target = libraryTarget(mi.it, mi.p);
+    for (const seed of [20483413, 20974391]) {
+      const r = runLearner(mi.it.id, mi.p, target, 'struggling-free', seed, { sessions: 5 });
+      expect(r.violations.map((v) => `${v.inv} s${v.session + 1} t${v.take}: ${v.msg}`), `seed ${seed}`).toEqual([]);
+    }
   });
   it('I8: a bar’s need on the new-bars line never rises from one session to the next', () => {
     expect(of('I8')).toEqual([]);

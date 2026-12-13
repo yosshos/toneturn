@@ -722,7 +722,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
       s.fails = 0;
       action = 'lower';
       message =
-        grade.grade === 'reset' ? LADDER_LINES.backToClean(again(s.goalBpm)) : grade.base === 'one' ? LADDER_LINES.twoMisses(again(s.goalBpm)) : LADDER_LINES.manyMissed(again(s.goalBpm));
+        grade.grade === 'reset' && grade.anchor === 'clean' ? LADDER_LINES.backToClean(again(s.goalBpm)) : grade.grade === 'reset' && grade.anchor === 'start' ? LADDER_LINES.backToStart(again(s.goalBpm)) : grade.base === 'one' ? LADDER_LINES.twoMisses(again(s.goalBpm)) : LADDER_LINES.manyMissed(again(s.goalBpm));
     } else
       message = LADDER_LINES.notYet(again(goal0));
   } else if (metrics.verdict === 'not') {
