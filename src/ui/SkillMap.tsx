@@ -34,6 +34,8 @@ import type { KeyRef } from '../engine/practice/keySets';
 import type { Drill } from '../engine/drills/types';
 import { RoundBrief, RoundResultLine } from './FreshRound';
 import { localDay } from '../storage/progress';
+import { matrixGained } from './todayTech';
+import { instrumentOfCourse } from '../engine/testPlacement';
 import { clearReadRound, peekReadRound } from './repRound';
 import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
@@ -104,6 +106,9 @@ export function SkillMap({
   // SPEC-SIGHT-READING-LADDER §3.4 the Sight-reading / By ear promotion round: offered while the row waits for it (not in a
   // retry wait) with its sampled keys; the brief, then the run; back here the row's last round is the result line
   const today = localDay(new Date());
+  // §5: the "+N new exercises opened" the drills screen kept for this course's instrument (3 days), shown by the pace line
+  const gInst = instrumentOfCourse(course);
+  const gained = barred && gInst ? matrixGained(today, gInst) : 0;
   const roundOf = (a: AreaRow) => ((a.area === 'reading' || a.area === 'byear') && a.round?.kind === 'fresh-items' && !a.round.retryIn && a.round.keys?.length ? { area: a.area as FreshRoundArea, tier: a.round.tier, keys: a.round.keys } : null);
   const roundDrills = useMemo(() => {
     const m = new Map<string, Drill[]>();
@@ -170,6 +175,13 @@ export function SkillMap({
         <div className="sm-lb" data-sm-level-bars="1">
           <CourseBarCard view={view} lang={lang} legend={false} />
           <PaceLine view={view} lang={lang} sessionStarts={starts} />
+          {/* SPEC-DAILY-WORKOUT §5 (Progress page and key page): "+N new exercises opened" when the tier rose, beside the pace
+              line since the keys projection panel left (2026-12-13, no two layers); read only, kept by the drills screen */}
+          {gained > 0 && (
+            <p className="today-gained sm-gained" data-gained={gained}>
+              {he ? `+${gained} תרגילים חדשים נפתחו` : `+${gained} new exercises opened`}
+            </p>
+          )}
           <BarLegend lang={lang} hand={areas.some((a) => barHasHand(a.levelBar))} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
         </div>
       )}
