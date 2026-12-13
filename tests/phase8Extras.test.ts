@@ -2,14 +2,11 @@
 // page only, D5), the assignment burn-up and the teacher's alerts, the coach's tilt (client side) and the style taster
 // suggestion, the Barry Harris way (RBI track B — verified content only), the combined sentence / reverse recognition /
 // transpose by ear, the "new key" and "varied" lick cards, and the share cards. Everything connects for each new activity.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '../src/engine/snapshot';
 import { daySnapshot, stuckItems } from '../src/engine/snapshot';
 import type { ItemState } from '../src/engine/drills/types';
-import { daysAt, keyTimes, measuredPace, projection, spanWords } from '../src/engine/projection';
-import { keyMatrix } from '../src/engine/drills/keyMatrix';
-import { families } from '../src/engine/drills/plan';
 import { alertsOf, burnup, type BurnAssign } from '../src/engine/burnup';
 import { encodePhraseRef, decodePhraseRef } from '../src/engine/encore/assign';
 import { activeTilt, isoWeek, proposeTilt, tasterNudge, TILT_MAX } from '../src/engine/aiTilt';
@@ -38,47 +35,7 @@ const closedLick = (id: string, key: number, extra: Partial<ItemState> = {}): It
 
 // ───────────────────────────── 1. measured time and the projection ─────────────────────────────
 
-describe('measured time and the projection (D5: the Progress page only)', () => {
-  const snaps: Record<string, Snapshot> = {};
-  for (let k = 0; k < 14; k++) {
-    const d = addDays(TODAY, -k);
-    // practice on 10 of 14 days: 30 min technique + 10 improv
-    snaps[d] = snap(d, k % 7 < 5 ? { minutes: { technique: 30, improv: 10 }, practised: true } : {});
-  }
-  it('the pace is the mean over the 14 calendar days (days off count as 0)', () => {
-    const p = measuredPace(snaps, TODAY)!;
-    expect(p.days).toBe(14);
-    expect(p.practiceDays).toBe(10);
-    expect(p.techPerDay).toBeCloseTo((30 * 10) / 14, 1);
-    expect(p.perDay).toBeCloseTo((40 * 10) / 14, 1);
-  });
-  it('a newer player: the window is the days since the first snapshot; no pace before 3 practice days', () => {
-    const two = { [TODAY]: snap(TODAY, { minutes: { technique: 20 }, practised: true }), [addDays(TODAY, -1)]: snap(addDays(TODAY, -1), { minutes: { technique: 20 }, practised: true }) };
-    const p = measuredPace(two, TODAY)!;
-    expect(p.days).toBe(2);
-    expect(daysAt(300, p)).toBeNull();
-    expect(measuredPace({}, TODAY)).toBeNull();
-  });
-  it('days to close = minutes left ÷ (technique a day − 15 % maintenance), rounded up', () => {
-    const p = measuredPace(snaps, TODAY)!;
-    expect(daysAt(0, p)).toBe(0);
-    expect(daysAt(182, p)).toBe(Math.ceil(182 / (p.techPerDay * 0.85)));
-    expect(spanWords(10, 'he')).toBe('10 ימים');
-    expect(spanWords(42, 'en')).toBe('6 weeks');
-  });
-  it('per key: cells, closed, minutes left (cool cells skipped) and the minutes measured on its items', () => {
-    const cells = keyMatrix(families('piano'), 1, {});
-    const items: Record<string, ItemState> = {};
-    const kt = keyTimes(cells, items);
-    const c = kt.find((k) => k.root === 0 && k.group === 'major')!;
-    expect(c.cells).toBe(cells.filter((x) => x.root === 0 && x.group === 'major').length);
-    expect(c.left).toBeGreaterThan(0);
-    expect(c.measured).toBe(0);
-    const p = projection(cells, items, snaps, TODAY, 0);
-    expect(p.week?.root).toBe(0);
-    expect(p.all.cells).toBe(kt.reduce((n, k) => n + k.cells, 0));
-    expect(p.all.days).toBe(daysAt(p.all.left, p.pace));
-  }, 60000);
+describe('the projection is gone from every screen (D5, superseded)', () => {
   it('the projection left Progress (SPEC-PROGRESS-MODEL §6.3, owner P6, supersedes D5)', () => {
     // "0/23" closed on every key after days of practice (owner 2026-12-05): the estimate is not a Progress number
     expect(src('ui/ProgressOverTime.tsx')).not.toContain('<ProjectionCard');
@@ -87,6 +44,9 @@ describe('measured time and the projection (D5: the Progress page only)', () => 
     // owner review 2026-12-13 (B8, no two layers): not on the By key grid either; the one forecast is Progress's pace line
     expect(src('ui/PracticeKeys.tsx')).not.toContain('KeysProjection');
     expect(src('ui/ExtraCharts.tsx')).not.toContain('ProjectionCard');
+    // the second engine went with it (no two layers): the key page's time is matrixSummary's one figure
+    expect(existsSync(new URL('../src/engine/projection.ts', import.meta.url))).toBe(false);
+    expect(src('engine/drills/keyMatrix.ts')).not.toContain('projectionDays');
   });
 });
 
