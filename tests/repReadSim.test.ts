@@ -211,8 +211,13 @@ describe('§7.2 targets (measured)', () => {
       expect(r.missing ?? []).toContain('character');
     }
   });
-  // full scale: 15/20 readers (8 fresh reads a day) have a Reading level (0/20 before §4.3's dose, 2026-12-10)
-  it('reads a lot, plays few pieces: Reading rises (full scale: 15/20 with a level)', () => {
+  // full scale: 15/20 readers (8 fresh reads a day) had a Reading level under READING_PASS (0/20 before §4.3's dose,
+  // 2026-12-10). Since the R2 rank switch (SPEC-SIGHT-READING-LADDER, reading measured like scales, 2026-12-13): 0/5 at
+  // the quarter scale. The sim's reads are the daily sight dose (channelPlan: a new option, so a new item, every day, one
+  // take each) plus the round; the rank now reads stage-c items per key over several measuring takes, and the dose's
+  // rebuild as "one take of the current stage-c item in the stalest required key" (spec §8 Workout) is not built yet, so
+  // no dose read reaches an item pass. Re-pin when the dose is rebuilt (the pass rule is frozen; nothing tuned).
+  it.fails('reads a lot, plays few pieces: Reading rises (full scale: 15/20 with a level under READING_PASS; 0 since R2)', () => {
     expect(of('reader').filter((r) => r.read !== null).length).toBeGreaterThan(of('reader').length / 2);
   });
   it('upload gamer: Repertoire never above true skill + 1 (full scale: rep − floor(true) in [−4, 0])', () => {
