@@ -329,6 +329,23 @@ Owner decisions: all 46 approved; Bartók *For Children* from the original 1909�
 
 These rows stay open for an owner decision: either a scan route with hand reading (the old IMSLP-OMR pipeline, which this task forbade), or a machine-readable source we have not found. Nothing about them has been entered.
 
+## 5b. OMR pilot 2026-12-13: result (stopped after the pilot)
+
+Route tried: scan, then Audiveris 5.11 (the owner's install, batch mode), then MusicXML, then the checks of `scripts/omr/check.py` (bar sums first). Tools: `scripts/omr/fill_prep.py` (page cut), `scripts/omr/fill_diag.py` (bar-sum report).
+
+**Scans.** IMSLP file downloads redirect to a human-verification page (`/friendlytest.html`); that is a bot check and was not bypassed. The scans therefore come from archive.org (all pre-1929, PD): G. Schirmer, Sonatina Album (1893, archive id `sonatinaalbumcol00kh`); G. Schirmer, Liszt, Consolations, ed. Joseffy (copyright 1898/1915, an IMSLP mirror `imslp-656102-...`); G. Schirmer, Mendelssohn, Songs without Words, ed. Sternberg (1915, `songswithoutwor00stergoog`). Most of the 46 rows have no archive.org scan that could be found (the archive's IMSLP mirror holds one arbitrary file per work, often a manuscript, an arrangement or a modern edition).
+
+| Row | Piece | Result (bars whose voices do not fill the bar) |
+|---|---|---|
+| 30 | Kuhlau Op. 55 No. 3, i (Schirmer 1893) | 343 of 350 bars; split into 12 fragments |
+| 31 | Clementi Op. 36 No. 3, i (Schirmer 1893), plain and after background cleaning | 232 of 263 bars (cleaned); 9 fragments |
+| 35 | Liszt, Consolation No. 5 (Schirmer, Joseffy) | 44 of 58 bars; the scan has about 48 |
+| 36 | Mendelssohn, Song without Words Op. 19 No. 1 (Schirmer 1915) | 49 of 50 bars; time signature read as 4/4, printed 6/8 |
+
+**Pilot accuracy: 0 of 4 pieces tried passed (target 3 of 5).** A fifth piece could at most make 1 of 5, so the condition to continue was already out of reach and the rule says stop. No easy-end piece (Levels 1 to 3) had a findable scan, which is itself a result. No OMR error was fixed (no check pinpointed an error that the scan shows unambiguously: the failures are everywhere). No performance MIDI exists for any of the four.
+
+**Added: 0 of 46.** Library, pieceFacts, techSpans and the §6 matrices are unchanged. Skipped: all 46, the four above with the reason in the table, the other 42 for no scan obtained.
+
 ## 6. Piano after the pass: key by step matrices
 
 Pieces only (type "piece", listed items), counted by the step of §2. Études are listed under each level, not in the matrix. Rows are the keys of K(L) (technique key set); capitals are major, lower case minor; "·" = none. Pieces whose key lies outside K(L) are counted in the last row but one of each table. The matrix counts pieces only, so a key can read 0 here where §3.2 (which counted études too) read covered.
