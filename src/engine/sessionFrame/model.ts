@@ -204,3 +204,10 @@ export function spanWords(labels: readonly string[], lang: Lang): string {
   return a === b ? `bar ${a}` : `bars ${a}–${b}`;
 }
 export const capFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A local day ("2026-12-19") as a sparse date label: "Dec 19" / "19.12" (digits only, so it reads the same in RTL). */
+export function dayLabel(day: string, lang: 'en' | 'he'): string {
+  const [, m, d] = day.slice(0, 10).split('-').map(Number);
+  if (!m || !d) return day;
+  return lang === 'he' ? `${d}.${m}` : `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${d}`;
+}

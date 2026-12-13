@@ -11,7 +11,7 @@ import type { GoalSpec, PieceSession, PieceSummaryData, SessionStat } from '../p
 import { reachedAt, tempoShare } from '../drills/itemStatus';
 import { sessionsOf } from '../measureSession';
 import { activeMinutes } from '../sessionSummary';
-import { capFirst, isNewSession, readiness, unitState, type Bi, type Frame, type FrameGoal, type FrameSession, type FrameToday, type FrameUnit } from './model';
+import { capFirst, dayLabel, isNewSession, readiness, unitState, type Bi, type Frame, type FrameGoal, type FrameSession, type FrameToday, type FrameUnit } from './model';
 
 /** At most this many sessions are drawn (§4.3); the numbers and the footer count all of them. */
 export const DRAWN_SESSIONS = 30;
@@ -333,13 +333,6 @@ export function pieceFrame(x: PieceFrameInput): Frame {
   return { ...base, units, plan: null, goals, today, next, spark: s?.spark ?? null };
 }
 
-/** A local day ("2026-12-19") as a sparse date label: "Dec 19" / "19.12" (digits only, so it reads the same in RTL). */
-export function dayLabel(day: string, lang: 'en' | 'he'): string {
-  const [, m, d] = day.slice(0, 10).split('-').map(Number);
-  if (!m || !d) return day;
-  return lang === 'he' ? `${d}.${m}` : `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${d}`;
-}
-
 /** D1: does opening this piece start a new session (≥ 2 h since its last take, or none yet)? */
 export function pieceNewSession(plan: Pick<PlanState, 'log'>, lastSessionTakeAt: string | null | undefined, now: Date): boolean {
   const a = plan.log[plan.log.length - 1]?.at ?? null;
@@ -348,4 +341,4 @@ export function pieceNewSession(plan: Pick<PlanState, 'log'>, lastSessionTakeAt:
   return isNewSession(last, now);
 }
 
-export { readiness };
+export { dayLabel, readiness };
