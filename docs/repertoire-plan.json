@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-13T19:09:57Z",
- "note": "מוסיף תוויות Henle ליצירות המוצעות",
+ "updated": "2026-12-13T19:12:10Z",
+ "note": "כותב את סעיף 8: 42 הצעות, כולן עם רמה מאומתת של Henle",
  "levels": [
   {
    "level": 0,
@@ -2280,7 +2280,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       }
      ]
@@ -3005,7 +3005,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       }
      ]
@@ -3791,7 +3791,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       }
      ]
     },
@@ -4271,7 +4271,7 @@
       {
        "now": 0,
        "plan": 0,
-       "etude": 0
+       "etude": 1
       }
      ]
     },
@@ -4330,7 +4330,7 @@
       },
       {
        "now": 0,
-       "plan": 0,
+       "plan": 1,
        "etude": 0
       }
      ]
@@ -4561,6 +4561,23 @@
    "uploads": 1
   },
   {
+   "level": 6,
+   "key": "E♭",
+   "step": 5,
+   "piece": "Grieg, Arietta from Lyric Pieces. Op. 12 No. 1 by Edvard Grieg",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1636 level 4: Lyric Pieces Op. 12 No. 1",
+   "id": "p1410",
+   "d": 1292,
+   "bars": 23,
+   "url": "https://musescore.com/score/5595942",
+   "labelUrl": "https://www.henle.de/Complete-Lyric-Pieces/HN-1636",
+   "henle": 4,
+   "uploads": 1
+  },
+  {
    "level": 7,
    "key": "A",
    "step": 3,
@@ -4646,6 +4663,23 @@
    "uploads": 1
   },
   {
+   "level": 7,
+   "key": "E♭",
+   "step": 5,
+   "piece": "Mendelssohn, Songs without Words No.7 Op.30 No.1",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1669 level 5: Song without Words Op. 30 No. 1",
+   "id": "p2620",
+   "d": 1563,
+   "bars": 68,
+   "url": "https://musescore.com/score/5911734",
+   "labelUrl": "https://www.henle.de/Piano-works-Volume-III-Songs-without-Words/HN-1669",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
    "level": 8,
    "key": "B",
    "step": 4,
@@ -4710,6 +4744,23 @@
    "bars": 38,
    "url": "https://musescore.com/score/6273002",
    "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 6,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "b",
+   "step": 5,
+   "piece": "Chopin, Mazurka in B minor Op.33 No.4 Chopin",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 264 level 6: Chopin Mazurka Op. 33 No. 4",
+   "id": "p0482",
+   "d": 1631,
+   "bars": 225,
+   "url": "https://musescore.com/score/4894057",
+   "labelUrl": "https://www.henle.de/Mazurkas/HN-264",
    "henle": 6,
    "uploads": 1
   },
@@ -4965,6 +5016,40 @@
    "bars": 34,
    "url": "https://musescore.com/score/6264429",
    "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 8,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "F",
+   "step": 5,
+   "piece": "Chopin, Frédéric Chopin: Étude in F major Op.25 No.3 The Horseman",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 124 level 7: Chopin Etude Op. 25 No. 3",
+   "id": "p0768",
+   "d": 1843,
+   "bars": 73,
+   "url": "https://musescore.com/score/6071170",
+   "labelUrl": "https://www.henle.de/Etudes/HN-124",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "a",
+   "step": 5,
+   "piece": "Chopin, Etude Op. 25 No. 4",
+   "kind": "etude",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 124 level 8: Chopin Etude Op. 25 No. 4",
+   "id": "p1933",
+   "d": 1464,
+   "bars": 66,
+   "url": "https://musescore.com/score/5678534",
+   "labelUrl": "https://www.henle.de/Etudes/HN-124",
    "henle": 8,
    "uploads": 1
   }

@@ -38,6 +38,60 @@ def keypc(name):
     return base % 12, int(name[0].islower())
 
 
+
+def K(x):
+    """'f#m' -> (6, 1); 'Bb' -> (10, 0); None stays None"""
+    if not x:
+        return None
+    base = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}[x[0].upper()]
+    for c in x[1:]:
+        base += 1 if c == '#' else -1 if c == 'b' else 0
+    return base % 12, int(x.endswith('m'))
+
+
+# Henle HN 264 (Mazurkas, read 2026-12-13): (op, no) -> (level, key)
+MAZ = {(6, 1): (5, 'f#m'), (6, 2): (5, 'c#m'), (6, 3): (5, 'E'), (6, 4): (5, 'ebm'), (7, 1): (5, 'Bb'), (7, 2): (5, 'am'), (7, 3): (5, 'fm'), (7, 4): (5, 'Ab'), (7, 5): (4, None),
+       (17, 1): (5, 'Bb'), (17, 2): (5, 'em'), (17, 3): (5, 'Ab'), (17, 4): (5, None), (24, 1): (5, 'gm'), (24, 2): (4, 'C'), (24, 3): (5, 'Ab'), (24, 4): (6, None),
+       (30, 1): (5, 'cm'), (30, 2): (5, None), (30, 3): (6, 'Db'), (30, 4): (6, 'c#m'), (33, 1): (5, 'g#m'), (33, 2): (5, None), (33, 3): (4, 'C'), (33, 4): (6, 'bm'),
+       (41, 1): (5, 'em'), (41, 2): (6, 'B'), (41, 3): (6, 'Ab'), (41, 4): (6, 'c#m'), (50, 1): (6, 'G'), (50, 2): (6, 'Ab'), (50, 3): (6, 'c#m'), (56, 1): (7, 'B'), (56, 2): (6, 'C'),
+       (56, 3): (6, 'cm'), (59, 1): (6, 'am'), (59, 2): (6, 'Ab'), (59, 3): (7, 'f#m'), (63, 1): (6, 'B'), (63, 2): (5, 'fm'), (63, 3): (6, 'c#m'), (67, 1): (6, 'G'), (67, 2): (5, 'gm'),
+       (67, 3): (5, 'C'), (67, 4): (5, 'am'), (68, 1): (5, 'C'), (68, 2): (4, 'am'), (68, 3): (4, 'F'), (68, 4): (5, 'fm')}
+# Henle HN 124 (Etudes op. 10, op. 25)
+ETU = {(10, 1): (9, 'C'), (10, 2): (8, 'am'), (10, 3): (7, 'E'), (10, 4): (8, 'c#m'), (10, 5): (7, 'Gb'), (10, 6): (7, 'ebm'), (10, 7): (7, 'C'), (10, 8): (8, 'F'), (10, 9): (6, 'fm'),
+       (10, 10): (7, 'Ab'), (10, 11): (7, 'Eb'), (10, 12): (8, 'cm'), (25, 1): (6, 'Ab'), (25, 2): (7, 'fm'), (25, 3): (7, 'F'), (25, 4): (8, 'am'), (25, 5): (8, 'em'), (25, 6): (9, 'g#m'),
+       (25, 7): (7, 'c#m'), (25, 8): (8, 'Db'), (25, 9): (7, 'Gb'), (25, 10): (9, 'bm'), (25, 11): (9, 'am'), (25, 12): (8, 'cm')}
+# Henle HN 348 (Selected Piano Works): waltzes, nocturnes, polonaises, Fantaisie-Impromptu
+SEL = {(34, 2): (5, 'am'), (64, 1): (6, 'Db'), (64, 2): (6, 'c#m'), (69, 1): (5, 'Ab'), (15, 3): (5, 'gm'), (27, 1): (6, 'c#m'), (32, 1): (5, 'B'), (37, 1): (5, 'gm'),
+       (26, 1): (6, 'c#m'), (40, 1): (5, 'A'), (40, 2): (6, 'cm'), (66, 0): (7, 'c#m')}
+# Henle HN 1636 (Grieg, Complete Lyric Pieces): (op, no) -> level
+GRI = {12: [4, 3, 3, 4, 3, 4, 3, 2], 38: [4, 4, 4, 5, 5, 4, 4, 5], 43: [6, 4, 4, 5, 5, 6], 47: [6, 6, 4, 5, 5, 5, 5], 54: [5, 5, 6, 6, 6, 3], 57: [6, 5, 4, 5, 6, 6],
+       62: [6, 5, 5, 7, 5, 7], 65: [6, 4, 5, 5, 4, 6], 68: [3, 4, 5, 5, 5, 6], 71: [6, 6, 6, 6, 7, 5, 4]}
+# Henle HN 1669 (Mendelssohn, Songs without Words): op -> [(level, key)] by number
+SWW = {19: [(5, 'E'), (5, 'am'), (6, 'A'), (4, 'A'), (7, 'f#m'), (4, 'gm')], 30: [(5, 'Eb'), (7, 'bbm'), (4, 'E'), (7, 'bm'), (6, 'D'), (5, 'f#m')],
+       38: [(5, 'Eb'), (6, 'cm'), (6, 'E'), (5, 'A'), (6, 'am'), (5, 'Ab')], 53: [(5, 'Ab'), (6, 'Eb'), (6, 'gm'), (5, 'F'), (6, 'am'), (7, 'A')],
+       62: [(5, 'G'), (7, 'Bb'), (5, 'em'), (5, 'G'), (5, 'am'), (5, 'A')], 67: [(5, 'Eb'), (6, 'f#m'), (5, 'Bb'), (7, 'C'), (5, 'bm'), (6, 'E')]}
+OPX = re.compile(r'Op(?:us|\.)?\s*(\d+)(?:\s*[,./]?\s*(?:No\.?|n[º°o]\.?)?\s*(\d+))?', re.I)
+
+
+def generic_work(composer, t):
+    m = OPX.search(t)
+    if not m:
+        return None
+    op, no = int(m.group(1)), int(m.group(2) or 0)
+    if composer == 'Chopin':
+        for tab, hn, slug, what, kind in ((MAZ, 264, 'Mazurkas', 'Mazurka', 'piece'), (ETU, 124, 'Etudes', 'Etude', 'etude'), (SEL, 348, 'Selected-Piano-Works', 'Piece', 'piece')):
+            if (op, no) in tab:
+                h, k = tab[(op, no)]
+                return (('chopin', op, no), h, K(k), f'Henle HN {hn} level {h}: Chopin {what} Op. {op}' + (f' No. {no}' if no else ''), U(slug, hn), kind)
+    if composer == 'Grieg' and op in GRI and 1 <= no <= len(GRI[op]):
+        h = GRI[op][no - 1]
+        return (('grieg', op, no), h, None, f'Henle HN 1636 level {h}: Lyric Pieces Op. {op} No. {no}', U('Complete-Lyric-Pieces', 1636), 'piece')
+    if composer == 'Mendelssohn' and op in SWW and 1 <= no <= 6:
+        h, k = SWW[op][no - 1]
+        return (('mendelssohn', op, no), h, K(k), f'Henle HN 1669 level {h}: Song without Words Op. {op} No. {no}', U('Piano-works-Volume-III-Songs-without-Words', 1669), 'piece')
+    return None
+
+
 def work_of(composer, t):
     """-> (work key, henle level, key (pc, minor), ref, url) or None"""
     t = re.sub(r'\s+', ' ', t)
@@ -80,6 +134,13 @@ def work_of(composer, t):
     return None
 
 
+def any_work(composer, t):
+    w = work_of(composer, t)
+    if w:
+        return w + ('piece',)
+    return generic_work(composer, t)
+
+
 def have_keys(ex):
     h = set()
     for x in ex:
@@ -93,6 +154,9 @@ def have_keys(ex):
         m = re.match(r'chopin-28-(\d+)$', i)
         if m:
             h.add(('chopin28', int(m.group(1))))
+        m2 = re.search(r'Op\. (\d+)(?: No\. (\d+))?', x['cat'] or '')
+        if m2:
+            h.add((x['ck'].lower(), int(m2.group(1)), int(m2.group(2) or 0)))
         m = re.match(r'schumann-68-(\d+)$', i)
         if m:
             h.add(('schumann68', int(m.group(1))))
@@ -108,10 +172,10 @@ if __name__ == '__main__':
     best = {}
     skipped = defaultdict(int)
     for q in pool:
-        w = work_of(q['composer'], q['title'])
+        w = any_work(q['composer'], q['title'])
         if not w:
             continue
-        wk, h, key, ref, url = w
+        wk, h, key, ref, url, kind = w
         if wk in have:
             skipped['already in the library'] += 1
             continue
@@ -123,7 +187,7 @@ if __name__ == '__main__':
             continue
         mm = re.search(r'(\d+)\.json', r['metadata'])
         rec = dict(id=q['id'], work=list(wk), henle=h, level=HENLE_TO_LEVEL[h], ref=ref, labelUrl=url, key=list(key) if key else None, title=q['title'],
-                   composer=q['composer'], ratings=q['ratings'], bars=q['bars'], licence=r['license'], url='https://musescore.com/score/' + mm.group(1))
+                   kind=kind, composer=q['composer'], ratings=q['ratings'], bars=q['bars'], licence=r['license'], url='https://musescore.com/score/' + mm.group(1))
         best.setdefault(tuple(wk), []).append(rec)
     works = {}
     for wk, recs in best.items():

@@ -40,24 +40,25 @@ for L in range(9):
     for k in g.keys_of(L):
         cells[(L, k)] = {s for s in range(1, 6) if t[k]['p'][s]}
 props, used = [], set()
-for need in (3, 2, 1):
-    for (L, k), st in sorted(cells.items()):
-        while len(st) < 3 and 3 - len(st) >= need:
-            done = False
-            for s in (3, 2, 4, 1, 5):
-                if s in st:
-                    continue
-                c = [r for r in cands if r['id'] not in used and r['level'] == L and r['ckey'] == k and r['step'] == s]
-                if c:
-                    r = max(c, key=lambda r: (r['ratings'], -r['cbars']))
-                    used.add(r['id'])
-                    st.add(s)
-                    props.append(dict(level=L, key=k, step=s, piece=f"{r['composer']}, {r['title']}", kind='piece', source='PDMX (MuseScore.com)', licence='CC0' if r['licence'] == 'cc-zero' else 'PD',
-                                      evidence=r['ref'], id=r['id'], d=r['d'], bars=r['cbars'], url=r['url'], labelUrl=r['labelUrl'], henle=r['henle'], uploads=r['uploads']))
-                    done = True
+for etude in (False, True):  # pieces first; an etude only where no piece is left for the slot (owner rule)
+    for need in (3, 2, 1):
+        for (L, k), st in sorted(cells.items()):
+            while len(st) < 3 and 3 - len(st) >= need:
+                done = False
+                for s in (3, 2, 4, 1, 5):
+                    if s in st:
+                        continue
+                    c = [r for r in cands if r['id'] not in used and r['level'] == L and r['ckey'] == k and r['step'] == s and (r['kind'] == 'etude') == etude]
+                    if c:
+                        r = max(c, key=lambda r: (r['ratings'], -r['cbars']))
+                        used.add(r['id'])
+                        st.add(s)
+                        props.append(dict(level=L, key=k, step=s, piece=f"{r['composer']}, {r['title']}", kind=r['kind'], source='PDMX (MuseScore.com)', licence='CC0' if r['licence'] == 'cc-zero' else 'PD',
+                                          evidence=r['ref'], id=r['id'], d=r['d'], bars=r['cbars'], url=r['url'], labelUrl=r['labelUrl'], henle=r['henle'], uploads=r['uploads']))
+                        done = True
+                        break
+                if not done:
                     break
-            if not done:
-                break
 unfilled = [(L, k, sorted(st)) for (L, k), st in sorted(cells.items()) if len(st) < 3]
 print(len(props), 'proposals;', len(unfilled), 'slots still under 3 steps')
 json.dump(props, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
