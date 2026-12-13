@@ -2229,6 +2229,8 @@ button.chip.on {
 .pd-more > .k-block { align-self: stretch; }
 .pd-kept { margin: 0; text-align: center; }
 .pd-summary { font-size: 0.8125rem; }
+/* the why line may take two lines (never cut mid-word at 390 px) */
+:root:root .pd-next .lb-row .k-row-tx small .rs-fills { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* owner 2026-12-04: the rest prompt — a small question that holds the session; the end-of-session debrief */
 .pc-rest-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(20, 12, 40, 0.32); }
 .pc-rest { min-width: 240px; max-width: 320px; padding: 16px 18px; border-radius: 14px; background: var(--card, #fff); color: var(--ink, #1e1033); box-shadow: 0 10px 30px rgba(20, 12, 40, 0.25); }

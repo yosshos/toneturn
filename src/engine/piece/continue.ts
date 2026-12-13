@@ -2,7 +2,7 @@
 // recently practised first, each with how far it came — bars practised clean, the share of the piece, the stage.
 // Shown first on the classical library and on My pieces. Pure.
 
-import { barMastery, planProgress, writtenMap, type PlanState } from './coach';
+import { barMastery, fullRunsOf, LEARN_RUNS, planProgress, writtenMap, type PlanState } from './coach';
 import { stageOf, type FlowState, type StageId } from './stages';
 import type { Piece } from './score';
 
@@ -30,11 +30,12 @@ export interface ContinueSource {
   libId?: string;
 }
 
-/** Started = a take was played or a stage was begun; learned pieces live in the review, not here. */
+/** Started = a take was played or a stage was begun; learned pieces live in the review, not here (a stored plan with its
+ *  one clean whole run at the target is learned too, before it is opened again: owner 2026-12-13, coach.ts LEARN_RUNS). */
 export function continuePieces(ps: readonly ContinueSource[], titleOf: (sp: ContinueSource) => string = (sp) => sp.piece.title): ContinueRow[] {
   const lastAt = (sp: ContinueSource) => sp.plan.log[sp.plan.log.length - 1]?.at ?? sp.addedAt;
   return ps
-    .filter((sp) => !sp.plan.done && (sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0))
+    .filter((sp) => !sp.plan.done && fullRunsOf(sp.plan).length < LEARN_RUNS && (sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0))
     .sort((a, b) => lastAt(b).localeCompare(lastAt(a)))
     .map((sp) => {
       const n = sp.piece.bars.length;
