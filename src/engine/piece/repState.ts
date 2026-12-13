@@ -7,8 +7,10 @@
 //   • `isColdAt(log, i)`: §2.5 (b) cold = the first take of the piece that local day, ≥ 8 h after its last take.
 //   • `runOk(e, level)`: §2.5.1 clean for a learned run, by the piece's level (notes right ≥ 95 / 96 / 97 %, no bar under
 //     85 / 90 % from Level 4 when the bar counts are known, 0 stops; wait mode is never in the log).
-//   • `learnedU(runs)`: §2.5 the credited u: 2 runs on 2 local days, one of them cold, u = the lower tempo; or one cold
-//     run at ≥ 1.2 · u (D11's 120 % margin, both days for the lower tier only).
+//   • `learnedU(runs)`: §2.5 the credited u: ONE clean continuous run of the span at u (owner 2026-12-13, the
+//     one-performance rule, as music exams pass a piece on one performance; it replaced "2 runs on 2 local days, one of
+//     them cold" and D11's 120 % one-cold-run margin). A run is one take covering the span: sections played as separate
+//     takes never make the whole piece's run.
 //   • `repStateOf(plan, ctx)`: the state (learning / learned / kept / refresh), u, the credited tier and its
 //     high-water, the learned sections and λ (§2.5 partial), the last clean cold run.
 //   • `creditedTier(u, ctx)`: §2.4 L_cred(u) and the tier (clamp(round(·), 0, 8)); null below the lowest floor.
@@ -51,7 +53,7 @@ export { COLD_GAP_H };
 export const RUN_ACC = [0.95, 0.96, 0.97] as const;
 /** §2.5.1 the weakest bar's accuracy from Level 4 / Level 6 (when the bar counts are known). */
 export const RUN_BAR_ACC = [0, 0.85, 0.9] as const;
-/** §2.5 D11: a cold run clean at ≥ this × u counts as both days for the tier of u. */
+/** §2.5 D11 (retired 2026-12-13 with the one-performance rule: one clean run counts at its own u; no reader left). */
 export const COLD_MARGIN = 1.2;
 /** §2.7 refresh: no clean cold run for this many days (or the maintenance gap, whichever is longer). */
 export const REFRESH_DAYS = 56;
@@ -123,22 +125,11 @@ export interface Run {
   cold: boolean;
 }
 
-/** §2.5: the credited u and when it was earned (the later of the two runs), or null. Pure over the qualifying runs. */
+/** §2.5 (owner 2026-12-13, the one-performance rule): the credited u — the best single qualifying run — and when it was
+ *  first played at that u, or null. Pure over the qualifying runs (each one take covering the span: repStateOf). */
 export function learnedU(runs: readonly Run[]): { u: number; at: string } | null {
   let best: { u: number; at: string } | null = null;
-  const consider = (u: number, at: string) => {
-    if (!best || u > best.u + 1e-9 || (Math.abs(u - best.u) <= 1e-9 && at < best.at)) best = { u, at };
-  };
-  for (let i = 0; i < runs.length; i++) {
-    const a = runs[i];
-    // D11: one cold run at ≥ 1.2 u counts as both days for u (never for the tier it was played at)
-    if (a.cold) consider(a.u / COLD_MARGIN, a.at);
-    for (let j = i + 1; j < runs.length; j++) {
-      const b = runs[j];
-      if (a.day === b.day || !(a.cold || b.cold)) continue;
-      consider(Math.min(a.u, b.u), a.at > b.at ? a.at : b.at);
-    }
-  }
+  for (const a of runs) if (!best || a.u > best.u + 1e-9 || (Math.abs(a.u - best.u) <= 1e-9 && a.at < best.at)) best = { u: a.u, at: a.at };
   return best;
 }
 

@@ -11,7 +11,10 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
-import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { whatNextPieces } from '../engine/piece/whatNext';
+import { PieceDone, type PieceDoneNext } from './PieceDone';
+import { styleWeight } from '../engine/styleFocus';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
 import { OwnTempo, ownAnchor, useOwnSteps } from './OwnTempo';
 import type { BpsGate } from '../engine/piece/bps';
@@ -67,13 +70,12 @@ import { timingOf } from '../engine/piece/teacherMarks';
 import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
 import { Button, Card, Chip } from './kit';
-import { GameCeleArt } from './GameCele';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
 import { flowFor, flowTask, heardOnMeet, heardPassage, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
 import { ComposerPortrait } from './ComposerPortrait';
-import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
+import { excerptOf, fullPieceOf, libraryFor, libraryIdOf, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import { TECHNIQUE_NAME, type LibraryItem } from '../engine/library/schema';
 import { linkLines, type DrillReach } from '../engine/piece/drillLink';
@@ -313,17 +315,20 @@ export function coachBars(evs: CoachEvent[], plan: PlanState): { from: number; t
 export function fullRunLine(e: { tempo: number; target: number; again?: boolean }, lang: 'en' | 'he'): string {
   const he = lang === 'he';
   const over = e.tempo > e.target;
-  if (e.again) return he ? `שוב כל היצירה נקייה, ב־${tempoMark(e.tempo, 'he')}. הריצה הבאה שנספרת: באימון אחר.` : `The whole piece clean again, at ♩${e.tempo}. The next one that counts: in another session.`;
+  // owner 2026-12-13, the one-performance rule: this run learns the piece (no "one more in another session")
   const at = he ? (over ? `ב־${tempoMark(e.tempo, 'he')}, מעל היעד ${tempoMark(e.target, 'he')}` : `ביעד, ${tempoMark(e.target, 'he')}`) : over ? `at ♩${e.tempo}, above the ♩${e.target} target` : `at the ♩${e.target} target`;
-  return he ? `כל היצירה נקייה ${at}. עוד ריצה נקייה אחת באימון אחר, והיא נלמדת.` : `The whole piece clean ${at}. One more clean run in another session and it is learned.`;
+  return he ? `כל היצירה נקייה ${at}. היצירה נלמדה.` : `The whole piece clean ${at}. The piece is learned.`;
 }
-/** The one-time celebration of a piece's first clean full run at the target, and of the piece learned (owner 2026-12-13). */
-export function pieceCele(evs: CoachEvent[], lang: 'en' | 'he'): { k: 'first' | 'learned'; title: string; line: string } | null {
+/** The one-time celebration of the piece learned (owner 2026-12-13, the one-performance rule: the run that learns it is
+ *  the piece's first clean whole run at or above the target): the tempo it played and the target, or null. */
+export function pieceCele(evs: CoachEvent[], lang: 'en' | 'he'): { k: 'learned'; title: string; line: string; tempo: number; target: number } | null {
   const he = lang === 'he';
-  if (evs.some((e) => e.k === 'pieceDone')) return { k: 'learned', title: he ? 'היצירה נלמדה' : 'Piece learned', line: he ? 'שתי ריצות נקיות בטמפו, בשני אימונים. מעכשיו: ריצות חזרה מדי פעם.' : 'Two clean runs at tempo, in two sessions. From here: a review run now and then.' };
-  const f = evs.find((e): e is Extract<CoachEvent, { k: 'fullRun' }> => e.k === 'fullRun' && e.first);
-  if (!f) return null;
-  return { k: 'first', title: he ? `כל היצירה, נקייה, ב־${tempoMark(f.tempo, 'he')}` : `The whole piece, clean, at ♩${f.tempo}`, line: fullRunLine(f, lang) };
+  const d = evs.find((e): e is Extract<CoachEvent, { k: 'pieceDone' }> => e.k === 'pieceDone');
+  if (!d) return null;
+  const f = evs.find((e): e is Extract<CoachEvent, { k: 'fullRun' }> => e.k === 'fullRun');
+  const tempo = d.tempo ?? f?.tempo ?? 0;
+  const target = d.target ?? f?.target ?? tempo;
+  return { k: 'learned', title: he ? 'היצירה נלמדה' : 'Piece learned', line: fullRunLine({ tempo, target }, lang), tempo, target };
 }
 /** The coach's words for what just happened (one line, the most important event). */
 export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: PlanState, wrong = 0): string | null {
@@ -338,7 +343,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'reviewRun':
         if (!e.clean) return he ? 'הניגון נשבר — מחר עוד ניגון חזרה, והתיבות החלשות קודם.' : 'The run broke down — another review run tomorrow, weak bars first.';
         return he ? `ניגון חזרה נקי. החזרה הבאה בעוד ${e.days} ימים.` : `A clean review run. Next review in ${e.days} days.`;
-      case 'pieceDone': return he ? 'היצירה נלמדה! שני ניגונים נקיים בטמפו, בשני ימים שונים.' : 'Piece learned: two clean full runs at tempo, on two different days.';
+      case 'pieceDone': return e.tempo ? fullRunLine({ tempo: e.tempo, target: e.target ?? e.tempo }, lang) : he ? 'היצירה נלמדה: ריצה נקייה אחת של כל היצירה בטמפו.' : 'Piece learned: one clean run of the whole piece at tempo.';
       case 'fullRun': return fullRunLine(e, lang);
       case 'newChunk': return he ? `מוסיפים קטע חדש: ${range(e.chunk)}.` : `Adding the next part: ${range(e.chunk)}.`;
       case 'slower': return he ? `קצת יותר לאט: ${tempoMark(e.tempo, 'he', ' = ')}.` : `A little slower: ♩ = ${e.tempo}.`; // one short line (S-102)
@@ -548,7 +553,8 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     setOpen(id);
   };
   const cur = pieces?.find((p) => p.id === open);
-  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && (open === openId || fresh) ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} />;
+  // (keyed by the piece: the what-next panel opens another piece straight from this one, with its own fresh state)
+  if (cur) return <PiecePractice key={cur.id} settings={settings} sp={cur} onSave={update} onBack={() => (openId && (open === openId || fresh) ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} onOpenLib={(libId) => void openShelfPiece(libId, null, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined))} />;
 
   if (setup)
     return (
@@ -844,7 +850,7 @@ function StageStrip({ now, lang, inst, named = true }: { now: StageId; lang: 'en
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun, onRates, onDrill, linkReach }: { settings: Settings; linkReach?: DrillReach; onDrill?: (levelId: string, key: number, minor: boolean) => void; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun, onRates, onDrill, linkReach, onOpenLib }: { settings: Settings; linkReach?: DrillReach; /** Owner 2026-12-13: open a library piece (the what-next panel's picks), this session closed first. */ onOpenLib?: (libId: string) => void; onDrill?: (levelId: string, key: number, minor: boolean) => void; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -861,6 +867,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // 2026-12-08: the Balanced Piece Spiral schedules the plan (adopted as it is), at the learner's pace for pieces on this
   // instrument (learnerRate: a rate shown on earlier pieces speeds this one; never a standard)
   const rateArea = `piece:${inst.id}`;
+  /** Owner 2026-12-13: a plan stored with a clean whole run at the target, learned now by the one-performance rule — its
+   *  celebration (set by the plan's initializer, read by `doneNow`'s). */
+  const promoted = useRef<{ tempo: number; target: number } | null>(null);
   const [plan, setPlan] = useState<PlanState>(() => {
     const now = new Date();
     const day = localDay(now);
@@ -868,16 +877,24 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     // `now`: a second session the same day (≥ 2 h after the last take) is a new session (owner 2026-12-09)
     // a library piece stored on the converter's ♩60 (no marking): its derived target, on read (owner 2026-12-09, "In May")
     const plan0 = lib && isDefaultTempo(lib, sp.piece) && sp.plan.target === LILYPOND_DEFAULT_QPM ? retarget(sp.plan, libraryTarget(lib, sp.piece)) : sp.plan;
-    return seedRepeatTempo(withPace(startDay(adoptBalanced(plan0, sp.piece, `piece:${pieceSyncKey(sp)}`), day, { pace, now }), pace), sp.piece);
+    const pr = promoteLearned(adoptBalanced(plan0, sp.piece, `piece:${pieceSyncKey(sp)}`));
+    const d = pr.events.find((e): e is Extract<CoachEvent, { k: 'pieceDone' }> => e.k === 'pieceDone');
+    if (d) promoted.current = { tempo: d.tempo ?? pr.state.target, target: d.target ?? pr.state.target };
+    return seedRepeatTempo(withPace(startDay(pr.state, day, { pace, now }), pace), sp.piece);
   });
+  /** Owner 2026-12-13: the piece was learned in this visit (the run's tempo and the target): the one-time celebration and
+   *  the what-next panel, until the learner leaves or opens the summary. */
+  const [doneNow, setDoneNow] = useState<{ tempo: number; target: number } | null>(() => promoted.current);
+  // a promoted plan is stored learned at once (the rule changed, the evidence did not)
+  useEffect(() => {
+    if (promoted.current) onSave({ ...sp, plan });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the pace moved today (the asymmetric step) is kept in the synced book once
   useEffect(() => {
     onRates?.((b) => paceOf(b, rateArea, localDay(new Date())).book);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [flow, setFlow] = useState<FlowState>(() => flowFor(pFull, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
-  /** Owner 2026-12-13: the one-time celebration (the piece's first clean full run at the target; the piece learned). */
-  const [cele, setCele] = useState<ReturnType<typeof pieceCele>>(null);
   /** What the last take did against the score (one line; null on a clean take). */
   const [issue, setIssue] = useState<string | null>(null);
   const [last, setLast] = useState<TakeMetrics | null>(null);
@@ -983,6 +1000,31 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const pieces = [...all.filter((x) => pieceKeyOf(x) !== pieceKeyOf(sp)), { ...sp, plan }];
     return softLine(ladderOf(course, pieces), pieceKeyOf(sp), sp.libId, lang);
   }, [sp.id, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  // owner 2026-12-13: the what-next panel's 2–3 library pieces (engine/piece/whatNext.ts over the Repertoire ladder's shelf
+  // — the existing selection — and the style focus); never a learned piece, this piece or its excerpt / full twin
+  const nextPicks = useMemo((): PieceDoneNext[] => {
+    if (!doneNow) return [];
+    const course = courseOfInstrument(sp.instrument ?? lib?.instrument);
+    const libInst = lib?.instrument ?? (inst.id === 'guitar' ? 'guitar' : inst.id === 'piano' ? 'piano' : null);
+    if (!libInst) return [];
+    const all = progressStores().pieces ?? [];
+    const pieces = [...all.filter((x) => pieceKeyOf(x) !== pieceKeyOf(sp)), { ...sp, plan }];
+    const ladder = course ? ladderOf(course, pieces) : null;
+    const learned = new Set<string>();
+    for (const x of pieces) if (x.libId && x.plan.done) learned.add(x.libId);
+    for (const x of ladder?.pieces ?? []) if (x.libId && x.state.state !== 'learning') learned.add(x.libId);
+    if (sp.libId) for (const t of [excerptOf(sp.libId), fullPieceOf(sp.libId)]) if (t) learned.add(t);
+    const shelf = (ladder?.shelf?.picks ?? []).flatMap((x) => {
+      const id = libraryIdOf(x.exId.replace(/^rep:/, ''));
+      return id ? [{ id, fills: x.fills }] : [];
+    });
+    const own = lib ? null : repStateOf(plan, repCtxOf({ ...sp, plan })).tierHW;
+    const picks = whatNextPieces({ just: lib ?? null, level: Math.max(ladder?.level ?? -1, own ?? -1) >= 0 ? Math.max(ladder?.level ?? -1, own ?? -1) : null, library: libraryFor(libInst), learned, shelf, weight: course ? (st) => styleWeight(settings, course, st) : undefined });
+    return picks.flatMap((n) => {
+      const it = libraryItem(n.id);
+      return it ? [{ id: n.id, title: it.title, composer: it.composer, composerKey: it.composerKey, level: n.level, why: n.why }] : [];
+    });
+  }, [doneNow]); // eslint-disable-line react-hooks/exhaustive-deps
   const hasMidi = midi.devices.length > 0;
   const src = inst.srcOf(hasMidi, guitarInputPref());
   /** The untimed stages wait for each note (a MIDI keyboard); otherwise a slow take with the click. */
@@ -1150,7 +1192,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (!isStale) {
       if (pl.done) {
         const m = maintOf(pl);
-        next = m ? (he ? `החזרה הבאה: ${m.due}` : `Next review: ${m.due}`) : null;
+        next = m && !m.off ? (he ? `החזרה הבאה: ${m.due}` : `Next review: ${m.due}`) : null;
       } else next = nextTimeLine(seedRepeatTempo(startDay(pl, localDay(new Date(Date.now() + 86400000))), p), fl, p, lang);
       // §9.4: while a run is being built, at most once a week per piece
       if (wantsNudge(st, pl.done, extra.current.nudgedOn, today)) {
@@ -1234,6 +1276,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     save(pl, fl);
     apply(pl, fl, true);
     void say([briefOf(flowTask(pl, fl, p), p, lang, inst)]);
+  };
+  /** Owner 2026-12-13: "Keep it in my repertoire" — the learned piece joins the light maintenance list (coach.ts keepPiece). */
+  const keep = () => {
+    const base = pending.current?.pl ?? plan;
+    const kp = keepPiece(base, localDay(new Date()));
+    if (kp === base) return;
+    if (pending.current) pending.current = { ...pending.current, pl: kp };
+    setPlan(kp);
+    save(kp, pending.current?.fl ?? flow);
   };
   /** 2026-12-08 (balanced): "after one run" — a run around the coming bars first, then them (one small choice). */
   const defer = () => {
@@ -1531,7 +1582,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
     const fl0 = flowLine(flowEvs, lang, inst, w.wrong, p);
     const c = pieceCele(coachEvs, lang);
-    if (c) setCele(c);
+    if (c) setDoneNow({ tempo: c.tempo, target: c.target });
     if (round && roundGo) {
       // §4.2 the round's take: logged as a performance run; the result in one line (no zero, no loss)
       const L = out.plan.log;
@@ -1752,8 +1803,28 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       {flow.memory.earned ? (he ? 'שוב מהזיכרון' : 'From memory again') : he ? 'לנסות מהזיכרון' : 'Try from memory'}
     </Button>
   );
+  // owner 2026-12-13 (the one-performance rule): the piece just learned — the celebration and what comes next
+  const donePanel = doneNow && (
+    <PieceDone
+      lang={lang}
+      title={lib ? lib.title[lang] : p.title}
+      composer={lib ? lib.composer[lang] : p.composer}
+      tempo={doneNow.tempo}
+      target={doneNow.target}
+      next={nextPicks}
+      kept={keptInRepertoire(pending.current?.pl ?? plan)}
+      onOpen={(libId) => {
+        closeOut();
+        if (onOpenLib) onOpenLib(libId);
+        else onBack();
+      }}
+      onKeep={keep}
+      onContinue={leave}
+      onSummary={hasTakes() ? () => (setDoneNow(null), summary ? undefined : endSession()) : undefined}
+    />
+  );
   return (
-    <main className={`panel-screen pieces pc-practice${task && drill && !summary ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-take-running={running ? '1' : undefined} data-rep-round-take={round && roundGo ? round.tier : undefined}>
+    <main className={`panel-screen pieces pc-practice${task && drill && !summary && !doneNow ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-take-running={running ? '1' : undefined} data-rep-round-take={round && roundGo ? round.tier : undefined}>
       {head}
       {/* §2.7 the repertoire line beside the stage strip (no extra height on an exercise screen) */}
       <div className="pc-striprow">
@@ -1766,13 +1837,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       {/* 2026-12-09 (owner review: a cell per bar read as a barcode on a 55-bar piece; then dots over a strip with an
           underline and a pink mark still read as one): ONE thin proportional strip — the share of playable bars in a
           light tone and the passage of this take in the accent, inside the bar; nothing above or under it */}
-      {!summary && (
+      {!summary && !doneNow && (
         <div className="pc-prog" dir="ltr" role="img" data-piece-prog={Math.round(playable * 100)} aria-label={`${Math.round(playable * 100)}% ${tx.progress}`}>
           <i className="pc-prog-fill" style={{ width: `${(playable * 100).toFixed(1)}%` }} />
           {task && !(task.from === 0 && task.to >= p.bars.length - 1) && <i className="pc-prog-now" style={{ left: `${((task.from / Math.max(1, p.bars.length)) * 100).toFixed(1)}%`, width: `${(((task.to - task.from + 1) / Math.max(1, p.bars.length)) * 100).toFixed(1)}%` }} />}
         </div>
       )}
-      {!summary && !running && stageNow && stageNow.tempo !== null && (
+      {!summary && !doneNow && !running && stageNow && stageNow.tempo !== null && (
         <p className="pc-stage-last field-hint" dir="auto" data-piece-last-stage={stageNow.stage}>
           {he ? 'שלב אחרון: כל היצירה בטמפו, ' : 'Last stage: the whole piece to tempo, '}
           <bdi dir="ltr">{`♩${stageNow.tempo}`}</bdi>
@@ -1781,7 +1852,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           {remainingText(stageNow.remaining, lang) && <> · {remainingText(stageNow.remaining, lang)}</>}
         </p>
       )}
-      {summary ? (
+      {donePanel ? (
+        donePanel
+      ) : summary ? (
         // SPEC-SESSION-SUMMARY: the one summary, at the end of the session (or the last session, once, on opening)
         <PieceSummary
           whole={!summary.stale && stageNow && stageNow.tempo !== null ? { from: stageAtStart.current?.tempo ?? null, to: stageNow.tempo, target: stageNow.target } : null}
@@ -1806,10 +1879,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
               {he ? 'סימון זיכרון' : 'Memory mark'}: <span dir="ltr">{flow.memory.earned}</span>
             </p>
           )}
-          {maintOf(plan) && (
+          {keptInRepertoire(plan) ? (
             <p className="field-hint" data-next-review={maintOf(plan)!.due}>
               {tx.nextReview}: <span dir="ltr">{maintOf(plan)!.due}</span>
             </p>
+          ) : (
+            plan.done && (
+              // owner 2026-12-13: a learned piece left out of the repertoire can join its light maintenance list later
+              <Button size="sm" variant="ghost" onClick={keep} data-piece-keep="1">
+                {he ? 'לשמור ברפרטואר שלי' : 'Keep it in my repertoire'}
+              </Button>
+            )
           )}
           {memoryBtn}
         </section>
@@ -1920,22 +2000,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
           )}
           {/* the result line, and "Next" beside it while the result waits on screen (2026-12-09: under Play it fell
               below a 320 px screen) */}
-          {cele && (
-            <div className="pc-cele" role="status" data-piece-cele={cele.k}>
-              <GameCeleArt good best />
-              <div className="pc-cele-text">
-                <h3 className="pc-cele-title" dir="auto">
-                  <bdi>{cele.title}</bdi>
-                </h3>
-                <p className="field-hint" dir="auto">
-                  {cele.line}
-                </p>
-              </div>
-              <Button size="sm" variant="ghost" onClick={() => setCele(null)} data-piece-cele-ok="1">
-                {he ? 'המשך' : 'Continue'}
-              </Button>
-            </div>
-          )}
           {(line || (waiting && rest === 'closed' && !paused)) && (
             <div className="pc-coach-row">
               {line && (

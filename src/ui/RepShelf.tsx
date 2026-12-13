@@ -405,7 +405,7 @@ export function repPageLines(sp: RepPieceLike, lang: Lang, now = Date.now()): { 
     const secs = st.sections.length && st.sectionCount > 1 ? (he ? `${st.sections.length} מתוך ${st.sectionCount} חלקים` : `${st.sections.length} of ${st.sectionCount} sections`) : null;
     const tempo = st.bestU > 0 ? (he ? `${bpm(st.bestU)} מתוך ${target}` : `${bpm(st.bestU)} of ${target}`) : null;
     const state = [he ? 'בלמידה' : 'Learning', secs ?? tempo].filter(Boolean).join(' · ');
-    return { state, short: st.bestU > 0 ? bpm(st.bestU) : he ? 'בלמידה' : 'Learning', kind: 'learning', need: he ? 'נלמדה = 2 נגינות נקיות של כל היצירה ב־2 סשנים, אחת קרה' : 'Learned = 2 clean full runs in 2 sessions, one cold' };
+    return { state, short: st.bestU > 0 ? bpm(st.bestU) : he ? 'בלמידה' : 'Learning', kind: 'learning', need: he ? `נלמדה = ריצה נקייה אחת של כל היצירה ב־${iso(`♩${target}`)}` : `Learned = one clean run of the whole piece at ♩${target}` }; // owner 2026-12-13: the one-performance rule
   }
   const u = st.u ?? (st.sections.length ? Math.min(...st.sections.map((x) => x.u)) : 1);
   const c = creditedTier(u, ctx);
