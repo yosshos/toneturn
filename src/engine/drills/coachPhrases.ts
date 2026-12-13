@@ -334,6 +334,7 @@ export const LADDER_LINES = {
   backToClean: (goal: number) => T(`Back to ♩ ${goal}, your clean tempo — then climb again`, `חוזרים ל-${tempoMark(goal, 'he', ' ')}, הטמפו הנקי — ומטפסים שוב`),
   twoMisses: (goal: number) => T(`Two misses — down to ♩ ${goal}, then climb again`, `שתי החמצות — יורדים ל-${tempoMark(goal, 'he', ' ')} ומטפסים שוב`),
   manyMissed: (goal: number) => T(`Many notes missed — down to ♩ ${goal}, then climb again`, `הרבה צלילים החטאו — יורדים ל-${tempoMark(goal, 'he', ' ')} ומטפסים שוב`),
+  backToStart: (goal: number) => T(`Back to the start tempo, ♩ ${goal}: one clean take, then climb again`, `חוזרים לטמפו ההתחלה, ${tempoMark(goal, 'he', ' ')}: פעם אחת נקי, ואז מטפסים שוב`),
   notYet: (goal: number) => T(`Not yet — again at ♩ ${goal}`, `עוד לא — שוב ב-${tempoMark(goal, 'he', ' ')}`),
   almost: (goal: number) => T(`Almost — again at ♩ ${goal}`, `כמעט — שוב ב-${tempoMark(goal, 'he', ' ')}`),
 };

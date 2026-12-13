@@ -15,6 +15,7 @@
 import type { Drill, ItemState, TakeMetrics } from './types';
 import { bandOfBpm, tempoBand, thresholds } from './analyze';
 import { reachedOf } from './reached';
+import { tempoMark } from './isoLatin';
 
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi and the learner's own tempo (SPEC-PRACTICE-LOOP §3.7)
  *  sit on them (stages.ts re-exports it). */
@@ -157,6 +158,9 @@ export interface MissGrade {
   floor?: number;
   /** "reset": back to today's last clean tempo of the item (nps); absent = the coach's start tempo. */
   to?: number;
+  /** "reset": what `to` is: today's last clean tempo ('clean'), the item's start tempo ('start': no clean take today yet),
+   *  or neither (absent: two drops from the take). The line (missGradeLine) names exactly this. */
+  anchor?: 'clean' | 'start';
   /** "reset": the coach OFFERS "Show me" (one tap plays the demo; playing again skips it). Never played by itself. */
   showMe?: true;
   /** A reset at (or under) today's last clean tempo: the coach may offer hands separately or no click (never forces). */
@@ -237,8 +241,12 @@ export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
     out.showMe = true;
     if (last !== undefined) {
       out.to = Math.min(nps, last);
+      out.anchor = 'clean';
       if (nps <= last + 1e-6) out.floorHelp = true;
-    } else if (ctx.start && ctx.start > 0 && ctx.start < nps - 1e-6) out.to = ctx.start;
+    } else if (ctx.start && ctx.start > 0 && ctx.start < nps - 1e-6) {
+      out.to = ctx.start;
+      out.anchor = 'start';
+    }
   }
   return out;
 }
@@ -532,12 +540,30 @@ export function retryStep(prev: RetryRun | null | undefined, itemId: string, bpm
   return { run: { ...r, holds: 0, bpm: to }, step: 'slower', bpm: to };
 }
 
-/** The line of a graded miss that holds for a reason of its own (a spot fix, a break) or resets, EN / HE; null otherwise. */
-export function missGradeLine(g: MissGrade): { en: string; he: string } | null {
+/**
+ * The line of a graded miss that holds for a reason of its own (a spot fix, a break) or resets, EN / HE; null otherwise.
+ * The one builder for every coach (drills, licks, pieces). A reset names what it really goes back to (owner rule never-bare-
+ * not-yet: the measured value + the next step): today's last clean tempo when there is one, else the start tempo and what
+ * comes next (then a step up), else the two-drop step. `bpm` = the tempo it goes back to (♩).
+ */
+export function missGradeLine(g: MissGrade, bpm?: number): { en: string; he: string } | null {
   if (g.spot !== undefined) return { en: `Bar ${g.spot + 1} alone, then again`, he: `תיבה ${g.spot + 1} לבד, ואז שוב` };
   if (g.rest) return { en: 'A short break? Resume when ready', he: 'הפסקה קצרה? ממשיכים כשמוכנים' };
-  if (g.grade === 'reset') return { en: 'Last clean tempo', he: 'חוזרים לטמפו הנקי האחרון' };
-  return null;
+  if (g.grade !== 'reset') return null;
+  const at = bpm !== undefined && Number.isFinite(bpm) && bpm > 0 ? bpm : undefined;
+  if (g.anchor === 'clean') {
+    return at !== undefined
+      ? { en: `Back to your last clean tempo, ${tempoMark(at, 'en')}`, he: `חוזרים לטמפו הנקי האחרון, ${tempoMark(at, 'he')}` }
+      : { en: 'Back to your last clean tempo', he: 'חוזרים לטמפו הנקי האחרון' };
+  }
+  if (g.anchor === 'start') {
+    return at !== undefined
+      ? { en: `Back to the start tempo, ${tempoMark(at, 'en')}, then a step up`, he: `חוזרים לטמפו ההתחלה, ${tempoMark(at, 'he')}, ואז עולים צעד` }
+      : { en: 'Back to the start tempo, then a step up', he: 'חוזרים לטמפו ההתחלה, ואז עולים צעד' };
+  }
+  return at !== undefined
+    ? { en: `Two steps slower, ${tempoMark(at, 'en')}, then a step up`, he: `שני צעדים לאט יותר, ${tempoMark(at, 'he')}, ואז עולים צעד` }
+    : { en: 'Two steps slower, then a step up', he: 'שני צעדים לאט יותר, ואז עולים צעד' };
 }
 
 // ── SPEC-CLIMB-SYNC §9.2b (owner 2026-12-06): one tempo step, up and down, for every coach ───────────────────────────────
