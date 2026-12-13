@@ -53,6 +53,17 @@ export interface SessionStart {
   mastery: number[];
   best: Record<string, number>;
   playable: number;
+  /** SPEC-SESSION-FRAME §3.1: the written bars in an opened part at the start (learning → new); absent = derived. */
+  opened?: number[];
+  /** SPEC-SESSION-FRAME §4.4: the goals ENTRY showed (the coach's first task and its gate), answered on EXIT. */
+  goals?: GoalSpec[];
+}
+
+/** One of a session's goals: bars from–to (piece indexes) clean (`bpm` null) or at ♩bpm. */
+export interface GoalSpec {
+  from: number;
+  to: number;
+  bpm: number | null;
 }
 
 /** The open session, kept in the stored piece after every take (a reload resumes it). */
@@ -99,9 +110,12 @@ export const playableOf = (mastery: readonly number[], written?: readonly number
 };
 
 /** The snapshot a session starts from. */
-export function sessionStartOf(plan: PlanState, bars: number): SessionStart {
+export function sessionStartOf(plan: PlanState, bars: number, goals?: GoalSpec[]): SessionStart {
   const mastery = barMastery(plan, bars);
-  return { mastery, best: Object.fromEntries(plan.chunks.map((c) => [c.id, c.best])), playable: playableOf(mastery, writtenMap(plan, bars)) };
+  const wm = writtenMap(plan, bars);
+  const opened = new Set<number>();
+  for (const c of plan.chunks) if ((c.kind === 'chunk' || c.kind === 'spot') && c.status !== 'locked') for (let b = c.from; b <= c.to && b < bars; b++) opened.add(wm[b]);
+  return { mastery, best: Object.fromEntries(plan.chunks.map((c) => [c.id, c.best])), playable: playableOf(mastery, wm), opened: [...opened].sort((a, b) => a - b), ...(goals?.length ? { goals } : {}) };
 }
 
 /** The open session with one more take: its active time grows by the take's share (never a break or a pause). */
@@ -374,86 +388,11 @@ export const slowFirstBars = (w: readonly WeakSpot[], takes: readonly SummaryTak
 
 // ---------------------------------------------------------------- words
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const pct = (v: number) => `${Math.round(v * 100)}%`;
-type Bars = (from: number, to: number) => string;
 /**
  * Hebrew: every tempo ("♩ = 77", "♩ 70+") and number range ("9–12") as a left-to-right isolate, so a right-to-left
  * sentence never reorders it ("77 = ♩", "12–9"); the summary card renders each isolate as <bdi dir="ltr">.
  */
 export const ltrRuns = (s: string): string => s.replace(/\u2066[^\u2069]*\u2069|♩\s*=?\s*\d+\+?|\d+\s*[–-]\s*\d+/g, (m) => (m.startsWith('\u2066') ? m : `\u2066${m}\u2069`));
-
-export type LineKey = 'done' | 'tempo' | 'newBars' | 'playable' | 'accuracy' | 'cleanPre' | 'pace' | 'did';
-export interface SummaryLine {
-  k: LineKey;
-  text: string;
-}
-export interface SummaryWords {
-  title: string;
-  /** The headline (at most four lines; never a zero). */
-  lines: SummaryLine[];
-  /** One small line: minutes · takes · clean (or the closest take). */
-  small: string;
-  /** The §9 day-streak line, on its own line under the headline (the tiles leave room for it), or null. */
-  streak: string | null;
-  /** Weak spots, one line each. */
-  weak: string[];
-}
-
-/** §2.8: progress words, warm and plain (no exclamation marks, no emoji). `streak`: the §9 line, when there is one. */
-export function summaryWords(s: PieceSummaryData, lang: Lang, bars: Bars, o: { streak?: string | null; stale?: boolean } = {}): SummaryWords {
-  const he = lang === 'he';
-  const progress: SummaryLine[] = [];
-  const add = (k: LineKey, text: string) => progress.push({ k, text });
-  if (s.tempo) {
-    const b = cap(bars(s.tempo.from, s.tempo.to));
-    const since = s.tempo.first ? (he ? ` (התחלת ב־⁦♩ ${s.tempo.first}⁩)` : ` (you started at ♩ ${s.tempo.first})`) : '';
-    add('tempo', he ? `${b}: \u2066♩ ${s.tempo.a}\u2069 ← \u2066♩ ${s.tempo.b}\u2069${since}` : `${b}: ♩ ${s.tempo.a} → ♩ ${s.tempo.b}${since}`);
-  }
-  if (s.newBars.length) add('newBars', he ? (s.newBars.length === 1 ? 'תיבה חדשה אחת' : `${s.newBars.length} תיבות חדשות`) : s.newBars.length === 1 ? '1 new bar' : `${s.newBars.length} new bars`);
-  if (s.playable.after > 0 && s.playable.after > s.playable.before + 1e-9 && !s.done) add('playable', he ? `${pct(s.playable.after)} מהיצירה נקי, בקצב \u2066♩ = ${s.playable.minTempo}\u2069 ומעלה` : `${pct(s.playable.after)} of the piece clean, at ♩ = ${s.playable.minTempo} or faster`);
-  if (!s.tempo && !s.newBars.length && s.cleanPre.length) {
-    const ps = s.cleanPre.slice(0, 3).map((p) => bars(p.from, p.to)).join(', ');
-    add('cleanPre', he ? `נקי, לאט: ${ps}` : `Clean, slowly: ${ps}`);
-  }
-  if (s.accuracy?.rose) add('accuracy', he ? `דיוק ${pct(s.accuracy.from)} ← ${pct(s.accuracy.to)} בקטעים שחזרת עליהם` : `Accuracy ${pct(s.accuracy.from)} → ${pct(s.accuracy.to)} on the passages you repeated`);
-  if (s.pace) add('pace', s.pace === 'quick' ? (he ? 'מהר מהקצב הרגיל שלך ביצירה הזו' : 'Quicker than your usual pace on this piece') : he ? 'בקצב הרגיל שלך ביצירה הזו' : 'Your usual pace on this piece');
-  const lines: SummaryLine[] = [];
-  if (s.done) lines.push({ k: 'done', text: he ? 'היצירה נלמדה: כל היצירה, נקייה, בטמפו היעד' : 'Piece learned: the whole piece, clean, at the target tempo' });
-  lines.push(...progress);
-  // nothing moved yet (one take, the first read-through): what was actually played — never a zero
-  if (!lines.length) {
-    const b = bars(s.did.from, s.did.to);
-    const text = s.did.probe && s.did.passages === 1 ? (he ? `קריאה ראשונה של ${b}` : `A first read-through of ${b}`) : s.did.passages === 1 ? (he ? (s.takes === 1 ? `טייק אחד על ${b}` : `${s.takes} טייקים על ${b}`) : s.takes === 1 ? `One take on ${b}` : `${s.takes} takes on ${b}`) : he ? `${s.takes} טייקים על ${s.did.passages} קטעים` : `${s.takes} takes on ${s.did.passages} passages`;
-    lines.push({ k: 'did', text });
-  }
-  const small = smallLine(s, lang);
-  const head = lines.slice(0, 4);
-  const title = o.stale ? (he ? 'התרגול הקודם' : 'Your last session') : s.done ? (he ? 'היצירה נלמדה.' : 'Piece learned.') : progress.length >= 2 ? (he ? 'התקדמות יפה היום.' : 'A real step forward today.') : he ? 'סיכום התרגול' : 'Session summary';
-  const iso = (t: string) => (he ? ltrRuns(t) : t);
-  return { title, lines: head.map((l) => ({ ...l, text: iso(l.text) })), small, streak: o.streak ? iso(o.streak) : null, weak: s.weak.map((w) => iso(weakLine(w, lang, bars))) };
-}
-
-/** "18 min · 11 takes · 7 clean" — "closest: 93%" instead of "0 clean" (MIDI), nothing on the microphone. */
-export function smallLine(s: PieceSummaryData, lang: Lang): string {
-  const he = lang === 'he';
-  const parts = [he ? `${s.minutes} דק׳` : `${s.minutes} min`, he ? (s.takes === 1 ? 'טייק אחד' : `${s.takes} טייקים`) : s.takes === 1 ? '1 take' : `${s.takes} takes`];
-  if (s.clean > 0) parts.push(he ? (s.clean === 1 ? 'נקי אחד' : `${s.clean} נקיים`) : `${s.clean} clean`);
-  else if (s.closest !== null) parts.push(he ? `הכי קרוב: ${pct(s.closest)}` : `closest: ${pct(s.closest)}`);
-  return parts.join(' · ');
-}
-
-/** One weak spot: what actually happened there ("Bar 7: 4 wrong notes, one stop"). */
-export function weakLine(w: WeakSpot, lang: Lang, bars: Bars): string {
-  const he = lang === 'he';
-  const b = cap(bars(w.from, w.to));
-  if (w.kind === 'time') return w.timing === 'hands' ? (he ? `${b}: הידיים עוד לא בדיוק יחד` : `${b}: hands not quite together yet`) : he ? `${b}: הזמן עוד לא יציב` : `${b}: the beat is not steady yet`;
-  if (w.kind === 'takes') return he ? `${b} דרשו הכי הרבה טייקים` : `${b} took the most takes`;
-  const parts: string[] = [];
-  if (w.wrong) parts.push(he ? (w.wrong === 1 ? 'צליל שגוי אחד' : `${w.wrong} צלילים שגויים`) : w.wrong === 1 ? '1 wrong note' : `${w.wrong} wrong notes`);
-  if (w.stops) parts.push(he ? (w.stops === 1 ? 'עצירה אחת' : `${w.stops} עצירות`) : w.stops === 1 ? 'one stop' : `${w.stops} stops`);
-  return `${b}: ${parts.join(', ')}${w.again ? (he ? ' (שוב היום)' : ' (again today)') : ''}`;
-}
 
 /** §9.2: "Day 5 in a row on the Minuet" from day 2; "Back to the Minuet: day 1 of a new run" after a gap; else null. */
 export function streakLine(st: PieceStreak, title: string, lang: Lang): string | null {
@@ -463,13 +402,6 @@ export function streakLine(st: PieceStreak, title: string, lang: Lang): string |
   if (st.restart) return he ? `חזרה אל ${title}: יום 1 של רצף חדש` : `Back to ${title}: day 1 of a new run`;
   return null;
 }
-
-/** §9.4: the coach's nudge while a run is being built (day 1 or 2), at most once a week per piece. */
-export const NUDGE = {
-  en: 'Tomorrow, even 10 minutes: a little every day beats one long session.',
-  he: 'מחר, אפילו 10 דקות: קצת כל יום עדיף על סשן אחד ארוך.',
-} as const;
-export const wantsNudge = (st: PieceStreak, done: boolean, nudgedOn: string | undefined, today: string): boolean => !done && st.counted && st.run <= 2 && nudgedOn !== weekOf(today);
 
 /** The session as a finished stat (for later pace lines). */
 export const statOf = (s: PieceSummaryData, day: string): SessionStat => ({ day, minutes: s.minutes, takes: s.takes, clean: s.clean, newBars: s.newBars.length, playable: Math.round(s.playable.after * 1000) / 1000 });

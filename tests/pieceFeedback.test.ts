@@ -102,8 +102,10 @@ describe('wiring', () => {
     const p = src('src/ui/Pieces.tsx');
     expect(p).toMatch(/takeFeedbackParts\(/);
     expect(p).toMatch(/data-rest-prompt/);
-    expect(p).toMatch(/<PieceSummary/);
-    expect(src('src/ui/PieceSummary.tsx')).toMatch(/data-session-debrief/);
+    // SPEC-SESSION-FRAME: the debrief is the session frame's EXIT (PieceSummary is gone)
+    expect(p).toMatch(/<SessionFrame[\s\S]*?mode="exit"/);
+    expect(p).not.toMatch(/<PieceSummary|from '\.\/PieceSummary'/);
+    expect(src('src/ui/session/SessionFrame.tsx')).toMatch(/data-session-debrief/);
     expect(p).toMatch(/restHolds\(rest\)/);
     // owner 2026-12-05: Continue says the saved brief, then the next take starts by itself (pieceBetween.test.ts)
     expect(p).toMatch(/continueRest\(pc\.brief \? \[pc\.brief\] : undefined\)/);

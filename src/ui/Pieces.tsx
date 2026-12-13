@@ -55,8 +55,10 @@ import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTak
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
-import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
-import { PieceSummary } from './PieceSummary';
+import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, type PieceSession, type PieceSummaryData, type SummaryTake } from '../engine/piece/summary';
+import { SessionFrame } from './session/SessionFrame';
+import { pieceFrame, pieceGoalSpecs, pieceNewSession } from '../engine/sessionFrame/piece';
+import { frameHeadline, type Frame } from '../engine/sessionFrame/model';
 import { BetweenTakes } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
@@ -932,7 +934,7 @@ function StageStrip({ now, lang, inst, named = true }: { now: StageId; lang: 'en
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun, onRates, onDrill, linkReach, onOpenLib }: { settings: Settings; linkReach?: DrillReach; /** Owner 2026-12-13: open a library piece (the what-next panel's picks), this session closed first. */ onOpenLib?: (libId: string) => void; onDrill?: (levelId: string, key: number, minor: boolean) => void; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onPieceRun, onRates, onDrill, linkReach, onOpenLib }: { settings: Settings; linkReach?: DrillReach; /** Owner 2026-12-13: open a library piece (the what-next panel's picks), this session closed first. */ onOpenLib?: (libId: string) => void; onDrill?: (levelId: string, key: number, minor: boolean) => void; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -940,10 +942,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
    *  the repeats out). */
   const pFull = sp.piece;
   const lib = sp.libId ? libraryItem(sp.libId) : undefined;
+  const frameTitle = lib ? { en: lib.title.en, he: lib.title.he } : { en: pFull.title, he: pFull.title };
   // owner 2026-12-12: the piece's last stage (ui/pieceStage.ts, from the coach's pieceStageSummary) —
   // its line on entry, and the whole-piece tempo tile at the exit (start → now / target)
   const stageNow = pieceStageOf(sp);
-  const stageAtStart = useRef(stageNow);
   // the instrument adapter (piece/instrument.ts): input + grading, notation, its parts' names — the coach is shared
   const inst = pieceInstrument(sp.instrument ?? lib?.instrument);
   // 2026-12-08: the Balanced Piece Spiral schedules the plan (adopted as it is), at the learner's pace for pieces on this
@@ -1007,8 +1009,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // once on opening ("Your last session"), its minutes booked then.
   const [stale] = useState<PieceSession | null>(() => (sp.session?.takes.length && !resumable(sp.session, new Date()) ? sp.session : null));
   const extra = useRef<Pick<StoredPiece, 'session' | 'sessions' | 'days' | 'bestRun' | 'nudgedOn' | 'closed'>>({ session: sp.session && !stale ? sp.session : undefined, sessions: sp.sessions, days: sp.days, bestRun: sp.bestRun, nudgedOn: sp.nudgedOn, closed: sp.closed });
-  /** The coach's state when this screen opened: a new session's "before". */
+  /** The coach's state when this screen opened: a new session's "before" (and its goals: SPEC-SESSION-FRAME §4.4). */
   const opened = useRef(plan);
+  const openedFlow = useRef(flow);
   /** Paused time since the last take (left out of the active minutes). */
   const pausedMs = useRef(0);
   const pausedAt = useRef<number | null>(null);
@@ -1077,6 +1080,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   const p = nrOn ? nr!.piece : pFull;
   const ft: FlowTask = nrOn ? { ...ftO, task: { ...ftO.task!, from: 0, to: nr!.piece.bars.length - 1 } } : ftO;
   const task = ft.task;
+  // SPEC-SESSION-FRAME D1: ENTRY before the practice screen at a new session only (≥ 2 h since the last take) — after
+  // the last session's summary when there is one (its Carry on opens it), never over the meet page, the promotion round's gate or a piece
+  // learned on opening; within a session Back → open goes straight to practice
+  const [entry, setEntry] = useState<boolean>(() => !stale && flow.met && !round && !promoted.current && !!ft0.task && pieceNewSession(plan, sp.session?.takes[sp.session.takes.length - 1]?.at, new Date()));
+  const entryFrame = useMemo(() => (entry ? pieceFrame({ mode: 'entry', plan, piece: pFull, title: frameTitle, now: new Date(), stats: extra.current.sessions, flow }) : null), [entry, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // §2.7 / §6 the piece's repertoire line, and §6.1 (3) the soft line when it fills nothing new
   const repLines = useMemo(() => repPageLines({ ...sp, plan }, lang), [sp, plan, lang]);
   // §6 / §2.10 an upload's estimated level with its reasons, and the teacher's marks (the meet page)
@@ -1190,7 +1198,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       staleShown.current = true;
       showStale(stale);
     }
-    else if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
+    // (ENTRY is the brief gate: Toni says the brief on Start, A10)
+    else if (ft.stage !== 'meet' && !entry) void say([briefOf(ft, p, lang, inst)]);
     return () => {
       between.current?.stop();
       speech.current?.abort();
@@ -1226,7 +1235,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   };
   /** The rest prompt (a question that holds everything) and the end-of-session summary. */
   const [rest, setRest] = useState<RestState>('closed');
-  const [summary, setSummary] = useState<{ data: PieceSummaryData; words: SummaryWords; next: string | null; nudge: string | null; stale?: boolean } | null>(null);
+  const [summary, setSummary] = useState<{ data: PieceSummaryData; frame: Frame; streak: string | null; stale?: boolean } | null>(null);
   /** Owner 2026-12-05: Pause — nothing plays, speaks or starts until Resume (or End session). */
   const [paused, setPaused] = useState(false);
   /** Between two takes (engine/piece/between.ts): the one line, said once, then the next take by itself. */
@@ -1239,7 +1248,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       go: () => goRef.current(),
       gapMs: NEXT_MS,
     });
-  const bars = (a: number, b: number) => barLabel(p, a, b, lang);
   const title = lib?.title[lang] ?? p.title;
   /**
    * One take into the session (SPEC-SESSION-SUMMARY §6, §9): its active time, its local day (fixed now), the day run
@@ -1249,7 +1257,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     const now = new Date();
     const take: SummaryTake = { ...t, at: now.toISOString(), src: src0 };
     const x = extra.current;
-    const { session, inc } = addTake(x.session, take, () => sessionStartOf(opened.current, p.bars.length), pausedMs.current);
+    const { session, inc } = addTake(x.session, take, () => sessionStartOf(opened.current, p.bars.length, pieceGoalSpecs(opened.current, openedFlow.current, pFull)), pausedMs.current);
     pausedMs.current = 0;
     const today = localDay(now);
     const days = creditDay(x.days, today, inc, cleanTake(take));
@@ -1270,27 +1278,20 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   };
   /** How long a timed take lasted: the passage's beats at its tempo. */
   const takeMs = (from: number, to: number, tempo: number) => (p.bars.slice(from, to + 1).reduce((a, b) => a + b.beats, 0) * 60000) / Math.max(20, tempo);
-  /** The summary of a session against the coach's state at its end; `isStale`: the last session, summed up on opening. */
+  /** The summary of a session against the coach's state at its end — SPEC-SESSION-FRAME's EXIT (`isStale`: the last
+   *  session, summed up on opening: Done reads "Carry on"). */
   const summarise = (pl: PlanState, fl: FlowState, s: PieceSession, isStale = false) => {
     const data = pieceSummary({ bars: p.bars.length, start: s.start, end: pl, takes: s.takes, activeMs: s.activeMs, history: extra.current.sessions });
     const today = localDay(new Date());
     const st = pieceStreak(extra.current.days, today);
-    const words = summaryWords(data, lang, bars, { streak: isStale ? null : streakLine(st, title, lang), stale: isStale });
-    let next: string | null = null;
-    let nudge: string | null = null;
-    if (!isStale) {
-      if (pl.done) {
-        const m = maintOf(pl);
-        next = m && !m.off ? (he ? `החזרה הבאה: ${m.due}` : `Next review: ${m.due}`) : null;
-      } else next = nextTimeLine(seedRepeatTempo(startDay(pl, localDay(new Date(Date.now() + 86400000))), p), fl, p, lang);
-      // §9.4: while a run is being built, at most once a week per piece
-      if (wantsNudge(st, pl.done, extra.current.nudgedOn, today)) {
-        nudge = NUDGE[lang];
-        extra.current = { ...extra.current, nudgedOn: weekOf(today) };
-      }
-    }
-    return { data, words, next, nudge, ...(isStale ? { stale: true } : {}) };
+    // the Next line: the task the coach will serve next time (so it can never contradict what happens)
+    const nextFt = isStale || pl.done ? null : flowTask(seedRepeatTempo(startDay(pl, localDay(new Date(Date.now() + 86400000))), p), fl, p);
+    const frame = pieceFrame({ mode: 'exit', plan: pl, piece: pFull, title: frameTitle, now: new Date(), stats: extra.current.sessions, session: s, summary: data, next: nextFt });
+    if (import.meta.env.DEV && frame.replayFallback) console.warn('[session frame] the log does not replay to planProgress: the last point uses planProgress', sp.id);
+    return { data, frame, streak: isStale ? null : streakLine(st, title, lang), ...(isStale ? { stale: true } : {}) };
   };
+  /** What Toni says over the EXIT: its headline. */
+  const sayExit = (f: Frame) => void say([f.today ? frameHeadline(f.today, lang, { target: f.target }).join(', ') : null]);
   /** The last session (over 30 minutes old) on opening: shown once, its minutes booked once, then practice goes on. */
   const showStale = (s: PieceSession) => {
     const sum = summarise(sp.plan, sp.flow ?? flow, s, true);
@@ -1301,7 +1302,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     // booked on the day it was practised: opening a piece never keeps today's streak alive (review S1)
     if (sum.data.minutes >= 1) onMinutes(sum.data.minutes, sum.data.clean, at, s.startedAt);
     setSummary(sum);
-    void say([sum.words.title, sum.words.lines[0]?.text ?? null]);
+    sayExit(sum.frame);
   };
   /** The end-of-session summary (End session, Back after a take, Stop here, the piece learned). */
   const endSession = () => {
@@ -1321,9 +1322,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (!s?.takes.length) return leave();
     const cur = pc ?? { pl: plan, fl: flow };
     const sum = summarise(cur.pl, cur.fl, s);
-    if (sum.nudge) save(cur.pl, cur.fl);
     setSummary(sum);
-    void say([sum.words.title, sum.words.lines[0]?.text ?? null]);
+    sayExit(sum.frame);
   };
   const hasTakes = () => !!extra.current.session?.takes.length;
   /** Back: the summary first when this session played anything (progress is never dropped); Back (or Done) on it leaves. */
@@ -1391,6 +1391,16 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   /** Done on the last session shown at opening: practice goes on (the session is already booked). */
   const carryOn = () => {
     setSummary(null);
+    // SPEC-SESSION-FRAME D1: the last session summed up, a new session starts with its ENTRY (today's plan); within the
+    // 2 h of the last take, practice goes on
+    if (ft.stage !== 'meet' && task && !round && pieceNewSession(plan, stale?.takes[stale.takes.length - 1]?.at, new Date())) setEntry(true);
+    else if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
+  };
+  /** ENTRY's Start (or a MIDI note after 2.5 s): the practice screen, its first task's brief counted as given — Toni says
+   *  it once, it is not shown again (A10). */
+  const startEntry = () => {
+    if (!entry) return;
+    setEntry(false);
     if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
   };
   // the piece learned (or nothing left to play) after a take this session: the summary, with "Piece learned" on top
@@ -1521,7 +1531,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   /** Pause (owner 2026-12-05): at once, in every phase — the count-in, a take (it is dropped, not graded), Toni's line,
    *  the gap before the next take. Resume starts the take again with its count-in (the wait stage waits for a note). */
   const pause = () => {
-    if (paused || summary || rest !== 'closed') return;
+    if (paused || summary || entry || rest !== 'closed') return;
     pausedAt.current = Date.now();
     between.current?.pause();
     speech.current?.abort();
@@ -1541,7 +1551,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
   // its own Space (no double toggle)
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || summary || rest !== 'closed' || !task) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || summary || entry || rest !== 'closed' || !task) return;
     const el = e.target as HTMLElement | null;
     if (el?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (e.key === ' ' && el?.closest?.('button, a, [role="button"]')) return;
@@ -1923,10 +1933,29 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
         else onBack();
       }}
       onKeep={keep}
-      onContinue={leave}
-      onSummary={hasTakes() ? () => (setDoneNow(null), summary ? undefined : endSession()) : undefined}
+      // SPEC-SESSION-FRAME: the celebration first, then the session's EXIT (its Done leaves); nothing played: leave
+      onContinue={hasTakes() ? () => (setDoneNow(null), summary ? undefined : endSession()) : leave}
     />
   );
+  // SPEC-SESSION-FRAME: EXIT (the session's debrief, or the last session on opening) and ENTRY (a new session's plan) are
+  // whole screens; the piece learned shows its celebration first (PieceDone), then EXIT
+  if (summary && !doneNow) {
+    const pb = !summary.stale && !plan.done ? practiseBars(summary.data.weak) : [];
+    const b0 = pb.length ? barLabel(p, pb[0], pb[0], 'en').replace(/^bar /, '') : '';
+    return (
+      <SessionFrame
+        mode="exit"
+        frame={summary.frame}
+        lang={lang}
+        stale={summary.stale}
+        streak={summary.streak}
+        onBack={summary.stale ? carryOn : leave}
+        onDone={summary.stale ? carryOn : leave}
+        practise={pb.length ? { label: { en: `Practise bar ${b0}`, he: `לתרגל את תיבה ${b0}` }, go: practise } : null}
+      />
+    );
+  }
+  if (entry && entryFrame && !doneNow && !summary) return <SessionFrame mode="entry" frame={entryFrame} lang={lang} onBack={leave} onStart={startEntry} />;
   return (
     <main className={`panel-screen pieces pc-practice${task && drill && !summary && !doneNow ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-take-running={running ? '1' : undefined} data-rep-round-take={round && roundGo ? round.tier : undefined}>
       {head}
@@ -1958,22 +1987,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
       )}
       {donePanel ? (
         donePanel
-      ) : summary ? (
-        // SPEC-SESSION-SUMMARY: the one summary, at the end of the session (or the last session, once, on opening)
-        <PieceSummary
-          whole={!summary.stale && stageNow && stageNow.tempo !== null ? { from: stageAtStart.current?.tempo ?? null, to: stageNow.tempo, target: stageNow.target } : null}
-          lang={lang}
-          data={summary.data}
-          words={summary.words}
-          next={summary.next}
-          nudge={summary.nudge}
-          barLabels={p.bars.map((b, i) => b.number ?? String(i + 1))}
-          bars={bars}
-          stale={summary.stale}
-          reward={reward && summary.data.minutes >= 1 ? reward(summary.data.minutes, summary.data.clean) : undefined}
-          onPractise={!summary.stale && !plan.done && practiseBars(summary.data.weak).length ? practise : undefined}
-          onDone={summary.stale ? carryOn : leave}
-        />
       ) : !task || !drill ? (
         <section className="set-card">
           {line && <p className="pc-coach">{line}</p>}

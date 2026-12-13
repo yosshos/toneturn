@@ -2,7 +2,7 @@
 // 2026-12-05), days fixed at take time, no shaming after a gap, alive / lapsed, the weekly nudge, no double count into
 // the app streak, and badge P06 Steady Piece (3 · 7 · 14) from the `piecerun:` facts, earned once and kept.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { creditDay, DAY_MS, longestRun, pieceStreak, streakLine, wantsNudge, weekOf, type DayCredit } from '../src/engine/piece/summary';
+import { creditDay, DAY_MS, longestRun, pieceStreak, streakLine, type DayCredit } from '../src/engine/piece/summary';
 import { evaluateBadges } from '../src/engine/badgeEngine';
 import { BADGE_DEFS } from '../src/engine/badgeCatalog';
 import { factRule } from '../src/engine/badgeFacts';
@@ -60,13 +60,6 @@ describe('a day on the piece', () => {
     const d = run(['2026-12-03', min(6)], ['2026-12-04', min(6)]);
     expect(pieceStreak(d, '2026-12-05')).toMatchObject({ alive: true, counted: false, run: 2 });
     expect(pieceStreak(d, '2026-12-06')).toMatchObject({ alive: false, run: 0 });
-  });
-  it('the nudge: day 1 or 2, at most once a week per piece, never on a learned piece', () => {
-    const st = pieceStreak(run(['2026-12-05', min(6)]), '2026-12-05');
-    expect(wantsNudge(st, false, undefined, '2026-12-05')).toBe(true);
-    expect(wantsNudge(st, false, weekOf('2026-12-03'), '2026-12-05')).toBe(false);
-    expect(wantsNudge(st, true, undefined, '2026-12-05')).toBe(false);
-    expect(weekOf('2026-12-06')).toBe('2026-11-30');
   });
   it('no double count: the app streak reads the practice rows, never the piece days', () => {
     const p: Progress = { ...emptyProgress(), stats: { days: ['2026-12-05'], goodSessions: 0, xpByDay: {} } };

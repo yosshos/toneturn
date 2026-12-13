@@ -1,0 +1,187 @@
+// SPEC-SESSION-FRAME §4.4 / §5: the one frame, two modes. ENTRY sits before a session (its lead IS the brief gate:
+// nothing plays until Start, or a MIDI note after 2.5 s); EXIT is the debrief — the same header, lead slot, chart, map,
+// goals and "what's left" in the same places, today's point added to the same chart. The action bar is pinned. Mockup
+// docs/mockups/session-frame.html. Props only (the words come from engine/sessionFrame).
+import { useEffect, useRef, useState } from 'react';
+import { deltaOf, effortLine, footLine, frameHeadline, type Bi, type Frame, type Lang } from '../../engine/sessionFrame/model';
+import { midi } from '../../speech/midi';
+import { Icon } from '../icons';
+import { AccuracyChart, accTitle } from './AccuracyTab';
+import { Goals } from './Goals';
+import { Iso, Lead } from './Lead';
+import { ProgressChart } from './ProgressChart';
+import { DownKey, UnitMap } from './UnitMap';
+import './frame.css';
+
+/** ENTRY: a note on the keys starts the session only after this long (a note still sounding from before is not a "go"). */
+export const ENTRY_NOTE_MS = 2500;
+
+export interface SessionFrameProps {
+  mode: 'entry' | 'exit';
+  frame: Frame;
+  lang: Lang;
+  onBack: () => void;
+  onStart?: () => void;
+  onDone?: () => void;
+  /** EXIT: "Practise bar 14" (the first weak bar), absent: no button. */
+  practise?: { label: Bi; go: () => void } | null;
+  /** ENTRY: the refresher (book icon); absent: no button. */
+  onRefresher?: () => void;
+  /** The last session, shown on opening: Done reads "Carry on". */
+  stale?: boolean;
+  /** EXIT's small line: the day streak replaces the clean count (§4.4). */
+  streak?: string | null;
+}
+
+const T = {
+  plan: { en: "Today's plan", he: 'התוכנית להיום' },
+  result: { en: "Today's result", he: 'מה השתנה היום' },
+  progress: { en: 'Progress', he: 'התקדמות' },
+  accuracy: { en: 'Accuracy', he: 'דיוק' },
+  held: { en: 'held', he: 'נשמר' },
+  left: { en: 'Left', he: 'נשארו' },
+  start: { en: 'Start', he: 'מתחילים' },
+  done: { en: 'Done', he: 'סיום' },
+  carry: { en: 'Carry on', he: 'להמשיך' },
+  back: { en: 'Back', he: 'חזרה' },
+  refresher: { en: 'Refresher', he: 'רענון' },
+} as const;
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+function leftItems(f: Frame, lang: Lang): { n: string; words: string }[] {
+  if (!f.left) return [];
+  const he = lang === 'he';
+  const out: { n: string; words: string }[] = [];
+  if (f.layout.kind === 'grid') {
+    if (f.left.belowTarget) out.push({ n: String(f.left.belowTarget), words: he ? 'תרגילים מתחת ליעד' : 'items below target' });
+    if (f.left.toLearn) out.push({ n: String(f.left.toLearn), words: he ? 'שלא התחילו' : 'not started' });
+    return out;
+  }
+  const t = f.target ?? 0;
+  if (f.left.toLearn) out.push({ n: String(f.left.toLearn), words: he ? (f.left.toLearn === 1 ? 'תיבה ללמוד' : 'תיבות ללמוד') : f.left.toLearn === 1 ? 'bar to learn' : 'bars to learn' });
+  // §8 first session: the target itself, not a count of bars below it (none is clean yet)
+  if (!f.sessions.length && f.mode === 'entry') out.push({ n: `♩${t}`, words: he ? 'היעד' : 'the target' });
+  else if (f.left.belowTarget) out.push({ n: String(f.left.belowTarget), words: he ? `${f.left.belowTarget === 1 ? 'תיבה' : 'תיבות'} מתחת ל־♩${t}` : `${f.left.belowTarget === 1 ? 'bar' : 'bars'} below ♩${t}` });
+  return out;
+}
+
+export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, practise, onRefresher, stale, streak }: SessionFrameProps) {
+  const he = lang === 'he';
+  const [tab, setTab] = useState<'progress' | 'acc'>('progress');
+  // ENTRY: a MIDI note after 2.5 s is a Start (A10: nothing counts in before it)
+  const shownAt = useRef(Date.now());
+  const startRef = useRef(onStart);
+  startRef.current = onStart;
+  useEffect(() => {
+    if (mode !== 'entry') return;
+    shownAt.current = Date.now();
+    return midi.onNote((_n, on) => {
+      if (on && Date.now() - shownAt.current >= ENTRY_NOTE_MS) startRef.current?.();
+    });
+  }, [mode]);
+  const last = f.sessions[f.sessions.length - 1];
+  const delta = deltaOf(f);
+  const held = mode === 'exit' && f.sessions.length >= 2 && delta === null;
+  const segs = mode === 'entry' ? (f.plan ? [f.plan.text[lang]] : []) : f.today ? frameHeadline(f.today, lang, { noun: f.layout.kind === 'bars' ? 'bars' : 'items', target: f.target }) : [];
+  const small = mode === 'entry' ? f.plan?.brief[lang] : f.today ? effortLine(f.today, lang, streak) : undefined;
+  const foot = f.sessions.length ? footLine(f.totals.sessions, f.totals.minutes, lang) : he ? `${f.units.length} תיבות` : `${f.units.length} bars`;
+  const left = leftItems(f, lang);
+  const nx = f.next?.[lang] ?? null;
+  const nxi = nx ? nx.indexOf(':') : -1;
+  const spark = f.spark && f.spark.pts.length >= 2 ? f.spark : null;
+  return (
+    <main className="sf" dir={he ? 'rtl' : 'ltr'} lang={lang} data-session-frame={mode} data-session-debrief={mode === 'exit' ? '1' : undefined} data-summary-stale={stale ? '1' : undefined}>
+      <header className="sf-top">
+        <button type="button" className="sf-ib" onClick={onBack} aria-label={T.back[lang]} data-sf-back="1">
+          <Icon k="back" size={18} />
+        </button>
+        <div className="sf-ttl">
+          <h2 dir="auto">{f.title[lang]}</h2>
+          <small>{he ? `סשן ${f.session}` : `Session ${f.session}`}</small>
+        </div>
+      </header>
+      <div className="sf-body">
+        {segs.length > 0 && <Lead kicker={mode === 'entry' ? T.plan[lang] : T.result[lang]} segs={segs} small={small ? <Iso text={small} /> : undefined} />}
+        <section className="sf-card" data-sf-chart-card="1">
+          <div className="sf-ch-head">
+            <h3>{tab === 'acc' && spark ? accTitle(spark.kind, lang) : <Iso text={f.scope[lang]} />}</h3>
+            {tab === 'progress' && last && (
+              <span className="sf-val" dir="ltr" data-sf-value={Math.round(last.ready * 100)}>
+                <bdi dir="ltr">{pct(last.ready)}</bdi>
+                {delta !== null && (
+                  <small>
+                    <bdi dir="ltr">+{delta}</bdi>
+                  </small>
+                )}
+              </span>
+            )}
+          </div>
+          {tab === 'acc' && spark ? <AccuracyChart spark={spark} lang={lang} /> : <ProgressChart frame={f} lang={lang} stale={stale} />}
+          <div className="sf-ch-foot">
+            <span data-sf-foot="1">
+              {foot}
+              {held && ` · ${T.held[lang]}`}
+            </span>
+            <div className="sf-tabs" role="tablist">
+              <button type="button" role="tab" aria-selected={tab === 'progress'} onClick={() => setTab('progress')}>
+                {T.progress[lang]}
+              </button>
+              <button type="button" role="tab" aria-selected={tab === 'acc'} disabled={!spark} onClick={() => spark && setTab('acc')}>
+                {T.accuracy[lang]}
+              </button>
+            </div>
+          </div>
+        </section>
+        <UnitMap frame={f} lang={lang} />
+        <DownKey frame={f} lang={lang} />
+        <Goals goals={f.goals} lang={lang} />
+        {left.length > 0 && (
+          <div className="sf-left" data-sf-left="1">
+            <span className="k">{T.left[lang]}</span>
+            {left.map((x) => (
+              <div className="n" key={x.words}>
+                <b dir="ltr">{x.n}</b>
+                <span>
+                  <Iso text={x.words} />
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        {mode === 'exit' && nx && (
+          <p className="sf-next" data-sf-next="1">
+            <b>{nxi > 0 ? nx.slice(0, nxi + 1) : ''}</b>
+            <Iso text={nxi > 0 ? nx.slice(nxi + 1) : nx} />
+          </p>
+        )}
+      </div>
+      <div className="sf-act">
+        {mode === 'entry' ? (
+          <>
+            {onRefresher && (
+              <button type="button" className="sf-btn ref" onClick={onRefresher} aria-label={T.refresher[lang]} data-sf-refresher="1">
+                <Icon k="book" size={18} />
+              </button>
+            )}
+            <button type="button" className="sf-btn pri pp-on-purple" onClick={onStart} data-sf-start="1">
+              <Icon k="play" size={16} />
+              {T.start[lang]}
+            </button>
+          </>
+        ) : (
+          <>
+            {practise && (
+              <button type="button" className="sf-btn ghost" onClick={practise.go} data-sum-practise="1">
+                <Iso text={practise.label[lang]} />
+              </button>
+            )}
+            <button type="button" className="sf-btn pri pp-on-purple" onClick={onDone} data-debrief-done="1">
+              {stale ? T.carry[lang] : T.done[lang]}
+            </button>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

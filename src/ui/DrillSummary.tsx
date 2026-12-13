@@ -3,7 +3,7 @@
 // needs work next time. The words and numbers come from engine/drills/sessionEnd.ts; the look is the piece summary's
 // (pc-sum-* classes), so both ends of practice read alike. Calm: no count-up, no confetti, no emoji.
 import { drillSummary, drillSummaryWords, type DrillSumTake } from '../engine/drills/sessionEnd';
-import { TakeLine } from './PieceSummary';
+import { TakeLine } from './session/AccuracyTab';
 import { BidiText } from './BidiText';
 
 type Lang = 'en' | 'he';

@@ -164,6 +164,8 @@ export interface RunOut {
   ladderHolds: number;
   /** I26: floor rescues asked (visits, runs), and of them left after 2 untimed misses. */
   rescues?: { visit: number; run: number; left: number };
+  /** The plan at the end (SPEC-SESSION-FRAME A2: the replayed readiness against planProgress). */
+  plan?: PlanState;
 }
 
 /** I26: the floor rescue in progress, and the take the floor rule owes next. */
@@ -613,6 +615,7 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     }
     if (o.stopAtReach && out.reachedAt !== null) break;
   }
+  out.plan = plan;
   return out;
 }
 
