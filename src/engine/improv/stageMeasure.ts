@@ -572,8 +572,8 @@ function itemText(s: ShadowItem, bpm: number): { measured: T2; target: T2; zero:
       };
     case 'eighth':
       return {
-        measured: { en: `Eighths ${pct(s.value)}% · target ${pct(s.target)}%`, he: `שמיניות: ${bdi(`${pct(s.value)}%`)}, יעד ${bdi(`${pct(s.target)}%`)}` },
-        target: { en: `Target ${pct(s.target)}% eighths`, he: `יעד: ${bdi(`${pct(s.target)}%`)} שמיניות` },
+        measured: { en: `Eighths ${pct(s.value)}% · target ${pct(s.target)}%`, he: `שמיניות: ${ltr(`${pct(s.value)}%`)}, יעד ${ltr(`${pct(s.target)}%`)}` },
+        target: { en: `Target ${pct(s.target)}% eighths`, he: `יעד: ${ltr(`${pct(s.target)}%`)} שמיניות` },
         zero: pct(s.value) === 0,
       };
     case 'gap':
@@ -584,8 +584,8 @@ function itemText(s: ShadowItem, bpm: number): { measured: T2; target: T2; zero:
       };
     case 'bars':
       return {
-        measured: { en: `Thin bars ${s.value} of ${s.of ?? s.value} · target ${s.target}+ notes a bar`, he: `תיבות דלילות: ${bdi(s.value)} מתוך ${bdi(s.of ?? s.value)}, יעד ${bdi(`${s.target}+`)} צלילים בתיבה` },
-        target: { en: `Target ${s.target}+ notes in every bar`, he: `יעד: ${bdi(`${s.target}+`)} צלילים בכל תיבה` },
+        measured: { en: `Thin bars ${s.value} of ${s.of ?? s.value} · target ${s.target}+ notes a bar`, he: `תיבות דלילות: ${bdi(s.value)} מתוך ${bdi(s.of ?? s.value)}, יעד ${ltr(`${s.target}+`)} צלילים בתיבה` },
+        target: { en: `Target ${s.target}+ notes in every bar`, he: `יעד: ${ltr(`${s.target}+`)} צלילים בכל תיבה` },
         zero: s.value === 0 && !s.ok,
       };
     case 'swing':

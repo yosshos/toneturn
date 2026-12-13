@@ -175,6 +175,8 @@ describe('B3: the swing ratio, lower bound 1.3, swing stages from L3', () => {
 describe('what the debrief says: measured, then target; one miss a line; never a zero', () => {
   const FSI = '⁨', PDI = '⁩', LRI = '⁦';
   const bdi = (x: string) => `${FSI}${x}${PDI}`;
+  // Percents and "N+" carry no strong direction: they sit in LTR isolates so Hebrew reads 55% and 5+.
+  const ltr = (x: string) => `${LRI}${x}${PDI}`;
   /** Eighths on every third beat (27 % of the onsets) at L8 (target 55 %), straight: a miss with a value. */
   const third = take(range(0, 16).flatMap((b, i) => (i % 3 === 0 ? [b, b + 0.5] : [b])));
   it('a miss reads measured then target, each figure in its own isolate in Hebrew', () => {
@@ -183,7 +185,7 @@ describe('what the debrief says: measured, then target; one miss a line; never a
     // (the first line carries the fix; the eighth line may be second)
     const all = shadowShown({ ...m, shadow: m.shadow.filter((s) => s.id === 'eighth') }, 100)!.lines[0];
     expect(all.en).toBe('Eighths 27% · target 55% — Add eighth runs between beats');
-    expect(all.he).toBe(`שמיניות: ${bdi('27%')}, יעד ${bdi('55%')} — הוסיפו ריצות שמיניות בין הפעמות`);
+    expect(all.he).toBe(`שמיניות: ${ltr('27%')}, יעד ${ltr('55%')} — הוסיפו ריצות שמיניות בין הפעמות`);
     expect(eighth.en).toMatch(/target 55%/);
     expect(all.he).not.toMatch(/מתוך/);
   });
@@ -192,7 +194,7 @@ describe('what the debrief says: measured, then target; one miss a line; never a
     expect(item(m, 'eighth')?.value).toBe(0);
     const one = shadowShown({ ...m, shadow: m.shadow.filter((s) => s.id === 'eighth') }, 100)!.lines[0];
     expect(one.en).toBe('Target 55% eighths: add eighth runs between beats');
-    expect(one.he).toBe(`יעד: ${bdi('55%')} שמיניות. הוסיפו ריצות שמיניות בין הפעמות`);
+    expect(one.he).toBe(`יעד: ${ltr('55%')} שמיניות. הוסיפו ריצות שמיניות בין הפעמות`);
     for (const l of shadowShown(m, 100)!.lines) expect(l.en + l.he).not.toMatch(/(^|[^\d.])0%/);
   });
   it('a count of bars is a share of the bars played, never more than them', () => {
@@ -206,7 +208,7 @@ describe('what the debrief says: measured, then target; one miss a line; never a
     for (const st of [m, rest]) expect(item(st, 'bars')!.value).toBeLessThanOrEqual(item(st, 'bars')!.of!);
     const line = shadowShown({ ...m, shadow: m.shadow.filter((s) => s.id === 'bars') }, 100)!.lines[0];
     expect(line.en).toBe('Thin bars 4 of 4 · target 5+ notes a bar — Put more notes in every bar');
-    expect(line.he).toBe(`תיבות דלילות: ${bdi('4')} מתוך ${bdi('4')}, יעד ${bdi('5+')} צלילים בתיבה — הכניסו יותר צלילים בכל תיבה`);
+    expect(line.he).toBe(`תיבות דלילות: ${bdi('4')} מתוך ${bdi('4')}, יעד ${ltr('5+')} צלילים בתיבה — הכניסו יותר צלילים בכל תיבה`);
   });
   it('npb, gap and swing read measured then target; the eased tempo sits in an isolate', () => {
     const only = (m: ReturnType<typeof measureStage>, id: string, bpm = 100) => shadowShown({ ...m, shadow: m.shadow.filter((s) => s.id === id) }, bpm)!.lines[0];
