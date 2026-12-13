@@ -6,7 +6,7 @@ import { pieceStageOf, remainingText } from './pieceStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
 import { titleLen } from './titleFit';
-import { chalLabel, chalLine, ownAfterLine, ownReachedLine, ownResolve } from '../engine/challenge';
+import { chalLabel, chalLine, overTargetLine, ownAfterLine, ownReachedLine, ownResolve } from '../engine/challenge';
 import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
@@ -451,6 +451,10 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'chalDone':
         // a localized miss (§3.6.4): the bars that broke are the next visit; the rest held at the challenge's tempo
         if (!e.clean && e.spot) return he ? `רוב הקטע החזיק. ${barLabel(p, e.spot[0], e.spot[1], lang)} עכשיו, בקצב שלהן.` : `Most of it held. ${cap(barLabel(p, e.spot[0], e.spot[1], lang))} now, at their own tempo.`;
+        // owner 2026-12-13: above the target a passed challenge is a bonus, never the level (the next ask is the target)
+        if (e.clean && e.tempo > plan.target) return (he ? 'האתגר עבר. ' : 'Challenge passed. ') + overTargetLine(e.tempo, plan.target, lang);
+        // (the next ask on other bars, or lower: the level line is not said beside a lower ask — the brief names the next take)
+        if (e.clean && e.back < e.tempo) return he ? `האתגר עבר — ${tempoMark(e.tempo, 'he', ' = ')} נקי.` : `Challenge passed — clean at ♩ = ${e.tempo}.`;
         return e.clean
           ? he ? `האתגר עבר — ${tempoMark(e.tempo, 'he', ' = ')} נקי. זו הרמה שלכם עכשיו.` : `Challenge passed — clean at ♩ = ${e.tempo}. That's your level now.`
           : he ? `מהיר מדי בינתיים — שום דבר לא ירד. חוזרים ל־${tempoMark(e.back, 'he', ' = ')}.` : `Too fast for now — nothing lost. Back to ♩ = ${e.back}.`;
@@ -460,7 +464,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
           // the next take elsewhere (a run): named after the acknowledgement (no brief beside a line that names bars)
           const z = evs.find((x) => x.k === 'zoomOut');
           const zl = z ? coachLine([z], lang, p, plan, wrong) : null;
-          return ownReachedLine(e.tempo, e.ask, e.same ? e.back : e.tempo, lang) + (zl ? ` ${zl}` : '');
+          return ownReachedLine(e.tempo, e.ask, e.same ? e.back : e.tempo, lang, plan.target) + (zl ? ` ${zl}` : '');
         }
         if (e.kind === 'fast') return ownAfterLine(e.clean, e.tempo, e.back, lang);
         return e.clean ? (he ? 'נקי, בקצב שלכם.' : 'Clean, at your tempo.') : he ? 'שוב, בקצב שלכם.' : 'Again, at your tempo.';

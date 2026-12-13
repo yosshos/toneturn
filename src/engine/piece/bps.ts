@@ -1895,6 +1895,10 @@ export class Bps {
       return false;
     }
     end();
+    // owner 2026-12-13 (Melody in F: a challenge passed, "that's your level now", then a lower ask with no reason): the span's
+    // reached tempo this session is the target (a challenge above it is a bonus, never the level; under the target the
+    // ladder and the estimate carry it as before — the pass rule is frozen)
+    if (t.bpm !== null && t.bpm >= T) s.ownAt = { ...(s.ownAt ?? {}), [key]: Math.max(s.ownAt?.[key] ?? 0, Math.min(T, t.bpm)) };
     if (st.sess.balRef === undefined) st.sess.balRef = this.level();
     this.observe(t, o);
     if (st.chalCeil?.[key] && (t.bpm ?? 0) >= st.chalCeil[key].bpm) {

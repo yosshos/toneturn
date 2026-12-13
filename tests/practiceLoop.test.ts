@@ -63,7 +63,8 @@ describe('the piece scheduler names its branch (labels only)', async () => {
       const order = BRANCH_ORDER.record;
       const idx = eng.fired.map((b) => order.indexOf(b));
       expect(idx).toEqual([...idx].sort((a, b) => a - b));
-      if (i % 4 === 3 && t.bpm !== null && !t.zoom) expect(eng.fired[0]).toBe('A2');
+      // (a missed challenge is A1 — the challenge branch comes first in §1.4's order)
+      if (i % 4 === 3 && t.bpm !== null && !t.zoom) expect(eng.fired[0]).toBe(t.chal ? 'A1' : 'A2');
     }
   });
 });

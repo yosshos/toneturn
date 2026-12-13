@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { initPlan, nextTask, startDay, type CoachEvent, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
 import { pieceOwnTask } from '../src/engine/piece/balanced';
+import { cloneBps } from '../src/engine/piece/bps';
 import { flowTask, initFlow, meet, preStageOf, recordFlowRep, recordPre, withNextUp, type FlowEvent, type FlowState } from '../src/engine/piece/stages';
 import { coachBars, coachLine, flowLine } from '../src/ui/Pieces';
 import { anchoredSteps, ownAnchor } from '../src/ui/OwnTempo';
@@ -157,5 +158,39 @@ describe('Melody in F 12-13: a hand-set clean tempo above the ask is his level t
   it('the acknowledgement line: he + en, with the next ask when it is higher', () => {
     expect(ownReachedLine(138, 110, 140, 'en')).toBe("Clean at ♩138, your own tempo, above the ♩110 asked. That's your level here now. Next: ♩140.");
     expect(ownReachedLine(138, 110, 140, 'he')).toContain('הבא:');
+  });
+
+  it('a challenge above the target (♩144 on a ♩120 piece), passed: a bonus, never "your level"; the next ask on those bars is the target, and the line says so', () => {
+    const { plan, flow, ask } = atAsk();
+    // the challenge the scheduler queued on the passage (the live sequence: clean at ♩120, then a challenge at ♩144)
+    const st = cloneBps(plan.bps!);
+    st.sess = { ...st.sess, queue: [{ from: ask.from, to: ask.to, bpm: 144, ctx: false, zoom: false, seg: ask.bps!.seg, why: 'challenge', chal: { base: 120 } }, ...st.sess.queue] };
+    const p1 = { ...plan, bps: st };
+    const t = nextTask(p1)!;
+    expect([t.tempo, !!t.bps?.chal]).toEqual([144, true]);
+    const r = recordFlowRep(p1, flow, t, { acc: 1, timingOk: true }, new Date(Date.parse(FIX.takes[0].at) + 3_600_000));
+    const e = r.events.find((x): x is Extract<CoachEvent, { k: 'chalDone' }> => x.k === 'chalDone')!;
+    expect([e.clean, e.tempo]).toEqual([true, 144]);
+    const en = coachLine(r.events as CoachEvent[], 'en', piece, r.plan)!;
+    expect(en).toBe('Challenge passed. Clean at ♩144, above the ♩120 target — a bonus. Your level here is the target: on at ♩120.');
+    expect(en).not.toMatch(/That's your level now/);
+    expect(coachLine(r.events as CoachEvent[], 'he', piece, r.plan)).toContain('בונוס');
+    // the reached tempo is capped at the target: the next ask on the passage is ♩120 (never above, and the line said why)
+    expect(r.plan.bps!.sess.ownAt?.[`${ask.from}-${ask.to}`]).toBe(FIX.target);
+    const n = nextTask(r.plan)!;
+    if (n.from === ask.from && n.to === ask.to && !n.bps?.chal) expect(n.tempo).toBe(FIX.target);
+    expect(n.tempo).toBeLessThanOrEqual(FIX.target);
+  });
+
+  it('his own ♩144 clean on bars 21–24 (16:04:34, 120 % of the ♩120 target): a bonus, the level stays ♩120', () => {
+    const { plan, flow, ask } = atAsk();
+    const marks = Array.from({ length: 40 }, (_, k) => k + 1).find((k) => pieceOwnTask(plan, ask, k).task.tempo >= 144)!;
+    const own = pieceOwnTask(plan, ask, marks).task;
+    expect(own.tempo).toBe(144);
+    const r = recordFlowRep(plan, flow, own, { acc: 1, timingOk: true }, new Date(Date.parse(FIX.takes[0].at) + 3_600_000));
+    const ln = coachLine(r.events as CoachEvent[], 'en', piece, r.plan)!;
+    expect(ln.startsWith('Clean at ♩144, above the ♩120 target — a bonus. Your level here is the target: on at ♩120.')).toBe(true);
+    expect(r.plan.bps!.sess.ownAt?.[`${ask.from}-${ask.to}`]).toBe(FIX.target);
+    expect(nextTask(r.plan)!.tempo).toBeLessThanOrEqual(FIX.target);
   });
 });

@@ -841,12 +841,22 @@ export const ownLabel = (bpm: number, lang: 'he' | 'en'): string => (lang === 'h
  * take at the learner's own tempo above the ask is acknowledged in one line, and it is the reached tempo from now on —
  * the next ask (`next`, never under it, capped at the target) is named.
  */
-export const ownReachedLine = (bpm: number, ask: number, next: number, lang: 'he' | 'en'): string => {
+export const ownReachedLine = (bpm: number, ask: number, next: number, lang: 'he' | 'en', target?: number): string => {
+  // above the target: a bonus, never the level (owner 2026-12-13) — the next ask is the target, and the line says why
+  if (target !== undefined && bpm > target) return overTargetLine(bpm, target, lang);
   const more = next > bpm ? (lang === 'he' ? ` הבא: ${tempoMark(next, lang)}.` : ` Next: ${tempoMark(next, lang)}.`) : '';
   return lang === 'he'
     ? `נקי ב־${tempoMark(bpm, lang)}, בקצב שלכם — מעל ${tempoMark(ask, lang)} שביקשתי. זו הרמה שלכם כאן עכשיו.${more}`
     : `Clean at ${tempoMark(bpm, lang)}, your own tempo, above the ${tempoMark(ask, lang)} asked. That's your level here now.${more}`;
 };
+/**
+ * Owner 2026-12-13 (Melody in F, target ♩120: a challenge passed at ♩144, "that's your level now", then "now ♩120"): a clean
+ * take above the piece's target is a bonus — said so, and the level stays the target, which the next ask returns to.
+ */
+export const overTargetLine = (bpm: number, target: number, lang: 'he' | 'en'): string =>
+  lang === 'he'
+    ? `נקי ב־${tempoMark(bpm, lang)}, מעל היעד ${tempoMark(target, lang)} — בונוס. הרמה שלכם כאן היא היעד: ממשיכים ב־${tempoMark(target, lang)}.`
+    : `Clean at ${tempoMark(bpm, lang)}, above the ${tempoMark(target, lang)} target — a bonus. Your level here is the target: on at ${tempoMark(target, lang)}.`;
 export const ownAfterLine = (clean: boolean, bpm: number, back: number, lang: 'he' | 'en'): string =>
   clean
     ? lang === 'he'
