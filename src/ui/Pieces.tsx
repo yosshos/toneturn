@@ -55,7 +55,7 @@ import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTak
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
-import { activeMinutes, addTake, dayMinutes, cleanTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
+import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
 import { PieceSummary } from './PieceSummary';
 import { BetweenTakes } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
@@ -1595,6 +1595,21 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
     if (sr) return after(sr.plan, sr.flow, coachLine(sr.events, lang, p, sr.plan, wrong), { take: true, issue, wrong, clean: ok });
     after(r.plan, r.flow, ok ? flowLine(r.events as FlowEvent[], lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok });
   };
+  /**
+   * A wait pass begun and left before its end (coordinator 2026-12-13: the owner's Applicatio passes were graded on
+   * screen and never recorded). Still a take, never clean: the session's take (minutes, streak, the activity record),
+   * its detail row, the save — the coach's state (stage, passes, tempo) is not moved by a pass that did not end.
+   */
+  const onPreLeft = (acc: number, log: WaitLog) => {
+    if (!task || !ft.pre) return;
+    try {
+      emitDetail(waitDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre, ...(hand ? { hand } : {}), tempo: slow, target: plan.target, flexible, res: { acc, timingOk: true, stopped: true }, clean: false, why: 'left before the end' }, log));
+    } catch {
+      /* never in the way */
+    }
+    record(preLeftTake(p, task, log, waitMarks.current), 'midi');
+    save(plan, flow);
+  };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
     const t = scoreTake(p, from, m.perNote, m.extras);
@@ -2236,6 +2251,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHe
                 tint(null);
                 onPre(acc, (stops ?? 0) > 0, miss, log);
               }}
+              onLeft={(acc, _stops, _miss, log) => onPreLeft(acc, log)}
             />
           ) : (
             <div className={waiting ? 'pc-take wait' : 'pc-take'} aria-busy={waiting}>

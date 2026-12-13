@@ -4,6 +4,7 @@
 
 import type { StoredPiece } from '../../storage/pieceStore';
 import type { PlanState } from './coach';
+import type { FlowState } from './stages';
 import type { PieceSession, SessionStat } from './summary';
 import { SESSIONS_KEPT } from './summary';
 import { stableJson } from '../../storage/axisRows';
@@ -26,6 +27,18 @@ const planStamp = (p: PlanState | undefined): [string, number] => [p?.log?.[p.lo
 const cmpStamp = (a: [string, number], b: [string, number]) => (a[0] !== b[0] ? (a[0] < b[0] ? -1 : 1) : a[1] - b[1]);
 
 const lastTake = (s: PieceSession | undefined) => s?.takes?.[s.takes.length - 1]?.at ?? '';
+const cmpStr = (x: string, y: string) => (x === y ? 0 : x < y ? -1 : 1);
+
+/** How far the staged flow went (more is further): met, read, each passage's read-through, clean passes, music, memory. */
+export function flowProgress(f: FlowState | undefined): number {
+  if (!f) return 0;
+  let n = (f.met ? 1 : 0) + (f.read ? 1 : 0) + (f.marked?.length ?? 0);
+  for (const ch of Object.values(f.chunks ?? {})) n += (ch.probe !== undefined ? 1 : 0) + (ch.hands !== undefined ? 1 : 0) + (ch.R ?? 0) + (ch.L ?? 0) + (ch.rubato ?? 0) + (ch.music?.streak ?? 0) + (ch.music?.done ? 5 : 0);
+  n += Object.keys(f.slow ?? {}).length + (f.memory?.earned ? 20 : 0) + (f.memory?.session?.starts?.length ?? 0);
+  return n;
+}
+/** When a copy was last practised: its open session's last take, else its last summed-up session's day. */
+const lastSeen = (x: { session?: PieceSession; sessions?: SessionStat[] }) => [lastTake(x.session), ...(x.sessions ?? []).map((s) => s.day ?? '')].sort().at(-1) ?? '';
 
 function maxPerDay<T>(a: Record<string, T> | undefined, b: Record<string, T> | undefined, join: (x: T, y: T) => T): Record<string, T> | undefined {
   if (!a) return b;
@@ -52,7 +65,11 @@ function withReads(plan: PlanState, a: PlanState['reads'], b: PlanState['reads']
 /** Two copies of one piece joined. The plan and its staged flow travel together (the copy whose plan went further). */
 export function mergeStoredPiece<P extends StoredPiece | PieceState>(a: P, b: P): P {
   const c = cmpStamp(planStamp(a.plan), planStamp(b.plan));
-  const win = c > 0 || (c === 0 && stableJson([a.plan, a.flow ?? null]) >= stableJson([b.plan, b.flow ?? null])) ? a : b;
+  // a tie (neither log went further — the untimed stages write no log): the copy with more stage progress, then the one
+  // practised later, and only then the text order (coordinator 2026-12-13: a read-through at 0.9–1.0 lost its chunks
+  // to the server's empty copy by text order)
+  const t = c !== 0 ? c : flowProgress(a.flow) - flowProgress(b.flow) || cmpStr(lastSeen(a), lastSeen(b));
+  const win = t > 0 || (t === 0 && stableJson([a.plan, a.flow ?? null]) >= stableJson([b.plan, b.flow ?? null])) ? a : b;
   const closed = [...new Set([...(a.closed ?? []), ...(b.closed ?? [])])].sort().slice(-40);
   // the open session: the one whose last take is later (a longer copy of the same session on a tie); none once closed
   const sa = a.session && !closed.includes(a.session.id) ? a.session : undefined;

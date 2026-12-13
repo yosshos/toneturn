@@ -36,6 +36,18 @@ export interface SummaryTake {
  *  note on the staff — a pass the coach accepts with one pink note is a pass, not a clean take. */
 export const cleanTake = (t: Pick<SummaryTake, 'clean' | 'wrongBars'>): boolean => t.clean && !Object.values(t.wrongBars ?? {}).some((n) => n > 0);
 
+/** A wait pass left before its end (2026-12-13) as the session's take: never clean, its wrong notes by bar (the staff's
+ *  pink marks: Piece.notes index → mark), the stops, the time it took. Pure. */
+export function preLeftTake(p: { notes: readonly { bar: number }[] }, task: { chunk: string; from: number; to: number }, log: { acc: number; durMs: number; stopBars?: number[] }, marks: ReadonlyMap<number, string | undefined>): Omit<SummaryTake, 'at' | 'src'> {
+  const wrongBars: Record<number, number> = {};
+  for (const [i, mk] of marks) {
+    if (mk !== 'wrong' && mk !== 'missed') continue;
+    const b = p.notes[i]?.bar;
+    if (b !== undefined) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
+  }
+  return { durMs: Math.max(1, log.durMs), kind: 'pre', chunk: task.chunk, from: task.from, to: task.to, tempo: 0, clean: false, acc: log.acc, wrongBars, ...(log.stopBars?.length ? { stopBars: log.stopBars } : {}), issue: 'stopped' };
+}
+
 /** The coach's state when the session began (the "before" of every arrow). */
 export interface SessionStart {
   mastery: number[];
