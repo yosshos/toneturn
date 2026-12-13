@@ -1,4 +1,4 @@
--- DRAFT (2026-12-13): not applied. Dry-run, then apply; the toneturn-errlog edge function is redeployed after it (its
+-- APPLIED 2026-12-13 (dry-run first); the toneturn-errlog edge function is redeployed after it (its
 -- scrubber, supabase/functions/_shared/errScrub.ts, now keeps the kind 'upload'). Safe to re-run.
 --
 -- Error reports of kind 'upload': a background upload (take details, take traces, piece state) that failed
