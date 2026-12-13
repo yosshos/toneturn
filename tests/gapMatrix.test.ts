@@ -11,7 +11,7 @@ import { labelOf } from '../src/content/library/pieceLabels';
 import { PIECE_FACTS } from '../src/content/library/pieceFacts';
 import { bandsOf, dAtTarget, STEPS, stepOf } from '../src/engine/library/levelStep';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
-import { dTable, windowsOf } from '../src/engine/piece/pieceDifficulty';
+import { dTable, levelOfD, windowsOf } from '../src/engine/piece/pieceDifficulty';
 import { tonicOf } from '../src/engine/piece/repState';
 import { parseMusicXml } from '../src/engine/piece/score';
 
@@ -33,20 +33,31 @@ describe('gap matrix tool', () => {
     const existing: unknown[] = [];
     for (const x of LIBRARY.filter((i) => i.instrument === 'piano')) {
       const p = await loadLibraryPiece(x, 'en');
-      existing.push({ id: x.id, type: x.type, level: x.level, key: keyName(p.fifths, tonicOf(p)), step: stepOf(x), d: dAtTarget(x.id), checked: labelOf(x).verified });
+      existing.push({ id: x.id, cat: x.catalogue, ck: x.composerKey, title: x.title.en, type: x.type, level: x.level, key: keyName(p.fifths, tonicOf(p)), step: stepOf(x), d: dAtTarget(x.id), checked: labelOf(x).verified });
     }
     const proposals: unknown[] = [];
     if (process.env.GAP_PROPOSALS) {
       const bands = bandsOf();
-      for (const m of JSON.parse(readFileSync(process.env.GAP_PROPOSALS, 'utf8')) as { id: string; file: string; level: number; levelBasis: string; tempo?: number; tempoMark?: string }[]) {
+      for (const m of JSON.parse(readFileSync(process.env.GAP_PROPOSALS, 'utf8')) as { id: string; file: string; level?: number; levelBasis?: string; tempo?: number; tempoMark?: string }[]) {
         try {
           const p = parseMusicXml(readFileSync(m.file, 'utf8'));
-          const target = libraryTarget({ tempo: m.tempo, tempoMark: m.tempoMark, level: m.level }, p);
-          const d = dTable(windowsOf(p, target)).slice(-1)[0] ?? null;
-          const b = bands.get(`piano|${m.level}`);
+          // no checked label: the model's level (levelOfD of D at the target); the target of an unmarked piece depends on the
+          // level, so the level is iterated to a fixed point (at most 4 rounds)
+          let lv = m.level ?? 3;
+          let d: number | null = null;
+          let target = 0;
+          for (let round = 0; round < 4; round++) {
+            target = libraryTarget({ tempo: m.tempo, tempoMark: m.tempoMark, level: lv }, p);
+            d = dTable(windowsOf(p, target)).slice(-1)[0] ?? null;
+            if (m.level !== undefined || d === null) break;
+            const next = Math.max(0, Math.min(8, Math.round(levelOfD(d))));
+            if (next === lv) break;
+            lv = next;
+          }
+          const b = bands.get(`piano|${lv}`);
           let step = 3;
           if (d !== null && b) step = Math.max(1, Math.min(STEPS, 1 + Math.floor(Math.max(0, Math.min(1, (d - b.lo) / (b.hi - b.lo))) * STEPS)));
-          proposals.push({ ...m, key: keyName(p.fifths, tonicOf(p)), bars: p.bars.length, d, step, target, hasBand: !!b });
+          proposals.push({ ...m, level: lv, levelBasis: m.levelBasis ?? 'model', key: keyName(p.fifths, tonicOf(p)), bars: p.bars.length, d, step, target, hasBand: !!b });
         } catch (e) {
           proposals.push({ ...m, error: (e as Error).message });
         }

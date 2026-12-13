@@ -1,0 +1,64 @@
+"""Stage B of the proposals: from the labelled works (labelled.py) and the computed steps (tests/gapMatrix.test.ts, GAP_PROPOSALS),
+pick for every level x key of K(L) with fewer than 3 distinct steps (existing pieces counted) a labelled piece whose step is new.
+Identity check: the file's key must equal the work's catalogue key (where the label table has one). One reading per work, best rated
+among those that pass. Études are not used (no labelled étude in this round). Writes proposals.json + proposals.json.unfilled.json.
+
+usage: python -I scripts/pdmx/propose.py <existing matrix.json> <computed matrix.json> <labelled_works.json> <out proposals.json>"""
+import json
+import sys
+from collections import defaultdict
+
+sys.stdout.reconfigure(encoding='utf-8')
+here = __file__.rsplit('pdmx', 1)[0]
+sys.path.insert(0, here)
+sys.path.insert(0, here + 'pdmx')
+import gapMatrix as g  # noqa: E402  (reads sys.argv[1]: the existing matrix)
+from labelled import keypc  # noqa: E402
+
+comp = {p['id']: p for p in json.load(open(sys.argv[2], encoding='utf-8'))['proposals']}
+works = json.load(open(sys.argv[3], encoding='utf-8'))
+out = sys.argv[4]
+cands, rejected = [], defaultdict(int)
+for wk, recs in works.items():
+    ok = []
+    for r in recs:
+        c = comp.get(r['id'])
+        if not c or 'error' in c:
+            rejected['unreadable'] += 1
+            continue
+        if r['key'] and keypc(c['key']) != tuple(r['key']):
+            rejected['key differs from the work'] += 1
+            continue
+        ok.append({**r, 'step': c['step'], 'd': c['d'], 'ckey': c['key'], 'cbars': c['bars']})
+    if ok:
+        ok[0]['uploads'] = len(recs)
+        cands.append(ok[0])
+print(len(cands), 'works with a reading that passes;', dict(rejected))
+cells = {}
+for L in range(9):
+    t = g.table(L)
+    for k in g.keys_of(L):
+        cells[(L, k)] = {s for s in range(1, 6) if t[k]['p'][s]}
+props, used = [], set()
+for need in (3, 2, 1):
+    for (L, k), st in sorted(cells.items()):
+        while len(st) < 3 and 3 - len(st) >= need:
+            done = False
+            for s in (3, 2, 4, 1, 5):
+                if s in st:
+                    continue
+                c = [r for r in cands if r['id'] not in used and r['level'] == L and r['ckey'] == k and r['step'] == s]
+                if c:
+                    r = max(c, key=lambda r: (r['ratings'], -r['cbars']))
+                    used.add(r['id'])
+                    st.add(s)
+                    props.append(dict(level=L, key=k, step=s, piece=f"{r['composer']}, {r['title']}", kind='piece', source='PDMX (MuseScore.com)', licence='CC0' if r['licence'] == 'cc-zero' else 'PD',
+                                      evidence=r['ref'], id=r['id'], d=r['d'], bars=r['cbars'], url=r['url'], labelUrl=r['labelUrl'], henle=r['henle'], uploads=r['uploads']))
+                    done = True
+                    break
+            if not done:
+                break
+unfilled = [(L, k, sorted(st)) for (L, k), st in sorted(cells.items()) if len(st) < 3]
+print(len(props), 'proposals;', len(unfilled), 'slots still under 3 steps')
+json.dump(props, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(unfilled, open(out + '.unfilled.json', 'w', encoding='utf-8'))

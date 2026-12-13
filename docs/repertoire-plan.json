@@ -1,0 +1,4972 @@
+{
+ "updated": "2026-12-13T19:09:57Z",
+ "note": "מוסיף תוויות Henle ליצירות המוצעות",
+ "levels": [
+  {
+   "level": 0,
+   "keys": [
+    {
+     "key": "C",
+     "steps": [
+      {
+       "now": 5,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 3,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 3,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "d",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "level": 1,
+   "keys": [
+    {
+     "key": "C",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "G",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "d",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "a",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "keys": [
+    {
+     "key": "C",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "G",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "d",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "a",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "keys": [
+    {
+     "key": "C",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "G",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "d",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "a",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "level": 4,
+   "keys": [
+    {
+     "key": "C",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "G",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "d",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "a",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "level": 5,
+   "keys": [
+    {
+     "key": "C",
+     "steps": [
+      {
+       "now": 3,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 3,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "G",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "d",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "a",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "level": 6,
+   "keys": [
+    {
+     "key": "C",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 3,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "G",
+     "steps": [
+      {
+       "now": 5,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B♭",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "d",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "a",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "level": 7,
+   "keys": [
+    {
+     "key": "C",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "G",
+     "steps": [
+      {
+       "now": 3,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "d",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "a",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "level": 8,
+   "keys": [
+    {
+     "key": "C",
+     "steps": [
+      {
+       "now": 3,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "D",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E♭",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "E",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "F♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "G",
+     "steps": [
+      {
+       "now": 3,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "A",
+     "steps": [
+      {
+       "now": 4,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B♭",
+     "steps": [
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c",
+     "steps": [
+      {
+       "now": 4,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "c♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "d",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "e",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "f♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g",
+     "steps": [
+      {
+       "now": 2,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "g♯",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "a",
+     "steps": [
+      {
+       "now": 4,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b♭",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 1,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    },
+    {
+     "key": "b",
+     "steps": [
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 1,
+       "plan": 0,
+       "etude": 0
+      },
+      {
+       "now": 0,
+       "plan": 0,
+       "etude": 0
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "proposals": [
+  {
+   "level": 6,
+   "key": "F♯",
+   "step": 5,
+   "piece": "Bach, BWV 858 - Prelude",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 4: WTC I Prelude BWV 858",
+   "id": "p2531",
+   "d": 1290,
+   "bars": 30,
+   "url": "https://musescore.com/score/5830763",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 4,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "E♭",
+   "step": 3,
+   "piece": "Bach, J.S. Bach Sinfonia No. 5 in E flat Major (3-part Invention)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1589 level 5: Sinfonia 5",
+   "id": "p0107",
+   "d": 1204,
+   "bars": 38,
+   "url": "https://musescore.com/score/6407904",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
+   "henle": 5,
+   "uploads": 3
+  },
+  {
+   "level": 7,
+   "key": "F♯",
+   "step": 5,
+   "piece": "Bach, BWV 858 The Well-Tempered Clavier Part I Fuga XIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 858",
+   "id": "p2477",
+   "d": 1338,
+   "bars": 35,
+   "url": "https://musescore.com/score/130865",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "b♭",
+   "step": 5,
+   "piece": "Bach, BWV 867 The Well-Tempered Clavier Part I Fuga XXII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 867",
+   "id": "p1471",
+   "d": 1364,
+   "bars": 75,
+   "url": "https://musescore.com/score/130883",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "f",
+   "step": 5,
+   "piece": "Bach, BWV 795 Sinfonia IX",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1589 level 5: Sinfonia 9",
+   "id": "p0740",
+   "d": 1376,
+   "bars": 35,
+   "url": "https://musescore.com/score/130032",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
+   "henle": 5,
+   "uploads": 2
+  },
+  {
+   "level": 7,
+   "key": "f♯",
+   "step": 5,
+   "piece": "Bach, BWV 859 The Well-Tempered Clavier Part I Fuga XIV",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 859",
+   "id": "p2763",
+   "d": 1307,
+   "bars": 40,
+   "url": "https://musescore.com/score/130867",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "g♯",
+   "step": 5,
+   "piece": "Bach, BWV 863 The Well-Tempered Clavier Part I Fuga XVIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 863",
+   "id": "p2847",
+   "d": 1424,
+   "bars": 41,
+   "url": "https://musescore.com/score/130875",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "B",
+   "step": 2,
+   "piece": "Chopin, Frédéric Chopin: Prelude in B major Op.28 No.11",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 7: Prelude Op. 28 No. 11",
+   "id": "p0116",
+   "d": 1287,
+   "bars": 27,
+   "url": "https://musescore.com/score/6271427",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "F",
+   "step": 1,
+   "piece": "Chopin, Frédéric Chopin: Prelude in F major Op.28 No.23",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 23",
+   "id": "p0471",
+   "d": 936,
+   "bars": 22,
+   "url": "https://musescore.com/score/6279915",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 6,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "b♭",
+   "step": 3,
+   "piece": "Chopin, Frédéric Chopin: Prelude in B-flat minor Op.28 No.16",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 8: Prelude Op. 28 No. 16",
+   "id": "p0246",
+   "d": 1315,
+   "bars": 46,
+   "url": "https://musescore.com/score/6254698",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 8,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "e♭",
+   "step": 4,
+   "piece": "Bach, BWV 853 The Well-Tempered Clavier Part I Fuga VIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 6: WTC I Fugue BWV 853",
+   "id": "p2671",
+   "d": 1395,
+   "bars": 87,
+   "url": "https://musescore.com/score/130846",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 6,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "f",
+   "step": 3,
+   "piece": "Bach, BWV 857 The Well-Tempered Clavier Part I Fuga XII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 6: WTC I Fugue BWV 857",
+   "id": "p1704",
+   "d": 1352,
+   "bars": 58,
+   "url": "https://musescore.com/score/130863",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 6,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "g♯",
+   "step": 5,
+   "piece": "Chopin, Frédéric Chopin: Prelude in G-sharp minor Op.28 No.12",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 8: Prelude Op. 28 No. 12",
+   "id": "p2788",
+   "d": 1489,
+   "bars": 81,
+   "url": "https://musescore.com/score/6272693",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 8,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "A",
+   "step": 3,
+   "piece": "Bach, BWV 798: Sinfonia XII (A = 415 Hz)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1589 level 5: Sinfonia 12",
+   "id": "p0274",
+   "d": 1217,
+   "bars": 31,
+   "url": "https://musescore.com/score/752251",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
+   "henle": 5,
+   "uploads": 2
+  },
+  {
+   "level": 7,
+   "key": "B",
+   "step": 5,
+   "piece": "Bach, BWV 868 The Well-Tempered Clavier Part I Fuga XXIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 868",
+   "id": "p1118",
+   "d": 1377,
+   "bars": 34,
+   "url": "https://musescore.com/score/130886",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "C",
+   "step": 2,
+   "piece": "Bach, Bach: Fugue in C major BWV 870",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 5: WTC II Fugue BWV 870",
+   "id": "p1593",
+   "d": 1142,
+   "bars": 83,
+   "url": "https://musescore.com/score/6234562",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 5,
+   "uploads": 2
+  },
+  {
+   "level": 7,
+   "key": "D",
+   "step": 2,
+   "piece": "Bach, J.S. Bach Sinfonia No. 3 in D Major (3-part Invention)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1589 level 5: Sinfonia 3",
+   "id": "p0810",
+   "d": 1176,
+   "bars": 25,
+   "url": "https://musescore.com/score/4863284",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
+   "henle": 5,
+   "uploads": 4
+  },
+  {
+   "level": 7,
+   "key": "E",
+   "step": 3,
+   "piece": "Schumann, Schumann - Album for the Young Op. 68 No. 13 May Lovely May",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 45 level 5: Album for the Young Op. 68 No. 13",
+   "id": "p0738",
+   "d": 1188,
+   "bars": 54,
+   "url": "https://musescore.com/score/5935743",
+   "labelUrl": "https://www.henle.de/Album-for-the-Young-op.-68/HN-45",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "B",
+   "step": 4,
+   "piece": "Bach, BWV 892 The Well-Tempered Clavier Part II Fuga XXIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 892",
+   "id": "p1679",
+   "d": 1431,
+   "bars": 104,
+   "url": "https://musescore.com/score/131095",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "C",
+   "step": 3,
+   "piece": "Chopin, Chopin Prelude in C Major Op. 28 No. 1 (Piano solo)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 1",
+   "id": "p1206",
+   "d": 1360,
+   "bars": 34,
+   "url": "https://musescore.com/score/865356",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 6,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "D",
+   "step": 1,
+   "piece": "Bach, BWV 874 The Well-Tempered Clavier Part II Fuga V",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 6: WTC II Fugue BWV 874",
+   "id": "p0157",
+   "d": 1148,
+   "bars": 50,
+   "url": "https://musescore.com/score/130950",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 6,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "F♯",
+   "step": 2,
+   "piece": "Chopin, Frédéric Chopin: Prelude in F-sharp major Op.28 No.13",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 13",
+   "id": "p2428",
+   "d": 1284,
+   "bars": 38,
+   "url": "https://musescore.com/score/6273002",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 6,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "b♭",
+   "step": 4,
+   "piece": "Bach, BWV 891 The Well-Tempered Clavier Part II Fuga XXII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 891",
+   "id": "p0409",
+   "d": 1403,
+   "bars": 101,
+   "url": "https://musescore.com/score/131093",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "c♯",
+   "step": 4,
+   "piece": "Bach, BWV 873 The Well-Tempered Clavier Part II Fuga IV",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 873",
+   "id": "p2895",
+   "d": 1406,
+   "bars": 71,
+   "url": "https://musescore.com/score/130948",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "e",
+   "step": 3,
+   "piece": "Bach, BWV 879 The Well-Tempered Clavier Part II Fuga X",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 879",
+   "id": "p1866",
+   "d": 1370,
+   "bars": 87,
+   "url": "https://musescore.com/score/131068",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "e♭",
+   "step": 5,
+   "piece": "Bach, BWV 877 The Well-Tempered Clavier Part II Fuga VIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 877",
+   "id": "p1022",
+   "d": 1438,
+   "bars": 46,
+   "url": "https://musescore.com/score/131064",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "f♯",
+   "step": 3,
+   "piece": "Bach, BWV 883 The Well-Tempered Clavier Part II Fuga XIV",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 883",
+   "id": "p2796",
+   "d": 1367,
+   "bars": 70,
+   "url": "https://musescore.com/score/131077",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 2,
+   "key": "C",
+   "step": 5,
+   "piece": "Bach, Prelude I in C major BWV 846 - Well Tempered Clavier [First Book]",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "PD",
+   "evidence": "Henle HN 14 level 1: WTC I Prelude BWV 846",
+   "id": "p0052",
+   "d": 1055,
+   "bars": 34,
+   "url": "https://musescore.com/score/117279",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 1,
+   "uploads": 1
+  },
+  {
+   "level": 6,
+   "key": "a",
+   "step": 3,
+   "piece": "Schumann, Schumann - Album for the Young Op. 68 No. 12 Santa Claus",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 45 level 4: Album for the Young Op. 68 No. 12",
+   "id": "p0036",
+   "d": 1206,
+   "bars": 112,
+   "url": "https://musescore.com/score/5934183",
+   "labelUrl": "https://www.henle.de/Album-for-the-Young-op.-68/HN-45",
+   "henle": 4,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "D",
+   "step": 1,
+   "piece": "Bach, BWV 850 The Well-Tempered Clavier Part I Fuga V",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 14 level 5: WTC I Fugue BWV 850",
+   "id": "p1793",
+   "d": 1125,
+   "bars": 27,
+   "url": "https://musescore.com/score/130838",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-I-BWV-846-869/HN-14",
+   "henle": 5,
+   "uploads": 1
+  },
+  {
+   "level": 7,
+   "key": "b",
+   "step": 3,
+   "piece": "Bach, Bach Sinfonia 15 BWV 801 in B minor",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1589 level 5: Sinfonia 15",
+   "id": "p0855",
+   "d": 1189,
+   "bars": 38,
+   "url": "https://musescore.com/score/5509058",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
+   "henle": 5,
+   "uploads": 3
+  },
+  {
+   "level": 7,
+   "key": "d",
+   "step": 3,
+   "piece": "Bach, J.S. Bach Sinfonia No. 4 in D Minor (3-part Invention)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1589 level 5: Sinfonia 4",
+   "id": "p0889",
+   "d": 1189,
+   "bars": 23,
+   "url": "https://musescore.com/score/6407858",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
+   "henle": 5,
+   "uploads": 3
+  },
+  {
+   "level": 7,
+   "key": "e",
+   "step": 3,
+   "piece": "Bach, BWV 793: Sinfonia VII (A = 415 Hz)",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 1589 level 5: Sinfonia 7",
+   "id": "p0800",
+   "d": 1227,
+   "bars": 44,
+   "url": "https://musescore.com/score/747266",
+   "labelUrl": "https://www.henle.de/Inventions-and-Sinfonias/HN-1589",
+   "henle": 5,
+   "uploads": 2
+  },
+  {
+   "level": 8,
+   "key": "B♭",
+   "step": 5,
+   "piece": "Chopin, Frédéric Chopin: Prelude in B-flat major Op.28 No.21",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 6: Prelude Op. 28 No. 21",
+   "id": "p0237",
+   "d": 1699,
+   "bars": 59,
+   "url": "https://musescore.com/score/6279607",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 6,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "E♭",
+   "step": 5,
+   "piece": "Chopin, Frédéric Chopin: Prelude in E-flat major Op.28 No.19",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 7: Prelude Op. 28 No. 19",
+   "id": "p0873",
+   "d": 1491,
+   "bars": 68,
+   "url": "https://musescore.com/score/6278519",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "F♯",
+   "step": 4,
+   "piece": "Bach, BWV 882 The Well-Tempered Clavier Part II Fuga XIII",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 16 level 7: WTC II Fugue BWV 882",
+   "id": "p2561",
+   "d": 1419,
+   "bars": 85,
+   "url": "https://musescore.com/score/131075",
+   "labelUrl": "https://www.henle.de/The-Well-Tempered-Clavier-Part-II-BWV-870-893/HN-16",
+   "henle": 7,
+   "uploads": 1
+  },
+  {
+   "level": 8,
+   "key": "f♯",
+   "step": 5,
+   "piece": "Chopin, Frédéric Chopin: Prelude in F-sharp minor Op.28 No.8",
+   "kind": "piece",
+   "source": "PDMX (MuseScore.com)",
+   "licence": "CC0",
+   "evidence": "Henle HN 883 level 8: Prelude Op. 28 No. 8",
+   "id": "p2556",
+   "d": 1828,
+   "bars": 34,
+   "url": "https://musescore.com/score/6264429",
+   "labelUrl": "https://www.henle.de/Preludes/HN-883",
+   "henle": 8,
+   "uploads": 1
+  }
+ ]
+}
