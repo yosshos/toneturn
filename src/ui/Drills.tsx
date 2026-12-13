@@ -3440,7 +3440,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level */}
           {/* (no take: the neutral line only — no bar of what "advanced", no AI card about zero takes) */}
           {/* B8 (SPEC-PRACTICE-BY-SUBAREA §3.8): the key round's chips this session filled, and "counts for Level N+1" */}
-          {cs.ks && coach.keyRound && cs.takes > 0 && <KeyExit fam={coach} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} keyRef={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} minutes={Math.round(cs.minutes ?? KS_MINUTES)} since={cs.seed ?? cs.startedAt} />}
+          {cs.ks && coach.keyRound && cs.takes > 0 && <KeyExit course={drillCourseOf(ds.instrument) as CourseId} fam={coach} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} keyRef={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} minutes={Math.round(cs.minutes ?? KS_MINUTES)} since={cs.seed ?? cs.startedAt} />}
           {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
           {coachRef.current && coach && cs.takes > 0 && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
           {revEl}
@@ -3553,6 +3553,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         <section className={`coach-intro${kEntry ? ' bk-intro' : ''}`} data-coach-intro="1" data-coach-key-entry={kEntry ? '1' : undefined} data-coach-resume={saved0 ? '1' : undefined} data-coach-at={atTx}>
           {kEntry ? (
             <KeyEntry
+              course={drillCourseOf(ds.instrument) as CourseId}
               fam={coach}
               c={cs}
               items={items}
@@ -3578,7 +3579,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
                   {freshBtn}
                 </>
               }
-              aside={(ds.instrument ?? 'piano') === 'piano' ? <KeysForLevel items={items} lang={lang} minor={kRef.minor} cur={kRef.pc} head={false} /> : undefined}
+              aside={<KeysForLevel course={drillCourseOf(ds.instrument) as CourseId} items={items} lang={lang} minor={kRef.minor} cur={kRef.pc} head={false} />}
             />
           ) : (
             <>

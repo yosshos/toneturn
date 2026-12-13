@@ -19,6 +19,9 @@ import { SUB_AREA, SUB_AREAS, isPianoSub, type PianoSubId } from '../subAreas';
 import type { KeyRoundState } from './keyRound';
 
 /** The grid's order (the mockup's): C at the top-left, round the circle of fifths. */
+/** A key not in the level's required set (an extra key). */
+export const isOptional = (s: KeyState): boolean => s === 'opt-passed' || s === 'opt-not-yet';
+
 export const GRID_ORDER: readonly number[] = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
 
 export interface GridTile {
@@ -33,7 +36,7 @@ export function keyGridTiles(sub: PianoSubId, learner: KeyLearner, level: number
 
 /** The level line's numbers: required keys, those passed (fading included: passed, review due), those fading. */
 export function levelLineCounts(tiles: readonly GridTile[]): { required: number; passed: number; fading: number } {
-  const req = tiles.filter((t) => t.state.startsWith('req-'));
+  const req = tiles.filter((t) => !isOptional(t.state));
   return { required: req.length, passed: req.filter((t) => t.state !== 'req-not-yet').length, fading: req.filter((t) => t.state === 'req-fading').length };
 }
 
@@ -90,7 +93,7 @@ export interface EntryStatus {
 export function keyEntryStatus(key: KeyRef, subs: readonly { sub: PianoSubId; level: number }[], learner: KeyLearner): EntryStatus | null {
   const xs = [...subs].sort((a, b) => SUB_AREAS.findIndex((s) => s.id === a.sub) - SUB_AREAS.findIndex((s) => s.id === b.sub)).map((s) => ({ ...s, state: keyState(s.sub, key, learner, s.level) }));
   if (!xs.length) return null;
-  const req = xs.filter((x) => x.state.startsWith('req-'));
+  const req = xs.filter((x) => !isOptional(x.state));
   if (req.length) {
     const level = req[0].level;
     const at = req.filter((x) => x.level === level);

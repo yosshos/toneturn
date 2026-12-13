@@ -10,8 +10,8 @@ test('practice by key: cards, tabs, a key page with its continuous session and r
   await page.locator('[data-practice-view="key"]').click();
   await expect(page.locator('[data-key-card]')).toHaveCount(12, { timeout: 30_000 });
   await expect(page.locator('[data-key-general]')).toBeVisible();
-  // SPEC-DAILY-WORKOUT: the matrix line (every exercise in every key, closed, time left, the projection)
-  await expect(page.locator('[data-key-matrix]')).toBeVisible();
+  // B8 (mockup p5): the keys for the learner's level — one line, the grid (marks and legend: e2e/bykey with a seeded learner, unit: keyCards.test.ts)
+  await expect(page.locator('[data-key-levels]')).toBeVisible();
   await page.screenshot({ path: 'test-results/keys-grid.png', fullPage: true });
   await page.locator('[data-key-group="minor"]').click();
   await expect(page.locator('[data-key-card="9"]')).toContainText('Am');
@@ -79,12 +79,12 @@ test('a key page: know the key (facts, related keys, warm-up), the dynamics lens
   await expect(page.locator('[data-coach-intro]')).toBeVisible({ timeout: 20_000 });
 });
 
-test('wide screens: the keys on the circle of fifths', async ({ page }) => {
+test('wide screens: the same 4-column key grid (B8, mockup d3)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/?unlock=all#/drills');
   await page.locator('[data-practice-view="key"]').click();
-  await expect(page.locator('[data-key-layout="circle"]')).toBeVisible({ timeout: 30_000 });
-  await page.screenshot({ path: 'test-results/keys-circle.png' });
+  await expect(page.locator('[data-key-grid] [data-key-card]')).toHaveCount(12, { timeout: 30_000 });
+  await page.screenshot({ path: 'test-results/keys-wide.png' });
 });
 
 test('today’s key workout (SPEC-DAILY-WORKOUT): three views, remembered; the button runs the next cells under the coach', async ({ page }) => {

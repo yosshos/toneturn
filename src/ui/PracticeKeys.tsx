@@ -33,6 +33,9 @@ import type { FocusTarget } from '../engine/workout2';
 import { StageName } from './StageName';
 import { KeysProjection } from './ExtraCharts';
 import { KeyPageLine, KeysForLevel } from './ByKey';
+import { drillCourseOf } from './drillAreas';
+import { hasKeySets } from '../engine/practice/keyState';
+import type { CourseId } from '../engine/courses';
 import { keySubGates } from './courseProgress';
 
 type Lang = 'he' | 'en';
@@ -166,7 +169,9 @@ function TodayKeys({ today, lang, onToday, resumable }: { today: TodayInfo; lang
 
 export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, onGroup, onKey, general, advanced = true, weekRoot = null, onWeek, weekResumable, todayResumable }: { /** Today's technique stopped earlier today. */ todayResumable?: boolean; /** Owner 2026-11-25: the key's session stopped earlier today — its button continues it. */ weekResumable?: (root: number, group: FacetGroup) => boolean; matrix?: MatrixInfo; /** BUILD-PLAN phase 2: today's technique cells (the workout's block) and their marks. */ today?: TodayInfo; /** Run today's technique cells. */ onToday?: () => void; /** The key of the week (owner 2026-11-21) and its session. */ weekRoot?: number | null; onWeek?: (root: number, group: FacetGroup) => void; /** Past the basics (SPEC-COACH-2 §3): the advanced tabs show. */ advanced?: boolean; idx: KeyIndex; items: Record<string, ItemState>; lang: Lang; ds: DrillSettings; group: FacetGroup; onGroup: (g: FacetGroup) => void; onKey: (root: number) => void; general: ReactNode }) {
   const he = lang === 'he';
-  const piano = (ds.instrument ?? 'piano') === 'piano';
+  // the approved grid where the course's areas carry key sets (hasKeySets: the piano today), plain tiles elsewhere
+  const course = drillCourseOf(ds.instrument) as CourseId;
+  const piano = hasKeySets(course);
   const groups = shownGroups(idx, ds, advanced, items);
   // owner 2026-12-13 (B8, mockup p5): the piano's By key is the key grid of the approved design — a major / minor switch,
   // one mark per key by shape (ByKey.tsx KeysForLevel); the other instruments keep their scale-family tabs and plain tiles
@@ -174,7 +179,7 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
   return (
     <section className="key-grid-wrap" data-key-grid-wrap={g}>
       {piano ? (
-        <KeysForLevel items={items} lang={lang} minor={g === 'minor'} onMinor={(m) => onGroup(m ? 'minor' : 'major')} onKey={onKey} cur={weekRoot} today={today?.byKey} />
+        <KeysForLevel course={course} items={items} lang={lang} minor={g === 'minor'} onMinor={(m) => onGroup(m ? 'minor' : 'major')} onKey={onKey} cur={weekRoot} today={today?.byKey} />
       ) : (
         <>
           <GroupTabs groups={groups} group={g} onGroup={onGroup} lang={lang} />
@@ -264,7 +269,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
     <div className="key-page" data-key-page={root} data-key-group-shown={g} ref={pageRef}>
       {rung && <RungCard rung={rung} idx={idx} root={root} items={items} lang={lang} ds={ds} today={today} onRun={run} onPractise={onPractise} practiseMin={practiseMin} />}
       {/* §4.5 (B8): what this key means for the learner's level, in one line (the piano's major and minor keys) */}
-      {(ds.instrument ?? 'piano') === 'piano' && (g === 'major' || g === 'minor') && <KeyPageLine items={items} keyRef={{ pc: root, minor: g === 'minor' }} lang={lang} />}
+      {(g === 'major' || g === 'minor') && hasKeySets(drillCourseOf(ds.instrument) as CourseId) && <KeyPageLine course={drillCourseOf(ds.instrument) as CourseId} items={items} keyRef={{ pc: root, minor: g === 'minor' }} lang={lang} />}
       <GroupTabs groups={groups} group={g} onGroup={onGroup} lang={lang} />
       <KnowTheKey root={root} group={g} lang={lang} onOpenKey={onOpenKey} />
       {/* SPEC-PROGRESS-CHARTS §2: the key's line — how much of it is closed, over time (the daily snapshots) */}

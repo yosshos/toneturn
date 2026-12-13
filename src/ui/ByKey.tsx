@@ -20,12 +20,13 @@ import type { CoachState } from '../engine/drills/coach';
 import { ksPlan, type KsPlanRow } from '../engine/drills/keyCoach';
 import { stageDrill } from '../engine/drills/stages';
 import { keyLearnerOf, type AreaRow } from '../engine/progressView';
-import { GRID_ORDER, keyEntryStatus, keyGridTiles, levelLineCounts, MARK_OF, nextLevelCredit, roundChips, roundFilled, subChipName, subShortName, type ChipState, type EntryStatus, type GridTile, type KeyMarkKind } from '../engine/practice/keyGridView';
+import { isOptional, GRID_ORDER, keyEntryStatus, keyGridTiles, levelLineCounts, MARK_OF, nextLevelCredit, roundChips, roundFilled, subChipName, subShortName, type ChipState, type EntryStatus, type GridTile, type KeyMarkKind } from '../engine/practice/keyGridView';
 import { keyRoundState, roundWindow, type KeyRoundState } from '../engine/practice/keyRound';
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import type { KeyLearner } from '../engine/practice/keyState';
 import { SUB_AREA, SUB_AREAS, isPianoSub, type PianoSubId } from '../engine/subAreas';
 import { useCourseView } from './courseProgress';
+import type { CourseId } from '../engine/courses';
 import { LevelName } from './LevelName';
 
 type Lang = 'he' | 'en';
@@ -35,8 +36,8 @@ const T = (lang: Lang, en: ReactNode, he: ReactNode): ReactNode => (lang === 'he
 export const areaTarget = (row: Pick<AreaRow, 'keys' | 'levelBar' | 'level'> | undefined): number => Math.min(8, row?.keys?.level ?? row?.levelBar?.next ?? (row?.level ?? -1) + 1);
 
 /** The key learner and each key-based sub-area's level (its area's target), from the one course view. */
-function useKeyModel(items: Record<string, ItemState>): { learner: KeyLearner; levelOf: (sub: PianoSubId) => number; rows: readonly AreaRow[] } | null {
-  const view = useCourseView('keys', { drillItems: items, vocal: undefined });
+function useKeyModel(course: CourseId, items: Record<string, ItemState>): { learner: KeyLearner; levelOf: (sub: PianoSubId) => number; rows: readonly AreaRow[] } | null {
+  const view = useCourseView(course, { drillItems: items, vocal: undefined });
   return useMemo(() => {
     const learner = keyLearnerOf(view.areas);
     if (!learner) return null;
@@ -165,7 +166,7 @@ export function KeyTiles({ tiles, minor, lang, onKey, cur = null, today }: { til
     <div className="key-grid bk-grid" dir="ltr" data-key-grid={g}>
       {(tiles ?? GRID_ORDER.map((pc) => ({ key: { pc, minor }, state: null }))).map(({ key, state }) => {
         const mark = state ? MARK_OF[state] : null;
-        const opt = !state || state.startsWith('opt-');
+        const opt = !state || isOptional(state);
         const cls = `key-card bk-tile${opt ? ' opt' : ''}${cur === key.pc ? ' week cur' : ''}`;
         const label = `${keyLabel(key)}${state ? `: ${MARK_WORDS[MARK_OF[state]][lang]}` : ''}`;
         const nToday = today?.get(`${g}-${key.pc}`) ?? 0;
@@ -194,8 +195,8 @@ export function KeyTiles({ tiles, minor, lang, onKey, cur = null, today }: { til
  * the box. `onKey` opens a key (tiles are buttons); without it the tiles are static (the entry's desktop pane). `cur`:
  * the key outlined (the key of the week; the session's key at the entry).
  */
-export function KeysForLevel({ items, lang, minor, onMinor, onKey, cur = null, sub = 'scales', head = true, today }: { items: Record<string, ItemState>; lang: Lang; minor: boolean; onMinor?: (minor: boolean) => void; onKey?: (pc: number) => void; cur?: number | null; sub?: PianoSubId; /** The screen title and sub-line (the phone's p5); false = the desktop pane's small heading. */ head?: boolean; /** Keys with cells in today's plan (`major-0` → n): a data mark only (no badge, §4.5 calm). */ today?: Map<string, number> }) {
-  const m = useKeyModel(items);
+export function KeysForLevel({ course, items, lang, minor, onMinor, onKey, cur = null, sub = 'scales', head = true, today }: { /** The course whose areas carry key sets (hasKeySets): its learner and levels. */ course: CourseId; items: Record<string, ItemState>; lang: Lang; minor: boolean; onMinor?: (minor: boolean) => void; onKey?: (pc: number) => void; cur?: number | null; sub?: PianoSubId; /** The screen title and sub-line (the phone's p5); false = the desktop pane's small heading. */ head?: boolean; /** Keys with cells in today's plan (`major-0` → n): a data mark only (no badge, §4.5 calm). */ today?: Map<string, number> }) {
+  const m = useKeyModel(course, items);
   const level = m ? m.levelOf(sub) : 0;
   const tiles = useMemo(() => (m ? keyGridTiles(sub, m.learner, level, minor) : null), [m, sub, level, minor]);
   const row = m?.rows.find((r) => r.area === SUB_AREA[sub].area);
@@ -282,8 +283,8 @@ const gatingSubs = (levelOf: (s: PianoSubId) => number) =>
   SUB_AREAS.filter((s) => s.keyKind === 'key' && s.first !== null && s.first <= levelOf(s.id)).map((s) => ({ sub: s.id, level: levelOf(s.id) }));
 
 /** §4.5 the key page's header: what the key's state (its weakest required sub-area) means, in one short line. */
-export function KeyPageLine({ items, keyRef, lang }: { items: Record<string, ItemState>; keyRef: KeyRef; lang: Lang }) {
-  const m = useKeyModel(items);
+export function KeyPageLine({ course, items, keyRef, lang }: { /** The course whose areas carry key sets (hasKeySets): its learner and levels. */ course: CourseId; items: Record<string, ItemState>; keyRef: KeyRef; lang: Lang }) {
+  const m = useKeyModel(course, items);
   const st = useMemo(() => (m ? keyEntryStatus(keyRef, gatingSubs(m.levelOf), m.learner) : null), [m, keyRef]);
   if (!st) return null;
   const L = <LevelName n={st.level} lang={lang} />;
@@ -399,8 +400,8 @@ export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = fal
 const subsWithLevel = (round: Pick<KeyRoundState, 'open'>, levelOf: (s: PianoSubId) => number) => round.open.filter(isPianoSub).map((sub) => ({ sub, level: levelOf(sub) }));
 
 /** The key session's ENTRY (p4): header, the status line, the plan and the key round; Start comes from the caller. */
-export function KeyEntry({ fam, c, items, lang, keyRef, minutes, back, start, aside }: { fam: FamilyDef; c: CoachState; items: Record<string, ItemState>; lang: Lang; keyRef: KeyRef; minutes: number; back?: ReactNode; /** The Start button (and what goes with it), under the plan. */ start: ReactNode; /** The desktop pane's extra (the keys grid). */ aside?: ReactNode }) {
-  const m = useKeyModel(items);
+export function KeyEntry({ course, fam, c, items, lang, keyRef, minutes, back, start, aside }: { /** The course whose areas carry key sets (hasKeySets): its learner and levels. */ course: CourseId; fam: FamilyDef; c: CoachState; items: Record<string, ItemState>; lang: Lang; keyRef: KeyRef; minutes: number; back?: ReactNode; /** The Start button (and what goes with it), under the plan. */ start: ReactNode; /** The desktop pane's extra (the keys grid). */ aside?: ReactNode }) {
+  const m = useKeyModel(course, items);
   const round = fam.keyRound;
   const plan = useMemo(() => ksPlan(fam, c, items), [fam, c, items]);
   const st = m && round ? keyEntryStatus(keyRef, subsWithLevel(round, m.levelOf), m.learner) : null;
@@ -445,10 +446,10 @@ function ladderSubs(fam: FamilyDef, open: readonly string[]): { sub: string; ite
 }
 
 /** The key session's EXIT (§3.8, B8): the round's chips with the ones this session filled, and "counts for Level N+1". */
-export function KeyExit({ fam, items, lang, keyRef, minutes, since, stamp }: { fam: FamilyDef; items: Record<string, ItemState>; lang: Lang; keyRef: KeyRef; minutes: number; since: number; /** Changes when the items should be read again (the exit's line). */ stamp: unknown }) {
+export function KeyExit({ course, fam, items, lang, keyRef, minutes, since, stamp }: { /** The course whose areas carry key sets (hasKeySets): its learner and levels. */ course: CourseId; fam: FamilyDef; items: Record<string, ItemState>; lang: Lang; keyRef: KeyRef; minutes: number; since: number; /** Changes when the items should be read again (the exit's line). */ stamp: unknown }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const snap = useMemo(() => ({ items, now: Date.now() }), [stamp]);
-  const m = useKeyModel(snap.items);
+  const m = useKeyModel(course, snap.items);
   const round = fam.keyRound;
   const after = useMemo(() => (round ? keyRoundState({ [round.key]: round.start }, round.key, ladderSubs(fam, round.due), snap.items, snap.now) : null), [fam, round, snap]);
   if (!round || !after || !round.open.length) return null;
