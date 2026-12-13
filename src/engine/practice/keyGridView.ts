@@ -15,6 +15,7 @@
 
 import { keyPassedAt, keyState, requiredKeys, type KeyLearner, type KeyState } from './keyState';
 import { keyId, type KeyRef } from './keySets';
+import { axisName } from '../axes';
 import { SUB_AREA, SUB_AREAS, isPianoSub, type PianoSubId } from '../subAreas';
 import type { KeyRoundState } from './keyRound';
 
@@ -44,12 +45,14 @@ export function levelLineCounts(tiles: readonly GridTile[]): { required: number;
 export type KeyMarkKind = 'dot' | 'ring' | 'half' | 'check' | 'none';
 export const MARK_OF: Readonly<Record<KeyState, KeyMarkKind>> = { 'req-passed': 'dot', 'req-not-yet': 'ring', 'req-fading': 'half', 'opt-passed': 'check', 'opt-not-yet': 'none' };
 
+/** The narrow skill-map area's English name from the one axes table (tests/drillsName: the container says Drills). */
+const TECH = axisName('keys', 'technique');
 /** The sub-area's chip name (English in every language, as the mockup: "Technique · scales", "Comping"). */
 const CHIP: Partial<Record<PianoSubId, string>> = {
-  scales: 'Technique · scales',
-  arpeggios: 'Technique · arpeggios',
-  fingers: 'Technique · fingers',
-  hands: 'Technique · hands',
+  scales: `${TECH} · scales`,
+  arpeggios: `${TECH} · arpeggios`,
+  fingers: `${TECH} · fingers`,
+  hands: `${TECH} · hands`,
   build: 'Harmony · building',
   connect: 'Harmony · connecting',
   comping: 'Comping',
