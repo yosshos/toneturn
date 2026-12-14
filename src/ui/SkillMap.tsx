@@ -29,16 +29,11 @@ import type { ModeStats } from '../engine/rotation';
 import { EAR_AXIS_SKILLS } from '../engine/areaMap';
 import { BAR_DRAW_MAX } from '../engine/progressModel';
 import { lw, type Lang } from '../engine/levelLabel';
-import { freshRoundDrills, type AreaRow, type CourseViewModel } from '../engine/progressView';
-import type { FreshRoundArea } from '../engine/practice/freshRound';
-import type { KeyRef } from '../engine/practice/keySets';
-import type { Drill } from '../engine/drills/types';
-import { ImprovRoundBrief } from './ImprovCheck';
-import { RoundBrief, RoundResultLine } from './FreshRound';
+import type { AreaRow, CourseViewModel } from '../engine/progressView';
+import { RoundNextNote } from './RoundBrief';
 import { localDay } from '../storage/progress';
 import { matrixGained } from './todayTech';
 import { instrumentOfCourse } from '../engine/testPlacement';
-import { clearReadRound, peekReadRound } from './repRound';
 import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
@@ -63,8 +58,7 @@ export function SkillMap({
   styleFocus,
   rotationStats,
   vocabUse,
-  onReadingRound,
-  onImprovRound,
+  onCheckNow,
   onOpenGap,
 }: {
   t: Strings;
@@ -82,11 +76,9 @@ export function SkillMap({
   rotationStats?: ModeStats;
   /** SPEC-LICKS-IN-IMPROV §4: "vocabulary in use", in the improvisation area. */
   vocabUse?: { learned: number; inLanguage: number; share: number } | null;
-  /** SPEC-SIGHT-READING-LADDER §3.4: the Sight-reading / By ear promotion round — one fresh take in each sampled key
-   *  (after its brief here). */
-  onReadingRound?: (course: CourseId, area: FreshRoundArea, tier: number, keys: readonly KeyRef[]) => void;
-  /** SPEC-SKILLS-FIX §3.4: the improvisation round (unseen-blocks) — after its brief here, the studio's check mode. */
-  onImprovRound?: (course: CourseId, tier: number) => void;
+  /** SKILLS-FIX §1.5 rule 7: Check now — the one manual round entry, through the same gate as every module (true: the
+   *  round opened, its brief over this screen; false: "Ready next session", nothing starts). */
+  onCheckNow?: (area: string) => boolean;
   /** Owner 2026-12-12: a tap on a named next-level gap opens that drill step in that key (the app's drill-run path). */
   onOpenGap?: (t: GapTarget) => void;
 }) {
@@ -108,34 +100,13 @@ export function SkillMap({
   const barred = areas.some((a) => a.levelBar);
   const starts = useMemo(() => (barred ? sessionStartsOf(view, items, progressStores().pieces ?? []) : []), [barred, view, items]);
   const steps = useMemo(() => (barred ? stepsOf(view, starts) : null), [barred, view, starts]);
-  // SPEC-SIGHT-READING-LADDER §3.4 the Sight-reading / By ear promotion round: offered while the row waits for it (not in a
-  // retry wait) with its sampled keys; the brief, then the run; back here the row's last round is the result line
   const today = localDay(new Date());
   // §5: the "+N new exercises opened" the drills screen kept for this course's instrument (3 days), shown by the pace line
   const gInst = instrumentOfCourse(course);
   const gained = barred && gInst ? matrixGained(today, gInst) : 0;
-  const roundOf = (a: AreaRow) => ((a.area === 'reading' || a.area === 'byear') && a.round?.kind === 'fresh-items' && !a.round.retryIn && a.round.keys?.length ? { area: a.area as FreshRoundArea, tier: a.round.tier, keys: a.round.keys } : null);
-  const roundDrills = useMemo(() => {
-    const m = new Map<string, Drill[]>();
-    if (onReadingRound)
-      for (const a of areas) {
-        const r = roundOf(a);
-        if (r) m.set(a.area, freshRoundDrills(course, r.area, r.tier, r.keys, today));
-      }
-    return m;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onReadingRound, areas, course, today]);
-  const [gate, setGate] = useState<{ area: FreshRoundArea; tier: number; keys: KeyRef[] } | null>(null);
-  // SPEC-SKILLS-FIX §3.4: the improvisation round, offered while the row waits for it (not in a retry wait) and the
-  // round's 3 held-out solos can be served
-  const improvRoundOf = (a: AreaRow) => (a.area === 'improv' && a.round?.kind === 'unseen-blocks' && !a.round.retryIn && onImprovRound ? a.round.tier : null);
-  const [improvGate, setImprovGate] = useState<number | null>(null);
-  const [readAsked] = useState(() => peekReadRound(course));
-  const askedRow = readAsked ? areas.find((a) => a.area === (readAsked.area ?? 'reading')) : undefined;
-  const readResult = !readAsked || !askedRow ? null : askedRow.level !== null && askedRow.level >= readAsked.tier ? 'pass' : askedRow.roundLast && askedRow.roundLast.t === readAsked.tier && !askedRow.roundLast.pass ? 'fail' : null;
-  useEffect(() => {
-    if (readResult) clearReadRound();
-  }, [readResult]);
+  // SKILLS-FIX §1.5 rule 7: Check now on a waiting row (not in a retry wait), through the one gate (App's round host shows
+  // the brief, the takes and the end); the area whose gate was closed says "Ready next session"
+  const [nextNote, setNextNote] = useState<string | null>(null);
   const fingers = Object.values(items).some((x) => x.takes > 0 && x.targetBpm) ? inFingersShare(items) : null;
   const playedFams = useMemo(() => new Set(Object.values(items).filter((x) => x && x.takes > 0).map((x) => String(x.family))), [items]);
   const pick = (id: string) => {
@@ -157,18 +128,6 @@ export function SkillMap({
   const anyLevel = areas.some((a) => a.level !== null);
   const practise = (a: AreaRow) =>
     course === 'ear' ? () => onPractice((EAR_AXIS_SKILLS[a.area]?.[0] ?? 'intervals') as SkillId) : course !== 'voice' ? () => (location.hash = '/drills') : onPracticeVocal ? () => onPracticeVocal(a.area) : null;
-  if (improvGate !== null)
-    return (
-      <div className="skillmap k-skills" data-skillmap-course={course} data-improv-gate={improvGate}>
-        <ImprovRoundBrief tier={improvGate} lang={lang} onStart={() => (setImprovGate(null), onImprovRound?.(course, improvGate))} onSkip={() => setImprovGate(null)} />
-      </div>
-    );
-  if (gate !== null)
-    return (
-      <div className="skillmap k-skills" data-skillmap-course={course} data-read-gate={gate.tier}>
-        <RoundBrief area={gate.area} tier={gate.tier} keys={gate.keys} drills={roundDrills.get(gate.area) ?? []} lang={lang} onStart={() => (setGate(null), onReadingRound?.(course, gate.area, gate.tier, gate.keys))} onSkip={() => setGate(null)} />
-      </div>
-    );
   return (
     <div className="skillmap k-skills" data-skillmap-course={course} aria-label={t.skillMap}>
       {/* owner: no empty displays — the Ear radar waits for the first Ear level (a passed round) */}
@@ -211,8 +170,7 @@ export function SkillMap({
               </summary>
               <div className="sm-more">
                 <p className="sm-def">{axisDef(course, a.area, lang)}</p>
-                {a === askedRow && readResult && readAsked && <RoundResultLine last={a.roundLast} tier={readAsked.tier} promoted={readResult === 'pass'} retryIn={a.round?.retryIn ?? null} lang={lang} />}
-                {a.round && a.level !== null && !(a === askedRow && readResult) && (
+                {a.round && a.level !== null && (
                   <p className="sm-def" data-section-round={a.area}>
                     {roundWords(a.round, a.round.tier, lang)}
                   </p>
@@ -232,16 +190,12 @@ export function SkillMap({
                     {toLevelHint(a, lang)}
                   </p>
                 )}
-                {roundOf(a) && (roundDrills.get(a.area)?.length ?? 0) > 0 && (
-                  <Button size="md" variant="primary" onClick={() => setGate(roundOf(a))} data-read-round-go={a.round?.tier}>
-                    {he ? 'לבדיקת הרמה' : 'Take the check'}
+                {a.round && !a.round.retryIn && a.round.kind !== 'performance' && a.round.kind !== 'ear-sprt' && onCheckNow && (
+                  <Button size="md" variant="primary" onClick={() => (onCheckNow(a.area) ? setNextNote(null) : setNextNote(a.area))} data-check-now={a.area}>
+                    {lw('roundCheckNow', lang)}
                   </Button>
                 )}
-                {improvRoundOf(a) !== null && (
-                  <Button size="md" variant="primary" onClick={() => setImprovGate(improvRoundOf(a))} data-improv-round-go={a.round?.tier}>
-                    {he ? 'לבדיקת הרמה' : 'Take the check'}
-                  </Button>
-                )}
+                {nextNote === a.area && <RoundNextNote lang={lang} />}
                 {a.area === 'improv' && <WeakestScale stats={rotationStats} lang={lang} />}
                 {a.area === 'technique' && fingers !== null && (
                   <p className="sm-def" data-section-fingers={Math.round(fingers * 100)}>
@@ -437,7 +391,8 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
   const kind = r?.kind ?? 'performance';
   // SPEC-AREA-MEASURE §2.4: never "failed", never a count of days; the check comes back after more practice sessions
   if (r?.retryIn) return he ? 'לא הפעם. ממשיכים להתאמן והבדיקה תחזור.' : 'Not this time. Keep practising and the check comes back.';
-  if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: 3 תרגילים שעברתם, בלי חימום, באימון הבא.` : `Level ${tier} ready · a 2-minute check confirms it: 3 passed exercises, cold, next session.`;
+  // SKILLS-FIX §1.4: one protocol — a light warm-up before each known item, about 3 minutes, at a session's start
+  if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 3 דקות מאשרת אותה: 3 תרגילים שעברתם, כל אחד אחרי חימום קל, בתחילת תרגול.` : `Level ${tier} ready · a 3-minute check confirms it: 3 passed exercises, each after a light warm-up, at the start of a session.`;
   // SPEC-SKILLS-FIX §3.1 rule 6: the improvisation round, 3 solos over level charts in keys never practised
   if (kind === 'unseen-blocks') return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה: 3 סולואים על מהלכים, בסולמות שלא תרגלתם.` : `Level ${tier} ready · a short check confirms it: 3 solos over changes, in keys you have not practised.`;
   if (kind === 'fresh-items') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: קטע חדש אחד בכל אחד מ־2–3 סולמות, בטמפו היעד.` : `Level ${tier} ready · a 2-minute check confirms it: one new passage in each of 2–3 keys, at the target tempo.`;

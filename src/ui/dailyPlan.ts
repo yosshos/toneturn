@@ -143,6 +143,10 @@ export interface Ctx {
   studioSessions?: number;
   /** SPEC-VOICE-2 §4.4: the voice course's inputs (the vocal progress, the synced rows) and whether a microphone is on. */
   voice?: { vocal?: Progress['vocal']; axisRows?: Progress['axisRows']; mic: boolean };
+  /** SKILLS-FIX §1.4 (K7): the session's promotion round, asked with the warm-up's material claimed (its exercise, level and
+   *  family are never round items). A served round becomes the `da-round` block after `da-warm`; its minutes come out of
+   *  the largest segment (the plan still sums to T). Absent (tests, golden fixtures): no round block. */
+  round?: (claimed: ReadonlySet<string>) => { area: string; t: number; minutes: number } | null;
 }
 
 /** An area's name for the screens: the area map's English name in every locale (SM D10, as AxisName renders it). In
@@ -695,8 +699,30 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
     const to = segs.sort((a, b) => (lag[b.axis!] ?? 0) - (lag[a.axis!] ?? 0))[0] ?? plan.reduce((bi, p) => (p.minutes > bi.minutes ? p : bi), plan[0]);
     to.minutes += carry;
   }
+  // SKILLS-FIX §1.4: the round goes after the warm-up and before the review (the review's due items may be round items)
+  let roundBlock: Planned | null = null;
+  if (c.round) {
+    const warmClaim = new Set<string>();
+    const wks = warmBlock ? (warmKs ?? []) : [];
+    for (const k of wks) {
+      const x = cands.find((y) => y.key === k);
+      if (x) warmClaim.add(x.rung);
+      warmClaim.add(famOf(k));
+    }
+    if (warmBlock?.target.kind === 'rubato')
+      for (const k of warmBlock.target.cells ?? []) {
+        const x = cands.find((y) => y.key === k);
+        if (x) (warmClaim.add(x.rung), warmClaim.add(x.fam ?? ''));
+      }
+    const r = c.round(warmClaim);
+    if (r && plan.length) {
+      roundBlock = { id: 'da-round', target: { kind: 'round', area: r.area, t: r.t }, minutes: r.minutes };
+      const big = plan.reduce((bi, p) => (p.minutes > bi.minutes ? p : bi), plan[0]);
+      big.minutes = Math.max(1, big.minutes - r.minutes);
+    }
+  }
   const blocks: Block[] = [];
-  for (const p of warmBlock ? [warmBlock, ...plan] : plan) {
+  for (const p of [...(warmBlock ? [warmBlock] : []), ...(roundBlock ? [roundBlock] : []), ...plan]) {
     if (p.minutes < 1) continue;
     let k = p.id;
     for (let n = 2; blocks.some((b) => b.id === k); n++) k = `${p.id}-${n}`;

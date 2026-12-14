@@ -25,6 +25,7 @@ import { piano } from './services';
 import { slotLabelOf, type ListenCard } from '../engine/practiceMethod';
 import { studioText, sfill } from '../i18n/studioText';
 import { axisName } from './dailyPlan';
+import { lw } from '../engine/levelLabel';
 import type { Pace, PaceLabel } from '../engine/dailyAllocation';
 import { isTypingTarget } from './typingTarget';
 import { BidiText } from './BidiText';
@@ -242,6 +243,10 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       return familyById(b.family as FamilyId)?.title[lang] ?? tx.kinds.family;
     case 'rung':
       return b.axis ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds.rung ?? 'rung');
+    case 'round':
+      // SKILLS-FIX §1.9: "Level 3 check · Harmony" (the area's English name, SM D10)
+      // (a no-break space keeps "· Technique" together: a wrapped line never ends on the dot)
+      return `${lw('roundBrief', lang, { n: b.t })} ·\u00a0${axisName(courseOfLabel, b.area, lang)}`;
     case 'path':
       return b.gated ? (lang === 'he' ? 'מה הבא' : "What's next") : tx.kinds.path; // IA 2026-12-07: no path screen; the path's order is "What's next"
     case 'vocal':
@@ -251,7 +256,7 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       return tx.kinds[b.kind] ?? b.kind;
   }
 }
-const hueOf = (b: BlockTarget) => (b.kind === 'area' ? DOMAIN_HUE[b.area] : b.kind === 'path' ? 'var(--mint)' : b.kind === 'strengthen' || b.kind === 'keys' || b.kind === 'key' || b.kind === 'rung' || b.kind === 'item' || b.kind === 'family' ? 'var(--hue-instrument)' : b.kind === 'rubato' ? 'var(--amber)' : b.kind === 'improv' ? 'var(--hue-creative)' : b.kind === 'teacher' ? 'var(--purple)' : b.kind === 'warmup' || b.kind === 'mistakes' ? 'var(--amber)' : b.kind === 'game' ? 'var(--hue-creative)' : b.kind === 'vocal' ? 'var(--hue-voice)' : b.kind === 'practice' ? 'var(--hue-instrument)' : 'var(--hue-pitch)');
+const hueOf = (b: BlockTarget) => (b.kind === 'area' ? DOMAIN_HUE[b.area] : b.kind === 'path' ? 'var(--mint)' : b.kind === 'strengthen' || b.kind === 'keys' || b.kind === 'key' || b.kind === 'rung' || b.kind === 'item' || b.kind === 'family' ? 'var(--hue-instrument)' : b.kind === 'rubato' ? 'var(--amber)' : b.kind === 'improv' ? 'var(--hue-creative)' : b.kind === 'teacher' ? 'var(--purple)' : b.kind === 'warmup' || b.kind === 'mistakes' ? 'var(--amber)' : b.kind === 'game' ? 'var(--hue-creative)' : b.kind === 'vocal' ? 'var(--hue-voice)' : b.kind === 'practice' ? 'var(--hue-instrument)' : b.kind === 'round' ? 'var(--lilac)' : 'var(--hue-pitch)');
 
 /** The stacked bar of blocks. */
 function BlockBar({ blocks, run }: { blocks: Block[]; run?: WorkoutRun | null }) {

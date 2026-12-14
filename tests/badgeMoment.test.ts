@@ -28,18 +28,22 @@ describe('where the badge moment shows', () => {
   it('a card picked on a calm route waits through a promotion round (owner bug 2026-12-11): every non-host route hides it', () => {
     const ctx = { sessionEnd: false, lessonResult: false, hold: false };
     for (const r of ROUTES) expect(badgeCardShows(r, ctx), r).toBe(BADGE_CALM_ROUTES.includes(r));
-    // the Ear round, the Reading round (Drills), a workout run mid-run: hidden, kept for later
+    // the Ear round, a round's takes (Drills), a workout run mid-run: hidden, kept for later
     for (const r of ['earround', 'drills', 'workoutrun']) expect(badgeCardShows(r, ctx), r).toBe(false);
     // back on the Skill map with the round's result line up: still held; then shown
     expect(badgeCardShows('skills', { ...ctx, hold: true })).toBe(false);
     expect(badgeCardShows('skills', ctx)).toBe(true);
     expect(badgeCardShows('lesson', { ...ctx, lessonResult: true })).toBe(true);
+    // K7: the round host is an overlay over any route (Check now on the Skill map): it holds the card through its end card
+    // (the round's result line), then lets it show
+    expect(app).toContain('!badgeEval || roundOn) return;');
+    expect(app).toContain('useEffect(() => setRoundOn(!!roundHost), [roundHost]);');
   });
 
   it('the session end hosts it (no longer only Home and friends), a lesson result shows it', () => {
     expect(app).toContain('badgeHostAt(route, { sessionEnd: sessionEnded, lessonResult })');
     expect(app).toContain('badges: s.cleanView ? null : sessionBadges');
-    expect(app).toContain('badgeCardShows(route, { sessionEnd: sessionEnded, lessonResult, hold: badgeHold }) && <BadgeCard');
+    expect(app).toContain('badgeCardShows(route, { sessionEnd: sessionEnded, lessonResult, hold: roundOn }) && <BadgeCard');
     const se = readFileSync('src/ui/SessionEnd.tsx', 'utf8');
     expect(se).toContain('shelfLine(restBadges, lang)');
     expect(se).toContain('<BadgeCard badge={badges.badge}');

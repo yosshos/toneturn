@@ -328,6 +328,26 @@ function areaSessions(mine: readonly { st: ItemState }[], more: readonly number[
   return sessionsOf([...ats].map((x) => ({ at: Number(x.slice(x.indexOf('|') + 1)) })));
 }
 
+/**
+ * SKILLS-FIX §1.5 (K7) a course's practice sessions (every logged take time of its played items, as `areaSessions`) and
+ * each area's last take (ms): the planner's "this session", the end row's and Check now's "no take in that area this
+ * session". Reading / By ear items count in their own area.
+ */
+export function courseTakeState(course: CourseId, items: Record<string, ItemState | undefined>): { sessions: ReturnType<typeof sessionsOf>; areaLast: Map<string, number> } {
+  const mine: { st: ItemState }[] = [];
+  const areaLast = new Map<string, number>();
+  for (const st of Object.values(items)) {
+    if (!st || st.takes <= 0) continue;
+    const home = itemHome(st);
+    const ax = home ? rankAreaOf(course, String(st.family), home.levelId) : rankAreaOf(course, String(st.family));
+    if (!ax) continue;
+    mine.push({ st });
+    const l = st.last ? Date.parse(st.last) : NaN;
+    if (Number.isFinite(l)) areaLast.set(ax, Math.max(areaLast.get(ax) ?? -Infinity, l));
+  }
+  return { sessions: areaSessions(mine), areaLast };
+}
+
 function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const items = src.items ?? {};
   const top = topOf(course);

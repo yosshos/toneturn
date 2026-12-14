@@ -25,6 +25,7 @@ import { LevelUpLines, LevelUpMoment, useSessionLevelUps } from './LevelUp';
 import { LevelMark } from './LevelMark';
 import { LevelText } from './LevelText';
 import { AxisName } from './AxisName';
+import { RoundEndRowSlot } from './RoundBrief';
 import { graphTitle, headlineLine, hm, milestoneText, stretchText, tomorrowText, type GraphChoice, type Milestone, type MilestoneKind, type SessionReward } from '../engine/sessionReward';
 import { countNoun } from '../engine/plural';
 
@@ -291,6 +292,8 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
           {momentum && <p className={`k-note se-mline${momentum.score >= BOOST_AT ? ' se-boost' : ''}`}>{momentumLine(momentum)[lang]}</p>}
         </div>
         {r.stretch && <p className="se-stretch">{stretchText(r.stretch)[lang]}</p>}
+        {/* SKILLS-FIX §1.5 rule 3: a round put off this session, in an area not worked since */}
+        <RoundEndRowSlot course={course} lang={lang} />
       </div>
 
       <div className="se-more">

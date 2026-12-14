@@ -49,6 +49,9 @@ export type BlockTarget =
   | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[]; /** SPEC-REPERTOIRE-READING §2.9 (c): a picked cell trains a figure of a piece in progress. */ piece?: true }
   /** §12: one item up its tempo ladder, then its other keys. */
   | { kind: 'item'; id: string }
+  /** SKILLS-FIX §1.4 (K7): the promotion round block (`da-round`, after the warm-up): its area and tier when planned; the
+   *  round itself is composed when the block opens (roundPlan.ts, the same gate). */
+  | { kind: 'round'; area: string; t: number }
   /** §12: one family (drums: grooves, rudiments, fills …; elsewhere the family's coach). */
   | { kind: 'family'; family: string; /** The new daily workout: the levels the offer gate allowed; `sight`: today's sight dose; `axis`: the area served. */ levels?: string[]; sight?: true; axis?: string };
 

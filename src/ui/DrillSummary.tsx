@@ -5,6 +5,8 @@
 import { drillSummary, drillSummaryWords, type DrillSumTake } from '../engine/drills/sessionEnd';
 import { TakeLine } from './session/AccuracyTab';
 import { BidiText } from './BidiText';
+import { RoundEndRowSlot } from './RoundBrief';
+import { useCourse } from './courseContext';
 
 type Lang = 'en' | 'he';
 const T = {
@@ -12,6 +14,7 @@ const T = {
 };
 
 export function DrillSummaryBlock({ takes, lang, xp }: { takes: readonly DrillSumTake[]; lang: Lang; /** The session's XP (shown on the small line; never "+0 XP"). */ xp: number }) {
+  const course = useCourse().active;
   if (!takes.length) return null;
   const s = drillSummary(takes);
   const w = drillSummaryWords(s, lang);
@@ -39,6 +42,8 @@ export function DrillSummaryBlock({ takes, lang, xp }: { takes: readonly DrillSu
           </span>
         )}
       </p>
+      {/* SKILLS-FIX §1.5 rule 3: a round put off this session, in an area not worked since */}
+      <RoundEndRowSlot course={course} lang={lang} />
       {w.work.length > 0 && (
         <div className="pc-sum-weak" data-sum-weak={w.work.length}>
           <h3>{T.work[lang]}</h3>

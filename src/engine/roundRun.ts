@@ -37,7 +37,7 @@ import { blockItemId } from './improvEvidence';
 import { roundCleanNeed } from './practice/freshRound';
 import type { RoundCand, RoundItem, SessionRounds } from './roundPlan';
 import { sessionStartOf } from './roundPlan';
-import type { Session } from './measure/sessionsAdapter';
+import { COLD_GAP_MS, type Session } from './measure/sessionsAdapter';
 
 /** The brief's line under the title (§1.9 keys; the strings are the modules' catalogue). */
 export type RoundBriefKey = 'roundBriefCold' | 'roundBriefRead' | 'roundBriefEar' | 'roundBriefBlock' | 'roundBriefVoice';
@@ -259,8 +259,9 @@ export interface LaterMark {
  * the course's practice sessions (oldest first); this session starts at `sessionStartOf(sessions, now)`.
  */
 export function sessionRoundsOf(o: { course: CourseId; records: readonly RoundRecord[]; later: readonly LaterMark[]; sessions: readonly Session[]; now: number; minutes: number; precedence?: SessionRounds['precedence'] }): SessionRounds {
-  const start = sessionStartOf(o.sessions, o.now);
-  const prev = [...o.sessions].reverse().find((s) => s.start < start);
+  const sessions = sessionsWithLater(o.sessions, o.later, o.course);
+  const start = sessionStartOf(sessions, o.now);
+  const prev = [...sessions].reverse().find((s) => s.start < start);
   const prevStart = prev ? prev.start : -Infinity;
   const mine = o.later.filter((m) => m.course === o.course);
   const recs = o.records.filter((r) => r.course === o.course);
@@ -270,4 +271,26 @@ export function sessionRoundsOf(o: { course: CourseId; records: readonly RoundRe
     mine.filter((m) => m.at < start && m.at >= prevStart && !recs.some((r) => r.area === m.area && r.startedAt >= m.at) && !deferred.has(m.area)).map((m) => m.area),
   );
   return { records, deferred, carried, minutes: o.minutes, ...(o.precedence ? { precedence: o.precedence } : {}) };
+}
+
+/**
+ * K7: a Later tap is session activity (the learner was there and chose): it joins the session it lies in, so a Later at a
+ * session's brief, BEFORE that session's first take, still belongs to that session (else "this session" began at the
+ * first take after it and the offer was forgotten: the round came back at once). Marks are merged as zero-take points by
+ * the one gap rule (COLD_GAP_MS); take counts are unchanged.
+ */
+export function sessionsWithLater(sessions: readonly Session[], later: readonly LaterMark[], course: CourseId): Session[] {
+  const marks = later.filter((m) => m.course === course).map((m) => m.at);
+  if (!marks.length) return [...sessions];
+  const pts = [...sessions.map((x) => ({ start: x.start, end: x.end, n: x.n, ok: x.ok })), ...marks.map((at) => ({ start: at, end: at, n: 0, ok: undefined as boolean | undefined }))].sort((a, b) => a.start - b.start);
+  const out: Session[] = [];
+  for (const x of pts) {
+    const cur = out[out.length - 1];
+    if (cur && x.start - cur.end < COLD_GAP_MS) {
+      cur.end = Math.max(cur.end, x.end);
+      cur.n += x.n;
+      if (x.ok) cur.ok = true;
+    } else out.push({ id: new Date(x.start).toISOString(), start: x.start, end: x.end, n: x.n, ...(x.ok ? { ok: true } : {}) });
+  }
+  return out;
 }
