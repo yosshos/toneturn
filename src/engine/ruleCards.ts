@@ -1326,7 +1326,7 @@ const CARDS: CardDef[] = [
     check: (ctx) => tally(line(ctx).map((n) => ({ ok: isChordTone(ctx, n), beat: n.beat }))),
   },
   blockCard('block-triads', { en: 'Block chords only', he: 'רק אקורדים בבת אחת' }, { en: 'Right hand: every onset a chord of 3 notes or more, all chord tones.', he: 'יד ימין: כל הקשה אקורד של 3 צלילים ומעלה, כולם צלילי אקורד.' }, 3, 1450, false),
-  blockCard('block-7ths', { en: 'Seventh chords only', he: 'רק אקורדי ספטימה' }, { en: 'Right hand: every onset a chord with its 3rd and 7th, all chord tones.', he: 'יד ימין: כל הקשה אקורד עם הטרצה והספטימה, כולם צלילי אקורד.' }, 4, 1600, true),
+  blockCard('block-7ths', { en: 'Seventh chords only', he: 'רק ספטאקורדים' }, { en: 'Right hand: every onset a chord with its 3rd and 7th, all chord tones.', he: 'יד ימין: כל הקשה אקורד עם הטרצה והספטימה, כולם צלילי אקורד.' }, 4, 1600, true),
   dyadCard('dyad-3rds', { en: 'Right hand in 3rds', he: 'יד ימין בטרצות' }, { en: 'Every onset two notes a 3rd apart, both in the scale.', he: 'כל הקשה שני צלילים בטרצה, שניהם בסולם.' }, 3, 1450, [3, 4]),
   dyadCard('dyad-6ths', { en: 'Right hand in 6ths', he: 'יד ימין בסקסטות' }, { en: 'Every onset two notes a 6th apart, both in the scale.', he: 'כל הקשה שני צלילים בסקסטה, שניהם בסולם.' }, 3, 1500, [8, 9]),
   dyadCard('dyad-4ths', { en: 'Right hand in 4ths', he: 'יד ימין בקוורטות' }, { en: 'Every onset two notes a perfect 4th apart, both in the scale.', he: 'כל הקשה שני צלילים בקוורטה זכה, שניהם בסולם.' }, 4, 1600, [5]),
