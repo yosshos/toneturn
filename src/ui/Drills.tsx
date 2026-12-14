@@ -93,6 +93,44 @@ import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
 import { SESSION_MIN, sessionStartOf, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
+/** Rule-card items: the rules of the take as numbered chips (the number also marks a bar that broke the rule on the chart, slice 8). */
+function RuleChips({ drill, lang }: { drill: Drill; lang: Lang }) {
+  const cards = drill.goal.improv?.cards;
+  if (!cards?.length) return null;
+  return (
+    <ul className="rule-chips" aria-label={lang === 'he' ? 'כללים' : 'rules'} data-rule-chips={cards.length}>
+      {cards.map((c, k) => (
+        <li key={c} data-rule-n={k + 1}>
+          {cards.length > 1 && (
+            <i className="rc-n" aria-hidden="true">
+              {k + 1}
+            </i>
+          )}
+          {(RULE_NAME as Record<string, { en: string; he: string }>)[c]?.[lang] ?? c}
+        </li>
+      ))}
+    </ul>
+  );
+}
+/** B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take, one line (wraps between chords, a chord with its scale stays whole). */
+function StageScales({ drill, lang }: { drill: Drill; lang: Lang }) {
+  const line = drill.goal.stage ? stageScaleLine(drill.goal.stage, lang) : [];
+  if (!line.length) return null;
+  return (
+    <p className="stage-scales" data-stage-scales={line.length}>
+      {line.map((x, k) => (
+        <Fragment key={x.sym + x.name}>
+          {k > 0 ? ' ' : ''}
+          <span>
+            <bdi dir="ltr">{x.sym}</bdi> {x.name}
+            {k < line.length - 1 ? ' ·' : ''}
+          </span>
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
 /**
  * SPEC-COACH-2 §7 (AI decisions 2026-11-14: Haiku cards): after a coach session, one or two sentences from the
  * session's measured numbers — what went well, the next step. Signed-in players only; without a session, offline or over
@@ -144,6 +182,7 @@ import { DEFAULT_CAL, drillSettingsOf } from './drillSettings';
 export { DEFAULT_CAL, drillSettingsOf };
 import { keyName } from '../engine/drills/generate';
 import { isoLatin } from '../engine/drills/isoLatin';
+import { countNoun } from '../engine/plural';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import { drillKeyOf, drillMinorOf, itemPass, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
 import { freshSessionBook, shortTitle, type DrillSumTake } from '../engine/drills/sessionEnd';
@@ -269,7 +308,7 @@ import { useCourseView } from './courseProgress';
 import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
 import { KeyEntryBlocks, KeyExit } from './ByKey';
 import { SessionFrame } from './session/SessionFrame';
-import { drillFrame, keyCells, keyPlanLead, keySessionSub, keyTitle, topicCells } from '../engine/sessionFrame/drills';
+import { drillFrame, keyCells, keyPlanLead, keySessionSub, keyTitle, keyTitleIso, topicCells } from '../engine/sessionFrame/drills';
 import { subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
 /** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
 const mainSubOf = (f: FamilyDef | undefined): PianoSubId | null => {
@@ -1119,14 +1158,14 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
   if (view.k === 'keypage' && !keyIdx && keyIdxLoading)
     return (
       <main className="drills-screen" data-drills="keypage">
-        {head(keyPageTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
+        {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
         <KeysLoading lang={lang} k={keyIdxKey} />
       </main>
     );
   if (view.k === 'keypage' && keyIdx)
     return (
       <main className="drills-screen" data-drills="keypage">
-        {head(keyPageTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
+        {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
         <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} focus={focusOf(settings, 'keys')} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} onCoach={(f, g) => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
       </main>
     );
@@ -1278,11 +1317,13 @@ function weekKey(idx: KeyIndex, g: FacetGroup, items: Record<string, ItemState>,
 /** "C major" / "C minor" / "C: melodic & harmonic minor modes" / "C: symmetric". */
 function keyPageTitle(root: number, g: FacetGroup, lang: Lang): string {
   const he = lang === 'he';
-  if (g === 'major') return he ? `${keyName(root)} מז׳ור` : `${keyName(root)} major`;
-  if (g === 'minor') return he ? `${keyName(root, true)} מינור` : `${keyName(root, true)} minor`;
+  if (g === 'major' || g === 'minor') return keyTitle(root, g === 'minor')[lang];
   return `${keyName(root)}: ${g === 'mmhm' ? (he ? 'מודים של מינור מלודי והרמוני' : 'melodic & harmonic minor modes') : he ? 'סימטריים' : 'symmetric'}`;
 }
 
+
+/** The key page's header: the same title with its Latin key isolated (the one pattern of the By key screens, keyTitleIso). */
+const keyHeadTitle = (root: number, g: FacetGroup, lang: Lang): string => (g === 'major' || g === 'minor' ? keyTitleIso(root, g === 'minor', lang) : lang === 'he' ? isoLatin(keyPageTitle(root, g, lang)) : keyPageTitle(root, g, lang));
 
 /** The hub's topic chips (owner 2026-12-01, ANALYSIS-TECHNIQUE-NAME): the skill-map areas (drillAreas.ts), then the
  *  songbook and my drills. */
@@ -1340,13 +1381,13 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
       </p>
       {gained > 0 && (
         <p className="field-hint today-gained" dir="auto" data-gained={gained}>
-          {he ? `+${gained} תרגילים חדשים נפתחו` : `+${gained} new exercises opened`}
+          {he ? (gained === 1 ? 'תרגיל חדש אחד נפתח' : `+${gained} תרגילים חדשים נפתחו`) : `+${gained} new ${gained === 1 ? 'exercise' : 'exercises'} opened`}
         </p>
       )}
       {matrix && plan && plan.length > 0 && (
         <>
           <small className="field-hint" dir="auto">
-            {he ? `${plan.length} תרגילים: ${parts.join(' · ')}` : `${plan.length} exercises: ${parts.join(' · ')}`}
+            {he ? `${countNoun(plan.length, 'תרגילים', 'he')}: ${parts.join(' · ')}` : `${countNoun(plan.length, 'exercises', 'en')}: ${parts.join(' · ')}`}
           </small>
           <ol className="drill-levels today-cells">
             {plan.slice(0, 4).map((p) => {
@@ -3921,35 +3962,14 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           })}
         </ol>
       </div>
-      {drill.goal.improv?.cards.length ? (
-        // Rule-card items: the rules on screen (they were only in the truncated title).
-        <ul className="rule-chips" aria-label={he ? 'כללים' : 'rules'} data-rule-chips={drill.goal.improv.cards.length}>
-          {drill.goal.improv.cards.map((c, k) => (
-            <li key={c} data-rule-n={k + 1}>
-              {/* Slice 8: the rule's number — the same number marks a bar that broke it on the chart. */}
-              {drill.goal.improv!.cards.length > 1 && <i className="rc-n" aria-hidden="true">{k + 1}</i>}
-              {(RULE_NAME as Record<string, { en: string; he: string }>)[c]?.[lang] ?? c}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {/* Rule-card items: the rules on screen (they were only in the truncated title). A stage's debrief keeps them behind its
+          "Details" fold (with the scales), so the review fits one screen. */}
+      {!(res && drill.goal.stage) && <RuleChips drill={drill} lang={lang} />}
       {/* B11: an improvisation round's constraints, named under the stage's own rules */}
       {drill.goal.stage?.constraints?.length ? <StageConstraintEntry g={drill.goal.stage} lang={lang} /> : null}
       {/* B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take — the rotation's choice, named; never on a
           Barry Harris stage (no mode names). One line, the first chorus's distinct chords. */}
-      {(() => {
-        const line = drill.goal.stage ? stageScaleLine(drill.goal.stage, lang) : [];
-        return line.length ? (
-          <p className="stage-scales" data-stage-scales={line.length}>
-            {line.map((x, k) => (
-              <span key={x.sym + x.name}>
-                {k > 0 ? ' · ' : ''}
-                <bdi dir="ltr">{x.sym}</bdi> {x.name}
-              </span>
-            ))}
-          </p>
-        ) : null;
-      })()}
+      {!(res && drill.goal.stage) && <StageScales drill={drill} lang={lang} />}
       {std && <ListenOriginal id={std.ref.id} lang={lang} practiceKey={std.key} compact />}
       {/* BASS_NICHE_PLAN J4: a drill with a form shows its road map (sections, the bar being played, a cue a bar ahead). */}
       {drill.form && <RoadMapStrip drill={drill} beat={res ? -1 : beat} bpm={bpm} lang={lang} />}
@@ -4008,6 +4028,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {!res.voided && <ErrorMap marks={bm} sel={loopSel} onPick={pickBar} lang={lang} />}
           {bandEl}
           <TakeReview drill={drill} cal={cal}
+            foldMore={!!res.m.stage && !!drill.goal.stage}
             diagLine={diagLineEl}
             voided={!!res.voided}
             m={res.shown?.mistake ? { ...res.m, mistake: res.shown.mistake } : res.m}
@@ -4025,6 +4046,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             // S-100: a badly missed take, or a miss at the item's start tempo (nothing slower exists): one take in free time
             onFree={hasRubato(drill) && !noRubato && (res.m.accuracy < BACK_TO_RUBATO || (res.m.verdict !== 'clean' && slowerOffer(res.m.bpm || bpm, npbOf(drill), drill.startBpm) === null)) ? () => (setRes(null), setOneFree(true), setAgain(false), setTake((t) => t + 1)) : undefined}
           >
+          {res.m.stage && drill.goal.stage && (
+            <>
+              <RuleChips drill={drill} lang={lang} />
+              <StageScales drill={drill} lang={lang} />
+            </>
+          )}
           {/* AUDIT-DEPTH-3 C5 + slice 8: the rule cards of an improvised take, one compact line. With the chart on screen:
               "Rules kept in 6/8 bars" (its corner tabs counted), then each rule by its number (the chips name them). */}
           {res.m.improv &&

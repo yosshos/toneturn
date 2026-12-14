@@ -10,7 +10,7 @@
 //   • `AreaBarCard`, `CourseBarCard`, `ByAreaRows`, `AdvanceLine`, `LevelSteps`, `PaceLine`: the contexts' blocks.
 // Area names stay English (AxisName); level words go through LevelName / LevelText; Latin and numbers sit in <bdi>.
 
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import type { Lang } from '../engine/levelLabel';
 import { practiceTakesOf, type AreaRow, type CourseViewModel } from '../engine/progressView';
@@ -135,13 +135,21 @@ export function BarLegend({ lang, now = false, unit, hand = false }: { lang: Lan
   );
 }
 
-const keyList = (keys: readonly KeyRef[]) => {
+/** Keys as a list (owner rule: no isolate may hold a list): every key its own <bdi dir="ltr">, the commas and the "+3" /
+ *  "ועוד 3" outside the isolates, so the order and the punctuation follow the line's own language. */
+const keyList = (keys: readonly KeyRef[], lang: Lang = 'en') => {
   const names = keys.map(keyLabel);
+  const more = names.length - KEYS_IN_GAP;
   return (
-    <bdi dir="ltr" className="lb-keys">
-      {names.slice(0, KEYS_IN_GAP).join(', ')}
-      {names.length > KEYS_IN_GAP ? ` +${names.length - KEYS_IN_GAP}` : ''}
-    </bdi>
+    <span className="lb-keys">
+      {names.slice(0, KEYS_IN_GAP).map((n, i) => (
+        <Fragment key={`${n}${i}`}>
+          {i > 0 && ', '}
+          <bdi dir="ltr">{n}</bdi>
+        </Fragment>
+      ))}
+      {more > 0 && (lang === 'he' ? <> ועוד <bdi>{more}</bdi></> : ` +${more}`)}
+    </span>
   );
 };
 
@@ -167,7 +175,7 @@ function gapWords(g: BarGap, bar: AreaBar, lang: Lang, pieceName?: (key: string)
       <>
         {he ? 'ניסיון אחד שומר על ' : 'one take keeps '}
         {name}
-        {seg.kind === 'keys' && <> {keyList(g.fading.map((c) => c.key!))}</>}
+        {seg.kind === 'keys' && <> {keyList(g.fading.map((c) => c.key!), lang)}</>}
       </>
     );
   if (seg.kind === 'keys' && g.hand)
@@ -186,12 +194,12 @@ function gapWords(g: BarGap, bar: AreaBar, lang: Lang, pieceName?: (key: string)
             {subWithHand(subText(seg.sub), g.hand, 'en')}
           </bdi>
         )}{' '}
-        {keyList(g.left.map((c) => c.key!))}
+        {keyList(g.left.map((c) => c.key!), lang)}
       </>
     );
   return seg.kind === 'keys' ? (
     <>
-      {name} {keyList(g.left.map((c) => c.key!))}
+      {name} {keyList(g.left.map((c) => c.key!), lang)}
     </>
   ) : (
     name
@@ -466,10 +474,10 @@ export function AdvanceLine({ rows, since, lang, cur, inKey: k, open }: { rows: 
     const n = closedSubs.size;
     return (
       <div className="lb-adv" data-lb-adv={n}>
-        {n > 0 && <p>{he ? <>סגרת את {kb} ב־<bdi>{n}</bdi> {n === 1 ? 'תת־תחום' : 'תתי־תחומים'}.</> : <>You closed {kb} in {n} {n === 1 ? 'sub-area' : 'sub-areas'}.</>}</p>}
+        {n > 0 && <p>{he ? (n === 1 ? <>סגרתם את {kb} בתת־תחום אחד.</> : <>סגרתם את {kb} ב־<bdi>{n}</bdi> תתי־תחומים.</>) : <>You closed {kb} in {n} {n === 1 ? 'sub-area' : 'sub-areas'}.</>}</p>}
         {leftSubs.length > 0 && (
           <small>
-            {he ? <>עוד נשאר ב־{kb}: </> : <>Still left in {kb}: </>}
+            {he ? <>{leftSubs.length === 1 ? 'עוד נשאר' : 'עוד נשארו'} ב־{kb}: </> : <>Still left in {kb}: </>}
             {leftSubs.slice(0, 3).map((x, i) => (
               <span key={x.seg.id}>
                 {i > 0 && ', '}
@@ -494,18 +502,23 @@ export function AdvanceLine({ rows, since, lang, cur, inKey: k, open }: { rows: 
   const closed = closedSince(bar, since).filter((x) => segs.includes(x.seg));
   const left = segs.flatMap((s) => s.cells.filter((c) => c.mark === 'left').map((c) => ({ seg: s, cell: c })));
   if (!closed.length && !left.length) return null;
-  const names = (xs: { seg: BarSeg; cell: BarCell }[]) => (xs.every((x) => x.cell.key) ? keyList(xs.map((x) => x.cell.key!)) : <>{[...new Set(xs.map((x) => x.seg.sub))].map((sb, i) => <span key={sb ?? i}>{i > 0 && ', '}{subName(sb, lang)}</span>)}</>);
+  const names = (xs: { seg: BarSeg; cell: BarCell }[]) => (xs.every((x) => x.cell.key) ? keyList(xs.map((x) => x.cell.key!), lang) : <>{[...new Set(xs.map((x) => x.seg.sub))].map((sb, i) => <span key={sb ?? i}>{i > 0 && ', '}{subName(sb, lang)}</span>)}</>);
   const first = left[0];
+  // how many are left, for the Hebrew verb ("נשאר E♭m" / "נשארו E♭m, F"): the keys, else the distinct sub-areas
+  const leftN = first ? (left.every((x) => x.cell.key) ? left.length : new Set(left.map((x) => x.seg.sub)).size) : 0;
   const leftEl = first ? (first.cell.target && open?.drill ? <button type="button" className="lb-link" onClick={() => open.drill!(first.cell.target!)} data-lb-adv-gap={first.seg.id}>{names(left)}</button> : names(left)) : null;
   return (
     <div className="lb-adv" data-lb-adv={closed.length}>
       <p>
-        {closed.length > 0 && <>{he ? 'סגרת את ' : 'You closed '}{names(closed)}. </>}
-        {leftEl && (closed.length > 0 ? (he ? <>נשאר {leftEl}.</> : <>{leftEl} left.</>) : he ? <>עוד נשאר: {leftEl}</> : <>Still left: {leftEl}</>)}
+        {closed.length > 0 && <>{he ? 'סגרתם את ' : 'You closed '}{names(closed)}. </>}
+        {leftEl && (closed.length > 0 ? (he ? <>{leftN === 1 ? 'נשאר' : 'נשארו'} {leftEl}.</> : <>{leftEl} left.</>) : he ? <>{leftN === 1 ? 'עוד נשאר' : 'עוד נשארו'}: {leftEl}</> : <>Still left: {leftEl}</>)}
         {!leftEl && closed.length > 0 && cur && (he ? <>{subName(cur, lang)} מוכן.</> : <>{subName(cur, lang)} ready.</>)}
       </p>
       <small>
-        <LevelText k="towardIn" lang={lang} vars={{ n: bar.next }} /> <AxisName course={rows[0].course} axis={bar.area} />
+        <LevelText k="towardIn" lang={lang} vars={{ n: bar.next }} />
+        {/* Hebrew: the phrase ends in "ב־" (maqaf), the name follows it without a space */}
+        {lang === 'he' ? '' : ' '}
+        <AxisName course={rows[0].course} axis={bar.area} />
         {cur && <> · {subName(cur, lang)}</>}
       </small>
     </div>
@@ -556,7 +569,8 @@ export function PaceLine({ view, lang, sessionStarts }: { view: CourseViewModel;
           {i > 0 && (he ? ', ו' : ', ')}
           <b>
             <LevelText k={x.k === 1 ? 'paceTo1' : 'paceTo'} lang={lang} vars={{ k: x.k, n: x.r.levelBar!.next }} />
-          </b>{' '}
+          </b>
+          {he ? '' : ' '}
           <AxisName course={view.course} axis={x.r.area} />
         </span>
       ))}

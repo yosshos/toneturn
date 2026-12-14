@@ -5,6 +5,7 @@
 // the Ear chord card, the rating trend, the rating-domain list and its "measure this area" buttons, and the
 // rating-driven "Recommended next" / "For your level" (§6.5, G1-d).
 
+import { countNoun } from '../engine/plural';
 import type { CourseId } from '../engine/courses';
 import { inFingersShare } from '../engine/channelPlan';
 import { picksOf, type StyleFocus } from '../engine/styleFocus';
@@ -193,7 +194,7 @@ export function SkillMap({
               line since the keys projection panel left (2026-12-13, no two layers); read only, kept by the drills screen */}
           {gained > 0 && (
             <p className="today-gained sm-gained" data-gained={gained}>
-              {he ? `+${gained} תרגילים חדשים נפתחו` : `+${gained} new exercises opened`}
+              {he ? (gained === 1 ? 'תרגיל חדש אחד נפתח' : `+${gained} תרגילים חדשים נפתחו`) : `+${gained} new ${gained === 1 ? 'exercise' : 'exercises'} opened`}
             </p>
           )}
           <BarLegend lang={lang} hand={areas.some((a) => barHasHand(a.levelBar))} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
@@ -271,7 +272,7 @@ export function SkillMap({
                               {done} / {f.refs.length}
                             </small>
                           ) : (
-                            <small>{he ? `${f.refs.length} שלבים` : `${f.refs.length} steps`}</small>
+                            <small>{he ? countNoun(f.refs.length, 'שלבים', 'he') : countNoun(f.refs.length, 'steps', 'en')}</small>
                           )}
                         </li>
                       );
