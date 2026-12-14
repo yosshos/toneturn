@@ -242,6 +242,8 @@ Rule of thumb for the first draw at each level: nothing that blocks reading the 
 - **B11n Tempo without a target ceiling** for improvisation stages (owner: the general tempo engine); `applyTake` still caps a stage at its target tempo.
 - **B11o Lead rotation** across stages per session (lead-rotation-rule) is not part of B11e; check it on stage sessions.
 
+**B10 status (built 2026-12-14, in part).** Built, appended: **4e** a modal tune at L4 (k-istage-60; the generic two-mode AABA in A and So What's changes, minor keys, the centre moving at the bridge) and **6f** a ballad in tempo at L6 (k-istage-61; Misty in major keys, My Funny Valentine in minor keys, one chorus, ♩56 → 72). Not built, because each would break the 4–7 stages a level rule (L5 and L8 already hold 7): the AABA whole form with its `form` check at L5 (L5 would hold 8), Coltrane changes and distant modulation at L8 (L8 would hold 9). Owner question: raise the cap, or place them elsewhere (proposal in the build report).
+
 Suggested order: B1, B13 (cheap, remove a trap), then B2 and B3 (shadow), B7, B8, B4, B6, B11a to d, B9, B12, B10, B5, B11e–f, B14, B15. One engine owner at a time; B11e touches coach.ts (the same file as the miss-drop and key-session work).
 
 ## 7. Owner questions (max 5, with a recommended default)
