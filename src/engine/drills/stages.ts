@@ -705,7 +705,7 @@ function closerLevels(fams: FamilyDef[], root: number, minor: boolean, t: number
     const fresh: T2 = kind === 'unseen' ? T(' A new chart each take.', ' מהלך חדש בכל ניסיון.') : T('', '');
     const use: T2 = lick ? T(` Use the lick you played today: ${lick.en}.`, ` להשתמש בליק שניגנתם היום: ${lick.he}.`) : T('', '');
     const r = runLevel({ ...l, title }, 0, t, SHARE.other, minor, 'lines');
-    return { ...r, stage: { ...r.stage!, brief: { en: `To close, improvise: ${name.en}.${fresh.en}${use.en}`, he: `לסיום, לאלתר: ${name.he}.${fresh.he}${use.he}` }, closer: kind } };
+    return { ...r, stage: { ...r.stage!, brief: { en: `To close, improvise: ${lowerFirst(name.en)}.${fresh.en}${use.en}`, he: `לסיום, לאלתר: ${name.he}.${fresh.he}${use.he}` }, closer: kind } };
   };
   const plain = closerStage({ linesLevel, minor, passed, n });
   const pl = plain ? mk(plain.i, plain.kind) : null;
