@@ -2025,9 +2025,15 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
     // the combination's own start: ρ̂ × COMBO_START × the plain tempo, inside the start band, never above it; under the
     // musical floor the combination is not offered on this base (the plain take goes on)
     const npb = Math.max(0.25, notesPerBeat(built.drill));
-    const st = comboStart(v.c, li, (straight * 60) / npb, { floorBpm: slowFloor(subW('pulse')) ?? undefined });
-    if (!st) return done;
-    nps0 = 'bpm' in st ? (st.bpm * npb) / 60 : straight;
+    const own = items[built.drill.itemId];
+    if (touched(own)) {
+      // the combination's own tempo record (SPEC-VARIATION-LOAD §5.4): its own re-entry (LOAD Q4's band is for a new one)
+      nps0 = (startBpm(items, built.drill, itemTargetBpm(built.drill)) * npb) / 60;
+    } else {
+      const st = comboStart(v.c, li, (straight * 60) / npb, { floorBpm: slowFloor(subW('pulse')) ?? undefined });
+      if (!st) return done;
+      nps0 = 'bpm' in st ? (st.bpm * npb) / 60 : straight;
+    }
   } else nps0 = varyFirst(built.drill, v, straight, items);
   const tp = varyTempo(built.drill, nps0, per);
   const mark = varyMark(v);

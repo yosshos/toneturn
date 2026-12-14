@@ -938,3 +938,10 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 .round-next-note { margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); }
 /* the round's takes: the normal take screen over the app (one take per step; the module waits underneath) */
 .round-run { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; }
+/* SPEC-VARIATIONS v2 (mockup docs/mock-variation-axes.html): a combination take's label line and its axis lines */
+.expr-combo { display: block; margin-top: 2px; font-size: 14px; color: var(--accent); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.axis-lines { display: grid; gap: 6px; margin: 6px 0; }
+.axis-lines p { margin: 0; }
+.axis-miss { border-radius: 14px; padding: 10px 12px; background: var(--bad-soft, #ffe1ee); color: var(--ink); font-size: 15px; }
+.axis-met { font-size: 14px; color: var(--ok); padding: 0 4px; }
+.axis-more, .axis-nm { font-size: 13px; color: var(--ink-soft); padding: 0 4px; }

@@ -10,6 +10,7 @@ import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { drawnBarColumns, inferVoices, itemGroup, lineItems as staffLineItems, longerThan8Bars, type StaffItem } from '../engine/staffItems';
 import { drillPerfKinds, itemPerf, pedalAt, shownDynamics, type Clef2, type ItemPerf, type PerfKind } from '../engine/perfMarks';
 import { PerfLegend } from './vfMarks';
+import { AxisLines, ExprLabel } from './ExprTake';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
 import { analyzeTake, improvNotes, micUnmeasurable, verdictOf } from '../engine/drills/analyze';
 import type { Dyn, ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
@@ -1048,6 +1049,8 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result, beat 
   });
   return (
     <>
+    {/* SPEC-VARIATIONS v2 §6.2: a combination take's one-line label over its staff */}
+    {drill.goal.expr?.length ? <ExprLabel c={drill.goal.expr} lang={lang === 'he' ? 'he' : 'en'} className="dt-combo" /> : null}
     <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''} ${wideFit ? 'fitted' : ''}`} data-bars-per-line={wideFit ? (sl ? sl.map((l) => l.bars.length).join(',') : wideFit.bars) : undefined} data-staff-ss={wideFit ? wideFit.ss.toFixed(1) : undefined} data-staff-room={room ? `${room.w}x${room.h}` : undefined} style={wideFit && room ? { maxHeight: `${Math.max(140, room.h + 20)}px` } : phoneFit ? ({ maxHeight: `${phoneFit.h}px`, '--ht-svg': `${phoneFit.svg}px` } as React.CSSProperties) : undefined} data-ht-fit={phoneFit ? phoneFit.svg : undefined} data-fit-tight={phoneFit?.tight || room?.tight ? 1 : undefined} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined} data-song-chart={drill.chart?.length || undefined}>
       <PlayProgress itemId={drill.itemId} />
       {/* The chords over the staff: each line's symbols are drawn by its top staff, over the onsets they name (lineChords). */}
@@ -2177,6 +2180,8 @@ export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = 
       <h2>{verdictText}</h2>
       {/* owner rule 2026-12-11: a take that did not pass names what was measured and its target (the one diagnosis) */}
       <p className="drill-why" data-miss-why={m.verdict !== 'clean' ? '1' : undefined}>{m.verdict === 'clean' ? m.why[lang] : missWhy(m)[lang]}</p>
+      {/* SPEC-VARIATIONS v2 §5.3: a combination take — one line per missed axis, then the met ones */}
+      {m.axes?.length ? <AxisLines axes={m.axes} lang={lang} /> : null}
       {m.drum && (
         <p className="drum-limbs" dir="auto" data-drum-limbs="1">
           {drumLimbLine(m.drum, m.wrong, lang)}

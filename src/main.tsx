@@ -99,6 +99,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/marks')) {
   // Dev-only: the performance marks on the shared staff with their legend (#/dev/marks), for screenshots.
   void import('./ui/dev/MarksGallery').then(({ MarksGallery }) => createRoot(document.getElementById('root')!).render(<MarksGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/expr')) {
+  // Dev-only: a two-axis expression take and its axis lines (#/dev/expr), for screenshots (SPEC-VARIATIONS v2).
+  void import('./ui/dev/ExprGallery').then(({ ExprGallery }) => createRoot(document.getElementById('root')!).render(<ExprGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/credit')) {
   // Dev-only: the off-plan note on a real EXIT (#/dev/credit), for screenshots (SPEC-CROSS-MODULE-CREDIT §4).
   void import('./ui/dev/CreditGallery').then(({ CreditGallery }) => createRoot(document.getElementById('root')!).render(<CreditGallery />));
