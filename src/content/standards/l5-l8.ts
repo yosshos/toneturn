@@ -82,6 +82,7 @@ export const LEVELS_5_8: Body[] = [
     tempo: { lo: 140, hi: 140, basis: 'legacy default tempo; the usual range is set at verification' },
     level: 5,
     levelBasis: 'rule',
+    checkLog: 'B2 probe 2026-12-14: jazzstandards.com gives no chords (a bridge moving by major thirds only); pianogroove names the bridge as 2-5-1s in B-flat, G-flat and D, then F; Wikipedia (Coltrane changes) gives the same centres. The centres agree with the bridge held here, but no source gives the A section or the bridge bar by bar, and no recording analysis was found. Stays legacy.',
     sections: [
       { label: 'A', text: 'Bbmaj7 | Abm7 Db7 | Gbmaj7 | Em7 A7 | Dmaj7 | Abm7 Db7 | Gbmaj7 | Gm7 C7' },
     ],
