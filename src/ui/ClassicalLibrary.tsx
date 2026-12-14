@@ -22,6 +22,8 @@ import { ComposerPortrait } from './ComposerPortrait';
 import { StepLegend, StepMark } from './StepMark';
 import { MARK_WORD, MarkGlyph, MarksLegend } from './PieceMarks';
 import { stepOf } from '../engine/library/levelStep';
+import { syllabusOf } from '../engine/library/syllabus';
+import { SyllabusLegend, SyllabusTag } from './SyllabusTag';
 import { courseLevelsOf } from './courseProgress';
 import { store } from './services';
 import '../classical.css';
@@ -282,6 +284,12 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             {ctx !== 'composer' && (
               <>
                 <StepMark n={stepOf(it)} lang={lang} />{' '}
+              </>
+            )}
+            {/* owner 2026-12-14: a piece an exam board lists (ABRSM, Trinity, RCM), its source in the tooltip */}
+            {syllabusOf(it.id, it.levelSource) && (
+              <>
+                <SyllabusTag id={it.id} own={it.levelSource} lang={lang} />{' '}
               </>
             )}
             {ctx === 'composer' ? <span>{T.level(it.level)}</span> : <bdi>{surname(it.composer[lang])}</bdi>}
@@ -658,6 +666,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
           <p className="lb-info">{foot}</p>
           {essentialNote}
           <StepLegend lang={lang} />
+          <SyllabusLegend lang={lang} />
         </Sheet>
       )}
     </>
@@ -684,6 +693,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       {shelfEl}
       {stripEl}
       {!composerEntry && !empty && <StepLegend lang={lang} />}
+      {/* the "In syllabus" tag's legend, once the list shows one */}
+      {!empty && shown.some((x) => syllabusOf(x.id, x.levelSource)) && <SyllabusLegend lang={lang} />}
       {body}
       {/* the two marks' legend, once any piece carries one */}
       {[...prog.values()].some((x) => x.done) && <MarksLegend lang={lang} className="lb-marks-legend" />}

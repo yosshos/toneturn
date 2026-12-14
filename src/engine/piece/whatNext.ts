@@ -12,6 +12,8 @@
 import type { LibraryItem, TechniqueTag } from '../library/schema';
 import type { StyleId } from '../styles';
 import { difficultyOf } from '../library/levelStep';
+import { syllabusFirst } from '../library/syllabus';
+import { PIECE_FACTS } from '../../content/library/pieceFacts';
 
 /** Why a pick fits, as data (the screen words it): the technique the learned piece trained that it builds on, whether it
  *  is a step up, and the ladder conditions it fills (repLadder Fill ids). */
@@ -68,11 +70,14 @@ export function whatNextPieces(o: WhatNextIn): NextPick[] {
       return { x, shared, sh, score };
     });
     scored.sort((a, b) => b.score - a.score || a.x.level - b.x.level || (a.x.id < b.x.id ? -1 : 1));
+    // owner 2026-12-14: among candidates that tie on level and key (and on being on the shelf), a syllabus piece first
+    // (library/syllabus.ts, the one rule; the shelf's own picks arrive already in that order)
+    const ranked = syllabusFirst(scored, (s) => `${s.sh ? 0 : 1}|${s.x.level}|${PIECE_FACTS[s.x.id]?.t ?? '-'}`, (s) => s.x.id);
     // one per composer while others are left (a varied shelf), then the rest in order
     const out: typeof scored = [];
     const seen = new Set<string>();
-    for (const s of scored) if (out.length < max && !seen.has(s.x.composerKey) && s.x.composerKey !== o.just?.composerKey) (out.push(s), seen.add(s.x.composerKey));
-    for (const s of scored) if (out.length < max && !out.includes(s)) out.push(s);
+    for (const s of ranked) if (out.length < max && !seen.has(s.x.composerKey) && s.x.composerKey !== o.just?.composerKey) (out.push(s), seen.add(s.x.composerKey));
+    for (const s of ranked) if (out.length < max && !out.includes(s)) out.push(s);
     return out.map((s) => ({ id: s.x.id, level: s.x.level, why: { shared: s.shared.slice(0, 2), step: s.x.level - base, fills: s.sh?.fills ?? [] } }));
   };
   const near = pick(0, 1);
