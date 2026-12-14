@@ -3254,8 +3254,8 @@
   "f": []
  },
  "6e@0|sparse": {
-  "v": "not",
-  "why": "Timing unsteady (SD 51 ms)",
+  "v": "clean",
+  "why": "Clean at ♩ = 100",
   "f": []
  },
  "6e@0|wrong": {
@@ -3286,8 +3286,8 @@
   "f": []
  },
  "6e@7|sparse": {
-  "v": "not",
-  "why": "Timing unsteady (SD 51 ms)",
+  "v": "clean",
+  "why": "Clean at ♩ = 100",
   "f": []
  },
  "6e@7|wrong": {

@@ -353,6 +353,14 @@ const octaves = (v: number[], lo: number, hi: number) => {
   return xs.length ? xs : [v];
 };
 
+/** A register window for planned rootless voicings: the bottom at `lo` or above, the top at `hi` or below, the first
+ * chord's top nearest `ref`. */
+export interface VoiceWindow {
+  lo: number;
+  hi: number;
+  ref?: number;
+}
+
 export interface Voiced {
   lh: number[];
   rh: number[];
@@ -545,12 +553,13 @@ function shellStep(prev: Voiced | null, x: Voiced): number {
   return up + Math.abs(x.lh[0] - prev.lh[0]) * 0.3 + pull + same;
 }
 /** Rootless A (3-5-7-9) and B (7-9-3-5): every octave placement with the bottom at A2 or above and the top at C5 or
- * below (two for every form: room to lead; the V's B keeps the ii's A bottom note, so its wider top needs C5). */
-function rootlessCands(c: ChartChordEv): Voiced[] {
+ * below (two for every form: room to lead; the V's B keeps the ii's A bottom note, so its wider top needs C5). A caller
+ * may narrow the window (`win`: an improvisation stage keeps the voicings under its soloing right hand). */
+function rootlessCands(c: ChartChordEv, win?: VoiceWindow): Voiced[] {
   const { third: T, seventh: S, ninth: N, color: X } = roles(c);
   const r = c.root;
   const shape = { A: place(r, [T, X, S, N], 50), B: place(r, [S, N, T + 12, X + 12], 50) };
-  const fits = (x: number[]) => [-24, -12, 0, 12, 24].map((d) => x.map((m) => m + d)).filter((y) => y[0] >= 45 && y[y.length - 1] <= 72);
+  const fits = (x: number[]) => [-24, -12, 0, 12, 24].map((d) => x.map((m) => m + d)).filter((y) => y[0] >= (win?.lo ?? 45) && y[y.length - 1] <= (win?.hi ?? 72));
   return (['A', 'B'] as const).flatMap((form) => fits(shape[form]).map((lh) => ({ lh, rh: [], form, root: r })));
 }
 /** The two-handed pair's placements (see voice 'two-hand'): the LH bottom >= E2, LH top <= A4, the RH stacked above. */
@@ -602,8 +611,8 @@ function upperParts(c: ChartChordEv): { lh: number[][]; rh: number[][] } | null 
   return { lh, rh };
 }
 /** Every placement a voicing offers for a chord, for planning a progression at once; null = voiced chord by chord. */
-function voiceCands(c: ChartChordEv, v: ChartVoicing): Voiced[] | null {
-  if (v === 'rootless' || v === 'rootless-a' || v === 'rootless-b') return rootlessCands(c);
+function voiceCands(c: ChartChordEv, v: ChartVoicing, win?: VoiceWindow): Voiced[] | null {
+  if (v === 'rootless' || v === 'rootless-a' || v === 'rootless-b') return rootlessCands(c, win);
   if (v === 'two-hand') return twoHandCands(c);
   if (v === 'upper') {
     const u = upperParts(c);
@@ -633,12 +642,12 @@ function plannedStep(a: Voiced, b: Voiced): number {
  * progression (the smoothest path through every placement and form, so no chord boxes the next one in at the edge of
  * the range); every other voicing chord by chord, each led from the one before.
  */
-export function voiceAll(chords: ChartChordEv[], v: ChartVoicing, prev0: Voiced | null = null): Voiced[] {
-  const planned = chords.map((c) => voiceCands(c, v));
+export function voiceAll(chords: ChartChordEv[], v: ChartVoicing, prev0: Voiced | null = null, win?: VoiceWindow): Voiced[] {
+  const planned = chords.map((c) => voiceCands(c, v, win));
   if (v !== 'shell' && chords.length && planned.every((x) => !!x && x.length > 0)) {
     const p0 = prev0 && prev0.lh.length + prev0.rh.length ? prev0 : null;
     const startForm = v === 'rootless-a' ? 'A' : v === 'rootless-b' ? 'B' : null;
-    const ref = v === 'two-hand' ? 74 : 66;
+    const ref = win?.ref ?? (v === 'two-hand' ? 74 : 66);
     const first = (planned as Voiced[][])[0][0];
     return planAll(planned as Voiced[][], plannedStep, (x) => {
       if (p0) return plannedStep(p0, x);
@@ -694,7 +703,8 @@ export interface ChartDrillData {
   tonic: Home;
 }
 
-const HITS: Record<Exclude<CompRhythm, 'stride' | 'whole'>, number[]> = { charleston: [0, 1.5], reverse: [0.5, 2], garland: [1.5, 3.5], anticip: [0, 3.5], four: [0, 1, 2, 3] };
+/** The comping rhythms' hit positions in a 4/4 bar (beats): the chart drills and the improvisation stages' LH pool share them. */
+export const COMP_HITS: Record<Exclude<CompRhythm, 'stride' | 'whole'>, number[]> = { charleston: [0, 1.5], reverse: [0.5, 2], garland: [1.5, 3.5], anticip: [0, 3.5], four: [0, 1, 2, 3] };
 
 /** Build the events for a chart drill in key offset `key` (semitones from the chart as written). */
 export function chartDrillData(kind: string, key: number): ChartDrillData | null {
@@ -796,7 +806,7 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
       const inBar = chords.filter((c) => c.bar === bar);
       if (k.rhythm === 'whole') for (const c of inBar) hits.push({ beat: bar * meter + c.at, c });
       else {
-        for (const h of HITS[k.rhythm as keyof typeof HITS]) {
+        for (const h of COMP_HITS[k.rhythm as keyof typeof COMP_HITS]) {
           const beat = bar * meter + h;
           const ant = k.rhythm === 'anticip' && h === 3.5 && bar < bars - 1;
           hits.push({ beat, c: ant ? chordAt((bar + 1) * meter) : chordAt(beat) });

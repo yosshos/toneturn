@@ -112,7 +112,8 @@ function fakeStageLine(drill: Drill, bpm: number, pattern: Pattern): PlayedNote[
   const near = (pcs: number[], from: number) => {
     let best = from;
     let dist = 99;
-    for (let p = 62; p <= 82; p++) if (pcs.includes(((p % 12) + 12) % 12) && p !== from && Math.abs(p - from) < dist) (best = p), (dist = Math.abs(p - from));
+    // (over the stage's split: rootless LH voicings can reach over middle C)
+    for (let p = Math.max(62, (g.split ?? 60) + 2); p <= 82; p++) if (pcs.includes(((p % 12) + 12) % 12) && p !== from && Math.abs(p - from) < dist) (best = p), (dist = Math.abs(p - from));
     return best;
   };
   let prev = 70;
