@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.206.2',
+    date: '2026-12-14',
+    en: ['Rhythm-only view is a single line with a play-from-memory note, and never during a tempo climb', 'Choose a 1 or 2 bar count-in, always shown', 'Uploaded scores keep key and tempo changes'],
+    he: ['תצוגת קצב בלבד היא שורה אחת עם הנחיה לנגן מהזיכרון, ולא בזמן טיפוס טמפו', 'בחירה של ספירה של תיבה אחת או שתיים, שתמיד מוצגת', 'בתווים שמעלים נשמרים חילופי סולם וטמפו'],
+  },
+  {
     version: '0.206.1',
     date: '2026-12-14',
     en: ['A piece is learned after one clean whole run at the target tempo (95% of notes), and a run that falls short says by how much', 'In syllabus tag for exam-board pieces in the library', 'Small fixes'],
