@@ -67,6 +67,10 @@ export interface PieceBar {
   rep?: { start?: true; end?: true; ending?: number[] };
   /** This bar is reached by a written jump (D.C., D.S., To Coda), not by the next bar or a repeat sign. */
   via?: JumpVia;
+  /** The key signature (fifths) in force from this bar when it differs from the bar played before (a key change; the piece's own `fifths` is the first). */
+  fifths?: number;
+  /** The tempo (quarter bpm) marked on this bar when it differs from the bar played before (the piece's own `tempo` is the first mark). */
+  tempo?: number;
 }
 
 export interface Piece {
@@ -791,9 +795,22 @@ function expand(raw: RawBar[], title: string, composer?: string): { piece: Piece
     }
   for (const h of ['R', 'L'] as PieceHand[]) voiceIds[h].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
   const voiceOf = (h: PieceHand, v?: string): 1 | 2 | undefined => (voiceIds[h].length < 2 || v === undefined ? undefined : v === voiceIds[h][0] ? 1 : 2);
+  // key and tempo in force on each written bar (a mark holds until the next one), to tell a change from a repeated mark
+  const keyAt: (number | undefined)[] = [];
+  const tempoAt: (number | undefined)[] = [];
+  raw.forEach((b, i) => {
+    keyAt[i] = b.fifths ?? keyAt[i - 1];
+    tempoAt[i] = b.tempo || b.metro || tempoAt[i - 1];
+  });
   order.forEach((ri, k) => {
     const rb = raw[ri];
     bars.push({ number: rb.number, start: t, beats: rb.beats, sig: rb.sig, ...(rb.boundary || (k > 0 && order[k - 1] !== ri - 1) ? { boundary: true } : {}), w: ri, ...(via[k] ? { via: via[k] } : {}),...(rb.repeatStart || rb.repeatEnd || rb.ending ? { rep: { ...(rb.repeatStart ? { start: true as const } : {}), ...(rb.repeatEnd ? { end: true as const } : {}), ...(rb.ending ? { ending: [...rb.ending] } : {}) } } : {}) });
+    if (k > 0) {
+      const prev = order[k - 1];
+      const nb = bars[bars.length - 1];
+      if ((keyAt[ri] ?? 0) !== (keyAt[prev] ?? 0)) nb.fifths = keyAt[ri] ?? 0;
+      if (tempoAt[ri] !== undefined && tempoAt[prev] !== undefined && tempoAt[ri] !== tempoAt[prev]) nb.tempo = tempoAt[ri];
+    }
     for (const n of [...rb.notes].sort((a, b) => a.at - b.at)) {
       const hand: PieceHand = n.staff >= 2 ? 'L' : 'R';
       const key = `${n.midi}:${hand}`;
@@ -851,6 +868,7 @@ export function parseMidi(buf: Uint8Array, title = 'Untitled'): Piece {
   let o = 8 + dv.getUint32(4);
   let tempo: number | undefined;
   let sig: [number, number] = [4, 4];
+  let key: number | undefined;
   const sigs: { tick: number; sig: [number, number] }[] = [];
   const tracks: { midi: number; on: number; off: number; ch: number; vel: number }[][] = [];
   for (let tr = 0; tr < ntr && o < buf.length; tr++) {
@@ -883,6 +901,7 @@ export function parseMidi(buf: Uint8Array, title = 'Untitled'): Piece {
         const l = vlq();
         if (type === 0x51 && l === 3 && tempo === undefined) tempo = Math.round(60000000 / ((buf[p] << 16) | (buf[p + 1] << 8) | buf[p + 2]));
         if (type === 0x58 && l >= 2) sigs.push({ tick, sig: [buf[p], 2 ** buf[p + 1]] });
+        if (type === 0x59 && l >= 2 && key === undefined) key = (buf[p] << 24) >> 24; // sf: sharps (+) or flats (−)
         if (type === 0x03 && tr === 0 && l) title = title === 'Untitled' ? new TextDecoder().decode(buf.slice(p, p + l)) || title : title;
         p += l;
         continue;
@@ -923,7 +942,7 @@ export function parseMidi(buf: Uint8Array, title = 'Untitled'): Piece {
   const notes: PieceNote[] = all
     .map((n) => ({ midi: n.midi, start: q(n.on), dur: Math.max(1 / 12, q(n.off) - q(n.on)), bar: Math.min(nBars - 1, Math.floor(q(n.on) / barBeats + 1e-6)), hand: n.hand }))
     .sort((a, b) => a.start - b.start || a.midi - b.midi);
-  return { title, bars, notes, tempo, fifths: 0, source: 'midi' };
+  return { title, bars, notes, tempo, fifths: key !== undefined && key >= -7 && key <= 7 ? key : 0, source: 'midi' };
 }
 
 /** Notes of bars [from, to] (inclusive), times relative to the first bar's start. */
