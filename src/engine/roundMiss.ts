@@ -15,6 +15,9 @@ import { FSI, PDI, isoTitle } from './drills/isoLatin';
 import { lw } from './levelLabel';
 import { ROUND_CLEAN, roundSize, type RoundRecord, type RoundTake } from './promotion';
 import type { RoundCand, RoundItem } from './roundPlan';
+import type { EarRound } from './earLevel';
+import { countNoun } from './plural';
+import type { RepLog } from './piece/coach';
 
 type T2 = { en: string; he: string };
 /** A tempo in a line: Hebrew, its own isolate (a <bdi dir="ltr">: the note stays in front of its number). */
@@ -50,6 +53,53 @@ export interface RoundMiss {
   retryIn: number | null;
   /** What to practise meanwhile: the missed exercise's title, or null (the area itself). */
   title: T2 | null;
+  /** The wait's unit: practice sessions (the default), or calendar days (the Ear round's cooldown, earLevel.ts). */
+  unit?: 'days';
+}
+
+/** SPEC-AREA-MEASURE §2.5: a failed check that is not a take list (the Ear round's items, a piece's performance) as the
+ *  same structure: no step, what it measured, its target, the wait. */
+const flat = (got: T2, aim: T2, retryIn: number | null, extra: Partial<RoundMiss> = {}): RoundMiss => ({ step: null, got, aim, target: null, retryIn, title: null, ...extra });
+
+/** The Ear promotion round (SPRT, earLevel.ts) that ended failed: the answers right of those answered, against the
+ *  skill the round tests for (about 3 in 4, P1_Q). No zero count: a round with nothing right says what was answered. */
+export function earRoundMiss(r: Pick<EarRound, 'answered' | 'score'>, retryDays: number | null): RoundMiss {
+  const { answered: n, score: k } = r;
+  const got: T2 = k > 0 ? { en: `${k} of ${n} right`, he: `${k} מתוך ${n} נכונות` } : { en: `${countNoun(n, 'items', 'en')} answered`, he: `ענו על ${countNoun(n, 'פריטים', 'he')}` };
+  return flat(got, { en: 'about 3 in 4 right', he: 'בערך 3 מתוך 4 נכונות' }, retryDays, { unit: 'days' });
+}
+
+/** The piece's whole-piece performance round (Repertoire §4.2) that missed: the first rule the take broke (stops, a
+ *  restart, the notes, the tempo), against what the rule asks. `target` = the piece's target tempo, `u` its credited share. */
+export function perfMissOf(e: (Pick<RepLog, 'clean' | 'acc' | 'tempo'> & Partial<Pick<RepLog, 'stops' | 'restarts'>>) | null, target: number, u: number | null, retryIn: number | null, title?: string | T2 | null): RoundMiss {
+  const t = !title ? null : typeof title === 'string' ? { en: title, he: title } : title;
+  const goal = target > 0 ? Math.round(target * (u ?? 1)) : 0;
+  const ord = (n: number, one: string, many: string): string => (n === 1 ? one : many);
+  let got: T2;
+  let aim: T2;
+  if (!e) {
+    // no measured take on record (an older record): the rule itself against what was played
+    got = { en: 'The last whole-piece take missed', he: 'הנגינה האחרונה של כל היצירה לא עברה' };
+    aim = { en: 'start to end, no stops, clean', he: 'מההתחלה עד הסוף, בלי עצירות, נקי' };
+    return flat(got, aim, retryIn, { title: t });
+  }
+  const pct = Math.round((e.acc ?? 0) * 100);
+  if ((e.stops ?? 0) > 0) {
+    const n = e.stops!;
+    got = { en: n === 1 ? '1 stop' : `${n} stops`, he: n === 1 ? 'עצירה אחת' : `${n} עצירות` };
+    aim = { en: 'no stops', he: 'בלי עצירות' };
+  } else if ((e.restarts ?? 0) > 0) {
+    const n = e.restarts!;
+    got = { en: ord(n, 'a bar played again', `${countNoun(n, 'bars', 'en')} played again`), he: ord(n, 'תיבה שנוגנה שוב', `${countNoun(n, 'תיבות', 'he')} שנוגנו שוב`) };
+    aim = { en: 'no restarts', he: 'בלי חזרה אחורה' };
+  } else if (!e.clean) {
+    got = pct > 0 ? { en: `${pct}% of the notes right`, he: `${pct}% מהצלילים נכונים` } : { en: 'The notes were not clean', he: 'הצלילים לא היו נקיים' };
+    aim = { en: 'clean, 95% or more', he: 'נקי, 95% ומעלה' };
+  } else {
+    got = { en: `played at ♩${Math.round(e.tempo)}`, he: `נוגן ב־${tm(e.tempo, 'he')}` };
+    aim = { en: `at ♩${goal || Math.round(e.tempo)} or faster`, he: `ב־${tm(goal || e.tempo, 'he')} ומעלה` };
+  }
+  return flat(got, aim, retryIn, { title: t });
 }
 
 const itemOf = (cand: RoundCand, id: string): RoundItem | undefined => [...cand.items, ...cand.spares].find((it) => (it.kind === 'drill' ? it.exerciseId : it.kind === 'fresh' ? it.drill.itemId : '') === id);
@@ -83,6 +133,17 @@ const isoNums = (he: string): string =>
     .join('');
 const strip = (s: string): string => s.replace(/[\s.]+$/, '');
 
+/** When the check comes back ("The check comes back after 3 practice sessions"), no final period: one builder for every failed check. */
+export function retryWhen(retryIn: number | null | undefined, lang: 'en' | 'he', unit?: 'days'): string {
+  const n = retryIn && retryIn > 0 ? retryIn : 0;
+  if (lang === 'he') {
+    const w = unit === 'days' ? (n === 1 ? 'יום אחד' : isoNums(countNoun(n, 'ימים', 'he'))) : n === 1 ? 'סשן תרגול אחד' : `${isoNums(String(n))} סשני תרגול`;
+    return n ? `הבדיקה חוזרת אחרי ${w}` : 'הבדיקה חוזרת אחרי עוד תרגול';
+  }
+  const w = unit === 'days' ? countNoun(n, 'days', 'en') : n === 1 ? '1 practice session' : `${n} practice sessions`;
+  return n ? `The check comes back after ${w}` : 'The check comes back after more practice';
+}
+
 /** The sentence, EN / HE: what missed against its target, when the check comes back, what to practise meanwhile. */
 export function roundMissText(x: RoundMiss, lang: 'en' | 'he', areaName: string): string {
   const he = lang === 'he';
@@ -92,8 +153,7 @@ export function roundMissText(x: RoundMiss, lang: 'en' | 'he', areaName: string)
   const aim = strip(he ? isoNums(x.aim.he) : x.aim.en);
   const head = step ? (he ? `${isoNums(step)}${tmp ? ` ב־${tmp}` : ''}: ` : `${step}${tmp ? ` at ${tmp}` : ''}: `) : '';
   const miss = he ? `${head}${got}, יעד: ${aim}.` : `${head}${got}, aim ${aim}.`;
-  const n = x.retryIn && x.retryIn > 0 ? x.retryIn : 0;
-  const when = he ? (n === 1 ? 'הבדיקה חוזרת אחרי סשן תרגול אחד' : n > 1 ? `הבדיקה חוזרת אחרי ${isoNums(String(n))} סשני תרגול` : 'הבדיקה חוזרת אחרי עוד תרגול') : n === 1 ? 'The check comes back after 1 practice session' : n > 1 ? `The check comes back after ${n} practice sessions` : 'The check comes back after more practice';
+  const when = retryWhen(x.retryIn, lang, x.unit);
   const what = x.title ? (he ? (x.title.he.includes(FSI) ? x.title.he : isoTitle(x.title.he)) : x.title.en) : he ? `${FSI}${areaName}${PDI}` : areaName;
   const meanwhile = he ? `בינתיים לתרגל: ${what}${tmp ? ` ב־${tmp}` : ''}.` : `Meanwhile practise ${what}${tmp ? ` at ${tmp}` : ''}.`;
   return `${miss} ${when}. ${meanwhile}`;

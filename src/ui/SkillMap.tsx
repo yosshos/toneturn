@@ -28,7 +28,7 @@ import { weakestLine } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
 import { EAR_AXIS_SKILLS } from '../engine/areaMap';
 import { BAR_DRAW_MAX } from '../engine/progressModel';
-import { lw, type Lang } from '../engine/levelLabel';
+import { lw, roundBackLabel, roundBackOf, type Lang } from '../engine/levelLabel';
 import type { AreaRow, CourseViewModel } from '../engine/progressView';
 import { RoundNextNote } from './RoundBrief';
 import { localDay } from '../storage/progress';
@@ -316,7 +316,7 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0 }: { a: AreaR
       {drawn !== null && b && <Bar value={Math.min(BAR_DRAW_MAX, drawn)} label={lw('nextLevel', lang, { n: b.next })} />}
       {a.round && a.level !== null ? (
         <small className="sm-hint" data-area-round={a.round.tier}>
-          {a.round.retryIn ? <LevelText k="roundRetry" lang={lang} /> : <LevelText k="roundReady" lang={lang} vars={{ n: a.round.tier }} />}
+          {a.round.retryIn ? <LevelText k={roundBackOf(a.round.tier, a.round.retryIn).key} lang={lang} vars={roundBackOf(a.round.tier, a.round.retryIn).vars} /> : <LevelText k="roundReady" lang={lang} vars={{ n: a.round.tier }} />}
         </small>
       ) : keyHeld ? (
         // SPEC-PRACTICE-BY-SUBAREA §4.5: the next level waits for its keys; the line names them
@@ -388,12 +388,12 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
 }
 
 /** The way to the first level in plain words: the second-day takes, then what the bar still misses. */
-/** §2.4 the promotion round in one line ("Level 3 ready · …"); after a failed round, "Not this time" (no count). */
+/** §2.4 the promotion round in one line ("Level 3 ready · …"); after a failed round, when the check comes back (never a bare not-yet). */
 export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang): string {
   const he = lang === 'he';
   const kind = r?.kind ?? 'performance';
   // SPEC-AREA-MEASURE §2.4: never "failed", never a count of days; the check comes back after more practice sessions
-  if (r?.retryIn) return he ? 'לא הפעם. ממשיכים להתאמן והבדיקה תחזור.' : 'Not this time. Keep practising and the check comes back.';
+  if (r?.retryIn) return roundBackLabel(tier, r.retryIn, lang);
   // SKILLS-FIX §1.4: one protocol — a light warm-up before each known item, about 3 minutes, at a session's start
   if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 3 דקות מאשרת אותה: 3 תרגילים שעברתם, כל אחד אחרי חימום קל, בתחילת תרגול.` : `Level ${tier} ready · a 3-minute check confirms it: 3 passed exercises, each after a light warm-up, at the start of a session.`;
   // SPEC-SKILLS-FIX §3.1 rule 6: the improvisation round, 3 solos over level charts in keys never practised
