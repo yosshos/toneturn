@@ -1,6 +1,6 @@
-# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline (v1, 2026-12-14)
+# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline (v1.1, 2026-12-14)
 
-Doc status: draft — v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
+Doc status: draft — v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
 
 **Reads with:** `AUDIT-CHART-PLAYER-STANDARDS-2026-12-14.md` parts B and C (the facts this spec builds on); `RESEARCH-BLUES-FORMS-2026-12-14.md` (blues variants); SPEC-CONTENT-REGISTRY v1 (the `tune` content type, the `verified` gate); SPEC-PRACTICE-BY-SUBAREA v2.1 (By key §3, key sets §4); SPEC-PROGRESS-MODEL v12.18 (§15, the one offer gate); SPEC-CHART-PLAYER (being written in parallel: it owns the one `HarmonicVariant` ladder, and this spec only references it).
 
@@ -336,6 +336,23 @@ The build order (§5) is by level, not by this list.
 
 ---
 
+## 3.0 Owner rule (2026-12-14): no home key in practice
+
+**This rule supersedes everything in §3.1–§3.2 below that gives the original key a special role.**
+
+- The original key has no special status. It is a catalogue fact: it is shown on the record, and it is the default display key before any practice.
+- A standard is played in ANY key open at the learner's level in the sub-area being practised. Transposition and command of all keys are a core principle of the app.
+- The key is chosen by the ONE shared key-rotation engine that the drills use:
+  - spiral by key, with the lead rotation;
+  - weak-key emphasis capped at about 60%;
+  - the key as a variation axis (memory `spiral-one-engine-two-axes`, `all-12-keys`).
+- **No "home first" gate.** §3.2 step 1 is deleted, and "required keys = {home} ∪ K_s(L)" becomes "required keys = K_s(L)".
+- **Q4 (owner):** a minor tune is offered only once the level opens minor keys for that sub-area. Until then it can be played free in any key, as an extra: never required, and never forced into its original key.
+- **Tests:**
+  - no code path prefers the original key;
+  - the tune's key sequence comes from the shared rotation;
+  - a minor tune at K_I L0–L3 is not served as required.
+
 ## 3. Keys: original first, then the keys open at the level
 
 ### 3.1 Which keys are required
@@ -656,7 +673,7 @@ So no tuning is built; `tuneLevelOf` is fixed as written until real data (§1.4)
 **Q3. Canon size.** At least 3 of the 7 lists gives 80 records. The tunes in 2 lists (about 50 more) become the second wave after B8, as a growing library. **Default: 80 now, the second wave after.**
 עברית: הקאנון = מופיע ב־3 רשימות לפחות (80); מופיעים ב־2 – גל שני. ברירת מחדל: כן.
 
-**Q4. A minor tune at a level whose key set has no minor keys** (comping and improvisation L0–L3). The home key alone is required, and other keys count as extra. The alternative maps the major keys to their relative minors, which would change the frozen key tables' meaning. **Default: home only.**
+**Q4 (ANSWERED 2026-12-14, owner: no special original key; see §3.0). A minor tune at a level whose key set has no minor keys** (comping and improvisation L0–L3). The home key alone is required, and other keys count as extra. The alternative maps the major keys to their relative minors, which would change the frozen key tables' meaning. **Default: home only.**
 עברית: שיר במינור ברמות 0–3 בליווי/אלתור: נדרש רק הסולם המקורי. ברירת מחדל: כן.
 
 ---
