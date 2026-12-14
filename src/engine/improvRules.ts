@@ -21,7 +21,9 @@ export type NoteRule =
   | 'one-note' | 'two-notes' | 'five-notes' | 'triad' | 'guide-tones' | 'upper' | 'no-roots' | 'pentatonic' | 'blues-scale'
   | 'target-7' | 'target-tension' | 'enclose' | 'connect'
   // rule cards (ruleCards.ts)
-  | 'tensions' | 'three-on-one' | 'flat9' | 'side-slip' | 'tritone-sub' | 'bebop-scale' | 'pent-5th-up' | 'mm-alt';
+  | 'tensions' | 'three-on-one' | 'flat9' | 'side-slip' | 'tritone-sub' | 'bebop-scale' | 'pent-5th-up' | 'mm-alt'
+  // B11e: the colour notes of the scale shown
+  | 'colour-notes';
 /** Every interval rule is a rule card (ruleCards.ts, B11a): one rule engine for the studio and the stages. */
 export type IntervalRule = 'steps' | 'thirds' | 'no-repeats' | 'chromatic' | 'leaps' | 'fourths' | 'sixths' | 'small' | 'recover' | 'zigzag' | 'wide' | 'skip-step' | 'skip-step-rev';
 export type RhythmRule =
@@ -56,7 +58,7 @@ export interface RuleSet {
   extra?: ExtraRule | null;
 }
 
-export const NOTE_RULES: NoteRule[] = ['one-note', 'two-notes', 'three-notes', 'five-notes', 'scale', 'pentatonic', 'blues-scale', 'triad', 'chord-tones', 'guide-tones', 'upper', 'no-roots', 'guide-beats', 'target-3', 'target-7', 'target-tension', 'enclose', 'connect', 'three-on-one', 'flat9', 'tensions', 'bebop-scale', 'pent-5th-up', 'mm-alt', 'tritone-sub', 'side-slip'];
+export const NOTE_RULES: NoteRule[] = ['one-note', 'two-notes', 'three-notes', 'five-notes', 'scale', 'pentatonic', 'blues-scale', 'triad', 'chord-tones', 'guide-tones', 'upper', 'no-roots', 'guide-beats', 'target-3', 'target-7', 'target-tension', 'enclose', 'connect', 'three-on-one', 'flat9', 'tensions', 'bebop-scale', 'pent-5th-up', 'mm-alt', 'tritone-sub', 'side-slip', 'colour-notes'];
 export const INTERVAL_RULES: IntervalRule[] = ['steps', 'chromatic', 'thirds', 'fourths', 'sixths', 'leaps', 'wide', 'small', 'recover', 'zigzag', 'no-repeats', 'skip-step', 'skip-step-rev'];
 export const RHYTHM_RULES: RhythmRule[] = ['quarters', 'half-notes', 'eighths', 'triplets', 'quarter-triplets', 'dotted', 'sixteenths', 'offbeats', 'start-and', 'start-two', 'no-one', 'same-rhythm', 'one-on', 'space', 'sparse', 'bars-2', 'rest-bar', 'call-response', 'displace', 'double-bar', 'behind', 'ahead', 'samba-phrase', 'clave-two-side', 'clave-stroke', 'density-contrast'];
 export const SHAPE_RULES: ShapeRule[] = ['fifth', 'octave', 'full-range', 'short-phrases', 'long-lines', 'rise', 'fall', 'fall-chord', 'arch', 'motif', 'motif-dev', 'repeat-vary', 'end-chord-tone', 'end-guide', 'chrom-up', 'peak-once', 'clave-even', 'clave-ponche'];

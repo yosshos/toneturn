@@ -55,6 +55,8 @@ export interface CardOpt {
   every?: number | 'chord';
   /** B11c density contrast: bars per block (1:1, 2:2), the onsets a dense bar needs, and (L6+) an unbroken eighth line. */
   density?: { block: 1 | 2; dense: number; unbroken?: boolean };
+  /** B11 colour-notes: the colour pitch classes of the scale shown over each dominant / tonic span (stageGen B6 spans). */
+  colour?: { at: number; beats: number; pcs: number[] }[];
 }
 export interface CardCtx {
   notes: CNote[];
@@ -1379,6 +1381,27 @@ const CARDS: CardDef[] = [
       const a = tryPhase(0);
       const b = tryPhase(1);
       return tally(a.filter((x) => x.ok).length >= b.filter((x) => x.ok).length ? a : b);
+    },
+  },
+
+  // ---- B11e: a mode constraint: the scale shown is heard (REVIEW §5.3 item 6, SPEC-RBI §5 colour coverage)
+  {
+    id: 'colour-notes',
+    fam: 'note',
+    name: { en: 'Play the colour notes', he: 'לנגן את צלילי הצבע' },
+    how: { en: 'In each dominant and tonic chord, at least one note that sets the scale shown apart.', he: 'בכל אקורד דומיננטי וטוניקה, לפחות צליל אחד שמייחד את הסולם שמוצג.' },
+    level: 3,
+    diff: 1450,
+    pass: 0.75,
+    check: (ctx) => {
+      const cs = ctx.opt?.colour ?? [];
+      const ns = line(ctx);
+      const items: { ok: boolean; beat: number }[] = [];
+      for (const c of cs) {
+        const inSpan = ns.filter((n) => n.beat >= c.at - 0.25 && n.beat < c.at + c.beats - 0.25);
+        if (inSpan.length) items.push({ ok: inSpan.some((n) => c.pcs.includes(mod12(n.midi))), beat: c.at });
+      }
+      return tally(items);
     },
   },
 

@@ -104,6 +104,16 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   }
   const channels = mergeChannels(a.channels, b.channels);
   if (channels) out.channels = channels;
+  // B11: the constraint marks, max per constraint and field (like the channel tallies)
+  if (a.con || b.con) {
+    const con: NonNullable<ItemState['con']> = {};
+    for (const k of new Set([...Object.keys(a.con ?? {}), ...Object.keys(b.con ?? {})])) {
+      const x = a.con?.[k] ?? [0, 0];
+      const y = b.con?.[k] ?? [0, 0];
+      con[k] = [Math.max(x[0], y[0]), Math.max(x[1], y[1])];
+    }
+    out.con = con;
+  }
   // SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §6.1 / R6: the sounding and looked marks take the later moment; the side log the union
   const later = (x?: string, y?: string) => (!x ? y : !y ? x : x >= y ? x : y);
   const sound = later(a.lastSoundAt, b.lastSoundAt);

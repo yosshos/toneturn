@@ -128,6 +128,8 @@ export const PHRASES = {
   varyColour: { en: 'Now the dominant with its sharp 9.', he: 'עכשיו הדומיננט עם ה־9 המוגבהת.' },
   // owner 2026-12-08: the hand split (the brief names the split itself)
   varySplit: { en: 'Now the same chords, split another way between the hands.', he: 'עכשיו אותם אקורדים, בחלוקה אחרת בין הידיים.' },
+  // B11 (owner 2026-12-13): an improvisation round under its constraints (the brief names them)
+  varyCon: { en: 'Now the same form, with this round’s rules.', he: 'עכשיו אותה צורה, עם הכללים של הסבב הזה.' },
   backStraight: { en: 'Back to the plain version.', he: 'חוזרים לגרסה הרגילה.' },
 } as const satisfies Record<string, T2>;
 
