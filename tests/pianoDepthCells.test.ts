@@ -16,6 +16,8 @@ export const DEPTH_FILLED: Record<string, string[]> = {
   'connect@1': ['k-vl-1'],
   'balance@1': ['control-28', 'k-indep-7'],
   'balance@2': ['control-29'],
+  'pedal@5': ['k-pedal-4', 'k-pedal-5'],
+  'pedal@6': ['k-pedal-6', 'k-pedal-7'],
 };
 const ALL12 = Array.from({ length: 12 }, (_, k) => k);
 const levelOf = (id: string) => families('piano').flatMap((f) => f.levels).find((l) => l.id === id)!;
@@ -64,6 +66,21 @@ describe('SPEC-PIANO-DEPTH filled cells', () => {
         const span = Math.max(...d.notes.filter((n) => n.hand === lead).map((n) => n.pitch)) - Math.min(...d.notes.filter((n) => n.hand === lead).map((n) => n.pitch));
         expect(span, id).toBeLessThanOrEqual(7);
       }
+  });
+  it('pedal steps: graded changes are the known ones, each on a chord start; level 6 shows a chart with marks hidden, then none', () => {
+    for (const id of ['k-pedal-4', 'k-pedal-5', 'k-pedal-6', 'k-pedal-7'])
+      for (const sp of levelOf(id).specs)
+        for (const key of ALL12) {
+          const d = generate({ ...sp, key } as DrillSpec);
+          const ch = d.goal.pedal!.changes;
+          expect(d.goal.pedal!.style, id).toBe('legato');
+          expect(ch.length, id).toBeGreaterThanOrEqual(8);
+          expect(ch, id).toEqual([...ch].sort((a, b) => a - b));
+          for (const b of ch) expect(d.notes.some((n) => n.hand === 'L' && Math.abs(n.beat - b) < 1e-6), `${id} bass on change ${b}`).toBe(true);
+          expect(d.pedalMarks, id).toBeUndefined();
+          if (id === 'k-pedal-7') expect(d.chart, id).toBeUndefined();
+          else expect(d.chart?.length, id).toBeGreaterThan(0);
+        }
   });
   it('k-vl-1 is the first connect step; Level 2 keeps its own steps', () => {
     expect(stepsOfSub('connect', 1)).toEqual(['k-vl-1']);

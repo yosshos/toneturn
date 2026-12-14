@@ -160,7 +160,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-souljazz', { comping: range(1, 7) }],
   ['k-nola', { lefthand: range(1, 9) }],
   ['k-odd', { oddmeter: range(1, 7) }],
-  ['k-pedal', { pedal: range(1, 3) }],
+  ['k-pedal', { pedal: range(1, 7) }],
   ['k-classic', { pieces: range(1, 9) }],
   ['k-gig', { connect: [1, 3, 5, 7, 9, 10, 11, 12], melodychords: [4, 6, 8], lefthand: [2] }],
   ['k-modes', { scales: range(1, 11) }],

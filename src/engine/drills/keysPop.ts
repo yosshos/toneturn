@@ -292,6 +292,49 @@ function genPedal2(s: DrillSpec): Drill {
       );
       return done(s, n, t(`Syncopated pedal: change with the harmony, not the bar line · ${keyTonicName(key)}`, `פדל מסונכפ: מחליפים עם ההרמוניה, לא עם קו התיבה · ${keyTonicName(key)}`), 60, { evenness: false, hands: false, pedal: { style: 'legato', changes } }, { chart });
     }
+    // SPEC-PEDAL §5.3 (owner 2026-12-14; step ids k-pedal-4…7 are the proposals' P5.1, P5.2, P6.1, P6.2): chord textures over
+    // the common progressions only, no generated melody. The graded changes are the generator's known ones.
+    case 'kped-twice':
+    case 'kped-twicebass': {
+      // P5.1 / P5.2: the harmony changes twice a bar (every 2 beats): block chords in the right hand over a held root
+      // (kped-twice), or over a moving left hand, root-5th-8ve-5th in 8ths (kped-twicebass). The chord chart is shown.
+      const moving = s.kind === 'kped-twicebass';
+      const vs = voiceTriads(key, prog, 60, 79);
+      prog.forEach((d, i) => {
+        const b0 = i * 2;
+        changes.push(b0);
+        n.add(b0, 2, R(vs[i]));
+        if (!moving) n.add(b0, 2, Lh([lhRoot(key, d)]));
+        else [0, 7, 12, 7].forEach((iv, k) => n.add(b0 + k / 2, 0.5, Lh([lhRoot(key, d) + iv])));
+      });
+      const chart = Array.from({ length: prog.length / 2 }, (_, b) => `${chordSym(key, prog[2 * b])} ${chordSym(key, prog[2 * b + 1])}`);
+      const nm = moving ? t('Twice a bar over a moving bass', 'פעמיים בתיבה מעל בס נע') : t('Twice a bar, block chords', 'פעמיים בתיבה, אקורדים חסומים');
+      return done(s, n, t(`${nm.en} · ${keyTonicName(key)}`, `${nm.he} · ${keyTonicName(key)}`), 56, { evenness: false, hands: false, pedal: { style: 'legato', changes } }, { chart });
+    }
+    case 'kped-known':
+    case 'kped-unmarked': {
+      // P6.1 (kped-known): the harmony changes once or twice a bar and the chord chart stays on the page, but no pedal
+      // marks: the learner decides where. P6.2 (kped-unmarked): changes every beat or two over a moving bass, with NO
+      // chart. Graded against the generator's known changes, never against bass-line detection (SPEC-PEDAL §2.3).
+      const unmarked = s.kind === 'kped-unmarked';
+      const lens = unmarked ? [2, 1, 1, 2, 2, 1, 1, 2] : [4, 2, 2, 4, 2, 2, 4, 4];
+      const vs = voiceTriads(key, prog, 60, 79);
+      const chartBars: string[] = [];
+      let at = 0;
+      prog.forEach((d, i) => {
+        const len = lens[i];
+        changes.push(at);
+        n.add(at, len, Lh([lhRoot(key, d)]));
+        if (unmarked && len >= 2) n.add(at + 1, len - 1, Lh([lhRoot(key, d) + 7]));
+        const fig = [0, 1, 2, 1];
+        for (let k = 0; k < len * 2; k++) n.add(at + k / 2, 0.5, R([vs[i][fig[k % 4]]]));
+        const bar = Math.floor(at / 4);
+        chartBars[bar] = [chartBars[bar], chordSym(key, d)].filter(Boolean).join(' ');
+        at += len;
+      });
+      const nm = unmarked ? t('No marks, no chart: change with the harmony', 'בלי סימונים ובלי טבלת אקורדים: מחליפים עם ההרמוניה') : t('Marks only at the start, chart shown', 'סימון רק בהתחלה, טבלת האקורדים מוצגת');
+      return done(s, n, t(`${nm.en} · ${keyTonicName(key)}`, `${nm.he} · ${keyTonicName(key)}`), 56, { evenness: false, hands: false, pedal: { style: 'legato', changes } }, unmarked ? {} : { chart: chartBars });
+    }
     case 'kped-half': {
       // A tonic (op 0, 2) or dominant (op 1) pedal point: the LH octave struck on each bar's 1; RH chords change twice a
       // bar above it. A full change would cut the low note: half-change (a partial lift) so the bass rings on.
@@ -353,6 +396,12 @@ export function keysPedalFamily(): FamilyDef {
       L(1, 'Legato pedal through broken chords', 'פדל לגאטו דרך אקורדים שבורים', [0, 1, 2].map((o) => sp('kped-legato', o)), [56, 84]),
       L(2, 'Syncopated pedal: change with the harmony', 'פדל מסונכפ: מחליפים עם ההרמוניה', [0, 1, 2].map((o) => sp('kped-synco', o)), [56, 84]),
       L(3, 'Half-pedal over a held bass', 'חצי פדל מעל בס מוחזק', [0, 1, 2].map((o) => sp('kped-half', o)), [50, 72]),
+      // SPEC-PEDAL §5.3 P5.1, P5.2 (Level 5) and P6.1, P6.2 (Level 6); owner 2026-12-14. Chord textures over the common
+      // progressions, the graded changes known to the generator; the content tiers are overrides (contentTier.ts).
+      L(4, 'Pedal twice a bar: block chords', 'פדל פעמיים בתיבה: אקורדים חסומים', [0, 1, 2].map((o) => sp('kped-twice', o)), [50, 76]),
+      L(5, 'Pedal twice a bar: over a moving bass', 'פדל פעמיים בתיבה: מעל בס נע', [0, 1, 2].map((o) => sp('kped-twicebass', o)), [50, 76]),
+      L(6, 'Pedal with the chord chart, no marks', 'פדל עם טבלת אקורדים, בלי סימונים', [0, 1, 2].map((o) => sp('kped-known', o)), [50, 76]),
+      L(7, 'Pedal with no marks and no chart', 'פדל בלי סימונים ובלי טבלת אקורדים', [0, 1, 2].map((o) => sp('kped-unmarked', o)), [46, 72]),
     ],
   };
 }
