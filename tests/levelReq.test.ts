@@ -192,3 +192,28 @@ describe('R3 the combo condition: from Level 4 one mastered combination at the l
     expect(comboMet(4, xs, { kind: 'credited', subs: new Set(['dynamics'] as const) })).toBe(false);
   });
 });
+
+describe('R4 the slow condition: Time · pulse from Level 3, subdivision from Level 4 (one mastered slow record at S(t))', async () => {
+  const { slowMet, slowItemsOf, slowChecks, SLOW_SERVED, slowId } = { ...(await import('../src/engine/levelReq')), ...(await import('../src/engine/drills/load')) };
+  const { comboBaseOf } = await import('../src/engine/progressView');
+  const lv = familyById('k-rhythm' as never)!.levels[2];
+  const d: Drill = levelDrills({ ...lv, keys: [0] } as never, DEFAULT_DRILL_SETTINGS.keyOrder)[0];
+  const rec = (bpm: number, days: string[]) => {
+    const id = slowId(d.itemId, bpm);
+    return { [id]: { ...newItem(d), itemId: id, takes: days.length, history: days.map((at) => ({ at, bpm, cv: 0 })) } as ItemState };
+  };
+  const two = ['2026-11-19T10:00:00Z', '2026-11-20T10:00:00Z'];
+  it('met by a mastered slow record at the floor or slower; one session, or a faster record, is not', () => {
+    expect(slowMet(3, slowItemsOf(rec(60, two), comboBaseOf), 'pulse')).toBe(true);
+    expect(slowMet(4, slowItemsOf(rec(60, two), comboBaseOf), 'pulse')).toBe(false); // L4 asks ♩50
+    expect(slowMet(4, slowItemsOf(rec(50, two), comboBaseOf), 'pulse')).toBe(true);
+    expect(slowMet(3, slowItemsOf(rec(60, two.slice(1)), comboBaseOf), 'pulse')).toBe(false);
+    expect(slowMet(2, [], 'pulse')).toBe(true); // below Level 3 Pulse asks none
+    expect(slowMet(3, [], 'subdivision')).toBe(true); // Subdivision from Level 4
+    expect(slowMet(4, [], 'subdivision')).toBe(false);
+  });
+  it('waived while no slow take is served (no built slow value): no condition reaches the rank', () => {
+    expect(SLOW_SERVED()).toBe(false);
+    expect(slowChecks(['pulse', 'subdivision'], { slows: () => [] })).toEqual({});
+  });
+});

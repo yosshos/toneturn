@@ -365,3 +365,47 @@ export function comboChecks(scope: ComboScope | null, ev: { combos: () => readon
 /** Keys Technique's rank sub-areas (techniqueAreas.ts TECH_SUBS) as piano sub-areas. */
 export const TECH_SUB_SCOPE: Readonly<Record<string, readonly PianoSubId[]>> = { scales: ['scales'], arpeggios: ['arpeggios'], independence: ['fingers', 'hands'] };
 
+// ───────────────────────────── R4: the `slow` condition in Time ─────────────────────────────
+
+/** A slow record (`<id>:x-slow-<♩>`, VL §9.6: its own record, never a fast take) with its base. */
+export interface SlowItem {
+  id: string;
+  bpm: number;
+  base: ComboBase;
+  takes: { at: string; bpm: number }[];
+}
+/** The learner's slow records. */
+export function slowItemsOf(items: Record<string, ItemState | undefined>, resolve: BaseResolver): SlowItem[] {
+  const out: SlowItem[] = [];
+  for (const st of Object.values(items)) {
+    if (!st || !isExprId(st.itemId) || !st.history?.length) continue;
+    const combo = parseExpr(st.itemId);
+    const v = combo.length === 1 && combo[0].axis === 'slow' ? Number(combo[0].value) : NaN;
+    if (!Number.isFinite(v)) continue;
+    const base = resolve(plainOfExpr(st.itemId), st);
+    if (base) out.push({ id: st.itemId, bpm: v, base, takes: st.history.filter((x) => !x.kind && x.bpm > 0).map((x) => ({ at: x.at, bpm: x.bpm })) });
+  }
+  return out;
+}
+/** R4 at tier t for a Time sub-area: ≥ 1 slow record at S(t) or slower on material of content tier ≥ t − 2 (red team
+ *  #17), clean and mastered (2 sessions ≥ 2 h apart, VL §5.4 read at the slow ♩ itself). */
+export function slowMet(t: number, xs: readonly SlowItem[], sub: PianoSubId): boolean {
+  const floor = slowReq(sub, t);
+  if (floor === null) return true;
+  return xs.some((s) => s.bpm <= floor && s.base.tier >= t - 2 && isMastered({ history: s.takes.filter((x) => x.bpm <= floor + 0.5).map((x) => ({ ...x, cv: 0 })) } as unknown as ItemState, s.bpm));
+}
+/** Whether a slow take is served (a built `slow` value in the one value table). None is yet (VL §9.6: the coach's own slow
+ *  path writes no record), so R4 is waived everywhere until it is, as the band step is with no band source. */
+export const SLOW_SERVED = (): boolean => EXPR_ROWS.some((r) => r.built && r.axis === 'slow');
+/** The rank input of R4 for a set of Time sub-areas (the area: Pulse and Subdivision; a sub-area: itself). */
+export function slowChecks(subs: readonly PianoSubId[], ev: { slows: () => readonly SlowItem[] }): { conditions?: AxisCondition[]; tierChecks?: TierChecks } {
+  const gated = subs.filter((s) => SLOW_FROM[s] !== undefined);
+  if (!gated.length || !SLOW_SERVED()) return {};
+  // the area: met at t when every gated sub-area that asks at t has its record
+  return { conditions: ['slow'], tierChecks: { slow: { source: (t) => gated.some((s) => slowReq(s, t) !== null), met: (t) => gated.every((s) => slowMet(t, ev.slows(), s)) } } };
+}
+/** Two rank inputs of one area or sub-area as one (conditions and checks joined). */
+export function joinChecks(...cs: { conditions?: AxisCondition[]; tierChecks?: TierChecks }[]): { conditions?: AxisCondition[]; tierChecks?: TierChecks } {
+  const conditions = cs.flatMap((c) => c.conditions ?? []);
+  return conditions.length ? { conditions, tierChecks: Object.assign({}, ...cs.map((c) => c.tierChecks ?? {})) } : {};
+}

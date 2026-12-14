@@ -57,7 +57,7 @@ import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
-import { AREA_COMBO_SCOPE, CELL_PREFIX, comboCells, comboChecks, comboItemsOf, subComboScope, TECH_SUB_SCOPE, type BaseResolver, type CellRecord, type ComboItem } from './levelReq';
+import { AREA_COMBO_SCOPE, CELL_PREFIX, comboCells, comboChecks, comboItemsOf, joinChecks, slowChecks, slowItemsOf, subComboScope, TECH_SUB_SCOPE, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { materialOf } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
 import { SUB_AREA } from './subAreas';
@@ -401,9 +401,12 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   let combos: ComboItem[] | null = null;
   const comboEv = { combos: () => (combos ??= comboItemsOf(items, comboBaseOf, src.now ?? Date.now())), mic: !!src.micOnly };
   const lbc = areasOf(course).some((a) => a.id === 'touch');
-  const areaChecks = (area: string) => (lbc ? comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv) : {});
+  // R4: the slow records (Time: Pulse from Level 3, Subdivision from Level 4), waived while no slow take is served
+  let slows: SlowItem[] | null = null;
+  const slowEv = { slows: () => (slows ??= slowItemsOf(items, comboBaseOf)) };
+  const areaChecks = (area: string) => (lbc ? joinChecks(comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv), area === 'time' ? slowChecks(['pulse', 'subdivision'], slowEv) : {}) : {});
   const techChecks = (sub: string) => (lbc && TECH_SUB_SCOPE[sub] ? comboChecks({ kind: 'material', subs: new Set(TECH_SUB_SCOPE[sub]) }, comboEv) : {});
-  const subChecks = (sub: PianoSubId) => (lbc ? comboChecks(subComboScope(sub), comboEv) : {});
+  const subChecks = (sub: PianoSubId) => (lbc ? joinChecks(comboChecks(subComboScope(sub), comboEv), slowChecks([sub], slowEv)) : {});
   // B3 §3.3: each piano sub-area's level over every drill area's exercises and records (a sub-area's steps can sit on
   // another area's row until the promotion chunk moves the rank to sub-areas)
   let subLv: Map<PianoSubId, number | null> | null = null;
