@@ -69,7 +69,7 @@ describe('rule cards: the library', () => {
     const ct = ruleCheck('chord-tones', line);
     expect(ct.total).toBe(8);
     expect(ct.ok).toBe(5);
-    expect(ruleCheck('steps', line)).toEqual({ ok: 7, total: 7 });
+    expect(ruleCheck('steps', line)).toMatchObject({ ok: 7, total: 7 });
     expect(ruleCheck('harris', line).ok).toBe(8);
   });
   it('checkRules takes a card in the vocab slot and keeps the old rules unchanged', () => {

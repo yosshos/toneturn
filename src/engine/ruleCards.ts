@@ -301,6 +301,55 @@ function superPents(iv: number[]): number[][] {
   return [];
 }
 
+/** The linked moves of the line (semitones, signed), each with the move before it in the same phrase (0 after a rest). */
+function moves(ctx: CardCtx): { mv: number; prev: number; beat: number }[] {
+  const ns = line(ctx);
+  const out: { mv: number; prev: number; beat: number }[] = [];
+  let prev = 0;
+  for (let i = 1; i < ns.length; i++) {
+    if (!linked(ns[i - 1], ns[i])) {
+      prev = 0;
+      continue;
+    }
+    const mv = Math.round(ns[i].midi) - Math.round(ns[i - 1].midi);
+    out.push({ mv, prev, beat: ns[i].beat });
+    prev = mv;
+  }
+  return out;
+}
+/** An interval card: every linked move's size (semitones) passes `ok`. */
+const ivCard = (id: string, name: Bi, how: Bi, level: number, diff: number, pass: number, ok: (d: number) => boolean): CardDef => ({
+  id, fam: 'interval', name, how, level, diff, pass,
+  check: (ctx) => tally(moves(ctx).map((m) => ({ ok: ok(Math.abs(m.mv)), beat: m.beat }))),
+});
+/** A move card: a move judged against the move before it (`null`: not judged). */
+const moveCard = (id: string, name: Bi, how: Bi, level: number, diff: number, pass: number, ok: (prev: number, mv: number) => boolean | null): CardDef => ({
+  id, fam: 'interval', name, how, level, diff, pass,
+  check: (ctx) => {
+    const items: { ok: boolean; beat: number }[] = [];
+    for (const m of moves(ctx)) {
+      const r = ok(m.prev, m.mv);
+      if (r !== null) items.push({ ok: r, beat: m.beat });
+    }
+    return tally(items);
+  },
+});
+/** Skip one way, step back (dir +1: leaps up, steps down). Each leap is one item: the right way, and the next move a step back. */
+const skipCard = (id: string, name: Bi, how: Bi, dir: 1 | -1): CardDef => ({
+  id, fam: 'interval', name, how, level: 2, diff: 1200, pass: 0.75,
+  check: (ctx) => {
+    const ms = moves(ctx);
+    const items: { ok: boolean; beat: number }[] = [];
+    ms.forEach((m, i) => {
+      if (Math.abs(m.mv) < 3) return;
+      const nx = ms[i + 1];
+      const back = !!nx && nx.prev === m.mv && Math.abs(nx.mv) >= 1 && Math.abs(nx.mv) <= 2 && Math.sign(nx.mv) === -dir;
+      items.push({ ok: Math.sign(m.mv) === dir && back, beat: m.beat });
+    });
+    return tally(items);
+  },
+});
+
 const CARDS: CardDef[] = [
   // ---- vocabulary
   {
@@ -787,6 +836,23 @@ const CARDS: CardDef[] = [
       return tally(items);
     },
   },
+  // B11a (REVIEW-IMPROV-LADDER §5.3 item 3): the studio's interval rules are cards, one rule engine for the studio and
+  // the stages. Every linked move (the next note within a beat of the last one's end) is judged; a longer rest starts a
+  // new phrase (no move judged across it). The interval-set constraint draws steps (L1), thirds (L2) and fourths (L3).
+  ivCard('steps', { en: 'Steps only', he: 'רק צעדים' }, { en: 'Every move is a half or whole step.', he: 'כל מעבר הוא חצי טון או טון.' }, 1, 1000, 0.85, (d) => d === 1 || d === 2),
+  ivCard('chromatic', { en: 'Half steps only', he: 'רק חצאי טונים' }, { en: 'A chromatic line: every move is a half step.', he: 'קו כרומטי: כל מעבר הוא חצי טון.' }, 2, 1150, 0.85, (d) => d === 1),
+  ivCard('thirds', { en: 'Thirds only', he: 'רק טרצות' }, { en: 'Every move is a minor or major third (up or down).', he: 'כל מעבר הוא טרצה קטנה או גדולה (למעלה או למטה).' }, 2, 1150, 0.85, (d) => d === 3 || d === 4),
+  ivCard('fourths', { en: 'Fourths only', he: 'רק קוורטות' }, { en: 'Every move is a perfect fourth up or down: the quartal sound.', he: 'כל מעבר הוא קוורטה זכה למעלה או למטה: הסאונד הקוורטלי.' }, 3, 1300, 0.85, (d) => d === 5),
+  ivCard('sixths', { en: 'Sixths only', he: 'רק סקסטות' }, { en: 'Every move is a sixth (minor or major): wide, singing leaps.', he: 'כל מעבר הוא סקסטה (קטנה או גדולה): קפיצות רחבות ושרות.' }, 4, 1450, 0.85, (d) => d === 8 || d === 9),
+  ivCard('leaps', { en: 'No steps', he: 'בלי צעדים' }, { en: 'Every move is a third or wider: no scale runs.', he: 'כל מעבר הוא טרצה או יותר: בלי ריצות סולם.' }, 3, 1300, 0.85, (d) => d >= 3),
+  ivCard('small', { en: 'No leap wider than a fourth', he: 'בלי קפיצה גדולה מקוורטה' }, { en: 'Keep every move within a perfect fourth: a vocal line.', he: 'כל מעבר עד קוורטה: קו שאפשר לשיר.' }, 1, 1000, 0.85, (d) => d <= 5),
+  ivCard('no-repeats', { en: 'No repeated notes', he: 'בלי לחזור על צליל' }, { en: 'Never play the same note twice in a row.', he: 'לא לנגן אותו צליל פעמיים ברצף.' }, 1, 1000, 0.9, (d) => d !== 0),
+  moveCard('recover', { en: 'Leap, then step back', he: 'קפיצה ואז צעד חזרה' }, { en: 'After any leap wider than a third, the next move is a step the other way.', he: 'אחרי כל קפיצה גדולה מטרצה, המעבר הבא הוא צעד בכיוון ההפוך.' }, 3, 1300, 0.75, (prev, mv) => (Math.abs(prev) > 4 ? Math.abs(mv) >= 1 && Math.abs(mv) <= 2 && Math.sign(mv) === -Math.sign(prev) : null)),
+  moveCard('zigzag', { en: 'Change direction every note', he: 'לשנות כיוון בכל צליל' }, { en: 'Up, down, up, down: never two moves the same way.', he: 'למעלה, למטה, למעלה, למטה: אף פעם לא פעמיים לאותו כיוון.' }, 4, 1450, 0.8, (prev, mv) => (prev !== 0 ? mv !== 0 && Math.sign(mv) === -Math.sign(prev) : null)),
+  // B11a skip-step (owner-named constraint [A], REVIEW §5.4): the leaps (a 3rd or wider) go one way, each followed by a
+  // step (1–2 semitones) the other way; a leap the wrong way breaks the rule, a line without leaps has nothing kept
+  skipCard('skip-step', { en: 'Skip up, step down', he: 'קפיצה למעלה, צעד למטה' }, { en: 'Leap up a 3rd or more, then step down; leaps only go up.', he: 'קופצים למעלה טרצה או יותר, ואז צעד למטה; קפיצות רק למעלה.' }, 1),
+  skipCard('skip-step-rev', { en: 'Skip down, step up', he: 'קפיצה למטה, צעד למעלה' }, { en: 'Leap down a 3rd or more, then step up; leaps only go down.', he: 'קופצים למטה טרצה או יותר, ואז צעד למעלה; קפיצות רק למטה.' }, -1),
 
   // ---- rhythm
   {
