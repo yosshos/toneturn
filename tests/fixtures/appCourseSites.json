@@ -1330,6 +1330,36 @@
    "at": [
     6759
    ]
+  },
+  {
+   "text": "if (!kept && blocks0.some((b) => b.target.kind === 'keys')) {",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    0
+   ],
+   "why": "block target kind 'keys' (the technique share), not the course"
+  },
+  {
+   "text": "if (t.kind === 'keys' && kept) return { ...out, cells: kept.cells, items: kept.items };",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    0
+   ],
+   "why": "block target kind 'keys' (the technique share), not the course"
+  },
+  {
+   "text": "onContinue={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    0
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
   }
  ]
 }

@@ -4,6 +4,7 @@ import '@fontsource-variable/rubik';
 import '@fontsource/secular-one';
 import '@fontsource/noto-music';
 import './styles.css';
+import './ui/crossCredit.css';
 import './games.css';
 import './menu.css';
 import './features.css';

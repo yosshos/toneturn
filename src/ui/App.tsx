@@ -4241,7 +4241,8 @@ export function App() {
       if (t.kind === 'teacher' && t.ids?.length) return { ...out, items: t.ids };
       return out;
     });
-    const wk = dayKeyIfKept(s.activeCourse === 'keys' ? 'piano' : s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? s.activeCourse : 'none');
+    const wkInst = matrixInst(drillSettingsOf(s).instrument);
+    const wk = wkInst ? dayKeyIfKept(wkInst) : null;
     return { course, total: blocks.reduce((a, b) => a + b.minutes, 0), blocks, cells: kept?.cells ?? [], week: wk ? { root: wk.root, group: wk.group } : null, ...(kept ? { view: kept.view, ...(kept.inst ? { inst: kept.inst } : {}) } : {}), at: wrunRef.current?.day === today ? wrunRef.current.at : 0 };
   };
   /** §2.5: the run as a cache of the log — each block's used is at least its credit, and the block in progress moves on

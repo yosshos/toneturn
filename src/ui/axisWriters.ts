@@ -27,6 +27,7 @@ import type { SessionState } from '../engine/session';
 import type { CourseId } from '../engine/courses';
 import { progressStores, registerProgressStores } from './courseProgress';
 import { startPieceStores } from './pieceProgress';
+import { improvMode } from '../engine/workout2';
 import { store } from './services';
 import { ensureVoiceLegacy } from './voiceLegacy';
 
@@ -79,7 +80,7 @@ export async function writeEarTrials(s: Pick<SessionState, 'lesson' | 'records'>
 export async function writeBlockTake(t: BlockTakeIn, now = Date.now()): Promise<{ progress: Progress; entry: ImprovLogEntry } | null> {
   // SPEC-CROSS-MODULE-CREDIT §2.3: the improvisation studio's take end
   const len = t.bpm > 0 ? (t.bars * 4 * 60000) / t.bpm : 0;
-  void import('./dayCreditStore').then((m) => m.recordTake({ course: t.course, module: 'improv', sitting: m.sittingOf('improv', t.course), mode: t.course === 'drums' ? 'grooves' : 'improv', activeMs: len, soundingMs: len }, now)).catch(() => {});
+  void import('./dayCreditStore').then((m) => m.recordTake({ course: t.course, module: 'improv', sitting: m.sittingOf('improv', t.course), mode: improvMode(t.course) === 'grooves' ? 'grooves' : 'improv', activeMs: len, soundingMs: len }, now)).catch(() => {});
   const p = await store.loadProgress();
   const r = axisReaders(p.axisRows);
   const entry = blockEntry(t, r.improvLog(t.course), now);

@@ -1,5 +1,5 @@
-# SPEC-CROSS-MODULE-CREDIT: practice anywhere counts toward today's plan (v1, 2026-12-14)
-Doc status: canonical — v2, approved by the owner 2026-12-14 with the mockup and all 4 defaults; one change to Q3: the off-plan note shows to anyone with a daily goal set (the "started the workout within 14 days" condition is dropped). v2 also sets the two guessed numbers from real take data (§2.4a). One credit function maps every take in every module to a block of today's plan or to "off plan" with a reason; the workout's entry summary (done, partial, left); the one-line off-plan note; a synced day plan and day credit log.
+# SPEC-CROSS-MODULE-CREDIT: practice anywhere counts toward today's plan (v2, 2026-12-14)
+Doc status: canonical — v2, approved by the owner with the mockup and all 4 defaults; Q3 changed: the off-plan note shows to anyone with a daily goal set; the sounding floor and the per-cell cap set from real take data (§2.4a) (2026-12-14)
 
 Spec and mockup only; no app code here. Every `file:function` reference was read on `redesign-v2` at c8fd3b36f.
 Mockup: `docs/mock-cross-credit.html` (`?lang=en|he`, `?view=phone|desktop`).
