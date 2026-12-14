@@ -294,6 +294,8 @@ export function comboItemsOf(items: Record<string, ItemState | undefined>, resol
 }
 /** VL §5.4 on the takes that meet `ok`: clean at ≥ 95 % of the ceiling in 2 sessions ≥ 2 h apart (R3 item 4: the clean
  *  takes that master it meet the fast test at t — one tempo test, red team #25). */
+/** VL §5.4 on all its clean takes (R6: a round draws only mastered combination items). */
+export const comboMastered = (ci: ComboItem): boolean => masteredWhere(ci, () => true);
 const masteredWhere = (ci: ComboItem, ok: (bpm: number) => boolean): boolean => isMastered({ history: ci.takes.filter((x) => ok(x.bpm)).map((x) => ({ ...x, cv: 0 })) } as unknown as ItemState, ci.ceil);
 
 /** What a `combo` check counts: a material-owned sub-area (the base's sub-area; every axis counts toward k) or a Touch /

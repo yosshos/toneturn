@@ -217,3 +217,32 @@ describe('R4 the slow condition: Time · pulse from Level 3, subdivision from Le
     expect(slowChecks(['pulse', 'subdivision'], { slows: () => [] })).toEqual({});
   });
 });
+
+describe('R6 a Touch or Time round at t draws mastered combination items whose cell holds t', async () => {
+  const { roundComboCands, comboBaseOf } = await import('../src/engine/progressView');
+  const { comboItemsOf, AREA_COMBO_SCOPE } = await import('../src/engine/levelReq');
+  const lv = familyById('scales' as never)!.levels.find((l) => l.id === 'scales-24')!;
+  const d: Drill = levelDrills({ ...lv, keys: [0] } as never, DEFAULT_DRILL_SETTINGS.keyOrder)[0];
+  const t = itemTargetBpm(d);
+  const cid = comboId(d.itemId, [{ axis: 'artic', value: 'staccato' }]);
+  const hs = [0, 0.1, 3];
+  const st: ItemState = { ...newItem(d), itemId: cid, family: 'scales' as never, takes: 3, passLog: hs.map((h) => ({ at: iso(T0 + h * H), bpm: t })), history: hs.map((h) => ({ at: iso(T0 + h * H), bpm: t, cv: 0 })), last: iso(T0 + 3 * H) };
+  // the plain scale's own clean takes set the ceiling the combination is mastered against (VL §5.3)
+  const plain: ItemState = { ...newItem(d), takes: 4, history: [{ at: iso(T0 - 30 * H), bpm: t, cv: 0 }, { at: iso(T0 - 5 * H), bpm: t, cv: 0 }] };
+  const items = { [d.itemId]: plain, [cid]: st };
+  const now = T0 + 10 * H;
+  const cell = { exerciseId: `${CELL_PREFIX}artic:staccato:scales`, tier: 4, key: null, at: T0 + 3 * H };
+  it('served as its combination drill on its own item, the cell as the exercise, its clean conjunctive (goal.expr)', () => {
+    const cs = roundComboCands(comboItemsOf(items, comboBaseOf, now), items, [cell], 4, AREA_COMBO_SCOPE.touch.subs);
+    expect(cs).toHaveLength(1);
+    expect(cs[0]).toMatchObject({ exerciseId: cell.exerciseId, tier: 4, key: 0, levelId: 'scales-24' });
+    expect(cs[0].drill.itemId).toBe(cid);
+    expect(cs[0].drill.goal.expr?.map((v) => v.axis)).toEqual(['artic']);
+  });
+  it('none above the cell tier, none for Time (a Touch value), none when the item is not mastered', () => {
+    expect(roundComboCands(comboItemsOf(items, comboBaseOf, now), items, [cell], 5, AREA_COMBO_SCOPE.touch.subs)).toEqual([]);
+    expect(roundComboCands(comboItemsOf(items, comboBaseOf, now), items, [cell], 4, AREA_COMBO_SCOPE.time.subs)).toEqual([]);
+    const one = { [d.itemId]: plain, [cid]: { ...st, history: st.history!.slice(0, 2) } };
+    expect(roundComboCands(comboItemsOf(one, comboBaseOf, now), one, [cell], 4, AREA_COMBO_SCOPE.touch.subs)).toEqual([]);
+  });
+});

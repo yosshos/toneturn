@@ -57,8 +57,8 @@ import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
-import { AREA_COMBO_SCOPE, CELL_PREFIX, comboCells, comboChecks, comboItemsOf, joinChecks, slowChecks, slowItemsOf, subComboScope, TECH_SUB_SCOPE, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
-import { materialOf } from './drills/expr';
+import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, joinChecks, slowChecks, slowItemsOf, subComboScope, TECH_SUB_SCOPE, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
+import { AXIS_INFO, materialOf, plainOfExpr, withExpr } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
 import { SUB_AREA } from './subAreas';
 
@@ -563,11 +563,14 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         const served = g.countsNow || g.serveTier !== undefined;
         const kind = roundKindOf(course, axis.id, { t, blockRoute: !!src.blockRoute });
         const exIds = new Set(exs.map((e) => e.id));
-        const keyOk = gated ? (c: RoundPoolCand) => roundKeyOk(c.exerciseId, t, c.key) : () => true;
+        const keyOk = gated ? (c: RoundPoolCand) => c.exerciseId.startsWith(CELL_PREFIX) || roundKeyOk(c.exerciseId, t, c.key) : () => true;
+        // R6: a Touch or Time round also draws the learner's mastered combination items whose cell holds the tier
+        const scope = lbc && (axis.id === 'touch' || axis.id === 'time') ? AREA_COMBO_SCOPE[axis.id] : null;
+        const comboCands = scope && served && kind === 'cold-takes' ? roundComboCands(comboEv.combos(), items, all, t, scope.subs) : [];
         roundOf = {
           ...g,
           readyAt: readyAt(t),
-          ...(served && kind === 'cold-takes' ? { pool: { cands: roundPoolCands(played, all, t, (id) => exIds.has(id)).filter(keyOk), keyed, needSubs: comp.needSubs, band: BAND_AREAS.has(axis.id) && t >= BAND_FROM } } : {}),
+          ...(served && kind === 'cold-takes' ? { pool: { cands: [...roundPoolCands(played, all, t, (id) => exIds.has(id) && !id.startsWith(CELL_PREFIX)), ...comboCands].filter(keyOk), keyed, needSubs: comp.needSubs, band: BAND_AREAS.has(axis.id) && t >= BAND_FROM } } : {}),
           ...(served && kind === 'unseen-blocks' ? { blocks: blockRoundItems(t, src.improv?.improvLog(course) ?? [], records, now) } : {}),
         };
       }
@@ -802,6 +805,32 @@ const BAND_FROM = 2;
  * key, else the level's first drill in that key — and its round tempo (`itemTargetBpm`; a rung's `rungBpm`). `last` = that
  * key's last take, `exLast` = the exercise's last take in any key. Transfer and pool records are no exercise to serve.
  */
+/**
+ * SPEC-LEVELS-BY-COMBINATION R6: the combination candidates of a Touch or Time round at t — each mastered combination item
+ * (VL §5.4) holding a value of the area whose cell record (R1: comboTier) is at ≥ t, served as its combination drill
+ * (withExpr, its own item id; its clean is conjunctive, R7) with the cell as the round's exercise. One candidate an item.
+ */
+export function roundComboCands(combos: readonly ComboItem[], items: Record<string, ItemState | undefined>, passes: readonly AxisPass[], t: number, subs: ReadonlySet<PianoSubId>): RoundPoolCand[] {
+  const cell = new Map<string, number>();
+  for (const p of passes) if (p.exerciseId.startsWith(CELL_PREFIX)) cell.set(p.exerciseId, Math.max(cell.get(p.exerciseId) ?? -1, p.tier));
+  const out: RoundPoolCand[] = [];
+  for (const ci of combos) {
+    if (!comboMastered(ci)) continue;
+    // the base's own drill (an item of another area: a scale under a Touch value)
+    const plain = plainOfExpr(ci.id);
+    const st0 = items[plain] ?? items[ci.id];
+    const base = st0 ? itemHome({ ...st0, itemId: plain }) : null;
+    if (!base) continue;
+    const v = ci.combo.find((x) => subs.has(AXIS_INFO[x.axis].sub) && (cell.get(cellId(x, ci.base.family)) ?? -1) >= t);
+    if (!v) continue;
+    const drill = withExpr(base.drill, ci.combo);
+    if (!drill) continue;
+    const st = items[ci.id];
+    const k = base.drill.tonic ? base.drill.tonic.key : base.drill.spec.key;
+    out.push({ exerciseId: cellId(v, ci.base.family), tier: cell.get(cellId(v, ci.base.family))!, key: ((k % 12) + 12) % 12, last: st?.last ? Date.parse(st.last) : null, levelId: base.levelId, family: base.drill.spec.family, drill, bpm: itemTargetBpm(base.drill), exLast: null, bandCapable: false });
+  }
+  return out;
+}
 function roundPoolCands(played: readonly { st: ItemState; levelId: string; drill: Drill; tier: number }[], passes: readonly AxisPass[], t: number, isExercise: (id: string) => boolean): RoundPoolCand[] {
   const mod = (k: number) => ((k % 12) + 12) % 12;
   const keyOfD = (d: Drill) => mod(d.tonic ? d.tonic.key : d.spec.key);
