@@ -13,6 +13,7 @@ import type { ParsedChart } from './charts';
 import { LICKS, type Lick } from './licks';
 import { findLick, qualityOfIntervals, type ChartSpan, type ImpNote, type LickHit } from './lickDetect';
 import { TRIAD_PAIRS, pairTriads } from './theoryPlay';
+import { tfTake, type TfRule } from './improv/timeFeel';
 
 type Bi = { en: string; he: string };
 
@@ -57,6 +58,16 @@ export interface CardOpt {
   density?: { block: 1 | 2; dense: number; unbroken?: boolean };
   /** B11 colour-notes: the colour pitch classes of the scale shown over each dominant / tonic span (stageGen B6 spans). */
   colour?: { at: number; beats: number; pcs: number[] }[];
+  /** SPEC-VARIATION-STEPS §9: beats per chorus (reg-octave, pool-three judge each chorus; default the whole take). */
+  chorusBeats?: number;
+  /** §9.7 dyn-p / dyn-f: the device's velocity bands (analyze.ts velocityBand on its calibration). Absent: not scored. */
+  velBand?: { p: [number, number]; f: [number, number] };
+  /** §10 time feel: the session baseline's mean on-beat offset (ms, + = late; the stored delay added back). Absent: 0, the
+   *  click itself (the studio, on notes already corrected). */
+  tfBase?: number;
+  /** §10.2: the line's raw beat positions (not swing-straightened; the stored delay added back) for the time-feel cards.
+   *  Absent: the notes' own beats. */
+  raw?: number[];
 }
 export interface CardCtx {
   notes: CNote[];
@@ -84,7 +95,7 @@ export interface CardDef {
   /** Share of `ok / total` needed to keep the card (count cards: total = needed occurrences). */
   pass: number;
   /** What the analyzer needs beyond pitch and time: MIDI velocity, the string, the hand split, a melody. */
-  needs?: 'velocity' | 'string' | 'split' | 'melody';
+  needs?: 'velocity' | 'string' | 'split' | 'melody' | 'timing';
   check: (ctx: CardCtx) => CardCheck;
 }
 
@@ -1017,8 +1028,9 @@ const CARDS: CardDef[] = [
     how: { en: 'Lay back: the notes on the beat sit a little late, steadily.', he: 'להישען אחורה: הצלילים שעל הפעמה מאחרים מעט, ביציבות.' },
     level: 4,
     diff: 1650,
-    pass: 0.75,
-    check: (ctx) => placement(ctx, 1),
+    pass: 1,
+    needs: 'timing',
+    check: (ctx) => feelCheck(ctx, 'behind'),
   },
   {
     id: 'ahead',
@@ -1027,8 +1039,20 @@ const CARDS: CardDef[] = [
     how: { en: 'Push: the notes on the beat sit a little early, steadily.', he: 'לדחוף: הצלילים שעל הפעמה מקדימים מעט, ביציבות.' },
     level: 4,
     diff: 1650,
-    pass: 0.75,
-    check: (ctx) => placement(ctx, -1),
+    pass: 1,
+    needs: 'timing',
+    check: (ctx) => feelCheck(ctx, 'ahead'),
+  },
+  {
+    id: 'on-beat',
+    fam: 'rhythm',
+    name: { en: 'Back on the beat', he: 'חזרה על הפעמה' },
+    how: { en: 'Right on your own beat again, steadily.', he: 'שוב בדיוק על הפעמה שלכם, ביציבות.' },
+    level: 4,
+    diff: 1650,
+    pass: 1,
+    needs: 'timing',
+    check: (ctx) => feelCheck(ctx, 'centre'),
   },
   {
     id: 'sparse',
@@ -1434,7 +1458,205 @@ const CARDS: CardDef[] = [
     pass: 0.75,
     check: (ctx) => perWindow(ctx, line(ctx), (['enc-ab', 'enc-ba', 'enc-step', 'enc-bebop', 'enc-delayed'] as EncId[]).flatMap((id) => encHits(ctx, id))),
   },
+
+  // ---- SPEC-VARIATION-STEPS §9 (owner 2026-12-14): the next improvisation axes. Register, a note pool, rhythm on one note,
+  // a sequence through the chords, dynamics. Each card returns its items; the constraint's `min` (variationAxes.ts) says
+  // when it is scored at all (fewer items: unscored, never a zero shown).
+  {
+    id: 'reg-top',
+    fam: 'shape',
+    name: { en: 'Top register only', he: 'רק ברגיסטר העליון' },
+    how: { en: 'Keep the line high: from the C above middle C up.', he: 'הקו נשאר גבוה: מהדו שמעל דו האמצעי ומעלה.' },
+    level: 2,
+    diff: 1150,
+    pass: 0.9,
+    check: (ctx) => tally(line(ctx).map((n) => ({ ok: Math.round(n.midi) >= 72, beat: n.beat }))),
+  },
+  {
+    id: 'reg-low',
+    fam: 'shape',
+    name: { en: 'Low register only', he: 'רק ברגיסטר הנמוך' },
+    how: { en: 'Keep the line low: up to the G above middle C.', he: 'הקו נשאר נמוך: עד הסול שמעל דו האמצעי.' },
+    level: 2,
+    diff: 1150,
+    pass: 0.9,
+    check: (ctx) => tally(line(ctx).map((n) => ({ ok: Math.round(n.midi) <= 67, beat: n.beat }))),
+  },
+  {
+    id: 'reg-switch',
+    fam: 'shape',
+    name: { en: 'Switch register each phrase', he: 'רגיסטר אחר בכל משפט' },
+    how: { en: 'Each new phrase sits at least a 5th higher or lower than the last.', he: 'כל משפט חדש יושב לפחות קווינטה מעל או מתחת לקודם.' },
+    level: 3,
+    diff: 1300,
+    pass: 0.75,
+    check: (ctx) => {
+      const ps = phrases(line(ctx)).filter((p) => p.length >= 3);
+      const med = (p: CNote[]) => {
+        const s = p.map((n) => Math.round(n.midi)).sort((a, b) => a - b);
+        return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+      };
+      return tally(ps.slice(1).map((p, i) => ({ ok: Math.abs(med(p) - med(ps[i])) >= 7 - EPS, beat: p[0].beat })));
+    },
+  },
+  {
+    id: 'reg-octave',
+    fam: 'shape',
+    name: { en: 'Within one octave', he: 'בתוך אוקטבה אחת' },
+    how: { en: 'The whole chorus fits inside one octave.', he: 'כל הסבב נכנס בתוך אוקטבה אחת.' },
+    level: 3,
+    diff: 1250,
+    pass: 1,
+    check: (ctx) => tally(byChorus(ctx, line(ctx)).map(({ at, ns }) => ({ ok: Math.max(...ns.map((n) => Math.round(n.midi))) - Math.min(...ns.map((n) => Math.round(n.midi))) <= 12, beat: at }))),
+  },
+  {
+    id: 'pool-ct',
+    fam: 'note',
+    name: { en: 'Chord tones only', he: 'רק צלילי אקורד' },
+    how: { en: 'Every note is a note of the chord under it.', he: 'כל צליל הוא צליל של האקורד שמתחתיו.' },
+    level: 1,
+    diff: 1000,
+    pass: 0.85,
+    check: (ctx) =>
+      tally(
+        line(ctx).flatMap((n) => {
+          const s = spanOfNote(ctx, n);
+          return s ? [{ ok: basicOf(s.iv).includes(relOf(n, s)), beat: n.beat }] : [];
+        }),
+      ),
+  },
+  {
+    id: 'pool-37',
+    fam: 'note',
+    name: { en: '3rds and 7ths only', he: 'רק טרצות וספטימות' },
+    how: { en: 'Every note is the 3rd or the 7th of its chord.', he: 'כל צליל הוא הטרצה או הספטימה של האקורד שלו.' },
+    level: 2,
+    diff: 1200,
+    pass: 0.85,
+    check: (ctx) =>
+      tally(
+        line(ctx).flatMap((n) => {
+          const s = spanOfNote(ctx, n);
+          if (!s) return [];
+          const t = tonesOf(s.iv);
+          const r = relOf(n, s);
+          return [{ ok: r === t.third || r === t.seventh, beat: n.beat }];
+        }),
+      ),
+  },
+  {
+    id: 'pool-three',
+    fam: 'note',
+    name: { en: 'Three notes', he: 'שלושה צלילים' },
+    how: { en: 'Pick three notes and make the whole chorus from them.', he: 'בחרו שלושה צלילים ובנו מהם את כל הסבב.' },
+    level: 1,
+    diff: 1000,
+    pass: 1,
+    check: (ctx) => tally(byChorus(ctx, line(ctx)).map(({ at, ns }) => ({ ok: new Set(ns.map((n) => mod12(n.midi))).size <= 3, beat: at }))),
+  },
+  {
+    id: 'one-note-rhythm',
+    fam: 'rhythm',
+    name: { en: 'Rhythm on one note', he: 'ריתמוס על צליל אחד' },
+    how: { en: 'Each phrase on one note: the rhythm does the talking. Vary the note lengths.', he: 'כל משפט על צליל אחד: הקצב מדבר. גוונו את אורכי הצלילים.' },
+    level: 1,
+    diff: 1000,
+    pass: 0.9,
+    check: (ctx) => {
+      const ps = phrases(line(ctx)).filter((p) => p.length >= 3);
+      const items = ps.map((p) => ({ ok: p.every((n) => Math.round(n.midi) === Math.round(p[0].midi)), beat: p[0].beat }));
+      // the variety rule: across the take the gaps between onsets (on the 8th / triplet grid, 1/6 beat) take at least
+      // 3 different values — repeated quarter notes are not rhythm practice
+      const iois = new Set(ps.flatMap((p) => p.slice(1).map((n, i) => Math.round((n.beat - p[i].beat) * 6))).filter((x) => x > 0 && x <= 24));
+      if (iois.size < 3) return { ok: 0, total: items.length, miss: items.map((x) => x.beat) };
+      return tally(items);
+    },
+  },
+  {
+    id: 'seq-chords',
+    fam: 'shape',
+    name: { en: 'A sequence through the chords', he: 'סקוונצה דרך האקורדים' },
+    how: { en: 'Start your motif on the first chord, then carry its shape to each next chord.', he: 'פתחו מוטיב על האקורד הראשון, והעבירו את הצורה שלו לכל אקורד הבא.' },
+    level: 4,
+    diff: 1550,
+    pass: 0.75,
+    check: (ctx) => {
+      const sp = bySpan(ctx, line(ctx)).filter((x) => x.ns.length >= 3);
+      if (!sp.length) return { ok: 0, total: 0 };
+      const motif = ivs(sp[0].ns.slice(0, 3));
+      // the same interval steps, each within a semitone (a diatonic transposition), any start pitch (improvPhrasing
+      // motifReturns' exact / sequence); a rhythm-only return does not count
+      return tally(sp.slice(1).map(({ s, ns }) => ({ ok: ivs(ns.slice(0, 3)).every((d, k) => Math.abs(d - motif[k]) <= 1), beat: s.at })));
+    },
+  },
+  {
+    id: 'dyn-p',
+    fam: 'touch',
+    name: { en: 'Soft (p)', he: 'בשקט (p)' },
+    how: { en: 'Play the whole line softly.', he: 'נגנו את כל הקו בשקט.' },
+    level: 2,
+    diff: 1200,
+    pass: 0.75,
+    needs: 'velocity',
+    check: (ctx) => velIn(ctx, 'p'),
+  },
+  {
+    id: 'dyn-f',
+    fam: 'touch',
+    name: { en: 'Loud (f)', he: 'בחוזקה (f)' },
+    how: { en: 'Play the whole line loudly.', he: 'נגנו את כל הקו בחוזקה.' },
+    level: 2,
+    diff: 1200,
+    pass: 0.75,
+    needs: 'velocity',
+    check: (ctx) => velIn(ctx, 'f'),
+  },
+  {
+    id: 'dyn-cresc',
+    fam: 'touch',
+    name: { en: 'Each phrase grows', he: 'כל משפט מתחזק' },
+    how: { en: 'Every phrase starts soft and grows louder to its end.', he: 'כל משפט מתחיל בשקט ומתחזק עד סופו.' },
+    level: 3,
+    diff: 1400,
+    pass: 0.75,
+    needs: 'velocity',
+    check: (ctx) => {
+      const ns = line(ctx);
+      if (!ns.length || ns.some((n) => n.vel === undefined)) return { ok: 0, total: 0 };
+      const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+      return tally(
+        phrases(ns)
+          .filter((p) => p.length >= 4)
+          .map((p) => {
+            const v = p.map((n) => n.vel!);
+            const mx = (v.length - 1) / 2;
+            const my = mean(v);
+            const slope = v.reduce((a, y, i) => a + (i - mx) * (y - my), 0);
+            const k = Math.max(1, Math.floor(v.length / 3));
+            return { ok: slope > 0 && mean(v.slice(-k)) >= mean(v.slice(0, k)) + 12 - EPS, beat: p[0].beat };
+          }),
+      );
+    },
+  },
 ];
+
+/** The line's notes per chorus (opt.chorusBeats; absent: the whole take as one), choruses with fewer than 8 notes left out. */
+function byChorus(ctx: CardCtx, ns: CNote[]): { at: number; ns: CNote[] }[] {
+  const cb = ctx.opt?.chorusBeats && ctx.opt.chorusBeats > 0 ? ctx.opt.chorusBeats : Infinity;
+  const by = new Map<number, CNote[]>();
+  for (const n of ns) {
+    const c = Number.isFinite(cb) ? Math.floor((n.beat + 0.25) / cb) : 0;
+    by.set(c, [...(by.get(c) ?? []), n]);
+  }
+  return [...by.entries()].filter(([, x]) => x.length >= 8).map(([c, x]) => ({ at: Number.isFinite(cb) ? c * cb : 0, ns: x }));
+}
+/** dyn-p / dyn-f: the share of the line's notes inside the device's velocity band (opt.velBand). */
+function velIn(ctx: CardCtx, lvl: 'p' | 'f'): CardCheck {
+  const band = ctx.opt?.velBand?.[lvl];
+  const ns = line(ctx);
+  if (!band || !ns.length || ns.some((n) => n.vel === undefined)) return { ok: 0, total: 0 };
+  return tally(ns.map((n) => ({ ok: n.vel! >= band[0] && n.vel! <= band[1], beat: n.beat })));
+}
 
 /** Onset groups (notes within 0.08 beat sound together). */
 function onsets(ctx: CardCtx): CNote[][] {
@@ -1446,17 +1668,12 @@ function onsets(ctx: CardCtx): CNote[][] {
   }
   return out.map((g) => g.sort((a, b) => a.midi - b.midi));
 }
-/** behind (+1) / ahead (−1): the notes near a beat sit 10–90 ms late / early. */
-function placement(ctx: CardCtx, dir: 1 | -1): CardCheck {
-  const beatMs = 60000 / ctx.bpm;
-  return tally(
-    line(ctx)
-      .filter((n) => Math.abs(n.beat - Math.round(n.beat)) <= 0.25)
-      .map((n) => {
-        const ms = (n.beat - Math.round(n.beat)) * beatMs * dir;
-        return { ok: ms >= 10 && ms <= 90, beat: n.beat };
-      }),
-  );
+/** SPEC-VARIATION-STEPS §10.3: behind / ahead / on the beat against the session's baseline (opt.tfBase; the studio: the
+ *  click) on raw beat positions (opt.raw). One item per take; under 12 on-beat notes or above ♩220 it is unscored. */
+function feelCheck(ctx: CardCtx, rule: TfRule): CardCheck {
+  const raws = ctx.opt?.raw ?? line(ctx).map((n) => n.beat);
+  const t = tfTake(raws, ctx.bpm, ctx.opt?.tfBase ?? 0, rule);
+  return t.scored ? { ok: t.kept ? 1 : 0, total: 1 } : { ok: 0, total: 0 };
 }
 
 /** The style cards (below), kept apart so they are listed by style. */

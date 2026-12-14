@@ -151,11 +151,11 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([43, 58, 65, 69], 0.6), chord(C7, 0.6), chord(F7, 0.4), chord([38, 54, 60, 65], 0.4), chord([43, 58, 65, 69], 0.4), chord(C7, 0.4), chord(F7, 1)],
       },
       {
-        say: { en: 'Then the head: the melody in the right hand, shells in the left. You play it again after the solo.', he: 'אחר כך הנושא: המנגינה ביד ימין, שלדים בשמאל. מנגנים אותו שוב אחרי הסולו.' },
-        play: [notes([69, 72, 74, 75, 72], 0.3)],
+        say: { en: 'Then the head: here it is the chart itself, so you comp the changes, rootless voicings in both hands. You play it again after the solo.', he: 'אחר כך הנושא: כאן הוא דף האקורדים עצמו, אז מלווים את המהלך, קולות בלי שורש בשתי הידיים. מנגנים אותו שוב אחרי הסולו.' },
+        play: [chord(F7, 0.8), chord([46, 56, 62, 65], 0.8), chord(F7, 0.8)],
       },
       {
-        say: { en: 'In the solo chorus the bars are yours: land a chord tone on each change, stay inside, or quote the head.', he: 'בסבב הסולו התיבות שלכם: צליל אקורד בכל החלפה, להישאר בתוך המהלך, או לצטט את הנושא.' },
+        say: { en: 'In the solo chorus the bars are yours: land a chord tone on each change, stay inside, or use a pattern you know.', he: 'בסבב הסולו התיבות שלכם: צליל אקורד בכל החלפה, להישאר בתוך המהלך, או להשתמש בתבנית שאתם מכירים.' },
       },
       {
         say: { en: 'The Basie ending: the band hits the tonic, the piano answers with three notes, and one last hit.', he: 'סיום בייסי: הלהקה מכה בטוניקה, הפסנתר עונה בשלושה צלילים, ומכה אחרונה אחת.' },
@@ -170,15 +170,15 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Why a road map? On the bandstand nobody stops to ask where we are. Knowing the form by heart frees your ears for the music.', he: 'למה מפת דרכים? על הבמה אף אחד לא עוצר לשאול איפה אנחנו. כשיודעים את הצורה בעל פה, האוזניים פנויות למוזיקה.' },
       },
       {
-        say: { en: 'Back Porch Blues and Night Ferry are tunes written for this app, so their melodies are ours to play in any key.', he: 'בלוז המרפסת ומעבורת לילה הם שירים שנכתבו לאפליקציה, ולכן המנגינות שלהם שלנו לנגן בכל טונליות.' },
+        say: { en: 'Back Porch Blues and Night Ferry are chord charts: a 12-bar blues in F and a 16-bar minor tune. There is no melody to read, only the changes, and you can play them in any key.', he: 'בלוז המרפסת ומעבורת לילה הם דפי אקורדים: בלוז של 12 תיבות בפה ושיר מינורי של 16 תיבות. אין מנגינה לקרוא, רק את המהלך, ואפשר לנגן אותו בכל טונליות.' },
       },
       {
         say: { en: 'In a minor tune the ending is a tag: D half-diminished, G7 flat 9, three times, then C minor.', he: 'בשיר מינורי הסיום הוא תג: Dø7, ‏G7♭9, שלוש פעמים, ואז דו מינור.' },
         play: [chord([38, 53, 56, 60], 0.5), chord([43, 56, 59, 65], 0.5), chord([38, 53, 56, 60], 0.5), chord([43, 56, 59, 65], 0.5), chord([38, 53, 56, 60], 0.5), chord([43, 56, 59, 65], 0.5), chord([36, 55, 63, 69], 1.2)],
       },
       {
-        say: { en: 'Quoting the head means four notes of the melody inside your solo, in any key. Listeners love hearing the tune peek through.', he: 'לצטט את הנושא פירושו ארבעה צלילים מהמנגינה בתוך הסולו שלכם, בכל טונליות. המאזינים אוהבים לשמוע את השיר מציץ.' },
-        play: [notes([67, 70, 72, 75], 0.3)],
+        say: { en: 'In the solo chorus, land a chord tone on each change and stay inside the chord scale. The changes are the tune.', he: 'בסבב הסולו נחתו על צליל אקורד בכל החלפה והישארו בסולם האקורד. המהלך הוא השיר.' },
+        play: [notes([65, 69, 72, 75, 72, 69], 0.3)],
       },
       {
         say: { en: 'The result screen names the part that slipped: the intro, the head, the solo chorus, the head out or the ending. Practice that part alone, then try the whole take again.', he: 'מסך התוצאה מציין את החלק שהחליק: הפתיחה, הנושא, סבב הסולו, הנושא בחזרה או הסיום. תרגלו את החלק הזה לבד, ואז נסו שוב את הטייק כולו.' },
@@ -187,7 +187,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'A common mistake: losing the form in the solo. Keep the chart in view and land on the first bar of the head out.', he: 'טעות נפוצה: ללכת לאיבוד בצורה בזמן הסולו. השאירו את דף האקורדים מול העיניים ונחתו על התיבה הראשונה של הנושא בחזרה.' },
       },
       {
-        say: { en: 'Recap: intro, head, one chorus, head, ending, all with the band. On guitar the head is chord-melody; on bass, two-feel for the head and walking for the solo.', he: 'לסיכום: פתיחה, נושא, סבב אחד, נושא, סיום, הכול עם הלהקה. בגיטרה הנושא הוא אקורד־מלודיה; בבס, בשתיים לנושא והליכה לסולו.' },
+        say: { en: 'Recap: intro, head, one chorus, head, ending, all with the band. On guitar the head is the changes in drop 2; on bass, two-feel for the head and walking for the solo.', he: 'לסיכום: פתיחה, נושא, סבב אחד, נושא, סיום, הכול עם הלהקה. בגיטרה הנושא הוא המהלך בדרופ 2; בבס, בשתיים לנושא והליכה לסולו.' },
       },
     ],
   },

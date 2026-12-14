@@ -2,6 +2,7 @@
 // practice — chunk by chunk, tempo step by tempo step, joining as it goes. Pieces live on this device (IndexedDB).
 
 import { pieceInstOf, pieceInstOfInstrument } from '../engine/registry';
+import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { pieceStageOf, remainingText } from './pieceStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TitleText } from './BidiText';
@@ -1334,7 +1335,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     pausedMs.current = 0;
     // SPEC-CROSS-MODULE-CREDIT §2.3: each take reaches the one credit function (today's Repertoire block, or the off-plan
     // note at the session's end); a timed take is judged against its own passage at its tempo
-    void recordTake(pieceTakeFact({ course: normCourse(settings.activeCourse) ?? 'keys', piece: sp.id, activeMs: inc, durMs: take.durMs, ...(take.tempo > 0 ? { expectedMs: takeMs(take.from, take.to, take.tempo) } : {}) }), now.getTime()).catch(() => {});
+    void recordTake(pieceTakeFact({ course: normCourse(settings.activeCourse) ?? BOUNDARY_DEFAULTS.soundCourseDefault, piece: sp.id, activeMs: inc, durMs: take.durMs, ...(take.tempo > 0 ? { expectedMs: takeMs(take.from, take.to, take.tempo) } : {}) }), now.getTime()).catch(() => {});
     const today = localDay(now);
     const days = creditDay(x.days, today, inc, cleanTake(take));
     const st = pieceStreak(days, today);

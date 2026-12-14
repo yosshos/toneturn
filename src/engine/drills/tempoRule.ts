@@ -365,13 +365,12 @@ export function easierOffer(bpm: number, npb: number, start: number | undefined,
 //   - 'segment' (the piece's visit, piece/bps.ts): far under "almost" (spot accuracy < 0.7) or a miss at the musical floor
 //     → an untimed pass first; 2 misses in a row → narrow to the failing bar and its entry; 3 → a stall (a zoom run now):
 //     the 2nd stall today narrows the segment's next visit, the 3rd parks it (tomorrow's first visit).
-//     The floor rule (owner 2026-12-11): 2 misses in a row AT the musical floor (a visit's span, or a run's block) never
-//     leave it — the next take is an untimed pass of it (the floor rescue, once a session per segment / run block):
-//     a clean untimed pass → timed again at the floor; FRUSTRATION.floor.untimedFails untimed misses → leave it for the
-//     session (park); after the rescue the next floor double-miss leaves it too (park; no second rescue: no loop).
-//     floorRescue below.
+//     The step-down (SPEC-VARIATION-STEPS §2, owner 2026-12-14) replaces the old floor rescue: 2 not-clean takes in a row
+//     AT the floor, or 3 misses in a row (challenge.ts stepDue), never a silent drop — one easier take (`ease`) first, then
+//     the return (challenge.ts stepEasy); at most STEP_MAX a session, after that the unit is left (park).
 //   - 'item' (the key session's stage, keyCoach.ts): STEP_TAKES takes on one step, or a step back that fails again → today's
-//     limit; at the lowest tempo FLOOR_MISSES misses → once untimed (hands separately, or free time), then today's limit.
+//     limit; a step-down (stepDue) → one easier take (hands separately on a piano RL item, else free time), then the
+//     return; after STEP_MAX step-downs → today's limit.
 //   - 'lead' / 'key' (the family coach, coach.ts: a lead-in, a key of the step): MISSES_TO_PARK misses → leave it (parked
 //     as a weak spot to revisit).
 //   - 'list' (hands-free list runs: Drills, Licks, Encore; retryStep below): HOLDS_BACK holds at one tempo → one mark
@@ -381,27 +380,28 @@ export function easierOffer(bpm: number, npb: number, start: number | undefined,
 /** The ladder's counts per unit kind (the modules' constants, re-exported under their old names). */
 export const FRUSTRATION = {
   segment: { narrow: 2, stall: 3, narrowStall: 2, parkStall: 3, farAcc: 0.7 },
-  item: { stepTakes: 6, floorMisses: 4 },
+  item: { stepTakes: 6 },
   key: { park: 3 },
   list: { holdsBack: 3, moveOn: 3 },
-  /** The floor rescue (owner 2026-12-11): untimed misses before a unit missed twice at its floor is left. */
-  floor: { untimedFails: 2 },
   /** A fixed tempo grid (the voice's run rungs): misses in a row at one step before it steps down. */
   grid: { down: 2 },
   /** Takes at one tempo with no climb before the unit counts as on a plateau (the family coach saves the best and moves
    *  on; a list item's challenge hazard doubles: g_stuck) — one count for both. */
   plateau: 3,
 } as const;
-export type FrustUnit = Exclude<keyof typeof FRUSTRATION, 'plateau' | 'grid' | 'floor'>;
+export type FrustUnit = Exclude<keyof typeof FRUSTRATION, 'plateau' | 'grid'>;
+/** The step-down's easier take (SPEC-VARIATION-STEPS §2.3): ONE axis off, else the module's own easier step. */
+export type Ease = { kind: 'axis'; axis: string; mark: string } | { kind: 'untimed' } | { kind: 'hands' } | { kind: 'narrow' } | { kind: 'lh' } | { kind: 'ornaments' };
+/** Step-downs per unit (combination) per session; a third trigger leaves the unit (SPEC-VARIATION-STEPS §2.6, guess). */
+export const STEP_MAX = 2;
 /** Where a miss puts the unit on the ladder (several can hold at once on a piece visit: untimed and narrow). */
 export interface FrustStep {
-  /** Owe an untimed pass before the next timed take. */
-  untimed?: true;
+  /** The easier take owed before the next take of the unit (SPEC-VARIATION-STEPS: the step-down, or the piece's own far
+   *  / narrow triggers); `step`: it is a step-down (stepDue fired), whose return is owed (challenge.ts stepEasy). */
+  ease?: Ease;
+  step?: 'floor' | 'run';
   /** Narrow the span to the failing part (the piece: the worst bar and its entry). */
   narrow?: true;
-  /** The floor rescue (owner 2026-12-11): the untimed pass owed is the floor's — 2 misses in a row at the floor; its
-   *  outcome is read by floorRescue (clean → timed at the floor again, its untimed misses → leave). */
-  rescue?: true;
   /** One mark back at the same unit (a list's run of holds). */
   back?: true;
   /** Leave the unit: 'stall' (a zoom run now; the piece), 'narrowNext' (the 2nd stall: its next visit narrowed), 'park'
@@ -420,10 +420,17 @@ export interface FrustIn {
   far?: boolean;
   /** The take was at the unit's floor (the musical floor; the key session's lowest tempo). */
   atFloor?: boolean;
-  /** An untimed pass was already given on this visit / today (piece: freeTakes > 0; key session: floorHelp). */
+  /** An untimed pass was already given on this visit (piece: freeTakes > 0): the far trigger asks no second one. */
   helped?: boolean;
-  /** The floor rescue was already given to this unit (this session: the segment, the run block): no second one (no loop). */
-  rescued?: boolean;
+  /** The step-down due on this take (challenge.ts stepDue: 'floor' T1, 'run' T2), or none. */
+  step?: 'floor' | 'run' | null;
+  /** Step-downs already given to this unit this session (STEP_MAX: then the unit is left, no loop). */
+  steps?: number;
+  /** The easier step this unit has (SPEC-VARIATION-STEPS §2.3): the axis pickStepDown chose, else hands separately (a
+   *  piano RL item), else free time (`freeOk` false: none). */
+  axis?: { axis: string; mark: string } | null;
+  hands?: boolean;
+  freeOk?: boolean;
   /** Takes on this step (key session). */
   stepTakes?: number;
   /** A step back that failed again (key session). */
@@ -436,18 +443,21 @@ export interface FrustIn {
 /** The one frustration ladder (pure): the step a miss puts the unit on. */
 export function frustration(unit: FrustUnit, c: FrustIn): FrustStep {
   const out: FrustStep = {};
+  // the step-down's easier step (§2.3): one axis off, else the unit's own easier step
+  const ease = (dflt: Ease): Ease | null => (c.axis ? { kind: 'axis', ...c.axis } : c.hands ? { kind: 'hands' } : c.freeOk === false ? null : dflt);
   switch (unit) {
     case 'segment': {
       const F = FRUSTRATION.segment;
-      if ((c.far || c.atFloor) && !c.helped) out.untimed = true;
+      // the piece's own far trigger (owner 2026-12-08): far under "almost" → an untimed pass first
+      if (c.far && !c.helped) out.ease = { kind: 'untimed' };
       if (c.misses === F.narrow && c.canNarrow) out.narrow = true;
-      const floorTwice = !!c.atFloor && c.misses >= F.narrow;
-      // the floor rule (owner 2026-12-11): 2 misses in a row at the floor are never a silent drop — an untimed pass first
-      // (narrowed too when the span can narrow), and no leave while it is owed
-      if (floorTwice && !c.rescued) return { ...out, untimed: true, rescue: true };
-      // after the rescue, a miss at the floor that cannot narrow leaves it for the session (no other move: no slower ask
-      // exists, I4; no second rescue: no loop)
-      if (floorTwice && !c.canNarrow) return { ...out, leave: 'park' };
+      if (c.step) {
+        // a step-down (2 at the floor, 3 in a row): never a silent drop — the easier take first (narrowed too when the
+        // span can narrow); after STEP_MAX of them the unit is left for the session (no loop)
+        if ((c.steps ?? 0) >= STEP_MAX) return c.canNarrow && out.narrow ? out : { leave: 'park' };
+        const e = ease({ kind: 'untimed' });
+        if (e) return { ...out, ease: e, step: c.step };
+      }
       if (c.misses >= F.stall) {
         const n = c.stalls ?? 1;
         out.leave = n >= F.parkStall ? 'park' : n === F.narrowStall ? 'narrowNext' : 'stall';
@@ -456,11 +466,11 @@ export function frustration(unit: FrustUnit, c: FrustIn): FrustStep {
     }
     case 'item': {
       const F = FRUSTRATION.item;
-      if (c.atFloor) {
-        // at the lowest tempo: FLOOR_MISSES misses, then once untimed, then today's limit
-        if (c.misses < F.floorMisses) return out;
-        if (!c.helped) return { untimed: true };
-        return { leave: 'limit' };
+      if (c.step) {
+        if ((c.steps ?? 0) >= STEP_MAX) return { leave: 'limit' };
+        const e = ease({ kind: 'untimed' });
+        if (e) return { ease: e, step: c.step };
+        if (c.atFloor) return { leave: 'limit' };
       }
       if (c.backFailed || (c.stepTakes ?? 0) >= F.stepTakes) out.leave = 'limit';
       return out;
@@ -475,17 +485,6 @@ export function frustration(unit: FrustUnit, c: FrustIn): FrustStep {
       return out;
     }
   }
-}
-
-/**
- * The floor rescue's untimed pass, one outcome at a time (owner 2026-12-11; the ladder's 'segment' rescue): a clean pass →
- * 'timed' (the unit is asked in time again, at its floor); a miss → 'again' (another untimed pass), the
- * FRUSTRATION.floor.untimedFails-th → 'leave' (left for the session). `fails`: the untimed misses so far. Pure.
- */
-export function floorRescue(fails: number, clean: boolean): { step: 'timed' | 'again' | 'leave'; fails: number } {
-  if (clean) return { step: 'timed', fails };
-  const f = fails + 1;
-  return { step: f >= FRUSTRATION.floor.untimedFails ? 'leave' : 'again', fails: f };
 }
 
 /**

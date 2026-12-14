@@ -29,6 +29,8 @@ The model is SPEC-PEDAL v1.
 - RESEARCH-SLOW-TEMPO-2026-12-14 (RST);
 - SPEC-PEDAL v1, the model.
 
+**Template (SPEC-PIANO-DEPTH v0).** §1–§10 are the template's points 1–10 in order. Each section covers Pulse, Subdivision and Odd meters, with a sub-table per sub-area where they differ (§2.1–§2.3, §3.3).
+
 ---
 
 ## תקציר בעברית
@@ -562,6 +564,7 @@ The build's first task (chunk TC0) counts the matching public-domain pieces per 
 | Key session / By key | §3.3 steps of the key; slow items | ✓ | ✓ (from L6) | click per item (earned); swing on jazz material |
 | By topic (Time · Pulse / Subdivision / Odd meters) | ✓ the ladder in order | ✓ | ✓ | the slow down-challenge when Pulse is the focus (VL §9.1) |
 | Drills (Rhythm & meter container) | ✓ | ✓ | ✓ | ✓ |
+| Path | the steps at their `LEVEL_PLACEMENT` (Pulse L0–1 in the first unit, §11 TC3); a Path step never serves a variant | ✓ | ✓ (from L6) | ✗ (variations are never Path steps) |
 | Daily workout | Time share | ✓ | ✓ | ✓ |
 | Coach (`coach.ts` thinning) | ✓ (U3) | ✓ | ✗ (not `thinnable`) | click |
 | Level test | whole levels; one take per step; no combinations; full click only | ✓ | ✓ | ✗ |
