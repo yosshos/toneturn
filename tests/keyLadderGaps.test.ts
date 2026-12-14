@@ -11,6 +11,7 @@ import { H_SCALES, hTonic, ladderEvents, spellH } from '../src/engine/drills/har
 import { rowAdmitsSpec, justPassed, keyCeilings, keyLadder, keyWeekCoverage, ladderRungs, openKeyRungs, rungIdOf, rungWeekVisits, WEEK_VISITS, type LadderInst } from '../src/engine/drills/keyIndex';
 import { keyMatrix } from '../src/engine/drills/keyMatrix';
 import { openUntil } from '../src/engine/drills/topLadder';
+import { STAGE_FAMILY } from '../src/engine/improv/stageLadder';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { hasRubato } from '../src/engine/drills/rubato';
 import { drillEvents, drillXp } from '../src/engine/drills/events';
@@ -226,7 +227,11 @@ describe('wired into the ladder of every key (piano, guitar, bass)', () => {
         const want = ladderRungs(g, inst).filter((r) => r.min <= 7 && (openUntil(r) ?? 99) >= 7 && (lv(r)?.specs ?? []).filter((sp) => !r.pick || r.pick(sp)).some((sp) => rowAdmitsSpec(r, sp, g)));
         for (let root = 0; root < 12; root++) {
           const got = new Set(openKeyRungs(families(inst), root, g, 7, { jazz: true, instrument: inst }).built.map((b) => rungIdOf(b.rung)));
-          for (const r of want) expect(got.has(rungIdOf(r)), `${inst} ${g} ${root} ${rungIdOf(r)}`).toBe(true);
+          // the improvisation ladder offers its frontier stage only (SPEC-PRACTICE-BY-SUBAREA §5.5: one climb, not a rung each):
+          // every stage rung builds in the stage ladder, but a key holds exactly one of them
+          for (const r of want) if (r.fam !== STAGE_FAMILY) expect(got.has(rungIdOf(r)), `${inst} ${g} ${root} ${rungIdOf(r)}`).toBe(true);
+          const wantStages = want.filter((r) => r.fam === STAGE_FAMILY).length;
+          if (wantStages) expect([...got].filter((id) => id.startsWith(`${STAGE_FAMILY}-`)).length, `${inst} ${g} ${root} stage frontier`).toBe(1);
         }
       }
     const cells = keyMatrix(families('piano'), 6, {}, { jazz: true });

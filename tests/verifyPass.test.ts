@@ -297,7 +297,17 @@ describe('18. every open rung twice a week (SPEC-KEY-SESSION §3)', () => {
     for (const d of ids(x)) items[d.itemId] = st(d.itemId, { cleanBpm: 999, takes: 6, last: '2026-11-20T09:00:00.000Z', passLog: [{ at: '2026-11-18T09:00:00.000Z', bpm: 999 }, { at: '2026-11-19T09:00:00.000Z', bpm: 999 }, { at: '2026-11-20T09:00:00.000Z', bpm: 999 }], history: [{ at: '2026-11-20T09:00:00.000Z', bpm: 999, cv: 0 }] });
     for (const d of ids(y)) items[d.itemId] = st(d.itemId, { cleanBpm: 40, last: '2026-11-28T09:00:00.000Z', history: [{ at: '2026-11-27T09:00:00.000Z', bpm: 40, cv: 0 }] });
     // every other open rung was passed today (out of the pick)
-    for (const b of built) if (b.lvl.id !== x.id && b.lvl.id !== y.id) for (const d of ids(b.lvl)) items[d.itemId] = st(d.itemId, { cleanBpm: 999, last: '2026-11-29T09:00:00' });
+    // (the improvisation ladder offers its frontier stage only: passing it opens the next stage as a new open rung, so
+    // pass the rungs again with the items until the open set stops growing — that is every other open rung)
+    const passed = new Set<string>();
+    for (;;) {
+      const open = openKeyRungs(fams, 0, 'major', 3, { items, now: '2026-11-29T12:00:00' }).built.filter((b) => b.lvl.id !== x.id && b.lvl.id !== y.id && !passed.has(b.lvl.id));
+      if (!open.length) break;
+      for (const b of open) {
+        passed.add(b.lvl.id);
+        for (const d of ids(b.lvl)) items[d.itemId] = st(d.itemId, { cleanBpm: 999, last: '2026-11-29T09:00:00' });
+      }
+    }
     const sunday = '2026-11-29T12:00:00';
     expect(keyWeekCoverage(fams, 0, 'major', 3, items, {}, sunday).short.some((r) => r.lvl.id === x.id)).toBe(true);
     const lad = keyLadder(fams, 0, 'major', 3, items, { rungs: 1, now: sunday })!;
