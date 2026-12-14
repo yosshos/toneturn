@@ -197,6 +197,9 @@
 .round-rules-label { color: var(--ink-soft); font-size: 0.78rem; }
 .rule-chips.round { display: contents; }
 .rule-chips.round li { white-space: normal; }
+/* SPEC-VARIATION-STEPS §6: a rule the step-down took off for now (struck, muted) and its legend */
+.rule-chips.round li.off { color: var(--ink-soft); border-style: dashed; }
+.round-rules-legend { color: var(--ink-soft); font-size: 0.72rem; flex-basis: 100%; }
 /* 8-bar forms read as 4 bars a row (was 3 + 3 + 2) */
 .ear-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ear-bars li, .ear-bars.dense li { flex: none; min-width: 0; }

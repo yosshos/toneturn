@@ -10,7 +10,7 @@ import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import { MAJOR_FINGERING, MINOR_FINGERING } from './generate';
 import { applyTake, itemPass, type LadderResult, type TakeOpts } from './ladder';
 import { practiceSoFar } from '../measureSession';
-import { chalClose, chalCountStart, chalDue, chalEndEp, chalFollowLabel, chalGrade, chalLabel, chalOpen, chalOwnLog, chalSize, ownAfterLine, ownResolve, type ChalCount, type ChalEpisode, type OwnPlan } from '../challenge';
+import { chalClose, chalCountStart, chalDue, chalEndEp, chalFollowLabel, chalGrade, chalLabel, chalOpen, chalOwnLog, chalSize, ownAfterLine, ownResolve, runClean, runCut, runNext, runVerdict, type ChalCount, type ChalEpisode, type OwnPlan, type PracticeRun } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { PHRASES } from './coachPhrases';
 import { rubatoStage, type RubatoStage } from './rubato';
@@ -137,7 +137,8 @@ export function applyDrillTake(items: Record<string, ItemState | undefined>, sta
 export interface ListChal extends ChalCount {
   startedAt: number;
   takes: number;
-  tidy: number;
+  /** The one practice run per item (../challenge.ts runNext; the challenge reads runClean). */
+  run?: PracticeRun;
   fails: Record<string, number>;
   ceil: Record<string, number>;
   /** The graded edge (♩) under each ceiling (absent = the base). */
@@ -154,7 +155,7 @@ export interface ListChal extends ChalCount {
   warm?: Record<string, { done: boolean; redo?: number }>;
   measured?: string[];
 }
-export const listChalStart = (now = Date.now()): ListChal => ({ ...chalCountStart(), startedAt: now, takes: 0, tidy: 0, fails: {}, ceil: {}, edge: {}, recent: [] });
+export const listChalStart = (now = Date.now()): ListChal => ({ ...chalCountStart(), startedAt: now, takes: 0, run: {}, fails: {}, ceil: {}, edge: {}, recent: [] });
 /** Takes at one tempo before a list item counts as on a plateau (the hazard's g_stuck; drills/coach.ts PLATEAU_TAKES). */
 const LIST_PLATEAU = FRUSTRATION.plateau;
 
@@ -259,10 +260,10 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
   // §3.7: an own slower take is practice — logged, no tidy streak, no challenge after it (the learner asked for less)
   if (opts.own === 'slow') {
     chalOwnLog({ at: o.now, mod: 'list', mat: id, ask: o.ask ?? lad.next.bpm, bpm, k: 'slow', clean });
-    ch.tidy = 0;
+    ch.run = runCut(ch.run, id);
     return { lad, chal: ch, next: { bpm: lad.next.bpm, challenge: false } };
   }
-  ch.tidy = clean ? ch.tidy + 1 : 0;
+  ch.run = runNext(ch.run, id, clean ? 'clean' : runVerdict(metrics, null), false);
   ch.recent = [...ch.recent!, clean].slice(-10);
   ch.same = ch.same && ch.same.bpm === bpm ? { bpm, n: ch.same.n + 1 } : { bpm, n: 1 };
   if (!clean) return { lad, chal: ch, next: { bpm: lad.next.bpm, challenge: false } };
@@ -276,7 +277,7 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
   const want = sz.bpm;
   // (never before the item's measuring take this session: I24)
   const coldPending = measureDue(lad.state, o.now) && !ch.measured!.includes(id);
-  if (want > lad.next.bpm && chalDue(ch, { module: 'list', tidy: ch.tidy, takes: ch.takes, fails: ch.fails[id] ?? 0, seed: ch.startedAt, startedAt: ch.startedAt, now: o.now, minutes: o.minutes, recent: ch.recent, pace: o.pace, stuck: (ch.same?.n ?? 0) >= LIST_PLATEAU, mat: id, coldPending })) {
+  if (want > lad.next.bpm && chalDue(ch, { module: 'list', tidy: runClean(ch.run, id), takes: ch.takes, fails: ch.fails[id] ?? 0, seed: ch.startedAt, startedAt: ch.startedAt, now: o.now, minutes: o.minutes, recent: ch.recent, pace: o.pace, stuck: (ch.same?.n ?? 0) >= LIST_PLATEAU, mat: id, coldPending })) {
     const ep = chalOpen(sz, { module: 'list', mat: id, area: o.drill ? chalAreaOf(chalInstOf(o.drill)) : 'keys', base, target, lam: o.drill ? drillLambda(o.drill) : 0, ...(metrics.src ? { src: metrics.src } : {}) });
     ch.pending = { itemId: id, bpm: want, back: lad.next.bpm, ep };
     // announced before its count-in (the drills' words and the tempo chip's)

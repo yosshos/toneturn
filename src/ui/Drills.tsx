@@ -4003,7 +4003,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           "Details" fold (with the scales), so the review fits one screen. */}
       {!(res && drill.goal.stage) && <RuleChips drill={drill} lang={lang} />}
       {/* B11: an improvisation round's constraints, named under the stage's own rules */}
-      {drill.goal.stage?.constraints?.length ? <StageConstraintEntry g={drill.goal.stage} lang={lang} /> : null}
+      {drill.goal.stage?.constraints?.length || drill.goal.stage?.stepOff?.length ? <StageConstraintEntry g={drill.goal.stage} lang={lang} /> : null}
       {/* B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take — the rotation's choice, named; never on a
           Barry Harris stage (no mode names). One line, the first chorus's distinct chords. */}
       {!(res && drill.goal.stage) && <StageScales drill={drill} lang={lang} />}
@@ -4141,7 +4141,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               neutral trial mark with its fix, never a result; the legend is the first words of the line. */}
           {res.m.stage && drill.goal.stage && <StageShadowChips m={res.m.stage} g={drill.goal.stage} bpm={res.m.bpm || bpm} lang={lang} />}
           {/* B11 (shadow until the 2027-01-08 review): the round's constraints, each with its result, after the legend */}
-          {res.m.stage?.constraints?.length && drill.goal.stage ? <StageConstraintChips m={res.m.stage} g={drill.goal.stage} lang={lang} /> : null}
+          {res.m.stage?.constraints?.length && drill.goal.stage ? <StageConstraintChips m={res.m.stage} g={drill.goal.stage} bpm={res.m.bpm || bpm} lang={lang} /> : null}
           {/* Siskind / MTNA rubric (phraseOrg.ts): phrasing and note choice of an improvised take, one line; the tip only at the two unacceptable ends. */}
           {res.m.phraseOrg && (
             <p className="drill-rh" data-phrase-band={res.m.phraseOrg.band} data-note-band={res.m.phraseOrg.noteBand ?? undefined}>

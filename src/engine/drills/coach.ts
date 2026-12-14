@@ -14,7 +14,7 @@ import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './wa
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
-import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan } from '../challenge';
+import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runCut, runNext, runVerdict, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
@@ -74,6 +74,8 @@ export interface CoachState {
    *  follows the weakest credited area). Injected by the caller from the skill map; absent: the item's tier stands in
    *  for every sub-area (the seam until the level rules R3/R4 land). */
   subW?: Partial<Record<PianoSubId, number>>;
+  /** SPEC-VARIATION-STEPS §2.6: the step-down returns still owed per unit (paid at its first visit next session). */
+  owed?: StepOwed;
   /** §3.7: own slower takes in a row on one item (practice only: the coach holds, so it says how to move on). */
   ownSlow?: { id: string; n: number; /** nothing else to rotate to (one key of distinct material, the closing) */ stuck?: true };
   family: FamilyId;
@@ -204,7 +206,7 @@ export interface CoachState {
   warmRedo?: number;
   /** Step (f), SPEC-CLIMB-SYNC §2 on the topic axis: the take number of the last challenge, eligible takes, challenges had,
    *  missed ones per item, the tidy streak, and the pending one (its ♩, and the visit move it defers). */
-  chal?: { lastAt: number; eligible: number; had: number; fails: Record<string, number>; tidy: number; /** The hazard's clock (../challenge.ts ChalCount). */ lastMs?: number; /** The session's last timed verdicts (newest last, ≤ 10): the hazard's clean rate. */ recent?: boolean[]; pending?: { keyIdx: number; spec: number; at?: number; bpm: number; step?: number; fresh?: boolean; /** SPEC-PRACTICE-LOOP §3.6: the episode in flight, a follow-up's number, the module. */ ep?: ChalEpisode; follow?: number; mod?: ChalModule } };
+  chal?: { lastAt: number; eligible: number; had: number; fails: Record<string, number>; /** The one practice run per item (../challenge.ts runNext: clean / missed in a row; the challenge reads runClean). */ run?: PracticeRun; /** The hazard's clock (../challenge.ts ChalCount). */ lastMs?: number; /** The session's last timed verdicts (newest last, ≤ 10): the hazard's clean rate. */ recent?: boolean[]; pending?: { keyIdx: number; spec: number; at?: number; bpm: number; step?: number; fresh?: boolean; /** SPEC-PRACTICE-LOOP §3.6: the episode in flight, a follow-up's number, the module. */ ep?: ChalEpisode; follow?: number; mod?: ChalModule } };
   /** SPEC-CLIMB-SYNC §9.2a: the current item's miss memory (misses in a row, their share right, the bars, the visit's
    *  clean takes) — tempoRule missGrade reads it; both coaches keep it. */
   miss?: MissRun;
@@ -599,8 +601,9 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   // (a challenge take is never counted in a visit: its move was decided before it)
   if (!c.spiral || take.kind !== 'main' || take.warm || take.challenge || c0.probe) return;
   // the tidy streak a challenge needs (SPEC-CLIMB-SYNC §2.1, as on the topic axis)
-  const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: 0 };
-  c.chal = { ...ch0, tidy: m.verdict === 'clean' && take.stage === null && stepQuality(m, take.drill) >= 0.6 ? ch0.tidy + 1 : 0, ...(take.stage === null ? { recent: [...(ch0.recent ?? []), m.verdict === 'clean'].slice(-10) } : {}) };
+  const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {} };
+  const rv = runVerdict(m, mg, take.stage === null && stepQuality(m, take.drill) >= 0.6);
+  c.chal = { ...ch0, run: runNext(ch0.run, take.drill.itemId, rv, false), ...(take.stage === null ? { recent: [...(ch0.recent ?? []), m.verdict === 'clean'].slice(-10) } : {}) };
   const was = String(c0.step);
   let s = c.spiral;
   if (s.cur !== was) s = { ...s, cur: was, visitTakes: 0, visitClean: 0 };
@@ -703,7 +706,7 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
   // the one hazard (../challenge.ts chalDue): counts the eligible take and, on yes, the episode; never before the item's
   // measuring take of the day (a challenge is warm evidence)
   const coldPending = measureDue(it, sessionStartOf(c)) && !(c.coldDone ?? []).includes(id);
-  if (!chalDue(ch, { module, tidy: ch.tidy, takes: c.takes, fails: ch.fails[id] ?? 0, seed: sessionStartOf(c), startedAt: c.startedAt, now, minutes: c.minutes ?? SESSION_MIN, recent: ch.recent, pace: c.pace, stuck: (c.stall ?? 0) >= PLATEAU_TAKES, mat: id, coldPending })) return null;
+  if (!chalDue(ch, { module, tidy: runClean(ch.run, take.drill.itemId), takes: c.takes, fails: ch.fails[id] ?? 0, seed: sessionStartOf(c), startedAt: c.startedAt, now, minutes: c.minutes ?? SESSION_MIN, recent: ch.recent, pace: c.pace, stuck: (c.stall ?? 0) >= PLATEAU_TAKES, mat: id, coldPending })) return null;
   const ep = chalOpen(sz, { module, mat: id, area: chalAreaOf(chalInstOf(d)), base, target, lam: drillLambda(d), ...(m.src ? { src: m.src } : {}) });
   return { bpm: sz.bpm, ep };
 }
@@ -734,8 +737,9 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = spiralNote(mv.s, String(was), slotNoteOf(levelOf(fam, c.steps[c.step]), take, m, stay));
   // the tidy streak a challenge needs (SPEC-CLIMB-SYNC §2.1: 2 clean takes in a row of quality ≥ 0.6)
-  const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: 0 };
-  c.chal = { ...ch0, tidy: m.verdict === 'clean' && take.stage === null && stepQuality(m, take.drill) >= 0.6 ? ch0.tidy + 1 : 0, ...(take.stage === null ? { recent: [...(ch0.recent ?? []), m.verdict === 'clean'].slice(-10) } : {}) };
+  const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {} };
+  const rv = runVerdict(m, mg, take.stage === null && stepQuality(m, take.drill) >= 0.6);
+  c.chal = { ...ch0, run: runNext(ch0.run, take.drill.itemId, rv, false), ...(take.stage === null ? { recent: [...(ch0.recent ?? []), m.verdict === 'clean'].slice(-10) } : {}) };
   for (const k of c.passed.filter((x) => !c0.passed.includes(x))) {
     const d = spiralDone(s, String(k));
     s = d.s;
@@ -2056,7 +2060,7 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
   const state: CoachState = { ...c0, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), vary: mem };
   // (SPEC-PRACTICE-LOOP I18: a variation take is a timed take of the session — the challenge's streak and slump read it)
   if (state.ks?.chal) mem.chal = [...(mem.chal ?? []), { clean, ...(take.stageInfo?.rung ? { rung: take.stageInfo.rung } : {}) }];
-  else if (state.chal) state.chal = { ...state.chal, ...(clean ? {} : { tidy: 0 }), recent: [...(state.chal.recent ?? []), clean].slice(-10) };
+  else if (state.chal) state.chal = { ...state.chal, ...(clean ? {} : { run: runCut(state.chal.run, p.item) }), recent: [...(state.chal.recent ?? []), clean].slice(-10) };
   if (!clean && p.tries === 0) {
     const nps0 = m.verdict === 'almost' || noTempoPenalty(m) ? p.nps : dropNps(p.nps, { grade: 'one' });
     mem.pending = { ...p, ...varyTempo(p.drill, nps0, p.play?.per), tries: 1 };
@@ -2142,11 +2146,11 @@ export function coachOwnTake(c: CoachState, t: CoachTake, steps: number, items: 
 function ownGap(c0: CoachState, id: string, now: number): CoachState {
   const mod = chalModOf(c0);
   if (c0.ks) {
-    const ch = { ...(c0.ks.chal ?? { seed: sessionStartOf(c0), lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: {}, pending: null, ceil: {} }) };
+    const ch = { ...(c0.ks.chal ?? { seed: sessionStartOf(c0), lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, run: {}, pending: null, ceil: {} }) };
     chalOwnEnd(ch, c0.takes, id, mod, now);
     return { ...c0, ks: { ...c0.ks, chal: ch } };
   }
-  const ch = { ...(c0.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: 0 }) };
+  const ch = { ...(c0.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {} }) };
   chalOwnEnd(ch, c0.takes, id, mod, now);
   return { ...c0, chal: ch };
 }

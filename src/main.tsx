@@ -105,6 +105,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/credit')) {
   // Dev-only: the off-plan note on a real EXIT (#/dev/credit), for screenshots (SPEC-CROSS-MODULE-CREDIT §4).
   void import('./ui/dev/CreditGallery').then(({ CreditGallery }) => createRoot(document.getElementById('root')!).render(<CreditGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/stepdown')) {
+  // Dev-only: SPEC-VARIATION-STEPS §6, a step-down moment and an improvisation axis take (#/dev/stepdown), for screenshots.
+  void import('./ui/dev/StepDownGallery').then(({ StepDownGallery }) => createRoot(document.getElementById('root')!).render(<StepDownGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/elements')) {
   // Dev-only: the studio design elements (#/dev/elements), for screenshots.
   void import('./ui/studio/ElementsGallery').then(({ ElementsGallery }) => createRoot(document.getElementById('root')!).render(<ElementsGallery />));

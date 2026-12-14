@@ -41,6 +41,7 @@
 // (2) clean runs in a row — 3 + 1 + 2 takes is the longest a clean player may go before one of them moves something.
 // Same passage, same tempo: at most spotExit + 1 (the visit's cap grows by one take when the next would finish the streak).
 import { describe, expect, it } from 'vitest';
+import { STEP_MAX_EASY } from '../../src/engine/challenge';
 
 /** The suites of this driver, registered by the one sweep (tests/practiceNoStall.test.ts). */
 const SUITES: (() => void)[] = [];
@@ -502,8 +503,8 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
             // (in time again: one floor miss in a row kept — the next one at the floor leaves: no loop)
             if (r.zoom) runFloor.set(`${r.from}-${r.to}`, 1);
             else floorRow = { seg: floorRow.seg, n: 1 };
-          } else if (++r.fails >= 2) {
-            want26 = { k: 'left', from: r.from, to: r.to, zoom: r.zoom, why: '2 untimed misses' };
+          } else if (++r.fails >= STEP_MAX_EASY) {
+            want26 = { k: 'left', from: r.from, to: r.to, zoom: r.zoom, why: `${STEP_MAX_EASY} untimed misses` };
             if (r.zoom) leftRuns.add(`${r.from}-${r.to}`);
             out.rescues!.left++;
             rescue = null;

@@ -13,6 +13,7 @@
 import type { Drill, DrillSpec, ItemState } from './types';
 import type { LevelDef } from './generate';
 import { generate } from './generate';
+import { weakestAxis, type AxisVerdict } from './axisGrade';
 import { keyFacet } from './keyFacet';
 import { keyLickFamily, type Lick, type Shape } from './keyLicks';
 import { exprLabel, exprMark, fits, gradientsOk, materialOf, withExpr, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
@@ -22,7 +23,7 @@ import { notesPerBeat } from './analyze';
 import { varyNps } from './tempoRule';
 import { localDayOf } from '../localDay';
 import type { T2 } from './coachPhrases';
-import { axisDrill, axisOfVar, exprAxisId, axisVarLong, axisVarMark, axisVarName, conById, conFits, sessionSlotOf, type AxisId, type AxisVar } from './variationAxes';
+import { axisDrill, axisOfVar, exprAxisId, axisVarLong, axisVarMark, axisVarName, conById, conFits, conInputOk, sessionSlotOf, type AxisId, type AxisVar, type ConInputs } from './variationAxes';
 
 /** One approach-lick step for a shape: the k-keylick level and the lick kinds of that step (lick 2 has two orders). */
 export interface LickStep {
@@ -157,6 +158,10 @@ export interface VaryCtx {
   off?: boolean;
   /** Plain takes since the last variation take of the session (undefined: none yet). */
   since?: number;
+  /** SPEC-VARIATION-STEPS §13: the take's input and the session's time-feel state (`midi`, `velCal`, `tf`, `tfHad`,
+   *  `bpm`): velocity and time-feel constraints are drawn only when they hold (variationAxes conInputOk, the one rule
+   *  constraintsFor applies too). Absent: never drawn. */
+  inputs?: ConInputs;
 }
 
 /** Plain takes between two variation takes (a variation varies the practice, it never takes it over). */
@@ -240,8 +245,9 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
   if (n >= 2 && prev !== 'straight' && ctx.hist[n - 2] !== 'straight') return null;
   const prevMain = prev.split('+')[0];
   const h0 = varyHash(`${ctx.itemId}|${n}|${ctx.seed}`);
-  const cons = (ctx.axes ?? []).filter((a): a is Extract<AxisVar, { kind: 'con' }> => a.kind === 'con');
-  if (cons.length) {
+  const cons = (ctx.axes ?? []).filter((a): a is Extract<AxisVar, { kind: 'con' }> => a.kind === 'con' && conInputOk(conById(a.id), ctx.inputs ?? {}));
+  if (cons.length || (ctx.axes ?? []).some((a) => a.kind === 'con')) {
+    if (!cons.length) return null;
     // below L3 the Drills share (a random third straight); from L3 two constrained visits in three (the run rule above)
     if (!(improv && (ctx.level ?? 0) >= 3) && (h0 >>> 8) % 3 === 0) return null;
     const lastCon = [...ctx.hist].reverse().find((x) => x.startsWith('con:')) ?? '';
@@ -298,6 +304,86 @@ function stack(ctx: VaryCtx, pick: Extract<Variation, { kind: 'expr' }>, xs: Exp
 }
 
 const roleOf = (d: Drill): string | undefined => keyFacet(d)?.role;
+
+// ───────────────────────────── SPEC-VARIATION-STEPS §2.3: the step-down's axis (the way down) ─────────────────────────────
+
+/** One axis of a combination: its id and its mark (the main axis first, then `plus` in the order added). */
+export interface ComboAxis {
+  axis: AxisId;
+  mark: string;
+  /** 0 = the main axis, 1.. = stacked (`plus`) in the order added. */
+  order: number;
+}
+export const comboAxes = (v: Variation): ComboAxis[] =>
+  v.kind === 'expr'
+    ? // an expression combination: each value its own axis, in the order stacked
+      v.c.map((x, i) => ({ axis: exprAxisId(x), mark: exprMark(x), order: i }))
+    : [{ axis: axisOf(v), mark: mainMark(v), order: 0 }, ...(v.plus ?? []).map((p, i) => ({ axis: axisOfVar(p), mark: axisVarMark(p), order: i + 1 }))];
+
+/**
+ * The seam for multi-axis grading (SPEC-LEVELS-BY-COMBINATION grades each axis of a take; built later): the measured
+ * success of one axis of the combination, a 0–1 share of its target met, or null when this source has no measure. The
+ * sources are read in order (§2.3 step 2): (a) this session's takes on this combination, (b) the combination's stored
+ * marks (ItemState.con), (c) the learner's axisWeak share — the first with data wins.
+ */
+export type AxisMeasure = (a: ComboAxis) => number | null;
+export interface StepDownIn {
+  /** The hard combination. */
+  v: Variation;
+  /** (a) and (b), in that order: each a measure per axis (absent: no data). */
+  sources?: AxisMeasure[];
+  /** (c) the learner's axisWeak (VaryCtx.weak). */
+  weak?: Partial<Record<AxisId, number>>;
+  /** The tie's last draw (the session's seed and the item). */
+  seed: string;
+  /** An expression combination's last take: its axis verdicts (axisGrade.ts) and the combination item's record — the
+   *  axis off is `weakestAxis` of them (SPEC-LEVELS-BY-COMBINATION §6A.5, the one rule for which axis is weakest). */
+  take?: { axes?: readonly AxisVerdict[]; item?: ItemState };
+}
+/** The step-down's pick: the axis with the lowest measured success comes off; ties (and axes with no per-axis measure)
+ *  break by the axis added last, then the lower axisWeak, then the hash draw. `rest`: the easier combination (null =
+ *  the plain item); `measured`: the share it was picked on (null: picked by the tie). Pure. */
+export function pickStepDown(o: StepDownIn): { off: ComboAxis; rest: Variation | null; measured: number | null } {
+  const axes = comboAxes(o.v);
+  if (o.v.kind === 'expr' && o.take?.axes?.length) {
+    const w = weakestAxis(o.take);
+    const a = w && axes.find((x) => x.mark === exprMark(w));
+    if (a) {
+      const vd = o.take.axes.find((x) => exprMark(x) === a.mark);
+      return { off: a, rest: varyWithout(o.v, a), measured: vd ? (vd.ok ? 1 : Math.max(0, 1 - vd.sev)) : null };
+    }
+  }
+  const measureOf = (a: ComboAxis): number | null => {
+    for (const src of o.sources ?? []) {
+      const x = src(a);
+      if (x !== null && Number.isFinite(x)) return Math.max(0, Math.min(1, x));
+    }
+    return null;
+  };
+  const m = axes.map((a) => ({ a, x: measureOf(a), w: o.weak?.[a.axis] ?? Infinity, h: varyHash(`${a.mark}|${o.seed}`) }));
+  const low = Math.min(...m.map((r) => r.x ?? Infinity));
+  // the lowest measured (an axis with no measure is only a candidate when none is measured)
+  const cands = Number.isFinite(low) ? m.filter((r) => r.x !== null && Math.abs(r.x - low) < 1e-9) : m;
+  cands.sort((p, q) => q.a.order - p.a.order || p.w - q.w || p.h - q.h);
+  const off = cands[0];
+  return { off: off.a, rest: varyWithout(o.v, off.a), measured: off.x };
+}
+/** The combination without one of its axes (the main one off: the first stacked one leads); null = the plain item. */
+export function varyWithout(v: Variation, a: ComboAxis): Variation | null {
+  if (v.kind === 'expr') {
+    const c = v.c.filter((x) => exprMark(x) !== a.mark);
+    return c.length ? { kind: 'expr', c } : null;
+  }
+  const plus = v.plus ?? [];
+  if (a.order > 0) {
+    const rest = plus.filter((_, i) => i !== a.order - 1);
+    const { plus: _p, ...main } = v;
+    void _p;
+    return rest.length ? ({ ...main, plus: rest } as Variation) : (main as Variation);
+  }
+  if (!plus.length) return null;
+  return { kind: 'axis', v: plus[0], ...(plus.length > 1 ? { plus: plus.slice(1) } : {}) };
+}
 
 /** The variation's drill (its own item id), its level and spec index; null when it cannot be built here. */
 export function variationDrill(plain: Drill, v: Variation, level: LevelDef, spec: number, visit: number): { drill: Drill; level: LevelDef; spec: number } | null {

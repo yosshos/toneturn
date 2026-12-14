@@ -1,8 +1,8 @@
 # SPEC-VARIATION-STEPS v1 (2026-12-14): the step down after misses, and the next improvisation axes
 
-Doc status: draft — v1 for owner review: the step-down after misses (mirror of the streak→challenge rule, one counter, one ladder, every module) and the next pack of improvisation axes, incl. the time-feel axis measured against a per-session on-the-beat baseline; both decisions approved by the owner 2026-12-14, 4 questions open (§18) (2026-12-14)
+Doc status: canonical — v1, owner-approved 2026-12-14 with all 4 defaults (§18): the step-down after misses (mirror of the streak→challenge rule, one counter, one ladder, every module; floor trigger 2 misses everywhere; a broken improvisation rule counts as a step-down miss only) and the next pack of improvisation axes, incl. time feel from L4 with a ±30 ms steadiness limit, improvisation only until the 2027-01-08 review (2026-12-14)
 
-Docs only. This spec changes no app code. It records two owner decisions of 2026-12-14 (memory `step-down-after-misses`), the owner's addition of the same day on the time-feel baseline, and how both fit the code as it is on `redesign-v2` at 980f33dae.
+It records two owner decisions of 2026-12-14 (memory `step-down-after-misses`), the owner's addition of the same day on the time-feel baseline, and how both fit the code as it is on `redesign-v2` at 980f33dae.
 
 **Legend.** [cited] a published reference the owner's decision rests on, quoted from the literature; its bibliographic details were not re-fetched this session. [V-repo] verified earlier in a repo doc (named). [V-web] checked on the web, but only titles or publisher descriptions. [A] an owner decision (memory or spec). [I] an app choice, no published source. [U] unverified: never a basis. **guess** marks a number with a calibration plan (§15, item 17).
 
@@ -660,7 +660,11 @@ Today an improvisation take reaches `measureStage` inside `analyzeTakeCore` (ana
 
 About 16 hours, 16 test files touched (10 new or extended above plus the existing chal / frustration / improv tests that read the removed fields). Build in that order: B1–B3 touch keyCoach and the piece coach; one engine owner at a time (memory `process-2026-12-07`).
 
-## 18. Owner questions (each with a default)
+## 18. Owner questions: all answered 2026-12-14 (every default approved)
+
+Answers (memory `step-down-after-misses`): 1. yes, 2 misses at the floor everywhere; 2. yes, a rule not kept is a step-down miss only, never a verdict; 3. L4, with a steadiness limit of ±30 ms (`TF_SD`, §10.2; the question below said ±25, the approved value is 30); 4. improvisation only until the 2027-01-08 shadow review.
+
+The questions as asked:
 
 1. **One floor count.** The step-down's floor trigger uses 2 misses in a row at the floor for every module: your 2026-12-11 count for runs, now also for the key session item, which today waits 4. **Default: yes, 2 everywhere.**
 2. **Constraints in shadow count as misses for the step-down.** On an improvisation round, a rule not kept counts toward the 3 in a row on that stage. It changes only the next take, never a verdict. Constraint results on takes that follow a step-down are tagged in the shadow record, so the 2027-01-08 review can tell them apart. **Default: yes.**

@@ -4460,7 +4460,7 @@ export function App() {
           setDrillsKey(null);
           setDrillsNonce((n) => n + 1);
         }
-        return openDrillItem(d.itemId, 'keys');
+        return openDrillItem(d.itemId);
       } catch {
         /* a level that can't build here */
       }
@@ -5432,7 +5432,7 @@ export function App() {
     }
     return undefined;
   };
-  const openDrillItem = (itemId: string, from: 'diary' | 'keys') => {
+  const openDrillItem = (itemId: string, from: 'diary' | 'keys' = 'keys') => {
     const d = drillOfItem(itemId);
     if (!d) return go('drills');
     beginRun({ origin: 'drills', label: 'technique', drillFrom: from, chartQueue: [d] });
@@ -5456,7 +5456,7 @@ export function App() {
       setDrillsNonce((n) => n + 1);
     }
     // per-hand tracking: a gap naming the missing hand opens that hand's item
-    openDrillItem((g.hand ? q.find((d) => d.spec.hands === g.hand) : undefined)?.itemId ?? q[0].itemId, 'keys');
+    openDrillItem((g.hand ? q.find((d) => d.spec.hands === g.hand) : undefined)?.itemId ?? q[0].itemId);
   };
   // the level bars inside Drills and the piece coach take the same route (ui/gapOpen.ts hands it on)
   setGapOpener(openGap);
