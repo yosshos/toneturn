@@ -1385,6 +1385,9 @@ export interface ItemState {
   /** SPEC-KEY-SESSION-2 §4.3: the key session's stages passed on this item (stage codes, 'A-3', 'B-6' …), kept per key
    *  with the item itself (the item id carries the key) — the next session resumes the rung at its first unpassed stage. */
   stages?: string[];
+  /** SPEC-VARIATION-STEPS §2.6: the step-down returns still owed on this item, by unit (challenge.ts StepOwed). Paid at the
+   *  item's first visit of the next session (coachStart reads them back), then cleared. */
+  owed?: import('../challenge').StepOwed;
   /** SPEC-CLIMB-SYNC §2.4: the ceiling estimate — the lowest challenge pulse missed on this item (notes per second) and
    *  when; cleared once a clean take reaches it. */
   /** SPEC-CLIMB-SYNC §5: this device's revision of the item, set when a merge from another device changed it — a save

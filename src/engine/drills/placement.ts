@@ -4,8 +4,9 @@
 // Bluetooth delay the calibration missed — and the learner's habitual rush or drag both cancel. Improvisation's time feel
 // (improv/timeFeel.ts) and the Drills `place` axis (axisGrade.ts) both measure through this file. Pure.
 
-/** §10 constants. [A] owner: the 20–60 ms window, the ±30 ms steadiness limit (Q3). The rest are guesses calibrated in
- *  shadow until the 2027-01-08 review (§15 item 17). */
+/** §10 constants. [A] owner: the ±30 ms steadiness limit (Q3) and, 2026-12-14, the ONE window (PLACE_WINDOW_MS about
+ *  PLACE_TARGET_MS, below) every module judges a placement by. The rest are guesses calibrated in shadow until the
+ *  2027-01-08 review (§15 item 17). */
 export const TF = {
   /** Steadiness limit for the baseline and the take (ms, SD): latency.ts STEADY.SD_MAX, owner Q3. */
   SD: 30,
@@ -24,13 +25,9 @@ export const TF = {
   GUARD_N: 3,
   /** Not offered above this tempo: the window is too narrow to aim at. */
   MAX_BPM: 220,
-  /** The centre rule: |Δ| within this. */
-  CENTRE_MS: 15,
-  /** The near edge of the ahead / behind window. */
-  EDGE_MS: 20,
-  /** The far edge: min(HMAX, HSHARE × the beat). */
-  HMAX: 60,
-  HSHARE: 0.15,
+  /** How far from the baseline a note still counts as the take's placement (ms): past the farthest edge of the window
+   *  (the target 40 + PLACE_WINDOW_MS 30 = 70) by a margin, so a stray note stays out. Not a window: nothing is judged by it. */
+  REACH_MS: 105,
   /** A take this much faster or slower than the baseline needs a new baseline. */
   RETEMPO: 0.15,
   /** The baseline's length in bars. */
@@ -40,8 +37,6 @@ export const TF = {
 } as const;
 
 const beatMsOf = (bpm: number): number => 60000 / Math.max(1, bpm);
-/** The window's far edge H (ms): 60 ms up to ♩150, scaled down above. */
-export const tfH = (bpm: number): number => Math.min(TF.HMAX, TF.HSHARE * beatMsOf(bpm));
 /** Time-feel rules are offered at this tempo. */
 export const tfOffered = (bpm: number): boolean => bpm > 0 && bpm <= TF.MAX_BPM;
 
@@ -133,17 +128,22 @@ export interface PlaceMeasure {
 }
 /** A placement take against the baseline `b` (§10.3): the on-beat notes about b, the tight selection ±(H + 45) ms. */
 export function placeMeasure(raws: readonly number[], bpm: number, b: number): PlaceMeasure {
-  const H = tfH(bpm);
-  const ds = onBeatOffsets(raws, bpm, b).filter((d) => Math.abs(d - b) <= H + TF.TIGHT_MS);
+  const ds = onBeatOffsets(raws, bpm, b).filter((d) => Math.abs(d - b) <= TF.REACH_MS);
   const { m, s, n } = stats(ds);
   const delta = Math.round((m - b) * 10) / 10;
   const sd = Math.round(s * 10) / 10;
   return { delta, sd, n, scored: n >= TF.MIN_TAKE && tfOffered(bpm), steady: s <= TF.SD + 1e-9 };
 }
 
-/** The Drills `place` axis: the target offset (ms, + = behind) and its window (owner 2026-12-14: ±30 ms about the target). */
+/** The ONE time-feel window (owner 2026-12-14, "time feel opens at L4 with ±30 ms"): the target offset (ms, + = behind) and
+ *  its window ±30 ms about it. Drills `place`, improvisation's time-feel rule and a piece's feel variant all read these. */
 export const PLACE_TARGET_MS: Readonly<Record<string, number>> = { behind: 40, ahead: -40, centre: 0 };
 export const PLACE_WINDOW_MS = 30;
+/** The aim, as magnitudes in ms: behind 10–70, ahead 10–70 (the direction is named by the line), centre ±30. */
+export function placeAim(value: string): { lo: number; hi: number; centre: boolean } {
+  const t = PLACE_TARGET_MS[value] ?? 0;
+  return t === 0 ? { lo: 0, hi: PLACE_WINDOW_MS, centre: true } : { lo: Math.abs(t) - PLACE_WINDOW_MS, hi: Math.abs(t) + PLACE_WINDOW_MS, centre: false };
+}
 /** Kept: steady, and Δ within ±PLACE_WINDOW_MS of the value's target. */
 export const placeKept = (t: PlaceMeasure, value: string): boolean =>
   t.scored && t.steady && Math.abs(t.delta - (PLACE_TARGET_MS[value] ?? 0)) <= PLACE_WINDOW_MS + 1e-9;

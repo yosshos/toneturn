@@ -1043,8 +1043,48 @@ export function stepEasy(s: StepOpen, v: RunVerdict): { step: 'return' | 'again'
 
 /** The owed returns (§2.6): per unit, the hard combination still owed — paid once at the unit's first visit of the next
  *  session (after its cold take), dropped when it can no longer be played (`stepWhyNot = 'owedGone'`). */
-export type StepOwed = Record<string, { combo: string; ease: Ease['kind']; at: number }>;
-export const stepOwe = (owed: StepOwed | undefined, s: StepOpen, at: number): StepOwed => ({ ...(owed ?? {}), [s.unit]: { combo: s.combo, ease: s.ease.kind, at } });
+export interface OwedEntry {
+  combo: string;
+  ease: Ease['kind'];
+  at: number;
+  /** The tempo the hard combination left at (♩ of the take, in the note value `per`): the return comes back there. */
+  bpm?: number;
+  per?: number;
+  /** The item the record is saved on (ItemState.owed): the unit's own item, so the next session finds it with the item. */
+  item?: string;
+  /** A variation take's owed combination: the Variation itself (JSON) and its speed (notes per second). */
+  v?: unknown;
+  nps?: number;
+  /** The axis that came off, for the line that announces the return ("First, swing again: it came off last time."). */
+  off?: { en: string; he: string };
+}
+export type StepOwed = Record<string, OwedEntry>;
+/** The return owed on `s.unit` (one per unit; a later one replaces it). `extra`: what the return needs to be paid. */
+export const stepOwe = (owed: StepOwed | undefined, s: StepOpen, at: number, extra: Partial<Pick<OwedEntry, 'item' | 'per' | 'v' | 'nps' | 'bpm' | 'off'>> = {}): StepOwed => ({
+  ...(owed ?? {}),
+  [s.unit]: { combo: s.combo, ease: s.ease.kind, at, ...(s.bpm !== undefined ? { bpm: s.bpm } : {}), ...extra },
+});
+/** The key an owed return is stored under: the unit, made unique by the item when the unit (a rung) is shared by many. */
+export const owedKey = (unit: string, item: string): string => (unit === item ? unit : `${unit}|${item}`);
+/** The owed returns saved with the items they belong to (ItemState.owed): every item's own, by unit. */
+export function owedOfItems(items: Record<string, { owed?: StepOwed }>): StepOwed | undefined {
+  let out: StepOwed | undefined;
+  for (const it of Object.values(items)) if (it.owed) out = { ...(out ?? {}), ...it.owed };
+  return out;
+}
+/** What to save after a take: per item whose owed returns changed, its new record (null: none left). */
+export function owedChanges(prev: StepOwed | undefined, next: StepOwed | undefined): { itemId: string; owed: StepOwed | null }[] {
+  if (prev === next) return [];
+  const ids = new Set<string>();
+  for (const u of new Set([...Object.keys(prev ?? {}), ...Object.keys(next ?? {})])) {
+    if (JSON.stringify(prev?.[u]) === JSON.stringify(next?.[u])) continue;
+    for (const e of [prev?.[u], next?.[u]]) if (e?.item) ids.add(e.item);
+  }
+  return [...ids].map((itemId) => {
+    const mine = Object.fromEntries(Object.entries(next ?? {}).filter(([, e]) => e.item === itemId));
+    return { itemId, owed: Object.keys(mine).length ? mine : null };
+  });
+}
 /** The owed return of `unit` to pay now, or null; `playable` false drops it (logged for the sweeps). Returns the rest. */
 export function stepPay(owed: StepOwed | undefined, unit: string, playable: boolean): { pay: string | null; owed: StepOwed } {
   const o = owed?.[unit];

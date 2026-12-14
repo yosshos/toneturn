@@ -7,9 +7,9 @@
 // Pure.
 
 import { FSI, LRI, PDI } from '../drills/isoLatin';
-import { placeMeasure, TF, tfH, type TfBaseline } from '../drills/placement';
+import { placeAim, placeKept, placeMeasure, TF, type TfBaseline } from '../drills/placement';
 
-export { onBeatOffsets, TF, tfBaseline, tfH, tfMean, tfOffered, type TfBaseline } from '../drills/placement';
+export { onBeatOffsets, PLACE_TARGET_MS, PLACE_WINDOW_MS, TF, tfBaseline, tfMean, tfOffered, type TfBaseline } from '../drills/placement';
 
 type T2 = { en: string; he: string };
 
@@ -26,16 +26,13 @@ export interface TfTake {
   scored: boolean;
   kept: boolean;
 }
-/** A time-feel take against the baseline `b` (§10.3): the tight selection is ±(H + 45) ms around b. */
+/** A time-feel take against the baseline `b` (§10.3): the shared measure and the shared window (placement.ts: the rule's
+ *  target ±30 ms, owner 2026-12-14; the same one Drills `place` and a piece's feel variant read). */
 export function tfTake(raws: readonly number[], bpm: number, b: number, rule: TfRule): TfTake {
-  // the one shared measure (drills/placement.ts); improvisation keeps its own window (§10.3: 20 ms to H, centre ±15)
-  const H = tfH(bpm);
-  const { delta, sd, n, scored, steady } = placeMeasure(raws, bpm, b);
+  const m = placeMeasure(raws, bpm, b);
+  const { delta, sd, n, scored } = m;
   if (!scored) return { delta, sd, n, scored: false, kept: false };
-  const kept =
-    steady &&
-    (rule === 'behind' ? delta >= TF.EDGE_MS - 1e-9 && delta <= H + 1e-9 : rule === 'ahead' ? -delta >= TF.EDGE_MS - 1e-9 && -delta <= H + 1e-9 : Math.abs(delta) <= TF.CENTRE_MS + 1e-9);
-  return { delta, sd, n, scored: true, kept };
+  return { delta, sd, n, scored: true, kept: placeKept(m, rule) };
 }
 
 /** A new baseline is needed before the next time-feel take: its tempo is more than 15 % off, or the output route changed. */
@@ -65,14 +62,14 @@ export function tfUnsteadyLine(base: TfBaseline): T2 | null {
 }
 
 /**
- * The chip of a scored time-feel take: the measured shift and the aim ("Behind by 34 ms (aim 20–60)"). A spread past the
+ * The chip of a scored time-feel take: the measured shift and the aim ("Behind by 34 ms (aim 10–70)"). A spread past the
  * limit is named first. Never a bare "0 ms": a shift under 1 ms reads "right on your beat". Null when unscored (the chip
  * says nothing then).
  */
-export function tfChip(t: TfTake, rule: TfRule, bpm: number): T2 | null {
+export function tfChip(t: TfTake, rule: TfRule): T2 | null {
   if (!t.scored) return null;
-  const H = Math.round(tfH(bpm));
-  const aim: T2 = rule === 'centre' ? { en: `aim ±${TF.CENTRE_MS}`, he: `היעד ${ltr(`±${TF.CENTRE_MS}`)}` } : { en: `aim ${TF.EDGE_MS}–${H}`, he: `היעד ${ltr(`${TF.EDGE_MS}–${H}`)}` };
+  const a = placeAim(rule);
+  const aim: T2 = a.centre ? { en: `aim ±${a.hi}`, he: `היעד ${ltr(`±${a.hi}`)}` } : { en: `aim ${a.lo}–${a.hi}`, he: `היעד ${ltr(`${a.lo}–${a.hi}`)}` };
   if (t.sd > TF.SD) return { en: `Spread ±${r0(t.sd)} ms (steady is ±${TF.SD})`, he: `פיזור ${ltr(`±${r0(t.sd)} ms`)} (יציב זה ${ltr(`±${TF.SD}`)})` };
   const d = r0(t.delta);
   if (d < 1) return { en: `Right on your beat (${aim.en})`, he: `בדיוק על הפעמה שלכם (${aim.he})` };

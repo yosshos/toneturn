@@ -3146,6 +3146,15 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       local.current[ns.itemId] = ns;
       onItem?.(ns);
     }
+    // SPEC-VARIATION-STEPS §2.6: a step-down return left owed (or paid) is saved on its item, so the next session finds it
+    for (const o of nx.owedItems ?? []) {
+      const cur = local.current[o.itemId] ?? items[o.itemId];
+      if (!cur) continue;
+      const { owed: _o, ...rest } = cur;
+      const ns: ItemState = o.owed ? { ...rest, owed: o.owed } : rest;
+      local.current[ns.itemId] = ns;
+      onItem?.(ns);
+    }
     setCLine({ line: nx.line, end: nx.end, clean: dl?.voidLine ? null : m.verdict === 'clean', ...(nx.showMe ? { showMe: true } : {}), ...(nx.spot !== undefined ? { spot: nx.spot } : {}) });
     if (nx.end) setLastCoachLine(nx.line);
     // the run's place for the day: kept after every take; a run that reached its end has nothing left to continue
