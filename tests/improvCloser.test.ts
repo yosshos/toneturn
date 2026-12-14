@@ -168,6 +168,15 @@ describe('the closer in the session (sweep): 20+ minutes end with it, under 20 n
     }, 240000);
 });
 
+describe('variety (B11): the closer takes rotate their constraints through the shared selector, no second picker', () => {
+  it('a 30-minute session closer plays constraint variations (the same variation take path as By topic)', () => {
+    const runs = walk({ root: 0, tier: 3, minutes: 30, sessions: 3 });
+    const vary = runs.flatMap((r) => r.rows.filter((x) => x.t.stageInfo?.closer && x.t.variation));
+    expect(vary.length).toBeGreaterThan(0);
+    for (const x of vary) expect(x.t.variation!.kind).toBe('axis');
+  }, 120000);
+});
+
 describe('lead rotation: no exercise leads two sessions running, but for the tempo build and the hierarchy gate', () => {
   it('the session lead (keySelect): a repeat lead is always the tempo build, the gate, or the first session', () => {
     for (const k of [{ root: 2, tier: 3, minutes: 30 }, { root: 8, tier: 1, minutes: 20 }]) {
