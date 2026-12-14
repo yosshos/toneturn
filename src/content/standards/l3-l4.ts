@@ -236,6 +236,7 @@ export const LEVELS_3_4: Body[] = [
     tempo: { lo: 66, hi: 66, basis: 'legacy default tempo; the usual range is set at verification' },
     level: 3,
     levelBasis: 'rule',
+    checkLog: 'B2 probe 2026-12-14: the jazzstandards.com analysis gives fragments only (the B section and an ending, a resemblance to Cherokee in the A); a jazzguitar.be page answered 403 and was not retried; no Weimar Jazz Database solo of the tune was found. No second source with the whole form, so the held A section stays legacy.',
     sections: [
       { label: 'A', text: 'Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 | Ebmaj7 Cm7 | Fm7 Bb7 | Gm7 C7 | Fm7 Bb7' },
     ],
