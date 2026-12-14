@@ -9,6 +9,7 @@ import type { FamilyId, ItemState } from '../drills/types';
 import { familyOwner, idsIn, phraseItem, phraseSkill } from '../registry/owner';
 import type { IdsIn } from '../registry';
 import { INSTRUMENT_NAME, lowerNames } from '../instrumentRanges';
+import { MAJOR_KEY_NAMES } from '../keyNames';
 
 export type KeyStatus = 'untried' | 'weak' | 'ok' | 'strong';
 export type KeyInstrument = IdsIn<'inKeyInstrument'>;
@@ -63,7 +64,7 @@ export const HALF_LIFE_DAYS = 30;
 const DAY = 86400000;
 
 /** Readable key names (tonic), the same in both languages; shown LTR. */
-export const KEY_LABEL = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+export const KEY_LABEL = MAJOR_KEY_NAMES;
 /** The keys in circle-of-fifths order, the map's order. */
 export const FIFTHS = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
 

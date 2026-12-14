@@ -1,6 +1,7 @@
 // UI strings and narration. UI language and spoken output language are independent settings.
 
 import type { AccessErrorCode } from '../game/adapters';
+import { countNoun } from '../engine/plural';
 
 export type Lang = 'he' | 'en';
 
@@ -565,7 +566,7 @@ const en = {
     notNow: 'Not now',
   },
   newGame: 'New game',
-  tfSavedRun: (sec: number, score: number) => `${sec}s left, ${score} points`,
+  tfSavedRun: (sec: number, score: number) => `${sec}s left, ${countNoun(score, 'points', 'en')}`,
   continueGame: (who: string) => `Continue the game (${who})`,
   continueAt: (done: number, all: number) => `Continue (${done} of ${all} done)`,
   resumeSession: {
@@ -1479,7 +1480,7 @@ const he: Strings = {
     notNow: 'לא עכשיו',
   },
   newGame: 'משחק חדש',
-  tfSavedRun: (sec: number, score: number) => `נשארו ${sec} שניות, ${score} נקודות`,
+  tfSavedRun: (sec: number, score: number) => `נשארו ${sec} שניות, ${countNoun(score, 'נקודות', 'he')}`,
   continueGame: (who: string) => `להמשיך את המשחק (${who})`,
   continueAt: (done: number, all: number) => `להמשיך (${done} מתוך ${all} בוצעו)`,
   resumeSession: {

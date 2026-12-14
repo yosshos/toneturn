@@ -7,6 +7,7 @@
 
 import { CHANNEL_COURSES, UPPER_STEPS, type ChannelCourse, type Snapshot, type UpperStep } from './snapshot';
 import type { ItemStatus } from './drills/itemStatus';
+import { countNoun } from './plural';
 
 export type Frame = '7d' | '30d' | '90d' | '1y' | 'all';
 const FRAME_DAYS: Record<Frame, number> = { '7d': 7, '30d': 30, '90d': 90, '1y': 365, all: 100000 };
@@ -195,7 +196,7 @@ export function insights(snaps: Snapshot[], areaName: (a: string) => string, lan
     if (a !== null && b !== null && Math.abs(b - a) >= minDelta) {
       const d = Math.round((b - a) * 100);
       const name = which === 'reading' ? (lang === 'he' ? 'הקריאה' : 'Reading') : lang === 'he' ? 'השמיעה' : 'Playing by ear';
-      out.push(lang === 'he' ? `${name} ${d > 0 ? 'עלתה' : 'ירדה'} ${Math.abs(d)} נקודות בתקופה הזו.` : `${name} ${d > 0 ? 'rose' : 'fell'} ${Math.abs(d)} points in this period.`);
+      out.push(lang === 'he' ? `${name} ${d > 0 ? 'עלתה' : 'ירדה'} ${countNoun(Math.abs(d), 'נקודות', 'he')} בתקופה הזו.` : `${name} ${d > 0 ? 'rose' : 'fell'} ${countNoun(Math.abs(d), 'points', 'en')} in this period.`);
     }
   }
   const twoWeeks = snaps.slice(-14);
@@ -325,15 +326,15 @@ export function weeklySummary(all: Record<string, Snapshot>, today: string, area
   const days = tiles.find((x) => x.id === 'days')!.now;
   let sentence: string;
   if (!change && mins <= 0) sentence = he ? 'שבוע חדש. אימון קצר אחד פותח אותו.' : 'A new week. One short session gets it going.';
-  else if (!change) sentence = he ? `השבוע ${mins} דקות ב־${days} ימי אימון.` : `This week: ${mins} minutes on ${days} practice days.`;
+  else if (!change) sentence = he ? `השבוע ${countNoun(mins, 'דקות', 'he')} ב־${days} ימי אימון.` : `This week: ${countNoun(mins, 'minutes', 'en')} on ${days} practice days.`;
   else {
     const name = areaName(change.area);
     const up = change.now > change.prev;
     if (frame === 'last') {
-      if (change.kind === 'minutes') sentence = he ? `${name}: ${change.now} דקות בשבוע שעבר, לעומת ${change.prev} בשבוע שלפניו.` : `${name}: ${change.now} minutes last week, up from ${change.prev} the week before.`;
+      if (change.kind === 'minutes') sentence = he ? `${name}: ${countNoun(change.now, 'דקות', 'he')} בשבוע שעבר, לעומת ${change.prev} בשבוע שלפניו.` : `${name}: ${countNoun(change.now, 'minutes', 'en')} last week, up from ${change.prev} the week before.`;
       else if (change.kind === 'closed') sentence = he ? `${name}: ${change.now} נסגרו בשבוע שעבר, לעומת ${change.prev} בשבוע שלפניו.` : `${name}: ${change.now} closed last week, against ${change.prev} the week before.`;
       else sentence = he ? `${name}: ${change.now}% מטמפו היעד, לעומת ${change.prev}% שבוע קודם.` : `${name}: ${change.now}% of the target tempo, from ${change.prev}% the week before.`;
-    } else if (change.kind === 'minutes') sentence = he ? `${name}: ${change.now} דקות השבוע, ${up ? 'יותר' : 'פחות'} מ־${change.prev} בשבוע שעבר.` : `${name}: ${change.now} minutes this week, ${up ? 'up' : 'down'} from ${change.prev}.`;
+    } else if (change.kind === 'minutes') sentence = he ? `${name}: ${countNoun(change.now, 'דקות', 'he')} השבוע, ${up ? 'יותר' : 'פחות'} מ־${change.prev} בשבוע שעבר.` : `${name}: ${countNoun(change.now, 'minutes', 'en')} this week, ${up ? 'up' : 'down'} from ${change.prev}.`;
     else if (change.kind === 'closed') sentence = he ? `${name}: ${change.now} נסגרו השבוע, לעומת ${change.prev} בשבוע שעבר.` : `${name}: ${change.now} closed this week, against ${change.prev} last week.`;
     else sentence = he ? `${name}: ${change.now}% מטמפו היעד, לעומת ${change.prev}% לפני שבוע.` : `${name}: ${change.now}% of the target tempo, from ${change.prev}% a week ago.`;
   }

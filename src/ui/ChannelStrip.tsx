@@ -6,6 +6,7 @@ import type { Drill } from '../engine/drills/types';
 import { mixReason, type Mix, type Strong } from '../engine/presentation';
 import { mixLine, weekLine } from '../engine/channelPlan';
 import { Icon } from './icons';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 
@@ -49,7 +50,7 @@ export function ChannelStrip({ lang, mix, strong, sight, onSight, measured, noMi
           <span>
             <b>{he ? 'קריאה מיצירה אמיתית' : 'Read a real piece'}</b>
             <small>
-              <bdi>{excerpt.composer[lang === 'he' ? 'he' : 'en'].split(' ').pop()}</bdi> · {he ? `${excerpt.bars} תיבות שלא ראיתם` : `${excerpt.bars} bars you have not seen`}
+              <bdi>{excerpt.composer[lang === 'he' ? 'he' : 'en'].split(' ').pop()}</bdi> · {he ? `${countNoun(excerpt.bars, 'תיבות', 'he')} שלא ראיתם` : `${countNoun(excerpt.bars, 'bars', 'en')} you have not seen`}
             </small>
           </span>
         </button>

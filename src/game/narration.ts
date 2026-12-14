@@ -1,6 +1,7 @@
 // Spoken narration text (kept separate from on-screen UI strings).
 
 import { spokenMajorKey, spokenNote, type Naming, type PitchClass } from '../engine/pitch';
+import { countNoun } from '../engine/plural';
 
 export type Lang = 'he' | 'en';
 
@@ -69,5 +70,5 @@ export const narration = {
   complete: (l: Lang, firstTry: number, total: number, xp: number) =>
     l === 'en'
       ? `Lesson complete. ${firstTry} of ${total} on the first try. ${xp} XP.`
-      : `השיעור הושלם. ${firstTry} מתוך ${total} בניסיון ראשון. ${xp} נקודות.`,
+      : `השיעור הושלם. ${firstTry} מתוך ${total} בניסיון ראשון. ${countNoun(xp, 'נקודות', 'he')}.`,
 };

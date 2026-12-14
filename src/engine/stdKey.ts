@@ -1,8 +1,10 @@
 // A tune in all 12 keys (AUDIT-GAPS-2 High #4, owner rule: every jazz exercise in every key). Standards, improvisation
 // levels and chart templates are written in their lead-sheet keys; a drill on one takes its `key` as an OFFSET from
 // that key (0 = the lead sheet, so saved progress keeps its item id). This module knows each chart's home key, spells
-// a moved chart for its new key (sharps in G D A E B F♯ and their relative minors, flats elsewhere, never a double
+// a moved chart for its new key (sharps in G D A E B and their relative minors, flats elsewhere, never a double
 // accidental) and names the key in a drill's title. Pure.
+
+import { MAJOR_KEY_NAMES } from './keyNames';
 
 type T2 = { en: string; he: string };
 export interface Home {
@@ -58,8 +60,8 @@ export function refHome(ref: string, text = ''): Home {
 /** The home moved by `offset` semitones. */
 export const moved = (h: Home, offset: number): Home => ({ key: pc(h.key + offset), ...(h.minor ? { minor: true } : {}) });
 
-/** Major keys written with sharps (G D A E B F♯); the rest with flats. A minor key uses its relative major. */
-const SHARP_MAJORS = [7, 2, 9, 4, 11, 6];
+/** Major keys written with sharps (G D A E B); the rest with flats (the six-flat key is G♭, as its label). A minor key uses its relative major. */
+const SHARP_MAJORS = [7, 2, 9, 4, 11];
 export const sharpKey = (h: Home): boolean => SHARP_MAJORS.includes(pc(h.key + (h.minor ? 3 : 0)));
 const ASCII_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const ASCII_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -118,7 +120,7 @@ export function transposeTextIn(text: string, n: number, to: Home): string {
 
 /** The key's display name: "B♭", "F♯", minor "Gm", "C♯m" (spelled by the relative major). */
 export function keyLabel(h: Home): string {
-  const names = h.minor ? (sharpKey(h) ? UNI_SHARP : UNI_FLAT) : UNI_FLAT.map((x, i) => (i === 6 ? 'F♯' : x));
+  const names = h.minor ? (sharpKey(h) ? UNI_SHARP : UNI_FLAT) : MAJOR_KEY_NAMES;
   return names[pc(h.key)] + (h.minor ? 'm' : '');
 }
 const tonicName = (h: Home): string => keyLabel(h).replace(/m$/, '');

@@ -11,6 +11,7 @@ import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
 import { startTier, tierIndex, type DynName } from '../engine/gameTiers';
 import { SIMULATED } from './services';
+import { countNoun } from '../engine/plural';
 
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
@@ -33,7 +34,7 @@ const TEXT = {
     mean: 'Average error',
     noData: 'Your first day — the trend starts here.',
     back: 'Back',
-    days: (n: number) => (n === 1 ? '1 day' : `${n} days`),
+    days: (n: number) => (n === 1 ? '1 day' : `${countNoun(n, 'days', 'en')}`),
     twoNotes: (iv: string) => `Two notes today: your note, then ${iv} — both from memory.`,
     thenIv: (iv: string, n: string) => `Now ${iv}: ${n}. Sing or play it and hold it.`,
     first: 'First note',
@@ -56,7 +57,7 @@ const TEXT = {
     mean: 'סטייה ממוצעת',
     noData: 'היום הראשון — המגמה מתחילה כאן.',
     back: 'חזרה',
-    days: (n: number) => (n === 1 ? 'יום אחד' : n === 2 ? 'יומיים' : `${n} ימים`),
+    days: (n: number) => (n === 1 ? 'יום אחד' : n === 2 ? 'יומיים' : `${countNoun(n, 'ימים', 'he')}`),
     twoNotes: (iv: string) => `היום שני צלילים: הצליל שלכם, ואז ${iv} — שניהם מהזיכרון.`,
     thenIv: (iv: string, n: string) => `עכשיו ${iv}: ${n}. שירו או נגנו והחזיקו.`,
     first: 'צליל ראשון',

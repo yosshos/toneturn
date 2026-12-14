@@ -17,14 +17,15 @@
 
 import { harrisInts } from './harrisEngine'; // canon wave 6: the one Harris engine
 import type { VLQuality } from './drills/voiceLead';
+import { MAJOR_KEY_NAMES, MINOR_KEY_NAMES, MAJOR_KEY_NAMES_HE } from './keyNames';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 
 /** Major keys as musicians name them (flats in flat keys; G♭ for the tritone key). */
-export const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+export const KEY_NAMES = MAJOR_KEY_NAMES;
 /** Minor keys (C♯m, F♯m, G♯m, B♭m). */
-export const MINOR_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
-export const KEY_NAMES_HE = ['דו', 'רה♭', 'רה', 'מי♭', 'מי', 'פה', 'סול♭', 'סול', 'לה♭', 'לה', 'סי♭', 'סי'];
+export const MINOR_NAMES = MINOR_KEY_NAMES;
+export const KEY_NAMES_HE = MAJOR_KEY_NAMES_HE;
 const LETTERS = 'CDEFGAB';
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
 const LETTER_HE: Record<string, string> = { C: 'דו', D: 'רה', E: 'מי', F: 'פה', G: 'סול', A: 'לה', B: 'סי' };

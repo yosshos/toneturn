@@ -3,6 +3,7 @@
 // one card per error group, the stack folded.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../cloud/cloud';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'en' | 'he';
 export interface ErrRow {
@@ -73,7 +74,7 @@ const ago = (iso: string, he: boolean) => {
   if (m < 60) return he ? `לפני ${m} ד׳` : `${m} min ago`;
   const h = Math.round(m / 60);
   if (h < 48) return he ? `לפני ${h} שע׳` : `${h} h ago`;
-  return he ? `לפני ${Math.round(h / 24)} ימים` : `${Math.round(h / 24)} days ago`;
+  return he ? `לפני ${countNoun(Math.round(h / 24), 'ימים', 'he')}` : `${countNoun(Math.round(h / 24), 'days', 'en')} ago`;
 };
 
 export function ErrorsAdmin({ lang }: { lang: Lang }) {

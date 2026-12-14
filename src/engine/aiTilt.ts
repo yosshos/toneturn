@@ -23,6 +23,7 @@ import type { ModeStats } from './rotation';
 import { focusOf, tasterRotation, declined, WEAK_STYLES, daysBetween, type FocusSettings, type WeakArea } from './styleFocus';
 import type { CourseId } from './courses';
 import type { StyleId } from './styles';
+import { countNoun } from './plural';
 
 type L = { en: string; he: string };
 
@@ -102,10 +103,10 @@ export function proposeTilt(inp: TiltInput): Tilt | null {
   const t0 = tempoAt(snaps, from, tech), t1 = tempoAt(snaps, inp.today, tech);
   const reasonsImp: L[] = [];
   const reasonsTech: L[] = [];
-  if (techMoved >= 3 && impMoved <= 0) reasonsImp.push({ en: `In 14 days the drills closed ${techMoved} items and improvisation none.`, he: `ב־14 יום התרגילים סגרו ${techMoved} פריטים והאלתור אף אחד.` });
+  if (techMoved >= 3 && impMoved <= 0) reasonsImp.push({ en: `In 14 days the drills closed ${countNoun(techMoved, 'items', 'en')} and improvisation none.`, he: `ב־14 יום התרגילים סגרו ${countNoun(techMoved, 'פריטים', 'he')} והאלתור אף אחד.` });
   if (cov !== null && cov < 0.5) reasonsImp.push({ en: `Colour coverage in the scale rotation is ${Math.round(cov * 100)}%.`, he: `כיסוי הצבע בסבב הסולמות עומד על ${Math.round(cov * 100)}%.` });
-  if (days >= 5 && techMoved <= 0 && impMoved >= 3) reasonsTech.push({ en: `In 14 days improvisation closed ${impMoved} items and the drills none.`, he: `ב־14 יום האלתור סגר ${impMoved} פריטים והתרגילים אף אחד.` });
-  if (t0 !== null && t1 !== null && t0 - t1 >= 0.05) reasonsTech.push({ en: `The drills tempo index fell ${Math.round((t0 - t1) * 100)} points.`, he: `מדד הטמפו בתרגילים ירד ${Math.round((t0 - t1) * 100)} נקודות.` });
+  if (days >= 5 && techMoved <= 0 && impMoved >= 3) reasonsTech.push({ en: `In 14 days improvisation closed ${countNoun(impMoved, 'items', 'en')} and the drills none.`, he: `ב־14 יום האלתור סגר ${countNoun(impMoved, 'פריטים', 'he')} והתרגילים אף אחד.` });
+  if (t0 !== null && t1 !== null && t0 - t1 >= 0.05) reasonsTech.push({ en: `The drills tempo index fell ${countNoun(Math.round((t0 - t1) * 100), 'points', 'en')}.`, he: `מדד הטמפו בתרגילים ירד ${countNoun(Math.round((t0 - t1) * 100), 'נקודות', 'he')}.` });
   const prev = inp.prev && inp.prev.answer === 'yes' && inp.prev.week !== week ? inp.prev.improv : 0;
   let dir = 0;
   if (reasonsImp.length && !reasonsTech.length) dir = 1;

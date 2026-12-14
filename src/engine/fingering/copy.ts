@@ -2,14 +2,16 @@
 // Terms: the C pause is "pause" / "השהיה"; the R2 cap is "hold" / "עצירת טמפו"; "מנח יד" for hand position (never bare
 // "מנח" / "מנחים"); the chip is "מנחי יד"; bursts are "פרצים". Pure.
 
+import { MAJOR_KEY_NAMES, MAJOR_KEY_NAMES_HE } from '../keyNames';
+
 export interface T2 {
   en: string;
   he: string;
 }
 type Hand = 'R' | 'L';
 
-const KEY_EN = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const KEY_HE = ['דו', 'רה♭', 'רה', 'מי♭', 'מי', 'פה', 'פה♯', 'סול', 'לה♭', 'לה', 'סי♭', 'סי'];
+const KEY_EN = MAJOR_KEY_NAMES;
+const KEY_HE = MAJOR_KEY_NAMES_HE;
 /** "D major" / "רה מז׳ור" (a minor key: "D minor" / "רה מינור"). */
 export const keyLabel = (pc: number, minor = false): T2 => {
   const k = ((pc % 12) + 12) % 12;

@@ -16,6 +16,7 @@ import { barryLine, DIM7, moveDim, pivot, ruleFor } from '../barry';
 import { ARP_SYM, pivotArp, pivotEnclosureLine, scalePivotLine, type ArpQuality, type LineNote } from '../pivotArp'; // BH-G: the pivot
 // THEORY_PLAY (TP-1…TP-5): the music of the g-theory family.
 import { GIANT_STEPS, LINE_CLICHE, ROOTLESS, SO_WHAT, pairById, pairLineUp, pairName, pairTriads, pentById, pentGroups, pentName, pentNotes, triadOf, ustById, type PairId, type UstId } from '../theoryPlay';
+import { countNoun } from '../plural';
 
 type P = { s: number; f: number };
 const strum = (ps: P[]): GN[] => ps.map((x) => ({ ...x, tech: 'strum-down' as const, stroke: 'D' as const }));
@@ -170,7 +171,7 @@ function compChart(s: DrillSpec, tu: Tuning): Drill {
   const vEn = voicing === 'drop2' ? 'drop-2, voice-led' : 'shells';
   const vHe = voicing === 'drop2' ? 'דרופ 2, הובלת קולות' : 'שלדים';
   const nm = nameInKey({ en: std.name, he: STD_NAME_HE[id] ?? std.name }, ch.tonic);
-  const d = finish(s, tu, evs, { title: t(`${nm.en}: the whole chart (${bars} bars), ${vEn}, ${rh.en}`, `${nm.he}: כל דף האקורדים (${bars} תיבות), ${vHe}, ${rh.he}`), bpm: guitarStdTempo(id)[0], evenness: false, keySig: 'C' });
+  const d = finish(s, tu, evs, { title: t(`${nm.en}: the whole chart (${countNoun(bars, 'bars', 'en')}), ${vEn}, ${rh.en}`, `${nm.he}: כל דף האקורדים (${countNoun(bars, 'תיבות', 'he')}), ${vHe}, ${rh.he}`), bpm: guitarStdTempo(id)[0], evenness: false, keySig: 'C' });
   const band = rhythm === 'bossa' || std.style === 'bossa' ? 'bossa' : rhythm === 'shuffle' ? 'shuffle' : 'swing';
   return { ...d, tonic: ch.tonic, chart: ch.syms, drums: { groove: band }, band: { style: band, bass: true } };
 }

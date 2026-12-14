@@ -5,6 +5,8 @@
 // Links are search deep-links ("title artist"): robust when a catalogue changes, and they open the Spotify / YouTube app
 // on phones. Keys are concert keys of that recording; `sure` says how well the key is sourced.
 
+import { MAJOR_KEY_NAMES } from '../engine/keyNames';
+
 export type KeySure = 'verified' | 'likely' | 'uncertain';
 
 export interface RecKey {
@@ -130,7 +132,7 @@ export const NO_REFERENCE: Record<string, string> = {
 
 export const referenceOf = (id: string | undefined | null): StandardRef | null => (id ? REFERENCES[id] ?? null : null);
 
-const KEY_EN = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const KEY_EN = MAJOR_KEY_NAMES;
 const pcMod = (n: number) => ((n % 12) + 12) % 12;
 /** A key's short name: "G minor" / "G מינור", "D dorian" / "D דורי", "E♭ major" / "E♭ מז׳ור". */
 export function keyLabel(k: RecKey, lang: 'en' | 'he'): string {

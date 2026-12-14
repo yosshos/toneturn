@@ -69,10 +69,12 @@ export function oneCount(text: string, lang: 'he' | 'en'): string {
   return text.replace(EN_RE, (_m, noun: string) => `1 ${EN_BY_PLURAL.get(noun)![4]}`);
 }
 
-/** "3 תרגילים" / "תרגיל אחד" / "2 exercises" / "1 exercise": a count and a noun of the table (its Hebrew or English plural). */
-export function countNoun(n: number, plural: string, lang: 'he' | 'en'): string {
+/** "3 תרגילים" / "תרגיל אחד" / "2 exercises" / "1 exercise": a count and a noun of the table (its Hebrew or English plural).
+ *  A Hebrew prefix letter ("ב", "ל", "מ", "ה", "כ", "ו") joins the noun for one and takes the maqaf for the rest: "בתיבה אחת" / "ב־3 תיבות". */
+export function countNoun(n: number, plural: string, lang: 'he' | 'en', prefix = ''): string {
   const row = lang === 'he' ? HE_BY_PLURAL.get(plural) : EN_BY_PLURAL.get(plural);
-  if (!row) return `${n} ${plural}`;
-  if (n !== 1) return `${n} ${plural}`;
-  return lang === 'he' ? `${row[1]} ${HE_ONE(row[2])}` : `1 ${row[4]}`;
+  const p = lang === 'he' && prefix ? prefix : '';
+  if (!row) return `${p ? `${p}־` : ''}${n} ${plural}`;
+  if (n !== 1) return `${p ? `${p}־` : ''}${n} ${plural}`;
+  return lang === 'he' ? `${p}${row[1]} ${HE_ONE(row[2])}` : `1 ${row[4]}`;
 }

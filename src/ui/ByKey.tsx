@@ -33,6 +33,7 @@ import { useCourseView } from './courseProgress';
 import type { CourseId } from '../engine/courses';
 import { LevelName } from './LevelName';
 import { Icon } from './icons';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 // a counted noun with a count of one reads in the singular ("תת־תחום אחד"): oneCount, engine/plural.ts
@@ -342,11 +343,11 @@ export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = fal
     ? done >= chips.total
       ? T(lang, 'Round complete: every sub-area had its visit in this key', 'הסבב הושלם: כל תת־תחום קיבל ביקור בסולם הזה')
       : now.size
-        ? T(lang, `${now.size} filled this session · ${done} of ${chips.total} sub-areas done`, `${now.size === 1 ? 'תת־תחום אחד נוסף' : `${now.size} נוספו`} בסשן הזה · ${done} מתוך ${chips.total} תתי־תחומים`)
-        : T(lang, `${done} of ${chips.total} sub-areas done`, `${done} מתוך ${chips.total} תתי־תחומים`)
+        ? T(lang, `${now.size} filled this session · ${done} of ${countNoun(chips.total, 'sub-areas', 'en')} done`, `${now.size === 1 ? 'תת־תחום אחד נוסף' : `${now.size} נוספו`} בסשן הזה · ${done} מתוך ${countNoun(chips.total, 'תתי־תחומים', 'he')}`)
+        : T(lang, `${done} of ${countNoun(chips.total, 'sub-areas', 'en')} done`, `${done} מתוך ${countNoun(chips.total, 'תתי־תחומים', 'he')}`)
     : done
-      ? T(lang, `Session ${chips.session} of about ${about} · ${done} of ${chips.total} sub-areas done, ${chips.today} today`, `סשן ${chips.session} מתוך כ־${about} · ${done} מתוך ${chips.total} תתי־תחומים, ${chips.today} היום`)
-      : T(lang, `Session ${chips.session} of about ${about} · ${chips.total} sub-areas, ${chips.today} today`, `סשן ${chips.session} מתוך כ־${about} · ${chips.total} תתי־תחומים, ${chips.today} היום`);
+      ? T(lang, `Session ${chips.session} of about ${about} · ${done} of ${countNoun(chips.total, 'sub-areas', 'en')} done, ${chips.today} today`, `סשן ${chips.session} מתוך כ־${about} · ${done} מתוך ${countNoun(chips.total, 'תתי־תחומים', 'he')}, ${chips.today} היום`)
+      : T(lang, `Session ${chips.session} of about ${about} · ${countNoun(chips.total, 'sub-areas', 'en')}, ${chips.today} today`, `סשן ${chips.session} מתוך כ־${about} · ${countNoun(chips.total, 'תתי־תחומים', 'he')}, ${chips.today} היום`);
   // the folded line's count: what this visit does (today / this session), else how far the round is; never a zero
   const short = exit
     ? done >= chips.total

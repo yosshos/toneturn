@@ -39,11 +39,10 @@ import { modelLine } from './soloDrills';
 import { generateGuitarEar } from './guitarEar';
 import { generateBassEar } from './bassEar';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { keyShortName } from '../keyNames';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
-const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const MINOR_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
 const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 /** Round the cycle of 4ths (absolute tonics). */
@@ -174,7 +173,7 @@ export function gigItem(kind: string, key: number, op: number): GigItem {
 const isComp = (w: What): boolean => w === 'comp' || w === 'tenths' || w === 'rh' || w === 'both';
 const scalePcs = (c: VChord): number[] => [...new Set([...VQ_DEF[c.q].sc, ...VQ_DEF[c.q].ct, ...GIG_IV[c.q]].map((x) => mod12(c.r + x)))];
 const evOf = (c: VChord): ChartChordEv => ({ root: c.r, iv: GIG_IV[c.q], bass: c.r, sym: '', beats: c.beats, bar: 0, at: 0 });
-const keyLabel = (key: number, minor?: boolean): string => (minor ? `${MINOR_NAMES[mod12(key)]}m` : NAMES[mod12(key)]);
+const keyLabel = (key: number, minor?: boolean): string => keyShortName(key, minor);
 const withKey = (n: T2, key: number, minor?: boolean): T2 => t(`${n.en} · ${keyLabel(key, minor)}`, `${n.he} · ${keyLabel(key, minor)}`);
 
 /** A walking line (root on each chord, chord tones between, a half step into the next root), as ctxDrills.walkLine. */

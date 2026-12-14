@@ -9,6 +9,7 @@ import type { Drill, TakeMetrics } from '../drills/types';
 import { pianoTouch, soloInHand } from '../drills/touch';
 import { CTL_TEXT, ctlKindOf } from '../../i18n/measureText';
 import { GT } from '../../i18n/guitarText';
+import { MAJOR_KEY_NAMES, MAJOR_KEY_NAMES_HE } from '../keyNames';
 
 export interface Stat {
   /** Effective sample size (decays slowly). */
@@ -202,8 +203,8 @@ export interface Finding {
   prescribe: { family?: string; kind?: string; key?: number; scale?: string; topic?: string; note: { en: string; he: string } };
 }
 
-const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const KEY_HE = ['דו', 'רה♭', 'רה', 'מי♭', 'מי', 'פה', 'פה♯', 'סול', 'לה♭', 'לה', 'סי♭', 'סי'];
+const KEY_NAMES = MAJOR_KEY_NAMES;
+const KEY_HE = MAJOR_KEY_NAMES_HE;
 const SUB = { beat: { en: 'notes on the beat', he: 'צלילים על הפעמה' }, '8': { en: 'off-beat eighths', he: 'שמיניות בין הפעמות' }, '16': { en: 'sixteenths', he: 'שש־עשריות' }, trip: { en: 'triplets', he: 'טריולות' } } as const;
 const z = (diff: number, varr: number, n: number) => (n > 1 && varr > 0 ? Math.abs(diff) / Math.sqrt(varr / n) : 0);
 /** The takes a context's statistics really hold (review round 5): its take count, never more than the note average

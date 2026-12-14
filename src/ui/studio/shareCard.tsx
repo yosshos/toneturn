@@ -6,6 +6,7 @@ import { tempoMark } from '../../engine/drills/isoLatin';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Logo } from '../brand/Logo';
 import { ToniPaper } from '../ToniPaper';
+import { countNoun } from '../../engine/plural';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 /** Keeps a line inside the card (the text sits beside Toni). */
@@ -78,7 +79,7 @@ export function studioShareCardSvg(o: { title: string; by: string; bpm: number; 
   const brand = he ? 'החוש ה־7' : 'The 7th Sense';
   const kind = o.words?.kind ?? (he ? 'אתגר ליקים' : 'Lick challenge');
   const who = o.words?.who ?? (he ? `${o.by} מאתגר/ת אותך` : `${o.by} challenges you`);
-  const tempo = o.words?.tempo ?? (he ? `${tempoMark(o.bpm, 'he')} · ${o.keys} סולמות` : `♩${o.bpm} · ${o.keys} keys`);
+  const tempo = o.words?.tempo ?? (he ? `${tempoMark(o.bpm, 'he')} · ${countNoun(o.keys, 'סולמות', 'he')}` : `♩${o.bpm} · ${countNoun(o.keys, 'keys', 'en')}`);
   const foot = o.words?.foot ?? (he ? `שלב ${o.level}` : `Stage ${o.level}`);
   const cta = o.words?.cta ?? (he ? 'לנסות את המשפט' : 'Try the phrase');
   const ctaW = 190;

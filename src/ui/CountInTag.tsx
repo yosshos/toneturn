@@ -6,6 +6,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { countInPref, onCountInPref, setCountInPref, type CountInPref } from '../engine/drills/timeline';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 /** The screen's language where a shared bit has no `lang` of its own (App sets <html lang>). */
@@ -40,8 +41,8 @@ export const countInBarAt = (i: number, meter: number, bars: number): number => 
 /** The tag's words (also for tests and screen readers). */
 export function countInWords(bars: number, lang: Lang, at?: number): string {
   const step = at && bars > 1 ? ` · ${at}/${bars}` : '';
-  if (lang === 'he') return `ספירה: ${bars === 1 ? 'תיבה אחת' : `${bars} תיבות`}${step}`;
-  return `Count-in ${bars === 1 ? '1 bar' : `${bars} bars`}${step}`;
+  if (lang === 'he') return `ספירה: ${bars === 1 ? 'תיבה אחת' : `${countNoun(bars, 'תיבות', 'he')}`}${step}`;
+  return `Count-in ${bars === 1 ? '1 bar' : `${countNoun(bars, 'bars', 'en')}`}${step}`;
 }
 
 /** "Count-in 2 bars" (before the take) or "Count-in 2 bars · 1/2" (while it runs, `at` = the bar now). */
@@ -56,7 +57,7 @@ export function CountInTag({ bars, lang, at }: { bars: number; lang: Lang; at?: 
         </>
       ) : (
         <>
-          Count-in {bars === 1 ? '1 bar' : `${bars} bars`}
+          Count-in {bars === 1 ? '1 bar' : `${countNoun(bars, 'bars', 'en')}`}
           {step ? ` · ${at}/${bars}` : null}
         </>
       )}

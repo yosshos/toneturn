@@ -16,6 +16,7 @@ import { DRUM_TIERS } from './drills/drumAnalyze';
 import { levelDrills, levelStars, LEVEL_DONE_STARS } from './drills/plan';
 import { DYN_NAMES, seedTier, tierSeed, type DynName } from './gameTiers';
 import { rnd } from './drills/drums';
+import { countNoun } from './plural';
 
 type Bi = { en: string; he: string };
 const t = (en: string, he: string): Bi => ({ en, he });
@@ -123,7 +124,7 @@ export function scoreGrooveRound(g: GrooveRound, m: TakeMetrics): GrooveScore {
   const worst = sds.length ? Math.max(...sds) : 30;
   const points = base ? Math.min(ROUND_MAX, base + Math.max(0, Math.round(30 - worst))) : 0;
   const ok = m.verdict !== 'not';
-  return { points, ok, limbs, line: ok ? t(`♩${g.bpm} · ${points} points.`, `♩${g.bpm} · ${points} נקודות.`) : m.why };
+  return { points, ok, limbs, line: ok ? t(`♩${g.bpm} · ${countNoun(points, 'points', 'en')}.`, `♩${g.bpm} · ${countNoun(points, 'נקודות', 'he')}.`) : m.why };
 }
 
 /** The tempo reached: the fastest round passed (null: none). */

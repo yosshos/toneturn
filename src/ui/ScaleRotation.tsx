@@ -23,14 +23,15 @@ import { practiceKey } from '../engine/improvEvidence';
 import { courseOf } from '../engine/courses';
 import '../newgames.css';
 import '../rotation.css';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'en' | 'he';
 /** The charts the rotation runs on (the improvisation levels in one key, moved to the key of the day). */
 export const ROTATION_LEVELS = [4, 5, 6];
 
 const TX = {
-  en: { key: 'Key', tier: 'Tier', chart: 'Chart', next: 'Next', newScale: 'new scale', start: 'Start', stop: 'Stop', tempo: 'Tempo', keys: 'Keyboard', neck: 'Neck', inSet: 'in the scale', colour: 'colour coverage', strong: 'chord tones on 1 and 3', avoid: 'avoid notes held', chorus: 'Chorus', standards: 'Standards', levels: 'Progressions', none: 'Play a few notes over the chords to see the coverage.', plain: 'This time the plain scales: no colour notes to cover. The next take rotates in new ones.', colourWhy: 'A colour note is what the scale adds over the chord’s plain scale.', sameNotes: 'same notes as', otherBass: 'over a different bass', inBars: (n: number) => (n === 1 ? 'in 1 bar' : `in ${n} bars`), resolution: 'resolved by step into the new chord' },
-  he: { key: 'סולם', tier: 'שלב', chart: 'מהלך', next: 'הבא', newScale: 'סולם חדש', start: 'להתחיל', stop: 'עצירה', tempo: 'טמפו', keys: 'מקלדת', neck: 'צוואר', inSet: 'בתוך הסולם', colour: 'כיסוי צבע', strong: 'צלילי אקורד ב־1 וב־3', avoid: 'צלילי הימנעות שהוחזקו', chorus: 'כורוס', standards: 'סטנדרטים', levels: 'מהלכים', none: 'נגנו כמה צלילים מעל האקורדים כדי לראות את הכיסוי.', plain: 'הפעם הסולמות הרגילים: אין צלילי צבע לכסות. בטייק הבא ייכנסו סולמות חדשים.', colourWhy: 'צליל צבע הוא מה שהסולם מוסיף על הסולם הרגיל של האקורד.', sameNotes: 'אותם צלילים כמו', otherBass: 'מעל בס אחר', inBars: (n: number) => (n === 1 ? 'בעוד תיבה' : `בעוד ${n} תיבות`), resolution: 'נפתרו בצעד אל האקורד החדש' },
+  en: { key: 'Key', tier: 'Tier', chart: 'Chart', next: 'Next', newScale: 'new scale', start: 'Start', stop: 'Stop', tempo: 'Tempo', keys: 'Keyboard', neck: 'Neck', inSet: 'in the scale', colour: 'colour coverage', strong: 'chord tones on 1 and 3', avoid: 'avoid notes held', chorus: 'Chorus', standards: 'Standards', levels: 'Progressions', none: 'Play a few notes over the chords to see the coverage.', plain: 'This time the plain scales: no colour notes to cover. The next take rotates in new ones.', colourWhy: 'A colour note is what the scale adds over the chord’s plain scale.', sameNotes: 'same notes as', otherBass: 'over a different bass', inBars: (n: number) => (n === 1 ? 'in 1 bar' : `in ${countNoun(n, 'bars', 'en')}`), resolution: 'resolved by step into the new chord' },
+  he: { key: 'סולם', tier: 'שלב', chart: 'מהלך', next: 'הבא', newScale: 'סולם חדש', start: 'להתחיל', stop: 'עצירה', tempo: 'טמפו', keys: 'מקלדת', neck: 'צוואר', inSet: 'בתוך הסולם', colour: 'כיסוי צבע', strong: 'צלילי אקורד ב־1 וב־3', avoid: 'צלילי הימנעות שהוחזקו', chorus: 'כורוס', standards: 'סטנדרטים', levels: 'מהלכים', none: 'נגנו כמה צלילים מעל האקורדים כדי לראות את הכיסוי.', plain: 'הפעם הסולמות הרגילים: אין צלילי צבע לכסות. בטייק הבא ייכנסו סולמות חדשים.', colourWhy: 'צליל צבע הוא מה שהסולם מוסיף על הסולם הרגיל של האקורד.', sameNotes: 'אותם צלילים כמו', otherBass: 'מעל בס אחר', inBars: (n: number) => (n === 1 ? 'בעוד תיבה' : `בעוד ${countNoun(n, 'תיבות', 'he')}`), resolution: 'נפתרו בצעד אל האקורד החדש' },
 };
 
 /** A scale label: the family colour + its short tag, then the scale's root and name (note names isolated LTR). */

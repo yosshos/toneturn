@@ -2,6 +2,7 @@
 // Pure and deterministic. Fingerings: research §1.1 (help only, never graded; omitted where unsure).
 
 import { dedupeNotes, guideShells, leadNotes, nineForDoubled } from './voicePlan';
+import { MAJOR_KEY_NAMES, MINOR_KEY_NAMES } from '../keyNames';
 import { generateGuitar } from './guitar';
 import { generateDrums } from './drums';
 import { chartKind, type ChartMode, type ChartVoicing, type CompRhythm } from './chartDrills';
@@ -105,8 +106,8 @@ export function scaleTypeOf(spec: DrillSpec): ScaleType {
   return spec.minor ? 'harmonic' : 'major';
 }
 
-const MAJOR_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
-const MINOR_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+const MAJOR_NAMES = MAJOR_KEY_NAMES;
+const MINOR_NAMES = MINOR_KEY_NAMES;
 const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 /** Display name of a tonic (♭ for majors, ♯ where usual for minors). */

@@ -1,6 +1,8 @@
 // "1 תרגילים" / "1 exercises": a count of one reads in the singular wherever the app renders a counted noun. The shared
 // helper is engine/plural.ts; the level words (lw) and the key round's lines go through it.
 import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import { countNoun, oneCount } from '../src/engine/plural';
@@ -70,5 +72,49 @@ describe('the key round: one sub-area is "תת־תחום אחד"', () => {
   it('English entry and exit', () => {
     for (const exit of [false, true]) expect(html('en', exit)).not.toMatch(/1 sub-areas/);
     expect(html('en', false)).toContain('1 sub-area');
+  });
+});
+
+describe('countNoun with a Hebrew prefix letter', () => {
+  it('one joins the noun, the rest take the maqaf', () => {
+    expect(countNoun(1, 'תיבות', 'he', 'ב')).toBe('בתיבה אחת');
+    expect(countNoun(3, 'תיבות', 'he', 'ב')).toBe('ב־3 תיבות');
+    expect(countNoun(1, 'דקות', 'he', 'כ')).toBe('כדקה אחת');
+    expect(countNoun(1, 'bars', 'en', 'ב')).toBe('1 bar');
+  });
+});
+
+// Source sweep: a counted noun in a template literal ("${n} תרגילים", "${n} exercises") goes through countNoun / oneCount,
+// so a count of one never reads "1 תרגילים". The lines below still hold a hand-written template because the noun is followed
+// by a word that agrees with it ("תרגילים חדשים", "שלבים עברו") and the singular is written by hand next to it, or the
+// word is not a count at all; each file's number is a ceiling. A new hand-written template fails this test: use countNoun.
+const HAND_WRITTEN_DEBT: Record<string, number> = {
+  'src/engine/drumGames.ts': 2, 'src/engine/workout2.ts': 1, 'src/engine/drills/analyze.ts': 1, 'src/engine/drills/headDrills.ts': 1,
+  'src/engine/drills/keyCoach.ts': 2, 'src/engine/drills/progAnalyze.ts': 1, 'src/ui/Classes.tsx': 1, 'src/ui/Drills.tsx': 1,
+  'src/ui/LickTrainer.tsx': 1, 'src/ui/PracticeKeys.tsx': 1, 'src/ui/SkillMap.tsx': 3, 'src/ui/WeekPlans.tsx': 1,
+};
+const HE_NOUNS = 'תרגילים|סולמות|שלבים|יחידות|יצירות|תתי־תחומים|תחומים|סשנים|צעדים|פריטים|תיבות|רמות|ימים|דקות|שעות|שבועות|משפטים|ליקים|נושאים|מושגים|סיבובים|סטנדרטים|חברים|משימות|חידות|משחקים|קורסים|נקודות';
+const EN_NOUNS = 'exercises|keys|stages|units|pieces|sub-areas|areas|sessions|steps|items|bars|levels|days|minutes|hours|weeks|phrases|licks|topics|concepts|rounds|standards|friends|assignments|puzzles|games|courses|points';
+const HAND_TEMPLATE = new RegExp(`\\$\\{[^{}\`]+\\} (?:${HE_NOUNS})(?![\\u0590-\\u05FF])|\\$\\{[^{}\`]+\\} (?:${EN_NOUNS})(?![\\w\\-])`, 'g');
+const walkSrc = (dir: string): string[] =>
+  readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? walkSrc(p) : /\.(ts|tsx)$/.test(f) ? [p] : [];
+  });
+describe('source sweep: no new hand-written count template', () => {
+  it('every "${n} <counted noun>" goes through countNoun / oneCount', () => {
+    const found: Record<string, number> = {};
+    for (const f of walkSrc('src')) {
+      const rel = f.replace(/\\/g, '/');
+      if (rel === 'src/engine/plural.ts') continue;
+      let n = 0;
+      for (const line of readFileSync(f, 'utf8').split('\n')) {
+        if (line.includes('countNoun(') || line.includes('oneCount(')) continue;
+        n += (line.match(HAND_TEMPLATE) ?? []).length;
+      }
+      if (n) found[rel] = n;
+    }
+    const over = Object.entries(found).filter(([f, n]) => n > (HAND_WRITTEN_DEBT[f] ?? 0));
+    expect(over, 'a hand-written count template: use countNoun(n, noun, lang) from engine/plural.ts').toEqual([]);
   });
 });

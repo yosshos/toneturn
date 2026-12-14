@@ -15,6 +15,7 @@ import { placeKey } from './lesson';
 import type { PitchClass } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
+import { MAJOR_KEY_NAMES } from './keyNames';
 
 type Bi = { en: string; he: string };
 const mod = (x: number, n: number) => ((x % n) + n) % n;
@@ -25,8 +26,8 @@ const KEY_PC: PitchClass[] = [
   { letter: 'C', acc: 0 }, { letter: 'D', acc: -1 }, { letter: 'D', acc: 0 }, { letter: 'E', acc: -1 }, { letter: 'E', acc: 0 }, { letter: 'F', acc: 0 },
   { letter: 'F', acc: 1 }, { letter: 'G', acc: 0 }, { letter: 'A', acc: -1 }, { letter: 'A', acc: 0 }, { letter: 'B', acc: -1 }, { letter: 'B', acc: 0 },
 ];
-const NAME_EN = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const NAME_HE = ['דו', 'רה במול', 'רה', 'מי במול', 'מי', 'פה', 'פה דיאז', 'סול', 'לה במול', 'לה', 'סי במול', 'סי'];
+const NAME_EN = MAJOR_KEY_NAMES;
+const NAME_HE = ['דו', 'רה במול', 'רה', 'מי במול', 'מי', 'פה', 'סול במול', 'סול', 'לה במול', 'לה', 'סי במול', 'סי'];
 /** A minor key's tonic (C♯ and F♯ minor, not D♭ / G♭) → its relative major's signature. */
 const keyName = (pc: number, minor: boolean): Bi => {
   const sharpMinor: Record<number, [string, string]> = { 1: ['C♯', 'דו דיאז'], 6: ['F♯', 'פה דיאז'], 8: ['G♯', 'סול דיאז'], 3: ['E♭', 'מי במול'] };

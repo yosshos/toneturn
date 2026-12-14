@@ -12,6 +12,7 @@
 import type { DynName } from './courseSocial';
 import { rng } from './newGamesKit';
 import { countInBeats } from './drills/timeline';
+import { MAJOR_KEY_NAMES } from './keyNames';
 
 export type BGame = 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback';
 export const B_GAMES: BGame[] = ['staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback'];
@@ -191,7 +192,7 @@ export function lapKey(seed: number, lap: number, pool: readonly number[]): numb
 /** Spelled names of the major keys (for key signatures and chord symbols). */
 export const KEY_NAME = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 /** Display names (♭ / ♯). */
-export const KEY_SHOW = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+export const KEY_SHOW = MAJOR_KEY_NAMES;
 
 // ---------------------------------------------------------------- the run
 

@@ -9,6 +9,7 @@ import { areasOf, legacyAreaId } from './areaMap';
 import { reviewMinutes, warmMinutes } from './workout2';
 import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } from './drills/select';
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
+import { countNoun } from './plural';
 
 // ---------------------------------------------------------------- courses and style groups (DA §3.3)
 
@@ -240,9 +241,9 @@ export function daTiltShareLine(t: Pick<DaTilt, 'area' | 'share'>): { en: string
 /** The plan card's reason line for an accepted tilt: the change today, then the measured fact behind it. */
 export function daTiltLine(t: DaTilt): { en: string; he: string } {
   const n = TILT_NAME[t.area];
-  const en = `The coach's suggestion this week: ${n} +${t.points} points${t.minutes > 0 ? ` (+${t.minutes} min today)` : ''}.${t.reason ? ` ${t.reason.en}` : ''}`;
+  const en = `The coach's suggestion this week: ${n} +${countNoun(t.points, 'points', 'en')}${t.minutes > 0 ? ` (+${t.minutes} min today)` : ''}.${t.reason ? ` ${t.reason.en}` : ''}`;
   // Hebrew: no plus signs or brackets around the numbers (they flip in a right-to-left line)
-  const he = `הצעת המאמן לשבוע: \u2068${n}\u2069 מקבל עוד ${t.points} נקודות${t.minutes > 0 ? (t.minutes === 1 ? ', דקה נוספת היום' : `, עוד ${t.minutes} דק׳ היום`) : ''}.${t.reason ? ` ${t.reason.he}` : ''}`;
+  const he = `הצעת המאמן לשבוע: \u2068${n}\u2069 מקבל עוד ${countNoun(t.points, 'נקודות', 'he')}${t.minutes > 0 ? (t.minutes === 1 ? ', דקה נוספת היום' : `, עוד ${t.minutes} דק׳ היום`) : ''}.${t.reason ? ` ${t.reason.he}` : ''}`;
   return { en, he };
 }
 

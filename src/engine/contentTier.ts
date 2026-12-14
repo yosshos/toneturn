@@ -35,6 +35,7 @@ import { VOICE_FAMILIES } from './voiceFamilies';
 import { voiceBasisTier, voiceTierOf, VOICE_TIER } from './voiceTier';
 import { EAR_TIER } from '../content/earTier';
 import { STAGES, stageStepId } from './improv/stageLadder';
+import { countNoun } from './plural';
 
 export type TierSource = 'spec:override' | 'spec:rung' | 'spec:table' | 'spec:voice' | 'spec:ear' | 'derived';
 export interface ContentTier {
@@ -477,7 +478,7 @@ const familyAggregate = (xs: (ContentTier | null)[], what: string): ContentTier 
   if (!ok.length) return null;
   const lo = ok.reduce((a, b) => (b.tier < a.tier ? b : a));
   const hi = Math.max(...ok.map((x) => x.tier));
-  return { tier: lo.tier, range: [lo.tier, hi], source: ok.every((x) => x.source !== 'derived') ? lo.source : 'derived', ref: `${what}: its lowest level`, reason: `${ok.filter((x) => x.source === 'derived').length} of ${ok.length} levels derived` };
+  return { tier: lo.tier, range: [lo.tier, hi], source: ok.every((x) => x.source !== 'derived') ? lo.source : 'derived', ref: `${what}: its lowest level`, reason: `${ok.filter((x) => x.source === 'derived').length} of ${countNoun(ok.length, 'levels', 'en')} derived` };
 };
 
 /**

@@ -174,7 +174,7 @@ function TodayKeys({ today, lang, onToday, resumable }: { today: TodayInfo; lang
         <button className="coach-entry" onClick={onToday} data-key-today-run={plan.length} data-today-part="1" data-coach-resume={resumable ? '1' : undefined}>
           <Icon k="play" size={20} />
           <span>
-            <b>{resumable ? (he ? 'להמשיך מאיפה שעצרתם · ' : 'Continue where you stopped · ') : ''}{he ? `חלק מהאימון של היום · כ־${mins} דקות` : `Part of today's workout · about ${mins} min`}</b>
+            <b>{resumable ? (he ? 'להמשיך מאיפה שעצרתם · ' : 'Continue where you stopped · ') : ''}{he ? `חלק מהאימון של היום · ${countNoun(mins, 'דקות', 'he', 'כ')}` : `Part of today's workout · about ${mins} min`}</b>
             <small>{he ? `${countNoun(plan.length, 'תרגילים', 'he')}: ${parts.join(' · ')}` : `${countNoun(plan.length, 'exercises', 'en')}: ${parts.join(' · ')}`}</small>
           </span>
         </button>
@@ -333,7 +333,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
               {ladder && resumable?.(g) ? (he ? 'להמשיך מאיפה שעצרתם · ' : 'Continue where you stopped · ') : he ? 'לתרגל את ' : 'Practise '}
               <bdi dir="ltr">{nameOf(root, g)}</bdi>
             </b>
-            <small>{ladder ? `${he ? `${ladder.levels.filter((l) => !l.id.endsWith('-again')).length} תרגילים: הסולם, טרצות, משולשים וספטאקורדים לאורך כל הסולם, ומה שהכי צריך חיזוק` : `${ladder.levels.filter((l) => !l.id.endsWith('-again')).length} exercises: the scale, 3rds, triads and 7th chords along the whole scale, and what needs work most`}${focus ? (he ? `. בדגש היום: ${focus.title.he}` : `. Today's focus: ${focus.title.en}`) : ''}` : he ? 'סולם, ארפג׳יו, קדנצה, תבנית ושליטה לסירוגין, כל אחד ברמה שלכם' : 'Scale, arpeggio, cadence, pattern and control in turn, each at your level'}</small>
+            <small>{ladder ? `${he ? `${countNoun(ladder.levels.filter((l) => !l.id.endsWith('-again')).length, 'תרגילים', 'he')}: הסולם, טרצות, משולשים וספטאקורדים לאורך כל הסולם, ומה שהכי צריך חיזוק` : `${countNoun(ladder.levels.filter((l) => !l.id.endsWith('-again')).length, 'exercises', 'en')}: the scale, 3rds, triads and 7th chords along the whole scale, and what needs work most`}${focus ? (he ? `. בדגש היום: ${focus.title.he}` : `. Today's focus: ${focus.title.en}`) : ''}` : he ? 'סולם, ארפג׳יו, קדנצה, תבנית ושליטה לסירוגין, כל אחד ברמה שלכם' : 'Scale, arpeggio, cadence, pattern and control in turn, each at your level'}</small>
           </span>
         </button>
       )}
@@ -534,7 +534,7 @@ function LanguageRow({ licks, root, items, lang, today, open, onOpen, onRun, onI
     <section className="kp-row" data-kp-row="lang" data-kp-licks={licks.length}>
       <button type="button" className="kp-row-head" onClick={() => onOpen(!open)} aria-expanded={open}>
         <b>{he ? 'שפה בסולם' : 'Language in the key'}</b>
-        <small>{licks.length ? (he ? `${licks.length} ליקים · סגורים ${closed}` : `${licks.length} licks · closed ${closed}`) : he ? 'ליק שניגנתם מגיע לכאן, בכל סולם' : 'A lick you have played comes here, in every key'}</small>
+        <small>{licks.length ? (he ? `${countNoun(licks.length, 'ליקים', 'he')} · סגורים ${closed}` : `${countNoun(licks.length, 'licks', 'en')} · closed ${closed}`) : he ? 'ליק שניגנתם מגיע לכאן, בכל סולם' : 'A lick you have played comes here, in every key'}</small>
         {licks.length > 0 && <LevelBar done={closed} of={licks.length} />}
       </button>
       {fresh && onImprovise && <ImproviseNow lick={fresh} lang={lang} onGo={() => onImprovise(fresh)} />}

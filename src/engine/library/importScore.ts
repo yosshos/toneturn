@@ -8,6 +8,7 @@ import { guitarParts } from '../piece/instrument';
 import { parseMidi, parseMusicXml, type Piece } from '../piece/score';
 import { metaErrors, rightsCheck, type LibraryMeta, type RightsCheck } from './schema';
 import { checkPiece, checkVoiceFill, errorsOf, type ScoreIssue } from './validate';
+import { countNoun } from '../plural';
 
 export interface ImportReport {
   piece: Piece | null;
@@ -45,6 +46,6 @@ export function reportLines(r: ImportReport): string[] {
   for (const e of r.rights.errors) out.push(`ERROR  rights: ${e}`);
   for (const e of r.meta) out.push(`ERROR  metadata: ${e}`);
   for (const i of r.issues) out.push(`${i.severity === 'error' ? 'ERROR' : 'warn '}  bar ${i.bar}${i.hand ? ` ${i.hand}H` : ''}  ${i.code}: ${i.detail}`);
-  if (r.piece) out.push(`${r.ok ? 'OK' : 'NOT ADMITTED'}  ${r.piece.bars.length} bars, ${r.piece.notes.length} notes, pedal spans ${r.piece.pedal?.length ?? 0}, fingered notes ${r.piece.notes.filter((n) => n.finger).length}`);
+  if (r.piece) out.push(`${r.ok ? 'OK' : 'NOT ADMITTED'}  ${countNoun(r.piece.bars.length, 'bars', 'en')}, ${r.piece.notes.length} notes, pedal spans ${r.piece.pedal?.length ?? 0}, fingered notes ${r.piece.notes.filter((n) => n.finger).length}`);
   return out;
 }

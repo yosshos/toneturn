@@ -21,6 +21,7 @@ import { MASTER_STARS, pendingChecks, type PathFacts, type PathStep, type PathUn
 import { PATH_STARS_MAX, pathStepStatus, sealState, type PathStatus, type StepKind as LadderKind } from './pathLadder';
 import type { DomainId } from './rating';
 import { familyNeckStored } from './registry/owner';
+import { countNoun } from './plural';
 
 type Order = DrillSettings['keyOrder'];
 type Bi = { en: string; he: string };
@@ -227,7 +228,7 @@ export function leadsTo(view: PathView, facts: PathFacts, unitName: (u: PathUnit
   const name = unitName(r.unit);
   const steps = r.m.total - r.m.mastered;
   if (steps === 0) return { en: `Pass the checkpoint and unit ${name} is sealed`, he: `לעבור את נקודת הביקורת, ויחידה ${name} נחתמת` };
-  return steps === 1 ? { en: `One more step and unit ${name} is sealed`, he: `עוד צעד אחד, ויחידה ${name} נחתמת` } : { en: `${steps} more steps and unit ${name} is sealed`, he: `עוד ${steps} צעדים, ויחידה ${name} נחתמת` };
+  return steps === 1 ? { en: `One more step and unit ${name} is sealed`, he: `עוד צעד אחד, ויחידה ${name} נחתמת` } : { en: `${steps} more steps and unit ${name} is sealed`, he: `עוד ${countNoun(steps, 'צעדים', 'he')}, ויחידה ${name} נחתמת` };
 }
 
 /** The weekly AI digest's line (profileDigest): units close to mastery and what each is missing (measured data only). */

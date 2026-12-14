@@ -51,11 +51,11 @@ export function stepLevel(level: number | null, lang: Lang): ReactNode {
 export function keysLabel(keys: number | 'free', lang: Lang): string {
   if (keys === 'free') return lang === 'he' ? 'בלי סולם' : 'no key';
   if (keys === 1) return lang === 'he' ? 'סולם אחד' : '1 key';
-  return lang === 'he' ? `${keys} סולמות` : `${keys} keys`;
+  return lang === 'he' ? `${countNoun(keys, 'סולמות', 'he')}` : `${countNoun(keys, 'keys', 'en')}`;
 }
 
-const stepsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ? 'שלב אחד' : `${n} שלבים`) : n === 1 ? '1 step' : `${n} steps`);
-const rowsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ? 'תרגיל אחד' : `${n} תרגילים`) : n === 1 ? '1 exercise' : `${n} exercises`);
+const stepsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ? 'שלב אחד' : `${countNoun(n, 'שלבים', 'he')}`) : n === 1 ? '1 step' : `${countNoun(n, 'steps', 'en')}`);
+const rowsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ? 'תרגיל אחד' : `${countNoun(n, 'תרגילים', 'he')}`) : n === 1 ? '1 exercise' : `${countNoun(n, 'exercises', 'en')}`);
 
 /** "Above your level": more than one level above the learner's (the next level is where they are heading, SPEC §3.3:
  *  a step opens at gate level + 1). Unknown level = no claim. Beyond Level 8 has its own mark instead. */

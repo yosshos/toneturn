@@ -19,6 +19,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
 import { all12 } from './keys12';
 import { seeded } from './keysFirst';
+import { keyTonicName } from '../keyNames';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -96,7 +97,7 @@ function done(s: DrillSpec, n: Notes, title: T2, startBpm: number, goal: Partial
     ...extra,
   };
 }
-const kt = (en: string, he: string, s: DrillSpec, prog: string): T2 => t(`${en} · ${prog} · ${NAMES[mod(s.key, 12)]}`, `${he} · ⁦${prog}⁩ · ${NAMES[mod(s.key, 12)]}`);
+const kt = (en: string, he: string, s: DrillSpec, prog: string): T2 => t(`${en} · ${prog} · ${keyTonicName(s.key)}`, `${he} · ⁦${prog}⁩ · ${keyTonicName(s.key)}`);
 
 // ───────────────────────────── k-pop ─────────────────────────────
 
@@ -249,7 +250,7 @@ function genPedal2(s: DrillSpec): Drill {
         if (last) n.add(b0 + 0.5, 3.5, R(vs[b]));
         else [0, 1, 2, 1, 0, 1, 2, 1].forEach((i, k) => n.add(b0 + k / 2, 0.5, R([vs[b][i] + (k >= 4 && i === 2 ? 12 : 0)])));
       });
-      return done(s, n, t(`Legato pedal through broken chords · ${NAMES[key]}`, `פדל לגאטו דרך אקורדים שבורים · ${NAMES[key]}`), 60, { evenness: true, hands: false, pedal: { style: 'legato', changes } }, { chart: chartBars });
+      return done(s, n, t(`Legato pedal through broken chords · ${keyTonicName(key)}`, `פדל לגאטו דרך אקורדים שבורים · ${keyTonicName(key)}`), 60, { evenness: true, hands: false, pedal: { style: 'legato', changes } }, { chart: chartBars });
     }
     case 'kped-synco': {
       // The harmony changes on 1 and 3 in some bars, on the "and" of 4 (the next chord anticipated) in others: the pedal
@@ -289,7 +290,7 @@ function genPedal2(s: DrillSpec): Drill {
           .filter((x, k, a) => k === 0 || a[k - 1] !== x)
           .join(' '),
       );
-      return done(s, n, t(`Syncopated pedal: change with the harmony, not the bar line · ${NAMES[key]}`, `פדל מסונכפ: מחליפים עם ההרמוניה, לא עם קו התיבה · ${NAMES[key]}`), 60, { evenness: false, hands: false, pedal: { style: 'legato', changes } }, { chart });
+      return done(s, n, t(`Syncopated pedal: change with the harmony, not the bar line · ${keyTonicName(key)}`, `פדל מסונכפ: מחליפים עם ההרמוניה, לא עם קו התיבה · ${keyTonicName(key)}`), 60, { evenness: false, hands: false, pedal: { style: 'legato', changes } }, { chart });
     }
     case 'kped-half': {
       // A tonic (op 0, 2) or dominant (op 1) pedal point: the LH octave struck on each bar's 1; RH chords change twice a
@@ -305,7 +306,7 @@ function genPedal2(s: DrillSpec): Drill {
         n.add(i * 2, 2, R(vs[i]));
       });
       const chart = Array.from({ length: upper.length / 2 }, (_, b) => `${chordSym(key, upper[2 * b])}/${bn} ${chordSym(key, upper[2 * b + 1])}/${bn}`);
-      return done(s, n, t(`Half-pedal over a held bass · ${NAMES[key]}`, `חצי פדל מעל בס מוחזק · ${NAMES[key]}`), 56, { evenness: false, hands: false, pedal: { style: 'half', changes } }, { chart });
+      return done(s, n, t(`Half-pedal over a held bass · ${keyTonicName(key)}`, `חצי פדל מעל בס מוחזק · ${keyTonicName(key)}`), 56, { evenness: false, hands: false, pedal: { style: 'half', changes } }, { chart });
     }
   }
   throw new Error(`Unknown k-pedal kind ${s.kind}`);

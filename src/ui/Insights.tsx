@@ -32,6 +32,7 @@ import { skillTitle } from '../storage/profile';
 import { KeyMap12 } from './KeyMap12';
 import { Icon } from './icons';
 import { EmptyState } from './EmptyState';
+import { MAJOR_KEY_NAMES } from '../engine/keyNames';
 
 const TX = {
   en: {
@@ -52,7 +53,7 @@ const TX = {
   },
 };
 const KEYS_5THS = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
-const KEY_N = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const KEY_N = MAJOR_KEY_NAMES;
 
 export function InsightsScreen({ lang, progress, onBack, onTopic, onDrills, onDrillKey, onPieces, onGroove, course = 'ear', nearMastery, onPlateau, plateauLabel, coach }: { /** Phase 8: the coach's tilt and style taster suggestion (CoachTilt), on top. */ coach?: React.ReactNode; /** AUDIT-5 #5: act on a plateau / fading item. */ onPlateau?: (f: PlateauFinding) => void; plateauLabel?: (id: string) => string | null; lang: 'en' | 'he'; progress: Progress; /** SPEC-PATH-ROLE §8: path units close to mastery, for the weekly summary. */ nearMastery?: string; /** Only the active course's cards show (GUITAR_AUDIT P2). */ course?: CourseId; onBack: () => void; onTopic: (id: string, level: number) => void; onDrills: () => void; /** Key mastery: start a skill in one key. */ onDrillKey?: (family: FamilyId, key: number) => void; onPieces: () => void; onGroove?: () => void }) {
   const tx = TX[lang];

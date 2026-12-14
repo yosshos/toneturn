@@ -1,3 +1,4 @@
+import { countNoun } from '../engine/plural';
 // MEASUREMENT-AUDIT (2026-11-17): the words of the touch measures — one short line per point, a "Why?" line for a
 // miss. He + en, kept out of strings.ts like encoreText.ts. Few words, no emoji; numbers and dynamic marks stay Latin
 // (the views isolate them).
@@ -161,7 +162,7 @@ export const MT = {
   modelAccent: (bar: number, beat: number): L => ({ en: `The model leans on bar ${bar}, beat ${beat}`, he: `במקור יש הדגשה בתיבה ${bar}, פעמה ${beat}` }),
   whyModel: { en: 'Hear the model again: where it grows, where it leans.', he: 'להקשיב שוב למקור: איפה הוא גדל, על מה הוא נשען.' },
   // ---- melody over the accompaniment (pieces) ----
-  melodyAbove: (n: number, of: number): L => ({ en: `The melody sang out over the accompaniment in ${n} of ${of} bars`, he: `המנגינה בלטה מעל הליווי ב־${n} מתוך ${of} תיבות` }),
+  melodyAbove: (n: number, of: number): L => ({ en: `The melody sang out over the accompaniment in ${n} of ${countNoun(of, 'bars', 'en')}`, he: `המנגינה בלטה מעל הליווי ב־${n} מתוך ${countNoun(of, 'תיבות', 'he')}` }),
   /** FIXES 2026-12-02 item 2: where the melody sank under the accompaniment (a bar label from barsLabel). */
   melodyUnder: (where: L): L => ({ en: `${where.en}: the right-hand melody too soft under the accompaniment`, he: `${where.he}: המנגינה ביד ימין חלשה מדי מתחת לליווי` }),
   whyMelody: { en: 'The melody hand heavier, the accompaniment lighter.', he: 'יד המנגינה כבדה יותר, הליווי קל יותר.' },

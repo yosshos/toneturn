@@ -17,6 +17,7 @@ import { intlTag } from '../i18n/translate';
 import { itemTitle } from './TeacherLoop';
 import { Icon } from './icons';
 import '../teacher.css';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 /** Plans change through an update of the LATEST list (never a copy captured before an await). */
@@ -28,13 +29,13 @@ const TX = {
     pick: 'Which assignments (up to 12)', plans: 'Weekly plans', none: 'No plans yet. Assign a week, then save it as a plan.', start: 'Start day',
     full: `You have ${PLAN_MAX} plans, the most there can be. Delete one to save another.`,
     tooBig: 'This plan is too large to keep (long phrases take room). Save fewer phrase assignments in it.', tooBigAll: 'Your plans together are too large to keep. Delete a plan you no longer use, then save.',
-    optsFailed: (n: number) => (n === 1 ? 'The options (channel, minutes a day) of 1 assignment were not saved.' : `The options (channel, minutes a day) of ${n} assignments were not saved.`), optsLoadFailed: 'The assignments’ options could not be loaded; the plan will use the default options.',
-    preview: 'What goes out', sendBtn: 'Send to the class', sending: 'Sending…', sent: (n: number) => (n === 1 ? 'Sent: 1 assignment.' : `Sent: ${n} assignments.`),
+    optsFailed: (n: number) => (n === 1 ? 'The options (channel, minutes a day) of 1 assignment were not saved.' : `The options (channel, minutes a day) of ${countNoun(n, 'assignments', 'en')} were not saved.`), optsLoadFailed: 'The assignments’ options could not be loaded; the plan will use the default options.',
+    preview: 'What goes out', sendBtn: 'Send to the class', sending: 'Sending…', sent: (n: number) => (n === 1 ? 'Sent: 1 assignment.' : `Sent: ${countNoun(n, 'assignments', 'en')}.`),
     waitingHead: 'Not sent yet', waitingFrom: (plan: string, d: string) => `${plan} · from ${d}`, retry: 'Send the rest', gonePlan: 'A deleted plan', againWaiting: 'Some of its assignments have not gone out yet: to finish that send, use Send the rest above instead (sending again repeats the ones that went out).', otherSend: 'A send to this class is already running. Wait for it, then try again.', noneOutFresh: 'Nothing went out. Check the connection and try again.', full100: 'The class has the most assignments it can hold (100). Remove old ones, then send the rest.', tooLong: (what: string) => `Too long for the server: ${what}. Discard it, or shorten the phrase and assign it again.`, optsNotSaved: 'options not saved', optsSaved: 'The options are saved.', discard: 'Discard', noneOut: 'Nothing went out. Check the connection and send the rest.',
     again: 'This plan was already sent to this class for that day. Send again?', yes: 'Send again',
-    edit: 'Edit', done: 'Done', rename: 'Name', del: 'Delete plan', delAsk: 'Delete this plan? The assignments already sent stay.', delAskWaiting: (n: number) => (n === 1 ? 'Delete this plan? The assignments already sent stay; 1 assignment not sent yet will not be sent.' : `Delete this plan? The assignments already sent stay; ${n} assignments not sent yet will not be sent.`),
+    edit: 'Edit', done: 'Done', rename: 'Name', del: 'Delete plan', delAsk: 'Delete this plan? The assignments already sent stay.', delAskWaiting: (n: number) => (n === 1 ? 'Delete this plan? The assignments already sent stay; 1 assignment not sent yet will not be sent.' : `Delete this plan? The assignments already sent stay; ${countNoun(n, 'assignments', 'en')} not sent yet will not be sent.`),
     up: 'Up', down: 'Down', remove: 'Remove',
-    items: (n: number) => (n === 1 ? '1 assignment' : `${n} assignments`), after: (n: number) => (n === 0 ? 'due the same day' : n === 1 ? 'due in 1 day' : `due in ${n} days`), due: 'due',
+    items: (n: number) => (n === 1 ? '1 assignment' : `${countNoun(n, 'assignments', 'en')}`), after: (n: number) => (n === 0 ? 'due the same day' : n === 1 ? 'due in 1 day' : `due in ${countNoun(n, 'days', 'en')}`), due: 'due',
     noDemo: 'Recorded demos are not kept in a plan.',
   },
   he: {
@@ -42,13 +43,13 @@ const TX = {
     pick: 'אילו משימות (עד 12)', plans: 'תוכניות שבועיות', none: 'אין עדיין תוכניות. הטילו משימות לשבוע ושמרו אותן כתוכנית.', start: 'יום התחלה',
     full: `יש לכם ${PLAN_MAX} תוכניות, המקסימום. מחקו אחת כדי לשמור חדשה.`,
     tooBig: 'התוכנית גדולה מדי לשמירה (משפטים ארוכים תופסים מקום). שמרו בה פחות משימות של משפטים.', tooBigAll: 'כל התוכניות יחד גדולות מדי לשמירה. מחקו תוכנית שאתם כבר לא צריכים ואז שמרו.',
-    optsFailed: (n: number) => (n === 1 ? 'ההגדרות (ערוץ, דקות ביום) של משימה אחת לא נשמרו.' : `ההגדרות (ערוץ, דקות ביום) של ${n} משימות לא נשמרו.`), optsLoadFailed: 'לא הצלחנו לטעון את הגדרות המשימות; התוכנית תשתמש בהגדרות ברירת המחדל.',
-    preview: 'מה יישלח', sendBtn: 'לשלוח לכיתה', sending: 'שולח…', sent: (n: number) => (n === 1 ? 'נשלחה משימה אחת.' : `נשלחו ${n} משימות.`),
+    optsFailed: (n: number) => (n === 1 ? 'ההגדרות (ערוץ, דקות ביום) של משימה אחת לא נשמרו.' : `ההגדרות (ערוץ, דקות ביום) של ${countNoun(n, 'משימות', 'he')} לא נשמרו.`), optsLoadFailed: 'לא הצלחנו לטעון את הגדרות המשימות; התוכנית תשתמש בהגדרות ברירת המחדל.',
+    preview: 'מה יישלח', sendBtn: 'לשלוח לכיתה', sending: 'שולח…', sent: (n: number) => (n === 1 ? 'נשלחה משימה אחת.' : `נשלחו ${countNoun(n, 'משימות', 'he')}.`),
     waitingHead: 'עוד לא נשלחו', waitingFrom: (plan: string, d: string) => `${plan} · מ־${d}`, retry: 'לשלוח את השאר', gonePlan: 'תוכנית שנמחקה', againWaiting: 'חלק מהמשימות שלה עוד לא נשלחו: כדי להשלים את השליחה ההיא השתמשו למעלה ב״לשלוח את השאר״ (שליחה חוזרת תכפיל את מה שכבר נשלח).', otherSend: 'שליחה לכיתה הזאת כבר רצה. חכו שתסתיים ונסו שוב.', noneOutFresh: 'שום דבר לא נשלח. בדקו את החיבור ונסו שוב.', full100: 'בכיתה יש כבר את מספר המשימות המרבי (100). הסירו משימות ישנות ואז שלחו את השאר.', tooLong: (what: string) => `ארוך מדי לשרת: ${what}. ותרו עליו, או קצרו את המשפט והטילו אותו שוב.`, optsNotSaved: 'ההגדרות לא נשמרו', optsSaved: 'ההגדרות נשמרו.', discard: 'לוותר', noneOut: 'שום דבר לא נשלח. בדקו את החיבור ושלחו את השאר.',
     again: 'התוכנית הזאת כבר נשלחה לכיתה הזאת לאותו יום. לשלוח שוב?', yes: 'לשלוח שוב',
     edit: 'עריכה', done: 'סיום', rename: 'שם', del: 'למחוק את התוכנית', delAsk: 'למחוק את התוכנית? משימות שכבר נשלחו נשארות.', delAskWaiting: (n: number) => (n === 1 ? 'למחוק את התוכנית? משימות שכבר נשלחו נשארות; משימה אחת שעוד לא נשלחה לא תישלח.' : `למחוק את התוכנית? משימות שכבר נשלחו נשארות; ${n} משימות שעוד לא נשלחו לא יישלחו.`),
     up: 'למעלה', down: 'למטה', remove: 'להסיר',
-    items: (n: number) => (n === 1 ? 'משימה אחת' : `${n} משימות`), after: (n: number) => (n === 0 ? 'להגשה באותו יום' : n === 1 ? 'להגשה תוך יום' : `להגשה תוך ${n} ימים`), due: 'הגשה',
+    items: (n: number) => (n === 1 ? 'משימה אחת' : `${countNoun(n, 'משימות', 'he')}`), after: (n: number) => (n === 0 ? 'להגשה באותו יום' : n === 1 ? 'להגשה תוך יום' : `להגשה תוך ${countNoun(n, 'ימים', 'he')}`), due: 'הגשה',
     noDemo: 'הקלטות הדגמה לא נשמרות בתוכנית.',
   },
 };

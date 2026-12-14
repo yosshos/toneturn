@@ -54,6 +54,7 @@ import { intlTag } from '../../i18n/translate';
 import { BOUNDARY_DEFAULTS } from '../../engine/registry/owner';
 import { INSTRUMENT_NAME } from '../../engine/instrumentRanges';
 import { localDayOf } from '../../engine/localDay';
+import { countNoun } from '../../engine/plural';
 
 export interface EncoreProps {
   lang: Lang;
@@ -1613,8 +1614,8 @@ function RangeLine({ lang, l }: { lang: Lang; l: Lick }) {
           : 'all 12 keys in range'
         : ok.length
           ? he
-            ? `${12 - ok.length} סולמות מחוץ לטווח — לא נדרשים ל״שלך״`
-            : `${12 - ok.length} keys out of range — not needed for “yours”`
+            ? `${countNoun(12 - ok.length, 'סולמות', 'he')} מחוץ לטווח — לא נדרשים ל״שלך״`
+            : `${countNoun(12 - ok.length, 'keys', 'en')} out of range — not needed for “yours”`
           : he
             ? 'המשפט רחב מהטווח שלך'
             : 'the phrase is wider than your range'}

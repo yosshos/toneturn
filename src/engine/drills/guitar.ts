@@ -46,6 +46,7 @@ import { genLatinGuitar, guitarBrazilFamily, guitarGuajeoFamily } from './latinS
 import { genSoulGuitarDrill, guitarSoulFamily } from './soulStyles'; // SPEC-JAZZ-NEIGHBOURS §4
 import { realStrum } from './realChartDrills';
 import { familyPrefixIs, familyStoredAs } from '../registry/owner';
+import { MAJOR_KEY_NAMES } from '../keyNames';
 
 export type GuitarStyle = NonNullable<DrillSettings['guitarStyle']>;
 export type GuitarTechnique = NonNullable<ExpNote['technique']>;
@@ -87,6 +88,8 @@ const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 export const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
 
 export const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+/** A key's name in a title (engine/keyNames.ts: G♭ for the six-flat key); NAMES above stays for chord roots and notes. */
+const KEYN = MAJOR_KEY_NAMES;
 export const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 export const SCALES: Record<string, number[]> = {
@@ -476,7 +479,7 @@ export function finish(spec: DrillSpec, tu: Tuning, evs: Ev[], o: Fin): Drill {
 /** ♩ for a target notes/s at notes-per-beat. */
 const bpmAt = (nps: number, perBeat: number): number => (nps * 60) / perBeat;
 
-const kn = (s: DrillSpec): string => NAMES[mod(s.key, 12)] + (s.minor ? 'm' : '');
+const kn = (s: DrillSpec): string => KEYN[mod(s.key, 12)] + (s.minor ? 'm' : '');
 const ttl = (en: string, he: string, s?: DrillSpec | null, extra?: string): T2 => {
   const k = s ? ` · ${kn(s)}` : '';
   const x = extra ? ` · ${extra}` : '';
@@ -617,7 +620,7 @@ function genPicking(s: DrillSpec, tu: Tuning): Drill {
         `${s.kind === '3nps' ? 'Alternate' : 'Economy'} picking, 3 notes per string · pattern ${(s.option ?? 0) + 1}`,
         `${s.kind === '3nps' ? 'פריטה מתחלפת' : 'פריטה חסכונית'}, 3 צלילים במיתר · תבנית ${(s.option ?? 0) + 1}`,
       );
-      title = t(`${title.en} · ${NAMES[key]}`, `${title.he} · ${NAMES[key]}`);
+      title = t(`${title.en} · ${KEYN[key]}`, `${title.he} · ${KEYN[key]}`);
       bpm = bpmAt(2.5, pb);
       break;
     }
@@ -631,7 +634,7 @@ function genPicking(s: DrillSpec, tu: Tuning): Drill {
           return o ? [{ ...x }, { ...o }] : [];
         });
         gns = alt(upDown(up));
-        title = t(`String skipping in octaves (6&4, 5&3) · ${NAMES[key]}`, `דילוג מיתרים באוקטבות (6 ו-4, 5 ו-3) · ${NAMES[key]}`);
+        title = t(`String skipping in octaves (6&4, 5&3) · ${KEYN[key]}`, `דילוג מיתרים באוקטבות (6 ו-4, 5 ו-3) · ${KEYN[key]}`);
         break;
       }
       // String skipping through the minor-pentatonic box 1: strings 6&4, 5&3, 4&2, 3&1.
@@ -641,7 +644,7 @@ function genPicking(s: DrillSpec, tu: Tuning): Drill {
       const order = [6, 4, 5, 3, 4, 2, 3, 1];
       const up: GN[] = order.flatMap((str) => by(str).map((x) => ({ ...x })));
       gns = alt(upDown(up));
-      title = t(`String skipping, pentatonic box 1 · ${NAMES[key]}m`, `דילוג מיתרים, פנטטוני תיבה 1 · ${NAMES[key]}m`);
+      title = t(`String skipping, pentatonic box 1 · ${KEYN[key]}m`, `דילוג מיתרים, פנטטוני תיבה 1 · ${KEYN[key]}m`);
       break;
     }
     case 'pedal': {
@@ -656,7 +659,7 @@ function genPicking(s: DrillSpec, tu: Tuning): Drill {
         .slice(-5);
       for (const m of [...upDown(mel), ...upDown(mel)]) gns.push({ ...m }, { ...pedal });
       gns = alt(gns);
-      title = t(`Pedal-point picking (tonic on the 1st string over a line on strings 3–2) · ${NAMES[key]}`, `פריטת צליל עוגב (הטוניקה על מיתר 1 מעל קו במיתרים 3–2) · ${NAMES[key]}`);
+      title = t(`Pedal-point picking (tonic on the 1st string over a line on strings 3–2) · ${KEYN[key]}`, `פריטת צליל עוגב (הטוניקה על מיתר 1 מעל קו במיתרים 3–2) · ${KEYN[key]}`);
       break;
     }
     case 'tremolo': {
@@ -670,12 +673,12 @@ function genPicking(s: DrillSpec, tu: Tuning): Drill {
         const PD = [0, 1, 4, 5, 7, 8, 10];
         const mel = op === 1 ? windowScale(tu, key, MAJOR, r3, r3 + 3, [3, 2, 1]).slice(0, 8) : windowScale(tu, key, PD, r, r + 3, [2]).concat(windowScale(tu, key, PD, r, r + 3, [1])).slice(0, 7);
         for (const m of upDown(mel)) for (let i = 0; i < reps; i++) gns.push({ ...m, stroke: i % 2 ? 'U' : 'D' });
-        title = op === 1 ? t(`Tremolo picking across strings 3-2-1 · ${NAMES[key]}`, `פריטת טרמולו על מיתרים 3-2-1 · ${NAMES[key]}`) : t(`Tremolo picking in triplets, phrygian dominant · ${NAMES[key]}`, `פריטת טרמולו בטריולות, פריגי דומיננטי · ${NAMES[key]}`);
+        title = op === 1 ? t(`Tremolo picking across strings 3-2-1 · ${KEYN[key]}`, `פריטת טרמולו על מיתרים 3-2-1 · ${KEYN[key]}`) : t(`Tremolo picking in triplets, phrygian dominant · ${KEYN[key]}`, `פריטת טרמולו בטריולות, פריגי דומיננטי · ${KEYN[key]}`);
         return finish(s, tu, seqEv(gns, 1 / reps), { title, bpm: bpmAt(4, reps) });
       }
       const mel = windowScale(tu, key, MAJOR, r, r + 4, [2]).slice(0, 3).concat(windowScale(tu, key, MAJOR, r, r + 4, [1]).slice(0, 2));
       for (const m of upDown(mel)) for (let i = 0; i < 4; i++) gns.push({ ...m, stroke: i % 2 ? 'U' : 'D' });
-      title = t(`Tremolo picking (each note ×4) · ${NAMES[key]}`, `פריטת טרמולו (כל צליל ×4) · ${NAMES[key]}`);
+      title = t(`Tremolo picking (each note ×4) · ${KEYN[key]}`, `פריטת טרמולו (כל צליל ×4) · ${KEYN[key]}`);
       return finish(s, tu, seqEv(gns, 1 / 4), { title, bpm: bpmAt(4, 4) });
     }
     case 'sweep3': {
@@ -688,7 +691,7 @@ function genPicking(s: DrillSpec, tu: Tuning): Drill {
         prev = vs[0].f;
         for (let k = 0; k < 2; k++) gns.push({ ...vs[0], stroke: 'D' }, { ...vs[1], stroke: 'D' }, { ...vs[2], stroke: 'D' }, { ...vs[1], stroke: 'U' });
       }
-      title = s.minor ? t(`Sweep picking, 3-string triads i–iv–V · ${NAMES[key]}m`, `סוויפ, משולשים על 3 מיתרים i–iv–V · ${NAMES[key]}m`) : t(`Sweep picking, 3-string triads I–IV–V · ${NAMES[key]}`, `סוויפ, משולשים על 3 מיתרים I–IV–V · ${NAMES[key]}`);
+      title = s.minor ? t(`Sweep picking, 3-string triads i–iv–V · ${KEYN[key]}m`, `סוויפ, משולשים על 3 מיתרים i–iv–V · ${KEYN[key]}m`) : t(`Sweep picking, 3-string triads I–IV–V · ${KEYN[key]}`, `סוויפ, משולשים על 3 מיתרים I–IV–V · ${KEYN[key]}`);
       return finish(s, tu, seqEv(gns, 1 / 4), { title, bpm: bpmAt(2.5, 4) });
     }
     case 'sweep5': {
@@ -714,7 +717,7 @@ function genPicking(s: DrillSpec, tu: Tuning): Drill {
         const top = (str: number) => sh.dots.find((x) => x.s === str) ?? sh.dots[sh.dots.length - 1];
         for (let k = 0; k < 2; k++) gns.push({ ...bass, stroke: 'D' }, { ...top(2), stroke: 'm' }, { ...top(3), stroke: 'D' }, { ...top(1), stroke: 'a' });
       }
-      title = t(`Hybrid picking roll (pick + m + a) · ${NAMES[key]}`, `פריטה היברידית (מפרט + m + a) · ${NAMES[key]}`);
+      title = t(`Hybrid picking roll (pick + m + a) · ${KEYN[key]}`, `פריטה היברידית (מפרט + m + a) · ${KEYN[key]}`);
       return finish(s, tu, seqEv(gns, 1 / pb), { title, bpm: bpmAt(2, pb) });
     }
     case 'banjo': {
@@ -734,7 +737,7 @@ function genPicking(s: DrillSpec, tu: Tuning): Drill {
         ];
         for (const [str, st] of roll) gns.push({ ...on(str), stroke: st });
       }
-      title = t(`Forward roll, banjo style (pick + m + a) · ${NAMES[key]}`, `רול קדימה בסגנון בנג׳ו (מפרט + m + a) · ${NAMES[key]}`);
+      title = t(`Forward roll, banjo style (pick + m + a) · ${KEYN[key]}`, `רול קדימה בסגנון בנג׳ו (מפרט + m + a) · ${KEYN[key]}`);
       return finish(s, tu, seqEv(gns, 1 / pb), { title, bpm: bpmAt(2.5, pb) });
     }
     case 'chicken': {
@@ -742,7 +745,7 @@ function genPicking(s: DrillSpec, tu: Tuning): Drill {
       const r = lowFret1(tu, key, 3);
       const mel = windowScale(tu, key, SCALES.pentaMajor, r, r + 3, [3, 2]);
       for (const m of mel) gns.push({ ...m, stroke: 'D' }, { s: m.s - 1 >= 1 ? m.s - 1 : 1, f: m.f, tech: 'mute', stroke: 'm' });
-      title = t(`Chicken picking (pick + snapped muted note) · ${NAMES[key]}`, `צ׳יקן פיקינג (מפרט + צליל מושתק) · ${NAMES[key]}`);
+      title = t(`Chicken picking (pick + snapped muted note) · ${KEYN[key]}`, `צ׳יקן פיקינג (מפרט + צליל מושתק) · ${KEYN[key]}`);
       return finish(s, tu, seqEv(gns, 1 / 4), { title, bpm: bpmAt(2, 4) });
     }
     default:
@@ -831,7 +834,7 @@ function genLegato(s: DrillSpec, tu: Tuning): Drill {
         return { ...x, tech: (prev.s === x.s ? 'pull' : 'pick') as GuitarTechnique };
       });
       gns = [...up, ...down];
-      title = t(`Legato pentatonic box 1 (pick once per string) · ${NAMES[key]}m`, `לגאטו פנטטוני תיבה 1 (פריטה אחת במיתר) · ${NAMES[key]}m`);
+      title = t(`Legato pentatonic box 1 (pick once per string) · ${KEYN[key]}m`, `לגאטו פנטטוני תיבה 1 (פריטה אחת במיתר) · ${KEYN[key]}m`);
       bpm = bpmAt(2.5, pb);
       break;
     }
@@ -849,7 +852,7 @@ function genLegato(s: DrillSpec, tu: Tuning): Drill {
         grp.forEach((g, k) => down.push({ ...g, tech: k === 0 ? 'pick' : 'pull' }));
       }
       gns = [...up, ...down.slice(1)];
-      title = t(`Legato 3 notes per string · pattern ${(s.option ?? 0) + 1} · ${NAMES[key]}`, `לגאטו 3 צלילים במיתר · תבנית ${(s.option ?? 0) + 1} · ${NAMES[key]}`);
+      title = t(`Legato 3 notes per string · pattern ${(s.option ?? 0) + 1} · ${KEYN[key]}`, `לגאטו 3 צלילים במיתר · תבנית ${(s.option ?? 0) + 1} · ${KEYN[key]}`);
       bpm = bpmAt(3, 3);
       return finish(s, tu, seqEv(gns, 1 / 3), { title, bpm });
     }
@@ -881,7 +884,7 @@ function genLegato(s: DrillSpec, tu: Tuning): Drill {
         for (let k = 0; k < 4; k++)
           gns.push({ s: str, f: r + (k % 2 === 0 ? 7 : 12), tech: 'tap' }, { s: str, f: r, pos: Math.max(1, r), finger: 1, tech: 'pull' }, { s: str, f: r + third, pos: Math.max(1, r), finger: third === 3 ? 3 : 4, tech: 'hammer' });
       }
-      title = t(`Tapped arpeggios I–vi–IV–V · ${NAMES[key]}`, `ארפג׳יו בטאפינג I–vi–IV–V · ${NAMES[key]}`);
+      title = t(`Tapped arpeggios I–vi–IV–V · ${KEYN[key]}`, `ארפג׳יו בטאפינג I–vi–IV–V · ${KEYN[key]}`);
       return finish(s, tu, seqEv(gns, 1 / 3), { title, bpm: bpmAt(3, 3) });
     }
     default:
@@ -924,20 +927,20 @@ function genScales(s: DrillSpec, tu: Tuning): Drill {
       let ps = offs[box].flatMap((fs, i) => fs.map((f) => ({ s: 6 - i, f: r + f })));
       if (Math.max(...ps.map((p) => p.f)) > 15) ps = ps.map((p) => ({ s: p.s, f: p.f - 12 }));
       line = upDown(ps);
-      const nm = s.minor === false ? t(`${NAMES[key]} major`, `${NAMES[key]} מז׳ור`) : t(`${NAMES[key]}m`, `${NAMES[key]}m`);
+      const nm = s.minor === false ? t(`${KEYN[key]} major`, `${KEYN[key]} מז׳ור`) : t(`${KEYN[key]}m`, `${KEYN[key]}m`);
       title = t(`Pentatonic box ${box + 1} · ${nm.en}`, `פנטטוני תיבה ${box + 1} · ${nm.he}`);
       break;
     }
     case 'blues': {
       const r = lowFret(tu, key, 6);
       line = upDown(windowScale(tu, key, SCALES.blues, r, r + 3));
-      title = t(`Blues scale, box 1 · ${NAMES[key]}`, `סולם בלוז, תיבה 1 · ${NAMES[key]}`);
+      title = t(`Blues scale, box 1 · ${KEYN[key]}`, `סולם בלוז, תיבה 1 · ${KEYN[key]}`);
       break;
     }
     case 'caged': {
       const [lo, hi] = cagedWindow(tu, key, s.position ?? 0);
       line = upDown(windowScale(tu, key, MAJOR, lo, hi));
-      title = t(`Major scale, ${CAGED_NAMES[(s.position ?? 0) % 5]}-shape position · ${NAMES[key]}`, `סולם מז׳ור, מצב צורת ${CAGED_NAMES[(s.position ?? 0) % 5]} · ${NAMES[key]}`);
+      title = t(`Major scale, ${CAGED_NAMES[(s.position ?? 0) % 5]}-shape position · ${KEYN[key]}`, `סולם מז׳ור, מצב צורת ${CAGED_NAMES[(s.position ?? 0) % 5]} · ${KEYN[key]}`);
       break;
     }
     case 'caged-minor': {
@@ -951,8 +954,8 @@ function genScales(s: DrillSpec, tu: Tuning): Drill {
       line = upDown(windowScale(tu, key, [SCALES.minor, SCALES.harmonic, SCALES.melodic][op], lo, hi));
       const nm = [t('natural minor', 'מינור טבעי'), t('harmonic minor', 'מינור הרמוני'), t('melodic minor', 'מינור מלודי')][op];
       title = t(
-        `${NAMES[key]} ${nm.en}, position ${pos + 1} (the ${CAGED_NAMES[pos]} shape of ${NAMES[rel]} major) · ${kn(s)}`,
-        `${NAMES[key]} ${nm.he}, מצב ${pos + 1} (צורת ${CAGED_NAMES[pos]} של ${NAMES[rel]} מז׳ור) · ${kn(s)}`,
+        `${KEYN[key]} ${nm.en}, position ${pos + 1} (the ${CAGED_NAMES[pos]} shape of ${NAMES[rel]} major) · ${kn(s)}`,
+        `${KEYN[key]} ${nm.he}, מצב ${pos + 1} (צורת ${CAGED_NAMES[pos]} של ${NAMES[rel]} מז׳ור) · ${kn(s)}`,
       );
       break;
     }
@@ -966,7 +969,7 @@ function genScales(s: DrillSpec, tu: Tuning): Drill {
       }
       line = upDown(up);
       stretch = true;
-      title = t(`3 notes per string, pattern ${(s.position ?? 0) + 1} · ${NAMES[key]}`, `3 צלילים במיתר, תבנית ${(s.position ?? 0) + 1} · ${NAMES[key]}`);
+      title = t(`3 notes per string, pattern ${(s.position ?? 0) + 1} · ${KEYN[key]}`, `3 צלילים במיתר, תבנית ${(s.position ?? 0) + 1} · ${KEYN[key]}`);
       bpm = bpmAt(2.5, pb);
       break;
     }
@@ -984,7 +987,7 @@ function genScales(s: DrillSpec, tu: Tuning): Drill {
         : m < 7
           ? MODE_T[m]
           : [t('harmonic minor', 'מינור הרמוני'), t('melodic minor', 'מינור מלודי'), t('whole-tone scale', 'סולם טונים שלמים'), t('diminished scale (half–whole)', 'סולם מוקטן (חצי–שלם)'), t('altered scale', 'סולם אלטרד')][m - 7];
-      title = t(`${NAMES[key]} ${nm.en} in position`, `${NAMES[key]} ${nm.he} במצב`);
+      title = t(`${KEYN[key]} ${nm.en} in position`, `${KEYN[key]} ${nm.he} במצב`);
       // Key signature of the parent major scale (D Dorian → C: none; C Dorian → B♭: two flats); minors: the relative major.
       modeSig = more ? SIG[mod(key + more.sig, 12)] : m < 7 ? SIG[mod(key - MAJOR[m], 12)] : m < 9 ? SIG[mod(key + 3, 12)] : SIG[key];
       break;
@@ -1002,7 +1005,7 @@ function genScales(s: DrillSpec, tu: Tuning): Drill {
       const fs = MAJOR.concat(12).map((i) => r + i);
       line = upDown(fs.map((f, i) => ({ s: str, f, pos: Math.max(1, i % 2 === 0 ? f : fs[i - 1]) })));
       line = line.map((g) => (g.f === 0 ? g : { ...g, finger: clamp(g.f - g.pos! + 1, 1, 4) }));
-      title = t(`One-string major scale (string ${str}) · ${NAMES[key]}`, `סולם מז׳ור על מיתר אחד (מיתר ${str}) · ${NAMES[key]}`);
+      title = t(`One-string major scale (string ${str}) · ${KEYN[key]}`, `סולם מז׳ור על מיתר אחד (מיתר ${str}) · ${KEYN[key]}`);
       break;
     }
     case 'seq3':
@@ -1023,7 +1026,7 @@ function genScales(s: DrillSpec, tu: Tuning): Drill {
       }
       line = out;
       const sq = s.kind === 'seq3' ? t('In 3rds', 'בטרצות') : s.kind === 'seq-g3' ? t('Groups of 3', 'קבוצות של 3') : t('Groups of 4', 'קבוצות של 4');
-      title = t(`${sq.en}, ${CAGED_NAMES[(s.position ?? 0) % 5]}-shape · ${NAMES[key]}`, `${sq.he}, צורת ${CAGED_NAMES[(s.position ?? 0) % 5]} · ${NAMES[key]}`);
+      title = t(`${sq.en}, ${CAGED_NAMES[(s.position ?? 0) % 5]}-shape · ${KEYN[key]}`, `${sq.he}, צורת ${CAGED_NAMES[(s.position ?? 0) % 5]} · ${KEYN[key]}`);
       break;
     }
     default:
@@ -1110,7 +1113,7 @@ function genArps(s: DrillSpec, tu: Tuning): Drill {
       const rs = s.position === 5 ? 5 : 6;
       const under = arpUnderHand(tu, key, k.ints, rs);
       line = upDown(k.ints.length > 4 ? under.slice(0, k.ints.length) : under);
-      title = t(`${NAMES[key]}${k.name} arpeggio, root on string ${rs}`, `ארפג׳יו ${NAMES[key]}${k.name}, שורש על מיתר ${rs}`);
+      title = t(`${KEYN[key]}${k.name} arpeggio, root on string ${rs}`, `ארפג׳יו ${KEYN[key]}${k.name}, שורש על מיתר ${rs}`);
       break;
     }
     case 'iivi-arp': {
@@ -1125,7 +1128,7 @@ function genArps(s: DrillSpec, tu: Tuning): Drill {
         const tones = windowScale(tu, mod(root, 12), ints, lo, hi).slice(0, 8);
         line.push(...tones.map((x) => ({ ...x, ct: true })));
       }
-      title = t(`ii–V–I arpeggios in one position · ${NAMES[key]}`, `ארפג׳יו ii–V–I במצב אחד · ${NAMES[key]}`);
+      title = t(`ii–V–I arpeggios in one position · ${KEYN[key]}`, `ארפג׳יו ii–V–I במצב אחד · ${KEYN[key]}`);
       break;
     }
     default:
@@ -1285,7 +1288,7 @@ function genChords(s: DrillSpec, tu: Tuning): Drill {
       }
       evenness = true;
       bpm = bpmAt(2.5, 2);
-      title = t(`Palm-muted power chords I–♭VII–IV · ${NAMES[key]}`, `אקורדי פאוור מושתקים I–♭VII–IV · ${NAMES[key]}`);
+      title = t(`Palm-muted power chords I–♭VII–IV · ${KEYN[key]}`, `אקורדי פאוור מושתקים I–♭VII–IV · ${KEYN[key]}`);
       break;
     }
     case 'barre-changes': {
@@ -1300,7 +1303,7 @@ function genChords(s: DrillSpec, tu: Tuning): Drill {
         for (let k = 0; k < 4; k++) evs.push({ beat: bar * 4 + k, dur: 1, notes: strumNotes(sh, 'strum-down', 'D') });
       });
       evenness = true;
-      title = t(`Barre changes I–IV–V–I (E / A shapes, fret ${n6}) · ${NAMES[key]}`, `החלפות ברה I–IV–V–I (צורות E / A, סריג ${n6}) · ${NAMES[key]}`);
+      title = t(`Barre changes I–IV–V–I (E / A shapes, fret ${n6}) · ${KEYN[key]}`, `החלפות ברה I–IV–V–I (צורות E / A, סריג ${n6}) · ${KEYN[key]}`);
       break;
     }
     case 'triad-inv': {
@@ -1330,7 +1333,7 @@ function genChords(s: DrillSpec, tu: Tuning): Drill {
       });
       list.sort((a, b) => a.low - b.low);
       list.forEach((c, bar) => evs.push({ beat: bar * 4, dur: 4, notes: c.dots.map((d) => ({ ...d, tech: 'strum-down' as GuitarTechnique, stroke: 'D' as Stroke })) }));
-      title = t(`CAGED: ${NAMES[key]} major in 5 shapes up the neck`, `CAGED: ${NAMES[key]} מז׳ור ב-5 צורות במעלה הצוואר`);
+      title = t(`CAGED: ${KEYN[key]} major in 5 shapes up the neck`, `CAGED: ${KEYN[key]} מז׳ור ב-5 צורות במעלה הצוואר`);
       break;
     }
     default:
@@ -1495,7 +1498,7 @@ function genLead(s: DrillSpec, tu: Tuning): Drill {
           push(0.25, { s: x.s, f: x.f - 1, stroke: 'D' });
           push(1.75, { ...x, tech: 'slide' });
         }
-        title = t(`Slide into each note from a fret below · ${NAMES[key]}m box 1`, `החלקה לכל צליל מסריג מתחת · ${NAMES[key]}m תיבה 1`);
+        title = t(`Slide into each note from a fret below · ${KEYN[key]}m box 1`, `החלקה לכל צליל מסריג מתחת · ${KEYN[key]}m תיבה 1`);
         break;
       }
       // Pentatonic notes along one string (3rd, or 2nd for option 1), each reached by a slide with the 3rd finger.
@@ -1506,7 +1509,7 @@ function genLead(s: DrillSpec, tu: Tuning): Drill {
       const fs = windowScale(tu, key, SCALES.pentaMinor, Math.max(1, lo), lo + 12, [str]).map((x) => x.f);
       const line = upDown(fs);
       line.forEach((f, i) => push(1, { s: str, f, pos: Math.max(1, f - 2), finger: clamp(f - Math.max(1, f - 2) + 1, 1, 4), tech: i === 0 ? 'pick' : 'slide' }));
-      title = str === 3 ? t(`Slides along the 3rd string (pentatonic) · ${NAMES[key]}m`, `החלקות לאורך מיתר 3 (פנטטוני) · ${NAMES[key]}m`) : t(`Slides along the 2nd string (pentatonic) · ${NAMES[key]}m`, `החלקות לאורך מיתר 2 (פנטטוני) · ${NAMES[key]}m`);
+      title = str === 3 ? t(`Slides along the 3rd string (pentatonic) · ${KEYN[key]}m`, `החלקות לאורך מיתר 3 (פנטטוני) · ${KEYN[key]}m`) : t(`Slides along the 2nd string (pentatonic) · ${KEYN[key]}m`, `החלקות לאורך מיתר 2 (פנטטוני) · ${KEYN[key]}m`);
       break;
     }
     case 'harmonics': {
@@ -1541,7 +1544,7 @@ function genLead(s: DrillSpec, tu: Tuning): Drill {
         beat += release ? 1 : 1;
       }
       const nm = cents === 100 ? t('Half-step', 'חצי טון') : cents === 200 ? t('Whole-step', 'טון שלם') : t('1½-step', 'טון וחצי');
-      title = t(`${nm.en} bends to pitch${release ? ' and release' : ''} · ${NAMES[key]}m box 1`, `כיפופים של ${nm.he} לגובה${release ? ' ושחרור' : ''} · ${NAMES[key]}m תיבה 1`);
+      title = t(`${nm.en} bends to pitch${release ? ' and release' : ''} · ${KEYN[key]}m box 1`, `כיפופים של ${nm.he} לגובה${release ? ' ושחרור' : ''} · ${KEYN[key]}m תיבה 1`);
       break;
     }
     case 'prebend': {
@@ -1552,7 +1555,7 @@ function genLead(s: DrillSpec, tu: Tuning): Drill {
         push(1, { ...src, tech: 'prebend', bend: 200, stroke: 'D' });
         push(2, { ...src, tech: 'release', bend: 200 });
       }
-      title = t(`Pre-bend and release (whole step) · ${NAMES[key]}m box 1`, `כיפוף מוקדם ושחרור (טון) · ${NAMES[key]}m תיבה 1`);
+      title = t(`Pre-bend and release (whole step) · ${KEYN[key]}m box 1`, `כיפוף מוקדם ושחרור (טון) · ${KEYN[key]}m תיבה 1`);
       break;
     }
     case 'unison': {
@@ -1567,14 +1570,14 @@ function genLead(s: DrillSpec, tu: Tuning): Drill {
         push(2, { ...tg, pos, finger: 1, stroke: 'D' }, { ...src, pos, finger: 3, tech: 'bend', bend: 200, stroke: 'D' });
         beat += 1;
       }
-      title = t(`Unison bends (strings ${hiStr + 1} & ${hiStr}) · ${NAMES[key]}m box 1`, `כיפופי יוניסון (מיתרים ${hiStr + 1} ו-${hiStr}) · ${NAMES[key]}m תיבה 1`);
+      title = t(`Unison bends (strings ${hiStr + 1} & ${hiStr}) · ${KEYN[key]}m box 1`, `כיפופי יוניסון (מיתרים ${hiStr + 1} ו-${hiStr}) · ${KEYN[key]}m תיבה 1`);
       break;
     }
     case 'vibrato': {
       const wide = (s.option ?? 0) >= 1;
       const targets = box.filter((x) => x.s <= 3).slice(0, 6);
       for (const tg of targets) push(2, { ...tg, tech: 'vibrato', bend: wide ? 100 : 40, stroke: 'D' });
-      title = wide ? t(`Wide vibrato (rock, ~½ step) · ${NAMES[key]}m box 1`, `ויברטו רחב (רוק, ~חצי טון) · ${NAMES[key]}m תיבה 1`) : t(`Narrow vibrato (finger) · ${NAMES[key]}m box 1`, `ויברטו צר (אצבע) · ${NAMES[key]}m תיבה 1`);
+      title = wide ? t(`Wide vibrato (rock, ~½ step) · ${KEYN[key]}m box 1`, `ויברטו רחב (רוק, ~חצי טון) · ${KEYN[key]}m תיבה 1`) : t(`Narrow vibrato (finger) · ${KEYN[key]}m box 1`, `ויברטו צר (אצבע) · ${KEYN[key]}m תיבה 1`);
       break;
     }
     case 'double-stops': {
@@ -1600,7 +1603,7 @@ function genLead(s: DrillSpec, tu: Tuning): Drill {
         ]);
       }
       for (const p of upDown(pairs)) push(1, ...p.map((x) => ({ ...x, stroke: 'D' as Stroke })));
-      title = sixths ? t(`Double stops in 6ths (strings ${lowStr} & ${hiStr}) · ${NAMES[key]}`, `צלילים כפולים בסקסטות (מיתרים ${lowStr} ו-${hiStr}) · ${NAMES[key]}`) : t(`Double stops in 3rds (strings ${lowStr} & ${hiStr}) · ${NAMES[key]}`, `צלילים כפולים בטרצות (מיתרים ${lowStr} ו-${hiStr}) · ${NAMES[key]}`);
+      title = sixths ? t(`Double stops in 6ths (strings ${lowStr} & ${hiStr}) · ${KEYN[key]}`, `צלילים כפולים בסקסטות (מיתרים ${lowStr} ו-${hiStr}) · ${KEYN[key]}`) : t(`Double stops in 3rds (strings ${lowStr} & ${hiStr}) · ${KEYN[key]}`, `צלילים כפולים בטרצות (מיתרים ${lowStr} ו-${hiStr}) · ${KEYN[key]}`);
       return finish(s, tu, evs, { title, bpm: 60, evenness: true });
     }
     case 'bb-box': {
@@ -1622,7 +1625,7 @@ function genLead(s: DrillSpec, tu: Tuning): Drill {
         [2, P(2, b, { tech: 'vibrato', bend: 40 })],
       ];
       for (const [d, g] of lick) push(d, g);
-      title = t(`B.B. King box lick (bends + vibrato) · ${NAMES[key]}`, `ליק "הקופסה" של בי.בי. קינג (כיפופים + ויברטו) · ${NAMES[key]}`);
+      title = t(`B.B. King box lick (bends + vibrato) · ${KEYN[key]}`, `ליק "הקופסה" של בי.בי. קינג (כיפופים + ויברטו) · ${KEYN[key]}`);
       break;
     }
     default:
@@ -1719,7 +1722,7 @@ function genFingerstyle(s: DrillSpec, tu: Tuning): Drill {
         evs.push({ beat: i / 2, dur: i === line.length - 1 ? 1 : 0.5, notes: [{ ...x, stroke: fingers[i % fingers.length], tech: o === 0 || o === 3 ? 'rest-stroke' : 'free-stroke' }] }),
       );
       const nm = [t('i-m rest stroke (apoyando)', 'i-m במכה נשענת (אפויאנדו)'), t('i-m free stroke (tirando)', 'i-m במכה חופשית (טיראנדו)'), t('m-a alternation', 'החלפת m-a'), t('thumb only', 'אגודל בלבד')][o];
-      title = t(`Scale ${nm.en} · ${NAMES[mod(s.key, 12)]}`, `סולם ${nm.he} · ${NAMES[mod(s.key, 12)]}`);
+      title = t(`Scale ${nm.en} · ${KEYN[mod(s.key, 12)]}`, `סולם ${nm.he} · ${KEYN[mod(s.key, 12)]}`);
       bpm = bpmAt(2, 2);
       break;
     }
@@ -1737,7 +1740,7 @@ function genFingerstyle(s: DrillSpec, tu: Tuning): Drill {
           beat += 1;
         }
       }
-      title = t(`Slurs (ligados) ${down ? 'descending: pull-offs' : 'ascending: hammer-ons'}, first position · ${NAMES[mod(s.key, 12)]}`, `לגאדו ${down ? 'יורד: משיכות' : 'עולה: הקשות'}, מצב ראשון · ${NAMES[mod(s.key, 12)]}`);
+      title = t(`Slurs (ligados) ${down ? 'descending: pull-offs' : 'ascending: hammer-ons'}, first position · ${KEYN[mod(s.key, 12)]}`, `לגאדו ${down ? 'יורד: משיכות' : 'עולה: הקשות'}, מצב ראשון · ${KEYN[mod(s.key, 12)]}`);
       bpm = 60;
       break;
     }
@@ -1827,7 +1830,7 @@ function genFlamenco(s: DrillSpec, tu: Tuning): Drill {
             evs.push({ beat: bar * 4 + b + k / 4, dur: 0.25, notes: strumNotes(sh, up ? 'strum-up' : 'rasgueado', fg, up).map((n) => ({ ...n, stroke: fg, acc: k === 0 })) });
           });
       });
-      title = t(`Rasgueado ${withUp ? 'a-m-i-i(up)' : 'c-a-m-i'} · Andalusian cadence on ${NAMES[key]}`, `ראסגאדו ${withUp ? 'a-m-i-i(למעלה)' : 'c-a-m-i'} · קדנצה אנדלוסית על ${NAMES[key]}`);
+      title = t(`Rasgueado ${withUp ? 'a-m-i-i(up)' : 'c-a-m-i'} · Andalusian cadence on ${KEYN[key]}`, `ראסגאדו ${withUp ? 'a-m-i-i(למעלה)' : 'c-a-m-i'} · קדנצה אנדלוסית על ${KEYN[key]}`);
       bpm = bpmAt(2.5, 4);
       break;
     }
@@ -1840,7 +1843,7 @@ function genFlamenco(s: DrillSpec, tu: Tuning): Drill {
           evs.push({ beat: bar * 4 + k / 3, dur: 1 / 3, notes: strumNotes(sh, up ? 'strum-up' : 'rasgueado', st, up).map((n) => ({ ...n, acc: k % 3 === 0 })) });
         }
       });
-      title = t(`Continuous triplet rasgueado (p-a-i) · ${NAMES[key]}`, `ראסגאדו רציף בטריולות (p-a-i) · ${NAMES[key]}`);
+      title = t(`Continuous triplet rasgueado (p-a-i) · ${KEYN[key]}`, `ראסגאדו רציף בטריולות (p-a-i) · ${KEYN[key]}`);
       bpm = bpmAt(2.5, 3);
       break;
     }
@@ -1851,7 +1854,7 @@ function genFlamenco(s: DrillSpec, tu: Tuning): Drill {
       const per = three ? 3 : 4;
       const fingers: Stroke[] = three ? ['a', 'm', 'i'] : ['i', 'm'];
       line.forEach((x, i) => evs.push({ beat: i / per, dur: i === line.length - 1 ? 1 : 1 / per, notes: [{ ...x, stroke: fingers[i % fingers.length], tech: 'rest-stroke' }] }));
-      title = three ? t(`Picado a-m-i in triplets, ${NAMES[key]} Phrygian`, `פיקאדו a-m-i בטריולות, ${NAMES[key]} פריגי`) : t(`Picado (i-m rest stroke), ${NAMES[key]} Phrygian`, `פיקאדו (i-m במכה נשענת), ${NAMES[key]} פריגי`);
+      title = three ? t(`Picado a-m-i in triplets, ${KEYN[key]} Phrygian`, `פיקאדו a-m-i בטריולות, ${KEYN[key]} פריגי`) : t(`Picado (i-m rest stroke), ${KEYN[key]} Phrygian`, `פיקאדו (i-m במכה נשענת), ${KEYN[key]} פריגי`);
       bpm = bpmAt(3, per);
       break;
     }
@@ -1865,7 +1868,7 @@ function genFlamenco(s: DrillSpec, tu: Tuning): Drill {
         evs.push({ beat: beat + 1 / 3, dur: 1 / 3, notes: strumNotes(sh, 'strum-down', 'p', true) });
         evs.push({ beat: beat + 2 / 3, dur: 1 / 3, notes: strumNotes(sh, 'strum-up', 'p', true) });
       });
-      title = t(`Alzapúa (thumb down–down–up) · ${NAMES[key]}`, `אלסאפואה (אגודל למטה–למטה–למעלה) · ${NAMES[key]}`);
+      title = t(`Alzapúa (thumb down–down–up) · ${KEYN[key]}`, `אלסאפואה (אגודל למטה–למטה–למעלה) · ${KEYN[key]}`);
       bpm = bpmAt(2, 3);
       break;
     }
@@ -1882,7 +1885,7 @@ function genFlamenco(s: DrillSpec, tu: Tuning): Drill {
             evs.push({ beat: bar * 4 + k / 2, dur: 0.5, notes: strumNotes(sh, up ? 'strum-up' : 'strum-down', up ? 'U' : 'D', up).map((n) => ({ ...n, acc: k === 0 || k === 3 || k === 6 })) });
           }
         });
-        title = t(`Rumba strum (accents 3+3+2) · Andalusian cadence on ${NAMES[key]}`, `פריטת רומבה (הטעמות 3+3+2) · קדנצה אנדלוסית על ${NAMES[key]}`);
+        title = t(`Rumba strum (accents 3+3+2) · Andalusian cadence on ${KEYN[key]}`, `פריטת רומבה (הטעמות 3+3+2) · קדנצה אנדלוסית על ${KEYN[key]}`);
         bpm = 90;
         break;
       }
@@ -1891,9 +1894,9 @@ function genFlamenco(s: DrillSpec, tu: Tuning): Drill {
       for (let b = 0; b < 24; b++) evs.push({ beat: b, dur: 1, notes: strumNotes(sh, 'strum-down', 'i').map((n) => ({ ...n, acc: acc.has(b % 12) })) });
       meter = 12;
       title = [
-        t(`Soleá compás (accents 3, 6, 8, 10, 12) · ${NAMES[key]}`, `קומפאס סולאה (הטעמות 3, 6, 8, 10, 12) · ${NAMES[key]}`),
-        t(`Bulería compás (from 12: accents 12, 3, 6, 8, 10) · ${NAMES[key]}`, `קומפאס בולריאה (מ-12: הטעמות 12, 3, 6, 8, 10) · ${NAMES[key]}`),
-        t(`Seguiriya compás (2+2+3+3+2) · ${NAMES[key]}`, `קומפאס סגיריה (2+2+3+3+2) · ${NAMES[key]}`),
+        t(`Soleá compás (accents 3, 6, 8, 10, 12) · ${KEYN[key]}`, `קומפאס סולאה (הטעמות 3, 6, 8, 10, 12) · ${KEYN[key]}`),
+        t(`Bulería compás (from 12: accents 12, 3, 6, 8, 10) · ${KEYN[key]}`, `קומפאס בולריאה (מ-12: הטעמות 12, 3, 6, 8, 10) · ${KEYN[key]}`),
+        t(`Seguiriya compás (2+2+3+3+2) · ${KEYN[key]}`, `קומפאס סגיריה (2+2+3+3+2) · ${KEYN[key]}`),
       ][Math.min(2, op)];
       bpm = op === 2 ? 120 : 100;
       break;
@@ -1935,7 +1938,7 @@ function genJazz(s: DrillSpec, tu: Tuning): Drill {
         return v;
       });
       chordBars(vs, 4);
-      title = t(`Shell voicings ii–V–I, root on ${first}, four to the bar · ${NAMES[key]}`, `שלדים ii–V–I, שורש על ${first}, ארבע לתיבה · ${NAMES[key]}`);
+      title = t(`Shell voicings ii–V–I, root on ${first}, four to the bar · ${KEYN[key]}`, `שלדים ii–V–I, שורש על ${first}, ארבע לתיבה · ${KEYN[key]}`);
       break;
     }
     case 'drop2': {
@@ -1955,7 +1958,7 @@ function genJazz(s: DrillSpec, tu: Tuning): Drill {
       for (const v of vs) if (!climb.length || Math.min(...v.map((p) => p.f)) > Math.min(...climb[climb.length - 1].map((p) => p.f))) climb.push(v);
       const four = climb.slice(0, 4);
       upDown(four).forEach((v, i) => evs.push({ beat: i * 2, dur: 2, notes: v.map((x) => ({ ...x, tech: 'strum-down' as GuitarTechnique, stroke: 'D' as Stroke })) }));
-      title = t(`Drop-2 ${NAMES[key]}${k.name} through the inversions, strings ${strs.join('-')}`, `דרופ 2 ${NAMES[key]}${k.name} דרך ההיפוכים, מיתרים ${strs.join('-')}`);
+      title = t(`Drop-2 ${KEYN[key]}${k.name} through the inversions, strings ${strs.join('-')}`, `דרופ 2 ${KEYN[key]}${k.name} דרך ההיפוכים, מיתרים ${strs.join('-')}`);
       break;
     }
     case 'iivi-drop2': {
@@ -1974,7 +1977,7 @@ function genJazz(s: DrillSpec, tu: Tuning): Drill {
         return v;
       });
       chordBars(vs, 2);
-      title = t(`ii–V–I in drop-2 voicings, smooth voice leading · ${NAMES[key]}`, `ii–V–I בקולות דרופ 2, הובלת קולות חלקה · ${NAMES[key]}`);
+      title = t(`ii–V–I in drop-2 voicings, smooth voice leading · ${KEYN[key]}`, `ii–V–I בקולות דרופ 2, הובלת קולות חלקה · ${KEYN[key]}`);
       break;
     }
     case 'drop3': {
@@ -1991,7 +1994,7 @@ function genJazz(s: DrillSpec, tu: Tuning): Drill {
         return ms.map((m, j) => ({ s: ss[j], f: m - tu.open[ss[j] - 1] }));
       });
       chordBars(vs, 2);
-      title = t(`ii–V–I in drop-3 voicings (root on 6 and 5) · ${NAMES[key]}`, `ii–V–I בקולות דרופ 3 (שורש על 6 ו-5) · ${NAMES[key]}`);
+      title = t(`ii–V–I in drop-3 voicings (root on 6 and 5) · ${KEYN[key]}`, `ii–V–I בקולות דרופ 3 (שורש על 6 ו-5) · ${KEYN[key]}`);
       break;
     }
     case 'guide-tones': {
@@ -2015,12 +2018,12 @@ function genJazz(s: DrillSpec, tu: Tuning): Drill {
           beat += dur;
         }),
       );
-      title = t(`Guide-tone line (${start7 ? '7th' : '3rd'} first) over ii–V–I · ${NAMES[key]}`, `קו צלילים מנחים (${start7 ? 'ספטימה' : 'טרצה'} תחילה) על ii–V–I · ${NAMES[key]}`);
+      title = t(`Guide-tone line (${start7 ? '7th' : '3rd'} first) over ii–V–I · ${KEYN[key]}`, `קו צלילים מנחים (${start7 ? 'ספטימה' : 'טרצה'} תחילה) על ii–V–I · ${KEYN[key]}`);
       return finish(s, tu, evs, { title, bpm: 80, evenness: true, goal: { chordTonesOnBeats: true } });
     }
     case 'walking': {
       bassWalk(tu, key, evs, [6, 5, 4], 40);
-      title = t(`Walking bass on guitar, ii–V–I · ${NAMES[key]}`, `בס מהלך על גיטרה, ii–V–I · ${NAMES[key]}`);
+      title = t(`Walking bass on guitar, ii–V–I · ${KEYN[key]}`, `בס מהלך על גיטרה, ii–V–I · ${KEYN[key]}`);
       return finish(s, tu, evs, { title, bpm: 90, evenness: true, goal: { chordTonesOnBeats: true } });
     }
     case 'comp': {
@@ -2040,7 +2043,7 @@ function genJazz(s: DrillSpec, tu: Tuning): Drill {
           hit(bar * 4 + 1.5, 2.5, v);
         }
       });
-      title = antic ? t(`Comping with anticipations (the "and" of 4), shells ii–V–I · ${NAMES[key]}`, `ליווי עם הקדמות (ה"וְ" של 4), שלדים ii–V–I · ${NAMES[key]}`) : t(`Charleston comping, shells ii–V–I · ${NAMES[key]}`, `ליווי צ׳רלסטון, שלדים ii–V–I · ${NAMES[key]}`);
+      title = antic ? t(`Comping with anticipations (the "and" of 4), shells ii–V–I · ${KEYN[key]}`, `ליווי עם הקדמות (ה"וְ" של 4), שלדים ii–V–I · ${KEYN[key]}`) : t(`Charleston comping, shells ii–V–I · ${KEYN[key]}`, `ליווי צ׳רלסטון, שלדים ii–V–I · ${KEYN[key]}`);
       return finish(s, tu, evs, { title, bpm: 100, evenness: true });
     }
     case 'octaves': {
@@ -2052,7 +2055,7 @@ function genJazz(s: DrillSpec, tu: Tuning): Drill {
         return o && Math.abs(o.f - x.f) <= 4 ? [[{ ...x }, { ...o }]] : [];
       });
       upDown(pairs).forEach((pr, i) => evs.push({ beat: i, dur: 1, notes: pr.map((x) => ({ ...x, stroke: 'D' as Stroke })) }));
-      title = t(`Octaves, Wes Montgomery style (strings 5-3, 4-2) · ${NAMES[key]}`, `אוקטבות בסגנון ווס מונטגומרי (מיתרים 5-3, 4-2) · ${NAMES[key]}`);
+      title = t(`Octaves, Wes Montgomery style (strings 5-3, 4-2) · ${KEYN[key]}`, `אוקטבות בסגנון ווס מונטגומרי (מיתרים 5-3, 4-2) · ${KEYN[key]}`);
       return finish(s, tu, evs, { title, bpm: 80, evenness: true });
     }
     case 'harmonized': {
@@ -2073,7 +2076,7 @@ function genJazz(s: DrillSpec, tu: Tuning): Drill {
         near = Math.min(...v.map((p) => p.f));
         evs.push({ beat: d * 2, dur: 2, notes: v.map((x) => ({ ...x, tech: 'strum-down' as GuitarTechnique, stroke: 'D' as Stroke })) });
       }
-      title = t(`Harmonized major scale in drop-2 (melody on top) · ${NAMES[key]}`, `סולם מז׳ור מהורמן בדרופ 2 (מנגינה למעלה) · ${NAMES[key]}`);
+      title = t(`Harmonized major scale in drop-2 (melody on top) · ${KEYN[key]}`, `סולם מז׳ור מהורמן בדרופ 2 (מנגינה למעלה) · ${KEYN[key]}`);
       break;
     }
     default:
@@ -2152,7 +2155,7 @@ function genReading(s: DrillSpec, tu: Tuning): Drill {
     i = clamp(i + step, 0, set.length - 1);
   }
   const roman = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][P] ?? String(P);
-  const title = t(`Reading in position ${roman}${strs ? ' (strings 1–3)' : ''}${rhythmic ? ', mixed rhythms' : ''} · ${NAMES[key]}`, `קריאה במצב ${roman}${strs ? ' (מיתרים 1–3)' : ''}${rhythmic ? ', מקצבים מעורבים' : ''} · ${NAMES[key]}`);
+  const title = t(`Reading in position ${roman}${strs ? ' (strings 1–3)' : ''}${rhythmic ? ', mixed rhythms' : ''} · ${KEYN[key]}`, `קריאה במצב ${roman}${strs ? ' (מיתרים 1–3)' : ''}${rhythmic ? ', מקצבים מעורבים' : ''} · ${KEYN[key]}`);
   // Reading is from the staff (owner 2026-12-03): the player's tab setting must not turn it into TAB reading,
   // as bass reading already does (bass.ts show: 'staff').
   return { ...finish(s, tu, evs, { title, bpm: 60, evenness: false }), show: 'staff' };
@@ -2246,7 +2249,7 @@ function genImpro(s: DrillSpec, tu: Tuning): Drill {
   };
   const n = nm[kind];
   if (!n) throw new Error(`Unknown impro kind ${kind}`);
-  return finish(s, tu, evs, { title: t(`${form.en}: ${n.en} · ${NAMES[key]}${form.en === 'minor blues' ? 'm' : ''}`, `${form.he}: ${n.he} · ${NAMES[key]}${form.en === 'minor blues' ? 'm' : ''}`), bpm: 80, evenness: false, goal: { chordTonesOnBeats: true } });
+  return finish(s, tu, evs, { title: t(`${form.en}: ${n.en} · ${KEYN[key]}${form.en === 'minor blues' ? 'm' : ''}`, `${form.he}: ${n.he} · ${KEYN[key]}${form.en === 'minor blues' ? 'm' : ''}`), bpm: 80, evenness: false, goal: { chordTonesOnBeats: true } });
 }
 
 // ───────────────────────────── B: bass guitar ─────────────────────────────
@@ -2273,8 +2276,8 @@ export function genBass(s: DrillSpec, tu: Tuning): Drill {
       gns = upDown(all.filter((x) => noteAt(tu, x.s, x.f) >= R && noteAt(tu, x.s, x.f) <= R + 12));
       title =
         s.kind === 'major'
-          ? t(`Major scale, one finger per fret · ${NAMES[key]}`, `סולם מז׳ור, אצבע לכל סריג · ${NAMES[key]}`)
-          : t(`${NAMES[key]} ${MODE_T[m].en}${m === 5 ? ' (natural minor)' : ''}, one finger per fret`, `${NAMES[key]} ${MODE_T[m].he}${m === 5 ? ' (מינור טבעי)' : ''}, אצבע לכל סריג`);
+          ? t(`Major scale, one finger per fret · ${KEYN[key]}`, `סולם מז׳ור, אצבע לכל סריג · ${KEYN[key]}`)
+          : t(`${KEYN[key]} ${MODE_T[m].en}${m === 5 ? ' (natural minor)' : ''}, one finger per fret`, `${KEYN[key]} ${MODE_T[m].he}${m === 5 ? ' (מינור טבעי)' : ''}, אצבע לכל סריג`);
       break;
     }
     case 'groove': {
@@ -2315,7 +2318,7 @@ export function genBass(s: DrillSpec, tu: Tuning): Drill {
         t('Motown groove: R-5-6-8 and a chromatic approach (I–vi–IV–V)', 'גרוב מוטאון: R-5-6-8 וגישה כרומטית (I–vi–IV–V)'),
         t('Latin tumbao: the 5th on 2-and, the next root anticipated on 4', 'טומבאו לטיני: הקווינטה על 2-וְ, השורש הבא מוקדם על 4'),
       ][op];
-      return finish(s, tu, evs, { title: t(`${nm.en} · ${NAMES[key]}`, `${nm.he} · ${NAMES[key]}`), bpm: op === 2 ? 90 : 80, evenness: true });
+      return finish(s, tu, evs, { title: t(`${nm.en} · ${KEYN[key]}`, `${nm.he} · ${KEYN[key]}`), bpm: op === 2 ? 90 : 80, evenness: true });
     }
     case 'r58': {
       for (const d of [0, 5, 7, 0]) {
@@ -2330,13 +2333,13 @@ export function genBass(s: DrillSpec, tu: Tuning): Drill {
         ];
         gns.push(...pat, ...pat);
       }
-      title = t(`Root–5th–octave groove, I–IV–V–I · ${NAMES[key]}`, `גרוב שורש–קווינטה–אוקטבה, I–IV–V–I · ${NAMES[key]}`);
+      title = t(`Root–5th–octave groove, I–IV–V–I · ${KEYN[key]}`, `גרוב שורש–קווינטה–אוקטבה, I–IV–V–I · ${KEYN[key]}`);
       break;
     }
     case 'arp': {
       const k = SEV_KINDS[(s.option ?? 0) % 3];
       gns = upDown(arpUnderHand(tu, key, s.option === undefined ? [0, 4, 7] : k.ints, nStr).filter((_, i) => i < 8));
-      title = s.option === undefined ? t(`Triad arpeggio · ${NAMES[key]}`, `ארפג׳יו משולש · ${NAMES[key]}`) : t(`${NAMES[key]}${k.name} arpeggio`, `ארפג׳יו ${NAMES[key]}${k.name}`);
+      title = s.option === undefined ? t(`Triad arpeggio · ${KEYN[key]}`, `ארפג׳יו משולש · ${KEYN[key]}`) : t(`${KEYN[key]}${k.name} arpeggio`, `ארפג׳יו ${KEYN[key]}${k.name}`);
       break;
     }
     case 'octaves': {
@@ -2345,7 +2348,7 @@ export function genBass(s: DrillSpec, tu: Tuning): Drill {
         const rf = lowFret(tu, root, nStr);
         for (let k = 0; k < 4; k++) gns.push({ s: nStr, f: rf, stroke: 'p' }, { s: nStr - 2, f: rf + 2, stroke: 'i' });
       }
-      title = t(`Disco / funk octaves (thumb–pop) · ${NAMES[key]}`, `אוקטבות דיסקו / פאנק (אגודל–פופ) · ${NAMES[key]}`);
+      title = t(`Disco / funk octaves (thumb–pop) · ${KEYN[key]}`, `אוקטבות דיסקו / פאנק (אגודל–פופ) · ${KEYN[key]}`);
       break;
     }
     case 'penta': {
@@ -2353,7 +2356,7 @@ export function genBass(s: DrillSpec, tu: Tuning): Drill {
       const r = lowFret1(tu, key, nStr);
       const blues = s.option === 1;
       gns = upDown(windowScale(tu, key, blues ? SCALES.blues : SCALES.pentaMinor, r, r + 3));
-      title = blues ? t(`Blues scale, box 1 · ${NAMES[key]}`, `סולם בלוז, תיבה 1 · ${NAMES[key]}`) : t(`Minor pentatonic, box 1 · ${NAMES[key]}m`, `פנטטוני מינור, תיבה 1 · ${NAMES[key]}m`);
+      title = blues ? t(`Blues scale, box 1 · ${KEYN[key]}`, `סולם בלוז, תיבה 1 · ${KEYN[key]}`) : t(`Minor pentatonic, box 1 · ${KEYN[key]}m`, `פנטטוני מינור, תיבה 1 · ${KEYN[key]}m`);
       break;
     }
     case 'ghost':
@@ -2382,7 +2385,7 @@ export function genBass(s: DrillSpec, tu: Tuning): Drill {
       });
       evs.push({ beat: 16, dur: 1, notes: [{ s: nStr, f: lowFret(tu, key, nStr), stroke: slap ? 'p' : 'i' }] });
       return finish(s, tu, evs, {
-        title: slap && s.option === 1 ? t(`Slap: thumb, hammer-on, pop octave and ♭7 · ${NAMES[key]}`, `סלאפ: אגודל, הקשה, פופ באוקטבה וב-♭7 · ${NAMES[key]}`) : slap ? t(`Slap groove: thumb root, pop octave, ghost notes · ${NAMES[key]}`, `גרוב סלאפ: אגודל בשורש, פופ באוקטבה, צלילי רפאים · ${NAMES[key]}`) : t(`16th groove with ghost (dead) notes · ${NAMES[key]}`, `גרוב בשש-עשריות עם צלילי רפאים · ${NAMES[key]}`),
+        title: slap && s.option === 1 ? t(`Slap: thumb, hammer-on, pop octave and ♭7 · ${KEYN[key]}`, `סלאפ: אגודל, הקשה, פופ באוקטבה וב-♭7 · ${KEYN[key]}`) : slap ? t(`Slap groove: thumb root, pop octave, ghost notes · ${KEYN[key]}`, `גרוב סלאפ: אגודל בשורש, פופ באוקטבה, צלילי רפאים · ${KEYN[key]}`) : t(`16th groove with ghost (dead) notes · ${KEYN[key]}`, `גרוב בשש-עשריות עם צלילי רפאים · ${KEYN[key]}`),
         bpm: 80,
         evenness: true,
       });
@@ -2405,12 +2408,12 @@ export function genBass(s: DrillSpec, tu: Tuning): Drill {
       });
       const end = place(tu, rootP(key), [nStr, nStr - 1], 0, 7)!;
       evs.push({ beat, dur: 2, notes: [{ ...end, ct: true, stroke: 'i' }] });
-      return finish(s, tu, evs, { title: t(`Walking bass, 12-bar blues · ${NAMES[key]}`, `בס מהלך, בלוז 12 תיבות · ${NAMES[key]}`), bpm: 90, evenness: true, goal: { chordTonesOnBeats: true } });
+      return finish(s, tu, evs, { title: t(`Walking bass, 12-bar blues · ${KEYN[key]}`, `בס מהלך, בלוז 12 תיבות · ${KEYN[key]}`), bpm: 90, evenness: true, goal: { chordTonesOnBeats: true } });
     }
     case 'walking': {
       const evs: Ev[] = [];
       bassWalk(tu, key, evs, [4, 3, 2], 28);
-      return finish(s, tu, evs, { title: t(`Walking bass ii–V–I · ${NAMES[key]}`, `בס מהלך ii–V–I · ${NAMES[key]}`), bpm: 90, evenness: true, goal: { chordTonesOnBeats: true } });
+      return finish(s, tu, evs, { title: t(`Walking bass ii–V–I · ${KEYN[key]}`, `בס מהלך ii–V–I · ${KEYN[key]}`), bpm: 90, evenness: true, goal: { chordTonesOnBeats: true } });
     }
     default:
       throw new Error(`Unknown bass kind ${s.kind}`);

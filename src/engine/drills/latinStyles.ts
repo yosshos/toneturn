@@ -36,6 +36,7 @@ import type { StyleId } from '../styles';
 import type { Tuning } from '../fretboard';
 import { noteAt } from '../fretboard';
 import { alt, finish as gFinish, lowFret, place, type Ev, type GN, type GuitarFamilyDef, type GuitarLevelDef, type GuitarStyle } from './guitar';
+import { keyShortName } from '../keyNames';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -200,7 +201,7 @@ function voicings0(c: ChartChordEv, kind: VoicingKind): number[][] {
 
 const KEYS = all12([0, 7, 5]);
 const titleOf = (en: string, he: string, prog: string, key: number, minor?: boolean): T2 => {
-  const k = NAMES[mod(key, 12)] + (minor ? 'm' : '');
+  const k = keyShortName(key, minor);
   return t(`${en} · ${prog} · ${k}`, `${he} · ${ltr(prog)} · ${k}`);
 };
 

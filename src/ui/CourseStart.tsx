@@ -25,6 +25,7 @@ import { RATED_COURSES, type ChannelSelf } from '../engine/channelPlan';
 import { DEFAULT_FOCUS, type StyleFocus } from '../engine/styleFocus';
 import { StyleChips } from './StyleChips';
 import { clampDaily, DAILY, INTAKE_MINUTES, WEEK_DAYS } from '../engine/practiceSession';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -373,7 +374,7 @@ export function winLine(cs: CourseStartState, lang: Lang): string {
   if (!w) return he ? 'השיעור הראשון הושלם.' : 'Your first session is done.';
   if (w.kind === 'lesson') return he ? `${w.right ?? 0} מתוך ${w.total ?? 0} נכונות בניסיון הראשון` : `${w.right ?? 0} of ${w.total ?? 0} right first time`;
   const parts: string[] = [];
-  if (w.bars) parts.push(he ? `${w.bars} תיבות עם הלהקה` : `${w.bars} bars with the band`);
+  if (w.bars) parts.push(he ? `${countNoun(w.bars, 'תיבות', 'he')} עם הלהקה` : `${countNoun(w.bars, 'bars', 'en')} with the band`);
   if (w.takes) parts.push(he ? `${w.clean ?? 0} מתוך ${w.takes} ניסיונות נקיים` : `${w.clean ?? 0} of ${w.takes} takes clean`);
   if (w.acc !== undefined && w.takes) parts.push(he ? `${Math.round(w.acc * 100)}% מהצלילים מדויקים` : `${Math.round(w.acc * 100)}% of the notes right`);
   return parts.join(' · ') || (he ? 'השיעור הראשון הושלם.' : 'Your first session is done.');
@@ -441,7 +442,7 @@ export function FirstWin({
   const nexts = [
     choice('path', he ? 'להמשיך במסלול' : 'Continue the path', he ? 'הצעד הבא בקורס' : 'The next step of the course', !well, onPath),
     choice('level', he ? 'בדיקת רמה' : 'Find my level', he ? '3–6 דקות, והמסלול זז למקום שלכם' : '3–6 minutes; the path moves to where you are', well, onFindLevel),
-    choice('daily', savedDaily ? (he ? `יעד יומי: ${goalMin} דק׳ · ${goalDays} ימים בשבוע` : `Daily goal: ${goalMin} min · ${goalDays} days a week`) : he ? 'יעד יומי ותזכורת' : 'Set a daily goal', he ? 'כמה דקות ביום, ומתי להזכיר' : 'Minutes a day, and when to remind you', false, () => setSheet('daily')),
+    choice('daily', savedDaily ? (he ? `יעד יומי: ${goalMin} דק׳ · ${countNoun(goalDays, 'ימים', 'he')} בשבוע` : `Daily goal: ${goalMin} min · ${countNoun(goalDays, 'days', 'en')} a week`) : he ? 'יעד יומי ותזכורת' : 'Set a daily goal', he ? 'כמה דקות ביום, ומתי להזכיר' : 'Minutes a day, and when to remind you', false, () => setSheet('daily')),
   ];
   return (
     <main className="onboarding cs-screen cs-win" data-course-start="win" data-cs-course={course}>
@@ -693,7 +694,7 @@ export function CourseGoalLine({ course, lang, cs, facts, section }: { course: C
       <div className="cs-goal-line" data-goal-line={g.id}>
         <span>
           <b>{L(lang, def.title)}</b>
-          <small dir="auto">{he ? `${p.done} / ${p.total} צעדים · נשארו ${p.weeksLeft} שבועות` : `${p.done} / ${p.total} steps · ${p.weeksLeft} weeks left`}</small>
+          <small dir="auto">{he ? `${p.done} / ${countNoun(p.total, 'צעדים', 'he')} · נשארו ${countNoun(p.weeksLeft, 'שבועות', 'he')}` : `${p.done} / ${countNoun(p.total, 'steps', 'en')} · ${countNoun(p.weeksLeft, 'weeks', 'en')} left`}</small>
         </span>
         <span className="sec-track" role="progressbar" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done} style={{ ['--p' as string]: `${(100 * p.done) / Math.max(1, p.total)}%` }}>
           <span />

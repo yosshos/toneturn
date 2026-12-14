@@ -10,6 +10,7 @@ import { Logo } from './brand/Logo';
 import { Icon } from './icons';
 import { openReportSheet, REPORT_TX } from './ReportProblem';
 import { isHere, navCtxOf, navTree, sectionOf, type NavId, type NavSection, type SectionKey } from './navRegistry';
+import { countNoun } from '../engine/plural';
 
 // 2026-12-04 (owner): every item comes from the navigation registry (navRegistry.ts), the same lists the screens' own
 // menus render: Practice's places and tools, Progress's links, the menu sheet's check-yourself group.
@@ -167,7 +168,7 @@ export function Sidebar({ route, lang, onNav, badges, me, extra }: { route: stri
           </span>
           <span className="sn-label sn-me-text">
             <b>{me.name ?? (lang === 'he' ? 'הפרופיל שלי' : 'My profile')}</b>
-            {me.streak > 0 && <small>{lang === 'he' ? (me.streak === 1 ? 'רצף: יום אחד' : `רצף: ${me.streak} ימים`) : `${me.streak}-day streak`}</small>}
+            {me.streak > 0 && <small>{lang === 'he' ? (me.streak === 1 ? 'רצף: יום אחד' : `רצף: ${countNoun(me.streak, 'ימים', 'he')}`) : `${me.streak}-day streak`}</small>}
           </span>
         </button>
         <button className="sn-collapse" onClick={toggleCollapsed} aria-label={lang === 'he' ? (collapsed ? 'להרחיב את התפריט' : 'לכווץ את התפריט') : collapsed ? 'Expand the menu' : 'Collapse the menu'} aria-pressed={collapsed}>

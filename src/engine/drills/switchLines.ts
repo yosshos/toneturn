@@ -9,6 +9,7 @@
 // - vary (§4.2): an index into the kind's ordered draw table; a per-item permutation for the draw.
 
 import type { DrillSpec } from './types';
+import { MAJOR_KEY_NAMES } from '../keyNames';
 import { familyNeckStored } from '../registry/owner';
 
 export type Dir = 1 | -1;
@@ -184,8 +185,6 @@ export function switchLine(segs: readonly Seg[], start: { pitch: number; dir: Di
 const LETTERS = 'CDEFGAB';
 const NAT = [0, 2, 4, 5, 7, 9, 11];
 const ACC: Record<number, string> = { [-2]: '𝄫', [-1]: '♭', 0: '', 1: '♯', 2: '𝄪' };
-/** Major keys by pitch class, flat-side names (generate.ts MAJOR_NAMES: the only flat / sharp junction is G♭ | B). */
-export const MAJOR_KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 /** A note name as letter index + accidental (♭ −1, ♯ +1, 𝄫 −2, 𝄪 +2). */
 export function parseName(name: string): { letter: number; acc: number; pc: number } {

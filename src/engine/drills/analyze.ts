@@ -26,6 +26,7 @@ import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 import { measureStage, stageFactors } from '../improv/stageMeasure';
+import { countNoun } from '../plural';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 /** Borrowing feedback: the voices of a 4-note chord, top to bottom. */
@@ -1380,8 +1381,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     if (sh < 0.85)
       F.push({
         sev: sh < 0.6 ? 2 : 1.4,
-        en: `Play / rest pattern kept in ${po.playRest.ok} of ${po.playRest.total} bars`,
-        he: `תבנית הנגינה והמנוחה נשמרה ב־${po.playRest.ok} מתוך ${po.playRest.total} תיבות`,
+        en: `Play / rest pattern kept in ${po.playRest.ok} of ${countNoun(po.playRest.total, 'bars', 'en')}`,
+        he: `תבנית הנגינה והמנוחה נשמרה ב־${po.playRest.ok} מתוך ${countNoun(po.playRest.total, 'תיבות', 'he')}`,
         aim: { en: `85% of bars`, he: `85% מהתיבות` },
       });
   }

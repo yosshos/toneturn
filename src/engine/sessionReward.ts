@@ -12,6 +12,7 @@ import { addDay, averageSession, monthTotals, msByDay, weekStart, weekTotals, ye
 import type { StreakState } from './streak';
 import type { Point } from './progressSeries';
 import type { T2 } from './stretch';
+import { countNoun } from './plural';
 
 export const HOUR_MILESTONES = [1, 5, 10, 25, 50, 100, 250, 500, 1000] as const;
 export const SESSION_MILESTONES = [1, 10, 25, 50, 100, 250, 500] as const;
@@ -240,11 +241,11 @@ export function hm(ms: number, lang: 'he' | 'en'): string {
 export function milestoneText(m: Milestone): T2 {
   switch (m.kind) {
     case 'hours':
-      return m.value === 1 ? { he: 'שעת אימון ראשונה', en: 'Your first hour of practice' } : { he: `${m.value} שעות אימון בסך הכול`, en: `${m.value} hours of practice in all` };
+      return m.value === 1 ? { he: 'שעת אימון ראשונה', en: 'Your first hour of practice' } : { he: `${m.value} שעות אימון בסך הכול`, en: `${countNoun(m.value, 'hours', 'en')} of practice in all` };
     case 'sessions':
-      return m.value === 1 ? { he: 'האימון הראשון הושלם', en: 'Your first session is done' } : { he: `${m.value} אימונים הושלמו`, en: `${m.value} sessions finished` };
+      return m.value === 1 ? { he: 'האימון הראשון הושלם', en: 'Your first session is done' } : { he: `${m.value} אימונים הושלמו`, en: `${countNoun(m.value, 'sessions', 'en')} finished` };
     case 'streak':
-      return { he: `${m.value} ימים ברצף`, en: `${m.value} days in a row` };
+      return { he: `${countNoun(m.value, 'ימים', 'he')} ברצף`, en: `${countNoun(m.value, 'days', 'en')} in a row` };
     case 'longest':
       return { he: `האימון הארוך ביותר שלך: ${m.value} דק׳`, en: `Your longest session: ${m.value} min` };
     case 'bestWeek':
@@ -269,7 +270,7 @@ export function headlineLine(parts: readonly T2[]): T2 {
 }
 
 /** "18 of 32 minutes outside your comfort zone". */
-export const stretchText = (s: { stretchMin: number; totalMin: number }): T2 => ({ he: `${s.stretchMin} מתוך ${s.totalMin} דק׳ מחוץ לאזור הנוחות`, en: `${s.stretchMin} of ${s.totalMin} minutes outside your comfort zone` });
+export const stretchText = (s: { stretchMin: number; totalMin: number }): T2 => ({ he: `${s.stretchMin} מתוך ${s.totalMin} דק׳ מחוץ לאזור הנוחות`, en: `${s.stretchMin} of ${countNoun(s.totalMin, 'minutes', 'en')} outside your comfort zone` });
 
 /** "Tomorrow: 30 min · starts with the A♭ major scale". */
 export function tomorrowText(t: { minutes: number; first?: T2 }): T2 {

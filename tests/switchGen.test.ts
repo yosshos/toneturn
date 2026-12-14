@@ -4,9 +4,10 @@
 // the draw-table sizes N of §4.2, the defaults, the draw, the siblings.
 import { describe, expect, it } from 'vitest';
 import { drawVary, genSwitch, hasDrawTable, itemIdOf, keyName, rhBase } from '../src/engine/drills/generate';
-import { accidentalsOf, drawTable, legalMajor, MAJOR_KEY_NAMES, parseName, partnerOf, permuteDraws, rootStartVary, type PartnerKind } from '../src/engine/drills/switchLines';
+import { accidentalsOf, drawTable, legalMajor, parseName, partnerOf, permuteDraws, rootStartVary, type PartnerKind } from '../src/engine/drills/switchLines';
 import { hasRubato } from '../src/engine/drills/rubato';
 import type { Drill, DrillSpec, FamilyId } from '../src/engine/drills/types';
+import { MAJOR_KEY_NAMES } from '../src/engine/keyNames';
 
 const FAM = 'k-switch' as FamilyId;
 const sp = (kind: string, key: number, option?: number, vary?: number, hands: DrillSpec['hands'] = 'R', more: Partial<DrillSpec> = {}): DrillSpec => ({ family: FAM, kind, key, option, hands, vary, ...more });

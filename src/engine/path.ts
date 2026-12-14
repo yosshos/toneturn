@@ -42,6 +42,7 @@ import { styleOfLevel, type StyleId } from './styles';
 import { isStyleUnit, pathStyleRank, type StyleFocus } from './styleFocus';
 import { familyInstrumentOf, PLAYING_COURSES as REGISTRY_PLAYING } from './registry/owner';
 import { localDayOf } from './localDay';
+import { countNoun } from './plural';
 
 // ---------------------------------------------------------------- types
 
@@ -1194,7 +1195,7 @@ function ratingRules(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>
   const n = ev.correct;
   return {
     state: 'tested',
-    why: { en: `✓ because: ${n} right, ${sp !== undefined ? 'at your speed, ' : ''}within ${Math.max(1, days)} days`, he: `✓ כי: ${n} נכונות, ${sp !== undefined ? 'בקצב שלכם, ' : ''}ב־${Math.max(1, days)} הימים האחרונים` },
+    why: { en: `✓ because: ${n} right, ${sp !== undefined ? 'at your speed, ' : ''}within ${countNoun(Math.max(1, days), 'days', 'en')}`, he: `✓ כי: ${n} נכונות, ${sp !== undefined ? 'בקצב שלכם, ' : ''}ב־${Math.max(1, days)} הימים האחרונים` },
   };
 }
 

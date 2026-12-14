@@ -416,14 +416,14 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
     const r = a.rep;
     const out: string[] = [];
     if (r.learned) out.push(he ? `${r.learned} ${r.learned === 1 ? 'יצירה נלמדה' : 'יצירות נלמדו'}` : `${r.learned} ${r.learned === 1 ? 'piece' : 'pieces'} learned`);
-    if (r.learning) out.push(he ? `לומדים ${r.learning === 1 ? 'יצירה אחת' : `${r.learning} יצירות`}` : `Learning ${r.learning} ${r.learning === 1 ? 'piece' : 'pieces'}`);
+    if (r.learning) out.push(he ? `לומדים ${r.learning === 1 ? 'יצירה אחת' : `${countNoun(r.learning, 'יצירות', 'he')}`}` : `Learning ${r.learning} ${r.learning === 1 ? 'piece' : 'pieces'}`);
     if (r.refresh) out.push(he ? `${r.refresh} מוכנות לרענון` : `${r.refresh} ready for a refresh`);
     if (out.length) return out.join(' · ');
   }
   // SPEC-AREA-MEASURE §3.4: By ear counts phrases played back on first hearing, the same rule
   // (once an exercise has passed, the passed count below says more than the attempt count)
-  if (a.fresh && a.fresh.n > 0 && !a.passed && a.area === 'byear') return he ? `משפטים חדשים מהשמיעה: ${a.fresh.n} · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `New phrases by ear: ${a.fresh.n} · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
-  if (a.fresh && a.fresh.n > 0 && !a.passed) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ב־${a.fresh.needDays} סשנים` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} in ${a.fresh.needDays} sessions`;
+  if (a.fresh && a.fresh.n > 0 && !a.passed && a.area === 'byear') return he ? `משפטים חדשים מהשמיעה: ${a.fresh.n} · הרמה מופיעה אחרי ${a.fresh.need} ${countNoun(a.fresh.needDays, 'סשנים', 'he', 'ב')}` : `New phrases by ear: ${a.fresh.n} · the level shows after ${a.fresh.need} in ${countNoun(a.fresh.needDays, 'sessions', 'en')}`;
+  if (a.fresh && a.fresh.n > 0 && !a.passed) return he ? `קוראים מוזיקה חדשה: ${a.fresh.n} עד עכשיו · הרמה מופיעה אחרי ${a.fresh.need} ${countNoun(a.fresh.needDays, 'סשנים', 'he', 'ב')}` : `Reading new music: ${a.fresh.n} so far · the level shows after ${a.fresh.need} in ${countNoun(a.fresh.needDays, 'sessions', 'en')}`;
   const parts = [he ? 'התחלתם' : 'Started'];
   if (a.passed) parts.push(he ? `${a.passed} עברו` : `${a.passed} passed`);
   if (a.waiting) parts.push(he ? `${a.waiting} מחכים לסשן נוסף` : `${a.waiting} waiting for a second session`);

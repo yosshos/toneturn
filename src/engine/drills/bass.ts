@@ -42,6 +42,7 @@ import { bassCadenceFamily, generateBassCadence } from './cadenceLibrary';
 // AUDIT-DEPTH-3 C3/C4: a head on the bass — roots, two-feel, walking, approaches, walking the reharm (headDrills.ts).
 import { bassTuneFamily, generateBassHead } from './headDrills';
 import { realBass } from './realChartDrills';
+import { MAJOR_KEY_NAMES } from '../keyNames';
 
 export const tt = (en: string, he: string): T2 => ({ en, he });
 
@@ -241,11 +242,11 @@ export const STD_NAME_HE: Record<string, string> = {
 };
 /** Final bass check: note names spelled for the key — sharps in G D A E B F♯ (C♯m, not D♭m, in E major), flats elsewhere. */
 const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-const SHARP_HOMES = [7, 2, 9, 4, 11, 6];
+const SHARP_HOMES = [7, 2, 9, 4, 11];
 /** The name of pitch class `pc` in the major key `home` (a minor key's home is its relative major, key + 3). */
-export const spell = (pc: number, home: number): string => (SHARP_HOMES.includes(mod(home, 12)) ? SHARP_NAMES : NAMES)[mod(pc, 12)];
+export const spell = (pc: number, home: number): string => (SHARP_HOMES.includes(mod(home, 12)) ? SHARP_NAMES : MAJOR_KEY_NAMES)[mod(pc, 12)];
 /** A key's own name: major keys as NAMES (F♯, D♭), minor keys by their relative major (C♯m, G♯m, B♭m). */
-export const keyNameOf = (key: number, minor = false): string => (minor ? spell(key, key + 3) : NAMES[mod(key, 12)]);
+export const keyNameOf = (key: number, minor = false): string => (minor ? spell(key, key + 3) : MAJOR_KEY_NAMES[mod(key, 12)]);
 const minorQ = (q: Q) => q === 'm' || q === 'm7' || q === 'm7b5';
 export const chordName = (key: number, [d, q]: [number, Q], home = key): string => spell(key + d, home) + QS[q];
 /** A progression's chart; a progression that starts on a minor chord is in a minor key (spelled from its relative major). */

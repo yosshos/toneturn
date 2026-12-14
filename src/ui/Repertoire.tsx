@@ -45,6 +45,7 @@ import { ReportButton } from './ReportProblem';
 import { Button, Chip } from './kit';
 import { LineIcon } from './LineIcon';
 import { localDayOf } from '../engine/localDay';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -393,7 +394,7 @@ export function RepertoireScreen(p: RepertoireProps) {
           const closed = t === 'mine' ? 0 : inTab.filter((x) => statusOf(x) === 'closed').length;
           const isOpen = openTiers.includes(t);
           const list = t === 'mine' ? mine.filter((e) => mineMatches(e, mineF)) : inTab;
-          const count = t === 'mine' ? (!inTab.length ? (he ? 'דף אקורדים, תווים או הקלטה שלכם' : 'Your own charts, scores and recordings') : he ? (inTab.length === 1 ? 'יצירה אחת' : `${inTab.length} יצירות`) : `${inTab.length} ${inTab.length === 1 ? 'piece' : 'pieces'}`) : he ? (inTab.length === 1 ? 'שיר אחד' : `${inTab.length} שירים`) : `${inTab.length} ${inTab.length === 1 ? 'tune' : 'tunes'}`;
+          const count = t === 'mine' ? (!inTab.length ? (he ? 'דף אקורדים, תווים או הקלטה שלכם' : 'Your own charts, scores and recordings') : he ? (inTab.length === 1 ? 'יצירה אחת' : `${countNoun(inTab.length, 'יצירות', 'he')}`) : `${inTab.length} ${inTab.length === 1 ? 'piece' : 'pieces'}`) : he ? (inTab.length === 1 ? 'שיר אחד' : `${inTab.length} שירים`) : `${inTab.length} ${inTab.length === 1 ? 'tune' : 'tunes'}`;
           return (
             <section key={String(t)} className={`k-card k-flush lb-lv rep-lv${isOpen ? ' open' : ''}`} data-rep-section={String(t)}>
               <button type="button" className="lb-lv-h" aria-expanded={isOpen} onClick={() => toggleTier(t)} data-rep-tier={String(t)}>

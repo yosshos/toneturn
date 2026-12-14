@@ -28,6 +28,7 @@ import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { learnerWeek, learnerWeekStart } from '../engine/progressTime';
 import type { Settings } from '../storage/progress';
+import { MAJOR_KEY_NAMES } from '../engine/keyNames';
 
 type Lang = 'en' | 'he';
 type L = { en: string; he: string };
@@ -40,7 +41,7 @@ const Bidi = ({ text }: { text: string }) => {
 /** A duration in the reader's language, isolated (Hebrew "1 ש׳ 5 דק׳" keeps its order); Stats uses the same (Stats.Dur). */
 export const dur = (ms: number, lang: Lang) => (ms <= 0 ? '0' : fmtDuration(ms, lang));
 const Dur = ({ ms, lang }: { ms: number; lang: Lang }) => <bdi>{dur(ms, lang)}</bdi>;
-const KEY_N = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const KEY_N = MAJOR_KEY_NAMES;
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
 export const DX = {

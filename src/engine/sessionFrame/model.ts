@@ -9,6 +9,7 @@ import { reachedAt, tempoShare } from '../drills/itemStatus';
 import { isCold } from '../measureSession';
 import { oneCount } from '../plural';
 import type { SparkPoint } from '../sessionSummary';
+import { countNoun } from '../plural';
 
 export type Lang = 'en' | 'he';
 export interface Bi {
@@ -191,7 +192,7 @@ export function effortLine(t: FrameToday, lang: Lang, streak?: string | null): s
 /** The footer: "{n} sessions · {m} min" (1: "1 session"); the minutes only when known. */
 export function footLine(n: number, minutes: number, lang: Lang): string {
   const he = lang === 'he';
-  const s = he ? (n === 1 ? 'סשן אחד' : `${n} סשנים`) : `${n} ${n === 1 ? 'session' : 'sessions'}`;
+  const s = he ? (n === 1 ? 'סשן אחד' : `${countNoun(n, 'סשנים', 'he')}`) : `${n} ${n === 1 ? 'session' : 'sessions'}`;
   return minutes > 0 ? `${s} · ${minutes} ${he ? 'דק׳' : 'min'}` : s;
 }
 

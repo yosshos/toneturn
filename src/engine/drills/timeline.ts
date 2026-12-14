@@ -10,6 +10,7 @@
 
 import type { Drill, TakeMetrics } from './types';
 import { PHRASES, type T2 } from './coachPhrases';
+import { countNoun } from '../plural';
 
 // ───────────────────────────── meters ─────────────────────────────
 
@@ -442,8 +443,8 @@ type Gap = [number, number] | undefined;
 /** Does the click sound on every counted beat after the count-in? ('gap' / 'one' read `gap`; 'gap' without one is full.) */
 export const clickIsFull = (d: Pick<Drill, 'click' | 'gap'>): boolean => !d.click || d.click === 'all' || (d.click === 'gap' && !d.gap);
 
-export const barsEn = (n: number) => (n === 1 ? 'one bar' : `${n} bars`);
-export const barsHe = (n: number) => (n === 1 ? 'תיבה אחת' : `${n} תיבות`);
+export const barsEn = (n: number) => (n === 1 ? 'one bar' : `${countNoun(n, 'bars', 'en')}`);
+export const barsHe = (n: number) => (n === 1 ? 'תיבה אחת' : `${countNoun(n, 'תיבות', 'he')}`);
 /**
  * Owner 2026-12-09 (one time engine): a click that isn't full is announced before the take, in one line. Every non-full
  * mode has its notice here — a Record over the modes, so a new click mode without a notice does not compile. The coach's
@@ -493,7 +494,7 @@ export type PatternLike =
 export function activityClick(o: { pattern?: PatternLike; silentAfterBars?: number; gap?: [number, number]; silentBars?: number }): ActivityClick {
   // a silent stretch, then the click comes back (Perform's inner clock)
   if (o.silentBars !== undefined && o.silentBars > 0)
-    return { click: 'gap', gap: [1, o.silentBars], clickNotice: { en: `The click stops for ${barsEn(o.silentBars)}, then comes back.`, he: `הקליק נעצר ל${o.silentBars === 1 ? 'תיבה אחת' : `־${o.silentBars} תיבות`}, ואז חוזר.` } };
+    return { click: 'gap', gap: [1, o.silentBars], clickNotice: { en: `The click stops for ${barsEn(o.silentBars)}, then comes back.`, he: `הקליק נעצר ל${o.silentBars === 1 ? 'תיבה אחת' : `־${countNoun(o.silentBars, 'תיבות', 'he')}`}, ואז חוזר.` } };
   if (o.silentAfterBars !== undefined) {
     const n = o.silentAfterBars;
     return {
@@ -501,7 +502,7 @@ export function activityClick(o: { pattern?: PatternLike; silentAfterBars?: numb
       clickNotice:
         n <= 0
           ? { en: 'The click stops after the count-in.', he: 'הקליק נעצר אחרי הספירה.' }
-          : { en: `The click for ${barsEn(n)}, then none — keep going.`, he: `קליק ל${n === 1 ? 'תיבה אחת' : `־${n} תיבות`}, ואז בלי — המשיכו.` },
+          : { en: `The click for ${barsEn(n)}, then none — keep going.`, he: `קליק ל${n === 1 ? 'תיבה אחת' : `־${countNoun(n, 'תיבות', 'he')}`}, ואז בלי — המשיכו.` },
     };
   }
   if (o.gap) return { click: 'gap', gap: o.gap };

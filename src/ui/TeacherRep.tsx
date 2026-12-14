@@ -13,6 +13,7 @@ import { REASON_MAX, reasonOk, repSnapFromRaw, snapPieceLine, teacherOf, type Re
 import { putRepMark, repMarksFor, repMarksOn, undoRepMark } from '../cloud/teacher';
 import { Button, Card, Row, Rows, Segmented, Sheet } from './kit';
 import { levelWord } from './RepShelf';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 const L = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
@@ -56,7 +57,7 @@ const titleOf = (p: RepSnapPiece, lang: Lang) => (p.lib ? (libraryItem(p.lib)?.t
 function readingLine(r: NonNullable<RepSnap['reading']>, lang: Lang): string {
   if (r.level !== null) return r.n ? L(lang, `${levelWord(r.level, 'en')} · ${r.n} new pieces read`, `${levelWord(r.level, 'he')} · ${r.n} קטעים חדשים נקראו`) : levelWord(r.level, lang);
   if (!r.n) return L(lang, 'No new music read yet', 'עוד לא נקראה מוזיקה חדשה');
-  return L(lang, `${Math.min(r.n, r.need)} of ${r.need} attempts, ${Math.min(r.days, r.needDays)} of ${r.needDays} sessions`, `${Math.min(r.n, r.need)} מתוך ${r.need} ניסיונות, ${Math.min(r.days, r.needDays)} מתוך ${r.needDays} סשנים`);
+  return L(lang, `${Math.min(r.n, r.need)} of ${r.need} attempts, ${Math.min(r.days, r.needDays)} of ${countNoun(r.needDays, 'sessions', 'en')}`, `${Math.min(r.n, r.need)} מתוך ${r.need} ניסיונות, ${Math.min(r.days, r.needDays)} מתוך ${countNoun(r.needDays, 'סשנים', 'he')}`);
 }
 
 export function TeacherRepPanel({ studentId, data, lang, byName }: { studentId: string; data: TeacherStudent; lang: Lang; byName: string }) {
