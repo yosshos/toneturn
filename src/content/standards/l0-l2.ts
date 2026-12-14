@@ -159,6 +159,7 @@ export const LEVELS_0_2: Body[] = [
     tempo: { lo: 120, hi: 120, basis: 'legacy default tempo; the usual range is set at verification' },
     level: 2,
     levelBasis: 'rule',
+    checkLog: 'B2 probe 2026-12-14: no jazzstandards.com page was found at the address tried; the pianogroove harmonic analysis keeps its chart in an image and the text names only a 3-6-2-5-1 and a few chords; jazzguitar.be answered 403; the other pages found are Usenet and chart sites, which are community sources. Stays legacy.',
     sections: [
       { label: 'A', text: 'Am7 | Dm7 | G7 | Cmaj7 | Fmaj7 | Bm7b5 | E7b9 | Am7 A7' },
     ],
