@@ -60,6 +60,7 @@ import { adaptRouteCalibration, liveRouteMs, reopenRouteCalibration, saveRouteCa
 import { UNCAL_LINE } from '../engine/drills/notMeasured';
 import { liveGrade, liveMarkable, pocketRowKeys, type LiveTake } from '../engine/drills/liveGrade';
 import { PocketMeter } from './PocketMeter';
+import { CountInToggle, useCountInPref } from './CountInTag';
 import { VelocityBars } from './VelocityBars';
 import { VelGraph } from './VelGraph';
 import { missWhy } from '../engine/diagnose/missWhy';
@@ -625,10 +626,11 @@ function PlayProgress({ itemId }: { itemId: string }) {
   );
 }
 
-export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, live, lang = 'en', cue = false, prior, roles }: { lang?: Lang; drill: Drill; fingering?: boolean; result?: TakeMetrics | null; beat?: number; upTo?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first note head pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; /** Note-role dots per bar of the chord chart over the staff (played notes, live). */ roles?: NoteRole[][] | null }) {
+export function DrillStaff({ drill, fingering: fingering0 = false, result, beat = -1, upTo, live, lang = 'en', cue = false, prior, roles, rhythmOnly = false }: { /** Owner 2026-12-14: the rhythm-only view (channelPlan rhythmDrill) on one percussion line — no clef, no key signature, no fingering, stems and beams only. */ rhythmOnly?: boolean; lang?: Lang; drill: Drill; fingering?: boolean; result?: TakeMetrics | null; beat?: number; upTo?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first note head pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; /** Note-role dots per bar of the chord chart over the staff (played notes, live). */ roles?: NoteRole[][] | null }) {
   // B1 (0.64): bass is written in the bass clef an octave above where it sounds (standard bass notation); the
   // upright's upper register in the tenor clef. B7: eighth-note meters are drawn in eighths with an x/8 signature.
-  const bass = isBassDrill(drill);
+  const bass = !rhythmOnly && isBassDrill(drill);
+  const fingering = fingering0 && !rhythmOnly;
   const shift = bass ? 12 : 0;
   const qk = qOf(drill);
   // SPEC-PLAYBACK-VISUAL §2.2: a preview playing — the heads sounding now, lit in their hand's tone (the audio clock)
@@ -969,8 +971,9 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           orns={items.some((x) => x.orn) ? items.map((x) => x.orn) : undefined}
           arps={items.some((x) => x.n?.arp && x.extra?.length) ? items.map((x) => !!(x.n?.arp && x.extra?.length)) : undefined}
           chord={false}
-          keyPc={k}
+          keyPc={rhythmOnly ? null : k}
           clef={clef}
+          perc={rhythmOnly}
           durs={items.map((x) => x.dur)}
           tups={items.some((x) => x.tup !== undefined) ? items.map((x) => x.tup) : undefined}
           ratios={items.some((x) => x.ratio) ? items.map((x) => x.ratio) : undefined}
@@ -1315,13 +1318,17 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   const [arm, setArm] = useState<{ start: number; due: number | null } | null>(null);
   useEffect(() => () => ac.current?.abort(), []);
   // the count-in's clicks (2 bars on a slow piece take; a bar and the beats before a pickup) for the meter's countdown
-  const countInClicks = useMemo(() => {
+  // (owner 2026-12-14: the device's count-in setting — Settings → Sound or the toggle beside the tag — redraws it)
+  const [ciPref] = useCountInPref();
+  const { countIn: countInClicks, bars: ciBars } = useMemo(() => {
     try {
-      return clickPlan(drill, Math.max(30, bpm)).countIn;
+      return clickPlan(drill, Math.max(30, bpm));
     } catch {
-      return drill.meter || 4;
+      // (an unplayable drill: the old fallback, one bar)
+      const m = drill.meter || 4;
+      return { countIn: m, bars: 1 as const };
     }
-  }, [drill, bpm]);
+  }, [drill, bpm, ciPref]); // eslint-disable-line react-hooks/exhaustive-deps
   // a take unmounted while it was getting ready (the host's Pause / Back during the audio unlock) never runs
   const mounted = useRef(true);
   useEffect(() => {
@@ -1950,6 +1957,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         beat={beat}
         meter={drill.meter || 4}
         countIn={countInClicks}
+        ciBars={ciBars}
+        ciCtl={phase === 'ready' ? <CountInToggle lang={lang} bars={ciBars} /> : null}
         lang={lang}
         rows={markable ? rowKeys : []}
         idle={

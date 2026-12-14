@@ -7,7 +7,9 @@
 //   no outlines, no arrows. Before the take the strip is the beat sheets and the tempo.
 // LTR like the music, aria-hidden (the count-in is spoken once).
 
+import type { ReactNode } from 'react';
 import { HANDS_CHIP_MS, type LiveTake, type PocketRow } from '../engine/drills/liveGrade';
+import { CountInTag, countInBarAt } from './CountInTag';
 
 type Lang = 'he' | 'en';
 const ROW_LABEL: Record<Lang, Record<PocketRow['key'], string>> = {
@@ -33,7 +35,7 @@ export function countInCell(i: number, meter: number, countIn: number): { counte
   return { counted: j + 1, left: Math.max(1, countIn - full - j) };
 }
 
-export function PocketMeter({ live, phase, beat, meter, countIn, lang, idle, rows: rowKeys = [] }: { /** Count-in clicks: the click plan's (drills/timeline clickPlan — one bar, two when slow). */ countIn: number; live: LiveTake | null; phase: 'ready' | 'count' | 'play'; /** Click index of the take (count-in first; −1 idle). */ beat: number; meter: number; lang: Lang; /** Shown before the take (the tempo). */ idle: React.ReactNode; /** The rows the take will have (drawn empty before the first notes). */ rows?: PocketRow['key'][] }) {
+export function PocketMeter({ live, phase, beat, meter, countIn, lang, idle, rows: rowKeys = [], ciBars = 0, ciCtl }: { /** Owner 2026-12-14: the count-in's whole bars (clickPlan `bars`), said before the take and while it runs (CountInTag); 0 = none. */ ciBars?: number; /** The quick toggle beside the tag before the take (CountInToggle). */ ciCtl?: ReactNode; /** Count-in clicks: the click plan's (drills/timeline clickPlan — one bar, two when slow). */ countIn: number; live: LiveTake | null; phase: 'ready' | 'count' | 'play'; /** Click index of the take (count-in first; −1 idle). */ beat: number; meter: number; lang: Lang; /** Shown before the take (the tempo). */ idle: React.ReactNode; /** The rows the take will have (drawn empty before the first notes). */ rows?: PocketRow['key'][] }) {
   const win = live?.win ?? 40;
   const range = Math.max(60, win * 2.2);
   const rows: PocketRow[] = live?.rows.length ? live.rows : rowKeys.map((key) => ({ key, mean: null }));
@@ -48,7 +50,7 @@ export function PocketMeter({ live, phase, beat, meter, countIn, lang, idle, row
   const he = lang === 'he';
   const hands = phase === 'play' && rows.some((r) => r.key === 'L') && live?.hands && live.hands.abs > HANDS_CHIP_MS ? live.hands : null;
   // nothing to show before the take (the host shows the tempo itself): no empty row
-  if (phase === 'ready' && idle === null) return null;
+  if (phase === 'ready' && idle === null && !ciBars) return null;
   return (
     <div className={`drill-beat pocket ${phase}`} dir="ltr" data-pocket={phase} data-pocket-rows={rows.length || undefined} data-pocket-mean={live?.mean === null || live?.mean === undefined ? undefined : Math.round(live.mean)} data-streak={live?.streak ?? undefined}>
       {/* The count-in, spoken once a beat (the strip itself is hidden from screen readers). */}
@@ -93,10 +95,16 @@ export function PocketMeter({ live, phase, beat, meter, countIn, lang, idle, row
         {/* 2026-12-11 screenshot review: a bare "3" beside four squares read as a score — the count-in says it is one */}
         {phase === 'count' ? (
           <span className="pm-count-wrap" data-pm-count={left}>
-            <small className="pm-count-lab">{he ? 'ספירה' : 'Count-in'}</small>
+            {ciBars ? <small className="pm-count-lab"><CountInTag bars={ciBars} lang={lang} at={countInBarAt(beat, meter, ciBars)} /></small> : <small className="pm-count-lab">{he ? 'ספירה' : 'Count-in'}</small>}
             <b className="pm-count">{left}</b>
           </span>
-        ) :phase === 'play' ? (live && live.streak >= 2 ? <span className="pm-streak"><bdi dir="ltr">{live.streak}</bdi> {he ? 'ברצף' : 'in a row'}</span> : null) : idle}
+        ) :phase === 'play' ? (live && live.streak >= 2 ? <span className="pm-streak"><bdi dir="ltr">{live.streak}</bdi> {he ? 'ברצף' : 'in a row'}</span> : null) : ciBars ? (
+          <span className="pm-idle" data-pm-idle="1">
+            <CountInTag bars={ciBars} lang={lang} />
+            {ciCtl}
+            {idle !== null && idle !== undefined ? <span className="pm-idle-tempo">{idle}</span> : null}
+          </span>
+        ) : idle}
       </span>
     </div>
   );
