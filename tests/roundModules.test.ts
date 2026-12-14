@@ -139,7 +139,7 @@ describe('sweep: every module that starts a session asks the planner (no second 
     'by-topic': () => (drills.match(/gateRound\('by-topic'/g) ?? []).length >= 2,
     licks: () => /'encore' : 'licks'/.test(app) && /roundFirst\(m, \(\) => undefined\)/.test(app),
     encore: () => /sec === 'mine' \? 'encore'/.test(app),
-    path: () => /roundFirst\('path', \(\) => openFromPathNow\(/.test(app),
+    path: () => /roundFirst\(x\.step\.kind === 'game' \? 'game' : x\.step\.kind === 'check' \? 'level-test' : 'path', \(\) => openFromPathNow\(/.test(app),
   };
   for (const m of COACH_MODULES) it(`${m} opens through the round gate`, () => expect(WIRING[m]()).toBe(true));
   it('the Reading round\'s own entry is gone; Check now goes through the gate', () => {

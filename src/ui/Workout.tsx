@@ -245,7 +245,8 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       return b.axis ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds.rung ?? 'rung');
     case 'round':
       // SKILLS-FIX §1.9: "Level 3 check · Harmony" (the area's English name, SM D10)
-      return `${lw('roundBrief', lang, { n: b.t })} · ${axisName(courseOfLabel, b.area, lang)}`;
+      // (a no-break space keeps "· Technique" together: a wrapped line never ends on the dot)
+      return `${lw('roundBrief', lang, { n: b.t })} ·\u00a0${axisName(courseOfLabel, b.area, lang)}`;
     case 'path':
       return b.gated ? (lang === 'he' ? 'מה הבא' : "What's next") : tx.kinds.path; // IA 2026-12-07: no path screen; the path's order is "What's next"
     case 'vocal':

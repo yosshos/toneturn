@@ -2652,7 +2652,8 @@ export function App() {
   /** The path step opened last (the recap's "Next step" skips it even before its stars are saved). */
   const lastStepId = useRef<string | null>(null);
   /** A step opened from the path screen (or its recap's "Next step") — not from the workout. */
-  const openFromPath = (x: UnitStep, unit: PathUnit, mode: 'step' | 'practice') => roundFirst('path', () => openFromPathNow(x, unit, mode));
+  // SKILLS-FIX §1.5 rules 1, 5: the path's next step opens with the round; a game or a checkpoint (a test) comes first
+  const openFromPath = (x: UnitStep, unit: PathUnit, mode: 'step' | 'practice') => roundFirst(x.step.kind === 'game' ? 'game' : x.step.kind === 'check' ? 'level-test' : 'path', () => openFromPathNow(x, unit, mode));
   const openFromPathNow = (x: UnitStep, unit: PathUnit, mode: 'step' | 'practice') => {
     // The unit opener (owner 2026-11-18): the first entry into a unit plays it in place of the first screen.
     const c: CourseId = s.activeCourse ?? 'ear';
