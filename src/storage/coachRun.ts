@@ -5,11 +5,14 @@
 // tempo, note value, passed stages, the closing), the session's XP, takes and new bests. Opening the same run again the
 // same day continues it; a run from another day is dropped (the stages passed stay on their items, per key). A list run
 // (a level, an item and its keys) keeps its place in the list the same way.
+// Owner 2026-12-14: how long a run may be resumed is a per-module policy (RESUME_POLICY): Drills / By key / By topic end with
+// their session (2 h after the last take), the daily workout keeps its runs all day and warms up first after a break.
 import type { FamilyDef } from '../engine/drills/generate';
 import { coachFamOf, coachTake, type CoachState } from '../engine/drills/coach';
 import { specDrills } from '../engine/drills/plan';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import { APP_VERSION } from '../version';
+import { isCold } from '../engine/measureSession';
 
 const KEY = 'toneturn.coachRun.v1';
 const QKEY = 'toneturn.queueRun.v1';
@@ -25,6 +28,9 @@ export interface CoachSave {
   day: string;
   /** When it was saved (ms): the time away is not counted against the session's length. */
   savedAt: number;
+  /** When its last take was played (ms): the break that ends a session counts from it (a save on leaving, long after the last
+   *  take, must not keep a session alive). Older saves: `savedAt`. */
+  lastTakeAt?: number;
   /** The app version that saved it: after an update (its ladders may have changed) a run is not continued. */
   ver?: string;
   fam: FamilyDef;
@@ -38,6 +44,35 @@ export interface CoachSave {
   /** S-151: the session's takes for the end-of-session summary (engine/drills/sessionEnd.ts; never lost on a reload). */
   sum?: import('../engine/drills/sessionEnd').DrillSumTake[];
 }
+
+/**
+ * Owner 2026-12-14: how long a saved run may be resumed. Every resumable run key kind picks one here (a new module must —
+ * tests/coachRun.test.ts sweeps the keys the app builds):
+ * - 'session': Drills, By key, By topic, a teacher's homework, a list run — it ends with its session. A run whose last take
+ *   is >= COLD_GAP_H (2 h) back is gone; the next opening is a fresh session. A shorter break still offers Continue.
+ * - 'day': the daily workout's runs — resumable the whole local day. After a cold break the resumed run opens with a short
+ *   warm-up (resumedState `warmUp`), then goes on where it stopped.
+ * A key shared by Practice and the workout (`key:`, `fam:`) is a 'session' run in Practice; the workout opens it `as: 'day'`.
+ */
+export type ResumePolicy = 'session' | 'day';
+export const RESUME_POLICY: Record<string, ResumePolicy> = {
+  fam: 'session', // By topic / a family's coach
+  key: 'session', // By key
+  assign: 'session', // a teacher's drill homework
+  q: 'session', // a list run (a level, an item and its keys)
+  today: 'day', // today's technique: the workout's technique block
+  block: 'day', // a workout block's own coach run
+  qb: 'day', // a workout block's list run
+};
+/** The policy of a run key (its kind is the part before the first colon); a key of no known kind is a session run. */
+export const resumePolicyOf = (key: string): ResumePolicy => RESUME_POLICY[key.split(':')[0]] ?? 'session';
+/** How a caller opens a run: the daily workout opens its runs `as: 'day'` whatever the key's own kind. */
+export interface OpenAs {
+  as?: ResumePolicy;
+}
+/** Is a run whose last take was at `lastTakeAt` still resumable at `now` under this policy? (Another day is the day check's.) */
+export const resumable = (lastTakeAt: number | undefined, policy: ResumePolicy, now: number): boolean =>
+  policy === 'day' || lastTakeAt === undefined || !isCold(lastTakeAt, now);
 
 const ls = (): Storage | null => {
   try {
@@ -73,16 +108,22 @@ function writeRuns(list: CoachSave[]): void {
 
 /** Keep a run (merge-safe: read, replace this key, write; other days drop out). */
 export function saveCoachRun(v: Omit<CoachSave, 'savedAt' | 'ver'>, now = Date.now()): void {
-  writeRuns([{ ...v, savedAt: now, ver: APP_VERSION }, ...readRuns(v.day).filter((x) => x.key !== v.key)]);
+  writeRuns([{ ...v, lastTakeAt: v.lastTakeAt ?? now, savedAt: now, ver: APP_VERSION }, ...readRuns(v.day).filter((x) => x.key !== v.key)]);
 }
-/** Today's saved run of this key, or null (another day's never comes back). */
-export function loadCoachRun(key: string, day = localDayOf()): CoachSave | null {
-  return readRuns(day).find((x) => x.key === key) ?? null;
+/** The time of a saved run's last take. */
+export const lastTakeOf = (v: Pick<CoachSave, 'savedAt' | 'lastTakeAt'>): number => v.lastTakeAt ?? v.savedAt;
+/**
+ * Today's saved run of this key, or null (another day's never comes back). A 'session' run (resumePolicyOf, or `opts.as`)
+ * whose last take is a cold break (>= COLD_GAP_H) back is over: null, the next opening is a fresh session.
+ */
+export function loadCoachRun(key: string, day = localDayOf(), now = Date.now(), opts: OpenAs = {}): CoachSave | null {
+  const v = readRuns(day).find((x) => x.key === key);
+  return v && resumable(lastTakeOf(v), opts.as ?? resumePolicyOf(key), now) ? v : null;
 }
 /** Owner rule (never lose progress): a teacher's drill homework opened again from Home continues where it stopped — its
  *  run is kept under the assignment's own key (it used to start a fresh coach from the first stage every time). */
 export const assignRunKey = (assignmentId: string): string => `assign:${assignmentId}`;
-export const hasCoachRun = (key: string, day = localDayOf()): boolean => !!loadCoachRun(key, day);
+export const hasCoachRun = (key: string, day = localDayOf(), now = Date.now(), opts: OpenAs = {}): boolean => !!loadCoachRun(key, day, now, opts);
 export function clearCoachRun(key: string, day = localDayOf()): void {
   const all = readRuns(day);
   if (all.some((x) => x.key === key)) writeRuns(all.filter((x) => x.key !== key));
@@ -93,14 +134,17 @@ export function clearCoachRun(key: string, day = localDayOf()): void {
  * the closing count the time played, not the pause). Only `startedAt` and the visit's start move: item-time comparisons
  * (is a finishing tempo from an earlier session) read `sessionStartOf`, the real start, never the moved clock. A copy —
  * the saved one is left as it is.
+ * `warmUp` (the daily workout's runs, owner 2026-12-14): after a cold break since the last take the state is armed with the
+ * one declared warm-up (coach.ts resumeWarm) before the take the run was about to ask for.
  */
-export function resumedState(v: CoachSave, now = Date.now()): CoachState {
+export function resumedState(v: CoachSave, now = Date.now(), opts: { warmUp?: boolean } = {}): CoachState {
   const away = Math.max(0, now - v.savedAt);
   const s = JSON.parse(JSON.stringify(v.state)) as CoachState;
   // the clock moves on (budgets count the time played) but the session's real start stays knowable: sessionStartOf
   s.clockShift = (s.clockShift ?? (s.seed !== undefined ? s.startedAt - s.seed : 0)) + away;
   s.startedAt += away;
   if (s.ks) s.ks.visitAt += away;
+  if (opts.warmUp && isCold(lastTakeOf(v), now) && v.takes > 0) s.resumeWarm = {};
   return s;
 }
 
@@ -125,6 +169,8 @@ interface QueueSave {
   key: string;
   day: string;
   i: number;
+  /** When the place was last moved (ms): a 'session' list run ends with its session, as a coach run does. */
+  at?: number;
   /** The list itself (its items): a list rebuilt differently later can't move the place, and a block's list comes back as it was. */
   ids?: string[];
 }
@@ -150,19 +196,23 @@ export function queueRunKey(inst: string, itemIds: string[]): string {
   for (let k = 0; k < s.length; k++) h = (Math.imul(h, 31) + s.charCodeAt(k)) | 0;
   return `q:${inst}:${itemIds.length}:${(h >>> 0).toString(36)}`;
 }
-export function saveQueueAt(key: string, i: number, day = localDayOf(), ids?: string[]): void {
-  writeQueues([{ key, day, i, ...(ids ? { ids } : {}) }, ...readQueues(day).filter((x) => x.key !== key)]);
+export function saveQueueAt(key: string, i: number, day = localDayOf(), ids?: string[], now = Date.now()): void {
+  writeQueues([{ key, day, i, at: now, ...(ids ? { ids } : {}) }, ...readQueues(day).filter((x) => x.key !== key)]);
 }
-/** Today's place in this list — only for the same list (when `ids` are given and the save holds its list). */
-export function loadQueueAt(key: string, day = localDayOf(), ids?: string[]): number | null {
+const queueOf = (key: string, day: string, now: number, opts: OpenAs): QueueSave | undefined => {
   const v = readQueues(day).find((x) => x.key === key);
+  return v && resumable(v.at, opts.as ?? resumePolicyOf(key), now) ? v : undefined;
+};
+/** Today's place in this list — only for the same list (when `ids` are given and the save holds its list). */
+export function loadQueueAt(key: string, day = localDayOf(), ids?: string[], now = Date.now(), opts: OpenAs = {}): number | null {
+  const v = queueOf(key, day, now, opts);
   if (!v) return null;
   if (ids && v.ids && (v.ids.length !== ids.length || v.ids.some((x, k) => x !== ids[k]))) return null;
   return v.i;
 }
 /** Today's saved list of a block (its items, in order), or null. */
-export function loadQueueIds(key: string, day = localDayOf()): string[] | null {
-  return readQueues(day).find((x) => x.key === key)?.ids ?? null;
+export function loadQueueIds(key: string, day = localDayOf(), now = Date.now(), opts: OpenAs = {}): string[] | null {
+  return queueOf(key, day, now, opts)?.ids ?? null;
 }
 export function clearQueueAt(key: string, day = localDayOf()): void {
   const all = readQueues(day);

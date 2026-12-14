@@ -581,9 +581,13 @@ svg.sf-chart text {
   gap: 8px;
 }
 .sf-extra .coach-teacher-note,
-.sf-extra .coach-resume-line {
+.sf-extra .coach-resume-line,
+.sf-extra .coach-resume-warm {
   margin: 0;
   font-size: 13.5px;
+}
+.sf-extra .coach-resume-warm {
+  color: var(--ink-soft);
 }
 .sf-extra .coach-teacher-note {
   padding: 8px 12px;

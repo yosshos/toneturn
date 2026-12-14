@@ -70,7 +70,7 @@ import { CAL_PRESSES, calFromPresses, checkLevels, refineCal } from '../engine/d
 import { MT } from '../i18n/measureText';
 import { NOTE_BAND_NAME, PHRASE_BAND_NAME } from '../engine/phraseOrg';
 import { refreshProfile } from '../storage/profile';
-import { coachRunPlayable, clearCoachRun, clearOpenRun, clearQueueAt, hasCoachRun, loadCoachRun, loadOpenRun, loadQueueAt, queueRunKey, resumedState, saveCoachRun, saveOpenRun, saveQueueAt, type CoachSave, type RunBack } from '../storage/coachRun';
+import { coachRunPlayable, clearCoachRun, clearOpenRun, clearQueueAt, hasCoachRun, loadCoachRun, loadOpenRun, lastTakeOf, loadQueueAt, queueRunKey, resumedState, saveCoachRun, saveOpenRun, saveQueueAt, type CoachSave, type RunBack } from '../storage/coachRun';
 import { keyList, skillKeysOf, type KeyCell } from '../engine/analysis/keyMastery';
 import { familyDirect, useHubCards } from './hubCards';
 import { runSliced } from './idleWork';
@@ -2007,7 +2007,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // ladder it walked (storage/coachRun.ts); "Start over" on the intro drops it.
   const [saved0, setSaved0] = useState<CoachSave | null>(() => {
     if (!coachIn || !resumeKey) return null;
-    const v = loadCoachRun(resumeKey);
+    // the daily session's runs stay resumable all day (owner 2026-12-14); a Practice run ends with its session (2 h after its last take)
+    const v = loadCoachRun(resumeKey, localDayOf(), Date.now(), autoEnd ? { as: 'day' } : {});
     if (!v) return null;
     // a saved run the app can no longer play (content changed since): dropped, a fresh session starts — never a blank screen
     if (coachRunPlayable(v, items, ds.keyOrder)) return v;
@@ -2033,7 +2034,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const lookedIds = useRef<Set<string>>(new Set());
   const afterVoid = useRef<string | null>(null);
   // The practice coach: its state, the take it asks for, its line after a take, pause, and the session's end.
-  const coachRef = useRef<CoachState | null>(coach ? (saved0 ? resumedState(saved0) : coachStart(coach, items, ds.keyOrder, Date.now(), coachBg)) : null);
+  const coachRef = useRef<CoachState | null>(coach ? (saved0 ? resumedState(saved0, Date.now(), { warmUp: !!autoEnd }) : coachStart(coach, items, ds.keyOrder, Date.now(), coachBg)) : null);
   const freeOk = (d: Drill) => !noRubatoFor(d, atTarget);
   const [cTake, setCTake] = useState<CoachTake | null>(() => (coach && coachRef.current ? coachTake(coach, coachRef.current, items, ds.keyOrder, freeOk) : null));
   // SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — marks above / below the coach's ask, kept until "Coach's tempo";
@@ -2080,6 +2081,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const cFocus = useRef<string[] | null>(null);
   /** The run ended by itself (time up / all done): nothing left to continue. Stopped by the player: kept for the day. */
   const cEnded = useRef(false);
+  /** When the run's last take was played (storage/coachRun.ts: a Practice run ends 2 h after it, whenever it was saved). */
+  const cLastTake = useRef<number | undefined>(saved0 ? lastTakeOf(saved0) : undefined);
   const cStopped = useRef(false);
   /** Keep the coach run for the day — after every take only: its state changes there, and the time of the save is the time
    *  played (idle time after a Stop, a pause or leaving is never charged to the session). */
@@ -2087,7 +2090,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (!coach || !resumeKey || !coachRef.current || cEnded.current || count.current.takes === 0) return;
     // resumed but not started again: the saved place stays exactly as it was
     if (saved0 && !cStarted) return;
-    saveCoachRun({ key: resumeKey, day: localDayOf(), fam: coach, state: coachRef.current, xp: cXp.current, takes: count.current.takes, clean: count.current.clean, bests: cBests.current, traces: cTraces.current.slice(-120), sum: cSum.current.slice(-200) });
+    saveCoachRun({ key: resumeKey, day: localDayOf(), ...(cLastTake.current !== undefined ? { lastTakeAt: cLastTake.current } : {}), fam: coach, state: coachRef.current, xp: cXp.current, takes: count.current.takes, clean: count.current.clean, bests: cBests.current, traces: cTraces.current.slice(-120), sum: cSum.current.slice(-200) });
   };
   // Inside the daily session: a run that reached its end shows its summary a moment, then goes back by itself (the
   // between-blocks card follows) — no tap between blocks. Stopped by the player, the end page waits.
@@ -3074,6 +3077,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       if (resumeKey) clearCoachRun(resumeKey);
       return;
     }
+    cLastTake.current = Date.now();
     persistCoach();
     cSpeech.current?.abort();
     const sp = new AbortController();
@@ -3516,7 +3520,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           void piano.unlock();
           tts.unlock();
           // a resumed run: the time on the intro is not counted either (its clocks move on to now)
-          if (saved0) coachRef.current = resumedState(saved0);
+          if (saved0) coachRef.current = resumedState(saved0, Date.now(), { warmUp: !!autoEnd });
           setCStarted(true);
           // the frame's ENTRY: the item the plan starts on (EXIT's goal row answers it)
           cFocus.current = [cTake.drill.itemId];
@@ -3646,6 +3650,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
                   {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
                   {freshBtn && ' · '}
                   {freshBtn}
+                </p>
+              )}
+              {/* owner 2026-12-14: the daily session resumed after a break (2 h or more): one short warm-up first, said here */}
+              {saved0 && cTake.resumeWarm && (
+                <p className="coach-resume-warm" data-coach-resume-warm="1">
+                  {he ? 'חזרת אחרי הפסקה: חימום קצר קודם' : 'Back after a break: short warm-up first'}
                 </p>
               )}
               {/* B8 (SPEC-PRACTICE-BY-SUBAREA §3.8): this key for the learner's level and the key round */}
