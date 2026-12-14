@@ -99,6 +99,8 @@ export interface Row {
   warm: boolean;
   /** A variation take (variation.ts: a lens, a feel, a rhythm on its own item) inside the visit of the plain item. */
   vary?: boolean;
+  /** A meet take (free time or quarters, SPEC-PRACTICE-LOOP §1 meet: untimed, no take at a tempo): its nps is the click's, never a tempo to compare. */
+  meet?: boolean;
   /** The strip (key session): the stage played, its target (nps), stages passed. */
   stage?: string;
   target?: number;
@@ -306,7 +308,7 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
           items[x.itemId] = { ...cur, stages: x.stages, ...(x.ceil ? { ceil: x.ceil } : {}) } as ItemState;
         }
         const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
-        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: `${sv.title.en}|${sv.stages.map((x) => x.code).join(' ')}` } : {}), line: nx.line.en, end: nx.end, ...(t.own?.kind === 'slow' ? { slow: true } : {}), ...(nx.state.ownSlow?.stuck ? { stuck: true } : {}) });
+        rows.push({ s, n, item: d.itemId, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(t.stage === 'free' || t.stage === 'quarters' ? { meet: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: `${sv.title.en}|${sv.stages.map((x) => x.code).join(' ')}` } : {}), line: nx.line.en, end: nx.end, ...(t.own?.kind === 'slow' ? { slow: true } : {}), ...(nx.state.ownSlow?.stuck ? { stuck: true } : {}) });
         if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
         if (ow && ownBefore) {
           const where = `${mod} session ${s + 1} take ${n} ${d.itemId}`;
@@ -394,7 +396,7 @@ export function runList(mod: ListMod, profile: Profile, seed: number, o: { sessi
         const q = op.stage === 'quarters';
         const v0 = play(L, d.itemId, q ? QUARTERS_BPM / 60 : 0, (target(d) * notesPerBeat(d)) / 60);
         items[d.itemId] = withStageTake(st0, op.stage, metrics(d, q ? QUARTERS_BPM : 0, q ? QUARTERS_BPM / 60 : 0, v0, !q));
-        rows.push({ s, n, item: d.itemId, nps: q ? QUARTERS_BPM / 60 : 0, shown: q ? QUARTERS_BPM : null, stage: op.stage, v: v0, chal: false, warm: false, line: v0 === 'clean' ? 'Clean.' : 'No rush.', end: false });
+        rows.push({ s, n, item: d.itemId, nps: q ? QUARTERS_BPM / 60 : 0, shown: q ? QUARTERS_BPM : null, stage: op.stage, meet: true, v: v0, chal: false, warm: false, line: v0 === 'clean' ? 'Clean.' : 'No rush.', end: false });
         meets.push(`${mod}:${op.stage}:${v0}`);
         now += 20_000;
         continue;
@@ -488,8 +490,10 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
       const r = rs[i];
       const nx = rs[i + 1];
       // I4: a miss / "almost": the item's next timed take is never faster
-      if (r.v !== 'clean' && r.nps > 0) {
-        const j = rs.slice(i + 1).find((x) => x.item === r.item && x.nps > 0);
+      // (a meet take, free time or quarters, is untimed — SPEC-PRACTICE-LOOP §1, P8: no take at a tempo — so it neither raises a tempo nor is
+      // one: a miss there is compared with no later take, and a later timed take is compared with the last miss at a tempo)
+      if (r.v !== 'clean' && r.nps > 0 && !r.meet) {
+        const j = rs.slice(i + 1).find((x) => x.item === r.item && x.nps > 0 && !x.meet);
         // (owner Q42, 2026-12-06: after the declared warm-up — and its one repeat after a miss — the take at last time's
         // finishing tempo comes whatever the warm-up did: the measurement never moves with the warm-up)
         const prev = rs.slice(0, i).reverse().find((x) => x.item === r.item && x.nps > 0);
