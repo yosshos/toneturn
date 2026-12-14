@@ -126,3 +126,17 @@ describe('R1 cell records: ≥ 3 clean takes in ≥ 2 sessions per unit (axis va
     expect(touch.subs?.articulation ?? null).toBeNull(); // one unit is one record: a level still needs the breadth rule
   });
 });
+
+describe('R2 Touch steps tiered by their demand (grade × tempo, §8 M3 with the v1.1 list)', () => {
+  it('the re-tiers stand; no step moves down for being single-axis', async () => {
+    const { contentTier } = await import('../src/engine/contentTier');
+    expect(contentTier('control-2')).toBe(5);
+    expect(contentTier('control-3', 4)).toBe(5);
+    expect([0, 1, 2].map((o) => contentTier('control-4', o))).toEqual([2, 2, 5]);
+    expect([0, 1, 2].map((o) => contentTier('control-13', o))).toEqual([3, 3, 6]);
+    expect([2, 3].map((o) => contentTier('control-15', o))).toEqual([2, 2]);
+    expect(contentTier('k-indep-7')).toBe(1);
+    // single-axis steps keep their tier (red team B2): the staccato and dynamics drill steps of B10
+    expect([contentTier('control-18'), contentTier('control-21'), contentTier('advanced-13')]).toEqual([4, 7, 8]);
+  });
+});
