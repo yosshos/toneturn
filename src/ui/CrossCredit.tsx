@@ -2,7 +2,7 @@
 // partly done and left, the off-plan line, the legend) and the one-line off-plan note in the EXIT debrief.
 import { useEffect, useState } from 'react';
 import { CC, offNote, type Lang, type Mark, type Part, type Summary } from './crossCreditModel';
-import { onOffLines, sessionOffLines } from './dayCreditStore';
+import { endSitting, goToOf, onOffLines, sessionOffLines } from './dayCreditStore';
 import type { OffLine } from '../engine/dayCredit';
 import { Iso } from './session/Lead';
 import './crossCredit.css';
@@ -201,10 +201,15 @@ export function OffPlanNote({ lines, lang, pieceName, onGo, defaultOpen = false 
   );
 }
 
-/** The note for a module's current sitting (live: a late take's match still shows). */
+/**
+ * The note for a module's current sitting (live: a late take's match still shows). The ONE note every module's session
+ * end shows (drills, the piece coach, Licks and Encore, Ear and path lessons): `module` is its sitting's module.
+ * "Go to …" closes the sitting (the note was seen) and opens the plan's target through the app.
+ */
 export function SessionOffNote({ module, lang, show, pieceName }: { module: string; lang: Lang; show: boolean; pieceName?: (id: string) => string }) {
   const [lines, setLines] = useState(() => sessionOffLines(module));
   useEffect(() => onOffLines(() => setLines(sessionOffLines(module))), [module]);
   if (!show) return null;
-  return <OffPlanNote lines={lines.filter((l) => l.ms >= 1000)} lang={lang} pieceName={pieceName ?? ((id) => id)} />;
+  const go = goToOf();
+  return <OffPlanNote lines={lines.filter((l) => l.ms >= 1000)} lang={lang} pieceName={pieceName ?? ((id) => id)} onGo={go && ((l) => (endSitting(module), go(l)))} />;
 }

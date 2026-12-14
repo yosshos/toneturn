@@ -23,6 +23,8 @@ import { median } from '../engine/scoring';
 import { AnyNoteHint, useAnyNote } from './anyNote';
 import { itemPoints, paceTarget, sectionScore } from '../engine/fluency';
 import { countNoun } from '../engine/plural';
+import { SessionOffNote } from './CrossCredit';
+import { endSitting, noteAudience } from './dayCreditStore';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -56,6 +58,9 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
   const s = view.session;
   const sm = summary(s);
   const [page, setPage] = useState(0);
+  // SPEC-CROSS-MODULE-CREDIT §4: an Ear or path session's off-plan note shows here once; leaving the recap (Again, Next,
+  // Home) starts a new sitting
+  useEffect(() => () => endSitting('ear'), []);
   // The coach's note (SPEC-AI §2): phrased from this session's numbers and the player profile — never a new grade.
   const [digest, setDigest] = useState<ReturnType<typeof profileDigest> | null>(null);
   useEffect(() => {
@@ -342,6 +347,7 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
           {lang === 'he' ? 'הצעד פתוח. מכאן הוא נכנס לאימון היומי, דרך כל 12 הסולמות, עד שהוא סגור.' : 'The step is open. From here it goes into the daily workout, through all 12 keys up to closed.'}
         </p>
       )}
+      <SessionOffNote module="ear" lang={lang === 'he' ? 'he' : 'en'} show={noteAudience()} />
       <div className="recap-actions">
         {onNext && (
           <button className="btn primary take-btn take-btn-lg" onClick={onNext} data-recap-continue="1">

@@ -26,8 +26,8 @@ export interface DayCreditHost {
   course(): CourseId;
   /** Whether a lesson id is a step of the current path unit (it fills the path block). */
   isPathStep?(lessonId: string): boolean;
-  /** The piece open in the piece coach (its session minutes carry no id). */
-  openPiece?(): string | null;
+  /** §4 "Go to D♭ major": opens the plan's target of an off-plan line (the item's page in that key, today's piece). */
+  goTo?(l: OffLine): void;
   /** A daily goal is set (the off-plan note's audience, owner Q3 2026-12-14). */
   goalSet?(): boolean;
 }
@@ -129,6 +129,17 @@ export const onOffLines = (f: () => void): (() => void) => {
   offListeners.add(f);
   return () => void offListeners.delete(f);
 };
+/** §4: the note's one action, when the app can open the target. */
+export const goToOf = (): ((l: OffLine) => void) | undefined => (host?.goTo ? (l) => host?.goTo?.(l) : undefined);
+
+/**
+ * §2.3: one piece-coach take as a fact (the coach's run clock is its active time; its own expected length is the
+ * passage's beats at its tempo, so a seam or a burst is judged against itself; an untimed pass has none).
+ */
+export function pieceTakeFact(o: { course: CourseId; piece: string; activeMs: number; durMs: number; expectedMs?: number }): TakeFact {
+  return { course: o.course, module: 'piece', sitting: sittingOf('piece', o.piece), piece: o.piece, activeMs: Math.max(o.activeMs, o.durMs), soundingMs: o.durMs, ...(o.expectedMs ? { expectedMs: o.expectedMs } : {}) };
+}
+
 /** Whether the off-plan note shows (a daily goal set). */
 export const noteAudience = (): boolean => !!host?.goalSet?.();
 /** Whether the learner has a daily goal set (the note's audience, owner Q3 2026-12-14). */
@@ -149,7 +160,7 @@ const activeFor = (module: string, now: number): number => {
 };
 
 /** §2.3: a store writer's take end as a fact (null: not practice toward a plan — the off-app log, a tool). */
-export function factOfTakeEnd(e: TakeEnd, h: Pick<DayCreditHost, 'course' | 'isPathStep' | 'openPiece'>, now = Date.now()): TakeFact | null {
+export function factOfTakeEnd(e: TakeEnd, h: Pick<DayCreditHost, 'course' | 'isPathStep'>, now = Date.now()): TakeFact | null {
   if (e.kind === 'game') {
     if (e.tool) return null;
     const ms = typeof e.detail.ms === 'number' ? e.detail.ms : activeFor('game', now);
@@ -159,14 +170,14 @@ export function factOfTakeEnd(e: TakeEnd, h: Pick<DayCreditHost, 'course' | 'isP
   const course = (r.course ?? h.course()) as CourseId;
   const ms = r.durationMs ?? activeFor(e.kind, now);
   if (e.kind === 'vocal') return { course, module: 'voice', sitting: sittingOf('voice', course), vocal: {}, activeMs: ms, soundingMs: ms };
-  if (r.lessonId === 'log:piece') {
-    const piece = h.openPiece?.() ?? undefined;
-    return { course, module: 'piece', sitting: sittingOf('piece', piece ?? ''), ...(piece ? { piece } : {}), activeMs: ms, soundingMs: ms };
-  }
+  // the piece coach credits each take itself (`pieceTakeFact`), so its booked session minutes (`log:piece`) are not a
+  // second fact; the other `log:` rows are the off-app practice log
   if (r.lessonId.startsWith('log:')) return null;
   const skill = r.items?.find((x) => x.skill)?.skill as SkillId | undefined;
   const path = h.isPathStep?.(r.lessonId) ? { path: r.lessonId } : {};
-  return { course, module: path.path ? 'path' : 'ear', sitting: sittingOf('ear', course), ...(skill ? { skill, area: domainOf(skill) } : {}), ...path, activeMs: ms, soundingMs: ms };
+  // the review session (the mistakes block's frozen item, §2.5) names itself
+  const review = r.lessonId === 'review' ? { item: 'review' } : {};
+  return { course, module: path.path ? 'path' : 'ear', sitting: sittingOf('ear', course), ...review, ...(skill ? { skill, area: domainOf(skill) } : {}), ...path, activeMs: ms, soundingMs: ms };
 }
 onTakeEnd((e) => {
   const f = host ? factOfTakeEnd(e, host) : null;

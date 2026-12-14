@@ -43,7 +43,7 @@ const SWEEP: { module: string; file: string; marker: RegExp }[] = [
   { module: 'drills-key / By topic / licks / Encore / workout drill blocks', file: 'src/ui/App.tsx', marker: /creditTodayTake\(st, /s },
   { module: 'inside the workout (creditBlock / creditLive)', file: 'src/ui/App.tsx', marker: /module: 'workout', sitting: r\.id/ },
   { module: 'teacher assignments', file: 'src/ui/App.tsx', marker: /module: 'teacher' as const, assignment:/ },
-  { module: 'piece coach (session minutes)', file: 'src/ui/dayCreditStore.ts', marker: /lessonId === 'log:piece'/ },
+  { module: 'piece coach (each take)', file: 'src/ui/Pieces.tsx', marker: /recordTake\(pieceTakeFact\(/ },
   { module: 'ear lessons, quizzes, exam mode, reading lessons', file: 'src/storage/progress.ts', marker: /async recordCompletion\([^]*?takeEnded\(\{ kind: 'result'/ },
   { module: 'voice trainer', file: 'src/storage/progress.ts', marker: /async recordVocal\([^]*?takeEnded\(\{ kind: 'vocal'/ },
   { module: 'games', file: 'src/storage/progress.ts', marker: /async recordGame2\([^]*?takeEnded\(\{ kind: 'game'/ },

@@ -7,6 +7,7 @@ import { createElement } from 'react';
 import { addTake, creditDay, matchTake, type DayCreditDay, type DayPlan, type PlanBlock, type TakeFact } from '../src/engine/dayCredit';
 import { CC, offNote, summaryOf, minText } from '../src/ui/crossCreditModel';
 import { CrossCreditSummary, OffPlanNote } from '../src/ui/CrossCredit';
+import { domainTopic } from '../src/ui/labels';
 
 const T0 = Date.parse('2026-12-14T17:00:00Z');
 const DB = 'scales:scale:1:RL:o2';
@@ -102,9 +103,12 @@ describe('strings in both languages: bdi per name, no list inside an isolate, no
     expect(note).toContain('התוכנית של היום ב־');
     expect(note).toMatch(/xc-legend/);
   });
-  it('the area note isolates each area, separators outside', () => {
+  it('the area note names each area as a practice topic in the page\'s language, separators outside (no raw id, no list in an isolate)', () => {
     const n = offNote({ reason: 'area', planTarget: { kind: 'areas', areas: ['pitch', 'time'] }, ms: 120000, f: { course: 'ear', module: 'ear', area: 'memory' } }, 'he', (id) => id);
-    expect(n.line).toEqual([{ n: 'memory' }, ' נשמר. ', 'התוכנית של היום: ', { n: 'pitch' }, ' ו', { n: 'time' }, '.']);
+    expect(n.line).toEqual([domainTopic('memory', 'he'), ' נשמר. ', 'התוכנית של היום: ', domainTopic('pitch', 'he'), ', ', domainTopic('time', 'he'), '.']);
+    expect(n.line.some((p) => typeof p !== 'string')).toBe(false);
+    const e = offNote({ reason: 'area', planTarget: { kind: 'areas', areas: ['pitch', 'time'] }, ms: 120000, f: { course: 'ear', module: 'ear', area: 'memory', item: 'review' } }, 'en', (id) => id);
+    expect(e.line.join('')).toBe('Melodic memory saved. Today\'s plan covers Intervals and chords, Rhythm and tempo.');
     const en = offNote({ reason: 'key', planTarget: { kind: 'key', root: 1, group: 'major' }, ms: 120000, f: { course: 'keys', module: 'drills-key', item: 'scales:scale:0:RL:o2' } }, 'en', (id) => id);
     const text = (ps: typeof en.line) => ps.map((p) => (typeof p === 'string' ? p : p.n)).join('');
     expect(text(en.line)).toBe("C major scales saved to your progress. Today's plan is in D♭ major.");
