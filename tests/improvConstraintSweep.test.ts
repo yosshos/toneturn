@@ -11,7 +11,7 @@ import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { CONSTRAINTS, CON_SESSION_SLOTS, axesFor, axisDrill, axisOfVar, conById, conFits, constraintsFor, sessionSlotOf, type AxisId, type AxisVar, type ConId } from '../src/engine/drills/variationAxes';
 import { comboKey, pickVariation, variationDrill, varyMark, type Variation, type VaryCtx } from '../src/engine/drills/variation';
 import { RULE_CARDS } from '../src/engine/ruleCards';
-import { stageFactors } from '../src/engine/improv/stageMeasure';
+import { CONSTRAINT_LEGEND, constraintName, constraintShown, stageFactors, stageShadowRecord } from '../src/engine/improv/stageMeasure';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 
 const stageDrill = (i: number, key = 0, salt?: string): Drill => {
@@ -194,3 +194,29 @@ describe('B11e: a constraint take is its own item, measured in shadow', () => {
   });
 });
 
+
+describe('B11f: the names and the debrief', () => {
+  it('every constraint has an en and a he name; a duty names its N, Hebrew uses רמה never דרגה', () => {
+    for (const c of CONSTRAINTS)
+      for (const L of [2, 4, 6, 7, 8]) {
+        const n = constraintName({ id: c.id, card: c.card, ...(c.slot === 'duty' ? { every: L >= 8 ? ('chord' as const) : L >= 7 ? 2 : L >= 6 ? 4 : 8 } : {}) });
+        expect(n.en.length > 2 && /[\u0590-\u05ff]/.test(n.he), c.id).toBe(true);
+        expect(n.he.includes('דרגה'), c.id).toBe(false);
+      }
+    expect(constraintName({ id: 'duty-enc', card: 'enclose-any', every: 4 }).en).toMatch(/every 4 bars$/);
+    expect(constraintName({ id: 'duty-enc', card: 'enclose-any', every: 'chord' }).he).toMatch(/בכל אקורד$/);
+    expect(CONSTRAINT_LEGEND.he).toContain('לא משפיע');
+  });
+  it('the debrief line: kept with its count, a miss with measured and target, never a zero', () => {
+    const g = { constraints: [{ id: 'steps', card: 'steps' }, { id: 'density', card: 'density-contrast', density: { block: 2, dense: 5 } }, { id: 'duty-enc', card: 'enclose-any', every: 8 }] } as never;
+    const m = { constraints: [ { id: 'steps', card: 'steps', ok: 18, total: 20, kept: true }, { id: 'density', card: 'density-contrast', ok: 3, total: 8, kept: false }, { id: 'duty-enc', card: 'enclose-any', ok: 0, total: 2, kept: false } ] } as never;
+    const lines = constraintShown(m, g);
+    expect(lines.map((l) => l.en)).toEqual(['Steps only: kept, 18 of 20', 'Dense bars, sparse bars, two and two: 3 of 8, aim 75%', 'Enclose a chord tone, every 8 bars: aim 75%']);
+    for (const l of lines) {
+      expect(/(^|\D)0 of|\b0\b/.test(l.en), l.en).toBe(false);
+      expect(l.he).not.toMatch(/(^|[^\d])0([^\d%]|$)/);
+    }
+    // the shadow log keeps the round's results beside the stage measures
+    expect(stageShadowRecord({ shadow: [], constraints: (m as { constraints: unknown[] }).constraints } as never, { code: '6u', level: 6, feel: 'swing' } as never, 110, 'miss', 'x')?.con).toHaveLength(3);
+  });
+});

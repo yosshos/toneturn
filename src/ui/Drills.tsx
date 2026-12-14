@@ -26,6 +26,8 @@ import { readingExercises, useReadingSources } from './useReadingSources';
 import { stageScaleLine, withLickPool } from '../engine/improv/stageGen';
 import { stageChips, stageShadowRecord } from '../engine/improv/stageMeasure';
 import { StageShadowChips } from './StageShadowChips';
+import { StageConstraintChips, StageConstraintEntry } from './StageConstraintChips';
+import { axisDrill, type ConId } from '../engine/drills/variationAxes';
 import { logStageShadow } from '../storage/stageShadow';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
 import { labelAllowed, orderQuestions, poolable, rubatoOnlyDone, stampLate } from './diagPolicy';
@@ -2137,7 +2139,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const withPool = (base: Drill): Drill => {
     if (!base || base.spec.family !== 'k-istage') return base;
     if (poolFreeze.current?.base === base) return poolFreeze.current.d;
-    const d = withLickPool(base, lickIds ?? []);
+    let d = withLickPool(base, lickIds ?? []);
+    // B11 dev preview (never in a build): `?con=steps,density` opens the stage as a round under those constraints, for
+    // the design review's screenshots of the entry and the debrief
+    if (import.meta.env.DEV) {
+      const con = new URLSearchParams(location.search).get('con');
+      if (con) for (const id of con.split(',')) d = axisDrill(d, { kind: 'con', id: id as ConId }) ?? d;
+    }
     poolFreeze.current = { base, d };
     return d;
   };
@@ -3915,6 +3923,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           ))}
         </ul>
       ) : null}
+      {/* B11: an improvisation round's constraints, named under the stage's own rules */}
+      {drill.goal.stage?.constraints?.length ? <StageConstraintEntry g={drill.goal.stage} lang={lang} /> : null}
       {/* B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take — the rotation's choice, named; never on a
           Barry Harris stage (no mode names). One line, the first chorus's distinct chords. */}
       {(() => {
@@ -4056,6 +4066,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {/* B2 / B3 (shadow until the 2027-01-08 review): density, eighths, gap, bars and swing against the level's row. A miss is a
               neutral trial mark with its fix, never a result; the legend is the first words of the line. */}
           {res.m.stage && drill.goal.stage && <StageShadowChips m={res.m.stage} g={drill.goal.stage} bpm={res.m.bpm || bpm} lang={lang} />}
+          {/* B11 (shadow until the 2027-01-08 review): the round's constraints, each with its result, after the legend */}
+          {res.m.stage?.constraints?.length && drill.goal.stage ? <StageConstraintChips m={res.m.stage} g={drill.goal.stage} lang={lang} /> : null}
           {/* Siskind / MTNA rubric (phraseOrg.ts): phrasing and note choice of an improvised take, one line; the tip only at the two unacceptable ends. */}
           {res.m.phraseOrg && (
             <p className="drill-rh" data-phrase-band={res.m.phraseOrg.band} data-note-band={res.m.phraseOrg.noteBand ?? undefined}>

@@ -356,14 +356,9 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
       // the stage take under one more constraint (stacked ones each add their own suffix: the item stays apart)
       const g = d.goal.stage;
       if (!g || g.constraints?.some((c) => c.id === v.id)) return null;
+      // (the title stays the stage's: the entry names the round's rules as chips under it, B11f)
       const sc = stageConstraint(v.id, g.level);
-      const n = conName(sc);
-      return {
-        ...d,
-        itemId: `${d.itemId}${suffix}`,
-        title: { en: `${d.title.en} · ${n.en}`, he: `${d.title.he} · ${n.he}` },
-        goal: { ...d.goal, stage: { ...g, constraints: [...(g.constraints ?? []), sc] } },
-      };
+      return { ...d, itemId: `${d.itemId}${suffix}`, goal: { ...d.goal, stage: { ...g, constraints: [...(g.constraints ?? []), sc] } } };
     }
     case 'feel':
       return feelOk(d) ? titled({ ...d, spec: { ...d.spec, swing: true } }) : null;
