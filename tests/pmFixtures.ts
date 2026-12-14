@@ -1,7 +1,10 @@
 // Shared fixtures for the progress-model screen tests (tests/pmScreens.test.ts, tests/pmGuards.test.ts): real catalogue
 // items passed at their target (the A4 level pass: 3 clean takes at the target on 3 days), so Stage A ranks them.
 import { familyById, itemTargetBpm, levelDrills } from '../src/engine/drills/plan';
-import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState } from '../src/engine/drills/types';
+import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState, type Verdict } from '../src/engine/drills/types';
+import { roundRid, type RoundKind, type RoundRecord, type RoundStatus } from '../src/engine/promotion';
+import type { AxisStore } from '../src/engine/progressSources';
+import type { CourseId } from '../src/engine/courses';
 
 /** `keys` items of a family's level `lvN`, passed at the target (or only played, `played: true`). */
 export function passItems(fam: string, lvN: number, keys: number, played = false, cold?: { i: number; at: string }): Record<string, ItemState> {
@@ -41,5 +44,34 @@ export const PIANO_ITEMS: Record<string, ItemState> = {
   ...passItems('cadences', 0, 4),
   ...passItems('k-rhythm', 0, 3),
 };
+/** SKILLS-FIX §1.6: an announced round record (the only try), its counted takes `[exerciseId, key, tier, at, verdict]`. */
+export function roundRec(course: CourseId, area: string, t: number, takes: readonly [string, number | null, number, string, Verdict][], status: RoundStatus = 'passed', kind: RoundKind = 'cold-takes'): RoundRecord {
+  const ats = takes.map((x) => Date.parse(x[3]));
+  const startedAt = ats.length ? Math.min(...ats) : 0;
+  return {
+    id: roundRid('fixture', course, area, startedAt), course, area, t, kind, deviceId: 'fixture', startedAt, status, retry: false, shown: false, v: 1,
+    takes: takes.map(([exerciseId, key, tier, at, verdict]) => ({ exerciseId, key, tier, at: Date.parse(at), verdict })),
+  };
+}
+/** An `AxisStore` holding only round records (no stored levels or passes). */
+export function roundStore(recs: readonly RoundRecord[]): AxisStore {
+  return {
+    rankHW: () => null, shownHW: () => null, barHW: () => null, courseHW: () => null, placedTier: () => null, passes: () => [],
+    roundRecords: (c, a) => recs.filter((r) => r.course === c && r.area === a),
+  };
+}
+const keyOfItem = (fam: string, lvN: number, i: number): number => {
+  const st = Object.values(passItems(fam, lvN, i + 1))[i];
+  return (((st.key ?? 0) % 12) + 12) % 12;
+};
+/** The cold-takes round of PIANO_ITEMS' Technique, announced on 2026-11-22 (3 exercises, 2 sub-areas, 2 keys, all clean). */
+export const PIANO_ROUNDS: RoundRecord[] = [
+  roundRec('keys', 'technique', 2, [
+    ['scales-4', keyOfItem('scales', 3, 0), 2, '2026-11-22T10:00:00Z', 'clean'],
+    ['arpeggios-4', keyOfItem('arpeggios', 3, 1), 2, '2026-11-22T10:01:00Z', 'clean'],
+    ['arpeggios-5', keyOfItem('arpeggios', 4, 2), 2, '2026-11-22T10:02:00Z', 'clean'],
+  ]),
+];
+export const PIANO_AXIS: AxisStore = roundStore(PIANO_ROUNDS);
 /** Practised but nothing passed (the zero fixture, G3-z). */
 export const PLAYED_ITEMS: Record<string, ItemState> = { ...passItems('scales', 0, 3, true) };

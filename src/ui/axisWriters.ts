@@ -17,7 +17,7 @@
 
 import { useEffect, useRef } from 'react';
 import { axisReaders } from '../storage/axisRows';
-import { earTrialRows, improvLogRow, improvRoundRow } from '../storage/axisRows';
+import { earTrialRows, improvLogRow, roundRecordRow } from '../storage/axisRows';
 import { addBlockRoundTake, blockEntry, openBlockRound, type BlockItem, type BlockTakeIn, type ImprovLogEntry } from '../engine/improvEvidence';
 import { earTrialsOfSession } from '../engine/earWriters';
 import { axisSessionWrite, silentByTakes, type AxisWriteResult } from '../engine/axisWrite';
@@ -81,15 +81,15 @@ export async function writeBlockTake(t: BlockTakeIn, now = Date.now()): Promise<
   const r = axisReaders(p.axisRows);
   const entry = blockEntry(t, r.improvLog(t.course), now);
   if (!entry) return null;
-  const rec = t.rid ? r.improvRounds(t.course).find((x) => x.id === t.rid) : undefined;
-  const rows = { ...improvLogRow(t.course, [entry]), ...(rec ? improvRoundRow(t.course, [addBlockRoundTake(rec, entry)]) : {}) };
+  const rec = t.rid ? r.roundRecords(t.course, 'improv').find((x) => x.id === t.rid) : undefined;
+  const rows = { ...improvLogRow(t.course, [entry]), ...(rec ? roundRecordRow(t.course, 'improv', [addBlockRoundTake(rec, entry)]) : {}) };
   return { progress: await store.recordAxisRows(rows), entry };
 }
 
 /** §3.4 the announced round: its record is written when the check starts (the brief is the announcement). */
 export async function openImprovRound(course: CourseId, t: number, items: readonly BlockItem[], now = Date.now()): Promise<{ progress: Progress; rid: string }> {
   const rec = openBlockRound(course, t, items, axisDeviceId(), now);
-  return { progress: await store.recordAxisRows(improvRoundRow(course, [rec])), rid: rec.id };
+  return { progress: await store.recordAxisRows(roundRecordRow(course, 'improv', [rec])), rid: rec.id };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

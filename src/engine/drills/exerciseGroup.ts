@@ -14,7 +14,7 @@ import { chalClose, chalCountStart, chalDue, chalEndEp, chalFollowLabel, chalGra
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { PHRASES } from './coachPhrases';
 import { rubatoStage, type RubatoStage } from './rubato';
-import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
+import { measureBpm, measureDue, warmRedoOf, warmUnder } from './warmUp';
 import { reachedOf } from './reached';
 import { FRUSTRATION, MIN_BPM } from './tempoRule';
 
@@ -200,7 +200,8 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
   // take at last time's finishing tempo, whatever the warm-up did
   if (o.open?.kind === 'warm') {
     const lad0 = applyDrillTake(items, state, metrics, bpm, at, settings, { ...opts, kind: 'warm' });
-    const redo = warmMissed(metrics) && ch.warm![id]?.redo === undefined ? warmRedoBpm(metrics, bpm, o.npb) : undefined;
+    // (SKILLS-FIX §1.4: a round item's warm-up is never redone)
+    const redo = ch.warm![id]?.redo === undefined ? warmRedoOf(metrics, bpm, o.npb, opts.round) : undefined;
     ch.warm![id] = redo !== undefined ? { done: false, redo } : { done: true };
     const nb = redo ?? o.open.then;
     const message = redo !== undefined ? { en: `Warm-up once more: ♩${nb}.`, he: `חימום עוד פעם: ⁦♩${nb}⁩.` } : { en: `Now the measuring take: ♩${nb}, last time's tempo.`, he: `עכשיו טייק המדידה: ⁦♩${nb}⁩, הטמפו של הפעם הקודמת.` };

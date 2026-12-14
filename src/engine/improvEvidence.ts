@@ -15,8 +15,9 @@
 //     like the other transfer records: never alone a tier, never alone a rank (axisRank.ts tierTest).
 //   • The improvisation ROUND (kind unseen-blocks, from Level 2 on a block route): 3 block takes on level charts in the
 //     level's HELD-OUT keys (3 per level, never served by practice). Only an announced round counts (owner Q2): a try
-//     is a round record the check mode opened; nothing is read from the practice log. Pass: ≥ 2 of 3 clean, none with
-//     a failed card.
+//     is a round record (promotion.ts, the one record every round kind keeps: `roundStatus`, `closedRecords`,
+//     `recordTries`, `mergeRoundRecords`); nothing is read from the practice log. Pass: the one `roundPasses` — ≥ 2 of 3
+//     clean and none `not`, a failed card being the take's `not` (`blockVerdict`).
 //
 // No pass rule changes here: the drill pass, the breadth rule and the round's retry wait are the frozen ones.
 
@@ -24,11 +25,11 @@ import { IMPROV_LEVELS, parseChart, transposeChart, type ImprovLevel } from './c
 import { checkRules, type PlayedNote } from './improvRules';
 import { cardKept } from './ruleCards';
 import { readingPassIndex, type Attempt } from './measure/readingPass';
-import { sessionIndex, sessionsOf, COLD_GAP_MS, type Session } from './measure/sessionsAdapter';
+import { sessionIndex, sessionsOf, type Session } from './measure/sessionsAdapter';
 import type { AxisPass } from './axisRank';
 import type { CourseId } from './courses';
 import { keyboardPiecesIn } from './registry';
-import type { RoundRecord, RoundTry } from './promotion';
+import { roundPasses, roundRid, ROUND_CLEAN, ROUND_TAKES, type RoundRecord } from './promotion';
 import type { Verdict } from './drills/types';
 
 // ---------------------------------------------------------------------------------------------------- block tiers
@@ -50,9 +51,9 @@ export const blockBar = (tier: number): number => (tier >= 6 ? 0.7 : tier >= 4 ?
 export const NOVELTY_MAX = 0.8;
 /** §3.4 a spent held-out set falls back to any key not played at the level in this many days (AM §2.6). */
 export const ROUND_FALLBACK_DAYS = 60;
-/** §3.4 the round: 3 block takes, ≥ 2 clean, none with a failed card. */
-export const BLOCK_ROUND_N = 3;
-export const BLOCK_ROUND_CLEAN = 2;
+/** §3.4 the round: 3 block takes, ≥ 2 clean, none with a failed card (the record round's size and rule, promotion.ts). */
+export const BLOCK_ROUND_N = ROUND_TAKES;
+export const BLOCK_ROUND_CLEAN = ROUND_CLEAN;
 /** §3.1 rule 6: the improvisation round is unseen-blocks from this level, where the device has a block route. */
 export const BLOCK_ROUND_FROM = 2;
 /** `improvLog` keeps the newest this many entries (the counted ones live on in the sticky `blk:` records). */
@@ -348,68 +349,14 @@ export function blockRoundItems(t: number, log: readonly ImprovLogEntry[], round
 /** A take's verdict in the round: clean; almost (cards kept, score under the bar); not (a failed card). */
 export const blockVerdict = (e: Pick<ImprovLogEntry, 'clean' | 'cardsPass'>): Verdict => (e.clean ? 'clean' : e.cardsPass ? 'almost' : 'not');
 
-/** A new announced round record (opened when the check starts; the brief is the announcement). */
+/** A new announced round record (opened when the check starts; the brief is the announcement). Its id is the one
+ *  round id (`roundRid`). */
 export function openBlockRound(course: CourseId, t: number, items: readonly BlockItem[], deviceId: string, now: number, retry = false): RoundRecord {
-  return { id: `${deviceId}:${course}:improv:${now.toString(36)}`, course, area: 'improv', t, kind: 'unseen-blocks', deviceId, startedAt: now, status: 'open', retry, takes: [], shown: true, items: items.map((x) => `${blockItemId(x.level)}@${x.key}`), v: 1 };
+  return { id: roundRid(deviceId, course, 'improv', now), course, area: 'improv', t, kind: 'unseen-blocks', deviceId, startedAt: now, status: 'open', retry, takes: [], shown: true, items: items.map((x) => `${blockItemId(x.level)}@${x.key}`), v: 1 };
 }
-/** The record after one counted take (its status set once the third take is in). */
+/** The record after one counted take (its status set by the one pass rule once the third take is in). */
 export function addBlockRoundTake(r: RoundRecord, e: ImprovLogEntry): RoundRecord {
   const takes = [...r.takes.filter((x) => !(x.exerciseId === blockItemId(e.level) && x.key === e.key)), { exerciseId: blockItemId(e.level), key: e.key, verdict: blockVerdict(e), tier: e.tier, at: e.at }];
   const done = takes.length >= BLOCK_ROUND_N;
-  return { ...r, takes, ...(done ? { status: blockRoundPass(takes) ? 'passed' : 'failed' } : {}) };
+  return { ...r, takes, ...(done ? { status: roundPasses('unseen-blocks', takes) ? ('passed' as const) : ('failed' as const) } : {}) };
 }
-const blockRoundPass = (takes: readonly { verdict: Verdict }[]): boolean => takes.filter((x) => x.verdict === 'clean').length >= BLOCK_ROUND_CLEAN && !takes.some((x) => x.verdict === 'not');
-
-/** SPEC-SKILLS-FIX §1.6 status on read: an open record whose session ended is failed with any non-clean take, else
- *  abandoned (quitting while losing is a failed round; an unplayed check is no try). */
-export function blockRoundStatus(r: RoundRecord, now: number): RoundRecord['status'] {
-  if (r.status !== 'open') return r.status;
-  const last = Math.max(r.startedAt, ...r.takes.map((x) => x.at ?? r.startedAt));
-  if (now < last + COLD_GAP_MS) return 'open';
-  return r.takes.some((x) => x.verdict !== 'clean') ? 'failed' : 'abandoned';
-}
-
-/** §1.6 merge of round records: union by id, the furthest status (passed > failed > closed > abandoned > open), takes
- *  unioned by (item, key). */
-const RANK: Record<RoundRecord['status'], number> = { passed: 4, failed: 3, closed: 2, abandoned: 1, open: 0 };
-export function mergeBlockRounds(a: readonly RoundRecord[] = [], b: readonly RoundRecord[] = []): RoundRecord[] {
-  const m = new Map<string, RoundRecord>();
-  for (const r of [...a, ...b]) {
-    if (!r || typeof r.id !== 'string' || typeof r.startedAt !== 'number' || !Array.isArray(r.takes)) continue;
-    const cur = m.get(r.id);
-    if (!cur) {
-      m.set(r.id, r);
-      continue;
-    }
-    const takes = new Map(cur.takes.map((x) => [`${x.exerciseId}|${x.key}`, x]));
-    for (const x of r.takes) if (!takes.has(`${x.exerciseId}|${x.key}`)) takes.set(`${x.exerciseId}|${x.key}`, x);
-    m.set(r.id, { ...(RANK[r.status] > RANK[cur.status] ? r : cur), takes: [...takes.values()] });
-  }
-  return [...m.values()].sort((x, y) => x.startedAt - y.startedAt || (x.id < y.id ? -1 : 1));
-}
-
-/**
- * The improvisation round's tries for `promote()` (owner Q2: only announced rounds count): every passed or failed
- * unseen-blocks record (status on read) gives one try at its last take's time, its tier the lowest of its takes. Two
- * records in one session: the earlier counts, the other is closed. Practice takes never make a try.
- */
-export function blockRoundTries(records: readonly RoundRecord[], t: number, after: number, now: number, sessions: readonly Session[]): RoundTry[] {
-  const out: (RoundTry & { sess: number })[] = [];
-  const seen = new Set<number>();
-  for (const r of [...records].filter((x) => x.kind === 'unseen-blocks').sort((x, y) => x.startedAt - y.startedAt)) {
-    const st = blockRoundStatus(r, now);
-    if (st !== 'passed' && st !== 'failed') continue;
-    const ats = r.takes.map((x) => x.at ?? r.startedAt);
-    const at = Math.max(r.startedAt, ...ats);
-    const tier = Math.min(...r.takes.map((x) => x.tier ?? r.t));
-    const sess = sessionIndex(sessions, r.takes[0]?.at ?? r.startedAt);
-    if (sess >= 0 && seen.has(sess)) continue;
-    if (sess >= 0) seen.add(sess);
-    if (!(at > after) || tier < t) continue;
-    out.push({ at, pass: st === 'passed', t: tier, sess });
-  }
-  return out.sort((x, y) => x.at - y.at).map(({ at, pass, t: tt }) => ({ at, pass, t: tt }));
-}
-
-/** The take times of the round records (they join the improvisation area's sessions, so a studio-only session is one). */
-export const roundTakeTimes = (records: readonly RoundRecord[]): number[] => records.flatMap((r) => r.takes.map((x) => x.at ?? r.startedAt));

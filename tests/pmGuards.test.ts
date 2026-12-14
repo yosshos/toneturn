@@ -22,7 +22,8 @@ import { ProgressTime } from '../src/ui/ProgressTime';
 import { CourseContext, type CourseCtx } from '../src/ui/courseContext';
 import { STRINGS } from '../src/i18n/strings';
 import type { Progress } from '../src/storage/progress';
-import { PIANO_ITEMS, PLAYED_ITEMS } from './pmFixtures';
+import { PIANO_AXIS, PIANO_ITEMS, PLAYED_ITEMS } from './pmFixtures';
+import { registerProgressStores } from '../src/ui/courseProgress';
 
 /** The screens the UI pass has converted (G1 / G2 run in fail mode over these). */
 export const PM_SCREENS = [
@@ -154,10 +155,12 @@ const up = (area: string, from: number, to: number, course: LevelUp['course'] = 
 const noop = () => undefined;
 
 function renderSet(lang: 'en' | 'he'): Record<string, string> {
-  const piano = courseView('keys', { items: PIANO_ITEMS });
+  const piano = courseView('keys', { items: PIANO_ITEMS, axis: PIANO_AXIS });
   const played = courseView('keys', { items: PLAYED_ITEMS });
   const ear = courseView('ear', {});
   const voice = courseView('voice', { vocalPassed: [1, 2] });
+  // SKILLS-FIX §1.6: the piano fixture's Technique round is an announced record (the store the screens read)
+  registerProgressStores({ axis: PIANO_AXIS });
   const prog = (items: Progress['drillItems']) => ({ lessons: {}, history: [], drillItems: items }) as unknown as Progress;
   const map = (course: CourseCtx['active'], items: Progress['drillItems']) => renderToStaticMarkup(inCourse(course, h(SkillMap, { t: STRINGS[lang], lang, progress: prog(items), onBack: noop, onPractice: noop, onPlacement: noop })));
   return {

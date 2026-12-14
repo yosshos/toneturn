@@ -159,12 +159,14 @@ export interface AxisStore {
   courseHW(course: CourseId): CourseHW | null;
   placedTier(course: CourseId, area: string): number | null;
   passes(course: CourseId, area: string): AxisPass[];
+  /** SKILLS-FIX §1.6 the announced round records of an instrument or voice area (`ax:<course>:log:round:<area>`, union by
+   *  id; improvisation's unseen-blocks and cold-takes rounds alike). Absent (an older store) = none: no try. */
+  roundRecords?(course: CourseId, area: string): import('./promotion').RoundRecord[];
 }
-/** SPEC-SKILLS-FIX §3.3: `ax:<course>:log:improv` (the studio's block takes) and `ax:<course>:log:round:improv` (the
- *  announced improvisation rounds). */
+/** SPEC-SKILLS-FIX §3.3: `ax:<course>:log:improv` (the studio's block takes; the improvisation rounds are round records,
+ *  `AxisStore.roundRecords`). */
 export interface ImprovStore {
   improvLog(course: CourseId): import('./improvEvidence').ImprovLogEntry[];
-  improvRounds(course: CourseId): import('./promotion').RoundRecord[];
 }
 /** `ax:<course>:log:level` (§2.8; merge = `mergeLevelUps`; never trimmed). */
 export interface LevelUpLog {

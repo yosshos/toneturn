@@ -4,12 +4,10 @@
 // ≥ COLD_GAP_H after its last take), at ≥ 95 % of its target (`rungBpm` for a rung); ≥ 2 of the 3 clean. Technique
 // (§3.3): ≥ 1 take from each of the two highest sub-areas (`needSubs`), the third from any.
 //
-// The round is read from the logs like Reading's and Repertoire's (promotion.ts): the items' cold-take log
-// (`ItemState.cold`, one entry per cold qualifying take with its tempo and clean flag) is the evidence, so practice that
-// starts a later session with passed exercises cold IS the round; a round block only has to serve them first.
-//
-// Build note: the cold log keeps clean / not clean, not the three-way verdict, so "none not" (§4) cannot be checked
-// yet; the pass reads "≥ 2 of 3 clean" (the stricter reading would need the verdict in the cold log, ladder.ts). Pure.
+// SKILLS-FIX §1.6 (B1, owner Q2): the round is no longer read from the logs. A try is the announced round record
+// (promotion.ts `recordTries`); `validComposition` is the composition rule its counted takes must meet (the planner
+// composes by the same rule, §1.3). The pass is ≥ 2 clean and none `not` (§1.7: the cold log carries the verdict now).
+// `coldTakesOf` stays for the retry's fresh evidence (`coldFreshSince`) only. Pure.
 
 import type { Drill, ItemState } from './drills/types';
 import { itemTargetBpm } from './drills/plan';
@@ -25,7 +23,9 @@ const sessionIndex = (sessions: readonly Session[], at: number): number => {
 };
 import { rungBpm, rungId, rungTiersOf } from './techniqueAreas';
 import type { CourseId } from './courses';
-import type { RoundTry } from './promotion';
+import { ROUND_CLEAN, ROUND_TAKES } from './promotion';
+
+export { ROUND_CLEAN, ROUND_TAKES };
 
 /** One cold take as round evidence: the exercise it stands for (its highest tier reached at that tempo). */
 export interface ColdTake {
@@ -35,9 +35,6 @@ export interface ColdTake {
   at: number;
   clean: boolean;
 }
-
-export const ROUND_TAKES = 3;
-export const ROUND_CLEAN = 2;
 
 /** The cold takes of an area's played items (`levelId` with its content `tier`; Technique rungs when `rungs`). */
 export function coldTakesOf(course: CourseId, played: readonly { st: ItemState; levelId: string; drill: Drill; tier: number }[], rungs = false): ColdTake[] {
@@ -65,44 +62,28 @@ export interface ColdRoundOpts {
   /** Technique: the exercise's sub-area, and the sub-areas each needing ≥ 1 of the 3 takes (the two highest, §3.3). */
   subOf?: (exerciseId: string) => string;
   needSubs?: readonly string[];
-  sessions: readonly Session[];
   /** SPEC-PRACTICE-BY-SUBAREA §4.3 (round composition): a take counts toward the tier-t round only in a key of its
    *  sub-area's key set for t (practice/keyState.ts `roundKeyOk`); absent = any key. */
   keyOk?: (exerciseId: string, t: number, key: number | null) => boolean;
 }
 
-/** §4 the cold-takes rounds for tier t after `after`: per session, the first takes of the first 3 qualifying exercises. */
-export function coldTakeTries(takes: readonly ColdTake[], t: number, after: number, o: ColdRoundOpts): RoundTry[] {
-  const bySess = new Map<number, ColdTake[]>();
-  for (const x of takes) {
-    if (!(x.at > after) || x.tier < t || (o.passed.get(x.exerciseId) ?? -1) < t) continue;
-    if (o.keyOk && !o.keyOk(x.exerciseId, t, x.key)) continue;
-    const s = sessionIndex(o.sessions, x.at);
-    (bySess.get(s) ?? bySess.set(s, []).get(s)!).push(x);
-  }
-  const out: RoundTry[] = [];
-  for (const [, xs] of [...bySess].sort((a, b) => a[0] - b[0])) {
-    const seen = new Set<string>();
-    const pick: ColdTake[] = [];
-    const need = o.subOf ? (o.needSubs ?? []) : [];
-    for (const x of xs) {
-      if (seen.has(x.exerciseId)) continue; // only an exercise's first take of the session counts
-      seen.add(x.exerciseId);
-      const all = [...pick, x];
-      // every slot must leave room for the needed sub-areas still missing; the last completes the composition
-      const missing = need.filter((s) => !all.some((y) => o.subOf!(y.exerciseId) === s)).length;
-      if (missing > ROUND_TAKES - all.length) continue;
-      if (all.length === ROUND_TAKES) {
-        if (!all.some((y) => y.tier === t)) continue;
-        if (o.keyed && new Set(all.map((y) => y.key)).size < 2) continue;
-      }
-      pick.push(x);
-      if (pick.length === ROUND_TAKES) break;
-    }
-    if (pick.length < ROUND_TAKES) continue;
-    out.push({ at: pick[ROUND_TAKES - 1].at, pass: pick.filter((y) => y.clean).length >= ROUND_CLEAN, t: Math.min(...pick.map((y) => y.tier)) });
-  }
-  return out;
+/**
+ * SKILLS-FIX §1.3 the cold-takes composition, the one rule the planner composes by and the record reader checks
+ * (`recordTries`' `validate`): the round's first ROUND_TAKES counted takes are of ROUND_TAKES different exercises, each
+ * passed at ≥ t and taken at ≥ t, ≥ 1 at exactly t, ≥ 2 keys where keyed, each in a key of its sub-area's key set for t
+ * (`keyOk`), and Technique's `needSubs` each covered. Pure.
+ */
+export function validComposition(takes: readonly { exerciseId: string; tier?: number; key: number | null }[], t: number, o: ColdRoundOpts): boolean {
+  if (takes.length < ROUND_TAKES) return false;
+  const xs = takes.slice(0, ROUND_TAKES);
+  const tierOf = (x: (typeof xs)[number]) => x.tier ?? t;
+  if (new Set(xs.map((x) => x.exerciseId)).size < ROUND_TAKES) return false;
+  if (xs.some((x) => tierOf(x) < t || (o.passed.get(x.exerciseId) ?? -1) < t)) return false;
+  if (o.keyOk && xs.some((x) => !o.keyOk!(x.exerciseId, t, x.key))) return false;
+  if (!xs.some((x) => tierOf(x) === t)) return false;
+  if (o.keyed && new Set(xs.map((x) => x.key)).size < 2) return false;
+  const need = o.subOf ? (o.needSubs ?? []) : [];
+  return need.every((s) => xs.some((x) => o.subOf!(x.exerciseId) === s));
 }
 
 /** §2.5 fresh evidence for a drill-area retry: ≥ 1 clean cold take at tier ≥ t in each of 2 sessions between the failed

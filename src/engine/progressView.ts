@@ -25,12 +25,12 @@ import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type Cour
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
 import { EAR_TIER, roundEligible } from '../content/earTier';
 import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type ImprovStore, type LevelUpLog } from './progressSources';
-import { blockPasses, blockRoundTries, roundTakeTimes } from './improvEvidence';
+import { blockPasses } from './improvEvidence';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type DrillSpec, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
 import { rungBpm, rungId, rungTiersOf, techSubOf, TECH_SUBS } from './techniqueAreas';
-import { coldFreshSince, coldTakesOf, coldTakeTries } from './areaRound';
+import { coldFreshSince, coldTakesOf, validComposition } from './areaRound';
 import { PASS_SHARE } from './drills/ladder';
 import { absentTwinStates, statePassIn } from './practice/passUnion';
 import type { CourseId } from './courses';
@@ -43,7 +43,7 @@ import { measuringItem, measuringTakes } from './measure/freshItemPass';
 import { stageOfItemId } from './reading/stages';
 import { hearingAllowance } from './practice/hearings';
 import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
-import { freshItemsSince, promote, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
+import { closedRecords, freshItemsSince, promote, readyAtOf, recordTries, roundKindOf, roundPending, roundTakeTimes, type PromotionOut, type RoundKind, type RoundRecord, type RoundTake, type RoundTry } from './promotion';
 import { freshRoundKeyCount, freshRoundTries, roundSalt, roundTierOfSalt, stalestKeys, type FreshRoundArea, type FreshRoundTry, type RoundTakeIn } from './practice/freshRound';
 import { COLD_GAP_MS, sessionsIn, sessionsOf, type PracticeTake } from './measure/sessionsAdapter';
 import { pieceInstrument } from './piece/instrument';
@@ -440,27 +440,23 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     let core = ready;
     let pr: PromotionOut | null = null;
     const isImprov = axis.id === 'improv';
-    const improvRounds = isImprov ? (src.improv?.improvRounds(course) ?? []) : [];
     if (!pending && !axis.repertoire) {
-      // Improvisation: the studio's block takes and the round takes are practice sessions in the area too
-      const sessions = isImprov ? areaSessions(played, [...(src.improv?.improvLog(course) ?? []).map((e) => e.at), ...roundTakeTimes(improvRounds)]) : areaSessions(played);
+      // SKILLS-FIX §1.6 (B1, B2, owner Q2): the tries are the announced round records only, closed on read; a cold-takes
+      // record counts only when its takes meet the composition rule the planner composes by. Improvisation's records
+      // (unseen-blocks from Level 2 on a block route, else cold-takes on the drill families) keep the kind they were
+      // played as, so a record from another device counts here too.
+      const records = stored?.roundRecords?.(course, axis.id) ?? [];
+      // Improvisation: the studio's block takes and the round takes are practice sessions in the area too (a drill round
+      // take is a logged take of its item already)
+      const sessions = isImprov ? areaSessions(played, [...(src.improv?.improvLog(course) ?? []).map((e) => e.at), ...roundTakeTimes(records)]) : areaSessions(played);
       const takes = coldTakesOf(course, played, isTech);
       const passed = new Map<string, number>();
       for (const p of all) passed.set(p.exerciseId, Math.max(passed.get(p.exerciseId) ?? -1, p.tier));
       const keyed = exs.some((e) => e.keys > 1);
-      const now = src.now ?? Date.now();
-      const cold = (t: number, after: number) => coldTakeTries(takes, t, after, { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], sessions, ...(gated ? { keyOk: roundKeyOk } : {}) });
-      // SPEC-SKILLS-FIX §3.4 / owner Q2: Improvisation from Level 2 on a block route rises only through an announced
-      // unseen-blocks round (a record); below it, or without a block route, the cold-takes round on the drill families.
-      // A record played on another device keeps its kind and counts here too.
-      const tries = !isImprov
-        ? cold
-        : (t: number, after: number) => {
-            const recs = blockRoundTries(improvRounds, t, after, now, sessions);
-            const xs = roundKindOf(course, axis.id, { t, blockRoute: !!src.blockRoute }) === 'unseen-blocks' ? recs : [...recs, ...cold(t, after)];
-            return xs.sort((a, b) => a.at - b.at);
-          };
-      pr = promote({ ready: ready.rank, hw, readyAt, tries, sessions, fresh: coldFreshSince(takes, sessions) });
+      const recs = closedRecords(records, sessions, src.now ?? Date.now());
+      const comp = { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], ...(gated ? { keyOk: roundKeyOk } : {}) };
+      const validate = (rec: RoundRecord, xs: readonly RoundTake[]) => rec.kind !== 'cold-takes' || validComposition(xs, rec.t, comp);
+      pr = promote({ ready: ready.rank, hw, readyAt, tries: (t, after) => recordTries(recs, t, after, validate), sessions, fresh: coldFreshSince(takes, sessions) });
       core = promotedCore(ready, pr);
     }
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
