@@ -12,8 +12,6 @@ import {
   blockEntry,
   blockPasses,
   blockRoundItems,
-  blockRoundStatus,
-  blockRoundTries,
   blockSessions,
   chartHead,
   chartInKey,
@@ -23,7 +21,6 @@ import {
   levelKeyOfText,
   lineKeyOf,
   lineSimilarity,
-  mergeBlockRounds,
   mergeImprovLog,
   openBlockRound,
   practiceKey,
@@ -33,11 +30,11 @@ import {
   type BlockTakeIn,
   type ImprovLogEntry,
 } from '../src/engine/improvEvidence';
-import { promote, roundKindOf, roundPending } from '../src/engine/promotion';
+import { closedRecords, mergeRoundRecords, promote, recordTries, roundKindOf, roundPending, roundStatus, type RoundRecord } from '../src/engine/promotion';
 import { courseAreas } from '../src/engine/progressView';
 import { axisRankStageA, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
 import { sessionsOf } from '../src/engine/measure/sessionsAdapter';
-import { cleanAxisRow, improvLogRow, improvRoundRow, mergeAxisRow, axisReaders, improvLogRowId, improvRoundRowId } from '../src/storage/axisRows';
+import { cleanAxisRow, improvLogRow, roundRecordRow, mergeAxisRow, axisReaders, improvLogRowId, roundRecordRowId } from '../src/storage/axisRows';
 import { parseChart } from '../src/engine/charts';
 import { autoScale } from '../src/engine/improvRules';
 import { MODE_STEPS } from '../src/engine/modes';
@@ -247,6 +244,9 @@ describe('im-round: the improvisation round counts only when the app announced i
   const entry = (i: number, clean: boolean, cardsPass = true): ImprovLogEntry => ({ takeId: `x${i}`, at: T0 + 25 * H + i * 60_000, level: items[i].level, key: items[i].key, tier: items[i].tier, score: clean ? 0.8 : 0.5, cardsPass, clean, fresh: true, novel: true, src: 'check', lineKey: '' });
   const play = (vs: [boolean, boolean?][]) => vs.reduce((r, [c, cp], i) => addBlockRoundTake(r, entry(i, c, cp ?? true)), openBlockRound('keys', 2, items, 'dev', T0 + 25 * H));
   const sessions = sessionsOf([{ at: T0 }, { at: T0 + 25 * H }]);
+  // SKILLS-FIX §1.6: the improvisation round is a round record like every other kind (promotion.ts reads them all)
+  const blockRoundTries = (recs: readonly RoundRecord[], t: number, after: number, now: number, ses: typeof sessions) => recordTries(closedRecords(recs, ses, now), t, after);
+  const blockRoundStatus = (r: RoundRecord, now: number) => roundStatus(r, [], now);
   it('2 of 3 clean passes; a failed card fails it', () => {
     expect(play([[true], [true], [false]]).status).toBe('passed');
     expect(play([[true], [true], [false, false]]).status).toBe('failed');
@@ -290,20 +290,22 @@ describe('the rows: improvLog and the round records merge as unions and survive 
     expect(mergeImprovLog(many, []).length).toBe(200);
     const r = openBlockRound('keys', 2, blockRoundItems(2, [], [], T0), 'dev', T0);
     const done = { ...r, status: 'passed' as const };
-    expect(mergeBlockRounds([r], [done])[0].status).toBe('passed');
-    expect(mergeBlockRounds([done], [r])[0].status).toBe('passed');
+    expect(mergeRoundRecords([r], [done])[0].status).toBe('passed');
+    expect(mergeRoundRecords([done], [r])[0].status).toBe('passed');
   });
   it('rows clean and merge by kind; the readers read them', () => {
     const log = cleanLog(4, 3);
     const lr = improvLogRow('keys', log)[improvLogRowId('keys')];
     expect(cleanAxisRow(JSON.parse(JSON.stringify(lr)))).toEqual(lr);
     const rec = openBlockRound('keys', 2, blockRoundItems(2, [], [], T0), 'dev', T0);
-    const rr = improvRoundRow('keys', [rec])[improvRoundRowId('keys')];
+    const rr = roundRecordRow('keys', 'improv', [rec])[roundRecordRowId('keys', 'improv')];
     expect(cleanAxisRow(JSON.parse(JSON.stringify(rr)))).toEqual(rr);
+    // the row as first stored (kind `irounds`) reads as the one record row
+    expect(cleanAxisRow({ kind: 'irounds', rounds: [rec] })).toEqual(rr);
     expect(mergeAxisRow(lr, improvLogRow('keys', cleanLog(4, 4))[improvLogRowId('keys')])).toMatchObject({ kind: 'ilog' });
-    const rd = axisReaders({ ...improvLogRow('keys', log), ...improvRoundRow('keys', [rec]) });
+    const rd = axisReaders({ ...improvLogRow('keys', log), ...roundRecordRow('keys', 'improv', [rec]) });
     expect(rd.improvLog('keys').length).toBe(log.length);
-    expect(rd.improvRounds('keys').map((x) => x.id)).toEqual([rec.id]);
+    expect(rd.roundRecords('keys', 'improv').map((x) => x.id)).toEqual([rec.id]);
     expect(blockSessions(log).length).toBe(log.length);
   });
 });
@@ -314,7 +316,7 @@ describe('im-replay: existing users never drop (old improvBest records, the pend
   it('a stored improvisation level (written while the round was pending) stays with or without a block route and with no studio log', () => {
     for (const hw of [1, 2, 3, 4, 6])
       for (const blockRoute of [true, false]) {
-        const row = courseAreas('keys', { items: {}, axis: axisStub(hw), blockRoute, improv: { improvLog: () => [], improvRounds: () => [] } }).find((a) => a.area === 'improv')!;
+        const row = courseAreas('keys', { items: {}, axis: axisStub(hw), blockRoute, improv: { improvLog: () => [] } }).find((a) => a.area === 'improv')!;
         expect(row.level, `hw ${hw} route ${blockRoute}`).toBe(hw);
       }
   });

@@ -10,13 +10,13 @@ import { radarValue } from '../src/ui/SkillMap';
 import { LevelUpLines, LevelUpMoment, EarRoundCard } from '../src/ui/LevelUp';
 import { levelUpRewards, type LevelUp } from '../src/engine/progressModel';
 import { earRoundOfferOf } from '../src/engine/progressView';
-import { PIANO_ITEMS, PLAYED_ITEMS } from './pmFixtures';
+import { PIANO_AXIS, PIANO_ITEMS, PLAYED_ITEMS } from './pmFixtures';
 
 const up = (area: string, from: number, to: number, course: LevelUp['course'] = 'keys'): LevelUp => ({ id: `${course}:${area}:${to}`, course, area, from, to, at: '2026-12-01T10:00:00Z', day: '2026-12-01' });
 
 describe('course view from today\'s stores (Stage A fallback)', () => {
   it('ranks Technique from passed items, leaves the rest started, never stores', () => {
-    const v = courseView('keys', { items: PIANO_ITEMS });
+    const v = courseView('keys', { items: PIANO_ITEMS, axis: PIANO_AXIS });
     const tech = v.areas.find((a) => a.area === 'technique')!;
     expect(tech.level).toBe(2);
     expect(tech.provisional).toBe(true);
@@ -39,7 +39,7 @@ describe('course view from today\'s stores (Stage A fallback)', () => {
 
 describe('the screens', () => {
   it('course card: First steps, the bar toward Level 1, no pp–ff, no points', () => {
-    const v = courseView('keys', { items: PIANO_ITEMS });
+    const v = courseView('keys', { items: PIANO_ITEMS, axis: PIANO_AXIS });
     const html = renderToStaticMarkup(createElement(CourseLevelCard, { view: v, lang: 'en' }));
     expect(html).toContain('Piano · course level');
     expect(html).toContain('data-level="0"');
@@ -47,7 +47,7 @@ describe('the screens', () => {
     expect(html).not.toMatch(/\b(pp|mp|mf|ff)\b|points to/);
   });
   it('area rows: AxisName in English inside <bdi translate=no>, LevelName, he too', () => {
-    const v = courseView('keys', { items: PIANO_ITEMS });
+    const v = courseView('keys', { items: PIANO_ITEMS, axis: PIANO_AXIS });
     for (const lang of ['en', 'he'] as const) {
       const html = renderToStaticMarkup(createElement(AreaProgressCard, { view: v, lang }));
       expect(html).toMatch(/<bdi dir="ltr" lang="en" translate="no"[^>]*data-axis="keys:technique">Technique<\/bdi>/);

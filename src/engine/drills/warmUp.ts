@@ -61,6 +61,16 @@ export function warmRedoBpm(m: TakeMetrics, bpm: number, npb: number): number {
   return missBpm(bpm, npb, g);
 }
 
+/**
+ * The warm-up's redo after this take, if any (WARM_REDOS): the graded drop after a missed warm-up — except a round item's
+ * light own warm-up (SKILLS-FIX §1.4, M5: `round` set), which is never redone. A missed round warm-up is no round take and
+ * no `not`; the counted take follows at once (a second warm-up would make it no check, ladder.ts `wu` needs exactly one).
+ */
+export function warmRedoOf(m: TakeMetrics, bpm: number, npb: number, round?: string): number | undefined {
+  if (round || !warmMissed(m)) return undefined;
+  return warmRedoBpm(m, bpm, npb);
+}
+
 /** Is this a variation's own item id (a dynamics lens or an axis variation: variation.ts, variationAxes.ts axisVarSuffix)? */
 export const isVariationItemId = (id: string): boolean => /:(lens|feel|reg|rhy|split|col)-/.test(id);
 

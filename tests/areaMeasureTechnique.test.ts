@@ -9,11 +9,12 @@ import { courseAreas, instrumentExercises, nextLevelLine, readingArea, untieredA
 import { COURSES } from '../src/engine/courses';
 import { techSubOf, rungTiersOf, rungBpm, TECH_SUBS } from '../src/engine/techniqueAreas';
 import { contentTier } from '../src/engine/contentTier';
-import { coldTakeTries, type ColdTake } from '../src/engine/areaRound';
-import { sessionsOf } from '../src/engine/measure/sessionsAdapter';
+import { validComposition } from '../src/engine/areaRound';
+import type { AxisStore } from '../src/engine/progressSources';
+import { recordTries, roundPasses, type RoundRecord, type RoundTake } from '../src/engine/promotion';
 import { familyById, itemTargetBpm, levelDrills } from '../src/engine/drills/plan';
-import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState } from '../src/engine/drills/types';
-import { PIANO_ITEMS } from './pmFixtures';
+import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState, type Verdict } from '../src/engine/drills/types';
+import { PIANO_AXIS, PIANO_ITEMS } from './pmFixtures';
 
 const H = 3600_000;
 const T0 = Date.UTC(2026, 11, 1, 9);
@@ -23,7 +24,7 @@ function firstDrill(levelId: string) {
   return levelDrills(fam.levels.find((l) => l.id === levelId)!, DEFAULT_DRILL_SETTINGS.keyOrder)[0];
 }
 const only = (fam: string) => Object.fromEntries(Object.entries(PIANO_ITEMS).filter(([, st]) => st.family === fam));
-const tech = (items: Record<string, ItemState>) => courseAreas('keys', { items }).find((a) => a.area === 'technique')!;
+const tech = (items: Record<string, ItemState>, axis: AxisStore | null = PIANO_AXIS) => courseAreas('keys', { items, axis }).find((a) => a.area === 'technique')!;
 
 describe('am-one-engine (§3.3, D5): the rank paths read content tiers, never the tempo-derived item tier', () => {
   it('progressView, progressSources and axisRank never use itemTier', () => {
@@ -58,37 +59,44 @@ describe('am-subarea (§3.3): sub-areas ranked separately, Technique = the 2nd b
     expect(both.level).toBe(2);
     expect(both.bar?.sub).toBeTruthy(); // the bar names the sub-area that holds Technique back
   });
-  it('without the cold round the ready tier waits: Level 0 shown, Level 2 ready (the tier it is ready for)', () => {
-    const noCold = Object.fromEntries(Object.entries(PIANO_ITEMS).map(([k, st]) => [k, { ...st, cold: undefined }]));
-    const t = tech(noCold);
+  it('without the announced round record the ready tier waits: Level 0 shown, Level 2 ready (the tier it is ready for)', () => {
+    // SKILLS-FIX §1.6 (B1, Q2): the items' cold takes alone (the old log-read round) are no try any more
+    const t = tech(PIANO_ITEMS, null);
     expect(t.level).toBe(0);
     expect(t.round).toMatchObject({ tier: 2, kind: 'cold-takes', retryIn: null }); // owner 2026-12-09: the ready tier
   });
 });
 
-describe('the cold-takes round (§4): 3 different passed exercises, cold, ≥ 1 at exactly t, 2 keys, 2 sub-areas, ≥ 2 clean', () => {
+describe('the cold-takes round (§4; SKILLS-FIX §1.6): a record of 3 different passed exercises, ≥ 1 at exactly t, 2 keys, 2 sub-areas, ≥ 2 clean, none not', () => {
   const at = T0 + 48 * H;
-  const sessions = sessionsOf([{ at: T0 }, { at }]);
-  const take = (id: string, tier: number, key: number, clean = true, dt = 0): ColdTake => ({ exerciseId: id, tier, key, at: at + dt, clean });
+  const take = (id: string, tier: number, key: number, verdict: Verdict = 'clean', dt = 0) => ({ exerciseId: id, tier, key, at: at + dt, verdict });
+  const rec = (t: number, takes: ReturnType<typeof take>[]): RoundRecord => ({ id: `r${t}`, course: 'keys', area: 'technique', t, kind: 'cold-takes', deviceId: 'd', startedAt: at, status: 'passed', retry: false, shown: false, takes });
   const passed = new Map([['scales-4', 2], ['scales-5', 2], ['arpeggios-4', 2], ['arpeggios-5', 3]]);
   const subOf = (id: string) => (id.startsWith('scales') ? 'scales' : 'arpeggios');
-  const o = { passed, keyed: true, subOf, needSubs: ['scales', 'arpeggios'], sessions };
-  it('passes with 3 qualifying takes, 2 of them clean; fails with 1 clean', () => {
-    expect(coldTakeTries([take('scales-4', 2, 0), take('arpeggios-4', 2, 5, false, 1), take('scales-5', 2, 0, true, 2)], 2, T0, o)).toEqual([{ at: at + 2, pass: true, t: 2 }]);
-    expect(coldTakeTries([take('scales-4', 2, 0, false), take('arpeggios-4', 2, 5, false, 1), take('scales-5', 2, 0, true, 2)], 2, T0, o)[0].pass).toBe(false);
+  const o = { passed, keyed: true, subOf, needSubs: ['scales', 'arpeggios'] };
+  const v = (r: RoundRecord, xs: readonly RoundTake[]) => validComposition(xs, r.t, o);
+  it('passes with 3 counted takes, 2 of them clean and none not; fails with 1 clean or with a not', () => {
+    expect(recordTries([rec(2, [take('scales-4', 2, 0), take('arpeggios-4', 2, 5, 'almost', 1), take('scales-5', 2, 0, 'clean', 2)])], 2, T0, v)).toEqual([{ at: at + 2, pass: true, t: 2 }]);
+    expect(roundPasses('cold-takes', [take('scales-4', 2, 0, 'almost'), take('arpeggios-4', 2, 5, 'almost', 1), take('scales-5', 2, 0, 'clean', 2)])).toBe(false);
+    expect(roundPasses('cold-takes', [take('scales-4', 2, 0), take('arpeggios-4', 2, 5, 'not', 1), take('scales-5', 2, 0, 'clean', 2)])).toBe(false);
   });
-  it('the same exercise twice is one take; one key or one sub-area cannot complete the round', () => {
-    expect(coldTakeTries([take('scales-4', 2, 0), take('scales-4', 2, 5, true, 1), take('arpeggios-4', 2, 5, true, 2)], 2, T0, o)).toEqual([]);
-    expect(coldTakeTries([take('scales-4', 2, 0), take('arpeggios-4', 2, 0, true, 1), take('scales-5', 2, 0, true, 2)], 2, T0, o)).toEqual([]);
+  it('the same exercise twice, one key or one sub-area is no valid composition (the record is skipped)', () => {
+    expect(recordTries([rec(2, [take('scales-4', 2, 0), take('scales-4', 2, 5, 'clean', 1), take('arpeggios-4', 2, 5, 'clean', 2)])], 2, T0, v)).toEqual([]);
+    expect(recordTries([rec(2, [take('scales-4', 2, 0), take('arpeggios-4', 2, 0, 'clean', 1), take('scales-5', 2, 0, 'clean', 2)])], 2, T0, v)).toEqual([]);
     const p3 = new Map([...passed, ['scales-6', 2]]);
-    expect(coldTakeTries([take('scales-4', 2, 0), take('scales-5', 2, 5, true, 1), take('scales-6', 2, 7, true, 2)], 2, T0, { ...o, passed: p3 })).toEqual([]);
+    expect(validComposition([take('scales-4', 2, 0), take('scales-5', 2, 5, 'clean', 1), take('scales-6', 2, 7, 'clean', 2)], 2, { ...o, passed: p3 })).toBe(false);
   });
-  it('one take must be exactly t; takes before readiness never count; an unpassed exercise never counts', () => {
+  it('one take must be exactly the round tier; takes before `after` never count; an unpassed exercise never counts', () => {
     const p = new Map([...passed, ['scales-6', 3]]);
-    expect(coldTakeTries([take('arpeggios-5', 3, 0), take('scales-6', 3, 5, true, 1), take('scales-4', 2, 7, true, 2)], 2, T0, { ...o, passed: p })).toHaveLength(1);
-    expect(coldTakeTries([take('arpeggios-5', 3, 0), take('scales-4', 2, 5, true, 1), take('arpeggios-4', 2, 7, true, 2)], 3, T0, o)).toEqual([]);
-    expect(coldTakeTries([take('scales-4', 2, 0), take('arpeggios-4', 2, 5, true, 1), take('scales-5', 2, 7, true, 2)], 2, at + 10, o)).toEqual([]);
-    expect(coldTakeTries([take('scales-4', 2, 0), take('arpeggios-9', 2, 5, true, 1), take('scales-5', 2, 7, true, 2)], 2, T0, o)).toEqual([]);
+    expect(validComposition([take('arpeggios-5', 3, 0), take('scales-6', 3, 5, 'clean', 1), take('scales-4', 2, 7, 'clean', 2)], 2, { ...o, passed: p })).toBe(true);
+    expect(validComposition([take('arpeggios-5', 3, 0), take('scales-4', 2, 5, 'clean', 1), take('arpeggios-4', 2, 7, 'clean', 2)], 3, o)).toBe(false);
+    expect(recordTries([rec(2, [take('scales-4', 2, 0), take('arpeggios-4', 2, 5, 'clean', 1), take('scales-5', 2, 7, 'clean', 2)])], 2, at + 10, v)).toEqual([]);
+    expect(validComposition([take('scales-4', 2, 0), take('arpeggios-9', 2, 5, 'clean', 1), take('scales-5', 2, 7, 'clean', 2)], 2, o)).toBe(false);
+  });
+  it('a key outside the sub-area key set for t is no valid composition (keyOk, SPEC-PRACTICE-BY-SUBAREA §4.3)', () => {
+    const xs = [take('scales-4', 2, 0), take('arpeggios-4', 2, 5, 'clean', 1), take('scales-5', 2, 7, 'clean', 2)];
+    expect(validComposition(xs, 2, { ...o, keyOk: () => true })).toBe(true);
+    expect(validComposition(xs, 2, { ...o, keyOk: (_id, _t, k) => k !== 7 })).toBe(false);
   });
 });
 

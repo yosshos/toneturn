@@ -25,12 +25,12 @@ import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type Cour
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
 import { EAR_TIER, roundEligible } from '../content/earTier';
 import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type ImprovStore, type LevelUpLog } from './progressSources';
-import { blockPasses, blockRoundTries, roundTakeTimes } from './improvEvidence';
+import { blockPasses, blockRoundItems, type BlockItem } from './improvEvidence';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type DrillSpec, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
-import { rungBpm, rungId, rungTiersOf, techSubOf, TECH_SUBS } from './techniqueAreas';
-import { coldFreshSince, coldTakesOf, coldTakeTries } from './areaRound';
+import { levelOfExercise, rungBpm, rungId, rungTiersOf, techSubOf, TECH_SUBS } from './techniqueAreas';
+import { coldFreshSince, coldTakesOf, validComposition, type ColdCand } from './areaRound';
 import { PASS_SHARE } from './drills/ladder';
 import { absentTwinStates, statePassIn } from './practice/passUnion';
 import type { CourseId } from './courses';
@@ -43,7 +43,7 @@ import { measuringItem, measuringTakes } from './measure/freshItemPass';
 import { stageOfItemId } from './reading/stages';
 import { hearingAllowance } from './practice/hearings';
 import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
-import { freshItemsSince, promote, readyAtOf, roundKindOf, roundPending, type PromotionOut, type RoundKind, type RoundTry } from './promotion';
+import { closedRecords, freshItemsSince, promote, readyAtOf, recordTries, roundCountsNow, roundKindOf, roundPending, roundTakeTimes, type PromotionIn, type PromotionOut, type RoundKind, type RoundRecord, type RoundTake, type RoundTry } from './promotion';
 import { freshRoundKeyCount, freshRoundTries, roundSalt, roundTierOfSalt, stalestKeys, type FreshRoundArea, type FreshRoundTry, type RoundTakeIn } from './practice/freshRound';
 import { COLD_GAP_MS, sessionsIn, sessionsOf, type PracticeTake } from './measure/sessionsAdapter';
 import { pieceInstrument } from './piece/instrument';
@@ -136,7 +136,7 @@ export interface AreaRow extends AreaLevel {
   rep?: { learning: number; learned: number; kept: number; refresh: number; bestLearning: { key: string; u: number } | null };
   /** SPEC-AREA-MEASURE §2.4 a ready tier waiting for its promotion round, of the area's round kind (promotion.ts
    *  `roundKindOf`); `retryIn` = practice sessions still needed after a failed round (0 / null = it counts now). */
-  round?: { tier: number; kind: RoundKind; retryIn: number | null; /** Sight-reading / By ear: the keys the round samples (practice/freshRound.ts). */ keys?: KeyRef[] };
+  round?: AreaRound;
   /** Sight-reading / By ear: the last promotion round taken (its takes against the target), for the result line. */
   roundLast?: FreshRoundTry;
   /** SPEC-PRACTICE-BY-SUBAREA §4.5–§4.6 (courses with key sets): the next level's keys still missing or fading in the
@@ -148,6 +148,41 @@ export interface AreaRow extends AreaLevel {
   /** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3), the piano: the learner's level in each sub-area of this area (subCore over every
    *  drill area's exercises and records; null = no level yet). The key session's gate reads it (practice/subGate.ts). */
   subs?: Partial<Record<PianoSubId, number | null>>;
+}
+
+/** A cold-takes round candidate as the planner serves it (roundPlan.ts): a passed exercise in one passed key, with the
+ *  item that plays it and its round tempo (the exercise's target; a Technique rung's `rungBpm`). */
+export interface RoundPoolCand extends ColdCand {
+  levelId: string;
+  family: string;
+  drill: Drill;
+  bpm: number;
+  /** The last take of any item of this exercise (ms; any key): "had a take this session". */
+  exLast: number | null;
+  /** AM §3.8: the exercise can be taken with the band. */
+  bandCapable: boolean;
+}
+
+/** SPEC-AREA-MEASURE §2.4 a ready tier waiting for its round; SKILLS-FIX §1.3 what the planner needs to serve it. */
+export interface AreaRound {
+  tier: number;
+  kind: RoundKind;
+  /** Practice sessions still needed after a failed round (0 / null = it counts now). */
+  retryIn: number | null;
+  /** Sight-reading / By ear: the keys the round at `tier` samples (practice/freshRound.ts). */
+  keys?: KeyRef[];
+  /** SKILLS-FIX §1.3 step 1 (B4): a passing round of `tier` taken now would promote it (`roundCountsNow`, the one gate
+   *  `promote()` uses). Absent = false: the planner never serves it. */
+  countsNow?: boolean;
+  /** SKILLS-FIX K6: `tier`'s round does not count now but a LOWER ready tier's does (a failed Level 3 check waits; Level 2,
+   *  ready in an earlier session, can be checked now: RT9): the tier the planner serves. Absent = `tier` (when `countsNow`). */
+  serveTier?: number;
+  /** When the served tier became ready (ms): the planner's tie-break (oldest first, §1.2). */
+  readyAt?: number | null;
+  /** cold-takes: the candidates and the composition rule the reader checks (`validComposition`). Set when served. */
+  pool?: { cands: RoundPoolCand[]; keyed: boolean; needSubs: string[]; band: boolean };
+  /** unseen-blocks (§3.4): the 3 block items in held-out keys (improvEvidence.ts `blockRoundItems`). Set when served. */
+  blocks?: BlockItem[];
 }
 
 /** The level bar of a row (courses with key sets only): to the waiting round's tier, else the shown level + 1. */
@@ -439,29 +474,43 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const pending = roundPending(course, axis.id);
     let core = ready;
     let pr: PromotionOut | null = null;
+    let roundOf: Omit<AreaRound, 'tier' | 'kind' | 'retryIn'> = {};
     const isImprov = axis.id === 'improv';
-    const improvRounds = isImprov ? (src.improv?.improvRounds(course) ?? []) : [];
     if (!pending && !axis.repertoire) {
-      // Improvisation: the studio's block takes and the round takes are practice sessions in the area too
-      const sessions = isImprov ? areaSessions(played, [...(src.improv?.improvLog(course) ?? []).map((e) => e.at), ...roundTakeTimes(improvRounds)]) : areaSessions(played);
+      // SKILLS-FIX §1.6 (B1, B2, owner Q2): the tries are the announced round records only, closed on read; a cold-takes
+      // record counts only when its takes meet the composition rule the planner composes by. Improvisation's records
+      // (unseen-blocks from Level 2 on a block route, else cold-takes on the drill families) keep the kind they were
+      // played as, so a record from another device counts here too.
+      const records = stored?.roundRecords?.(course, axis.id) ?? [];
+      // Improvisation: the studio's block takes and the round takes are practice sessions in the area too (a drill round
+      // take is a logged take of its item already)
+      const sessions = isImprov ? areaSessions(played, [...(src.improv?.improvLog(course) ?? []).map((e) => e.at), ...roundTakeTimes(records)]) : areaSessions(played);
       const takes = coldTakesOf(course, played, isTech);
       const passed = new Map<string, number>();
       for (const p of all) passed.set(p.exerciseId, Math.max(passed.get(p.exerciseId) ?? -1, p.tier));
       const keyed = exs.some((e) => e.keys > 1);
-      const now = src.now ?? Date.now();
-      const cold = (t: number, after: number) => coldTakeTries(takes, t, after, { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], sessions, ...(gated ? { keyOk: roundKeyOk } : {}) });
-      // SPEC-SKILLS-FIX §3.4 / owner Q2: Improvisation from Level 2 on a block route rises only through an announced
-      // unseen-blocks round (a record); below it, or without a block route, the cold-takes round on the drill families.
-      // A record played on another device keeps its kind and counts here too.
-      const tries = !isImprov
-        ? cold
-        : (t: number, after: number) => {
-            const recs = blockRoundTries(improvRounds, t, after, now, sessions);
-            const xs = roundKindOf(course, axis.id, { t, blockRoute: !!src.blockRoute }) === 'unseen-blocks' ? recs : [...recs, ...cold(t, after)];
-            return xs.sort((a, b) => a.at - b.at);
-          };
-      pr = promote({ ready: ready.rank, hw, readyAt, tries, sessions, fresh: coldFreshSince(takes, sessions) });
+      const recs = closedRecords(records, sessions, src.now ?? Date.now());
+      const comp = { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], ...(gated ? { keyOk: roundKeyOk } : {}) };
+      const validate = (rec: RoundRecord, xs: readonly RoundTake[]) => rec.kind !== 'cold-takes' || validComposition(xs, rec.t, comp);
+      const pin: PromotionIn = { ready: ready.rank, hw, readyAt, tries: (t, after) => recordTries(recs, t, after, validate), sessions, fresh: coldFreshSince(takes, sessions) };
+      pr = promote(pin);
       core = promotedCore(ready, pr);
+      // SKILLS-FIX §1.3: the one gate, and (when a round is served) what the planner composes it from
+      if (pr.waiting !== null) {
+        const now = src.now ?? Date.now();
+        const g = roundGate(pin, pr, now);
+        const t = g.serveTier ?? pr.waiting;
+        const served = g.countsNow || g.serveTier !== undefined;
+        const kind = roundKindOf(course, axis.id, { t, blockRoute: !!src.blockRoute });
+        const exIds = new Set(exs.map((e) => e.id));
+        const keyOk = gated ? (c: RoundPoolCand) => roundKeyOk(c.exerciseId, t, c.key) : () => true;
+        roundOf = {
+          ...g,
+          readyAt: readyAt(t),
+          ...(served && kind === 'cold-takes' ? { pool: { cands: roundPoolCands(played, all, t, (id) => exIds.has(id)).filter(keyOk), keyed, needSubs: comp.needSubs, band: BAND_AREAS.has(axis.id) && t >= BAND_FROM } } : {}),
+          ...(served && kind === 'unseen-blocks' ? { blocks: blockRoundItems(t, src.improv?.improvLog(course) ?? [], records, now) } : {}),
+        };
+      }
     }
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
@@ -476,7 +525,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
     const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
-    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute }), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute }), retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
   });
   // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
   if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
@@ -655,7 +704,11 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   const area = axis.id === 'byear' ? 'byear' : 'reading';
   const rtakes: RoundTakeIn[] = ev.takes.map((x) => ({ at: x.at, clean: x.clean, bpm: x.bpm, target: x.target, tier: x.stepTier, key: x.key, minor: x.minor, rd: x.rd, exerciseId: x.exerciseId }));
   const roundOpts = (t: number) => ({ sessions, keyCount: freshRoundKeyCount(roundSetSize(course, area, t)), keyOk: (x: RoundTakeIn, tt: number) => !hasKeySets(course) || roundKeyOk(x.exerciseId.slice(PREFIX.length), tt, x.key) });
-  const pr = promote({ ready: ready.rank, hw, readyAt: gated.readyAt, tries: (t, after) => freshRoundTries(rtakes, t, after, roundOpts(t)), sessions, fresh: freshItemsSince(ev.takes) });
+  const pin: PromotionIn = { ready: ready.rank, hw, readyAt: gated.readyAt, tries: (t, after) => freshRoundTries(rtakes, t, after, roundOpts(t)), sessions, fresh: freshItemsSince(ev.takes) };
+  const pr = promote(pin);
+  // SKILLS-FIX §1.3 step 1 (B4): the one gate, for the planner (the served tier's keys are the ones the round samples)
+  const gate = pr.waiting !== null ? roundGate(pin, pr, src.now ?? Date.now()) : null;
+  const servedT = gate?.serveTier ?? pr.waiting;
   // the last round taken (the Skill map's result line names what it measured against the target)
   const lastRd = rtakes.reduce<RoundTakeIn | null>((b, x) => (x.rd !== null && (!b || x.at > b.at) ? x : b), null);
   const roundLast = lastRd ? freshRoundTries(rtakes, lastRd.rd!, -Infinity, roundOpts(lastRd.rd!)).pop() : undefined;
@@ -664,7 +717,98 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
   const keys = hasKeySets(course) ? areaKeys(axis.id, pr.waiting ?? (core.rank ?? -1) + 1, { passes: all, now: src.now ?? Date.now() }) : undefined;
   const levelBar = levelBarOf(course, row, pr.waiting, { passes: all, now: src.now ?? Date.now() });
-  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn, keys: freshRoundKeys(course, area, pr.waiting, all, items, src.now ?? Date.now()) } } : {}), ...(roundLast ? { roundLast } : {}), ...(keys ? { keys } : {}) };
+  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null && gate && servedT !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn, keys: freshRoundKeys(course, area, pr.waiting, all, items, src.now ?? Date.now()), ...gate, readyAt: gated.readyAt(servedT) } } : {}), ...(roundLast ? { roundLast } : {}), ...(keys ? { keys } : {}) };
+}
+
+/**
+ * SKILLS-FIX §1.3 step 1 (B4) and K6: does the waiting tier's round count now (`roundCountsNow`)? If not, the highest
+ * LOWER tier above the promoted level whose round would count now is served instead (`serveTier`): a failed check at the
+ * top tier never holds back a lower ready one (RT9), and both go through the one gate `roundCountsNow`.
+ */
+function roundGate(pin: PromotionIn, pr: PromotionOut, now: number): { countsNow: boolean; serveTier?: number } {
+  const top = pr.waiting!;
+  if (roundCountsNow(pin, top, now)) return { countsNow: true };
+  for (let t = top - 1; t > Math.max(pr.level ?? -1, 0); t--) if (roundCountsNow(pin, t, now)) return { countsNow: false, serveTier: t };
+  return { countsNow: false };
+}
+
+/** AM §3.8 the band-capable areas and the tier a band take joins their cold-takes round from (axisRank's band source). */
+const BAND_AREAS = new Set(['time', 'comping']);
+const BAND_FROM = 2;
+
+/**
+ * SKILLS-FIX §1.3 step 3 the cold-takes candidates of an area at tier t: every passed exercise (the sticky pass records,
+ * stored + today's) at ≥ t, once per passed key, with the item that plays it — the played item of that level in that
+ * key, else the level's first drill in that key — and its round tempo (`itemTargetBpm`; a rung's `rungBpm`). `last` = that
+ * key's last take, `exLast` = the exercise's last take in any key. Transfer and pool records are no exercise to serve.
+ */
+function roundPoolCands(played: readonly { st: ItemState; levelId: string; drill: Drill; tier: number }[], passes: readonly AxisPass[], t: number, isExercise: (id: string) => boolean): RoundPoolCand[] {
+  const mod = (k: number) => ((k % 12) + 12) % 12;
+  const keyOfD = (d: Drill) => mod(d.tonic ? d.tonic.key : d.spec.key);
+  const lastOf = (st: ItemState) => (st.last ? Date.parse(st.last) : null);
+  const exLast = new Map<string, number>();
+  for (const m of played) {
+    const l = lastOf(m.st);
+    if (l !== null) exLast.set(m.levelId, Math.max(exLast.get(m.levelId) ?? -Infinity, l));
+  }
+  const best = new Map<string, AxisPass>();
+  for (const p of passes) {
+    if (p.tier < t || p.transfer || p.countsForRank === false || !isExercise(p.exerciseId)) continue;
+    const k = `${p.exerciseId}|${p.key ?? ''}`;
+    if (!best.has(k)) best.set(k, p);
+  }
+  const out: RoundPoolCand[] = [];
+  for (const p of best.values()) {
+    const levelId = levelOfExercise(p.exerciseId);
+    const family = levelId.replace(/-\d+$/, '');
+    const mine = played.filter((m) => m.levelId === levelId && (p.key === null || keyOfD(m.drill) === mod(p.key)));
+    const hit = [...mine].sort((a, b) => (lastOf(b.st) ?? 0) - (lastOf(a.st) ?? 0))[0];
+    let drill: Drill | null = hit?.drill ?? null;
+    if (!drill) {
+      const lv = familyById(family as FamilyId)?.levels.find((l) => l.id === levelId);
+      if (lv) {
+        const keys = levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder).map(mod);
+        const ks = p.key !== null && keys.includes(mod(p.key)) ? [mod(p.key)] : keys.slice(0, 1);
+        try {
+          drill = ks.length ? (levelDrills({ ...lv, keys: ks }, DEFAULT_DRILL_SETTINGS.keyOrder)[0] ?? null) : null;
+        } catch {
+          drill = null;
+        }
+      }
+    }
+    if (!drill) continue;
+    const rung = p.exerciseId !== levelId;
+    const last = mine.reduce<number | null>((m, x) => {
+      const l = lastOf(x.st);
+      return l === null ? m : Math.max(m ?? -Infinity, l);
+    }, null);
+    out.push({ exerciseId: p.exerciseId, tier: p.tier, key: p.key, last, levelId, family, drill, bpm: rung ? rungBpm(drill, p.tier) : itemTargetBpm(drill), exLast: exLast.get(levelId) ?? null, bandCapable: !!drill.band });
+  }
+  return out;
+}
+
+/**
+ * SKILLS-FIX §1.3 / §1.4 a fresh-items round's lead-in: one SEEN item of the same mode (Sight-reading: a read excerpt; By
+ * ear: a heard phrase) at a tier ≤ t − 1 (the highest such tier, then the most recent), played once before the first
+ * fresh item and never counted. Null = none seen yet (the round runs without one). Pure.
+ */
+export function freshLeadIn(course: CourseId, area: FreshRoundArea, items: Record<string, ItemState>, t: number): Drill | null {
+  const axis = areasOf(course).find((a) => a.id === area);
+  if (!axis) return null;
+  const fams = FRESH_SPEC[area].families;
+  const tierOf = new Map(instrumentExercises(course, axis).map((e) => [e.id, e.tier]));
+  let best: { d: Drill; tier: number; at: string } | null = null;
+  for (const st of Object.values(items)) {
+    if (!st || !st.takes || !fams.has(String(st.family))) continue;
+    const lv = readLevelId(String(st.family), st.itemId);
+    const tier = lv ? (tierOf.get(lv) ?? -1) : -1;
+    if (tier < 0 || tier > t - 1) continue;
+    const home = itemHome(st);
+    if (!home) continue;
+    const at = st.last ?? '';
+    if (!best || tier > best.tier || (tier === best.tier && at > best.at)) best = { d: home.drill, tier, at };
+  }
+  return best?.d ?? null;
 }
 
 /** The course's practice takes (every item's take log, else its last take; every piece take of the course's instrument):

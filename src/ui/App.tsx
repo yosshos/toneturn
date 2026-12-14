@@ -3360,7 +3360,7 @@ export function App() {
    *  announcement), then the studio opens in its check mode on the 3 served solos; nothing to serve = nothing opens. */
   const openImprovCheck = (course: CourseId, t: number) => {
     const r = axisReaders(progress?.axisRows);
-    const items = blockRoundItems(t, r.improvLog(course), r.improvRounds(course), Date.now());
+    const items = blockRoundItems(t, r.improvLog(course), r.roundRecords(course, 'improv'), Date.now());
     if (items.length < 3) return;
     void openImprovRound(course, t, items).then(({ progress: p, rid }) => {
       setProgress(p);

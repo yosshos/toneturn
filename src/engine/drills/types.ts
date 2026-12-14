@@ -1318,10 +1318,10 @@ export interface ItemState {
   /** The last cold take: the first qualifying take ≥ 1 h after the one before, with no warm-up on the item that day. */
   coldAt?: string;
   /** The cold takes, newest last (at most 60): tempo, clean, and the ms since the previous qualifying take. */
-  cold?: { at: string; bpm: number; clean: boolean; gap: number | null; /** The item's activeMs after this take (learner-rate cold gain: the minutes between two cold takes). */ ms?: number; /** An independent check (measureSession.ts independentCheck) — decided when written. */ ind?: boolean }[];
+  cold?: { at: string; bpm: number; clean: boolean; gap: number | null; /** The item's activeMs after this take (learner-rate cold gain: the minutes between two cold takes). */ ms?: number; /** An independent check (measureSession.ts independentCheck) — decided when written. */ ind?: boolean; /** SKILLS-FIX §1.7 (H13): the take's three-way verdict (absent before it). */ v?: Verdict; /** SKILLS-FIX §1.6: the announced round this take was a counted take of (TakeOpts.round). */ rid?: string }[];
   /** 2026-12-09, the cold record (ladder.ts coldRecord): the day's checks that are not cold by §4.1 — the first take after
    *  one light warm-up (`wu`: the warm-up's ♩) or the measuring take (`meas`) — whatever their verdict. */
-  checks?: { at: string; bpm: number; clean: boolean; wu?: number; meas?: true; /** As `cold[].ind`. */ ind?: boolean }[];
+  checks?: { at: string; bpm: number; clean: boolean; wu?: number; meas?: true; /** As `cold[].ind`. */ ind?: boolean; /** As `cold[].v`. */ v?: Verdict; /** As `cold[].rid`. */ rid?: string }[];
   /** The first qualifying take recorded under the cold rule: pass-log entries before it are cold-eligible (legacy). */
   coldSince?: string;
   /** The day (YYYY-MM-DD, as itemPass counts days) of the first clean take at ≥ 95 % of the target. */

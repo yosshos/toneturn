@@ -70,6 +70,10 @@ export interface TakeOpts {
   /** Owner 2026-12-10 (drills no-stall rec 5): clean takes at one tempo before the goal rises — list runs (licks, Encore)
    *  pass LIST_RAISE_AFTER; absent = CLEAN_IN_A_ROW. */
   raiseAfter?: number;
+  /** SKILLS-FIX §1.4 / §1.6: the announced round (its record id `rid`) this take belongs to — its light own warm-up
+   *  (`kind: 'warm'`) or its counted take (`coldOk`). The counted take's cold / checks entry carries it; the round's
+   *  warm-up is never redone (warmUp.ts `warmRedoOf`). */
+  round?: string;
 }
 
 /**
@@ -640,22 +644,24 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     opts.coldOk && !cold && isCold(s.lastQual, at) && !!s.warmAt && !isCold(s.warmAt, at) && (!s.lastQual || s.warmAt > s.lastQual) && s.warmN === 1 && s.warmBpm
       ? s.warmBpm
       : undefined;
+  // SKILLS-FIX §1.7 / §1.6: every new cold-record entry carries the take's verdict, and a round's counted take its round id
+  const tag = { v: metrics.verdict, ...(opts.round ? { rid: opts.round } : {}) };
   if (opts.coldOk) {
     if (cold) {
-      s.cold = capRecord([...(s.cold ?? []), { at, bpm: B, clean, gap: s.lastQual ? Date.parse(at) - Date.parse(s.lastQual) : null, ...(s.activeMs ? { ms: s.activeMs } : {}), ind: indNow(s, at, B, s.targetBpm ?? 0) }]);
+      s.cold = capRecord([...(s.cold ?? []), { at, bpm: B, clean, gap: s.lastQual ? Date.parse(at) - Date.parse(s.lastQual) : null, ...(s.activeMs ? { ms: s.activeMs } : {}), ind: indNow(s, at, B, s.targetBpm ?? 0), ...tag }]);
       s.coldAt = at;
     }
     s.lastQual = at;
     if (!s.coldSince) s.coldSince = at;
     // 2026-12-09 the cold record: a check that is not cold by §4.1 (after one light warm-up), whatever its verdict
-    if (!cold && wu) s.checks = capRecord([...(s.checks ?? []), { at, bpm: B, clean, wu, ...(meas ? { meas: true as const } : {}), ind: indNow(s, at, B, s.targetBpm ?? 0, wu) }]);
+    if (!cold && wu) s.checks = capRecord([...(s.checks ?? []), { at, bpm: B, clean, wu, ...(meas ? { meas: true as const } : {}), ind: indNow(s, at, B, s.targetBpm ?? 0, wu), ...tag }]);
     if (clean && target && bpm >= PASS_SHARE * target - 1e-9 && !s.firstTargetDay) {
       s.firstTargetDay = localDayOf(at);
       s.firstTargetAt = at;
     }
   }
   // the measuring take is the day's check too (the cold record), whatever its verdict
-  if (!cold && !wu && meas) s.checks = capRecord([...(s.checks ?? []), { at, bpm: B, clean, meas: true as const, ind: indNow(s, at, B, s.targetBpm ?? 0) }]);
+  if (!cold && !wu && meas) s.checks = capRecord([...(s.checks ?? []), { at, bpm: B, clean, meas: true as const, ind: indNow(s, at, B, s.targetBpm ?? 0), ...tag }]);
 
   if (clean) {
     s.cleanBpm = Math.max(s.cleanBpm, B);
