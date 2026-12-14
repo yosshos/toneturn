@@ -3940,10 +3940,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         return line.length ? (
           <p className="stage-scales" data-stage-scales={line.length}>
             {line.map((x, k) => (
-              <span key={x.sym + x.name}>
-                {k > 0 ? ' · ' : ''}
-                <bdi dir="ltr">{x.sym}</bdi> {x.name}
-              </span>
+              <Fragment key={x.sym + x.name}>
+                {k > 0 ? ' ' : ''}
+                <span>
+                  <bdi dir="ltr">{x.sym}</bdi> {x.name}
+                  {k < line.length - 1 ? ' ·' : ''}
+                </span>
+              </Fragment>
             ))}
           </p>
         ) : null;
